@@ -673,44 +673,50 @@ export function CommunityPlansPage() {
               </div>
             </div>
 
-            {inspectPlan.charts.length > 0 || inspectPlan.afterCharts.length > 0 ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {inspectPlan.charts.map((c, idx) => (
-                  <button
-                    key={`pre-${idx}`}
-                    type="button"
-                    onClick={() => setLightboxUrl(c.imageUrl)}
-                    className="relative overflow-hidden rounded-xl border border-[var(--border-subtle)]"
-                  >
-                    <img
-                      src={c.thumbUrl || c.imageUrl}
-                      alt="Pre-plan chart"
-                      className="h-36 w-full object-cover"
-                    />
-                    <span className="font-mono-num absolute top-2 left-2 rounded bg-[var(--ink-primary)]/85 px-2 py-0.5 text-[10px] text-[var(--bg-canvas)]">
-                      BEFORE
-                    </span>
-                  </button>
-                ))}
-                {inspectPlan.afterCharts.map((c, idx) => (
-                  <button
-                    key={`after-${idx}`}
-                    type="button"
-                    onClick={() => setLightboxUrl(c.imageUrl)}
-                    className="relative overflow-hidden rounded-xl border border-[var(--accent-phi)]/50"
-                  >
-                    <img
-                      src={c.thumbUrl || c.imageUrl}
-                      alt="After chart"
-                      className="h-36 w-full object-cover"
-                    />
-                    <span className="font-mono-num absolute top-2 left-2 rounded bg-[var(--accent-phi)] px-2 py-0.5 text-[10px] text-white">
-                      AFTER
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
+            {inspectPlan.charts.length > 0 || inspectPlan.afterCharts.length > 0 ? (() => {
+              const total = inspectPlan.charts.length + inspectPlan.afterCharts.length
+              const isSingle = total === 1
+              return (
+                <div className={`grid gap-3 ${isSingle ? "grid-cols-1" : "sm:grid-cols-2"}`}>
+                  {inspectPlan.charts.map((c, idx) => (
+                    <button
+                      key={`pre-${idx}`}
+                      type="button"
+                      onClick={() => setLightboxUrl(c.imageUrl)}
+                      className="relative block w-full cursor-pointer overflow-hidden rounded-xl border border-[var(--border-subtle)]"
+                    >
+                      <img
+                        src={c.thumbUrl || c.imageUrl}
+                        alt="Pre-plan chart"
+                        className={`w-full object-cover ${isSingle ? "h-56" : "h-36"}`}
+                      />
+                      <span className="font-mono-num absolute top-2 left-2 rounded bg-[var(--ink-primary)]/85 px-2 py-0.5 text-[10px] text-[var(--bg-canvas)]">
+                        BEFORE
+                      </span>
+                    </button>
+                  ))}
+                  {inspectPlan.afterCharts.map((c, idx) => (
+                    <button
+                      key={`after-${idx}`}
+                      type="button"
+                      onClick={() => setLightboxUrl(c.imageUrl)}
+                      className={`relative block w-full cursor-pointer overflow-hidden rounded-xl border border-[var(--accent-phi)]/50 ${
+                        total === 3 && inspectPlan.charts.length + idx === 2 ? "sm:col-span-2" : ""
+                      }`}
+                    >
+                      <img
+                        src={c.thumbUrl || c.imageUrl}
+                        alt="After chart"
+                        className={`w-full object-cover ${isSingle ? "h-56" : "h-36"}`}
+                      />
+                      <span className="font-mono-num absolute top-2 left-2 rounded bg-[var(--accent-phi)] px-2 py-0.5 text-[10px] text-white">
+                        AFTER
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )
+            })() : null}
 
             {inspectPlan.reviewOutcome !== "pending" ? (
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">

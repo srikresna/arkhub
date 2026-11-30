@@ -857,51 +857,64 @@ export function PlansPage() {
                       </div>
                     </div>
 
-                    <div className="space-y-3 lg:col-span-5">
-                      {plan.charts.length > 0 || plan.afterCharts.length > 0 ? (
-                        <div className="grid gap-2.5 sm:grid-cols-2">
-                          {plan.charts.map((c, idx) => (
-                            <button
-                              key={`pre-${idx}`}
-                              type="button"
-                              onClick={() => setLightboxUrl(c.imageUrl)}
-                              className="group relative overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-left"
-                            >
-                              <img
-                                src={c.thumbUrl || c.imageUrl}
-                                alt={`${plan.symbol} pre-plan chart`}
-                                className="h-32 w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-                              />
-                              <span className="font-mono-num absolute top-2 left-2 rounded-md bg-[var(--ink-primary)]/85 px-2 py-0.5 text-[10px] font-medium text-[var(--bg-canvas)]">
-                                BEFORE {c.timeframe ? `· ${c.timeframe}` : ""}
-                              </span>
-                            </button>
-                          ))}
-                          {plan.afterCharts.map((c, idx) => (
-                            <button
-                              key={`after-${idx}`}
-                              type="button"
-                              onClick={() => setLightboxUrl(c.imageUrl)}
-                              className="group relative overflow-hidden rounded-xl border border-[var(--accent-phi)]/50 bg-[var(--bg-canvas)] text-left"
-                            >
-                              <img
-                                src={c.thumbUrl || c.imageUrl}
-                                alt={`${plan.symbol} after-market chart`}
-                                className="h-32 w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-                              />
-                              <span className="font-mono-num absolute top-2 left-2 rounded-md bg-[var(--accent-phi)] px-2 py-0.5 text-[10px] font-medium text-white">
-                                AFTER REVIEW
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="flex h-full min-h-[120px] items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-4 text-center text-xs text-[var(--ink-muted)]">
-                          {isId
-                            ? "Belum ada chart Before/After terlampir."
-                            : "No Before/After charts attached yet."}
-                        </div>
-                      )}
+                    <div className="lg:col-span-5">
+                      {(() => {
+                        const totalCharts = plan.charts.length + plan.afterCharts.length
+                        if (totalCharts === 0) {
+                          return (
+                            <div className="flex h-full min-h-[140px] items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-4 text-center text-xs text-[var(--ink-muted)]">
+                              {isId
+                                ? "Belum ada chart Before/After terlampir."
+                                : "No Before/After charts attached yet."}
+                            </div>
+                          )
+                        }
+                        const isSingle = totalCharts === 1
+                        return (
+                          <div
+                            className={`grid h-full gap-2.5 ${isSingle ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}
+                          >
+                            {plan.charts.map((c, idx) => (
+                              <button
+                                key={`pre-${idx}`}
+                                type="button"
+                                onClick={() => setLightboxUrl(c.imageUrl)}
+                                className="group relative block w-full cursor-pointer overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-left"
+                              >
+                                <img
+                                  src={c.thumbUrl || c.imageUrl}
+                                  alt={`${plan.symbol} pre-plan chart`}
+                                  className={`w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] ${isSingle ? "h-48 sm:h-52" : "h-36"}`}
+                                />
+                                <span className="font-mono-num absolute top-2.5 left-2.5 rounded-md bg-[var(--ink-primary)]/85 px-2 py-0.5 text-[10px] font-medium text-[var(--bg-canvas)]">
+                                  BEFORE {c.timeframe ? `· ${c.timeframe}` : ""}
+                                </span>
+                              </button>
+                            ))}
+                            {plan.afterCharts.map((c, idx) => (
+                              <button
+                                key={`after-${idx}`}
+                                type="button"
+                                onClick={() => setLightboxUrl(c.imageUrl)}
+                                className={`group relative block w-full cursor-pointer overflow-hidden rounded-xl border border-[var(--accent-phi)]/50 bg-[var(--bg-canvas)] text-left ${
+                                  totalCharts === 3 && plan.charts.length + idx === 2
+                                    ? "sm:col-span-2"
+                                    : ""
+                                }`}
+                              >
+                                <img
+                                  src={c.thumbUrl || c.imageUrl}
+                                  alt={`${plan.symbol} after-market chart`}
+                                  className={`w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] ${isSingle ? "h-48 sm:h-52" : "h-36"}`}
+                                />
+                                <span className="font-mono-num absolute top-2.5 left-2.5 rounded-md bg-[var(--accent-phi)] px-2 py-0.5 text-[10px] font-medium text-white">
+                                  AFTER REVIEW
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )
+                      })()}
                     </div>
                   </div>
 
