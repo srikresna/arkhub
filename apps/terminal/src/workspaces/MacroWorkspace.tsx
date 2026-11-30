@@ -68,10 +68,58 @@ export function MacroWorkspace() {
   }, [regime])
 
   const curvePoints = useMemo(() => {
-    const curve = macroQuery.data?.curve as { readonly points?: { readonly tenor?: string; readonly value?: number }[] } | null
-    if (!curve?.points || !Array.isArray(curve.points)) return []
-    return curve.points.filter((p) => typeof p.value === "number")
+    const curve = macroQuery.data?.curve as {
+      readonly series?: readonly {
+        readonly series_id?: string
+        readonly latest?: { readonly ts?: string; readonly value?: number } | null
+      }[]
+    } | null
+    if (!curve?.series || !Array.isArray(curve.series)) return []
+    const labelMap: Record<string, { readonly label: string; readonly order: number }> = {
+      "FRED:DGS2": { label: "2Y", order: 1 },
+      "FRED:DGS10": { label: "10Y", order: 2 },
+      "FRED:DGS30": { label: "30Y", order: 3 },
+      "FRED:DFII5": { label: "5Y Real", order: 4 },
+      "FRED:DFII10": { label: "10Y Real", order: 5 },
+      "FRED:T10YIE": { label: "10Y BE", order: 6 },
+      "FRED:T10Y3M": { label: "10Y-3M", order: 7 }
+    }
+    return curve.series
+      .filter((s) => typeof s.latest?.value === "number" && s.series_id)
+      .map((s) => {
+        const sid = String(s.series_id)
+        const meta = labelMap[sid] ?? { label: sid.replace(/^[^:]+:/, ""), order: 99 }
+        return {
+          seriesId: sid,
+          tenor: meta.label,
+          value: Number((s.latest?.value ?? 0).toFixed(2)),
+          ts: s.latest?.ts ?? "",
+          order: meta.order
+        }
+      })
+      .sort((a, b) => a.order - b.order)
   }, [macroQuery.data?.curve])
+
+  const liquiditySeries = useMemo(() => {
+    const liq = macroQuery.data?.liquidity as {
+      readonly series?: readonly {
+        readonly series_id?: string
+        readonly unit?: string | null
+        readonly latest?: { readonly ts?: string; readonly value?: number } | null
+      }[]
+    } | null
+    return (liq?.series ?? []).filter((s) => typeof s.latest?.value === "number")
+  }, [macroQuery.data?.liquidity])
+
+  const volSeries = useMemo(() => {
+    const vt = macroQuery.data?.volterm as {
+      readonly series?: readonly {
+        readonly series_id?: string
+        readonly latest?: { readonly ts?: string; readonly value?: number } | null
+      }[]
+    } | null
+    return (vt?.series ?? []).filter((s) => typeof s.latest?.value === "number")
+  }, [macroQuery.data?.volterm])
 
   const filteredSeries = useMemo(() => {
     const list = macroQuery.data?.seriesMeta ?? []
@@ -175,6 +223,76 @@ export function MacroWorkspace() {
           </FunnelPanel>
         </div>
       </div>
+
+      {(liquiditySeries.length > 0 || volSeries.length > 0) && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <FunnelPanel
+            title={isId ? "Likuiditas Bersih Fed (WALCL · TGA · RRP)" : "Fed Net Liquidity (WALCL · TGA · RRP)"}
+            stage="LOCAL"
+            glossaryKey="pillar_e"
+            asOfUtc={macroQuery.data?.asOfUtc}
+            beginnerSummary={
+              isId
+                ? "Uang beredar riil di sistem = Neraca The Fed (WALCL) dikurangi kas Pemerintah AS (TGA) dan dana parkir (RRP)."
+                : "Effective market liquidity = Fed Balance Sheet (WALCL) minus Treasury General Account (TGA) minus Reverse Repo (RRP)."
+            }
+          >
+            <div className="grid grid-cols-3 gap-2">
+              {liquiditySeries.map((s) => (
+                <button
+                  key={s.series_id}
+                  type="button"
+                  onClick={() => s.series_id && openSeriesProvenance(s.series_id)}
+                  className="hairline-subtle p-2.5 text-left transition-opacity hover:opacity-85"
+                >
+                  <div className="font-mono-num text-[10px]" style={{ color: "var(--accent-phi)" }}>
+                    {s.series_id?.replace(/^[^:]+:/, "")}
+                  </div>
+                  <div className="font-mono-num mt-1 text-base font-semibold">
+                    {s.latest?.value !== undefined ? s.latest.value.toLocaleString("en-US", { maximumFractionDigits: 1 }) : "—"}
+                  </div>
+                  <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
+                    {s.latest?.ts ?? "—"}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </FunnelPanel>
+
+          <FunnelPanel
+            title={isId ? "Struktur Term Volatilitas (VIX9D · VIX · VIX3M)" : "Volatility Term Structure (VIX9D · VIX · VIX3M)"}
+            stage="LOCAL"
+            glossaryKey="pillar_f"
+            asOfUtc={macroQuery.data?.asOfUtc}
+            beginnerSummary={
+              isId
+                ? "Normalnya volatilitas jangka pendek lebih rendah dari jangka panjang (contango). Jika VIX9D melonjak di atas VIX/VIX3M (backwardation), pasar sedang panik jangka pendek."
+                : "Normally short-dated vol trades below 3-month vol (contango). Backwardation flags acute short-term hedging stress."
+            }
+          >
+            <div className="grid grid-cols-3 gap-2">
+              {volSeries.map((s) => (
+                <button
+                  key={s.series_id}
+                  type="button"
+                  onClick={() => s.series_id && openSeriesProvenance(s.series_id)}
+                  className="hairline-subtle p-2.5 text-left transition-opacity hover:opacity-85"
+                >
+                  <div className="font-mono-num text-[10px]" style={{ color: "var(--accent-phi)" }}>
+                    {s.series_id?.replace(/^[^:]+:/, "")}
+                  </div>
+                  <div className="font-mono-num mt-1 text-base font-semibold">
+                    {s.latest?.value !== undefined ? s.latest.value.toFixed(2) : "—"}
+                  </div>
+                  <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
+                    {s.latest?.ts ?? "—"}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </FunnelPanel>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {pillarBars.map((p) => {

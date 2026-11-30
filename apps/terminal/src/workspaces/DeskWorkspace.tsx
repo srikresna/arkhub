@@ -43,7 +43,12 @@ export function DeskWorkspace({ availableSymbols }: DeskWorkspaceProps) {
   const overlays = useMemo<ChartPriceOverlay[]>(() => {
     const list: ChartPriceOverlay[] = []
     const shift = (n: number | null) => (n !== null ? n + currentOffset : null)
-    const lv = (levelsData?.levels ?? levelsData ?? {}) as Record<string, unknown>
+    const outerLevels = (levelsData?.levels ?? levelsData ?? {}) as Record<string, unknown>
+    const lv = (
+      outerLevels.levels && typeof outerLevels.levels === "object"
+        ? outerLevels.levels
+        : outerLevels
+    ) as Record<string, unknown>
 
     if (showSessionLevels) {
       for (const [k, label, color] of [

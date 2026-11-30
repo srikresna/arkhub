@@ -7,10 +7,39 @@ import { formatSigned, formatTimestamp } from "@/lib/format"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 
 const ASSET_FILTERS = ["ALL", "XAUUSD", "XAGUSD", "BTCUSD", "ETHUSD", "EURUSD", "GBPUSD", "USDJPY", "CL1", "ES1", "NQ1"]
+const CALENDAR_FILTERS = ["ALL", "HIGH", "MED", "US"] as const
+
+type CalendarEventRow = {
+  readonly event_uid?: string
+  readonly ts_utc?: string
+  readonly release_ts?: string
+  readonly event_ts?: string
+  readonly country?: string | null
+  readonly name?: string | null
+  readonly title?: string | null
+  readonly indicator_key?: string | null
+  readonly importance?: string | null
+  readonly impact?: string | null
+  readonly consensus?: number | string | null
+  readonly forecast?: number | string | null
+  readonly actual?: number | string | null
+  readonly previous?: number | string | null
+  readonly surprise_z?: number | null
+}
+
+function formatCalVal(v: number | string | null | undefined): string {
+  if (v === null || v === undefined || v === "") return "—"
+  if (typeof v === "number") {
+    if (!Number.isFinite(v)) return "—"
+    return Number.isInteger(v) ? String(v) : v.toFixed(2)
+  }
+  return String(v)
+}
 
 export function IntelWorkspace() {
   const { locale, timezone } = useTerminal()
   const [assetFilter, setAssetFilter] = useState("ALL")
+  const [calFilter, setCalFilter] = useState<(typeof CALENDAR_FILTERS)[number]>("ALL")
 
   const newsQuery = useQuery({
     queryKey: ["watch", "news", assetFilter],
@@ -24,16 +53,18 @@ export function IntelWorkspace() {
 
   const isId = locale === "id"
   const calendarData = (macroQuery.data?.calendar ?? null) as {
-    readonly events?: readonly {
-      readonly event_ts?: string
-      readonly indicator_key?: string
-      readonly title?: string
-      readonly impact?: string
-      readonly actual?: number | null
-      readonly forecast?: number | null
-      readonly previous?: number | null
-    }[]
+    readonly events?: readonly CalendarEventRow[]
+    readonly total?: number
   } | null
+
+  const filteredEvents = (calendarData?.events ?? []).filter((ev) => {
+    const imp = String(ev.importance ?? ev.impact ?? "").toLowerCase()
+    const country = String(ev.country ?? "").toUpperCase()
+    if (calFilter === "HIGH") return imp === "high" || imp === "3"
+    if (calFilter === "MED") return imp === "high" || imp === "medium" || imp === "med" || imp === "2" || imp === "3"
+    if (calFilter === "US") return country === "US" || country === "USD"
+    return true
+  })
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
@@ -152,7 +183,7 @@ export function IntelWorkspace() {
 
       <div className="space-y-4 xl:col-span-4">
         <FunnelPanel
-          title={isId ? "Kalender Ekonomi & Surprise" : "Macro Calendar & Surprise"}
+          title={isId ? `Kalender Ekonomi & Surprise (${filteredEvents.length})` : `Macro Calendar & Surprise (${filteredEvents.length})`}
           stage="RAW"
           asOfUtc={macroQuery.data?.asOfUtc}
           beginnerSummary={
@@ -160,24 +191,95 @@ export function IntelWorkspace() {
               ? "Pasar paling kencang bergerak saat angka aktual melenceng jauh dari konsensus ekonom (surprise), bukan dari angkanya sendirian."
               : "Markets react sharpest to the surprise gap between actual releases and consensus forecasts."
           }
+          headerRight={
+            <div className="flex items-center gap-1">
+              {CALENDAR_FILTERS.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setCalFilter(f)}
+                  className="font-mono-num rounded-[4px] px-1.5 py-0.5 text-[10px]"
+                  style={{
+                    background: calFilter === f ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
+                    color: calFilter === f ? "var(--accent-phi)" : "var(--ink-secondary)"
+                  }}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+          }
         >
-          <div className="space-y-2 text-xs">
-            {(calendarData?.events ?? []).slice(0, 25).map((ev, idx) => (
-              <div key={`${ev.event_ts}-${ev.indicator_key}-${idx}`} className="hairline-subtle p-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium">{ev.title ?? ev.indicator_key ?? "Event"}</span>
-                  <span className="font-mono-num text-[10px]" style={{ color: "var(--accent-phi)" }}>
-                    {ev.impact ?? "MACRO"}
-                  </span>
-                </div>
-                <div className="mt-1 flex items-center justify-between font-mono-num text-[11px]" style={{ color: "var(--ink-muted)" }}>
-                  <span>{formatTimestamp(ev.event_ts, timezone)}</span>
-                  <span>
-                    A:{ev.actual ?? "—"} · F:{ev.forecast ?? "—"} · P:{ev.previous ?? "—"}
-                  </span>
-                </div>
+          <div className="max-h-[760px] space-y-2 overflow-y-auto pr-1 text-xs">
+            {filteredEvents.length === 0 ? (
+              <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                {isId ? "Tidak ada event pada filter ini." : "No events match this filter."}
               </div>
-            ))}
+            ) : (
+              filteredEvents.slice(0, 60).map((ev, idx) => {
+                const label = ev.name ?? ev.title ?? ev.indicator_key ?? "Macro Release"
+                const ts = ev.ts_utc ?? ev.release_ts ?? ev.event_ts
+                const rawImp = String(ev.importance ?? ev.impact ?? "").toUpperCase()
+                const impLabel = rawImp || "MACRO"
+                const impColor =
+                  rawImp === "HIGH"
+                    ? "var(--semantic-loss)"
+                    : rawImp === "MEDIUM" || rawImp === "MED"
+                      ? "var(--semantic-warn)"
+                      : "var(--ink-muted)"
+                const forecast = ev.consensus ?? ev.forecast
+                const surprise = typeof ev.surprise_z === "number" && Number.isFinite(ev.surprise_z) ? ev.surprise_z : null
+                return (
+                  <div key={`${ev.event_uid ?? ts ?? "ev"}-${idx}`} className="hairline-subtle p-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          {ev.country && (
+                            <span
+                              className="font-mono-num shrink-0 rounded-[2px] px-1 py-0.5 text-[9px] font-semibold"
+                              style={{ background: "var(--bg-surface)", color: "var(--ink-secondary)" }}
+                            >
+                              {ev.country}
+                            </span>
+                          )}
+                          <span className="truncate font-medium" title={label}>
+                            {label}
+                          </span>
+                        </div>
+                      </div>
+                      <span
+                        className="font-mono-num shrink-0 rounded-[2px] px-1.5 py-0.5 text-[10px] font-semibold"
+                        style={{ background: "var(--bg-surface)", color: impColor }}
+                      >
+                        {impLabel}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 font-mono-num text-[11px]" style={{ color: "var(--ink-muted)" }}>
+                      <span>{formatTimestamp(ts, timezone)}</span>
+                      <span className="flex items-center gap-1.5">
+                        <span>
+                          A:{formatCalVal(ev.actual)} · F:{formatCalVal(forecast)} · P:{formatCalVal(ev.previous)}
+                        </span>
+                        {surprise !== null && (
+                          <span
+                            className="rounded-[2px] px-1 py-0.5 text-[10px] font-semibold"
+                            style={{
+                              background: "var(--bg-surface)",
+                              color:
+                                Math.abs(surprise) >= 1.5
+                                  ? "var(--accent-phi)"
+                                  : "var(--ink-secondary)"
+                            }}
+                          >
+                            z:{formatSigned(surprise, 2)}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                )
+              })
+            )}
           </div>
         </FunnelPanel>
       </div>

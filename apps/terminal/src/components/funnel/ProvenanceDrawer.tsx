@@ -17,11 +17,37 @@ interface PillarPart {
   readonly ts: string | null
 }
 
+interface LineageNode {
+  readonly id?: string
+  readonly kind?: string
+  readonly level?: number
+  readonly label_en?: string
+  readonly label_id?: string
+  readonly value?: number | null
+  readonly unit?: string | null
+  readonly state?: string | null
+  readonly ts?: string | null
+  readonly source?: string | null
+  readonly fetched_at?: string | null
+  readonly attrs?: {
+    readonly inputs_json?: {
+      readonly label?: string
+      readonly lineage?: {
+        readonly z_formula?: string
+        readonly parts_detail?: readonly PillarPart[]
+      }
+    }
+    readonly freq?: string
+    readonly block?: string
+  }
+}
+
 interface GapItem {
   readonly code: string
   readonly severity?: string
   readonly message_id?: string
   readonly message_en?: string
+  readonly detail?: string
 }
 
 export function ProvenanceDrawer() {
@@ -55,19 +81,16 @@ export function ProvenanceDrawer() {
   const isId = locale === "id"
   const lineageEnvelope = pillarQuery.data?.lineage as
     | {
-        readonly l1?: {
-          readonly value?: number | null
-          readonly state?: string
-          readonly ts?: string
-          readonly lineage?: {
-            readonly z_formula?: string
-            readonly parts_detail?: readonly PillarPart[]
-          }
-        }
+        readonly nodes?: readonly LineageNode[]
         readonly gaps?: readonly GapItem[]
       }
     | null
     | undefined
+
+  const l1Node = lineageEnvelope?.nodes?.find((n) => n.level === 1 || n.kind === "signal")
+  const l1Lineage = l1Node?.attrs?.inputs_json?.lineage
+  const l3Nodes = (lineageEnvelope?.nodes ?? []).filter((n) => n.level === 3 || n.kind === "observation")
+  const l4Nodes = (lineageEnvelope?.nodes ?? []).filter((n) => n.level === 4 || n.kind === "fetch")
 
   return (
     <div
@@ -115,18 +138,18 @@ export function ProvenanceDrawer() {
               </div>
             )}
 
-            {lineageEnvelope?.l1 && (
+            {l1Node && (
               <div className="hairline-subtle space-y-2 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono-num text-xs font-semibold">
-                    L1 Signal: {lineageEnvelope.l1.state ?? "—"} · z ={" "}
-                    {formatSigned(lineageEnvelope.l1.value, 3)}
+                    L1 Signal: {l1Node.state ?? "—"} · z ={" "}
+                    {formatSigned(l1Node.value, 3)}
                   </span>
                   <span className="font-mono-num text-[11px]" style={{ color: "var(--ink-muted)" }}>
-                    as of {lineageEnvelope.l1.ts ?? "—"}
+                    as of {l1Node.ts ?? "—"}
                   </span>
                 </div>
-                {lineageEnvelope.l1.lineage?.z_formula && (
+                {l1Lineage?.z_formula && (
                   <div
                     className="font-mono-num rounded-[4px] px-2.5 py-1.5 text-xs"
                     style={{
@@ -135,13 +158,13 @@ export function ProvenanceDrawer() {
                       color: "var(--accent-phi)"
                     }}
                   >
-                    {lineageEnvelope.l1.lineage.z_formula}
+                    {l1Lineage.z_formula}
                   </div>
                 )}
               </div>
             )}
 
-            {lineageEnvelope?.l1?.lineage?.parts_detail && (
+            {l1Lineage?.parts_detail && l1Lineage.parts_detail.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
                   L2 / L3 Components (klik seri untuk lihat chart & data mentah)
@@ -160,7 +183,7 @@ export function ProvenanceDrawer() {
                       </tr>
                     </thead>
                     <tbody className="font-mono-num">
-                      {lineageEnvelope.l1.lineage.parts_detail.map((part) => (
+                      {l1Lineage.parts_detail.map((part) => (
                         <tr
                           key={part.series_id}
                           style={{ borderBottom: "1px solid var(--border-subtle)" }}
@@ -186,6 +209,45 @@ export function ProvenanceDrawer() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              </div>
+            )}
+
+            {l3Nodes.length > 0 && (
+              <div className="space-y-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
+                  L3 Latest Verified Observations ({l3Nodes.length})
+                </h4>
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  {l3Nodes.slice(0, 8).map((n, idx) => (
+                    <div key={`${n.id ?? idx}`} className="hairline-subtle flex items-center justify-between p-2 text-xs">
+                      <div className="min-w-0">
+                        <div className="font-mono-num truncate font-semibold">{n.label_en ?? n.id}</div>
+                        <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
+                          {n.ts ?? "—"} · {n.source ?? "—"}
+                        </div>
+                      </div>
+                      <div className="font-mono-num ml-2 shrink-0 font-semibold" style={{ color: "var(--accent-phi)" }}>
+                        {formatNumber(n.value, 3)} {n.unit ?? ""}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {l4Nodes.length > 0 && (
+              <div className="space-y-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
+                  L4 Provider Fetch Log ({l4Nodes.length})
+                </h4>
+                <div className="space-y-1 text-[11px]">
+                  {l4Nodes.slice(0, 5).map((n, idx) => (
+                    <div key={`${n.id ?? idx}`} className="hairline-subtle flex items-center justify-between px-2.5 py-1.5 font-mono-num">
+                      <span className="truncate">{n.label_en ?? n.id}</span>
+                      <span style={{ color: "var(--ink-muted)" }}>{formatTimestamp(n.fetched_at ?? n.ts, timezone)}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
