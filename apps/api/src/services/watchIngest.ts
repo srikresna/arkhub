@@ -22,6 +22,14 @@ import { publishWatchEvent } from "./watchBus"
 
 const CHUNK_SIZE = 400
 
+function dedupByKey<T>(items: readonly T[], keyOf: (item: T) => string): T[] {
+  const map = new Map<string, T>()
+  for (const item of items) {
+    map.set(keyOf(item), item)
+  }
+  return Array.from(map.values())
+}
+
 function chunked<T>(items: readonly T[], size = CHUNK_SIZE): T[][] {
   const out: T[][] = []
   for (let i = 0; i < items.length; i += size) {
@@ -127,14 +135,23 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
     const dbService = yield* DbService
     const now = new Date()
 
-    const snapshots = batch.snapshots ?? []
-    const seriesMeta = batch.seriesMeta ?? []
-    const seriesHistory = batch.seriesHistory ?? []
-    const domainRaw = batch.domainRaw ?? []
-    const candles = batch.candles ?? []
-    const playbookSignals = batch.playbookSignals ?? []
-    const newsIntel = batch.newsIntel ?? []
-    const syncStates = batch.syncStates ?? []
+    const snapshots = dedupByKey(batch.snapshots ?? [], (s) => s.key)
+    const seriesMeta = dedupByKey(batch.seriesMeta ?? [], (s) => s.seriesId)
+    const seriesHistory = dedupByKey(
+      batch.seriesHistory ?? [],
+      (s) => `${s.seriesId}\0${s.ts}\0${s.vintageTs || "realtime"}`
+    )
+    const domainRaw = dedupByKey(
+      batch.domainRaw ?? [],
+      (s) => `${s.domain}\0${s.entityKey}\0${s.recordTs}\0${s.subKey ?? ""}`
+    )
+    const candles = dedupByKey(
+      batch.candles ?? [],
+      (s) => `${s.symbol}\0${s.interval}\0${s.barTsUtc}`
+    )
+    const playbookSignals = dedupByKey(batch.playbookSignals ?? [], (s) => s.signalId)
+    const newsIntel = dedupByKey(batch.newsIntel ?? [], (s) => s.newsId)
+    const syncStates = dedupByKey(batch.syncStates ?? [], (s) => s.streamKey)
 
     yield* dbService.query(
       async (db) => {
