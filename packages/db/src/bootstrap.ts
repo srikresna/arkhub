@@ -1,6 +1,7 @@
 import { Effect } from "effect"
 import { sql } from "drizzle-orm"
 import { DbService } from "./client"
+import { ensureWatchTables } from "./watchBootstrap"
 
 export const ensureCoreExtensionTables = Effect.gen(function* () {
   const dbService = yield* DbService
@@ -232,5 +233,6 @@ export const ensureCoreExtensionTables = Effect.gen(function* () {
     "bootstrapTelegramRemindersIdx"
   )
 
+  yield* ensureWatchTables
   yield* Effect.logInfo("Core extension tables verified")
 }).pipe(Effect.withSpan("db.bootstrapCoreExtensionTables"))

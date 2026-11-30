@@ -1,0 +1,177 @@
+export const WATCH_REALTIME_SYMBOLS = [
+  "XAUUSD",
+  "XAGUSD",
+  "EURUSD",
+  "GBPUSD",
+  "USDJPY",
+  "BTCUSD",
+  "ETHUSD",
+  "CL1",
+  "BZ1",
+  "HG1"
+] as const
+
+export type WatchRealtimeSymbol = (typeof WATCH_REALTIME_SYMBOLS)[number]
+
+export type WatchUiMode = "beginner" | "quant"
+export type WatchTimezone = "WIB" | "ET" | "UTC"
+export type WatchCandleInterval = "5m" | "1d"
+export type WatchSyncStatus = "ok" | "degraded" | "error"
+
+export type WatchDomainName =
+  | "cot"
+  | "futures_flow"
+  | "finra"
+  | "etf_flows"
+  | "crypto_deriv"
+  | "insider"
+  | "fedsurvey"
+  | "calendar"
+  | "soma"
+  | "fiscal"
+
+export interface WatchSnapshotInput {
+  readonly key: string
+  readonly category: string
+  readonly symbol?: string | null
+  readonly asOfUtc?: string | null
+  readonly sourceTsUtc?: string | null
+  readonly payloadJson: Record<string, unknown>
+  readonly payloadHash: string
+}
+
+export interface WatchSeriesMetaInput {
+  readonly seriesId: string
+  readonly name: string
+  readonly block: string
+  readonly tier: number
+  readonly unit: string
+  readonly valueFormat: string
+  readonly freq: string
+  readonly primarySource: string
+  readonly expectedStart?: string | null
+  readonly metaJson?: Record<string, unknown> | null
+}
+
+export interface WatchSeriesHistoryInput {
+  readonly seriesId: string
+  readonly ts: string
+  readonly vintageTs: string
+  readonly value: number
+  readonly source: string
+  readonly fetchedAt?: string | null
+}
+
+export interface WatchDomainRawInput {
+  readonly domain: WatchDomainName
+  readonly entityKey: string
+  readonly recordTs: string
+  readonly subKey: string
+  readonly source: string
+  readonly fetchedAt?: string | null
+  readonly payloadJson: Record<string, unknown>
+}
+
+export interface WatchCandleInput {
+  readonly symbol: string
+  readonly interval: WatchCandleInterval
+  readonly barTsUtc: string
+  readonly open: number
+  readonly high: number
+  readonly low: number
+  readonly close: number
+  readonly volume?: number | null
+  readonly source: string
+}
+
+export interface WatchPlaybookSignalInput {
+  readonly signalId: string
+  readonly symbol: string
+  readonly horizon: string
+  readonly scenarioName: string
+  readonly direction: string
+  readonly status: string
+  readonly entryPrice?: number | null
+  readonly stopLoss?: number | null
+  readonly tp1?: number | null
+  readonly tp2?: number | null
+  readonly mfeR?: number | null
+  readonly maeR?: number | null
+  readonly rMultiple?: number | null
+  readonly asOfUtc?: string | null
+  readonly payloadJson: Record<string, unknown>
+}
+
+export interface WatchNewsIntelInput {
+  readonly newsId: string
+  readonly publishedAt: string
+  readonly source: string
+  readonly title: string
+  readonly url?: string | null
+  readonly assetsJson: readonly string[]
+  readonly sentimentScore?: number | null
+  readonly impactLevel?: string | null
+  readonly summary?: string | null
+  readonly dimensionsJson?: Record<string, unknown> | null
+}
+
+export interface WatchSyncStateInput {
+  readonly streamKey: string
+  readonly lastSyncUtc: string
+  readonly sourceTsUtc?: string | null
+  readonly rowsUpserted: number
+  readonly status: WatchSyncStatus
+  readonly detail?: string | null
+}
+
+export interface WatchIngestBatch {
+  readonly scope: string
+  readonly publishedAtUtc: string
+  readonly snapshots?: readonly WatchSnapshotInput[]
+  readonly seriesMeta?: readonly WatchSeriesMetaInput[]
+  readonly seriesHistory?: readonly WatchSeriesHistoryInput[]
+  readonly domainRaw?: readonly WatchDomainRawInput[]
+  readonly candles?: readonly WatchCandleInput[]
+  readonly playbookSignals?: readonly WatchPlaybookSignalInput[]
+  readonly newsIntel?: readonly WatchNewsIntelInput[]
+  readonly syncStates?: readonly WatchSyncStateInput[]
+}
+
+export interface WatchIngestResult {
+  readonly ok: true
+  readonly scope: string
+  readonly counts: {
+    readonly snapshots: number
+    readonly seriesMeta: number
+    readonly seriesHistory: number
+    readonly domainRaw: number
+    readonly candles: number
+    readonly playbookSignals: number
+    readonly newsIntel: number
+    readonly syncStates: number
+  }
+  readonly durationMs: number
+}
+
+export interface WatchUserPreferencesDto {
+  readonly watchlist: readonly string[]
+  readonly cfdOffsets: Readonly<Record<string, number>>
+  readonly uiMode: WatchUiMode
+  readonly timezone: WatchTimezone
+  readonly layout: Record<string, unknown>
+}
+
+export type WatchStreamEvent =
+  | {
+      readonly type: "ingest"
+      readonly scope: string
+      readonly publishedAtUtc: string
+      readonly updatedSnapshotKeys: readonly string[]
+      readonly updatedSymbols: readonly string[]
+      readonly signalCount: number
+      readonly newsCount: number
+    }
+  | {
+      readonly type: "heartbeat"
+      readonly tsUtc: string
+    }

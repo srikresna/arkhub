@@ -23,6 +23,8 @@ export interface AppConfigShape {
   readonly authRateLimitMax: number
   readonly mediaRateLimitMax: number
   readonly rateLimitWindowMs: number
+  readonly arkIngestSecret: Option.Option<Redacted.Redacted<string>>
+  readonly arkIngestSkewSeconds: number
 }
 
 export class AppConfigService extends Context.Tag("@phark/AppConfigService")<
@@ -94,6 +96,10 @@ export const loadAppConfig = Effect.gen(function* () {
   const rateLimitWindowMs = yield* Config.number("RATE_LIMIT_WINDOW_MS").pipe(
     Config.withDefault(60_000)
   )
+  const arkIngestSecret = yield* optionalRedacted("ARK_INGEST_SECRET")
+  const arkIngestSkewSeconds = yield* Config.number("ARK_INGEST_SKEW_SECONDS").pipe(
+    Config.withDefault(300)
+  )
 
   return {
     nodeEnv,
@@ -115,7 +121,9 @@ export const loadAppConfig = Effect.gen(function* () {
     telegramBotConfigured: Option.isSome(telegramBotToken),
     authRateLimitMax: Math.max(5, Math.round(authRateLimitMax)),
     mediaRateLimitMax: Math.max(5, Math.round(mediaRateLimitMax)),
-    rateLimitWindowMs: Math.max(5_000, Math.round(rateLimitWindowMs))
+    rateLimitWindowMs: Math.max(5_000, Math.round(rateLimitWindowMs)),
+    arkIngestSecret,
+    arkIngestSkewSeconds: Math.max(30, Math.round(arkIngestSkewSeconds))
   } satisfies AppConfigShape
 })
 

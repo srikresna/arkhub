@@ -440,3 +440,5 @@ export const telegramSchedulerRuns = pgTable("telegram_scheduler_runs", {
   sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
   meta: jsonb("meta").$type<Record<string, unknown>>()
 })
+
+export * from "./watchSchema"
