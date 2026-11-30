@@ -7,6 +7,7 @@ COPY packages/db/package.json packages/db/
 COPY apps/api/package.json apps/api/
 COPY apps/bot/package.json apps/bot/
 COPY apps/web/package.json apps/web/
+COPY apps/terminal/package.json apps/terminal/
 
 RUN bun install
 

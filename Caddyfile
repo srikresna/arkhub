@@ -1,12 +1,20 @@
 :80 {
 	encode gzip zstd
 
+	@watch host watch.srikresna.tech
+
 	handle /api/* {
-		reverse_proxy api:3001
+		reverse_proxy api:3001 {
+			flush_interval -1
+		}
 	}
 
 	handle /media/* {
 		reverse_proxy api:3001
+	}
+
+	handle @watch {
+		reverse_proxy terminal:80
 	}
 
 	handle {
