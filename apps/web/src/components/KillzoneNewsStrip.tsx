@@ -1,0 +1,127 @@
+import { useEffect, useState } from "react"
+import { Link } from "react-router-dom"
+import { useQuery } from "@tanstack/react-query"
+import { ArrowRight, Clock, Flame, Newspaper } from "lucide-react"
+import { formatMinutesDuration, getKillzoneSnapshot } from "@phark/shared"
+import { api } from "../lib/api"
+import { useApp } from "../lib/context"
+import { Badge, Button } from "./ui/Primitives"
+import { MagicCard } from "./magic/MagicPrimitives"
+
+function formatNewsTimeWib(dateIso: string): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).format(new Date(dateIso))
+}
+
+export function KillzoneNewsStrip() {
+  const { locale } = useApp()
+  const isId = locale === "id"
+  const [now, setNow] = useState(() => new Date())
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 15_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const newsQuery = useQuery({
+    queryKey: ["market", "news", "this", "high", "ALL"],
+    queryFn: () => api.market.news({ week: "this", impact: "high", country: "ALL" }),
+    staleTime: 10 * 60_000
+  })
+
+  const snap = getKillzoneSnapshot(now)
+  const primaryActive =
+    snap.activeEvents.find((e) => e.category === "sb" || e.category === "macro") ??
+    snap.activeEvents[0] ??
+    null
+  const highToday = newsQuery.data?.highImpactToday ?? []
+  const nextHighNews = highToday.find((ev) => !ev.isPast) ?? highToday[0] ?? null
+
+  return (
+    <MagicCard gradientTone={highToday.length > 0 ? "loss" : "phi"} className="p-4 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--accent-phi)]/40 bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]">
+              <Clock className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono-num text-xs font-semibold text-[var(--ink-primary)]">
+                  NY {snap.nyTimeLabel.slice(0, 5)} {snap.nyTzShort}
+                </span>
+                <span className="text-[var(--ink-muted)]">·</span>
+                <span className="font-mono-num text-xs font-medium text-[var(--ink-secondary)]">
+                  WIB {snap.wibTimeLabel.slice(0, 5)}
+                </span>
+                <Badge tone={snap.isWeekendClosed ? "neutral" : "phi"} className="font-mono-num">
+                  {snap.isWeekendClosed
+                    ? isId
+                      ? "Market Tutup"
+                      : "Weekend Closed"
+                    : snap.activeSessionLabel}
+                </Badge>
+              </div>
+
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--ink-muted)]">
+                {primaryActive ? (
+                  <span className="inline-flex items-center gap-1 font-medium text-[var(--semantic-profit)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--semantic-profit)]" />
+                    LIVE: {primaryActive.title} ({formatMinutesDuration(primaryActive.minutesRemaining, locale)}{" "}
+                    {isId ? "lagi" : "left"})
+                  </span>
+                ) : snap.nextMacroOrSb ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Flame className="h-3 w-3 text-[var(--accent-phi)]" />
+                    {isId ? "Berikutnya:" : "Next:"}{" "}
+                    <strong className="text-[var(--ink-primary)]">
+                      {snap.nextMacroOrSb.title}
+                    </strong>{" "}
+                    ({snap.nextMacroOrSb.wibRangeLabel} WIB ·{" "}
+                    {formatMinutesDuration(snap.nextMacroOrSb.minutesUntilStart, locale)})
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          <div className="hidden h-8 w-px bg-[var(--border-subtle)] lg:block" />
+
+          <div className="flex items-center gap-2 text-xs">
+            <Newspaper className="h-3.5 w-3.5 shrink-0 text-[var(--semantic-loss)]" />
+            {nextHighNews ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge tone="loss" className="font-mono-num">
+                  {highToday.length} RED NEWS
+                </Badge>
+                <span className="max-w-[260px] truncate font-medium text-[var(--ink-primary)]">
+                  {nextHighNews.country} · {nextHighNews.title}
+                </span>
+                <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                  {formatNewsTimeWib(nextHighNews.dateIso)} WIB
+                </span>
+              </div>
+            ) : (
+              <span className="text-xs text-[var(--ink-muted)]">
+                {isId
+                  ? "Tidak ada High-Impact News hari ini (Forex Factory)"
+                  : "No High-Impact News today (Forex Factory)"}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <Link to="/app/sessions">
+          <Button variant="secondary" size="sm" className="gap-1.5">
+            <span>{isId ? "Killzone & News" : "Killzones & News"}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        </Link>
+      </div>
+    </MagicCard>
+  )
+}

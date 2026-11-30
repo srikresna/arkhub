@@ -1,0 +1,528 @@
+import { Link } from "react-router-dom"
+import { useQuery } from "@tanstack/react-query"
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from "recharts"
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Broadcast,
+  ChartLineUp,
+  Flame,
+  ListChecks,
+  PaperPlaneTilt,
+  Plus,
+  Scales,
+  Target,
+  Trophy
+} from "@phosphor-icons/react"
+import { api } from "../lib/api"
+import { useApp } from "../lib/context"
+import {
+  AnimatedCircularProgressBar,
+  BentoGrid,
+  BlurFade,
+  BorderBeam,
+  MagicCard,
+  MagicPageHeader,
+  MagicStatCard,
+  NumberTicker,
+  ShimmerButton,
+  ShineBorder
+} from "../components/magic/MagicPrimitives"
+import { Badge, Button, EmptyState, ErrorState, SkeletonRows } from "../components/ui/Primitives"
+import { KillzoneNewsStrip } from "../components/KillzoneNewsStrip"
+import { cn } from "../lib/cn"
+
+export function CommandDeskPage() {
+  const { me, t, locale } = useApp()
+
+  const scheduleQuery = useQuery({
+    queryKey: ["schedule"],
+    queryFn: () => api.library.schedule()
+  })
+
+  const journalQuery = useQuery({
+    queryKey: ["journal", "recent"],
+    queryFn: () => api.journal.list()
+  })
+
+  const analyticsQuery = useQuery({
+    queryKey: ["journal", "analytics", "all"],
+    queryFn: () => api.journal.analytics()
+  })
+
+  const gamificationQuery = useQuery({
+    queryKey: ["gamification", "me"],
+    queryFn: () => api.gamification.me()
+  })
+
+  const nextLive = scheduleQuery.data?.upcoming[0]
+  const analytics = analyticsQuery.data?.analytics
+  const gamification = gamificationQuery.data?.gamification
+  const recentTrades = (journalQuery.data?.trades ?? []).slice(0, 6)
+  const totalR = analytics?.totalR ?? 0
+  const winrate = analytics?.winrate ?? 0
+  const totalTrades = analytics?.totalTrades ?? 0
+  const pf = analytics?.profitFactor
+
+  return (
+    <div className="space-y-6">
+      <BlurFade>
+        <MagicPageHeader
+          eyebrow="ΦARK · COMMAND DESK"
+          title={
+            me?.user.name
+              ? locale === "id"
+                ? `Halo, ${me.user.name}`
+                : `Welcome back, ${me.user.name}`
+              : t.desk.title
+          }
+          description={
+            locale === "id"
+              ? "Ringkasan performa Futures, kurva ekuitas R-Multiple, dan sesi bedah chart komunitas."
+              : "Futures performance overview, R-Multiple equity curve, and live community breakdowns."
+          }
+          actions={
+            <Link to="/app/journal/new">
+              <ShimmerButton>
+                <Plus size={16} aria-hidden="true" />
+                <span>{t.desk.logNewTrade}</span>
+              </ShimmerButton>
+            </Link>
+          }
+        />
+      </BlurFade>
+
+      {me && !me.user.telegramUserId ? (
+        <BlurFade delay={0.04}>
+          <ShineBorder tone="phi">
+            <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]">
+                  <PaperPlaneTilt size={18} aria-hidden="true" />
+                </span>
+                <p className="text-sm font-medium text-[var(--ink-primary)]">
+                  {t.desk.linkBannerTitle}
+                </p>
+              </div>
+              <Link to="/app/settings">
+                <Button variant="secondary" size="sm">
+                  <span>{t.desk.linkBannerAction}</span>
+                  <ArrowRight size={13} aria-hidden="true" />
+                </Button>
+              </Link>
+            </div>
+          </ShineBorder>
+        </BlurFade>
+      ) : null}
+
+      <BlurFade delay={0.05}>
+        <KillzoneNewsStrip />
+      </BlurFade>
+
+      <BlurFade delay={0.07}>
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <MagicStatCard
+            tone={totalR >= 0 ? "profit" : "loss"}
+            icon={<ChartLineUp size={15} aria-hidden="true" />}
+            label={t.desk.netR}
+            value={
+              <span
+                className={cn(
+                  totalR >= 0 ? "text-[var(--semantic-profit)]" : "text-[var(--semantic-loss)]"
+                )}
+              >
+                <NumberTicker value={totalR} prefix={totalR > 0 ? "+" : ""} suffix="R" />
+              </span>
+            }
+            sublabel={
+              analytics?.netPnl !== undefined
+                ? `Net P&L ${analytics.netPnl >= 0 ? "+" : "-"}$${Math.abs(analytics.netPnl).toFixed(2)}`
+                : undefined
+            }
+          />
+
+          <MagicStatCard
+            tone="phi"
+            icon={<Target size={15} aria-hidden="true" />}
+            label={t.desk.winrate}
+            value={<NumberTicker value={winrate} decimals={1} suffix="%" />}
+            sublabel={
+              locale === "id" ? "Konsistensi eksekusi" : "Execution consistency"
+            }
+            trailing={
+              <AnimatedCircularProgressBar
+                value={winrate}
+                max={100}
+                size={52}
+                strokeWidth={5}
+                tone="phi"
+                label={`${Math.round(winrate)}%`}
+              />
+            }
+          />
+
+          <MagicStatCard
+            tone="ink"
+            icon={<Scales size={15} aria-hidden="true" />}
+            label="Profit Factor"
+            value={
+              <span className="font-mono-num">
+                {pf === null || pf === undefined ? (totalTrades > 0 ? "∞" : "0.00") : pf.toFixed(2)}
+              </span>
+            }
+            sublabel={
+              locale === "id" ? "Rasio gross win / loss" : "Gross profit to loss ratio"
+            }
+          />
+
+          <MagicStatCard
+            tone="ink"
+            icon={<ListChecks size={15} aria-hidden="true" />}
+            label={t.desk.loggedTrades}
+            value={<NumberTicker value={totalTrades} decimals={0} />}
+            sublabel={
+              locale === "id" ? "Total entri jurnal futures" : "Total futures journal entries"
+            }
+          />
+        </section>
+      </BlurFade>
+
+      {gamification ? (
+        <BlurFade delay={0.09}>
+          <ShineBorder tone="phi" innerClassName="px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-4">
+                <div
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)] text-xl text-[var(--accent-phi)]"
+                  style={{ fontFamily: '"Times New Roman", Times, Georgia, serif' }}
+                >
+                  {gamification.rank.roman}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                      {gamification.rank.roman} · {gamification.rank.name}
+                    </span>
+                    <Badge tone="phi" className="font-mono-num">
+                      <NumberTicker value={gamification.phiPoints} decimals={0} suffix=" ΦP" />
+                    </Badge>
+                    <Badge tone={gamification.dailyStreak.activeToday ? "profit" : "neutral"}>
+                      <Flame size={12} weight="fill" aria-hidden="true" />
+                      <span>
+                        {gamification.dailyStreak.current}{" "}
+                        {locale === "id" ? "hari streak" : "day streak"}
+                      </span>
+                    </Badge>
+                    {gamification.stats.planAccuracyPct !== null ? (
+                      <Badge tone="profit" className="font-mono-num">
+                        {gamification.stats.planAccuracyPct}%{" "}
+                        {locale === "id" ? "akurasi plan" : "plan accuracy"}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    <div className="h-1.5 w-40 overflow-hidden rounded-full bg-[var(--bg-subtle)] sm:w-56">
+                      <div
+                        className="h-full rounded-full bg-[var(--accent-phi)] transition-all duration-500"
+                        style={{ width: `${gamification.progressPercent}%` }}
+                      />
+                    </div>
+                    <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                      {gamification.dailyQuests.filter((q) => q.completed).length}/
+                      {gamification.dailyQuests.length}{" "}
+                      {locale === "id" ? "misi harian" : "daily quests"} ·{" "}
+                      {gamification.stats.unlockedBadges}/{gamification.stats.totalBadges} badges
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Link to="/app/plans">
+                  <Button variant="secondary" size="sm">
+                    <span>{locale === "id" ? "Daily Plan" : "Daily Plan"}</span>
+                  </Button>
+                </Link>
+                <Link to="/app/challenges">
+                  <Button variant="secondary" size="sm">
+                    <span>{locale === "id" ? "Tantangan" : "Challenges"}</span>
+                  </Button>
+                </Link>
+                <Link to="/app/leaderboard">
+                  <Button variant="secondary" size="sm">
+                    <Trophy size={14} aria-hidden="true" />
+                    <span>Leaderboard</span>
+                  </Button>
+                </Link>
+                <Link to="/app/profile">
+                  <Button variant="secondary" size="sm">
+                    <span>{locale === "id" ? "Profil & Rank" : "Profile & Rank"}</span>
+                    <ArrowRight size={13} aria-hidden="true" />
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </ShineBorder>
+        </BlurFade>
+      ) : null}
+
+      <BlurFade delay={0.11}>
+        <BentoGrid>
+          <div className="space-y-5 lg:col-span-7">
+            {nextLive?.status === "live" ? (
+              <BorderBeam active tone="live">
+                <div className="p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                      {t.desk.nextLive}
+                    </span>
+                    <Badge tone="loss">
+                      <Broadcast size={12} weight="fill" aria-hidden="true" />
+                      <span>{t.desk.liveNow}</span>
+                    </Badge>
+                  </div>
+                  <h2 className="font-editorial mt-3 text-3xl font-semibold text-[var(--ink-primary)]">
+                    {nextLive.title}
+                  </h2>
+                  <p className="mt-2 font-mono-num text-xs text-[var(--ink-secondary)]">
+                    {new Date(nextLive.startsAt).toLocaleString()} · {nextLive.mentorName} ·{" "}
+                    {nextLive.platform.replace("_", " ").toUpperCase()}
+                  </p>
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    {nextLive.hasAccess && nextLive.joinUrl ? (
+                      <a href={nextLive.joinUrl} target="_blank" rel="noreferrer">
+                        <ShimmerButton size="sm">{t.desk.joinSession}</ShimmerButton>
+                      </a>
+                    ) : (
+                      <Badge tone="neutral">{t.schedule.lockedRole}</Badge>
+                    )}
+                    <Link to="/app/schedule">
+                      <Button variant="secondary" size="sm">
+                        {t.desk.viewSchedule}
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              </BorderBeam>
+            ) : (
+              <ShineBorder tone="monochrome">
+                <div className="p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                      {t.desk.nextLive}
+                    </span>
+                    <Link
+                      to="/app/schedule"
+                      className="text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                    >
+                      {t.desk.viewSchedule} →
+                    </Link>
+                  </div>
+
+                  {scheduleQuery.isLoading ? (
+                    <div className="mt-4">
+                      <SkeletonRows rows={2} label={t.common.loading} />
+                    </div>
+                  ) : scheduleQuery.isError ? (
+                    <div className="mt-4">
+                      <ErrorState
+                        message={t.common.errorGeneric}
+                        onRetry={() => scheduleQuery.refetch()}
+                        retryLabel={t.common.retry}
+                      />
+                    </div>
+                  ) : nextLive ? (
+                    <div className="mt-3">
+                      <h2 className="font-editorial text-3xl font-semibold text-[var(--ink-primary)]">
+                        {nextLive.title}
+                      </h2>
+                      <p className="mt-2 font-mono-num text-xs text-[var(--ink-secondary)]">
+                        {new Date(nextLive.startsAt).toLocaleString()} · {nextLive.mentorName} ·{" "}
+                        {nextLive.platform.replace("_", " ").toUpperCase()}
+                      </p>
+                      <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                        {nextLive.hasAccess && nextLive.joinUrl ? (
+                          <a href={nextLive.joinUrl} target="_blank" rel="noreferrer">
+                            <Button size="sm">{t.desk.joinSession}</Button>
+                          </a>
+                        ) : (
+                          <Badge tone="neutral">{t.schedule.lockedRole}</Badge>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-sm text-[var(--ink-secondary)]">
+                      {t.desk.noUpcomingLive}
+                    </p>
+                  )}
+                </div>
+              </ShineBorder>
+            )}
+
+            <MagicCard className="p-6">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-mono-num text-[11px] tracking-wider text-[var(--accent-phi)] uppercase">
+                    EQUITY CURVE
+                  </p>
+                  <h2 className="phark-heading-sans mt-0.5 text-lg font-semibold text-[var(--ink-primary)]">
+                    {t.desk.equityCurveTitle}
+                  </h2>
+                </div>
+                <Badge tone="neutral" className="font-mono-num">
+                  R-Multiple
+                </Badge>
+              </div>
+              {analytics && analytics.equityCurve.length > 0 ? (
+                <div className="mt-5 h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={analytics.equityCurve}>
+                      <defs>
+                        <linearGradient id="deskEquityGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--ink-primary)" stopOpacity={0.2} />
+                          <stop offset="100%" stopColor="var(--ink-primary)" stopOpacity={0.01} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid
+                        stroke="var(--border-subtle)"
+                        strokeDasharray="3 3"
+                        vertical={false}
+                      />
+                      <XAxis dataKey="date" tick={{ fill: "var(--ink-muted)", fontSize: 11 }} />
+                      <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 11 }} unit="R" />
+                      <Tooltip
+                        contentStyle={{
+                          background: "var(--bg-surface)",
+                          border: "1px solid var(--border-strong)",
+                          borderRadius: "10px",
+                          fontSize: "12px"
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="cumulativeR"
+                        stroke="var(--ink-primary)"
+                        strokeWidth={2}
+                        fill="url(#deskEquityGrad)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <div className="mt-4">
+                  <EmptyState
+                    title={t.desk.emptyTradesTitle}
+                    description={t.desk.emptyTradesDesc}
+                    action={
+                      <Link to="/app/journal/new">
+                        <ShimmerButton size="sm">{t.desk.logNewTrade}</ShimmerButton>
+                      </Link>
+                    }
+                  />
+                </div>
+              )}
+            </MagicCard>
+          </div>
+
+          <MagicCard className="p-6 lg:col-span-5">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
+              <div>
+                <p className="font-mono-num text-[11px] tracking-wider text-[var(--accent-phi)] uppercase">
+                  EXECUTION STREAM
+                </p>
+                <h2 className="phark-heading-sans mt-0.5 text-lg font-semibold text-[var(--ink-primary)]">
+                  {t.desk.recentTradesTitle}
+                </h2>
+              </div>
+              <Link
+                to="/app/journal"
+                className="text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+              >
+                {t.desk.openLedger} →
+              </Link>
+            </div>
+
+            {journalQuery.isLoading ? (
+              <div className="mt-4">
+                <SkeletonRows rows={4} label={t.common.loading} />
+              </div>
+            ) : recentTrades.length === 0 ? (
+              <p className="mt-5 text-sm text-[var(--ink-muted)]">{t.desk.emptyTradesDesc}</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-[var(--border-subtle)]">
+                {recentTrades.map((trade) => {
+                  const isLong = trade.direction === "long"
+                  return (
+                    <li key={trade.id}>
+                      <Link
+                        to={`/app/journal/${trade.id}`}
+                        className="flex items-center justify-between gap-3 rounded-xl px-2.5 py-3 transition-colors hover:bg-[var(--bg-subtle)]/60"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span
+                            className={cn(
+                              "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border",
+                              isLong
+                                ? "border-[var(--semantic-profit)]/35 bg-[var(--semantic-profit-soft)] text-[var(--semantic-profit)]"
+                                : "border-[var(--semantic-loss)]/35 bg-[var(--semantic-loss-soft)] text-[var(--semantic-loss)]"
+                            )}
+                          >
+                            {isLong ? (
+                              <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
+                            ) : (
+                              <ArrowDownRight size={15} weight="bold" aria-hidden="true" />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono-num text-sm font-semibold text-[var(--ink-primary)]">
+                                {trade.symbol}
+                              </span>
+                              {trade.chartCount ? (
+                                <Badge tone="neutral" className="font-mono-num">
+                                  {trade.chartCount} TF
+                                </Badge>
+                              ) : null}
+                            </div>
+                            <p className="mt-0.5 font-mono-num text-[11px] text-[var(--ink-muted)]">
+                              {new Date(trade.openedAt).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right font-mono-num text-sm font-semibold">
+                          {trade.rMultiple !== null ? (
+                            <span
+                              className={
+                                trade.rMultiple >= 0
+                                  ? "text-[var(--semantic-profit)]"
+                                  : "text-[var(--semantic-loss)]"
+                              }
+                            >
+                              {trade.rMultiple > 0 ? "+" : ""}
+                              {trade.rMultiple.toFixed(2)}R
+                            </span>
+                          ) : (
+                            <span className="text-[var(--ink-muted)]">Open</span>
+                          )}
+                        </div>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </MagicCard>
+        </BentoGrid>
+      </BlurFade>
+    </div>
+  )
+}

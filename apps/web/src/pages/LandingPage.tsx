@@ -1,0 +1,308 @@
+import { useEffect, useRef } from "react"
+import { Link } from "react-router-dom"
+import { ArrowRight, DiscordLogo } from "@phosphor-icons/react"
+import { useApp } from "../lib/context"
+import { api } from "../lib/api"
+import { gsap, ScrollTrigger } from "../lib/motion"
+import { LandingHeader } from "../components/landing/LandingHeader"
+import { HeroSacredBackdrop } from "../components/landing/SacredGeometry"
+import { HeroPreviewConsole } from "../components/landing/HeroPreviewConsole"
+import { CurriculumAtlasSection } from "../components/landing/CurriculumAtlasSection"
+import { TraderWorkflowSection } from "../components/landing/TraderWorkflowSection"
+import { BotAutomationSection } from "../components/landing/BotAutomationSection"
+import { FaqSection } from "../components/landing/FaqSection"
+import { ClosingCtaSection } from "../components/landing/ClosingCtaSection"
+
+export function LandingPage() {
+  const { t, me, locale } = useApp()
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+
+    const mm = gsap.matchMedia()
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } })
+
+      const phiPaths = el.querySelectorAll("[data-hero-phi-draw]")
+      if (phiPaths.length > 0) {
+        heroTl.fromTo(
+          phiPaths,
+          { strokeDashoffset: 100 },
+          { strokeDashoffset: 0, duration: 1.25, stagger: 0.08, ease: "power3.out" },
+          0
+        )
+      }
+
+      const heroTitle = el.querySelector("[data-hero-title]")
+      if (heroTitle) {
+        heroTl.fromTo(
+          heroTitle,
+          { clipPath: "inset(0 0 100% 0)", y: 24, opacity: 0 },
+          {
+            clipPath: "inset(0 0 0% 0)",
+            y: 0,
+            opacity: 1,
+            duration: 0.72,
+            ease: "power4.out",
+            clearProps: "clipPath,transform,opacity"
+          },
+          0.06
+        )
+      }
+
+      const heroStagger = el.querySelectorAll("[data-hero-stagger]")
+      if (heroStagger.length > 0) {
+        heroTl.fromTo(
+          heroStagger,
+          { y: 16, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.52,
+            stagger: 0.08,
+            clearProps: "transform,opacity"
+          },
+          0.2
+        )
+      }
+
+      const heroPreview = el.querySelector("[data-hero-preview]")
+      if (heroPreview) {
+        heroTl.fromTo(
+          heroPreview,
+          { y: 22, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.68, clearProps: "transform,opacity" },
+          0.18
+        )
+      }
+
+      const progressBar = el.querySelector("[data-scroll-progress-bar]")
+      if (progressBar) {
+        gsap.fromTo(
+          progressBar,
+          { scaleX: 0, transformOrigin: "left center" },
+          {
+            scaleX: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: el,
+              start: "top top",
+              end: "bottom bottom",
+              scrub: 0.25
+            }
+          }
+        )
+      }
+
+      const rotateNodes = el.querySelectorAll("[data-geo-rotate-scroll]")
+      rotateNodes.forEach((node) => {
+        gsap.to(node, {
+          rotation: 72,
+          transformOrigin: "50% 50%",
+          ease: "none",
+          scrollTrigger: {
+            trigger: node,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 1.2
+          }
+        })
+      })
+
+      const spinSeals = el.querySelectorAll("[data-geo-scroll-spin]")
+      spinSeals.forEach((seal) => {
+        gsap.fromTo(
+          seal,
+          { rotation: -45, transformOrigin: "50% 50%" },
+          {
+            rotation: 45,
+            ease: "none",
+            scrollTrigger: {
+              trigger: seal,
+              start: "top 95%",
+              end: "bottom 15%",
+              scrub: 0.9
+            }
+          }
+        )
+      })
+
+      const revealBlocks = el.querySelectorAll("[data-scroll-reveal]")
+      revealBlocks.forEach((block) => {
+        gsap.fromTo(
+          block,
+          { y: 20, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.62,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: { trigger: block, start: "top 88%", once: true }
+          }
+        )
+      })
+
+      const rules = el.querySelectorAll("[data-scroll-rule]")
+      rules.forEach((rule) => {
+        gsap.fromTo(
+          rule,
+          { scaleX: 0, transformOrigin: "left center" },
+          {
+            scaleX: 1,
+            duration: 0.78,
+            ease: "power3.out",
+            scrollTrigger: { trigger: rule, start: "top 88%", once: true }
+          }
+        )
+      })
+
+      const scrollSvgPaths = el.querySelectorAll("[data-scroll-svg-draw]")
+      scrollSvgPaths.forEach((path) => {
+        gsap.fromTo(
+          path,
+          { strokeDashoffset: 100 },
+          {
+            strokeDashoffset: 0,
+            duration: 0.95,
+            ease: "power3.out",
+            scrollTrigger: { trigger: path, start: "top 88%", once: true }
+          }
+        )
+      })
+
+      const cropMarks = el.querySelectorAll("[data-scroll-crop]")
+      if (cropMarks.length > 0) {
+        gsap.fromTo(
+          cropMarks,
+          { strokeDashoffset: 100 },
+          {
+            strokeDashoffset: 0,
+            duration: 0.85,
+            stagger: 0.08,
+            ease: "power3.out",
+            scrollTrigger: { trigger: cropMarks[0], start: "top 88%", once: true }
+          }
+        )
+      }
+
+      ScrollTrigger.refresh()
+    })
+
+    return () => mm.revert()
+  }, [])
+
+  return (
+    <div
+      ref={rootRef}
+      className="relative min-h-dvh overflow-x-clip bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[2px] bg-transparent"
+      >
+        <div
+          data-scroll-progress-bar
+          className="h-full w-full origin-left bg-[var(--accent-phi)]"
+        />
+      </div>
+
+      <a
+        href="#landing-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-[var(--ink-primary)] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--bg-canvas)]"
+      >
+        {t.landing.skipToContent}
+      </a>
+
+      <LandingHeader />
+
+      <main id="landing-main" className="relative z-10">
+        <section className="relative overflow-hidden">
+          <HeroSacredBackdrop />
+
+          <div className="relative z-10 mx-auto max-w-6xl px-4 pt-12 pb-16 md:px-8 md:pt-20 md:pb-28">
+            <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
+              <div className="min-w-0 lg:col-span-6 lg:pt-6">
+                <p
+                  data-hero-stagger
+                  className="font-mono-num mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3.5 py-1 text-[11px] tracking-[0.14em] text-[var(--ink-secondary)] uppercase backdrop-blur-xs"
+                >
+                  <span className="font-editorial text-sm font-semibold text-[var(--accent-phi)]">Φ</span>
+                  <span>1.618 · TIME &amp; PRICE COLLECTIVE</span>
+                </p>
+
+                <h1
+                  data-hero-title
+                  className="phark-heading-sans text-4xl leading-[1.06] font-semibold text-balance text-[var(--ink-primary)] sm:text-5xl lg:text-[3.35rem]"
+                >
+                  {locale === "id" ? (
+                    <>
+                      Bongkar Apa yang{" "}
+                      <em className="phark-editorial-italic font-normal">Tersembunyi</em> di Balik Chart. Belajar &amp;{" "}
+                      <em className="phark-editorial-italic font-normal">Disiplin</em> Bareng.
+                    </>
+                  ) : (
+                    <>
+                      Uncover What Is{" "}
+                      <em className="phark-editorial-italic font-normal">Hidden</em> Inside the Chart. Learn &amp;{" "}
+                      <em className="phark-editorial-italic font-normal">Grow</em> Together.
+                    </>
+                  )}
+                </h1>
+
+                <p
+                  data-hero-stagger
+                  className="mt-6 max-w-xl text-base leading-relaxed text-[var(--ink-secondary)]"
+                >
+                  {t.landing.subheadline}
+                </p>
+
+                <div
+                  data-hero-stagger
+                  className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
+                >
+                  <Link
+                    to={me ? "/app" : "/auth/register"}
+                    className="group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[var(--ink-primary)] px-6 text-sm font-semibold text-[var(--bg-canvas)] transition-opacity hover:opacity-90 sm:w-auto"
+                  >
+                    <span>{me ? t.landing.openCommandDesk : t.landing.heroPrimaryCta}</span>
+                    <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  </Link>
+                  {!me ? (
+                    <button
+                      type="button"
+                      onClick={() => api.auth.signInDiscord().catch(() => undefined)}
+                      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 text-sm font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] sm:w-auto"
+                    >
+                      <DiscordLogo size={17} aria-hidden="true" />
+                      <span>{t.landing.heroSecondaryCta}</span>
+                    </button>
+                  ) : null}
+                </div>
+
+                <p
+                  data-hero-stagger
+                  className="mt-5 max-w-lg text-xs leading-relaxed text-[var(--ink-muted)]"
+                >
+                  {t.landing.heroFootnote}
+                </p>
+              </div>
+
+              <div data-hero-preview className="min-w-0 lg:col-span-6">
+                <HeroPreviewConsole />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <CurriculumAtlasSection />
+        <TraderWorkflowSection />
+        <BotAutomationSection />
+        <FaqSection />
+        <ClosingCtaSection />
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,1364 @@
+import { useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "react-router-dom"
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Clock,
+  Edit3,
+  Globe,
+  History,
+  Minus,
+  PauseCircle,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+  XCircle
+} from "lucide-react"
+import {
+  formatPeriodKeyLabel,
+  getCurrentPeriodKey,
+  shiftPeriodKey,
+  type AssetClass,
+  type PlanBias,
+  type PlanChartItem,
+  type PlanPeriodType,
+  type PlanReviewOutcome
+} from "@phark/shared"
+import { api, type TradingPlanRecord } from "../lib/api"
+import { useApp } from "../lib/context"
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  Modal,
+  SegmentedTabs,
+  Select,
+  SkeletonRows,
+  Textarea
+} from "../components/ui/Primitives"
+import {
+  BlurFade,
+  MagicCard,
+  MagicPageHeader,
+  MagicStatCard,
+  NumberTicker,
+  ShimmerButton
+} from "../components/magic/MagicPrimitives"
+import { KillzoneNewsStrip } from "../components/KillzoneNewsStrip"
+
+const SYMBOL_PRESETS: Record<AssetClass, string[]> = {
+  indices: ["NQ1!", "ES1!", "YM1!", "NAS100"],
+  commodities: ["GC1!", "XAUUSD", "CL1!", "SI1!"],
+  forex: ["6E1!", "6B1!", "EURUSD", "GBPUSD"],
+  crypto: ["BTCUSDT.P", "ETHUSDT.P", "SOLUSDT.P"]
+}
+
+function BiasBadge({ bias }: { bias: PlanBias }) {
+  if (bias === "bullish") {
+    return (
+      <Badge tone="profit" className="gap-1">
+        <ArrowUpRight className="h-3 w-3" />
+        Bullish
+      </Badge>
+    )
+  }
+  if (bias === "bearish") {
+    return (
+      <Badge tone="loss" className="gap-1">
+        <ArrowDownRight className="h-3 w-3" />
+        Bearish
+      </Badge>
+    )
+  }
+  return (
+    <Badge tone="neutral" className="gap-1">
+      <Minus className="h-3 w-3" />
+      Neutral
+    </Badge>
+  )
+}
+
+function OutcomeBadge({ outcome, isId }: { outcome: PlanReviewOutcome; isId: boolean }) {
+  if (outcome === "valid") {
+    return (
+      <Badge tone="profit" className="gap-1">
+        <CheckCircle2 className="h-3 w-3" />
+        {isId ? "Valid · Sesuai Plan" : "Valid · On Plan"}
+      </Badge>
+    )
+  }
+  if (outcome === "invalidated") {
+    return (
+      <Badge tone="loss" className="gap-1">
+        <XCircle className="h-3 w-3" />
+        {isId ? "Invalidated · Salah" : "Invalidated"}
+      </Badge>
+    )
+  }
+  if (outcome === "no_trade") {
+    return (
+      <Badge tone="phi" className="gap-1">
+        <PauseCircle className="h-3 w-3" />
+        {isId ? "No Trade · Disiplin" : "No Trade · Disciplined"}
+      </Badge>
+    )
+  }
+  return (
+    <Badge tone="neutral" className="gap-1">
+      <Clock className="h-3 w-3" />
+      {isId ? "Menunggu Review" : "Pending Review"}
+    </Badge>
+  )
+}
+
+export function PlansPage() {
+  const { locale } = useApp()
+  const isId = locale === "id"
+  const queryClient = useQueryClient()
+
+  const [periodType, setPeriodType] = useState<PlanPeriodType>("daily")
+  const [periodKey, setPeriodKey] = useState<string>(() => getCurrentPeriodKey("daily"))
+  const [symbolFilter, setSymbolFilter] = useState("")
+  const [expandedChangelog, setExpandedChangelog] = useState<Record<string, boolean>>({})
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
+
+  const [createOpen, setCreateOpen] = useState(false)
+  const [newAssetClass, setNewAssetClass] = useState<AssetClass>("indices")
+  const [newSymbol, setNewSymbol] = useState("NQ1!")
+  const [newBias, setNewBias] = useState<PlanBias>("bullish")
+  const [newNarrative, setNewNarrative] = useState("")
+  const [newKeyLevels, setNewKeyLevels] = useState("")
+  const [newInvalidation, setNewInvalidation] = useState("")
+  const [newTrigger, setNewTrigger] = useState("")
+  const [newParentId, setNewParentId] = useState("")
+  const [newCharts, setNewCharts] = useState<PlanChartItem[]>([])
+  const [createError, setCreateError] = useState<string | null>(null)
+
+  const [reviseTarget, setReviseTarget] = useState<TradingPlanRecord | null>(null)
+  const [reviseReason, setReviseReason] = useState("")
+  const [reviseBias, setReviseBias] = useState<PlanBias>("bullish")
+  const [reviseNarrative, setReviseNarrative] = useState("")
+  const [reviseKeyLevels, setReviseKeyLevels] = useState("")
+  const [reviseInvalidation, setReviseInvalidation] = useState("")
+  const [reviseTrigger, setReviseTrigger] = useState("")
+  const [reviseCharts, setReviseCharts] = useState<PlanChartItem[]>([])
+  const [reviseError, setReviseError] = useState<string | null>(null)
+
+  const [reviewTarget, setReviewTarget] = useState<TradingPlanRecord | null>(null)
+  const [reviewOutcome, setReviewOutcome] = useState<Exclude<PlanReviewOutcome, "pending">>("valid")
+  const [reviewNotes, setReviewNotes] = useState("")
+  const [reviewCharts, setReviewCharts] = useState<PlanChartItem[]>([])
+  const [reviewError, setReviewError] = useState<string | null>(null)
+
+  const [deleteTarget, setDeleteTarget] = useState<TradingPlanRecord | null>(null)
+  const [uploadingCharts, setUploadingCharts] = useState(false)
+
+  const createFileRef = useRef<HTMLInputElement | null>(null)
+  const reviseFileRef = useRef<HTMLInputElement | null>(null)
+  const reviewFileRef = useRef<HTMLInputElement | null>(null)
+
+  const allPlansQuery = useQuery({
+    queryKey: ["plans", "mine"],
+    queryFn: () => api.plans.mine()
+  })
+
+  const handlePeriodTypeChange = (nextType: PlanPeriodType) => {
+    setPeriodType(nextType)
+    setPeriodKey(getCurrentPeriodKey(nextType))
+  }
+
+  const allPlans = allPlansQuery.data?.plans ?? []
+  const parentOptions = allPlansQuery.data?.parentOptions ?? []
+
+  const filteredPlans = useMemo(() => {
+    const q = symbolFilter.trim().toUpperCase()
+    return allPlans.filter((p) => {
+      if (p.periodType !== periodType) return false
+      if (p.periodKey !== periodKey) return false
+      if (q && !p.symbol.toUpperCase().includes(q)) return false
+      return true
+    })
+  }, [allPlans, periodType, periodKey, symbolFilter])
+
+  const stats = useMemo(() => {
+    const valid = allPlans.filter((p) => p.reviewOutcome === "valid").length
+    const invalidated = allPlans.filter((p) => p.reviewOutcome === "invalidated").length
+    const noTrade = allPlans.filter((p) => p.reviewOutcome === "no_trade").length
+    const revisions = allPlans.reduce((acc, p) => acc + p.revisions.length, 0)
+    const denom = valid + invalidated
+    return {
+      periodCount: filteredPlans.length,
+      accuracyPct: denom > 0 ? Math.round((valid / denom) * 100) : null,
+      valid,
+      invalidated,
+      noTrade,
+      revisions
+    }
+  }, [allPlans, filteredPlans.length])
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: ["plans"] })
+    queryClient.invalidateQueries({ queryKey: ["gamification"] })
+  }
+
+  const createMutation = useMutation({
+    mutationFn: () =>
+      api.plans.create({
+        periodType,
+        periodKey,
+        assetClass: newAssetClass,
+        symbol: newSymbol.trim().toUpperCase(),
+        bias: newBias,
+        narrative: newNarrative.trim(),
+        keyLevels: newKeyLevels.trim() || null,
+        invalidation: newInvalidation.trim() || null,
+        executionTrigger: newTrigger.trim() || null,
+        parentPlanId: newParentId || null,
+        charts: newCharts
+      }),
+    onSuccess: () => {
+      invalidateAll()
+      setCreateOpen(false)
+      setNewNarrative("")
+      setNewKeyLevels("")
+      setNewInvalidation("")
+      setNewTrigger("")
+      setNewParentId("")
+      setNewCharts([])
+      setCreateError(null)
+    },
+    onError: (err: Error) => setCreateError(err.message)
+  })
+
+  const reviseMutation = useMutation({
+    mutationFn: () => {
+      if (!reviseTarget) throw new Error("Missing plan")
+      return api.plans.revise(reviseTarget.id, {
+        reason: reviseReason.trim(),
+        bias: reviseBias,
+        narrative: reviseNarrative.trim(),
+        keyLevels: reviseKeyLevels.trim() || null,
+        invalidation: reviseInvalidation.trim() || null,
+        executionTrigger: reviseTrigger.trim() || null,
+        charts: reviseCharts
+      })
+    },
+    onSuccess: (res) => {
+      invalidateAll()
+      setExpandedChangelog((prev) => ({ ...prev, [res.plan.id]: true }))
+      setReviseTarget(null)
+      setReviseReason("")
+      setReviseError(null)
+    },
+    onError: (err: Error) => setReviseError(err.message)
+  })
+
+  const reviewMutation = useMutation({
+    mutationFn: () => {
+      if (!reviewTarget) throw new Error("Missing plan")
+      return api.plans.review(reviewTarget.id, {
+        reviewOutcome,
+        reviewNotes: reviewNotes.trim() || null,
+        afterCharts: reviewCharts
+      })
+    },
+    onSuccess: () => {
+      invalidateAll()
+      setReviewTarget(null)
+      setReviewNotes("")
+      setReviewCharts([])
+      setReviewError(null)
+    },
+    onError: (err: Error) => setReviewError(err.message)
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.plans.delete(id),
+    onSuccess: () => {
+      invalidateAll()
+      setDeleteTarget(null)
+    }
+  })
+
+  const uploadChartFiles = async (
+    files: FileList | null,
+    setter: React.Dispatch<React.SetStateAction<PlanChartItem[]>>
+  ) => {
+    if (!files || files.length === 0) return
+    setUploadingCharts(true)
+    try {
+      const uploaded = await api.media.uploadCharts(Array.from(files).slice(0, 4))
+      setter((prev) => [
+        ...prev,
+        ...uploaded.charts.map((c) => ({
+          imageUrl: c.imageUrl,
+          thumbUrl: c.thumbUrl,
+          width: c.width,
+          height: c.height
+        }))
+      ])
+    } finally {
+      setUploadingCharts(false)
+    }
+  }
+
+  const openReviseModal = (plan: TradingPlanRecord) => {
+    setReviseTarget(plan)
+    setReviseReason("")
+    setReviseBias(plan.bias)
+    setReviseNarrative(plan.narrative)
+    setReviseKeyLevels(plan.keyLevels ?? "")
+    setReviseInvalidation(plan.invalidation ?? "")
+    setReviseTrigger(plan.executionTrigger ?? "")
+    setReviseCharts(plan.charts ?? [])
+    setReviseError(null)
+  }
+
+  const openReviewModal = (plan: TradingPlanRecord) => {
+    setReviewTarget(plan)
+    setReviewOutcome(plan.reviewOutcome === "pending" ? "valid" : plan.reviewOutcome)
+    setReviewNotes(plan.reviewNotes ?? "")
+    setReviewCharts(plan.afterCharts ?? [])
+    setReviewError(null)
+  }
+
+  const currentPeriodKey = getCurrentPeriodKey(periodType)
+  const isCurrent = periodKey === currentPeriodKey
+
+  const matchingParentOptions = parentOptions
+    .filter((opt) => {
+      if (periodType === "daily") return opt.periodType === "weekly"
+      if (periodType === "weekly") return opt.periodType === "monthly"
+      return false
+    })
+    .map((opt) => ({
+      value: opt.id,
+      label: `${opt.symbol} · ${opt.bias.toUpperCase()} (${opt.periodKey})`
+    }))
+
+  return (
+    <div className="space-y-6">
+      <BlurFade delay={0.02}>
+        <MagicPageHeader
+          eyebrow={isId ? "Top-Down Blueprint" : "Top-Down Blueprint"}
+          title={isId ? "Trading Plan" : "Trading Plans"}
+          description={
+            isId
+              ? "Susun Monthly, Weekly, dan Daily Plan sebelum market dibuka. Revisi dengan alasan objektif, lalu evaluasi di akhir hari — termasuk disiplin No Trade."
+              : "Build Monthly, Weekly, and Daily Plans before the session opens. Log objective revisions and run after-day reviews, including disciplined No-Trade days."
+          }
+          actions={
+            <>
+              <Link to="/app/community-plans">
+                <Button variant="secondary" size="sm" className="gap-1.5">
+                  <Globe className="h-3.5 w-3.5" />
+                  {isId ? "Plan Komunitas" : "Community Plans"}
+                </Button>
+              </Link>
+              <ShimmerButton
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setCreateError(null)
+                  setCreateOpen(true)
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {isId ? "Buat Plan Baru" : "New Plan"}
+              </ShimmerButton>
+            </>
+          }
+        />
+      </BlurFade>
+
+      <BlurFade delay={0.04}>
+        <KillzoneNewsStrip />
+      </BlurFade>
+
+      <BlurFade delay={0.06}>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <MagicStatCard
+            label={isId ? "Plan Periode Ini" : "Plans This Period"}
+            value={<NumberTicker value={stats.periodCount} decimals={0} />}
+            sublabel={formatPeriodKeyLabel(periodType, periodKey, locale)}
+            icon={<Calendar className="h-4 w-4" />}
+            tone="ink"
+          />
+          <MagicStatCard
+            label={isId ? "Akurasi Plan" : "Plan Accuracy"}
+            value={
+              stats.accuracyPct !== null ? (
+                <NumberTicker value={stats.accuracyPct} decimals={0} suffix="%" />
+              ) : (
+                <span className="font-mono-num text-[var(--ink-muted)]">—</span>
+              )
+            }
+            sublabel={`${stats.valid} Valid · ${stats.invalidated} Invalidated`}
+            icon={<CheckCircle2 className="h-4 w-4 text-[var(--semantic-profit)]" />}
+            tone="profit"
+          />
+          <MagicStatCard
+            label={isId ? "Hari No Trade Disiplin" : "Disciplined No-Trade Days"}
+            value={<NumberTicker value={stats.noTrade} decimals={0} />}
+            sublabel={isId ? "Menjaga Daily Streak & modal" : "Keeps Daily Streak & capital safe"}
+            icon={<PauseCircle className="h-4 w-4 text-[var(--accent-phi)]" />}
+            tone="phi"
+          />
+          <MagicStatCard
+            label={isId ? "Revisi Terdokumentasi" : "Documented Revisions"}
+            value={<NumberTicker value={stats.revisions} decimals={0} />}
+            sublabel={isId ? "Changelog adaptasi market" : "Market adaptation changelog"}
+            icon={<History className="h-4 w-4" />}
+            tone="ink"
+          />
+        </div>
+      </BlurFade>
+
+      <BlurFade delay={0.1}>
+        <MagicCard className="p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SegmentedTabs<PlanPeriodType>
+              layoutId="plans-period-tabs"
+              value={periodType}
+              onChange={handlePeriodTypeChange}
+              ariaLabel="Plan timeframe"
+              options={[
+                { value: "daily", label: isId ? "Daily Plan" : "Daily" },
+                { value: "weekly", label: isId ? "Weekly Plan" : "Weekly" },
+                { value: "monthly", label: isId ? "Monthly Plan" : "Monthly" }
+              ]}
+            />
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 p-0"
+                  aria-label="Previous period"
+                  onClick={() => setPeriodKey((prev) => shiftPeriodKey(periodType, prev, -1))}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="font-mono-num min-w-[140px] px-2 text-center text-xs font-medium text-[var(--ink-primary)]">
+                  {formatPeriodKeyLabel(periodType, periodKey, locale)}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 p-0"
+                  aria-label="Next period"
+                  onClick={() => setPeriodKey((prev) => shiftPeriodKey(periodType, prev, 1))}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+              {!isCurrent ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setPeriodKey(currentPeriodKey)}
+                >
+                  {isId ? "Periode Ini" : "Current"}
+                </Button>
+              ) : null}
+              <Input
+                value={symbolFilter}
+                onChange={(e) => setSymbolFilter(e.target.value)}
+                placeholder={isId ? "Filter simbol..." : "Filter symbol..."}
+                className="h-9 w-36 text-xs"
+              />
+            </div>
+          </div>
+        </MagicCard>
+      </BlurFade>
+
+      {allPlansQuery.isLoading ? (
+        <SkeletonRows rows={3} label="Loading plans" />
+      ) : allPlansQuery.isError ? (
+        <ErrorState
+          message={(allPlansQuery.error as Error).message}
+          onRetry={() => allPlansQuery.refetch()}
+          retryLabel={isId ? "Coba Lagi" : "Retry"}
+        />
+      ) : filteredPlans.length === 0 ? (
+        <BlurFade delay={0.14}>
+          <EmptyState
+            title={
+              isId
+                ? `Belum ada ${periodType === "daily" ? "Daily" : periodType === "weekly" ? "Weekly" : "Monthly"} Plan untuk periode ini`
+                : `No ${periodType} plans for this period yet`
+            }
+            description={
+              isId
+                ? "Tentukan bias, key levels, invalidation, dan trigger entri sebelum market berjalan. Membuat plan juga membuka akses Konsensus Plan Komunitas periode ini!"
+                : "Define your bias, key levels, invalidation, and execution trigger before price moves. Publishing also unlocks Community Consensus for this period!"
+            }
+            action={
+              <ShimmerButton
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setCreateError(null)
+                  setCreateOpen(true)
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {isId ? "Buat Plan Pertama" : "Create First Plan"}
+              </ShimmerButton>
+            }
+          />
+        </BlurFade>
+      ) : (
+        <div className="space-y-4">
+          {filteredPlans.map((plan, index) => {
+            const tone =
+              plan.reviewOutcome === "valid"
+                ? "profit"
+                : plan.reviewOutcome === "invalidated"
+                  ? "loss"
+                  : plan.reviewOutcome === "no_trade"
+                    ? "phi"
+                    : "ink"
+            const showChangelog = Boolean(expandedChangelog[plan.id])
+            const parentPlan = plan.parentPlanId
+              ? allPlans.find((p) => p.id === plan.parentPlanId)
+              : null
+
+            return (
+              <BlurFade key={plan.id} delay={0.12 + index * 0.04}>
+                <MagicCard gradientTone={tone} className="p-5 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="phark-heading-sans text-xl font-semibold text-[var(--ink-primary)]">
+                          {plan.symbol}
+                        </span>
+                        <Badge tone="neutral">{plan.assetClass.toUpperCase()}</Badge>
+                        <BiasBadge bias={plan.bias} />
+                        <Badge tone={plan.version > 1 ? "phi" : "neutral"} className="font-mono-num">
+                          v{plan.version}
+                        </Badge>
+                        <OutcomeBadge outcome={plan.reviewOutcome} isId={isId} />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--ink-muted)]">
+                        <span className="font-mono-num">
+                          {formatPeriodKeyLabel(plan.periodType, plan.periodKey, locale)}
+                        </span>
+                        {parentPlan ? (
+                          <span>
+                            {isId ? "Selaras dengan" : "Aligned with"}{" "}
+                            <strong className="text-[var(--ink-secondary)]">
+                              {parentPlan.periodType.toUpperCase()} {parentPlan.symbol} ({parentPlan.bias})
+                            </strong>
+                          </span>
+                        ) : null}
+                        {plan.linkedTradeCount ? (
+                          <span className="font-mono-num text-[var(--accent-phi)]">
+                            {plan.linkedTradeCount} {isId ? "jurnal terhubung" : "linked trades"}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        className="gap-1.5"
+                        onClick={() => openReviseModal(plan)}
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        {isId ? "Revisi Plan" : "Revise"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={plan.reviewOutcome === "pending" ? "primary" : "secondary"}
+                        size="sm"
+                        className="gap-1.5"
+                        onClick={() => openReviewModal(plan)}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        {plan.reviewOutcome === "pending"
+                          ? isId
+                            ? "After-Day Review"
+                            : "Review Outcome"
+                          : isId
+                            ? "Edit Review"
+                            : "Edit Review"}
+                      </Button>
+                      <Link
+                        to={`/app/journal/new?symbol=${encodeURIComponent(plan.symbol)}&planId=${encodeURIComponent(plan.id)}`}
+                      >
+                        <Button type="button" variant="ghost" size="sm" className="gap-1.5">
+                          <BookOpen className="h-3.5 w-3.5" />
+                          {isId ? "Catat Jurnal" : "Log Trade"}
+                        </Button>
+                      </Link>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="px-2 text-[var(--ink-muted)] hover:text-[var(--semantic-loss)]"
+                        aria-label="Delete plan"
+                        onClick={() => setDeleteTarget(plan)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid gap-4 lg:grid-cols-12">
+                    <div className="space-y-3 lg:col-span-7">
+                      <div>
+                        <p className="font-mono-num text-[10px] font-semibold tracking-[0.12em] text-[var(--ink-muted)] uppercase">
+                          {isId ? "Narasi & Skenario Utama" : "Narrative & Primary Thesis"}
+                        </p>
+                        <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[var(--ink-primary)]">
+                          {plan.narrative}
+                        </p>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                          <p className="font-mono-num text-[10px] font-semibold tracking-[0.1em] text-[var(--ink-muted)] uppercase">
+                            Key Levels / POI
+                          </p>
+                          <p className="mt-1 text-xs leading-relaxed text-[var(--ink-primary)]">
+                            {plan.keyLevels || "—"}
+                          </p>
+                        </div>
+                        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                          <p className="font-mono-num text-[10px] font-semibold tracking-[0.1em] text-[var(--semantic-loss)] uppercase">
+                            Invalidation
+                          </p>
+                          <p className="mt-1 text-xs leading-relaxed text-[var(--ink-primary)]">
+                            {plan.invalidation || "—"}
+                          </p>
+                        </div>
+                        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                          <p className="font-mono-num text-[10px] font-semibold tracking-[0.1em] text-[var(--accent-phi)] uppercase">
+                            Execution Trigger
+                          </p>
+                          <p className="mt-1 text-xs leading-relaxed text-[var(--ink-primary)]">
+                            {plan.executionTrigger || "—"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 lg:col-span-5">
+                      {plan.charts.length > 0 || plan.afterCharts.length > 0 ? (
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          {plan.charts.map((c, idx) => (
+                            <button
+                              key={`pre-${idx}`}
+                              type="button"
+                              onClick={() => setLightboxUrl(c.imageUrl)}
+                              className="group relative overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-left"
+                            >
+                              <img
+                                src={c.thumbUrl || c.imageUrl}
+                                alt={`${plan.symbol} pre-plan chart`}
+                                className="h-32 w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                              />
+                              <span className="font-mono-num absolute top-2 left-2 rounded-md bg-[var(--ink-primary)]/85 px-2 py-0.5 text-[10px] font-medium text-[var(--bg-canvas)]">
+                                BEFORE {c.timeframe ? `· ${c.timeframe}` : ""}
+                              </span>
+                            </button>
+                          ))}
+                          {plan.afterCharts.map((c, idx) => (
+                            <button
+                              key={`after-${idx}`}
+                              type="button"
+                              onClick={() => setLightboxUrl(c.imageUrl)}
+                              className="group relative overflow-hidden rounded-xl border border-[var(--accent-phi)]/50 bg-[var(--bg-canvas)] text-left"
+                            >
+                              <img
+                                src={c.thumbUrl || c.imageUrl}
+                                alt={`${plan.symbol} after-market chart`}
+                                className="h-32 w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                              />
+                              <span className="font-mono-num absolute top-2 left-2 rounded-md bg-[var(--accent-phi)] px-2 py-0.5 text-[10px] font-medium text-white">
+                                AFTER REVIEW
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="flex h-full min-h-[120px] items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-4 text-center text-xs text-[var(--ink-muted)]">
+                          {isId
+                            ? "Belum ada chart Before/After terlampir."
+                            : "No Before/After charts attached yet."}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {plan.reviewOutcome !== "pending" ? (
+                    <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-mono-num text-[10px] font-semibold tracking-[0.12em] text-[var(--ink-muted)] uppercase">
+                          {isId ? "Catatan After-Period Review" : "After-Period Review Notes"}
+                        </p>
+                        {plan.reviewedAt ? (
+                          <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                            {new Date(plan.reviewedAt).toLocaleString(isId ? "id-ID" : "en-US", {
+                              dateStyle: "medium",
+                              timeStyle: "short"
+                            })}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-[var(--ink-primary)]">
+                        {plan.reviewNotes ||
+                          (plan.reviewOutcome === "no_trade"
+                            ? isId
+                              ? "Harga tidak memberikan konfirmasi sesuai plan — disiplin tidak memaksakan entry."
+                              : "Price did not confirm the plan — stayed disciplined with no forced trades."
+                            : isId
+                              ? "Review diselesaikan tanpa catatan tambahan."
+                              : "Review completed without additional notes.")}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {plan.revisions.length > 0 ? (
+                    <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedChangelog((prev) => ({
+                            ...prev,
+                            [plan.id]: !prev[plan.id]
+                          }))
+                        }
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-phi)] hover:underline"
+                      >
+                        <History className="h-3.5 w-3.5" />
+                        {isId
+                          ? `Changelog Revisi (${plan.revisions.length} perubahan · v1 → v${plan.version})`
+                          : `Revision Changelog (${plan.revisions.length} updates · v1 → v${plan.version})`}
+                        {showChangelog ? (
+                          <ChevronUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+
+                      {showChangelog ? (
+                        <div className="mt-3 space-y-2.5 border-l-2 border-[var(--accent-phi)]/40 pl-4">
+                          {plan.revisions.map((rev) => (
+                            <div
+                              key={rev.id}
+                              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  <Badge tone="phi" className="font-mono-num">
+                                    v{rev.version - 1} → v{rev.version}
+                                  </Badge>
+                                  {rev.previousBias !== rev.nextBias ? (
+                                    <span className="font-mono-num text-[11px] font-medium text-[var(--ink-primary)]">
+                                      Bias: {rev.previousBias.toUpperCase()} →{" "}
+                                      {rev.nextBias.toUpperCase()}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                                  {new Date(rev.createdAt).toLocaleString(
+                                    isId ? "id-ID" : "en-US",
+                                    { dateStyle: "short", timeStyle: "short" }
+                                  )}
+                                </span>
+                              </div>
+                              <p className="mt-1.5 font-medium text-[var(--ink-primary)]">
+                                {isId ? "Alasan:" : "Reason:"} {rev.reason}
+                              </p>
+                              {rev.previousKeyLevels !== rev.nextKeyLevels ? (
+                                <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                                  Key Levels: {rev.previousKeyLevels || "—"} →{" "}
+                                  {rev.nextKeyLevels || "—"}
+                                </p>
+                              ) : null}
+                              {rev.previousTrigger !== rev.nextTrigger ? (
+                                <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                                  Trigger: {rev.previousTrigger || "—"} → {rev.nextTrigger || "—"}
+                                </p>
+                              ) : null}
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </MagicCard>
+              </BlurFade>
+            )
+          })}
+        </div>
+      )}
+
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title={
+          isId
+            ? `Buat ${periodType === "daily" ? "Daily" : periodType === "weekly" ? "Weekly" : "Monthly"} Plan`
+            : `Create ${periodType} Plan`
+        }
+        maxWidth="sm:max-w-2xl"
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            createMutation.mutate()
+          }}
+        >
+          {createError ? (
+            <div className="rounded-xl border border-[var(--semantic-loss)]/50 bg-[var(--semantic-loss-soft)] p-3 text-xs text-[var(--semantic-loss)]">
+              {createError}
+            </div>
+          ) : null}
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label={isId ? "Kelas Aset" : "Asset Class"} required>
+              <Select
+                value={newAssetClass}
+                onChange={(val) => {
+                  const ac = val as AssetClass
+                  setNewAssetClass(ac)
+                  setNewSymbol(SYMBOL_PRESETS[ac][0] ?? "")
+                }}
+                options={[
+                  { value: "indices", label: "Indices Futures" },
+                  { value: "commodities", label: "Commodities Futures" },
+                  { value: "forex", label: "Forex Futures" },
+                  { value: "crypto", label: "Crypto Futures" }
+                ]}
+              />
+            </Field>
+            <Field label={isId ? "Simbol / Pair" : "Symbol"} required>
+              <Input
+                value={newSymbol}
+                onChange={(e) => setNewSymbol(e.target.value.toUpperCase())}
+                placeholder="NQ1!"
+                required
+              />
+            </Field>
+            <Field label="Bias" required>
+              <Select
+                value={newBias}
+                onChange={(val) => setNewBias(val as PlanBias)}
+                options={[
+                  { value: "bullish", label: "Bullish (Long)" },
+                  { value: "bearish", label: "Bearish (Short)" },
+                  { value: "neutral", label: "Neutral / Range" }
+                ]}
+              />
+            </Field>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {SYMBOL_PRESETS[newAssetClass].map((sym) => (
+              <button
+                key={sym}
+                type="button"
+                onClick={() => setNewSymbol(sym)}
+                className={`font-mono-num rounded-md border px-2 py-1 text-[11px] transition-colors ${
+                  newSymbol === sym
+                    ? "border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]"
+                }`}
+              >
+                {sym}
+              </button>
+            ))}
+          </div>
+
+          {matchingParentOptions.length > 0 ? (
+            <Field
+              label={
+                periodType === "daily"
+                  ? isId
+                    ? "Tautkan ke Weekly Plan (Opsional)"
+                    : "Link to Weekly Plan (Optional)"
+                  : isId
+                    ? "Tautkan ke Monthly Plan (Opsional)"
+                    : "Link to Monthly Plan (Optional)"
+              }
+            >
+              <Select
+                value={newParentId}
+                onChange={setNewParentId}
+                options={[
+                  { value: "", label: isId ? "Auto-link otomatis jika simbol cocok" : "Auto-link by symbol" },
+                  ...matchingParentOptions
+                ]}
+              />
+            </Field>
+          ) : null}
+
+          <Field label={isId ? "Narasi & Skenario Utama" : "Primary Narrative"} required>
+            <Textarea
+              value={newNarrative}
+              onChange={(e) => setNewNarrative(e.target.value)}
+              placeholder={
+                isId
+                  ? "Jelaskan struktur HTF/MTF, draw on liquidity, dan ekspektasi pergerakan harga sesi ini..."
+                  : "Describe HTF/MTF structure, draw on liquidity, and session expectations..."
+              }
+              required
+            />
+          </Field>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="Key Levels / POI">
+              <Input
+                value={newKeyLevels}
+                onChange={(e) => setNewKeyLevels(e.target.value)}
+                placeholder="PDL 21,140 / H4 FVG"
+              />
+            </Field>
+            <Field label="Invalidation">
+              <Input
+                value={newInvalidation}
+                onChange={(e) => setNewInvalidation(e.target.value)}
+                placeholder="Close H1 < 21,080"
+              />
+            </Field>
+            <Field label="Execution Trigger">
+              <Input
+                value={newTrigger}
+                onChange={(e) => setNewTrigger(e.target.value)}
+                placeholder="Sweep London Low + M5 CISD"
+              />
+            </Field>
+          </div>
+
+          <Field
+            label={isId ? "Chart Pre-Plan (Opsional)" : "Pre-Plan Charts (Optional)"}
+            hint={isId ? "Lampirkan analisis awal untuk perbandingan Before vs After." : "Attach pre-session charts for Before vs After comparison."}
+          >
+            <div className="space-y-2">
+              <input
+                ref={createFileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => uploadChartFiles(e.target.files, setNewCharts)}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="gap-1.5"
+                disabled={uploadingCharts}
+                onClick={() => createFileRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {uploadingCharts
+                  ? isId
+                    ? "Mengunggah..."
+                    : "Uploading..."
+                  : isId
+                    ? "Unggah Chart"
+                    : "Upload Chart"}
+              </Button>
+              {newCharts.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {newCharts.map((c, idx) => (
+                    <div key={idx} className="relative">
+                      <img
+                        src={c.thumbUrl || c.imageUrl}
+                        alt="Uploaded chart"
+                        className="h-16 w-24 rounded-lg border border-[var(--border-subtle)] object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setNewCharts((prev) => prev.filter((_, i) => i !== idx))}
+                        className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </Field>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
+              {isId ? "Batal" : "Cancel"}
+            </Button>
+            <Button type="submit" disabled={createMutation.isPending || uploadingCharts}>
+              {createMutation.isPending
+                ? isId
+                  ? "Menyimpan..."
+                  : "Saving..."
+                : isId
+                  ? "Publikasikan Plan"
+                  : "Publish Plan"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(reviseTarget)}
+        onClose={() => setReviseTarget(null)}
+        title={
+          reviseTarget
+            ? `${isId ? "Revisi Plan" : "Revise Plan"} · ${reviseTarget.symbol} (v${reviseTarget.version} → v${reviseTarget.version + 1})`
+            : ""
+        }
+        maxWidth="sm:max-w-2xl"
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            reviseMutation.mutate()
+          }}
+        >
+          {reviseError ? (
+            <div className="rounded-xl border border-[var(--semantic-loss)]/50 bg-[var(--semantic-loss-soft)] p-3 text-xs text-[var(--semantic-loss)]">
+              {reviseError}
+            </div>
+          ) : null}
+
+          <Field
+            label={isId ? "Alasan Revisi (Wajib untuk Changelog)" : "Revision Reason (Required)"}
+            required
+            hint={
+              isId
+                ? "Dokumentasikan perubahan struktur/reaksi harga yang memicu revisi ini."
+                : "Document the market shift or invalidation that triggered this revision."
+            }
+          >
+            <Input
+              value={reviseReason}
+              onChange={(e) => setReviseReason(e.target.value)}
+              placeholder={
+                isId
+                  ? "Contoh: NY Open menembus invalidation H1, struktur berbalik bearish..."
+                  : "Example: NY Open broke H1 invalidation, shifting bias bearish..."
+              }
+              required
+            />
+          </Field>
+
+          <Field label="Bias Terbaru" required>
+            <Select
+              value={reviseBias}
+              onChange={(val) => setReviseBias(val as PlanBias)}
+              options={[
+                { value: "bullish", label: "Bullish (Long)" },
+                { value: "bearish", label: "Bearish (Short)" },
+                { value: "neutral", label: "Neutral / Range" }
+              ]}
+            />
+          </Field>
+
+          <Field label={isId ? "Narasi Terbaru" : "Updated Narrative"} required>
+            <Textarea
+              value={reviseNarrative}
+              onChange={(e) => setReviseNarrative(e.target.value)}
+              required
+            />
+          </Field>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="Key Levels / POI">
+              <Input
+                value={reviseKeyLevels}
+                onChange={(e) => setReviseKeyLevels(e.target.value)}
+              />
+            </Field>
+            <Field label="Invalidation">
+              <Input
+                value={reviseInvalidation}
+                onChange={(e) => setReviseInvalidation(e.target.value)}
+              />
+            </Field>
+            <Field label="Execution Trigger">
+              <Input
+                value={reviseTrigger}
+                onChange={(e) => setReviseTrigger(e.target.value)}
+              />
+            </Field>
+          </div>
+
+          <Field label={isId ? "Update Chart (Opsional)" : "Update Charts (Optional)"}>
+            <div className="space-y-2">
+              <input
+                ref={reviseFileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => uploadChartFiles(e.target.files, setReviseCharts)}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="gap-1.5"
+                disabled={uploadingCharts}
+                onClick={() => reviseFileRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {isId ? "Tambah Chart" : "Add Chart"}
+              </Button>
+              {reviseCharts.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {reviseCharts.map((c, idx) => (
+                    <div key={idx} className="relative">
+                      <img
+                        src={c.thumbUrl || c.imageUrl}
+                        alt="Chart"
+                        className="h-14 w-20 rounded-lg border border-[var(--border-subtle)] object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setReviseCharts((prev) => prev.filter((_, i) => i !== idx))}
+                        className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </Field>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setReviseTarget(null)}>
+              {isId ? "Batal" : "Cancel"}
+            </Button>
+            <Button type="submit" disabled={reviseMutation.isPending || uploadingCharts}>
+              {reviseMutation.isPending
+                ? isId
+                  ? "Menyimpan..."
+                  : "Saving..."
+                : isId
+                  ? "Simpan Revisi & Catat Changelog"
+                  : "Save Revision"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(reviewTarget)}
+        onClose={() => setReviewTarget(null)}
+        title={
+          reviewTarget
+            ? `${isId ? "After-Period Review" : "After-Period Review"} · ${reviewTarget.symbol}`
+            : ""
+        }
+        maxWidth="sm:max-w-xl"
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            reviewMutation.mutate()
+          }}
+        >
+          {reviewError ? (
+            <div className="rounded-xl border border-[var(--semantic-loss)]/50 bg-[var(--semantic-loss-soft)] p-3 text-xs text-[var(--semantic-loss)]">
+              {reviewError}
+            </div>
+          ) : null}
+
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {(
+              [
+                {
+                  value: "valid",
+                  title: isId ? "Valid · Sesuai" : "Valid · Correct",
+                  sub: "+30 ΦP",
+                  tone: "border-[var(--semantic-profit)] bg-[var(--semantic-profit-soft)] text-[var(--semantic-profit)]"
+                },
+                {
+                  value: "no_trade",
+                  title: isId ? "No Trade · Disiplin" : "No Trade · Disciplined",
+                  sub: "+25 ΦP · Streak Safe",
+                  tone: "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
+                },
+                {
+                  value: "invalidated",
+                  title: isId ? "Invalidated · Salah" : "Invalidated",
+                  sub: "+15 ΦP · Jujur",
+                  tone: "border-[var(--semantic-loss)] bg-[var(--semantic-loss-soft)] text-[var(--semantic-loss)]"
+                }
+              ] as const
+            ).map((opt) => {
+              const active = reviewOutcome === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setReviewOutcome(opt.value)}
+                  className={`rounded-xl border p-3 text-left transition-all ${
+                    active
+                      ? opt.tone
+                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]"
+                  }`}
+                >
+                  <p className="text-xs font-semibold">{opt.title}</p>
+                  <p className="font-mono-num mt-1 text-[10px] opacity-85">{opt.sub}</p>
+                </button>
+              )
+            })}
+          </div>
+
+          <Field
+            label={isId ? "Evaluasi Akhir Periode" : "After-Period Evaluation"}
+            hint={
+              isId
+                ? "Apa yang berjalan sesuai plan, apa yang salah, atau mengapa kamu memilih No Trade?"
+                : "What played out as planned, what invalidated, or why did you stay out?"
+            }
+          >
+            <Textarea
+              value={reviewNotes}
+              onChange={(e) => setReviewNotes(e.target.value)}
+              placeholder={
+                isId
+                  ? "Contoh: Harga menyapu London Low sesuai plan lalu ekspansi ke PDH. Atau: Harga choppy tanpa CISD, disiplin No Trade."
+                  : "Example: Price swept London Low and expanded to PDH as mapped. Or: Choppy PA with no CISD, disciplined No Trade."
+              }
+            />
+          </Field>
+
+          <Field label={isId ? "Chart After-Market (Before vs After)" : "After-Market Chart"}>
+            <div className="space-y-2">
+              <input
+                ref={reviewFileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => uploadChartFiles(e.target.files, setReviewCharts)}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="gap-1.5"
+                disabled={uploadingCharts}
+                onClick={() => reviewFileRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {isId ? "Unggah Chart Hasil Akhir" : "Upload After Chart"}
+              </Button>
+              {reviewCharts.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {reviewCharts.map((c, idx) => (
+                    <div key={idx} className="relative">
+                      <img
+                        src={c.thumbUrl || c.imageUrl}
+                        alt="After chart"
+                        className="h-16 w-24 rounded-lg border border-[var(--border-subtle)] object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setReviewCharts((prev) => prev.filter((_, i) => i !== idx))}
+                        className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </Field>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setReviewTarget(null)}>
+              {isId ? "Batal" : "Cancel"}
+            </Button>
+            <Button type="submit" disabled={reviewMutation.isPending || uploadingCharts}>
+              {reviewMutation.isPending
+                ? isId
+                  ? "Menyimpan..."
+                  : "Saving..."
+                : isId
+                  ? "Simpan Review"
+                  : "Save Review"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={isId ? "Hapus Trading Plan?" : "Delete Trading Plan?"}
+        description={
+          isId
+            ? `Plan ${deleteTarget?.symbol} beserta seluruh changelog revisinya akan dihapus permanen.`
+            : `Plan ${deleteTarget?.symbol} and its entire revision changelog will be permanently deleted.`
+        }
+        confirmLabel={isId ? "Hapus Plan" : "Delete Plan"}
+        cancelLabel={isId ? "Batal" : "Cancel"}
+        loading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id)
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
+      {lightboxUrl && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+              onClick={() => setLightboxUrl(null)}
+            >
+              <button
+                type="button"
+                onClick={() => setLightboxUrl(null)}
+                aria-label="Close chart preview"
+                className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              <img
+                src={lightboxUrl}
+                alt="Plan chart preview"
+                className="max-h-[90dvh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>,
+            document.body
+          )
+        : null}
+    </div>
+  )
+}
