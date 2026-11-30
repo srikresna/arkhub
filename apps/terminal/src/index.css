@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #f8f7f4;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efece6;
+  --ink-primary: #0b0b0c;
+  --ink-secondary: #4a4a4f;
+  --ink-muted: #595960;
+  --border-subtle: #dfddd7;
+  --border-strong: #8a8984;
+  --semantic-profit: #146c43;
+  --semantic-profit-soft: rgba(20, 108, 67, 0.12);
+  --semantic-loss: #b42318;
+  --semantic-loss-soft: rgba(180, 35, 24, 0.12);
+  --semantic-warn: #a16207;
+  --semantic-warn-soft: rgba(161, 98, 7, 0.12);
+  --accent-phi: #785616;
+  --accent-phi-soft: rgba(120, 86, 22, 0.12);
+  --shadow-float: 0 12px 32px -8px rgba(11, 11, 12, 0.14), 0 2px 6px rgba(11, 11, 12, 0.06);
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.dark {
+  --bg-canvas: #0a0a0b;
+  --bg-surface: #121214;
+  --bg-subtle: #1c1c20;
+  --ink-primary: #f4f3ef;
+  --ink-secondary: #b8b8c0;
+  --ink-muted: #9898a2;
+  --border-subtle: #27272c;
+  --border-strong: #6e6e78;
+  --semantic-profit: #34d399;
+  --semantic-profit-soft: rgba(52, 211, 153, 0.14);
+  --semantic-loss: #f87171;
+  --semantic-loss-soft: rgba(248, 113, 113, 0.14);
+  --semantic-warn: #fbbf24;
+  --semantic-warn-soft: rgba(251, 191, 36, 0.14);
+  --accent-phi: #d4b26a;
+  --accent-phi-soft: rgba(212, 178, 106, 0.14);
+  --shadow-float: 0 16px 40px -12px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.hairline-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+.hairline-subtle {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+}
+
+.floating-layer {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: var(--shadow-float);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
