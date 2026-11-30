@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: phark-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: phark
+      POSTGRES_PASSWORD: phark_secret
+      POSTGRES_DB: phark
+    ports:
+      - "5432:5432"
+    volumes:
+      - phark_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U phark -d phark"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  phark_pg_data:

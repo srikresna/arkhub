@@ -1,0 +1,15 @@
+:80 {
+	encode gzip zstd
+
+	handle /api/* {
+		reverse_proxy api:3001
+	}
+
+	handle /media/* {
+		reverse_proxy api:3001
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+}

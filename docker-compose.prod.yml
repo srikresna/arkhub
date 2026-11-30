@@ -1,0 +1,81 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-phark}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-phark_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-phark}
+    volumes:
+      - phark_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-phark} -d ${POSTGRES_DB:-phark}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-phark}:${POSTGRES_PASSWORD:-phark_secret}@postgres:5432/${POSTGRES_DB:-phark}
+      MEDIA_STORAGE_DIR: /data/uploads
+    volumes:
+      - phark_media:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  bot:
+    build:
+      context: .
+      dockerfile: apps/bot/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-phark}:${POSTGRES_PASSWORD:-phark_secret}@postgres:5432/${POSTGRES_DB:-phark}
+      MEDIA_STORAGE_DIR: /data/uploads
+    volumes:
+      - phark_media:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - caddy
+
+volumes:
+  phark_pg_data:
+  phark_media:
+  caddy_data:
+  caddy_config:

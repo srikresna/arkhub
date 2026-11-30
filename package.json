@@ -1,0 +1,25 @@
+{
+  "name": "phark-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun --filter '*' dev",
+    "dev:api": "bun --filter @phark/api dev",
+    "dev:web": "bun --filter @phark/web dev",
+    "dev:bot": "bun --filter @phark/bot dev",
+    "build": "bun --filter @phark/shared build && bun --filter @phark/db build && bun --filter @phark/api build && bun --filter @phark/web build && bun --filter @phark/bot build",
+    "typecheck": "bun --filter '*' typecheck",
+    "test": "node --experimental-strip-types --test packages/shared/src/domain.test.ts apps/api/src/runtime.test.ts",
+    "db:generate": "bun --filter @phark/db generate",
+    "db:migrate": "bun --filter @phark/db migrate",
+    "db:push": "bun --filter @phark/db push",
+    "db:seed": "bun --filter @phark/db seed"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.8.2"
+  }
+}
