@@ -246,6 +246,7 @@ export function getWatchMacro() {
       "curve",
       "liquidity",
       "volterm",
+      "fedwatch",
       "calendar:upcoming",
       "lineage:pillar:A",
       "lineage:pillar:B",
@@ -311,6 +312,7 @@ export function getWatchMacro() {
       curve: byKey["curve"]?.payloadJson ?? null,
       liquidity: byKey["liquidity"]?.payloadJson ?? null,
       volterm: byKey["volterm"]?.payloadJson ?? null,
+      fedwatch: byKey["fedwatch"]?.payloadJson ?? null,
       calendar: byKey["calendar:upcoming"]?.payloadJson ?? null,
       pillarLineage,
       seriesMeta: metaRows,
@@ -499,11 +501,25 @@ export function getWatchFlowDomain(
       cot: "cot",
       futures_flow: "futures_flow:matrix",
       finra: "finra:summary",
+      etf_flows: "etf_flows:summary",
+      crypto_deriv: "crypto_deriv:summary",
       insider: "insider:recent"
     }
     const summaryKey = summaryKeyMap[domain]
 
-    const [summaryRows, rawRows, entities] = yield* Effect.all(
+    const entities = yield* dbService.query(
+      (db) =>
+        db
+          .selectDistinct({ entityKey: watchDomainRaw.entityKey })
+          .from(watchDomainRaw)
+          .where(eq(watchDomainRaw.domain, domain))
+          .orderBy(asc(watchDomainRaw.entityKey)),
+      "flowDomainEntities"
+    )
+    const effectiveEntity =
+      entityKey || (domain === "cot" && entities.length > 0 ? entities[0].entityKey : undefined)
+
+    const [summaryRows, rawRows] = yield* Effect.all(
       [
         summaryKey
           ? dbService.query(
@@ -517,22 +533,16 @@ export function getWatchFlowDomain(
               .select()
               .from(watchDomainRaw)
               .where(
-                entityKey
-                  ? and(eq(watchDomainRaw.domain, domain), eq(watchDomainRaw.entityKey, entityKey))
+                effectiveEntity
+                  ? and(
+                      eq(watchDomainRaw.domain, domain),
+                      eq(watchDomainRaw.entityKey, effectiveEntity)
+                    )
                   : eq(watchDomainRaw.domain, domain)
               )
               .orderBy(desc(watchDomainRaw.recordTs), asc(watchDomainRaw.subKey))
               .limit(safeLimit),
           "flowDomainRawRows"
-        ),
-        dbService.query(
-          (db) =>
-            db
-              .selectDistinct({ entityKey: watchDomainRaw.entityKey })
-              .from(watchDomainRaw)
-              .where(eq(watchDomainRaw.domain, domain))
-              .orderBy(asc(watchDomainRaw.entityKey)),
-          "flowDomainEntities"
         )
       ],
       { concurrency: "unbounded" }
@@ -540,7 +550,7 @@ export function getWatchFlowDomain(
 
     return {
       domain,
-      entityKey: entityKey ?? null,
+      entityKey: effectiveEntity ?? null,
       availableEntities: entities.map((e) => e.entityKey),
       summary: summaryRows[0]?.payloadJson ?? null,
       summaryAsOfUtc: summaryRows[0]?.asOfUtc ?? null,

@@ -13,6 +13,7 @@ import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatAgeShort, formatSigned, formatTimestamp } from "@/lib/format"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 
 export function AuditWorkspace() {
   const { locale, timezone } = useTerminal()
@@ -67,11 +68,8 @@ export function AuditWorkspace() {
                     <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} />
                     <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={42} />
                     <Tooltip
-                      contentStyle={{
-                        background: "var(--bg-surface)",
-                        border: "1px solid var(--border-strong)",
-                        fontSize: 11
-                      }}
+                      content={<ChartTooltip />}
+                      cursor={RECHARTS_LINE_CURSOR}
                     />
                     <ReferenceLine y={0} stroke="var(--border-strong)" />
                     <Area

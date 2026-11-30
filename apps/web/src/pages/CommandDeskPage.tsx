@@ -400,12 +400,16 @@ export function CommandDeskPage() {
                       <XAxis dataKey="date" tick={{ fill: "var(--ink-muted)", fontSize: 11 }} />
                       <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 11 }} unit="R" />
                       <Tooltip
+                        cursor={{ stroke: "var(--border-strong)", strokeDasharray: "3 3" }}
                         contentStyle={{
                           background: "var(--bg-surface)",
                           border: "1px solid var(--border-strong)",
                           borderRadius: "10px",
-                          fontSize: "12px"
+                          fontSize: "12px",
+                          color: "var(--ink-primary)"
                         }}
+                        labelStyle={{ color: "var(--ink-primary)", fontWeight: 600 }}
+                        itemStyle={{ color: "var(--ink-primary)" }}
                       />
                       <Area
                         type="monotone"

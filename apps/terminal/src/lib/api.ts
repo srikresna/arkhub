@@ -91,6 +91,7 @@ export interface WatchMacroResponse {
   readonly curve: Record<string, unknown> | null
   readonly liquidity: Record<string, unknown> | null
   readonly volterm: Record<string, unknown> | null
+  readonly fedwatch: Record<string, unknown> | null
   readonly calendar: Record<string, unknown> | null
   readonly pillarLineage: Readonly<Record<string, Record<string, unknown> | null>>
   readonly seriesMeta: readonly WatchSeriesMetaRow[]

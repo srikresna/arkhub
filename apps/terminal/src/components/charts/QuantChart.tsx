@@ -5,8 +5,11 @@ import {
   createChart,
   HistogramSeries,
   LineStyle,
+  TickMarkType,
+  type Time,
   type UTCTimestamp
 } from "lightweight-charts"
+import type { WatchTimezone } from "@phark/shared"
 import type { WatchCandleRow } from "@/lib/api"
 
 export interface ChartPriceOverlay {
@@ -20,10 +23,50 @@ interface QuantChartProps {
   readonly candles: readonly WatchCandleRow[]
   readonly overlays: readonly ChartPriceOverlay[]
   readonly theme: "dark" | "light"
+  readonly timezone?: WatchTimezone
   readonly height?: number
 }
 
-export function QuantChart({ candles, overlays, theme, height = 430 }: QuantChartProps) {
+function tzIana(tz: WatchTimezone): string {
+  if (tz === "WIB") return "Asia/Jakarta"
+  if (tz === "ET") return "America/New_York"
+  return "UTC"
+}
+
+function formatChartEpoch(time: Time, tz: WatchTimezone, tickType?: TickMarkType): string {
+  const sec = typeof time === "number" ? time : null
+  if (sec === null) return String(time)
+  const d = new Date(sec * 1000)
+  const zone = tzIana(tz)
+  if (tickType === TickMarkType.Year) {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: zone, year: "numeric" }).format(d)
+  }
+  if (tickType === TickMarkType.Month) {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: zone, month: "short", year: "2-digit" }).format(d)
+  }
+  if (tickType === TickMarkType.DayOfMonth) {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "2-digit", month: "short" }).format(d)
+  }
+  if (tickType === TickMarkType.Time || tickType === TickMarkType.TimeWithSeconds) {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).format(d)
+  }
+  const str = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone,
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).format(d)
+  return `${str} ${tz}`
+}
+
+export function QuantChart({ candles, overlays, theme, timezone = "WIB", height = 430 }: QuantChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -53,10 +96,15 @@ export function QuantChart({ candles, overlays, theme, height = 430 }: QuantChar
       rightPriceScale: {
         borderColor: borderSubtle
       },
+      localization: {
+        timeFormatter: (time: Time) => formatChartEpoch(time, timezone)
+      },
       timeScale: {
         borderColor: borderSubtle,
         timeVisible: true,
-        secondsVisible: false
+        secondsVisible: false,
+        tickMarkFormatter: (time: Time, tickType: TickMarkType) =>
+          formatChartEpoch(time, timezone, tickType)
       },
       crosshair: {
         vertLine: { color: borderSubtle, style: LineStyle.Dashed },
@@ -132,13 +180,13 @@ export function QuantChart({ candles, overlays, theme, height = 430 }: QuantChar
       observer.disconnect()
       chart.remove()
     }
-  }, [candles, overlays, theme, height])
+  }, [candles, overlays, theme, timezone, height])
 
   return (
     <div className="flex flex-col">
       <div ref={containerRef} className="w-full" style={{ height }} />
       <div className="mt-1.5 flex items-center justify-between text-[10px]" style={{ color: "var(--ink-muted)" }}>
-        <span>OHLCV · FMP / Yahoo deduplicated</span>
+        <span>OHLCV · FMP / Yahoo deduplicated · Axis {timezone}</span>
         <a
           href="https://www.tradingview.com/"
           target="_blank"

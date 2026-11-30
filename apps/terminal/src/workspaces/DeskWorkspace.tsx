@@ -17,7 +17,7 @@ function asNumber(v: unknown): number | null {
 }
 
 export function DeskWorkspace({ availableSymbols }: DeskWorkspaceProps) {
-  const { activeSymbol, setActiveSymbol, theme, locale, cfdOffsets, setCfdOffset } = useTerminal()
+  const { activeSymbol, setActiveSymbol, theme, locale, timezone, cfdOffsets, setCfdOffset } = useTerminal()
   const [interval, setInterval] = useState<WatchCandleInterval>("5m")
   const [showSessionLevels, setShowSessionLevels] = useState(true)
   const [showValueArea, setShowValueArea] = useState(true)
@@ -284,6 +284,7 @@ export function DeskWorkspace({ availableSymbols }: DeskWorkspaceProps) {
               candles={candlesQuery.data.candles}
               overlays={overlays}
               theme={theme}
+              timezone={timezone}
               height={430}
             />
           ) : (
