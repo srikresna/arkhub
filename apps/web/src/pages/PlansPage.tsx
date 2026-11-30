@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react"
 import { createPortal } from "react-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  ClipboardPaste,
   Clock,
   Edit3,
   Globe,
@@ -59,6 +60,7 @@ import {
   ShimmerButton
 } from "../components/magic/MagicPrimitives"
 import { KillzoneNewsStrip } from "../components/KillzoneNewsStrip"
+import { useToast } from "../components/ui/Toast"
 
 const SYMBOL_PRESETS: Record<AssetClass, string[]> = {
   indices: ["NQ1!", "ES1!", "YM1!", "NAS100"],
@@ -125,8 +127,129 @@ function OutcomeBadge({ outcome, isId }: { outcome: PlanReviewOutcome; isId: boo
   )
 }
 
+function PlanChartUploader({
+  charts,
+  onRemove,
+  onFiles,
+  uploading,
+  isId,
+  fileRef,
+  buttonLabel
+}: {
+  charts: PlanChartItem[]
+  onRemove: (idx: number) => void
+  onFiles: (files: File[]) => void
+  uploading: boolean
+  isId: boolean
+  fileRef: React.RefObject<HTMLInputElement | null>
+  buttonLabel: string
+}) {
+  const [dragging, setDragging] = useState(false)
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    setDragging(false)
+    const dropped = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith("image/"))
+    if (dropped.length > 0) onFiles(dropped)
+  }
+
+  return (
+    <div className="space-y-2.5">
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          const picked = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith("image/"))
+          if (picked.length > 0) onFiles(picked)
+          e.target.value = ""
+        }}
+      />
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => {
+          if (!uploading && charts.length < 4) fileRef.current?.click()
+        }}
+        onKeyDown={(e) => {
+          if ((e.key === "Enter" || e.key === " ") && !uploading && charts.length < 4) {
+            e.preventDefault()
+            fileRef.current?.click()
+          }
+        }}
+        onDragOver={(e) => {
+          e.preventDefault()
+          if (!dragging) setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
+        className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed px-4 py-4 text-center transition-colors ${
+          dragging
+            ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)]/50"
+            : "border-[var(--border-strong)] bg-[var(--bg-canvas)]/70 hover:border-[var(--ink-primary)]/40 hover:bg-[var(--bg-canvas)]"
+        } ${uploading || charts.length >= 4 ? "pointer-events-none opacity-60" : ""}`}
+      >
+        <div className="flex items-center gap-2 text-xs font-medium text-[var(--ink-primary)]">
+          {uploading ? (
+            <Upload className="h-3.5 w-3.5 animate-pulse text-[var(--accent-phi)]" />
+          ) : (
+            <ClipboardPaste className="h-3.5 w-3.5 text-[var(--accent-phi)]" />
+          )}
+          <span>
+            {uploading
+              ? isId
+                ? "Mengoptimasi & mengunggah chart..."
+                : "Optimizing & uploading chart..."
+              : charts.length >= 4
+                ? isId
+                  ? "Maksimal 4 chart tercapai"
+                  : "Maximum 4 charts reached"
+                : isId
+                  ? "Tekan Ctrl+V untuk paste screenshot, drag & drop, atau klik pilih file"
+                  : "Press Ctrl+V to paste screenshot, drag & drop, or click to browse"}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 text-[11px] text-[var(--ink-muted)]">
+          <span className="font-mono-num rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-secondary)]">
+            Ctrl + V
+          </span>
+          <span>·</span>
+          <span>{buttonLabel}</span>
+          <span>·</span>
+          <span className="font-mono-num">{charts.length}/4</span>
+        </div>
+      </div>
+
+      {charts.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {charts.map((c, idx) => (
+            <div key={`${c.imageUrl}-${idx}`} className="relative">
+              <img
+                src={c.thumbUrl || c.imageUrl}
+                alt="Uploaded chart"
+                className="h-16 w-24 rounded-lg border border-[var(--border-subtle)] object-cover"
+              />
+              <button
+                type="button"
+                aria-label="Remove chart"
+                onClick={() => onRemove(idx)}
+                className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 export function PlansPage() {
   const { locale } = useApp()
+  const { notify } = useToast()
   const isId = locale === "id"
   const queryClient = useQueryClient()
 
@@ -294,27 +417,96 @@ export function PlansPage() {
     }
   })
 
-  const uploadChartFiles = async (
-    files: FileList | null,
-    setter: React.Dispatch<React.SetStateAction<PlanChartItem[]>>
-  ) => {
-    if (!files || files.length === 0) return
-    setUploadingCharts(true)
-    try {
-      const uploaded = await api.media.uploadCharts(Array.from(files).slice(0, 4))
-      setter((prev) => [
-        ...prev,
-        ...uploaded.charts.map((c) => ({
-          imageUrl: c.imageUrl,
-          thumbUrl: c.thumbUrl,
-          width: c.width,
-          height: c.height
-        }))
-      ])
-    } finally {
-      setUploadingCharts(false)
+  const uploadChartFiles = useCallback(
+    async (
+      files: File[],
+      setter: React.Dispatch<React.SetStateAction<PlanChartItem[]>>,
+      currentCount: number,
+      fromPaste = false
+    ) => {
+      const imageFiles = files.filter((f) => f.type.startsWith("image/"))
+      if (imageFiles.length === 0) return
+      const remaining = Math.max(0, 4 - currentCount)
+      if (remaining === 0) {
+        notify(
+          isId ? "Maksimal 4 chart per plan." : "Maximum 4 charts per plan.",
+          "info"
+        )
+        return
+      }
+      setUploadingCharts(true)
+      try {
+        const uploaded = await api.media.uploadCharts(imageFiles.slice(0, remaining))
+        setter((prev) =>
+          [
+            ...prev,
+            ...uploaded.charts.map((c) => ({
+              imageUrl: c.imageUrl,
+              thumbUrl: c.thumbUrl,
+              width: c.width,
+              height: c.height
+            }))
+          ].slice(0, 4)
+        )
+        notify(
+          fromPaste
+            ? isId
+              ? `${uploaded.charts.length} chart ditempel via Ctrl+V & dioptimasi ke WebP.`
+              : `${uploaded.charts.length} chart(s) pasted via Ctrl+V & optimized to WebP.`
+            : isId
+              ? `${uploaded.charts.length} chart dioptimasi ke WebP.`
+              : `${uploaded.charts.length} chart(s) optimized to WebP.`,
+          "success"
+        )
+      } catch {
+        notify(
+          isId ? "Gagal mengunggah screenshot chart." : "Failed to upload chart screenshot.",
+          "error"
+        )
+      } finally {
+        setUploadingCharts(false)
+      }
+    },
+    [isId, notify]
+  )
+
+  useEffect(() => {
+    const hasOpenModal = createOpen || Boolean(reviseTarget) || Boolean(reviewTarget)
+    if (!hasOpenModal) return
+
+    const onWindowPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items
+      if (!items) return
+      const pastedImages: File[] = []
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith("image/")) {
+          const f = item.getAsFile()
+          if (f) pastedImages.push(f)
+        }
+      }
+      if (pastedImages.length === 0) return
+      e.preventDefault()
+
+      if (reviewTarget) {
+        void uploadChartFiles(pastedImages, setReviewCharts, reviewCharts.length, true)
+      } else if (reviseTarget) {
+        void uploadChartFiles(pastedImages, setReviseCharts, reviseCharts.length, true)
+      } else if (createOpen) {
+        void uploadChartFiles(pastedImages, setNewCharts, newCharts.length, true)
+      }
     }
-  }
+
+    window.addEventListener("paste", onWindowPaste)
+    return () => window.removeEventListener("paste", onWindowPaste)
+  }, [
+    createOpen,
+    reviseTarget,
+    reviewTarget,
+    newCharts.length,
+    reviseCharts.length,
+    reviewCharts.length,
+    uploadChartFiles
+  ])
 
   const openReviseModal = (plan: TradingPlanRecord) => {
     setReviseTarget(plan)
@@ -957,55 +1149,21 @@ export function PlansPage() {
 
           <Field
             label={isId ? "Chart Pre-Plan (Opsional)" : "Pre-Plan Charts (Optional)"}
-            hint={isId ? "Lampirkan analisis awal untuk perbandingan Before vs After." : "Attach pre-session charts for Before vs After comparison."}
+            hint={
+              isId
+                ? "Langsung tekan Ctrl+V di mana saja pada form ini untuk menempel screenshot TradingView."
+                : "Press Ctrl+V anywhere in this form to paste TradingView screenshots instantly."
+            }
           >
-            <div className="space-y-2">
-              <input
-                ref={createFileRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={(e) => uploadChartFiles(e.target.files, setNewCharts)}
-              />
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="gap-1.5"
-                disabled={uploadingCharts}
-                onClick={() => createFileRef.current?.click()}
-              >
-                <Upload className="h-3.5 w-3.5" />
-                {uploadingCharts
-                  ? isId
-                    ? "Mengunggah..."
-                    : "Uploading..."
-                  : isId
-                    ? "Unggah Chart"
-                    : "Upload Chart"}
-              </Button>
-              {newCharts.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {newCharts.map((c, idx) => (
-                    <div key={idx} className="relative">
-                      <img
-                        src={c.thumbUrl || c.imageUrl}
-                        alt="Uploaded chart"
-                        className="h-16 w-24 rounded-lg border border-[var(--border-subtle)] object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setNewCharts((prev) => prev.filter((_, i) => i !== idx))}
-                        className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+            <PlanChartUploader
+              charts={newCharts}
+              onRemove={(idx) => setNewCharts((prev) => prev.filter((_, i) => i !== idx))}
+              onFiles={(files) => void uploadChartFiles(files, setNewCharts, newCharts.length)}
+              uploading={uploadingCharts}
+              isId={isId}
+              fileRef={createFileRef}
+              buttonLabel={isId ? "Unggah Chart" : "Upload Chart"}
+            />
           </Field>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -1111,47 +1269,17 @@ export function PlansPage() {
           </div>
 
           <Field label={isId ? "Update Chart (Opsional)" : "Update Charts (Optional)"}>
-            <div className="space-y-2">
-              <input
-                ref={reviseFileRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={(e) => uploadChartFiles(e.target.files, setReviseCharts)}
-              />
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="gap-1.5"
-                disabled={uploadingCharts}
-                onClick={() => reviseFileRef.current?.click()}
-              >
-                <Upload className="h-3.5 w-3.5" />
-                {isId ? "Tambah Chart" : "Add Chart"}
-              </Button>
-              {reviseCharts.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {reviseCharts.map((c, idx) => (
-                    <div key={idx} className="relative">
-                      <img
-                        src={c.thumbUrl || c.imageUrl}
-                        alt="Chart"
-                        className="h-14 w-20 rounded-lg border border-[var(--border-subtle)] object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setReviseCharts((prev) => prev.filter((_, i) => i !== idx))}
-                        className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+            <PlanChartUploader
+              charts={reviseCharts}
+              onRemove={(idx) => setReviseCharts((prev) => prev.filter((_, i) => i !== idx))}
+              onFiles={(files) =>
+                void uploadChartFiles(files, setReviseCharts, reviseCharts.length)
+              }
+              uploading={uploadingCharts}
+              isId={isId}
+              fileRef={reviseFileRef}
+              buttonLabel={isId ? "Tambah Chart" : "Add Chart"}
+            />
           </Field>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -1256,47 +1384,17 @@ export function PlansPage() {
           </Field>
 
           <Field label={isId ? "Chart After-Market (Before vs After)" : "After-Market Chart"}>
-            <div className="space-y-2">
-              <input
-                ref={reviewFileRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={(e) => uploadChartFiles(e.target.files, setReviewCharts)}
-              />
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="gap-1.5"
-                disabled={uploadingCharts}
-                onClick={() => reviewFileRef.current?.click()}
-              >
-                <Upload className="h-3.5 w-3.5" />
-                {isId ? "Unggah Chart Hasil Akhir" : "Upload After Chart"}
-              </Button>
-              {reviewCharts.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {reviewCharts.map((c, idx) => (
-                    <div key={idx} className="relative">
-                      <img
-                        src={c.thumbUrl || c.imageUrl}
-                        alt="After chart"
-                        className="h-16 w-24 rounded-lg border border-[var(--border-subtle)] object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setReviewCharts((prev) => prev.filter((_, i) => i !== idx))}
-                        className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+            <PlanChartUploader
+              charts={reviewCharts}
+              onRemove={(idx) => setReviewCharts((prev) => prev.filter((_, i) => i !== idx))}
+              onFiles={(files) =>
+                void uploadChartFiles(files, setReviewCharts, reviewCharts.length)
+              }
+              uploading={uploadingCharts}
+              isId={isId}
+              fileRef={reviewFileRef}
+              buttonLabel={isId ? "Unggah Chart Hasil Akhir" : "Upload After Chart"}
+            />
           </Field>
 
           <div className="flex justify-end gap-2 pt-2">
