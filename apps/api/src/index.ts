@@ -15,6 +15,7 @@ import { gamificationRoutes } from "./routes/gamification"
 import { planRoutes } from "./routes/plans"
 import { challengeRoutes } from "./routes/challenges"
 import { marketRoutes } from "./routes/market"
+import { watchRoutes } from "./routes/watch"
 import { watchInternalRoutes } from "./routes/watchInternal"
 
 const bootConfig = await appRuntime.runPromise(AppConfigService)
@@ -32,9 +33,13 @@ export const app = new Elysia()
     cors({
       origin: [
         bootConfig.webUrl,
+        bootConfig.terminalUrl,
         "https://ark.srikresna.tech",
+        "https://watch.srikresna.tech",
         "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174"
       ],
       credentials: true,
       allowedHeaders: ["Content-Type", "Authorization"],
@@ -76,6 +81,7 @@ export const app = new Elysia()
   .use(planRoutes)
   .use(challengeRoutes)
   .use(marketRoutes)
+  .use(watchRoutes)
   .use(watchInternalRoutes)
   .use(gamificationRoutes)
   .use(adminRoutes)

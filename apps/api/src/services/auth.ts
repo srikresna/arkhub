@@ -22,16 +22,31 @@ function buildAuthInstance(
       : {}
 
   const adminEmail = Option.getOrUndefined(config.adminSeedEmail)
+  const cookieDomain = Option.getOrUndefined(config.cookieDomain)
 
   return betterAuth({
     baseURL: config.betterAuthUrl,
     secret: Redacted.value(config.betterAuthSecret),
     trustedOrigins: [
       config.webUrl,
+      config.terminalUrl,
       "https://ark.srikresna.tech",
+      "https://watch.srikresna.tech",
       "http://localhost:5173",
-      "http://127.0.0.1:5173"
+      "http://127.0.0.1:5173",
+      "http://localhost:5174",
+      "http://127.0.0.1:5174"
     ],
+    ...(cookieDomain
+      ? {
+          advanced: {
+            crossSubDomainCookies: {
+              enabled: true,
+              domain: cookieDomain
+            }
+          }
+        }
+      : {}),
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: {

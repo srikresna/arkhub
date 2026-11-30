@@ -7,6 +7,8 @@ export interface AppConfigShape {
   readonly isProduction: boolean
   readonly apiPort: number
   readonly webUrl: string
+  readonly terminalUrl: string
+  readonly cookieDomain: Option.Option<string>
   readonly betterAuthUrl: string
   readonly betterAuthSecret: Redacted.Redacted<string>
   readonly mediaStorageDir: string
@@ -56,6 +58,10 @@ export const loadAppConfig = Effect.gen(function* () {
   const isProduction = nodeEnv === "production"
   const apiPort = yield* Config.number("API_PORT").pipe(Config.withDefault(3001))
   const webUrl = yield* Config.string("WEB_URL").pipe(Config.withDefault("http://localhost:5173"))
+  const terminalUrl = yield* Config.string("TERMINAL_URL").pipe(
+    Config.withDefault("http://localhost:5174")
+  )
+  const cookieDomain = yield* optionalString("COOKIE_DOMAIN")
   const betterAuthUrl = yield* Config.string("BETTER_AUTH_URL").pipe(
     Config.withDefault("http://localhost:3001")
   )
@@ -106,6 +112,8 @@ export const loadAppConfig = Effect.gen(function* () {
     isProduction,
     apiPort,
     webUrl,
+    terminalUrl,
+    cookieDomain,
     betterAuthUrl,
     betterAuthSecret,
     mediaStorageDir,
