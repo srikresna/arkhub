@@ -3,6 +3,7 @@ import {
   ResponsiveContainer,
   AreaChart,
   Area,
+  ComposedChart,
   LineChart,
   Line,
   BarChart,
@@ -89,6 +90,7 @@ export function MacroLiquidityFiscalChapter({
       ? (raw as {
           readonly keyid: string
           readonly label: string
+          readonly as_of?: string | null
           readonly inventory_b: number | null
           readonly delta_4w_pct: number | null
           readonly z_score: number | null
@@ -132,35 +134,55 @@ export function MacroLiquidityFiscalChapter({
             {liquidityHistory.length > 1 && (
               <div className="mb-3 h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={[...liquidityHistory]} margin={{ left: 4, right: 10 }}>
+                  <ComposedChart data={[...liquidityHistory]} margin={{ left: 4, right: 10 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                     <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={24} />
                     <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} domain={["auto", "auto"]} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Area type="monotone" dataKey="net_liquidity_b" name="Net Liquidity ($B)" stroke="#d4b26a" fill="rgba(212, 178, 106, 0.16)" strokeWidth={2} />
-                    <Line type="monotone" dataKey="walcl_b" name="Fed WALCL ($B)" stroke="#60a5fa" strokeWidth={1.4} dot={false} />
-                  </AreaChart>
+                    <Line type="monotone" dataKey="walcl_b" name="Fed WALCL ($B)" stroke="#60a5fa" strokeWidth={1.6} dot={false} />
+                  </ComposedChart>
                 </ResponsiveContainer>
               </div>
             )}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {liquiditySeries.map((s) => (
-                <button
-                  key={s.series_id}
-                  type="button"
-                  onClick={() => s.series_id && openSeriesProvenance(s.series_id)}
-                  className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--border-strong)]"
-                >
-                  <div className="font-mono-num text-[10px] text-[var(--accent-phi)]">
-                    {s.series_id?.replace(/^[^:]+:/, "")}
-                  </div>
-                  <div className="font-mono-num mt-0.5 text-sm font-semibold">
-                    {s.latest?.value !== undefined ? s.latest.value.toLocaleString("en-US", { maximumFractionDigits: 1 }) : "—"}
-                  </div>
-                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">{s.latest?.ts ?? "—"}</div>
-                </button>
-              ))}
+              {liquiditySeries.map((s) => {
+                const rawVal = s.latest?.value
+                const sid = s.series_id ?? ""
+                const isMillions = sid === "FRED:WALCL" || sid === "FISCAL:TGA_DAILY"
+                const displayVal =
+                  rawVal !== undefined
+                    ? isMillions
+                      ? `$${(rawVal / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 })}B`
+                      : `$${rawVal.toLocaleString("en-US", { maximumFractionDigits: 2 })}B`
+                    : "—"
+                const rawSub =
+                  rawVal !== undefined
+                    ? isMillions
+                      ? `${rawVal.toLocaleString("en-US", { maximumFractionDigits: 0 })} $M`
+                      : `${rawVal.toLocaleString("en-US", { maximumFractionDigits: 2 })} $B`
+                    : ""
+                return (
+                  <button
+                    key={sid}
+                    type="button"
+                    onClick={() => sid && openSeriesProvenance(sid)}
+                    className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                  >
+                    <div className="font-mono-num text-[10px] text-[var(--accent-phi)]">
+                      {sid.replace(/^[^:]+:/, "")}
+                    </div>
+                    <div className="font-mono-num mt-0.5 text-sm font-semibold">
+                      {displayVal}
+                    </div>
+                    <div className="font-mono-num flex items-center justify-between gap-1 text-[10px] text-[var(--ink-muted)]">
+                      <span>{s.latest?.ts ?? "—"}</span>
+                      {rawSub && <span className="truncate">{rawSub}</span>}
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </FunnelPanel>
         </div>
@@ -169,6 +191,7 @@ export function MacroLiquidityFiscalChapter({
           <FunnelPanel
             title={isId ? "Kondisi Finansial (ANFCI) & Pipa Repo SOFR (P1–P99)" : "Financial Conditions (ANFCI) & SOFR Repo Dispersion"}
             stage="LOCAL"
+            glossaryKey="pillar_f"
             beginnerSummary={
               isId
                 ? "ANFCI < 0 = kondisi finansial longgar; > 0 = ketat. Jika SOFR P99 (persentil tertinggi) melompat jauh di atas P25, terjadi perebutan uang tunai di pasar repo perbankan."
@@ -210,30 +233,41 @@ export function MacroLiquidityFiscalChapter({
               <button
                 type="button"
                 onClick={() => openSeriesProvenance("FRED:WRESBAL")}
-                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--border-strong)]"
+                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
               >
                 <div className="text-[10px] text-[var(--ink-muted)]">Reserves</div>
                 <div className="font-mono-num font-semibold">
                   {wresbal ? `$${(wresbal.value / 1000).toFixed(0)}B` : "—"}
                 </div>
+                <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{wresbal?.ts ?? "—"}</div>
               </button>
               <button
                 type="button"
                 onClick={() => openSeriesProvenance("FRED:M2SL")}
-                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--border-strong)]"
+                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
               >
                 <div className="text-[10px] text-[var(--ink-muted)]">M2 Supply</div>
                 <div className="font-mono-num font-semibold">
                   {m2 ? `$${(m2.value / 1000).toFixed(2)}T` : "—"}
                 </div>
+                <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{m2?.ts ?? "—"}</div>
               </button>
               <button
                 type="button"
                 onClick={() => openSeriesProvenance("NYFED:SRF_TOTAL")}
-                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--border-strong)]"
+                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
               >
                 <div className="text-[10px] text-[var(--ink-muted)]">Fed SRF</div>
-                <div className="font-mono-num font-semibold">{srf ? `$${srf.value.toFixed(1)}B` : "—"}</div>
+                <div className="font-mono-num font-semibold">
+                  {srf
+                    ? srf.value >= 1e9
+                      ? `$${(srf.value / 1e9).toFixed(2)}B`
+                      : srf.value >= 1e6
+                        ? `$${(srf.value / 1e6).toFixed(1)}M`
+                        : `$${srf.value.toFixed(0)}`
+                    : "—"}
+                </div>
+                <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{srf?.ts ?? "—"}</div>
               </button>
             </div>
           </FunnelPanel>
@@ -252,8 +286,35 @@ export function MacroLiquidityFiscalChapter({
             }
           >
             <div className="space-y-3">
+              {somaParsed.totals && (
+                <div className="grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-4">
+                  <div className="rounded-[4px] border border-border bg-secondary p-2">
+                    <div className="text-[10px] text-[var(--ink-muted)]">Total Par</div>
+                    <div className="font-mono-num font-semibold">${somaParsed.totals.totalParB.toLocaleString("en-US")}B</div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{somaParsed.latestDate ?? "—"}</div>
+                  </div>
+                  <div className="rounded-[4px] border border-border bg-secondary p-2">
+                    <div className="text-[10px] text-[var(--ink-muted)]">Roll-off 30D</div>
+                    <div className="font-mono-num font-semibold text-[var(--semantic-warn)]">${somaParsed.totals.roll30B.toLocaleString("en-US")}B</div>
+                  </div>
+                  <div className="rounded-[4px] border border-border bg-secondary p-2">
+                    <div className="text-[10px] text-[var(--ink-muted)]">Roll-off 90D</div>
+                    <div className="font-mono-num font-semibold text-[var(--semantic-loss)]">${somaParsed.totals.roll90B.toLocaleString("en-US")}B</div>
+                  </div>
+                  <div className="rounded-[4px] border border-border bg-secondary p-2">
+                    <div className="text-[10px] text-[var(--ink-muted)]">WAM / CUSIPs</div>
+                    <div className="font-mono-num font-semibold">
+                      {somaParsed.totals.avgMaturityYears !== null ? `${somaParsed.totals.avgMaturityYears}y` : "—"}
+                    </div>
+                    {somaParsed.totals.nCusips !== null && (
+                      <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{somaParsed.totals.nCusips} CUSIP</div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {somaParsed.breakdown.length > 0 ? (
-                <div className="h-48 w-full">
+                <div className="h-44 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={somaParsed.breakdown} margin={{ left: 0, right: 12 }}>
                       <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
@@ -262,7 +323,6 @@ export function MacroLiquidityFiscalChapter({
                       <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
                       <Bar dataKey="parB" name="Total Par ($B)" fill="#d4b26a" radius={[3, 3, 0, 0]} />
-                      <Bar dataKey="roll90B" name="Rolling Off 90D ($B)" fill="#f87171" radius={[3, 3, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -278,7 +338,7 @@ export function MacroLiquidityFiscalChapter({
                     <LineChart data={somaParsed.wamHistory} margin={{ left: 0, right: 12 }}>
                       <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                       <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={20} />
-                      <YAxis domain={["auto", "auto"]} unit="y" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
+                      <YAxis domain={["auto", "auto"]} unit="y" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} />
                       <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                       <Line type="monotone" dataKey="wamYears" name="SOMA WAM (Years)" stroke="#60a5fa" strokeWidth={1.8} dot={false} />
                     </LineChart>
@@ -300,7 +360,13 @@ export function MacroLiquidityFiscalChapter({
             }
             headerRight={
               debtTotal ? (
-                <Badge variant="warn">US Debt ${(debtTotal.value / 1e12).toFixed(2)}T</Badge>
+                <button
+                  type="button"
+                  onClick={() => openSeriesProvenance("FISCAL:DEBT_TOTAL")}
+                  className="cursor-pointer"
+                >
+                  <Badge variant="warn">US Debt ${(debtTotal.value / 1e12).toFixed(2)}T · {debtTotal.ts}</Badge>
+                </button>
               ) : undefined
             }
           >
@@ -354,6 +420,9 @@ export function MacroLiquidityFiscalChapter({
                         <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
                           z {d.z_score !== null ? d.z_score.toFixed(1) : "—"}
                         </div>
+                        {d.as_of && (
+                          <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{d.as_of}</div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -389,6 +458,7 @@ interface CreditGeoChapterProps {
     readonly seriesId: string
     readonly tenor: string
     readonly value: number
+    readonly ts?: string | null
   }[]
   readonly volRatio: { readonly ratio: number | null; readonly state: string | null }
   readonly dollarHistory: readonly { readonly ts: string; readonly value: number }[]
@@ -416,6 +486,10 @@ export function MacroCreditGeoChapter({
       90
     )
   }, [bundles])
+
+  const cmdiMarket = bundleLatest(bundles, "EODHD:CMDI")
+  const cmdiIg = bundleLatest(bundles, "EODHD:CMDI_IG")
+  const cmdiHy = bundleLatest(bundles, "EODHD:CMDI_HY")
 
   const hhdcTimeline = useMemo(() => {
     return mergeMonthlyTimelines(
@@ -450,35 +524,55 @@ export function MacroCreditGeoChapter({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <FunnelPanel
-            title={isId ? "Stres Kredit Korporasi (HY OAS vs IG OAS · %)" : "Corporate Credit Stress (HY OAS vs IG OAS · %)"}
+            title={isId ? "Stres Kredit Korporasi (HY OAS, IG OAS & NY Fed CMDI)" : "Corporate Credit Stress (HY OAS, IG OAS & NY Fed CMDI)"}
             stage="LOCAL"
-            glossaryKey="pillar_f"
+            glossaryKey="cmdi_distress"
             asOfUtc={asOfUtc}
             beginnerSummary={
               isId
-                ? "HY OAS adalah 'premi takut' obligasi perusahaan berisiko tinggi. Jika garis merah ini melebar cepat, bank & dana pensiun mulai menghindari risiko (sinyal awal RISK-OFF)."
-                : "High-Yield vs Investment-Grade OAS tracks corporate default stress; rapid HY widening precedes equity drawdowns."
+                ? "HY OAS adalah premi risiko obligasi korporasi non-IG harian, sementara NY Fed CMDI (sejak 2005) mengukur dislokasi pasar obligasi primer+sekunder lintas siklus (bobot 35% Pilar F). Klik kartu di bawah untuk L1→L4."
+                : "Pairs daily HY/IG OAS with the 20-year NY Fed Corporate Market Distress Index (CMDI, 35% weight in Pillar F). Click any card for L1→L4 provenance."
             }
           >
             {creditTimeline.length > 1 ? (
-              <div className="h-56 w-full">
+              <div className="h-48 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={creditTimeline} margin={{ left: 0, right: 12 }}>
+                  <ComposedChart data={creditTimeline} margin={{ left: 0, right: 12 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                     <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={24} />
                     <YAxis unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={38} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Area type="monotone" dataKey="hy_oas" name="HY OAS (%)" stroke="#f87171" fill="rgba(248,113,113,0.14)" strokeWidth={2} connectNulls />
-                    <Line type="monotone" dataKey="ig_oas" name="IG OAS (%)" stroke="#60a5fa" strokeWidth={1.6} dot={false} connectNulls />
-                  </AreaChart>
+                    <Line type="monotone" dataKey="ig_oas" name="IG OAS (%)" stroke="#60a5fa" strokeWidth={1.8} dot={false} connectNulls />
+                  </ComposedChart>
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="hairline-subtle flex h-56 items-center justify-center text-xs text-[var(--ink-muted)]">
+              <div className="hairline-subtle flex h-48 items-center justify-center text-xs text-[var(--ink-muted)]">
                 No credit spread timeline
               </div>
             )}
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-xs">
+              {[
+                { sid: "EODHD:CMDI", label: "NY Fed CMDI (Mkt)", item: cmdiMarket },
+                { sid: "EODHD:CMDI_IG", label: "CMDI Inv. Grade", item: cmdiIg },
+                { sid: "EODHD:CMDI_HY", label: "CMDI High Yield", item: cmdiHy }
+              ].map((c) => (
+                <button
+                  key={c.sid}
+                  type="button"
+                  onClick={() => openSeriesProvenance(c.sid)}
+                  className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                >
+                  <div className="truncate text-[10px] text-[var(--ink-muted)]">{c.label}</div>
+                  <div className="font-mono-num mt-0.5 text-sm font-semibold">
+                    {c.item ? c.item.value.toFixed(2) : "—"}
+                  </div>
+                  <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{c.item?.ts ?? "—"}</div>
+                </button>
+              ))}
+            </div>
           </FunnelPanel>
         </div>
 
@@ -563,10 +657,11 @@ export function MacroCreditGeoChapter({
                   key={v.seriesId}
                   type="button"
                   onClick={() => openSeriesProvenance(v.seriesId)}
-                  className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left text-xs hover:border-[var(--border-strong)]"
+                  className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left text-xs hover:border-[var(--accent-phi)]"
                 >
                   <div className="font-mono-num text-[10px] text-[var(--accent-phi)]">{v.tenor}</div>
                   <div className="font-mono-num font-semibold">{v.value.toFixed(2)}</div>
+                  <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{v.ts ?? "—"}</div>
                 </button>
               ))}
             </div>
@@ -633,12 +728,13 @@ export function MacroCreditGeoChapter({
                     key={c.sid}
                     type="button"
                     onClick={() => openSeriesProvenance(c.sid)}
-                    className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--border-strong)]"
+                    className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
                   >
                     <div className="truncate text-[10px] text-[var(--ink-muted)]">{c.label}</div>
                     <div className="font-mono-num mt-0.5 text-sm font-semibold">
                       {l ? l.value.toLocaleString("en-US", { maximumFractionDigits: 1 }) : "—"}
                     </div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{l?.ts ?? "—"}</div>
                   </button>
                 )
               })}

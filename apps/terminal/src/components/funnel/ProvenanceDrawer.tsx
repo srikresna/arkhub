@@ -1,12 +1,50 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { X, GitBranch, ArrowRight, Info } from "@phosphor-icons/react"
+import { X, GitBranch, ArrowRight, Info, BookOpen } from "@phosphor-icons/react"
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatNumber, formatSigned, formatTimestamp } from "@/lib/format"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { explainRole, explainWindow, getSeriesBeginnerGuide } from "./seriesEducation"
+
+const SERIES_GLOSSARY_MAP: Readonly<Record<string, string>> = {
+  "FRED:DGS10": "us10y_nominal",
+  "FRED:DFII10": "us10y_real",
+  "FRED:DFII5": "us10y_real",
+  "FRED:T10YIE": "fisher_identity",
+  "FRED:T5YIE": "yield_curve",
+  "FRED:T5YIFR": "yield_curve",
+  "FRED:DGS2": "curve_slope",
+  "FRED:DGS30": "yield_curve",
+  "FRED:T10Y3M": "curve_slope",
+  "TREASURY:PAR_1_5Y": "yield_curve",
+  "TREASURY:PAR_7Y": "yield_curve",
+  "TREASURY:PAR_20Y": "yield_curve",
+  "FRED:SAHMREALTIME": "sahm_rule",
+  "FRED:UNRATE": "sahm_rule",
+  "FRED:WALCL": "net_liquidity",
+  "FISCAL:TGA_DAILY": "net_liquidity",
+  "FRED:RRPONTSYD": "net_liquidity",
+  "FRED:WRESBAL": "pillar_e",
+  "FRED:BAMLH0A0HYM2": "hy_credit_oas",
+  "FRED:BAMLC0A0CM": "hy_credit_oas",
+  "EODHD:CMDI": "cmdi_distress",
+  "EODHD:CMDI_IG": "cmdi_distress",
+  "EODHD:CMDI_HY": "cmdi_distress",
+  "NYFED:ACMTP01": "acm_term_premium",
+  "NYFED:ACMTP02": "acm_term_premium",
+  "NYFED:ACMTP05": "acm_term_premium",
+  "NYFED:ACMTP10": "acm_term_premium",
+  "FRED:THREEFYTP10": "acm_term_premium",
+  "NYFED:HLW_RSTAR": "r_star",
+  "NYFED:LW_RSTAR": "r_star",
+  "FRED:ANFCI": "pillar_f",
+  "FRED:CFNAIMA3": "pillar_d",
+  "FRED:PCEPILFE": "pillar_c",
+  "NYFED:MCT": "pillar_c",
+  "FRED:DALLAS_TRIM_12M": "pillar_c"
+}
 
 interface PillarPart {
   readonly series_id: string
@@ -87,7 +125,7 @@ function LayerBeginnerBox({
 }
 
 export function ProvenanceDrawer() {
-  const { provenance, closeProvenance, openSeriesProvenance, locale, timezone } = useTerminal()
+  const { provenance, closeProvenance, openSeriesProvenance, openGlossary, locale, timezone } = useTerminal()
   const [vintage, setVintage] = useState("realtime")
 
   const pillarQuery = useQuery({
@@ -133,6 +171,16 @@ export function ProvenanceDrawer() {
       ? getSeriesBeginnerGuide(provenance.seriesId, seriesQuery.data?.meta)
       : null
 
+  const linkedGlossaryKey =
+    provenance.kind === "pillar"
+      ? `pillar_${provenance.block.toLowerCase()}`
+      : SERIES_GLOSSARY_MAP[provenance.seriesId] ?? null
+
+  const latestSeriesPoint =
+    provenance.kind === "series" && seriesQuery.data && seriesQuery.data.points.length > 0
+      ? seriesQuery.data.points[seriesQuery.data.points.length - 1]
+      : null
+
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end"
@@ -145,16 +193,16 @@ export function ProvenanceDrawer() {
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="flex items-center justify-between pb-3"
+          className="flex items-center justify-between gap-2 pb-3"
           style={{ borderBottom: "1px solid var(--border-subtle)" }}
         >
-          <div className="flex items-center gap-2">
-            <GitBranch size={18} style={{ color: "var(--accent-phi)" }} />
-            <div>
+          <div className="flex min-w-0 items-center gap-2">
+            <GitBranch size={18} className="shrink-0" style={{ color: "var(--accent-phi)" }} />
+            <div className="min-w-0">
               <div className="font-mono-num text-[10px] uppercase tracking-wider" style={{ color: "var(--accent-phi)" }}>
                 PROVENANCE AUDIT · L1 → L2 → L3 → L4
               </div>
-              <h3 className="text-base font-semibold">
+              <h3 className="truncate text-base font-semibold">
                 {provenance.kind === "pillar"
                   ? isId
                     ? `Audit Silsilah Pilar ${provenance.block}`
@@ -163,14 +211,31 @@ export function ProvenanceDrawer() {
               </h3>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={closeProvenance}
-            className="rounded-[4px] p-1 hover:opacity-75"
-            style={{ border: "1px solid var(--border-subtle)", color: "var(--ink-secondary)" }}
-          >
-            <X size={16} />
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {linkedGlossaryKey && (
+              <button
+                type="button"
+                onClick={() => openGlossary(linkedGlossaryKey)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] font-medium hover:opacity-85"
+                style={{
+                  background: "var(--accent-phi-soft)",
+                  border: "1px solid var(--border-strong)",
+                  color: "var(--accent-phi)"
+                }}
+              >
+                <BookOpen size={12} />
+                <span>{isId ? "Konsep & Rumus" : "Glossary"}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={closeProvenance}
+              className="cursor-pointer rounded-[4px] p-1 hover:opacity-75"
+              style={{ border: "1px solid var(--border-subtle)", color: "var(--ink-secondary)" }}
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
         {provenance.kind === "pillar" && (
@@ -450,20 +515,28 @@ export function ProvenanceDrawer() {
               </div>
             )}
             {seriesQuery.data?.meta && (
-              <div className="hairline-subtle grid grid-cols-2 gap-2 p-3 text-xs sm:grid-cols-4">
-                <div>
-                  <div style={{ color: "var(--ink-muted)" }}>{isId ? "Nama" : "Name"}</div>
-                  <div className="font-medium">{seriesQuery.data.meta.name}</div>
+              <div className="hairline-subtle grid grid-cols-2 gap-2.5 p-3 text-xs sm:grid-cols-5">
+                <div className="col-span-2 sm:col-span-2">
+                  <div style={{ color: "var(--ink-muted)" }}>{isId ? "Nama Seri Resmi" : "Official Series Name"}</div>
+                  <div className="font-medium break-words">{seriesQuery.data.meta.name}</div>
                 </div>
                 <div>
-                  <div style={{ color: "var(--ink-muted)" }}>{isId ? "Sumber / Frek" : "Source / Freq"}</div>
-                  <div className="font-mono-num">
-                    {seriesQuery.data.meta.primarySource} · {seriesQuery.data.meta.freq}
+                  <div style={{ color: "var(--ink-muted)" }}>{isId ? "Nilai & Tanggal Terakhir" : "Latest Value & Date"}</div>
+                  <div className="font-mono-num font-semibold" style={{ color: "var(--accent-phi)" }}>
+                    {latestSeriesPoint ? formatNumber(latestSeriesPoint.value, 4) : "—"}
+                  </div>
+                  <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
+                    {latestSeriesPoint ? latestSeriesPoint.ts : isId ? "Belum ada data" : "No observations"}
                   </div>
                 </div>
                 <div>
-                  <div style={{ color: "var(--ink-muted)" }}>{isId ? "Satuan" : "Unit"}</div>
-                  <div className="font-mono-num">{seriesQuery.data.meta.unit}</div>
+                  <div style={{ color: "var(--ink-muted)" }}>{isId ? "Sumber / Frek / Unit" : "Source / Freq / Unit"}</div>
+                  <div className="font-mono-num break-words">
+                    {seriesQuery.data.meta.primarySource}
+                  </div>
+                  <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
+                    {seriesQuery.data.meta.freq} · {seriesQuery.data.meta.unit || "—"}
+                  </div>
                 </div>
                 <div>
                   <div style={{ color: "var(--ink-muted)" }}>Vintage</div>

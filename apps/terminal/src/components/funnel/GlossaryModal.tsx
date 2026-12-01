@@ -60,7 +60,7 @@ export function GlossaryModal() {
                 {entry.references && entry.references.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-1">
                     {entry.references.map((ref) => (
-                      <Badge key={ref} variant="outline" className="text-[10px] font-normal">
+                      <Badge key={ref} variant="outline" className="text-left text-[10px] font-normal whitespace-normal">
                         {ref}
                       </Badge>
                     ))}

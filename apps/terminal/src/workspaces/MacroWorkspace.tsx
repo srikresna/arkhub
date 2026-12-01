@@ -19,11 +19,13 @@ import {
   ArrowLeft,
   ArrowRight,
   Bank,
+  BookOpen,
   CheckCircle,
   Compass,
   CurrencyDollar,
   Database,
   Flame,
+  GitBranch,
   ShieldWarning,
   WarningCircle
 } from "@phosphor-icons/react"
@@ -215,17 +217,108 @@ interface CurveSeriesItem {
   readonly points?: readonly (readonly [string, number])[]
 }
 
-function pointAtOffset(pts: readonly (readonly [string, number])[] | undefined, daysBack: number): number | null {
-  if (!pts || pts.length === 0) return null
-  const idx = Math.max(0, pts.length - 1 - daysBack)
-  const v = pts[idx]?.[1]
-  return typeof v === "number" && Number.isFinite(v) ? Number(v.toFixed(2)) : null
+interface IdentityCheckComponent {
+  readonly series_id: string
+  readonly label: string
+  readonly value: number
+  readonly unit: string
+  readonly ts: string
+  readonly signed?: boolean
+}
+
+interface IdentityCheckRow {
+  readonly id: string
+  readonly glossary_key?: string
+  readonly label: string
+  readonly status: string
+  readonly value: number
+  readonly as_of?: string | null
+  readonly series_ids?: readonly string[]
+  readonly components?: readonly IdentityCheckComponent[]
+  readonly detail: string
+}
+
+const IDENTITY_GLOSSARY_FALLBACK: Readonly<Record<string, string>> = {
+  fisher_identity: "fisher_identity",
+  curve_slope: "curve_slope",
+  sahm_rule: "sahm_rule",
+  net_liquidity: "net_liquidity"
+}
+
+const IDENTITY_SERIES_FALLBACK: Readonly<Record<string, readonly string[]>> = {
+  fisher_identity: ["FRED:DGS10", "FRED:DFII10", "FRED:T10YIE"],
+  curve_slope: ["FRED:T10Y3M", "FRED:DGS10", "FRED:DGS2"],
+  sahm_rule: ["FRED:SAHMREALTIME", "FRED:UNRATE"],
+  net_liquidity: ["FRED:WALCL", "FISCAL:TGA_DAILY", "FRED:RRPONTSYD"]
+}
+
+const FREQ_MAX_AGE_DAYS: Readonly<Record<string, number>> = {
+  D: 7,
+  W: 18,
+  M: 80,
+  Q: 200,
+  A: 420,
+  E: 200
+}
+
+function calcAgeDays(ts: string | null | undefined): number | null {
+  if (!ts) return null
+  const parsed = Date.parse(ts.slice(0, 10))
+  if (Number.isNaN(parsed)) return null
+  return Math.max(0, Math.floor((Date.now() - parsed) / 86_400_000))
+}
+
+function pointNearDaysAgo(
+  pts: readonly (readonly [string, number])[] | undefined,
+  latestTs: string | null | undefined,
+  calendarDaysBack: number,
+  toleranceDays: number
+): number | null {
+  if (!pts || pts.length < 2 || !latestTs) return null
+  const latestMs = Date.parse(latestTs.slice(0, 10))
+  if (Number.isNaN(latestMs)) return null
+  const targetMs = latestMs - calendarDaysBack * 86_400_000
+  let bestVal: number | null = null
+  let bestDiff = Number.POSITIVE_INFINITY
+  for (let i = pts.length - 1; i >= 0; i -= 1) {
+    const ms = Date.parse(pts[i][0].slice(0, 10))
+    if (Number.isNaN(ms)) continue
+    if (ms > targetMs + 2 * 86_400_000) continue
+    const diffDays = Math.abs(targetMs - ms) / 86_400_000
+    if (diffDays <= toleranceDays && diffDays < bestDiff) {
+      bestDiff = diffDays
+      bestVal = pts[i][1]
+    }
+    if (ms < targetMs - toleranceDays * 86_400_000) break
+  }
+  return bestVal !== null && Number.isFinite(bestVal) ? Number(bestVal.toFixed(2)) : null
+}
+
+function buildMatchedDiffPoints(
+  ptsA: readonly (readonly [string, number])[] | undefined,
+  ptsB: readonly (readonly [string, number])[] | undefined
+): readonly (readonly [string, number])[] {
+  if (!ptsA || !ptsB || ptsA.length === 0 || ptsB.length === 0) return []
+  const mapB = new Map<string, number>()
+  for (const [ts, v] of ptsB) {
+    mapB.set(ts.slice(0, 10), v)
+  }
+  const out: [string, number][] = []
+  for (const [ts, vA] of ptsA) {
+    const d = ts.slice(0, 10)
+    const vB = mapB.get(d)
+    if (vB !== undefined && Number.isFinite(vA) && Number.isFinite(vB)) {
+      out.push([d, Number((vA - vB).toFixed(2))])
+    }
+  }
+  return out
 }
 
 export function MacroWorkspace() {
-  const { locale, openPillarProvenance, openSeriesProvenance } = useTerminal()
+  const { locale, setWorkspace, openGlossary, openPillarProvenance, openSeriesProvenance } = useTerminal()
   const [chapter, setChapter] = useState<MacroChapterId>("verdict")
   const [blockFilter, setBlockFilter] = useState<string>("ALL")
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "FRESH" | "STALE" | "EMPTY">("ALL")
   const [seriesSearch, setSeriesSearch] = useState("")
 
   const macroQuery = useQuery({
@@ -273,13 +366,16 @@ export function MacroWorkspace() {
       readonly latest_ts?: string | null
       readonly history?: readonly { readonly ts: string; readonly value: number }[]
     }
-    readonly identity_checks?: readonly {
-      readonly id: string
-      readonly label: string
-      readonly status: string
-      readonly value: number
-      readonly detail: string
-    }[]
+    readonly identity_checks?: readonly IdentityCheckRow[]
+    readonly freshness_summary?: {
+      readonly total_domains?: number
+      readonly fresh_domains?: number
+      readonly stale_domains?: number
+      readonly empty_domains?: number
+      readonly core_macro_latest_ts?: string | null
+      readonly core_macro_age_days?: number | null
+      readonly is_stale?: boolean
+    } | null
   } | null
 
   const pillarBars = useMemo(() => {
@@ -290,6 +386,7 @@ export function MacroWorkspace() {
       const state = row?.state ?? "N/A"
       return {
         block: blk,
+        weightPct: Math.round((weights[blk] ?? 0.15) * 100),
         z: Number(z.toFixed(3)),
         contrib: Number((z * (weights[blk] ?? 0.15)).toFixed(3)),
         state,
@@ -306,55 +403,186 @@ export function MacroWorkspace() {
 
   const { nominalCurve, realAndSpreads } = useMemo(() => {
     const curve = macroQuery.data?.curve as { readonly series?: readonly CurveSeriesItem[] } | null
+    const bundles = macroQuery.data?.seriesBundles
     const list = curve?.series ?? []
     const byId = new Map<string, CurveSeriesItem>()
     for (const s of list) {
       if (s.series_id) byId.set(s.series_id, s)
     }
-    const nominalSpec: readonly (readonly [string, string])[] = [
-      ["FRED:DGS3MO", "3M"],
-      ["FRED:DGS2", "2Y"],
-      ["FRED:DGS5", "5Y"],
-      ["FRED:DGS10", "10Y"],
-      ["FRED:DGS30", "30Y"]
-    ]
-    const nom = nominalSpec
-      .map(([sid, tenor]) => {
-        const s = byId.get(sid)
-        if (!s || typeof s.latest?.value !== "number") return null
-        return {
-          seriesId: sid,
-          tenor,
-          today: Number(s.latest.value.toFixed(2)),
-          ago1m: pointAtOffset(s.points, 21),
-          ago1y: pointAtOffset(s.points, 250)
-        }
+    const getSeries = (sid: string): CurveSeriesItem | null => {
+      const fromCurve = byId.get(sid)
+      if (fromCurve && typeof fromCurve.latest?.value === "number") return fromCurve
+      const fromBundle = bundles?.[sid]
+      if (fromBundle?.latest && typeof fromBundle.latest.value === "number") {
+        return { series_id: sid, latest: fromBundle.latest, points: fromBundle.points }
+      }
+      return null
+    }
+
+    const dgs10 = getSeries("FRED:DGS10")
+    const dgs2 = getSeries("FRED:DGS2")
+    const dgs30 = getSeries("FRED:DGS30")
+    const t10y3m = getSeries("FRED:T10Y3M")
+    const dgs3m = getSeries("FRED:DGS3MO")
+
+    type NominalEntry = {
+      readonly seriesId: string
+      readonly tenor: string
+      readonly today: number
+      readonly ago1m: number | null
+      readonly ago1y: number | null
+      readonly ts: string | null
+      readonly sourceLabel: string
+      readonly pillarTag: string | null
+      readonly derived: boolean
+    }
+
+    const pushNominal = (
+      out: NominalEntry[],
+      sid: string,
+      tenor: string,
+      sourceLabel: string,
+      pillarTag: string | null
+    ) => {
+      const s = getSeries(sid)
+      if (!s || typeof s.latest?.value !== "number") return
+      const lts = s.latest.ts ?? null
+      out.push({
+        seriesId: sid,
+        tenor,
+        today: Number(s.latest.value.toFixed(2)),
+        ago1m: pointNearDaysAgo(s.points, lts, 30, 12),
+        ago1y: pointNearDaysAgo(s.points, lts, 365, 21),
+        ts: lts,
+        sourceLabel,
+        pillarTag,
+        derived: false
       })
-      .filter((x): x is NonNullable<typeof x> => x !== null)
+    }
+
+    const nom: NominalEntry[] = []
+    pushNominal(nom, "FRED:DFF", "O/N", "FRED EFFR", "Pilar A")
+    pushNominal(nom, "TREASURY:PAR_1_5Y", "1.5M", "US Treasury Par", null)
+    if (dgs3m && typeof dgs3m.latest?.value === "number") {
+      pushNominal(nom, "FRED:DGS3MO", "3M", "FRED CMT", "Pilar A")
+    } else if (dgs10 && t10y3m) {
+      const matched3m = buildMatchedDiffPoints(dgs10.points, t10y3m.points)
+      const last3m = matched3m.length > 0 ? matched3m[matched3m.length - 1] : null
+      if (last3m) {
+        nom.push({
+          seriesId: "FRED:T10Y3M",
+          tenor: "3M*",
+          today: last3m[1],
+          ago1m: pointNearDaysAgo(matched3m, last3m[0], 30, 12),
+          ago1y: pointNearDaysAgo(matched3m, last3m[0], 365, 21),
+          ts: last3m[0],
+          sourceLabel: "Implied (DGS10 − T10Y3M)",
+          pillarTag: "Pilar A",
+          derived: true
+        })
+      }
+    }
+    pushNominal(nom, "FRED:DGS2", "2Y", "FRED CMT", "Pilar A")
+    pushNominal(nom, "FRED:DGS5", "5Y", "FRED CMT", null)
+    pushNominal(nom, "TREASURY:PAR_7Y", "7Y", "US Treasury Par", null)
+    pushNominal(nom, "FRED:DGS10", "10Y", "FRED CMT", "Benchmark")
+    pushNominal(nom, "TREASURY:PAR_20Y", "20Y", "US Treasury Par", null)
+    pushNominal(nom, "FRED:DGS30", "30Y", "FRED CMT", "Long End")
+
+    type RealSpreadEntry = {
+      readonly seriesId: string
+      readonly label: string
+      readonly kind: string
+      readonly value: number
+      readonly ts: string | null
+      readonly sourceTag: string
+      readonly derived: boolean
+    }
 
     const realSpec: readonly (readonly [string, string, string])[] = [
-      ["FRED:DFII5", "5Y Real", "TIPS"],
-      ["FRED:DFII10", "10Y Real", "TIPS"],
+      ["FRED:DFII5", "5Y TIPS Real", "TIPS"],
+      ["FRED:DFII10", "10Y TIPS Real", "TIPS"],
+      ["FRED:T5YIE", "5Y Breakeven", "Inflation"],
       ["FRED:T10YIE", "10Y Breakeven", "Inflation"],
       ["FRED:T5YIFR", "5Y5Y Fwd Infl", "Inflation"],
-      ["FRED:T10Y2Y", "2s10s Spread", "Spread"],
       ["FRED:T10Y3M", "10Y−3M Spread", "Spread"]
     ]
-    const real = realSpec
-      .map(([sid, label, kind]) => {
-        const s = byId.get(sid)
-        if (!s || typeof s.latest?.value !== "number") return null
-        return {
-          seriesId: sid,
-          label,
-          kind,
-          value: Number(s.latest.value.toFixed(2))
-        }
+    const real: RealSpreadEntry[] = []
+    for (const [sid, label, kind] of realSpec) {
+      const s = getSeries(sid)
+      if (!s || typeof s.latest?.value !== "number") continue
+      real.push({
+        seriesId: sid,
+        label,
+        kind,
+        value: Number(s.latest.value.toFixed(2)),
+        ts: s.latest.ts ?? null,
+        sourceTag: sid,
+        derived: false
       })
-      .filter((x): x is NonNullable<typeof x> => x !== null)
+    }
+
+    const t10y2y = getSeries("FRED:T10Y2Y")
+    if (t10y2y && typeof t10y2y.latest?.value === "number") {
+      real.push({
+        seriesId: "FRED:T10Y2Y",
+        label: "2s10s Spread",
+        kind: "Spread",
+        value: Number(t10y2y.latest.value.toFixed(2)),
+        ts: t10y2y.latest.ts ?? null,
+        sourceTag: "FRED:T10Y2Y",
+        derived: false
+      })
+    } else if (dgs10 && dgs2) {
+      const m2s10s = buildMatchedDiffPoints(dgs10.points, dgs2.points)
+      const last2s10s = m2s10s.length > 0 ? m2s10s[m2s10s.length - 1] : null
+      if (last2s10s) {
+        real.push({
+          seriesId: "FRED:DGS10",
+          label: "2s10s (10Y−2Y)",
+          kind: "Spread",
+          value: last2s10s[1],
+          ts: last2s10s[0],
+          sourceTag: "DGS10−DGS2",
+          derived: true
+        })
+      }
+    }
+
+    if (dgs30 && dgs2) {
+      const m2s30s = buildMatchedDiffPoints(dgs30.points, dgs2.points)
+      const last2s30s = m2s30s.length > 0 ? m2s30s[m2s30s.length - 1] : null
+      if (last2s30s) {
+        real.push({
+          seriesId: "FRED:DGS30",
+          label: "2s30s (30Y−2Y)",
+          kind: "Spread",
+          value: last2s30s[1],
+          ts: last2s30s[0],
+          sourceTag: "DGS30−DGS2",
+          derived: true
+        })
+      }
+    }
+
+    if (dgs30 && dgs10) {
+      const m10s30s = buildMatchedDiffPoints(dgs30.points, dgs10.points)
+      const last10s30s = m10s30s.length > 0 ? m10s30s[m10s30s.length - 1] : null
+      if (last10s30s) {
+        real.push({
+          seriesId: "FRED:DGS30",
+          label: "10s30s (30Y−10Y)",
+          kind: "Spread",
+          value: last10s30s[1],
+          ts: last10s30s[0],
+          sourceTag: "DGS30−DGS10",
+          derived: true
+        })
+      }
+    }
 
     return { nominalCurve: nom, realAndSpreads: real }
-  }, [macroQuery.data?.curve])
+  }, [macroQuery.data?.curve, macroQuery.data?.seriesBundles])
 
   const fedwatchMeetings = useMemo(() => {
     const fw = macroQuery.data?.fedwatch as {
@@ -376,35 +604,47 @@ export function MacroWorkspace() {
       }))
     }
     const rawCal = macroQuery.data?.raw?.calendar ?? []
-    const fwRaw = rawCal.filter((r) => r.subKey.startsWith("fedwatch_snapshots"))
+    const fwRaw = rawCal.filter((r) => {
+      if (!r.subKey.startsWith("fedwatch_snapshots")) return false
+      const src = String(r.payloadJson?.source ?? r.subKey.split(":")[1] ?? "")
+      return src === "official" || src === "diy"
+    })
     if (fwRaw.length === 0) return []
-    const latestDt = fwRaw[0].recordTs
+    const latestDt = fwRaw.reduce((best, r) => (r.recordTs > best ? r.recordTs : best), fwRaw[0].recordTs)
     const seen = new Set<string>()
     return fwRaw
       .filter((r) => r.recordTs === latestDt)
-      .sort((a, b) => a.entityKey.localeCompare(b.entityKey))
-      .filter((r) => {
-        if (seen.has(r.entityKey)) return false
-        seen.add(r.entityKey)
-        return true
+      .sort((a, b) => {
+        const mdCmp = a.entityKey.localeCompare(b.entityKey)
+        if (mdCmp !== 0) return mdCmp
+        const aSrc = String(a.payloadJson?.source ?? a.subKey.split(":")[1] ?? "")
+        const bSrc = String(b.payloadJson?.source ?? b.subKey.split(":")[1] ?? "")
+        return (aSrc === "official" ? 0 : 1) - (bSrc === "official" ? 0 : 1)
       })
-      .slice(0, 8)
       .map((r) => {
         const p = r.payloadJson
         const e = Number(p.prob_ease ?? 0)
         const h = Number(p.prob_hold ?? 0)
         const k = Number(p.prob_hike ?? 0)
+        const impliedRate = typeof p.implied_rate === "number" ? p.implied_rate : null
         return {
           meeting: r.entityKey.slice(0, 10),
           ease: Number((e > 1 ? e : e * 100).toFixed(1)),
           hold: Number((h > 1 ? h : h * 100).toFixed(1)),
           hike: Number((k > 1 ? k : k * 100).toFixed(1)),
-          impliedRate: typeof p.implied_rate === "number" ? p.implied_rate : null
+          impliedRate
         }
       })
+      .filter((m) => !(m.impliedRate === null && m.ease === 0 && m.hold === 0 && m.hike === 0))
+      .filter((m) => {
+        if (seen.has(m.meeting)) return false
+        seen.add(m.meeting)
+        return true
+      })
+      .slice(0, 8)
   }, [macroQuery.data?.fedwatch, macroQuery.data?.raw?.calendar])
 
-  const { liquiditySeries, liquidityHistory } = useMemo(() => {
+  const { liquiditySeries, liquidityHistory, liquidityLatest } = useMemo(() => {
     const liq = macroQuery.data?.liquidity as {
       readonly series?: readonly {
         readonly series_id?: string
@@ -418,10 +658,21 @@ export function MacroWorkspace() {
         readonly rrp_b: number
         readonly net_liquidity_b: number
       }[]
+      readonly latest?: {
+        readonly ts: string
+        readonly walcl_b: number
+        readonly tga_b: number
+        readonly rrp_b: number
+        readonly net_liquidity_b: number
+      } | null
     } | null
     const ser = (liq?.series ?? []).filter((s) => typeof s.latest?.value === "number")
     if (liq?.history && liq.history.length > 0) {
-      return { liquiditySeries: ser, liquidityHistory: [...liq.history] }
+      return {
+        liquiditySeries: ser,
+        liquidityHistory: [...liq.history],
+        liquidityLatest: liq.latest ?? liq.history[liq.history.length - 1]
+      }
     }
     const walcl = ser.find((s) => s.series_id === "FRED:WALCL")?.points ?? []
     const tga = ser.find((s) => s.series_id === "FISCAL:TGA_DAILY")?.points ?? []
@@ -438,7 +689,11 @@ export function MacroWorkspace() {
         net_liquidity_b: Number((wB - lastTga - lastRrp).toFixed(1))
       }
     })
-    return { liquiditySeries: ser, liquidityHistory: derived }
+    return {
+      liquiditySeries: ser,
+      liquidityHistory: derived,
+      liquidityLatest: derived.length > 0 ? derived[derived.length - 1] : null
+    }
   }, [macroQuery.data?.liquidity])
 
   const { volCurve, volRatio } = useMemo(() => {
@@ -463,6 +718,7 @@ export function MacroWorkspace() {
           seriesId: sid,
           tenor: m.label,
           value: Number((s.latest?.value ?? 0).toFixed(2)),
+          ts: s.latest?.ts ?? null,
           idx: m.idx
         }
       })
@@ -499,26 +755,63 @@ export function MacroWorkspace() {
     return [{ label: "Current", x: Number(d.toFixed(2)), y: Number((-c).toFixed(2)), quadrant: "CURRENT" }]
   }, [regime?.quadrant, pillarBars])
 
-  const filteredSeries = useMemo(() => {
+  const enrichedSeries = useMemo(() => {
     const list = macroQuery.data?.seriesMeta ?? []
+    return list.map((s) => {
+      const m = (s.metaJson ?? {}) as Record<string, unknown>
+      const latestTs = typeof m.latest_ts === "string" ? m.latest_ts : null
+      const latestVal = typeof m.latest_value === "number" ? m.latest_value : null
+      const obsCount = typeof m.obs_count === "number" ? m.obs_count : null
+      const ageDays = calcAgeDays(latestTs)
+      const maxAge = FREQ_MAX_AGE_DAYS[s.freq] ?? 90
+      const freshStatus: "FRESH" | "STALE" | "EMPTY" =
+        !latestTs || obsCount === 0 ? "EMPTY" : ageDays !== null && ageDays > maxAge ? "STALE" : "FRESH"
+      return { ...s, latestTs, latestVal, obsCount, ageDays, freshStatus }
+    })
+  }, [macroQuery.data?.seriesMeta])
+
+  const seriesStatusCounts = useMemo(() => {
+    let fresh = 0
+    let stale = 0
+    let empty = 0
+    for (const s of enrichedSeries) {
+      if (s.freshStatus === "FRESH") fresh += 1
+      else if (s.freshStatus === "STALE") stale += 1
+      else empty += 1
+    }
+    return { all: enrichedSeries.length, fresh, stale, empty }
+  }, [enrichedSeries])
+
+  const filteredSeries = useMemo(() => {
     const q = seriesSearch.trim().toLowerCase()
-    return list.filter((s) => {
+    return enrichedSeries.filter((s) => {
       if (blockFilter !== "ALL" && s.block !== blockFilter) return false
+      if (statusFilter === "FRESH" && s.freshStatus !== "FRESH") return false
+      if (statusFilter === "STALE" && s.freshStatus !== "STALE") return false
+      if (statusFilter === "EMPTY" && s.freshStatus !== "EMPTY") return false
       if (!q) return true
       return s.seriesId.toLowerCase().includes(q) || s.name.toLowerCase().includes(q)
     })
-  }, [macroQuery.data?.seriesMeta, blockFilter, seriesSearch])
+  }, [enrichedSeries, blockFilter, statusFilter, seriesSearch])
 
   const activeIdx = CHAPTERS.findIndex((c) => c.id === chapter)
   const prevChapter = activeIdx > 0 ? CHAPTERS[activeIdx - 1] : null
   const nextChapter = activeIdx < CHAPTERS.length - 1 ? CHAPTERS[activeIdx + 1] : null
   const activeChapterMeta = CHAPTERS[activeIdx]
 
-  const latest10Y = nominalCurve.find((c) => c.tenor === "10Y")?.today ?? null
-  const latestReal10Y = realAndSpreads.find((c) => c.seriesId === "FRED:DFII10")?.value ?? null
-  const latestNetLiq =
-    liquidityHistory.length > 0 ? liquidityHistory[liquidityHistory.length - 1].net_liquidity_b : null
-  const latestHyOas = macroQuery.data?.seriesBundles?.["FRED:BAMLH0A0HYM2"]?.latest?.value ?? null
+  const latest10YEntry = nominalCurve.find((c) => c.tenor === "10Y") ?? null
+  const latest10Y = latest10YEntry?.today ?? null
+  const latest10YTs = latest10YEntry?.ts ?? null
+  const latestReal10YEntry = realAndSpreads.find((c) => c.seriesId === "FRED:DFII10") ?? null
+  const latestReal10Y = latestReal10YEntry?.value ?? null
+  const latestReal10YTs = latestReal10YEntry?.ts ?? null
+  const netLiqCheck = regime?.identity_checks?.find((c) => c.id === "net_liquidity") ?? null
+  const latestNetLiq = liquidityLatest?.net_liquidity_b ?? netLiqCheck?.value ?? null
+  const latestNetLiqTs = liquidityLatest?.ts ?? netLiqCheck?.as_of ?? null
+  const latestHyOasEntry = macroQuery.data?.seriesBundles?.["FRED:BAMLH0A0HYM2"]?.latest ?? null
+  const latestHyOas = latestHyOasEntry?.value ?? null
+  const latestHyOasTs = latestHyOasEntry?.ts ?? null
+  const freshness = regime?.freshness_summary ?? null
 
   return (
     <div className="space-y-4">
@@ -587,9 +880,39 @@ export function MacroWorkspace() {
         <BlurFade key={chapter}>
           {chapter === "verdict" && (
             <div className="space-y-4">
+              {freshness?.is_stale && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)] px-3.5 py-2.5 text-xs">
+                  <div className="flex items-start gap-2">
+                    <WarningCircle size={16} className="mt-0.5 shrink-0 text-[var(--semantic-warn)]" />
+                    <div className="leading-relaxed text-foreground">
+                      <span className="font-semibold">
+                        {isId ? "Peringatan Kesegaran Data: " : "Data Freshness Notice: "}
+                      </span>
+                      {isId
+                        ? `Observasi makro harian terakhir di database ini bertanggal ${freshness.core_macro_latest_ts ?? "—"} (${freshness.core_macro_age_days ?? "?"} hari lalu) · ${freshness.stale_domains ?? 0} domain basi, ${freshness.empty_domains ?? 0} domain kosong.`
+                        : `Latest daily macro observation in this database is ${freshness.core_macro_latest_ts ?? "—"} (${freshness.core_macro_age_days ?? "?"} days old) · ${freshness.stale_domains ?? 0} stale, ${freshness.empty_domains ?? 0} empty domains.`}
+                    </div>
+                  </div>
+                  <Button variant="outline" size="xs" onClick={() => setWorkspace("AUDIT")}>
+                    {isId ? "Lihat Audit Lengkap" : "Open Full Audit"}
+                    <ArrowRight size={11} />
+                  </Button>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-                <Card className="p-3">
-                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Regime Score</div>
+                <Card className="p-3 transition-colors hover:border-[var(--accent-phi)]">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Regime Score</span>
+                    <button
+                      type="button"
+                      onClick={() => openGlossary("regime_score")}
+                      className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                      aria-label="Glossary Regime Score"
+                    >
+                      <BookOpen size={13} />
+                    </button>
+                  </div>
                   <div className="mt-1 text-xl font-semibold text-[var(--accent-phi)]">
                     {typeof regime?.regime?.value === "number" ? (
                       <NumberTicker value={regime.regime.value} decimalPlaces={3} signed />
@@ -597,59 +920,273 @@ export function MacroWorkspace() {
                       "—"
                     )}
                   </div>
-                  <Badge variant="phi" className="mt-1">
-                    {regime?.regime?.state ?? "—"}
-                  </Badge>
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
+                    <Badge variant="phi">{regime?.regime?.state ?? "—"}</Badge>
+                    <button
+                      type="button"
+                      onClick={() => openPillarProvenance("A")}
+                      className="font-mono-num inline-flex cursor-pointer items-center gap-0.5 text-[10px] whitespace-nowrap text-[var(--accent-phi)] hover:underline"
+                    >
+                      <GitBranch size={10} />
+                      {freshness?.core_macro_latest_ts ?? regime?.regime?.ts?.slice(0, 10) ?? "L1→L4"}
+                    </button>
+                  </div>
                 </Card>
 
-                <Card className="p-3">
-                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Dalio Quadrant</div>
+                <Card className="p-3 transition-colors hover:border-[var(--accent-phi)]">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Dalio Quadrant</span>
+                    <button
+                      type="button"
+                      onClick={() => openGlossary("dalio_quadrant")}
+                      className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                      aria-label="Glossary Dalio Quadrant"
+                    >
+                      <BookOpen size={13} />
+                    </button>
+                  </div>
                   <div className="font-mono-num mt-1 truncate text-base font-semibold text-foreground">
                     {regime?.quadrant?.current ?? "—"}
                   </div>
-                  <div className="text-[10px] text-[var(--ink-muted)]">Growth × Infl Heat</div>
+                  <div className="font-mono-num mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => openPillarProvenance("D")}
+                      className="cursor-pointer text-[var(--ink-muted)] hover:text-[var(--accent-phi)] hover:underline"
+                    >
+                      G:{formatSigned(regime?.quadrant?.growth_z, 2)}
+                    </button>
+                    <span className="text-[var(--ink-muted)]">·</span>
+                    <button
+                      type="button"
+                      onClick={() => openPillarProvenance("C")}
+                      className="cursor-pointer text-[var(--ink-muted)] hover:text-[var(--accent-phi)] hover:underline"
+                    >
+                      H:{formatSigned(regime?.quadrant?.inflation_heat, 2)}
+                    </button>
+                  </div>
                 </Card>
 
-                <Card className="p-3">
-                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">US 10Y Nominal</div>
-                  <div className="mt-1 text-xl font-semibold text-foreground">
-                    {latest10Y !== null ? <NumberTicker value={latest10Y} decimalPlaces={2} suffix="%" /> : "—"}
+                <Card className="p-3 transition-colors hover:border-[var(--accent-phi)]">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">US 10Y Nominal</span>
+                    <button
+                      type="button"
+                      onClick={() => openGlossary("us10y_nominal")}
+                      className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                      aria-label="Glossary US 10Y Nominal"
+                    >
+                      <BookOpen size={13} />
+                    </button>
                   </div>
-                  <div className="text-[10px] text-[var(--ink-muted)]">FRED:DGS10</div>
+                  <button
+                    type="button"
+                    onClick={() => openSeriesProvenance("FRED:DGS10")}
+                    className="mt-1 block w-full cursor-pointer text-left"
+                  >
+                    <div className="text-xl font-semibold text-foreground">
+                      {latest10Y !== null ? <NumberTicker value={latest10Y} decimalPlaces={2} suffix="%" /> : "—"}
+                    </div>
+                    <div className="font-mono-num mt-1 flex flex-wrap items-center justify-between gap-1 text-[10px] text-[var(--ink-muted)]">
+                      <span className="truncate">FRED:DGS10</span>
+                      <span className="whitespace-nowrap text-[var(--accent-phi)]">{latest10YTs ?? "—"}</span>
+                    </div>
+                  </button>
                 </Card>
 
-                <Card className="p-3">
-                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">US 10Y Real (TIPS)</div>
-                  <div className="mt-1 text-xl font-semibold text-foreground">
-                    {latestReal10Y !== null ? (
-                      <NumberTicker value={latestReal10Y} decimalPlaces={2} suffix="%" />
-                    ) : (
-                      "—"
-                    )}
+                <Card className="p-3 transition-colors hover:border-[var(--accent-phi)]">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">US 10Y Real (TIPS)</span>
+                    <button
+                      type="button"
+                      onClick={() => openGlossary("us10y_real")}
+                      className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                      aria-label="Glossary US 10Y Real TIPS"
+                    >
+                      <BookOpen size={13} />
+                    </button>
                   </div>
-                  <div className="text-[10px] text-[var(--ink-muted)]">FRED:DFII10</div>
+                  <button
+                    type="button"
+                    onClick={() => openSeriesProvenance("FRED:DFII10")}
+                    className="mt-1 block w-full cursor-pointer text-left"
+                  >
+                    <div className="text-xl font-semibold text-foreground">
+                      {latestReal10Y !== null ? (
+                        <NumberTicker value={latestReal10Y} decimalPlaces={2} suffix="%" />
+                      ) : (
+                        "—"
+                      )}
+                    </div>
+                    <div className="font-mono-num mt-1 flex flex-wrap items-center justify-between gap-1 text-[10px] text-[var(--ink-muted)]">
+                      <span className="truncate">FRED:DFII10</span>
+                      <span className="whitespace-nowrap text-[var(--accent-phi)]">{latestReal10YTs ?? "—"}</span>
+                    </div>
+                  </button>
                 </Card>
 
-                <Card className="p-3">
-                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Fed Net Liquidity</div>
-                  <div className="mt-1 text-xl font-semibold text-foreground">
-                    {latestNetLiq !== null ? (
-                      <NumberTicker value={latestNetLiq} decimalPlaces={0} prefix="$" suffix="B" />
-                    ) : (
-                      "—"
-                    )}
+                <Card className="p-3 transition-colors hover:border-[var(--accent-phi)]">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Fed Net Liquidity</span>
+                    <button
+                      type="button"
+                      onClick={() => openGlossary("net_liquidity")}
+                      className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                      aria-label="Glossary Fed Net Liquidity"
+                    >
+                      <BookOpen size={13} />
+                    </button>
                   </div>
-                  <div className="text-[10px] text-[var(--ink-muted)]">WALCL − TGA − RRP</div>
+                  <button
+                    type="button"
+                    onClick={() => openPillarProvenance("E")}
+                    className="mt-1 block w-full cursor-pointer text-left"
+                  >
+                    <div className="text-xl font-semibold text-foreground">
+                      {latestNetLiq !== null ? (
+                        <NumberTicker value={latestNetLiq} decimalPlaces={0} prefix="$" suffix="B" />
+                      ) : (
+                        "—"
+                      )}
+                    </div>
+                    <div className="font-mono-num mt-1 flex flex-wrap items-center justify-between gap-1 text-[10px] text-[var(--ink-muted)]">
+                      <span className="truncate">WALCL−TGA−RRP</span>
+                      <span className="whitespace-nowrap text-[var(--accent-phi)]">{latestNetLiqTs ?? "—"}</span>
+                    </div>
+                  </button>
                 </Card>
 
-                <Card className="p-3">
-                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">HY Credit OAS</div>
-                  <div className="mt-1 text-xl font-semibold text-foreground">
-                    {latestHyOas !== null ? <NumberTicker value={latestHyOas} decimalPlaces={2} suffix="%" /> : "—"}
+                <Card className="p-3 transition-colors hover:border-[var(--accent-phi)]">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">HY Credit OAS</span>
+                    <button
+                      type="button"
+                      onClick={() => openGlossary("hy_credit_oas")}
+                      className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                      aria-label="Glossary HY Credit OAS"
+                    >
+                      <BookOpen size={13} />
+                    </button>
                   </div>
-                  <div className="text-[10px] text-[var(--ink-muted)]">FRED:BAMLH0A0HYM2</div>
+                  <button
+                    type="button"
+                    onClick={() => openSeriesProvenance("FRED:BAMLH0A0HYM2")}
+                    className="mt-1 block w-full cursor-pointer text-left"
+                  >
+                    <div className="text-xl font-semibold text-foreground">
+                      {latestHyOas !== null ? <NumberTicker value={latestHyOas} decimalPlaces={2} suffix="%" /> : "—"}
+                    </div>
+                    <div className="font-mono-num mt-1 flex flex-wrap items-center justify-between gap-1 text-[10px] text-[var(--ink-muted)]">
+                      <span className="truncate">ICE BofA HY</span>
+                      <span className="whitespace-nowrap text-[var(--accent-phi)]">{latestHyOasTs ?? "—"}</span>
+                    </div>
+                  </button>
                 </Card>
               </div>
+
+              <FunnelPanel
+                title={
+                  isId
+                    ? "Spektrum Lengkap Kurva Yield AS (O/N s.d. 30Y · Nominal, TIPS, Breakeven & Spread)"
+                    : "Complete US Treasury Yield Spectrum (O/N to 30Y · Nominal, TIPS, Breakevens & Spreads)"
+                }
+                stage="LOCAL"
+                glossaryKey="yield_curve"
+                beginnerSummary={
+                  isId
+                    ? "Bukan hanya 10Y: seluruh tenor Treasury yang tersedia di database tampil terbuka dan dapat dibaca cepat. Pilar A memakai EFFR, 2Y & 10Y−3M; Pilar B memakai 10Y TIPS & ACM 10Y. Klik kotak mana saja untuk audit L1→L4."
+                    : "Not just 10Y: every Treasury maturity stored in the database is exposed for fast scanning. Pillar A uses EFFR, 2Y & 10Y−3M; Pillar B uses 10Y TIPS & ACM 10Y. Click any tile for L1→L4 provenance."
+                }
+                headerRight={
+                  <Button variant="ghost" size="xs" className="text-[var(--accent-phi)]" onClick={() => setChapter("rates")}>
+                    {isId ? "Buka Bab Kurva & Bunga" : "Open Rates Chapter"}
+                    <ArrowRight size={11} />
+                  </Button>
+                }
+              >
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-8">
+                    {nominalCurve.map((c) => {
+                      const deltaBp = c.ago1m !== null ? Math.round((c.today - c.ago1m) * 100) : null
+                      return (
+                        <button
+                          key={`${c.tenor}-${c.seriesId}`}
+                          type="button"
+                          onClick={() => openSeriesProvenance(c.seriesId)}
+                          className="min-w-0 cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left transition-colors hover:border-[var(--accent-phi)]"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)]">
+                              {c.tenor}
+                            </span>
+                            {c.pillarTag && (
+                              <span className="font-mono-num truncate rounded-[2px] bg-background/70 px-1 text-[9px] text-[var(--ink-secondary)]">
+                                {c.pillarTag}
+                              </span>
+                            )}
+                          </div>
+                          <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                            {c.today.toFixed(2)}%
+                          </div>
+                          <div className="font-mono-num flex items-center justify-between gap-1 text-[9px] text-[var(--ink-muted)]">
+                            <span className="whitespace-nowrap">{c.ts ?? "—"}</span>
+                            {deltaBp !== null && (
+                              <span
+                                className="whitespace-nowrap"
+                                style={{
+                                  color:
+                                    deltaBp > 0
+                                      ? "var(--semantic-loss)"
+                                      : deltaBp < 0
+                                        ? "var(--semantic-profit)"
+                                        : "var(--ink-muted)"
+                                }}
+                              >
+                                {deltaBp >= 0 ? `+${deltaBp}` : deltaBp}bp
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  {realAndSpreads.length > 0 && (
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5">
+                      {realAndSpreads.map((r) => (
+                        <button
+                          key={`${r.label}-${r.seriesId}`}
+                          type="button"
+                          onClick={() => openSeriesProvenance(r.seriesId)}
+                          className="flex min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[4px] border border-border/80 bg-secondary/60 px-2.5 py-1.5 text-left transition-colors hover:border-[var(--accent-phi)]"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate text-[10px] font-medium text-[var(--ink-secondary)]">
+                              {r.label}
+                            </div>
+                            <div className="font-mono-num truncate text-[9px] text-[var(--ink-muted)]">
+                              {r.sourceTag} · {r.ts ?? "—"}
+                            </div>
+                          </div>
+                          <span
+                            className="font-mono-num shrink-0 text-xs font-semibold"
+                            style={{
+                              color:
+                                r.kind === "Spread"
+                                  ? r.value >= 0
+                                    ? "var(--semantic-profit)"
+                                    : "var(--semantic-loss)"
+                                  : "var(--ink-primary)"
+                            }}
+                          >
+                            {r.kind === "Spread" && r.value > 0 ? `+${r.value.toFixed(2)}%` : `${r.value.toFixed(2)}%`}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </FunnelPanel>
 
               <FunnelPanel
                 title={
@@ -709,25 +1246,84 @@ export function MacroWorkspace() {
                 </div>
 
                 {regime?.identity_checks && regime.identity_checks.length > 0 && (
-                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                    {regime.identity_checks.map((chk) => (
-                      <div
-                        key={chk.id}
-                        className="flex items-start gap-2 rounded-[4px] border border-border bg-secondary p-2.5 text-[11px]"
-                      >
-                        {chk.status === "OK" ? (
-                          <CheckCircle size={15} className="mt-0.5 shrink-0 text-[var(--semantic-profit)]" />
-                        ) : (
-                          <WarningCircle size={15} className="mt-0.5 shrink-0 text-[var(--semantic-warn)]" />
-                        )}
-                        <div className="min-w-0">
-                          <div className="font-semibold text-foreground">{chk.label}</div>
-                          <div className="font-mono-num truncate text-[10px] text-[var(--ink-muted)]" title={chk.detail}>
-                            {chk.detail}
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
+                    {regime.identity_checks.map((chk) => {
+                      const gKey = chk.glossary_key ?? IDENTITY_GLOSSARY_FALLBACK[chk.id]
+                      const fallbackSids = IDENTITY_SERIES_FALLBACK[chk.id] ?? []
+                      const comps = chk.components ?? []
+                      return (
+                        <div
+                          key={chk.id}
+                          className="flex flex-col justify-between gap-2 rounded-[4px] border border-border bg-secondary p-3 text-[11px] transition-colors hover:border-[var(--border-strong)]"
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex min-w-0 items-start gap-1.5">
+                                {chk.status === "OK" ? (
+                                  <CheckCircle size={15} className="mt-0.5 shrink-0 text-[var(--semantic-profit)]" />
+                                ) : (
+                                  <WarningCircle size={15} className="mt-0.5 shrink-0 text-[var(--semantic-warn)]" />
+                                )}
+                                <span className="leading-snug font-semibold text-foreground">{chk.label}</span>
+                              </div>
+                              {gKey && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  className="shrink-0 text-[var(--accent-phi)]"
+                                  onClick={() => openGlossary(gKey)}
+                                  aria-label={`Glossary ${chk.label}`}
+                                >
+                                  <BookOpen size={13} />
+                                </Button>
+                              )}
+                            </div>
+
+                            <div className="font-mono-num text-[10px] leading-relaxed break-words text-[var(--ink-secondary)]">
+                              {chk.detail}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1 pt-1">
+                            {comps.length > 0
+                              ? comps.map((c) => {
+                                  const numTxt =
+                                    c.unit === "$B"
+                                      ? `$${c.value}B`
+                                      : c.unit === "pp"
+                                        ? `${c.value > 0 ? `+${c.value}` : c.value} pp`
+                                        : c.signed && c.value > 0
+                                          ? `+${c.value}${c.unit}`
+                                          : `${c.value}${c.unit}`
+                                  return (
+                                    <button
+                                      key={`${chk.id}-${c.series_id}-${c.label}`}
+                                      type="button"
+                                      onClick={() => openSeriesProvenance(c.series_id)}
+                                      className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[3px] border border-border bg-background/70 px-1.5 py-0.5 text-[10px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
+                                      title={`${c.series_id} · ${c.ts}`}
+                                    >
+                                      <span>{c.label}</span>
+                                      <span className="font-semibold text-foreground">{numTxt}</span>
+                                      <span className="text-[9px] text-[var(--ink-muted)]">{c.ts}</span>
+                                    </button>
+                                  )
+                                })
+                              : (chk.series_ids ?? fallbackSids).map((sid) => (
+                                  <button
+                                    key={`${chk.id}-${sid}`}
+                                    type="button"
+                                    onClick={() => openSeriesProvenance(sid)}
+                                    className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[3px] border border-border bg-background/70 px-1.5 py-0.5 text-[10px] text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+                                  >
+                                    <GitBranch size={9} />
+                                    {sid}
+                                  </button>
+                                ))}
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
               </FunnelPanel>
@@ -934,33 +1530,51 @@ export function MacroWorkspace() {
                       title={isId ? meta.id : meta.en}
                       stage="LOCAL"
                       glossaryKey={meta.glossary}
-                      provenanceBlock={p.block}
                     >
-                      <div className="space-y-2 text-xs">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="font-mono-num text-xl font-semibold" style={{ color: zColor }}>
-                            {formatSigned(p.z, 2)}
-                          </span>
-                          <Badge variant={p.z >= 0 ? "profit" : "loss"}>
+                      <div className="flex h-full flex-col justify-between space-y-2.5 text-xs">
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono-num text-xl font-semibold" style={{ color: zColor }}>
+                              {formatSigned(p.z, 2)}
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Badge variant={p.z >= 0 ? "profit" : "loss"}>{p.state}</Badge>
+                              <Badge variant="outline">
+                                {isId ? `Bobot ${p.weightPct}%` : `Wt ${p.weightPct}%`}
+                              </Badge>
+                            </div>
+                          </div>
+                          <p className="text-xs leading-snug font-medium break-words text-foreground">
                             {isId ? p.conclusion.verdictId : p.conclusion.verdictEn}
-                          </Badge>
+                          </p>
+                          <p className="text-[11px] leading-relaxed break-words text-[var(--ink-secondary)]">
+                            {isId ? p.conclusion.impactId : p.conclusion.impactEn}
+                          </p>
                         </div>
-                        <p className="leading-relaxed text-[var(--ink-secondary)]">
-                          {isId ? p.conclusion.impactId : p.conclusion.impactEn}
-                        </p>
-                        <div className="flex items-center justify-between pt-1">
-                          <span className="font-mono-num truncate text-[10px] text-[var(--ink-muted)]">
+                        <div className="space-y-2 pt-1">
+                          <div className="font-mono-num rounded-[4px] border border-border/70 bg-secondary/70 px-2 py-1.5 text-[10px] leading-relaxed break-all text-[var(--ink-muted)]">
                             {p.formula || p.state}
-                          </span>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            className="text-[var(--accent-phi)]"
-                            onClick={() => openPillarProvenance(p.block)}
-                          >
-                            {isId ? "Audit L1→L4" : "Audit L1→L4"}
-                            <ArrowRight size={11} />
-                          </Button>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              className="text-[var(--ink-secondary)] hover:text-foreground"
+                              onClick={() => openGlossary(meta.glossary)}
+                            >
+                              <BookOpen size={11} />
+                              {isId ? "Konsep & Rumus" : "Glossary"}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              className="text-[var(--accent-phi)]"
+                              onClick={() => openPillarProvenance(p.block)}
+                            >
+                              Audit L1→L4
+                              <ArrowRight size={11} />
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     </FunnelPanel>
@@ -1040,6 +1654,22 @@ export function MacroWorkspace() {
                       ))}
                     </TabsList>
                   </Tabs>
+                  <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
+                    <TabsList className="h-6">
+                      <TabsTrigger value="ALL" className="font-mono-num h-5 px-2 text-[10px]">
+                        {isId ? `Semua (${seriesStatusCounts.all})` : `All (${seriesStatusCounts.all})`}
+                      </TabsTrigger>
+                      <TabsTrigger value="FRESH" className="font-mono-num h-5 px-2 text-[10px]">
+                        {isId ? `Segar (${seriesStatusCounts.fresh})` : `Fresh (${seriesStatusCounts.fresh})`}
+                      </TabsTrigger>
+                      <TabsTrigger value="STALE" className="font-mono-num h-5 px-2 text-[10px]">
+                        {isId ? `Basi (${seriesStatusCounts.stale})` : `Stale (${seriesStatusCounts.stale})`}
+                      </TabsTrigger>
+                      <TabsTrigger value="EMPTY" className="font-mono-num h-5 px-2 text-[10px]">
+                        {isId ? `Kosong (${seriesStatusCounts.empty})` : `Empty (${seriesStatusCounts.empty})`}
+                      </TabsTrigger>
+                    </TabsList>
+                  </Tabs>
                   <Input
                     value={seriesSearch}
                     onChange={(e) => setSeriesSearch(e.target.value)}
@@ -1049,20 +1679,22 @@ export function MacroWorkspace() {
                 </div>
               }
             >
-              <div className="max-h-[540px] overflow-auto">
+              <div className="max-h-[600px] overflow-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-border text-[var(--ink-muted)]">
                       <th className="py-1.5 pr-3">Series ID</th>
-                      <th className="py-1.5 pr-3">{isId ? "Nama & Penjelasan Pemula" : "Name & Plain Guide"}</th>
+                      <th className="py-1.5 pr-3">{isId ? "Nama & Penjelasan" : "Name & Guide"}</th>
+                      <th className="py-1.5 pr-3">{isId ? "Nilai Terakhir" : "Latest"}</th>
+                      <th className="py-1.5 pr-3">{isId ? "Tanggal Data" : "Obs Date"}</th>
+                      <th className="py-1.5 pr-3">Status</th>
                       <th className="py-1.5 pr-3">Block</th>
                       <th className="py-1.5 pr-3">Freq</th>
-                      <th className="py-1.5 pr-3">Unit</th>
                       <th className="py-1.5">Source</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredSeries.slice(0, 120).map((s) => {
+                    {filteredSeries.map((s) => {
                       const edu = getSeriesBeginnerGuide(s.seriesId, {
                         name: s.name,
                         block: s.block,
@@ -1075,7 +1707,7 @@ export function MacroWorkspace() {
                           onClick={() => openSeriesProvenance(s.seriesId)}
                           className="cursor-pointer border-b border-border/60 transition-colors hover:bg-secondary/60"
                         >
-                          <td className="font-mono-num py-2 pr-3 font-medium text-[var(--accent-phi)]">
+                          <td className="font-mono-num py-2 pr-3 font-medium whitespace-nowrap text-[var(--accent-phi)]">
                             {s.seriesId}
                           </td>
                           <td className="py-2 pr-3">
@@ -1084,12 +1716,44 @@ export function MacroWorkspace() {
                               {isId ? edu.explainsId : edu.explainsEn}
                             </div>
                           </td>
+                          <td className="font-mono-num py-2 pr-3 whitespace-nowrap text-foreground">
+                            <div className="font-semibold">
+                              {s.latestVal !== null
+                                ? s.latestVal.toLocaleString("en-US", { maximumFractionDigits: 3 })
+                                : "—"}
+                            </div>
+                            {s.unit && (
+                              <div className="text-[10px] text-[var(--ink-muted)]">{s.unit}</div>
+                            )}
+                          </td>
+                          <td className="font-mono-num py-2 pr-3 whitespace-nowrap text-[var(--ink-secondary)]">
+                            <div>{s.latestTs ?? "—"}</div>
+                            {s.ageDays !== null && (
+                              <div className="text-[10px] text-[var(--ink-muted)]">
+                                {s.ageDays}d · {s.obsCount ?? 0} obs
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-2 pr-3">
+                            <Badge
+                              variant={
+                                s.freshStatus === "FRESH"
+                                  ? "profit"
+                                  : s.freshStatus === "STALE"
+                                    ? "warn"
+                                    : "loss"
+                              }
+                            >
+                              {s.freshStatus}
+                            </Badge>
+                          </td>
                           <td className="py-2 pr-3">
                             <Badge variant="outline">{s.block || "—"}</Badge>
                           </td>
                           <td className="font-mono-num py-2 pr-3">{s.freq}</td>
-                          <td className="font-mono-num py-2 pr-3 text-[var(--ink-muted)]">{s.unit}</td>
-                          <td className="font-mono-num py-2 text-[var(--ink-secondary)]">{s.primarySource}</td>
+                          <td className="font-mono-num max-w-[180px] truncate py-2 text-[var(--ink-secondary)]" title={s.primarySource}>
+                            {s.primarySource}
+                          </td>
                         </tr>
                       )
                     })}

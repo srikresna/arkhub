@@ -15,6 +15,7 @@ import {
   Legend,
   Cell
 } from "recharts"
+import { BookOpen } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
@@ -37,12 +38,19 @@ interface PolicyRatesChapterProps {
     readonly today: number
     readonly ago1m: number | null
     readonly ago1y: number | null
+    readonly ts?: string | null
+    readonly sourceLabel?: string
+    readonly pillarTag?: string | null
+    readonly derived?: boolean
   }[]
   readonly realAndSpreads: readonly {
     readonly seriesId: string
     readonly label: string
     readonly kind: string
     readonly value: number
+    readonly ts?: string | null
+    readonly sourceTag?: string
+    readonly derived?: boolean
   }[]
   readonly fedwatchMeetings: readonly {
     readonly meeting: string
@@ -115,6 +123,7 @@ export function MacroPolicyRatesChapter({
 
   const expData = (deepBundles?.expectations ?? null) as {
     readonly irp_10y_bp?: number | null
+    readonly irp_model_10y_bp?: number | null
     readonly tips_liq_10y_bp?: number | null
     readonly expinf_1y?: number | null
     readonly expinf_10y?: number | null
@@ -123,8 +132,21 @@ export function MacroPolicyRatesChapter({
 
   const lwRstar = bundleLatest(bundles, "NYFED:LW_RSTAR")
   const hlwRstar = bundleLatest(bundles, "NYFED:HLW_RSTAR")
+  const kimWright10y = bundleLatest(bundles, "FRED:THREEFYTP10")
+  const realModel1y = bundleLatest(bundles, "CLEVE:REALRATE_1Y")
+  const realModel10y = bundleLatest(bundles, "CLEVE:REALRATE_10Y")
+  const irpModel10y = bundleLatest(bundles, "CLEVE:IRP_10Y_MODEL")
+  const rrpModel10y = bundleLatest(bundles, "CLEVE:RRP_10Y_MODEL")
   const exp1y = expData?.expinf_1y ?? bundleLatest(bundles, "CLEVE:EXPINF_1Y")?.value ?? null
   const exp10y = expData?.expinf_10y ?? bundleLatest(bundles, "CLEVE:EXPINF_10Y")?.value ?? null
+  const irpDisplayBp =
+    expData?.irp_10y_bp ??
+    expData?.irp_model_10y_bp ??
+    (irpModel10y ? Number((irpModel10y.value * 100).toFixed(1)) : null)
+  const rrpOrLiqBp =
+    expData?.tips_liq_10y_bp ??
+    (rrpModel10y ? Number((rrpModel10y.value * 100).toFixed(1)) : null)
+  const irpModelTs = expData?.model_ts ?? irpModel10y?.ts ?? null
 
   return (
     <div className="space-y-4">
@@ -223,30 +245,65 @@ export function MacroPolicyRatesChapter({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <FunnelPanel
-            title={isId ? "Kurva Yield Nominal Treasury AS (Hari Ini vs 1B vs 1T)" : "US Treasury Nominal Yield Curve (Today vs 1M vs 1Y)"}
+            title={isId ? "Kurva Yield Nominal Treasury AS Penuh (O/N s.d. 30Y · Hari Ini vs 1B vs 1T)" : "Full US Treasury Nominal Yield Curve (O/N to 30Y · Today vs 1M vs 1Y)"}
             stage="LOCAL"
             glossaryKey="yield_curve"
             asOfUtc={asOfUtc}
             beginnerSummary={
               isId
-                ? "Garis emas (hari ini) dibanding 1 bulan & 1 tahun lalu. Jika garis menanjak normal = kondisi sehat; jika tenor pendek lebih tinggi dari 10Y = kurva terbalik (rem ketat)."
-                : "Compares pure nominal US Treasury yields (3M–30Y) against 1-month and 1-year prior curves."
+                ? "Menampilkan seluruh tenor yang tersedia di database (EFFR, 1.5M, 3M*, 2Y, 7Y, 10Y, 20Y, 30Y). Klik baris tenor mana saja di bawah grafik untuk audit seri mentah L1→L4."
+                : "Displays every maturity stored in the database (EFFR, 1.5M, 3M*, 2Y, 7Y, 10Y, 20Y, 30Y). Click any tenor below to audit L1→L4 provenance."
             }
           >
             {nominalCurve.length > 0 ? (
-              <div className="h-60 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={[...nominalCurve]} margin={{ left: 2, right: 12 }}>
-                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="tenor" tick={{ fill: "var(--ink-muted)", fontSize: 11 }} />
-                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} domain={["auto", "auto"]} unit="%" />
-                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Line type="monotone" dataKey="today" name={isId ? "Hari Ini (%)" : "Today (%)"} stroke="#d4b26a" strokeWidth={2.4} />
-                    <Line type="monotone" dataKey="ago1m" name={isId ? "1 Bulan Lalu (%)" : "1M Ago (%)"} stroke="#60a5fa" strokeWidth={1.6} strokeDasharray="5 3" />
-                    <Line type="monotone" dataKey="ago1y" name={isId ? "1 Tahun Lalu (%)" : "1Y Ago (%)"} stroke="#9898a2" strokeWidth={1.4} strokeDasharray="2 3" />
-                  </LineChart>
-                </ResponsiveContainer>
+              <div className="space-y-3">
+                <div className="h-56 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={[...nominalCurve]} margin={{ left: 2, right: 12 }}>
+                      <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                      <XAxis dataKey="tenor" tick={{ fill: "var(--ink-muted)", fontSize: 11 }} />
+                      <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} domain={["auto", "auto"]} unit="%" />
+                      <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                      <Legend wrapperStyle={{ fontSize: 11 }} />
+                      <Line type="monotone" dataKey="today" name={isId ? "Hari Ini (%)" : "Today (%)"} stroke="#d4b26a" strokeWidth={2.4} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="ago1m" name={isId ? "1 Bulan Lalu (%)" : "1M Ago (%)"} stroke="#60a5fa" strokeWidth={1.6} strokeDasharray="5 3" connectNulls />
+                      <Line type="monotone" dataKey="ago1y" name={isId ? "1 Tahun Lalu (%)" : "1Y Ago (%)"} stroke="#9898a2" strokeWidth={1.4} strokeDasharray="2 3" connectNulls />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                  {nominalCurve.map((c) => {
+                    const deltaBp = c.ago1m !== null ? Math.round((c.today - c.ago1m) * 100) : null
+                    return (
+                      <button
+                        key={`${c.tenor}-${c.seriesId}`}
+                        type="button"
+                        onClick={() => openSeriesProvenance(c.seriesId)}
+                        className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left transition-colors hover:border-[var(--accent-phi)]"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)]">{c.tenor}</span>
+                          {c.pillarTag && (
+                            <span className="font-mono-num rounded-[2px] bg-background/70 px-1 text-[9px] text-[var(--ink-secondary)]">
+                              {c.pillarTag}
+                            </span>
+                          )}
+                        </div>
+                        <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                          {c.today.toFixed(2)}%
+                        </div>
+                        <div className="font-mono-num flex items-center justify-between text-[9px] text-[var(--ink-muted)]">
+                          <span>{c.ts ?? "—"}</span>
+                          {deltaBp !== null && (
+                            <span style={{ color: deltaBp > 0 ? "var(--semantic-loss)" : deltaBp < 0 ? "var(--semantic-profit)" : "var(--ink-muted)" }}>
+                              {deltaBp >= 0 ? `+${deltaBp}` : deltaBp}bp
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             ) : (
               <div className="hairline-subtle flex h-60 items-center justify-center text-xs text-[var(--ink-muted)]">
@@ -258,42 +315,65 @@ export function MacroPolicyRatesChapter({
 
         <div className="lg:col-span-6">
           <FunnelPanel
-            title={isId ? "Real Yield (TIPS), Breakeven Inflasi & Spread Kurva" : "Real Yields (TIPS), Breakevens & Curve Spreads"}
+            title={isId ? "Real Yield (TIPS), Breakeven Inflasi & Spread Kurva Penuh" : "Real Yields (TIPS), Breakevens & Full Curve Spreads"}
             stage="LOCAL"
             glossaryKey="pillar_b"
             beginnerSummary={
               isId
-                ? "Real Yield (TIPS) adalah musuh utama Emas & aset pertumbuhan jika naik terlalu cepat. Spread 2s10s dan 10Y−3M di bawah 0% menandakan kurva terbalik."
-                : "TIPS real yields drive Gold/BTC valuations; Breakevens price market inflation; negative spreads flag curve inversion."
+                ? "Menampilkan TIPS 5Y & 10Y, Breakeven 5Y/10Y/5Y5Y, serta spread 10Y−3M, 2s10s, 2s30s, dan 10s30s. Klik kartu di bawah grafik untuk melihat histori & sumber L1→L4."
+                : "Exposes 5Y/10Y TIPS real yields, 5Y/10Y/5Y5Y breakevens, and 10Y−3M, 2s10s, 2s30s, 10s30s spreads. Click any tile for L1→L4 provenance."
             }
           >
             {realAndSpreads.length > 0 ? (
-              <div className="h-60 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={[...realAndSpreads]} margin={{ left: 2, right: 12 }}>
-                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="label" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} unit="%" />
-                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                    <ReferenceLine y={0} stroke="var(--border-strong)" />
-                    <Bar dataKey="value" name="Rate / Spread (%)" radius={[3, 3, 0, 0]}>
-                      {realAndSpreads.map((entry) => (
-                        <Cell
-                          key={entry.seriesId}
-                          fill={
-                            entry.kind === "Spread"
-                              ? entry.value >= 0
-                                ? "#34d399"
-                                : "#f87171"
-                              : entry.kind === "TIPS"
-                                ? "#a78bfa"
-                                : "#d4b26a"
-                          }
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+              <div className="space-y-3">
+                <div className="h-56 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={[...realAndSpreads]} margin={{ left: 2, right: 12 }}>
+                      <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                      <XAxis dataKey="label" tick={{ fill: "var(--ink-muted)", fontSize: 9 }} interval={0} angle={-14} textAnchor="end" height={42} />
+                      <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} unit="%" />
+                      <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
+                      <ReferenceLine y={0} stroke="var(--border-strong)" />
+                      <Bar dataKey="value" name="Rate / Spread (%)" radius={[3, 3, 0, 0]}>
+                        {realAndSpreads.map((entry) => (
+                          <Cell
+                            key={`${entry.label}-${entry.seriesId}`}
+                            fill={
+                              entry.kind === "Spread"
+                                ? entry.value >= 0
+                                  ? "#34d399"
+                                  : "#f87171"
+                                : entry.kind === "TIPS"
+                                  ? "#a78bfa"
+                                  : "#d4b26a"
+                            }
+                          />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                  {realAndSpreads.map((entry) => (
+                    <button
+                      key={`${entry.label}-${entry.seriesId}`}
+                      type="button"
+                      onClick={() => openSeriesProvenance(entry.seriesId)}
+                      className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left transition-colors hover:border-[var(--accent-phi)]"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="truncate text-[10px] font-medium text-[var(--ink-secondary)]">{entry.label}</span>
+                        <span className="font-mono-num text-[9px] text-[var(--ink-muted)]">{entry.kind}</span>
+                      </div>
+                      <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                        {entry.kind === "Spread" && entry.value > 0 ? `+${entry.value.toFixed(2)}%` : `${entry.value.toFixed(2)}%`}
+                      </div>
+                      <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+                        {entry.sourceTag ?? entry.seriesId} · {entry.ts ?? "—"}
+                      </div>
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : (
               <div className="hairline-subtle flex h-60 items-center justify-center text-xs text-[var(--ink-muted)]">
@@ -307,30 +387,58 @@ export function MacroPolicyRatesChapter({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <FunnelPanel
-            title={isId ? "NY Fed ACM Term Premium (Kompensasi Risiko Tenor Panjang)" : "NY Fed ACM Term Premium Curve (1Y–10Y)"}
+            title={isId ? "NY Fed ACM Term Premium (1Y–10Y) & Pembanding Kim-Wright" : "NY Fed ACM Term Premium Curve (1Y–10Y) & Kim-Wright"}
             stage="LOCAL"
+            glossaryKey="acm_term_premium"
             beginnerSummary={
               isId
-                ? "Term Premium adalah premi ekstra yang diminta investor untuk memegang obligasi jangka panjang (terkait defisit fiskal & ketidakpastian inflasi). Kenaikan tajam memicu gejolak pasar obligasi."
-                : "Extra compensation investors demand to hold longer-dated Treasuries; spikes signal fiscal or duration stress."
+                ? "Term Premium adalah premi ekstra yang diminta investor untuk memegang obligasi jangka panjang (terkait defisit fiskal & ketidakpastian inflasi). Klik tenor di bawah untuk audit L1→L4."
+                : "Extra compensation investors demand to hold longer-dated Treasuries; click any maturity below for L1→L4 provenance."
             }
           >
             {acmCurve.length > 0 ? (
-              <div className="h-52 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={acmCurve} margin={{ left: 0, right: 12 }}>
-                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="tenor" tick={{ fill: "var(--ink-muted)", fontSize: 11 }} />
-                    <YAxis unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} />
-                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                    <ReferenceLine y={0} stroke="var(--border-strong)" />
-                    <Bar dataKey="premium" name="ACM Term Premium (%)" radius={[3, 3, 0, 0]}>
-                      {acmCurve.map((entry) => (
-                        <Cell key={entry.seriesId} fill={entry.premium >= 0 ? "#d4b26a" : "#60a5fa"} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+              <div className="space-y-3">
+                <div className="h-48 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={acmCurve} margin={{ left: 0, right: 12 }}>
+                      <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                      <XAxis dataKey="tenor" tick={{ fill: "var(--ink-muted)", fontSize: 11 }} />
+                      <YAxis unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} />
+                      <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
+                      <ReferenceLine y={0} stroke="var(--border-strong)" />
+                      <Bar dataKey="premium" name="ACM Term Premium (%)" radius={[3, 3, 0, 0]}>
+                        {acmCurve.map((entry) => (
+                          <Cell key={entry.seriesId} fill={entry.premium >= 0 ? "#d4b26a" : "#60a5fa"} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+                  {acmCurve.map((a) => (
+                    <button
+                      key={a.seriesId}
+                      type="button"
+                      onClick={() => openSeriesProvenance(a.seriesId)}
+                      className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                    >
+                      <div className="font-mono-num text-[10px] text-[var(--accent-phi)]">ACM {a.tenor}</div>
+                      <div className="font-mono-num text-sm font-semibold">{a.premium >= 0 ? `+${a.premium.toFixed(2)}%` : `${a.premium.toFixed(2)}%`}</div>
+                      <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{a.ts}</div>
+                    </button>
+                  ))}
+                  {kimWright10y && (
+                    <button
+                      type="button"
+                      onClick={() => openSeriesProvenance("FRED:THREEFYTP10")}
+                      className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                    >
+                      <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">KW 10Y</div>
+                      <div className="font-mono-num text-sm font-semibold">{kimWright10y.value >= 0 ? `+${kimWright10y.value.toFixed(2)}%` : `${kimWright10y.value.toFixed(2)}%`}</div>
+                      <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{kimWright10y.ts}</div>
+                    </button>
+                  )}
+                </div>
               </div>
             ) : (
               <div className="hairline-subtle flex h-52 items-center justify-center text-xs text-[var(--ink-muted)]">
@@ -342,45 +450,46 @@ export function MacroPolicyRatesChapter({
 
         <div className="lg:col-span-6">
           <FunnelPanel
-            title={isId ? "R-Star (Suku Bunga Netral) & Premi Risiko Inflasi Cleveland Fed" : "Neutral Rate (R-Star) & Cleveland Fed Inflation Risk Premium"}
+            title={isId ? "R-Star (Suku Bunga Netral) & Model Real Rate / IRP Cleveland Fed" : "Neutral Rate (R-Star) & Cleveland Fed Real Rate / IRP Model"}
             stage="LOCAL"
+            glossaryKey="r_star"
             beginnerSummary={
               isId
-                ? "Jika suku bunga riil berada jauh di atas R-Star (bunga netral), kebijakan The Fed bersifat 'menekan rem'. IRP mengukur seberapa mahal pasar membayar asuransi inflasi."
-                : "Compares policy stance against natural neutral R-Star and decomposes market breakevens into expected inflation vs IRP."
+                ? "Jika suku bunga riil berada jauh di atas R-Star (bunga netral), kebijakan The Fed bersifat restriktif. Semua kartu dapat diklik untuk audit seri mentah L1→L4."
+                : "Compares policy stance against natural neutral R-Star and decomposes market breakevens into expected inflation, model real rates, and IRP."
             }
           >
-            <div className="grid grid-cols-2 gap-2.5 text-xs">
+            <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-3">
               <button
                 type="button"
                 onClick={() => openSeriesProvenance("NYFED:LW_RSTAR")}
-                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--border-strong)]"
+                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--accent-phi)]"
               >
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">NYFED LW R-STAR</div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--accent-phi)]">
                   {lwRstar ? `${lwRstar.value.toFixed(2)}%` : "—"}
                 </div>
-                <div className="text-[10px] text-[var(--ink-muted)]">{lwRstar?.ts ?? "—"}</div>
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">{lwRstar?.ts ?? "—"}</div>
               </button>
 
               <button
                 type="button"
                 onClick={() => openSeriesProvenance("NYFED:HLW_RSTAR")}
-                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--border-strong)]"
+                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--accent-phi)]"
               >
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">NYFED HLW R-STAR</div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-foreground">
                   {hlwRstar ? `${hlwRstar.value.toFixed(2)}%` : "—"}
                 </div>
-                <div className="text-[10px] text-[var(--ink-muted)]">{hlwRstar?.ts ?? "—"}</div>
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">{hlwRstar?.ts ?? "—"} · Pilar A</div>
               </button>
 
               <button
                 type="button"
                 onClick={() => openSeriesProvenance("CLEVE:EXPINF_10Y")}
-                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--border-strong)]"
+                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--accent-phi)]"
               >
-                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">CLEVE EXPINF (1Y / 10Y)</div>
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">CLEVE EXPINF 1Y/10Y</div>
                 <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
                   {exp1y !== null ? `${exp1y.toFixed(2)}%` : "—"} / {exp10y !== null ? `${exp10y.toFixed(2)}%` : "—"}
                 </div>
@@ -389,21 +498,48 @@ export function MacroPolicyRatesChapter({
                 </div>
               </button>
 
-              <div className="rounded-[4px] border border-border bg-secondary p-3">
-                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">IRP 10Y / TIPS LIQ</div>
-                <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
-                  {expData?.irp_10y_bp !== null && expData?.irp_10y_bp !== undefined
-                    ? `${expData.irp_10y_bp > 0 ? "+" : ""}${expData.irp_10y_bp} bp`
-                    : "—"}{" "}
-                  /{" "}
+              <button
+                type="button"
+                onClick={() => openSeriesProvenance("CLEVE:IRP_10Y_MODEL")}
+                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--accent-phi)]"
+              >
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                   {expData?.tips_liq_10y_bp !== null && expData?.tips_liq_10y_bp !== undefined
-                    ? `${expData.tips_liq_10y_bp > 0 ? "+" : ""}${expData.tips_liq_10y_bp} bp`
-                    : "—"}
+                    ? "IRP 10Y / TIPS LIQ"
+                    : "IRP 10Y / REAL RP"}
                 </div>
-                <div className="text-[10px] text-[var(--ink-muted)]">
-                  {isId ? "Premi asuransi inflasi & likuiditas TIPS" : "Inflation risk & TIPS liquidity premia"}
+                <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
+                  {irpDisplayBp !== null ? `${irpDisplayBp > 0 ? "+" : ""}${irpDisplayBp} bp` : "—"} /{" "}
+                  {rrpOrLiqBp !== null ? `${rrpOrLiqBp > 0 ? "+" : ""}${rrpOrLiqBp} bp` : "—"}
                 </div>
-              </div>
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                  {irpModelTs ?? "—"} · Cleveland Fed
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openSeriesProvenance("CLEVE:REALRATE_1Y")}
+                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--accent-phi)]"
+              >
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">MODEL REAL 1Y</div>
+                <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
+                  {realModel1y ? `${realModel1y.value.toFixed(2)}%` : "—"}
+                </div>
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">{realModel1y?.ts ?? "—"}</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openSeriesProvenance("CLEVE:REALRATE_10Y")}
+                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--accent-phi)]"
+              >
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">MODEL REAL 10Y</div>
+                <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
+                  {realModel10y ? `${realModel10y.value.toFixed(2)}%` : "—"}
+                </div>
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">{realModel10y?.ts ?? "—"}</div>
+              </button>
             </div>
           </FunnelPanel>
         </div>
@@ -425,7 +561,7 @@ export function MacroInflationGrowthChapter({
   bundles,
   deepBundles
 }: InflationGrowthChapterProps) {
-  const { openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance, openGlossary } = useTerminal()
 
   const inflationTimeline = useMemo(() => {
     const cpiYoy = computeYoYSeries(bundlePoints(bundles, "FRED:CPIAUCSL"))
@@ -465,9 +601,12 @@ export function MacroInflationGrowthChapter({
     readonly anxious_pct?: number | null
     readonly sahm?: number | null
   } | null
-  const modelPct = recSnap?.model_pct ?? bundleLatest(bundles, "CLEVE:RECPROB")?.value ?? null
-  const anxiousPct = recSnap?.anxious_pct ?? bundleLatest(bundles, "PHILLY:ANXIOUS")?.value ?? null
-  const sahmVal = recSnap?.sahm ?? bundleLatest(bundles, "FRED:SAHMREALTIME")?.value ?? null
+  const recProbEntry = bundleLatest(bundles, "CLEVE:RECPROB")
+  const anxiousEntry = bundleLatest(bundles, "PHILLY:ANXIOUS")
+  const sahmEntry = bundleLatest(bundles, "FRED:SAHMREALTIME")
+  const modelPct = recSnap?.model_pct ?? recProbEntry?.value ?? null
+  const anxiousPct = recSnap?.anxious_pct ?? anxiousEntry?.value ?? null
+  const sahmVal = recSnap?.sahm ?? sahmEntry?.value ?? null
 
   const claimsTimeline = useMemo(() => {
     const icsa = bundlePoints(bundles, "FRED:ICSA").map(([ts, v]) => [ts, Number((v / 1000).toFixed(1))] as const)
@@ -492,12 +631,12 @@ export function MacroInflationGrowthChapter({
   }, [bundles])
 
   const activityCards = [
+    { sid: "FRED:CFNAIMA3", label: "Chicago Fed CFNAI (85)", unit: "" },
     { sid: "FRED:GDPNOW", label: "Atlanta GDPNow (%)", unit: "%" },
     { sid: "FRED:INDPRO", label: "Industrial Prod Idx", unit: "" },
     { sid: "FRED:HOUST", label: "Housing Starts (K)", unit: "K" },
     { sid: "FRED:MORTGAGE30US", label: "30Y Mortgage (%)", unit: "%" },
-    { sid: "NYFED:ESMS_HEADLINE", label: "Empire State Mfg", unit: "" },
-    { sid: "NYFED:ESMS_NEW_ORDERS", label: "Empire New Orders", unit: "" }
+    { sid: "NYFED:ESMS_HEADLINE", label: "Empire State Mfg", unit: "" }
   ]
 
   return (
@@ -573,12 +712,13 @@ export function MacroInflationGrowthChapter({
                     key={c.sid}
                     type="button"
                     onClick={() => openSeriesProvenance(c.sid)}
-                    className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--border-strong)]"
+                    className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
                   >
                     <div className="truncate text-[10px] text-[var(--ink-muted)]">{c.label}</div>
                     <div className="font-mono-num mt-0.5 text-sm font-semibold">
                       {l ? l.value.toFixed(2) : "—"}
                     </div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{l?.ts ?? "—"}</div>
                   </button>
                 )
               })}
@@ -601,7 +741,7 @@ export function MacroInflationGrowthChapter({
           <button
             type="button"
             onClick={() => openSeriesProvenance("CLEVE:RECPROB")}
-            className="cursor-pointer rounded-[6px] border border-border bg-secondary p-3.5 text-left hover:border-[var(--border-strong)]"
+            className="cursor-pointer rounded-[6px] border border-border bg-secondary p-3.5 text-left hover:border-[var(--accent-phi)]"
           >
             <div className="flex items-center justify-between">
               <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">1 · Yield-Curve Model</span>
@@ -615,12 +755,15 @@ export function MacroInflationGrowthChapter({
             <div className="mt-1 text-[11px] text-[var(--ink-secondary)]">
               Cleveland Fed 12M Recession Prob (Alert ≥ 30%)
             </div>
+            <div className="font-mono-num mt-1 text-[10px] text-[var(--ink-muted)]">
+              CLEVE:RECPROB · {recProbEntry?.ts ?? "—"}
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => openSeriesProvenance("PHILLY:ANXIOUS")}
-            className="cursor-pointer rounded-[6px] border border-border bg-secondary p-3.5 text-left hover:border-[var(--border-strong)]"
+            className="cursor-pointer rounded-[6px] border border-border bg-secondary p-3.5 text-left hover:border-[var(--accent-phi)]"
           >
             <div className="flex items-center justify-between">
               <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">2 · Forecaster Survey</span>
@@ -634,26 +777,44 @@ export function MacroInflationGrowthChapter({
             <div className="mt-1 text-[11px] text-[var(--ink-secondary)]">
               Philly Fed Anxious Index Next-Q GDP Contraction
             </div>
+            <div className="font-mono-num mt-1 text-[10px] text-[var(--ink-muted)]">
+              PHILLY:ANXIOUS · {anxiousEntry?.ts ?? "—"}
+            </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => openSeriesProvenance("FRED:SAHMREALTIME")}
-            className="cursor-pointer rounded-[6px] border border-border bg-secondary p-3.5 text-left hover:border-[var(--border-strong)]"
-          >
-            <div className="flex items-center justify-between">
+          <div className="rounded-[6px] border border-border bg-secondary p-3.5 text-left transition-colors hover:border-[var(--accent-phi)]">
+            <div className="flex items-center justify-between gap-1">
               <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">3 · Sahm Labor Rule</span>
-              <Badge variant={sahmVal !== null && sahmVal >= 0.5 ? "loss" : "profit"}>
-                {sahmVal !== null && sahmVal >= 0.5 ? "TRIGGERED" : "SAFE"}
-              </Badge>
+              <div className="flex items-center gap-1">
+                <Badge variant={sahmVal !== null && sahmVal >= 0.5 ? "loss" : "profit"}>
+                  {sahmVal !== null && sahmVal >= 0.5 ? "TRIGGERED" : "SAFE"}
+                </Badge>
+                <button
+                  type="button"
+                  onClick={() => openGlossary("sahm_rule")}
+                  className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                  aria-label="Glossary Sahm Rule"
+                >
+                  <BookOpen size={13} />
+                </button>
+              </div>
             </div>
-            <div className="font-mono-num mt-2 text-2xl font-semibold">
-              {sahmVal !== null ? `${sahmVal.toFixed(2)} pp` : "—"}
-            </div>
-            <div className="mt-1 text-[11px] text-[var(--ink-secondary)]">
-              Canonical Recession Onset Trigger ≥ 0.50 pp
-            </div>
-          </button>
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("FRED:SAHMREALTIME")}
+              className="mt-2 block w-full cursor-pointer text-left"
+            >
+              <div className="font-mono-num text-2xl font-semibold">
+                {sahmVal !== null ? `${sahmVal.toFixed(2)} pp` : "—"}
+              </div>
+              <div className="mt-1 text-[11px] text-[var(--ink-secondary)]">
+                Canonical Recession Onset Trigger ≥ 0.50 pp
+              </div>
+              <div className="font-mono-num mt-1 text-[10px] text-[var(--ink-muted)]">
+                FRED:SAHMREALTIME · {sahmEntry?.ts ?? "—"}
+              </div>
+            </button>
+          </div>
         </div>
       </FunnelPanel>
 
@@ -725,12 +886,13 @@ export function MacroInflationGrowthChapter({
                     key={c.sid}
                     type="button"
                     onClick={() => openSeriesProvenance(c.sid)}
-                    className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--border-strong)]"
+                    className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
                   >
                     <div className="truncate text-[10px] text-[var(--ink-muted)]">{c.label}</div>
                     <div className="font-mono-num mt-0.5 text-sm font-semibold">
-                      {l ? `${l.value.toFixed(1)}${c.unit}` : "—"}
+                      {l ? `${l.value.toFixed(2)}${c.unit}` : "—"}
                     </div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{l?.ts ?? "—"}</div>
                   </button>
                 )
               })}

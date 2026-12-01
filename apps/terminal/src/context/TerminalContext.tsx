@@ -59,15 +59,19 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault()
         setCommandOpen((prev) => !prev)
-      } else if (e.key === "Escape") {
-        setCommandOpen(false)
-        setGlossaryKey(null)
-        setProvenance(null)
+      } else if (e.key === "Escape" && !e.defaultPrevented) {
+        if (commandOpen) {
+          setCommandOpen(false)
+        } else if (glossaryKey) {
+          setGlossaryKey(null)
+        } else if (provenance) {
+          setProvenance(null)
+        }
       }
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [])
+  }, [commandOpen, glossaryKey, provenance])
 
   const prefMutation = useMutation({
     mutationFn: watchApi.updatePreferences,

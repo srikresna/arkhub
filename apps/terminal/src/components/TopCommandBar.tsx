@@ -187,7 +187,7 @@ export function TopCommandBar({
 
           <Separator orientation="vertical" className="hidden h-5 md:block" />
 
-          <nav aria-label="Primary workspaces" className="hidden items-center gap-0.5 md:flex">
+          <nav aria-label="Primary workspaces" className="hidden shrink-0 items-center gap-0.5 md:flex">
             {WORKSPACES.map((item) => {
               const Icon = item.icon
               const active = workspace === item.id
@@ -197,7 +197,7 @@ export function TopCommandBar({
                   type="button"
                   onClick={() => setWorkspace(item.id)}
                   className={cn(
-                    "font-mono-num relative inline-flex h-12 cursor-pointer items-center gap-1.5 px-3 text-[11px] font-semibold tracking-wide transition-colors duration-150 focus-visible:outline-none",
+                    "font-mono-num relative inline-flex h-12 shrink-0 cursor-pointer items-center gap-1.5 px-2 text-[11px] font-semibold tracking-wide whitespace-nowrap transition-colors duration-150 focus-visible:outline-none xl:px-3",
                     active ? "text-[var(--accent-phi)]" : "text-[var(--ink-secondary)] hover:text-foreground"
                   )}
                 >
@@ -216,16 +216,17 @@ export function TopCommandBar({
           </nav>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <Button
             variant="secondary"
             size="sm"
             onClick={() => setCommandOpen(true)}
-            className="gap-2 text-[var(--ink-secondary)]"
+            className="shrink-0 gap-2 text-[var(--ink-secondary)]"
+            aria-label={isId ? "Cari aset / seri" : "Jump to..."}
           >
             <MagnifyingGlass size={13} />
-            <span className="hidden text-xs sm:inline">{isId ? "Cari aset / seri" : "Jump to..."}</span>
-            <kbd className="font-mono-num hidden rounded-[2px] border border-border bg-card px-1 py-0.5 text-[10px] text-[var(--ink-muted)] sm:inline">
+            <span className="hidden text-xs whitespace-nowrap xl:inline">{isId ? "Cari aset / seri" : "Jump to..."}</span>
+            <kbd className="font-mono-num hidden rounded-[2px] border border-border bg-card px-1 py-0.5 text-[10px] text-[var(--ink-muted)] xl:inline">
               Ctrl K
             </kbd>
           </Button>
@@ -235,7 +236,7 @@ export function TopCommandBar({
               <button
                 type="button"
                 onClick={() => setWorkspace("MACRO")}
-                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[4px] border border-border bg-secondary px-2 text-xs transition-colors hover:border-[var(--border-strong)]"
+                className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-[4px] border border-border bg-secondary px-2 text-xs whitespace-nowrap transition-colors hover:border-[var(--border-strong)]"
               >
                 <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">REGIME</span>
                 {regimeScore !== null ? (
@@ -271,15 +272,15 @@ export function TopCommandBar({
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <div className="hidden h-7 items-center gap-2 rounded-[4px] border border-border bg-secondary px-2 lg:inline-flex">
-                <span className="font-mono-num inline-flex items-center gap-1 text-[11px] text-[var(--ink-secondary)]">
+              <div className="hidden h-7 shrink-0 items-center gap-2 rounded-[4px] border border-border bg-secondary px-2 whitespace-nowrap xl:inline-flex">
+                <span className="font-mono-num inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-[var(--ink-secondary)]">
                   <Clock size={12} className="text-[var(--ink-muted)]" />
                   {getActiveSessionLabel()}
                 </span>
                 <Separator orientation="vertical" className="h-3.5" />
                 <span
                   className={cn(
-                    "font-mono-num inline-flex items-center gap-1 text-[10px] font-semibold",
+                    "font-mono-num inline-flex items-center gap-1 text-[10px] font-semibold whitespace-nowrap",
                     sseConnected ? "text-[var(--semantic-profit)]" : "text-[var(--semantic-warn)]"
                   )}
                 >

@@ -75,28 +75,57 @@ export function parseSomaSummary(raw: readonly WatchDomainRawRow[]) {
   const wamRows = raw.filter((r) => r.subKey.startsWith("soma_wam"))
 
   const latestDate = summaryRows[0]?.recordTs ?? null
-  const breakdown = summaryRows
-    .filter((r) => r.recordTs === latestDate)
-    .map((r) => {
-      const p = r.payloadJson
-      const par = Number(p.total_par ?? p.par_value ?? 0)
-      const roll30 = Number(p.rolling_off_30d ?? 0)
-      const roll90 = Number(p.rolling_off_90d ?? 0)
-      return {
-        type: String(p.security_type ?? r.subKey.replace("soma_summary:", "")),
-        parB: Number((par / 1e9).toFixed(1)),
-        roll30B: Number((roll30 / 1e9).toFixed(1)),
-        roll90B: Number((roll90 / 1e9).toFixed(1))
-      }
-    })
-    .filter((x) => x.parB > 0)
+  const latestSummaryRows = summaryRows.filter((r) => r.recordTs === latestDate)
+  const firstPayload = latestSummaryRows[0]?.payloadJson
+  const hasBucketCols =
+    firstPayload !== undefined &&
+    (typeof firstPayload.bills === "number" || typeof firstPayload.notes_bonds === "number")
 
-  const wamHistory = [...wamRows]
+  const breakdown = hasBucketCols && firstPayload
+    ? [
+        { type: "Bills", parB: Number((Number(firstPayload.bills ?? 0) / 1e9).toFixed(1)), roll30B: 0, roll90B: 0 },
+        { type: "Notes & Bonds", parB: Number((Number(firstPayload.notes_bonds ?? 0) / 1e9).toFixed(1)), roll30B: 0, roll90B: 0 },
+        { type: "TIPS", parB: Number((Number(firstPayload.tips ?? 0) / 1e9).toFixed(1)), roll30B: 0, roll90B: 0 },
+        { type: "FRN", parB: Number((Number(firstPayload.frn ?? 0) / 1e9).toFixed(1)), roll30B: 0, roll90B: 0 }
+      ].filter((x) => x.parB > 0)
+    : latestSummaryRows
+        .map((r) => {
+          const p = r.payloadJson
+          const par = Number(p.total_par ?? p.par_value ?? 0)
+          const roll30 = Number(p.rolling_off_30d ?? 0)
+          const roll90 = Number(p.rolling_off_90d ?? 0)
+          return {
+            type: String(p.security_type ?? r.subKey.replace("soma_summary:", "")),
+            parB: Number((par / 1e9).toFixed(1)),
+            roll30B: Number((roll30 / 1e9).toFixed(1)),
+            roll90B: Number((roll90 / 1e9).toFixed(1))
+          }
+        })
+        .filter((x) => x.parB > 0)
+
+  const totals = firstPayload
+    ? {
+        totalParB: Number((Number(firstPayload.total_par ?? 0) / 1e9).toFixed(1)),
+        roll30B: Number((Number(firstPayload.rolling_off_30d ?? 0) / 1e9).toFixed(1)),
+        roll90B: Number((Number(firstPayload.rolling_off_90d ?? 0) / 1e9).toFixed(1)),
+        avgMaturityYears:
+          typeof firstPayload.avg_maturity_years === "number"
+            ? Number(firstPayload.avg_maturity_years.toFixed(2))
+            : null,
+        nCusips: typeof firstPayload.n_cusips === "number" ? firstPayload.n_cusips : null
+      }
+    : null
+
+  const wamAllRows = wamRows.filter((r) => {
+    const wt = String(r.payloadJson.wam_type ?? "").toLowerCase()
+    return wt === "" || wt === "all"
+  })
+  const wamFromTable = [...wamAllRows]
     .reverse()
     .slice(-40)
     .map((r) => {
       const p = r.payloadJson
-      const wam = Number(p.wam_years ?? p.weighted_avg_maturity ?? p.wam ?? 0)
+      const wam = Number(p.years ?? p.wam_years ?? p.weighted_avg_maturity ?? p.wam ?? 0)
       return {
         ts: r.recordTs.slice(0, 10),
         wamYears: Number(wam.toFixed(2))
@@ -104,7 +133,19 @@ export function parseSomaSummary(raw: readonly WatchDomainRawRow[]) {
     })
     .filter((x) => x.wamYears > 0)
 
-  return { latestDate, breakdown, wamHistory }
+  const wamHistory =
+    wamFromTable.length > 1
+      ? wamFromTable
+      : [...summaryRows]
+          .reverse()
+          .slice(-40)
+          .map((r) => ({
+            ts: r.recordTs.slice(0, 10),
+            wamYears: Number(Number(r.payloadJson.avg_maturity_years ?? 0).toFixed(2))
+          }))
+          .filter((x) => x.wamYears > 0)
+
+  return { latestDate, breakdown, totals, wamHistory }
 }
 
 export function parseFiscalFallback(raw: readonly WatchDomainRawRow[]) {
@@ -117,7 +158,7 @@ export function parseFiscalFallback(raw: readonly WatchDomainRawRow[]) {
     .filter((r) => r.recordTs === latestRateDate)
     .map((r) => ({
       desc: String(r.payloadJson.security_desc ?? r.entityKey).slice(0, 22),
-      rate: Number(Number(r.payloadJson.avg_interest_rate_amt ?? 0).toFixed(2))
+      rate: Number(Number(r.payloadJson.avg_interest_rate ?? r.payloadJson.avg_interest_rate_amt ?? 0).toFixed(2))
     }))
     .filter((x) => x.rate > 0)
     .slice(0, 8)

@@ -3,6 +3,7 @@ import {
   ResponsiveContainer,
   BarChart,
   Bar,
+  ComposedChart,
   LineChart,
   Line,
   XAxis,
@@ -11,7 +12,6 @@ import {
   ReferenceLine,
   CartesianGrid,
   Legend,
-  AreaChart,
   Area
 } from "recharts"
 import { BookOpen, Clock } from "@phosphor-icons/react"
@@ -444,7 +444,7 @@ export function CotFunnelSection({
             {zScoreSeries.some((z) => z.specZ !== null) ? (
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={zScoreSeries} margin={{ left: 0, right: 10, top: 6, bottom: 4 }}>
+                  <ComposedChart data={zScoreSeries} margin={{ left: 0, right: 10, top: 6, bottom: 4 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                     <XAxis dataKey="date" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} />
                     <YAxis domain={[-3, 3]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={34} />
@@ -471,7 +471,7 @@ export function CotFunnelSection({
                       dot={false}
                       connectNulls
                     />
-                  </AreaChart>
+                  </ComposedChart>
                 </ResponsiveContainer>
               </div>
             ) : (

@@ -137,6 +137,186 @@ const SERIES_GUIDES: Readonly<Record<string, SeriesBeginnerGuide>> = {
     explainsEn: "Sahm Rule Recession Indicator — historically triggers recession alert at ≥ 0.50 pp.",
     readId: "Di bawah 0.50 = belum memicu sinyal resesi historis; ≥ 0.50 = alarm resesi aktif.",
     readEn: "Below 0.50 = no historical trigger; ≥ 0.50 = recession rule triggered."
+  },
+  "FRED:SOFR": {
+    explainsId: "Secured Overnight Financing Rate — biaya pinjaman semalam beragun US Treasury yang menjadi patokan pasar uang repo AS.",
+    explainsEn: "Secured Overnight Financing Rate — overnight Treasury-collateralized US money-market benchmark.",
+    readId: "Normalnya menempel ketat di koridor Fed Funds; lonjakan mendadak di atas IORB/EFFR menandakan ketatnya likuiditas repo.",
+    readEn: "Normally tracks the Fed Funds corridor; sudden spikes above IORB/EFFR signal repo funding tightness."
+  },
+  "FRED:IORB": {
+    explainsId: "Interest on Reserve Balances — bunga yang dibayar The Fed atas simpanan cadangan bank komersial.",
+    explainsEn: "Interest on Reserve Balances paid by the Federal Reserve on commercial bank reserves.",
+    readId: "Menjadi lantai administratif koridor suku bunga The Fed.",
+    readEn: "Acts as the administrative floor anchor of the Federal Reserve rate corridor."
+  },
+  "TREASURY:PAR_1_5Y": {
+    explainsId: "Imbal hasil resmi US Treasury Par Curve tenor 1.5 Bulan (field BC_1_5MONTH dari US Treasury XML).",
+    explainsEn: "Official US Treasury Par Yield Curve 1.5-Month tenor (BC_1_5MONTH from US Treasury XML).",
+    readId: "Sangat sensitif terhadap ekspektasi rapat FOMC terdekat (1–2 rapat ke depan).",
+    readEn: "Tracks immediate 1–2 meeting FOMC policy expectations."
+  },
+  "TREASURY:PAR_7Y": {
+    explainsId: "Imbal hasil resmi US Treasury Par Curve tenor 7 Tahun (perut kurva antara 5Y dan 10Y).",
+    explainsEn: "Official US Treasury Par Yield Curve 7-Year tenor (belly of the curve).",
+    readId: "Mengukur tekanan durasi perut kurva dan menjadi referensi pembiayaan korporasi jangka menengah.",
+    readEn: "Measures belly-of-curve duration pressure and medium-term corporate borrowing costs."
+  },
+  "TREASURY:PAR_20Y": {
+    explainsId: "Imbal hasil resmi US Treasury Par Curve tenor 20 Tahun — ujung panjang yang sensitif terhadap pasokan lelang fiskal.",
+    explainsEn: "Official US Treasury Par Yield Curve 20-Year tenor — long-end maturity sensitive to fiscal supply.",
+    readId: "Bila 20Y/30Y naik lebih tinggi dari 10Y, investor menuntut premi ekstra untuk risiko fiskal jangka panjang.",
+    readEn: "When 20Y/30Y trade sharply above 10Y, investors demand extra fiscal/duration compensation."
+  },
+  "FRED:T5YIE": {
+    explainsId: "5-Year Breakeven Inflation — ekspektasi inflasi rata-rata 5 tahun ke depan versi pasar obligasi Treasury vs TIPS.",
+    explainsEn: "5-Year Breakeven Inflation — bond-market implied average inflation over the next 5 years.",
+    readId: "Lebih sensitif terhadap harga energi dan kejutan CPI jangka pendek dibanding 10Y Breakeven.",
+    readEn: "More responsive to energy shocks and near-term CPI surprises than 10Y Breakeven."
+  },
+  "FRED:T5YIFR": {
+    explainsId: "5Y5Y Forward Inflation Expectation — ekspektasi inflasi 5 tahun yang dimulai 5 tahun dari sekarang (jangkar kredibilitas The Fed).",
+    explainsEn: "5-Year, 5-Year Forward Inflation Expectation Rate — long-run Fed credibility anchor.",
+    readId: "Tetap terjaga dekat 2.0–2.4% berarti kredibilitas The Fed utuh; menembus > 2.6% menandakan risiko de-anchoring.",
+    readEn: "Anchored near 2.0–2.4% signals intact Fed credibility; > 2.6% warns of inflation de-anchoring."
+  },
+  "FRED:THREEFYTP10": {
+    explainsId: "Kim-Wright 10Y Term Premium (Federal Reserve Board) — pembanding independen terhadap model ACM NY Fed.",
+    explainsEn: "Kim-Wright 10Y Term Premium (Federal Reserve Board) — independent cross-check to NY Fed ACM.",
+    readId: "Kenaikan bersamaan pada ACM10Y dan Kim-Wright 10Y mengonfirmasi premi risiko durasi sungguhan.",
+    readEn: "Concurrent spikes in ACM10Y and Kim-Wright 10Y confirm genuine duration risk premia."
+  },
+  "NYFED:ACMTP01": {
+    explainsId: "NY Fed ACM 1-Year Term Premium — kompensasi risiko durasi pada tenor 1 tahun.",
+    explainsEn: "NY Fed ACM 1-Year Term Premium — duration risk premium at the 1Y tenor.",
+    readId: "Biasanya kecil dan stabil; lonjakan mencerminkan ketidakpastian jalur suku bunga jangka pendek.",
+    readEn: "Usually small and stable; rises reflect elevated near-term policy uncertainty."
+  },
+  "NYFED:ACMTP02": {
+    explainsId: "NY Fed ACM 2-Year Term Premium — premi risiko tenor 2 tahun dari model Adrian–Crump–Moench.",
+    explainsEn: "NY Fed ACM 2-Year Term Premium from the Adrian–Crump–Moench model.",
+    readId: "Membantu memisahkan apakah pergerakan DGS2 berasal dari ekspektasi FOMC atau premi volatilitas.",
+    readEn: "Separates DGS2 repricing into FOMC expectations versus volatility premia."
+  },
+  "NYFED:ACMTP05": {
+    explainsId: "NY Fed ACM 5-Year Term Premium — premi durasi perut kurva 5 tahun.",
+    explainsEn: "NY Fed ACM 5-Year Term Premium — belly-of-curve duration risk compensation.",
+    readId: "Kenaikan konsisten menekan saham durasi menengah dan memperketat kondisi finansial.",
+    readEn: "Persistent rises tighten medium-term financial conditions."
+  },
+  "NYFED:ACMTP10": {
+    explainsId: "NY Fed ACM 10-Year Term Premium — kompensasi risiko fiskal & durasi pada tenor 10Y (bobot 30% Pilar B).",
+    explainsEn: "NY Fed ACM 10-Year Term Premium — fiscal and duration risk premium at 10Y (30% weight in Pillar B).",
+    readId: "Sign −1: lonjakan cepat Δ60d membebani XAUUSD, NQ1, dan obligasi durasi panjang.",
+    readEn: "Sign −1: rapid 60-day spikes weigh on Gold, Nasdaq, and long-duration bonds."
+  },
+  "NYFED:HLW_RSTAR": {
+    explainsId: "Holston–Laubach–Williams r* (model NY Fed adaptasi 2023) — estimasi suku bunga riil netral AS (input Pilar A).",
+    explainsEn: "Holston–Laubach–Williams r* (NY Fed 2023 model) — US natural real interest rate anchor for Pillar A.",
+    readId: "Jika suku bunga riil (DFF − EXPINF_1Y) jauh di atas HLW r*, kebijakan moneter bersifat restriktif.",
+    readEn: "When real short rates (DFF − EXPINF_1Y) sit well above HLW r*, policy is restrictive."
+  },
+  "NYFED:LW_RSTAR": {
+    explainsId: "Laubach–Williams r* — model pembanding suku bunga riil netral satu sisi dari NY Fed.",
+    explainsEn: "Laubach–Williams r* — one-sided natural real rate benchmark from NY Fed.",
+    readId: "Dipakai bersama HLW r* untuk memverifikasi apakah kisaran bunga netral bergeser naik secara struktural.",
+    readEn: "Paired with HLW r* to gauge structural shifts in the neutral real interest rate."
+  },
+  "CLEVE:EXPINF_1Y": {
+    explainsId: "Ekspektasi Inflasi 1-Tahun model Cleveland Fed (gabungan survei, TIPS, dan swap inflasi) — dipakai menghitung suku bunga riil jangka pendek Pilar A.",
+    explainsEn: "Cleveland Fed 1-Year Expected Inflation model — used to compute real short-term policy rate in Pillar A.",
+    readId: "Semakin rendah EXPINF_1Y saat DFF tetap tinggi, semakin ketat suku bunga riil jangka pendek.",
+    readEn: "Lower EXPINF_1Y with sticky DFF makes short-term real policy more restrictive."
+  },
+  "CLEVE:EXPINF_10Y": {
+    explainsId: "Ekspektasi Inflasi 10-Tahun model Cleveland Fed — estimasi murni ekspektasi inflasi jangka panjang tanpa distorsi likuiditas TIPS.",
+    explainsEn: "Cleveland Fed 10-Year Expected Inflation model — clean long-run expectation free of TIPS liquidity noise.",
+    readId: "Selisih T10YIE − EXPINF_10Y mengukur premi risiko inflasi (IRP) di pasar obligasi.",
+    readEn: "T10YIE minus EXPINF_10Y estimates the bond market's Inflation Risk Premium (IRP)."
+  },
+  "CLEVE:REALRATE_1Y": {
+    explainsId: "Suku Bunga Riil 1-Tahun model Cleveland Fed.",
+    explainsEn: "Cleveland Fed 1-Year Expected Real Interest Rate model.",
+    readId: "Mengukur ketatnya biaya uang riil jangka pendek bagi rumah tangga dan korporasi.",
+    readEn: "Tracks short-horizon real borrowing tightness."
+  },
+  "CLEVE:REALRATE_10Y": {
+    explainsId: "Suku Bunga Riil 10-Tahun model Cleveland Fed — pembanding bebas distorsi likuiditas terhadap FRED:DFII10.",
+    explainsEn: "Cleveland Fed 10-Year Expected Real Rate — liquidity-clean cross-check to FRED:DFII10.",
+    readId: "Perbedaan lebar antara DFII10 dan REALRATE_10Y menandakan tekanan likuiditas pada pasar TIPS.",
+    readEn: "Wide divergence from DFII10 highlights TIPS market liquidity premia."
+  },
+  "CLEVE:IRP_10Y_MODEL": {
+    explainsId: "Inflation Risk Premium 10Y (Cleveland Fed) — premi asuransi ekstra yang dibayar pasar atas ketidakpastian inflasi.",
+    explainsEn: "Cleveland Fed 10-Year Inflation Risk Premium — insurance premium paid for inflation uncertainty.",
+    readId: "Naik berarti pasar semakin cemas terhadap kejutan inflasi ekor atas.",
+    readEn: "Rising IRP indicates heightened market anxiety over upside inflation tail risks."
+  },
+  "FRED:CFNAIMA3": {
+    explainsId: "Chicago Fed National Activity Index (rata-rata 3 bulan dari 85 indikator produksi, tenaga kerja, konsumsi & pesanan) — bobot 45% Pilar D.",
+    explainsEn: "Chicago Fed National Activity Index 3M avg (85 real-economy indicators) — 45% weight in Pillar D.",
+    readId: "0.00 = tumbuh sesuai tren historis; > 0 = di atas tren; di bawah −0.70 secara historis menandai resesi.",
+    readEn: "0.00 = trend growth; > 0 = above-trend expansion; below −0.70 historically signals recession."
+  },
+  "NYFED:MCT": {
+    explainsId: "NY Fed Multivariate Core Trend — filter Bayesian untuk memisahkan inflasi inti persisten dari noise sementara (bobot 35% Pilar C).",
+    explainsEn: "NY Fed Multivariate Core Trend — Bayesian dynamic factor filter of persistent core inflation (35% weight in Pillar C).",
+    readId: "Mendekati 2.0% memberi keyakinan The Fed bahwa disinflasi bersifat tahan lama.",
+    readEn: "Convergence toward 2.0% confirms durable underlying disinflation."
+  },
+  "FRED:DALLAS_TRIM_12M": {
+    explainsId: "Dallas Fed Trimmed Mean PCE 12M — inflasi PCE setelah memangkas komponen naik/turun paling ekstrem (bobot 25% Pilar C).",
+    explainsEn: "Dallas Fed 12M Trimmed Mean PCE — tail-trimmed core inflation gauge (25% weight in Pillar C).",
+    readId: "Menyaring distorsi satu sektor; jaraknya terhadap 2% menunjukkan keluasan tekanan harga.",
+    readEn: "Filters single-sector outliers; distance from 2% measures inflation breadth."
+  },
+  "FRED:ANFCI": {
+    explainsId: "Chicago Fed Adjusted National Financial Conditions Index (105 variabel finansial diortogonalisasi terhadap siklus ekonomi) — bobot 45% Pilar F.",
+    explainsEn: "Chicago Fed Adjusted NFCI (105 financial variables orthogonalized to macro growth) — 45% weight in Pillar F.",
+    readId: "Sign −1: negatif (< 0) = kondisi finansial longgar/mendukung; positif (> 0) = kondisi ketat/stres.",
+    readEn: "Sign −1: negative (< 0) = looser than average financial conditions; positive (> 0) = tight/stressed."
+  },
+  "EODHD:CMDI": {
+    explainsId: "NY Fed Corporate Market Distress Index (Headline Market, skala 0–1 sejak 2005) — bobot 35% Pilar F.",
+    explainsEn: "NY Fed Corporate Market Distress Index (Headline Market, 0–1 scale since 2005) — 35% weight in Pillar F.",
+    readId: "Sign −1: < 0.25 = pasar kredit berfungsi normal; > 0.40 = dislokasi pasar obligasi primer/sekunder (RISK-OFF).",
+    readEn: "Sign −1: < 0.25 = normal bond market functioning; > 0.40 = systemic corporate debt distress (RISK-OFF)."
+  },
+  "EODHD:CMDI_IG": {
+    explainsId: "NY Fed Corporate Market Distress Index — segmen Investment Grade (IG).",
+    explainsEn: "NY Fed Corporate Market Distress Index — Investment Grade (IG) segment.",
+    readId: "Stres pada IG jauh lebih serius dibanding HY karena menyentuh pendanaan korporasi kelas utama.",
+    readEn: "IG distress is systemically more severe than HY spikes as it impacts prime corporate funding."
+  },
+  "EODHD:CMDI_HY": {
+    explainsId: "NY Fed Corporate Market Distress Index — segmen High Yield (HY).",
+    explainsEn: "NY Fed Corporate Market Distress Index — High Yield (HY) segment.",
+    readId: "Sensitif terhadap risiko gagal bayar perusahaan ber-leverage tinggi; mendahului stres pasar ekuitas.",
+    readEn: "Sensitive to leveraged corporate credit risk; often leads equity drawdowns."
+  },
+  "FRED:WRESBAL": {
+    explainsId: "Saldo Cadangan Bank Komersial di The Fed (H.4.1, juta USD) — bobot 40% Pilar E.",
+    explainsEn: "Commercial bank reserve balances held at Federal Reserve Banks (H.4.1, $M) — 40% weight in Pillar E.",
+    readId: "Aliran 13-mingguan positif menopang likuiditas pasar; penurunan mendekati zona langka memicu gejolak repo.",
+    readEn: "Positive 13-week reserve impulse supports risk assets; scarcity triggers repo/funding volatility."
+  },
+  "FRED:BAMLC0A0CM": {
+    explainsId: "ICE BofA US Corporate Investment-Grade OAS — spread kredit obligasi korporasi berperingkat tinggi.",
+    explainsEn: "ICE BofA US Corporate Investment-Grade Option-Adjusted Spread.",
+    readId: "Baseline tenang ~0.8–1.2%; pelebaran cepat menandakan stres likuiditas institusi yang lebih dalam.",
+    readEn: "Calm baseline ~0.8–1.2%; rapid widening signals deeper institutional funding stress."
+  },
+  "FRED:UNRATE": {
+    explainsId: "Tingkat Pengangguran Resmi AS (U-3, BLS bulanan) — input dasar perhitungan Sahm Rule.",
+    explainsEn: "Official US U-3 Unemployment Rate (monthly BLS) — core input for the Sahm Rule.",
+    readId: "Kenaikan beruntun dari titik terendah siklus adalah pemicu utama peringatan resesi.",
+    readEn: "Consecutive rises off cycle lows drive recession-onset alerts."
+  },
+  "NYFED:SRF_TOTAL": {
+    explainsId: "Standing Repo Facility (NY Fed, dalam USD) — fasilitas pinjaman repo darurat/penyangga dari The Fed ke dealer.",
+    explainsEn: "NY Fed Standing Repo Facility daily take-up (USD) — liquidity backstop for primary dealers.",
+    readId: "Biasanya mendekati $0; lonjakan miliaran USD pada akhir bulan/kuartal menandakan tekanan likuiditas pasar uang.",
+    readEn: "Normally near $0; multi-billion take-up signals money-market liquidity strain."
   }
 }
 
@@ -175,7 +355,10 @@ export function explainWindow(win: number | null | undefined, isId: boolean): st
   if (!win) return "—"
   if (win >= 1200) return isId ? `${win} hari (~5 thn)` : `${win}d (~5y)`
   if (win >= 700) return isId ? `${win} hari (~3 thn)` : `${win}d (~3y)`
+  if (win === 520) return isId ? "520 mgg (10 thn)" : "520w (10y)"
+  if (win === 260) return isId ? "260 mgg (5 thn)" : "260w (5y)"
   if (win >= 240 && win <= 270) return isId ? `${win} hari (~1 thn)` : `${win}d (~1y)`
+  if (win === 60) return isId ? "60 bln (5 thn)" : "60m (5y)"
   if (win === 48) return isId ? "48 bln (4 thn)" : "48m (4y)"
   if (win === 52) return isId ? "52 mgg (1 thn)" : "52w (1y)"
   return String(win)

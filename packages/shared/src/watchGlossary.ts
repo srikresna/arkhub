@@ -274,19 +274,199 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "yield_curve",
     stage: "local",
     domain: "macro",
-    titleId: "Kurva Yield Treasury AS (Nominal, Breakeven & Riil)",
-    titleEn: "US Treasury Yield Curve (Nominal, Breakeven & Real)",
-    plainId: "Dekomposisi imbal hasil obligasi pemerintah AS (3M–30Y) mengikuti identitas Fisher: Yield Nominal = Real Yield (TIPS) + Ekspektasi Inflasi (Breakeven).",
-    plainEn: "US Treasury yield decomposition (3M–30Y) via the Fisher identity: Nominal Yield = Real Yield (TIPS) + Breakeven Inflation.",
-    formula: "Nominal (DGS10) ≈ Real (DFII10) + Breakeven (T10YIE) · Expected Path + ACM Term Premium",
-    foundationId: "Identitas Fisher dan dekomposisi Adrian–Crump–Moench (2013) memungkinkan trader membedakan apakah kenaikan yield 10Y dipicu ekspektasi inflasi (Breakeven↑ → positif komoditas/emas) atau lonjakan bunga riil/term premium (DFII10↑ / ACM↑ → menekan emas & saham durasi).",
-    foundationEn: "The Fisher identity and Adrian–Crump–Moench (2013) decomposition distinguish inflation-driven yield rises (Breakeven↑, commodity-friendly) from real-rate/term-premium spikes (DFII10↑/ACM↑, headwind for gold and duration).",
+    titleId: "Kurva Yield Treasury AS (Spektrum Penuh O/N s.d. 30Y)",
+    titleEn: "US Treasury Yield Curve (Full O/N to 30Y Spectrum)",
+    plainId: "Struktur imbal hasil obligasi pemerintah AS dari tenor sangat pendek (EFFR, 1.5M, 3M) hingga jangka panjang (2Y, 7Y, 10Y, 20Y, 30Y), beserta dekomposisinya menjadi Real Yield (TIPS), Breakeven Inflasi, dan ACM Term Premium.",
+    plainEn: "Full US Treasury term structure from overnight/bills (EFFR, 1.5M, 3M) through belly and long end (2Y, 7Y, 10Y, 20Y, 30Y), decomposed into Real Yields (TIPS), Breakeven Inflation, and ACM Term Premia.",
+    formula: "Nominal(t) ≈ Real_TIPS(t) + Breakeven(t) = Expected_Rate_Path(t) + ACM_Term_Premium(t)",
+    foundationId: "Setiap segmen kurva membaca mekanisme berbeda: ujung depan (EFFR, 1.5M–3M, 2Y) merefleksikan kebijakan FOMC 0–24 bulan ke depan (Engstrom & Sharpe, 2019), perut kurva (5Y–10Y) menjadi tingkat diskonto utama korporasi, KPR, saham, dan emas, sementara ujung panjang (20Y–30Y) menangkap risiko fiskal, pasokan lelang, dan inflasi jangka panjang (Adrian–Crump–Moench, 2013). Mesin quant menggunakan 2Y & 10Y−3M di Pilar A dan 10Y TIPS & ACM 10Y di Pilar B karena ketiganya memiliki korelasi empiris lintas-siklus terkuat, sementara seluruh tenor ditampilkan penuh agar distorsi di segmen mana pun langsung terlihat.",
+    foundationEn: "Each curve segment encodes a distinct transmission channel: front-end (EFFR, 1.5M–3M, 2Y) prices 0–24m FOMC policy (Engstrom & Sharpe, 2019), the belly (5Y–10Y) anchors global discount rates for equities, mortgages, and gold, and the long end (20Y–30Y) prices fiscal supply and duration risk (Adrian–Crump–Moench, 2013). The engine weights 2Y & 10Y−3M in Pillar A and 10Y TIPS & ACM 10Y in Pillar B for highest cross-cycle signal power while exposing every tenor transparently.",
     references: [
       "Fisher (1930) Nominal-Real Decomposition",
+      "Engstrom & Sharpe (2019, Financial Analysts Journal 75(4))",
       "Adrian, Crump & Moench (2013, JFE — NY Fed ACM Term Premia)"
     ],
-    marketImpactId: "Kurva terbalik (2Y/3M > 10Y) menandakan rem moneter ketat; un-inversion cepat (bull-steepening) sering mendahului fase transisi resesi dan volatilitas tinggi.",
-    marketImpactEn: "Inversion signals restrictive policy; rapid bull-steepening un-inversion frequently precedes recession transitions and higher volatility."
+    marketImpactId: "Bear steepening (tenor 10Y–30Y naik lebih cepat dari 2Y) menekan durasi, emas, dan saham growth; bull steepening cepat pasca-inversi sering menandai transisi resesi dan repricing dovish agresif.",
+    marketImpactEn: "Bear steepening (10Y–30Y rising faster than 2Y) pressures duration, gold, and growth stocks; rapid post-inversion bull steepening often signals recession transition and aggressive dovish repricing."
+  },
+  fisher_identity: {
+    key: "fisher_identity",
+    stage: "main",
+    domain: "macro",
+    titleId: "Fisher Identity (DGS10 ≈ DFII10 + T10YIE)",
+    titleEn: "Fisher Identity (DGS10 ≈ DFII10 + T10YIE)",
+    plainId: "Uji konsistensi matematis yang memverifikasi bahwa Yield Nominal 10Y (FRED:DGS10) sama dengan penjumlahan Yield Riil 10Y TIPS (FRED:DFII10) ditambah Breakeven Inflasi 10Y (FRED:T10YIE), dengan selisih residual kecil dari premi likuiditas TIPS dan efek tanggal observasi.",
+    plainEn: "Mathematical identity check verifying that 10Y Nominal Treasury Yield (FRED:DGS10) equals 10Y TIPS Real Yield (FRED:DFII10) plus 10Y Breakeven Inflation (FRED:T10YIE), up to a small residual from TIPS liquidity premia and observation date lag.",
+    formula: "Δ = DGS10 − (DFII10 + T10YIE) · Valid gate: |Δ| ≤ 0.25 pp",
+    foundationId: "Sesuai persamaan Irving Fisher (1930), imbal hasil obligasi nominal selalu tersusun dari kompensasi bunga riil ditambah kompensasi ekspektasi inflasi. Pengecekan otomatis ini memastikan tidak ada korupsi unit, salah skala, atau sinkronisasi rusak di antara ketiga seri Treasury FRED sebelum dipakai oleh Pilar A, Pilar B, dan model valuasi emas/ekuitas. Residual non-nol kecil (±1–15 bp) mencerminkan perbedaan tanggal rilis harian atau premi likuiditas pasar TIPS (D'Amico, Kim & Wei, 2018).",
+    foundationEn: "Under Irving Fisher's (1930) decomposition, nominal bond yields equal real return plus inflation compensation. Automating this gate detects unit corruption, scale drift, or desync across FRED Treasury series before they enter Pillars A/B. Small residuals (±1–15 bp) reflect TIPS liquidity premia or 1-day publication lags (D'Amico, Kim & Wei, 2018).",
+    references: [
+      "Irving Fisher (1930, The Theory of Interest)",
+      "D'Amico, Kim & Wei (2018, JFQA — Tips from TIPS: Inflation Risk & Liquidity Premia)"
+    ],
+    marketImpactId: "Kenaikan DGS10 yang didominasi DFII10 (real yield naik) bersifat negatif keras untuk XAUUSD, NQ1, dan BTC; kenaikan DGS10 yang didominasi T10YIE (breakeven naik sementara real yield datar) jauh lebih suportif bagi emas dan komoditas.",
+    marketImpactEn: "A DGS10 rise driven by DFII10 (real yield) is a sharp headwind for Gold, Nasdaq, and BTC; a rise driven by T10YIE (breakeven) with flat real yields is far more supportive for gold and commodities."
+  },
+  curve_slope: {
+    key: "curve_slope",
+    stage: "main",
+    domain: "macro",
+    titleId: "Yield Curve Slope (10Y−3M & 2s10s)",
+    titleEn: "Yield Curve Slope (10Y−3M & 2s10s)",
+    plainId: "Kemiringan kurva imbal hasil obligasi pemerintah AS yang membandingkan tenor panjang (10Y) terhadap tenor pendek (3M untuk intermediasi perbankan dan 2Y untuk siklus kebijakan FOMC).",
+    plainEn: "US Treasury yield curve slope comparing long-term 10Y yields against short-term 3M (bank maturity transformation) and 2Y (FOMC policy path) yields.",
+    formula: "Slope_10Y3M = FRED:T10Y3M · Slope_2s10s = DGS10 − DGS2 · Inverted if < 0.00%",
+    foundationId: "Estrella & Mishkin (1998) membuktikan spread 10Y−3M merupakan prediktor resesi 4-kuartal paling akurat secara historis karena ketika suku bunga pendanaan jangka pendek (3M) melebihi imbal hasil kredit jangka panjang (10Y), margin intermediasi bank menyempit dan kredit melambat. Spread 2s10s melengkapinya dengan membaca ekspektasi pasar apakah suku bunga 2 tahun ke depan terlalu restriktif terhadap pertumbuhan jangka panjang. Keduanya ditampilkan berdampingan bersama seluruh tenor 1.5M–30Y agar transisi un-inversion tidak disalahartikan sebagai sinyal Risk-On prematur.",
+    foundationEn: "Estrella & Mishkin (1998) established 10Y−3M as the strongest 4-quarter recession predictor because negative slopes compress bank maturity-transformation margins and slow credit creation. Pairing 2s10s adds forward FOMC path sensitivity, preventing premature Risk-On reads during pre-recession bull steepening.",
+    references: [
+      "Estrella & Mishkin (1998, Review of Economics and Statistics 80(1))",
+      "Engstrom & Sharpe (2019, Financial Analysts Journal 75(4))"
+    ],
+    marketImpactId: "Inversi dalam (< 0%) menandakan pengetatan moneter yang menekan kredit; un-inversion cepat yang dipicu jatuhnya yield 2Y/3M biasanya terjadi menjelang pelonggaran darurat dan lonjakan volatilitas ekuitas.",
+    marketImpactEn: "Deep inversion (< 0%) signals restrictive policy squeezing credit; rapid un-inversion driven by plunging 2Y/3M yields typically accompanies late-cycle volatility and defensive rotations."
+  },
+  sahm_rule: {
+    key: "sahm_rule",
+    stage: "main",
+    domain: "macro",
+    titleId: "Sahm Rule Recession Trigger (< 0.50 pp)",
+    titleEn: "Sahm Rule Recession Trigger (< 0.50 pp)",
+    plainId: "Indikator resesi real-time berbasis tingkat pengangguran AS (U-3) yang menyala ketika rata-rata bergerak 3-bulan pengangguran naik minimal 0.50 poin persentase di atas titik terendah 12 bulan sebelumnya.",
+    plainEn: "Real-time US recession onset gauge triggered when the 3-month moving average of the U-3 unemployment rate rises at least 0.50 percentage points above its lowest 3-month average in the prior 12 months.",
+    formula: "SAHM_t = MA3(UNRATE)_t − min_{k=1..12}(MA3(UNRATE)_{t−k}) · Trigger ≥ 0.50 pp",
+    foundationId: "Dikembangkan Claudia Sahm (2019, Federal Reserve / Brookings Hamilton Project) untuk mengatasi keterlambatan penanggalan resesi NBER yang baru diumumkan 6–18 bulan setelah resesi mulai. Secara historis sejak 1959, dinamika kenaikan pengangguran bersifat non-linear (umpan balik PHK → penurunan belanja → PHK lanjutan): begitu melewati 0.50 pp, ekonomi AS hampir selalu sudah memasuki resesi. Karena itu Pilar D memasukkannya dengan bobot 20% dan override state RECESSION_WARN.",
+    foundationEn: "Created by Claudia Sahm (2019, Brookings Hamilton Project) to solve NBER's 6–18 month recession-dating lag. Because labor-market deteriorations become self-reinforcing once unemployment rises 0.50 pp above its 12-month trough, Pillar D assigns it a 20% weight plus an explicit RECESSION_WARN state override.",
+    references: [
+      "Claudia Sahm (2019, Brookings Hamilton Project — Direct Stimulus Payments to Individuals)",
+      "FRED Real-Time Sahm Rule Recession Indicator (SAHMREALTIME)"
+    ],
+    marketImpactId: "Sahm < 0.30 menandakan pasar kerja sehat; mendekati 0.40–0.50 memicu rotasi defensif dari komoditas siklikal & saham beta tinggi ke Treasury durasi panjang dan lindung nilai.",
+    marketImpactEn: "Readings below 0.30 confirm labor resilience; approaches toward 0.40–0.50 trigger defensive rotations out of cyclicals/high-beta into sovereign duration and hedges."
+  },
+  net_liquidity: {
+    key: "net_liquidity",
+    stage: "main",
+    domain: "macro",
+    titleId: "Fed Net Liquidity (WALCL − TGA − ON RRP)",
+    titleEn: "Fed Net Liquidity (WALCL − TGA − ON RRP)",
+    plainId: "Jumlah likuiditas dolar bersih (dalam miliar USD) yang efektif beredar di sistem perbankan & pasar modal setelah mengeluarkan saldo kas Departemen Keuangan (TGA) dan dana parkir fasilitas Reverse Repo (ON RRP) dari total aset neraca The Fed (WALCL).",
+    plainEn: "Effective dollar liquidity ($B) circulating in financial markets after subtracting the Treasury General Account (TGA) and Overnight Reverse Repo (ON RRP) balances from Federal Reserve total assets (WALCL).",
+    formula: "NetLiq($B) = WALCL($M)/1000 − TGA($M)/1000 − RRP($B) · Pilar E: Δ13w z-score (260w)",
+    foundationId: "Identitas akuntansi neraca The Fed (H.4.1) menyatakan Cadangan Bank ≈ Aset The Fed (WALCL) − Uang Kartal − TGA − ON RRP. Jika Departemen Keuangan menerbitkan obligasi dan menumpuk kas di TGA (atau money-market fund memarkir dana di ON RRP), uang tunai langsung terserap dari sistem perbankan meski WALCL tidak berubah. Riset Federal Reserve Board (Lopez-Salido & Vissing-Jorgensen, 2023/2025) menunjukkan cadangan bank & variasi TGA menggerakkan tekanan funding pasar uang dan selera risiko lintas aset.",
+    foundationEn: "From the Federal Reserve H.4.1 balance-sheet identity, Bank Reserves ≈ WALCL − Currency − TGA − ON RRP. TGA rebuilds or RRP inflows drain market reserves dollar-for-dollar even when WALCL is static. Fed research (Lopez-Salido & Vissing-Jorgensen, 2023/2025) links reserve supply and TGA swings directly to funding spreads and risk-asset liquidity.",
+    references: [
+      "Federal Reserve Statistical Release H.4.1 (Factors Affecting Reserve Balances)",
+      "Lopez-Salido & Vissing-Jorgensen (2023/2025, Federal Reserve Board / NBER)"
+    ],
+    marketImpactId: "Ekspansi 13-mingguan Net Liquidity menjadi pendorong kuat BTCUSD, ETHUSD, dan indeks Nasdaq; kontraksi tajam (QT + rebuild TGA besar) mempersempit likuiditas dan memicu koreksi aset beta tinggi.",
+    marketImpactEn: "Positive 13-week Net Liquidity impulses strongly lift BTC, ETH, and Nasdaq; sharp drains (QT plus heavy TGA rebuilds) tighten liquidity and raise high-beta drawdown risk."
+  },
+  us10y_nominal: {
+    key: "us10y_nominal",
+    stage: "raw",
+    domain: "macro",
+    titleId: "US 10Y Nominal Treasury Yield (FRED:DGS10)",
+    titleEn: "US 10Y Nominal Treasury Yield (FRED:DGS10)",
+    plainId: "Imbal hasil nominal obligasi pemerintah AS jatuh tempo konstan 10 tahun (Constant Maturity Treasury / H.15) yang dipublikasikan US Treasury dan didistribusikan harian via FRED.",
+    plainEn: "Daily 10-year US Constant Maturity Treasury nominal yield published by the US Treasury / Federal Reserve H.15 and ingested via FRED:DGS10.",
+    formula: "DGS10 = Expected_Short_Rate_10Y + ACMTP10 ≈ DFII10 + T10YIE",
+    foundationId: "Tenor 10Y menjadi patokan global karena merupakan jangkar penetapan harga KPR 30-tahun AS, obligasi korporasi investment-grade, serta tingkat diskonto arus kas (DCF) indeks S&P 500 dan Nasdaq. Namun 10Y TIDAK pernah dipakai sendirian di sistem ini: Pilar A memakai 2Y (DGS2) dan spread 10Y−3M (T10Y3M), Pilar B memakai 10Y Real Yield (DFII10) dan ACM 10Y Term Premium, sementara spektrum lengkap 1.5M, 3M, 2Y, 7Y, 10Y, 20Y, dan 30Y ditampilkan penuh agar bentuk kurva utuh selalu terbaca.",
+    foundationEn: "The 10Y Treasury anchors US 30-year mortgages, corporate bond pricing, and global DCF equity discount rates. Importantly, this terminal never relies solely on 10Y: Pillar A tracks 2Y repricing and 10Y−3M slope, Pillar B decomposes 10Y into TIPS real yield and ACM term premium, and the full 1.5M–30Y curve is exposed across panels.",
+    references: [
+      "Federal Reserve Statistical Release H.15 — Selected Interest Rates",
+      "US Department of the Treasury Daily Par Yield Curve Methodology"
+    ],
+    marketImpactId: "Lonjakan cepat DGS10 (> +30 bp dalam beberapa pekan) menekan valuasi ekuitas growth dan mengangkat Dolar AS; penurunan teratur saat pertumbuhan stabil mendukung ekuitas dan emas.",
+    marketImpactEn: "Rapid DGS10 spikes (> +30 bp over weeks) compress equity multiples and lift USD; orderly declines amid stable growth support equities and gold."
+  },
+  us10y_real: {
+    key: "us10y_real",
+    stage: "raw",
+    domain: "macro",
+    titleId: "US 10Y Real Yield — TIPS (FRED:DFII10)",
+    titleEn: "US 10Y Real Yield — TIPS (FRED:DFII10)",
+    plainId: "Imbal hasil riil obligasi pemerintah AS yang dilindungi inflasi (Treasury Inflation-Protected Securities / TIPS) tenor 10 tahun, mengukur imbal hasil bebas risiko bersih di atas inflasi CPI.",
+    plainEn: "10-year US Treasury Inflation-Protected Security (TIPS) real yield measuring risk-free purchasing-power return above CPI inflation.",
+    formula: "DFII10 ≈ DGS10 − T10YIE · Pilar B: 40% −z(Δ60d DFII10) + 30% −z(DFII10) + 30% −z(Δ60d ACMTP10)",
+    foundationId: "Berbeda dari yield nominal, DFII10 mengukur biaya peluang riil memegang aset tanpa arus kas seperti Emas (XAUUSD), Perak (XAGUSD), dan Bitcoin, sekaligus tingkat diskonto riil untuk saham durasi panjang (Nasdaq). Riset Erb & Harvey (2013) dan Ilmanen et al. (2014, AQR) menunjukkan perubahan real yield adalah faktor makro tunggal dengan daya jelas tertinggi terhadap pergerakan emas dan durasi. Tenor 5Y TIPS (DFII5) dan model real rate Cleveland Fed (1Y/10Y) juga tersedia penuh di panel Kurva.",
+    foundationEn: "Unlike nominal yields, DFII10 measures the true opportunity cost of holding non-yielding stores of value (Gold, Silver, BTC) and the real discount rate for long-duration equities. Erb & Harvey (2013) and AQR (Ilmanen et al., 2014) document real-yield shocks as the dominant macro factor for gold and duration.",
+    references: [
+      "Erb & Harvey (2013, Financial Analysts Journal — The Golden Dilemma)",
+      "Ilmanen, Maloney & Ross (2014, AQR / JPM 40(3))"
+    ],
+    marketImpactId: "Arah terbalik (sign −1): lonjakan DFII10 adalah tekanan terbesar bagi XAUUSD, XAGUSD, NQ1, dan BTC; penurunan DFII10 menjadi katalis reli terkuat logam mulia dan aset growth.",
+    marketImpactEn: "Inverse transmission (sign −1): rising DFII10 is the primary headwind for XAUUSD, XAGUSD, NQ1, and BTC; falling DFII10 is the strongest catalyst for precious metals and growth assets."
+  },
+  hy_credit_oas: {
+    key: "hy_credit_oas",
+    stage: "raw",
+    domain: "macro",
+    titleId: "High-Yield Credit OAS (FRED:BAMLH0A0HYM2)",
+    titleEn: "High-Yield Credit OAS (FRED:BAMLH0A0HYM2)",
+    plainId: "Selisih imbal hasil (Option-Adjusted Spread, dalam %) obligasi korporasi AS berperingkat non-investment grade (junk / BB ke bawah) di atas US Treasury bertenor sepadan.",
+    plainEn: "ICE BofA US High-Yield Option-Adjusted Spread (%) measuring the extra yield investors demand over duration-matched US Treasuries to hold sub-investment-grade corporate debt.",
+    formula: "HY_OAS = Yield_HY_Index − Treasury_Spot_Curve − Call_Option_Value",
+    foundationId: "HY OAS adalah barometer paling sensitif atas risiko gagal bayar korporasi dan kesehatan pasar kredit swasta. Namun lisensi ICE BofA di FRED memotong riwayat publik ke ~3 tahun terakhir tanpa mencakup krisis GFC 2008 atau COVID 2020 (tercatat pada kebijakan D-032). Karena itu HY OAS ditampilkan transparan sebagai monitor harian di Kompas Utama & Bab Kredit, sementara skor Z Pilar F v2 mengandalkan jendela 10-tahun Chicago Fed ANFCI (105 variabel) + NY Fed CMDI (sejak 2005) + VIX/VIX3M agar kalibrasi stres mencakup krisis nyata.",
+    foundationEn: "HY OAS is a high-sensitivity gauge of corporate default risk and private credit conditions. Because ICE BofA's FRED license truncates public history to ~3 years without a true credit crisis (policy D-032), HY OAS is displayed transparently for daily monitoring while Pillar F v2 scores systemic stress on 10-year Chicago Fed ANFCI + NY Fed CMDI (since 2005) + VIX/VIX3M.",
+    references: [
+      "ICE BofA US High Yield Index OAS Methodology (FRED:BAMLH0A0HYM2)",
+      "Gilchrist & Zakrajšek (2012, American Economic Review — Credit Spreads and Business Cycle Fluctuations)"
+    ],
+    marketImpactId: "Spread sempit (< 3.5%) mencerminkan selera risiko korporasi sehat; pelebaran cepat (+50–100 bp) mendahului drawdown ekuitas/kripto dan menuntut pengurangan leverage.",
+    marketImpactEn: "Tight spreads (< 3.5%) reflect healthy credit appetite; rapid widening (+50–100 bp) frequently leads equity/crypto drawdowns and calls for lower leverage."
+  },
+  acm_term_premium: {
+    key: "acm_term_premium",
+    stage: "local",
+    domain: "macro",
+    titleId: "NY Fed ACM Term Premium (1Y · 2Y · 5Y · 10Y)",
+    titleEn: "NY Fed ACM Term Premium (1Y · 2Y · 5Y · 10Y)",
+    plainId: "Kompensasi risiko ekstra (dalam %) yang diminta investor obligasi untuk mengunci dana pada tenor lebih panjang dibanding menggulirkan suku bunga jangka pendek berturut-turut, dihitung dari model 5-faktor Adrian–Crump–Moench NY Fed.",
+    plainEn: "Extra risk compensation (%) demanded by bond investors to lock capital into longer maturities rather than rolling short-term rates, estimated by the NY Fed 5-factor Adrian–Crump–Moench affine term-structure model.",
+    formula: "Yield(n) = Risk_Neutral_Expected_Path(n) + ACMTP(n) · n ∈ {1Y, 2Y, 5Y, 10Y}",
+    foundationId: "Model Adrian, Crump & Moench (2013, NY Fed) memisahkan kenaikan yield Treasury menjadi dua sumber yang berdampak sangat berbeda bagi trader: (1) ekspektasi kenaikan suku bunga FOMC (risk-neutral path) vs (2) kenaikan Term Premium akibat defisit fiskal, pasokan lelang Treasury, atau ketidakpastian inflasi jangka panjang. Pilar B memberi bobot 30% pada shock Δ60d ACMTP10 agar tekanan durasi fiskal tertangkap secara eksplisit.",
+    foundationEn: "Adrian, Crump & Moench (2013, NY Fed) separate Treasury yield moves into expected FOMC policy rates versus fiscal/duration risk compensation (term premium). Pillar B weights 60-day ACMTP10 shocks at 30% to capture fiscal supply and duration stress explicitly.",
+    references: [
+      "Adrian, Crump & Moench (2013, Journal of Financial Economics 110(1))",
+      "Kim & Wright (2005, Federal Reserve Board — THREEFYTP10 cross-check)"
+    ],
+    marketImpactId: "Lonjakan ACM Term Premium (bear steepening fiskal) menekan valuasi ekuitas durasi panjang dan memicu volatilitas obligasi meski The Fed tidak menaikkan suku bunga.",
+    marketImpactEn: "Surging ACM Term Premia (fiscal bear steepening) compress long-duration equity valuations and raise bond volatility even when the Fed holds policy rates steady."
+  },
+  r_star: {
+    key: "r_star",
+    stage: "local",
+    domain: "macro",
+    titleId: "Neutral Real Rate (r* · NY Fed LW & HLW)",
+    titleEn: "Neutral Real Rate (r* · NY Fed LW & HLW)",
+    plainId: "Estimasi suku bunga riil jangka pendek natural (r*) yang menjaga ekonomi AS pada kapasitas penuh dengan inflasi stabil di 2% — tanpa mendorong maupun mengerem pertumbuhan.",
+    plainEn: "Estimated natural real short-term interest rate (r*) consistent with the US economy operating at full potential and stable 2% inflation—neither stimulating nor restraining activity.",
+    formula: "Real Policy Gap = (DFF − CLEVE:EXPINF_1Y) − NYFED:HLW_RSTAR",
+    foundationId: "Model Laubach–Williams (LW) dan Holston–Laubach–Williams (HLW, adaptasi pasca-COVID 2023) dari NY Fed menggunakan Kalman Filter atas GDP, inflasi inti, dan suku bunga riil. Suku bunga nominal DFF 4% bisa terasa longgar saat inflasi 5%, tetapi sangat restriktif saat inflasi 2%. Membandingkan suku bunga riil (DFF − EXPINF_1Y) terhadap HLW r* memberi ukuran objektivitas ketatnya rem moneter The Fed (bobot 45% pada Pilar A).",
+    foundationEn: "The NY Fed Laubach–Williams (LW) and COVID-adapted Holston–Laubach–Williams (HLW, 2023) Kalman-filter models estimate the unobservable neutral real rate. Comparing real short rates (DFF − EXPINF_1Y) against HLW r* measures objective monetary restrictiveness (45% weight in Pillar A).",
+    references: [
+      "Holston, Laubach & Williams (2017, JIE; 2023, NY Fed Staff Report No. 1063)",
+      "Laubach & Williams (2003, Review of Economics and Statistics)"
+    ],
+    marketImpactId: "Gap (r − r*) > +0.5% menandakan kebijakan restriktif yang perlahan mendinginkan pertumbuhan/inflasi dan menopang USD; gap < −0.5% menandakan kebijakan akomodatif yang mendukung aset risiko.",
+    marketImpactEn: "Policy gap (r − r*) > +0.5% signals restrictive policy cooling growth and supporting USD; gaps below −0.5% signal accommodative policy supporting risk assets."
+  },
+  cmdi_distress: {
+    key: "cmdi_distress",
+    stage: "local",
+    domain: "macro",
+    titleId: "NY Fed Corporate Market Distress Index (CMDI)",
+    titleEn: "NY Fed Corporate Market Distress Index (CMDI)",
+    plainId: "Indeks stres menyeluruh pasar obligasi korporasi AS (skala 0 s.d. 1) yang menggabungkan kondisi pasar primer (penerbitan baru) dan pasar sekunder (spread, likuiditas, dislokasi harga) untuk segmen Market, Investment Grade (IG), dan High Yield (HY).",
+    plainEn: "Comprehensive US corporate bond market functioning index (0 to 1 scale) integrating primary-market issuance and secondary-market spreads, liquidity, and pricing dislocations across headline Market, Investment Grade (IG), and High Yield (HY).",
+    formula: "CMDI ∈ [0, 1] · Pilar F: 35% × −z(EODHD:CMDI, 520w / 10y)",
+    foundationId: "Berbeda dari HY OAS di FRED yang riwayatnya terpotong 3 tahun, CMDI (Boyarchenko, Crump, Kovner & Shachar, NY Fed Staff Report 957, rev. 2024) tersedia sejak 2005 mencakup krisis GFC 2008 dan COVID 2020. CMDI menangkap kemacetan pasar obligasi primer (perusahaan gagal menerbitkan refinancing) bahkan sebelum spread sekunder meledak, sehingga dijadikan jangkar 35% pada Pilar F.",
+    foundationEn: "Unlike license-truncated 3-year FRED HY OAS, NY Fed CMDI (Boyarchenko et al., Staff Report 957, rev. 2024) spans back to 2005 including GFC and COVID. It captures primary-market issuance freezes before secondary spreads blow out, anchoring 35% of Pillar F on a 10-year z-score window.",
+    references: [
+      "Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957)"
+    ],
+    marketImpactId: "CMDI rendah (< 0.25) menunjukkan pipa pembiayaan korporasi lancar; lonjakan menembus 0.40–0.50 menandakan dislokasi kredit sistemik yang memicu fase RISK-OFF lintas aset.",
+    marketImpactEn: "Low CMDI (< 0.25) confirms healthy corporate funding pipelines; surges above 0.40–0.50 signal systemic credit dislocation and cross-asset RISK-OFF deleveraging."
   },
   fedwatch: {
     key: "fedwatch",

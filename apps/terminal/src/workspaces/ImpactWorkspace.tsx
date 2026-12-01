@@ -11,6 +11,7 @@ import {
 } from "recharts"
 import {
   ArrowRight,
+  BookOpen,
   GitBranch,
   TrendDown,
   TrendUp,
@@ -56,7 +57,7 @@ function verdictLabel(verdict: AssetImpactItem["verdict"], isId: boolean): strin
 }
 
 export function ImpactWorkspace() {
-  const { locale, activeSymbol, setActiveSymbol, setWorkspace, openSeriesProvenance } = useTerminal()
+  const { locale, activeSymbol, setActiveSymbol, setWorkspace, openGlossary, openSeriesProvenance } = useTerminal()
   const [groupFilter, setGroupFilter] = useState<AssetGroupFilter>("ALL")
 
   const impactQuery = useQuery({
@@ -105,42 +106,86 @@ export function ImpactWorkspace() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-        <Card className="p-3">
-          <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Macro Regime</div>
-          <div className="mt-1 text-xl font-semibold text-[var(--accent-phi)]">
-            {typeof backdrop?.regime_score === "number" ? (
-              <NumberTicker value={backdrop.regime_score} decimalPlaces={2} signed />
-            ) : (
-              "—"
-            )}
+        <Card className="p-3 transition-colors hover:border-[var(--accent-phi)]">
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Macro Regime</span>
+            <button
+              type="button"
+              onClick={() => openGlossary("regime_score")}
+              className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+              aria-label="Glossary Macro Regime"
+            >
+              <BookOpen size={13} />
+            </button>
           </div>
-          <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
-            {backdrop?.quadrant ?? "—"}
-          </div>
+          <button type="button" onClick={() => setWorkspace("MACRO")} className="mt-1 block w-full cursor-pointer text-left">
+            <div className="text-xl font-semibold text-[var(--accent-phi)]">
+              {typeof backdrop?.regime_score === "number" ? (
+                <NumberTicker value={backdrop.regime_score} decimalPlaces={2} signed />
+              ) : (
+                "—"
+              )}
+            </div>
+            <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
+              {backdrop?.quadrant ?? "—"}
+            </div>
+          </button>
         </Card>
 
-        <Card className="p-3">
-          <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">10Y Real Yield</div>
-          <div className="mt-1 text-xl font-semibold text-foreground">
-            {typeof backdrop?.real_yield_10y === "number" ? (
-              <NumberTicker value={backdrop.real_yield_10y} decimalPlaces={2} suffix="%" />
-            ) : (
-              "—"
-            )}
+        <Card className="p-3 transition-colors hover:border-[var(--accent-phi)]">
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">10Y Real Yield</span>
+            <button
+              type="button"
+              onClick={() => openGlossary("us10y_real")}
+              className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+              aria-label="Glossary 10Y Real Yield"
+            >
+              <BookOpen size={13} />
+            </button>
           </div>
-          <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">FRED:DFII10</div>
+          <button
+            type="button"
+            onClick={() => openSeriesProvenance("FRED:DFII10")}
+            className="mt-1 block w-full cursor-pointer text-left"
+          >
+            <div className="text-xl font-semibold text-foreground">
+              {typeof backdrop?.real_yield_10y === "number" ? (
+                <NumberTicker value={backdrop.real_yield_10y} decimalPlaces={2} suffix="%" />
+              ) : (
+                "—"
+              )}
+            </div>
+            <div className="font-mono-num text-[10px] text-[var(--accent-phi)]">FRED:DFII10 · L1→L4</div>
+          </button>
         </Card>
 
-        <Card className="p-3">
-          <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Broad USD</div>
-          <div className="mt-1 text-xl font-semibold text-foreground">
-            {typeof backdrop?.broad_usd === "number" ? (
-              <NumberTicker value={backdrop.broad_usd} decimalPlaces={2} />
-            ) : (
-              "—"
-            )}
+        <Card className="p-3 transition-colors hover:border-[var(--accent-phi)]">
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Broad USD</span>
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("FRED:DTWEXBGS")}
+              className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+              aria-label="Provenance Broad USD"
+            >
+              <GitBranch size={12} />
+            </button>
           </div>
-          <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">FRED:DTWEXBGS</div>
+          <button
+            type="button"
+            onClick={() => openSeriesProvenance("FRED:DTWEXBGS")}
+            className="mt-1 block w-full cursor-pointer text-left"
+          >
+            <div className="text-xl font-semibold text-foreground">
+              {typeof backdrop?.broad_usd === "number" ? (
+                <NumberTicker value={backdrop.broad_usd} decimalPlaces={2} />
+              ) : (
+                "—"
+              )}
+            </div>
+            <div className="font-mono-num text-[10px] text-[var(--accent-phi)]">FRED:DTWEXBGS · L1→L4</div>
+          </button>
         </Card>
 
         <Card className="p-3">
@@ -188,10 +233,10 @@ export function ImpactWorkspace() {
           </p>
         </div>
 
-        <Tabs value={groupFilter} onValueChange={(v) => setGroupFilter(v as AssetGroupFilter)}>
-          <TabsList className="h-7">
+        <Tabs value={groupFilter} onValueChange={(v) => setGroupFilter(v as AssetGroupFilter)} className="max-w-full overflow-x-auto">
+          <TabsList className="h-auto flex-wrap">
             {GROUP_TABS.map((g) => (
-              <TabsTrigger key={g.id} value={g.id} className="h-5 px-2.5 text-[11px]">
+              <TabsTrigger key={g.id} value={g.id} className="h-5 px-2 text-[11px]">
                 {isId ? g.labelId : g.labelEn}
               </TabsTrigger>
             ))}
