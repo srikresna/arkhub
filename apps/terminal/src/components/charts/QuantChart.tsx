@@ -6,10 +6,11 @@ import {
   HistogramSeries,
   LineStyle,
   TickMarkType,
+  type ISeriesApi,
   type Time,
   type UTCTimestamp
 } from "lightweight-charts"
-import type { WatchTimezone } from "@phark/shared"
+import type { WatchCandleInterval, WatchLiveQuote, WatchTimezone } from "@phark/shared"
 import type { WatchCandleRow } from "@/lib/api"
 
 export interface ChartPriceOverlay {
@@ -24,7 +25,17 @@ interface QuantChartProps {
   readonly overlays: readonly ChartPriceOverlay[]
   readonly theme: "dark" | "light"
   readonly timezone?: WatchTimezone
+  readonly interval?: WatchCandleInterval
+  readonly liveTick?: WatchLiveQuote | null
   readonly height?: number
+}
+
+interface BarState {
+  time: number
+  open: number
+  high: number
+  low: number
+  close: number
 }
 
 function tzIana(tz: WatchTimezone): string {
@@ -66,8 +77,26 @@ function formatChartEpoch(time: Time, tz: WatchTimezone, tickType?: TickMarkType
   return `${str} ${tz}`
 }
 
-export function QuantChart({ candles, overlays, theme, timezone = "WIB", height = 430 }: QuantChartProps) {
+function bucketSec(tsUtc: string, interval: WatchCandleInterval): number | null {
+  const ms = new Date(tsUtc).getTime()
+  if (!Number.isFinite(ms)) return null
+  const sec = Math.floor(ms / 1000)
+  if (interval === "1d") return sec - (sec % 86400)
+  return sec - (sec % 300)
+}
+
+export function QuantChart({
+  candles,
+  overlays,
+  theme,
+  timezone = "WIB",
+  interval = "5m",
+  liveTick = null,
+  height = 430
+}: QuantChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const candleSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null)
+  const lastBarRef = useRef<BarState | null>(null)
 
   useEffect(() => {
     const el = containerRef.current
@@ -120,6 +149,7 @@ export function QuantChart({ candles, overlays, theme, timezone = "WIB", height 
       wickUpColor: profit,
       wickDownColor: loss
     })
+    candleSeriesRef.current = candleSeries
 
     const volumeSeries = chart.addSeries(HistogramSeries, {
       priceFormat: { type: "volume" },
@@ -145,6 +175,19 @@ export function QuantChart({ candles, overlays, theme, timezone = "WIB", height 
         close: c.close
       }))
     )
+
+    if (sorted.length > 0) {
+      const [lastSec, lastC] = sorted[sorted.length - 1]
+      lastBarRef.current = {
+        time: lastSec,
+        open: lastC.open,
+        high: lastC.high,
+        low: lastC.low,
+        close: lastC.close
+      }
+    } else {
+      lastBarRef.current = null
+    }
 
     volumeSeries.setData(
       sorted.map(([sec, c]) => ({
@@ -178,15 +221,71 @@ export function QuantChart({ candles, overlays, theme, timezone = "WIB", height 
 
     return () => {
       observer.disconnect()
+      candleSeriesRef.current = null
       chart.remove()
     }
   }, [candles, overlays, theme, timezone, height])
+
+  useEffect(() => {
+    const series = candleSeriesRef.current
+    const prev = lastBarRef.current
+    if (!series || !prev || !liveTick) return
+    const tickPrice = liveTick.price
+    if (!Number.isFinite(tickPrice)) return
+    const barTime = bucketSec(liveTick.tsUtc, interval)
+    if (barTime === null || barTime < prev.time) return
+
+    const isBinanceKline = liveTick.source === "BINANCE_WS"
+    let nextBar: BarState
+    if (barTime === prev.time) {
+      nextBar = {
+        time: prev.time,
+        open: isBinanceKline && typeof liveTick.open === "number" ? liveTick.open : prev.open,
+        high:
+          isBinanceKline && typeof liveTick.high === "number"
+            ? Math.max(prev.high, liveTick.high, tickPrice)
+            : Math.max(prev.high, tickPrice),
+        low:
+          isBinanceKline && typeof liveTick.low === "number"
+            ? Math.min(prev.low, liveTick.low, tickPrice)
+            : Math.min(prev.low, tickPrice),
+        close: tickPrice
+      }
+    } else {
+      const openVal =
+        isBinanceKline && typeof liveTick.open === "number" ? liveTick.open : prev.close
+      nextBar = {
+        time: barTime,
+        open: openVal,
+        high:
+          isBinanceKline && typeof liveTick.high === "number"
+            ? Math.max(openVal, liveTick.high, tickPrice)
+            : Math.max(openVal, tickPrice),
+        low:
+          isBinanceKline && typeof liveTick.low === "number"
+            ? Math.min(openVal, liveTick.low, tickPrice)
+            : Math.min(openVal, tickPrice),
+        close: tickPrice
+      }
+    }
+    lastBarRef.current = nextBar
+    series.update({
+      time: nextBar.time as UTCTimestamp,
+      open: nextBar.open,
+      high: nextBar.high,
+      low: nextBar.low,
+      close: nextBar.close
+    })
+  }, [liveTick, interval])
 
   return (
     <div className="flex flex-col">
       <div ref={containerRef} className="w-full" style={{ height }} />
       <div className="mt-1.5 flex items-center justify-between text-[10px]" style={{ color: "var(--ink-muted)" }}>
-        <span>OHLCV · FMP / Yahoo deduplicated · Axis {timezone}</span>
+        <span>
+          OHLCV · FMP / Yahoo deduplicated · Axis {timezone}
+          {liveTick ? ` · Live: ${liveTick.source === "BINANCE_WS" ? "Binance WS" : "FMP Stream"}` : ""}
+        </span>
         <a
           href="https://www.tradingview.com/"
           target="_blank"

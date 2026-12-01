@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { WatchStreamEvent } from "@phark/shared"
+import { applyLiveQuotes } from "@/lib/liveQuotesStore"
 
 export function useWatchStream(enabled: boolean) {
   const queryClient = useQueryClient()
@@ -23,6 +24,16 @@ export function useWatchStream(enabled: boolean) {
         try {
           const parsed = JSON.parse((ev as MessageEvent).data) as { tsUtc?: string }
           if (parsed.tsUtc) setLastEventUtc(parsed.tsUtc)
+        } catch {
+          return
+        }
+      })
+      es.addEventListener("quotes", (ev) => {
+        try {
+          const payload = JSON.parse((ev as MessageEvent).data) as WatchStreamEvent
+          if (payload.type === "quotes" && Array.isArray(payload.quotes)) {
+            applyLiveQuotes(payload.quotes)
+          }
         } catch {
           return
         }

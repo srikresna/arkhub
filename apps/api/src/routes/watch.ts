@@ -9,7 +9,7 @@ import {
 } from "@phark/shared"
 import { resolveAuthContext } from "../middleware/session"
 import { appRuntime, runEffect } from "../runtime"
-import { subscribeWatchEvents } from "../services/watchBus"
+import { getLatestLiveQuotes, subscribeWatchEvents } from "../services/watchBus"
 import {
   getWatchAssetDesk,
   getWatchAudit,
@@ -194,6 +194,15 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
       })
     }
   )
+  .get("/quotes", ({ request, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        yield* resolveAuthContext(request.headers)
+        return { quotes: getLatestLiveQuotes() }
+      }),
+      set
+    )
+  )
   .get("/audit", ({ request, set }) =>
     runEffect(
       Effect.gen(function* () {
@@ -268,6 +277,14 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
         }
 
         send("connected", { tsUtc: new Date().toISOString() })
+        const initialQuotes = getLatestLiveQuotes()
+        if (initialQuotes.length > 0) {
+          send("quotes", {
+            type: "quotes",
+            publishedAtUtc: new Date().toISOString(),
+            quotes: initialQuotes
+          })
+        }
 
         unsubscribe = subscribeWatchEvents((ev) => {
           send(ev.type, ev)

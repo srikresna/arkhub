@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowSquareOut, SlidersHorizontal, WarningCircle } from "@phosphor-icons/react"
-import type { WatchCandleInterval } from "@phark/shared"
+import type { WatchCandleInterval, WatchLiveQuote } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatPrice, formatSigned } from "@/lib/format"
+import { useLiveQuotes } from "@/lib/liveQuotesStore"
+import { useCryptoWsQuote } from "@/hooks/useCryptoWsQuote"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { QuantChart, type ChartPriceOverlay } from "@/components/charts/QuantChart"
 
@@ -25,6 +27,21 @@ export function DeskWorkspace({ availableSymbols }: DeskWorkspaceProps) {
 
   const currentOffset = Number(cfdOffsets[activeSymbol] ?? 0)
   const [offsetDraft, setOffsetDraft] = useState<string>(String(currentOffset))
+  const liveQuotes = useLiveQuotes()
+  const cryptoWsQuote = useCryptoWsQuote(activeSymbol, interval)
+
+  const activeLiveTick = useMemo<WatchLiveQuote | null>(() => {
+    const raw = cryptoWsQuote ?? liveQuotes[activeSymbol.toUpperCase()] ?? null
+    if (!raw) return null
+    if (currentOffset === 0) return raw
+    return {
+      ...raw,
+      price: raw.price + currentOffset,
+      open: typeof raw.open === "number" ? raw.open + currentOffset : raw.open,
+      high: typeof raw.high === "number" ? raw.high + currentOffset : raw.high,
+      low: typeof raw.low === "number" ? raw.low + currentOffset : raw.low
+    }
+  }, [cryptoWsQuote, liveQuotes, activeSymbol, currentOffset])
 
   const candlesQuery = useQuery({
     queryKey: ["watch", "candles", activeSymbol, interval, currentOffset],
@@ -107,6 +124,8 @@ export function DeskWorkspace({ availableSymbols }: DeskWorkspaceProps) {
           <div className="grid grid-cols-2 gap-1 xl:grid-cols-1">
             {realtimeList.map((item) => {
               const active = item.symbol === activeSymbol
+              const lq = liveQuotes[item.symbol.toUpperCase()]
+              const symOffset = Number(cfdOffsets[item.symbol] ?? 0)
               return (
                 <button
                   key={item.symbol}
@@ -123,8 +142,8 @@ export function DeskWorkspace({ availableSymbols }: DeskWorkspaceProps) {
                   }}
                 >
                   <span>{item.symbol}</span>
-                  <span className="text-[9px]" style={{ color: "var(--semantic-profit)" }}>
-                    RT
+                  <span className="text-[10px]" style={{ color: "var(--semantic-profit)" }}>
+                    {lq ? formatPrice(lq.price + symOffset) : "RT"}
                   </span>
                 </button>
               )
@@ -166,17 +185,25 @@ export function DeskWorkspace({ availableSymbols }: DeskWorkspaceProps) {
 
       <div className="space-y-4 xl:col-span-6">
         <FunnelPanel
-          title={`${activeSymbol} · ${interval.toUpperCase()} ${lastCandle ? `— ${formatPrice(lastCandle.close)}` : ""}`}
+          title={`${activeSymbol} · ${interval.toUpperCase()} ${activeLiveTick ? `— ${formatPrice(activeLiveTick.price)}` : lastCandle ? `— ${formatPrice(lastCandle.close)}` : ""}`}
           stage="LOCAL"
           glossaryKey="amt_levels"
-          asOfUtc={lastCandle?.barTsUtc ?? assetQuery.data?.levelsAsOfUtc}
+          asOfUtc={activeLiveTick?.tsUtc ?? lastCandle?.barTsUtc ?? assetQuery.data?.levelsAsOfUtc}
           beginnerSummary={
             isId
-              ? "Garis horizontal otomatis menunjukkan batas lelang penting (PDH/PDL kemarin, ONH/ONL sesi semalam, VWAP/POC area ramai). Kamu bisa geser semua garis sesuai selisih broker lewat CFD Offset."
-              : "Auto-plotted lines mark objective auction levels (PDH/PDL, Overnight High/Low, VWAP/POC). Adjust CFD Offset to align with your broker quotes."
+              ? "Garis horizontal otomatis menunjukkan batas lelang penting (PDH/PDL kemarin, ONH/ONL sesi semalam, VWAP/POC area ramai). Harga 10 aset utama bergerak LIVE tanpa membebani DB."
+              : "Auto-plotted lines mark objective auction levels (PDH/PDL, Overnight High/Low, VWAP/POC). All 10 realtime symbols tick live in-place."
           }
           headerRight={
             <div className="flex items-center gap-1.5">
+              {activeLiveTick && (
+                <span
+                  className="font-mono-num inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 text-[10px] font-semibold"
+                  style={{ background: "var(--semantic-profit-soft)", color: "var(--semantic-profit)" }}
+                >
+                  ● {activeLiveTick.source === "BINANCE_WS" ? "LIVE WS" : "LIVE 10s"}
+                </span>
+              )}
               {(["5m", "1d"] as const).map((iv) => (
                 <button
                   key={iv}
@@ -285,6 +312,8 @@ export function DeskWorkspace({ availableSymbols }: DeskWorkspaceProps) {
               overlays={overlays}
               theme={theme}
               timezone={timezone}
+              interval={interval}
+              liveTick={activeLiveTick}
               height={430}
             />
           ) : (

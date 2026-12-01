@@ -161,6 +161,17 @@ export interface WatchUserPreferencesDto {
   readonly layout: Record<string, unknown>
 }
 
+export interface WatchLiveQuote {
+  readonly symbol: string
+  readonly price: number
+  readonly open?: number | null
+  readonly high?: number | null
+  readonly low?: number | null
+  readonly volume?: number | null
+  readonly tsUtc: string
+  readonly source: string
+}
+
 export type WatchStreamEvent =
   | {
       readonly type: "ingest"
@@ -170,6 +181,11 @@ export type WatchStreamEvent =
       readonly updatedSymbols: readonly string[]
       readonly signalCount: number
       readonly newsCount: number
+    }
+  | {
+      readonly type: "quotes"
+      readonly publishedAtUtc: string
+      readonly quotes: readonly WatchLiveQuote[]
     }
   | {
       readonly type: "heartbeat"
