@@ -3,10 +3,8 @@ import { Effect } from "effect"
 import { sql } from "drizzle-orm"
 import {
   DbService,
-  watchCandles,
   watchDomainRaw,
   watchNewsIntel,
-  watchPlaybookSignals,
   watchSeriesHistory,
   watchSeriesMeta,
   watchSnapshots,
@@ -145,11 +143,6 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
       batch.domainRaw ?? [],
       (s) => `${s.domain}\0${s.entityKey}\0${s.recordTs}\0${s.subKey ?? ""}`
     )
-    const candles = dedupByKey(
-      batch.candles ?? [],
-      (s) => `${s.symbol}\0${s.interval}\0${s.barTsUtc}`
-    )
-    const playbookSignals = dedupByKey(batch.playbookSignals ?? [], (s) => s.signalId)
     const newsIntel = dedupByKey(batch.newsIntel ?? [], (s) => s.newsId)
     const syncStates = dedupByKey(batch.syncStates ?? [], (s) => s.streamKey)
 
@@ -280,82 +273,6 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
               })
           }
 
-          for (const part of chunked(candles)) {
-            await tx
-              .insert(watchCandles)
-              .values(
-                part.map((item) => ({
-                  symbol: item.symbol,
-                  interval: item.interval,
-                  barTsUtc: item.barTsUtc,
-                  open: item.open,
-                  high: item.high,
-                  low: item.low,
-                  close: item.close,
-                  volume: item.volume ?? null,
-                  source: item.source,
-                  updatedAt: now
-                }))
-              )
-              .onConflictDoUpdate({
-                target: [watchCandles.symbol, watchCandles.interval, watchCandles.barTsUtc],
-                set: {
-                  open: sql`excluded.open`,
-                  high: sql`excluded.high`,
-                  low: sql`excluded.low`,
-                  close: sql`excluded.close`,
-                  volume: sql`excluded.volume`,
-                  source: sql`excluded.source`,
-                  updatedAt: now
-                }
-              })
-          }
-
-          for (const part of chunked(playbookSignals)) {
-            await tx
-              .insert(watchPlaybookSignals)
-              .values(
-                part.map((item) => ({
-                  signalId: item.signalId,
-                  symbol: item.symbol,
-                  horizon: item.horizon,
-                  scenarioName: item.scenarioName,
-                  direction: item.direction,
-                  status: item.status,
-                  entryPrice: item.entryPrice ?? null,
-                  stopLoss: item.stopLoss ?? null,
-                  tp1: item.tp1 ?? null,
-                  tp2: item.tp2 ?? null,
-                  mfeR: item.mfeR ?? null,
-                  maeR: item.maeR ?? null,
-                  rMultiple: item.rMultiple ?? null,
-                  asOfUtc: item.asOfUtc ?? null,
-                  payloadJson: item.payloadJson,
-                  updatedAt: now
-                }))
-              )
-              .onConflictDoUpdate({
-                target: watchPlaybookSignals.signalId,
-                set: {
-                  symbol: sql`excluded.symbol`,
-                  horizon: sql`excluded.horizon`,
-                  scenarioName: sql`excluded.scenario_name`,
-                  direction: sql`excluded.direction`,
-                  status: sql`excluded.status`,
-                  entryPrice: sql`excluded.entry_price`,
-                  stopLoss: sql`excluded.stop_loss`,
-                  tp1: sql`excluded.tp1`,
-                  tp2: sql`excluded.tp2`,
-                  mfeR: sql`excluded.mfe_r`,
-                  maeR: sql`excluded.mae_r`,
-                  rMultiple: sql`excluded.r_multiple`,
-                  asOfUtc: sql`excluded.as_of_utc`,
-                  payloadJson: sql`excluded.payload_json`,
-                  updatedAt: now
-                }
-              })
-          }
-
           for (const part of chunked(newsIntel)) {
             await tx
               .insert(watchNewsIntel)
@@ -423,11 +340,7 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
     )
 
     const updatedSymbols = Array.from(
-      new Set([
-        ...candles.map((c) => c.symbol),
-        ...playbookSignals.map((s) => s.symbol),
-        ...snapshots.map((s) => s.symbol).filter((s): s is string => Boolean(s))
-      ])
+      new Set(snapshots.map((s) => s.symbol).filter((s): s is string => Boolean(s)))
     )
 
     publishWatchEvent({
@@ -436,7 +349,7 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
       publishedAtUtc: batch.publishedAtUtc,
       updatedSnapshotKeys: snapshots.map((s) => s.key),
       updatedSymbols,
-      signalCount: playbookSignals.length,
+      signalCount: 0,
       newsCount: newsIntel.length
     })
 
@@ -448,8 +361,8 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
         seriesMeta: seriesMeta.length,
         seriesHistory: seriesHistory.length,
         domainRaw: domainRaw.length,
-        candles: candles.length,
-        playbookSignals: playbookSignals.length,
+        candles: 0,
+        playbookSignals: 0,
         newsIntel: newsIntel.length,
         syncStates: syncStates.length
       },

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { WatchStreamEvent } from "@phark/shared"
-import { applyLiveQuotes } from "@/lib/liveQuotesStore"
 
 export function useWatchStream(enabled: boolean) {
   const queryClient = useQueryClient()
@@ -28,27 +27,14 @@ export function useWatchStream(enabled: boolean) {
           return
         }
       })
-      es.addEventListener("quotes", (ev) => {
-        try {
-          const payload = JSON.parse((ev as MessageEvent).data) as WatchStreamEvent
-          if (payload.type === "quotes" && Array.isArray(payload.quotes)) {
-            applyLiveQuotes(payload.quotes)
-          }
-        } catch {
-          return
-        }
-      })
       es.addEventListener("ingest", (ev) => {
         try {
           const payload = JSON.parse((ev as MessageEvent).data) as WatchStreamEvent
           if (payload.type === "ingest") {
             setLastEventUtc(payload.publishedAtUtc)
             void queryClient.invalidateQueries({ queryKey: ["watch", "bootstrap"] })
-            if (payload.scope === "market") {
-              void queryClient.invalidateQueries({ queryKey: ["watch", "candles"] })
-              void queryClient.invalidateQueries({ queryKey: ["watch", "asset"] })
-              void queryClient.invalidateQueries({ queryKey: ["watch", "signals"] })
-            } else if (payload.scope === "macro") {
+            void queryClient.invalidateQueries({ queryKey: ["watch", "impact"] })
+            if (payload.scope === "macro") {
               void queryClient.invalidateQueries({ queryKey: ["watch", "macro"] })
               void queryClient.invalidateQueries({ queryKey: ["watch", "lineage"] })
             } else if (payload.scope === "flow") {

@@ -1,11 +1,9 @@
 import { Effect } from "effect"
-import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm"
 import {
   DbService,
-  watchCandles,
   watchDomainRaw,
   watchNewsIntel,
-  watchPlaybookSignals,
   watchSeriesHistory,
   watchSeriesMeta,
   watchSnapshots,
@@ -14,15 +12,11 @@ import {
 } from "@phark/db"
 import {
   WATCH_GLOSSARY,
-  WATCH_REALTIME_SYMBOLS,
-  type WatchCandleInterval,
   type WatchDomainName,
   type WatchTimezone,
   type WatchUiMode,
   type WatchUserPreferencesDto
 } from "@phark/shared"
-
-const REALTIME_SET = new Set<string>(WATCH_REALTIME_SYMBOLS)
 
 const DEFAULT_PREFERENCES: WatchUserPreferencesDto = {
   watchlist: ["XAUUSD", "XAGUSD", "EURUSD", "BTCUSD", "ETHUSD", "CL1"],
@@ -32,90 +26,10 @@ const DEFAULT_PREFERENCES: WatchUserPreferencesDto = {
   layout: {}
 }
 
-export function isRealtimeSymbol(symbol: string): boolean {
-  return REALTIME_SET.has(symbol.trim().toUpperCase())
-}
-
 export function roundPrice(value: number, reference: number): number {
   const decimals = Math.abs(reference) < 20 ? 5 : Math.abs(reference) < 500 ? 3 : 2
   const factor = 10 ** decimals
   return Math.round(value * factor) / factor
-}
-
-export function computeSignalAccountability(
-  rows: readonly {
-    readonly signalId: string
-    readonly symbol: string
-    readonly status: string
-    readonly rMultiple: number | null
-    readonly asOfUtc: string | null
-  }[]
-) {
-  let wins = 0
-  let losses = 0
-  let active = 0
-  let pending = 0
-  let expired = 0
-  let grossProfitR = 0
-  let grossLossR = 0
-  let cumulativeR = 0
-  const equityCurve: { readonly ts: string; readonly signalId: string; readonly symbol: string; readonly r: number; readonly cumR: number }[] = []
-
-  const chronological = [...rows].sort((a, b) => (a.asOfUtc ?? "").localeCompare(b.asOfUtc ?? ""))
-  for (const r of chronological) {
-    if (r.status === "HIT_TARGET_WIN") {
-      wins += 1
-      const val = r.rMultiple ?? 0
-      grossProfitR += Math.max(0, val)
-      cumulativeR += val
-      equityCurve.push({
-        ts: r.asOfUtc ?? "",
-        signalId: r.signalId,
-        symbol: r.symbol,
-        r: Number(val.toFixed(3)),
-        cumR: Number(cumulativeR.toFixed(3))
-      })
-    } else if (r.status === "HIT_STOP_LOSS") {
-      losses += 1
-      const val = r.rMultiple ?? -1
-      grossLossR += Math.abs(Math.min(0, val))
-      cumulativeR += val
-      equityCurve.push({
-        ts: r.asOfUtc ?? "",
-        signalId: r.signalId,
-        symbol: r.symbol,
-        r: Number(val.toFixed(3)),
-        cumR: Number(cumulativeR.toFixed(3))
-      })
-    } else if (r.status === "ACTIVE") {
-      active += 1
-    } else if (r.status === "PENDING_TRIGGER") {
-      pending += 1
-    } else {
-      expired += 1
-    }
-  }
-
-  const resolved = wins + losses
-  const winratePct = resolved > 0 ? Number(((wins / resolved) * 100).toFixed(2)) : null
-  const profitFactorR =
-    grossLossR > 0 ? Number((grossProfitR / grossLossR).toFixed(3)) : grossProfitR > 0 ? null : 0
-  const expectancyR = resolved > 0 ? Number((cumulativeR / resolved).toFixed(3)) : null
-
-  return {
-    total: rows.length,
-    resolved,
-    wins,
-    losses,
-    active,
-    pending,
-    expired,
-    winratePct,
-    profitFactorR,
-    expectancyR,
-    totalR: Number(cumulativeR.toFixed(3)),
-    equityCurve
-  }
 }
 
 export function getUserWatchPreferences(userId: string) {
@@ -194,7 +108,7 @@ export function upsertUserWatchPreferences(
 export function getWatchBootstrap(userId: string) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
-    const [preferences, snapshots, syncStates, candleSyms] = yield* Effect.all(
+    const [preferences, snapshots, syncStates] = yield* Effect.all(
       [
         getUserWatchPreferences(userId),
         dbService.query(
@@ -202,20 +116,12 @@ export function getWatchBootstrap(userId: string) {
             db
               .select()
               .from(watchSnapshots)
-              .where(inArray(watchSnapshots.key, ["regime", "system:status", "sentiment:radars"])),
+              .where(inArray(watchSnapshots.key, ["regime", "system:status", "sentiment:radars", "assets:impact"])),
           "bootstrapWatchSnapshots"
         ),
         dbService.query(
           (db) => db.select().from(watchSyncState).orderBy(asc(watchSyncState.streamKey)),
           "bootstrapWatchSyncState"
-        ),
-        dbService.query(
-          (db) =>
-            db
-              .selectDistinct({ symbol: watchCandles.symbol })
-              .from(watchCandles)
-              .orderBy(asc(watchCandles.symbol)),
-          "bootstrapWatchSymbols"
         )
       ],
       { concurrency: "unbounded" }
@@ -223,19 +129,37 @@ export function getWatchBootstrap(userId: string) {
     const byKey = Object.fromEntries(snapshots.map((s) => [s.key, s]))
     return {
       preferences,
-      realtimePlaybookSymbols: WATCH_REALTIME_SYMBOLS,
-      availableSymbols: candleSyms.map((r) => ({
-        symbol: r.symbol,
-        isRealtimePlaybook: isRealtimeSymbol(r.symbol)
-      })),
       regime: byKey["regime"]?.payloadJson ?? null,
       regimeAsOfUtc: byKey["regime"]?.asOfUtc ?? null,
       systemStatus: byKey["system:status"]?.payloadJson ?? null,
       sentimentRadars: byKey["sentiment:radars"]?.payloadJson ?? null,
+      impact: byKey["assets:impact"]?.payloadJson ?? null,
+      impactAsOfUtc: byKey["assets:impact"]?.asOfUtc ?? null,
       syncStates,
       glossary: WATCH_GLOSSARY
     }
   }).pipe(Effect.withSpan("watch.getBootstrap"))
+}
+
+export function getWatchImpact() {
+  return Effect.gen(function* () {
+    const dbService = yield* DbService
+    const snaps = yield* dbService.query(
+      (db) =>
+        db
+          .select()
+          .from(watchSnapshots)
+          .where(inArray(watchSnapshots.key, ["assets:impact", "regime", "sentiment:radars"])),
+      "impactSnapshots"
+    )
+    const byKey = Object.fromEntries(snaps.map((s) => [s.key, s]))
+    return {
+      impact: byKey["assets:impact"]?.payloadJson ?? null,
+      asOfUtc: byKey["assets:impact"]?.asOfUtc ?? byKey["regime"]?.asOfUtc ?? null,
+      regime: byKey["regime"]?.payloadJson ?? null,
+      sentimentRadars: byKey["sentiment:radars"]?.payloadJson ?? null
+    }
+  }).pipe(Effect.withSpan("watch.getImpact"))
 }
 
 const MACRO_BUNDLE_SERIES: readonly string[] = [
@@ -539,174 +463,6 @@ export function getWatchPillarLineage(block: string) {
   }).pipe(Effect.withSpan("watch.getPillarLineage"))
 }
 
-const RESAMPLE_SOURCE: Readonly<
-  Record<WatchCandleInterval, { readonly base: "1m" | "5m" | "1d"; readonly multiplier: number; readonly bucketSec: number | "week" }>
-> = {
-  "1m": { base: "1m", multiplier: 1, bucketSec: 60 },
-  "5m": { base: "5m", multiplier: 1, bucketSec: 300 },
-  "15m": { base: "5m", multiplier: 3, bucketSec: 900 },
-  "30m": { base: "5m", multiplier: 6, bucketSec: 1800 },
-  "1h": { base: "5m", multiplier: 12, bucketSec: 3600 },
-  "4h": { base: "5m", multiplier: 48, bucketSec: 14400 },
-  "1d": { base: "1d", multiplier: 1, bucketSec: 86400 },
-  "1w": { base: "1d", multiplier: 7, bucketSec: "week" }
-}
-
-interface ResampleableCandle {
-  readonly symbol: string
-  readonly interval: string
-  readonly barTsUtc: string
-  readonly open: number
-  readonly high: number
-  readonly low: number
-  readonly close: number
-  readonly volume: number | null
-  readonly source: string
-}
-
-function weekStartIso(ms: number): string {
-  const d = new Date(ms)
-  const day = d.getUTCDay()
-  const diffToMon = day === 0 ? 6 : day - 1
-  const monday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - diffToMon)
-  return new Date(monday).toISOString()
-}
-
-export function resampleCandles<T extends ResampleableCandle>(
-  ascRows: readonly T[],
-  targetInterval: WatchCandleInterval
-): ResampleableCandle[] {
-  const spec = RESAMPLE_SOURCE[targetInterval]
-  if (spec.multiplier === 1) {
-    return ascRows.map((r) => ({ ...r, interval: targetInterval }))
-  }
-  const buckets = new Map<string, ResampleableCandle>()
-  for (const r of ascRows) {
-    const ms = new Date(r.barTsUtc).getTime()
-    if (!Number.isFinite(ms)) continue
-    const bucketIso =
-      spec.bucketSec === "week"
-        ? weekStartIso(ms)
-        : new Date(Math.floor(ms / 1000 / spec.bucketSec) * spec.bucketSec * 1000).toISOString()
-    const existing = buckets.get(bucketIso)
-    if (!existing) {
-      buckets.set(bucketIso, {
-        symbol: r.symbol,
-        interval: targetInterval,
-        barTsUtc: bucketIso,
-        open: r.open,
-        high: r.high,
-        low: r.low,
-        close: r.close,
-        volume: r.volume,
-        source: r.source
-      })
-    } else {
-      buckets.set(bucketIso, {
-        ...existing,
-        high: Math.max(existing.high, r.high),
-        low: Math.min(existing.low, r.low),
-        close: r.close,
-        volume:
-          existing.volume !== null || r.volume !== null
-            ? (existing.volume ?? 0) + (r.volume ?? 0)
-            : null
-      })
-    }
-  }
-  return Array.from(buckets.values()).sort((a, b) => a.barTsUtc.localeCompare(b.barTsUtc))
-}
-
-export function getWatchCandles(
-  symbol: string,
-  interval: WatchCandleInterval,
-  limit: number,
-  offset: number
-) {
-  return Effect.gen(function* () {
-    const dbService = yield* DbService
-    const sym = symbol.trim().toUpperCase()
-    const safeLimit = Math.max(10, Math.min(1500, limit))
-    const spec = RESAMPLE_SOURCE[interval] ?? RESAMPLE_SOURCE["5m"]
-    const rawFetchLimit = Math.min(12000, safeLimit * spec.multiplier + spec.multiplier)
-
-    const rows = yield* dbService.query(
-      (db) =>
-        db
-          .select()
-          .from(watchCandles)
-          .where(and(eq(watchCandles.symbol, sym), eq(watchCandles.interval, spec.base)))
-          .orderBy(desc(watchCandles.barTsUtc))
-          .limit(rawFetchLimit),
-      "getWatchCandles"
-    )
-    const ascBase = [...rows].reverse()
-    const resampled = resampleCandles(ascBase, interval).slice(-safeLimit)
-    const ascRows = resampled.map((r) => {
-      if (offset === 0) return r
-      return {
-        ...r,
-        open: roundPrice(r.open + offset, r.close),
-        high: roundPrice(r.high + offset, r.close),
-        low: roundPrice(r.low + offset, r.close),
-        close: roundPrice(r.close + offset, r.close)
-      }
-    })
-    return {
-      symbol: sym,
-      interval,
-      isRealtimePlaybook: isRealtimeSymbol(sym),
-      cfdOffset: offset,
-      count: ascRows.length,
-      candles: ascRows
-    }
-  }).pipe(Effect.withSpan("watch.getCandles"))
-}
-
-export function getWatchAssetDesk(symbol: string, userId: string) {
-  return Effect.gen(function* () {
-    const dbService = yield* DbService
-    const sym = symbol.trim().toUpperCase()
-    const isRealtime = isRealtimeSymbol(sym)
-    const prefs = yield* getUserWatchPreferences(userId)
-    const cfdOffset = Number(prefs.cfdOffsets[sym] ?? 0)
-    const snapKeys = isRealtime ? [`levels:${sym}`, `playbook:${sym}`] : [`levels:${sym}`]
-
-    const [snaps, signals] = yield* Effect.all(
-      [
-        dbService.query(
-          (db) => db.select().from(watchSnapshots).where(inArray(watchSnapshots.key, snapKeys)),
-          "assetDeskSnapshots"
-        ),
-        isRealtime
-          ? dbService.query(
-              (db) =>
-                db
-                  .select()
-                  .from(watchPlaybookSignals)
-                  .where(eq(watchPlaybookSignals.symbol, sym))
-                  .orderBy(desc(watchPlaybookSignals.asOfUtc))
-                  .limit(30),
-              "assetDeskSignals"
-            )
-          : Effect.succeed([])
-      ],
-      { concurrency: "unbounded" }
-    )
-    const byKey = Object.fromEntries(snaps.map((s) => [s.key, s]))
-    return {
-      symbol: sym,
-      isRealtimePlaybook: isRealtime,
-      cfdOffset,
-      levels: byKey[`levels:${sym}`]?.payloadJson ?? null,
-      levelsAsOfUtc: byKey[`levels:${sym}`]?.asOfUtc ?? null,
-      playbook: isRealtime ? (byKey[`playbook:${sym}`]?.payloadJson ?? null) : null,
-      playbookAsOfUtc: isRealtime ? (byKey[`playbook:${sym}`]?.asOfUtc ?? null) : null,
-      signals
-    }
-  }).pipe(Effect.withSpan("watch.getAssetDesk"))
-}
-
 export function getWatchFlowDomain(
   domain: WatchDomainName,
   entityKey: string | undefined,
@@ -778,33 +534,6 @@ export function getWatchFlowDomain(
   }).pipe(Effect.withSpan("watch.getFlowDomain"))
 }
 
-export function getWatchSignals(symbol: string | undefined, status: string | undefined, limit: number) {
-  return Effect.gen(function* () {
-    const dbService = yield* DbService
-    const safeLimit = Math.max(10, Math.min(500, limit))
-    const conditions: SQL[] = []
-    if (symbol) conditions.push(eq(watchPlaybookSignals.symbol, symbol.trim().toUpperCase()))
-    if (status) conditions.push(eq(watchPlaybookSignals.status, status.trim().toUpperCase()))
-
-    const rows = yield* dbService.query(
-      (db) =>
-        db
-          .select()
-          .from(watchPlaybookSignals)
-          .where(conditions.length > 0 ? and(...conditions) : undefined)
-          .orderBy(desc(watchPlaybookSignals.asOfUtc))
-          .limit(safeLimit),
-      "getWatchSignals"
-    )
-
-    return {
-      realtimeSymbols: WATCH_REALTIME_SYMBOLS,
-      accountability: computeSignalAccountability(rows),
-      signals: rows
-    }
-  }).pipe(Effect.withSpan("watch.getSignals"))
-}
-
 export function getWatchNewsIntel(asset: string | undefined, limit: number) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
@@ -851,7 +580,7 @@ export function getWatchNewsIntel(asset: string | undefined, limit: number) {
 export function getWatchAudit() {
   return Effect.gen(function* () {
     const dbService = yield* DbService
-    const [snaps, syncStates, signals] = yield* Effect.all(
+    const [snaps, syncStates] = yield* Effect.all(
       [
         dbService.query(
           (db) =>
@@ -864,15 +593,6 @@ export function getWatchAudit() {
         dbService.query(
           (db) => db.select().from(watchSyncState).orderBy(asc(watchSyncState.streamKey)),
           "auditSyncStates"
-        ),
-        dbService.query(
-          (db) =>
-            db
-              .select()
-              .from(watchPlaybookSignals)
-              .orderBy(desc(watchPlaybookSignals.asOfUtc))
-              .limit(500),
-          "auditSignals"
         )
       ],
       { concurrency: "unbounded" }
@@ -881,8 +601,7 @@ export function getWatchAudit() {
     return {
       systemStatus: byKey["system:status"]?.payloadJson ?? null,
       alerts: byKey["alerts:recent"]?.payloadJson ?? null,
-      syncStates,
-      accountability: computeSignalAccountability(signals)
+      syncStates
     }
   }).pipe(Effect.withSpan("watch.getAudit"))
 }

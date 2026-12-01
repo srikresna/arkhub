@@ -46,19 +46,19 @@ const WORKSPACES: readonly {
   readonly icon: typeof ChartLineUp
 }[] = [
   {
-    id: "DESK",
-    labelId: "DESK",
-    labelEn: "DESK",
-    descId: "Chart live, AMT profile, struktur & Playbook",
-    descEn: "Live chart, AMT profile, structure & Playbook",
+    id: "IMPACT",
+    labelId: "IMPACT",
+    labelEn: "IMPACT",
+    descId: "Dampak Makro + Flow + Sentimen ke tiap aset",
+    descEn: "Macro + Flow + Sentiment impact per asset",
     icon: ChartLineUp
   },
   {
     id: "MACRO",
     labelId: "MACRO",
     labelEn: "MACRO",
-    descId: "6 pilar makro, kurva, inflasi, likuiditas & fiskal",
-    descEn: "6 macro pillars, yield curve, inflation, liquidity & fiscal",
+    descId: "6 bab makro: regime, kurva, inflasi, likuiditas & fiskal",
+    descEn: "6 macro chapters: regime, curve, inflation, liquidity & fiscal",
     icon: GlobeHemisphereWest
   },
   {
@@ -81,8 +81,8 @@ const WORKSPACES: readonly {
     id: "AUDIT",
     labelId: "AUDIT",
     labelEn: "AUDIT",
-    descId: "Kesehatan feed, akuntabilitas sinyal & log",
-    descEn: "Feed health, signal accountability & logs",
+    descId: "Kesehatan feed, pipeline CQRS & log alert",
+    descEn: "Feed health, CQRS pipeline & alert logs",
     icon: ShieldCheck
   }
 ]
@@ -174,7 +174,7 @@ export function TopCommandBar({
 
           <button
             type="button"
-            onClick={() => setWorkspace("DESK")}
+            onClick={() => setWorkspace("IMPACT")}
             className="flex cursor-pointer items-baseline gap-1.5 focus-visible:outline-none"
           >
             <AnimatedShinyText className="font-display text-xl leading-none font-semibold tracking-tight">

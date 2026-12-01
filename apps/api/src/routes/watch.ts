@@ -2,38 +2,24 @@ import { Elysia, t } from "elysia"
 import { Effect } from "effect"
 import {
   ValidationError,
-  type WatchCandleInterval,
   type WatchDomainName,
   type WatchTimezone,
   type WatchUiMode
 } from "@phark/shared"
 import { resolveAuthContext } from "../middleware/session"
 import { appRuntime, runEffect } from "../runtime"
-import { getLatestLiveQuotes, subscribeWatchEvents } from "../services/watchBus"
+import { subscribeWatchEvents } from "../services/watchBus"
 import {
-  getWatchAssetDesk,
   getWatchAudit,
   getWatchBootstrap,
-  getWatchCandles,
   getWatchFlowDomain,
+  getWatchImpact,
   getWatchMacro,
   getWatchNewsIntel,
   getWatchPillarLineage,
   getWatchSeriesHistory,
-  getWatchSignals,
   upsertUserWatchPreferences
 } from "../services/watchRead"
-
-const ALLOWED_INTERVALS = new Set<WatchCandleInterval>([
-  "1m",
-  "5m",
-  "15m",
-  "30m",
-  "1h",
-  "4h",
-  "1d",
-  "1w"
-])
 
 const ALLOWED_DOMAINS = new Set<WatchDomainName>([
   "cot",
@@ -54,6 +40,15 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
       Effect.gen(function* () {
         const ctx = yield* resolveAuthContext(request.headers)
         return yield* getWatchBootstrap(ctx.user.id)
+      }),
+      set
+    )
+  )
+  .get("/impact", ({ request, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        yield* resolveAuthContext(request.headers)
+        return yield* getWatchImpact()
       }),
       set
     )
@@ -100,43 +95,6 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
     }
   )
   .get(
-    "/candles",
-    ({ request, query, set }) =>
-      runEffect(
-        Effect.gen(function* () {
-          yield* resolveAuthContext(request.headers)
-          const rawIv = (query.interval ?? "5m").trim().toLowerCase() as WatchCandleInterval
-          const interval: WatchCandleInterval = ALLOWED_INTERVALS.has(rawIv) ? rawIv : "5m"
-          const limit = query.limit ? Number(query.limit) : 500
-          const offset = query.offset ? Number(query.offset) : 0
-          return yield* getWatchCandles(
-            query.symbol,
-            interval,
-            Number.isFinite(limit) ? limit : 500,
-            Number.isFinite(offset) ? offset : 0
-          )
-        }),
-        set
-      ),
-    {
-      query: t.Object({
-        symbol: t.String(),
-        interval: t.Optional(t.String()),
-        limit: t.Optional(t.String()),
-        offset: t.Optional(t.String())
-      })
-    }
-  )
-  .get("/asset/:symbol", ({ request, params, set }) =>
-    runEffect(
-      Effect.gen(function* () {
-        const ctx = yield* resolveAuthContext(request.headers)
-        return yield* getWatchAssetDesk(params.symbol, ctx.user.id)
-      }),
-      set
-    )
-  )
-  .get(
     "/flow/:domain",
     ({ request, params, query, set }) =>
       runEffect(
@@ -163,29 +121,6 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
     }
   )
   .get(
-    "/signals",
-    ({ request, query, set }) =>
-      runEffect(
-        Effect.gen(function* () {
-          yield* resolveAuthContext(request.headers)
-          const limit = query.limit ? Number(query.limit) : 200
-          return yield* getWatchSignals(
-            query.symbol?.trim() || undefined,
-            query.status?.trim() || undefined,
-            Number.isFinite(limit) ? limit : 200
-          )
-        }),
-        set
-      ),
-    {
-      query: t.Object({
-        symbol: t.Optional(t.String()),
-        status: t.Optional(t.String()),
-        limit: t.Optional(t.String())
-      })
-    }
-  )
-  .get(
     "/news",
     ({ request, query, set }) =>
       runEffect(
@@ -205,15 +140,6 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
         limit: t.Optional(t.String())
       })
     }
-  )
-  .get("/quotes", ({ request, set }) =>
-    runEffect(
-      Effect.gen(function* () {
-        yield* resolveAuthContext(request.headers)
-        return { quotes: getLatestLiveQuotes() }
-      }),
-      set
-    )
   )
   .get("/audit", ({ request, set }) =>
     runEffect(
@@ -238,7 +164,6 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
               : undefined
           return yield* upsertUserWatchPreferences(ctx.user.id, {
             watchlist: body.watchlist,
-            cfdOffsets: body.cfdOffsets,
             uiMode,
             timezone,
             layout: body.layout
@@ -249,7 +174,6 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
     {
       body: t.Object({
         watchlist: t.Optional(t.Array(t.String())),
-        cfdOffsets: t.Optional(t.Record(t.String(), t.Number())),
         uiMode: t.Optional(t.String()),
         timezone: t.Optional(t.String()),
         layout: t.Optional(t.Record(t.String(), t.Unknown()))
@@ -289,14 +213,6 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
         }
 
         send("connected", { tsUtc: new Date().toISOString() })
-        const initialQuotes = getLatestLiveQuotes()
-        if (initialQuotes.length > 0) {
-          send("quotes", {
-            type: "quotes",
-            publishedAtUtc: new Date().toISOString(),
-            quotes: initialQuotes
-          })
-        }
 
         unsubscribe = subscribeWatchEvents((ev) => {
           send(ev.type, ev)

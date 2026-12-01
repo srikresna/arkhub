@@ -8,18 +8,18 @@ import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 
 interface CommandPaletteProps {
-  readonly symbols: readonly { readonly symbol: string; readonly isRealtimePlaybook: boolean }[]
+  readonly assets: readonly { readonly symbol: string; readonly verdict: string }[]
 }
 
 const WORKSPACES: readonly { readonly id: WorkspaceId; readonly label: string }[] = [
-  { id: "DESK", label: "DESK — Intraday & Swing Realtime Execution" },
+  { id: "IMPACT", label: "IMPACT — Cross-Asset Macro & Flow Compass" },
   { id: "MACRO", label: "MACRO — 6-Chapter Top-Down Macro Intelligence" },
   { id: "FLOW", label: "FLOW — COT, CME Futures, FINRA, ETF, Crypto & Insider" },
   { id: "INTEL", label: "INTEL — AI News Sentiment Radar & Macro Calendar" },
-  { id: "AUDIT", label: "AUDIT — Playbook Accountability & Data Health" }
+  { id: "AUDIT", label: "AUDIT — CQRS Pipeline Health & System Alerts" }
 ]
 
-export function CommandPalette({ symbols }: CommandPaletteProps) {
+export function CommandPalette({ assets }: CommandPaletteProps) {
   const { commandOpen, setCommandOpen, setWorkspace, setActiveSymbol, openGlossary, locale } =
     useTerminal()
   const [query, setQuery] = useState("")
@@ -27,9 +27,9 @@ export function CommandPalette({ symbols }: CommandPaletteProps) {
   const glossary = useMemo(() => getWatchGlossaryList(), [])
   const q = query.trim().toLowerCase()
 
-  const filteredSymbols = useMemo(
-    () => symbols.filter((s) => !q || s.symbol.toLowerCase().includes(q)).slice(0, 12),
-    [symbols, q]
+  const filteredAssets = useMemo(
+    () => assets.filter((a) => !q || a.symbol.toLowerCase().includes(q)).slice(0, 14),
+    [assets, q]
   )
   const filteredWorkspaces = useMemo(
     () => WORKSPACES.filter((w) => !q || w.label.toLowerCase().includes(q)),
@@ -64,8 +64,8 @@ export function CommandPalette({ symbols }: CommandPaletteProps) {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={
                 locale === "id"
-                  ? "Ketik simbol (XAUUSD, BTCUSD), workspace (MACRO, FLOW), atau glosarium..."
-                  : "Type symbol (XAUUSD, BTCUSD), workspace (MACRO, FLOW), or glossary..."
+                  ? "Ketik aset (XAUUSD, BTCUSD, NQ1), workspace (MACRO, FLOW), atau glosarium..."
+                  : "Type asset (XAUUSD, BTCUSD, NQ1), workspace (MACRO, FLOW), or glossary..."
               }
               className="border-0 bg-transparent px-0 focus-visible:ring-0"
             />
@@ -74,26 +74,34 @@ export function CommandPalette({ symbols }: CommandPaletteProps) {
 
         <ScrollArea className="max-h-96">
           <div className="space-y-4 p-4 text-xs">
-            {filteredSymbols.length > 0 && (
+            {filteredAssets.length > 0 && (
               <div>
                 <div className="font-mono-num mb-1.5 text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
-                  Symbols
+                  Assets
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                  {filteredSymbols.map((s) => (
+                  {filteredAssets.map((a) => (
                     <button
-                      key={s.symbol}
+                      key={a.symbol}
                       type="button"
                       onClick={() => {
-                        setActiveSymbol(s.symbol)
-                        setWorkspace("DESK")
+                        setActiveSymbol(a.symbol)
+                        setWorkspace("IMPACT")
                         setCommandOpen(false)
                       }}
                       className="flex cursor-pointer items-center justify-between rounded-[4px] border border-border bg-secondary px-2.5 py-1.5 text-left transition-colors hover:border-[var(--border-strong)]"
                     >
-                      <span className="font-mono-num font-semibold">{s.symbol}</span>
-                      <Badge variant={s.isRealtimePlaybook ? "profit" : "outline"}>
-                        {s.isRealtimePlaybook ? "RT" : "10m"}
+                      <span className="font-mono-num font-semibold">{a.symbol}</span>
+                      <Badge
+                        variant={
+                          a.verdict === "TAILWIND"
+                            ? "profit"
+                            : a.verdict === "HEADWIND"
+                              ? "loss"
+                              : "warn"
+                        }
+                      >
+                        {a.verdict}
                       </Badge>
                     </button>
                   ))}

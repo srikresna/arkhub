@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { WatchTimezone, WatchUiMode, WatchUserPreferencesDto } from "@phark/shared"
 import { watchApi } from "@/lib/api"
 
-export type WorkspaceId = "MACRO" | "DESK" | "FLOW" | "INTEL" | "AUDIT"
+export type WorkspaceId = "IMPACT" | "MACRO" | "FLOW" | "INTEL" | "AUDIT"
 export type LocaleCode = "id" | "en"
 export type ProvenanceTarget =
   | { readonly kind: "pillar"; readonly block: string }
@@ -23,8 +23,6 @@ interface TerminalContextValue {
   readonly setUiMode: (mode: WatchUiMode) => void
   readonly timezone: WatchTimezone
   readonly setTimezone: (tz: WatchTimezone) => void
-  readonly cfdOffsets: Readonly<Record<string, number>>
-  readonly setCfdOffset: (symbol: string, offset: number) => void
   readonly glossaryKey: string | null
   readonly openGlossary: (key: string) => void
   readonly closeGlossary: () => void
@@ -41,13 +39,12 @@ const TerminalContext = createContext<TerminalContextValue | null>(null)
 
 export function TerminalProvider({ children }: { readonly children: ReactNode }) {
   const queryClient = useQueryClient()
-  const [workspace, setWorkspace] = useState<WorkspaceId>("DESK")
+  const [workspace, setWorkspace] = useState<WorkspaceId>("IMPACT")
   const [activeSymbol, setActiveSymbol] = useState<string>("XAUUSD")
   const [theme, setTheme] = useState<"dark" | "light">("dark")
   const [locale, setLocale] = useState<LocaleCode>("id")
   const [uiMode, setUiModeState] = useState<WatchUiMode>("beginner")
   const [timezone, setTimezoneState] = useState<WatchTimezone>("WIB")
-  const [cfdOffsets, setCfdOffsets] = useState<Record<string, number>>({})
   const [glossaryKey, setGlossaryKey] = useState<string | null>(null)
   const [provenance, setProvenance] = useState<ProvenanceTarget>(null)
   const [commandOpen, setCommandOpen] = useState(false)
@@ -76,14 +73,12 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
     mutationFn: watchApi.updatePreferences,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["watch", "bootstrap"] })
-      void queryClient.invalidateQueries({ queryKey: ["watch", "asset"] })
     }
   })
 
   const syncFromPreferences = useCallback((prefs: WatchUserPreferencesDto) => {
     setUiModeState(prefs.uiMode)
     setTimezoneState(prefs.timezone)
-    setCfdOffsets({ ...prefs.cfdOffsets })
   }, [])
 
   const setUiMode = useCallback(
@@ -102,17 +97,6 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
     [prefMutation]
   )
 
-  const setCfdOffset = useCallback(
-    (symbol: string, offset: number) => {
-      const sym = symbol.toUpperCase()
-      const next = { ...cfdOffsets, [sym]: offset }
-      if (offset === 0) delete next[sym]
-      setCfdOffsets(next)
-      prefMutation.mutate({ cfdOffsets: next })
-    },
-    [cfdOffsets, prefMutation]
-  )
-
   const value = useMemo<TerminalContextValue>(
     () => ({
       workspace,
@@ -127,8 +111,6 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
       setUiMode,
       timezone,
       setTimezone,
-      cfdOffsets,
-      setCfdOffset,
       glossaryKey,
       openGlossary: (key) => setGlossaryKey(key),
       closeGlossary: () => setGlossaryKey(null),
@@ -149,8 +131,6 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
       setUiMode,
       timezone,
       setTimezone,
-      cfdOffsets,
-      setCfdOffset,
       glossaryKey,
       provenance,
       commandOpen,

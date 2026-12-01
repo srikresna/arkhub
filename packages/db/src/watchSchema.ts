@@ -9,7 +9,6 @@ import {
   index
 } from "drizzle-orm/pg-core"
 import type {
-  WatchCandleInterval,
   WatchDomainName,
   WatchSyncStatus,
   WatchTimezone,
@@ -83,49 +82,6 @@ export const watchDomainRaw = pgTable(
     primaryKey({ columns: [table.domain, table.entityKey, table.recordTs, table.subKey] }),
     index("watch_domain_raw_lookup_idx").on(table.domain, table.entityKey, table.recordTs)
   ]
-)
-
-export const watchCandles = pgTable(
-  "watch_candles",
-  {
-    symbol: text("symbol").notNull(),
-    interval: text("interval").$type<WatchCandleInterval>().notNull(),
-    barTsUtc: text("bar_ts_utc").notNull(),
-    open: doublePrecision("open").notNull(),
-    high: doublePrecision("high").notNull(),
-    low: doublePrecision("low").notNull(),
-    close: doublePrecision("close").notNull(),
-    volume: doublePrecision("volume"),
-    source: text("source").notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
-  },
-  (table) => [
-    primaryKey({ columns: [table.symbol, table.interval, table.barTsUtc] }),
-    index("watch_candles_sym_int_ts_idx").on(table.symbol, table.interval, table.barTsUtc)
-  ]
-)
-
-export const watchPlaybookSignals = pgTable(
-  "watch_playbook_signals",
-  {
-    signalId: text("signal_id").primaryKey(),
-    symbol: text("symbol").notNull(),
-    horizon: text("horizon").notNull(),
-    scenarioName: text("scenario_name").notNull(),
-    direction: text("direction").notNull(),
-    status: text("status").notNull(),
-    entryPrice: doublePrecision("entry_price"),
-    stopLoss: doublePrecision("stop_loss"),
-    tp1: doublePrecision("tp1"),
-    tp2: doublePrecision("tp2"),
-    mfeR: doublePrecision("mfe_r"),
-    maeR: doublePrecision("mae_r"),
-    rMultiple: doublePrecision("r_multiple"),
-    asOfUtc: text("as_of_utc"),
-    payloadJson: jsonb("payload_json").$type<Record<string, unknown>>().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
-  },
-  (table) => [index("watch_playbook_signals_sym_status_idx").on(table.symbol, table.status)]
 )
 
 export const watchNewsIntel = pgTable(

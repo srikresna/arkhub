@@ -12,7 +12,7 @@ import { TopCommandBar } from "@/components/TopCommandBar"
 import { CommandPalette } from "@/components/CommandPalette"
 import { GlossaryModal } from "@/components/funnel/GlossaryModal"
 import { ProvenanceDrawer } from "@/components/funnel/ProvenanceDrawer"
-import { DeskWorkspace } from "@/workspaces/DeskWorkspace"
+import { ImpactWorkspace } from "@/workspaces/ImpactWorkspace"
 import { MacroWorkspace } from "@/workspaces/MacroWorkspace"
 import { FlowWorkspace } from "@/workspaces/FlowWorkspace"
 import { IntelWorkspace } from "@/workspaces/IntelWorkspace"
@@ -49,8 +49,8 @@ function TerminalShell() {
               </div>
               <p className="mt-1 text-sm text-[var(--ink-secondary)]">
                 {locale === "id"
-                  ? "Masuk terlebih dahulu dengan akun komunitas ΦARK untuk mengakses Institutional Quant Terminal."
-                  : "Sign in with your ΦARK community account to access the Institutional Quant Terminal."}
+                  ? "Masuk terlebih dahulu dengan akun komunitas ΦARK untuk mengakses Institutional Macro & Flow Terminal."
+                  : "Sign in with your ΦARK community account to access the Institutional Macro & Flow Terminal."}
               </p>
             </div>
             <Button variant="phi" size="lg" asChild>
@@ -76,7 +76,10 @@ function TerminalShell() {
       .reverse()[0] ??
     null
 
-  const availableSymbols = bootstrapQuery.data?.availableSymbols ?? []
+  const impactAssets = (bootstrapQuery.data?.impact?.assets ?? []).map((a) => ({
+    symbol: a.symbol,
+    verdict: a.verdict
+  }))
 
   return (
     <TooltipProvider>
@@ -90,12 +93,7 @@ function TerminalShell() {
 
         <main className="mx-auto max-w-[1680px] p-3 sm:p-4">
           <BlurFade key={workspace}>
-            {workspace === "DESK" && (
-              <DeskWorkspace
-                availableSymbols={availableSymbols}
-                sentimentRadars={bootstrapQuery.data?.sentimentRadars ?? null}
-              />
-            )}
+            {workspace === "IMPACT" && <ImpactWorkspace />}
             {workspace === "MACRO" && <MacroWorkspace />}
             {workspace === "FLOW" && <FlowWorkspace />}
             {workspace === "INTEL" && <IntelWorkspace />}
@@ -104,10 +102,10 @@ function TerminalShell() {
         </main>
 
         <footer className="mx-auto mt-6 max-w-[1680px] border-t border-border px-4 py-4 text-[11px] text-[var(--ink-muted)]">
-          ΦARK WATCH · Glass-Box Quantitative Intelligence · Educational &amp; analytical tool only, not financial advice.
+          ΦARK WATCH · Glass-Box Macro &amp; Institutional Flow Intelligence · EOD-First · Educational &amp; analytical tool only, not financial advice.
         </footer>
 
-        <CommandPalette symbols={availableSymbols} />
+        <CommandPalette assets={impactAssets} />
         <GlossaryModal />
         <ProvenanceDrawer />
       </div>

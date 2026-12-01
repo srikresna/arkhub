@@ -1,5 +1,4 @@
 import type {
-  WatchCandleInterval,
   WatchDomainName,
   WatchGlossaryEntry,
   WatchTimezone,
@@ -51,16 +50,79 @@ export interface WatchSyncRow {
   readonly detail: string | null
 }
 
+export interface AssetImpactDriver {
+  readonly id: string
+  readonly domain: "MACRO" | "FLOW" | "INTEL"
+  readonly label: string
+  readonly reading: string
+  readonly impact: number
+  readonly weight: number
+  readonly reason_id: string
+  readonly reason_en: string
+  readonly link_series?: string | null
+  readonly link_workspace?: "MACRO" | "FLOW" | "INTEL" | null
+}
+
+export interface AssetImpactItem {
+  readonly symbol: string
+  readonly name: string
+  readonly group: "METALS" | "ENERGY" | "INDICES" | "FX" | "CRYPTO"
+  readonly score: number
+  readonly verdict: "TAILWIND" | "MIXED" | "HEADWIND"
+  readonly tailwind_count: number
+  readonly headwind_count: number
+  readonly verdict_id: string
+  readonly verdict_en: string
+  readonly price_eod?: {
+    readonly source_symbol: string
+    readonly as_of: string
+    readonly close: number
+    readonly chg_1d_pct: number | null
+    readonly chg_5d_pct: number | null
+    readonly chg_20d_pct: number | null
+    readonly range_52w_pos_pct: number
+    readonly sparkline_30d: readonly (readonly [string, number])[]
+  } | null
+  readonly drivers: readonly AssetImpactDriver[]
+}
+
+export interface AssetImpactPayload {
+  readonly ok: boolean
+  readonly built_at_utc: string
+  readonly macro_backdrop: {
+    readonly regime_score: number | null
+    readonly quadrant: string
+    readonly real_yield_10y: number | null
+    readonly broad_usd: number | null
+    readonly hy_oas: number | null
+    readonly vix_state: string
+  }
+  readonly summary: {
+    readonly total: number
+    readonly tailwind: number
+    readonly mixed: number
+    readonly headwind: number
+  }
+  readonly assets: readonly AssetImpactItem[]
+}
+
 export interface WatchBootstrapResponse {
   readonly preferences: WatchUserPreferencesDto
-  readonly realtimePlaybookSymbols: readonly string[]
-  readonly availableSymbols: readonly { readonly symbol: string; readonly isRealtimePlaybook: boolean }[]
   readonly regime: Record<string, unknown> | null
   readonly regimeAsOfUtc: string | null
   readonly systemStatus: Record<string, unknown> | null
   readonly sentimentRadars: Record<string, unknown> | null
+  readonly impact: AssetImpactPayload | null
+  readonly impactAsOfUtc: string | null
   readonly syncStates: readonly WatchSyncRow[]
   readonly glossary: Readonly<Record<string, WatchGlossaryEntry>>
+}
+
+export interface WatchImpactResponse {
+  readonly impact: AssetImpactPayload | null
+  readonly asOfUtc: string | null
+  readonly regime: Record<string, unknown> | null
+  readonly sentimentRadars: Record<string, unknown> | null
 }
 
 export interface WatchSeriesMetaRow {
@@ -132,56 +194,6 @@ export interface WatchSeriesHistoryResponse {
   }[]
 }
 
-export interface WatchCandleRow {
-  readonly symbol: string
-  readonly interval: WatchCandleInterval
-  readonly barTsUtc: string
-  readonly open: number
-  readonly high: number
-  readonly low: number
-  readonly close: number
-  readonly volume: number | null
-  readonly source: string
-}
-
-export interface WatchCandlesResponse {
-  readonly symbol: string
-  readonly interval: WatchCandleInterval
-  readonly isRealtimePlaybook: boolean
-  readonly cfdOffset: number
-  readonly count: number
-  readonly candles: readonly WatchCandleRow[]
-}
-
-export interface WatchSignalRow {
-  readonly signalId: string
-  readonly symbol: string
-  readonly horizon: string
-  readonly scenarioName: string
-  readonly direction: string
-  readonly status: string
-  readonly entryPrice: number | null
-  readonly stopLoss: number | null
-  readonly tp1: number | null
-  readonly tp2: number | null
-  readonly mfeR: number | null
-  readonly maeR: number | null
-  readonly rMultiple: number | null
-  readonly asOfUtc: string | null
-  readonly payloadJson: Record<string, unknown>
-}
-
-export interface WatchAssetDeskResponse {
-  readonly symbol: string
-  readonly isRealtimePlaybook: boolean
-  readonly cfdOffset: number
-  readonly levels: Record<string, unknown> | null
-  readonly levelsAsOfUtc: string | null
-  readonly playbook: Record<string, unknown> | null
-  readonly playbookAsOfUtc: string | null
-  readonly signals: readonly WatchSignalRow[]
-}
-
 export interface WatchFlowDomainResponse {
   readonly domain: WatchDomainName
   readonly entityKey: string | null
@@ -190,33 +202,6 @@ export interface WatchFlowDomainResponse {
   readonly summaryAsOfUtc: string | null
   readonly rawCount: number
   readonly rawRows: readonly WatchDomainRawRow[]
-}
-
-export interface WatchAccountability {
-  readonly total: number
-  readonly resolved: number
-  readonly wins: number
-  readonly losses: number
-  readonly active: number
-  readonly pending: number
-  readonly expired: number
-  readonly winratePct: number | null
-  readonly profitFactorR: number | null
-  readonly expectancyR: number | null
-  readonly totalR: number
-  readonly equityCurve: readonly {
-    readonly ts: string
-    readonly signalId: string
-    readonly symbol: string
-    readonly r: number
-    readonly cumR: number
-  }[]
-}
-
-export interface WatchSignalsResponse {
-  readonly realtimeSymbols: readonly string[]
-  readonly accountability: WatchAccountability
-  readonly signals: readonly WatchSignalRow[]
 }
 
 export interface WatchNewsArticleRow {
@@ -233,13 +218,10 @@ export interface WatchNewsArticleRow {
     readonly perAsset?: readonly {
       readonly asset: string
       readonly stance: string
-      readonly magnitude: number
-      readonly confidence: number
       readonly macroChannel: string
-      readonly impactHorizon: string
-      readonly evidenceLevel: string
-      readonly evidenceQuote: string
       readonly rationale: string
+      readonly evidenceQuote: string
+      readonly evidenceLevel: string
     }[]
   } | null
 }
@@ -255,47 +237,32 @@ export interface WatchAuditResponse {
   readonly systemStatus: Record<string, unknown> | null
   readonly alerts: Record<string, unknown> | null
   readonly syncStates: readonly WatchSyncRow[]
-  readonly accountability: WatchAccountability
 }
 
 export const watchApi = {
   bootstrap: () => fetchJson<WatchBootstrapResponse>("/api/watch/bootstrap"),
+  impact: () => fetchJson<WatchImpactResponse>("/api/watch/impact"),
   macro: () => fetchJson<WatchMacroResponse>("/api/watch/macro"),
   pillarLineage: (block: string) =>
     fetchJson<WatchPillarLineageResponse>(`/api/watch/lineage/pillar/${encodeURIComponent(block)}`),
-  seriesHistory: (seriesId: string, limit = 360, vintage = "realtime") =>
+  seriesHistory: (seriesId: string, limit = 400, vintage = "realtime") =>
     fetchJson<WatchSeriesHistoryResponse>(
       `/api/watch/series/${encodeURIComponent(seriesId)}?limit=${limit}&vintage=${encodeURIComponent(vintage)}`
     ),
-  candles: (symbol: string, interval: WatchCandleInterval, limit = 500, offset = 0) =>
-    fetchJson<WatchCandlesResponse>(
-      `/api/watch/candles?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}&offset=${offset}`
+  flowDomain: (domain: WatchDomainName, entity?: string, limit = 400) =>
+    fetchJson<WatchFlowDomainResponse>(
+      `/api/watch/flow/${encodeURIComponent(domain)}?limit=${limit}${entity ? `&entity=${encodeURIComponent(entity)}` : ""}`
     ),
-  assetDesk: (symbol: string) =>
-    fetchJson<WatchAssetDeskResponse>(`/api/watch/asset/${encodeURIComponent(symbol)}`),
-  flowDomain: (domain: WatchDomainName, entity?: string, limit = 400) => {
-    const qs = new URLSearchParams({ limit: String(limit) })
-    if (entity) qs.set("entity", entity)
-    return fetchJson<WatchFlowDomainResponse>(`/api/watch/flow/${domain}?${qs.toString()}`)
-  },
-  signals: (symbol?: string, status?: string, limit = 200) => {
-    const qs = new URLSearchParams({ limit: String(limit) })
-    if (symbol) qs.set("symbol", symbol)
-    if (status) qs.set("status", status)
-    return fetchJson<WatchSignalsResponse>(`/api/watch/signals?${qs.toString()}`)
-  },
-  news: (asset?: string, limit = 80) => {
-    const qs = new URLSearchParams({ limit: String(limit) })
-    if (asset) qs.set("asset", asset)
-    return fetchJson<WatchNewsResponse>(`/api/watch/news?${qs.toString()}`)
-  },
+  news: (asset?: string, limit = 80) =>
+    fetchJson<WatchNewsResponse>(
+      `/api/watch/news?limit=${limit}${asset ? `&asset=${encodeURIComponent(asset)}` : ""}`
+    ),
   audit: () => fetchJson<WatchAuditResponse>("/api/watch/audit"),
   updatePreferences: (patch: {
-    watchlist?: readonly string[]
-    cfdOffsets?: Readonly<Record<string, number>>
-    uiMode?: WatchUiMode
-    timezone?: WatchTimezone
-    layout?: Record<string, unknown>
+    readonly watchlist?: readonly string[]
+    readonly uiMode?: WatchUiMode
+    readonly timezone?: WatchTimezone
+    readonly layout?: Record<string, unknown>
   }) =>
     fetchJson<WatchUserPreferencesDto>("/api/watch/preferences", {
       method: "PUT",

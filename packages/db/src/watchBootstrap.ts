@@ -76,47 +76,8 @@ export const ensureWatchTables = Effect.gen(function* () {
         "bootstrapWatchDomainRaw"
       ),
       dbService.query(
-        (db) =>
-          db.execute(sql`
-            CREATE TABLE IF NOT EXISTS watch_candles (
-              symbol text NOT NULL,
-              interval text NOT NULL,
-              bar_ts_utc text NOT NULL,
-              open double precision NOT NULL,
-              high double precision NOT NULL,
-              low double precision NOT NULL,
-              close double precision NOT NULL,
-              volume double precision,
-              source text NOT NULL,
-              updated_at timestamptz NOT NULL DEFAULT now(),
-              PRIMARY KEY (symbol, interval, bar_ts_utc)
-            )
-          `),
-        "bootstrapWatchCandles"
-      ),
-      dbService.query(
-        (db) =>
-          db.execute(sql`
-            CREATE TABLE IF NOT EXISTS watch_playbook_signals (
-              signal_id text PRIMARY KEY,
-              symbol text NOT NULL,
-              horizon text NOT NULL,
-              scenario_name text NOT NULL,
-              direction text NOT NULL,
-              status text NOT NULL,
-              entry_price double precision,
-              stop_loss double precision,
-              tp1 double precision,
-              tp2 double precision,
-              mfe_r double precision,
-              mae_r double precision,
-              r_multiple double precision,
-              as_of_utc text,
-              payload_json jsonb NOT NULL,
-              updated_at timestamptz NOT NULL DEFAULT now()
-            )
-          `),
-        "bootstrapWatchPlaybookSignals"
+        (db) => db.execute(sql`DROP TABLE IF EXISTS watch_candles, watch_playbook_signals CASCADE`),
+        "dropRetiredWatchTables"
       ),
       dbService.query(
         (db) =>
@@ -204,22 +165,6 @@ export const ensureWatchTables = Effect.gen(function* () {
             ON watch_domain_raw (domain, entity_key, record_ts)
           `),
         "bootstrapWatchDomainRawIdx"
-      ),
-      dbService.query(
-        (db) =>
-          db.execute(sql`
-            CREATE INDEX IF NOT EXISTS watch_candles_sym_int_ts_idx
-            ON watch_candles (symbol, interval, bar_ts_utc)
-          `),
-        "bootstrapWatchCandlesIdx"
-      ),
-      dbService.query(
-        (db) =>
-          db.execute(sql`
-            CREATE INDEX IF NOT EXISTS watch_playbook_signals_sym_status_idx
-            ON watch_playbook_signals (symbol, status)
-          `),
-        "bootstrapWatchPlaybookSignalsIdx"
       ),
       dbService.query(
         (db) =>
