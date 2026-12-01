@@ -86,12 +86,19 @@ export interface WatchDomainRawRow {
   readonly payloadJson: Record<string, unknown>
 }
 
+export interface WatchSeriesBundleEntry {
+  readonly latest: { readonly ts: string; readonly value: number } | null
+  readonly points: readonly (readonly [string, number])[]
+}
+
 export interface WatchMacroResponse {
   readonly regime: Record<string, unknown> | null
   readonly curve: Record<string, unknown> | null
   readonly liquidity: Record<string, unknown> | null
   readonly volterm: Record<string, unknown> | null
   readonly fedwatch: Record<string, unknown> | null
+  readonly deepBundles?: Record<string, unknown> | null
+  readonly seriesBundles?: Readonly<Record<string, WatchSeriesBundleEntry>>
   readonly calendar: Record<string, unknown> | null
   readonly pillarLineage: Readonly<Record<string, Record<string, unknown> | null>>
   readonly seriesMeta: readonly WatchSeriesMetaRow[]

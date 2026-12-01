@@ -238,6 +238,79 @@ export function getWatchBootstrap(userId: string) {
   }).pipe(Effect.withSpan("watch.getBootstrap"))
 }
 
+const MACRO_BUNDLE_SERIES: readonly string[] = [
+  "FRED:DFF",
+  "FRED:IORB",
+  "FRED:SOFR",
+  "FRED:ECBDFR",
+  "EODHD:POLICY_BOE",
+  "CAL:FOMC_DOT_2026",
+  "CAL:FOMC_DOT_2027",
+  "CAL:FOMC_DOT_2028",
+  "CAL:FOMC_DOT_2029",
+  "CAL:FOMC_LONGER",
+  "NYFED:ACMTP01",
+  "NYFED:ACMTP02",
+  "NYFED:ACMTP05",
+  "NYFED:ACMTP10",
+  "NYFED:LW_RSTAR",
+  "NYFED:HLW_RSTAR",
+  "CLEVE:EXPINF_1Y",
+  "CLEVE:EXPINF_10Y",
+  "CLEVE:REALRATE_10Y",
+  "CLEVE:IRP_10Y_MODEL",
+  "FRED:CPIAUCSL",
+  "FRED:CPILFESL",
+  "FRED:PCEPILFE",
+  "FRED:PPIFIS",
+  "FRED:DALLAS_TRIM_12M",
+  "NYFED:MCT",
+  "FRED:CORESTICKM159SFRBATL",
+  "FRED:MICH",
+  "NYFED:GSCPI",
+  "FRED:DCOILWTICO",
+  "FRED:DCOILBRENTEU",
+  "FRED:DHHNGSP",
+  "FRED:GASREGW",
+  "CLEVE:RECPROB",
+  "PHILLY:ANXIOUS",
+  "FRED:SAHMREALTIME",
+  "FRED:ICSA",
+  "FRED:CCSA",
+  "FRED:UNRATE",
+  "FRED:U6RATE",
+  "FRED:GDPNOW",
+  "FRED:INDPRO",
+  "FRED:RSAFS",
+  "FRED:HOUST",
+  "FRED:PERMIT",
+  "FRED:MORTGAGE30US",
+  "NYFED:ESMS_HEADLINE",
+  "NYFED:ESMS_NEW_ORDERS",
+  "NYFED:ESMS_PRICES_PAID",
+  "FRED:ANFCI",
+  "FRED:WRESBAL",
+  "FRED:M2SL",
+  "FRED:DCPF3M",
+  "NYFED:SOFR_P1",
+  "NYFED:SOFR_P25",
+  "NYFED:SOFR_P75",
+  "NYFED:SOFR_P99",
+  "NYFED:SRF_TOTAL",
+  "FISCAL:DEBT_TOTAL",
+  "FRED:BAMLH0A0HYM2",
+  "FRED:BAMLC0A0CM",
+  "NYFED:HHDC_DQ90_FLOW_CC",
+  "NYFED:HHDC_DQ90_FLOW_AUTO",
+  "NYFED:HHDC_DQ90_FLOW_MORTGAGE",
+  "NYFED:HHDC_DQ90_FLOW_STUDENT",
+  "GEO:GPR",
+  "GEO:GPRD",
+  "GEO:HARPEX",
+  "EODHD:BDI",
+  "LME:CA_STOCKS"
+]
+
 export function getWatchMacro() {
   return Effect.gen(function* () {
     const dbService = yield* DbService
@@ -247,6 +320,7 @@ export function getWatchMacro() {
       "liquidity",
       "volterm",
       "fedwatch",
+      "macro:deep_bundles",
       "calendar:upcoming",
       "lineage:pillar:A",
       "lineage:pillar:B",
@@ -255,7 +329,7 @@ export function getWatchMacro() {
       "lineage:pillar:E",
       "lineage:pillar:F"
     ]
-    const [snaps, metaRows, somaRaw, fiscalRaw, calendarRaw] = yield* Effect.all(
+    const [snaps, metaRows, somaRaw, fiscalRaw, calendarRaw, bundleRows] = yield* Effect.all(
       [
         dbService.query(
           (db) => db.select().from(watchSnapshots).where(inArray(watchSnapshots.key, keys)),
@@ -276,7 +350,7 @@ export function getWatchMacro() {
               .from(watchDomainRaw)
               .where(eq(watchDomainRaw.domain, "soma"))
               .orderBy(desc(watchDomainRaw.recordTs))
-              .limit(120),
+              .limit(160),
           "macroSomaRaw"
         ),
         dbService.query(
@@ -286,7 +360,7 @@ export function getWatchMacro() {
               .from(watchDomainRaw)
               .where(eq(watchDomainRaw.domain, "fiscal"))
               .orderBy(desc(watchDomainRaw.recordTs))
-              .limit(120),
+              .limit(160),
           "macroFiscalRaw"
         ),
         dbService.query(
@@ -298,6 +372,25 @@ export function getWatchMacro() {
               .orderBy(desc(watchDomainRaw.recordTs))
               .limit(160),
           "macroCalendarRaw"
+        ),
+        dbService.query(
+          (db) =>
+            db.execute(sql`
+              SELECT series_id, ts, value
+              FROM (
+                SELECT series_id, ts, value,
+                       ROW_NUMBER() OVER (PARTITION BY series_id ORDER BY ts DESC) AS rn
+                FROM watch_series_history
+                WHERE vintage_ts = 'realtime'
+                  AND series_id IN (${sql.join(
+                    MACRO_BUNDLE_SERIES.map((id) => sql`${id}`),
+                    sql`, `
+                  )})
+              ) ranked
+              WHERE rn <= 120
+              ORDER BY series_id ASC, ts ASC
+            `),
+          "macroSeriesBundles"
         )
       ],
       { concurrency: "unbounded" }
@@ -307,12 +400,54 @@ export function getWatchMacro() {
     for (const blk of ["A", "B", "C", "D", "E", "F"]) {
       pillarLineage[blk] = byKey[`lineage:pillar:${blk}`]?.payloadJson ?? null
     }
+    const rawBundleList = Array.isArray(bundleRows)
+      ? (bundleRows as unknown as readonly {
+          readonly series_id: string
+          readonly ts: string
+          readonly value: number
+        }[])
+      : (((bundleRows as unknown as {
+          readonly rows?: readonly {
+            readonly series_id: string
+            readonly ts: string
+            readonly value: number
+          }[]
+        }).rows ?? []) as readonly {
+          readonly series_id: string
+          readonly ts: string
+          readonly value: number
+        }[])
+    const grouped = new Map<string, [string, number][]>()
+    for (const row of rawBundleList) {
+      const sid = String(row.series_id)
+      const val = Number(row.value)
+      if (!Number.isFinite(val)) continue
+      const arr = grouped.get(sid) ?? []
+      arr.push([String(row.ts), val])
+      grouped.set(sid, arr)
+    }
+    const seriesBundles: Record<
+      string,
+      {
+        readonly latest: { readonly ts: string; readonly value: number } | null
+        readonly points: readonly (readonly [string, number])[]
+      }
+    > = {}
+    for (const [sid, pts] of grouped.entries()) {
+      const last = pts[pts.length - 1]
+      seriesBundles[sid] = {
+        latest: last ? { ts: last[0], value: last[1] } : null,
+        points: pts
+      }
+    }
     return {
       regime: byKey["regime"]?.payloadJson ?? null,
       curve: byKey["curve"]?.payloadJson ?? null,
       liquidity: byKey["liquidity"]?.payloadJson ?? null,
       volterm: byKey["volterm"]?.payloadJson ?? null,
       fedwatch: byKey["fedwatch"]?.payloadJson ?? null,
+      deepBundles: byKey["macro:deep_bundles"]?.payloadJson ?? null,
+      seriesBundles,
       calendar: byKey["calendar:upcoming"]?.payloadJson ?? null,
       pillarLineage,
       seriesMeta: metaRows,

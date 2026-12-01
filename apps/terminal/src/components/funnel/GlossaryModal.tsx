@@ -1,75 +1,71 @@
-import { X, BookOpen } from "@phosphor-icons/react"
+import { BookOpen } from "@phosphor-icons/react"
 import { WATCH_GLOSSARY } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle
+} from "@/components/ui/dialog"
+import { Badge } from "@/components/ui/badge"
 
 export function GlossaryModal() {
   const { glossaryKey, closeGlossary, locale } = useTerminal()
-  if (!glossaryKey) return null
-  const entry = WATCH_GLOSSARY[glossaryKey]
-  if (!entry) return null
-
+  const entry = glossaryKey ? WATCH_GLOSSARY[glossaryKey] : null
   const isId = locale === "id"
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: "rgba(0, 0, 0, 0.55)" }}
-      onClick={closeGlossary}
-    >
-      <div
-        className="floating-layer w-full max-w-lg p-5"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <BookOpen size={18} style={{ color: "var(--accent-phi)" }} />
-            <div>
-              <div
-                className="font-mono-num text-[10px] font-semibold uppercase tracking-wider"
-                style={{ color: "var(--accent-phi)" }}
-              >
-                {entry.domain} · {entry.stage}
+    <Dialog open={Boolean(entry)} onOpenChange={(open) => !open && closeGlossary()}>
+      <DialogContent className="max-w-lg">
+        {entry && (
+          <>
+            <DialogHeader>
+              <div className="flex items-center gap-2">
+                <BookOpen size={17} className="text-[var(--accent-phi)]" />
+                <Badge variant="phi">
+                  {entry.domain} · {entry.stage}
+                </Badge>
               </div>
-              <h3 className="text-base font-semibold">
+              <DialogTitle className="mt-1">
                 {isId ? entry.titleId : entry.titleEn}
-              </h3>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={closeGlossary}
-            className="rounded-[4px] p-1 hover:opacity-75"
-            style={{ border: "1px solid var(--border-subtle)", color: "var(--ink-secondary)" }}
-          >
-            <X size={16} />
-          </button>
-        </div>
+              </DialogTitle>
+              <DialogDescription>
+                {isId
+                  ? "Panduan konsep dasar dari nol untuk membaca metrik di ΦARK WATCH."
+                  : "Plain-language guide to interpreting this metric in ΦARK WATCH."}
+              </DialogDescription>
+            </DialogHeader>
 
-        <div className="mt-4 space-y-3 text-sm leading-relaxed">
-          <div className="hairline-subtle p-3">
-            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
-              {isId ? "Apa itu sebenarnya?" : "What is it?"}
-            </div>
-            <p>{isId ? entry.plainId : entry.plainEn}</p>
-          </div>
+            <div className="mt-3 space-y-2.5 text-xs leading-relaxed">
+              <div className="rounded-[4px] border border-border bg-secondary p-3">
+                <div className="font-mono-num mb-1 text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                  {isId ? "Apa itu sebenarnya?" : "What is it?"}
+                </div>
+                <p className="text-foreground">{isId ? entry.plainId : entry.plainEn}</p>
+              </div>
 
-          <div className="hairline-subtle p-3">
-            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--accent-phi)" }}>
-              ◇ {isId ? "Analogi sehari-hari" : "Everyday analogy"}
-            </div>
-            <p style={{ color: "var(--ink-secondary)" }}>
-              {isId ? entry.analogyId : entry.analogyEn}
-            </p>
-          </div>
+              <div className="rounded-[4px] border border-border bg-secondary p-3">
+                <div className="font-mono-num mb-1 text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+                  ◇ {isId ? "Analogi sehari-hari" : "Everyday analogy"}
+                </div>
+                <p className="text-[var(--ink-secondary)]">
+                  {isId ? entry.analogyId : entry.analogyEn}
+                </p>
+              </div>
 
-          <div className="hairline-subtle p-3">
-            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--semantic-profit)" }}>
-              ↗ {isId ? "Apa artinya buat posisi trading kamu?" : "Trading implication"}
+              <div className="rounded-[4px] border border-border bg-secondary p-3">
+                <div className="font-mono-num mb-1 text-[10px] font-semibold tracking-wider text-[var(--semantic-profit)] uppercase">
+                  ↗ {isId ? "Apa artinya buat posisi trading kamu?" : "Trading implication"}
+                </div>
+                <p className="text-foreground">
+                  {isId ? entry.marketImpactId : entry.marketImpactEn}
+                </p>
+              </div>
             </div>
-            <p>{isId ? entry.marketImpactId : entry.marketImpactEn}</p>
-          </div>
-        </div>
-      </div>
-    </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }

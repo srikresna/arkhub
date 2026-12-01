@@ -1,7 +1,11 @@
 import { useMemo, useState } from "react"
-import { MagnifyingGlass, X } from "@phosphor-icons/react"
+import { MagnifyingGlass } from "@phosphor-icons/react"
 import { getWatchGlossaryList } from "@phark/shared"
 import { useTerminal, type WorkspaceId } from "@/context/TerminalContext"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 interface CommandPaletteProps {
   readonly symbols: readonly { readonly symbol: string; readonly isRealtimePlaybook: boolean }[]
@@ -9,8 +13,8 @@ interface CommandPaletteProps {
 
 const WORKSPACES: readonly { readonly id: WorkspaceId; readonly label: string }[] = [
   { id: "DESK", label: "DESK — Intraday & Swing Realtime Execution" },
-  { id: "MACRO", label: "MACRO — Regime Score, 6 Pillars, Curve & Liquidity" },
-  { id: "FLOW", label: "FLOW — COT Full Anatomy, Futures Flow, FINRA & Crypto" },
+  { id: "MACRO", label: "MACRO — 6-Chapter Top-Down Macro Intelligence" },
+  { id: "FLOW", label: "FLOW — COT, CME Futures, FINRA, ETF, Crypto & Insider" },
   { id: "INTEL", label: "INTEL — AI News Sentiment Radar & Macro Calendar" },
   { id: "AUDIT", label: "AUDIT — Playbook Accountability & Data Health" }
 ]
@@ -21,8 +25,8 @@ export function CommandPalette({ symbols }: CommandPaletteProps) {
   const [query, setQuery] = useState("")
 
   const glossary = useMemo(() => getWatchGlossaryList(), [])
-
   const q = query.trim().toLowerCase()
+
   const filteredSymbols = useMemo(
     () => symbols.filter((s) => !q || s.symbol.toLowerCase().includes(q)).slice(0, 12),
     [symbols, q]
@@ -45,126 +49,106 @@ export function CommandPalette({ symbols }: CommandPaletteProps) {
     [glossary, q]
   )
 
-  if (!commandOpen) return null
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-20"
-      style={{ background: "rgba(0, 0, 0, 0.58)" }}
-      onClick={() => setCommandOpen(false)}
-    >
-      <div
-        className="floating-layer w-full max-w-xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div
-          className="flex items-center gap-2 px-3.5 py-2.5"
-          style={{ borderBottom: "1px solid var(--border-subtle)" }}
-        >
-          <MagnifyingGlass size={16} style={{ color: "var(--ink-muted)" }} />
-          <input
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              locale === "id"
-                ? "Ketik simbol (XAUUSD, BTCUSD), workspace (COT, MACRO), atau glosarium..."
-                : "Type symbol (XAUUSD, BTCUSD), workspace (COT, MACRO), or glossary..."
-            }
-            className="w-full bg-transparent text-sm outline-none"
-          />
-          <button
-            type="button"
-            onClick={() => setCommandOpen(false)}
-            className="rounded-[4px] p-1"
-            style={{ color: "var(--ink-muted)" }}
-          >
-            <X size={15} />
-          </button>
-        </div>
+    <Dialog open={commandOpen} onOpenChange={setCommandOpen}>
+      <DialogContent className="max-w-xl p-0">
+        <DialogHeader className="border-b border-border px-4 py-3 pr-12">
+          <DialogTitle className="sr-only">
+            {locale === "id" ? "Navigasi Cepat" : "Quick Command"}
+          </DialogTitle>
+          <div className="flex items-center gap-2">
+            <MagnifyingGlass size={16} className="shrink-0 text-[var(--ink-muted)]" />
+            <Input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={
+                locale === "id"
+                  ? "Ketik simbol (XAUUSD, BTCUSD), workspace (MACRO, FLOW), atau glosarium..."
+                  : "Type symbol (XAUUSD, BTCUSD), workspace (MACRO, FLOW), or glossary..."
+              }
+              className="border-0 bg-transparent px-0 focus-visible:ring-0"
+            />
+          </div>
+        </DialogHeader>
 
-        <div className="max-h-96 space-y-3 overflow-y-auto p-3 text-xs">
-          {filteredSymbols.length > 0 && (
-            <div>
-              <div className="mb-1.5 font-mono-num text-[10px] uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
-                Symbols
-              </div>
-              <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-                {filteredSymbols.map((s) => (
-                  <button
-                    key={s.symbol}
-                    type="button"
-                    onClick={() => {
-                      setActiveSymbol(s.symbol)
-                      setWorkspace("DESK")
-                      setCommandOpen(false)
-                    }}
-                    className="hairline-subtle flex items-center justify-between px-2.5 py-1.5 text-left hover:opacity-80"
-                  >
-                    <span className="font-mono-num font-semibold">{s.symbol}</span>
-                    <span
-                      className="font-mono-num text-[9px]"
-                      style={{
-                        color: s.isRealtimePlaybook
-                          ? "var(--semantic-profit)"
-                          : "var(--ink-muted)"
+        <ScrollArea className="max-h-96">
+          <div className="space-y-4 p-4 text-xs">
+            {filteredSymbols.length > 0 && (
+              <div>
+                <div className="font-mono-num mb-1.5 text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
+                  Symbols
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                  {filteredSymbols.map((s) => (
+                    <button
+                      key={s.symbol}
+                      type="button"
+                      onClick={() => {
+                        setActiveSymbol(s.symbol)
+                        setWorkspace("DESK")
+                        setCommandOpen(false)
                       }}
+                      className="flex cursor-pointer items-center justify-between rounded-[4px] border border-border bg-secondary px-2.5 py-1.5 text-left transition-colors hover:border-[var(--border-strong)]"
                     >
-                      {s.isRealtimePlaybook ? "RT" : "10m"}
-                    </span>
-                  </button>
-                ))}
+                      <span className="font-mono-num font-semibold">{s.symbol}</span>
+                      <Badge variant={s.isRealtimePlaybook ? "profit" : "outline"}>
+                        {s.isRealtimePlaybook ? "RT" : "10m"}
+                      </Badge>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {filteredWorkspaces.length > 0 && (
-            <div>
-              <div className="mb-1.5 font-mono-num text-[10px] uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
-                Workspaces
+            {filteredWorkspaces.length > 0 && (
+              <div>
+                <div className="font-mono-num mb-1.5 text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
+                  Workspaces
+                </div>
+                <div className="space-y-1">
+                  {filteredWorkspaces.map((w) => (
+                    <button
+                      key={w.id}
+                      type="button"
+                      onClick={() => {
+                        setWorkspace(w.id)
+                        setCommandOpen(false)
+                      }}
+                      className="block w-full cursor-pointer rounded-[4px] border border-border bg-secondary px-2.5 py-1.5 text-left transition-colors hover:border-[var(--border-strong)]"
+                    >
+                      {w.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="space-y-1">
-                {filteredWorkspaces.map((w) => (
-                  <button
-                    key={w.id}
-                    type="button"
-                    onClick={() => {
-                      setWorkspace(w.id)
-                      setCommandOpen(false)
-                    }}
-                    className="hairline-subtle block w-full px-2.5 py-1.5 text-left hover:opacity-80"
-                  >
-                    {w.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+            )}
 
-          {filteredGlossary.length > 0 && (
-            <div>
-              <div className="mb-1.5 font-mono-num text-[10px] uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
-                {locale === "id" ? "Glosarium Pemula" : "Glossary"}
+            {filteredGlossary.length > 0 && (
+              <div>
+                <div className="font-mono-num mb-1.5 text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
+                  {locale === "id" ? "Glosarium Pemula" : "Glossary"}
+                </div>
+                <div className="space-y-1">
+                  {filteredGlossary.map((g) => (
+                    <button
+                      key={g.key}
+                      type="button"
+                      onClick={() => {
+                        setCommandOpen(false)
+                        openGlossary(g.key)
+                      }}
+                      className="block w-full cursor-pointer rounded-[4px] border border-border bg-secondary px-2.5 py-1.5 text-left transition-colors hover:border-[var(--border-strong)]"
+                    >
+                      {locale === "id" ? g.titleId : g.titleEn}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="space-y-1">
-                {filteredGlossary.map((g) => (
-                  <button
-                    key={g.key}
-                    type="button"
-                    onClick={() => {
-                      setCommandOpen(false)
-                      openGlossary(g.key)
-                    }}
-                    className="hairline-subtle block w-full px-2.5 py-1.5 text-left hover:opacity-80"
-                  >
-                    {locale === "id" ? g.titleId : g.titleEn}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+            )}
+          </div>
+        </ScrollArea>
+      </DialogContent>
+    </Dialog>
   )
 }

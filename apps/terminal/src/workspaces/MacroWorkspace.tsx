@@ -9,26 +9,119 @@ import {
   Tooltip,
   ReferenceLine,
   Cell,
-  LineChart,
-  Line,
   AreaChart,
   Area,
   ScatterChart,
   Scatter,
-  CartesianGrid,
-  Legend
+  CartesianGrid
 } from "recharts"
-import { ArrowRight, CheckCircle, WarningCircle } from "@phosphor-icons/react"
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bank,
+  CheckCircle,
+  Compass,
+  CurrencyDollar,
+  Database,
+  Flame,
+  ShieldWarning,
+  WarningCircle
+} from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatSigned } from "@/lib/format"
+import { cn } from "@/lib/utils"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { Card } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Skeleton } from "@/components/ui/skeleton"
+import { NumberTicker } from "@/components/magicui/number-ticker"
+import { BlurFade } from "@/components/magicui/blur-fade"
 import {
   ChartTooltip,
   RECHARTS_BAR_CURSOR,
   RECHARTS_LINE_CURSOR
 } from "@/components/charts/ChartTooltip"
 import { buildMasterMacroConclusion, buildPillarConclusion } from "./macro/macroSynthesis"
+import {
+  MacroInflationGrowthChapter,
+  MacroPolicyRatesChapter
+} from "./macro/MacroRatesInflationChapters"
+import {
+  MacroCreditGeoChapter,
+  MacroLiquidityFiscalChapter
+} from "./macro/MacroLiquidityRiskChapters"
+import { getSeriesBeginnerGuide } from "@/components/funnel/seriesEducation"
+
+type MacroChapterId = "verdict" | "rates" | "economy" | "liquidity" | "risk" | "registry"
+
+const CHAPTERS: readonly {
+  readonly id: MacroChapterId
+  readonly step: number
+  readonly titleId: string
+  readonly titleEn: string
+  readonly questionId: string
+  readonly questionEn: string
+  readonly icon: typeof Compass
+}[] = [
+  {
+    id: "verdict",
+    step: 1,
+    titleId: "Kompas Utama",
+    titleEn: "Master Verdict",
+    questionId: "Cuaca makro Risk-On atau Risk-Off?",
+    questionEn: "Is the macro backdrop Risk-On or Risk-Off?",
+    icon: Compass
+  },
+  {
+    id: "rates",
+    step: 2,
+    titleId: "Kebijakan & Bunga",
+    titleEn: "Policy & Rates",
+    questionId: "Arah The Fed, Kurva Yield & R-Star",
+    questionEn: "Fed path, Yield Curve, Real Yields & R-Star",
+    icon: Bank
+  },
+  {
+    id: "economy",
+    step: 3,
+    titleId: "Inflasi & Ekonomi",
+    titleEn: "Inflation & Growth",
+    questionId: "Inflasi vs 2%, Resesi & Tenaga Kerja",
+    questionEn: "Inflation vs 2%, Recession & Labor Slack",
+    icon: Flame
+  },
+  {
+    id: "liquidity",
+    step: 4,
+    titleId: "Likuiditas & Fiskal",
+    titleEn: "Liquidity & Fiscal",
+    questionId: "Net Liq, SOMA, Dealer & Lelang Utang",
+    questionEn: "Net Liquidity, SOMA, Dealers & Auctions",
+    icon: CurrencyDollar
+  },
+  {
+    id: "risk",
+    step: 5,
+    titleId: "Kredit & Geopolitik",
+    titleEn: "Credit & Geo Risk",
+    questionId: "HY OAS, Tunggakan, VIX, USD & GPR",
+    questionEn: "Credit OAS, Delinquency, VIX, USD & GPR",
+    icon: ShieldWarning
+  },
+  {
+    id: "registry",
+    step: 6,
+    titleId: "228 Seri Mentah",
+    titleEn: "228 Raw Series",
+    questionId: "Audit L1→L4 seluruh seri data",
+    questionEn: "Full L1→L4 series provenance explorer",
+    icon: Database
+  }
+]
 
 const PILLAR_LABELS: Record<string, { readonly id: string; readonly en: string; readonly glossary: string }> = {
   A: { id: "Pilar A · Policy & Curve (20%)", en: "Pillar A · Policy & Curve (20%)", glossary: "pillar_a" },
@@ -54,6 +147,7 @@ function pointAtOffset(pts: readonly (readonly [string, number])[] | undefined, 
 
 export function MacroWorkspace() {
   const { locale, openPillarProvenance, openSeriesProvenance } = useTerminal()
+  const [chapter, setChapter] = useState<MacroChapterId>("verdict")
   const [blockFilter, setBlockFilter] = useState<string>("ALL")
   const [seriesSearch, setSeriesSearch] = useState("")
 
@@ -156,8 +250,7 @@ export function MacroWorkspace() {
           tenor,
           today: Number(s.latest.value.toFixed(2)),
           ago1m: pointAtOffset(s.points, 21),
-          ago1y: pointAtOffset(s.points, 250),
-          ts: s.latest.ts ?? ""
+          ago1y: pointAtOffset(s.points, 250)
         }
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
@@ -178,8 +271,7 @@ export function MacroWorkspace() {
           seriesId: sid,
           label,
           kind,
-          value: Number(s.latest.value.toFixed(2)),
-          ts: s.latest.ts ?? ""
+          value: Number(s.latest.value.toFixed(2))
         }
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
@@ -294,7 +386,6 @@ export function MacroWorkspace() {
           seriesId: sid,
           tenor: m.label,
           value: Number((s.latest?.value ?? 0).toFixed(2)),
-          ts: s.latest?.ts ?? "",
           idx: m.idx
         }
       })
@@ -341,577 +432,563 @@ export function MacroWorkspace() {
     })
   }, [macroQuery.data?.seriesMeta, blockFilter, seriesSearch])
 
+  const activeIdx = CHAPTERS.findIndex((c) => c.id === chapter)
+  const prevChapter = activeIdx > 0 ? CHAPTERS[activeIdx - 1] : null
+  const nextChapter = activeIdx < CHAPTERS.length - 1 ? CHAPTERS[activeIdx + 1] : null
+  const activeChapterMeta = CHAPTERS[activeIdx]
+
+  const latest10Y = nominalCurve.find((c) => c.tenor === "10Y")?.today ?? null
+  const latestReal10Y = realAndSpreads.find((c) => c.seriesId === "FRED:DFII10")?.value ?? null
+  const latestNetLiq =
+    liquidityHistory.length > 0 ? liquidityHistory[liquidityHistory.length - 1].net_liquidity_b : null
+  const latestHyOas = macroQuery.data?.seriesBundles?.["FRED:BAMLH0A0HYM2"]?.latest?.value ?? null
+
   return (
     <div className="space-y-4">
-      <FunnelPanel
-        title={
-          isId
-            ? `Kombinasi Utama · Kesimpulan Gabungan 6 Pilar Makro — ${masterConclusion.badgeId}`
-            : `Master Synthesis · Combined 6-Pillar Macro Verdict — ${masterConclusion.badgeEn}`
-        }
-        stage="MAIN"
-        glossaryKey="regime_score"
-        asOfUtc={macroQuery.data?.asOfUtc}
-        beginnerSummary={isId ? masterConclusion.summaryId : masterConclusion.summaryEn}
-      >
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-          <div className="hairline-subtle space-y-1.5 p-3 text-xs lg:col-span-4">
-            <div className="font-mono-num text-[10px] font-semibold uppercase" style={{ color: "var(--semantic-profit)" }}>
-              ▲ {isId ? "Pilar Penopang (Tailwind)" : "Supporting Pillars (Tailwinds)"}
+      <Card className="p-3">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+              {isId ? "ALUR BERPIKIR MAKRO TOP-DOWN (6 LANGKAH)" : "TOP-DOWN MACRO THINKING FLOW (6 CHAPTERS)"}
             </div>
-            {masterConclusion.tailwinds.length > 0 ? (
-              <ul className="space-y-1 font-mono-num text-[11px]">
-                {masterConclusion.tailwinds.map((t) => (
-                  <li key={t} style={{ color: "var(--ink-primary)" }}>• {t}</li>
-                ))}
-              </ul>
-            ) : (
-              <div style={{ color: "var(--ink-muted)" }}>{isId ? "Belum ada pilar pendorong kuat (> +0.35)." : "No strong positive pillar (> +0.35)."}</div>
-            )}
-          </div>
-
-          <div className="hairline-subtle space-y-1.5 p-3 text-xs lg:col-span-4">
-            <div className="font-mono-num text-[10px] font-semibold uppercase" style={{ color: "var(--semantic-loss)" }}>
-              ▼ {isId ? "Pilar Penghambat (Headwind)" : "Dragging Pillars (Headwinds)"}
-            </div>
-            {masterConclusion.headwinds.length > 0 ? (
-              <ul className="space-y-1 font-mono-num text-[11px]">
-                {masterConclusion.headwinds.map((h) => (
-                  <li key={h} style={{ color: "var(--ink-primary)" }}>• {h}</li>
-                ))}
-              </ul>
-            ) : (
-              <div style={{ color: "var(--ink-muted)" }}>{isId ? "Tidak ada pilar penekan berat (< −0.35)." : "No heavy dragging pillar (< −0.35)."}</div>
-            )}
-          </div>
-
-          <div className="hairline-subtle space-y-1.5 p-3 text-xs lg:col-span-4">
-            <div className="font-mono-num text-[10px] font-semibold uppercase" style={{ color: "var(--accent-phi)" }}>
-              ◆ {isId ? "Implikasi Praktis Untuk Trader" : "Practical Positioning Implication"}
-            </div>
-            <p className="leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-              {isId ? masterConclusion.allocationId : masterConclusion.allocationEn}
+            <p className="text-xs text-[var(--ink-secondary)]">
+              {isId
+                ? "Baca berurutan dari Langkah 1 → 6 untuk memahami arah pasar besar secara utuh, atau lompat langsung ke bab yang dibutuhkan."
+                : "Read sequentially from Step 1 → 6 for a complete top-down macro view, or jump directly to any chapter."}
             </p>
           </div>
+          {macroQuery.isError && (
+            <Button variant="destructive" size="xs" onClick={() => macroQuery.refetch()}>
+              {isId ? "Gagal memuat · Coba Lagi" : "Load failed · Retry"}
+            </Button>
+          )}
         </div>
 
-        {regime?.identity_checks && regime.identity_checks.length > 0 && (
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {regime.identity_checks.map((chk) => (
-              <div key={chk.id} className="hairline-subtle flex items-start gap-2 p-2.5 text-[11px]">
-                {chk.status === "OK" ? (
-                  <CheckCircle size={15} className="mt-0.5 shrink-0" style={{ color: "var(--semantic-profit)" }} />
-                ) : (
-                  <WarningCircle size={15} className="mt-0.5 shrink-0" style={{ color: "var(--semantic-warn)" }} />
+        <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3 xl:grid-cols-6">
+          {CHAPTERS.map((ch) => {
+            const Icon = ch.icon
+            const active = chapter === ch.id
+            return (
+              <button
+                key={ch.id}
+                type="button"
+                onClick={() => setChapter(ch.id)}
+                className={cn(
+                  "flex cursor-pointer flex-col items-start rounded-[4px] border p-2.5 text-left transition-colors",
+                  active
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)]"
+                    : "border-border bg-secondary/70 hover:border-[var(--border-strong)]"
                 )}
-                <div className="min-w-0">
-                  <div className="font-semibold">{chk.label}</div>
-                  <div className="font-mono-num truncate text-[10px]" style={{ color: "var(--ink-muted)" }} title={chk.detail}>
-                    {chk.detail}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </FunnelPanel>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6">
-          <FunnelPanel
-            title={
-              isId
-                ? `Kontribusi 6 Pilar · Regime Score (${formatSigned(regime?.regime?.value, 3)} · ${regime?.regime?.state ?? "—"})`
-                : `6-Pillar Breakdown · Regime Score (${formatSigned(regime?.regime?.value, 3)} · ${regime?.regime?.state ?? "—"})`
-            }
-            stage="MAIN"
-            glossaryKey="regime_score"
-            asOfUtc={macroQuery.data?.asOfUtc}
-            beginnerSummary={
-              isId
-                ? "Batang hijau mendorong kondisi RISK-ON, batang merah menarik ke RISK-OFF. Arahkan kursor untuk membaca angka z-score dan kontribusi masing-masing pilar."
-                : "Green bars push toward RISK-ON; red bars pull toward RISK-OFF. Hover any bar to inspect exact z-score and contribution."
-            }
-          >
-            <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={pillarBars} layout="vertical" margin={{ left: 10, right: 20 }}>
-                  <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                  <XAxis type="number" domain={[-2.5, 2.5]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                  <YAxis type="category" dataKey="block" tick={{ fill: "var(--ink-primary)", fontSize: 11 }} width={28} />
-                  <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                  <ReferenceLine x={0} stroke="var(--border-strong)" />
-                  <Bar dataKey="z" name="Pillar Z-Score" fill="#d4b26a" radius={[2, 2, 2, 2]}>
-                    {pillarBars.map((entry) => (
-                      <Cell
-                        key={entry.block}
-                        fill={entry.z >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"}
-                      />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </FunnelPanel>
-        </div>
-
-        <div className="lg:col-span-6">
-          <FunnelPanel
-            title={isId ? "Tren Historis Regime Score (−2 s.d. +2)" : "Historical Regime Score Timeline (−2 to +2)"}
-            stage="MAIN"
-            glossaryKey="regime_score"
-            beginnerSummary={
-              isId
-                ? "Melihat apakah kompas makro sedang membaik atau memburuk selama berbulan-bulan terakhir — garis putus-putus di +0.5 (RISK-ON) dan −0.5 (RISK-OFF)."
-                : "Tracks multi-month regime trajectory across the +0.5 RISK-ON and −0.5 RISK-OFF bands."
-            }
-          >
-            {regime?.history && regime.history.length > 1 ? (
-              <div className="h-56 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={[...regime.history]} margin={{ left: 0, right: 12 }}>
-                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={28} />
-                    <YAxis domain={[-2, 2]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
-                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                    <ReferenceLine y={0.5} stroke="var(--semantic-profit)" strokeDasharray="3 3" />
-                    <ReferenceLine y={0} stroke="var(--border-strong)" />
-                    <ReferenceLine y={-0.5} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
-                    <Area
-                      type="monotone"
-                      dataKey="regime_score"
-                      name="Regime Score"
-                      stroke="#d4b26a"
-                      fill="rgba(212, 178, 106, 0.16)"
-                      strokeWidth={2}
-                      connectNulls
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="hairline-subtle flex h-56 items-center justify-center text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Histori regime akan terisi setelah sinkronisasi macro terbaru." : "Regime timeline populates on next macro publish."}
-              </div>
-            )}
-          </FunnelPanel>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6">
-          <FunnelPanel
-            title={isId ? "Kurva Yield Nominal Treasury AS (Hari Ini vs 1 Bulan vs 1 Tahun)" : "US Treasury Nominal Yield Curve (Today vs 1M vs 1Y)"}
-            stage="LOCAL"
-            glossaryKey="yield_curve"
-            asOfUtc={macroQuery.data?.asOfUtc}
-            beginnerSummary={
-              isId
-                ? "Membandingkan kurva bunga obligasi AS murni (3M–30Y) hari ini dengan 1 bulan & 1 tahun lalu. Garis menanjak = normal; tenor pendek lebih tinggi = terbalik (rem ekonomi ketat)."
-                : "Compares pure nominal US Treasury yields (3M–30Y) today against 1 month and 1 year ago."
-            }
-          >
-            {macroQuery.isLoading ? (
-              <div className="hairline-subtle flex h-60 items-center justify-center text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Memuat data kurva yield..." : "Loading yield curve..."}
-              </div>
-            ) : macroQuery.isError ? (
-              <div className="hairline-subtle flex h-60 flex-col items-center justify-center gap-2 text-xs" style={{ color: "var(--semantic-loss)" }}>
-                <span>{isId ? "Gagal memuat kurva yield dari API." : "Failed to load yield curve from API."}</span>
-                <button
-                  type="button"
-                  onClick={() => macroQuery.refetch()}
-                  className="rounded-[4px] px-2.5 py-1"
-                  style={{ background: "var(--bg-subtle)", color: "var(--ink-primary)" }}
-                >
-                  {isId ? "Muat ulang" : "Retry"}
-                </button>
-              </div>
-            ) : nominalCurve.length > 0 ? (
-              <div className="h-60 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={nominalCurve} margin={{ left: 2, right: 12 }}>
-                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="tenor" tick={{ fill: "var(--ink-muted)", fontSize: 11 }} />
-                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} domain={["auto", "auto"]} unit="%" />
-                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Line type="monotone" dataKey="today" name={isId ? "Hari Ini (%)" : "Today (%)"} stroke="#d4b26a" strokeWidth={2.4} />
-                    <Line type="monotone" dataKey="ago1m" name={isId ? "1 Bulan Lalu (%)" : "1M Ago (%)"} stroke="#60a5fa" strokeWidth={1.6} strokeDasharray="5 3" />
-                    <Line type="monotone" dataKey="ago1y" name={isId ? "1 Tahun Lalu (%)" : "1Y Ago (%)"} stroke="#9898a2" strokeWidth={1.4} strokeDasharray="2 3" />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="hairline-subtle flex h-60 items-center justify-center text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Snapshot `curve` belum tersedia di PostgreSQL (jalankan publish-ark --scope macro)." : "Snapshot `curve` is missing in PostgreSQL."}
-              </div>
-            )}
-          </FunnelPanel>
-        </div>
-
-        <div className="lg:col-span-6">
-          <FunnelPanel
-            title={isId ? "Real Yield (TIPS), Ekspektasi Inflasi (Breakeven) & Spread Kurva" : "Real Yields (TIPS), Breakeven Inflation & Curve Spreads"}
-            stage="LOCAL"
-            glossaryKey="pillar_b"
-            beginnerSummary={
-              isId
-                ? "Dipisahkan dari kurva nominal agar satuannya jujur: Real Yield tinggi membebani Emas/BTC, Breakeven menunjukkan inflasi yang diperkirakan pasar obligasi, dan Spread < 0 berarti kurva terbalik."
-                : "Separated from nominal yields for unit integrity: Real Yields drive Gold/BTC, Breakevens price inflation, and Spreads < 0 signal inversion."
-            }
-          >
-            {realAndSpreads.length > 0 ? (
-              <div className="h-60 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={realAndSpreads} margin={{ left: 2, right: 12 }}>
-                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="label" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} unit="%" />
-                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                    <ReferenceLine y={0} stroke="var(--border-strong)" />
-                    <Bar dataKey="value" name="Rate / Spread (%)" fill="#60a5fa" radius={[3, 3, 0, 0]}>
-                      {realAndSpreads.map((entry) => (
-                        <Cell
-                          key={entry.seriesId}
-                          fill={
-                            entry.kind === "Spread"
-                              ? entry.value >= 0
-                                ? "#34d399"
-                                : "#f87171"
-                              : entry.kind === "TIPS"
-                                ? "#a78bfa"
-                                : "#d4b26a"
-                          }
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="hairline-subtle flex h-60 items-center justify-center text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Belum ada seri TIPS/Breakeven pada snapshot kurva." : "No TIPS/Breakeven series in curve snapshot."}
-              </div>
-            )}
-          </FunnelPanel>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6">
-          <FunnelPanel
-            title={isId ? `Dalio Quadrant 2×2 (${regime?.quadrant?.current ?? "LIVE"}) · Pertumbuhan × Panas Inflasi` : `Dalio 2×2 Quadrant (${regime?.quadrant?.current ?? "LIVE"}) · Growth × Inflation Heat`}
-            stage="MAIN"
-            glossaryKey="dalio_quadrant"
-            beginnerSummary={
-              isId
-                ? "Kanan-Bawah = GOLDILOCKS (terbaik untuk saham/kripto/emas). Kanan-Atas = REFLATION (komoditas & energi kuat). Kiri-Atas = STAGFLATION (waspada!). Kiri-Bawah = DEFLATION (obligasi aman)."
-                : "Bottom-Right = GOLDILOCKS; Top-Right = REFLATION; Top-Left = STAGFLATION; Bottom-Left = DEFLATION."
-            }
-          >
-            <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <ScatterChart margin={{ left: 6, right: 16, top: 8, bottom: 8 }}>
-                  <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                  <XAxis type="number" dataKey="x" name="Growth Z (Pillar D)" domain={[-2.5, 2.5]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                  <YAxis type="number" dataKey="y" name="Inflation Heat (−Pillar C)" domain={[-2.5, 2.5]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
-                  <ReferenceLine x={0} stroke="var(--border-strong)" />
-                  <ReferenceLine y={0} stroke="var(--border-strong)" />
-                  <Tooltip
-                    cursor={RECHARTS_LINE_CURSOR}
-                    content={({ active, payload }) => {
-                      if (!active || !payload || payload.length === 0) return null
-                      const d = payload[0]?.payload as (typeof quadrantPoints)[number] | undefined
-                      if (!d) return null
-                      return (
-                        <ChartTooltip
-                          active
-                          label={`${d.label} · ${d.quadrant}`}
-                          payload={[
-                            { name: "Growth Z (D)", value: d.x, color: "#34d399" },
-                            { name: "Inflation Heat (−C)", value: d.y, color: "#f87171" }
-                          ]}
-                        />
-                      )
-                    }}
+              >
+                <div className="flex w-full items-center justify-between gap-1">
+                  <span className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)]">
+                    0{ch.step}
+                  </span>
+                  <Icon
+                    size={14}
+                    className={active ? "text-[var(--accent-phi)]" : "text-[var(--ink-muted)]"}
                   />
-                  <Scatter name="12M Trajectory" data={quadrantPoints} fill="#d4b26a" line={{ stroke: "var(--accent-phi)", strokeWidth: 1.5 }} />
-                </ScatterChart>
-              </ResponsiveContainer>
-            </div>
-          </FunnelPanel>
-        </div>
-
-        <div className="lg:col-span-6">
-          <FunnelPanel
-            title={isId ? "CME FedWatch · Probabilitas Suku Bunga Rapat FOMC (%)" : "CME FedWatch · FOMC Rate Probabilities (%)"}
-            stage="LOCAL"
-            glossaryKey="fedwatch"
-            beginnerSummary={
-              isId
-                ? "Hijau = peluang The Fed memangkas suku bunga (Ease), Abu/Biru = tahan (Hold), Merah = naik (Hike) berdasarkan harga kontrak futures resmi."
-                : "Green = Ease (cut) probability, Blue = Hold, Red = Hike implied by Fed Funds Futures."
-            }
-          >
-            {fedwatchMeetings.length > 0 ? (
-              <div className="h-56 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={fedwatchMeetings} margin={{ left: 0, right: 10 }}>
-                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="meeting" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                    <YAxis domain={[0, 100]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={38} />
-                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="ease" name="Ease / Cut (%)" stackId="fw" fill="#34d399" />
-                    <Bar dataKey="hold" name="Hold (%)" stackId="fw" fill="#60a5fa" />
-                    <Bar dataKey="hike" name="Hike (%)" stackId="fw" fill="#f87171" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="hairline-subtle flex h-56 items-center justify-center text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Menunggu snapshot FedWatch terbaru." : "Awaiting FedWatch snapshot."}
-              </div>
-            )}
-          </FunnelPanel>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <FunnelPanel
-            title={isId ? "Likuiditas Bersih The Fed (WALCL − TGA − RRP · Miliar USD)" : "Fed Net Liquidity (WALCL − TGA − RRP · $B)"}
-            stage="LOCAL"
-            glossaryKey="pillar_e"
-            asOfUtc={macroQuery.data?.asOfUtc}
-            beginnerSummary={
-              isId
-                ? "Garis emas adalah uang bersih yang benar-benar mengalir ke pasar (Neraca Fed dikurangi kas Departemen Keuangan TGA dan dana parkir RRP). Klik angka di bawah untuk histori tiap komponen."
-                : "Gold line tracks effective market liquidity (Fed Balance Sheet minus Treasury TGA minus Reverse Repo)."
-            }
-          >
-            {liquidityHistory.length > 1 && (
-              <div className="mb-3 h-52 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={liquidityHistory} margin={{ left: 4, right: 10 }}>
-                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={24} />
-                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} domain={["auto", "auto"]} />
-                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Area type="monotone" dataKey="net_liquidity_b" name="Net Liquidity ($B)" stroke="#d4b26a" fill="rgba(212, 178, 106, 0.16)" strokeWidth={2} />
-                    <Line type="monotone" dataKey="walcl_b" name="Fed WALCL ($B)" stroke="#60a5fa" strokeWidth={1.4} dot={false} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-            <div className="grid grid-cols-3 gap-2">
-              {liquiditySeries.map((s) => (
-                <button
-                  key={s.series_id}
-                  type="button"
-                  onClick={() => s.series_id && openSeriesProvenance(s.series_id)}
-                  className="hairline-subtle p-2 text-left transition-opacity hover:opacity-85"
-                >
-                  <div className="font-mono-num text-[10px]" style={{ color: "var(--accent-phi)" }}>
-                    {s.series_id?.replace(/^[^:]+:/, "")}
-                  </div>
-                  <div className="font-mono-num mt-0.5 text-sm font-semibold">
-                    {s.latest?.value !== undefined ? s.latest.value.toLocaleString("en-US", { maximumFractionDigits: 1 }) : "—"}
-                  </div>
-                  <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
-                    {s.latest?.ts ?? "—"}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </FunnelPanel>
-        </div>
-
-        <div className="lg:col-span-5">
-          <FunnelPanel
-            title={
-              isId
-                ? `Struktur Term Volatilitas (VIX9D · VIX · VIX3M)${volRatio.ratio !== null ? ` · Rasio ${volRatio.ratio}` : ""}`
-                : `Volatility Term Structure (VIX9D · VIX · VIX3M)${volRatio.ratio !== null ? ` · Ratio ${volRatio.ratio}` : ""}`
-            }
-            stage="LOCAL"
-            glossaryKey="pillar_f"
-            asOfUtc={macroQuery.data?.asOfUtc}
-            beginnerSummary={
-              isId
-                ? "Kurva menanjak (VIX9D < VIX < VIX3M = Contango) berarti pasar tenang. Jika VIX9D melompat di atas VIX (Backwardation, rasio ≥ 1.0), terjadi kepanikan jangka pendek."
-                : "Upward slope (Contango) signals calm hedging; inversion (VIX9D ≥ VIX, Backwardation) flags acute panic."
-            }
-            headerRight={
-              volRatio.state ? (
-                <span
-                  className="font-mono-num rounded-[3px] px-2 py-0.5 text-[10px] font-semibold"
-                  style={{
-                    background: "var(--bg-subtle)",
-                    color: volRatio.state === "BACKWARDATION" ? "var(--semantic-loss)" : "var(--semantic-profit)"
-                  }}
-                >
-                  {volRatio.state}
-                </span>
-              ) : undefined
-            }
-          >
-            {volCurve.length > 0 ? (
-              <div className="h-52 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={volCurve} margin={{ left: 2, right: 14 }}>
-                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="tenor" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} domain={["auto", "auto"]} />
-                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                    <Line type="monotone" dataKey="value" name="Implied Vol" stroke="#f87171" strokeWidth={2.4} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="hairline-subtle flex h-52 items-center justify-center text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Menunggu seri VIX term structure." : "Awaiting VIX term structure."}
-              </div>
-            )}
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {volCurve.map((v) => (
-                <button
-                  key={v.seriesId}
-                  type="button"
-                  onClick={() => openSeriesProvenance(v.seriesId)}
-                  className="hairline-subtle p-2 text-left text-xs hover:opacity-85"
-                >
-                  <div className="font-mono-num text-[10px]" style={{ color: "var(--accent-phi)" }}>{v.tenor}</div>
-                  <div className="font-mono-num font-semibold">{v.value.toFixed(2)}</div>
-                </button>
-              ))}
-            </div>
-          </FunnelPanel>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {pillarBars.map((p) => {
-          const meta = PILLAR_LABELS[p.block]
-          const zColor = p.z >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
-          return (
-            <FunnelPanel
-              key={p.block}
-              title={isId ? meta.id : meta.en}
-              stage="LOCAL"
-              glossaryKey={meta.glossary}
-              provenanceBlock={p.block}
-            >
-              <div className="flex items-baseline justify-between">
-                <span className="font-mono-num text-2xl font-semibold" style={{ color: zColor }}>
-                  {formatSigned(p.z, 3)}
-                </span>
-                <span
-                  className="font-mono-num rounded-[2px] px-2 py-0.5 text-[11px] font-semibold"
-                  style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}
-                >
-                  {p.state}
-                </span>
-              </div>
-              <div className="mt-1.5 font-mono-num text-[11px]" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Kontribusi ke Regime:" : "Regime contribution:"} {formatSigned(p.contrib, 3)}
-              </div>
-              <div className="hairline-subtle mt-2.5 space-y-1 p-2.5 text-xs leading-relaxed">
-                <div style={{ color: "var(--ink-primary)" }}>
-                  <strong>{isId ? "Kesimpulan: " : "Takeaway: "}</strong>
-                  {isId ? p.conclusion.verdictId : p.conclusion.verdictEn}
                 </div>
-                <div className="text-[11px]" style={{ color: "var(--accent-phi)" }}>
-                  {isId ? "Dampak aset: " : "Asset impact: "}
-                  {isId ? p.conclusion.impactId : p.conclusion.impactEn}
+                <div className="mt-1 text-xs font-semibold text-foreground">
+                  {isId ? ch.titleId : ch.titleEn}
                 </div>
-              </div>
-              {p.formula && (
-                <div
-                  className="mt-2 truncate font-mono-num text-[10px]"
-                  style={{ color: "var(--ink-muted)" }}
-                  title={p.formula}
-                >
-                  {p.formula}
+                <div className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-[var(--ink-muted)]">
+                  {isId ? ch.questionId : ch.questionEn}
                 </div>
-              )}
-              <button
-                type="button"
-                onClick={() => openPillarProvenance(p.block)}
-                className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium hover:opacity-80"
-                style={{ color: "var(--accent-phi)" }}
-              >
-                {isId ? "Telusuri Data Asli & Penjelasan L1→L4" : "Inspect Raw Series & L1→L4 Guide"}
-                <ArrowRight size={12} />
               </button>
-            </FunnelPanel>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>
+      </Card>
 
-      <FunnelPanel
-        title={
-          isId
-            ? `Lapisan 1 Corong · Seluruh Seri Makro Asli (${filteredSeries.length} seri)`
-            : `Funnel Stage 1 · Complete Raw Macro Series Directory (${filteredSeries.length} series)`
-        }
-        stage="RAW"
-        beginnerSummary={
-          isId
-            ? "Klik seri mana saja di bawah ini untuk membuka grafik historis lengkap, penjelasan artinya dari nol, pilihan vintage (cetakan awal vs revisi), dan tanggal fetch resminya."
-            : "Click any series below to open its full historical chart, plain-English meaning, vintage selector, and fetch provenance."
-        }
-        headerRight={
-          <div className="flex flex-wrap items-center gap-1.5">
-            {["ALL", "A", "B", "C", "D", "E", "F"].map((b) => (
-              <button
-                key={b}
-                type="button"
-                onClick={() => setBlockFilter(b)}
-                className="font-mono-num rounded-[4px] px-2 py-0.5 text-[11px]"
-                style={{
-                  background: blockFilter === b ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
-                  color: blockFilter === b ? "var(--accent-phi)" : "var(--ink-secondary)"
-                }}
+      {macroQuery.isLoading ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      ) : (
+        <BlurFade key={chapter}>
+          {chapter === "verdict" && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                <Card className="p-3">
+                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Regime Score</div>
+                  <div className="mt-1 text-xl font-semibold text-[var(--accent-phi)]">
+                    {typeof regime?.regime?.value === "number" ? (
+                      <NumberTicker value={regime.regime.value} decimalPlaces={3} signed />
+                    ) : (
+                      "—"
+                    )}
+                  </div>
+                  <Badge variant="phi" className="mt-1">
+                    {regime?.regime?.state ?? "—"}
+                  </Badge>
+                </Card>
+
+                <Card className="p-3">
+                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Dalio Quadrant</div>
+                  <div className="font-mono-num mt-1 truncate text-base font-semibold text-foreground">
+                    {regime?.quadrant?.current ?? "—"}
+                  </div>
+                  <div className="text-[10px] text-[var(--ink-muted)]">Growth × Infl Heat</div>
+                </Card>
+
+                <Card className="p-3">
+                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">US 10Y Nominal</div>
+                  <div className="mt-1 text-xl font-semibold text-foreground">
+                    {latest10Y !== null ? <NumberTicker value={latest10Y} decimalPlaces={2} suffix="%" /> : "—"}
+                  </div>
+                  <div className="text-[10px] text-[var(--ink-muted)]">FRED:DGS10</div>
+                </Card>
+
+                <Card className="p-3">
+                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">US 10Y Real (TIPS)</div>
+                  <div className="mt-1 text-xl font-semibold text-foreground">
+                    {latestReal10Y !== null ? (
+                      <NumberTicker value={latestReal10Y} decimalPlaces={2} suffix="%" />
+                    ) : (
+                      "—"
+                    )}
+                  </div>
+                  <div className="text-[10px] text-[var(--ink-muted)]">FRED:DFII10</div>
+                </Card>
+
+                <Card className="p-3">
+                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Fed Net Liquidity</div>
+                  <div className="mt-1 text-xl font-semibold text-foreground">
+                    {latestNetLiq !== null ? (
+                      <NumberTicker value={latestNetLiq} decimalPlaces={0} prefix="$" suffix="B" />
+                    ) : (
+                      "—"
+                    )}
+                  </div>
+                  <div className="text-[10px] text-[var(--ink-muted)]">WALCL − TGA − RRP</div>
+                </Card>
+
+                <Card className="p-3">
+                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">HY Credit OAS</div>
+                  <div className="mt-1 text-xl font-semibold text-foreground">
+                    {latestHyOas !== null ? <NumberTicker value={latestHyOas} decimalPlaces={2} suffix="%" /> : "—"}
+                  </div>
+                  <div className="text-[10px] text-[var(--ink-muted)]">FRED:BAMLH0A0HYM2</div>
+                </Card>
+              </div>
+
+              <FunnelPanel
+                title={
+                  isId
+                    ? `Kesimpulan Utama 6 Pilar Makro — ${masterConclusion.badgeId}`
+                    : `Master 6-Pillar Macro Verdict — ${masterConclusion.badgeEn}`
+                }
+                stage="MAIN"
+                glossaryKey="regime_score"
+                asOfUtc={macroQuery.data?.asOfUtc}
+                beginnerSummary={isId ? masterConclusion.summaryId : masterConclusion.summaryEn}
+                highlightBeam
               >
-                {b}
-              </button>
-            ))}
-            <input
-              value={seriesSearch}
-              onChange={(e) => setSeriesSearch(e.target.value)}
-              placeholder={isId ? "Filter seri..." : "Filter series..."}
-              className="rounded-[4px] px-2 py-0.5 text-xs outline-none"
-              style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", color: "var(--ink-primary)" }}
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+                  <div className="space-y-1.5 rounded-[4px] border border-border bg-secondary p-3 text-xs lg:col-span-4">
+                    <div className="font-mono-num text-[10px] font-semibold text-[var(--semantic-profit)] uppercase">
+                      ▲ {isId ? "Pilar Penopang (Tailwind)" : "Supporting Pillars (Tailwinds)"}
+                    </div>
+                    {masterConclusion.tailwinds.length > 0 ? (
+                      <ul className="font-mono-num space-y-1 text-[11px]">
+                        {masterConclusion.tailwinds.map((t) => (
+                          <li key={t}>• {t}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="text-[var(--ink-muted)]">
+                        {isId ? "Belum ada pilar pendorong kuat (> +0.35)." : "No strong positive pillar (> +0.35)."}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5 rounded-[4px] border border-border bg-secondary p-3 text-xs lg:col-span-4">
+                    <div className="font-mono-num text-[10px] font-semibold text-[var(--semantic-loss)] uppercase">
+                      ▼ {isId ? "Pilar Penghambat (Headwind)" : "Dragging Pillars (Headwinds)"}
+                    </div>
+                    {masterConclusion.headwinds.length > 0 ? (
+                      <ul className="font-mono-num space-y-1 text-[11px]">
+                        {masterConclusion.headwinds.map((h) => (
+                          <li key={h}>• {h}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="text-[var(--ink-muted)]">
+                        {isId ? "Tidak ada pilar penekan berat (< −0.35)." : "No heavy dragging pillar (< −0.35)."}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5 rounded-[4px] border border-border bg-secondary p-3 text-xs lg:col-span-4">
+                    <div className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
+                      ◆ {isId ? "Implikasi Praktis Untuk Trader" : "Practical Positioning Implication"}
+                    </div>
+                    <p className="leading-relaxed text-[var(--ink-secondary)]">
+                      {isId ? masterConclusion.allocationId : masterConclusion.allocationEn}
+                    </p>
+                  </div>
+                </div>
+
+                {regime?.identity_checks && regime.identity_checks.length > 0 && (
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    {regime.identity_checks.map((chk) => (
+                      <div
+                        key={chk.id}
+                        className="flex items-start gap-2 rounded-[4px] border border-border bg-secondary p-2.5 text-[11px]"
+                      >
+                        {chk.status === "OK" ? (
+                          <CheckCircle size={15} className="mt-0.5 shrink-0 text-[var(--semantic-profit)]" />
+                        ) : (
+                          <WarningCircle size={15} className="mt-0.5 shrink-0 text-[var(--semantic-warn)]" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-foreground">{chk.label}</div>
+                          <div className="font-mono-num truncate text-[10px] text-[var(--ink-muted)]" title={chk.detail}>
+                            {chk.detail}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </FunnelPanel>
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="lg:col-span-4">
+                  <FunnelPanel
+                    title={isId ? "Kontribusi 6 Pilar (Z-Score)" : "6-Pillar Breakdown (Z-Score)"}
+                    stage="MAIN"
+                    glossaryKey="regime_score"
+                    beginnerSummary={
+                      isId
+                        ? "Hijau mendorong RISK-ON; merah menarik ke RISK-OFF."
+                        : "Green pushes RISK-ON; red pulls RISK-OFF."
+                    }
+                  >
+                    <div className="h-56 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={pillarBars} layout="vertical" margin={{ left: 4, right: 16 }}>
+                          <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                          <XAxis type="number" domain={[-2.5, 2.5]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                          <YAxis type="category" dataKey="block" tick={{ fill: "var(--ink-primary)", fontSize: 11 }} width={24} />
+                          <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
+                          <ReferenceLine x={0} stroke="var(--border-strong)" />
+                          <Bar dataKey="z" name="Pillar Z-Score" radius={[2, 2, 2, 2]}>
+                            {pillarBars.map((entry) => (
+                              <Cell
+                                key={entry.block}
+                                fill={entry.z >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"}
+                              />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </FunnelPanel>
+                </div>
+
+                <div className="lg:col-span-4">
+                  <FunnelPanel
+                    title={isId ? "Tren Historis Regime Score" : "Historical Regime Timeline"}
+                    stage="MAIN"
+                    glossaryKey="regime_score"
+                    beginnerSummary={
+                      isId
+                        ? "Melihat apakah kompas makro sedang membaik atau memburuk selama 12 bulan terakhir."
+                        : "Tracks multi-month regime trajectory across +0.5 / −0.5 bands."
+                    }
+                  >
+                    {regime?.history && regime.history.length > 1 ? (
+                      <div className="h-56 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart data={[...regime.history]} margin={{ left: 0, right: 12 }}>
+                            <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                            <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={28} />
+                            <YAxis domain={[-2, 2]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={34} />
+                            <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                            <ReferenceLine y={0.5} stroke="var(--semantic-profit)" strokeDasharray="3 3" />
+                            <ReferenceLine y={0} stroke="var(--border-strong)" />
+                            <ReferenceLine y={-0.5} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
+                            <Area
+                              type="monotone"
+                              dataKey="regime_score"
+                              name="Regime Score"
+                              stroke="#d4b26a"
+                              fill="rgba(212, 178, 106, 0.16)"
+                              strokeWidth={2}
+                              connectNulls
+                            />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="hairline-subtle flex h-56 items-center justify-center text-xs text-[var(--ink-muted)]">
+                        Awaiting regime history
+                      </div>
+                    )}
+                  </FunnelPanel>
+                </div>
+
+                <div className="lg:col-span-4">
+                  <FunnelPanel
+                    title={`Dalio 2×2 (${regime?.quadrant?.current ?? "LIVE"})`}
+                    stage="MAIN"
+                    glossaryKey="dalio_quadrant"
+                    beginnerSummary={
+                      isId
+                        ? "Kanan-Bawah = Goldilocks; Kanan-Atas = Reflation; Kiri-Atas = Stagflation; Kiri-Bawah = Deflation."
+                        : "Bottom-Right = Goldilocks; Top-Right = Reflation; Top-Left = Stagflation; Bottom-Left = Deflation."
+                    }
+                  >
+                    <div className="h-56 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ScatterChart margin={{ left: 4, right: 14, top: 8, bottom: 8 }}>
+                          <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                          <XAxis type="number" dataKey="x" name="Growth Z" domain={[-2.5, 2.5]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                          <YAxis type="number" dataKey="y" name="Infl Heat" domain={[-2.5, 2.5]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={34} />
+                          <ReferenceLine x={0} stroke="var(--border-strong)" />
+                          <ReferenceLine y={0} stroke="var(--border-strong)" />
+                          <Tooltip
+                            cursor={RECHARTS_LINE_CURSOR}
+                            content={({ active, payload }) => {
+                              if (!active || !payload || payload.length === 0) return null
+                              const d = payload[0]?.payload as (typeof quadrantPoints)[number] | undefined
+                              if (!d) return null
+                              return (
+                                <ChartTooltip
+                                  active
+                                  label={`${d.label} · ${d.quadrant}`}
+                                  payload={[
+                                    { name: "Growth Z (D)", value: d.x, color: "#34d399" },
+                                    { name: "Inflation Heat (−C)", value: d.y, color: "#f87171" }
+                                  ]}
+                                />
+                              )
+                            }}
+                          />
+                          <Scatter name="12M Trail" data={quadrantPoints} fill="#d4b26a" line={{ stroke: "var(--accent-phi)", strokeWidth: 1.5 }} />
+                        </ScatterChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </FunnelPanel>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {pillarBars.map((p) => {
+                  const meta = PILLAR_LABELS[p.block]
+                  const zColor = p.z >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+                  return (
+                    <FunnelPanel
+                      key={p.block}
+                      title={isId ? meta.id : meta.en}
+                      stage="LOCAL"
+                      glossaryKey={meta.glossary}
+                      provenanceBlock={p.block}
+                    >
+                      <div className="space-y-2 text-xs">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-mono-num text-xl font-semibold" style={{ color: zColor }}>
+                            {formatSigned(p.z, 2)}
+                          </span>
+                          <Badge variant={p.z >= 0 ? "profit" : "loss"}>
+                            {isId ? p.conclusion.verdictId : p.conclusion.verdictEn}
+                          </Badge>
+                        </div>
+                        <p className="leading-relaxed text-[var(--ink-secondary)]">
+                          {isId ? p.conclusion.impactId : p.conclusion.impactEn}
+                        </p>
+                        <div className="flex items-center justify-between pt-1">
+                          <span className="font-mono-num truncate text-[10px] text-[var(--ink-muted)]">
+                            {p.formula || p.state}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            className="text-[var(--accent-phi)]"
+                            onClick={() => openPillarProvenance(p.block)}
+                          >
+                            {isId ? "Audit L1→L4" : "Audit L1→L4"}
+                            <ArrowRight size={11} />
+                          </Button>
+                        </div>
+                      </div>
+                    </FunnelPanel>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {chapter === "rates" && (
+            <MacroPolicyRatesChapter
+              isId={isId}
+              asOfUtc={macroQuery.data?.asOfUtc}
+              nominalCurve={nominalCurve}
+              realAndSpreads={realAndSpreads}
+              fedwatchMeetings={fedwatchMeetings}
+              bundles={macroQuery.data?.seriesBundles}
+              deepBundles={macroQuery.data?.deepBundles}
             />
-          </div>
-        }
-      >
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredSeries.slice(0, 120).map((s) => (
-            <button
-              key={s.seriesId}
-              type="button"
-              onClick={() => openSeriesProvenance(s.seriesId)}
-              className="hairline-subtle flex items-center justify-between p-2.5 text-left text-xs transition-opacity hover:opacity-85"
+          )}
+
+          {chapter === "economy" && (
+            <MacroInflationGrowthChapter
+              isId={isId}
+              asOfUtc={macroQuery.data?.asOfUtc}
+              bundles={macroQuery.data?.seriesBundles}
+              deepBundles={macroQuery.data?.deepBundles}
+            />
+          )}
+
+          {chapter === "liquidity" && (
+            <MacroLiquidityFiscalChapter
+              isId={isId}
+              asOfUtc={macroQuery.data?.asOfUtc}
+              liquiditySeries={liquiditySeries}
+              liquidityHistory={liquidityHistory}
+              bundles={macroQuery.data?.seriesBundles}
+              deepBundles={macroQuery.data?.deepBundles}
+              somaRaw={macroQuery.data?.raw?.soma ?? []}
+              fiscalRaw={macroQuery.data?.raw?.fiscal ?? []}
+            />
+          )}
+
+          {chapter === "risk" && (
+            <MacroCreditGeoChapter
+              isId={isId}
+              asOfUtc={macroQuery.data?.asOfUtc}
+              volCurve={volCurve}
+              volRatio={volRatio}
+              dollarHistory={regime?.dollar_smile?.history ?? []}
+              dollarLatest={regime?.dollar_smile?.latest}
+              bundles={macroQuery.data?.seriesBundles}
+            />
+          )}
+
+          {chapter === "registry" && (
+            <FunnelPanel
+              title={
+                isId
+                  ? `Direktori Seri Makro Lengkap (${filteredSeries.length} / ${macroQuery.data?.seriesMeta.length ?? 0} seri)`
+                  : `Complete Macro Series Registry (${filteredSeries.length} / ${macroQuery.data?.seriesMeta.length ?? 0} series)`
+              }
+              stage="RAW"
+              beginnerSummary={
+                isId
+                  ? "Klik seri mana saja untuk membuka laci L1–L4 (data asli, grafik histori vintage, rumus z-score, dan panduan baca pemula)."
+                  : "Click any series to open its full L1–L4 provenance drawer with raw observations and vintage history."
+              }
+              headerRight={
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Tabs value={blockFilter} onValueChange={setBlockFilter}>
+                    <TabsList className="h-6">
+                      {["ALL", "A", "B", "C", "D", "E", "F", "H"].map((blk) => (
+                        <TabsTrigger key={blk} value={blk} className="font-mono-num h-5 px-2 text-[10px]">
+                          {blk}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  </Tabs>
+                  <Input
+                    value={seriesSearch}
+                    onChange={(e) => setSeriesSearch(e.target.value)}
+                    placeholder={isId ? "Cari seri..." : "Search series..."}
+                    className="h-6 w-40 text-xs"
+                  />
+                </div>
+              }
             >
-              <div className="min-w-0">
-                <div className="font-mono-num truncate font-semibold" style={{ color: "var(--accent-phi)" }}>
-                  {s.seriesId}
-                </div>
-                <div className="truncate text-[11px]" style={{ color: "var(--ink-secondary)" }}>
-                  {s.name}
-                </div>
+              <div className="max-h-[540px] overflow-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border text-[var(--ink-muted)]">
+                      <th className="py-1.5 pr-3">Series ID</th>
+                      <th className="py-1.5 pr-3">{isId ? "Nama & Penjelasan Pemula" : "Name & Plain Guide"}</th>
+                      <th className="py-1.5 pr-3">Block</th>
+                      <th className="py-1.5 pr-3">Freq</th>
+                      <th className="py-1.5 pr-3">Unit</th>
+                      <th className="py-1.5">Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredSeries.slice(0, 120).map((s) => {
+                      const edu = getSeriesBeginnerGuide(s.seriesId, {
+                        name: s.name,
+                        block: s.block,
+                        unit: s.unit,
+                        freq: s.freq
+                      })
+                      return (
+                        <tr
+                          key={s.seriesId}
+                          onClick={() => openSeriesProvenance(s.seriesId)}
+                          className="cursor-pointer border-b border-border/60 transition-colors hover:bg-secondary/60"
+                        >
+                          <td className="font-mono-num py-2 pr-3 font-medium text-[var(--accent-phi)]">
+                            {s.seriesId}
+                          </td>
+                          <td className="py-2 pr-3">
+                            <div className="font-medium text-foreground">{s.name}</div>
+                            <div className="text-[11px] text-[var(--ink-muted)]">
+                              {isId ? edu.explainsId : edu.explainsEn}
+                            </div>
+                          </td>
+                          <td className="py-2 pr-3">
+                            <Badge variant="outline">{s.block || "—"}</Badge>
+                          </td>
+                          <td className="font-mono-num py-2 pr-3">{s.freq}</td>
+                          <td className="font-mono-num py-2 pr-3 text-[var(--ink-muted)]">{s.unit}</td>
+                          <td className="font-mono-num py-2 text-[var(--ink-secondary)]">{s.primarySource}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
               </div>
-              <span className="font-mono-num ml-2 shrink-0 text-[10px]" style={{ color: "var(--ink-muted)" }}>
-                [{s.block}] {s.freq}
+            </FunnelPanel>
+          )}
+        </BlurFade>
+      )}
+
+      <Card className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+        <div>
+          {prevChapter ? (
+            <Button variant="outline" size="sm" onClick={() => setChapter(prevChapter.id)}>
+              <ArrowLeft size={13} />
+              <span>
+                0{prevChapter.step} · {isId ? prevChapter.titleId : prevChapter.titleEn}
               </span>
-            </button>
-          ))}
+            </Button>
+          ) : (
+            <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+              0{activeChapterMeta.step} / 0{CHAPTERS.length}
+            </span>
+          )}
         </div>
-      </FunnelPanel>
+
+        <span className="hidden text-xs text-[var(--ink-secondary)] sm:inline">
+          {isId ? activeChapterMeta.questionId : activeChapterMeta.questionEn}
+        </span>
+
+        <div>
+          {nextChapter ? (
+            <Button variant="phi" size="sm" onClick={() => setChapter(nextChapter.id)}>
+              <span>
+                {isId ? "Lanjut: " : "Next: "}0{nextChapter.step} ·{" "}
+                {isId ? nextChapter.titleId : nextChapter.titleEn}
+              </span>
+              <ArrowRight size={13} />
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={() => setChapter("verdict")}>
+              {isId ? "Kembali ke 01 · Kompas Utama" : "Back to 01 · Master Verdict"}
+            </Button>
+          )}
+        </div>
+      </Card>
     </div>
   )
 }

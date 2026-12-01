@@ -4,6 +4,10 @@ import { ArrowSquareOut, LockKey } from "@phosphor-icons/react"
 import { TerminalProvider, useTerminal } from "@/context/TerminalContext"
 import { ApiError, watchApi } from "@/lib/api"
 import { useWatchStream } from "@/hooks/useWatchStream"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { Card, CardContent } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { BlurFade } from "@/components/magicui/blur-fade"
 import { TopCommandBar } from "@/components/TopCommandBar"
 import { CommandPalette } from "@/components/CommandPalette"
 import { GlossaryModal } from "@/components/funnel/GlossaryModal"
@@ -34,29 +38,29 @@ function TerminalShell() {
   if (bootstrapQuery.error instanceof ApiError && bootstrapQuery.error.status === 401) {
     return (
       <main className="flex min-h-screen items-center justify-center p-6">
-        <div className="hairline-panel w-full max-w-md space-y-4 p-6 text-center">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[6px]" style={{ background: "var(--accent-phi-soft)", color: "var(--accent-phi)" }}>
-            <LockKey size={20} />
-          </div>
-          <div>
-            <div className="font-display text-2xl font-semibold" style={{ color: "var(--accent-phi)" }}>
-              ΦARK WATCH
+        <Card className="w-full max-w-md text-center">
+          <CardContent className="space-y-4 p-6">
+            <div className="mx-auto flex size-10 items-center justify-center rounded-[6px] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]">
+              <LockKey size={20} />
             </div>
-            <p className="mt-1 text-sm" style={{ color: "var(--ink-secondary)" }}>
-              {locale === "id"
-                ? "Masuk terlebih dahulu dengan akun komunitas ΦARK untuk mengakses Institutional Quant Terminal."
-                : "Sign in with your ΦARK community account to access the Institutional Quant Terminal."}
-            </p>
-          </div>
-          <a
-            href="https://ark.srikresna.tech/auth/login"
-            className="inline-flex items-center justify-center gap-1.5 rounded-[4px] px-4 py-2 text-sm font-semibold"
-            style={{ background: "var(--accent-phi)", color: "#0a0a0b" }}
-          >
-            {locale === "id" ? "Login via ΦARK SSO" : "Sign in via ΦARK SSO"}
-            <ArrowSquareOut size={15} />
-          </a>
-        </div>
+            <div>
+              <div className="font-display text-2xl font-semibold text-[var(--accent-phi)]">
+                ΦARK WATCH
+              </div>
+              <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+                {locale === "id"
+                  ? "Masuk terlebih dahulu dengan akun komunitas ΦARK untuk mengakses Institutional Quant Terminal."
+                  : "Sign in with your ΦARK community account to access the Institutional Quant Terminal."}
+              </p>
+            </div>
+            <Button variant="phi" size="lg" asChild>
+              <a href="https://ark.srikresna.tech/auth/login">
+                {locale === "id" ? "Login via ΦARK SSO" : "Sign in via ΦARK SSO"}
+                <ArrowSquareOut size={15} />
+              </a>
+            </Button>
+          </CardContent>
+        </Card>
       </main>
     )
   }
@@ -75,33 +79,39 @@ function TerminalShell() {
   const availableSymbols = bootstrapQuery.data?.availableSymbols ?? []
 
   return (
-    <div className="min-h-screen">
-      <TopCommandBar
-        regimeScore={regimePayload?.regime?.value ?? null}
-        regimeState={regimePayload?.regime?.state ?? null}
-        sseConnected={connected}
-        lastSyncUtc={latestSync}
-      />
+    <TooltipProvider>
+      <div className="min-h-screen">
+        <TopCommandBar
+          regimeScore={regimePayload?.regime?.value ?? null}
+          regimeState={regimePayload?.regime?.state ?? null}
+          sseConnected={connected}
+          lastSyncUtc={latestSync}
+        />
 
-      <main className="mx-auto max-w-[1680px] p-4">
-        {workspace === "DESK" && <DeskWorkspace availableSymbols={availableSymbols} />}
-        {workspace === "MACRO" && <MacroWorkspace />}
-        {workspace === "FLOW" && <FlowWorkspace />}
-        {workspace === "INTEL" && <IntelWorkspace />}
-        {workspace === "AUDIT" && <AuditWorkspace />}
-      </main>
+        <main className="mx-auto max-w-[1680px] p-3 sm:p-4">
+          <BlurFade key={workspace}>
+            {workspace === "DESK" && (
+              <DeskWorkspace
+                availableSymbols={availableSymbols}
+                sentimentRadars={bootstrapQuery.data?.sentimentRadars ?? null}
+              />
+            )}
+            {workspace === "MACRO" && <MacroWorkspace />}
+            {workspace === "FLOW" && <FlowWorkspace />}
+            {workspace === "INTEL" && <IntelWorkspace />}
+            {workspace === "AUDIT" && <AuditWorkspace />}
+          </BlurFade>
+        </main>
 
-      <footer
-        className="mx-auto mt-6 max-w-[1680px] px-4 py-4 text-[11px]"
-        style={{ borderTop: "1px solid var(--border-subtle)", color: "var(--ink-muted)" }}
-      >
-        ΦARK WATCH · Glass-Box Quantitative Intelligence · Educational &amp; analytical tool only, not financial advice.
-      </footer>
+        <footer className="mx-auto mt-6 max-w-[1680px] border-t border-border px-4 py-4 text-[11px] text-[var(--ink-muted)]">
+          ΦARK WATCH · Glass-Box Quantitative Intelligence · Educational &amp; analytical tool only, not financial advice.
+        </footer>
 
-      <CommandPalette symbols={availableSymbols} />
-      <GlossaryModal />
-      <ProvenanceDrawer />
-    </div>
+        <CommandPalette symbols={availableSymbols} />
+        <GlossaryModal />
+        <ProvenanceDrawer />
+      </div>
+    </TooltipProvider>
   )
 }
 
