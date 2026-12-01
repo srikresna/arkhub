@@ -1,10 +1,43 @@
+import fs from "node:fs"
 import path from "node:path"
-import { defineConfig } from "vite"
+import { defineConfig, type Plugin } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 
+const proxyTarget = process.env.VITE_API_PROXY || "http://localhost:3001"
+const localImpactFile = process.env.VITE_LOCAL_IMPACT_FILE || ""
+
+function localImpactDevPlugin(): Plugin {
+  return {
+    name: "local-impact-dev",
+    configureServer(server) {
+      if (!localImpactFile) return
+      server.middlewares.use((req, res, next) => {
+        if (req.method === "GET" && req.url?.startsWith("/api/watch/impact")) {
+          try {
+            const raw = fs.readFileSync(localImpactFile, "utf-8")
+            const parsed = JSON.parse(raw)
+            res.setHeader("Content-Type", "application/json")
+            res.end(
+              JSON.stringify({
+                impact: parsed,
+                asOfUtc: parsed?.built_at_utc ?? null
+              })
+            )
+            return
+          } catch {
+            next()
+            return
+          }
+        }
+        next()
+      })
+    }
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), localImpactDevPlugin()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src")
@@ -15,7 +48,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           "vendor-react": ["react", "react-dom", "@tanstack/react-query"],
-          "vendor-lwc": ["lightweight-charts"],
           "vendor-recharts": ["recharts"],
           "vendor-icons": ["@phosphor-icons/react"]
         }
@@ -26,8 +58,19 @@ export default defineConfig({
     port: 5174,
     proxy: {
       "/api": {
-        target: "http://localhost:3001",
-        changeOrigin: true
+        target: proxyTarget,
+        changeOrigin: true,
+        secure: false,
+        cookieDomainRewrite: "localhost",
+        cookiePathRewrite: "/",
+        configure(proxy) {
+          proxy.on("proxyReq", (proxyReq) => {
+            if (proxyTarget.startsWith("https://")) {
+              proxyReq.setHeader("origin", proxyTarget)
+              proxyReq.setHeader("referer", `${proxyTarget}/`)
+            }
+          })
+        }
       }
     }
   }
