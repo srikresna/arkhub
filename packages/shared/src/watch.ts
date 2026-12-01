@@ -15,7 +15,7 @@ export type WatchRealtimeSymbol = (typeof WATCH_REALTIME_SYMBOLS)[number]
 
 export type WatchUiMode = "beginner" | "quant"
 export type WatchTimezone = "WIB" | "ET" | "UTC"
-export type WatchCandleInterval = "5m" | "1d"
+export type WatchCandleInterval = "1m" | "5m" | "15m" | "30m" | "1h" | "4h" | "1d" | "1w"
 export type WatchSyncStatus = "ok" | "degraded" | "error"
 
 export type WatchDomainName =

@@ -404,6 +404,84 @@ export function getWatchPillarLineage(block: string) {
   }).pipe(Effect.withSpan("watch.getPillarLineage"))
 }
 
+const RESAMPLE_SOURCE: Readonly<
+  Record<WatchCandleInterval, { readonly base: "1m" | "5m" | "1d"; readonly multiplier: number; readonly bucketSec: number | "week" }>
+> = {
+  "1m": { base: "1m", multiplier: 1, bucketSec: 60 },
+  "5m": { base: "5m", multiplier: 1, bucketSec: 300 },
+  "15m": { base: "5m", multiplier: 3, bucketSec: 900 },
+  "30m": { base: "5m", multiplier: 6, bucketSec: 1800 },
+  "1h": { base: "5m", multiplier: 12, bucketSec: 3600 },
+  "4h": { base: "5m", multiplier: 48, bucketSec: 14400 },
+  "1d": { base: "1d", multiplier: 1, bucketSec: 86400 },
+  "1w": { base: "1d", multiplier: 7, bucketSec: "week" }
+}
+
+interface ResampleableCandle {
+  readonly symbol: string
+  readonly interval: string
+  readonly barTsUtc: string
+  readonly open: number
+  readonly high: number
+  readonly low: number
+  readonly close: number
+  readonly volume: number | null
+  readonly source: string
+}
+
+function weekStartIso(ms: number): string {
+  const d = new Date(ms)
+  const day = d.getUTCDay()
+  const diffToMon = day === 0 ? 6 : day - 1
+  const monday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - diffToMon)
+  return new Date(monday).toISOString()
+}
+
+export function resampleCandles<T extends ResampleableCandle>(
+  ascRows: readonly T[],
+  targetInterval: WatchCandleInterval
+): ResampleableCandle[] {
+  const spec = RESAMPLE_SOURCE[targetInterval]
+  if (spec.multiplier === 1) {
+    return ascRows.map((r) => ({ ...r, interval: targetInterval }))
+  }
+  const buckets = new Map<string, ResampleableCandle>()
+  for (const r of ascRows) {
+    const ms = new Date(r.barTsUtc).getTime()
+    if (!Number.isFinite(ms)) continue
+    const bucketIso =
+      spec.bucketSec === "week"
+        ? weekStartIso(ms)
+        : new Date(Math.floor(ms / 1000 / spec.bucketSec) * spec.bucketSec * 1000).toISOString()
+    const existing = buckets.get(bucketIso)
+    if (!existing) {
+      buckets.set(bucketIso, {
+        symbol: r.symbol,
+        interval: targetInterval,
+        barTsUtc: bucketIso,
+        open: r.open,
+        high: r.high,
+        low: r.low,
+        close: r.close,
+        volume: r.volume,
+        source: r.source
+      })
+    } else {
+      buckets.set(bucketIso, {
+        ...existing,
+        high: Math.max(existing.high, r.high),
+        low: Math.min(existing.low, r.low),
+        close: r.close,
+        volume:
+          existing.volume !== null || r.volume !== null
+            ? (existing.volume ?? 0) + (r.volume ?? 0)
+            : null
+      })
+    }
+  }
+  return Array.from(buckets.values()).sort((a, b) => a.barTsUtc.localeCompare(b.barTsUtc))
+}
+
 export function getWatchCandles(
   symbol: string,
   interval: WatchCandleInterval,
@@ -413,18 +491,23 @@ export function getWatchCandles(
   return Effect.gen(function* () {
     const dbService = yield* DbService
     const sym = symbol.trim().toUpperCase()
-    const safeLimit = Math.max(10, Math.min(3000, limit))
+    const safeLimit = Math.max(10, Math.min(1500, limit))
+    const spec = RESAMPLE_SOURCE[interval] ?? RESAMPLE_SOURCE["5m"]
+    const rawFetchLimit = Math.min(12000, safeLimit * spec.multiplier + spec.multiplier)
+
     const rows = yield* dbService.query(
       (db) =>
         db
           .select()
           .from(watchCandles)
-          .where(and(eq(watchCandles.symbol, sym), eq(watchCandles.interval, interval)))
+          .where(and(eq(watchCandles.symbol, sym), eq(watchCandles.interval, spec.base)))
           .orderBy(desc(watchCandles.barTsUtc))
-          .limit(safeLimit),
+          .limit(rawFetchLimit),
       "getWatchCandles"
     )
-    const ascRows = [...rows].reverse().map((r) => {
+    const ascBase = [...rows].reverse()
+    const resampled = resampleCandles(ascBase, interval).slice(-safeLimit)
+    const ascRows = resampled.map((r) => {
       if (offset === 0) return r
       return {
         ...r,

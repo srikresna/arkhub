@@ -77,12 +77,29 @@ function formatChartEpoch(time: Time, tz: WatchTimezone, tickType?: TickMarkType
   return `${str} ${tz}`
 }
 
+const INTERVAL_SECONDS: Readonly<Record<WatchCandleInterval, number>> = {
+  "1m": 60,
+  "5m": 300,
+  "15m": 900,
+  "30m": 1800,
+  "1h": 3600,
+  "4h": 14400,
+  "1d": 86400,
+  "1w": 604800
+}
+
 function bucketSec(tsUtc: string, interval: WatchCandleInterval): number | null {
   const ms = new Date(tsUtc).getTime()
   if (!Number.isFinite(ms)) return null
+  if (interval === "1w") {
+    const d = new Date(ms)
+    const day = d.getUTCDay()
+    const diffToMon = day === 0 ? 6 : day - 1
+    return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - diffToMon) / 1000)
+  }
   const sec = Math.floor(ms / 1000)
-  if (interval === "1d") return sec - (sec % 86400)
-  return sec - (sec % 300)
+  const step = INTERVAL_SECONDS[interval] ?? 300
+  return sec - (sec % step)
 }
 
 export function QuantChart({

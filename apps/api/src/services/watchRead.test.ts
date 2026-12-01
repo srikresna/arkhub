@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { computeSignalAccountability, isRealtimeSymbol, roundPrice } from "./watchRead"
+import { computeSignalAccountability, isRealtimeSymbol, resampleCandles, roundPrice } from "./watchRead"
 import { getWatchGlossaryList, WATCH_GLOSSARY } from "@phark/shared"
 
 describe("watchRead domain helpers", () => {
@@ -34,6 +34,26 @@ describe("watchRead domain helpers", () => {
     expect(metrics.totalR).toBe(1)
     expect(metrics.equityCurve.length).toBe(2)
     expect(metrics.equityCurve[1]?.cumR).toBe(1)
+  })
+
+  test("resamples 5m bars into accurate 15m OHLCV bars", () => {
+    const out = resampleCandles(
+      [
+        { symbol: "XAUUSD", interval: "5m", barTsUtc: "2026-12-01T01:00:00Z", open: 3600, high: 3605, low: 3598, close: 3602, volume: 10, source: "FMP" },
+        { symbol: "XAUUSD", interval: "5m", barTsUtc: "2026-12-01T01:05:00Z", open: 3602, high: 3610, low: 3601, close: 3608, volume: 20, source: "FMP" },
+        { symbol: "XAUUSD", interval: "5m", barTsUtc: "2026-12-01T01:10:00Z", open: 3608, high: 3609, low: 3595, close: 3604, volume: 15, source: "FMP" },
+        { symbol: "XAUUSD", interval: "5m", barTsUtc: "2026-12-01T01:15:00Z", open: 3604, high: 3607, low: 3603, close: 3606, volume: 8, source: "FMP" }
+      ],
+      "15m"
+    )
+    expect(out.length).toBe(2)
+    expect(out[0]?.open).toBe(3600)
+    expect(out[0]?.high).toBe(3610)
+    expect(out[0]?.low).toBe(3595)
+    expect(out[0]?.close).toBe(3604)
+    expect(out[0]?.volume).toBe(45)
+    expect(out[1]?.open).toBe(3604)
+    expect(out[1]?.close).toBe(3606)
   })
 })
 

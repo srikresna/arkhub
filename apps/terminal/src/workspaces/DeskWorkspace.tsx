@@ -1,14 +1,17 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowSquareOut, SlidersHorizontal, WarningCircle } from "@phosphor-icons/react"
+import { SlidersHorizontal } from "@phosphor-icons/react"
 import type { WatchCandleInterval, WatchLiveQuote } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
-import { formatPrice, formatSigned } from "@/lib/format"
+import { formatPrice } from "@/lib/format"
 import { useLiveQuotes } from "@/lib/liveQuotesStore"
 import { useCryptoWsQuote } from "@/hooks/useCryptoWsQuote"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { QuantChart, type ChartPriceOverlay } from "@/components/charts/QuantChart"
+import { PlaybookPanel } from "./desk/PlaybookPanel"
+
+const TIMEFRAMES: readonly WatchCandleInterval[] = ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"]
 
 interface DeskWorkspaceProps {
   readonly availableSymbols: readonly { readonly symbol: string; readonly isRealtimePlaybook: boolean }[]
@@ -204,7 +207,7 @@ export function DeskWorkspace({ availableSymbols }: DeskWorkspaceProps) {
                   ● {activeLiveTick.source === "BINANCE_WS" ? "LIVE WS" : "LIVE 10s"}
                 </span>
               )}
-              {(["5m", "1d"] as const).map((iv) => (
+              {TIMEFRAMES.map((iv) => (
                 <button
                   key={iv}
                   type="button"
@@ -329,121 +332,16 @@ export function DeskWorkspace({ availableSymbols }: DeskWorkspaceProps) {
       </div>
 
       <div className="space-y-4 xl:col-span-4">
-        <FunnelPanel
-          title={isId ? `Playbook Eksekusi · ${activeSymbol}` : `Execution Playbook · ${activeSymbol}`}
-          stage="MAIN"
+        <PlaybookPanel
+          symbol={activeSymbol}
+          isRealtimePlaybook={Boolean(assetQuery.data?.isRealtimePlaybook)}
           asOfUtc={assetQuery.data?.playbookAsOfUtc}
-          beginnerSummary={
-            isId
-              ? "Playbook hanya aktif untuk aset ber-feed realtime agar harga pemicu, SL, dan TP sesuai pasar sekarang."
-              : "Playbook scenarios run exclusively on realtime-fed instruments so triggers and stops match live markets."
-          }
-          rawContent={
-            playbookData ? (
-              <pre
-                className="font-mono-num max-h-96 overflow-auto rounded-[4px] p-3 text-[11px]"
-                style={{ background: "var(--bg-subtle)", color: "var(--ink-secondary)" }}
-              >
-                {JSON.stringify(playbookData, null, 2)}
-              </pre>
-            ) : undefined
-          }
-        >
-          {!assetQuery.data?.isRealtimePlaybook ? (
-            <div className="hairline-subtle flex items-start gap-2.5 p-3 text-xs leading-relaxed">
-              <WarningCircle size={18} className="mt-0.5 shrink-0" style={{ color: "var(--semantic-warn)" }} />
-              <div>
-                <div className="font-semibold">
-                  {isId ? "Playbook dinonaktifkan untuk feed delayed 10 menit" : "Playbook disabled on 10m delayed CME feed"}
-                </div>
-                <p className="mt-1" style={{ color: "var(--ink-secondary)" }}>
-                  {isId
-                    ? `${activeSymbol} tetap tersedia untuk chart konteks, level sesi, COT, dan Futures Flow. Pilih aset realtime (XAUUSD, XAGUSD, EURUSD, GBPUSD, USDJPY, BTCUSD, ETHUSD, CL1, BZ1, HG1) untuk skenario eksekusi.`
-                    : `${activeSymbol} remains available for context levels, COT, and Futures Flow. Select a realtime instrument for live Playbook setups.`}
-                </p>
-              </div>
-            </div>
-          ) : assetQuery.data.signals.length === 0 ? (
-            <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
-              {isId ? "Belum ada skenario Playbook tersinkronisasi untuk simbol ini." : "No synced Playbook scenarios yet."}
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {assetQuery.data.signals.slice(0, 6).map((sig) => {
-                const isLong = sig.direction === "LONG"
-                const dirColor = isLong ? "var(--semantic-profit)" : "var(--semantic-loss)"
-                const journalUrl = `https://ark.srikresna.tech/journal/new?symbol=${encodeURIComponent(sig.symbol)}&direction=${encodeURIComponent(sig.direction.toLowerCase())}`
-                return (
-                  <article key={sig.signalId} className="hairline-subtle space-y-2 p-3 text-xs">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono-num font-semibold" style={{ color: dirColor }}>
-                            {isLong ? "↗ LONG" : "↘ SHORT"}
-                          </span>
-                          <span className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
-                            [{sig.horizon}]
-                          </span>
-                        </div>
-                        <div className="mt-0.5 font-medium">{sig.scenarioName}</div>
-                      </div>
-                      <span
-                        className="font-mono-num rounded-[2px] px-1.5 py-0.5 text-[10px] font-semibold"
-                        style={{
-                          background: "var(--bg-surface)",
-                          border: "1px solid var(--border-subtle)"
-                        }}
-                      >
-                        {sig.status}
-                      </span>
-                    </div>
-
-                    <div className="font-mono-num grid grid-cols-3 gap-2 text-[11px]">
-                      <div>
-                        <div style={{ color: "var(--ink-muted)" }}>Entry</div>
-                        <div className="font-semibold">
-                          {formatPrice(
-                            sig.entryPrice !== null ? sig.entryPrice + currentOffset : null
-                          )}
-                        </div>
-                      </div>
-                      <div>
-                        <div style={{ color: "var(--semantic-loss)" }}>SL</div>
-                        <div>
-                          {formatPrice(
-                            sig.stopLoss !== null ? sig.stopLoss + currentOffset : null
-                          )}
-                        </div>
-                      </div>
-                      <div>
-                        <div style={{ color: "var(--semantic-profit)" }}>TP1</div>
-                        <div>
-                          {formatPrice(sig.tp1 !== null ? sig.tp1 + currentOffset : null)}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-1 text-[11px]" style={{ borderTop: "1px solid var(--border-subtle)" }}>
-                      <span className="font-mono-num" style={{ color: "var(--ink-secondary)" }}>
-                        MFE {formatSigned(sig.mfeR, 2)} · MAE {formatSigned(sig.maeR, 2)} · R {formatSigned(sig.rMultiple, 2)}
-                      </span>
-                      <a
-                        href={journalUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-medium hover:opacity-80"
-                        style={{ color: "var(--accent-phi)" }}
-                      >
-                        {isId ? "Log ke Journal" : "Log to Journal"}
-                        <ArrowSquareOut size={12} />
-                      </a>
-                    </div>
-                  </article>
-                )
-              })}
-            </div>
-          )}
-        </FunnelPanel>
+          playbookData={playbookData}
+          levelsData={levelsData}
+          signals={assetQuery.data?.signals ?? []}
+          currentOffset={currentOffset}
+          isId={isId}
+        />
       </div>
     </div>
   )

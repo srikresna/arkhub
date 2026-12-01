@@ -24,6 +24,17 @@ import {
   upsertUserWatchPreferences
 } from "../services/watchRead"
 
+const ALLOWED_INTERVALS = new Set<WatchCandleInterval>([
+  "1m",
+  "5m",
+  "15m",
+  "30m",
+  "1h",
+  "4h",
+  "1d",
+  "1w"
+])
+
 const ALLOWED_DOMAINS = new Set<WatchDomainName>([
   "cot",
   "futures_flow",
@@ -94,7 +105,8 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
       runEffect(
         Effect.gen(function* () {
           yield* resolveAuthContext(request.headers)
-          const interval: WatchCandleInterval = query.interval === "1d" ? "1d" : "5m"
+          const rawIv = (query.interval ?? "5m").trim().toLowerCase() as WatchCandleInterval
+          const interval: WatchCandleInterval = ALLOWED_INTERVALS.has(rawIv) ? rawIv : "5m"
           const limit = query.limit ? Number(query.limit) : 500
           const offset = query.offset ? Number(query.offset) : 0
           return yield* getWatchCandles(

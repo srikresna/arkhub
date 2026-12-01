@@ -18,7 +18,7 @@ export function useCryptoWsQuote(
       setQuote(null)
       return
     }
-    const streamInterval = interval === "1d" ? "1d" : "5m"
+    const streamInterval = interval
     let ws: WebSocket | null = null
     let closed = false
 
