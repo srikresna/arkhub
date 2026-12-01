@@ -115,6 +115,75 @@ export function MacroLiquidityFiscalChapter({
   const wresbal = bundleLatest(bundles, "FRED:WRESBAL")
   const m2 = bundleLatest(bundles, "FRED:M2SL")
   const srf = bundleLatest(bundles, "NYFED:SRF_TOTAL")
+  const fedInterestSaar = bundleLatest(bundles, "FRED:A091RC1Q027SBEA")
+  const deficitPctGdp = bundleLatest(bundles, "FRED:FYFSGDA188S")
+
+  const g4Liq = (deepBundles?.g4_liquidity ?? null) as {
+    readonly latest?: {
+      readonly ts: string
+      readonly fed_usd_t: number
+      readonly ecb_usd_t?: number | null
+      readonly boj_usd_t?: number | null
+      readonly g3_total_usd_t: number
+      readonly delta_13w_b: number
+      readonly delta_13w_pct: number
+      readonly state: string
+    } | null
+    readonly history?: readonly {
+      readonly ts: string
+      readonly g3_total_usd_t: number
+      readonly fed_usd_t: number
+      readonly ecb_usd_t?: number | null
+      readonly boj_usd_t?: number | null
+    }[]
+  } | null
+
+  const plumbing = (deepBundles?.money_market_plumbing ?? null) as {
+    readonly spreads?: readonly {
+      readonly series_id: string
+      readonly label: string
+      readonly ts: string
+      readonly value_bp: number
+    }[]
+    readonly sofr_iorb_bp?: number | null
+    readonly sofr_dpcredit_bp?: number | null
+    readonly commercial_paper_b?: { readonly ts: string; readonly value: number } | null
+    readonly primary_credit_rate_pct?: { readonly ts: string; readonly value: number } | null
+    readonly srf_total_m?: { readonly ts: string; readonly value: number } | null
+    readonly stress_flag?: boolean
+  } | null
+
+  const xccy = (deepBundles?.xccy_eurusd ?? null) as {
+    readonly front_contract: string
+    readonly imm_date: string
+    readonly basis_bps: number
+    readonly r_us: number
+    readonly r_eu: number
+    readonly state: string
+    readonly strip?: readonly { readonly contract: string; readonly basis_bps: number }[]
+  } | null
+
+  const somaAgencyOps = (deepBundles?.soma_agency_ops ?? null) as {
+    readonly agency_summary?: {
+      readonly as_of_date: string
+      readonly mbs_b: number
+      readonly cmbs_b: number
+      readonly agency_debts_b: number
+      readonly total_b: number
+      readonly delta_wk_b?: number | null
+    } | null
+    readonly fed_operations?: readonly {
+      readonly date: string
+      readonly family: string
+      readonly direction: string
+      readonly amount_b: number
+    }[]
+    readonly net_issuance_7d?: {
+      readonly record_date: string
+      readonly net_7d_b: number
+      readonly n_days: number
+    } | null
+  } | null
 
   return (
     <div className="space-y-4">
@@ -345,6 +414,36 @@ export function MacroLiquidityFiscalChapter({
                   </ResponsiveContainer>
                 </div>
               )}
+
+              {somaAgencyOps?.agency_summary && (
+                <div className="grid grid-cols-3 gap-1.5 text-xs">
+                  <div className="rounded-[4px] border border-border bg-secondary p-2">
+                    <div className="text-[10px] text-[var(--ink-muted)]">Agency MBS</div>
+                    <div className="font-mono-num font-semibold">${somaAgencyOps.agency_summary.mbs_b.toLocaleString("en-US")}B</div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{somaAgencyOps.agency_summary.as_of_date}</div>
+                  </div>
+                  <div className="rounded-[4px] border border-border bg-secondary p-2">
+                    <div className="text-[10px] text-[var(--ink-muted)]">Total Agency</div>
+                    <div className="font-mono-num font-semibold">${somaAgencyOps.agency_summary.total_b.toLocaleString("en-US")}B</div>
+                    {somaAgencyOps.agency_summary.delta_wk_b !== null && somaAgencyOps.agency_summary.delta_wk_b !== undefined && (
+                      <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+                        Δ1w {somaAgencyOps.agency_summary.delta_wk_b >= 0 ? `+${somaAgencyOps.agency_summary.delta_wk_b}` : somaAgencyOps.agency_summary.delta_wk_b}B
+                      </div>
+                    )}
+                  </div>
+                  <div className="rounded-[4px] border border-border bg-secondary p-2">
+                    <div className="text-[10px] text-[var(--ink-muted)]">Fed Desk Ops</div>
+                    <div className="font-mono-num font-semibold">
+                      {somaAgencyOps.fed_operations?.[0]
+                        ? `${somaAgencyOps.fed_operations[0].family.toUpperCase()} $${somaAgencyOps.fed_operations[0].amount_b.toFixed(2)}B`
+                        : "—"}
+                    </div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+                      {somaAgencyOps.fed_operations?.[0]?.date ?? "—"}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </FunnelPanel>
         </div>
@@ -443,6 +542,171 @@ export function MacroLiquidityFiscalChapter({
                   ))}
                 </div>
               )}
+
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                {somaAgencyOps?.net_issuance_7d && (
+                  <div className="rounded-[4px] border border-border bg-secondary p-2">
+                    <div className="text-[10px] text-[var(--ink-muted)]">7D Net Marketable Iss</div>
+                    <div className="font-mono-num font-semibold text-foreground">
+                      {somaAgencyOps.net_issuance_7d.net_7d_b >= 0 ? "+" : ""}${somaAgencyOps.net_issuance_7d.net_7d_b.toFixed(1)}B
+                    </div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+                      {somaAgencyOps.net_issuance_7d.record_date} · {somaAgencyOps.net_issuance_7d.n_days}d
+                    </div>
+                  </div>
+                )}
+                {fedInterestSaar && (
+                  <button
+                    type="button"
+                    onClick={() => openSeriesProvenance("FRED:A091RC1Q027SBEA")}
+                    className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                  >
+                    <div className="text-[10px] text-[var(--ink-muted)]">Fed Interest SAAR</div>
+                    <div className="font-mono-num font-semibold text-foreground">${fedInterestSaar.value.toFixed(0)}B</div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{fedInterestSaar.ts}</div>
+                  </button>
+                )}
+                {deficitPctGdp && (
+                  <button
+                    type="button"
+                    onClick={() => openSeriesProvenance("FRED:FYFSGDA188S")}
+                    className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                  >
+                    <div className="text-[10px] text-[var(--ink-muted)]">US Deficit % GDP</div>
+                    <div className="font-mono-num font-semibold text-[var(--semantic-loss)]">{deficitPctGdp.value.toFixed(2)}%</div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{deficitPctGdp.ts}</div>
+                  </button>
+                )}
+              </div>
+            </div>
+          </FunnelPanel>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <FunnelPanel
+            title={isId ? "Likuiditas Bank Sentral Global dalam USD (Fed + ECB + BoJ)" : "Global Central Bank Liquidity in USD (Fed + ECB + BoJ)"}
+            stage="LOCAL"
+            glossaryKey="g4_global_liquidity"
+            headerRight={
+              g4Liq?.latest ? (
+                <Badge variant={g4Liq.latest.delta_13w_b > 150 ? "profit" : g4Liq.latest.delta_13w_b < -150 ? "loss" : "outline"}>
+                  ${g4Liq.latest.g3_total_usd_t.toFixed(2)}T · Δ13w {g4Liq.latest.delta_13w_b >= 0 ? `+${g4Liq.latest.delta_13w_b}` : g4Liq.latest.delta_13w_b}B
+                </Badge>
+              ) : undefined
+            }
+            beginnerSummary={
+              isId
+                ? "Menggabungkan neraca The Fed, ECB, dan Bank of Japan yang dikonversi ke USD menggunakan kurs harian H.10 — mengukur aliran likuiditas dolar global lintas negara."
+                : "Aggregates Fed, ECB, and Bank of Japan balance sheets normalized into USD via daily H.10 FX rates."
+            }
+          >
+            {g4Liq?.history && g4Liq.history.length > 1 ? (
+              <div className="space-y-2.5">
+                <div className="h-48 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={[...g4Liq.history]} margin={{ left: 0, right: 10 }}>
+                      <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                      <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
+                      <YAxis domain={["auto", "auto"]} unit="T" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={44} />
+                      <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                      <Area type="monotone" dataKey="g3_total_usd_t" name="G3 Total ($T)" stroke="#d4b26a" fill="rgba(212,178,106,0.16)" strokeWidth={2} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+                {g4Liq.latest && (
+                  <div className="grid grid-cols-3 gap-1.5 text-xs">
+                    <button type="button" onClick={() => openSeriesProvenance("FRED:WALCL")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                      <div className="text-[10px] text-[var(--ink-muted)]">Fed (USD)</div>
+                      <div className="font-mono-num font-semibold">${g4Liq.latest.fed_usd_t.toFixed(2)}T</div>
+                    </button>
+                    <button type="button" onClick={() => openSeriesProvenance("FRED:ECBASSETSW")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                      <div className="text-[10px] text-[var(--ink-muted)]">ECB (USD)</div>
+                      <div className="font-mono-num font-semibold">{g4Liq.latest.ecb_usd_t != null ? `$${g4Liq.latest.ecb_usd_t.toFixed(2)}T` : "—"}</div>
+                    </button>
+                    <button type="button" onClick={() => openSeriesProvenance("FRED:JPNASSETS")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                      <div className="text-[10px] text-[var(--ink-muted)]">BoJ (USD)</div>
+                      <div className="font-mono-num font-semibold">{g4Liq.latest.boj_usd_t != null ? `$${g4Liq.latest.boj_usd_t.toFixed(2)}T` : "—"}</div>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="hairline-subtle flex h-44 items-center justify-center text-xs text-[var(--ink-muted)]">
+                {isId ? "Menunggu sinkronisasi neraca ECB & BoJ." : "Awaiting ECB & BoJ balance sheet series."}
+              </div>
+            )}
+          </FunnelPanel>
+        </div>
+
+        <div className="lg:col-span-6">
+          <FunnelPanel
+            title={isId ? "Pipa Pasar Uang (Funding Spreads) & Offshore USD (EUR/USD xccy Basis)" : "Money-Market Plumbing & Offshore USD (EUR/USD xccy Basis)"}
+            stage="LOCAL"
+            glossaryKey="money_market_plumbing"
+            headerRight={
+              xccy ? (
+                <Badge variant={xccy.state === "USD_SHORTAGE" ? "loss" : xccy.state === "TIGHT" ? "warn" : "profit"}>
+                  xccy {xccy.front_contract}: {xccy.basis_bps >= 0 ? `+${xccy.basis_bps}` : xccy.basis_bps} bp
+                </Badge>
+              ) : undefined
+            }
+            beginnerSummary={
+              isId
+                ? "Memantau spread pasar uang overnight AS (SOFR−IORB, EFFR−SOFR, TGCR−BGCR), Commercial Paper, Primary Credit Rate (plafon Discount Window), take-up SRF, dan deviasi CIP EUR/USD Cross-Currency Basis."
+                : "Monitors US overnight funding spreads, Commercial Paper, Discount Window Primary Credit Rate ceiling, SRF take-up, and EUR/USD Cross-Currency Basis (offshore dollar scarcity)."
+            }
+          >
+            <div className="space-y-2.5 text-xs">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                {plumbing?.sofr_iorb_bp !== null && plumbing?.sofr_iorb_bp !== undefined && (
+                  <button type="button" onClick={() => openSeriesProvenance("FRED:SOFR")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                    <div className="text-[10px] text-[var(--ink-muted)]">SOFR − IORB</div>
+                    <div className="font-mono-num font-semibold">{plumbing.sofr_iorb_bp >= 0 ? `+${plumbing.sofr_iorb_bp}` : plumbing.sofr_iorb_bp} bp</div>
+                  </button>
+                )}
+                {plumbing?.commercial_paper_b && (
+                  <button type="button" onClick={() => openSeriesProvenance("FRED:COMPOUT")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                    <div className="text-[10px] text-[var(--ink-muted)]">Comm Paper Out</div>
+                    <div className="font-mono-num font-semibold">${plumbing.commercial_paper_b.value.toLocaleString("en-US")}B</div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{plumbing.commercial_paper_b.ts}</div>
+                  </button>
+                )}
+                {plumbing?.primary_credit_rate_pct && (
+                  <button type="button" onClick={() => openSeriesProvenance("FRED:DPCREDIT")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                    <div className="text-[10px] text-[var(--ink-muted)]">Primary Credit Rate</div>
+                    <div className="font-mono-num font-semibold">{plumbing.primary_credit_rate_pct.value.toFixed(2)}%</div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{plumbing.primary_credit_rate_pct.ts}</div>
+                  </button>
+                )}
+                {plumbing?.srf_total_m && (
+                  <button type="button" onClick={() => openSeriesProvenance("NYFED:SRF_TOTAL")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                    <div className="text-[10px] text-[var(--ink-muted)]">NY Fed SRF Take-Up</div>
+                    <div className="font-mono-num font-semibold">${plumbing.srf_total_m.value.toLocaleString("en-US")}M</div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{plumbing.srf_total_m.ts}</div>
+                  </button>
+                )}
+                {(plumbing?.spreads ?? []).slice(0, 6).map((sp) => (
+                  <button key={sp.series_id} type="button" onClick={() => openSeriesProvenance(sp.series_id)} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                    <div className="truncate text-[10px] text-[var(--ink-muted)]">{sp.label}</div>
+                    <div className="font-mono-num font-semibold">{sp.value_bp >= 0 ? `+${sp.value_bp}` : sp.value_bp} bp</div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{sp.ts}</div>
+                  </button>
+                ))}
+              </div>
+              {xccy && (
+                <div className="rounded-[4px] border border-border bg-secondary p-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
+                      EUR/USD CIP Basis · {xccy.front_contract} (IMM {xccy.imm_date})
+                    </span>
+                    <span className="font-mono-num text-xs font-semibold">
+                      {xccy.basis_bps >= 0 ? `+${xccy.basis_bps}` : xccy.basis_bps} bp · r_US {xccy.r_us}% / r_EU {xccy.r_eu}%
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
           </FunnelPanel>
         </div>
@@ -464,6 +728,7 @@ interface CreditGeoChapterProps {
   readonly dollarHistory: readonly { readonly ts: string; readonly value: number }[]
   readonly dollarLatest: number | null | undefined
   readonly bundles: BundleMap | undefined
+  readonly deepBundles?: Record<string, unknown> | null
 }
 
 export function MacroCreditGeoChapter({
@@ -473,9 +738,60 @@ export function MacroCreditGeoChapter({
   volRatio,
   dollarHistory,
   dollarLatest,
-  bundles
+  bundles,
+  deepBundles
 }: CreditGeoChapterProps) {
   const { openSeriesProvenance } = useTerminal()
+
+  const bankCredit = (deepBundles?.bank_credit ?? null) as {
+    readonly sloos_latest?: { readonly ts: string; readonly value: number } | null
+    readonly sloos_history?: readonly { readonly ts: string; readonly value: number }[]
+    readonly bank_credit_yoy_pct?: number | null
+    readonly bank_loans_yoy_pct?: number | null
+    readonly bank_credit_ts?: string | null
+    readonly ebp_latest?: { readonly ts: string; readonly value: number } | null
+    readonly gz_spread_latest?: { readonly ts: string; readonly value: number } | null
+    readonly ebp_history?: readonly { readonly ts: string; readonly ebp: number }[]
+    readonly fcig_3y_latest?: { readonly ts: string; readonly value: number } | null
+    readonly fcig_1y_latest?: { readonly ts: string; readonly value: number } | null
+    readonly fcig_history?: readonly { readonly ts: string; readonly fcig_3y: number }[]
+    readonly bis_credit_gap?: { readonly ts: string; readonly value: number } | null
+  } | null
+
+  const crossVol = (deepBundles?.cross_asset_vol ?? null) as {
+    readonly items?: readonly {
+      readonly series_id: string
+      readonly label: string
+      readonly group: string
+      readonly ts: string
+      readonly value: number
+      readonly chg_20d: number
+    }[]
+    readonly vxn_vix_ratio?: number | null
+  } | null
+
+  const eqBreadth = (deepBundles?.equity_breadth ?? null) as {
+    readonly latest?: {
+      readonly ts_utc: string
+      readonly advances: number
+      readonly declines: number
+      readonly unchanged: number
+      readonly pct_advancing: number
+      readonly equal_weight_pct?: number | null
+      readonly cap_weight_pct?: number | null
+      readonly ew_cw_spread_bp?: number | null
+      readonly state: string
+    } | null
+    readonly leaders?: readonly { readonly symbol: string; readonly change_pct: number }[]
+    readonly laggards?: readonly { readonly symbol: string; readonly change_pct: number }[]
+  } | null
+
+  const cnnFg = ((deepBundles?.sovereign_physical as {
+    readonly cnn_fear_greed?: {
+      readonly latest?: { readonly period: string; readonly value: number } | null
+      readonly state?: string | null
+    } | null
+  } | null)?.cnn_fear_greed ?? null)
 
   const creditTimeline = useMemo(() => {
     return mergeDateTimelines(
@@ -738,6 +1054,161 @@ export function MacroCreditGeoChapter({
                   </button>
                 )
               })}
+            </div>
+          </FunnelPanel>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <FunnelPanel
+            title={isId ? "Fed Excess Bond Premium (EBP), FCI-G, Kredit Bank (SLOOS & H.8) & BIS Gap" : "Fed EBP, FCI-G GDP Impulse, Bank Credit (SLOOS & H.8) & BIS Credit Gap"}
+            stage="LOCAL"
+            glossaryKey="fed_ebp"
+            beginnerSummary={
+              isId
+                ? "EBP (Gilchrist–Zakrajšek, sejak 1973) mengukur premi risiko kredit korporasi murni; FCI-G mengukur rem/dorongan pasar keuangan ke PDB (pp); SLOOS & H.8 memantau pengetatan kredit bank; BIS Credit Gap memantau leverage makroprudensial Basel III."
+                : "Combines Federal Reserve EBP credit risk premium (since 1973), FCI-G GDP impulse, SLOOS lending standards + H.8 bank credit growth, and Basel III BIS Credit-to-GDP Gap."
+            }
+          >
+            {bankCredit?.ebp_history && bankCredit.ebp_history.length > 2 && (
+              <div className="mb-3 h-40 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={[...bankCredit.ebp_history]} margin={{ left: 0, right: 10 }}>
+                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={20} />
+                    <YAxis unit="pp" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={38} />
+                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                    <ReferenceLine y={0} stroke="var(--border-strong)" />
+                    <ReferenceLine y={0.5} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
+                    <Area type="monotone" dataKey="ebp" name="Fed EBP (pp)" stroke="#d4b26a" fill="rgba(212,178,106,0.16)" strokeWidth={1.8} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-3">
+              <button type="button" onClick={() => openSeriesProvenance("FEDBOARD:EBP")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                <div className="text-[10px] text-[var(--ink-muted)]">Fed EBP (pp)</div>
+                <div className="font-mono-num font-semibold">
+                  {bankCredit?.ebp_latest ? `${bankCredit.ebp_latest.value >= 0 ? "+" : ""}${bankCredit.ebp_latest.value.toFixed(2)}` : "—"}
+                </div>
+                <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{bankCredit?.ebp_latest?.ts ?? "—"}</div>
+              </button>
+              <button type="button" onClick={() => openSeriesProvenance("FEDBOARD:FCIG_3YR")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                <div className="text-[10px] text-[var(--ink-muted)]">Fed FCI-G (3Y pp)</div>
+                <div className="font-mono-num font-semibold">
+                  {bankCredit?.fcig_3y_latest ? `${bankCredit.fcig_3y_latest.value >= 0 ? "+" : ""}${bankCredit.fcig_3y_latest.value.toFixed(2)}` : "—"}
+                </div>
+                <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{bankCredit?.fcig_3y_latest?.ts ?? "—"}</div>
+              </button>
+              <button type="button" onClick={() => openSeriesProvenance("FRED:DRTSCILM")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                <div className="text-[10px] text-[var(--ink-muted)]">SLOOS Tightening</div>
+                <div className="font-mono-num font-semibold">
+                  {bankCredit?.sloos_latest ? `${bankCredit.sloos_latest.value.toFixed(1)}%` : "—"}
+                </div>
+                <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{bankCredit?.sloos_latest?.ts ?? "—"}</div>
+              </button>
+              <button type="button" onClick={() => openSeriesProvenance("FRED:TOTBKCR")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                <div className="text-[10px] text-[var(--ink-muted)]">H.8 Bank Credit YoY</div>
+                <div className="font-mono-num font-semibold">
+                  {bankCredit?.bank_credit_yoy_pct !== null && bankCredit?.bank_credit_yoy_pct !== undefined ? `${bankCredit.bank_credit_yoy_pct >= 0 ? "+" : ""}${bankCredit.bank_credit_yoy_pct.toFixed(2)}%` : "—"}
+                </div>
+                <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{bankCredit?.bank_credit_ts ?? "—"}</div>
+              </button>
+              <button type="button" onClick={() => openSeriesProvenance("FRED:TOTLL")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                <div className="text-[10px] text-[var(--ink-muted)]">H.8 Loans YoY</div>
+                <div className="font-mono-num font-semibold">
+                  {bankCredit?.bank_loans_yoy_pct !== null && bankCredit?.bank_loans_yoy_pct !== undefined ? `${bankCredit.bank_loans_yoy_pct >= 0 ? "+" : ""}${bankCredit.bank_loans_yoy_pct.toFixed(2)}%` : "—"}
+                </div>
+                <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{bankCredit?.bank_credit_ts ?? "—"}</div>
+              </button>
+              <button type="button" onClick={() => openSeriesProvenance("GLOBAL:BIS_CREDIT_GAP_US")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
+                <div className="text-[10px] text-[var(--ink-muted)]">BIS Credit Gap</div>
+                <div className="font-mono-num font-semibold">
+                  {bankCredit?.bis_credit_gap ? `${bankCredit.bis_credit_gap.value >= 0 ? "+" : ""}${bankCredit.bis_credit_gap.value.toFixed(1)}pp` : "—"}
+                </div>
+                <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{bankCredit?.bis_credit_gap?.ts ?? "—"}</div>
+              </button>
+            </div>
+          </FunnelPanel>
+        </div>
+
+        <div className="lg:col-span-6">
+          <FunnelPanel
+            title={isId ? "Volatilitas Lintas Aset (MOVE · SKEW · VXN · GVZ · OVX) & Equity Breadth S&P 500" : "Cross-Asset Volatility (MOVE · SKEW · VXN · GVZ · OVX) & S&P 500 Breadth"}
+            stage="LOCAL"
+            glossaryKey="move_skew_vol"
+            headerRight={
+              eqBreadth?.latest ? (
+                <Badge variant={eqBreadth.latest.state === "BROAD_RALLY" ? "profit" : eqBreadth.latest.state === "MIXED" ? "outline" : "loss"}>
+                  S&P Breadth {eqBreadth.latest.pct_advancing.toFixed(1)}% · {eqBreadth.latest.state}
+                </Badge>
+              ) : undefined
+            }
+            beginnerSummary={
+              isId
+                ? "Memantau ICE BofA MOVE (volatilitas obligasi Treasury), CBOE SKEW (tail risk), VXN/GVZ/OVX, sentimen CNN Fear & Greed, serta partisipasi konstituen S&P 500 (Advance/Decline & Equal-Weight vs Cap-Weight)."
+                : "Monitors ICE BofA MOVE bond vol, CBOE SKEW tail risk, VXN/GVZ/OVX cross-asset vol, CNN Fear & Greed, and S&P 500 constituent breadth."
+            }
+          >
+            <div className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                {(crossVol?.items ?? [])
+                  .filter((i) => ["YAHOO:MOVE", "CBOE:SKEW", "FRED:VXNCLS", "FRED:GVZCLS", "FRED:OVXCLS", "CBOE:VIX6M"].includes(i.series_id))
+                  .map((v) => (
+                    <button
+                      key={v.series_id}
+                      type="button"
+                      onClick={() => openSeriesProvenance(v.series_id)}
+                      className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                    >
+                      <div className="truncate text-[10px] text-[var(--ink-muted)]">{v.label}</div>
+                      <div className="font-mono-num mt-0.5 text-sm font-semibold">{v.value.toFixed(2)}</div>
+                      <div className="font-mono-num flex items-center justify-between text-[9px] text-[var(--ink-muted)]">
+                        <span>{v.ts}</span>
+                        <span>{v.chg_20d >= 0 ? `+${v.chg_20d}` : v.chg_20d}</span>
+                      </div>
+                    </button>
+                  ))}
+              </div>
+
+              {eqBreadth?.latest && (
+                <div className="rounded-[4px] border border-border bg-secondary p-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
+                      S&P 500 Breadth ({eqBreadth.latest.advances} Adv / {eqBreadth.latest.declines} Dec)
+                    </span>
+                    <span className="font-mono-num text-[11px] text-[var(--ink-secondary)]">
+                      EW {eqBreadth.latest.equal_weight_pct !== null && eqBreadth.latest.equal_weight_pct !== undefined ? `${eqBreadth.latest.equal_weight_pct >= 0 ? "+" : ""}${eqBreadth.latest.equal_weight_pct.toFixed(2)}%` : "—"} vs CW {eqBreadth.latest.cap_weight_pct !== null && eqBreadth.latest.cap_weight_pct !== undefined ? `${eqBreadth.latest.cap_weight_pct >= 0 ? "+" : ""}${eqBreadth.latest.cap_weight_pct.toFixed(2)}%` : "—"}
+                    </span>
+                  </div>
+                  {(eqBreadth.leaders?.length || eqBreadth.laggards?.length) ? (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono-num text-[10px]">
+                      {(eqBreadth.leaders ?? []).slice(0, 4).map((l) => (
+                        <span key={l.symbol} className="rounded-[2px] bg-background/60 px-1.5 py-0.5 text-[var(--semantic-profit)]">
+                          {l.symbol} +{l.change_pct.toFixed(1)}%
+                        </span>
+                      ))}
+                      {(eqBreadth.laggards ?? []).slice(0, 4).map((l) => (
+                        <span key={l.symbol} className="rounded-[2px] bg-background/60 px-1.5 py-0.5 text-[var(--semantic-loss)]">
+                          {l.symbol} {l.change_pct.toFixed(1)}%
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
+              {cnnFg?.latest && (
+                <div className="flex items-center justify-between rounded-[4px] border border-border bg-secondary px-2.5 py-2">
+                  <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                    CNN Fear & Greed ({cnnFg.latest.period})
+                  </span>
+                  <Badge variant={cnnFg.latest.value <= 30 ? "loss" : cnnFg.latest.value >= 70 ? "profit" : "outline"}>
+                    {cnnFg.latest.value.toFixed(0)} · {cnnFg.state ?? "NEUTRAL"}
+                  </Badge>
+                </div>
+              )}
             </div>
           </FunnelPanel>
         </div>

@@ -75,12 +75,14 @@ export function MacroPolicyRatesChapter({
   const { openSeriesProvenance } = useTerminal()
 
   const policyRates = useMemo(() => {
+    const boeSid = bundleLatest(bundles, "GLOBAL:POLICY_BOE") ? "GLOBAL:POLICY_BOE" : "EODHD:POLICY_BOE"
     const specs: readonly (readonly [string, string, string])[] = [
       ["FRED:DFF", "Fed Funds", "#d4b26a"],
       ["FRED:IORB", "IORB", "#60a5fa"],
       ["FRED:SOFR", "SOFR", "#38bdf8"],
       ["FRED:ECBDFR", "ECB Deposit", "#a78bfa"],
-      ["EODHD:POLICY_BOE", "BoE Bank", "#34d399"]
+      [boeSid, "BoE Bank", "#34d399"],
+      ["GLOBAL:POLICY_BOJ", "BoJ Policy", "#f59e0b"]
     ]
     return specs
       .map(([sid, label, color]) => {
@@ -89,6 +91,38 @@ export function MacroPolicyRatesChapter({
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
   }, [bundles])
+
+  const globalYieldDiffs = useMemo(() => {
+    const raw = (deepBundles?.global_yield_diffs as {
+      readonly spreads_2y?: readonly {
+        readonly id: string
+        readonly label: string
+        readonly fx_pair: string
+        readonly series_id: string
+        readonly ts: string
+        readonly us_2y: number
+        readonly foreign_2y: number
+        readonly spread_bp: number
+        readonly chg_20d_bp: number
+      }[]
+    } | null)?.spreads_2y
+    return Array.isArray(raw) ? raw : []
+  }, [deepBundles])
+
+  const fedComms = useMemo(() => {
+    const raw = deepBundles?.fed_communications
+    return Array.isArray(raw)
+      ? (raw as readonly {
+          readonly kind: string
+          readonly label: string
+          readonly ts: string
+          readonly tone_score: number | null
+          readonly stance: string
+          readonly summary?: string | null
+          readonly bias_note?: string | null
+        }[])
+      : []
+  }, [deepBundles])
 
   const dotPlot = useMemo(() => {
     const specs: readonly (readonly [string, string])[] = [
@@ -544,6 +578,92 @@ export function MacroPolicyRatesChapter({
           </FunnelPanel>
         </div>
       </div>
+
+      {(globalYieldDiffs.length > 0 || fedComms.length > 0) && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <FunnelPanel
+              title={isId ? "Selisih Yield Obligasi 2Y Global (US–DE · US–JP · US–UK · Penggerak FX)" : "Global 2Y Sovereign Yield Differentials (US–DE · US–JP · US–UK)"}
+              stage="LOCAL"
+              glossaryKey="global_2y_spreads"
+              beginnerSummary={
+                isId
+                  ? "Selisih imbal hasil obligasi pemerintah 2Y AS vs Jerman (Bund), Jepang (JGB), dan Inggris (Gilt) adalah penggerak fundamental utama tren EURUSD, USDJPY, dan GBPUSD."
+                  : "Two-year sovereign yield spreads (US vs Bund, JGB, Gilt) are the primary institutional driver of G10 FX trends."
+              }
+            >
+              {globalYieldDiffs.length > 0 ? (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {globalYieldDiffs.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => openSeriesProvenance(s.series_id)}
+                      className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--accent-phi)]"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-mono-num text-[10px] text-[var(--accent-phi)]">{s.fx_pair}</span>
+                        <span className="font-mono-num text-[10px]" style={{ color: s.chg_20d_bp > 0 ? "var(--semantic-profit)" : s.chg_20d_bp < 0 ? "var(--semantic-loss)" : "var(--ink-muted)" }}>
+                          {s.chg_20d_bp >= 0 ? `+${s.chg_20d_bp}` : s.chg_20d_bp}bp/20d
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] font-medium text-[var(--ink-secondary)]">{s.label}</div>
+                      <div className="font-mono-num mt-1 text-lg font-semibold text-foreground">
+                        {s.spread_bp >= 0 ? `+${s.spread_bp}` : s.spread_bp} bp
+                      </div>
+                      <div className="font-mono-num mt-1 text-[9px] text-[var(--ink-muted)]">
+                        US {s.us_2y.toFixed(2)}% vs {s.foreign_2y.toFixed(2)}% · {s.ts}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="hairline-subtle flex h-28 items-center justify-center text-xs text-[var(--ink-muted)]">
+                  {isId ? "Menunggu sinkronisasi seri yield 2Y global." : "Awaiting global 2Y sovereign yield series."}
+                </div>
+              )}
+            </FunnelPanel>
+          </div>
+
+          <div className="lg:col-span-6">
+            <FunnelPanel
+              title={isId ? "Nada Komunikasi & Survei Kualitatif The Fed (Beige Book · SLOOS · Minutes · FSR)" : "Fed Qualitative Communications & Survey Tone"}
+              stage="LOCAL"
+              glossaryKey="fed_communications"
+              beginnerSummary={
+                isId
+                  ? "Skor sentimen kuantitatif (−100 dovish s.d. +100 hawkish) dari Beige Book, SLOOS, SCOOS, Financial Stability Report, dan Risalah FOMC."
+                  : "Quantitative hawkish/dovish tone scores extracted from official Federal Reserve Beige Book, SLOOS, SCOOS, FSR, and FOMC Minutes."
+              }
+            >
+              {fedComms.length > 0 ? (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {fedComms.map((fc) => (
+                    <div key={fc.kind} className="rounded-[4px] border border-border bg-secondary p-2.5 text-xs">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="truncate font-mono-num text-[10px] font-semibold text-foreground">{fc.label}</span>
+                        <Badge variant={fc.stance === "HAWKISH_TIGHT" ? "loss" : fc.stance === "DOVISH_SOFT" ? "profit" : "outline"}>
+                          {fc.tone_score !== null ? (fc.tone_score > 0 ? `+${fc.tone_score}` : fc.tone_score) : fc.stance}
+                        </Badge>
+                      </div>
+                      <div className="font-mono-num mt-1 text-[9px] text-[var(--ink-muted)]">{fc.ts}{fc.bias_note ? ` · ${fc.bias_note}` : ""}</div>
+                      {fc.summary && (
+                        <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-[var(--ink-secondary)]">
+                          {fc.summary}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="hairline-subtle flex h-28 items-center justify-center text-xs text-[var(--ink-muted)]">
+                  {isId ? "Menunggu skor NLP fedsurvey terbaru." : "Awaiting Fed survey NLP tone rows."}
+                </div>
+              )}
+            </FunnelPanel>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -636,8 +756,64 @@ export function MacroInflationGrowthChapter({
     { sid: "FRED:INDPRO", label: "Industrial Prod Idx", unit: "" },
     { sid: "FRED:HOUST", label: "Housing Starts (K)", unit: "K" },
     { sid: "FRED:MORTGAGE30US", label: "30Y Mortgage (%)", unit: "%" },
-    { sid: "NYFED:ESMS_HEADLINE", label: "Empire State Mfg", unit: "" }
+    { sid: "NYFED:ESMS_HEADLINE", label: "Empire State Mfg", unit: "" },
+    { sid: "FRED:GACDFSA066MSFRBPHI", label: "Philly Fed Mfg", unit: "" },
+    { sid: "FRED:UMCSENT", label: "UMich Sentiment", unit: "" },
+    { sid: "FRED:DEXCHUS", label: "USD/CNY China FX", unit: "" }
   ]
+
+  const stickyFlexTimeline = useMemo(() => {
+    return mergeMonthlyTimelines(
+      [
+        { key: "sticky", points: bundlePoints(bundles, "FRED:STICKCPIM158SFRBATL") },
+        { key: "flex", points: bundlePoints(bundles, "FRED:FLEXCPIM158SFRBATL") },
+        { key: "median", points: bundlePoints(bundles, "FRED:MEDCPIM158SFRBCLE") }
+      ],
+      48
+    )
+  }, [bundles])
+
+  const pipelineCards = [
+    { sid: "FRED:MEDCPIM158SFRBCLE", label: "Cleveland Median CPI", unit: "%" },
+    { sid: "FRED:STICKCPIM158SFRBATL", label: "Atlanta Sticky CPI", unit: "%" },
+    { sid: "FRED:FLEXCPIM158SFRBATL", label: "Atlanta Flexible CPI", unit: "%" },
+    { sid: "FRED:PPIFIS", label: "PPI Final Demand", unit: "" },
+    { sid: "FRED:WPSFD49507", label: "PPI Core Goods/Svc", unit: "" },
+    { sid: "FRED:PPCDFSA066MSFRBPHI", label: "Philly Prices Paid", unit: "" },
+    { sid: "FRED:PMAIZMTUSDM", label: "Global Corn ($/mt)", unit: "" },
+    { sid: "FRED:PWHEAMTUSDM", label: "Global Wheat ($/mt)", unit: "" }
+  ]
+
+  const wageGrowthCards = [
+    { sid: "FRED:FRBATLWGT3MMAWMHWGO", label: "Atlanta Wage Tracker", unit: "%" },
+    { sid: "FRED:CES0500000003", label: "Avg Hourly Earnings ($)", unit: "" },
+    { sid: "FRED:JTSJOL", label: "JOLTS Openings (K)", unit: "" },
+    { sid: "FRED:DGORDER", label: "Durable Goods ($M)", unit: "" },
+    { sid: "FRED:ADXTNO", label: "Core Durable Ex-Trans ($M)", unit: "" },
+    { sid: "FRED:BOPGSTB", label: "US Trade Balance ($M)", unit: "" }
+  ]
+
+  const esiBundle = (deepBundles?.economic_surprise ?? null) as {
+    readonly latest?: { readonly ts: string; readonly value: number; readonly state: string } | null
+    readonly history?: readonly { readonly ts: string; readonly value: number }[]
+    readonly sigma_snapshot?: { readonly as_of: string; readonly n_indicators: number; readonly high_conf_count: number } | null
+    readonly recent_surprises?: readonly {
+      readonly ts: string
+      readonly name: string
+      readonly actual?: number | null
+      readonly consensus?: number | null
+      readonly surprise_z: number
+    }[]
+  } | null
+
+  const cuAuBundle = (deepBundles?.copper_gold_ratio ?? null) as {
+    readonly latest?: { readonly ts: string; readonly ratio: number; readonly chg_20d_pct: number; readonly state: string } | null
+    readonly history?: readonly { readonly ts: string; readonly ratio: number; readonly dgs10?: number | null }[]
+  } | null
+
+  const ebpRecProb = (deepBundles?.bank_credit as {
+    readonly ebp_recprob_pct?: { readonly ts: string; readonly value: number } | null
+  } | null)?.ebp_recprob_pct ?? bundleLatest(bundles, "FEDBOARD:EBP_RECPROB")
 
   return (
     <div className="space-y-4">
@@ -728,16 +904,16 @@ export function MacroInflationGrowthChapter({
       </div>
 
       <FunnelPanel
-        title={isId ? "Triangulasi Resesi AS (3 Indikator Independen: Model · Survei · Tenaga Kerja)" : "US Recession Triangulation (Model · Survey · Labor Rule)"}
+        title={isId ? "Triangulasi Resesi AS (4 Indikator Independen: Kurva · Survei · Tenaga Kerja · Kredit EBP)" : "US Recession Triangulation (Curve · Survey · Labor · Credit EBP)"}
         stage="MAIN"
         glossaryKey="pillar_d"
         beginnerSummary={
           isId
-            ? "Satu indikator bisa salah, tetapi jika 2 dari 3 indikator independen ini (Model Kurva Yield, Survei Ekonom Philly Fed, dan Aturan Sahm ≥ 0.50) menyala merah bersamaan, risiko resesi tinggi."
-            : "Triangulates three independent recession gauges: yield-curve model, professional forecasters' survey, and the Sahm labor rule."
+            ? "Satu indikator bisa salah, tetapi jika beberapa indikator independen ini (Model Kurva Yield, Survei Ekonom Philly Fed, Aturan Sahm ≥ 0.50, dan Fed Excess Bond Premium) menyala merah bersamaan, risiko resesi tinggi."
+            : "Triangulates four independent recession gauges: yield-curve model, professional forecasters' survey, the Sahm labor rule, and the Federal Reserve EBP credit recession model."
         }
       >
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
           <button
             type="button"
             onClick={() => openSeriesProvenance("CLEVE:RECPROB")}
@@ -815,6 +991,28 @@ export function MacroInflationGrowthChapter({
               </div>
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => openSeriesProvenance("FEDBOARD:EBP_RECPROB")}
+            className="cursor-pointer rounded-[6px] border border-border bg-secondary p-3.5 text-left hover:border-[var(--accent-phi)]"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">4 · Fed EBP Credit</span>
+              <Badge variant={ebpRecProb && ebpRecProb.value >= 30 ? "loss" : "profit"}>
+                {ebpRecProb && ebpRecProb.value >= 30 ? "ELEVATED" : "CALM"}
+              </Badge>
+            </div>
+            <div className="font-mono-num mt-2 text-2xl font-semibold">
+              {ebpRecProb ? `${ebpRecProb.value.toFixed(1)}%` : "—"}
+            </div>
+            <div className="mt-1 text-[11px] text-[var(--ink-secondary)]">
+              Gilchrist–Zakrajšek EBP 12M Recession Prob
+            </div>
+            <div className="font-mono-num mt-1 text-[10px] text-[var(--ink-muted)]">
+              FEDBOARD:EBP_RECPROB · {ebpRecProb?.ts ?? "—"}
+            </div>
+          </button>
         </div>
       </FunnelPanel>
 
@@ -896,6 +1094,131 @@ export function MacroInflationGrowthChapter({
                   </button>
                 )
               })}
+            </div>
+          </FunnelPanel>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <FunnelPanel
+            title={isId ? "Pipeline Inflasi & Dekomposisi Sticky vs Flexible CPI" : "Inflation Pipeline & Sticky vs Flexible CPI"}
+            stage="LOCAL"
+            glossaryKey="inflation_pipeline"
+            beginnerSummary={
+              isId
+                ? "Sticky CPI & Cleveland Median CPI menangkap inflasi jasa membandel (persisten), sedangkan Flexible CPI, PPI, dan harga gandum/jagung memantau tekanan hulu."
+                : "Separates persistent Sticky/Median inflation from volatile Flexible CPI, producer prices (PPI), and global agricultural pipeline costs."
+            }
+          >
+            {stickyFlexTimeline.length > 1 && (
+              <div className="mb-3 h-44 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={stickyFlexTimeline} margin={{ left: 0, right: 12 }}>
+                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={24} />
+                    <YAxis unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={38} />
+                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <ReferenceLine y={2} stroke="var(--semantic-profit)" strokeDasharray="4 3" />
+                    <Line type="monotone" dataKey="sticky" name="Sticky CPI (%)" stroke="#f87171" strokeWidth={2} dot={false} connectNulls />
+                    <Line type="monotone" dataKey="median" name="Median CPI (%)" stroke="#d4b26a" strokeWidth={1.8} dot={false} connectNulls />
+                    <Line type="monotone" dataKey="flex" name="Flexible CPI (%)" stroke="#60a5fa" strokeWidth={1.4} dot={false} connectNulls />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              {pipelineCards.map((c) => {
+                const l = bundleLatest(bundles, c.sid)
+                return (
+                  <button
+                    key={c.sid}
+                    type="button"
+                    onClick={() => openSeriesProvenance(c.sid)}
+                    className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                  >
+                    <div className="truncate text-[10px] text-[var(--ink-muted)]">{c.label}</div>
+                    <div className="font-mono-num mt-0.5 text-sm font-semibold">
+                      {l ? `${l.value.toFixed(2)}${c.unit}` : "—"}
+                    </div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{l?.ts ?? "—"}</div>
+                  </button>
+                )
+              })}
+            </div>
+          </FunnelPanel>
+        </div>
+
+        <div className="lg:col-span-6">
+          <FunnelPanel
+            title={isId ? "Economic Surprise Index (ESI) & Barometer Copper/Gold + Upah" : "Economic Surprise Index (ESI), Copper/Gold Ratio & Wage Pulse"}
+            stage="LOCAL"
+            glossaryKey="economic_surprise"
+            headerRight={
+              esiBundle?.latest ? (
+                <Badge variant={esiBundle.latest.value >= 0.35 ? "profit" : esiBundle.latest.value <= -0.35 ? "loss" : "outline"}>
+                  ESI {esiBundle.latest.value >= 0 ? `+${esiBundle.latest.value.toFixed(2)}` : esiBundle.latest.value.toFixed(2)}σ · {esiBundle.latest.state}
+                </Badge>
+              ) : undefined
+            }
+            beginnerSummary={
+              isId
+                ? "ESI mengukur kejutan data makro AS terhadap konsensus ekonom (τ=90 hari); Rasio Copper/Gold (HG1/XAUUSD) memantau selera pertumbuhan siklikal global; Atlanta Wage Tracker memantau tekanan upah riil."
+                : "ESI tracks standardized US macro surprises vs consensus; Copper/Gold gauges cyclical growth vs safe-haven demand; Atlanta Wage Tracker monitors persistent wage pressure."
+            }
+          >
+            <div className="space-y-3">
+              {cuAuBundle?.history && cuAuBundle.history.length > 2 && (
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-mono-num text-[var(--ink-muted)] uppercase">
+                      Copper / Gold Ratio (HG1×1000 / XAUUSD) · {cuAuBundle.latest?.ratio.toFixed(3)} ({cuAuBundle.latest && cuAuBundle.latest.chg_20d_pct >= 0 ? `+${cuAuBundle.latest.chg_20d_pct}` : cuAuBundle.latest?.chg_20d_pct}%/20d)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openGlossary("copper_gold_ratio")}
+                      className="cursor-pointer text-[var(--accent-phi)] hover:underline"
+                    >
+                      <BookOpen size={12} />
+                    </button>
+                  </div>
+                  <div className="h-36 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={[...cuAuBundle.history]} margin={{ left: 0, right: 12 }}>
+                        <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                        <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={24} />
+                        <YAxis yAxisId="left" domain={["auto", "auto"]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} />
+                        <YAxis yAxisId="right" orientation="right" domain={["auto", "auto"]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={38} />
+                        <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                        <Legend wrapperStyle={{ fontSize: 10 }} />
+                        <Line yAxisId="left" type="monotone" dataKey="ratio" name="Cu/Au Ratio" stroke="#d4b26a" strokeWidth={2} dot={false} />
+                        <Line yAxisId="right" type="monotone" dataKey="dgs10" name="US 10Y Yield (%)" stroke="#60a5fa" strokeWidth={1.4} dot={false} connectNulls />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                {wageGrowthCards.map((c) => {
+                  const l = bundleLatest(bundles, c.sid)
+                  return (
+                    <button
+                      key={c.sid}
+                      type="button"
+                      onClick={() => openSeriesProvenance(c.sid)}
+                      className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                    >
+                      <div className="truncate text-[10px] text-[var(--ink-muted)]">{c.label}</div>
+                      <div className="font-mono-num mt-0.5 text-sm font-semibold">
+                        {l ? `${l.value.toLocaleString("en-US", { maximumFractionDigits: 2 })}${c.unit}` : "—"}
+                      </div>
+                      <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{l?.ts ?? "—"}</div>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           </FunnelPanel>
         </div>

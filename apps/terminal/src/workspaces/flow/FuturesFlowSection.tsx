@@ -50,6 +50,9 @@ interface TermPoint {
 interface OptionsSummaryRow {
   readonly product_code: string
   readonly trade_date: string
+  readonly front_contract?: string | null
+  readonly underlying_settle?: number | null
+  readonly max_pain?: number | null
   readonly call_oi: number
   readonly put_oi: number
   readonly pcr_oi: number | null
@@ -60,6 +63,20 @@ interface OptionsSummaryRow {
     readonly call_oi: number
     readonly put_oi: number
   }[]
+}
+
+interface CvolSurfaceRow {
+  readonly symbol: string
+  readonly label: string
+  readonly group: string
+  readonly trade_date: string
+  readonly cvol: number | null
+  readonly atm: number | null
+  readonly skew: number | null
+  readonly upvar: number | null
+  readonly dnvar: number | null
+  readonly convexity: number | null
+  readonly skew_regime: string
 }
 
 interface FuturesFlowSectionProps {
@@ -74,6 +91,7 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
     readonly roots?: Record<string, Omit<FuturesRootInfo, "root">>
     readonly term_structure?: Record<string, readonly TermPoint[]>
     readonly options_summary?: readonly OptionsSummaryRow[]
+    readonly cvol_surface?: readonly CvolSurfaceRow[]
   } | null
 
   const roots = useMemo<FuturesRootInfo[]>(
@@ -114,6 +132,7 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
   }, [parsed?.term_structure, activeTermKey, rawRows])
 
   const optionsList = parsed?.options_summary ?? []
+  const cvolList = parsed?.cvol_surface ?? []
   const [selectedOpt, setSelectedOpt] = useState<string>("")
   const activeOpt =
     optionsList.find((o) => o.product_code === selectedOpt) ?? optionsList[0] ?? null
@@ -285,15 +304,17 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
         <FunnelPanel
           title={isId ? `Chart 3 · Dinding Options CME (Call vs Put OI · ${activeOpt.product_code})` : `Chart 3 · CME Options OI Walls (${activeOpt.product_code})`}
           stage="LOCAL"
+          glossaryKey="cme_options_walls"
           beginnerSummary={
             isId
-              ? "Call Wall (batang hijau tertinggi) sering menjadi resisten alami karena dealer hedging; Put Wall (batang merah tertinggi) sering menjadi bantalan support. PCR > 1 berarti proteksi put lebih tebal."
-              : "Tallest Call OI strike acts as a hedging resistance wall; tallest Put OI strike acts as a support cushion."
+              ? "Call Wall (batang hijau tertinggi) sering menjadi resisten alami karena dealer hedging; Put Wall (batang merah tertinggi) sering menjadi bantalan support; Max Pain menandai titik magnet expiry."
+              : "Tallest Call OI strike acts as a hedging resistance wall; tallest Put OI strike acts as a support cushion; Max Pain marks the expiry magnet."
           }
           headerRight={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono-num text-[11px]" style={{ color: "var(--accent-phi)" }}>
                 PCR {activeOpt.pcr_oi ?? "—"} · Call Wall {activeOpt.call_wall ?? "—"} · Put Wall {activeOpt.put_wall ?? "—"}
+                {activeOpt.max_pain !== null && activeOpt.max_pain !== undefined ? ` · MaxPain ${activeOpt.max_pain}` : ""}
               </span>
               {optionsList.length > 1 && (
                 <select
@@ -324,6 +345,48 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
                 <Bar dataKey="put_oi" name="Put OI" fill="#f87171" radius={[2, 2, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
+          </div>
+        </FunnelPanel>
+      )}
+
+      {cvolList.length > 0 && (
+        <FunnelPanel
+          title={isId ? `Chart 4 · Permukaan Volatilitas CME CVOL (${cvolList.length} Produk · Skew & Convexity)` : `Chart 4 · CME CVOL Volatility Surface (${cvolList.length} Products · Skew & Convexity)`}
+          stage="LOCAL"
+          glossaryKey="cvol_surface"
+          beginnerSummary={
+            isId
+              ? "CME CVOL mengukur volatilitas tersirat 30-hari resmi lintas Obligasi, Logam, Energi, dan FX. Skew positif (UpVar > DnVar) menandakan permintaan opsi Call naik; Skew negatif menandakan hedging sisi bawah."
+              : "Official CME 30-day implied volatility across Rates, Metals, Energy, and FX separating upside (UpVar) vs downside (DnVar) skew and tail convexity."
+          }
+        >
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {cvolList.map((cv) => (
+              <div key={cv.symbol} className="hairline-subtle space-y-1 p-2.5 text-xs">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-mono-num font-semibold" style={{ color: "var(--accent-phi)" }}>
+                    {cv.symbol}
+                  </span>
+                  <span className="font-mono-num text-[9px]" style={{ color: "var(--ink-muted)" }}>
+                    {cv.group}
+                  </span>
+                </div>
+                <div className="truncate text-[10px]" style={{ color: "var(--ink-secondary)" }}>
+                  {cv.label}
+                </div>
+                <div className="font-mono-num text-sm font-semibold">
+                  {cv.cvol !== null ? cv.cvol.toFixed(2) : "—"}
+                </div>
+                <div className="font-mono-num flex items-center justify-between text-[10px]">
+                  <span style={{ color: (cv.skew ?? 0) >= 1.5 ? "var(--semantic-profit)" : (cv.skew ?? 0) <= -1.5 ? "var(--semantic-loss)" : "var(--ink-muted)" }}>
+                    Skew {cv.skew !== null ? `${cv.skew >= 0 ? "+" : ""}${cv.skew.toFixed(2)}` : "—"}
+                  </span>
+                  <span style={{ color: "var(--ink-muted)" }}>
+                    Cvx {cv.convexity !== null ? cv.convexity.toFixed(2) : "—"}
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
         </FunnelPanel>
       )}

@@ -57,6 +57,24 @@ export function IntelWorkspace() {
     readonly total?: number
   } | null
 
+  const deep = (macroQuery.data?.deepBundles ?? null) as {
+    readonly economic_surprise?: {
+      readonly latest?: { readonly ts: string; readonly value: number; readonly state: string } | null
+      readonly sigma_snapshot?: { readonly as_of: string; readonly n_indicators: number; readonly high_conf_count: number } | null
+    } | null
+    readonly earnings_risk?: {
+      readonly weeks?: readonly { readonly week: string; readonly spx_pp: number; readonly ndx_pp: number; readonly state: string }[]
+      readonly heavyweights?: readonly { readonly symbol: string; readonly date: string; readonly spx_weight: number; readonly ndx_weight: number }[]
+    } | null
+    readonly fed_communications?: readonly {
+      readonly kind: string
+      readonly label: string
+      readonly ts: string
+      readonly tone_score: number | null
+      readonly stance: string
+    }[]
+  } | null
+
   const filteredEvents = (calendarData?.events ?? []).filter((ev) => {
     const imp = String(ev.importance ?? ev.impact ?? "").toLowerCase()
     const country = String(ev.country ?? "").toUpperCase()
@@ -182,6 +200,66 @@ export function IntelWorkspace() {
       </div>
 
       <div className="space-y-4 xl:col-span-4">
+        {(deep?.economic_surprise?.latest || (deep?.earnings_risk?.weeks?.length ?? 0) > 0) && (
+          <FunnelPanel
+            title={isId ? "Surprise Momentum (ESI) & Radar Pekan Earnings Mega-Cap" : "Economic Surprise (ESI) & Mega-Cap Earnings Radar"}
+            stage="LOCAL"
+            glossaryKey="earnings_heavy_week"
+            beginnerSummary={
+              isId
+                ? "ESI mengukur tren kejutan rilis makro AS terhadap konsensus; Radar Earnings menandai pekan ketika ≥15% bobot kapitalisasi SPX/NDX melaporkan laba kuartalan."
+                : "Tracks US Economic Surprise Index momentum alongside upcoming weeks with ≥15 pp of SPX/NDX mega-cap earnings weight."
+            }
+          >
+            <div className="space-y-2.5 text-xs">
+              {deep?.economic_surprise?.latest && (
+                <div className="hairline-subtle flex items-center justify-between p-2.5">
+                  <div>
+                    <div className="font-mono-num text-[10px] uppercase" style={{ color: "var(--ink-muted)" }}>
+                      US Economic Surprise Index (ESI)
+                    </div>
+                    <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-secondary)" }}>
+                      {deep.economic_surprise.latest.ts}
+                      {deep.economic_surprise.sigma_snapshot
+                        ? ` · ${deep.economic_surprise.sigma_snapshot.n_indicators} σ-calibrated`
+                        : ""}
+                    </div>
+                  </div>
+                  <div className="font-mono-num text-base font-semibold" style={{ color: deep.economic_surprise.latest.value >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)" }}>
+                    {formatSigned(deep.economic_surprise.latest.value, 2)}σ
+                  </div>
+                </div>
+              )}
+
+              {deep?.earnings_risk?.weeks && deep.earnings_risk.weeks.length > 0 && (
+                <div className="space-y-1">
+                  <div className="font-mono-num text-[10px] uppercase" style={{ color: "var(--ink-muted)" }}>
+                    {isId ? "Bobot Indeks Rilis Earnings Mingguan" : "Weekly Heavyweight Earnings Weight"}
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {deep.earnings_risk.weeks.slice(-4).map((w) => (
+                      <div key={w.week} className="hairline-subtle p-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono-num text-[10px]">{w.week}</span>
+                          <span
+                            className="font-mono-num text-[9px] font-semibold"
+                            style={{ color: w.state === "HEAVY" ? "var(--semantic-loss)" : "var(--ink-muted)" }}
+                          >
+                            {w.state}
+                          </span>
+                        </div>
+                        <div className="font-mono-num mt-0.5 text-[11px] font-semibold">
+                          SPX {w.spx_pp.toFixed(1)}% · NDX {w.ndx_pp.toFixed(1)}%
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </FunnelPanel>
+        )}
+
         <FunnelPanel
           title={isId ? `Kalender Ekonomi & Surprise (${filteredEvents.length})` : `Macro Calendar & Surprise (${filteredEvents.length})`}
           stage="RAW"

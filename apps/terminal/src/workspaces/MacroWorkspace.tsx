@@ -194,8 +194,8 @@ const CHAPTERS: readonly {
   {
     id: "registry",
     step: 6,
-    titleId: "228 Seri Mentah",
-    titleEn: "228 Raw Series",
+    titleId: "Direktori Seri Mentah",
+    titleEn: "Raw Series Registry",
     questionId: "Audit L1→L4 seluruh seri data",
     questionEn: "Full L1→L4 series provenance explorer",
     icon: Database
@@ -543,6 +543,8 @@ export function MacroWorkspace() {
     const realSpec: readonly (readonly [string, string, string])[] = [
       ["FRED:DFII5", "5Y TIPS Real", "TIPS"],
       ["FRED:DFII10", "10Y TIPS Real", "TIPS"],
+      ["FRED:DFII20", "20Y TIPS Real", "TIPS"],
+      ["FRED:DFII30", "30Y TIPS Real", "TIPS"],
       ["FRED:T5YIE", "5Y Breakeven", "Inflation"],
       ["FRED:T10YIE", "10Y Breakeven", "Inflation"],
       ["FRED:T5YIFR", "5Y5Y Fwd Infl", "Inflation"],
@@ -748,13 +750,14 @@ export function MacroWorkspace() {
     const order: Record<string, { readonly label: string; readonly idx: number }> = {
       "CBOE:VIX9D": { label: "VIX9D (9d)", idx: 1 },
       "FRED:VIXCLS": { label: "VIX (30d)", idx: 2 },
-      "FRED:VXVCLS": { label: "VIX3M (90d)", idx: 3 }
+      "FRED:VXVCLS": { label: "VIX3M (90d)", idx: 3 },
+      "CBOE:VIX6M": { label: "VIX6M (180d)", idx: 4 }
     }
     const pts = (vt?.series ?? [])
-      .filter((s) => typeof s.latest?.value === "number" && s.series_id)
+      .filter((s) => typeof s.latest?.value === "number" && s.series_id && order[String(s.series_id)] !== undefined)
       .map((s) => {
         const sid = String(s.series_id)
-        const m = order[sid] ?? { label: sid, idx: 9 }
+        const m = order[sid]
         return {
           seriesId: sid,
           tenor: m.label,
@@ -1772,6 +1775,7 @@ export function MacroWorkspace() {
               dollarHistory={regime?.dollar_smile?.history ?? []}
               dollarLatest={regime?.dollar_smile?.latest}
               bundles={macroQuery.data?.seriesBundles}
+              deepBundles={macroQuery.data?.deepBundles}
             />
           )}
 
