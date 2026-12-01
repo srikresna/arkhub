@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { createPortal } from "react-dom"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import {
@@ -15,7 +14,6 @@ import {
   PauseCircle,
   Plus,
   Users,
-  X,
   XCircle
 } from "lucide-react"
 import {
@@ -47,6 +45,12 @@ import {
   ShimmerButton,
   ShineBorder
 } from "../components/magic/MagicPrimitives"
+import {
+  PlanBeforeAfterGallery,
+  PlanChartLightbox,
+  extractSnapshotCharts,
+  type PlanLightboxState
+} from "../components/PlanBeforeAfterGallery"
 
 function BiasBadge({ bias }: { bias: PlanBias }) {
   if (bias === "bullish") {
@@ -117,7 +121,7 @@ export function CommunityPlansPage() {
   const [biasFilter, setBiasFilter] = useState("")
   const [outcomeFilter, setOutcomeFilter] = useState("")
   const [inspectPlan, setInspectPlan] = useState<CommunityPlanItem | null>(null)
-  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
+  const [lightboxState, setLightboxState] = useState<PlanLightboxState | null>(null)
 
   const communityQuery = useQuery({
     queryKey: ["plans", "community", periodType, periodKey, symbolFilter, biasFilter, outcomeFilter],
@@ -673,50 +677,19 @@ export function CommunityPlansPage() {
               </div>
             </div>
 
-            {inspectPlan.charts.length > 0 || inspectPlan.afterCharts.length > 0 ? (() => {
-              const total = inspectPlan.charts.length + inspectPlan.afterCharts.length
-              const isSingle = total === 1
-              return (
-                <div className={`grid gap-3 ${isSingle ? "grid-cols-1" : "sm:grid-cols-2"}`}>
-                  {inspectPlan.charts.map((c, idx) => (
-                    <button
-                      key={`pre-${idx}`}
-                      type="button"
-                      onClick={() => setLightboxUrl(c.imageUrl)}
-                      className="relative block w-full cursor-pointer overflow-hidden rounded-xl border border-[var(--border-subtle)]"
-                    >
-                      <img
-                        src={c.thumbUrl || c.imageUrl}
-                        alt="Pre-plan chart"
-                        className={`w-full object-cover ${isSingle ? "h-56" : "h-36"}`}
-                      />
-                      <span className="font-mono-num absolute top-2 left-2 rounded bg-[var(--ink-primary)]/85 px-2 py-0.5 text-[10px] text-[var(--bg-canvas)]">
-                        BEFORE
-                      </span>
-                    </button>
-                  ))}
-                  {inspectPlan.afterCharts.map((c, idx) => (
-                    <button
-                      key={`after-${idx}`}
-                      type="button"
-                      onClick={() => setLightboxUrl(c.imageUrl)}
-                      className={`relative block w-full cursor-pointer overflow-hidden rounded-xl border border-[var(--accent-phi)]/50 ${
-                        total === 3 && inspectPlan.charts.length + idx === 2 ? "sm:col-span-2" : ""
-                      }`}
-                    >
-                      <img
-                        src={c.thumbUrl || c.imageUrl}
-                        alt="After chart"
-                        className={`w-full object-cover ${isSingle ? "h-56" : "h-36"}`}
-                      />
-                      <span className="font-mono-num absolute top-2 left-2 rounded bg-[var(--accent-phi)] px-2 py-0.5 text-[10px] text-white">
-                        AFTER
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )
-            })() : null}
+            {inspectPlan.charts.length > 0 ||
+            inspectPlan.afterCharts.length > 0 ||
+            inspectPlan.reviewOutcome !== "pending" ? (
+              <PlanBeforeAfterGallery
+                compact
+                symbol={inspectPlan.symbol}
+                beforeCharts={inspectPlan.charts}
+                afterCharts={inspectPlan.afterCharts}
+                isReviewed={inspectPlan.reviewOutcome !== "pending"}
+                isId={isId}
+                onOpenLightbox={setLightboxState}
+              />
+            ) : null}
 
             {inspectPlan.reviewOutcome !== "pending" ? (
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
@@ -758,6 +731,40 @@ export function CommunityPlansPage() {
                           Bias: {rev.previousBias.toUpperCase()} → {rev.nextBias.toUpperCase()}
                         </p>
                       ) : null}
+                      {(() => {
+                        const snapCharts = extractSnapshotCharts(rev.snapshot)
+                        if (snapCharts.length === 0) return null
+                        return (
+                          <div className="mt-2 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-2">
+                            {snapCharts.map((c, cIdx) => (
+                              <button
+                                key={`csnap-${rev.id}-${cIdx}`}
+                                type="button"
+                                onClick={() =>
+                                  setLightboxState({
+                                    symbol: inspectPlan.symbol,
+                                    beforeCharts: [],
+                                    afterCharts: [],
+                                    initialMode: "single",
+                                    singleOverrideUrl: c.imageUrl,
+                                    singleOverrideLabel: `CHART v${rev.version - 1}${snapCharts.length > 1 ? ` #${cIdx + 1}` : ""}`
+                                  })
+                                }
+                                className="relative cursor-pointer overflow-hidden rounded-sm border border-[var(--border-subtle)]"
+                              >
+                                <img
+                                  src={c.thumbUrl || c.imageUrl}
+                                  alt={`${inspectPlan.symbol} v${rev.version - 1}`}
+                                  className="h-12 w-20 object-cover"
+                                />
+                                <span className="font-mono-num absolute top-0.5 left-0.5 rounded-sm bg-[var(--ink-primary)]/80 px-1 text-[8.5px] text-[var(--bg-canvas)]">
+                                  v{rev.version - 1}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )
+                      })()}
                     </div>
                   ))}
                 </div>
@@ -767,32 +774,11 @@ export function CommunityPlansPage() {
         ) : null}
       </Modal>
 
-      {lightboxUrl && typeof document !== "undefined"
-        ? createPortal(
-            <div
-              role="dialog"
-              aria-modal="true"
-              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-              onClick={() => setLightboxUrl(null)}
-            >
-              <button
-                type="button"
-                onClick={() => setLightboxUrl(null)}
-                aria-label="Close chart preview"
-                className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
-              >
-                <X className="h-5 w-5" />
-              </button>
-              <img
-                src={lightboxUrl}
-                alt="Community plan chart"
-                className="max-h-[90dvh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
-                onClick={(e) => e.stopPropagation()}
-              />
-            </div>,
-            document.body
-          )
-        : null}
+      <PlanChartLightbox
+        state={lightboxState}
+        isId={isId}
+        onClose={() => setLightboxState(null)}
+      />
     </div>
   )
 }

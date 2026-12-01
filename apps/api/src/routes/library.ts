@@ -149,9 +149,9 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
             s.allowedRoleIds.length === 0 ||
             s.allowedRoleIds.some((rid) => ctx.roleIds.includes(rid))
           const startMs = s.startsAt.getTime()
-          const endMs = s.endsAt.getTime()
+          const liveWindowEndMs = Math.max(startMs + 2 * 60 * 60 * 1000, s.endsAt.getTime())
           const status =
-            now >= startMs && now <= endMs ? "live" : now < startMs ? "upcoming" : "past"
+            now >= startMs && now <= liveWindowEndMs ? "live" : now < startMs ? "upcoming" : "past"
 
           return {
             id: s.id,
@@ -160,7 +160,6 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
             mentorName: s.mentorName,
             assetClass: s.assetClass,
             startsAt: s.startsAt,
-            endsAt: s.endsAt,
             platform: s.platform,
             status,
             hasAccess,
@@ -174,6 +173,7 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
         })
 
         return {
+          sessions: enriched,
           upcoming: enriched.filter((s) => s.status !== "past"),
           recordings: enriched.filter((s) => s.status === "past").reverse()
         }

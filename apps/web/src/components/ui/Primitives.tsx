@@ -43,6 +43,7 @@ export {
   TableRow
 } from "./table"
 export { Separator } from "./separator"
+export { DateTimePicker } from "./DateTimePicker"
 export { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs"
 
 export function Card({

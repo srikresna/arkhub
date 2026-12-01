@@ -88,5 +88,9 @@ export const libraryApi = {
       }
     }>(`/api/resources/${id}`),
   schedule: () =>
-    request<{ upcoming: LiveSessionItem[]; recordings: LiveSessionItem[] }>("/api/schedule")
+    request<{
+      sessions: LiveSessionItem[]
+      upcoming: LiveSessionItem[]
+      recordings: LiveSessionItem[]
+    }>("/api/schedule")
 }

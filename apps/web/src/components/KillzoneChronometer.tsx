@@ -1,0 +1,1239 @@
+import { useMemo, useState } from "react"
+import { ArrowRight, WarningCircle } from "@phosphor-icons/react"
+import {
+  KILLZONE_SESSIONS,
+  formatMinutesDuration,
+  type KillzoneLiveEvent,
+  type KillzoneSessionId,
+  type KillzoneSnapshot
+} from "@phark/shared"
+import type { EconomicNewsEvent } from "../lib/api"
+import { SegmentedTabs } from "./ui/Primitives"
+import { cn } from "../lib/cn"
+
+type TzViewMode = "both" | "wib" | "ny"
+
+interface NewsDialPin {
+  id: string
+  title: string
+  country: string
+  nyMin: number
+  wibTime: string
+  nyTime: string
+  forecast: string | null
+  previous: string | null
+}
+
+const SESSION_META: Record<
+  KillzoneSessionId,
+  {
+    roman: string
+    shortLabel: string
+    startMin: number
+    endMin: number
+    ribbonStart: number
+    ribbonEnd: number
+  }
+> = {
+  asian: {
+    roman: "I",
+    shortLabel: "Asian",
+    startMin: 16 * 60 + 16,
+    endMin: 24 * 60,
+    ribbonStart: 16 * 60,
+    ribbonEnd: 24 * 60
+  },
+  london: {
+    roman: "II",
+    shortLabel: "London",
+    startMin: 0,
+    endMin: 7 * 60,
+    ribbonStart: 0,
+    ribbonEnd: 7 * 60
+  },
+  ny_am: {
+    roman: "III",
+    shortLabel: "NY AM",
+    startMin: 7 * 60,
+    endMin: 12 * 60,
+    ribbonStart: 6 * 60,
+    ribbonEnd: 12 * 60
+  },
+  ny_pm: {
+    roman: "IV",
+    shortLabel: "NY PM",
+    startMin: 12 * 60,
+    endMin: 16 * 60 + 30,
+    ribbonStart: 11 * 60 + 30,
+    ribbonEnd: 16 * 60 + 30
+  }
+}
+
+const SESSION_ORDER: KillzoneSessionId[] = ["asian", "london", "ny_am", "ny_pm"]
+
+const ROMAN_HOURS: { hour: number; label: string; major: boolean }[] = [
+  { hour: 0, label: "XXIV", major: true },
+  { hour: 2, label: "II", major: false },
+  { hour: 4, label: "IV", major: false },
+  { hour: 6, label: "VI", major: true },
+  { hour: 8, label: "VIII", major: false },
+  { hour: 10, label: "X", major: false },
+  { hour: 12, label: "XII", major: true },
+  { hour: 14, label: "XIV", major: false },
+  { hour: 16, label: "XVI", major: false },
+  { hour: 18, label: "XVIII", major: true },
+  { hour: 20, label: "XX", major: false },
+  { hour: 22, label: "XXII", major: false }
+]
+
+function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
+  const rad = ((angleDeg - 90) * Math.PI) / 180
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad)
+  }
+}
+
+function describeArc(cx: number, cy: number, r: number, startMin: number, endMin: number): string {
+  const safeEnd = endMin <= startMin ? endMin + 1440 : endMin
+  const span = Math.max(4, Math.min(1439, safeEnd - startMin))
+  const startAngle = (startMin / 1440) * 360
+  const endAngle = ((startMin + span) / 1440) * 360
+  const start = polarToCartesian(cx, cy, r, startAngle)
+  const end = polarToCartesian(cx, cy, r, endAngle)
+  const largeArc = span > 720 ? 1 : 0
+  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`
+}
+
+function describeAnnularSector(
+  cx: number,
+  cy: number,
+  rInner: number,
+  rOuter: number,
+  startMin: number,
+  endMin: number,
+  gapDeg = 1.4
+): string {
+  const safeEnd = endMin <= startMin ? endMin + 1440 : endMin
+  const startAngle = (startMin / 1440) * 360 + gapDeg / 2
+  const endAngle = (safeEnd / 1440) * 360 - gapDeg / 2
+  const spanDeg = Math.max(2, endAngle - startAngle)
+  const largeArc = spanDeg > 180 ? 1 : 0
+  const oStart = polarToCartesian(cx, cy, rOuter, startAngle)
+  const oEnd = polarToCartesian(cx, cy, rOuter, endAngle)
+  const iEnd = polarToCartesian(cx, cy, rInner, endAngle)
+  const iStart = polarToCartesian(cx, cy, rInner, startAngle)
+  return [
+    `M ${oStart.x.toFixed(2)} ${oStart.y.toFixed(2)}`,
+    `A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${oEnd.x.toFixed(2)} ${oEnd.y.toFixed(2)}`,
+    `L ${iEnd.x.toFixed(2)} ${iEnd.y.toFixed(2)}`,
+    `A ${rInner} ${rInner} 0 ${largeArc} 0 ${iStart.x.toFixed(2)} ${iStart.y.toFixed(2)}`,
+    "Z"
+  ].join(" ")
+}
+
+function cleanTitle(raw: string): string {
+  return raw.replace(/\s*—\s*/g, ": ")
+}
+
+function formatHourMin(mins: number): string {
+  const norm = ((Math.round(mins) % 1440) + 1440) % 1440
+  const h = Math.floor(norm / 60)
+  const m = norm % 60
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`
+}
+
+function getNyMinutesFromIso(iso: string): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/New_York",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).formatToParts(new Date(iso))
+  const hRaw = Number(parts.find((p) => p.type === "hour")?.value ?? 0)
+  const h = hRaw === 24 ? 0 : hRaw
+  const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0)
+  return h * 60 + m
+}
+
+function formatClockInTz(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).format(new Date(iso))
+}
+
+function getCategoryLabel(category: KillzoneLiveEvent["category"]): string {
+  if (category === "sb") return "SILVER BULLET"
+  if (category === "macro") return "MACRO"
+  if (category === "open") return "KEY OPEN"
+  if (category === "session") return "SESSION"
+  return "WINDOW"
+}
+
+function getCategoryShortTag(category: KillzoneLiveEvent["category"]): string {
+  if (category === "sb") return "SB"
+  if (category === "macro") return "MACRO"
+  if (category === "open") return "OPEN"
+  if (category === "session") return "SESI"
+  return "RANGE"
+}
+
+export function KillzoneChronometer({
+  snap,
+  now,
+  tzMode,
+  isId,
+  locale,
+  highImpactToday,
+  onOpenNewsTab
+}: {
+  snap: KillzoneSnapshot
+  now: Date
+  tzMode: TzViewMode
+  isId: boolean
+  locale: "id" | "en"
+  highImpactToday: EconomicNewsEvent[]
+  onOpenNewsTab: () => void
+}) {
+  const [selectedSession, setSelectedSession] = useState<KillzoneSessionId>(snap.activeSession)
+  const [inspectedEventId, setInspectedEventId] = useState<string | null>(null)
+  const [inspectedNewsId, setInspectedNewsId] = useState<string | null>(null)
+
+  const currentSeconds = now.getSeconds()
+  const exactNyMin = snap.nyMinutesOfDay + currentSeconds / 60
+  const needleAngle = (exactNyMin / 1440) * 360
+
+  const newsPins = useMemo<NewsDialPin[]>(
+    () =>
+      highImpactToday.map((ev) => ({
+        id: ev.id,
+        title: ev.title,
+        country: ev.country,
+        nyMin: getNyMinutesFromIso(ev.dateIso),
+        wibTime: formatClockInTz(ev.dateIso, "Asia/Jakarta"),
+        nyTime: formatClockInTz(ev.dateIso, "America/New_York"),
+        forecast: ev.forecast,
+        previous: ev.previous
+      })),
+    [highImpactToday]
+  )
+
+  const inspectedEvent = useMemo(() => {
+    if (inspectedEventId) {
+      return snap.events.find((e) => e.id === inspectedEventId) ?? null
+    }
+    return snap.activeEvents[0] ?? snap.nextMacroOrSb ?? snap.nextKeyEvent
+  }, [inspectedEventId, snap])
+
+  const inspectedNews = useMemo(
+    () => (inspectedNewsId ? newsPins.find((n) => n.id === inspectedNewsId) ?? null : null),
+    [inspectedNewsId, newsPins]
+  )
+
+  const primaryActive = snap.activeEvents[0] ?? null
+  const primaryActivePct = useMemo(() => {
+    if (!primaryActive || primaryActive.endMin === null) return 100
+    const duration = Math.max(1, primaryActive.endMin - primaryActive.startMin)
+    const elapsed = Math.max(0, exactNyMin - primaryActive.startMin)
+    return Math.max(2, Math.min(100, Math.round((elapsed / duration) * 100)))
+  }, [primaryActive, exactNyMin])
+
+  const macroAndSbEvents = useMemo(
+    () => snap.events.filter((e) => e.category === "sb" || e.category === "macro"),
+    [snap.events]
+  )
+
+  const openPinEvents = useMemo(
+    () => snap.events.filter((e) => e.category === "open"),
+    [snap.events]
+  )
+
+  const selectedSessionDef =
+    KILLZONE_SESSIONS.find((s) => s.id === selectedSession) ?? KILLZONE_SESSIONS[0]
+  const selectedSessionMeta = SESSION_META[selectedSession]
+
+  const sessionEvents = useMemo(
+    () =>
+      snap.events
+        .filter((e) => e.session === selectedSession && e.id !== "pm_ipda_range")
+        .slice()
+        .sort((a, b) => {
+          if (a.startMin !== b.startMin) return a.startMin - b.startMin
+          const weight = (c: KillzoneLiveEvent["category"]) =>
+            c === "session" ? 0 : c === "window" ? 1 : c === "sb" ? 2 : c === "macro" ? 3 : 4
+          return weight(a.category) - weight(b.category)
+        }),
+    [snap.events, selectedSession]
+  )
+
+  const ribbonSpan = selectedSessionMeta.ribbonEnd - selectedSessionMeta.ribbonStart
+  const ribbonTicks = useMemo(() => {
+    const out: number[] = []
+    for (let m = selectedSessionMeta.ribbonStart; m <= selectedSessionMeta.ribbonEnd; m += 60) {
+      out.push(m)
+    }
+    return out
+  }, [selectedSessionMeta])
+
+  const playheadPct = useMemo(() => {
+    if (snap.isWeekendClosed) return null
+    if (
+      exactNyMin < selectedSessionMeta.ribbonStart ||
+      exactNyMin > selectedSessionMeta.ribbonEnd
+    ) {
+      return null
+    }
+    return ((exactNyMin - selectedSessionMeta.ribbonStart) / ribbonSpan) * 100
+  }, [exactNyMin, selectedSessionMeta, ribbonSpan, snap.isWeekendClosed])
+
+  const cx = 230
+  const cy = 230
+  const needleTail = polarToCartesian(cx, cy, 94, needleAngle)
+  const needlePomme = polarToCartesian(cx, cy, 174, needleAngle)
+  const needleTip = polarToCartesian(cx, cy, 198, needleAngle)
+  const activeSectorMeta = SESSION_META[snap.activeSession]
+  const nextTriggerAngle = snap.nextMacroOrSb ? (snap.nextMacroOrSb.startMin / 1440) * 360 : null
+
+  return (
+    <div className="space-y-6">
+      <section className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div className="grid lg:grid-cols-12 lg:divide-x lg:divide-[var(--border-subtle)]">
+          <div className="flex flex-col items-center justify-between gap-5 p-6 sm:p-8 lg:col-span-6">
+            <div className="w-full max-w-[420px]">
+              <svg
+                viewBox="0 0 460 460"
+                className="h-auto w-full select-none overflow-visible"
+                role="img"
+                aria-label="ΦARK 24-Hour Roman Horological Chronometer"
+              >
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={205}
+                  fill="var(--bg-canvas)"
+                  stroke="var(--border-strong)"
+                  strokeOpacity="0.6"
+                  strokeWidth="1"
+                />
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={201}
+                  fill="none"
+                  stroke="var(--border-subtle)"
+                  strokeWidth="0.75"
+                />
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={160}
+                  fill="none"
+                  stroke="var(--border-subtle)"
+                  strokeWidth="0.75"
+                />
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={127}
+                  fill="none"
+                  stroke="var(--border-subtle)"
+                  strokeWidth="0.75"
+                />
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={112}
+                  fill="none"
+                  stroke="var(--border-subtle)"
+                  strokeOpacity="0.65"
+                  strokeWidth="0.5"
+                />
+
+                {Array.from({ length: 96 }).map((_, idx) => {
+                  const angle = (idx / 96) * 360
+                  const isCardinal = idx % 24 === 0
+                  const isHour = idx % 4 === 0
+                  const p1 = polarToCartesian(
+                    cx,
+                    cy,
+                    isCardinal ? 189 : isHour ? 193 : 196.5,
+                    angle
+                  )
+                  const p2 = polarToCartesian(cx, cy, 200.5, angle)
+                  return (
+                    <line
+                      key={idx}
+                      x1={p1.x}
+                      y1={p1.y}
+                      x2={p2.x}
+                      y2={p2.y}
+                      stroke={isCardinal ? "var(--ink-primary)" : "var(--ink-muted)"}
+                      strokeOpacity={isCardinal ? 0.9 : isHour ? 0.55 : 0.25}
+                      strokeWidth={isCardinal ? 1.5 : isHour ? 0.9 : 0.55}
+                    />
+                  )
+                })}
+
+                {ROMAN_HOURS.map((item) => {
+                  const angle = (item.hour / 24) * 360
+                  const pos = polarToCartesian(cx, cy, 220, angle)
+                  const wibHour =
+                    (((item.hour + Math.round(snap.nyOffsetToWibMinutes / 60)) % 24) + 24) % 24
+                  const display = tzMode === "wib" ? String(wibHour).padStart(2, "0") : item.label
+                  return (
+                    <text
+                      key={item.hour}
+                      x={pos.x}
+                      y={pos.y}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      className={cn(
+                        tzMode === "wib" ? "font-mono-num" : "font-editorial",
+                        item.major
+                          ? "fill-[var(--ink-primary)] text-[12px] font-semibold"
+                          : "fill-[var(--ink-muted)] text-[10px]"
+                      )}
+                    >
+                      {display}
+                    </text>
+                  )
+                })}
+
+                {SESSION_ORDER.map((sid) => {
+                  const meta = SESSION_META[sid]
+                  const isSelected = selectedSession === sid
+                  const isLive = !snap.isWeekendClosed && snap.activeSession === sid
+                  const sectorPath = describeAnnularSector(
+                    cx,
+                    cy,
+                    162,
+                    185,
+                    meta.startMin,
+                    meta.endMin,
+                    1.6
+                  )
+                  const midMin = (meta.startMin + meta.endMin) / 2
+                  const labelPos = polarToCartesian(cx, cy, 173.5, (midMin / 1440) * 360)
+                  return (
+                    <g
+                      key={sid}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${meta.roman} ${meta.shortLabel}`}
+                      className="cursor-pointer outline-none"
+                      onClick={() => {
+                        setSelectedSession(sid)
+                        setInspectedNewsId(null)
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault()
+                          setSelectedSession(sid)
+                          setInspectedNewsId(null)
+                        }
+                      }}
+                    >
+                      <path
+                        d={sectorPath}
+                        fill={isLive ? "var(--accent-phi)" : "var(--bg-subtle)"}
+                        fillOpacity={isLive ? 0.14 : isSelected ? 0.95 : 0.55}
+                        stroke={
+                          isLive
+                            ? "var(--accent-phi)"
+                            : isSelected
+                              ? "var(--ink-primary)"
+                              : "var(--border-subtle)"
+                        }
+                        strokeOpacity={isLive ? 0.65 : isSelected ? 0.65 : 0.9}
+                        strokeWidth={isSelected || isLive ? 1.15 : 0.75}
+                        className="transition-colors duration-200"
+                      />
+                      {isLive ? (
+                        <path
+                          d={describeArc(cx, cy, 185, meta.startMin + 4, meta.endMin - 4)}
+                          fill="none"
+                          stroke="var(--accent-phi)"
+                          strokeWidth="2.2"
+                          strokeLinecap="butt"
+                        />
+                      ) : null}
+                      <text
+                        x={labelPos.x}
+                        y={labelPos.y}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        className={cn(
+                          "font-editorial pointer-events-none text-[11px] font-semibold",
+                          isLive
+                            ? "fill-[var(--accent-phi)]"
+                            : isSelected
+                              ? "fill-[var(--ink-primary)]"
+                              : "fill-[var(--ink-muted)]"
+                        )}
+                      >
+                        {meta.roman}
+                      </text>
+                    </g>
+                  )
+                })}
+
+                {macroAndSbEvents.map((ev) => {
+                  const endM = ev.endMin ?? ev.startMin + 15
+                  const isSb = ev.category === "sb"
+                  const radius = isSb ? 148 : 136
+                  const isActive = ev.status === "active"
+                  const isInspected = inspectedEvent?.id === ev.id && !inspectedNews
+                  const d = describeArc(cx, cy, radius, ev.startMin, endM)
+                  return (
+                    <path
+                      key={ev.id}
+                      d={d}
+                      fill="none"
+                      stroke={
+                        isActive || isInspected || isSb
+                          ? "var(--accent-phi)"
+                          : "var(--ink-primary)"
+                      }
+                      strokeWidth={isActive || isInspected ? 6 : isSb ? 4 : 3.2}
+                      strokeOpacity={
+                        isActive || isInspected ? 1 : isSb ? 0.55 : 0.34
+                      }
+                      strokeLinecap="butt"
+                      className="cursor-pointer transition-opacity duration-200 hover:stroke-opacity-100"
+                      onMouseEnter={() => {
+                        setInspectedNewsId(null)
+                        setInspectedEventId(ev.id)
+                      }}
+                      onClick={() => {
+                        setSelectedSession(ev.session)
+                        setInspectedNewsId(null)
+                        setInspectedEventId(ev.id)
+                      }}
+                    />
+                  )
+                })}
+
+                {openPinEvents.map((ev) => {
+                  const angle = (ev.startMin / 1440) * 360
+                  const pt = polarToCartesian(cx, cy, 119.5, angle)
+                  const isActive = ev.status === "active"
+                  const isInspected = inspectedEvent?.id === ev.id && !inspectedNews
+                  const size = isInspected || isActive ? 7.5 : 5.5
+                  return (
+                    <g
+                      key={ev.id}
+                      transform={`translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(45)`}
+                      className="cursor-pointer"
+                      onMouseEnter={() => {
+                        setInspectedNewsId(null)
+                        setInspectedEventId(ev.id)
+                      }}
+                      onClick={() => {
+                        setSelectedSession(ev.session)
+                        setInspectedNewsId(null)
+                        setInspectedEventId(ev.id)
+                      }}
+                    >
+                      <rect
+                        x={-size / 2}
+                        y={-size / 2}
+                        width={size}
+                        height={size}
+                        fill={
+                          isActive || isInspected ? "var(--accent-phi)" : "var(--bg-surface)"
+                        }
+                        stroke={
+                          isActive || isInspected ? "var(--accent-phi)" : "var(--ink-secondary)"
+                        }
+                        strokeWidth="1.2"
+                      />
+                    </g>
+                  )
+                })}
+
+                {nextTriggerAngle !== null && !snap.isWeekendClosed ? (
+                  <g
+                    transform={`translate(${polarToCartesian(cx, cy, 193, nextTriggerAngle).x.toFixed(1)}, ${polarToCartesian(cx, cy, 193, nextTriggerAngle).y.toFixed(1)}) rotate(${nextTriggerAngle.toFixed(1)})`}
+                  >
+                    <polygon points="0,4 -3.2,-2.5 3.2,-2.5" fill="var(--ink-primary)" />
+                  </g>
+                ) : null}
+
+                {newsPins.map((pin) => {
+                  const angle = (pin.nyMin / 1440) * 360
+                  const pt = polarToCartesian(cx, cy, 205, angle)
+                  const isInspected = inspectedNews?.id === pin.id
+                  return (
+                    <g
+                      key={pin.id}
+                      transform={`translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${angle.toFixed(1)})`}
+                      className="cursor-pointer"
+                      onMouseEnter={() => setInspectedNewsId(pin.id)}
+                      onClick={() => setInspectedNewsId(pin.id)}
+                    >
+                      <polygon
+                        points={isInspected ? "0,7 -5,-4 5,-4" : "0,5.5 -3.8,-3 3.8,-3"}
+                        fill="var(--semantic-loss)"
+                        stroke="var(--bg-surface)"
+                        strokeWidth="1"
+                      />
+                    </g>
+                  )
+                })}
+
+                {Array.from({ length: 60 }).map((_, sec) => {
+                  const angle = (sec / 60) * 360
+                  const pt = polarToCartesian(cx, cy, 98, angle)
+                  const isCurrentSec = !snap.isWeekendClosed && sec === currentSeconds
+                  const isQuarter = sec % 15 === 0
+                  return (
+                    <circle
+                      key={sec}
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={isCurrentSec ? 2.1 : isQuarter ? 1.15 : 0.65}
+                      fill={isCurrentSec ? "var(--accent-phi)" : "var(--ink-muted)"}
+                      fillOpacity={isCurrentSec ? 1 : isQuarter ? 0.5 : 0.25}
+                    />
+                  )
+                })}
+
+                {!snap.isWeekendClosed ? (
+                  <g>
+                    <path
+                      d={describeArc(cx, cy, 173.5, Math.max(0, exactNyMin - 18), exactNyMin)}
+                      fill="none"
+                      stroke="var(--accent-phi)"
+                      strokeWidth="22"
+                      strokeOpacity="0.09"
+                    />
+                    <line
+                      x1={needleTail.x}
+                      y1={needleTail.y}
+                      x2={needleTip.x}
+                      y2={needleTip.y}
+                      stroke="var(--accent-phi)"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                    <circle
+                      cx={needlePomme.x}
+                      cy={needlePomme.y}
+                      r="3.8"
+                      fill="var(--bg-surface)"
+                      stroke="var(--accent-phi)"
+                      strokeWidth="1.5"
+                    />
+                    <circle cx={needleTail.x} cy={needleTail.y} r="2.4" fill="var(--accent-phi)" />
+                  </g>
+                ) : null}
+
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={90}
+                  fill="var(--bg-surface)"
+                  stroke="var(--border-subtle)"
+                  strokeWidth="1"
+                />
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={85.5}
+                  fill="none"
+                  stroke="var(--border-subtle)"
+                  strokeOpacity="0.6"
+                  strokeWidth="0.6"
+                />
+
+                <text
+                  x={cx}
+                  y={cy + 24}
+                  textAnchor="middle"
+                  className="pointer-events-none select-none fill-[var(--ink-primary)] opacity-[0.04]"
+                  style={{ fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: 92 }}
+                >
+                  Φ
+                </text>
+
+                <text
+                  x={cx}
+                  y={cy - 41}
+                  textAnchor="middle"
+                  className="font-mono-num fill-[var(--accent-phi)] text-[9.5px] font-medium tracking-[0.22em]"
+                >
+                  {snap.isWeekendClosed
+                    ? "WEEKEND"
+                    : `${activeSectorMeta.roman} · ${activeSectorMeta.shortLabel.toUpperCase()}`}
+                </text>
+
+                <text
+                  x={cx}
+                  y={cy - 6}
+                  textAnchor="middle"
+                  className="font-mono-num fill-[var(--ink-primary)] text-[25px] font-medium tracking-tight"
+                >
+                  {tzMode === "ny" ? snap.nyTimeLabel : snap.wibTimeLabel}
+                </text>
+
+                <text
+                  x={cx}
+                  y={cy + 15}
+                  textAnchor="middle"
+                  className="font-mono-num fill-[var(--ink-muted)] text-[9.5px] tracking-[0.08em]"
+                >
+                  {tzMode === "ny"
+                    ? `NEW YORK · ${snap.nyTzShort}`
+                    : tzMode === "wib"
+                      ? "JAKARTA · WIB"
+                      : `WIB · NY ${snap.nyTimeLabel.slice(0, 5)} ${snap.nyTzShort}`}
+                </text>
+
+                <line
+                  x1={cx - 28}
+                  y1={cy + 29}
+                  x2={cx + 28}
+                  y2={cy + 29}
+                  stroke="var(--border-subtle)"
+                  strokeWidth="0.9"
+                />
+
+                <text
+                  x={cx}
+                  y={cy + 45}
+                  textAnchor="middle"
+                  className={cn(
+                    "font-mono-num text-[9px] font-semibold tracking-[0.18em]",
+                    snap.isWeekendClosed
+                      ? "fill-[var(--ink-muted)]"
+                      : "fill-[var(--accent-phi)]"
+                  )}
+                >
+                  {snap.isWeekendClosed
+                    ? "CLOSED"
+                    : snap.activeEvents.length > 0
+                      ? `${snap.activeEvents.length} ACTIVE`
+                      : "STANDBY"}
+                </text>
+              </svg>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 border-t border-[var(--border-subtle)] pt-3.5 text-[11px] text-[var(--ink-muted)]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-[3px] w-3.5 bg-[var(--accent-phi)]" />
+                {isId ? "Aktif / Silver Bullet" : "Active / Silver Bullet"}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-[3px] w-3.5 bg-[var(--ink-primary)] opacity-45" />
+                Macros
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rotate-45 border border-[var(--ink-secondary)] bg-[var(--bg-surface)]" />
+                Key Opens
+              </span>
+              {newsPins.length > 0 ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 bg-[var(--semantic-loss)]" />
+                  Red News
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="flex flex-col divide-y divide-[var(--border-subtle)] lg:col-span-6">
+            <div className="space-y-4 p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-mono-num font-medium tracking-[0.18em] text-[var(--accent-phi)] uppercase">
+                  {snap.isWeekendClosed
+                    ? isId
+                      ? "HOROLOGIUM · TUTUP"
+                      : "HOROLOGIUM · CLOSED"
+                    : `WATCH ${activeSectorMeta.roman} · ${snap.activeSessionLabel.toUpperCase()}`}
+                </span>
+                <span className="font-mono-num text-[var(--ink-muted)]">
+                  {snap.nyDateLabel} · +{Math.round(snap.nyOffsetToWibMinutes / 60)}h WIB
+                </span>
+              </div>
+
+              {primaryActive ? (
+                <div className="space-y-4">
+                  <div>
+                    <p className="font-mono-num text-[10px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+                      {isId ? "Rentang Waktu Saat Ini" : "Current Time Range"}
+                    </p>
+                    <h2 className="font-editorial mt-1 text-3xl font-normal tracking-tight text-[var(--ink-primary)] sm:text-[34px]">
+                      {cleanTitle(primaryActive.title)}
+                    </h2>
+                    <p className="font-mono-num mt-1.5 text-xs text-[var(--ink-secondary)]">
+                      {primaryActive.wibRangeLabel} WIB · {primaryActive.nyRangeLabel} NY ({snap.nyTzShort})
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="h-[2px] w-full overflow-hidden bg-[var(--border-subtle)]">
+                      <div
+                        className="h-full bg-[var(--accent-phi)] transition-all duration-700"
+                        style={{ width: `${primaryActivePct}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between font-mono-num text-[11px]">
+                      <span className="text-[var(--ink-muted)]">
+                        {primaryActivePct}% {isId ? "berjalan" : "elapsed"}
+                      </span>
+                      <span className="font-medium text-[var(--ink-primary)]">
+                        {isId ? "Sisa" : "Remaining"}{" "}
+                        {formatMinutesDuration(primaryActive.minutesRemaining, locale)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {snap.activeEvents.length > 1 ? (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      {snap.activeEvents.slice(1, 5).map((ev) => {
+                        const isSelected = inspectedEvent?.id === ev.id && !inspectedNews
+                        return (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            onClick={() => {
+                              setInspectedNewsId(null)
+                              setInspectedEventId(ev.id)
+                              setSelectedSession(ev.session)
+                            }}
+                            className={cn(
+                              "inline-flex cursor-pointer items-center gap-1.5 rounded-sm border px-2.5 py-1 text-[11px] transition-colors",
+                              isSelected
+                                ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
+                                : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                            )}
+                          >
+                            <span>{cleanTitle(ev.title)}</span>
+                            <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                              {formatMinutesDuration(ev.minutesRemaining, locale)}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="font-mono-num text-[10px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+                    {isId ? "Status Pasar" : "Market Status"}
+                  </p>
+                  <h2 className="font-editorial text-3xl font-normal text-[var(--ink-primary)]">
+                    {snap.isWeekendClosed
+                      ? isId
+                        ? "Pasar Tutup Akhir Pekan"
+                        : "Weekend Market Closed"
+                      : isId
+                        ? "Jeda Antar Sesi Aktif"
+                        : "Inter-Session Standby"}
+                  </h2>
+                  <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+                    {snap.isWeekendClosed
+                      ? isId
+                        ? "Futures dan Forex sedang tutup. Waktu ideal untuk evaluasi jurnal dan menyusun Weekly Plan."
+                        : "Futures and Forex markets are closed. Ideal window for journal review and Weekly Plan preparation."
+                      : isId
+                        ? "Menunggu pembukaan macro atau Silver Bullet berikutnya di bawah."
+                        : "Awaiting the next scheduled macro or Silver Bullet trigger below."}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="grid divide-y divide-[var(--border-subtle)] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              <div className="p-6 sm:px-8 sm:py-5">
+                <p className="font-mono-num text-[10px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+                  {isId ? "Trigger Berikutnya" : "Next Trigger"}
+                </p>
+                {snap.nextMacroOrSb ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSession(snap.nextMacroOrSb!.session)
+                      setInspectedNewsId(null)
+                      setInspectedEventId(snap.nextMacroOrSb!.id)
+                    }}
+                    className="mt-2 block w-full cursor-pointer text-left transition-opacity hover:opacity-80"
+                  >
+                    <p className="text-sm font-medium text-[var(--ink-primary)]">
+                      {cleanTitle(snap.nextMacroOrSb.title)}
+                    </p>
+                    <p className="font-mono-num mt-1 text-xs font-medium text-[var(--accent-phi)]">
+                      {isId ? "Dalam" : "In"}{" "}
+                      {formatMinutesDuration(snap.nextMacroOrSb.minutesUntilStart, locale)}
+                    </p>
+                    <p className="font-mono-num mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-[var(--ink-muted)]">
+                      <span className="whitespace-nowrap">{snap.nextMacroOrSb.wibRangeLabel} WIB</span>
+                      <span className="whitespace-nowrap">{snap.nextMacroOrSb.nyRangeLabel} NY</span>
+                    </p>
+                  </button>
+                ) : (
+                  <p className="mt-2 text-xs text-[var(--ink-muted)]">-</p>
+                )}
+              </div>
+
+              <div className="p-6 sm:px-8 sm:py-5">
+                <p className="font-mono-num text-[10px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+                  {inspectedNews
+                    ? isId
+                      ? "Inspeksi News"
+                      : "News Pin"
+                    : isId
+                      ? "Inspeksi Dial"
+                      : "Dial Inspector"}
+                </p>
+                {inspectedNews ? (
+                  <div className="mt-2 space-y-1">
+                    <p className="truncate text-sm font-medium text-[var(--ink-primary)]">
+                      {inspectedNews.country} · {inspectedNews.title}
+                    </p>
+                    <p className="font-mono-num text-xs font-medium text-[var(--semantic-loss)]">
+                      {inspectedNews.wibTime} WIB · {inspectedNews.nyTime} NY
+                    </p>
+                    <p className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                      {inspectedNews.forecast ? `Fcst ${inspectedNews.forecast}` : "High Impact"}
+                      {inspectedNews.previous ? ` · Prev ${inspectedNews.previous}` : ""}
+                    </p>
+                  </div>
+                ) : inspectedEvent ? (
+                  <div className="mt-2 space-y-1">
+                    <p className="truncate text-sm font-medium text-[var(--ink-primary)]">
+                      {cleanTitle(inspectedEvent.title)}
+                    </p>
+                    <p className="font-mono-num flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-[var(--ink-secondary)]">
+                      <span className="whitespace-nowrap">{inspectedEvent.wibRangeLabel} WIB</span>
+                      <span className="whitespace-nowrap">{inspectedEvent.nyRangeLabel} NY</span>
+                    </p>
+                    <p className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                      {getCategoryLabel(inspectedEvent.category)} ·{" "}
+                      {inspectedEvent.status === "active"
+                        ? isId
+                          ? `Aktif (${formatMinutesDuration(inspectedEvent.minutesRemaining, locale)})`
+                          : `Active (${formatMinutesDuration(inspectedEvent.minutesRemaining, locale)})`
+                        : isId
+                          ? `Dalam ${formatMinutesDuration(inspectedEvent.minutesUntilStart, locale)}`
+                          : `In ${formatMinutesDuration(inspectedEvent.minutesUntilStart, locale)}`}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 divide-x divide-y divide-[var(--border-subtle)] sm:grid-cols-4 sm:divide-y-0">
+              {SESSION_ORDER.map((sid) => {
+                const meta = SESSION_META[sid]
+                const isLive = !snap.isWeekendClosed && snap.activeSession === sid
+                const isSelected = selectedSession === sid
+                const wibStart = formatHourMin(meta.startMin + snap.nyOffsetToWibMinutes)
+                const wibEnd = formatHourMin(meta.endMin + snap.nyOffsetToWibMinutes)
+                const nyStart = formatHourMin(meta.startMin)
+                const nyEnd = formatHourMin(meta.endMin)
+                return (
+                  <button
+                    key={sid}
+                    type="button"
+                    onClick={() => {
+                      setSelectedSession(sid)
+                      setInspectedNewsId(null)
+                    }}
+                    className={cn(
+                      "relative cursor-pointer px-4 py-3.5 text-left transition-colors",
+                      isSelected
+                        ? "bg-[var(--bg-canvas)]"
+                        : "bg-[var(--bg-surface)] hover:bg-[var(--bg-canvas)]/60"
+                    )}
+                  >
+                    {isLive ? (
+                      <span className="absolute inset-x-0 top-0 h-[2px] bg-[var(--accent-phi)]" />
+                    ) : isSelected ? (
+                      <span className="absolute inset-x-0 top-0 h-[2px] bg-[var(--ink-primary)]" />
+                    ) : null}
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className={cn(
+                          "inline-flex items-baseline gap-1.5 text-xs font-medium tracking-tight",
+                          isLive
+                            ? "text-[var(--accent-phi)]"
+                            : isSelected
+                              ? "text-[var(--ink-primary)]"
+                              : "text-[var(--ink-secondary)]"
+                        )}
+                      >
+                        <span className="font-editorial text-sm font-semibold">{meta.roman}</span>
+                        <span>{meta.shortLabel}</span>
+                      </span>
+                      {isLive ? (
+                        <span className="font-mono-num text-[9px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+                          NOW
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="font-mono-num mt-1 text-[10px] text-[var(--ink-muted)]">
+                      {tzMode === "ny" ? `${nyStart}-${nyEnd} NY` : `${wibStart}-${wibEnd} WIB`}
+                    </p>
+                  </button>
+                )
+              })}
+            </div>
+
+            {highImpactToday.length > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 sm:px-8">
+                <div className="flex items-center gap-2.5 border-l-2 border-[var(--semantic-loss)] pl-3 text-xs">
+                  <WarningCircle className="h-4 w-4 shrink-0 text-[var(--semantic-loss)]" />
+                  <span className="font-medium text-[var(--ink-primary)]">
+                    {highImpactToday.length} Red News {isId ? "Hari Ini" : "Today"}
+                  </span>
+                  <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                    {highImpactToday
+                      .slice(0, 2)
+                      .map(
+                        (e) =>
+                          `${e.country} ${formatClockInTz(e.dateIso, "Asia/Jakarta")} WIB`
+                      )
+                      .join(" · ")}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenNewsTab}
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)]"
+                >
+                  <span>{isId ? "Buka Kalender" : "Open Calendar"}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <span className="font-mono-num text-[10px] font-medium tracking-[0.18em] text-[var(--accent-phi)] uppercase">
+                CHRONOGRAM · WATCH {selectedSessionMeta.roman}
+              </span>
+              {!snap.isWeekendClosed && snap.activeSession === selectedSession ? (
+                <span className="font-mono-num text-[10px] font-semibold tracking-[0.14em] text-[var(--accent-phi)] uppercase">
+                  · LIVE
+                </span>
+              ) : null}
+            </div>
+            <h2 className="font-editorial text-2xl font-normal text-[var(--ink-primary)]">
+              {selectedSessionDef.label}
+            </h2>
+            <p className="text-xs text-[var(--ink-muted)]">
+              {isId ? selectedSessionDef.descId : selectedSessionDef.descEn}
+            </p>
+          </div>
+
+          <SegmentedTabs<KillzoneSessionId>
+            compact
+            value={selectedSession}
+            onChange={(val) => {
+              setSelectedSession(val)
+              setInspectedNewsId(null)
+            }}
+            ariaLabel="Select Killzone Watch"
+            options={[
+              { value: "asian", label: "I · Asian" },
+              { value: "london", label: "II · London" },
+              { value: "ny_am", label: "III · NY AM" },
+              { value: "ny_pm", label: "IV · NY PM" }
+            ]}
+          />
+        </div>
+
+        <div className="overflow-x-auto">
+          <div className="min-w-[740px]">
+            <div className="grid grid-cols-[276px_1fr] items-end border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 px-5 py-3 sm:px-6">
+              <div className="pr-4 font-mono-num text-[10px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+                {isId ? "Jendela & Waktu" : "Window & Time"}
+              </div>
+              <div className="relative h-8">
+                {ribbonTicks.map((m, idx) => {
+                  const pct = ((m - selectedSessionMeta.ribbonStart) / ribbonSpan) * 100
+                  const wibStr = formatHourMin(m + snap.nyOffsetToWibMinutes)
+                  const nyStr = formatHourMin(m)
+                  const alignClass =
+                    idx === 0
+                      ? "translate-x-0 text-left"
+                      : idx === ribbonTicks.length - 1
+                        ? "-translate-x-full text-right"
+                        : "-translate-x-1/2 text-center"
+                  return (
+                    <div
+                      key={m}
+                      className={cn("absolute bottom-0 whitespace-nowrap", alignClass)}
+                      style={{ left: `${pct}%` }}
+                    >
+                      <p className="font-mono-num text-[10px] font-medium text-[var(--ink-primary)]">
+                        {tzMode === "ny" ? nyStr : wibStr}
+                      </p>
+                      {tzMode === "both" ? (
+                        <p className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+                          {nyStr} NY
+                        </p>
+                      ) : null}
+                    </div>
+                  )
+                })}
+                {playheadPct !== null ? (
+                  <span
+                    className="font-mono-num absolute -bottom-3 z-20 -translate-x-1/2 bg-[var(--accent-phi)] px-1.5 py-[1px] text-[8.5px] font-semibold tracking-wider text-[var(--bg-surface)] uppercase"
+                    style={{ left: `${playheadPct}%` }}
+                  >
+                    NOW
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="relative divide-y divide-[var(--border-subtle)]/75">
+              {sessionEvents.map((ev) => {
+                const isOpen = ev.category === "open"
+                const isSb = ev.category === "sb"
+                const isMacro = ev.category === "macro"
+                const isActive = ev.status === "active"
+                const isSelected = inspectedEvent?.id === ev.id && !inspectedNews
+
+                const clampedStart = Math.max(selectedSessionMeta.ribbonStart, ev.startMin)
+                const clampedEnd = Math.min(
+                  selectedSessionMeta.ribbonEnd,
+                  ev.endMin ?? ev.startMin
+                )
+                const leftPct =
+                  ((clampedStart - selectedSessionMeta.ribbonStart) / ribbonSpan) * 100
+                const widthPct = isOpen
+                  ? 0
+                  : Math.max(1.6, ((clampedEnd - clampedStart) / ribbonSpan) * 100)
+
+                return (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    onMouseEnter={() => {
+                      setInspectedNewsId(null)
+                      setInspectedEventId(ev.id)
+                    }}
+                    onClick={() => {
+                      setInspectedNewsId(null)
+                      setInspectedEventId(ev.id)
+                    }}
+                    className={cn(
+                      "grid w-full cursor-pointer grid-cols-[276px_1fr] items-center px-5 py-2.5 text-left transition-colors sm:px-6",
+                      isSelected
+                        ? "bg-[var(--bg-canvas)]"
+                        : "hover:bg-[var(--bg-canvas)]/55"
+                    )}
+                  >
+                    <div className="min-w-0 pr-5">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            "truncate text-xs font-medium",
+                            isActive
+                              ? "text-[var(--accent-phi)]"
+                              : "text-[var(--ink-primary)]"
+                          )}
+                        >
+                          {cleanTitle(ev.title)}
+                        </span>
+                        <span className="font-mono-num shrink-0 text-[9px] tracking-wider text-[var(--ink-muted)] uppercase">
+                          {getCategoryShortTag(ev.category)}
+                        </span>
+                      </div>
+                      <p className="font-mono-num mt-0.5 flex flex-wrap gap-x-2 text-[10px] text-[var(--ink-muted)]">
+                        {tzMode === "ny" ? (
+                          <span className="whitespace-nowrap">{ev.nyRangeLabel} NY</span>
+                        ) : tzMode === "wib" ? (
+                          <span className="whitespace-nowrap">{ev.wibRangeLabel} WIB</span>
+                        ) : (
+                          <>
+                            <span className="whitespace-nowrap">{ev.wibRangeLabel} WIB</span>
+                            <span className="whitespace-nowrap">{ev.nyRangeLabel} NY</span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="relative h-7">
+                      {ribbonTicks.map((m) => {
+                        const pct = ((m - selectedSessionMeta.ribbonStart) / ribbonSpan) * 100
+                        return (
+                          <span
+                            key={`g-${m}`}
+                            className="pointer-events-none absolute top-[-10px] bottom-[-10px] w-px bg-[var(--border-subtle)]/55"
+                            style={{ left: `${pct}%` }}
+                          />
+                        )
+                      })}
+
+                      {playheadPct !== null ? (
+                        <span
+                          className="pointer-events-none absolute top-[-10px] bottom-[-10px] z-10 w-px bg-[var(--accent-phi)]"
+                          style={{ left: `${playheadPct}%` }}
+                        />
+                      ) : null}
+
+                      {isOpen ? (
+                        <span
+                          className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+                          style={{ left: `${leftPct}%` }}
+                        >
+                          <span
+                            className={cn(
+                              "block h-2.5 w-2.5 rotate-45 border transition-colors",
+                              isActive || isSelected
+                                ? "border-[var(--accent-phi)] bg-[var(--accent-phi)]"
+                                : "border-[var(--ink-secondary)] bg-[var(--bg-surface)]"
+                            )}
+                          />
+                        </span>
+                      ) : (
+                        <span
+                          style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                          className={cn(
+                            "absolute top-1/2 -translate-y-1/2 rounded-[2px] border transition-colors",
+                            isSb || isMacro ? "h-2.5" : "h-2",
+                            isActive
+                              ? "border-[var(--accent-phi)] bg-[var(--accent-phi)]"
+                              : isSb
+                                ? "border-[var(--accent-phi)] bg-[var(--accent-phi)]/30"
+                                : isMacro
+                                  ? "border-[var(--ink-primary)]/50 bg-[var(--ink-primary)]/20"
+                                  : "border-[var(--border-strong)]/70 bg-[var(--bg-subtle)]",
+                            isSelected && !isActive && "border-[var(--ink-primary)]"
+                          )}
+                        />
+                      )}
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 px-5 py-3 text-[11px] text-[var(--ink-muted)] sm:px-6">
+          <span>
+            {isId
+              ? "Arahkan kursor atau klik baris waktu untuk menyinkronkan inspeksi pada dial Romawi."
+              : "Hover or click any row to inspect its exact position on the Roman dial above."}
+          </span>
+          <span className="font-mono-num">
+            {sessionEvents.length} {isId ? "penanda sesi" : "session markers"}
+          </span>
+        </div>
+      </section>
+    </div>
+  )
+}

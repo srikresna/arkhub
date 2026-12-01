@@ -196,7 +196,7 @@ export const CreateLiveSessionSchema = Schema.Struct({
   mentorName: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(80)),
   assetClass: Schema.optional(Schema.NullOr(AssetClassSchema)),
   startsAt: Schema.String,
-  endsAt: Schema.String,
+  endsAt: Schema.optional(Schema.NullOr(Schema.String)),
   platform: LivePlatformSchema,
   joinUrl: Schema.String.pipe(Schema.minLength(4)),
   recordingUrl: Schema.optional(Schema.NullOr(Schema.String)),
@@ -248,6 +248,7 @@ export type ReviseTradingPlanInput = typeof ReviseTradingPlanSchema.Type
 export const ReviewTradingPlanSchema = Schema.Struct({
   reviewOutcome: Schema.Literal("valid", "invalidated", "no_trade"),
   reviewNotes: Schema.optional(Schema.NullOr(Schema.String)),
+  beforeCharts: Schema.optional(Schema.Array(PlanChartItemSchema)),
   afterCharts: Schema.optional(Schema.Array(PlanChartItemSchema))
 })
 export type ReviewTradingPlanInput = typeof ReviewTradingPlanSchema.Type

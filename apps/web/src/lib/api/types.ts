@@ -364,7 +364,7 @@ export interface LiveSessionItem {
   mentorName: string
   assetClass: AssetClass | null
   startsAt: string
-  endsAt: string
+  endsAt?: string | null
   platform: LivePlatform
   status: "live" | "upcoming" | "past"
   hasAccess: boolean

@@ -1,6 +1,8 @@
 FROM oven/bun:1.3-slim AS base
 WORKDIR /app
 
+RUN apt-get update && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+
 COPY package.json bun.lock* tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/
 COPY packages/db/package.json packages/db/

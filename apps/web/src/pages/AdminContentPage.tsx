@@ -10,6 +10,7 @@ import {
   Button,
   Checkbox,
   ConfirmDialog,
+  DateTimePicker,
   EmptyState,
   Field,
   Input,
@@ -37,7 +38,6 @@ export function AdminContentPage() {
   const [summary, setSummary] = useState("")
   const [mentorName, setMentorName] = useState("")
   const [startsAt, setStartsAt] = useState("")
-  const [endsAt, setEndsAt] = useState("")
   const [platform, setPlatform] = useState<LivePlatform>("discord_stage")
   const [joinUrl, setJoinUrl] = useState("")
   const [recordingUrl, setRecordingUrl] = useState("")
@@ -70,7 +70,6 @@ export function AdminContentPage() {
         mentorName: mentorName.trim(),
         assetClass: (assetClass || null) as AssetClass | null,
         startsAt: new Date(startsAt).toISOString(),
-        endsAt: new Date(endsAt).toISOString(),
         platform,
         joinUrl: joinUrl.trim(),
         recordingUrl: recordingUrl.trim() || null,
@@ -179,8 +178,12 @@ export function AdminContentPage() {
     setTitle("")
     setSummary("")
     setMentorName("")
-    setStartsAt("")
-    setEndsAt("")
+    const defaultStart = new Date()
+    defaultStart.setHours(20, 0, 0, 0)
+    if (defaultStart.getTime() < Date.now()) {
+      defaultStart.setDate(defaultStart.getDate() + 1)
+    }
+    setStartsAt(defaultStart.toISOString())
     setPlatform("discord_stage")
     setJoinUrl("")
     setRecordingUrl("")
@@ -201,8 +204,7 @@ export function AdminContentPage() {
     setTitle(s.title)
     setSummary(s.description ?? "")
     setMentorName(s.mentorName)
-    setStartsAt(new Date(s.startsAt).toISOString().slice(0, 16))
-    setEndsAt(new Date(s.endsAt).toISOString().slice(0, 16))
+    setStartsAt(new Date(s.startsAt).toISOString())
     setPlatform(s.platform)
     setJoinUrl(s.joinUrl ?? "")
     setRecordingUrl(s.recordingUrl ?? "")
@@ -230,6 +232,13 @@ export function AdminContentPage() {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     if (tab === "live") {
+      if (!startsAt) {
+        notify(
+          locale === "id" ? "Pilih tanggal dan jam mulai sesi live." : "Select a start date and time.",
+          "error"
+        )
+        return
+      }
       saveLive.mutate()
     } else {
       saveResource.mutate()
@@ -291,7 +300,19 @@ export function AdminContentPage() {
               <div key={s.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
                 <div>
                   <p className="font-mono-num text-xs text-[var(--ink-muted)]">
-                    {new Date(s.startsAt).toLocaleString()} · {s.mentorName}
+                    {new Date(s.startsAt).toLocaleDateString(locale === "id" ? "id-ID" : "en-US", {
+                      weekday: "short",
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric"
+                    })}{" "}
+                    ·{" "}
+                    {new Date(s.startsAt).toLocaleTimeString(locale === "id" ? "id-ID" : "en-US", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: false
+                    })}{" "}
+                    · {s.mentorName} · {s.platform.replace("_", " ").toUpperCase()}
                   </p>
                   <p className="mt-1 font-semibold text-[var(--ink-primary)]">{s.title}</p>
                   {s.recordingUrl ? (
@@ -413,26 +434,15 @@ export function AdminContentPage() {
                   />
                 </Field>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Starts At" htmlFor="l-start">
-                  <Input
-                    id="l-start"
-                    type="datetime-local"
-                    required
-                    value={startsAt}
-                    onChange={(e) => setStartsAt(e.target.value)}
-                  />
-                </Field>
-                <Field label="Ends At" htmlFor="l-end">
-                  <Input
-                    id="l-end"
-                    type="datetime-local"
-                    required
-                    value={endsAt}
-                    onChange={(e) => setEndsAt(e.target.value)}
-                  />
-                </Field>
-              </div>
+              <Field label={locale === "id" ? "Waktu Mulai" : "Start Date & Time"} htmlFor="l-start">
+                <DateTimePicker
+                  id="l-start"
+                  required
+                  locale={locale}
+                  value={startsAt}
+                  onChange={setStartsAt}
+                />
+              </Field>
               <Field label="Join URL" htmlFor="l-join">
                 <Input
                   id="l-join"

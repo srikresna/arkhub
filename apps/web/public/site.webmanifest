@@ -1,0 +1,21 @@
+{
+  "name": "ΦARK — Trading Community CRM & Journal",
+  "short_name": "ΦARK",
+  "description": "Top-Down Trading Plans, Multi-Timeframe Journal (HTF/MTF/LTF), Live Killzones & News.",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#0B0B0C",
+  "theme_color": "#0B0B0C",
+  "icons": [
+    {
+      "src": "/brand/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

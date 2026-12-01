@@ -683,6 +683,11 @@ export const planRoutes = new Elysia({ prefix: "/api/plans" })
           return yield* Effect.fail(new ForbiddenError({ message: "Not your trading plan" }))
         }
 
+        const nextBeforeCharts =
+          parsed.beforeCharts !== undefined && existing.charts.length === 0
+            ? normalizeCharts([...parsed.beforeCharts])
+            : existing.charts
+
         const [updated] = yield* dbService.query(
           (db) =>
             db
@@ -690,6 +695,7 @@ export const planRoutes = new Elysia({ prefix: "/api/plans" })
               .set({
                 reviewOutcome: parsed.reviewOutcome as PlanReviewOutcome,
                 reviewNotes: parsed.reviewNotes?.trim() || null,
+                charts: nextBeforeCharts,
                 afterCharts: normalizeCharts(parsed.afterCharts ? [...parsed.afterCharts] : undefined),
                 reviewedAt: new Date(),
                 updatedAt: new Date()

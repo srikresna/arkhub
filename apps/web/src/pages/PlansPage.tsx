@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react"
-import { createPortal } from "react-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import {
@@ -60,6 +59,12 @@ import {
   ShimmerButton
 } from "../components/magic/MagicPrimitives"
 import { KillzoneNewsStrip } from "../components/KillzoneNewsStrip"
+import {
+  PlanBeforeAfterGallery,
+  PlanChartLightbox,
+  extractSnapshotCharts,
+  type PlanLightboxState
+} from "../components/PlanBeforeAfterGallery"
 import { useToast } from "../components/ui/Toast"
 
 const SYMBOL_PRESETS: Record<AssetClass, string[]> = {
@@ -257,7 +262,7 @@ export function PlansPage() {
   const [periodKey, setPeriodKey] = useState<string>(() => getCurrentPeriodKey("daily"))
   const [symbolFilter, setSymbolFilter] = useState("")
   const [expandedChangelog, setExpandedChangelog] = useState<Record<string, boolean>>({})
-  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
+  const [lightboxState, setLightboxState] = useState<PlanLightboxState | null>(null)
 
   const [createOpen, setCreateOpen] = useState(false)
   const [newAssetClass, setNewAssetClass] = useState<AssetClass>("indices")
@@ -284,7 +289,9 @@ export function PlansPage() {
   const [reviewTarget, setReviewTarget] = useState<TradingPlanRecord | null>(null)
   const [reviewOutcome, setReviewOutcome] = useState<Exclude<PlanReviewOutcome, "pending">>("valid")
   const [reviewNotes, setReviewNotes] = useState("")
+  const [reviewBeforeCharts, setReviewBeforeCharts] = useState<PlanChartItem[]>([])
   const [reviewCharts, setReviewCharts] = useState<PlanChartItem[]>([])
+  const [reviewPasteSlot, setReviewPasteSlot] = useState<"before" | "after">("after")
   const [reviewError, setReviewError] = useState<string | null>(null)
 
   const [deleteTarget, setDeleteTarget] = useState<TradingPlanRecord | null>(null)
@@ -292,6 +299,7 @@ export function PlansPage() {
 
   const createFileRef = useRef<HTMLInputElement | null>(null)
   const reviseFileRef = useRef<HTMLInputElement | null>(null)
+  const reviewBeforeFileRef = useRef<HTMLInputElement | null>(null)
   const reviewFileRef = useRef<HTMLInputElement | null>(null)
 
   const allPlansQuery = useQuery({
@@ -396,6 +404,10 @@ export function PlansPage() {
       return api.plans.review(reviewTarget.id, {
         reviewOutcome,
         reviewNotes: reviewNotes.trim() || null,
+        beforeCharts:
+          reviewTarget.charts.length === 0 && reviewBeforeCharts.length > 0
+            ? reviewBeforeCharts
+            : undefined,
         afterCharts: reviewCharts
       })
     },
@@ -403,7 +415,9 @@ export function PlansPage() {
       invalidateAll()
       setReviewTarget(null)
       setReviewNotes("")
+      setReviewBeforeCharts([])
       setReviewCharts([])
+      setReviewPasteSlot("after")
       setReviewError(null)
     },
     onError: (err: Error) => setReviewError(err.message)
@@ -488,7 +502,11 @@ export function PlansPage() {
       e.preventDefault()
 
       if (reviewTarget) {
-        void uploadChartFiles(pastedImages, setReviewCharts, reviewCharts.length, true)
+        if (reviewPasteSlot === "before" && reviewTarget.charts.length === 0) {
+          void uploadChartFiles(pastedImages, setReviewBeforeCharts, reviewBeforeCharts.length, true)
+        } else {
+          void uploadChartFiles(pastedImages, setReviewCharts, reviewCharts.length, true)
+        }
       } else if (reviseTarget) {
         void uploadChartFiles(pastedImages, setReviseCharts, reviseCharts.length, true)
       } else if (createOpen) {
@@ -502,8 +520,10 @@ export function PlansPage() {
     createOpen,
     reviseTarget,
     reviewTarget,
+    reviewPasteSlot,
     newCharts.length,
     reviseCharts.length,
+    reviewBeforeCharts.length,
     reviewCharts.length,
     uploadChartFiles
   ])
@@ -520,11 +540,13 @@ export function PlansPage() {
     setReviseError(null)
   }
 
-  const openReviewModal = (plan: TradingPlanRecord) => {
+  const openReviewModal = (plan: TradingPlanRecord, focusBefore = false) => {
     setReviewTarget(plan)
     setReviewOutcome(plan.reviewOutcome === "pending" ? "valid" : plan.reviewOutcome)
     setReviewNotes(plan.reviewNotes ?? "")
+    setReviewBeforeCharts(plan.charts ?? [])
     setReviewCharts(plan.afterCharts ?? [])
+    setReviewPasteSlot(focusBefore && plan.charts.length === 0 ? "before" : "after")
     setReviewError(null)
   }
 
@@ -858,63 +880,19 @@ export function PlansPage() {
                     </div>
 
                     <div className="lg:col-span-5">
-                      {(() => {
-                        const totalCharts = plan.charts.length + plan.afterCharts.length
-                        if (totalCharts === 0) {
-                          return (
-                            <div className="flex h-full min-h-[140px] items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-4 text-center text-xs text-[var(--ink-muted)]">
-                              {isId
-                                ? "Belum ada chart Before/After terlampir."
-                                : "No Before/After charts attached yet."}
-                            </div>
-                          )
+                      <PlanBeforeAfterGallery
+                        symbol={plan.symbol}
+                        beforeCharts={plan.charts}
+                        afterCharts={plan.afterCharts}
+                        isReviewed={plan.reviewOutcome !== "pending"}
+                        isId={isId}
+                        onOpenLightbox={setLightboxState}
+                        onAttachBefore={
+                          plan.reviewOutcome !== "pending"
+                            ? () => openReviewModal(plan, true)
+                            : () => openReviseModal(plan)
                         }
-                        const isSingle = totalCharts === 1
-                        return (
-                          <div
-                            className={`grid h-full gap-2.5 ${isSingle ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}
-                          >
-                            {plan.charts.map((c, idx) => (
-                              <button
-                                key={`pre-${idx}`}
-                                type="button"
-                                onClick={() => setLightboxUrl(c.imageUrl)}
-                                className="group relative block w-full cursor-pointer overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-left"
-                              >
-                                <img
-                                  src={c.thumbUrl || c.imageUrl}
-                                  alt={`${plan.symbol} pre-plan chart`}
-                                  className={`w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] ${isSingle ? "h-48 sm:h-52" : "h-36"}`}
-                                />
-                                <span className="font-mono-num absolute top-2.5 left-2.5 rounded-md bg-[var(--ink-primary)]/85 px-2 py-0.5 text-[10px] font-medium text-[var(--bg-canvas)]">
-                                  BEFORE {c.timeframe ? `· ${c.timeframe}` : ""}
-                                </span>
-                              </button>
-                            ))}
-                            {plan.afterCharts.map((c, idx) => (
-                              <button
-                                key={`after-${idx}`}
-                                type="button"
-                                onClick={() => setLightboxUrl(c.imageUrl)}
-                                className={`group relative block w-full cursor-pointer overflow-hidden rounded-xl border border-[var(--accent-phi)]/50 bg-[var(--bg-canvas)] text-left ${
-                                  totalCharts === 3 && plan.charts.length + idx === 2
-                                    ? "sm:col-span-2"
-                                    : ""
-                                }`}
-                              >
-                                <img
-                                  src={c.thumbUrl || c.imageUrl}
-                                  alt={`${plan.symbol} after-market chart`}
-                                  className={`w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] ${isSingle ? "h-48 sm:h-52" : "h-36"}`}
-                                />
-                                <span className="font-mono-num absolute top-2.5 left-2.5 rounded-md bg-[var(--accent-phi)] px-2 py-0.5 text-[10px] font-medium text-white">
-                                  AFTER REVIEW
-                                </span>
-                              </button>
-                            ))}
-                          </div>
-                        )
-                      })()}
+                      />
                     </div>
                   </div>
 
@@ -1006,9 +984,50 @@ export function PlansPage() {
                               ) : null}
                               {rev.previousTrigger !== rev.nextTrigger ? (
                                 <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
-                                  Trigger: {rev.previousTrigger || "—"} → {rev.nextTrigger || "—"}
+                                  Trigger: {rev.previousTrigger || "-"} → {rev.nextTrigger || "-"}
                                 </p>
                               ) : null}
+                              {(() => {
+                                const snapCharts = extractSnapshotCharts(rev.snapshot)
+                                if (snapCharts.length === 0) return null
+                                return (
+                                  <div className="mt-2.5 space-y-1 border-t border-[var(--border-subtle)] pt-2">
+                                    <p className="font-mono-num text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
+                                      {isId
+                                        ? `Arsip Chart v${rev.version - 1}`
+                                        : `v${rev.version - 1} Chart Archive`}
+                                    </p>
+                                    <div className="flex flex-wrap gap-2">
+                                      {snapCharts.map((c, cIdx) => (
+                                        <button
+                                          key={`snap-${rev.id}-${cIdx}`}
+                                          type="button"
+                                          onClick={() =>
+                                            setLightboxState({
+                                              symbol: plan.symbol,
+                                              beforeCharts: [],
+                                              afterCharts: [],
+                                              initialMode: "single",
+                                              singleOverrideUrl: c.imageUrl,
+                                              singleOverrideLabel: `CHART v${rev.version - 1}${snapCharts.length > 1 ? ` #${cIdx + 1}` : ""}`
+                                            })
+                                          }
+                                          className="group relative cursor-pointer overflow-hidden rounded-sm border border-[var(--border-subtle)]"
+                                        >
+                                          <img
+                                            src={c.thumbUrl || c.imageUrl}
+                                            alt={`${plan.symbol} v${rev.version - 1} chart`}
+                                            className="h-14 w-24 object-cover transition-transform duration-150 group-hover:scale-105"
+                                          />
+                                          <span className="font-mono-num absolute top-1 left-1 rounded-sm bg-[var(--ink-primary)]/80 px-1 py-[1px] text-[9px] text-[var(--bg-canvas)]">
+                                            v{rev.version - 1}
+                                          </span>
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )
+                              })()}
                             </div>
                           ))}
                         </div>
@@ -1317,10 +1336,10 @@ export function PlansPage() {
         onClose={() => setReviewTarget(null)}
         title={
           reviewTarget
-            ? `${isId ? "After-Period Review" : "After-Period Review"} · ${reviewTarget.symbol}`
+            ? `After-Period Review · ${reviewTarget.symbol}`
             : ""
         }
-        maxWidth="sm:max-w-xl"
+        maxWidth="sm:max-w-2xl"
       >
         <form
           className="space-y-4"
@@ -1332,6 +1351,95 @@ export function PlansPage() {
           {reviewError ? (
             <div className="rounded-xl border border-[var(--semantic-loss)]/50 bg-[var(--semantic-loss-soft)] p-3 text-xs text-[var(--semantic-loss)]">
               {reviewError}
+            </div>
+          ) : null}
+
+          {reviewTarget ? (
+            <div className="space-y-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono-num text-[10px] font-semibold tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                  BEFORE · PRE-PLAN REFERENCE
+                </span>
+                <BiasBadge bias={reviewTarget.bias} />
+              </div>
+              <p className="line-clamp-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                {reviewTarget.narrative}
+              </p>
+              {reviewTarget.charts.length > 0 ? (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {reviewTarget.charts.map((c, idx) => (
+                    <button
+                      key={`ref-before-${idx}`}
+                      type="button"
+                      onClick={() =>
+                        setLightboxState({
+                          symbol: reviewTarget.symbol,
+                          beforeCharts: reviewTarget.charts,
+                          afterCharts: reviewCharts,
+                          initialMode: reviewCharts.length > 0 ? "side" : "single",
+                          initialSide: "before",
+                          initialIndex: idx
+                        })
+                      }
+                      className="group relative cursor-pointer overflow-hidden rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                    >
+                      <img
+                        src={c.thumbUrl || c.imageUrl}
+                        alt={`${reviewTarget.symbol} before reference`}
+                        className="h-20 w-32 object-cover transition-transform duration-150 group-hover:scale-105"
+                      />
+                      <span className="font-mono-num absolute top-1 left-1 rounded-sm bg-[var(--ink-primary)]/85 px-1.5 py-[1px] text-[9px] text-[var(--bg-canvas)]">
+                        BEFORE{reviewTarget.charts.length > 1 ? ` ${idx + 1}` : ""}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div
+                  onClick={() => setReviewPasteSlot("before")}
+                  className="space-y-2 border-t border-[var(--border-subtle)] pt-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-[var(--ink-primary)]">
+                      {isId
+                        ? "Lengkapi Chart Before (opsional, belum ada saat buat plan)"
+                        : "Attach Missing Before Chart (optional)"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setReviewPasteSlot("before")}
+                      className={`font-mono-num cursor-pointer rounded-sm border px-2 py-0.5 text-[10px] ${
+                        reviewPasteSlot === "before"
+                          ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
+                          : "border-[var(--border-subtle)] text-[var(--ink-muted)]"
+                      }`}
+                    >
+                      {reviewPasteSlot === "before"
+                        ? "Ctrl+V -> BEFORE"
+                        : isId
+                          ? "Arahkan Ctrl+V ke Before"
+                          : "Target Ctrl+V here"}
+                    </button>
+                  </div>
+                  <PlanChartUploader
+                    charts={reviewBeforeCharts}
+                    onRemove={(idx) =>
+                      setReviewBeforeCharts((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    onFiles={(files) =>
+                      void uploadChartFiles(
+                        files,
+                        setReviewBeforeCharts,
+                        reviewBeforeCharts.length
+                      )
+                    }
+                    uploading={uploadingCharts}
+                    isId={isId}
+                    fileRef={reviewBeforeFileRef}
+                    buttonLabel={isId ? "Unggah Chart Before" : "Upload Before Chart"}
+                  />
+                </div>
+              )}
             </div>
           ) : null}
 
@@ -1396,19 +1504,21 @@ export function PlansPage() {
             />
           </Field>
 
-          <Field label={isId ? "Chart After-Market (Before vs After)" : "After-Market Chart"}>
-            <PlanChartUploader
-              charts={reviewCharts}
-              onRemove={(idx) => setReviewCharts((prev) => prev.filter((_, i) => i !== idx))}
-              onFiles={(files) =>
-                void uploadChartFiles(files, setReviewCharts, reviewCharts.length)
-              }
-              uploading={uploadingCharts}
-              isId={isId}
-              fileRef={reviewFileRef}
-              buttonLabel={isId ? "Unggah Chart Hasil Akhir" : "Upload After Chart"}
-            />
-          </Field>
+          <div onClick={() => setReviewPasteSlot("after")}>
+            <Field label={isId ? "Chart After-Market (AFTER)" : "After-Market Chart (AFTER)"}>
+              <PlanChartUploader
+                charts={reviewCharts}
+                onRemove={(idx) => setReviewCharts((prev) => prev.filter((_, i) => i !== idx))}
+                onFiles={(files) =>
+                  void uploadChartFiles(files, setReviewCharts, reviewCharts.length)
+                }
+                uploading={uploadingCharts}
+                isId={isId}
+                fileRef={reviewFileRef}
+                buttonLabel={isId ? "Unggah Chart Hasil Akhir" : "Upload After Chart"}
+              />
+            </Field>
+          </div>
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setReviewTarget(null)}>
@@ -1444,32 +1554,11 @@ export function PlansPage() {
         onCancel={() => setDeleteTarget(null)}
       />
 
-      {lightboxUrl && typeof document !== "undefined"
-        ? createPortal(
-            <div
-              role="dialog"
-              aria-modal="true"
-              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-              onClick={() => setLightboxUrl(null)}
-            >
-              <button
-                type="button"
-                onClick={() => setLightboxUrl(null)}
-                aria-label="Close chart preview"
-                className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
-              >
-                <X className="h-5 w-5" />
-              </button>
-              <img
-                src={lightboxUrl}
-                alt="Plan chart preview"
-                className="max-h-[90dvh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
-                onClick={(e) => e.stopPropagation()}
-              />
-            </div>,
-            document.body
-          )
-        : null}
+      <PlanChartLightbox
+        state={lightboxState}
+        isId={isId}
+        onClose={() => setLightboxState(null)}
+      />
     </div>
   )
 }

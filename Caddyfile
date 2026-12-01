@@ -3,6 +3,16 @@
 
 	@watch host watch.srikresna.tech
 
+	@journalCrawler {
+		path /j/*
+		header_regexp User-Agent (?i)(WhatsApp|TelegramBot|Discordbot|Twitterbot|facebookexternalhit|Facebot|LinkedInBot|Slackbot|Applebot|iMessage|SkypeUriPreview|Googlebot|bingbot|MetaInspector|Embedly|Quora|Pinterest|vkShare|W3C_Validator|curl)
+	}
+
+	handle @journalCrawler {
+		rewrite * /api/og/page{path}
+		reverse_proxy api:3001
+	}
+
 	handle /api/* {
 		reverse_proxy api:3001 {
 			flush_interval -1

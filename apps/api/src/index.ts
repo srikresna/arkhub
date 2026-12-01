@@ -17,6 +17,7 @@ import { challengeRoutes } from "./routes/challenges"
 import { marketRoutes } from "./routes/market"
 import { watchRoutes } from "./routes/watch"
 import { watchInternalRoutes } from "./routes/watchInternal"
+import { ogRoutes } from "./routes/og"
 
 const bootConfig = await appRuntime.runPromise(AppConfigService)
 const authLimiter = new SlidingWindowRateLimiter(
@@ -85,6 +86,7 @@ export const app = new Elysia()
   .use(watchInternalRoutes)
   .use(gamificationRoutes)
   .use(adminRoutes)
+  .use(ogRoutes)
 
 export type App = typeof app
 

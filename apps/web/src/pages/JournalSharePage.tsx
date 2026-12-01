@@ -1285,6 +1285,24 @@ export function JournalSharePage() {
                     </a>
                   </div>
 
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
+                      <span className="font-mono-num tracking-wider uppercase">
+                        {locale === "id"
+                          ? "Preview Banner Share (WA · Telegram · X · Discord)"
+                          : "Social Link Banner Preview (WA · Telegram · X · Discord)"}
+                      </span>
+                      <span className="font-mono-num">1200 × 630</span>
+                    </div>
+                    <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#0B0B0D]">
+                      <img
+                        src={`/api/og/journal/${publicShare.slug}.png?v=${publicShare.showPnl ? 1 : 0}-${publicShare.showMentorReview ? 1 : 0}`}
+                        alt="Open Graph link preview banner"
+                        className="aspect-[1200/630] w-full object-cover"
+                      />
+                    </div>
+                  </div>
+
                   <div className="space-y-2 pt-1">
                     <Checkbox
                       checked={Boolean(publicShare.showPnl && trade.netPnl !== null)}

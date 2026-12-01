@@ -143,6 +143,7 @@ export const plansApi = {
     payload: {
       reviewOutcome: Exclude<PlanReviewOutcome, "pending">
       reviewNotes?: string | null
+      beforeCharts?: PlanChartItem[]
       afterCharts?: PlanChartItem[]
     }
   ) =>

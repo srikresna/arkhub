@@ -141,7 +141,9 @@ export const adminContentRoutes = new Elysia()
 
         const id = crypto.randomUUID()
         const startsAt = new Date(parsed.startsAt)
-        const endsAt = new Date(parsed.endsAt)
+        const endsAt = parsed.endsAt
+          ? new Date(parsed.endsAt)
+          : new Date(startsAt.getTime() + 2 * 60 * 60 * 1000)
 
         const [created] = yield* dbService.query(
           (db) =>
@@ -184,6 +186,10 @@ export const adminContentRoutes = new Elysia()
         yield* requireAdmin(request.headers)
         const parsed = yield* decodeBody(CreateLiveSessionSchema, body)
         const dbService = yield* DbService
+        const startsAt = new Date(parsed.startsAt)
+        const endsAt = parsed.endsAt
+          ? new Date(parsed.endsAt)
+          : new Date(startsAt.getTime() + 2 * 60 * 60 * 1000)
         const [updated] = yield* dbService.query(
           (db) =>
             db
@@ -193,8 +199,8 @@ export const adminContentRoutes = new Elysia()
                 description: parsed.description ?? null,
                 mentorName: parsed.mentorName,
                 assetClass: parsed.assetClass ?? null,
-                startsAt: new Date(parsed.startsAt),
-                endsAt: new Date(parsed.endsAt),
+                startsAt,
+                endsAt,
                 platform: parsed.platform,
                 joinUrl: parsed.joinUrl,
                 recordingUrl: parsed.recordingUrl ?? null,
