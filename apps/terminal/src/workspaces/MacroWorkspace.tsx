@@ -58,6 +58,83 @@ import { getSeriesBeginnerGuide } from "@/components/funnel/seriesEducation"
 
 type MacroChapterId = "verdict" | "rates" | "economy" | "liquidity" | "risk" | "registry"
 
+const DALIO_QUADRANTS: readonly {
+  readonly id: "stagflation" | "reflation" | "deflation" | "goldilocks"
+  readonly matchKeys: readonly string[]
+  readonly positionId: string
+  readonly positionEn: string
+  readonly titleId: string
+  readonly titleEn: string
+  readonly axes: string
+  readonly macroId: string
+  readonly macroEn: string
+  readonly policyId: string
+  readonly policyEn: string
+  readonly tailwinds: string
+  readonly headwinds: string
+}[] = [
+  {
+    id: "stagflation",
+    matchKeys: ["stagflation"],
+    positionId: "Kiri-Atas",
+    positionEn: "Top-Left",
+    titleId: "Stagflation",
+    titleEn: "Stagflation",
+    axes: "Growth ↓ · Inflation ↑",
+    macroId: "Pertumbuhan melambat dan tenaga kerja melemah, tetapi tekanan harga tetap panas di atas target.",
+    macroEn: "Growth slows and labor softens while price pressures remain elevated above target.",
+    policyId: "Bank sentral terjepit: sulit memangkas bunga karena inflasi masih tinggi.",
+    policyEn: "Central bank is boxed in: unable to ease aggressively while inflation stays sticky.",
+    tailwinds: "XAUUSD, Energi (CL1/BZ1), Cash / T-Bills, TIPS",
+    headwinds: "Indeks Growth (NQ1/ES1), Obligasi jangka panjang, Kripto"
+  },
+  {
+    id: "reflation",
+    matchKeys: ["reflation"],
+    positionId: "Kanan-Atas",
+    positionEn: "Top-Right",
+    titleId: "Reflation (Inflationary Boom)",
+    titleEn: "Reflation (Inflationary Boom)",
+    axes: "Growth ↑ · Inflation ↑",
+    macroId: "Ekonomi berekspansi kuat disertai kenaikan permintaan komoditas, upah, dan ekspektasi inflasi.",
+    macroEn: "Economic expansion accelerates alongside rising commodity demand, wages, and inflation expectations.",
+    policyId: "Bank sentral cenderung hawkish atau menahan suku bunga tinggi; kurva yield sering menajam (steepening).",
+    policyEn: "Central bank leans hawkish or holds rates restrictive; yield curve often steepens.",
+    tailwinds: "Komoditas (CL1, BZ1, HG1), XAUUSD/XAGUSD, Saham Siklikal (YM1), Commodity FX",
+    headwinds: "Obligasi nominal jangka panjang, Aset high-duration saat real yield melonjak"
+  },
+  {
+    id: "deflation",
+    matchKeys: ["deflation"],
+    positionId: "Kiri-Bawah",
+    positionEn: "Bottom-Left",
+    titleId: "Deflationary Contraction",
+    titleEn: "Deflationary Contraction",
+    axes: "Growth ↓ · Inflation ↓",
+    macroId: "Permintaan agregat menyusut, klaim pengangguran naik, dan tekanan inflasi turun tajam menuju/di bawah target.",
+    macroEn: "Aggregate demand contracts, unemployment claims rise, and inflation drops sharply.",
+    policyId: "Bank sentral beralih dovish, memangkas suku bunga, dan membuka ruang ekspansi likuiditas.",
+    policyEn: "Central bank pivots dovish, cuts policy rates, and prepares liquidity support.",
+    tailwinds: "Obligasi Pemerintah (Treasury), USD (DXY saat fase awal panic) / JPY, Emas saat real yield jatuh",
+    headwinds: "Komoditas Energi & Tembaga (CL1, BZ1, HG1), Saham Siklikal, Kripto saat stres kredit"
+  },
+  {
+    id: "goldilocks",
+    matchKeys: ["goldilocks", "disinflationary"],
+    positionId: "Kanan-Bawah",
+    positionEn: "Bottom-Right",
+    titleId: "Disinflationary Growth (Goldilocks)",
+    titleEn: "Disinflationary Growth (Goldilocks)",
+    axes: "Growth ↑ · Inflation ↓",
+    macroId: "Ekonomi tumbuh solid dan pasar kerja sehat sementara inflasi mendingin mendekati target 2%.",
+    macroEn: "Solid economic growth and healthy employment while inflation cools toward the 2% target.",
+    policyId: "Bank sentral dapat melonggarkan kebijakan secara terukur tanpa memicu lonjakan inflasi.",
+    policyEn: "Central bank can normalize or ease policy gradually without reigniting inflation.",
+    tailwinds: "Indeks AS (NQ1, ES1, YM1), Kripto (BTCUSD, ETHUSD), Kredit Korporasi, Emas saat yield riil melandai",
+    headwinds: "USD Safe-Haven (DXY), Volatilitas (VIX)"
+  }
+]
+
 const CHAPTERS: readonly {
   readonly id: MacroChapterId
   readonly step: number
@@ -124,12 +201,12 @@ const CHAPTERS: readonly {
 ]
 
 const PILLAR_LABELS: Record<string, { readonly id: string; readonly en: string; readonly glossary: string }> = {
-  A: { id: "Pilar A · Policy & Curve (20%)", en: "Pillar A · Policy & Curve (20%)", glossary: "pillar_a" },
-  B: { id: "Pilar B · Real Yield (20%)", en: "Pillar B · Real Yield (20%)", glossary: "pillar_b" },
-  C: { id: "Pilar C · Inflasi vs 2% (15%)", en: "Pillar C · Inflation vs 2% (15%)", glossary: "pillar_c" },
-  D: { id: "Pilar D · Growth & Labor (15%)", en: "Pillar D · Growth & Labor (15%)", glossary: "pillar_d" },
-  E: { id: "Pilar E · Liquidity (15%)", en: "Pillar E · Liquidity (15%)", glossary: "pillar_e" },
-  F: { id: "Pilar F · Credit Stress (15%)", en: "Pillar F · Credit Stress (15%)", glossary: "pillar_f" }
+  A: { id: "Pilar A · Policy Gap (r−r*), 2Y & Curve (20%)", en: "Pillar A · Policy Gap (r−r*), 2Y & Curve (20%)", glossary: "pillar_a" },
+  B: { id: "Pilar B · Real Yield RoC & ACM Term (20%)", en: "Pillar B · Real Yield RoC & ACM Term (20%)", glossary: "pillar_b" },
+  C: { id: "Pilar C · Core PCE, MCT & Trim vs 2% (15%)", en: "Pillar C · Core PCE, MCT & Trim vs 2% (15%)", glossary: "pillar_c" },
+  D: { id: "Pilar D · CFNAI (85), Sahm & Claims (15%)", en: "Pillar D · CFNAI (85), Sahm & Claims (15%)", glossary: "pillar_d" },
+  E: { id: "Pilar E · Net Liquidity & Reserves (15%)", en: "Pillar E · Net Liquidity & Reserves (15%)", glossary: "pillar_e" },
+  F: { id: "Pilar F · ANFCI (105), CMDI & VIX/3M (15%)", en: "Pillar F · ANFCI (105), CMDI & VIX/3M (15%)", glossary: "pillar_f" }
 }
 
 interface CurveSeriesItem {
@@ -761,8 +838,8 @@ export function MacroWorkspace() {
                                   active
                                   label={`${d.label} · ${d.quadrant}`}
                                   payload={[
-                                    { name: "Growth Z (D)", value: d.x, color: "#34d399" },
-                                    { name: "Inflation Heat (−C)", value: d.y, color: "#f87171" }
+                                    { name: "Growth Z (D · CFNAI+Sahm+Claims)", value: d.x, color: "#34d399" },
+                                    { name: "Inflation Heat (Signed Core PCE/MCT/Trim)", value: d.y, color: "#f87171" }
                                   ]}
                                 />
                               )
@@ -775,6 +852,77 @@ export function MacroWorkspace() {
                   </FunnelPanel>
                 </div>
               </div>
+
+              <FunnelPanel
+                title={isId ? "Detail 4 Status Dalio Quadrant (Pertumbuhan × Inflasi)" : "Dalio Quadrant 4-Regime Breakdown"}
+                stage="MAIN"
+                glossaryKey="dalio_quadrant"
+                beginnerSummary={
+                  isId
+                    ? "Posisi aktif saat ini ditandai highlight emas. Susunan kotak mengikuti letak kuadran pada grafik Dalio 2×2 di atas."
+                    : "The active regime is highlighted in gold. Card layout mirrors the 2×2 scatter coordinates above."
+                }
+              >
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {DALIO_QUADRANTS.map((q) => {
+                    const currentLower = (regime?.quadrant?.current ?? "").toLowerCase()
+                    const isActive = q.matchKeys.some((k) => currentLower.includes(k))
+                    return (
+                      <div
+                        key={q.id}
+                        className={cn(
+                          "space-y-2 rounded-[4px] border p-3 text-xs transition-colors",
+                          isActive
+                            ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)]/40"
+                            : "border-border bg-secondary"
+                        )}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-foreground">
+                              {isId ? q.titleId : q.titleEn}
+                            </span>
+                            {isActive && (
+                              <Badge variant="phi">
+                                {isId ? "STATUS AKTIF" : "ACTIVE"}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Badge variant="outline">{isId ? q.positionId : q.positionEn}</Badge>
+                            <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                              {q.axes}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="leading-relaxed text-[var(--ink-secondary)]">
+                          {isId ? q.macroId : q.macroEn}
+                        </p>
+                        <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                          <span className="font-semibold text-foreground">
+                            {isId ? "Respons Bank Sentral: " : "Central Bank Bias: "}
+                          </span>
+                          {isId ? q.policyId : q.policyEn}
+                        </p>
+                        <div className="grid grid-cols-1 gap-1.5 pt-1 text-[11px] sm:grid-cols-2">
+                          <div className="rounded-[3px] border border-border/60 bg-background/40 px-2 py-1.5">
+                            <div className="font-mono-num text-[9px] font-semibold text-[var(--semantic-profit)] uppercase">
+                              ▲ Tailwind
+                            </div>
+                            <div className="mt-0.5 text-[var(--ink-secondary)]">{q.tailwinds}</div>
+                          </div>
+                          <div className="rounded-[3px] border border-border/60 bg-background/40 px-2 py-1.5">
+                            <div className="font-mono-num text-[9px] font-semibold text-[var(--semantic-loss)] uppercase">
+                              ▼ Headwind
+                            </div>
+                            <div className="mt-0.5 text-[var(--ink-secondary)]">{q.headwinds}</div>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </FunnelPanel>
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {pillarBars.map((p) => {

@@ -17,7 +17,7 @@ export function GlossaryModal() {
 
   return (
     <Dialog open={Boolean(entry)} onOpenChange={(open) => !open && closeGlossary()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
         {entry && (
           <>
             <DialogHeader>
@@ -32,31 +32,45 @@ export function GlossaryModal() {
               </DialogTitle>
               <DialogDescription>
                 {isId
-                  ? "Panduan konsep dasar dari nol untuk membaca metrik di ΦARK WATCH."
-                  : "Plain-language guide to interpreting this metric in ΦARK WATCH."}
+                  ? "Definisi mekanis, formula eksak, dan fondasi riset institusional."
+                  : "Mechanical definition, exact formula, and institutional research foundation."}
               </DialogDescription>
             </DialogHeader>
 
             <div className="mt-3 space-y-2.5 text-xs leading-relaxed">
               <div className="rounded-[4px] border border-border bg-secondary p-3">
                 <div className="font-mono-num mb-1 text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                  {isId ? "Apa itu sebenarnya?" : "What is it?"}
+                  {isId ? "Definisi Mekanis" : "Mechanical Definition"}
                 </div>
                 <p className="text-foreground">{isId ? entry.plainId : entry.plainEn}</p>
               </div>
 
-              <div className="rounded-[4px] border border-border bg-secondary p-3">
-                <div className="font-mono-num mb-1 text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
-                  ◇ {isId ? "Analogi sehari-hari" : "Everyday analogy"}
+              <div className="space-y-2 rounded-[4px] border border-[var(--accent-phi)]/35 bg-secondary p-3">
+                <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+                  ∑ {isId ? "Formula & Fondasi Riset (Kenapa Dihitung Demikian)" : "Formula & Research Foundation"}
                 </div>
+                {entry.formula && (
+                  <div className="font-mono-num rounded-[3px] border border-border bg-background/70 px-2.5 py-1.5 text-[11px] text-foreground">
+                    {entry.formula}
+                  </div>
+                )}
                 <p className="text-[var(--ink-secondary)]">
-                  {isId ? entry.analogyId : entry.analogyEn}
+                  {isId ? entry.foundationId : entry.foundationEn}
                 </p>
+                {entry.references && entry.references.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {entry.references.map((ref) => (
+                      <Badge key={ref} variant="outline" className="text-[10px] font-normal">
+                        {ref}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="rounded-[4px] border border-border bg-secondary p-3">
                 <div className="font-mono-num mb-1 text-[10px] font-semibold tracking-wider text-[var(--semantic-profit)] uppercase">
-                  ↗ {isId ? "Apa artinya buat posisi trading kamu?" : "Trading implication"}
+                  ↗ {isId ? "Implikasi Posisi Trading" : "Trading Implication"}
                 </div>
                 <p className="text-foreground">
                   {isId ? entry.marketImpactId : entry.marketImpactEn}
