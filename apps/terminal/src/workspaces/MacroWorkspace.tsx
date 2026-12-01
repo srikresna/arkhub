@@ -401,6 +401,35 @@ export function MacroWorkspace() {
     [regime?.regime?.value, regime?.regime?.state, pillarBars]
   )
 
+  const curveFactors = (macroQuery.data?.curve as {
+    readonly factors?: {
+      readonly butterfly_2s5s10s?: {
+        readonly ts?: string
+        readonly value_bp?: number
+        readonly state?: string
+        readonly y2?: number
+        readonly y5?: number
+        readonly y10?: number
+      }
+      readonly frontend_path?: {
+        readonly ts?: string
+        readonly spread_1y_3m_bp?: number
+        readonly spread_6m_3m_bp?: number
+        readonly state?: string
+      }
+      readonly bill_kink_3m_1m?: {
+        readonly ts?: string
+        readonly value_bp?: number
+        readonly state?: string
+      }
+      readonly long_kink_20y?: {
+        readonly ts?: string
+        readonly value_bp?: number
+        readonly state?: string
+      }
+    }
+  } | null)?.factors ?? null
+
   const { nominalCurve, realAndSpreads } = useMemo(() => {
     const curve = macroQuery.data?.curve as { readonly series?: readonly CurveSeriesItem[] } | null
     const bundles = macroQuery.data?.seriesBundles
@@ -460,10 +489,15 @@ export function MacroWorkspace() {
       })
     }
 
+    const par3m = getSeries("TREASURY:PAR_3M")
+    const par5y = getSeries("TREASURY:PAR_5Y")
     const nom: NominalEntry[] = []
     pushNominal(nom, "FRED:DFF", "O/N", "FRED EFFR", "Pilar A")
+    pushNominal(nom, "TREASURY:PAR_1M", "1M", "US Treasury Par", "Bill")
     pushNominal(nom, "TREASURY:PAR_1_5Y", "1.5M", "US Treasury Par", null)
-    if (dgs3m && typeof dgs3m.latest?.value === "number") {
+    if (par3m && typeof par3m.latest?.value === "number") {
+      pushNominal(nom, "TREASURY:PAR_3M", "3M", "US Treasury Par", "Front-End")
+    } else if (dgs3m && typeof dgs3m.latest?.value === "number") {
       pushNominal(nom, "FRED:DGS3MO", "3M", "FRED CMT", "Pilar A")
     } else if (dgs10 && t10y3m) {
       const matched3m = buildMatchedDiffPoints(dgs10.points, t10y3m.points)
@@ -482,11 +516,18 @@ export function MacroWorkspace() {
         })
       }
     }
+    pushNominal(nom, "TREASURY:PAR_6M", "6M", "US Treasury Par", "Front-End")
+    pushNominal(nom, "TREASURY:PAR_1Y", "1Y", "US Treasury Par", "Front-End")
     pushNominal(nom, "FRED:DGS2", "2Y", "FRED CMT", "Pilar A")
-    pushNominal(nom, "FRED:DGS5", "5Y", "FRED CMT", null)
+    pushNominal(nom, "TREASURY:PAR_3Y", "3Y", "US Treasury Par", null)
+    if (par5y && typeof par5y.latest?.value === "number") {
+      pushNominal(nom, "TREASURY:PAR_5Y", "5Y", "US Treasury Par", "Belly")
+    } else {
+      pushNominal(nom, "FRED:DGS5", "5Y", "FRED CMT", "Belly")
+    }
     pushNominal(nom, "TREASURY:PAR_7Y", "7Y", "US Treasury Par", null)
     pushNominal(nom, "FRED:DGS10", "10Y", "FRED CMT", "Benchmark")
-    pushNominal(nom, "TREASURY:PAR_20Y", "20Y", "US Treasury Par", null)
+    pushNominal(nom, "TREASURY:PAR_20Y", "20Y", "US Treasury Par", "20Y Kink")
     pushNominal(nom, "FRED:DGS30", "30Y", "FRED CMT", "Long End")
 
     type RealSpreadEntry = {
@@ -1105,7 +1146,7 @@ export function MacroWorkspace() {
                 }
               >
                 <div className="space-y-2.5">
-                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-8">
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-7">
                     {nominalCurve.map((c) => {
                       const deltaBp = c.ago1m !== null ? Math.round((c.today - c.ago1m) * 100) : null
                       return (
@@ -1183,6 +1224,110 @@ export function MacroWorkspace() {
                           </span>
                         </button>
                       ))}
+                    </div>
+                  )}
+                  {curveFactors && (
+                    <div className="grid grid-cols-1 gap-1.5 pt-1 sm:grid-cols-2 xl:grid-cols-4">
+                      {curveFactors.butterfly_2s5s10s && (
+                        <button
+                          type="button"
+                          onClick={() => openGlossary("curve_factors")}
+                          className="min-w-0 cursor-pointer rounded-[4px] border border-[var(--accent-phi)]/30 bg-background/60 p-2 text-left transition-colors hover:border-[var(--accent-phi)]"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-mono-num text-[9px] font-semibold text-[var(--accent-phi)] uppercase">
+                              Curvature · 2s5s10s Belly
+                            </span>
+                            <Badge variant="outline" className="text-[9px]">
+                              {curveFactors.butterfly_2s5s10s.state ?? "—"}
+                            </Badge>
+                          </div>
+                          <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                            {typeof curveFactors.butterfly_2s5s10s.value_bp === "number"
+                              ? `${curveFactors.butterfly_2s5s10s.value_bp >= 0 ? "+" : ""}${curveFactors.butterfly_2s5s10s.value_bp.toFixed(1)} bp`
+                              : "—"}
+                          </div>
+                          <div className="font-mono-num truncate text-[9px] text-[var(--ink-muted)]">
+                            2×5Y − (2Y+10Y) · {curveFactors.butterfly_2s5s10s.ts ?? "—"}
+                          </div>
+                        </button>
+                      )}
+                      {curveFactors.frontend_path && (
+                        <button
+                          type="button"
+                          onClick={() => openGlossary("curve_factors")}
+                          className="min-w-0 cursor-pointer rounded-[4px] border border-[var(--accent-phi)]/30 bg-background/60 p-2 text-left transition-colors hover:border-[var(--accent-phi)]"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-mono-num text-[9px] font-semibold text-[var(--accent-phi)] uppercase">
+                              Front-End · 1Y−3M Path
+                            </span>
+                            <Badge variant="outline" className="text-[9px]">
+                              {curveFactors.frontend_path.state ?? "—"}
+                            </Badge>
+                          </div>
+                          <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                            {typeof curveFactors.frontend_path.spread_1y_3m_bp === "number"
+                              ? `${curveFactors.frontend_path.spread_1y_3m_bp >= 0 ? "+" : ""}${curveFactors.frontend_path.spread_1y_3m_bp.toFixed(1)} bp`
+                              : "—"}
+                          </div>
+                          <div className="font-mono-num truncate text-[9px] text-[var(--ink-muted)]">
+                            6M−3M{" "}
+                            {typeof curveFactors.frontend_path.spread_6m_3m_bp === "number"
+                              ? `${curveFactors.frontend_path.spread_6m_3m_bp >= 0 ? "+" : ""}${curveFactors.frontend_path.spread_6m_3m_bp.toFixed(0)}bp`
+                              : "—"}{" "}
+                            · {curveFactors.frontend_path.ts ?? "—"}
+                          </div>
+                        </button>
+                      )}
+                      {curveFactors.bill_kink_3m_1m && (
+                        <button
+                          type="button"
+                          onClick={() => openGlossary("curve_factors")}
+                          className="min-w-0 cursor-pointer rounded-[4px] border border-border bg-background/60 p-2 text-left transition-colors hover:border-[var(--accent-phi)]"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-mono-num text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+                              T-Bill Kink · 3M−1M
+                            </span>
+                            <Badge variant="outline" className="text-[9px]">
+                              {curveFactors.bill_kink_3m_1m.state ?? "—"}
+                            </Badge>
+                          </div>
+                          <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                            {typeof curveFactors.bill_kink_3m_1m.value_bp === "number"
+                              ? `${curveFactors.bill_kink_3m_1m.value_bp >= 0 ? "+" : ""}${curveFactors.bill_kink_3m_1m.value_bp.toFixed(1)} bp`
+                              : "—"}
+                          </div>
+                          <div className="font-mono-num truncate text-[9px] text-[var(--ink-muted)]">
+                            Bill/Debt-Ceiling Check · {curveFactors.bill_kink_3m_1m.ts ?? "—"}
+                          </div>
+                        </button>
+                      )}
+                      {curveFactors.long_kink_20y && (
+                        <button
+                          type="button"
+                          onClick={() => openGlossary("curve_factors")}
+                          className="min-w-0 cursor-pointer rounded-[4px] border border-border bg-background/60 p-2 text-left transition-colors hover:border-[var(--accent-phi)]"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-mono-num text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+                              Long-End · 20Y Kink
+                            </span>
+                            <Badge variant="outline" className="text-[9px]">
+                              {curveFactors.long_kink_20y.state ?? "—"}
+                            </Badge>
+                          </div>
+                          <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                            {typeof curveFactors.long_kink_20y.value_bp === "number"
+                              ? `${curveFactors.long_kink_20y.value_bp >= 0 ? "+" : ""}${curveFactors.long_kink_20y.value_bp.toFixed(1)} bp`
+                              : "—"}
+                          </div>
+                          <div className="font-mono-num truncate text-[9px] text-[var(--ink-muted)]">
+                            20Y − avg(10Y,30Y) · {curveFactors.long_kink_20y.ts ?? "—"}
+                          </div>
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
