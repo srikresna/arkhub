@@ -109,11 +109,64 @@ export class AuthService extends Context.Tag("@phark/AuthService")<
   }
 >() {}
 
+const SESSION_COOKIE_NAMES = new Set([
+  "__Secure-better-auth.session_token",
+  "better-auth.session_token"
+])
+
+function extractDuplicateSessionCookies(cookieHeader: string): readonly {
+  readonly name: string
+  readonly value: string
+}[] {
+  const matches: { readonly name: string; readonly value: string }[] = []
+  for (const part of cookieHeader.split(";")) {
+    const eqIdx = part.indexOf("=")
+    if (eqIdx <= 0) continue
+    const name = part.slice(0, eqIdx).trim()
+    const value = part.slice(eqIdx + 1).trim()
+    if (SESSION_COOKIE_NAMES.has(name) && value.length > 0) {
+      matches.push({ name, value })
+    }
+  }
+  return matches
+}
+
+function appendLegacyHostCookieClear(response: Response, cookieDomain: string | undefined): Response {
+  if (!cookieDomain) return response
+  const getSetCookie = (response.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie
+  const setCookies = typeof getSetCookie === "function" ? getSetCookie.call(response.headers) : []
+  if (setCookies.length === 0) return response
+
+  const toExpire: string[] = []
+  for (const raw of setCookies) {
+    const lower = raw.toLowerCase()
+    if (!lower.includes("domain=")) continue
+    for (const name of SESSION_COOKIE_NAMES) {
+      if (raw.startsWith(`${name}=`)) {
+        const secureAttr = name.startsWith("__Secure-") ? "; Secure" : ""
+        toExpire.push(`${name}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secureAttr}`)
+      }
+    }
+  }
+  if (toExpire.length === 0) return response
+
+  const nextHeaders = new Headers(response.headers)
+  for (const clearCookie of toExpire) {
+    nextHeaders.append("set-cookie", clearCookie)
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: nextHeaders
+  })
+}
+
 export const AuthServiceLive = Layer.effect(
   AuthService,
   Effect.gen(function* () {
     const dbService = yield* DbService
     const config = yield* AppConfigService
+    const cookieDomain = Option.getOrUndefined(config.cookieDomain)
     const instance = buildAuthInstance(dbService.db, config)
     yield* Effect.logInfo("AuthService initialized with shared DbService pool")
 
@@ -121,12 +174,30 @@ export const AuthServiceLive = Layer.effect(
       instance,
       handleRequest: (request: Request) =>
         Effect.tryPromise({
-          try: () => instance.handler(request),
+          try: async () => {
+            const res = await instance.handler(request)
+            return appendLegacyHostCookieClear(res, cookieDomain)
+          },
           catch: () => new UnauthorizedError({ message: "Authentication handler failed" })
         }).pipe(Effect.withSpan("auth.handleRequest")),
       getSession: (headers: Headers) =>
         Effect.tryPromise({
-          try: () => instance.api.getSession({ headers }),
+          try: async () => {
+            const direct = await instance.api.getSession({ headers })
+            if (direct?.user) return direct
+            const rawCookie = headers.get("cookie")
+            if (!rawCookie) return direct
+            const candidates = extractDuplicateSessionCookies(rawCookie)
+            if (candidates.length <= 1) return direct
+            for (let i = 1; i < candidates.length; i += 1) {
+              const cand = candidates[i]
+              const retryHeaders = new Headers(headers)
+              retryHeaders.set("cookie", `${cand.name}=${cand.value}`)
+              const res = await instance.api.getSession({ headers: retryHeaders })
+              if (res?.user) return res
+            }
+            return direct
+          },
           catch: () => new UnauthorizedError({ message: "Invalid session" })
         }).pipe(Effect.withSpan("auth.getSession"))
     }
