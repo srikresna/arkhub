@@ -140,8 +140,8 @@ export function SessionsPage() {
           title={isId ? "Killzones, Macros & News" : "Killzones, Macros & News"}
           description={
             isId
-              ? "Kronometer Romawi 24 jam dan kronogram sesi untuk memantau posisi waktu Asian, London, NY AM, dan NY PM (auto-DST NY/WIB) serta rilis berita Forex Factory."
-              : "24-hour Roman horological dial and session chronogram tracking Asian, London, NY AM, and NY PM windows (auto-DST NY/WIB) alongside Forex Factory releases."
+              ? "Kronometer Romawi 12 jam (AM/PM) dan kronogram sesi untuk memantau posisi waktu Asian, London, NY AM, dan NY PM (auto-DST NY/WIB) serta rilis berita Forex Factory."
+              : "12-hour Roman horological dial (AM/PM) and session chronogram tracking Asian, London, NY AM, and NY PM windows (auto-DST NY/WIB) alongside Forex Factory releases."
           }
           actions={
             <>

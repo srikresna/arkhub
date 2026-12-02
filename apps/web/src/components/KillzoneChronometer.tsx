@@ -71,25 +71,20 @@ const SESSION_META: Record<
 
 const SESSION_ORDER: KillzoneSessionId[] = ["asian", "london", "ny_am", "ny_pm"]
 
-const DIAL_HOURS: { hour: number; label: string; major: boolean }[] = [
-  { hour: 12, label: "12", major: true },
-  { hour: 14, label: "14", major: false },
-  { hour: 16, label: "16", major: false },
-  { hour: 18, label: "18", major: true },
-  { hour: 20, label: "20", major: false },
-  { hour: 22, label: "22", major: false },
-  { hour: 0, label: "00", major: true },
-  { hour: 2, label: "02", major: false },
-  { hour: 4, label: "04", major: false },
-  { hour: 6, label: "06", major: true },
-  { hour: 8, label: "08", major: false },
-  { hour: 10, label: "10", major: false }
+const ROMAN_12_HOURS: { hour: number; label: string; major: boolean }[] = [
+  { hour: 0, label: "XII", major: true },
+  { hour: 1, label: "I", major: false },
+  { hour: 2, label: "II", major: false },
+  { hour: 3, label: "III", major: true },
+  { hour: 4, label: "IV", major: false },
+  { hour: 5, label: "V", major: false },
+  { hour: 6, label: "VI", major: true },
+  { hour: 7, label: "VII", major: false },
+  { hour: 8, label: "VIII", major: false },
+  { hour: 9, label: "IX", major: true },
+  { hour: 10, label: "X", major: false },
+  { hour: 11, label: "XI", major: false }
 ]
-
-function minToDialAngle(minOfDay: number): number {
-  const norm = (((minOfDay - 720) % 1440) + 1440) % 1440
-  return (norm / 1440) * 360
-}
 
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = ((angleDeg - 90) * Math.PI) / 180
@@ -99,38 +94,62 @@ function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   }
 }
 
-function describeArc(
+function clipIntervalToHalf(
+  nyStartMin: number,
+  nyEndMin: number,
+  offsetMin: number,
+  half: "am" | "pm"
+): [number, number][] {
+  const span = nyEndMin <= nyStartMin ? nyEndMin + 1440 - nyStartMin : nyEndMin - nyStartMin
+  const startDisp = (((nyStartMin + offsetMin) % 1440) + 1440) % 1440
+  const rawSegs: [number, number][] =
+    startDisp + span <= 1440
+      ? [[startDisp, startDisp + span]]
+      : [
+          [startDisp, 1440],
+          [0, startDisp + span - 1440]
+        ]
+  const halfStart = half === "am" ? 0 : 720
+  const halfEnd = half === "am" ? 720 : 1440
+  const clipped: [number, number][] = []
+  for (const [s, e] of rawSegs) {
+    const cs = Math.max(s, halfStart)
+    const ce = Math.min(e, halfEnd)
+    if (ce - cs > 0.5) {
+      clipped.push([cs - halfStart, ce - halfStart])
+    }
+  }
+  return clipped
+}
+
+function describeArc12h(
   cx: number,
   cy: number,
   r: number,
-  startMin: number,
-  endMin: number,
-  offsetMin = 0
+  startIn12h: number,
+  endIn12h: number
 ): string {
-  const safeEnd = endMin <= startMin ? endMin + 1440 : endMin
-  const span = Math.max(4, Math.min(1439, safeEnd - startMin))
-  const startAngle = minToDialAngle(startMin + offsetMin)
-  const endAngle = startAngle + (span / 1440) * 360
+  const span = Math.max(2, Math.min(719, endIn12h - startIn12h))
+  const startAngle = (startIn12h / 720) * 360
+  const endAngle = ((startIn12h + span) / 720) * 360
   const start = polarToCartesian(cx, cy, r, startAngle)
   const end = polarToCartesian(cx, cy, r, endAngle)
-  const largeArc = span > 720 ? 1 : 0
+  const largeArc = span > 360 ? 1 : 0
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`
 }
 
-function describeAnnularSector(
+function describeAnnularSector12h(
   cx: number,
   cy: number,
   rInner: number,
   rOuter: number,
-  startMin: number,
-  endMin: number,
-  offsetMin = 0,
-  gapDeg = 1.4
+  startIn12h: number,
+  endIn12h: number,
+  gapDeg = 1.6
 ): string {
-  const safeEnd = endMin <= startMin ? endMin + 1440 : endMin
-  const span = Math.max(4, Math.min(1439, safeEnd - startMin))
-  const startAngle = minToDialAngle(startMin + offsetMin) + gapDeg / 2
-  const endAngle = startAngle + (span / 1440) * 360 - gapDeg
+  const span = Math.max(4, Math.min(718, endIn12h - startIn12h))
+  const startAngle = (startIn12h / 720) * 360 + gapDeg / 2
+  const endAngle = ((startIn12h + span) / 720) * 360 - gapDeg / 2
   const spanDeg = Math.max(2, endAngle - startAngle)
   const largeArc = spanDeg > 180 ? 1 : 0
   const oStart = polarToCartesian(cx, cy, rOuter, startAngle)
@@ -144,6 +163,18 @@ function describeAnnularSector(
     `A ${rInner} ${rInner} 0 ${largeArc} 0 ${iStart.x.toFixed(2)} ${iStart.y.toFixed(2)}`,
     "Z"
   ].join(" ")
+}
+
+function pointAngleInHalf(
+  nyMin: number,
+  offsetMin: number,
+  half: "am" | "pm"
+): number | null {
+  const disp = (((nyMin + offsetMin) % 1440) + 1440) % 1440
+  const halfStart = half === "am" ? 0 : 720
+  const halfEnd = half === "am" ? 720 : 1440
+  if (disp < halfStart || disp >= halfEnd) return null
+  return ((disp - halfStart) / 720) * 360
 }
 
 function cleanTitle(raw: string): string {
@@ -215,11 +246,32 @@ export function KillzoneChronometer({
   const [selectedSession, setSelectedSession] = useState<KillzoneSessionId>(snap.activeSession)
   const [inspectedEventId, setInspectedEventId] = useState<string | null>(null)
   const [inspectedNewsId, setInspectedNewsId] = useState<string | null>(null)
+  const [manualHalf, setManualHalf] = useState<"am" | "pm" | null>(null)
 
   const currentSeconds = now.getSeconds()
   const exactNyMin = snap.nyMinutesOfDay + currentSeconds / 60
   const dialOffsetMin = tzMode === "ny" ? 0 : snap.nyOffsetToWibMinutes
-  const needleAngle = minToDialAngle(exactNyMin + dialOffsetMin)
+  const currentDispMin = (((exactNyMin + dialOffsetMin) % 1440) + 1440) % 1440
+  const currentHalf: "am" | "pm" = currentDispMin < 720 ? "am" : "pm"
+  const dialHalf: "am" | "pm" = manualHalf ?? currentHalf
+  const showLiveHands = !snap.isWeekendClosed && dialHalf === currentHalf
+  const hourHandAngle = ((currentDispMin % 720) / 720) * 360
+  const minuteHandAngle = ((currentDispMin % 60) / 60) * 360
+
+  const focusSessionOnDial = (sid: KillzoneSessionId) => {
+    setSelectedSession(sid)
+    setInspectedNewsId(null)
+    const meta = SESSION_META[sid]
+    const amSegs = clipIntervalToHalf(meta.startMin, meta.endMin, dialOffsetMin, "am")
+    const pmSegs = clipIntervalToHalf(meta.startMin, meta.endMin, dialOffsetMin, "pm")
+    const amSpan = amSegs.reduce((acc, [s, e]) => acc + (e - s), 0)
+    const pmSpan = pmSegs.reduce((acc, [s, e]) => acc + (e - s), 0)
+    if (amSpan > pmSpan) {
+      setManualHalf(currentHalf === "am" ? null : "am")
+    } else if (pmSpan > amSpan) {
+      setManualHalf(currentHalf === "pm" ? null : "pm")
+    }
+  }
 
   const newsPins = useMemo<NewsDialPin[]>(
     () =>
@@ -306,25 +358,59 @@ export function KillzoneChronometer({
 
   const cx = 230
   const cy = 230
-  const needleTail = polarToCartesian(cx, cy, 94, needleAngle)
-  const needlePomme = polarToCartesian(cx, cy, 174, needleAngle)
-  const needleTip = polarToCartesian(cx, cy, 198, needleAngle)
+  const hourTail = polarToCartesian(cx, cy, 94, hourHandAngle)
+  const hourPomme = polarToCartesian(cx, cy, 162, hourHandAngle)
+  const hourTip = polarToCartesian(cx, cy, 185, hourHandAngle)
+  const minTail = polarToCartesian(cx, cy, 94, minuteHandAngle)
+  const minTip = polarToCartesian(cx, cy, 198, minuteHandAngle)
   const activeSectorMeta = SESSION_META[snap.activeSession]
   const nextTriggerAngle = snap.nextMacroOrSb
-    ? minToDialAngle(snap.nextMacroOrSb.startMin + dialOffsetMin)
+    ? pointAngleInHalf(snap.nextMacroOrSb.startMin, dialOffsetMin, dialHalf)
     : null
 
   return (
     <div className="space-y-6">
       <section className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
         <div className="grid lg:grid-cols-12 lg:divide-x lg:divide-[var(--border-subtle)]">
-          <div className="flex flex-col items-center justify-between gap-5 p-6 sm:p-8 lg:col-span-6">
+          <div className="flex flex-col items-center justify-between gap-4 p-6 sm:p-8 lg:col-span-6">
+            <div className="flex w-full max-w-[420px] items-center justify-between gap-2">
+              <span className="font-mono-num text-[10px] font-medium tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+                {tzMode === "ny" ? `DIAL · NY (${snap.nyTzShort})` : "DIAL · WIB"}
+              </span>
+              <div className="inline-flex rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 font-mono-num text-[10px]">
+                <button
+                  type="button"
+                  onClick={() => setManualHalf(currentHalf === "am" ? null : "am")}
+                  className={cn(
+                    "cursor-pointer rounded-[2px] px-2 py-0.5 font-medium transition-colors",
+                    dialHalf === "am"
+                      ? "bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
+                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  )}
+                >
+                  AM 00-12{currentHalf === "am" ? " ·" : ""}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setManualHalf(currentHalf === "pm" ? null : "pm")}
+                  className={cn(
+                    "cursor-pointer rounded-[2px] px-2 py-0.5 font-medium transition-colors",
+                    dialHalf === "pm"
+                      ? "bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
+                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  )}
+                >
+                  PM 12-24{currentHalf === "pm" ? " ·" : ""}
+                </button>
+              </div>
+            </div>
+
             <div className="w-full max-w-[420px]">
               <svg
                 viewBox="0 0 460 460"
                 className="h-auto w-full select-none overflow-visible"
                 role="img"
-                aria-label="ΦARK 24-Hour Roman Horological Chronometer"
+                aria-label="ΦARK 12-Hour Classical Roman Horological Chronometer"
               >
                 <circle
                   cx={cx}
@@ -369,10 +455,10 @@ export function KillzoneChronometer({
                   strokeWidth="0.5"
                 />
 
-                {Array.from({ length: 96 }).map((_, idx) => {
-                  const angle = (idx / 96) * 360
-                  const isCardinal = idx % 24 === 0
-                  const isHour = idx % 4 === 0
+                {Array.from({ length: 60 }).map((_, idx) => {
+                  const angle = (idx / 60) * 360
+                  const isCardinal = idx % 15 === 0
+                  const isHour = idx % 5 === 0
                   const p1 = polarToCartesian(
                     cx,
                     cy,
@@ -388,14 +474,14 @@ export function KillzoneChronometer({
                       x2={p2.x}
                       y2={p2.y}
                       stroke={isCardinal ? "var(--ink-primary)" : "var(--ink-muted)"}
-                      strokeOpacity={isCardinal ? 0.9 : isHour ? 0.55 : 0.25}
-                      strokeWidth={isCardinal ? 1.5 : isHour ? 0.9 : 0.55}
+                      strokeOpacity={isCardinal ? 0.9 : isHour ? 0.6 : 0.25}
+                      strokeWidth={isCardinal ? 1.6 : isHour ? 1 : 0.55}
                     />
                   )
                 })}
 
-                {DIAL_HOURS.map((item) => {
-                  const angle = minToDialAngle(item.hour * 60)
+                {ROMAN_12_HOURS.map((item) => {
+                  const angle = (item.hour / 12) * 360
                   const pos = polarToCartesian(cx, cy, 220, angle)
                   return (
                     <text
@@ -405,10 +491,10 @@ export function KillzoneChronometer({
                       textAnchor="middle"
                       dominantBaseline="central"
                       className={cn(
-                        "font-mono-num",
+                        "font-editorial",
                         item.major
-                          ? "fill-[var(--ink-primary)] text-[12px] font-semibold"
-                          : "fill-[var(--ink-muted)] text-[10px]"
+                          ? "fill-[var(--ink-primary)] text-[14px] font-semibold"
+                          : "fill-[var(--ink-muted)] text-[11.5px] font-medium"
                       )}
                     >
                       {item.label}
@@ -420,23 +506,13 @@ export function KillzoneChronometer({
                   const meta = SESSION_META[sid]
                   const isSelected = selectedSession === sid
                   const isLive = !snap.isWeekendClosed && snap.activeSession === sid
-                  const sectorPath = describeAnnularSector(
-                    cx,
-                    cy,
-                    162,
-                    185,
+                  const segments = clipIntervalToHalf(
                     meta.startMin,
                     meta.endMin,
                     dialOffsetMin,
-                    1.6
+                    dialHalf
                   )
-                  const midMin = (meta.startMin + meta.endMin) / 2
-                  const labelPos = polarToCartesian(
-                    cx,
-                    cy,
-                    173.5,
-                    minToDialAngle(midMin + dialOffsetMin)
-                  )
+                  if (segments.length === 0) return null
                   return (
                     <g
                       key={sid}
@@ -456,95 +532,111 @@ export function KillzoneChronometer({
                         }
                       }}
                     >
-                      <path
-                        d={sectorPath}
-                        fill={isLive ? "var(--accent-phi)" : "var(--bg-subtle)"}
-                        fillOpacity={isLive ? 0.14 : isSelected ? 0.95 : 0.55}
-                        stroke={
-                          isLive
-                            ? "var(--accent-phi)"
-                            : isSelected
-                              ? "var(--ink-primary)"
-                              : "var(--border-subtle)"
-                        }
-                        strokeOpacity={isLive ? 0.65 : isSelected ? 0.65 : 0.9}
-                        strokeWidth={isSelected || isLive ? 1.15 : 0.75}
-                        className="transition-colors duration-200"
-                      />
-                      {isLive ? (
-                        <path
-                          d={describeArc(
-                            cx,
-                            cy,
-                            185,
-                            meta.startMin + 4,
-                            meta.endMin - 4,
-                            dialOffsetMin
-                          )}
-                          fill="none"
-                          stroke="var(--accent-phi)"
-                          strokeWidth="2.2"
-                          strokeLinecap="butt"
-                        />
-                      ) : null}
-                      <text
-                        x={labelPos.x}
-                        y={labelPos.y}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        className={cn(
-                          "font-editorial pointer-events-none text-[11px] font-semibold",
-                          isLive
-                            ? "fill-[var(--accent-phi)]"
-                            : isSelected
-                              ? "fill-[var(--ink-primary)]"
-                              : "fill-[var(--ink-muted)]"
-                        )}
-                      >
-                        {meta.roman}
-                      </text>
+                      {segments.map(([segS, segE], segIdx) => {
+                        const sectorPath = describeAnnularSector12h(
+                          cx,
+                          cy,
+                          162,
+                          185,
+                          segS,
+                          segE,
+                          1.6
+                        )
+                        const midAngle = (((segS + segE) / 2) / 720) * 360
+                        const labelPos = polarToCartesian(cx, cy, 173.5, midAngle)
+                        return (
+                          <g key={`${sid}-${segIdx}`}>
+                            <path
+                              d={sectorPath}
+                              fill={isLive ? "var(--accent-phi)" : "var(--bg-subtle)"}
+                              fillOpacity={isLive ? 0.14 : isSelected ? 0.95 : 0.55}
+                              stroke={
+                                isLive
+                                  ? "var(--accent-phi)"
+                                  : isSelected
+                                    ? "var(--ink-primary)"
+                                    : "var(--border-subtle)"
+                              }
+                              strokeOpacity={isLive ? 0.65 : isSelected ? 0.65 : 0.9}
+                              strokeWidth={isSelected || isLive ? 1.15 : 0.75}
+                              className="transition-colors duration-200"
+                            />
+                            {isLive && segE - segS >= 10 ? (
+                              <path
+                                d={describeArc12h(cx, cy, 185, segS + 3, segE - 3)}
+                                fill="none"
+                                stroke="var(--accent-phi)"
+                                strokeWidth="2.2"
+                                strokeLinecap="butt"
+                              />
+                            ) : null}
+                            {segE - segS >= 45 ? (
+                              <text
+                                x={labelPos.x}
+                                y={labelPos.y}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                className={cn(
+                                  "font-editorial pointer-events-none text-[11.5px] font-semibold",
+                                  isLive
+                                    ? "fill-[var(--accent-phi)]"
+                                    : isSelected
+                                      ? "fill-[var(--ink-primary)]"
+                                      : "fill-[var(--ink-muted)]"
+                                )}
+                              >
+                                {meta.roman}
+                              </text>
+                            ) : null}
+                          </g>
+                        )
+                      })}
                     </g>
                   )
                 })}
 
-                {macroAndSbEvents.map((ev) => {
+                {macroAndSbEvents.flatMap((ev) => {
                   const endM = ev.endMin ?? ev.startMin + 15
                   const isSb = ev.category === "sb"
                   const radius = isSb ? 148 : 136
                   const isActive = ev.status === "active"
                   const isInspected = inspectedEvent?.id === ev.id && !inspectedNews
-                  const d = describeArc(cx, cy, radius, ev.startMin, endM, dialOffsetMin)
-                  return (
-                    <path
-                      key={ev.id}
-                      d={d}
-                      fill="none"
-                      stroke={
-                        isActive || isInspected || isSb
-                          ? "var(--accent-phi)"
-                          : "var(--ink-primary)"
-                      }
-                      strokeWidth={isActive || isInspected ? 6 : isSb ? 4 : 3.2}
-                      strokeOpacity={
-                        isActive || isInspected ? 1 : isSb ? 0.55 : 0.34
-                      }
-                      strokeLinecap="butt"
-                      className="cursor-pointer transition-opacity duration-200 hover:stroke-opacity-100"
-                      onMouseEnter={() => {
-                        setInspectedNewsId(null)
-                        setInspectedEventId(ev.id)
-                      }}
-                      onClick={() => {
-                        setSelectedSession(ev.session)
-                        setInspectedNewsId(null)
-                        setInspectedEventId(ev.id)
-                      }}
-                    />
-                  )
+                  const segs = clipIntervalToHalf(ev.startMin, endM, dialOffsetMin, dialHalf)
+                  return segs.map(([segS, segE], segIdx) => {
+                    const d = describeArc12h(cx, cy, radius, segS, segE)
+                    return (
+                      <path
+                        key={`${ev.id}-${segIdx}`}
+                        d={d}
+                        fill="none"
+                        stroke={
+                          isActive || isInspected || isSb
+                            ? "var(--accent-phi)"
+                            : "var(--ink-primary)"
+                        }
+                        strokeWidth={isActive || isInspected ? 6 : isSb ? 4 : 3.2}
+                        strokeOpacity={
+                          isActive || isInspected ? 1 : isSb ? 0.55 : 0.34
+                        }
+                        strokeLinecap="butt"
+                        className="cursor-pointer transition-opacity duration-200 hover:stroke-opacity-100"
+                        onMouseEnter={() => {
+                          setInspectedNewsId(null)
+                          setInspectedEventId(ev.id)
+                        }}
+                        onClick={() => {
+                          setSelectedSession(ev.session)
+                          setInspectedNewsId(null)
+                          setInspectedEventId(ev.id)
+                        }}
+                      />
+                    )
+                  })
                 })}
 
                 {openPinEvents.map((ev) => {
-                  const angle = minToDialAngle(ev.startMin + dialOffsetMin)
+                  const angle = pointAngleInHalf(ev.startMin, dialOffsetMin, dialHalf)
+                  if (angle === null) return null
                   const pt = polarToCartesian(cx, cy, 119.5, angle)
                   const isActive = ev.status === "active"
                   const isInspected = inspectedEvent?.id === ev.id && !inspectedNews
@@ -590,7 +682,8 @@ export function KillzoneChronometer({
                 ) : null}
 
                 {newsPins.map((pin) => {
-                  const angle = minToDialAngle(pin.nyMin + dialOffsetMin)
+                  const angle = pointAngleInHalf(pin.nyMin, dialOffsetMin, dialHalf)
+                  if (angle === null) return null
                   const pt = polarToCartesian(cx, cy, 205, angle)
                   const isInspected = inspectedNews?.id === pin.id
                   return (
@@ -614,7 +707,7 @@ export function KillzoneChronometer({
                 {Array.from({ length: 60 }).map((_, sec) => {
                   const angle = (sec / 60) * 360
                   const pt = polarToCartesian(cx, cy, 98, angle)
-                  const isCurrentSec = !snap.isWeekendClosed && sec === currentSeconds
+                  const isCurrentSec = showLiveHands && sec === currentSeconds
                   const isQuarter = sec % 15 === 0
                   return (
                     <circle
@@ -628,40 +721,37 @@ export function KillzoneChronometer({
                   )
                 })}
 
-                {!snap.isWeekendClosed ? (
+                {showLiveHands ? (
                   <g>
-                    <path
-                      d={describeArc(
-                        cx,
-                        cy,
-                        173.5,
-                        ((exactNyMin - 18) % 1440 + 1440) % 1440,
-                        exactNyMin,
-                        dialOffsetMin
-                      )}
-                      fill="none"
-                      stroke="var(--accent-phi)"
-                      strokeWidth="22"
-                      strokeOpacity="0.09"
-                    />
                     <line
-                      x1={needleTail.x}
-                      y1={needleTail.y}
-                      x2={needleTip.x}
-                      y2={needleTip.y}
+                      x1={minTail.x}
+                      y1={minTail.y}
+                      x2={minTip.x}
+                      y2={minTip.y}
+                      stroke="var(--ink-primary)"
+                      strokeOpacity="0.55"
+                      strokeWidth="1.15"
+                      strokeLinecap="round"
+                    />
+                    <circle cx={minTip.x} cy={minTip.y} r="1.8" fill="var(--ink-primary)" fillOpacity="0.6" />
+                    <line
+                      x1={hourTail.x}
+                      y1={hourTail.y}
+                      x2={hourTip.x}
+                      y2={hourTip.y}
                       stroke="var(--accent-phi)"
-                      strokeWidth="1.5"
+                      strokeWidth="2.1"
                       strokeLinecap="round"
                     />
                     <circle
-                      cx={needlePomme.x}
-                      cy={needlePomme.y}
-                      r="3.8"
+                      cx={hourPomme.x}
+                      cy={hourPomme.y}
+                      r="4"
                       fill="var(--bg-surface)"
                       stroke="var(--accent-phi)"
-                      strokeWidth="1.5"
+                      strokeWidth="1.6"
                     />
-                    <circle cx={needleTail.x} cy={needleTail.y} r="2.4" fill="var(--accent-phi)" />
+                    <circle cx={hourTail.x} cy={hourTail.y} r="2.6" fill="var(--accent-phi)" />
                   </g>
                 ) : null}
 
@@ -973,10 +1063,7 @@ export function KillzoneChronometer({
                   <button
                     key={sid}
                     type="button"
-                    onClick={() => {
-                      setSelectedSession(sid)
-                      setInspectedNewsId(null)
-                    }}
+                    onClick={() => focusSessionOnDial(sid)}
                     className={cn(
                       "relative cursor-pointer px-4 py-3.5 text-left transition-colors",
                       isSelected
@@ -1072,10 +1159,7 @@ export function KillzoneChronometer({
           <SegmentedTabs<KillzoneSessionId>
             compact
             value={selectedSession}
-            onChange={(val) => {
-              setSelectedSession(val)
-              setInspectedNewsId(null)
-            }}
+            onChange={(val) => focusSessionOnDial(val)}
             ariaLabel="Select Killzone Watch"
             options={[
               { value: "asian", label: "I · Asian" },
