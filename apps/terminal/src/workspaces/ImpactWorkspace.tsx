@@ -112,7 +112,7 @@ export function ImpactWorkspace() {
             <button
               type="button"
               onClick={() => openGlossary("regime_score")}
-              className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+              className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-muted/60 hover:text-[var(--accent-phi)]"
               aria-label="Glossary Macro Regime"
             >
               <BookOpen size={13} />
@@ -138,7 +138,7 @@ export function ImpactWorkspace() {
             <button
               type="button"
               onClick={() => openGlossary("us10y_real")}
-              className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+              className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-muted/60 hover:text-[var(--accent-phi)]"
               aria-label="Glossary 10Y Real Yield"
             >
               <BookOpen size={13} />
@@ -166,7 +166,7 @@ export function ImpactWorkspace() {
             <button
               type="button"
               onClick={() => openSeriesProvenance("FRED:DTWEXBGS")}
-              className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+              className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-muted/60 hover:text-[var(--accent-phi)]"
               aria-label="Provenance Broad USD"
             >
               <GitBranch size={12} />
@@ -236,7 +236,7 @@ export function ImpactWorkspace() {
         <Tabs value={groupFilter} onValueChange={(v) => setGroupFilter(v as AssetGroupFilter)} className="max-w-full overflow-x-auto">
           <TabsList className="h-auto flex-wrap">
             {GROUP_TABS.map((g) => (
-              <TabsTrigger key={g.id} value={g.id} className="h-5 px-2 text-[11px]">
+              <TabsTrigger key={g.id} value={g.id} className="h-7 px-2.5 text-[11px]">
                 {isId ? g.labelId : g.labelEn}
               </TabsTrigger>
             ))}
@@ -484,7 +484,7 @@ export function ImpactWorkspace() {
                                 stroke="var(--accent-phi)"
                                 fill="var(--accent-phi-soft)"
                                 strokeWidth={2}
-                              />
+                               isAnimationActive={false}/>
                             </AreaChart>
                           </ResponsiveContainer>
                         </div>

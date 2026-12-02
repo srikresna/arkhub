@@ -579,7 +579,7 @@ export function ProvenanceDrawer() {
                         stroke="var(--accent-phi)"
                         strokeWidth={2}
                         dot={false}
-                      />
+                       isAnimationActive={false}/>
                     </LineChart>
                   </ResponsiveContainer>
                 </div>

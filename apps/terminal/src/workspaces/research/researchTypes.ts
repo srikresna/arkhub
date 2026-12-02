@@ -15,6 +15,7 @@ export interface ResearchArchitectureLayer {
   readonly role_id: string
   readonly role_en: string
   readonly formula_summary: string
+  readonly formula_summary_en?: string
   readonly rationale_id: string
   readonly rationale_en: string
   readonly boundary_note_id: string
@@ -89,8 +90,11 @@ export interface ResearchChangelogItem {
   readonly action: string
   readonly driver_id: string
   readonly scope: string
+  readonly scope_en?: string
   readonly before: string
+  readonly before_en?: string
   readonly after: string
+  readonly after_en?: string
   readonly reason_id: string
   readonly reason_en: string
 }

@@ -28,7 +28,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import { AnimatedShinyText } from "@/components/magicui/animated-shiny-text"
 import { NumberTicker } from "@/components/magicui/number-ticker"
 
 interface TopCommandBarProps {
@@ -97,9 +96,9 @@ const WORKSPACES: readonly {
 ]
 
 const TIMEZONES: readonly { readonly value: WatchTimezone; readonly label: string }[] = [
-  { value: "WIB", label: "WIB · Jakarta (UTC+7)" },
-  { value: "ET", label: "ET · New York (DST)" },
-  { value: "UTC", label: "UTC · Coordinated" }
+  { value: "WIB", label: "WIB (UTC+7)" },
+  { value: "ET", label: "ET · NY (DST)" },
+  { value: "UTC", label: "UTC (GMT+0)" }
 ]
 
 export function TopCommandBar({
@@ -133,11 +132,11 @@ export function TopCommandBar({
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-card">
-      <div className="mx-auto flex h-12 max-w-[1680px] items-center justify-between gap-2 px-3 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div className="mx-auto flex h-12 max-w-[1680px] items-center justify-between gap-2 px-2.5 sm:px-4">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon-sm" className="md:hidden" aria-label="Menu">
+              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Menu">
                 <List size={16} />
               </Button>
             </SheetTrigger>
@@ -184,12 +183,12 @@ export function TopCommandBar({
           <button
             type="button"
             onClick={() => setWorkspace("IMPACT")}
-            className="flex cursor-pointer items-baseline gap-1.5 focus-visible:outline-none"
+            className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 focus-visible:outline-none"
           >
-            <AnimatedShinyText className="font-display text-xl leading-none font-semibold tracking-tight">
+            <span className="font-display text-xl leading-none font-semibold tracking-tight text-[var(--accent-phi)]">
               ΦARK
-            </AnimatedShinyText>
-            <span className="font-mono-num text-[10px] font-semibold tracking-[0.2em] text-[var(--ink-secondary)] uppercase">
+            </span>
+            <span className="font-mono-num hidden text-[10px] font-semibold tracking-[0.2em] text-[var(--ink-secondary)] uppercase sm:inline">
               WATCH
             </span>
           </button>
@@ -206,7 +205,7 @@ export function TopCommandBar({
                   type="button"
                   onClick={() => setWorkspace(item.id)}
                   className={cn(
-                    "font-mono-num relative inline-flex h-12 shrink-0 cursor-pointer items-center gap-1.5 px-2 text-[11px] font-semibold tracking-wide whitespace-nowrap transition-colors duration-150 focus-visible:outline-none xl:px-3",
+                    "font-mono-num relative inline-flex h-12 shrink-0 cursor-pointer items-center gap-1.5 px-1.5 text-[11px] font-semibold tracking-wide whitespace-nowrap transition-colors duration-150 focus-visible:outline-none lg:px-2 2xl:px-3",
                     active ? "text-[var(--accent-phi)]" : "text-[var(--ink-secondary)] hover:text-foreground"
                   )}
                 >
@@ -230,11 +229,11 @@ export function TopCommandBar({
             variant="secondary"
             size="sm"
             onClick={() => setCommandOpen(true)}
-            className="shrink-0 gap-2 text-[var(--ink-secondary)]"
+            className="h-8 shrink-0 gap-1.5 px-2 text-[var(--ink-secondary)] xl:px-2.5"
             aria-label={isId ? "Cari aset / seri" : "Jump to..."}
           >
             <MagnifyingGlass size={13} />
-            <span className="hidden text-xs whitespace-nowrap xl:inline">{isId ? "Cari aset / seri" : "Jump to..."}</span>
+            <span className="hidden text-xs whitespace-nowrap 2xl:inline">{isId ? "Cari aset / seri" : "Jump to..."}</span>
             <kbd className="font-mono-num hidden rounded-[2px] border border-border bg-card px-1 py-0.5 text-[10px] text-[var(--ink-muted)] xl:inline">
               Ctrl K
             </kbd>
@@ -245,9 +244,9 @@ export function TopCommandBar({
               <button
                 type="button"
                 onClick={() => setWorkspace("MACRO")}
-                className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-[4px] border border-border bg-secondary px-2 text-xs whitespace-nowrap transition-colors hover:border-[var(--border-strong)]"
+                className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[4px] border border-border bg-secondary px-2 text-xs whitespace-nowrap transition-colors hover:border-[var(--border-strong)]"
               >
-                <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">REGIME</span>
+                <span className="font-mono-num hidden text-[10px] text-[var(--ink-muted)] sm:inline">REGIME</span>
                 {regimeScore !== null ? (
                   <NumberTicker
                     value={regimeScore}
@@ -266,7 +265,7 @@ export function TopCommandBar({
                   <span className="font-mono-num text-xs text-[var(--ink-muted)]">—</span>
                 )}
                 {regimeState && (
-                  <Badge variant={regimeBadgeVariant} className="hidden lg:inline-flex">
+                  <Badge variant={regimeBadgeVariant} className="hidden xl:inline-flex">
                     {regimeState}
                   </Badge>
                 )}
@@ -281,7 +280,7 @@ export function TopCommandBar({
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <div className="hidden h-7 shrink-0 items-center gap-2 rounded-[4px] border border-border bg-secondary px-2 whitespace-nowrap xl:inline-flex">
+              <div className="hidden h-8 shrink-0 items-center gap-2 rounded-[4px] border border-border bg-secondary px-2 whitespace-nowrap 2xl:inline-flex">
                 <span className="font-mono-num inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-[var(--ink-secondary)]">
                   <Clock size={12} className="text-[var(--ink-muted)]" />
                   {getActiveSessionLabel()}
@@ -309,7 +308,7 @@ export function TopCommandBar({
 
           <Button
             variant="secondary"
-            size="icon-sm"
+            size="icon"
             onClick={toggleTheme}
             aria-label={isId ? "Ganti tema terang/gelap" : "Toggle light/dark theme"}
           >
@@ -318,14 +317,15 @@ export function TopCommandBar({
 
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="secondary" size="sm" className="gap-1.5">
+              <Button variant="secondary" size="default" className="gap-1.5 px-2 sm:px-2.5">
                 <SlidersHorizontal size={13} />
                 <span className="font-mono-num text-[11px]">
-                  {uiMode === "beginner" ? (isId ? "Pemula" : "Guided") : "Quant"} · {timezone}
+                  {uiMode === "beginner" ? (isId ? "Pemula" : "Guided") : "Quant"}
+                  <span className="hidden sm:inline"> · {timezone}</span>
                 </span>
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-76 space-y-3">
+            <PopoverContent align="end" className="w-80 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold">
                   {isId ? "Preferensi Terminal" : "Terminal Preferences"}
@@ -343,7 +343,7 @@ export function TopCommandBar({
                 >
                   <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="beginner">{isId ? "Pemula (Dipandu)" : "Guided"}</TabsTrigger>
-                    <TabsTrigger value="quant">Quant (Ringkas)</TabsTrigger>
+                    <TabsTrigger value="quant">{isId ? "Quant (Ringkas)" : "Quant (Compact)"}</TabsTrigger>
                   </TabsList>
                 </Tabs>
                 <p className="text-[11px] leading-snug text-[var(--ink-muted)]">
@@ -365,7 +365,7 @@ export function TopCommandBar({
                     {isId ? "Zona Waktu" : "Timezone"}
                   </label>
                   <Select value={timezone} onValueChange={(v) => setTimezone(v as WatchTimezone)}>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="w-full whitespace-nowrap">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

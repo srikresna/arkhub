@@ -335,23 +335,25 @@ export function ResearchWorkspace() {
             </div>
           </div>
 
-          <div className="relative">
-            <MagnifyingGlass
-              size={14}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--ink-muted)]"
-            />
-            <Input
-              value={wikiQuery}
-              onChange={(e) => setWikiQuery(e.target.value)}
-              placeholder={
-                isId
-                  ? "Cari di seluruh 6 bab wiki (mis. EBP, FCI-G, Neville, VXN, D-032, JPVL, I-075, Sahm, ESTRWatch)..."
-                  : "Search across all 6 wiki chapters (e.g. EBP, FCI-G, Neville, VXN, D-032, JPVL, I-075, Sahm, ESTRWatch)..."
-              }
-              className="h-9 pl-9 text-xs"
-            />
+          <div className="space-y-2">
+            <div className="relative">
+              <MagnifyingGlass
+                size={14}
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--ink-muted)]"
+              />
+              <Input
+                value={wikiQuery}
+                onChange={(e) => setWikiQuery(e.target.value)}
+                placeholder={
+                  isId
+                    ? "Cari di seluruh 6 bab wiki (mis. EBP, FCI-G, Neville, VXN, D-032, JPVL, I-075, Sahm, ESTRWatch)..."
+                    : "Search across all 6 wiki chapters (e.g. EBP, FCI-G, Neville, VXN, D-032, JPVL, I-075, Sahm, ESTRWatch)..."
+                }
+                className="h-9 pl-9 text-xs"
+              />
+            </div>
             {searchHits.length > 0 && (
-              <div className="mt-2 grid gap-1.5 rounded-[6px] border border-border bg-secondary/60 p-2 sm:grid-cols-2">
+              <div className="grid gap-1.5 rounded-[6px] border border-border bg-secondary/60 p-2 sm:grid-cols-2">
                 {searchHits.map((hit) => (
                   <button
                     key={hit.id}
@@ -425,6 +427,39 @@ export function ResearchWorkspace() {
           )
         })}
       </nav>
+
+      <div className="sticky top-12 z-20 -mx-1 border-y border-border/80 bg-background/95 px-1 py-1.5 backdrop-blur-sm">
+        <div
+          role="tablist"
+          aria-label={isId ? "Navigasi Cepat Bab Wiki" : "Quick Wiki Chapter Switcher"}
+          className="flex items-center gap-1.5 overflow-x-auto"
+        >
+          {CHAPTERS.map((item) => {
+            const Icon = item.icon
+            const active = chapter === item.id
+            return (
+              <button
+                key={`sticky-${item.id}`}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setChapter(item.id)}
+                className={cn(
+                  "font-mono-num inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors",
+                  active
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
+                    : "border-border bg-card text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"
+                )}
+              >
+                <Icon size={13} weight={active ? "fill" : "regular"} />
+                <span>
+                  {isId ? `BAB ${item.step}` : `CH ${item.step}`} · {isId ? item.titleId : item.titleEn}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
 
       {!hasSnapshots && (
         <Card className="border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)]">

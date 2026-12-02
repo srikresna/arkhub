@@ -128,10 +128,24 @@ export function AuditWorkspace() {
           <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
             {isId ? "Kesegaran Domain Data" : "Data Domain Freshness"}
           </div>
-          <div className="font-mono-num mt-1 text-xl font-semibold text-foreground">
-            {freshnessPayload?.summary
-              ? `${freshnessPayload.summary.fresh_domains ?? 0} Fresh · ${freshnessPayload.summary.stale_domains ?? 0} Stale · ${freshnessPayload.summary.empty_domains ?? 0} Empty`
-              : "—"}
+          <div className="font-mono-num mt-1.5 flex flex-wrap items-center gap-1.5 text-sm font-semibold text-foreground">
+            {freshnessPayload?.summary ? (
+              <>
+                <span className="whitespace-nowrap text-[var(--semantic-profit)]">
+                  {freshnessPayload.summary.fresh_domains ?? 0} Fresh
+                </span>
+                <span className="text-[var(--ink-muted)]">·</span>
+                <span className="whitespace-nowrap text-[var(--semantic-warn)]">
+                  {freshnessPayload.summary.stale_domains ?? 0} Stale
+                </span>
+                <span className="text-[var(--ink-muted)]">·</span>
+                <span className="whitespace-nowrap text-[var(--ink-secondary)]">
+                  {freshnessPayload.summary.empty_domains ?? 0} Empty
+                </span>
+              </>
+            ) : (
+              "—"
+            )}
           </div>
           <div className="font-mono-num text-[11px] text-[var(--ink-secondary)]">
             {freshnessPayload?.summary?.core_macro_latest_ts

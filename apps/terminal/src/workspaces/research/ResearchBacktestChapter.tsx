@@ -121,7 +121,7 @@ export function ResearchBacktestChapter({ calibration }: ResearchBacktestChapter
         asOfUtc={calibration.built_at_utc}
         beginnerSummary={
           isId
-            ? "Seluruh klaim performa di ΦARK WATCH diuji pada database produksi dalam mode read-only dengan estrict point-in-time (as-of join) agar angka revisi masa depan tidak pernah bocor ke keputusan masa lalu."
+            ? "Seluruh klaim performa di ΦARK WATCH diuji pada database produksi dalam mode read-only dengan strict point-in-time (as-of join) agar angka revisi masa depan tidak pernah bocor ke keputusan masa lalu."
             : "Every performance claim in ΦARK WATCH is verified on the read-only production database using strict point-in-time as-of joins so future revisions never leak into historical decisions."
         }
         headerRight={
@@ -267,13 +267,13 @@ export function ResearchBacktestChapter({ calibration }: ResearchBacktestChapter
                     name={isId ? `Sharpe Sebelum (${horizon === 5 ? "5d" : "20d"})` : `Sharpe Before (${horizon === 5 ? "5d" : "20d"})`}
                     fill="var(--ink-muted)"
                     radius={[2, 2, 0, 0]}
-                  />
+                   isAnimationActive={false}/>
                   <Bar
                     dataKey="after"
                     name={isId ? `Sharpe Sesudah I-075 (${horizon === 5 ? "5d" : "20d"})` : `Sharpe After I-075 (${horizon === 5 ? "5d" : "20d"})`}
                     fill="var(--accent-phi)"
                     radius={[2, 2, 0, 0]}
-                  />
+                   isAnimationActive={false}/>
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -564,9 +564,9 @@ export function ResearchBacktestChapter({ calibration }: ResearchBacktestChapter
                       }
                     />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="us500Mean" name="US500 1M Mean (%)" fill="var(--semantic-profit)" radius={[2, 2, 0, 0]} />
-                    <Bar dataKey="us500Std" name="US500 1M Risk Std (%)" fill="var(--semantic-loss)" radius={[2, 2, 0, 0]} />
-                    <Bar dataKey="xauusdMean" name="XAUUSD 1M Mean (%)" fill="var(--accent-phi)" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="us500Mean" name="US500 1M Mean (%)" fill="var(--semantic-profit)" radius={[2, 2, 0, 0]}  isAnimationActive={false}/>
+                    <Bar dataKey="us500Std" name="US500 1M Risk Std (%)" fill="var(--semantic-loss)" radius={[2, 2, 0, 0]}  isAnimationActive={false}/>
+                    <Bar dataKey="xauusdMean" name="XAUUSD 1M Mean (%)" fill="var(--accent-phi)" radius={[2, 2, 0, 0]}  isAnimationActive={false}/>
                   </BarChart>
                 </ResponsiveContainer>
               </div>

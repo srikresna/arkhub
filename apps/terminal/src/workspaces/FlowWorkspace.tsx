@@ -5,27 +5,52 @@ import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { CotFunnelSection, formatContractLabel } from "./flow/CotFunnelSection"
-import { FuturesFlowSection } from "./flow/FuturesFlowSection"
+import { FuturesFlowSection, formatCmeProductLabel } from "./flow/FuturesFlowSection"
 import {
   CryptoDerivSection,
   EtfFlowsSection,
   FinraSection,
-  SecInsiderSection
+  SecInsiderSection,
+  SovereignPhysicalSection
 } from "./flow/FinraEtfCryptoInsiderSections"
 
-const FLOW_TABS: readonly { readonly domain: WatchDomainName; readonly label: string; readonly glossary?: string }[] = [
-  { domain: "cot", label: "COT (Full CFTC Anatomy)", glossary: "cot_asset_manager" },
-  { domain: "futures_flow", label: "CME Futures Flow", glossary: "futures_flow" },
-  { domain: "finra", label: "FINRA Dark Pool", glossary: "finra_short" },
-  { domain: "etf_flows", label: "ETF Flows", glossary: "etf_flows" },
-  { domain: "crypto_deriv", label: "Crypto Derivatives", glossary: "crypto_deriv" },
-  { domain: "insider", label: "SEC Form 4 Insiders", glossary: "sec_insider" }
+type FlowTabId = WatchDomainName | "sovereign_physical"
+
+const FLOW_TABS: readonly {
+  readonly id: FlowTabId
+  readonly apiDomain: WatchDomainName
+  readonly labelId: string
+  readonly labelEn: string
+  readonly glossary?: string
+}[] = [
+  { id: "cot", apiDomain: "cot", labelId: "COT (Full CFTC Anatomy)", labelEn: "COT (Full CFTC Anatomy)", glossary: "cot_asset_manager" },
+  { id: "futures_flow", apiDomain: "futures_flow", labelId: "CME Futures Flow", labelEn: "CME Futures Flow", glossary: "futures_flow" },
+  { id: "finra", apiDomain: "finra", labelId: "FINRA Dark Pool", labelEn: "FINRA Dark Pool", glossary: "finra_short" },
+  { id: "etf_flows", apiDomain: "etf_flows", labelId: "ETF Flows", labelEn: "ETF Flows", glossary: "etf_flows" },
+  { id: "sovereign_physical", apiDomain: "etf_flows", labelId: "Sovereign & Fisik", labelEn: "Sovereign & Physical", glossary: "sovereign_physical_flows" },
+  { id: "crypto_deriv", apiDomain: "crypto_deriv", labelId: "Crypto Derivatives", labelEn: "Crypto Derivatives", glossary: "crypto_deriv" },
+  { id: "insider", apiDomain: "insider", labelId: "SEC Form 4 Insiders", labelEn: "SEC Form 4 Insiders", glossary: "sec_insider" }
 ]
+
+function isSovereignPhysicalEntity(entity: string): boolean {
+  const low = entity.toLowerCase()
+  return (
+    low.startsWith("tic_") ||
+    low.startsWith("pboc") ||
+    low.startsWith("lbma") ||
+    low.startsWith("lme_") ||
+    low.startsWith("cnn_") ||
+    low.includes("sovereign")
+  )
+}
 
 export function FlowWorkspace() {
   const { locale, openGlossary } = useTerminal()
-  const [domain, setDomain] = useState<WatchDomainName>("cot")
+  const [tabId, setTabId] = useState<FlowTabId>("cot")
   const [entity, setEntity] = useState<string>("")
+
+  const activeTab = FLOW_TABS.find((t) => t.id === tabId) ?? FLOW_TABS[0]
+  const domain = activeTab.apiDomain
 
   const flowQuery = useQuery({
     queryKey: ["watch", "flow", domain, entity],
@@ -33,11 +58,30 @@ export function FlowWorkspace() {
   })
 
   const isId = locale === "id"
-  const activeTab = FLOW_TABS.find((t) => t.domain === domain) ?? FLOW_TABS[0]
+  const activeTabLabel = isId ? activeTab.labelId : activeTab.labelEn
   const effectiveEntity = entity || flowQuery.data?.entityKey || ""
-  const rawRows = flowQuery.data?.rawRows ?? []
+  const allRawRows = flowQuery.data?.rawRows ?? []
+  const rawRows =
+    tabId === "sovereign_physical"
+      ? allRawRows.filter((r) => isSovereignPhysicalEntity(r.entityKey) || r.source === "flows_periodic")
+      : tabId === "etf_flows"
+        ? allRawRows.filter((r) => !isSovereignPhysicalEntity(r.entityKey) && r.source !== "flows_periodic")
+        : allRawRows
+  const visibleEntities = (flowQuery.data?.availableEntities ?? []).filter((e) =>
+    tabId === "sovereign_physical"
+      ? isSovereignPhysicalEntity(e)
+      : tabId === "etf_flows"
+        ? !isSovereignPhysicalEntity(e)
+        : true
+  )
   const summary = flowQuery.data?.summary ?? null
   const asOfUtc = flowQuery.data?.summaryAsOfUtc
+
+  const formatEntityLabel = (e: string) => {
+    if (domain === "cot") return formatContractLabel(e)
+    if (domain === "futures_flow") return formatCmeProductLabel(e)
+    return e
+  }
 
   return (
     <div className="space-y-4">
@@ -45,43 +89,43 @@ export function FlowWorkspace() {
         <div className="flex flex-wrap items-center gap-1.5">
           {FLOW_TABS.map((t) => (
             <button
-              key={t.domain}
+              key={t.id}
               type="button"
               onClick={() => {
-                setDomain(t.domain)
+                setTabId(t.id)
                 setEntity("")
               }}
-              className="font-mono-num rounded-[4px] px-3 py-1.5 text-xs font-medium"
+              className="font-mono-num min-h-8 cursor-pointer rounded-[4px] px-3 py-1.5 text-xs font-medium"
               style={{
-                background: domain === t.domain ? "var(--accent-phi-soft)" : "var(--bg-surface)",
-                color: domain === t.domain ? "var(--accent-phi)" : "var(--ink-secondary)",
+                background: tabId === t.id ? "var(--accent-phi-soft)" : "var(--bg-surface)",
+                color: tabId === t.id ? "var(--accent-phi)" : "var(--ink-secondary)",
                 border:
-                  domain === t.domain
+                  tabId === t.id
                     ? "1px solid var(--border-strong)"
                     : "1px solid var(--border-subtle)"
               }}
             >
-              {t.label}
+              {isId ? t.labelId : t.labelEn}
             </button>
           ))}
         </div>
 
-        {flowQuery.data && flowQuery.data.availableEntities.length > 0 && (
+        {visibleEntities.length > 0 && (
           <select
             value={effectiveEntity}
             onChange={(e) => setEntity(e.target.value)}
-            className="font-mono-num rounded-[4px] px-2.5 py-1.5 text-xs"
+            className="font-mono-num min-h-8 rounded-[4px] px-2.5 py-1.5 text-xs"
             style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", color: "var(--ink-primary)" }}
           >
             {domain !== "cot" && (
               <option value="">
                 {isId ? "Semua Entitas / Kontrak" : "All Entities / Contracts"} (
-                {flowQuery.data.availableEntities.length})
+                {visibleEntities.length})
               </option>
             )}
-            {flowQuery.data.availableEntities.map((e) => (
+            {visibleEntities.map((e) => (
               <option key={e} value={e}>
-                {domain === "cot" ? formatContractLabel(e) : e}
+                {formatEntityLabel(e)}
               </option>
             ))}
           </select>
@@ -90,7 +134,7 @@ export function FlowWorkspace() {
 
       {flowQuery.isLoading && (
         <div className="hairline-panel p-6 text-center text-xs" style={{ color: "var(--ink-muted)" }}>
-          {isId ? `Memuat data & chart ${activeTab.label}...` : `Loading ${activeTab.label} data & charts...`}
+          {isId ? `Memuat data & chart ${activeTabLabel}...` : `Loading ${activeTabLabel} data & charts...`}
         </div>
       )}
 
@@ -110,7 +154,7 @@ export function FlowWorkspace() {
 
       {!flowQuery.isLoading && !flowQuery.isError && (
         <>
-          {domain === "cot" && (
+          {tabId === "cot" && (
             <CotFunnelSection
               rawRows={rawRows}
               summary={summary}
@@ -120,7 +164,7 @@ export function FlowWorkspace() {
               openGlossary={openGlossary}
             />
           )}
-          {domain === "futures_flow" && (
+          {tabId === "futures_flow" && (
             <FuturesFlowSection
               summary={summary}
               rawRows={rawRows}
@@ -128,7 +172,7 @@ export function FlowWorkspace() {
               isId={isId}
             />
           )}
-          {domain === "finra" && (
+          {tabId === "finra" && (
             <FinraSection
               summary={summary}
               rawRows={rawRows}
@@ -137,7 +181,7 @@ export function FlowWorkspace() {
               isId={isId}
             />
           )}
-          {domain === "etf_flows" && (
+          {tabId === "etf_flows" && (
             <EtfFlowsSection
               summary={summary}
               rawRows={rawRows}
@@ -146,7 +190,16 @@ export function FlowWorkspace() {
               isId={isId}
             />
           )}
-          {domain === "crypto_deriv" && (
+          {tabId === "sovereign_physical" && (
+            <SovereignPhysicalSection
+              summary={summary}
+              rawRows={rawRows}
+              activeEntity={effectiveEntity}
+              asOfUtc={asOfUtc}
+              isId={isId}
+            />
+          )}
+          {tabId === "crypto_deriv" && (
             <CryptoDerivSection
               summary={summary}
               rawRows={rawRows}
@@ -155,7 +208,7 @@ export function FlowWorkspace() {
               isId={isId}
             />
           )}
-          {domain === "insider" && (
+          {tabId === "insider" && (
             <SecInsiderSection
               summary={summary}
               rawRows={rawRows}
@@ -170,8 +223,8 @@ export function FlowWorkspace() {
       <FunnelPanel
         title={
           isId
-            ? `Lapisan 1 Corong · Tabel Bahan Mentah Penuh · ${activeTab.label} (${flowQuery.data?.rawCount ?? 0} baris)`
-            : `Funnel Stage 1 · Full Raw Anatomy Table · ${activeTab.label} (${flowQuery.data?.rawCount ?? 0} rows)`
+            ? `Lapisan 1 Corong · Tabel Bahan Mentah Penuh · ${activeTabLabel} (${rawRows.length} baris)`
+            : `Funnel Stage 1 · Full Raw Anatomy Table · ${activeTabLabel} (${rawRows.length} rows)`
         }
         stage="RAW"
         glossaryKey={activeTab.glossary}
@@ -206,7 +259,7 @@ export function FlowWorkspace() {
                 >
                   <td className="py-1.5 pr-3 whitespace-nowrap">{row.recordTs}</td>
                   <td className="py-1.5 pr-3 font-semibold" style={{ color: "var(--accent-phi)" }}>
-                    {domain === "cot" ? formatContractLabel(row.entityKey) : row.entityKey}
+                    {formatEntityLabel(row.entityKey)}
                   </td>
                   <td className="py-1.5 pr-3">{row.subKey}</td>
                   <td className="py-1.5 pr-3">{row.source}</td>

@@ -146,7 +146,7 @@ export function ResearchModelsChapter({ models, initialSymbol }: ResearchModelsC
                     {isId ? layer.role_id : layer.role_en}
                   </p>
                   <div className="font-mono-num rounded-[4px] border border-border bg-card px-2.5 py-1.5 text-[11px] text-[var(--accent-phi)]">
-                    {layer.formula_summary}
+                    {isId ? layer.formula_summary : (layer.formula_summary_en ?? layer.formula_summary)}
                   </div>
                   <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
                     <span className="font-semibold text-foreground">
@@ -293,7 +293,7 @@ export function ResearchModelsChapter({ models, initialSymbol }: ResearchModelsC
                                 key={sid}
                                 type="button"
                                 onClick={() => openSeriesProvenance(sid)}
-                                className="font-mono-num cursor-pointer rounded-[2px] border border-border bg-card px-1.5 py-0.5 text-[10px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
+                                className="font-mono-num inline-flex min-h-6 cursor-pointer items-center rounded-[3px] border border-border bg-card px-2 py-0.5 text-[10px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
                               >
                                 {sid}
                               </button>
@@ -517,7 +517,7 @@ export function ResearchModelsChapter({ models, initialSymbol }: ResearchModelsC
                               <button
                                 type="button"
                                 onClick={() => openSeriesProvenance(drv.link_series!)}
-                                className="font-mono-num cursor-pointer rounded-[2px] border border-border bg-secondary px-1.5 py-0.5 text-[10px] text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
+                                className="font-mono-num inline-flex min-h-6 cursor-pointer items-center rounded-[3px] border border-border bg-secondary px-2 py-0.5 text-[10px] text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
                               >
                                 {drv.link_series}
                               </button>
@@ -570,13 +570,19 @@ export function ResearchModelsChapter({ models, initialSymbol }: ResearchModelsC
                   </td>
                   <td className="py-2 pr-3">
                     <div className="font-mono-num font-semibold text-foreground">{item.driver_id}</div>
-                    <div className="text-[11px] text-[var(--ink-muted)]">{item.scope}</div>
+                    <div className="text-[11px] text-[var(--ink-muted)]">
+                      {isId ? item.scope : (item.scope_en ?? item.scope)}
+                    </div>
                   </td>
                   <td className="font-mono-num py-2 pr-3 text-[11px]">
                     <div className="flex flex-wrap items-center gap-1">
-                      <span className="text-[var(--ink-muted)]">{item.before}</span>
+                      <span className="text-[var(--ink-muted)]">
+                        {isId ? item.before : (item.before_en ?? item.before)}
+                      </span>
                       <ArrowRight size={11} className="shrink-0 text-[var(--accent-phi)]" />
-                      <span className="font-semibold text-foreground">{item.after}</span>
+                      <span className="font-semibold text-foreground">
+                        {isId ? item.after : (item.after_en ?? item.after)}
+                      </span>
                     </div>
                   </td>
                   <td className="py-2 text-[11px] leading-relaxed text-[var(--ink-secondary)]">

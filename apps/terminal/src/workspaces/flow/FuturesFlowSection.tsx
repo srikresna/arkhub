@@ -86,6 +86,52 @@ interface FuturesFlowSectionProps {
   readonly isId: boolean
 }
 
+const CME_PRODUCT_LABELS: Readonly<Record<string, string>> = {
+  "305": "ZQ · Fed Funds",
+  "8463": "SR1 · 1M SOFR",
+  "8462": "SR3 · 3M SOFR",
+  "10247": "ESR · €STR",
+  "437": "GC · Gold",
+  "458": "SI · Silver",
+  "446": "PL · Platinum",
+  "438": "HG · Copper",
+  "133": "ES · S&P 500",
+  "146": "NQ · Nasdaq-100",
+  "318": "YM · Dow Jones",
+  "58": "6E · Euro FX",
+  "42": "6B · British Pound",
+  "8478": "BTC · Bitcoin CME"
+}
+
+const MONTH_ORDER: Readonly<Record<string, number>> = {
+  JAN: 1,
+  FEB: 2,
+  MAR: 3,
+  APR: 4,
+  MAY: 5,
+  JUN: 6,
+  JUL: 7,
+  AUG: 8,
+  SEP: 9,
+  OCT: 10,
+  NOV: 11,
+  DEC: 12
+}
+
+export function formatCmeProductLabel(key: string): string {
+  return CME_PRODUCT_LABELS[key] ?? `CME ${key}`
+}
+
+function expirySortKey(month: string): number {
+  const parts = month.trim().toUpperCase().split(/\s+/)
+  if (parts.length < 2) return Number.MAX_SAFE_INTEGER
+  const m = MONTH_ORDER[parts[0].slice(0, 3)] ?? 99
+  const rawY = Number(parts[1])
+  if (!Number.isFinite(rawY)) return Number.MAX_SAFE_INTEGER
+  const y = rawY < 100 ? 2000 + rawY : rawY
+  return y * 100 + m
+}
+
 export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesFlowSectionProps) {
   const parsed = summary as {
     readonly roots?: Record<string, Omit<FuturesRootInfo, "root">>
@@ -114,21 +160,26 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
 
   const termPoints = useMemo<TermPoint[]>(() => {
     const fromSummary = parsed?.term_structure?.[activeTermKey]
-    if (fromSummary && fromSummary.length > 0) return [...fromSummary]
-    const matches = rawRows.filter(
-      (r) => r.entityKey === activeTermKey && r.subKey.startsWith("settle:")
-    )
-    if (matches.length === 0) return []
-    const latestDt = matches[0].recordTs
-    return matches
-      .filter((r) => r.recordTs === latestDt && typeof r.payloadJson.settle === "number")
-      .slice(0, 8)
-      .map((r) => ({
-        month: String(r.payloadJson.month ?? r.subKey.replace("settle:", "")),
-        settle: Number(r.payloadJson.settle),
-        volume: Number(r.payloadJson.volume ?? 0),
-        open_interest: Number(r.payloadJson.open_interest ?? 0)
-      }))
+    const rawList: TermPoint[] =
+      fromSummary && fromSummary.length > 0
+        ? [...fromSummary]
+        : (() => {
+            const matches = rawRows.filter(
+              (r) => r.entityKey === activeTermKey && r.subKey.startsWith("settle:")
+            )
+            if (matches.length === 0) return []
+            const latestDt = matches[0].recordTs
+            return matches
+              .filter((r) => r.recordTs === latestDt && typeof r.payloadJson.settle === "number")
+              .slice(0, 8)
+              .map((r) => ({
+                month: String(r.payloadJson.month ?? r.subKey.replace("settle:", "")),
+                settle: Number(r.payloadJson.settle),
+                volume: Number(r.payloadJson.volume ?? 0),
+                open_interest: Number(r.payloadJson.open_interest ?? 0)
+              }))
+          })()
+    return rawList.sort((a, b) => expirySortKey(a.month) - expirySortKey(b.month))
   }, [parsed?.term_structure, activeTermKey, rawRows])
 
   const optionsList = parsed?.options_summary ?? []
@@ -193,7 +244,7 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
                         )
                       }}
                     />
-                    <Scatter name="CME Roots" data={scatterData}>
+                    <Scatter name="CME Roots" data={scatterData} isAnimationActive={false}>
                       {scatterData.map((entry) => (
                         <Cell
                           key={entry.name}
@@ -222,7 +273,11 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
 
         <div className="lg:col-span-6">
           <FunnelPanel
-            title={isId ? `Chart 2 · Kurva Kontrak & Open Interest (${activeTermKey || "—"})` : `Chart 2 · Expiry Term Structure & OI (${activeTermKey || "—"})`}
+            title={
+              isId
+                ? `Chart 2 · Kurva Kontrak & Open Interest (${activeTermKey ? formatCmeProductLabel(activeTermKey) : "—"})`
+                : `Chart 2 · Expiry Term Structure & OI (${activeTermKey ? formatCmeProductLabel(activeTermKey) : "—"})`
+            }
             stage="RAW"
             glossaryKey="futures_flow"
             beginnerSummary={
@@ -235,12 +290,12 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
                 <select
                   value={activeTermKey}
                   onChange={(e) => setSelectedTermKey(e.target.value)}
-                  className="font-mono-num rounded-[4px] px-2 py-0.5 text-[10px]"
+                  className="font-mono-num min-h-7 rounded-[4px] px-2 py-1 text-[11px]"
                   style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}
                 >
                   {termKeys.map((k) => (
                     <option key={k} value={k}>
-                      Prod {k}
+                      {formatCmeProductLabel(k)}
                     </option>
                   ))}
                 </select>
@@ -257,8 +312,8 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
                     <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar yAxisId="right" dataKey="open_interest" name="Open Interest" fill="rgba(96, 165, 250, 0.45)" radius={[2, 2, 0, 0]} />
-                    <Line yAxisId="left" type="monotone" dataKey="settle" name="Settle Price" stroke="#d4b26a" strokeWidth={2} />
+                    <Bar yAxisId="right" dataKey="open_interest" name="Open Interest" fill="rgba(96, 165, 250, 0.45)" radius={[2, 2, 0, 0]}  isAnimationActive={false}/>
+                    <Line yAxisId="left" type="monotone" dataKey="settle" name="Settle Price" stroke="#d4b26a" strokeWidth={2}  isAnimationActive={false}/>
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -341,8 +396,8 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
                 <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} />
                 <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="call_oi" name="Call OI" fill="#34d399" radius={[2, 2, 0, 0]} />
-                <Bar dataKey="put_oi" name="Put OI" fill="#f87171" radius={[2, 2, 0, 0]} />
+                <Bar dataKey="call_oi" name="Call OI" fill="#34d399" radius={[2, 2, 0, 0]}  isAnimationActive={false}/>
+                <Bar dataKey="put_oi" name="Put OI" fill="#f87171" radius={[2, 2, 0, 0]}  isAnimationActive={false}/>
               </BarChart>
             </ResponsiveContainer>
           </div>

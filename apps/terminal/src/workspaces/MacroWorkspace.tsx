@@ -951,7 +951,7 @@ export function MacroWorkspace() {
                     <button
                       type="button"
                       onClick={() => openGlossary("regime_score")}
-                      className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                      className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-muted/60 hover:text-[var(--accent-phi)]"
                       aria-label="Glossary Regime Score"
                     >
                       <BookOpen size={13} />
@@ -983,7 +983,7 @@ export function MacroWorkspace() {
                     <button
                       type="button"
                       onClick={() => openGlossary("dalio_quadrant")}
-                      className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                      className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-muted/60 hover:text-[var(--accent-phi)]"
                       aria-label="Glossary Dalio Quadrant"
                     >
                       <BookOpen size={13} />
@@ -1017,7 +1017,7 @@ export function MacroWorkspace() {
                     <button
                       type="button"
                       onClick={() => openGlossary("us10y_nominal")}
-                      className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                      className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-muted/60 hover:text-[var(--accent-phi)]"
                       aria-label="Glossary US 10Y Nominal"
                     >
                       <BookOpen size={13} />
@@ -1044,7 +1044,7 @@ export function MacroWorkspace() {
                     <button
                       type="button"
                       onClick={() => openGlossary("us10y_real")}
-                      className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                      className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-muted/60 hover:text-[var(--accent-phi)]"
                       aria-label="Glossary US 10Y Real TIPS"
                     >
                       <BookOpen size={13} />
@@ -1075,7 +1075,7 @@ export function MacroWorkspace() {
                     <button
                       type="button"
                       onClick={() => openGlossary("net_liquidity")}
-                      className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                      className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-muted/60 hover:text-[var(--accent-phi)]"
                       aria-label="Glossary Fed Net Liquidity"
                     >
                       <BookOpen size={13} />
@@ -1106,7 +1106,7 @@ export function MacroWorkspace() {
                     <button
                       type="button"
                       onClick={() => openGlossary("hy_credit_oas")}
-                      className="cursor-pointer rounded-[3px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                      className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-muted/60 hover:text-[var(--accent-phi)]"
                       aria-label="Glossary HY Credit OAS"
                     >
                       <BookOpen size={13} />
@@ -1496,7 +1496,7 @@ export function MacroWorkspace() {
                           <YAxis type="category" dataKey="block" tick={{ fill: "var(--ink-primary)", fontSize: 11 }} width={24} />
                           <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                           <ReferenceLine x={0} stroke="var(--border-strong)" />
-                          <Bar dataKey="z" name="Pillar Z-Score" radius={[2, 2, 2, 2]}>
+                          <Bar dataKey="z" name="Pillar Z-Score" radius={[2, 2, 2, 2]} isAnimationActive={false}>
                             {pillarBars.map((entry) => (
                               <Cell
                                 key={entry.block}
@@ -1540,7 +1540,7 @@ export function MacroWorkspace() {
                               fill="rgba(212, 178, 106, 0.16)"
                               strokeWidth={2}
                               connectNulls
-                            />
+                             isAnimationActive={false}/>
                           </AreaChart>
                         </ResponsiveContainer>
                       </div>
@@ -1589,7 +1589,7 @@ export function MacroWorkspace() {
                               )
                             }}
                           />
-                          <Scatter name="12M Trail" data={quadrantPoints} fill="#d4b26a" line={{ stroke: "var(--accent-phi)", strokeWidth: 1.5 }} />
+                          <Scatter name="12M Trail" data={quadrantPoints} fill="#d4b26a" line={{ stroke: "var(--accent-phi)", strokeWidth: 1.5 }}  isAnimationActive={false}/>
                         </ScatterChart>
                       </ResponsiveContainer>
                     </div>

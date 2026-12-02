@@ -118,7 +118,7 @@ export function IntelWorkspace() {
           <div className="space-y-2.5">
             {(newsQuery.data?.articles ?? []).length === 0 ? (
               <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Belum ada artikel news_intelligence tersinkronisasi." : "No synced news intelligence articles yet."}
+                {isId ? "Belum ada artikel berita intelijen yang tersinkronisasi." : "No synced news intelligence articles yet."}
               </div>
             ) : (
               (newsQuery.data?.articles ?? []).map((art) => {

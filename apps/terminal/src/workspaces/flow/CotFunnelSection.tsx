@@ -408,15 +408,15 @@ export function CotFunnelSection({
                     <ReferenceLine y={0} stroke="var(--border-strong)" />
                     {isFinancial ? (
                       <>
-                        <Line type="monotone" dataKey="amPctOi" name="Asset Manager (%OI)" stroke="#34d399" strokeWidth={2} dot={false} />
-                        <Line type="monotone" dataKey="levPctOi" name="Leveraged Funds (%OI)" stroke="#d4b26a" strokeWidth={2} dot={false} />
-                        <Line type="monotone" dataKey="commPctOi" name="Dealer / Comm (%OI)" stroke="#60a5fa" strokeWidth={1.5} strokeDasharray="4 2" dot={false} />
+                        <Line type="monotone" dataKey="amPctOi" name="Asset Manager (%OI)" stroke="#34d399" strokeWidth={2} dot={false}  isAnimationActive={false}/>
+                        <Line type="monotone" dataKey="levPctOi" name="Leveraged Funds (%OI)" stroke="#d4b26a" strokeWidth={2} dot={false}  isAnimationActive={false}/>
+                        <Line type="monotone" dataKey="commPctOi" name="Dealer / Comm (%OI)" stroke="#60a5fa" strokeWidth={1.5} strokeDasharray="4 2" dot={false}  isAnimationActive={false}/>
                       </>
                     ) : (
                       <>
-                        <Line type="monotone" dataKey="mmPctOi" name="Managed Money (%OI)" stroke="#34d399" strokeWidth={2} dot={false} />
-                        <Line type="monotone" dataKey="prodPctOi" name="Producer / Comm (%OI)" stroke="#f87171" strokeWidth={2} dot={false} />
-                        <Line type="monotone" dataKey="swapPctOi" name="Swap Dealer (%OI)" stroke="#a78bfa" strokeWidth={1.5} strokeDasharray="4 2" dot={false} />
+                        <Line type="monotone" dataKey="mmPctOi" name="Managed Money (%OI)" stroke="#34d399" strokeWidth={2} dot={false}  isAnimationActive={false}/>
+                        <Line type="monotone" dataKey="prodPctOi" name="Producer / Comm (%OI)" stroke="#f87171" strokeWidth={2} dot={false}  isAnimationActive={false}/>
+                        <Line type="monotone" dataKey="swapPctOi" name="Swap Dealer (%OI)" stroke="#a78bfa" strokeWidth={1.5} strokeDasharray="4 2" dot={false}  isAnimationActive={false}/>
                       </>
                     )}
                   </LineChart>
@@ -461,7 +461,7 @@ export function CotFunnelSection({
                       fill="rgba(212, 178, 106, 0.18)"
                       strokeWidth={2}
                       connectNulls
-                    />
+                     isAnimationActive={false}/>
                     <Line
                       type="monotone"
                       dataKey="secondZ"
@@ -470,7 +470,7 @@ export function CotFunnelSection({
                       strokeWidth={1.6}
                       dot={false}
                       connectNulls
-                    />
+                     isAnimationActive={false}/>
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -504,9 +504,9 @@ export function CotFunnelSection({
                     <YAxis type="category" dataKey="category" width={155} tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="long" name="Long" fill="#34d399" radius={[0, 2, 2, 0]} />
-                    <Bar dataKey="short" name="Short" fill="#f87171" radius={[0, 2, 2, 0]} />
-                    <Bar dataKey="spread" name="Spread" fill="#a78bfa" radius={[0, 2, 2, 0]} />
+                    <Bar dataKey="long" name="Long" fill="#34d399" radius={[0, 2, 2, 0]}  isAnimationActive={false}/>
+                    <Bar dataKey="short" name="Short" fill="#f87171" radius={[0, 2, 2, 0]}  isAnimationActive={false}/>
+                    <Bar dataKey="spread" name="Spread" fill="#a78bfa" radius={[0, 2, 2, 0]}  isAnimationActive={false}/>
                   </BarChart>
                 </ResponsiveContainer>
               </div>

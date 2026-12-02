@@ -50,7 +50,7 @@ export function FunnelPanel({
       <CardHeader>
         <div className="flex min-w-0 items-center gap-2">
           <Badge variant="phi">{stage}</Badge>
-          <CardTitle className="truncate">{title}</CardTitle>
+          <CardTitle className="line-clamp-2 leading-snug">{title}</CardTitle>
           {glossaryKey && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -71,12 +71,12 @@ export function FunnelPanel({
         <div className="flex flex-wrap items-center gap-1.5">
           {rawContent && (
             <Tabs value={tab} onValueChange={(v) => setTab(v === "raw" ? "raw" : "visual")}>
-              <TabsList className="h-6">
-                <TabsTrigger value="visual" className="h-5 px-2 text-[11px]">
+              <TabsList className="h-7">
+                <TabsTrigger value="visual" className="h-6 px-2.5 text-[11px]">
                   <ChartLineUp size={12} />
                   <span>{isId ? "Visual" : "Visual"}</span>
                 </TabsTrigger>
-                <TabsTrigger value="raw" className="h-5 px-2 text-[11px]">
+                <TabsTrigger value="raw" className="h-6 px-2.5 text-[11px]">
                   <TableIcon size={12} />
                   <span>{isId ? "Data Asli" : "Raw"}</span>
                 </TabsTrigger>

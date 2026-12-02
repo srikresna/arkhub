@@ -166,11 +166,15 @@ export function parseFiscalFallback(raw: readonly WatchDomainRawRow[]) {
   const latestExpDate = expRows[0]?.recordTs ?? null
   const interestExpenses = expRows
     .filter((r) => r.recordTs === latestExpDate)
-    .map((r) => ({
-      category: String(r.payloadJson.expense_catg_desc ?? r.entityKey).slice(0, 26),
-      monthB: Number((Number(r.payloadJson.current_month_expense_amt ?? r.payloadJson.month_amt ?? 0) / 1e9).toFixed(2)),
-      fytdB: Number((Number(r.payloadJson.fytd_expense_amt ?? r.payloadJson.fytd_amt ?? 0) / 1e9).toFixed(1))
-    }))
+    .map((r) => {
+      const fullCat = String(r.payloadJson.expense_catg_desc ?? r.entityKey)
+      return {
+        rawCategory: fullCat,
+        category: fullCat.slice(0, 26),
+        monthB: Number((Number(r.payloadJson.current_month_expense_amt ?? r.payloadJson.month_amt ?? 0) / 1e9).toFixed(2)),
+        fytdB: Number((Number(r.payloadJson.fytd_expense_amt ?? r.payloadJson.fytd_amt ?? 0) / 1e9).toFixed(1))
+      }
+    })
     .filter((x) => x.fytdB > 0 || x.monthB > 0)
     .slice(0, 6)
 

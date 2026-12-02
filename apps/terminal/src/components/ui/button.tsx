@@ -18,13 +18,13 @@ const buttonVariants = cva(
         destructive: "bg-[var(--semantic-loss-soft)] text-[var(--semantic-loss)] border border-[var(--semantic-loss)]/30 hover:opacity-90"
       },
       size: {
-        xs: "h-6 px-2 text-[11px]",
+        xs: "min-h-7 px-2.5 text-[11px]",
         sm: "h-7 px-2.5 text-xs",
         default: "h-8 px-3 text-xs",
         lg: "h-9 px-4 text-sm",
         icon: "size-8",
         "icon-sm": "size-7",
-        "icon-xs": "size-6"
+        "icon-xs": "size-7"
       }
     },
     defaultVariants: {
