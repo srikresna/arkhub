@@ -450,9 +450,9 @@ export function ResearchDataIntegritySection({ governance }: GovernanceProps) {
 
 function queueStatusVariant(st: string): "profit" | "phi" | "warn" | "loss" | "outline" {
   const up = st.toUpperCase()
-  if (up.includes("IMPLEMENTED") || up.includes("PASSED")) return "profit"
+  if (up.includes("REJECTED") || up.includes("FAILED") || up.includes("FAIL")) return "loss"
   if (up.includes("CONDITIONAL")) return "phi"
-  if (up.includes("REJECTED") || up.includes("FAILED")) return "loss"
+  if (up.includes("IMPLEMENTED") || up.includes("PASSED")) return "profit"
   if (up.includes("GATED") || up.includes("QUEUED")) return "warn"
   return "outline"
 }
@@ -518,19 +518,34 @@ export function ResearchQueueSection({ governance }: GovernanceProps) {
               {isId ? item.hypothesis_id : item.hypothesis_en}
             </p>
 
-            {(item.outcome_id || item.outcome_en) && (
-              <div className="rounded-[4px] border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/30 p-2.5 text-[11px] leading-relaxed text-foreground">
-                <div className="font-mono-num mb-1 flex flex-wrap items-center justify-between gap-1 text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
-                  <span>{isId ? "Hasil Studi PIT & Putusan" : "PIT Study Outcome & Decision"}</span>
-                  {item.study_doc && (
-                    <span className="font-normal text-[var(--ink-muted)] normal-case">
-                      {item.study_doc}
-                    </span>
-                  )}
+            {(item.outcome_id || item.outcome_en) && (() => {
+              const tone = queueStatusVariant(item.status)
+              const boxClass =
+                tone === "loss"
+                  ? "border-[var(--semantic-loss)]/35 bg-[var(--semantic-loss-soft)]/35"
+                  : tone === "profit"
+                    ? "border-[var(--semantic-profit)]/35 bg-[var(--semantic-profit-soft)]/30"
+                    : "border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/30"
+              const titleClass =
+                tone === "loss"
+                  ? "text-[var(--semantic-loss)]"
+                  : tone === "profit"
+                    ? "text-[var(--semantic-profit)]"
+                    : "text-[var(--accent-phi)]"
+              return (
+                <div className={`rounded-[4px] border p-2.5 text-[11px] leading-relaxed text-foreground ${boxClass}`}>
+                  <div className={`font-mono-num mb-1 flex flex-wrap items-center justify-between gap-1 text-[10px] font-semibold tracking-wider uppercase ${titleClass}`}>
+                    <span>{isId ? "Hasil Studi PIT & Putusan" : "PIT Study Outcome & Decision"}</span>
+                    {item.study_doc && (
+                      <span className="font-normal text-[var(--ink-muted)] normal-case">
+                        {item.study_doc}
+                      </span>
+                    )}
+                  </div>
+                  <div>{isId ? item.outcome_id ?? item.outcome_en : item.outcome_en ?? item.outcome_id}</div>
                 </div>
-                <div>{isId ? item.outcome_id ?? item.outcome_en : item.outcome_en ?? item.outcome_id}</div>
-              </div>
-            )}
+              )
+            })()}
 
             <div className="grid gap-2.5 md:grid-cols-2">
               <div className="rounded-[4px] border border-border bg-card/70 p-2.5 text-[11px]">

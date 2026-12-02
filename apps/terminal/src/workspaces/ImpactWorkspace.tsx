@@ -38,151 +38,125 @@ function EodSparklineSvg({
   readonly data: readonly SparklinePoint[]
 }) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null)
-  const width = 560
-  const height = 144
-  const padL = 56
-  const padR = 12
-  const padT = 10
-  const padB = 22
-  const plotW = width - padL - padR
-  const plotH = height - padT - padB
 
-  const { minV, maxV, coords, linePath, areaPath } = useMemo(() => {
-    const vals = data.map((d) => d.close)
+  const chart = useMemo(() => {
+    const clean = data.filter((d) => Number.isFinite(d.close))
+    if (clean.length < 2) return null
+    const vals = clean.map((d) => d.close)
     const rawMin = Math.min(...vals)
     const rawMax = Math.max(...vals)
     const span = rawMax - rawMin
-    const pad = span > 0 ? span * 0.08 : Math.max(Math.abs(rawMax) * 0.01, 1)
-    const lo = rawMin - pad
-    const hi = rawMax + pad
-    const denom = hi - lo || 1
-    const lastIdx = Math.max(1, data.length - 1)
-    const pts = data.map((d, i) => ({
-      x: padL + (i / lastIdx) * plotW,
-      y: padT + (1 - (d.close - lo) / denom) * plotH,
-      ts: d.ts,
-      close: d.close
-    }))
-    const lp = pts
-      .map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+    const lastIdx = clean.length - 1
+    const coords = clean.map((d, i) => {
+      const x = (i / lastIdx) * 100
+      const y = span > 0 ? 8 + (1 - (d.close - rawMin) / span) * 84 : 50
+      return { x, y, ts: d.ts, close: d.close }
+    })
+    const linePath = coords
+      .map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(2)},${p.y.toFixed(2)}`)
       .join(" ")
-    const baseY = (padT + plotH).toFixed(1)
-    const ap =
-      pts.length > 0
-        ? `${lp} L${pts[pts.length - 1].x.toFixed(1)},${baseY} L${pts[0].x.toFixed(1)},${baseY} Z`
-        : ""
-    return { minV: rawMin, maxV: rawMax, coords: pts, linePath: lp, areaPath: ap }
-  }, [data, plotH, plotW])
+    const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(2)},100 L${coords[0].x.toFixed(2)},100 Z`
+    return {
+      clean,
+      minV: rawMin,
+      midV: (rawMax + rawMin) / 2,
+      maxV: rawMax,
+      coords,
+      linePath,
+      areaPath
+    }
+  }, [data])
+
+  if (!chart) return null
 
   const activePoint =
-    hoverIdx !== null && hoverIdx >= 0 && hoverIdx < coords.length ? coords[hoverIdx] : null
-  const midIdx = Math.floor(data.length / 2)
-  const yTicks = [
-    { y: padT + 4, label: formatPrice(maxV) },
-    { y: padT + plotH / 2 + 3, label: formatPrice((maxV + minV) / 2) },
-    { y: padT + plotH, label: formatPrice(minV) }
-  ]
+    hoverIdx !== null && hoverIdx >= 0 && hoverIdx < chart.coords.length
+      ? chart.coords[hoverIdx]
+      : null
+  const midIdx = Math.floor(chart.clean.length / 2)
 
-  function handlePointerMove(e: React.PointerEvent<SVGSVGElement>) {
+  function handlePointer(e: React.PointerEvent<HTMLDivElement>) {
+    if (!chart) return
     const rect = e.currentTarget.getBoundingClientRect()
-    if (rect.width <= 0 || coords.length === 0) return
-    const relX = ((e.clientX - rect.left) / rect.width) * width
-    const ratio = Math.min(1, Math.max(0, (relX - padL) / plotW))
-    setHoverIdx(Math.round(ratio * (coords.length - 1)))
+    if (rect.width <= 0) return
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
+    setHoverIdx(Math.round(ratio * (chart.coords.length - 1)))
   }
 
   return (
-    <div className="relative h-36 w-full select-none">
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        preserveAspectRatio="none"
-        className="h-full w-full overflow-visible"
-        role="img"
-        aria-label={`${symbol} 30-day EOD close sparkline`}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={() => setHoverIdx(null)}
-      >
-        {yTicks.map((t, idx) => (
-          <g key={idx}>
-            <line
-              x1={padL}
-              y1={t.y}
-              x2={width - padR}
-              y2={t.y}
-              stroke="var(--border-subtle)"
-              strokeDasharray="3 3"
-              strokeWidth={1}
-            />
-            <text
-              x={padL - 6}
-              y={t.y}
-              textAnchor="end"
-              fill="var(--ink-muted)"
-              fontSize="10"
-              className="font-mono-num"
-            >
-              {t.label}
-            </text>
-          </g>
-        ))}
-
-        <path d={areaPath} fill="var(--accent-phi-soft)" />
-        <path
-          d={linePath}
-          fill="none"
-          stroke="var(--accent-phi)"
-          strokeWidth={2}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-
-        {activePoint && (
-          <g>
-            <line
-              x1={activePoint.x}
-              y1={padT}
-              x2={activePoint.x}
-              y2={padT + plotH}
-              stroke="var(--accent-phi)"
-              strokeDasharray="2 2"
-              strokeWidth={1}
-            />
-            <circle
-              cx={activePoint.x}
-              cy={activePoint.y}
-              r={3.5}
-              fill="var(--accent-phi)"
-              stroke="var(--card)"
-              strokeWidth={1.5}
-            />
-          </g>
-        )}
-
-        {coords.length > 0 && (
-          <g fill="var(--ink-muted)" fontSize="10" className="font-mono-num">
-            <text x={padL} y={height - 4} textAnchor="start">
-              {data[0].ts}
-            </text>
-            {data[midIdx] && (
-              <text x={padL + plotW / 2} y={height - 4} textAnchor="middle">
-                {data[midIdx].ts}
-              </text>
-            )}
-            <text x={width - padR} y={height - 4} textAnchor="end">
-              {data[data.length - 1].ts}
-            </text>
-          </g>
-        )}
-      </svg>
-
-      {activePoint && (
-        <div className="pointer-events-none absolute top-1 right-2 rounded-[4px] border border-border bg-card/95 px-2 py-1 text-[10px] shadow-sm">
-          <span className="font-mono-num text-[var(--ink-muted)]">{activePoint.ts}</span>
-          <span className="font-mono-num ml-2 font-semibold text-foreground">
-            {symbol} {formatPrice(activePoint.close)}
-          </span>
+    <div className="space-y-1 select-none">
+      <div className="flex h-32 items-stretch gap-2">
+        <div className="font-mono-num flex w-14 shrink-0 flex-col justify-between py-1 text-right text-[10px] leading-none text-[var(--ink-muted)]">
+          <span>{formatPrice(chart.maxV)}</span>
+          <span>{formatPrice(chart.midV)}</span>
+          <span>{formatPrice(chart.minV)}</span>
         </div>
-      )}
+
+        <div
+          className="relative flex-1 cursor-crosshair touch-none"
+          onPointerDown={handlePointer}
+          onPointerMove={handlePointer}
+          onPointerLeave={() => setHoverIdx(null)}
+          onPointerCancel={() => setHoverIdx(null)}
+        >
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="h-full w-full overflow-visible"
+            role="img"
+            aria-label={`${symbol} 30-day EOD close sparkline`}
+          >
+            {[8, 50, 92].map((yPos) => (
+              <line
+                key={yPos}
+                x1={0}
+                y1={yPos}
+                x2={100}
+                y2={yPos}
+                stroke="var(--border-subtle)"
+                strokeDasharray="3 3"
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            <path d={chart.areaPath} fill="var(--accent-phi-soft)" />
+            <path
+              d={chart.linePath}
+              fill="none"
+              stroke="var(--accent-phi)"
+              strokeWidth={2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+
+          {activePoint && (
+            <>
+              <div
+                className="pointer-events-none absolute top-0 bottom-0 border-l border-dashed border-[var(--accent-phi)]"
+                style={{ left: `${activePoint.x}%` }}
+              />
+              <div
+                className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-[var(--accent-phi)]"
+                style={{ left: `${activePoint.x}%`, top: `${activePoint.y}%` }}
+              />
+              <div className="pointer-events-none absolute top-1 right-1 rounded-[4px] border border-border bg-card/95 px-2 py-1 text-[10px] shadow-sm">
+                <span className="font-mono-num text-[var(--ink-muted)]">{activePoint.ts}</span>
+                <span className="font-mono-num ml-2 font-semibold text-foreground">
+                  {symbol} {formatPrice(activePoint.close)}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="font-mono-num flex justify-between pl-16 text-[10px] leading-none text-[var(--ink-muted)]">
+        <span>{chart.clean[0].ts}</span>
+        {chart.clean[midIdx] && <span>{chart.clean[midIdx].ts}</span>}
+        <span>{chart.clean[chart.clean.length - 1].ts}</span>
+      </div>
     </div>
   )
 }
@@ -453,6 +427,13 @@ export function ImpactWorkspace() {
                           <Badge variant="loss">VETO</Badge>
                         )}
                         {!item.crypto_risk_context?.veto_active &&
+                          item.crypto_risk_context?.posture === "DEFENSIVE_HEADWIND" && (
+                            <Badge variant="warn">
+                              ≤{item.crypto_risk_context.headwind_vol_scaled_short_cap.toFixed(2)}× S
+                            </Badge>
+                          )}
+                        {!item.crypto_risk_context?.veto_active &&
+                          item.crypto_risk_context?.posture !== "DEFENSIVE_HEADWIND" &&
                           typeof item.crypto_risk_context?.vol_scale === "number" && (
                             <Badge variant="secondary">
                               {item.crypto_risk_context.vol_scale.toFixed(2)}×
@@ -695,13 +676,30 @@ export function ImpactWorkspace() {
                           </div>
                           <div className="rounded-[4px] border border-border bg-card/80 p-2">
                             <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                              {isId ? "Skala TV 40%" : "40% Vol Scale"}
+                              {selectedAsset.crypto_risk_context.posture === "DEFENSIVE_HEADWIND"
+                                ? isId
+                                  ? "Batas Eksposur"
+                                  : "Exposure Cap"
+                                : isId
+                                  ? "Skala TV 40%"
+                                  : "40% Vol Scale"}
                             </div>
                             <div className="font-mono-num font-semibold text-[var(--accent-phi)]">
-                              {selectedAsset.crypto_risk_context.vol_scale !== null
-                                ? `${selectedAsset.crypto_risk_context.vol_scale.toFixed(2)}×`
-                                : "—"}
+                              {selectedAsset.crypto_risk_context.posture === "DEFENSIVE_HEADWIND"
+                                ? `0× / ≤${selectedAsset.crypto_risk_context.headwind_vol_scaled_short_cap.toFixed(2)}× S`
+                                : selectedAsset.crypto_risk_context.veto_active
+                                  ? "0.00× (VETO)"
+                                  : selectedAsset.crypto_risk_context.vol_scale !== null
+                                    ? `${selectedAsset.crypto_risk_context.vol_scale.toFixed(2)}×`
+                                    : "—"}
                             </div>
+                            {(selectedAsset.crypto_risk_context.posture === "DEFENSIVE_HEADWIND" ||
+                              selectedAsset.crypto_risk_context.veto_active) &&
+                              selectedAsset.crypto_risk_context.vol_scale !== null && (
+                                <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+                                  TV40: {selectedAsset.crypto_risk_context.vol_scale.toFixed(2)}×
+                                </div>
+                              )}
                           </div>
                           <div className="rounded-[4px] border border-border bg-card/80 p-2">
                             <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
