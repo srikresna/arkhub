@@ -420,6 +420,9 @@ export interface ResearchQueueItem {
   readonly trigger_en: string
   readonly pass_criteria_id: string
   readonly pass_criteria_en: string
+  readonly outcome_id?: string
+  readonly outcome_en?: string
+  readonly study_doc?: string
 }
 
 export interface ResearchGovernancePayload {

@@ -448,6 +448,15 @@ export function ResearchDataIntegritySection({ governance }: GovernanceProps) {
   )
 }
 
+function queueStatusVariant(st: string): "profit" | "phi" | "warn" | "loss" | "outline" {
+  const up = st.toUpperCase()
+  if (up.includes("IMPLEMENTED") || up.includes("PASSED")) return "profit"
+  if (up.includes("CONDITIONAL")) return "phi"
+  if (up.includes("REJECTED") || up.includes("FAILED")) return "loss"
+  if (up.includes("GATED") || up.includes("QUEUED")) return "warn"
+  return "outline"
+}
+
 export function ResearchQueueSection({ governance }: GovernanceProps) {
   const { locale } = useTerminal()
   const isId = locale === "id"
@@ -487,7 +496,7 @@ export function ResearchQueueSection({ governance }: GovernanceProps) {
                 >
                   {item.priority}
                 </Badge>
-                <Badge variant="outline">{item.status}</Badge>
+                <Badge variant={queueStatusVariant(item.status)}>{item.status}</Badge>
               </div>
               <div className="flex flex-wrap gap-1">
                 {item.assets.map((sym) => (
@@ -508,6 +517,20 @@ export function ResearchQueueSection({ governance }: GovernanceProps) {
               </span>
               {isId ? item.hypothesis_id : item.hypothesis_en}
             </p>
+
+            {(item.outcome_id || item.outcome_en) && (
+              <div className="rounded-[4px] border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/30 p-2.5 text-[11px] leading-relaxed text-foreground">
+                <div className="font-mono-num mb-1 flex flex-wrap items-center justify-between gap-1 text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+                  <span>{isId ? "Hasil Studi PIT & Putusan" : "PIT Study Outcome & Decision"}</span>
+                  {item.study_doc && (
+                    <span className="font-normal text-[var(--ink-muted)] normal-case">
+                      {item.study_doc}
+                    </span>
+                  )}
+                </div>
+                <div>{isId ? item.outcome_id ?? item.outcome_en : item.outcome_en ?? item.outcome_id}</div>
+              </div>
+            )}
 
             <div className="grid gap-2.5 md:grid-cols-2">
               <div className="rounded-[4px] border border-border bg-card/70 p-2.5 text-[11px]">

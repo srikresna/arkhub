@@ -64,6 +64,50 @@ export interface AssetImpactDriver {
   readonly link_workspace?: "MACRO" | "FLOW" | "INTEL" | null
 }
 
+export interface CryptoRiskContext {
+  readonly study_id: string
+  readonly annualization_days: number
+  readonly target_vol_pct: number
+  readonly realized_vol_20d_pct: number | null
+  readonly vol_scale: number | null
+  readonly pillar_f_z: number | null
+  readonly pillar_f_threshold: number
+  readonly pillar_f_veto: boolean
+  readonly g3_delta_13w_b: number | null
+  readonly g3_threshold_b: number
+  readonly g3_veto: boolean
+  readonly veto_active: boolean
+  readonly veto_reasons: readonly string[]
+  readonly posture: string
+  readonly effective_long_scale: number | null
+  readonly headwind_policy: string
+  readonly headwind_max_short_scale: number
+  readonly headwind_vol_scaled_short_cap: number
+  readonly summary_id: string
+  readonly summary_en: string
+  readonly headwind_note_id: string
+  readonly headwind_note_en: string
+}
+
+export interface MetalsRegimeContext {
+  readonly study_id: string
+  readonly bias: string
+  readonly defensive_long_overlay_active: boolean
+  readonly quadrant: string
+  readonly deflation_active: boolean
+  readonly ebp_pp: number | null
+  readonly ebp_threshold_pp: number
+  readonly ebp_stress_active: boolean
+  readonly triggers: readonly string[]
+  readonly pillars_weights_modified: boolean
+  readonly held_drivers: readonly string[]
+  readonly sample_maturity_gate_months: number
+  readonly summary_id: string
+  readonly summary_en: string
+  readonly hold_note_id: string
+  readonly hold_note_en: string
+}
+
 export interface AssetImpactItem {
   readonly symbol: string
   readonly name: string
@@ -84,6 +128,8 @@ export interface AssetImpactItem {
     readonly range_52w_pos_pct: number
     readonly sparkline_30d: readonly (readonly [string, number])[]
   } | null
+  readonly crypto_risk_context?: CryptoRiskContext | null
+  readonly metals_regime_context?: MetalsRegimeContext | null
   readonly drivers: readonly AssetImpactDriver[]
 }
 

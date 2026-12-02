@@ -1,18 +1,11 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip
-} from "recharts"
-import {
   ArrowRight,
   BookOpen,
   GitBranch,
+  ShieldWarning,
+  ShieldCheck,
   TrendDown,
   TrendUp,
   Minus
@@ -31,7 +24,168 @@ import { Separator } from "@/components/ui/separator"
 import { NumberTicker } from "@/components/magicui/number-ticker"
 import { BorderBeam } from "@/components/magicui/border-beam"
 import { BlurFade } from "@/components/magicui/blur-fade"
-import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+
+interface SparklinePoint {
+  readonly ts: string
+  readonly close: number
+}
+
+function EodSparklineSvg({
+  symbol,
+  data
+}: {
+  readonly symbol: string
+  readonly data: readonly SparklinePoint[]
+}) {
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null)
+  const width = 560
+  const height = 144
+  const padL = 56
+  const padR = 12
+  const padT = 10
+  const padB = 22
+  const plotW = width - padL - padR
+  const plotH = height - padT - padB
+
+  const { minV, maxV, coords, linePath, areaPath } = useMemo(() => {
+    const vals = data.map((d) => d.close)
+    const rawMin = Math.min(...vals)
+    const rawMax = Math.max(...vals)
+    const span = rawMax - rawMin
+    const pad = span > 0 ? span * 0.08 : Math.max(Math.abs(rawMax) * 0.01, 1)
+    const lo = rawMin - pad
+    const hi = rawMax + pad
+    const denom = hi - lo || 1
+    const lastIdx = Math.max(1, data.length - 1)
+    const pts = data.map((d, i) => ({
+      x: padL + (i / lastIdx) * plotW,
+      y: padT + (1 - (d.close - lo) / denom) * plotH,
+      ts: d.ts,
+      close: d.close
+    }))
+    const lp = pts
+      .map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+      .join(" ")
+    const baseY = (padT + plotH).toFixed(1)
+    const ap =
+      pts.length > 0
+        ? `${lp} L${pts[pts.length - 1].x.toFixed(1)},${baseY} L${pts[0].x.toFixed(1)},${baseY} Z`
+        : ""
+    return { minV: rawMin, maxV: rawMax, coords: pts, linePath: lp, areaPath: ap }
+  }, [data, plotH, plotW])
+
+  const activePoint =
+    hoverIdx !== null && hoverIdx >= 0 && hoverIdx < coords.length ? coords[hoverIdx] : null
+  const midIdx = Math.floor(data.length / 2)
+  const yTicks = [
+    { y: padT + 4, label: formatPrice(maxV) },
+    { y: padT + plotH / 2 + 3, label: formatPrice((maxV + minV) / 2) },
+    { y: padT + plotH, label: formatPrice(minV) }
+  ]
+
+  function handlePointerMove(e: React.PointerEvent<SVGSVGElement>) {
+    const rect = e.currentTarget.getBoundingClientRect()
+    if (rect.width <= 0 || coords.length === 0) return
+    const relX = ((e.clientX - rect.left) / rect.width) * width
+    const ratio = Math.min(1, Math.max(0, (relX - padL) / plotW))
+    setHoverIdx(Math.round(ratio * (coords.length - 1)))
+  }
+
+  return (
+    <div className="relative h-36 w-full select-none">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
+        className="h-full w-full overflow-visible"
+        role="img"
+        aria-label={`${symbol} 30-day EOD close sparkline`}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={() => setHoverIdx(null)}
+      >
+        {yTicks.map((t, idx) => (
+          <g key={idx}>
+            <line
+              x1={padL}
+              y1={t.y}
+              x2={width - padR}
+              y2={t.y}
+              stroke="var(--border-subtle)"
+              strokeDasharray="3 3"
+              strokeWidth={1}
+            />
+            <text
+              x={padL - 6}
+              y={t.y}
+              textAnchor="end"
+              fill="var(--ink-muted)"
+              fontSize="10"
+              className="font-mono-num"
+            >
+              {t.label}
+            </text>
+          </g>
+        ))}
+
+        <path d={areaPath} fill="var(--accent-phi-soft)" />
+        <path
+          d={linePath}
+          fill="none"
+          stroke="var(--accent-phi)"
+          strokeWidth={2}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+
+        {activePoint && (
+          <g>
+            <line
+              x1={activePoint.x}
+              y1={padT}
+              x2={activePoint.x}
+              y2={padT + plotH}
+              stroke="var(--accent-phi)"
+              strokeDasharray="2 2"
+              strokeWidth={1}
+            />
+            <circle
+              cx={activePoint.x}
+              cy={activePoint.y}
+              r={3.5}
+              fill="var(--accent-phi)"
+              stroke="var(--card)"
+              strokeWidth={1.5}
+            />
+          </g>
+        )}
+
+        {coords.length > 0 && (
+          <g fill="var(--ink-muted)" fontSize="10" className="font-mono-num">
+            <text x={padL} y={height - 4} textAnchor="start">
+              {data[0].ts}
+            </text>
+            {data[midIdx] && (
+              <text x={padL + plotW / 2} y={height - 4} textAnchor="middle">
+                {data[midIdx].ts}
+              </text>
+            )}
+            <text x={width - padR} y={height - 4} textAnchor="end">
+              {data[data.length - 1].ts}
+            </text>
+          </g>
+        )}
+      </svg>
+
+      {activePoint && (
+        <div className="pointer-events-none absolute top-1 right-2 rounded-[4px] border border-border bg-card/95 px-2 py-1 text-[10px] shadow-sm">
+          <span className="font-mono-num text-[var(--ink-muted)]">{activePoint.ts}</span>
+          <span className="font-mono-num ml-2 font-semibold text-foreground">
+            {symbol} {formatPrice(activePoint.close)}
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
 
 type AssetGroupFilter = "ALL" | "METALS" | "ENERGY" | "INDICES" | "FX" | "CRYPTO"
 
@@ -290,11 +444,23 @@ export function ImpactWorkspace() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-mono-num text-sm font-semibold text-foreground">
                           {item.symbol}
                         </span>
                         <Badge variant="outline">{item.group}</Badge>
+                        {item.crypto_risk_context?.veto_active && (
+                          <Badge variant="loss">VETO</Badge>
+                        )}
+                        {!item.crypto_risk_context?.veto_active &&
+                          typeof item.crypto_risk_context?.vol_scale === "number" && (
+                            <Badge variant="secondary">
+                              {item.crypto_risk_context.vol_scale.toFixed(2)}×
+                            </Badge>
+                          )}
+                        {item.metals_regime_context?.defensive_long_overlay_active && (
+                          <Badge variant="phi">DEFENSIVE LONG</Badge>
+                        )}
                       </div>
                       <div className="truncate text-[11px] text-[var(--ink-muted)]">{item.name}</div>
                     </div>
@@ -466,27 +632,191 @@ export function ImpactWorkspace() {
                           </span>
                           <span>{isId ? "Konteks tren — bukan sinyal entry" : "Trend context only"}</span>
                         </div>
-                        <div className="h-36 w-full">
-                          <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={sparklineData} margin={{ left: 2, right: 10 }}>
-                              <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                              <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
-                              <YAxis
-                                domain={["auto", "auto"]}
-                                tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
-                                width={54}
-                              />
-                              <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                              <Area
-                                type="monotone"
-                                dataKey="close"
-                                name={`${selectedAsset.symbol} EOD`}
-                                stroke="var(--accent-phi)"
-                                fill="var(--accent-phi-soft)"
-                                strokeWidth={2}
-                               isAnimationActive={false}/>
-                            </AreaChart>
-                          </ResponsiveContainer>
+                        <EodSparklineSvg symbol={selectedAsset.symbol} data={sparklineData} />
+                      </div>
+                    )}
+
+                    {selectedAsset.crypto_risk_context && (
+                      <div
+                        className={cn(
+                          "space-y-2.5 rounded-[6px] border p-3.5 text-xs",
+                          selectedAsset.crypto_risk_context.veto_active
+                            ? "border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/45"
+                            : "border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/25"
+                        )}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold text-foreground uppercase">
+                            {selectedAsset.crypto_risk_context.veto_active ? (
+                              <ShieldWarning size={15} className="text-[var(--semantic-loss)]" />
+                            ) : (
+                              <ShieldCheck size={15} className="text-[var(--accent-phi)]" />
+                            )}
+                            <span>
+                              {isId
+                                ? "Konteks Risiko PIT Kripto (RQ-03 · Target Vol 40%)"
+                                : "Crypto PIT Risk Context (RQ-03 · 40% Target Vol)"}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge
+                              variant={
+                                selectedAsset.crypto_risk_context.veto_active
+                                  ? "loss"
+                                  : selectedAsset.crypto_risk_context.posture === "LONG_VOL_SCALED"
+                                    ? "profit"
+                                    : "warn"
+                              }
+                            >
+                              {selectedAsset.crypto_risk_context.posture}
+                            </Badge>
+                            <Badge variant="outline">
+                              √{selectedAsset.crypto_risk_context.annualization_days}
+                            </Badge>
+                          </div>
+                        </div>
+
+                        <p className="leading-relaxed text-[var(--ink-secondary)]">
+                          {isId
+                            ? selectedAsset.crypto_risk_context.summary_id
+                            : selectedAsset.crypto_risk_context.summary_en}
+                        </p>
+
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          <div className="rounded-[4px] border border-border bg-card/80 p-2">
+                            <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                              20D Vol (√252)
+                            </div>
+                            <div className="font-mono-num font-semibold text-foreground">
+                              {selectedAsset.crypto_risk_context.realized_vol_20d_pct !== null
+                                ? `${selectedAsset.crypto_risk_context.realized_vol_20d_pct.toFixed(1)}%`
+                                : "—"}
+                            </div>
+                          </div>
+                          <div className="rounded-[4px] border border-border bg-card/80 p-2">
+                            <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                              {isId ? "Skala TV 40%" : "40% Vol Scale"}
+                            </div>
+                            <div className="font-mono-num font-semibold text-[var(--accent-phi)]">
+                              {selectedAsset.crypto_risk_context.vol_scale !== null
+                                ? `${selectedAsset.crypto_risk_context.vol_scale.toFixed(2)}×`
+                                : "—"}
+                            </div>
+                          </div>
+                          <div className="rounded-[4px] border border-border bg-card/80 p-2">
+                            <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                              Pillar F (≤ −0.5)
+                            </div>
+                            <div
+                              className="font-mono-num font-semibold"
+                              style={{
+                                color: selectedAsset.crypto_risk_context.pillar_f_veto
+                                  ? "var(--semantic-loss)"
+                                  : "var(--semantic-profit)"
+                              }}
+                            >
+                              {selectedAsset.crypto_risk_context.pillar_f_z !== null
+                                ? `${formatSigned(selectedAsset.crypto_risk_context.pillar_f_z, 2)} · ${selectedAsset.crypto_risk_context.pillar_f_veto ? "VETO" : "CLEAR"}`
+                                : "—"}
+                            </div>
+                          </div>
+                          <div className="rounded-[4px] border border-border bg-card/80 p-2">
+                            <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                              G3 Δ13W (&lt; −$150B)
+                            </div>
+                            <div
+                              className="font-mono-num font-semibold"
+                              style={{
+                                color: selectedAsset.crypto_risk_context.g3_veto
+                                  ? "var(--semantic-loss)"
+                                  : "var(--semantic-profit)"
+                              }}
+                            >
+                              {selectedAsset.crypto_risk_context.g3_delta_13w_b !== null
+                                ? `${formatSigned(selectedAsset.crypto_risk_context.g3_delta_13w_b, 0)}B · ${selectedAsset.crypto_risk_context.g3_veto ? "VETO" : "CLEAR"}`
+                                : "—"}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="rounded-[4px] border border-border bg-secondary/70 px-2.5 py-1.5 text-[11px] text-[var(--ink-secondary)]">
+                          <span className="font-semibold text-foreground">
+                            {isId ? "Aturan HEADWIND: " : "HEADWIND Policy: "}
+                          </span>
+                          {isId
+                            ? selectedAsset.crypto_risk_context.headwind_note_id
+                            : selectedAsset.crypto_risk_context.headwind_note_en}
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedAsset.metals_regime_context && (
+                      <div
+                        className={cn(
+                          "space-y-2 rounded-[6px] border p-3.5 text-xs",
+                          selectedAsset.metals_regime_context.defensive_long_overlay_active
+                            ? "border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/30"
+                            : "border-border bg-secondary/40"
+                        )}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold text-foreground uppercase">
+                            <ShieldCheck
+                              size={15}
+                              className={
+                                selectedAsset.metals_regime_context.defensive_long_overlay_active
+                                  ? "text-[var(--accent-phi)]"
+                                  : "text-[var(--ink-muted)]"
+                              }
+                            />
+                            <span>
+                              {isId
+                                ? "Overlay Rezim Defensif Logam (RQ-02 · Long-Biased)"
+                                : "Metals Defensive Regime Overlay (RQ-02 · Long-Biased)"}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge
+                              variant={
+                                selectedAsset.metals_regime_context.defensive_long_overlay_active
+                                  ? "phi"
+                                  : "secondary"
+                              }
+                            >
+                              {selectedAsset.metals_regime_context.defensive_long_overlay_active
+                                ? isId
+                                  ? "OVERLAY AKTIF"
+                                  : "OVERLAY ACTIVE"
+                                : isId
+                                  ? "BASELINE IMPACT"
+                                  : "BASELINE IMPACT"}
+                            </Badge>
+                            <Badge variant="outline">
+                              {selectedAsset.metals_regime_context.quadrant}
+                            </Badge>
+                            {selectedAsset.metals_regime_context.ebp_pp !== null && (
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => openSeriesProvenance("FEDBOARD:EBP")}
+                              >
+                                <GitBranch size={11} />
+                                EBP {formatSigned(selectedAsset.metals_regime_context.ebp_pp, 2)}pp
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+
+                        <p className="leading-relaxed text-[var(--ink-secondary)]">
+                          {isId
+                            ? selectedAsset.metals_regime_context.summary_id
+                            : selectedAsset.metals_regime_context.summary_en}
+                        </p>
+
+                        <div className="rounded-[4px] border border-border bg-card/70 px-2.5 py-1.5 text-[11px] text-[var(--ink-muted)]">
+                          {isId
+                            ? selectedAsset.metals_regime_context.hold_note_id
+                            : selectedAsset.metals_regime_context.hold_note_en}
                         </div>
                       </div>
                     )}
