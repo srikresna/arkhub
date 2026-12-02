@@ -353,6 +353,7 @@ export const tradeReviews = pgTable("trade_reviews", {
   mentorId: text("mentor_id").references(() => users.id, { onDelete: "set null" }),
   feedbackMarkdown: text("feedback_markdown").notNull(),
   disciplineScore: integer("discipline_score").notNull(),
+  mistakeTags: text("mistake_tags").array().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
 })

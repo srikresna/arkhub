@@ -2,7 +2,8 @@ import type {
   CreateLiveSessionInput,
   CreateResourceInput,
   CreateReviewInput,
-  CreateRoleInput
+  CreateRoleInput,
+  PlanChartItem
 } from "@phark/shared"
 import { request } from "./http"
 import type {
@@ -59,7 +60,27 @@ export const adminApi = {
         traderDiscord: string | null
         traderTelegram: string | null
         charts: TradeChartRecord[]
-        reviews: { id: string; feedbackMarkdown: string; disciplineScore: number; createdAt: string }[]
+        reviews: {
+          id: string
+          feedbackMarkdown: string
+          disciplineScore: number
+          mistakeTags?: string[]
+          createdAt: string
+        }[]
+        linkedDailyPlan?: {
+          id: string
+          periodKey: string
+          symbol: string
+          bias: "bullish" | "bearish" | "neutral"
+          version: number
+          reviewOutcome: "pending" | "valid" | "invalidated" | "no_trade"
+          narrative: string
+          keyLevels: string | null
+          invalidation: string | null
+          executionTrigger: string | null
+          charts: PlanChartItem[]
+          afterCharts: PlanChartItem[]
+        } | null
       })[]
     }>(`/api/admin/reviews?status=${status}`),
   publishReview: (journalId: string, payload: CreateReviewInput) =>

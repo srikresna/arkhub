@@ -340,6 +340,13 @@ export async function handleActiveSessionMessage(
   if (!tgUserId) return
   const rawText = (ctx.message?.text ?? ctx.message?.caption ?? "").trim()
   const photos = ctx.message?.photo ?? []
+  const doc = ctx.message?.document
+  const imageFileId =
+    photos.length > 0
+      ? photos[photos.length - 1].file_id
+      : doc && doc.mime_type?.startsWith("image/")
+        ? doc.file_id
+        : null
 
   if (session.kind === "edit_trade") {
     if (!rawText) return
@@ -381,13 +388,13 @@ export async function handleActiveSessionMessage(
       }
       session.step = "screenshot"
     } else if (session.step === "screenshot") {
-      if (photos.length > 0) {
-        session.photoFileId = photos[photos.length - 1].file_id
+      if (imageFileId) {
+        session.photoFileId = imageFileId
         session.step = "confirm"
       } else if (rawText.toLowerCase() === "skip") {
         session.step = "confirm"
       } else {
-        await ctx.reply("🖼 Kirim foto screenshot chart, atau tekan tombol <b>Skip Screenshot</b>.", {
+        await ctx.reply("🖼 Kirim foto/gambar screenshot chart, atau tekan tombol <b>Skip Screenshot</b>.", {
           parse_mode: "HTML"
         })
         return
@@ -418,13 +425,13 @@ export async function handleActiveSessionMessage(
       }
       session.step = "screenshot"
     } else if (session.step === "screenshot") {
-      if (photos.length > 0) {
-        session.photoFileId = photos[photos.length - 1].file_id
+      if (imageFileId) {
+        session.photoFileId = imageFileId
         session.step = "confirm"
       } else if (rawText.toLowerCase() === "skip") {
         session.step = "confirm"
       } else {
-        await ctx.reply("🖼 Kirim foto chart analisa, atau tekan tombol <b>Skip Chart</b>.", {
+        await ctx.reply("🖼 Kirim foto/file chart analisa (Before), atau tekan tombol <b>Skip Chart</b>.", {
           parse_mode: "HTML"
         })
         return
@@ -448,8 +455,8 @@ export async function handleActiveSessionMessage(
       const prompt = buildReviewPrompt(session)
       await ctx.reply(prompt.text, { parse_mode: "HTML", reply_markup: prompt.keyboard })
     } else if (session.step === "screenshot") {
-      if (photos.length > 0) {
-        session.photoFileId = photos[photos.length - 1].file_id
+      if (imageFileId) {
+        session.photoFileId = imageFileId
       }
       await finalizeReviewSession(ctx, deps, session, tgUserId)
     }

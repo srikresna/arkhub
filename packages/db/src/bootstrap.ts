@@ -44,6 +44,14 @@ export const ensureCoreExtensionTables = Effect.gen(function* () {
       dbService.query(
         (db) =>
           db.execute(sql`
+            ALTER TABLE trade_reviews
+            ADD COLUMN IF NOT EXISTS mistake_tags text[] NOT NULL DEFAULT '{}'::text[]
+          `),
+        "bootstrapTradeReviewMistakeTags"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
             CREATE TABLE IF NOT EXISTS trading_plans (
               id text PRIMARY KEY,
               user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,

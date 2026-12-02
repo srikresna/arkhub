@@ -4,7 +4,7 @@
 	@watch host watch.srikresna.tech
 
 	@journalCrawler {
-		path /j/*
+		path /j/* /p/*
 		header_regexp User-Agent (?i)(WhatsApp|TelegramBot|Discordbot|Twitterbot|facebookexternalhit|Facebot|LinkedInBot|Slackbot|Applebot|iMessage|SkypeUriPreview|Googlebot|bingbot|MetaInspector|Embedly|Quora|Pinterest|vkShare|W3C_Validator|curl)
 	}
 

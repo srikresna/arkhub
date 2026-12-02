@@ -204,9 +204,21 @@ export const CreateLiveSessionSchema = Schema.Struct({
 })
 export type CreateLiveSessionInput = typeof CreateLiveSessionSchema.Type
 
+export const MENTOR_MISTAKE_TAGS = [
+  { id: "early_entry", labelId: "Entry Terlalu Cepat", labelEn: "Early Entry" },
+  { id: "chasing_fomo", labelId: "Chasing / FOMO", labelEn: "Chasing / FOMO" },
+  { id: "counter_htf", labelId: "Melawan HTF Bias", labelEn: "Counter-HTF" },
+  { id: "moved_sl", labelId: "Geser Stop Loss", labelEn: "Moved SL" },
+  { id: "news_gamble", labelId: "Trade Saat Red News", labelEn: "News Gamble" },
+  { id: "over_risk", labelId: "Over-Risk / Over-Size", labelEn: "Over-Risk" },
+  { id: "no_confirmation", labelId: "Tanpa Konfirmasi LTF", labelEn: "No Confirmation" },
+  { id: "early_exit", labelId: "Close Terlalu Cepat", labelEn: "Early Exit" }
+] as const
+
 export const CreateReviewSchema = Schema.Struct({
   feedbackMarkdown: Schema.String.pipe(Schema.minLength(4)),
   disciplineScore: Schema.Number.pipe(Schema.int(), Schema.between(1, 5)),
+  mistakeTags: Schema.optional(Schema.Array(Schema.String)),
   notifyMember: Schema.optional(Schema.Boolean)
 })
 export type CreateReviewInput = typeof CreateReviewSchema.Type

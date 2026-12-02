@@ -54,6 +54,11 @@ import {
   TableHeader,
   TableRow
 } from "../components/ui/Primitives"
+import { EdgeDiscoveryPanel } from "../components/EdgeDiscoveryPanel"
+import {
+  PerformanceCardStudioModal,
+  PerformanceCardTriggerButton
+} from "../components/PerformanceCardStudioModal"
 import { cn } from "../lib/cn"
 
 function exportTradesCsv(trades: TradeRecord[]) {
@@ -107,9 +112,10 @@ function exportTradesCsv(trades: TradeRecord[]) {
 }
 
 export function JournalPage() {
-  const { t, locale } = useApp()
+  const { me, t, locale } = useApp()
   const navigate = useNavigate()
   const [tab, setTab] = useState<"ledger" | "analytics">("ledger")
+  const [perfCardOpen, setPerfCardOpen] = useState(false)
   const [assetClass, setAssetClass] = useState<string>("")
   const [reviewStatus, setReviewStatus] = useState<string>("")
   const [search, setSearch] = useState("")
@@ -135,15 +141,8 @@ export function JournalPage() {
     placeholderData: keepPreviousData
   })
 
-  const gamificationQuery = useQuery({
-    queryKey: ["gamification", "me"],
-    queryFn: () => api.gamification.me(),
-    enabled: tab === "analytics"
-  })
-
   const trades = ledgerQuery.data?.trades ?? []
   const analytics = analyticsQuery.data?.analytics
-  const planStats = gamificationQuery.data?.gamification.stats
 
   const calendarCells = useMemo(() => {
     const year = calMonth.getFullYear()
@@ -195,6 +194,12 @@ export function JournalPage() {
                 { value: "analytics", label: t.journal.analyticsTab }
               ]}
             />
+            {me?.user.id ? (
+              <PerformanceCardTriggerButton
+                locale={locale}
+                onClick={() => setPerfCardOpen(true)}
+              />
+            ) : null}
             {trades.length > 0 ? (
               <Button
                 type="button"
@@ -541,63 +546,7 @@ export function JournalPage() {
             />
           </div>
 
-          <MagicCard className="p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="font-mono-num text-[10px] font-semibold tracking-[0.14em] text-[var(--accent-phi)] uppercase">
-                  PLAN ADHERENCE EDGE
-                </p>
-                <h2 className="phark-heading-sans mt-0.5 text-xl font-semibold text-[var(--ink-primary)]">
-                  {locale === "id"
-                    ? "Performa On-Plan vs Off-Plan"
-                    : "On-Plan vs Off-Plan Performance"}
-                </h2>
-              </div>
-              {planStats?.planAdherencePct !== null && planStats?.planAdherencePct !== undefined ? (
-                <Badge tone="phi" className="font-mono-num">
-                  {locale === "id" ? "Kepatuhan Plan:" : "Adherence:"} {planStats.planAdherencePct}%
-                </Badge>
-              ) : null}
-            </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-[var(--semantic-profit)]/35 bg-[var(--semantic-profit-soft)] p-4">
-                <p className="font-mono-num text-[11px] font-semibold text-[var(--semantic-profit)] uppercase">
-                  {locale === "id" ? "Sesuai Plan / Revisi Plan" : "On-Plan / Revised Plan"}
-                </p>
-                <div className="mt-2 flex items-baseline justify-between">
-                  <span className="font-mono-num text-2xl font-semibold text-[var(--semantic-profit)]">
-                    {(planStats?.onPlanStats.totalR ?? 0) > 0 ? "+" : ""}
-                    {(planStats?.onPlanStats.totalR ?? 0).toFixed(2)}R
-                  </span>
-                  <span className="font-mono-num text-xs text-[var(--ink-secondary)]">
-                    {planStats?.onPlanStats.trades ?? 0} trades · WR{" "}
-                    {planStats?.onPlanStats.winrate !== null &&
-                    planStats?.onPlanStats.winrate !== undefined
-                      ? `${planStats.onPlanStats.winrate}%`
-                      : "—"}
-                  </span>
-                </div>
-              </div>
-              <div className="rounded-xl border border-[var(--semantic-loss)]/35 bg-[var(--semantic-loss-soft)] p-4">
-                <p className="font-mono-num text-[11px] font-semibold text-[var(--semantic-loss)] uppercase">
-                  {locale === "id" ? "Di Luar Plan / Tanpa Plan" : "Off-Plan / Unplanned"}
-                </p>
-                <div className="mt-2 flex items-baseline justify-between">
-                  <span className="font-mono-num text-2xl font-semibold text-[var(--semantic-loss)]">
-                    {(planStats?.offPlanStats.totalR ?? 0) > 0 ? "+" : ""}
-                    {(planStats?.offPlanStats.totalR ?? 0).toFixed(2)}R
-                  </span>
-                  <span className="font-mono-num text-xs text-[var(--ink-secondary)]">
-                    {planStats?.offPlanStats.trades ?? 0} trades · WR{" "}
-                    {planStats?.offPlanStats.winrate !== null &&
-                    planStats?.offPlanStats.winrate !== undefined
-                      ? `${planStats.offPlanStats.winrate}%`
-                      : "—"}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </MagicCard>
+          <EdgeDiscoveryPanel analytics={analytics} locale={locale} />
 
           <MagicCard className="p-6">
             <h2 className="phark-heading-sans text-xl font-semibold text-[var(--ink-primary)]">
@@ -765,6 +714,15 @@ export function JournalPage() {
           </div>
         </div>
       )}
+      {me?.user.id ? (
+        <PerformanceCardStudioModal
+          open={perfCardOpen}
+          onClose={() => setPerfCardOpen(false)}
+          userId={me.user.id}
+          handle={me.user.discordUsername || me.user.telegramUsername || me.user.name}
+          locale={locale}
+        />
+      ) : null}
     </BlurFade>
   )
 }

@@ -14,11 +14,13 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          "vendor-react": ["react", "react-dom", "react-router-dom", "@tanstack/react-query"],
+          "vendor-react": ["react", "react-dom", "react-router-dom"],
+          "vendor-query": ["@tanstack/react-query"],
+          "vendor-radix": ["radix-ui"],
           "vendor-charts": ["recharts"],
           "vendor-motion": ["motion"],
           "vendor-gsap": ["gsap"],
-          "vendor-icons": ["@phosphor-icons/react"]
+          "vendor-icons": ["@phosphor-icons/react", "lucide-react"]
         }
       }
     }

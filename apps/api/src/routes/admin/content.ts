@@ -168,8 +168,12 @@ export const adminContentRoutes = new Elysia()
         )
 
         const oneHourBefore = new Date(startsAt.getTime() - 60 * 60 * 1000)
+        const fifteenMinBefore = new Date(startsAt.getTime() - 15 * 60 * 1000)
         if (oneHourBefore.getTime() > Date.now()) {
           yield* jobs.enqueue("remind_live", { sessionId: id, stage: "1h_before" }, oneHourBefore)
+        }
+        if (fifteenMinBefore.getTime() > Date.now()) {
+          yield* jobs.enqueue("remind_live", { sessionId: id, stage: "15m_before" }, fifteenMinBefore)
         }
         if (startsAt.getTime() > Date.now()) {
           yield* jobs.enqueue("remind_live", { sessionId: id, stage: "live_now" }, startsAt)

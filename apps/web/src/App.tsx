@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, type ReactNode } from "react"
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom"
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { AppProvider, useApp } from "./lib/context"
 import { AppShell } from "./components/AppShell"
@@ -165,6 +165,11 @@ function RoleGuard({
   return <>{children}</>
 }
 
+function PublicPerformanceRedirect() {
+  const { userId } = useParams<{ userId: string }>()
+  return <Navigate to={userId ? `/app/profile/${encodeURIComponent(userId)}` : "/app/profile"} replace />
+}
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -190,6 +195,8 @@ export function App() {
                   </Suspense>
                 }
               />
+
+              <Route path="/p/:userId" element={<PublicPerformanceRedirect />} />
 
               <Route element={<ProtectedLayout />}>
                 <Route path="/app" element={<CommandDeskPage />} />

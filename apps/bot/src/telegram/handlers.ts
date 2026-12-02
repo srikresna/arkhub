@@ -1215,11 +1215,18 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
 
       let hasScreenshot = false
       const photos = ctx.message?.photo ?? []
-      if (photos.length > 0) {
+      const doc = ctx.message?.document
+      const imgFileId =
+        photos.length > 0
+          ? photos[photos.length - 1].file_id
+          : doc && doc.mime_type?.startsWith("image/")
+            ? doc.file_id
+            : null
+      if (imgFileId) {
         const saved = await downloadAndSaveTelegramPhoto(
           bot,
           botToken,
-          photos[photos.length - 1].file_id,
+          imgFileId,
           mediaStorageDir
         )
         if (saved) {

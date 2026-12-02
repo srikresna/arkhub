@@ -4,9 +4,11 @@ import {
   ArrowUpRight,
   Broadcast,
   CalendarBlank,
+  CalendarPlus,
   CaretLeft,
   CaretRight,
   Clock,
+  DownloadSimple,
   LockSimple,
   VideoCamera
 } from "@phosphor-icons/react"
@@ -63,6 +65,28 @@ function formatPlatform(platform: LiveSessionItem["platform"]): string {
   if (platform === "google_meet") return "Google Meet"
   if (platform === "youtube_live") return "YouTube Live"
   return "Live Room"
+}
+
+function buildGoogleCalendarUrl(session: LiveSessionItem): string {
+  const toGcalUtc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z")
+  const start = new Date(session.startsAt)
+  const end = new Date(start.getTime() + 60 * 60 * 1000)
+  const details = [
+    `Mentor: ${session.mentorName}`,
+    `Platform: ${formatPlatform(session.platform)}`,
+    session.description || "",
+    session.hasAccess && session.joinUrl ? `Join: ${session.joinUrl}` : ""
+  ]
+    .filter(Boolean)
+    .join("\n")
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: `ΦARK Live: ${session.title}`,
+    dates: `${toGcalUtc(start)}/${toGcalUtc(end)}`,
+    details,
+    location: session.hasAccess && session.joinUrl ? session.joinUrl : "ΦARK Live Room"
+  })
+  return `https://calendar.google.com/calendar/render?${params.toString()}`
 }
 
 function formatCountdown(targetIso: string, nowMs: number, locale: "id" | "en"): string {
@@ -522,7 +546,7 @@ export function SchedulePage() {
                           </div>
                         ) : null}
 
-                        <div className="pt-1">
+                        <div className="space-y-2 pt-1">
                           {session.status === "past" ? (
                             session.hasAccess && session.recordingUrl ? (
                               <a href={session.recordingUrl} target="_blank" rel="noreferrer">
@@ -540,22 +564,45 @@ export function SchedulePage() {
                                   : t.schedule.lockedRole}
                               </p>
                             )
-                          ) : session.hasAccess && session.joinUrl ? (
-                            <a href={session.joinUrl} target="_blank" rel="noreferrer">
-                              <Button
-                                variant={session.status === "live" ? "primary" : "secondary"}
-                                size="sm"
-                                className="w-full gap-1.5"
-                              >
-                                <span>{t.schedule.joinNow}</span>
-                                <ArrowUpRight size={14} aria-hidden="true" />
-                              </Button>
-                            </a>
                           ) : (
-                            <Badge tone="neutral">
-                              <LockSimple size={12} aria-hidden="true" />
-                              <span>{t.schedule.lockedRole}</span>
-                            </Badge>
+                            <>
+                              {session.hasAccess && session.joinUrl ? (
+                                <a href={session.joinUrl} target="_blank" rel="noreferrer">
+                                  <Button
+                                    variant={session.status === "live" ? "primary" : "secondary"}
+                                    size="sm"
+                                    className="w-full gap-1.5"
+                                  >
+                                    <span>{t.schedule.joinNow}</span>
+                                    <ArrowUpRight size={14} aria-hidden="true" />
+                                  </Button>
+                                </a>
+                              ) : (
+                                <Badge tone="neutral">
+                                  <LockSimple size={12} aria-hidden="true" />
+                                  <span>{t.schedule.lockedRole}</span>
+                                </Badge>
+                              )}
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <a
+                                  href={buildGoogleCalendarUrl(session)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex h-8 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                                >
+                                  <CalendarPlus size={13} aria-hidden="true" />
+                                  <span>Google Cal</span>
+                                </a>
+                                <a
+                                  href={`/api/schedule/${encodeURIComponent(session.id)}/ics`}
+                                  download
+                                  className="inline-flex h-8 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                                >
+                                  <DownloadSimple size={13} aria-hidden="true" />
+                                  <span>.ICS</span>
+                                </a>
+                              </div>
+                            </>
                           )}
                         </div>
                       </div>

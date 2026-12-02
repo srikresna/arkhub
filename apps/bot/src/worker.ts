@@ -287,7 +287,12 @@ function handleRemindLive(payload: Record<string, unknown>) {
           )
         : yield* dbService.query((db) => db.select().from(roles), "workerAllLiveRoles")
 
-    const prefix = stage === "live_now" ? "ΦARK LIVE NOW" : "ΦARK Live Reminder (1 Hour)"
+    const prefix =
+      stage === "live_now"
+        ? "ΦARK LIVE NOW"
+        : stage === "15m_before"
+          ? "ΦARK Live Reminder (15 Menit Lagi)"
+          : "ΦARK Live Reminder (1 Hour)"
     const text = `${prefix}: ${session.title}\nHost: ${session.mentorName}\nJoin: ${session.joinUrl}`
 
     const dcChannels = Array.from(

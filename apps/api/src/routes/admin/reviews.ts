@@ -1,7 +1,14 @@
 import { Elysia, t } from "elysia"
 import { Effect } from "effect"
-import { desc, eq, inArray } from "drizzle-orm"
-import { DbService, tradeJournalCharts, tradeJournals, tradeReviews, users } from "@phark/db"
+import { and, desc, eq, inArray } from "drizzle-orm"
+import {
+  DbService,
+  tradeJournalCharts,
+  tradeJournals,
+  tradeReviews,
+  tradingPlans,
+  users
+} from "@phark/db"
 import { CreateReviewSchema, NotFoundError } from "@phark/shared"
 import { JobQueueService } from "../../services/jobs"
 import { syncUserMilestonesEffect } from "../../services/gamification"
@@ -36,7 +43,8 @@ export const adminReviewsRoutes = new Elysia()
           )
 
           const ids = items.map((i) => i.journal.id)
-          const [charts, reviews] =
+          const userIds = Array.from(new Set(items.map((i) => i.journal.userId)))
+          const [charts, reviews, dailyPlans] =
             ids.length > 0
               ? yield* Effect.all(
                   [
@@ -57,22 +65,68 @@ export const adminReviewsRoutes = new Elysia()
                           .where(inArray(tradeReviews.journalId, ids))
                           .orderBy(desc(tradeReviews.createdAt)),
                       "listExistingReviews"
+                    ),
+                    dbService.query(
+                      (db) =>
+                        db
+                          .select()
+                          .from(tradingPlans)
+                          .where(
+                            and(
+                              inArray(tradingPlans.userId, userIds),
+                              eq(tradingPlans.periodType, "daily")
+                            )
+                          )
+                          .orderBy(desc(tradingPlans.updatedAt)),
+                      "listReviewDailyPlans"
                     )
                   ],
                   { concurrency: "unbounded" }
                 )
-              : [[], []]
+              : [[], [], []]
+
+          const planById = new Map(dailyPlans.map((p) => [p.id, p]))
 
           return {
-            items: items.map((row) => ({
-              ...row.journal,
-              traderName: row.traderName,
-              traderEmail: row.traderEmail,
-              traderDiscord: row.traderDiscord,
-              traderTelegram: row.traderTelegram,
-              charts: charts.filter((c) => c.journalId === row.journal.id),
-              reviews: reviews.filter((r) => r.journalId === row.journal.id)
-            }))
+            items: items.map((row) => {
+              const linkedId = row.journal.metadata?.dailyPlanId
+              const tradeDay = row.journal.openedAt.toISOString().slice(0, 10)
+              const matchedPlan =
+                (linkedId ? planById.get(linkedId) : undefined) ??
+                dailyPlans.find(
+                  (p) =>
+                    p.userId === row.journal.userId &&
+                    p.symbol.toUpperCase() === row.journal.symbol.toUpperCase() &&
+                    p.periodKey === tradeDay
+                ) ??
+                null
+
+              return {
+                ...row.journal,
+                traderName: row.traderName,
+                traderEmail: row.traderEmail,
+                traderDiscord: row.traderDiscord,
+                traderTelegram: row.traderTelegram,
+                charts: charts.filter((c) => c.journalId === row.journal.id),
+                reviews: reviews.filter((r) => r.journalId === row.journal.id),
+                linkedDailyPlan: matchedPlan
+                  ? {
+                      id: matchedPlan.id,
+                      periodKey: matchedPlan.periodKey,
+                      symbol: matchedPlan.symbol,
+                      bias: matchedPlan.bias,
+                      version: matchedPlan.version,
+                      reviewOutcome: matchedPlan.reviewOutcome,
+                      narrative: matchedPlan.narrative,
+                      keyLevels: matchedPlan.keyLevels,
+                      invalidation: matchedPlan.invalidation,
+                      executionTrigger: matchedPlan.executionTrigger,
+                      charts: matchedPlan.charts,
+                      afterCharts: matchedPlan.afterCharts
+                    }
+                  : null
+              }
+            })
           }
         }),
         set
@@ -109,7 +163,8 @@ export const adminReviewsRoutes = new Elysia()
                 journalId: journal.id,
                 mentorId: mentorCtx.user.id,
                 feedbackMarkdown: parsed.feedbackMarkdown,
-                disciplineScore: parsed.disciplineScore
+                disciplineScore: parsed.disciplineScore,
+                mistakeTags: parsed.mistakeTags ? [...parsed.mistakeTags] : []
               })
               .returning(),
           "insertTradeReview"

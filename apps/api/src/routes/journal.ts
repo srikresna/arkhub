@@ -192,6 +192,32 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
             "analyticsJournals"
           )
 
+          const rowIds = rows.map((r) => r.id)
+          const reviewRows =
+            rowIds.length > 0
+              ? yield* dbService.query(
+                  (db) =>
+                    db
+                      .select({
+                        journalId: tradeReviews.journalId,
+                        mistakeTags: tradeReviews.mistakeTags
+                      })
+                      .from(tradeReviews)
+                      .where(inArray(tradeReviews.journalId, rowIds)),
+                  "analyticsReviews"
+                )
+              : []
+
+          const mistakeMap = new Map<string, string[]>()
+          for (const rev of reviewRows) {
+            if (!rev.mistakeTags || rev.mistakeTags.length === 0) continue
+            const prev = mistakeMap.get(rev.journalId) ?? []
+            for (const tag of rev.mistakeTags) {
+              if (!prev.includes(tag)) prev.push(tag)
+            }
+            mistakeMap.set(rev.journalId, prev)
+          }
+
           const summary = computeJournalAnalytics(
             rows.map((r) => ({
               id: r.id,
@@ -205,7 +231,11 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
               netPnl: r.netPnl,
               rMultiple: r.rMultiple,
               openedAt: r.openedAt.toISOString(),
-              closedAt: r.closedAt ? r.closedAt.toISOString() : null
+              closedAt: r.closedAt ? r.closedAt.toISOString() : null,
+              planAdherence: r.metadata?.planAdherence ?? null,
+              dailyPlanId: r.metadata?.dailyPlanId ?? null,
+              mistakeTags: mistakeMap.get(r.id) ?? [],
+              setupTags: r.setupTags
             }))
           )
 

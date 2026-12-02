@@ -181,3 +181,79 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
       set
     )
   )
+  .get("/schedule/:id/ics", ({ request, params, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        const ctx = yield* resolveAuthContext(request.headers)
+        const dbService = yield* DbService
+
+        const [session] = yield* dbService.query(
+          (db) => db.select().from(liveSessions).where(eq(liveSessions.id, params.id)).limit(1),
+          "getScheduleIcs"
+        )
+        if (!session) {
+          return yield* Effect.fail(new NotFoundError({ resource: "Live session", id: params.id }))
+        }
+
+        const hasAccess =
+          ctx.isAdmin ||
+          session.allowedRoleIds.length === 0 ||
+          session.allowedRoleIds.some((rid) => ctx.roleIds.includes(rid))
+
+        const formatIcsUtc = (d: Date) =>
+          d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z")
+        const escapeIcs = (s: string) =>
+          s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n")
+
+        const startUtc = formatIcsUtc(session.startsAt)
+        const endUtc = formatIcsUtc(new Date(session.startsAt.getTime() + 60 * 60 * 1000))
+        const stampUtc = formatIcsUtc(new Date())
+        const descParts = [
+          `Host: ${session.mentorName}`,
+          `Platform: ${session.platform.replace("_", " ").toUpperCase()}`,
+          session.description ? session.description : null,
+          hasAccess && session.joinUrl ? `Join: ${session.joinUrl}` : null
+        ].filter(Boolean)
+
+        const lines = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//PHARK//Live Schedule//EN",
+          "CALSCALE:GREGORIAN",
+          "METHOD:PUBLISH",
+          "BEGIN:VEVENT",
+          `UID:${session.id}@ark.srikresna.tech`,
+          `DTSTAMP:${stampUtc}`,
+          `DTSTART:${startUtc}`,
+          `DTEND:${endUtc}`,
+          `SUMMARY:${escapeIcs(`ΦARK Live: ${session.title}`)}`,
+          `DESCRIPTION:${escapeIcs(descParts.join("\n"))}`,
+          hasAccess && session.joinUrl ? `LOCATION:${escapeIcs(session.joinUrl)}` : null,
+          hasAccess && session.joinUrl ? `URL:${session.joinUrl}` : null,
+          "BEGIN:VALARM",
+          "TRIGGER:-PT15M",
+          "ACTION:DISPLAY",
+          `DESCRIPTION:${escapeIcs(`15 menit lagi: ${session.title}`)}`,
+          "END:VALARM",
+          "END:VEVENT",
+          "END:VCALENDAR"
+        ].filter(Boolean)
+
+        const safeSlug =
+          session.title
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "")
+            .slice(0, 40) || "live-session"
+
+        return new Response(`${lines.join("\r\n")}\r\n`, {
+          headers: {
+            "Content-Type": "text/calendar; charset=utf-8",
+            "Content-Disposition": `attachment; filename="phark-${safeSlug}.ics"`,
+            "Cache-Control": "private, max-age=60"
+          }
+        })
+      }),
+      set
+    )
+  )

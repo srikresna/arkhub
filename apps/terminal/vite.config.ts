@@ -47,7 +47,10 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          "vendor-react": ["react", "react-dom", "@tanstack/react-query"],
+          "vendor-react": ["react", "react-dom"],
+          "vendor-query": ["@tanstack/react-query"],
+          "vendor-radix": ["radix-ui"],
+          "vendor-motion": ["motion"],
           "vendor-recharts": ["recharts"],
           "vendor-icons": ["@phosphor-icons/react"]
         }

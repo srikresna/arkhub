@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Link } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import {
@@ -39,10 +40,15 @@ import {
 } from "../components/magic/MagicPrimitives"
 import { Badge, Button, EmptyState, ErrorState, SkeletonRows } from "../components/ui/Primitives"
 import { KillzoneNewsStrip } from "../components/KillzoneNewsStrip"
+import {
+  PerformanceCardStudioModal,
+  PerformanceCardTriggerButton
+} from "../components/PerformanceCardStudioModal"
 import { cn } from "../lib/cn"
 
 export function CommandDeskPage() {
   const { me, t, locale } = useApp()
+  const [perfCardOpen, setPerfCardOpen] = useState(false)
 
   const scheduleQuery = useQuery({
     queryKey: ["schedule"],
@@ -91,12 +97,20 @@ export function CommandDeskPage() {
               : "Futures performance overview, R-Multiple equity curve, and live community breakdowns."
           }
           actions={
-            <Link to="/app/journal/new">
-              <ShimmerButton>
-                <Plus size={16} aria-hidden="true" />
-                <span>{t.desk.logNewTrade}</span>
-              </ShimmerButton>
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              {me?.user.id ? (
+                <PerformanceCardTriggerButton
+                  locale={locale}
+                  onClick={() => setPerfCardOpen(true)}
+                />
+              ) : null}
+              <Link to="/app/journal/new">
+                <ShimmerButton>
+                  <Plus size={16} aria-hidden="true" />
+                  <span>{t.desk.logNewTrade}</span>
+                </ShimmerButton>
+              </Link>
+            </div>
           }
         />
       </BlurFade>
@@ -195,6 +209,65 @@ export function CommandDeskPage() {
           />
         </section>
       </BlurFade>
+
+      {analytics && analytics.insights.length > 0 ? (
+        <BlurFade delay={0.08}>
+          <section className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-3">
+              <span className="font-mono-num text-[10px] font-medium tracking-[0.18em] text-[var(--accent-phi)] uppercase">
+                EDGE &amp; LEAK RADAR
+              </span>
+              <Link
+                to="/app/journal"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)]"
+              >
+                <span>{locale === "id" ? "Buka Analitik Penuh" : "Full Analytics"}</span>
+                <ArrowRight size={13} />
+              </Link>
+            </div>
+            <div
+              className={cn(
+                "grid divide-y divide-[var(--border-subtle)] md:divide-x md:divide-y-0",
+                analytics.insights.length === 1
+                  ? "md:grid-cols-1"
+                  : analytics.insights.length === 2
+                    ? "md:grid-cols-2"
+                    : "md:grid-cols-3"
+              )}
+            >
+              {analytics.insights.map((ins, idx) => (
+                <div key={idx} className="space-y-1 px-5 py-3.5">
+                  <p
+                    className={cn(
+                      "font-mono-num text-[10px] font-semibold tracking-[0.12em] uppercase",
+                      ins.kind === "edge"
+                        ? "text-[var(--semantic-profit)]"
+                        : ins.kind === "leak"
+                          ? "text-[var(--semantic-loss)]"
+                          : "text-[var(--accent-phi)]"
+                    )}
+                  >
+                    {locale === "id" ? ins.titleId : ins.titleEn}
+                  </p>
+                  <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+                    {locale === "id" ? ins.detailId : ins.detailEn}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </BlurFade>
+      ) : null}
+
+      {me?.user.id ? (
+        <PerformanceCardStudioModal
+          open={perfCardOpen}
+          onClose={() => setPerfCardOpen(false)}
+          userId={me.user.id}
+          handle={me.user.discordUsername || me.user.telegramUsername || me.user.name}
+          locale={locale}
+        />
+      ) : null}
 
       {gamification ? (
         <BlurFade delay={0.09}>
