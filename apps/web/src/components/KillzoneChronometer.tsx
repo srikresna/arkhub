@@ -71,20 +71,25 @@ const SESSION_META: Record<
 
 const SESSION_ORDER: KillzoneSessionId[] = ["asian", "london", "ny_am", "ny_pm"]
 
-const ROMAN_HOURS: { hour: number; label: string; major: boolean }[] = [
-  { hour: 0, label: "XXIV", major: true },
-  { hour: 2, label: "II", major: false },
-  { hour: 4, label: "IV", major: false },
-  { hour: 6, label: "VI", major: true },
-  { hour: 8, label: "VIII", major: false },
-  { hour: 10, label: "X", major: false },
-  { hour: 12, label: "XII", major: true },
-  { hour: 14, label: "XIV", major: false },
-  { hour: 16, label: "XVI", major: false },
-  { hour: 18, label: "XVIII", major: true },
-  { hour: 20, label: "XX", major: false },
-  { hour: 22, label: "XXII", major: false }
+const DIAL_HOURS: { hour: number; label: string; major: boolean }[] = [
+  { hour: 12, label: "12", major: true },
+  { hour: 14, label: "14", major: false },
+  { hour: 16, label: "16", major: false },
+  { hour: 18, label: "18", major: true },
+  { hour: 20, label: "20", major: false },
+  { hour: 22, label: "22", major: false },
+  { hour: 0, label: "00", major: true },
+  { hour: 2, label: "02", major: false },
+  { hour: 4, label: "04", major: false },
+  { hour: 6, label: "06", major: true },
+  { hour: 8, label: "08", major: false },
+  { hour: 10, label: "10", major: false }
 ]
+
+function minToDialAngle(minOfDay: number): number {
+  const norm = (((minOfDay - 720) % 1440) + 1440) % 1440
+  return (norm / 1440) * 360
+}
 
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = ((angleDeg - 90) * Math.PI) / 180
@@ -94,11 +99,18 @@ function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   }
 }
 
-function describeArc(cx: number, cy: number, r: number, startMin: number, endMin: number): string {
+function describeArc(
+  cx: number,
+  cy: number,
+  r: number,
+  startMin: number,
+  endMin: number,
+  offsetMin = 0
+): string {
   const safeEnd = endMin <= startMin ? endMin + 1440 : endMin
   const span = Math.max(4, Math.min(1439, safeEnd - startMin))
-  const startAngle = (startMin / 1440) * 360
-  const endAngle = ((startMin + span) / 1440) * 360
+  const startAngle = minToDialAngle(startMin + offsetMin)
+  const endAngle = startAngle + (span / 1440) * 360
   const start = polarToCartesian(cx, cy, r, startAngle)
   const end = polarToCartesian(cx, cy, r, endAngle)
   const largeArc = span > 720 ? 1 : 0
@@ -112,11 +124,13 @@ function describeAnnularSector(
   rOuter: number,
   startMin: number,
   endMin: number,
+  offsetMin = 0,
   gapDeg = 1.4
 ): string {
   const safeEnd = endMin <= startMin ? endMin + 1440 : endMin
-  const startAngle = (startMin / 1440) * 360 + gapDeg / 2
-  const endAngle = (safeEnd / 1440) * 360 - gapDeg / 2
+  const span = Math.max(4, Math.min(1439, safeEnd - startMin))
+  const startAngle = minToDialAngle(startMin + offsetMin) + gapDeg / 2
+  const endAngle = startAngle + (span / 1440) * 360 - gapDeg
   const spanDeg = Math.max(2, endAngle - startAngle)
   const largeArc = spanDeg > 180 ? 1 : 0
   const oStart = polarToCartesian(cx, cy, rOuter, startAngle)
@@ -204,7 +218,8 @@ export function KillzoneChronometer({
 
   const currentSeconds = now.getSeconds()
   const exactNyMin = snap.nyMinutesOfDay + currentSeconds / 60
-  const needleAngle = (exactNyMin / 1440) * 360
+  const dialOffsetMin = tzMode === "ny" ? 0 : snap.nyOffsetToWibMinutes
+  const needleAngle = minToDialAngle(exactNyMin + dialOffsetMin)
 
   const newsPins = useMemo<NewsDialPin[]>(
     () =>
@@ -295,7 +310,9 @@ export function KillzoneChronometer({
   const needlePomme = polarToCartesian(cx, cy, 174, needleAngle)
   const needleTip = polarToCartesian(cx, cy, 198, needleAngle)
   const activeSectorMeta = SESSION_META[snap.activeSession]
-  const nextTriggerAngle = snap.nextMacroOrSb ? (snap.nextMacroOrSb.startMin / 1440) * 360 : null
+  const nextTriggerAngle = snap.nextMacroOrSb
+    ? minToDialAngle(snap.nextMacroOrSb.startMin + dialOffsetMin)
+    : null
 
   return (
     <div className="space-y-6">
@@ -377,12 +394,9 @@ export function KillzoneChronometer({
                   )
                 })}
 
-                {ROMAN_HOURS.map((item) => {
-                  const angle = (item.hour / 24) * 360
+                {DIAL_HOURS.map((item) => {
+                  const angle = minToDialAngle(item.hour * 60)
                   const pos = polarToCartesian(cx, cy, 220, angle)
-                  const wibHour =
-                    (((item.hour + Math.round(snap.nyOffsetToWibMinutes / 60)) % 24) + 24) % 24
-                  const display = tzMode === "wib" ? String(wibHour).padStart(2, "0") : item.label
                   return (
                     <text
                       key={item.hour}
@@ -391,13 +405,13 @@ export function KillzoneChronometer({
                       textAnchor="middle"
                       dominantBaseline="central"
                       className={cn(
-                        tzMode === "wib" ? "font-mono-num" : "font-editorial",
+                        "font-mono-num",
                         item.major
                           ? "fill-[var(--ink-primary)] text-[12px] font-semibold"
                           : "fill-[var(--ink-muted)] text-[10px]"
                       )}
                     >
-                      {display}
+                      {item.label}
                     </text>
                   )
                 })}
@@ -413,10 +427,16 @@ export function KillzoneChronometer({
                     185,
                     meta.startMin,
                     meta.endMin,
+                    dialOffsetMin,
                     1.6
                   )
                   const midMin = (meta.startMin + meta.endMin) / 2
-                  const labelPos = polarToCartesian(cx, cy, 173.5, (midMin / 1440) * 360)
+                  const labelPos = polarToCartesian(
+                    cx,
+                    cy,
+                    173.5,
+                    minToDialAngle(midMin + dialOffsetMin)
+                  )
                   return (
                     <g
                       key={sid}
@@ -453,7 +473,14 @@ export function KillzoneChronometer({
                       />
                       {isLive ? (
                         <path
-                          d={describeArc(cx, cy, 185, meta.startMin + 4, meta.endMin - 4)}
+                          d={describeArc(
+                            cx,
+                            cy,
+                            185,
+                            meta.startMin + 4,
+                            meta.endMin - 4,
+                            dialOffsetMin
+                          )}
                           fill="none"
                           stroke="var(--accent-phi)"
                           strokeWidth="2.2"
@@ -486,7 +513,7 @@ export function KillzoneChronometer({
                   const radius = isSb ? 148 : 136
                   const isActive = ev.status === "active"
                   const isInspected = inspectedEvent?.id === ev.id && !inspectedNews
-                  const d = describeArc(cx, cy, radius, ev.startMin, endM)
+                  const d = describeArc(cx, cy, radius, ev.startMin, endM, dialOffsetMin)
                   return (
                     <path
                       key={ev.id}
@@ -517,7 +544,7 @@ export function KillzoneChronometer({
                 })}
 
                 {openPinEvents.map((ev) => {
-                  const angle = (ev.startMin / 1440) * 360
+                  const angle = minToDialAngle(ev.startMin + dialOffsetMin)
                   const pt = polarToCartesian(cx, cy, 119.5, angle)
                   const isActive = ev.status === "active"
                   const isInspected = inspectedEvent?.id === ev.id && !inspectedNews
@@ -563,7 +590,7 @@ export function KillzoneChronometer({
                 ) : null}
 
                 {newsPins.map((pin) => {
-                  const angle = (pin.nyMin / 1440) * 360
+                  const angle = minToDialAngle(pin.nyMin + dialOffsetMin)
                   const pt = polarToCartesian(cx, cy, 205, angle)
                   const isInspected = inspectedNews?.id === pin.id
                   return (
@@ -604,7 +631,14 @@ export function KillzoneChronometer({
                 {!snap.isWeekendClosed ? (
                   <g>
                     <path
-                      d={describeArc(cx, cy, 173.5, Math.max(0, exactNyMin - 18), exactNyMin)}
+                      d={describeArc(
+                        cx,
+                        cy,
+                        173.5,
+                        ((exactNyMin - 18) % 1440 + 1440) % 1440,
+                        exactNyMin,
+                        dialOffsetMin
+                      )}
                       fill="none"
                       stroke="var(--accent-phi)"
                       strokeWidth="22"
