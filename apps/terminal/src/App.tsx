@@ -1,7 +1,7 @@
-import { useEffect } from "react"
+import { Suspense, lazy, useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowSquareOut, LockKey } from "@phosphor-icons/react"
-import { TerminalProvider, useTerminal } from "@/context/TerminalContext"
+import { TerminalProvider, useTerminal, type LocaleCode } from "@/context/TerminalContext"
 import { ApiError, watchApi } from "@/lib/api"
 import { useWatchStream } from "@/hooks/useWatchStream"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -9,18 +9,54 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { BlurFade } from "@/components/magicui/blur-fade"
 import { TopCommandBar } from "@/components/TopCommandBar"
-import { CommandPalette } from "@/components/CommandPalette"
-import { GlossaryModal } from "@/components/funnel/GlossaryModal"
-import { ProvenanceDrawer } from "@/components/funnel/ProvenanceDrawer"
-import { ImpactWorkspace } from "@/workspaces/ImpactWorkspace"
-import { MacroWorkspace } from "@/workspaces/MacroWorkspace"
-import { FlowWorkspace } from "@/workspaces/FlowWorkspace"
-import { IntelWorkspace } from "@/workspaces/IntelWorkspace"
-import { ResearchWorkspace } from "@/workspaces/ResearchWorkspace"
-import { AuditWorkspace } from "@/workspaces/AuditWorkspace"
+
+const CommandPalette = lazy(() =>
+  import("@/components/CommandPalette").then((m) => ({ default: m.CommandPalette }))
+)
+const GlossaryModal = lazy(() =>
+  import("@/components/funnel/GlossaryModal").then((m) => ({ default: m.GlossaryModal }))
+)
+const ProvenanceDrawer = lazy(() =>
+  import("@/components/funnel/ProvenanceDrawer").then((m) => ({ default: m.ProvenanceDrawer }))
+)
+const ImpactWorkspace = lazy(() =>
+  import("@/workspaces/ImpactWorkspace").then((m) => ({ default: m.ImpactWorkspace }))
+)
+const MacroWorkspace = lazy(() =>
+  import("@/workspaces/MacroWorkspace").then((m) => ({ default: m.MacroWorkspace }))
+)
+const FlowWorkspace = lazy(() =>
+  import("@/workspaces/FlowWorkspace").then((m) => ({ default: m.FlowWorkspace }))
+)
+const IntelWorkspace = lazy(() =>
+  import("@/workspaces/IntelWorkspace").then((m) => ({ default: m.IntelWorkspace }))
+)
+const ResearchWorkspace = lazy(() =>
+  import("@/workspaces/ResearchWorkspace").then((m) => ({ default: m.ResearchWorkspace }))
+)
+const AuditWorkspace = lazy(() =>
+  import("@/workspaces/AuditWorkspace").then((m) => ({ default: m.AuditWorkspace }))
+)
+
+function WorkspaceLoadingFallback({ locale }: { readonly locale: LocaleCode }) {
+  return (
+    <div className="space-y-3 py-2" aria-busy="true">
+      <div className="h-10 w-64 animate-pulse rounded-[6px] bg-secondary/70" />
+      <div className="grid gap-3 md:grid-cols-3">
+        <div className="h-32 animate-pulse rounded-[6px] border border-border bg-card/60" />
+        <div className="h-32 animate-pulse rounded-[6px] border border-border bg-card/60" />
+        <div className="h-32 animate-pulse rounded-[6px] border border-border bg-card/60" />
+      </div>
+      <div className="text-[11px] text-[var(--ink-muted)]">
+        {locale === "id" ? "Memuat modul workspace..." : "Loading workspace module..."}
+      </div>
+    </div>
+  )
+}
 
 function TerminalShell() {
-  const { workspace, syncFromPreferences, locale } = useTerminal()
+  const { workspace, syncFromPreferences, locale, commandOpen, glossaryKey, provenance } =
+    useTerminal()
 
   const bootstrapQuery = useQuery({
     queryKey: ["watch", "bootstrap"],
@@ -93,23 +129,37 @@ function TerminalShell() {
         />
 
         <main className="mx-auto max-w-[1680px] p-3 sm:p-4">
-          <BlurFade key={workspace}>
-            {workspace === "IMPACT" && <ImpactWorkspace />}
-            {workspace === "MACRO" && <MacroWorkspace />}
-            {workspace === "FLOW" && <FlowWorkspace />}
-            {workspace === "INTEL" && <IntelWorkspace />}
-            {workspace === "RESEARCH" && <ResearchWorkspace />}
-            {workspace === "AUDIT" && <AuditWorkspace />}
-          </BlurFade>
+          <Suspense fallback={<WorkspaceLoadingFallback locale={locale} />}>
+            <BlurFade key={workspace}>
+              {workspace === "IMPACT" && <ImpactWorkspace />}
+              {workspace === "MACRO" && <MacroWorkspace />}
+              {workspace === "FLOW" && <FlowWorkspace />}
+              {workspace === "INTEL" && <IntelWorkspace />}
+              {workspace === "RESEARCH" && <ResearchWorkspace />}
+              {workspace === "AUDIT" && <AuditWorkspace />}
+            </BlurFade>
+          </Suspense>
         </main>
 
         <footer className="mx-auto mt-6 max-w-[1680px] border-t border-border px-4 py-4 text-[11px] text-[var(--ink-muted)]">
           ΦARK WATCH · Glass-Box Macro &amp; Institutional Flow Intelligence · EOD-First · Educational &amp; analytical tool only, not financial advice.
         </footer>
 
-        <CommandPalette assets={impactAssets} />
-        <GlossaryModal />
-        <ProvenanceDrawer />
+        {commandOpen && (
+          <Suspense fallback={null}>
+            <CommandPalette assets={impactAssets} />
+          </Suspense>
+        )}
+        {glossaryKey && (
+          <Suspense fallback={null}>
+            <GlossaryModal />
+          </Suspense>
+        )}
+        {provenance && (
+          <Suspense fallback={null}>
+            <ProvenanceDrawer />
+          </Suspense>
+        )}
       </div>
     </TooltipProvider>
   )

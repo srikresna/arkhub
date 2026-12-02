@@ -46,13 +46,28 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          "vendor-react": ["react", "react-dom"],
-          "vendor-query": ["@tanstack/react-query"],
-          "vendor-radix": ["radix-ui"],
-          "vendor-motion": ["motion"],
-          "vendor-recharts": ["recharts"],
-          "vendor-icons": ["@phosphor-icons/react"]
+        manualChunks(id) {
+          const normId = id.replace(/\\/g, "/")
+          if (!normId.includes("/node_modules/")) return undefined
+          if (
+            normId.includes("/node_modules/react/") ||
+            normId.includes("/node_modules/react-dom/") ||
+            normId.includes("/node_modules/scheduler/")
+          ) {
+            return "vendor-react"
+          }
+          if (normId.includes("/node_modules/@tanstack/")) return "vendor-query"
+          if (normId.includes("/node_modules/radix-ui/") || normId.includes("/node_modules/@radix-ui/")) {
+            return "vendor-radix"
+          }
+          if (normId.includes("/node_modules/motion/") || normId.includes("/node_modules/framer-motion/")) {
+            return "vendor-motion"
+          }
+          if (normId.includes("/node_modules/recharts/") || normId.includes("/node_modules/d3-")) {
+            return "vendor-recharts"
+          }
+          if (normId.includes("/node_modules/@phosphor-icons/")) return "vendor-icons"
+          return undefined
         }
       }
     }
