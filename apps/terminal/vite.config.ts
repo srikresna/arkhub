@@ -63,6 +63,13 @@ export default defineConfig({
           if (normId.includes("/node_modules/motion/") || normId.includes("/node_modules/framer-motion/")) {
             return "vendor-motion"
           }
+          if (
+            normId.includes("/node_modules/clsx/") ||
+            normId.includes("/node_modules/tailwind-merge/") ||
+            normId.includes("/node_modules/class-variance-authority/")
+          ) {
+            return "vendor-ui"
+          }
           if (normId.includes("/node_modules/recharts/") || normId.includes("/node_modules/d3-")) {
             return "vendor-recharts"
           }

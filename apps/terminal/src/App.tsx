@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from "react"
+import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowSquareOut, LockKey } from "@phosphor-icons/react"
 import { TerminalProvider, useTerminal, type LocaleCode } from "@/context/TerminalContext"
@@ -9,6 +9,62 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { BlurFade } from "@/components/magicui/blur-fade"
 import { TopCommandBar } from "@/components/TopCommandBar"
+
+interface WorkspaceErrorBoundaryProps {
+  readonly locale: LocaleCode
+  readonly resetKey: string
+  readonly children: ReactNode
+}
+
+interface WorkspaceErrorBoundaryState {
+  readonly hasError: boolean
+}
+
+class WorkspaceErrorBoundary extends Component<
+  WorkspaceErrorBoundaryProps,
+  WorkspaceErrorBoundaryState
+> {
+  override state: WorkspaceErrorBoundaryState = { hasError: false }
+
+  static getDerivedStateFromError(): WorkspaceErrorBoundaryState {
+    return { hasError: true }
+  }
+
+  override componentDidUpdate(prevProps: WorkspaceErrorBoundaryProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false })
+    }
+  }
+
+  override render() {
+    if (this.state.hasError) {
+      const isId = this.props.locale === "id"
+      return (
+        <Card className="mx-auto my-8 max-w-lg">
+          <CardContent className="space-y-3 p-6 text-center">
+            <div className="text-sm font-semibold text-foreground">
+              {isId ? "Gagal memuat modul workspace" : "Failed to load workspace module"}
+            </div>
+            <p className="text-xs text-[var(--ink-secondary)]">
+              {isId
+                ? "Versi terbaru terminal mungkin baru saja dirilis atau koneksi sempat terputus. Muat ulang halaman untuk mengambil aset terbaru."
+                : "A newer terminal build may have been deployed or the network dropped. Reload to fetch the latest bundle."}
+            </p>
+            <div className="flex justify-center gap-2">
+              <Button size="sm" variant="secondary" onClick={() => this.setState({ hasError: false })}>
+                {isId ? "Coba Lagi" : "Retry"}
+              </Button>
+              <Button size="sm" variant="phi" onClick={() => window.location.reload()}>
+                {isId ? "Muat Ulang" : "Reload"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )
+    }
+    return this.props.children
+  }
+}
 
 const CommandPalette = lazy(() =>
   import("@/components/CommandPalette").then((m) => ({ default: m.CommandPalette }))
@@ -57,6 +113,21 @@ function WorkspaceLoadingFallback({ locale }: { readonly locale: LocaleCode }) {
 function TerminalShell() {
   const { workspace, syncFromPreferences, locale, commandOpen, glossaryKey, provenance } =
     useTerminal()
+  const [mountCommand, setMountCommand] = useState(false)
+  const [mountGlossary, setMountGlossary] = useState(false)
+  const [mountProvenance, setMountProvenance] = useState(false)
+
+  useEffect(() => {
+    if (commandOpen && !mountCommand) setMountCommand(true)
+  }, [commandOpen, mountCommand])
+
+  useEffect(() => {
+    if (glossaryKey && !mountGlossary) setMountGlossary(true)
+  }, [glossaryKey, mountGlossary])
+
+  useEffect(() => {
+    if (provenance && !mountProvenance) setMountProvenance(true)
+  }, [provenance, mountProvenance])
 
   const bootstrapQuery = useQuery({
     queryKey: ["watch", "bootstrap"],
@@ -129,33 +200,39 @@ function TerminalShell() {
         />
 
         <main className="mx-auto max-w-[1680px] p-3 sm:p-4">
-          <Suspense fallback={<WorkspaceLoadingFallback locale={locale} />}>
-            <BlurFade key={workspace}>
-              {workspace === "IMPACT" && <ImpactWorkspace />}
-              {workspace === "MACRO" && <MacroWorkspace />}
-              {workspace === "FLOW" && <FlowWorkspace />}
-              {workspace === "INTEL" && <IntelWorkspace />}
-              {workspace === "RESEARCH" && <ResearchWorkspace />}
-              {workspace === "AUDIT" && <AuditWorkspace />}
-            </BlurFade>
-          </Suspense>
+          {bootstrapQuery.isPending ? (
+            <WorkspaceLoadingFallback locale={locale} />
+          ) : (
+            <WorkspaceErrorBoundary locale={locale} resetKey={workspace}>
+              <Suspense fallback={<WorkspaceLoadingFallback locale={locale} />}>
+                <BlurFade key={workspace}>
+                  {workspace === "IMPACT" && <ImpactWorkspace />}
+                  {workspace === "MACRO" && <MacroWorkspace />}
+                  {workspace === "FLOW" && <FlowWorkspace />}
+                  {workspace === "INTEL" && <IntelWorkspace />}
+                  {workspace === "RESEARCH" && <ResearchWorkspace />}
+                  {workspace === "AUDIT" && <AuditWorkspace />}
+                </BlurFade>
+              </Suspense>
+            </WorkspaceErrorBoundary>
+          )}
         </main>
 
         <footer className="mx-auto mt-6 max-w-[1680px] border-t border-border px-4 py-4 text-[11px] text-[var(--ink-muted)]">
           ΦARK WATCH · Glass-Box Macro &amp; Institutional Flow Intelligence · EOD-First · Educational &amp; analytical tool only, not financial advice.
         </footer>
 
-        {commandOpen && (
+        {(commandOpen || mountCommand) && (
           <Suspense fallback={null}>
             <CommandPalette assets={impactAssets} />
           </Suspense>
         )}
-        {glossaryKey && (
+        {(glossaryKey || mountGlossary) && (
           <Suspense fallback={null}>
             <GlossaryModal />
           </Suspense>
         )}
-        {provenance && (
+        {(provenance || mountProvenance) && (
           <Suspense fallback={null}>
             <ProvenanceDrawer />
           </Suspense>
