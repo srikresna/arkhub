@@ -17,6 +17,7 @@ import {
   getWatchMacro,
   getWatchNewsIntel,
   getWatchPillarLineage,
+  getWatchResearch,
   getWatchSeriesHistory,
   upsertUserWatchPreferences
 } from "../services/watchRead"
@@ -146,6 +147,15 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
       Effect.gen(function* () {
         yield* resolveAuthContext(request.headers)
         return yield* getWatchAudit()
+      }),
+      set
+    )
+  )
+  .get("/research", ({ request, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        yield* resolveAuthContext(request.headers)
+        return yield* getWatchResearch()
       }),
       set
     )

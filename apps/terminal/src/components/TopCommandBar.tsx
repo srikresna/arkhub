@@ -1,6 +1,7 @@
 import { useState } from "react"
 import {
   ArrowSquareOut,
+  BookBookmark,
   Broadcast,
   ChartLineUp,
   Clock,
@@ -76,6 +77,14 @@ const WORKSPACES: readonly {
     descId: "Radar sentimen berita & kalender ekonomi",
     descEn: "News sentiment radar & economic calendar",
     icon: Newspaper
+  },
+  {
+    id: "RESEARCH",
+    labelId: "RESEARCH",
+    labelEn: "RESEARCH",
+    descId: "Wiki riset, rumus bobot, bukti backtest PIT & log keputusan",
+    descEn: "Research wiki, model weights, PIT backtests & decision register",
+    icon: BookBookmark
   },
   {
     id: "AUDIT",

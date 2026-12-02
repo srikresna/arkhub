@@ -5,6 +5,7 @@ import type {
   WatchUiMode,
   WatchUserPreferencesDto
 } from "@phark/shared"
+import type { WatchResearchResponse } from "@/workspaces/research/researchTypes"
 
 export class ApiError extends Error {
   readonly status: number
@@ -258,6 +259,7 @@ export const watchApi = {
       `/api/watch/news?limit=${limit}${asset ? `&asset=${encodeURIComponent(asset)}` : ""}`
     ),
   audit: () => fetchJson<WatchAuditResponse>("/api/watch/audit"),
+  research: () => fetchJson<WatchResearchResponse>("/api/watch/research"),
   updatePreferences: (patch: {
     readonly watchlist?: readonly string[]
     readonly uiMode?: WatchUiMode

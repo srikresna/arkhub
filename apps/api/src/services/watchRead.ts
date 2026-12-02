@@ -691,3 +691,35 @@ export function getWatchAudit() {
     }
   }).pipe(Effect.withSpan("watch.getAudit"))
 }
+
+export function getWatchResearch() {
+  return Effect.gen(function* () {
+    const dbService = yield* DbService
+    const snaps = yield* dbService.query(
+      (db) =>
+        db
+          .select()
+          .from(watchSnapshots)
+          .where(
+            inArray(watchSnapshots.key, [
+              "research:models",
+              "research:calibration",
+              "research:governance"
+            ])
+          ),
+      "researchSnapshots"
+    )
+    const byKey = Object.fromEntries(snaps.map((s) => [s.key, s]))
+    return {
+      models: byKey["research:models"]?.payloadJson ?? null,
+      calibration: byKey["research:calibration"]?.payloadJson ?? null,
+      governance: byKey["research:governance"]?.payloadJson ?? null,
+      asOfUtc:
+        byKey["research:models"]?.asOfUtc ??
+        byKey["research:calibration"]?.asOfUtc ??
+        byKey["research:governance"]?.asOfUtc ??
+        null,
+      glossary: WATCH_GLOSSARY
+    }
+  }).pipe(Effect.withSpan("watch.getResearch"))
+}

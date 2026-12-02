@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { WatchTimezone, WatchUiMode, WatchUserPreferencesDto } from "@phark/shared"
 import { watchApi } from "@/lib/api"
 
-export type WorkspaceId = "IMPACT" | "MACRO" | "FLOW" | "INTEL" | "AUDIT"
+export type WorkspaceId = "IMPACT" | "MACRO" | "FLOW" | "INTEL" | "RESEARCH" | "AUDIT"
 export type LocaleCode = "id" | "en"
 export type ProvenanceTarget =
   | { readonly kind: "pillar"; readonly block: string }

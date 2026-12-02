@@ -16,6 +16,7 @@ import { ImpactWorkspace } from "@/workspaces/ImpactWorkspace"
 import { MacroWorkspace } from "@/workspaces/MacroWorkspace"
 import { FlowWorkspace } from "@/workspaces/FlowWorkspace"
 import { IntelWorkspace } from "@/workspaces/IntelWorkspace"
+import { ResearchWorkspace } from "@/workspaces/ResearchWorkspace"
 import { AuditWorkspace } from "@/workspaces/AuditWorkspace"
 
 function TerminalShell() {
@@ -97,6 +98,7 @@ function TerminalShell() {
             {workspace === "MACRO" && <MacroWorkspace />}
             {workspace === "FLOW" && <FlowWorkspace />}
             {workspace === "INTEL" && <IntelWorkspace />}
+            {workspace === "RESEARCH" && <ResearchWorkspace />}
             {workspace === "AUDIT" && <AuditWorkspace />}
           </BlurFade>
         </main>

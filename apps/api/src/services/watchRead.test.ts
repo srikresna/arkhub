@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { roundPrice } from "./watchRead"
+import { getWatchResearch, roundPrice } from "./watchRead"
 import { getWatchGlossaryList, WATCH_GLOSSARY } from "@phark/shared"
 import {
   buildMasterMacroConclusion,
@@ -11,6 +11,12 @@ describe("watchRead domain helpers", () => {
     expect(roundPrice(1.0885432, 1.0885)).toBe(1.08854)
     expect(roundPrice(3640.126, 3640.0)).toBe(3640.13)
     expect(roundPrice(159.5614, 159.56)).toBe(159.561)
+  })
+
+  test("exposes getWatchResearch Effect factory", () => {
+    expect(typeof getWatchResearch).toBe("function")
+    const eff = getWatchResearch()
+    expect(eff).toBeDefined()
   })
 })
 

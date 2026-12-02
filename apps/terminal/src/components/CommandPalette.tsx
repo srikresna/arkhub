@@ -16,6 +16,7 @@ const WORKSPACES: readonly { readonly id: WorkspaceId; readonly label: string }[
   { id: "MACRO", label: "MACRO — 6-Chapter Top-Down Macro Intelligence" },
   { id: "FLOW", label: "FLOW — COT, CME Futures, FINRA, ETF, Crypto & Insider" },
   { id: "INTEL", label: "INTEL — AI News Sentiment Radar & Macro Calendar" },
+  { id: "RESEARCH", label: "RESEARCH — Glass-Box Wiki, Model Registry, PIT Backtest & Decisions" },
   { id: "AUDIT", label: "AUDIT — CQRS Pipeline Health & System Alerts" }
 ]
 
