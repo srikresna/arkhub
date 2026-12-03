@@ -567,51 +567,76 @@ export function getWatchFlowDomain(
     }
     const summaryKey = summaryKeyMap[domain]
 
-    const entities = yield* dbService.query(
+    const summaryRows = summaryKey
+      ? yield* dbService.query(
+          (db) => db.select().from(watchSnapshots).where(eq(watchSnapshots.key, summaryKey)),
+          "flowSummarySnap"
+        )
+      : []
+
+    const rankedFinraSymbols: string[] = []
+    if (domain === "finra") {
+      const payload = summaryRows[0]?.payloadJson as { readonly rows?: readonly unknown[] } | null | undefined
+      const rows = Array.isArray(payload?.rows) ? payload.rows : []
+      const seen = new Set<string>()
+      for (const item of rows) {
+        if (item && typeof item === "object") {
+          const sym = (item as { readonly symbol?: unknown }).symbol
+          if (typeof sym === "string" && sym.trim() && !seen.has(sym)) {
+            seen.add(sym)
+            rankedFinraSymbols.push(sym)
+          }
+        }
+      }
+    }
+
+    const useRankedFinra = domain === "finra" && rankedFinraSymbols.length > 0
+    const availableEntities = useRankedFinra
+      ? entityKey && !rankedFinraSymbols.includes(entityKey)
+        ? [entityKey, ...rankedFinraSymbols]
+        : rankedFinraSymbols
+      : (
+          yield* dbService.query(
+            (db) =>
+              db
+                .selectDistinct({ entityKey: watchDomainRaw.entityKey })
+                .from(watchDomainRaw)
+                .where(eq(watchDomainRaw.domain, domain))
+                .orderBy(asc(watchDomainRaw.entityKey)),
+            "flowDomainEntities"
+          )
+        ).map((e) => e.entityKey)
+
+    const effectiveEntity =
+      entityKey ||
+      (useRankedFinra
+        ? rankedFinraSymbols[0]
+        : domain === "cot" && availableEntities.length > 0
+          ? availableEntities[0]
+          : undefined)
+
+    const rawRows = yield* dbService.query(
       (db) =>
         db
-          .selectDistinct({ entityKey: watchDomainRaw.entityKey })
+          .select()
           .from(watchDomainRaw)
-          .where(eq(watchDomainRaw.domain, domain))
-          .orderBy(asc(watchDomainRaw.entityKey)),
-      "flowDomainEntities"
-    )
-    const effectiveEntity =
-      entityKey || (domain === "cot" && entities.length > 0 ? entities[0].entityKey : undefined)
-
-    const [summaryRows, rawRows] = yield* Effect.all(
-      [
-        summaryKey
-          ? dbService.query(
-              (db) => db.select().from(watchSnapshots).where(eq(watchSnapshots.key, summaryKey)),
-              "flowSummarySnap"
-            )
-          : Effect.succeed([]),
-        dbService.query(
-          (db) =>
-            db
-              .select()
-              .from(watchDomainRaw)
-              .where(
-                effectiveEntity
-                  ? and(
-                      eq(watchDomainRaw.domain, domain),
-                      eq(watchDomainRaw.entityKey, effectiveEntity)
-                    )
-                  : eq(watchDomainRaw.domain, domain)
-              )
-              .orderBy(desc(watchDomainRaw.recordTs), asc(watchDomainRaw.subKey))
-              .limit(safeLimit),
-          "flowDomainRawRows"
-        )
-      ],
-      { concurrency: "unbounded" }
+          .where(
+            effectiveEntity
+              ? and(
+                  eq(watchDomainRaw.domain, domain),
+                  eq(watchDomainRaw.entityKey, effectiveEntity)
+                )
+              : eq(watchDomainRaw.domain, domain)
+          )
+          .orderBy(desc(watchDomainRaw.recordTs), asc(watchDomainRaw.subKey))
+          .limit(safeLimit),
+      "flowDomainRawRows"
     )
 
     return {
       domain,
       entityKey: effectiveEntity ?? null,
-      availableEntities: entities.map((e) => e.entityKey),
+      availableEntities,
       summary: summaryRows[0]?.payloadJson ?? null,
       summaryAsOfUtc: summaryRows[0]?.asOfUtc ?? null,
       rawCount: rawRows.length,
