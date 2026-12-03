@@ -15,9 +15,9 @@ Tracks 13-week dollar liquidity impulse via Fed Net Liquidity (WALCL − TGA −
 
 ## Formula & Specification
 
-```text
-0.60·z(Δ13w(WALCL − TGA − RRP×1000), 260w) + 0.40·z(Δ13w(WRESBAL), 260w)
-```
+$$
+0.60\cdot z(\Delta 13w(WALCL - TGA - RRP\times 1000), 260w) + 0.40\cdot z(\Delta 13w(WRESBAL), 260w)
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Positive Net Liquidity and Reserve impulses fuel BTC, ETH, and high-beta equitie
 
 - Lopez-Salido & Vissing-Jorgensen (2023/2025, Federal Reserve Board / NBER, SSRN 4371999)
 - Vissing-Jorgensen (2025, FRBSF: Fluctuations in the Treasury General Account)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

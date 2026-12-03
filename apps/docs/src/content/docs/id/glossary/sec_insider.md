@@ -32,6 +32,10 @@ Cluster buying lintas eksekutif memperkuat keyakinan fundamental; rasio beli/jua
 - Lakonishok & Lee (2001, Review of Financial Studies)
 - Cohen, Malloy & Pomorski (2012, Journal of Finance: Decoding Inside Information)
 
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+
 ---
 
 [← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)

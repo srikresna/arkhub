@@ -15,9 +15,9 @@ Tracks 10Y TIPS real-yield pressure across both 60-day rate-of-change and struct
 
 ## Formula & Specification
 
-```text
-0.40·−z(Δ60d(DFII10), 1260d) + 0.30·−z(DFII10, 1260d) + 0.30·−z(Δ60d(ACMTP10), 1260d)
-```
+$$
+0.40\cdot -z(\Delta 60d(DFII10), 1260d) + 0.30\cdot -z(DFII10, 1260d) + 0.30\cdot -z(\Delta 60d(ACMTP10), 1260d)
+$$
 
 ## Analytical Foundation
 
@@ -32,6 +32,11 @@ Surging real yields and term premia are the #1 headwind for gold, silver, Nasdaq
 - Ilmanen, Maloney & Ross (2014, AQR / JPM 40(3))
 - Adrian, Crump & Moench (2013, Journal of Financial Economics 110(1))
 - Erb & Harvey (2013, Financial Analysts Journal)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_c`](/glossary/pillar_c/)
 
 ---
 

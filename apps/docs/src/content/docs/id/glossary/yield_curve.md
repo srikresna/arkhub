@@ -15,9 +15,9 @@ Struktur imbal hasil obligasi pemerintah AS dari tenor sangat pendek (EFFR, 1.5M
 
 ## Formula & Spesifikasi
 
-```text
-Nominal(t) ≈ Real_TIPS(t) + Breakeven(t) = Expected_Rate_Path(t) + ACM_Term_Premium(t)
-```
+$$
+Nominal(t) \approx  Real\_TIPS(t) + Breakeven(t) = Expected\_Rate_Path(t) + ACM\_Term_Premium(t)
+$$
 
 ## Landasan Analitik
 
@@ -32,6 +32,11 @@ Bear steepening (tenor 10Y–30Y naik lebih cepat dari 2Y) menekan durasi, emas,
 - Fisher (1930) Nominal-Real Decomposition
 - Engstrom & Sharpe (2019, Financial Analysts Journal 75(4))
 - Adrian, Crump & Moench (2013, JFE: NY Fed ACM Term Premia)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

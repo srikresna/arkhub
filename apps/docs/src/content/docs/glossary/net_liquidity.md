@@ -15,9 +15,9 @@ Effective dollar liquidity ($B) circulating in financial markets after subtracti
 
 ## Formula & Specification
 
-```text
-NetLiq($B) = WALCL($M)/1000 − TGA($M)/1000 − RRP($B) · Pilar E: Δ13w z-score (260w)
-```
+$$
+NetLiq(\$1) = WALCL(\$1)/1000 - TGA(\$1)/1000 - RRP(\$1) \quad \cdot \quad Pillar E: \Delta 13w z-score (260w)
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Positive 13-week Net Liquidity impulses strongly lift BTC, ETH, and Nasdaq; shar
 
 - Federal Reserve Statistical Release H.4.1 (Factors Affecting Reserve Balances)
 - Lopez-Salido & Vissing-Jorgensen (2023/2025, Federal Reserve Board / NBER)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

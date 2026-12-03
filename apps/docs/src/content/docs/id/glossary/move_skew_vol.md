@@ -15,9 +15,9 @@ Memantau volatilitas tersirat pasar obligasi US Treasury (MOVE), premi asuransi 
 
 ## Formula & Spesifikasi
 
-```text
-MOVE = Opsi Treasury 2Y/5Y/10Y/30Y (bp) · SKEW > 145 = Tail Hedging Berat · VXN/VIX = Premi Vol Tech
-```
+$$
+MOVE = 2Y/5Y/10Y/30Y Treasury Options (bp) \quad \cdot \quad SKEW > 145 = Heavy Tail Hedging \quad \cdot \quad VXN/VIX = Tech Vol Premium
+$$
 
 ## Landasan Analitik
 
@@ -32,6 +32,11 @@ Lonjakan MOVE adalah peringatan stres likuiditas obligasi bagi XAUUSD, ES1, NQ1,
 - ICE BofA MOVE Index Methodology
 - CBOE SKEW Index Whitepaper (2011)
 - CBOE Cross-Asset Volatility Indices (VXN, GVZ, OVX)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

@@ -64,7 +64,7 @@ export function CalibrationMatrix({ rows, lang }: CalibrationMatrixProps) {
             data-active={group === g ? "true" : "false"}
             onClick={() => setGroup(g)}
           >
-            {g === "ALL" ? (lang === "en" ? "All (14)" : "Semua (14)") : g}
+            {g === "ALL" ? (lang === "en" ? `All (${rows.length})` : `Semua (${rows.length})`) : g}
           </button>
         ))}
       </div>
@@ -76,11 +76,11 @@ export function CalibrationMatrix({ rows, lang }: CalibrationMatrixProps) {
               <th>{lang === "en" ? "Asset" : "Aset"}</th>
               <th>{lang === "en" ? "Group" : "Grup"}</th>
               <th>{lang === "en" ? "Status" : "Status"}</th>
-              <th>n</th>
+              <th title={lang === "en" ? "Number of historical signal observations" : "Jumlah observasi sinyal historis"}>n</th>
               <th>{lang === "en" ? "20d Sharpe (Before → After)" : "Sharpe 20d (Sebelum → Sesudah)"}</th>
               <th>{lang === "en" ? "20d IC" : "IC 20d"}</th>
-              <th>HAC p</th>
-              <th>{lang === "en" ? "MaxDD" : "MaxDD"}</th>
+              <th title={lang === "en" ? "Newey-West autocorrelation & heteroskedasticity-adjusted p-value" : "Nilai-p Newey-West HAC (tahan autokorelasi & heteroskedastisitas)"}>HAC p</th>
+              <th title={lang === "en" ? "Maximum historical peak-to-trough drawdown" : "Penurunan maksimum dari puncak ke lembah historis"}>{lang === "en" ? "MaxDD" : "MaxDD"}</th>
               <th>{lang === "en" ? "Note" : "Catatan"}</th>
             </tr>
           </thead>

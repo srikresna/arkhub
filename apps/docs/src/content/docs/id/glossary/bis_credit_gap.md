@@ -15,9 +15,9 @@ Selisih antara rasio total kredit sektor swasta non-finansial terhadap PDB AS di
 
 ## Formula & Spesifikasi
 
-```text
-Credit_Gap_t = (Private_Credit / GDP)_t − Trend_HP(λ=400,000)_t (pp) · Basel III Alarm ≥ +10 pp
-```
+$$
+Credit\_Gap_t = (Private\_Credit / GDP)_t - Trend\_HP(\lambda =400,000)_t (pp) \quad \cdot \quad Basel III Alarm \ge  +10 pp
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Gap ≥ +10 pp menandakan risiko kerapuhan leverage sistemik jangka panjang; gap
 
 - Drehmann, Borio & Tsatsaronis (2011, BIS Working Paper No. 355)
 - BIS Credit-to-GDP Gaps Official Statistics (WS_CREDIT_GAP)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

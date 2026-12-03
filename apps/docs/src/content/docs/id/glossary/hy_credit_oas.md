@@ -15,9 +15,9 @@ Selisih imbal hasil (Option-Adjusted Spread, dalam %) obligasi korporasi AS berp
 
 ## Formula & Spesifikasi
 
-```text
-HY_OAS = Yield_HY_Index − Treasury_Spot_Curve − Call_Option_Value
-```
+$$
+HY\_OAS = Yield\_HY_Index - Treasury\_Spot_Curve - Call\_Option_Value
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Spread sempit (< 3.5%) mencerminkan selera risiko korporasi sehat; pelebaran cep
 
 - ICE BofA US High Yield Index OAS Methodology (FRED:BAMLH0A0HYM2)
 - Gilchrist & Zakrajšek (2012, American Economic Review: Credit Spreads and Business Cycle Fluctuations)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

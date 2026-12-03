@@ -15,9 +15,9 @@ Comprehensive US corporate bond market functioning index (0 to 1 scale) integrat
 
 ## Formula & Specification
 
-```text
-CMDI ∈ [0, 1] · Pilar F: 35% × −z(EODHD:CMDI, 520w / 10y)
-```
+$$
+CMDI \in  [0, 1] \quad \cdot \quad Pillar F: 35\% \times  -z(EODHD:CMDI, 520w / 10y)
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ Low CMDI (< 0.25) confirms healthy corporate funding pipelines; surges above 0.4
 ## References
 
 - Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

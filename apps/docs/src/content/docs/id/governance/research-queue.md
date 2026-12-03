@@ -23,7 +23,7 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-05) yang melacak hipote
 
 **Kriteria Kelulusan:** Driver lolos BH-FDR < 0,05 pada jendela ≥ 6 bulan dengan konsistensi tanda pada D=0 dan D+1 serta ΔSharpe ablasi ≥ 0.
 
-**Laporan Studi PIT Lengkap:** [Baca Studi RQ-01](/backtest/studies/rq01a-fx-long-history/)
+**Laporan Studi PIT Lengkap:** [Baca Studi RQ-01](/id/backtest/studies/rq01a-fx-long-history/)
 
 ### RQ-02: Model Rezim Struktural Khusus XAUUSD & XAGUSD (Pasca-2022)
 
@@ -37,7 +37,7 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-05) yang melacak hipote
 
 **Kriteria Kelulusan:** Meningkatkan XAUUSD 20d/60d PIT Sharpe di atas +0,40 dengan Newey-West hac_p < 0,05 tanpa merusak periode 1980–2021.
 
-**Laporan Studi PIT Lengkap:** [Baca Studi RQ-02](/backtest/studies/rq02-rq03-metals-crypto/)
+**Laporan Studi PIT Lengkap:** [Baca Studi RQ-02](/id/backtest/studies/rq02-rq03-metals-crypto/)
 
 ### RQ-03: Kontrol Drawdown Kripto (Layer Risiko PIT √252 · Target Vol 40% · Veto Pilar F + G3)
 
@@ -51,7 +51,7 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-05) yang melacak hipote
 
 **Kriteria Kelulusan:** MaxDD turun minimal 30% relatif (< 55%) dengan penurunan Sharpe < 0,10 dan tetap lulus D+1.
 
-**Laporan Studi PIT Lengkap:** [Baca Studi RQ-03](/backtest/studies/rq02-rq03-metals-crypto/)
+**Laporan Studi PIT Lengkap:** [Baca Studi RQ-03](/id/backtest/studies/rq02-rq03-metals-crypto/)
 
 ### RQ-04: Evaluasi Struktur Driver Khusus YM1 (Dow Jones 30)
 
@@ -65,7 +65,7 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-05) yang melacak hipote
 
 **Kriteria Kelulusan:** Memulihkan YM1 20d PIT Sharpe > +0,45 dengan hac_p < 0,05 dan IC positif tanpa mengembalikan bias always-long.
 
-**Laporan Studi PIT Lengkap:** [Baca Studi RQ-04](/backtest/studies/rq04-ym1-cyclical/)
+**Laporan Studi PIT Lengkap:** [Baca Studi RQ-04](/id/backtest/studies/rq04-ym1-cyclical/)
 
 ### RQ-05: Uji Out-of-Sample PIT Sinyal Pembanding HMM (Markov-Switching)
 
@@ -79,4 +79,4 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-05) yang melacak hipote
 
 **Kriteria Kelulusan:** Menghasilkan ΔSharpe OOS positif ≥ +0,10 atau pengurangan MaxDD ≥ 10% di atas Kompas Utama v2 lintas ≥ 3 aset utama.
 
-**Laporan Studi PIT Lengkap:** [Baca Studi RQ-05](/backtest/studies/rq05-hmm-regime/)
+**Laporan Studi PIT Lengkap:** [Baca Studi RQ-05](/id/backtest/studies/rq05-hmm-regime/)

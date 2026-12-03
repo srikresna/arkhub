@@ -15,9 +15,9 @@ Memisahkan komponen inflasi yang lambat berubah/membandel (Atlanta Sticky CPI & 
 
 ## Formula & Spesifikasi
 
-```text
-Sticky − Flexible Spread · Upstream Lead: Global Grains & PPI → Core Goods/Services CPI (1–3 bulan)
-```
+$$
+Sticky - Flexible Spread \quad \cdot \quad Upstream Lead: Global Grains \& PPI \to Core Goods/Services CPI (1-3 months)
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Sticky CPI & Median CPI yang bertahan jauh di atas 2–3% mencegah The Fed meman
 
 - Bryan & Meyer (2010, Federal Reserve Bank of Atlanta: Are Some Prices in the CPI More Forward Looking than Others?)
 - Cleveland Fed Median CPI Methodology
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

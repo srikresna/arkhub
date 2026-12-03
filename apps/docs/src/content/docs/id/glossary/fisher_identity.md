@@ -15,9 +15,9 @@ Uji konsistensi matematis yang memverifikasi bahwa Yield Nominal 10Y (FRED:DGS10
 
 ## Formula & Spesifikasi
 
-```text
-Δ = DGS10 − (DFII10 + T10YIE) · Valid gate: |Δ| ≤ 0.25 pp
-```
+$$
+\Delta  = DGS10 - (DFII10 + T10YIE) \quad \cdot \quad Valid gate: |\Delta | \le  0.25 pp
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Kenaikan DGS10 yang didominasi DFII10 (real yield naik) bersifat negatif keras u
 
 - Irving Fisher (1930, The Theory of Interest)
 - D'Amico, Kim & Wei (2018, JFQA: Tips from TIPS: Inflation Risk & Liquidity Premia)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

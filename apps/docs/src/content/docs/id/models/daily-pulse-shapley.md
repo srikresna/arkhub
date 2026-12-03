@@ -7,6 +7,14 @@ description: "Daily Policy & Liquidity Pulse (shock Jarociński–Karadi, repo O
 
 Memantau kejutan kebijakan moneter harian (FedWatch Δ1d/Δ5d, ekspektasi 2Y murni DGS2 − ACMTP02, front-end 1Y−3M, dan klasifikasi shock harian Jarociński–Karadi) serta termometer harga pendanaan & cash-drain harian (SOFR−IORB, dispersi P99−P1, TGCR−BGCR, SRF, OFR DVP bilateral repo, PDFTR-USTET fails, MOVE, EUR/USD xccy, dan kalender settlement lelang Treasury 5 hari kerja).
 
+```mermaid
+flowchart LR
+  IN["Daily Market & Repo Inputs<br/>FedWatch, DGS2, ES1, SOFR-IORB, OFR DVP"] --> L1B["Layer 1B: Daily Pulse<br/>JK Shock (60d) + Repo Plumbing"]
+  IN --> D0["Layer 2B (D=0 Contemporaneous)<br/>Exact Shapley R2 (half-life 18d)"]
+  IN --> D15["Layer 2B (1-5D Persistent State)<br/>Fast Daily Bias (-100 to +100)"]
+  D0 -. "Strict Isolation:<br/>Never leaked to 1-5D" .-> D15
+```
+
 ### 1. Daily Policy Pulse & Klasifikasi Shock Jarociński–Karadi (60h)
 
 Memantau repricing kebijakan moneter harian tanpa mengubah bobot Kompas Utama v2: FedWatch `Δ1d` / `Δ5d`, ekspektasi 2Y murni (`DGS2 − ACMTP02`), kemiringan front-end (`1Y − 3M`), serta ko-gerakan terstandar 60 hari dari `ΔDGS2`, `ΔES1`, `ΔT10YIE`, dan `ΔDFII10` mengikuti Jarociński & Karadi (2020).

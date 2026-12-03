@@ -15,9 +15,9 @@ Tracks US Treasury implied bond volatility (ICE BofA MOVE), S&P 500 left-tail cr
 
 ## Formula & Specification
 
-```text
-MOVE = Opsi Treasury 2Y/5Y/10Y/30Y (bp) · SKEW > 145 = Tail Hedging Berat · VXN/VIX = Premi Vol Tech
-```
+$$
+MOVE = 2Y/5Y/10Y/30Y Treasury Options (bp) \quad \cdot \quad SKEW > 145 = Heavy Tail Hedging \quad \cdot \quad VXN/VIX = Tech Vol Premium
+$$
 
 ## Analytical Foundation
 
@@ -32,6 +32,11 @@ Surging MOVE signals collateral/rate-vol stress across gold, equities, and USDJP
 - ICE BofA MOVE Index Methodology
 - CBOE SKEW Index Whitepaper (2011)
 - CBOE Cross-Asset Volatility Indices (VXN, GVZ, OVX)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

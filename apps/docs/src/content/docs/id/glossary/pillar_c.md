@@ -15,9 +15,9 @@ Mengukur deviasi inflasi inti persisten terhadap mandat 2% The Fed menggunakan 3
 
 ## Formula & Spesifikasi
 
-```text
-0.40·−z(|CorePCE_YoY − 2%|, 60m) + 0.35·−z(|NYFED:MCT − 2%|, 60m) + 0.25·−z(|DallasTrim − 2%|, 60m)
-```
+$$
+0.40\cdot -z(|CorePCE\_YoY - 2\%|, 60m) + 0.35\cdot -z(|NYFED:MCT - 2\%|, 60m) + 0.25\cdot -z(|DallasTrim - 2\%|, 60m)
+$$
 
 ## Landasan Analitik
 
@@ -32,6 +32,11 @@ Inflasi persisten yang menjauh ke atas dari 2% memaksa kebijakan hawkish dan men
 - Almuzara, Audoly & Melcangi (2023, NY Fed Multivariate Core Trend)
 - Neville, Draaisma, Funnell, Harvey & Van Hemert (2021, Man AHL / JPM 47(8))
 - Dolmas & Koenig (Federal Reserve Bank of Dallas Trimmed Mean PCE)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

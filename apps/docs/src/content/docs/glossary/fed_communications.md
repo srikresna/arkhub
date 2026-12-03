@@ -15,9 +15,9 @@ Quantitative tone scores (−100 dovish/soft to +100 hawkish/tight) extracted fr
 
 ## Formula & Specification
 
-```text
-Tone ∈ [−100, +100] + Structural Bias ∈ {−1 Easing/Dovish, 0 Neutral, +1 Tightening/Hawkish}
-```
+$$
+Tone \in  [-100, +100] + Structural Bias \in  {-1 Easing/Dovish, 0 Neutral, +1 Tightening/Hawkish}
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Hawkish tone shifts lift 2Y yields and DXY; softer Beige Book and Minutes tone s
 
 - Federal Reserve Board Beige Book, SLOOS, SCOOS, FSR & FOMC Minutes
 - Hansen & McMahon (2016, Journal of International Economics)
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`earnings_heavy_week`](/glossary/earnings_heavy_week/)
 
 ---
 

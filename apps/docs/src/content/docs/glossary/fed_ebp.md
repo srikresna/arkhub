@@ -15,9 +15,9 @@ Pure risk-appetite component of US corporate bond spreads after stripping out ex
 
 ## Formula & Specification
 
-```text
-GZ_Spread = Expected_Default_Risk + EBP · Recession Warning: EBP ≥ +0.50 pp
-```
+$$
+GZ\_Spread = Expected\_Default_Risk + EBP \quad \cdot \quad Recession Warning: EBP \ge  +0.50 pp
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ EBP surging above +0.50 pp is a high-conviction credit contraction and risk-off 
 
 - Gilchrist & Zakrajšek (2012, American Economic Review 102(4): Credit Spreads and Business Cycle Fluctuations)
 - Favara et al. (2016, Federal Reserve FEDS Notes: Recession Risk and the Excess Bond Premium)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

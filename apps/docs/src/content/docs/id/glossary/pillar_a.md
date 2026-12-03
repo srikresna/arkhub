@@ -15,9 +15,9 @@ Mengukur seberapa restriktif suku bunga riil The Fed dibanding suku bunga natura
 
 ## Formula & Spesifikasi
 
-```text
-0.45·−z((DFF − EXPINF_1Y) − HLW_RSTAR, 1260d) + 0.35·−z(Δ60d(DGS2), 1260d) + 0.20·z(T10Y3M, 1260d)
-```
+$$
+0.45\cdot -z((DFF - EXPINF\_1Y) - HLW\_RSTAR, 1260d) + 0.35\cdot -z(\Delta 60d(DGS2), 1260d) + 0.20\cdot z(T10Y3M, 1260d)
+$$
 
 ## Landasan Analitik
 
@@ -32,6 +32,11 @@ Gap (r − r*) tinggi dan lonjakan cepat DGS2 menekan saham durasi, emas, dan kr
 - Holston, Laubach & Williams (2017; 2023, NY Fed Staff Report No. 1063)
 - Engstrom & Sharpe (2019, FAJ 75(4); 2022 FEDS Notes)
 - Estrella & Mishkin (1998, Review of Economics and Statistics)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_b`](/id/glossary/pillar_b/) · [`pillar_c`](/id/glossary/pillar_c/)
 
 ---
 

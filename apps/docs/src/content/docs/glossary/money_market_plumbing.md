@@ -16,7 +16,7 @@ Monitors overnight liquidity friction at the core of the US financial system via
 ## Formula & Specification
 
 ```text
-Stress Signal: SOFR − IORB ≥ +10 bp · SOFR mendekati plafon DPCREDIT (≥ −10 bp) · atau SRF Take-Up ≥ $5B
+Stress Signal: SOFR − IORB ≥ +10 bp · SOFR near DPCREDIT ceiling (≥ −10 bp) · or SRF Take-Up ≥ $5B
 ```
 
 ## Analytical Foundation
@@ -31,6 +31,11 @@ Sudden SOFR−IORB spikes or SRF take-up surges trigger rapid cross-asset de-lev
 
 - NY Fed Reference Rate Distributions & Repo Market Analytics
 - Lopez-Salido & Vissing-Jorgensen (2023, Federal Reserve Board)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

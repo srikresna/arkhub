@@ -15,9 +15,9 @@ Per-strike CME options Open Interest concentration (Call Wall, Put Wall), front-
 
 ## Formula & Specification
 
-```text
-PCR = Put_OI / Call_OI · MaxPain = argmin_K [Σ Call_OI·max(0, K−S) + Σ Put_OI·max(0, S−K)]
-```
+$$
+PCR = Put\_OI / Call\_OI \quad \cdot \quad MaxPain = argmin\_K [\Sigma  Call\_OI\cdot max(0, K-S) + \Sigma  Put\_OI\cdot max(0, S-K)]
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Call Walls act as natural hedging resistance and Put Walls as support cushions; 
 
 - CME Group Options Settlements & Clearing OI Framework
 - Ni, Pearson & Poteshman (2005, JFE: Stock Price Clustering on Option Expiration Dates)
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`futures_flow`](/glossary/futures_flow/) · [`cvol_surface`](/glossary/cvol_surface/)
 
 ---
 

@@ -15,9 +15,9 @@ Tracks net percentage of US banks tightening C&I lending standards (SLOOS DRTSCI
 
 ## Formula & Specification
 
-```text
-SLOOS = %Tightening − %Easing · H.8 YoY = (TOTBKCR_t / TOTBKCR_{t−52w} − 1) × 100%
-```
+$$
+SLOOS = \%Tightening - \%Easing \quad \cdot \quad H.8 YoY = (TOTBKCR_t / TOTBKCR_{t-52w} - 1) \times  100\%
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ SLOOS tightening above +20% with slowing H.8 loan growth pressures cyclicals and
 
 - Lown & Morgan (2006, Journal of Money, Credit and Banking: The Credit Cycle and the Business Cycle)
 - Federal Reserve H.8 Assets and Liabilities of Commercial Banks
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

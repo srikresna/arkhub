@@ -15,9 +15,9 @@ Matriks 4 kuadran arus modal harian dari CME Final Volume & Open Interest (VOI) 
 
 ## Formula & Spesifikasi
 
-```text
-ΔP>0 & ΔOI>0 = New Longs · ΔP>0 & ΔOI<0 = Short Covering · ΔP<0 & ΔOI>0 = New Shorts · ΔP<0 & ΔOI<0 = Long Liq
-```
+$$
+\Delta P>0 \& \Delta OI>0 = New Longs \quad \cdot \quad \Delta P>0 \& \Delta OI<0 = Short Covering \quad \cdot \quad \Delta P<0 \& \Delta OI>0 = New Shorts \quad \cdot \quad \Delta P<0 \& \Delta OI<0 = Long Liq
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,11 @@ Tren paling sehat terjadi saat harga dan Final OI naik bersamaan; reli dengan OI
 ## Referensi
 
 - CME Group Daily Volume & Open Interest (VOI) Clearing Standard
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Istilah Glosarium Terkait**: [`cvol_surface`](/id/glossary/cvol_surface/) · [`cme_options_walls`](/id/glossary/cme_options_walls/)
 
 ---
 

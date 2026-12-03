@@ -197,7 +197,7 @@
     "titleEn": "Fed Net Liquidity (WALCL − TGA − ON RRP)",
     "plainId": "Jumlah likuiditas dolar bersih (dalam miliar USD) yang efektif beredar di sistem perbankan & pasar modal setelah mengeluarkan saldo kas Departemen Keuangan (TGA) dan dana parkir fasilitas Reverse Repo (ON RRP) dari total aset neraca The Fed (WALCL).",
     "plainEn": "Effective dollar liquidity ($B) circulating in financial markets after subtracting the Treasury General Account (TGA) and Overnight Reverse Repo (ON RRP) balances from Federal Reserve total assets (WALCL).",
-    "formula": "NetLiq($B) = WALCL($M)/1000 − TGA($M)/1000 − RRP($B) · Pilar E: Δ13w z-score (260w)"
+    "formula": "NetLiq($B) = WALCL($M)/1000 − TGA($M)/1000 − RRP($B) · Pillar E: Δ13w z-score (260w)"
   },
   {
     "key": "us10y_nominal",
@@ -217,7 +217,7 @@
     "titleEn": "US 10Y Real Yield: TIPS (FRED:DFII10)",
     "plainId": "Imbal hasil riil obligasi pemerintah AS yang dilindungi inflasi (Treasury Inflation-Protected Securities / TIPS) tenor 10 tahun, mengukur imbal hasil bebas risiko bersih di atas inflasi CPI.",
     "plainEn": "10-year US Treasury Inflation-Protected Security (TIPS) real yield measuring risk-free purchasing-power return above CPI inflation.",
-    "formula": "DFII10 ≈ DGS10 − T10YIE · Pilar B: 40% −z(Δ60d DFII10) + 30% −z(DFII10) + 30% −z(Δ60d ACMTP10)"
+    "formula": "DFII10 ≈ DGS10 − T10YIE · Pillar B: 40% −z(Δ60d DFII10) + 30% −z(DFII10) + 30% −z(Δ60d ACMTP10)"
   },
   {
     "key": "hy_credit_oas",
@@ -257,7 +257,7 @@
     "titleEn": "NY Fed Corporate Market Distress Index (CMDI)",
     "plainId": "Indeks stres menyeluruh pasar obligasi korporasi AS (skala 0 s.d. 1) yang menggabungkan kondisi pasar primer (penerbitan baru) dan pasar sekunder (spread, likuiditas, dislokasi harga) untuk segmen Market, Investment Grade (IG), dan High Yield (HY).",
     "plainEn": "Comprehensive US corporate bond market functioning index (0 to 1 scale) integrating primary-market issuance and secondary-market spreads, liquidity, and pricing dislocations across headline Market, Investment Grade (IG), and High Yield (HY).",
-    "formula": "CMDI ∈ [0, 1] · Pilar F: 35% × −z(EODHD:CMDI, 520w / 10y)"
+    "formula": "CMDI ∈ [0, 1] · Pillar F: 35% × −z(EODHD:CMDI, 520w / 10y)"
   },
   {
     "key": "curve_factors",
@@ -377,7 +377,7 @@
     "titleEn": "CME CVOL Surface (ATM Vol · Skew · UpVar/DnVar · Convexity)",
     "plainId": "Indeks volatilitas tersirat 30-hari resmi CME Group pada opsi futures Treasury, Logam, Energi, dan FX yang memecah total varians menjadi sisi atas (UpVar), sisi bawah (DnVar), kemiringan (Skew), dan kelengkungan ekor (Convexity).",
     "plainEn": "Official CME Group 30-day implied volatility indices across Rates, Metals, Energy, and FX options decomposing total variance into Upside Variance (UpVar), Downside Variance (DnVar), Skew, and tail Convexity.",
-    "formula": "Skew = UpVar − DnVar · Convexity = CVOL / ATM (>1.0 = premi ekor gemuk / fat tails)"
+    "formula": "Skew = UpVar − DnVar · Convexity = CVOL / ATM (>1.0 = fat tails)"
   },
   {
     "key": "cme_options_walls",
@@ -407,7 +407,7 @@
     "titleEn": "Mega-Cap Earnings Heavy-Week Radar (SPX / NDX Weight)",
     "plainId": "Pengukur persentase bobot kapitalisasi indeks S&P 500 dan Nasdaq 100 yang merilis laporan keuangan kuartalan dalam pekan yang sama.",
     "plainEn": "Tracks the aggregate capitalization weight percentage of S&P 500 and Nasdaq 100 heavyweights reporting quarterly earnings in each calendar week.",
-    "formula": "Share_Week = Σ Weight_i (untuk emiten heavyweight yang rilis Senin–Minggu) · Heavy ≥ 15.0 pp"
+    "formula": "Share_Week = Σ Weight_i (heavyweight constituents reporting Mon–Sun) · Heavy ≥ 15.0 pp"
   },
   {
     "key": "soma_agency_ops",
@@ -457,7 +457,7 @@
     "titleEn": "US Money-Market Plumbing & Funding Spreads",
     "plainId": "Memantau gesekan likuiditas harian di jantung sistem keuangan AS melalui spread antar suku bunga overnight (SOFR−IORB, EFFR−SOFR, OBFR−EFFR, TGCR−BGCR), saldo Commercial Paper (COMPOUT), suku bunga plafon Discount Window (Primary Credit Rate DPCREDIT), dan penggunaan NY Fed Standing Repo Facility (SRF).",
     "plainEn": "Monitors overnight liquidity friction at the core of the US financial system via reference-rate spreads (SOFR−IORB, EFFR−SOFR, OBFR−EFFR, TGCR−BGCR), Commercial Paper outstanding, Discount Window Primary Credit Rate (DPCREDIT ceiling), and NY Fed Standing Repo Facility (SRF) take-up.",
-    "formula": "Stress Signal: SOFR − IORB ≥ +10 bp · SOFR mendekati plafon DPCREDIT (≥ −10 bp) · atau SRF Take-Up ≥ $5B"
+    "formula": "Stress Signal: SOFR − IORB ≥ +10 bp · SOFR near DPCREDIT ceiling (≥ −10 bp) · or SRF Take-Up ≥ $5B"
   },
   {
     "key": "bank_credit_sloos",
@@ -477,7 +477,7 @@
     "titleEn": "Inflation Pipeline & Sticky vs Flexible CPI Decomposition",
     "plainId": "Memisahkan komponen inflasi yang lambat berubah/membandel (Atlanta Sticky CPI & Cleveland Median CPI) dari komponen cepat berfluktuasi (Flexible CPI), serta melacak tekanan hulu di tingkat produsen (PPI Final Demand) dan komoditas pangan global (Jagung & Gandum).",
     "plainEn": "Separates persistent slow-moving prices (Atlanta Sticky CPI & Cleveland Median CPI) from volatile components (Flexible CPI), alongside upstream producer prices (PPI) and global grain costs.",
-    "formula": "Sticky − Flexible Spread · Upstream Lead: Global Grains & PPI → Core Goods/Services CPI (1–3 bulan)"
+    "formula": "Sticky − Flexible Spread · Upstream Lead: Global Grains & PPI → Core Goods/Services CPI (1–3 months)"
   },
   {
     "key": "g4_global_liquidity",
@@ -507,7 +507,7 @@
     "titleEn": "Federal Reserve FCI-G (Financial Conditions Impulse on Growth)",
     "plainId": "Indeks resmi Federal Reserve Board yang mengukur secara langsung berapa poin persentase (pp) kondisi pasar keuangan saat ini mendorong atau mengerem pertumbuhan PDB riil AS selama 1 tahun ke depan (jendela 3-tahun & 1-tahun).",
     "plainEn": "Official Federal Reserve Board index translating changes across 7 financial variables directly into expected percentage-point headwinds (+) or tailwinds (−) to US real GDP growth over the next year.",
-    "formula": "FCI-G > 0 = Kondisi Keuangan Mengerem PDB (Headwind, pp) · FCI-G < 0 = Mendorong PDB (Tailwind, pp)"
+    "formula": "FCI-G > 0 = Financial Conditions Drag GDP (Headwind, pp) · FCI-G < 0 = Boost GDP (Tailwind, pp)"
   },
   {
     "key": "move_skew_vol",
@@ -517,7 +517,7 @@
     "titleEn": "ICE BofA MOVE (Bond Vol), CBOE SKEW & Cross-Asset Volatility",
     "plainId": "Memantau volatilitas tersirat pasar obligasi US Treasury (MOVE), premi asuransi kejatuhan ekstrem saham OTM put (CBOE SKEW), serta volatilitas lintas aset: Nasdaq (VXN), Emas (GVZ), dan Minyak Mentah (OVX).",
     "plainEn": "Tracks US Treasury implied bond volatility (ICE BofA MOVE), S&P 500 left-tail crash pricing (CBOE SKEW), and cross-asset implied volatility across Nasdaq (VXN), Gold (GVZ), and Crude Oil (OVX).",
-    "formula": "MOVE = Opsi Treasury 2Y/5Y/10Y/30Y (bp) · SKEW > 145 = Tail Hedging Berat · VXN/VIX = Premi Vol Tech"
+    "formula": "MOVE = 2Y/5Y/10Y/30Y Treasury Options (bp) · SKEW > 145 = Heavy Tail Hedging · VXN/VIX = Tech Vol Premium"
   },
   {
     "key": "global_2y_spreads",
@@ -527,7 +527,7 @@
     "titleEn": "Global 2Y Sovereign Yield Differentials (US–DE · US–JP · US–UK)",
     "plainId": "Selisih imbal hasil obligasi pemerintah tenor 2 tahun antara Amerika Serikat (FRED:DGS2) melawan Euro Area AAA/Bund (ECB), Jepang JGB (MOF), dan Inggris Gilt (Bank of England): penggerak utama kurs FX G10.",
     "plainEn": "Two-year sovereign yield spreads comparing US Treasuries (DGS2) against Euro Area AAA/Bund (ECB), Japan JGB (MOF), and UK Gilt (BoE): the primary macro driver of G10 FX pairs.",
-    "formula": "Spread_2Y (bp) = (US_2Y − Foreign_2Y) × 100 · Δ20d_bp menangkap repricing ekspektasi bank sentral"
+    "formula": "Spread_2Y (bp) = (US_2Y − Foreign_2Y) × 100 · Δ20d_bp captures central-bank policy repricing"
   },
   {
     "key": "copper_gold_ratio",
@@ -567,7 +567,7 @@
     "titleEn": "Jarociński–Karadi Daily Shock Classification (60D)",
     "plainId": "Klasifikasi sumber kejutan pasar harian ke dalam 6 rezim (MONETARY_HAWKISH, DOVISH_EASING, GROWTH_UP, INFLATION_SUPPLY, RISK_OFF_FLIGHT, QUIET) berdasarkan arah bersama yield 2Y (DGS2), inflasi breakeven 10Y (T10YIE), yield riil 10Y (DFII10), dan indeks saham S&P 500 (ES1) yang distandardisasi pada jendela cepat 60 hari.",
     "plainEn": "Classifies daily macro shocks into 6 regimes (MONETARY_HAWKISH, DOVISH_EASING, GROWTH_UP, INFLATION_SUPPLY, RISK_OFF_FLIGHT, QUIET) using joint co-movement of 2Y yields (DGS2), 10Y breakevens (T10YIE), 10Y real yields (DFII10), and S&P 500 futures (ES1) standardized over a fast 60-day window.",
-    "formula": "z_x = (Δx_t − μ_{60d}) / σ_{60d} · DGS2↑ + ES1↓ → MONETARY_HAWKISH (atau INFLATION_SUPPLY bila T10YIE↑ > DFII10↑) · DGS2↑ + ES1↑ → GROWTH_UP"
+    "formula": "z_x = (Δx_t − μ_{60d}) / σ_{60d} · DGS2↑ + ES1↓ → MONETARY_HAWKISH (or INFLATION_SUPPLY if T10YIE↑ > DFII10↑) · DGS2↑ + ES1↑ → GROWTH_UP"
   },
   {
     "key": "daily_liquidity_pulse",

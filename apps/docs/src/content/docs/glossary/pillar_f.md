@@ -15,9 +15,9 @@ Measures cross-cycle systemic financial stress over a 10-year window using Chica
 
 ## Formula & Specification
 
-```text
-0.45·−z(ANFCI, 520w) + 0.35·−z(NYFED:CMDI, 520w) + 0.20·−z(VIX/VIX3M, 1260d)
-```
+$$
+0.45\cdot -z(ANFCI, 520w) + 0.35\cdot -z(NYFED:CMDI, 520w) + 0.20\cdot -z(VIX/VIX3M, 1260d)
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Spiking ANFCI/CMDI or VIX/VIX3M > 1.0 (backwardation) is a hard RISK-OFF alarm: 
 
 - Brave & Butters (2011, Chicago Fed Economic Perspectives; 2024 Chicago Fed Insights: ANFCI)
 - Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957: CMDI)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

@@ -15,9 +15,9 @@ Official series feeding L1 with role (z, state, display), exact weight, directio
 
 ## Formula & Specification
 
-```text
-Contribution_i = (w_i / denominator_w) · sign_i · z_i
-```
+$$
+Contribution_i = (w_i / denominator\_w) \quad \cdot \quad sign_i \quad \cdot \quad z_i
+$$
 
 ## Analytical Foundation
 
@@ -26,6 +26,11 @@ Explicitly recording role, weight, sign, and denominator_w prevents silent weigh
 ## Market Impact
 
 Shows which exact macro series drove today's pillar score shift.
+
+## Related Models & Terms
+
+- **Model Specification**: [Anti Look-Ahead Protocol (Strict PIT)](/backtest/protocol/)
+- **Related Glossary Terms**: [`lineage_l1`](/glossary/lineage_l1/) · [`lineage_l3`](/glossary/lineage_l3/) · [`lineage_l4`](/glossary/lineage_l4/)
 
 ---
 

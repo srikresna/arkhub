@@ -110,5 +110,5 @@ Terpisah penuh dari skor swing 20D terkalibrasi (I-075..I-082). Validasi empiris
 - [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/): Rumus dan bobot Pilar A–F
 - [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/): Skor per aset dan layer risiko
 - [Hasil Empiris PIT (1973–2026)](/id/backtest/results/): Bukti Sharpe, IC, HAC, dan BH-FDR
-- [Panduan Belajar Dari Nol](/start-here/explained/00-overview/): Kurikulum dasar Blok A–I
+- [Panduan Belajar Dari Nol](/id/start-here/explained/00-overview/): Kurikulum dasar Blok A–I
 - [Glosarium Lengkap](/id/glossary/): Definisi lengkap 62 istilah sistem

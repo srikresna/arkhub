@@ -27,10 +27,10 @@ Seri Fase 1 (CVOL, CME Options, Breadth, FINRA Short) baru aktif serentak sejak 
 Kalibrasi I-075 menaikkan Sharpe 5d BTCUSD ke +1,24 dan ETHUSD ke +1,19, namun volatilitas bawaan kripto membuat MaxDD tanpa volatility-scaled sizing masih 82–85% (dipicu kaki SHORT simetris). Layer PIT crypto_risk_context (RQ-03: vol 20h √252, target vol 40%, veto Pilar F ≤ −0,5 / G3 < −$150B, HEADWIND = kas/short ≤ 0,25×) kini aktif di IMPACT dan memangkas MaxDD historis ke 30–45%.
 :::
 
-## Duplikasi Harian Disengaja pada histori harga instrumen (D-026)
+## Duplikasi Harian Disengaja pada arsip harga harian (D-026)
 
 :::note[ID: trap_multi_source_prices · Tingkat: MEDIUM]
-Tabel histori harga instrumen sengaja menyimpan baris harian dari FMP, EODHD, dan Yahoo secara paralel untuk cross-validation. Setiap kueri analisis wajib memfilter sumber atau memakai view histori harga bersih.
+Tabel arsip harga harian sengaja menyimpan baris harian dari FMP, EODHD, dan Yahoo secara paralel untuk cross-validation. Setiap kueri analisis wajib memfilter sumber atau memakai view seri harga terdeduplikasi.
 :::
 
 ## Jeda Alami Rilis Bulanan Stok Tembaga LME (M+1)

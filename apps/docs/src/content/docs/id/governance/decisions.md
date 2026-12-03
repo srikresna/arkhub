@@ -105,7 +105,7 @@ description: "Catatan audit keputusan aktif untuk model, kebijakan data, dan met
 
 **Bukti Verifikasi:** 52,835 first-print observations active in PIT backtest engine.
 
-### D-026: Deduplikasi Harga Multi-Source (histori harga bersih)
+### D-026: Deduplikasi Harga Multi-Source (seri harga terdeduplikasi)
 
 - **Tanggal**: `2026-09-27` · **Kategori**: `DATA_POLICY` · **Status**: `FIXED`
 
@@ -113,7 +113,7 @@ description: "Catatan audit keputusan aktif untuk model, kebijakan data, dan met
 
 **Rasional:** Mencegah penghitungan return ganda sekaligus menjaga kemampuan failover jika satu vendor rusak atau berhenti memperbarui.
 
-**Bukti Verifikasi:** Enforced across model Matriks IMPACT, kerangka backtest PIT, and histori harga bersih view.
+**Bukti Verifikasi:** Enforced across model Matriks IMPACT, kerangka backtest PIT, and seri harga terdeduplikasi view.
 
 ### D-023: Penjedaian Pengiriman Daily Brief Telegram (Data-First & Terminal-First)
 
@@ -129,7 +129,7 @@ description: "Catatan audit keputusan aktif untuk model, kebijakan data, dan met
 
 - **Tanggal**: `2026-10-27` · **Kategori**: `DATA_POLICY` · **Status**: `FIXED`
 
-**Ringkasan:** Mengklarifikasi bahwa observasi historis, histori harga instrumen, events, sinyal terhitung, dan intelijen berita pasar bersifat append-only permanen, sedangkan tabel payload volume tinggi (GDELT, market_news mentah, riwayat pembaruan sumber, orderbook) dipangkas terjadwal dengan opsi arsip arsip historis terkompresi (opsi arsip historis).
+**Ringkasan:** Mengklarifikasi bahwa observasi historis, arsip harga harian, events, sinyal terhitung, dan intelijen berita pasar bersifat append-only permanen, sedangkan tabel payload volume tinggi (GDELT, market_news mentah, riwayat pembaruan sumber, orderbook) dipangkas terjadwal dengan opsi arsip arsip historis terkompresi (opsi arsip historis).
 
 **Rasional:** Menjaga auditabilitas angka analitik 100% permanen sekaligus mencegah pembengkakan disk dari puluhan juta baris payload mentah.
 

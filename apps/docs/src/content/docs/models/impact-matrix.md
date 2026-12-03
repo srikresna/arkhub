@@ -15,6 +15,15 @@ $$
 - **MIXED**: `−20 < score < +20`
 - **HEADWIND**: `score ≤ −20`
 
+```mermaid
+flowchart TD
+  DRV["Active Macro, Flow & Sentiment Drivers<br/>impact_i in {-1, 0, +1} * weight w_i"] --> SUM["Weighted Sum / Sum(w_i) * 100"]
+  GRD["Asymmetric Tail Guards<br/>fed_ebp >= 0.50 | vix_term backwardation<br/>(w=0 during calm regimes)"] --> SUM
+  SUM --> BAND["IMPACT Score (-100 to +100)<br/>TAILWIND >= +20 | MIXED | HEADWIND <= -20"]
+  BAND --> OV1["RQ-03 Crypto Risk Layer<br/>40% Target Vol + Pillar F/G3 Veto"]
+  BAND --> OV2["RQ-02 Metals Overlay<br/>Dalio DEFLATION or EBP >= 0.50"]
+```
+
 ## 14-Asset Coverage Matrix
 
 | Symbol | Group | Instrument | Active Drivers & Overlays |

@@ -15,9 +15,9 @@ Official CME Group 30-day implied volatility indices across Rates, Metals, Energ
 
 ## Formula & Specification
 
-```text
-Skew = UpVar − DnVar · Convexity = CVOL / ATM (>1.0 = premi ekor gemuk / fat tails)
-```
+$$
+Skew = UpVar - DnVar \quad \cdot \quad Convexity = CVOL / ATM (>1.0 = fat tails)
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ Strong call skew in GCVL/CLVL confirms upside hedging demand; rising Convexity a
 ## References
 
 - CME Group Volatility Index (CVOL) Whitepaper & Methodology
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`futures_flow`](/glossary/futures_flow/) · [`cme_options_walls`](/glossary/cme_options_walls/)
 
 ---
 

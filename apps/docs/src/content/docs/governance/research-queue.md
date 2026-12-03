@@ -73,7 +73,7 @@ description: "Structured queue (RQ-01 through RQ-05) tracking hypotheses, empiri
 
 **Hypothesis:** Test whether a 3-state GaussianHMM (ADS, CFNAI, T10Y3M, VIX, CMDI on expanding 2005+ window using strictly filtered probabilities) adds measurable confirmation over Master Compass v2 + Dalio v2.
 
-**Empirical Outcome:** REJECTED (FAIL OOS PIT 2010–2026): Depth audit found PHILLY:ADS has only 16 rows (2026-08-22..2026-11-21). Testing 3 full 2005–2026 variants (spec_4f_no_ads, surrogate_5f_icsa, tier2_6f_usd; 204 monthly refits, n=4,238 OOS days, strictly filtered P(S_t|x_{1:t})) proved 0/12 combinations met the ≥3/5 asset gate (max 2/5): standalone HMM delivered negative Sharpe on ES1 (−0.28 to −0.73, p=0.030) & NQ1 (−0.26 to −0.67, MDD 58–70%), all overlays hurt US equity Sharpe, Kompas agreement was 44.3%–61.2% (<70%), and refit stability >0.80 held on only 71.7%–77.0% of months. Remains rejected for production.
+**Empirical Outcome:** REJECTED (FAIL OOS PIT 2010–2026): Depth audit found PHILLY:ADS has only 16 rows (2026-08-22..2026-11-21). Testing 3 full 2005–2026 variants (spec_4f_no_ads, surrogate_5f_icsa, tier2_6f_usd; 204 monthly refits, n=4,238 OOS days, strictly filtered P(S_t|x_{1:t})) proved 0/12 combinations met the ≥3/5 asset gate (max 2/5): standalone HMM delivered negative Sharpe on ES1 (−0.28 to −0.73, p=0.030) & NQ1 (−0.26 to −0.67, MDD 58–70%), all overlays hurt US equity Sharpe, Compass agreement was 44.3%–61.2% (<70%), and refit stability >0.80 held on only 71.7%–77.0% of months. Remains rejected for production.
 
 **Re-Evaluation Trigger:** PIT benchmark completed (2010–2026); reopen only if PHILLY:ADS is populated historically 1960+ with a redesigned regime architecture.
 

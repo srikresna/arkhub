@@ -30,7 +30,7 @@ Subject to bot protection or markup drift; pipelines must degrade gracefully and
 
 | Provider | Datasets Covered |
 |---|---|
-| **CME Group & QuikStrike (Impersonating Client)** | Futures Settlements, VOI Totals, Per-Strike Options PCR/MaxPain, CVOL 20-Product Surface, FedWatch Cross-Check |
+| **CME Group & QuikStrike** | Futures Settlements, VOI Totals, Per-Strike Options PCR/MaxPain, CVOL 20-Product Surface, FedWatch Cross-Check |
 | **Farside Investors, CNN Fear & Greed, Yahoo Finance, LBMA/LME** | Spot BTC/ETH ETF Flows, Retail Contrarian Sentiment, MOVE Bond Vol & EOD Price Fallback, London Vault & LME Monthly Copper Stocks |
 
 ## Historical Data Governance Policy
@@ -71,26 +71,26 @@ Subject to bot protection or markup drift; pipelines must degrade gracefully and
 | `FRED:ICSA` | 5 days |
 | `FRED:ECBASSETSW` | 4 days |
 | `FRED:DEXCHUS` | 3 days |
-| `EODHD:FS_EFFR_SOFR` | 1 days |
-| `EODHD:FS_EFFR_TARGET_MID` | 1 days |
-| `EODHD:FS_OBFR_EFFR` | 1 days |
-| `EODHD:FS_SOFR_TARGET_LOWER` | 1 days |
-| `EODHD:FS_TARGET_UPPER_SOFR` | 1 days |
-| `EODHD:FS_TGCR_BGCR` | 1 days |
-| `FISCAL:TGA_DAILY` | 1 days |
-| `FRED:BAMLH0A0HYM2` | 1 days |
-| `FRED:COMPOUT` | 1 days |
-| `FRED:DCPF3M` | 1 days |
-| `FRED:DFF` | 1 days |
-| `FRED:DTWEXBGS` | 1 days |
-| `FRED:RRPONTSYD` | 1 days |
-| `FRED:SOFR` | 1 days |
-| `FRED:WALCL` | 1 days |
-| `FRED:WRESBAL` | 1 days |
-| `GLOBAL:POLICY_BOJ` | 1 days |
-| `GLOBAL:YIELD_2Y_DE` | 1 days |
-| `GLOBAL:YIELD_2Y_UK` | 1 days |
-| `NYFED:ACMTP10` | 1 days |
+| `EODHD:FS_EFFR_SOFR` | 1 day |
+| `EODHD:FS_EFFR_TARGET_MID` | 1 day |
+| `EODHD:FS_OBFR_EFFR` | 1 day |
+| `EODHD:FS_SOFR_TARGET_LOWER` | 1 day |
+| `EODHD:FS_TARGET_UPPER_SOFR` | 1 day |
+| `EODHD:FS_TGCR_BGCR` | 1 day |
+| `FISCAL:TGA_DAILY` | 1 day |
+| `FRED:BAMLH0A0HYM2` | 1 day |
+| `FRED:COMPOUT` | 1 day |
+| `FRED:DCPF3M` | 1 day |
+| `FRED:DFF` | 1 day |
+| `FRED:DTWEXBGS` | 1 day |
+| `FRED:RRPONTSYD` | 1 day |
+| `FRED:SOFR` | 1 day |
+| `FRED:WALCL` | 1 day |
+| `FRED:WRESBAL` | 1 day |
+| `GLOBAL:POLICY_BOJ` | 1 day |
+| `GLOBAL:YIELD_2Y_DE` | 1 day |
+| `GLOBAL:YIELD_2Y_UK` | 1 day |
+| `NYFED:ACMTP10` | 1 day |
 | `CBOE:SKEW` | 0 days |
 | `CBOE:VIX6M` | 0 days |
 | `CBOE:VIX9D` | 0 days |

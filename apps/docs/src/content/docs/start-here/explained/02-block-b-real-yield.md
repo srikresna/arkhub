@@ -1,405 +1,405 @@
 ---
-title: "Blok B: Real Yield (Driver #1 Gold)"
-description: "Panduan edukasi makro dari nol (02-block-b-real-yield) untuk memahami struktur indikator dan model ΦARK WATCH."
+title: "Block B: Real Yield (#1 Driver of Gold)"
+description: "Zero-to-one macro education guide (02-block-b-real-yield) explaining indicator structure and ΦARK WATCH models."
 sidebar:
   order: 3
 ---
 
-:::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+:::note[Curriculum Note]
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
 :::
 
-> Dokumen edukasi ΦARK WATCH, ditulis untuk pemilik sistem: trader ritel swing (hari–minggu) yang BUKAN orang finance.
-> Pasangan resmi: [spesifikasi metodologi](../spesifikasi metodologi) §2 (Blok B), §0 (prinsip), §11 (sinyal komposit), §13–§14 (jadwal & contoh brief), §16 (audit sumber), [spesifikasi metodologi](../spesifikasi metodologi) §0 (prinsip dev), §3-B (transform Blok B), §6.3 (identitas harian).
-> Konvensi angka: angka bertanda **(contoh nilai Agt-2026)** diambil persis dari spec. Angka bertanda *(konteks umum)* adalah konteks sejarah untuk edukasi: BUKAN angka resmi spec.
+> Educational guide for ΦARK WATCH, written for the system owner: a retail swing trader (days–weeks) with a NON-finance background.
+> Related guides: Block A (`./Block A guide) for nominal rates and the dollar, Block C (`./archived research note) for actual inflation.
+> Number convention: figures marked **(Aug-2026 example)** are drawn directly from reference snapshots. Figures marked *(general context)* are historical context for education: NOT live system figures.
 
 ---
 
-## 1. Kenapa blok ini ada: cerita di balik angkanya
+## 1. Why this block exists: the story behind the numbers
 
-### 1.1 Masalah intinya: emas tidak membayar bunga
+### 1.1 The core problem: gold pays no interest
 
-Bayangkan Anda punya dua pilihan menyimpan kekayaan selama 10 tahun:
+Imagine you have two ways to store wealth for 10 years:
 
-1. **Emas di brankas.** Cantik, tidak berkarat, diakui di mana-mana: tapi diam. Setahun berapa bunganya? **Nol.** Tidak ada kupon, tidak ada dividen, tidak ada bunga. Satu-satunya cara untung: orang lain mau membelinya lebih mahal dari harga Anda beli.
-2. **Obligasi pemerintah AS (Treasury).** Setahun sekali (secara teknis dua kali) membayar bunga pasti, dalam dolar.
+1. **Gold in a vault.** Beautiful, rust-proof, universally recognized: but it sits still. How much interest does it pay per year? **Zero.** No coupon, no dividend, no interest. The only way to profit: someone else is willing to buy it for more than you paid.
+2. **US government bonds (Treasuries).** Every year (technically twice a year) they pay guaranteed interest, in dollars.
 
-Investor besar (dana pensiun, hedge fund, bank sentral) menghadapi pilihan ini setiap hari. Ketika obligasi menjanjikan penghasilan nyata yang besar, uang mengalir ke situ dan emas kehilakan daya tarik. Ketika obligasi nyaris tidak menjanjikan apa-apa: atau malah menyusutkan daya beli: emas tiba-tiba jadi pilihan paling masuk akal untuk "parkir" kekayaan.
+Large investors (pension funds, hedge funds, central banks) face this choice every day. When bonds promise a large real return, capital flows there and gold loses appeal. When bonds promise almost nothing: or actually erode purchasing power: gold suddenly becomes the most sensible place to "park" wealth.
 
-Yang menentukan siapa yang menang bukan bunga tertulis di brosur, melainkan **bunga setelah dipotong inflasi**. Itulah *real yield*: dan itulah seluruh alasan blok ini ada. Dalam istilah ekonomi: emas punya **opportunity cost** (biaya kesempatan) berupa bunga riil yang Anda lewatkan karena memilih brankas. Real yield adalah harga dari memegang emas.
+What decides the winner is not the interest rate printed on the brochure, but **interest after subtracting inflation**. That is *real yield*: and that is the entire reason this block exists. In economic terms: gold has an **opportunity cost** equal to the real interest you give up by choosing the vault. Real yield is the price of holding gold.
 
-### 1.2 Tiga bersaudara: nominal, inflasi, real: plus "taruhan pasar"
+### 1.2 Three siblings: nominal, inflation, real: plus "the market's bet"
 
-Pakai analogi sehari-hari:
+Use an everyday analogy:
 
-| Konsep | Analogi sehari-hari | Angka nyata |
+| Concept | Everyday analogy | Real number |
 |---|---|---|
-| **Yield nominal** (bunga tertulis) | Bunga deposito yang besar di brosur bank: "5% setahun!" | DGS10 = 4.67% (contoh nilai Agt-2026, golden anchor F0) |
-| **Inflasi** | Kenaikan harga bakso/nasi goreng per tahun. Bunga 5% tapi bakso naik 6%? Daya beli Anda justru turun. | (inflasi aktual = urusan Blok C, bukan blok ini) |
-| **Yield real** (bunga sejati) | Bunga brosur **dipotong** kenaikan harga. Inilah yang benar-benar Anda "rasakan". | DFII10 = 2.34% (contoh nilai Agt-2026) |
-| **Breakeven** | "Kepercayaan pasar pada inflasi": seperti **odds di taruhan**: berapa persen inflasi yang dipercaya pasar akan terjadi. | Breakeven 2.31% (contoh nilai Agt-2026) |
-
-Hubungan ketiganya adalah identitas klasik (persamaan Fisher):
-
-```
-nominal ≈ real + ekspektasi inflasi pasar
-DGS10 ≈ DFII10 + T10YIE
-4.67% ≈ 2.34% + 2.33%   (hitungan: 4.67 − 2.34 = 2.33; T10YIE tercatat 2.31;
-                          selisih 2bps → jauh di dalam toleransi verifikasi ±25bps: lihat §4.4)
-```
-
-Dari mana angka "real" didapat? Bukan dari menghitung inflasi yang sudah terjadi (itu mundur ke belakang), tapi dari **instrumen pasar sungguhan**: TIPS: obligasi Treasury AS yang kontraknya otomatis menyesuaikan dengan inflasi (pokok pinjamannya naik ikut CPI). Karena inflasi sudah "dimasukkan" ke dalam kontrak, yield TIPS **langsung** memberi tahu berapa bunga riil yang pasar tuntut hari ini. Tidak perlu menebak inflasi: pasar yang menjawab.
-
-Dan breakeven? Beda harga antara obligasi biasa dan obligasi anti-inflasi ini = jumlah "inflasi" yang tersirat dalam harga. Kalau Anda yakin inflasi akan lebih tinggi dari breakeven, Anda beli TIPS; kalau yakin lebih rendah, Anda beli obligasi biasa. Jutaan keputusan seperti itu menghasilkan angka 2.31%: **konsensus taruhan pasar**, bukan survei opini.
-
-### 1.3 Kenapa DFII10 disebut driver #1 XAUUSD
-
-Dari semua indikator makro di mesin ini, hubungan real yield 10 tahun ↔ harga emas adalah yang paling konsisten dan paling sering dijelaskan secara mekanis (bukan kebetulan statistik):
-
-- **Real yield = "harga duduk" di emas.** Momen DFII10 berada di 2.34% (contoh nilai Agt-2026), siapa pun yang memegang emas melewatkan 2.34% per tahun penghasilan riil yang nyaris bebas risiko (di atas inflasi!). Itu rintangan (hurdle) yang tinggi. Semakin tinggi rintangan → semakin mahal "harga" emas → tekanan turun.
-- **Sebaliknya, saat real yield jatuh ke nol atau negatif**, obligasi aman pun tak mampu melindungi daya beli: uang "membakar diri" bila disimpan di instrumen berbunga. Saat itulah emas bersinar sebagai penyimpan nilai terakhir.
-- *(konteks umum)* Sejarah kasar: real yield 10Y sempat di bawah nol (~0 s/d −0,5%) pada 2011–2012, lalu lebih dalam (sekitar −1%) pada 2021–2022: dua era di mana emas mencetak puncak historisnya; kemudian naik ke kisaran 2.4–2.5% pada 2023–2025, wilayah tertinggi sejak instrumen TIPS ada. Angka 2.34% Agt-2026 berarti kita masih di era "rintangan tinggi".
-
-Karena hubungan ini begitu sentral, Blok B diberi **bobot 20% dari regime score**: sama besar dengan Blok A (Policy & Dollar), terbesar bersama. Untuk book Anda yang inti logamnya XAUUSD/XAGUSD, baris Blok B adalah baris pertama yang harus dibaca setiap pagi.
-
-### 1.4 Twist era sekarang: bank sentral membeli emas begitu banyak sehingga aturan lama melentur
-
-Sejak 2022 ada pemain baru yang mengubah permainan: **bank sentral** (Tiongkok, Polandia, Turki, India, dll) membeli emas fisik ratusan ton per tahun: bukan untuk profit, tapi untuk **mendiversifikasi cadangan DeV dari dolar** (motif geopolitik). Pemain ini **tidak peduli opportunity cost**. Mereka tidak membandingkan emas dengan bunga Treasury; mereka membandingkan dolar dengan "bukan-dolar".
-
-Akibatnya, sekitar 2022–2026 harga emas mampu **naik justru saat real yield naik**: mematahkan korelasi terbalik berabad-abad. Perilaku "salah arah" seperti ini justru informasi berharga: kalau emas naik meski real yield naik, artinya ada *bid struktural* (permintaan lapis bawah yang terus-menerus) yang menopang harga: dan logika driver #1 harus dipakai dengan lebih hati-hati. Blok B karena itu punya sinyal khusus **divergence gold↔RY** (§3.4 dan §4.5), yang menggabungkan data bank sentral dari Blok H.
-
-### 1.5 Apa yang dihasilkan blok ini di brief harian
-
-| Output di brief | Dari series mana |
-|---|---|
-| "DFII10 2.34% FALLING (−15bps/20d) → tailwind gold" | DFII10 + momentum 20d + z-score 5y |
-| "DFII10 2.34% (−3bps) → tailwind gold" *(baris "Berubah semalam")* | DFII10, Δ harian |
-| "RealYield=FALLING" *(baris Pilar)* | state Blok B |
-| "breakeven 2.31%" | T5YIE/T10YIE |
-| Level 5y5y vs target 2% | T5YIFR |
-| "gold naik meski RY naik = bid struktural" *(baris Anomali)* | sinyal divergence computed |
-
-### 1.6 Keputusan desain yang layak Anda tantang
-
-Anda berhak: dan sebaiknya: menantang keputusan berikut, karena semuanya kalibrasi v1, bukan hukum alam (spec §11: "kalibrasi bisa berubah, dihitung ulang dari raw"):
-
-| Keputusan | Alasan v1 | Kapan seharusnya diganggu |
-|---|---|---|
-| Bobot Blok B = 0.20 (setara Blok A, terbesar) | Real yield adalah mekanisme paling langsung ke emas | Bila era CB-buying terbukti membuat hubungan RY↔gold lemah bertahun-tahun, bobot divergence/pilar lain naik |
-| Headline memakai DFII10 (bukan DFII5) | 10Y = standar literatur & paling likuid | Bila siklus bergerak sangat cepat, DFII5 memberi sinyal lebih dulu: pantau keduanya |
-| Ekspektasi pasar (TIPS), bukan inflasi aktual | Trading bereaksi pada apa yang *dihargai ke depan*, bukan yang sudah lewat | Untuk validasi jangka panjang, bandingkan dengan Blok C (inflasi aktual): selisahnya sendiri informatif |
-| Window z 5 tahun | Kompromi: cukup panjang untuk stabil, cukup pendek untuk relevan | 10 tahun lebih stabil tapi lambat bereaksi pada pergantian era; risiko terjebak era lama |
-| Single-source FRED tanpa sekunder permanen | Tier 0 resmi + freshness-check aktif (diizinkan §0.1) | Sudah berlapis: failover EODHD + identitas Fisher harian: tiga jaring penangkap |
-| Divergence butuh DUA syarat (korelasi ≥ +0.3 DAN CB aktif) | Anti false-positive; korelasi positif sendiri bisa terjadi saat vol rendah | Bila muncul korelasi positif tanpa CB buying, itu justru temuan menarik untuk ditelusuri |
-
----
-
-## 2. Glosarium: istilah Blok B dari nol
-
-| Istilah | Artinya untuk orang awam | Kenapa penting untuk trading Anda |
-|---|---|---|
-| **Yield / suku bunga obligasi** | Bunga tahunan yang janjikan peminjam (pemerintah AS) kepada pemegang obligasi. Yield naik = harga obligasi turun (dua sisi koin yang sama). | Bahasa dasar seluruh pasar modal; hampir semua aset dihargai relatif terhadapnya. |
-| **Nominal yield** | Bunga tertulis, belum dipotong apa pun. Di AS diukur DGS10 (10 tahun), DGS2, DGS30. | Kaki penyusun identitas; tinggal di Blok A tapi dipakai verifikasi Blok B. |
-| **Real yield** | Bunga setelah dipotong inflasi. Inilah daya beli yang benar-benar bertambah. | Driver #1 XAUUSD: "harga" memegang emas. |
-| **TIPS** | Treasury Inflation-Protected Securities: obligasi AS yang pokok pinjamannya naik ikut inflasi (CPI). | Sumber angka real yield langsung dari harga pasar, tanpa perlu menebak. |
-| **DFII10 / DFII5** | Yield TIPS tenor 10 / 5 tahun buatan Fed (constant maturity: dirangkai dari banyak obligasi agar selalu mewakili "tenor 10 tahun", bukan satu obligasi tua). | Series utama Blok B. |
-| **Breakeven inflation** | Selisih nominal − real = inflasi yang "dipertaruhkan" pasar. Angka konsensus pasar, bukan survei. | Membedakan "emas naik karena bunga turun" vs "emas naik karena inflasi ditakuti": dua regime berbeda. |
-| **5y5y forward** | Breakeven untuk jendela tahun ke-5 s/d ke-10 ke depan; inflasi jangka panjang murni, kebal terhadap guncangan minyak jangka pendek. | Deteksi "jangkar inflasi bergeser": hal yang paling ditakuti Fed. |
-| **bps (basis point)** | Satuan perubahan bunga: 1% = 100 bps. Jadi −15bps = −0.15 persen poin. | Bahasa standar perubahan yield; dipakai di seluruh brief. |
-| **Momentum (20d)** | Selisih level hari ini vs 20 hari bursa lalu. Spedometer: seberapa cepat dan ke arah mana. | Arah lebih menentukan regime daripada level; contoh: −15bps/20d → FALLING. |
-| **z-score (5y)** | "Seberapa tidak wnormalnya" angka hari ini dibanding rata-rata 5 tahun terakhir, dalam satuan simpangan baku (σ). z = (x − mean) / σ. | Mengubah persen mentah jadi bahasa "tinggi/rendah versi era sendiri": adil terhadap pergantian era bunga. |
-| **Percentile** | Peringkat historis: "persentil 80" = lebih tinggi dari 80% waktu dalam 5 tahun. | Alternatif z yang lebih intuitif; dipakai blok lain (mis. HY spread). |
-| **σ populasi** | Cara menghitung lebar "pita normal" memakai seluruh data window (bukan sampel). Detail teknis anti perdebatan antar-developer. | Menjamin dua orang menghitung z yang sama persis. |
-| **State** | Label diskrit hasil pipeline: FALLING / FLAT / RISING (arah), dsb. | Bahasa ringkas yang dipakai regime score dan brief. |
-| **Pilar** | Kelompok series satu blok; nilai pilar = rata-rata z anggotanya. | Blok B adalah satu pilar dari ±6 pilar regime score. |
-| **Regime score** | Skor komposit −2…+2 dari seluruh pilar; bobot Blok B = 0.20 (20%). | Ringkasan satu angka "angin sekarang bertiup ke mana". |
-| **Opportunity cost** | Biaya kesempatan: penghasilan yang Anda lewatkan karena memilih aset lain. | Alasan mekanis kenapa real yield menggerakkan emas (§1.1). |
-| **QE / QT** | Quantitative Easing / Tightening: Fed MEMBELI obligasi (mencetak uang → likuiditas melimpah, QE) atau MEMBIARKAN portofolionya menyusut (QT). | Penjelas kenapa real yield bisa lama di nol/negatif (era QE) lalu melonjak (era QT) di peta §3.1. |
-| **Stagflasi** | Kombinasi jahat: ekonomi STAGNAN (growth lemah) + inFLASI tinggi. | Regime "RY turun karena BE naik" (§3.2): bullish gold, tapi cerita berbeda dari pelonggaran sehat. |
-| **Tailwind / headwind** | Angin sakal-lawan olahraga: tailwind = dorongan menguntungkan; headwind = lawan. | Label arah cepat di brief ("tailwind gold"). |
-| **Korelasi** | Ukuran seberapa sering dua hal bergerak bersama (−1 s/d +1). | Dasar sinyal divergence: normalnya gold↔RY negatif. |
-| **Divergence** | Dua hal yang biasanya berlawanan arah tiba-tiba bergerak searah. | Penanda era bank sentral; mengubah cara membaca driver #1. |
-| **Bid struktural** | Permintaan yang terus ada lapis bawah terlepas harga/ bunga. | Penjelasan kenapa emas bisa naik saat RY naik. |
-| **CB buying** | Pembelian emas bank sentral (data Blok H: WGC kuartalan + PBoC bulanan). | Syarat kedua sinyal divergence. |
-| **FRED** | Perpustakaan data ekonomi Federal Reserve St. Louis: sumber resmi (Tier 0) seluruh series Blok B. | Gratis, otoritatif, stabil; jarang sekali salah. |
-| **Failover** | Sumber cadangan otomatis bila primer bermasalah. Untuk Blok B: EODHD `/ust/real-yield-rates` (satu call, seluruh kurva real yield). | Menjamin brief tetap terbit saat FRED gangguan. |
-| **Identitas harian** | Cek silang otomatis tiap hari: DFII10 ≈ DGS10 − T10YIE dalam ±25bps. | Penjaga anti data-jelek-diam-diam (§4.4). |
-
----
-
-## 3. Peta data: series per series
-
-Ringkasan dulu, lalu bedah satu per satu:
-
-| Series | Apa | Sumber (tier) | Freq | Peran |
-|---|---|---|---|---|
-| `DFII10` | Real yield 10Y | FRED (T0) → failover EODHD (T1) | D | **Driver #1 XAUUSD**; z 5y + momentum 20d |
-| `DFII5` | Real yield 5Y | FRED (T0) → idem | D | Pendamping tenor pendek; kaki breakeven 5Y |
-| `T5YIE` | Breakeven 5Y | FRED (T0) → idem | D | Taruhan inflasi pasar 5 tahun |
-| `T10YIE` | Breakeven 10Y | FRED (T0) → idem | D | Idem, 10 tahun; kaki identitas verifikasi |
-| `T5YIFR` | 5y5y forward BE | FRED (T0) → idem | D | Jangkar inflasi jangka panjang vs target 2% |
-| `SYN:RYDIV` *(computed)* | Divergence gold↔RY | internal (T4) | D | Flag era decoupling / bid struktural |
-
-### 3.1 `DFII10` & `DFII5`: si penggerak utama
-
-**Apa sebenarnya.** Yield (bunga tahunan) obligasi TIPS 10 tahun, versi *constant maturity*: Fed merangkai obligasi TIPS yang beredar supaya angkanya selalu mewakili tenor 10 tahun penuh: jadi angka hari ini dan angka 2007 masih "apel dibanding apel". DFII5 sama persis untuk tenor 5 tahun.
-
-**Siapa menerbitkan, kapan.** Federal Reserve (H.15) via FRED, **setiap hari bursa AS (Senin–Jumat)**; nilainya mengunci pada penutupan pasar AS (konvensi `et_close`). Mesin kita memungutnya pukul **06:00 WIB** (jadwal §13), menyimpan UTC, menampilkan WIB. Libur AS = tidak ada baris baru; itu *null struktural* yang dianggap wajar, bukan error.
-
-**Kenapa dipilih (dan apa yang tidak dipakai).**
-- FRED = Tier 0 (institusi resmi). Aturan §0.1: sumber resmi boleh single-source asal freshness-check aktif: dan aktif (mekanisme `series/updates` §18.2 otomatis menandai basi).
-- Failover resmi: **EODHD `/ust/real-yield-rates`** (diterima di audit §16): satu call untuk seluruh kurva; toleransi silang **±2bps**.
-- Yang ditunda: ekspektasi inflasi model Cleveland (`EXPINF1YR/10YR`) tercatat *nice-later* §18.4: kelak jadi pembanding "model vs pasar", bukan pengganti pasar.
-- Yang bukan alternatif: CPI aktual (Blok C) itu inflasi yang **sudah terjadi**; real yield adalah harga pasar tentang **yang akan datang**. Keduanya saling melengkapi, tidak saling menggantikan.
-- Kenapa 10 tahun, bukan 30? 10Y adalah acuan standar pasar dan literatur gold; DFII5 dipelihara sebagai pendamping untuk melihat ujung siklus yang lebih sensitif.
-
-**Cara baca angka.**
-
-| Yang Anda lihat | Arti | Efek ke XAUUSD |
-|---|---|---|
-| Level **2.34%** (contoh nilai Agt-2026) | Rintangan riil 2.34%/thn: tinggi secara sejarah TIPS | Headwind level (tapi lihat arahnya dulu: baris berikut) |
-| Level positif besar (≥ ~2%, *konteks umum*) | Era "brankas mahal" | Menekan emas… kecuali ada bid struktural (§3.4) |
-| Level mendekati 0 / negatif | Uang parkir di obligasi kehilangan daya beli | Historis = lingkungan emas terbaik |
-| **−15bps / 20d** (contoh nilai Agt-2026) | Momentum: turun 0.15pp dalam sebulan bursa → state **FALLING** | **Tailwind gold**: inilah baris paling berharga |
-| +15bps / 20d | Momentum naik → RISING | Headwind gold (periksa divergence dulu) |
-| Δ semalam **−3bps** (contoh brief 2026-08-29) | Perubahan harian | Sinyal lemah: noise; jangan bangun tesis dari satu hari |
-
-Aturan praktis untuk swing trader: **arah (momentum) lebih menentukan daripada level**. Emas bisa saja terus naik selama turunannya melandai, meski level RY masih tinggi. Tapi jangan baca arah dari satu hari (−3bps itu kecil); yang menentukan state adalah jendela 20 hari.
-
-**Peta era kasar DFII10** *(konteks umum: bahan intuisi, bukan angka spec)*:
-
-| Era | Kisaran DFII10 | Cerita besar | Emas saat itu |
-|---|---|---|---|
-| 2011–2012 | 0 s/d −0,5% | Pasca-krisis, Fed QE besar-besaran, inflasi ditakuti | Puncak pertama ~$1.900 |
-| 2013–2019 | 0 s/d +1% | Normalisasi pelan; inflasi tenang | Sideways–turun, lalu rebound |
-| 2020–2022 | turun hingga ~−1% (terdalam 2021–22) | COVID: rate nol + QE maksimal | Menembus $2.000 |
-| 2023–2026 | +1.8 s/d +2.5% | Inflasi tinggi + QT: rintangan emas tertinggi sepanjang sejarah TIPS | **Naik terus**: justru di sinilah era CB buying mengubah aturan (§1.4) |
-
-Peta ini juga menjawab "kenapa pakai z-score": tanpa z, angka 2.34% tahun 2016 akan terbaca "ekstrem" dan tahun 2026 "biasa": padahal persentasenya sama. Era menentukan makna; z mengukur terhadap era.
-
-### 3.2 `T5YIE` & `T10YIE`: breakeven, "taruhan inflasi pasar"
-
-**Apa sebenarnya.** Selisih yield obligasi nominal vs TIPS pada tenor yang sama (5Y dan 10Y). Angka ini adalah inflasi tahunan rata-rata yang pasar "beli" untuk periode itu: hasil jutaan transaksi, bukan hasil wawancara.
-
-**Penerbit & jadwal.** FRED (dihitung dari pasangan DGS−DFII), harian, konvensi sama seperti §3.1.
-
-**Kenapa dipilih.** Satu-satunya ukuran ekspektasi inflasi yang berbasis **harga uang sungguhan**. Survei konsumen (`MICH`) memang ada tapi itu opini: dipakai di Blok C sebagai jangkar yang berbeda. Breakeven juga kaki identitas verifikasi harian (§4.4): nominal − real harus kembali ke breakeven.
-
-**Cara baca angka** *(ambang kualitatif di bawah = konteks umum, bukan angka spec)*:
-
-| Level T10YIE/T5YIE | Cara membaca |
-|---|---|
-| **2.31%** (contoh nilai Agt-2026) | Sedikit di atas target 2% Fed: pasar percaya inflasi "hampir" terkendali |
-| Kisaran ~2.0–2.5% | Zona normal era modern |
-| Menanjak menembus ~2.5% dan terus naik | Pasar mulai meragukan komitmen/ kemampuan Fed → bias lama: emas & logam disukai, obligasi dijual |
-| Jatuh di bawah ~1.8% | Ketakutan pertumbuhan/deflasi → bias risk-off; emas biasanya tetap terbantu hanya jika RY ikut jatuh lebih dalam |
-
-Trik membaca pasangan RY+BE: dua kabar "RY turun" dengan makna berbeda:
-- **RY turun karena nominal (DGS10) turun lebih cepat dari BE** → pasar mempercayai Fed akan melonggarkan; biasanya dolar ikut melemah; kombinasi paling klasik untuk rally emas.
-- **RY turun karena BE naik lebih cepat dari nominal** → pasar takut inflasi (stagflasi ringan); emas naik, tapi regime berbeda: pantau Blok C dan 5y5y (§3.3) untuk melihat apakah ketakutannya serius.
-
-### 3.3 `T5YIFR`: 5y5y forward: jangkar jangka panjang
-
-**Apa sebenarnya.** Breakeven untuk jendela **tahun ke-5 sampai ke-10** dari sekarang (dihitung forward dari kurva 5Y dan 10Y). Karena lima tahun pertama "dibuang", guncangan sesaat: lonjakan minyak, satu rilis CPI buruk: tersaring. Yang tersisa adalah kepercayaan pasar pada **kebijakan moneter jangka panjang**. Analogi: suhu sesaat vs suhu inti tubuh.
-
-**Penerbit & jadwal.** FRED, harian, konvensi sama.
-
-**Kenapa dipilih.** Spec menyebutnya "lebih murni dari point BE": inilah angka yang secara tradisi dipantau Fed sendiri untuk menjawab: *apakah jangkar ekspektasi inflasi masih terpasang di 2%?*
-
-**Cara baca.** Bandingkan dengan **target 2%**:
-- Nempel di ~2% → jangkar aman; spike inflasi sesaat akan lewat; Blok C boleh panik, Anda tidak perlu.
-- Bergeser naik bertahan (mis. >2.3–2.4% berbulan-bulan, *konteks umum*) → pasar kehilangan kepercayaan pada "inflasi kembali ke 2%"; lingkungan struktural bullish emas dalam sejarah modern.
-- Bergeser turun persisten → deflasi jangka panjang ditakuti; emas butuh RY jatuh dalam sebagai kompensasi.
-
-### 3.4 Sinyal divergence gold↔RY: penjaga era bank sentral
-
-**Apa sebenarnya.** Bukan series unduhan, melainkan **sinyal computed** (Tier 4, bisa dihitung ulang dari raw: prinsip §0.4): korelasi bergulir antara return emas dan perubahan DFII10.
-
-- Formula (spesifikasi model §3-B): `corr( z(ret XAU, 60d), z(ΔDFII10, 60d) )`: korelasi 60 hari bursa antara return XAU (dalam z) dan perubahan DFII10 (dalam z).
-- **Flag menyala bila keduanya terpenuhi:** (1) korelasi ≥ **+0.3** padahal normal historisnya **negatif**, **dan** (2) pembelian bank sentral sedang aktif menurut Blok H.
-- Ambang +0.3 sengaja ditulis sebagai **parameter terkalibrasi** (bukan kata kabur "signifikan"): bisa direvisi lewat re-kalibrasi kuartalan.
-
-**Kenapa penting.** Ini alarm "aturan main driver #1 sedang tidak berlaku penuh". Kalau emas naik *bersama* RY naik dan bank sentral sedang rakus membeli → harga ditopang **bid struktural**, bukan sekadar sentimen. Konsekuensi praktis di brief: tailwind/headwind RY dibaca dengan bobot lebih rendah, dan sinyal crowded positioning (Blok G) menjadi penentu timing yang lebih penting.
-
-**Bahan baku & jadwal.** Harga XAU (matriks instrumen §10: EODHD primer untuk spot) + DFII10 + status CB Blok H: **WGC kuartalan** (kriteria historis: >100 ton/kuartal bertahan = "aktif") dan **PBoC bulanan** via SAFE: contoh data nyata dari spec: cadangan PBoC 2.286 → 2.366 tonne sepanjang Jan–Jul 2026, artinya **beli 7 bulan berturut-turut** (contoh nilai Agt-2026). Output baris anomali: *"gold naik meski RY naik = bid struktural"*.
-
----
-
-## 4. Logika hilir-ke-hulu: dari angka mentah ke regime score
-
-Arah baca tabel ini dari kiri (hulu, mentah) ke kanan (hilir, keputusan); antarmuka ΦARK WATCH menampilkan rantai yang sama (§8 spesifikasi model).
-
-```
-raw FRED (append-only, UTC)
-  → fresh/sanity check (06:00 WIB)
-    → momentum 20d  +  z-score 5y      [transform §4.1]
-      → state (FALLING/FLAT/RISING)
-        → pilar B = rata-rata z anggota
-          → × bobot 0.20 → REGIME SCORE (−2…+2, flip ±0.5)
-  → identitas harian DFII≈DGS−BE (§4.4)   [jalur verifikasi paralel]
-  → divergence gold↔RY (§4.5)             [jalur anomali paralel]
-```
-
-### 4.1 Empat konsep transform, dijelaskan dulu
-
-1. **Basis point (bps)**: penggaris perubahan bunga. 1% = 100 bps. "−15bps" = turun 0.15 persen poin. Kenapa tidak tulis persen saja? Karena menghindari kebingungan "turun 0.15%" vs "turun 15% dari nilai".
-2. **Momentum-N**: selisih hari ini vs N hari bursa lalu. *Spedometer, bukan odometer*: 2.34% memberi tahu posisi; **−15bps/20d** memberi tahu kecepatan dan arah. Untuk series harian seperti Blok B, N = 20 hari bursa (±1 bulan kalender): pas untuk horizon swing Anda. Spec umum: momentum series D dihitung dalam **hari bursa**, bukan hari kalender.
-3. **z-score**: "berapa lebar dari normal". Rumusnya `z = (x − mean) / σ` pada **level** series, window **5 tahun sesuai frekuensi** (harian = 1.260 observasi bursa), σ populasi, dan minimal 80% data harus ada: kalau kurang, state = `INSUFFICIENT` (jujur mengaku buta, bukan mengarang angka). Contoh intuisi: z = +1 artinya "lebih tinggi dari rata-rata 5 tahun sejauh satu pita normal": jarang tapi bukan anomali; z = +2.5 ke atas mulai historis. Kenapa pakai z dan bukan persen mentah? Karena "2.34% tinggi" tergantung era: di era 2010-an itu ekstrem, di era 2023–2026 biasa saja. z membandingkan selalu terhadap 5 tahun terakhir: adil terhadap pergantian era.
-4. **Rata-rata berbobot**: cara pilar-pilar digabung jadi satu skor. Seperti nilai rapor: semua mata pelajaran dinilai lalu dikalikan bobot masing-masing. Blok B berbobot **0.20 dari regime score total** (−2…+2); pilar B sendiri = rata-rata z anggotanya (DFII10, DFII5, T5YIE, T10YIE, T5YIFR). Antar anggota berfrekuensi beda dipertemukan lewat *as-of join*: "nilai terakhir yang benar-benar sudah dirilis pada tanggal sinyal" (pakai waktu rilis resmi, anti look-ahead).
-
-### 4.2 Pipeline langkah demi langkah
-
-1. **06:00 WIB**: pengumpul data FRED mengambil DFII10/DFII5/T5YIE/T10YIE/T5YIFR terbaru → ditulis ke observasi historis **append-only** (revisi = baris baru, tak pernah menimpa; prinsip §0.5).
-2. **Gerbang segar & waras**: nilai lewat jadwal rilisnya tanpa update → ditandai **basi** dan tidak dipakai diam-diam (§0.2); nilai di luar sanity-range → ditolak.
-3. **Momentum 20d** dihitung pada level: `DFII10(hari ini) − DFII10(20 hari bursa lalu)`.
-4. **z 5y** dihitung pada level (σ populasi, min-obs 80%).
-5. **State** ditetapkan dari momentum: kosakata: **FALLING / FLAT / RISING** (contoh nyata: −15bps/20d → FALLING; baris brief §14 mencetak persis "RealYield=FALLING"). Ambang FLAT mengikuti konvensi serupa Blok A (±10bps/20d: **asumsi v1, belum terkunci di spesifikasi model**) dan **tercatat sebagai parameter kalibrasi di registry**: bukan hukum alam, bisa diperbaiki saat re-kalibrasi kuartalan.
-6. **Pilar & skor**: rata-rata z anggota → state flip regime di ±0.5 → dikalikan bobot 0.20 → masuk label regime (mis. contoh brief Agt-2026: "EASING + LIQUIDITY EXPANDING, score +1.2 → risk-on").
-7. Secara paralel: **identitas harian** dicek (§4.4) dan **divergence** dihitung (§4.5) sebagai baris anomali bila menyala.
-
-### 4.3 Contoh baca menyeluruh: "DFII10 2.34% FALLING (−15bps/20d) → tailwind gold"
-
-*(angka mean/σ di bawah ILUSTRASI mekanisme: bukan angka spec; mekanisme sesuai spesifikasi model §3)*
-
-- Level 2.34%, misal rata-rata 5 tahun 1.90% dan σ 0.45% → z = (2.34−1.90)/0.45 ≈ **+0.98** → "masih tinggi untuk era sendiri".
-- Momentum −15bps/20d → **FALLING**.
-- Gabungan dua kalimat itu inti Blok B: *"rintangannya masih tinggi, tapi sedang runtuh."* Untuk emas, kalimat kedua yang menggerakkan harga jangka swing: pasar membeli **perubahan**, bukan level → dicetak **"tailwind gold"**.
-- Kalau besok barisnya jadi "2.31% (−3bps)" seperti brief 2026-08-29: level turun, momentum tetap FALLING, tailwind bertahan: hanya lebih pelan.
-- Kalau dua minggu kemudian barisnya "2.20% (−2bps/20d)": momentum praktis nol → state FLAT → tailwind **hilang** meski level turun. Inilah jebakan #1 di §5.
-
-**Bagaimana sebuah state lahir: empat snapshot momen** *(ILUSTRASI mekanisme; angka akhir persis dari spec)*:
-
-| Hari bursa | DFII10 | Momentum 20d (vs hari awal 2.49%) | State | Baris brief |
-|---|---|---|---|---|
-| H+5 | 2.44% | −5bps | FLAT (belum menembus ambang) | "DFII10 2.44% FLAT" |
-| H+10 | 2.41% | −8bps | FLAT | "DFII10 2.41% FLAT" |
-| H+15 | 2.37% | −12bps | **FALLING** (ambang terlampaui) | "DFII10 2.37% FALLING (−12bps/20d)" |
-| H+20 | 2.34% | −15bps | FALLING | "DFII10 2.34% FALLING (−15bps/20d) → tailwind gold" |
-
-Perhatikan dua hal: (1) level turun mulus, tapi **state tidak berganti sebelum momentum menembus ambang**: mencegah brief "berubah pikiran" karena noise kecil; (2) tailwind gold baru dicetak saat state berganti, bukan sejak hari pertama turun. Keterlambatan seperti ini disengaja: swing trading butuh arah yang terkonfirmasi, bukan reaksi kilat.
-
-### 4.4 Verifikasi bawaan: kenapa angka blok ini bisa dipercaya
-
-| Pemeriksaan | Aturan | Contoh kerja |
-|---|---|---|
-| **Identitas Fisher** | `DFII10 ≈ DGS10 − T10YIE`, toleransi **±25bps**; dicek **tiap hari** sebagai gerbang brief (§6.3 spesifikasi model) | 4.67 − 2.34 = 2.33 vs T10YIE 2.31 → selisih 2bps ✅ *(tanggal anchor berdekatan, Agt-2026)* |
-| **Cross-val failover** | FRED vs EODHD `/ust/real-yield-rates`, toleransi **±2bps**; bila langgar → **keduanya dikarantina** + baris flag di brief: tidak ada fallback diam-diam (§0.6) | — |
-| **Golden anchors (F0)** | Nilai harapan terkunci per series dari riset; mismatch = gerbang F0 gagal, proyek tidak maju | Mekanisme yang sama yang mengunci DGS10=4.67@2026-08-27 |
-| **Kenapa toleransi 25bps, bukan 0?** | TIPS punya lag indeksasi (~3 bulan, *konteks umum*) dan premium likuiditas berbeda dari obligasi nominal: identitas ini **tidak pernah eksak secara struktural**. 25bps = lebar aman yang menangkap kesalahan data tanpa salah tuduh pasar | — |
-
-### 4.5 Logika sinyal divergence (untuk awam)
-
-Korelasi 60 hari antara "emas naik/turun" dan "RY naik/turun" biasanya **negatif** (cermin: RY turun ↔ emas naik). Sinyal menyala bila korelasi berbalik **≥ +0.3**: artinya selama ~3 bulan terakhir emas justru bergerak **searah** RY: **dan** Blok H melaporkan pembelian CB aktif (mis. PBoC beli bulanan berturut, WGC >100t/q). Dua syarat sekaligus, supaya tidak salah tuduh: korelasi positif sendiri bisa terjadi saat volatilitas rendah; bukti pembeli struktural yang membuat kesimpulannya kokoh. Flag ini masuk daftar **Anomali & alert** §11.5 dan mengubah bobot baca RY di baris implikasi book.
-
-**Contoh kerja sinyal (ILUSTRASI alur, angka CB dari spec)**:
-1. Bulan-bulan normal: korelasi 60d antara return XAU dan ΔDFII10 duduk di sekitar −0.6 → aturan lama berlaku, RY dibaca penuh sebagai driver #1.
-2. Selama satu kuartal, emas mencetak swing high baru **bersamaan** RY naik dari 2.1% ke 2.34% → korelasi 60d merayap ke +0.45 → syarat pertama terpenuhi.
-3. Blok H konfirmasi: PBoC **beli 7 bulan berturut-turut** (cadangan 2.286 → 2.366 tonne, Jan–Jul 2026: contoh nilai Agt-2026) dan WGC melaporkan pembelian CB kuartalan >100 ton → syarat kedua terpenuhi.
-4. Brief mencetak baris anomali: **"gold naik meski RY naik = bid struktural"**: dan mulai hari itu, baris "RY RISING = headwind gold" dibaca dengan bobot lebih rendah; timing lebih diserahkan ke positioning (Blok G: "crowded long: jangan chase") dan flows (Blok H).
-5. Saat salah satu syarat padam (mis. korelasi kembali negatif, atau CB berhenti beli), flag mati sendiri dan driver #1 kembali berlaku penuh.
-
----
-
-## 5. Membaca baris Blok B di brief: anatomi & jebakan
-
-Anatomi dua baris standar (contoh nilai Agt-2026, brief 2026-08-29):
+| **Nominal yield** (printed interest) | The big deposit rate on a bank brochure: "5% per year!" | `DGS10` = 4.67% (Aug-2026 example, verified anchor) |
+| **Inflation** | Annual price rise of groceries/meals. 5% interest when food rises 6%? Your purchasing power actually fell. | (actual inflation = Block C's job, not this block) |
+| **Real yield** (true interest) | Brochure interest **minus** price increases. This is what you actually "feel". | `DFII10` = 2.34% (Aug-2026 example) |
+| **Breakeven** | "The market's belief about inflation": like **betting odds**: what % inflation the market expects to happen. | Breakeven 2.31% (Aug-2026 example) |
+
+The relationship among the three is a classic identity (the Fisher equation):
 
 ```text
-• DFII10 2.34% (−3bps) → tailwind gold          ← kolom "Berubah semalam"
-Pilar : RealYield=FALLING | ...                   ← ringkasan state
-• XAUUSD : tailwind (RY↓, dolar melemah) TAPI crowded → tunggu pullback   ← implikasi book
+nominal ≈ real + market inflation expectations
+DGS10 ≈ DFII10 + T10YIE
+4.67% ≈ 2.34% + 2.33%   (math: 4.67 − 2.34 = 2.33; T10YIE recorded at 2.31;
+                          2bps gap → well within the ±25bps verification tolerance: see §4.4)
 ```
 
-Yang perlu dicermati: baris "semalam" (Δ1 hari = deteksi perubahan) vs baris Pilar (momentum 20d = keputusan regime). Keputusan trading berbasis baris Pilar; baris semalam hanya radar.
+Where does the "real" number come from? Not from calculating past inflation (that looks backward), but from **real market instruments**: TIPS: US Treasury bonds whose contract automatically adjusts for inflation (the principal rises with CPI). Because inflation is already "baked into" the contract, TIPS yields **directly** tell you what real interest the market demands today. No guessing inflation: the market answers.
 
-**Kamus lima baris yang paling sering muncul → bacaan cepat:**
+And breakeven? The price difference between ordinary bonds and these inflation-protected bonds = the amount of "inflation" implied in prices. If you believe inflation will exceed the breakeven, you buy TIPS; if you believe it will be lower, you buy ordinary bonds. Millions of such decisions produce 2.31%: a **market betting consensus**, not an opinion survey.
 
-| Baris brief yang Anda lihat | Cara membacanya dalam 10 detik |
+### 1.3 Why `DFII10` is called the #1 driver of `XAUUSD`
+
+Of all macro indicators in this engine, the relationship between 10-year real yields and gold prices is the most consistent and most mechanically explained (not statistical coincidence):
+
+- **Real yield = the "cost of sitting" in gold.** The moment `DFII10` sits at 2.34% (Aug-2026 example), anyone holding gold gives up 2.34% per year in near-risk-free real income (above inflation!). That is a high hurdle. The higher the hurdle → the more expensive "sitting in gold" becomes → downward pressure.
+- **Conversely, when real yields drop to zero or negative**, even safe bonds cannot protect purchasing power: cash "burns itself" in interest-bearing instruments. That is when gold shines as the ultimate store of value.
+- *(general context)* Rough history: 10Y real yields went below zero (~0 to −0.5%) in 2011–2012, then deeper (around −1%) in 2021–2022: two eras when gold hit historic peaks; then rose to ~2.4–2.5% in 2023–2025, the highest territory since TIPS existed. The Aug-2026 figure of 2.34% means we are still in a "high hurdle" era.
+
+Because this relationship is so central, Block B is given a **20% weight in the regime score**: equal to Block A (Policy & Dollar), tied for largest. For your metals-heavy book (`XAUUSD`/`XAGUSD`), Block B's line is the first one to read every morning.
+
+### 1.4 Modern twist: central banks are buying so much gold that the old rule bends
+
+Since 2022 a new player has changed the game: **central banks** (China, Poland, Turkey, India, etc.) buying hundreds of tons of physical gold per year: not for profit, but to **diversify FX reserves away from the dollar** (geopolitical motive). These buyers **do not care about opportunity cost**. They are not comparing gold against Treasury interest; they are comparing dollars against "non-dollars".
+
+As a result, around 2022–2026 gold prices were able to **rise even as real yields rose**: breaking a century-old inverse correlation. Such "wrong-way" behavior is actually valuable information: if gold rises despite rising real yields, there is a *structural bid* (persistent underlying demand) supporting price: and the #1 driver logic must be applied more carefully. Block B therefore includes a dedicated **gold↔RY divergence** signal (§3.4 and §4.5), combining central-bank data from Block H.
+
+### 1.5 What this block produces in the daily brief
+
+| Output in brief | From which series |
 |---|---|
-| `DFII10 2.34% FALLING (−15bps/20d) → tailwind gold` | Konfigurasi standar bullish gold: rintangan tinggi tapi runtuh; cari konfirmasi dolar & positioning |
-| `DFII10 2.40% RISING (+12bps/20d)` | Headwind gold: tapi CEGAT dulu: adakah flag divergence? Dan penyebabnya BE naik atau nominal naik? |
-| `DFII10 2.34% FLAT (−3bps/20d)` | Tailwind **habis** meski level sama: pasar menunggu arah; jangan carry-over tesis lama |
-| `Anomali: gold↔RY divergence ON (bid struktural)` | Bobot baca RY diturunkan; pindahkan fokus ke COT (Blok G) dan flows CB (Blok H) |
-| `Flag: cross-val FRED↔EODHD >2bps: karantina` | Angka hari ini dicurigai; TIDAK untuk dasar keputusan sampai flag hilang |
+| "`DFII10` 2.34% FALLING (−15bps/20d) → tailwind gold" | `DFII10` + 20d momentum + 5y z-score |
+| "`DFII10` 2.34% (−3bps) → tailwind gold" *("Changed overnight" line)* | `DFII10`, daily Δ |
+| "RealYield=FALLING" *(Pillar line)* | Block B state |
+| "breakeven 2.31%" | `T5YIE`/`T10YIE` |
+| 5y5y level vs 2% target | `T5YIFR` |
+| "gold rising despite RY rising = structural bid" *(Anomaly line)* | computed divergence signal |
 
-**Tujuh salah-baca paling umum:**
+### 1.6 Design decisions worth challenging
 
-| # | Jebakan | Cara membaca yang benar |
+You have the right: and should: challenge the following choices, because all are v1 calibrations, not laws of nature (calibrations can change and be recomputed from raw):
+
+| Decision | v1 rationale | When it should be challenged |
 |---|---|---|
-| 1 | "Level masih 2.34%, tinggi → emas pasti tertekan" | Arah mengalahkan level untuk horizon swing: FALLING = tailwind meski level tinggi (§4.3) |
-| 2 | Membangun tesis dari Δ semalam (−3bps) | Satu hari = noise; state memakai 20 hari bursa |
-| 3 | Menganggap semua "RY turun" sama | Cek penyebabnya: nominal turun (dovish, klasik bullish gold) vs BE naik (takut inflasi: bullish gold juga tapi regime stagflasi; perlakukan berbeda, cek §3.2 & 5y5y) |
-| 4 | Double counting dengan blok lain | DGS10 (nominal) milik Blok A, CPI aktual milik Blok C: jangan dijumlahkan seolah tiga sinyal independen; DFII sudah "mengandung" nominal & ekspektasi |
-| 5 | Lupa z-score itu relatif era | z dihitung vs 5 tahun terakhir; di era RY tinggi seperti 2023–2026, z "normal" tetap berarti level yang secara 20 tahun tergolong ekstrem |
-| 6 | Mengabaikan flag divergence | Saat "gold naik meski RY naik = bid struktural" menyala, hubungan terbalik dicurigai putus: baca RY dengan bobot lebih rendah, prioritize positioning (Blok G) & flows (Blok H) |
-| 7 | Percaya buta saat pasar panik | Breakeven/RY berbasis TIPS bisa terdistorsi premium likuiditas saat krisis (kasus klasik Mar-2020, *konteks umum*: BE anjlok bukan karena pasar yakin deflasi, tapi TIPS dilempar): saat Blok F menunjukkan stress ekstrem, angka BE baca dengan curiga |
+| Block B weight = 0.20 (tied with Block A, largest) | Real yield is the most direct mechanism into gold | If the CB-buying era proves the RY↔gold link stays weak for years, raise divergence/other pillar weights |
+| Headline uses `DFII10` (not `DFII5`) | 10Y = literature standard & most liquid | When cycles move very fast, `DFII5` signals earlier: monitor both |
+| Market expectations (TIPS), not actual inflation | Trading reacts to what is *priced forward*, not what already happened | For long-term validation, compare against Block C (actual inflation): the gap itself is informative |
+| 5-year z window | Compromise: long enough for stability, short enough for relevance | 10 years is more stable but slow to react to regime shifts; risk of getting stuck in an old era |
+| Single-source FRED without permanent secondary | Official Tier 0 + active freshness check | Already layered: EODHD failover + daily Fisher identity: three safety nets |
+| Divergence requires TWO conditions (corr ≥ +0.3 AND active CB) | Anti false-positive; positive correlation alone can occur in low vol | If positive correlation appears without CB buying, that is an interesting finding to investigate |
 
 ---
 
-## 6. Keterkaitan spesifik per instrumen Anda
+## 2. Glossary: Block B terms from scratch
 
-| Instrumen | Kanal pengaruh Blok B | Arah & catatan |
+| Term | Plain-English meaning | Why it matters for your trading |
 |---|---|---|
-| **XAUUSD** | Langsung: opportunity cost memegang emas | **Driver #1**. RY FALLING = tailwind; RISING = headwind: kecuali flag divergence menyala. Kombinasi emas paling kuat: RY↓ **dan** dolar melemah (DTWEXBGS, Blok A): seperti contoh implikasi brief Agt-2026 |
-| **XAGUSD** | Ikut kanal emas (silver = "emas dengan beta lebih tinggi") + sisi industri (Blok D: China PMI, copper) | Tailwind RY yang sama, amplifikasi: naik lebih dalam saat bullish, jatuh lebih keras saat reversal; sizing mengikuti vol (Blok F CVOL) |
-| **XPTUSD** | Kanal logam mulia sama, tetapi platinum lebih industrial (auto/katalis) | Pengaruh RY lebih tipis dari XAU; growth (Blok D) relatif lebih menentukan |
-| **XCUUSD** | Kanal discount-rate umum + dolar | Paling sedikit "logam mulia" dari semua: RY hanya latar; fokus utama: China, stok COMEX, squeeze (Blok D/H) |
-| **XAUEUR, XAGEUR, XAGGBP, XAUGBP** | RY AS menggerakkan **kaki XAU/XAG** dan (tak langsung) **kaki FX** | Aritmetika membantu: XAUEUR = XAUUSD ÷ EURUSD. Karena EURUSD ada di **penyebut**, EUR yang menguat justru MEREDAM XAUEUR: saat RY AS turun → emas naik **dan** dolar melemah (EURUSD naik), XAUEUR naik LEBIH SEDIKIT daripada XAUUSD (kaki EUR-nya menyerap sebagian gerakan; EUR kaku → XAUEUR tertinggal XAUUSD). Kaki EUR/GBP sendiri diblok A/D (kebijakan ECB/BoE, HICP EA) |
-| **BTC / ETH** | Kanal discount-rate: RY turun = kondisi finansial melonggar → aset risk-on dihargai lebih tinggi | **Bukan driver utama**: untuk crypto yang ada di blok E (net liquidity) & H (flow/funding). Saat RY negatif, narasi "digital gold" menguat dan BTC cenderung bergerak lebih mirip emas |
-| **US100 / US500 / US30** | Valuasi ekuitas = arus laba masa depan didiskontokan dengan yield riil | RY turun = discount rate turun → mendukung harga, **paling sensitif US100** (pertumbuhan jarak jauh/durasi panjang); RY naik cepat = tekanan valuasi, terutama US100 |
-| **EURUSD & majors** | Diferensial yield riil antarnegara mengarahkan arus modal | RY AS turun (tanpa ECB ikut) → dolarmelemah → EURUSD naik. Cross-check selalu dengan Blok A (DTWEXBGS, ekspektasi ECB dari futures ESR) |
-| **DXY** | Cermin kanal FX di atas | RY AS jatuh relatif dunia = headwind dolar: ingat Blok A memakai DTWEXBGS (trade-weighted, lebih jujur) sebagai first-class |
-
-**Urutan baca pagi (5 langkah, ±2 menit) untuk book logam Anda:**
-
-1. **Baris Pilar dulu**: state `RealYield=FALLING/FLAT/RISING`: ini arah angin hari ini.
-2. **Penyebabnya**: buka Blok A (DGS10 nominal) & Blok C: RY turun karena nominal turun (dovish klasik) atau BE naik (stagflasi)? Dua skenario bullish gold yang berbeda umur.
-3. **Flag**: adakah baris anomali divergence atau karantina data? Kalau ada, sesuaikan bobot baca sebelum lanjut.
-4. **Gabungkan dua angin lain**: dolar (DTWEXBGS momo-20d, Blok A) dan positioning (COT gold, Blok G): contoh nyata brief Agt-2026: *"XAUUSD: tailwind (RY↓, dolar melemah) TAPI crowded → tunggu pullback"* = angin bagus, kapal penuh, jangan mengejar.
-5. **Baru baca implikasi book**: yang paling bawah di brief, karena sudah menggabungkan semua di atas.
+| **Bond yield / interest rate** | Annual interest promised by the borrower (US government) to bondholders. Yield up = bond price down (two sides of the same coin). | Basic language of all capital markets; almost every asset is priced relative to it. |
+| **Nominal yield** | Stated interest, before subtracting anything. In the US measured by `DGS10` (10Y), `DGS2`, `DGS30`. | Identity leg; lives in Block A but used to verify Block B. |
+| **Real yield** | Interest after subtracting inflation. This is the purchasing power that actually grows. | #1 driver of `XAUUSD`: the "cost" of holding gold. |
+| **TIPS** | Treasury Inflation-Protected Securities: US bonds whose principal rises with inflation (CPI). | Source of real yield numbers directly from market prices, without guessing. |
+| **`DFII10` / `DFII5`** | 10- / 5-year constant-maturity TIPS yield from the Fed (constructed from many bonds so it always represents "10 years", not one aging bond). | Core Block B series. |
+| **Breakeven inflation** | Nominal − real = the inflation the market is "betting on". A market consensus number, not a survey. | Separates "gold rising because rates fall" vs "gold rising because inflation is feared": two different regimes. |
+| **5y5y forward** | Breakeven for the window **years 5 through 10** ahead; pure long-term inflation, immune to short-term oil shocks. | Detects "unanchored inflation expectations": the thing the Fed fears most. |
+| **bps (basis point)** | Unit of rate change: 1% = 100 bps. So −15bps = −0.15 percentage points. | Standard language for yield changes; used throughout the brief. |
+| **Momentum (20d)** | Difference between today's level and 20 trading days ago. Speedometer: how fast and which direction. | Direction determines regime more than level; e.g., −15bps/20d → FALLING. |
+| **z-score (5y)** | "How abnormal" today's number is vs the last 5 years' average, in standard deviation (σ) units. `z = (x − mean) / σ`. | Translates raw % into "high/low for its own era": fair across interest-rate regime shifts. |
+| **Percentile** | Historical rank: "80th percentile" = higher than 80% of observations in 5 years. | A more intuitive alternative to z; used in other blocks (e.g., HY spreads). |
+| **Population σ** | Computing the "normal band" width using all data in the window (not sample). Technical detail to prevent ambiguity. | Guarantees two implementations compute the exact same z. |
+| **State** | Discrete pipeline label: `FALLING` / `FLAT` / `RISING` (direction), etc. | Concise language used by the regime score and brief. |
+| **Pillar** | Group of series in one block; pillar value = average z of its members. | Block B is one of the 6 regime-score pillars. |
+| **Regime score** | Composite −2…+2 score across all pillars; Block B weight = 0.20 (20%). | Single-number summary of "which way the wind is blowing right now". |
+| **Opportunity cost** | Income you give up by choosing one asset over another. | Mechanical reason why real yields drive gold (§1.1). |
+| **QE / QT** | Quantitative Easing / Tightening: Fed BUYS bonds (printing money → ample liquidity, QE) or LETS its portfolio shrink (QT). | Explains why real yields stayed near zero/negative (QE era) then surged (QT era) in §3.1. |
+| **Stagflation** | Toxic combo: STAGNANT economy (weak growth) + high inFLATION. | "RY falling because BE rises" regime (§3.2): bullish gold, but a different story from healthy easing. |
+| **Tailwind / headwind** | Sports wind terms: tailwind = helpful push; headwind = resistance. | Quick directional labels in the brief ("tailwind gold"). |
+| **Correlation** | Measure of how often two things move together (−1 to +1). | Basis of the divergence signal: normally gold↔RY is negative. |
+| **Divergence** | Two things that normally move oppositely suddenly move in the same direction. | Marker of the central-bank era; changes how to read the #1 driver. |
+| **Structural bid** | Persistent underlying demand regardless of price or interest rates. | Explains why gold can rise while RY rises. |
+| **CB buying** | Central bank gold purchases (Block H data: quarterly WGC + monthly PBoC). | Second condition of the divergence signal. |
+| **FRED** | Federal Reserve Bank of St. Louis economic data library: official source (Tier 0) for all Block B series. | Free, authoritative, stable; rarely wrong. |
+| **Failover** | Automatic backup source when primary has issues. For Block B: EODHD `/ust/real-yield-rates` (one call, full real yield curve). | Keeps the brief publishing during FRED outages. |
+| **Daily identity** | Automatic daily cross-check: `DFII10 ≈ DGS10 − T10YIE` within ±25bps. | Guardrail against silent bad data (§4.4). |
 
 ---
 
-## 7. Yang bisa salah: degradasi, kualitas data, keterbatasan
+## 3. Data map: series by series
 
-### 7.1 Mode degradasi (apa yang terjadi saat sumber bermasalah)
+Summary first, then one by one:
 
-| Skenario | Perilaku sistem | Yang Anda lihat di brief |
+| Series | What | Source (tier) | Freq | Role |
+|---|---|---|---|---|
+| `DFII10` | 10Y real yield | FRED (T0) → failover EODHD (T1) | D | **#1 driver `XAUUSD`**; 5y z + 20d momentum |
+| `DFII5` | 5Y real yield | FRED (T0) → idem | D | Short-tenor companion; 5Y breakeven leg |
+| `T5YIE` | 5Y breakeven | FRED (T0) → idem | D | 5-year market inflation bet |
+| `T10YIE` | 10Y breakeven | FRED (T0) → idem | D | Same, 10-year; verification identity leg |
+| `T5YIFR` | 5y5y forward BE | FRED (T0) → idem | D | Long-term inflation anchor vs 2% target |
+| `SYN:RYDIV` *(computed)* | Gold↔RY divergence | internal (T4) | D | Decoupling / structural bid flag |
+
+### 3.1 `DFII10` & `DFII5`: the primary movers
+
+**What it really is.** Annual yield on 10-year TIPS bonds, *constant maturity* version: the Fed stitches together outstanding TIPS so the number always represents a full 10-year tenor: making today's figure and 2007's figure "apples to apples". `DFII5` is identical for 5-year tenor.
+
+**Who publishes, when.** Federal Reserve (H.15) via FRED, **every US market day (Mon–Fri)**; value locks at US market close (`et_close` convention). Our engine pulls it at **06:00 WIB**, stores UTC, displays WIB. US holidays = no new row; that is a *structural null* treated as normal, not an error.
+
+**Why chosen (and what is not used).**
+- FRED = Tier 0 (official institution). System rule: official sources may be single-source as long as freshness checks are active (automated update checks mark stale data).
+- Official failover: **EODHD `/ust/real-yield-rates`**: single call for the entire real yield curve; cross-check tolerance **±2bps**.
+- Deferred: Cleveland model inflation expectations (`EXPINF1YR`/`10YR`): potential future "model vs market" comparison, not a market replacement.
+- Not an alternative: actual CPI (Block C) is inflation that **already happened**; real yield is the market price of **what comes next**. Both complement each other, neither replaces the other.
+- Why 10 years instead of 30? 10Y is the standard market and gold-literature benchmark; `DFII5` is kept alongside to see the more sensitive front end of the cycle.
+
+**How to read the numbers.**
+
+| What you see | Meaning | Effect on `XAUUSD` |
 |---|---|---|
-| FRED lambat/lewat jadwal | Freshness stamp menandai **basi** (prinsip §0.2): tidak dipakai diam-diam | Baris Blok B memakai nilai terakhir yang sah + tanda basi |
-| FRED mati total | **Failover EODHD `/ust/real-yield-rates`** (audit §16): satu call seluruh kurva real yield | Brief tetap terbit; sumber dicatat |
-| Primer vs sekunder selisih > 2bps | **Keduanya dikarantina** + baris flag (no silent fallback, §0.6 spesifikasi model) | Baris flag eksplisit: jangan trading dari angka yang sedang dicurigai |
-| Identitas DFII≈DGS−BE pecah > 25bps | Gerbang harian gagal → investigasi; bisa berarti data rusak **atau** dislokasi likuiditas ekstrem | Flag di brief; angka BE/RY dibaca hati-hati |
-| Data historis < 80% window z | State = `INSUFFICIENT`, bukan angka ngawur | Label jujur "data kurang" |
+| Level **2.34%** (Aug-2026 example) | Real hurdle of 2.34%/yr: high in TIPS history | Level headwind (but check direction first: next rows) |
+| Large positive level (≥ ~2%, *general context*) | "Expensive vault" era | Pressures gold… unless structural bid exists (§3.4) |
+| Level near 0 / negative | Cash parked in bonds loses purchasing power | Historically = best environment for gold |
+| **−15bps / 20d** (Aug-2026 example) | Momentum: down 0.15pp in one trading month → state **FALLING** | **Tailwind gold**: this is the most valuable line |
+| +15bps / 20d | Momentum rising → RISING | Headwind gold (check divergence first) |
+| Overnight Δ **−3bps** (2026-08-29 brief example) | Daily change | Weak signal: noise; never build a thesis on one day |
 
-### 7.2 Kualitas data: jebakan operasional
+Practical rule for swing traders: **direction (momentum) matters more than level**. Gold can keep rising as long as its derivative is sloping down, even when the RY level is still high. But do not read direction from a single day (−3bps is small); the 20-day window determines state.
 
-- **Satuan**: seluruh series Blok B dalam **persen** (2.34 = dua koma tiga empat persen, bukan 0.0234). Registry menyimpan `value_format='pct'` justru untuk mencegah mixup seperti ini (kasus nyata di spec: DGS10=46.7 vs MICH=0.042 pernah hampir kecampur).
-- **Null struktural vs error**: weekend & libur AS = wajar tidak ada baris; null di hari bursa = FAIL dan dicatat eksplisit (kebijakan F0).
-- **Revisi**: yield pasar praktis tidak direvisi (bukan data survei), jadi mekanisme vintage ALFRED tidak kritis di blok ini: tapi append-only tetap dipertahankan untuk audit.
-- **Timestamp**: disimpan UTC (`et_close`), ditampilkan WIB dengan kesadaran EDT/EST (selisih 11/12 jam): brief 07:00 WIB memakai penutupan sesi AS yang berakhir ~03:00 WIB saat EDT (~04:00 WIB saat EST).
+**Rough era map of `DFII10`** *(general context: intuition builder, not live figures)*:
 
-### 7.3 Keterbatasan struktural: hal yang tidak bisa diperbaiki data lebih banyak
+| Era | `DFII10` range | Big story | Gold at the time |
+|---|---|---|---|
+| 2011–2012 | 0 to −0.5% | Post-crisis, massive Fed QE, inflation feared | First peak ~$1,900 |
+| 2013–2019 | 0 to +1% | Slow normalization; calm inflation | Sideways-down, then rebound |
+| 2020–2022 | fell to ~−1% (deepest 2021–22) | COVID: zero rates + max QE | Broke above $2,000 |
+| 2023–2026 | +1.8 to +2.5% | High inflation + QT: highest gold hurdle in TIPS history | **Kept rising**: this is where CB buying changed the rules (§1.4) |
 
-1. **TIPS = instrumen dunia nyata, bukan instrumen sempurna.** Real yield & breakeven memuat premium likuiditas dan lag indeksasi CPI ±3 bulan (*konteks umum*). Akibatnya BE bisa "berbohong" saat krisis: jatuh karena TIPS dijual, bukan karena pasar yakin deflasi. Saat Blok F merah, angka BE/RY turunkan bobot bacanya.
-2. **z-score 5 tahun buta sejarah lama.** Setelah era berubah (contoh: normalisasi 2022–2023), "z = 0" bisa saja berarti level tertinggi dalam 20 tahun. Solusinya bukan mengubah window asal-asalan, tapi membaca z bersama ingatan konteks era: dan konteks itu persis alasan dokumen ini mencantumkan peta sejarah kasar di §3.1.
-3. **Momentum 20d = sinyal swing, bukan tombol intraday.** Terlalu cepat untuk struktur multi-tahun, terlalu lambat untuk scalping. Pas dengan horizon hari–minggu Anda; di luar itu jangan dipaksakan.
-4. **Sinyal divergence lambat dan bersyarat.** Korelasi 60d butuh waktu berbalik; data CB terlambat (WGC kuartalan; PBoC bulanan: dan bank sentral lain baru terlihat kuartalan berikutnya). Ambang +0.3 = parameter kalibrasi, bukan kebenaran mutlak. Perlakukan flag ini sebagai **penyesuaian bobot baca**, bukan tombol on/off hubungan emas–RY.
-5. **5y5y "murni" tetap berbasis TIPS**: murni dari guncangan jangka pendek, tapi tidak murni dari distorsi likuiditas instrumen itu sendiri.
-6. **Blok B hanya sisi AS.** Real yield zona euro/UK tidak ada di spec v1.4: kaki EUR/GBP crosses hanya dicover lewat kebijakan & inflasi (Blok A/D). Kalau suatu saat XAUEUR bergerak aneh, curigai dulu kaki EUR-nya yang tidak ter-cover penuh, bukan langsung menyalahkan DFII10.
+This map also answers "why use z-score": without z, 2.34% in 2016 would read as "extreme" and in 2026 as "normal": even though the percentage is identical. The era defines meaning; z measures against the era.
 
-### 7.4 Checklist kewarasan sebelum memakai angka Blok B
+### 3.2 `T5YIE` & `T10YIE`: breakeven, "the market's inflation bet"
 
-Sebelum angka real yield dipakai untuk keputusan posisi, lima pertanyaan ini harus bisa dijawab "ya":
+**What it really is.** Yield difference between nominal bonds and TIPS at the same tenor (5Y and 10Y). This number is the average annual inflation the market "buys" for that period: the result of millions of trades, not interviews.
 
-1. **Segar?**: tidak ada tanda basi (freshness stamp) pada DFII10/DGS10/T10YIE hari itu.
-2. **Identitas hijau?**: DFII10 ≈ DGS10 − T10YIE dalam ±25bps (gerbang harian §6.3); brief tidak menampilkan flag identitas.
-3. **Bebas karantina?**: tidak ada flag cross-val FRED↔EODHD.
-4. **Penyebab jelas?**: Anda tahu pergerakan RY datang dari kaki nominal atau kaki breakeven (baca Blok A/C), dan tahu artinya untuk regime.
-5. **Cocok horizon?**: sinyal momentum 20d & state Blok B memang untuk swing hari–minggu; jangan dipakai untuk membuktikan tesis setahun, dan jangan untuk entry 15 menit.
+**Publisher & schedule.** FRED (computed from `DGS−DFII` pairs), daily, same convention as §3.1.
 
-Kalau salah satu jawabannya "tidak", angka hari itu turun kelas menjadi "konteks", bukan "dasar keputusan".
+**Why chosen.** The only inflation expectation measure based on **real money prices**. Consumer surveys (`MICH`) exist, but those are opinions: used in Block C as a different anchor. Breakeven is also a daily verification identity leg (§4.4): nominal − real must return to breakeven.
+
+**How to read the numbers** *(qualitative thresholds below = general context, not system thresholds)*:
+
+| `T10YIE`/`T5YIE` level | How to read |
+|---|---|
+| **2.31%** (Aug-2026 example) | Slightly above the Fed's 2% target: market believes inflation is "nearly" under control |
+| ~2.0–2.5% range | Modern-era normal zone |
+| Climbing past ~2.5% and rising | Market starting to doubt Fed commitment/ability → old bias: gold & metals favored, bonds sold |
+| Falling below ~1.8% | Growth/deflation fear → risk-off bias; gold usually stays supported only if RY falls even deeper |
+
+Trick for reading the RY+BE pair: two "RY falling" stories with different meanings:
+- **RY falling because nominal (`DGS10`) falls faster than BE** → market trusts the Fed will ease; usually dollar weakens too; most classic setup for a gold rally.
+- **RY falling because BE rises faster than nominal** → market fears inflation (mild stagflation); gold rises, but a different regime: watch Block C and 5y5y (§3.3) to see if the fear is serious.
+
+### 3.3 `T5YIFR`: 5y5y forward: the long-term anchor
+
+**What it really is.** Breakeven for the window **years 5 through 10** from now (computed forward from the 5Y and 10Y curves). Because the first five years are "stripped out", temporary shocks: an oil spike, one bad CPI print: are filtered away. What remains is market trust in **long-term monetary policy**. Analogy: surface temperature vs core body temperature.
+
+**Publisher & schedule.** FRED, daily, same convention.
+
+**Why chosen.** Considered "cleaner than point BE": this is the number the Fed itself traditionally watches to answer: *are inflation expectations still anchored at 2%?*
+
+**How to read.** Compare against the **2% target**:
+- Hugging ~2% → anchor is safe; short-term inflation spikes will pass; Block C may panic, you do not need to.
+- Shifting persistently higher (e.g., >2.3–2.4% for months, *general context*) → market losing faith in "inflation returning to 2%"; structurally bullish environment for gold in modern history.
+- Shifting persistently lower → long-term deflation feared; gold needs RY to fall deeply as compensation.
+
+### 3.4 Gold↔RY divergence signal: guardian of the central-bank era
+
+**What it really is.** Not a downloaded series, but a **computed signal** (Tier 4, recomputable from raw): rolling correlation between gold returns and changes in `DFII10`.
+
+- Formula: `corr( z(ret XAU, 60d), z(ΔDFII10, 60d) )`: 60-trading-day correlation between XAU returns (in z) and `DFII10` changes (in z).
+- **Flag turns ON when BOTH are met:** (1) correlation ≥ **+0.3** despite its historical norm being **negative**, **and** (2) central-bank buying is active according to Block H.
+- The +0.3 threshold is deliberately a **calibrated parameter** (not a vague word like "significant"): revisable during quarterly recalibration.
+
+**Why it matters.** This is the "driver #1 rules are not fully applying" alarm. When gold rises *alongside* rising RY and central banks are buying aggressively → price is supported by a **structural bid**, not mere sentiment. Practical consequence in the brief: RY tailwind/headwind is read with lower weight, and crowded positioning signals (Block G) become the more important timing decider.
+
+**Inputs & schedule.** `XAU` price (EODHD primary for spot) + `DFII10` + Block H CB status: **quarterly WGC** (historical criterion: >100 tons/quarter sustained = "active") and **monthly PBoC** via SAFE: real example: PBoC reserves 2,286 → 2,366 tonnes across Jan–Jul 2026, meaning **7 consecutive months of buying** (Aug-2026 example). Anomaly line output: *"gold rising despite RY rising = structural bid"*.
 
 ---
 
-*Lintas-baca:* driver nominal & dolar di panduan Blok A, inflasi aktual di Blok C, positioning gold di Blok G (`z+1.8 crowded long`), pembeli struktural di Blok H. Rantai angka mana pun di atas bisa ditelusuri: `ΦARK WATCH explore series FRED:DFII10 --trace`.
+## 4. Downstream-to-upstream logic: from raw numbers to regime score
+
+Read this diagram from left (upstream, raw) to right (downstream, decision); `ΦARK WATCH explore series FRED:DFII10 --trace` displays the same chain.
+
+```text
+raw FRED (append-only, UTC)
+  → fresh/sanity check (06:00 WIB)
+    → 20d momentum + 5y z-score      [transform §4.1]
+      → state (FALLING/FLAT/RISING)
+        → Pillar B = average member z
+          → × weight 0.20 → REGIME SCORE (−2…+2, flip ±0.5)
+  → daily identity DFII≈DGS−BE (§4.4)   [parallel verification path]
+  → gold↔RY divergence (§4.5)             [parallel anomaly path]
+```
+
+### 4.1 Four transform concepts, explained first
+
+1. **Basis point (bps)**: ruler for interest-rate changes. 1% = 100 bps. "−15bps" = down 0.15 percentage points. Why not just write percent? To avoid confusing "down 0.15%" vs "down 15% of the value".
+2. **Momentum-N**: difference between today and N trading days ago. *Speedometer, not odometer*: 2.34% tells you position; **−15bps/20d** tells you speed and direction. For daily series like Block B, N = 20 trading days (~1 calendar month): well-matched to your swing horizon. Daily series momentum is always measured in **trading days**, not calendar days.
+3. **z-score**: "how far from normal". Formula `z = (x − mean) / σ` on the **level** of the series, **5-year window matching frequency** (daily = 1,260 trading observations), population σ, and at least 80% data required: if less, state = `INSUFFICIENT` (honestly admitting blindness rather than inventing numbers). Intuition example: z = +1 means "one normal band above the 5-year average": uncommon but not an anomaly; z = +2.5 and above starts getting historic. Why use z instead of raw percent? Because whether "2.34% is high" depends on the era: in the 2010s it was extreme, in 2023–2026 it is ordinary. z always compares against the last 5 years: fair across era shifts.
+4. **Weighted average**: how pillars are combined into one score. Like a report card: every subject is graded then multiplied by its weight. Block B carries **0.20 of the total regime score** (−2…+2); Pillar B itself = average z of its members (`DFII10`, `DFII5`, `T5YIE`, `T10YIE`, `T5YIFR`). Members of different frequencies are joined via *as-of join*: "the latest value actually released on the signal date" (using official release timestamp, anti-look-ahead).
+
+### 4.2 Step-by-step pipeline
+
+1. **06:00 WIB**: FRED data collector fetches latest `DFII10`/`DFII5`/`T5YIE`/`T10YIE`/`T5YIFR` → written to historical observations **append-only** (revisions = new rows, never overwriting).
+2. **Freshness & sanity gates**: values past their release schedule without update → marked **stale** and never used silently; values outside sanity range → rejected.
+3. **20d momentum** computed on level: `DFII10(today) − DFII10(20 trading days ago)`.
+4. **5y z** computed on level (population σ, min-obs 80%).
+5. **State** assigned from momentum: vocabulary: **FALLING / FLAT / RISING** (real example: −15bps/20d → FALLING; sample brief prints literally `"RealYield=FALLING"`). The FLAT threshold follows a convention similar to Block A (±10bps/20d: **v1 baseline**) and is **recorded as a calibration parameter in the registry**: not a law of nature, revisable during quarterly recalibration.
+6. **Pillar & score**: average member z → regime state flips at ±0.5 → multiplied by weight 0.20 → feeds regime label (e.g., Aug-2026 brief example: `"EASING + LIQUIDITY EXPANDING, score +1.2 → risk-on"`).
+7. In parallel: **daily identity** is checked (§4.4) and **divergence** is computed (§4.5) as an anomaly line when active.
+
+### 4.3 Full reading example: "`DFII10` 2.34% FALLING (−15bps/20d) → tailwind gold"
+
+*(mean/σ numbers below ILLUSTRATE the mechanism: not live figures)*
+
+- Level 2.34%, say 5-year mean 1.90% and σ 0.45% → `z = (2.34−1.90)/0.45 ≈ +0.98` → "still high for its own era".
+- Momentum −15bps/20d → **FALLING**.
+- Combining those two sentences is the core of Block B: *"the hurdle is still high, but it is collapsing."* For gold, the second clause drives swing prices: markets buy **change**, not level → printed as **"tailwind gold"**.
+- If tomorrow's line becomes "2.31% (−3bps)" as in the 2026-08-29 brief: level fell, momentum stays FALLING, tailwind persists: just slower.
+- If two weeks later the line reads "2.20% (−2bps/20d)": momentum is practically zero → state FLAT → tailwind **disappears** even though the level is lower. This is trap #1 in §5.
+
+**How a state is born: four snapshots** *(MECHANICAL illustration; final number matches reference)*:
+
+| Trading day | `DFII10` | 20d Momentum (vs start 2.49%) | State | Brief line |
+|---|---|---|---|---|
+| T+5 | 2.44% | −5bps | FLAT (has not crossed threshold) | "`DFII10` 2.44% FLAT" |
+| T+10 | 2.41% | −8bps | FLAT | "`DFII10` 2.41% FLAT" |
+| T+15 | 2.37% | −12bps | **FALLING** (threshold crossed) | "`DFII10` 2.37% FALLING (−12bps/20d)" |
+| T+20 | 2.34% | −15bps | FALLING | "`DFII10` 2.34% FALLING (−15bps/20d) → tailwind gold" |
+
+Notice two things: (1) the level falls smoothly, yet **state does not change until momentum crosses the threshold**: preventing the brief from "changing its mind" on minor noise; (2) tailwind gold only prints once the state flips, not on day one of the drop. This lag is intentional: swing trading needs confirmed direction, not hair-trigger reactions.
+
+### 4.4 Built-in verification: why this block's numbers can be trusted
+
+| Check | Rule | Working example |
+|---|---|---|
+| **Fisher identity** | `DFII10 ≈ DGS10 − T10YIE`, tolerance **±25bps**; checked **daily** as a brief gate | 4.67 − 2.34 = 2.33 vs `T10YIE` 2.31 → 2bps gap *(nearby anchor dates, Aug-2026)* |
+| **Failover cross-val** | FRED vs EODHD `/ust/real-yield-rates`, tolerance **±2bps**; if violated → **both quarantined** + flag line in brief: no silent fallback | — |
+| **Golden anchors** | Locked expected values per series from research; mismatch = data-truth gate fails | Same mechanism locking `DGS10`=4.67@2026-08-27 |
+| **Why 25bps tolerance, not 0?** | TIPS have an indexation lag (~3 months, *general context*) and different liquidity premia from nominal bonds: this identity is **structurally never exact**. 25bps = safe width catching data errors without false alarms | — |
+
+### 4.5 Divergence signal logic (in plain English)
+
+The 60-day correlation between "gold up/down" and "RY up/down" is normally **negative** (mirror: RY down ↔ gold up). The signal turns ON when correlation flips **≥ +0.3**: meaning for ~3 months gold has actually moved **in the same direction** as RY: **and** Block H reports active CB buying (e.g., PBoC consecutive monthly buys, WGC >100t/q). Two conditions together prevent false alarms: positive correlation alone can happen in low volatility; evidence of structural buyers makes the conclusion solid. This flag enters the **Anomalies & alerts** list and lowers the reading weight of RY in book implications.
+
+**Working example of the signal (FLOW illustration, CB numbers from reference):**
+1. Normal months: 60d correlation between XAU returns and `ΔDFII10` sits around −0.6 → old rule applies, RY is read at full weight as #1 driver.
+2. Over one quarter, gold makes new swing highs **while** RY rises from 2.1% to 2.34% → 60d correlation creeps to +0.45 → first condition met.
+3. Block H confirms: PBoC **bought 7 consecutive months** (reserves 2,286 → 2,366 tonnes, Jan–Jul 2026: Aug-2026 example) and WGC reports quarterly CB buying >100 tons → second condition met.
+4. Brief prints the anomaly line: **"gold rising despite RY rising = structural bid"**: and from that day, "RY RISING = headwind gold" is read with lower weight; timing leans more on positioning (Block G: "crowded long: don't chase") and flows (Block H).
+5. When either condition turns off (e.g., correlation returns negative, or CBs stop buying), the flag clears automatically and driver #1 resumes full force.
+
+---
+
+## 5. Reading Block B lines in the brief: anatomy & traps
+
+Standard two-line anatomy (Aug-2026 example, 2026-08-29 brief):
+
+```text
+• DFII10 2.34% (−3bps) → tailwind gold          ← "Changed overnight" section
+Pillar : RealYield=FALLING | ...                  ← state summary
+• XAUUSD : tailwind (RY↓, dollar weakening) BUT crowded → wait for pullback   ← book implication
+```
+
+What to watch closely: the "overnight" line (1-day Δ = change detection) vs the Pillar line (20d momentum = regime decision). Trading decisions are anchored to the Pillar line; the overnight line is just radar.
+
+**Dictionary of the five most common lines → 10-second read:**
+
+| Brief line you see | How to read it in 10 seconds |
+|---|---|
+| `DFII10 2.34% FALLING (−15bps/20d) → tailwind gold` | Classic bullish gold setup: hurdle high but falling; look for dollar & positioning confirmation |
+| `DFII10 2.40% RISING (+12bps/20d)` | Gold headwind: but CHECK FIRST: is the divergence flag on? And is it driven by rising BE or rising nominal? |
+| `DFII10 2.34% FLAT (−3bps/20d)` | Tailwind **gone** even at the same level: market waiting for direction; do not carry over old thesis |
+| `Anomaly: gold↔RY divergence ON (structural bid)` | Lower RY reading weight; shift focus to COT (Block G) and CB flows (Block H) |
+| `Flag: cross-val FRED↔EODHD >2bps: quarantine` | Today's number is suspect; DO NOT base decisions on it until the flag clears |
+
+**Seven most common misreads:**
+
+| # | Trap | How to read it correctly |
+|---|---|---|
+| 1 | "Level is still 2.34%, high → gold must be pressured" | Direction beats level on a swing horizon: FALLING = tailwind even at high levels (§4.3) |
+| 2 | Building a thesis on overnight Δ (−3bps) | One day = noise; state uses 20 trading days |
+| 3 | Treating all "RY falling" identically | Check the cause: nominal falling (dovish, classic bullish gold) vs BE rising (inflation fear: bullish gold too, but stagflation regime; treat differently, check §3.2 & 5y5y) |
+| 4 | Double-counting with other blocks | `DGS10` (nominal) belongs to Block A, actual CPI to Block C: do not add them as three independent signals; `DFII` already "contains" nominal & expectations |
+| 5 | Forgetting z-score is era-relative | z is computed vs the last 5 years; in a high-RY era like 2023–2026, "normal" z still means a level that is extreme over 20 years |
+| 6 | Ignoring the divergence flag | When "gold rising despite RY rising = structural bid" is on, the inverse link is suspect: read RY with lower weight, prioritize positioning (Block G) & flows (Block H) |
+| 7 | Blind trust during market panic | TIPS-based breakevens/RY can be distorted by liquidity premia in crises (classic Mar-2020 case, *general context*: BE plunged not because markets expected deflation, but because TIPS were dumped): when Block F shows extreme stress, read BE numbers with suspicion |
+
+---
+
+## 6. Specific linkages per instrument
+
+| Instrument | Block B transmission channel | Direction & notes |
+|---|---|---|
+| **`XAUUSD`** | Direct: opportunity cost of holding gold | **#1 driver**. RY FALLING = tailwind; RISING = headwind: unless divergence flag is on. Strongest gold combo: RY↓ **and** dollar weakening (`DTWEXBGS`, Block A): as in the Aug-2026 brief example |
+| **`XAGUSD`** | Follows gold's channel (silver = "higher-beta gold") + industrial side (Block D: China PMI, copper) | Same RY tailwind, amplified: rises harder in rallies, drops harder on reversals; sizing follows vol (Block F CVOL) |
+| **`XPTUSD`** | Same precious-metals channel, though platinum is more industrial (autos/catalysts) | RY influence thinner than `XAU`; growth (Block D) matters relatively more |
+| **`HG1` / `XCUUSD`** | General discount-rate channel + dollar | Least "precious metal" of all: RY is only background; main focus: China, COMEX stocks, squeezes (Block D/H) |
+| **`XAUEUR`, `XAGEUR`, `XAGGBP`, `XAUGBP`** | US RY drives the **`XAU`/`XAG` leg** and (indirectly) the **FX leg** | Arithmetic helps: `XAUEUR` = `XAUUSD` ÷ `EURUSD`. Because `EURUSD` is in the **denominator**, a stronger EUR DAMPENS `XAUEUR`: when US RY falls → gold rises **and** dollar weakens (`EURUSD` rises), `XAUEUR` rises LESS than `XAUUSD` (the EUR leg absorbs part of the move; sticky EUR → `XAUEUR` lags `XAUUSD`). EUR/GBP legs themselves live in Blocks A/D (ECB/BoE policy, EA HICP) |
+| **`BTC` / `ETH`** | Discount-rate channel: RY falling = financial conditions easing → risk-on assets valued higher | **Not the main driver**: for crypto that is Block E (net liquidity) & H (flows/funding). When RY is negative, the "digital gold" narrative strengthens and `BTC` tends to trade more like gold |
+| **`US100` / `US500` / `US30`** | Equity valuation = future earnings discounted by real yield | RY falling = lower discount rate → supports prices, **most sensitive `US100`** (long-duration growth); fast-rising RY = valuation pressure, especially `US100` |
+| **`EURUSD` & majors** | Cross-country real yield differentials steer capital flows | US RY falling (without ECB following) → dollar weakens → `EURUSD` rises. Always cross-check with Block A (`DTWEXBGS`, ECB expectations from ESR futures) |
+| **`DXY`** | Mirror of the FX channel above | US RY falling relative to the world = dollar headwind: remember Block A uses `DTWEXBGS` (trade-weighted, more honest) as first-class |
+
+**Morning reading order (5 steps, ~2 minutes) for your metals book:**
+
+1. **Pillar line first**: state `RealYield=FALLING/FLAT/RISING`: this is today's wind direction.
+2. **The cause**: open Block A (`DGS10` nominal) & Block C: is RY falling because nominal is falling (classic dovish) or because BE is rising (stagflation)? Two bullish gold scenarios with different lifespans.
+3. **Flags**: is there a divergence anomaly or data quarantine line? If so, adjust reading weight before continuing.
+4. **Combine two other winds**: dollar (`DTWEXBGS` momo-20d, Block A) and positioning (gold COT, Block G): real Aug-2026 brief example: *"XAUUSD: tailwind (RY↓, dollar weakening) BUT crowded → wait for pullback"* = good wind, crowded boat, don't chase.
+5. **Only then read book implications**: at the bottom of the brief, because it already synthesizes all of the above.
+
+---
+
+## 7. What can go wrong: degradation, data quality, limitations
+
+### 7.1 Degradation modes (what happens when a source has issues)
+
+| Scenario | System behavior | What you see in the brief |
+|---|---|---|
+| FRED slow / past schedule | Freshness stamp marks **stale**: never used silently | Block B line uses last valid value + stale marker |
+| FRED total outage | **EODHD `/ust/real-yield-rates` failover**: one call for the whole real yield curve | Brief still publishes; source noted |
+| Primary vs secondary gap > 2bps | **Both quarantined** + flag line (no silent fallback) | Explicit flag line: do not trade off a suspect number |
+| `DFII≈DGS−BE` identity breaks > 25bps | Daily gate fails → investigate; could mean corrupted data **or** extreme liquidity dislocation | Flag in brief; read BE/RY numbers cautiously |
+| Historical data < 80% of z window | State = `INSUFFICIENT`, not a made-up number | Honest "insufficient data" label |
+
+### 7.2 Data quality: operational traps
+
+- **Units**: all Block B series are in **percent** (2.34 = two point three four percent, not 0.0234). The registry stores `value_format='pct'` specifically to prevent mixups (e.g., comparing `DGS10`=4.67 vs 0.042).
+- **Structural null vs error**: weekends & US holidays = normally no rows; null on a trading day = FAIL and logged explicitly.
+- **Revisions**: market yields are practically never revised (not survey data), so ALFRED vintages are not critical in this block: though append-only storage is still maintained for auditability.
+- **Timestamps**: stored in UTC (`et_close`), displayed in WIB with EDT/EST awareness (11/12 hour offset): the 07:00 WIB brief uses the US close that ended ~03:00 WIB during EDT (~04:00 WIB during EST).
+
+### 7.3 Structural limitations: things more data cannot fix
+
+1. **TIPS = real-world instruments, not perfect ones.** Real yields & breakevens carry liquidity premia and a ±3-month CPI indexation lag (*general context*). Consequently BE can "lie" in a crisis: plunging because TIPS are sold, not because markets expect deflation. When Block F is red, lower the reading weight of BE/RY.
+2. **5-year z-score is blind to older history.** After a regime shift (e.g., 2022–2023 normalization), "z = 0" can still mean the highest level in 20 years. The solution is not changing the window arbitrarily, but reading z alongside era memory: which is why this guide includes the rough historical map in §3.1.
+3. **20d momentum = swing signal, not an intraday button.** Too fast for multi-year structure, too slow for scalping. Fits your day-to-week horizon; outside that, do not force it.
+4. **Divergence signal is slow and conditional.** 60d correlation takes time to flip; CB data is lagged (WGC quarterly; PBoC monthly: other central banks only appear next quarter). The +0.3 threshold = calibrated parameter, not absolute truth. Treat this flag as a **reading-weight adjustment**, not an on/off switch for gold–RY.
+5. **"Pure" 5y5y is still TIPS-based**: clean of short-term shocks, but not clean of the instrument's own liquidity distortions.
+6. **Block B is US-only.** Eurozone/UK real yields are not in the baseline: EUR/GBP cross legs are only covered through policy & inflation (Blocks A/D). If `XAUEUR` ever moves strangely, suspect the less-covered EUR leg before blaming `DFII10`.
+
+### 7.4 Sanity checklist before using Block B numbers
+
+Before using real yield numbers for a position decision, these five questions must be answerable with "yes":
+
+1. **Fresh?**: no stale freshness stamp on `DFII10`/`DGS10`/`T10YIE` that day.
+2. **Identity green?**: `DFII10 ≈ DGS10 − T10YIE` within ±25bps (daily gate); brief shows no identity flag.
+3. **Quarantine-free?**: no FRED↔EODHD cross-val flag.
+4. **Clear cause?**: you know whether the RY move came from the nominal leg or the breakeven leg (check Blocks A/C), and what that means for the regime.
+5. **Matches horizon?**: 20d momentum & Block B state are for multi-day to multi-week swings; do not use them to prove a 1-year thesis or for a 15-minute entry.
+
+If any answer is "no", that day's numbers drop to "context", not "decision basis".
+
+---
+
+*Cross-reading:* nominal & dollar drivers in `./Block A guide, actual inflation in `./archived research note, gold positioning in Block G (`z+1.8 crowded long`), structural buyers in Block H. Any chain above can be traced with: `ΦARK WATCH explore series FRED:DFII10 --trace`.

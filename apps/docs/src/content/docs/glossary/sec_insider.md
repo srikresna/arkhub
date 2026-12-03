@@ -32,6 +32,10 @@ Multi-executive cluster buying reinforces fundamental conviction; aggregate buy/
 - Lakonishok & Lee (2001, Review of Financial Studies)
 - Cohen, Malloy & Pomorski (2012, Journal of Finance: Decoding Inside Information)
 
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+
 ---
 
 [← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

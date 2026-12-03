@@ -15,9 +15,9 @@ USD-normalized aggregate balance sheet of major central banks (Fed, ECB, and Ban
 
 ## Formula & Specification
 
-```text
-Global_Liq_USD($B) = WALCL/1000 + (ECBASSETSW × DEXUSEU)/1000 + (JPNASSETS × 100 / DEXJPUS)/1000
-```
+$$
+Global\_Liq_USD(\$1) = WALCL/1000 + (ECBASSETSW \times  DEXUSEU)/1000 + (JPNASSETS \times  100 / DEXJPUS)/1000
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Positive 13-week impulses (> +$150B) fuel BTC, ETH, gold, and global equities; c
 
 - CrossBorder Capital Global Liquidity Framework
 - BIS Global Liquidity Indicators (GLI)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

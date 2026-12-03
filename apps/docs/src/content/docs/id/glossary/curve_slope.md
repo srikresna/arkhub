@@ -15,9 +15,9 @@ Kemiringan kurva imbal hasil obligasi pemerintah AS yang membandingkan tenor pan
 
 ## Formula & Spesifikasi
 
-```text
-Slope_10Y3M = FRED:T10Y3M · Slope_2s10s = DGS10 − DGS2 · Inverted if < 0.00%
-```
+$$
+Slope\_10Y3M = FRED:T10Y3M \quad \cdot \quad Slope\_2s10s = DGS10 - DGS2 \quad \cdot \quad Inverted if < 0.00\%
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Inversi dalam (< 0%) menandakan pengetatan moneter yang menekan kredit; un-inver
 
 - Estrella & Mishkin (1998, Review of Economics and Statistics 80(1))
 - Engstrom & Sharpe (2019, Financial Analysts Journal 75(4))
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

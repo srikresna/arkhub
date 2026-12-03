@@ -113,65 +113,122 @@ export function DataHealthDrawer({
         </SheetHeader>
 
         <div className="space-y-4 p-5 text-xs">
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <div className="rounded-[6px] border border-border bg-secondary/50 p-3">
-              <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                {isId ? "Sumber Aktif" : "Active Feeds"}
+          {auditQuery.isError ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--semantic-loss)]/45 bg-[var(--semantic-loss-soft)]/50 p-4"
+            >
+              <div className="flex items-start gap-2.5">
+                <WarningCircle size={16} className="mt-0.5 shrink-0 text-[var(--semantic-loss)]" />
+                <div className="space-y-0.5">
+                  <div className="font-semibold text-foreground">
+                    {isId ? "Gagal memuat status kesegaran data" : "Failed to load data freshness status"}
+                  </div>
+                  <div className="text-[11px] text-[var(--ink-secondary)]">
+                    {isId
+                      ? "Permintaan audit ke layanan data gagal. Coba muat ulang."
+                      : "The audit request to the data service failed. Please retry."}
+                  </div>
+                </div>
               </div>
-              <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--semantic-profit)]">
-                {okStreams}/{syncStates.length || "—"}
-              </div>
+              <Button size="sm" variant="secondary" onClick={() => void auditQuery.refetch()}>
+                {isId ? "Coba Lagi" : "Retry"}
+              </Button>
             </div>
-            <div className="rounded-[6px] border border-border bg-secondary/50 p-3">
-              <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                {isId ? "Pembaruan Terakhir" : "Last Check"}
+          ) : auditQuery.isLoading ? (
+            <div className="space-y-4" aria-busy="true">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="space-y-2 rounded-[6px] border border-border bg-secondary/50 p-3"
+                  >
+                    <div className="h-3 w-20 animate-pulse rounded-[3px] bg-muted" />
+                    <div className="h-6 w-16 animate-pulse rounded-[3px] bg-muted" />
+                  </div>
+                ))}
               </div>
-              <div
-                className="font-mono-num mt-1 text-lg font-semibold"
-                style={{
-                  color:
-                    hbVerdict === "fresh"
-                      ? "var(--semantic-profit)"
-                      : hbVerdict === "stale"
-                        ? "var(--semantic-loss)"
-                        : "var(--semantic-warn)"
-                }}
-              >
-                {hbVerdict ? `${hbVerdict.toUpperCase()} · ${hbAge}` : "—"}
-              </div>
-            </div>
-            <div className="rounded-[6px] border border-border bg-secondary/50 p-3">
-              <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                Fresh / Stale
-              </div>
-              <div className="font-mono-num mt-1 text-lg font-semibold text-foreground">
-                <span className="text-[var(--semantic-profit)]">
-                  {freshnessSummary?.fresh_domains ?? "—"}
-                </span>
-                <span className="mx-1 text-[var(--ink-muted)]">/</span>
-                <span className="text-[var(--semantic-warn)]">
-                  {freshnessSummary?.stale_domains ?? "—"}
-                </span>
-              </div>
-            </div>
-            <div className="rounded-[6px] border border-border bg-secondary/50 p-3">
-              <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                Core Macro
-              </div>
-              <div className="font-mono-num mt-1 text-sm font-semibold text-foreground">
-                {freshnessSummary?.core_macro_latest_ts ?? "—"}
-              </div>
-              <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                {typeof freshnessSummary?.core_macro_age_days === "number"
-                  ? `${freshnessSummary.core_macro_age_days}d`
-                  : "—"}
-              </div>
-            </div>
-          </div>
 
-          {auditQuery.isLoading && (
-            <div className="rounded-[6px] border border-border bg-secondary/40 p-4 text-center text-[var(--ink-muted)]">
-              {isId ? "Memuat status kesegaran lintas domain..." : "Loading cross-domain freshness..."}
+              <div className="space-y-2">
+                <div className="h-3.5 w-40 animate-pulse rounded-[3px] bg-muted" />
+                <div className="overflow-hidden rounded-[6px] border border-border">
+                  <div className="grid grid-cols-4 gap-3 border-b border-border bg-secondary/60 px-3 py-2">
+                    <div className="h-3 w-16 animate-pulse rounded-[3px] bg-muted" />
+                    <div className="h-3 w-16 animate-pulse rounded-[3px] bg-muted" />
+                    <div className="h-3 w-16 animate-pulse rounded-[3px] bg-muted" />
+                    <div className="h-3 w-12 animate-pulse rounded-[3px] bg-muted" />
+                  </div>
+                  <div className="divide-y divide-border/60">
+                    {Array.from({ length: 5 }).map((_, idx) => (
+                      <div key={idx} className="grid grid-cols-4 items-center gap-3 px-3 py-2.5">
+                        <div className="space-y-1">
+                          <div className="h-3.5 w-28 animate-pulse rounded-[3px] bg-muted" />
+                          <div className="h-2.5 w-20 animate-pulse rounded-[3px] bg-muted/70" />
+                        </div>
+                        <div className="h-3.5 w-20 animate-pulse rounded-[3px] bg-muted" />
+                        <div className="h-3.5 w-16 animate-pulse rounded-[3px] bg-muted" />
+                        <div className="h-5 w-14 animate-pulse rounded-[4px] bg-muted" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="rounded-[6px] border border-border bg-secondary/50 p-3">
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                  {isId ? "Sumber Aktif" : "Active Feeds"}
+                </div>
+                <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--semantic-profit)]">
+                  {okStreams}/{syncStates.length || "—"}
+                </div>
+              </div>
+              <div className="rounded-[6px] border border-border bg-secondary/50 p-3">
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                  {isId ? "Pembaruan Terakhir" : "Last Check"}
+                </div>
+                <div
+                  className="font-mono-num mt-1 text-lg font-semibold"
+                  style={{
+                    color:
+                      hbVerdict === "fresh"
+                        ? "var(--semantic-profit)"
+                        : hbVerdict === "stale"
+                          ? "var(--semantic-loss)"
+                          : "var(--semantic-warn)"
+                  }}
+                >
+                  {hbVerdict ? `${hbVerdict.toUpperCase()} · ${hbAge}` : "—"}
+                </div>
+              </div>
+              <div className="rounded-[6px] border border-border bg-secondary/50 p-3">
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                  Fresh / Stale
+                </div>
+                <div className="font-mono-num mt-1 text-lg font-semibold text-foreground">
+                  <span className="text-[var(--semantic-profit)]">
+                    {freshnessSummary?.fresh_domains ?? "—"}
+                  </span>
+                  <span className="mx-1 text-[var(--ink-muted)]">/</span>
+                  <span className="text-[var(--semantic-warn)]">
+                    {freshnessSummary?.stale_domains ?? "—"}
+                  </span>
+                </div>
+              </div>
+              <div className="rounded-[6px] border border-border bg-secondary/50 p-3">
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                  Core Macro
+                </div>
+                <div className="font-mono-num mt-1 text-sm font-semibold text-foreground">
+                  {freshnessSummary?.core_macro_latest_ts ?? "—"}
+                </div>
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                  {typeof freshnessSummary?.core_macro_age_days === "number"
+                    ? `${freshnessSummary.core_macro_age_days}d`
+                    : "—"}
+                </div>
+              </div>
             </div>
           )}
 

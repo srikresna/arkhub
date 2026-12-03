@@ -15,9 +15,9 @@ US Spot Bitcoin ETFs: IBIT (BlackRock), FBTC (Fidelity), ARKB (ARK 21Shares), BI
 
 ## Formula & Specification
 
-```text
-Net Issuer Flow_30d = Σ_{t=0..29} NetFlow_USD(issuer, t)
-```
+$$
+Net Issuer Flow\_30d = \Sigma _{t=0..29} NetFlow\_USD(issuer, t)
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Sustained IBIT/FBTC/BITB/HODL inflows exceeding GBTC redemptions create unlevere
 
 - Farside Investors US Spot Bitcoin/Ethereum ETF Flow Table
 - SEC Form S-1 ETF Prospectuses
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`etf_flows`](/glossary/etf_flows/) · [`sovereign_physical_flows`](/glossary/sovereign_physical_flows/)
 
 ---
 

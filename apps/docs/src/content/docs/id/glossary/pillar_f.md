@@ -15,9 +15,9 @@ Mengukur tekanan sistemik pasar keuangan lintas siklus 10 tahun menggunakan Chic
 
 ## Formula & Spesifikasi
 
-```text
-0.45·−z(ANFCI, 520w) + 0.35·−z(NYFED:CMDI, 520w) + 0.20·−z(VIX/VIX3M, 1260d)
-```
+$$
+0.45\cdot -z(ANFCI, 520w) + 0.35\cdot -z(NYFED:CMDI, 520w) + 0.20\cdot -z(VIX/VIX3M, 1260d)
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Lonjakan ANFCI/CMDI atau VIX/VIX3M > 1.0 (backwardation) adalah alarm RISK-OFF k
 
 - Brave & Butters (2011, Chicago Fed Economic Perspectives; 2024 Chicago Fed Insights: ANFCI)
 - Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957: CMDI)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

@@ -15,9 +15,9 @@ Extra risk compensation (%) demanded by bond investors to lock capital into long
 
 ## Formula & Specification
 
-```text
-Yield(n) = Risk_Neutral_Expected_Path(n) + ACMTP(n) · n ∈ {1Y, 2Y, 5Y, 10Y}
-```
+$$
+Yield(n) = Risk\_Neutral_Expected\_Path(n) + ACMTP(n) \quad \cdot \quad n \in  {1Y, 2Y, 5Y, 10Y}
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Surging ACM Term Premia (fiscal bear steepening) compress long-duration equity v
 
 - Adrian, Crump & Moench (2013, Journal of Financial Economics 110(1))
 - Kim & Wright (2005, Federal Reserve Board: THREEFYTP10 cross-check)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

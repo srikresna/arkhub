@@ -1,10 +1,11 @@
-import { CheckCircle, Compass, Info, ShieldWarning, WarningCircle } from "@phosphor-icons/react"
+import { Binoculars, CheckCircle, Compass, Info, ShieldWarning, WarningCircle } from "@phosphor-icons/react"
 import {
   generateLiveVerdict,
   type LiveVerdict,
   type VerdictInput,
   type VerdictSeverity
 } from "@phark/shared"
+import { useTerminal } from "@/context/TerminalContext"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 
@@ -69,11 +70,14 @@ export function LiveVerdictBanner({
   label,
   className
 }: LiveVerdictBannerProps) {
+  const { locale } = useTerminal()
+  const isId = (input?.lang ?? locale) === "id"
   const verdict = directVerdict ?? (input ? generateLiveVerdict(input) : null)
   if (!verdict) return null
 
   const st = severityStyles(verdict.severity)
   const SeverityIcon = st.Icon
+  const watchNextText = isId ? verdict.watchNextId : verdict.watchNextEn
 
   return (
     <div
@@ -101,6 +105,17 @@ export function LiveVerdictBanner({
             <p className="max-w-[75ch] leading-relaxed font-medium text-foreground">
               {verdict.headline}
             </p>
+            {watchNextText && (
+              <p className="flex max-w-[75ch] items-start gap-1.5 text-[11px] leading-snug text-[var(--ink-secondary)]">
+                <Binoculars size={13} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--accent-phi)]" />
+                <span>
+                  <strong className="font-semibold text-foreground">
+                    {isId ? "Pantau Berikutnya:" : "Watch Next:"}
+                  </strong>{" "}
+                  {watchNextText}
+                </span>
+              </p>
+            )}
           </div>
         </div>
         <Badge variant={st.badgeVariant} className="shrink-0">

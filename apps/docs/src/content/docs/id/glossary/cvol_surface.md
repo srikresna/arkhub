@@ -15,9 +15,9 @@ Indeks volatilitas tersirat 30-hari resmi CME Group pada opsi futures Treasury, 
 
 ## Formula & Spesifikasi
 
-```text
-Skew = UpVar − DnVar · Convexity = CVOL / ATM (>1.0 = premi ekor gemuk / fat tails)
-```
+$$
+Skew = UpVar - DnVar \quad \cdot \quad Convexity = CVOL / ATM (>1.0 = fat tails)
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,11 @@ Call skew kuat pada GCVL/CLVL mengonfirmasi permintaan lindung nilai kenaikan ha
 ## Referensi
 
 - CME Group Volatility Index (CVOL) Whitepaper & Methodology
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Istilah Glosarium Terkait**: [`futures_flow`](/id/glossary/futures_flow/) · [`cme_options_walls`](/id/glossary/cme_options_walls/)
 
 ---
 

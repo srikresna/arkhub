@@ -15,9 +15,9 @@ Speculative funds and CTAs in CFTC Disaggregated Commodity COT (gold, silver, cr
 
 ## Formula & Specification
 
-```text
-Net % OI = (MM_Long − MM_Short) / OI · Crowded at |z_156w| > 2.0
-```
+$$
+Net \% OI = (MM\_Long - MM\_Short) / OI \quad \cdot \quad Crowded at |z\_156w| > 2.0
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Extreme Managed Money net longs warn of sharp air-pocket pullbacks even inside b
 
 - CFTC Disaggregated Commitments of Traders Explanatory Notes
 - Kang, Rouwenhorst & Tang (2020, Journal of Finance)
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`cot_asset_manager`](/glossary/cot_asset_manager/) · [`cot_leveraged_funds`](/glossary/cot_leveraged_funds/) · [`cot_producer_commercial`](/glossary/cot_producer_commercial/) · [`cot_swap_dealer`](/glossary/cot_swap_dealer/)
 
 ---
 

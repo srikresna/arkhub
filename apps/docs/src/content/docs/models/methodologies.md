@@ -34,7 +34,7 @@ description: "Documented problem statements, formulas, empirical evidence, model
 **Problem Addressed:** Raw corporate bond spreads conflate issuer default risk with investor risk appetite. When financial intermediaries face balance-sheet stress, excess credit premia spike well before GDP reflects recession.
 
 ```text
-GZ_Spread_t = Expected_Default_Risk_t + EBP_t | Guard Aktif jika EBP_t ≥ +0.50 pp (jeda publikasi +45 hari): INDICES −1 (w=18), CRYPTO −1 (w=12), XAUUSD +1 (w=16); normal → 0 (w=0)
+GZ_Spread_t = Expected_Default_Risk_t + EBP_t | Active Guard if EBP_t ≥ +0.50 pp (+45-day publication lag): INDICES −1 (w=18), CRYPTO −1 (w=12), XAUUSD +1 (w=16); normal → 0 (w=0)
 ```
 
 **Empirical Evidence:** Gilchrist & Zakrajšek (2012, AER) proved EBP outperforms raw credit spreads and yield curves in forecasting contractions. Our 645-month PIT study (1973–2026) confirmed non-linearity: at EBP ≥ +0.50 pp (96 months), US500 1M return collapses to +0.03% with ~2× volatility (6.18% vs 3.63%), while XAUUSD returns triple (+1.03%/mo).
@@ -57,7 +57,7 @@ GZ_Spread_t = Expected_Default_Risk_t + EBP_t | Guard Aktif jika EBP_t ≥ +0.50
 **Problem Addressed:** Traditional PCA financial conditions indices do not weight variables by actual macroeconomic GDP transmission elasticities or realistic transmission lags.
 
 ```text
-FCI-G_t = Σ_{j=1..7} w_j(FRB/US) · Δ_3yr(X_{j,t}) [>0 ketat / headwind PDB, <0 longgar] | Sinyal CRYPTO: Δ3m(FCIG_3YR) ≤ −0.20 pp → +1; ≥ +0.20 pp → −1
+FCI-G_t = Σ_{j=1..7} w_j(FRB/US) · Δ_3yr(X_{j,t}) [>0 ketat / headwind PDB, <0 longgar] | CRYPTO Signal: Δ3m(FCIG_3YR) ≤ −0.20 pp → +1; ≥ +0.20 pp → −1
 ```
 
 **Empirical Evidence:** Ajello et al. (2023, Fed Board) weights 7 financial variables by FRB/US macroeconomic multipliers (3-year and 1-year lookbacks). Our I-075 PIT audit uncovered that raw FCI-G level < 0 produced inverted −0.155 IC in crypto because cumulative 3-year tightening peaked at the 2022–2023 cycle trough; using 3-month impulse restores causality with positive IC in BTCUSD (+0.051) and ETHUSD (+0.091).
@@ -149,7 +149,7 @@ US NetLiq ($M) = WALCL − TGA − (RRP_B × 1000) | G3 USD ($T) = WALCL_USD + E
 **Problem Addressed:** Closing prices alone hide who is buying (hedgers vs leveraged speculators), whether Open Interest expands or merely covers shorts, and where institutions pay option skew premia.
 
 ```text
-COT Z = (Net_t − μ_156w) / σ_156w | VOI 4-Quadrant = sign(ΔPrice) × sign(ΔOI) | CVOL Skew = UpVar − DnVar (dibalik pada JPVL→USDJPY) | FINRA Ratio = ΣShort / ΣTotal
+COT Z = (Net_t − μ_156w) / σ_156w | VOI 4-Quadrant = sign(ΔPrice) × sign(ΔOI) | CVOL Skew = UpVar − DnVar (inverted for JPVL→USDJPY) | FINRA Ratio = ΣShort / ΣTotal
 ```
 
 **Empirical Evidence:** I-074 PIT results confirmed strong options and flow signal content: cme_options_pcr (INDICES IC +0.5128, FDR 0.0032; CRYPTO IC +0.3302, FDR 0.0413), FX cvol_skew (FDR 0.0018), CRYPTO cme_flow (IC +0.2809, FDR 0.0059), and crypto Spot ETF 5D flow (IC +0.4379).
@@ -161,7 +161,7 @@ COT Z = (Net_t − μ_156w) / σ_156w | VOI 4-Quadrant = sign(ΔPrice) × sign(�
 **References:**
 - Cheng, Kirilenko & Xiong (2015), 'Convective Risk Flows in Commodity Futures Markets', Review of Financial Studies
 - CME Group CVOL & VOI Specifications · FINRA Reg SHO · CFTC Disaggregated/TFF
-- macro foundations curriculum · macro foundations curriculum
+- macro foundations curriculum
 
 ---
 
@@ -172,17 +172,16 @@ COT Z = (Net_t − μ_156w) / σ_156w | VOI 4-Quadrant = sign(ΔPrice) × sign(�
 **Problem Addressed:** Macro news and central bank communications (FOMC, Beige Book, SLOOS) arrive as unstructured prose; meanwhile, latent statistical regime models (HMM) raised the question of whether unsupervised states add OOS lift over Master Compass v2.
 
 ```text
-NLP Decay = Σ (sign(stance) · magnitude · confidence · exp(−ln(2) · Δt / T_half)) | HMM (Ditolak RQ-05): K=3 DiagGaussianHMM, filtered P(S_t | x_{1:t}), expanding PIT 2010–2026
+NLP Decay = Σ (sign(stance) · magnitude · confidence · exp(−ln(2) · Δt / T_half)) | HMM (Rejected RQ-05): K=3 DiagGaussianHMM, filtered P(S_t | x_{1:t}), expanding PIT 2010–2026
 ```
 
-**Empirical Evidence:** NLP News Sentiment runs live in production (FX overlap IC +0.3989, FDR 0.0060) under strict L1/L2 separation. Our RQ-05 OOS PIT study (2010–2026, n=4,238 days, 204 monthly refits, strictly filtered P(S_t|x_{1:t}) across 3 feature sets) proved 3-state GaussianHMM FAILS production gates (0/12 combinations reached ≥3/5 assets): standalone HMM scored negative Sharpe on ES1 (−0.28 to −0.73, p=0.030) and NQ1 (−0.26 to −0.67), overlays degraded equity Sharpe, and Kompas agreement was only 44–61%. Production stays on Chauvet–Piger (FMP:RECESSION_PROB) and transparent EBP/Pillar F/G3 gates.
+**Empirical Evidence:** NLP News Sentiment runs live in production (FX overlap IC +0.3989, FDR 0.0060) under strict L1/L2 separation. Our RQ-05 OOS PIT study (2010–2026, n=4,238 days, 204 monthly refits, strictly filtered P(S_t|x_{1:t}) across 3 feature sets) proved 3-state GaussianHMM FAILS production gates (0/12 combinations reached ≥3/5 assets): standalone HMM scored negative Sharpe on ES1 (−0.28 to −0.73, p=0.030) and NQ1 (−0.26 to −0.67), overlays degraded equity Sharpe, and Compass agreement was only 44–61%. Production stays on Chauvet–Piger (FMP:RECESSION_PROB) and transparent EBP/Pillar F/G3 gates.
 
 **Model Application:** PIT evaluation engine enforces exact ln(2) half-life decay (I-069) + 6 Fed communications tone series. HMM audit code lives read-only in PIT evaluation engine as negative empirical evidence and is NOT deployed to production.
 
-**Known Limitations:** NLP depends on NLP processing availability (degradable, logged in source freshness audit log since I-066). In HMM, sticky state persistence (59–92 days) causes late crisis entry (COVID-19 Mar 18–19, 2020) and vetoes rebounds; additionally PHILLY:ADS only has 16 DB rows (2026-08+).
+**Known Limitations:** NLP depends on NLP processing availability (degradable, logged in source freshness audit log since I-066). In HMM, sticky state persistence (59–92 days) causes late crisis entry (COVID-19 Mar 18–19, 2020) and vetoes rebounds; additionally PHILLY:ADS only has 16 historical observations (2026-08+).
 
 **References:**
 - Tetlock (2007), 'Giving Content to Investor Sentiment', Journal of Finance 62(3)
 - Hamilton (1989), Econometrica 57(2) · Kim & Nelson (1999) · Chauvet & Piger (2008, JMCB)
-- methodology reference
 - PIT study report

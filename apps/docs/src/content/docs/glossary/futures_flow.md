@@ -15,9 +15,9 @@ Four-quadrant daily capital-flow matrix from CME Final VOI crossing settlement p
 
 ## Formula & Specification
 
-```text
-ΔP>0 & ΔOI>0 = New Longs · ΔP>0 & ΔOI<0 = Short Covering · ΔP<0 & ΔOI>0 = New Shorts · ΔP<0 & ΔOI<0 = Long Liq
-```
+$$
+\Delta P>0 \& \Delta OI>0 = New Longs \quad \cdot \quad \Delta P>0 \& \Delta OI<0 = Short Covering \quad \cdot \quad \Delta P<0 \& \Delta OI>0 = New Shorts \quad \cdot \quad \Delta P<0 \& \Delta OI<0 = Long Liq
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ Trends backed by rising Final OI are durable; rallies on falling OI (short cover
 ## References
 
 - CME Group Daily Volume & Open Interest (VOI) Clearing Standard
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`cvol_surface`](/glossary/cvol_surface/) · [`cme_options_walls`](/glossary/cme_options_walls/)
 
 ---
 

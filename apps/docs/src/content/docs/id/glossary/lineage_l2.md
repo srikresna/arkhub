@@ -15,9 +15,9 @@ Daftar seri data resmi pembentuk sinyal L1 lengkap dengan perannya (z = masuk ru
 
 ## Formula & Spesifikasi
 
-```text
-Contribution_i = (w_i / denominator_w) · sign_i · z_i
-```
+$$
+Contribution_i = (w_i / denominator\_w) \quad \cdot \quad sign_i \quad \cdot \quad z_i
+$$
 
 ## Landasan Analitik
 
@@ -26,6 +26,11 @@ Pencatatan eksplisit role, weight, sign, dan denominator_w mencegah kesalahan in
 ## Dampak Pasar
 
 Memungkinkan kamu melihat secara persis indikator mana yang menjadi penggerak utama perubahan skor pilar hari ini.
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Protokol Anti Look-Ahead (Strict PIT)](/id/backtest/protocol/)
+- **Istilah Glosarium Terkait**: [`lineage_l1`](/id/glossary/lineage_l1/) · [`lineage_l3`](/id/glossary/lineage_l3/) · [`lineage_l4`](/id/glossary/lineage_l4/)
 
 ---
 

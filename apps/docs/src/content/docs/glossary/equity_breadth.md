@@ -15,9 +15,9 @@ Measures how broadly S&P 500 constituents participate in an index move, comparin
 
 ## Formula & Specification
 
-```text
-%Adv = Advances / (Advances + Declines + Unchanged) · Spread_EW_CW = (Return_EW − Return_CW) × 10,000 bp
-```
+$$
+\%Adv = Advances / (Advances + Declines + Unchanged) \quad \cdot \quad Spread\_EW_CW = (Return\_EW - Return\_CW) \times  10,000 bp
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Broad rallies confirm durable ES1/NQ1/YM1 trends; narrow mega-cap leadership war
 
 - Zweig (1986) Market Breadth Thrust
 - S&P Dow Jones Indices Concentration & Equal-Weight Research
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

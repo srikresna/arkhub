@@ -108,6 +108,7 @@ Strictly separated from the calibrated 20D swing score (I-075..I-082). PIT valid
 ## Next Reading Paths
 
 - [Master Compass v2 & Dalio Quadrant](/models/master-compass/): Pillar A–F equations and weights
+- [Macro Foundations Curriculum](/start-here/explained/00-overview/): Zero-to-one educational guide covering Blocks A–I
 - [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/): Asset-specific scoring and risk overlays
 - [Empirical PIT Results (1973–2026)](/backtest/results/): Verified Sharpe, IC, HAC, and BH-FDR evidence
 - [Complete Glossary](/glossary/): Definitions for all 62 system terms

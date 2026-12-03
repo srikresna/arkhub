@@ -15,9 +15,9 @@ Single-screen morning briefing synthesizing three actionable blocks: (1) materia
 
 ## Formula & Specification
 
-```text
-Aligned = (|Score_20D| ≥ 15 ∧ |Fast_1_5D| ≥ 15 ∧ sign(20D) == sign(1–5D)) · Ranked by |Score_20D| + |Fast_1_5D|
-```
+$$
+Aligned = (|Score\_20D| \ge  15 \land  |Fast\_1_5D| \ge  15 \land  sign(20D) == sign(1-5D)) \quad \cdot \quad Ranked by |Score\_20D| + |Fast\_1_5D|
+$$
 
 ## Analytical Foundation
 
@@ -32,6 +32,11 @@ Aligned 20D + 1–5D assets warrant highest monitoring priority; divergent asset
 - Jarociński & Karadi (2020), AEJ: Macroeconomics 12(2)
 - Lopez-Salido & Vissing-Jorgensen (2023), Federal Reserve Board: Reserve Demand & TGA
 - Gilchrist & Zakrajšek (2012), AER: Excess Bond Premium (EBP)
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`active_drivers_shapley`](/glossary/active_drivers_shapley/) · [`fast_daily_bias`](/glossary/fast_daily_bias/)
 
 ---
 

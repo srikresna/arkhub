@@ -355,7 +355,14 @@ export function MacroWorkspace() {
   const liveMacro = computeData?.macro ?? null
 
   const regime = (macroQuery.data?.regime ?? null) as {
-    readonly regime?: { readonly value?: number; readonly state?: string; readonly ts?: string }
+    readonly regime?: {
+      readonly value?: number
+      readonly state?: string
+      readonly ts?: string
+      readonly delta_20d?: number | null
+      readonly delta_5d?: number | null
+      readonly prior_value?: number | null
+    }
     readonly pillars?: Record<
       string,
       {
@@ -658,6 +665,26 @@ export function MacroWorkspace() {
     )
   }
 
+  if (macroQuery.isError) {
+    return (
+      <Card className="flex flex-wrap items-center justify-between gap-3 border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/25 p-5 text-xs">
+        <div className="space-y-1">
+          <div className="font-semibold text-[var(--semantic-loss)]">
+            {isId ? "Gagal memuat data ekonomi makro" : "Failed to load macro economy data"}
+          </div>
+          <div className="text-[var(--ink-secondary)]">
+            {isId
+              ? "Periksa koneksi API terminal lalu coba muat ulang."
+              : "Check terminal API connectivity and retry."}
+          </div>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => void macroQuery.refetch()}>
+          {isId ? "Coba lagi" : "Retry"}
+        </Button>
+      </Card>
+    )
+  }
+
   if (page === "macro_compass") {
     const activeScore =
       modified && liveMacro
@@ -671,6 +698,49 @@ export function MacroWorkspace() {
       modified && liveMacro
         ? liveMacro.quadrant
         : (regime?.quadrant?.current ?? liveMacro?.quadrant ?? "—")
+    const regimeDelta = (() => {
+      if (modified && liveMacro && activeScore !== null) {
+        const base =
+          typeof regime?.regime?.value === "number"
+            ? regime.regime.value
+            : liveMacro.ghostBaseline.regimeScore
+        return Number((activeScore - base).toFixed(2))
+      }
+      if (typeof regime?.regime?.delta_20d === "number") {
+        return Number(regime.regime.delta_20d.toFixed(2))
+      }
+      if (typeof regime?.regime?.delta_5d === "number") {
+        return Number(regime.regime.delta_5d.toFixed(2))
+      }
+      if (
+        typeof regime?.regime?.value === "number" &&
+        typeof regime?.regime?.prior_value === "number"
+      ) {
+        return Number((regime.regime.value - regime.regime.prior_value).toFixed(2))
+      }
+      if (liveMacro && typeof activeScore === "number") {
+        return Number((activeScore - liveMacro.ghostBaseline.regimeScore).toFixed(2))
+      }
+      if (bundles && activeScore !== null) {
+        const dfii10 = bundles["FRED:DFII10"]?.points ?? []
+        const hyOas = bundles["FRED:BAMLH0A0HYM2"]?.points ?? []
+        const dxy = bundles["FRED:DTWEXBGS"]?.points ?? []
+        let momentum = 0
+        let count = 0
+        for (const pts of [dfii10, hyOas, dxy]) {
+          if (pts.length >= 21) {
+            const last = pts[pts.length - 1][1]
+            const prev = pts[pts.length - 21][1]
+            if (Math.abs(prev) > 1e-6) {
+              momentum += -(last - prev) / Math.max(0.25, Math.abs(prev))
+              count += 1
+            }
+          }
+        }
+        if (count > 0) return Number((momentum / count).toFixed(2))
+      }
+      return null
+    })()
 
     const pillarBars = PILLAR_IDS.map((blk: PillarId) => {
       const canon = regime?.pillars?.[blk]
@@ -835,7 +905,7 @@ export function MacroWorkspace() {
             unit: "score",
             asOf: regime?.regime?.ts ?? null,
             freq: "D",
-            delta: null,
+            delta: regimeDelta,
             deltaWindowLabel: `${calcParams.deltaLookbackDays}${isId ? "h" : "d"}`,
             state: activeState,
             extra: { quadrant: activeQuad, regimeLabel: activeState },
@@ -885,7 +955,7 @@ export function MacroWorkspace() {
         <CollapsibleDeepDive
           title={isId ? "Audit Identitas Makro & Formula Z-Score Pilar A–F" : "Macro Identity Checks & Pillar A–F Formulas"}
           badge={`${regime?.identity_checks?.length ?? 0} checks`}
-          wikiHref={buildWikiUrl("/models/master-compass/")}
+          wikiHref={buildWikiUrl("/models/master-compass/", locale)}
           isId={isId}
         >
           <div className="space-y-3 text-xs">
@@ -943,7 +1013,7 @@ export function MacroWorkspace() {
           overlayOptions={heroOverlays}
           foundationCards={heroFoundationCards}
           referenceZero={heroSpec.referenceZero}
-          wikiHref={buildWikiUrl(navItem.wikiSlug)}
+          wikiHref={buildWikiUrl(navItem.wikiSlug, locale)}
           height={290}
         />
       )}
@@ -1013,13 +1083,13 @@ export function MacroWorkspace() {
         />
       )}
 
-      <CollapsibleDeepDive
+        <CollapsibleDeepDive
         title={
           isId
             ? `Jelajahi Seri Terkait & Metodologi (${navItem.labelId})`
             : `Related Series & Methodology (${navItem.labelEn})`
         }
-        wikiHref={buildWikiUrl(navItem.wikiSlug)}
+        wikiHref={buildWikiUrl(navItem.wikiSlug, locale)}
         isId={isId}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

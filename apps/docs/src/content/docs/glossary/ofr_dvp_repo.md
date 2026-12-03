@@ -15,9 +15,9 @@ Overnight cleared bilateral US Treasury repo rate (REPO-DVP_AR_OO-P) and total d
 
 ## Formula & Specification
 
-```text
-OFR_DVP_Spread_bp = (OFR:REPO_DVP_RATE − FRED:IORB) × 100 · Volume = OFR:REPO_DVP_VOL / 10^9 ($B)
-```
+$$
+OFR\_DVP_Spread\_bp = (OFR:REPO\_DVP_RATE - FRED:IORB) \times  100 \quad \cdot \quad Volume = OFR:REPO\_DVP_VOL / 10^9 (\$1)
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ OFR DVP − IORB widening ≥ +12 bp signals dealer balance-sheet strain and cro
 ## References
 
 - Office of Financial Research (OFR) Short-Term Funding Monitor (data.financialresearch.gov)
+
+## Related Models & Terms
+
+- **Model Specification**: [Layers 1B & 2B: Daily Pulse & Shapley R²](/models/daily-pulse-shapley/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

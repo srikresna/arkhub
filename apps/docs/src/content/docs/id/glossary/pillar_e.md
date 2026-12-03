@@ -15,9 +15,9 @@ Mengukur aliran likuiditas dolar riil 13-mingguan dari Fed Net Liquidity (WALCL 
 
 ## Formula & Spesifikasi
 
-```text
-0.60·z(Δ13w(WALCL − TGA − RRP×1000), 260w) + 0.40·z(Δ13w(WRESBAL), 260w)
-```
+$$
+0.60\cdot z(\Delta 13w(WALCL - TGA - RRP\times 1000), 260w) + 0.40\cdot z(\Delta 13w(WRESBAL), 260w)
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Impuls positif Net Liquidity & Reserves adalah bahan bakar utama BTCUSD, ETHUSD,
 
 - Lopez-Salido & Vissing-Jorgensen (2023/2025, Federal Reserve Board / NBER, SSRN 4371999)
 - Vissing-Jorgensen (2025, FRBSF: Fluctuations in the Treasury General Account)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

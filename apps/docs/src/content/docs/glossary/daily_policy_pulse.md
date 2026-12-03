@@ -15,9 +15,9 @@ Daily telemetry layer tracking 1-to-5 trading day FOMC policy repricing via FedW
 
 ## Formula & Specification
 
-```text
-Pure_2Y = FRED:DGS2 − NYFED:ACMTP02 · FrontEnd = TREASURY:PAR_1Y − PAR_3M · FedWatch Δ1d/Δ5d (bp)
-```
+$$
+Pure\_2Y = FRED:DGS2 - NYFED:ACMTP02 \quad \cdot \quad FrontEnd = TREASURY:PAR\_1Y - PAR\_3M \quad \cdot \quad FedWatch \Delta 1d/\Delta 5d (bp)
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Hawkish repricing in Pure 2Y and FedWatch Δ1d/Δ5d lifts DXY & USDJPY while pre
 
 - Adrian, Crump & Moench (2013), Journal of Financial Economics 110(1)
 - Engstrom & Sharpe (2019), Financial Analysts Journal 75(4)
+
+## Related Models & Terms
+
+- **Model Specification**: [Layers 1B & 2B: Daily Pulse & Shapley R²](/models/daily-pulse-shapley/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

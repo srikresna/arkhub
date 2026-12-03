@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   getPresetParams,
@@ -12,7 +12,7 @@ import {
   type WatchUserPreferencesDto
 } from "@phark/shared"
 import { watchApi } from "@/lib/api"
-import { legacyWorkspaceToPage, type PageId, type WorkspaceId } from "@/lib/navigation"
+import { ALL_NAV_ITEMS, legacyWorkspaceToPage, type PageId, type WorkspaceId } from "@/lib/navigation"
 
 export type { PageId, WorkspaceId }
 export type LocaleCode = "id" | "en"
@@ -71,10 +71,45 @@ function pageToLegacyWorkspace(page: PageId): WorkspaceId {
   return "MACRO"
 }
 
+const VALID_PAGE_IDS = new Set<string>(ALL_NAV_ITEMS.map((item) => item.id))
+
+function parsePageFromSearch(search: string): PageId {
+  const raw = new URLSearchParams(search).get("page")
+  if (raw && VALID_PAGE_IDS.has(raw)) {
+    return raw as PageId
+  }
+  return "overview"
+}
+
+function parseSymbolFromSearch(search: string): string {
+  const raw = new URLSearchParams(search).get("symbol")?.trim().toUpperCase()
+  return raw || "XAUUSD"
+}
+
+function buildTerminalSearch(page: PageId, activeSymbol: string, calcParams: CalcParams): string {
+  const params = new URLSearchParams(serializeParamsToQuery(calcParams))
+  if (page !== "overview") {
+    params.set("page", page)
+  } else {
+    params.delete("page")
+  }
+  if (page === "asset_deepdive" || activeSymbol !== "XAUUSD") {
+    params.set("symbol", activeSymbol)
+  } else {
+    params.delete("symbol")
+  }
+  const qs = params.toString()
+  return qs ? `?${qs}` : ""
+}
+
 export function TerminalProvider({ children }: { readonly children: ReactNode }) {
   const queryClient = useQueryClient()
-  const [page, setPageState] = useState<PageId>("overview")
-  const [activeSymbol, setActiveSymbol] = useState<string>("XAUUSD")
+  const [page, setPageState] = useState<PageId>(() =>
+    typeof window !== "undefined" ? parsePageFromSearch(window.location.search) : "overview"
+  )
+  const [activeSymbol, setActiveSymbol] = useState<string>(() =>
+    typeof window !== "undefined" ? parseSymbolFromSearch(window.location.search) : "XAUUSD"
+  )
   const [activeCatalogSeries, setActiveCatalogSeries] = useState<string | null>("FRED:DFII10")
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
@@ -91,6 +126,8 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
   const [glossaryKey, setGlossaryKey] = useState<string | null>(null)
   const [provenance, setProvenance] = useState<ProvenanceTarget>(null)
   const [commandOpen, setCommandOpen] = useState(false)
+  const isPoppingRef = useRef(false)
+  const prevNavRef = useRef<{ page: PageId; symbol: string }>({ page, symbol: activeSymbol })
 
   useEffect(() => {
     const root = document.documentElement
@@ -99,12 +136,41 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
 
   useEffect(() => {
     if (typeof window === "undefined") return
-    const qs = serializeParamsToQuery(calcParams)
-    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname
-    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
-      window.history.replaceState(null, "", nextUrl)
+    const handlePopState = () => {
+      isPoppingRef.current = true
+      const nextPage = parsePageFromSearch(window.location.search)
+      const nextSymbol = parseSymbolFromSearch(window.location.search)
+      prevNavRef.current = { page: nextPage, symbol: nextSymbol }
+      setPageState(nextPage)
+      setActiveSymbol(nextSymbol)
+      setCalcParams(parseParamsFromQuery(window.location.search))
     }
-  }, [calcParams])
+    window.addEventListener("popstate", handlePopState)
+    return () => window.removeEventListener("popstate", handlePopState)
+  }, [])
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const nextSearch = buildTerminalSearch(page, activeSymbol, calcParams)
+    const nextUrl = `${window.location.pathname}${nextSearch}`
+    const currentUrl = `${window.location.pathname}${window.location.search}`
+    const navChanged =
+      prevNavRef.current.page !== page || prevNavRef.current.symbol !== activeSymbol
+    prevNavRef.current = { page, symbol: activeSymbol }
+
+    if (isPoppingRef.current) {
+      isPoppingRef.current = false
+      return
+    }
+
+    if (currentUrl !== nextUrl) {
+      if (navChanged) {
+        window.history.pushState(null, "", nextUrl)
+      } else {
+        window.history.replaceState(null, "", nextUrl)
+      }
+    }
+  }, [page, activeSymbol, calcParams])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

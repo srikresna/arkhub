@@ -15,9 +15,9 @@ Kompas komposit 6 pilar makro AS yang menstandarkan kebijakan moneter, real yiel
 
 ## Formula & Spesifikasi
 
-```text
-clip(Σ(W_k · z_k) / ΣW_k, −2, +2) · W = {A:20%, B:20%, C:15%, D:15%, E:15%, F:15%} · clip(z_i, ±3σ)
-```
+$$
+clip(\Sigma (W_k \quad \cdot \quad z_k) / \Sigma W_k, -2, +2) \quad \cdot \quad W = {A:20\%, B:20\%, C:15\%, D:15\%, E:15\%, F:15\%} \quad \cdot \quad clip(z_i, ±3\sigma )
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Skor > +0.5 mendukung eksposur aset risiko (indeks, kripto, komoditas siklikal);
 
 - Ilmanen, Maloney & Ross (2014, AQR / JPM)
 - Ajello et al. (2023, Federal Reserve FCI-G)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/) · [`pillar_c`](/id/glossary/pillar_c/)
 
 ---
 

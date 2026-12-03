@@ -15,9 +15,9 @@ Skor Z akhir dan status diskrit (mis. RESTRICTIVE, FALLING, CALM, ACCELERATING) 
 
 ## Formula & Spesifikasi
 
-```text
-L1 = Σ(w_i · s_i · clip(z_i, ±3)) / Σw_i
-```
+$$
+L1 = \Sigma (w_i \quad \cdot \quad s_i \quad \cdot \quad clip(z_i, ±3)) / \Sigma w_i
+$$
 
 ## Landasan Analitik
 
@@ -26,6 +26,11 @@ Pemisahan arsitektur L1→L4 (Glass-Box Provenance) memastikan setiap skor agreg
 ## Dampak Pasar
 
 Positif berarti mendukung aset risiko (RISK-ON), negatif berarti menjadi beban/peringatan (RISK-OFF).
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Protokol Anti Look-Ahead (Strict PIT)](/id/backtest/protocol/)
+- **Istilah Glosarium Terkait**: [`lineage_l2`](/id/glossary/lineage_l2/) · [`lineage_l3`](/id/glossary/lineage_l3/) · [`lineage_l4`](/id/glossary/lineage_l4/)
 
 ---
 

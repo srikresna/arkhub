@@ -15,9 +15,9 @@ Official Federal Reserve Board index translating changes across 7 financial vari
 
 ## Formula & Specification
 
-```text
-FCI-G > 0 = Kondisi Keuangan Mengerem PDB (Headwind, pp) · FCI-G < 0 = Mendorong PDB (Tailwind, pp)
-```
+$$
+FCI-G > 0 = Financial Conditions Drag GDP (Headwind, pp) \quad \cdot \quad FCI-G < 0 = Boost GDP (Tailwind, pp)
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ Positive FCI-G readings represent measurable GDP growth drags; negative readings
 ## References
 
 - Ajello, Cavallo, Favara, Peterman, Schindler & Sinha (2023, Federal Reserve FEDS Notes: A New Index to Measure U.S. Financial Conditions)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

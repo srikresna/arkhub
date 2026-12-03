@@ -15,9 +15,9 @@ Separates persistent slow-moving prices (Atlanta Sticky CPI & Cleveland Median C
 
 ## Formula & Specification
 
-```text
-Sticky − Flexible Spread · Upstream Lead: Global Grains & PPI → Core Goods/Services CPI (1–3 bulan)
-```
+$$
+Sticky - Flexible Spread \quad \cdot \quad Upstream Lead: Global Grains \& PPI \to Core Goods/Services CPI (1-3 months)
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Elevated Sticky and Median CPI keep the Fed restrictive even when volatile Flexi
 
 - Bryan & Meyer (2010, Federal Reserve Bank of Atlanta: Are Some Prices in the CPI More Forward Looking than Others?)
 - Cleveland Fed Median CPI Methodology
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

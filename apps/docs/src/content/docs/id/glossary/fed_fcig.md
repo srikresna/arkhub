@@ -15,9 +15,9 @@ Indeks resmi Federal Reserve Board yang mengukur secara langsung berapa poin per
 
 ## Formula & Spesifikasi
 
-```text
-FCI-G > 0 = Kondisi Keuangan Mengerem PDB (Headwind, pp) · FCI-G < 0 = Mendorong PDB (Tailwind, pp)
-```
+$$
+FCI-G > 0 = Financial Conditions Drag GDP (Headwind, pp) \quad \cdot \quad FCI-G < 0 = Boost GDP (Tailwind, pp)
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,11 @@ FCI-G sangat positif (+1.0 pp atau lebih) menandakan rem berat bagi ekonomi dan 
 ## Referensi
 
 - Ajello, Cavallo, Favara, Peterman, Schindler & Sinha (2023, Federal Reserve FEDS Notes: A New Index to Measure U.S. Financial Conditions)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

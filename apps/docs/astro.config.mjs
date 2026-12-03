@@ -99,7 +99,7 @@ export default defineConfig({
               translations: { id: "Filosofi Glass-Box & Arsitektur" },
             },
             {
-              label: "Foundations Curriculum (ID)",
+              label: "Foundations Curriculum",
               translations: { id: "Panduan Belajar (Dari Nol)" },
               collapsed: true,
               items: [{ autogenerate: { directory: "start-here/explained" } }],

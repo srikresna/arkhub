@@ -39,7 +39,11 @@ export interface LiveVerdict {
   readonly simulationNote: string | null
   readonly minObsNote: string | null
   readonly tier: "A" | "B"
+  readonly watchNextId: string
+  readonly watchNextEn: string
 }
+
+export type WatchVerdictOutput = LiveVerdict
 
 export const FREQ_STALENESS_SLA_DAYS: Readonly<Record<VerdictFreq, number>> = {
   D: 7,
@@ -279,7 +283,12 @@ type TierARule = (
     readonly allowStats: boolean
     readonly isStale: boolean
   }
-) => { readonly headline: string; readonly severity: VerdictSeverity }
+) => {
+  readonly headline: string
+  readonly severity: VerdictSeverity
+  readonly watchNextId: string
+  readonly watchNextEn: string
+}
 
 function normalizeMetricKey(metricId: string): string {
   const raw = metricId.trim().toUpperCase()
@@ -409,7 +418,19 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Skor Rezim Makro berada di ${scoreTxt} (${regimeTag} · ${quad}).${pillarClause} ${implication}${gateClause}`
       : `Macro Regime Score stands at ${scoreTxt} (${regimeTag} · ${quad}).${pillarClause} ${implication}${gateClause}`
-    return { headline, severity }
+    const watchNextId =
+      score >= 0.3
+        ? "Pantau penurunan skor komposit di bawah +0,30 atau pelebaran HY OAS ≥ 4,50% sebagai sinyal transisi defensif."
+        : score <= -0.3
+          ? "Pantau pemulihan skor komposit di atas −0,30 disertai penyempitan HY OAS < 4,00% dan EBP < +0,50 pp."
+          : "Pantau penembusan skor komposit ≥ +0,30 (Risk-On) atau ≤ −0,30 (Risk-Off) untuk konfirmasi arah rezim."
+    const watchNextEn =
+      score >= 0.3
+        ? "Watch for composite score dropping below +0.30 or HY OAS widening ≥ 4.50% as a defensive transition signal."
+        : score <= -0.3
+          ? "Watch for composite score reclaiming above −0.30 alongside HY OAS < 4.00% and EBP < +0.50 pp."
+          : "Watch for composite score breaking ≥ +0.30 (Risk-On) or ≤ −0.30 (Risk-Off) for directional regime confirmation."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   ASSET_IMPACT: (inp) => {
@@ -449,37 +470,59 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
 
     let implication: string
     let severity: VerdictSeverity
+    let watchNextId: string
+    let watchNextEn: string
     if (vetoActive) {
       severity = "stress"
       implication = isId
         ? "Gerbang veto risiko aktif sehingga eksposur long agresif ditahan (0×) sampai tekanan stres mereda."
         : "Active risk veto suspends aggressive long exposure (0×) until stress conditions normalize."
+      watchNextId =
+        "Pantau penonaktifan gerbang veto risiko (EBP < +0,50 pp atau pemulihan drawdown 60H) sebelum menambah eksposur long."
+      watchNextEn =
+        "Watch for the risk veto gate clearing (EBP < +0.50 pp or 60D drawdown recovery) before restoring long exposure."
     } else if (defensiveOverlay) {
       severity = "opportunity"
       implication = isId
         ? "Overlay defensif logam aktif; secara historis kondisi ini mendukung bias long defensif dibandingkan posisi short simetris."
         : "Defensive metals overlay is active, historically favoring defensive long positioning over symmetric shorting."
+      watchNextId =
+        "Pantau berakhirnya rezim overlay defensif atau penurunan skor di bawah −20 sebelum melepas bias long defensif."
+      watchNextEn =
+        "Watch for defensive overlay deactivation or score dropping below −20 before unwinding defensive long bias."
     } else if (verdict === "TAILWIND") {
       severity = "opportunity"
       implication = isId
         ? "Kombinasi faktor fundamental dan aliran dana mendukung bias beli selama katalis utama tidak berbalik."
         : "Fundamental and flow drivers support upside positioning while primary catalysts hold."
+      watchNextId =
+        "Pantau jika skor komposit turun di bawah +20 atau bias cepat 1–5H berbalik negatif sebagai sinyal pengurangan posisi."
+      watchNextEn =
+        "Watch for composite score falling below +20 or 1–5D fast bias flipping negative as a position-trimming trigger."
     } else if (verdict === "HEADWIND") {
       severity = "stress"
       implication = isId
         ? "Tekanan makro dan arus dana membebani prospek kenaikan sehingga menuntut sikap defensif atau ukuran posisi lebih kecil."
         : "Macro and flow pressures weigh on upside prospects, warranting defensive positioning or reduced sizing."
+      watchNextId =
+        "Pantau pemulihan skor di atas −20 serta keselarasan positif bias cepat 1–5H sebelum masuk posisi long."
+      watchNextEn =
+        "Watch for score recovering above −20 alongside positive 1–5D fast-bias alignment before initiating long exposure."
     } else {
       severity = "watch"
       implication = isId
         ? "Faktor penopang dan penghambat saling mengimbangi sehingga keputusan arah membutuhkan konfirmasi lanjutan."
         : "Supportive and adverse factors offset each other, requiring further confirmation before directional sizing."
+      watchNextId =
+        "Pantau penembusan skor ≥ +20 (TAILWIND) atau ≤ −20 (HEADWIND) dengan keselarasan bias cepat 1–5H."
+      watchNextEn =
+        "Watch for score breaking ≥ +20 (TAILWIND) or ≤ −20 (HEADWIND) with 1–5D fast-bias confirmation."
     }
 
     const headline = isId
       ? `${symbol}${pricePart ? ` (${pricePart})` : ""} berada di zona ${verdict} (${fmtSigned(score, 0, inp.lang)})${alignPart}${shapleyPart}. ${implication}`
       : `${symbol}${pricePart ? ` (${pricePart})` : ""} sits in ${verdict} territory (${fmtSigned(score, 0, inp.lang)})${alignPart}${shapleyPart}. ${implication}`
-    return { headline, severity }
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   DFII10: (inp, { allowStats }) => {
@@ -488,7 +531,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data US 10Y Real Yield belum tersedia." : "US 10Y real yield data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau rilis harian FRED DFII10 terhadap ambang 2,00%–2,25% dan pergerakan 20H ±8 bp.",
+        watchNextEn: "Watch daily FRED DFII10 updates against the 2.00%–2.25% zone and ±8 bp 20D swings."
       }
     }
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
@@ -513,7 +558,19 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Imbal hasil riil AS 10Y berada di ${fmtNum(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`
       : `US 10Y real yield sits at ${fmtNum(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId =
+      rising || v >= 2.25
+        ? "Pantau penurunan DFII10 di bawah 2,00% atau pembalikan Δ20H ≤ −8 bp untuk meredakan tekanan pada emas dan saham pertumbuhan."
+        : falling
+          ? "Pantau apakah DFII10 bertahan di bawah 1,80% atau memantul ≥ +8 bp dalam 20H yang dapat memicu rotasi ke USD."
+          : "Pantau penembusan DFII10 ≥ 2,25% (stres) atau pergerakan Δ20H melampaui ±8 bp sebagai pemicu arah baru."
+    const watchNextEn =
+      rising || v >= 2.25
+        ? "Watch for DFII10 breaking below 2.00% or a ≤ −8 bp 20D reversal to relieve pressure on gold and growth equities."
+        : falling
+          ? "Watch whether DFII10 holds below 1.80% or rebounds ≥ +8 bp over 20D, which could trigger a USD rotation."
+          : "Watch for DFII10 breaking ≥ 2.25% (stress) or a 20D move beyond ±8 bp as the next directional trigger."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   DGS2: (inp, { allowStats }) => {
@@ -522,7 +579,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data yield US 2Y belum tersedia." : "US 2Y yield data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau rilis harian yield US 2Y (DGS2) terhadap pergeseran ±10 bp dalam 20H.",
+        watchNextEn: "Watch daily US 2Y yield (DGS2) prints for ±10 bp shifts over 20D."
       }
     }
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
@@ -546,7 +605,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Yield Treasury AS 2Y berada di ${fmtNum(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`
       : `US 2Y Treasury yield stands at ${fmtNum(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = hawkish
+      ? "Pantau apakah DGS2 bertahan di atas level saat ini atau berbalik turun ≤ −10 bp setelah rilis CPI/NFP."
+      : dovish
+        ? "Pantau kelanjutan penurunan DGS2 atau pembalikan ≥ +10 bp jika data inflasi kembali mengejutkan ke atas."
+        : "Pantau pergeseran DGS2 melampaui ±10 bp dalam 20H menjelang keputusan FOMC atau rilis tenaga kerja."
+    const watchNextEn = hawkish
+      ? "Watch whether DGS2 holds current highs or reverses ≤ −10 bp following upcoming CPI/NFP prints."
+      : dovish
+        ? "Watch for continued DGS2 compression or a ≥ +10 bp snapback if inflation data surprises to the upside."
+        : "Watch for DGS2 repricing beyond ±10 bp over 20D ahead of FOMC decisions or labor prints."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   YIELD_CURVE: (inp, { allowStats }) => {
@@ -555,7 +624,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data kemiringan kurva obligasi belum tersedia." : "Yield curve slope data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau spread kurva obligasi terhadap ambang 0,00% (inversi) dan pergeseran ≥ +15 bp.",
+        watchNextEn: "Watch yield curve spreads against the 0.00% inversion line and ≥ +15 bp steepening moves."
       }
     }
     const label = inp.label ?? (inp.metricId.toUpperCase().includes("2S10S") ? "Kurva 2s10s" : "Kurva 10Y−3M")
@@ -579,7 +650,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `${label} berada di ${fmtSigned(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`
       : `${label} stands at ${fmtSigned(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = inverted
+      ? "Pantau penembusan kurva kembali di atas 0,00% (disinversi) atau bull-steepening ≥ +15 bp sebagai sinyal transisi siklus."
+      : steepening
+        ? "Pantau apakah penajaman ≥ +15 bp didorong turunnya yield 2Y (pelonggaran) atau lonjakan yield 10Y (premi term)."
+        : "Pantau jika spread kembali turun di bawah 0,00% atau menajam ≥ +15 bp dalam 20H."
+    const watchNextEn = inverted
+      ? "Watch for curve disinversion above 0.00% or ≥ +15 bp bull-steepening as a late-cycle transition signal."
+      : steepening
+        ? "Watch whether the ≥ +15 bp steepening is led by falling 2Y yields (easing) or rising 10Y yields (term premium)."
+        : "Watch for the spread slipping back below 0.00% or steepening ≥ +15 bp over 20D."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   INFLATION_CORE: (inp, { allowStats }) => {
@@ -588,7 +669,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data inflasi inti belum tersedia." : "Core inflation data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau rilis bulanan inflasi inti terhadap ambang target 2,00%–2,30% dan batas panas ≥ 3,00%.",
+        watchNextEn: "Watch monthly core inflation releases against the 2.00%–2.30% target band and ≥ 3.00% hot threshold."
       }
     }
     const name = inp.label ?? inp.metricId
@@ -613,7 +696,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `${name} berada di ${fmtNum(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`
       : `${name} stands at ${fmtNum(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = hot
+      ? "Pantau penurunan beruntun di bawah 3,00% menuju 2,30% sebelum pasar obligasi dapat menghargai pelonggaran Fed."
+      : cooling
+        ? "Pantau kestabilan inflasi di ≤ 2,30% dan waspadai pantulan kembali di atas 2,50%."
+        : "Pantau penembusan di bawah 2,30% (konvergensi target) atau kenaikan ≥ 3,00% (re-akselerasi harga)."
+    const watchNextEn = hot
+      ? "Watch for consecutive prints below 3.00% toward 2.30% before bond markets price sustained Fed easing."
+      : cooling
+        ? "Watch for inflation holding at ≤ 2.30% and guard against any rebound back above 2.50%."
+        : "Watch for a break below 2.30% (target convergence) or a move ≥ 3.00% (price re-acceleration)."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   CFNAI: (inp, { allowStats }) => {
@@ -622,7 +715,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data CFNAI-MA3 belum tersedia." : "CFNAI-MA3 data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau rilis bulanan CFNAI-MA3 terhadap garis tren 0,00 dan ambang kontraksi −0,70.",
+        watchNextEn: "Watch monthly CFNAI-MA3 releases against the 0.00 trendline and −0.70 contraction threshold."
       }
     }
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
@@ -645,7 +740,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Indeks Aktivitas Chicago Fed (CFNAI-MA3) berada di ${fmtSigned(v, 2, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
       : `Chicago Fed Activity Index (CFNAI-MA3) stands at ${fmtSigned(v, 2, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = recession
+      ? "Pantau pemulihan CFNAI-MA3 di atas −0,70 untuk keluar dari zona kontraksi historis."
+      : belowTrend
+        ? "Pantau apakah indeks menembus ke bawah −0,70 (kontraksi) atau pulih di atas 0,00 (ekspansi tren)."
+        : "Pantau apakah CFNAI-MA3 bertahan di atas 0,00 atau melemah di bawah −0,30."
+    const watchNextEn = recession
+      ? "Watch for CFNAI-MA3 recovering above −0.70 to exit the historical contraction zone."
+      : belowTrend
+        ? "Watch whether the index breaks below −0.70 (contraction) or reclaims 0.00 (above-trend expansion)."
+        : "Watch whether CFNAI-MA3 holds above 0.00 or slips below −0.30."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   SAHM: (inp) => {
@@ -654,7 +759,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data Sahm Rule belum tersedia." : "Sahm Rule data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau rilis bulanan Sahm Rule terhadap zona waspada +0,35 pp dan pemicu resesi +0,50 pp.",
+        watchNextEn: "Watch monthly Sahm Rule readings against the +0.35 pp warning zone and +0.50 pp recession trigger."
       }
     }
     const dir = fmtDeltaClause(inp.delta, "pp", inp.deltaWindowLabel, inp.lang)
@@ -676,7 +783,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Indikator Sahm Rule berada di ${fmtSigned(v, 2, inp.lang)} pp${joinParens([dir])}. ${condImpl}`
       : `Sahm Rule indicator sits at ${fmtSigned(v, 2, inp.lang)} pp${joinParens([dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = triggered
+      ? "Pantau penurunan klaim pengangguran (ICSA < 240K) dan pemulihan Sahm Rule di bawah +0,50 pp."
+      : warning
+        ? "Pantau penembusan ambang resmi ≥ +0,50 pp pada rilis tingkat pengangguran AS berikutnya."
+        : "Pantau kenaikan indikator menuju zona waspada +0,35 pp atau pemicu +0,50 pp."
+    const watchNextEn = triggered
+      ? "Watch for jobless claims cooling (ICSA < 240K) and the Sahm Rule receding below +0.50 pp."
+      : warning
+        ? "Watch for a breach of the +0.50 pp official trigger on the next US unemployment release."
+        : "Watch for the indicator rising toward the +0.35 pp warning level or +0.50 pp trigger."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   JOBLESS_CLAIMS: (inp, { allowStats }) => {
@@ -685,7 +802,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data klaim pengangguran belum tersedia." : "Jobless claims data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau rilis mingguan klaim pengangguran terhadap ambang stres (ICSA ≥ 260K / CCSA ≥ 2.000K).",
+        watchNextEn: "Watch weekly jobless claims against stress thresholds (ICSA ≥ 260K / CCSA ≥ 2,000K)."
       }
     }
     const isCont = inp.metricId.toUpperCase().includes("CCSA")
@@ -718,7 +837,20 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `${name} berada di ${fmtNum(valK, 0, inp.lang)}K${joinParens([band, dir])}. ${condImpl}`
       : `${name} stands at ${fmtNum(valK, 0, inp.lang)}K${joinParens([band, dir])}. ${condImpl}`
-    return { headline, severity }
+    const limitId = isCont ? "2.000K" : "260K"
+    const limitEn = isCont ? "2,000K" : "260K"
+    const stepK = isCont ? "40K" : "15K"
+    const watchNextId = stress
+      ? `Pantau penurunan klaim kembali di bawah ${limitId} untuk meredakan kekhawatiran pelemahan tenaga kerja.`
+      : rising
+        ? `Pantau apakah tren kenaikan berlanjut menembus ambang stres ${limitId}.`
+        : `Pantau lonjakan mingguan ≥ +${stepK} atau penembusan level ${limitId}.`
+    const watchNextEn = stress
+      ? `Watch for claims dropping back below ${limitEn} to ease labor-slack concerns.`
+      : rising
+        ? `Watch whether the upward drift extends through the ${limitEn} stress threshold.`
+        : `Watch for weekly spikes ≥ +${stepK} or a break above ${limitEn}.`
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   LIQUIDITY: (inp, { allowStats }) => {
@@ -727,7 +859,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data likuiditas bank sentral belum tersedia." : "Central bank liquidity data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau perubahan likuiditas bersih terhadap ambang ekspansi (> +$15B) dan kontraksi (< −$25B).",
+        watchNextEn: "Watch net liquidity changes against the expansion (> +$15B) and drain (< −$25B) thresholds."
       }
     }
     const name = inp.label ?? (inp.metricId.toUpperCase().includes("G3") ? "Likuiditas Bank Sentral G3" : "Likuiditas Bersih The Fed")
@@ -752,7 +886,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `${name} berada di ${fmtUnitValue(v, inp.unit, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
       : `${name} sits at ${fmtUnitValue(v, inp.unit, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = expanding
+      ? "Pantau kelanjutan ekspansi (> +$15B) atau pembalikan penyerapan akibat kenaikan saldo TGA/RRP."
+      : contracting
+        ? "Pantau perlambatan kontraksi di atas −$25B atau kembalinya arus injeksi likuiditas bersih > +$15B."
+        : "Pantau penembusan perubahan likuiditas melampaui +$15B (ekspansi) atau di bawah −$25B (kontraksi)."
+    const watchNextEn = expanding
+      ? "Watch for sustained expansion (> +$15B) or a liquidity drain driven by rising TGA/RRP balances."
+      : contracting
+        ? "Watch for the drain moderating above −$25B or a return to net liquidity injections > +$15B."
+        : "Watch for liquidity flows breaking above +$15B (expansion) or below −$25B (contraction)."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   SOFR_IORB: (inp) => {
@@ -761,7 +905,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data spread SOFR−IORB belum tersedia." : "SOFR−IORB spread data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau spread SOFR−IORB harian terhadap ambang pengetatan +8 bp dan stres akut +15 bp.",
+        watchNextEn: "Watch daily SOFR−IORB spreads against the +8 bp tightening and +15 bp acute stress thresholds."
       }
     }
     const dir = fmtDeltaClause(inp.delta, "bp", inp.deltaWindowLabel, inp.lang)
@@ -779,7 +925,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Spread pendanaan SOFR−IORB berada di ${fmtSigned(v, 1, inp.lang)} bp${joinParens([dir])}. ${condImpl}`
       : `SOFR−IORB funding spread stands at ${fmtSigned(v, 1, inp.lang)} bp${joinParens([dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = acute
+      ? "Pantau penyempitan spread kembali di bawah +8 bp dan lonjakan penggunaan SRF sebagai katup pengaman repo."
+      : tight
+        ? "Pantau apakah spread meluas melewati +15 bp (stres akut) atau kembali normal di bawah +5 bp."
+        : "Pantau pelebaran spread SOFR−IORB ≥ +8 bp saat tanggal penyelesaian Treasury atau akhir kuartal."
+    const watchNextEn = acute
+      ? "Watch for the spread compressing back below +8 bp alongside SRF usage as a repo pressure valve."
+      : tight
+        ? "Watch whether the spread widens past +15 bp (acute stress) or normalizes back below +5 bp."
+        : "Watch for SOFR−IORB widening ≥ +8 bp around Treasury settlement dates or quarter-ends."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   REPO_PLUMBING: (inp) => {
@@ -788,7 +944,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data pasar repo (SRF/OFR DVP) belum tersedia." : "Repo plumbing (SRF/OFR DVP) data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau aktivitas pasar repo terhadap ambang stres (SRF ≥ $10B atau z-score OFR DVP ≥ +1,20σ).",
+        watchNextEn: "Watch repo plumbing activity against stress thresholds (SRF ≥ $10B or OFR DVP z-score ≥ +1.20σ)."
       }
     }
     const isSrf = inp.metricId.toUpperCase().includes("SRF")
@@ -813,7 +971,13 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `${name} berada di ${fmtUnitValue(v, inp.unit, inp.lang)}${joinParens([dir])}. ${condImpl}`
       : `${name} stands at ${fmtUnitValue(v, inp.unit, inp.lang)}${joinParens([dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = elevated
+      ? `Pantau meredanya permintaan repo (${isSrf ? "SRF < $10B" : "z < +1,20σ"}) untuk mengonfirmasi normalisasi kolateral dealer.`
+      : `Pantau lonjakan mendadak melewati ${isSrf ? "$10B pada SRF" : "+1,20σ pada OFR DVP"} sebagai sinyal awal kelangkaan likuiditas.`
+    const watchNextEn = elevated
+      ? `Watch for repo demand cooling (${isSrf ? "SRF < $10B" : "z < +1.20σ"}) to confirm dealer collateral normalization.`
+      : `Watch for sudden spikes above ${isSrf ? "$10B in SRF usage" : "+1.20σ on OFR DVP"} as an early funding-stress alert.`
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   HY_OAS: (inp, { allowStats }) => {
@@ -822,7 +986,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data HY Credit OAS belum tersedia." : "HY Credit OAS data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau spread HY OAS terhadap ambang stres 4,50% dan pelebaran 20H ≥ +25 bp.",
+        watchNextEn: "Watch HY OAS spreads against the 4.50% stress level and ≥ +25 bp 20D widening."
       }
     }
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
@@ -846,7 +1012,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Spread kredit High Yield (HY OAS) berada di ${fmtNum(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`
       : `US High Yield Credit OAS stands at ${fmtNum(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = stress
+      ? "Pantau penyempitan HY OAS kembali di bawah 4,50% dan pembalikan Δ20H ≤ −15 bp."
+      : tightening
+        ? "Pantau apakah HY OAS bertahan ketat atau berbalik melebar ≥ +25 bp dalam 20H."
+        : "Pantau penembusan HY OAS ≥ 4,50% atau pelebaran cepat ≥ +25 bp dalam 20H."
+    const watchNextEn = stress
+      ? "Watch for HY OAS compressing back below 4.50% and a ≤ −15 bp 20D reversal."
+      : tightening
+        ? "Watch whether HY OAS stays compressed or reverses ≥ +25 bp wider over 20D."
+        : "Watch for HY OAS breaking ≥ 4.50% or widening rapidly by ≥ +25 bp over 20D."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   EBP: (inp, { allowStats }) => {
@@ -855,7 +1031,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data Fed Excess Bond Premium (EBP) belum tersedia." : "Fed Excess Bond Premium (EBP) data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau rilis Fed EBP terhadap zona waspada +0,25 pp dan pemicu risiko ekor +0,50 pp.",
+        watchNextEn: "Watch Fed EBP prints against the +0.25 pp watch level and +0.50 pp tail-risk trigger."
       }
     }
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
@@ -878,7 +1056,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Fed Excess Bond Premium (EBP) berada di ${fmtSigned(v, 2, inp.lang)} pp${joinParens([band, dir])}. ${condImpl}`
       : `Fed Excess Bond Premium (EBP) sits at ${fmtSigned(v, 2, inp.lang)} pp${joinParens([band, dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = triggered
+      ? "Pantau penurunan EBP di bawah +0,50 pp untuk menonaktifkan gerbang risiko ekor lintas aset."
+      : elevated
+        ? "Pantau penembusan ambang stres resmi ≥ +0,50 pp atau pembalikan turun di bawah +0,25 pp."
+        : "Pantau kenaikan EBP melewati +0,25 pp sebagai peringatan dini pengetatan premi kredit."
+    const watchNextEn = triggered
+      ? "Watch for EBP dropping below +0.50 pp to deactivate the cross-asset tail-risk guard."
+      : elevated
+        ? "Watch for a breach of the +0.50 pp stress trigger or a retreat back below +0.25 pp."
+        : "Watch for EBP rising past +0.25 pp as an early warning of tightening credit risk premia."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   FCIG: (inp) => {
@@ -887,7 +1075,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data Fed FCI-G belum tersedia." : "Fed FCI-G data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau indeks FCI-G terhadap ambang pengetatan ≥ +0,30 pp dan pelonggaran ≤ −0,30 pp.",
+        watchNextEn: "Watch FCI-G against the ≥ +0.30 pp tightening and ≤ −0.30 pp easing thresholds."
       }
     }
     const dir = fmtDeltaClause(inp.delta, "pp", inp.deltaWindowLabel, inp.lang)
@@ -909,7 +1099,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Indeks Kondisi Finansial The Fed (FCI-G) berada di ${fmtSigned(v, 2, inp.lang)} pp${joinParens([dir])}. ${condImpl}`
       : `Fed Financial Conditions Impulse (FCI-G) stands at ${fmtSigned(v, 2, inp.lang)} pp${joinParens([dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = tightening
+      ? "Pantau apakah pengetatan FCI-G berlanjut di atas +0,30 pp atau mereda di bawah 0,00 pp."
+      : easing
+        ? "Pantau kestabilan FCI-G di bawah −0,30 pp untuk menjaga dukungan likuiditas pertumbuhan."
+        : "Pantau pergeseran FCI-G melampaui ±0,30 pp atau perubahan Δ ≥ ±0,20 pp."
+    const watchNextEn = tightening
+      ? "Watch whether FCI-G tightening persists above +0.30 pp or moderates back below 0.00 pp."
+      : easing
+        ? "Watch for FCI-G holding below −0.30 pp to sustain growth-supportive financial conditions."
+        : "Watch for FCI-G breaking beyond ±0.30 pp or shifting by ≥ ±0.20 pp."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   FINANCIAL_CONDITIONS: (inp, { allowStats }) => {
@@ -918,7 +1118,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data stres finansial belum tersedia." : "Financial stress data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau indeks kondisi finansial terhadap ambang stres z ≥ +1,00σ (persentil ≥ 80).",
+        watchNextEn: "Watch financial conditions indices against the z ≥ +1.00σ (≥ 80th percentile) stress threshold."
       }
     }
     const name = inp.label ?? inp.metricId
@@ -943,7 +1145,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `${name} berada di ${fmtNum(v, 2, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
       : `${name} stands at ${fmtNum(v, 2, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = stressed
+      ? "Pantau penurunan z-score kembali di bawah +1,00σ (persentil < 80) untuk meredakan tekanan sistemik."
+      : loose
+        ? "Pantau kenaikan z-score di atas −0,50σ sebagai tanda awal normalisasi kondisi kredit."
+        : "Pantau penembusan z ≥ +1,00σ (pengetatan) atau z ≤ −0,50σ (pelonggaran)."
+    const watchNextEn = stressed
+      ? "Watch for the z-score receding below +1.00σ (< 80th percentile) to ease systemic stress."
+      : loose
+        ? "Watch for the z-score rising above −0.50σ as an early sign of credit normalization."
+        : "Watch for a break above z ≥ +1.00σ (tightening) or below z ≤ −0.50σ (easing)."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   VIX_TERM: (inp) => {
@@ -952,7 +1164,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data struktur VIX9D/VIX belum tersedia." : "VIX9D/VIX term structure data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau rasio VIX9D/VIX terhadap ambang Backwardation 1,00× dan Contango dalam < 0,85×.",
+        watchNextEn: "Watch the VIX9D/VIX ratio against the 1.00× Backwardation line and < 0.85× deep Contango."
       }
     }
     const dir = fmtDeltaClause(inp.delta, "ratio", inp.deltaWindowLabel, inp.lang)
@@ -974,7 +1188,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Rasio VIX9D/VIX berada di ${fmtNum(v, 2, inp.lang)}×${joinParens([dir])}. ${condImpl}`
       : `VIX9D/VIX ratio stands at ${fmtNum(v, 2, inp.lang)}×${joinParens([dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = backwardation
+      ? "Pantau penurunan rasio VIX9D/VIX kembali di bawah 1,00× (Contango) sebelum menambah risiko ekuitas."
+      : deepContango
+        ? "Pantau lonjakan rasio menembus 0,95×–1,00× sebagai sinyal awal kenaikan permintaan hedging jangka pendek."
+        : "Pantau penembusan rasio ≥ 1,00× (Backwardation) atau turun < 0,85× (Contango dalam)."
+    const watchNextEn = backwardation
+      ? "Watch for VIX9D/VIX dropping back below 1.00× (Contango) before adding equity risk."
+      : deepContango
+        ? "Watch for the ratio spiking toward 0.95×–1.00× as an early signal of rising near-term hedging."
+        : "Watch for a break ≥ 1.00× (Backwardation) or compression < 0.85× (steep Contango)."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   MOVE: (inp, { allowStats }) => {
@@ -983,7 +1207,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data MOVE Bond Volatility belum tersedia." : "MOVE bond volatility data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau indeks MOVE terhadap ambang stres ≥ 115 dan zona tenang ≤ 85.",
+        watchNextEn: "Watch the MOVE index against the ≥ 115 stress threshold and ≤ 85 calm zone."
       }
     }
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
@@ -1006,7 +1232,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Indeks Volatilitas Obligasi MOVE berada di ${fmtNum(v, 1, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
       : `ICE BofA MOVE bond volatility sits at ${fmtNum(v, 1, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = stress
+      ? "Pantau penurunan MOVE di bawah 100–115 untuk menstabilkan kolateral obligasi dan carry FX."
+      : calm
+        ? "Pantau lonjakan MOVE menembus 100 atau kenaikan Δ ≥ +15 poin menjelang rilis suku bunga."
+        : "Pantau penembusan MOVE ≥ 115 (stres kolateral) atau penurunan ≤ 85 (tenang)."
+    const watchNextEn = stress
+      ? "Watch for MOVE subsiding below 100–115 to stabilize Treasury collateral and FX carry trades."
+      : calm
+        ? "Watch for MOVE breaking above 100 or surging ≥ +15 pts ahead of key rate events."
+        : "Watch for MOVE breaking ≥ 115 (collateral stress) or falling ≤ 85 (calm)."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   SKEW: (inp) => {
@@ -1015,7 +1251,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data CBOE SKEW belum tersedia." : "CBOE SKEW data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau CBOE SKEW terhadap zona hedging tinggi ≥ 148 dan rendah ≤ 125.",
+        watchNextEn: "Watch CBOE SKEW against the ≥ 148 heavy-hedging and ≤ 125 low-hedging thresholds."
       }
     }
     const dir = fmtDeltaClause(inp.delta, "index", inp.deltaWindowLabel, inp.lang)
@@ -1037,7 +1275,13 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `CBOE SKEW berada di ${fmtNum(v, 1, inp.lang)}${joinParens([dir])}. ${condImpl}`
       : `CBOE SKEW stands at ${fmtNum(v, 1, inp.lang)}${joinParens([dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = high
+      ? "Pantau apakah SKEW tetap ≥ 148 disertai kenaikan VIX9D/VIX ≥ 1,00× sebagai konfirmasi stres ekuitas."
+      : "Pantau kenaikan CBOE SKEW ≥ 148 sebagai indikasi akumulasi proteksi put OTM institusi."
+    const watchNextEn = high
+      ? "Watch whether SKEW stays ≥ 148 alongside VIX9D/VIX ≥ 1.00× to confirm active equity stress."
+      : "Watch for CBOE SKEW climbing ≥ 148 as a sign of institutional OTM put accumulation."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   CVOL_SKEW: (inp) => {
@@ -1046,7 +1290,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data CME CVOL Skew belum tersedia." : "CME CVOL skew data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau CME CVOL Skew terhadap ambang CALL_SKEW (≥ +1,50) dan PUT_SKEW (≤ −1,50).",
+        watchNextEn: "Watch CME CVOL Skew against the CALL_SKEW (≥ +1.50) and PUT_SKEW (≤ −1.50) thresholds."
       }
     }
     const asset = strExtra(inp.extra, "symbol") ?? inp.label ?? "CME"
@@ -1069,7 +1315,19 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `CME CVOL Skew ${asset} berada di ${fmtSigned(v, 2, inp.lang)} (${regime}). ${condImpl}`
       : `CME CVOL Skew for ${asset} sits at ${fmtSigned(v, 2, inp.lang)} (${regime}). ${condImpl}`
-    return { headline, severity }
+    const watchNextId =
+      regime === "CALL_SKEW"
+        ? "Pantau apakah skew bertahan ≥ +1,50 tanpa memicu jenuh beli atau berbalik di bawah +0,50."
+        : regime === "PUT_SKEW"
+          ? "Pantau pemulihan skew di atas −1,50 untuk mengonfirmasi meredanya permintaan proteksi penurunan."
+          : "Pantau pergeseran skew menembus +1,50 (CALL_SKEW) atau −1,50 (PUT_SKEW)."
+    const watchNextEn =
+      regime === "CALL_SKEW"
+        ? "Watch whether skew holds ≥ +1.50 or fades back below +0.50 as upside call demand cools."
+        : regime === "PUT_SKEW"
+          ? "Watch for skew recovering above −1.50 to confirm easing downside protection demand."
+          : "Watch for skew breaking above +1.50 (CALL_SKEW) or below −1.50 (PUT_SKEW)."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   YIELD_DIFF_2Y: (inp) => {
@@ -1078,7 +1336,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data selisih yield 2Y belum tersedia." : "2Y sovereign yield spread data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau pergeseran selisih yield 2Y melampaui ±12 bp sebagai katalis arah FX utama.",
+        watchNextEn: "Watch 2Y yield differential shifts beyond ±12 bp as a primary directional FX catalyst."
       }
     }
     const pairLabel = inp.label ?? "US−Global 2Y"
@@ -1102,7 +1362,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Selisih yield 2Y ${pairLabel} berada di ${fmtSigned(v, 0, inp.lang)} bp${joinParens([dir])}. ${condImpl}`
       : `${pairLabel} 2Y yield differential stands at ${fmtSigned(v, 0, inp.lang)} bp${joinParens([dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = widening
+      ? "Pantau apakah keunggulan yield 2Y AS terus melebar atau berbalik menyempit ≤ −12 bp."
+      : narrowing
+        ? "Pantau kelanjutan penyempitan spread 2Y atau pembalikan ≥ +12 bp yang dapat menopang kembali DXY."
+        : "Pantau pergerakan selisih yield 2Y ≥ +12 bp atau ≤ −12 bp setelah rilis bank sentral."
+    const watchNextEn = widening
+      ? "Watch whether the US 2Y yield advantage keeps widening or reverses ≤ −12 bp narrower."
+      : narrowing
+        ? "Watch for continued 2Y spread compression or a ≥ +12 bp rebound that could re-support DXY."
+        : "Watch for 2Y yield spread moves ≥ +12 bp or ≤ −12 bp around central-bank releases."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   COPPER_GOLD: (inp, { allowStats }) => {
@@ -1111,7 +1381,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data rasio Copper/Gold belum tersedia." : "Copper/Gold ratio data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau perubahan rasio Copper/Gold melampaui ±3,0% untuk mendeteksi rotasi siklus.",
+        watchNextEn: "Watch Copper/Gold ratio swings beyond ±3.0% to detect cyclical vs. defensive rotation."
       }
     }
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
@@ -1135,7 +1407,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Rasio Copper/Gold berada di ${fmtNum(v, 3, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
       : `Copper/Gold ratio stands at ${fmtNum(v, 3, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = rising
+      ? "Pantau apakah rasio mempertahankan kenaikan ≥ +3,0% dan diikuti penguatan PMI/CFNAI."
+      : falling
+        ? "Pantau stabilisasi rasio di atas penurunan −3,0% sebelum menambah eksposur logam industri."
+        : "Pantau penembusan perubahan rasio ≥ +3,0% (pro-pertumbuhan) atau ≤ −3,0% (rotasi defensif)."
+    const watchNextEn = rising
+      ? "Watch whether the ratio sustains its ≥ +3.0% advance alongside firmer PMI/CFNAI data."
+      : falling
+        ? "Watch for the ratio stabilizing above −3.0% contraction before adding industrial-metal exposure."
+        : "Watch for ratio moves breaking ≥ +3.0% (pro-growth) or ≤ −3.0% (defensive rotation)."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   COT_Z: (inp) => {
@@ -1144,7 +1426,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data CFTC COT Z-score belum tersedia." : "CFTC COT Z-score data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau CFTC COT Z-score terhadap ambang padat beli ≥ +1,80σ dan jenuh jual ≤ −1,50σ.",
+        watchNextEn: "Watch CFTC COT Z-score against the ≥ +1.80σ crowded-long and ≤ −1.50σ washed-out thresholds."
       }
     }
     const asset = strExtra(inp.extra, "symbol") ?? inp.label ?? "COT"
@@ -1172,7 +1456,21 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `CFTC COT Positioning ${asset} berada di z ${fmtSigned(v, 2, inp.lang)}σ${joinParens([dir])}. ${condImpl}`
       : `CFTC COT Positioning for ${asset} stands at z ${fmtSigned(v, 2, inp.lang)}σ${joinParens([dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = crowdedLong
+      ? "Pantau pengurangan posisi net-long di bawah +1,80σ atau divergensi harga jika katalis makro melemah."
+      : washedOut
+        ? "Pantau pembalikan arus beli di atas −1,50σ yang sering memicu short-covering rally."
+        : constructive
+          ? "Pantau apakah akumulasi mendekati zona padat ≥ +1,80σ atau turun di bawah 0,00σ."
+          : "Pantau penembusan COT Z-score ≥ +0,40σ (akumulasi) atau ≤ −1,50σ (jenuh jual)."
+    const watchNextEn = crowdedLong
+      ? "Watch for net-long positioning cooling below +1.80σ or price divergence if macro catalysts soften."
+      : washedOut
+        ? "Watch for fresh buying lifting positioning above −1.50σ, which often sparks short-covering rallies."
+        : constructive
+          ? "Watch whether accumulation approaches the ≥ +1.80σ crowded zone or slips below 0.00σ."
+          : "Watch for COT Z-score breaking ≥ +0.40σ (accumulation) or ≤ −1.50σ (washed out)."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   ETF_FLOW: (inp) => {
@@ -1181,7 +1479,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data arus Spot ETF belum tersedia." : "Spot ETF flow data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau arus bersih ETF spot harian dan akumulasi 5H untuk konfirmasi permintaan institusi.",
+        watchNextEn: "Watch daily and 5D cumulative spot ETF net flows for institutional demand confirmation."
       }
     }
     const asset = strExtra(inp.extra, "symbol") ?? inp.label ?? "Spot ETF"
@@ -1204,7 +1504,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Arus bersih ${asset} (${w}) tercatat ${fmtUnitValue(v, inp.unit, inp.lang)}. ${condImpl}`
       : `Net ${asset} flow (${w}) registers ${fmtUnitValue(v, inp.unit, inp.lang)}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = inflow
+      ? "Pantau konsistensi arus masuk bersih positif selama 3–5 hari berturut-turut untuk konfirmasi tren spot."
+      : outflow
+        ? "Pantau berhentinya arus keluar bersih dan kembalinya arus masuk positif sebelum mengejar pantulan."
+        : "Pantau kemunculan arus masuk atau keluar bersih signifikan untuk menentukan arah permintaan spot."
+    const watchNextEn = inflow
+      ? "Watch for 3–5 consecutive days of positive net inflows to confirm sustained spot accumulation."
+      : outflow
+        ? "Watch for net outflows to halt and flip positive before chasing spot rebounds."
+        : "Watch for decisive net inflows or outflows to establish the next spot demand impulse."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   CME_VOI: (inp) => {
@@ -1214,36 +1524,48 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const oiTxt = inp.value !== null ? ` (ΔOI ${fmtSigned(inp.value, 1, inp.lang)}%)` : ""
     let severity: VerdictSeverity = "calm"
     let condImpl: string
+    let watchNextId: string
+    let watchNextEn: string
     if (quad === "NEW_LONGS" || quad === "LONG_BUILD") {
       severity = "opportunity"
       condImpl = isId
         ? "Harga naik diikuti penambahan Open Interest, mengonfirmasi masuknya posisi beli baru institusi."
         : "Rising price paired with expanding Open Interest confirms fresh institutional long accumulation."
+      watchNextId = "Pantau apakah penambahan Open Interest (ΔOI > 0%) berlanjut tanpa lonjakan funding/crowding ekstrem."
+      watchNextEn = "Watch whether Open Interest expansion (ΔOI > 0%) persists without triggering extreme crowding."
     } else if (quad === "NEW_SHORTS" || quad === "SHORT_BUILD") {
       severity = "stress"
       condImpl = isId
         ? "Harga turun diikuti penambahan Open Interest, menandakan pembangunan posisi jual baru yang aktif."
         : "Falling price paired with rising Open Interest signals active new short buildup."
+      watchNextId = "Pantau penurunan ΔOI atau pembalikan harga naik untuk mendeteksi potensi short covering."
+      watchNextEn = "Watch for ΔOI slowing or price reclaiming resistance to detect potential short covering."
     } else if (quad === "SHORT_COVERING") {
       severity = "watch"
       condImpl = isId
         ? "Kenaikan harga disertai penurunan Open Interest, menandakan reli digerakkan penutupan posisi short sehingga rawan kehabisan tenaga."
         : "Rising price alongside declining Open Interest indicates a short-covering rally that lacks fresh long conviction."
+      watchNextId = "Pantau apakah kenaikan harga mulai menarik ΔOI positif (NEW_LONGS) atau kehabisan tenaga."
+      watchNextEn = "Watch whether rising prices begin attracting positive ΔOI (NEW_LONGS) or stall out."
     } else if (quad === "LONG_LIQUIDATION") {
       severity = "watch"
       condImpl = isId
         ? "Penurunan harga disertai penurunan Open Interest menandakan likuidasi posisi beli lama; tekanan jual berpotensi mereda setelah leverage bersih."
         : "Falling price alongside declining Open Interest signals long liquidation; selling pressure tends to ease once leverage clears."
+      watchNextId = "Pantau stabilisasi ΔOI mendekati 0% sebagai tanda leverage beli berlebih telah tersapu bersih."
+      watchNextEn = "Watch for ΔOI stabilizing near 0% to confirm excess long leverage has cleared."
     } else {
       condImpl = isId
         ? "Aliran volume dan Open Interest kontrak berjangka CME bergerak seimbang."
         : "CME futures volume and Open Interest flows remain balanced."
+      watchNextId = "Pantau pergeseran kuadran menuju NEW_LONGS atau NEW_SHORTS dengan perubahan OI signifikan."
+      watchNextEn = "Watch for a quadrant shift into NEW_LONGS or NEW_SHORTS backed by decisive OI changes."
     }
 
     const headline = isId
       ? `Aliran CME Futures ${asset} berada di kuadran ${quad}${oiTxt}. ${condImpl}`
       : `CME Futures flow for ${asset} sits in the ${quad} quadrant${oiTxt}. ${condImpl}`
-    return { headline, severity }
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   OPTIONS_PCR: (inp) => {
@@ -1252,7 +1574,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data CME Options PCR belum tersedia." : "CME Options PCR data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau rasio Put/Call OI terhadap ambang put-heavy ≥ 1,35 dan call-heavy ≤ 0,65.",
+        watchNextEn: "Watch Options Put/Call OI ratio against the ≥ 1.35 put-heavy and ≤ 0.65 call-heavy thresholds."
       }
     }
     const asset = strExtra(inp.extra, "symbol") ?? inp.label ?? "CME"
@@ -1276,7 +1600,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Rasio Put/Call OI Opsi ${asset} berada di ${fmtNum(v, 2, inp.lang)}${mpPart}. ${condImpl}`
       : `Options Put/Call OI Ratio for ${asset} stands at ${fmtNum(v, 2, inp.lang)}${mpPart}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = putHeavy
+      ? "Pantau penurunan PCR di bawah 1,35 atau pergerakan harga di sekitar level Max Pain menjelang kedaluwarsa."
+      : callHeavy
+        ? "Pantau apakah PCR bertahan ≤ 0,65 atau memantul di atas 0,80 seiring aksi ambil untung."
+        : "Pantau penembusan PCR ≥ 1,35 (hedging defensif) atau ≤ 0,65 (dominasi call)."
+    const watchNextEn = putHeavy
+      ? "Watch for PCR easing below 1.35 or price pinning near Max Pain into options expiry."
+      : callHeavy
+        ? "Watch whether PCR stays ≤ 0.65 or rebounds above 0.80 on profit-taking."
+        : "Watch for PCR breaking ≥ 1.35 (defensive hedging) or ≤ 0.65 (call dominance)."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   CRYPTO_FUNDING: (inp) => {
@@ -1285,7 +1619,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data funding perpetual kripto belum tersedia." : "Crypto perpetual funding data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau funding rate perpetual terhadap ambang panas ≥ +0,050% dan negatif ≤ −0,020%.",
+        watchNextEn: "Watch perpetual funding rates against the ≥ +0.050% crowded-long and ≤ −0.020% negative thresholds."
       }
     }
     const asset = strExtra(inp.extra, "symbol") ?? inp.label ?? "Crypto Perp"
@@ -1307,7 +1643,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Funding rate perpetual ${asset} berada di ${fmtSigned(v, 3, inp.lang)}%. ${condImpl}`
       : `Perpetual funding rate for ${asset} sits at ${fmtSigned(v, 3, inp.lang)}%. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = crowdedLong
+      ? "Pantau pendinginan funding di bawah +0,030% atau kenaikan likuidasi long jika harga gagal menembus resistensi."
+      : negative
+        ? "Pantau pembalikan arus ETF spot positif yang dapat memicu short squeeze saat funding ≤ −0,020%."
+        : "Pantau lonjakan funding ≥ +0,050% (leverage padat) atau penurunan ≤ −0,020% (bias short)."
+    const watchNextEn = crowdedLong
+      ? "Watch for funding cooling below +0.030% or rising long liquidations if spot stalls at resistance."
+      : negative
+        ? "Watch for positive spot ETF inflows that can trigger a short squeeze while funding is ≤ −0.020%."
+        : "Watch for funding spiking ≥ +0.050% (crowded longs) or dropping ≤ −0.020% (short skew)."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   FINRA_SHORT: (inp) => {
@@ -1316,7 +1662,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data FINRA Short Volume belum tersedia." : "FINRA short volume data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau rasio short dark-pool FINRA terhadap ambang tinggi ≥ 58% dan rendah ≤ 44%.",
+        watchNextEn: "Watch FINRA dark-pool short ratio against the ≥ 58% elevated and ≤ 44% subdued thresholds."
       }
     }
     const sym = strExtra(inp.extra, "symbol") ?? inp.label ?? "ETF"
@@ -1339,7 +1687,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `FINRA Dark-Pool Short Ratio ${sym} berada di ${fmtNum(v, 1, inp.lang)}%${joinParens([dir])}. ${condImpl}`
       : `FINRA Dark-Pool Short Ratio for ${sym} stands at ${fmtNum(v, 1, inp.lang)}%${joinParens([dir])}. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = high
+      ? "Pantau penurunan rasio short di bawah 55% sebagai konfirmasi meredanya distribusi institusi."
+      : low
+        ? "Pantau apakah rasio bertahan ≤ 44% atau kembali naik melewati 50% pada reli."
+        : "Pantau penembusan rasio ≥ 58% (distribusi) atau ≤ 44% (tekanan jual rendah)."
+    const watchNextEn = high
+      ? "Watch for the short ratio dropping below 55% to confirm easing institutional distribution."
+      : low
+        ? "Watch whether the ratio holds ≤ 44% or climbs back above 50% on rallies."
+        : "Watch for the ratio breaking ≥ 58% (distribution) or ≤ 44% (subdued sell pressure)."
+    return { headline, severity, watchNextId, watchNextEn }
   },
 
   TREASURY_AUCTION: (inp) => {
@@ -1348,7 +1706,9 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     if (v === null) {
       return {
         headline: isId ? "Data lelang Treasury AS belum tersedia." : "US Treasury auction data is unavailable.",
-        severity: "watch"
+        severity: "watch",
+        watchNextId: "Pantau Bid-to-Cover lelang Treasury terhadap ambang lemah < 2,25× dan solid ≥ 2,60×.",
+        watchNextEn: "Watch Treasury auction Bid-to-Cover against the < 2.25× weak and ≥ 2.60× strong thresholds."
       }
     }
     const tenor = strExtra(inp.extra, "tenor") ?? inp.label ?? "Treasury"
@@ -1370,7 +1730,17 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
     const headline = isId
       ? `Bid-to-Cover lelang ${tenor} tercatat ${fmtNum(v, 2, inp.lang)}×. ${condImpl}`
       : `${tenor} auction Bid-to-Cover came in at ${fmtNum(v, 2, inp.lang)}×. ${condImpl}`
-    return { headline, severity }
+    const watchNextId = weak
+      ? "Pantau lelang tenor berikutnya kembali ≥ 2,40× untuk meredakan tekanan kenaikan yield."
+      : strong
+        ? "Pantau konsistensi Bid-to-Cover ≥ 2,50× pada lelang berdurasi panjang (10Y/30Y)."
+        : "Pantau jika Bid-to-Cover turun < 2,25× (stres pasokan) atau naik ≥ 2,60× (serapan kuat)."
+    const watchNextEn = weak
+      ? "Watch for the next tenor auction recovering ≥ 2.40× to ease upward yield pressure."
+      : strong
+        ? "Watch for Bid-to-Cover holding ≥ 2.50× across upcoming long-duration (10Y/30Y) auctions."
+        : "Watch for Bid-to-Cover slipping < 2.25× (supply indigestion) or rising ≥ 2.60× (strong absorption)."
+    return { headline, severity, watchNextId, watchNextEn }
   }
 }
 
@@ -1419,7 +1789,12 @@ function inferPolarity(input: VerdictInput): MetricPolarity {
 function buildTierBFallback(
   inp: VerdictInput,
   allowStats: boolean
-): { readonly headline: string; readonly severity: VerdictSeverity } {
+): {
+  readonly headline: string
+  readonly severity: VerdictSeverity
+  readonly watchNextId: string
+  readonly watchNextEn: string
+} {
   const isId = inp.lang === "id"
   const name = inp.label ?? inp.metricId
   if (inp.value === null || !Number.isFinite(inp.value)) {
@@ -1427,7 +1802,9 @@ function buildTierBFallback(
       headline: isId
         ? `Observasi terbaru untuk ${name} belum tersedia.`
         : `Latest observation for ${name} is unavailable.`,
-      severity: "watch"
+      severity: "watch",
+      watchNextId: `Pantau sinkronisasi observasi terbaru ${name} dan bandingkan terhadap norma historis saat data tersedia.`,
+      watchNextEn: `Watch for the next ${name} observation sync and evaluate against historical norms once available.`
     }
   }
 
@@ -1498,7 +1875,17 @@ function buildTierBFallback(
   const headline = isId
     ? `${name} berada di ${valStr}${joinParens([band, dir])}. ${implication}`
     : `${name} stands at ${valStr}${joinParens([band, dir])}. ${implication}`
-  return { headline, severity }
+  const watchNextId = highZone
+    ? "Pantau apakah pembacaan bertahan di persentil ≥ 80 (z ≥ +1,00σ) atau mulai turun kembali ke rentang normal."
+    : lowZone
+      ? "Pantau apakah pembacaan bertahan di persentil ≤ 20 (z ≤ −1,00σ) atau memantul kembali ke rentang tengah."
+      : "Pantau penembusan batas atas persentil ≥ 80 (z ≥ +1,00σ) atau batas bawah ≤ 20 (z ≤ −1,00σ)."
+  const watchNextEn = highZone
+    ? "Watch whether readings hold at ≥ 80th percentile (z ≥ +1.00σ) or mean-revert toward normal bands."
+    : lowZone
+      ? "Watch whether readings hold at ≤ 20th percentile (z ≤ −1.00σ) or rebound toward the mid-range."
+      : "Watch for a breakout above the 80th percentile (z ≥ +1.00σ) or below the 20th percentile (z ≤ −1.00σ)."
+  return { headline, severity, watchNextId, watchNextEn }
 }
 
 export function generateLiveVerdict(input: VerdictInput): LiveVerdict {
@@ -1530,7 +1917,9 @@ export function generateLiveVerdict(input: VerdictInput): LiveVerdict {
     staleWarning: staleness.warning,
     simulationNote,
     minObsNote,
-    tier: isTierA ? "A" : "B"
+    tier: isTierA ? "A" : "B",
+    watchNextId: core.watchNextId,
+    watchNextEn: core.watchNextEn
   }
 }
 

@@ -15,9 +15,9 @@ Arus kas bersih harian (creation/redemption unit) pada ETF spot institusional se
 
 ## Formula & Spesifikasi
 
-```text
-Flow_5d = Σ_{t=0..4} NetFlow_USD(t)
-```
+$$
+Flow\_5d = \Sigma _{t=0..4} NetFlow\_USD(t)
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,11 @@ Arus masuk 5-hari positif konsisten menopang tren naik jangka menengah; arus kel
 ## Referensi
 
 - Authorized Participant Primary-Market Creation/Redemption Mechanics
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Istilah Glosarium Terkait**: [`etf_issuers_legend`](/id/glossary/etf_issuers_legend/) · [`sovereign_physical_flows`](/id/glossary/sovereign_physical_flows/)
 
 ---
 

@@ -15,6 +15,15 @@ $$
 - **MIXED**: `−20 < score < +20`
 - **HEADWIND**: `score ≤ −20`
 
+```mermaid
+flowchart TD
+  DRV["Active Macro, Flow & Sentiment Drivers<br/>impact_i in {-1, 0, +1} * weight w_i"] --> SUM["Weighted Sum / Sum(w_i) * 100"]
+  GRD["Asymmetric Tail Guards<br/>fed_ebp >= 0.50 | vix_term backwardation<br/>(w=0 during calm regimes)"] --> SUM
+  SUM --> BAND["IMPACT Score (-100 to +100)<br/>TAILWIND >= +20 | MIXED | HEADWIND <= -20"]
+  BAND --> OV1["RQ-03 Crypto Risk Layer<br/>40% Target Vol + Pillar F/G3 Veto"]
+  BAND --> OV2["RQ-02 Metals Overlay<br/>Dalio DEFLATION or EBP >= 0.50"]
+```
+
 ## Matriks Cakupan 14 Aset
 
 | Simbol | Grup | Instrumen | Driver Aktif & Overlay |
@@ -44,7 +53,7 @@ $$
 
 - **Veto Long**: Aktif saat Pilar F `≤ −0,50` atau perubahan 13 pekan Likuiditas G3 USD `< −$150B`.
 - **Kebijakan HEADWIND**: Defensif kas atau short terbatas `≤ 0,25×` (menghilangkan drawdown negatif kaki short simetris).
-- **Dampak Empiris**: Memangkas MaxDD historis dari `85–87%` menjadi `30–45%` sambil menjaga Sharpe stabil pada D=0, D+1, dan biaya transaksi 25 bps. Bukti lengkap pada [Studi PIT RQ-02 & RQ-03](/backtest/studies/rq02-rq03-metals-crypto/).
+- **Dampak Empiris**: Memangkas MaxDD historis dari `85–87%` menjadi `30–45%` sambil menjaga Sharpe stabil pada D=0, D+1, dan biaya transaksi 25 bps. Bukti lengkap pada [Studi PIT RQ-02 & RQ-03](/id/backtest/studies/rq02-rq03-metals-crypto/).
 
 ### Overlay Defensif Logam Mulia (RQ-02 · XAUUSD, XAGUSD)
 
@@ -112,4 +121,4 @@ Kalibrasi empiris pertama pada bobot & aturan IMPACT berdasarkan backtest PIT an
 | `ASYMMETRIC` | `vix_term` | INDICES (dicabut dari CRYPTO) | Backwardation → −1 (w=14); aktif di CRYPTO | Backwardation → 0/w0 (1–5d Vol Alert); Contango < 0,85 → +1 (w10); dicabut dari CRYPTO | Sinyal bearish 20d saat backwardation memiliki IC negatif signifikan (−0,082, FDR 0,0009) karena menjual di titik pantulan kapitulasi. |
 | `DROP` | `macro_regime / real_yield / vix_term` | macro_regime (INDICES & CRYPTO); real_yield & vix_term (CRYPTO) | Aktif linear di INDICES & CRYPTO | Dicabut dari skor IMPACT (Kompas Utama tetap tampil terpisah) | Menghapus ketiganya menaikkan Sharpe ablasi historis: macro_regime INDICES (+0,112), CRYPTO (+0,073), real_yield CRYPTO (+0,066), vix_term CRYPTO (+0,101). |
 
-Kalibrasi lanjutan pasca-I-075 yang telah selesai diverifikasi PIT: [RQ-01a (DXY D7 & GBPUSD G6)](/backtest/studies/rq01a-fx-long-history/) dan [RQ-04 (YM1 V3 Siklikal+Paritas)](/backtest/studies/rq04-ym1-cyclical/). Lihat statistik lengkap Sebelum/Sesudah di [Hasil Backtest PIT](/id/backtest/results/).
+Kalibrasi lanjutan pasca-I-075 yang telah selesai diverifikasi PIT: [RQ-01a (DXY D7 & GBPUSD G6)](/id/backtest/studies/rq01a-fx-long-history/) dan [RQ-04 (YM1 V3 Siklikal+Paritas)](/id/backtest/studies/rq04-ym1-cyclical/). Lihat statistik lengkap Sebelum/Sesudah di [Hasil Backtest PIT](/id/backtest/results/).

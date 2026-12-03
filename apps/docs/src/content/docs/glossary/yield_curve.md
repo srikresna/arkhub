@@ -15,9 +15,9 @@ Full US Treasury term structure from overnight/bills (EFFR, 1.5M, 3M) through be
 
 ## Formula & Specification
 
-```text
-Nominal(t) ≈ Real_TIPS(t) + Breakeven(t) = Expected_Rate_Path(t) + ACM_Term_Premium(t)
-```
+$$
+Nominal(t) \approx  Real\_TIPS(t) + Breakeven(t) = Expected\_Rate_Path(t) + ACM\_Term_Premium(t)
+$$
 
 ## Analytical Foundation
 
@@ -32,6 +32,11 @@ Bear steepening (10Y–30Y rising faster than 2Y) pressures duration, gold, and 
 - Fisher (1930) Nominal-Real Decomposition
 - Engstrom & Sharpe (2019, Financial Analysts Journal 75(4))
 - Adrian, Crump & Moench (2013, JFE: NY Fed ACM Term Premia)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

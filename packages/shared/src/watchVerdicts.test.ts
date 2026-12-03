@@ -79,6 +79,8 @@ describe("watchVerdicts Tier A flagship rules bilingual output", () => {
     assert.equal(macroId.severity, "watch")
     assert.ok(macroId.headline.includes("Risk-Off"))
     assert.ok(macroId.headline.includes("Pilar E"))
+    assert.ok(macroId.watchNextId.length >= 20)
+    assert.ok(macroId.watchNextEn.length >= 20)
 
     const assetEn = generateLiveVerdict({
       metricId: "asset_impact",
@@ -195,6 +197,8 @@ describe("watchVerdicts Tier A flagship rules bilingual output", () => {
         })
         assert.equal(res.tier, "A", `Expected Tier A for ${m.metricId}`)
         assert.ok(res.headline.length >= 25, `Headline too short for ${m.metricId} (${lang})`)
+        assert.ok(res.watchNextId.length >= 20, `watchNextId too short for ${m.metricId} (${lang})`)
+        assert.ok(res.watchNextEn.length >= 20, `watchNextEn too short for ${m.metricId} (${lang})`)
       }
     }
   })
@@ -218,6 +222,8 @@ describe("watchVerdicts Tier A flagship rules bilingual output", () => {
     assert.equal(resId.severity, "opportunity")
     assert.ok(resId.headline.includes("Baltic Dry Index"))
     assert.ok(resId.headline.includes("persentil ke-86"))
+    assert.ok(resId.watchNextId.length >= 20)
+    assert.ok(resId.watchNextEn.length >= 20)
 
     const resEn = generateLiveVerdict({
       metricId: "FRED:DRTSCILM",
@@ -237,5 +243,7 @@ describe("watchVerdicts Tier A flagship rules bilingual output", () => {
     assert.equal(resEn.severity, "stress")
     assert.equal(resEn.staleWarning, null)
     assert.ok(resEn.headline.includes("SLOOS Tightening C&I Loans"))
+    assert.ok(resEn.watchNextId.length >= 20)
+    assert.ok(resEn.watchNextEn.length >= 20)
   })
 })

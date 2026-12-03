@@ -89,6 +89,7 @@ export const FORBIDDEN_PUBLIC_PATTERNS: ReadonlyArray<{ readonly label: string; 
 
 export const FORBIDDEN_EN_INDONESIAN_LEAKS: ReadonlyArray<{ readonly label: string; readonly regex: RegExp }> = [
   { label: "Indonesian scrub phrase in EN page", regex: /\b(?:mesin evaluasi|modul evaluasi|model Matriks|model Kompas|basis data historis|penyimpanan analitik|histori harga|verifikasi kualitas|dokumentasi metodologi|spesifikasi metodologi|antarmuka terminal|riwayat pembaruan sumber|arsip peristiwa global|kerangka backtest|kurikulum dasar makro|grafik ringkas ringan|komponen grafik berat)\b/i },
+  { label: "Indonesian label leak in EN page", regex: /\b(?:Overall Kompas|Pilar [A-F]|Inflasi vs 2%|Kompas agreement|Bobot resmi v1|Guard Aktif jika|dibalik pada|Ditolak RQ-05|jeda publikasi|1 days|Impersonating Client|16 DB rows)\b/i },
 ]
 
 export function scrubPublicResearchText(raw: string, lang: Locale = "id"): string {
@@ -104,7 +105,7 @@ export function scrubPublicResearchText(raw: string, lang: Locale = "id"): strin
   out = out.replace(
     /\]\((?:\.\/)?(0[0-9]|12)-([a-z0-9-]+)\.md(#[^)]*)?\)/g,
     (_, num: string, rest: string, anchor: string | undefined) =>
-      `](/start-here/explained/${num}-${rest}/${anchor ?? ""})`
+      `](${isEn ? "" : "/id"}/start-here/explained/${num}-${rest}/${anchor ?? ""})`
   )
 
   const filteredLines = out.split("\n").filter((line) => {
@@ -186,8 +187,27 @@ export function scrubPublicResearchText(raw: string, lang: Locale = "id"): strin
     [/\bSQLite\b/gi, isEn ? "historical archive" : "arsip historis"],
     [/\bPostgreSQL\b/gi, isEn ? "analytical archive" : "arsip analitik"],
     [/`?raw_observations`?/gi, isEn ? "historical observations" : "observasi historis"],
-    [/`?instrument_prices_clean`?/gi, isEn ? "clean instrument price history" : "histori harga bersih"],
-    [/`?instrument_prices`?/gi, isEn ? "instrument price history" : "histori harga instrumen"],
+    [/`?instrument_prices_clean`?/gi, isEn ? "deduplicated price series" : "seri harga terdeduplikasi"],
+    [/`?instrument_prices`?/gi, isEn ? "daily price archive" : "arsip harga harian"],
+    [/\bMulti-Source Daily Rows in (?:daily price archive|instrument price history)\b/gi, isEn ? "Multi-Source Daily Price Records" : "Baris Harian Multi-Sumber pada Arsip Harga"],
+    [/\bRows in (?:daily price archive|instrument price history)\b/gi, isEn ? "Daily Price Records" : "Baris pada Arsip Harga"],
+    [/Watcher staleness applies a dedicated override/gi, isEn ? "Freshness monitoring accounts for this official release schedule" : "Pemantauan kesegaran data menyesuaikan jadwal rilis resmi ini"],
+    [/\(\s*Impersonating Client\s*\)/gi, ""],
+    [/\bImpersonating Client\b/gi, isEn ? "Official Web Feed" : "Umpan Web Resmi"],
+    [/\b16 DB rows\b/gi, isEn ? "16 historical observations" : "16 observasi historis"],
+    [/\bKompas agreement\b/gi, isEn ? "Compass agreement" : "kesepakatan Kompas"],
+    [/"US Session Brief"/gi, isEn ? "\"Daily Macro Overview\"" : "\"Ringkasan Makro Harian\""],
+    [/\bUS Session Brief\b/gi, isEn ? "Daily Macro Overview" : "Ringkasan Makro Harian"],
+    [/\bBobot resmi v1\b/gi, isEn ? "Baseline v1 weights" : "Bobot baseline v1"],
+    [/XAUUSD,\s*XAGUSD,\s*XPTUSD,\s*XCUUSD,\s*crosses/gi, "XAUUSD, XAGUSD, HG1, CL1, BZ1"],
+    [/\|\s*XPTUSD\s*\(platinum\)[^\n]*\n/gi, ""],
+    [/\|\s*XCUUSD\s*\(copper\)/gi, "| HG1 (copper)"],
+    [/\bGuard Aktif jika\b/gi, isEn ? "Active Guard if" : "Guard Aktif jika"],
+    [/\bjeda publikasi \+45 hari\b/gi, isEn ? "+45-day publication lag" : "jeda publikasi +45 hari"],
+    [/\bdibalik pada JPVL→USDJPY\b/gi, isEn ? "inverted for JPVL→USDJPY" : "dibalik pada JPVL→USDJPY"],
+    [/\bketat \/ longgar\b/gi, isEn ? "tight / accommodative" : "ketat / longgar"],
+    [/\bSinyal CRYPTO\b/gi, isEn ? "CRYPTO Signal" : "Sinyal CRYPTO"],
+    [/\bHMM \(Ditolak RQ-05\)/gi, isEn ? "HMM (Rejected RQ-05)" : "HMM (Ditolak RQ-05)"],
     [/`?computed_signals`?/gi, isEn ? "computed signals" : "sinyal terhitung"],
     [/`?market_news_payloads`?/gi, isEn ? "raw news feed" : "umpan berita mentah"],
     [/`?fetch_log`?/gi, isEn ? "source freshness audit log" : "riwayat pembaruan sumber"],
@@ -290,6 +310,8 @@ export function scrubPublicResearchText(raw: string, lang: Locale = "id"): strin
     next = next
       .replace(/\b(referensi metodologi)(?:\s*·\s*\1)+/gi, "$1")
       .replace(/\b(methodology reference)(?:\s*·\s*\1)+/gi, "$1")
+      .replace(/\b(kurikulum dasar makro)(?:\s*·\s*\1)+/gi, "$1")
+      .replace(/\b(macro foundations curriculum)(?:\s*·\s*\1)+/gi, "$1")
       .replace(/\b(verifikasi kualitas)(?:\s*\+\s*\1)+/gi, "$1")
       .replace(/\b(quality verification)(?:\s*\+\s*\1)+/gi, "$1")
     return next
@@ -541,8 +563,8 @@ export function buildGlassBoxPage(bundle: SyncBundle, lang: Locale): string {
     `## ${isEn ? "Next Reading Paths" : "Langkah Baca Berikutnya"}`,
     "",
     isEn
-      ? `- [Master Compass v2 & Dalio Quadrant](${p}/models/master-compass/): Pillar A–F equations and weights\n- [14-Asset IMPACT Matrix & I-075](${p}/models/impact-matrix/): Asset-specific scoring and risk overlays\n- [Empirical PIT Results (1973–2026)](${p}/backtest/results/): Verified Sharpe, IC, HAC, and BH-FDR evidence\n- [Complete Glossary](${p}/glossary/): Definitions for all 62 system terms`
-      : `- [Kompas Utama v2 & Kuadran Dalio](${p}/models/master-compass/): Rumus dan bobot Pilar A–F\n- [Matriks 14 Aset IMPACT & I-075](${p}/models/impact-matrix/): Skor per aset dan layer risiko\n- [Hasil Empiris PIT (1973–2026)](${p}/backtest/results/): Bukti Sharpe, IC, HAC, dan BH-FDR\n- [Panduan Belajar Dari Nol](/start-here/explained/00-overview/): Kurikulum dasar Blok A–I\n- [Glosarium Lengkap](${p}/glossary/): Definisi lengkap 62 istilah sistem`,
+      ? `- [Master Compass v2 & Dalio Quadrant](${p}/models/master-compass/): Pillar A–F equations and weights\n- [Macro Foundations Curriculum](${p}/start-here/explained/00-overview/): Zero-to-one educational guide covering Blocks A–I\n- [14-Asset IMPACT Matrix & I-075](${p}/models/impact-matrix/): Asset-specific scoring and risk overlays\n- [Empirical PIT Results (1973–2026)](${p}/backtest/results/): Verified Sharpe, IC, HAC, and BH-FDR evidence\n- [Complete Glossary](${p}/glossary/): Definitions for all 62 system terms`
+      : `- [Kompas Utama v2 & Kuadran Dalio](${p}/models/master-compass/): Rumus dan bobot Pilar A–F\n- [Matriks 14 Aset IMPACT & I-075](${p}/models/impact-matrix/): Skor per aset dan layer risiko\n- [Hasil Empiris PIT (1973–2026)](${p}/backtest/results/): Bukti Sharpe, IC, HAC, dan BH-FDR\n- [Panduan Belajar Dari Nol](${p}/start-here/explained/00-overview/): Kurikulum dasar Blok A–I\n- [Glosarium Lengkap](${p}/glossary/): Definisi lengkap 62 istilah sistem`,
     "",
   ].join("\n")
 }
@@ -701,6 +723,15 @@ export function buildImpactMatrixPage(bundle: SyncBundle, lang: Locale): string 
     `- **MIXED**: \`−20 < score < +20\``,
     `- **HEADWIND**: \`score ≤ −20\``,
     "",
+    "```mermaid",
+    "flowchart TD",
+    '  DRV["Active Macro, Flow & Sentiment Drivers<br/>impact_i in {-1, 0, +1} * weight w_i"] --> SUM["Weighted Sum / Sum(w_i) * 100"]',
+    '  GRD["Asymmetric Tail Guards<br/>fed_ebp >= 0.50 | vix_term backwardation<br/>(w=0 during calm regimes)"] --> SUM',
+    '  SUM --> BAND["IMPACT Score (-100 to +100)<br/>TAILWIND >= +20 | MIXED | HEADWIND <= -20"]',
+    '  BAND --> OV1["RQ-03 Crypto Risk Layer<br/>40% Target Vol + Pillar F/G3 Veto"]',
+    '  BAND --> OV2["RQ-02 Metals Overlay<br/>Dalio DEFLATION or EBP >= 0.50"]',
+    "```",
+    "",
     `## ${isEn ? "14-Asset Coverage Matrix" : "Matriks Cakupan 14 Aset"}`,
     "",
     `| ${isEn ? "Symbol" : "Simbol"} | ${isEn ? "Group" : "Grup"} | ${isEn ? "Instrument" : "Instrumen"} | ${isEn ? "Active Drivers & Overlays" : "Driver Aktif & Overlay"} |`,
@@ -716,8 +747,8 @@ export function buildImpactMatrixPage(bundle: SyncBundle, lang: Locale): string 
     "$$",
     "",
     isEn
-      ? "- **Long Veto**: Active when Pillar F `≤ −0.50` or G3 USD Liquidity 13w change `< −$150B`.\n- **HEADWIND Policy**: Defensive cash or capped short exposure `≤ 0.25×` (eliminating negative-Sharpe symmetric short drawdowns).\n- **Empirical Impact**: Cuts historical MaxDD from `85–87%` down to `30–45%` while keeping Sharpe intact across D=0, D+1, and 25 bps transaction costs. Full evidence in [RQ-02 & RQ-03 PIT Study](/backtest/studies/rq02-rq03-metals-crypto/)."
-      : "- **Veto Long**: Aktif saat Pilar F `≤ −0,50` atau perubahan 13 pekan Likuiditas G3 USD `< −$150B`.\n- **Kebijakan HEADWIND**: Defensif kas atau short terbatas `≤ 0,25×` (menghilangkan drawdown negatif kaki short simetris).\n- **Dampak Empiris**: Memangkas MaxDD historis dari `85–87%` menjadi `30–45%` sambil menjaga Sharpe stabil pada D=0, D+1, dan biaya transaksi 25 bps. Bukti lengkap pada [Studi PIT RQ-02 & RQ-03](/backtest/studies/rq02-rq03-metals-crypto/).",
+      ? `- **Long Veto**: Active when Pillar F \`≤ −0.50\` or G3 USD Liquidity 13w change \`< −$150B\`.\n- **HEADWIND Policy**: Defensive cash or capped short exposure \`≤ 0.25×\` (eliminating negative-Sharpe symmetric short drawdowns).\n- **Empirical Impact**: Cuts historical MaxDD from \`85–87%\` down to \`30–45%\` while keeping Sharpe intact across D=0, D+1, and 25 bps transaction costs. Full evidence in [RQ-02 & RQ-03 PIT Study](${p}/backtest/studies/rq02-rq03-metals-crypto/).`
+      : `- **Veto Long**: Aktif saat Pilar F \`≤ −0,50\` atau perubahan 13 pekan Likuiditas G3 USD \`< −$150B\`.\n- **Kebijakan HEADWIND**: Defensif kas atau short terbatas \`≤ 0,25×\` (menghilangkan drawdown negatif kaki short simetris).\n- **Dampak Empiris**: Memangkas MaxDD historis dari \`85–87%\` menjadi \`30–45%\` sambil menjaga Sharpe stabil pada D=0, D+1, dan biaya transaksi 25 bps. Bukti lengkap pada [Studi PIT RQ-02 & RQ-03](${p}/backtest/studies/rq02-rq03-metals-crypto/).`,
     "",
     `### ${isEn ? "Precious Metals Defensive Overlay (RQ-02 · XAUUSD, XAGUSD)" : "Overlay Defensif Logam Mulia (RQ-02 · XAUUSD, XAGUSD)"}`,
     "",
@@ -740,8 +771,8 @@ export function buildImpactMatrixPage(bundle: SyncBundle, lang: Locale): string 
     changeRows,
     "",
     isEn
-      ? `Post-I-075 follow-up calibrations completed via PIT studies: [RQ-01a (DXY D7 & GBPUSD G6)](/backtest/studies/rq01a-fx-long-history/) and [RQ-04 (YM1 V3 Cyclical+Parity)](/backtest/studies/rq04-ym1-cyclical/). See full Before/After statistics in [Backtest Results](${p}/backtest/results/).`
-      : `Kalibrasi lanjutan pasca-I-075 yang telah selesai diverifikasi PIT: [RQ-01a (DXY D7 & GBPUSD G6)](/backtest/studies/rq01a-fx-long-history/) dan [RQ-04 (YM1 V3 Siklikal+Paritas)](/backtest/studies/rq04-ym1-cyclical/). Lihat statistik lengkap Sebelum/Sesudah di [Hasil Backtest PIT](${p}/backtest/results/).`,
+      ? `Post-I-075 follow-up calibrations completed via PIT studies: [RQ-01a (DXY D7 & GBPUSD G6)](${p}/backtest/studies/rq01a-fx-long-history/) and [RQ-04 (YM1 V3 Cyclical+Parity)](${p}/backtest/studies/rq04-ym1-cyclical/). See full Before/After statistics in [Backtest Results](${p}/backtest/results/).`
+      : `Kalibrasi lanjutan pasca-I-075 yang telah selesai diverifikasi PIT: [RQ-01a (DXY D7 & GBPUSD G6)](${p}/backtest/studies/rq01a-fx-long-history/) dan [RQ-04 (YM1 V3 Siklikal+Paritas)](${p}/backtest/studies/rq04-ym1-cyclical/). Lihat statistik lengkap Sebelum/Sesudah di [Hasil Backtest PIT](${p}/backtest/results/).`,
     "",
   ].join("\n")
 }
@@ -765,6 +796,14 @@ export function buildDailyPulseShapleyPage(bundle: SyncBundle, lang: Locale): st
     `## ${isEn ? "Layer 1B · Daily Policy & Liquidity Pulse" : "Lapis 1B · Daily Policy & Liquidity Pulse"}`,
     "",
     l1b ? scrubPublicResearchText(isEn ? l1b.role_en : l1b.role_id, lang) : "",
+    "",
+    "```mermaid",
+    "flowchart LR",
+    '  IN["Daily Market & Repo Inputs<br/>FedWatch, DGS2, ES1, SOFR-IORB, OFR DVP"] --> L1B["Layer 1B: Daily Pulse<br/>JK Shock (60d) + Repo Plumbing"]',
+    '  IN --> D0["Layer 2B (D=0 Contemporaneous)<br/>Exact Shapley R2 (half-life 18d)"]',
+    '  IN --> D15["Layer 2B (1-5D Persistent State)<br/>Fast Daily Bias (-100 to +100)"]',
+    '  D0 -. "Strict Isolation:<br/>Never leaked to 1-5D" .-> D15',
+    "```",
     "",
     `### ${isEn ? "1. Daily Policy Pulse & Jarociński–Karadi Shock Classification (60d)" : "1. Daily Policy Pulse & Klasifikasi Shock Jarociński–Karadi (60h)"}`,
     "",
@@ -849,8 +888,12 @@ export function buildMethodologiesPage(bundle: SyncBundle, lang: Locale): string
       const evidence = scrubPublicResearchText(isEn ? m.evidence_en : m.evidence_id, lang)
       const impl = scrubPublicResearchText(isEn ? m.implementation_en : m.implementation_id, lang)
       const limits = scrubPublicResearchText(isEn ? m.limitations_en : m.limitations_id, lang)
-      const refs = m.references.map((r) => `- ${scrubPublicResearchText(r, lang)}`).join("\n")
-      return [
+      const refs = m.references
+        .map((r) => scrubPublicResearchText(r, lang).trim())
+        .filter((r) => r.length > 0 && !/^(?:methodology reference|referensi metodologi)$/i.test(r))
+        .map((r) => `- ${r}`)
+        .join("\n")
+      const outLines = [
         `## ${title}`,
         "",
         `- **ID**: \`${m.id}\` · **${isEn ? "Category" : "Kategori"}**: \`${m.category}\` · **Status**: \`${m.status}\``,
@@ -866,10 +909,11 @@ export function buildMethodologiesPage(bundle: SyncBundle, lang: Locale): string
         `**${isEn ? "Model Application" : "Penerapan Model"}:** ${impl}`,
         "",
         `**${isEn ? "Known Limitations" : "Batasan Diketahui"}:** ${limits}`,
-        "",
-        `**${isEn ? "References" : "Referensi"}:**`,
-        refs,
-      ].join("\n")
+      ]
+      if (refs) {
+        outLines.push("", `**${isEn ? "References" : "Referensi"}:**`, refs)
+      }
+      return outLines.join("\n")
     })
     .join("\n\n---\n\n")
 
@@ -887,6 +931,7 @@ export function buildParametersPage(bundle: SyncBundle, lang: Locale): string {
 
   const makeRows = (defaultRef: string, params: Record<string, unknown>) =>
     Object.entries(params)
+      .filter(([key]) => !key.startsWith("playbook_") && !key.startsWith("trigger_watch_"))
       .map(([key, val]) => {
         const prov = bundle.decisions.parameter_provenance[key]
         const status = prov?.status ?? "UNCLASSIFIED"
@@ -948,8 +993,18 @@ export function buildProtocolPage(bundle: SyncBundle, lang: Locale): string {
 
   const lagRows = Object.entries(bundle.publicationLags)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([sid, days]) => `| \`${sid}\` | ${days} ${isEn ? "days" : "hari"} |`)
+    .map(([sid, days]) => `| \`${sid}\` | ${days} ${isEn ? (days === 1 ? "day" : "days") : "hari"} |`)
     .join("\n")
+
+  const pitMermaid = [
+    "```mermaid",
+    "flowchart LR",
+    '  RAW["Official Releases<br/>ALFRED First-Print + Lag Gate"] --> ASOF["As-Of Market Snapshot<br/>release_ts <= eval_ts"]',
+    '  ASOF --> EXEC["Execution Horizons<br/>D=0 Close & D+1 Lagged"]',
+    '  EXEC --> GATES["Statistical Gates<br/>Newey-West HAC + Block Bootstrap<br/>+ BH-FDR (q < 0.05)"]',
+    '  GATES --> CLASS["Verdict Classification<br/>CONFIRMED_EDGE | IMPROVED | NOISE"]',
+    "```",
+  ].join("\n")
 
   return [
     header,
@@ -965,6 +1020,8 @@ export function buildProtocolPage(bundle: SyncBundle, lang: Locale): string {
     `| ${isEn ? "Bootstrap Resamples" : "Resampling Bootstrap"} | \`D=0\`: **${proto.pit_coverage.bootstrap_d0}×** · \`D+1\`: **${proto.pit_coverage.bootstrap_d1}×** (seed \`${proto.pit_coverage.seed}\`) |`,
     "",
     `## ${isEn ? "Core Statistical Gates" : "Gerbang Statistik Inti"}`,
+    "",
+    pitMermaid,
     "",
     "$$",
     "\\widehat{\\operatorname{Var}}_{\\text{HAC}} = \\hat{\\gamma}_0 + 2\\sum_{\\ell=1}^{L}\\left(1 - \\frac{\\ell}{L+1}\\right)\\hat{\\gamma}_\\ell, \\qquad q_{(i)} = \\min_{k \\ge i}\\left(\\frac{m}{k}\\,p_{(k)}\\right)",
@@ -998,10 +1055,18 @@ export function buildResultsPage(bundle: SyncBundle, lang: Locale): string {
       : "Hasil kalibrasi PIT terverifikasi 1973–2026 untuk Kompas Utama, Kuadran Dalio, 14 aset IMPACT, studi kasus EBP/FCI-G, serta Fast Daily Bias 1–5D (2015–2026).",
   })
 
+  const translateComponent = (comp: string): string => {
+    if (!isEn) return comp
+    return comp
+      .replace(/\bOverall Kompas\b/g, "Overall Compass")
+      .replace(/\bPilar\b/g, "Pillar")
+      .replace(/\bInflasi vs 2%/g, "Inflation vs 2%")
+  }
+
   const kompasRows = cal.kompas_utama.rows
     .map(
       (r) =>
-        `| ${cell(r.component, lang)} | **${r.asset}** | ${r.n_signals.toLocaleString("en-US")} | ${r.win_rate !== null ? `${r.win_rate.toFixed(1)}%` : "—"} | ${r.mean_ret_20d !== null ? `${fmtSigned(r.mean_ret_20d, 2)}%` : "—"} | **${fmtSigned(r.sharpe_d0, 2)}** | ${r.hac_p.toFixed(4)} | ${r.fdr_p.toFixed(4)} | ${cell(isEn ? r.note_en : r.note_id, lang)} |`
+        `| ${cell(translateComponent(r.component), lang)} | **${r.asset}** | ${r.n_signals.toLocaleString("en-US")} | ${r.win_rate !== null ? `${r.win_rate.toFixed(1)}%` : "—"} | ${r.mean_ret_20d !== null ? `${fmtSigned(r.mean_ret_20d, 2)}%` : "—"} | **${fmtSigned(r.sharpe_d0, 2)}** | ${r.hac_p.toFixed(4)} | ${r.fdr_p.toFixed(4)} | ${cell(isEn ? r.note_en : r.note_id, lang)} |`
     )
     .join("\n")
 
@@ -1135,7 +1200,85 @@ export function buildGlossaryIndexPage(lang: Locale, totalCount: number): string
   ].join("\n")
 }
 
-export function buildGlossaryTermPage(entry: WatchGlossaryEntry, lang: Locale): string {
+function isMathematicalFormula(formula: string): boolean {
+  const hasMathOp = /[=Σ∈Δσφ≥≤×·−]|zscore|argmin/i.test(formula)
+  const isProseOnly = /^(?:Open-Market Buy\/Sell Ratio|Stress Signal:|As-Of Point-in-Time Filter:|Freshness Check:)/i.test(
+    formula.trim()
+  )
+  return hasMathOp && !isProseOnly
+}
+
+function toKatexLatex(formula: string): string {
+  return formula
+    .replaceAll("²", "^2")
+    .replaceAll("⊆", "\\subseteq ")
+    .replaceAll("∪", "\\cup ")
+    .replaceAll("Σ", "\\Sigma ")
+    .replaceAll("Δ", "\\Delta ")
+    .replaceAll("σ", "\\sigma ")
+    .replaceAll("μ", "\\mu ")
+    .replaceAll("φ", "\\phi ")
+    .replaceAll("τ", "\\tau ")
+    .replaceAll("λ", "\\lambda ")
+    .replaceAll("∈", "\\in ")
+    .replaceAll("≤", "\\le ")
+    .replaceAll("≥", "\\ge ")
+    .replaceAll("∧", "\\land ")
+    .replaceAll("∨", "\\lor ")
+    .replaceAll("≈", "\\approx ")
+    .replaceAll("×", "\\times ")
+    .replaceAll("−", "-")
+    .replaceAll("–", "-")
+    .replaceAll("%", "\\%")
+    .replaceAll("&", "\\&")
+    .replaceAll(" → ", " \\to ")
+    .replaceAll("→", "\\to ")
+    .replaceAll(" · ", " \\quad \\cdot \\quad ")
+    .replaceAll("·", "\\cdot ")
+    .replace(/\\\{/g, "\\setminus \\{")
+    .replace(/([A-Za-z0-9])_(?!\{|[tikn]\b)([A-Za-z0-9]+)/g, "$1\\_$2")
+    .replace(/\$([A-Za-z0-9]+)/g, "\\$$1")
+}
+
+function getRelatedModelLink(entry: WatchGlossaryEntry, lang: Locale): { label: string; href: string } {
+  const p = prefix(lang)
+  const isEn = lang === "en"
+  if (
+    entry.key === "daily_policy_pulse" ||
+    entry.key === "jk_daily_shock" ||
+    entry.key === "daily_liquidity_pulse" ||
+    entry.key === "ofr_dvp_repo" ||
+    entry.key === "active_drivers_shapley" ||
+    entry.key === "fast_daily_bias"
+  ) {
+    return {
+      label: isEn ? "Layers 1B & 2B: Daily Pulse & Shapley R²" : "Lapis 1B & 2B: Daily Pulse & Shapley R²",
+      href: `${p}/models/daily-pulse-shapley/`,
+    }
+  }
+  if (entry.domain === "macro") {
+    return {
+      label: isEn ? "Master Compass v2 & Dalio Quadrant" : "Kompas Utama v2 & Kuadran Dalio",
+      href: `${p}/models/master-compass/`,
+    }
+  }
+  if (entry.domain === "audit") {
+    return {
+      label: isEn ? "Anti Look-Ahead Protocol (Strict PIT)" : "Protokol Anti Look-Ahead (Strict PIT)",
+      href: `${p}/backtest/protocol/`,
+    }
+  }
+  return {
+    label: isEn ? "14-Asset IMPACT Matrix & I-075" : "Matriks 14 Aset IMPACT & I-075",
+    href: `${p}/models/impact-matrix/`,
+  }
+}
+
+export function buildGlossaryTermPage(
+  entry: WatchGlossaryEntry,
+  lang: Locale,
+  allEntries: readonly WatchGlossaryEntry[] = []
+): string {
   const isEn = lang === "en"
   const p = prefix(lang)
   const title = scrubPublicResearchText(isEn ? entry.titleEn : entry.titleId, lang)
@@ -1165,14 +1308,13 @@ export function buildGlossaryTermPage(entry: WatchGlossaryEntry, lang: Locale): 
   ]
 
   if (entry.formula) {
-    lines.push(
-      `## ${isEn ? "Formula & Specification" : "Formula & Spesifikasi"}`,
-      "",
-      "```text",
-      scrubPublicResearchText(entry.formula, lang),
-      "```",
-      ""
-    )
+    const cleanedFormula = scrubPublicResearchText(entry.formula, lang)
+    lines.push(`## ${isEn ? "Formula & Specification" : "Formula & Spesifikasi"}`, "")
+    if (isMathematicalFormula(cleanedFormula)) {
+      lines.push("$$", toKatexLatex(cleanedFormula), "$$", "")
+    } else {
+      lines.push("```text", cleanedFormula, "```", "")
+    }
   }
 
   lines.push(
@@ -1195,7 +1337,26 @@ export function buildGlossaryTermPage(entry: WatchGlossaryEntry, lang: Locale): 
     )
   }
 
+  const relatedModel = getRelatedModelLink(entry, lang)
+  const relatedTerms = allEntries
+    .filter((other) => other.domain === entry.domain && other.key !== entry.key)
+    .slice(0, 4)
+
   lines.push(
+    `## ${isEn ? "Related Models & Terms" : "Model & Istilah Terkait"}`,
+    "",
+    `- **${isEn ? "Model Specification" : "Spesifikasi Model"}**: [${relatedModel.label}](${relatedModel.href})`
+  )
+
+  if (relatedTerms.length > 0) {
+    const termLinks = relatedTerms
+      .map((t) => `[\`${t.key}\`](${p}/glossary/${t.key}/)`)
+      .join(" · ")
+    lines.push(`- **${isEn ? "Related Glossary Terms" : "Istilah Glosarium Terkait"}**: ${termLinks}`)
+  }
+
+  lines.push(
+    "",
     "---",
     "",
     isEn
@@ -1295,7 +1456,7 @@ export function buildDataCatalogPage(bundle: SyncBundle, lang: Locale): string {
 
   const lagRows = Object.entries(bundle.publicationLags)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([sid, days]) => `| \`${sid}\` | ${days} ${isEn ? "days" : "hari"} |`)
+    .map(([sid, days]) => `| \`${sid}\` | ${days} ${isEn ? (days === 1 ? "day" : "days") : "hari"} |`)
     .join("\n")
 
   return [
@@ -1346,6 +1507,7 @@ export function buildDataTrapsPage(bundle: SyncBundle, lang: Locale): string {
 
 export function buildResearchQueuePage(bundle: SyncBundle, lang: Locale): string {
   const isEn = lang === "en"
+  const p = prefix(lang)
   const header = fm({
     title: isEn ? "Open Research Queue & Empirical Study Tracker" : "Antrean Riset Terbuka & Status Uji Empiris",
     description: isEn
@@ -1390,8 +1552,8 @@ export function buildResearchQueuePage(bundle: SyncBundle, lang: Locale): string
         lines.push(
           "",
           isEn
-            ? `**Full PIT Study Report:** [Read ${q.id} Study](/backtest/studies/${studySlug}/)`
-            : `**Laporan Studi PIT Lengkap:** [Baca Studi ${q.id}](/backtest/studies/${studySlug}/)`
+            ? `**Full PIT Study Report:** [Read ${q.id} Study](${p}/backtest/studies/${studySlug}/)`
+            : `**Laporan Studi PIT Lengkap:** [Baca Studi ${q.id}](${p}/backtest/studies/${studySlug}/)`
         )
       }
       return lines.join("\n")
@@ -1417,24 +1579,26 @@ export function sanitizeSyncedMarkdown(
     order: number
     calloutTitle?: string
     calloutNote?: string
+    lang?: Locale
   }
 ): string {
+  const lang = options.lang ?? "id"
   const lines = raw.replace(/\r\n/g, "\n").split("\n")
   let title = options.titleFallback
   let startIdx = 0
   if (lines[0]?.startsWith("# ")) {
-    title = scrubPublicResearchText(lines[0].slice(2).trim().replaceAll("`", ""))
+    title = scrubPublicResearchText(lines[0].slice(2).trim().replaceAll("`", ""), lang)
     startIdx = 1
     while (startIdx < lines.length && lines[startIdx]?.trim() === "") {
       startIdx += 1
     }
   }
 
-  const body = scrubPublicResearchText(lines.slice(startIdx).join("\n"))
+  const body = scrubPublicResearchText(lines.slice(startIdx).join("\n"), lang)
 
   const header = fm({
     title,
-    description: scrubPublicResearchText(options.description),
+    description: scrubPublicResearchText(options.description, lang),
     sidebar: {
       order: options.order,
     },
@@ -1442,8 +1606,8 @@ export function sanitizeSyncedMarkdown(
 
   const banner = options.calloutNote
     ? [
-        `:::note[${options.calloutTitle ?? "Catatan Metodologi"}]`,
-        scrubPublicResearchText(options.calloutNote),
+        `:::note[${options.calloutTitle ?? (lang === "en" ? "Methodology Note" : "Catatan Metodologi")}]`,
+        scrubPublicResearchText(options.calloutNote, lang),
         ":::",
         "",
       ].join("\n")

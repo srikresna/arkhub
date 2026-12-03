@@ -15,9 +15,9 @@ Estimated natural real short-term interest rate (r*) consistent with the US econ
 
 ## Formula & Specification
 
-```text
-Real Policy Gap = (DFF − CLEVE:EXPINF_1Y) − NYFED:HLW_RSTAR
-```
+$$
+Real Policy Gap = (DFF - CLEVE:EXPINF\_1Y) - NYFED:HLW\_RSTAR
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Policy gap (r − r*) > +0.5% signals restrictive policy cooling growth and supp
 
 - Holston, Laubach & Williams (2017, JIE; 2023, NY Fed Staff Report No. 1063)
 - Laubach & Williams (2003, Review of Economics and Statistics)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

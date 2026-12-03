@@ -15,9 +15,9 @@ Measures the deviation from Covered Interest Parity (CIP) between synthetic USD 
 
 ## Formula & Specification
 
-```text
-F_CIP = S · (1 + r_US·τ) / (1 + r_EU·τ) · Basis_bp = ((F_6E − F_CIP) / F_CIP) / τ × 10,000
-```
+$$
+F\_CIP = S \quad \cdot \quad (1 + r\_US\cdot \tau ) / (1 + r\_EU\cdot \tau ) \quad \cdot \quad Basis\_bp = ((F\_6E - F\_CIP) / F\_CIP) / \tau  \times  10,000
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ EUR/USD basis below −20 bp signals global dollar scarcity: bullish DXY, bearis
 
 - Du, Tepper & Verdelhan (2018, Journal of Finance: Deviations from Covered Interest Rate Parity)
 - BIS Quarterly Review: FX Swaps and Cross-Currency Basis
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

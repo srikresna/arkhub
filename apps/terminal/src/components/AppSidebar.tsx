@@ -164,6 +164,7 @@ function SidebarTree({
                 {!collapsed && (
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() => toggleGroup(group.id)}
                     className="flex w-full cursor-pointer items-center justify-between px-2 py-1 text-left"
                   >
@@ -232,6 +233,7 @@ function SidebarTree({
                       <div className="pt-1 pl-2">
                         <button
                           type="button"
+                          aria-expanded={assetsExpanded}
                           onClick={() => setAssetsExpanded((prev) => !prev)}
                           className="font-mono-num flex w-full cursor-pointer items-center justify-between rounded-[4px] px-2 py-1 text-[10px] text-[var(--ink-muted)] hover:bg-secondary hover:text-foreground"
                         >
@@ -289,51 +291,63 @@ function SidebarTree({
       </ScrollArea>
 
       <div className={cn("shrink-0 space-y-1.5 border-t border-border p-2.5", collapsed && "px-1.5")}>
-        <a
-          href={buildWikiUrl("/")}
-          target="_blank"
-          rel="noreferrer"
-          className={cn(
-            "flex w-full items-center gap-2 rounded-[5px] border border-border bg-secondary/60 text-xs font-medium text-[var(--accent-phi)] transition-colors duration-150 hover:border-[var(--accent-phi)]",
-            collapsed ? "justify-center p-2" : "justify-between px-2.5 py-2"
-          )}
-          title="Research Wiki (research.srikresna.tech)"
-        >
-          <span className="flex min-w-0 items-center gap-2">
-            <BookOpen size={14} aria-hidden="true" className="shrink-0" />
-            {!collapsed && <span className="truncate">Research Wiki</span>}
-          </span>
-          {!collapsed && <ArrowSquareOut size={12} aria-hidden="true" className="shrink-0" />}
-        </a>
-
-        <button
-          type="button"
-          onClick={() => setHealthDrawerOpen(true)}
-          className={cn(
-            "flex w-full cursor-pointer items-center gap-2 rounded-[5px] border border-border bg-background/70 text-[11px] transition-colors duration-150 hover:border-[var(--border-strong)]",
-            collapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5"
-          )}
-          title={isId ? "Status Kesegaran Data" : "Data Freshness Status"}
-        >
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <a
+              href={buildWikiUrl("/")}
+              target="_blank"
+              rel="noreferrer"
               className={cn(
-                "size-2 shrink-0 rounded-full",
-                sseConnected ? "bg-[var(--semantic-profit)]" : "bg-[var(--semantic-warn)]"
+                "flex w-full items-center gap-2 rounded-[5px] border border-border bg-secondary/60 text-xs font-medium text-[var(--accent-phi)] transition-colors duration-150 hover:border-[var(--accent-phi)]",
+                collapsed ? "justify-center p-2" : "justify-between px-2.5 py-2"
               )}
-            />
-            {!collapsed && (
-              <span className="font-mono-num truncate text-[var(--ink-secondary)]">
-                {sseConnected ? "Live" : isId ? "Berkala" : "Scheduled"} · {timezone}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <BookOpen size={14} aria-hidden="true" className="shrink-0" />
+                {!collapsed && <span className="truncate">Research Wiki</span>}
               </span>
-            )}
-          </span>
-          {!collapsed && (
-            <Badge variant="outline" className="text-[9px]">
-              {formatAgeShort(lastSyncUtc)}
-            </Badge>
-          )}
-        </button>
+              {!collapsed && <ArrowSquareOut size={12} aria-hidden="true" className="shrink-0" />}
+            </a>
+          </TooltipTrigger>
+          <TooltipContent side={collapsed ? "right" : "top"}>
+            Research Wiki (research.srikresna.tech)
+          </TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              onClick={() => setHealthDrawerOpen(true)}
+              className={cn(
+                "flex w-full cursor-pointer items-center gap-2 rounded-[5px] border border-border bg-background/70 text-[11px] transition-colors duration-150 hover:border-[var(--border-strong)]",
+                collapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5"
+              )}
+            >
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span
+                  className={cn(
+                    "size-2 shrink-0 rounded-full",
+                    sseConnected ? "bg-[var(--semantic-profit)]" : "bg-[var(--semantic-warn)]"
+                  )}
+                />
+                {!collapsed && (
+                  <span className="font-mono-num truncate text-[var(--ink-secondary)]">
+                    {sseConnected ? "Live" : isId ? "Berkala" : "Scheduled"} · {timezone}
+                  </span>
+                )}
+              </span>
+              {!collapsed && (
+                <Badge variant="outline" className="text-[9px]">
+                  {formatAgeShort(lastSyncUtc)}
+                </Badge>
+              )}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side={collapsed ? "right" : "top"}>
+            {isId ? "Status Kesegaran Data" : "Data Freshness Status"}
+          </TooltipContent>
+        </Tooltip>
       </div>
     </div>
   )

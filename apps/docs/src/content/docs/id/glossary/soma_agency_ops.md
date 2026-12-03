@@ -15,9 +15,9 @@ Memecah sisi non-Treasury neraca The Fed (Agency MBS, CMBS, Agency Debt), transa
 
 ## Formula & Spesifikasi
 
-```text
-Net_Issuance_7D = Σ Marketable_Issues_7D − Σ Marketable_Redemptions_7D ($B)
-```
+$$
+Net\_Issuance_7D = \Sigma  Marketable\_Issues_7D - \Sigma  Marketable\_Redemptions_7D (\$1)
+$$
 
 ## Landasan Analitik
 
@@ -32,6 +32,11 @@ Lonjakan penerbitan bersih Treasury disertai penurunan saldo MBS/SOMA menyedot l
 - NY Fed System Open Market Account (SOMA) & Outright Operations Reports
 - US Treasury Daily Treasury Statement (DTS)
 - Vissing-Jorgensen (2025, FRBSF)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

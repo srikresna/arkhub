@@ -7,6 +7,14 @@ description: "Daily Policy & Liquidity Pulse (Jarociński–Karadi shock, OFR DV
 
 Tracks daily monetary policy shocks (FedWatch Δ1d/Δ5d, pure 2Y expectations DGS2 − ACMTP02, 1Y−3M front-end path, and Jarociński–Karadi daily shock regimes) alongside a daily funding-price thermometer and conditional cash-drain monitor (SOFR−IORB, P99−P1 dispersion, TGCR−BGCR, SRF, OFR DVP bilateral repo, PDFTR-USTET fails, MOVE, EUR/USD xccy, and 5-business-day Treasury settlement calendar).
 
+```mermaid
+flowchart LR
+  IN["Daily Market & Repo Inputs<br/>FedWatch, DGS2, ES1, SOFR-IORB, OFR DVP"] --> L1B["Layer 1B: Daily Pulse<br/>JK Shock (60d) + Repo Plumbing"]
+  IN --> D0["Layer 2B (D=0 Contemporaneous)<br/>Exact Shapley R2 (half-life 18d)"]
+  IN --> D15["Layer 2B (1-5D Persistent State)<br/>Fast Daily Bias (-100 to +100)"]
+  D0 -. "Strict Isolation:<br/>Never leaked to 1-5D" .-> D15
+```
+
 ### 1. Daily Policy Pulse & Jarociński–Karadi Shock Classification (60d)
 
 Tracks daily monetary repricing without altering Master Compass v2 weights: FedWatch `Δ1d` / `Δ5d`, pure 2Y expectations (`DGS2 − ACMTP02`), front-end slope (`1Y − 3M`), and 60-day standardized co-movement of `ΔDGS2`, `ΔES1`, `ΔT10YIE`, and `ΔDFII10` following Jarociński & Karadi (2020).

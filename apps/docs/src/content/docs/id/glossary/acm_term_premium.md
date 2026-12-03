@@ -15,9 +15,9 @@ Kompensasi risiko ekstra (dalam %) yang diminta investor obligasi untuk mengunci
 
 ## Formula & Spesifikasi
 
-```text
-Yield(n) = Risk_Neutral_Expected_Path(n) + ACMTP(n) · n ∈ {1Y, 2Y, 5Y, 10Y}
-```
+$$
+Yield(n) = Risk\_Neutral_Expected\_Path(n) + ACMTP(n) \quad \cdot \quad n \in  {1Y, 2Y, 5Y, 10Y}
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Lonjakan ACM Term Premium (bear steepening fiskal) menekan valuasi ekuitas duras
 
 - Adrian, Crump & Moench (2013, Journal of Financial Economics 110(1))
 - Kim & Wright (2005, Federal Reserve Board: THREEFYTP10 cross-check)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

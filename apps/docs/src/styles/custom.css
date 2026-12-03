@@ -18,6 +18,7 @@
   --sl-color-gray-4: #52525c;
   --sl-color-gray-5: #27272c;
   --sl-color-gray-6: #121214;
+  --sl-color-gray-7: #0b0b0d;
   --sl-color-black: #0a0a0b;
   --ark-profit: #34d399;
   --ark-loss: #f87171;
@@ -274,6 +275,12 @@ a {
   border-color: var(--ark-accent);
   color: var(--ark-accent);
   background: var(--ark-subtle);
+}
+
+@media (max-width: 639px) {
+  .ark-filter-btn {
+    min-height: 2.75rem;
+  }
 }
 
 .ark-search-input {

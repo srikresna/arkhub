@@ -15,9 +15,9 @@ Klasifikasi sumber kejutan pasar harian ke dalam 6 rezim (MONETARY_HAWKISH, DOVI
 
 ## Formula & Spesifikasi
 
-```text
-z_x = (Δx_t − μ_{60d}) / σ_{60d} · DGS2↑ + ES1↓ → MONETARY_HAWKISH (atau INFLATION_SUPPLY bila T10YIE↑ > DFII10↑) · DGS2↑ + ES1↑ → GROWTH_UP
-```
+$$
+z\_x = (\Delta x_t - \mu _{60d}) / \sigma _{60d} \quad \cdot \quad DGS2↑ + ES1↓ \to MONETARY\_HAWKISH (or INFLATION\_SUPPLY if T10YIE↑ > DFII10↑) \quad \cdot \quad DGS2↑ + ES1↑ \to GROWTH\_UP
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,11 @@ MONETARY_HAWKISH menekan ekuitas, emas, dan kripto serta menguatkan USD; GROWTH_
 ## Referensi
 
 - Jarociński & Karadi (2020), 'Deconstructing Monetary Policy Surprises', AEJ: Macroeconomics 12(2)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Lapis 1B & 2B: Daily Pulse & Shapley R²](/id/models/daily-pulse-shapley/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

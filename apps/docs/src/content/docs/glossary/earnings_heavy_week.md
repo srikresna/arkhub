@@ -15,9 +15,9 @@ Tracks the aggregate capitalization weight percentage of S&P 500 and Nasdaq 100 
 
 ## Formula & Specification
 
-```text
-Share_Week = Σ Weight_i (untuk emiten heavyweight yang rilis Senin–Minggu) · Heavy ≥ 15.0 pp
-```
+$$
+Share\_Week = \Sigma  Weight_i (heavyweight constituents reporting Mon-Sun) \quad \cdot \quad Heavy \ge  15.0 pp
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ During HEAVY weeks (≥ 15 pp), manage leverage carefully on ES1/NQ1 around US c
 ## References
 
 - S&P 500 & Nasdaq-100 Constituent Weighting Methodology
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`fed_communications`](/glossary/fed_communications/)
 
 ---
 

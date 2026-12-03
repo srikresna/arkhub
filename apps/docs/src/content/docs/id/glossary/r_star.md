@@ -15,9 +15,9 @@ Estimasi suku bunga riil jangka pendek natural (r*) yang menjaga ekonomi AS pada
 
 ## Formula & Spesifikasi
 
-```text
-Real Policy Gap = (DFF − CLEVE:EXPINF_1Y) − NYFED:HLW_RSTAR
-```
+$$
+Real Policy Gap = (DFF - CLEVE:EXPINF\_1Y) - NYFED:HLW\_RSTAR
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Gap (r − r*) > +0.5% menandakan kebijakan restriktif yang perlahan mendinginka
 
 - Holston, Laubach & Williams (2017, JIE; 2023, NY Fed Staff Report No. 1063)
 - Laubach & Williams (2003, Review of Economics and Statistics)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

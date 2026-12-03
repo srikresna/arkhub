@@ -15,9 +15,9 @@ Komponen premi risiko murni pada spread obligasi korporasi AS setelah membuang r
 
 ## Formula & Spesifikasi
 
-```text
-GZ_Spread = Expected_Default_Risk + EBP · Recession Warning: EBP ≥ +0.50 pp
-```
+$$
+GZ\_Spread = Expected\_Default_Risk + EBP \quad \cdot \quad Recession Warning: EBP \ge  +0.50 pp
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ EBP naik cepat menembus +0.50 pp adalah alarm keras kontraksi kredit & risk-off 
 
 - Gilchrist & Zakrajšek (2012, American Economic Review 102(4): Credit Spreads and Business Cycle Fluctuations)
 - Favara et al. (2016, Federal Reserve FEDS Notes: Recession Risk and the Excess Bond Premium)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

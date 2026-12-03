@@ -65,6 +65,29 @@ describe("public research wiki sanitizer", () => {
     expect(cleanEn).not.toContain("—")
   })
 
+  test("cleans legacy operational phrases and enforces zero EN Indonesian leaks", () => {
+    const enDirty = [
+      "CME Group & QuikStrike (Impersonating Client)",
+      "PHILLY:ADS has only 16 DB rows; Kompas agreement was 50%.",
+      "Watcher staleness applies a dedicated override in instrument_prices.",
+      "Every morning it builds \"US Session Brief\" using Bobot resmi v1.",
+    ].join("\n")
+
+    const cleanEn = scrubPublicResearchText(enDirty, "en")
+    for (const rule of FORBIDDEN_PUBLIC_PATTERNS) {
+      expect(rule.regex.test(cleanEn)).toBe(false)
+    }
+    for (const rule of FORBIDDEN_EN_INDONESIAN_LEAKS) {
+      expect(rule.regex.test(cleanEn)).toBe(false)
+    }
+    expect(cleanEn).not.toContain("Impersonating Client")
+    expect(cleanEn).not.toContain("16 DB rows")
+    expect(cleanEn).toContain("Compass agreement")
+    expect(cleanEn).toContain("Freshness monitoring accounts for this official release schedule")
+    expect(cleanEn).toContain("Daily Macro Overview")
+    expect(cleanEn).toContain("Baseline v1 weights")
+  })
+
   test("contains zero code comments in docs sync scripts", () => {
     const files = [
       resolve(import.meta.dir, "sync-pages.ts"),

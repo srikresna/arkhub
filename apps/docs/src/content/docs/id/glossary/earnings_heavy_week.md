@@ -15,9 +15,9 @@ Pengukur persentase bobot kapitalisasi indeks S&P 500 dan Nasdaq 100 yang merili
 
 ## Formula & Spesifikasi
 
-```text
-Share_Week = Σ Weight_i (untuk emiten heavyweight yang rilis Senin–Minggu) · Heavy ≥ 15.0 pp
-```
+$$
+Share\_Week = \Sigma  Weight_i (heavyweight constituents reporting Mon-Sun) \quad \cdot \quad Heavy \ge  15.0 pp
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,11 @@ Pada pekan HEAVY (≥ 15 pp), hindari over-leverage pada ES1/NQ1 menjelang penut
 ## Referensi
 
 - S&P 500 & Nasdaq-100 Constituent Weighting Methodology
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Istilah Glosarium Terkait**: [`fed_communications`](/id/glossary/fed_communications/)
 
 ---
 

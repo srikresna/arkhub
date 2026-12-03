@@ -15,9 +15,9 @@ Investment banks and OTC dealers hedging client swap and ETF exposure in listed 
 
 ## Formula & Specification
 
-```text
-Swap Dealer Net % OI = (Swap_Long − Swap_Short) / OI
-```
+$$
+Swap Dealer Net \% OI = (Swap\_Long - Swap\_Short) / OI
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ Sharp Swap Dealer shifts while funds are flat often precede large directional mo
 ## References
 
 - CFTC Disaggregated COT Methodology
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`cot_asset_manager`](/glossary/cot_asset_manager/) · [`cot_leveraged_funds`](/glossary/cot_leveraged_funds/) · [`cot_managed_money`](/glossary/cot_managed_money/) · [`cot_producer_commercial`](/glossary/cot_producer_commercial/)
 
 ---
 

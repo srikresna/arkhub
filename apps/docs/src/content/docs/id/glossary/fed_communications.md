@@ -15,9 +15,9 @@ Skor sentimen kuantitatif (−100 dovish/lunak s.d. +100 hawkish/ketat) yang die
 
 ## Formula & Spesifikasi
 
-```text
-Tone ∈ [−100, +100] + Structural Bias ∈ {−1 Easing/Dovish, 0 Neutral, +1 Tightening/Hawkish}
-```
+$$
+Tone \in  [-100, +100] + Structural Bias \in  {-1 Easing/Dovish, 0 Neutral, +1 Tightening/Hawkish}
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Pergeseran nada ke arah hawkish/tightening mendorong yield 2Y & DXY naik; peluna
 
 - Federal Reserve Board Beige Book, SLOOS, SCOOS, FSR & FOMC Minutes
 - Hansen & McMahon (2016, Journal of International Economics)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Istilah Glosarium Terkait**: [`earnings_heavy_week`](/id/glossary/earnings_heavy_week/)
 
 ---
 

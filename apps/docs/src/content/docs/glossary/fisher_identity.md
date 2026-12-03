@@ -15,9 +15,9 @@ Mathematical identity check verifying that 10Y Nominal Treasury Yield (FRED:DGS1
 
 ## Formula & Specification
 
-```text
-Δ = DGS10 − (DFII10 + T10YIE) · Valid gate: |Δ| ≤ 0.25 pp
-```
+$$
+\Delta  = DGS10 - (DFII10 + T10YIE) \quad \cdot \quad Valid gate: |\Delta | \le  0.25 pp
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ A DGS10 rise driven by DFII10 (real yield) is a sharp headwind for Gold, Nasdaq,
 
 - Irving Fisher (1930, The Theory of Interest)
 - D'Amico, Kim & Wei (2018, JFQA: Tips from TIPS: Inflation Risk & Liquidity Premia)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

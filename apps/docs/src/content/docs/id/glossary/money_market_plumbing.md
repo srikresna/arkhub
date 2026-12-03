@@ -16,7 +16,7 @@ Memantau gesekan likuiditas harian di jantung sistem keuangan AS melalui spread 
 ## Formula & Spesifikasi
 
 ```text
-Stress Signal: SOFR − IORB ≥ +10 bp · SOFR mendekati plafon DPCREDIT (≥ −10 bp) · atau SRF Take-Up ≥ $5B
+Stress Signal: SOFR − IORB ≥ +10 bp · SOFR near DPCREDIT ceiling (≥ −10 bp) · or SRF Take-Up ≥ $5B
 ```
 
 ## Landasan Analitik
@@ -31,6 +31,11 @@ Pelebaran mendadak SOFR−IORB atau lonjakan penggunaan SRF memicu pengurangan l
 
 - NY Fed Reference Rate Distributions & Repo Market Analytics
 - Lopez-Salido & Vissing-Jorgensen (2023, Federal Reserve Board)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

@@ -15,9 +15,9 @@ Termometer harga pendanaan jangka pendek harian (SOFR−IORB beserta Δ1d/Δ5d, 
 
 ## Formula & Spesifikasi
 
-```text
-Cash_Drain_Flag = (ON_RRP < $150B) ∧ Funding_Tight ∧ (Settle_5BD ≥ $50B ∨ Net_Issuance_5D ≥ $25B)
-```
+$$
+Cash\_Drain_Flag = (ON\_RRP < \$1) \land  Funding\_Tight \land  (Settle\_5BD \ge  \$1 \lor  Net\_Issuance_5D \ge  \$1)
+$$
 
 ## Landasan Analitik
 
@@ -32,6 +32,11 @@ Status TIGHTENING atau ACUTE_SCARCITY dengan cash-drain aktif memperketat likuid
 - Lopez-Salido & Vissing-Jorgensen (2023), 'Reserve Demand, Interest Rate Control, and Quantitative Tightening'
 - NY Fed Primary Dealer Statistics (PDFTR-USTET) & Reference Rates
 - US Treasury Fiscal Data Auctions & Daily Treasury Statement
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Lapis 1B & 2B: Daily Pulse & Shapley R²](/id/models/daily-pulse-shapley/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

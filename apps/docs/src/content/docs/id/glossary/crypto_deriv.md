@@ -15,9 +15,9 @@ Telemetry leverage pasar perpetual futures kripto: Funding Rate tahunan, Perp-Sp
 
 ## Formula & Spesifikasi
 
-```text
-Funding_Ann = Funding_8h × 3 × 365 · Basis = (Perp − Spot) / Spot
-```
+$$
+Funding\_Ann = Funding\_8h \times  3 \times  365 \quad \cdot \quad Basis = (Perp - Spot) / Spot
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,10 @@ Funding tinggi + lonjakan OI meningkatkan risiko long flush; lonjakan likuidasi 
 ## Referensi
 
 - Ackerer, Hugonnier & Jermann (2024): Perpetual Futures Pricing
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
 
 ---
 

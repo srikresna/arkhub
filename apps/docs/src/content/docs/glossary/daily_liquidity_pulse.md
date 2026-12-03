@@ -15,9 +15,9 @@ Daily short-term funding thermometer (SOFR−IORB level + Δ1d/Δ5d, SOFR P99−
 
 ## Formula & Specification
 
-```text
-Cash_Drain_Flag = (ON_RRP < $150B) ∧ Funding_Tight ∧ (Settle_5BD ≥ $50B ∨ Net_Issuance_5D ≥ $25B)
-```
+$$
+Cash\_Drain_Flag = (ON\_RRP < \$1) \land  Funding\_Tight \land  (Settle\_5BD \ge  \$1 \lor  Net\_Issuance_5D \ge  \$1)
+$$
 
 ## Analytical Foundation
 
@@ -32,6 +32,11 @@ TIGHTENING or ACUTE_SCARCITY with active cash-drain tightens dollar funding, ele
 - Lopez-Salido & Vissing-Jorgensen (2023), 'Reserve Demand, Interest Rate Control, and Quantitative Tightening'
 - NY Fed Primary Dealer Statistics (PDFTR-USTET) & Reference Rates
 - US Treasury Fiscal Data Auctions & Daily Treasury Statement
+
+## Related Models & Terms
+
+- **Model Specification**: [Layers 1B & 2B: Daily Pulse & Shapley R²](/models/daily-pulse-shapley/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

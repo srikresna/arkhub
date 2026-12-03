@@ -15,9 +15,9 @@ Daily net institutional creation/redemption cash flows across spot ETFs (BlackRo
 
 ## Formula & Specification
 
-```text
-Flow_5d = Σ_{t=0..4} NetFlow_USD(t)
-```
+$$
+Flow\_5d = \Sigma _{t=0..4} NetFlow\_USD(t)
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ Persistent 5-day inflows anchor medium-term uptrends; consecutive outflows deepe
 ## References
 
 - Authorized Participant Primary-Market Creation/Redemption Mechanics
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`etf_issuers_legend`](/glossary/etf_issuers_legend/) · [`sovereign_physical_flows`](/glossary/sovereign_physical_flows/)
 
 ---
 

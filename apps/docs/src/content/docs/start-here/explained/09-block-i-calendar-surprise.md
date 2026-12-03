@@ -1,368 +1,368 @@
 ---
-title: "Blok I: Kalender, Event & Surprise Index"
-description: "Panduan edukasi makro dari nol (09-block-i-calendar-surprise) untuk memahami struktur indikator dan model ΦARK WATCH."
+title: "Block I: Calendar, Events & Surprise Index"
+description: "Zero-to-one macro education guide (09-block-i-calendar-surprise) explaining indicator structure and ΦARK WATCH models."
 sidebar:
   order: 10
 ---
 
-:::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+:::note[Curriculum Note]
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
 :::
 
-> Dokumen edukasi (1 dari 9 blok): ditulis untuk pembaca non-finance yang ingin paham sampai bisa menantang keputusan desain.
-> Rujukan teknis: spesifikasi metodologi §9 (Blok I), §18.1 (kalender CME), §0, §11, §13–14, §15.3 (v1.4, 2026-08-30) dan spesifikasi metodologi §3 Blok I, §2 (tabel `events` + `indicator_stats`).
-> Semua angka contoh bertanda **(contoh nilai Agt-2026)** diambil langsung dari spec: tidak ada yang dikarang.
+> Educational document (1 of 9 blocks): written for non-finance readers who want to understand deeply enough to challenge design decisions.
+> Technical references: methodology specification §9 (Block I), §18.1 (CME calendar), §0, §11, §13–14, §15.3 (v1.4, 2026-08-30) and methodology specification §3 Block I, §2 (`events` + `indicator_stats` tables).
+> All sample figures marked **(Aug 2026 sample value)** are taken directly from the spec: nothing made up.
 
-**Versi 30 detik:**
-- Blok I = dua alat: (1) **radar event**: KAPAN ada momen berisiko/kejutan, dengan jam presis dalam WIB; (2) **surprise index**: SEBERAPA data ekonomi AS belakangan ini meleset dari ekspektasi pasar, dalam satu angka.
-- Prinsip intinya: **harga sudah mengandung ekspektasi**. Yang menggerakkan harga bukan kondisi ekonominya, tapi selisih antara angka aktual dan ekspektasi.
-- Blok I **bukan pilar berbobot** regime score: dia radar risiko, bahan surprise untuk Blok D, dan pemicu anomali "surprise flip".
+**30-second version:**
+- Block I = two tools: (1) **event radar**: WHEN risky/surprise moments occur, with exact times in WIB; (2) **surprise index**: HOW MUCH recent US economic data has missed market expectations, in a single number.
+- Core principle: **prices already embed expectations**. What moves prices is not the state of the economy, but the gap between the actual number and expectations.
+- Block I **is not a weighted pillar** of the regime score: it is a risk radar, surprise input for Block D, and trigger for the "surprise flip" anomaly.
 
 ---
 
-## 1. Kenapa blok ini ada: latar ekonomi untuk awam
+## 1. Why This Block Exists: Economic Background for Beginners
 
-### 1.1 Pasar tidak bereaksi pada kondisi; pasar bereaksi pada KEJUTAN
+### 1.1 Markets Don't React to Conditions; Markets React to SURPRISES
 
-Bayangkan harga hari ini sebagai **rata-rata taruhan ribuan orang tentang besok**. Sebelum data rilis, analis sudah membuat prediksi (konsensus), trader sudah mengatur posisi sesuai prediksi itu, dan semua prediksi itu **sudah terbakar ke dalam harga**. Ketika angka resmi keluar, yang menggerakkan harga hanyalah **bagian yang berbeda dari yang diasumsikan**.
+Imagine today's price as the **average bet of thousands of people about tomorrow**. Before data is released, analysts make forecasts (consensus), traders position themselves around those forecasts, and all those forecasts are **already baked into the price**. When the official figure drops, what moves the price is strictly the **part that differs from what was assumed**.
 
-Analogi sehari-hari: harga cabai di pasar naik bukan saat panen gagal: naik saat kabar gagal panen ternyata **lebih buruk dari yang sudah dikatakan orang**. Kabar yang sudah beredar sudah masuk harga; kabar yang menyimpang dari rumor itulah yang menggerakkan harga hari itu.
+Everyday analogy: chili prices in the market don't jump when the harvest fails: they jump when news of the failed harvest turns out to be **worse than what people had already heard**. News already circulating was priced in; news deviating from the rumor is what moves today's price.
 
-Level (harga 10Y 4,67%, inflasi 2,8%) memberi tahu **keadaan**. Surprise memberi tahu **perubahan narasi**. Untuk pergerakan hari-ke-hari dan mingguan, yang kedua jauh lebih kuat.
+Levels (10Y yield 4.67%, inflation 2.8%) tell you the **state**. Surprises tell you the **narrative shift**. For day-to-day and weekly moves, the second is far more powerful.
 
-### 1.2 Rantai sebab: satu angka CPI bisa menggerakkan emas
+### 1.2 Causal Chain: One CPI Print Can Move Gold
 
-Contoh alurnya (rantai yang dipantau blok A–B, dipicu oleh blok I):
+Example flow (the chain monitored by Blocks A–B, triggered by Block I):
 
 ```
-CPI lebih panas dari konsensus (surprise +)
-  → pasar menaikkan perkiraan bunga Fed (FedWatch, Blok A)
-  → yield nominal naik (Blok A) → real yield naik (Blok B)
-  → dolar menguat (Blok A) → XAUUSD tertekan dari dua sisi
+CPI hotter than consensus (positive surprise)
+  → market raises Fed rate expectations (FedWatch, Block A)
+  → nominal yields rise (Block A) → real yields rise (Block B)
+  → dollar strengthens (Block A) → XAUUSD pressured from two sides
 ```
 
-Catatan kualifikasi penting: rantai di atas bukan hukum mekanis. CPI panas juga menaikkan breakeven inflasi (Blok B), sehingga arah **real yield**: nominal dikurangi breakeven: bisa naik ATAU turun: tergantung pasar membaca CPI itu lebih sebagai perubahan jalur Fed (nominal naik lebih cepat → RY naik) atau sebagai kenaikan ekspektasi inflasi (breakeven naik lebih cepat → RY turun); di 2021–22 CPI panas justru sering menekan real yield dan menopang gold. Rantai paling mekanis justru kaki dolarnya.
+Important caveat: the chain above is not a mechanical law. Hot CPI also lifts inflation breakevens (Block B), so the direction of **real yield**: nominal minus breakeven: can go UP OR DOWN: depending on whether the market reads that CPI more as a shift in the Fed path (nominal rises faster → RY up) or as rising inflation expectations (breakeven rises faster → RY down); in 2021–22 hot CPI actually often depressed real yields and supported gold. The most mechanical link is actually the dollar leg.
 
-Itulah kenapa satu rilis pukul 08:30 ET bisa menggerakkan XAUUSD lebih jauh daripada sebulan pergerakan pelan: dan kenapa jam rilis harus diketahui **presis**, bukan "pagi".
+That is why a single 08:30 ET release can move XAUUSD further than a month of slow drift: and why release times must be known **precisely**, not "in the morning."
 
-### 1.3 Dua pekerjaan blok I
+### 1.3 Block I's Two Jobs
 
-| Pekerjaan | Bentuknya di brief | Pertanyaan yang dijawab |
+| Job | Form in the Brief | Question Answered |
 |---|---|---|
-| **Radar event** | baris "Minggu ini (EDT→WIB): CPI Kam 19:30 · FOMC Minutes Kam 01:00 …" **(contoh format brief Agt-2026)** | Kapan saya harus mengecilkan posisi / siapkan skenario? |
-| **Surprise index (ESI)** | "Surprise US +8.2 → USD supportive" **(contoh nilai Agt-2026)** | Apakah data AS belakangan konsisten mengalahkan ekspektasi (bias dolar)? |
+| **Event radar** | line "This week (EDT→WIB): CPI Thu 19:30 · FOMC Minutes Thu 01:00 …" **(Aug 2026 sample brief format)** | When should I shrink size / prepare scenarios? |
+| **Surprise index (ESI)** | "US Surprise +8.2 → USD supportive" **(Aug 2026 sample value)** | Has recent US data consistently beaten expectations (dollar bias)? |
 
-### 1.4 Kenapa trader swing (hari–minggu) khususnya peduli
+### 1.4 Why Swing Traders (Days–Weeks) Care Specifically
 
-Timeframe swing = posisi menginap melewati banyak sesi rilis. Kalender adalah **peta medan ranjau waktu**: tahu jam presis = tahu kapan jangan menambah risiko, kapan perlebar stop, atau kapan menyiapkan rencana if-then (lihat §6). Tanpa blok ini, semua blok lain hanya memberi tahu arah angin: blok I memberi tahu kapan badai dijadwalkan.
+A swing timeframe = holding positions overnight across many release sessions. The calendar is a **temporal minefield map**: knowing the exact hour = knowing when not to add risk, when to widen stops, or when to prepare an if-then plan (see §6). Without this block, all other blocks only tell you wind direction: Block I tells you when storms are scheduled.
 
-### 1.5 Pembagian kerja: blok A–H bicara LEVEL, blok I bicara KEJUTAN
+### 1.5 Division of Labor: Blocks A–H Speak LEVEL, Block I Speaks SURPRISE
 
-Supaya tidak salah menempatkan harapan:
+So expectations aren't misplaced:
 
-| Pertanyaan | Dijawab oleh | Contoh |
+| Question | Answered By | Example |
 |---|---|---|
-| "Berapa inflasi sekarang, sedang memanas atau mendingin?" | Blok C (level + momentum) | "CPI 3m-ann 2,8% COOLING" (contoh output Agt-2026) |
-| "Rilis tadi mengejutkan atau tidak?" | **Blok I** (surprise) | "Claims 203K (cons 208K) → surprise +" |
-| "Kapan momen berisiko berikutnya?" | **Blok I** (radar) | "CPI Kam 19:30" |
-| "Lalu harga harusnya naik atau turun?" | Regime komposit (§11): bukan blok I sendirian | "EASING + LIQUIDITY EXPANDING (score +1,2)" |
+| "Where is inflation now, heating up or cooling?" | Block C (level + momentum) | "CPI 3m-ann 2.8% COOLING" (Aug 2026 sample output) |
+| "Was that release a surprise or not?" | **Block I** (surprise) | "Claims 203K (cons 208K) → positive surprise" |
+| "When is the next risky moment?" | **Block I** (radar) | "CPI Thu 19:30" |
+| "So should price go up or down?" | Composite regime (§11): not Block I alone | "EASING + LIQUIDITY EXPANDING (score +1.2)" |
 
-Blok I sengaja tidak menjawab pertanyaan terakhir seorang diri: kejutan adalah *input*, arah trade tetap keputusan regime + manajemen risiko Anda.
+Block I intentionally does not answer the final question alone: a surprise is an *input*, while trade direction remains a decision of the regime + your risk management.
 
 ---
 
-## 2. Glosarium istilah Blok I
+## 2. Glossary of Block I Terms
 
-| Istilah | Arti awam | Kenapa penting untuk Anda |
+| Term | Plain-English Meaning | Why It Matters to You |
 |---|---|---|
-| **Event / rilis data** | Pengumuman angka resmi ekonomi (CPI, NFP, ISM, keputusan FOMC) | Sumber lonjakan harga yang bisa dijadwalkan |
-| **Konsensus (consensus/forecast)** | Rata-rata prediksi ekonom/analis sebelum rilis | Ini "harapan pasar": patokan hitung kejutan |
-| **Actual** | Angka resmi yang dirilis | Dibandingkan vs konsensus untuk ukur surprise |
-| **Previous (+revisi)** | Angka periode lalu, kadang direvisi | Revisi besar sendiri sudah bisa menggerakkan pasar |
-| **Beat / miss** | Actual lebih baik / lebih buruk dari konsensus | Bahasa sehari-hari trader untuk arah kejutan |
-| **Surprise** | Selisih actual − konsensus | Bahan mentah semua perhitungan blok ini |
-| **Surprise index / ESI** | Satu angka rangkuman: rata-rata kejutan semua indikator (terinspirasi Citi Economic Surprise Index: formula versi sendiri, bukan replika Citi) | "Data momentum": apakah ekonomi belakangan over-/under-deliver |
-| **z-score** | Surprise diukur dalam "satuan kejutan normal" indikator itu (lihat §4.2a) | Bikin CPI dan ISM bisa dibandingkan apple-to-apple |
-| **σ (sigma) rolling 5y** | Seberapa lebar biasanya actual meleset dari konsensus dalam 5 tahun terakhir, per indikator | Penyebut z: "miss 0,3pp di CPI" itu besar atau kecil, tergantung σ |
-| **Winsorize ±4σ** | Kejutan ekstrem dipotong (di-cap) di ±4 supaya tidak merusak statistik | Satu event gila tidak membuat σ terdistorsi selamanya |
-| **Decay 90 hari** | Kejutan lama bobotnya memudar secara eksponensial | Pasar berhenti peduli CPI Maret di bulan Agustus |
-| **Rata-rata berbobot** | Rata-rata yang memberi bobot beda per item (di sini: makin baru makin berat) | Cara ESI merangkum tanpa membiarkan data basi mengotori |
-| **low_conf** | Penanda "kepercayaan rendah" (data historis kurang, <30 observasi) | Jangan taruh keputusan besar pada angka berflag ini |
-| **Normalisasi nama + dedup** | Empat sumber menamai event berbeda; sistem menyatukan lalu buang duplikat | 4 baris "CPI" dari 4 sumber jadi 1 baris bersih |
-| **Precedence jam** | Urutan kepercayaan jam: kurasi > TV/CME > FMP > EODHD | Jam salah = Anda standby di jam yang salah |
-| **00:00 = date-only** | Banyak sumber hanya tahu tanggal, menulis jam 00:00 sebagai penanda | Bukan artinya rilis tengah malam! |
-| **Importance/impact tier** | Tingkat kepentingan event (TV pakai skala −1/0/1) | Saring radar: tidak semua rilis setara |
-| **Speech** | Pidato pejabat bank sentral (mis. Powell) | Sering menggerakkan pasar tanpa ada angka |
-| **Presser** | Konferensi pers FOMC, 14:30 ET (setelah keputusan 14:00 ET) | Sering lebih volatil daripada statement-nya |
-| **Minutes** | Notulen rapat FOMC (rilis ~3 minggu setelah rapat) | Event second-order, tetap masuk radar |
-| **Jackson Hole (JH)** | Simposium tahunan Fed di Wyoming (Agt), dengan keynote utama | Kasus nyata kenapa "jam presis" itu sulit: lihat §3.3 |
-| **Point-in-time (waktu rilis resmi)** | Setiap angka dicatat KAPAN pasar pertama tahu | Mencegah kecurangan analisis: tidak melihat masa depan |
-| **EDT/EST vs WIB** | New York selisih 11 jam saat EDT (Mar–Nov), 12 jam saat EST | Jam WIB event bergeser 1 jam tiap pergantian musim |
-| **Tier sumber (T1/T3)** | T1 = langganan berbayar (FMP/EODHD); T3 = gray/tridak resmi (TV, backdoor CME) | Menentukan seberapa besar kita percaya & rencana fallback |
-| **Append-only** | Data yang sudah masuk tidak pernah ditimpa; koreksi = baris baru | Riwayat kejutan tidak bisa "dibetulkan diam-diam" di kemudian hari |
-| **Upsert (khusus konsensus)** | Boleh memperbarui baris: hanya sebelum rilis | Konsensus memang hidup: analis merevisi prediksi menjelang rilis |
-| **Radar event** | Tampilan daftar event mendatang di brief | Alat perencanaan risiko Anda, bukan sinyal beli/jual |
-| **Variance event** | Event yang memperbesar rentang gerakan harga (volatilitas) | Alasan mengecilkan posisi menjelang CPI/FOMC: bukan prediksi arah |
-| **Symposium** | Baris kalender berjenis "acara multi-hari" (bukan rilis berjam) | Selalu tampil jam 00:00: abaikan; cari baris speech di dalamnya |
-| **Sumber gray (T3)** | Sumber tidak resmi/tanpa dukungan (TV, backdoor CME): selalu bisa mati | Karena itu kalender dibangun sebagai union + fallback |
-| **NFP** | Nonfarm Payrolls: perubahan jumlah pekerjaan non-pertanian AS (rilis BLS, Jumat pertama tiap bulan) | Bersama CPI = rilis tenaga kerja paling menggerakkan dolar & indeks |
-| **BLS** | Bureau of Labor Statistics: badan statistik ketenagakerjaan & harga AS (CPI, NFP) | Penerbit rilis 08:30 ET yang paling ditonton pasar |
-| **BEA** | Bureau of Economic Analysis: badan statistik akun nasional AS (GDP, PCE) | Penerbit PCE (metrik target Fed) |
-| **SPF** | Survey of Professional Forecasters: survei prediksi ekonom profesional (Philly Fed) | Alternatif riset tertulis untuk era ESI historis tipis (§18.4) |
-| **MPC** | Monetary Policy Committee: komite kebijakan BoE (8 keputusan/tahun) | Kalender kaki GBP dari crosses & GBPUSD |
+| **Event / data release** | Official economic data announcement (CPI, NFP, ISM, FOMC decision) | Source of scheduled price spikes |
+| **Consensus (consensus/forecast)** | Average prediction of economists/analysts before release | This is "market expectation": baseline for measuring surprise |
+| **Actual** | Official released figure | Compared vs. consensus to measure surprise |
+| **Previous (+revision)** | Prior period's figure, sometimes revised | A large revision alone can move the market |
+| **Beat / miss** | Actual better / worse than consensus | Trader shorthand for surprise direction |
+| **Surprise** | Difference actual − consensus | Raw material for all calculations in this block |
+| **Surprise index / ESI** | One summary number: weighted average surprise across all indicators (inspired by Citi Economic Surprise Index: custom formula, not a Citi replica) | "Data momentum": whether the economy has recently over-/under-delivered |
+| **z-score** | Surprise measured in "normal surprise units" for that indicator (see §4.2a) | Makes CPI and ISM comparable apples-to-apples |
+| **5y rolling σ (sigma)** | How wide actuals typically miss consensus over the last 5 years, per indicator | Denominator of z: whether a "0.3pp miss in CPI" is big or small depends on σ |
+| **Winsorize ±4σ** | Extreme surprises are capped at ±4 so they don't distort statistics | One crazy event doesn't warp σ forever |
+| **90-day decay** | Older surprises fade exponentially in weight | Market stops caring about March CPI by August |
+| **Weighted average** | Average giving different weights per item (here: newer = heavier) | How ESI summarizes without letting stale data pollute it |
+| **low_conf** | "Low confidence" marker (insufficient historical data, <30 observations) | Don't place big decisions on numbers carrying this flag |
+| **Name normalization + dedup** | Four sources name events differently; system unifies then drops duplicates | 4 "CPI" rows from 4 sources become 1 clean row |
+| **Time precedence** | Trust hierarchy for timestamps: curated > TV/CME > FMP > EODHD | Wrong time = you stand by at the wrong hour |
+| **00:00 = date-only** | Many sources only know the date and write 00:00 as a placeholder | Does NOT mean a midnight release! |
+| **Importance/impact tier** | Event importance level (TV uses −1/0/1 scale) | Filters the radar: not all releases are equal |
+| **Speech** | Central bank official speech (e.g., Powell) | Often moves markets without any numbers |
+| **Presser** | FOMC press conference, 14:30 ET (after the 14:00 ET decision) | Often more volatile than the statement itself |
+| **Minutes** | FOMC meeting minutes (released ~3 weeks post-meeting) | Second-order event, still on the radar |
+| **Jackson Hole (JH)** | Annual Fed symposium in Wyoming (Aug), with a keynote address | Real case of why "exact time" is hard: see §3.3 |
+| **Point-in-time (official release timestamp)** | Every number records WHEN the market first learned it | Prevents analytical cheating: no peeking into the future |
+| **EDT/EST vs. WIB** | New York is 11 hours behind during EDT (Mar–Nov), 12 hours during EST | WIB event times shift 1 hour at every seasonal change |
+| **Source tier (T1/T3)** | T1 = paid subscription (FMP/EODHD); T3 = gray/unofficial (TV, CME backdoor) | Determines how much we trust it & fallback plan |
+| **Append-only** | Stored data is never overwritten; corrections = new row | Surprise history cannot be "quietly fixed" later |
+| **Upsert (consensus only)** | Updating a row is allowed: only pre-release | Consensus is live: analysts revise forecasts leading up to release |
+| **Event radar** | Upcoming event list display in the brief | Your risk planning tool, not a buy/sell signal |
+| **Variance event** | Event that widens the price movement range (volatility) | Reason to shrink size ahead of CPI/FOMC: not a directional forecast |
+| **Symposium** | Calendar row typed as "multi-day affair" (not a timed release) | Always shows 00:00: ignore; look for the speech row inside it |
+| **Gray source (T3)** | Unofficial/unsupported source (TV, CME backdoor): can die anytime | Why the calendar is built as a union + fallback |
+| **NFP** | Nonfarm Payrolls: US non-farm job change (BLS release, first Friday monthly) | Alongside CPI = the labor release that moves dollar & indices most |
+| **BLS** | Bureau of Labor Statistics: US labor & price statistics agency (CPI, NFP) | Publisher of the 08:30 ET releases most watched by markets |
+| **BEA** | Bureau of Economic Analysis: US national accounts agency (GDP, PCE) | Publisher of PCE (the Fed's target metric) |
+| **SPF** | Survey of Professional Forecasters: professional economist forecast survey (Philly Fed) | Documented research alternative for thin historical ESI eras (§18.4) |
+| **MPC** | Monetary Policy Committee: BoE policy committee (8 decisions/year) | Calendar for the GBP leg of crosses & GBPUSD |
 
 ---
 
-## 3. Peta data: dari mana kalender dan surprise ini datang
+## 3. Data Map: Where This Calendar and Surprise Come From
 
-### 3.1 Tabel sumber (union-4 + tabel kurasi)
+### 3.1 Source Table (Union-4 + Curated Table)
 
-| # | Sumber | Apa sebenarnya | Siapa di belakang & jadwal | Kenapa dipilih (alternatif yang ditolak) | Catatan baca |
+| # | Source | What It Actually Is | Who's Behind It & Schedule | Why Chosen (Rejected Alternatives) | Reading Notes |
 |---|---|---|---|---|---|
-| 1 | **Kalender primer: FMP** `/stable/economic-calendar` | Agregator kalender ekonomi (langganan, tier T1) | Fetch harian, window **14 hari** | Paling lengkap konsensus + actual terstruktur, sudah langganan | Jam sering hanya presis untuk rilis reguler; jadi acuan nama/event |
-| 2 | **Union-2: EODHD** `/economic-events` | Agregator kedua (T1) | Harian | Peran utama: **verifikasi silang** baris FMP | Bukan sumber jam utama (precedence paling bawah) |
-| 3 | **Union-3: TradingView** `economic-calendar.tradingview.com/events` | Kalender TV; **terverifikasi live**; gray (T3): butuh header Origin/Referer; params `from/to` ISO-ms + `countries=US`; importance −1/0/1 | Harian | **Sumber jam presis UTC utama untuk speeches bank sentral**: yang ditolak: mengarang jam dari tanggal | Baris jenis **"Symposium" jam 00:00 = abaikan** (bukan jam nyata) |
-| 4 | **Union-4: CME** `/services/economic-release-filters` → `POST …-dates` → `POST …-events` | Kalender ekonomi CME via jalur gray (T3, backdoor: lihat §18.1) | Harian | Bonus unik: **jam presis UTC + tier impact + actual + consensus + previous**: input surprise langsung dari satu tempat | Jebakan teknis: param `impact` **wajib `null`** (string = 403); sumber data lama cchummer **MATI** |
-| 5 | **Tabel kurasi** (config internal, update kuartalan) | Daftar buatan tangan dari pengumuman resmi lembaga: **otoritatif untuk jam** | FOMC 14:00 ET + presser 14:30; **JH keynote 10:00 ET**; jadwal rilis resmi BLS/BEA setahun ke depan | Jaminan jam presis untuk event yang paling menggerakkan harga; FOMC di-vendor s/d 2028-01 dan **dicek tiap Januari** vs situs federalreserve.gov | Precedence jam #1: menimpa semua sumber lain |
-| 6 | **Speeches** (FMP events) | Baris pidato pejabat (Powell dkk.) | Harian | Radar "siapa bicara kapan" untuk blok A | Contoh output: "Powell 21:00 WIB (10:00 EDT)" **(contoh format brief Agt-2026)** |
-| 7 | **Surprise index (ESI)**: computed | Bukan fetch: dihitung dari actual+consensus yang terkumpul | Dihitung harian saat fetch 06:30 WIB | Terinspirasi Citi Economic Surprise Index, formula diimplementasi sendiri (raw+derived, prinsip §0.4): bukan replika metodologi Citi | Keluaran: "Surprise US +8.2 → USD supportive" **(contoh nilai Agt-2026)** |
+| 1 | **Primary calendar: FMP** `/stable/economic-calendar` | Economic calendar aggregator (subscription, Tier T1) | Daily fetch, **14-day** window | Most complete structured consensus + actual, already subscribed | Times are often only exact for regular releases; serves as name/event anchor |
+| 2 | **Union-2: EODHD** `/economic-events` | Second aggregator (T1) | Daily | Main role: **cross-verifying** FMP rows | Not a primary time source (lowest precedence) |
+| 3 | **Union-3: TradingView** `economic-calendar.tradingview.com/events` | TV calendar; **live-verified**; gray (T3): requires Origin/Referer headers; params `from/to` ISO-ms + `countries=US`; importance −1/0/1 | Daily | **Primary exact UTC time source for central bank speeches**: rejected alternative: guessing times from dates | **"Symposium" type rows at 00:00 = ignore** (not real times) |
+| 4 | **Union-4: CME** `/services/economic-release-filters` → `POST …-dates` → `POST …-events` | CME economic calendar via gray path (T3, backdoor: see §18.1) | Daily | Unique bonus: **exact UTC time + impact tier + actual + consensus + previous**: direct surprise input from one place | Technical trap: `impact` param **must be `null`** (string = 403); old cchummer data feed is **DEAD** |
+| 5 | **Curated table** (internal config, updated quarterly) | Hand-curated list from official agency announcements: **authoritative for times** | FOMC 14:00 ET + presser 14:30; **JH keynote 10:00 ET**; official BLS/BEA release schedules a year ahead | Guarantees exact times for the most market-moving events; FOMC vendored through 2028-01 and **checked every January** vs. federalreserve.gov | Time precedence #1: overrides all other sources |
+| 6 | **Speeches** (FMP events) | Official speech rows (Powell etc.) | Daily | "Who speaks when" radar for Block A | Sample output: "Powell 21:00 WIB (10:00 EDT)" **(Aug 2026 sample brief format)** |
+| 7 | **Surprise index (ESI)**: computed | Not fetched: computed from collected actual+consensus | Computed daily at 06:30 WIB fetch | Inspired by Citi Economic Surprise Index, custom-implemented formula (raw+derived, §0.4 principle): not a replica of Citi's methodology | Output: "US Surprise +8.2 → USD supportive" **(Aug 2026 sample value)** |
 
-Semua sumber kalender digabung dengan **union + dedup**, bukan dipilih salah satu. Fetch terjadwal **06:30 WIB** (sebelum brief 07:00: §13).
+All calendar sources are merged via **union + dedup**, not picking just one. Fetch scheduled **06:30 WIB** (before the 07:00 brief: §13).
 
-### 3.2 Kenapa UNION empat sumber + tabel kurasi (bukan satu sumber)
+### 3.2 Why a UNION of Four Sources + Curated Table (Not One Source)
 
-Setiap sumber punya kelemahan yang berbeda:
+Each source has different weaknesses:
 
-| Kelemahan | Ditutup oleh |
+| Weakness | Covered By |
 |---|---|
-| FMP/EODHD sering hanya tahu tanggal (jam 00:00) untuk speeches & event non-reguler | TV + CME (jam presis UTC) |
-| TV tidak punya konsensus selengkap FMP | FMP + CME |
-| CME gray: bisa mati kapan saja | Kurasi + tiga sumber lain |
-| Semua sumber agregator bisa salah menyalin jam event besar | **Tabel kurasi** (dari pengumuman resmi lembaga, precedence #1) |
+| FMP/EODHD often only know the date (00:00 time) for speeches & non-regular events | TV + CME (exact UTC time) |
+| TV lacks consensus as complete as FMP | FMP + CME |
+| CME is gray: can die anytime | Curated table + three other sources |
+| Any aggregator source can miscopy major event times | **Curated table** (from official agency announcements, precedence #1) |
 
-Alternatif yang **ditolak** desain: (a) mengandalkan satu sumber saja: satu jam salah = Anda standby di jam keliru; (b) kalender institusi berbayar: tidak dibeli untuk kebutuhan ini; (c) mengarang jam dari pola umum ("CPI biasanya 8:30") tanpa verifikasi: melanggar prinsip integritas di atas kecepatan.
+Alternatives **rejected** by design: (a) relying on a single source: one wrong timestamp = you stand by at the wrong hour; (b) paid institutional calendars: not purchased for this need; (c) guessing times from general patterns ("CPI is usually 8:30") without verification: violates integrity over speed.
 
-Mekanikanya: nama event dinormalisasi (`normalized_name`) → dedup pada (nama, waktu) → **jam diambil dari sumber dengan precedence tertinggi yang punya jam nyata**: kurasi > TV/CME > FMP > EODHD; jam 00:00 ditandai date-only. Uji acceptance-nya eksplisit: 4 baris dari 4 sumber harus jadi **1 baris** (spesifikasi model §3-I).
+Mechanics: event names are normalized (`normalized_name`) → deduped on (name, time) → **timestamp taken from the highest-precedence source with a real time**: curated > TV/CME > FMP > EODHD; 00:00 is marked date-only. Acceptance test is explicit: 4 rows from 4 sources must become **1 row** (model specification §3-I).
 
-### 3.3 Jam presis: kisah Jackson Hole sebagai cerita
+### 3.3 Exact Times: The Jackson Hole Story
 
-**Masalah**: Jackson Hole adalah simposium multi-hari. Banyak kalender menampilkannya sebagai SATU baris bernama "Symposium" dengan jam 00:00: nyaris tak berguna, padahal yang menggerakkan pasar adalah **keynote Powell di jam spesifik** (10:00 ET saat EDT = 21:00 WIB). Kalender agregator biasa sering tidak mencantumkan jam pidato sama sekali.
+**Problem**: Jackson Hole is a multi-day symposium. Many calendars show it as ONE row named "Symposium" with time 00:00: nearly useless, whereas what moves the market is **Powell's keynote at a specific hour** (10:00 ET during EDT = 21:00 WIB). Ordinary aggregator calendars often omit the speech time altogether.
 
-**Solusi tiga lapis** (semua live-verified 2026-08-29, §15.3):
-1. **TV** terbukti mengembalikan speeches bank sentral dengan **jam presis UTC**: ini penutup kasus Jackson Hole.
-2. **CME** juga memberi jam presis UTC.
-3. **Tabel kurasi** mem-pin "JH keynote 10:00 ET": kalau dua sumber gray di atas mati, jam tetap benar.
+**Three-layer solution** (all live-verified 2026-08-29, §15.3):
+1. **TV** proved to return central bank speeches with **exact UTC time**: this closes the Jackson Hole case.
+2. **CME** also provides exact UTC times.
+3. **Curated table** pins "JH keynote 10:00 ET": if both gray sources above die, the time remains right.
 
-Aturan sisa: baris jenis "Symposium" jam 00:00 diabaikan (bukan jam rilis nyata); jam 00:00 apa pun = date-only.
+Residual rule: "Symposium" type rows at 00:00 are ignored (not a real release time); any 00:00 time = date-only.
 
-**Konversi waktu (wajib hafal ringkas)**: timestamp disimpan UTC, ditampilkan WIB (konversi sadar musim):
+**Time conversion (worth memorizing briefly)**: timestamps stored in UTC, displayed in WIB (season-aware conversion):
 
-| Event | ET | WIB saat EDT (Mar–Nov) | WIB saat EST (Nov–Mar) |
+| Event | ET | WIB during EDT (Mar–Nov) | WIB during EST (Nov–Mar) |
 |---|---|---|---|
-| Rilis BLS (CPI/NFP) | 08:30 | **19:30** (contoh baris brief "CPI Kam 19:30", Agt-2026) | 20:30 |
-| Keputusan FOMC | 14:00 | **01:00 (keesokan harinya)** | 02:00 |
-| Presser FOMC | 14:30 | 02:30 besok | 03:30 besok |
-| Keynote Jackson Hole | 10:00 | **21:00** ("Powell 21:00 WIB (10:00 EDT)", contoh Agt-2026) | 22:00 |
+| BLS Release (CPI/NFP) | 08:30 | **19:30** (brief sample line "CPI Thu 19:30", Aug 2026) | 20:30 |
+| FOMC Decision | 14:00 | **01:00 (next day)** | 02:00 |
+| FOMC Presser | 14:30 | 02:30 next day | 03:30 next day |
+| Jackson Hole Keynote | 10:00 | **21:00** ("Powell 21:00 WIB (10:00 EDT)", Aug 2026 sample) | 22:00 |
 
-Jebakan musim: jam WIB event AS **bergeser 1 jam** setiap pergantian EDT↔EST: radar blok I yang menghitung ulang otomatis mencegah Anda datang sejam terlalu cepat/terlambat tiap November dan Maret.
+Seasonal trap: WIB times for US events **shift by 1 hour** at every EDT↔EST switch: Block I's radar recalculating automatically keeps you from arriving an hour too early/late every November and March.
 
-### 3.3b Peta jam penting sepanjang hari & minggu (semua dari spec; WIB saat EDT)
+### 3.3b Map of Key Hours Across the Day & Week (All from Spec; WIB during EDT)
 
-| Kapan (ET) | WIB (EDT) | Apa | Sumber jam |
+| When (ET) | WIB (EDT) | What | Time Source |
 |---|---|---|---|
-| 08:30, hari rilis | 19:30 | Rilis BLS: CPI, NFP/payrolls (jadwal setahun di muka → tabel kurasi) | Kurasi (BLS) |
-| 10:00 | 21:00 | Keynote Jackson Hole (Agustus); "Powell 21:00 WIB (10:00 EDT)" (contoh brief Agt-2026) | Kurasi + TV |
-| 14:00 | 01:00 besok | Keputusan FOMC (8 rapat/tahun, vendor s/d 2028-01) | Kurasi (Fed) |
-| 14:30 | 02:30 besok | Presser FOMC | Kurasi (Fed) |
-| ~14:00 (3 pekan pasca-rapat) | 01:00 besok | FOMC Minutes | Kurasi + TV |
-| Kamis 08:30 | Kamis 19:30 | Initial claims (mingguan) | Kurasi (DOL/ETA: klaim mingguan diterbitkan Departemen Buruh AS, bukan BLS) |
-| Jumat 15:30 | **Sabtu 02:30** | Rilis COT CFTC (radar blok G: dipakai brief positioning akhir pekan) | Kurasi (CFTC) |
+| 08:30, release day | 19:30 | BLS Releases: CPI, NFP/payrolls (scheduled a year ahead → curated table) | Curated (BLS) |
+| 10:00 | 21:00 | Jackson Hole Keynote (August); "Powell 21:00 WIB (10:00 EDT)" (Aug 2026 brief sample) | Curated + TV |
+| 14:00 | 01:00 next day | FOMC Decision (8 meetings/year, vendored through 2028-01) | Curated (Fed) |
+| 14:30 | 02:30 next day | FOMC Presser | Curated (Fed) |
+| ~14:00 (3 weeks post-meeting) | 01:00 next day | FOMC Minutes | Curated + TV |
+| Thursday 08:30 | Thursday 19:30 | Initial claims (weekly) | Curated (DOL/ETA: weekly claims are published by the US Dept of Labor, not BLS) |
+| Friday 15:30 | **Saturday 02:30** | CFTC COT Release (Block G radar: used for weekend positioning brief) | Curated (CFTC) |
 
-Catatan: baris "ISM Services Sel 23:00" pada contoh brief Agt-2026 menunjukkan format tampilan brief: jam per event tetap dibaca dari kolom jam presis union/kurasi, bukan hafalan.
+Note: the "ISM Services Tue 23:00" line in the Aug 2026 sample brief illustrates the brief display format: per-event times are still read from the union/curated exact-time column, not memorization.
 
-### 3.4 Cara membaca angka: z per event dan ESI
+### 3.4 How to Read the Numbers: Per-Event z and ESI
 
-**z per event** (definisi §4.2): bertanda dan tanpa satuan. Panduan baca:
+**Per-event z** (§4.2 definition): signed and unitless. Reading guide:
 
-| \|z\| | Bacaan | Catatan |
+| \|z\| | Reading | Note |
 |---|---|---|
-| < 0,3 | Kecil: hampir sesuai ekspektasi | Biasanya cuma noise intraday |
-| 0,3–1,0 | Nyata | Mulai layang ke ekspektasi kebijakan |
-| 1,0–2,0 | Besar | Sering mengubah bias sesi/hari |
-| ≥ 4,0 | Ekstrem: **di-cap di ±4** (winsorize, dari spec) | Kejutan ekstrem dicatat maksimal ±4 agar statistik tidak diracuni |
+| < 0.3 | Small: nearly in line with expectations | Usually just intraday noise |
+| 0.3–1.0 | Real | Starts nudging policy expectations |
+| 1.0–2.0 | Large | Often shifts session/day bias |
+| ≥ 4.0 | Extreme: **capped at ±4** (winsorized, from spec) | Extreme surprises are capped at ±4 so statistics aren't poisoned |
 
-**ESI (agregat)**: positif = data AS konsisten *beat*; negatif = konsisten *miss*. Nilai 0 = data sesuai ekspektasi. Yang penting bukan hanya levelnya tapi **arahnya berbalik**: itulah anomali "surprise flip" (§11.5) yang memicu alert. Contoh output spec: "Surprise US +8.2 → USD supportive" **(contoh nilai Agt-2026)**: data ketat → bias dolar kuat.
+**ESI (aggregate)**: positive = US data consistently *beating*; negative = consistently *missing*. Value 0 = data in line with expectations. What matters isn't just its level, but **its direction flipping**: that is the "surprise flip" anomaly (§11.5) that triggers an alert. Sample spec output: "US Surprise +8.2 → USD supportive" **(Aug 2026 sample value)**: tight data → strong dollar bias.
 
-**Arah ke aset TIDAK satu-ke-satu** (jebakan paling umum: detail §5):
-- Data kuat (ESI +) → biasanya **headwind** XAUUSD/XAGUSD (dolar & real yield naik) dan EURUSD; **tailwind** DXY.
-- Tapi di era *decoupling* (emas naik meski real yield naik: sinyal Blok B/H), rantai itu bisa putus. Selalu baca lewat regime, bukan otomatis.
+**Direction to assets is NOT one-to-one** (most common trap: details §5):
+- Strong data (positive ESI) → usually **headwind** for XAUUSD/XAGUSD (dollar & real yields up) and EURUSD; **tailwind** for DXY.
+- But in the *decoupling* era (gold rising despite rising real yields: Block B/H signals), that chain can break. Always read through the regime, not automatically.
 
 ---
 
-## 4. Logika hulu-hilir: dari angka mentah ke baris brief
+## 4. Upstream-to-Downstream Logic: From Raw Numbers to Brief Line
 
-### 4.1 Pipeline harian (berjalan 06:30 WIB)
-
-```
-[1] FETCH    FMP + EODHD + TV + CME (window 14 hari) + tabel kurasi
-[2] NORMALISASI NAMA   "CPI m/m" / "Consumer Price Index" / dsb. → satu normalized_name
-[3] DEDUP    (nama, waktu) → 1 baris per event  (uji: 4 sumber → 1 baris)
-[4] JAM      precedence: kurasi > TV/CME > FMP > EODHD; 00:00 = date-only
-[5] KONSENSUS dicatat BERSAMA SUMBERNYA (consensus_source);
-    upsert HANYA pra-rilis (konsensus memang bisa berubah menjelang rilis)
-[6] ACTUAL   append-only setelah rilis (revisi = baris baru, bukan timpa;
-    setiap angka membawa waktu rilis resmi = kapan pasar tahu)
-[7] z        surprise_z = (actual − consensus) / σ_indikator
-             σ rolling 5y, di-update per rilis, winsorize ±4σ, min 30 obs
-             (kuartalan dgn n<30 → low_conf permanen di tabel indicator_stats)
-[8] ESI      agregat = Σ z·e^(−Δt/90d) / Σ e^(−Δt/90d)
-             hari tanpa rilis → ESI membawa nilai terakhir (bukan 0!)
-[9] BRIEF    baris "Berubah semalam" (event yang baru rilis)
-             + "Minggu ini" (radar) + "Surprise US …"
-```
-
-Semua tersimpan di tabel `events` (field: `event_uid, ts_utc, waktu rilis resmi, country, name, normalized_name, importance, consensus, consensus_source, actual, actual_source, previous, surprise_z, is_curated`) dan `indicator_stats` (`indicator, as_of, sigma, n_obs, window, low_conf`). Rantai bisa ditelusuri: `ΦARK WATCH explore series … --trace` dari baris brief sampai raw fetch (spesifikasi model §8).
-
-### 4.2 Konsep transform, dijelaskan dari nol
-
-**(a) z-score: "berapa satuan kejutan".**
-Masalah: meleset 0,3 poin persen di CPI itu besar atau kecil? Meleset 50 ribu di NFP? Tidak bisa dibandingkan langsung: satuannya beda, "normalnya" juga beda. z-score membagi surprise dengan **lebar miss yang biasa terjadi** di indikator itu (σ, dihitung dari 5 tahun kejutan historis, bergulir, di-update tiap rilis). Hasilnya: "CPI meleset 1,4× normalnya", "NFP meleset 0,6× normalnya": kini sebanding. Analogi: telat 15 menit untuk kereta antar-kota itu wajar; telat 15 menit untuk take-away yang dijanjikan 5 menit itu skandal. z memberi tahu Anda sedang menghadapi yang mana.
-
-**(b) Winsorize ±4σ: pagar anti-racun.**
-Satu event gila (miss 10σ di masa krisis) kalau dibiarkan masuk mentah akan menggembungkan σ selama 5 tahun ke depan, sehingga semua kejutan sesudahnya terlihat kecil. Maka kejutan di-cap di ±4 sebelum dipakai (spec: "satu event 10σ tak meracuni").
-
-**(c) Decay eksponensial 90 hari: memori pasar yang pudar.**
-Bobot tiap kejutan = e^(−Δt/90d), Δt = usia kejutan dalam hari. Artinya: kejutan hari ini bobot 1,0; kejutan 90 hari lalu bobot ≈ 0,37; 180 hari lalu ≈ 0,13; setahun lalu praktis nol. Setengah-umur ≈ 62 hari. Ini meniru cara pasar bekerja: kejutan CPI Desember tidak lagi menggerakkan apa pun di bulan Agustus.
-
-**(d) Rata-rata berbobot: merangkum tanpa dikeraskan data basi.**
-ESI = Σ(z × bobot) / Σ(bobot). Berbeda dari rata-rata biasa (semua item dihitung sama), rata-rata berbobot memberi suara lebih besar pada kejutan baru. Dan karena pembaginya Σbobot (bukan jumlah hari), **hari tanpa rilis tidak menarik ESI ke 0**: ESI membawa nilai terakhir sampai ada kejutan baru (aturan eksplisit spec).
-
-**Ilustrasi aritmetika lengkap** (angka σ dan usia event di bawah adalah hiasan untuk latihan menghitung: BUKAN nilai terverifikasi; nilai spec asli hanya strukturnya):
+### 4.1 Daily Pipeline (Runs 06:30 WIB)
 
 ```
-Langkah 1: z per event:
-  CPI: actual 3,1% vs cons 3,0%; σ historis CPI = 0,15
-       z = (3,1 − 3,0)/0,15 = +0,67
-  ISM : actual 48,2 vs cons 48,8 (contoh level spec Agt-2026);
-       σ = 1,6 → z = (48,2−48,8)/1,6 = −0,38
-
-Langkah 2: bobot decay (90 hari):
-  CPI dirilis 10 hari lalu → bobot = e^(−10/90) = 0,89
-  ISM dirilis 40 hari lalu → bobot = e^(−40/90) = 0,64
-
-Langkah 3: ESI:
-  = (0,67×0,89 + (−0,38)×0,64) / (0,89 + 0,64)
-  = (0,596 − 0,243) / 1,53
-  = +0,23  → data belakangan sedikit di atas ekspektasi
+[1] FETCH    FMP + EODHD + TV + CME (14-day window) + curated table
+[2] NAME NORM   "CPI m/m" / "Consumer Price Index" / etc. → single normalized_name
+[3] DEDUP    (name, time) → 1 row per event  (test: 4 sources → 1 row)
+[4] TIME     precedence: curated > TV/CME > FMP > EODHD; 00:00 = date-only
+[5] CONSENSUS recorded WITH ITS SOURCE (consensus_source);
+    upsert ONLY pre-release (consensus can indeed change ahead of release)
+[6] ACTUAL   append-only post-release (revision = new row, never overwrite;
+    each figure carries official release timestamp = when the market knew)
+[7] z        surprise_z = (actual − consensus) / σ_indicator
+             5y rolling σ, updated per release, winsorize ±4σ, min 30 obs
+             (quarterly with n<30 → permanent low_conf in indicator_stats table)
+[8] ESI      aggregate = Σ z·e^(−Δt/90d) / Σ e^(−Δt/90d)
+             days with no release → ESI carries forward last value (not 0!)
+[9] BRIEF    "Changed overnight" lines (newly released events)
+             + "This week" (radar) + "US Surprise …"
 ```
 
-Perhatikan dua sifat yang muncul dari contoh: (1) event lama tetap memberi suara tapi makin kecil; (2) satu indikator kuat bisa "dilawan" indikator lain yang miss: ESI adalah neraca kejutan bersama, bukan megafon CPI semata. Hari berikutnya tanpa rilis apa pun, ESI masih +0,23 (carry), bukan 0.
+Everything is stored in the `events` table (fields: `event_uid, ts_utc, official release timestamp, country, name, normalized_name, importance, consensus, consensus_source, actual, actual_source, previous, surprise_z, is_curated`) and `indicator_stats` (`indicator, as_of, sigma, n_obs, window, low_conf`). The chain can be traced via the command interface exploration tool (`explore series … --trace`) from the brief line down to the raw fetch log (model specification §8).
 
-**(e) Kenapa bukan momentum/percentile di sini?**
-Momentum (arah perubahan) dan percentile (peringkat historis) adalah alat blok lain. Di blok I padanannya adalah **arah ESI berbalik** ("surprise flip") yang ditangkap sebagai anomali/alert, bukan sebagai state pilar: lihat §4.3.
+### 4.2 Transform Concepts, Explained from Zero
 
-### 4.3 State & kontribusi ke sinyal komposit
+**(a) z-score: "how many surprise units."**
+Problem: is a 0.3 percentage-point miss in CPI big or small? What about a 50k miss in NFP? They can't be compared directly: units differ, "normal" differs too. z-score divides the surprise by the **typical miss width** for that indicator (σ, computed from 5 years of historical surprises, rolling, updated every release). Result: "CPI missed by 1.4× its normal," "NFP missed by 0.6× its normal": now comparable. Analogy: being 15 minutes late for an intercity train is normal; being 15 minutes late for a promised 5-minute takeaway is a scandal. z tells you which one you're dealing with.
 
-Fakta desain yang perlu Anda pahami (dan boleh tantang): **Blok I tidak punya bobot di regime score**. Bobot resmi (§11): A.20, B.20, C.15, D.15, E.15, F.15: jumlah 1,00, tanpa "I". Rasionalnya (interpretasi, bukan kutipan spec): surprise adalah **driver perubahan**, bukan **keadaan**; sebagian besar informasinya sudah terpancar di harga dan di blok D: memberi bobot terpisah berisiko menghitung dua kali.
+**(b) Winsorize ±4σ: anti-poison guardrail.**
+If one crazy event (a 10σ miss during a crisis) were allowed in raw, it would inflate σ for the next 5 years, making all subsequent surprises look tiny. So surprises are capped at ±4 before use (spec: "one 10σ event doesn't poison").
 
-Kontribusi blok I lewat **empat jalur tidak langsung**:
+**(c) 90-day exponential decay: fading market memory.**
+Weight of each surprise = e^(−Δt/90d), Δt = age of surprise in days. Meaning: today's surprise has weight 1.0; a surprise 90 days ago has weight ≈ 0.37; 180 days ago ≈ 0.13; a year ago practically zero. Half-life ≈ 62 days. This mimics how markets work: December's CPI surprise no longer moves anything in August.
 
-| Jalur | Mekanisme | Tuju ke |
+**(d) Weighted average: summarizing without getting dragged by stale data.**
+ESI = Σ(z × weight) / Σ(weight). Unlike a simple average (all items weighted equally), a weighted average gives louder voice to fresh surprises. And because the denominator is Σweights (not number of days), **days without releases do not pull ESI toward 0**: ESI carries forward its last value until a new surprise arrives (explicit spec rule).
+
+**Complete arithmetic illustration** (σ figures and event ages below are decorative for calculation practice: NOT verified values; only the structure is from the spec):
+
+```
+Step 1: per-event z:
+  CPI: actual 3.1% vs. cons 3.0%; historical CPI σ = 0.15
+       z = (3.1 − 3.0)/0.15 = +0.67
+  ISM: actual 48.2 vs. cons 48.8 (Aug 2026 spec sample level);
+       σ = 1.6 → z = (48.2−48.8)/1.6 = −0.38
+
+Step 2: decay weight (90 days):
+  CPI released 10 days ago → weight = e^(−10/90) = 0.89
+  ISM released 40 days ago → weight = e^(−40/90) = 0.64
+
+Step 3: ESI:
+  = (0.67×0.89 + (−0.38)×0.64) / (0.89 + 0.64)
+  = (0.596 − 0.243) / 1.53
+  = +0.23  → recent data slightly above expectations
+```
+
+Notice two properties emerging from the example: (1) older events still vote, just more quietly; (2) one strong indicator can be "offset" by another indicator missing: ESI is a joint balance sheet of surprises, not a CPI-only megaphone. The next day with no releases at all, ESI is still +0.23 (carried), not 0.
+
+**(e) Why not momentum/percentile here?**
+Momentum (direction of change) and percentile (historical rank) are tools for other blocks. In Block I the equivalent is **ESI direction flipping** ("surprise flip"), captured as an anomaly/alert rather than a pillar state: see §4.3.
+
+### 4.3 State & Contribution to Composite Signal
+
+Design fact you should understand (and may challenge): **Block I has zero weight in the regime score**. Official weights (§11): A.20, B.20, C.15, D.15, E.15, F.15: summing to 1.00, without "I". Rationale (interpretation, not a spec quote): surprises are **drivers of change**, not **states**; most of their information is already reflected in prices and in Block D: giving them a separate weight risks double-counting.
+
+Block I contributes via **four indirect paths**:
+
+| Path | Mechanism | Feeds Into |
 |---|---|---|
-| ISM masuk "level+surprise" | PMI dari kalender dipakai blok D dengan level (>50/<50) DAN surprise-nya | Blok D → Dalio quadrant (growth momentum) |
-| Anomali "surprise flip" | ESI berbalik arah secara mencolok → alert | Daftar anomali §11.5 |
-| Narasi dolar | "Surprise US +8,2 → USD supportive" → bias DXY | Pembacaan metals/majors |
-| Radar risiko | Baris "Minggu ini" → keputusan sizing/waktu Anda (bukan angka otomatis) | Manajemen risiko manual |
+| ISM enters "level+surprise" | PMI from the calendar is used by Block D with both its level (>50/<50) AND its surprise | Block D → Dalio quadrant (growth momentum) |
+| "Surprise flip" anomaly | ESI flips direction noticeably → alert | §11.5 anomaly list |
+| Dollar narrative | "US Surprise +8.2 → USD supportive" → DXY bias | Reading metals/majors |
+| Risk radar | "This week" line → your sizing/timing decisions (not an automated number) | Manual risk management |
 
 ---
 
-## 5. Membaca baris Blok I di brief + jebakan salah-baca umum
+## 5. Reading Block I Lines in the Brief + Common Misreading Traps
 
-Baris-baris blok I di brief (contoh Agt-2026):
+Block I lines in the brief (Aug 2026 sample):
 
 ```text
-Berubah semalam:
-• Claims 203K (cons 208K) → labor ketat, surprise +
-Minggu ini (EDT→WIB): ISM Services Sel 23:00 · CPI Kam 19:30 · FOMC Minutes Kam 01:00
-(dan di bagian data momentum:)
-Surprise US +8.2 → USD supportive
+Changed overnight:
+• Claims 203K (cons 208K) → tight labor, positive surprise
+This week (EDT→WIB): ISM Services Tue 23:00 · CPI Thu 19:30 · FOMC Minutes Thu 01:00
+(and in the data momentum section:)
+US Surprise +8.2 → USD supportive
 ```
 
-| # | Jebaan salah-baca | Yang benar |
+| # | Misreading Trap | Correct Reading |
 |---|---|---|
-| 1 | "Surprise + = beli emas" | Surprise + (data kuat) biasanya justru **headwind** emas (dolar/real yield naik). Arah aset dibaca lewat regime, bukan tanda surprise |
-| 2 | Claims di bawah konsensus = surprise "negatif" karena 203 < 208 | Ekonomi kuat saat claims **rendah**: tanda ekonominya dibaca terbalik untuk indikator "semakin kecil semakin baik". Brief menulis makna ekonominya ("labor ketat, surprise +") |
-| 3 | Baris "Minggu ini" jam 19:30 = tetap 19:30 sepanjang tahun | Jam WIB event AS **bergeser 1 jam** saat EST (Nov–Mar): 19:30 → 20:30 WIB |
-| 4 | ISM 48,2 dengan cons 48,8 = buruk | Level 48,2 memang kontraksi (<50), tapi terhadap konsensus hanya miss tipis. **Level ≠ surprise**: dua bacaan berbeda (contoh spec Agt-2026) |
-| 5 | ESI naik di hari tertentu = ada data bagus | Hari tanpa rilis, ESI **membawa nilai lalu**: pergerakannya bukan sinyal baru |
-| 6 | Jam 00:00 di data mentah = rilis tengah malam | 00:00 = **date-only** (sumber cuma tahu tanggal): sistem mencari jam dari sumber ber-precedence lebih tinggi |
-| 7 | Konsensus = angka pasti yang tetap | Konsensus berubah menjelang rilis (karena itu sistem hanya boleh update-nya **pra-rilis**, dan mencatat `consensus_source`) |
-| 8 | Actual di brief = kebenaran final | Actual sering **direvisi** bulan berikutnya; kejutan dihitung pada rilis pertama (point-in-time), revisi dicatat sebagai baris baru |
-| 9 | z besar di dua indikator berbeda = kejutannya sama hebat | z sudah menstandarisasi per indikator: itu justru kegunaannya: z 1,5 di CPI ≈ z 1,5 di NFP secara "kejutan relatif" |
-| 10 | Event semua sama pentingnya | Ada tier (TV: −1/0/1; CME: impact tier). Rilis tier rendah jarang mengubah bias swing |
-| 11 | Indikator kuartalan punya z yang setara kualitasnya | Kuartalan dengan <30 observasi 5 tahun → **low_conf permanen**: kepercayaan rendah, tercatat di `indicator_stats` |
+| 1 | "Positive surprise = buy gold" | Positive surprise (strong data) is usually a **headwind** for gold (dollar/real yields up). Asset direction is read through the regime, not the surprise sign |
+| 2 | Claims below consensus = "negative" surprise because 203 < 208 | Economy is strong when claims are **low**: the economic sign is inverted for "smaller is better" indicators. The brief writes its economic meaning ("tight labor, positive surprise") |
+| 3 | "This week" 19:30 line = stays 19:30 year-round | WIB times for US events **shift by 1 hour** during EST (Nov–Mar): 19:30 → 20:30 WIB |
+| 4 | ISM 48.2 vs. cons 48.8 = terrible | Level 48.2 is indeed contraction (<50), but vs. consensus it's just a slim miss. **Level ≠ surprise**: two different readings (Aug 2026 spec example) |
+| 5 | ESI ticked on a given day = good data came out | On days without releases, ESI **carries forward prior value**: flat/carried movement isn't a new signal |
+| 6 | 00:00 in raw data = midnight release | 00:00 = **date-only** (source only knew the date): system looks up the time from a higher-precedence source |
+| 7 | Consensus = fixed certain number | Consensus shifts ahead of release (hence the system may only update it **pre-release**, logging `consensus_source`) |
+| 8 | Actual in brief = final truth | Actuals are often **revised** the next month; surprises are computed on the first print (point-in-time), revisions are recorded as new rows |
+| 9 | Large z in two different indicators = equally huge shock | z already standardizes per indicator: that's the whole point: z 1.5 in CPI ≈ z 1.5 in NFP in "relative surprise" |
+| 10 | All events are equally important | There are tiers (TV: −1/0/1; CME: impact tier). Low-tier releases rarely change swing bias |
+| 11 | Quarterly indicators have equal-quality z | Quarterly series with <30 observations in 5 years → **permanent low_conf**: low confidence, recorded in `indicator_stats` |
 
 ---
 
-## 6. Keterkaitan spesifik dengan instrumen Anda
+## 6. Specific Relevance to Your Instruments
 
-| Instrumen | Event yang paling menggerakkan | Kanalnya | Catatan swing |
+| Instrument | Most Market-Moving Events | Channel | Swing Notes |
 |---|---|---|---|
-| **XAUUSD / XAGUSD / XPTUSD** | CPI, NFP, FOMC + presser, PCE, Powell speeches | Real yield (Blok B) + dolar (A) + ekspektasi Fed | Sebelum CPI/FOMC: kecilkan size atau perlebar stop; gunakan vol implisit utk sizing: contoh spec Agt-2026: "vol silver 46 vs gold 24 → sizing XAG ½ XAU" (CVOL, Blok F) |
-| **XCUUSD (copper)** | Rilis AS di atas + **China PMI (Caixin/NBS)** via kalender | Dolar + demand China (Blok D non-US) | Contoh spec: "Caixin mfg 49,8 → kontraksi tipis: netral"; ISM mfg AS juga relevan (kanal industri) |
-| **BTC / ETH** | FOMC, CPI, NFP | Likuiditas (E) + risk appetite (F) | Crypto kini bereaksi ke makro AS; cek funding/OI (H) sebelum event: leverage tinggi + event = amplitudo besar |
-| **US100/500/30** | CPI, NFP, FOMC+presser, ISM, GDP | Ekspektasi rate + growth | Contoh spec: rilis kuat bisa membalik preferensi US500 vs US100 (rasio VXN/VIX, Blok F) |
-| **EURUSD / GBPUSD / majors** | Rilis AS (ESI → DXY) + **ECB/BoE** (leg lokal) | Diferensial rate & kebijakan | BoE MPC 8×/tahun (Blok A); EA HICP/PMI masuk kalender untuk leg EUR: contoh: pasar price ECB +45bp s/d Des-26 (ESR, contoh riset Agt-2026) |
-| **XAUEUR / XAGGBP / crosses** | **Dua kalender sekaligus**: event AS + event EA/UK | Kedua leg bisa bergerak beda arah | Gerak sering datang dari leg XAU (contoh spec: "XAUEUR: gerak dari leg XAU"); cek jadwal HICP/BoE sebelum menilai cross |
-| **DXY** | Semua rilis AS | ESI = bias dolar | "Surprise US +8,2 → USD supportive"; silang dengan positioning ICE DXY futures (G) |
+| **XAUUSD / XAGUSD / XPTUSD** | CPI, NFP, FOMC + presser, PCE, Powell speeches | Real yield (Block B) + dollar (A) + Fed expectations | Ahead of CPI/FOMC: shrink size or widen stops; use implied vol for sizing: Aug 2026 spec example: "silver vol 46 vs gold 24 → XAG sizing ½ XAU" (CVOL, Block F) |
+| **XCUUSD (copper)** | US releases above + **China PMI (Caixin/NBS)** via calendar | Dollar + China demand (non-US Block D) | Spec example: "Caixin mfg 49.8 → thin contraction: neutral"; US ISM mfg also relevant (industrial channel) |
+| **BTC / ETH** | FOMC, CPI, NFP | Liquidity (E) + risk appetite (F) | Crypto now reacts to US macro; check funding/OI (H) before events: high leverage + event = big amplitude |
+| **US100/500/30** | CPI, NFP, FOMC+presser, ISM, GDP | Rate expectations + growth | Spec example: strong releases can flip US500 vs. US100 preference (VXN/VIX ratio, Block F) |
+| **EURUSD / GBPUSD / majors** | US releases (ESI → DXY) + **ECB/BoE** (local leg) | Rate differentials & policy | BoE MPC 8×/year (Block A); EA HICP/PMI enter calendar for EUR leg: e.g., market pricing ECB +45bp through Dec-26 (ESR, Aug 2026 research sample) |
+| **XAUEUR / XAGGBP / crosses** | **Two calendars at once**: US events + EA/UK events | Both legs can move in opposite directions | Moves often come from the XAU leg (spec example: "XAUEUR: move from XAU leg"); check HICP/BoE schedule before judging the cross |
+| **DXY** | All US releases | ESI = dollar bias | "US Surprise +8.2 → USD supportive"; cross with ICE DXY futures positioning (G) |
 
-**Playbook radar untuk swing (persiapan sebelum CPI/NFP/FOMC):**
-1. **H-1 / pagi H**: buka baris "Minggu ini": catat jam presis WIB, konsensus, dan previous.
-2. **Siapkan dua skenario if-then** sebelum rilis: kalau beat besar, instrumen saya reaksi ke mana menurut regime hari itu (bukan asumsi tetap); kalau miss besar, ke mana. Tulis dulu, jangan improvisasi saat harga lompat.
-3. **Ukur posisi menurun** menjelang event tier tertinggi: atau netralkan sebagian; vol implisit (GVZ/CVOL, Blok F) memberi tahu seberapa "mahal" gerakan yang diharapkan pasar.
-4. **Jangan pasang entry baru di menit-menit rilis**: spread melebar, likuiditas berkilau palsu. Swing trader menunggu 15–30 menit pasca-rilis (atau setelah presser selesai) untuk melihat arah konvergensi.
-5. **FOMC dua babak**: statement 14:00 ET (01:00 WIB saat EDT) lalu presser 14:30 ET: reaksi besar sering terjadi di sesi tanya-jawab, jangan menganggap selesai setelah angka rate keluar.
+**Radar playbook for swings (prep before CPI/NFP/FOMC):**
+1. **T-1 / morning of T**: open the "This week" line: note exact WIB hour, consensus, and previous.
+2. **Prepare two if-then scenarios** before release: if big beat, where do my instruments react under today's regime (not a fixed assumption); if big miss, where. Write it down first, don't improvise while price gaps.
+3. **Scale positions down** ahead of top-tier events: or partially neutralize; implied vol (GVZ/CVOL, Block F) tells you how "expensive" the expected move is.
+4. **Don't place new entries in the release minute**: spreads widen, liquidity is a mirage. Swing traders wait 15–30 minutes post-release (or until the presser finishes) to see where direction converges.
+5. **Two-act FOMC**: statement at 14:00 ET (01:00 WIB during EDT) then presser at 14:30 ET: big reactions often happen during Q&A, don't assume it's over once the rate number prints.
 
 ---
 
-## 7. Yang bisa salah: degradasi, kualitas data, keterbatasan
+## 7. What Can Go Wrong: Degradation, Data Quality, Limitations
 
-### 7.1 Mode degradasi (by design: sumber gray selalu bisa mati, §0.3)
+### 7.1 Degradation Modes (by Design: Gray Sources Can Always Die, §0.3)
 
-| Skenario | Efek | Sistem melakukan |
+| Scenario | Effect | System Action |
 |---|---|---|
-| **TV mati** | Kehilangan jam presis speeches | Kalender tetap FMP ∪ EODHD + kurasi (bunyi persis aturan fallback §11.4; CME masuk union lewat §18.1: praktiknya union tetap 4 sumber) |
-| **CME backdoor mati** | Kehilangan salah satu sumber actual/consensus/jam | Union tinggal 3 sumber + kurasi; jam tetap terjamin utk event terkurasi |
-| **FMP/EODHD mati** | Konsensus lebih tipis | Sumber lain + kurasi; baris tanpa konsensus tidak menghasilkan z (tidak dikarang) |
-| Kurasi kedaluwarsa | Jam event resmi berubah | Update kuartalan; jadwal FOMC di-vendor s/d 2028-01 dan dicek tiap Januari vs federalreserve.gov |
+| **TV dead** | Lose exact speech times | Calendar remains FMP ∪ EODHD + curated (exact wording of §11.4 fallback rule; CME enters union via §18.1: practically the union stays 4 sources) |
+| **CME backdoor dead** | Lose one source of actual/consensus/time | Union drops to 3 sources + curated; times remain guaranteed for curated events |
+| **FMP/EODHD dead** | Thinner consensus | Other sources + curated; rows without consensus do not generate z (never fabricated) |
+| Curated table stale | Official event time changes | Updated quarterly; FOMC schedule vendored through 2028-01 and checked every January vs. federalreserve.gov |
 
-### 7.2 Kualitas data: jebakan yang sudah diantisipasi
+### 7.2 Data Quality: Anticipated Traps
 
-- **Konsensus antar sumber bisa berbeda**: karena itu setiap nilai mencatat `consensus_source`; perubahan konsensus hanya boleh pra-rilis, dan setelahnya ter-log.
-- **Actual direvisi** (ICSA, CPI, payrolls suka revisi): aktual disimpan append-only dengan waktu rilis resmi point-in-time; kejutan selalu dihitung dari rilis pertama yang dilihat pasar, sehingga analisis tidak curang memakai angka revisi masa depan.
-- **Quirk teknis CME**: param `impact` wajib dikirim `null` (string = 403); sumber data kalender lama (cchummer) sudah mati: kalender CME harus lewat rantai filters → dates → events.
-- **Baris "Symposium" 00:00 di TV** = abaikan (kasus Jackson Hole, §3.3).
-- **Libur pasar** (FMP `holidays-by-exchange`): hari libur AS tidak ada rilis 08:30 ET; juga dipakai sebagai alarm utk pengumpul data CME agar tidak salah menilai "bolong".
+- **Consensus can differ across sources**: hence every value records `consensus_source`; consensus updates are only allowed pre-release, and logged thereafter.
+- **Actuals get revised** (ICSA, CPI, payrolls love revisions): actuals are stored append-only with point-in-time official release timestamp; surprises are always computed from the first print the market saw, so analysis never cheats with future revised numbers.
+- **CME technical quirk**: `impact` param must be sent as `null` (string = 403); old calendar data feed (cchummer) is dead: CME calendar must go through the filters → dates → events chain.
+- **"Symposium" 00:00 rows in TV** = ignore (Jackson Hole case, §3.3).
+- **Market holidays** (FMP `holidays-by-exchange`): US holidays have no 08:30 ET releases; also used as an alarm guard for the CME data collector so it doesn't misread holidays as "gaps."
 
-### 7.3 Keterbatasan analitik (yang harus Anda sadari, bukan disembunyikan)
+### 7.3 Analytical Limitations (Which You Must Be Aware Of, Not Hidden)
 
-1. **ESI historis pra-2018 tipis**: data konsensus terbatas; ESI historis periode itu ber-flag `low_conf` (alternatif riset yang tercatat: median survey SPF, §18.4). Backtest jangka panjang tidak boleh bersandar pada ESI muda.
-2. **Indikator kuartalan (n<30 observasi dalam 5 tahun) low_conf permanen**: z-nya ditampilkan dengan peringatan, bukan dipercaya penuh.
-3. **Cap ±4σ** berarti kejutan ekstrem sekelas krisis **diremehkan sedikit** oleh desain (kompromi yang disengaja demi stabilitas σ).
-4. **ESI tidak tahu "kenapa"**: dia hanya mendeteksi pola beat/miss; interpretasi sebab tetap pekerjaan Anda membaca gabungan blok (mis. beat karena energi ≠ beat karena upah: implikasinya beda untuk inflasi & Fed).
-5. **Jam event bisa berubah/dibatalkan** (pidato reschedule, rilis ditunda): presisi jam adalah presisi "jadwal terverifikasi terbaru", bukan janji.
-6. **Speech tanpa angka**: z tidak terdefinisi untuk pidato: radar tetap menampilkannya (impact-nya nyata), tapi ESI tidak memasukkannya.
+1. **Pre-2018 historical ESI is thin**: limited consensus data; historical ESI for that period carries `low_conf` (documented research alternative: SPF survey median, §18.4). Long-term backtests must not lean on young ESI.
+2. **Quarterly indicators (n<30 observations in 5 years) are permanently low_conf**: their z is displayed with a warning, not trusted blindly.
+3. **±4σ cap** means crisis-scale extreme surprises are **slightly understated** by design (deliberate compromise for σ stability).
+4. **ESI doesn't know "why"**: it only detects beat/miss patterns; interpreting the cause remains your job reading across blocks (e.g., beat from energy ≠ beat from wages: different implications for inflation & the Fed).
+5. **Event times can change/be canceled** (rescheduled speeches, delayed releases): time precision means precision of the "latest verified schedule," not a guarantee.
+6. **Speeches have no numbers**: z is undefined for speeches: the radar still shows them (their impact is real), but ESI excludes them.
 
-### 7.4 Pertanyaan untuk menantang desain (latihan berpikir kritis)
+### 7.4 Questions to Challenge the Design (Critical Thinking Exercise)
 
-Parameter blok ini adalah pilihan, bukan hukum alam: layak Anda tanyakan ulang saat kalibrasi (re-kalibrasi kuartalan memang bagian dari proses, spesifikasi model §6.2):
+This block's parameters are choices, not laws of nature: worth questioning during calibration (quarterly re-calibration is part of the process, model specification §6.2):
 
-1. **Kenapa decay 90 hari, bukan 60 atau 120?** 90 hari ≈ satu kuartal: asumsinya pasar "membukukan" satu kuartal data lalu reset. Kalau gaya trading Anda lebih pendek, ESI bisa terasa lambat; itulah kenapa z per-event tetap ditampilkan, bukan hanya agregat.
-2. **Kenapa σ window 5 tahun?** Kompromi klasik: cukup panjang untuk stabil, cukup pendek untuk mengikuti perubahan rezim survei. Terlalu panjang → σ membawa era yang sudah tidak relevan; terlalu pendek → z melompat-lompat.
-3. **Kenapa ESI tidak diberi bobot di regime score?** Lihat §4.3: risiko double-counting dengan blok D. Kalau suatu saat terbukti ESI memimpin (leading) regime, ini kandidat revisi desain yang sah.
-4. **Kenapa winsorize di ±4, bukan ±3 atau ±5?** Semakin ketat cap, semakin "diredam" kejutan krisis; semakin longgar, semakin mudah satu event menggembungkan σ. Ini parameter yang bisa diuji ulang dengan data sendiri begitu historis terkumpul.
+1. **Why 90-day decay instead of 60 or 120?** 90 days ≈ one quarter: assuming the market "closes the books" on a quarter of data and resets. If your trading style is shorter, ESI can feel sluggish; that's why per-event z is still shown, not just the aggregate.
+2. **Why a 5-year σ window?** Classic trade-off: long enough to be stable, short enough to track survey regime shifts. Too long → σ drags in irrelevant eras; too short → z jumps around.
+3. **Why isn't ESI weighted in the regime score?** See §4.3: risk of double-counting with Block D. If ESI ever proves to lead the regime, it's a valid candidate for design revision.
+4. **Why winsorize at ±4 instead of ±3 or ±5?** Tighter cap dampens crisis shocks more; looser cap lets a single event inflate σ more easily. This parameter can be re-tested on our own data once history accumulates.
 
 ---
 
-> **Bacaan terkait**: panduan Blok A (ke mana surprise CPI mengalir: FedWatch & yield) · panduan Blok B (kanal utama gold) · panduan Blok D (konsumen z PMI: level+surprise) · panduan Blok F (sizing di sekitar event dengan vol implisit).
-> Rantai angka bisa ditelusuri sendiri: `ΦARK WATCH explore series CAL:ESI --trace` (saat build selesai): dari baris brief sampai raw fetch log.
+> **Related reading**: Block A guide (where CPI surprises flow: FedWatch & yields) · Block B guide (gold's main channel) · Block D guide (consumer of PMI z: level+surprise) · Block F guide (sizing around events with implied vol).
+> Any number's chain can be traced via the command interface exploration tool (`explore series CAL:ESI --trace` once build is complete): from the brief line down to the raw fetch log.

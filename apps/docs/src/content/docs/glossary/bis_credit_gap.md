@@ -15,9 +15,9 @@ Deviation of US private non-financial credit-to-GDP from its one-sided long-run 
 
 ## Formula & Specification
 
-```text
-Credit_Gap_t = (Private_Credit / GDP)_t − Trend_HP(λ=400,000)_t (pp) · Basel III Alarm ≥ +10 pp
-```
+$$
+Credit\_Gap_t = (Private\_Credit / GDP)_t - Trend\_HP(\lambda =400,000)_t (pp) \quad \cdot \quad Basel III Alarm \ge  +10 pp
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Gaps above +10 pp flag systemic leverage fragility; negative gaps indicate the a
 
 - Drehmann, Borio & Tsatsaronis (2011, BIS Working Paper No. 355)
 - BIS Credit-to-GDP Gaps Official Statistics (WS_CREDIT_GAP)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

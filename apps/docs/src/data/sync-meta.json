@@ -1,5 +1,5 @@
 {
-  "synced_at_utc": "2026-12-03T17:15:42.203Z",
+  "synced_at_utc": "2026-12-03T19:38:59.427Z",
   "research_decisions_updated_at": "2026-12-02",
   "calibration_audit_date": "2026-12-02",
   "counts": {
@@ -53,6 +53,19 @@
     "id": {
       "home": "/id/",
       "glass_box": "/id/start-here/glass-box/",
+      "explained": [
+        "/id/start-here/explained/00-overview/",
+        "/id/start-here/explained/01-block-a-policy-rates-dollar/",
+        "/id/start-here/explained/02-block-b-real-yield/",
+        "/id/start-here/explained/03-block-c-inflation/",
+        "/id/start-here/explained/04-block-d-growth/",
+        "/id/start-here/explained/05-block-e-liquidity-fiscal/",
+        "/id/start-here/explained/06-block-f-stress-vol-sentiment/",
+        "/id/start-here/explained/07-block-g-positioning-cot/",
+        "/id/start-here/explained/08-block-h-flows/",
+        "/id/start-here/explained/09-block-i-calendar-surprise/",
+        "/id/start-here/explained/12-market-intraday-foundation/"
+      ],
       "master_compass": "/id/models/master-compass/",
       "impact_matrix": "/id/models/impact-matrix/",
       "daily_pulse_shapley": "/id/models/daily-pulse-shapley/",
@@ -60,6 +73,12 @@
       "parameters": "/id/models/parameters/",
       "backtest_protocol": "/id/backtest/protocol/",
       "backtest_results": "/id/backtest/results/",
+      "pit_studies": [
+        "/id/backtest/studies/rq01a-fx-long-history/",
+        "/id/backtest/studies/rq02-rq03-metals-crypto/",
+        "/id/backtest/studies/rq04-ym1-cyclical/",
+        "/id/backtest/studies/rq05-hmm-regime/"
+      ],
       "glossary_index": "/id/glossary/",
       "glossary_pattern": "/id/glossary/<key>/",
       "decisions": "/id/governance/decisions/",

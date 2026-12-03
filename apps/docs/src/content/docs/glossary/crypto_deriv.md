@@ -15,9 +15,9 @@ Perpetual futures leverage telemetry: annualized Funding Rate, Perp-Spot Basis, 
 
 ## Formula & Specification
 
-```text
-Funding_Ann = Funding_8h × 3 × 365 · Basis = (Perp − Spot) / Spot
-```
+$$
+Funding\_Ann = Funding\_8h \times  3 \times  365 \quad \cdot \quad Basis = (Perp - Spot) / Spot
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,10 @@ Elevated funding + rising OI raises flush risk; forced long liquidations paired 
 ## References
 
 - Ackerer, Hugonnier & Jermann (2024): Perpetual Futures Pricing
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 
 ---
 

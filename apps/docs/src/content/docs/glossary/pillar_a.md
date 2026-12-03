@@ -15,9 +15,9 @@ Measures how restrictive real Fed policy is relative to the natural rate (r*), m
 
 ## Formula & Specification
 
-```text
-0.45·−z((DFF − EXPINF_1Y) − HLW_RSTAR, 1260d) + 0.35·−z(Δ60d(DGS2), 1260d) + 0.20·z(T10Y3M, 1260d)
-```
+$$
+0.45\cdot -z((DFF - EXPINF\_1Y) - HLW\_RSTAR, 1260d) + 0.35\cdot -z(\Delta 60d(DGS2), 1260d) + 0.20\cdot z(T10Y3M, 1260d)
+$$
 
 ## Analytical Foundation
 
@@ -32,6 +32,11 @@ Restrictive (r − r*) gaps and spiking 2Y yields pressure duration equities, go
 - Holston, Laubach & Williams (2017; 2023, NY Fed Staff Report No. 1063)
 - Engstrom & Sharpe (2019, FAJ 75(4); 2022 FEDS Notes)
 - Estrella & Mishkin (1998, Review of Economics and Statistics)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_b`](/glossary/pillar_b/) · [`pillar_c`](/glossary/pillar_c/)
 
 ---
 

@@ -15,9 +15,9 @@ Exact attribution of daily asset return variance explained by contemporaneous (D
 
 ## Formula & Specification
 
-```text
-φ_i = Σ_{S⊆F\{i}} [|S|!(K−|S|−1)!/K!] · (R²_w(S∪{i}) − R²_w(S)) · Σφ_i = R²_total · w_t = 0.5^{(T−1−t)/18}
-```
+$$
+\phi _i = \Sigma _{S\subseteq F\setminus \{i}} [|S|!(K-|S|-1)!/K!] \quad \cdot \quad (R^2\_w(S\cup {i}) - R^2\_w(S)) \quad \cdot \quad \Sigma \phi _i = R^2\_total \quad \cdot \quad w_t = 0.5^{(T-1-t)/18}
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Identifies which macro factors are actively driving an asset today (attribution,
 
 - Shapley (1953), Contributions to the Theory of Games
 - Lindeman, Merenda & Gold (1980), Introduction to Bivariate and Multivariate Analysis
+
+## Related Models & Terms
+
+- **Model Specification**: [Layers 1B & 2B: Daily Pulse & Shapley R²](/models/daily-pulse-shapley/)
+- **Related Glossary Terms**: [`fast_daily_bias`](/glossary/fast_daily_bias/) · [`morning_digest`](/glossary/morning_digest/)
 
 ---
 

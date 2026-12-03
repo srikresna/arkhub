@@ -15,9 +15,9 @@ Indeks stres menyeluruh pasar obligasi korporasi AS (skala 0 s.d. 1) yang mengga
 
 ## Formula & Spesifikasi
 
-```text
-CMDI ∈ [0, 1] · Pilar F: 35% × −z(EODHD:CMDI, 520w / 10y)
-```
+$$
+CMDI \in  [0, 1] \quad \cdot \quad Pillar F: 35\% \times  -z(EODHD:CMDI, 520w / 10y)
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,11 @@ CMDI rendah (< 0.25) menunjukkan pipa pembiayaan korporasi lancar; lonjakan mene
 ## Referensi
 
 - Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

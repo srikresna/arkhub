@@ -15,9 +15,9 @@ Empat sinyal institusional dari kurva par US Treasury penuh (1M–30Y): Curvatur
 
 ## Formula & Spesifikasi
 
-```text
-2s5s10s = 2×5Y − (2Y + 10Y) · FrontEnd = 1Y − 3M & 6M − 3M · BillKink = 3M − 1M · Kink20Y = 20Y − 0.5×(10Y + 30Y)
-```
+$$
+2s5s10s = 2\times 5Y - (2Y + 10Y) \quad \cdot \quad FrontEnd = 1Y - 3M \& 6M - 3M \quad \cdot \quad BillKink = 3M - 1M \quad \cdot \quad Kink20Y = 20Y - 0.5\times (10Y + 30Y)
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Litterman & Scheinkman (1991, Journal of Fixed Income) membuktikan >98% variasi 
 
 - Litterman & Scheinkman (1991, Journal of Fixed Income: Common Factors Affecting Bond Returns)
 - Engstrom & Sharpe (2019, FAJ 75(4): Near-Term Forward Yield Spread)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

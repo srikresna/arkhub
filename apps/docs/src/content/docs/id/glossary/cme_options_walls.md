@@ -15,9 +15,9 @@ Peta konsentrasi Open Interest kontrak opsi CME per harga strike (Call Wall, Put
 
 ## Formula & Spesifikasi
 
-```text
-PCR = Put_OI / Call_OI · MaxPain = argmin_K [Σ Call_OI·max(0, K−S) + Σ Put_OI·max(0, S−K)]
-```
+$$
+PCR = Put\_OI / Call\_OI \quad \cdot \quad MaxPain = argmin\_K [\Sigma  Call\_OI\cdot max(0, K-S) + \Sigma  Put\_OI\cdot max(0, S-K)]
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Call Wall menjadi zona pasokan/resisten alami dan Put Wall menjadi zona bantalan
 
 - CME Group Options Settlements & Clearing OI Framework
 - Ni, Pearson & Poteshman (2005, JFE: Stock Price Clustering on Option Expiration Dates)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Istilah Glosarium Terkait**: [`futures_flow`](/id/glossary/futures_flow/) · [`cvol_surface`](/id/glossary/cvol_surface/)
 
 ---
 

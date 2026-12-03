@@ -15,9 +15,9 @@ Suku bunga overnight (REPO-DVP_AR_OO-P) dan total volume harian (REPO-DVP_TV_TOT
 
 ## Formula & Spesifikasi
 
-```text
-OFR_DVP_Spread_bp = (OFR:REPO_DVP_RATE − FRED:IORB) × 100 · Volume = OFR:REPO_DVP_VOL / 10^9 ($B)
-```
+$$
+OFR\_DVP_Spread\_bp = (OFR:REPO\_DVP_RATE - FRED:IORB) \times  100 \quad \cdot \quad Volume = OFR:REPO\_DVP_VOL / 10^9 (\$1)
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,11 @@ Melebarnya OFR DVP − IORB ≥ +12 bp menandakan tekanan neraca dealer dan risi
 ## Referensi
 
 - Office of Financial Research (OFR) Short-Term Funding Monitor (data.financialresearch.gov)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Lapis 1B & 2B: Daily Pulse & Shapley R²](/id/models/daily-pulse-shapley/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

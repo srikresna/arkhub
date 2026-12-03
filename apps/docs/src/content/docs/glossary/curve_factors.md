@@ -15,9 +15,9 @@ Four institutional fixed-income signals extracted from the full US Treasury Par 
 
 ## Formula & Specification
 
-```text
-2s5s10s = 2×5Y − (2Y + 10Y) · FrontEnd = 1Y − 3M & 6M − 3M · BillKink = 3M − 1M · Kink20Y = 20Y − 0.5×(10Y + 30Y)
-```
+$$
+2s5s10s = 2\times 5Y - (2Y + 10Y) \quad \cdot \quad FrontEnd = 1Y - 3M \& 6M - 3M \quad \cdot \quad BillKink = 3M - 1M \quad \cdot \quad Kink20Y = 20Y - 0.5\times (10Y + 30Y)
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Deeply negative 1Y−3M (≤ −25bp) signals market-priced Fed cuts (gold/durat
 
 - Litterman & Scheinkman (1991, Journal of Fixed Income: Common Factors Affecting Bond Returns)
 - Engstrom & Sharpe (2019, FAJ 75(4): Near-Term Forward Yield Spread)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

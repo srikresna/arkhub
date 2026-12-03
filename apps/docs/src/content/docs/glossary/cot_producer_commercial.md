@@ -15,9 +15,9 @@ Miners, refiners, and physical commodity merchants hedging inventory in CFTC Dis
 
 ## Formula & Specification
 
-```text
-Commercial Net % OI = (Prod_Long − Prod_Short) / OI
-```
+$$
+Commercial Net \% OI = (Prod\_Long - Prod\_Short) / OI
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ Extreme commercial positioning frequently marks durable medium-term turning zone
 ## References
 
 - Kang, Rouwenhorst & Tang (2020, Journal of Finance): A Tale of Two Premiums
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`cot_asset_manager`](/glossary/cot_asset_manager/) · [`cot_leveraged_funds`](/glossary/cot_leveraged_funds/) · [`cot_managed_money`](/glossary/cot_managed_money/) · [`cot_swap_dealer`](/glossary/cot_swap_dealer/)
 
 ---
 

@@ -105,7 +105,7 @@ description: "Auditable record of active model, data-policy, and analytical meth
 
 **Verification Evidence:** 52,835 first-print observations active in PIT backtest engine.
 
-### D-026: Deterministic Multi-Source Price Deduplication (clean instrument price history)
+### D-026: Deterministic Multi-Source Price Deduplication (deduplicated price series)
 
 - **Date**: `2026-09-27` · **Category**: `DATA_POLICY` · **Status**: `FIXED`
 
@@ -113,7 +113,7 @@ description: "Auditable record of active model, data-policy, and analytical meth
 
 **Rationale:** Prevents duplicate daily return counts while preserving cross-validation and failover across vendors.
 
-**Verification Evidence:** Enforced across IMPACT Matrix model, PIT backtest framework, and clean instrument price history view.
+**Verification Evidence:** Enforced across IMPACT Matrix model, PIT backtest framework, and deduplicated price series view.
 
 ### D-023: Telegram Daily Brief Delivery Paused (Data-First & Terminal-First)
 
@@ -129,7 +129,7 @@ description: "Auditable record of active model, data-policy, and analytical meth
 
 - **Date**: `2026-10-27` · **Category**: `DATA_POLICY` · **Status**: `FIXED`
 
-**Summary:** Codified that historical observations, instrument price history, events, computed signals, and market news intelligence are permanently append-only, whereas high-churn payload tables (GDELT, raw market_news, source freshness audit log, orderbook) rotate with optional compressed historical archive cold archiving.
+**Summary:** Codified that historical observations, daily price archive, events, computed signals, and market news intelligence are permanently append-only, whereas high-churn payload tables (GDELT, raw market_news, source freshness audit log, orderbook) rotate with optional compressed historical archive cold archiving.
 
 **Rationale:** Guarantees 100% permanent analytical auditability while preventing tens of millions of raw payload rows from exhausting disk capacity.
 

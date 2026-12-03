@@ -15,9 +15,9 @@ Selisih imbal hasil obligasi pemerintah tenor 2 tahun antara Amerika Serikat (FR
 
 ## Formula & Spesifikasi
 
-```text
-Spread_2Y (bp) = (US_2Y − Foreign_2Y) × 100 · Δ20d_bp menangkap repricing ekspektasi bank sentral
-```
+$$
+Spread\_2Y (bp) = (US\_2Y - Foreign\_2Y) \times  100 \quad \cdot \quad \Delta 20d\_bp captures central-bank policy repricing
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Melebarnya US−DE 2Y menekan EURUSD; melebarnya US−JP 2Y mendorong USDJPY nai
 
 - Clarida & Waldman (2008) Exchange Rates & Policy Expectations
 - ECB Yield Curve, Japan MOF JGB & Bank of England GLC Official Curves
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

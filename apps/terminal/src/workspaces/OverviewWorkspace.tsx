@@ -5,6 +5,7 @@ import {
   CalendarBlank,
   Clock,
   Database,
+  Info,
   Pulse,
   ShieldWarning,
   TrendDown,
@@ -23,6 +24,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 function MiniSparkline({
   points,
@@ -93,7 +95,14 @@ export function OverviewWorkspace() {
   const liveMacro = computeData?.macro ?? null
 
   const canonicalRegime = (macroQuery.data?.regime ?? impactQuery.data?.regime ?? null) as {
-    readonly regime?: { readonly value?: number; readonly state?: string; readonly ts?: string }
+    readonly regime?: {
+      readonly value?: number
+      readonly state?: string
+      readonly ts?: string
+      readonly delta_20d?: number | null
+      readonly delta_5d?: number | null
+      readonly prior_value?: number | null
+    }
     readonly quadrant?: { readonly current?: string }
   } | null
 
@@ -112,6 +121,51 @@ export function OverviewWorkspace() {
         impactQuery.data?.impact?.macro_backdrop?.quadrant ??
         liveMacro?.quadrant ??
         null)
+
+  const regimeDelta = useMemo(() => {
+    if (modified && liveMacro && activeRegimeScore !== null) {
+      const base =
+        typeof canonicalRegime?.regime?.value === "number"
+          ? canonicalRegime.regime.value
+          : liveMacro.ghostBaseline.regimeScore
+      return Number((activeRegimeScore - base).toFixed(2))
+    }
+    if (typeof canonicalRegime?.regime?.delta_20d === "number") {
+      return Number(canonicalRegime.regime.delta_20d.toFixed(2))
+    }
+    if (typeof canonicalRegime?.regime?.delta_5d === "number") {
+      return Number(canonicalRegime.regime.delta_5d.toFixed(2))
+    }
+    if (
+      typeof canonicalRegime?.regime?.value === "number" &&
+      typeof canonicalRegime?.regime?.prior_value === "number"
+    ) {
+      return Number((canonicalRegime.regime.value - canonicalRegime.regime.prior_value).toFixed(2))
+    }
+    if (liveMacro && typeof activeRegimeScore === "number") {
+      return Number((activeRegimeScore - liveMacro.ghostBaseline.regimeScore).toFixed(2))
+    }
+    const bundles = macroQuery.data?.seriesBundles
+    if (bundles && activeRegimeScore !== null) {
+      const dfii10 = bundles["FRED:DFII10"]?.points ?? []
+      const hyOas = bundles["FRED:BAMLH0A0HYM2"]?.points ?? []
+      const dxy = bundles["FRED:DTWEXBGS"]?.points ?? []
+      let momentum = 0
+      let count = 0
+      for (const pts of [dfii10, hyOas, dxy]) {
+        if (pts.length >= 21) {
+          const last = pts[pts.length - 1][1]
+          const prev = pts[pts.length - 21][1]
+          if (Math.abs(prev) > 1e-6) {
+            momentum += -(last - prev) / Math.max(0.25, Math.abs(prev))
+            count += 1
+          }
+        }
+      }
+      if (count > 0) return Number((momentum / count).toFixed(2))
+    }
+    return null
+  }, [modified, liveMacro, activeRegimeScore, canonicalRegime, macroQuery.data?.seriesBundles])
 
   const heroKpis = useMemo(() => {
     const bundles = macroQuery.data?.seriesBundles
@@ -148,7 +202,9 @@ export function OverviewWorkspace() {
         asOf: dfii10.length > 0 ? dfii10[dfii10.length - 1][0] : null,
         points: dfii10,
         targetPage: "macro_curve" as PageId,
-        seriesId: "FRED:DFII10"
+        seriesId: "FRED:DFII10",
+        tooltipId: "Bunga riil obligasi AS 10Y setelah dikurangi inflasi. Jika naik, biaya uang mahal dan menekan emas serta saham teknologi.",
+        tooltipEn: "10Y US real yield after inflation. Rising TIPS tightens financial conditions and pressures gold & growth stocks."
       },
       {
         id: "FRED:DTWEXBGS",
@@ -164,7 +220,9 @@ export function OverviewWorkspace() {
         asOf: dxy.length > 0 ? dxy[dxy.length - 1][0] : null,
         points: dxy,
         targetPage: "risk_vol" as PageId,
-        seriesId: "FRED:DTWEXBGS"
+        seriesId: "FRED:DTWEXBGS",
+        tooltipId: "Kekuatan dolar AS terhadap mata uang mitra dagang utama. Dolar menguat cenderung menekan komoditas & kripto.",
+        tooltipEn: "Trade-weighted US dollar strength. A stronger dollar generally tightens global liquidity and weighs on commodities & crypto."
       },
       {
         id: "NET_LIQUIDITY",
@@ -181,7 +239,9 @@ export function OverviewWorkspace() {
         asOf: liqHistory.length > 0 ? liqHistory[liqHistory.length - 1][0] : null,
         points: liqHistory,
         targetPage: "liq_global" as PageId,
-        seriesId: "FRED:WALCL"
+        seriesId: "FRED:WALCL",
+        tooltipId: "Uang bersih The Fed yang beredar (WALCL − TGA − ON RRP). Naik berarti bahan bakar likuiditas untuk aset risiko bertambah.",
+        tooltipEn: "Net dollar liquidity circulating from the Fed (WALCL − TGA − ON RRP). Rising liquidity supports risk assets."
       },
       {
         id: "FRED:BAMLH0A0HYM2",
@@ -198,7 +258,9 @@ export function OverviewWorkspace() {
         asOf: hyOas.length > 0 ? hyOas[hyOas.length - 1][0] : null,
         points: hyOas,
         targetPage: "risk_credit" as PageId,
-        seriesId: "FRED:BAMLH0A0HYM2"
+        seriesId: "FRED:BAMLH0A0HYM2",
+        tooltipId: "Selisih bunga obligasi korporasi berisiko tinggi vs US Treasury. Melebar cepat (>5%) menandakan stres kredit dan risk-off.",
+        tooltipEn: "Extra yield demanded for high-yield corporate debt over US Treasuries. Rapid widening (>5%) signals credit stress and risk-off."
       }
     ]
   }, [macroQuery.data?.seriesBundles, macroQuery.data?.liquidity, impactQuery.data?.impact])
@@ -242,6 +304,34 @@ export function OverviewWorkspace() {
     null
 
   const isLoading = impactQuery.isPending && macroQuery.isPending
+  const isError = impactQuery.isError && macroQuery.isError
+
+  if (isError) {
+    return (
+      <Card className="flex flex-wrap items-center justify-between gap-3 border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/25 p-5 text-xs">
+        <div className="space-y-1">
+          <div className="font-semibold text-[var(--semantic-loss)]">
+            {isId ? "Gagal memuat ringkasan makro & 14 aset" : "Failed to load macro & 14-asset overview"}
+          </div>
+          <div className="text-[var(--ink-secondary)]">
+            {isId
+              ? "Periksa koneksi API terminal lalu coba muat ulang."
+              : "Check terminal API connectivity and retry."}
+          </div>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            void impactQuery.refetch()
+            void macroQuery.refetch()
+          }}
+        >
+          {isId ? "Coba lagi" : "Retry"}
+        </Button>
+      </Card>
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -259,29 +349,46 @@ export function OverviewWorkspace() {
           <Skeleton className="h-32" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {heroKpis.map((kpi) => (
-            <Card
-              key={kpi.id}
-              className="group p-3.5 transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:border-[var(--accent-phi)]"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => openCatalogSeries(kpi.seriesId)}
-                  className="font-mono-num cursor-pointer text-left text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase transition-colors hover:text-foreground"
-                >
-                  {kpi.label}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPage(kpi.targetPage)}
-                  className="font-mono-num inline-flex cursor-pointer items-center gap-0.5 text-[10px] text-[var(--accent-phi)] hover:underline"
-                >
-                  <span>{isId ? "Detail" : "Open"}</span>
-                  <ArrowRight size={10} aria-hidden="true" />
-                </button>
-              </div>
+        <TooltipProvider>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {heroKpis.map((kpi) => (
+              <Card
+                key={kpi.id}
+                className="group p-3.5 transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:border-[var(--accent-phi)]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openCatalogSeries(kpi.seriesId)}
+                      className="font-mono-num cursor-pointer truncate text-left text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase transition-colors hover:text-foreground"
+                    >
+                      {kpi.label}
+                    </button>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={isId ? `Penjelasan ${kpi.label}` : `Explain ${kpi.label}`}
+                          className="inline-flex size-4 shrink-0 cursor-help items-center justify-center rounded-full text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                        >
+                          <Info size={11} />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {isId ? kpi.tooltipId : kpi.tooltipEn}
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPage(kpi.targetPage)}
+                    className="font-mono-num inline-flex shrink-0 cursor-pointer items-center gap-0.5 text-[10px] text-[var(--accent-phi)] hover:underline"
+                  >
+                    <span>{isId ? "Detail" : "Open"}</span>
+                    <ArrowRight size={10} aria-hidden="true" />
+                  </button>
+                </div>
               <button
                 type="button"
                 onClick={() => openCatalogSeries(kpi.seriesId)}
@@ -308,7 +415,8 @@ export function OverviewWorkspace() {
               </button>
             </Card>
           ))}
-        </div>
+          </div>
+        </TooltipProvider>
       )}
 
       <LiveVerdictBanner
@@ -324,7 +432,7 @@ export function OverviewWorkspace() {
           unit: "score",
           asOf: canonicalRegime?.regime?.ts ?? null,
           freq: "D",
-          delta: null,
+          delta: regimeDelta,
           deltaWindowLabel: `${calcParams.deltaLookbackDays}${isId ? "h" : "d"}`,
           state: activeRegimeState,
           extra: {
@@ -591,7 +699,7 @@ export function OverviewWorkspace() {
               </strong>
             </span>
             <a
-              href={buildWikiUrl("/start-here/glass-box/")}
+              href={buildWikiUrl("/start-here/glass-box/", locale)}
               target="_blank"
               rel="noreferrer"
               className="text-[var(--accent-phi)] hover:underline"
@@ -602,7 +710,7 @@ export function OverviewWorkspace() {
         </Card>
       </div>
 
-      {digest && (digest.aligned_assets.length > 0 || digest.divergent_assets.length > 0) && (
+      {digest && digest.aligned_assets.length > 0 && (
         <Card className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
@@ -627,6 +735,26 @@ export function OverviewWorkspace() {
                 </button>
               )
             })}
+          </div>
+        </Card>
+      )}
+
+      {digest && digest.divergent_assets.length > 0 && (
+        <Card className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+              {isId ? "Divergen 20D vs 1–5D:" : "Divergent 20D vs 1–5D:"}
+            </span>
+            {digest.divergent_assets.slice(0, 6).map((a) => (
+              <button
+                key={a.symbol}
+                type="button"
+                onClick={() => openAssetDeepDive(a.symbol)}
+                className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)]/50 px-2 py-0.5 text-[11px] text-[var(--semantic-warn)]"
+              >
+                <span>{a.symbol}</span>
+              </button>
+            ))}
           </div>
         </Card>
       )}

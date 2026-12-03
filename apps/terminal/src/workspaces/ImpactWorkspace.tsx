@@ -12,6 +12,7 @@ import {
 } from "@phosphor-icons/react"
 import {
   isModifiedFromDefault,
+  WATCH_GLOSSARY,
   WATCH_PRESETS,
   type RecomputedAssetImpact
 } from "@phark/shared"
@@ -19,7 +20,7 @@ import { useTerminal } from "@/context/TerminalContext"
 import { useWatchCompute } from "@/hooks/useWatchCompute"
 import { watchApi, type AssetImpactItem } from "@/lib/api"
 import { formatNumber, formatPrice, formatSigned } from "@/lib/format"
-import { ASSET_GROUPS_ORDER, buildWikiUrl } from "@/lib/navigation"
+import { ASSET_GROUPS_ORDER, buildWikiUrl, findNavItem, type PageId } from "@/lib/navigation"
 import { isDeltaFavorable } from "@/lib/seriesPolarity"
 import { cn } from "@/lib/utils"
 import { PresetControlBar } from "@/components/PresetControlBar"
@@ -95,12 +96,49 @@ function verdictVariant(verdict: AssetImpactItem["verdict"]): "profit" | "loss" 
   return "warn"
 }
 
+function resolveDriverPage(
+  linkWorkspace: string | null | undefined,
+  linkSeries: string | null | undefined,
+  domain: string
+): PageId | null {
+  const sid = (linkSeries ?? "").toUpperCase()
+  if (sid.includes("DFII") || sid.includes("T10Y") || sid.includes("ACMTP")) return "macro_curve"
+  if (sid.includes("DGS2") || sid.includes("DFF") || sid.includes("FEDWATCH")) return "macro_rates"
+  if (sid.includes("CPI") || sid.includes("PCE") || sid.includes("GSCPI") || sid.includes("COPPER")) return "macro_inflation"
+  if (sid.includes("ICSA") || sid.includes("CFNAI") || sid.includes("SAHM") || sid.includes("UNRATE")) return "macro_growth"
+  if (sid.includes("WALCL") || sid.includes("WRESBAL") || sid.includes("RRP") || sid.includes("NET_LIQ")) return "liq_global"
+  if (sid.includes("SOFR") || sid.includes("IORB") || sid.includes("ANFCI") || sid.includes("SRF")) return "liq_plumbing"
+  if (sid.includes("TGA") || sid.includes("DEBT") || sid.includes("AUCTION")) return "liq_fiscal"
+  if (sid.includes("BAML") || sid.includes("OAS") || sid.includes("CMDI") || sid.includes("EBP")) return "risk_credit"
+  if (sid.includes("VIX") || sid.includes("MOVE") || sid.includes("SKEW") || sid.includes("GPRD") || sid.includes("DTWEX")) return "risk_vol"
+  if (sid.includes("COT")) return "flow_cot"
+  if (sid.includes("CME") || sid.includes("CVOL")) return "flow_cme"
+  if (sid.includes("ETF") || sid.includes("PBOC") || sid.includes("LBMA") || sid.includes("LME")) return "flow_etf"
+  if (sid.includes("FINRA") || sid.includes("BREADTH") || sid.includes("INSIDER")) return "flow_equity"
+  if (sid.includes("OKX") || sid.includes("FUNDING") || sid.includes("CRYPTO")) return "flow_crypto"
+
+  const dom = domain.toLowerCase()
+  if (dom === "cot") return "flow_cot"
+  if (dom === "futures_flow" || dom === "cme") return "flow_cme"
+  if (dom === "etf_flows" || dom === "sovereign") return "flow_etf"
+  if (dom === "finra" || dom === "insider" || dom === "breadth") return "flow_equity"
+  if (dom === "crypto_deriv") return "flow_crypto"
+  if (dom === "calendar") return "events_calendar"
+  if (dom === "news") return "events_news"
+
+  const ws = (linkWorkspace ?? "").toUpperCase()
+  if (ws === "MACRO") return "macro_compass"
+  if (ws === "FLOW") return "flow_cot"
+  if (ws === "INTEL") return "events_news"
+  return null
+}
+
 export function ImpactWorkspace() {
   const {
     locale,
     activeSymbol,
     setActiveSymbol,
-    setWorkspace,
+    setPage,
     openGlossary,
     openSeriesProvenance,
     calcParams,
@@ -286,6 +324,16 @@ export function ImpactWorkspace() {
     updateCalcParams({ disabledDrivers: Array.from(set) })
   }
 
+  const setDriverWeight = (driverId: string, weight: number, baseWeight: number) => {
+    const next = { ...calcParams.driverWeightOverrides }
+    if (weight === baseWeight) {
+      delete next[driverId]
+    } else {
+      next[driverId] = weight
+    }
+    updateCalcParams({ driverWeightOverrides: next })
+  }
+
   const visiblePickerAssets = useMemo(
     () =>
       groupFilter === "ALL"
@@ -300,6 +348,26 @@ export function ImpactWorkspace() {
         <Skeleton className="h-12" />
         <Skeleton className="h-96" />
       </div>
+    )
+  }
+
+  if (impactQuery.isError) {
+    return (
+      <Card className="flex flex-wrap items-center justify-between gap-3 border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/25 p-5 text-xs">
+        <div className="space-y-1">
+          <div className="font-semibold text-[var(--semantic-loss)]">
+            {isId ? "Gagal memuat data 14 aset" : "Failed to load 14-asset impact data"}
+          </div>
+          <div className="text-[var(--ink-secondary)]">
+            {isId
+              ? "Periksa koneksi API terminal lalu coba muat ulang."
+              : "Check terminal API connectivity and retry."}
+          </div>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => void impactQuery.refetch()}>
+          {isId ? "Coba lagi" : "Retry"}
+        </Button>
+      </Card>
     )
   }
 
@@ -413,7 +481,7 @@ export function ImpactWorkspace() {
           label: `${recomputed.verdict} (${formatSigned(recomputed.score, 0)})`,
           variant: verdictVariant(recomputed.verdict)
         }}
-        wikiHref={buildWikiUrl("/models/impact-matrix/")}
+        wikiHref={buildWikiUrl("/models/impact-matrix/", locale)}
         height={320}
       />
 
@@ -481,17 +549,29 @@ export function ImpactWorkspace() {
                       : "Crypto PIT Risk Gate (RQ-03 · 40% Target Vol)"}
                   </span>
                 </div>
-                <Badge
-                  variant={
-                    selectedAsset.crypto_risk_context.veto_active
-                      ? "loss"
-                      : selectedAsset.crypto_risk_context.posture === "LONG_VOL_SCALED"
-                        ? "profit"
-                        : "warn"
-                  }
-                >
-                  {selectedAsset.crypto_risk_context.posture}
-                </Badge>
+                <div className="flex items-center gap-1.5">
+                  <Badge
+                    variant={
+                      selectedAsset.crypto_risk_context.veto_active
+                        ? "loss"
+                        : selectedAsset.crypto_risk_context.posture === "LONG_VOL_SCALED"
+                          ? "profit"
+                          : "warn"
+                    }
+                  >
+                    {selectedAsset.crypto_risk_context.posture}
+                  </Badge>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openGlossary(WATCH_GLOSSARY.crypto_risk_gate ? "crypto_risk_gate" : "pillar_f")
+                    }
+                    className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-secondary hover:text-[var(--accent-phi)]"
+                    aria-label="Glossary Crypto PIT Risk Gate (RQ-03)"
+                  >
+                    <BookOpen size={12} />
+                  </button>
+                </div>
               </div>
               <p className="text-[var(--ink-secondary)]">
                 {isId
@@ -563,6 +643,20 @@ export function ImpactWorkspace() {
                       : "BASELINE"}
                   </Badge>
                   <Badge variant="outline">{selectedAsset.metals_regime_context.quadrant}</Badge>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openGlossary(
+                        WATCH_GLOSSARY.metals_defensive_overlay
+                          ? "metals_defensive_overlay"
+                          : "dalio_quadrant"
+                      )
+                    }
+                    className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-secondary hover:text-[var(--accent-phi)]"
+                    aria-label="Glossary Metals Defensive Regime Overlay (RQ-02)"
+                  >
+                    <BookOpen size={12} />
+                  </button>
                 </div>
               </div>
               <p className="text-[var(--ink-secondary)]">
@@ -698,7 +792,7 @@ export function ImpactWorkspace() {
             : `Macro & Flow Driver Breakdown (${recomputed.drivers.length} Factors · Simulation Toggles)`
         }
         badge={`▲${posDrivers.length} · ▼${negDrivers.length}`}
-        wikiHref={buildWikiUrl("/models/impact-matrix/")}
+        wikiHref={buildWikiUrl("/models/impact-matrix/", locale)}
         isId={isId}
         defaultOpen
       >
@@ -709,42 +803,62 @@ export function ImpactWorkspace() {
                 <TrendUp size={14} />
                 <span>{isId ? "Tailwinds (Positif)" : "Tailwinds (Positive)"} ({posDrivers.length})</span>
               </div>
-              {posDrivers.map((d) => (
-                <div
-                  key={d.id}
-                  className="space-y-1 rounded-[5px] border border-[var(--semantic-profit)]/25 bg-[var(--semantic-profit-soft)]/50 p-2.5 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-foreground">{d.label}</span>
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant="profit">{d.domain}</Badge>
-                      <Switch
-                        checked={!d.disabled}
-                        onCheckedChange={() => toggleDriverDisabled(d.id)}
-                        aria-label={`Toggle ${d.label}`}
+              {posDrivers.map((d) => {
+                const targetPage = resolveDriverPage(d.linkWorkspace, d.linkSeries, d.domain)
+                const sliderMax = Math.max(30, d.baseWeight * 2)
+                return (
+                  <div
+                    key={d.id}
+                    className="space-y-1.5 rounded-[5px] border border-[var(--semantic-profit)]/25 bg-[var(--semantic-profit-soft)]/50 p-2.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground">{d.label}</span>
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant="profit">{d.domain}</Badge>
+                        <Switch
+                          checked={!d.disabled}
+                          onCheckedChange={() => toggleDriverDisabled(d.id)}
+                          aria-label={`Toggle ${d.label}`}
+                        />
+                      </div>
+                    </div>
+                    <div className="font-mono-num text-[11px] text-[var(--semantic-profit)]">{d.reading}</div>
+                    <p className="text-[11px] text-[var(--ink-secondary)]">
+                      {isId ? d.reasonId : d.reasonEn}
+                    </p>
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <span className="font-mono-num w-14 shrink-0 text-[10px] text-[var(--ink-muted)]">
+                        w: {d.effectiveWeight}
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={sliderMax}
+                        step={1}
+                        disabled={d.disabled}
+                        value={d.effectiveWeight}
+                        onChange={(e) => setDriverWeight(d.id, Number(e.target.value), d.baseWeight)}
+                        aria-label={`${d.label} weight`}
+                        className="h-1.5 w-full accent-[var(--accent-phi)] disabled:opacity-40"
                       />
                     </div>
+                    <div className="flex items-center gap-1.5 pt-0.5">
+                      {d.linkSeries && (
+                        <Button variant="outline" size="xs" onClick={() => openSeriesProvenance(d.linkSeries!)}>
+                          <GitBranch size={11} aria-hidden="true" />
+                          {isId ? "Audit Data" : "Data Audit"}
+                        </Button>
+                      )}
+                      {targetPage && (
+                        <Button variant="ghost" size="xs" onClick={() => setPage(targetPage)}>
+                          {isId ? findNavItem(targetPage).labelId : findNavItem(targetPage).labelEn}
+                          <ArrowRight size={11} />
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                  <div className="font-mono-num text-[11px] text-[var(--semantic-profit)]">{d.reading}</div>
-                  <p className="text-[11px] text-[var(--ink-secondary)]">
-                    {isId ? d.reasonId : d.reasonEn}
-                  </p>
-                  <div className="flex items-center gap-1.5 pt-1">
-                    {d.linkSeries && (
-                      <Button variant="outline" size="xs" onClick={() => openSeriesProvenance(d.linkSeries!)}>
-                        <GitBranch size={11} aria-hidden="true" />
-                        {isId ? "Audit Data" : "Data Audit"}
-                      </Button>
-                    )}
-                    {d.linkWorkspace && (
-                      <Button variant="ghost" size="xs" onClick={() => setWorkspace(d.linkWorkspace!)}>
-                        {d.linkWorkspace}
-                        <ArrowRight size={11} />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
 
             <div className="space-y-2">
@@ -752,42 +866,62 @@ export function ImpactWorkspace() {
                 <TrendDown size={14} />
                 <span>{isId ? "Headwinds (Negatif)" : "Headwinds (Negative)"} ({negDrivers.length})</span>
               </div>
-              {negDrivers.map((d) => (
-                <div
-                  key={d.id}
-                  className="space-y-1 rounded-[5px] border border-[var(--semantic-loss)]/25 bg-[var(--semantic-loss-soft)]/50 p-2.5 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-foreground">{d.label}</span>
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant="loss">{d.domain}</Badge>
-                      <Switch
-                        checked={!d.disabled}
-                        onCheckedChange={() => toggleDriverDisabled(d.id)}
-                        aria-label={`Toggle ${d.label}`}
+              {negDrivers.map((d) => {
+                const targetPage = resolveDriverPage(d.linkWorkspace, d.linkSeries, d.domain)
+                const sliderMax = Math.max(30, d.baseWeight * 2)
+                return (
+                  <div
+                    key={d.id}
+                    className="space-y-1.5 rounded-[5px] border border-[var(--semantic-loss)]/25 bg-[var(--semantic-loss-soft)]/50 p-2.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground">{d.label}</span>
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant="loss">{d.domain}</Badge>
+                        <Switch
+                          checked={!d.disabled}
+                          onCheckedChange={() => toggleDriverDisabled(d.id)}
+                          aria-label={`Toggle ${d.label}`}
+                        />
+                      </div>
+                    </div>
+                    <div className="font-mono-num text-[11px] text-[var(--semantic-loss)]">{d.reading}</div>
+                    <p className="text-[11px] text-[var(--ink-secondary)]">
+                      {isId ? d.reasonId : d.reasonEn}
+                    </p>
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <span className="font-mono-num w-14 shrink-0 text-[10px] text-[var(--ink-muted)]">
+                        w: {d.effectiveWeight}
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={sliderMax}
+                        step={1}
+                        disabled={d.disabled}
+                        value={d.effectiveWeight}
+                        onChange={(e) => setDriverWeight(d.id, Number(e.target.value), d.baseWeight)}
+                        aria-label={`${d.label} weight`}
+                        className="h-1.5 w-full accent-[var(--accent-phi)] disabled:opacity-40"
                       />
                     </div>
+                    <div className="flex items-center gap-1.5 pt-0.5">
+                      {d.linkSeries && (
+                        <Button variant="outline" size="xs" onClick={() => openSeriesProvenance(d.linkSeries!)}>
+                          <GitBranch size={11} aria-hidden="true" />
+                          {isId ? "Audit Data" : "Data Audit"}
+                        </Button>
+                      )}
+                      {targetPage && (
+                        <Button variant="ghost" size="xs" onClick={() => setPage(targetPage)}>
+                          {isId ? findNavItem(targetPage).labelId : findNavItem(targetPage).labelEn}
+                          <ArrowRight size={11} />
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                  <div className="font-mono-num text-[11px] text-[var(--semantic-loss)]">{d.reading}</div>
-                  <p className="text-[11px] text-[var(--ink-secondary)]">
-                    {isId ? d.reasonId : d.reasonEn}
-                  </p>
-                  <div className="flex items-center gap-1.5 pt-1">
-                    {d.linkSeries && (
-                      <Button variant="outline" size="xs" onClick={() => openSeriesProvenance(d.linkSeries!)}>
-                        <GitBranch size={11} aria-hidden="true" />
-                        {isId ? "Audit Data" : "Data Audit"}
-                      </Button>
-                    )}
-                    {d.linkWorkspace && (
-                      <Button variant="ghost" size="xs" onClick={() => setWorkspace(d.linkWorkspace!)}>
-                        {d.linkWorkspace}
-                        <ArrowRight size={11} />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
 
@@ -798,27 +932,48 @@ export function ImpactWorkspace() {
                 <span>{isId ? "Netral / Dinonaktifkan" : "Neutral / Disabled"} ({neutralOrOffDrivers.length})</span>
               </div>
               <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                {neutralOrOffDrivers.map((d) => (
-                  <div
-                    key={d.id}
-                    className={cn(
-                      "flex items-center justify-between gap-2 rounded-[4px] border border-border bg-secondary/40 px-2.5 py-2 text-xs",
-                      d.disabled && "opacity-60"
-                    )}
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate font-medium text-foreground">{d.label}</div>
-                      <div className="font-mono-num truncate text-[10px] text-[var(--ink-muted)]">
-                        {d.reading}
+                {neutralOrOffDrivers.map((d) => {
+                  const sliderMax = Math.max(30, d.baseWeight * 2)
+                  return (
+                    <div
+                      key={d.id}
+                      className={cn(
+                        "space-y-1.5 rounded-[4px] border border-border bg-secondary/40 px-2.5 py-2 text-xs",
+                        d.disabled && "opacity-60"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-foreground">{d.label}</div>
+                          <div className="font-mono-num truncate text-[10px] text-[var(--ink-muted)]">
+                            {d.reading}
+                          </div>
+                        </div>
+                        <Switch
+                          checked={!d.disabled}
+                          onCheckedChange={() => toggleDriverDisabled(d.id)}
+                          aria-label={`Toggle ${d.label}`}
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono-num w-14 shrink-0 text-[10px] text-[var(--ink-muted)]">
+                          w: {d.effectiveWeight}
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={sliderMax}
+                          step={1}
+                          disabled={d.disabled}
+                          value={d.effectiveWeight}
+                          onChange={(e) => setDriverWeight(d.id, Number(e.target.value), d.baseWeight)}
+                          aria-label={`${d.label} weight`}
+                          className="h-1.5 w-full accent-[var(--accent-phi)] disabled:opacity-40"
+                        />
                       </div>
                     </div>
-                    <Switch
-                      checked={!d.disabled}
-                      onCheckedChange={() => toggleDriverDisabled(d.id)}
-                      aria-label={`Toggle ${d.label}`}
-                    />
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
           )}

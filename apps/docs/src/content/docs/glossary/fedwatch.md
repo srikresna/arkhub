@@ -15,9 +15,9 @@ Market-implied probabilities (%) of FOMC cuts (Ease), holds (Hold), or hikes (Hi
 
 ## Formula & Specification
 
-```text
-Implied EFFR = 100 − Price(30-Day Fed Funds Futures) · Binomial meeting tree
-```
+$$
+Implied EFFR = 100 - Price(30-Day Fed Funds Futures) \quad \cdot \quad Binomial meeting tree
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ Rapid repricing toward Ease supports gold, crypto, and growth equities; repricin
 ## References
 
 - CME Group FedWatch Tool Methodology
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

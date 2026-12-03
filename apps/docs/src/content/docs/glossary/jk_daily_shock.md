@@ -15,9 +15,9 @@ Classifies daily macro shocks into 6 regimes (MONETARY_HAWKISH, DOVISH_EASING, G
 
 ## Formula & Specification
 
-```text
-z_x = (Δx_t − μ_{60d}) / σ_{60d} · DGS2↑ + ES1↓ → MONETARY_HAWKISH (atau INFLATION_SUPPLY bila T10YIE↑ > DFII10↑) · DGS2↑ + ES1↑ → GROWTH_UP
-```
+$$
+z\_x = (\Delta x_t - \mu _{60d}) / \sigma _{60d} \quad \cdot \quad DGS2↑ + ES1↓ \to MONETARY\_HAWKISH (or INFLATION\_SUPPLY if T10YIE↑ > DFII10↑) \quad \cdot \quad DGS2↑ + ES1↑ \to GROWTH\_UP
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ MONETARY_HAWKISH pressures equities, gold, and crypto while lifting USD; GROWTH_
 ## References
 
 - Jarociński & Karadi (2020), 'Deconstructing Monetary Policy Surprises', AEJ: Macroeconomics 12(2)
+
+## Related Models & Terms
+
+- **Model Specification**: [Layers 1B & 2B: Daily Pulse & Shapley R²](/models/daily-pulse-shapley/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

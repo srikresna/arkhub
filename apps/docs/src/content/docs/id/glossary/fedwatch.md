@@ -15,9 +15,9 @@ Probabilitas tersirat pasar (dalam %) apakah FOMC akan memangkas (Ease), menahan
 
 ## Formula & Spesifikasi
 
-```text
-Implied EFFR = 100 − Price(30-Day Fed Funds Futures) · Binomial meeting tree
-```
+$$
+Implied EFFR = 100 - Price(30-Day Fed Funds Futures) \quad \cdot \quad Binomial meeting tree
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,11 @@ Repricing cepat ke arah Ease (pemangkasan) cenderung mendorong emas, kripto, dan
 ## Referensi
 
 - CME Group FedWatch Tool Methodology
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

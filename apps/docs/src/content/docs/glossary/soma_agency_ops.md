@@ -15,9 +15,9 @@ Tracks the non-Treasury side of the Fed balance sheet (Agency MBS/CMBS), NY Fed 
 
 ## Formula & Specification
 
-```text
-Net_Issuance_7D = Σ Marketable_Issues_7D − Σ Marketable_Redemptions_7D ($B)
-```
+$$
+Net\_Issuance_7D = \Sigma  Marketable\_Issues_7D - \Sigma  Marketable\_Redemptions_7D (\$1)
+$$
 
 ## Analytical Foundation
 
@@ -32,6 +32,11 @@ Heavy net Treasury issuance paired with SOMA/MBS runoff drains private liquidity
 - NY Fed System Open Market Account (SOMA) & Outright Operations Reports
 - US Treasury Daily Treasury Statement (DTS)
 - Vissing-Jorgensen (2025, FRBSF)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

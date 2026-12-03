@@ -15,9 +15,9 @@ Mengukur tekanan suku bunga riil 10Y (TIPS / DFII10) dari sisi momentum perubaha
 
 ## Formula & Spesifikasi
 
-```text
-0.40·−z(Δ60d(DFII10), 1260d) + 0.30·−z(DFII10, 1260d) + 0.30·−z(Δ60d(ACMTP10), 1260d)
-```
+$$
+0.40\cdot -z(\Delta 60d(DFII10), 1260d) + 0.30\cdot -z(DFII10, 1260d) + 0.30\cdot -z(\Delta 60d(ACMTP10), 1260d)
+$$
 
 ## Landasan Analitik
 
@@ -32,6 +32,11 @@ Lonjakan real yield dan term premium adalah headwind utama XAUUSD, XAGUSD, NQ1, 
 - Ilmanen, Maloney & Ross (2014, AQR / JPM 40(3))
 - Adrian, Crump & Moench (2013, Journal of Financial Economics 110(1))
 - Erb & Harvey (2013, Financial Analysts Journal)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_c`](/id/glossary/pillar_c/)
 
 ---
 

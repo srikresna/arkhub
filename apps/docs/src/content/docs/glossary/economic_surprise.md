@@ -15,9 +15,9 @@ US macro surprise momentum index aggregating standardized (actual − consensus)
 
 ## Formula & Specification
 
-```text
-z_i = (Actual_i − Consensus_i) / σ_5y(winsor 4×MAD) · ESI_t = Σ z_i·e^(−Δt/90d) / Σ e^(−Δt/90d)
-```
+$$
+z_i = (Actual_i - Consensus_i) / \sigma _5y(winsor 4\times MAD) \quad \cdot \quad ESI_t = \Sigma  z_i\cdot e^(-\Delta t/90d) / \Sigma  e^(-\Delta t/90d)
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ Strong positive ESI (> +0.40σ) lifts 2Y yields, USD, and cyclicals; negative ES
 ## References
 
 - Scotti (2016, Journal of Monetary Economics: Surprise and Uncertainty Indexes)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

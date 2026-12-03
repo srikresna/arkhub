@@ -15,9 +15,9 @@ Daily off-exchange short volume ratio aggregated across all FINRA venues, standa
 
 ## Formula & Specification
 
-```text
-ShortRatio = Σ(ShortVol) / Σ(TotalVol) · z_20d = zscore(ShortRatio, 20d)
-```
+$$
+ShortRatio = \Sigma (ShortVol) / \Sigma (TotalVol) \quad \cdot \quad z\_20d = zscore(ShortRatio, 20d)
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,10 @@ Persistent elevated z-scores flag aggressive hedging/distribution; depressed z-s
 ## References
 
 - FINRA Reg SHO Daily Short Sale Volume Files Specification
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 
 ---
 

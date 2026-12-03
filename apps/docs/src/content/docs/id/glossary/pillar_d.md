@@ -15,9 +15,9 @@ Komposit aktivitas ekonomi riil AS yang memadukan 85 indikator bulanan Chicago F
 
 ## Formula & Spesifikasi
 
-```text
-0.45·z(CFNAIMA3, 60m) + 0.20·−z(SAHMREALTIME, 60m) + 0.20·−z(ICSA, 260w) + 0.15·−z(CCSA, 260w)
-```
+$$
+0.45\cdot z(CFNAIMA3, 60m) + 0.20\cdot -z(SAHMREALTIME, 60m) + 0.20\cdot -z(ICSA, 260w) + 0.15\cdot -z(CCSA, 260w)
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ CFNAI positif & Sahm jauh di bawah 0.50 menopang laba korporasi, indeks saham, t
 
 - Stock & Watson (1999) / Chicago Fed National Activity Index (CFNAI, 85 indicators)
 - Claudia Sahm (2019, Brookings Hamilton Project: Sahm Rule)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

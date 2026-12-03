@@ -15,9 +15,9 @@ Mengukur selisih biaya pendanaan Dolar AS secara sintetis melalui pasar forward 
 
 ## Formula & Spesifikasi
 
-```text
-F_CIP = S · (1 + r_US·τ) / (1 + r_EU·τ) · Basis_bp = ((F_6E − F_CIP) / F_CIP) / τ × 10,000
-```
+$$
+F\_CIP = S \quad \cdot \quad (1 + r\_US\cdot \tau ) / (1 + r\_EU\cdot \tau ) \quad \cdot \quad Basis\_bp = ((F\_6E - F\_CIP) / F\_CIP) / \tau  \times  10,000
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Basis EUR/USD menembus di bawah −20 bp adalah sinyal kelangkaan Dolar global: 
 
 - Du, Tepper & Verdelhan (2018, Journal of Finance: Deviations from Covered Interest Rate Parity)
 - BIS Quarterly Review: FX Swaps and Cross-Currency Basis
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

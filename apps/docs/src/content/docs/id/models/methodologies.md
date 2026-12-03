@@ -161,7 +161,7 @@ COT Z = (Net_t − μ_156w) / σ_156w | VOI 4-Quadrant = sign(ΔPrice) × sign(�
 **Referensi:**
 - Cheng, Kirilenko & Xiong (2015), 'Convective Risk Flows in Commodity Futures Markets', Review of Financial Studies
 - CME Group CVOL & VOI Specifications · FINRA Reg SHO · CFTC Disaggregated/TFF
-- kurikulum dasar makro · kurikulum dasar makro
+- kurikulum dasar makro
 
 ---
 
@@ -184,5 +184,4 @@ NLP Decay = Σ (sign(stance) · magnitude · confidence · exp(−ln(2) · Δt /
 **Referensi:**
 - Tetlock (2007), 'Giving Content to Investor Sentiment', Journal of Finance 62(3)
 - Hamilton (1989), Econometrica 57(2) · Kim & Nelson (1999) · Chauvet & Piger (2008, JMCB)
-- referensi metodologi
 - laporan studi PIT

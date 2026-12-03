@@ -15,9 +15,9 @@ Real-time US recession onset gauge triggered when the 3-month moving average of 
 
 ## Formula & Specification
 
-```text
-SAHM_t = MA3(UNRATE)_t − min_{k=1..12}(MA3(UNRATE)_{t−k}) · Trigger ≥ 0.50 pp
-```
+$$
+SAHM_t = MA3(UNRATE)_t - min_{k=1..12}(MA3(UNRATE)_{t-k}) \quad \cdot \quad Trigger \ge  0.50 pp
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Readings below 0.30 confirm labor resilience; approaches toward 0.40–0.50 trig
 
 - Claudia Sahm (2019, Brookings Hamilton Project: Direct Stimulus Payments to Individuals)
 - FRED Real-Time Sahm Rule Recession Indicator (SAHMREALTIME)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

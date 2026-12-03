@@ -15,9 +15,9 @@ Jumlah likuiditas dolar bersih (dalam miliar USD) yang efektif beredar di sistem
 
 ## Formula & Spesifikasi
 
-```text
-NetLiq($B) = WALCL($M)/1000 − TGA($M)/1000 − RRP($B) · Pilar E: Δ13w z-score (260w)
-```
+$$
+NetLiq(\$1) = WALCL(\$1)/1000 - TGA(\$1)/1000 - RRP(\$1) \quad \cdot \quad Pillar E: \Delta 13w z-score (260w)
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Ekspansi 13-mingguan Net Liquidity menjadi pendorong kuat BTCUSD, ETHUSD, dan in
 
 - Federal Reserve Statistical Release H.4.1 (Factors Affecting Reserve Balances)
 - Lopez-Salido & Vissing-Jorgensen (2023/2025, Federal Reserve Board / NBER)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

@@ -15,9 +15,9 @@ Perbandingan harga Tembaga industri (HG1, sensitif manufaktur & siklus Tiongkok)
 
 ## Formula & Spesifikasi
 
-```text
-Copper_Gold_Ratio = (HG1_USD_per_lb × 1000) / XAUUSD_USD_per_oz
-```
+$$
+Copper\_Gold_Ratio = (HG1\_USD_per\_lb \times  1000) / XAUUSD\_USD_per\_oz
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,11 @@ Rasio naik (> +3%/20d) mengonfirmasi tailwind bagi HG1, saham siklikal, dan yiel
 ## Referensi
 
 - Institutional Cross-Asset Macro Barometers (Copper/Gold vs 10Y Treasury Yield)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

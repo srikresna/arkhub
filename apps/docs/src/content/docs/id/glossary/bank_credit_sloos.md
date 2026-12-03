@@ -15,9 +15,9 @@ Mengukur persentase bersih bank AS yang memperketat syarat pinjaman korporasi (S
 
 ## Formula & Spesifikasi
 
-```text
-SLOOS = %Tightening − %Easing · H.8 YoY = (TOTBKCR_t / TOTBKCR_{t−52w} − 1) × 100%
-```
+$$
+SLOOS = \%Tightening - \%Easing \quad \cdot \quad H.8 YoY = (TOTBKCR_t / TOTBKCR_{t-52w} - 1) \times  100\%
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ SLOOS > +20% (pengetatan keras) disertai perlambatan H.8 YoY menekan saham sikli
 
 - Lown & Morgan (2006, Journal of Money, Credit and Banking: The Credit Cycle and the Business Cycle)
 - Federal Reserve H.8 Assets and Liabilities of Commercial Banks
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

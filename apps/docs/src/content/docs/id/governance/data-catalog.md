@@ -30,7 +30,7 @@ Dapat berhenti sementara akibat proteksi bot atau perubahan markup; seluruh pipe
 
 | Penyedia | Cakupan Dataset |
 |---|---|
-| **CME Group & QuikStrike (Impersonating Client)** | Futures Settlements, VOI Totals, Per-Strike Options PCR/MaxPain, CVOL 20-Product Surface, FedWatch Cross-Check |
+| **CME Group & QuikStrike** | Futures Settlements, VOI Totals, Per-Strike Options PCR/MaxPain, CVOL 20-Product Surface, FedWatch Cross-Check |
 | **Farside Investors, CNN Fear & Greed, Yahoo Finance, LBMA/LME** | Spot BTC/ETH ETF Flows, Retail Contrarian Sentiment, MOVE Bond Vol & EOD Price Fallback, London Vault & LME Monthly Copper Stocks |
 
 ## Kebijakan Tata Kelola Data Historis

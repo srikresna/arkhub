@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -26,17 +26,19 @@ import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartToo
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
-export type ChartRangeKey = "1M" | "3M" | "1Y" | "5Y" | "MAX"
+export type ChartRangeKey = "1M" | "3M" | "6M" | "YTD" | "1Y" | "5Y" | "MAX"
 
 const RANGE_DAYS: Readonly<Record<ChartRangeKey, number | null>> = {
   "1M": 32,
   "3M": 95,
+  "6M": 185,
+  YTD: null,
   "1Y": 370,
   "5Y": 1830,
   MAX: null
 }
 
-const RANGE_KEYS: readonly ChartRangeKey[] = ["1M", "3M", "1Y", "5Y", "MAX"]
+const RANGE_KEYS: readonly ChartRangeKey[] = ["1M", "3M", "6M", "YTD", "1Y", "5Y", "MAX"]
 
 export interface MetricSeriesPoint {
   readonly ts: string
@@ -80,7 +82,8 @@ interface RichMetricChartProps {
   readonly className?: string
 }
 
-const OVERLAY_PALETTE = ["#60a5fa", "#34d399", "#a78bfa", "#f59e0b"]
+const OVERLAY_PALETTE_DARK = ["#60a5fa", "#34d399", "#a78bfa", "#f59e0b"]
+const OVERLAY_PALETTE_LIGHT = ["#1d4ed8", "#047857", "#6d28d9", "#b45309"]
 
 function percentile(sorted: readonly number[], p: number): number | null {
   if (sorted.length === 0) return null
@@ -95,8 +98,15 @@ function filterByRange(
   pts: readonly (readonly [string, number])[],
   range: ChartRangeKey
 ): readonly (readonly [string, number])[] {
+  if (pts.length === 0) return pts
+  if (range === "YTD") {
+    const lastTs = pts[pts.length - 1][0]
+    const ytdCutoff = `${lastTs.slice(0, 4)}-01-01`
+    const filtered = pts.filter(([ts]) => ts.slice(0, 10) >= ytdCutoff)
+    return filtered.length >= 2 ? filtered : pts.slice(-Math.min(pts.length, 30))
+  }
   const days = RANGE_DAYS[range]
-  if (!days || pts.length === 0) return pts
+  if (!days) return pts
   const lastTs = pts[pts.length - 1][0]
   const lastMs = Date.parse(lastTs.slice(0, 10))
   if (Number.isNaN(lastMs)) return pts
@@ -176,12 +186,26 @@ export function RichMetricChart({
   headerBadge = null,
   className
 }: RichMetricChartProps) {
-  const { locale, openSeriesProvenance } = useTerminal()
+  const { locale, openSeriesProvenance, theme } = useTerminal()
   const isId = locale === "id"
   const [range, setRange] = useState<ChartRangeKey>(defaultRange)
   const [bandMode, setBandMode] = useState<"none" | "p20_p80" | "sigma1">(initialBandMode)
-  const [activeOverlayId, setActiveOverlayId] = useState<string>("")
+  const [activeOverlayIds, setActiveOverlayIds] = useState<string[]>([])
   const [rebased, setRebased] = useState(false)
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < 640 : false
+  )
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const mq = window.matchMedia("(max-width: 639px)")
+    const update = () => setIsMobile(mq.matches)
+    update()
+    mq.addEventListener("change", update)
+    return () => mq.removeEventListener("change", update)
+  }, [])
+
+  const overlayPalette = theme === "light" ? OVERLAY_PALETTE_LIGHT : OVERLAY_PALETTE_DARK
 
   const cleanPoints = useMemo(
     () =>
@@ -194,9 +218,18 @@ export function RichMetricChart({
 
   const visiblePoints = useMemo(() => filterByRange(cleanPoints, range), [cleanPoints, range])
 
-  const activeOverlay = useMemo(
-    () => overlayOptions.find((o) => o.id === activeOverlayId) ?? null,
-    [overlayOptions, activeOverlayId]
+  const activeOverlays = useMemo(
+    () =>
+      activeOverlayIds
+        .map((id) => overlayOptions.find((o) => o.id === id))
+        .filter((o): o is OverlaySeriesOption => Boolean(o))
+        .slice(0, 2),
+    [overlayOptions, activeOverlayIds]
+  )
+
+  const basePrimary = visiblePoints[0]?.[1] ?? null
+  const isRebasedActive = Boolean(
+    rebased && activeOverlays.length > 0 && basePrimary !== null && Math.abs(basePrimary) > 1e-9
   )
 
   const latestPoint = cleanPoints.length > 0 ? cleanPoints[cleanPoints.length - 1] : null
@@ -206,65 +239,98 @@ export function RichMetricChart({
   const bands = useMemo(() => {
     if (bandMode === "none" || visiblePoints.length < 10) return null
     const vals = visiblePoints.map((p) => p[1])
+    let rawBands: { lo: number; hi: number; mid: number | null; label: string } | null = null
     if (bandMode === "p20_p80") {
       const sorted = [...vals].sort((a, b) => a - b)
       const lo = percentile(sorted, 0.2)
       const hi = percentile(sorted, 0.8)
       const mid = percentile(sorted, 0.5)
       if (lo === null || hi === null) return null
-      return { lo, hi, mid, label: "P20–P80" }
+      rawBands = { lo, hi, mid, label: "P20–P80" }
+    } else {
+      const mean = vals.reduce((a, b) => a + b, 0) / vals.length
+      const variance = vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length
+      const sd = Math.sqrt(variance)
+      rawBands = { lo: mean - sd, hi: mean + sd, mid: mean, label: "±1σ" }
     }
-    const mean = vals.reduce((a, b) => a + b, 0) / vals.length
-    const variance = vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length
-    const sd = Math.sqrt(variance)
-    return { lo: mean - sd, hi: mean + sd, mid: mean, label: "±1σ" }
-  }, [bandMode, visiblePoints])
-
-  const chartData = useMemo(() => {
-    const overlayMap = new Map<string, number>()
-    if (activeOverlay) {
-      for (const [ts, val] of activeOverlay.points) {
-        if (Number.isFinite(val)) overlayMap.set(ts.slice(0, 10), val)
+    if (isRebasedActive && basePrimary !== null && Math.abs(basePrimary) > 1e-9) {
+      return {
+        lo: Number(((rawBands.lo / basePrimary) * 100).toFixed(2)),
+        hi: Number(((rawBands.hi / basePrimary) * 100).toFixed(2)),
+        mid: rawBands.mid !== null ? Number(((rawBands.mid / basePrimary) * 100).toFixed(2)) : null,
+        label: rawBands.label
       }
     }
+    return rawBands
+  }, [bandMode, visiblePoints, isRebasedActive, basePrimary])
 
-    const basePrimary = visiblePoints[0]?.[1]
-    let baseOverlay: number | null = null
-    if (activeOverlay) {
+  const chartData = useMemo(() => {
+    const overlayMeta = activeOverlays.map((ov) => {
+      const map = new Map<string, number>()
+      for (const [ts, val] of ov.points) {
+        if (Number.isFinite(val)) map.set(ts.slice(0, 10), val)
+      }
+      let baseOv: number | null = null
       for (const [ts] of visiblePoints) {
-        const ov = overlayMap.get(ts)
-        if (ov !== undefined && Math.abs(ov) > 1e-9) {
-          baseOverlay = ov
+        const val = map.get(ts)
+        if (val !== undefined && Math.abs(val) > 1e-9) {
+          baseOv = val
           break
         }
       }
-    }
+      return { map, baseOv, lastOv: undefined as number | undefined }
+    })
 
-    let lastOv: number | undefined
     return visiblePoints.map(([ts, val]) => {
-      const rawOv = overlayMap.get(ts)
-      if (rawOv !== undefined) lastOv = rawOv
       const primaryVal =
-        rebased && activeOverlay && basePrimary && Math.abs(basePrimary) > 1e-9
+        isRebasedActive && basePrimary !== null && Math.abs(basePrimary) > 1e-9
           ? Number(((val / basePrimary) * 100).toFixed(2))
           : Number(val.toFixed(Math.max(decimals, 2)))
-      const overlayVal =
-        lastOv !== undefined
-          ? rebased && baseOverlay
-            ? Number(((lastOv / baseOverlay) * 100).toFixed(2))
-            : Number(lastOv.toFixed(3))
-          : undefined
-      return {
+
+      const row: Record<string, string | number | undefined> = {
         ts,
-        primary: primaryVal,
-        ...(overlayVal !== undefined ? { overlay: overlayVal } : {})
+        primary: primaryVal
       }
+
+      overlayMeta.forEach((meta, idx) => {
+        const rawOv = meta.map.get(ts)
+        if (rawOv !== undefined) meta.lastOv = rawOv
+        if (meta.lastOv !== undefined) {
+          row[`overlay${idx}`] =
+            isRebasedActive && meta.baseOv !== null
+              ? Number(((meta.lastOv / meta.baseOv) * 100).toFixed(2))
+              : Number(meta.lastOv.toFixed(3))
+        }
+      })
+
+      return row
     })
-  }, [visiblePoints, activeOverlay, rebased, decimals])
+  }, [visiblePoints, activeOverlays, isRebasedActive, basePrimary, decimals])
 
   const toggleOverlayById = (ovId: string) => {
-    setActiveOverlayId((prev) => (prev === ovId ? "" : ovId))
+    setActiveOverlayIds((prev) => {
+      if (prev.includes(ovId)) return prev.filter((id) => id !== ovId)
+      if (prev.length >= 2) return [prev[1], ovId]
+      return [...prev, ovId]
+    })
   }
+
+  const addOverlayById = (ovId: string) => {
+    if (!ovId) return
+    setActiveOverlayIds((prev) => {
+      if (prev.includes(ovId) || prev.length >= 2) return prev
+      return [...prev, ovId]
+    })
+  }
+
+  const removeOverlayById = (ovId: string) => {
+    setActiveOverlayIds((prev) => prev.filter((id) => id !== ovId))
+  }
+
+  const getOverlayColor = (ov: OverlaySeriesOption, idx: number) =>
+    ov.color ?? overlayPalette[idx % overlayPalette.length]
+
+  const availableOverlayOptions = overlayOptions.filter((o) => !activeOverlayIds.includes(o.id))
 
   return (
     <div className={cn("space-y-3 rounded-[6px] border border-border bg-card p-4", className)}>
@@ -335,7 +401,7 @@ export function RichMetricChart({
               type="button"
               onClick={() => setRange(rk)}
               className={cn(
-                "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2 text-[11px] font-medium transition-colors",
+                "font-mono-num min-h-9 sm:min-h-7 cursor-pointer rounded-[4px] border px-2 text-[11px] font-medium transition-colors",
                 range === rk
                   ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                   : "border-transparent bg-secondary/50 text-[var(--ink-secondary)] hover:text-foreground"
@@ -353,7 +419,7 @@ export function RichMetricChart({
               )
             }
             className={cn(
-              "font-mono-num ml-1 h-7 cursor-pointer rounded-[4px] border px-2 text-[10px] transition-colors",
+              "font-mono-num ml-1 min-h-9 sm:min-h-7 cursor-pointer rounded-[4px] border px-2 text-[10px] transition-colors",
               bandMode !== "none"
                 ? "border-[var(--border-strong)] bg-secondary text-foreground"
                 : "border-border bg-transparent text-[var(--ink-muted)] hover:text-foreground"
@@ -369,46 +435,68 @@ export function RichMetricChart({
 
         <div className="flex flex-wrap items-center gap-1.5">
           {overlayOptions.length > 0 && (
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <Plus size={12} className="text-[var(--ink-muted)]" />
               <select
-                value={activeOverlayId}
-                onChange={(e) => setActiveOverlayId(e.target.value)}
+                value=""
+                disabled={activeOverlays.length >= 2}
+                onChange={(e) => addOverlayById(e.target.value)}
                 aria-label={isId ? "Bandingkan overlay" : "Compare overlay"}
-                className="font-mono-num h-7 rounded-[4px] border border-border bg-secondary px-2 text-[11px] text-foreground"
+                className="font-mono-num min-h-9 sm:min-h-7 rounded-[4px] border border-border bg-secondary px-2 text-[11px] text-foreground disabled:opacity-50"
               >
                 <option value="">
-                  {isId ? "+ Bandingkan Overlay" : "+ Compare Overlay"}
+                  {activeOverlays.length >= 2
+                    ? isId
+                      ? "Maks 2 Overlay"
+                      : "Max 2 Overlays"
+                    : isId
+                      ? "+ Bandingkan Overlay"
+                      : "+ Compare Overlay"}
                 </option>
-                {overlayOptions.map((o) => (
+                {availableOverlayOptions.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.label}
                   </option>
                 ))}
               </select>
-              {activeOverlay && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setRebased((r) => !r)}
-                    className={cn(
-                      "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2 text-[10px]",
-                      rebased
-                        ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
-                        : "border-border bg-secondary text-[var(--ink-secondary)]"
-                    )}
+
+              {activeOverlays.map((ov, idx) => {
+                const color = getOverlayColor(ov, idx)
+                return (
+                  <span
+                    key={ov.id}
+                    className="font-mono-num inline-flex min-h-9 sm:min-h-7 items-center gap-1.5 rounded-[4px] border border-border bg-secondary/80 pl-2 pr-1 text-[10px] text-foreground"
                   >
-                    {rebased ? "Base 100" : "Dual Axis"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveOverlayId("")}
-                    className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[4px] border border-border bg-secondary text-[var(--ink-muted)] hover:text-foreground"
-                    aria-label="Clear overlay"
-                  >
-                    <X size={12} />
-                  </button>
-                </>
+                    <span
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: color }}
+                    />
+                    <span className="max-w-[120px] truncate">{ov.label}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeOverlayById(ov.id)}
+                      className="inline-flex size-7 sm:size-5 cursor-pointer items-center justify-center rounded-[3px] text-[var(--ink-muted)] hover:bg-muted hover:text-foreground"
+                      aria-label={`Remove ${ov.label}`}
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+                )
+              })}
+
+              {activeOverlays.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setRebased((r) => !r)}
+                  className={cn(
+                    "font-mono-num min-h-9 sm:min-h-7 cursor-pointer rounded-[4px] border px-2 text-[10px]",
+                    rebased
+                      ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
+                      : "border-border bg-secondary text-[var(--ink-secondary)]"
+                  )}
+                >
+                  {rebased ? "Base 100" : "Dual Axis"}
+                </button>
               )}
             </div>
           )}
@@ -418,7 +506,7 @@ export function RichMetricChart({
               variant="ghost"
               size="xs"
               onClick={() => exportPointsCsv(seriesId ?? title, chartData)}
-              className="font-mono-num h-7 text-[10px]"
+              className="font-mono-num min-h-9 sm:min-h-7 text-[10px]"
             >
               <DownloadSimple size={12} />
               CSV
@@ -426,7 +514,7 @@ export function RichMetricChart({
           )}
 
           {wikiHref && (
-            <Button variant="ghost" size="xs" asChild className="h-7 text-[11px] text-[var(--accent-phi)]">
+            <Button variant="ghost" size="xs" asChild className="min-h-9 sm:min-h-7 text-[11px] text-[var(--accent-phi)]">
               <a href={wikiHref} target="_blank" rel="noreferrer">
                 <span>Wiki</span>
                 <ArrowSquareOut size={11} />
@@ -439,7 +527,15 @@ export function RichMetricChart({
       {chartData.length > 1 ? (
         <div style={{ height }} className="w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartData} margin={{ top: 8, right: activeOverlay && !rebased ? 14 : 8, left: 0, bottom: 2 }}>
+            <ComposedChart
+              data={chartData}
+              margin={{
+                top: 8,
+                right: activeOverlays.length > 0 && !isRebasedActive && !isMobile ? 14 : 8,
+                left: 0,
+                bottom: 2
+              }}
+            >
               <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
               <XAxis
                 dataKey="ts"
@@ -449,20 +545,21 @@ export function RichMetricChart({
               <YAxis
                 yAxisId="left"
                 tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
-                width={52}
+                width={isMobile ? 42 : 52}
                 domain={["auto", "auto"]}
               />
-              {activeOverlay && !rebased && (
+              {activeOverlays.length > 0 && !isRebasedActive && (
                 <YAxis
                   yAxisId="right"
                   orientation="right"
-                  tick={{ fill: OVERLAY_PALETTE[0], fontSize: 10 }}
-                  width={48}
+                  hide={isMobile}
+                  tick={{ fill: getOverlayColor(activeOverlays[0], 0), fontSize: 10 }}
+                  width={isMobile ? 0 : 48}
                   domain={["auto", "auto"]}
                 />
               )}
               <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-              {bands && !rebased && (
+              {bands && (
                 <ReferenceArea
                   yAxisId="left"
                   y1={bands.lo}
@@ -472,34 +569,35 @@ export function RichMetricChart({
                   strokeOpacity={0}
                 />
               )}
-              {referenceZero && !rebased && (
+              {referenceZero && !isRebasedActive && (
                 <ReferenceLine yAxisId="left" y={0} stroke="var(--border-strong)" strokeDasharray="4 4" />
               )}
               <Area
                 yAxisId="left"
                 type="monotone"
                 dataKey="primary"
-                name={rebased ? `${title} (Base 100)` : title}
-                unit={rebased ? "" : unit}
+                name={isRebasedActive ? `${title} (Base 100)` : title}
+                unit={isRebasedActive ? "" : unit}
                 stroke="var(--accent-phi)"
                 fill="var(--accent-phi-soft)"
                 strokeWidth={2}
                 dot={false}
                 isAnimationActive={false}
               />
-              {activeOverlay && (
+              {activeOverlays.map((ov, idx) => (
                 <Line
-                  yAxisId={rebased ? "left" : "right"}
+                  key={ov.id}
+                  yAxisId={isRebasedActive ? "left" : "right"}
                   type="monotone"
-                  dataKey="overlay"
-                  name={rebased ? `${activeOverlay.label} (Base 100)` : activeOverlay.label}
-                  unit={rebased ? "" : activeOverlay.unit}
-                  stroke={activeOverlay.color ?? OVERLAY_PALETTE[0]}
+                  dataKey={`overlay${idx}`}
+                  name={isRebasedActive ? `${ov.label} (Base 100)` : ov.label}
+                  unit={isRebasedActive ? "" : ov.unit}
+                  stroke={getOverlayColor(ov, idx)}
                   strokeWidth={1.75}
                   dot={false}
                   isAnimationActive={false}
                 />
-              )}
+              ))}
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -514,13 +612,13 @@ export function RichMetricChart({
         </div>
       )}
 
-      {bands && !rebased && (
+      {bands && (
         <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
           <span>
             {isId ? "Rentang Normal" : "Normal Band"} ({bands.label}):{" "}
             <strong className="text-foreground">
               {formatNumber(bands.lo, decimals)} – {formatNumber(bands.hi, decimals)}
-              {unit ? ` ${unit}` : ""}
+              {!isRebasedActive && unit ? ` ${unit}` : ""}
             </strong>
           </span>
           <span>
@@ -532,7 +630,7 @@ export function RichMetricChart({
       {foundationCards.length > 0 && (
         <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
           {foundationCards.map((fc) => {
-            const isOverlayActive = Boolean(fc.overlayId && activeOverlayId === fc.overlayId)
+            const isOverlayActive = Boolean(fc.overlayId && activeOverlayIds.includes(fc.overlayId))
             const canToggle = Boolean(
               fc.overlayId && overlayOptions.some((o) => o.id === fc.overlayId)
             )

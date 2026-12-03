@@ -15,9 +15,9 @@ Indeks kejutan data ekonomi AS yang menggabungkan selisih angka aktual vs konsen
 
 ## Formula & Spesifikasi
 
-```text
-z_i = (Actual_i − Consensus_i) / σ_5y(winsor 4×MAD) · ESI_t = Σ z_i·e^(−Δt/90d) / Σ e^(−Δt/90d)
-```
+$$
+z_i = (Actual_i - Consensus_i) / \sigma _5y(winsor 4\times MAD) \quad \cdot \quad ESI_t = \Sigma  z_i\cdot e^(-\Delta t/90d) / \Sigma  e^(-\Delta t/90d)
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,11 @@ ESI positif kuat (> +0.40σ) mendorong repricing hawkish pada yield 2Y & penguat
 ## Referensi
 
 - Scotti (2016, Journal of Monetary Economics: Surprise and Uncertainty Indexes)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

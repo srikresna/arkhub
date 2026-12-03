@@ -15,9 +15,9 @@ Panel harian yang memantau perubahan ekspektasi suku bunga FOMC dalam 1 hingga 5
 
 ## Formula & Spesifikasi
 
-```text
-Pure_2Y = FRED:DGS2 − NYFED:ACMTP02 · FrontEnd = TREASURY:PAR_1Y − PAR_3M · FedWatch Δ1d/Δ5d (bp)
-```
+$$
+Pure\_2Y = FRED:DGS2 - NYFED:ACMTP02 \quad \cdot \quad FrontEnd = TREASURY:PAR\_1Y - PAR\_3M \quad \cdot \quad FedWatch \Delta 1d/\Delta 5d (bp)
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Repricing naik (hawkish) pada Pure 2Y dan FedWatch Δ1d/Δ5d menopang DXY & USDJ
 
 - Adrian, Crump & Moench (2013), Journal of Financial Economics 110(1)
 - Engstrom & Sharpe (2019), Financial Analysts Journal 75(4)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Lapis 1B & 2B: Daily Pulse & Shapley R²](/id/models/daily-pulse-shapley/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

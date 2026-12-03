@@ -48,13 +48,6 @@ Every operational threshold in ΦARK WATCH is governed centrally rather than hid
 | `ecb_high_conviction_days` | `7` | `DAY1_PLACEHOLDER` | 7-day pre-meeting window for ECB high-conviction rate pricing alerts. | D-006 ESTRWatch |
 | `net_liq_min_abs_b` | `10` | `UNCLASSIFIED` | — | Core Signal Calibration |
 | `gold_ry_div_min_gold_pct` | `0.5` | `UNCLASSIFIED` | — | Core Signal Calibration |
-| `playbook_min_tp_distance_pct` | `0.15` | `UNCLASSIFIED` | — | Core Signal Calibration |
-| `playbook_suppress_resolved_entry` | `true` | `UNCLASSIFIED` | — | Core Signal Calibration |
-| `trigger_watch_enabled` | `true` | `UNCLASSIFIED` | — | Core Signal Calibration |
-| `trigger_watch_notify_setup` | `true` | `UNCLASSIFIED` | — | Core Signal Calibration |
-| `trigger_watch_notify_touch` | `true` | `UNCLASSIFIED` | — | Core Signal Calibration |
-| `trigger_watch_stale_quote_seconds` | `120` | `UNCLASSIFIED` | — | Core Signal Calibration |
-| `trigger_watch_provider_delay_seconds` | `900` | `UNCLASSIFIED` | — | Core Signal Calibration |
 
 ## Inflation Block Thresholds
 

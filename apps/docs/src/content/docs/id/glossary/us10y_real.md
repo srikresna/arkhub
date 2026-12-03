@@ -15,9 +15,9 @@ Imbal hasil riil obligasi pemerintah AS yang dilindungi inflasi (Treasury Inflat
 
 ## Formula & Spesifikasi
 
-```text
-DFII10 ≈ DGS10 − T10YIE · Pilar B: 40% −z(Δ60d DFII10) + 30% −z(DFII10) + 30% −z(Δ60d ACMTP10)
-```
+$$
+DFII10 \approx  DGS10 - T10YIE \quad \cdot \quad Pillar B: 40\% -z(\Delta 60d DFII10) + 30\% -z(DFII10) + 30\% -z(\Delta 60d ACMTP10)
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Arah terbalik (sign −1): lonjakan DFII10 adalah tekanan terbesar bagi XAUUSD, 
 
 - Erb & Harvey (2013, Financial Analysts Journal: The Golden Dilemma)
 - Ilmanen, Maloney & Ross (2014, AQR / JPM 40(3))
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

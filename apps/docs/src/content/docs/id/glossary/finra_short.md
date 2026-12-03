@@ -15,9 +15,9 @@ Rasio volume transaksi short harian di luar bursa utama (ATS / dark pool) yang d
 
 ## Formula & Spesifikasi
 
-```text
-ShortRatio = Σ(ShortVol) / Σ(TotalVol) · z_20d = zscore(ShortRatio, 20d)
-```
+$$
+ShortRatio = \Sigma (ShortVol) / \Sigma (TotalVol) \quad \cdot \quad z\_20d = zscore(ShortRatio, 20d)
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,10 @@ Z-score tinggi beruntun menandakan distribusi atau hedging institusi yang agresi
 ## Referensi
 
 - FINRA Reg SHO Daily Short Sale Volume Files Specification
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
 
 ---
 

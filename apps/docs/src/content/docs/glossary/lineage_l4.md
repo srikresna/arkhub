@@ -27,6 +27,11 @@ In quantitative macro analysis, silent staleness is more dangerous than missing 
 
 If L4 flags a release delay, verify the parent pillar before sizing risk.
 
+## Related Models & Terms
+
+- **Model Specification**: [Anti Look-Ahead Protocol (Strict PIT)](/backtest/protocol/)
+- **Related Glossary Terms**: [`lineage_l1`](/glossary/lineage_l1/) · [`lineage_l2`](/glossary/lineage_l2/) · [`lineage_l3`](/glossary/lineage_l3/)
+
 ---
 
 [← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

@@ -15,9 +15,9 @@ Bitcoin ETF AS: IBIT (BlackRock), FBTC (Fidelity), ARKB (ARK 21Shares), BITB (Bi
 
 ## Formula & Spesifikasi
 
-```text
-Net Issuer Flow_30d = Σ_{t=0..29} NetFlow_USD(issuer, t)
-```
+$$
+Net Issuer Flow\_30d = \Sigma _{t=0..29} NetFlow\_USD(issuer, t)
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Penyerapan konsisten pada IBIT/FBTC/BITB/HODL yang melebihi arus keluar GBTC men
 
 - Farside Investors US Spot Bitcoin/Ethereum ETF Flow Table
 - SEC Form S-1 ETF Prospectuses
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Istilah Glosarium Terkait**: [`etf_flows`](/id/glossary/etf_flows/) · [`sovereign_physical_flows`](/id/glossary/sovereign_physical_flows/)
 
 ---
 

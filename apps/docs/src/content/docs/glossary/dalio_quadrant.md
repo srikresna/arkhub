@@ -15,9 +15,9 @@ Bridgewater / Ray Dalio 4-regime map crossing Real Growth (Pillar D) against sig
 
 ## Formula & Specification
 
-```text
-X = Pillar D (CFNAI + Sahm + Claims) · Y = signed heat_z(Core PCE − 2%, MCT − 2%, Trim PCE − 2%)
-```
+$$
+X = Pillar D (CFNAI + Sahm + Claims) \quad \cdot \quad Y = signed heat\_z(Core PCE - 2\%, MCT - 2\%, Trim PCE - 2\%)
+$$
 
 ## Analytical Foundation
 
@@ -32,6 +32,11 @@ Disinflationary Growth favors growth equities/crypto/bonds; Reflation favors com
 - Bridgewater All Weather Framework
 - Ilmanen, Maloney & Ross (2014, JPM 40(3))
 - Neville, Draaisma, Funnell, Harvey & Van Hemert (2021, Man AHL / JPM)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/) · [`pillar_c`](/glossary/pillar_c/)
 
 ---
 

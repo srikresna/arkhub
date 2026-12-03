@@ -15,9 +15,9 @@ Dekomposisi eksak proporsi variasi return harian aset yang dijelaskan oleh fakto
 
 ## Formula & Spesifikasi
 
-```text
-φ_i = Σ_{S⊆F\{i}} [|S|!(K−|S|−1)!/K!] · (R²_w(S∪{i}) − R²_w(S)) · Σφ_i = R²_total · w_t = 0.5^{(T−1−t)/18}
-```
+$$
+\phi _i = \Sigma _{S\subseteq F\setminus \{i}} [|S|!(K-|S|-1)!/K!] \quad \cdot \quad (R^2\_w(S\cup {i}) - R^2\_w(S)) \quad \cdot \quad \Sigma \phi _i = R^2\_total \quad \cdot \quad w_t = 0.5^{(T-1-t)/18}
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Menjawab faktor makro mana yang benar-benar sedang menggerakkan harga aset hari 
 
 - Shapley (1953), Contributions to the Theory of Games
 - Lindeman, Merenda & Gold (1980), Introduction to Bivariate and Multivariate Analysis
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Lapis 1B & 2B: Daily Pulse & Shapley R²](/id/models/daily-pulse-shapley/)
+- **Istilah Glosarium Terkait**: [`fast_daily_bias`](/id/glossary/fast_daily_bias/) · [`morning_digest`](/id/glossary/morning_digest/)
 
 ---
 

@@ -15,9 +15,9 @@ Bank investasi & dealer OTC yang menjadi lawan transaksi klien/ETF lalu menyeimb
 
 ## Formula & Spesifikasi
 
-```text
-Swap Dealer Net % OI = (Swap_Long − Swap_Short) / OI
-```
+$$
+Swap Dealer Net \% OI = (Swap\_Long - Swap\_Short) / OI
+$$
 
 ## Landasan Analitik
 
@@ -30,6 +30,11 @@ Pergeseran tajam Swap Dealer saat Managed Money masih netral sering mendahului p
 ## Referensi
 
 - CFTC Disaggregated COT Methodology
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Istilah Glosarium Terkait**: [`cot_asset_manager`](/id/glossary/cot_asset_manager/) · [`cot_leveraged_funds`](/id/glossary/cot_leveraged_funds/) · [`cot_managed_money`](/id/glossary/cot_managed_money/) · [`cot_producer_commercial`](/id/glossary/cot_producer_commercial/)
 
 ---
 

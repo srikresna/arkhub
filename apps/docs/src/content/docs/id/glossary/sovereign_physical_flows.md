@@ -15,9 +15,9 @@ Memantau kepemilikan obligasi US Treasury oleh investor asing (US Treasury TIC: 
 
 ## Formula & Spesifikasi
 
-```text
-Physical Tightness = ΔVault_Stocks (LBMA/LME) · Sovereign Demand = ΔPBoC_Gold_Tonnes & ΔTIC_UST ($B)
-```
+$$
+Physical Tightness = \Delta Vault\_Stocks (LBMA/LME) \quad \cdot \quad Sovereign Demand = \Delta PBoC\_Gold_Tonnes \& \Delta TIC\_UST (\$1)
+$$
 
 ## Landasan Analitik
 
@@ -32,6 +32,11 @@ Kenaikan konsisten cadangan emas PBoC dan penyusutan stok brankas LBMA/LME bersi
 - US Department of the Treasury International Capital (TIC) System
 - People's Bank of China (PBoC) Official Reserve Assets
 - LBMA London Vault Holdings & LME Off-Warrant Stock Reports
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Istilah Glosarium Terkait**: [`etf_flows`](/id/glossary/etf_flows/) · [`etf_issuers_legend`](/id/glossary/etf_issuers_legend/)
 
 ---
 

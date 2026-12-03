@@ -16,6 +16,14 @@ description: "Metodologi evaluasi point-in-time: vintage first-print ALFRED, jed
 
 ## Gerbang Statistik Inti
 
+```mermaid
+flowchart LR
+  RAW["Official Releases<br/>ALFRED First-Print + Lag Gate"] --> ASOF["As-Of Market Snapshot<br/>release_ts <= eval_ts"]
+  ASOF --> EXEC["Execution Horizons<br/>D=0 Close & D+1 Lagged"]
+  EXEC --> GATES["Statistical Gates<br/>Newey-West HAC + Block Bootstrap<br/>+ BH-FDR (q < 0.05)"]
+  GATES --> CLASS["Verdict Classification<br/>CONFIRMED_EDGE | IMPROVED | NOISE"]
+```
+
 $$
 \widehat{\operatorname{Var}}_{\text{HAC}} = \hat{\gamma}_0 + 2\sum_{\ell=1}^{L}\left(1 - \frac{\ell}{L+1}\right)\hat{\gamma}_\ell, \qquad q_{(i)} = \min_{k \ge i}\left(\frac{m}{k}\,p_{(k)}\right)
 $$

@@ -15,9 +15,9 @@ Agregat total neraca bank sentral utama dunia (The Fed, European Central Bank, d
 
 ## Formula & Spesifikasi
 
-```text
-Global_Liq_USD($B) = WALCL/1000 + (ECBASSETSW × DEXUSEU)/1000 + (JPNASSETS × 100 / DEXJPUS)/1000
-```
+$$
+Global\_Liq_USD(\$1) = WALCL/1000 + (ECBASSETSW \times  DEXUSEU)/1000 + (JPNASSETS \times  100 / DEXJPUS)/1000
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Impuls 13-mingguan > +$150B menjadi bahan bakar kuat bagi BTCUSD, ETHUSD, XAUUSD
 
 - CrossBorder Capital Global Liquidity Framework
 - BIS Global Liquidity Indicators (GLI)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

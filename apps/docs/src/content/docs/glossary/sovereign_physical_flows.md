@@ -15,9 +15,9 @@ Tracks foreign official & private US Treasury holdings (TIC), PBoC official gold
 
 ## Formula & Specification
 
-```text
-Physical Tightness = ΔVault_Stocks (LBMA/LME) · Sovereign Demand = ΔPBoC_Gold_Tonnes & ΔTIC_UST ($B)
-```
+$$
+Physical Tightness = \Delta Vault\_Stocks (LBMA/LME) \quad \cdot \quad Sovereign Demand = \Delta PBoC\_Gold_Tonnes \& \Delta TIC\_UST (\$1)
+$$
 
 ## Analytical Foundation
 
@@ -32,6 +32,11 @@ Sustained PBoC gold accumulation and declining LBMA/LME physical inventories pro
 - US Department of the Treasury International Capital (TIC) System
 - People's Bank of China (PBoC) Official Reserve Assets
 - LBMA London Vault Holdings & LME Off-Warrant Stock Reports
+
+## Related Models & Terms
+
+- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`etf_flows`](/glossary/etf_flows/) · [`etf_issuers_legend`](/glossary/etf_issuers_legend/)
 
 ---
 

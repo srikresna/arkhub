@@ -38,35 +38,45 @@ const RQ_STUDY_FILES: ReadonlyArray<{
   slug: string
   order: number
   titleFallback: string
+  titleEn: string
   description: string
+  descriptionEn: string
 }> = [
   {
     filename: "rq01a_fx_long_history_pit_study_2026-12-03.md",
     slug: "rq01a-fx-long-history",
     order: 1,
     titleFallback: "Studi PIT RQ-01a: Audit Long-History DXY & GBPUSD",
+    titleEn: "RQ-01a PIT Study: DXY & GBPUSD Long-History Audit",
     description: "Audit empiris PIT 1990–2026 untuk kalibrasi DXY (D7_ICE_CARRY_2S10S) dan GBPUSD (G6_DROP_RATE_ADD_CUAU).",
+    descriptionEn: "Empirical 1990–2026 PIT audit calibrating DXY (D7_ICE_CARRY_2S10S) and GBPUSD (G6_DROP_RATE_ADD_CUAU).",
   },
   {
     filename: "rq02_rq03_pit_study_2026-12-02.md",
     slug: "rq02-rq03-metals-crypto",
     order: 2,
     titleFallback: "Studi PIT RQ-02 & RQ-03: Logam Mulia & Kontrol Drawdown Kripto",
+    titleEn: "RQ-02 & RQ-03 PIT Study: Precious Metals & Crypto Drawdown Control",
     description: "Validasi PIT layer risiko kripto target-vol 40% + veto Pilar F/G3 (RQ-03) dan overlay defensif logam mulia (RQ-02).",
+    descriptionEn: "PIT validation of the 40% target-vol crypto risk layer + Pillar F/G3 veto (RQ-03) and precious metals defensive overlay (RQ-02).",
   },
   {
     filename: "rq04_ym1_pit_study_2026-12-03.md",
     slug: "rq04-ym1-cyclical",
     order: 3,
     titleFallback: "Studi PIT RQ-04: Struktur Driver Khusus YM1 (Dow Jones 30)",
+    titleEn: "RQ-04 PIT Study: YM1 (Dow Jones 30) Cyclical Driver Structure",
     description: "Evaluasi PIT 1990–2026 yang melahirkan struktur V3_CYCLICAL_PLUS_PARITY untuk YM1.",
+    descriptionEn: "1990–2026 PIT evaluation establishing the V3_CYCLICAL_PLUS_PARITY driver structure for YM1.",
   },
   {
     filename: "rq05_hmm_pit_study_2026-12-02.md",
     slug: "rq05-hmm-regime",
     order: 4,
     titleFallback: "Studi PIT RQ-05: Uji Out-of-Sample 3-State Gaussian HMM",
+    titleEn: "RQ-05 PIT Study: Out-of-Sample 3-State Gaussian HMM Test",
     description: "Uji out-of-sample PIT 2010–2026 terhadap 3-state GaussianHMM yang menjadi bukti penolakan untuk produksi.",
+    descriptionEn: "2010–2026 out-of-sample PIT evaluation of 3-state GaussianHMM resulting in production rejection.",
   },
 ]
 
@@ -158,50 +168,82 @@ function loadSyncBundle(): SyncBundle {
   }
 }
 
-function syncExplainedDocs(): string[] {
-  const explainedDir = join(ARKWATCH_ROOT, "docs", "explained")
-  const files = readdirSync(explainedDir)
+function syncExplainedDocs(): { en: string[]; id: string[] } {
+  const explainedIdDir = join(ARKWATCH_ROOT, "docs", "explained")
+  const explainedEnDir = join(DOCS_ROOT, "src", "translations", "en", "explained")
+  const files = readdirSync(explainedIdDir)
     .filter((f) => f.endsWith(".md"))
     .sort((a, b) => a.localeCompare(b))
 
-  const slugs: string[] = []
+  const enSlugs: string[] = []
+  const idSlugs: string[] = []
   files.forEach((filename, idx) => {
-    const raw = requireFile(join(explainedDir, filename))
     const slug = filename.replace(/\.md$/, "")
-    const sanitized = sanitizeSyncedMarkdown(raw, {
+    const rawId = requireFile(join(explainedIdDir, filename))
+    const sanitizedId = sanitizeSyncedMarkdown(rawId, {
       titleFallback: slug,
       description: `Panduan edukasi makro dari nol (${slug}) untuk memahami struktur indikator dan model ΦARK WATCH.`,
       order: idx + 1,
       calloutTitle: "Catatan Kurikulum",
       calloutNote:
         "Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.",
+      lang: "id",
     })
-    writeOut(join(CONTENT_DIR, "start-here", "explained", `${slug}.md`), sanitized)
-    slugs.push(`/start-here/explained/${slug}/`)
+    writeOut(join(CONTENT_DIR, "id", "start-here", "explained", `${slug}.md`), sanitizedId)
+    idSlugs.push(`/id/start-here/explained/${slug}/`)
+
+    const rawEn = requireFile(join(explainedEnDir, filename))
+    const sanitizedEn = sanitizeSyncedMarkdown(rawEn, {
+      titleFallback: slug,
+      description: `Zero-to-one macro education guide (${slug}) explaining indicator structure and ΦARK WATCH models.`,
+      order: idx + 1,
+      calloutTitle: "Curriculum Note",
+      calloutNote:
+        "This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.",
+      lang: "en",
+    })
+    writeOut(join(CONTENT_DIR, "start-here", "explained", `${slug}.md`), sanitizedEn)
+    enSlugs.push(`/start-here/explained/${slug}/`)
   })
 
-  return slugs
+  return { en: enSlugs, id: idSlugs }
 }
 
-function syncResearchStudies(): string[] {
+function syncResearchStudies(): { en: string[]; id: string[] } {
   const researchDir = join(ARKWATCH_ROOT, "docs", "research")
-  const slugs: string[] = []
+  const studiesEnDir = join(DOCS_ROOT, "src", "translations", "en", "studies")
+  const enSlugs: string[] = []
+  const idSlugs: string[] = []
 
   for (const study of RQ_STUDY_FILES) {
-    const raw = requireFile(join(researchDir, study.filename))
-    const sanitized = sanitizeSyncedMarkdown(raw, {
+    const rawId = requireFile(join(researchDir, study.filename))
+    const sanitizedId = sanitizeSyncedMarkdown(rawId, {
       titleFallback: study.titleFallback,
       description: study.description,
       order: study.order,
       calloutTitle: "Catatan Uji Empiris",
       calloutNote:
         "Laporan studi point-in-time ini menyajikan hasil evaluasi historis terverifikasi tanpa look-ahead bias.",
+      lang: "id",
     })
-    writeOut(join(CONTENT_DIR, "backtest", "studies", `${study.slug}.md`), sanitized)
-    slugs.push(`/backtest/studies/${study.slug}/`)
+    writeOut(join(CONTENT_DIR, "id", "backtest", "studies", `${study.slug}.md`), sanitizedId)
+    idSlugs.push(`/id/backtest/studies/${study.slug}/`)
+
+    const rawEn = requireFile(join(studiesEnDir, `${study.slug}.md`))
+    const sanitizedEn = sanitizeSyncedMarkdown(rawEn, {
+      titleFallback: study.titleEn,
+      description: study.descriptionEn,
+      order: study.order,
+      calloutTitle: "Empirical Study Note",
+      calloutNote:
+        "This point-in-time study report presents verified historical evaluation results free of look-ahead bias.",
+      lang: "en",
+    })
+    writeOut(join(CONTENT_DIR, "backtest", "studies", `${study.slug}.md`), sanitizedEn)
+    enSlugs.push(`/backtest/studies/${study.slug}/`)
   }
 
-  return slugs
+  return { en: enSlugs, id: idSlugs }
 }
 
 function generateLocalizedPages(bundle: SyncBundle, lang: Locale, glossaryEntries: typeof WATCH_GLOSSARY): void {
@@ -220,7 +262,7 @@ function generateLocalizedPages(bundle: SyncBundle, lang: Locale, glossaryEntrie
   writeOut(join(baseDir, "glossary", "index.mdx"), buildGlossaryIndexPage(lang, entriesList.length))
 
   for (const entry of entriesList) {
-    writeOut(join(baseDir, "glossary", `${entry.key}.md`), buildGlossaryTermPage(entry, lang))
+    writeOut(join(baseDir, "glossary", `${entry.key}.md`), buildGlossaryTermPage(entry, lang, entriesList))
   }
 
   writeOut(join(baseDir, "governance", "decisions.md"), buildDecisionsPage(bundle, lang))
@@ -277,9 +319,7 @@ function assertPublicDocsHygiene(dirs: readonly string[]): void {
       }
       const isEnglishContentPage =
         rel.startsWith("src/content/docs/") &&
-        !rel.startsWith("src/content/docs/id/") &&
-        !rel.startsWith("src/content/docs/start-here/explained/") &&
-        !rel.startsWith("src/content/docs/backtest/studies/")
+        !rel.startsWith("src/content/docs/id/")
       if (isEnglishContentPage) {
         for (const rule of FORBIDDEN_EN_INDONESIAN_LEAKS) {
           const match = content.match(rule.regex)
@@ -327,8 +367,8 @@ function main(): void {
     calibration_audit_date: bundle.calibration.audit_date,
     counts: {
       glossary_entries: glossaryList.length,
-      explained_guides: explainedUrls.length,
-      pit_studies: studyUrls.length,
+      explained_guides: explainedUrls.en.length,
+      pit_studies: studyUrls.en.length,
       publication_lag_series: Object.keys(bundle.publicationLags).length,
       active_decisions: bundle.decisions.decisions.active.length,
       superseded_decisions: bundle.decisions.decisions.superseded.length,
@@ -340,7 +380,7 @@ function main(): void {
       en: {
         home: "/",
         glass_box: "/start-here/glass-box/",
-        explained: explainedUrls,
+        explained: explainedUrls.en,
         master_compass: "/models/master-compass/",
         impact_matrix: "/models/impact-matrix/",
         daily_pulse_shapley: "/models/daily-pulse-shapley/",
@@ -348,7 +388,7 @@ function main(): void {
         parameters: "/models/parameters/",
         backtest_protocol: "/backtest/protocol/",
         backtest_results: "/backtest/results/",
-        pit_studies: studyUrls,
+        pit_studies: studyUrls.en,
         glossary_index: "/glossary/",
         glossary_pattern: "/glossary/<key>/",
         decisions: "/governance/decisions/",
@@ -359,6 +399,7 @@ function main(): void {
       id: {
         home: "/id/",
         glass_box: "/id/start-here/glass-box/",
+        explained: explainedUrls.id,
         master_compass: "/id/models/master-compass/",
         impact_matrix: "/id/models/impact-matrix/",
         daily_pulse_shapley: "/id/models/daily-pulse-shapley/",
@@ -366,6 +407,7 @@ function main(): void {
         parameters: "/id/models/parameters/",
         backtest_protocol: "/id/backtest/protocol/",
         backtest_results: "/id/backtest/results/",
+        pit_studies: studyUrls.id,
         glossary_index: "/id/glossary/",
         glossary_pattern: "/id/glossary/<key>/",
         decisions: "/id/governance/decisions/",

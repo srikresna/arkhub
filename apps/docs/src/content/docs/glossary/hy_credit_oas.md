@@ -15,9 +15,9 @@ ICE BofA US High-Yield Option-Adjusted Spread (%) measuring the extra yield inve
 
 ## Formula & Specification
 
-```text
-HY_OAS = Yield_HY_Index − Treasury_Spot_Curve − Call_Option_Value
-```
+$$
+HY\_OAS = Yield\_HY_Index - Treasury\_Spot_Curve - Call\_Option_Value
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Tight spreads (< 3.5%) reflect healthy credit appetite; rapid widening (+50–10
 
 - ICE BofA US High Yield Index OAS Methodology (FRED:BAMLH0A0HYM2)
 - Gilchrist & Zakrajšek (2012, American Economic Review: Credit Spreads and Business Cycle Fluctuations)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

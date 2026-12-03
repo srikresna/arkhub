@@ -1,316 +1,315 @@
 ---
-title: "Blok E: Likuiditas & Fiskal (dijelaskan dari nol)"
-description: "Panduan edukasi makro dari nol (05-block-e-liquidity-fiscal) untuk memahami struktur indikator dan model ΦARK WATCH."
+title: "Block E: Liquidity & Fiscal (Explained from Scratch)"
+description: "Zero-to-one macro education guide (05-block-e-liquidity-fiscal) explaining indicator structure and ΦARK WATCH models."
 sidebar:
   order: 6
 ---
 
-:::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+:::note[Curriculum Note]
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
 :::
 
-> Bagian dari seri dokumen edukasi kurikulum dasar makro. Dituju untuk pemilik sistem: trader ritel swing (hari–minggu) di XAU/XAG/XPT/XCU, BTC/ETH, US100/500/30, EURUSD & majors, DXY.
-> Rujukan teknis: [spesifikasi metodologi](../spesifikasi metodologi) §5 (Blok E), §18.3 (pengayaan CP/SOFR-percentile/SOMA), §19.1 + §19.3 (QuikStrike referrer & xccy basis), §0 (prinsip), §11 (sinyal komposit), §13 (jadwal fetch), §14 (contoh brief); [spesifikasi metodologi](../spesifikasi metodologi) §3 "BLOK E: Likuiditas & Fiskal" (transform terkunci), §4 (kedalaman backtest), §5 (golden anchor), §6.3 (identitas harian), §8 (eksplorasi hulu-ke-hilir).
-> Blok ini punya **rantai teknis terpadat dari sembilan blok**: dokumen ini karenanya membedahnya paling pelan-pelan. Semua contoh angka bertanda **(contoh nilai Agt-2026)** diambil langsung dari spec dan tabel golden-anchor F0: bukan karangan. Angka buatan semata untuk memperagakan mekanisme hitung ditandai eksplisit **(ilustrasi)**.
+> Part of the foundations curriculum educational series. Written for the system owner: a retail swing trader (days–weeks) across `XAU`/`XAG`/`XPT`/`XCU`, `BTC`/`ETH`, `US100`/`500`/`30`, `EURUSD` & majors, `DXY`.
+> This block has the **densest technical chain of all nine blocks**: so this guide dissects it slowly. All example numbers marked **(Aug-2026 example)** are drawn directly from live reference snapshots: not made up. Synthetic numbers used purely to demonstrate math mechanics are labeled explicitly **(illustration)**.
 
 ---
 
-## 1. Kenapa blok ini ada: kolam renang dan pompa airnya
+## 1. Why this block exists: the swimming pool and its water pumps
 
-### 1.1 Satu kalimat dulu
+### 1.1 One sentence first
 
-Blok A–D menjawab "bagaimana kondisi ekonominya dan berapa mahal bunganya". Blok E menjawab pertanyaan yang lebih fisik lagi: **ada berapa uang yang benar-benar beredar dan bisa dipakai membeli aset: dan jumlah itu sedang ditambah atau disedot?** Harga aset adalah pertemuan dua sisi: aset di satu tangan, uang mengejarnya di tangan lain. Blok E mengukur sisi uangnya langsung.
+Blocks A–D answer "how is the economy doing and how expensive is interest". Block E answers a more physical question: **how much money is actually circulating and available to buy assets: and is that pool being topped up or drained?** Asset prices are where two sides meet: assets in one hand, money chasing them in the other. Block E measures the money side directly.
 
-### 1.2 Analogi kolam renang (kerangka utama blok ini)
+### 1.2 The swimming-pool analogy (core framework of this block)
 
-Bayangkan pasar keuangan sebagai **kolam renang**, dan semua instrumen yang Anda pegang: BTC, emas, silver, indeks: sebagai **perahu-perahu di dalamnya**.
+Picture financial markets as a **swimming pool**, and all the instruments you hold: `BTC`, gold, silver, indices: as **boats floating inside it**.
 
-- **Air kolam = likuiditas**: dolar yang benar-benar mengalir dan bisa dipakai membeli aset. Bukan uang yang "secara teori ada", tapi uang yang siap pakai di tangan bank, dana pasar uang, dan pelaku pasar.
-- **QE (quantitative easing) = pompa air masuk.** Saat krisis, Fed membeli obligasi dari pasar dan membayarnya dengan uang yang baru diciptakan: air dipompa masuk kolam. Neraca Fed (balance sheet) membengkak, air naik, semua perahu terangkat.
-- **QT (quantitative tightening) = pompa air keluar.** Fed berhenti mengganti obligasi yang jatuh tempo: air tersedot sedikit demi sedikit (istilah teknisnya *roll-off*, lihat glosarium). Permukaan turun; perahu yang paling "mengapung tipis" kandas duluan.
-- **Laci Fed = RRP dan TGA.** Sebagian "air" tidak berada di kolam, melainkan menginap di laci Fed (detail §4.1): uang dana pasar uang yang diparkir semalam di Fed (RRP), dan saldo rekening giro pemerintah AS (TGA). Air di laci **tidak bisa menopang perahu**: karena itu dalam perhitungan net liquidity keduanya **dikurangkan**.
+- **Pool water = liquidity**: dollars actually flowing and available to buy assets. Not money that "theoretically exists", but spendable cash in the hands of banks, money-market funds, and market participants.
+- **QE (quantitative easing) = pumping water in.** In a crisis, the Fed buys bonds from the market and pays with newly created money: water is pumped into the pool. The Fed's balance sheet swells, water rises, all boats lift.
+- **QT (quantitative tightening) = pumping water out.** The Fed stops replacing maturing bonds: water drains bit by bit (technically called *roll-off*, see glossary). The surface drops; the boats "floating shallowest" run aground first.
+- **Fed drawers = RRP and TGA.** Some "water" is not in the pool, but sitting overnight in Fed drawers (details §4.1): money-market cash parked overnight at the Fed (RRP), and the US government's checking account balance (TGA). Water in drawers **cannot float boats**: which is why net liquidity **subtracts** both.
 
-Kenapa ini menggerakkan BTC & risk asset secara khusus? Saat air melimpah, uang mencari tempat parkir sampai ke aset paling spekulatif: BTC dan saham growth adalah penerima terakhir sekaligus paling rakus dari kelebihan air. Saat air disedot, aset tanpa arus kas (tanpa dividen, tanpa kupon: BTC) tidak punya "jangkar nilai" lain, jadi paling cepat diturunkan harganya. Itulah alasan spec menulis net liquidity sebagai **"driver BTC & risk"**.
+Why does this move `BTC` & risk assets specifically? When water overflows, money searches for a home all the way out to the most speculative assets: `BTC` and growth stocks are the last and greediest recipients of excess water. When water drains, assets with no cash flows (no dividends, no coupons: `BTC`) lack any other "value anchor", so they are marked down fastest. That is why net liquidity is treated as **"driver of `BTC` & risk"**.
 
-### 1.3 Fiskal: cerita kepercayaan pada utang AS
+### 1.3 Fiscal: the story of trust in US debt
 
-Blok E juga memuat dua series fiskal (defisit & beban bunga pemerintah). Ini bukan untuk timing harian: datanya paling lambat di seluruh mesin (tahunan/kuartalan): melainkan untuk **cerita besar**: pemerintah yang terus defisit besar sementara beban bunganya membengkak harus menarik tabungan dunia lewat yield yang lebih tinggi (*term premium*, blok A) atau dipandang "mencetak" jalannya: keduanya adalah cerita yang secara historis ramah emas dan memberatkan dolar. Spec menyebutnya "kanal fiskal (teman term premium)".
+Block E also carries two fiscal series (federal deficit & government interest expense). These are not for daily timing: they are the slowest-moving data in the entire engine (annual/quarterly): but for the **big picture**: a government running persistent large deficits while its interest bill balloons must attract global savings via higher yields (*term premium*, Block A) or be seen as "printing" its way out: both narratives are historically gold-friendly and dollar-heavy. This is the "fiscal channel (companion to term premium)".
 
-### 1.4 Peran di mesin komposit
+### 1.4 Role in the composite engine
 
-1. **Regime score** (−2…+2): pilar Likuiditas = rata-rata z anggotanya; **bobot E = 0,15** (§11: A.20, B.20, C.15, D.15, **E.15**, F.15).
-2. **State pilar**: `EXPANDING` / `CONTRACTING`: masuk label regime; contoh label lengkap dari brief: **"EASING + LIQUIDITY EXPANDING"** (contoh nilai Agt-2026).
-3. **Dua alarm resmi** memakai blok ini: *net-liquidity reversal* (anomali §11.5) dan *SRF take-up* sebagai **alarm akhir-QT** (§5 baris SRF).
+1. **Regime score** (−2…+2): Liquidity pillar = average z of its members; **Block E weight = 0.15** (A 0.20, B 0.20, C 0.15, D 0.15, **E 0.15**, F 0.15).
+2. **Pillar state**: `EXPANDING` / `CONTRACTING`: feeds the regime label; full example from the brief: **"EASING + LIQUIDITY EXPANDING"** (Aug-2026 example).
+3. **Two official alarms** use this block: *net-liquidity reversal* (anomaly) and *SRF take-up* as the **end-of-QT alarm** (§5 SRF line).
 
 ---
 
-## 2. Glosarium istilah Blok E
+## 2. Block E glossary
 
-Dibaca berurutan atas ke bawah = dari institusi ke alat statistik. Istilah lain yang belum ada di sini akan muncul lagi di §3–§4 dengan penjelasan menyatu.
+Read top to bottom = from institutions to statistical tools. Other terms not listed here appear in §3–§4 with inline explanations.
 
-| Istilah | Arti dalam bahasa sehari-hari | Kenapa penting buat Anda |
+| Term | Everyday meaning | Why it matters for you |
 |---|---|---|
-| **Balance sheet / neraca Fed** | Daftar aset & utang bank sentral, seperti isi kas dan hutang sebuah perusahaan: hanya saja "kas"-nya bisa menciptakan dolar | Wadah semua air: total aset (`WALCL`) = ukuran pompa kolam |
-| **QE (quantitative easing)** | Fed membeli obligasi dengan uang cetak → pompa air masuk kolam | Era QE 2020–2021 = banjir yang mengangkat semua risk asset |
-| **QT (quantitative tightening)** | Fed membiarkan obligasi jatuh tempo tanpa diganti → air tersedot | Regime sekarang; yang ingin diketahui blok E: kapan sedotannya mulai mengganggu |
-| **Roll-off** | Obligasi di neraca Fed yang jatuh tempo dan tidak dibeli ulang: kebocoran air pelan-pelan, bukan keran besar | QT dijalankan lewat *cap* roll-off, bukan penjualan besar-besaran |
-| **SOMA** | System Open Market Account: "rekening portofolio" Fed tempat seluruh obligasinya disimpan | Roll-off dihitung **per obligasi** dari sini (§3.3) |
-| **CUSIP** | Nomor identitas tiap emitmen obligasi, seperti NIK-nya satu piutang | Memungkinkan hitung QT eksak per sekuritas, bukan tebakan |
-| **WAM** | Weighted average maturity: rata-rata umur kupon portofolio SOMA | Durasi QT: portofolio muda =QT selesai lebih cepat. Kini **8,26 tahun** (contoh nilai Agt-2026) |
-| **MBS / TBA** | Obligasi beragun hipotek di neraca Fed; TBA = pasar kontraknya | Roll-off MBS tak menentu (tergantung orang refinancing rumah) |
-| **Reserves (cadangan bank)** | Saldo uang bank komersial yang "menyimpan tabungannya" di Fed | **Variabel constraint sesungguhnya** (spec §5): air yang benar-benar dipakai bank untuk bertransaksi |
-| **Repo** | Pinjam uang berjam semalam dengan obligasi sebagai jaminan ("gadaikan BPKB-nya obligasi") | Pasar uang antarbank harian; suhunya = `SOFR` |
-| **Reverse repo (dari sudut Fed)** | Fed *meminjamkan* obligasi & menerima uang semalam: menyerap uang sementara | Alat halus kelola suku bunga; saldonya = laci |
-| **RRP / ON RRP** | Fasilitas reverse repo semalam: dana pasar uang memarkir uangnya di Fed semalam | "Laci Fed" #1. Saldonya hampir nol sekarang: penyangga QT habis (§4.5) |
-| **TGA** | Treasury General Account: rekening giro pemerintah AS di Fed, seperti rekening koran kantor kamu | "Laci Fed" #2; naik-turun mengikuti pajak & belanja pemerintah |
-| **DTS** | Daily Treasury Statement: laporan kas harian Treasury | Sumber TGA harian; satuan **$ juta** (jebakan! §5) |
-| **H.4.1** | Rilis statistik neraca Fed tiap Kamis (posisi Rabu) | Pemicu refetch event-driven `WALCL`/`WRESBAL` (§13) |
-| **SOFR** | Bunga repo semalam terjamin: suhu pasar uang hari ini | Kaki pertama spread funding stress |
-| **IORB** | Bunga yang Fed bayarkan atas saldo bank: "lantai" resmi rate | Kaki kedua; `SOFR−IORB` = tekanan ke atas = scarcity |
-| **EFFR / TGCR / BGCR / OBFR** | Variasi-variasi bunga semalam (efektif Fed funds, tri-party, dsb) | Bahan spread pendamping dari EODHD (§3.2) |
-| **Target range / target band** | Koridor kebijakan rate Fed (mis. 4,25–4,50%) | `SOFR_TARGET_LOWER` dll = posisi SOFR di dalam koridor = radar scarcity dini |
-| **SRF (Standing Repo Facility)** | "Pintu darurat permanen": bank boleh gadai obligasi ke Fed kapan pun untuk dapat uang | Pemakaian yang tiba-tiba naik = sinyal uang mulai langka → alarm akhir-QT |
-| **CP (commercial paper)** | "Bilyet giro" korporasi: pinjaman tanpa jaminan jangka pendek | Funding non-bank; sukunya melonjak saat kredit macet |
-| **DTB3** | Bunga T-bill 3 bulan (obligasi pemerintah, paling aman) | Pembanding: `DCPN3M−DTB3` = premi risiko korporasi jangka pendek |
-| **Net liquidity** | Air bersih kolam: `WALCL − RRP − TGA` | Angka utama blok ini; driver BTC & risk |
-| **M2** | Ukuran uang beredar luas (uang tunai + tabungan + deposito) | Peta besar bulanan; lebih lambat & berbeda sifat dari net liq (§5) |
-| **Term premium** | Imbalan ekstra yang dituntut investor untuk memegang obligasi panjang | Jembatan fiskal → yield (blok A `THREEFYTP10`) → gold |
-| **Xccy basis** | Biaya *implisit* meminjam dolar lewat negara lain (pinjam euro, tukar ke dolar, kembalikan nanti) | Termometer stress funding dolar global: "setara FXBAS Bloomberg" (spec §5) |
-| **CIP (covered interest parity)** | Rumus teori "berapa seharusnya kurs forward kalau dunia tanpa gesekan" | Deviasi kecilnya itulah basis; formula penuh di §4.6 |
-| **IMM / settlement / strip** | Titik-titik tanggal futures reguler; harga penutupan resmi harian; deretan kontrak berurutan | Bahan mentah xccy dari 3 futures CME |
-| **Basis point (bp)** | Satuan 1/100 persen; 4bp = 0,04% | Satuan xccy & semua spread rate di blok ini |
-| **Persentil** | Ranking nilai hari ini dalam 5 tahun terakhir | Standar baku membaca ekstremitas (sama dengan blok F) |
-| **Z-score** | Jarak dari rata-rata dalam satuan simpangan baku | Bahasa umum regime score; spesifikasi penuh di §4.3 |
-| **Vintage (ALFRED)** | "Cetakakan" data pada tanggal rilis tertentu: data bisa direvisi belakangan | Mekanisme jujur menangani revisi `WALCL`/`M2SL` (§7) |
+| **Fed balance sheet** | List of the central bank's assets & liabilities, like a company's cash and debts: except its "cash" can create dollars | Container of all water: total assets (`WALCL`) = size of the pool pump |
+| **QE (quantitative easing)** | Fed buys bonds with printed money → pumps water into the pool | 2020–2021 QE era = flood lifting all risk assets |
+| **QT (quantitative tightening)** | Fed lets bonds mature without replacing them → water drains | Current regime; what Block E wants to know: when does the drain start hurting |
+| **Roll-off** | Bonds on the Fed's balance sheet maturing without reinvestment: a slow leak rather than a big tap | QT runs via roll-off *caps*, not outright fire-sales |
+| **SOMA** | System Open Market Account: the Fed's "portfolio account" holding all its bonds | Roll-off is calculated **bond-by-bond** from here (§3.3) |
+| **CUSIP** | Unique ID number for each bond issue, like a national ID for a debt security | Enables exact per-security QT accounting, not guesses |
+| **WAM** | Weighted average maturity: average remaining life of the SOMA portfolio | QT duration: younger portfolio = QT finishes sooner. Currently **8.26 years** (Aug-2026 example) |
+| **MBS / TBA** | Mortgage-backed securities on the Fed's balance sheet; TBA = their forward market | MBS roll-off is unpredictable (depends on homeowners refinancing) |
+| **Reserves (bank reserves)** | Cash balances commercial banks hold "on deposit" at the Fed | **"The true constraint variable"**: the water banks actually use to settle transactions |
+| **Repo** | Overnight collateralized cash borrowing using bonds as collateral ("pawning a bond's title") | Daily interbank money market; its temperature = `SOFR` |
+| **Reverse repo (Fed's view)** | Fed *lends* bonds & takes cash overnight: absorbing cash temporarily | Fine-tuning tool for rates; its balance = drawer #1 |
+| **RRP / ON RRP** | Overnight reverse repo facility: money-market funds park cash at the Fed overnight | "Fed drawer" #1. Balance is near zero now: the QT buffer is exhausted (§4.5) |
+| **TGA** | Treasury General Account: the US government's checking account at the Fed, like a company operating account | "Fed drawer" #2; rises and falls with tax receipts & government spending |
+| **DTS** | Daily Treasury Statement: the Treasury's daily cash report | Source of daily TGA; unit **$ millions** (trap! §5) |
+| **H.4.1** | Weekly Fed balance-sheet release every Thursday (Wednesday snapshot) | Event-driven refetch trigger for `WALCL`/`WRESBAL` |
+| **SOFR** | Secured overnight repo rate: today's money-market temperature | First leg of funding-stress spreads |
+| **IORB** | Interest paid by the Fed on bank reserves: official rate "floor" | Second leg; `SOFR−IORB` = upward pressure = scarcity |
+| **EFFR / TGCR / BGCR / OBFR** | Overnight rate variants (effective Fed funds, tri-party, broad GC, overnight bank funding) | Companion spread inputs from EODHD (§3.2) |
+| **Target range / target band** | Fed policy rate corridor (e.g., 4.25–4.50%) | `SOFR_TARGET_LOWER` etc. = SOFR's position inside the corridor = early scarcity radar |
+| **SRF (Standing Repo Facility)** | "Permanent emergency door": banks can pledge bonds to the Fed anytime for cash | Sudden jump in usage = cash getting scarce → end-of-QT alarm |
+| **CP (commercial paper)** | Corporate "IOUs": short-term unsecured corporate borrowing | Non-bank funding; rates spike when credit freezes |
+| **`DTB3`** | 3-month T-bill rate (government debt, safest) | Benchmark: `DCPN3M−DTB3` = short-term corporate risk premium |
+| **Net liquidity** | Net pool water: `WALCL − RRP − TGA` | Primary number of this block; `BTC` & risk driver |
+| **M2** | Broad money supply (cash + checking + savings/time deposits) | Slow monthly big-picture map; different nature from net liq (§5) |
+| **Term premium** | Extra compensation demanded by investors to hold long-dated bonds | Fiscal bridge → yields (Block A `THREEFYTP10`) → gold |
+| **Xccy basis** | *Implicit* cost of borrowing dollars through another country (borrow euros, swap to dollars, repay later) | Global dollar funding stress thermometer: "Bloomberg FXBAS equivalent" |
+| **CIP (covered interest parity)** | Theoretical formula for "what the forward FX rate should be in a frictionless world" | Its small deviation is the basis; full formula in §4.6 |
+| **IMM / settlement / strip** | Regular quarterly futures dates; official daily closing price; sequence of consecutive contracts | Raw inputs for xccy from 3 CME futures |
+| **Basis point (bp)** | 1/100th of a percent; 4bp = 0.04% | Unit for xccy & all rate spreads in this block |
+| **Percentile** | Today's rank within the last 5 years | Standard way to read extremes (same as Block F) |
+| **Z-score** | Distance from the mean in standard deviation units | Common regime-score language; full spec in §4.3 |
+| **Vintage (ALFRED)** | "Edition" of data on a specific release date: numbers can be revised later | Honest handling of `WALCL`/`M2SL` revisions (§7) |
 
 ---
 
-## 3. Peta data: apa, siapa, kapan, kenapa, cara baca
+## 3. Data map: what, who, when, why, how to read
 
-Konvensi tier (spesifikasi model §0): T0 institusi resmi · T1 langganan berbayar · T2 market-data gratis · T3 gray/backdoor · T4 computed. Blok E adalah blok yang paling biru-tua (T0 dominan): institusi: FRED, NY Fed API, fiscaldata Treasury, BEA. Jadwal umum: FRED & sekutunya 06:00 WIB, brief 07:00 WIB; H.4.1 memicu refetch event-driven (spesifikasi model §13). Rantai angka siapa pun bisa dibuka sendiri: `ΦARK WATCH explore block E` → `ΦARK WATCH explore series SYN:NETLIQ --trace` (spesifikasi model §8).
+Tier conventions: T0 official institution · T1 paid subscription · T2 free market data · T3 gray/backdoor · T4 computed. Block E is the deepest-blue block (T0 dominant): institutions: FRED, NY Fed API, Treasury fiscaldata, BEA. General schedule: FRED & peers at 06:00 WIB, brief at 07:00 WIB; H.4.1 triggers an event-driven refetch. Any chain can be inspected with: `ΦARK WATCH explore block E` → `ΦARK WATCH explore series SYN:NETLIQ --trace`.
 
-### 3.1 Inti net liquidity
+### 3.1 Net liquidity core
 
-| Series | Apa itu sebenarnya | Penerbit & jadwal | Kenapa dipilih | Cara baca angka |
+| Series | What it really is | Publisher & schedule | Why chosen | How to read numbers |
 |---|---|---|---|---|
-| `WALCL`: balance sheet Fed | Total aset neraca Fed: seluruh obligasi Treasury + MBS + pinjaman yang Fed pegang; posisi **Rabu**, terbit Kamis sore | Federal Reserve (H.4.1) via FRED; **mingguan**; event-driven refetch saat H.4.1 (T0) | Ukuran pompa air resmi; tak ada substitut | Level $ triliun. **BS $6.73T (contoh nilai Agt-2026)**; arah ΔWoW = QT berjalan |
-| `RRPONTSYD`: reverse repo | Saldo uang yang dana pasar uang parkir semalam di Fed (laci #1) | NY Fed via FRED; **harian** (T0); juga tersedia dari API NY Fed langsung (§3.3) | Kaki pengurang net liq; indikator penyangga | Level $ miliar. **RRP $0.2B = "exhausted" (contoh nilai Agt-2026)**: laci kosong, pesan khusus (§4.5) |
-| TGA: DTS harian | Saldo rekening giro pemerintah AS di Fed (laci #2). sumber data `operating_cash_balance` fiscaldata; **resep 3-era + COALESCE** (dibedah §4.2) | US Treasury DTS `api.fiscaldata.treasury.gov`; **harian**; sekunder FRED `WTREGEN` mingguan (T0) | Satu-satunya TGA **harian**: tanpa ini, net liq cuma bisa mingguan | **Satuan $ juta**: TGA 950.804 juta = **$950,8 miliar** (golden anchor F0: 950.804 @ 2026-08-27, contoh nilai Agt-2026) |
-| **Net liquidity** (computed) | `WALCL − RRP − TGA` = air bersih di kolam | Computed (T4); **mingguan (snapshot Rabu) → harian begitu DTS siap** (aturan §4.2) | Driver BTC & risk asset; seri kunci blok ini | **Net liq $5.8T, +$45B/mgg → EXPANDING (contoh nilai Agt-2026)**: cek aritmetikanya di §4.1 |
-| `WRESBAL`: reserves | Saldo bank komersial di Fed: uang yang benar-benar dipakai bank untuk settle transaksi & beli aset | Federal Reserve (H.4.1) via FRED; mingguan Rabu (T0) | **"Variabel constraint sesungguhnya"** (spec) + kaki identitas cek (§4.1) + konteks `SOFR−IORB` | **Reserve $2.92T (contoh nilai Agt-2026)**: pertanyaan yang menempel di brief: *"menipis?"* |
-| `M2SL`: M2 | Uang beredar luas (tunai + deposito); bulanan | FRED (T0); masuk daftar job revisi ALFRED (§18.2) | Konteks siklus uang jangka panjang; kontras dengan net liq | YoY. **M2 YoY +3.8% (contoh nilai Agt-2026)** |
+| `WALCL`: Fed balance sheet | Total assets on the Fed's balance sheet: all Treasuries + MBS + loans held by the Fed; **Wednesday** snapshot, released Thursday afternoon | Federal Reserve (H.4.1) via FRED; **weekly**; event-driven refetch on H.4.1 (T0) | Official water-pump size; no substitute | Level $ trillions. **BS $6.73T (Aug-2026 example)**; ΔWoW direction = QT pace |
+| `RRPONTSYD`: reverse repo | Cash balance money-market funds park overnight at the Fed (drawer #1) | NY Fed via FRED; **daily** (T0); also available from NY Fed API directly (§3.3) | Subtracted leg of net liq; buffer indicator | Level $ billions. **RRP $0.2B = "exhausted" (Aug-2026 example)**: drawer empty, big message (§4.5) |
+| TGA: daily DTS | US government checking account balance at the Fed (drawer #2). `operating_cash_balance` fiscaldata data feed; **3-era recipe + COALESCE** (§4.2) | US Treasury DTS `api.fiscaldata.treasury.gov`; **daily**; secondary FRED `WTREGEN` weekly (T0) | Only **daily** TGA: without it, net liq is weekly-only | **Unit $ millions**: TGA 950,804 million = **$950.8 billion** (verified anchor: 950,804 @ 2026-08-27, Aug-2026 example) |
+| **Net liquidity** (computed) | `WALCL − RRP − TGA` = net water in the pool | Computed (T4); **weekly (Wednesday snapshot) → daily once DTS is ready** (§4.2 rule) | `BTC` & risk-asset driver; key series of this block | **Net liq $5.8T, +$45B/wk → EXPANDING (Aug-2026 example)**: check math in §4.1 |
+| `WRESBAL`: reserves | Commercial bank balances at the Fed: money banks actually use to settle trades & buy assets | Federal Reserve (H.4.1) via FRED; weekly Wednesday (T0) | **"The true constraint variable"** + identity-check leg (§4.1) + `SOFR−IORB` context | **Reserves $2.92T (Aug-2026 example)**: question attached in brief: *"thinning?"* |
+| `M2SL`: M2 | Broad money supply (cash + deposits); monthly | FRED (T0); in weekly ALFRED revision job | Long-term money-cycle context; contrast with net liq | YoY. **M2 YoY +3.8% (Aug-2026 example)** |
 
-### 3.2 Funding stress harian: "suhu" pasar uang
+### 3.2 Daily funding stress: money-market "temperature"
 
-| Series | Apa itu sebenarnya | Penerbit & jadwal | Kenapa dipilih | Cara baca angka |
+| Series | What it really is | Publisher & schedule | Why chosen | How to read numbers |
 |---|---|---|---|---|
-| `SOFR`−`IORB` (computed) | Selisih suhu pasar vs lantai resmi. SOFR di atas IORB = bank/broker bayar premium untuk uang semalam = scarcity | FRED (T0) + computed (T4); harian | Deteksi scarcity paling langsung, gratis, resmi | Spread bps + state; melebar = waspada |
-| EODHD `/spreads/funding-stress` | Paket spread harian **lengkap dengan rumus & kedua kaki rate** per spread | EODHD (T1); harian | Kode valid terverifikasi: `EFFR_SOFR`, `OBFR_EFFR`, `TGCR_BGCR`, `SOFR_TARGET_LOWER`, `EFFR_TARGET_MID`, `TARGET_UPPER_SOFR`. **`SOFR_OIS` pada contoh docs = error 422: kode itu tidak valid** | `SOFR_TARGET_LOWER` mengecil = SOFR menekan ke **atas** range = **scarcity dini** |
-| `DCPN3M` + `COMPOUT` (CP) | Bunga commercial paper 3 bulan & total CP beredar | FRED (T0) | `DCPN3M−DTB3` = funding non-bank; **kontraksi CP outstanding = pola drain klasik pra-krisis**; `CPFF`+`DPCREDIT` = flag langka (fasilitas darurat: sejarahnya hanya "menyala" di episode akut) | Spread melebar + outstanding menyusut = tekanan riil sektor korporasi |
-| SOFR percentile p1/p25/p75/p99 | Distribusi suku bunga repo hari itu: bukan cuma satu angka rata-rata | NY Fed API (T0; **wajib suffix `.json`, tanpa itu 400**) | **p75−p25 = repo-tail stress**: sebaran lebar = sebagian pemain bayar jauh lebih mahal dari median | Spread antar-persentil melebar duluan sebelum SOFR rata-rata bergerak |
-| `sofrai30`−`SOFR` | Rata-rata SOFR 30 hari minus SOFR semalam = **proksi term-SOFR/OIS** | NY Fed API (T0) | Tidak ada di FRED (spec §18.3) | Premi jangka pendek: positif & naik = pasar bayar untuk kepastian uang >1 hari |
-| `SOFRINDEX` | Indeks kompaun SOFR (bunga harian menumpuk, seperti tabungan berbunga harian) | NY Fed API (T0) | Bahan internal konsistensi rata-rata 30 hari | Pembanding, bukan sinyal mandiri |
+| `SOFR`−`IORB` (computed) | Gap between market temperature and official floor. SOFR above IORB = banks/dealers paying a premium for overnight cash = scarcity | FRED (T0) + computed (T4); daily | Most direct scarcity detector, free, official | Spread in bps + state; widening = caution |
+| EODHD `/spreads/funding-stress` | Daily spread bundle **complete with formulas & both rate legs** per spread | EODHD (T1); daily | Verified valid codes: `EFFR_SOFR`, `OBFR_EFFR`, `TGCR_BGCR`, `SOFR_TARGET_LOWER`, `EFFR_TARGET_MID`, `TARGET_UPPER_SOFR`. **`SOFR_OIS` in example docs = 422 error: invalid code** | Shrinking `SOFR_TARGET_LOWER` = SOFR pushing toward **top** of range = **early scarcity** |
+| `DCPN3M` + `COMPOUT` (CP) | 3-month commercial paper rate & total CP outstanding | FRED (T0) | `DCPN3M−DTB3` = non-bank funding; **CP outstanding contraction = classic pre-crisis drain**; `CPFF`+`DPCREDIT` = rare flags (emergency facilities: historically only light up in acute episodes) | Widening spread + shrinking outstanding = real corporate sector strain |
+| SOFR percentiles p1/p25/p75/p99 | Distribution of repo rates that day: not just one average | NY Fed API (T0; **requires `.json` suffix, 400 without it**) | **p75−p25 = repo-tail stress**: wide dispersion = some players paying far more than median | Percentile spread widens before average SOFR moves |
+| `sofrai30`−`SOFR` | 30-day SOFR average minus overnight SOFR = **term-SOFR/OIS proxy** | NY Fed API (T0) | Not available on FRED | Short-term premium: positive & rising = market paying for >1-day cash certainty |
+| `SOFRINDEX` | Compounded SOFR index (daily interest compounding like a daily savings account) | NY Fed API (T0) | Internal consistency input for 30-day averages | Benchmark, not standalone signal |
 
-### 3.3 Operasional NY Fed: SRF, ON RRP, dan QT eksak per obligasi
+### 3.3 NY Fed operations: SRF, ON RRP, and exact bond-level QT
 
-| Series | Apa itu sebenarnya | sumber data & jadwal | Kenapa dipilih | Cara baca |
+| Series | What it really is | data feed & schedule | Why chosen | How to read |
 |---|---|---|---|---|
-| SRF usage | Take-up pintu darurat permanen Fed (repo full-allotment) | umpan data resmi?operationTypes=Repo`, filter `operationMethod=Full Allotment` (= SRF; 2 operasi/hari) (T0) | **Alarm akhir-QT**: bank yang biasanya tak memakai pintu darurat tiba-tiba antre = uang sungguhan langka | Take-up + flag; lonjakan = sinyal, bukan kebisingan |
-| ON RRP propositions | Take-up harian fasilitas reverse repo | umpan data resmi (T0) | Sumber resmi harian, sejajar `RRPONTSYD` | ⚠️ **Jumlah = USD mentah; label "($Billions)" di CSV menyesatkan**: salah baca = salah 1000x |
-| SOMA per-CUSIP `changeFromPriorWeek` | Perubahan kepemilikan Fed **per satu obligasi** per minggu = QT roll-off eksak, bukan tebakan | NY Fed API (T0) + WAM (**8,26y**, contoh nilai Agt-2026) | Bahan identitas harian §6.3: ΣΔSOMA ≈ ΔWALCL | Dijumlahkan → angka QT mingguan; diverifikasi vs WALCL (§4.4) |
-| Treasury outright ops per-CUSIP + MBS TBA pace | Operasi beli/sell-drain Fed; rasio accepted/submitted = resistensi pasar; pace TBA = ritme pembelian MBS | NY Fed API (T0) | Melihat "mesin" di balik angka agregat | Rasio turun = pasar ogah menjual ke Fed pada harga itu |
-| Modul Primary Dealer | 1.539 series statistik dealer primer | NY Fed API (T0) | **Opsional, episodik**: dinyalakan saat funding mulai rusak | Konteks investigasi, bukan baris brief rutin |
+| SRF usage | Take-up of the Fed's permanent emergency repo door (full-allotment) | official data feed?operationTypes=Repo`, filter `operationMethod=Full Allotment` (= SRF; 2 ops/day) (T0) | **End-of-QT alarm**: banks that normally avoid the emergency door suddenly lining up = cash genuinely scarce | Take-up + flag; spike = signal, not noise |
+| ON RRP propositions | Daily reverse repo facility take-up | official data feed (T0) | Official daily source alongside `RRPONTSYD` | ⚠️ **Amount = raw USD; "($Billions)" label in CSV is misleading**: misreading = 1000x error |
+| SOMA per-CUSIP `changeFromPriorWeek` | Weekly change in Fed holdings **per individual bond** = exact QT roll-off, not a guess | NY Fed API (T0) + WAM (**8.26y**, Aug-2026 example) | Daily identity check input: ΣΔSOMA ≈ ΔWALCL | Summed → weekly QT figure; verified vs `WALCL` (§4.4) |
+| Treasury outright ops per-CUSIP + MBS TBA pace | Fed buy/sell-drain operations; accepted/submitted ratio = market resistance; TBA pace = MBS purchase pace | NY Fed API (T0) | See the "machinery" behind aggregate numbers | Falling ratio = market reluctant to sell to the Fed at that price |
+| Primary Dealer module | 1,539 primary dealer statistical series | NY Fed API (T0) | **Optional, episodic**: switched on when funding starts breaking | Investigation context, not a routine brief line |
 
-### 3.4 EUR/USD xccy basis: stress funding dolar global
+### 3.4 EUR/USD xccy basis: global dollar funding stress
 
-| Series | Apa itu sebenarnya | Penerbit & jadwal | Kenapa dipilih | Cara baca |
+| Series | What it really is | Publisher & schedule | Why chosen | How to read |
 |---|---|---|---|---|
-| **Xccy basis EUR/USD** (computed) | Selisih kurs forward *eksak* vs kurs forward *teoretis CIP*: yaitu premi tersembunyi yang dibayar untuk mendapatkan dolar lewat Eropa (penjelasan awam penuh §4.6) | **Computed (T4) dari 3 settlement CME: SR3 `8462` + ESR `10247` + 6E `58`**; harian; formula CIP **terverifikasi ±0,00bp vs tool resmi** (§19.3) | Setara FXBAS Bloomberg: sinyal institusional mahal yang berhasil direproduksi gratis; prinsip raw+derived §0.4: selalu bisa dihitung ulang dari 3 harga mentah | **"xccy Dec26 −4.0bp → funding normal" (contoh nilai Agt-2026)**. Kini **\|basis\| ≤ 4bp = tenang**; yang dicari = perlebaran mendadak |
-| Cross-check mingguan: XCCY Basis Watch | Tabel basis resmi CME/QuikStrike (EUR/USD, 6 periode IMM forward) | QuikStrike view via referrer-trick (T3 gray, §19.1) | Kalibrasi eksternal mingguan: computed tetap primer | Selisih vs computed harus ≤ ±0,1bp (gerbang F2) |
+| **EUR/USD xccy basis** (computed) | Gap between *actual* forward FX rate and *theoretical CIP* forward rate: the hidden premium paid to obtain dollars via Europe (full plain-English explanation §4.6) | **Computed (T4) from 3 CME settlements: SR3 `8462` + ESR `10247` + 6E `58`**; daily; CIP formula **verified ±0.00bp vs official tool** | Bloomberg FXBAS equivalent: expensive institutional signal reproduced free; always recomputable from 3 raw prices | **"xccy Dec26 −4.0bp → funding normal" (Aug-2026 example)**. Currently **\|basis\| ≤ 4bp = calm**; what to watch for = sudden widening |
+| Weekly cross-check: XCCY Basis Watch | Official CME/QuikStrike basis table (EUR/USD, 6 IMM forward periods) | QuikStrike view via Referer header (T3 gray) | Weekly external calibration: computed remains primary | Gap vs computed must be ≤ ±0.1bp |
 
-### 3.5 Fiskal
+### 3.5 Fiscal
 
-| Series | Apa itu sebenarnya | Penerbit & jadwal | Kenapa dipilih | Cara baca |
+| Series | What it really is | Publisher & schedule | Why chosen | How to read |
 |---|---|---|---|---|
-| `FYFSGDA188S`: defisit federal | Selisih penerimaan vs belanja pemerintah AS sebagai % PDB, per tahun fiskal | FRED (T0); **tahunan** | Kanal fiskal: "teman term premium" (blok A) | **"%GDP −5.8%" (contoh nilai Agt-2026)**: tanda minus = defisit 5,8% PDB (bukan surplus terbalik) |
-| `A091RC1Q027SBEA`: bunga federal | Pembayaran bunga pemerintah AS atas utangnya | BEA via FRED (T0); **kuartalan** | Beban bunga → tekanan fiskal → cerita debasement | **"bunga $1.25T/thn, naik" (contoh nilai Agt-2026)**: tren naik lebih penting dari levelnya |
+| `FYFSGDA188S`: federal deficit | Gap between US government revenue vs spending as % of GDP, per fiscal year | FRED (T0); **annual** | Fiscal channel: "companion to term premium" (Block A) | **"%GDP −5.8%" (Aug-2026 example)**: minus sign = 5.8% of GDP deficit (not an inverted surplus) |
+| `A091RC1Q027SBEA`: federal interest | US government interest payments on its debt | BEA via FRED (T0); **quarterly** | Interest burden → fiscal pressure → debasement narrative | **"interest $1.25T/yr, rising" (Aug-2026 example)**: rising trend matters more than level |
 
-Yang **tidak** dipakai: OIS-on-FRED (tidak ada: digantikan proksi `sofrai30−SOFR`, §18.5); FXBAS Bloomberg (berbayar: digantikan computed §3.4); tool xccy non-EUR (tool resmi hanya punya EUR/USD: keterbatasan tercatat §7.3).
+What is **not** used: OIS-on-FRED (does not exist: replaced by `sofrai30−SOFR` proxy); Bloomberg FXBAS (paid: replaced by computed §3.4); non-EUR xccy tools (the official tool only covers EUR/USD: documented limitation §7.3).
 
 ---
 
-## 4. Logika hilir-ke-hulu: dari laci Fed sampai regime score
+## 4. Downstream-to-upstream logic: from Fed drawers to regime score
 
-### 4.1 Kenapa RRP dan TGA DIKURANGKAN: neraca sebagai persamaan
+### 4.1 Why RRP and TGA are SUBTRACTED: the balance sheet as an equation
 
-Neraca apa pun punya dua sisi yang selalu sama: **Aset = Liabilitas**. Di Fed:
+Every balance sheet has two sides that always equal: **Assets = Liabilities**. At the Fed:
 
-```
-Aset (WALCL)  =  Reserves (WRESBAL)  +  RRP  +  TGA  +  uang kartal  +  liabilitas kecil lain
-```
-
-Pindahkan dua suku ke kiri:
-
-```
-WALCL − RRP − TGA  ≈  Reserves + uang kartal + liabilitas kecil   ← inilah "air kolam"
+```text
+Assets (WALCL)  =  Reserves (WRESBAL)  +  RRP  +  TGA  +  currency in circulation  +  other small liabilities
 ```
 
-Intuisinya dengan analogi laci: uang yang menginap di laci Fed: baik parkiran semalam dana pasar uang (RRP) maupun giro pemerintah (TGA): **secara teknis berada di dalam neraca Fed, tapi tidak beredar di pasar**; ia tidak bisa dipakai siapa pun membeli BTC, emas, atau saham. Net liquidity sengaja membuangnya supaya yang tersisa benar-benar "air yang menopang perahu".
+Move two terms to the left:
 
-**Cek angka nyata (semua contoh nilai Agt-2026):** BS $6.73T − RRP $0.0002T − TGA $0.9508T ≈ **$5.78T ≈ "Net liq $5.8T"**: persis baris spec. Perhatikan juga: net liq $5.78T **lebih besar** dari reserves $2.92T. Selisihnya bukan anomali: itu persis identitas di atas (uang kartal + liabilitas kecil). Karena itulah `WRESBAL` dipasang sebagai **kaki identitas**: kalau `net liq` dan `WRESBAL + uang kartal` berpisah, ada komponen yang salah baca: gerbang uji resmi *"identitas net-liq vs WRESBAL+"* (spesifikasi model §3 E). Dan kenapa reserves disebut spec "variabel constraint sesungguhnya"? Karena air kolam yang paling bergerak dan paling bisa "habis" untuk transaksi adalah reserves: uang kartal itu pasif di dompet masyarakat. Saat reserves menipis, `SOFR−IORB` naik dan SRF mulai dipakai: tiga seri itu saling mengunci sebagai satu cerita.
-
-### 4.2 Resep TGA 3-era + COALESCE, dan aturan snapshot Rabu
-
-**Kenapa resep TGA wajib (bukan detail kosmetik).** Treasury berkali-kali mengganti *nama baris* rekeningnya di API DTS: `Federal Reserve Account` (2005–2021) → `TGA` (2021–22) → `TGA Closing Balance` (2022–kini). pengumpul data naif yang hanya menanyakan label terkini akan mendapat data mulai 2022 dan **celah sejarah diam-diam**: musuh persis yang diperangi prinsip anti-drift (spesifikasi model §6.4). Resep resmi: query **ketiga label**, jahitan waktunya diuji (**toleransi: tanpa gap > 5 hari kerja**: gerbang F3), dan nilai per hari = `COALESCE(close_today_bal, open_today_bal)`: pakai saldo penutupan, dan kalau null (baris data setengah jadi), jatuh ke saldo pembukaan: bukan hari kosong. Satuan asli **$ juta** disimpan mentah + faktor di unit registry (spesifikasi model §0.3), sehingga konversi ke triliun untuk net liq tidak pernah "dikira-kira".
-
-**Aturan snapshot Rabu (alignment).** `WALCL` dan `WRESBAL` adalah posisi **Rabu** (rilis Kamis); RRP & TGA harian. Kalau komponen dicampur asal timestamp: WALCL Rabu dikurangi TGA Jumat: perubahan palsu langsung muncul, karena TGA bisa bergerak puluhan miliar dalam 2–3 hari hanya karena tanggal pajak. Aturan transform (spesifikasi model §3 E): **semua komponen di-timestamp ke snapshot Rabu yang sama** sampai mode harian aktif; setelah DTS harian siap, net liq jadi **harian** dengan WALCL tetap membawa snapshot Rabu terakhirnya: sehingga pergerakan antar-hari dalam seminggu murni dibaca dari RRP/TGA, dan perbandingan mingguan (Δ/w) selalu Rabu-ke-Rabu, bersih dari artefak.
-
-### 4.3 Transform: Δ, z, state: spesifikasi umum
-
-- **Δ mingguan ($B/minggu)** adalah bacaan pertama net liq: contoh brief: "+$45B/w". Z-score dihitung sesuai spesifikasi umum spesifikasi model §3: window **5 tahun sesuai frekuensi series** (mingguan = 260 obs), **σ populasi**, **min-obs 80%**: data kurang → state `INSUFFICIENT`, bukan angka ngawur. Net liq tergolong seri yang dibaca sebagai **perubahan** (Δ): ditandai demikian di spesifikasi umum ("z dihitung pada level kecuali ditandai Δ").
-- **State pilar** `EXPANDING`/`CONTRACTING` dari arah perubahan; labelnya menempel di regime (contoh: "EASING + LIQUIDITY EXPANDING"). Ambang umum flip state ±0.5 berlaku pada z pilar (spesifikasi model §3).
-- **Anomali resmi §11.5: net-liquidity reversal**: arah Δ berbalik setelah tren panjang → alert, karena historically jadi titik belok regime risk asset.
-
-### 4.4 Identitas QT: ΣΔSOMA ≈ ΔWALCL (±$15B)
-
-Dua cara mengukur sedotan QT: (a) dari hasil: `ΔWALCL` mingguan; (b) dari proses: jumlah `changeFromPriorWeek` **per-CUSIP** SOMA. Keduanya harus cocok **±$15B/minggu**. Kenapa ada toleransi? Karena WALCL berisi hal-hal di luar roll-off terjadwal: aset lain (fasilitas pinjaman, fx swap line) ikut naik-turun, dan MBS bisa jatuh tempo lebih cepat/slow. Identitas ini dijalankan **harian sebagai gerbang brief** (spesifikasi model §6.3): kalau merah, berarti salah satu umpan data resmi bohong, dan angka QT tidak boleh dipakai diam-diam.
-
-### 4.5 Skenario ujung QT: kenapa "RRP $0.2B" adalah pesan besar
-
-Urutan logika yang membuat seluruh blok ini saling mengunci:
-
-1. QT menyedot air kolam tiap minggu (§4.4): tak terhindarkan selama roll-off jalan.
-2. Selama laci RRP masih penuh, sedotan itu **didahulukan menguras laci dulu**: dana pasar uang menarik parkirannya dari Fed → uang kembali ke kolam → reserves relatif terlindungi. RRP turun justru berarti net liq **naik** (dikuranginya berkurang).
-3. Sekarang RRP ±nol: **"exhausted ($0.2B)" (contoh nilai Agt-2026)**: penyangga itu habis.
-4. Konsekuensi: setiap sedotan berikutnya (QT terus, ditambah penarikan TGA untuk belanja pemerintah) **langsung memakan reserves**: di sinilah `WRESBAL $2.92T, "menipis?"` menjadi pertanyaan headline, bukan formalitas.
-5. Alarm lanjutannya bertingkat: `SOFR−IORB` melebar → `SOFR_TARGET_LOWER` menekan ke atas range → sebaran persentil repo (p75−p25) lebar → lonjakan SRF. Jika rantai ini menyala serentak, itulah **"alarm akhir-QT"** yang oleh spec dijadikan alasan SRF dipantau harian.
-
-### 4.6 Xccy basis untuk awam + contoh hitung
-
-**Ceritanya:** sebuah bank Eropa butuh dolar (mis. untuk nasabah yang bermain di pasar AS). Ia tidak punya dolar, tapi punya euro. Solusinya: pinjam euro, tukar ke dolar hari ini, dan *mengunci* kurs pengembalian di masa depan (kontrak forward). Kalau dunia nyaman, biaya jalur ini ≈ biaya pinjam dolar langsung: selisihnya nol. Saat dolar global langka, bank Eropa terpaksa menerima kurs forward yang sedikit lebih murah dari seharusnya: selisih kecil itulah **basis** (dinyatakan dalam bp per tahun). Jadi: **basis = harga pinjam dolar lintas negara**. Makin negatif/melar = makin mahal = stress funding dolar: biasanya mendahului tekanan yang terlihat di EURUSD spot, dan historis muncul di akhir QT / episode kepanikan dolar.
-
-**Formula resmi (dipindah verbatim dari script verifikasi saat F2, spesifikasi model §3):**
-
+```text
+WALCL − RRP − TGA  ≈  Reserves + currency in circulation + small liabilities   ← this is the "pool water"
 ```
+
+Intuition via the drawer analogy: money sitting overnight in Fed drawers: whether money-market overnight parking (RRP) or government checking (TGA): **is technically on the Fed's balance sheet, yet does not circulate in markets**; nobody can use it to buy `BTC`, gold, or stocks. Net liquidity strips both out so what remains is genuinely "the water floating the boats".
+
+**Real-number check (all Aug-2026 examples):** BS $6.73T − RRP $0.0002T − TGA $0.9508T ≈ **$5.78T ≈ "Net liq $5.8T"**: matching the brief line. Also note: net liq $5.78T is **larger** than reserves $2.92T. That gap is not an anomaly: it is exactly the identity above (currency in circulation + small liabilities). That is why `WRESBAL` is wired as an **identity leg**: if `net liq` and `WRESBAL + currency` drift apart, a component is misread: verified by the weekly *"net-liq vs WRESBAL+ identity"* check. And why are reserves called "the true constraint variable"? Because the pool water that actually moves and can "run dry" for settlement is reserves: physical currency sits passively in wallets. When reserves thin out, `SOFR−IORB` rises and SRF starts getting tapped: those three series lock together as one story.
+
+### 4.2 The 3-era TGA + COALESCE recipe, and the Wednesday snapshot rule
+
+**Why the TGA recipe is mandatory (not cosmetic).** Treasury repeatedly renamed its account line in the DTS API: `Federal Reserve Account` (2005–2021) → `TGA` (2021–22) → `TGA Closing Balance` (2022–present). A naive data collector querying only the latest label would get data starting in 2022 and a **silent historical hole**: the exact enemy of anti-drift design. Official recipe: query **all three labels**, test the seam (**tolerance: no gap > 5 business days**), and daily value = `COALESCE(close_today_bal, open_today_bal)`: use closing balance, and if null (half-baked row), fall back to opening balance: never a blank day. Native units (**$ millions**) are stored raw alongside conversion factors in the unit registry, so converting to trillions for net liq is never "eyeballed".
+
+**Wednesday snapshot rule (alignment).** `WALCL` and `WRESBAL` are **Wednesday** snapshots (released Thursday); RRP & TGA are daily. If components are mixed across timestamps: Wednesday `WALCL` minus Friday TGA: fake changes appear immediately, because TGA can swing tens of billions in 2–3 days around tax dates. Transform rule: **all components are timestamped to the same Wednesday snapshot** until daily mode is active; once daily DTS is ready, net liq becomes **daily** with `WALCL` carrying forward its latest Wednesday snapshot: so intra-week daily moves reflect pure RRP/TGA shifts, while weekly comparisons (Δ/w) are always Wednesday-to-Wednesday, free of artifacts.
+
+### 4.3 Transform: Δ, z, state: general specification
+
+- **Weekly Δ ($B/week)** is the primary reading of net liq: brief example: "+$45B/w". Z-score follows the system standard: **5-year window matching series frequency** (weekly = 260 obs), **population σ**, **min-obs 80%**: insufficient data → state `INSUFFICIENT`, never invented numbers. Net liq is read as a **change** (Δ): flagged as such ("z computed on level except where marked Δ").
+- **Pillar state** `EXPANDING`/`CONTRACTING` from direction of change; its label attaches to the regime (e.g., "EASING + LIQUIDITY EXPANDING"). The general ±0.5 state-flip threshold applies to the pillar z-score.
+- **Official anomaly: net-liquidity reversal**: Δ direction flipping after a sustained trend → alert, as historically it marks regime turning points for risk assets.
+
+### 4.4 QT identity: ΣΔSOMA ≈ ΔWALCL (±$15B)
+
+Two ways to measure the QT drain: (a) from outcome: weekly `ΔWALCL`; (b) from process: sum of SOMA `changeFromPriorWeek` **per CUSIP**. Both must agree within **±$15B/week**. Why a tolerance? Because `WALCL` includes items outside scheduled roll-offs: other assets (lending facilities, FX swap lines) fluctuate, and MBS can prepay faster or slower. This identity runs **daily as a brief gate**: if red, one of the fetchers is lying, and QT numbers must not be used silently.
+
+### 4.5 End-of-QT scenario: why "RRP $0.2B" is a big message
+
+The logical chain locking this entire block together:
+
+1. QT drains pool water every week (§4.4): unavoidable while roll-off runs.
+2. As long as the RRP drawer is full, that drain **empties the drawer first**: money-market funds pull cash from the Fed → cash returns to the pool → reserves stay relatively shielded. Falling RRP actually means net liq **rises** (less subtracted).
+3. Now RRP is ~zero: **"exhausted ($0.2B)" (Aug-2026 example)**: the buffer is gone.
+4. Consequence: every subsequent drain (ongoing QT, plus TGA refills for government spending) **eats directly into reserves**: which is why `WRESBAL $2.92T, "thinning?"` becomes a headline question, not a formality.
+5. Follow-on alarms are tiered: `SOFR−IORB` widens → `SOFR_TARGET_LOWER` pushes toward the top of the band → repo percentile dispersion (p75−p25) widens → SRF spikes. When this chain lights up together, that is the **"end-of-QT alarm"**: the exact reason SRF is monitored daily.
+
+### 4.6 Xccy basis in plain English + worked example
+
+**The story:** a European bank needs dollars (e.g., for clients investing in US markets). It has no dollars, only euros. Solution: borrow euros, swap them for dollars today, and *lock in* the future repayment FX rate (a forward contract). In a comfortable world, this route costs ≈ borrowing dollars directly: the gap is zero. When global dollars get scarce, European banks are forced to accept a slightly cheaper forward rate than theory dictates: that small gap is the **basis** (expressed in bps per year). So: **basis = the price of borrowing dollars across borders**. More negative/wider = more expensive = dollar funding stress: often preceding pressure visible in spot `EURUSD`, and historically appearing at the end of QT / dollar-panic episodes.
+
+**Official formula:**
+
+```text
 F_cip      = S · (1 + r_US·τ) / (1 + r_EU·τ)
 basis_bps  = ((F_actual − F_cip) / F_cip) / τ · 10^4
-τ          = ACT/360 per periode IMM
+τ          = ACT/360 per IMM period
 ```
 
-dengan S = spot EURUSD, r_US & r_EU = rate implied dari strip futures SR3 (dolar) & ESR (euro), dan `F_actual` = harga forward eksak dari futures 6E.
+where `S` = spot `EURUSD`, `r_US` & `r_EU` = implied rates from SR3 (dollar) & ESR (euro) futures strips, and `F_actual` = exact forward price from 6E futures.
 
-**Contoh ter-kerja (mekanisme; angka bulat = ilustrasi, bukan angka spec):** S = 1,0850; r_US = 4,0%; r_EU = 2,2%; τ = 0,25.
-1. `F_cip = 1,0850 × (1 + 0,040×0,25)/(1 + 0,022×0,25) = 1,0850 × 1,0100/1,0055 ≈ 1,08986`.
-2. Forward pasar sesungguhnya `F_actual = 1,08980`: sedikit *lebih murah* dari teori.
-3. `basis = ((1,08980 − 1,08986)/1,08986)/0,25 × 10^4 ≈ −2,0bp`.
+**Worked example (mechanics; round numbers = illustration, not live values):** `S = 1.0850`; `r_US = 4.0%`; `r_EU = 2.2%`; `τ = 0.25`.
+1. `F_cip = 1.0850 × (1 + 0.040×0.25)/(1 + 0.022×0.25) = 1.0850 × 1.0100/1.0055 ≈ 1.08986`.
+2. Actual market forward `F_actual = 1.08980`: slightly *cheaper* than theory.
+3. `basis = ((1.08980 − 1.08986)/1.08986)/0.25 × 10^4 ≈ −2.0bp`.
 
-Dibaca: peminjam dolar via Eropa "membayar" ±2bp setahun: nyaris nol, funding tenang. Bandingkan dengan keadaan nyata spec: **|basis| ≤ 4bp, contoh "xccy Dec26 −4.0bp → funding normal" (contoh nilai Agt-2026)**. Validasi F2: computed vs tool resmi **±0,1bp** (reproduksi riset: ±0,00bp); cross-check mingguan via QuikStrike (referrer-trick §19.1).
+Read as: borrowing dollars via Europe "costs" ~2bp per year: nearly zero, calm funding. Compare with the live reference state: **|basis| ≤ 4bp, example "xccy Dec26 −4.0bp → funding normal" (Aug-2026 example)**. Validation: computed vs official tool **±0.1bp** (research reproduction: ±0.00bp); weekly cross-check via QuikStrike.
 
-### 4.7 Dari pilar ke regime score
+### 4.7 From pillar to regime score
 
-`regime score (−2…+2) = Σ (bobot_pilar × z̄_pilar)`. Blok E bobot **0,15**. Ilustrasi mekanisme (angka rekaan): z̄ pilar Likuiditas bergerak +1,0 → skor naik 0,15 ke arah risk-on: sendiri moderat, tapi blok E adalah pilar yang **arahnya paling sulit dibalik oleh narasi** (uang sungguhan masuk/keluar sistem), sehingga sering jadi penentu saat pilar lain saling bertengkar. Contoh tampilan brief: `Likuiditas=EXPANDING (+$45B/w)` (contoh nilai Agt-2026).
+`regime score (−2…+2) = Σ (pillar_weight × pillar_z̄)`. Block E weight **0.15**. Mechanical illustration (synthetic numbers): Liquidity pillar z̄ moves +1.0 → score rises 0.15 toward risk-on: moderate alone, yet Block E is the pillar **whose direction is hardest for narratives to reverse** (real money entering/leaving the system), often acting as the tie-breaker when other pillars conflict. Sample brief display: `Liquidity=EXPANDING (+$45B/w)` (Aug-2026 example).
 
 ---
 
-## 5. Membaca baris Blok E di brief + jebakan salah-baca
+## 5. Reading Block E lines in the brief + misreading traps
 
-Baris-blok-E dalam contoh brief §14 **(contoh nilai Agt-2026)**:
+Block E lines in the sample brief **(Aug-2026 example)**:
 
 ```text
 REGIME : EASING + LIQUIDITY EXPANDING   (score +1.2 → risk-on)
-Pilar  : ... Likuiditas=EXPANDING (+$45B/w) ...
-• BTC    : likuiditas ↑ + flow ↑, funding sehat
+Pillar : ... Liquidity=EXPANDING (+$45B/w) ...
+• BTC    : liquidity ↑ + flows ↑, funding healthy
 ```
 
-Diikuti baris-baris khas blok ini dari spec §5: `BS $6.73T` · `RRP exhausted ($0.2B)` · `reserve $2.92T, menipis?` · `M2 YoY +3.8%` · `xccy Dec26 −4.0bp → funding normal` · `%GDP −5.8%` · `bunga $1.25T/thn, naik`. Cara membaca ceritanya: air kolam masih ditambah (+$45B/mgg) meski pompa QT menyala: karena penyumbangnya bukan QE, melainkan laci yang sedang dikosongkan (RRP) dan setoran TGA; sementara funding global tenang (xccy ≤4bp) dan TGA dalam mode netral. Untuk book: ramah BTC & risk asset, netral-positif metals.
+Followed by typical block lines: `BS $6.73T` · `RRP exhausted ($0.2B)` · `reserves $2.92T, thinning?` · `M2 YoY +3.8%` · `xccy Dec26 −4.0bp → funding normal` · `%GDP −5.8%` · `interest $1.25T/yr, rising`. How to read the story: pool water is still being added (+$45B/wk) despite the QT pump running: because the contributor is not QE, but emptying drawers (RRP) and TGA drawdowns; meanwhile global funding is calm (xccy ≤4bp) and TGA is in neutral mode. For the book: friendly to `BTC` & risk assets, neutral-positive for metals.
 
-**Jebakan salah-baca umum:**
+**Common misreading traps:**
 
-| Jebakan | Salah baca | Yang benar |
+| Trap | Misread | What is true |
 |---|---|---|
-| **Net liq naik = Fed melonggarkan** | "+$45B/mgg → Fed kembali QE!" | Cek komponennya. Kenaikan karena **TGA turun / RRP dikosongkan = netral-baik, bukan easing**: itu uang pindah laci ke kolam, jumlah dolar di sistem tidak bertambah. Easing sejati = WALCL naik |
-| RRP turun dibaca buruk | "RRP jatuh = likuiditas menyusut" | RRP turun justru **menambah** air kolam (pengurang berkurang). Yang buruk adalah keadaan **sesudahnya**: RRP habis → sedotan berikutnya makan reserves |
-| Salah koma satuan TGA | "TGA 950.804 = $950 triliun?!" | Satuan DTS = **$ juta** → 950.804 juta = **$950,8 miliar**. Unit registry menyimpan satuan asli + faktor (spesifikasi model §0.3) persis untuk ini |
-| Label "($Billions)" NY Fed | Ambil kolom begitu saja | Jumlah di API NY Fed = **USD mentah**; label CSV itu menyesatkan (spec §5): salah baca = salah 1000x |
-| `SOFR_OIS` dipakai | Ikut contoh docs EODHD | Kode itu **422 (salah)**: tidak valid. Daftar valid: `EFFR_SOFR`, `OBFR_EFFR`, `TGCR_BGCR`, `SOFR_TARGET_LOWER`, `EFFR_TARGET_MID`, `TARGET_UPPER_SOFR` |
-| Timestamp campur aduk | WALCL (Rabu) − TGA hari ini | Artefak Δ palsu; aturan snapshot Rabu (§4.2) ada persis untuk ini |
-| WALCL dianggap segar | "Angka Kamis pagi" | Posisi **Rabu** rilis Kamis: di brief hari Senin angkanya 3 hari tua; H.4.1 = pemicu refetch event-driven |
-| Xccy negatif dibaca anjlok | "Basis minus = sinyal jual EUR" | Basis memang biasanya negatif kecil. Sinyalnya = **perlebaran mendadak** dari baseline, bukan tanda minusnya |
-| M2 disamakan net liq | "M2 +3,8% ≈ likuiditas naik 3,8%" | Beda binatang: M2 bulanan, lewat penciptaan deposito bank, lambat; net liq = uang pasar Fed/Treasury, mingguan-harian |
-| Defisit minus dibaca terbalik | "−5,8% = surplus?" | Konvensi seri: minus = **defisit** 5,8% PDB |
-| Reserves turun selalu panik | "WRESBAL turun → jual semua" | Turun saat RRP masih besar = pemindahan laci. Yang menakutkan: turun **setelah** RRP habis, apalagi bareng `SOFR−IORB` melebar + SRF dipakai |
-| Satu minggu = tren | "+$45B sekali → EXPANDING, all-in" | Cek beberapa minggu + anomali net-liquidity reversal; label state bisa berbalik cepat di sekitar tanggal pajak/pengeluaran pemerintah |
+| **Net liq up = Fed easing** | "+$45B/wk → Fed is back to QE!" | Check the components. A rise from **falling TGA / draining RRP = neutral-good, not easing**: that is money moving from drawers to the pool, total system dollars did not grow. True easing = `WALCL` rising |
+| Falling RRP read as bad | "RRP plunging = liquidity shrinking" | Falling RRP actually **adds** water to the pool (less subtracted). What is bad is what comes **after**: RRP empty → the next drain eats reserves |
+| Wrong TGA unit decimal | "TGA 950,804 = $950 trillion?!" | DTS unit = **$ millions** → 950,804 million = **$950.8 billion**. The unit registry stores native units + factors specifically for this |
+| NY Fed "($Billions)" label | Taking the column as-is | NY Fed API amounts = **raw USD**; the CSV label is misleading: misreading it = 1000x error |
+| Using `SOFR_OIS` | Copying EODHD doc examples | That code returns **422 (invalid)**. Valid list: `EFFR_SOFR`, `OBFR_EFFR`, `TGCR_BGCR`, `SOFR_TARGET_LOWER`, `EFFR_TARGET_MID`, `TARGET_UPPER_SOFR` |
+| Mixing timestamps | `WALCL` (Wed) − today's TGA | Fake Δ artifacts; the Wednesday snapshot rule (§4.2) exists specifically to prevent this |
+| Treating `WALCL` as fresh | "Thursday morning's number" | **Wednesday** snapshot released Thursday: in Monday's brief it is 3+ days old; H.4.1 = event-driven refetch trigger |
+| Negative xccy read as crashing | "Negative basis = sell EUR signal" | Basis is normally slightly negative. The signal is **sudden widening** from baseline, not the minus sign itself |
+| Equating M2 with net liq | "M2 +3.8% ≈ liquidity up 3.8%" | Different animals: M2 is monthly, via bank deposit creation, slow; net liq = Fed/Treasury market cash, weekly-daily |
+| Negative deficit read backward | "−5.8% = surplus?" | Series convention: minus = **deficit** of 5.8% of GDP |
+| Panicking on any reserve drop | "WRESBAL down → sell everything" | Dropping while RRP is still large = drawer shuffling. What is scary: dropping **after** RRP is empty, especially alongside widening `SOFR−IORB` + SRF usage |
+| One week = a trend | "+$45B once → EXPANDING, all-in" | Check multiple weeks + net-liquidity reversal anomaly; state labels can flip quickly around tax/spending dates |
 
 ---
 
-## 6. Keterkaitan spesifik per instrumen Anda
+## 6. Specific linkages per instrument
 
-### 6.1 Filosofi umum
+### 6.1 General philosophy
 
-Blok E adalah pilar yang paling dekat ke mekanika "uang mencari aset". Aturan praktis: **net liq menentukan angin besar; funding stress menentukan badai; fiskal menentukan iklim.**
+Block E is the pillar closest to the mechanics of "money chasing assets". Rule of thumb: **net liq sets the big wind; funding stress sets the storms; fiscal sets the climate.**
 
-### 6.2 Tabel implikasi
+### 6.2 Implications table
 
-| Instrumen | Saluran utama dari Blok E | Cara pakai |
+| Instrument | Main channel from Block E | How to use |
 |---|---|---|
-| **BTC** | **Paling sensitif di seluruh book**: spec menulis net liquidity "driver BTC & risk". Air naik → uang rakus masuk dulu ke sini; air disedot → tanpa cashflow, kandas duluan | Net liq EXPANDING + funding crypto sehat (blok H: funding rate, ETF flow) = konfirmasi ganda; likuiditas CONTRACTING = perkecil eksposur riil meski chart bagus |
-| **XAUUSD** | Tiga jalur: (1) fiskal/debasement: defisit −5,8% PDB + bunga $1.25T naik → term premium (blok A) → ramah gold; (2) ujung QT = kepanikan funding = flight-to-quality; (3) air melimpah = inflasi aset | Anginnya cenderung satu arah ramah: hampir semua keadaan blok E (banjir maupun badai) historisnya baik untuk emas, yang beda cuma kecepatannya. Sizing tetap dari vol (blok F) |
-| **XAGUSD / XPTUSD** | Beta lebih tinggi terhadap cerita yang sama dengan gold + sisi industri (risk-on) | EXPANDING = amplifikasi naik; CONTRACTING = jatuh lebih dalam dari gold: kombinasi dengan blok D/F untuk sizing |
-| **XCUUSD** | Copper = logam pertumbuhan: air melimpah + risk-on = demand; drain funding = beban | Gunakan sebagai konfirmasi risk appetite, bukan sinyal mandiri (utamanya tetap blok D China) |
-| **US100/500/30** | Risk asset klasik: EXPANDING = bias naik, terutama US100 (paling rakus air); funding stress = kompresi multiple | Saat `SOFR−IORB` melebar + xccy melar: indeks bias lemah, US100 tertekan paling dulu |
-| **EURUSD & majors** | **Xccy basis = jendela funding dolar**: basis melar negatif = dunia bayar mahal untuk dolar = USD bid → majors tertekan: sering sebelum terlihat di spot | Pantau xccy sebagai radar dini arah dolar; konfirmasi arah tetap blok A (DTWEXBGS, differential rate, smile) |
-| **XAUEUR / XAGGBP / crosses** | Dua kaki: likuiditas dolar global (xccy) + kebijakan lokal (blok A ESR/ECB path) | Cross menarik saat funding dolar tegang tapi cerita lokal tenang: divergence kaki adalah sinyalnya |
-| **DXY** | Ujung QT & fiskal (beban bunga) = tekanan struktural dolar; kepanikan funding = dolar naik jangka pendek | Bedakan dorongan jangka pendek (stress) vs panjang (debasement fiskal): arahnya bisa berlawanan |
-| **Stablecoin/BTC native** | Spec menyarankan cek silang: stablecoin supply (blok H) vs net liq: likuiditas dolar vs likuiditas crypto-native | Dua-duanya naik = konfluensi; beda arah = teliti sebelum percaya narasi "likuiditas" |
+| **`BTC`** | **Most sensitive across the whole book**: net liquidity is the "driver of `BTC` & risk". Water rises → greedy cash enters here first; water drains → with no cash flows, runs aground first | Net liq EXPANDING + healthy crypto funding (Block H: funding rates, ETF flows) = double confirmation; liquidity CONTRACTING = trim real exposure even if charts look good |
+| **`XAUUSD`** | Three paths: (1) fiscal/debasement: −5.8% GDP deficit + $1.25T rising interest → term premium (Block A) → gold-friendly; (2) end of QT = funding panic = flight-to-quality; (3) abundant water = asset inflation | Wind tends to be friendly either way: almost every Block E state (flood or storm) is historically good for gold, only the speed differs. Sizing still comes from vol (Block F) |
+| **`XAGUSD` / `XPTUSD`** | Higher beta to the same story as gold + industrial side (risk-on) | EXPANDING = upside amplification; CONTRACTING = drops harder than gold: combine with Blocks D/F for sizing |
+| **`HG1` / `XCUUSD`** | Copper = growth metal: abundant water + risk-on = demand; funding drain = drag | Use as risk-appetite confirmation, not a standalone signal (main driver stays Block D China) |
+| **`US100`/`500`/`30`** | Classic risk assets: EXPANDING = upward bias, especially `US100` (greediest for liquidity); funding stress = multiple compression | When `SOFR−IORB` widens + xccy blows out: indices bias weak, `US100` pressured first |
+| **`EURUSD` & majors** | **Xccy basis = dollar funding window**: basis blowing out negative = world paying up for dollars = USD bid → majors pressured: often before spot shows it | Watch xccy as early radar for dollar direction; confirm direction via Block A (`DTWEXBGS`, rate differentials, smile) |
+| **`XAUEUR` / `XAGGBP` / crosses** | Two legs: global dollar liquidity (xccy) + local policy (Block A ESR/ECB path) | Crosses get interesting when dollar funding is tense while local stories are calm: leg divergence is the signal |
+| **`DXY`** | End of QT & fiscal (interest burden) = structural dollar drag; funding panic = short-term dollar spike | Separate short-term push (stress) from long-term drag (fiscal debasement): they can point in opposite directions |
+| **Stablecoin/`BTC` native** | Cross-check stablecoin supply (Block H) vs net liq: dollar liquidity vs crypto-native liquidity | Both rising = confluence; diverging = investigate before trusting a "liquidity" narrative |
 
-### 6.3 Checklist praktis sebelum entry swing (memakai Blok E saja)
+### 6.3 Practical checklist before a swing entry (using Block E alone)
 
-1. **Δ net liq mingguan + komponen penyumbangnya.** Naik dari WALCL (easing sejati) ≠ naik dari TGA turun (netral) ≠ naik dari RRP terkuras (baik tapi hitung mundur: penyangga berkurang).
-2. **Posisi reserves & status RRP.** RRP masih tebal = longgar aman; RRP habis → langsung cek trio alarm: `SOFR−IORB`, `SOFR_TARGET_LOWER`, SRF take-up (§4.5).
-3. **Xccy basis.** Melar melewati 4bp = funding dolar global mulai tegang → waspada majors & risk asset, siap-siap USD bid.
-4. **Fiskal hanya untuk cerita.** Defisit & bunga tidak berubah dalam sehari: pakai untuk keyakinan arah besar gold/dolar jangka minggu-bulan, jangan untuk timing entry.
+1. **Weekly net liq Δ + contributing components.** Rising from `WALCL` (true easing) ≠ rising from falling TGA (neutral) ≠ rising from draining RRP (good, but a countdown: buffer shrinking).
+2. **Reserves position & RRP status.** Thick RRP = safe slack; RRP empty → immediately check the alarm trio: `SOFR−IORB`, `SOFR_TARGET_LOWER`, SRF take-up (§4.5).
+3. **Xccy basis.** Widening past 4bp = global dollar funding tightening → caution on majors & risk assets, brace for USD bid.
+4. **Fiscal for narrative only.** Deficits & interest do not change overnight: use for multi-week to multi-month conviction on gold/dollar, never for daily entry timing.
 
 ---
 
-## 7. Yang bisa salah: degradasi, kualitas data, keterbatasan
+## 7. What can go wrong: degradation, data quality, limitations
 
-### 7.0 Gerbang uji khusus Blok E (dari spesifikasi model)
+### 7.0 Block E verification gates
 
-- **Identitas net-liq vs WRESBAL+** (reserves + uang kartal + liabilitas kecil): konsisten setiap minggu.
-- **ΣΔSOMA per-CUSIP ≈ ΔWALCL (±$15B)**: identitas harian gerbang brief (§6.3 spesifikasi model).
-- **TGA 3-era tanpa gap > 5 hari kerja**: jahitan label teruji.
-- **Golden anchor F0**: TGA = 950.804 @ 2026-08-27: umpan data resmi yang tiba-tiba membalas nilai lain = alarm drift, bukan "data baru".
-- **Xccy computed vs tool resmi ±0,1bp** (fixture + live) di gerbang F2.
-- Spesifikasi umum z/percentile: σ populasi, window 5y, min-obs 80% → `INSUFFICIENT`.
+- **Net-liq vs `WRESBAL`+ identity** (reserves + currency in circulation + small liabilities): consistent every week.
+- **ΣΔSOMA per-CUSIP ≈ `ΔWALCL` (±$15B)**: daily brief gate.
+- **3-era TGA with no gap > 5 business days**: label stitching tested.
+- **Verified anchor**: TGA = 950,804 @ 2026-08-27: official data feed suddenly returning another value = drift alarm, not "new data".
+- **Computed xccy vs official tool ±0.1bp** (fixture + live).
+- Standard z/percentile spec: population σ, 5y window, min-obs 80% → `INSUFFICIENT`.
 
-### 7.1 Mode degradasi per sumber (prinsip §0.3: dan blok E hampir semuanya T0)
+### 7.1 Degradation modes by source (and Block E is almost all T0)
 
-| Sumber mati | Mode degradasi resmi |
+| Dead source | Official degradation mode |
 |---|---|
-| **FRED** | `WALCL`/`WRESBAL`/`M2SL`/fiscal series basi → flag freshness, **tidak diganti diam-diam**; TGA tetap hidup dari fiscaldata; RRP punya jalur ganda (FRED `RRPONTSYD` ↔ API NY Fed propositions: ingat jebakan satuan) |
-| **fiscaldata DTS** | TGA jatuh ke sekunder `WTREGEN` (FRED, mingguan Rabu): net liq kehilangan resolusi harian, kembali mode mingguan; flag di brief |
-| **NY Fed API** | SRF/ON-RRP/SOMA-per-CUSIP/percentile hilang → QT roll-off fallback ke `ΔWALCL` (kurang presisi, toleransi identitas dilonggarkan & dicatat); alarm akhir-QT melemah jadi SOFR−IORB saja |
-| **EODHD** | Spread funding-stress hilang → trio funding tetap hidup dari `SOFR−IORB` (FRED) + percentile NY Fed |
-| **Backdoor CME** | Settlements SR3/ESR/6E mati → **xccy computed mati** (SR3/ESR tidak punya pengganti Yahoo yang konsisten: spec §10) → fallback = QuikStrike XCCY view (peran dibalik: cross-check jadi primer, turunkan frekuensi jadi mingguan) |
-| **QuikStrike view** | Cross-check xccy mingguan hilang → computed tetap primer (filosofi raw+derived: tidak tergantung tool) |
+| **FRED** | `WALCL`/`WRESBAL`/`M2SL`/fiscal series stale → freshness flag, **never silently substituted**; TGA stays live from fiscaldata; RRP has dual path (FRED `RRPONTSYD` ↔ NY Fed propositions API: watch unit trap) |
+| **fiscaldata DTS** | TGA falls back to secondary `WTREGEN` (FRED, weekly Wednesday): net liq loses daily resolution, reverts to weekly mode; flag in brief |
+| **NY Fed API** | SRF/ON-RRP/SOMA-per-CUSIP/percentiles lost → QT roll-off falls back to `ΔWALCL` (less precise, identity tolerance loosened & noted); end-of-QT alarm weakens to `SOFR−IORB` only |
+| **EODHD** | Funding-stress spreads lost → funding trio stays live from `SOFR−IORB` (FRED) + NY Fed percentiles |
+| **CME backdoor** | SR3/ESR/6E settlements dead → **computed xccy dies** (SR3/ESR lack a consistent Yahoo substitute) → fallback = QuikStrike XCCY view (roles swap: cross-check becomes primary, frequency drops to weekly) |
+| **QuikStrike view** | Weekly xccy cross-check lost → computed stays primary (raw+derived philosophy: independent of web tools) |
 
-### 7.2 Kualitas data & jebakan operasional
+### 7.2 Data quality & operational traps
 
-- **Revisi**: `WALCL` & `M2SL` masuk job mingguan ALFRED vintage (§18.2): revisi masuk sebagai baris baru, tak pernah menimpa (raw append-only).
-- **Delay struktural**: WALCL/WRESBAL posisi Rabu rilis Kamis; M2 bulanan; fiskal tahunan/kuartalan: baris brief selalu membaca data semuda yang resmi tersedia, bukan semuda kejadian.
-- **ESR muda** → xccy = snapshot mulai hari build; **backtest jangka menengah terbatas**: tercatat resmi sebagai pengecualian di spesifikasi model §4.
-- **Depth gate F0**: WALCL 2002+, TGA-DTS 2005+, RRP 2013/2015 (akan dikunci `expected_start` di F0): net liq 10-tahun penuh tercakup; xccy tidak.
-- **sumber data NY Fed tanpa suffix `.json` = 400**: jebakan syntactic yang gampang menyerupai "sumber mati".
-- **Primary Dealer (1.539 series)** opsional & episodik: jangan dibuat dependensi rutin brief.
+- **Revisions**: `WALCL` & `M2SL` are in the weekly ALFRED vintage job: revisions enter as new rows, never overwriting (append-only raw).
+- **Structural delay**: `WALCL`/`WRESBAL` Wednesday snapshot released Thursday; M2 monthly; fiscal annual/quarterly: brief lines always read the freshest officially available data, not the freshest event.
+- **Young ESR** → xccy = snapshots starting at build day; **medium-term backtesting limited**: recorded as an official depth exception.
+- **Depth coverage**: `WALCL` 2002+, TGA-DTS 2005+, RRP 2013/2015: full 10-year net liq is covered; xccy is not.
+- **NY Fed endpoints without `.json` suffix = 400**: syntactic trap that looks like a "dead source".
+- **Primary Dealer (1,539 series)** optional & episodic: never make it a routine brief dependency.
 
-### 7.3 Keterbatasan konseptual (yang layak Anda tantang)
+### 7.3 Conceptual limitations (worth challenging)
 
-1. **Net liquidity bukan ramalan BTC.** Hubungan air→aset paling kuat di era banjir 2020–2022; strukturnya berubah ketika laci RRP ikut main (kenapa RRP dikurangkan sekarang padahal dulu sering diabaikan orang). Sistem memakai Δ + state + anomali reversal, bukan regresi kaku: dan semua bisa dihitung ulang dari raw jika kalibrasi direvisi.
-2. **Batas "reserve menipis" tidak diketahui siapa pun.** Fed sendiri kaget 2019; tidak ada level ajaib. Karena itu desain memakai **sistem alarm bertingkat** (SOFR−IORB → percentile → SRF), bukan satu threshold.
-3. **Xccy hanya EUR/USD**: tool resmi tidak punya JPY/CHF (basis yen adalah barometer stress klasik yang terkenal). Pilihan ini konsekuensi reproduksinya dari futures CME yang tersedia; pengembangan berikutnya butuh sumber lain.
-4. **Fiskal paling lambat dari semua seri**: kanal cerita, bukan timing; jangan dipakai membenarkan entry harian.
-5. **Bobot E 0,15 adalah pilihan desain** v1 (§11 menyatakan kalibrasi bisa berubah). Argumen menaikkannya: uang adalah bahan bakar tunggal risk asset. Argumen menahannya: sinyalnya mingguan & sering tertinggal dari funding stress (yang sudah terwakili blok F).
+1. **Net liquidity is not a `BTC` crystal ball.** The water→asset link was strongest in the 2020–2022 flood; its structure shifted when the RRP drawer entered play (why RRP is subtracted now even though people used to ignore it). The system uses Δ + state + reversal anomalies, not rigid regression: and everything can be recomputed from raw if calibration changes.
+2. **Nobody knows the exact "reserves thinning" threshold.** Even the Fed was caught off guard in 2019; there is no magic number. That is why the design uses a **tiered alarm system** (`SOFR−IORB` → percentiles → SRF), not a single threshold.
+3. **Xccy is EUR/USD only**: the official tool lacks JPY/CHF (yen basis is a famous classic stress barometer). This is a consequence of reproducing it from available CME futures; future expansion needs another source.
+4. **Fiscal is the slowest series of all**: narrative channel, not timing; never use it to justify a daily entry.
+5. **Block E weight 0.15 is a v1 design choice** (calibrations can change). Case for raising it: money is the single fuel for risk assets. Case for keeping it: signals are weekly and often lag funding stress (already captured in Block F).
 
 ---
 
-*Dokumen edukasi; kebenaran teknis merujuk spesifikasi model v1.4 §5/§18.3/§19.1/§19.3 dan spesifikasi model v1.1 §3-E/§4/§6.3. Rantai angka siapa pun di brief dapat ditelusuri: `ΦARK WATCH explore block E` / `ΦARK WATCH explore series SYN:NETLIQ --trace`.*
+*Educational guide. Any number chain in the brief can be traced with: `ΦARK WATCH explore block E` / `ΦARK WATCH explore series SYN:NETLIQ --trace`.*

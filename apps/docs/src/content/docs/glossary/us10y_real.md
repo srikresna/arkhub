@@ -15,9 +15,9 @@ sidebar:
 
 ## Formula & Specification
 
-```text
-DFII10 ≈ DGS10 − T10YIE · Pilar B: 40% −z(Δ60d DFII10) + 30% −z(DFII10) + 30% −z(Δ60d ACMTP10)
-```
+$$
+DFII10 \approx  DGS10 - T10YIE \quad \cdot \quad Pillar B: 40\% -z(\Delta 60d DFII10) + 30\% -z(DFII10) + 30\% -z(\Delta 60d ACMTP10)
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Inverse transmission (sign −1): rising DFII10 is the primary headwind for XAUU
 
 - Erb & Harvey (2013, Financial Analysts Journal: The Golden Dilemma)
 - Ilmanen, Maloney & Ross (2014, AQR / JPM 40(3))
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

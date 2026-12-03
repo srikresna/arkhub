@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 
 const ASSET_FILTERS = ["ALL", "XAUUSD", "XAGUSD", "BTCUSD", "ETHUSD", "EURUSD", "GBPUSD", "USDJPY", "CL1", "ES1", "NQ1"]
 const CALENDAR_FILTERS = ["HIGH", "MED", "US", "ALL"] as const
@@ -129,7 +131,23 @@ export function IntelWorkspace() {
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <Card className="overflow-hidden xl:col-span-8">
             <div className="divide-y divide-border/80">
-              {articles.length === 0 ? (
+              {newsQuery.isPending ? (
+                <div className="space-y-2 p-4">
+                  <Skeleton className="h-9" />
+                  <Skeleton className="h-9" />
+                  <Skeleton className="h-9" />
+                  <Skeleton className="h-9" />
+                </div>
+              ) : newsQuery.isError ? (
+                <div className="flex items-center justify-between gap-2 p-4 text-xs text-[var(--semantic-loss)]">
+                  <span>
+                    {isId ? "Gagal memuat berita tersinkronisasi." : "Failed to load synced articles."}
+                  </span>
+                  <Button variant="outline" size="xs" onClick={() => void newsQuery.refetch()}>
+                    {isId ? "Coba lagi" : "Retry"}
+                  </Button>
+                </div>
+              ) : articles.length === 0 ? (
                 <div className="p-6 text-center text-xs text-[var(--ink-muted)]">
                   {isId ? "Belum ada berita tersinkronisasi untuk filter ini." : "No synced articles match this filter."}
                 </div>
@@ -435,7 +453,7 @@ export function IntelWorkspace() {
         title={isId ? "Ekspor CSV & Metodologi Surprise Z-Score" : "CSV Export & Surprise Methodology"}
         csvFilename="economic_calendar"
         csvRows={filteredEvents.slice(0, 120) as unknown as readonly Record<string, unknown>[]}
-        wikiHref={buildWikiUrl(navItem.wikiSlug)}
+        wikiHref={buildWikiUrl(navItem.wikiSlug, locale)}
         isId={isId}
       >
         <p className="text-xs text-[var(--ink-secondary)]">

@@ -15,9 +15,9 @@ Kerangka 4 rezim makro Ray Dalio / Bridgewater yang menyilangkan sumbu Pertumbuh
 
 ## Formula & Spesifikasi
 
-```text
-X = Pillar D (CFNAI + Sahm + Claims) · Y = signed heat_z(Core PCE − 2%, MCT − 2%, Trim PCE − 2%)
-```
+$$
+X = Pillar D (CFNAI + Sahm + Claims) \quad \cdot \quad Y = signed heat\_z(Core PCE - 2\%, MCT - 2\%, Trim PCE - 2\%)
+$$
 
 ## Landasan Analitik
 
@@ -32,6 +32,11 @@ Disinflationary Growth menguntungkan indeks growth (NQ/ES), kripto, dan obligasi
 - Bridgewater All Weather Framework
 - Ilmanen, Maloney & Ross (2014, JPM 40(3))
 - Neville, Draaisma, Funnell, Harvey & Van Hemert (2021, Man AHL / JPM)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/) · [`pillar_c`](/id/glossary/pillar_c/)
 
 ---
 

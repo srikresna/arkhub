@@ -15,9 +15,9 @@ US Treasury yield curve slope comparing long-term 10Y yields against short-term 
 
 ## Formula & Specification
 
-```text
-Slope_10Y3M = FRED:T10Y3M · Slope_2s10s = DGS10 − DGS2 · Inverted if < 0.00%
-```
+$$
+Slope\_10Y3M = FRED:T10Y3M \quad \cdot \quad Slope\_2s10s = DGS10 - DGS2 \quad \cdot \quad Inverted if < 0.00\%
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Deep inversion (< 0%) signals restrictive policy squeezing credit; rapid un-inve
 
 - Estrella & Mishkin (1998, Review of Economics and Statistics 80(1))
 - Engstrom & Sharpe (2019, Financial Analysts Journal 75(4))
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

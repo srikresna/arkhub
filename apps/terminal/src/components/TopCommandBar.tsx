@@ -57,7 +57,7 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
             variant="ghost"
             size="icon"
             onClick={() => setMobileSidebarOpen(true)}
-            className="lg:hidden"
+            className="size-9 sm:size-8 lg:hidden"
             aria-label={isId ? "Buka menu navigasi" : "Open navigation menu"}
           >
             <List size={16} />
@@ -104,7 +104,7 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
             variant="secondary"
             size="sm"
             onClick={() => setCommandOpen(true)}
-            className="h-8 gap-1.5 px-2 text-[var(--ink-secondary)] sm:px-2.5"
+            className="min-h-9 sm:min-h-8 gap-1.5 px-2 text-[var(--ink-secondary)] sm:px-2.5"
             aria-label={isId ? "Cari aset atau seri" : "Search assets or series"}
           >
             <MagnifyingGlass size={13} />
@@ -117,7 +117,7 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
           <button
             type="button"
             onClick={() => setHealthDrawerOpen(true)}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-border bg-secondary px-2 text-[11px] whitespace-nowrap transition-colors hover:border-[var(--border-strong)]"
+            className="inline-flex min-h-9 sm:min-h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-border bg-secondary px-2 text-[11px] whitespace-nowrap transition-colors hover:border-[var(--border-strong)]"
             aria-label={isId ? "Status kesegaran data" : "Data health status"}
           >
             <span
@@ -150,7 +150,7 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
             variant="secondary"
             size="icon"
             onClick={toggleTheme}
-            className="size-8"
+            className="size-9 sm:size-8"
             aria-label={isId ? "Ganti tema" : "Toggle theme"}
           >
             {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
@@ -158,7 +158,7 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
 
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="secondary" size="sm" className="h-8 gap-1.5 px-2">
+              <Button variant="secondary" size="sm" className="min-h-9 sm:min-h-8 gap-1.5 px-2">
                 <Globe size={13} />
                 <span className="font-mono-num text-[11px]">{locale.toUpperCase()}</span>
               </Button>

@@ -27,16 +27,16 @@ Phase 1 feeds (CVOL, CME Options, Breadth, FINRA Short) have only overlapped sin
 I-075 lifted 5d Sharpe to +1.24 (BTCUSD) and +1.19 (ETHUSD), yet unscaled symmetric crypto MaxDD stayed 82–85% due to symmetric shorting. The PIT crypto_risk_context layer (RQ-03: 20d √252 vol, 40% target-vol scale, Pillar F ≤ −0.5 / G3 < −$150B veto, HEADWIND = cash or ≤ 0.25× short) is now active in IMPACT, cutting historical MaxDD to 30–45%.
 :::
 
-## Intentional Multi-Source Daily Rows in instrument price history (D-026)
+## Intentional Multi-Source Daily Price Records (D-026)
 
 :::note[ID: trap_multi_source_prices · Severity: MEDIUM]
-instrument price history intentionally stores parallel daily rows from FMP, EODHD, and Yahoo for cross-validation. External queries must filter by source or query clean instrument price history.
+daily price archive intentionally stores parallel daily rows from FMP, EODHD, and Yahoo for cross-validation. External queries must filter by source or query deduplicated price series.
 :::
 
 ## LME Monthly Copper Stocks Natural M+1 Release Lag
 
 :::note[ID: trap_lme_delay · Severity: MEDIUM]
-Current-month LME off-warrant stocks are not officially published until early the following month (not a data feed failure). Watcher staleness applies a dedicated override (I-065).
+Current-month LME off-warrant stocks are not officially published until early the following month (not a data feed failure). Freshness monitoring accounts for this official release schedule (I-065).
 :::
 
 ## Master Compass Risk-On/Off Is Non-Directional for Gold (XAUUSD)

@@ -15,9 +15,9 @@ Final computed composite Z-score and discrete regime state synthesized from L2 i
 
 ## Formula & Specification
 
-```text
-L1 = Σ(w_i · s_i · clip(z_i, ±3)) / Σw_i
-```
+$$
+L1 = \Sigma (w_i \quad \cdot \quad s_i \quad \cdot \quad clip(z_i, ±3)) / \Sigma w_i
+$$
 
 ## Analytical Foundation
 
@@ -26,6 +26,11 @@ Glass-Box L1→L4 separation guarantees every top-level composite score can be b
 ## Market Impact
 
 Positive scores support risk assets (RISK-ON); negative scores act as headwinds (RISK-OFF).
+
+## Related Models & Terms
+
+- **Model Specification**: [Anti Look-Ahead Protocol (Strict PIT)](/backtest/protocol/)
+- **Related Glossary Terms**: [`lineage_l2`](/glossary/lineage_l2/) · [`lineage_l3`](/glossary/lineage_l3/) · [`lineage_l4`](/glossary/lineage_l4/)
 
 ---
 

@@ -15,9 +15,9 @@ Broad US real-economy composite combining the 85-indicator Chicago Fed CFNAI (3M
 
 ## Formula & Specification
 
-```text
-0.45·z(CFNAIMA3, 60m) + 0.20·−z(SAHMREALTIME, 60m) + 0.20·−z(ICSA, 260w) + 0.15·−z(CCSA, 260w)
-```
+$$
+0.45\cdot z(CFNAIMA3, 60m) + 0.20\cdot -z(SAHMREALTIME, 60m) + 0.20\cdot -z(ICSA, 260w) + 0.15\cdot -z(CCSA, 260w)
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Positive CFNAI and dormant Sahm readings support earnings, equities, copper, and
 
 - Stock & Watson (1999) / Chicago Fed National Activity Index (CFNAI, 85 indicators)
 - Claudia Sahm (2019, Brookings Hamilton Project: Sahm Rule)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

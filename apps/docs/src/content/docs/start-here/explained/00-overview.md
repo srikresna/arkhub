@@ -1,152 +1,157 @@
 ---
-title: "00: Gambaran Besar Sistem ΦARK WATCH"
-description: "Panduan edukasi makro dari nol (00-overview) untuk memahami struktur indikator dan model ΦARK WATCH."
+title: "00: System Overview"
+description: "Zero-to-one macro education guide (00-overview) explaining indicator structure and ΦARK WATCH models."
 sidebar:
   order: 1
 ---
 
-:::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+:::note[Curriculum Note]
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
 :::
 
-> Dokumen edukasi untuk pemilik sistem (trader ritel, bukan latar finance). Bahasa Indonesia, istilah dijelaskan dari nol.
+> Educational guide for the system owner (retail swing trader, non-finance background). All terms are explained from scratch.
+> Role: introduction to the entire foundations curriculum series. The individual block guides (01, 02, …) cover each block in detail: this document provides the map and core concepts.
+> Example values marked "(Aug-2026 example)" are drawn from live reference snapshots.
 
 ---
 
-## 1. Kenapa dokumen ini ada
+## 1. Why this document exists
 
-Sistem ΦARK WATCH adalah mesin pemantau makro AS yang setiap pagi menyusun satu lembar ringkasan ("US Session Brief") berisi: kondisi besar pasar sekarang, apa yang berubah semalam, dan apa artinya untuk instrumen yang Anda tradingkan (XAUUSD, XAGUSD, XPTUSD, XCUUSD, crosses, BTC/ETH, US100/500/30, EURUSD/GBPUSD/majors, DXY) pada timeframe swing hari-minggu.
+The ΦARK WATCH system is a US-macro monitoring engine that compiles a one-page summary every morning (**"Daily Macro Overview"**) covering: the current big-picture market environment, what changed overnight, and what it means for the instruments you trade (`XAUUSD`, `XAGUSD`, `HG1`, crosses, `BTC`/`ETH`, `US100`/`500`/`30`, `EURUSD`/`GBPUSD`/majors, `DXY`) on a multi-day to multi-week swing timeframe.
 
-Masalahnya: sistem ini punya ratusan series dari puluhan sumber. Kalau Anda hanya membaca hasil akhirnya, sistem itu jadi kotak hitam: Anda harus percaya angka yang tidak Anda pahami asalnya. Dokumen-dokumen kurikulum dasar ada untuk memecah kotak hitam itu: setiap angka di brief bisa Anda telusuri balik sampai ke sumber mentahnya, dan Anda paham **kenapa** angka itu dihitung begitu, bukan cuma **berapa**.
+The problem: the system pulls hundreds of series from dozens of sources. If you only read the final output, the system becomes a black box: you have to trust numbers whose origin you do not understand. The foundations curriculum guides exist to open up that black box: you can trace every number in the brief back to its raw source, and you understand **why** it is calculated that way, not just **what** it is.
 
-Analogi posisi dokumen ini: kalau sistem = rumah, maka spesifikasi model adalah daftar bahan bangunan, spesifikasi model adalah cetak biru tukang, dan kurikulum dasar makro adalah tur berpandu untuk pemilik rumah. Dokumen 00 ini adalah tur pertama: denah lantai, di mana saklar lampunya, mana dinding struktural yang boleh dan tidak boleh dibongkar.
+An analogy for this guide's role: if the system is a house, the technical specifications are the bill of materials and contractor blueprints, while foundations curriculum is the guided tour for the homeowner. Document 00 is the first tour: the floor plan, where the light switches are, and which structural walls can or cannot be knocked down.
 
 ---
 
-## 2. Konsep inti: REGIME: membaca musim, bukan meramal cuaca per jam
+## 2. Core concept: REGIME: reading the season, not forecasting hourly weather
 
-### 2.1 Analogi dasar
+### 2.1 Basic analogy
 
-Ada dua cara menatap pasar:
+There are two ways to look at markets:
 
-- **Meramal cuaca per jam**: "besok jam 10 XAUUSD naik 0.4%". Ini ramalan titik: hampir mustahil dilakukan konsisten, dan sistem ini TIDAK mencobanya.
-- **Membaca musim**: "kita sedang masuk musim di mana Fed condong memangkas rate, likuiditas mengembang, dan inflasi mendingin". Musim tidak memberi tahu hujan jam berapa, tapi memberi tahu bahwa membawa payung lebih sering benar daripada salah selama beberapa minggu ke depan.
+- **Forecasting hourly weather**: "Tomorrow at 10:00 AM `XAUUSD` will rise 0.4%." That is a point prediction: nearly impossible to do consistently, and this system does NOT attempt it.
+- **Reading the season**: "We are entering a season where the Fed leans toward cutting rates, liquidity is expanding, and inflation is cooling." The season does not tell you what hour it will rain, but it tells you that carrying an umbrella will be right more often than wrong over the coming weeks.
 
-Trading swing hari-minggu hidup di skala musim. Karena itu satu-satunya "produk" utama sistem adalah pembacaan **regime**: label kondisi besar seperti:
+Multi-day to multi-week swing trading lives on the seasonal scale. That is why the system's single primary "product" is the **regime** reading: a big-picture condition label such as:
 
 ```text
 REGIME : EASING + LIQUIDITY EXPANDING   (score +1.2 → risk-on)
-QUADRANT: growth STEADY × inflasi COOLING → "disinflationary growth"
+QUADRANT: growth STEADY × inflation COOLING → "disinflationary growth"
 ```
 
-(contoh nilai Agt-2026, dari contoh brief spesifikasi model §14)
+(Aug-2026 example)
 
-Dua baris itu adalah kesimpulan; sisanya di brief adalah bukti-bukti pendukungnya.
+Those two lines are the conclusion; the rest of the brief is the supporting evidence.
 
-### 2.2 Bagaimana regime dihitung (gambar besar; detail transform di §6)
+### 2.2 How the regime is calculated (big picture; transform details in §6)
 
-1. Setiap series mentah (mis. yield riil 10Y) diubah jadi angka standar yang bisa dibandingkan antar-istilah: **z-score** dan **percentile** (dijelaskan awam di §6.3).
-2. Series-series sekelompok dirata-rata jadi **pilar** (mis. pilar Real Yield = rata-rata z anggota blok B).
-3. Enam pilar (A–F) dijumlah dengan bobot tetap → **regime score** antara −2 dan +2.
-4. Label diambil dari kombinasi **state** tiap pilar (mis. Policy=CUTTING + Likuiditas=EXPANDING).
-5. Score melewati ±0.5 = pergantian state (ambang ini sengaja: agar fluktuasi kecil harian tidak membuat label "kedip-kedip").
+1. Every raw series (e.g., 10Y real yield) is converted into standardized numbers that can be compared across different units: **z-score** and **percentile** (explained in plain English in §6.3).
+2. Series within the same group are averaged into a **pillar** (e.g., the Real Yield pillar = average z-score of Block B members).
+3. Six pillars (A–F) are summed with fixed weights → **regime score** between −2 and +2.
+4. The label is derived from the combination of each pillar's **state** (e.g., Policy=CUTTING + Liquidity=EXPANDING).
+5. A score crossing ±0.5 = a state flip (this threshold is intentional so minor daily fluctuations do not make labels flicker).
 
-Bobot resmi v1 (spesifikasi model §11.1):
+Baseline v1 weights:
 
-| Pilar (blok) | Bobot | Pertanyaan yang dijawab pilar |
+| Pillar (block) | Weight | Question the pillar answers |
 |---|---|---|
-| A: Policy, Rates & Dollar | 0.20 | Bank sentral condong ke mana? Dolar menguat atau melemah? |
-| B: Real Yield | 0.20 | Berapa "biaya kesempatan" memegang emas/uang tunai? |
-| C: Inflasi | 0.15 | Inflasi memanas, stabil, atau mendingin? |
-| D: Growth | 0.15 | Ekonomi ekspansi atau melambat? |
-| E: Likuiditas & Fiskal | 0.15 | Uang beredar di sistem bertambah atau menyusut? |
-| F: Stress, Vol & Sentimen | 0.15 | Pasar tenang atau panik? |
+| A: Policy, Rates & Dollar | 0.20 | Which way are central banks leaning? Is the dollar strengthening or weakening? |
+| B: Real Yield | 0.20 | What is the "opportunity cost" of holding gold or cash? |
+| C: Inflation | 0.15 | Is inflation heating up, stable, or cooling? |
+| D: Growth | 0.15 | Is the economy expanding or slowing? |
+| E: Liquidity & Fiscal | 0.15 | Is money circulating in the system increasing or shrinking? |
+| F: Stress, Vol & Sentiment | 0.15 | Is the market calm or panicking? |
 
-Perhatikan: G (positioning), H (flows), I (kalender) **tidak masuk bobot score**. Mereka lapisan timing dan konfirmasi: lihat §5.2. Ini keputusan desain yang bisa Anda tantang, dan alasan resminya: G/H menjawab "siapa yang sudah ikut serta" (bisa jadi kontraindikasi entry, mis. "tailwind TAPI crowded → tunggu pullback"), bukan "musim apa sekarang".
+Notice: G (positioning), H (flows), and I (calendar) **do not enter the score weights**. They are timing and confirmation layers: see §5.2. This is a design choice you can challenge, and the rationale is: G/H answer "who is already in the trade" (which can be an entry contraindication, e.g., "tailwind BUT crowded → wait for a pullback"), not "what season is it right now".
 
-Selain regime score ada dua komposit pendamping (sama-sama dari spesifikasi model §11):
+Alongside the regime score, there are two companion composites:
 
-- **Dalio quadrant**: sumbu growth momentum (dari blok D) × sumbu inflasi momentum (dari blok C) → 4 kuadran, masing-masing di-map ke kecenderungan return historis instrumen. Contoh: "growth STEADY × inflasi COOLING" = musim klasik yang ramah logam dan obligasi.
-- **Dollar smile**: posisi dolar di kurva "senyum": kanan (dolar kuat karena ekonomi AS unggul), tengah, atau kiri (dolar kuat karena dunia panik). Pakai DTWEXBGS momentum-20 hari + differential rate US−EU + PMI ex-US. Menentukan apakah dolar jadi tailwind atau headwind untuk seluruh book Anda.
+- **Dalio quadrant**: growth momentum axis (from Block D) × inflation momentum axis (from Block C) → 4 quadrants, each mapped to historical instrument return tendencies. Example: "growth STEADY × inflation COOLING" = the classic season friendly to metals and bonds.
+- **Dollar smile**: the dollar's position on the "smile" curve: right (dollar strong because US growth outperforms), middle, or left (dollar strong because the world is panicking). Uses `DTWEXBGS` 20-day momentum + US−EU rate differential + ex-US PMI. Determines whether the dollar is a tailwind or headwind for your entire book.
 
-### 2.3 Kenapa pendekatan "musim" cocok untuk timeframe swing Anda
+### 2.3 Why the "season" approach fits your swing timeframe
 
-Alasan ekonominya sederhana kalau diurai:
+The economic reasoning is straightforward:
 
-- **Data makro berdetak lambat.** Sebagian besar bahan sistem ini rilis mingguan atau bulanan (claims tiap Kamis, CPI tiap bulan, COT tiap Sabtu, SLOOS tiap kuartal). Detak seperti itu tidak bisa dimanfaatkan oleh trading 5-menit, tapi sangat relevan untuk posisi yang dipegang hari-minggu: persis detak Anda.
-- **Biaya transaksi & noise.** Makin pendek horizon, makin besar porsi pergerakan yang benar-benar acak (noise) relatif terhadap sinyal. Di horizon swing, sinyal musim punya ruang untuk "kembali ke rata-rata": kelebihan ramalan jangka pendek tidak pernah sempat terbayar.
-- **Musim bisa salah, tapi bisa diverifikasi.** Karena setiap komponen musim adalah data publik ber-jadwal, Anda bisa mengaudit kapan pembacaan keliru, dan backtest (Fase F4) mengukur hit-rate historis per regime: sesuatu yang mustahil dilakukan pada "feeling" intraday.
+- **Macro data ticks slowly.** Most inputs in this system release weekly or monthly (claims every Thursday, CPI monthly, COT every Saturday, SLOOS quarterly). That cadence cannot be exploited by 5-minute trading, but it is highly relevant for positions held for days to weeks: matching your exact cadence.
+- **Transaction costs & noise.** The shorter the horizon, the larger the share of price movement that is pure random noise relative to signal. On a swing horizon, seasonal signals have room to play out: whereas short-term forecasts rarely pay off after friction.
+- **Seasons can be wrong, but they are verifiable.** Because every seasonal component is scheduled public data, you can audit when a reading was wrong, and historical backtesting measures hit-rates per regime: something impossible with intraday "gut feel".
 
-### 2.4 Yang regime BUKAN
+### 2.4 What a regime is NOT
 
-Regime bukan prediksi arah harga besok, bukan sinyal entry/exit otomatis, dan bukan kebenaran mutlak. Ia adalah **kompas kondisi**: memberi tahu arah angin dominan supaya keputusan posisi Anda (long/flat/size) punya konteks. Sistem juga sengaja menampilkan skor + label + bukti, bukan sekadar rekomendasi: keputusan tetap milik Anda. Satu penanda arah praktis dari contoh brief: label kombinasi yang menopang aset berisiko ditulis eksplisit ("score +1.2 → risk-on"); kombinasi sebaliknya (mis. HIKING + LIQUIDITY CONTRACTING + STRESS tinggi) akan terbaca sebagai musim defensif: dan pemetaan lengkap regime→bias per instrumen adalah bagian Fase F4 (spesifikasi model §1), bukan tebakan dibaca-baca dari skor mentah.
+A regime is not a prediction of tomorrow's price direction, not an automated entry/exit signal, and not absolute truth. It is a **condition compass**: it tells you the prevailing wind direction so your positioning decisions (long/flat/size) have context. The system also deliberately displays score + label + evidence rather than bare recommendations: the decision always remains yours. One practical directional cue from the brief example: a combination supporting risk assets is labeled explicitly ("score +1.2 → risk-on"); the opposite combination (e.g., HIKING + LIQUIDITY CONTRACTING + high STRESS) reads as a defensive season: and the full regime→bias mapping per instrument is calibrated via historical backtesting, not guessed from raw scores.
 
 ---
 
-## 3. Glosarium istilah sistem
+## 3. System glossary
 
-| Istilah | Arti untuk awam | Kenapa penting |
+| Term | Plain-English meaning | Why it matters |
 |---|---|---|
-| Series | Satu deret data berurutan waktu (mis. "yield 10Y harian"). Satuan terkecil data sistem. | Semua analisis dibangun dari series; registry mencatat ±ratusan series. |
-| Blok (A–I) | Kelompok series yang menjawab satu pertanyaan besar (mis. blok C = semua tentang inflasi). | Struktur mental utama sistem; brief dan antarmuka pencatatan disusun per blok. |
-| Pilar | Rata-rata z-score anggota satu blok yang masuk regime score (A–F saja). | Jembatan antara "banyak angka" dan "satu skor". |
-| State | Label kata dari sebuah series/pilar: FALLING/FLAT/RISING, COOLING/STABLE/REACCEL, dsb. | Manusia membaca kata lebih baik daripada desimal; state adalah terjemahan resmi angka. |
-| z-score | "Berapa langkah dari normal": selisih nilai hari ini vs rata-rata 5 tahun, dibagi ukuran gejolak normalnya. Analogi: nilai ujian 80 baru bermakna kalau tahu rata-rata kelas 70 dan simpangan baku 5 (z = +2 = sangat di atas normal). | Bahasa umum untuk membandingkan hal yang beda satuan (bps, %, ribu orang). |
-| Percentile | Posisi ranking hari ini dalam sejarahnya. "Persentil 8" = hanya 8% waktu historis yang lebih rendah. Analogi: peringkat 8 dari 100 ulangan. | Menjawab "ini ekstrem atau biasa?" tanpa asumsi bentuk distribusi. |
-| Momentum-N | Perubahan selama N hari trading. Analogi: bukan posisi mobil, tapi kecepatannya. | Arah perubahan sering lebih penting dari level untuk swing trading. |
-| Rata-rata berbobot | Rata-rata yang anggota tertentu dihitung lebih besar pengaruhnya. Analogi: nilai akhir kuliah = 40% UAS + 60% tugas. | Dipakai di bobot pilar, dan di surprise index (berita baru lebih berat, memudar 90 hari). |
-| Surprise / deviation | Selisih angka rilis vs konsensus (dugaan ekonom), dinormalisasi jadi z. | Pasar bergerak pada kejutan, bukan pada angkanya; "Surprise US +8.2 → USD supportive" (contoh Agt-2026). |
-| Primer / sekunder | Sumber utama sebuah series + cadangan resminya. | Kalau primer mati/aneh, sekunder menggantikan: dan selisih keduanya jadi alarm kualitas. |
-| Tier 0–4 | Peringkat kepercayaan sumber (lihat §7). | Menentukan siapa yang dipercaya duluan saat dua sumber bertentangan. |
-| Sumber gray / backdoor | Sumber yang diakses lewat jalur tidak-resmi (API tanpa dokumen, trik header). | Datanya sering unik dan berharga, tapi bisa berubah/mati sewaktu-waktu: wajib punya rencana cadangan. |
-| Raw / derived | Raw = angka apa adanya dari sumber. Derived = hasil hitungan kita (z, state, skor). | Aturan emas: derived selalu bisa dihitung ulang dari raw. Tidak ada angka "hilang sumbernya". |
-| Append-only | Tabel raw tidak pernah diedit; koreksi = baris baru. | Revisi data resmi (sering terjadi!) tercatat, bukan menimpa sejarah. |
-| Vintage | "Edisi" sebuah nilai: angka yang diketahui pada tanggal tertentu, termasuk sebelum direvisi. | Mencegah kecurangan backtest: sistem 2026 tidak boleh "tahu" angka revisi tahun 2023 lebih awal dari waktunya. |
-| Look-ahead bias | Kesalahan analisis historis yang memakai informasi yang belum tersedia saat itu. | Musuh nomor satu backtest; kolom waktu rilis resmi ada khusus untuk ini. |
-| Freshness stamp | Tanda usia data: tiap series punya jadwal rilis resmi; lewat jadwal tanpa update = ditandai basi. | Data basi yang dipakai diam-diam lebih berbahaya daripada data kosong. |
-| Degradasi | Mode turun nilai: sumber mati → sistem turun ke cadangan dan MENULIS itu di brief. | Supaya Anda selalu tahu kualitas pagi ini lebih rendah dari biasanya. |
-| Brief | Lembar ringkasan harian (contoh penuh di spesifikasi model §14). | Produk akhir yang Anda baca tiap pagi sebelum sesi AS. |
-| UTC / WIB / ET | UTC = jam standar dunia (penyimpanan). WIB = jam tampilan Anda. ET = waktu bursa AS (jadwal rilis). | Selisih WIB–ET 11 jam saat EDT (Mar–Nov), 12 jam saat EST. Salah konversi = salah baca jadwal CPI/FOMC. |
-| Regime score | Angka −2…+2 hasil bobot enam pilar; label musim diambil dari kombinasi state. | Kesimpulan paling atas dari seluruh pipeline. |
-| Risk-on / risk-off | Suasana pasar yang berani (dana masuk aset berisiko) vs defensif (dana lari ke safe-haven). | Cara tercepat menerjemahkan musim ke sikap portofolio. |
-| Tailwind / headwind | Angin punggung (mendorong posisi Anda) vs angin sakit (melawan). | Brief memakai kata ini per instrumen, hasil gabungan beberapa blok. |
-| Crowded | Terlalu banyak orang di posisi yang sama (diukur z-score positioning). | Kontraindikasi entry: kerumunan yang panik keluar bersamaan = gerakan melawan Anda. |
-| Squeeze | Gerakan harga cepat karena terjepitnya posisi ramai (bukan karena berita baru). | Kenapa sistem memantau konsentrasi positioning + stok fisik (silver/copper). |
-| Karantina | Primer & sekunder bertentangan melebihi toleransi → keduanya tidak dipakai + flag. | Sistem memilih jujur kosong daripada diam-diam salah. |
-| Golden anchor | Nilai harapan terkunci per series dari riset (mis. DGS10=4.67 @2026-08-27) untuk gerbang kebenaran F0. | Ujian berulang bahwa umpan data resmi mengambil data yang BENAR, bukan sekadar data yang ADA. |
-| As-of join | Cara menggabung series berfrekuensi beda: pakai nilai terakhir yang SUDAH dirilis pada tanggal itu. | Varian look-ahead: menggabung dengan angka yang belum terbit = backtest curang. |
-| `INSUFFICIENT` | State resmi saat data terlalu sedikit untuk dihitung z-nya. | Sistem bilang "belum tahu", bukan mengarang angka. |
-| Identitas harian | Pemeriksaan matematika tiap pagi (mis. yield riil ≈ nominal − breakeven). | Jaring pengaman terakhir sebelum brief terbit. |
+| Series | A single time-ordered data sequence (e.g., "daily 10Y yield"). The smallest unit of data in the system. | All analysis is built from series; the registry tracks hundreds of them. |
+| Block (A–I) | A group of series answering one big question (e.g., Block C = everything about inflation). | The main mental structure of the system; the brief and command interface are organized by block. |
+| Pillar | The average z-score of one block's members that enter the regime score (A–F only). | The bridge between "many numbers" and "one score". |
+| State | A word label for a series or pillar: `FALLING`/`FLAT`/`RISING`, `COOLING`/`STABLE`/`REACCEL`, etc. | Humans read words better than decimals; state is the official translation of numbers. |
+| z-score | "How many steps away from normal": today's value minus the 5-year average, divided by normal volatility. Analogy: an exam score of 80 only has meaning if you know the class average is 70 and standard deviation is 5 (z = +2 = well above normal). | A common language for comparing things with different units (bps, %, thousands of people). |
+| Percentile | Today's ranking in its own history. "8th percentile" = only 8% of historical observations were lower. Analogy: 8th out of 100 tests. | Answers "is this extreme or ordinary?" without assuming a bell-curve distribution. |
+| Momentum-N | Change over N trading days. Analogy: not the car's position, but its speed. | Direction of change often matters more than level for swing trading. |
+| Weighted average | An average where certain members count for more. Analogy: final course grade = 40% final exam + 60% assignments. | Used in pillar weights and in the surprise index (newer news weighs more, decaying over 90 days). |
+| Surprise / deviation | Actual release minus consensus (economist forecast), normalized into a z-score. | Markets move on surprises, not on the number itself; "US Surprise +8.2 → USD supportive" (Aug-2026 example). |
+| Primary / secondary | Main source for a series + its official backup. | If primary dies or looks strange, secondary takes over: and the gap between them acts as a quality alarm. |
+| Tier 0–4 | Source trust ranking (see §7). | Determines which source is trusted first when two sources disagree. |
+| Gray / backdoor source | A source accessed through an unofficial path (undocumented API, header trick). | Its data is often unique and valuable, but it can change or break anytime: a backup plan is mandatory. |
+| Raw / derived | Raw = numbers exactly as received from the source. Derived = our calculations (z, state, score). | Golden rule: derived data can always be recomputed from raw. No number ever loses its source. |
+| Append-only | Raw tables are never edited; corrections = new rows. | Official data revisions (which happen often!) are recorded rather than overwriting history. |
+| Vintage | An "edition" of a value: the number known on a specific date, including before revisions. | Prevents backtest cheating: a 2026 system must not "know" 2023 revised numbers before they were released. |
+| Look-ahead bias | A historical analysis error that uses information not yet available at that time. | Enemy number one of backtesting; official release timestamp exists specifically to prevent this. |
+| Freshness stamp | Data age marker: every series has an official release schedule; past schedule without an update = marked stale. | Stale data used silently is more dangerous than missing data. |
+| Degradation | Fallback mode: source dies → system steps down to backup and WRITES it in the brief. | So you always know when this morning's quality is lower than usual. |
+| Brief | The daily summary sheet (**Daily Macro Overview**). | The final product you read every morning before the US session. |
+| UTC / WIB / ET | UTC = global standard time (storage). WIB = your display time. ET = US market time (release schedules). | WIB–ET gap is 11 hours during EDT (Mar–Nov), 12 hours during EST. Wrong conversion = misreading CPI/FOMC schedules. |
+| Regime score | A −2…+2 number from weighted six pillars; the season label comes from state combinations. | The top-level conclusion of the entire pipeline. |
+| Risk-on / risk-off | Risk-seeking market mood (capital flows into risky assets) vs defensive (capital flees to safe havens). | The fastest way to translate the season into portfolio posture. |
+| Tailwind / headwind | Wind at your back (pushing your position) vs wind in your face (fighting it). | The brief uses these terms per instrument, combining multiple blocks. |
+| Crowded | Too many participants in the same position (measured by positioning z-score). | Entry contraindication: a panicked crowd exiting together = sharp move against you. |
+| Squeeze | Rapid price move caused by crowded positions getting trapped (not by new news). | Why the system monitors positioning concentration + physical stocks (silver/copper). |
+| Quarantine | Primary & secondary disagree beyond tolerance → neither is used + flag raised. | The system chooses to be honestly blank rather than silently wrong. |
+| Golden anchor | Locked expected values per series from research (e.g., `DGS10`=4.67 @2026-08-27) for data-truth verification. | Repeated check that the official data feed pulls the RIGHT data, not just ANY data. |
+| As-of join | How series of different frequencies are combined: use the latest value ALREADY released on that date. | Look-ahead variant: joining with an unreleased number = cheating backtest. |
+| `INSUFFICIENT` | Official state when there is too little data to compute a z-score. | The system says "don't know yet" rather than inventing a number. |
+| Daily identity | Mathematical check run every morning (e.g., real yield ≈ nominal − breakeven). | The last safety net before the brief is published. |
 
 ---
 
-## 4. Peta dokumen proyek
+## 4. Documentation map
 
-| Dokumen | Peran (satu kata) | Isinya | Kapan Anda buka |
+| Layer | Role (one word) | Contents | When to open |
 |---|---|---|---|
-| kurikulum dasar makro | **KENAPA** | Edukasi berbahasa awam, satu dokumen per blok + dokumen 00 ini | Belajar & menantang keputusan desain |
+| Data Specification | **WHAT** | Official data dictionary: 9 blocks, all series, primary/secondary sources, schedules, per-source traps, live verification | Want to know "where does this data come from and can it be trusted?" |
+| Technical Architecture | **HOW** | Technical blueprint: build phases + quality gates, database schema, locked transform formulas, command interface structure | Want to know "how is it calculated and how is accuracy enforced?" |
+| foundations curriculum | **WHY** | Plain-English education, one guide per block + this overview 00 | Learning & challenging design decisions |
+| Research & Methodology | **RESEARCH** | Research studies (e.g., inflation regimes, ESTRWatch) | Want to understand the research behind a decision |
 
-Urutan baca yang disarankan: dokumen 00 ini → brief contoh (spesifikasi model §14) → dokumen blok sesuai instrumen favorit Anda (mulai blok B untuk gold) → methodology bila ingin dalam.
+Recommended reading order: this overview 00 → a sample **Daily Macro Overview** → the block guide matching your favorite instrument (start with Block B for gold) → methodology when you want deeper detail.
 
 ---
 
-## 5. Peta 9 blok + bagaimana saling terhubung
+## 5. Map of the 9 blocks + how they connect
 
-### 5.1 Sembilan blok
+### 5.1 The nine blocks
 
-| Blok | Nama | Pertanyaan inti | Contoh output brief (nilai Agt-2026) |
+| Block | Name | Core question | Sample brief output (Aug-2026 values) |
 |---|---|---|---|
-| A | Policy, Rates & Dollar | Fed/ECB/BoE condong apa? Dolar ke mana? | "pasar price 2 cut s/d Des (68%)"; "10Y 4.67%, 2s10s +39bps, STEEPENING"; "dolar melemah 0.4%/20d → tailwind metals+BTC" |
-| B | Real Yield | Yield setelah dipotong inflasi naik atau turun? | "DFII10 2.34% FALLING (−15bps/20d) → tailwind gold" |
-| C | Inflasi (+ kanal energi) | Inflasi arahnya bagaimana? | "CPI 3m-ann 2.8% COOLING"; "WTI 83.9, OVX 46 → pantau energi" |
-| D | Growth (+ non-US) | Ekonomi & tenaga kerja? (termasuk China/EA/UK) | "GDPNow Q3 2.8% (dari 2.6%)"; "claims 203K, MA turun 3 minggu" |
-| E | Likuiditas & Fiskal | Uang sistem bertambah/berkurang? Tekanan fiskal? | "Net liq $5.8T, +$45B/w → EXPANDING"; "xccy Dec26 −4.0bp → funding normal" |
-| F | Stress, Vol & Sentimen | Pasar ketat-uang atau longgar? Vol tinggi? | "HY 263bps = persentil 8"; "vol silver 46 vs gold 24 → sizing XAG ½ XAU" |
-| G | Positioning (COT) | Siapa sudah numpuk di posisi mana? | "Gold MM z+1.8 crowded long: jangan chase" |
-| H | Flows & Crypto-Native | Uang sungguhan masuk/keluar instrumen? | "GLD +2.1t (konfirmasi)"; "BTC ETF +$240M"; "PBoC beli 7 bulan berturut" |
-| I | Kalender & Data Momentum | Event apa yang datang? Data akhir-akhir ini mengejutkan tidak? | "CPI Kam 19:30 WIB"; "Surprise US +8.2 → USD supportive" |
+| A | Policy, Rates & Dollar | Which way are Fed/ECB/BoE leaning? Where is the dollar going? | "market pricing 2 cuts by Dec (68%)"; "10Y 4.67%, 2s10s +39bps, STEEPENING"; "dollar weakening 0.4%/20d → tailwind metals+BTC" |
+| B | Real Yield | Is inflation-adjusted yield rising or falling? | "`DFII10` 2.34% FALLING (−15bps/20d) → tailwind gold" |
+| C | Inflation (+ energy channel) | Which way is inflation heading? | "CPI 3m-ann 2.8% COOLING"; "WTI 83.9, OVX 46 → watch energy" |
+| D | Growth (+ non-US) | Economy & labor market? (including China/EA/UK) | "GDPNow Q3 2.8% (from 2.6%)"; "claims 203K, MA down 3 weeks" |
+| E | Liquidity & Fiscal | Is system money growing or shrinking? Fiscal pressure? | "Net liq $5.8T, +$45B/w → EXPANDING"; "xccy Dec26 −4.0bp → funding normal" |
+| F | Stress, Vol & Sentiment | Is the market tight on cash or loose? Is volatility high? | "HY 263bps = 8th percentile"; "silver vol 46 vs gold 24 → size XAG ½ XAU" |
+| G | Positioning (COT) | Who is already crowded in which position? | "Gold MM z+1.8 crowded long: don't chase" |
+| H | Flows & Crypto-Native | Is real money flowing into or out of instruments? | "GLD +2.1t (confirmation)"; "BTC ETF +$240M"; "PBoC buying 7 consecutive months" |
+| I | Calendar & Data Momentum | What events are coming? Has recent data been surprising? | "CPI Thu 19:30 WIB"; "US Surprise +8.2 → USD supportive" |
 
-### 5.2 Cara blok-blok terhubung
+### 5.2 How the blocks connect
 
 ```text
                     ┌──────────────────────────────┐
@@ -154,219 +159,220 @@ Urutan baca yang disarankan: dokumen 00 ini → brief contoh (spesifikasi model 
                     │  = 0.20·A + 0.20·B + 0.15·C  │
                     │    + 0.15·D + 0.15·E + 0.15·F│
                     └──────────────┬───────────────┘
-      A ── Policy/Rates/Dolar ─┐   │
+      A ── Policy/Rates/Dollar ┐   │
       B ── Real Yield ─────────┤   │         G ── Positioning ──┐
-      C ── Inflasi ────────────┼───┤                            ├──► IMPLIKASI PER
-      D ── Growth ─────────────┤   │         H ── Flows ────────┘    INSTRUMEN (book)
-      E ── Likuiditas ─────────┤   │              (lapis konfirmasi
-      F ── Stress/Vol ─────────┘   │               & timing, di luar skor)
+      C ── Inflation ──────────┼───┤                            ├──► PER-INSTRUMENT
+      D ── Growth ─────────────┤   │         H ── Flows ────────┘    IMPLICATIONS (book)
+      E ── Liquidity ──────────┤   │              (confirmation &
+      F ── Stress/Vol ─────────┘   │               timing layer, outside score)
                                    ▼
               QUADRANT (D × C)  +  DOLLAR SMILE (A)
                                    │
-      I ── Kalender/Surprise ── radar & bobot kejutan (mengubah "seberapa
-                                 percaya diri" membaca hari itu, bukan musimnya)
+      I ── Calendar/Surprise ── radar & surprise weighting (changes "how
+                                confident" the day's read is, not the season)
 ```
 
-Tiga jenis peran:
+Three distinct roles:
 
-1. **Blok pembentuk musim (A–F)**: masuk regime score dengan bobot §2.2. C dan D juga jadi sumbu quadrant; A jadi input dollar smile.
-2. **Blok konfirmasi & timing (G, H)**: tidak mengubah skor, tapi mengubah implikasi. Contoh nyata dari brief: XAUUSD tailwind (dari B dan A) TAPI COT gold z+1.8 crowded → kesimpulan "tunggu pullback", bukan "kejar". Flows GLD +2.1t berfungsi memvalidasi bahwa kenaikan harga gold memang dibeli demand barat, bukan sekadar short-squeeze.
-3. **Blok radar (I)**: kalender memberi tahu kembali risiko event (hari CPI, FOMC), surprise index memberi tahu apakah arus data akhir-akhir ini mendukung atau melawan pembacaan musim.
+1. **Season-forming blocks (A–F)**: enter the regime score with the weights in §2.2. C and D also form the quadrant axes; A feeds the dollar smile.
+2. **Confirmation & timing blocks (G, H)**: do not change the score, but change the implication. Real example from the brief: `XAUUSD` tailwind (from B and A) BUT COT gold z+1.8 crowded → conclusion "wait for pullback", not "chase". `GLD` flows +2.1t validate that gold's rally is backed by Western demand rather than just a short squeeze.
+3. **Radar block (I)**: the calendar flags upcoming event risk (CPI day, FOMC), while the surprise index shows whether recent data flow supports or contradicts the seasonal reading.
 
-Ketergantungan lintas blok juga eksplisit di spec: net liquidity (E) di-cross-check dengan stablecoin supply (H); divergence gold↔real yield (B) hanya dianggap serius bila central-bank buying (H) aktif; funding stress (E) dibaca bersama stress pasar (F); positioning dolar (G, ICE DXY futures) melengkapi pembacaan dolar (A).
+Cross-block dependencies are explicit: net liquidity (E) is cross-checked against stablecoin supply (H); gold↔real yield divergence (B) is only treated as serious when central-bank buying (H) is active; funding stress (E) is read alongside market stress (F); dollar positioning (G, ICE `DXY` futures) complements the dollar reading (A).
 
-### 5.3 Urutan belajar yang disarankan
+### 5.3 Suggested learning order
 
-| Prioritas | Blok | Alasan untuk profil Anda |
+| Priority | Block | Reason for your profile |
 |---|---|---|
-| 1 | B: Real Yield | Driver #1 XAUUSD; konsepnya paling perlu dikuasai sampai bisa menantang |
-| 2 | A: Policy & Dollar | Fed = penggerak lintas-semua-instrumen; dolar = driver silang book |
-| 3 | E: Likuiditas | Driver utama BTC; menjelaskan "kenapa semua naik bersamaan" |
-| 4 | F: Stress & Vol | Bahasa sizing: kapan vol menentukan setengah posisi |
-| 5 | G + H | Lapis konfirmasi/timing entry swing |
-| 6 | C, D, I | Radar & konteks; penting tapi paling banyak rilis resmi (lebih stabil) |
+| 1 | B: Real Yield | #1 driver of `XAUUSD`; the concept most worth mastering until you can challenge it |
+| 2 | A: Policy & Dollar | Fed = cross-instrument mover; dollar = cross-book driver |
+| 3 | E: Liquidity | Primary driver of `BTC`; explains "why everything rises together" |
+| 4 | F: Stress & Vol | Sizing language: when volatility dictates cutting position size in half |
+| 5 | G + H | Swing entry confirmation & timing layer |
+| 6 | C, D, I | Radar & context; important but mostly official scheduled releases (more stable) |
 
 ---
 
-## 6. Prinsip HULU-KE-HILIR dan antarmuka ΦARK WATCH
+## 6. Upstream-to-downstream principle and `ΦARK WATCH explore` command interface
 
-### 6.1 Rantainya
+### 6.1 The chain
 
-Setiap angka di brief punya rantai yang sama arah (dari hulu/sumber ke hilir/kesimpulan):
-
-```text
-sumber asli (FRED/CME/...) → umpan data resmi → observasi historis (append-only, raw murni)
-  → transform (z / percentile / momentum / rumus blok) → sinyal terhitung (state + rincian komponen input)
-  → komposit (pilar → skor / quadrant / smile) → baris brief
-```
-
-Dua aturan yang membuat rantai ini bisa diikuti sampai tuntas (spesifikasi model §0 dan §8):
-
-- **Raw append-only**: angka mentah tidak pernah ditimpa. Derived selalu bisa dihitung ulang dari raw.
-- **rincian komponen input merujuk kode seri, bukan nilai tempelan**: setiap sinyal mencantumkan dari series mana ia dihitung: jadi jejaknya tidak pernah putus.
-
-### 6.2 Perintah eksplorasi (dari spesifikasi model §8)
+Every number in the brief follows the same directional chain (from upstream/source to downstream/conclusion):
 
 ```text
-ΦARK WATCH explore blocks                      # daftar 9 blok + deskripsi
-ΦARK WATCH explore block E                     # semua series blok E: nilai kini, state, freshness, sumber
-ΦARK WATCH explore series FRED:WALCL           # profil: definisi, satuan, jadwal rilis, primer/sekunder,
-                                             #   + riwayat + vintage revisi + status cross-val
-ΦARK WATCH explore series SYN:NETLIQ --trace   # RANTAI HILIR-KE-HULU: tunjukkan input (WALCL, RRP, TGA),
-                                             #   transform, rincian komponen input, hingga raw riwayat pembaruan sumber
-ΦARK WATCH explore signal REGIME_SCORE --trace # dari raw semua pilar → z → state → bobot → skor
-ΦARK WATCH export block F --csv                # data mentah per kategori untuk analisis sendiri
+original source (FRED/CME/...) → official data feed → historical observations (append-only, pure raw)
+  → transform (z / percentile / momentum / block formula) → computed signals (state + input component breakdown)
+  → composite (pillar → score / quadrant / smile) → brief line
 ```
 
-Artinya: Anda tidak perlu percaya skor +1.2. Anda bisa menjalankan `--trace` dan melihat enam pilar, z masing-masing, dan series mentahnya. Brief juga mencantumkan id series di tiap angka: klik/teleport langsung ke hulunya.
+Two rules keep this chain traceable from end to end:
 
-### 6.3 Konsep transform, dijelaskan untuk awam
+- **Append-only raw**: raw numbers are never overwritten. Derived values can always be recomputed from raw.
+- **input component breakdown references series identifier, not pasted values**: every signal records which series it was computed from: so the trail never breaks.
 
-Ini kosakata "dapur" tempat angka mentah dimasak. Spesifikasi teknis lengkap ada di spesifikasi model §3; di sini konsepnya saja:
+### 6.2 Exploration commands
 
-- **z-score = "berapa aneh hari ini?"** Ambil rata-rata 5 tahun sebagai "normal", dan simpangan baku (ukuran gejolak normal) sebagai "satuan langkah". z = +2 artinya hari ini dua langkah lebih tinggi dari biasanya: kejadian yang jarang. Window 5 tahun menyesuaikan frekuensi (harian ≈ 1.260 hari trading; mingguan 260; bulanan 60). Kalau data terlalu sedikit (< 80% window), state = `INSUFFICIENT`: sistem lebih memilih bilang "belum tahu" daripada mengarang angka.
-- **Percentile = "peringkat di kelas".** "HY 263bps = persentil 8" berarti spread kredit junk hari ini lebih rendah dari 92% sejarahnya: pasar sangat tenang/komplean (yang justru bisa berarti rawan kejutan). Percentile dan z saling melengkapi: percentile tidak mengasumsikan data berbentuk lonceng.
-- **Momentum = kecepatan, bukan posisi.** Yield 10Y di 4.67% adalah posisi; "−15bps dalam 20 hari" (contoh Agt-2026) adalah kecepatan turun. Untuk swing, kecepatan sering mendahului perubahan cerita.
-- **Rata-rata berbobot = nilai akhir kuliah.** Bobot pilar (A lebih berat dari C) satu jenis; surprise index jenis lain: kejutan lama bobotnya memudar eksponensial selama 90 hari, seperti berita kemarin yang makin lama makin tak terasa.
-- **State = terjemahan kata.** Contoh aturan blok A: FALLING/FLAT/RISING dengan ambang ±10bps/20 hari; blok G: |z|>1.5 = crowded. Ambang ini parameter tercatat, bukan selera: Anda boleh menantangnya dengan membuka registry.
+```text
+ΦARK WATCH explore blocks                      # list all 9 blocks + descriptions
+ΦARK WATCH explore block E                     # all Block E series: current value, state, freshness, source
+ΦARK WATCH explore series FRED:WALCL           # profile: definition, units, release schedule, primary/secondary,
+                                             #   + history + revision vintages + cross-val status
+ΦARK WATCH explore series SYN:NETLIQ --trace   # DOWNSTREAM-TO-UPSTREAM CHAIN: show inputs (WALCL, RRP, TGA),
+                                             #   transform, input component breakdown, down to raw source freshness audit log
+ΦARK WATCH explore signal REGIME_SCORE --trace # from raw across all pillars → z → state → weights → score
+ΦARK WATCH export block F --csv                # raw data by category for your own analysis
+```
 
-### 6.4 Dua contoh jalan rantai (nilai Agt-2026)
+What this means: you never have to take a +1.2 score on faith. You can run `--trace` and inspect all six pillars, each pillar's z-score, and the raw series. The brief also attaches series IDs to numbers so you can jump straight upstream.
 
-- **SYN:NETLIQ (net liquidity)**: hulu = `WALCL` (balance sheet Fed, $6.73T), `RRPONTSYD` (reverse repo), TGA (rekening pemerintah, contoh 950.804 juta USD = $950,8 miliar pada 2026-08-27). Rumus = WALCL − RRP − TGA → $5.8T, +$45B/minggu → state EXPANDING. Satu baris brief, tiga sumber resmi, satu pengurangan: semuanya bisa di-trace.
-- **REGIME_SCORE**: hulu = ratusan series A–F → z per series → rata-rata per pilar → bobot → +1.2 → label "EASING + LIQUIDITY EXPANDING". Trace penuh memperlihatkan pilar mana yang menarik naik dan mana yang menahan.
+### 6.3 Transform concepts, explained in plain English
+
+This is the "kitchen" vocabulary where raw numbers are cooked:
+
+- **z-score = "how unusual is today?"** Take the 5-year average as "normal", and the standard deviation (normal volatility size) as the "step unit". z = +2 means today is two steps higher than usual: a rare occurrence. The 5-year window adjusts by frequency (daily ≈ 1,260 trading days; weekly 260; monthly 60). If there is too little data (< 80% of the window), state = `INSUFFICIENT`: the system prefers saying "don't know yet" over inventing a number.
+- **Percentile = "class rank".** "HY 263bps = 8th percentile" means junk credit spreads today are lower than 92% of their history: the market is very calm/complacent (which can actually mean vulnerable to a shock). Percentile and z complement each other: percentile does not assume a bell-shaped distribution.
+- **Momentum = speed, not position.** A 10Y yield at 4.67% is a position; "−15bps over 20 days" (Aug-2026 example) is downward speed. For swing trading, speed often precedes a change in narrative.
+- **Weighted average = final course grade.** Pillar weights (A heavier than C) are one kind; the surprise index is another: older surprises decay exponentially over 90 days, like yesterday's news fading over time.
+- **State = word translation.** Example Block A rule: `FALLING`/`FLAT`/`RISING` with a ±10bps/20-day threshold; Block G: `|z|>1.5` = crowded. These thresholds are recorded parameters, not arbitrary taste: you can challenge them by inspecting the registry.
+
+### 6.4 Two examples of the chain in action (Aug-2026 values)
+
+- **`SYN:NETLIQ` (net liquidity)**: upstream = `WALCL` (Fed balance sheet, $6.73T), `RRPONTSYD` (reverse repo), TGA (Treasury account, e.g., 950,804 million USD = $950.8 billion on 2026-08-27). Formula = `WALCL − RRP − TGA` → $5.8T, +$45B/week → state `EXPANDING`. One brief line, three official sources, one subtraction: all traceable.
+- **`REGIME_SCORE`**: upstream = dozens of A–F series → z per series → average per pillar → weights → +1.2 → label "EASING + LIQUIDITY EXPANDING". A full trace shows which pillars are pulling up and which are holding back.
 
 ---
 
-## 7. Hirarki tier sumber 0–4: dan kenapa ada aturan primer/sekunder
+## 7. Source tier hierarchy 0–4: and why primary/secondary rules exist
 
-### 7.1 Lima tier (taksonomi resmi spesifikasi model §0)
+### 7.1 Five tiers
 
-| Tier | Kelas | Contoh anggota | Sifat |
+| Tier | Class | Example members | Characteristics |
 |---|---|---|---|
-| 0 | Institusi resmi | FRED, CFTC, Treasury, NY Fed, Cleveland Fed, Atlanta Fed, ECB, CBOE, SAFE, LBMA-CDN, Philly Fed, NBER | Penyusun angka resmi; gratis; paling lambat berubah |
-| 1 | Langganan berbayar | EODHD, FMP | Andal, punya data unik (mis. CMDI, HGUSD copper), tapi terikat kuota/plan |
-| 2 | Market-data gratis | Yahoo, TwelveData | Praktis untuk harga historis panjang; tanpa jaminan resmi |
-| 3 | Gray / backdoor | Backdoor CME settlements, view QuikStrike, kalender TradingView, Farside, stealth CNN | Data sering unik (mis. vol silver/copper/platinum dari CVOL); tapi jalurnya tidak resmi: bisa mati/berubah kapan saja |
-| 4 | Sintetis / computed | XAGGBP = XAGUSD ÷ GBPUSD; xccy basis dari 3 settlement; net liquidity; MOVE proxy | Bukan "diambil" tapi "dihitung"; benar selama rumus + input benar |
+| 0 | Official institutions | FRED, CFTC, Treasury, NY Fed, Cleveland Fed, Atlanta Fed, ECB, CBOE, SAFE, LBMA-CDN, Philly Fed, NBER | Producers of official numbers; free; slowest to change |
+| 1 | Paid subscriptions | EODHD, FMP | Reliable, carry unique data (e.g., CMDI, copper), bound by quota/plan |
+| 2 | Free market data | Yahoo, TwelveData | Practical for long price history; no official SLA |
+| 3 | Gray / backdoor | CME settlements backdoor, QuikStrike views, TradingView calendar, Farside, stealth CNN | Data is often unique (e.g., silver/copper/platinum vol from CVOL); unofficial path: can break/change anytime |
+| 4 | Synthetic / computed | `XAGGBP` = `XAGUSD` ÷ `GBPUSD`; xccy basis from 3 settlements; net liquidity; MOVE proxy | Not "fetched" but "calculated"; accurate as long as formula + inputs are accurate |
 
-### 7.2 Kenapa hirarki dan aturan primer/sekunder ada
+### 7.2 Why the hierarchy and primary/secondary rules exist
 
-Tiga alasan ekonomi:
+Three economic reasons:
 
-1. **Kepercayaan berjenjang.** Saat dua sumber bertentangan, sistem tidak melempar koin: `v_latest` memakai nilai dari tier terendah (paling resmi) yang sehat.
-2. **Kerapuhan berbeda-beda.** Sumber gray wajib punya cadangan karena bisa mati mendadak. Aturan spesifikasi model §0.1: primer+sekunder wajib untuk (a) semua sumber gray, (b) setiap series yang jadi baris headline brief. Lembaga resmi boleh single-source asal freshness check aktif (§0.2): data lewat jadwal rilisnya tanpa update ditandai basi, bukan dipakai diam-diam.
-3. **Tanpa fallback diam-diam (no silent fallback).** Kalau primer dan sekunder saling bertentangan melebihi toleransi, KEDUANYA dikarantina + baris peringatan muncul di brief. Ini desain yang mahal (Anda kehilangan angka hari itu) tapi jujur: angka salah-tapi-tampil lebih berbahaya daripada angka kosong-ditandai.
+1. **Tiered trust.** When two sources disagree, the system does not flip a coin: the latest view uses the value from the lowest (most official) healthy tier.
+2. **Different fragility.** Gray sources must have backups because they can die suddenly. System rules require primary+secondary for (a) all gray sources, and (b) every series appearing as a brief headline row. Official institutions may be single-source as long as freshness checks are active: data past its release schedule without an update is marked stale, not used silently.
+3. **No silent fallback.** If primary and secondary disagree beyond tolerance, BOTH are quarantined + a warning line appears in the brief. This is an expensive design (you lose that day's number) but an honest one: a wrong number displayed is more dangerous than a blank number flagged.
 
-Contoh nyata pentingnya tier: vol implied metal non-gold (silver 45.9, copper 26.8, platinum 38.9: contoh Agt-2026) hanya ada di sumber tier-3 (CVOL, tanpa historis). Konsekuensinya dijaga dengan pengumpul data append-only dan peringatan eksplisit: bukan disembunyikan. Contoh kebalikan: yield Treasury diambil dari FRED (tier 0) dengan kurva par Treasury resmi sebagai pembanding identitas harian.
+A concrete example of why tiers matter: non-gold metal implied volatility (silver 45.9, copper 26.8, platinum 38.9: Aug-2026 example) only exists in a Tier-3 source (CVOL, without history). Consequently it is guarded with an append-only data collector and explicit warnings: never hidden. The reverse example: Treasury yields come from FRED (Tier 0) with the official Treasury par curve as a daily identity check.
 
 ---
 
-## 8. Siklus harian sistem (jadwal fetch, spesifikasi model §13)
+## 8. Daily system cycle (fetch schedule)
 
-| Waktu (WIB) | Aktivitas | Kenapa jam itu |
+| Time (WIB) | Activity | Why that hour |
 |---|---|---|
-| 06:00 | FRED harian + cross-check FMP/EODHD | Data bursa AS (yang ditutup pagi WIB) sudah final; cross-val dilakukan sebelum brief terbit |
-| 06:30 | Kalender union-4 (FMP ∪ EODHD ∪ TV ∪ CME) + merge tabel kurasi + surprise + flows crypto-native | Kalender & flows crypto tersedia 24 jam; cukup sekali sebelum sesi |
-| 07:00 | Generate & kirim **US Session Brief** | Sampai sebelum pembukaan sesi Eropa/AS yang relevan bagi swing Anda |
-| Harian (gray) | FedWatch-DIY snapshot, GLD/funding/OI/stablecoin, backdoor CME (settlements, CVOL, VOI) | Sumber gray ber-retensi pendek (settlements CME hanya 5 hari kerja) → HARUS diambil tiap hari, gap >3 hari = hilang permanen; CVOL diambil pagi WIB karena fixing terbit ≤21:00 ET hari sebelumnya |
-| Sabtu 03:00 | COT pull + brief positioning akhir pekan | CFTC merilis Jumat 15:30 ET = Sabtu 02:30 WIB saat EDT (03:30 saat EST) |
-| Event-driven | H.4.1 dirilis → refetch WALCL/WRESBAL; event GDPNow → refetch GDPNOW | Angka komponen likuiditas & nowcast baru masalah setelah dokumen sumbernya terbit |
+| 06:00 | Daily FRED + FMP/EODHD cross-check | US market data (closed earlier in WIB morning) is final; cross-val runs before brief generation |
+| 06:30 | Union-4 calendar (FMP ∪ EODHD ∪ TV ∪ CME) + curated table merge + surprise + crypto-native flows | Calendar & crypto flows are 24h; once before the session is enough |
+| 07:00 | Generate & send **Daily Macro Overview** | Arrives before the European/US sessions relevant to your swing trades |
+| Daily (gray) | FedWatch-DIY snapshot, GLD/funding/OI/stablecoin, CME backdoor (settlements, CVOL, VOI) | Gray sources have short retention (CME settlements only 5 business days) → MUST be fetched daily, >3-day gap = permanent loss; CVOL fetched WIB morning as fixing publishes ≤21:00 ET prior day |
+| Saturday 03:00 | COT pull + weekend positioning brief | CFTC releases Friday 15:30 ET = Saturday 02:30 WIB during EDT (03:30 during EST) |
+| Event-driven | H.4.1 release → refetch `WALCL`/`WRESBAL`; GDPNow event → refetch `GDPNOW` | Liquidity components & nowcast only matter after their source document publishes |
 
-Dua konsekuensi yang perlu Anda ingat:
+Two consequences to keep in mind:
 
-- **Ritme Sabtu berbeda**: positioning selalu basi data Selasa (itulah tanggal lapor COT), dirilis Sabtu. Ini sifat datanya, bukan bug sistem: dan alasan kolom waktu rilis resmi ada (anti look-ahead 3 hari).
-- **Zona waktu**: simpan UTC, tampil WIB, jadwal bursa ET. Bulan Maret–November (EDT) selisih WIB–ET 11 jam; November–Maret (EST) 12 jam. Contoh: "CPI Kam 19:30 WIB" pada bulan Agustus karena 08:30 EDT + 11 jam = 19:30 WIB.
+- **Saturday rhythm is different**: positioning is always as of Tuesday (the COT reporting date), released Saturday. This is the nature of the data, not a system bug: and the reason official release timestamp exists (3-day anti-look-ahead guard).
+- **Timezones**: stored in UTC, displayed in WIB, exchange schedules in ET. March–November (EDT) WIB–ET gap is 11 hours; November–March (EST) is 12 hours. Example: "CPI Thu 19:30 WIB" in August because 08:30 EDT + 11 hours = 19:30 WIB.
 
-### 8.1 Ritme yang lebih panjang dari sehari
+### 8.1 Rhythms longer than a day
 
-| Periode | Aktivitas | Asal keputusan |
+| Period | Activity | Reason |
 |---|---|---|
-| Sabtu pagi | Brief positioning akhir pekan (khusus COT) | Jadwal rilis CFTC |
-| Mingguan | Job ALFRED vintage: refetch series yang suka direvisi (ICSA, CPIAUCSL, PAYEMS, GDPNOW, M2SL, WALCL) → revisi di-append sebagai baris vintage | Mekanisme §18.2 spesifikasi model |
-| Bulanan | Data PBoC emas (SAFE XLSX); LBMA silver vault bulanan | Jadwal penerbit masing-masing |
-| Kuartalan | WGC central-bank gold (insert manual via antarmuka pencatatan dengan review); re-kalibrasi: re-run verify-sources + golden anchor segar | WGC bot-gated; tangga kalibrasi spesifikasi model §6.2 |
-| Tiap Januari | Cek jadwal FOMC vendored vs situs federalreserve.gov (tervendoring s/d 2028-01) | Aturan operasional §17 spesifikasi model |
+| Saturday morning | Weekend positioning brief (COT-specific) | CFTC release schedule |
+| Weekly | ALFRED vintage job: refetch revision-prone series (`ICSA`, `CPIAUCSL`, `PAYEMS`, `GDPNOW`, `M2SL`, `WALCL`) → revisions appended as vintage rows | Historical point-in-time integrity |
+| Monthly | PBoC gold data (SAFE XLSX); monthly LBMA silver vault | Respective publisher schedules |
+| Quarterly | WGC central-bank gold (manual command interface insert with review); recalibration: re-run source verification + fresh golden anchors | WGC bot-gated; quarterly calibration cadence |
+| Every January | Check vendored FOMC schedule vs `federalreserve.gov` (vendored through 2028-01) | Operational schedule hygiene |
 
 ---
 
-## 9. Cara membaca brief + jebakan salah-baca umum
+## 9. How to read the brief + common misreading traps
 
-### 9.1 Anatomi brief (dari contoh spesifikasi model §14)
+### 9.1 Anatomy of the brief
 
-1. **REGIME + QUADRANT**: dua baris kesimpulan musim (dan skor).
-2. **Berubah semalam**: hanya delta; supaya mata Anda langsung ke yang bergerak.
-3. **Pilar**: state enam pilar pembentuk skor.
-4. **Positioning (COT)**: lapis konfirmasi/kontraindikasi.
-5. **Flows**: uang sungguhan masuk/keluar.
-6. **Implikasi book**: per instrumen Anda, selalu dengan kata "TAPI" bila ada konflik.
-7. **Minggu ini + Anomali**: radar event dan alarm.
+1. **REGIME + QUADRANT**: two lines summarizing the season (and score).
+2. **Changed overnight**: deltas only; so your eyes go straight to what moved.
+3. **Pillars**: states of the six score-forming pillars.
+4. **Positioning (COT)**: confirmation/contraindication layer.
+5. **Flows**: real money entering/exiting.
+6. **Book implications**: per instrument, always with a "BUT" when conflicts exist.
+7. **This week + Anomalies**: event radar and alarms.
 
-### 9.2 Jebakan umum (paling sering menipu)
+### 9.2 Common traps (most frequent pitfalls)
 
-- **Membaca skor sebagai sinyal entry.** Skor +1.2 mendukung bias long risk; timing entry, stop, dan sizing tetap analisis Anda. Brief bahkan sering menulis kebalikan timing: "tailwind TAPI crowded → tunggu pullback".
-- **Lupa COT mingguan-lag.** "Gold MM z+1.8" menggambarkan posisi per Selasa yang lalu, dirilis Sabtu. Dalam pasar yang bergerak cepat, positioning bisa sudah berubah.
-- **Bingung z vs percentile vs level.** Level 4.67% pada 10Y tidak bilang apa-apa tanpa konteks; z bilang "2 langkah dari normal"; percentile bilang "peringkat 95 dari 100". Ketiganya beda pertanyaan.
-- **Menyamakan VXN level dengan rasio.** Vol NASDAQ secara struktural memang lebih tinggi dari VIX S&P: karena itu yang dipakai adalah RASIO VXN/VIX terhadap historisnya sendiri ("persentil 80 → US500 > US100"), bukan angka mentahnya.
-- **Menganggap divergence gold↔real yield pasti kekal.** Gold naik meski yield riil naik itu flag yang hanya dianggap serius bila ada konfirmasi struktural (central bank aktif beli di blok H): bukan undang-undang alam.
-- **Menyalahartikan "tenang".** HY persentil 8 atau xccy ≤4bp itu kabar BAIK untuk stability tapi berarti pasar tidak mencemaskan: kondisi yang justru rawan kejutan. Baca "tenang" sebagai "tidak ada asuransi yang dibeli", bukan "tidak akan ada masalah".
-- **Mengabaikan flag kualitas.** Mode degradasi, data basi, dan karantina cross-val ditampilkan di brief dengan sengaja. Hari ketika brief penuh flag = hari untuk memperkecil keyakinan (dan sering: memperkecil size).
-- **Membaca satu hari terlalu besar.** State di-flip hanya di ±0.5; perubahan harian kecil memang seharusnya tidak mengubah label. Kalau label berubah, itu baru berita.
+- **Reading the score as an entry signal.** A +1.2 score supports a risk-on long bias; entry timing, stops, and sizing remain your own analysis. The brief often states the opposite on timing: "tailwind BUT crowded → wait for pullback".
+- **Forgetting the weekly COT lag.** "Gold MM z+1.8" describes positioning as of the prior Tuesday, released Saturday. In fast-moving markets, positioning may have already shifted.
+- **Confusing z vs percentile vs level.** A 10Y level of 4.67% says nothing without context; z says "2 steps from normal"; percentile says "95th out of 100". All three answer different questions.
+- **Equating `VXN` level with the ratio.** NASDAQ volatility is structurally higher than S&P `VIX`: that is why the `VXN`/`VIX` RATIO vs its own history is used ("80th percentile → `US500` > `US100`"), not raw levels.
+- **Assuming gold↔real yield divergence is permanent.** Gold rising despite rising real yields is a flag taken seriously only with structural confirmation (central banks actively buying in Block H): not a law of nature.
+- **Misreading "calm".** HY 8th percentile or xccy ≤4bp is GOOD news for stability, but means the market is unconcerned: a condition vulnerable to shocks. Read "calm" as "no insurance is being bought", not "nothing can go wrong".
+- **Ignoring quality flags.** Degradation mode, stale data, and cross-val quarantine are shown in the brief on purpose. A day when the brief is full of flags = a day to lower conviction (and often: reduce size).
+- **Over-interpreting a single day.** States only flip at ±0.5; small daily changes are not supposed to change the label. When the label changes, *that* is news.
 
-### 9.3 Satu pagi membaca brief, langkah demi langkah (contoh nilai Agt-2026)
+### 9.3 One morning reading the brief, step by step (Aug-2026 example)
 
-1. Baris REGIME dulu: "EASING + LIQUIDITY EXPANDING (+1.2 → risk-on)": sikap umum hari ini: kondusif aset berisiko.
-2. Baris QUADRANT: "growth STEADY × inflasi COOLING": musim "pertumbuhan dis-inflasi", ramah logam & indeks.
-3. "Berubah semalam": apakah ada yang GERAK? Contoh: DFII10 −3bps, GDPNow naik 2.6→2.8%, dolar −0.4%/20d. Tiga dari ini konsisten arahnya dengan musim → keyakinan naik.
-4. Pilar: cari pilar yang MENYIMPANG dari musim (contoh: OVX 46 tinggi di tengah inflasi cooling): itulah kandidat anomali yang diulang di baris paling bawah.
-5. Positioning & flows: periksa apakah konfirmasi (GLD +2.1t) atau kontraindikasi (gold z+1.8 crowded). Impilikasi book sudah menggabungkan ini untuk Anda, lengkap dengan "TAPI".
-6. Minggu ini: rencanakan ukuran risiko menjelang event besar (CPI Kam 19:30 WIB): bahkan musim yang benar bisa terguncang sekejap oleh rilis.
+1. REGIME line first: "EASING + LIQUIDITY EXPANDING (+1.2 → risk-on)": overall posture today: conducive to risk assets.
+2. QUADRANT line: "growth STEADY × inflation COOLING": "disinflationary growth" season, friendly to metals & indices.
+3. "Changed overnight": did anything MOVE? Example: `DFII10` −3bps, GDPNow up 2.6→2.8%, dollar −0.4%/20d. All three align with the season → conviction rises.
+4. Pillars: look for any pillar DIVERGING from the season (example: `OVX` 46 elevated amid cooling inflation): that is the anomaly candidate repeated at the bottom.
+5. Positioning & flows: check whether they confirm (`GLD` +2.1t) or contraindicate (gold z+1.8 crowded). Book implications already combine this for you, complete with "BUT".
+6. This week: plan risk sizing ahead of major events (CPI Thu 19:30 WIB): even the right season can be shaken briefly by a release.
 
 ---
 
-## 10. Keterkaitan spesifik per instrumen Anda
+## 10. Specific linkages per instrument
 
-Peta cepat "blok mana yang paling menggerakkan apa": detail penuh di dokumen blok masing-masing:
+Quick map of "which block moves what most": full details in each block's guide:
 
-| Instrumen | Blok paling relevan | Catatan kunci |
+| Instrument | Most relevant blocks | Key notes |
 |---|---|---|
-| XAUUSD (gold) | **B** (driver #1 real yield), A (dolar), E (term premium/fiskal), G+H (crowding & CB/GLD) | Contoh: "DFII10 2.34% FALLING → tailwind"; divergence flag bila CB buying aktif |
-| XAGUSD (silver) | B, A, + **F** (CVOL SIVL 45.9 vs GCVL ~24 → sizing ½ XAU), H (LBMA vault) | Squeeze watch = positioning + stok vault |
-| XPTUSD (platinum) | B, A, F (POVL 38.9), G | Data lebih tipis; vol sendiri baru diakumulasi |
-| XCUUSD (copper) | **D non-US** (China PMI/USDCNY), H (stok COMEX + curve), G (konsentrasi top-4) | "Caixin 49.8 → netral"; spot EODHD basi → pakai futures HG |
-| BTC / ETH | **E** (net liquidity), H (ETF flows, funding, OI, stablecoin), F | "likuiditas ↑ + flow ↑, funding sehat" = kombinasi favorit; funding ekstrem = alarm leverage |
-| US100/500/30 | D (growth), F (VIX/VXN curve, HY, NFCI), A | Rasio VXN/VIX persentil 80 → rotasi US500 > US100 |
-| EURUSD / GBPUSD / majors | **A** (differential rate US−EU/UK; path ECB via ESR; BoE), D non-US (EA/UK), G (TFF per mata uang) | ESR implied "ECB +45bp s/d Des-26" (contoh Agt-2026) = bahan XAUEUR juga |
-| DXY | A first-class (DTWEXBGS + dollar smile), G (ICE DXY futures positioning) | DXY = driver silang seluruh book, bukan sekadar satu lagi simbol |
-| XAUEUR / XAGGBP dll | Kombinasi: leg metal (B/A) + leg fiat (A/EU, D-EA); XAGGBP sintetis | Jejak per leg bisa di-trace terpisah |
+| `XAUUSD` (gold) | **B** (#1 driver real yield), A (dollar), E (term premium/fiscal), G+H (crowding & CB/`GLD`) | Example: "`DFII10` 2.34% FALLING → tailwind"; divergence flag when CB buying active |
+| `XAGUSD` (silver) | B, A, + **F** (CVOL `SIVL` 45.9 vs `GCVL` ~24 → size ½ XAU), H (LBMA vault) | Squeeze watch = positioning + vault stocks |
+| `HG1` (copper futures) | **D non-US** (China PMI/`USDCNY`), H (COMEX stocks + curve), G (top-4 concentration) | "Caixin 49.8 → neutral"; track via `HG1` futures |
+| `BTC` / `ETH` | **E** (net liquidity), H (ETF flows, funding, OI, stablecoin), F | "liquidity ↑ + flows ↑, funding healthy" = favorite combo; extreme funding = leverage alarm |
+| `US100`/`500`/`30` | D (growth), F (`VIX`/`VXN` curve, HY, NFCI), A | `VXN`/`VIX` ratio 80th percentile → rotate `US500` > `US100` |
+| `EURUSD` / `GBPUSD` / majors | **A** (US−EU/UK rate differential; ECB path via ESR; BoE), D non-US (EA/UK), G (TFF by currency) | ESR implied "ECB +45bp by Dec-26" (Aug-2026 example) = input for `XAUEUR` too |
+| `DXY` | A first-class (`DTWEXBGS` + dollar smile), G (ICE `DXY` futures positioning) | `DXY` = cross-book driver, not just another symbol |
+| `XAUEUR` / `XAGGBP` etc. | Combination: metal leg (B/A) + fiat leg (A/EU, D-EA); `XAGGBP` synthetic | Each leg's trail can be traced separately |
 
 ---
 
-## 11. Yang bisa salah: degradasi, kualitas data, keterbatasan
+## 11. What can go wrong: degradation, data quality, limitations
 
-### 11.1 Mode degradasi per sumber (spesifikasi model §11.4)
+### 11.1 Degradation modes by source
 
-| Kalau sumber ini mati | Sistem melakukan | Efek ke brief |
+| If this source dies | System does | Effect on brief |
 |---|---|---|
-| Backdoor CME (FedWatch) | Turun ke Atlanta Fed MPT | Baris ekspektasi diganti "probabilitas range 3M" (semantik beda: dilabeli) |
-| Fear & Greed (stealth) | Baris sentiment dihilangkan | CBOE put/call tetap tampil |
-| Farside (ETF flows) | Mirror BitMEX/CoinGlass, atau "flow: N/A" | Baris flow hilang/berganti sumber |
-| TradingView | Kalender tetap FMP ∪ EODHD + kurasi | Jam presis speeches bisa berkurang sumbernya |
+| CME backdoor (FedWatch) | Falls back to Atlanta Fed MPT | Expectations line replaced by "3M range probability" (different semantics: labeled) |
+| Fear & Greed (stealth) | Sentiment line omitted | CBOE put/call still shown |
+| Farside (ETF flows) | BitMEX/CoinGlass mirror, or "flow: N/A" | Flow line omitted or switches source |
+| TradingView | Calendar stays FMP ∪ EODHD + curated | Exact times for speeches may have fewer sources |
 
-Prinsip umum: degradasi SELALU tertulis di brief. Tidak ada "diam-diam pakai data lama".
+General principle: degradation is ALWAYS written in the brief. There is never "silent use of old data".
 
-### 11.2 Kualitas data & keterbatasan struktural
+### 11.2 Data quality & structural limitations
 
-- **Sumber gray bisa mati sewaktu-waktu** (backdoor, view, stealth). Retensi settlements CME hanya 5 hari kerja: pengumpul data bolong >3 hari = data hilang permanen; itu risiko operasional yang diterima dengan sadar.
-- **CVOL tanpa historis**: z-score/percentile vol metal non-gold baru valid setelah ±1 tahun akumulasi sendiri; setahun pertama hanya level + perbandingan antar-simbol. Break struktural (perubahan tenor Mar-2026) dicatat di registry sebagai reset window.
-- **Beberapa series muda utk backtest panjang**: xccy basis & ESR mulai akumulasi saat build; backtest jangka menengahnya terbatas (dicatat sebagai pengecualian resmi di spesifikasi model §4). Backtest 10 tahun otherwise memakai surrogate panjang (ADS 1960→, CFNAI 1967→, NBER).
-- **Surprise historis tipis pre-2018** → ESI historis ditandai `low_conf`.
-- **Rumus v1 bisa berubah**: bobot, ambang state, dan rumus komposit adalah parameter terkalibrasi: dihitung ulang dari raw bila berubah (prinsip derived-recomputable), dan re-kalibrasi dijadwalkan kuartalan.
-- **Ekspektasi pasar ≠ ramalan masa depan.** Angka seperti "pasar price 2 cut s/d Des (68%)" adalah KONSENSUS yang sudah terkandung di harga (implied dari futures), bukan prediksi tentang apa yang akan Fed putuskan. Kegunaannya: mengukur kejutan: bila Fed berbeda dari 68% itu, pasar terguncang. Jangan membaca angka implied sebagai " forecasts yang pasti".
-- **Revisi data mengubah sejarah.** Banyak series resmi direvisi (itulah mekanisme vintage ada). Pembacaan "live" di masa lalu bisa berbeda dari pembacaan "final" hari ini: backtest yang jujur memakai versi yang diketahui saat itu (kolom waktu rilis resmi), dan karena itu hasil backtest tidak akan pernah identik dengan ingatan membaca brief.
-- **Sistem membaca, bukan meramal**: regime score adalah deskripsi musim berjalan dengan semua keterbatasan datanya. Ia tidak melihat black swan, tidak tahu geopolitik yang belum masuk data, dan tidak menggantikan manajemen risiko.
+- **Gray sources can break anytime** (backdoor, views, stealth). CME settlement retention is only 5 business days: a >3-day data collector gap = permanent data loss; that is an accepted operational risk.
+- **CVOL without history**: non-gold metal vol z-scores/percentiles only become valid after ~1 year of self-accumulation; during the first year, only levels and cross-symbol comparisons are valid. Structural breaks (e.g., Mar-2026 tenor change) are recorded in the registry as a window reset.
+- **Some series are too young for long backtests**: xccy basis & ESR began accumulating at build time; medium-term backtesting is limited (recorded as an official exception). Ten-year backtests otherwise use long surrogates (`ADS` 1960→, `CFNAI` 1967→, NBER).
+- **Thin historical surprise pre-2018** → historical ESI is marked `low_conf`.
+- **v1 formulas can change**: weights, state thresholds, and composite formulas are calibrated parameters: recomputed from raw when changed (derived-recomputable principle), with recalibration scheduled quarterly.
+- **Market expectations ≠ future forecasts.** Numbers like "market pricing 2 cuts by Dec (68%)" are the CONSENSUS already priced in (implied from futures), not a prediction of what the Fed will decide. Their use: measuring surprise: if the Fed differs from that 68%, markets jolt. Do not read implied odds as "guaranteed forecasts".
+- **Data revisions change history.** Many official series get revised (that is why the vintage mechanism exists). A past "live" reading can differ from today's "final" reading: an honest backtest uses the version known at that time (official release timestamp), so backtest results will never match your memory of reading the brief identically.
+- **The system reads, it does not predict**: the regime score describes the current season with all its data limitations. It does not see black swans, does not know geopolitics not yet in the data, and does not replace risk management.
 
-### 11.3 Jaminan yang memang ada (supaya proporsional)
+### 11.3 Safeguards that DO exist (for perspective)
 
-Sebagai penyeimbang: setiap angka lewat gerbang F0 (golden anchors: nilai harapan terkunci, mis. DGS10 = 4.67 pada 2026-08-27; ICSA = 203.000; TGA = 950.804 juta USD; GCVL = 23.9999), sanity range, depth-check, dan cross-val berkarantina; identitas harian dijalankan sebelum brief (mis. yield riil ≈ nominal − breakeven); deteksi revisi via vintage; alarm anti-drift struktur respons. Detail di spesifikasi model §5–§6: dan itulah alasan Anda boleh menantang angka apa pun lewat `ΦARK WATCH explore... --trace`.
+To balance that out: every number passes data-truth verification gates (golden anchors: locked expected values such as `DGS10` = 4.67 on 2026-08-27; `ICSA` = 203,000; TGA = 950,804 million USD; `GCVL` = 23.9999), sanity ranges, depth checks, and quarantined cross-validation; daily identities run before the brief (e.g., real yield ≈ nominal − breakeven); revision detection via vintages; and response-structure drift alarms. That is why you can challenge any number via `ΦARK WATCH explore... --trace`.
 
 ---
+
+*Next: `./Block A guide etc.: one guide per block, same structure (why it exists → glossary → data map → upstream-to-downstream logic → how to read the brief → instrument linkages → failure modes).*

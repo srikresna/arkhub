@@ -31,6 +31,11 @@ Memastikan perubahan skor disebabkan rilis data baru yang riil, bukan revisi ret
 
 - Croushore & Stark (2001, Journal of Econometrics: Real-Time Data Set for Macroeconomists)
 
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Protokol Anti Look-Ahead (Strict PIT)](/id/backtest/protocol/)
+- **Istilah Glosarium Terkait**: [`lineage_l1`](/id/glossary/lineage_l1/) · [`lineage_l2`](/id/glossary/lineage_l2/) · [`lineage_l4`](/id/glossary/lineage_l4/)
+
 ---
 
 [← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)

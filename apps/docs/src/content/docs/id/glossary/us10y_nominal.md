@@ -15,9 +15,9 @@ Imbal hasil nominal obligasi pemerintah AS jatuh tempo konstan 10 tahun (Constan
 
 ## Formula & Spesifikasi
 
-```text
-DGS10 = Expected_Short_Rate_10Y + ACMTP10 ≈ DFII10 + T10YIE
-```
+$$
+DGS10 = Expected\_Short_Rate\_10Y + ACMTP10 \approx  DFII10 + T10YIE
+$$
 
 ## Landasan Analitik
 
@@ -31,6 +31,11 @@ Lonjakan cepat DGS10 (> +30 bp dalam beberapa pekan) menekan valuasi ekuitas gro
 
 - Federal Reserve Statistical Release H.15: Selected Interest Rates
 - US Department of the Treasury Daily Par Yield Curve Methodology
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/)
+- **Istilah Glosarium Terkait**: [`regime_score`](/id/glossary/regime_score/) · [`dalio_quadrant`](/id/glossary/dalio_quadrant/) · [`pillar_a`](/id/glossary/pillar_a/) · [`pillar_b`](/id/glossary/pillar_b/)
 
 ---
 

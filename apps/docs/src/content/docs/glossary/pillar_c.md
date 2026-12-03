@@ -15,9 +15,9 @@ Measures persistent underlying inflation deviation from the Fed's 2% mandate acr
 
 ## Formula & Specification
 
-```text
-0.40·−z(|CorePCE_YoY − 2%|, 60m) + 0.35·−z(|NYFED:MCT − 2%|, 60m) + 0.25·−z(|DallasTrim − 2%|, 60m)
-```
+$$
+0.40\cdot -z(|CorePCE\_YoY - 2\%|, 60m) + 0.35\cdot -z(|NYFED:MCT - 2\%|, 60m) + 0.25\cdot -z(|DallasTrim - 2\%|, 60m)
+$$
 
 ## Analytical Foundation
 
@@ -32,6 +32,11 @@ Persistent inflation drifting above 2% forces hawkish tightening and hurts stock
 - Almuzara, Audoly & Melcangi (2023, NY Fed Multivariate Core Trend)
 - Neville, Draaisma, Funnell, Harvey & Van Hemert (2021, Man AHL / JPM 47(8))
 - Dolmas & Koenig (Federal Reserve Bank of Dallas Trimmed Mean PCE)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

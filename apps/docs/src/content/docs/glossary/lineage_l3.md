@@ -31,6 +31,11 @@ Verifies whether score shifts stem from fresh data surprises or retroactive revi
 
 - Croushore & Stark (2001, Journal of Econometrics: Real-Time Data Set for Macroeconomists)
 
+## Related Models & Terms
+
+- **Model Specification**: [Anti Look-Ahead Protocol (Strict PIT)](/backtest/protocol/)
+- **Related Glossary Terms**: [`lineage_l1`](/glossary/lineage_l1/) · [`lineage_l2`](/glossary/lineage_l2/) · [`lineage_l4`](/glossary/lineage_l4/)
+
 ---
 
 [← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

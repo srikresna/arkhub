@@ -15,9 +15,9 @@ Ratio of industrial Copper (HG1) to safe-haven Gold (XAUUSD): a real-time global
 
 ## Formula & Specification
 
-```text
-Copper_Gold_Ratio = (HG1_USD_per_lb × 1000) / XAUUSD_USD_per_oz
-```
+$$
+Copper\_Gold_Ratio = (HG1\_USD_per\_lb \times  1000) / XAUUSD\_USD_per\_oz
+$$
 
 ## Analytical Foundation
 
@@ -30,6 +30,11 @@ Rising ratios confirm cyclical tailwinds for copper, cyclicals, and 10Y yields; 
 ## References
 
 - Institutional Cross-Asset Macro Barometers (Copper/Gold vs 10Y Treasury Yield)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

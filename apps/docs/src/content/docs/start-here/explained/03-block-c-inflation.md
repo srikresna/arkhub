@@ -1,311 +1,312 @@
 ---
-title: "Blok C: Inflasi (+ Kanal Energi)"
-description: "Panduan edukasi makro dari nol (03-block-c-inflation) untuk memahami struktur indikator dan model ΦARK WATCH."
+title: "Block C: Inflation (+ Energy Channel)"
+description: "Zero-to-one macro education guide (03-block-c-inflation) explaining indicator structure and ΦARK WATCH models."
 sidebar:
   order: 4
 ---
 
-:::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+:::note[Curriculum Note]
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
 :::
 
-> Dokumen edukasi (Bahasa Indonesia, untuk non-finance). Pendamping resmi: [spesifikasi metodologi](../spesifikasi metodologi) §3 (tabel blok C) + §18.3 (Dallas trimmed PCE), dan [spesifikasi metodologi](../spesifikasi metodologi) §3 (transform-spec blok C).
-> Rantai data bisa ditelusuri langsung: `ΦARK WATCH explore block C` → `ΦARK WATCH explore series FRED:CPIAUCSL` → `ΦARK WATCH explore signal INFL_STATE --trace`.
+> Educational guide (written for a non-finance audience).
+> Any data chain can be traced directly: `ΦARK WATCH explore block C` → `ΦARK WATCH explore series FRED:CPIAUCSL` → `ΦARK WATCH explore signal INFL_STATE --trace`.
 
 ---
 
-## 1. Kenapa blok ini ada
+## 1. Why this block exists
 
-Inflasi, untuk trader, bukan soal "harga beras naik". Inflasi adalah **setengah dari kompas regime**. Seluruh sistem ΦARK WATCH bermuara pada satu peta 2 sumbu (Dalio quadrant, §11.2 spesifikasi model): **growth momentum × inflasi momentum**. Blok C adalah pemilik sumbu "inflasi momentum" itu. Blok D (growth) memegang sumbu satunya.
+Inflation, for a trader, is not about "grocery prices going up". Inflation is **half of the regime compass**. The entire ΦARK WATCH system feeds into a 2-axis map (Dalio quadrant): **growth momentum × inflation momentum**. Block C owns that "inflation momentum" axis. Block D (growth) holds the other axis.
 
-Kenapa inflasi sebegitu penting sampai jadi sumbu tersendiri? Karena **inflasi adalah input #1 kebijakan Fed**. Fed punya dua mandat (harga stabil + tenaga kerja). Ketika inflasi naik, Fed terpaksa menaikkan rate / memotong lebih lambat → itu menggerakkan blok A (rate), blok B (real yield: driver #1 XAUUSD), dan dolar (DXY). Jadi rantai kausalnya:
+Why is inflation important enough to have its own axis? Because **inflation is the #1 input to Fed policy**. The Fed has a dual mandate (price stability + employment). When inflation rises, the Fed is forced to hike rates or cut more slowly → that moves Block A (rates), Block B (real yield: #1 driver of `XAUUSD`), and the dollar (`DXY`). So the causal chain is:
 
+```text
+Inflation (C) → Fed reaction & expectations (A) → nominal yield + real yield (B) → dollar → your asset prices
 ```
-Inflasi (C) → reaksi & ekspektasi Fed (A) → nominal yield + real yield (B) → dolar → harga aset Anda
-```
 
-Analogi sehari-hari untuk seluruh blok ini: **CPI itu seperti hasil lab darah bulanan**: resmi, akurat, tapi telat (baru keluar ~2 minggu setelah bulan berakhir). **Nowcast Cleveland adalah alat cek kesehatan instan harian**: estimasi lab bulan yang belum selesai dihitung, dari data yang SUDAH keluar hari ini (harga energi, data klaim, dsb.). **WTI adalah makanan yang baru saja Anda telan**: penyebab paling cepat merambat ke hasil lab berikutnya. **MICH dan breakeven adalah "persepsi orang soal lab bulan depan"**: dari survei dan dari taruhan uang sungguhan. Semua lima ini saling melengkapi; tidak ada satu pun yang cukup sendirian.
+An everyday analogy for this entire block: **CPI is like a monthly blood lab result**: official, accurate, but delayed (only comes out ~2 weeks after the month ends). **Cleveland Nowcast is an instant daily health check**: estimating the unfinished month's lab from data ALREADY out today (energy prices, jobless claims, etc.). **WTI is the food you just swallowed**: the fastest cause feeding into the next lab result. **MICH and breakeven are "people's perception of next month's lab"**: from surveys and from real-money bets. All five complement each other; none is enough on its own.
 
-Pertanyaan desain yang wajar Anda ajukan: *"kan blok B sudah punya breakeven (inflasi versi pasar)? kenapa perlu blok C juga?"* Jawabannya: **breakeven = pendapat pasar, CPI/PCE = fakta yang sudah terjadi**. Breakeven harian dan cepat, tapi bercampur risk premium (orang bayar mahal bukan cuma karena takut inflasi, tapi juga karena panik). CPI/PCE lambat tapi bersih: dan inilah yang sebenarnya direspon Fed dalam rapat FOMC. Fed tidak menaikkan rate karena breakeven naik; Fed menaikkan rate karena PCE core dan proyeksinya naik. Blok C memberi Anda "faktanya"; blok B memberi "pendapat pasar tentang masa depannya". Kalau keduanya berlawanan arah: itu sendiri sinyal berharga.
+A natural design question you might ask: *"doesn't Block B already have breakeven (the market's inflation)? Why do we need Block C too?"* The answer: **breakeven = market opinion, CPI/PCE = what actually happened**. Breakeven is daily and fast, but mixed with risk premia (people pay up not just out of inflation fear, but also panic). CPI/PCE is slow but clean: and this is what the Fed actually responds to in FOMC meetings. The Fed does not hike because breakeven rose; the Fed hikes because core PCE and its projections rose. Block C gives you "the facts"; Block B gives you "the market's opinion on the future". When the two point in opposite directions: that itself is a valuable signal.
 
-Bobot blok C dalam regime score hanya **0.15** (lihat §4.4): lebih kecil dari A dan B (0.20). Ini sadar: efek inflasi ke book Anda kebanyakan *bekerja lewat* blok A/B (Fed dan real yield). Kalau inflasi naik tapi Fed jelas tidak akan bereaksi dan real yield datar, efeknya kecil. Blok C adalah *bahan bakar* untuk dua mesin itu, bukan mesin itu sendiri.
+Block C's weight in the regime score is only **0.15** (see §4.4): smaller than A and B (0.20). This is intentional: inflation's effect on your book mostly *travels through* Blocks A/B (the Fed and real yields). If inflation rises while the Fed clearly will not react and real yields stay flat, the effect is small. Block C is the *fuel* for those two engines, not the engine itself.
 
 ---
 
-## 2. Glosarium istilah blok
+## 2. Block glossary
 
-| Istilah | Arti untuk awam | Kenapa penting untuk Anda |
+| Term | Plain-English meaning | Why it matters for you |
 |---|---|---|
-| **Inflasi** | Harga keranjang belanja umum naik dari waktu ke waktu | Mengekang/memacu Fed → menggerakkan rate → aset Anda |
-| **Disinflasi (COOLING)** | Harga masih naik, tapi laju kenaikannya melambat | Quadrant "disinflationary growth" = kombinasi ramah bagi banyak aset |
-| **Deflasi** | Harga benar-benar turun | Biasanya tanda permintaan hancur (resesi): buruk, meski "harga turun" kedengaran enak |
-| **CPI** | Indeks harga keranjang belanja konsumen AS, dihitung BLS (Bureau of Labor Statistics) | Angka inflasi yang paling ditonton pasar tiap bulan; dipakai indexasi gaji/TIPS |
-| **PCE** | Indeks harga dari data pengeluaran aktual di akun nasional, dihitung BEA (Bureau of Economic Analysis) | **Metrik resmi target Fed**: Fed menyebut target 2% dalam istilah PCE |
-| **Core** | Versi indeks yang *membuang makanan & energi* | Menampilkan tren yang lebih mulus; tapi bisa menutupi lonjakan energi yang menetap |
-| **Trimmed mean PCE** | Rata-rata PCE setelah komponen termahal & termurah tiap bulan DIBUANG: seperti lomba menyelam membuang skor tertinggi/terendah hakim | Ukuran inti paling bersih & adaptif (Dallas Fed); "ukuran inti paling bersih saat energi menyabet headline" (§18.3) |
-| **SA (seasonally adjusted)** | Sudah dibersihkan dari pola musiman (liburan, musim panas, dll.) | Wajib untuk MoM; tanpa SA, MoM cuma mencerminkan kalender |
-| **MoM (month-over-month)** | Perubahan indeks vs bulan lalu | Kecepatan *sesaat*: bising tapi paling baru |
-| **YoY (year-over-year)** | Perubahan vs bulan yang sama tahun lalu | Yang dikutip media; otomatis bebas pola musiman; tapi lambat berbalik |
-| **3m-annualized** | Kecepatan rata-rata 3 bulan terakhir, "dipampat" menjadi setahun | Kompromi terbaik: cepat tapi tidak sekasar MoM: **headline utama blok C** |
-| **Base effect** | YoY jadi aneh karena bulan pembanding tahun lalu harganya tak wajar | Sumber #1 salah-baca berita inflasi |
-| **Nowcast** | Estimasi angka yang belum resmi dirilis, dihitung dari data harian yang sudah ada | "Radar cuaca jam depan": kunci posisi menjelang CPI-week |
-| **Ekspektasi inflasi** | Berapa orang *pikir* inflasi bakal jadi | Kalau terlepas dari 2%, inflasi jadi mandiri (upah mengejar harga) |
-| **Anchor** | Titik berat ekspektasi menempel | Anchor rusak = regime berubah: alasan MICH dipantau |
-| **MICH** | Survei University of Michigan: median ekspektasi inflasi konsumen 12 bulan ke depan | Suara konsumen (pendapat), vs breakeven (taruhan uang) |
-| **Breakeven** | Selisih yield Treasury biasa vs TIPS anti-inflasi | Inflasi terimplikasi PASAR: hidup di blok B, dibanding silang dengan MICH |
-| **WTI** | Harga minyak mentah acuan AS (West Texas Intermediate) | Kanal transmisi tercepat ke CPI headline; angka harian |
-| **OVX** | Indeks volatilitas opsi minyak (blok F) | "Seberapa takutnya pasar akan kejutan harga minyak": pemicu anomali blok C |
-| **Konsensus** | Perkiraan rata-rata ekonom sebelum rilis | Pasar bergerak pada *selisih* aktual vs konsensus (surprise), bukan levelnya saja |
-| **Surprise (z)** | (aktual − konsensus) / deviasi historis | Dihitung blok I; inilah yang menggoyang harga di menit-menit rilis |
-| **z-score** | Jauhnya nilai dari rata-rata 5 tahun, dalam satuan deviasi standar | Bahasa umum semua pilar: angka mentah jadi comparable |
-| **Momentum** | Arah/kecepatan perubahan beberapa periode terakhir | State blok C dibangun dari arah, bukan level semata |
-| **Vintage / revisi** | Data resmi bisa direvisi; tiap versi disimpan terpisah | Mencegah *look-ahead*: pakai angka sebagaimana diketahui saat itu |
-| **Contango / backwardation** | Bentuk kurva futures: contango = kontrak berikutnya LEBIH MAHAL dari spot (normal); backwardation = lebih MURAH (stok ketat diperebutkan sekarang) | Menjelaskan basis kecil futures CL vs spot WTI (§3.5) → toleransi cross-val longgar |
-| **Stagflasi** | Ekonomi stagnan + inflasi tinggi sekaligus | Kuadran falling×reaccel (§4.4): paling beracun bagi mayoritas aset |
-| **HICP** | Indeks harga konsumen zona euro (Harmonised Index of Consumer Prices): "CPI-nya Eropa" | Didefinisikan penuh di dokumen blok D (04); kaki EUR dari crosses di §6 |
+| **Inflation** | The price of a general shopping basket rising over time | Constrains/pushes the Fed → moves rates → moves your assets |
+| **Disinflation (`COOLING`)** | Prices are still rising, but the pace of increase is slowing | "Disinflationary growth" quadrant = friendly mix for many assets |
+| **Deflation** | Prices actually falling | Usually a sign of collapsing demand (recession): bad, even though "lower prices" sounds nice |
+| **CPI** | US consumer shopping-basket price index, calculated by BLS (Bureau of Labor Statistics) | The inflation number most watched by markets each month; used for wage/TIPS indexation |
+| **PCE** | Price index from actual spending in national accounts, calculated by BEA (Bureau of Economic Analysis) | **The Fed's official target metric**: the Fed defines its 2% target in PCE terms |
+| **Core** | Index version that *strips out food & energy* | Shows a smoother trend; but can mask persistent energy spikes |
+| **Trimmed mean PCE** | Average PCE after the most extreme rising & falling components each month are DROPPED: like diving judges dropping the highest/lowest scores | Cleanest & most adaptive core measure (Dallas Fed); "cleanest core measure when energy whipsaws headline" |
+| **SA (seasonally adjusted)** | Cleaned of seasonal patterns (holidays, summer, etc.) | Mandatory for MoM; without SA, MoM just reflects the calendar |
+| **MoM (month-over-month)** | Index change vs last month | *Instant* speed: noisy but freshest |
+| **YoY (year-over-year)** | Change vs the same month last year | What media quotes; automatically free of seasonality; but slow to turn |
+| **3m-annualized** | Average pace of the last 3 months, annualized to a 1-year rate | Best compromise: fast without being as noisy as MoM: **main Block C headline** |
+| **Base effect** | YoY looks weird because the comparison month a year ago had an unusual price | #1 source of misreading inflation news |
+| **Nowcast** | Estimate of an unreleased official number, computed from daily data already available | "Next-hour weather radar": key for positioning ahead of CPI week |
+| **Inflation expectations** | What people *think* inflation will be | If unanchored from 2%, inflation becomes self-sustaining (wages chase prices) |
+| **Anchor** | The level expectations stay pinned to | Broken anchor = regime change: why MICH is monitored |
+| **`MICH`** | University of Michigan survey: median consumer inflation expectation 12 months ahead | Voice of consumers (opinion), vs breakeven (money bet) |
+| **Breakeven** | Yield gap between ordinary Treasuries and inflation-protected TIPS | MARKET-implied inflation: lives in Block B, cross-checked with `MICH` |
+| **WTI** | US benchmark crude oil price (West Texas Intermediate) | Fastest transmission channel into headline CPI; daily series |
+| **`OVX`** | Oil options volatility index (Block F) | "How scared the market is of an oil price shock": Block C anomaly trigger |
+| **Consensus** | Economists' average forecast before release | Markets move on the *gap* between actual vs consensus (surprise), not level alone |
+| **Surprise (z)** | `(actual − consensus) / historical deviation` | Computed in Block I; this is what shakes prices in the minutes after release |
+| **z-score** | Distance from the 5-year average, in standard deviation units | Common language across all pillars: makes raw numbers comparable |
+| **Momentum** | Direction/speed of change over the last few periods | Block C state is built from direction, not level alone |
+| **Vintage / revision** | Official data can be revised; each version is stored separately | Prevents *look-ahead*: uses numbers as known at the time |
+| **Contango / backwardation** | Futures curve shape: contango = next contract MORE EXPENSIVE than spot (normal); backwardation = CHEAPER (tight stocks fought over now) | Explains the small basis between CL futures vs WTI spot (§3.5) → loose cross-val tolerance |
+| **Stagflation** | Stagnant economy + high inflation at the same time | Falling×reaccel quadrant (§4.4): most toxic for most assets |
+| **HICP** | Eurozone consumer price index (Harmonised Index of Consumer Prices): "Europe's CPI" | Defined fully in Block D guide (04); EUR leg of crosses in §6 |
 
 ---
 
-## 3. Peta data blok C
+## 3. Block C data map
 
-Ringkasan (sumber kebenaran: spesifikasi model §3 + §18.3):
+Summary:
 
-| Series | ID | Sumber (primer → sekunder) | Frek | Peran |
+| Series | ID | Source (primary → secondary) | Freq | Role |
 |---|---|---|---|---|
-| CPI (indeks, SA) | `CPIAUCSL` | FRED → FMP `CPI`,`inflationRate` | M | Arah inflasi rilis; MoM/YoY/3m-ann dihitung sendiri |
-| Core PCE | `PCEPILFE` | FRED **satu-satunya** (fallback FMP putus: temuan audit) | M | Metrik favorit Fed → state |
-| Trimmed PCE (Dallas) | `PCETRIM1M158SFRBDAL` + `PCETRIM12M159SFRBDAL` | FRED | M | Momentum + trend inti paling bersih |
-| Ekspektasi konsumen | `MICH` | FRED → FMP `consumerSentiment` | M | Anchor |
-| WTI minyak | `DCOILWTICO` | FRED → backdoor CME CL | D | Kanal energi → CPI headline; pelengkap OVX |
-| Nowcast inflasi | Cleveland Fed umpan data resmi (juga `_quarter`,`_year`) | Cleveland Fed (data grafik Cleveland Fed) | D | CPI-week positioning |
-| *(konteks, blok B)* | `T5YIE` `T10YIE` `T5YIFR` | FRED | D | Ekspektasi inflasi versi pasar: pembanding MICH |
+| CPI (index, SA) | `CPIAUCSL` | FRED → FMP `CPI`, `inflationRate` | M | Release inflation direction; MoM/YoY/3m-ann self-computed |
+| Core PCE | `PCEPILFE` | FRED **only** (FMP fallback broken) | M | Fed's favorite metric → state |
+| Trimmed PCE (Dallas) | `PCETRIM1M158SFRBDAL` + `PCETRIM12M159SFRBDAL` | FRED | M | Cleanest core momentum + trend |
+| Consumer expectations | `MICH` | FRED → FMP `consumerSentiment` | M | Anchor |
+| WTI oil | `DCOILWTICO` | FRED → CME CL backdoor | D | Energy channel → headline CPI; `OVX` companion |
+| Inflation nowcast | Cleveland Fed official data feed (also `_quarter`, `_year`) | Cleveland Fed (Cleveland Fed chart data) | D | CPI-week positioning |
+| *(context, Block B)* | `T5YIE` `T10YIE` `T5YIFR` | FRED | D | Market inflation expectations: `MICH` benchmark |
 
-### 3.0 Tabel bantu: empat "versi" inflasi dalam satu halaman
+### 3.0 Quick-reference table: four "versions" of inflation on one page
 
-Sebelum masuk per-series, ini peta besar konsepnya (tanda ✓ = ada series-nya di blok ini; konsep = hanya untuk pemahaman):
+Before diving into each series, here is the big conceptual map (✓ = series exists in this block; concept = for understanding only):
 
-| Versi | Cara buang noise | Kekuatan | Kelemahan | Status di blok |
+| Version | How noise is removed | Strength | Weakness | Status in block |
 |---|---|---|---|---|
-| **Headline (CPI all items)** | Tidak dibuang: semua komponen masuk | Inilah biaya hidup yang dirasakan; yang ditonton pasar di menit rilis | Paling volatil (energi & makanan menyabet) | ✓ `CPIAUCSL` |
-| **PCE headline** *(konsep)* | Tidak dibuang | Cakupan paling luas | Tetap volatile | tidak diambil (redundan dgn CPI utk kebutuhan brief) |
-| **Core (PCE ex food & energy)** | Buang kategori TETAP: makanan + energi | Favorit Fed; menampilkan tren | Bisa menutup lonjakan energi yang menetap | ✓ `PCEPILFE` |
-| **Trimmed mean (Dallas)** | Buang EKOR distribusi tiap bulan, siapa pun komponennya | Adaptif: noise dibuang, sinyal yang menetap lolos | Butuh data komponen → paling telat terbit | ✓ 2 series (1M + 12M) |
+| **Headline (CPI all items)** | Nothing stripped: all components included | This is the cost of living felt by people; what markets watch at release minute | Most volatile (energy & food whipsaw it) | ✓ `CPIAUCSL` |
+| **PCE headline** *(concept)* | Nothing stripped | Broadest coverage | Still volatile | not pulled (redundant with CPI for brief needs) |
+| **Core (PCE ex food & energy)** | Strips FIXED categories: food + energy | Fed's favorite; shows underlying trend | Can hide persistent energy surges | ✓ `PCEPILFE` |
+| **Trimmed mean (Dallas)** | Strips the TAILS of the distribution each month, whichever components they are | Adaptive: noise is dropped, persistent signals get through | Needs component data → latest to publish | ✓ 2 series (1M + 12M) |
 
-Cara mengingat cepat: **headline = apa yang dirasakan; core = apa yang ditargetkan; trimmed = core versi adaptif.** Ketiga "core" bisa berbeda kesimpulan di bulan yang sama: contohnya saat minyak anjlok lalu mantul dalam bulan yang sama: headline tampak liar, core biasa diam, trimmed memberi gambaran tengah yang jujur.
+Quick memory trick: **headline = what is felt; core = what is targeted; trimmed = adaptive core.** All three "cores" can disagree in the same month: for instance when oil plunges then bounces in the same month: headline looks wild, regular core sits still, trimmed gives an honest middle picture.
 
 ### 3.1 CPI: `CPIAUCSL` (FRED → FMP)
 
-- **Apa itu sebenarnya:** indeks level (bukan persen!) dari harga keranjang ribuan barang/jasa konsumen kota AS, versi *all items, seasonally adjusted*. Yang kita simpan raw adalah indeksnya; MoM/YoY/3m-annualized dihitung sendiri dari level (prinsip raw+derived §0.4: FMP `CPI`/`inflationRate` yang berbentuk persen jadi sekunder/cross-check saja, dan **unit-nya beda**: value_format wajib dibedakan di registry).
-- **Siapa menerbitkan & kapan:** BLS (Bureau of Labor Statistics), rilis ~pertengahan bulan berikutnya jam 08:30 ET. Contoh kalender brief Agt-2026: **"CPI Kam 19:30"** WIB (saat EDT; 20:30 WIB saat EST). Jam presis diambil dari kalender union-4 + tabel kurasi (blok I).
-- **Kenapa ini yang dipilih:** CPI adalah angka inflasi yang *ditonton pasar* (menggerakkan harga di menit rilis) dan basis indexasi resmi. Alternatif: `CPILFESL` (core CPI) sengaja tidak jadi baris utama karena peran "inti" sudah diwakili PCE core & trimmed PCE: dua versi core yang berbeda-beda hanya menambah noise.
-- **Cara baca angka:** yang muncul di brief adalah turunannya: contoh nilai Agt-2026: **"CPI 3m-ann 2.8% COOLING"**. Angka 2.8% = kecepatan setahun-an dari 3 bulan terakhir (lihat §4.1 cara hitung). Konteks: target Fed (dalam PCE) 2%, jadi ~2.8% masih *di atas* target namun arah melandai → "COOLING" merujuk **arah momentum**, bukan level yang sudah aman.
-- **Catatan revisi:** CPI masuk daftar tracking vintage ALFRED (§18.2). Revisinya kecil, tapi **faktor musiman diperbarui tahunan**: seluruh riwayat SA bisa bergeser sedikit, yang otomatis menggeser MoM/3m-ann historis. Karena itu raw disimpan append-only per vintage.
+- **What it really is:** an index level (not a percent!) of the price of a basket of thousands of US urban consumer goods/services, *all items, seasonally adjusted*. What we store raw is the index itself; MoM/YoY/3m-annualized are computed ourselves from the level (FMP `CPI`/`inflationRate`, which are already percentages, are secondary/cross-check only, and **their units differ**: `value_format` must be kept distinct in the registry).
+- **Who publishes & when:** BLS (Bureau of Labor Statistics), released ~mid-next-month at 08:30 ET. Aug-2026 brief calendar example: **"CPI Thu 19:30"** WIB (during EDT; 20:30 WIB during EST). Exact times come from the union-4 calendar + curated table (Block I).
+- **Why chosen:** CPI is the inflation number *watched by markets* (moves prices at release minute) and the official indexation basis. Alternative: `CPILFESL` (core CPI) is deliberately not a main line because the "core" role is already covered by core PCE & trimmed PCE: two different core versions only add noise.
+- **How to read:** what appears in the brief is its derivative: Aug-2026 example: **"CPI 3m-ann 2.8% COOLING"**. The 2.8% figure = annualized pace of the last 3 months (see §4.1 for math). Context: the Fed target (in PCE) is 2%, so ~2.8% is still *above* target yet sloping down → "COOLING" refers to **momentum direction**, not an already-safe level.
+- **Revision note:** CPI is in the ALFRED vintage tracking list. Revisions are small, but **seasonal factors are updated annually**: the entire SA history can shift slightly, which automatically shifts historical MoM/3m-ann. That is why raw is stored append-only by vintage.
 
-### 3.2 Core PCE: `PCEPILFE` (FRED, SATU-SATUNYA)
+### 3.2 Core PCE: `PCEPILFE` (FRED, SINGLE-SOURCE)
 
-- **Apa itu sebenarnya:** indeks harga pengeluaran konsumsi dari akun nasional, *minus makanan & energi*.
-- **Siapa & kapan:** BEA, rilis bersama laporan "Personal Income & Outlays" di akhir bulan berikutnya (~4 minggu setelah akhir bulan referensi), 08:30 ET. Jadi urutannya tiap bulan: **CPI dulu (rilis ~2 minggu setelah akhir bulan referensi) → PCE ~2 minggu kemudian**.
-- **Kenapa Fed lebih suka PCE core daripada CPI:** (1) cakupan lebih luas: PCE menangkap pengeluaran yang *dibayarkan pihak lain atas nama Anda* (premi asuransi kesehatan oleh majikan, program pemerintah); (2) bobot mengikuti perilaku belanja aktual: saat daging mahal orang pindah ke ayam, PCE "mengikuti" perpindahan itu, CPI memakai keranjang bobot tetap yang lebih lama; (3) historisnya lebih stabil/mulus sehingga lebih gampang dibaca trennya. Konsekuensinya bagi Anda: **CPI menggerakkan harga di hari rilis; PCE core menentukan keputusan multi-bulan Fed.** Dua-duanya wajib.
-- **Peringatan penting (temuan audit spec):** fallback FMP economic-indicators untuk PCE **ternyata putus**: jadi series ini *single-source FRED*. Ini diizinkan §0.1 (lembaga resmi + freshness check aktif), tapi artinya ketahanannya lebih rendah dari CPI (lihat §7).
-- **Cara baca:** angka YoY-nya dibandingkan langsung dengan target 2% Fed. Selisih CPI vs PCE core yang melebar biasanya soal cakupan/bobot: bukan sinyal pertengkaran data.
+- **What it really is:** price index of personal consumption expenditures from national accounts, *excluding food & energy*.
+- **Who & when:** BEA, released with the "Personal Income & Outlays" report at the end of the following month (~4 weeks after reference month-end), 08:30 ET. So the monthly sequence is: **CPI first (released ~2 weeks after reference month-end) → PCE ~2 weeks later**.
+- **Why the Fed prefers core PCE over CPI:** (1) broader coverage: PCE captures spending *paid by others on your behalf* (employer-paid health insurance premiums, government programs); (2) weights track actual spending behavior: when beef gets expensive and people switch to chicken, PCE "follows" that shift, while CPI uses a more static basket; (3) historically smoother/more stable so trends are easier to read. Consequence for you: **CPI moves prices on release day; core PCE drives multi-month Fed decisions.** Both are essential.
+- **Important warning:** the FMP economic-indicators fallback for PCE **is broken**: so this series is *single-source FRED*. Allowed for an official institution with active freshness checks, but its resilience is lower than CPI's (see §7).
+- **How to read:** its YoY figure compares directly against the Fed's 2% target. A widening gap between CPI and core PCE is usually about coverage/weights: not a data-conflict signal.
 
 ### 3.3 Dallas trimmed-mean PCE: `PCETRIM1M158SFRBDAL` (momentum) + `PCETRIM12M159SFRBDAL` (trend)
 
-- **Apa itu sebenarnya:** versi "inti" PCE versi Dallas Fed. Alih-alih membuang kategori tetap (makanan+energi), **tiap bulan mereka membuang komponen yang naik paling ekstrem dan turun paling ekstrem** (ekor kiri & kanan distribusi), lalu merata-rata sisanya.
-- **Analogi:** lomba selancar menyelam membuang skor tertinggi & terendah para juri supaya satu juri yang emosional tak merusak nilai akhir. "Core biasa" = selalu membuang nama juri tertentu; "trimmed" = membuang juri yang hari itu menyimpang paling jauh, siapa pun dia.
-- **Kenapa lebih bersih dari core biasa:** core menetapkan *energi selalu dibuang*. Padahal ada dua jenis lonjakan energi: yang cepat pulih (noise, sebaiknya dibuang) dan yang menetap lalu menular ke barang lain (sinyal, sebaiknya dihitung). Trimmed menangani keduanya otomatis: energi yang menetap tidak akan selalu berada di ekor. Spec menyebutnya "ukuran inti paling bersih saat energi menyabet headline" (§18.3).
-- **Kenapa dua series:** `...1M158S...` = versi 1 bulan (bahan **momentum**: cepat), `...12M159S...` = versi 12 bulan (bahan **trend**: lambat tapi tak terkecoh). Ketika momentum di bawah trend dan keduanya turun → disinflasi meyakinkan; ketika momentum memotong naik di atas trend → peringatan dini reakselerasi.
-- **Siapa & kapan:** Dallas Fed, bulanan, menyusul beberapa hari setelah rilis PCE BEA (dia butuh data komponen PCE dulu sebagai bahan). Jadi jangan berharap angka ini update saat CPI-week: dia selalu telat dari PCE.
-- **Cara baca:** perlakukan seperti membaca PCE core: dibandingkan ke 2%, dan yang lebih penting arah 3 bulan terakhir.
+- **What it really is:** the Dallas Fed's "core" version of PCE. Instead of stripping fixed categories (food+energy), **each month they drop the components that rose most extremely and fell most extremely** (left & right tails of the distribution), then average the rest.
+- **Analogy:** diving judges dropping the highest & lowest scores so one emotional judge cannot ruin the final score. "Regular core" = always dropping specific named judges; "trimmed" = dropping whichever judges deviated most that day.
+- **Why cleaner than regular core:** regular core assumes *energy is always dropped*. Yet there are two kinds of energy spikes: ones that reverse quickly (noise, best dropped) and ones that persist and bleed into other goods (signal, best counted). Trimmed handles both automatically: persistent energy will not stay in the tail forever. It is the "cleanest core measure when energy whipsaws headline".
+- **Why two series:** `...1M158S...` = 1-month version (**momentum** input: fast), `...12M159S...` = 12-month version (**trend** input: slow but unfooled). When momentum is below trend and both are falling → convincing disinflation; when momentum crosses above trend → early reacceleration warning.
+- **Who & when:** Dallas Fed, monthly, following a few days after BEA's PCE release (it needs PCE component data first). So do not expect this number to update during CPI week: it always trails PCE.
+- **How to read:** treat like core PCE: compare to 2%, and more importantly look at the last 3 months' direction.
 
-### 3.4 Ekspektasi konsumen: `MICH` (FRED → FMP `consumerSentiment`)
+### 3.4 Consumer expectations: `MICH` (FRED → FMP `consumerSentiment`)
 
-- **Apa itu sebenarnya:** median jawaban rumah tangga AS yang disurvei University of Michigan: "berapa persen Anda perkirakan harga naik 12 bulan ke depan?" Keluar sebagai persen.
-- **Kenapa ada di blok inflasi:** teori yang dianut bank sentral modern: inflasi sebagian **self-fulfilling**. Kalau semua yakin besok harga naik 5%, orang menuntut kenaikan gaji 5% sekarang, toko menaikkan harga sekarang → inflasi 5% terwujud sendiri. Karena itu "anchor" ekspektasi dipantau sebagai penjaga terakhir target 2%.
-- **Penting memahami biasnya:** konsumen (a) cenderung menyebut angka LEBIH TINGGI dari inflasi aktual kronis, (b) sangat terpengaruh harga pom bensin yang paling sering mereka lihat. Maka **level MICH yang selalu >2% bukan alarm; yang bermakna adalah perubahan arah dan lonjakan tajamnya**.
-- **MICH vs breakeven: konsumen vs pasar:** MICH = *pendapat* (survei ~ratusan rumah tangga, tanpa risiko uang); breakeven (`T5YIE`/`T10YIE`, blok B) = *taruhan uang sungguhan* investor yang membeli proteksi TIPS. Breakeven lebih kredibel sebagai prediksi, tapi bercampur premium risiko & likuiditas (saat panik, breakeven naik bukan murni karena ekspektasi inflasi). **Praktik baca: lonjakan KEDUANYA bersamaan = sinyal anchor menganga; keduanya tenang = Fed punya ruang kerja.** Versi paling murni untuk anchor jangka panjang adalah 5y5y forward `T5YIFR` (blok B): yang benar-benar dibandingkan langsung dengan 2%.
-- **Catatan verifikasi (untuk F0):** sekunder FMP `consumerSentiment` berpotensi beda makna: kemungkinan berupa indeks kepercayaan konsumen (skala ~0–100), bukan median ekspektasi inflasi (%). Kalau memang begitu, ia bukan pengganti apples-to-apples; cross-val harus diuji dulu di gerbang kebenaran, jangan dipakai diam-diam.
+- **What it really is:** median answer from US households surveyed by the University of Michigan: "by what percent do you expect prices to rise over the next 12 months?" Output in percent.
+- **Why it is in the inflation block:** modern central-bank theory: inflation is partly **self-fulfilling**. If everyone believes prices will rise 5% tomorrow, workers demand 5% raises today, shops raise prices today → 5% inflation happens by itself. That is why the expectations "anchor" is watched as the last guardian of the 2% target.
+- **Important to understand its bias:** consumers (a) chronically report HIGHER numbers than actual inflation, and (b) are heavily swayed by gas pump prices they see most often. So **a `MICH` level always >2% is not an alarm; what matters is a change in direction and sharp spikes**.
+- **`MICH` vs breakeven: consumers vs market:** `MICH` = *opinion* (survey of ~hundreds of households, no money at risk); breakeven (`T5YIE`/`T10YIE`, Block B) = *real-money bets* by investors buying TIPS protection. Breakeven is more credible as a forecast, though mixed with risk & liquidity premia (in panics, breakevens move for reasons beyond pure inflation expectations). **Practical read: BOTH spiking together = unanchoring signal; both calm = Fed has room to work.** The purest long-term anchor measure is 5y5y forward `T5YIFR` (Block B): which compares directly against 2%.
+- **Verification note:** secondary FMP `consumerSentiment` may differ in meaning: likely a consumer confidence index (~0–100 scale), not median inflation expectations (%). If so, it is not an apples-to-apples substitute; cross-validation must verify this before it is ever used.
 
-### 3.5 WTI: `DCOILWTICO` (FRED → backdoor CME CL)
+### 3.5 WTI: `DCOILWTICO` (FRED → CME CL backdoor)
 
-- **Kenapa MINYAK masuk blok inflasi, bukan blok komoditas:** karena di sini minyak dipakai sebagai **kanal transmisi tercepat ke CPI headline**. Energi adalah komponen volatil terbesar keranjang CPI; perubahan WTI terlihat di pom bensin dalam hitungan hari, lalu merambat ke biaya angkut semua barang. Dengan frekuensi D (harian), WTI adalah satu-satunya anggota blok C yang bisa memberi "denyut" setiap hari di antara rilis bulanan yang jarang.
-- **Analogi:** CPI adalah hasil lab; WTI adalah makanan yang baru Anda telan: tidak langsung mengubah hasil lab, tapi paling cepat memberi tahu arah lab berikutnya.
-- **Siapa & kapan:** spot WTI harian hari kerja (EIA, via FRED). Sekunder: futures CL lewat backdoor CME (settlement EOD; gray-zone, degradable): catat futures vs spot punya basis kecil (kontrak bulan tertentu + pola contango/backwardation), jadi toleransi cross-val harus longgar.
-- **Cara baca + pasangan OVX:** contoh nilai Agt-2026 dari brief: **"Inflasi=COOLING (WTI 83.9 tenang, OVX 46 tinggi → waspadai)"**. WTI 83.9 levelnya tenang, TAPI OVX (vol implied minyak, blok F) di 46 = pasar mempersiapkan kejutan besar. Kombinasi "harga tenang + vol tinggi" = risiko CPI headline menyabet SATU bulan ke depan. Itulah kenapa brief Agt-2026 juga memunculkan baris anomali: **"OVX 46 persentil ekstrem: pantau energi"**.
-- **Batasan logika:** WTI naik ≠ CPI bulan itu otomatis naik: ada delay pass-through dan bobot. WTI adalah *early warning*, bukan komponen mekanik. EIA versi-2 (stok crude) tidak diambil: untuk harga, DCOILWTICO sudah cukup (redundan, §18.4).
+- **Why OIL is in the inflation block, not a commodities block:** because here oil is used as the **fastest transmission channel into headline CPI**. Energy is the most volatile major component of the CPI basket; WTI moves show up at gas pumps within days, then pass through to freight costs for all goods. With daily (D) frequency, WTI is the only Block C member providing a daily "pulse" between sparse monthly releases.
+- **Analogy:** CPI is the lab result; WTI is the food you just swallowed: it does not immediately change the lab result, but is the fastest clue to the next lab's direction.
+- **Who & when:** daily business-day WTI spot (EIA, via FRED). Secondary: CL futures via CME backdoor (EOD settlement; gray-zone, degradable): note futures vs spot have a small basis (specific contract month + contango/backwardation), so cross-validation tolerance must be loose.
+- **How to read + `OVX` pairing:** Aug-2026 brief example: **"Inflation=COOLING (WTI 83.9 calm, OVX 46 high → watch)"**. WTI at 83.9 is a calm level, BUT `OVX` (oil implied vol, Block F) at 46 = market bracing for a big shock. The combo "calm price + high vol" = risk of headline CPI whipping over the NEXT month. That is why the Aug-2026 brief also printed the anomaly line: **"OVX 46 extreme percentile: watch energy"**.
+- **Logic limit:** WTI up ≠ CPI that month automatically rises: there are pass-through delays and basket weights. WTI is an *early warning*, not a mechanical component. EIA crude stocks are not pulled: for prices, `DCOILWTICO` is sufficient.
 
-### 3.6 Nowcast Cleveland Fed (harian, tanpa key)
+### 3.6 Cleveland Fed Nowcast (daily, no key)
 
-- **Apa itu sebenarnya:** model Cleveland Fed yang **setiap hari kerja memperbarui estimasi** CPI/PCE untuk bulan yang *belum resmi dirilis*, dari data harian yang sudah terbit (harga komoditas & energi, klaim pengangguran, dsb.). Bukan ramalan dukun: model statistik resmi bank sentral.
-- **Kenapa update harian penting untuk CPI-week:** masalah struktural CPI adalah telat ~2 minggu dari akhir bulan. Tanpa nowcast, Anda buta total menjelang rilis. Dengan nowcast: pagi hari Anda bisa membandingkan *"model Cleveland: nowcast CPI 2.6%"* (contoh nilai Agt-2026) vs *konsensus ekonom*. **Kalau keduanya berdekatan → pasar kemungkinan sudah mem-price → ruang gerak kecil. Kalau berjauhan → ada ruang surprise**: itulah momen CPI-week yang menentukan sizing. Nowcast juga bergerak HARI demi HARI menjelang rilis (makin banyak data masuk, estimasi makin sempit): arah pergerakannya sendiri informasi.
-
----
-
-## 4. Logika hilir-ke-hulu: dari angka mentah ke regime score
-
-### 4.1 Tahap 1: dari indeks mentah ke MoM / YoY / 3m-annualized
-
-Raw `CPIAUCSL` adalah *indeks level* (angka ratusan, bukan persen). Semua turunan dihitung sendiri dari level ini:
-
-- **MoM** = `I_t / I_(t−1) − 1`, dihitung pada versi SA. Kelebihan: paling segar. Kekurangan: bising (satu diskon besar di satu kategori bisa menipu).
-- **YoY** = `I_t / I_(t−12) − 1`. Otomatis bebas musiman (membandingkan bulan sama). Kekurangan: **11 dari 12 bulannya adalah "bekas"**: angka berbalik arah sangat lambat, dan terkena *base effect*: kalau Juni tahun lalu energi anjlok, YoY Juni ini terlihat "meloncat" padahal bulan ini biasa saja. Analogi: nilai rapor naik 30% terlihat hebat kalau dibanding semester lalu yang remuk.
-- **3m-annualized** = kecepatan gabungan 3 bulan terakhir dipampat menjadi laju setahun. Konsep: MoM terlalu bising, YoY terlalu tua; 3m-ann adalah jalan tengah yang **paling dulu berbalik** saat inflasi berubah arah: dan itulah kenapa jadi headline blok C di brief.
-
-Contoh base effect dengan angka ilustratif (indeks fiktif, hanya untuk merasakan mekanismenya): bayangkan Juni tahun lalu indeks sempat anjlok karena subsidi bensin satu kali (120.0), lalu normal kembali. Bulan ini indeks 126.0 dan bulan lalu 125.7.
-- MoM = 126.0/125.7 − 1 = **+0.24%** → kecepatan sesaat biasa-biasa saja.
-- YoY = 126.0/120.0 − 1 = **+5.0%** → terlihat mengerikan, padahal 4 poin dari 5 itu datang dari pembanding yang tahun lalu "remuk".
-Sekarang jelas kenapa berita yang hanya mengutip YoY bisa menyesatkan, dan kenapa brief memakai 3m-ann sebagai headline: 3m-ann hanya melihat 3 bulan terakhir: pembanding "remuk" setahun lalu tidak ikut masuk.
-
-Rumus 3m-annualized **persis ter-PIN di spesifikasi model §3 (v1.1)**:
-
-```
-3m-ann = ((1+m1)(1+m2)(1+m3))^(4/3) − 1        m = MoM desimal, pada CPIAUCSL (SA)
-```
-
-Kenapa dikali-masak pakai `(1+m)` (bukan dijumlah lalu dibagi 3): inflasi adalah *bunga berbunga*: harga bulan ini menumpuk di atas harga bulan lalu; mengalikan faktor `(1+m)` menjaga matematika majemuk itu benar.
-
-Contoh hitung tangan (angka ilustratif, bukan data rilis): MoM tiga bulan berturut = 0.2%, 0.3%, 0.4% →
-`(1.002)(1.003)(1.004) = 1.009026` → `1.009026^(4/3) − 1 ≈ 1.21%`.
-
-**Catatan verifikasi yang perlu Anda ketahui (bukan untuk diubah diam-diam):** konvensi umum "3-month annualized" memampatkan 3 bulan (= 1/4 tahun) menjadi setahun dengan pangkat **4**: `P^4 − 1`; dengan pangkat 4, contoh di atas ≈ 3.66%, dan MoM stabil ~0.23%/bln menghasilkan 3m-ann ≈ 2.8%: konsisten dengan contoh output brief Agt-2026 ("3m-ann 2.8% COOLING"). Dengan pangkat 4/3 persis seperti tertulis, angka 2.8% baru muncul dari MoM ~0.69%/bln (setara laju YoY ~8.6%: janggal disebut COOLING). spesifikasi model sendiri mewajibkan fixture **"nilai 3m-ann dihitung tangan untuk 1 bulan historis = pipeline"**: poin verifikasi inilah yang akan merekonsiliasi maksud rumus vs teksnya. Kalau Anda (pemilik) ingin menantang, ini tempatnya: pastikan fixture itu menegaskan pangkat mana yang dimaksud *sebelum* sinyal hidup.
-
-### 4.2 Tahap 2: konsep transform umum (dipakai semua blok)
-
-- **z-score** = `(x − rata-rata_5y) / σ_5y`, σ populasi, window sesuai frekuensi (bulanan = 60 observasi). Bahasa awam: "berapa 'lintasan aneh' nilai ini dibanding 5 tahun terakhir". z +2.0 = dua deviasi di atas normal.
-- **Percentile** = ranking historis pada window sama: "nilai ini lebih tinggi dari X% kejadian 5 tahun terakhir".
-- **Momentum** series bulanan dihitung dalam N *bulan*.
-- **Syarat minimal data** 80% window (48 dari 60 observasi); kalau kurang → `state = INSUFFICIENT`: sistem memilih *tidak punya pendapat* daripada mengarang angka.
-- **As-of join anti look-ahead:** anggota pilar yang beda frekuensi digabung hanya dengan nilai yang *sudah dirilis* per tanggal sinyal (pakai waktu rilis resmi): bukan forward-fill buta. Konkritnya: tanggal 12 bulan, CPI terakhir yang sah = bulan referensi yang SUDAH dirilis BLS, sekalipun nowcast sudah punya estimasi bulan lebih baru (nowcast masuk baris terpisah, bukan menyusup jadi "CPI resmi").
-
-### 4.3 Tahap 3: state blok C
-
-State resmi (spesifikasi model §3): **COOLING / STABLE / REACCEL**, ditentukan dari **arah Δ3-bulan** dari 3m-annualized CPI (bukan dari level absolut). Logikanya: level 2.8% yang turun tiga bulan berturut dan level 2.8% yang naik tiga bulan berturut adalah dua dunia berbeda bagi Fed: yang pertama menuju target, yang kedua menjauh.
-
-Contoh nyata di brief Agt-2026: `Inflasi=COOLING`: dengan konteks "WTI 83.9 tenang, OVX 46 tinggi → waspadai" (state bisa COOLING sambil membawa catatan risiko).
-
-### 4.4 Tahap 4: kontribusi ke sinyal komposit
-
-1. **Regime score (−2…+2):** tiap pilar = rata-rata z-score anggotanya (window 5y); flip state di ±0.5. **Bobot pilar C = 0.15** (bandingkan A 0.20, B 0.20, D/E/F masing-masing 0.15). Label regime diambil dari kombinasi state pilar: contoh brief Agt-2026: `EASING + LIQUIDITY EXPANDING (score +1.2)`.
-2. **Dalio quadrant:** sumbu inflasi momentum diambil dari blok C, disilangkan dengan growth momentum (blok D). Empat kuadran: growing×reaccel (overheat), **steady×cooling = "disinflationary growth"** (contoh Agt-2026: `growth STEADY × inflasi COOLING`), falling×cooling (risiko resesi/deflasi), falling×reaccel (stagflasi: paling beracun untuk mayoritas aset). Kuadran di-map ke return historis instrumen di fase backtest (F4).
-3. **Anomali & alert:** blok C memicu baris anomali lewat kanal energi: contoh nyata Agt-2026: OVX 46 di persentil ekstrem → "pantau energi".
-
-### 4.5 Alur hidup satu bulan data (CPI-week dalam praktik)
-
-```
-Bulan berjalan:  nowcast harian bergeser tiap hari kerja (± ruang surprise vs konsensus)
-H-1..H-0:        brief pagi memakai nowcast + konsensus; sizing event ditentukan
-Rilis (19:30 WIB saat EDT): aktual masuk → blok I menghitung surprise-z → harga bergerak
-H+1 pagi:        brief mencetak angka rilis; MoM/YoY/3m-ann dihitung ulang
-~2 minggu kemudian: PCE + trimmed Dallas menyusul → state dikonfirmasi/dikoreksi
-```
-
-Perhatikan: brief dikirim 07:00 WIB, rilis CPI jam 19:30 WIB (EDT): jadi **pada hari rilis, angka aktual TIDAK mungkin ada di brief pagi**; fungsi brief pagi adalah menyiapkan skenario (nowcast vs konsensus), bukan melaporkan hasil.
-
-Playbook tiga skenario CPI-week (cara menyiapkan diri sebelum rilis: edukasi, bukan sinyal):
-
-| Skenario pra-rilis | Ciri | Orientasi umum pasar | Yang Anda lakukan dengan brief |
-|---|---|---|---|
-| **In-line** (nowcast ≈ konsensus) | Gap dua angka sempit | Market sudah mem-price → gerak pasca-rilis cenderung kecil | Risiko event rendah; posisi swing boleh dipertahankan; jangan bereaksi berlebihan pada selisih kecil |
-| **Hot risk** (nowcast > konsensus, atau OVX ekstrem spt contoh Agt-2026) | Model melihat tekanan yang belum masuk konsensus | Ekspektasi Fed lebih ketat → yield & DXY naik, gold/equities tertekan | Kecilkan sizing / perketat stop sebelum 19:30 WIB; siapkan skenario reaksi blok B (RY naik = headwind XAU) |
-| **Cold risk** (nowcast < konsensus) | Model melihat disinflasi lebih cepat | Ekspektasi cut menguat → risk-on, dolar melemah | Favorable XAU/XAG/BTC: tapi ingat jebakan #7: nowcast bisa salah; jangan full-position murni atas dasar satu model |
-
-Intinya: nilai terbesar nowcast harian bukan ramalan jitu, melainkan **mengubah malam rilis dari tebak-tebakan menjadi tiga skenario berbayang**: itulah kenapa series ini masuk blok meski CPI resminya hanya bulanan.
+- **What it really is:** a Cleveland Fed model that **updates CPI/PCE estimates every business day** for the *unreleased* month, using daily data already out (commodity & energy prices, jobless claims, etc.). Not guesswork: an official central-bank statistical model.
+- **Why daily updates matter for CPI week:** CPI's structural problem is its ~2-week lag after month-end. Without a nowcast, you are flying blind heading into the release. With a nowcast: in the morning you can compare *"Cleveland model: nowcast CPI 2.6%"* (Aug-2026 example) vs *economist consensus*. **If the two are close → market has likely priced it → smaller move room. If far apart → room for surprise**: that is the CPI-week moment that determines sizing. Nowcast also shifts DAY by DAY ahead of release (as more data arrives, the estimate narrows): its direction of drift is itself information.
+- **Technical behavior:** Cleveland Fed chart data data feed (official data feed, plus `_quarter` and `_year`), browser User-Agent required. Parser takes the last element per month, with MM/DD date labels and the year drawn from the subcaption. Single-source: guarded by automated checks matching parsed values against the web page and schema-drift alarms.
 
 ---
 
-## 5. Membaca baris blok C di brief + jebakan salah-baca
+## 4. Downstream-to-upstream logic: from raw numbers to regime score
 
-Baris-baris blok C di brief (contoh dari spec, nilai Agt-2026):
+### 4.1 Stage 1: from raw index to MoM / YoY / 3m-annualized
+
+Raw `CPIAUCSL` is a *level index* (numbers in the hundreds, not percent). All derivatives are computed ourselves from this level:
+
+- **MoM** = `I_t / I_(t−1) − 1`, computed on the SA version. Pro: freshest. Con: noisy (one big discount in one category can mislead).
+- **YoY** = `I_t / I_(t−12) − 1`. Automatically seasonally free (compares the same month). Con: **11 of the 12 months are "old"**: turns very slowly, and suffers from *base effects*: if energy plunged last June, this June's YoY looks like it "jumped" even if this month was ordinary. Analogy: a report card jumping 30% looks great if compared against a terrible prior semester.
+- **3m-annualized** = combined pace of the last 3 months compressed to an annual rate. Concept: MoM is too noisy, YoY is too stale; 3m-ann is the middle ground that **turns first** when inflation changes direction: which is why it is Block C's headline in the brief.
+
+Base-effect example with illustrative numbers (fictional index, just to feel the mechanics): imagine last June the index plunged on a one-off fuel subsidy (120.0), then normalized. This month the index is 126.0 and last month was 125.7.
+- MoM = `126.0/125.7 − 1 = +0.24%` → ordinary current speed.
+- YoY = `126.0/120.0 − 1 = +5.0%` → looks scary, yet 4 points out of 5 came from last year's "depressed" base.
+Now it is clear why news quoting only YoY can mislead, and why the brief uses 3m-ann as its headline: 3m-ann only looks at the last 3 months: last year's "depressed" comparison stays out.
+
+3m-annualized formula:
 
 ```text
-• CPI 3m-ann 2.8% COOLING                     ← headline utama (kecepatan, bukan YoY)
-• nowcast CPI 2.6%                            ← estimasi Cleveland utk bulan berjalan
-• Inflasi=COOLING (WTI 83.9 tenang, OVX 46 tinggi → waspadai)
-• QUADRANT: growth STEADY × inflasi COOLING → "disinflationary growth"
-• Minggu ini: ... CPI Kam 19:30 ...           ← radar jadwal (blok I)
-• Anomali: OVX 46 persentil ekstrem: pantau energi
+3m-ann = ((1+m1)(1+m2)(1+m3))^(4/3) − 1        m = decimal MoM, on CPIAUCSL (SA)
 ```
 
-Jebakan salah-baca yang paling sering:
+Why compound with `(1+m)` (instead of summing and dividing by 3): inflation *compounds*: this month's price increases stack on top of last month's; multiplying `(1+m)` factors keeps the compounding math right.
 
-1. **"3m-ann 2.8%" dibaca sebagai YoY.** Bukan. 3m-ann = kecepatan 3 bulan terakhir dipampat setahun; YoY = rata-rata 12 bulan terakhir. Keduanya boleh berbeda arah: dan saat berbeda, **3m-ann yang lebih dulu benar**.
-2. **YoY melambat = "disinflasi pasti".** Bisa cuma base effect (bulan pembanding tahun lalu tinggi). Cek dulu 3m-ann & trimmed PCE sebelum menyimpulkan.
-3. **"Core turun = bagus, selalu."** Salah konteks: core yang anjlok SAAT growth lemah = permintaan runtuh (kuadran falling×cooling), bukan kabar baik.
-4. **MICH naik dibaca "inflasi pasti naik".** MICH itu opini konsumen dengan bias bensin: yang bermakna perubahan arahnya, bukan satu bulan naik; dan yang lebih kuat lagi MICH *bersamaan* dengan breakeven naik.
-5. **Breakeven naik dibaca "ekspektasi naik" mentah-mentah.** Breakeven bercampur premium risiko/panik. Selalu baca berdampingan MICH dan 5y5y (`T5YIFR`).
-6. **WTI naik → "CPI pasti naik bulan ini".** WTI early-warning, bukan komponen mekanik: ada delay pass-through dan bobot. Fungsi WTI + OVX di brief adalah mengatur kewaspadaan, bukan menjanjikan angka.
-7. **Nowcast dibaca sebagai konsensus (atau sebaliknya).** Dua hal berbeda: model statistik vs rata-rata prediksi ekonom. Justru *gap* keduanya yang menentukan ruang kejutan di CPI-week.
-8. **"COOLING" dibaca "harga turun".** COOLING = laju kenaikan melambat (disinflasi), bukan deflasi. Harga masih mahal: hanya naiknya lebih pelan.
-9. **Menunggu brief pagi hari-H untuk angka rilis hari itu.** Rilis jam 19:30/20:30 WIB; brief pagi memuat skenario pra-rilis. Angka aktual muncul di brief H+1 (dan surprise-nya di blok I).
-10. **Lupa bahwa state = arah, bukan level.** Level di atas target + arah turun tetap "COOLING": dua informasi (level vs target, arah momentum) harus dibaca terpisah sebelum menyimpulkan sikap Fed.
-11. **Percaya angka bulanan mentah tanpa cek vintage.** Faktor musiman direvisi tahunan; MoM yang kemarin Anda catat bisa bergeser di riwayat (raw append-only + vintage menangani ini: selalu lihat kapan angka diambil).
+Hand-calculation example (illustrative numbers, not release data): three consecutive MoM prints = 0.2%, 0.3%, 0.4% →
+`(1.002)(1.003)(1.004) = 1.009026` → `1.009026^(4/3) − 1 ≈ 1.21%`.
+
+**Verification note (worth knowing):** standard "3-month annualized" convention compounds 3 months (= 1/4 year) to a full year with exponent **4**: `P^4 − 1`; with exponent 4, the example above ≈ 3.66%, and steady MoM ~0.23%/mo yields 3m-ann ≈ 2.8%: consistent with the Aug-2026 brief example ("3m-ann 2.8% COOLING"). With exponent 4/3 literally as written, 2.8% only appears from MoM ~0.69%/mo (equivalent to ~8.6% YoY: odd to call COOLING). A hand-calculated fixture test is required to reconcile the intended exponent before the signal goes live. If you (the owner) want to challenge something, this is the spot: make sure the fixture confirms which exponent is intended.
+
+### 4.2 Stage 2: general transform concepts (used across all blocks)
+
+- **z-score** = `(x − 5y_mean) / 5y_σ`, population σ, window matching frequency (monthly = 60 observations). Plain English: "how many 'weirdness units' this value is compared to the last 5 years". z +2.0 = two deviations above normal.
+- **Percentile** = historical ranking on the same window: "this value is higher than X% of observations in the last 5 years".
+- **Momentum** of monthly series is computed in N *months*.
+- **Minimum data requirement** 80% of window (48 of 60 observations); if less → `state = INSUFFICIENT`: the system prefers *having no opinion* over inventing numbers.
+- **Anti-look-ahead as-of join:** pillar members of different frequencies are joined only using values *already released* as of the signal date (official release timestamp): not blind forward-fill. Concretely: on the 12th of the month, the latest valid CPI = the reference month ALREADY released by BLS, even if the nowcast already has an estimate for a newer month (nowcast goes on a separate line, never sneaking in as "official CPI").
+
+### 4.3 Stage 3: Block C state
+
+Official states: **COOLING / STABLE / REACCEL**, determined from the **3-month Δ direction** of 3m-annualized CPI (not from the absolute level). Logic: a 2.8% level falling three months in a row and a 2.8% level rising three months in a row are two different worlds for the Fed: the first heads toward target, the second moves away.
+
+Real Aug-2026 brief example: `Inflation=COOLING`: with context "WTI 83.9 calm, OVX 46 high → watch" (a state can be COOLING while carrying a risk note).
+
+### 4.4 Stage 4: contribution to composite signals
+
+1. **Regime score (−2…+2):** each pillar = average z-score of its members (5y window); state flips at ±0.5. **Pillar C weight = 0.15** (compare A 0.20, B 0.20, D/E/F 0.15 each). Regime label comes from pillar state combinations: Aug-2026 brief example: `EASING + LIQUIDITY EXPANDING (score +1.2)`.
+2. **Dalio quadrant:** inflation momentum axis comes from Block C, crossed with growth momentum (Block D). Four quadrants: growing×reaccel (overheat), **steady×cooling = "disinflationary growth"** (Aug-2026 example: `growth STEADY × inflation COOLING`), falling×cooling (recession/deflation risk), falling×reaccel (stagflation: most toxic for most assets). Quadrants are mapped to historical instrument returns during backtest calibration.
+3. **Anomalies & alerts:** Block C triggers anomaly lines via the energy channel: Aug-2026 example: `OVX` 46 at extreme percentile → "watch energy".
+
+### 4.5 One month's data lifecycle (CPI week in practice)
+
+```text
+Current month:   daily nowcast shifts each business day (± room for surprise vs consensus)
+T−1..T−0:        morning brief uses nowcast + consensus; event sizing set
+Release (19:30 WIB during EDT): actual enters → Block I computes surprise-z → prices move
+T+1 morning:     brief prints release figure; MoM/YoY/3m-ann recomputed
+~2 weeks later:  PCE + Dallas trimmed follow → state confirmed/corrected
+```
+
+Notice: the brief is sent at 07:00 WIB, CPI releases at 19:30 WIB (EDT): so **on release day, the actual number CANNOT be in the morning brief**; the morning brief's job is to prepare scenarios (nowcast vs consensus), not report results.
+
+Three-scenario CPI-week playbook (how to prepare before release: education, not signals):
+
+| Pre-release scenario | Trait | General market orientation | What you do with the brief |
+|---|---|---|---|
+| **In-line** (nowcast ≈ consensus) | Narrow gap between the two | Market already priced it → post-release move tends to be small | Low event risk; swing positions can be held; don't overreact to small misses |
+| **Hot risk** (nowcast > consensus, or extreme `OVX` as in Aug-2026) | Model sees pressure not yet in consensus | Tighter Fed expectations → yields & `DXY` up, gold/equities pressured | Reduce size / tighten stops before 19:30 WIB; prep Block B reaction scenario (RY up = `XAU` headwind) |
+| **Cold risk** (nowcast < consensus) | Model sees faster disinflation | Cut expectations strengthen → risk-on, dollar weakens | Favorable `XAU`/`XAG`/`BTC`: but remember trap #7: nowcast can be wrong; never go full-size solely on one model |
+
+Bottom line: the biggest value of a daily nowcast is not accurate forecasting, but **turning release night from a guessing game into three outlined scenarios**: that is why this series is in the block even though official CPI is only monthly.
 
 ---
 
-## 6. Keterkaitan spesifik per instrumen Anda
+## 5. Reading Block C lines in the brief + misreading traps
 
-Mekanisme umum dulu, baru per instrumen. Kunci: **inflasi menggerakkan instrumen Anda hampir seluruhnya lewat dua relai: ekspektasi Fed (→ nominal rate, → real yield blok B) dan dolar.** Hubungan emas-inflasi yang populer ("inflasi naik = beli emas") itu setengah benar dan sering terbalik jangka pendek: inflasi *yang memaksa Fed mengetat* menaikkan real yield → justru headwind emas. Kombinasi emas: **inflasi menurun TANPA resesi** (disinflationary growth): real yield turun, dolar melemah, growth masih ada.
+Block C lines in the brief (Aug-2026 example):
 
-| Instrumen | Kanal utama dari blok C | Yang perlu diperhatikan |
+```text
+• CPI 3m-ann 2.8% COOLING                     ← main headline (speed, not YoY)
+• nowcast CPI 2.6%                            ← Cleveland estimate for current month
+• Inflation=COOLING (WTI 83.9 calm, OVX 46 high → watch)
+• QUADRANT: growth STEADY × inflation COOLING → "disinflationary growth"
+• This week: ... CPI Thu 19:30 ...            ← schedule radar (Block I)
+• Anomaly: OVX 46 extreme percentile: watch energy
+```
+
+Most common misreading traps:
+
+1. **Reading "3m-ann 2.8%" as YoY.** No. 3m-ann = annualized pace of the last 3 months; YoY = average of the last 12 months. They can point in opposite directions: and when they differ, **3m-ann is right first**.
+2. **YoY slowing = "certain disinflation".** Could just be a base effect (high comparison month last year). Check 3m-ann & trimmed PCE first before concluding.
+3. **"Core falling = always good."** Wrong context: core plunging WHILE growth is weak = demand collapsing (falling×cooling quadrant), not good news.
+4. **Reading rising `MICH` as "inflation will definitely rise".** `MICH` is consumer opinion with a gas-price bias: what matters is its change in direction, not one up-month; and stronger still when `MICH` *and* breakevens rise together.
+5. **Reading rising breakeven as pure "rising expectations".** Breakeven mixes in risk/panic premia. Always read alongside `MICH` and 5y5y (`T5YIFR`).
+6. **WTI up → "CPI will definitely rise this month".** WTI is an early warning, not a mechanical component: there are pass-through delays and weights. WTI + `OVX` in the brief set vigilance, not promised numbers.
+7. **Reading nowcast as consensus (or vice versa).** Two different things: statistical model vs economists' average forecast. It is the *gap* between them that defines surprise room in CPI week.
+8. **Reading "COOLING" as "prices falling".** COOLING = pace of increase slowing (disinflation), not deflation. Prices are still high: just rising slower.
+9. **Waiting for the release-day morning brief to show today's print.** Release is at 19:30/20:30 WIB; the morning brief holds pre-release scenarios. The actual number appears in the T+1 brief (and its surprise in Block I).
+10. **Forgetting state = direction, not level.** A level above target + downward direction is still "COOLING": read those two pieces of information (level vs target, momentum direction) separately before judging Fed stance.
+11. **Trusting raw monthly numbers without checking vintage.** Seasonal factors are revised annually; yesterday's MoM you noted can shift in history (append-only raw + vintages handle this: always check when the number was pulled).
+
+---
+
+## 6. Specific linkages per instrument
+
+General mechanism first, then per instrument. Key: **inflation moves your instruments almost entirely through two relays: Fed expectations (→ nominal rates, → Block B real yields) and the dollar.** The popular gold–inflation rule ("inflation up = buy gold") is half true and often inverted short-term: inflation *that forces the Fed to tighten* raises real yields → actually a gold headwind. Gold's sweet spot: **falling inflation WITHOUT recession** (disinflationary growth): real yields fall, dollar weakens, growth holds up.
+
+| Instrument | Main channel from Block C | What to watch |
 |---|---|---|
-| **XAUUSD** | Inflasi → ekspektasi Fed → real yield (blok B, driver #1) | Kuadran steady×cooling = ramah; reakselerasi yang memicu ekspektasi hike = tekanan lewat RY. CPI-week = jendela vol tertinggi bulanan: pakai nowcast utk skenario |
-| **XAGUSD** | Beta lebih tinggi ke faktor yang sama dgn XAU + sisi industri | Kejutan CPI yang menggerakkan XAU biasanya menggerakkan XAG lebih besar dua arah: sizing CPI-week mesti lebih kecil |
-| **XPTUSD** | Kombinasi logam moneter + industri (autokatalis) | Sensitif ke kuadran risk-on/off secara keseluruhan; blok C memberi sumbu kuadran, bukan trigger langsung |
-| **XCUUSD** | Copper = logam growth (driver utamanya China/US PMI, blok D & §8) | Relevansi blok C via kuadran: disinflationary growth mendukung demand; stagflasi (falling×reaccel) paling buruk |
-| **BTC / ETH** | Risk asset + narasi "inflasi hedge" jangka panjang | Praktisnya: CPI panas → ekspektasi ketat → risk-off bersama equities; disinflationary growth = lingkungan ramah. Driver harian lebih dominan di blok E/H (net liq, flow, funding) |
-| **US100 / US500 / US30** | Valuasi via rate; US100 paling rate-sensitif | Steady×cooling = sweet spot (multiple melebar tanpa resesi); reaccel = tekanan yield & DXY → US100 paling terpukul |
-| **EURUSD & majors** | US CPI relatif vs inflasi EA (HICP, blok D non-US) → differensial rate (blok A) | CPI AS panas → DXY bid → EURUSD turun; perhatikan rilis HICP di kaki sebelah |
-| **DXY / crosses (XAUEUR, XAGGBP, XAUGBP)** | Dua kaki: kaki USD dari CPI AS; kaki EUR/GBP dari HICP/CPI UK | XAUEUR bergerak saat salah satu kaki punya rilis inflasi sendiri: cek kalender kedua zona; XAGGBP/XAUGBP dihitung sintetis (§10) dari komponen yang masing-masing kena rilis AS & UK |
+| **`XAUUSD`** | Inflation → Fed expectations → real yield (Block B, #1 driver) | Steady×cooling quadrant = friendly; reacceleration triggering hike expectations = pressure via RY. CPI week = highest monthly vol window: use nowcast for scenarios |
+| **`XAGUSD`** | Higher beta to the same factors as `XAU` + industrial side | CPI surprises that move `XAU` usually move `XAG` more in both directions: CPI-week sizing should be smaller |
+| **`XPTUSD`** | Mix of monetary + industrial metal (autocatalyst) | Sensitive to overall risk-on/off quadrant; Block C gives the quadrant axis, not a direct trigger |
+| **`HG1` / `XCUUSD`** | Copper = growth metal (main drivers China/US PMI, Block D) | Block C relevance via quadrant: disinflationary growth supports demand; stagflation (falling×reaccel) is worst |
+| **`BTC` / `ETH`** | Risk asset + long-term "inflation hedge" narrative | Practically: hot CPI → tighter expectations → risk-off alongside equities; disinflationary growth = friendly environment. Daily drivers dominate in Blocks E/H (net liq, flows, funding) |
+| **`US100` / `US500` / `US30`** | Valuation via rates; `US100` most rate-sensitive | Steady×cooling = sweet spot (multiples expand without recession); reaccel = yield & `DXY` pressure → `US100` hit hardest |
+| **`EURUSD` & majors** | US CPI relative to EA inflation (HICP, Block D non-US) → rate differential (Block A) | Hot US CPI → `DXY` bid → `EURUSD` down; watch HICP releases on the other leg |
+| **`DXY` / crosses (`XAUEUR`, `XAGGBP`, `XAUGBP`)** | Two legs: USD leg from US CPI; EUR/GBP leg from EA HICP/UK CPI | `XAUEUR` moves when either leg has its own inflation release: check both zones' calendars; `XAGGBP`/`XAUGBP` are synthetic from components exposed to US & UK releases |
 
-Pola praktis untuk swing Anda: blok C jarang memberi *trigger entry* harian; ia menentukan **arah angin** (regime + kuadran) dan **kalender risiko** (CPI/PCE week). Trigger teknis/positioning biasanya datang dari blok B, F, G, H.
+Practical pattern for your swings: Block C rarely gives a daily *entry trigger*; it sets the **wind direction** (regime + quadrant) and **risk calendar** (CPI/PCE week). Technical/positioning triggers usually come from Blocks B, F, G, H.
 
 ---
 
-## 7. Yang bisa salah: degradasi, kualitas data, keterbatasan
+## 7. What can go wrong: degradation, data quality, limitations
 
-### 7.1 Mode degradasi per sumber (apa yang terjadi kalau sumber mati)
+### 7.1 Degradation modes by source (what happens if a source dies)
 
-| Sumber mati | Konsekuensi | Perilaku sistem |
+| Dead source | Consequence | System behavior |
 |---|---|---|
-| FRED (CPI, MICH, WTI, trimmed) | Primer semua series inti | CPI → sekunder FMP (`CPI`/`inflationRate`: beda unit, cross-val ketat); MICH → FMP `consumerSentiment` (cek makna dulu, §3.4); WTI → backdoor CME CL (gray, basis futures-vs-spot); trimmed → tanpa sekunder |
-| FRED (PCEPILFE) | **Tidak ada fallback: dipastikan audit** | Baris basi + flag di brief; pilar dihitung dari anggota hidup; tidak pernah dipakai diam-diam (§0.2 freshness) |
-| Cleveland nowcast | Satu-satunya sumber estimasi harian | Baris nowcast hilang dari brief → CPI-week tinggal konsensus (ruang surprise tak terukur): turunkan sizing event |
-| Backdoor CME CL | Sekunder WTI hilang | WTI tetap dari FRED; tak ada aksi lain |
+| FRED (CPI, `MICH`, WTI, trimmed) | Primary for all core series | CPI → FMP secondary (`CPI`/`inflationRate`: different units, strict cross-val); `MICH` → FMP `consumerSentiment` (verify meaning first, §3.4); WTI → CME CL backdoor (gray, futures-vs-spot basis); trimmed → no secondary |
+| FRED (`PCEPILFE`) | **No fallback: confirmed by audit** | Stale line + flag in brief; pillar computed from live members; never used silently (freshness check) |
+| Cleveland nowcast | Only source of daily estimate | Nowcast line omitted from brief → CPI week left with consensus only (unmeasured surprise room): lower event sizing |
+| CME CL backdoor | WTI secondary lost | WTI stays on FRED; no other action |
 
-Aturan umum berlaku: series resmi single-source diizinkan **asal** freshness check aktif: data lewat jadwal rilis tanpa update ditandai basi, bukan dipakai lama diam-diam.
+General rule applies: single-source official series are allowed **provided** freshness checks are active: data past its release schedule without an update is marked stale, never silently carried forward.
 
-### 7.2 Kualitas data & jebakan teknis
+### 7.2 Data quality & technical traps
 
-- **Bedakan unit sejak registry:** `CPIAUCSL` = indeks level; `MICH` = persen; FMP sekunder = persen jadi. `value_format` ada untuk mencegah mixup (kasus klasik: membandingkan indeks 320 dengan 3.2%).
-- **Nowcast parser rapuh:** data grafik Cleveland Fed bukan API resmi berkontrak: tanggal MM/DD + tahun dari subcaption, elemen terakhir per bulan. Dilindungi uji parser-vs-halaman-web (F1) + alarm schema-fingerprint saat struktur berubah. Nowcast yang berubah antar hari itu **fitur** (estimasi menyempit), bukan bug: jangan treat sebagai "revisi kotor".
-- **Revisi vintage:** CPIAUCSL masuk mekanisme ALFRED (§18.2): pembaruan faktor musiman tahunan menggeser riwayat SA → 3m-ann historis ikut bergeser. Sistem menyimpan vintage; Anda harus sadar backtest pakai angka "sebagaimana diketahui saat itu" (waktu rilis resmi).
-- **Rumus 3m-ann:** lihat catatan pangkat 4 vs 4/3 di §4.1: wajib direkonsiliasi lewat fixture hitung-tangan SEBELUM sinyal dianggap hidup.
+- **Distinguish units from the registry:** `CPIAUCSL` = index level; `MICH` = percent; FMP secondary = pre-computed percent. `value_format` exists to prevent mixups (classic case: comparing index 320 with 3.2%).
+- **Fragile nowcast parser:** Cleveland Fed chart data is not a contracted official API: MM/DD dates + year from subcaption, last element per month. Guarded by web-page parity tests + schema-drift alarms when structure changes. A nowcast shifting day-to-day is a **feature** (estimate narrowing), not a bug: do not treat it as "dirty revisions".
+- **Vintage revisions:** `CPIAUCSL` is in the ALFRED mechanism: annual seasonal factor updates shift SA history → historical 3m-ann shifts too. The system stores vintages; be aware backtests use numbers "as known at the time" (official release timestamp).
+- **3m-ann formula:** see the exponent 4 vs 4/3 note in §4.1: must be reconciled via hand-calculated fixture BEFORE the signal is considered live.
 
-### 7.3 Keterbatasan konseptual (yang tidak bisa diperbaiki dengan data lebih)
+### 7.3 Conceptual limitations (that more data cannot fix)
 
-1. **Blok C = AS saja.** Inflasi EA (HICP) dan UK hidup di blok D sub-blok non-US: untuk crosses, dua blok harus dibaca bersama.
-2. **Frekuensi bulanan + lag.** CPI ~2 minggu, PCE ~4 minggu, trimmed lebih telat lagi. Segala sesuatu harian di blok ini (WTI, nowcast, breakeven di blok B) ada justru untuk menutup lubang itu: tapi tetap bukan pengganti angka resmi.
-3. **Nowcast tetap model.** Di titik balik tak terduga (kejutan akhir bulan) ia bisa meleset: itu sebabnya ia dipasangkan dengan konsensus, bukan menggantikannya.
-4. **Trimmed membersihkan noise: juga bisa menelan sinyal.** Lonjakan energi yang benar-benar menetap butuh beberapa bulan sebelum lolos ke trimmed (setelah menular ke komponen lain). Headline + WTI tetap perlu dipantau berdampingan.
-5. **Ekspektasi terukur ≠ ekspektasi sebenarnya.** MICH (survei kecil, bias bensin) dan breakeven (tercampur premium) dua-duanya proksi. Anchor sesungguhnya tidak pernah terobservasi langsung.
-6. **Hubungan inflasi→aset tidak mekanis.** Efeknya selalu lewat relai Fed/real-yield/dolar, dan relai itu bisa diputus (mis. Fed yang memilih mengabaikan lonjakan sementara). Karena itu bobot C (0.15) sengaja di bawah A dan B: baca blok ini sebagai *bahan bakar*, bukan *kemudi*.
-
----
-
-## 8. Tantangan desain yang sah untuk Anda ajukan (dan di mana jawabannya hidup)
-
-Anda berhak menantang setiap keputusan blok ini. Daftar pertanyaan yang paling layak diajukan, plus di mana kebenarannya diuji:
-
-1. **"Kenapa bobot pilar C cuma 0.15, lebih kecil dari A dan B?"**: Keputasan formula §11.1 (kalibrasi bisa berubah, dihitung ulang dari raw). Argumennya di §1 dokumen ini. Tantang dengan data saat F4: uji apakah z-pilar C menambah daya beda regime di luar apa yang sudah ditangkap A+B.
-2. **"Rumus 3m-ann pangkat 4/3 vs 4: mana yang benar?"**: Ini item verifikasi terbuka yang PENTING (§4.1). Fixture hitung-tangan wajib di gerbang F1; jangan biarkan sinyal hidup sebelum pangkatnya merekonsiliasi dengan contoh output brief.
-3. **"Kenapa PCE core single-source tanpa fallback?"**: Bukan pilihan malas: fallback FMP terbukti putus saat audit (§16/spesifikasi model). Tantangan yang konstruktif: cari sumber sekunder resmi lain (mis. BEA langsung) dan usulkan masuk registry lewat proses biasa.
-4. **"Kenapa MICH, padahal konsumen bias?"**: Karena dia satu-satunya suara *rumah tangga* di koor ekspektasi (breakeven = suara pasar; keduanya saling mengoreksi bias). Kalau dirasa kurang, kandidat yang sudah teridentifikasi di spec adalah model Cleveland `EXPINF1YR/10YR` (§18.4 nice-later): usulkan naik prioritas.
-5. **"Kenapa EA/UK inflasi tidak di blok C?"**: Keputusan struktur: blok C = inflasi AS; non-US (HICP EA, CPI UK, PMI) dikelola blok D. Konsekuensinya untuk crosses: dua blok harus dibaca bersama (§6).
-6. **"Kenapa tidak ada PPI / indeks input produksi?"**: Sederhana: tidak ada di spec v1.4. Bukan berarti tidak berguna (PPI = kanal hulu CPI), tapi jangan harap barisnya muncul sebelum ada keputusan desain baru + verifikasi sumber.
-7. **"Sekunder FMP `consumerSentiment` benar-benar menggantikan MICH?"**: Belum terbukti sama makna (kemungkinan indeks kepercayaan, bukan ekspektasi inflasi). Ini harus lolos gerbang cross-val F0 dulu (§3.4).
-
-Pola umumnya: semua jawaban berujung ke registry + gerbang verifikasi (F0) + fixture (F1), bukan ke opini. Itulah desain sistemnya: keputusan boleh ditantang kapan pun selama tantangannya diuji lewat jalur yang sama.
+1. **Block C = US only.** EA inflation (HICP) and UK live in Block D's non-US sub-block: for crosses, both blocks must be read together.
+2. **Monthly frequency + lag.** CPI ~2 weeks, PCE ~4 weeks, trimmed even later. Everything daily in this block (WTI, nowcast, breakevens in Block B) exists specifically to plug that gap: yet remains no substitute for official prints.
+3. **Nowcast is still a model.** At unexpected turning points (late-month shocks) it can miss: which is why it is paired with consensus, not replacing it.
+4. **Trimmed cleans noise: and can swallow signal too.** Truly persistent energy spikes take a few months before passing into trimmed (after bleeding into other components). Headline + WTI still need to be watched alongside.
+5. **Measured expectations ≠ true expectations.** `MICH` (small survey, gas bias) and breakeven (mixed with premia) are both proxies. The true anchor is never directly observed.
+6. **Inflation→asset link is not mechanical.** Its effect always passes through the Fed/real-yield/dollar relay, and that relay can be disconnected (e.g., Fed choosing to look through a temporary spike). That is why C's weight (0.15) is intentionally below A and B: read this block as *fuel*, not the *steering wheel*.
 
 ---
 
-*Tautan untuk menelusuri sendiri: `ΦARK WATCH explore block C` (nilai + state + freshness semua series), `ΦARK WATCH explore series FRED:CPIAUCSL --trace` (vintage & cross-val), `ΦARK WATCH explore signal INFL_STATE --trace` (dari indeks mentah → MoM/3m-ann → state → skor).*
+## 8. Valid design challenges to raise
+
+You have the right to challenge every choice in this block. Here are the sharpest questions to ask, and where the truth is tested:
+
+1. **"Why is Pillar C weight only 0.15, smaller than A and B?"**: Baseline calibration choice (recomputable from raw). The argument is in §1 of this guide. Challenge it with data during backtesting: test whether Pillar C's z-score adds regime-differentiating power beyond what A+B already capture.
+2. **"3m-ann exponent 4/3 vs 4: which is right?"**: This is an IMPORTANT open verification item (§4.1). A hand-calculated fixture test is required; do not let the signal go live until the exponent reconciles with the brief output example.
+3. **"Why is core PCE single-source without a fallback?"**: Not laziness: the FMP fallback proved broken during verification. Constructive challenge: find another official secondary source (e.g., BEA direct) and propose adding it to the registry.
+4. **"Why use `MICH` when consumers are biased?"**: Because it is the only *household* voice in the expectations choir (breakeven = market voice; both correct each other's bias). If found lacking, a candidate already identified is the Cleveland `EXPINF1YR`/`10YR` model: propose raising its priority.
+5. **"Why isn't EA/UK inflation in Block C?"**: Structural choice: Block C = US inflation; non-US (EA HICP, UK CPI, PMI) is managed in Block D. Consequence for crosses: both blocks must be read together (§6).
+6. **"Why is there no PPI / producer input index?"**: Simple: not in the v1.4 scope. Does not mean it is useless (PPI = upstream CPI channel), just do not expect a line for it before a new design decision + source verification.
+7. **"Does FMP secondary `consumerSentiment` truly substitute for `MICH`?"**: Not yet proven to share the same meaning (likely a confidence index, not inflation expectations). This must pass cross-validation verification first (§3.4).
+
+The general pattern: every answer leads back to the registry + data verification gates, not opinions. That is the system's design: decisions can be challenged anytime as long as the challenge is tested through the same path.
+
+---
+
+*Links to trace it yourself: `ΦARK WATCH explore block C` (values + state + freshness of all series), `ΦARK WATCH explore series FRED:CPIAUCSL --trace` (vintages & cross-val), `ΦARK WATCH explore signal INFL_STATE --trace` (from raw index → MoM/3m-ann → state → score).*

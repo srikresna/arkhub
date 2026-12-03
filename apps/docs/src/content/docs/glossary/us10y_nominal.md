@@ -15,9 +15,9 @@ Daily 10-year US Constant Maturity Treasury nominal yield published by the US Tr
 
 ## Formula & Specification
 
-```text
-DGS10 = Expected_Short_Rate_10Y + ACMTP10 ≈ DFII10 + T10YIE
-```
+$$
+DGS10 = Expected\_Short_Rate\_10Y + ACMTP10 \approx  DFII10 + T10YIE
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Rapid DGS10 spikes (> +30 bp over weeks) compress equity multiples and lift USD;
 
 - Federal Reserve Statistical Release H.15: Selected Interest Rates
 - US Department of the Treasury Daily Par Yield Curve Methodology
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`regime_score`](/glossary/regime_score/) · [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/)
 
 ---
 

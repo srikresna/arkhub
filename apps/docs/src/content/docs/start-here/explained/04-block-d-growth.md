@@ -1,288 +1,287 @@
 ---
-title: "Blok D: Pertumbuhan Ekonomi (Growth)"
-description: "Panduan edukasi makro dari nol (04-block-d-growth) untuk memahami struktur indikator dan model ΦARK WATCH."
+title: "Block D: Economic Growth"
+description: "Zero-to-one macro education guide (04-block-d-growth) explaining indicator structure and ΦARK WATCH models."
 sidebar:
   order: 5
 ---
 
-:::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+:::note[Curriculum Note]
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
 :::
 
-> Seri edukasi ΦARK WATCH: ditulis untuk pembaca non-finance: setiap istilah dijelaskan dari nol dengan analogi sehari-hari, tanpa meremehkan.
-> Rujukan teknis: [spesifikasi metodologi](../spesifikasi metodologi) §4 (peta series), §18.3 (pengayaan ADS/CFNAI/H.8/WGT), §11 (sinyal komposit), §0 (prinsip primer-sekunder); [spesifikasi metodologi](../spesifikasi metodologi) §3 "BLOK D: Growth" (transform terkunci) dan §4 (kedalaman backtest).
-> Angka bertanda **(contoh nilai Agt-2026)** diambil dari brief-contoh spec 2026-08-29 dan tabel golden-anchor F0: bukan karangan. Panduan baca yang hanya konteks pasar umum (bukan angka spec) ditandai eksplisit.
+> Educational guide for ΦARK WATCH: written for non-finance readers: every term is explained from scratch with everyday analogies, without talking down.
+> Example figures marked **(Aug-2026 example)** are drawn from the 2026-08-29 reference brief and verified anchor values: not made up. Reading guidance that is general market context only is marked explicitly.
 
 ---
 
-## 1. Kenapa blok ini ada: pertumbuhan ekonomi itu "pasang laut"-nya
+## 1. Why this block exists: economic growth is the "ocean tide"
 
-### 1.1 Latar untuk awam
+### 1.1 Background in plain English
 
-Kalau inflasi (Blok C) adalah *harga sembako*, pertumbuhan ekonomi adalah *apakah tetangga sekompleks masih punya kerja dan gaji*. "Pertumbuhan" (growth) = seberapa cepat ekonomi memproduksi barang+jasa dari kuartal ke kuartal. Harga semua instrumen yang Anda pegang: gold, silver, copper, BTC, indeks, FX: pada dasarnya adalah *taruhan tentang masa depan pertumbuhan ini*:
+If inflation (Block C) is *the price of groceries*, economic growth is *whether your neighbors still have jobs and paychecks*. "Growth" = how fast the economy produces goods and services from quarter to quarter. The prices of every instrument you hold: gold, silver, copper, BTC, indices, FX: are fundamentally *bets on the future of this growth*:
 
-- Pertumbuhan **panas** → perusahaan untung besar (indeks naik), bahan baku laris (copper naik), tapi pasar mulai takut The Fed menahan suku bunga tinggi lebih lama (real yield naik → **headwind gold**, lewat Blok B).
-- Pertumbuhan **mendingin tajam (resesi)** → indeks dan copper tertekan, tapi ekspektasi pemangkasan suku bunga (rate cut) muncul → real yield turun → **tailwind gold** (gold juga "safe haven": dibeli saat takut).
-- Pertumbuhan **moderat + inflasi menurun** → kombinasi paling ramah untuk mayoritas book (di brief disebut kuadran *"disinflationary growth"*: **contoh nilai Agt-2026**: `growth STEADY × inflasi COOLING`).
+- **Hot** growth → companies earn big profits (indices rise), raw materials are in high demand (copper rises), yet markets start fearing the Fed will keep rates higher for longer (real yields rise → **headwind gold**, via Block B).
+- **Sharply cooling growth (recession)** → indices and copper get pressured, yet rate-cut expectations emerge → real yields fall → **tailwind gold** (gold is also a "safe haven": bought out of fear).
+- **Moderate growth + falling inflation** → the friendliest combination for most of your book (called the *"disinflationary growth"* quadrant in the brief: **Aug-2026 example**: `growth STEADY × inflation COOLING`).
 
-Analogi utama: **ekonomi adalah pasang laut, harga aset adalah perahu di atasnya**. Perahu bisa olah gerak (positioning, sentimen: Blok F/G), tapi arah pasang (growth) menentukan apakah olah gerak itu mudah atau melawan arus.
+Main analogy: **the economy is the ocean tide, asset prices are boats on top of it**. A boat can maneuver (positioning, sentiment: Blocks F/G), but the tide's direction (growth) decides whether maneuvering is effortless or fighting the current.
 
-### 1.2 Leading, coincident, lagging: rem, speedometer, spion
+### 1.2 Leading, coincident, lagging: brake lights, speedometer, rearview mirror
 
-Blok D sengaja mencampur data dengan *waktu reaksi* berbeda. Bayangkan Anda berkendara di jalan tol:
+Block D deliberately mixes data with different *reaction times*. Imagine driving on a highway:
 
-| Tipe | Analogi mobil | Artinya | Anggota di Blok D |
+| Type | Car analogy | Meaning | Members in Block D |
 |---|---|---|---|
-| **Leading** (memimpin) | **Lampu rem mobil di depan** menyala *sebelum* kecepatan Anda berubah: kalau Anda menunggu mobil depan benar-benar melambat, terlambat | Berubah duluan sebelum ekonomi berubah; bahan *persiapan* | SLOOS (standar kredit bank), initial claims (leading labor), H.8 impulse kredit, PMI (order baru), sub-blok China |
-| **Coincident** (bersamaan) | **Speedometer**: bilang kecepatan *sekarang*, akurat tapi baru tahu saat kejadian | Merekam kondisi bulan berjalan; bahan *konfirmasi* | ADS (harian!), CFNAI, payrolls, industrial production, retail sales, level ISM |
-| **Lagging** (terlambat) | **Kaca spion**: memperlihatkan yang *sudah lewat*; berguna untuk memastikan, bukan mengantisipasi | Baru berubah setelah ekonomi berubah; bahan *pemakluman* | Tingkat pengangguran (puncaknya biasanya setelah resesi berakhir), Wage Growth Tracker, Sahm (alarm yang bunyi saat resesi *sudah dimulai*, bukan prediksi) |
+| **Leading** | **Brake lights of the car ahead** turn on *before* your speed changes: if you wait until the car ahead actually slows, it is too late | Turns first before the economy turns; *preparation* material | `SLOOS` (bank lending standards), initial claims (leading labor), H.8 credit impulse, PMI (new orders), China sub-block |
+| **Coincident** | **Speedometer**: tells you *current* speed, accurate but only known as it happens | Records current-month conditions; *confirmation* material | `ADS` (daily!), `CFNAI`, payrolls, industrial production, retail sales, ISM headline level |
+| **Lagging** | **Rearview mirror**: shows what *already passed*; useful for confirming, not anticipating | Only turns after the economy turns; *validation* material | Unemployment rate (peaks usually after recessions end), Wage Growth Tracker, Sahm (an alarm that rings when recession has *already started*, not a forecast) |
 
-Kenapa dicampur? Karena satu angka tidak cukup: leading bisa *false alarm* (lampu rem menyala tapi mobil depan hanya mengerem pelan), coincident terlambat untuk positioning swing 3–10 hari. Brief membacanya sebagai satu cerita: "apakah lampu rem, speedometer, dan spion mulai menunjuk arah yang sama?"
+Why mix them? Because no single number is enough: leading indicators can give *false alarms* (the car ahead taps its brakes without stopping), while coincident data arrives too late for 3–10 day swing positioning. The brief reads them as one story: "are the brake lights, speedometer, and rearview mirror starting to point the same way?"
 
-Satu catatan soal PMI yang muncul di dua baris: **sub-komponen ISM *new orders* (order baru) bersifat leading**: pesanan mendahului produksi: sedangkan **level ISM headline mencerminkan bulan berjalan (coincident-ish)**. Itu sebabnya PMI tercantum di dua kolom dengan peran berbeda, bukan tumpang tindih kelalaian.
+One note on PMI appearing in two rows: **the ISM *new orders* sub-component is leading**: orders precede production: whereas **headline ISM level reflects the current month (coincident-ish)**. That is why PMI appears in two columns with distinct roles, not accidental overlap.
 
-### 1.3 Peran di mesin komposit
+### 1.3 Role in the composite engine
 
-Blok D memberi makan dua mesin (spec §11):
+Block D feeds two engines:
 
-1. **Regime score** (−2…+2): pilar Growth = rata-rata z-score anggotanya; **bobot D = 0,15** dari total skor.
-2. **Kuadran Dalio**: sumbu growth = momentum pertumbuhan (lihat formula mayoritas-suara di §4.3) dikali sumbu inflasi (Blok C) → 4 kuadran → dipetakan ke return historis tiap instrumen Anda.
-3. Bonus: **dollar smile kiri** memakai PMI non-AS ("dolar naik **dan** PMI ex-US jatuh"): sub-blok non-US di bawah adalah pemasoknya.
+1. **Regime score** (−2…+2): Growth pillar = average z-score of its members; **Block D weight = 0.15** of total score.
+2. **Dalio quadrant**: growth axis = growth momentum (see majority-vote formula in §4.3) crossed with inflation axis (Block C) → 4 quadrants → mapped to historical returns for each of your instruments.
+3. Bonus: **left-side dollar smile** uses non-US PMI ("dollar rising **and** ex-US PMI falling"): the non-US sub-block below supplies this.
 
 ---
 
-## 2. Glosarium
+## 2. Glossary
 
-| Istilah | Arti untuk awam | Kenapa penting untuk book Anda |
+| Term | Plain-English meaning | Why it matters for your book |
 |---|---|---|
-| **Resesi** | Ekonomi menyusut nyata berbulan-bulan; definisi resmi ditetapkan NBER (komite penanggalan siklus AS), bukan "dua kuartal negatif" | Menentukan regime: gold vs indeks vs copper bergerak berlawanan arah |
-| **Initial claims** | Jumlah orang yang *baru* mendaftar tunjangan pengangguran minggu ini | Data tenaga kerja tercepat (mingguan): radar dini pemecatan massal |
-| **4-week MA** | Rata-rata 4 minggu terakhir dari claims | Satu minggu bisa berisik (libur); MA = "denyut nadi", bukan "kedipan" |
-| **Unemployment rate** | Persen angkatan kerja yang menganggur | Coincident/lagging; bahan Sahm |
-| **Payrolls / NFP** | Bersih jumlah pekerjaan non-pertanian bulanan (jutaan bisnis disurvei) | Momentum pasar kerja; penggerak indeks & DXY di hari rilis |
-| **Sahm rule** | Aturan: kalau rata-rata 3-bulan pengangguran naik ≥ 0,50 poin dari terendah 12 bulan → resesi (hampir) selalu sudah dimulai | Sinyal "resesi berjalan" yang sederhana dan sulit gagal-palsu; nilai kini **(contoh Agt-2026): −0,03 → "tidak terpicu"** |
-| **GDP** | Nilai total produksi ekonomi per kuartal | Ukuran pertumbuhan resmi: tapi terbit telat (±1 bulan setelah kuartal berakhir) |
-| **Nowcast / GDPNow** | Model Atlanta Fed yang *memperkirakan GDP kuartal berjalan dari data parsial* (claims, retail sales, PMI, dsb.) | "Foto kilat" sebelum foto resmi dicuci; sumbu growth kuadran |
-| **PMI** | Survei manajer pembelian: pertanyaan sederhana "bulan ini lebih baik/lebih buruk/sama?" dirangkum jadi satu angka | Cepat (awal bulan) dan luas; garis 50 memisahkan ekspansi vs kontraksi |
-| **Garis 50** | PMI > 50 = mayoritas menjawab "lebih baik" (ekspansi); < 50 = kontraksi | **(contoh Agt-2026): ISM 48,2 = kontraksi; Caixin mfg 49,8 = kontraksi tipis** |
-| **ISM** | Institute for Supply Management: lembaga survei PMI versi AS (mfg + services) | PMI AS kanonik; masuk brief lewat level + surprise |
-| **Caixin vs NBS** | Dua PMI China: Caixin (swasta, berat perusahaan kecil-ekspor) vs NBS (resmi, berat BUMN besar) | Demand sisi copper; dua-duanya dipakai saling cek |
-| **SLOOS** | Survei Fed ke pejabat kredit bank: "kalian memperketat/melonggarkan standar pinjaman?" | Keran kredit = bahan bakar ekonomi; survei keran memimpin ekonomi 2–4 kuartal |
-| **H.8** | Laporan Fed tentang aset & pinjaman bank (mingguan) | Bukti *perbuatan* bank, bukan cuma kata-kata: jembatan antar kuartal SLOOS |
-| **ADS index** | Indeks Philly Fed harian: kondisi bisnis hari ini vs tren normal | Coincident tercepat di seluruh mesin; bahannya backtest sejak 1960 |
-| **CFNAI** | Indeks Chicago Fed bulanan: 85+ data dirangkum jadi satu angka aktivitas | Coincident bulanan paling komprehensif; MA3-nya punya trigger resesi |
-| **Wage Growth Tracker (WGT)** | Tracker Atlanta Fed: median kenaikan gaji orang yang *gaji barunya berubah* | Upah = biaya perusahaan + daya beli; jembatan ke inflasi (Blok C) |
-| **USDCNY** | Harga yuan China per dolar AS | Termometer siklus China (dikelola PBoC) → copper |
-| **HICP** | "CPI-nya Eropa" (harmonized, metodologi seragam antarnegara EA) | Menentukan jalur ECB → kaki EUR dari XAUEUR |
-| **Probit / probabilitas resesi** | Model statistik yang mengubah indikator (mis. kemiringan kurva yield) jadi peluang resesi 0–100% | Cross-check; angka tunggal yang gampang salah-baca (lihat §5) |
-| **Z-score** | "Berapa jauh dari rata-rata, diukur pakai satuan kebiasaan naik-turunnya": nilai ujian 80 beda makna di kelas rata-rata 78 vs 60 | Bahasa bersama seluruh pilar agar bisa dirata-rata (lihat §4.1) |
-| **Momentum** | Arah perubahan N periode (turun-naiknya, bukan levelnya) | "Claims 203K" (level) berbeda dari "MA turun 3 minggu" (momentum) |
-| **Percentile** | Posisi angka di liga historisnya: "dari 100 pengamatan, ia di peringkat ke-8" | Untuk membandingkan apalagi yang tidak punya ambang alami |
-| **As-of join** | Saat mencampur data mingguan+bulanan+kuartalan, hanya pakai angka yang *sudah dirilis* pada tanggal itu | Anti "mencla-mencala masa depan" (look-ahead): kata kunci: waktu rilis resmi |
-| **Vintage / revisi** | Angka yang sama bisa diubah penerbitnya beberapa pekan kemudian; "vintage" = versi angka saat itu | Angka brief lama ≠ angka final; klaim ICSA/PAYEMS/GDPNOW masuk daftar revisi mingguan ALFRED |
-| **Indeks difusi** | Indeks yang merangkum jawaban "naik/turun/sama" banyak responden jadi satu angka (50 = netral) | Format PMI/ISM: membaca *arah* mayoritas, bukan besarannya dalam rupiah |
-| **Control group (retail sales)** | Subset retail sales yang paling masuk perhitungan PCE (buang mobil, bensin, bahan bangunan): versi "inti"-nya | Bahan input GDPNow; less noisy daripada headline |
+| **Recession** | The economy shrinks meaningfully for months; officially dated by NBER (US cycle-dating committee), not "two negative quarters" | Dictates the regime: gold vs indices vs copper move in opposite directions |
+| **Initial claims** | Number of people *newly* filing for unemployment benefits this week | Fastest labor-market data (weekly): early layoff radar |
+| **4-week MA** | 4-week moving average of claims | One week can be noisy (holidays); MA = "pulse", not a "flicker" |
+| **Unemployment rate** | % of the labor force without jobs | Coincident/lagging; input to Sahm |
+| **Payrolls / NFP** | Net monthly change in non-farm jobs (millions of businesses surveyed) | Labor-market momentum; mover of indices & `DXY` on release day |
+| **Sahm rule** | Rule: if the 3-month average unemployment rate rises ≥ 0.50 points above its 12-month low → recession has (almost) always already begun | Simple "recession underway" signal that rarely false-triggers; current value **(Aug-2026 example): −0.03 → "not triggered"** |
+| **GDP** | Total value of economic output per quarter | Official growth yardstick: but publishes late (~1 month after quarter-end) |
+| **Nowcast / GDPNow** | Atlanta Fed model that *estimates current-quarter GDP from partial data* (claims, retail sales, PMI, etc.) | "Polaroid snapshot" before the official photo is developed; quadrant growth axis |
+| **PMI** | Purchasing Managers' Index survey: simple question "is this month better/worse/same?" summarized into one number | Fast (start of month) and broad; the 50 line separates expansion vs contraction |
+| **50 line** | PMI > 50 = majority answering "better" (expansion); < 50 = contraction | **(Aug-2026 example): ISM 48.2 = contraction; Caixin mfg 49.8 = mild contraction** |
+| **ISM** | Institute for Supply Management: US version of PMI survey (mfg + services) | Canonical US PMI; enters brief via level + surprise |
+| **Caixin vs NBS** | Two China PMIs: Caixin (private, tilted to smaller exporters) vs NBS (official, tilted to big SOEs) | Copper demand side; both used to cross-check each other |
+| **SLOOS** | Fed survey of bank loan officers: "are you tightening or easing lending standards?" | Credit tap = fuel for the economy; tap survey leads the real economy by 2–4 quarters |
+| **H.8** | Fed report on bank assets & loans (weekly) | Proof of bank *action*, not just words: bridge between quarterly SLOOS surveys |
+| **ADS index** | Daily Philly Fed index: today's business conditions vs normal trend | Fastest coincident indicator in the entire engine; backtest depth back to 1960 |
+| **CFNAI** | Monthly Chicago Fed index: 85+ indicators summarized into one activity number | Most comprehensive monthly coincident; its MA3 has a recession trigger |
+| **Wage Growth Tracker (WGT)** | Atlanta Fed tracker: median wage growth for people *whose pay recently changed* | Wages = business costs + purchasing power; bridge to inflation (Block C) |
+| **`USDCNY`** | Price of Chinese yuan per US dollar | China cycle thermometer (managed by PBoC) → copper |
+| **HICP** | "Europe's CPI" (harmonised, uniform methodology across euro-area countries) | Drives ECB path → EUR leg of `XAUEUR` |
+| **Probit / recession probability** | Statistical model converting an indicator (e.g., yield curve slope) into a 0–100% recession probability | Cross-check; a single number easy to misread (see §5) |
+| **Z-score** | "How far from average, measured in units of normal swings": an 80 test score means different things in a class averaging 78 vs 60 | Common language across pillars so they can be averaged (see §4.1) |
+| **Momentum** | Direction of change over N periods (rate of rise/fall, not level) | "Claims 203K" (level) differs from "MA down 3 weeks" (momentum) |
+| **Percentile** | Position in its historical league table: "out of 100 observations, it ranks 8th" | Useful for comparing series without natural thresholds |
+| **As-of join** | When mixing weekly+monthly+quarterly data, only use numbers *already released* on that date | Anti-"peeking into the future" (look-ahead): key field: official release timestamp |
+| **Vintage / revision** | The same number can be revised by its publisher weeks later; "vintage" = the version known at that time | Old brief numbers ≠ final numbers; `ICSA`/`PAYEMS`/`GDPNOW` are in the weekly ALFRED revision job |
+| **Diffusion index** | Index summarizing "up/down/unchanged" answers from many respondents into one number (50 = neutral) | PMI/ISM format: reads the *direction* of the majority, not dollar magnitude |
+| **Control group (retail sales)** | Retail sales subset that feeds most directly into PCE (excluding autos, gas, building materials): the "core" version | GDPNow input; less noisy than headline |
 
 ---
 
-## 3. Peta data: per series, siapa menerbitkan, kenapa dipilih, cara bacanya
+## 3. Data map: per series, who publishes, why chosen, how to read
 
-> Aturan umum (spec §0.1): sumber resmi (FRED/lembaga) boleh satu-sumber asal freshness-check aktif; yang lain wajib primer+sekunder. Tier: T0 institusi, T1 langganan (FMP/EODHD).
+> General rule: official sources (FRED/institutions) may be single-source provided freshness checks are active; others require primary+secondary. Tiers: T0 institution, T1 paid subscription (FMP/EODHD).
 
-### 3.1 Tenaga kerja (labor)
+### 3.1 Labor market
 
-| Seri (ID) | Apa sebenarnya | Siapa & kapan | Kenapa dipilih / alternatif ditolak | Cara baca angka |
+| Series (ID) | What it really is | Who & when | Why chosen / rejected alternatives | How to read numbers |
 |---|---|---|---|---|
-| Initial claims `ICSA` | Orang yang minggu ini *baru* mendaftar tunjangan pengangguran AS (minggu berakhir Sabtu) | DOL/ETA, **tiap Kamis 08:30 ET** = **Kamis 19:30 WIB saat EDT / 20:30 WIB saat EST** (konversi sadar-musim, spec header) | Frekuensi tertinggi dari semua indikator tenaga kerja; alternatif bulanan terlalu lambat untuk swing | Rendah & turun = pemecatan minim → labor ketat **(contoh Agt-2026: 203K, cons 208K → "labor ketat")**; lonjakan beruntun = radar resesi. Panduan umum (bukan angka spec): <220K = ketat, >300K = deteriorasi serius |
-| Unemployment `UNRATE` | % angkatan kerja tanpa kerja (survei rumah tangga) | BLS, Jumat pertama tiap bulan 08:30 ET | Input Sahm; coincident-lagging | Level + arah; kenaikan cepat lebih penting daripada levelnya |
-| Payrolls `PAYEMS` | Perubahan bersih jumlah pekerjaan (survei bisnis) | BLS, bersama UNRATE | Momentum bulanan; penggerak pasar di hari rilis | Dibaca Δ3m (bukan satu bulan); panduan umum: +150K/bulan ≈ titik jaga agar pengangguran tak naik |
-| Sahm `SAHMREALTIME` | Versi *realtime* (tanpa revisi masa depan) dari indikator Sahm | FRED, bulanan, dari UNRATE | Realtime = jujur untuk backtest; toleransi vs hitungan-manual ±0,05 karena revisi vintage (spesifikasi model FIX v1.1) | **>0,50 = resesi (hampir selalu sudah berjalan)**; (contoh Agt-2026: −0,03 → tidak terpicu) |
+| Initial claims `ICSA` | People *newly* filing for US unemployment benefits this week (week ending Saturday) | DOL/ETA, **every Thu 08:30 ET** = **Thu 19:30 WIB during EDT / 20:30 WIB during EST** (season-aware conversion) | Highest frequency of all labor indicators; monthly alternatives too slow for swings | Low & falling = minimal layoffs → tight labor **(Aug-2026 example: 203K, cons 208K → "tight labor")**; consecutive surges = recession radar. General guide (not system threshold): <220K = tight, >300K = serious deterioration |
+| Unemployment `UNRATE` | % of labor force jobless (household survey) | BLS, first Friday each month 08:30 ET | Sahm input; coincident-lagging | Level + direction; rapid rises matter more than the level |
+| Payrolls `PAYEMS` | Net change in jobs (establishment survey) | BLS, alongside `UNRATE` | Monthly momentum; release-day market mover | Read Δ3m (not a single month); general guide: +150K/mo ≈ breakeven to keep unemployment flat |
+| Sahm `SAHMREALTIME` | *Realtime* version (no future revisions) of the Sahm indicator | FRED, monthly, from `UNRATE` | Realtime = honest for backtests; tolerance vs hand-calc ±0.05 due to vintage revisions | **>0.50 = recession (almost always already underway)**; (Aug-2026 example: −0.03 → not triggered) |
 
-**Kenapa claims keluar "Kamis malam WIB" dan itu penting**: pekan data berakhir Sabtu; DOL merilis Kamis 08:30 ET: di WIB itu Kamis malam (19:30 EDT / 20:30 EST). Mesin menariknya di fetch FRED 06:00 WIB berikutnya → masuk **brief Jumat pagi**, sehari setelah rilis, jauh sebelum data bulanan manapun. Golden anchor F0: `ICSA = 203.000 @ 2026-08-22` (nilai pekan itu dikunci sebagai kunci kebenaran pipeline).
+**Why claims come out "Thursday night WIB" and why it matters**: the data week ends Saturday; DOL releases Thursday 08:30 ET: in WIB that is Thursday night (19:30 EDT / 20:30 EST). The engine pulls it in the next 06:00 WIB FRED fetch → enters the **Friday morning brief**, the day after release, well ahead of any monthly print. Verified anchor: `ICSA = 203,000 @ 2026-08-22` (that week's value locked as a pipeline truth check).
 
-### 3.2 Aktivitas riil & indeks komposit cepat
+### 3.2 Real activity & fast composite indices
 
-| Seri (ID) | Apa sebenarnya | Siapa & kapan | Kenapa dipilih / alternatif ditolak | Cara baca |
+| Series (ID) | What it really is | Who & when | Why chosen / rejected alternatives | How to read |
 |---|---|---|---|---|
-| Industrial production `INDPRO` | Output pabrik-tambang-utilitas (indeks, bukan %) | Fed Board (G.17), pertengahan bulan, data bulan lalu | Puls industri riil → logam industri | Baca momentum; IP turun beruntun = sinyal awal resesi manufaktur |
-| Retail sales `RSAFS` | Penjualan ritel (nilai, disesuaikan musim) | Census, pertengahan bulan | Konsumsi = mesin terbesar ekonomi AS (± dua pertiga: konteks umum) | Momentum; angka control-group dipantau sebagai bahan GDPNow |
-| **ADS** (`ADS_Index_Most_Current_Vintage.xlsx`) | Indeks harian kondisi bisnis, dirancang 0 = pertumbuhan tren normal | Philly Fed, **harian, seri 1960→kini, 24.282 baris** (pengayaan §18.3; fetch wajib `curl_cffi`-chrome) | Satu-satunya indikator growth *harian*; kedalaman 60+ tahun → bahan backtest surrogate | **0 = normal (bukan "nol persen")**; positif = di atas tren, negatif = di bawah tren; negatif dalam-dalam = resesi |
-| **CFNAI / CFNAIMA3** | Komposit 85+ indikator aktivitas, skala mirip ADS | Chicago Fed, bulanan (rilis ±3–4 pekan setelah bulan berakhir) | Coincident bulanan paling lengkap; **MA3 < −0,70 = trigger resesi historis** (spec §18.3); seri 1967→ (bahan backtest) | Sama seperti ADS: 0 = tren; yang dibaca flag MA3 dan Δ-nya |
+| Industrial production `INDPRO` | Factory-mining-utility output (index, not %) | Fed Board (G.17), mid-month, prior month's data | Real industrial pulse → industrial metals | Read momentum; consecutive IP drops = early manufacturing recession signal |
+| Retail sales `RSAFS` | Retail sales (dollar value, seasonally adjusted) | Census, mid-month | Consumption = largest engine of US economy (~two-thirds: general context) | Momentum; control-group number watched as GDPNow input |
+| **ADS** (`ADS_Index_Most_Current_Vintage.xlsx`) | Daily business conditions index, calibrated so 0 = normal trend growth | Philly Fed, **daily, 1960→present, 24,282 rows** (fetched via impersonated browser client) | Only *daily* growth indicator; 60+ year depth → long backtest surrogate | **0 = normal (not "zero percent")**; positive = above trend, negative = below trend; deep negatives = recession |
+| **CFNAI / CFNAIMA3** | Composite of 85+ activity indicators, similar scale to ADS | Chicago Fed, monthly (releases ~3–4 weeks after month-end) | Most complete monthly coincident; **MA3 < −0.70 = historical recession trigger**; 1967→ series (backtest input) | Same as ADS: 0 = trend; read MA3 flag and its Δ |
 
-Alternatif yang **ditolak** (spec §18.5): OECD Composite Leading Indicator: data China telat 9–10 bulan dan API-nya membalas blob 4,9MB apa pun filternya. Untuk label resesi backtest dipakai **NBER resmi** (HTML bersih, 42 baris peak/trough) menggantikan inferensi `USREC`.
+**Rejected** alternative: OECD Composite Leading Indicator: China data lags 9–10 months and its API returns a 4.9MB blob regardless of filters. For backtest recession labels, **official NBER** peak/trough dates are used directly.
 
-### 3.3 PMI: survei manajer pembelian
+### 3.3 PMI: purchasing managers' surveys
 
-| Seri | Apa sebenarnya | Siapa & kapan | Kenapa dipilih | Cara baca |
+| Series | What it really is | Who & when | Why chosen | How to read |
 |---|---|---|---|---|
-| ISM Manufacturing & Services | Survei >400 manajer pembelian AS: "produksi/order/tenaga kerja lebih baik?" → indeks difusi | ISM: mfg hari-kerja-1, services hari-kerja-3 tiap bulan (10:00 ET) | Masuk via **kalender** (Blok I) dengan konsensus → dipakai level + surprise | **Garis 50**; (contoh Agt-2026: "ISM 48,2 (cons 48,8) kontraksi": level di bawah 50 *dan* di bawah ekspektasi = dua pukulan sekaligus). Services > mfg dalam porsi ekonomi AS: jangan menilai AS cuma dari manufaktur |
+| ISM Manufacturing & Services | Survey of >400 US purchasing managers: "are production/orders/employment better?" → diffusion index | ISM: mfg 1st business day, services 3rd business day each month (10:00 ET) | Enters via **calendar** (Block I) with consensus → level + surprise used | **50 line**; (Aug-2026 example: "ISM 48.2 (cons 48.8) contraction": below 50 *and* below expectations = double hit). Services > mfg in US GDP share: never judge the US on manufacturing alone |
 
-### 3.4 Nowcast & probabilitas resesi
+### 3.4 Nowcast & recession probability
 
-| Seri (ID) | Apa sebenarnya | Siapa & kapan | Kenapa dipilih | Cara baca |
+| Series (ID) | What it really is | Who & when | Why chosen | How to read |
 |---|---|---|---|---|
-| GDP nowcast `GDPNOW` | Estimasi Atlanta Fed atas GDP kuartal *berjalan*, di-update tiap ada rilis data input | FRED (terverifikasi ada) → sekunder XLSX Atlanta Fed; **refetch event-driven** (spec §13) | Sumbu growth kuadran; mengisi kekosongan antara rilis GDP resmi yang telat | Yang dibaca **Δ antar update**, bukan cuma level **(contoh Agt-2026: "GDPNow Q3 2,8% (dari 2,6%)" = direvisi naik 0,2pp → momentum growth positif)**; awal kuartal noisnya besar |
-| Probabilitas resesi `smoothedUSRecessionProbabilities` | Output model statistik → peluang resesi (%) | FMP → fallback **probit kurva internal** (kemiringan 3M10Y dari Blok A) | Cross-check terhadap Sahm/CFNAI | % + arah; jangan dibaca sebagai ramalan tunggal: ini peluang model, bukan takdir |
+| GDP nowcast `GDPNOW` | Atlanta Fed estimate of *current-quarter* GDP, updated with each input release | FRED → secondary Atlanta Fed XLSX; **event-driven refetch** | Quadrant growth axis; fills the gap between late official GDP releases | Read **Δ between updates**, not just level **(Aug-2026 example: "GDPNow Q3 2.8% (from 2.6%)" = revised up 0.2pp → positive growth momentum)**; noisy early in the quarter |
+| Recession probability `smoothedUSRecessionProbabilities` | Statistical model output → recession odds (%) | FMP → fallback **internal curve probit** (`3M10Y` slope from Block A) | Cross-check against Sahm/`CFNAI` | % + direction; never read as a standalone prophecy: it is a model probability, not destiny |
 
-### 3.5 Kanal kredit (kenapa survei bank *memimpin*)
+### 3.5 Credit channel (why bank surveys *lead*)
 
-Logika ekonominya: bank = **keran air**, ekonomi = **sawah**. Kalau petugas keran mengecilkan kran (standar kredit diperketat), air (pinjaman) baru sampai ke sawah berbulan-bulan kemudian: tapi *arahnya* sudah pasti. Karena itu survei keran memimpin ekonomi nyata 2–4 kuartal, dan Dalio-quadrant secara eksplisit memakainya.
+The economic logic: banks = **the water tap**, the economy = **the rice field**. When the tap operator turns down the flow (tightening credit standards), water (loans) takes months to stop reaching the field: yet the *direction* is already locked in. That is why the lending survey leads the real economy by 2–4 quarters, and the Dalio quadrant explicitly uses it.
 
-| Seri (ID) | Apa sebenarnya | Siapa & kapan | Kenapa dipilih | Cara baca |
+| Series (ID) | What it really is | Who & when | Why chosen | How to read |
 |---|---|---|---|---|
-| SLOOS `DRTSCILM` | Net % bank yang *memperketat* standar kredit usaha (C&I) bagi perusahaan besar-menengah | Fed Board (SLOOS), **kuartalan** | Leading sejati (kanal kredit); anggota kuadran | Negatif = melonggar **(output brief: "standar kredit melonggar")** = bahan bakar growth; positif dalam = menjepit. Frekuensi kuartalan = lambat: makanya ada pendamping: |
-| H.8 `TOTBKCR` + `TOTLL` | Total kredit & pinjaman bank seluruh sistem | Fed Board (H.8), **mingguan** (§18.3) | Bukti *perbuatan* bank tiap pekan: jembatan antar kuartal SLOOS | Baca **impulse YoY** (akselerasi/deselerasi pertumbuhan kredit); kontraksi kredit berjalan = drain klasik pra-resesi |
+| SLOOS `DRTSCILM` | Net % of banks *tightening* commercial & industrial (C&I) loan standards for large/mid firms | Fed Board (SLOOS), **quarterly** | True leading indicator (credit channel); quadrant member | Negative = easing **(brief output: "credit standards easing")** = growth fuel; deep positive = squeezing. Quarterly frequency = slow: hence its companion: |
+| H.8 `TOTBKCR` + `TOTLL` | Total bank credit & loans system-wide | Fed Board (H.8), **weekly** | Proof of weekly bank *action*: bridge between quarterly SLOOS surveys | Read **YoY impulse** (acceleration/deceleration of credit growth); active credit contraction = classic pre-recession drain |
 
-### 3.6 Upah
+### 3.6 Wages
 
-| Seri | Apa sebenarnya | Siapa & kapan | Kenapa dipilih | Cara baca |
+| Series | What it really is | Who & when | Why chosen | How to read |
 |---|---|---|---|---|
-| Wage Growth Tracker (WGT) | Median kenaikan gaji orang yang gajinya barusan berubah, + potongan job-switcher & kuartil upah | Atlanta Fed, XLSX bulanan, **seri 1997→, 19 sheet** (§18.3) | Menghubungkan pasar kerja (D) dengan inflasi jasa (C); lagging | Median (bukan rata-rata) → tahan terhadap outlier; bandingkan dengan inflasi: upah > inflasi = daya beli riil naik |
+| Wage Growth Tracker (WGT) | Median wage gain for workers whose pay recently changed, + job-switcher & wage-quartile splits | Atlanta Fed, monthly XLSX, **1997→ series, 19 sheets** | Links labor market (D) to services inflation (C); lagging | Median (not mean) → resistant to outliers; compare with inflation: wages > inflation = real purchasing power rising |
 
-### 3.7 Sub-blok non-US: kenapa ekonomi asing menggerakkan instrumen Anda
+### 3.7 Non-US sub-block: why foreign economies move your instruments
 
-Prinsip: instrumen non-dolar Anda punya **dua kaki**. XAUEUR = emas × nilai EUR; kalau Eropa memanas datanya, EUR menguat → XAUEUR *turun* meski emas datar. Copper bahkan lebih China daripada AS: China menyerap porsi terbesar tembaga dunia (sering dikutip sekitar separuh: konteks sektor, bukan angka spec), sehingga PMI China lebih relevan untuk XCUUSD daripada IP AS.
+Principle: your non-dollar instruments have **two legs**. `XAUEUR` = gold × EUR value; if European data heats up, EUR strengthens → `XAUEUR` *falls* even if gold is flat. Copper is even more China-driven than US-driven: China absorbs the largest share of global copper (often cited around half: sector context, not a live metric), so China PMI matters more for `HG1` than US industrial production.
 
-| Seri (ID) | Apa sebenarnya | Siapa & kapan | Kenapa dipilih | Cara baca |
+| Series (ID) | What it really is | Who & when | Why chosen | How to read |
 |---|---|---|---|---|
-| USDCNY `DEXCHUS` | Harga yuan per dolar | FRED (H.10), harian | Termometer siklus China + PBoC → copper | **Naik = yuan melemah** = permintaan dalam negeri lemah/ekspor dijaga; **(contoh Agt-2026: "USDCNY stabil → tidak ada shock China")**. Ingat: kurs dikelola: "stabil" bisa berarti intervensi |
-| China PMI (Caixin & NBS) | Dua survei PMI China | Caixin awal bulan berikutnya; NBS resmi akhir bulan berjalan | Demand sisi copper; dua sumber saling cek | (contoh Agt-2026: "Caixin mfg 49,8 → kontraksi tipis" → netral-tilt-negatif untuk XCUUSD) |
-| EA HICP + PMI (`CP0000EZ19M086NEST` / ECB `ICP/M.U2.N.000000.4.ANR`) | Inflasi zona euro + pertumbuhannya | Eurostat (flash akhir bulan), PMI via kalender | Menentukan jalur ECB → kaki EUR dari XAUEUR/XAGEUR & EURUSD | (contoh Agt-2026: "EA HICP 2,1% stabil" → kaki EUR diam, gerak XAUEUR datang dari kaki XAU). HICP ≠ inflasi satu negara |
-| UK PMI + CPI | Pertumbuhan & inflasi Inggris | via kalender, FMP/EODHD `country=GB` | Kaki GBP dari XAGGBP/XAUGBP & GBPUSD | Relatif terhadap target 2% BoE → jalur BoE (Blok A) |
+| `USDCNY` `DEXCHUS` | Price of yuan per dollar | FRED (H.10), daily | China cycle thermometer + PBoC → copper | **Rising = yuan weakening** = weak domestic demand / exports supported; **(Aug-2026 example: "USDCNY stable → no China shock")**. Remember: managed currency: "stable" can mean intervention |
+| China PMI (Caixin & NBS) | Two China PMI surveys | Caixin early next month; official NBS end of current month | Copper demand side; two sources cross-check each other | (Aug-2026 example: "Caixin mfg 49.8 → mild contraction" → neutral-tilt-negative for `HG1`) |
+| EA HICP + PMI (`CP0000EZ19M086NEST` / ECB `ICP/M.U2.N.000000.4.ANR`) | Eurozone inflation + growth | Eurostat (flash month-end), PMI via calendar | Drives ECB path → EUR leg of `XAUEUR`/`XAGEUR` & `EURUSD` | (Aug-2026 example: "EA HICP 2.1% stable" → EUR leg quiet, `XAUEUR` move comes from `XAU` leg). HICP ≠ one country's inflation |
+| UK PMI + CPI | UK growth & inflation | via calendar, FMP/EODHD `country=GB` | GBP leg of `XAGGBP`/`XAUGBP` & `GBPUSD` | Relative to BoE's 2% target → BoE path (Block A) |
 
-Sumber kalender non-US: FMP actuals → EODHD `country=CN/EA/GB` (union), lewat mesin kalender Blok I.
+Non-US calendar sources: FMP actuals → EODHD `country=CN/EA/GB` (union), through Block I's calendar engine.
 
 ---
 
-## 4. Logika hulu-ke-hilir: dari angka mentah ke regime
+## 4. Upstream-to-downstream logic: from raw numbers to regime
 
-### 4.1 Konsep transform, dijelaskan dulu
+### 4.1 Transform concepts, explained first
 
-1. **Rata-rata bergerak (4wk MA)**: klaim mingguan seperti denyut jantung: berdebar satu ketukan belum artinya apa-apa. MA-4 meratakan kedip agar pola terlihat. Spec membaca *level + slope MA*.
-2. **Z-score** = `(x − rata-rata) / simpangan-baku`, window **5 tahun sesuai frekuensi** (D: 1260 obs; W: 260; M: 60), σ populasi. Bahasa awam: "angka ini berapa 'londehan' dari normal, diukur pakai satuannya sendiri". z +2 = sangat tinggi menurut sejarahnya sendiri. Kalau data < 80% window → state `INSUFFICIENT` (mesin menolak mengarang).
-3. **Momentum** = perubahan N periode. Untuk series bulanan momentum-nya bulanan; untuk harian dalam hari-trading. Level menjawab "di mana kita", momentum menjawab "ke mana kita bergerak".
-4. **Percentile** = peringkat di liga historis (window sama). Dipakai kalau tidak ada ambang alami.
-5. **Majority vote** = 4 hakim (lihat §4.3) masing-masing memberi suara memanas/mendingin; suara terbanyak menang; seri = FLAT. Sistem ini tahan terhadap satu indikator ngaco.
-6. **As-of join (waktu rilis resmi)** = saat menggabung claims (mingguan) + SLOOS (kuartalan) + ADS (harian), mesin hanya memakai angka yang *sudah publik* pada tanggal itu: sama seperti Anda tidak boleh memakai koran besok untuk keputusan hari ini. Ini prinsip anti look-ahead yang di-test ulang di F4.
+1. **Moving average (4wk MA)**: weekly claims are like a heartbeat: one irregular beat means nothing. 4-week MA smooths out flickers so the pattern shows. The engine reads *level + MA slope*.
+2. **Z-score** = `(x − mean) / std_dev`, **5-year window matching frequency** (D: 1,260 obs; W: 260; M: 60), population σ. Plain English: "how many 'swings' from normal this number is, measured in its own units". z +2 = very high by its own history. If data < 80% of window → state `INSUFFICIENT` (the engine refuses to guess).
+3. **Momentum** = N-period change. Monthly series use monthly momentum; daily series use trading-day momentum. Level answers "where are we", momentum answers "which way are we moving".
+4. **Percentile** = rank in its historical league table (same window). Used when there is no natural threshold.
+5. **Majority vote** = 4 judges (see §4.3) each cast a heating-up/cooling-down vote; majority wins; tie = FLAT. This resists any single erratic indicator.
+6. **As-of join (official release timestamp)** = when combining weekly claims + quarterly SLOOS + daily ADS, the engine only uses numbers *already public* on that date: just as you cannot use tomorrow's newspaper for today's decision. This is the core anti-look-ahead principle.
 
-### 4.2 Pipeline per series (spesifikasi model §3 "BLOK D", terkunci)
+### 4.2 Per-series pipeline
 
-| Seri | Transform | Output/state di brief |
+| Series | Transform | Brief output/state |
 |---|---|---|
-| ICSA | 4wk-MA + slope | "claims 203K, MA turun 3 minggu" |
-| ADS | dipakai langsung (harian) | puls growth harian |
-| CFNAI | MA3; flag bila **MA3 < −0,70** | flag resesi historis |
-| GDPNOW | **Δ antar update** | "GDPNow Q3 2,8% (dari 2,6%)" |
-| Sahm | langsung; tol. hitungan-manual ±0,05 (vintage) | "tidak terpicu (−0,03)" |
-| UNRATE/PAYEMS/INDPRO/RSAFS | z (level) + momentum → state | "Growth=STEADY" dst. |
-| SLOOS | level → suara kuadran | "standar kredit melonggar" |
-| H.8 | impulse YoY | pendamping SLOOS |
-| Claims & ISM **surprise** | `z=(actual−consensus)/σ` → mesin surprise Blok I (decay 90 hari) | "Claims 203K (cons 208K) → surprise +" |
-| Non-US | level/state per negara | baris EA/UK/China di implikasi book |
+| `ICSA` | 4wk-MA + slope | "claims 203K, MA down 3 weeks" |
+| `ADS` | used directly (daily) | daily growth pulse |
+| `CFNAI` | MA3; flag when **MA3 < −0.70** | historical recession flag |
+| `GDPNOW` | **Δ between updates** | "GDPNow Q3 2.8% (from 2.6%)" |
+| Sahm | direct; ±0.05 tolerance vs hand-calc (vintages) | "not triggered (−0.03)" |
+| `UNRATE`/`PAYEMS`/`INDPRO`/`RSAFS` | z (level) + momentum → state | "Growth=STEADY" etc. |
+| `SLOOS` | level → quadrant vote | "credit standards easing" |
+| H.8 | YoY impulse | `SLOOS` companion |
+| Claims & ISM **surprise** | `z=(actual−consensus)/σ` → Block I surprise engine (90-day decay) | "Claims 203K (cons 208K) → surprise +" |
+| Non-US | level/state per country | EA/UK/China lines in book implications |
 
-### 4.3 Sumbu growth kuadran Dalio
+### 4.3 Dalio quadrant growth axis
 
-`growth_mom = majority-vote { ΔGDPNow, trend-ICSA, SLOOS, ΔCFNAI }`: mayoritas menang, seri = FLAT.
+`growth_mom = majority-vote { ΔGDPNow, trend-ICSA, SLOOS, ΔCFNAI }`: majority wins, tie = FLAT.
 
-Catatan transparansi (bahan menantang desain): spec §11.2 versi lama menyebut anggota {GDPNowΔ, ICSA, SLOOS, **PMI**}; BUILD-Plan v1.1 (implementasi, pasca-pengayaan v1.3) memakai **CFNAIΔ** sebagai pemilih ke-4: CFNAI dinilai lebih komposit dan historinya panjang, sedangkan PMI tetap hadir lewat jalur surprise + level di baris brief. Kalau suatu hari kalibrasi mengganti lagi, itu wilayah parameter, bukan perubahan konsep.
+Transparency note (material for challenging the design): earlier drafts listed `{GDPNowΔ, ICSA, SLOOS, PMI}`; the current implementation uses **`CFNAIΔ`** as the 4th voter: `CFNAI` is broader and has deep history, while PMI remains present via surprise + level in brief lines. If future calibration swaps it back, that is a parameter choice, not a conceptual change.
 
-### 4.4 Kontribusi ke regime score
+### 4.4 Contribution to regime score
 
-Pilar D = **rata-rata z anggotanya** (mixed-frequency via as-of join) → state flip di ±0,5 → masuk skor total dengan **bobot 0,15** (A.20, B.20, C/D/E/F.15). Contoh rantai **(nilai Agt-2026)**: claims 203K + MA turun, GDPNow naik 2,6→2,8%, SLOOS melonggar → growth_mom positif-tapi-tidak-ekstrem → "Growth=STEADY"; dikali inflasi COOLING → kuadran "disinflationary growth"; skor regime +1,2 → risk-on.
+Pillar D = **average z of its members** (mixed-frequency via as-of join) → state flips at ±0.5 → enters total score with **weight 0.15** (A 0.20, B 0.20, C/D/E/F 0.15). Chain example **(Aug-2026 values)**: claims 203K + falling MA, GDPNow up 2.6→2.8%, SLOOS easing → `growth_mom` mildly positive → "Growth=STEADY"; crossed with inflation COOLING → "disinflationary growth" quadrant; regime score +1.2 → risk-on.
 
-### 4.5 Jejak lengkap satu angka (contoh claims)
-
-```
-pekan berakhir Sab 22-Agt-2026: ICSA raw = 203.000 (golden anchor F0)
-→ rilis Kamis 27-Agt 19:30 WIB (EDT), tersimpan dgn waktu rilis resmi (append-only; revisi via job ALFRED mingguan)
-→ 4wk-MA + slope: "MA turun 3 minggu"
-→ z-5y (window 260 obs mingguan) → suara pilar D "memanas-tipis"
-→ surprise: (203−208)/σ → z negatif-arti-baik → "surprise +" di ESI Blok I
-→ pilar D → regime score (bobot 0,15); suara ICSA-trend → kuadran
-```
-
----
-
-## 5. Membaca baris Blok D di brief + jebakan salah-baca
-
-Baris-baris Blok D di brief contoh **(Agt-2026)**:
+### 4.5 Complete trail of one number (claims example)
 
 ```text
-QUADRANT: growth STEADY × inflasi COOLING → "disinflationary growth"
-• Claims 203K (cons 208K) → labor ketat, surprise +
-• GDPNow Q3 2.8% (dari 2.6%)
-Pilar  : Growth=STEADY
-• XCUUSD : China PMI 49.8 tipis: netral
-• XAUEUR : gerak dari leg XAU (EA HICP 2.1% stabil)
+week ending Sat 22-Aug-2026: ICSA raw = 203,000 (verified anchor)
+→ released Thu 27-Aug 19:30 WIB (EDT), stored with official release timestamp (append-only; revised via weekly ALFRED job)
+→ 4wk-MA + slope: "MA down 3 weeks"
+→ 5y z (260 weekly obs window) → Pillar D vote "mildly warming"
+→ surprise: (203−208)/σ → negative-is-good z → "surprise +" in Block I ESI
+→ Pillar D → regime score (weight 0.15); ICSA-trend vote → quadrant
 ```
 
-Jebakan yang paling sering menjatuhkan orang:
+---
 
-1. **Reaktif ke satu minggu claims.** Libur nasional (Thanksgiving, 4 Juli) merusak penyesuaian-musim → angka satu minggu melompat tanpa makna. Selalu baca MA+slope dulu.
-2. **Menyangka Sahm = prediksi.** Sahm bunyi saat resesi *sudah berjalan*: ia alarm kebakaran, bukan detektor asap. Untuk asap, lihat SLOOS/PMI/ADS. Nilai −0,03 jauh dari 0,50; yang relevan justru *arahnya beberapa bulan*.
-3. **Membaca GDPNow sebagai ramalan Atlanta Fed soal suku bunga.** Ia model statistik GDP *rilis*, bukan opini kebijakan; awal kuartal sangat nois. Yang bernilai adalah **Δ antar-update** dan konvergensinya menjelang rilis resmi.
-4. **Menganggap "PMI 48,2" buruk tapi selesai.** Ada dua lapis: level (48,2 = kontraksi) *dan* surprise (48,2 vs cons 48,8 = di bawah ekspektasi → kecewa tambahan). Dua-duanya masuk brief lewat jalur berbeda (level → kuadran; surprise → ESI).
-5. **Menyamakan ADS/CFNAI = 0 dengan "nol pertumbuhan".** 0 berarti *tren normal* (≈ +2% TAHUNAN, annualized, historis). ADS −1 = ekonomi di bawah tren, belum tentu resesi.
-6. **Menunggu MA3 CFNAI −0,70 sebagai sinyal entry.** Trigger itu historis-late by design (MA3 = rata-rata 3 bulan). Perannya mengonfirmasi, bukan memicu posisi.
-7. **Lupa SLOOS kuartalan.** Standar kredit Q2 yang melonggar baru terasa di GDP Q3–Q4. Jangan harap reaksi harga instan: dan jangan bingung "standar" dengan "permintaan" (dua pertanyaan berbeda di survei yang sama; kita pakai `DRTSCILM` = standar, perusahaan besar-menengah).
-8. **USDCNY "stabil" dibaca bebas-peristiwa.** Kurs ini dikelola PBoC; stabilitas bisa hasil intervensi. Sinyal justru saat ia *bergerak* tajam atau fixing-nya bergeser: itu pernyataan kebijakan.
-9. **HICP EA disamakan dengan inflasi Jerman.** XAUEUR peduli zona-euro agregat + jalur ECB, bukan satu negara.
-10. **Membandingkan angka brief lama vs baru langsung.** ICSA/PAYEMS/GDPNOW rutin direvisi (job vintage ALFRED mingguan, spec §18.2). Angka yang sah untuk backtest adalah versi *saat itu* (waktu rilis resmi), bukan final.
-11. **Dua probabilitas resesi yang beda = mesin rusak?** Bukan: `smoothedUSRecessionProbabilities` (FMP) dan probit-kurva internal memang dua model berbeda; keduanya cross-check, selisih wajar.
-12. **Kebalikan arah dolar.** Dolar naik karena PMI ex-US jatuh (smile kiri) maknanya berbeda bagi metals dibanding dolar naik karena data AS panas (smile kanan): keduanya "dolar kuat", implikasi book tidak sama.
+## 5. Reading Block D lines in the brief + misreading traps
+
+Block D lines in the sample brief **(Aug-2026)**:
+
+```text
+QUADRANT: growth STEADY × inflation COOLING → "disinflationary growth"
+• Claims 203K (cons 208K) → tight labor, surprise +
+• GDPNow Q3 2.8% (from 2.6%)
+Pillar : Growth=STEADY
+• HG1    : China PMI 49.8 thin: neutral
+• XAUEUR : move from XAU leg (EA HICP 2.1% stable)
+```
+
+Traps that trip people up most often:
+
+1. **Overreacting to one week of claims.** Public holidays (Thanksgiving, July 4th) distort seasonal adjustments → one week jumps without meaning. Always read MA+slope first.
+2. **Thinking Sahm = a forecast.** Sahm rings when recession has *already started*: it is a fire alarm, not a smoke detector. For smoke, watch SLOOS/PMI/ADS. A −0.03 reading is far from 0.50; what matters is *its direction over several months*.
+3. **Reading GDPNow as an Atlanta Fed rate forecast.** It is a statistical model of *GDP prints*, not policy opinion; very noisy early in a quarter. What has value is **Δ between updates** and its convergence ahead of the official print.
+4. **Treating "PMI 48.2" as bad and moving on.** There are two layers: level (48.2 = contraction) *and* surprise (48.2 vs cons 48.8 = below expectations → extra disappointment). Both enter the brief via different paths (level → quadrant; surprise → ESI).
+5. **Equating `ADS`/`CFNAI` = 0 with "zero growth".** 0 means *normal trend* (≈ +2% annualized, historically). `ADS` −1 = economy below trend, not necessarily recession.
+6. **Waiting for `CFNAI` MA3 −0.70 as an entry signal.** That trigger is historically late by design (MA3 = 3-month average). Its role is confirmation, not triggering entries.
+7. **Forgetting SLOOS is quarterly.** Q2 easing of credit standards only shows up in Q3–Q4 GDP. Do not expect instant price reactions: and do not confuse "standards" with "demand" (two different questions in the same survey; we use `DRTSCILM` = standards, large-mid firms).
+8. **Reading `USDCNY` "stable" as event-free.** This exchange rate is managed by the PBoC; stability can be intervention. The signal is when it *moves* sharply or its fixing shifts: that is a policy statement.
+9. **Equating EA HICP with German inflation.** `XAUEUR` cares about the eurozone aggregate + ECB path, not one country.
+10. **Comparing old vs new brief numbers directly.** `ICSA`/`PAYEMS`/`GDPNOW` are routinely revised (weekly ALFRED vintage job). Valid numbers for backtesting are *as-known-at-the-time* (official release timestamp), not final prints.
+11. **Two different recession probabilities = broken engine?** No: `smoothedUSRecessionProbabilities` (FMP) and the internal curve probit are two different models; they cross-check each other, and differences are normal.
+12. **Dollar direction reversal.** Dollar rising because ex-US PMI drops (left smile) means something different for metals than dollar rising because US data is hot (right smile): both are "strong dollar", with different book implications.
 
 ---
 
-## 6. Keterkaitan spesifik per instrumen Anda
+## 6. Specific linkages per instrument
 
-| Instrumen | Kanal dari Blok D | Growth memanas | Growth mendingin | Catatan |
+| Instrument | Channel from Block D | Heating growth | Cooling growth | Notes |
 |---|---|---|---|---|
-| **XAUUSD** | tidak langsung: growth → ekspektasi suku bunga → real yield (Blok B) + safe-haven | headwind tipis (cut menjauh, RY ↑) | tailwind (cut dekat, RY ↓ + haven) | swing: baca *kombinasi* D+B; gold sering justru kuat saat growth STEADY + inflasi COOLING (contoh Agt-2026) |
-| **XAGUSD** | dua kepribadian: moneter (ikut gold) + industrial (ikut copper) | demand industri supportive, tapi rate-headwind menahan | terjepit dua sisi bila resesi dalam | baca bareng Blok D-China dan Blok B |
-| **XPTUSD** | paling industrial di antara logam mulia (katalis, otomotif) | menguat lebih dulu dari gold saat siklus naik | jatuh lebih dalam saat resesi manufaktur | IP + PMI mfg AS/Eropa relevan |
-| **XCUUSD** | paling sensitif growth: China (Caixin/NBS, USDCNY) + IP global | tailwind jelas bila China ekspansi | cedera bila China kontraksi | (contoh Agt-2026: Caixin 49,8 → "netral") |
-| **BTC / ETH** | risk-appetite + (lewat D→A) ekspektasi likuiditas | risk-on supportive | sempat risk-off, lalu cut-expectation supportive | jangan baca growth sendirian: selalu dengan Blok E/F |
-| **US100/500/30** | paling langsung: laba = fungsi growth | tailwind, apalagi kuadran disinflationary-growth | pressure; US100 paling peka rate jadi paling sensitif saat "panas" | kuadran return-mapping ada di F4 |
-| **EURUSD** | growth relatif US-vs-EA + HICP→jalur ECB | AS lebih panas dari EA = USD naik = pair turun | AS lebih cepat lemah = pair naik | sub-blok EA adalah kaki keduanya |
-| **GBPUSD / majors** | UK PMI+CPI → BoE; PMI ex-US juga masuk smile dolar | relatif: yang dibaca *selisih* momentum | idem | AUD = proxy risk Asia (Blok G menyimpan positioning-nya) |
-| **DXY** | smile: kanan (US panas + rate-diff melebar), kiri (PMI ex-US jatuh), tengah | tergantung kaki mana yang menggerakkan | idem | Blok A `DTWEXBGS` = series-nya; Blok D = penjelas penyebab |
-| **XAUEUR / XAGEUR** | kaki EUR = HICP+PMI EA → ECB | EA memanas → EUR kaku → cross tertekan | EA lemah → cross didongkrak kaki EUR | (contoh Agt-2026: HICP 2,1% stabil → gerak dari kaki XAU) |
-| **XAGGBP / XAUGBP** | kaki GBP sintetis (`XAGUSD ÷ GBPUSD`: spec §10 sudah dikoreksi ke operator ÷ pada 2026-08-30) | UK CPI/PMI panas → GBP kaku → cross tertekan | idem terbalik | data UK masuk lewat kalender `country=GB` |
+| **`XAUUSD`** | indirect: growth → rate expectations → real yield (Block B) + safe-haven | slight headwind (cuts pushed out, RY ↑) | tailwind (cuts closer, RY ↓ + haven) | swing: read D+B *combined*; gold often rallies on growth STEADY + inflation COOLING (Aug-2026 example) |
+| **`XAGUSD`** | split personality: monetary (follows gold) + industrial (follows copper) | industrial demand supportive, but rate headwind caps | squeezed on both sides in a deep recession | read alongside Block D-China and Block B |
+| **`XPTUSD`** | most industrial of precious metals (catalysts, autos) | strengthens earlier than gold in upcycles | drops harder in manufacturing recessions | US/Europe IP + mfg PMI relevant |
+| **`HG1` / `XCUUSD`** | most growth-sensitive: China (Caixin/NBS, `USDCNY`) + global IP | clear tailwind when China expands | hurt when China contracts | (Aug-2026 example: Caixin 49.8 → "neutral") |
+| **`BTC` / `ETH`** | risk appetite + (via D→A) liquidity expectations | risk-on supportive | brief risk-off, then cut-expectation supportive | never read growth alone: always pair with Blocks E/F |
+| **`US100`/`500`/`30`** | most direct: earnings = function of growth | tailwind, especially disinflationary-growth quadrant | pressure; `US100` most rate-sensitive so hit hardest when "too hot" | quadrant return-mapping calibrated in backtests |
+| **`EURUSD`** | relative US-vs-EA growth + HICP→ECB path | US hotter than EA = USD up = pair down | US slowing faster = pair up | EA sub-block is its second leg |
+| **`GBPUSD` / majors** | UK PMI+CPI → BoE; ex-US PMI also feeds dollar smile | relative: read the *momentum gap* | idem | `AUD` = Asia risk proxy (Block G tracks its positioning) |
+| **`DXY`** | smile: right (US hot + rate-diff widening), left (ex-US PMI falling), middle | depends which leg drives it | idem | Block A `DTWEXBGS` = the series; Block D = the explanation |
+| **`XAUEUR` / `XAGEUR`** | EUR leg = EA HICP+PMI → ECB | EA heating → sticky EUR → cross pressured | EA weak → cross lifted by EUR leg | (Aug-2026 example: HICP 2.1% stable → move from `XAU` leg) |
+| **`XAGGBP` / `XAUGBP`** | synthetic GBP leg (`XAGUSD ÷ GBPUSD`) | UK CPI/PMI hot → sticky GBP → cross pressured | idem reversed | UK data enters via calendar `country=GB` |
 
 ---
 
-## 7. Yang bisa salah: degradasi, kualitas, keterbatasan
+## 7. What can go wrong: degradation, quality, limitations
 
-### 7.1 Mode degradasi per sumber (aturan spec §0 & §11.4)
+### 7.1 Degradation modes by source
 
-| Kalau ini mati | Mesin turun ke | Efek di brief |
+| If this dies | Engine falls back to | Effect in brief |
 |---|---|---|
-| FRED (claims/UNRATE/PAYEMS/INDPRO/RSAFS/…) | FMP `initialClaims` dst. (sekunder T1) | baris tetap; cross-val |primer−sekunder| > tol → **keduanya dikarantina** + flag (no silent fallback) |
-| FRED `GDPNOW` | XLSX Atlanta Fed langsung | tetap jalan; refetch event-driven |
-| Kalender FMP (ISM/PMI non-US) | EODHD union (`country=US/CN/EA/GB`) | level tanpa surprise sampai konsensus kembali |
-| FMP `smoothedUSRecessionProbabilities` | probit kurva internal (T10Y3M) | label ganti "probit internal" |
-| FRED `CP0000EZ19M086NEST` | ECB API `ICP/M.U2.N.000000.4.ANR` | tanpa perubahan semantik |
-| ADS XLSX (Philly) | tidak ada sekunder: fetch wajib `curl_cffi`-chrome | ADS basi → flag STALE; kuadran jalan dengan 3 suara sisanya |
-| Semua di atas lewat jadwal | freshness-check §0.2 (`series/updates`) | data lewat jadwal tanpa update **ditandai basi**, tidak dipakai diam-diam |
+| FRED (claims/`UNRATE`/`PAYEMS`/`INDPRO`/`RSAFS`/…) | FMP `initialClaims` etc. (T1 secondary) | line stays; cross-val \|primary−secondary\| > tol → **both quarantined** + flag (no silent fallback) |
+| FRED `GDPNOW` | Atlanta Fed XLSX directly | keeps running; event-driven refetch |
+| FMP calendar (ISM/non-US PMI) | EODHD union (`country=US/CN/EA/GB`) | level without surprise until consensus returns |
+| FMP `smoothedUSRecessionProbabilities` | internal curve probit (`T10Y3M`) | label switches to "internal probit" |
+| FRED `CP0000EZ19M086NEST` | ECB API `ICP/M.U2.N.000000.4.ANR` | no semantic change |
+| ADS XLSX (Philly) | no secondary: fetched via impersonated browser client | stale `ADS` → STALE flag; quadrant runs on remaining 3 voters |
+| Any of the above past schedule | freshness check | data past schedule without update **marked stale**, never used silently |
 
-### 7.2 Kualitas data
+### 7.2 Data quality
 
-- **Revisi**: ICSA, PAYEMS, GDPNOW di daftar job vintage ALFRED mingguan: angka berubah setelah rilis; backtest wajib pakai waktu rilis resmi.
-- **Libur & musim**: claims dan retail sales rawan distorsi penyesuaian-musim di pekan berlibur; MA-4 adalah pertahanan pertama.
-- **PMI = opini, bukan transaksi**: indeks difusi menjawab "lebih baik/kah?", bukan "berapa rupiah?". Level 50-tipis bisa berarti ekonomi datar-datar-abu.
-- **H.8 mingguan = estimasi** yang direvisi; impulse YoY-nya jangan dibaca hingga presisi.
-- **WGT** median dari sampel *berganti gaji*: bukan rata-rata upah ekonomi; komposisi bisa bergeser.
-- **GDPNow satu model saja**: selisih vs konsensus pasar itu sendiri informasi, bukan error.
-- **Kunci kebenaran F0**: golden anchor (mis. `ICSA=203000@2026-08-22`) + sanity-range + depth (`min_ts ≥ expected_start`): angka "ada" tapi salah tetap tertangkap sebelum masuk brief.
+- **Revisions**: `ICSA`, `PAYEMS`, `GDPNOW` are in the weekly ALFRED vintage job: numbers change after release; backtests must use official release timestamp.
+- **Holidays & seasonality**: claims and retail sales are prone to seasonal-adjustment distortion in holiday weeks; 4-week MA is the first line of defense.
+- **PMI = opinion, not transactions**: diffusion indices answer "better/worse?", not "how many dollars?". A ~50 reading can mean a flat, muddy economy.
+- **Weekly H.8 = estimates** that get revised; do not read its YoY impulse to decimal precision.
+- **WGT** is a median from a sample *changing jobs*: not economy-wide average wages; composition can shift.
+- **GDPNow is just one model**: its gap vs market consensus is itself information, not an error.
+- **Data-truth checks**: golden anchors (e.g., `ICSA=203000@2026-08-22`) + sanity range + depth (`min_ts ≥ expected_start`): numbers that are "present" yet wrong still get caught before entering the brief.
 
-### 7.3 Keterbatasan konseptual
+### 7.3 Conceptual limitations
 
-- **Kuartalan vs mingguan**: SLOOS hanya 4 titik setahun; antar-titik, H.8/ADS yang menjaga. Jangan menuntut presisi kuartalan dari data mingguan (dan sebaliknya).
-- **Backtest**: pilar growth di-backtest memakai surrogate panjang **ADS (1960→), CFNAI (1967→), SLOOS** (spesifikasi model §4); GDPNow muda → hanya untuk live-path, dicatat sebagai pengecualian depth.
-- **Non-US tidak setara AS**: PMI Caixin/NBS dan HICP tidak punya kedalaman mesin surprise yang sama dengan AS; perlakukan sebagai state, bukan sinyal presisi.
-- **Leading bukan ramalan**: SLOOS/PMI bisa false-positive (pengetatan yang berhenti sendiri). Sistem sengaja memakai mayoritas-suara + rata-rata-z agar satu suara salah tidak membalikkan regime; state flip baru di ±0,5.
-- **Yang tidak blok ini ukur**: *kualitas* pertumbuhan (utang vs produktivitas) ada di Blok E (fiskal/likuiditas); suhu pasar uang di Blok F. Growth STEADY + stress tinggi adalah kombinasi sah yang harus dibaca bersama.
+- **Quarterly vs weekly**: SLOOS has only 4 data points a year; between points, H.8/`ADS` hold the fort. Do not demand quarterly precision from weekly data (or vice versa).
+- **Backtest**: the growth pillar is backtested using long surrogates **`ADS` (1960→), `CFNAI` (1967→), SLOOS**; GDPNow is young → live-path only, noted as a depth exception.
+- **Non-US is not equal to US**: Caixin/NBS PMIs and HICP lack the same surprise-engine depth as the US; treat as states, not precision signals.
+- **Leading is not forecasting**: SLOOS/PMI can false-positive (tightening that stalls on its own). The system intentionally uses majority-vote + z-averages so one wrong voter does not flip the regime; states only flip at ±0.5.
+- **What this block does NOT measure**: *quality* of growth (debt vs productivity) lives in Block E (fiscal/liquidity); money-market temperature in Block F. Growth STEADY + high stress is a valid combination that must be read together.
 
 ---
 
-*Akhir dokumen Blok D. Rantai angka apa pun di brief bisa ditelusulkan dengan `ΦARK WATCH explore block D`, `ΦARK WATCH explore series FRED:ICSA`, atau `ΦARK WATCH explore signal REGIME_SCORE --trace` (spesifikasi model §8).*
+*End of Block D guide. Any number chain in the brief can be traced with `ΦARK WATCH explore block D`, `ΦARK WATCH explore series FRED:ICSA`, or `ΦARK WATCH explore signal REGIME_SCORE --trace`.*

@@ -15,9 +15,9 @@ Composite US macro compass standardizing policy stance, real yields, underlying 
 
 ## Formula & Specification
 
-```text
-clip(Σ(W_k · z_k) / ΣW_k, −2, +2) · W = {A:20%, B:20%, C:15%, D:15%, E:15%, F:15%} · clip(z_i, ±3σ)
-```
+$$
+clip(\Sigma (W_k \quad \cdot \quad z_k) / \Sigma W_k, -2, +2) \quad \cdot \quad W = {A:20\%, B:20\%, C:15\%, D:15\%, E:15\%, F:15\%} \quad \cdot \quad clip(z_i, ±3\sigma )
+$$
 
 ## Analytical Foundation
 
@@ -31,6 +31,11 @@ Scores above +0.5 favor risk-on exposure; scores below −0.5 call for tighter r
 
 - Ilmanen, Maloney & Ross (2014, AQR / JPM)
 - Ajello et al. (2023, Federal Reserve FCI-G)
+
+## Related Models & Terms
+
+- **Model Specification**: [Master Compass v2 & Dalio Quadrant](/models/master-compass/)
+- **Related Glossary Terms**: [`dalio_quadrant`](/glossary/dalio_quadrant/) · [`pillar_a`](/glossary/pillar_a/) · [`pillar_b`](/glossary/pillar_b/) · [`pillar_c`](/glossary/pillar_c/)
 
 ---
 

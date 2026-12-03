@@ -48,13 +48,6 @@ Seluruh ambang operasional ΦARK WATCH dikelola secara terpusat dan terdokumenta
 | `ecb_high_conviction_days` | `7` | `DAY1_PLACEHOLDER` | Jendela 7 hari menjelang rapat kebijakan ECB untuk memicu alert keyakinan tinggi. | D-006 ESTRWatch |
 | `net_liq_min_abs_b` | `10` | `UNCLASSIFIED` | — | Kalibrasi Sinyal Utama |
 | `gold_ry_div_min_gold_pct` | `0.5` | `UNCLASSIFIED` | — | Kalibrasi Sinyal Utama |
-| `playbook_min_tp_distance_pct` | `0.15` | `UNCLASSIFIED` | — | Kalibrasi Sinyal Utama |
-| `playbook_suppress_resolved_entry` | `true` | `UNCLASSIFIED` | — | Kalibrasi Sinyal Utama |
-| `trigger_watch_enabled` | `true` | `UNCLASSIFIED` | — | Kalibrasi Sinyal Utama |
-| `trigger_watch_notify_setup` | `true` | `UNCLASSIFIED` | — | Kalibrasi Sinyal Utama |
-| `trigger_watch_notify_touch` | `true` | `UNCLASSIFIED` | — | Kalibrasi Sinyal Utama |
-| `trigger_watch_stale_quote_seconds` | `120` | `UNCLASSIFIED` | — | Kalibrasi Sinyal Utama |
-| `trigger_watch_provider_delay_seconds` | `900` | `UNCLASSIFIED` | — | Kalibrasi Sinyal Utama |
 
 ## Ambang Blok Inflasi
 

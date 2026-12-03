@@ -15,9 +15,9 @@ Skor bias arah jangka pendek 1–5 hari kerja (−100 s.d. +100) yang dipisahkan
 
 ## Formula & Spesifikasi
 
-```text
-Fast_Bias_1_5D = round((Σ(impact_i · w_i) / Σw_i) · 100) · ≥ +20 BULLISH_1_5D · ≤ −20 BEARISH_1_5D
-```
+$$
+Fast\_Bias_1\_5D = round((\Sigma (impact_i \quad \cdot \quad w_i) / \Sigma w_i) \quad \cdot \quad 100) \quad \cdot \quad \ge  +20 BULLISH\_1_5D \quad \cdot \quad \le  -20 BEARISH\_1_5D
+$$
 
 ## Landasan Analitik
 
@@ -32,6 +32,11 @@ Memberikan konteks taktis 1–5 hari untuk menyelaraskan timing swing dengan sko
 - Jarociński & Karadi (2020), AEJ: Macroeconomics 12(2)
 - BIS Working Papers No. 1380 (Gold Safe-Haven Conditioning)
 - ΦARK WATCH I-083 PIT Calibration Protocol (D=0 & D+1, HAC, BH-FDR)
+
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Lapis 1B & 2B: Daily Pulse & Shapley R²](/id/models/daily-pulse-shapley/)
+- **Istilah Glosarium Terkait**: [`active_drivers_shapley`](/id/glossary/active_drivers_shapley/) · [`morning_digest`](/id/glossary/morning_digest/)
 
 ---
 

@@ -27,6 +27,11 @@ Dalam riset makro kuantitatif, data basi (silent staleness) lebih berbahaya dari
 
 Jika L4 menunjukkan keterlambatan rilis, verifikasi ulang pilar terkait sebelum mengeksekusi posisi.
 
+## Model & Istilah Terkait
+
+- **Spesifikasi Model**: [Protokol Anti Look-Ahead (Strict PIT)](/id/backtest/protocol/)
+- **Istilah Glosarium Terkait**: [`lineage_l1`](/id/glossary/lineage_l1/) · [`lineage_l2`](/id/glossary/lineage_l2/) · [`lineage_l3`](/id/glossary/lineage_l3/)
+
 ---
 
 [← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
