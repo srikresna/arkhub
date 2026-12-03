@@ -1563,12 +1563,41 @@ export function MacroWorkspace() {
                         : "Bottom-Right = Goldilocks; Top-Right = Reflation; Top-Left = Stagflation; Bottom-Left = Deflation."
                     }
                   >
-                    <div className="h-56 w-full">
+                    <div className="relative h-56 w-full">
+                      <div className="pointer-events-none absolute top-2 left-11 z-10 text-[9px] font-semibold tracking-wider text-rose-400/75 uppercase">
+                        STAGFLATION
+                      </div>
+                      <div className="pointer-events-none absolute top-2 right-5 z-10 text-[9px] font-semibold tracking-wider text-amber-400/75 uppercase">
+                        REFLATION
+                      </div>
+                      <div className="pointer-events-none absolute bottom-7 left-11 z-10 text-[9px] font-semibold tracking-wider text-sky-400/75 uppercase">
+                        DEFLATION
+                      </div>
+                      <div className="pointer-events-none absolute right-5 bottom-7 z-10 text-[9px] font-semibold tracking-wider text-emerald-400/75 uppercase">
+                        GOLDILOCKS
+                      </div>
                       <ResponsiveContainer width="100%" height="100%">
                         <ScatterChart margin={{ left: 4, right: 14, top: 8, bottom: 8 }}>
                           <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                          <XAxis type="number" dataKey="x" name="Growth Z" domain={[-2.5, 2.5]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                          <YAxis type="number" dataKey="y" name="Infl Heat" domain={[-2.5, 2.5]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={34} />
+                          <XAxis
+                            type="number"
+                            dataKey="x"
+                            name="Growth Z"
+                            domain={[-2.5, 2.5]}
+                            ticks={[-2, -1, 0, 1, 2]}
+                            tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                            label={{ value: "Growth Z →", position: "insideBottomRight", offset: -2, fill: "var(--ink-muted)", fontSize: 9 }}
+                          />
+                          <YAxis
+                            type="number"
+                            dataKey="y"
+                            name="Infl Heat"
+                            domain={[-2.5, 2.5]}
+                            ticks={[-2, -1, 0, 1, 2]}
+                            tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                            width={34}
+                            label={{ value: "Infl ↑", position: "insideTopLeft", offset: 4, fill: "var(--ink-muted)", fontSize: 9 }}
+                          />
                           <ReferenceLine x={0} stroke="var(--border-strong)" />
                           <ReferenceLine y={0} stroke="var(--border-strong)" />
                           <Tooltip
@@ -1589,7 +1618,43 @@ export function MacroWorkspace() {
                               )
                             }}
                           />
-                          <Scatter name="12M Trail" data={quadrantPoints} fill="#d4b26a" line={{ stroke: "var(--accent-phi)", strokeWidth: 1.5 }}  isAnimationActive={false}/>
+                          <Scatter
+                            name="12M Trail"
+                            data={quadrantPoints}
+                            fill="#d4b26a"
+                            line={{ stroke: "var(--accent-phi)", strokeWidth: 1.5 }}
+                            isAnimationActive={false}
+                            shape={(props: { cx?: number; cy?: number; index?: number }) => {
+                              const cx = Number(props.cx ?? 0)
+                              const cy = Number(props.cy ?? 0)
+                              const isLatest = Number(props.index ?? -1) === quadrantPoints.length - 1
+                              return (
+                                <g>
+                                  <circle
+                                    cx={cx}
+                                    cy={cy}
+                                    r={isLatest ? 6 : 3.5}
+                                    fill="#d4b26a"
+                                    fillOpacity={isLatest ? 1 : 0.5}
+                                    stroke={isLatest ? "#fff7d6" : "none"}
+                                    strokeWidth={isLatest ? 1.5 : 0}
+                                  />
+                                  {isLatest && (
+                                    <text
+                                      x={cx}
+                                      y={cy - 9}
+                                      textAnchor="middle"
+                                      fill="#fff7d6"
+                                      fontSize={9}
+                                      fontWeight={700}
+                                    >
+                                      NOW
+                                    </text>
+                                  )}
+                                </g>
+                              )
+                            }}
+                          />
                         </ScatterChart>
                       </ResponsiveContainer>
                     </div>

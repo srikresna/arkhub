@@ -44,29 +44,6 @@ export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: 
     }[]
   } | null
 
-  const dailyTimeline = useMemo(() => {
-    const targetSym = activeEntity || rawRows[0]?.entityKey
-    const filtered = targetSym ? rawRows.filter((r) => r.entityKey === targetSym) : rawRows
-    const byDate = new Map<string, { shortVol: number; totalVol: number }>()
-    for (const r of filtered) {
-      const sv = typeof r.payloadJson.short_volume === "number" ? r.payloadJson.short_volume : 0
-      const tv = typeof r.payloadJson.total_volume === "number" ? r.payloadJson.total_volume : 0
-      const slot = byDate.get(r.recordTs) ?? { shortVol: 0, totalVol: 0 }
-      slot.shortVol += sv
-      slot.totalVol += tv
-      byDate.set(r.recordTs, slot)
-    }
-    return Array.from(byDate.entries())
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .slice(-30)
-      .map(([date, v]) => ({
-        date,
-        shortVolK: Math.round(v.shortVol / 1000),
-        longVolK: Math.round(Math.max(0, v.totalVol - v.shortVol) / 1000),
-        shortRatioPct: v.totalVol > 0 ? Number(((v.shortVol / v.totalVol) * 100).toFixed(1)) : 0
-      }))
-  }, [rawRows, activeEntity])
-
   const topRanked = useMemo(() => {
     const src = finraSummary?.rows ?? []
     if (src.length > 0) {
@@ -93,14 +70,38 @@ export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: 
       }))
   }, [finraSummary, rawRows])
 
+  const targetSym = activeEntity || topRanked[0]?.symbol || rawRows[0]?.entityKey
+
+  const dailyTimeline = useMemo(() => {
+    const filtered = targetSym ? rawRows.filter((r) => r.entityKey === targetSym) : rawRows
+    const byDate = new Map<string, { shortVol: number; totalVol: number }>()
+    for (const r of filtered) {
+      const sv = typeof r.payloadJson.short_volume === "number" ? r.payloadJson.short_volume : 0
+      const tv = typeof r.payloadJson.total_volume === "number" ? r.payloadJson.total_volume : 0
+      const slot = byDate.get(r.recordTs) ?? { shortVol: 0, totalVol: 0 }
+      slot.shortVol += sv
+      slot.totalVol += tv
+      byDate.set(r.recordTs, slot)
+    }
+    return Array.from(byDate.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(-30)
+      .map(([date, v]) => ({
+        date,
+        shortVolK: Math.round(v.shortVol / 1000),
+        longVolK: Math.round(Math.max(0, v.totalVol - v.shortVol) / 1000),
+        shortRatioPct: v.totalVol > 0 ? Number(((v.shortVol / v.totalVol) * 100).toFixed(1)) : 0
+      }))
+  }, [rawRows, targetSym])
+
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <div className="lg:col-span-7">
         <FunnelPanel
           title={
             isId
-              ? `Chart 1 · Volume Dark Pool & Rasio Short (${activeEntity || rawRows[0]?.entityKey || "Top"})`
-              : `Chart 1 · Off-Exchange Volume & Short Ratio % (${activeEntity || rawRows[0]?.entityKey || "Top"})`
+              ? `Chart 1 · Volume Dark Pool & Rasio Short (${targetSym || "Top"})`
+              : `Chart 1 · Off-Exchange Volume & Short Ratio % (${targetSym || "Top"})`
           }
           stage="LOCAL"
           glossaryKey="finra_short"
@@ -354,7 +355,7 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
         <FunnelPanel
           title={isId ? "Chart 2 · Breakdown Per Penerbit ETF (30 Hari · $M)" : "Chart 2 · Per-Issuer ETF Breakdown (30d · $M)"}
           stage="RAW"
-          glossaryKey="etf_flows"
+          glossaryKey="etf_issuers_legend"
           beginnerSummary={
             isId
               ? "Menunjukkan penerbit mana yang paling agresif menyerap (mis. BlackRock IBIT, Fidelity FBTC) dan mana yang mengalami penarikan dana (mis. GBTC)."
@@ -655,7 +656,7 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
                 : "Tracks total active USD Open Interest alongside forced long/short liquidation cascades."
             }
           >
-            {liqSeries.length > 0 ? (
+            {liqSeries.some((x) => x.long_liq_k > 0 || x.short_liq_k > 0) ? (
               <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={liqSeries} margin={{ left: 2, right: 10 }}>

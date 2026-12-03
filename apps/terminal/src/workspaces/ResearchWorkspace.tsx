@@ -381,53 +381,6 @@ export function ResearchWorkspace() {
         </CardContent>
       </Card>
 
-      <nav
-        aria-label={isId ? "6 Bab Wiki Riset" : "6 Research Wiki Chapters"}
-        className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6"
-      >
-        {CHAPTERS.map((item) => {
-          const Icon = item.icon
-          const active = chapter === item.id
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setChapter(item.id)}
-              className={cn(
-                "flex cursor-pointer flex-col justify-between gap-1.5 rounded-[6px] border p-3 text-left transition-colors",
-                active
-                  ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)]"
-                  : "border-border bg-card hover:border-[var(--border-strong)] hover:bg-secondary/50"
-              )}
-            >
-              <div className="flex items-center justify-between gap-1">
-                <span
-                  className={cn(
-                    "font-mono-num text-[10px] font-semibold uppercase",
-                    active ? "text-[var(--accent-phi)]" : "text-[var(--ink-muted)]"
-                  )}
-                >
-                  {isId ? `BAB ${item.step}` : `CH ${item.step}`}
-                </span>
-                <Icon
-                  size={15}
-                  weight={active ? "fill" : "regular"}
-                  className={active ? "text-[var(--accent-phi)]" : "text-[var(--ink-muted)]"}
-                />
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-foreground">
-                  {isId ? item.titleId : item.titleEn}
-                </div>
-                <div className="mt-0.5 text-[10px] leading-snug text-[var(--ink-muted)]">
-                  {isId ? item.subtitleId : item.subtitleEn}
-                </div>
-              </div>
-            </button>
-          )
-        })}
-      </nav>
-
       <div className="sticky top-12 z-20 -mx-1 border-y border-border/80 bg-background/95 px-1 py-1.5 backdrop-blur-sm">
         <div
           role="tablist"
@@ -443,6 +396,7 @@ export function ResearchWorkspace() {
                 type="button"
                 role="tab"
                 aria-selected={active}
+                title={isId ? item.subtitleId : item.subtitleEn}
                 onClick={() => setChapter(item.id)}
                 className={cn(
                   "font-mono-num inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors",

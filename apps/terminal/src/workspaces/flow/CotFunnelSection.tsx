@@ -28,6 +28,7 @@ export const COT_CONTRACT_LABELS: Record<string, string> = {
   "067651": "WTI Crude Oil (CL)",
   "076651": "Platinum (PL)",
   "084691": "Silver (SI)",
+  "085691": "Copper COMEX Legacy (HG)",
   "085692": "Copper (HG)",
   "088691": "Gold (GC)",
   "096742": "British Pound (6B)",
@@ -98,6 +99,20 @@ const COT_CATEGORY_META: Record<
     meaningId: "Bank dealer OTC/ETF (faktor X bila bergeser tajam saat MM diam).",
     meaningEn: "OTC/ETF swap dealers (X-factor when shifting while funds sit flat)."
   },
+  noncomm: {
+    label: "Non-Commercial / Speculators (Legacy)",
+    glossary: "cot_managed_money",
+    bucket: "SPEC",
+    meaningId: "Dana spekulatif & CTA besar dalam format laporan CFTC Legacy.",
+    meaningEn: "Large speculative funds and CTAs in CFTC Legacy report format."
+  },
+  comm: {
+    label: "Commercial Hedgers (Legacy)",
+    glossary: "cot_producer_commercial",
+    bucket: "COMM",
+    meaningId: "Hedger komersial / produsen dalam format laporan CFTC Legacy.",
+    meaningEn: "Commercial hedgers and producers in CFTC Legacy report format."
+  },
   other: {
     label: "Other Reportables",
     bucket: "OTHER",
@@ -147,7 +162,7 @@ export function CotFunnelSection({
 
   const targetEntity = activeEntity || rawRows[0]?.entityKey || ""
 
-  const { latestAnatomy, historySeries, zScoreSeries, isFinancial, latestDate } = useMemo(() => {
+  const { latestAnatomy, historySeries, zScoreSeries, isFinancial, isLegacy, latestDate } = useMemo(() => {
     const entityRows = rawRows.filter((r) => r.entityKey === targetEntity)
     if (entityRows.length === 0) {
       return {
@@ -155,6 +170,7 @@ export function CotFunnelSection({
         historySeries: [],
         zScoreSeries: [],
         isFinancial: false,
+        isLegacy: false,
         latestDate: ""
       }
     }
@@ -167,6 +183,7 @@ export function CotFunnelSection({
     const usable = filtered.length > 0 ? filtered : entityRows
     const sampleRt = String(usable[0]?.payloadJson.report_type ?? "")
     const financial = sampleRt.startsWith("tff")
+    const legacy = sampleRt.startsWith("legacy")
 
     const byDate = new Map<string, WatchDomainRawRow[]>()
     for (const row of usable) {
@@ -254,7 +271,7 @@ export function CotFunnelSection({
     })
 
     const primarySpecSeries = hist.map((h) => (financial ? h.levPctOi : h.mmPctOi) ?? h.specPctOi)
-    const secondarySeries = hist.map((h) => (financial ? h.amPctOi : h.prodPctOi))
+    const secondarySeries = hist.map((h) => (financial ? h.amPctOi : legacy ? h.commPctOi : h.prodPctOi))
     const zSpec = rollingZ(primarySpecSeries, 52)
     const zSecond = rollingZ(secondarySeries, 52)
     const zRows = hist.map((h, i) => ({
@@ -268,6 +285,7 @@ export function CotFunnelSection({
       historySeries: hist,
       zScoreSeries: zRows,
       isFinancial: financial,
+      isLegacy: legacy,
       latestDate: newestDate
     }
   }, [rawRows, targetEntity, cotScope, isId])
@@ -382,10 +400,14 @@ export function CotFunnelSection({
               isId
                 ? isFinancial
                   ? "Chart 1 · Tren Historis Net % OI: Asset Manager vs Leveraged Funds vs Dealer"
-                  : "Chart 1 · Tren Historis Net % OI: Managed Money vs Producer vs Swap Dealer"
+                  : isLegacy
+                    ? "Chart 1 · Tren Historis Net % OI: Non-Commercial vs Commercial (Legacy)"
+                    : "Chart 1 · Tren Historis Net % OI: Managed Money vs Producer vs Swap Dealer"
                 : isFinancial
                   ? "Chart 1 · Historical Net % OI: Asset Manager vs Leveraged Funds vs Dealer"
-                  : "Chart 1 · Historical Net % OI: Managed Money vs Producer vs Swap Dealer"
+                  : isLegacy
+                    ? "Chart 1 · Historical Net % OI: Non-Commercial vs Commercial (Legacy)"
+                    : "Chart 1 · Historical Net % OI: Managed Money vs Producer vs Swap Dealer"
             }
             stage="LOCAL"
             glossaryKey={isFinancial ? "cot_asset_manager" : "cot_managed_money"}
@@ -411,6 +433,11 @@ export function CotFunnelSection({
                         <Line type="monotone" dataKey="amPctOi" name="Asset Manager (%OI)" stroke="#34d399" strokeWidth={2} dot={false}  isAnimationActive={false}/>
                         <Line type="monotone" dataKey="levPctOi" name="Leveraged Funds (%OI)" stroke="#d4b26a" strokeWidth={2} dot={false}  isAnimationActive={false}/>
                         <Line type="monotone" dataKey="commPctOi" name="Dealer / Comm (%OI)" stroke="#60a5fa" strokeWidth={1.5} strokeDasharray="4 2" dot={false}  isAnimationActive={false}/>
+                      </>
+                    ) : isLegacy ? (
+                      <>
+                        <Line type="monotone" dataKey="specPctOi" name="Non-Commercial (%OI)" stroke="#34d399" strokeWidth={2} dot={false} isAnimationActive={false} />
+                        <Line type="monotone" dataKey="commPctOi" name="Commercial (%OI)" stroke="#f87171" strokeWidth={2} dot={false} isAnimationActive={false} />
                       </>
                     ) : (
                       <>
