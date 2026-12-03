@@ -15,6 +15,7 @@ import { watchApi, type AssetImpactItem } from "@/lib/api"
 import { formatPrice, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { MorningDigestStrip } from "@/components/MorningDigestStrip"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -233,6 +234,18 @@ export function ImpactWorkspace() {
 
   return (
     <div className="space-y-4">
+      <MorningDigestStrip
+        digest={impactQuery.data?.morningDigest ?? null}
+        isId={isId}
+        activeSymbol={selectedAsset?.symbol}
+        onSelectAsset={(sym) => {
+          setGroupFilter("ALL")
+          setActiveSymbol(sym)
+        }}
+        openGlossary={openGlossary}
+        defaultOpen
+      />
+
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         <Card className="p-3 transition-colors hover:border-[var(--accent-phi)]">
           <div className="flex items-center justify-between gap-1">

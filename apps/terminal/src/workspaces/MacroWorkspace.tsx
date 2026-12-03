@@ -34,6 +34,7 @@ import { watchApi } from "@/lib/api"
 import { formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { MorningDigestStrip } from "@/components/MorningDigestStrip"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -316,7 +317,7 @@ function buildMatchedDiffPoints(
 }
 
 export function MacroWorkspace() {
-  const { locale, setWorkspace, openGlossary, openPillarProvenance, openSeriesProvenance } = useTerminal()
+  const { locale, activeSymbol, setActiveSymbol, setWorkspace, openGlossary, openPillarProvenance, openSeriesProvenance } = useTerminal()
   const [chapter, setChapter] = useState<MacroChapterId>("verdict")
   const [blockFilter, setBlockFilter] = useState<string>("ALL")
   const [statusFilter, setStatusFilter] = useState<"ALL" | "FRESH" | "STALE" | "EMPTY">("ALL")
@@ -860,6 +861,18 @@ export function MacroWorkspace() {
 
   return (
     <div className="space-y-4">
+      <MorningDigestStrip
+        digest={macroQuery.data?.morningDigest ?? null}
+        isId={isId}
+        activeSymbol={activeSymbol}
+        onSelectAsset={(sym) => {
+          setActiveSymbol(sym)
+          setWorkspace("IMPACT")
+        }}
+        openGlossary={openGlossary}
+        defaultOpen
+      />
+
       <Card className="p-3">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div>

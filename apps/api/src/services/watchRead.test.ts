@@ -38,7 +38,8 @@ describe("beginner glossary catalog", () => {
       "hy_credit_oas",
       "acm_term_premium",
       "r_star",
-      "cmdi_distress"
+      "cmdi_distress",
+      "morning_digest"
     ]
     for (const key of requiredKeys) {
       const entry = WATCH_GLOSSARY[key]

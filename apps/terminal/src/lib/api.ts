@@ -195,6 +195,85 @@ export interface AssetImpactPayload {
   readonly assets: readonly AssetImpactItem[]
 }
 
+export interface MorningDigestMaterialChange {
+  readonly id: string
+  readonly severity: "HIGH" | "MEDIUM" | "INFO" | string
+  readonly title_id: string
+  readonly title_en: string
+  readonly detail_id: string
+  readonly detail_en: string
+  readonly metric: string
+  readonly as_of: string | null
+}
+
+export interface MorningDigestAssetItem {
+  readonly symbol: string
+  readonly name: string
+  readonly group: string
+  readonly direction: string
+  readonly score_20d: number
+  readonly score_1_5d: number
+  readonly combined_conviction: number
+  readonly top_driver_label: string | null
+  readonly top_driver_share_pct: number | null
+  readonly top_fast_trigger: string | null
+}
+
+export interface MorningDigestCalendarEvent {
+  readonly event_uid: string
+  readonly name: string
+  readonly country: string
+  readonly importance: "HIGH" | "MEDIUM" | "LOW" | string | null
+  readonly time_wib: string
+  readonly date_wib: string
+  readonly ts_utc: string
+  readonly consensus: number | null
+  readonly previous: number | null
+  readonly actual: number | null
+  readonly is_curated: boolean
+}
+
+export interface MorningDigestAuctionItem {
+  readonly auction_date: string | null
+  readonly issue_date: string | null
+  readonly cusip: string | null
+  readonly security_type: string | null
+  readonly security_term: string | null
+  readonly offering_amt_b: number | null
+  readonly bid_to_cover: number | null
+}
+
+export interface MorningDigestPayload {
+  readonly ok: boolean
+  readonly built_at_utc: string
+  readonly as_of_wib: string
+  readonly date_wib: string
+  readonly headline_id: string
+  readonly headline_en: string
+  readonly summary: {
+    readonly material_changes_count: number
+    readonly high_severity_count: number
+    readonly aligned_count: number
+    readonly divergent_count: number
+    readonly today_events_count: number
+    readonly upcoming_auctions_count: number
+    readonly upcoming_auctions_total_b: number | null
+    readonly dalio_quadrant: string | null
+    readonly daily_liquidity_status: string | null
+    readonly jk_regime: string | null
+  }
+  readonly material_changes: readonly MorningDigestMaterialChange[]
+  readonly aligned_assets: readonly MorningDigestAssetItem[]
+  readonly divergent_assets: readonly MorningDigestAssetItem[]
+  readonly today_events_wib: {
+    readonly window_start_utc: string
+    readonly window_end_utc: string
+    readonly events: readonly MorningDigestCalendarEvent[]
+    readonly upcoming_auctions: readonly MorningDigestAuctionItem[]
+    readonly upcoming_auctions_total_b: number | null
+  }
+}
+
 export interface WatchBootstrapResponse {
   readonly preferences: WatchUserPreferencesDto
   readonly regime: Record<string, unknown> | null
@@ -203,6 +282,8 @@ export interface WatchBootstrapResponse {
   readonly sentimentRadars: Record<string, unknown> | null
   readonly impact: AssetImpactPayload | null
   readonly impactAsOfUtc: string | null
+  readonly morningDigest?: MorningDigestPayload | null
+  readonly morningDigestAsOfUtc?: string | null
   readonly syncStates: readonly WatchSyncRow[]
   readonly glossary: Readonly<Record<string, WatchGlossaryEntry>>
 }
@@ -212,6 +293,7 @@ export interface WatchImpactResponse {
   readonly asOfUtc: string | null
   readonly regime: Record<string, unknown> | null
   readonly sentimentRadars: Record<string, unknown> | null
+  readonly morningDigest?: MorningDigestPayload | null
 }
 
 export interface WatchSeriesMetaRow {
@@ -251,6 +333,7 @@ export interface WatchMacroResponse {
   readonly deepBundles?: Record<string, unknown> | null
   readonly seriesBundles?: Readonly<Record<string, WatchSeriesBundleEntry>>
   readonly calendar: Record<string, unknown> | null
+  readonly morningDigest?: MorningDigestPayload | null
   readonly pillarLineage: Readonly<Record<string, Record<string, unknown> | null>>
   readonly seriesMeta: readonly WatchSeriesMetaRow[]
   readonly raw: {

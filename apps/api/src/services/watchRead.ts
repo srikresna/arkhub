@@ -116,7 +116,15 @@ export function getWatchBootstrap(userId: string) {
             db
               .select()
               .from(watchSnapshots)
-              .where(inArray(watchSnapshots.key, ["regime", "system:status", "sentiment:radars", "assets:impact"])),
+              .where(
+                inArray(watchSnapshots.key, [
+                  "regime",
+                  "system:status",
+                  "sentiment:radars",
+                  "assets:impact",
+                  "macro:morning_digest"
+                ])
+              ),
           "bootstrapWatchSnapshots"
         ),
         dbService.query(
@@ -135,6 +143,8 @@ export function getWatchBootstrap(userId: string) {
       sentimentRadars: byKey["sentiment:radars"]?.payloadJson ?? null,
       impact: byKey["assets:impact"]?.payloadJson ?? null,
       impactAsOfUtc: byKey["assets:impact"]?.asOfUtc ?? null,
+      morningDigest: byKey["macro:morning_digest"]?.payloadJson ?? null,
+      morningDigestAsOfUtc: byKey["macro:morning_digest"]?.asOfUtc ?? null,
       syncStates,
       glossary: WATCH_GLOSSARY
     }
@@ -149,7 +159,14 @@ export function getWatchImpact() {
         db
           .select()
           .from(watchSnapshots)
-          .where(inArray(watchSnapshots.key, ["assets:impact", "regime", "sentiment:radars"])),
+          .where(
+            inArray(watchSnapshots.key, [
+              "assets:impact",
+              "regime",
+              "sentiment:radars",
+              "macro:morning_digest"
+            ])
+          ),
       "impactSnapshots"
     )
     const byKey = Object.fromEntries(snaps.map((s) => [s.key, s]))
@@ -157,7 +174,8 @@ export function getWatchImpact() {
       impact: byKey["assets:impact"]?.payloadJson ?? null,
       asOfUtc: byKey["assets:impact"]?.asOfUtc ?? byKey["regime"]?.asOfUtc ?? null,
       regime: byKey["regime"]?.payloadJson ?? null,
-      sentimentRadars: byKey["sentiment:radars"]?.payloadJson ?? null
+      sentimentRadars: byKey["sentiment:radars"]?.payloadJson ?? null,
+      morningDigest: byKey["macro:morning_digest"]?.payloadJson ?? null
     }
   }).pipe(Effect.withSpan("watch.getImpact"))
 }
@@ -334,6 +352,7 @@ export function getWatchMacro() {
       "fedwatch",
       "macro:deep_bundles",
       "macro:daily_pulse",
+      "macro:morning_digest",
       "calendar:upcoming",
       "lineage:pillar:A",
       "lineage:pillar:B",
@@ -489,6 +508,7 @@ export function getWatchMacro() {
       deepBundles: mergedDeep,
       seriesBundles,
       calendar: byKey["calendar:upcoming"]?.payloadJson ?? null,
+      morningDigest: byKey["macro:morning_digest"]?.payloadJson ?? null,
       pillarLineage,
       seriesMeta: metaRows,
       raw: {
