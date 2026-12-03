@@ -1,37 +1,37 @@
 ---
-title: "Pipa Pasar Uang AS (Money-Market Funding Spreads)"
-description: "Memantau gesekan likuiditas harian di jantung sistem keuangan AS melalui spread antar suku bunga overnight (SOFR−IORB, EFFR−SOFR, OBFR−EFFR, TGCR−BGCR), saldo Commercial Paper (COMPOUT), suku bunga plafon Discount Window (Primary Credit Rate DPCREDIT), dan penggunaan NY Fed Standing Repo Facility (SRF)."
+title: "US Money-Market Plumbing & Funding Spreads"
+description: "Monitors overnight liquidity friction at the core of the US financial system via reference-rate spreads (SOFR−IORB, EFFR−SOFR, OBFR−EFFR, TGCR−BGCR), Commercial Paper outstanding, Discount Window Primary Credit Rate (DPCREDIT ceiling), and NY Fed Standing Repo Facility (SRF) take-up."
 sidebar:
   label: "money_market_plumbing"
 ---
 
-- **Kunci Glosarium**: `money_market_plumbing`
+- **Glossary Key**: `money_market_plumbing`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Memantau gesekan likuiditas harian di jantung sistem keuangan AS melalui spread antar suku bunga overnight (SOFR−IORB, EFFR−SOFR, OBFR−EFFR, TGCR−BGCR), saldo Commercial Paper (COMPOUT), suku bunga plafon Discount Window (Primary Credit Rate DPCREDIT), dan penggunaan NY Fed Standing Repo Facility (SRF).
+Monitors overnight liquidity friction at the core of the US financial system via reference-rate spreads (SOFR−IORB, EFFR−SOFR, OBFR−EFFR, TGCR−BGCR), Commercial Paper outstanding, Discount Window Primary Credit Rate (DPCREDIT ceiling), and NY Fed Standing Repo Facility (SRF) take-up.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Stress Signal: SOFR − IORB ≥ +10 bp · SOFR mendekati plafon DPCREDIT (≥ −10 bp) · atau SRF Take-Up ≥ $5B
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Saat cadangan perbankan bergerak dari zona melimpah (abundant) menuju cukup/langka (ample/scarce), suku bunga repo berjaminan (SOFR) naik melampaui bunga cadangan The Fed (IORB), mendekati suku bunga plafon Discount Window (DPCREDIT), dan penggunaan Standing Repo Facility (SRF) melonjak (pola stres repo September 2019). Pemantauan pipa ini memberi peringatan dini sebelum The Fed memperlambat atau menghentikan QT.
+As reserves transition from abundant to scarce, secured repo rates (SOFR) climb above IORB toward the Discount Window Primary Credit Rate ceiling (DPCREDIT), collateral spreads widen, and SRF take-up spikes (as in September 2019), warning of funding stress before QT pauses.
 
-## Dampak Pasar
+## Market Impact
 
-Pelebaran mendadak SOFR−IORB atau lonjakan penggunaan SRF memicu pengurangan leverage mendadak (de-leveraging) pada ekuitas dan kripto.
+Sudden SOFR−IORB spikes or SRF take-up surges trigger rapid cross-asset de-leveraging.
 
-## Referensi
+## References
 
 - NY Fed Reference Rate Distributions & Repo Market Analytics
 - Lopez-Salido & Vissing-Jorgensen (2023, Federal Reserve Board)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

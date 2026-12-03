@@ -1,0 +1,25 @@
+---
+title: "ΦARK RESEARCH"
+description: "Dokumentasi kuantitatif Glass-Box EOD-first, formula model aktif, bukti backtest point-in-time (1973–2026), dan glosarium institusional lengkap untuk ΦARK WATCH."
+template: splash
+hero:
+  tagline: "Dokumentasi kuantitatif Glass-Box EOD-first, formula model aktif, bukti backtest point-in-time (1973–2026), dan glosarium institusional lengkap untuk ΦARK WATCH."
+  actions:
+    - text: "Baca Filosofi Glass-Box"
+      link: "/id/start-here/glass-box/"
+      icon: right-arrow
+    - text: "Buka Terminal ΦARK WATCH"
+      link: "https://watch.srikresna.tech"
+      variant: minimal
+      icon: external
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components"
+
+<CardGrid>
+  <LinkCard title="1. Mulai Dari Sini (Umum)" description="Filosofi Glass-Box, pemisahan Lapis 1 & Lapis 2, batas probabilistik sistem, dan panduan belajar makro dari nol (Blok A–I)." href="/id/start-here/glass-box/" />
+  <LinkCard title="2. Model & Formula Aktif" description="Kompas Utama v2 (Pilar A–F), Kuadran Dalio v2, Matriks 14 Aset IMPACT beserta changelog I-075/RQ-01a/RQ-04, Lapis 1B Daily Pulse, dan Lapis 2B Exact Shapley R²." href="/id/models/master-compass/" />
+  <LinkCard title="3. Bukti Empiris & Backtest PIT" description="Rentang 1973-01-01 s.d. 2026-12-01 (13,535 hari bursa), 52,835 observasi first-print ALFRED, Newey-West HAC, block bootstrap, BH-FDR, dan studi RQ-01a hingga RQ-05." href="/id/backtest/results/" />
+  <LinkCard title="4. Glosarium Lengkap (62 Istilah)" description="Disinkronkan langsung dari @phark/shared dengan tautan langsung per istilah untuk seluruh metrik, pilar, aliran institusional, dan audit lineage." href="/id/glossary/" />
+  <LinkCard title="5. Tata Kelola & Katalog Data" description="Keputusan aktif (I-*/D-*), arsip superseded, hierarki sumber Tier 0–2, jeda publikasi (PUBLICATION_LAG_DAYS), jebakan data, dan antrean riset terbuka." href="/id/governance/decisions/" />
+</CardGrid>

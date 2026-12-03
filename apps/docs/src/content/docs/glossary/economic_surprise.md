@@ -1,36 +1,36 @@
 ---
-title: "Economic Surprise Index (ESI) & Distribusi Sigma (σ)"
-description: "Indeks kejutan data ekonomi AS yang menggabungkan selisih angka aktual vs konsensus ekonom lintas indikator makro yang dinormalisasi terhadap deviasi standar historis 5-tahun (σ) dengan peluruhan eksponensial 90 hari."
+title: "Economic Surprise Index (ESI) & Calibrated Sigma (σ)"
+description: "US macro surprise momentum index aggregating standardized (actual − consensus)/σ releases across indicators with a 90-day exponential decay half-life."
 sidebar:
   label: "economic_surprise"
 ---
 
-- **Kunci Glosarium**: `economic_surprise`
+- **Glossary Key**: `economic_surprise`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Indeks kejutan data ekonomi AS yang menggabungkan selisih angka aktual vs konsensus ekonom lintas indikator makro yang dinormalisasi terhadap deviasi standar historis 5-tahun (σ) dengan peluruhan eksponensial 90 hari.
+US macro surprise momentum index aggregating standardized (actual − consensus)/σ releases across indicators with a 90-day exponential decay half-life.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 z_i = (Actual_i − Consensus_i) / σ_5y(winsor 4×MAD) · ESI_t = Σ z_i·e^(−Δt/90d) / Σ e^(−Δt/90d)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Pasar finansial bersifat forward-looking sehingga konsensus sudah tercermin dalam harga sebelum rilis. Riset Chiara Scotti (2016, Journal of Monetary Economics) membuktikan bahwa kejutan terstandarisasi (surprise z-score) menggerakkan yield 2Y, Dolar AS, dan indeks saham jauh lebih kuat daripada level absolut indikator makro itu sendiri. Penyaringan outlier berbasis 4×MAD menjaga σ tidak rusak oleh anomali ekstrem seperti COVID-2020.
+Because asset prices already discount consensus forecasts, Chiara Scotti (2016, JME) showed standardized macro surprises drive 2Y yields, FX, and equities far more than raw levels. Winsorizing at 4×MAD prevents COVID-era outliers from distorting σ.
 
-## Dampak Pasar
+## Market Impact
 
-ESI positif kuat (> +0.40σ) mendorong repricing hawkish pada yield 2Y & penguatan USD/aset siklikal; ESI negatif (< −0.40σ) mendorong ekspektasi pemangkasan bunga & pelemahan USD.
+Strong positive ESI (> +0.40σ) lifts 2Y yields, USD, and cyclicals; negative ESI (< −0.40σ) fuels dovish repricing and USD softness.
 
-## Referensi
+## References
 
 - Scotti (2016, Journal of Monetary Economics — Surprise and Uncertainty Indexes)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

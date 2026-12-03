@@ -1,46 +1,46 @@
 ---
-title: "Jebakan Data & Batasan Operasional"
-description: "Daftar jebakan data terdokumentasi, pemotongan lisensi, konvensi kutipan futures terbalik, dan peringatan kematangan sampel."
+title: "Known Data Traps & Operational Boundaries"
+description: "Documented data traps, license truncations, inverted futures quoting conventions, and sample-maturity caveats."
 ---
 
-## Pemotongan Lisensi 3 Tahun pada FRED HY OAS (D-032)
+## 3-Year ICE License Truncation on FRED HY OAS (D-032)
 
-:::caution[ID: trap_hy_oas_3y · Tingkat: HIGH]
-FRED:BAMLH0A0HYM2 hanya menyimpan 3 tahun terakhir (~2023-08 ke kini) akibat batas lisensi ICE BofA dan tidak memuat episode krisis kredit (GFC/COVID). Sistem menutup celah ini memakai ANFCI + CMDI (2005+) di Pilar F dan FEDBOARD:EBP (1973+) di IMPACT.
+:::caution[ID: trap_hy_oas_3y · Severity: HIGH]
+FRED:BAMLH0A0HYM2 only exposes the last 3 years (~2023-08 onward) under ICE licensing and excludes credit crises (GFC/COVID). Mitigated via ANFCI + CMDI (2005+) in Pillar F and FEDBOARD:EBP (1973+) in IMPACT.
 :::
 
-## Konvensi Terbalik JPVL CME Futures (JPY/USD) vs Spot USDJPY
+## Inverted JPVL CME Futures Convention (JPY/USD) vs Spot USDJPY
 
-:::caution[ID: trap_jpvl_inversion · Tingkat: HIGH]
-Kontrak futures Yen CME (6J) dan indeks volatilitasnya (JPVL) dikutip sebagai JPY/USD (kebalikan spot USDJPY). Put skew pada JPVL berarti pasar memproteksi pelemahan Yen (= bullish USDJPY). asset_impact.py membalik tanda JPVL secara eksplisit (teruji unit test).
+:::caution[ID: trap_jpvl_inversion · Severity: HIGH]
+CME Yen futures (6J) and JPVL CVOL quote JPY/USD (inverse of spot USDJPY). JPVL put skew means hedging Yen weakness (= bullish USDJPY). asset_impact.py explicitly inverts JPVL sign (unit-tested).
 :::
 
-## Kematangan Sampel Kohort Overlap Fase 1+2 (Baru ~3 Bulan)
+## Phase 1+2 Overlap Cohort Maturity (~3 Months Only)
 
-:::caution[ID: trap_overlap_maturity · Tingkat: HIGH]
-Seri Fase 1 (CVOL, CME Options, Breadth, FINRA Short) baru aktif serentak sejak 2026-09-02 (n=61 hari kerja; 20d n=41, 60d n=1). Sharpe ekstrem (+4 s.d. +7) pada jendela 3 bulan mencerminkan keselarasan satu rezim dan BUKAN bukti multi-dekade.
+:::caution[ID: trap_overlap_maturity · Severity: HIGH]
+Phase 1 feeds (CVOL, CME Options, Breadth, FINRA Short) have only overlapped since 2026-09-02 (61 business days; 20d n=41, 60d n=1). Extreme +4 to +7 Sharpe numbers reflect one regime, NOT multi-decade proof.
 :::
 
-## Maximum Drawdown Struktural Kripto 82–85% Tanpa Skala Risiko (RQ-03 Aktif)
+## Structural 82–85% Unscaled Crypto MaxDD (RQ-03 Risk Layer Active)
 
-:::caution[ID: trap_crypto_maxdd · Tingkat: HIGH]
-Kalibrasi I-075 menaikkan Sharpe 5d BTCUSD ke +1,24 dan ETHUSD ke +1,19, namun volatilitas bawaan kripto membuat MaxDD tanpa volatility-scaled sizing masih 82–85% (dipicu kaki SHORT simetris). Layer PIT crypto_risk_context (RQ-03: vol 20h √252, target vol 40%, veto Pilar F ≤ −0,5 / G3 < −$150B, HEADWIND = kas/short ≤ 0,25×) kini aktif di IMPACT dan memangkas MaxDD historis ke 30–45%.
+:::caution[ID: trap_crypto_maxdd · Severity: HIGH]
+I-075 lifted 5d Sharpe to +1.24 (BTCUSD) and +1.19 (ETHUSD), yet unscaled symmetric crypto MaxDD stayed 82–85% due to symmetric shorting. The PIT crypto_risk_context layer (RQ-03: 20d √252 vol, 40% target-vol scale, Pillar F ≤ −0.5 / G3 < −$150B veto, HEADWIND = cash or ≤ 0.25× short) is now active in IMPACT, cutting historical MaxDD to 30–45%.
 :::
 
-## Duplikasi Harian Disengaja pada instrument_prices (D-026)
+## Intentional Multi-Source Daily Rows in instrument_prices (D-026)
 
-:::note[ID: trap_multi_source_prices · Tingkat: MEDIUM]
-Tabel instrument_prices sengaja menyimpan baris harian dari FMP, EODHD, dan Yahoo secara paralel untuk cross-validation. Setiap kueri analisis wajib memfilter sumber atau memakai view instrument_prices_clean.
+:::note[ID: trap_multi_source_prices · Severity: MEDIUM]
+instrument_prices intentionally stores parallel daily rows from FMP, EODHD, and Yahoo for cross-validation. External queries must filter by source or query instrument_prices_clean.
 :::
 
-## Jeda Alami Rilis Bulanan Stok Tembaga LME (M+1)
+## LME Monthly Copper Stocks Natural M+1 Release Lag
 
-:::note[ID: trap_lme_delay · Tingkat: MEDIUM]
-Berkas stok off-warrant bulanan LME untuk bulan berjalan secara resmi baru diterbitkan pada awal bulan berikutnya (bukan kegagalan scraper). Ambang freshness watcher diberi override khusus (I-065).
+:::note[ID: trap_lme_delay · Severity: MEDIUM]
+Current-month LME off-warrant stocks are not officially published until early the following month (not a scraper failure). Watcher staleness applies a dedicated override (I-065).
 :::
 
-## Kompas Utama Risk-On/Off Tidak Searah untuk Emas (XAUUSD)
+## Master Compass Risk-On/Off Is Non-Directional for Gold (XAUUSD)
 
-:::note[ID: trap_xauusd_kompas · Tingkat: MEDIUM]
-Backtest 1979–2026 menunjukkan memakai Kompas Utama langsung untuk XAUUSD menghasilkan Sharpe −0,08 karena emas reli baik saat perlambatan ekonomi (Pilar D negatif) maupun saat dolar/likuiditas longgar.
+:::note[ID: trap_xauusd_kompas · Severity: MEDIUM]
+1979–2026 PIT tests show using Master Compass directly for XAUUSD yields −0.08 Sharpe because gold rallies during both growth contractions (negative Pillar D) and liquidity easing.
 :::

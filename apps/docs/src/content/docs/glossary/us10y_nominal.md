@@ -1,37 +1,37 @@
 ---
 title: "US 10Y Nominal Treasury Yield (FRED:DGS10)"
-description: "Imbal hasil nominal obligasi pemerintah AS jatuh tempo konstan 10 tahun (Constant Maturity Treasury / H.15) yang dipublikasikan US Treasury dan didistribusikan harian via FRED."
+description: "Daily 10-year US Constant Maturity Treasury nominal yield published by the US Treasury / Federal Reserve H.15 and ingested via FRED:DGS10."
 sidebar:
   label: "us10y_nominal"
 ---
 
-- **Kunci Glosarium**: `us10y_nominal`
+- **Glossary Key**: `us10y_nominal`
 - **Domain**: `macro`
-- **Tahap Lapis**: `raw`
+- **Layer Stage**: `raw`
 
-## Definisi
+## Definition
 
-Imbal hasil nominal obligasi pemerintah AS jatuh tempo konstan 10 tahun (Constant Maturity Treasury / H.15) yang dipublikasikan US Treasury dan didistribusikan harian via FRED.
+Daily 10-year US Constant Maturity Treasury nominal yield published by the US Treasury / Federal Reserve H.15 and ingested via FRED:DGS10.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 DGS10 = Expected_Short_Rate_10Y + ACMTP10 ≈ DFII10 + T10YIE
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Tenor 10Y menjadi patokan global karena merupakan jangkar penetapan harga KPR 30-tahun AS, obligasi korporasi investment-grade, serta tingkat diskonto arus kas (DCF) indeks S&P 500 dan Nasdaq. Namun 10Y TIDAK pernah dipakai sendirian di sistem ini: Pilar A memakai 2Y (DGS2) dan spread 10Y−3M (T10Y3M), Pilar B memakai 10Y Real Yield (DFII10) dan ACM 10Y Term Premium, sementara spektrum lengkap 1.5M, 3M, 2Y, 7Y, 10Y, 20Y, dan 30Y ditampilkan penuh agar bentuk kurva utuh selalu terbaca.
+The 10Y Treasury anchors US 30-year mortgages, corporate bond pricing, and global DCF equity discount rates. Importantly, this terminal never relies solely on 10Y: Pillar A tracks 2Y repricing and 10Y−3M slope, Pillar B decomposes 10Y into TIPS real yield and ACM term premium, and the full 1.5M–30Y curve is exposed across panels.
 
-## Dampak Pasar
+## Market Impact
 
-Lonjakan cepat DGS10 (> +30 bp dalam beberapa pekan) menekan valuasi ekuitas growth dan mengangkat Dolar AS; penurunan teratur saat pertumbuhan stabil mendukung ekuitas dan emas.
+Rapid DGS10 spikes (> +30 bp over weeks) compress equity multiples and lift USD; orderly declines amid stable growth support equities and gold.
 
-## Referensi
+## References
 
 - Federal Reserve Statistical Release H.15 — Selected Interest Rates
 - US Department of the Treasury Daily Par Yield Curve Methodology
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

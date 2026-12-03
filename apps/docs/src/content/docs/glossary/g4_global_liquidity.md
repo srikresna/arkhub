@@ -1,37 +1,37 @@
 ---
-title: "Likuiditas Bank Sentral Global dalam USD (Fed + ECB + BoJ)"
-description: "Agregat total neraca bank sentral utama dunia (The Fed, European Central Bank, dan Bank of Japan) yang seluruhnya dikonversi ke Dolar AS harian menggunakan kurs spot resmi H.10 (DEXUSEU & DEXJPUS), diukur momentum 13-mingguannya."
+title: "Global Central Bank Liquidity in USD (Fed + ECB + BoJ)"
+description: "USD-normalized aggregate balance sheet of major central banks (Fed, ECB, and Bank of Japan) converted via official H.10 FX rates (DEXUSEU, DEXJPUS), tracked via its 13-week dollar impulse."
 sidebar:
   label: "g4_global_liquidity"
 ---
 
-- **Kunci Glosarium**: `g4_global_liquidity`
+- **Glossary Key**: `g4_global_liquidity`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Agregat total neraca bank sentral utama dunia (The Fed, European Central Bank, dan Bank of Japan) yang seluruhnya dikonversi ke Dolar AS harian menggunakan kurs spot resmi H.10 (DEXUSEU & DEXJPUS), diukur momentum 13-mingguannya.
+USD-normalized aggregate balance sheet of major central banks (Fed, ECB, and Bank of Japan) converted via official H.10 FX rates (DEXUSEU, DEXJPUS), tracked via its 13-week dollar impulse.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Global_Liq_USD($B) = WALCL/1000 + (ECBASSETSW × DEXUSEU)/1000 + (JPNASSETS × 100 / DEXJPUS)/1000
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Pasar modal modern terhubung secara global: arus modal lintas negara tidak hanya merespons neraca The Fed, tetapi juga ekspansi/kontraksi neraca ECB & BoJ serta efek translasi kurs Dolar AS (saat EUR/JPY melemah tajam, nilai USD neraca ECB/BoJ ikut menyusut). Karena neraca total PBoC tidak tersedia harian di tabel kita, komposit ini disajikan jujur sebagai G3 (Fed+ECB+BoJ) USD + overlay cadangan emas PBoC.
+Global risk assets respond to combined cross-border central bank balance sheets in USD terms, including FX translation effects from EUR and JPY. Because daily PBoC total assets are not ingested, the composite explicitly reports G3 (Fed+ECB+BoJ) USD liquidity alongside PBoC gold reserve overlays.
 
-## Dampak Pasar
+## Market Impact
 
-Impuls 13-mingguan > +$150B menjadi bahan bakar kuat bagi BTCUSD, ETHUSD, XAUUSD, dan indeks ekuitas global; kontraksi < −$150B memperketat selera risiko.
+Positive 13-week impulses (> +$150B) fuel BTC, ETH, gold, and global equities; contractions (< −$150B) tighten global risk appetite.
 
-## Referensi
+## References
 
 - CrossBorder Capital Global Liquidity Framework
 - BIS Global Liquidity Indicators (GLI)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

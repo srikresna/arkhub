@@ -1,33 +1,33 @@
 ---
-title: "Pilar C — Underlying Inflation Persistence (15%)"
-description: "Mengukur deviasi inflasi inti persisten terhadap mandat 2% The Fed menggunakan 3 ukuran institusional (Core PCE, NY Fed MCT, Dallas Trimmed Mean PCE) ditambah overlay konfirmasi CPI Neville–Harvey."
+title: "Pillar C — Underlying Inflation Persistence (15%)"
+description: "Measures persistent underlying inflation deviation from the Fed's 2% mandate across Core PCE, NY Fed MCT, and Dallas Trimmed Mean PCE, paired with the Neville–Harvey CPI confirmation band."
 sidebar:
   label: "pillar_c"
 ---
 
-- **Kunci Glosarium**: `pillar_c`
+- **Glossary Key**: `pillar_c`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Mengukur deviasi inflasi inti persisten terhadap mandat 2% The Fed menggunakan 3 ukuran institusional (Core PCE, NY Fed MCT, Dallas Trimmed Mean PCE) ditambah overlay konfirmasi CPI Neville–Harvey.
+Measures persistent underlying inflation deviation from the Fed's 2% mandate across Core PCE, NY Fed MCT, and Dallas Trimmed Mean PCE, paired with the Neville–Harvey CPI confirmation band.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 0.40·−z(|CorePCE_YoY − 2%|, 60m) + 0.35·−z(|NYFED:MCT − 2%|, 60m) + 0.25·−z(|DallasTrim − 2%|, 60m)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Headline CPI terlalu bising oleh fluktuasi bensin/pangan. FOMC menargetkan Core PCE (40%), sementara NY Fed Multivariate Core Trend (Almuzara et al., 2023, 35%) memakai model faktor dinamis Bayesian untuk memisahkan inflasi persisten dari shock sementara, dan Dallas Fed Trimmed Mean PCE (Dolmas & Koenig, 25%) memangkas ekor ekstrem harga. Tanda absolut |π − 2%| memastikan baik overheating maupun deflasi sama-sama menekan skor stabilitas, sedangkan overlay CPI 3m-ann ≥ 5% menandai rezim shock Neville–Harvey (2021).
+Headline CPI is distorted by energy/food volatility. Combining Core PCE (40%, official FOMC target), NY Fed Multivariate Core Trend (Almuzara et al., 2023, 35%, Bayesian dynamic factor filter), and Dallas Fed Trimmed Mean PCE (25%, tail-trimmed predictor) isolates true persistence. Absolute deviation |π − 2%| penalizes both overheating and deflation, while CPI 3m-ann flags Neville–Harvey (2021) inflation surges.
 
-## Dampak Pasar
+## Market Impact
 
-Inflasi persisten yang menjauh ke atas dari 2% memaksa kebijakan hawkish dan menekan ekuitas/obligasi sekaligus (komoditas & trend-following unggul); pendinginan teratur menuju 2% mendukung Goldilocks.
+Persistent inflation drifting above 2% forces hawkish tightening and hurts stocks/bonds simultaneously (favoring commodities and trend); steady convergence to 2% supports Goldilocks.
 
-## Referensi
+## References
 
 - Almuzara, Audoly & Melcangi (2023, NY Fed Multivariate Core Trend)
 - Neville, Draaisma, Funnell, Harvey & Van Hemert (2021, Man AHL / JPM 47(8))
@@ -35,4 +35,4 @@ Inflasi persisten yang menjauh ke atas dari 2% memaksa kebijakan hawkish dan men
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

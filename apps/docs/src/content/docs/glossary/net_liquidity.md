@@ -1,37 +1,37 @@
 ---
 title: "Fed Net Liquidity (WALCL − TGA − ON RRP)"
-description: "Jumlah likuiditas dolar bersih (dalam miliar USD) yang efektif beredar di sistem perbankan & pasar modal setelah mengeluarkan saldo kas Departemen Keuangan (TGA) dan dana parkir fasilitas Reverse Repo (ON RRP) dari total aset neraca The Fed (WALCL)."
+description: "Effective dollar liquidity ($B) circulating in financial markets after subtracting the Treasury General Account (TGA) and Overnight Reverse Repo (ON RRP) balances from Federal Reserve total assets (WALCL)."
 sidebar:
   label: "net_liquidity"
 ---
 
-- **Kunci Glosarium**: `net_liquidity`
+- **Glossary Key**: `net_liquidity`
 - **Domain**: `macro`
-- **Tahap Lapis**: `main`
+- **Layer Stage**: `main`
 
-## Definisi
+## Definition
 
-Jumlah likuiditas dolar bersih (dalam miliar USD) yang efektif beredar di sistem perbankan & pasar modal setelah mengeluarkan saldo kas Departemen Keuangan (TGA) dan dana parkir fasilitas Reverse Repo (ON RRP) dari total aset neraca The Fed (WALCL).
+Effective dollar liquidity ($B) circulating in financial markets after subtracting the Treasury General Account (TGA) and Overnight Reverse Repo (ON RRP) balances from Federal Reserve total assets (WALCL).
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 NetLiq($B) = WALCL($M)/1000 − TGA($M)/1000 − RRP($B) · Pilar E: Δ13w z-score (260w)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Identitas akuntansi neraca The Fed (H.4.1) menyatakan Cadangan Bank ≈ Aset The Fed (WALCL) − Uang Kartal − TGA − ON RRP. Jika Departemen Keuangan menerbitkan obligasi dan menumpuk kas di TGA (atau money-market fund memarkir dana di ON RRP), uang tunai langsung terserap dari sistem perbankan meski WALCL tidak berubah. Riset Federal Reserve Board (Lopez-Salido & Vissing-Jorgensen, 2023/2025) menunjukkan cadangan bank & variasi TGA menggerakkan tekanan funding pasar uang dan selera risiko lintas aset.
+From the Federal Reserve H.4.1 balance-sheet identity, Bank Reserves ≈ WALCL − Currency − TGA − ON RRP. TGA rebuilds or RRP inflows drain market reserves dollar-for-dollar even when WALCL is static. Fed research (Lopez-Salido & Vissing-Jorgensen, 2023/2025) links reserve supply and TGA swings directly to funding spreads and risk-asset liquidity.
 
-## Dampak Pasar
+## Market Impact
 
-Ekspansi 13-mingguan Net Liquidity menjadi pendorong kuat BTCUSD, ETHUSD, dan indeks Nasdaq; kontraksi tajam (QT + rebuild TGA besar) mempersempit likuiditas dan memicu koreksi aset beta tinggi.
+Positive 13-week Net Liquidity impulses strongly lift BTC, ETH, and Nasdaq; sharp drains (QT plus heavy TGA rebuilds) tighten liquidity and raise high-beta drawdown risk.
 
-## Referensi
+## References
 
 - Federal Reserve Statistical Release H.4.1 (Factors Affecting Reserve Balances)
 - Lopez-Salido & Vissing-Jorgensen (2023/2025, Federal Reserve Board / NBER)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

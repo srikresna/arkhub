@@ -1,37 +1,37 @@
 ---
-title: "Daftar Ticker Penerbit ETF Spot (IBIT · FBTC · ARKB · BITB · HODL)"
-description: "Bitcoin ETF AS: IBIT (BlackRock), FBTC (Fidelity), ARKB (ARK 21Shares), BITB (Bitwise), HODL (VanEck), BRRR (CoinShares/Valkyrie), BTCW (WisdomTree), EZBC (Franklin Templeton), GBTC & BTC (Grayscale). Ether ETF: ETHA (BlackRock), FETH (Fidelity), ETHW (Bitwise), ETHE & ETH (Grayscale). Logam: GLD (SPDR Gold), SLV (iShares Silver)."
+title: "Spot ETF Issuer Ticker Directory (IBIT · FBTC · ARKB · BITB · HODL)"
+description: "US Spot Bitcoin ETFs: IBIT (BlackRock), FBTC (Fidelity), ARKB (ARK 21Shares), BITB (Bitwise), HODL (VanEck), BRRR (CoinShares/Valkyrie), BTCW (WisdomTree), EZBC (Franklin Templeton), GBTC & BTC (Grayscale). Spot Ether ETFs: ETHA (BlackRock), FETH (Fidelity), ETHW (Bitwise), ETHE & ETH (Grayscale). Metals: GLD (SPDR Gold), SLV (iShares Silver)."
 sidebar:
   label: "etf_issuers_legend"
 ---
 
-- **Kunci Glosarium**: `etf_issuers_legend`
+- **Glossary Key**: `etf_issuers_legend`
 - **Domain**: `etf_flows`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Bitcoin ETF AS: IBIT (BlackRock), FBTC (Fidelity), ARKB (ARK 21Shares), BITB (Bitwise), HODL (VanEck), BRRR (CoinShares/Valkyrie), BTCW (WisdomTree), EZBC (Franklin Templeton), GBTC & BTC (Grayscale). Ether ETF: ETHA (BlackRock), FETH (Fidelity), ETHW (Bitwise), ETHE & ETH (Grayscale). Logam: GLD (SPDR Gold), SLV (iShares Silver).
+US Spot Bitcoin ETFs: IBIT (BlackRock), FBTC (Fidelity), ARKB (ARK 21Shares), BITB (Bitwise), HODL (VanEck), BRRR (CoinShares/Valkyrie), BTCW (WisdomTree), EZBC (Franklin Templeton), GBTC & BTC (Grayscale). Spot Ether ETFs: ETHA (BlackRock), FETH (Fidelity), ETHW (Bitwise), ETHE & ETH (Grayscale). Metals: GLD (SPDR Gold), SLV (iShares Silver).
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Net Issuer Flow_30d = Σ_{t=0..29} NetFlow_USD(issuer, t)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Memisahkan aliran dana masuk dari produk biaya rendah berjangka institusional (IBIT, FBTC, BITB, ARKB, HODL) terhadap penarikan produk legacy berbiaya tinggi (GBTC, ETHE) untuk melihat apakah akumulasi institusional bersih benar-benar terjadi atau sekadar rotasi antar-penerbit.
+Separates structural wealth-management accumulation in low-fee spot wrappers (IBIT, FBTC, BITB, ARKB, HODL) from legacy high-fee redemptions (GBTC, ETHE) to distinguish net institutional demand from internal fee rotation.
 
-## Dampak Pasar
+## Market Impact
 
-Penyerapan konsisten pada IBIT/FBTC/BITB/HODL yang melebihi arus keluar GBTC menciptakan pembeli struktural non-leverage yang menahan koreksi spot.
+Sustained IBIT/FBTC/BITB/HODL inflows exceeding GBTC redemptions create unlevered structural spot absorption.
 
-## Referensi
+## References
 
 - Farside Investors US Spot Bitcoin/Ethereum ETF Flow Table
 - SEC Form S-1 ETF Prospectuses
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

@@ -1,33 +1,33 @@
 ---
-title: "Dalio Quadrant (Pertumbuhan × Inflasi)"
-description: "Kerangka 4 rezim makro Ray Dalio / Bridgewater yang menyilangkan sumbu Pertumbuhan Riil (Pilar D) dengan sumbu Panas Inflasi Bertanda (Pilar C heat_z): Disinflationary Growth (Goldilocks), Reflation, Stagflation, dan Deflationary Contraction."
+title: "Dalio Quadrant (Growth × Inflation)"
+description: "Bridgewater / Ray Dalio 4-regime map crossing Real Growth (Pillar D) against signed Inflation Heat (Pillar C heat_z): Disinflationary Growth (Goldilocks), Reflation, Stagflation, and Deflationary Contraction."
 sidebar:
   label: "dalio_quadrant"
 ---
 
-- **Kunci Glosarium**: `dalio_quadrant`
+- **Glossary Key**: `dalio_quadrant`
 - **Domain**: `macro`
-- **Tahap Lapis**: `main`
+- **Layer Stage**: `main`
 
-## Definisi
+## Definition
 
-Kerangka 4 rezim makro Ray Dalio / Bridgewater yang menyilangkan sumbu Pertumbuhan Riil (Pilar D) dengan sumbu Panas Inflasi Bertanda (Pilar C heat_z): Disinflationary Growth (Goldilocks), Reflation, Stagflation, dan Deflationary Contraction.
+Bridgewater / Ray Dalio 4-regime map crossing Real Growth (Pillar D) against signed Inflation Heat (Pillar C heat_z): Disinflationary Growth (Goldilocks), Reflation, Stagflation, and Deflationary Contraction.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 X = Pillar D (CFNAI + Sahm + Claims) · Y = signed heat_z(Core PCE − 2%, MCT − 2%, Trim PCE − 2%)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Berbeda dari skor stabilitas Pilar C yang memakai deviasi absolut |π − 2%| (karena deflasi dan overheating sama-sama buruk bagi Regime Score), sumbu Y kuadran Dalio memakai heat_z bertanda (+ = inflasi panas di atas 2%, − = disinflasi/deflasi) sehingga kuadran Deflationary Contraction tidak pernah salah terplot ke kuadran atas. Sumbu X memakai komposit 85-indikator CFNAI + Sahm + Claims agar tidak memantul oleh noise mingguan.
+Unlike Pillar C's stability score which uses |π − 2%| (since both overheating and deflation hurt risk stability), the Dalio Y-axis uses signed heat_z (+ = hot inflation above 2%, − = disinflation/deflation) so Deflationary Contraction is never misplotted in the upper half. The X-axis uses the 85-indicator CFNAI + Sahm + Claims composite to avoid weekly noise flips.
 
-## Dampak Pasar
+## Market Impact
 
-Disinflationary Growth menguntungkan indeks growth (NQ/ES), kripto, dan obligasi; Reflation menguntungkan komoditas (CL/BZ/HG) & emas; Stagflation menekan saham & obligasi sementara emas/energi/cash lebih defensif; Deflationary Contraction menguntungkan Treasury & USD/JPY.
+Disinflationary Growth favors growth equities/crypto/bonds; Reflation favors commodities and gold; Stagflation hurts stocks and bonds while gold/energy/cash hold up; Deflationary Contraction favors sovereign duration and safe-haven FX.
 
-## Referensi
+## References
 
 - Bridgewater All Weather Framework
 - Ilmanen, Maloney & Ross (2014, JPM 40(3))
@@ -35,4 +35,4 @@ Disinflationary Growth menguntungkan indeks growth (NQ/ES), kripto, dan obligasi
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

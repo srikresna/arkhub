@@ -1,37 +1,37 @@
 ---
-title: "Selisih Yield Obligasi 2Y Global (US–DE · US–JP · US–UK)"
-description: "Selisih imbal hasil obligasi pemerintah tenor 2 tahun antara Amerika Serikat (FRED:DGS2) melawan Euro Area AAA/Bund (ECB), Jepang JGB (MOF), dan Inggris Gilt (Bank of England) — penggerak utama kurs FX G10."
+title: "Global 2Y Sovereign Yield Differentials (US–DE · US–JP · US–UK)"
+description: "Two-year sovereign yield spreads comparing US Treasuries (DGS2) against Euro Area AAA/Bund (ECB), Japan JGB (MOF), and UK Gilt (BoE) — the primary macro driver of G10 FX pairs."
 sidebar:
   label: "global_2y_spreads"
 ---
 
-- **Kunci Glosarium**: `global_2y_spreads`
+- **Glossary Key**: `global_2y_spreads`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Selisih imbal hasil obligasi pemerintah tenor 2 tahun antara Amerika Serikat (FRED:DGS2) melawan Euro Area AAA/Bund (ECB), Jepang JGB (MOF), dan Inggris Gilt (Bank of England) — penggerak utama kurs FX G10.
+Two-year sovereign yield spreads comparing US Treasuries (DGS2) against Euro Area AAA/Bund (ECB), Japan JGB (MOF), and UK Gilt (BoE) — the primary macro driver of G10 FX pairs.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Spread_2Y (bp) = (US_2Y − Foreign_2Y) × 100 · Δ20d_bp menangkap repricing ekspektasi bank sentral
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Tenor 2 tahun merangkum ekspektasi jalur suku bunga bank sentral selama 8–16 rapat ke depan. Secara empiris di desk makro FX institusional, perubahan spread yield 2Y (US−DE untuk EURUSD, US−JP untuk USDJPY, US−UK untuk GBPUSD) memiliki korelasi paling tinggi terhadap tren kurs mata uang mayor dibanding suku bunga overnight statis.
+Two-year sovereign yields price 8–16 central bank meetings ahead. Across institutional FX desks, 2Y yield differential shifts (US−DE, US−JP, US−UK) exhibit the tightest empirical co-movement with G10 currency trends.
 
-## Dampak Pasar
+## Market Impact
 
-Melebarnya US−DE 2Y menekan EURUSD; melebarnya US−JP 2Y mendorong USDJPY naik; penyempitan spread memicu pelemahan Dolar AS.
+Widening US−DE 2Y pressures EURUSD; widening US−JP 2Y lifts USDJPY; narrowing spreads weigh on the US Dollar.
 
-## Referensi
+## References
 
 - Clarida & Waldman (2008) Exchange Rates & Policy Expectations
 - ECB Yield Curve, Japan MOF JGB & Bank of England GLC Official Curves
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

@@ -373,7 +373,7 @@ export function CatalogWorkspace() {
               points={selectedPoints}
               defaultRange="1Y"
               overlayOptions={overlayOptions}
-              wikiHref={buildWikiUrl("/reference/data-catalog/")}
+              wikiHref={buildWikiUrl("/governance/data-catalog/")}
               height={320}
             />
 
@@ -395,7 +395,7 @@ export function CatalogWorkspace() {
               badge={`${selectedPoints.length} obs`}
               csvFilename={selectedSeriesId}
               csvRows={tableRows}
-              wikiHref={buildWikiUrl("/reference/data-catalog/")}
+              wikiHref={buildWikiUrl("/governance/data-catalog/")}
               isId={isId}
             >
               <div className="space-y-3">

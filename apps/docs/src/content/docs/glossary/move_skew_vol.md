@@ -1,33 +1,33 @@
 ---
-title: "ICE BofA MOVE (Bond Vol), CBOE SKEW & Volatilitas Lintas Aset"
-description: "Memantau volatilitas tersirat pasar obligasi US Treasury (MOVE), premi asuransi kejatuhan ekstrem saham OTM put (CBOE SKEW), serta volatilitas lintas aset: Nasdaq (VXN), Emas (GVZ), dan Minyak Mentah (OVX)."
+title: "ICE BofA MOVE (Bond Vol), CBOE SKEW & Cross-Asset Volatility"
+description: "Tracks US Treasury implied bond volatility (ICE BofA MOVE), S&P 500 left-tail crash pricing (CBOE SKEW), and cross-asset implied volatility across Nasdaq (VXN), Gold (GVZ), and Crude Oil (OVX)."
 sidebar:
   label: "move_skew_vol"
 ---
 
-- **Kunci Glosarium**: `move_skew_vol`
+- **Glossary Key**: `move_skew_vol`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Memantau volatilitas tersirat pasar obligasi US Treasury (MOVE), premi asuransi kejatuhan ekstrem saham OTM put (CBOE SKEW), serta volatilitas lintas aset: Nasdaq (VXN), Emas (GVZ), dan Minyak Mentah (OVX).
+Tracks US Treasury implied bond volatility (ICE BofA MOVE), S&P 500 left-tail crash pricing (CBOE SKEW), and cross-asset implied volatility across Nasdaq (VXN), Gold (GVZ), and Crude Oil (OVX).
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 MOVE = Opsi Treasury 2Y/5Y/10Y/30Y (bp) · SKEW > 145 = Tail Hedging Berat · VXN/VIX = Premi Vol Tech
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Obligasi US Treasury adalah kolateral utama pasar repo global. Ketika MOVE melonjak (> 115–120), haircut kolateral meningkat dan memicu pengurangan risiko lintas aset (bahkan ketika VIX masih tenang). CBOE SKEW melengkapi VIX dengan mengukur kecuraman ekor kiri (risiko tail 2–3σ), sedangkan GVZ dan OVX mengukur ketegangan spesifik logam mulia dan energi.
+US Treasuries anchor global repo collateral; spiking MOVE (>115) raises haircuts and triggers cross-asset de-risking before VIX reacts. CBOE SKEW isolates left-tail crash pricing, while VXN/GVZ/OVX localize tech, gold, and crude stress.
 
-## Dampak Pasar
+## Market Impact
 
-Lonjakan MOVE adalah peringatan stres likuiditas obligasi bagi XAUUSD, ES1, NQ1, dan USDJPY; SKEW ≥ 148 menandakan institusi sedang memasang proteksi crash.
+Surging MOVE signals collateral/rate-vol stress across gold, equities, and USDJPY; SKEW ≥ 148 flags heavy institutional tail hedging.
 
-## Referensi
+## References
 
 - ICE BofA MOVE Index Methodology
 - CBOE SKEW Index Whitepaper (2011)
@@ -35,4 +35,4 @@ Lonjakan MOVE adalah peringatan stres likuiditas obligasi bagi XAUUSD, ES1, NQ1,
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

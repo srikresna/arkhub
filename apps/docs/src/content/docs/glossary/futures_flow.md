@@ -1,36 +1,36 @@
 ---
-title: "CME Futures Flow (ΔHarga × ΔOpen Interest)"
-description: "Matriks 4 kuadran arus modal harian dari CME Final Volume & Open Interest (VOI) yang menyilangkan perubahan harga settlement dengan perubahan Open Interest."
+title: "CME Futures Flow (ΔPrice × ΔOpen Interest)"
+description: "Four-quadrant daily capital-flow matrix from CME Final VOI crossing settlement price change against Open Interest change."
 sidebar:
   label: "futures_flow"
 ---
 
-- **Kunci Glosarium**: `futures_flow`
+- **Glossary Key**: `futures_flow`
 - **Domain**: `futures_flow`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Matriks 4 kuadran arus modal harian dari CME Final Volume & Open Interest (VOI) yang menyilangkan perubahan harga settlement dengan perubahan Open Interest.
+Four-quadrant daily capital-flow matrix from CME Final VOI crossing settlement price change against Open Interest change.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 ΔP>0 & ΔOI>0 = New Longs · ΔP>0 & ΔOI<0 = Short Covering · ΔP<0 & ΔOI>0 = New Shorts · ΔP<0 & ΔOI<0 = Long Liq
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Data Final VOI (bukan Preliminary) dipakai setelah kliring CME mencocokkan posisi bersih lintas kontrak aktif kronologis. Penambahan OI membuktikan masuknya kontrak/modal baru (convictional build), sedangkan penurunan OI membuktikan penutupan posisi lama (de-risking/covering).
+CME Final VOI (post-clearing) across chronological active maturities separates fresh capital creation (rising OI) from position liquidation/covering (falling OI).
 
-## Dampak Pasar
+## Market Impact
 
-Tren paling sehat terjadi saat harga dan Final OI naik bersamaan; reli dengan OI turun (Short Covering) rawan cepat kehabisan tenaga.
+Trends backed by rising Final OI are durable; rallies on falling OI (short covering) fade faster.
 
-## Referensi
+## References
 
 - CME Group Daily Volume & Open Interest (VOI) Clearing Standard
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

@@ -1,37 +1,37 @@
 ---
-title: "Regime Score (−2 s.d. +2)"
-description: "Kompas komposit 6 pilar makro AS yang menstandarkan kebijakan moneter, real yield, inflasi persisten, pertumbuhan riil, likuiditas bersih, dan stres kredit ke satu skala −2 s.d. +2."
+title: "Regime Score (−2 to +2)"
+description: "Composite US macro compass standardizing policy stance, real yields, underlying inflation, real growth, net liquidity, and credit stress onto a −2 to +2 scale."
 sidebar:
   label: "regime_score"
 ---
 
-- **Kunci Glosarium**: `regime_score`
+- **Glossary Key**: `regime_score`
 - **Domain**: `macro`
-- **Tahap Lapis**: `main`
+- **Layer Stage**: `main`
 
-## Definisi
+## Definition
 
-Kompas komposit 6 pilar makro AS yang menstandarkan kebijakan moneter, real yield, inflasi persisten, pertumbuhan riil, likuiditas bersih, dan stres kredit ke satu skala −2 s.d. +2.
+Composite US macro compass standardizing policy stance, real yields, underlying inflation, real growth, net liquidity, and credit stress onto a −2 to +2 scale.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 clip(Σ(W_k · z_k) / ΣW_k, −2, +2) · W = {A:20%, B:20%, C:15%, D:15%, E:15%, F:15%} · clip(z_i, ±3σ)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Setiap pilar adalah rata-rata tertimbang beberapa faktor ortogonal dengan winsorization ±3σ agar satu outlier tidak membajak skor. Konvensi tanda diseragamkan: +z = akomodatif/ekspansif (Risk-On), −z = restriktif/stres (Risk-Off). Bobot lebih tinggi pada Pilar A & B (40% total) mengikuti temuan empiris AQR & Fed FCI-G bahwa biaya uang & kurva mendahului siklus pertumbuhan dan kredit.
+Each pillar aggregates orthogonal factors winsorized at ±3σ to prevent single-outlier dominance. Signs are unified (+z = accommodative/Risk-On, −z = restrictive/Risk-Off). Higher weight on Policy & Real Yields (40% combined) reflects AQR and Fed FCI-G evidence that discount rates lead growth and credit cycles.
 
-## Dampak Pasar
+## Market Impact
 
-Skor > +0.5 mendukung eksposur aset risiko (indeks, kripto, komoditas siklikal); skor < −0.5 menuntut pengurangan ukuran posisi, disiplin proteksi, dan prioritas aset defensif.
+Scores above +0.5 favor risk-on exposure; scores below −0.5 call for tighter risk budgets, smaller sizing, and defensive tilts.
 
-## Referensi
+## References
 
 - Ilmanen, Maloney & Ross (2014, AQR / JPM)
 - Ajello et al. (2023, Federal Reserve FCI-G)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

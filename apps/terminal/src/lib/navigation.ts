@@ -51,8 +51,8 @@ export interface NavGroup {
 
 export const RESEARCH_WIKI_BASE = "https://research.srikresna.tech"
 
-export function buildWikiUrl(slug?: string, locale: "id" | "en" = "id"): string {
-  const prefix = locale === "en" ? "/en" : ""
+export function buildWikiUrl(slug?: string, locale: "id" | "en" = "en"): string {
+  const prefix = locale === "id" ? "/id" : ""
   if (!slug || slug === "/") return `${RESEARCH_WIKI_BASE}${prefix}/`
   const clean = slug.startsWith("/") ? slug : `/${slug}`
   return `${RESEARCH_WIKI_BASE}${prefix}${clean}`
@@ -61,8 +61,8 @@ export function buildWikiUrl(slug?: string, locale: "id" | "en" = "id"): string 
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
     id: "overview_group",
-    labelId: "GAMBARAN BESAR",
-    labelEn: "BIG PICTURE",
+    labelId: "Gambaran Besar",
+    labelEn: "Big Picture",
     items: [
       {
         id: "overview",
@@ -96,8 +96,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     id: "macro_group",
-    labelId: "EKONOMI MAKRO",
-    labelEn: "MACRO ECONOMY",
+    labelId: "Ekonomi Makro",
+    labelEn: "Macro Economy",
     items: [
       {
         id: "macro_rates",
@@ -139,8 +139,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     id: "liquidity_group",
-    labelId: "LIKUIDITAS & FISKAL",
-    labelEn: "LIQUIDITY & FISCAL",
+    labelId: "Likuiditas & Fiskal",
+    labelEn: "Liquidity & Fiscal",
     items: [
       {
         id: "liq_global",
@@ -173,8 +173,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     id: "risk_group",
-    labelId: "KREDIT & RISIKO",
-    labelEn: "CREDIT & RISK",
+    labelId: "Kredit & Risiko",
+    labelEn: "Credit & Risk",
     items: [
       {
         id: "risk_credit",
@@ -198,8 +198,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     id: "flows_group",
-    labelId: "ARUS UANG INSTITUSI",
-    labelEn: "INSTITUTIONAL FLOWS",
+    labelId: "Arus Uang Institusi",
+    labelEn: "Institutional Flows",
     items: [
       {
         id: "flow_cot",
@@ -250,8 +250,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     id: "events_group",
-    labelId: "KALENDER & BERITA",
-    labelEn: "CALENDAR & NEWS",
+    labelId: "Kalender & Berita",
+    labelEn: "Calendar & News",
     items: [
       {
         id: "events_calendar",
@@ -275,8 +275,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     id: "assets_group",
-    labelId: "BEDAH ASET SPESIFIK",
-    labelEn: "ASSET DEEP DIVE",
+    labelId: "Aset & Instrumen",
+    labelEn: "Assets & Markets",
     items: [
       {
         id: "asset_deepdive",

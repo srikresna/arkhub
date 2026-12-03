@@ -1,11 +1,11 @@
 ---
-title: "Matriks 14 Aset IMPACT & Changelog Kalibrasi"
-description: "Persamaan skor konteks IMPACT lintas kelas aset, matriks 14 instrumen, layer risiko RQ-02/RQ-03, katalog driver, dan changelog kalibrasi I-075."
+title: "14-Asset IMPACT Matrix & Calibration Changelog"
+description: "Cross-asset IMPACT scoring equation, 14-symbol driver coverage, RQ-02/RQ-03 risk overlays, driver catalog, and I-075 calibration changelog."
 ---
 
-## Persamaan Skor Konteks IMPACT
+## IMPACT Context Score Equation
 
-Lapis 2 menggabungkan driver makro, aliran institusional, dan sentimen spesifik per aset ke satu skor ternormalisasi pada rentang `−100` hingga `+100`. Guard asimetris (`fed_ebp`, backwardation `vix_term`) memakai bobot `0` pada rezim tenang agar tidak menghasilkan bias arah permanen.
+Layer 2 aggregates asset-specific macro, institutional flow, and sentiment drivers into a normalized score on `−100` to `+100`. Asymmetric tail-risk guards (`fed_ebp`, `vix_term` backwardation) carry weight `0` during calm regimes so they never inject constant directional drift.
 
 $$
 \text{IMPACT Score} = \operatorname{round}\!\left(\frac{\sum_i \text{impact}_i \cdot w_i}{\sum_i w_i} \cdot 100\right), \qquad \text{impact}_i \in \{-1, 0, +1\}
@@ -15,9 +15,9 @@ $$
 - **MIXED**: `−20 < score < +20`
 - **HEADWIND**: `score ≤ −20`
 
-## Matriks Cakupan 14 Aset
+## 14-Asset Coverage Matrix
 
-| Simbol | Grup | Instrumen | Driver Aktif & Overlay |
+| Symbol | Group | Instrument | Active Drivers & Overlays |
 |---|---|---|---|
 | **XAUUSD** | METALS | Gold Spot | real_yield (20), broad_usd (18), fed_liquidity (15), fed_ebp guard (+16 at ≥0.50), geo_risk (12), move_vol, gvz_vol, china_fx_cny, copper_gold_ratio, cvol_skew (GCVL), cme_options_pcr (OG), pboc_gold_flow, cot_pos, cme_flow (GC), etf_flow (GOLD), news_sentiment + RQ-02 Metals Overlay |
 | **XAGUSD** | METALS | Silver Spot | real_yield (20), broad_usd (18), fed_liquidity (15), cvol_skew (SIVL), cme_options_pcr (SO), cot_pos, cme_flow (SI), etf_flow (SILVER), news_sentiment + RQ-02 Metals Overlay |
@@ -34,82 +34,82 @@ $$
 | **BTCUSD** | CRYPTO | Bitcoin | g4_liquidity (20), fed_liquidity (15), fed_fcig 3M impulse (14), credit_oas (12), fed_ebp guard (−12 at ≥0.50), broad_usd (18), etf_flow (BTC, 16), cme_options_pcr (BTC), cme_flow (BTC), cot_pos, news_sentiment + RQ-03 Crypto Risk Layer |
 | **ETHUSD** | CRYPTO | Ethereum | g4_liquidity (20), fed_liquidity (15), fed_fcig 3M impulse (14), credit_oas (12), fed_ebp guard (−12 at ≥0.50), broad_usd (18), etf_flow (ETH, 16), cot_pos, news_sentiment + RQ-03 Crypto Risk Layer |
 
-## Layer Risiko PIT Aktif (RQ-02 & RQ-03)
+## Active PIT Risk Overlays (RQ-02 & RQ-03)
 
-### Konteks Risiko Kripto (RQ-03 · BTCUSD, ETHUSD)
+### Crypto Risk Context (RQ-03 · BTCUSD, ETHUSD)
 
 $$
 \sigma_{20d,\text{ann}} = \operatorname{std}(r_{t-19..t})\cdot\sqrt{252}, \qquad \text{vol\_scale} = \min\!\left(1.0,\; \frac{0.40}{\max(\sigma_{20d,\text{ann}},\; 0.10)}\right)
 $$
 
-- **Veto Long**: Aktif saat Pilar F `≤ −0,50` atau perubahan 13 pekan Likuiditas G3 USD `< −$150B`.
-- **Kebijakan HEADWIND**: Defensif kas atau short terbatas `≤ 0,25×` (menghilangkan drawdown negatif kaki short simetris).
-- **Dampak Empiris**: Memangkas MaxDD historis dari `85–87%` menjadi `30–45%` sambil menjaga Sharpe stabil pada D=0, D+1, dan biaya transaksi 25 bps. Bukti lengkap pada [Studi PIT RQ-02 & RQ-03](/backtest/studies/rq02-rq03-metals-crypto/).
+- **Long Veto**: Active when Pillar F `≤ −0.50` or G3 USD Liquidity 13w change `< −$150B`.
+- **HEADWIND Policy**: Defensive cash or capped short exposure `≤ 0.25×` (eliminating negative-Sharpe symmetric short drawdowns).
+- **Empirical Impact**: Cuts historical MaxDD from `85–87%` down to `30–45%` while keeping Sharpe intact across D=0, D+1, and 25 bps transaction costs. Full evidence in [RQ-02 & RQ-03 PIT Study](/backtest/studies/rq02-rq03-metals-crypto/).
 
-### Overlay Defensif Logam Mulia (RQ-02 · XAUUSD, XAGUSD)
+### Precious Metals Defensive Overlay (RQ-02 · XAUUSD, XAGUSD)
 
-- **Kondisi Defensif Long**: `Kuadran Dalio == DEFLATION` ATAU `FEDBOARD:EBP ≥ +0,50 pp`.
-- **Dampak Empiris (1980–2026)**: Sharpe 20d `+0,549` (`p = 0,0156`), memangkas MaxDD dari `70,5%` (Buy-and-Hold) menjadi `32,0%`, tervalidasi silang di XAGUSD (`+0,503` s.d. `+0,579`).
-- **Guard Kematangan Sampel**: Perubahan bobot `etf_flow` (`gld_tonnes` n=82) dan `pboc_gold_flow` ditahan hingga `≥ 12` bulan observasi terkumpul.
+- **Defensive Long Condition**: `Dalio Quadrant == DEFLATION` OR `FEDBOARD:EBP ≥ +0.50 pp`.
+- **Empirical Impact (1980–2026)**: 20d Sharpe `+0.549` (`p = 0.0156`), cutting MaxDD from `70.5%` (Buy-and-Hold) to `32.0%`, cross-validated on XAGUSD (`+0.503` to `+0.579`).
+- **Sample Maturity Guard**: `etf_flow` (`gld_tonnes` n=82) and `pboc_gold_flow` weight changes remain paused until `≥ 12` months of observations accumulate.
 
-## Katalog Lengkap Driver IMPACT
+## Complete Driver Catalog
 
-| ID | Driver | Tipe | Status Bukti | Aturan Aktif |
+| ID | Driver | Type | Evidence | Active Rule |
 |---|---|---|---|---|
-| `real_yield` | US 10Y Real Yield (TIPS · DFII10) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Δ20d DFII10 ≤ −8 bp → +1 (bullish Metals/Indices, bearish DXY/USDJPY); ≥ +8 bp → −1 (sebaliknya pada DXY/USDJPY). Dicabut dari CRYPTO pada I-075. |
-| `broad_usd` | Fed Broad Dollar Index (DTWEXBGS) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d ≤ −0,6% → +1 (dibalik untuk USDJPY); ≥ +0,6% → −1. Bobot ENERGY dinaikkan 18 → 24 pada I-075. |
-| `fed_liquidity` | Fed Balance Sheet Flow 4W (WALCL) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Δ4w WALCL > +$15B → +1; < −$25B → −1 (METALS, INDICES, CRYPTO). |
-| `macro_regime` | Kompas Makro 6-Pilar (Linear) | `SYMMETRIC` | `REDUCED` | Regime Score ≥ +0,40 → +1; ≤ −0,40 → −1. Dipertahankan hanya untuk ENERGY & HG1; dicabut dari INDICES & CRYPTO pada I-075. |
-| `credit_oas` | US High-Yield Credit Spread (OAS) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d HY OAS ≤ −15 bp → +1; ≥ +25 bp → −1 (INDICES, CRYPTO). Bobot diselaraskan 14 → 12 pada I-075. |
-| `vix_term` | VIX Term Structure (VIX9D / VIX) | `VOL_ALERT` | `ASYMMETRIC_GUARD` | INDICES saja: Contango (< 0,85) → +1 (w=10). Backwardation (≥ 1,0) → imp=0, w=0 sebagai '1–5d Vol Alert'. Dicabut dari CRYPTO pada I-075. |
-| `geo_risk` | Geopolitical Risk Index (GPRD) | `ASYMMETRIC_GUARD` | `CONDITIONAL_EDGE` | GPRD ≥ 140 atau Δ10d ≥ +35 → +1 untuk XAUUSD, CL1, BZ1; normal → 0. |
-| `rate_diff_eur` | ECB − Fed Policy Rate Spread | `SYMMETRIC` | `REDUCED` | ECBDFR − DFF > 0 → +1; ≤ −1,0% → −1 (EURUSD). Bobot dipangkas 18 → 6 pada I-075. |
-| `rate_diff_gbp` | BoE − Fed Policy Rate Spread | `SYMMETRIC` | `REDUCED` | POLICY_BOE − DFF ≥ +0,25% → +1; ≤ −0,50% → −1 (GBPUSD). Bobot dipangkas 18 → 6 pada I-075. |
-| `rate_diff_jpy` | Fed − BoJ Policy Rate Spread | `SYMMETRIC` | `REDUCED` | DFF − POLICY_BOJ ≥ +2,0% → +1; ≤ +0,75% → −1 (USDJPY). Bobot dipangkas 16 → 8 pada I-075. |
-| `yield_diff_2y_eurusd` | 2Y Sovereign Spread (US − Jerman) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d (US2Y − DE2Y) ≥ +12 bp → −1 (bearish EURUSD); ≤ −12 bp → +1. Bobot dinaikkan 16 → 24 pada I-075. |
-| `yield_diff_2y_gbpusd` | 2Y Sovereign Spread (US − Inggris) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d (US2Y − UK2Y) ≥ +12 bp → −1 (bearish GBPUSD); ≤ −12 bp → +1. Bobot dinaikkan 16 → 24 pada I-075. |
-| `yield_diff_2y_usdjpy` | 2Y Sovereign Spread (US − Jepang) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d (US2Y − JP2Y) ≥ +12 bp → +1 (bullish USDJPY); ≤ −12 bp → −1. Bobot dinaikkan 16 → 24 pada I-075. |
-| `g4_liquidity` | Global CB Liquidity (Fed + ECB + BoJ USD) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ13w total neraca G3 terkonversi USD > +$150B → +1; < −$150B → −1. Bobot CRYPTO dinaikkan 14 → 20 pada I-075. |
-| `fed_fcig` | Fed Financial Conditions Impulse (FCI-G 3Y · Impuls 3M) | `SYMMETRIC` | `CONFIRMED_EDGE` | CRYPTO saja (baru di I-075): Δ3m FCIG_3YR ≤ −0,20 pp (pelonggaran) → +1; ≥ +0,20 pp (pengetatan) → −1 (w=14, butuh ≥ 2 rilis). |
-| `fed_ebp` | Fed Excess Bond Premium (EBP · Guard Asimetris) | `ASYMMETRIC_GUARD` | `ASYMMETRIC_GUARD` | Asimetris (I-075): EBP ≥ +0,50 pp → −1 pada INDICES (w=18) & CRYPTO (w=12), serta +1 pada XAUUSD (w=16). Saat EBP < +0,50 pp → imp=0, w=0 (tanpa bias konstan). |
-| `move_vol` | ICE BofA MOVE Index (Bond Volatility) | `SYMMETRIC` | `CONDITIONAL_EDGE` | MOVE ≥ 115 atau Δ20d ≥ +15 → −1; MOVE ≤ 85 → +1 (XAUUSD, ES1, NQ1, USDJPY). Bobot USDJPY dinaikkan 12 → 16 pada I-075. |
-| `gvz_vol` | CBOE Gold Implied Volatility (GVZ) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: GVZ ≥ 26 dan Δ20d ≥ +4 → −1; GVZ ≤ 15 → +1. |
-| `ovx_vol` | CBOE Crude Oil Implied Volatility (OVX) | `SYMMETRIC` | `CONDITIONAL_EDGE` | CL1/BZ1: OVX ≥ 45 dan Δ20d ≥ +6 → −1; OVX ≤ 28 → +1. |
-| `vxn_ratio` | Nasdaq / S&P 500 Vol Ratio (VXN / VIX) | `SYMMETRIC` | `CONFIRMED_EDGE` | NQ1: VXN/VIX ≥ 1,38 → −1; ≤ 1,15 → +1. Bobot dinaikkan 8 → 16 pada I-075. |
+| `real_yield` | US 10Y Real Yield (TIPS · DFII10) | `SYMMETRIC` | `CONDITIONAL_EDGE` | 20d ΔDFII10 ≤ −8 bp → +1 (bullish Metals/Indices, bearish DXY/USDJPY); ≥ +8 bp → −1 (inverted for DXY/USDJPY). Dropped from CRYPTO in I-075. |
+| `broad_usd` | Fed Broad Dollar Index (DTWEXBGS) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d Δ ≤ −0.6% → +1 (inverted for USDJPY); ≥ +0.6% → −1. ENERGY weight raised 18 → 24 in I-075. |
+| `fed_liquidity` | Fed Balance Sheet Flow 4W (WALCL) | `SYMMETRIC` | `CONDITIONAL_EDGE` | 4w ΔWALCL > +$15B → +1; < −$25B → −1 (METALS, INDICES, CRYPTO). |
+| `macro_regime` | 6-Pillar Macro Regime (Linear) | `SYMMETRIC` | `REDUCED` | Regime Score ≥ +0.40 → +1; ≤ −0.40 → −1. Retained only for ENERGY & HG1; dropped from INDICES & CRYPTO in I-075. |
+| `credit_oas` | US High-Yield Credit Spread (OAS) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d ΔHY OAS ≤ −15 bp → +1; ≥ +25 bp → −1 (INDICES, CRYPTO). Weight aligned 14 → 12 in I-075. |
+| `vix_term` | VIX Term Structure (VIX9D / VIX) | `VOL_ALERT` | `ASYMMETRIC_GUARD` | INDICES only: Contango (< 0.85) → +1 (w=10). Backwardation (≥ 1.0) → imp=0, w=0 as '1–5d Vol Alert'. Dropped from CRYPTO in I-075. |
+| `geo_risk` | Geopolitical Risk Index (GPRD) | `ASYMMETRIC_GUARD` | `CONDITIONAL_EDGE` | GPRD ≥ 140 or 10d Δ ≥ +35 → +1 for XAUUSD, CL1, BZ1; normal → 0. |
+| `rate_diff_eur` | ECB − Fed Policy Rate Spread | `SYMMETRIC` | `REDUCED` | ECBDFR − DFF > 0 → +1; ≤ −1.0% → −1 (EURUSD). Weight cut 18 → 6 in I-075. |
+| `rate_diff_gbp` | BoE − Fed Policy Rate Spread | `SYMMETRIC` | `REDUCED` | POLICY_BOE − DFF ≥ +0.25% → +1; ≤ −0.50% → −1 (GBPUSD). Weight cut 18 → 6 in I-075. |
+| `rate_diff_jpy` | Fed − BoJ Policy Rate Spread | `SYMMETRIC` | `REDUCED` | DFF − POLICY_BOJ ≥ +2.0% → +1; ≤ +0.75% → −1 (USDJPY). Weight cut 16 → 8 in I-075. |
+| `yield_diff_2y_eurusd` | 2Y Sovereign Spread (US − Germany) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d Δ(US2Y − DE2Y) ≥ +12 bp → −1 (bearish EURUSD); ≤ −12 bp → +1. Weight raised 16 → 24 in I-075. |
+| `yield_diff_2y_gbpusd` | 2Y Sovereign Spread (US − UK) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d Δ(US2Y − UK2Y) ≥ +12 bp → −1 (bearish GBPUSD); ≤ −12 bp → +1. Weight raised 16 → 24 in I-075. |
+| `yield_diff_2y_usdjpy` | 2Y Sovereign Spread (US − Japan) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d Δ(US2Y − JP2Y) ≥ +12 bp → +1 (bullish USDJPY); ≤ −12 bp → −1. Weight raised 16 → 24 in I-075. |
+| `g4_liquidity` | Global CB Liquidity (Fed + ECB + BoJ USD) | `SYMMETRIC` | `CONFIRMED_EDGE` | 13w Δ USD-normalized G3 balance sheets > +$150B → +1; < −$150B → −1. CRYPTO weight raised 14 → 20 in I-075. |
+| `fed_fcig` | Fed Financial Conditions Impulse (FCI-G 3Y · 3M Impulse) | `SYMMETRIC` | `CONFIRMED_EDGE` | CRYPTO only (added in I-075): 3m ΔFCIG_3YR ≤ −0.20 pp (easing) → +1; ≥ +0.20 pp (tightening) → −1 (w=14, requires ≥ 2 prints). |
+| `fed_ebp` | Fed Excess Bond Premium (EBP · Asymmetric Guard) | `ASYMMETRIC_GUARD` | `ASYMMETRIC_GUARD` | Asymmetric (I-075): EBP ≥ +0.50 pp → −1 on INDICES (w=18) & CRYPTO (w=12), and +1 on XAUUSD (w=16). When EBP < +0.50 pp → imp=0, w=0 (no constant bias). |
+| `move_vol` | ICE BofA MOVE Index (Bond Volatility) | `SYMMETRIC` | `CONDITIONAL_EDGE` | MOVE ≥ 115 or 20d Δ ≥ +15 → −1; MOVE ≤ 85 → +1 (XAUUSD, ES1, NQ1, USDJPY). USDJPY weight raised 12 → 16 in I-075. |
+| `gvz_vol` | CBOE Gold Implied Volatility (GVZ) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: GVZ ≥ 26 and 20d Δ ≥ +4 → −1; GVZ ≤ 15 → +1. |
+| `ovx_vol` | CBOE Crude Oil Implied Volatility (OVX) | `SYMMETRIC` | `CONDITIONAL_EDGE` | CL1/BZ1: OVX ≥ 45 and 20d Δ ≥ +6 → −1; OVX ≤ 28 → +1. |
+| `vxn_ratio` | Nasdaq / S&P 500 Vol Ratio (VXN / VIX) | `SYMMETRIC` | `CONFIRMED_EDGE` | NQ1: VXN/VIX ≥ 1.38 → −1; ≤ 1.15 → +1. Weight raised 8 → 16 in I-075. |
 | `cboe_skew` | CBOE SKEW Index (Left-Tail Risk) | `SYMMETRIC` | `CONDITIONAL_EDGE` | ES1/NQ1: SKEW ≥ 148 → −1; ≤ 125 → +1. |
-| `equity_breadth` | S&P 500 Constituent Breadth & EW−CW Spread | `SYMMETRIC` | `CONDITIONAL_EDGE` | INDICES: BROAD_RALLY → +1; BROAD_SELLOFF atau NARROW_LEADERSHIP → −1. |
-| `economic_surprise` | US Economic Surprise Index (ESI) | `SYMMETRIC` | `CONDITIONAL_EDGE` | ESI ≥ +0,40σ → +1; ≤ −0,40σ → −1 (dibalik pada EURUSD). |
-| `xccy_basis` | EUR/USD 3M Cross-Currency Basis | `SYMMETRIC` | `CONFIRMED_EDGE` | Basis ≤ −20 bp (kelangkaan USD offshore) → +1 DXY / −1 EURUSD; ≥ +5 bp → sebaliknya. Bobot EURUSD dinaikkan 10 → 14 pada I-075. |
-| `china_fx_cny` | USD/CNY China FX Pulse (DEXCHUS) | `SYMMETRIC` | `CONDITIONAL_EDGE` | HG1: CNY menguat (Δ20d ≤ −0,8%) → +1; melemah (≥ +0,8%) → −1. XAUUSD: CNY melemah ≥ +1,0% → +1 (permintaan lindung nilai Tiongkok). |
-| `copper_gold_ratio` | Copper / Gold Ratio (HG1 / XAUUSD) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Δ20d ≥ +3,0% → +1 HG1 / −1 XAUUSD; ≤ −3,0% → sebaliknya. |
-| `cvol_skew` | CME CVOL Volatility Skew | `SYMMETRIC` | `CONFIRMED_EDGE` | CALL_SKEW → +1; PUT_SKEW → −1. Khusus USDJPY (JPVL), tanda DIBALIK karena kontrak futures CME adalah JPY/USD. |
-| `cme_options_pcr` | CME Options Front-Month Put/Call OI Ratio | `SYMMETRIC` | `CONFIRMED_EDGE` | PCR ≥ 1,35 → −1; ≤ 0,65 → +1. Bobot INDICES dinaikkan 10 → 14 pada I-075. |
-| `pboc_gold_flow` | PBoC Sovereign Gold Reserves (SAFE) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: ΔMoM > +0,5 ton → +1; < −0,5 ton → −1. |
-| `cnn_fg` | CNN Fear & Greed Index (Contrarian) | `SYMMETRIC` | `CONFIRMED_EDGE` | ES1/NQ1: ≤ 22 (Extreme Fear) → +1; ≥ 78 (Extreme Greed) → −1. Bobot dinaikkan 8 → 12 pada I-075. |
-| `earnings_event_risk` | Mega-Cap Earnings Heavy Week | `VOL_ALERT` | `ASYMMETRIC_GUARD` | ES1/NQ1: muncul saat ≥ 15% bobot indeks merilis laporan keuangan dalam jendela −6/+14 hari (imp=0, w=8 — peringatan risiko gap terjadwal). |
-| `cot_pos` | CFTC COT Positioning Z-Score (156w) | `SYMMETRIC` | `CONDITIONAL_EDGE` | z ≥ +1,8 (crowded long) → −1; z ≤ −1,5 (washed out) atau +0,4 ≤ z < +1,8 → +1; lainnya → 0. |
-| `cme_flow` | CME Futures Open Interest Flow (4-Quadrant) | `SYMMETRIC` | `CONFIRMED_EDGE` | NEW_LONGS atau LONG_LIQUIDATION → +1; NEW_SHORTS atau SHORT_COVERING → −1. |
-| `etf_flow` | Spot ETF 5D Net Flow (BTC, ETH, GOLD, SILVER) | `SYMMETRIC` | `CONDITIONAL_EDGE` | BTC/ETH: akumulasi 5 hari > +$25M → +1, < −$25M → −1. GOLD/SILVER: ACCUMULATION → +1, DISTRIBUTION → −1. |
-| `finra_short` | FINRA Dark-Pool Daily Short Volume Ratio | `SYMMETRIC` | `CONDITIONAL_EDGE` | SPY/QQQ/DIA: rasio short teragregasi lintas venue ≥ 58% → −1; ≤ 44% → +1. |
-| `news_sentiment` | AI News Sentiment Radar (Half-Life Decay) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Radar skor ≥ +0,20 atau BULLISH → +1; ≤ −0,20 atau BEARISH → −1. |
+| `equity_breadth` | S&P 500 Constituent Breadth & EW−CW Spread | `SYMMETRIC` | `CONDITIONAL_EDGE` | INDICES: BROAD_RALLY → +1; BROAD_SELLOFF or NARROW_LEADERSHIP → −1. |
+| `economic_surprise` | US Economic Surprise Index (ESI) | `SYMMETRIC` | `CONDITIONAL_EDGE` | ESI ≥ +0.40σ → +1; ≤ −0.40σ → −1 (inverted for EURUSD). |
+| `xccy_basis` | EUR/USD 3M Cross-Currency Basis | `SYMMETRIC` | `CONFIRMED_EDGE` | Basis ≤ −20 bp (offshore USD scarcity) → +1 DXY / −1 EURUSD; ≥ +5 bp → opposite. EURUSD weight raised 10 → 14 in I-075. |
+| `china_fx_cny` | USD/CNY China FX Pulse (DEXCHUS) | `SYMMETRIC` | `CONDITIONAL_EDGE` | HG1: CNY strengthens (20d Δ ≤ −0.8%) → +1; weakens (≥ +0.8%) → −1. XAUUSD: CNY weakens ≥ +1.0% → +1 (Chinese gold hedging). |
+| `copper_gold_ratio` | Copper / Gold Ratio (HG1 / XAUUSD) | `SYMMETRIC` | `CONDITIONAL_EDGE` | 20d Δ ≥ +3.0% → +1 HG1 / −1 XAUUSD; ≤ −3.0% → opposite. |
+| `cvol_skew` | CME CVOL Volatility Skew | `SYMMETRIC` | `CONFIRMED_EDGE` | CALL_SKEW → +1; PUT_SKEW → −1. For USDJPY (JPVL), sign is INVERTED because CME futures quote JPY/USD. |
+| `cme_options_pcr` | CME Options Front-Month Put/Call OI Ratio | `SYMMETRIC` | `CONFIRMED_EDGE` | PCR ≥ 1.35 → −1; ≤ 0.65 → +1. INDICES weight raised 10 → 14 in I-075. |
+| `pboc_gold_flow` | PBoC Sovereign Gold Reserves (SAFE) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: MoM Δ > +0.5 tonnes → +1; < −0.5 tonnes → −1. |
+| `cnn_fg` | CNN Fear & Greed Index (Contrarian) | `SYMMETRIC` | `CONFIRMED_EDGE` | ES1/NQ1: ≤ 22 (Extreme Fear) → +1; ≥ 78 (Extreme Greed) → −1. Weight raised 8 → 12 in I-075. |
+| `earnings_event_risk` | Mega-Cap Earnings Heavy Week | `VOL_ALERT` | `ASYMMETRIC_GUARD` | ES1/NQ1: triggers when ≥ 15% of index weight reports earnings within −6/+14 days (imp=0, w=8 — scheduled gap-risk alert). |
+| `cot_pos` | CFTC COT Positioning Z-Score (156w) | `SYMMETRIC` | `CONDITIONAL_EDGE` | z ≥ +1.8 (crowded long) → −1; z ≤ −1.5 (washed out) or +0.4 ≤ z < +1.8 → +1; otherwise → 0. |
+| `cme_flow` | CME Futures Open Interest Flow (4-Quadrant) | `SYMMETRIC` | `CONFIRMED_EDGE` | NEW_LONGS or LONG_LIQUIDATION → +1; NEW_SHORTS or SHORT_COVERING → −1. |
+| `etf_flow` | Spot ETF 5D Net Flow (BTC, ETH, GOLD, SILVER) | `SYMMETRIC` | `CONDITIONAL_EDGE` | BTC/ETH: 5d cumulative flow > +$25M → +1, < −$25M → −1. GOLD/SILVER: ACCUMULATION → +1, DISTRIBUTION → −1. |
+| `finra_short` | FINRA Dark-Pool Daily Short Volume Ratio | `SYMMETRIC` | `CONDITIONAL_EDGE` | SPY/QQQ/DIA: cross-venue aggregated short ratio ≥ 58% → −1; ≤ 44% → +1. |
+| `news_sentiment` | AI News Sentiment Radar (Half-Life Decay) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Radar score ≥ +0.20 or BULLISH → +1; ≤ −0.20 or BEARISH → −1. |
 
-## Changelog Kalibrasi (I-075 · 2026-12-02)
+## Calibration Changelog (I-075 · 2026-12-02)
 
-Kalibrasi empiris pertama pada bobot & aturan IMPACT berdasarkan backtest PIT anti look-ahead 1973–2026 (I-074). Kompas Utama v2 (pillars.py) tetap tidak diubah.
+First empirical calibration of IMPACT driver weights and rules based on the 1973–2026 strict PIT backtest (I-074). Master Compass v2 (pillars.py) remained untouched.
 
-| Aksi | Driver | Cakupan | Sebelum | Sesudah | Rasional Empiris |
+| Action | Driver | Scope | Before | After | Empirical Rationale |
 |---|---|---|---|---|---|
-| `INCREASE` | `g4_liquidity` | CRYPTO (BTCUSD, ETHUSD) | w=14 | w=20 | CONFIRMED_EDGE #1 di kripto (IC +0,1693, FDR 0,0005, ΔSharpe ablasi +0,117). |
-| `ADD` | `fed_fcig` | CRYPTO (BTCUSD, ETHUSD) | Tidak aktif | w=14 (impuls 3M ±0,20 pp) | Memanfaatkan FEDBOARD:FCIG_3YR Fase 2 dengan impuls 3-bulanan (menghindari inversi tanda level mentah −0,155; IC positif di BTC +0,051 & ETH +0,091). |
-| `INCREASE` | `vxn_ratio` | NQ1 | w=8 | w=16 | Satu-satunya driver ekuitas multi-dekade yang lolos BH-FDR (IC +0,1244, FDR 0,0192) dan mencetak ΔSharpe ablasi tertinggi (+0,089). |
-| `INCREASE` | `cme_options_pcr` | INDICES (ES1, NQ1) | w=10 | w=14 | IC +0,5128 (FDR 0,0032) pada kohort overlap opsi CME. |
-| `INCREASE` | `cnn_fg` | ES1, NQ1 | w=8 | w=12 | Sinyal kontrarian terkonfirmasi (IC +0,2681, FDR 0,0120, n=572). |
-| `REDUCE` | `credit_oas` | INDICES, CRYPTO | w=14 | w=12 | Diselaraskan agar tidak memicu ambang skor ±20 sendirian tanpa konfirmasi driver lain. |
-| `INCREASE` | `yield_diff_2y_*` | EURUSD, GBPUSD, USDJPY | w=16 | w=24 | Menggantikan dominasi policy rate statis; spread 2Y US−JP mencetak ΔSharpe ablasi +0,215 (FDR 0,0442). |
-| `REDUCE` | `rate_diff_eur / gbp / jpy` | EURUSD, GBPUSD, USDJPY | w=18 / 18 / 16 | w=6 / 6 / 8 | Level suku bunga kebijakan statis sudah priced-in dan menurunkan Sharpe ablasi GBPUSD sebesar −0,212. |
-| `INCREASE` | `xccy_basis / move_vol / broad_usd` | EURUSD / USDJPY / ENERGY | w=10 / 12 / 18 | w=14 / 16 / 24 | xccy_basis IC +0,2909 (FDR 0,0127), broad_usd ENERGY IC +0,109 (FDR 0,0036, ΔSharpe +0,216). |
-| `ASYMMETRIC` | `fed_ebp` | INDICES, CRYPTO, +XAUUSD | Linear +1 saat ≤ −0,10; tidak ada di XAUUSD | Guard ≥ +0,50 pp: INDICES −1 (w18), CRYPTO −1 (w12), XAUUSD +1 (w16); normal 0/w0 | Studi 645 bulan membuktikan EBP ≥ +0,50 pp memangkas return US500 ke +0,03% (vol 2×) dan melipatgandakan return XAUUSD 3× (+1,03%/bln). |
-| `ASYMMETRIC` | `vix_term` | INDICES (dicabut dari CRYPTO) | Backwardation → −1 (w=14); aktif di CRYPTO | Backwardation → 0/w0 (1–5d Vol Alert); Contango < 0,85 → +1 (w10); dicabut dari CRYPTO | Sinyal bearish 20d saat backwardation memiliki IC negatif signifikan (−0,082, FDR 0,0009) karena menjual di titik pantulan kapitulasi. |
-| `DROP` | `macro_regime / real_yield / vix_term` | macro_regime (INDICES & CRYPTO); real_yield & vix_term (CRYPTO) | Aktif linear di INDICES & CRYPTO | Dicabut dari skor IMPACT (Kompas Utama tetap tampil terpisah) | Menghapus ketiganya menaikkan Sharpe ablasi historis: macro_regime INDICES (+0,112), CRYPTO (+0,073), real_yield CRYPTO (+0,066), vix_term CRYPTO (+0,101). |
+| `INCREASE` | `g4_liquidity` | CRYPTO (BTCUSD, ETHUSD) | w=14 | w=20 | #1 confirmed crypto edge (IC +0.1693, FDR 0.0005, ablation ΔSharpe +0.117). |
+| `ADD` | `fed_fcig` | CRYPTO (BTCUSD, ETHUSD) | Inactive | w=14 (3M impulse ±0.20 pp) | Activates Phase 2 FEDBOARD:FCIG_3YR using 3-month impulse (avoiding −0.155 raw-level sign inversion; positive IC on BTC +0.051 & ETH +0.091). |
+| `INCREASE` | `vxn_ratio` | NQ1 | w=8 | w=16 | Only multi-decade equity driver passing BH-FDR (IC +0.1244, FDR 0.0192) with highest positive ablation ΔSharpe (+0.089). |
+| `INCREASE` | `cme_options_pcr` | INDICES (ES1, NQ1) | w=10 | w=14 | IC +0.5128 (FDR 0.0032) in the CME options overlap cohort. |
+| `INCREASE` | `cnn_fg` | ES1, NQ1 | w=8 | w=12 | Confirmed contrarian signal (IC +0.2681, FDR 0.0120, n=572). |
+| `REDUCE` | `credit_oas` | INDICES, CRYPTO | w=14 | w=12 | Aligned so credit_oas cannot trigger ±20 solo without confirming drivers. |
+| `INCREASE` | `yield_diff_2y_*` | EURUSD, GBPUSD, USDJPY | w=16 | w=24 | Replaces static policy rate dominance; US−JP 2Y spread delivered +0.215 ablation ΔSharpe (FDR 0.0442). |
+| `REDUCE` | `rate_diff_eur / gbp / jpy` | EURUSD, GBPUSD, USDJPY | w=18 / 18 / 16 | w=6 / 6 / 8 | Static policy rate levels are priced in and dragged GBPUSD ablation Sharpe by −0.212. |
+| `INCREASE` | `xccy_basis / move_vol / broad_usd` | EURUSD / USDJPY / ENERGY | w=10 / 12 / 18 | w=14 / 16 / 24 | xccy_basis IC +0.2909 (FDR 0.0127), ENERGY broad_usd IC +0.109 (FDR 0.0036, ΔSharpe +0.216). |
+| `ASYMMETRIC` | `fed_ebp` | INDICES, CRYPTO, +XAUUSD | Linear +1 at ≤ −0.10; absent on XAUUSD | Guard ≥ +0.50 pp: INDICES −1 (w18), CRYPTO −1 (w12), XAUUSD +1 (w16); calm 0/w0 | 645-month study proved EBP ≥ +0.50 pp collapses US500 return to +0.03% (2× vol) and triples XAUUSD monthly return (+1.03%/mo). |
+| `ASYMMETRIC` | `vix_term` | INDICES (dropped from CRYPTO) | Backwardation → −1 (w=14); active on CRYPTO | Backwardation → 0/w0 (1–5d Vol Alert); Contango < 0.85 → +1 (w10); dropped from CRYPTO | 20d bearish signals on backwardation had significant negative IC (−0.082, FDR 0.0009) from selling capitulation lows. |
+| `DROP` | `macro_regime / real_yield / vix_term` | macro_regime (INDICES & CRYPTO); real_yield & vix_term (CRYPTO) | Active linear on INDICES & CRYPTO | Dropped from IMPACT score (Master Compass shown separately) | Dropping these lifted historical ablation Sharpe: macro_regime INDICES (+0.112), CRYPTO (+0.073), real_yield CRYPTO (+0.066), vix_term CRYPTO (+0.101). |
 
-Kalibrasi lanjutan pasca-I-075 yang telah selesai diverifikasi PIT: [RQ-01a (DXY D7 & GBPUSD G6)](/backtest/studies/rq01a-fx-long-history/) dan [RQ-04 (YM1 V3 Siklikal+Paritas)](/backtest/studies/rq04-ym1-cyclical/). Lihat statistik lengkap Sebelum/Sesudah di [Hasil Backtest PIT](/backtest/results/).
+Post-I-075 follow-up calibrations completed via PIT studies: [RQ-01a (DXY D7 & GBPUSD G6)](/backtest/studies/rq01a-fx-long-history/) and [RQ-04 (YM1 V3 Cyclical+Parity)](/backtest/studies/rq04-ym1-cyclical/). See full Before/After statistics in [Backtest Results](/backtest/results/).

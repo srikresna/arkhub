@@ -1,37 +1,37 @@
 ---
-title: "Lapis 2B — Active Macro Drivers Now (Exact Shapley R² · D=0)"
-description: "Dekomposisi eksak proporsi variasi return harian aset yang dijelaskan oleh faktor makro kontemporer (D=0) menggunakan Exact Shapley R² (metode Lindeman–Merenda–Gold) dan beta terstandar EWMA (half-life 18 hari), memakai DXY harian lag-0 dari harga pasar dan mengecualikan volatilitas milik aset itu sendiri (VIX pada indeks saham, GVZ pada emas)."
+title: "Layer 2B — Active Macro Drivers Now (Exact Shapley R² · D=0)"
+description: "Exact attribution of daily asset return variance explained by contemporaneous (D=0) macro factors using Exact Shapley R² (Lindeman–Merenda–Gold) and 18-day half-life EWMA standardized betas, using lag-0 daily market DXY and strictly excluding own-asset volatility (VIX on equities, GVZ on gold)."
 sidebar:
   label: "active_drivers_shapley"
 ---
 
-- **Kunci Glosarium**: `active_drivers_shapley`
+- **Glossary Key**: `active_drivers_shapley`
 - **Domain**: `impact`
-- **Tahap Lapis**: `main`
+- **Layer Stage**: `main`
 
-## Definisi
+## Definition
 
-Dekomposisi eksak proporsi variasi return harian aset yang dijelaskan oleh faktor makro kontemporer (D=0) menggunakan Exact Shapley R² (metode Lindeman–Merenda–Gold) dan beta terstandar EWMA (half-life 18 hari), memakai DXY harian lag-0 dari harga pasar dan mengecualikan volatilitas milik aset itu sendiri (VIX pada indeks saham, GVZ pada emas).
+Exact attribution of daily asset return variance explained by contemporaneous (D=0) macro factors using Exact Shapley R² (Lindeman–Merenda–Gold) and 18-day half-life EWMA standardized betas, using lag-0 daily market DXY and strictly excluding own-asset volatility (VIX on equities, GVZ on gold).
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 φ_i = Σ_{S⊆F\{i}} [|S|!(K−|S|−1)!/K!] · (R²_w(S∪{i}) − R²_w(S)) · Σφ_i = R²_total · w_t = 0.5^{(T−1−t)/18}
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Ketika dua faktor makro saling berkorelasi (misalnya DXY dan yield riil 10Y), regresi biasa sensitif terhadap urutan variabel. Dekomposisi Shapley R² (Shapley, 1953; Lindeman, Merenda & Gold, 1980) merata-ratakan kontribusi marjinal R² atas seluruh 2^K kombinasi subset sehingga jumlah seluruh φ_i tepat sama dengan R² total. Pembobotan EWMA half-life 18 hari menangkap rezim pendorong aktif saat ini (ACTIVE DOMINANT / SECONDARY / DORMANT), sedangkan eksklusi own-asset vol mencegah tautologi mekanis antara harga dan implied volatility aset yang sama.
+When macro factors co-move (such as DXY and 10Y real yields), sequential R² depends on variable ordering. Exact Shapley R² (Shapley, 1953; Lindeman, Merenda & Gold, 1980) averages marginal R² across all 2^K subsets so contributions sum exactly to total R². An 18-day half-life EWMA highlights the currently dominant regime while excluding own-asset volatility avoids mechanical price-vol tautologies.
 
-## Dampak Pasar
+## Market Impact
 
-Menjawab faktor makro mana yang benar-benar sedang menggerakkan harga aset hari ini (bukan proyeksi arah), sehingga trader fokus memantau katalis dominan dan mengabaikan narasi yang sedang dorman.
+Identifies which macro factors are actively driving an asset today (attribution, not forecast), focusing attention on dominant catalysts rather than dormant narratives.
 
-## Referensi
+## References
 
 - Shapley (1953), Contributions to the Theory of Games
 - Lindeman, Merenda & Gold (1980), Introduction to Bivariate and Multivariate Analysis
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

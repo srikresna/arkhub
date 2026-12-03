@@ -75,16 +75,23 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
             </Button>
           )}
 
-          <div className="flex min-w-0 items-center gap-1.5 text-xs">
-            <span className="font-mono-num hidden truncate text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase sm:inline">
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs sm:text-sm">
+            <span className="hidden truncate font-medium text-[var(--ink-muted)] sm:inline">
               {isId ? navGroup.labelId : navGroup.labelEn}
             </span>
-            <CaretRight size={11} className="hidden shrink-0 text-[var(--ink-muted)] sm:inline" />
-            <h1 className="truncate text-xs font-semibold text-foreground sm:text-sm">
+            <CaretRight size={12} className="hidden shrink-0 text-[var(--ink-muted)] sm:inline" />
+            <h1 className="truncate font-semibold text-foreground">
               {isId ? navItem.labelId : navItem.labelEn}
-              {page === "asset_deepdive" ? ` · ${activeSymbol}` : ""}
             </h1>
-          </div>
+            {page === "asset_deepdive" && (
+              <>
+                <CaretRight size={12} className="shrink-0 text-[var(--ink-muted)]" />
+                <span className="font-mono-num shrink-0 rounded-[4px] border border-border bg-secondary px-1.5 py-0.5 text-xs font-semibold text-[var(--accent-phi)]">
+                  {activeSymbol}
+                </span>
+              </>
+            )}
+          </nav>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">

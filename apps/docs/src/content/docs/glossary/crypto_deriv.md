@@ -1,36 +1,36 @@
 ---
-title: "Derivatif Kripto (Funding, Basis, OI, Likuidasi, CVD)"
-description: "Telemetry leverage pasar perpetual futures kripto: Funding Rate tahunan, Perp-Spot Basis, Open Interest USD, Likuidasi paksa, dan Cumulative Volume Delta (CVD)."
+title: "Crypto Derivatives (Funding, Basis, OI, Liquidations, CVD)"
+description: "Perpetual futures leverage telemetry: annualized Funding Rate, Perp-Spot Basis, Open Interest USD, forced Liquidations, and Cumulative Volume Delta (CVD)."
 sidebar:
   label: "crypto_deriv"
 ---
 
-- **Kunci Glosarium**: `crypto_deriv`
+- **Glossary Key**: `crypto_deriv`
 - **Domain**: `crypto_deriv`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Telemetry leverage pasar perpetual futures kripto: Funding Rate tahunan, Perp-Spot Basis, Open Interest USD, Likuidasi paksa, dan Cumulative Volume Delta (CVD).
+Perpetual futures leverage telemetry: annualized Funding Rate, Perp-Spot Basis, Open Interest USD, forced Liquidations, and Cumulative Volume Delta (CVD).
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Funding_Ann = Funding_8h × 3 × 365 · Basis = (Perp − Spot) / Spot
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Kontrak perpetual tidak memiliki tanggal jatuh tempo dan menyeimbangkan harga ke spot lewat pembayaran Funding berkala. Funding > 30% tahunan bersamaan dengan lonjakan OI menandakan ketidakseimbangan leverage tinggi yang rentan terhadap kaskade likuidasi paksa.
+Perpetual swaps anchor to spot via periodic funding transfers. Annualized funding above 30% alongside surging OI signals crowded leverage vulnerable to forced liquidation cascades.
 
-## Dampak Pasar
+## Market Impact
 
-Funding tinggi + lonjakan OI meningkatkan risiko long flush; lonjakan likuidasi long diikuti CVD berbalik positif sering membentuk titik balik lokal.
+Elevated funding + rising OI raises flush risk; forced long liquidations paired with turning CVD often mark local exhaustion.
 
-## Referensi
+## References
 
 - Ackerer, Hugonnier & Jermann (2024) — Perpetual Futures Pricing
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

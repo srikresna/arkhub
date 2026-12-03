@@ -1,37 +1,37 @@
 ---
 title: "Federal Reserve Excess Bond Premium (EBP · Gilchrist–Zakrajšek)"
-description: "Komponen premi risiko murni pada spread obligasi korporasi AS setelah membuang risiko gagal bayar (default) fundamental perusahaan, plus probabilitas resesi 12-bulan implisit langsung dari Federal Reserve Board sejak 1973."
+description: "Pure risk-appetite component of US corporate bond spreads after stripping out expected default risk, paired with its implied 12-month recession probability published by the Federal Reserve Board since 1973."
 sidebar:
   label: "fed_ebp"
 ---
 
-- **Kunci Glosarium**: `fed_ebp`
+- **Glossary Key**: `fed_ebp`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Komponen premi risiko murni pada spread obligasi korporasi AS setelah membuang risiko gagal bayar (default) fundamental perusahaan, plus probabilitas resesi 12-bulan implisit langsung dari Federal Reserve Board sejak 1973.
+Pure risk-appetite component of US corporate bond spreads after stripping out expected default risk, paired with its implied 12-month recession probability published by the Federal Reserve Board since 1973.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 GZ_Spread = Expected_Default_Risk + EBP · Recession Warning: EBP ≥ +0.50 pp
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Simon Gilchrist & Egon Zakrajšek (2012, American Economic Review) membuktikan bahwa EBP menangkap kapasitas pengambilan risiko sektor perantara keuangan (financial intermediaries) dan memiliki daya prediksi resesi AS 12 bulan ke depan yang melampaui kurva yield maupun spread kredit mentah, dengan riwayat penuh sejak 1973 (tidak terpotong 3 tahun seperti FRED HY OAS).
+Gilchrist & Zakrajšek (2012, AER) demonstrated that EBP isolates financial intermediary risk-bearing capacity and outperforms raw credit spreads and term spreads in forecasting US recessions 12 months ahead, with uninterrupted history back to 1973.
 
-## Dampak Pasar
+## Market Impact
 
-EBP naik cepat menembus +0.50 pp adalah alarm keras kontraksi kredit & risk-off bagi saham dan kripto; EBP negatif menandakan pasar kredit sangat longgar.
+EBP surging above +0.50 pp is a high-conviction credit contraction and risk-off alarm; negative EBP reflects ample credit risk appetite.
 
-## Referensi
+## References
 
 - Gilchrist & Zakrajšek (2012, American Economic Review 102(4) — Credit Spreads and Business Cycle Fluctuations)
 - Favara et al. (2016, Federal Reserve FEDS Notes — Recession Risk and the Excess Bond Premium)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

@@ -291,7 +291,7 @@ export function DataHealthDrawer({
               {isId ? "Dokumentasi SLA & tata kelola data:" : "SLA & data governance docs:"}
             </span>
             <Button variant="outline" size="xs" asChild>
-              <a href={buildWikiUrl("/governance/data-catalog/", locale)} target="_blank" rel="noreferrer">
+              <a href={buildWikiUrl("/governance/data-catalog/")} target="_blank" rel="noreferrer">
                 research.srikresna.tech
                 <ArrowSquareOut size={11} />
               </a>

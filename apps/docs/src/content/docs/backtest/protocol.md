@@ -1,20 +1,20 @@
 ---
-title: "Protokol Anti Look-Ahead (Strict PIT)"
-description: "Metodologi evaluasi point-in-time: vintage first-print ALFRED, PUBLICATION_LAG_DAYS, Newey-West HAC, block bootstrap, BH-FDR, dan uji D=0 vs D+1."
+title: "Anti Look-Ahead Protocol (Strict PIT)"
+description: "Point-in-time evaluation methodology: ALFRED first-print vintages, PUBLICATION_LAG_DAYS, Newey-West HAC, block bootstrap, BH-FDR, and D=0 vs D+1 lag checks."
 ---
 
-## Ringkasan Mesin & Cakupan PIT
+## Engine & Coverage Summary
 
-| Dimensi | Nilai Terverifikasi |
+| Dimension | Verified Value |
 |---|---|
-| Modul Mesin | `arkwatch/qa/calibration_backtest.py` (read-only) |
-| Rentang Histori Panjang | `1973-01-01` .. `2026-12-01` (**13,535** hari bursa) |
-| Rentang Overlap Fase 1+2 | `2026-09-02` .. `2026-12-01` (**61** hari bursa) |
-| Observasi First-Print ALFRED | **52,835** |
-| Observasi Ber-Lag Publikasi | **201,422** |
-| Resampling Bootstrap | `D=0`: **500×** · `D+1`: **200×** (seed `42`) |
+| Engine Module | `arkwatch/qa/calibration_backtest.py` (read-only) |
+| Long History Span | `1973-01-01` .. `2026-12-01` (**13,535** business days) |
+| Phase 1+2 Overlap Span | `2026-09-02` .. `2026-12-01` (**61** business days) |
+| ALFRED First-Print Observations | **52,835** |
+| Lag-Modeled Observations | **201,422** |
+| Bootstrap Resamples | `D=0`: **500×** · `D+1`: **200×** (seed `42`) |
 
-## Gerbang Statistik Inti
+## Core Statistical Gates
 
 $$
 \widehat{\operatorname{Var}}_{\text{HAC}} = \hat{\gamma}_0 + 2\sum_{\ell=1}^{L}\left(1 - \frac{\ell}{L+1}\right)\hat{\gamma}_\ell, \qquad q_{(i)} = \min_{k \ge i}\left(\frac{m}{k}\,p_{(k)}\right)
@@ -26,9 +26,9 @@ $$
 release_ts ≤ t (52.835 first-print ALFRED) | ts + PUBLICATION_LAG_DAYS ≤ t (201.422 lag-modeled)
 ```
 
-Pada tanggal evaluasi t, mesin hanya membaca angka yang benar-benar sudah dipublikasikan pada atau sebelum tanggal t. Data revisi masa depan tidak pernah terlihat, dan harga historis dideduplikasi deterministik (D-026) tanpa baris price_quarantine.
+On evaluation date t, only prints actually published on or before t are visible. Future revisions never leak, and historical prices are deterministically deduplicated (D-026) excluding price_quarantine.
 
-**Referensi:** Federal Reserve Bank of St. Louis ALFRED Vintages · D-005 · D-026
+**Reference:** Federal Reserve Bank of St. Louis ALFRED Vintages · D-005 · D-026
 
 ### Newey-West HAC t-stat & p-value
 
@@ -36,9 +36,9 @@ Pada tanggal evaluasi t, mesin hanya membaca angka yang benar-benar sudah dipubl
 Var_HAC = γ_0 + 2 Σ_{l=1..L} (1 − l/(L+1)) · γ_l, bandwidth L = H (horizon 5d/20d/60d)
 ```
 
-Mengoreksi autokorelasi dan heteroskedastisitas akibat return berjangka yang saling bertumpuk (overlapping returns) sehingga p-value tidak menipu.
+Corrects autocorrelation and heteroskedasticity induced by overlapping forward returns so p-values are never artificially inflated.
 
-**Referensi:** Newey & West (1987), Econometrica 55(3)
+**Reference:** Newey & West (1987), Econometrica 55(3)
 
 ### Circular Block Bootstrap (500× D=0 · 200× D+1)
 
@@ -46,9 +46,9 @@ Mengoreksi autokorelasi dan heteroskedastisitas akibat return berjangka yang sal
 Resample contiguous blocks of length b ≈ H over 500 draws to test Sharpe & mean return against fat tails
 ```
 
-Mengacak blok tanggal berurutan (mempertahankan struktur klaster volatilitas dan ekor tebal) untuk menguji apakah Sharpe tidak terjadi secara kebetulan.
+Resamples contiguous date blocks to preserve volatility clustering and fat tails while testing whether Sharpe exceeds random chance.
 
-**Referensi:** Politis & Romano (1992; 1994), Journal of the American Statistical Association
+**Reference:** Politis & Romano (1992; 1994), Journal of the American Statistical Association
 
 ### Non-Overlapping Subsample
 
@@ -56,9 +56,9 @@ Mengacak blok tanggal berurutan (mempertahankan struktur klaster volatilitas dan
 Subsample every H-th business day (step = 5, 20, or 60) → zero return overlap
 ```
 
-Mengambil sampel terpisah tepat setiap H hari kerja sehingga nol tumpang tindih return sebagai verifikasi tambahan di samping HAC.
+Samples strictly every H-th trading day with zero return overlap as an independent check alongside HAC.
 
-**Referensi:** Hodrick (1992), Review of Financial Studies
+**Reference:** Hodrick (1992), Review of Financial Studies
 
 ### Spearman Rank IC & Benjamini-Hochberg FDR
 
@@ -66,92 +66,92 @@ Mengambil sampel terpisah tepat setiap H hari kerja sehingga nol tumpang tindih 
 IC = ρ_s(signal_t, R_{t,H}) | BH-FDR q_(i) = min_{k≥i} (m/k · p_(k))
 ```
 
-Korelasi peringkat non-parametrik mengukur daya prediksi monotonik, lalu koreksi BH-FDR mengendalikan proporsi temuan palsu saat menguji puluhan indikator dan 14 aset bersamaan.
+Non-parametric rank correlation measures monotonic predictive power, while BH-FDR controls false discovery rates across simultaneous multi-asset and multi-driver tests.
 
-**Referensi:** Benjamini & Hochberg (1995), JRSS-B 57(1) · Grinold & Kahn (2000)
+**Reference:** Benjamini & Hochberg (1995), JRSS-B 57(1) · Grinold & Kahn (2000)
 
-### Drop-One Ablation (ΔSharpe) & Sensitivitas D=0 vs D+1
+### Drop-One Ablation (ΔSharpe) & D=0 vs D+1 Execution Sensitivity
 
 ```text
 ΔSharpe_k = Sharpe_full − Sharpe_{without k} (on driver k presence mask) | R_{t,H} = (P_{t+lag+H} − P_{t+lag}) / P_{t+lag}
 ```
 
-Mengukur kontribusi bersih tiap driver hanya pada hari ketika driver tersebut aktif hadir, serta menguji ulang seluruh sinyal masuk 1 hari kerja setelah penutupan (D+1) untuk membuang ilusi eksekusi penutupan.
+Measures each driver's marginal Sharpe contribution strictly on active presence days, and reruns every strategy entering 1 trading day later (D+1) to rule out close-execution illusions.
 
-**Referensi:** ark-watch I-074 & I-075 Calibration Protocol
+**Reference:** ark-watch I-074 & I-075 Calibration Protocol
 
-## Tabel Jeda Publikasi Eksak (`PUBLICATION_LAG_DAYS`)
+## Exact Publication Lag Table (`PUBLICATION_LAG_DAYS`)
 
-Disinkronkan langsung dari `arkwatch/qa/calibration_backtest.py`. Untuk seri tanpa vintage first-print ALFRED, mesin as-of menerapkan syarat ketat `ts + PUBLICATION_LAG_DAYS ≤ tanggal_evaluasi`.
+Synced directly from `arkwatch/qa/calibration_backtest.py`. For series without ALFRED first-print vintages, the as-of engine enforces `ts + PUBLICATION_LAG_DAYS ≤ evaluation_date`.
 
-| ID Seri | Jeda Publikasi |
+| Series ID | Enforced Lag |
 |---|---:|
-| `GLOBAL:BIS_CREDIT_GAP_US` | 240 hari |
-| `NYFED:HLW_RSTAR` | 150 hari |
-| `FRED:DRTSCILM` | 135 hari |
-| `FRED:GDPNOW` | 120 hari |
-| `FRED:CFNAIMA3` | 60 hari |
-| `FRED:DALLAS_TRIM_12M` | 60 hari |
-| `FRED:PCEPILFE` | 60 hari |
-| `FRED:NEWORDER` | 56 hari |
-| `FEDBOARD:EBP` | 45 hari |
-| `FEDBOARD:EBP_RECPROB` | 45 hari |
-| `FEDBOARD:GZ_SPREAD` | 45 hari |
-| `FRED:CPIAUCSL` | 45 hari |
-| `FRED:SAHMREALTIME` | 37 hari |
-| `CLEVE:EXPINF_1Y` | 35 hari |
-| `FRED:JPNASSETS` | 35 hari |
-| `NYFED:MCT` | 35 hari |
-| `EODHD:CMDI` | 21 hari |
-| `FEDBOARD:FCIG_1YR` | 20 hari |
-| `FEDBOARD:FCIG_3YR` | 20 hari |
-| `FRED:CCSA` | 12 hari |
-| `FRED:TOTBKCR` | 8 hari |
-| `FRED:TOTLL` | 8 hari |
-| `FRED:DEXJPUS` | 7 hari |
-| `FRED:DEXUSEU` | 7 hari |
-| `GEO:GPRD` | 7 hari |
-| `FRED:ANFCI` | 5 hari |
-| `FRED:ICSA` | 5 hari |
-| `FRED:ECBASSETSW` | 4 hari |
-| `FRED:DEXCHUS` | 3 hari |
-| `EODHD:FS_EFFR_SOFR` | 1 hari |
-| `EODHD:FS_EFFR_TARGET_MID` | 1 hari |
-| `EODHD:FS_OBFR_EFFR` | 1 hari |
-| `EODHD:FS_SOFR_TARGET_LOWER` | 1 hari |
-| `EODHD:FS_TARGET_UPPER_SOFR` | 1 hari |
-| `EODHD:FS_TGCR_BGCR` | 1 hari |
-| `FISCAL:TGA_DAILY` | 1 hari |
-| `FRED:BAMLH0A0HYM2` | 1 hari |
-| `FRED:COMPOUT` | 1 hari |
-| `FRED:DCPF3M` | 1 hari |
-| `FRED:DFF` | 1 hari |
-| `FRED:DTWEXBGS` | 1 hari |
-| `FRED:RRPONTSYD` | 1 hari |
-| `FRED:SOFR` | 1 hari |
-| `FRED:WALCL` | 1 hari |
-| `FRED:WRESBAL` | 1 hari |
-| `GLOBAL:POLICY_BOJ` | 1 hari |
-| `GLOBAL:YIELD_2Y_DE` | 1 hari |
-| `GLOBAL:YIELD_2Y_UK` | 1 hari |
-| `NYFED:ACMTP10` | 1 hari |
-| `CBOE:SKEW` | 0 hari |
-| `CBOE:VIX6M` | 0 hari |
-| `CBOE:VIX9D` | 0 hari |
-| `EODHD:POLICY_BOE` | 0 hari |
-| `FRED:DFII10` | 0 hari |
-| `FRED:DGS10` | 0 hari |
-| `FRED:DGS2` | 0 hari |
-| `FRED:DPCREDIT` | 0 hari |
-| `FRED:ECBDFR` | 0 hari |
-| `FRED:GVZCLS` | 0 hari |
-| `FRED:IORB` | 0 hari |
-| `FRED:OVXCLS` | 0 hari |
-| `FRED:T10Y3M` | 0 hari |
-| `FRED:VIXCLS` | 0 hari |
-| `FRED:VXNCLS` | 0 hari |
-| `FRED:VXVCLS` | 0 hari |
-| `GLOBAL:POLICY_BOE` | 0 hari |
-| `GLOBAL:YIELD_2Y_JP` | 0 hari |
-| `NYFED:SRF_TOTAL` | 0 hari |
-| `YAHOO:MOVE` | 0 hari |
+| `GLOBAL:BIS_CREDIT_GAP_US` | 240 days |
+| `NYFED:HLW_RSTAR` | 150 days |
+| `FRED:DRTSCILM` | 135 days |
+| `FRED:GDPNOW` | 120 days |
+| `FRED:CFNAIMA3` | 60 days |
+| `FRED:DALLAS_TRIM_12M` | 60 days |
+| `FRED:PCEPILFE` | 60 days |
+| `FRED:NEWORDER` | 56 days |
+| `FEDBOARD:EBP` | 45 days |
+| `FEDBOARD:EBP_RECPROB` | 45 days |
+| `FEDBOARD:GZ_SPREAD` | 45 days |
+| `FRED:CPIAUCSL` | 45 days |
+| `FRED:SAHMREALTIME` | 37 days |
+| `CLEVE:EXPINF_1Y` | 35 days |
+| `FRED:JPNASSETS` | 35 days |
+| `NYFED:MCT` | 35 days |
+| `EODHD:CMDI` | 21 days |
+| `FEDBOARD:FCIG_1YR` | 20 days |
+| `FEDBOARD:FCIG_3YR` | 20 days |
+| `FRED:CCSA` | 12 days |
+| `FRED:TOTBKCR` | 8 days |
+| `FRED:TOTLL` | 8 days |
+| `FRED:DEXJPUS` | 7 days |
+| `FRED:DEXUSEU` | 7 days |
+| `GEO:GPRD` | 7 days |
+| `FRED:ANFCI` | 5 days |
+| `FRED:ICSA` | 5 days |
+| `FRED:ECBASSETSW` | 4 days |
+| `FRED:DEXCHUS` | 3 days |
+| `EODHD:FS_EFFR_SOFR` | 1 days |
+| `EODHD:FS_EFFR_TARGET_MID` | 1 days |
+| `EODHD:FS_OBFR_EFFR` | 1 days |
+| `EODHD:FS_SOFR_TARGET_LOWER` | 1 days |
+| `EODHD:FS_TARGET_UPPER_SOFR` | 1 days |
+| `EODHD:FS_TGCR_BGCR` | 1 days |
+| `FISCAL:TGA_DAILY` | 1 days |
+| `FRED:BAMLH0A0HYM2` | 1 days |
+| `FRED:COMPOUT` | 1 days |
+| `FRED:DCPF3M` | 1 days |
+| `FRED:DFF` | 1 days |
+| `FRED:DTWEXBGS` | 1 days |
+| `FRED:RRPONTSYD` | 1 days |
+| `FRED:SOFR` | 1 days |
+| `FRED:WALCL` | 1 days |
+| `FRED:WRESBAL` | 1 days |
+| `GLOBAL:POLICY_BOJ` | 1 days |
+| `GLOBAL:YIELD_2Y_DE` | 1 days |
+| `GLOBAL:YIELD_2Y_UK` | 1 days |
+| `NYFED:ACMTP10` | 1 days |
+| `CBOE:SKEW` | 0 days |
+| `CBOE:VIX6M` | 0 days |
+| `CBOE:VIX9D` | 0 days |
+| `EODHD:POLICY_BOE` | 0 days |
+| `FRED:DFII10` | 0 days |
+| `FRED:DGS10` | 0 days |
+| `FRED:DGS2` | 0 days |
+| `FRED:DPCREDIT` | 0 days |
+| `FRED:ECBDFR` | 0 days |
+| `FRED:GVZCLS` | 0 days |
+| `FRED:IORB` | 0 days |
+| `FRED:OVXCLS` | 0 days |
+| `FRED:T10Y3M` | 0 days |
+| `FRED:VIXCLS` | 0 days |
+| `FRED:VXNCLS` | 0 days |
+| `FRED:VXVCLS` | 0 days |
+| `GLOBAL:POLICY_BOE` | 0 days |
+| `GLOBAL:YIELD_2Y_JP` | 0 days |
+| `NYFED:SRF_TOTAL` | 0 days |
+| `YAHOO:MOVE` | 0 days |

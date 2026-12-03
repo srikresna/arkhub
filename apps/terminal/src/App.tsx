@@ -255,7 +255,7 @@ function TerminalShell() {
               ΦARK WATCH · Glass-Box Macro &amp; Institutional Flow Platform · EOD-First · Educational &amp; analytical tool only.
             </span>
             <a
-              href={buildWikiUrl("/", locale)}
+              href={buildWikiUrl("/")}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-[var(--accent-phi)] hover:underline"

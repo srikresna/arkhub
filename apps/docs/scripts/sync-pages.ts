@@ -110,7 +110,7 @@ function fmtSigned(value: number | null | undefined, digits = 2): string {
 }
 
 function prefix(lang: Locale): string {
-  return lang === "en" ? "/en" : ""
+  return lang === "id" ? "/id" : ""
 }
 
 export function buildHomePage(bundle: SyncBundle, lang: Locale, glossaryCount: number): string {
@@ -736,8 +736,8 @@ export function buildProtocolPage(bundle: SyncBundle, lang: Locale): string {
 export function buildResultsPage(bundle: SyncBundle, lang: Locale): string {
   const isEn = lang === "en"
   const cal = bundle.calibration
-  const dataImportPath = isEn ? "../../../../data/calibration.json" : "../../../data/calibration.json"
-  const compImportPath = isEn ? "../../../../components/CalibrationMatrix.tsx" : "../../../components/CalibrationMatrix.tsx"
+  const dataImportPath = lang === "id" ? "../../../../data/calibration.json" : "../../../data/calibration.json"
+  const compImportPath = lang === "id" ? "../../../../components/CalibrationMatrix.tsx" : "../../../components/CalibrationMatrix.tsx"
 
   const header = fm({
     title: isEn ? "Empirical PIT Backtest Results (1973–2026 & 1–5D)" : "Hasil Empiris Backtest PIT (1973–2026 & 1–5D)",
@@ -846,8 +846,8 @@ export function buildResultsPage(bundle: SyncBundle, lang: Locale): string {
 
 export function buildGlossaryIndexPage(lang: Locale, totalCount: number): string {
   const isEn = lang === "en"
-  const dataImportPath = isEn ? "../../../../data/glossary.json" : "../../../data/glossary.json"
-  const compImportPath = isEn ? "../../../../components/GlossaryBrowser.tsx" : "../../../components/GlossaryBrowser.tsx"
+  const dataImportPath = lang === "id" ? "../../../../data/glossary.json" : "../../../data/glossary.json"
+  const compImportPath = lang === "id" ? "../../../../components/GlossaryBrowser.tsx" : "../../../components/GlossaryBrowser.tsx"
 
   const header = fm({
     title: isEn ? `Complete Glossary (${totalCount} Terms)` : `Glosarium Lengkap (${totalCount} Istilah)`,
@@ -866,8 +866,8 @@ export function buildGlossaryIndexPage(lang: Locale, totalCount: number): string
     `import { GlossaryBrowser } from ${JSON.stringify(compImportPath)}`,
     "",
     isEn
-      ? `Every card below is generated directly from \`WATCH_GLOSSARY\` in \`@phark/shared\` and maps 1:1 to a stable deep-link URL (\`/en/glossary/<key>/\` and \`/glossary/<key>/\`) used by \`watch.srikresna.tech\`.`
-      : `Setiap entri di bawah ini dihasilkan langsung dari \`WATCH_GLOSSARY\` pada \`@phark/shared\` dan dipetakan 1:1 ke URL deep-link stabil (\`/glossary/<key>/\`) yang dipakai oleh \`watch.srikresna.tech\`.`,
+      ? `Every card below is generated directly from \`WATCH_GLOSSARY\` in \`@phark/shared\` and maps 1:1 to a stable deep-link URL (\`/glossary/<key>/\` and \`/id/glossary/<key>/\`) used by \`watch.srikresna.tech\`.`
+      : `Setiap entri di bawah ini dihasilkan langsung dari \`WATCH_GLOSSARY\` pada \`@phark/shared\` dan dipetakan 1:1 ke URL deep-link stabil (\`/glossary/<key>/\` dan \`/id/glossary/<key>/\`) yang dipakai oleh \`watch.srikresna.tech\`.`,
     "",
     `<GlossaryBrowser client:load items={glossaryItems} lang=${JSON.stringify(lang)} />`,
     "",

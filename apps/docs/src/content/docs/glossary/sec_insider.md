@@ -1,37 +1,37 @@
 ---
-title: "SEC Form 4 — Transaksi Orang Dalam (Insider)"
-description: "Pelaporan wajib ke SEC dalam 2 hari kerja setiap kali eksekutif (CEO, CFO, direksi) membeli (kode P) atau menjual (kode S) saham perusahaannya di pasar terbuka."
+title: "SEC Form 4 — Corporate Insider Transactions"
+description: "Mandatory SEC filings within 2 business days whenever officers or directors buy (code P) or sell (code S) company shares on the open market."
 sidebar:
   label: "sec_insider"
 ---
 
-- **Kunci Glosarium**: `sec_insider`
+- **Glossary Key**: `sec_insider`
 - **Domain**: `insider`
-- **Tahap Lapis**: `raw`
+- **Layer Stage**: `raw`
 
-## Definisi
+## Definition
 
-Pelaporan wajib ke SEC dalam 2 hari kerja setiap kali eksekutif (CEO, CFO, direksi) membeli (kode P) atau menjual (kode S) saham perusahaannya di pasar terbuka.
+Mandatory SEC filings within 2 business days whenever officers or directors buy (code P) or sell (code S) company shares on the open market.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Open-Market Buy/Sell Ratio (Code P vs Code S, excluding option grants/10b5-1)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Literatur keuangan empiris (Lakonishok & Lee, 2001, Review of Financial Studies; Cohen, Malloy & Pomorski, 2012, Journal of Finance) menunjukkan penjualan insider sering dipicu kebutuhan likuiditas/pajak, sedangkan pembelian pasar terbuka (terutama cluster buying lintas eksekutif) membawa sinyal informasi valuasi positif.
+Empirical finance literature (Lakonishok & Lee, 2001, RFS; Cohen, Malloy & Pomorski, 2012, JF) shows insider sales are frequently routine/tax-driven, whereas open-market purchases—especially multi-executive cluster buys—carry informative valuation signals.
 
-## Dampak Pasar
+## Market Impact
 
-Cluster buying lintas eksekutif memperkuat keyakinan fundamental; rasio beli/jual agregat membantu mengukur selera risiko korporasi AS.
+Multi-executive cluster buying reinforces fundamental conviction; aggregate buy/sell ratios gauge corporate risk appetite.
 
-## Referensi
+## References
 
 - Lakonishok & Lee (2001, Review of Financial Studies)
 - Cohen, Malloy & Pomorski (2012, Journal of Finance — Decoding Inside Information)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

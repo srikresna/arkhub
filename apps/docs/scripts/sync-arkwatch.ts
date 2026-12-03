@@ -173,7 +173,7 @@ function syncResearchStudies(): string[] {
 }
 
 function generateLocalizedPages(bundle: SyncBundle, lang: Locale, glossaryEntries: typeof WATCH_GLOSSARY): void {
-  const baseDir = lang === "en" ? join(CONTENT_DIR, "en") : CONTENT_DIR
+  const baseDir = lang === "id" ? join(CONTENT_DIR, "id") : CONTENT_DIR
   const entriesList = Object.values(glossaryEntries)
 
   writeOut(join(baseDir, "index.mdx"), buildHomePage(bundle, lang, entriesList.length))
@@ -240,7 +240,7 @@ function main(): void {
     },
     routes: {
       base: "https://research.srikresna.tech",
-      id: {
+      en: {
         home: "/",
         glass_box: "/start-here/glass-box/",
         explained: explainedUrls,
@@ -259,22 +259,22 @@ function main(): void {
         data_traps: "/governance/data-traps/",
         research_queue: "/governance/research-queue/",
       },
-      en: {
-        home: "/en/",
-        glass_box: "/en/start-here/glass-box/",
-        master_compass: "/en/models/master-compass/",
-        impact_matrix: "/en/models/impact-matrix/",
-        daily_pulse_shapley: "/en/models/daily-pulse-shapley/",
-        methodologies: "/en/models/methodologies/",
-        parameters: "/en/models/parameters/",
-        backtest_protocol: "/en/backtest/protocol/",
-        backtest_results: "/en/backtest/results/",
-        glossary_index: "/en/glossary/",
-        glossary_pattern: "/en/glossary/<key>/",
-        decisions: "/en/governance/decisions/",
-        data_catalog: "/en/governance/data-catalog/",
-        data_traps: "/en/governance/data-traps/",
-        research_queue: "/en/governance/research-queue/",
+      id: {
+        home: "/id/",
+        glass_box: "/id/start-here/glass-box/",
+        master_compass: "/id/models/master-compass/",
+        impact_matrix: "/id/models/impact-matrix/",
+        daily_pulse_shapley: "/id/models/daily-pulse-shapley/",
+        methodologies: "/id/models/methodologies/",
+        parameters: "/id/models/parameters/",
+        backtest_protocol: "/id/backtest/protocol/",
+        backtest_results: "/id/backtest/results/",
+        glossary_index: "/id/glossary/",
+        glossary_pattern: "/id/glossary/<key>/",
+        decisions: "/id/governance/decisions/",
+        data_catalog: "/id/governance/data-catalog/",
+        data_traps: "/id/governance/data-traps/",
+        research_queue: "/id/governance/research-queue/",
       },
     },
   }

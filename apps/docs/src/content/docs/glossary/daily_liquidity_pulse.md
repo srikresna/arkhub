@@ -1,33 +1,33 @@
 ---
-title: "Lapis 1B — Daily Liquidity Plumbing & Conditional Cash-Drain"
-description: "Termometer harga pendanaan jangka pendek harian (SOFR−IORB beserta Δ1d/Δ5d, dispersi SOFR P99−P1, TGCR−BGCR, fasilitas SRF The Fed, repo bilateral OFR DVP, kegagalan settlement dealer PDFTR-USTET, MOVE, dan EUR/USD xccy basis) dengan status ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, ditambah kalender settlement lelang US Treasury 5 hari kerja yang hanya menyalakan peringatan cash-drain secara kondisional."
+title: "Layer 1B — Daily Liquidity Plumbing & Conditional Cash-Drain"
+description: "Daily short-term funding thermometer (SOFR−IORB level + Δ1d/Δ5d, SOFR P99−P1 dispersion, TGCR−BGCR, Fed SRF take-up, OFR DVP bilateral repo, PDFTR-USTET settlement fails, MOVE, and EUR/USD xccy basis) classifying reserves into ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, paired with a conditional 5-business-day Treasury auction cash-settlement monitor."
 sidebar:
   label: "daily_liquidity_pulse"
 ---
 
-- **Kunci Glosarium**: `daily_liquidity_pulse`
+- **Glossary Key**: `daily_liquidity_pulse`
 - **Domain**: `macro`
-- **Tahap Lapis**: `main`
+- **Layer Stage**: `main`
 
-## Definisi
+## Definition
 
-Termometer harga pendanaan jangka pendek harian (SOFR−IORB beserta Δ1d/Δ5d, dispersi SOFR P99−P1, TGCR−BGCR, fasilitas SRF The Fed, repo bilateral OFR DVP, kegagalan settlement dealer PDFTR-USTET, MOVE, dan EUR/USD xccy basis) dengan status ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, ditambah kalender settlement lelang US Treasury 5 hari kerja yang hanya menyalakan peringatan cash-drain secara kondisional.
+Daily short-term funding thermometer (SOFR−IORB level + Δ1d/Δ5d, SOFR P99−P1 dispersion, TGCR−BGCR, Fed SRF take-up, OFR DVP bilateral repo, PDFTR-USTET settlement fails, MOVE, and EUR/USD xccy basis) classifying reserves into ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, paired with a conditional 5-business-day Treasury auction cash-settlement monitor.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Cash_Drain_Flag = (ON_RRP < $150B) ∧ Funding_Tight ∧ (Settle_5BD ≥ $50B ∨ Net_Issuance_5D ≥ $25B)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Dalam sistem cadangan melimpah The Fed (Lopez-Salido & Vissing-Jorgensen, 2023), lelang obligasi negara baru tidak serta-merta menguras cadangan bank selama saldo ON RRP masih tebal untuk menyerapnya. Karena itu, kalender settlement 5 hari kerja hanya ditandai sebagai cash-drain aktif ketika penyangga ON RRP rendah dan harga repo (SOFR−IORB / OFR DVP / SRF) sudah menunjukkan ketegangan nyata.
+Under the Fed's ample-reserves regime (Lopez-Salido & Vissing-Jorgensen, 2023), Treasury settlements do not drain bank reserves while large ON RRP balances absorb issuance. Therefore the 5-business-day settlement calendar raises a cash-drain alert strictly conditionally when ON RRP is depleted and repo funding prices tighten.
 
-## Dampak Pasar
+## Market Impact
 
-Status TIGHTENING atau ACUTE_SCARCITY dengan cash-drain aktif memperketat likuiditas dolar global, meningkatkan risiko koreksi mendadak pada kripto dan indeks saham, serta menguatkan permintaan kas USD.
+TIGHTENING or ACUTE_SCARCITY with active cash-drain tightens dollar funding, elevating pullback risk in crypto and equities while bidding USD cash.
 
-## Referensi
+## References
 
 - Lopez-Salido & Vissing-Jorgensen (2023), 'Reserve Demand, Interest Rate Control, and Quantitative Tightening'
 - NY Fed Primary Dealer Statistics (PDFTR-USTET) & Reference Rates
@@ -35,4 +35,4 @@ Status TIGHTENING atau ACUTE_SCARCITY dengan cash-drain aktif memperketat likuid
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

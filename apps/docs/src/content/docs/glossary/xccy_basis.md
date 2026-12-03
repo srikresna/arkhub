@@ -1,37 +1,37 @@
 ---
-title: "EUR/USD Cross-Currency Basis (Deviasi CIP)"
-description: "Mengukur selisih biaya pendanaan Dolar AS secara sintetis melalui pasar forward FX (EUR/USD) dibanding suku bunga pasar uang langsung (SR3 vs ESR). Angka negatif dalam menandakan kelangkaan Dolar AS di luar negeri (offshore USD shortage)."
+title: "EUR/USD Cross-Currency Basis (CIP Deviation)"
+description: "Measures the deviation from Covered Interest Parity (CIP) between synthetic USD funding via EUR/USD futures (6E) and money-market rate curves (SR3 vs ESR). Deep negative readings signal acute offshore USD funding scarcity."
 sidebar:
   label: "xccy_basis"
 ---
 
-- **Kunci Glosarium**: `xccy_basis`
+- **Glossary Key**: `xccy_basis`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Mengukur selisih biaya pendanaan Dolar AS secara sintetis melalui pasar forward FX (EUR/USD) dibanding suku bunga pasar uang langsung (SR3 vs ESR). Angka negatif dalam menandakan kelangkaan Dolar AS di luar negeri (offshore USD shortage).
+Measures the deviation from Covered Interest Parity (CIP) between synthetic USD funding via EUR/USD futures (6E) and money-market rate curves (SR3 vs ESR). Deep negative readings signal acute offshore USD funding scarcity.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 F_CIP = S · (1 + r_US·τ) / (1 + r_EU·τ) · Basis_bp = ((F_6E − F_CIP) / F_CIP) / τ × 10,000
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Dalam teori paritas suku bunga tertutup (CIP), basis seharusnya mendekati 0 bp. Namun riset Du, Tepper & Verdelhan (2018, Journal of Finance) membuktikan bahwa regulasi neraca bank pasca-GFC membatasi arbitrase dealer sehingga ketika bank non-AS berebut likuiditas Dolar AS, basis EUR/USD jatuh negatif tajam sebelum stres terlihat di bursa saham.
+Under Covered Interest Parity, cross-currency basis should sit near zero. Du, Tepper & Verdelhan (2018, JF) proved post-GFC dealer balance-sheet constraints allow deep negative EUR/USD basis swings whenever global offshore USD funding tightens.
 
-## Dampak Pasar
+## Market Impact
 
-Basis EUR/USD menembus di bawah −20 bp adalah sinyal kelangkaan Dolar global: mendukung penguatan DXY, menekan EURUSD, dan memperketat likuiditas aset risiko global.
+EUR/USD basis below −20 bp signals global dollar scarcity: bullish DXY, bearish EURUSD, and a warning of tighter global risk liquidity.
 
-## Referensi
+## References
 
 - Du, Tepper & Verdelhan (2018, Journal of Finance — Deviations from Covered Interest Rate Parity)
 - BIS Quarterly Review — FX Swaps and Cross-Currency Basis
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

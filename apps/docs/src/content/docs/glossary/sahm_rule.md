@@ -1,37 +1,37 @@
 ---
 title: "Sahm Rule Recession Trigger (< 0.50 pp)"
-description: "Indikator resesi real-time berbasis tingkat pengangguran AS (U-3) yang menyala ketika rata-rata bergerak 3-bulan pengangguran naik minimal 0.50 poin persentase di atas titik terendah 12 bulan sebelumnya."
+description: "Real-time US recession onset gauge triggered when the 3-month moving average of the U-3 unemployment rate rises at least 0.50 percentage points above its lowest 3-month average in the prior 12 months."
 sidebar:
   label: "sahm_rule"
 ---
 
-- **Kunci Glosarium**: `sahm_rule`
+- **Glossary Key**: `sahm_rule`
 - **Domain**: `macro`
-- **Tahap Lapis**: `main`
+- **Layer Stage**: `main`
 
-## Definisi
+## Definition
 
-Indikator resesi real-time berbasis tingkat pengangguran AS (U-3) yang menyala ketika rata-rata bergerak 3-bulan pengangguran naik minimal 0.50 poin persentase di atas titik terendah 12 bulan sebelumnya.
+Real-time US recession onset gauge triggered when the 3-month moving average of the U-3 unemployment rate rises at least 0.50 percentage points above its lowest 3-month average in the prior 12 months.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 SAHM_t = MA3(UNRATE)_t − min_{k=1..12}(MA3(UNRATE)_{t−k}) · Trigger ≥ 0.50 pp
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Dikembangkan Claudia Sahm (2019, Federal Reserve / Brookings Hamilton Project) untuk mengatasi keterlambatan penanggalan resesi NBER yang baru diumumkan 6–18 bulan setelah resesi mulai. Secara historis sejak 1959, dinamika kenaikan pengangguran bersifat non-linear (umpan balik PHK → penurunan belanja → PHK lanjutan): begitu melewati 0.50 pp, ekonomi AS hampir selalu sudah memasuki resesi. Karena itu Pilar D memasukkannya dengan bobot 20% dan override state RECESSION_WARN.
+Created by Claudia Sahm (2019, Brookings Hamilton Project) to solve NBER's 6–18 month recession-dating lag. Because labor-market deteriorations become self-reinforcing once unemployment rises 0.50 pp above its 12-month trough, Pillar D assigns it a 20% weight plus an explicit RECESSION_WARN state override.
 
-## Dampak Pasar
+## Market Impact
 
-Sahm < 0.30 menandakan pasar kerja sehat; mendekati 0.40–0.50 memicu rotasi defensif dari komoditas siklikal & saham beta tinggi ke Treasury durasi panjang dan lindung nilai.
+Readings below 0.30 confirm labor resilience; approaches toward 0.40–0.50 trigger defensive rotations out of cyclicals/high-beta into sovereign duration and hedges.
 
-## Referensi
+## References
 
 - Claudia Sahm (2019, Brookings Hamilton Project — Direct Stimulus Payments to Individuals)
 - FRED Real-Time Sahm Rule Recession Indicator (SAHMREALTIME)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

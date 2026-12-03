@@ -428,23 +428,29 @@ export function CotFunnelSection({
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11, color: "var(--ink-secondary)" }} />
                     <ReferenceLine y={0} stroke="var(--border-strong)" />
-                    {isFinancial ? (
-                      <>
-                        <Line type="monotone" dataKey="amPctOi" name="Asset Manager (%OI)" stroke="#34d399" strokeWidth={2} dot={false}  isAnimationActive={false}/>
-                        <Line type="monotone" dataKey="levPctOi" name="Leveraged Funds (%OI)" stroke="#d4b26a" strokeWidth={2} dot={false}  isAnimationActive={false}/>
-                        <Line type="monotone" dataKey="commPctOi" name="Dealer / Comm (%OI)" stroke="#60a5fa" strokeWidth={1.5} strokeDasharray="4 2" dot={false}  isAnimationActive={false}/>
-                      </>
-                    ) : isLegacy ? (
-                      <>
-                        <Line type="monotone" dataKey="specPctOi" name="Non-Commercial (%OI)" stroke="#34d399" strokeWidth={2} dot={false} isAnimationActive={false} />
-                        <Line type="monotone" dataKey="commPctOi" name="Commercial (%OI)" stroke="#f87171" strokeWidth={2} dot={false} isAnimationActive={false} />
-                      </>
-                    ) : (
-                      <>
-                        <Line type="monotone" dataKey="mmPctOi" name="Managed Money (%OI)" stroke="#34d399" strokeWidth={2} dot={false}  isAnimationActive={false}/>
-                        <Line type="monotone" dataKey="prodPctOi" name="Producer / Comm (%OI)" stroke="#f87171" strokeWidth={2} dot={false}  isAnimationActive={false}/>
-                        <Line type="monotone" dataKey="swapPctOi" name="Swap Dealer (%OI)" stroke="#a78bfa" strokeWidth={1.5} strokeDasharray="4 2" dot={false}  isAnimationActive={false}/>
-                      </>
+                    {isFinancial && (
+                      <Line type="monotone" dataKey="amPctOi" name="Asset Manager (%OI)" stroke="#34d399" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    )}
+                    {isFinancial && (
+                      <Line type="monotone" dataKey="levPctOi" name="Leveraged Funds (%OI)" stroke="#d4b26a" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    )}
+                    {isFinancial && (
+                      <Line type="monotone" dataKey="commPctOi" name="Dealer / Comm (%OI)" stroke="#60a5fa" strokeWidth={1.5} strokeDasharray="4 2" dot={false} connectNulls isAnimationActive={false} />
+                    )}
+                    {!isFinancial && isLegacy && (
+                      <Line type="monotone" dataKey="specPctOi" name="Non-Commercial (%OI)" stroke="#34d399" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    )}
+                    {!isFinancial && isLegacy && (
+                      <Line type="monotone" dataKey="commPctOi" name="Commercial (%OI)" stroke="#f87171" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    )}
+                    {!isFinancial && !isLegacy && (
+                      <Line type="monotone" dataKey="mmPctOi" name="Managed Money (%OI)" stroke="#34d399" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    )}
+                    {!isFinancial && !isLegacy && (
+                      <Line type="monotone" dataKey="prodPctOi" name="Producer / Comm (%OI)" stroke="#f87171" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    )}
+                    {!isFinancial && !isLegacy && (
+                      <Line type="monotone" dataKey="swapPctOi" name="Swap Dealer (%OI)" stroke="#a78bfa" strokeWidth={1.5} strokeDasharray="4 2" dot={false} connectNulls isAnimationActive={false} />
                     )}
                   </LineChart>
                 </ResponsiveContainer>

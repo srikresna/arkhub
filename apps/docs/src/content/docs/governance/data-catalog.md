@@ -1,13 +1,13 @@
 ---
-title: "Hierarki Sumber Tier 0–2 & Jeda Publikasi"
-description: "Sumber resmi primer Tier-0, provider validasi berbayar Tier-1, feed degradable Tier-2, aturan penyimpanan append-only, dan jeda publikasi."
+title: "Tier 0–2 Source Hierarchy & Release Lags"
+description: "Primary official Tier-0 sources, Tier-1 paid validation providers, Tier-2 degradable feeds, append-only substrate rules, and enforced publication lags."
 ---
 
-## Tier-0 · Resmi Bank Sentral, Regulator & Lembaga Statistik
+## Tier-0 · Official Central Banks, Regulators & Statistical Agencies
 
-Sumber kebenaran primer untuk seluruh angka makro, kurva obligasi, neraca bank sentral, lelang fiskal, positioning COT, short volume Reg SHO, dan transaksi insider.
+Primary ground truth for all macro prints, sovereign yield curves, central bank balance sheets, fiscal auctions, COT positioning, Reg SHO short volume, and insider filings.
 
-| Penyedia | Dataset yang Dipanen |
+| Provider | Datasets Harvested |
 |---|---|
 | **Federal Reserve Board (federalreserve.gov)** | EBP, GZ Spread, FCI-G 1Y/3Y, FOMC SEP/Minutes/PressConf, Beige Book, SLOOS, SCOOS, FSR |
 | **Federal Reserve Bank of New York (newyorkfed.org)** | SOMA CUSIP/Agency, Desk Ops, Primary Dealers, SOFR/EFFR, ACM Term Premia, HLW/LW r*, MCT, GSCPI, HHDC, SCE, Empire Mfg |
@@ -15,99 +15,99 @@ Sumber kebenaran primer untuk seluruh angka makro, kurva obligasi, neraca bank s
 | **ECB, Bank of England (IADB/GLC), BoJ/MOF Japan, BIS** | €STR, ECB 2Y DE Yield, BoE Policy & 2Y UK Gilt Curve, JGB 2Y (1974+), BoJ Policy, BIS Credit-to-GDP Gap |
 | **US Treasury FiscalData, CFTC Socrata, FINRA, SEC EDGAR, SAFE (PBoC)** | TGA Daily, Treasury Auctions (1979+), COT 13 Contracts, Reg SHO Dark-Pool Short Volume, Form 4 Insiders, Official China Gold Reserves |
 
-## Tier-1 · Provider Berbayar (Cross-Validation, Failover & Endpoint Unik)
+## Tier-1 · Paid Providers (Cross-Validation, Failover & Unique Endpoints)
 
-Digunakan untuk validasi silang harga/yield, failover redundan, dan endpoint yang tidak tersedia gratis secara terstruktur (kalender ekonomi/earnings, CMDI mingguan, harga EOD terkurasi).
+Used for cross-validation, redundant failover, and structured endpoints unavailable from free official APIs (economic/earnings calendars, weekly CMDI, curated EOD prices).
 
-| Penyedia | Dataset yang Dipanen |
+| Provider | Datasets Harvested |
 |---|---|
 | **EODHD** | Corporate Market Distress Index (CMDI 2005+), Funding Stress Spreads, Baltic Dry Index, EOD Metals/FX/Crypto Prices |
 | **Financial Modeling Prep (FMP)** | Economic & Earnings Calendars, COT Cross-Validation, Recession Probabilities (Chauvet–Piger), EOD Equity/Index Prices |
 
-## Tier-2 · Gray-Zone & Sekunder (Wajib Degradable — Tidak Pernah Jadi Basis Tunggal)
+## Tier-2 · Gray-Zone & Secondary (Strictly Degradable — Never Sole Headline Basis)
 
-Dapat berhenti sementara akibat proteksi bot atau perubahan markup; seluruh pipeline wajib degradable tanpa menjatuhkan sistem dan tidak pernah dijadikan satu-satunya landasan keputusan.
+Subject to bot protection or markup drift; pipelines must degrade gracefully and these feeds must never be the sole basis of any brief or verdict.
 
-| Penyedia | Dataset yang Dipanen |
+| Provider | Datasets Harvested |
 |---|---|
 | **CME Group & QuikStrike (Impersonating Client)** | Futures Settlements, VOI Totals, Per-Strike Options PCR/MaxPain, CVOL 20-Product Surface, FedWatch Cross-Check |
 | **Farside Investors, CNN Fear & Greed, Yahoo Finance, LBMA/LME** | Spot BTC/ETH ETF Flows, Retail Contrarian Sentiment, MOVE Bond Vol & EOD Price Fallback, London Vault & LME Monthly Copper Stocks |
 
-## Kebijakan Penyimpanan: Substrate Append-Only vs Retensi Payload
+## Storage Policy: Append-Only Substrate vs Payload Retention
 
-- **Substrate Analitik Append-Only Permanen**: `raw_observations`, `instrument_prices`, `events`, `computed_signals`, dan `news_intelligence` tidak pernah dihapus oleh retensi.
-- **Tabel Payload High-Churn**: `gdelt_*` (diisolasi di `data/gdelt.db`, retensi 1 hari), `market_news_payloads`, `fetch_log`, serta payload trade/orderbook kripto dirotasi terjadwal dengan opsi arsip Parquet (`ARKWATCH_COLD_STORE=1`).
+- **Permanent Append-Only Analytical Substrate**: `raw_observations`, `instrument_prices`, `events`, `computed_signals`, and `news_intelligence` are never pruned by retention.
+- **High-Churn Payload Tables**: `gdelt_*` (isolated in `data/gdelt.db`, 1-day retention), raw `market_news_payloads`, `fetch_log`, and crypto trade/orderbook payloads rotate on per-table windows with optional Parquet cold archiving (`ARKWATCH_COLD_STORE=1`).
 
-## Daftar Jeda Publikasi (`PUBLICATION_LAG_DAYS`)
+## Enforced Publication Lags (`PUBLICATION_LAG_DAYS`)
 
-| ID Seri | Jeda |
+| Series ID | Lag |
 |---|---:|
-| `GLOBAL:BIS_CREDIT_GAP_US` | 240 hari |
-| `NYFED:HLW_RSTAR` | 150 hari |
-| `FRED:DRTSCILM` | 135 hari |
-| `FRED:GDPNOW` | 120 hari |
-| `FRED:CFNAIMA3` | 60 hari |
-| `FRED:DALLAS_TRIM_12M` | 60 hari |
-| `FRED:PCEPILFE` | 60 hari |
-| `FRED:NEWORDER` | 56 hari |
-| `FEDBOARD:EBP` | 45 hari |
-| `FEDBOARD:EBP_RECPROB` | 45 hari |
-| `FEDBOARD:GZ_SPREAD` | 45 hari |
-| `FRED:CPIAUCSL` | 45 hari |
-| `FRED:SAHMREALTIME` | 37 hari |
-| `CLEVE:EXPINF_1Y` | 35 hari |
-| `FRED:JPNASSETS` | 35 hari |
-| `NYFED:MCT` | 35 hari |
-| `EODHD:CMDI` | 21 hari |
-| `FEDBOARD:FCIG_1YR` | 20 hari |
-| `FEDBOARD:FCIG_3YR` | 20 hari |
-| `FRED:CCSA` | 12 hari |
-| `FRED:TOTBKCR` | 8 hari |
-| `FRED:TOTLL` | 8 hari |
-| `FRED:DEXJPUS` | 7 hari |
-| `FRED:DEXUSEU` | 7 hari |
-| `GEO:GPRD` | 7 hari |
-| `FRED:ANFCI` | 5 hari |
-| `FRED:ICSA` | 5 hari |
-| `FRED:ECBASSETSW` | 4 hari |
-| `FRED:DEXCHUS` | 3 hari |
-| `EODHD:FS_EFFR_SOFR` | 1 hari |
-| `EODHD:FS_EFFR_TARGET_MID` | 1 hari |
-| `EODHD:FS_OBFR_EFFR` | 1 hari |
-| `EODHD:FS_SOFR_TARGET_LOWER` | 1 hari |
-| `EODHD:FS_TARGET_UPPER_SOFR` | 1 hari |
-| `EODHD:FS_TGCR_BGCR` | 1 hari |
-| `FISCAL:TGA_DAILY` | 1 hari |
-| `FRED:BAMLH0A0HYM2` | 1 hari |
-| `FRED:COMPOUT` | 1 hari |
-| `FRED:DCPF3M` | 1 hari |
-| `FRED:DFF` | 1 hari |
-| `FRED:DTWEXBGS` | 1 hari |
-| `FRED:RRPONTSYD` | 1 hari |
-| `FRED:SOFR` | 1 hari |
-| `FRED:WALCL` | 1 hari |
-| `FRED:WRESBAL` | 1 hari |
-| `GLOBAL:POLICY_BOJ` | 1 hari |
-| `GLOBAL:YIELD_2Y_DE` | 1 hari |
-| `GLOBAL:YIELD_2Y_UK` | 1 hari |
-| `NYFED:ACMTP10` | 1 hari |
-| `CBOE:SKEW` | 0 hari |
-| `CBOE:VIX6M` | 0 hari |
-| `CBOE:VIX9D` | 0 hari |
-| `EODHD:POLICY_BOE` | 0 hari |
-| `FRED:DFII10` | 0 hari |
-| `FRED:DGS10` | 0 hari |
-| `FRED:DGS2` | 0 hari |
-| `FRED:DPCREDIT` | 0 hari |
-| `FRED:ECBDFR` | 0 hari |
-| `FRED:GVZCLS` | 0 hari |
-| `FRED:IORB` | 0 hari |
-| `FRED:OVXCLS` | 0 hari |
-| `FRED:T10Y3M` | 0 hari |
-| `FRED:VIXCLS` | 0 hari |
-| `FRED:VXNCLS` | 0 hari |
-| `FRED:VXVCLS` | 0 hari |
-| `GLOBAL:POLICY_BOE` | 0 hari |
-| `GLOBAL:YIELD_2Y_JP` | 0 hari |
-| `NYFED:SRF_TOTAL` | 0 hari |
-| `YAHOO:MOVE` | 0 hari |
+| `GLOBAL:BIS_CREDIT_GAP_US` | 240 days |
+| `NYFED:HLW_RSTAR` | 150 days |
+| `FRED:DRTSCILM` | 135 days |
+| `FRED:GDPNOW` | 120 days |
+| `FRED:CFNAIMA3` | 60 days |
+| `FRED:DALLAS_TRIM_12M` | 60 days |
+| `FRED:PCEPILFE` | 60 days |
+| `FRED:NEWORDER` | 56 days |
+| `FEDBOARD:EBP` | 45 days |
+| `FEDBOARD:EBP_RECPROB` | 45 days |
+| `FEDBOARD:GZ_SPREAD` | 45 days |
+| `FRED:CPIAUCSL` | 45 days |
+| `FRED:SAHMREALTIME` | 37 days |
+| `CLEVE:EXPINF_1Y` | 35 days |
+| `FRED:JPNASSETS` | 35 days |
+| `NYFED:MCT` | 35 days |
+| `EODHD:CMDI` | 21 days |
+| `FEDBOARD:FCIG_1YR` | 20 days |
+| `FEDBOARD:FCIG_3YR` | 20 days |
+| `FRED:CCSA` | 12 days |
+| `FRED:TOTBKCR` | 8 days |
+| `FRED:TOTLL` | 8 days |
+| `FRED:DEXJPUS` | 7 days |
+| `FRED:DEXUSEU` | 7 days |
+| `GEO:GPRD` | 7 days |
+| `FRED:ANFCI` | 5 days |
+| `FRED:ICSA` | 5 days |
+| `FRED:ECBASSETSW` | 4 days |
+| `FRED:DEXCHUS` | 3 days |
+| `EODHD:FS_EFFR_SOFR` | 1 days |
+| `EODHD:FS_EFFR_TARGET_MID` | 1 days |
+| `EODHD:FS_OBFR_EFFR` | 1 days |
+| `EODHD:FS_SOFR_TARGET_LOWER` | 1 days |
+| `EODHD:FS_TARGET_UPPER_SOFR` | 1 days |
+| `EODHD:FS_TGCR_BGCR` | 1 days |
+| `FISCAL:TGA_DAILY` | 1 days |
+| `FRED:BAMLH0A0HYM2` | 1 days |
+| `FRED:COMPOUT` | 1 days |
+| `FRED:DCPF3M` | 1 days |
+| `FRED:DFF` | 1 days |
+| `FRED:DTWEXBGS` | 1 days |
+| `FRED:RRPONTSYD` | 1 days |
+| `FRED:SOFR` | 1 days |
+| `FRED:WALCL` | 1 days |
+| `FRED:WRESBAL` | 1 days |
+| `GLOBAL:POLICY_BOJ` | 1 days |
+| `GLOBAL:YIELD_2Y_DE` | 1 days |
+| `GLOBAL:YIELD_2Y_UK` | 1 days |
+| `NYFED:ACMTP10` | 1 days |
+| `CBOE:SKEW` | 0 days |
+| `CBOE:VIX6M` | 0 days |
+| `CBOE:VIX9D` | 0 days |
+| `EODHD:POLICY_BOE` | 0 days |
+| `FRED:DFII10` | 0 days |
+| `FRED:DGS10` | 0 days |
+| `FRED:DGS2` | 0 days |
+| `FRED:DPCREDIT` | 0 days |
+| `FRED:ECBDFR` | 0 days |
+| `FRED:GVZCLS` | 0 days |
+| `FRED:IORB` | 0 days |
+| `FRED:OVXCLS` | 0 days |
+| `FRED:T10Y3M` | 0 days |
+| `FRED:VIXCLS` | 0 days |
+| `FRED:VXNCLS` | 0 days |
+| `FRED:VXVCLS` | 0 days |
+| `GLOBAL:POLICY_BOE` | 0 days |
+| `GLOBAL:YIELD_2Y_JP` | 0 days |
+| `NYFED:SRF_TOTAL` | 0 days |
+| `YAHOO:MOVE` | 0 days |

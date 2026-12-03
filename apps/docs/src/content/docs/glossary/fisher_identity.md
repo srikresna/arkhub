@@ -1,37 +1,37 @@
 ---
 title: "Fisher Identity (DGS10 ≈ DFII10 + T10YIE)"
-description: "Uji konsistensi matematis yang memverifikasi bahwa Yield Nominal 10Y (FRED:DGS10) sama dengan penjumlahan Yield Riil 10Y TIPS (FRED:DFII10) ditambah Breakeven Inflasi 10Y (FRED:T10YIE), dengan selisih residual kecil dari premi likuiditas TIPS dan efek tanggal observasi."
+description: "Mathematical identity check verifying that 10Y Nominal Treasury Yield (FRED:DGS10) equals 10Y TIPS Real Yield (FRED:DFII10) plus 10Y Breakeven Inflation (FRED:T10YIE), up to a small residual from TIPS liquidity premia and observation date lag."
 sidebar:
   label: "fisher_identity"
 ---
 
-- **Kunci Glosarium**: `fisher_identity`
+- **Glossary Key**: `fisher_identity`
 - **Domain**: `macro`
-- **Tahap Lapis**: `main`
+- **Layer Stage**: `main`
 
-## Definisi
+## Definition
 
-Uji konsistensi matematis yang memverifikasi bahwa Yield Nominal 10Y (FRED:DGS10) sama dengan penjumlahan Yield Riil 10Y TIPS (FRED:DFII10) ditambah Breakeven Inflasi 10Y (FRED:T10YIE), dengan selisih residual kecil dari premi likuiditas TIPS dan efek tanggal observasi.
+Mathematical identity check verifying that 10Y Nominal Treasury Yield (FRED:DGS10) equals 10Y TIPS Real Yield (FRED:DFII10) plus 10Y Breakeven Inflation (FRED:T10YIE), up to a small residual from TIPS liquidity premia and observation date lag.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Δ = DGS10 − (DFII10 + T10YIE) · Valid gate: |Δ| ≤ 0.25 pp
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Sesuai persamaan Irving Fisher (1930), imbal hasil obligasi nominal selalu tersusun dari kompensasi bunga riil ditambah kompensasi ekspektasi inflasi. Pengecekan otomatis ini memastikan tidak ada korupsi unit, salah skala, atau sinkronisasi rusak di antara ketiga seri Treasury FRED sebelum dipakai oleh Pilar A, Pilar B, dan model valuasi emas/ekuitas. Residual non-nol kecil (±1–15 bp) mencerminkan perbedaan tanggal rilis harian atau premi likuiditas pasar TIPS (D'Amico, Kim & Wei, 2018).
+Under Irving Fisher's (1930) decomposition, nominal bond yields equal real return plus inflation compensation. Automating this gate detects unit corruption, scale drift, or desync across FRED Treasury series before they enter Pillars A/B. Small residuals (±1–15 bp) reflect TIPS liquidity premia or 1-day publication lags (D'Amico, Kim & Wei, 2018).
 
-## Dampak Pasar
+## Market Impact
 
-Kenaikan DGS10 yang didominasi DFII10 (real yield naik) bersifat negatif keras untuk XAUUSD, NQ1, dan BTC; kenaikan DGS10 yang didominasi T10YIE (breakeven naik sementara real yield datar) jauh lebih suportif bagi emas dan komoditas.
+A DGS10 rise driven by DFII10 (real yield) is a sharp headwind for Gold, Nasdaq, and BTC; a rise driven by T10YIE (breakeven) with flat real yields is far more supportive for gold and commodities.
 
-## Referensi
+## References
 
 - Irving Fisher (1930, The Theory of Interest)
 - D'Amico, Kim & Wei (2018, JFQA — Tips from TIPS: Inflation Risk & Liquidity Premia)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

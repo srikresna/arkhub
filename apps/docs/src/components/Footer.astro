@@ -1,7 +1,7 @@
 ---
 import DefaultFooter from "@astrojs/starlight/components/Footer.astro"
 
-const isEn = Astro.url.pathname.startsWith("/en/") || Astro.url.pathname === "/en"
+const isId = Astro.url.pathname.startsWith("/id/") || Astro.url.pathname === "/id"
 ---
 
 <DefaultFooter {...Astro.props} />
@@ -9,7 +9,7 @@ const isEn = Astro.url.pathname.startsWith("/en/") || Astro.url.pathname === "/e
 <div class="ark-footer-bar">
   <span>ΦARK RESEARCH · EOD-First Glass-Box Macro Wiki</span>
   <a href="https://watch.srikresna.tech" target="_blank" rel="noopener noreferrer">
-    {isEn ? "Open ΦARK WATCH Terminal ↗" : "Buka Terminal ΦARK WATCH ↗"}
+    {isId ? "Buka Terminal ΦARK WATCH ↗" : "Open ΦARK WATCH Terminal ↗"}
   </a>
 </div>
 

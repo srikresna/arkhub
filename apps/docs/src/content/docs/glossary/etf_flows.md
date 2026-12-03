@@ -1,36 +1,36 @@
 ---
-title: "Arus Dana ETF (Spot BTC, ETH, GLD, SLV)"
-description: "Arus kas bersih harian (creation/redemption unit) pada ETF spot institusional seperti BlackRock IBIT, Fidelity FBTC, ARK 21Shares ARKB, Bitwise BITB, VanEck HODL, GLD, dan SLV."
+title: "ETF Net Flows (Spot BTC, ETH, GLD, SLV)"
+description: "Daily net institutional creation/redemption cash flows across spot ETFs (BlackRock IBIT, Fidelity FBTC, ARK 21Shares ARKB, Bitwise BITB, VanEck HODL, GLD, SLV)."
 sidebar:
   label: "etf_flows"
 ---
 
-- **Kunci Glosarium**: `etf_flows`
+- **Glossary Key**: `etf_flows`
 - **Domain**: `etf_flows`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Arus kas bersih harian (creation/redemption unit) pada ETF spot institusional seperti BlackRock IBIT, Fidelity FBTC, ARK 21Shares ARKB, Bitwise BITB, VanEck HODL, GLD, dan SLV.
+Daily net institutional creation/redemption cash flows across spot ETFs (BlackRock IBIT, Fidelity FBTC, ARK 21Shares ARKB, Bitwise BITB, VanEck HODL, GLD, SLV).
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Flow_5d = Σ_{t=0..4} NetFlow_USD(t)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Produk ETF spot wajib membeli atau melepas aset fisik/spot secara langsung saat Authorized Participant menerbitkan atau menebus unit. Akumulasi 5-hari menyaring noise harian sekaligus menangkap permintaan struktural dari wealth manager dan dana pensiun.
+Spot ETFs require direct physical/spot creation or redemption by Authorized Participants. Rolling 5-day sums filter single-day noise and capture structural wealth-management demand.
 
-## Dampak Pasar
+## Market Impact
 
-Arus masuk 5-hari positif konsisten menopang tren naik jangka menengah; arus keluar beruntun memperbesar risiko koreksi dalam.
+Persistent 5-day inflows anchor medium-term uptrends; consecutive outflows deepen drawdowns.
 
-## Referensi
+## References
 
 - Authorized Participant Primary-Market Creation/Redemption Mechanics
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

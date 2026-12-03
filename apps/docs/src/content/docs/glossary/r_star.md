@@ -1,37 +1,37 @@
 ---
 title: "Neutral Real Rate (r* · NY Fed LW & HLW)"
-description: "Estimasi suku bunga riil jangka pendek natural (r*) yang menjaga ekonomi AS pada kapasitas penuh dengan inflasi stabil di 2% — tanpa mendorong maupun mengerem pertumbuhan."
+description: "Estimated natural real short-term interest rate (r*) consistent with the US economy operating at full potential and stable 2% inflation—neither stimulating nor restraining activity."
 sidebar:
   label: "r_star"
 ---
 
-- **Kunci Glosarium**: `r_star`
+- **Glossary Key**: `r_star`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Estimasi suku bunga riil jangka pendek natural (r*) yang menjaga ekonomi AS pada kapasitas penuh dengan inflasi stabil di 2% — tanpa mendorong maupun mengerem pertumbuhan.
+Estimated natural real short-term interest rate (r*) consistent with the US economy operating at full potential and stable 2% inflation—neither stimulating nor restraining activity.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Real Policy Gap = (DFF − CLEVE:EXPINF_1Y) − NYFED:HLW_RSTAR
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Model Laubach–Williams (LW) dan Holston–Laubach–Williams (HLW, adaptasi pasca-COVID 2023) dari NY Fed menggunakan Kalman Filter atas GDP, inflasi inti, dan suku bunga riil. Suku bunga nominal DFF 4% bisa terasa longgar saat inflasi 5%, tetapi sangat restriktif saat inflasi 2%. Membandingkan suku bunga riil (DFF − EXPINF_1Y) terhadap HLW r* memberi ukuran objektivitas ketatnya rem moneter The Fed (bobot 45% pada Pilar A).
+The NY Fed Laubach–Williams (LW) and COVID-adapted Holston–Laubach–Williams (HLW, 2023) Kalman-filter models estimate the unobservable neutral real rate. Comparing real short rates (DFF − EXPINF_1Y) against HLW r* measures objective monetary restrictiveness (45% weight in Pillar A).
 
-## Dampak Pasar
+## Market Impact
 
-Gap (r − r*) > +0.5% menandakan kebijakan restriktif yang perlahan mendinginkan pertumbuhan/inflasi dan menopang USD; gap < −0.5% menandakan kebijakan akomodatif yang mendukung aset risiko.
+Policy gap (r − r*) > +0.5% signals restrictive policy cooling growth and supporting USD; gaps below −0.5% signal accommodative policy supporting risk assets.
 
-## Referensi
+## References
 
 - Holston, Laubach & Williams (2017, JIE; 2023, NY Fed Staff Report No. 1063)
 - Laubach & Williams (2003, Review of Economics and Statistics)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

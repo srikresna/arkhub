@@ -1,37 +1,37 @@
 ---
 title: "CME Options OI Walls, Front PCR & Max Pain"
-description: "Peta konsentrasi Open Interest kontrak opsi CME per harga strike (Call Wall, Put Wall), rasio Put/Call OI kontrak terdekat, dan titik Max Pain (harga penyelesaian dengan total nilai intrinsik pemegang opsi paling kecil)."
+description: "Per-strike CME options Open Interest concentration (Call Wall, Put Wall), front-contract Put/Call OI ratio, and Max Pain strike minimizing aggregate option-holder intrinsic payoff."
 sidebar:
   label: "cme_options_walls"
 ---
 
-- **Kunci Glosarium**: `cme_options_walls`
+- **Glossary Key**: `cme_options_walls`
 - **Domain**: `futures_flow`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Peta konsentrasi Open Interest kontrak opsi CME per harga strike (Call Wall, Put Wall), rasio Put/Call OI kontrak terdekat, dan titik Max Pain (harga penyelesaian dengan total nilai intrinsik pemegang opsi paling kecil).
+Per-strike CME options Open Interest concentration (Call Wall, Put Wall), front-contract Put/Call OI ratio, and Max Pain strike minimizing aggregate option-holder intrinsic payoff.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 PCR = Put_OI / Call_OI · MaxPain = argmin_K [Σ Call_OI·max(0, K−S) + Σ Put_OI·max(0, S−K)]
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Dealer opsi yang menjual Call/Put dalam ukuran besar melakukan delta-hedging dinamis di pasar futures. Konsentrasi OI terbesar di satu strike menciptakan efek pin/magnet (dealer long gamma meredam gerak di dekat wall) atau percepatan breakout (short gamma saat wall ditembus).
+Option dealers running large short-option books dynamically delta-hedge in underlying futures. Heavy OI strikes act as pinning buffers under positive dealer gamma and breakout accelerators once breached.
 
-## Dampak Pasar
+## Market Impact
 
-Call Wall menjadi zona pasokan/resisten alami dan Put Wall menjadi zona bantalan support; lonjakan PCR ekstrem menandakan proteksi penurunan pasar yang sangat padat.
+Call Walls act as natural hedging resistance and Put Walls as support cushions; extreme PCR readings flag crowded downside protection.
 
-## Referensi
+## References
 
 - CME Group Options Settlements & Clearing OI Framework
 - Ni, Pearson & Poteshman (2005, JFE — Stock Price Clustering on Option Expiration Dates)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

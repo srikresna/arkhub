@@ -1,33 +1,33 @@
 ---
-title: "Lapis 2B — Fast Daily Bias (1–5D)"
-description: "Skor bias arah jangka pendek 1–5 hari kerja (−100 s.d. +100) yang dipisahkan secara ketat dari skor swing 20D terkalibrasi dan dari atribut D=0. Dibangun murni dari variabel state persisten/kondisional: rezim shock Jarociński–Karadi, FedWatch Δ1d/Δ5d, DXY harian Δ5d, spread yield 2Y Δ5d, kelangkaan SOFR−IORB, arus Spot ETF 5 hari, positioning CME VOI/CVOL, News Radar NLP, serta saluran geopolitik/energi emas berkondisi kredit/likuiditas (BIS WP 1380)."
+title: "Layer 2B — Fast Daily Bias (1–5D)"
+description: "Short-horizon 1–5 business day directional bias score (−100 to +100) strictly separated from both the calibrated 20D swing score and contemporaneous D=0 attribution. Built exclusively from persistent/conditional state variables: Jarociński–Karadi shock regime, FedWatch Δ1d/Δ5d, daily DXY Δ5d, 2Y yield spread Δ5d, SOFR−IORB scarcity, 5D Spot ETF flows, CME VOI/CVOL positioning, NLP News Radar, and credit/liquidity-conditioned gold geo/energy channel (BIS WP 1380)."
 sidebar:
   label: "fast_daily_bias"
 ---
 
-- **Kunci Glosarium**: `fast_daily_bias`
+- **Glossary Key**: `fast_daily_bias`
 - **Domain**: `impact`
-- **Tahap Lapis**: `main`
+- **Layer Stage**: `main`
 
-## Definisi
+## Definition
 
-Skor bias arah jangka pendek 1–5 hari kerja (−100 s.d. +100) yang dipisahkan secara ketat dari skor swing 20D terkalibrasi dan dari atribut D=0. Dibangun murni dari variabel state persisten/kondisional: rezim shock Jarociński–Karadi, FedWatch Δ1d/Δ5d, DXY harian Δ5d, spread yield 2Y Δ5d, kelangkaan SOFR−IORB, arus Spot ETF 5 hari, positioning CME VOI/CVOL, News Radar NLP, serta saluran geopolitik/energi emas berkondisi kredit/likuiditas (BIS WP 1380).
+Short-horizon 1–5 business day directional bias score (−100 to +100) strictly separated from both the calibrated 20D swing score and contemporaneous D=0 attribution. Built exclusively from persistent/conditional state variables: Jarociński–Karadi shock regime, FedWatch Δ1d/Δ5d, daily DXY Δ5d, 2Y yield spread Δ5d, SOFR−IORB scarcity, 5D Spot ETF flows, CME VOI/CVOL positioning, NLP News Radar, and credit/liquidity-conditioned gold geo/energy channel (BIS WP 1380).
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Fast_Bias_1_5D = round((Σ(impact_i · w_i) / Σw_i) · 100) · ≥ +20 BULLISH_1_5D · ≤ −20 BEARISH_1_5D
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Variabel kontemporer D=0 tidak boleh langsung diperlakukan sebagai prediktor karena risiko kebocoran waktu. Fast Daily Bias hanya menggunakan variabel state yang secara ekonomi persisten atau kondisional pada horizon 1–5 hari, dan menerapkan hasil riset BIS Working Paper No. 1380 pada emas: lonjakan minyak/geopolitik hanya menghasilkan bid safe-haven emas ketika stres kredit dan likuiditas belum memicu likuidasi kas (dash-for-cash). Seluruh aturan disinkronkan zero-drift dengan mesin backtest PIT (D=0 & D+1, HAC, BH-FDR).
+Contemporaneous D=0 correlations cannot be conflated with forward predictability. Fast Daily Bias uses strictly persistent or state-conditional 1–5D variables and incorporates BIS Working Paper No. 1380 on gold: energy/geopolitical shocks support gold only when credit and liquidity are not in acute dash-for-cash stress. Every rule is zero-drift synced with the PIT backtest engine (D=0 & D+1, HAC, BH-FDR).
 
-## Dampak Pasar
+## Market Impact
 
-Memberikan konteks taktis 1–5 hari untuk menyelaraskan timing swing dengan skor struktural 20D; konflik antara Fast Daily Bias (1–5D) dan Skor 20D menandakan fase counter-trend atau konsolidasi.
+Provides 1–5D tactical alignment alongside the structural 20D swing score; divergence between Fast Daily Bias (1–5D) and 20D Score flags counter-trend pullbacks or consolidation.
 
-## Referensi
+## References
 
 - Jarociński & Karadi (2020), AEJ: Macroeconomics 12(2)
 - BIS Working Papers No. 1380 (Gold Safe-Haven Conditioning)
@@ -35,4 +35,4 @@ Memberikan konteks taktis 1–5 hari untuk menyelaraskan timing swing dengan sko
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

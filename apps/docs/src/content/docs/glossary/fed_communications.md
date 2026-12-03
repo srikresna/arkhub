@@ -1,37 +1,37 @@
 ---
 title: "Fed Qualitative Communications & Survey Tone"
-description: "Skor sentimen kuantitatif (−100 dovish/lunak s.d. +100 hawkish/ketat) yang diekstrak dari publikasi resmi Federal Reserve: Beige Book (kondisi 12 distrik), SLOOS, SCOOS, Financial Stability Report, Risalah FOMC (Minutes), dan Konferensi Pers FOMC."
+description: "Quantitative tone scores (−100 dovish/soft to +100 hawkish/tight) extracted from official Federal Reserve narratives: Beige Book, SLOOS, SCOOS, Financial Stability Report, FOMC Minutes, and Press Conferences."
 sidebar:
   label: "fed_communications"
 ---
 
-- **Kunci Glosarium**: `fed_communications`
+- **Glossary Key**: `fed_communications`
 - **Domain**: `intel`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Skor sentimen kuantitatif (−100 dovish/lunak s.d. +100 hawkish/ketat) yang diekstrak dari publikasi resmi Federal Reserve: Beige Book (kondisi 12 distrik), SLOOS, SCOOS, Financial Stability Report, Risalah FOMC (Minutes), dan Konferensi Pers FOMC.
+Quantitative tone scores (−100 dovish/soft to +100 hawkish/tight) extracted from official Federal Reserve narratives: Beige Book, SLOOS, SCOOS, Financial Stability Report, FOMC Minutes, and Press Conferences.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Tone ∈ [−100, +100] + Structural Bias ∈ {−1 Easing/Dovish, 0 Neutral, +1 Tightening/Hawkish}
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Riset komunikasi bank sentral (Hansen & McMahon, 2016; Loughran–McDonald) membuktikan perubahan nada narasi Beige Book dan Risalah FOMC sering mendahului pergeseran arah suku bunga kebijakan beberapa rapat lebih awal sebelum tercermin di data makro tertinggal.
+Central bank communication research (Hansen & McMahon, 2016) demonstrates that shifts in Beige Book and FOMC Minutes tone frequently lead policy-rate pivots ahead of lagging macro releases.
 
-## Dampak Pasar
+## Market Impact
 
-Pergeseran nada ke arah hawkish/tightening mendorong yield 2Y & DXY naik; pelunakan nada Beige Book/Minutes membuka ruang reli obligasi, emas, dan indeks.
+Hawkish tone shifts lift 2Y yields and DXY; softer Beige Book and Minutes tone supports bonds, gold, and equities.
 
-## Referensi
+## References
 
 - Federal Reserve Board Beige Book, SLOOS, SCOOS, FSR & FOMC Minutes
 - Hansen & McMahon (2016, Journal of International Economics)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

@@ -1,37 +1,37 @@
 ---
 title: "NY Fed ACM Term Premium (1Y · 2Y · 5Y · 10Y)"
-description: "Kompensasi risiko ekstra (dalam %) yang diminta investor obligasi untuk mengunci dana pada tenor lebih panjang dibanding menggulirkan suku bunga jangka pendek berturut-turut, dihitung dari model 5-faktor Adrian–Crump–Moench NY Fed."
+description: "Extra risk compensation (%) demanded by bond investors to lock capital into longer maturities rather than rolling short-term rates, estimated by the NY Fed 5-factor Adrian–Crump–Moench affine term-structure model."
 sidebar:
   label: "acm_term_premium"
 ---
 
-- **Kunci Glosarium**: `acm_term_premium`
+- **Glossary Key**: `acm_term_premium`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Kompensasi risiko ekstra (dalam %) yang diminta investor obligasi untuk mengunci dana pada tenor lebih panjang dibanding menggulirkan suku bunga jangka pendek berturut-turut, dihitung dari model 5-faktor Adrian–Crump–Moench NY Fed.
+Extra risk compensation (%) demanded by bond investors to lock capital into longer maturities rather than rolling short-term rates, estimated by the NY Fed 5-factor Adrian–Crump–Moench affine term-structure model.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Yield(n) = Risk_Neutral_Expected_Path(n) + ACMTP(n) · n ∈ {1Y, 2Y, 5Y, 10Y}
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Model Adrian, Crump & Moench (2013, NY Fed) memisahkan kenaikan yield Treasury menjadi dua sumber yang berdampak sangat berbeda bagi trader: (1) ekspektasi kenaikan suku bunga FOMC (risk-neutral path) vs (2) kenaikan Term Premium akibat defisit fiskal, pasokan lelang Treasury, atau ketidakpastian inflasi jangka panjang. Pilar B memberi bobot 30% pada shock Δ60d ACMTP10 agar tekanan durasi fiskal tertangkap secara eksplisit.
+Adrian, Crump & Moench (2013, NY Fed) separate Treasury yield moves into expected FOMC policy rates versus fiscal/duration risk compensation (term premium). Pillar B weights 60-day ACMTP10 shocks at 30% to capture fiscal supply and duration stress explicitly.
 
-## Dampak Pasar
+## Market Impact
 
-Lonjakan ACM Term Premium (bear steepening fiskal) menekan valuasi ekuitas durasi panjang dan memicu volatilitas obligasi meski The Fed tidak menaikkan suku bunga.
+Surging ACM Term Premia (fiscal bear steepening) compress long-duration equity valuations and raise bond volatility even when the Fed holds policy rates steady.
 
-## Referensi
+## References
 
 - Adrian, Crump & Moench (2013, Journal of Financial Economics 110(1))
 - Kim & Wright (2005, Federal Reserve Board — THREEFYTP10 cross-check)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

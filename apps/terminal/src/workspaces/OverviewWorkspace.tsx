@@ -580,7 +580,7 @@ export function OverviewWorkspace() {
               </strong>
             </span>
             <a
-              href={buildWikiUrl("/guides/overview/")}
+              href={buildWikiUrl("/start-here/glass-box/")}
               target="_blank"
               rel="noreferrer"
               className="text-[var(--accent-phi)] hover:underline"

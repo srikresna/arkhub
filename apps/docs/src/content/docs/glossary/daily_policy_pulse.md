@@ -1,37 +1,37 @@
 ---
-title: "Lapis 1B — Daily Monetary Policy Pulse"
-description: "Panel harian yang memantau perubahan ekspektasi suku bunga FOMC dalam 1 hingga 5 hari kerja melalui perubahan FedWatch (Δ1d/Δ5d), ekspektasi yield 2Y murni bebas term premium (DGS2 − ACMTP02), dan selisih kurva front-end 1Y−3M."
+title: "Layer 1B — Daily Monetary Policy Pulse"
+description: "Daily telemetry layer tracking 1-to-5 trading day FOMC policy repricing via FedWatch deltas (Δ1d/Δ5d), term-premium-adjusted pure 2Y expectations (DGS2 − ACMTP02), and the 1Y−3M front-end curve slope."
 sidebar:
   label: "daily_policy_pulse"
 ---
 
-- **Kunci Glosarium**: `daily_policy_pulse`
+- **Glossary Key**: `daily_policy_pulse`
 - **Domain**: `macro`
-- **Tahap Lapis**: `main`
+- **Layer Stage**: `main`
 
-## Definisi
+## Definition
 
-Panel harian yang memantau perubahan ekspektasi suku bunga FOMC dalam 1 hingga 5 hari kerja melalui perubahan FedWatch (Δ1d/Δ5d), ekspektasi yield 2Y murni bebas term premium (DGS2 − ACMTP02), dan selisih kurva front-end 1Y−3M.
+Daily telemetry layer tracking 1-to-5 trading day FOMC policy repricing via FedWatch deltas (Δ1d/Δ5d), term-premium-adjusted pure 2Y expectations (DGS2 − ACMTP02), and the 1Y−3M front-end curve slope.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Pure_2Y = FRED:DGS2 − NYFED:ACMTP02 · FrontEnd = TREASURY:PAR_1Y − PAR_3M · FedWatch Δ1d/Δ5d (bp)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Yield 2Y nominal mengandung dua komponen: ekspektasi rata-rata suku bunga kebijakan The Fed dan term premium (kompensasi risiko durasi). Dengan mengurangkan NY Fed ACM 2Y Term Premium (Adrian, Crump & Moench, 2013) dari FRED:DGS2, kita mengisolasi jalur ekspektasi kebijakan murni yang sejalan dengan Engstrom & Sharpe (2019). Kombinasi dengan perubahan 1 hari dan 5 hari FedWatch serta spread 1Y−3M menangkap kejutan repricing moneter harian sebelum pilar bulanan sempat bergerak.
+Nominal 2Y yields mix expected policy paths with duration risk premia. Subtracting NY Fed ACM 2Y Term Premium (Adrian, Crump & Moench, 2013) from FRED:DGS2 isolates pure policy-rate expectations in line with Engstrom & Sharpe (2019), while FedWatch Δ1d/Δ5d and 1Y−3M spreads detect rapid daily repricing ahead of slower monthly pillars.
 
-## Dampak Pasar
+## Market Impact
 
-Repricing naik (hawkish) pada Pure 2Y dan FedWatch Δ1d/Δ5d menopang DXY & USDJPY serta menekan NQ1, ES1, XAUUSD, dan kripto; repricing turun (dovish) berdampak sebaliknya.
+Hawkish repricing in Pure 2Y and FedWatch Δ1d/Δ5d lifts DXY & USDJPY while pressuring equities, gold, and crypto; dovish repricing reverses the effect.
 
-## Referensi
+## References
 
 - Adrian, Crump & Moench (2013), Journal of Financial Economics 110(1)
 - Engstrom & Sharpe (2019), Financial Analysts Journal 75(4)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

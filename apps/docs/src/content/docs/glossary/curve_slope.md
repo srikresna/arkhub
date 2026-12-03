@@ -1,37 +1,37 @@
 ---
 title: "Yield Curve Slope (10Y−3M & 2s10s)"
-description: "Kemiringan kurva imbal hasil obligasi pemerintah AS yang membandingkan tenor panjang (10Y) terhadap tenor pendek (3M untuk intermediasi perbankan dan 2Y untuk siklus kebijakan FOMC)."
+description: "US Treasury yield curve slope comparing long-term 10Y yields against short-term 3M (bank maturity transformation) and 2Y (FOMC policy path) yields."
 sidebar:
   label: "curve_slope"
 ---
 
-- **Kunci Glosarium**: `curve_slope`
+- **Glossary Key**: `curve_slope`
 - **Domain**: `macro`
-- **Tahap Lapis**: `main`
+- **Layer Stage**: `main`
 
-## Definisi
+## Definition
 
-Kemiringan kurva imbal hasil obligasi pemerintah AS yang membandingkan tenor panjang (10Y) terhadap tenor pendek (3M untuk intermediasi perbankan dan 2Y untuk siklus kebijakan FOMC).
+US Treasury yield curve slope comparing long-term 10Y yields against short-term 3M (bank maturity transformation) and 2Y (FOMC policy path) yields.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Slope_10Y3M = FRED:T10Y3M · Slope_2s10s = DGS10 − DGS2 · Inverted if < 0.00%
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Estrella & Mishkin (1998) membuktikan spread 10Y−3M merupakan prediktor resesi 4-kuartal paling akurat secara historis karena ketika suku bunga pendanaan jangka pendek (3M) melebihi imbal hasil kredit jangka panjang (10Y), margin intermediasi bank menyempit dan kredit melambat. Spread 2s10s melengkapinya dengan membaca ekspektasi pasar apakah suku bunga 2 tahun ke depan terlalu restriktif terhadap pertumbuhan jangka panjang. Keduanya ditampilkan berdampingan bersama seluruh tenor 1.5M–30Y agar transisi un-inversion tidak disalahartikan sebagai sinyal Risk-On prematur.
+Estrella & Mishkin (1998) established 10Y−3M as the strongest 4-quarter recession predictor because negative slopes compress bank maturity-transformation margins and slow credit creation. Pairing 2s10s adds forward FOMC path sensitivity, preventing premature Risk-On reads during pre-recession bull steepening.
 
-## Dampak Pasar
+## Market Impact
 
-Inversi dalam (< 0%) menandakan pengetatan moneter yang menekan kredit; un-inversion cepat yang dipicu jatuhnya yield 2Y/3M biasanya terjadi menjelang pelonggaran darurat dan lonjakan volatilitas ekuitas.
+Deep inversion (< 0%) signals restrictive policy squeezing credit; rapid un-inversion driven by plunging 2Y/3M yields typically accompanies late-cycle volatility and defensive rotations.
 
-## Referensi
+## References
 
 - Estrella & Mishkin (1998, Review of Economics and Statistics 80(1))
 - Engstrom & Sharpe (2019, Financial Analysts Journal 75(4))
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

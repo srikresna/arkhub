@@ -76,7 +76,7 @@ export function GlossaryBrowser({ items, lang }: GlossaryBrowserProps) {
     })
   }, [items, domain, query, lang])
 
-  const baseHref = lang === "en" ? "/en/glossary/" : "/glossary/"
+  const baseHref = lang === "id" ? "/id/glossary/" : "/glossary/"
 
   return (
     <div className="not-content">

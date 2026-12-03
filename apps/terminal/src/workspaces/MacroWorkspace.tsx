@@ -855,7 +855,7 @@ export function MacroWorkspace() {
         <CollapsibleDeepDive
           title={isId ? "Audit Identitas Makro & Formula Z-Score Pilar A–F" : "Macro Identity Checks & Pillar A–F Formulas"}
           badge={`${regime?.identity_checks?.length ?? 0} checks`}
-          wikiHref={buildWikiUrl("/models/master-compass/", locale)}
+          wikiHref={buildWikiUrl("/models/master-compass/")}
           isId={isId}
         >
           <div className="space-y-3 text-xs">
@@ -915,7 +915,7 @@ export function MacroWorkspace() {
           overlayOptions={heroOverlays}
           foundationCards={heroFoundationCards}
           referenceZero={heroSpec.referenceZero}
-          wikiHref={buildWikiUrl(navItem.wikiSlug, locale)}
+          wikiHref={buildWikiUrl(navItem.wikiSlug)}
           height={290}
         />
       )}
@@ -990,7 +990,7 @@ export function MacroWorkspace() {
             ? `Jelajahi Seri Terkait & Metodologi (${navItem.labelId})`
             : `Related Series & Methodology (${navItem.labelEn})`
         }
-        wikiHref={buildWikiUrl(navItem.wikiSlug, locale)}
+        wikiHref={buildWikiUrl(navItem.wikiSlug)}
         isId={isId}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

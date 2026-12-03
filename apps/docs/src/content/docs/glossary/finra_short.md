@@ -1,36 +1,36 @@
 ---
 title: "FINRA Off-Exchange Short Volume"
-description: "Rasio volume transaksi short harian di luar bursa utama (ATS / dark pool) yang diagregasi lintas seluruh venue FINRA (CNMS, FNSQ, FNYX, FORF), distandardisasi via z-score 20 hari."
+description: "Daily off-exchange short volume ratio aggregated across all FINRA venues, standardized via 20-day rolling z-score."
 sidebar:
   label: "finra_short"
 ---
 
-- **Kunci Glosarium**: `finra_short`
+- **Glossary Key**: `finra_short`
 - **Domain**: `finra`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Rasio volume transaksi short harian di luar bursa utama (ATS / dark pool) yang diagregasi lintas seluruh venue FINRA (CNMS, FNSQ, FNYX, FORF), distandardisasi via z-score 20 hari.
+Daily off-exchange short volume ratio aggregated across all FINRA venues, standardized via 20-day rolling z-score.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 ShortRatio = Σ(ShortVol) / Σ(TotalVol) · z_20d = zscore(ShortRatio, 20d)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Transaksi market-maker off-exchange secara natural menghasilkan baseline short ratio ~35–45% karena mekanisme pemenuhan likuiditas. Karena itu level absolut tidak bermakna tanpa z-score 20 hari terhadap kebiasaan ticker itu sendiri (SPY/QQQ/DIA).
+Market-making mechanics create a structural ~35–45% baseline off-exchange short ratio; standardizing via a 20-day ticker-specific z-score isolates abnormal institutional hedging or distribution.
 
-## Dampak Pasar
+## Market Impact
 
-Z-score tinggi beruntun menandakan distribusi atau hedging institusi yang agresif; z-score rendah saat harga naik menandakan akumulasi bersih.
+Persistent elevated z-scores flag aggressive hedging/distribution; depressed z-scores on strength signal clean accumulation.
 
-## Referensi
+## References
 
 - FINRA Reg SHO Daily Short Sale Volume Files Specification
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

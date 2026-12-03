@@ -1,36 +1,36 @@
 ---
 title: "CME CVOL Surface (ATM Vol · Skew · UpVar/DnVar · Convexity)"
-description: "Indeks volatilitas tersirat 30-hari resmi CME Group pada opsi futures Treasury, Logam, Energi, dan FX yang memecah total varians menjadi sisi atas (UpVar), sisi bawah (DnVar), kemiringan (Skew), dan kelengkungan ekor (Convexity)."
+description: "Official CME Group 30-day implied volatility indices across Rates, Metals, Energy, and FX options decomposing total variance into Upside Variance (UpVar), Downside Variance (DnVar), Skew, and tail Convexity."
 sidebar:
   label: "cvol_surface"
 ---
 
-- **Kunci Glosarium**: `cvol_surface`
+- **Glossary Key**: `cvol_surface`
 - **Domain**: `futures_flow`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Indeks volatilitas tersirat 30-hari resmi CME Group pada opsi futures Treasury, Logam, Energi, dan FX yang memecah total varians menjadi sisi atas (UpVar), sisi bawah (DnVar), kemiringan (Skew), dan kelengkungan ekor (Convexity).
+Official CME Group 30-day implied volatility indices across Rates, Metals, Energy, and FX options decomposing total variance into Upside Variance (UpVar), Downside Variance (DnVar), Skew, and tail Convexity.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Skew = UpVar − DnVar · Convexity = CVOL / ATM (>1.0 = premi ekor gemuk / fat tails)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Berbeda dari VIX yang hanya menangkap ekuitas S&P 500, metodologi model-free variance CME CVOL mengukur harga asuransi volatilitas langsung pada kontrak futures komoditas, FX, dan obligasi pemerintah AS. Skew positif (UpVar > DnVar) menandakan pelaku pasar membayar premi lebih mahal untuk opsi Call (risiko lonjakan naik, khas emas & minyak saat krisis geopolitik), sedangkan Skew negatif menandakan permintaan proteksi Put sisi bawah.
+Unlike equity-only VIX, CME's model-free CVOL framework extracts variance directly from listed options on Treasuries, Metals, Energy, and FX. Positive skew (UpVar > DnVar) indicates call-side upside panic, while negative skew signals heavier downside put hedging.
 
-## Dampak Pasar
+## Market Impact
 
-Call skew kuat pada GCVL/CLVL mengonfirmasi permintaan lindung nilai kenaikan harga; lonjakan Convexity dan TYVL/USVL menandakan stres volatilitas obligasi yang merembet ke seluruh aset.
+Strong call skew in GCVL/CLVL confirms upside hedging demand; rising Convexity and Treasury CVOL signal cross-asset volatility stress.
 
-## Referensi
+## References
 
 - CME Group Volatility Index (CVOL) Whitepaper & Methodology
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

@@ -1,37 +1,37 @@
 ---
-title: "Kredit Perbankan Swasta (SLOOS & Federal Reserve H.8)"
-description: "Mengukur persentase bersih bank AS yang memperketat syarat pinjaman korporasi (SLOOS DRTSCILM) bersama pertumbuhan tahunan total kredit dan pinjaman bank komersial AS (H.8 TOTBKCR & TOTLL)."
+title: "Private Bank Credit & Lending Standards (SLOOS & H.8)"
+description: "Tracks net percentage of US banks tightening C&I lending standards (SLOOS DRTSCILM) alongside year-over-year growth in total commercial bank credit and loans (Fed H.8)."
 sidebar:
   label: "bank_credit_sloos"
 ---
 
-- **Kunci Glosarium**: `bank_credit_sloos`
+- **Glossary Key**: `bank_credit_sloos`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Mengukur persentase bersih bank AS yang memperketat syarat pinjaman korporasi (SLOOS DRTSCILM) bersama pertumbuhan tahunan total kredit dan pinjaman bank komersial AS (H.8 TOTBKCR & TOTLL).
+Tracks net percentage of US banks tightening C&I lending standards (SLOOS DRTSCILM) alongside year-over-year growth in total commercial bank credit and loans (Fed H.8).
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 SLOOS = %Tightening − %Easing · H.8 YoY = (TOTBKCR_t / TOTBKCR_{t−52w} − 1) × 100%
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Lown & Morgan (2006, Journal of Money, Credit and Banking) membuktikan bahwa pengetatan standar kredit bank di survei SLOOS mendahului perlambatan pertumbuhan pinjaman riil, pelebaran spread kredit HY, dan resesi AS selama 2–4 kuartal karena sektor riil dan UKM sangat bergantung pada pembiayaan bank.
+Lown & Morgan (2006, JMCB) proved SLOOS bank tightening leads real loan contraction, HY credit spread widening, and US recessions by 2–4 quarters.
 
-## Dampak Pasar
+## Market Impact
 
-SLOOS > +20% (pengetatan keras) disertai perlambatan H.8 YoY menekan saham siklikal & kredit HY; pelonggaran SLOOS (< 0%) menopang ekspansi bisnis.
+SLOOS tightening above +20% with slowing H.8 loan growth pressures cyclicals and HY credit; easing standards support expansion.
 
-## Referensi
+## References
 
 - Lown & Morgan (2006, Journal of Money, Credit and Banking — The Credit Cycle and the Business Cycle)
 - Federal Reserve H.8 Assets and Liabilities of Commercial Banks
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

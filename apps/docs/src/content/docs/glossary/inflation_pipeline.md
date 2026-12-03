@@ -1,37 +1,37 @@
 ---
-title: "Pipeline Inflasi & Dekomposisi Sticky vs Flexible CPI"
-description: "Memisahkan komponen inflasi yang lambat berubah/membandel (Atlanta Sticky CPI & Cleveland Median CPI) dari komponen cepat berfluktuasi (Flexible CPI), serta melacak tekanan hulu di tingkat produsen (PPI Final Demand) dan komoditas pangan global (Jagung & Gandum)."
+title: "Inflation Pipeline & Sticky vs Flexible CPI Decomposition"
+description: "Separates persistent slow-moving prices (Atlanta Sticky CPI & Cleveland Median CPI) from volatile components (Flexible CPI), alongside upstream producer prices (PPI) and global grain costs."
 sidebar:
   label: "inflation_pipeline"
 ---
 
-- **Kunci Glosarium**: `inflation_pipeline`
+- **Glossary Key**: `inflation_pipeline`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Memisahkan komponen inflasi yang lambat berubah/membandel (Atlanta Sticky CPI & Cleveland Median CPI) dari komponen cepat berfluktuasi (Flexible CPI), serta melacak tekanan hulu di tingkat produsen (PPI Final Demand) dan komoditas pangan global (Jagung & Gandum).
+Separates persistent slow-moving prices (Atlanta Sticky CPI & Cleveland Median CPI) from volatile components (Flexible CPI), alongside upstream producer prices (PPI) and global grain costs.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Sticky − Flexible Spread · Upstream Lead: Global Grains & PPI → Core Goods/Services CPI (1–3 bulan)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Riset Bryan & Meyer (2010, Atlanta Fed) menunjukkan bahwa harga Sticky (sewa, jasa medis, pendidikan) memuat ekspektasi inflasi jangka panjang pelaku usaha sehingga lebih akurat memprediksi inflasi 12–24 bulan ke depan dibanding Flexible CPI yang didominasi energi/mobil. Sementara PPI dan harga pangan mendahului tekanan margin korporasi.
+Bryan & Meyer (2010, Atlanta Fed) showed Sticky prices embed forward-looking inflation expectations and predict 12–24m inflation better than Flexible prices, while PPI and grains lead headline pass-through.
 
-## Dampak Pasar
+## Market Impact
 
-Sticky CPI & Median CPI yang bertahan jauh di atas 2–3% mencegah The Fed memangkas bunga dengan cepat meski Flexible/energi turun sementara.
+Elevated Sticky and Median CPI keep the Fed restrictive even when volatile Flexible/energy prices dip.
 
-## Referensi
+## References
 
 - Bryan & Meyer (2010, Federal Reserve Bank of Atlanta — Are Some Prices in the CPI More Forward Looking than Others?)
 - Cleveland Fed Median CPI Methodology
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

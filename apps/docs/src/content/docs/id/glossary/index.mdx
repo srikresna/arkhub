@@ -1,0 +1,14 @@
+---
+title: "Glosarium Lengkap (62 Istilah)"
+description: "Referensi bilingual tersinkronisasi otomatis untuk seluruh metrik makro, pilar, aliran institusional, dan audit lineage di @phark/shared."
+sidebar:
+  order: 0
+  label: "Indeks Glosarium (62 Istilah)"
+---
+
+import glossaryItems from "../../../../data/glossary.json"
+import { GlossaryBrowser } from "../../../../components/GlossaryBrowser.tsx"
+
+Setiap entri di bawah ini dihasilkan langsung dari `WATCH_GLOSSARY` pada `@phark/shared` dan dipetakan 1:1 ke URL deep-link stabil (`/glossary/<key>/` dan `/id/glossary/<key>/`) yang dipakai oleh `watch.srikresna.tech`.
+
+<GlossaryBrowser client:load items={glossaryItems} lang="id" />

@@ -1,36 +1,36 @@
 ---
-title: "Klasifikasi Shock Harian Jarociński–Karadi (60D)"
-description: "Klasifikasi sumber kejutan pasar harian ke dalam 6 rezim (MONETARY_HAWKISH, DOVISH_EASING, GROWTH_UP, INFLATION_SUPPLY, RISK_OFF_FLIGHT, QUIET) berdasarkan arah bersama yield 2Y (DGS2), inflasi breakeven 10Y (T10YIE), yield riil 10Y (DFII10), dan indeks saham S&P 500 (ES1) yang distandardisasi pada jendela cepat 60 hari."
+title: "Jarociński–Karadi Daily Shock Classification (60D)"
+description: "Classifies daily macro shocks into 6 regimes (MONETARY_HAWKISH, DOVISH_EASING, GROWTH_UP, INFLATION_SUPPLY, RISK_OFF_FLIGHT, QUIET) using joint co-movement of 2Y yields (DGS2), 10Y breakevens (T10YIE), 10Y real yields (DFII10), and S&P 500 futures (ES1) standardized over a fast 60-day window."
 sidebar:
   label: "jk_daily_shock"
 ---
 
-- **Kunci Glosarium**: `jk_daily_shock`
+- **Glossary Key**: `jk_daily_shock`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Klasifikasi sumber kejutan pasar harian ke dalam 6 rezim (MONETARY_HAWKISH, DOVISH_EASING, GROWTH_UP, INFLATION_SUPPLY, RISK_OFF_FLIGHT, QUIET) berdasarkan arah bersama yield 2Y (DGS2), inflasi breakeven 10Y (T10YIE), yield riil 10Y (DFII10), dan indeks saham S&P 500 (ES1) yang distandardisasi pada jendela cepat 60 hari.
+Classifies daily macro shocks into 6 regimes (MONETARY_HAWKISH, DOVISH_EASING, GROWTH_UP, INFLATION_SUPPLY, RISK_OFF_FLIGHT, QUIET) using joint co-movement of 2Y yields (DGS2), 10Y breakevens (T10YIE), 10Y real yields (DFII10), and S&P 500 futures (ES1) standardized over a fast 60-day window.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 z_x = (Δx_t − μ_{60d}) / σ_{60d} · DGS2↑ + ES1↓ → MONETARY_HAWKISH (atau INFLATION_SUPPLY bila T10YIE↑ > DFII10↑) · DGS2↑ + ES1↑ → GROWTH_UP
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Jarociński & Karadi (2020, AEJ: Macroeconomics) membuktikan bahwa kenaikan yield obligasi tidak selalu bermakna sama: bila yield 2Y naik bersamaan dengan saham turun, sumbernya adalah pengetatan moneter murni atau shock suplai inflasi; bila yield 2Y naik bersamaan dengan saham naik, sumbernya adalah kejutan pertumbuhan ekonomi positif (central bank information shock). Pemisahan tanda ini mencegah kesalahan tafsir terhadap pergerakan suku bunga harian.
+Jarociński & Karadi (2020, AEJ: Macroeconomics) proved that rising yields carry opposite implications depending on equity co-movement: yields up with equities down identifies a pure hawkish policy or inflation-supply shock, whereas yields up with equities up identifies a positive growth/information shock.
 
-## Dampak Pasar
+## Market Impact
 
-MONETARY_HAWKISH menekan ekuitas, emas, dan kripto serta menguatkan USD; GROWTH_UP menopang ekuitas, tembaga, dan energi; INFLATION_SUPPLY menopang emas dan energi; RISK_OFF_FLIGHT menopang emas dan DXY sambil menekan aset siklikal.
+MONETARY_HAWKISH pressures equities, gold, and crypto while lifting USD; GROWTH_UP supports equities, copper, and energy; INFLATION_SUPPLY favors gold and energy; RISK_OFF_FLIGHT bids gold and DXY while weighing on cyclicals.
 
-## Referensi
+## References
 
 - Jarociński & Karadi (2020), 'Deconstructing Monetary Policy Surprises', AEJ: Macroeconomics 12(2)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

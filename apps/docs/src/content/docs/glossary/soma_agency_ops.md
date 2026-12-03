@@ -1,33 +1,33 @@
 ---
-title: "Fed SOMA Agency MBS, Outright Ops & 7D Net Issuance"
-description: "Memecah sisi non-Treasury neraca The Fed (Agency MBS, CMBS, Agency Debt), transaksi operasi terbuka harian NY Fed Desk, serta penerbitan bersih obligasi marketable Departemen Keuangan AS 7 hari terakhir."
+title: "Fed SOMA Agency MBS, Desk Outright Ops & 7D Net Issuance"
+description: "Tracks the non-Treasury side of the Fed balance sheet (Agency MBS/CMBS), NY Fed Desk outright operations, and trailing 7-day US Treasury marketable net issuance."
 sidebar:
   label: "soma_agency_ops"
 ---
 
-- **Kunci Glosarium**: `soma_agency_ops`
+- **Glossary Key**: `soma_agency_ops`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Memecah sisi non-Treasury neraca The Fed (Agency MBS, CMBS, Agency Debt), transaksi operasi terbuka harian NY Fed Desk, serta penerbitan bersih obligasi marketable Departemen Keuangan AS 7 hari terakhir.
+Tracks the non-Treasury side of the Fed balance sheet (Agency MBS/CMBS), NY Fed Desk outright operations, and trailing 7-day US Treasury marketable net issuance.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Net_Issuance_7D = Σ Marketable_Issues_7D − Σ Marketable_Redemptions_7D ($B)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Pengetatan kuantitatif (QT) tidak hanya berasal dari jatuh tempo US Treasury, tetapi juga pelunasan pokok Agency MBS setiap bulan. Di saat bersamaan, penerbitan bersih obligasi marketable Departemen Keuangan menyerap cadangan kas pasar swasta menuju TGA dan membebani neraca Primary Dealer (Vissing-Jorgensen, 2025).
+Quantitative tightening combines Treasury roll-offs with Agency MBS runoffs. Simultaneously, net marketable Treasury issuance absorbs private cash into TGA and congests Primary Dealer balance sheets (Vissing-Jorgensen, 2025).
 
-## Dampak Pasar
+## Market Impact
 
-Lonjakan penerbitan bersih Treasury disertai penurunan saldo MBS/SOMA menyedot likuiditas pasar dan berpotensi menekan harga obligasi serta aset berisiko.
+Heavy net Treasury issuance paired with SOMA/MBS runoff drains private liquidity and pressures duration and risk assets.
 
-## Referensi
+## References
 
 - NY Fed System Open Market Account (SOMA) & Outright Operations Reports
 - US Treasury Daily Treasury Statement (DTS)
@@ -35,4 +35,4 @@ Lonjakan penerbitan bersih Treasury disertai penurunan saldo MBS/SOMA menyedot l
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

@@ -1,37 +1,37 @@
 ---
 title: "High-Yield Credit OAS (FRED:BAMLH0A0HYM2)"
-description: "Selisih imbal hasil (Option-Adjusted Spread, dalam %) obligasi korporasi AS berperingkat non-investment grade (junk / BB ke bawah) di atas US Treasury bertenor sepadan."
+description: "ICE BofA US High-Yield Option-Adjusted Spread (%) measuring the extra yield investors demand over duration-matched US Treasuries to hold sub-investment-grade corporate debt."
 sidebar:
   label: "hy_credit_oas"
 ---
 
-- **Kunci Glosarium**: `hy_credit_oas`
+- **Glossary Key**: `hy_credit_oas`
 - **Domain**: `macro`
-- **Tahap Lapis**: `raw`
+- **Layer Stage**: `raw`
 
-## Definisi
+## Definition
 
-Selisih imbal hasil (Option-Adjusted Spread, dalam %) obligasi korporasi AS berperingkat non-investment grade (junk / BB ke bawah) di atas US Treasury bertenor sepadan.
+ICE BofA US High-Yield Option-Adjusted Spread (%) measuring the extra yield investors demand over duration-matched US Treasuries to hold sub-investment-grade corporate debt.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 HY_OAS = Yield_HY_Index − Treasury_Spot_Curve − Call_Option_Value
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-HY OAS adalah barometer paling sensitif atas risiko gagal bayar korporasi dan kesehatan pasar kredit swasta. Namun lisensi ICE BofA di FRED memotong riwayat publik ke ~3 tahun terakhir tanpa mencakup krisis GFC 2008 atau COVID 2020 (tercatat pada kebijakan D-032). Karena itu HY OAS ditampilkan transparan sebagai monitor harian di Kompas Utama & Bab Kredit, sementara skor Z Pilar F v2 mengandalkan jendela 10-tahun Chicago Fed ANFCI (105 variabel) + NY Fed CMDI (sejak 2005) + VIX/VIX3M agar kalibrasi stres mencakup krisis nyata.
+HY OAS is a high-sensitivity gauge of corporate default risk and private credit conditions. Because ICE BofA's FRED license truncates public history to ~3 years without a true credit crisis (policy D-032), HY OAS is displayed transparently for daily monitoring while Pillar F v2 scores systemic stress on 10-year Chicago Fed ANFCI + NY Fed CMDI (since 2005) + VIX/VIX3M.
 
-## Dampak Pasar
+## Market Impact
 
-Spread sempit (< 3.5%) mencerminkan selera risiko korporasi sehat; pelebaran cepat (+50–100 bp) mendahului drawdown ekuitas/kripto dan menuntut pengurangan leverage.
+Tight spreads (< 3.5%) reflect healthy credit appetite; rapid widening (+50–100 bp) frequently leads equity/crypto drawdowns and calls for lower leverage.
 
-## Referensi
+## References
 
 - ICE BofA US High Yield Index OAS Methodology (FRED:BAMLH0A0HYM2)
 - Gilchrist & Zakrajšek (2012, American Economic Review — Credit Spreads and Business Cycle Fluctuations)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

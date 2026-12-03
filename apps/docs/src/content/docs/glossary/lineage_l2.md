@@ -1,32 +1,32 @@
 ---
-title: "Level L2 — Resep Seri Data, Bobot & Tanda"
-description: "Daftar seri data resmi pembentuk sinyal L1 lengkap dengan perannya (z = masuk rumus, state = penentu label, display = konteks), bobot, tanda (+1 / −1), dan jendela observasi."
+title: "Level L2 — Component Recipe, Weights & Signs"
+description: "Official series feeding L1 with role (z, state, display), exact weight, directional sign (+1 / −1), and rolling lookback window."
 sidebar:
   label: "lineage_l2"
 ---
 
-- **Kunci Glosarium**: `lineage_l2`
+- **Glossary Key**: `lineage_l2`
 - **Domain**: `audit`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Daftar seri data resmi pembentuk sinyal L1 lengkap dengan perannya (z = masuk rumus, state = penentu label, display = konteks), bobot, tanda (+1 / −1), dan jendela observasi.
+Official series feeding L1 with role (z, state, display), exact weight, directional sign (+1 / −1), and rolling lookback window.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Contribution_i = (w_i / denominator_w) · sign_i · z_i
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Pencatatan eksplisit role, weight, sign, dan denominator_w mencegah kesalahan interpretasi (mis. seri display tidak ikut dihitung) serta menjaga integritas saat terjadi fallback data.
+Explicitly recording role, weight, sign, and denominator_w prevents silent weighting drift and keeps attribution exact during data fallbacks.
 
-## Dampak Pasar
+## Market Impact
 
-Memungkinkan kamu melihat secara persis indikator mana yang menjadi penggerak utama perubahan skor pilar hari ini.
+Shows which exact macro series drove today's pillar score shift.
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

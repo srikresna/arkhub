@@ -1,37 +1,37 @@
 ---
-title: "COT — Managed Money (Spekulan Komoditas)"
-description: "Pengelola dana spekulatif & CTA pada kontrak komoditas CFTC Disaggregated COT (emas, perak, minyak, tembaga)."
+title: "COT — Managed Money (Commodity Speculators)"
+description: "Speculative funds and CTAs in CFTC Disaggregated Commodity COT (gold, silver, crude, copper)."
 sidebar:
   label: "cot_managed_money"
 ---
 
-- **Kunci Glosarium**: `cot_managed_money`
+- **Glossary Key**: `cot_managed_money`
 - **Domain**: `cot`
-- **Tahap Lapis**: `raw`
+- **Layer Stage**: `raw`
 
-## Definisi
+## Definition
 
-Pengelola dana spekulatif & CTA pada kontrak komoditas CFTC Disaggregated COT (emas, perak, minyak, tembaga).
+Speculative funds and CTAs in CFTC Disaggregated Commodity COT (gold, silver, crude, copper).
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Net % OI = (MM_Long − MM_Short) / OI · Crowded at |z_156w| > 2.0
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Dalam laporan Disaggregated COT, kategori Managed Money merepresentasikan modal trend-following spekulatif. Z-score terhadap riwayat 3 tahun mengukur apakah spekulan masih memiliki ruang akumulasi atau sudah jenuh (crowded).
+In CFTC Disaggregated COT, Managed Money tracks speculative trend-following capital. A 3-year rolling z-score quantifies whether trend flows have room to run or are saturated.
 
-## Dampak Pasar
+## Market Impact
 
-Net long ekstrem di Managed Money memperingatkan potensi pullback tajam meski fundamental makro masih bullish.
+Extreme Managed Money net longs warn of sharp air-pocket pullbacks even inside bull trends.
 
-## Referensi
+## References
 
 - CFTC Disaggregated Commitments of Traders Explanatory Notes
 - Kang, Rouwenhorst & Tang (2020, Journal of Finance)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

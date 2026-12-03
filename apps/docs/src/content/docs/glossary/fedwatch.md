@@ -1,36 +1,36 @@
 ---
-title: "CME FedWatch — Probabilitas Suku Bunga FOMC"
-description: "Probabilitas tersirat pasar (dalam %) apakah FOMC akan memangkas (Ease), menahan (Hold), atau menaikkan (Hike) suku bunga acuan pada rapat mendatang."
+title: "CME FedWatch — FOMC Rate Probabilities"
+description: "Market-implied probabilities (%) of FOMC cuts (Ease), holds (Hold), or hikes (Hike) at upcoming policy meetings."
 sidebar:
   label: "fedwatch"
 ---
 
-- **Kunci Glosarium**: `fedwatch`
+- **Glossary Key**: `fedwatch`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Probabilitas tersirat pasar (dalam %) apakah FOMC akan memangkas (Ease), menahan (Hold), atau menaikkan (Hike) suku bunga acuan pada rapat mendatang.
+Market-implied probabilities (%) of FOMC cuts (Ease), holds (Hold), or hikes (Hike) at upcoming policy meetings.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Implied EFFR = 100 − Price(30-Day Fed Funds Futures) · Binomial meeting tree
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Dihitung langsung dari harga kontrak CME 30-Day Fed Funds Futures yang diperdagangkan institusi dengan modal riil, sehingga jauh lebih responsif dan objektif dibanding survei opini ekonom.
+Derived directly from CME 30-Day Fed Funds Futures prices backed by institutional balance sheets, updating instantaneously on every macro release.
 
-## Dampak Pasar
+## Market Impact
 
-Repricing cepat ke arah Ease (pemangkasan) cenderung mendorong emas, kripto, dan indeks growth; repricing ke Hold/Hike menguatkan USD dan menekan durasi.
+Rapid repricing toward Ease supports gold, crypto, and growth equities; repricing toward Hold/Hike strengthens USD and pressures duration.
 
-## Referensi
+## References
 
 - CME Group FedWatch Tool Methodology
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

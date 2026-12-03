@@ -1,37 +1,37 @@
 ---
 title: "COT — Leveraged Funds (Hedge Funds)"
-description: "Hedge fund, CTA, dan pengelola dana aktif ber-leverage pada kontrak finansial CFTC TFF."
+description: "Hedge funds, CTAs, and active leveraged speculators in CFTC TFF financial futures."
 sidebar:
   label: "cot_leveraged_funds"
 ---
 
-- **Kunci Glosarium**: `cot_leveraged_funds`
+- **Glossary Key**: `cot_leveraged_funds`
 - **Domain**: `cot`
-- **Tahap Lapis**: `raw`
+- **Layer Stage**: `raw`
 
-## Definisi
+## Definition
 
-Hedge fund, CTA, dan pengelola dana aktif ber-leverage pada kontrak finansial CFTC TFF.
+Hedge funds, CTAs, and active leveraged speculators in CFTC TFF financial futures.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Crowding Flag: |z_156w(Net % OI)| > 2.0
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Berbeda dari Asset Manager, Leveraged Funds memakai leverage dan stop-loss ketat. Ketika z-score 3-tahunan melewati ±2σ, kapasitas beli/jual marjinal menipis sehingga risiko pembalikan paksa (crowded unwind / squeeze) meningkat tajam.
+Unlike Asset Managers, Leveraged Funds run tighter leverage and stop-loss constraints. When 3-year net % OI exceeds ±2σ, marginal flow capacity thins and forced squeeze risk rises sharply.
 
-## Dampak Pasar
+## Market Impact
 
-Saat Leveraged Funds terlalu ekstrem (|z| > 2) sementara Asset Manager berlawanan, waspadai pembalikan tajam (short/long squeeze).
+Extreme Leveraged Fund crowding (|z| > 2) diverging from Asset Managers flags sharp squeeze risk.
 
-## Referensi
+## References
 
 - CFTC TFF Classification
 - Brunnermeier & Pedersen (2009) Funding Liquidity
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

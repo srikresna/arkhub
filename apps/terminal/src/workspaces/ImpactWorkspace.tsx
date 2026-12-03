@@ -421,7 +421,7 @@ export function ImpactWorkspace() {
           label: `${recomputed.verdict} (${formatSigned(recomputed.score, 0)})`,
           variant: verdictVariant(recomputed.verdict)
         }}
-        wikiHref={buildWikiUrl("/methodology/asset-impact/")}
+        wikiHref={buildWikiUrl("/models/impact-matrix/")}
         height={320}
       />
 
@@ -704,7 +704,7 @@ export function ImpactWorkspace() {
             : `Macro & Flow Driver Breakdown (${recomputed.drivers.length} Factors · Simulation Toggles)`
         }
         badge={`▲${posDrivers.length} · ▼${negDrivers.length}`}
-        wikiHref={buildWikiUrl("/methodology/asset-impact/")}
+        wikiHref={buildWikiUrl("/models/impact-matrix/")}
         isId={isId}
         defaultOpen
       >

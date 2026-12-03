@@ -1,14 +1,14 @@
 ---
 title: "ΦARK RESEARCH"
-description: "Dokumentasi kuantitatif Glass-Box EOD-first, formula model aktif, bukti backtest point-in-time (1973–2026), dan glosarium institusional lengkap untuk ΦARK WATCH."
+description: "Transparent EOD-first quantitative documentation, active formulas, strict point-in-time backtests (1973–2026), and complete institutional glossary for ΦARK WATCH."
 template: splash
 hero:
-  tagline: "Dokumentasi kuantitatif Glass-Box EOD-first, formula model aktif, bukti backtest point-in-time (1973–2026), dan glosarium institusional lengkap untuk ΦARK WATCH."
+  tagline: "Transparent EOD-first quantitative documentation, active formulas, strict point-in-time backtests (1973–2026), and complete institutional glossary for ΦARK WATCH."
   actions:
-    - text: "Baca Filosofi Glass-Box"
+    - text: "Read Glass-Box Philosophy"
       link: "/start-here/glass-box/"
       icon: right-arrow
-    - text: "Buka Terminal ΦARK WATCH"
+    - text: "Open ΦARK WATCH Terminal"
       link: "https://watch.srikresna.tech"
       variant: minimal
       icon: external
@@ -17,9 +17,9 @@ hero:
 import { CardGrid, LinkCard } from "@astrojs/starlight/components"
 
 <CardGrid>
-  <LinkCard title="1. Mulai Dari Sini (Umum)" description="Filosofi Glass-Box, pemisahan Lapis 1 & Lapis 2, batas probabilistik sistem, dan panduan belajar makro dari nol (Blok A–I)." href="/start-here/glass-box/" />
-  <LinkCard title="2. Model & Formula Aktif" description="Kompas Utama v2 (Pilar A–F), Kuadran Dalio v2, Matriks 14 Aset IMPACT beserta changelog I-075/RQ-01a/RQ-04, Lapis 1B Daily Pulse, dan Lapis 2B Exact Shapley R²." href="/models/master-compass/" />
-  <LinkCard title="3. Bukti Empiris & Backtest PIT" description="Rentang 1973-01-01 s.d. 2026-12-01 (13,535 hari bursa), 52,835 observasi first-print ALFRED, Newey-West HAC, block bootstrap, BH-FDR, dan studi RQ-01a hingga RQ-05." href="/backtest/results/" />
-  <LinkCard title="4. Glosarium Lengkap (62 Istilah)" description="Disinkronkan langsung dari @phark/shared dengan tautan langsung per istilah untuk seluruh metrik, pilar, aliran institusional, dan audit lineage." href="/glossary/" />
-  <LinkCard title="5. Tata Kelola & Katalog Data" description="Keputusan aktif (I-*/D-*), arsip superseded, hierarki sumber Tier 0–2, jeda publikasi (PUBLICATION_LAG_DAYS), jebakan data, dan antrean riset terbuka." href="/governance/decisions/" />
+  <LinkCard title="1. Start Here" description="Glass-Box architecture, Layer 1 vs Layer 2 separation, probabilistic boundaries, and the complete zero-to-one educational curriculum." href="/start-here/glass-box/" />
+  <LinkCard title="2. Active Models & Formulas" description="Master Compass v2 (Pillars A–F), Dalio Quadrant v2, 14-Asset IMPACT matrix with I-075/RQ-01a/RQ-04 calibration, Daily Pulse (Layer 1B), and Exact Shapley R² (Layer 2B)." href="/models/master-compass/" />
+  <LinkCard title="3. Empirical Evidence & PIT Backtests" description="1973-01-01 to 2026-12-01 (13,535 business days), 52,835 ALFRED first-print vintages, Newey-West HAC, block bootstrap, BH-FDR, and studies RQ-01a through RQ-05." href="/backtest/results/" />
+  <LinkCard title="4. Complete Glossary (62 Terms)" description="Synchronized directly from @phark/shared with individual deep-link routes for every metric, pillar, institutional flow signal, and lineage level." href="/glossary/" />
+  <LinkCard title="5. Governance & Data Catalog" description="Active decisions (I-*/D-*), superseded archive, Tier 0–2 source hierarchy, publication release lags, known operational traps, and open research queue." href="/governance/decisions/" />
 </CardGrid>

@@ -1,32 +1,32 @@
 ---
-title: "Level L4 — Jejak Audit Pengambilan Data (Fetch Log)"
-description: "Bukti operasional kapan terakhir server mengambil data dari provider resmi, jumlah baris yang masuk, latensi (ms), dan status HTTP."
+title: "Level L4 — Direct Provider Fetch Audit Log"
+description: "Operational audit trail recording exact server fetch timestamp, rows ingested, latency (ms), and HTTP status."
 sidebar:
   label: "lineage_l4"
 ---
 
-- **Kunci Glosarium**: `lineage_l4`
+- **Glossary Key**: `lineage_l4`
 - **Domain**: `audit`
-- **Tahap Lapis**: `raw`
+- **Layer Stage**: `raw`
 
-## Definisi
+## Definition
 
-Bukti operasional kapan terakhir server mengambil data dari provider resmi, jumlah baris yang masuk, latensi (ms), dan status HTTP.
+Operational audit trail recording exact server fetch timestamp, rows ingested, latency (ms), and HTTP status.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Freshness Check: now_utc − last_ok_fetch_ts ≤ cadence_sla
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Di sistem quant produksi, data basi (silent staleness) lebih berbahaya daripada data kosong karena menghasilkan skor yang tampak valid padahal ketinggalan zaman. L4 mengunci validitas operasional pipeline sebelum angka dipakai mengambil risiko.
+In production quant systems, silent staleness is more dangerous than missing data because stale figures appear valid. L4 verifies pipeline operational health before capital decisions.
 
-## Dampak Pasar
+## Market Impact
 
-Jika L4 menunjukkan error atau keterlambatan, verifikasi ulang pilar terkait sebelum mengeksekusi posisi.
+If L4 flags errors or staleness, verify the parent pillar before sizing risk.
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

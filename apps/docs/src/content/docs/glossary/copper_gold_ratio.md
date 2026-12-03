@@ -1,36 +1,36 @@
 ---
-title: "Rasio Copper / Gold (HG1 / XAUUSD × 1000)"
-description: "Perbandingan harga Tembaga industri (HG1, sensitif manufaktur & siklus Tiongkok) terhadap harga Emas safe-haven (XAUUSD, sensitif ketakutan & bunga riil) — barometer pertumbuhan global real-time yang historis bergerak searah yield 10Y AS."
+title: "Copper / Gold Ratio (HG1 / XAUUSD × 1000)"
+description: "Ratio of industrial Copper (HG1) to safe-haven Gold (XAUUSD) — a real-time global cyclical-vs-defensive barometer historically tracking US 10Y Treasury yields."
 sidebar:
   label: "copper_gold_ratio"
 ---
 
-- **Kunci Glosarium**: `copper_gold_ratio`
+- **Glossary Key**: `copper_gold_ratio`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Perbandingan harga Tembaga industri (HG1, sensitif manufaktur & siklus Tiongkok) terhadap harga Emas safe-haven (XAUUSD, sensitif ketakutan & bunga riil) — barometer pertumbuhan global real-time yang historis bergerak searah yield 10Y AS.
+Ratio of industrial Copper (HG1) to safe-haven Gold (XAUUSD) — a real-time global cyclical-vs-defensive barometer historically tracking US 10Y Treasury yields.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Copper_Gold_Ratio = (HG1_USD_per_lb × 1000) / XAUUSD_USD_per_oz
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Dipopulerkan di riset makro institusional (DoubleLine / Jeffrey Gundlach) karena Tembaga merepresentasikan permintaan manufaktur dan elektrifikasi global sedangkan Emas merepresentasikan proteksi moneter/geopolitik. Kenaikan rasio menandakan selera pertumbuhan siklikal kuat (Reflation/Goldilocks); penurunan tajam rasio saat yield 10Y masih tinggi sering menandakan yield obligasi akan segera turun atau risiko perlambatan sedang terbentuk.
+Widely tracked across institutional macro desks because Copper prices global industrial demand while Gold prices monetary and geopolitical hedging. Falling ratios during elevated 10Y yields often foreshadow yield pullbacks or cyclical slowdowns.
 
-## Dampak Pasar
+## Market Impact
 
-Rasio naik (> +3%/20d) mengonfirmasi tailwind bagi HG1, saham siklikal, dan yield 10Y; rasio turun (< −3%/20d) mengonfirmasi rotasi defensif ke XAUUSD & Treasury.
+Rising ratios confirm cyclical tailwinds for copper, cyclicals, and 10Y yields; falling ratios confirm defensive rotation into gold and bonds.
 
-## Referensi
+## References
 
 - Institutional Cross-Asset Macro Barometers (Copper/Gold vs 10Y Treasury Yield)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

@@ -1,37 +1,37 @@
 ---
-title: "Faktor Kurva Fixed-Income (2s5s10s Curvature, Front-End 1Y−3M & Kink)"
-description: "Empat sinyal institusional dari kurva par US Treasury penuh (1M–30Y): Curvature Belly Butterfly 2s5s10s, Jalur Kebijakan Front-End (1Y−3M & 6M−3M), T-Bill Kink (3M−1M), dan Dislokasi Likuiditas 20Y."
+title: "Fixed-Income Curve Factors (2s5s10s Curvature, Front-End 1Y−3M & Kinks)"
+description: "Four institutional fixed-income signals extracted from the full US Treasury Par Curve (1M–30Y): 2s5s10s Belly Butterfly Curvature, Front-End Policy Path (1Y−3M & 6M−3M), T-Bill Kink (3M−1M), and 20Y Long-End Liquidity Kink."
 sidebar:
   label: "curve_factors"
 ---
 
-- **Kunci Glosarium**: `curve_factors`
+- **Glossary Key**: `curve_factors`
 - **Domain**: `macro`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Empat sinyal institusional dari kurva par US Treasury penuh (1M–30Y): Curvature Belly Butterfly 2s5s10s, Jalur Kebijakan Front-End (1Y−3M & 6M−3M), T-Bill Kink (3M−1M), dan Dislokasi Likuiditas 20Y.
+Four institutional fixed-income signals extracted from the full US Treasury Par Curve (1M–30Y): 2s5s10s Belly Butterfly Curvature, Front-End Policy Path (1Y−3M & 6M−3M), T-Bill Kink (3M−1M), and 20Y Long-End Liquidity Kink.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 2s5s10s = 2×5Y − (2Y + 10Y) · FrontEnd = 1Y − 3M & 6M − 3M · BillKink = 3M − 1M · Kink20Y = 20Y − 0.5×(10Y + 30Y)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Litterman & Scheinkman (1991, Journal of Fixed Income) membuktikan >98% variasi kurva obligasi dijelaskan 3 faktor PCA: Level, Slope, dan Curvature (2s5s10s Butterfly). Belly 5Y yang murah (+bp tinggi) secara historis menandai puncak hawkish FOMC menjelang pivot kebijakan. Sementara spread 1Y−3M & 6M−3M mengikuti Engstrom & Sharpe (2019, FAJ) sebagai ukuran langsung harga pasar atas pemangkasan/kenaikan bunga FOMC 2–4 rapat ke depan, dan 20Y Kink memantau stres likuiditas pasar obligasi jangka panjang.
+Litterman & Scheinkman (1991, JFI) show >98% of Treasury curve variance is driven by Level, Slope, and Curvature (2s5s10s Butterfly), where belly cheapening often flags peak hawkishness ahead of Fed pivots. Front-end 1Y−3M & 6M−3M follow Engstrom & Sharpe (2019, FAJ) to price upcoming FOMC cuts/hikes directly, while the 20Y kink tracks long-end off-the-run dealer liquidity stress.
 
-## Dampak Pasar
+## Market Impact
 
-1Y−3M negatif dalam (≤ −25bp) menandakan pasar sudah memprice-in pemangkasan bunga The Fed (tailwind emas & obligasi); 2s5s10s melonjak positif menandakan puncak tekanan hawkish; 20Y Kink ≥ +20bp menandakan stres suplai/likuiditas obligasi jangka panjang.
+Deeply negative 1Y−3M (≤ −25bp) signals market-priced Fed cuts (gold/duration tailwind); positive 2s5s10s surges flag peak hawkish pressure; 20Y kink ≥ +20bp signals long-end Treasury liquidity dislocation.
 
-## Referensi
+## References
 
 - Litterman & Scheinkman (1991, Journal of Fixed Income — Common Factors Affecting Bond Returns)
 - Engstrom & Sharpe (2019, FAJ 75(4) — Near-Term Forward Yield Spread)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

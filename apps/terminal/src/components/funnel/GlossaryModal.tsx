@@ -83,7 +83,7 @@ export function GlossaryModal() {
                 <div className="flex justify-end pt-1">
                   <Button variant="outline" size="xs" asChild className="text-[var(--accent-phi)]">
                     <a
-                      href={buildWikiUrl(`/glossary/${glossaryKey}/`, locale)}
+                      href={buildWikiUrl(`/glossary/${glossaryKey}/`)}
                       target="_blank"
                       rel="noreferrer"
                     >

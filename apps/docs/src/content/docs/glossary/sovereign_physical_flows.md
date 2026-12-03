@@ -1,33 +1,33 @@
 ---
-title: "Arus Sovereign & Fisik Global (TIC · PBoC · LBMA · LME)"
-description: "Memantau kepemilikan obligasi US Treasury oleh investor asing (US Treasury TIC: Jepang, Inggris, Tiongkok, Belgia), cadangan emas resmi bank sentral Tiongkok (PBoC), stok brankas fisik emas/perak London (LBMA), dan stok tembaga off-warrant LME."
+title: "Sovereign & Physical Vault Flows (TIC · PBoC · LBMA · LME)"
+description: "Tracks foreign official & private US Treasury holdings (TIC), PBoC official gold reserves, London Bullion Market (LBMA) physical gold/silver vaults, and LME off-warrant copper stocks."
 sidebar:
   label: "sovereign_physical_flows"
 ---
 
-- **Kunci Glosarium**: `sovereign_physical_flows`
+- **Glossary Key**: `sovereign_physical_flows`
 - **Domain**: `etf_flows`
-- **Tahap Lapis**: `local`
+- **Layer Stage**: `local`
 
-## Definisi
+## Definition
 
-Memantau kepemilikan obligasi US Treasury oleh investor asing (US Treasury TIC: Jepang, Inggris, Tiongkok, Belgia), cadangan emas resmi bank sentral Tiongkok (PBoC), stok brankas fisik emas/perak London (LBMA), dan stok tembaga off-warrant LME.
+Tracks foreign official & private US Treasury holdings (TIC), PBoC official gold reserves, London Bullion Market (LBMA) physical gold/silver vaults, and LME off-warrant copper stocks.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Physical Tightness = ΔVault_Stocks (LBMA/LME) · Sovereign Demand = ΔPBoC_Gold_Tonnes & ΔTIC_UST ($B)
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Selain arus ETF harian, harga jangka menengah emas, perak, tembaga, dan yield 10Y–30Y AS ditentukan oleh keseimbangan stok fisik dan alokasi cadangan devisa bank sentral. Penurunan kepemilikan TIC oleh negara besar memperlebar term premium obligasi AS, sementara akumulasi emas PBoC menciptakan lantai permintaan struktural yang kebal terhadap kenaikan real yield jangka pendek.
+Beyond daily ETF flows, medium-term gold, silver, copper, and long-end US yields respond to physical vault balances and central-bank reserve reallocation. Foreign TIC outflows widen US term premia, while PBoC gold buying establishes a structural price floor.
 
-## Dampak Pasar
+## Market Impact
 
-Kenaikan konsisten cadangan emas PBoC dan penyusutan stok brankas LBMA/LME bersifat bullish struktural bagi XAUUSD, XAGUSD, dan HG1.
+Sustained PBoC gold accumulation and declining LBMA/LME physical inventories provide structural bullish tailwinds for metals.
 
-## Referensi
+## References
 
 - US Department of the Treasury International Capital (TIC) System
 - People's Bank of China (PBoC) Official Reserve Assets
@@ -35,4 +35,4 @@ Kenaikan konsisten cadangan emas PBoC dan penyusutan stok brankas LBMA/LME bersi
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

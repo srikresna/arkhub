@@ -1,36 +1,36 @@
 ---
-title: "Level L3 — Angka Observasi Mentah & Vintage"
-description: "Nilai observasi mentah langsung dari bank sentral/lembaga resmi (FRED, NY Fed, Chicago Fed, Treasury, BLS) lengkap dengan timestamp rilis dan vintage."
+title: "Level L3 — Raw Official Observations & Vintage"
+description: "Exact raw numeric observations from official agencies (FRED, NY Fed, Chicago Fed, Treasury, BLS) with release timestamp and revision vintage."
 sidebar:
   label: "lineage_l3"
 ---
 
-- **Kunci Glosarium**: `lineage_l3`
+- **Glossary Key**: `lineage_l3`
 - **Domain**: `audit`
-- **Tahap Lapis**: `raw`
+- **Layer Stage**: `raw`
 
-## Definisi
+## Definition
 
-Nilai observasi mentah langsung dari bank sentral/lembaga resmi (FRED, NY Fed, Chicago Fed, Treasury, BLS) lengkap dengan timestamp rilis dan vintage.
+Exact raw numeric observations from official agencies (FRED, NY Fed, Chicago Fed, Treasury, BLS) with release timestamp and revision vintage.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 As-Of Point-in-Time Filter: release_ts ≤ as_of_date
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Data ekonomi AS sering direvisi berbulan-bulan kemudian. Penyimpanan vintage first-print mencegah look-ahead bias pada backtest historis (audit I-051) sehingga pengujian strategi mencerminkan informasi yang benar-benar tersedia saat hari trading.
+US macro releases undergo revisions months later. Storing first-print vintages prevents look-ahead bias in historical backtests (audit I-051) so tests mirror real-time trading knowledge.
 
-## Dampak Pasar
+## Market Impact
 
-Memastikan perubahan skor disebabkan rilis data baru yang riil, bukan revisi retroaktif tersembunyi.
+Verifies whether score shifts stem from fresh data surprises or retroactive revisions.
 
-## Referensi
+## References
 
 - Croushore & Stark (2001, Journal of Econometrics — Real-Time Data Set for Macroeconomists)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

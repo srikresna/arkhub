@@ -1,33 +1,33 @@
 ---
-title: "Ringkasan Pagi Hari — Apa yang Berubah Hari Ini?"
-description: "Ringkasan satu layar untuk pembukaan sesi yang merangkum tiga hal kunci: (1) perubahan makro dan pasar yang material sejak penutupan kemarin (shock kebijakan Jarociński–Karadi, spread repo SOFR−IORB, status likuiditas harian, Excess Bond Premium, kuadran Dalio, serta pergerakan harga terbesar), (2) daftar aset yang arah swing 20D dan bias cepat 1–5D-nya searah (konfluensi tinggi) maupun yang berlawanan, serta (3) jadwal rilis ekonomi hari ini dalam WIB dan settlement lelang US Treasury 5 hari kerja ke depan."
+title: "Morning Digest — What Changed Today?"
+description: "Single-screen morning briefing synthesizing three actionable blocks: (1) material macro and market changes since the prior close (Jarociński–Karadi policy shocks, SOFR−IORB funding spreads, daily liquidity status, Excess Bond Premium, Dalio quadrant, and top movers), (2) assets where the 20D swing score and 1–5D fast daily bias align in the same direction versus diverge, and (3) today's economic release schedule in WIB plus upcoming 5-business-day US Treasury auction settlements."
 sidebar:
   label: "morning_digest"
 ---
 
-- **Kunci Glosarium**: `morning_digest`
+- **Glossary Key**: `morning_digest`
 - **Domain**: `impact`
-- **Tahap Lapis**: `main`
+- **Layer Stage**: `main`
 
-## Definisi
+## Definition
 
-Ringkasan satu layar untuk pembukaan sesi yang merangkum tiga hal kunci: (1) perubahan makro dan pasar yang material sejak penutupan kemarin (shock kebijakan Jarociński–Karadi, spread repo SOFR−IORB, status likuiditas harian, Excess Bond Premium, kuadran Dalio, serta pergerakan harga terbesar), (2) daftar aset yang arah swing 20D dan bias cepat 1–5D-nya searah (konfluensi tinggi) maupun yang berlawanan, serta (3) jadwal rilis ekonomi hari ini dalam WIB dan settlement lelang US Treasury 5 hari kerja ke depan.
+Single-screen morning briefing synthesizing three actionable blocks: (1) material macro and market changes since the prior close (Jarociński–Karadi policy shocks, SOFR−IORB funding spreads, daily liquidity status, Excess Bond Premium, Dalio quadrant, and top movers), (2) assets where the 20D swing score and 1–5D fast daily bias align in the same direction versus diverge, and (3) today's economic release schedule in WIB plus upcoming 5-business-day US Treasury auction settlements.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Aligned = (|Score_20D| ≥ 15 ∧ |Fast_1_5D| ≥ 15 ∧ sign(20D) == sign(1–5D)) · Ranked by |Score_20D| + |Fast_1_5D|
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Dalam praktik meja makro institusional, keputusan awal hari dimulai dari pemindaian perubahan marjinal (delta sejak kemarin) sebelum meneliti level statis. Memadukan perubahan shock harian (Lapis 1B) dengan keselarasan lintas horizon (20D struktural vs 1–5D taktis) dan jadwal katalis rilis/lelang obligasi (WIB) mengurangi beban kognitif dan memfokuskan perhatian pada instrumen yang memiliki dukungan fundamental sekaligus momentum jangka pendek.
+Institutional macro desks start each session by scanning marginal changes since the prior close before auditing static levels. Combining Layer 1B daily shocks with multi-horizon alignment (structural 20D vs tactical 1–5D) and scheduled event/Treasury settlement catalysts concentrates attention on instruments backed by both macro fundamentals and short-horizon momentum.
 
-## Dampak Pasar
+## Market Impact
 
-Aset dengan 20D dan 1–5D searah memberi prioritas pemantauan tertinggi; aset yang divergen menandakan potensi pullback sementara atau konsolidasi; sementara jadwal rilis WIB dan settlement lelang besar menandai jendela risiko volatilitas dan pengetatan likuiditas.
+Aligned 20D + 1–5D assets warrant highest monitoring priority; divergent assets signal counter-trend pullbacks or consolidation; scheduled WIB releases and large Treasury settlements flag volatility and liquidity-drain windows.
 
-## Referensi
+## References
 
 - Jarociński & Karadi (2020), AEJ: Macroeconomics 12(2)
 - Lopez-Salido & Vissing-Jorgensen (2023), Federal Reserve Board — Reserve Demand & TGA
@@ -35,4 +35,4 @@ Aset dengan 20D dan 1–5D searah memberi prioritas pemantauan tertinggi; aset y
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

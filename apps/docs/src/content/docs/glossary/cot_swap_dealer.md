@@ -1,36 +1,36 @@
 ---
 title: "COT — Swap Dealer / Bank Intermediary"
-description: "Bank investasi & dealer OTC yang menjadi lawan transaksi klien/ETF lalu menyeimbangkan risikonya di bursa futures."
+description: "Investment banks and OTC dealers hedging client swap and ETF exposure in listed futures."
 sidebar:
   label: "cot_swap_dealer"
 ---
 
-- **Kunci Glosarium**: `cot_swap_dealer`
+- **Glossary Key**: `cot_swap_dealer`
 - **Domain**: `cot`
-- **Tahap Lapis**: `raw`
+- **Layer Stage**: `raw`
 
-## Definisi
+## Definition
 
-Bank investasi & dealer OTC yang menjadi lawan transaksi klien/ETF lalu menyeimbangkan risikonya di bursa futures.
+Investment banks and OTC dealers hedging client swap and ETF exposure in listed futures.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 Swap Dealer Net % OI = (Swap_Long − Swap_Short) / OI
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Swap Dealer bertindak sebagai perantara buku bank terhadap aliran dana pasif indeks komoditas, struktur derivatif OTC, dan penciptaan unit ETF; perubahan tajam posisi mereka mencerminkan arus institusi di luar buku CTA biasa.
+Swap Dealers intermediate OTC client swaps, commodity index funds, and ETF creation hedges; abrupt shifts reveal off-exchange institutional capital entering before CTA trend signals trigger.
 
-## Dampak Pasar
+## Market Impact
 
-Pergeseran tajam Swap Dealer saat Managed Money masih netral sering mendahului pergerakan tren besar.
+Sharp Swap Dealer shifts while funds are flat often precede large directional moves.
 
-## Referensi
+## References
 
 - CFTC Disaggregated COT Methodology
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

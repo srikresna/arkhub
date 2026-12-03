@@ -1,32 +1,32 @@
 ---
-title: "Level L1 — Sinyal & Skor Jadi"
-description: "Skor Z akhir dan status diskrit (mis. RESTRICTIVE, FALLING, CALM, ACCELERATING) yang dihitung mesin quant dari komposit komponen di level L2."
+title: "Level L1 — Computed Signal & State"
+description: "Final computed composite Z-score and discrete regime state synthesized from L2 inputs."
 sidebar:
   label: "lineage_l1"
 ---
 
-- **Kunci Glosarium**: `lineage_l1`
+- **Glossary Key**: `lineage_l1`
 - **Domain**: `audit`
-- **Tahap Lapis**: `main`
+- **Layer Stage**: `main`
 
-## Definisi
+## Definition
 
-Skor Z akhir dan status diskrit (mis. RESTRICTIVE, FALLING, CALM, ACCELERATING) yang dihitung mesin quant dari komposit komponen di level L2.
+Final computed composite Z-score and discrete regime state synthesized from L2 inputs.
 
-## Formula & Spesifikasi
+## Formula & Specification
 
 ```text
 L1 = Σ(w_i · s_i · clip(z_i, ±3)) / Σw_i
 ```
 
-## Landasan Analitik
+## Analytical Foundation
 
-Pemisahan arsitektur L1→L4 (Glass-Box Provenance) memastikan setiap skor agregat dapat direkonstruksi ulang 100% dari input komponennya tanpa black-box.
+Glass-Box L1→L4 separation guarantees every top-level composite score can be bit-for-bit reconstructed from its underlying inputs.
 
-## Dampak Pasar
+## Market Impact
 
-Positif berarti mendukung aset risiko (RISK-ON), negatif berarti menjadi beban/peringatan (RISK-OFF).
+Positive scores support risk assets (RISK-ON); negative scores act as headwinds (RISK-OFF).
 
 ---
 
-[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

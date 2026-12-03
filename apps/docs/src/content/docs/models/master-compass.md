@@ -1,130 +1,130 @@
 ---
-title: "Kompas Utama v2 & Kuadran Dalio v2"
-description: "Formula aktif, bobot, batas winsorization, dan referensi akademik untuk Pilar A–F serta matriks 4 kuadran Pertumbuhan × Inflasi."
+title: "Master Compass v2 & Dalio Quadrant v2"
+description: "Active formulas, weights, winsorization bounds, and academic references for Pillars A–F and the 4-quadrant Growth × Inflation matrix."
 ---
 
-## Persamaan Skor Rezim Komposit
+## Composite Regime Score Equation
 
-Kompas Utama v2 mengagregasi enam pilar makro ortogonal ke satu skor komposit pada rentang `−2,0` (restriktif / stres) hingga `+2,0` (akomodatif / ekspansif). Setiap sub-faktor z-score di-winsorize pada batas `±3σ` sebelum pembobotan agar satu observasi ekstrem tidak mendominasi skor rezim.
+Master Compass v2 aggregates six orthogonal macro pillars into a bounded composite score from `−2.0` (restrictive / stress) to `+2.0` (accommodative / expansionary). Every sub-factor z-score is winsorized at `±3σ` before weighted aggregation so a single extreme observation cannot hijack the regime reading.
 
 $$
 \text{Regime Score} = \operatorname{clip}\!\left(\frac{\sum_{k \in \{A..F\}} W_k \cdot z_k}{\sum_{k \in \{A..F\}} W_k},\; -2,\; +2\right), \qquad z_i^{\text{clip}} = \operatorname{clip}(z_i, -3, +3)
 $$
 
-| Zona Skor | Label | Interpretasi |
+| Regime Band | Label | Interpretation |
 |---|---|---|
-| `score > +0.30` | **RISK-ON** | Latar makro akomodatif yang menopang eksposur aset risiko siklikal |
-| `−0.30 ≤ score ≤ +0.30` | **NEUTRAL / TRANSITION** | Pilar saling berlawanan atau zona transisi; hindari ekstrapolasi arah dari skor agregat saja |
-| `score < −0.30` | **RISK-OFF** | Kebijakan restriktif, kontraksi likuiditas, atau stres kredit meningkat |
+| `score > +0.30` | **RISK-ON** | Accommodative macro backdrop supporting cyclical risk exposure |
+| `−0.30 ≤ score ≤ +0.30` | **NEUTRAL / TRANSITION** | Mixed pillar alignment; avoid directional extrapolation from broad score alone |
+| `score < −0.30` | **RISK-OFF** | Restrictive policy, liquidity contraction, or elevated credit stress |
 
-:::caution[Batas Empiris: Jangan Terapkan Linear ke XAUUSD]
-TEMUAN PENTING: Kompas Utama (RISK-ON/OFF) TIDAK searah untuk XAUUSD (20d Sharpe −0,08, Win Rate 48,5%, hac_p 0,58) karena Emas reli baik saat perlambatan pertumbuhan (Pilar D negatif, IC −0,080) maupun saat pelonggaran likuiditas. Gunakan skor spesifik IMPACT XAUUSD + Kuadran DEFLATION + EBP.
+:::caution[Empirical Boundary: Do Not Apply Linearly to XAUUSD]
+CRITICAL FINDING: Master Compass (RISK-ON/OFF) is NON-DIRECTIONAL for XAUUSD (20d Sharpe −0.08, Win Rate 48.5%, hac_p 0.58) because Gold rallies during both growth slowdowns (negative Pillar D, IC −0.080) and liquidity easing. Rely on IMPACT XAUUSD + DEFLATION Quadrant + EBP.
 :::
 
-## Spesifikasi Pilar A–F
+## Pillars A–F Specification
 
-### Pilar A (20%) — Kebijakan Moneter & Kurva (Policy Gap r−r*, Δ60d 2Y, 10Y−3M)
+### Pillar A (20%) — Monetary Policy & Curve Stance (r−r* Gap, Δ60d 2Y, 10Y−3M)
 
 $$
 z_A = 0.45\cdot\bigl(-z((r_{\text{DFF}} - \pi_{1Y}^{e}) - r^*_{\text{HLW}}, 1260d)\bigr) + 0.35\cdot\bigl(-z(\Delta_{60d}\text{DGS2}, 1260d)\bigr) + 0.20\cdot z(\text{T10Y3M}, 1260d)
 $$
 
-**Seri Utama:** `FRED:DFF`, `CLEVE:EXPINF_1Y`, `NYFED:HLW_RSTAR`, `FRED:DGS2`, `FRED:T10Y3M`
+**Primary Series:** `FRED:DFF`, `CLEVE:EXPINF_1Y`, `NYFED:HLW_RSTAR`, `FRED:DGS2`, `FRED:T10Y3M`
 
-**Referensi Glosarium:** [`pillar_a`](/glossary/pillar_a/)
+**Glossary Reference:** [`pillar_a`](/glossary/pillar_a/)
 
-Mengukur ketatnya suku bunga riil jangka pendek terhadap suku bunga natural r* Holston–Laubach–Williams (45%), kecepatan repricing ekspektasi FOMC pada obligasi 2Y bebas distorsi term premium (35%), serta kemiringan kurva perbankan 10Y−3M (20%). Kombinasi ini mencegah false Risk-On saat bull-steepening menjelang resesi.
+Measures short-term real rate restrictiveness versus Holston–Laubach–Williams r* (45%), 60-day 2Y yield repricing free of long-end term premium noise (35%), and the 10Y−3M banking curve slope (20%) to prevent false Risk-On signals during pre-recession bull-steepening.
 
-**Referensi:**
+**References:**
 - Holston, Laubach & Williams (2017; 2023), NY Fed Staff Report No. 1063
 - Engstrom & Sharpe (2019), Financial Analysts Journal 75(4); FEDS Notes (2022)
 - Estrella & Mishkin (1998), Review of Economics and Statistics
 
-### Pilar B (20%) — Suku Bunga Riil & Term Premium (Δ60d DFII10, Level DFII10, Δ60d ACM10Y)
+### Pillar B (20%) — Real Yield & Term Premium (Δ60d DFII10, Level DFII10, Δ60d ACM10Y)
 
 $$
 z_B = 0.40\cdot\bigl(-z(\Delta_{60d}\text{DFII10}, 1260d)\bigr) + 0.30\cdot\bigl(-z(\text{DFII10}, 1260d)\bigr) + 0.30\cdot\bigl(-z(\Delta_{60d}\text{ACMTP10}, 1260d)\bigr)
 $$
 
-**Seri Utama:** `FRED:DFII10`, `NYFED:ACMTP10`
+**Primary Series:** `FRED:DFII10`, `NYFED:ACMTP10`
 
-**Referensi Glosarium:** [`pillar_b`](/glossary/pillar_b/)
+**Glossary Reference:** [`pillar_b`](/glossary/pillar_b/)
 
-Memprioritaskan perubahan 60 hari suku bunga riil TIPS 10Y (40%) dibanding level mentahnya (30%) untuk menghilangkan bias permanen era suku bunga nol (2020–2021), ditambah perubahan 60 hari ACM 10Y Term Premium (30%) untuk memisahkan tekanan pasokan fiskal obligasi dari ekspektasi kebijakan The Fed.
+Prioritizes the 60-day change in 10Y TIPS real yields (40%) over static level (30%) to remove ZIRP-era baseline distortion, paired with 60-day ACM 10Y Term Premium shocks (30%) to separate fiscal duration risk from policy rate expectations.
 
-**Referensi:**
+**References:**
 - Adrian, Crump & Moench (2013), 'Pricing the Term Structure with Linear Regressions', JFE 110(1)
 - Ilmanen, Maloney & Ross (2014), AQR / JPM 40(3)
 - Erb & Harvey (2013), 'The Golden Dilemma', Financial Analysts Journal
 
-### Pilar C (15%) — Persistensi Inflasi Inti vs Mandat 2% (Core PCE, NY Fed MCT, Dallas Trim)
+### Pillar C (15%) — Underlying Inflation Persistence vs 2% Mandate (Core PCE, NY Fed MCT, Dallas Trim)
 
 $$
 z_C = 0.40\cdot\bigl(-z(|\text{CorePCE}_{\text{YoY}} - 2\%|, 60m)\bigr) + 0.35\cdot\bigl(-z(|\text{MCT} - 2\%|, 60m)\bigr) + 0.25\cdot\bigl(-z(|\text{DallasTrim} - 2\%|, 60m)\bigr)
 $$
 
-**Seri Utama:** `FRED:PCEPILFE`, `NYFED:MCT`, `FRED:DALLAS_TRIM_12M`, `FRED:CPIAUCSL`
+**Primary Series:** `FRED:PCEPILFE`, `NYFED:MCT`, `FRED:DALLAS_TRIM_12M`, `FRED:CPIAUCSL`
 
-**Referensi Glosarium:** [`pillar_c`](/glossary/pillar_c/)
+**Glossary Reference:** [`pillar_c`](/glossary/pillar_c/)
 
-Menghitung deviasi absolut |π − 2%| bertanda negatif terhadap mandat 2% The Fed (keputusan I-071) agar baik inflasi panas maupun deflasi sama-sama menekan skor stabilitas. Memakai Core PCE (40%), NY Fed Multivariate Core Trend Bayesian (35%), dan Dallas Trimmed Mean PCE (25%) untuk menyaring noise bensin/pangan, plus heat_z bertanda khusus sumbu Y Kuadran Dalio.
+Scores negative absolute deviation −z(|π − 2%|) around the Fed's 2% mandate (decision I-071) so both overheating and deflation penalize stability. Combines Core PCE (40%), NY Fed Bayesian MCT (35%), and Dallas Trimmed Mean PCE (25%) to filter volatile outliers, while exposing signed heat_z for the Dalio Quadrant Y-axis.
 
-**Referensi:**
+**References:**
 - Almuzara, Audoly & Melcangi (2023), NY Fed Multivariate Core Trend
 - Neville, Draaisma, Funnell, Harvey & Van Hemert (2021), Man AHL / JPM 47(8)
 - Dolmas & Koenig (Federal Reserve Bank of Dallas Trimmed Mean PCE)
 
-### Pilar D (15%) — Pertumbuhan Ekonomi Riil & Tenaga Kerja (CFNAI-MA3, Sahm Rule, ICSA, CCSA)
+### Pillar D (15%) — Broad Economic Growth & Labor Slack (CFNAI-MA3, Sahm Rule, ICSA, CCSA)
 
 $$
 z_D = 0.45\cdot z(\text{CFNAI-MA3}, 60m) + 0.20\cdot\bigl(-z(\text{Sahm}, 60m)\bigr) + 0.20\cdot\bigl(-z(\text{ICSA}, 260w)\bigr) + 0.15\cdot\bigl(-z(\text{CCSA}, 260w)\bigr)
 $$
 
-**Seri Utama:** `FRED:CFNAIMA3`, `FRED:SAHMREALTIME`, `FRED:ICSA`, `FRED:CCSA`
+**Primary Series:** `FRED:CFNAIMA3`, `FRED:SAHMREALTIME`, `FRED:ICSA`, `FRED:CCSA`
 
-**Referensi Glosarium:** [`pillar_d`](/glossary/pillar_d/)
+**Glossary Reference:** [`pillar_d`](/glossary/pillar_d/)
 
-Menggabungkan komposit 85 indikator Chicago Fed CFNAI-MA3 (45%), indikator resesi real-time Sahm Rule (20%), klaim pengangguran awal ICSA (20%), dan klaim lanjutan CCSA (15%). Dalam backtest 1973–2026, Pilar D adalah salah satu penyumbang alpha paling konsisten bagi indeks saham AS dan kripto.
+Combines the 85-series Chicago Fed CFNAI-MA3 composite (45%), real-time Sahm Rule recession indicator (20%), initial jobless claims ICSA (20%), and continuing claims CCSA (15%). In 1973–2026 PIT tests, Pillar D is one of the strongest alpha contributors for US equities and crypto.
 
-**Referensi:**
+**References:**
 - Stock & Watson (1999), 'Forecasting Inflation / Principal Component Activity Indexes' (basis CFNAI)
 - Sahm (2019), 'Direct Stimulus Payments to Individuals', Brookings / Hamilton Project (Sahm Rule ≥ 0.50)
 
-### Pilar E (15%) — Likuiditas Bersih The Fed & Cadangan Bank (WALCL − TGA − RRP, WRESBAL)
+### Pillar E (15%) — US Net Liquidity & Bank Reserves (WALCL − TGA − RRP, WRESBAL)
 
 $$
 z_E = 0.60\cdot z\bigl(\Delta_{13w}(\text{WALCL} - \text{TGA} - 1000\cdot\text{RRP}), 260w\bigr) + 0.40\cdot z(\Delta_{13w}\text{WRESBAL}, 260w)
 $$
 
-**Seri Utama:** `FRED:WALCL`, `FISCAL:TGA_DAILY`, `FRED:RRPONTSYD`, `FRED:WRESBAL`
+**Primary Series:** `FRED:WALCL`, `FISCAL:TGA_DAILY`, `FRED:RRPONTSYD`, `FRED:WRESBAL`
 
-**Referensi Glosarium:** [`pillar_e`](/glossary/pillar_e/)
+**Glossary Reference:** [`pillar_e`](/glossary/pillar_e/)
 
-Mengukur perubahan 13 pekan (1 kuartal) likuiditas bersih sistem perbankan (WALCL − TGA − RRP, 60%) dan cadangan bank di The Fed WRESBAL (40%) pada jendela rolling 5 tahun (260 pekan). Perubahan arus likuiditas kuartalan menangkap transisi QE/QT dan siklus penarikan rekening kas Departemen Keuangan AS.
+Tracks 13-week (quarterly) changes in US Net Liquidity (WALCL − TGA − RRP, 60%) and bank reserve balances WRESBAL (40%) over a 5-year (260-week) rolling window. Quarterly liquidity flows capture QE/QT shifts and Treasury General Account drains.
 
-**Referensi:**
+**References:**
 - Federal Reserve H.4.1 Statistical Release & U.S. Treasury Daily Treasury Statement (DTS)
 - Lopez-Salido & Vissing-Jorgensen (2023), 'Reserve Demand, Interest Rate Control, and Quantitative Tightening'
 
-### Pilar F (15%) — Stres Kredit, Kondisi Finansial & Volatilitas (ANFCI, CMDI, VIX/VXV)
+### Pillar F (15%) — Credit Stress, Financial Conditions & Volatility (ANFCI, CMDI, VIX/VXV)
 
 $$
 z_F = 0.45\cdot\bigl(-z(\text{ANFCI}, 520w)\bigr) + 0.35\cdot\bigl(-z(\text{CMDI}, 520w)\bigr) + 0.20\cdot\bigl(-z(\text{VIX}/\text{VXV}, 1260d)\bigr)
 $$
 
-**Seri Utama:** `FRED:ANFCI`, `EODHD:CMDI`, `FRED:VIXCLS`, `FRED:VXVCLS`
+**Primary Series:** `FRED:ANFCI`, `EODHD:CMDI`, `FRED:VIXCLS`, `FRED:VXVCLS`
 
-**Referensi Glosarium:** [`pillar_f`](/glossary/pillar_f/)
+**Glossary Reference:** [`pillar_f`](/glossary/pillar_f/)
 
-Menggabungkan Chicago Fed Adjusted NFCI yang merangkum 105 seri pasar uang/kredit/ekuitas (45%, 520w), Corporate Market Distress Index CMDI (35%, 520w) untuk mengatasi pemotongan lisensi 3 tahun pada FRED HY OAS (D-032), dan struktur kurva volatilitas VIX/VXV (20%, 1260d). Terbukti sebagai filter penghindar crash terkuat untuk kripto (Sharpe +0,82).
+Combines the 105-series Chicago Fed ANFCI (45%, 520w), NY Fed / EODHD Corporate Market Distress Index CMDI (35%, 520w) to overcome FRED HY OAS 3-year ICE license truncation (D-032), and VIX/VXV term structure (20%, 1260d). Empirically the strongest crash-avoidance pillar for crypto (Sharpe +0.82).
 
-**Referensi:**
+**References:**
 - Brave & Butters (2011; 2012), Chicago Fed Adjusted National Financial Conditions Index (ANFCI)
 - Boyarchenko, Kovner & Shachar (2022), NY Fed Corporate Bond Market Distress Index (CMDI)
 
-## Kuadran Dalio v2 (Pertumbuhan × Panas Inflasi Bertanda)
+## Dalio Quadrant v2 (Growth × Signed Inflation Heat)
 
-Skor stabilitas Pilar C memberi penalti pada deviasi absolut `|π − 2%|` karena baik inflasi panas maupun deflasi mengganggu stabilitas aset risiko. Sumbu Y Kuadran Dalio memisahkan tanda secara eksplisit melalui `heat_z` (`+` di atas mandat 2%, `−` di bawah mandat 2%) yang disilangkan dengan sumbu X pertumbuhan riil Pilar D.
+Pillar C's stability score penalizes absolute deviation `|π − 2%|` because both overheating and deflation destabilize risk assets. The Dalio Quadrant Y-axis explicitly separates sign via `heat_z` (`+` above 2% mandate, `−` below 2% mandate) crossed against Pillar D real growth.
 
 $$
 X = z_D, \qquad Y = \text{heat\_z} = 0.40\cdot z(\text{CorePCE} - 2\%) + 0.35\cdot z(\text{MCT} - 2\%) + 0.25\cdot z(\text{DallasTrim} - 2\%)
@@ -142,4 +142,4 @@ flowchart TD
   Y --> Q4
 ```
 
-Lihat statistik return historis 1973–2026 tiap kuadran pada halaman [Hasil Backtest PIT](/backtest/results/).
+See full 1973–2026 empirical quadrant returns on [PIT Backtest Results](/backtest/results/).
