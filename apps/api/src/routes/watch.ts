@@ -12,13 +12,19 @@ import { subscribeWatchEvents } from "../services/watchBus"
 import {
   getWatchAudit,
   getWatchBootstrap,
+  getWatchCatalog,
   getWatchFlowDomain,
   getWatchImpact,
   getWatchMacro,
   getWatchNewsIntel,
   getWatchPillarLineage,
   getWatchResearch,
+  getWatchSeriesBatch,
   getWatchSeriesHistory,
+  MAX_SERIES_BATCH_IDS,
+  normalizeSeriesRange,
+  parseBatchSeriesIds,
+  parseIsoDateParam,
   upsertUserWatchPreferences
 } from "../services/watchRead"
 
@@ -76,6 +82,72 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
       set
     )
   )
+  .get("/catalog", ({ request, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        yield* resolveAuthContext(request.headers)
+        return yield* getWatchCatalog()
+      }),
+      set
+    )
+  )
+  .get(
+    "/series/batch",
+    ({ request, query, set }) =>
+      runEffect(
+        Effect.gen(function* () {
+          yield* resolveAuthContext(request.headers)
+          const ids = parseBatchSeriesIds(query.ids)
+          if (ids.length === 0) {
+            return yield* Effect.fail(
+              new ValidationError({ message: "Query parameter 'ids' must contain 1 to 20 series IDs" })
+            )
+          }
+          if (ids.length > MAX_SERIES_BATCH_IDS) {
+            return yield* Effect.fail(
+              new ValidationError({
+                message: `Maximum ${MAX_SERIES_BATCH_IDS} series IDs allowed per batch request`
+              })
+            )
+          }
+          const range = normalizeSeriesRange(query.range)
+          if (!range) {
+            return yield* Effect.fail(
+              new ValidationError({ message: "Query parameter 'range' must be 1M, 3M, 1Y, 5Y, or MAX" })
+            )
+          }
+          const from = query.from ? parseIsoDateParam(query.from) : null
+          if (query.from && !from) {
+            return yield* Effect.fail(
+              new ValidationError({ message: "Query parameter 'from' must be YYYY-MM-DD" })
+            )
+          }
+          const to = query.to ? parseIsoDateParam(query.to) : null
+          if (query.to && !to) {
+            return yield* Effect.fail(
+              new ValidationError({ message: "Query parameter 'to' must be YYYY-MM-DD" })
+            )
+          }
+          if (from && to && from > to) {
+            return yield* Effect.fail(
+              new ValidationError({ message: "Query parameter 'from' must be <= 'to'" })
+            )
+          }
+          const vintage = query.vintage?.trim() || "realtime"
+          return yield* getWatchSeriesBatch(ids, { range, from, to, vintage })
+        }),
+        set
+      ),
+    {
+      query: t.Object({
+        ids: t.Optional(t.String()),
+        range: t.Optional(t.String()),
+        from: t.Optional(t.String()),
+        to: t.Optional(t.String()),
+        vintage: t.Optional(t.String())
+      })
+    }
+  )
   .get(
     "/series/:seriesId",
     ({ request, params, query, set }) =>
@@ -105,11 +177,29 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
           if (!ALLOWED_DOMAINS.has(dom)) {
             return yield* Effect.fail(new ValidationError({ message: `Unknown domain: ${params.domain}` }))
           }
+          const from = query.from ? parseIsoDateParam(query.from) : null
+          if (query.from && !from) {
+            return yield* Effect.fail(
+              new ValidationError({ message: "Query parameter 'from' must be YYYY-MM-DD" })
+            )
+          }
+          const to = query.to ? parseIsoDateParam(query.to) : null
+          if (query.to && !to) {
+            return yield* Effect.fail(
+              new ValidationError({ message: "Query parameter 'to' must be YYYY-MM-DD" })
+            )
+          }
+          if (from && to && from > to) {
+            return yield* Effect.fail(
+              new ValidationError({ message: "Query parameter 'from' must be <= 'to'" })
+            )
+          }
           const limit = query.limit ? Number(query.limit) : 400
           return yield* getWatchFlowDomain(
             dom,
             query.entity?.trim() || undefined,
-            Number.isFinite(limit) ? limit : 400
+            Number.isFinite(limit) ? limit : 400,
+            { from, to }
           )
         }),
         set
@@ -117,7 +207,9 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
     {
       query: t.Object({
         entity: t.Optional(t.String()),
-        limit: t.Optional(t.String())
+        limit: t.Optional(t.String()),
+        from: t.Optional(t.String()),
+        to: t.Optional(t.String())
       })
     }
   )

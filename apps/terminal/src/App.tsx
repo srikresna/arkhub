@@ -4,10 +4,11 @@ import { ArrowSquareOut, LockKey } from "@phosphor-icons/react"
 import { TerminalProvider, useTerminal, type LocaleCode } from "@/context/TerminalContext"
 import { ApiError, watchApi } from "@/lib/api"
 import { useWatchStream } from "@/hooks/useWatchStream"
+import { buildWikiUrl } from "@/lib/navigation"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { BlurFade } from "@/components/magicui/blur-fade"
+import { AppSidebar } from "@/components/AppSidebar"
 import { TopCommandBar } from "@/components/TopCommandBar"
 
 interface WorkspaceErrorBoundaryProps {
@@ -43,7 +44,7 @@ class WorkspaceErrorBoundary extends Component<
         <Card className="mx-auto my-8 max-w-lg">
           <CardContent className="space-y-3 p-6 text-center">
             <div className="text-sm font-semibold text-foreground">
-              {isId ? "Gagal memuat modul workspace" : "Failed to load workspace module"}
+              {isId ? "Gagal memuat halaman data" : "Failed to load data page"}
             </div>
             <p className="text-xs text-[var(--ink-secondary)]">
               {isId
@@ -75,6 +76,18 @@ const GlossaryModal = lazy(() =>
 const ProvenanceDrawer = lazy(() =>
   import("@/components/funnel/ProvenanceDrawer").then((m) => ({ default: m.ProvenanceDrawer }))
 )
+const DataHealthDrawer = lazy(() =>
+  import("@/components/DataHealthDrawer").then((m) => ({ default: m.DataHealthDrawer }))
+)
+const CustomLabDrawer = lazy(() =>
+  import("@/components/CustomLabDrawer").then((m) => ({ default: m.CustomLabDrawer }))
+)
+const OverviewWorkspace = lazy(() =>
+  import("@/workspaces/OverviewWorkspace").then((m) => ({ default: m.OverviewWorkspace }))
+)
+const CatalogWorkspace = lazy(() =>
+  import("@/workspaces/CatalogWorkspace").then((m) => ({ default: m.CatalogWorkspace }))
+)
 const ImpactWorkspace = lazy(() =>
   import("@/workspaces/ImpactWorkspace").then((m) => ({ default: m.ImpactWorkspace }))
 )
@@ -87,12 +100,6 @@ const FlowWorkspace = lazy(() =>
 const IntelWorkspace = lazy(() =>
   import("@/workspaces/IntelWorkspace").then((m) => ({ default: m.IntelWorkspace }))
 )
-const ResearchWorkspace = lazy(() =>
-  import("@/workspaces/ResearchWorkspace").then((m) => ({ default: m.ResearchWorkspace }))
-)
-const AuditWorkspace = lazy(() =>
-  import("@/workspaces/AuditWorkspace").then((m) => ({ default: m.AuditWorkspace }))
-)
 
 function WorkspaceLoadingFallback({ locale }: { readonly locale: LocaleCode }) {
   return (
@@ -104,18 +111,30 @@ function WorkspaceLoadingFallback({ locale }: { readonly locale: LocaleCode }) {
         <div className="h-32 animate-pulse rounded-[6px] border border-border bg-card/60" />
       </div>
       <div className="text-[11px] text-[var(--ink-muted)]">
-        {locale === "id" ? "Memuat modul workspace..." : "Loading workspace module..."}
+        {locale === "id" ? "Memuat data..." : "Loading data..."}
       </div>
     </div>
   )
 }
 
 function TerminalShell() {
-  const { workspace, syncFromPreferences, locale, commandOpen, glossaryKey, provenance } =
-    useTerminal()
+  const {
+    page,
+    syncFromPreferences,
+    locale,
+    commandOpen,
+    glossaryKey,
+    provenance,
+    healthDrawerOpen,
+    setHealthDrawerOpen,
+    customLabOpen
+  } = useTerminal()
+
   const [mountCommand, setMountCommand] = useState(false)
   const [mountGlossary, setMountGlossary] = useState(false)
   const [mountProvenance, setMountProvenance] = useState(false)
+  const [mountHealth, setMountHealth] = useState(false)
+  const [mountLab, setMountLab] = useState(false)
 
   useEffect(() => {
     if (commandOpen && !mountCommand) setMountCommand(true)
@@ -128,6 +147,14 @@ function TerminalShell() {
   useEffect(() => {
     if (provenance && !mountProvenance) setMountProvenance(true)
   }, [provenance, mountProvenance])
+
+  useEffect(() => {
+    if (healthDrawerOpen && !mountHealth) setMountHealth(true)
+  }, [healthDrawerOpen, mountHealth])
+
+  useEffect(() => {
+    if (customLabOpen && !mountLab) setMountLab(true)
+  }, [customLabOpen, mountLab])
 
   const bootstrapQuery = useQuery({
     queryKey: ["watch", "bootstrap"],
@@ -173,9 +200,6 @@ function TerminalShell() {
     )
   }
 
-  const regimePayload = (bootstrapQuery.data?.regime ?? null) as {
-    readonly regime?: { readonly value?: number; readonly state?: string }
-  } | null
   const latestSync =
     lastEventUtc ??
     bootstrapQuery.data?.syncStates
@@ -189,38 +213,58 @@ function TerminalShell() {
     verdict: a.verdict
   }))
 
+  const isFlowPage = page.startsWith("flow_")
+  const isEventsPage = page.startsWith("events_")
+  const isMacroPage =
+    page === "macro_compass" ||
+    page.startsWith("macro_") ||
+    page.startsWith("liq_") ||
+    page.startsWith("risk_")
+
   return (
     <TooltipProvider>
-      <div className="min-h-screen">
-        <TopCommandBar
-          regimeScore={regimePayload?.regime?.value ?? null}
-          regimeState={regimePayload?.regime?.state ?? null}
+      <div className="flex min-h-screen w-full overflow-x-clip">
+        <AppSidebar
+          assets={impactAssets}
           sseConnected={connected}
           lastSyncUtc={latestSync}
         />
 
-        <main className="mx-auto max-w-[1680px] p-3 sm:p-4">
-          {bootstrapQuery.isPending ? (
-            <WorkspaceLoadingFallback locale={locale} />
-          ) : (
-            <WorkspaceErrorBoundary locale={locale} resetKey={workspace}>
-              <Suspense fallback={<WorkspaceLoadingFallback locale={locale} />}>
-                <BlurFade key={workspace}>
-                  {workspace === "IMPACT" && <ImpactWorkspace />}
-                  {workspace === "MACRO" && <MacroWorkspace />}
-                  {workspace === "FLOW" && <FlowWorkspace />}
-                  {workspace === "INTEL" && <IntelWorkspace />}
-                  {workspace === "RESEARCH" && <ResearchWorkspace />}
-                  {workspace === "AUDIT" && <AuditWorkspace />}
-                </BlurFade>
-              </Suspense>
-            </WorkspaceErrorBoundary>
-          )}
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopCommandBar sseConnected={connected} lastSyncUtc={latestSync} />
 
-        <footer className="mx-auto mt-6 max-w-[1680px] border-t border-border px-4 py-4 text-[11px] text-[var(--ink-muted)]">
-          ΦARK WATCH · Glass-Box Macro &amp; Institutional Flow Intelligence · EOD-First · Educational &amp; analytical tool only, not financial advice.
-        </footer>
+          <main className="mx-auto w-full max-w-[1520px] flex-1 p-3 sm:p-5">
+            {bootstrapQuery.isPending ? (
+              <WorkspaceLoadingFallback locale={locale} />
+            ) : (
+              <WorkspaceErrorBoundary locale={locale} resetKey={page}>
+                <Suspense fallback={<WorkspaceLoadingFallback locale={locale} />}>
+                  {page === "overview" && <OverviewWorkspace />}
+                  {page === "catalog" && <CatalogWorkspace />}
+                  {page === "asset_deepdive" && <ImpactWorkspace />}
+                  {isMacroPage && <MacroWorkspace />}
+                  {isFlowPage && <FlowWorkspace />}
+                  {isEventsPage && <IntelWorkspace />}
+                </Suspense>
+              </WorkspaceErrorBoundary>
+            )}
+          </main>
+
+          <footer className="mx-auto mt-4 flex w-full max-w-[1520px] flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-[11px] text-[var(--ink-muted)]">
+            <span>
+              ΦARK WATCH · Glass-Box Macro &amp; Institutional Flow Platform · EOD-First · Educational &amp; analytical tool only.
+            </span>
+            <a
+              href={buildWikiUrl("/", locale)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[var(--accent-phi)] hover:underline"
+            >
+              research.srikresna.tech
+              <ArrowSquareOut size={11} />
+            </a>
+          </footer>
+        </div>
 
         {(commandOpen || mountCommand) && (
           <Suspense fallback={null}>
@@ -235,6 +279,21 @@ function TerminalShell() {
         {(provenance || mountProvenance) && (
           <Suspense fallback={null}>
             <ProvenanceDrawer />
+          </Suspense>
+        )}
+        {(healthDrawerOpen || mountHealth) && (
+          <Suspense fallback={null}>
+            <DataHealthDrawer
+              open={healthDrawerOpen}
+              onOpenChange={setHealthDrawerOpen}
+              sseConnected={connected}
+              lastSyncUtc={latestSync}
+            />
+          </Suspense>
+        )}
+        {(customLabOpen || mountLab) && (
+          <Suspense fallback={null}>
+            <CustomLabDrawer />
           </Suspense>
         )}
       </div>

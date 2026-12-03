@@ -1,9 +1,13 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import type { WatchDomainName } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
-import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { buildWikiUrl, findNavItem } from "@/lib/navigation"
+import { cn } from "@/lib/utils"
+import { RichMetricChart } from "@/components/RichMetricChart"
+import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
+import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
 import { CotFunnelSection, formatContractLabel } from "./flow/CotFunnelSection"
 import { FuturesFlowSection, formatCmeProductLabel } from "./flow/FuturesFlowSection"
 import {
@@ -14,23 +18,7 @@ import {
   SovereignPhysicalSection
 } from "./flow/FinraEtfCryptoInsiderSections"
 
-type FlowTabId = WatchDomainName | "sovereign_physical"
-
-const FLOW_TABS: readonly {
-  readonly id: FlowTabId
-  readonly apiDomain: WatchDomainName
-  readonly labelId: string
-  readonly labelEn: string
-  readonly glossary?: string
-}[] = [
-  { id: "cot", apiDomain: "cot", labelId: "COT (Full CFTC Anatomy)", labelEn: "COT (Full CFTC Anatomy)", glossary: "cot_asset_manager" },
-  { id: "futures_flow", apiDomain: "futures_flow", labelId: "CME Futures Flow", labelEn: "CME Futures Flow", glossary: "futures_flow" },
-  { id: "finra", apiDomain: "finra", labelId: "FINRA Dark Pool", labelEn: "FINRA Dark Pool", glossary: "finra_short" },
-  { id: "etf_flows", apiDomain: "etf_flows", labelId: "ETF Flows", labelEn: "ETF Flows", glossary: "etf_flows" },
-  { id: "sovereign_physical", apiDomain: "etf_flows", labelId: "Sovereign & Fisik", labelEn: "Sovereign & Physical", glossary: "sovereign_physical_flows" },
-  { id: "crypto_deriv", apiDomain: "crypto_deriv", labelId: "Crypto Derivatives", labelEn: "Crypto Derivatives", glossary: "crypto_deriv" },
-  { id: "insider", apiDomain: "insider", labelId: "SEC Form 4 Insiders", labelEn: "SEC Form 4 Insiders", glossary: "sec_insider" }
-]
+type FlowSubView = "cot" | "futures_flow" | "etf_flows" | "sovereign_physical" | "finra" | "insider" | "crypto_deriv"
 
 function isSovereignPhysicalEntity(entity: string): boolean {
   const low = entity.toLowerCase()
@@ -45,82 +33,190 @@ function isSovereignPhysicalEntity(entity: string): boolean {
 }
 
 export function FlowWorkspace() {
-  const { locale, openGlossary } = useTerminal()
-  const [tabId, setTabId] = useState<FlowTabId>("cot")
-  const [entity, setEntity] = useState<string>("")
+  const { page, locale, openGlossary } = useTerminal()
+  const isId = locale === "id"
 
-  const activeTab = FLOW_TABS.find((t) => t.id === tabId) ?? FLOW_TABS[0]
-  const domain = activeTab.apiDomain
+  const [etfMode, setEtfMode] = useState<"etf_flows" | "sovereign_physical">("etf_flows")
+  const [equityMode, setEquityMode] = useState<"finra" | "insider">("finra")
+  const [entityByPage, setEntityByPage] = useState<Record<string, string>>({})
+
+  const subView: FlowSubView =
+    page === "flow_cme"
+      ? "futures_flow"
+      : page === "flow_etf"
+        ? etfMode
+        : page === "flow_equity"
+          ? equityMode
+          : page === "flow_crypto"
+            ? "crypto_deriv"
+            : "cot"
+
+  const apiDomain: WatchDomainName =
+    subView === "sovereign_physical" ? "etf_flows" : subView
+
+  const entity = entityByPage[subView] ?? ""
+  const setEntity = (val: string) =>
+    setEntityByPage((prev) => ({ ...prev, [subView]: val }))
 
   const flowQuery = useQuery({
-    queryKey: ["watch", "flow", domain, entity],
-    queryFn: () => watchApi.flowDomain(domain, entity || undefined, domain === "cot" ? 1200 : 500)
+    queryKey: ["watch", "flow", apiDomain, entity],
+    queryFn: () =>
+      watchApi.flowDomain(apiDomain, entity || undefined, apiDomain === "cot" ? 1200 : 500)
   })
 
-  const isId = locale === "id"
-  const activeTabLabel = isId ? activeTab.labelId : activeTab.labelEn
+  const breadthQuery = useQuery({
+    queryKey: ["watch", "series-batch", "breadth"],
+    queryFn: () =>
+      watchApi.seriesBatch(["BREADTH:PCT_ADVANCING", "BREADTH:EW_CW_SPREAD"], "1Y"),
+    enabled: page === "flow_equity"
+  })
+
   const effectiveEntity = entity || flowQuery.data?.entityKey || ""
   const allRawRows = flowQuery.data?.rawRows ?? []
   const rawRows =
-    tabId === "sovereign_physical"
+    subView === "sovereign_physical"
       ? allRawRows.filter((r) => isSovereignPhysicalEntity(r.entityKey) || r.source === "flows_periodic")
-      : tabId === "etf_flows"
+      : subView === "etf_flows"
         ? allRawRows.filter((r) => !isSovereignPhysicalEntity(r.entityKey) && r.source !== "flows_periodic")
         : allRawRows
+
   const visibleEntities = (flowQuery.data?.availableEntities ?? []).filter((e) =>
-    tabId === "sovereign_physical"
+    subView === "sovereign_physical"
       ? isSovereignPhysicalEntity(e)
-      : tabId === "etf_flows"
+      : subView === "etf_flows"
         ? !isSovereignPhysicalEntity(e)
         : true
   )
+
   const summary = flowQuery.data?.summary ?? null
   const asOfUtc = flowQuery.data?.summaryAsOfUtc
+  const navItem = findNavItem(page)
 
   const formatEntityLabel = (e: string) => {
-    if (domain === "cot") return formatContractLabel(e)
-    if (domain === "futures_flow") return formatCmeProductLabel(e)
+    if (apiDomain === "cot") return formatContractLabel(e)
+    if (apiDomain === "futures_flow") return formatCmeProductLabel(e)
     return e
   }
 
+  const finraRollupPoints = useMemo(() => {
+    const rollup = flowQuery.data?.dailyRollup ?? []
+    return rollup.map((r) => [r.tradeDate, Number((r.shortRatio * 100).toFixed(2))] as const)
+  }, [flowQuery.data?.dailyRollup])
+
+  const breadthAdvPoints = breadthQuery.data?.series["BREADTH:PCT_ADVANCING"]?.points ?? []
+  const breadthSpreadPoints = breadthQuery.data?.series["BREADTH:EW_CW_SPREAD"]?.points ?? []
+
+  const verdictInput = useMemo(() => {
+    if (subView === "finra" && finraRollupPoints.length > 0) {
+      const last = finraRollupPoints[finraRollupPoints.length - 1]
+      const prev = finraRollupPoints[Math.max(0, finraRollupPoints.length - 6)]
+      return {
+        metricId: "FINRA_SHORT",
+        label: effectiveEntity || "FINRA Dark Pool",
+        lang: locale,
+        value: last[1],
+        unit: "%",
+        asOf: last[0],
+        freq: "D" as const,
+        delta: last[1] - prev[1],
+        deltaWindowLabel: isId ? "5h" : "5d",
+        extra: { symbol: effectiveEntity || "Market" }
+      }
+    }
+    return null
+  }, [subView, finraRollupPoints, effectiveEntity, locale, isId])
+
+  const csvRows = useMemo(
+    () =>
+      rawRows.slice(0, 200).map((row) => ({
+        date: row.recordTs,
+        entity: row.entityKey,
+        sub_key: row.subKey,
+        source: row.source,
+        payload: JSON.stringify(row.payloadJson)
+      })),
+    [rawRows]
+  )
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {FLOW_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setTabId(t.id)
-                setEntity("")
-              }}
-              className="font-mono-num min-h-8 cursor-pointer rounded-[4px] px-3 py-1.5 text-xs font-medium"
-              style={{
-                background: tabId === t.id ? "var(--accent-phi-soft)" : "var(--bg-surface)",
-                color: tabId === t.id ? "var(--accent-phi)" : "var(--ink-secondary)",
-                border:
-                  tabId === t.id
-                    ? "1px solid var(--border-strong)"
-                    : "1px solid var(--border-subtle)"
-              }}
-            >
-              {isId ? t.labelId : t.labelEn}
-            </button>
-          ))}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-border bg-card px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {page === "flow_etf" && (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setEtfMode("etf_flows")}
+                className={cn(
+                  "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2.5 text-[11px]",
+                  etfMode === "etf_flows"
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                    : "border-border bg-secondary/50 text-[var(--ink-secondary)]"
+                )}
+              >
+                {isId ? "Arus Spot ETF" : "Spot ETF Flows"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEtfMode("sovereign_physical")}
+                className={cn(
+                  "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2.5 text-[11px]",
+                  etfMode === "sovereign_physical"
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                    : "border-border bg-secondary/50 text-[var(--ink-secondary)]"
+                )}
+              >
+                {isId ? "Cadangan Sovereign & Fisik" : "Sovereign & Physical"}
+              </button>
+            </div>
+          )}
+
+          {page === "flow_equity" && (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setEquityMode("finra")}
+                className={cn(
+                  "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2.5 text-[11px]",
+                  equityMode === "finra"
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                    : "border-border bg-secondary/50 text-[var(--ink-secondary)]"
+                )}
+              >
+                {isId ? "Breadth & FINRA Dark Pool" : "Breadth & FINRA Dark Pool"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEquityMode("insider")}
+                className={cn(
+                  "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2.5 text-[11px]",
+                  equityMode === "insider"
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                    : "border-border bg-secondary/50 text-[var(--ink-secondary)]"
+                )}
+              >
+                {isId ? "SEC Form 4 Insiders" : "SEC Form 4 Insiders"}
+              </button>
+            </div>
+          )}
+
+          {page !== "flow_etf" && page !== "flow_equity" && (
+            <span className="text-xs text-[var(--ink-secondary)]">
+              {isId ? navItem.subtitleId : navItem.subtitleEn}
+            </span>
+          )}
         </div>
 
         {visibleEntities.length > 0 && (
           <select
             value={effectiveEntity}
             onChange={(e) => setEntity(e.target.value)}
-            className="font-mono-num min-h-8 rounded-[4px] px-2.5 py-1.5 text-xs"
-            style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", color: "var(--ink-primary)" }}
+            aria-label={isId ? "Pilih kontrak atau entitas" : "Select contract or entity"}
+            className="font-mono-num h-8 rounded-[4px] border border-border bg-secondary px-2.5 text-xs text-foreground"
           >
-            {domain !== "cot" && (
+            {apiDomain !== "cot" && (
               <option value="">
-                {isId ? "Semua Entitas / Kontrak" : "All Entities / Contracts"} (
-                {visibleEntities.length})
+                {isId ? "Semua Entitas" : "All Entities"} ({visibleEntities.length})
               </option>
             )}
             {visibleEntities.map((e) => (
@@ -132,20 +228,65 @@ export function FlowWorkspace() {
         )}
       </div>
 
+      {page === "flow_equity" && equityMode === "finra" && breadthAdvPoints.length > 1 && (
+        <RichMetricChart
+          title={isId ? "Ekuitas Breadth · % Saham Naik (Advancing)" : "Equity Breadth · % Advancing"}
+          seriesId="BREADTH:PCT_ADVANCING"
+          unit="%"
+          points={breadthAdvPoints}
+          defaultRange="3M"
+          overlayOptions={
+            breadthSpreadPoints.length > 1
+              ? [
+                  {
+                    id: "BREADTH:EW_CW_SPREAD",
+                    label: "Equal-Weight vs Cap-Weight Spread",
+                    unit: "%",
+                    points: breadthSpreadPoints
+                  }
+                ]
+              : []
+          }
+          wikiHref={buildWikiUrl(navItem.wikiSlug)}
+          height={240}
+        />
+      )}
+
+      {page === "flow_equity" && equityMode === "finra" && finraRollupPoints.length > 1 && (
+        <RichMetricChart
+          title={
+            isId
+              ? `FINRA Dark Pool · Rasio Short Volume Teragregasi (${effectiveEntity || "All"})`
+              : `FINRA Dark Pool · Aggregated Daily Short Ratio (${effectiveEntity || "All"})`
+          }
+          subtitle={
+            isId
+              ? "Volume-weighted lintas seluruh venue FINRA per tanggal perdagangan (SUM short / SUM total)"
+              : "Volume-weighted across all FINRA venues per trade date (SUM short / SUM total)"
+          }
+          unit="%"
+          points={finraRollupPoints}
+          defaultRange="3M"
+          wikiHref={buildWikiUrl(navItem.wikiSlug)}
+          height={240}
+        />
+      )}
+
+      {verdictInput && <LiveVerdictBanner input={verdictInput} />}
+
       {flowQuery.isLoading && (
-        <div className="hairline-panel p-6 text-center text-xs" style={{ color: "var(--ink-muted)" }}>
-          {isId ? `Memuat data & chart ${activeTabLabel}...` : `Loading ${activeTabLabel} data & charts...`}
+        <div className="hairline-panel p-6 text-center text-xs text-[var(--ink-muted)]">
+          {isId ? "Memuat data arus institusi..." : "Loading institutional flow data..."}
         </div>
       )}
 
       {flowQuery.isError && (
-        <div className="hairline-panel flex items-center justify-between p-4 text-xs" style={{ color: "var(--semantic-loss)" }}>
+        <div className="hairline-panel flex items-center justify-between p-4 text-xs text-[var(--semantic-loss)]">
           <span>{isId ? "Gagal memuat data domain Flow." : "Failed to load Flow domain data."}</span>
           <button
             type="button"
             onClick={() => flowQuery.refetch()}
-            className="rounded-[4px] px-2.5 py-1 font-medium"
-            style={{ background: "var(--bg-subtle)", color: "var(--ink-primary)" }}
+            className="cursor-pointer rounded-[4px] bg-secondary px-2.5 py-1 font-medium text-foreground"
           >
             {isId ? "Coba lagi" : "Retry"}
           </button>
@@ -154,7 +295,7 @@ export function FlowWorkspace() {
 
       {!flowQuery.isLoading && !flowQuery.isError && (
         <>
-          {tabId === "cot" && (
+          {subView === "cot" && (
             <CotFunnelSection
               rawRows={rawRows}
               summary={summary}
@@ -164,7 +305,7 @@ export function FlowWorkspace() {
               openGlossary={openGlossary}
             />
           )}
-          {tabId === "futures_flow" && (
+          {subView === "futures_flow" && (
             <FuturesFlowSection
               summary={summary}
               rawRows={rawRows}
@@ -172,7 +313,7 @@ export function FlowWorkspace() {
               isId={isId}
             />
           )}
-          {tabId === "finra" && (
+          {subView === "finra" && (
             <FinraSection
               summary={summary}
               rawRows={rawRows}
@@ -181,7 +322,7 @@ export function FlowWorkspace() {
               isId={isId}
             />
           )}
-          {tabId === "etf_flows" && (
+          {subView === "etf_flows" && (
             <EtfFlowsSection
               summary={summary}
               rawRows={rawRows}
@@ -190,7 +331,7 @@ export function FlowWorkspace() {
               isId={isId}
             />
           )}
-          {tabId === "sovereign_physical" && (
+          {subView === "sovereign_physical" && (
             <SovereignPhysicalSection
               summary={summary}
               rawRows={rawRows}
@@ -199,7 +340,7 @@ export function FlowWorkspace() {
               isId={isId}
             />
           )}
-          {tabId === "crypto_deriv" && (
+          {subView === "crypto_deriv" && (
             <CryptoDerivSection
               summary={summary}
               rawRows={rawRows}
@@ -208,7 +349,7 @@ export function FlowWorkspace() {
               isId={isId}
             />
           )}
-          {tabId === "insider" && (
+          {subView === "insider" && (
             <SecInsiderSection
               summary={summary}
               rawRows={rawRows}
@@ -220,33 +361,25 @@ export function FlowWorkspace() {
         </>
       )}
 
-      <FunnelPanel
+      <CollapsibleDeepDive
         title={
           isId
-            ? `Lapisan 1 Corong · Tabel Bahan Mentah Penuh · ${activeTabLabel} (${rawRows.length} baris)`
-            : `Funnel Stage 1 · Full Raw Anatomy Table · ${activeTabLabel} (${rawRows.length} rows)`
+            ? `Tabel Data Mentah & Audit Payload (${rawRows.length} baris)`
+            : `Raw Domain Table & Payload Audit (${rawRows.length} rows)`
         }
-        stage="RAW"
-        glossaryKey={activeTab.glossary}
-        asOfUtc={asOfUtc}
-        rawContent={
-          summary ? (
-            <pre
-              className="font-mono-num max-h-96 overflow-auto rounded-[4px] p-3 text-[11px]"
-              style={{ background: "var(--bg-subtle)", color: "var(--ink-secondary)" }}
-            >
-              {JSON.stringify(summary, null, 2)}
-            </pre>
-          ) : undefined
-        }
+        badge={apiDomain.toUpperCase()}
+        csvFilename={`flow_${subView}`}
+        csvRows={csvRows}
+        wikiHref={buildWikiUrl(navItem.wikiSlug)}
+        isId={isId}
       >
-        <div className="overflow-x-auto">
+        <div className="max-h-96 overflow-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr style={{ borderBottom: "1px solid var(--border-subtle)", color: "var(--ink-muted)" }}>
+              <tr className="border-b border-border text-[var(--ink-muted)]">
                 <th className="py-1.5 pr-3">Date / TS</th>
                 <th className="py-1.5 pr-3">Entity</th>
-                <th className="py-1.5 pr-3">Sub-Key / Category</th>
+                <th className="py-1.5 pr-3">Sub-Key</th>
                 <th className="py-1.5 pr-3">Source</th>
                 <th className="py-1.5">Raw Fields</th>
               </tr>
@@ -255,15 +388,15 @@ export function FlowWorkspace() {
               {rawRows.slice(0, 100).map((row) => (
                 <tr
                   key={`${row.domain}-${row.entityKey}-${row.recordTs}-${row.subKey}`}
-                  style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                  className="border-b border-border/60"
                 >
                   <td className="py-1.5 pr-3 whitespace-nowrap">{row.recordTs}</td>
-                  <td className="py-1.5 pr-3 font-semibold" style={{ color: "var(--accent-phi)" }}>
+                  <td className="py-1.5 pr-3 font-semibold text-[var(--accent-phi)]">
                     {formatEntityLabel(row.entityKey)}
                   </td>
                   <td className="py-1.5 pr-3">{row.subKey}</td>
                   <td className="py-1.5 pr-3">{row.source}</td>
-                  <td className="max-w-xl truncate py-1.5 text-[11px]" style={{ color: "var(--ink-secondary)" }}>
+                  <td className="max-w-xl truncate py-1.5 text-[11px] text-[var(--ink-secondary)]">
                     {JSON.stringify(row.payloadJson)}
                   </td>
                 </tr>
@@ -271,7 +404,7 @@ export function FlowWorkspace() {
             </tbody>
           </table>
         </div>
-      </FunnelPanel>
+      </CollapsibleDeepDive>
     </div>
   )
 }

@@ -61,6 +61,7 @@ interface PolicyRatesChapterProps {
   }[]
   readonly bundles: BundleMap | undefined
   readonly deepBundles: Record<string, unknown> | null | undefined
+  readonly focus?: "rates" | "curve" | "all"
 }
 
 export function MacroPolicyRatesChapter({
@@ -70,7 +71,8 @@ export function MacroPolicyRatesChapter({
   realAndSpreads,
   fedwatchMeetings,
   bundles,
-  deepBundles
+  deepBundles,
+  focus = "all"
 }: PolicyRatesChapterProps) {
   const { openSeriesProvenance } = useTerminal()
 
@@ -184,6 +186,7 @@ export function MacroPolicyRatesChapter({
 
   return (
     <div className="space-y-4">
+      {focus !== "curve" && (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <FunnelPanel
@@ -275,7 +278,10 @@ export function MacroPolicyRatesChapter({
           </FunnelPanel>
         </div>
       </div>
+      )}
 
+      {focus !== "rates" && (
+      <>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <FunnelPanel
@@ -578,8 +584,10 @@ export function MacroPolicyRatesChapter({
           </FunnelPanel>
         </div>
       </div>
+      </>
+      )}
 
-      {(globalYieldDiffs.length > 0 || fedComms.length > 0) && (
+      {focus !== "curve" && (globalYieldDiffs.length > 0 || fedComms.length > 0) && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <FunnelPanel
@@ -673,13 +681,15 @@ interface InflationGrowthChapterProps {
   readonly asOfUtc: string | null | undefined
   readonly bundles: BundleMap | undefined
   readonly deepBundles: Record<string, unknown> | null | undefined
+  readonly focus?: "inflation" | "growth" | "all"
 }
 
 export function MacroInflationGrowthChapter({
   isId,
   asOfUtc,
   bundles,
-  deepBundles
+  deepBundles,
+  focus = "all"
 }: InflationGrowthChapterProps) {
   const { openSeriesProvenance, openGlossary } = useTerminal()
 
@@ -817,6 +827,7 @@ export function MacroInflationGrowthChapter({
 
   return (
     <div className="space-y-4">
+      {focus !== "growth" && (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <FunnelPanel
@@ -902,7 +913,10 @@ export function MacroInflationGrowthChapter({
           </FunnelPanel>
         </div>
       </div>
+      )}
 
+      {focus !== "inflation" && (
+      <>
       <FunnelPanel
         title={isId ? "Triangulasi Resesi AS (4 Indikator Independen: Kurva · Survei · Tenaga Kerja · Kredit EBP)" : "US Recession Triangulation (Curve · Survey · Labor · Credit EBP)"}
         stage="MAIN"
@@ -1098,9 +1112,12 @@ export function MacroInflationGrowthChapter({
           </FunnelPanel>
         </div>
       </div>
+      </>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        {focus !== "growth" && (
+        <div className={focus === "inflation" ? "lg:col-span-12" : "lg:col-span-6"}>
           <FunnelPanel
             title={isId ? "Pipeline Inflasi & Dekomposisi Sticky vs Flexible CPI" : "Inflation Pipeline & Sticky vs Flexible CPI"}
             stage="LOCAL"
@@ -1149,8 +1166,10 @@ export function MacroInflationGrowthChapter({
             </div>
           </FunnelPanel>
         </div>
+        )}
 
-        <div className="lg:col-span-6">
+        {focus !== "inflation" && (
+        <div className={focus === "growth" ? "lg:col-span-12" : "lg:col-span-6"}>
           <FunnelPanel
             title={isId ? "Economic Surprise Index (ESI) & Barometer Copper/Gold + Upah" : "Economic Surprise Index (ESI), Copper/Gold Ratio & Wage Pulse"}
             stage="LOCAL"
@@ -1222,6 +1241,7 @@ export function MacroInflationGrowthChapter({
             </div>
           </FunnelPanel>
         </div>
+        )}
       </div>
     </div>
   )

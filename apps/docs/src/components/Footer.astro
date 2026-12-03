@@ -1,0 +1,70 @@
+---
+import DefaultFooter from "@astrojs/starlight/components/Footer.astro"
+
+const isEn = Astro.url.pathname.startsWith("/en/") || Astro.url.pathname === "/en"
+---
+
+<DefaultFooter {...Astro.props} />
+
+<div class="ark-footer-bar">
+  <span>ΦARK RESEARCH · EOD-First Glass-Box Macro Wiki</span>
+  <a href="https://watch.srikresna.tech" target="_blank" rel="noopener noreferrer">
+    {isEn ? "Open ΦARK WATCH Terminal ↗" : "Buka Terminal ΦARK WATCH ↗"}
+  </a>
+</div>
+
+<script>
+  let mermaidPromise: Promise<typeof import("mermaid").default> | null = null
+
+  function getMermaidTheme() {
+    return document.documentElement.dataset.theme === "light" ? "neutral" : "dark"
+  }
+
+  async function renderMermaidBlocks() {
+    const containers = Array.from(document.querySelectorAll(".ark-mermaid"))
+    if (containers.length === 0) {
+      return
+    }
+    if (!mermaidPromise) {
+      mermaidPromise = import("mermaid").then((mod) => mod.default)
+    }
+    const mermaid = await mermaidPromise
+    const theme = getMermaidTheme()
+    mermaid.initialize({
+      startOnLoad: false,
+      theme,
+      securityLevel: "loose",
+      fontFamily: "Plus Jakarta Sans, system-ui, sans-serif",
+    })
+    for (let idx = 0; idx < containers.length; idx += 1) {
+      const container = containers[idx]
+      const source = container.getAttribute("data-mermaid") || container.textContent || ""
+      if (!source.trim()) {
+        continue
+      }
+      const id = `ark-mermaid-${idx}-${Date.now()}`
+      try {
+        const { svg } = await mermaid.render(id, source)
+        container.innerHTML = svg
+      } catch {
+        container.innerHTML = `<pre class="mermaid-fallback">${source}</pre>`
+      }
+    }
+  }
+
+  renderMermaidBlocks()
+
+  const themeObserver = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      if (mutation.attributeName === "data-theme") {
+        renderMermaidBlocks()
+        break
+      }
+    }
+  })
+
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  })
+</script>

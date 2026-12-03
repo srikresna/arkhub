@@ -1,13 +1,18 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowSquareOut } from "@phosphor-icons/react"
+import { ArrowSquareOut, CaretDown, CaretRight } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatSigned, formatTimestamp } from "@/lib/format"
-import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { buildWikiUrl, findNavItem } from "@/lib/navigation"
+import { cn } from "@/lib/utils"
+import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
+import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
+import { Badge } from "@/components/ui/badge"
+import { Card } from "@/components/ui/card"
 
 const ASSET_FILTERS = ["ALL", "XAUUSD", "XAGUSD", "BTCUSD", "ETHUSD", "EURUSD", "GBPUSD", "USDJPY", "CL1", "ES1", "NQ1"]
-const CALENDAR_FILTERS = ["ALL", "HIGH", "MED", "US"] as const
+const CALENDAR_FILTERS = ["HIGH", "MED", "US", "ALL"] as const
 
 type CalendarEventRow = {
   readonly event_uid?: string
@@ -37,13 +42,17 @@ function formatCalVal(v: number | string | null | undefined): string {
 }
 
 export function IntelWorkspace() {
-  const { locale, timezone } = useTerminal()
+  const { page, locale, timezone } = useTerminal()
+  const isId = locale === "id"
   const [assetFilter, setAssetFilter] = useState("ALL")
-  const [calFilter, setCalFilter] = useState<(typeof CALENDAR_FILTERS)[number]>("ALL")
+  const [calFilter, setCalFilter] = useState<(typeof CALENDAR_FILTERS)[number]>("MED")
+  const [expandedNewsId, setExpandedNewsId] = useState<string | null>(null)
+  const navItem = findNavItem(page)
 
   const newsQuery = useQuery({
     queryKey: ["watch", "news", assetFilter],
-    queryFn: () => watchApi.news(assetFilter === "ALL" ? undefined : assetFilter, 80)
+    queryFn: () => watchApi.news(assetFilter === "ALL" ? undefined : assetFilter, 80),
+    enabled: page === "events_news"
   })
 
   const macroQuery = useQuery({
@@ -51,7 +60,6 @@ export function IntelWorkspace() {
     queryFn: watchApi.macro
   })
 
-  const isId = locale === "id"
   const calendarData = (macroQuery.data?.calendar ?? null) as {
     readonly events?: readonly CalendarEventRow[]
     readonly total?: number
@@ -64,7 +72,6 @@ export function IntelWorkspace() {
     } | null
     readonly earnings_risk?: {
       readonly weeks?: readonly { readonly week: string; readonly spx_pp: number; readonly ndx_pp: number; readonly state: string }[]
-      readonly heavyweights?: readonly { readonly symbol: string; readonly date: string; readonly spx_weight: number; readonly ndx_weight: number }[]
     } | null
     readonly fed_communications?: readonly {
       readonly kind: string
@@ -72,295 +79,371 @@ export function IntelWorkspace() {
       readonly ts: string
       readonly tone_score: number | null
       readonly stance: string
+      readonly summary?: string | null
     }[]
   } | null
 
-  const filteredEvents = (calendarData?.events ?? []).filter((ev) => {
-    const imp = String(ev.importance ?? ev.impact ?? "").toLowerCase()
-    const country = String(ev.country ?? "").toUpperCase()
-    if (calFilter === "HIGH") return imp === "high" || imp === "3"
-    if (calFilter === "MED") return imp === "high" || imp === "medium" || imp === "med" || imp === "2" || imp === "3"
-    if (calFilter === "US") return country === "US" || country === "USD"
-    return true
-  })
+  const filteredEvents = useMemo(
+    () =>
+      (calendarData?.events ?? []).filter((ev) => {
+        const imp = String(ev.importance ?? ev.impact ?? "").toLowerCase()
+        const country = String(ev.country ?? "").toUpperCase()
+        if (calFilter === "HIGH") return imp === "high" || imp === "3"
+        if (calFilter === "MED")
+          return imp === "high" || imp === "medium" || imp === "med" || imp === "2" || imp === "3"
+        if (calFilter === "US") return country === "US" || country === "USD"
+        return true
+      }),
+    [calendarData?.events, calFilter]
+  )
 
-  return (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-      <div className="space-y-4 xl:col-span-8">
-        <FunnelPanel
-          title={isId ? "AI News Sentiment Radar (7-Dimensi · InferHub GLM-5.3)" : "AI News Sentiment Radar (7-Dimension)"}
-          stage="LOCAL"
-          asOfUtc={newsQuery.data?.asOfUtc}
-          beginnerSummary={
-            isId
-              ? "Setiap berita dianalisis menjadi skor arah (Bullish/Bearish), kanal transmisi makro, kutipan bukti asli, dan alasan logisnya — klik tautan untuk mengecek berita sumber secara langsung."
-              : "Each headline is scored with direction, macro transmission channel, direct evidence quote, and rationale — click any link to inspect the original article."
-          }
-          headerRight={
-            <div className="flex flex-wrap items-center gap-1">
-              {ASSET_FILTERS.map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  onClick={() => setAssetFilter(a)}
-                  className="font-mono-num rounded-[4px] px-2 py-0.5 text-[10px]"
-                  style={{
-                    background: assetFilter === a ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
-                    color: assetFilter === a ? "var(--accent-phi)" : "var(--ink-secondary)"
-                  }}
-                >
-                  {a}
-                </button>
-              ))}
+  if (page === "events_news") {
+    const articles = newsQuery.data?.articles ?? []
+    const fedComms = deep?.fed_communications ?? []
+
+    return (
+      <div className="space-y-4">
+        <Card className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center gap-1">
+            {ASSET_FILTERS.map((a) => (
+              <button
+                key={a}
+                type="button"
+                onClick={() => setAssetFilter(a)}
+                className={cn(
+                  "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2 text-[11px]",
+                  assetFilter === a
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                    : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:text-foreground"
+                )}
+              >
+                {a}
+              </button>
+            ))}
+          </div>
+          <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+            {articles.length} {isId ? "artikel · klik baris untuk detail" : "articles · click row to expand"}
+          </span>
+        </Card>
+
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          <Card className="overflow-hidden xl:col-span-8">
+            <div className="divide-y divide-border/80">
+              {articles.length === 0 ? (
+                <div className="p-6 text-center text-xs text-[var(--ink-muted)]">
+                  {isId ? "Belum ada berita tersinkronisasi untuk filter ini." : "No synced articles match this filter."}
+                </div>
+              ) : (
+                articles.map((art) => {
+                  const score = art.sentimentScore ?? 0
+                  const expanded = expandedNewsId === art.newsId
+                  return (
+                    <div key={art.newsId} className="text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedNewsId(expanded ? null : art.newsId)}
+                        className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-secondary/45"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          {expanded ? (
+                            <CaretDown size={13} className="shrink-0 text-[var(--accent-phi)]" />
+                          ) : (
+                            <CaretRight size={13} className="shrink-0 text-[var(--ink-muted)]" />
+                          )}
+                          <span className="font-mono-num hidden shrink-0 text-[10px] text-[var(--ink-muted)] sm:inline">
+                            {formatTimestamp(art.publishedAt, timezone)}
+                          </span>
+                          <span className="truncate font-medium text-foreground">{art.title}</span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {art.assetsJson.slice(0, 2).map((sym) => (
+                            <Badge key={sym} variant="outline" className="hidden text-[9px] sm:inline-flex">
+                              {sym}
+                            </Badge>
+                          ))}
+                          <Badge
+                            variant={score > 0.1 ? "profit" : score < -0.1 ? "loss" : "secondary"}
+                          >
+                            {formatSigned(score, 2)}
+                          </Badge>
+                        </div>
+                      </button>
+
+                      {expanded && (
+                        <div className="space-y-2 border-t border-border/60 bg-secondary/25 px-4 py-3">
+                          <div className="font-mono-num flex flex-wrap items-center gap-2 text-[10px] text-[var(--ink-muted)]">
+                            <span className="font-semibold text-foreground">{art.source}</span>
+                            <span>·</span>
+                            <span>{formatTimestamp(art.publishedAt, timezone)}</span>
+                            {art.assetsJson.map((sym) => (
+                              <Badge key={sym} variant="phi" className="text-[9px]">
+                                {sym}
+                              </Badge>
+                            ))}
+                          </div>
+                          {art.summary && (
+                            <p className="leading-relaxed text-[var(--ink-secondary)]">{art.summary}</p>
+                          )}
+                          {art.dimensionsJson?.perAsset && art.dimensionsJson.perAsset.length > 0 && (
+                            <div className="space-y-1 border-t border-border/60 pt-2">
+                              {art.dimensionsJson.perAsset.map((d, idx) => (
+                                <div key={`${d.asset}-${idx}`} className="text-[11px] text-[var(--ink-secondary)]">
+                                  <strong className="font-mono-num text-foreground">
+                                    [{d.asset} · {d.stance} · {d.macroChannel}]
+                                  </strong>{" "}
+                                  {d.rationale}{" "}
+                                  <span className="text-[var(--ink-muted)]">
+                                    (“{d.evidenceQuote}”)
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {art.url && (
+                            <a
+                              href={art.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-phi)] hover:underline"
+                            >
+                              {isId ? "Buka artikel asli" : "Read original source"}
+                              <ArrowSquareOut size={12} />
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })
+              )}
             </div>
-          }
-        >
-          <div className="space-y-2.5">
-            {(newsQuery.data?.articles ?? []).length === 0 ? (
-              <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Belum ada artikel berita intelijen yang tersinkronisasi." : "No synced news intelligence articles yet."}
+          </Card>
+
+          <Card className="space-y-2.5 p-4 text-xs xl:col-span-4">
+            <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+              {isId ? "Nada Komunikasi & Survei The Fed" : "Fed Communications & Survey Tone"}
+            </div>
+            {fedComms.length === 0 ? (
+              <div className="text-[var(--ink-muted)]">
+                {isId ? "Belum ada skor komunikasi The Fed terbaru." : "No recent Fed communications scored."}
               </div>
             ) : (
-              (newsQuery.data?.articles ?? []).map((art) => {
-                const score = art.sentimentScore ?? 0
-                const color =
-                  score > 0.1
-                    ? "var(--semantic-profit)"
-                    : score < -0.1
-                      ? "var(--semantic-loss)"
-                      : "var(--ink-secondary)"
-                return (
-                  <article key={art.newsId} className="hairline-subtle space-y-2 p-3 text-xs">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5 text-[10px]" style={{ color: "var(--ink-muted)" }}>
-                          <span className="font-mono-num font-semibold">{art.source}</span>
-                          <span>·</span>
-                          <span className="font-mono-num">{formatTimestamp(art.publishedAt, timezone)}</span>
-                          {art.assetsJson.map((sym) => (
-                            <span
-                              key={sym}
-                              className="font-mono-num rounded-[2px] px-1.5 py-0.5"
-                              style={{ background: "var(--bg-surface)", color: "var(--accent-phi)" }}
-                            >
-                              {sym}
-                            </span>
-                          ))}
-                        </div>
-                        <h3 className="mt-1 text-sm font-semibold leading-snug">{art.title}</h3>
-                      </div>
-                      <span
-                        className="font-mono-num rounded-[4px] px-2 py-1 text-xs font-semibold"
-                        style={{ background: "var(--bg-surface)", color }}
+              <div className="space-y-2">
+                {fedComms.map((fc, idx) => (
+                  <div
+                    key={`${fc.kind}-${fc.ts}-${idx}`}
+                    className="rounded-[5px] border border-border bg-secondary/35 p-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground">{fc.label}</span>
+                      <Badge
+                        variant={
+                          fc.stance.toUpperCase().includes("HAWK")
+                            ? "loss"
+                            : fc.stance.toUpperCase().includes("DOV")
+                              ? "profit"
+                              : "secondary"
+                        }
                       >
-                        {formatSigned(score, 2)}
-                      </span>
+                        {fc.stance}
+                      </Badge>
                     </div>
-
-                    {art.summary && (
-                      <p className="leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-                        {art.summary}
+                    <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)]">
+                      {fc.ts}
+                      {fc.tone_score !== null ? ` · tone ${formatSigned(fc.tone_score, 2)}` : ""}
+                    </div>
+                    {fc.summary && (
+                      <p className="mt-1 line-clamp-3 text-[11px] text-[var(--ink-secondary)]">
+                        {fc.summary}
                       </p>
                     )}
-
-                    {art.dimensionsJson?.perAsset && art.dimensionsJson.perAsset.length > 0 && (
-                      <div className="space-y-1.5 pt-1" style={{ borderTop: "1px solid var(--border-subtle)" }}>
-                        {art.dimensionsJson.perAsset.map((d, idx) => (
-                          <div key={`${d.asset}-${idx}`} className="text-[11px]" style={{ color: "var(--ink-secondary)" }}>
-                            <span className="font-mono-num font-semibold" style={{ color: "var(--ink-primary)" }}>
-                              [{d.asset} · {d.stance} · {d.macroChannel}]
-                            </span>{" "}
-                            {d.rationale}{" "}
-                            <span style={{ color: "var(--ink-muted)" }}>
-                              (“{d.evidenceQuote}” · {d.evidenceLevel})
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {art.url && (
-                      <a
-                        href={art.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] underline hover:opacity-80"
-                        style={{ color: "var(--accent-phi)" }}
-                      >
-                        {isId ? "Baca sumber asli" : "Read original source"}
-                        <ArrowSquareOut size={12} />
-                      </a>
-                    )}
-                  </article>
-                )
-              })
+                  </div>
+                ))}
+              </div>
             )}
-          </div>
-        </FunnelPanel>
+          </Card>
+        </div>
       </div>
+    )
+  }
 
-      <div className="space-y-4 xl:col-span-4">
-        {(deep?.economic_surprise?.latest || (deep?.earnings_risk?.weeks?.length ?? 0) > 0) && (
-          <FunnelPanel
-            title={isId ? "Surprise Momentum (ESI) & Radar Pekan Earnings Mega-Cap" : "Economic Surprise (ESI) & Mega-Cap Earnings Radar"}
-            stage="LOCAL"
-            glossaryKey="earnings_heavy_week"
-            beginnerSummary={
-              isId
-                ? "ESI mengukur tren kejutan rilis makro AS terhadap konsensus; Radar Earnings menandai pekan ketika ≥15% bobot kapitalisasi SPX/NDX melaporkan laba kuartalan."
-                : "Tracks US Economic Surprise Index momentum alongside upcoming weeks with ≥15 pp of SPX/NDX mega-cap earnings weight."
-            }
+  const esi = deep?.economic_surprise?.latest ?? null
+  const earningsWeeks = deep?.earnings_risk?.weeks ?? []
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <Card className="p-3.5">
+          <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+            US Economic Surprise Index (ESI)
+          </div>
+          <div
+            className="font-mono-num mt-1 text-2xl font-semibold"
+            style={{
+              color:
+                esi && esi.value >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+            }}
           >
-            <div className="space-y-2.5 text-xs">
-              {deep?.economic_surprise?.latest && (
-                <div className="hairline-subtle flex items-center justify-between p-2.5">
-                  <div>
-                    <div className="font-mono-num text-[10px] uppercase" style={{ color: "var(--ink-muted)" }}>
-                      US Economic Surprise Index (ESI)
-                    </div>
-                    <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-secondary)" }}>
-                      {deep.economic_surprise.latest.ts}
-                      {deep.economic_surprise.sigma_snapshot
-                        ? ` · ${deep.economic_surprise.sigma_snapshot.n_indicators} σ-calibrated`
-                        : ""}
-                    </div>
+            {esi ? `${formatSigned(esi.value, 2)}σ` : "—"}
+          </div>
+          <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+            {esi ? `${esi.ts} · ${esi.state}` : "—"}
+          </div>
+        </Card>
+
+        <Card className="p-3.5 md:col-span-2">
+          <div className="font-mono-num mb-1.5 text-[10px] text-[var(--ink-muted)] uppercase">
+            {isId ? "Radar Pekan Earnings Mega-Cap (SPX / NDX)" : "Mega-Cap Earnings Weight Radar"}
+          </div>
+          {earningsWeeks.length === 0 ? (
+            <div className="text-xs text-[var(--ink-muted)]">—</div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {earningsWeeks.slice(-4).map((w) => (
+                <div key={w.week} className="rounded-[4px] border border-border bg-secondary/40 p-2 text-xs">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-mono-num text-[10px]">{w.week}</span>
+                    <Badge variant={w.state === "HEAVY" ? "loss" : "outline"} className="text-[9px]">
+                      {w.state}
+                    </Badge>
                   </div>
-                  <div className="font-mono-num text-base font-semibold" style={{ color: deep.economic_surprise.latest.value >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)" }}>
-                    {formatSigned(deep.economic_surprise.latest.value, 2)}σ
+                  <div className="font-mono-num mt-1 text-[11px] font-semibold">
+                    SPX {w.spx_pp.toFixed(1)}% · NDX {w.ndx_pp.toFixed(1)}%
                   </div>
                 </div>
-              )}
-
-              {deep?.earnings_risk?.weeks && deep.earnings_risk.weeks.length > 0 && (
-                <div className="space-y-1">
-                  <div className="font-mono-num text-[10px] uppercase" style={{ color: "var(--ink-muted)" }}>
-                    {isId ? "Bobot Indeks Rilis Earnings Mingguan" : "Weekly Heavyweight Earnings Weight"}
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {deep.earnings_risk.weeks.slice(-4).map((w) => (
-                      <div key={w.week} className="hairline-subtle p-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono-num text-[10px]">{w.week}</span>
-                          <span
-                            className="font-mono-num text-[9px] font-semibold"
-                            style={{ color: w.state === "HEAVY" ? "var(--semantic-loss)" : "var(--ink-muted)" }}
-                          >
-                            {w.state}
-                          </span>
-                        </div>
-                        <div className="font-mono-num mt-0.5 text-[11px] font-semibold">
-                          SPX {w.spx_pp.toFixed(1)}% · NDX {w.ndx_pp.toFixed(1)}%
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </FunnelPanel>
-        )}
-
-        <FunnelPanel
-          title={isId ? `Kalender Ekonomi & Surprise (${filteredEvents.length})` : `Macro Calendar & Surprise (${filteredEvents.length})`}
-          stage="RAW"
-          asOfUtc={macroQuery.data?.asOfUtc}
-          beginnerSummary={
-            isId
-              ? "Pasar paling kencang bergerak saat angka aktual melenceng jauh dari konsensus ekonom (surprise), bukan dari angkanya sendirian."
-              : "Markets react sharpest to the surprise gap between actual releases and consensus forecasts."
-          }
-          headerRight={
-            <div className="flex items-center gap-1">
-              {CALENDAR_FILTERS.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setCalFilter(f)}
-                  className="font-mono-num rounded-[4px] px-1.5 py-0.5 text-[10px]"
-                  style={{
-                    background: calFilter === f ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
-                    color: calFilter === f ? "var(--accent-phi)" : "var(--ink-secondary)"
-                  }}
-                >
-                  {f}
-                </button>
               ))}
             </div>
-          }
-        >
-          <div className="max-h-[760px] space-y-2 overflow-y-auto pr-1 text-xs">
-            {filteredEvents.length === 0 ? (
-              <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Tidak ada event pada filter ini." : "No events match this filter."}
-              </div>
-            ) : (
-              filteredEvents.slice(0, 60).map((ev, idx) => {
+          )}
+        </Card>
+      </div>
+
+      {esi && (
+        <LiveVerdictBanner
+          input={{
+            metricId: "ESI",
+            label: "US Economic Surprise Index",
+            lang: locale,
+            value: esi.value,
+            unit: "sigma",
+            asOf: esi.ts,
+            freq: "D",
+            delta: null,
+            deltaWindowLabel: "20d",
+            zScore: esi.value,
+            polarity: "higher_looser"
+          }}
+        />
+      )}
+
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+          <span className="text-xs font-semibold text-foreground">
+            {isId
+              ? `Jadwal Rilis & Surprise (${filteredEvents.length} Event)`
+              : `Release Schedule & Surprises (${filteredEvents.length} Events)`}
+          </span>
+          <div className="flex items-center gap-1">
+            {CALENDAR_FILTERS.map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setCalFilter(f)}
+                className={cn(
+                  "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2 text-[10px]",
+                  calFilter === f
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                    : "border-border bg-secondary/50 text-[var(--ink-secondary)]"
+                )}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-border bg-secondary/40 text-[10px] text-[var(--ink-muted)] uppercase">
+                <th className="px-3 py-2">{isId ? `Waktu (${timezone})` : `Time (${timezone})`}</th>
+                <th className="px-3 py-2">{isId ? "Negara" : "Country"}</th>
+                <th className="px-3 py-2">{isId ? "Indikator" : "Indicator"}</th>
+                <th className="px-3 py-2">Impact</th>
+                <th className="px-3 py-2 text-right">Actual</th>
+                <th className="px-3 py-2 text-right">Forecast</th>
+                <th className="px-3 py-2 text-right">Prev</th>
+                <th className="px-3 py-2 text-right">Surprise</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {filteredEvents.slice(0, 60).map((ev, idx) => {
                 const label = ev.name ?? ev.title ?? ev.indicator_key ?? "Macro Release"
                 const ts = ev.ts_utc ?? ev.release_ts ?? ev.event_ts
                 const rawImp = String(ev.importance ?? ev.impact ?? "").toUpperCase()
-                const impLabel = rawImp || "MACRO"
-                const impColor =
-                  rawImp === "HIGH"
-                    ? "var(--semantic-loss)"
-                    : rawImp === "MEDIUM" || rawImp === "MED"
-                      ? "var(--semantic-warn)"
-                      : "var(--ink-muted)"
                 const forecast = ev.consensus ?? ev.forecast
-                const surprise = typeof ev.surprise_z === "number" && Number.isFinite(ev.surprise_z) ? ev.surprise_z : null
+                const surprise =
+                  typeof ev.surprise_z === "number" && Number.isFinite(ev.surprise_z)
+                    ? ev.surprise_z
+                    : null
                 return (
-                  <div key={`${ev.event_uid ?? ts ?? "ev"}-${idx}`} className="hairline-subtle p-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          {ev.country && (
-                            <span
-                              className="font-mono-num shrink-0 rounded-[2px] px-1 py-0.5 text-[9px] font-semibold"
-                              style={{ background: "var(--bg-surface)", color: "var(--ink-secondary)" }}
-                            >
-                              {ev.country}
-                            </span>
-                          )}
-                          <span className="truncate font-medium" title={label}>
-                            {label}
-                          </span>
-                        </div>
-                      </div>
-                      <span
-                        className="font-mono-num shrink-0 rounded-[2px] px-1.5 py-0.5 text-[10px] font-semibold"
-                        style={{ background: "var(--bg-surface)", color: impColor }}
+                  <tr key={`${ev.event_uid ?? ts ?? "ev"}-${idx}`} className="hover:bg-secondary/35">
+                    <td className="font-mono-num px-3 py-2 whitespace-nowrap text-[11px] text-[var(--ink-secondary)]">
+                      {formatTimestamp(ts, timezone)}
+                    </td>
+                    <td className="font-mono-num px-3 py-2 font-semibold">{ev.country ?? "—"}</td>
+                    <td className="px-3 py-2 font-medium text-foreground">{label}</td>
+                    <td className="px-3 py-2">
+                      <Badge
+                        variant={
+                          rawImp === "HIGH"
+                            ? "loss"
+                            : rawImp === "MEDIUM" || rawImp === "MED"
+                              ? "warn"
+                              : "outline"
+                        }
                       >
-                        {impLabel}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 font-mono-num text-[11px]" style={{ color: "var(--ink-muted)" }}>
-                      <span>{formatTimestamp(ts, timezone)}</span>
-                      <span className="flex items-center gap-1.5">
-                        <span>
-                          A:{formatCalVal(ev.actual)} · F:{formatCalVal(forecast)} · P:{formatCalVal(ev.previous)}
-                        </span>
-                        {surprise !== null && (
-                          <span
-                            className="rounded-[2px] px-1 py-0.5 text-[10px] font-semibold"
-                            style={{
-                              background: "var(--bg-surface)",
-                              color:
-                                Math.abs(surprise) >= 1.5
-                                  ? "var(--accent-phi)"
-                                  : "var(--ink-secondary)"
-                            }}
-                          >
-                            z:{formatSigned(surprise, 2)}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                  </div>
+                        {rawImp || "INFO"}
+                      </Badge>
+                    </td>
+                    <td className="font-mono-num px-3 py-2 text-right font-semibold text-foreground">
+                      {formatCalVal(ev.actual)}
+                    </td>
+                    <td className="font-mono-num px-3 py-2 text-right text-[var(--ink-secondary)]">
+                      {formatCalVal(forecast)}
+                    </td>
+                    <td className="font-mono-num px-3 py-2 text-right text-[var(--ink-muted)]">
+                      {formatCalVal(ev.previous)}
+                    </td>
+                    <td className="font-mono-num px-3 py-2 text-right">
+                      {surprise !== null ? (
+                        <Badge variant={Math.abs(surprise) >= 1.5 ? "phi" : "secondary"}>
+                          {formatSigned(surprise, 2)}σ
+                        </Badge>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  </tr>
                 )
-              })
-            )}
-          </div>
-        </FunnelPanel>
-      </div>
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <CollapsibleDeepDive
+        title={isId ? "Ekspor CSV & Metodologi Surprise Z-Score" : "CSV Export & Surprise Methodology"}
+        csvFilename="economic_calendar"
+        csvRows={filteredEvents.slice(0, 120) as unknown as readonly Record<string, unknown>[]}
+        wikiHref={buildWikiUrl(navItem.wikiSlug)}
+        isId={isId}
+      >
+        <p className="text-xs text-[var(--ink-secondary)]">
+          {isId
+            ? "Surprise Z-score dikalibrasi secara historis per indikator ekonomi AS agar perbandingan kejutan antar rilis (CPI, NFP, ISM, GDP) berada pada skala standar yang sama."
+            : "Surprise Z-scores are historically calibrated per US release so shocks across CPI, NFP, ISM, and GDP are comparable on a unified standard scale."}
+        </p>
+      </CollapsibleDeepDive>
     </div>
   )
 }

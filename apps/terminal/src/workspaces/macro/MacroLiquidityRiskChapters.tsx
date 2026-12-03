@@ -49,6 +49,7 @@ interface LiquidityFiscalChapterProps {
   readonly deepBundles: Record<string, unknown> | null | undefined
   readonly somaRaw: readonly WatchDomainRawRow[]
   readonly fiscalRaw: readonly WatchDomainRawRow[]
+  readonly focus?: "global" | "plumbing" | "fiscal" | "all"
 }
 
 export function MacroLiquidityFiscalChapter({
@@ -59,7 +60,8 @@ export function MacroLiquidityFiscalChapter({
   bundles,
   deepBundles,
   somaRaw,
-  fiscalRaw
+  fiscalRaw,
+  focus = "all"
 }: LiquidityFiscalChapterProps) {
   const { openSeriesProvenance } = useTerminal()
 
@@ -187,8 +189,10 @@ export function MacroLiquidityFiscalChapter({
 
   return (
     <div className="space-y-4">
+      {(focus === "all" || focus === "global" || focus === "plumbing") && (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        {(focus === "all" || focus === "global") && (
+        <div className={focus === "global" ? "lg:col-span-12" : "lg:col-span-7"}>
           <FunnelPanel
             title={isId ? "Likuiditas Bersih The Fed (WALCL − TGA − RRP · Miliar USD)" : "Fed Net Liquidity (WALCL − TGA − RRP · $B)"}
             stage="LOCAL"
@@ -255,8 +259,10 @@ export function MacroLiquidityFiscalChapter({
             </div>
           </FunnelPanel>
         </div>
+        )}
 
-        <div className="lg:col-span-5">
+        {(focus === "all" || focus === "plumbing") && (
+        <div className={focus === "plumbing" ? "lg:col-span-12" : "lg:col-span-5"}>
           <FunnelPanel
             title={isId ? "Kondisi Finansial (ANFCI) & Pipa Repo SOFR (P1–P99)" : "Financial Conditions (ANFCI) & SOFR Repo Dispersion"}
             stage="LOCAL"
@@ -341,10 +347,14 @@ export function MacroLiquidityFiscalChapter({
             </div>
           </FunnelPanel>
         </div>
+        )}
       </div>
+      )}
 
+      {(focus === "all" || focus === "global" || focus === "fiscal") && (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        {(focus === "all" || focus === "global") && (
+        <div className={focus === "global" ? "lg:col-span-12" : "lg:col-span-6"}>
           <FunnelPanel
             title={isId ? "Portofolio SOMA The Fed & Tren Jatuh Tempo (WAM)" : "Fed SOMA Holdings & Weighted Average Maturity (WAM)"}
             stage="LOCAL"
@@ -447,8 +457,10 @@ export function MacroLiquidityFiscalChapter({
             </div>
           </FunnelPanel>
         </div>
+        )}
 
-        <div className="lg:col-span-6">
+        {(focus === "all" || focus === "fiscal") && (
+        <div className={focus === "fiscal" ? "lg:col-span-12" : "lg:col-span-6"}>
           <FunnelPanel
             title={isId ? "Lelang Obligasi Treasury AS, Beban Bunga & Inventori Primary Dealer" : "US Treasury Auctions, Debt Cost & Primary Dealer Inventory"}
             stage="LOCAL"
@@ -581,10 +593,14 @@ export function MacroLiquidityFiscalChapter({
             </div>
           </FunnelPanel>
         </div>
+        )}
       </div>
+      )}
 
+      {(focus === "all" || focus === "global" || focus === "plumbing") && (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        {(focus === "all" || focus === "global") && (
+        <div className={focus === "global" ? "lg:col-span-12" : "lg:col-span-6"}>
           <FunnelPanel
             title={isId ? "Likuiditas Bank Sentral Global dalam USD (Fed + ECB + BoJ)" : "Global Central Bank Liquidity in USD (Fed + ECB + BoJ)"}
             stage="LOCAL"
@@ -639,8 +655,10 @@ export function MacroLiquidityFiscalChapter({
             )}
           </FunnelPanel>
         </div>
+        )}
 
-        <div className="lg:col-span-6">
+        {(focus === "all" || focus === "plumbing") && (
+        <div className={focus === "plumbing" ? "lg:col-span-12" : "lg:col-span-6"}>
           <FunnelPanel
             title={isId ? "Pipa Pasar Uang (Funding Spreads) & Offshore USD (EUR/USD xccy Basis)" : "Money-Market Plumbing & Offshore USD (EUR/USD xccy Basis)"}
             stage="LOCAL"
@@ -710,7 +728,9 @@ export function MacroLiquidityFiscalChapter({
             </div>
           </FunnelPanel>
         </div>
+        )}
       </div>
+      )}
     </div>
   )
 }
@@ -729,6 +749,7 @@ interface CreditGeoChapterProps {
   readonly dollarLatest: number | null | undefined
   readonly bundles: BundleMap | undefined
   readonly deepBundles?: Record<string, unknown> | null
+  readonly focus?: "credit" | "vol" | "all"
 }
 
 export function MacroCreditGeoChapter({
@@ -739,7 +760,8 @@ export function MacroCreditGeoChapter({
   dollarHistory,
   dollarLatest,
   bundles,
-  deepBundles
+  deepBundles,
+  focus = "all"
 }: CreditGeoChapterProps) {
   const { openSeriesProvenance } = useTerminal()
 
@@ -837,6 +859,7 @@ export function MacroCreditGeoChapter({
 
   return (
     <div className="space-y-4">
+      {focus !== "vol" && (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <FunnelPanel
@@ -926,7 +949,9 @@ export function MacroCreditGeoChapter({
           </FunnelPanel>
         </div>
       </div>
+      )}
 
+      {focus !== "credit" && (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <FunnelPanel
@@ -1058,9 +1083,11 @@ export function MacroCreditGeoChapter({
           </FunnelPanel>
         </div>
       </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        {focus !== "vol" && (
+        <div className={focus === "credit" ? "lg:col-span-12" : "lg:col-span-6"}>
           <FunnelPanel
             title={isId ? "Fed Excess Bond Premium (EBP), FCI-G, Kredit Bank (SLOOS & H.8) & BIS Gap" : "Fed EBP, FCI-G GDP Impulse, Bank Credit (SLOOS & H.8) & BIS Credit Gap"}
             stage="LOCAL"
@@ -1132,8 +1159,10 @@ export function MacroCreditGeoChapter({
             </div>
           </FunnelPanel>
         </div>
+        )}
 
-        <div className="lg:col-span-6">
+        {focus !== "credit" && (
+        <div className={focus === "vol" ? "lg:col-span-12" : "lg:col-span-6"}>
           <FunnelPanel
             title={isId ? "Volatilitas Lintas Aset (MOVE · SKEW · VXN · GVZ · OVX) & Equity Breadth S&P 500" : "Cross-Asset Volatility (MOVE · SKEW · VXN · GVZ · OVX) & S&P 500 Breadth"}
             stage="LOCAL"
@@ -1212,6 +1241,7 @@ export function MacroCreditGeoChapter({
             </div>
           </FunnelPanel>
         </div>
+        )}
       </div>
     </div>
   )

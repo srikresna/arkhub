@@ -66,6 +66,12 @@ services:
     depends_on:
       - api
 
+  docs:
+    build:
+      context: .
+      dockerfile: apps/docs/Dockerfile
+    restart: unless-stopped
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -76,6 +82,7 @@ services:
     depends_on:
       - web
       - terminal
+      - docs
       - api
 
   cloudflared:

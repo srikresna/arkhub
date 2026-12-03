@@ -1,6 +1,7 @@
-import { BookOpen } from "@phosphor-icons/react"
+import { ArrowSquareOut, BookOpen } from "@phosphor-icons/react"
 import { WATCH_GLOSSARY } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
+import { buildWikiUrl } from "@/lib/navigation"
 import {
   Dialog,
   DialogContent,
@@ -9,6 +10,7 @@ import {
   DialogTitle
 } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 
 export function GlossaryModal() {
   const { glossaryKey, closeGlossary, locale } = useTerminal()
@@ -76,6 +78,23 @@ export function GlossaryModal() {
                   {isId ? entry.marketImpactId : entry.marketImpactEn}
                 </p>
               </div>
+
+              {glossaryKey && (
+                <div className="flex justify-end pt-1">
+                  <Button variant="outline" size="xs" asChild className="text-[var(--accent-phi)]">
+                    <a
+                      href={buildWikiUrl(`/glossary/${glossaryKey}/`, locale)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {isId
+                        ? "Buka penjelasan lengkap di research.srikresna.tech"
+                        : "Read full entry on research.srikresna.tech"}
+                      <ArrowSquareOut size={12} />
+                    </a>
+                  </Button>
+                </div>
+              )}
             </div>
           </>
         )}

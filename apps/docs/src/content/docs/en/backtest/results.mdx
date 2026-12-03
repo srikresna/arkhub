@@ -1,0 +1,133 @@
+---
+title: "Empirical PIT Backtest Results (1973–2026 & 1–5D)"
+description: "Verified 1973–2026 PIT calibration results across Master Compass, Dalio Quadrants, 14 IMPACT assets, EBP/FCI-G case studies, and 2015–2026 Fast Daily Bias 1–5D."
+---
+
+import calibration from "../../../../data/calibration.json"
+import { CalibrationMatrix } from "../../../../components/CalibrationMatrix.tsx"
+
+:::caution[Phase 1+2 Overlap Sample Maturity Warning]
+SAMPLE MATURITY WARNING: The Phase 1+2 overlap spans only ~3 months (5d n=56, 20d n=41, 60d n=1 immature). Extreme Sharpe figures (+4 to +7) reflect alignment with a single Sep–Nov 2026 regime and MUST NOT be equated with multi-decade edge.
+:::
+
+## 1. 14-Asset IMPACT Calibration (Before vs After I-075 / RQ-01a / RQ-04)
+
+<CalibrationMatrix client:load rows={calibration.impact_assets} lang="en" />
+
+## 2. Master Compass v2 & Pillar Breakdown (1973–2026)
+
+:::caution[Gold Non-Directionality Warning]
+CRITICAL FINDING: Master Compass (RISK-ON/OFF) is NON-DIRECTIONAL for XAUUSD (20d Sharpe −0.08, Win Rate 48.5%, hac_p 0.58) because Gold rallies during both growth slowdowns (negative Pillar D, IC −0.080) and liquidity easing. Rely on IMPACT XAUUSD + DEFLATION Quadrant + EBP.
+:::
+
+| Component | Asset | n | Win Rate | Mean 20d | Sharpe D0 | HAC p | BH-FDR p | Note |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| Overall Kompas | **NQ1** | 5,168 | 55.5% | +0.63% | **+0.31** | 0.0780 | 0.3150 | Moderately positive (5d: +0.32, p=0.062) |
+| Overall Kompas | **BTCUSD** | 1,560 | 49.5% | +11.95% | **+0.62** | 0.0637 | 0.3150 | 5d pre-FDR significant (+0.74, p=0.0312) |
+| Overall Kompas | **DXY** | 7,368 | 51.0% | +0.14% | **+0.20** | 0.1806 | 0.4466 | Weak (5d: +0.28, p=0.0655) |
+| Overall Kompas | **ES1** | 7,369 | 52.8% | +0.27% | **+0.19** | 0.1792 | 0.4466 | Mild positive (dragged by Pillar A) |
+| Overall Kompas | **XAUUSD** | 6,310 | 48.5% | -0.13% | **-0.08** | 0.5797 | 0.7533 | Non-directional — do not use for Gold |
+| Pilar A (Policy/Curve) | **ES1** | 6,988 | — | — | **-0.14** | 0.3285 | 0.6160 | Inverted at 20d (emergency cuts occur during selloffs) |
+| Pilar B (Real Yield & ACM) | **BTCUSD** | 2,054 | — | — | **+0.53** | 0.0742 | 0.3150 | Responsive for crypto |
+| Pilar C (Inflasi vs 2%) | **DXY** | 8,468 | — | — | **+0.18** | 0.1990 | 0.4600 | Quadrant context, weak standalone trigger |
+| Pilar D (Growth & Labor) | **NQ1** | 5,688 | — | — | **+0.49** | 0.0040 | 0.1374 | Most consistent equity pillar |
+| Pilar D (Growth & Labor) | **BTCUSD** | 1,400 | — | — | **+0.72** | 0.0474 | 0.3150 | Solid growth supports crypto risk flows |
+| Pilar D (Growth & Labor) | **XAUUSD** | 6,768 | — | — | **-0.29** | 0.0509 | 0.3150 | Growth slowdown lifts Gold demand (IC −0.080) |
+| Pilar E (Net Liquidity) | **DXY** | 2,427 | — | — | **+0.51** | 0.0309 | 0.3150 | Liquidity driver for USD & crypto (+0.50) |
+| Pilar F (Credit & Vol) | **BTCUSD** | 1,976 | — | — | **+0.82** | 0.0070 | 0.1374 | Strongest crash-avoidance pillar for crypto |
+
+## 3. Dalio Quadrant Empirical Performance (1973–2026)
+
+| Quadrant | Asset | Horizon | n | Win Rate | Mean Ret | Sharpe D0 | Sharpe D1 | BH-FDR p | Verdict |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| **GOLDILOCKS** | NQ1 | 20d | 3,465 | 67.7% | +2.14% | **+1.19** | +1.20 | 0.0000 | Very strong edge |
+| **GOLDILOCKS** | NQ1 | 60d | 3,431 | 75.7% | +6.36% | **+1.14** | +1.14 | 0.0000 | Very strong edge |
+| **GOLDILOCKS** | ES1 | 20d | 4,552 | 63.4% | +1.06% | **+0.95** | +0.96 | 0.0000 | Very strong edge |
+| **GOLDILOCKS** | ES1 | 60d | 4,518 | 72.5% | +3.15% | **+0.98** | +0.98 | 0.0000 | Very strong edge |
+| **GOLDILOCKS** | BTCUSD | 20d | 995 | 60.9% | +29.74% | **+1.24** | +1.25 | 0.0109 | Very strong edge |
+| **GOLDILOCKS** | DXY | 20d | 4,552 | 47.1% | -0.24% | **-0.35** | -0.35 | 0.1140 | Tends to soften USD |
+| **GOLDILOCKS** | XAUUSD | 20d | 4,069 | 49.0% | +0.26% | **+0.23** | +0.23 | 0.3514 | Mild positive neutral |
+| **REFLATION** | NQ1 | 60d | 3,623 | 69.3% | +3.31% | **+0.84** | +0.85 | 0.0001 | Positive while earnings hold |
+| **REFLATION** | ES1 | 60d | 4,210 | 67.8% | +1.98% | **+0.72** | +0.72 | 0.0003 | Consistently positive |
+| **REFLATION** | DXY | 20d | 4,216 | 54.6% | +0.26% | **+0.45** | +0.46 | 0.0517 | USD strengthens (5d fdr 0.041) |
+| **REFLATION** | XAUUSD | 60d | 3,623 | 53.5% | +1.32% | **+0.35** | +0.36 | 0.1411 | Moderately positive |
+| **REFLATION** | BTCUSD | 20d | 2,432 | 53.7% | +7.63% | **+0.72** | +0.72 | 0.0156 | Positive during expansion |
+| **STAGFLATION** | ES1 | 60d | 3,040 | 53.2% | +0.12% | **+0.03** | +0.02 | 0.9271 | Equity returns stall completely |
+| **STAGFLATION** | NQ1 | 20d | 1,860 | 54.8% | -0.22% | **-0.09** | -0.11 | 0.8072 | Negative drag on tech equities |
+| **STAGFLATION** | XAUUSD | 20d | 2,354 | 51.7% | +0.39% | **+0.23** | +0.23 | 0.4665 | Holds up better than equities |
+| **STAGFLATION** | DXY | 20d | 3,038 | 48.7% | +0.02% | **+0.03** | +0.03 | 0.9271 | Non-directional |
+| **STAGFLATION** | BTCUSD | 20d | 639 | 63.8% | +10.18% | **+1.49** | +1.46 | 0.0094 | Limited 2021–2023 era sample |
+| **DEFLATION** | XAUUSD | 60d | 1,704 | 57.0% | +3.02% | **+0.66** | +0.66 | 0.0453 | Historically best quadrant for Gold |
+| **DEFLATION** | NQ1 | 60d | 1,352 | 74.4% | +7.00% | **+1.19** | +1.20 | 0.0003 | Sharp post-rate-cut recovery |
+| **DEFLATION** | ES1 | 60d | 1,705 | 73.8% | +3.72% | **+0.86** | +0.87 | 0.0068 | Quarterly easing recovery |
+| **DEFLATION** | BTCUSD | 60d | 21 | 0.0% | -27.26% | **-11.98** | -11.90 | 0.0000 | Only 21 days observed — non-representative |
+
+## 4. Non-Linear Tail-Risk Case Study: Excess Bond Premium (645 Months)
+
+EBP is not a linear daily signal in calm markets. Once EBP ≥ +0.50 pp, US500 1M mean return collapses (+0.94% → +0.03%) with ~2× volatility (3.63% → 6.18%), while XAUUSD delivers 3× higher monthly returns (+1.03%/mo).
+
+| EBP Regime | Label | Months | US500 1M Win | US500 1M Mean | US500 1M Std | XAUUSD 1M Mean | DXY 1M Mean |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **EBP ≤ −0.25** | Loose Credit Appetite | 162 | 61.1% | +0.72% | 3.63% | +0.37% | +0.10% |
+| **−0.25 .. +0.50** | Normal | 387 | 62.8% | +0.94% | 4.28% | +0.33% | +0.03% |
+| **EBP ≥ +0.50** | Acute Credit Stress | 96 | 56.2% | +0.03% | 6.18% | +1.03% | -0.07% |
+
+## 5. FEDBOARD:FCIG_3YR Sign Discovery — 3-Month Impulse vs Raw Level
+
+In FCI-G, positive values denote tight financial conditions (GDP headwind). Cumulative 3-year tightening peaked right at the 2022–2023 crypto bear trough prior to recovery, so a naive level < 0 bullish rule produced inverted −0.155 IC. Switching to 3-month impulse (fcig_chg ≤ −0.20 pp easing → +1, ≥ +0.20 pp tightening → −1) restores sound economic causality with positive IC on both BTCUSD (+0.051) and ETHUSD (+0.091).
+
+- **Raw Level IC (BTC)**: `-0.155`
+- **3M Impulse IC (BTC)**: `+0.051`
+- **3M Impulse IC (ETH)**: `+0.091`
+- **Threshold**: `±0.20 pp`
+
+## 6. Edge vs Noise Classification Matrix
+
+| Group | Driver / Factor | Class | n | IC | BH-FDR p | ΔSharpe | Evidence Note |
+|---|---|---|---:|---:|---:|---:|---|
+| GOLD_METALS | FEDBOARD:EBP ≥ +0.50 | `CONFIRMED_EDGE` | 96 | +0.0103 | — | — | XAUUSD return triples (+1.03%/mo) during credit stress; added in I-075. |
+| GOLD_METALS | Dalio DEFLATION (60d) | `CONFIRMED_EDGE` | 1,704 | — | 0.0453 | — | Historically strongest Gold quadrant (Sharpe +0.66, FDR 0.0453). |
+| GOLD_METALS | cot_z_xauusd / xagusd | `CONDITIONAL_EDGE` | 513 | +0.3340 | 0.0780 | — | Continuous COT z-score carries far richer information than discrete flags. |
+| GOLD_METALS | etf_flow (GOLD 5D) | `CONDITIONAL_EDGE` | 96 | -0.3748 | 0.1459 | +0.318 | Peak ETF inflows often precede 20d mean-reversion (queued in RQ-02). |
+| GOLD_METALS | real_yield_10y (raw) | `CONDITIONAL_EDGE` | 5,975 | +0.1750 | 0.0018 | — | 2022–2026 central-bank buying broke the legacy inverse TIPS correlation. |
+| GOLD_METALS | gvz_vol / move_vol / cme_flow | `NOISE` | 18,059 | +0.0200 | 0.6500 | +0.000 | Better suited as volatility/sizing context than standalone 20d direction. |
+| INDICES | cme_options_pcr | `CONFIRMED_EDGE` | 82 | +0.5128 | 0.0032 | +0.002 | CME Options Put/Call OI ratio sharp in overlap; weight 10 → 14. |
+| INDICES | hy_oas (2023–2026) | `CONFIRMED_EDGE` | 793 | +0.3505 | 0.0077 | — | Tightening HY spreads strong driver in the 3-year window. |
+| INDICES | cnn_fg (Contrarian) | `CONFIRMED_EDGE` | 572 | +0.2681 | 0.0120 | +0.002 | Retail Extreme Fear provides 20d rebound context; weight 8 → 12. |
+| INDICES | vxn_ratio (VXN/VIX) | `CONFIRMED_EDGE` | 6,453 | +0.1244 | 0.0192 | +0.089 | Multi-decade edge + top ablation Sharpe (+0.089); NQ1 weight 8 → 16. |
+| INDICES | finra_short (SPY/QQQ) | `CONDITIONAL_EDGE` | 27 | -0.3000 | 0.0155 | +0.000 | Only 27 trading days so far; accumulate 6+ months before reweighting. |
+| INDICES | vix_term (Backwardation 20d) | `DROPPED_NEGATIVE` | 11,892 | -0.0820 | 0.0009 | -0.026 | Horizon mismatch: bearish panic trigger loses at 20d → converted to 1–5d Vol Alert. |
+| INDICES | macro_regime (linear) | `DROPPED_NEGATIVE` | 37,330 | +0.0100 | 0.7792 | -0.112 | Dropped in I-075: removal lifted equity Sharpe by +0.112. |
+| CRYPTO | g4_liquidity (G3 USD) | `CONFIRMED_EDGE` | 6,903 | +0.1693 | 0.0005 | +0.117 | #1 Crypto edge (Phase 2); weight raised 14 → 20. |
+| CRYPTO | cme_flow (BTC/ETH OI) | `CONFIRMED_EDGE` | 42 | +0.2809 | 0.0059 | +0.000 | Strong in the CME derivatives overlap window. |
+| CRYPTO | etf_flow (Spot BTC/ETH 5D) | `CONDITIONAL_EDGE` | 110 | +0.4379 | 0.0727 | +0.001 | Direct spot ETF demand engine in 2024–2026 (overlap ΔSh +2.07). |
+| CRYPTO | cme_options_pcr (BTC) | `CONDITIONAL_EDGE` | 44 | +0.3302 | 0.0413 | +0.000 | BTC option structure confirms institutional positioning. |
+| CRYPTO | fed_fcig (FCI-G 3M impulse) | `CONFIRMED_EDGE` | 4,087 | +0.0710 | 0.0220 | +0.050 | Added in I-075 (w=14) via 3-month impulse. |
+| CRYPTO | real_yield / macro_regime / vix_term | `DROPPED_NEGATIVE` | 6,903 | +0.0150 | 0.7200 | -0.085 | Dropped in I-075: removal lifted crypto Sharpe by +0.066 to +0.101. |
+| FX | yield_diff_2y_usdjpy (US−JP 2Y) | `CONFIRMED_EDGE` | 9,700 | +0.0657 | 0.0442 | +0.215 | Largest FX ablation Sharpe (+0.215); weight 16 → 24. |
+| FX | xccy_basis (EUR/USD 3M) | `CONFIRMED_EDGE` | 88 | +0.2909 | 0.0127 | -0.002 | Offshore USD scarcity drives EURUSD; weight 10 → 14. |
+| FX | cvol_skew (FX CVOL) | `CONFIRMED_EDGE` | 129 | -0.5853 | 0.0018 | -0.001 | Strong in overlap; per-pair sign audit queued in RQ-01. |
+| FX | news_sentiment (FX NLP) | `CONDITIONAL_EDGE` | 125 | +0.3989 | 0.0060 | +0.000 | NLP sentiment effective in recent overlap. |
+| FX | rate_diff_eur / gbp / jpy (statis) | `REDUCED` | 9,700 | +0.0100 | 0.4500 | -0.212 | Static policy rates underperform 2Y spreads; weights cut to 6/6/8. |
+| ENERGY | broad_usd (DTWEXBGS) | `CONFIRMED_EDGE` | 7,109 | +0.1090 | 0.0036 | +0.216 | Strongest historical energy driver; weight 18 → 24 in I-075. |
+
+## 7. Fast Daily Bias (1–5D) Production PIT Backtest (2015–2026)
+
+Production PIT backtest (2015–2026, n=3,231 days, 5d horizon) confirms moderate positive fast_daily_bias in EURUSD (D0 +0.49, p=0.046), USDJPY (D0 +0.44 / D1 +0.18), HG1 (D0 +0.33 / D1 +0.23), XAUUSD (D0 +0.23 / D1 +0.25), BZ1 (+0.25 / +0.20), and YM1 (+0.21 / +0.19), with fdr_p > 0.05 across all 14 assets — confirming its role as daily directional context rather than a mechanical execution signal.
+
+| Asset | Group | n | D0 Sharpe | D0 Win | D0 IC | D0 HAC p | D0 FDR p | D1 Sharpe | D1 FDR p |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **XAUUSD** | METALS | 2,021 | **+0.23** | 53.3% | +0.0083 | 0.3087 | 0.7380 | +0.25 | 0.9874 |
+| **XAGUSD** | METALS | 1,996 | **+0.04** | 53.6% | +0.0212 | 0.8762 | 0.9815 | +0.10 | 0.9874 |
+| **HG1** | METALS | 1,894 | **+0.33** | 52.7% | +0.0420 | 0.1198 | 0.5591 | +0.23 | 0.9874 |
+| **CL1** | ENERGY | 1,594 | **+0.13** | 52.3% | +0.0413 | 0.6003 | 0.8404 | +0.13 | 0.9874 |
+| **BZ1** | ENERGY | 1,608 | **+0.25** | 51.4% | +0.0389 | 0.3163 | 0.7380 | +0.20 | 0.9874 |
+| **NQ1** | INDICES | 1,404 | **+0.01** | 49.7% | +0.0051 | 0.9683 | 0.9815 | -0.01 | 0.9874 |
+| **ES1** | INDICES | 1,401 | **+0.07** | 49.8% | +0.0027 | 0.7899 | 0.9815 | +0.06 | 0.9874 |
+| **YM1** | INDICES | 1,401 | **+0.21** | 52.3% | +0.0283 | 0.3952 | 0.7904 | +0.19 | 0.9874 |
+| **DXY** | FX | 1,814 | **+0.15** | 49.9% | +0.0083 | 0.5389 | 0.8404 | +0.05 | 0.9874 |
+| **EURUSD** | FX | 1,783 | **+0.49** | 53.0% | +0.0439 | 0.0462 | 0.3899 | -0.00 | 0.9874 |
+| **GBPUSD** | FX | 1,792 | **+0.27** | 53.2% | +0.0438 | 0.2840 | 0.7380 | -0.07 | 0.9874 |
+| **USDJPY** | FX | 1,953 | **+0.44** | 51.1% | +0.0287 | 0.0557 | 0.3899 | +0.18 | 0.9874 |
+| **BTCUSD** | CRYPTO | 1,928 | **-0.13** | 51.5% | +0.0087 | 0.5630 | 0.8404 | -0.10 | 0.9874 |
+| **ETHUSD** | CRYPTO | 1,819 | **-0.01** | 49.9% | -0.0056 | 0.9815 | 0.9815 | -0.02 | 0.9874 |

@@ -1,0 +1,324 @@
+export type PageId =
+  | "overview"
+  | "macro_compass"
+  | "catalog"
+  | "macro_rates"
+  | "macro_curve"
+  | "macro_inflation"
+  | "macro_growth"
+  | "liq_global"
+  | "liq_plumbing"
+  | "liq_fiscal"
+  | "risk_credit"
+  | "risk_vol"
+  | "flow_cot"
+  | "flow_cme"
+  | "flow_etf"
+  | "flow_equity"
+  | "flow_crypto"
+  | "events_calendar"
+  | "events_news"
+  | "asset_deepdive"
+
+export type WorkspaceId = "IMPACT" | "MACRO" | "FLOW" | "INTEL" | "RESEARCH" | "AUDIT"
+
+export type NavGroupId =
+  | "overview_group"
+  | "macro_group"
+  | "liquidity_group"
+  | "risk_group"
+  | "flows_group"
+  | "events_group"
+  | "assets_group"
+
+export interface NavLeafItem {
+  readonly id: PageId
+  readonly groupId: NavGroupId
+  readonly labelId: string
+  readonly labelEn: string
+  readonly subtitleId: string
+  readonly subtitleEn: string
+  readonly wikiSlug: string
+  readonly badge?: string
+}
+
+export interface NavGroup {
+  readonly id: NavGroupId
+  readonly labelId: string
+  readonly labelEn: string
+  readonly items: readonly NavLeafItem[]
+}
+
+export const RESEARCH_WIKI_BASE = "https://research.srikresna.tech"
+
+export function buildWikiUrl(slug?: string, locale: "id" | "en" = "id"): string {
+  const prefix = locale === "en" ? "/en" : ""
+  if (!slug || slug === "/") return `${RESEARCH_WIKI_BASE}${prefix}/`
+  const clean = slug.startsWith("/") ? slug : `/${slug}`
+  return `${RESEARCH_WIKI_BASE}${prefix}${clean}`
+}
+
+export const NAV_GROUPS: readonly NavGroup[] = [
+  {
+    id: "overview_group",
+    labelId: "GAMBARAN BESAR",
+    labelEn: "BIG PICTURE",
+    items: [
+      {
+        id: "overview",
+        groupId: "overview_group",
+        labelId: "Overview Hari Ini",
+        labelEn: "Today's Overview",
+        subtitleId: "Cuaca makro 20 detik, peta 14 aset & agenda WIB",
+        subtitleEn: "20-second macro snapshot, 14-asset map & WIB schedule",
+        wikiSlug: "/start-here/glass-box/"
+      },
+      {
+        id: "macro_compass",
+        groupId: "overview_group",
+        labelId: "Kompas Rezim & Dalio",
+        labelEn: "Regime Compass & Dalio",
+        subtitleId: "Skor 6-Pilar A–F, kuadran Dalio & audit identitas",
+        subtitleEn: "6-Pillar A–F regime score, Dalio quadrant & identity checks",
+        wikiSlug: "/models/master-compass/"
+      },
+      {
+        id: "catalog",
+        groupId: "overview_group",
+        labelId: "Katalog Data",
+        labelEn: "Data Catalog",
+        subtitleId: "Eksplorasi seluruh 257+ seri makro & aset dengan grafik penuh",
+        subtitleEn: "Explore all 257+ macro & asset series with interactive charts",
+        wikiSlug: "/governance/data-catalog/",
+        badge: "257+"
+      }
+    ]
+  },
+  {
+    id: "macro_group",
+    labelId: "EKONOMI MAKRO",
+    labelEn: "MACRO ECONOMY",
+    items: [
+      {
+        id: "macro_rates",
+        groupId: "macro_group",
+        labelId: "Suku Bunga & Bank Sentral",
+        labelEn: "Policy Rates & Central Banks",
+        subtitleId: "CME FedWatch, suku bunga G4, Dot Plot & spread 2Y global",
+        subtitleEn: "CME FedWatch, G4 policy rates, Dot Plot & global 2Y spreads",
+        wikiSlug: "/start-here/explained/01-block-a-policy-rates-dollar/"
+      },
+      {
+        id: "macro_curve",
+        groupId: "macro_group",
+        labelId: "Kurva Obligasi & Term Premium",
+        labelEn: "Yield Curve & Term Premium",
+        subtitleId: "Kurva Treasury nominal, TIPS Real Yield, ACM & R-Star",
+        subtitleEn: "Nominal Treasury curve, TIPS real yields, ACM & R-Star",
+        wikiSlug: "/start-here/explained/02-block-b-real-yield/"
+      },
+      {
+        id: "macro_inflation",
+        groupId: "macro_group",
+        labelId: "Inflasi & Komoditas",
+        labelEn: "Inflation & Commodities",
+        subtitleId: "Core PCE, CPI, Sticky/Flexible, GSCPI & Copper/Gold",
+        subtitleEn: "Core PCE, CPI, Sticky/Flexible, GSCPI & Copper/Gold",
+        wikiSlug: "/start-here/explained/03-block-c-inflation/"
+      },
+      {
+        id: "macro_growth",
+        groupId: "macro_group",
+        labelId: "Pertumbuhan & Tenaga Kerja",
+        labelEn: "Growth & Labor",
+        subtitleId: "CFNAI, Sahm Rule, klaim ICSA/CCSA, U3/U6 & triangulasi resesi",
+        subtitleEn: "CFNAI, Sahm Rule, ICSA/CCSA claims, U3/U6 & recession gauge",
+        wikiSlug: "/start-here/explained/04-block-d-growth/"
+      }
+    ]
+  },
+  {
+    id: "liquidity_group",
+    labelId: "LIKUIDITAS & FISKAL",
+    labelEn: "LIQUIDITY & FISCAL",
+    items: [
+      {
+        id: "liq_global",
+        groupId: "liquidity_group",
+        labelId: "Likuiditas Global (Fed/ECB/BoJ)",
+        labelEn: "Global Liquidity (Fed/ECB/BoJ)",
+        subtitleId: "Fed Net Liquidity (WALCL−TGA−RRP), neraca G3 & portofolio SOMA",
+        subtitleEn: "Fed Net Liquidity (WALCL−TGA−RRP), G3 balance sheets & SOMA",
+        wikiSlug: "/start-here/explained/05-block-e-liquidity-fiscal/"
+      },
+      {
+        id: "liq_plumbing",
+        groupId: "liquidity_group",
+        labelId: "Pasar Uang & Repo Plumbing",
+        labelEn: "Money Market & Repo Plumbing",
+        subtitleId: "SOFR−IORB, dispersi P1–P99, SRF, ANFCI & offshore XCCY basis",
+        subtitleEn: "SOFR−IORB, P1–P99 dispersion, SRF, ANFCI & offshore XCCY basis",
+        wikiSlug: "/glossary/ofr_dvp_repo/"
+      },
+      {
+        id: "liq_fiscal",
+        groupId: "liquidity_group",
+        labelId: "Fiskal & Lelang Treasury",
+        labelEn: "Fiscal & Treasury Auctions",
+        subtitleId: "Bid-to-cover lelang Treasury, beban bunga & dealer inventory",
+        subtitleEn: "Treasury auction bid-to-cover, interest burden & dealer inventory",
+        wikiSlug: "/start-here/explained/05-block-e-liquidity-fiscal/"
+      }
+    ]
+  },
+  {
+    id: "risk_group",
+    labelId: "KREDIT & RISIKO",
+    labelEn: "CREDIT & RISK",
+    items: [
+      {
+        id: "risk_credit",
+        groupId: "risk_group",
+        labelId: "Pasar Kredit & Perbankan",
+        labelEn: "Credit & Banking Stress",
+        subtitleId: "HY/IG OAS, NY Fed CMDI, EBP, FCI-G & tunggakan rumah tangga",
+        subtitleEn: "HY/IG OAS, NY Fed CMDI, EBP, FCI-G & household delinquency",
+        wikiSlug: "/start-here/explained/06-block-f-stress-vol-sentiment/"
+      },
+      {
+        id: "risk_vol",
+        groupId: "risk_group",
+        labelId: "Volatilitas & Geopolitik",
+        labelEn: "Volatility & Geopolitics",
+        subtitleId: "VIX Term Structure, MOVE, SKEW, GVZ/OVX, Dollar Smile & GPR",
+        subtitleEn: "VIX Term Structure, MOVE, SKEW, GVZ/OVX, Dollar Smile & GPR",
+        wikiSlug: "/start-here/explained/06-block-f-stress-vol-sentiment/"
+      }
+    ]
+  },
+  {
+    id: "flows_group",
+    labelId: "ARUS UANG INSTITUSI",
+    labelEn: "INSTITUTIONAL FLOWS",
+    items: [
+      {
+        id: "flow_cot",
+        groupId: "flows_group",
+        labelId: "CFTC COT Positioning",
+        labelEn: "CFTC COT Positioning",
+        subtitleId: "Posisi bersih Leveraged Funds, Asset Manager & crowding Z-52W",
+        subtitleEn: "Leveraged Funds, Asset Manager net positioning & 52W crowding",
+        wikiSlug: "/start-here/explained/07-block-g-positioning-cot/"
+      },
+      {
+        id: "flow_cme",
+        groupId: "flows_group",
+        labelId: "CME Futures & Opsi (CVOL/PCR)",
+        labelEn: "CME Futures & Options (CVOL/PCR)",
+        subtitleId: "Peta 4-kuadran Harga×OI, dinding Call/Put & permukaan CVOL",
+        subtitleEn: "4-quadrant Price×OI map, Call/Put OI walls & CVOL surface",
+        wikiSlug: "/start-here/explained/08-block-h-flows/"
+      },
+      {
+        id: "flow_etf",
+        groupId: "flows_group",
+        labelId: "Spot ETF & Cadangan Sovereign",
+        labelEn: "Spot ETF & Sovereign Reserves",
+        subtitleId: "Arus ETF BTC/ETH/Gold & cadangan fisik TIC/PBoC/LBMA/LME",
+        subtitleEn: "BTC/ETH/Gold spot ETF flows & TIC/PBoC/LBMA/LME physical reserves",
+        wikiSlug: "/start-here/explained/08-block-h-flows/"
+      },
+      {
+        id: "flow_equity",
+        groupId: "flows_group",
+        labelId: "Ekuitas Breadth, Dark Pool & Insiders",
+        labelEn: "Equity Breadth, Dark Pool & Insiders",
+        subtitleId: "FINRA short volume rollup harian & SEC Form 4 cluster buying",
+        subtitleEn: "FINRA daily short volume rollup & SEC Form 4 cluster buying",
+        wikiSlug: "/start-here/explained/08-block-h-flows/"
+      },
+      {
+        id: "flow_crypto",
+        groupId: "flows_group",
+        labelId: "Derivatif Kripto (OKX)",
+        labelEn: "Crypto Derivatives (OKX)",
+        subtitleId: "Funding rate, perpetual basis, OI, likuidasi paksa & CVD",
+        subtitleEn: "Funding rates, perp basis, OI, forced liquidations & CVD",
+        wikiSlug: "/start-here/explained/08-block-h-flows/"
+      }
+    ]
+  },
+  {
+    id: "events_group",
+    labelId: "KALENDER & BERITA",
+    labelEn: "CALENDAR & NEWS",
+    items: [
+      {
+        id: "events_calendar",
+        groupId: "events_group",
+        labelId: "Kalender Ekonomi & ESI",
+        labelEn: "Economic Calendar & ESI",
+        subtitleId: "Jadwal rilis WIB, kejutan aktual vs konsensus & earnings mega-cap",
+        subtitleEn: "WIB release schedule, actual vs consensus surprises & earnings",
+        wikiSlug: "/start-here/explained/09-block-i-calendar-surprise/"
+      },
+      {
+        id: "events_news",
+        groupId: "events_group",
+        labelId: "Radar Berita & The Fed",
+        labelEn: "News Radar & Fed Comms",
+        subtitleId: "Berita makro 1-baris, sentimen per aset & nada komunikasi The Fed",
+        subtitleEn: "1-line scannable macro news, asset stances & Fed communications",
+        wikiSlug: "/start-here/explained/09-block-i-calendar-surprise/"
+      }
+    ]
+  },
+  {
+    id: "assets_group",
+    labelId: "BEDAH ASET SPESIFIK",
+    labelEn: "ASSET DEEP DIVE",
+    items: [
+      {
+        id: "asset_deepdive",
+        groupId: "assets_group",
+        labelId: "Bedah 14 Aset",
+        labelEn: "14-Asset Deep Dive",
+        subtitleId: "Harga EOD + overlay makro, Shapley R², 1–5D bias & preset kustom",
+        subtitleEn: "EOD price + macro overlays, Shapley R², 1–5D bias & presets",
+        wikiSlug: "/models/impact-matrix/"
+      }
+    ]
+  }
+]
+
+export const ALL_NAV_ITEMS: readonly NavLeafItem[] = NAV_GROUPS.flatMap((g) => g.items)
+
+export function findNavItem(page: PageId): NavLeafItem {
+  return ALL_NAV_ITEMS.find((i) => i.id === page) ?? ALL_NAV_ITEMS[0]
+}
+
+export function findNavGroup(page: PageId): NavGroup {
+  const item = findNavItem(page)
+  return NAV_GROUPS.find((g) => g.id === item.groupId) ?? NAV_GROUPS[0]
+}
+
+export function legacyWorkspaceToPage(ws: WorkspaceId): PageId {
+  if (ws === "IMPACT") return "asset_deepdive"
+  if (ws === "MACRO") return "macro_compass"
+  if (ws === "FLOW") return "flow_cot"
+  if (ws === "INTEL") return "events_calendar"
+  return "overview"
+}
+
+export const ASSET_GROUPS_ORDER: readonly {
+  readonly group: "METALS" | "ENERGY" | "INDICES" | "FX" | "CRYPTO"
+  readonly labelId: string
+  readonly labelEn: string
+  readonly symbols: readonly string[]
+}[] = [
+  { group: "METALS", labelId: "Logam", labelEn: "Metals", symbols: ["XAUUSD", "XAGUSD", "HG1"] },
+  { group: "ENERGY", labelId: "Energi", labelEn: "Energy", symbols: ["CL1", "BZ1"] },
+  { group: "INDICES", labelId: "Indeks AS", labelEn: "US Indices", symbols: ["ES1", "NQ1", "YM1"] },
+  { group: "FX", labelId: "FX & USD", labelEn: "FX & USD", symbols: ["DXY", "EURUSD", "GBPUSD", "USDJPY"] },
+  { group: "CRYPTO", labelId: "Kripto", labelEn: "Crypto", symbols: ["BTCUSD", "ETHUSD"] }
+]

@@ -57,7 +57,7 @@ function changelogActionVariant(action: string): "profit" | "phi" | "warn" | "lo
 }
 
 export function ResearchModelsChapter({ models, initialSymbol }: ResearchModelsChapterProps) {
-  const { locale, uiMode, openGlossary, openPillarProvenance, openSeriesProvenance } = useTerminal()
+  const { locale, openGlossary, openPillarProvenance, openSeriesProvenance } = useTerminal()
   const isId = locale === "id"
   const [groupFilter, setGroupFilter] = useState<string>("ALL")
   const [selectedSymbol, setSelectedSymbol] = useState<string>(
@@ -317,14 +317,12 @@ export function ResearchModelsChapter({ models, initialSymbol }: ResearchModelsC
                 </table>
               </div>
 
-              {uiMode === "beginner" && (
-                <p className="mt-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                  <span className="font-semibold text-foreground">
-                    {isId ? "Alasan & Dasar Desain: " : "Design Rationale: "}
-                  </span>
-                  {isId ? pillar.rationale_id : pillar.rationale_en}
-                </p>
-              )}
+              <p className="mt-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                <span className="font-semibold text-foreground">
+                  {isId ? "Alasan & Dasar Desain: " : "Design Rationale: "}
+                </span>
+                {isId ? pillar.rationale_id : pillar.rationale_en}
+              </p>
 
               <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] text-[var(--ink-muted)]">
                 <span className="font-mono-num uppercase">

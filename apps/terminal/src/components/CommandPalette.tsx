@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react"
-import { MagnifyingGlass } from "@phosphor-icons/react"
+import { ArrowSquareOut, MagnifyingGlass } from "@phosphor-icons/react"
 import { getWatchGlossaryList } from "@phark/shared"
-import { useTerminal, type WorkspaceId } from "@/context/TerminalContext"
+import { useTerminal } from "@/context/TerminalContext"
+import { ALL_NAV_ITEMS, buildWikiUrl } from "@/lib/navigation"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -11,19 +12,17 @@ interface CommandPaletteProps {
   readonly assets: readonly { readonly symbol: string; readonly verdict: string }[]
 }
 
-const WORKSPACES: readonly { readonly id: WorkspaceId; readonly label: string }[] = [
-  { id: "IMPACT", label: "IMPACT — Cross-Asset Macro & Flow Compass" },
-  { id: "MACRO", label: "MACRO — 6-Chapter Top-Down Macro Intelligence" },
-  { id: "FLOW", label: "FLOW — COT, CME Futures, FINRA, ETF, Crypto & Insider" },
-  { id: "INTEL", label: "INTEL — AI News Sentiment Radar & Macro Calendar" },
-  { id: "RESEARCH", label: "RESEARCH — Glass-Box Wiki, Model Registry, PIT Backtest & Decisions" },
-  { id: "AUDIT", label: "AUDIT — CQRS Pipeline Health & System Alerts" }
-]
-
 export function CommandPalette({ assets }: CommandPaletteProps) {
-  const { commandOpen, setCommandOpen, setWorkspace, setActiveSymbol, openGlossary, locale } =
-    useTerminal()
+  const {
+    commandOpen,
+    setCommandOpen,
+    setPage,
+    openAssetDeepDive,
+    openGlossary,
+    locale
+  } = useTerminal()
   const [query, setQuery] = useState("")
+  const isId = locale === "id"
 
   const glossary = useMemo(() => getWatchGlossaryList(), [])
   const q = query.trim().toLowerCase()
@@ -32,8 +31,16 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
     () => assets.filter((a) => !q || a.symbol.toLowerCase().includes(q)).slice(0, 14),
     [assets, q]
   )
-  const filteredWorkspaces = useMemo(
-    () => WORKSPACES.filter((w) => !q || w.label.toLowerCase().includes(q)),
+  const filteredPages = useMemo(
+    () =>
+      ALL_NAV_ITEMS.filter(
+        (item) =>
+          !q ||
+          item.labelId.toLowerCase().includes(q) ||
+          item.labelEn.toLowerCase().includes(q) ||
+          item.subtitleId.toLowerCase().includes(q) ||
+          item.id.toLowerCase().includes(q)
+      ).slice(0, 10),
     [q]
   )
   const filteredGlossary = useMemo(
@@ -46,7 +53,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
             g.titleEn.toLowerCase().includes(q) ||
             g.key.toLowerCase().includes(q)
         )
-        .slice(0, 8),
+        .slice(0, 6),
     [glossary, q]
   )
 
@@ -55,7 +62,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
       <DialogContent className="max-w-xl p-0">
         <DialogHeader className="border-b border-border px-4 py-3 pr-12">
           <DialogTitle className="sr-only">
-            {locale === "id" ? "Navigasi Cepat" : "Quick Command"}
+            {isId ? "Navigasi Cepat" : "Quick Command"}
           </DialogTitle>
           <div className="flex items-center gap-2">
             <MagnifyingGlass size={16} className="shrink-0 text-[var(--ink-muted)]" />
@@ -64,9 +71,9 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={
-                locale === "id"
-                  ? "Ketik aset (XAUUSD, BTCUSD, NQ1), workspace (MACRO, FLOW), atau glosarium..."
-                  : "Type asset (XAUUSD, BTCUSD, NQ1), workspace (MACRO, FLOW), or glossary..."
+                isId
+                  ? "Cari 14 aset (XAUUSD, BTCUSD), halaman data (COT, Kurva, Likuiditas), atau glosarium..."
+                  : "Search 14 assets (XAUUSD, BTCUSD), data pages (COT, Curve, Liquidity), or glossary..."
               }
               className="border-0 bg-transparent px-0 focus-visible:ring-0"
             />
@@ -78,7 +85,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
             {filteredAssets.length > 0 && (
               <div>
                 <div className="font-mono-num mb-1.5 text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
-                  Assets
+                  {isId ? "Bedah Aset (14 Aset)" : "Asset Deep Dive (14 Assets)"}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                   {filteredAssets.map((a) => (
@@ -86,8 +93,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
                       key={a.symbol}
                       type="button"
                       onClick={() => {
-                        setActiveSymbol(a.symbol)
-                        setWorkspace("IMPACT")
+                        openAssetDeepDive(a.symbol)
                         setCommandOpen(false)
                       }}
                       className="flex cursor-pointer items-center justify-between rounded-[4px] border border-border bg-secondary px-2.5 py-1.5 text-left transition-colors hover:border-[var(--border-strong)]"
@@ -110,23 +116,28 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
               </div>
             )}
 
-            {filteredWorkspaces.length > 0 && (
+            {filteredPages.length > 0 && (
               <div>
                 <div className="font-mono-num mb-1.5 text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
-                  Workspaces
+                  {isId ? "Halaman Data (Umum → Khusus)" : "Data Pages (Broad → Specific)"}
                 </div>
                 <div className="space-y-1">
-                  {filteredWorkspaces.map((w) => (
+                  {filteredPages.map((item) => (
                     <button
-                      key={w.id}
+                      key={item.id}
                       type="button"
                       onClick={() => {
-                        setWorkspace(w.id)
+                        setPage(item.id)
                         setCommandOpen(false)
                       }}
-                      className="block w-full cursor-pointer rounded-[4px] border border-border bg-secondary px-2.5 py-1.5 text-left transition-colors hover:border-[var(--border-strong)]"
+                      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[4px] border border-border bg-secondary px-2.5 py-1.5 text-left transition-colors hover:border-[var(--border-strong)]"
                     >
-                      {w.label}
+                      <span className="font-medium text-foreground">
+                        {isId ? item.labelId : item.labelEn}
+                      </span>
+                      <span className="truncate text-[10px] text-[var(--ink-muted)]">
+                        {isId ? item.subtitleId : item.subtitleEn}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -136,7 +147,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
             {filteredGlossary.length > 0 && (
               <div>
                 <div className="font-mono-num mb-1.5 text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
-                  {locale === "id" ? "Glosarium Pemula" : "Glossary"}
+                  {isId ? "Glosarium & Rumus" : "Glossary & Formulas"}
                 </div>
                 <div className="space-y-1">
                   {filteredGlossary.map((g) => (
@@ -149,12 +160,26 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
                       }}
                       className="block w-full cursor-pointer rounded-[4px] border border-border bg-secondary px-2.5 py-1.5 text-left transition-colors hover:border-[var(--border-strong)]"
                     >
-                      {locale === "id" ? g.titleId : g.titleEn}
+                      {isId ? g.titleId : g.titleEn}
                     </button>
                   ))}
                 </div>
               </div>
             )}
+
+            <div className="border-t border-border pt-2">
+              <a
+                href={buildWikiUrl()}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-between rounded-[4px] border border-border bg-secondary/50 px-2.5 py-2 text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
+              >
+                <span className="font-medium">
+                  {isId ? "Buka Research Wiki & Dokumentasi Metodologi" : "Open Research Wiki & Methodology Docs"}
+                </span>
+                <ArrowSquareOut size={13} />
+              </a>
+            </div>
           </div>
         </ScrollArea>
       </DialogContent>

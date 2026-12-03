@@ -366,14 +366,110 @@ export interface WatchSeriesHistoryResponse {
   }[]
 }
 
+export interface WatchFinraDailyRollupRow {
+  readonly tradeDate: string
+  readonly shortVolume: number
+  readonly shortExemptVolume: number
+  readonly totalVolume: number
+  readonly shortRatio: number
+  readonly shortExemptRatio: number
+  readonly venueCount: number
+  readonly venues: readonly string[]
+}
+
 export interface WatchFlowDomainResponse {
   readonly domain: WatchDomainName
   readonly entityKey: string | null
+  readonly from?: string | null
+  readonly to?: string | null
   readonly availableEntities: readonly string[]
   readonly summary: Record<string, unknown> | null
   readonly summaryAsOfUtc: string | null
   readonly rawCount: number
   readonly rawRows: readonly WatchDomainRawRow[]
+  readonly dailyRollup?: readonly WatchFinraDailyRollupRow[]
+}
+
+export type WatchSeriesRange = "1M" | "3M" | "1Y" | "5Y" | "MAX"
+
+export interface WatchSeriesBatchItem {
+  readonly meta: (WatchSeriesMetaRow & { readonly updatedAt?: string }) | null
+  readonly latest: { readonly ts: string; readonly value: number } | null
+  readonly points: readonly (readonly [string, number])[]
+}
+
+export interface WatchSeriesBatchResponse {
+  readonly range: WatchSeriesRange
+  readonly from: string | null
+  readonly to: string | null
+  readonly vintage: string
+  readonly series: Readonly<Record<string, WatchSeriesBatchItem>>
+}
+
+export interface WatchCatalogSeriesItem {
+  readonly seriesId: string
+  readonly name: string
+  readonly block: string
+  readonly tier: number
+  readonly unit: string
+  readonly valueFormat: string
+  readonly freq: string
+  readonly primarySource: string
+  readonly expectedStart: string | null
+  readonly firstTs: string | null
+  readonly latestTs: string | null
+  readonly latestValue: number | null
+  readonly obsCount: number
+  readonly active: boolean
+}
+
+export interface WatchCatalogGroup {
+  readonly id: string
+  readonly block: string
+  readonly labelId: string
+  readonly labelEn: string
+  readonly category: "MACRO" | "LIQUIDITY" | "RISK" | "PRICE" | "BREADTH" | "OTHER"
+  readonly count: number
+  readonly activeCount: number
+  readonly withDataCount: number
+  readonly frequencies: readonly string[]
+  readonly sources: readonly string[]
+  readonly items: readonly WatchCatalogSeriesItem[]
+}
+
+export interface WatchCatalogDomainItem {
+  readonly domain: string
+  readonly labelId: string
+  readonly labelEn: string
+  readonly category: "FLOW" | "MACRO_RAW" | "INTEL"
+  readonly rowCount: number
+  readonly entityCount: number
+  readonly latestTs: string | null
+}
+
+export interface WatchCatalogAssetItem {
+  readonly symbol: string
+  readonly name: string
+  readonly group: string
+  readonly priceSeriesId: string
+  readonly close: number | null
+  readonly chg1dPct: number | null
+  readonly chg20dPct: number | null
+  readonly asOf: string | null
+  readonly score: number | null
+  readonly verdict: string | null
+}
+
+export interface WatchCatalogResponse {
+  readonly asOfUtc: string
+  readonly totalSeries: number
+  readonly totalWithData: number
+  readonly totalAssets: number
+  readonly totalDomains: number
+  readonly groups: readonly WatchCatalogGroup[]
+  readonly domains: readonly WatchCatalogDomainItem[]
+  readonly assets: readonly WatchCatalogAssetItem[]
+  readonly syncStates: readonly WatchSyncRow[]
 }
 
 export interface WatchNewsArticleRow {
@@ -421,10 +517,35 @@ export const watchApi = {
     fetchJson<WatchSeriesHistoryResponse>(
       `/api/watch/series/${encodeURIComponent(seriesId)}?limit=${limit}&vintage=${encodeURIComponent(vintage)}`
     ),
-  flowDomain: (domain: WatchDomainName, entity?: string, limit = 400) =>
-    fetchJson<WatchFlowDomainResponse>(
-      `/api/watch/flow/${encodeURIComponent(domain)}?limit=${limit}${entity ? `&entity=${encodeURIComponent(entity)}` : ""}`
-    ),
+  seriesBatch: (
+    ids: readonly string[],
+    range: WatchSeriesRange = "1Y",
+    opts?: { readonly from?: string; readonly to?: string; readonly vintage?: string }
+  ) => {
+    const sp = new URLSearchParams()
+    sp.set("ids", ids.join(","))
+    sp.set("range", range)
+    if (opts?.from) sp.set("from", opts.from)
+    if (opts?.to) sp.set("to", opts.to)
+    if (opts?.vintage) sp.set("vintage", opts.vintage)
+    return fetchJson<WatchSeriesBatchResponse>(`/api/watch/series/batch?${sp.toString()}`)
+  },
+  catalog: () => fetchJson<WatchCatalogResponse>("/api/watch/catalog"),
+  flowDomain: (
+    domain: WatchDomainName,
+    entity?: string,
+    limit = 400,
+    opts?: { readonly from?: string; readonly to?: string }
+  ) => {
+    const sp = new URLSearchParams()
+    sp.set("limit", String(limit))
+    if (entity) sp.set("entity", entity)
+    if (opts?.from) sp.set("from", opts.from)
+    if (opts?.to) sp.set("to", opts.to)
+    return fetchJson<WatchFlowDomainResponse>(
+      `/api/watch/flow/${encodeURIComponent(domain)}?${sp.toString()}`
+    )
+  },
   news: (asset?: string, limit = 80) =>
     fetchJson<WatchNewsResponse>(
       `/api/watch/news?limit=${limit}${asset ? `&asset=${encodeURIComponent(asset)}` : ""}`

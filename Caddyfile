@@ -2,6 +2,7 @@
 	encode gzip zstd
 
 	@watch host watch.srikresna.tech
+	@research host research.srikresna.tech
 
 	@journalCrawler {
 		path /j/* /p/*
@@ -25,6 +26,10 @@
 
 	handle @watch {
 		reverse_proxy terminal:80
+	}
+
+	handle @research {
+		reverse_proxy docs:80
 	}
 
 	handle {

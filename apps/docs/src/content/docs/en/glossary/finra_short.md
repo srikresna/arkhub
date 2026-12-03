@@ -1,0 +1,36 @@
+---
+title: "FINRA Off-Exchange Short Volume"
+description: "Daily off-exchange short volume ratio aggregated across all FINRA venues, standardized via 20-day rolling z-score."
+sidebar:
+  label: "finra_short"
+---
+
+- **Glossary Key**: `finra_short`
+- **Domain**: `finra`
+- **Layer Stage**: `local`
+
+## Definition
+
+Daily off-exchange short volume ratio aggregated across all FINRA venues, standardized via 20-day rolling z-score.
+
+## Formula & Specification
+
+```text
+ShortRatio = Σ(ShortVol) / Σ(TotalVol) · z_20d = zscore(ShortRatio, 20d)
+```
+
+## Analytical Foundation
+
+Market-making mechanics create a structural ~35–45% baseline off-exchange short ratio; standardizing via a 20-day ticker-specific z-score isolates abnormal institutional hedging or distribution.
+
+## Market Impact
+
+Persistent elevated z-scores flag aggressive hedging/distribution; depressed z-scores on strength signal clean accumulation.
+
+## References
+
+- FINRA Reg SHO Daily Short Sale Volume Files Specification
+
+---
+
+[← Back to Glossary Index](/en/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

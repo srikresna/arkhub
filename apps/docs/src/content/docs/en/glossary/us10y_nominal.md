@@ -1,0 +1,37 @@
+---
+title: "US 10Y Nominal Treasury Yield (FRED:DGS10)"
+description: "Daily 10-year US Constant Maturity Treasury nominal yield published by the US Treasury / Federal Reserve H.15 and ingested via FRED:DGS10."
+sidebar:
+  label: "us10y_nominal"
+---
+
+- **Glossary Key**: `us10y_nominal`
+- **Domain**: `macro`
+- **Layer Stage**: `raw`
+
+## Definition
+
+Daily 10-year US Constant Maturity Treasury nominal yield published by the US Treasury / Federal Reserve H.15 and ingested via FRED:DGS10.
+
+## Formula & Specification
+
+```text
+DGS10 = Expected_Short_Rate_10Y + ACMTP10 ≈ DFII10 + T10YIE
+```
+
+## Analytical Foundation
+
+The 10Y Treasury anchors US 30-year mortgages, corporate bond pricing, and global DCF equity discount rates. Importantly, this terminal never relies solely on 10Y: Pillar A tracks 2Y repricing and 10Y−3M slope, Pillar B decomposes 10Y into TIPS real yield and ACM term premium, and the full 1.5M–30Y curve is exposed across panels.
+
+## Market Impact
+
+Rapid DGS10 spikes (> +30 bp over weeks) compress equity multiples and lift USD; orderly declines amid stable growth support equities and gold.
+
+## References
+
+- Federal Reserve Statistical Release H.15 — Selected Interest Rates
+- US Department of the Treasury Daily Par Yield Curve Methodology
+
+---
+
+[← Back to Glossary Index](/en/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)

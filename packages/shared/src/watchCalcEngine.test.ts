@@ -1,0 +1,426 @@
+import { describe, it } from "node:test"
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import { dirname, join } from "node:path"
+import {
+  DAILY_1_5D_PARAMS,
+  MACRO_CYCLE_60D_PARAMS,
+  RESET_TO_DEFAULT,
+  WATCH_PRESETS,
+  countModifiedParams,
+  getPresetParams,
+  hasParamsInQuery,
+  isModifiedFromDefault,
+  normalizePillarWeights,
+  parseParamsFromQuery,
+  serializeParamsToQuery
+} from "./watchPresets.ts"
+import {
+  annualize3m,
+  computeExactShapleyFromMatrix,
+  computeLiveExactShapleyR2,
+  computeNetLiquidityMillions,
+  deltaOverWindow,
+  pctChangeOverWindow,
+  percentileRank,
+  populationZScore,
+  rebaseBase100,
+  recomputeAssetImpact,
+  recomputeMacroPillars,
+  rollingBands,
+  rollingCorrelation
+} from "./watchCalcEngine.ts"
+import type { CanonicalAssetInput, SeriesMap, SeriesPoint } from "./watchCalcEngine.ts"
+
+function makeDates(count: number, startYear = 2020, stepDays = 1): string[] {
+  const out: string[] = []
+  const base = Date.UTC(startYear, 0, 1)
+  for (let i = 0; i < count; i += 1) {
+    const dt = new Date(base + i * stepDays * 86_400_000)
+    out.push(dt.toISOString().slice(0, 10))
+  }
+  return out
+}
+
+function makeDailySeries(count: number, fn: (i: number) => number, startYear = 2019): SeriesPoint[] {
+  const dates = makeDates(count, startYear, 1)
+  return dates.map((d, i) => [d, fn(i)] as const)
+}
+
+function makeWeeklySeries(count: number, fn: (i: number) => number, startYear = 2012): SeriesPoint[] {
+  const dates = makeDates(count, startYear, 7)
+  return dates.map((d, i) => [d, fn(i)] as const)
+}
+
+function makeMonthlySeries(count: number, fn: (i: number) => number, startYear = 2014): SeriesPoint[] {
+  const out: SeriesPoint[] = []
+  let y = startYear
+  let m = 1
+  for (let i = 0; i < count; i += 1) {
+    const ts = `${y}-${String(m).padStart(2, "0")}-01`
+    out.push([ts, fn(i)] as const)
+    m += 1
+    if (m > 12) {
+      m = 1
+      y += 1
+    }
+  }
+  return out
+}
+
+function buildFullMacroSeriesMap(): SeriesMap {
+  return {
+    "FRED:DFF": makeDailySeries(1400, (i) => 2.5 + Math.sin(i * 0.01) * 1.5 + i * 0.001),
+    "FRED:DGS2": makeDailySeries(1400, (i) => 2.8 + Math.cos(i * 0.015) * 1.2 + i * 0.0008),
+    "FRED:T10Y3M": makeDailySeries(1400, (i) => 0.4 + Math.sin(i * 0.02) * 0.9),
+    "CLEVE:EXPINF_1Y": makeMonthlySeries(100, (i) => 2.2 + Math.sin(i * 0.1) * 0.4),
+    "NYFED:HLW_RSTAR": makeMonthlySeries(100, () => 0.8),
+    "FRED:DFII10": makeDailySeries(1400, (i) => 1.5 + Math.sin(i * 0.012) * 0.7 + i * 0.0002),
+    "NYFED:ACMTP10": makeDailySeries(1400, (i) => 0.2 + Math.cos(i * 0.018) * 0.4),
+    "FRED:PCEPILFE": makeMonthlySeries(90, (i) => 100 * Math.pow(1.0022, i)),
+    "NYFED:MCT": makeMonthlySeries(90, (i) => 2.4 + Math.sin(i * 0.15) * 0.5),
+    "FRED:DALLAS_TRIM_12M": makeMonthlySeries(90, (i) => 2.5 + Math.cos(i * 0.12) * 0.4),
+    "FRED:CPIAUCSL": makeMonthlySeries(90, (i) => 250 * Math.pow(1.0025, i)),
+    "FRED:CFNAIMA3": makeMonthlySeries(90, (i) => 0.1 + Math.sin(i * 0.2) * 0.35),
+    "FRED:SAHMREALTIME": makeMonthlySeries(90, (i) => 0.15 + Math.abs(Math.sin(i * 0.1)) * 0.15),
+    "FRED:ICSA": makeWeeklySeries(300, (i) => 220000 + Math.sin(i * 0.1) * 18000),
+    "FRED:CCSA": makeWeeklySeries(300, (i) => 1800000 + Math.cos(i * 0.1) * 120000),
+    "FRED:GDPNOW": makeWeeklySeries(50, () => 2.4),
+    "FRED:WALCL": makeWeeklySeries(320, (i) => 7000000 + Math.sin(i * 0.05) * 400000),
+    "FISCAL:TGA_DAILY": makeDailySeries(1400, (i) => 600000 + Math.cos(i * 0.02) * 80000),
+    "FRED:RRPONTSYD": makeDailySeries(1400, (i) => 250 + Math.sin(i * 0.015) * 100),
+    "FRED:WRESBAL": makeWeeklySeries(320, (i) => 3200000 + Math.cos(i * 0.06) * 200000),
+    "FRED:ANFCI": makeWeeklySeries(560, (i) => -0.3 + Math.sin(i * 0.04) * 0.4),
+    "EODHD:CMDI": makeWeeklySeries(560, (i) => 0.25 + Math.cos(i * 0.04) * 0.15),
+    "FRED:VIXCLS": makeDailySeries(1400, (i) => 18 + Math.sin(i * 0.03) * 4),
+    "FRED:VXVCLS": makeDailySeries(1400, (i) => 20 + Math.cos(i * 0.025) * 3),
+    "FRED:BAMLH0A0HYM2": makeDailySeries(900, (i) => 3.5 + Math.sin(i * 0.02) * 0.6)
+  }
+}
+
+describe("watchPresets", () => {
+  it("exposes all 4 presets with swing_20d_default matching calibrated baseline", () => {
+    assert.equal(Object.keys(WATCH_PRESETS).length, 4)
+    assert.equal(RESET_TO_DEFAULT.presetId, "swing_20d_default")
+    assert.equal(RESET_TO_DEFAULT.deltaLookbackDays, 20)
+    assert.equal(RESET_TO_DEFAULT.zBaselineDays, 1260)
+    assert.equal(RESET_TO_DEFAULT.shapleyWindowDays, 90)
+    assert.equal(RESET_TO_DEFAULT.shapleyHalfLifeDays, 18)
+    assert.equal(RESET_TO_DEFAULT.verdictBand, 20)
+    assert.equal(RESET_TO_DEFAULT.riskGatesEnabled, true)
+    assert.equal(isModifiedFromDefault(RESET_TO_DEFAULT), false)
+    assert.equal(countModifiedParams(RESET_TO_DEFAULT), 0)
+  })
+
+  it("tracks modified parameters across presets and custom edits", () => {
+    assert.equal(isModifiedFromDefault(DAILY_1_5D_PARAMS), true)
+    assert.equal(countModifiedParams(DAILY_1_5D_PARAMS), 4)
+    assert.equal(isModifiedFromDefault(MACRO_CYCLE_60D_PARAMS), true)
+    assert.ok(countModifiedParams(MACRO_CYCLE_60D_PARAMS) >= 9)
+
+    const custom = {
+      ...getPresetParams("custom"),
+      deltaLookbackDays: 45,
+      riskGatesEnabled: false,
+      driverWeightOverrides: { real_yield: 28 },
+      disabledDrivers: ["cnn_fg"]
+    }
+    assert.equal(isModifiedFromDefault(custom), true)
+    assert.equal(countModifiedParams(custom), 4)
+  })
+
+  it("round-trips query string serialization and parsing cleanly", () => {
+    assert.equal(serializeParamsToQuery(RESET_TO_DEFAULT), "")
+    assert.equal(hasParamsInQuery(""), false)
+
+    const custom = {
+      ...getPresetParams("custom"),
+      deltaLookbackDays: 60,
+      zBaselineDays: 756,
+      shapleyWindowDays: 120,
+      shapleyHalfLifeDays: 30,
+      verdictBand: 25,
+      riskGatesEnabled: false,
+      pillarWeights: normalizePillarWeights({ A: 10, B: 10, C: 25, D: 25, E: 20, F: 10 }),
+      disabledDrivers: ["news_sentiment", "finra_short"],
+      driverWeightOverrides: { real_yield: 26, broad_usd: 22 }
+    }
+    const qs = serializeParamsToQuery(custom)
+    assert.ok(qs.includes("preset=custom"))
+    assert.ok(qs.includes("rg=0"))
+    assert.equal(hasParamsInQuery(`?${qs}`), true)
+
+    const parsed = parseParamsFromQuery(`?${qs}`)
+    assert.equal(parsed.presetId, "custom")
+    assert.equal(parsed.deltaLookbackDays, 60)
+    assert.equal(parsed.zBaselineDays, 756)
+    assert.equal(parsed.shapleyWindowDays, 120)
+    assert.equal(parsed.shapleyHalfLifeDays, 30)
+    assert.equal(parsed.verdictBand, 25)
+    assert.equal(parsed.riskGatesEnabled, false)
+    assert.deepEqual(parsed.disabledDrivers, ["finra_short", "news_sentiment"])
+    assert.deepEqual(parsed.driverWeightOverrides, { broad_usd: 22, real_yield: 26 })
+    assert.ok(Math.abs(parsed.pillarWeights.C - 0.25) < 0.01)
+  })
+})
+
+describe("core math parity with transforms/core.py", () => {
+  it("matches Python zscore, percentile_rank, momentum, and annualize_3m", () => {
+    const vals = Array.from({ length: 60 }, (_, i) => 100.0 + i * 0.5 + Math.sin(i * 0.3) * 2.0)
+    const z50 = populationZScore(vals, 50)
+    const p50 = percentileRank(vals, 50)
+    const m20 = deltaOverWindow(vals, 20)
+    const a3m = annualize3m(0.002, 0.003, 0.004)
+
+    assert.ok(z50 !== null && Math.abs(z50 - 1.433476661132583) < 1e-9)
+    assert.equal(p50, 100.0)
+    assert.ok(m20 !== null && Math.abs(m20 - 9.69880226825569) < 1e-9)
+    assert.ok(Math.abs(a3m - 0.03659585866124759) < 1e-12)
+  })
+
+  it("enforces 0.8 * window min-obs guard and zero-variance guard", () => {
+    const shortArr = Array.from({ length: 39 }, (_, i) => i + 1)
+    assert.equal(populationZScore(shortArr, 50), null)
+    assert.equal(percentileRank(shortArr, 50), null)
+    const flatArr = Array.from({ length: 50 }, () => 42.0)
+    assert.equal(populationZScore(flatArr, 50), null)
+    const pct = pctChangeOverWindow([100, 110, 121], 2)
+    assert.ok(pct !== null && Math.abs(pct - 21.0) < 1e-12)
+    assert.equal(computeNetLiquidityMillions(7_000_000, 600_000, 200), 6_200_000)
+  })
+
+  it("computes rollingBands, rebaseBase100, and rollingCorrelation accurately", () => {
+    const ptsA = makeDailySeries(80, (i) => 100 + i * 0.8 + Math.sin(i * 0.2) * 3)
+    const ptsB = makeDailySeries(80, (i) => 50 + i * 0.4 + Math.sin(i * 0.2) * 1.5)
+    const bands = rollingBands(ptsA, 20, 0.8)
+    assert.equal(bands.length, 80)
+    assert.equal(bands[5]!.p20, null)
+    assert.ok(bands[79]!.p20 !== null && bands[79]!.p80 !== null)
+    assert.ok(bands[79]!.p20! <= bands[79]!.p50! && bands[79]!.p50! <= bands[79]!.p80!)
+    assert.ok(bands[79]!.lower1Sigma! < bands[79]!.upper1Sigma!)
+
+    const rebased = rebaseBase100(ptsA)
+    assert.equal(rebased.length, 80)
+    assert.equal(rebased[0]![1], 100)
+
+    const corr = rollingCorrelation(ptsA, ptsB, 30)
+    assert.equal(corr.length, 51)
+    assert.ok(corr[corr.length - 1]![1] > 0.99)
+  })
+})
+
+describe("recomputeMacroPillars and recomputeAssetImpact", () => {
+  it("recomputes pillars A..F, Dalio quadrant, and ghostBaseline under presets", () => {
+    const sMap = buildFullMacroSeriesMap()
+    const baseRes = recomputeMacroPillars(sMap, RESET_TO_DEFAULT)
+    assert.equal(baseRes.isModified, false)
+    assert.equal(baseRes.deltaFromBaseline, 0)
+    assert.ok(baseRes.pillars.A.z !== null)
+    assert.ok(baseRes.pillars.B.z !== null)
+    assert.ok(baseRes.pillars.C.z !== null)
+    assert.ok(baseRes.pillars.D.z !== null)
+    assert.ok(baseRes.pillars.E.z !== null)
+    assert.ok(baseRes.pillars.F.z !== null)
+    assert.ok(baseRes.regimeScore >= -2 && baseRes.regimeScore <= 2)
+    assert.ok(baseRes.quadrant.length > 0)
+
+    const macroCycleRes = recomputeMacroPillars(sMap, MACRO_CYCLE_60D_PARAMS)
+    assert.equal(macroCycleRes.isModified, true)
+    assert.equal(macroCycleRes.ghostBaseline.regimeScore, baseRes.regimeScore)
+    assert.equal(macroCycleRes.ghostBaseline.quadrant, baseRes.quadrant)
+  })
+
+  it("preserves baseline score/verdict on swing_20d_default and flags riskGateOverridden when loosened", () => {
+    const btcAsset: CanonicalAssetInput = {
+      symbol: "BTCUSD",
+      name: "Bitcoin",
+      group: "CRYPTO",
+      score: 12,
+      verdict: "MIXED",
+      drivers: [
+        {
+          id: "broad_usd",
+          domain: "MACRO",
+          label: "Fed Broad Dollar",
+          reading: "122.0 (-1.0%/20d)",
+          impact: 1,
+          weight: 18,
+          reason_id: "USD lemah.",
+          reason_en: "USD weak."
+        },
+        {
+          id: "fed_ebp",
+          domain: "MACRO",
+          label: "Fed EBP Tail Guard",
+          reading: "+0.65 pp · TAIL GUARD",
+          impact: -1,
+          weight: 12,
+          reason_id: "Stres kredit aktif.",
+          reason_en: "Credit stress active."
+        },
+        {
+          id: "etf_flow",
+          domain: "FLOW",
+          label: "Spot ETF 5D Net Flow",
+          reading: "+120.0M USD",
+          impact: 1,
+          weight: 16,
+          reason_id: "Arus masuk ETF.",
+          reason_en: "ETF inflows."
+        }
+      ],
+      fast_daily_bias: {
+        horizon: "1-5D",
+        score: 45,
+        verdict: "BULLISH_1_5D",
+        active_signals: 2,
+        drivers: [
+          {
+            id: "dxy_daily_5d",
+            label: "Daily DXY 5D",
+            value: "-0.8%",
+            impact: 1,
+            weight: 18,
+            note_id: "USD turun.",
+            note_en: "USD down."
+          },
+          {
+            id: "spot_etf_5d",
+            label: "Spot ETF 5D",
+            value: "+$180M",
+            impact: 1,
+            weight: 14,
+            note_id: "Inflow kuat.",
+            note_en: "Strong inflow."
+          }
+        ]
+      },
+      crypto_risk_context: {
+        veto_active: true,
+        veto_reasons: ["PILLAR_F_STRESS"],
+        posture: "DEFENSIVE_VETO"
+      }
+    }
+
+    const defaultRes = recomputeAssetImpact(btcAsset, {}, RESET_TO_DEFAULT)
+    assert.equal(defaultRes.baselineScore, 12)
+    assert.equal(defaultRes.baselineVerdict, "MIXED")
+    assert.equal(defaultRes.riskGateOverridden, false)
+    assert.equal(defaultRes.baselineRiskGateActive, true)
+
+    const dailyRes = recomputeAssetImpact(btcAsset, {}, DAILY_1_5D_PARAMS)
+    assert.equal(dailyRes.presetId, "daily_1_5d")
+    assert.equal(dailyRes.score, 100)
+    assert.equal(dailyRes.verdict, "TAILWIND")
+    assert.equal(dailyRes.baselineScore, 12)
+
+    const loosened = recomputeAssetImpact(btcAsset, {}, {
+      ...getPresetParams("custom"),
+      riskGatesEnabled: false
+    })
+    assert.equal(loosened.riskGateOverridden, true)
+    assert.ok(loosened.overriddenGates.includes("CRYPTO_VETO:PILLAR_F_STRESS"))
+    assert.ok(loosened.overriddenGates.includes("EBP_TAIL_RISK_GUARD"))
+    assert.equal(loosened.score, 100)
+    assert.equal(loosened.verdict, "TAILWIND")
+    assert.equal(loosened.baselineScore, 12)
+    assert.equal(loosened.baselineVerdict, "MIXED")
+  })
+})
+
+describe("Exact Shapley R² parity and invariants", () => {
+  it("matches Python daily_drivers.py exact Shapley R² and EWMA betas", () => {
+    const n = 40
+    const f1 = Array.from({ length: n }, (_, i) => Math.sin(i * 0.4))
+    const f2 = Array.from({ length: n }, (_, i) => Math.cos(i * 0.25))
+    const f3 = Array.from({ length: n }, (_, i) => ((i % 7) - 3) * 0.3)
+    const y = Array.from(
+      { length: n },
+      (_, i) => 0.65 * f1[i]! - 0.35 * f2[i]! + 0.15 * f3[i]! + Math.sin(i * 1.7) * 0.1
+    )
+    const xRows = Array.from({ length: n }, (_, i) => [f1[i]!, f2[i]!, f3[i]!] as const)
+
+    const res = computeExactShapleyFromMatrix(
+      y,
+      xRows,
+      ["dxy_daily", "real_yield_10y", "hy_oas"],
+      18
+    )
+    assert.ok(res !== null)
+    assert.ok(Math.abs(res.totalR2 - 0.9866) <= 0.0005)
+    assert.equal(res.factors.length, 3)
+
+    const byId = Object.fromEntries(res.factors.map((f) => [f.id, f]))
+    assert.ok(Math.abs(byId.dxy_daily!.shapleyR2 - 0.6602) <= 0.0005)
+    assert.ok(Math.abs(byId.dxy_daily!.ewmaBeta - 0.768) <= 0.002)
+    assert.ok(Math.abs(byId.dxy_daily!.ewmaCorr - 0.879) <= 0.002)
+    assert.ok(Math.abs(byId.real_yield_10y!.shapleyR2 - 0.2964) <= 0.0005)
+    assert.ok(Math.abs(byId.real_yield_10y!.ewmaBeta - -0.44) <= 0.002)
+    assert.ok(Math.abs(byId.hy_oas!.shapleyR2 - 0.0301) <= 0.0005)
+
+    let shareSum = 0
+    for (const f of res.factors) {
+      assert.ok(f.shapleyR2 >= 0)
+      assert.ok(f.sharePct >= 0)
+      shareSum += f.sharePct
+    }
+    assert.ok(Math.abs(shareSum - 100.0) < 1e-6)
+  })
+
+  it("computes live Shapley R² from series points with own-vol exclusion and k<=7 cap", () => {
+    const dates = makeDates(110, 2025, 1)
+    const dxyPts: SeriesPoint[] = dates.map((d, i) => [d, 100 * Math.exp(Math.sin(i * 0.2) * 0.02)] as const)
+    const ryPts: SeriesPoint[] = dates.map((d, i) => [d, 1.8 + Math.cos(i * 0.15) * 0.2] as const)
+    const vixPts: SeriesPoint[] = dates.map((d, i) => [d, 17 + Math.sin(i * 0.3) * 2.5] as const)
+    const hyPts: SeriesPoint[] = dates.map((d, i) => [d, 3.4 + Math.cos(i * 0.18) * 0.25] as const)
+    const targetPts: SeriesPoint[] = dates.map((d, i) => {
+      const p = 5000 * Math.exp(-0.015 * Math.sin(i * 0.2) - 0.02 * Math.cos(i * 0.15) + 0.001 * i)
+      return [d, p] as const
+    })
+
+    const res = computeLiveExactShapleyR2(
+      targetPts,
+      {
+        dxy_daily: dxyPts,
+        real_yield_10y: ryPts,
+        vix_vol: vixPts,
+        hy_oas: hyPts
+      },
+      90,
+      18,
+      { symbol: "ES1" }
+    )
+    assert.ok(res !== null)
+    assert.deepEqual(res.excludedOwnVol, ["vix_vol"])
+    assert.equal(res.factors.some((f) => f.id === "vix_vol"), false)
+    const shareSum = res.factors.reduce((acc, f) => acc + f.sharePct, 0)
+    assert.ok(Math.abs(shareSum - 100.0) < 1e-6)
+    for (const f of res.factors) {
+      assert.ok(f.shapleyR2 >= 0)
+    }
+  })
+})
+
+describe("zero code comments compliance", () => {
+  it("contains zero line or block comments in watchPresets, watchCalcEngine, and watchVerdicts", () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const files = [
+      "watchPresets.ts",
+      "watchCalcEngine.ts",
+      "watchVerdicts.ts",
+      "watchCalcEngine.test.ts",
+      "watchVerdicts.test.ts"
+    ]
+    const commentRegex = /(^|[^:"'`])\/\/|\/\*|\*\//m
+    for (const fname of files) {
+      const text = readFileSync(join(here, fname), "utf8")
+      const withoutStrings = text.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, "")
+      assert.equal(
+        commentRegex.test(withoutStrings),
+        false,
+        `Found forbidden comment token in ${fname}`
+      )
+    }
+  })
+})

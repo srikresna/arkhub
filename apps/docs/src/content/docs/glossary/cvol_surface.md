@@ -1,0 +1,36 @@
+---
+title: "CME CVOL Surface (ATM Vol · Skew · UpVar/DnVar · Convexity)"
+description: "Indeks volatilitas tersirat 30-hari resmi CME Group pada opsi futures Treasury, Logam, Energi, dan FX yang memecah total varians menjadi sisi atas (UpVar), sisi bawah (DnVar), kemiringan (Skew), dan kelengkungan ekor (Convexity)."
+sidebar:
+  label: "cvol_surface"
+---
+
+- **Kunci Glosarium**: `cvol_surface`
+- **Domain**: `futures_flow`
+- **Tahap Lapis**: `local`
+
+## Definisi
+
+Indeks volatilitas tersirat 30-hari resmi CME Group pada opsi futures Treasury, Logam, Energi, dan FX yang memecah total varians menjadi sisi atas (UpVar), sisi bawah (DnVar), kemiringan (Skew), dan kelengkungan ekor (Convexity).
+
+## Formula & Spesifikasi
+
+```text
+Skew = UpVar − DnVar · Convexity = CVOL / ATM (>1.0 = premi ekor gemuk / fat tails)
+```
+
+## Landasan Analitik
+
+Berbeda dari VIX yang hanya menangkap ekuitas S&P 500, metodologi model-free variance CME CVOL mengukur harga asuransi volatilitas langsung pada kontrak futures komoditas, FX, dan obligasi pemerintah AS. Skew positif (UpVar > DnVar) menandakan pelaku pasar membayar premi lebih mahal untuk opsi Call (risiko lonjakan naik, khas emas & minyak saat krisis geopolitik), sedangkan Skew negatif menandakan permintaan proteksi Put sisi bawah.
+
+## Dampak Pasar
+
+Call skew kuat pada GCVL/CLVL mengonfirmasi permintaan lindung nilai kenaikan harga; lonjakan Convexity dan TYVL/USVL menandakan stres volatilitas obligasi yang merembet ke seluruh aset.
+
+## Referensi
+
+- CME Group Volatility Index (CVOL) Whitepaper & Methodology
+
+---
+
+[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)

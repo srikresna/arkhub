@@ -1,5 +1,20 @@
 import { describe, expect, test } from "bun:test"
-import { getWatchResearch, roundPrice } from "./watchRead"
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
+import {
+  assembleWatchCatalog,
+  buildFinraDailyRollup,
+  computeSeriesRangeStart,
+  getWatchCatalog,
+  getWatchFlowDomain,
+  getWatchResearch,
+  getWatchSeriesBatch,
+  nextIsoDate,
+  normalizeSeriesRange,
+  parseBatchSeriesIds,
+  parseIsoDateParam,
+  roundPrice
+} from "./watchRead"
 import { getWatchGlossaryList, WATCH_GLOSSARY } from "@phark/shared"
 import {
   buildMasterMacroConclusion,
@@ -102,5 +117,174 @@ describe("macro pillar synthesis alignment", () => {
     ])
     expect(masterRiskOff.badgeId).toContain("RISK-OFF")
     expect(masterRiskOff.badgeId).not.toContain("NETRAL")
+  })
+})
+
+describe("rich watch API helpers", () => {
+  test("parses and deduplicates batch series IDs", () => {
+    expect(parseBatchSeriesIds("PRICE:XAUUSD, FRED%3ADFII10, PRICE:XAUUSD, , BREADTH:PCT_ADVANCING")).toEqual([
+      "PRICE:XAUUSD",
+      "FRED:DFII10",
+      "BREADTH:PCT_ADVANCING"
+    ])
+    expect(parseBatchSeriesIds("")).toEqual([])
+    expect(parseBatchSeriesIds(undefined)).toEqual([])
+  })
+
+  test("normalizes series ranges and computes UTC cutoff dates", () => {
+    expect(normalizeSeriesRange(undefined)).toBe("1Y")
+    expect(normalizeSeriesRange("max")).toBe("MAX")
+    expect(normalizeSeriesRange("5y")).toBe("5Y")
+    expect(normalizeSeriesRange("2Y")).toBeNull()
+
+    const ref = new Date("2026-12-03T10:00:00Z")
+    expect(computeSeriesRangeStart("1M", ref)).toBe("2026-11-03")
+    expect(computeSeriesRangeStart("3M", ref)).toBe("2026-09-03")
+    expect(computeSeriesRangeStart("1Y", ref)).toBe("2025-12-03")
+    expect(computeSeriesRangeStart("5Y", ref)).toBe("2021-12-03")
+    expect(computeSeriesRangeStart("MAX", ref)).toBeNull()
+  })
+
+  test("validates ISO date params and computes exclusive upper bound date", () => {
+    expect(parseIsoDateParam("2026-11-30")).toBe("2026-11-30")
+    expect(parseIsoDateParam("2026-02-30")).toBeNull()
+    expect(parseIsoDateParam("2026/11/30")).toBeNull()
+    expect(nextIsoDate("2026-11-30")).toBe("2026-12-01")
+    expect(nextIsoDate("2026-12-31")).toBe("2027-01-01")
+  })
+
+  test("aggregates multi-venue FINRA short volume weighted by total volume per trade date", () => {
+    const rollup = buildFinraDailyRollup([
+      {
+        recordTs: "2026-11-28",
+        subKey: "FNQC",
+        payloadJson: { short_volume: 2000000, short_exempt_volume: 20000, total_volume: 2000000 }
+      },
+      {
+        recordTs: "2026-11-28",
+        subKey: "CNMS",
+        payloadJson: { short_volume: 1000000, short_exempt_volume: 10000, total_volume: 3000000 }
+      },
+      {
+        recordTs: "2026-11-27",
+        subKey: "CNMS",
+        payloadJson: { short_volume: 400000, short_exempt_volume: 5000, total_volume: 1000000 }
+      }
+    ])
+
+    expect(rollup.length).toBe(2)
+    expect(rollup[0]?.tradeDate).toBe("2026-11-27")
+    expect(rollup[0]?.shortRatio).toBe(0.4)
+    expect(rollup[1]?.tradeDate).toBe("2026-11-28")
+    expect(rollup[1]?.shortVolume).toBe(3000000)
+    expect(rollup[1]?.totalVolume).toBe(5000000)
+    expect(rollup[1]?.shortRatio).toBe(0.6)
+    expect(rollup[1]?.shortExemptRatio).toBe(0.006)
+    expect(rollup[1]?.venueCount).toBe(2)
+    expect(rollup[1]?.venues).toEqual(["CNMS", "FNQC"])
+  })
+
+  test("assembles structured Data Catalog with groups, domains, and assets", () => {
+    const now = new Date("2026-12-03T10:00:00Z")
+    const catalog = assembleWatchCatalog({
+      asOfUtc: "2026-12-03T10:00:00Z",
+      metaRows: [
+        {
+          seriesId: "PRICE:XAUUSD",
+          name: "Gold Spot EOD",
+          block: "PRICE",
+          tier: 0,
+          unit: "price",
+          valueFormat: "{:.2f}",
+          freq: "D",
+          primarySource: "FMP",
+          expectedStart: "2015-01-01",
+          metaJson: { active: 1 },
+          updatedAt: now
+        },
+        {
+          seriesId: "FRED:DFII10",
+          name: "10Y TIPS Real Yield",
+          block: "B",
+          tier: 1,
+          unit: "%",
+          valueFormat: "{:.2f}%",
+          freq: "D",
+          primarySource: "FRED",
+          expectedStart: "2003-01-02",
+          metaJson: { active: 1, latest_ts: "2026-12-01", latest_value: 2.05, obs_count: 100 },
+          updatedAt: now
+        },
+        {
+          seriesId: "BREADTH:PCT_ADVANCING",
+          name: "S&P 500 Advancing Constituents (%)",
+          block: "BREADTH",
+          tier: 1,
+          unit: "%",
+          valueFormat: "{:.1f}%",
+          freq: "D",
+          primarySource: "FMP",
+          expectedStart: "2025-01-01",
+          metaJson: { active: 1 },
+          updatedAt: now
+        }
+      ],
+      latestBySeries: new Map([
+        [
+          "PRICE:XAUUSD",
+          { latestTs: "2026-12-02", latestValue: 3120.5, obsCount: 2800, firstTs: "2015-01-02" }
+        ],
+        [
+          "BREADTH:PCT_ADVANCING",
+          { latestTs: "2026-12-02", latestValue: 64.2, obsCount: 220, firstTs: "2025-01-02" }
+        ]
+      ]),
+      impactPayload: {
+        assets: [
+          {
+            symbol: "XAUUSD",
+            name: "Gold Spot",
+            group: "METALS",
+            score: 0.42,
+            verdict: "TAILWIND",
+            price_eod: { close: 3120.5, chg_1d_pct: 0.8, chg_20d_pct: 4.1, as_of: "2026-12-02" }
+          }
+        ]
+      },
+      domainStats: [
+        { domain: "finra", rowCount: 1200, entityCount: 40, latestTs: "2026-12-02" },
+        { domain: "cot", rowCount: 4500, entityCount: 15, latestTs: "2026-11-26" }
+      ],
+      syncStates: []
+    })
+
+    expect(catalog.totalSeries).toBe(3)
+    expect(catalog.totalWithData).toBe(3)
+    expect(catalog.totalAssets).toBe(1)
+    expect(catalog.totalDomains).toBe(2)
+    expect(catalog.groups.map((g) => g.block)).toEqual(["B", "PRICE", "BREADTH"])
+    expect(catalog.groups[0]?.items[0]?.latestValue).toBe(2.05)
+    expect(catalog.groups[1]?.items[0]?.latestValue).toBe(3120.5)
+    expect(catalog.domains.map((d) => d.domain)).toEqual(["cot", "finra"])
+    expect(catalog.assets[0]?.priceSeriesId).toBe("PRICE:XAUUSD")
+
+    expect(getWatchSeriesBatch(["PRICE:XAUUSD"])).toBeDefined()
+    expect(getWatchCatalog()).toBeDefined()
+    expect(getWatchFlowDomain("finra", "NVDA", 100, { from: "2026-11-01", to: "2026-12-01" })).toBeDefined()
+  })
+
+  test("edited API watch files contain zero code comments", () => {
+    const files = [
+      resolve(import.meta.dir, "watchRead.ts"),
+      resolve(import.meta.dir, "../routes/watch.ts"),
+      resolve(import.meta.dir, "watchRead.test.ts")
+    ]
+    const blockCommentRe = /\/\*[\s\S]*?\*\//
+    const lineCommentRe = /(^|[^:"'\\])\/\/.*$/m
+    for (const file of files) {
+      const content = readFileSync(file, "utf8")
+      expect(blockCommentRe.test(content)).toBe(false)
+      expect(lineCommentRe.test(content)).toBe(false)
+    }
   })
 })

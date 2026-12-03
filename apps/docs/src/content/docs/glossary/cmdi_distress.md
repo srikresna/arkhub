@@ -1,0 +1,36 @@
+---
+title: "NY Fed Corporate Market Distress Index (CMDI)"
+description: "Indeks stres menyeluruh pasar obligasi korporasi AS (skala 0 s.d. 1) yang menggabungkan kondisi pasar primer (penerbitan baru) dan pasar sekunder (spread, likuiditas, dislokasi harga) untuk segmen Market, Investment Grade (IG), dan High Yield (HY)."
+sidebar:
+  label: "cmdi_distress"
+---
+
+- **Kunci Glosarium**: `cmdi_distress`
+- **Domain**: `macro`
+- **Tahap Lapis**: `local`
+
+## Definisi
+
+Indeks stres menyeluruh pasar obligasi korporasi AS (skala 0 s.d. 1) yang menggabungkan kondisi pasar primer (penerbitan baru) dan pasar sekunder (spread, likuiditas, dislokasi harga) untuk segmen Market, Investment Grade (IG), dan High Yield (HY).
+
+## Formula & Spesifikasi
+
+```text
+CMDI ∈ [0, 1] · Pilar F: 35% × −z(EODHD:CMDI, 520w / 10y)
+```
+
+## Landasan Analitik
+
+Berbeda dari HY OAS di FRED yang riwayatnya terpotong 3 tahun, CMDI (Boyarchenko, Crump, Kovner & Shachar, NY Fed Staff Report 957, rev. 2024) tersedia sejak 2005 mencakup krisis GFC 2008 dan COVID 2020. CMDI menangkap kemacetan pasar obligasi primer (perusahaan gagal menerbitkan refinancing) bahkan sebelum spread sekunder meledak, sehingga dijadikan jangkar 35% pada Pilar F.
+
+## Dampak Pasar
+
+CMDI rendah (< 0.25) menunjukkan pipa pembiayaan korporasi lancar; lonjakan menembus 0.40–0.50 menandakan dislokasi kredit sistemik yang memicu fase RISK-OFF lintas aset.
+
+## Referensi
+
+- Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957)
+
+---
+
+[← Kembali ke Indeks Glosarium](/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)

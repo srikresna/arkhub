@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { BookOpen, ChartLineUp, GitBranch, Table as TableIcon } from "@phosphor-icons/react"
+import { ArrowSquareOut, BookOpen, ChartLineUp, GitBranch, Table as TableIcon } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { formatTimestamp } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { BorderBeam } from "@/components/magicui/border-beam"
 
 interface FunnelPanelProps {
   readonly title: string
@@ -17,6 +16,7 @@ interface FunnelPanelProps {
   readonly glossaryKey?: string
   readonly provenanceBlock?: string
   readonly provenanceSeriesId?: string
+  readonly wikiHref?: string
   readonly asOfUtc?: string | null
   readonly headerRight?: ReactNode
   readonly children: ReactNode
@@ -28,25 +28,23 @@ interface FunnelPanelProps {
 export function FunnelPanel({
   title,
   stage,
-  beginnerSummary,
   glossaryKey,
   provenanceBlock,
   provenanceSeriesId,
+  wikiHref,
   asOfUtc,
   headerRight,
   children,
   rawContent,
-  highlightBeam = false,
   className
 }: FunnelPanelProps) {
-  const { uiMode, timezone, locale, openGlossary, openPillarProvenance, openSeriesProvenance } =
+  const { timezone, locale, openGlossary, openPillarProvenance, openSeriesProvenance } =
     useTerminal()
   const [tab, setTab] = useState<"visual" | "raw">("visual")
   const isId = locale === "id"
 
   return (
     <Card className={cn("overflow-hidden", className)}>
-      {highlightBeam && <BorderBeam size={80} duration={9} borderWidth={1} />}
       <CardHeader>
         <div className="flex min-w-0 items-center gap-2">
           <Badge variant="phi">{stage}</Badge>
@@ -58,12 +56,12 @@ export function FunnelPanel({
                   variant="ghost"
                   size="icon-xs"
                   onClick={() => openGlossary(glossaryKey)}
-                  aria-label={isId ? "Pelajari konsep ini dari nol" : "Learn this concept from zero"}
+                  aria-label={isId ? "Pelajari definisi dan rumus" : "Learn definition and formula"}
                 >
                   <BookOpen size={13} />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>{isId ? "Pelajari dari nol" : "Learn from zero"}</TooltipContent>
+              <TooltipContent>{isId ? "Definisi & Rumus" : "Definition & Formula"}</TooltipContent>
             </Tooltip>
           )}
         </div>
@@ -74,11 +72,11 @@ export function FunnelPanel({
               <TabsList className="h-7">
                 <TabsTrigger value="visual" className="h-6 px-2.5 text-[11px]">
                   <ChartLineUp size={12} />
-                  <span>{isId ? "Visual" : "Visual"}</span>
+                  <span>Visual</span>
                 </TabsTrigger>
                 <TabsTrigger value="raw" className="h-6 px-2.5 text-[11px]">
                   <TableIcon size={12} />
-                  <span>{isId ? "Data Asli" : "Raw"}</span>
+                  <span>{isId ? "Tabel" : "Raw"}</span>
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -106,6 +104,21 @@ export function FunnelPanel({
             </Tooltip>
           )}
 
+          {wikiHref && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-xs" asChild>
+                  <a href={wikiHref} target="_blank" rel="noreferrer" aria-label="Research Wiki">
+                    <ArrowSquareOut size={13} />
+                  </a>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {isId ? "Buka metodologi di Research Wiki" : "Open methodology in Research Wiki"}
+              </TooltipContent>
+            </Tooltip>
+          )}
+
           {headerRight}
 
           {asOfUtc && (
@@ -115,12 +128,6 @@ export function FunnelPanel({
           )}
         </div>
       </CardHeader>
-
-      {uiMode === "beginner" && beginnerSummary && (
-        <div className="border-b border-border bg-secondary/70 px-4 py-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
-          {beginnerSummary}
-        </div>
-      )}
 
       <CardContent>{tab === "raw" && rawContent ? rawContent : children}</CardContent>
     </Card>

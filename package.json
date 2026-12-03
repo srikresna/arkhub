@@ -10,6 +10,8 @@
     "dev:api": "bun --filter @phark/api dev",
     "dev:web": "bun --filter @phark/web dev",
     "dev:terminal": "bun --filter @phark/terminal dev",
+    "dev:docs": "bun --filter @phark/docs dev",
+    "docs:sync": "bun --filter @phark/docs docs:sync",
     "dev:bot": "bun --filter @phark/bot dev",
     "build": "bun --filter @phark/shared build && bun --filter @phark/db build && bun --filter @phark/api build && bun --filter @phark/web build && bun --filter @phark/terminal build && bun --filter @phark/bot build",
     "typecheck": "bun --filter '*' typecheck",
