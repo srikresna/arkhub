@@ -56,6 +56,7 @@ import {
   MacroCreditGeoChapter,
   MacroLiquidityFiscalChapter
 } from "./macro/MacroLiquidityRiskChapters"
+import { MacroDailyPulsePanel } from "./macro/MacroDailyPulsePanel"
 import { getSeriesBeginnerGuide } from "@/components/funnel/seriesEducation"
 
 type MacroChapterId = "verdict" | "rates" | "economy" | "liquidity" | "risk" | "registry"
@@ -943,6 +944,21 @@ export function MacroWorkspace() {
                   </Button>
                 </div>
               )}
+
+              <MacroDailyPulsePanel
+                policy={
+                  ((macroQuery.data?.deepBundles as Record<string, unknown> | null | undefined)
+                    ?.daily_policy_pulse as Parameters<typeof MacroDailyPulsePanel>[0]["policy"]) ??
+                  null
+                }
+                liquidity={
+                  ((macroQuery.data?.deepBundles as Record<string, unknown> | null | undefined)
+                    ?.daily_liquidity_pulse as Parameters<typeof MacroDailyPulsePanel>[0]["liquidity"]) ??
+                  null
+                }
+                isId={isId}
+                openGlossary={openGlossary}
+              />
 
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
                 <Card className="p-3 transition-colors hover:border-[var(--accent-phi)]">

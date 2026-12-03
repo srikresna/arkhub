@@ -108,6 +108,46 @@ export interface MetalsRegimeContext {
   readonly hold_note_en: string
 }
 
+export interface ActiveDriverFactor {
+  readonly id: string
+  readonly label: string
+  readonly shapley_r2: number
+  readonly shapley_r2_pct: number
+  readonly share_pct: number
+  readonly ewma_beta: number
+  readonly ewma_corr: number
+  readonly rank: "ACTIVE_DOMINANT" | "SECONDARY" | "DORMANT"
+}
+
+export interface ActiveDriversNow {
+  readonly window_days: number
+  readonly half_life_days: number
+  readonly total_r2: number
+  readonly total_r2_pct: number
+  readonly as_of: string
+  readonly excluded_own_vol: readonly string[]
+  readonly dxy_source: string
+  readonly factors: readonly ActiveDriverFactor[]
+}
+
+export interface FastDailyBiasDriver {
+  readonly id: string
+  readonly label: string
+  readonly value: string
+  readonly impact: -1 | 0 | 1
+  readonly weight: number
+  readonly note_id: string
+  readonly note_en: string
+}
+
+export interface FastDailyBias {
+  readonly horizon: string
+  readonly score: number
+  readonly verdict: "BULLISH_1_5D" | "BEARISH_1_5D" | "NEUTRAL_1_5D"
+  readonly active_signals: number
+  readonly drivers: readonly FastDailyBiasDriver[]
+}
+
 export interface AssetImpactItem {
   readonly symbol: string
   readonly name: string
@@ -130,6 +170,8 @@ export interface AssetImpactItem {
   } | null
   readonly crypto_risk_context?: CryptoRiskContext | null
   readonly metals_regime_context?: MetalsRegimeContext | null
+  readonly active_drivers_now?: ActiveDriversNow | null
+  readonly fast_daily_bias?: FastDailyBias | null
   readonly drivers: readonly AssetImpactDriver[]
 }
 

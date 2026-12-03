@@ -284,6 +284,8 @@ const MACRO_BUNDLE_SERIES: readonly string[] = [
   "NYFED:SOFR_P75",
   "NYFED:SOFR_P99",
   "NYFED:SRF_TOTAL",
+  "OFR:REPO_DVP_RATE",
+  "OFR:REPO_DVP_VOL",
   "FISCAL:DEBT_TOTAL",
   "FRED:A091RC1Q027SBEA",
   "FRED:FYFSGDA188S",
@@ -331,6 +333,7 @@ export function getWatchMacro() {
       "volterm",
       "fedwatch",
       "macro:deep_bundles",
+      "macro:daily_pulse",
       "calendar:upcoming",
       "lineage:pillar:A",
       "lineage:pillar:B",
@@ -450,13 +453,40 @@ export function getWatchMacro() {
         points: pts
       }
     }
+    const baseDeep = (byKey["macro:deep_bundles"]?.payloadJson ?? null) as Record<string, unknown> | null
+    const dailyPulseSnap = byKey["macro:daily_pulse"]
+    const dailyPulsePayload = (dailyPulseSnap?.payloadJson ?? null) as Record<string, unknown> | null
+    const deepSnap = byKey["macro:deep_bundles"]
+    const pulseTs = dailyPulseSnap?.asOfUtc ? new Date(dailyPulseSnap.asOfUtc).getTime() : 0
+    const deepTs = deepSnap?.asOfUtc ? new Date(deepSnap.asOfUtc).getTime() : 0
+    const pulseIsNewer = Boolean(dailyPulseSnap && (!deepSnap || pulseTs >= deepTs))
+    const mergedDeep =
+      baseDeep || dailyPulsePayload
+        ? {
+            ...(baseDeep ?? {}),
+            ...(pulseIsNewer && dailyPulsePayload?.daily_policy_pulse
+              ? { daily_policy_pulse: dailyPulsePayload.daily_policy_pulse }
+              : baseDeep?.daily_policy_pulse
+                ? {}
+                : dailyPulsePayload?.daily_policy_pulse
+                  ? { daily_policy_pulse: dailyPulsePayload.daily_policy_pulse }
+                  : {}),
+            ...(pulseIsNewer && dailyPulsePayload?.daily_liquidity_pulse
+              ? { daily_liquidity_pulse: dailyPulsePayload.daily_liquidity_pulse }
+              : baseDeep?.daily_liquidity_pulse
+                ? {}
+                : dailyPulsePayload?.daily_liquidity_pulse
+                  ? { daily_liquidity_pulse: dailyPulsePayload.daily_liquidity_pulse }
+                  : {})
+          }
+        : null
     return {
       regime: byKey["regime"]?.payloadJson ?? null,
       curve: byKey["curve"]?.payloadJson ?? null,
       liquidity: byKey["liquidity"]?.payloadJson ?? null,
       volterm: byKey["volterm"]?.payloadJson ?? null,
       fedwatch: byKey["fedwatch"]?.payloadJson ?? null,
-      deepBundles: byKey["macro:deep_bundles"]?.payloadJson ?? null,
+      deepBundles: mergedDeep,
       seriesBundles,
       calendar: byKey["calendar:upcoming"]?.payloadJson ?? null,
       pillarLineage,

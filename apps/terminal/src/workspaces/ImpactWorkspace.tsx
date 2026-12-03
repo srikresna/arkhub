@@ -442,6 +442,19 @@ export function ImpactWorkspace() {
                         {item.metals_regime_context?.defensive_long_overlay_active && (
                           <Badge variant="phi">DEFENSIVE LONG</Badge>
                         )}
+                        {item.fast_daily_bias && (
+                          <Badge
+                            variant={
+                              item.fast_daily_bias.verdict === "BULLISH_1_5D"
+                                ? "profit"
+                                : item.fast_daily_bias.verdict === "BEARISH_1_5D"
+                                  ? "loss"
+                                  : "outline"
+                            }
+                          >
+                            1–5D {formatSigned(item.fast_daily_bias.score, 0)}
+                          </Badge>
+                        )}
                       </div>
                       <div className="truncate text-[11px] text-[var(--ink-muted)]">{item.name}</div>
                     </div>
@@ -816,6 +829,161 @@ export function ImpactWorkspace() {
                             ? selectedAsset.metals_regime_context.hold_note_id
                             : selectedAsset.metals_regime_context.hold_note_en}
                         </div>
+                      </div>
+                    )}
+
+                    {(selectedAsset.active_drivers_now || selectedAsset.fast_daily_bias) && (
+                      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                        {selectedAsset.active_drivers_now && (
+                          <div className="space-y-2 rounded-[6px] border border-border bg-secondary/35 p-3 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <div className="font-mono-num text-[11px] font-semibold text-foreground uppercase">
+                                {isId
+                                  ? "Active Macro Drivers Now (D=0 · Exact Shapley R²)"
+                                  : "Active Macro Drivers Now (D=0 · Exact Shapley R²)"}
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Badge variant="phi">
+                                  R² {selectedAsset.active_drivers_now.total_r2_pct.toFixed(1)}%
+                                </Badge>
+                                <Badge variant="outline">
+                                  HL {selectedAsset.active_drivers_now.half_life_days}d
+                                </Badge>
+                                <button
+                                  type="button"
+                                  onClick={() => openGlossary("active_drivers_shapley")}
+                                  className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-muted/60 hover:text-[var(--accent-phi)]"
+                                  aria-label="Glossary Active Drivers Shapley"
+                                >
+                                  <BookOpen size={12} />
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[var(--ink-muted)]">
+                              <span>
+                                {isId
+                                  ? "Diagnostik kontemporer D=0 (bukan proyeksi arah)"
+                                  : "Contemporaneous D=0 attribution (not a forecast)"}
+                              </span>
+                              {selectedAsset.active_drivers_now.excluded_own_vol.length > 0 && (
+                                <Badge variant="secondary" className="text-[9px]">
+                                  Excl: {selectedAsset.active_drivers_now.excluded_own_vol.join(", ")}
+                                </Badge>
+                              )}
+                            </div>
+
+                            <div className="space-y-1.5">
+                              {selectedAsset.active_drivers_now.factors.map((fac) => (
+                                <div
+                                  key={fac.id}
+                                  className="flex items-center justify-between gap-2 rounded-[4px] border border-border/70 bg-card/80 px-2.5 py-1.5"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="truncate font-medium text-foreground">
+                                        {fac.label}
+                                      </span>
+                                      <Badge
+                                        variant={
+                                          fac.rank === "ACTIVE_DOMINANT"
+                                            ? "phi"
+                                            : fac.rank === "SECONDARY"
+                                              ? "secondary"
+                                              : "outline"
+                                        }
+                                        className="text-[9px]"
+                                      >
+                                        {fac.rank === "ACTIVE_DOMINANT"
+                                          ? "DOMINANT"
+                                          : fac.rank === "SECONDARY"
+                                            ? "SECONDARY"
+                                            : "DORMANT"}
+                                      </Badge>
+                                    </div>
+                                  </div>
+                                  <div className="font-mono-num shrink-0 text-right text-[11px]">
+                                    <span className="font-semibold text-foreground">
+                                      {fac.shapley_r2_pct.toFixed(1)}%
+                                    </span>
+                                    <span className="ml-1.5 text-[10px] text-[var(--ink-muted)]">
+                                      β {formatSigned(fac.ewma_beta, 2)}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {selectedAsset.fast_daily_bias && (
+                          <div className="space-y-2 rounded-[6px] border border-border bg-secondary/35 p-3 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <div className="font-mono-num text-[11px] font-semibold text-foreground uppercase">
+                                {isId
+                                  ? "Fast Daily Bias (1–5D · Terpisah dari 20D)"
+                                  : "Fast Daily Bias (1–5D · Separate from 20D)"}
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Badge
+                                  variant={
+                                    selectedAsset.fast_daily_bias.verdict === "BULLISH_1_5D"
+                                      ? "profit"
+                                      : selectedAsset.fast_daily_bias.verdict === "BEARISH_1_5D"
+                                        ? "loss"
+                                        : "warn"
+                                  }
+                                >
+                                  {selectedAsset.fast_daily_bias.verdict} (
+                                  {formatSigned(selectedAsset.fast_daily_bias.score, 0)})
+                                </Badge>
+                                <button
+                                  type="button"
+                                  onClick={() => openGlossary("fast_daily_bias")}
+                                  className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-muted/60 hover:text-[var(--accent-phi)]"
+                                  aria-label="Glossary Fast Daily Bias"
+                                >
+                                  <BookOpen size={12} />
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="text-[10px] text-[var(--ink-muted)]">
+                              {isId
+                                ? "Variabel state persisten/kondisional (JK Shock, FedWatch Δ, DXY 5d, 2Y Spread, SOFR−IORB, ETF, CME, News, BIS 1380)"
+                                : "Persistent/conditional state variables (JK Shock, FedWatch Δ, DXY 5d, 2Y Spread, SOFR−IORB, ETF, CME, News, BIS 1380)"}
+                            </div>
+
+                            <div className="space-y-1.5">
+                              {selectedAsset.fast_daily_bias.drivers.map((drv) => (
+                                <div
+                                  key={drv.id}
+                                  className="flex items-start justify-between gap-2 rounded-[4px] border border-border/70 bg-card/80 px-2.5 py-1.5"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="font-medium text-foreground">{drv.label}</div>
+                                    <div className="text-[10px] text-[var(--ink-muted)]">
+                                      {isId ? drv.note_id : drv.note_en}
+                                    </div>
+                                  </div>
+                                  <div className="shrink-0 text-right">
+                                    <div className="font-mono-num text-[11px] font-semibold text-foreground">
+                                      {drv.value}
+                                    </div>
+                                    <Badge
+                                      variant={
+                                        drv.impact > 0 ? "profit" : drv.impact < 0 ? "loss" : "outline"
+                                      }
+                                      className="mt-0.5 text-[9px]"
+                                    >
+                                      {drv.impact > 0 ? "+1" : drv.impact < 0 ? "−1" : "0"} · w{drv.weight}
+                                    </Badge>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
 

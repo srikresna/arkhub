@@ -905,6 +905,114 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     references: ["Drehmann, Borio & Tsatsaronis (2011, BIS Working Paper No. 355)", "BIS Credit-to-GDP Gaps Official Statistics (WS_CREDIT_GAP)"],
     marketImpactId: "Gap ≥ +10 pp menandakan risiko kerapuhan leverage sistemik jangka panjang; gap negatif menandakan tidak ada overhang gelembung kredit sektor swasta.",
     marketImpactEn: "Gaps above +10 pp flag systemic leverage fragility; negative gaps indicate the absence of private-sector credit bubble overhang."
+  },
+  daily_policy_pulse: {
+    key: "daily_policy_pulse",
+    stage: "main",
+    domain: "macro",
+    titleId: "Lapis 1B — Daily Monetary Policy Pulse",
+    titleEn: "Layer 1B — Daily Monetary Policy Pulse",
+    plainId: "Panel harian yang memantau perubahan ekspektasi suku bunga FOMC dalam 1 hingga 5 hari kerja melalui perubahan FedWatch (Δ1d/Δ5d), ekspektasi yield 2Y murni bebas term premium (DGS2 − ACMTP02), dan selisih kurva front-end 1Y−3M.",
+    plainEn: "Daily telemetry layer tracking 1-to-5 trading day FOMC policy repricing via FedWatch deltas (Δ1d/Δ5d), term-premium-adjusted pure 2Y expectations (DGS2 − ACMTP02), and the 1Y−3M front-end curve slope.",
+    formula: "Pure_2Y = FRED:DGS2 − NYFED:ACMTP02 · FrontEnd = TREASURY:PAR_1Y − PAR_3M · FedWatch Δ1d/Δ5d (bp)",
+    foundationId: "Yield 2Y nominal mengandung dua komponen: ekspektasi rata-rata suku bunga kebijakan The Fed dan term premium (kompensasi risiko durasi). Dengan mengurangkan NY Fed ACM 2Y Term Premium (Adrian, Crump & Moench, 2013) dari FRED:DGS2, kita mengisolasi jalur ekspektasi kebijakan murni yang sejalan dengan Engstrom & Sharpe (2019). Kombinasi dengan perubahan 1 hari dan 5 hari FedWatch serta spread 1Y−3M menangkap kejutan repricing moneter harian sebelum pilar bulanan sempat bergerak.",
+    foundationEn: "Nominal 2Y yields mix expected policy paths with duration risk premia. Subtracting NY Fed ACM 2Y Term Premium (Adrian, Crump & Moench, 2013) from FRED:DGS2 isolates pure policy-rate expectations in line with Engstrom & Sharpe (2019), while FedWatch Δ1d/Δ5d and 1Y−3M spreads detect rapid daily repricing ahead of slower monthly pillars.",
+    references: [
+      "Adrian, Crump & Moench (2013), Journal of Financial Economics 110(1)",
+      "Engstrom & Sharpe (2019), Financial Analysts Journal 75(4)"
+    ],
+    marketImpactId: "Repricing naik (hawkish) pada Pure 2Y dan FedWatch Δ1d/Δ5d menopang DXY & USDJPY serta menekan NQ1, ES1, XAUUSD, dan kripto; repricing turun (dovish) berdampak sebaliknya.",
+    marketImpactEn: "Hawkish repricing in Pure 2Y and FedWatch Δ1d/Δ5d lifts DXY & USDJPY while pressuring equities, gold, and crypto; dovish repricing reverses the effect."
+  },
+  jk_daily_shock: {
+    key: "jk_daily_shock",
+    stage: "local",
+    domain: "macro",
+    titleId: "Klasifikasi Shock Harian Jarociński–Karadi (60D)",
+    titleEn: "Jarociński–Karadi Daily Shock Classification (60D)",
+    plainId: "Klasifikasi sumber kejutan pasar harian ke dalam 6 rezim (MONETARY_HAWKISH, DOVISH_EASING, GROWTH_UP, INFLATION_SUPPLY, RISK_OFF_FLIGHT, QUIET) berdasarkan arah bersama yield 2Y (DGS2), inflasi breakeven 10Y (T10YIE), yield riil 10Y (DFII10), dan indeks saham S&P 500 (ES1) yang distandardisasi pada jendela cepat 60 hari.",
+    plainEn: "Classifies daily macro shocks into 6 regimes (MONETARY_HAWKISH, DOVISH_EASING, GROWTH_UP, INFLATION_SUPPLY, RISK_OFF_FLIGHT, QUIET) using joint co-movement of 2Y yields (DGS2), 10Y breakevens (T10YIE), 10Y real yields (DFII10), and S&P 500 futures (ES1) standardized over a fast 60-day window.",
+    formula: "z_x = (Δx_t − μ_{60d}) / σ_{60d} · DGS2↑ + ES1↓ → MONETARY_HAWKISH (atau INFLATION_SUPPLY bila T10YIE↑ > DFII10↑) · DGS2↑ + ES1↑ → GROWTH_UP",
+    foundationId: "Jarociński & Karadi (2020, AEJ: Macroeconomics) membuktikan bahwa kenaikan yield obligasi tidak selalu bermakna sama: bila yield 2Y naik bersamaan dengan saham turun, sumbernya adalah pengetatan moneter murni atau shock suplai inflasi; bila yield 2Y naik bersamaan dengan saham naik, sumbernya adalah kejutan pertumbuhan ekonomi positif (central bank information shock). Pemisahan tanda ini mencegah kesalahan tafsir terhadap pergerakan suku bunga harian.",
+    foundationEn: "Jarociński & Karadi (2020, AEJ: Macroeconomics) proved that rising yields carry opposite implications depending on equity co-movement: yields up with equities down identifies a pure hawkish policy or inflation-supply shock, whereas yields up with equities up identifies a positive growth/information shock.",
+    references: [
+      "Jarociński & Karadi (2020), 'Deconstructing Monetary Policy Surprises', AEJ: Macroeconomics 12(2)"
+    ],
+    marketImpactId: "MONETARY_HAWKISH menekan ekuitas, emas, dan kripto serta menguatkan USD; GROWTH_UP menopang ekuitas, tembaga, dan energi; INFLATION_SUPPLY menopang emas dan energi; RISK_OFF_FLIGHT menopang emas dan DXY sambil menekan aset siklikal.",
+    marketImpactEn: "MONETARY_HAWKISH pressures equities, gold, and crypto while lifting USD; GROWTH_UP supports equities, copper, and energy; INFLATION_SUPPLY favors gold and energy; RISK_OFF_FLIGHT bids gold and DXY while weighing on cyclicals."
+  },
+  daily_liquidity_pulse: {
+    key: "daily_liquidity_pulse",
+    stage: "main",
+    domain: "macro",
+    titleId: "Lapis 1B — Daily Liquidity Plumbing & Conditional Cash-Drain",
+    titleEn: "Layer 1B — Daily Liquidity Plumbing & Conditional Cash-Drain",
+    plainId: "Termometer harga pendanaan jangka pendek harian (SOFR−IORB beserta Δ1d/Δ5d, dispersi SOFR P99−P1, TGCR−BGCR, fasilitas SRF The Fed, repo bilateral OFR DVP, kegagalan settlement dealer PDFTR-USTET, MOVE, dan EUR/USD xccy basis) dengan status ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, ditambah kalender settlement lelang US Treasury 5 hari kerja yang hanya menyalakan peringatan cash-drain secara kondisional.",
+    plainEn: "Daily short-term funding thermometer (SOFR−IORB level + Δ1d/Δ5d, SOFR P99−P1 dispersion, TGCR−BGCR, Fed SRF take-up, OFR DVP bilateral repo, PDFTR-USTET settlement fails, MOVE, and EUR/USD xccy basis) classifying reserves into ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, paired with a conditional 5-business-day Treasury auction cash-settlement monitor.",
+    formula: "Cash_Drain_Flag = (ON_RRP < $150B) ∧ Funding_Tight ∧ (Settle_5BD ≥ $50B ∨ Net_Issuance_5D ≥ $25B)",
+    foundationId: "Dalam sistem cadangan melimpah The Fed (Lopez-Salido & Vissing-Jorgensen, 2023), lelang obligasi negara baru tidak serta-merta menguras cadangan bank selama saldo ON RRP masih tebal untuk menyerapnya. Karena itu, kalender settlement 5 hari kerja hanya ditandai sebagai cash-drain aktif ketika penyangga ON RRP rendah dan harga repo (SOFR−IORB / OFR DVP / SRF) sudah menunjukkan ketegangan nyata.",
+    foundationEn: "Under the Fed's ample-reserves regime (Lopez-Salido & Vissing-Jorgensen, 2023), Treasury settlements do not drain bank reserves while large ON RRP balances absorb issuance. Therefore the 5-business-day settlement calendar raises a cash-drain alert strictly conditionally when ON RRP is depleted and repo funding prices tighten.",
+    references: [
+      "Lopez-Salido & Vissing-Jorgensen (2023), 'Reserve Demand, Interest Rate Control, and Quantitative Tightening'",
+      "NY Fed Primary Dealer Statistics (PDFTR-USTET) & Reference Rates",
+      "US Treasury Fiscal Data Auctions & Daily Treasury Statement"
+    ],
+    marketImpactId: "Status TIGHTENING atau ACUTE_SCARCITY dengan cash-drain aktif memperketat likuiditas dolar global, meningkatkan risiko koreksi mendadak pada kripto dan indeks saham, serta menguatkan permintaan kas USD.",
+    marketImpactEn: "TIGHTENING or ACUTE_SCARCITY with active cash-drain tightens dollar funding, elevating pullback risk in crypto and equities while bidding USD cash."
+  },
+  ofr_dvp_repo: {
+    key: "ofr_dvp_repo",
+    stage: "raw",
+    domain: "macro",
+    titleId: "OFR Cleared Bilateral DVP Repo (Rate & Volume)",
+    titleEn: "OFR Cleared Bilateral DVP Repo (Rate & Volume)",
+    plainId: "Suku bunga overnight (REPO-DVP_AR_OO-P) dan total volume harian (REPO-DVP_TV_TOT-P) transaksi repo bilateral Treasury AS yang dikliringkan melalui FICC Delivery-versus-Payment (DVP), diterbitkan resmi oleh Office of Financial Research (OFR) Departemen Keuangan AS.",
+    plainEn: "Overnight cleared bilateral US Treasury repo rate (REPO-DVP_AR_OO-P) and total daily volume (REPO-DVP_TV_TOT-P) settled via FICC Delivery-versus-Payment (DVP), published officially by the US Treasury Office of Financial Research (OFR).",
+    formula: "OFR_DVP_Spread_bp = (OFR:REPO_DVP_RATE − FRED:IORB) × 100 · Volume = OFR:REPO_DVP_VOL / 10^9 ($B)",
+    foundationId: "Segmen DVP bilateral adalah tempat hedge fund dan dealer membiayai posisi basis Treasury dan obligasi spesifik. Ketegangan kolateral atau kelangkaan neraca dealer sering muncul lebih dahulu pada suku bunga DVP bilateral dibanding tri-party repo maupun SOFR agregat, menjadikannya sensor dini kelangkaan likuiditas pasar uang AS.",
+    foundationEn: "The cleared bilateral DVP segment is where dealers and leveraged funds finance specific Treasury collateral and basis positions. Collateral scarcity and dealer balance-sheet constraints frequently surface in DVP repo rates ahead of tri-party repo or aggregate SOFR.",
+    references: [
+      "Office of Financial Research (OFR) Short-Term Funding Monitor (data.financialresearch.gov)"
+    ],
+    marketImpactId: "Melebarnya OFR DVP − IORB ≥ +12 bp menandakan tekanan neraca dealer dan risiko deleveraging lintas aset berisiko.",
+    marketImpactEn: "OFR DVP − IORB widening ≥ +12 bp signals dealer balance-sheet strain and cross-asset deleveraging risk."
+  },
+  active_drivers_shapley: {
+    key: "active_drivers_shapley",
+    stage: "main",
+    domain: "impact",
+    titleId: "Lapis 2B — Active Macro Drivers Now (Exact Shapley R² · D=0)",
+    titleEn: "Layer 2B — Active Macro Drivers Now (Exact Shapley R² · D=0)",
+    plainId: "Dekomposisi eksak proporsi variasi return harian aset yang dijelaskan oleh faktor makro kontemporer (D=0) menggunakan Exact Shapley R² (metode Lindeman–Merenda–Gold) dan beta terstandar EWMA (half-life 18 hari), memakai DXY harian lag-0 dari harga pasar dan mengecualikan volatilitas milik aset itu sendiri (VIX pada indeks saham, GVZ pada emas).",
+    plainEn: "Exact attribution of daily asset return variance explained by contemporaneous (D=0) macro factors using Exact Shapley R² (Lindeman–Merenda–Gold) and 18-day half-life EWMA standardized betas, using lag-0 daily market DXY and strictly excluding own-asset volatility (VIX on equities, GVZ on gold).",
+    formula: "φ_i = Σ_{S⊆F\\{i}} [|S|!(K−|S|−1)!/K!] · (R²_w(S∪{i}) − R²_w(S)) · Σφ_i = R²_total · w_t = 0.5^{(T−1−t)/18}",
+    foundationId: "Ketika dua faktor makro saling berkorelasi (misalnya DXY dan yield riil 10Y), regresi biasa sensitif terhadap urutan variabel. Dekomposisi Shapley R² (Shapley, 1953; Lindeman, Merenda & Gold, 1980) merata-ratakan kontribusi marjinal R² atas seluruh 2^K kombinasi subset sehingga jumlah seluruh φ_i tepat sama dengan R² total. Pembobotan EWMA half-life 18 hari menangkap rezim pendorong aktif saat ini (ACTIVE DOMINANT / SECONDARY / DORMANT), sedangkan eksklusi own-asset vol mencegah tautologi mekanis antara harga dan implied volatility aset yang sama.",
+    foundationEn: "When macro factors co-move (such as DXY and 10Y real yields), sequential R² depends on variable ordering. Exact Shapley R² (Shapley, 1953; Lindeman, Merenda & Gold, 1980) averages marginal R² across all 2^K subsets so contributions sum exactly to total R². An 18-day half-life EWMA highlights the currently dominant regime while excluding own-asset volatility avoids mechanical price-vol tautologies.",
+    references: [
+      "Shapley (1953), Contributions to the Theory of Games",
+      "Lindeman, Merenda & Gold (1980), Introduction to Bivariate and Multivariate Analysis"
+    ],
+    marketImpactId: "Menjawab faktor makro mana yang benar-benar sedang menggerakkan harga aset hari ini (bukan proyeksi arah), sehingga trader fokus memantau katalis dominan dan mengabaikan narasi yang sedang dorman.",
+    marketImpactEn: "Identifies which macro factors are actively driving an asset today (attribution, not forecast), focusing attention on dominant catalysts rather than dormant narratives."
+  },
+  fast_daily_bias: {
+    key: "fast_daily_bias",
+    stage: "main",
+    domain: "impact",
+    titleId: "Lapis 2B — Fast Daily Bias (1–5D)",
+    titleEn: "Layer 2B — Fast Daily Bias (1–5D)",
+    plainId: "Skor bias arah jangka pendek 1–5 hari kerja (−100 s.d. +100) yang dipisahkan secara ketat dari skor swing 20D terkalibrasi dan dari atribut D=0. Dibangun murni dari variabel state persisten/kondisional: rezim shock Jarociński–Karadi, FedWatch Δ1d/Δ5d, DXY harian Δ5d, spread yield 2Y Δ5d, kelangkaan SOFR−IORB, arus Spot ETF 5 hari, positioning CME VOI/CVOL, News Radar NLP, serta saluran geopolitik/energi emas berkondisi kredit/likuiditas (BIS WP 1380).",
+    plainEn: "Short-horizon 1–5 business day directional bias score (−100 to +100) strictly separated from both the calibrated 20D swing score and contemporaneous D=0 attribution. Built exclusively from persistent/conditional state variables: Jarociński–Karadi shock regime, FedWatch Δ1d/Δ5d, daily DXY Δ5d, 2Y yield spread Δ5d, SOFR−IORB scarcity, 5D Spot ETF flows, CME VOI/CVOL positioning, NLP News Radar, and credit/liquidity-conditioned gold geo/energy channel (BIS WP 1380).",
+    formula: "Fast_Bias_1_5D = round((Σ(impact_i · w_i) / Σw_i) · 100) · ≥ +20 BULLISH_1_5D · ≤ −20 BEARISH_1_5D",
+    foundationId: "Variabel kontemporer D=0 tidak boleh langsung diperlakukan sebagai prediktor karena risiko kebocoran waktu. Fast Daily Bias hanya menggunakan variabel state yang secara ekonomi persisten atau kondisional pada horizon 1–5 hari, dan menerapkan hasil riset BIS Working Paper No. 1380 pada emas: lonjakan minyak/geopolitik hanya menghasilkan bid safe-haven emas ketika stres kredit dan likuiditas belum memicu likuidasi kas (dash-for-cash). Seluruh aturan disinkronkan zero-drift dengan mesin backtest PIT (D=0 & D+1, HAC, BH-FDR).",
+    foundationEn: "Contemporaneous D=0 correlations cannot be conflated with forward predictability. Fast Daily Bias uses strictly persistent or state-conditional 1–5D variables and incorporates BIS Working Paper No. 1380 on gold: energy/geopolitical shocks support gold only when credit and liquidity are not in acute dash-for-cash stress. Every rule is zero-drift synced with the PIT backtest engine (D=0 & D+1, HAC, BH-FDR).",
+    references: [
+      "Jarociński & Karadi (2020), AEJ: Macroeconomics 12(2)",
+      "BIS Working Papers No. 1380 (Gold Safe-Haven Conditioning)",
+      "ark-watch I-083 PIT Calibration Protocol (D=0 & D+1, HAC, BH-FDR)"
+    ],
+    marketImpactId: "Memberikan konteks taktis 1–5 hari untuk menyelaraskan timing swing dengan skor struktural 20D; konflik antara Fast Daily Bias (1–5D) dan Skor 20D menandakan fase counter-trend atau konsolidasi.",
+    marketImpactEn: "Provides 1–5D tactical alignment alongside the structural 20D swing score; divergence between Fast Daily Bias (1–5D) and 20D Score flags counter-trend pullbacks or consolidation."
   }
 }
 
