@@ -4,7 +4,7 @@ build
 .env
 .env.local
 uploads
-data
+/data
 *.tgz
 .DS_Store
 *.log

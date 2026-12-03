@@ -1,0 +1,622 @@
+[
+  {
+    "key": "regime_score",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "Regime Score (−2 s.d. +2)",
+    "titleEn": "Regime Score (−2 to +2)",
+    "plainId": "Kompas komposit 6 pilar makro AS yang menstandarkan kebijakan moneter, real yield, inflasi persisten, pertumbuhan riil, likuiditas bersih, dan stres kredit ke satu skala −2 s.d. +2.",
+    "plainEn": "Composite US macro compass standardizing policy stance, real yields, underlying inflation, real growth, net liquidity, and credit stress onto a −2 to +2 scale.",
+    "formula": "clip(Σ(W_k · z_k) / ΣW_k, −2, +2) · W = {A:20%, B:20%, C:15%, D:15%, E:15%, F:15%} · clip(z_i, ±3σ)"
+  },
+  {
+    "key": "dalio_quadrant",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "Dalio Quadrant (Pertumbuhan × Inflasi)",
+    "titleEn": "Dalio Quadrant (Growth × Inflation)",
+    "plainId": "Kerangka 4 rezim makro Ray Dalio / Bridgewater yang menyilangkan sumbu Pertumbuhan Riil (Pilar D) dengan sumbu Panas Inflasi Bertanda (Pilar C heat_z): Disinflationary Growth (Goldilocks), Reflation, Stagflation, dan Deflationary Contraction.",
+    "plainEn": "Bridgewater / Ray Dalio 4-regime map crossing Real Growth (Pillar D) against signed Inflation Heat (Pillar C heat_z): Disinflationary Growth (Goldilocks), Reflation, Stagflation, and Deflationary Contraction.",
+    "formula": "X = Pillar D (CFNAI + Sahm + Claims) · Y = signed heat_z(Core PCE − 2%, MCT − 2%, Trim PCE − 2%)"
+  },
+  {
+    "key": "pillar_a",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Pilar A — Monetary Policy & Curve Stance (20%)",
+    "titleEn": "Pillar A — Monetary Policy & Curve Stance (20%)",
+    "plainId": "Mengukur seberapa restriktif suku bunga riil The Fed dibanding suku bunga natural (r*), tekanan repricing pasar pada yield 2Y, dan kemiringan kurva perbankan 10Y−3M.",
+    "plainEn": "Measures how restrictive real Fed policy is relative to the natural rate (r*), market-implied 2Y policy repricing shocks, and the 10Y−3M banking curve slope.",
+    "formula": "0.45·−z((DFF − EXPINF_1Y) − HLW_RSTAR, 1260d) + 0.35·−z(Δ60d(DGS2), 1260d) + 0.20·z(T10Y3M, 1260d)"
+  },
+  {
+    "key": "pillar_b",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Pilar B — Real Yield & Term Premium (20%)",
+    "titleEn": "Pillar B — Real Yield & Term Premium (20%)",
+    "plainId": "Mengukur tekanan suku bunga riil 10Y (TIPS / DFII10) dari sisi momentum perubahan 60 hari maupun level strukturalnya, dikombinasikan dengan shock Term Premium 10Y NY Fed (ACM).",
+    "plainEn": "Tracks 10Y TIPS real-yield pressure across both 60-day rate-of-change and structural level, combined with NY Fed ACM 10Y Term Premium shocks.",
+    "formula": "0.40·−z(Δ60d(DFII10), 1260d) + 0.30·−z(DFII10, 1260d) + 0.30·−z(Δ60d(ACMTP10), 1260d)"
+  },
+  {
+    "key": "pillar_c",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Pilar C — Underlying Inflation Persistence (15%)",
+    "titleEn": "Pillar C — Underlying Inflation Persistence (15%)",
+    "plainId": "Mengukur deviasi inflasi inti persisten terhadap mandat 2% The Fed menggunakan 3 ukuran institusional (Core PCE, NY Fed MCT, Dallas Trimmed Mean PCE) ditambah overlay konfirmasi CPI Neville–Harvey.",
+    "plainEn": "Measures persistent underlying inflation deviation from the Fed's 2% mandate across Core PCE, NY Fed MCT, and Dallas Trimmed Mean PCE, paired with the Neville–Harvey CPI confirmation band.",
+    "formula": "0.40·−z(|CorePCE_YoY − 2%|, 60m) + 0.35·−z(|NYFED:MCT − 2%|, 60m) + 0.25·−z(|DallasTrim − 2%|, 60m)"
+  },
+  {
+    "key": "pillar_d",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Pilar D — Broad Economic Growth & Labor (15%)",
+    "titleEn": "Pillar D — Broad Economic Growth & Labor (15%)",
+    "plainId": "Komposit aktivitas ekonomi riil AS yang memadukan 85 indikator bulanan Chicago Fed CFNAI (MA3), indikator resesi real-time Sahm Rule, dan klaim pengangguran mingguan (ICSA & CCSA).",
+    "plainEn": "Broad US real-economy composite combining the 85-indicator Chicago Fed CFNAI (3M avg), the real-time Sahm Rule recession indicator, and weekly jobless claims (ICSA/CCSA).",
+    "formula": "0.45·z(CFNAIMA3, 60m) + 0.20·−z(SAHMREALTIME, 60m) + 0.20·−z(ICSA, 260w) + 0.15·−z(CCSA, 260w)"
+  },
+  {
+    "key": "pillar_e",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Pilar E — Net Liquidity & Reserve Impulse (15%)",
+    "titleEn": "Pillar E — Net Liquidity & Reserve Impulse (15%)",
+    "plainId": "Mengukur aliran likuiditas dolar riil 13-mingguan dari Fed Net Liquidity (WALCL − TGA − ON RRP) bersama perubahan cadangan bank di The Fed (WRESBAL).",
+    "plainEn": "Tracks 13-week dollar liquidity impulse via Fed Net Liquidity (WALCL − TGA − ON RRP) alongside actual commercial bank reserve balances (WRESBAL).",
+    "formula": "0.60·z(Δ13w(WALCL − TGA − RRP×1000), 260w) + 0.40·z(Δ13w(WRESBAL), 260w)"
+  },
+  {
+    "key": "pillar_f",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Pilar F — Credit Distress, FCI & Vol Stress (15%)",
+    "titleEn": "Pillar F — Credit Distress, FCI & Vol Stress (15%)",
+    "plainId": "Mengukur tekanan sistemik pasar keuangan lintas siklus 10 tahun menggunakan Chicago Fed ANFCI (105 variabel), NY Fed Corporate Market Distress Index (CMDI), dan struktur tenor volatilitas VIX/VIX3M.",
+    "plainEn": "Measures cross-cycle systemic financial stress over a 10-year window using Chicago Fed ANFCI (105 variables), NY Fed Corporate Market Distress Index (CMDI), and VIX/VIX3M volatility term structure.",
+    "formula": "0.45·−z(ANFCI, 520w) + 0.35·−z(NYFED:CMDI, 520w) + 0.20·−z(VIX/VIX3M, 1260d)"
+  },
+  {
+    "key": "cot_asset_manager",
+    "stage": "raw",
+    "domain": "cot",
+    "titleId": "COT — Asset Manager / Institutional (TFF)",
+    "titleEn": "COT — Asset Manager / Institutional (TFF)",
+    "plainId": "Dana pensiun, reksa dana, dan manajer aset jangka panjang pada kontrak futures finansial (FX, indeks, kripto) dari laporan mingguan CFTC Traders in Financial Futures (TFF).",
+    "plainEn": "Pension funds, mutual funds, and institutional allocators in financial futures (FX, indices, crypto) from the weekly CFTC TFF report.",
+    "formula": "Net % OI = (Long − Short) / OpenInterest · z_3y = zscore(Net % OI, 156w)"
+  },
+  {
+    "key": "cot_leveraged_funds",
+    "stage": "raw",
+    "domain": "cot",
+    "titleId": "COT — Leveraged Funds (Hedge Funds)",
+    "titleEn": "COT — Leveraged Funds (Hedge Funds)",
+    "plainId": "Hedge fund, CTA, dan pengelola dana aktif ber-leverage pada kontrak finansial CFTC TFF.",
+    "plainEn": "Hedge funds, CTAs, and active leveraged speculators in CFTC TFF financial futures.",
+    "formula": "Crowding Flag: |z_156w(Net % OI)| > 2.0"
+  },
+  {
+    "key": "cot_managed_money",
+    "stage": "raw",
+    "domain": "cot",
+    "titleId": "COT — Managed Money (Spekulan Komoditas)",
+    "titleEn": "COT — Managed Money (Commodity Speculators)",
+    "plainId": "Pengelola dana spekulatif & CTA pada kontrak komoditas CFTC Disaggregated COT (emas, perak, minyak, tembaga).",
+    "plainEn": "Speculative funds and CTAs in CFTC Disaggregated Commodity COT (gold, silver, crude, copper).",
+    "formula": "Net % OI = (MM_Long − MM_Short) / OI · Crowded at |z_156w| > 2.0"
+  },
+  {
+    "key": "cot_producer_commercial",
+    "stage": "raw",
+    "domain": "cot",
+    "titleId": "COT — Producer / Merchant (Commercial Hedgers)",
+    "titleEn": "COT — Producer / Merchant (Commercial Hedgers)",
+    "plainId": "Perusahaan tambang, kilang minyak, dan pelaku fisik komoditas yang melakukan lindung nilai inventori pada laporan CFTC Disaggregated.",
+    "plainEn": "Miners, refiners, and physical commodity merchants hedging inventory in CFTC Disaggregated reports.",
+    "formula": "Commercial Net % OI = (Prod_Long − Prod_Short) / OI"
+  },
+  {
+    "key": "cot_swap_dealer",
+    "stage": "raw",
+    "domain": "cot",
+    "titleId": "COT — Swap Dealer / Bank Intermediary",
+    "titleEn": "COT — Swap Dealer / Bank Intermediary",
+    "plainId": "Bank investasi & dealer OTC yang menjadi lawan transaksi klien/ETF lalu menyeimbangkan risikonya di bursa futures.",
+    "plainEn": "Investment banks and OTC dealers hedging client swap and ETF exposure in listed futures.",
+    "formula": "Swap Dealer Net % OI = (Swap_Long − Swap_Short) / OI"
+  },
+  {
+    "key": "futures_flow",
+    "stage": "local",
+    "domain": "futures_flow",
+    "titleId": "CME Futures Flow (ΔHarga × ΔOpen Interest)",
+    "titleEn": "CME Futures Flow (ΔPrice × ΔOpen Interest)",
+    "plainId": "Matriks 4 kuadran arus modal harian dari CME Final Volume & Open Interest (VOI) yang menyilangkan perubahan harga settlement dengan perubahan Open Interest.",
+    "plainEn": "Four-quadrant daily capital-flow matrix from CME Final VOI crossing settlement price change against Open Interest change.",
+    "formula": "ΔP>0 & ΔOI>0 = New Longs · ΔP>0 & ΔOI<0 = Short Covering · ΔP<0 & ΔOI>0 = New Shorts · ΔP<0 & ΔOI<0 = Long Liq"
+  },
+  {
+    "key": "finra_short",
+    "stage": "local",
+    "domain": "finra",
+    "titleId": "FINRA Off-Exchange Short Volume",
+    "titleEn": "FINRA Off-Exchange Short Volume",
+    "plainId": "Rasio volume transaksi short harian di luar bursa utama (ATS / dark pool) yang diagregasi lintas seluruh venue FINRA (CNMS, FNSQ, FNYX, FORF), distandardisasi via z-score 20 hari.",
+    "plainEn": "Daily off-exchange short volume ratio aggregated across all FINRA venues, standardized via 20-day rolling z-score.",
+    "formula": "ShortRatio = Σ(ShortVol) / Σ(TotalVol) · z_20d = zscore(ShortRatio, 20d)"
+  },
+  {
+    "key": "yield_curve",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Kurva Yield Treasury AS (Spektrum Penuh O/N s.d. 30Y)",
+    "titleEn": "US Treasury Yield Curve (Full O/N to 30Y Spectrum)",
+    "plainId": "Struktur imbal hasil obligasi pemerintah AS dari tenor sangat pendek (EFFR, 1.5M, 3M) hingga jangka panjang (2Y, 7Y, 10Y, 20Y, 30Y), beserta dekomposisinya menjadi Real Yield (TIPS), Breakeven Inflasi, dan ACM Term Premium.",
+    "plainEn": "Full US Treasury term structure from overnight/bills (EFFR, 1.5M, 3M) through belly and long end (2Y, 7Y, 10Y, 20Y, 30Y), decomposed into Real Yields (TIPS), Breakeven Inflation, and ACM Term Premia.",
+    "formula": "Nominal(t) ≈ Real_TIPS(t) + Breakeven(t) = Expected_Rate_Path(t) + ACM_Term_Premium(t)"
+  },
+  {
+    "key": "fisher_identity",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "Fisher Identity (DGS10 ≈ DFII10 + T10YIE)",
+    "titleEn": "Fisher Identity (DGS10 ≈ DFII10 + T10YIE)",
+    "plainId": "Uji konsistensi matematis yang memverifikasi bahwa Yield Nominal 10Y (FRED:DGS10) sama dengan penjumlahan Yield Riil 10Y TIPS (FRED:DFII10) ditambah Breakeven Inflasi 10Y (FRED:T10YIE), dengan selisih residual kecil dari premi likuiditas TIPS dan efek tanggal observasi.",
+    "plainEn": "Mathematical identity check verifying that 10Y Nominal Treasury Yield (FRED:DGS10) equals 10Y TIPS Real Yield (FRED:DFII10) plus 10Y Breakeven Inflation (FRED:T10YIE), up to a small residual from TIPS liquidity premia and observation date lag.",
+    "formula": "Δ = DGS10 − (DFII10 + T10YIE) · Valid gate: |Δ| ≤ 0.25 pp"
+  },
+  {
+    "key": "curve_slope",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "Yield Curve Slope (10Y−3M & 2s10s)",
+    "titleEn": "Yield Curve Slope (10Y−3M & 2s10s)",
+    "plainId": "Kemiringan kurva imbal hasil obligasi pemerintah AS yang membandingkan tenor panjang (10Y) terhadap tenor pendek (3M untuk intermediasi perbankan dan 2Y untuk siklus kebijakan FOMC).",
+    "plainEn": "US Treasury yield curve slope comparing long-term 10Y yields against short-term 3M (bank maturity transformation) and 2Y (FOMC policy path) yields.",
+    "formula": "Slope_10Y3M = FRED:T10Y3M · Slope_2s10s = DGS10 − DGS2 · Inverted if < 0.00%"
+  },
+  {
+    "key": "sahm_rule",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "Sahm Rule Recession Trigger (< 0.50 pp)",
+    "titleEn": "Sahm Rule Recession Trigger (< 0.50 pp)",
+    "plainId": "Indikator resesi real-time berbasis tingkat pengangguran AS (U-3) yang menyala ketika rata-rata bergerak 3-bulan pengangguran naik minimal 0.50 poin persentase di atas titik terendah 12 bulan sebelumnya.",
+    "plainEn": "Real-time US recession onset gauge triggered when the 3-month moving average of the U-3 unemployment rate rises at least 0.50 percentage points above its lowest 3-month average in the prior 12 months.",
+    "formula": "SAHM_t = MA3(UNRATE)_t − min_{k=1..12}(MA3(UNRATE)_{t−k}) · Trigger ≥ 0.50 pp"
+  },
+  {
+    "key": "net_liquidity",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "Fed Net Liquidity (WALCL − TGA − ON RRP)",
+    "titleEn": "Fed Net Liquidity (WALCL − TGA − ON RRP)",
+    "plainId": "Jumlah likuiditas dolar bersih (dalam miliar USD) yang efektif beredar di sistem perbankan & pasar modal setelah mengeluarkan saldo kas Departemen Keuangan (TGA) dan dana parkir fasilitas Reverse Repo (ON RRP) dari total aset neraca The Fed (WALCL).",
+    "plainEn": "Effective dollar liquidity ($B) circulating in financial markets after subtracting the Treasury General Account (TGA) and Overnight Reverse Repo (ON RRP) balances from Federal Reserve total assets (WALCL).",
+    "formula": "NetLiq($B) = WALCL($M)/1000 − TGA($M)/1000 − RRP($B) · Pilar E: Δ13w z-score (260w)"
+  },
+  {
+    "key": "us10y_nominal",
+    "stage": "raw",
+    "domain": "macro",
+    "titleId": "US 10Y Nominal Treasury Yield (FRED:DGS10)",
+    "titleEn": "US 10Y Nominal Treasury Yield (FRED:DGS10)",
+    "plainId": "Imbal hasil nominal obligasi pemerintah AS jatuh tempo konstan 10 tahun (Constant Maturity Treasury / H.15) yang dipublikasikan US Treasury dan didistribusikan harian via FRED.",
+    "plainEn": "Daily 10-year US Constant Maturity Treasury nominal yield published by the US Treasury / Federal Reserve H.15 and ingested via FRED:DGS10.",
+    "formula": "DGS10 = Expected_Short_Rate_10Y + ACMTP10 ≈ DFII10 + T10YIE"
+  },
+  {
+    "key": "us10y_real",
+    "stage": "raw",
+    "domain": "macro",
+    "titleId": "US 10Y Real Yield — TIPS (FRED:DFII10)",
+    "titleEn": "US 10Y Real Yield — TIPS (FRED:DFII10)",
+    "plainId": "Imbal hasil riil obligasi pemerintah AS yang dilindungi inflasi (Treasury Inflation-Protected Securities / TIPS) tenor 10 tahun, mengukur imbal hasil bebas risiko bersih di atas inflasi CPI.",
+    "plainEn": "10-year US Treasury Inflation-Protected Security (TIPS) real yield measuring risk-free purchasing-power return above CPI inflation.",
+    "formula": "DFII10 ≈ DGS10 − T10YIE · Pilar B: 40% −z(Δ60d DFII10) + 30% −z(DFII10) + 30% −z(Δ60d ACMTP10)"
+  },
+  {
+    "key": "hy_credit_oas",
+    "stage": "raw",
+    "domain": "macro",
+    "titleId": "High-Yield Credit OAS (FRED:BAMLH0A0HYM2)",
+    "titleEn": "High-Yield Credit OAS (FRED:BAMLH0A0HYM2)",
+    "plainId": "Selisih imbal hasil (Option-Adjusted Spread, dalam %) obligasi korporasi AS berperingkat non-investment grade (junk / BB ke bawah) di atas US Treasury bertenor sepadan.",
+    "plainEn": "ICE BofA US High-Yield Option-Adjusted Spread (%) measuring the extra yield investors demand over duration-matched US Treasuries to hold sub-investment-grade corporate debt.",
+    "formula": "HY_OAS = Yield_HY_Index − Treasury_Spot_Curve − Call_Option_Value"
+  },
+  {
+    "key": "acm_term_premium",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "NY Fed ACM Term Premium (1Y · 2Y · 5Y · 10Y)",
+    "titleEn": "NY Fed ACM Term Premium (1Y · 2Y · 5Y · 10Y)",
+    "plainId": "Kompensasi risiko ekstra (dalam %) yang diminta investor obligasi untuk mengunci dana pada tenor lebih panjang dibanding menggulirkan suku bunga jangka pendek berturut-turut, dihitung dari model 5-faktor Adrian–Crump–Moench NY Fed.",
+    "plainEn": "Extra risk compensation (%) demanded by bond investors to lock capital into longer maturities rather than rolling short-term rates, estimated by the NY Fed 5-factor Adrian–Crump–Moench affine term-structure model.",
+    "formula": "Yield(n) = Risk_Neutral_Expected_Path(n) + ACMTP(n) · n ∈ {1Y, 2Y, 5Y, 10Y}"
+  },
+  {
+    "key": "r_star",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Neutral Real Rate (r* · NY Fed LW & HLW)",
+    "titleEn": "Neutral Real Rate (r* · NY Fed LW & HLW)",
+    "plainId": "Estimasi suku bunga riil jangka pendek natural (r*) yang menjaga ekonomi AS pada kapasitas penuh dengan inflasi stabil di 2% — tanpa mendorong maupun mengerem pertumbuhan.",
+    "plainEn": "Estimated natural real short-term interest rate (r*) consistent with the US economy operating at full potential and stable 2% inflation—neither stimulating nor restraining activity.",
+    "formula": "Real Policy Gap = (DFF − CLEVE:EXPINF_1Y) − NYFED:HLW_RSTAR"
+  },
+  {
+    "key": "cmdi_distress",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "NY Fed Corporate Market Distress Index (CMDI)",
+    "titleEn": "NY Fed Corporate Market Distress Index (CMDI)",
+    "plainId": "Indeks stres menyeluruh pasar obligasi korporasi AS (skala 0 s.d. 1) yang menggabungkan kondisi pasar primer (penerbitan baru) dan pasar sekunder (spread, likuiditas, dislokasi harga) untuk segmen Market, Investment Grade (IG), dan High Yield (HY).",
+    "plainEn": "Comprehensive US corporate bond market functioning index (0 to 1 scale) integrating primary-market issuance and secondary-market spreads, liquidity, and pricing dislocations across headline Market, Investment Grade (IG), and High Yield (HY).",
+    "formula": "CMDI ∈ [0, 1] · Pilar F: 35% × −z(EODHD:CMDI, 520w / 10y)"
+  },
+  {
+    "key": "curve_factors",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Faktor Kurva Fixed-Income (2s5s10s Curvature, Front-End 1Y−3M & Kink)",
+    "titleEn": "Fixed-Income Curve Factors (2s5s10s Curvature, Front-End 1Y−3M & Kinks)",
+    "plainId": "Empat sinyal institusional dari kurva par US Treasury penuh (1M–30Y): Curvature Belly Butterfly 2s5s10s, Jalur Kebijakan Front-End (1Y−3M & 6M−3M), T-Bill Kink (3M−1M), dan Dislokasi Likuiditas 20Y.",
+    "plainEn": "Four institutional fixed-income signals extracted from the full US Treasury Par Curve (1M–30Y): 2s5s10s Belly Butterfly Curvature, Front-End Policy Path (1Y−3M & 6M−3M), T-Bill Kink (3M−1M), and 20Y Long-End Liquidity Kink.",
+    "formula": "2s5s10s = 2×5Y − (2Y + 10Y) · FrontEnd = 1Y − 3M & 6M − 3M · BillKink = 3M − 1M · Kink20Y = 20Y − 0.5×(10Y + 30Y)"
+  },
+  {
+    "key": "fedwatch",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "CME FedWatch — Probabilitas Suku Bunga FOMC",
+    "titleEn": "CME FedWatch — FOMC Rate Probabilities",
+    "plainId": "Probabilitas tersirat pasar (dalam %) apakah FOMC akan memangkas (Ease), menahan (Hold), atau menaikkan (Hike) suku bunga acuan pada rapat mendatang.",
+    "plainEn": "Market-implied probabilities (%) of FOMC cuts (Ease), holds (Hold), or hikes (Hike) at upcoming policy meetings.",
+    "formula": "Implied EFFR = 100 − Price(30-Day Fed Funds Futures) · Binomial meeting tree"
+  },
+  {
+    "key": "etf_flows",
+    "stage": "local",
+    "domain": "etf_flows",
+    "titleId": "Arus Dana ETF (Spot BTC, ETH, GLD, SLV)",
+    "titleEn": "ETF Net Flows (Spot BTC, ETH, GLD, SLV)",
+    "plainId": "Arus kas bersih harian (creation/redemption unit) pada ETF spot institusional seperti BlackRock IBIT, Fidelity FBTC, ARK 21Shares ARKB, Bitwise BITB, VanEck HODL, GLD, dan SLV.",
+    "plainEn": "Daily net institutional creation/redemption cash flows across spot ETFs (BlackRock IBIT, Fidelity FBTC, ARK 21Shares ARKB, Bitwise BITB, VanEck HODL, GLD, SLV).",
+    "formula": "Flow_5d = Σ_{t=0..4} NetFlow_USD(t)"
+  },
+  {
+    "key": "etf_issuers_legend",
+    "stage": "local",
+    "domain": "etf_flows",
+    "titleId": "Daftar Ticker Penerbit ETF Spot (IBIT · FBTC · ARKB · BITB · HODL)",
+    "titleEn": "Spot ETF Issuer Ticker Directory (IBIT · FBTC · ARKB · BITB · HODL)",
+    "plainId": "Bitcoin ETF AS: IBIT (BlackRock), FBTC (Fidelity), ARKB (ARK 21Shares), BITB (Bitwise), HODL (VanEck), BRRR (CoinShares/Valkyrie), BTCW (WisdomTree), EZBC (Franklin Templeton), GBTC & BTC (Grayscale). Ether ETF: ETHA (BlackRock), FETH (Fidelity), ETHW (Bitwise), ETHE & ETH (Grayscale). Logam: GLD (SPDR Gold), SLV (iShares Silver).",
+    "plainEn": "US Spot Bitcoin ETFs: IBIT (BlackRock), FBTC (Fidelity), ARKB (ARK 21Shares), BITB (Bitwise), HODL (VanEck), BRRR (CoinShares/Valkyrie), BTCW (WisdomTree), EZBC (Franklin Templeton), GBTC & BTC (Grayscale). Spot Ether ETFs: ETHA (BlackRock), FETH (Fidelity), ETHW (Bitwise), ETHE & ETH (Grayscale). Metals: GLD (SPDR Gold), SLV (iShares Silver).",
+    "formula": "Net Issuer Flow_30d = Σ_{t=0..29} NetFlow_USD(issuer, t)"
+  },
+  {
+    "key": "crypto_deriv",
+    "stage": "local",
+    "domain": "crypto_deriv",
+    "titleId": "Derivatif Kripto (Funding, Basis, OI, Likuidasi, CVD)",
+    "titleEn": "Crypto Derivatives (Funding, Basis, OI, Liquidations, CVD)",
+    "plainId": "Telemetry leverage pasar perpetual futures kripto: Funding Rate tahunan, Perp-Spot Basis, Open Interest USD, Likuidasi paksa, dan Cumulative Volume Delta (CVD).",
+    "plainEn": "Perpetual futures leverage telemetry: annualized Funding Rate, Perp-Spot Basis, Open Interest USD, forced Liquidations, and Cumulative Volume Delta (CVD).",
+    "formula": "Funding_Ann = Funding_8h × 3 × 365 · Basis = (Perp − Spot) / Spot"
+  },
+  {
+    "key": "sec_insider",
+    "stage": "raw",
+    "domain": "insider",
+    "titleId": "SEC Form 4 — Transaksi Orang Dalam (Insider)",
+    "titleEn": "SEC Form 4 — Corporate Insider Transactions",
+    "plainId": "Pelaporan wajib ke SEC dalam 2 hari kerja setiap kali eksekutif (CEO, CFO, direksi) membeli (kode P) atau menjual (kode S) saham perusahaannya di pasar terbuka.",
+    "plainEn": "Mandatory SEC filings within 2 business days whenever officers or directors buy (code P) or sell (code S) company shares on the open market.",
+    "formula": "Open-Market Buy/Sell Ratio (Code P vs Code S, excluding option grants/10b5-1)"
+  },
+  {
+    "key": "lineage_l1",
+    "stage": "main",
+    "domain": "audit",
+    "titleId": "Level L1 — Sinyal & Skor Jadi",
+    "titleEn": "Level L1 — Computed Signal & State",
+    "plainId": "Skor Z akhir dan status diskrit (mis. RESTRICTIVE, FALLING, CALM, ACCELERATING) yang dihitung mesin quant dari komposit komponen di level L2.",
+    "plainEn": "Final computed composite Z-score and discrete regime state synthesized from L2 inputs.",
+    "formula": "L1 = Σ(w_i · s_i · clip(z_i, ±3)) / Σw_i"
+  },
+  {
+    "key": "lineage_l2",
+    "stage": "local",
+    "domain": "audit",
+    "titleId": "Level L2 — Resep Seri Data, Bobot & Tanda",
+    "titleEn": "Level L2 — Component Recipe, Weights & Signs",
+    "plainId": "Daftar seri data resmi pembentuk sinyal L1 lengkap dengan perannya (z = masuk rumus, state = penentu label, display = konteks), bobot, tanda (+1 / −1), dan jendela observasi.",
+    "plainEn": "Official series feeding L1 with role (z, state, display), exact weight, directional sign (+1 / −1), and rolling lookback window.",
+    "formula": "Contribution_i = (w_i / denominator_w) · sign_i · z_i"
+  },
+  {
+    "key": "lineage_l3",
+    "stage": "raw",
+    "domain": "audit",
+    "titleId": "Level L3 — Angka Observasi Mentah & Vintage",
+    "titleEn": "Level L3 — Raw Official Observations & Vintage",
+    "plainId": "Nilai observasi mentah langsung dari bank sentral/lembaga resmi (FRED, NY Fed, Chicago Fed, Treasury, BLS) lengkap dengan timestamp rilis dan vintage.",
+    "plainEn": "Exact raw numeric observations from official agencies (FRED, NY Fed, Chicago Fed, Treasury, BLS) with release timestamp and revision vintage.",
+    "formula": "As-Of Point-in-Time Filter: release_ts ≤ as_of_date"
+  },
+  {
+    "key": "lineage_l4",
+    "stage": "raw",
+    "domain": "audit",
+    "titleId": "Level L4 — Jejak Audit Pengambilan Data (Fetch Log)",
+    "titleEn": "Level L4 — Direct Provider Fetch Audit Log",
+    "plainId": "Bukti operasional kapan terakhir server mengambil data dari provider resmi, jumlah baris yang masuk, latensi (ms), dan status HTTP.",
+    "plainEn": "Operational audit trail recording exact server fetch timestamp, rows ingested, latency (ms), and HTTP status.",
+    "formula": "Freshness Check: now_utc − last_ok_fetch_ts ≤ cadence_sla"
+  },
+  {
+    "key": "equity_breadth",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Equity Breadth Konstituen S&P 500 (A/D & EW vs CW)",
+    "titleEn": "S&P 500 Constituent Equity Breadth (A/D & EW vs CW)",
+    "plainId": "Mengukur seberapa luas saham anggota S&P 500 ikut naik atau turun dalam satu sesi, serta membandingkan return Equal-Weight (bobot rata 500 saham) melawan Cap-Weight (didominasi mega-cap).",
+    "plainEn": "Measures how broadly S&P 500 constituents participate in an index move, comparing equal-weight returns against mega-cap-dominated cap-weight returns.",
+    "formula": "%Adv = Advances / (Advances + Declines + Unchanged) · Spread_EW_CW = (Return_EW − Return_CW) × 10,000 bp"
+  },
+  {
+    "key": "cvol_surface",
+    "stage": "local",
+    "domain": "futures_flow",
+    "titleId": "CME CVOL Surface (ATM Vol · Skew · UpVar/DnVar · Convexity)",
+    "titleEn": "CME CVOL Surface (ATM Vol · Skew · UpVar/DnVar · Convexity)",
+    "plainId": "Indeks volatilitas tersirat 30-hari resmi CME Group pada opsi futures Treasury, Logam, Energi, dan FX yang memecah total varians menjadi sisi atas (UpVar), sisi bawah (DnVar), kemiringan (Skew), dan kelengkungan ekor (Convexity).",
+    "plainEn": "Official CME Group 30-day implied volatility indices across Rates, Metals, Energy, and FX options decomposing total variance into Upside Variance (UpVar), Downside Variance (DnVar), Skew, and tail Convexity.",
+    "formula": "Skew = UpVar − DnVar · Convexity = CVOL / ATM (>1.0 = premi ekor gemuk / fat tails)"
+  },
+  {
+    "key": "cme_options_walls",
+    "stage": "local",
+    "domain": "futures_flow",
+    "titleId": "CME Options OI Walls, Front PCR & Max Pain",
+    "titleEn": "CME Options OI Walls, Front PCR & Max Pain",
+    "plainId": "Peta konsentrasi Open Interest kontrak opsi CME per harga strike (Call Wall, Put Wall), rasio Put/Call OI kontrak terdekat, dan titik Max Pain (harga penyelesaian dengan total nilai intrinsik pemegang opsi paling kecil).",
+    "plainEn": "Per-strike CME options Open Interest concentration (Call Wall, Put Wall), front-contract Put/Call OI ratio, and Max Pain strike minimizing aggregate option-holder intrinsic payoff.",
+    "formula": "PCR = Put_OI / Call_OI · MaxPain = argmin_K [Σ Call_OI·max(0, K−S) + Σ Put_OI·max(0, S−K)]"
+  },
+  {
+    "key": "economic_surprise",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Economic Surprise Index (ESI) & Distribusi Sigma (σ)",
+    "titleEn": "Economic Surprise Index (ESI) & Calibrated Sigma (σ)",
+    "plainId": "Indeks kejutan data ekonomi AS yang menggabungkan selisih angka aktual vs konsensus ekonom lintas indikator makro yang dinormalisasi terhadap deviasi standar historis 5-tahun (σ) dengan peluruhan eksponensial 90 hari.",
+    "plainEn": "US macro surprise momentum index aggregating standardized (actual − consensus)/σ releases across indicators with a 90-day exponential decay half-life.",
+    "formula": "z_i = (Actual_i − Consensus_i) / σ_5y(winsor 4×MAD) · ESI_t = Σ z_i·e^(−Δt/90d) / Σ e^(−Δt/90d)"
+  },
+  {
+    "key": "earnings_heavy_week",
+    "stage": "local",
+    "domain": "intel",
+    "titleId": "Mega-Cap Earnings Heavy-Week Radar (Bobot SPX / NDX)",
+    "titleEn": "Mega-Cap Earnings Heavy-Week Radar (SPX / NDX Weight)",
+    "plainId": "Pengukur persentase bobot kapitalisasi indeks S&P 500 dan Nasdaq 100 yang merilis laporan keuangan kuartalan dalam pekan yang sama.",
+    "plainEn": "Tracks the aggregate capitalization weight percentage of S&P 500 and Nasdaq 100 heavyweights reporting quarterly earnings in each calendar week.",
+    "formula": "Share_Week = Σ Weight_i (untuk emiten heavyweight yang rilis Senin–Minggu) · Heavy ≥ 15.0 pp"
+  },
+  {
+    "key": "soma_agency_ops",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Fed SOMA Agency MBS, Outright Ops & 7D Net Issuance",
+    "titleEn": "Fed SOMA Agency MBS, Desk Outright Ops & 7D Net Issuance",
+    "plainId": "Memecah sisi non-Treasury neraca The Fed (Agency MBS, CMBS, Agency Debt), transaksi operasi terbuka harian NY Fed Desk, serta penerbitan bersih obligasi marketable Departemen Keuangan AS 7 hari terakhir.",
+    "plainEn": "Tracks the non-Treasury side of the Fed balance sheet (Agency MBS/CMBS), NY Fed Desk outright operations, and trailing 7-day US Treasury marketable net issuance.",
+    "formula": "Net_Issuance_7D = Σ Marketable_Issues_7D − Σ Marketable_Redemptions_7D ($B)"
+  },
+  {
+    "key": "sovereign_physical_flows",
+    "stage": "local",
+    "domain": "etf_flows",
+    "titleId": "Arus Sovereign & Fisik Global (TIC · PBoC · LBMA · LME)",
+    "titleEn": "Sovereign & Physical Vault Flows (TIC · PBoC · LBMA · LME)",
+    "plainId": "Memantau kepemilikan obligasi US Treasury oleh investor asing (US Treasury TIC: Jepang, Inggris, Tiongkok, Belgia), cadangan emas resmi bank sentral Tiongkok (PBoC), stok brankas fisik emas/perak London (LBMA), dan stok tembaga off-warrant LME.",
+    "plainEn": "Tracks foreign official & private US Treasury holdings (TIC), PBoC official gold reserves, London Bullion Market (LBMA) physical gold/silver vaults, and LME off-warrant copper stocks.",
+    "formula": "Physical Tightness = ΔVault_Stocks (LBMA/LME) · Sovereign Demand = ΔPBoC_Gold_Tonnes & ΔTIC_UST ($B)"
+  },
+  {
+    "key": "xccy_basis",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "EUR/USD Cross-Currency Basis (Deviasi CIP)",
+    "titleEn": "EUR/USD Cross-Currency Basis (CIP Deviation)",
+    "plainId": "Mengukur selisih biaya pendanaan Dolar AS secara sintetis melalui pasar forward FX (EUR/USD) dibanding suku bunga pasar uang langsung (SR3 vs ESR). Angka negatif dalam menandakan kelangkaan Dolar AS di luar negeri (offshore USD shortage).",
+    "plainEn": "Measures the deviation from Covered Interest Parity (CIP) between synthetic USD funding via EUR/USD futures (6E) and money-market rate curves (SR3 vs ESR). Deep negative readings signal acute offshore USD funding scarcity.",
+    "formula": "F_CIP = S · (1 + r_US·τ) / (1 + r_EU·τ) · Basis_bp = ((F_6E − F_CIP) / F_CIP) / τ × 10,000"
+  },
+  {
+    "key": "fed_communications",
+    "stage": "local",
+    "domain": "intel",
+    "titleId": "Fed Qualitative Communications & Survey Tone",
+    "titleEn": "Fed Qualitative Communications & Survey Tone",
+    "plainId": "Skor sentimen kuantitatif (−100 dovish/lunak s.d. +100 hawkish/ketat) yang diekstrak dari publikasi resmi Federal Reserve: Beige Book (kondisi 12 distrik), SLOOS, SCOOS, Financial Stability Report, Risalah FOMC (Minutes), dan Konferensi Pers FOMC.",
+    "plainEn": "Quantitative tone scores (−100 dovish/soft to +100 hawkish/tight) extracted from official Federal Reserve narratives: Beige Book, SLOOS, SCOOS, Financial Stability Report, FOMC Minutes, and Press Conferences.",
+    "formula": "Tone ∈ [−100, +100] + Structural Bias ∈ {−1 Easing/Dovish, 0 Neutral, +1 Tightening/Hawkish}"
+  },
+  {
+    "key": "money_market_plumbing",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Pipa Pasar Uang AS (Money-Market Funding Spreads)",
+    "titleEn": "US Money-Market Plumbing & Funding Spreads",
+    "plainId": "Memantau gesekan likuiditas harian di jantung sistem keuangan AS melalui spread antar suku bunga overnight (SOFR−IORB, EFFR−SOFR, OBFR−EFFR, TGCR−BGCR), saldo Commercial Paper (COMPOUT), suku bunga plafon Discount Window (Primary Credit Rate DPCREDIT), dan penggunaan NY Fed Standing Repo Facility (SRF).",
+    "plainEn": "Monitors overnight liquidity friction at the core of the US financial system via reference-rate spreads (SOFR−IORB, EFFR−SOFR, OBFR−EFFR, TGCR−BGCR), Commercial Paper outstanding, Discount Window Primary Credit Rate (DPCREDIT ceiling), and NY Fed Standing Repo Facility (SRF) take-up.",
+    "formula": "Stress Signal: SOFR − IORB ≥ +10 bp · SOFR mendekati plafon DPCREDIT (≥ −10 bp) · atau SRF Take-Up ≥ $5B"
+  },
+  {
+    "key": "bank_credit_sloos",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Kredit Perbankan Swasta (SLOOS & Federal Reserve H.8)",
+    "titleEn": "Private Bank Credit & Lending Standards (SLOOS & H.8)",
+    "plainId": "Mengukur persentase bersih bank AS yang memperketat syarat pinjaman korporasi (SLOOS DRTSCILM) bersama pertumbuhan tahunan total kredit dan pinjaman bank komersial AS (H.8 TOTBKCR & TOTLL).",
+    "plainEn": "Tracks net percentage of US banks tightening C&I lending standards (SLOOS DRTSCILM) alongside year-over-year growth in total commercial bank credit and loans (Fed H.8).",
+    "formula": "SLOOS = %Tightening − %Easing · H.8 YoY = (TOTBKCR_t / TOTBKCR_{t−52w} − 1) × 100%"
+  },
+  {
+    "key": "inflation_pipeline",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Pipeline Inflasi & Dekomposisi Sticky vs Flexible CPI",
+    "titleEn": "Inflation Pipeline & Sticky vs Flexible CPI Decomposition",
+    "plainId": "Memisahkan komponen inflasi yang lambat berubah/membandel (Atlanta Sticky CPI & Cleveland Median CPI) dari komponen cepat berfluktuasi (Flexible CPI), serta melacak tekanan hulu di tingkat produsen (PPI Final Demand) dan komoditas pangan global (Jagung & Gandum).",
+    "plainEn": "Separates persistent slow-moving prices (Atlanta Sticky CPI & Cleveland Median CPI) from volatile components (Flexible CPI), alongside upstream producer prices (PPI) and global grain costs.",
+    "formula": "Sticky − Flexible Spread · Upstream Lead: Global Grains & PPI → Core Goods/Services CPI (1–3 bulan)"
+  },
+  {
+    "key": "g4_global_liquidity",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Likuiditas Bank Sentral Global dalam USD (Fed + ECB + BoJ)",
+    "titleEn": "Global Central Bank Liquidity in USD (Fed + ECB + BoJ)",
+    "plainId": "Agregat total neraca bank sentral utama dunia (The Fed, European Central Bank, dan Bank of Japan) yang seluruhnya dikonversi ke Dolar AS harian menggunakan kurs spot resmi H.10 (DEXUSEU & DEXJPUS), diukur momentum 13-mingguannya.",
+    "plainEn": "USD-normalized aggregate balance sheet of major central banks (Fed, ECB, and Bank of Japan) converted via official H.10 FX rates (DEXUSEU, DEXJPUS), tracked via its 13-week dollar impulse.",
+    "formula": "Global_Liq_USD($B) = WALCL/1000 + (ECBASSETSW × DEXUSEU)/1000 + (JPNASSETS × 100 / DEXJPUS)/1000"
+  },
+  {
+    "key": "fed_ebp",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Federal Reserve Excess Bond Premium (EBP · Gilchrist–Zakrajšek)",
+    "titleEn": "Federal Reserve Excess Bond Premium (EBP · Gilchrist–Zakrajšek)",
+    "plainId": "Komponen premi risiko murni pada spread obligasi korporasi AS setelah membuang risiko gagal bayar (default) fundamental perusahaan, plus probabilitas resesi 12-bulan implisit langsung dari Federal Reserve Board sejak 1973.",
+    "plainEn": "Pure risk-appetite component of US corporate bond spreads after stripping out expected default risk, paired with its implied 12-month recession probability published by the Federal Reserve Board since 1973.",
+    "formula": "GZ_Spread = Expected_Default_Risk + EBP · Recession Warning: EBP ≥ +0.50 pp"
+  },
+  {
+    "key": "fed_fcig",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Federal Reserve FCI-G (Financial Conditions Impulse on Growth)",
+    "titleEn": "Federal Reserve FCI-G (Financial Conditions Impulse on Growth)",
+    "plainId": "Indeks resmi Federal Reserve Board yang mengukur secara langsung berapa poin persentase (pp) kondisi pasar keuangan saat ini mendorong atau mengerem pertumbuhan PDB riil AS selama 1 tahun ke depan (jendela 3-tahun & 1-tahun).",
+    "plainEn": "Official Federal Reserve Board index translating changes across 7 financial variables directly into expected percentage-point headwinds (+) or tailwinds (−) to US real GDP growth over the next year.",
+    "formula": "FCI-G > 0 = Kondisi Keuangan Mengerem PDB (Headwind, pp) · FCI-G < 0 = Mendorong PDB (Tailwind, pp)"
+  },
+  {
+    "key": "move_skew_vol",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "ICE BofA MOVE (Bond Vol), CBOE SKEW & Volatilitas Lintas Aset",
+    "titleEn": "ICE BofA MOVE (Bond Vol), CBOE SKEW & Cross-Asset Volatility",
+    "plainId": "Memantau volatilitas tersirat pasar obligasi US Treasury (MOVE), premi asuransi kejatuhan ekstrem saham OTM put (CBOE SKEW), serta volatilitas lintas aset: Nasdaq (VXN), Emas (GVZ), dan Minyak Mentah (OVX).",
+    "plainEn": "Tracks US Treasury implied bond volatility (ICE BofA MOVE), S&P 500 left-tail crash pricing (CBOE SKEW), and cross-asset implied volatility across Nasdaq (VXN), Gold (GVZ), and Crude Oil (OVX).",
+    "formula": "MOVE = Opsi Treasury 2Y/5Y/10Y/30Y (bp) · SKEW > 145 = Tail Hedging Berat · VXN/VIX = Premi Vol Tech"
+  },
+  {
+    "key": "global_2y_spreads",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Selisih Yield Obligasi 2Y Global (US–DE · US–JP · US–UK)",
+    "titleEn": "Global 2Y Sovereign Yield Differentials (US–DE · US–JP · US–UK)",
+    "plainId": "Selisih imbal hasil obligasi pemerintah tenor 2 tahun antara Amerika Serikat (FRED:DGS2) melawan Euro Area AAA/Bund (ECB), Jepang JGB (MOF), dan Inggris Gilt (Bank of England) — penggerak utama kurs FX G10.",
+    "plainEn": "Two-year sovereign yield spreads comparing US Treasuries (DGS2) against Euro Area AAA/Bund (ECB), Japan JGB (MOF), and UK Gilt (BoE) — the primary macro driver of G10 FX pairs.",
+    "formula": "Spread_2Y (bp) = (US_2Y − Foreign_2Y) × 100 · Δ20d_bp menangkap repricing ekspektasi bank sentral"
+  },
+  {
+    "key": "copper_gold_ratio",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Rasio Copper / Gold (HG1 / XAUUSD × 1000)",
+    "titleEn": "Copper / Gold Ratio (HG1 / XAUUSD × 1000)",
+    "plainId": "Perbandingan harga Tembaga industri (HG1, sensitif manufaktur & siklus Tiongkok) terhadap harga Emas safe-haven (XAUUSD, sensitif ketakutan & bunga riil) — barometer pertumbuhan global real-time yang historis bergerak searah yield 10Y AS.",
+    "plainEn": "Ratio of industrial Copper (HG1) to safe-haven Gold (XAUUSD) — a real-time global cyclical-vs-defensive barometer historically tracking US 10Y Treasury yields.",
+    "formula": "Copper_Gold_Ratio = (HG1_USD_per_lb × 1000) / XAUUSD_USD_per_oz"
+  },
+  {
+    "key": "bis_credit_gap",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "BIS Credit-to-GDP Gap (Indikator Makroprudensial Basel III)",
+    "titleEn": "BIS Credit-to-GDP Gap (Basel III Macroprudential Gauge)",
+    "plainId": "Selisih antara rasio total kredit sektor swasta non-finansial terhadap PDB AS dibanding tren jangka panjangnya (filter satu-sisi Hodrick–Prescott) yang diterbitkan resmi oleh Bank for International Settlements (BIS).",
+    "plainEn": "Deviation of US private non-financial credit-to-GDP from its one-sided long-run Hodrick–Prescott trend published officially by the Bank for International Settlements (BIS).",
+    "formula": "Credit_Gap_t = (Private_Credit / GDP)_t − Trend_HP(λ=400,000)_t (pp) · Basel III Alarm ≥ +10 pp"
+  },
+  {
+    "key": "daily_policy_pulse",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "Lapis 1B — Daily Monetary Policy Pulse",
+    "titleEn": "Layer 1B — Daily Monetary Policy Pulse",
+    "plainId": "Panel harian yang memantau perubahan ekspektasi suku bunga FOMC dalam 1 hingga 5 hari kerja melalui perubahan FedWatch (Δ1d/Δ5d), ekspektasi yield 2Y murni bebas term premium (DGS2 − ACMTP02), dan selisih kurva front-end 1Y−3M.",
+    "plainEn": "Daily telemetry layer tracking 1-to-5 trading day FOMC policy repricing via FedWatch deltas (Δ1d/Δ5d), term-premium-adjusted pure 2Y expectations (DGS2 − ACMTP02), and the 1Y−3M front-end curve slope.",
+    "formula": "Pure_2Y = FRED:DGS2 − NYFED:ACMTP02 · FrontEnd = TREASURY:PAR_1Y − PAR_3M · FedWatch Δ1d/Δ5d (bp)"
+  },
+  {
+    "key": "jk_daily_shock",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Klasifikasi Shock Harian Jarociński–Karadi (60D)",
+    "titleEn": "Jarociński–Karadi Daily Shock Classification (60D)",
+    "plainId": "Klasifikasi sumber kejutan pasar harian ke dalam 6 rezim (MONETARY_HAWKISH, DOVISH_EASING, GROWTH_UP, INFLATION_SUPPLY, RISK_OFF_FLIGHT, QUIET) berdasarkan arah bersama yield 2Y (DGS2), inflasi breakeven 10Y (T10YIE), yield riil 10Y (DFII10), dan indeks saham S&P 500 (ES1) yang distandardisasi pada jendela cepat 60 hari.",
+    "plainEn": "Classifies daily macro shocks into 6 regimes (MONETARY_HAWKISH, DOVISH_EASING, GROWTH_UP, INFLATION_SUPPLY, RISK_OFF_FLIGHT, QUIET) using joint co-movement of 2Y yields (DGS2), 10Y breakevens (T10YIE), 10Y real yields (DFII10), and S&P 500 futures (ES1) standardized over a fast 60-day window.",
+    "formula": "z_x = (Δx_t − μ_{60d}) / σ_{60d} · DGS2↑ + ES1↓ → MONETARY_HAWKISH (atau INFLATION_SUPPLY bila T10YIE↑ > DFII10↑) · DGS2↑ + ES1↑ → GROWTH_UP"
+  },
+  {
+    "key": "daily_liquidity_pulse",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "Lapis 1B — Daily Liquidity Plumbing & Conditional Cash-Drain",
+    "titleEn": "Layer 1B — Daily Liquidity Plumbing & Conditional Cash-Drain",
+    "plainId": "Termometer harga pendanaan jangka pendek harian (SOFR−IORB beserta Δ1d/Δ5d, dispersi SOFR P99−P1, TGCR−BGCR, fasilitas SRF The Fed, repo bilateral OFR DVP, kegagalan settlement dealer PDFTR-USTET, MOVE, dan EUR/USD xccy basis) dengan status ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, ditambah kalender settlement lelang US Treasury 5 hari kerja yang hanya menyalakan peringatan cash-drain secara kondisional.",
+    "plainEn": "Daily short-term funding thermometer (SOFR−IORB level + Δ1d/Δ5d, SOFR P99−P1 dispersion, TGCR−BGCR, Fed SRF take-up, OFR DVP bilateral repo, PDFTR-USTET settlement fails, MOVE, and EUR/USD xccy basis) classifying reserves into ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, paired with a conditional 5-business-day Treasury auction cash-settlement monitor.",
+    "formula": "Cash_Drain_Flag = (ON_RRP < $150B) ∧ Funding_Tight ∧ (Settle_5BD ≥ $50B ∨ Net_Issuance_5D ≥ $25B)"
+  },
+  {
+    "key": "ofr_dvp_repo",
+    "stage": "raw",
+    "domain": "macro",
+    "titleId": "OFR Cleared Bilateral DVP Repo (Rate & Volume)",
+    "titleEn": "OFR Cleared Bilateral DVP Repo (Rate & Volume)",
+    "plainId": "Suku bunga overnight (REPO-DVP_AR_OO-P) dan total volume harian (REPO-DVP_TV_TOT-P) transaksi repo bilateral Treasury AS yang dikliringkan melalui FICC Delivery-versus-Payment (DVP), diterbitkan resmi oleh Office of Financial Research (OFR) Departemen Keuangan AS.",
+    "plainEn": "Overnight cleared bilateral US Treasury repo rate (REPO-DVP_AR_OO-P) and total daily volume (REPO-DVP_TV_TOT-P) settled via FICC Delivery-versus-Payment (DVP), published officially by the US Treasury Office of Financial Research (OFR).",
+    "formula": "OFR_DVP_Spread_bp = (OFR:REPO_DVP_RATE − FRED:IORB) × 100 · Volume = OFR:REPO_DVP_VOL / 10^9 ($B)"
+  },
+  {
+    "key": "active_drivers_shapley",
+    "stage": "main",
+    "domain": "impact",
+    "titleId": "Lapis 2B — Active Macro Drivers Now (Exact Shapley R² · D=0)",
+    "titleEn": "Layer 2B — Active Macro Drivers Now (Exact Shapley R² · D=0)",
+    "plainId": "Dekomposisi eksak proporsi variasi return harian aset yang dijelaskan oleh faktor makro kontemporer (D=0) menggunakan Exact Shapley R² (metode Lindeman–Merenda–Gold) dan beta terstandar EWMA (half-life 18 hari), memakai DXY harian lag-0 dari harga pasar dan mengecualikan volatilitas milik aset itu sendiri (VIX pada indeks saham, GVZ pada emas).",
+    "plainEn": "Exact attribution of daily asset return variance explained by contemporaneous (D=0) macro factors using Exact Shapley R² (Lindeman–Merenda–Gold) and 18-day half-life EWMA standardized betas, using lag-0 daily market DXY and strictly excluding own-asset volatility (VIX on equities, GVZ on gold).",
+    "formula": "φ_i = Σ_{S⊆F\\{i}} [|S|!(K−|S|−1)!/K!] · (R²_w(S∪{i}) − R²_w(S)) · Σφ_i = R²_total · w_t = 0.5^{(T−1−t)/18}"
+  },
+  {
+    "key": "fast_daily_bias",
+    "stage": "main",
+    "domain": "impact",
+    "titleId": "Lapis 2B — Fast Daily Bias (1–5D)",
+    "titleEn": "Layer 2B — Fast Daily Bias (1–5D)",
+    "plainId": "Skor bias arah jangka pendek 1–5 hari kerja (−100 s.d. +100) yang dipisahkan secara ketat dari skor swing 20D terkalibrasi dan dari atribut D=0. Dibangun murni dari variabel state persisten/kondisional: rezim shock Jarociński–Karadi, FedWatch Δ1d/Δ5d, DXY harian Δ5d, spread yield 2Y Δ5d, kelangkaan SOFR−IORB, arus Spot ETF 5 hari, positioning CME VOI/CVOL, News Radar NLP, serta saluran geopolitik/energi emas berkondisi kredit/likuiditas (BIS WP 1380).",
+    "plainEn": "Short-horizon 1–5 business day directional bias score (−100 to +100) strictly separated from both the calibrated 20D swing score and contemporaneous D=0 attribution. Built exclusively from persistent/conditional state variables: Jarociński–Karadi shock regime, FedWatch Δ1d/Δ5d, daily DXY Δ5d, 2Y yield spread Δ5d, SOFR−IORB scarcity, 5D Spot ETF flows, CME VOI/CVOL positioning, NLP News Radar, and credit/liquidity-conditioned gold geo/energy channel (BIS WP 1380).",
+    "formula": "Fast_Bias_1_5D = round((Σ(impact_i · w_i) / Σw_i) · 100) · ≥ +20 BULLISH_1_5D · ≤ −20 BEARISH_1_5D"
+  },
+  {
+    "key": "morning_digest",
+    "stage": "main",
+    "domain": "impact",
+    "titleId": "Ringkasan Pagi Hari — Apa yang Berubah Hari Ini?",
+    "titleEn": "Morning Digest — What Changed Today?",
+    "plainId": "Ringkasan satu layar untuk pembukaan sesi yang merangkum tiga hal kunci: (1) perubahan makro dan pasar yang material sejak penutupan kemarin (shock kebijakan Jarociński–Karadi, spread repo SOFR−IORB, status likuiditas harian, Excess Bond Premium, kuadran Dalio, serta pergerakan harga terbesar), (2) daftar aset yang arah swing 20D dan bias cepat 1–5D-nya searah (konfluensi tinggi) maupun yang berlawanan, serta (3) jadwal rilis ekonomi hari ini dalam WIB dan settlement lelang US Treasury 5 hari kerja ke depan.",
+    "plainEn": "Single-screen morning briefing synthesizing three actionable blocks: (1) material macro and market changes since the prior close (Jarociński–Karadi policy shocks, SOFR−IORB funding spreads, daily liquidity status, Excess Bond Premium, Dalio quadrant, and top movers), (2) assets where the 20D swing score and 1–5D fast daily bias align in the same direction versus diverge, and (3) today's economic release schedule in WIB plus upcoming 5-business-day US Treasury auction settlements.",
+    "formula": "Aligned = (|Score_20D| ≥ 15 ∧ |Fast_1_5D| ≥ 15 ∧ sign(20D) == sign(1–5D)) · Ranked by |Score_20D| + |Fast_1_5D|"
+  }
+]

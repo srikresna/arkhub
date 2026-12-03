@@ -1,0 +1,72 @@
+{
+  "synced_at_utc": "2026-12-03T10:17:30.573Z",
+  "arkwatch_root": "d:\\remote\\ark-watch",
+  "research_decisions_updated_at": "2026-12-02",
+  "calibration_audit_date": "2026-12-02",
+  "counts": {
+    "glossary_entries": 62,
+    "explained_guides": 11,
+    "pit_studies": 4,
+    "publication_lag_series": 69,
+    "active_decisions": 15,
+    "superseded_decisions": 4,
+    "methodologies": 8,
+    "drivers": 36
+  },
+  "routes": {
+    "base": "https://research.srikresna.tech",
+    "id": {
+      "home": "/",
+      "glass_box": "/start-here/glass-box/",
+      "explained": [
+        "/start-here/explained/00-overview/",
+        "/start-here/explained/01-block-a-policy-rates-dollar/",
+        "/start-here/explained/02-block-b-real-yield/",
+        "/start-here/explained/03-block-c-inflation/",
+        "/start-here/explained/04-block-d-growth/",
+        "/start-here/explained/05-block-e-liquidity-fiscal/",
+        "/start-here/explained/06-block-f-stress-vol-sentiment/",
+        "/start-here/explained/07-block-g-positioning-cot/",
+        "/start-here/explained/08-block-h-flows/",
+        "/start-here/explained/09-block-i-calendar-surprise/",
+        "/start-here/explained/12-market-intraday-foundation/"
+      ],
+      "master_compass": "/models/master-compass/",
+      "impact_matrix": "/models/impact-matrix/",
+      "daily_pulse_shapley": "/models/daily-pulse-shapley/",
+      "methodologies": "/models/methodologies/",
+      "parameters": "/models/parameters/",
+      "backtest_protocol": "/backtest/protocol/",
+      "backtest_results": "/backtest/results/",
+      "pit_studies": [
+        "/backtest/studies/rq01a-fx-long-history/",
+        "/backtest/studies/rq02-rq03-metals-crypto/",
+        "/backtest/studies/rq04-ym1-cyclical/",
+        "/backtest/studies/rq05-hmm-regime/"
+      ],
+      "glossary_index": "/glossary/",
+      "glossary_pattern": "/glossary/<key>/",
+      "decisions": "/governance/decisions/",
+      "data_catalog": "/governance/data-catalog/",
+      "data_traps": "/governance/data-traps/",
+      "research_queue": "/governance/research-queue/"
+    },
+    "en": {
+      "home": "/en/",
+      "glass_box": "/en/start-here/glass-box/",
+      "master_compass": "/en/models/master-compass/",
+      "impact_matrix": "/en/models/impact-matrix/",
+      "daily_pulse_shapley": "/en/models/daily-pulse-shapley/",
+      "methodologies": "/en/models/methodologies/",
+      "parameters": "/en/models/parameters/",
+      "backtest_protocol": "/en/backtest/protocol/",
+      "backtest_results": "/en/backtest/results/",
+      "glossary_index": "/en/glossary/",
+      "glossary_pattern": "/en/glossary/<key>/",
+      "decisions": "/en/governance/decisions/",
+      "data_catalog": "/en/governance/data-catalog/",
+      "data_traps": "/en/governance/data-traps/",
+      "research_queue": "/en/governance/research-queue/"
+    }
+  }
+}
