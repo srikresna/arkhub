@@ -20,6 +20,7 @@ import {
 } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { formatNumber, formatSigned } from "@/lib/format"
+import { getDeltaToneColor } from "@/lib/seriesPolarity"
 import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
@@ -298,7 +299,7 @@ export function RichMetricChart({
                 5D{" "}
                 <strong
                   style={{
-                    color: delta5d.abs >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+                    color: getDeltaToneColor(seriesId, delta5d.abs)
                   }}
                 >
                   {formatSigned(delta5d.abs, decimals)}
@@ -310,14 +311,18 @@ export function RichMetricChart({
                 20D{" "}
                 <strong
                   style={{
-                    color: delta20d.abs >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+                    color: getDeltaToneColor(seriesId, delta20d.abs)
                   }}
                 >
                   {formatSigned(delta20d.abs, decimals)}
                 </strong>
               </span>
             )}
-            {latestPoint && <span>as of {latestPoint[0]}</span>}
+            {latestPoint && (
+              <span>
+                {isId ? "per" : "as of"} {latestPoint[0]}
+              </span>
+            )}
           </div>
         </div>
       </div>

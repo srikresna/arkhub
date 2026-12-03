@@ -7,6 +7,7 @@ import {
   BarChart,
   Bar,
   ComposedChart,
+  LineChart,
   Line,
   XAxis,
   YAxis,
@@ -79,6 +80,25 @@ interface CvolSurfaceRow {
   readonly skew_regime: string
 }
 
+interface OptionsHistoryPoint {
+  readonly trade_date: string
+  readonly call_oi: number
+  readonly put_oi: number
+  readonly call_vol: number
+  readonly put_vol: number
+  readonly pcr_oi: number | null
+}
+
+interface CvolHistoryPoint {
+  readonly trade_date: string
+  readonly cvol: number | null
+  readonly atm: number | null
+  readonly skew: number | null
+  readonly upvar: number | null
+  readonly dnvar: number | null
+  readonly convexity: number | null
+}
+
 interface FuturesFlowSectionProps {
   readonly summary: Record<string, unknown> | null
   readonly rawRows: readonly WatchDomainRawRow[]
@@ -137,7 +157,9 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
     readonly roots?: Record<string, Omit<FuturesRootInfo, "root">>
     readonly term_structure?: Record<string, readonly TermPoint[]>
     readonly options_summary?: readonly OptionsSummaryRow[]
+    readonly options_history?: Record<string, readonly OptionsHistoryPoint[]>
     readonly cvol_surface?: readonly CvolSurfaceRow[]
+    readonly cvol_history?: Record<string, readonly CvolHistoryPoint[]>
   } | null
 
   const roots = useMemo<FuturesRootInfo[]>(
@@ -183,10 +205,43 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
   }, [parsed?.term_structure, activeTermKey, rawRows])
 
   const optionsList = parsed?.options_summary ?? []
+  const optionsHistoryMap = parsed?.options_history ?? {}
   const cvolList = parsed?.cvol_surface ?? []
+  const cvolHistoryMap = parsed?.cvol_history ?? {}
   const [selectedOpt, setSelectedOpt] = useState<string>("")
   const activeOpt =
     optionsList.find((o) => o.product_code === selectedOpt) ?? optionsList[0] ?? null
+  const activeOptHistory = useMemo(
+    () => (activeOpt ? [...(optionsHistoryMap[activeOpt.product_code] ?? [])] : []),
+    [activeOpt, optionsHistoryMap]
+  )
+
+  const cvolSymbols = useMemo(() => {
+    if (cvolList.length > 0) return cvolList.map((c) => c.symbol)
+    return Object.keys(cvolHistoryMap)
+  }, [cvolList, cvolHistoryMap])
+  const [selectedCvolSym, setSelectedCvolSym] = useState<string>("GCVL")
+  const activeCvolSym =
+    cvolSymbols.includes(selectedCvolSym) ? selectedCvolSym : (cvolSymbols[0] ?? "")
+  const activeCvolHistory = useMemo(() => {
+    const fromSum = cvolHistoryMap[activeCvolSym]
+    if (fromSum && fromSum.length > 0) return [...fromSum]
+    return rawRows
+      .filter((r) => r.subKey === "cvol" && r.entityKey === activeCvolSym)
+      .sort((a, b) => a.recordTs.localeCompare(b.recordTs))
+      .map((r) => ({
+        trade_date: r.recordTs.slice(0, 10),
+        cvol: typeof r.payloadJson.cvol === "number" ? Number(r.payloadJson.cvol.toFixed(2)) : null,
+        atm: typeof r.payloadJson.atm === "number" ? Number(r.payloadJson.atm.toFixed(2)) : null,
+        skew: typeof r.payloadJson.skew === "number" ? Number(r.payloadJson.skew.toFixed(2)) : null,
+        upvar: typeof r.payloadJson.upvar === "number" ? Number(r.payloadJson.upvar.toFixed(2)) : null,
+        dnvar: typeof r.payloadJson.dnvar === "number" ? Number(r.payloadJson.dnvar.toFixed(2)) : null,
+        convexity:
+          typeof r.payloadJson.convexity === "number"
+            ? Number(r.payloadJson.convexity.toFixed(3))
+            : null
+      }))
+  }, [cvolHistoryMap, activeCvolSym, rawRows])
 
   const scatterData = useMemo(
     () =>
@@ -401,10 +456,39 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
               </BarChart>
             </ResponsiveContainer>
           </div>
+          {activeOptHistory.length >= 2 && (
+            <div className="mt-4 border-t border-border/70 pt-3">
+              <div className="font-mono-num mb-2 flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
+                <span>
+                  {isId
+                    ? `Tren Put/Call Ratio & Total OI (${activeOpt.product_code} · ${activeOptHistory.length} hari)`
+                    : `Put/Call Ratio & Total OI Trend (${activeOpt.product_code} · ${activeOptHistory.length}D)`}
+                </span>
+                <span>
+                  {activeOptHistory[0].trade_date} → {activeOptHistory[activeOptHistory.length - 1].trade_date}
+                </span>
+              </div>
+              <div className="h-44 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={activeOptHistory} margin={{ left: 4, right: 12 }}>
+                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                    <XAxis dataKey="trade_date" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={20} />
+                    <YAxis yAxisId="oi" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} />
+                    <YAxis yAxisId="pcr" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} domain={["auto", "auto"]} />
+                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Bar yAxisId="oi" dataKey="call_oi" name="Call OI" fill="rgba(52, 211, 153, 0.35)" isAnimationActive={false} />
+                    <Bar yAxisId="oi" dataKey="put_oi" name="Put OI" fill="rgba(248, 113, 113, 0.35)" isAnimationActive={false} />
+                    <Line yAxisId="pcr" type="monotone" dataKey="pcr_oi" name="PCR OI" stroke="#d4b26a" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
         </FunnelPanel>
       )}
 
-      {cvolList.length > 0 && (
+      {(cvolList.length > 0 || activeCvolHistory.length > 0) && (
         <FunnelPanel
           title={isId ? `Chart 4 · Permukaan Volatilitas CME CVOL (${cvolList.length} Produk · Skew & Convexity)` : `Chart 4 · CME CVOL Volatility Surface (${cvolList.length} Products · Skew & Convexity)`}
           stage="LOCAL"
@@ -414,35 +498,96 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
               ? "CME CVOL mengukur volatilitas tersirat 30-hari resmi lintas Obligasi, Logam, Energi, dan FX. Skew positif (UpVar > DnVar) menandakan permintaan opsi Call naik; Skew negatif menandakan hedging sisi bawah."
               : "Official CME 30-day implied volatility across Rates, Metals, Energy, and FX separating upside (UpVar) vs downside (DnVar) skew and tail convexity."
           }
+          headerRight={
+            cvolSymbols.length > 0 ? (
+              <select
+                value={activeCvolSym}
+                onChange={(e) => setSelectedCvolSym(e.target.value)}
+                className="font-mono-num rounded-[4px] px-2 py-0.5 text-[11px]"
+                style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}
+              >
+                {cvolSymbols.map((sym) => {
+                  const row = cvolList.find((c) => c.symbol === sym)
+                  return (
+                    <option key={sym} value={sym}>
+                      {sym}{row ? ` · ${row.label}` : ""}
+                    </option>
+                  )
+                })}
+              </select>
+            ) : undefined
+          }
         >
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {cvolList.map((cv) => (
-              <div key={cv.symbol} className="hairline-subtle space-y-1 p-2.5 text-xs">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="font-mono-num font-semibold" style={{ color: "var(--accent-phi)" }}>
-                    {cv.symbol}
-                  </span>
-                  <span className="font-mono-num text-[9px]" style={{ color: "var(--ink-muted)" }}>
-                    {cv.group}
-                  </span>
-                </div>
-                <div className="truncate text-[10px]" style={{ color: "var(--ink-secondary)" }}>
-                  {cv.label}
-                </div>
-                <div className="font-mono-num text-sm font-semibold">
-                  {cv.cvol !== null ? cv.cvol.toFixed(2) : "—"}
-                </div>
-                <div className="font-mono-num flex items-center justify-between text-[10px]">
-                  <span style={{ color: (cv.skew ?? 0) >= 1.5 ? "var(--semantic-profit)" : (cv.skew ?? 0) <= -1.5 ? "var(--semantic-loss)" : "var(--ink-muted)" }}>
-                    Skew {cv.skew !== null ? `${cv.skew >= 0 ? "+" : ""}${cv.skew.toFixed(2)}` : "—"}
-                  </span>
-                  <span style={{ color: "var(--ink-muted)" }}>
-                    Cvx {cv.convexity !== null ? cv.convexity.toFixed(2) : "—"}
-                  </span>
-                </div>
+          {cvolList.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+              {cvolList.map((cv) => (
+                <button
+                  key={cv.symbol}
+                  type="button"
+                  onClick={() => setSelectedCvolSym(cv.symbol)}
+                  className="hairline-subtle cursor-pointer space-y-1 p-2.5 text-left text-xs transition-colors"
+                  style={
+                    cv.symbol === activeCvolSym
+                      ? { borderColor: "var(--accent-phi)", background: "var(--accent-phi-soft)" }
+                      : undefined
+                  }
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-mono-num font-semibold" style={{ color: "var(--accent-phi)" }}>
+                      {cv.symbol}
+                    </span>
+                    <span className="font-mono-num text-[9px]" style={{ color: "var(--ink-muted)" }}>
+                      {cv.group}
+                    </span>
+                  </div>
+                  <div className="truncate text-[10px]" style={{ color: "var(--ink-secondary)" }}>
+                    {cv.label}
+                  </div>
+                  <div className="font-mono-num text-sm font-semibold">
+                    {cv.cvol !== null ? cv.cvol.toFixed(2) : "—"}
+                  </div>
+                  <div className="font-mono-num flex items-center justify-between text-[10px]">
+                    <span style={{ color: (cv.skew ?? 0) >= 1.5 ? "var(--semantic-profit)" : (cv.skew ?? 0) <= -1.5 ? "var(--semantic-loss)" : "var(--ink-muted)" }}>
+                      Skew {cv.skew !== null ? `${cv.skew >= 0 ? "+" : ""}${cv.skew.toFixed(2)}` : "—"}
+                    </span>
+                    <span style={{ color: "var(--ink-muted)" }}>
+                      Cvx {cv.convexity !== null ? cv.convexity.toFixed(2) : "—"}
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+          {activeCvolHistory.length >= 2 && (
+            <div className="mt-4 border-t border-border/70 pt-3">
+              <div className="font-mono-num mb-2 flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
+                <span>
+                  {isId
+                    ? `Tren Implied Vol & Skew CME CVOL · ${activeCvolSym} (${activeCvolHistory.length} hari)`
+                    : `CME CVOL & Skew History · ${activeCvolSym} (${activeCvolHistory.length}D)`}
+                </span>
+                <span>
+                  {activeCvolHistory[0].trade_date} → {activeCvolHistory[activeCvolHistory.length - 1].trade_date}
+                </span>
               </div>
-            ))}
-          </div>
+              <div className="h-52 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={activeCvolHistory} margin={{ left: 4, right: 12 }}>
+                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                    <XAxis dataKey="trade_date" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={20} />
+                    <YAxis yAxisId="vol" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={44} domain={["auto", "auto"]} />
+                    <YAxis yAxisId="skw" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={44} domain={["auto", "auto"]} />
+                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <ReferenceLine yAxisId="skw" y={0} stroke="var(--border-strong)" />
+                    <Line yAxisId="vol" type="monotone" dataKey="cvol" name="CVOL 30D" stroke="#d4b26a" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    <Line yAxisId="vol" type="monotone" dataKey="atm" name="ATM Vol" stroke="#60a5fa" strokeWidth={1.4} strokeDasharray="4 3" dot={false} connectNulls isAnimationActive={false} />
+                    <Line yAxisId="skw" type="monotone" dataKey="skew" name="Skew" stroke="#a78bfa" strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
         </FunnelPanel>
       )}
     </div>

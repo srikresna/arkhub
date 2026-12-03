@@ -538,13 +538,34 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
         readonly oi_usd_m: number | null
       }[]
     >
+    readonly series_daily?: Record<
+      string,
+      readonly {
+        readonly ts: string
+        readonly funding_ann_pct: number | null
+        readonly basis_pct: number | null
+        readonly oi_usd_m: number | null
+      }[]
+    >
     readonly liquidations_hourly?: readonly {
       readonly ts: string
       readonly instrument: string
       readonly long_liq_k: number
       readonly short_liq_k: number
     }[]
+    readonly liquidations_daily?: readonly {
+      readonly ts: string
+      readonly instrument: string
+      readonly long_liq_k: number
+      readonly short_liq_k: number
+    }[]
     readonly cvd_hourly?: readonly {
+      readonly ts: string
+      readonly instrument: string
+      readonly delta_m: number
+      readonly cvd_m: number
+    }[]
+    readonly cvd_daily?: readonly {
       readonly ts: string
       readonly instrument: string
       readonly delta_m: number
@@ -559,14 +580,52 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
     }[]
   } | null
 
-  const targetInst = activeEntity || Object.keys(cryptoSum?.series ?? {})[0] || rawRows[0]?.entityKey || "BTC-USDT-SWAP"
+  const [horizon, setHorizon] = useState<"hourly" | "daily">("hourly")
+  const targetInst =
+    activeEntity ||
+    Object.keys(cryptoSum?.series ?? {})[0] ||
+    Object.keys(cryptoSum?.series_daily ?? {})[0] ||
+    rawRows[0]?.entityKey ||
+    "BTC-USDT-SWAP"
 
   const derivSeries = useMemo(() => {
+    if (horizon === "daily") {
+      const fromDaily = cryptoSum?.series_daily?.[targetInst]
+      if (fromDaily && fromDaily.length > 0) return [...fromDaily]
+      const dailyBuckets = new Map<string, Record<string, { sum: number; cnt: number }>>()
+      for (const r of rawRows) {
+        if (r.entityKey !== targetInst || r.subKey === "OKX:cvd_daily" || r.subKey === "OKX:liq_daily") continue
+        const dt = r.recordTs.slice(0, 10)
+        const slot = dailyBuckets.get(dt) ?? {}
+        const metric = String(r.payloadJson.metric ?? "")
+        const val = Number(r.payloadJson.value)
+        if (metric && Number.isFinite(val)) {
+          const prev = slot[metric] ?? { sum: 0, cnt: 0 }
+          slot[metric] = { sum: prev.sum + val, cnt: prev.cnt + 1 }
+        }
+        dailyBuckets.set(dt, slot)
+      }
+      return Array.from(dailyBuckets.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .slice(-90)
+        .map(([ts, s]) => {
+          const fr = s.funding_rate ? s.funding_rate.sum / s.funding_rate.cnt : undefined
+          const mk = s.mark_price ? s.mark_price.sum / s.mark_price.cnt : undefined
+          const ix = s.index_price ? s.index_price.sum / s.index_price.cnt : undefined
+          const oi = s.open_interest_usd ? s.open_interest_usd.sum / s.open_interest_usd.cnt : undefined
+          return {
+            ts,
+            funding_ann_pct: fr !== undefined ? Number((fr * 3 * 365 * 100).toFixed(2)) : null,
+            basis_pct: mk && ix ? Number((((mk - ix) / ix) * 100).toFixed(4)) : null,
+            oi_usd_m: oi !== undefined ? Number((oi / 1_000_000).toFixed(2)) : null
+          }
+        })
+    }
     const fromSum = cryptoSum?.series?.[targetInst]
     if (fromSum && fromSum.length > 0) return [...fromSum]
     const buckets = new Map<string, Record<string, number>>()
     for (const r of rawRows) {
-      if (r.entityKey !== targetInst) continue
+      if (r.entityKey !== targetInst || r.subKey === "OKX:cvd_daily" || r.subKey === "OKX:liq_daily") continue
       const hr = `${r.recordTs.slice(0, 13)}:00Z`
       const slot = buckets.get(hr) ?? {}
       const metric = String(r.payloadJson.metric ?? "")
@@ -588,26 +647,85 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
         oi_usd_m:
           s.open_interest_usd !== undefined ? Number((s.open_interest_usd / 1_000_000).toFixed(2)) : null
       }))
-  }, [cryptoSum, rawRows, targetInst])
+  }, [cryptoSum, rawRows, targetInst, horizon])
 
-  const liqSeries = useMemo(
-    () =>
-      (cryptoSum?.liquidations_hourly ?? [])
+  const liqSeries = useMemo(() => {
+    if (horizon === "daily") {
+      const fromSum = (cryptoSum?.liquidations_daily ?? [])
         .filter((x) => !targetInst || x.instrument === targetInst)
-        .slice(-48),
-    [cryptoSum, targetInst]
-  )
+        .slice(-90)
+      if (fromSum.length > 0) return fromSum
+      return rawRows
+        .filter((r) => r.subKey === "OKX:liq_daily" && (!targetInst || r.entityKey === targetInst))
+        .sort((a, b) => a.recordTs.localeCompare(b.recordTs))
+        .slice(-90)
+        .map((r) => ({
+          ts: String(r.payloadJson.ts ?? r.recordTs.slice(0, 10)),
+          instrument: r.entityKey,
+          long_liq_k: Number(r.payloadJson.long_liq_k ?? 0),
+          short_liq_k: Number(r.payloadJson.short_liq_k ?? 0)
+        }))
+    }
+    return (cryptoSum?.liquidations_hourly ?? [])
+      .filter((x) => !targetInst || x.instrument === targetInst)
+      .slice(-48)
+  }, [cryptoSum, rawRows, targetInst, horizon])
 
-  const cvdSeries = useMemo(
-    () =>
-      (cryptoSum?.cvd_hourly ?? [])
+  const cvdSeries = useMemo(() => {
+    if (horizon === "daily") {
+      const fromSum = (cryptoSum?.cvd_daily ?? [])
         .filter((x) => !targetInst || x.instrument === targetInst)
-        .slice(-48),
-    [cryptoSum, targetInst]
-  )
+        .slice(-90)
+      if (fromSum.length > 0) return fromSum
+      return rawRows
+        .filter((r) => r.subKey === "OKX:cvd_daily" && (!targetInst || r.entityKey === targetInst))
+        .sort((a, b) => a.recordTs.localeCompare(b.recordTs))
+        .slice(-90)
+        .map((r) => ({
+          ts: String(r.payloadJson.ts ?? r.recordTs.slice(0, 10)),
+          instrument: r.entityKey,
+          delta_m: Number(r.payloadJson.delta_m ?? 0),
+          cvd_m: Number(r.payloadJson.cvd_m ?? 0)
+        }))
+    }
+    return (cryptoSum?.cvd_hourly ?? [])
+      .filter((x) => !targetInst || x.instrument === targetInst)
+      .slice(-48)
+  }, [cryptoSum, rawRows, targetInst, horizon])
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-mono-num text-[11px]" style={{ color: "var(--ink-muted)" }}>
+          {targetInst} · {horizon === "hourly" ? (isId ? "Resolusi 48–96 Jam" : "48–96H Hourly") : (isId ? "Tren Historis 90 Hari" : "90D Daily History")}
+        </span>
+        <div className="flex items-center gap-1 rounded-[5px] border border-border bg-secondary/50 p-0.5">
+          <button
+            type="button"
+            onClick={() => setHorizon("hourly")}
+            className="font-mono-num cursor-pointer rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition-colors"
+            style={
+              horizon === "hourly"
+                ? { background: "var(--accent-phi-soft)", color: "var(--accent-phi)" }
+                : { color: "var(--ink-secondary)" }
+            }
+          >
+            {isId ? "48J Jam-an" : "48H Hourly"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setHorizon("daily")}
+            className="font-mono-num cursor-pointer rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition-colors"
+            style={
+              horizon === "daily"
+                ? { background: "var(--accent-phi-soft)", color: "var(--accent-phi)" }
+                : { color: "var(--ink-secondary)" }
+            }
+          >
+            {isId ? "90H Harian" : "90D Daily"}
+          </button>
+        </div>
+      </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <FunnelPanel

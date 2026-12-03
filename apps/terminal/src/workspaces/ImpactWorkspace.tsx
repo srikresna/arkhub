@@ -20,6 +20,7 @@ import { useWatchCompute } from "@/hooks/useWatchCompute"
 import { watchApi, type AssetImpactItem } from "@/lib/api"
 import { formatNumber, formatPrice, formatSigned } from "@/lib/format"
 import { ASSET_GROUPS_ORDER, buildWikiUrl } from "@/lib/navigation"
+import { isDeltaFavorable } from "@/lib/seriesPolarity"
 import { cn } from "@/lib/utils"
 import { PresetControlBar } from "@/components/PresetControlBar"
 import {
@@ -213,7 +214,7 @@ export function ImpactWorkspace() {
           label,
           valueText: `${formatNumber(latest[1], 2)}${unit}`,
           deltaText: `20D ${formatSigned(diff, 2)}${unit}`,
-          deltaPositive: diff <= 0,
+          deltaPositive: isDeltaFavorable(sid, diff),
           ts: latest[0]
         }
       })

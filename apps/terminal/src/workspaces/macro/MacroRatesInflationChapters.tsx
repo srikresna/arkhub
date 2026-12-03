@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import {
   ResponsiveContainer,
   BarChart,
@@ -59,6 +59,18 @@ interface PolicyRatesChapterProps {
     readonly hike: number
     readonly impliedRate?: number | null
   }[]
+  readonly fedwatchHistory?: Readonly<
+    Record<
+      string,
+      readonly {
+        readonly date: string
+        readonly ease: number
+        readonly hold: number
+        readonly hike: number
+        readonly impliedRate: number | null
+      }[]
+    >
+  >
   readonly bundles: BundleMap | undefined
   readonly deepBundles: Record<string, unknown> | null | undefined
   readonly focus?: "rates" | "curve" | "all"
@@ -70,11 +82,23 @@ export function MacroPolicyRatesChapter({
   nominalCurve,
   realAndSpreads,
   fedwatchMeetings,
+  fedwatchHistory = {},
   bundles,
   deepBundles,
   focus = "all"
 }: PolicyRatesChapterProps) {
   const { openSeriesProvenance } = useTerminal()
+  const historyMeetings = useMemo(
+    () => Object.keys(fedwatchHistory).filter((k) => (fedwatchHistory[k]?.length ?? 0) >= 2).sort(),
+    [fedwatchHistory]
+  )
+  const [selectedFwMeeting, setSelectedFwMeeting] = useState<string>("")
+  const activeFwMeeting =
+    historyMeetings.includes(selectedFwMeeting) ? selectedFwMeeting : (historyMeetings[0] ?? "")
+  const activeFwSeries = useMemo(
+    () => (activeFwMeeting ? [...(fedwatchHistory[activeFwMeeting] ?? [])] : []),
+    [fedwatchHistory, activeFwMeeting]
+  )
 
   const policyRates = useMemo(() => {
     const boeSid = bundleLatest(bundles, "GLOBAL:POLICY_BOE") ? "GLOBAL:POLICY_BOE" : "EODHD:POLICY_BOE"
@@ -218,6 +242,42 @@ export function MacroPolicyRatesChapter({
             ) : (
               <div className="hairline-subtle flex h-56 items-center justify-center text-xs text-[var(--ink-muted)]">
                 {isId ? "Menunggu snapshot FedWatch terbaru." : "Awaiting FedWatch snapshot."}
+              </div>
+            )}
+            {activeFwSeries.length >= 2 && (
+              <div className="mt-4 border-t border-border/70 pt-3">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                    {isId
+                      ? `Histori Probabilitas FedWatch (${activeFwSeries.length} hari)`
+                      : `FedWatch Probability History (${activeFwSeries.length}D)`}
+                  </span>
+                  <select
+                    value={activeFwMeeting}
+                    onChange={(e) => setSelectedFwMeeting(e.target.value)}
+                    className="font-mono-num rounded-[4px] border border-border bg-secondary px-2 py-0.5 text-[11px] text-foreground"
+                  >
+                    {historyMeetings.map((md) => (
+                      <option key={md} value={md}>
+                        FOMC {md}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="h-44 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={activeFwSeries} margin={{ left: 2, right: 10 }}>
+                      <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                      <XAxis dataKey="date" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={20} />
+                      <YAxis domain={[0, 100]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={44} />
+                      <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                      <Legend wrapperStyle={{ fontSize: 11 }} />
+                      <Line type="monotone" dataKey="ease" name="Ease / Cut (%)" stroke="#34d399" strokeWidth={2} dot={false} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="hold" name="Hold (%)" stroke="#60a5fa" strokeWidth={2} dot={false} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="hike" name="Hike (%)" stroke="#f87171" strokeWidth={1.6} dot={false} isAnimationActive={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             )}
           </FunnelPanel>

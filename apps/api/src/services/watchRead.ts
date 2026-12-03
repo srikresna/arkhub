@@ -439,16 +439,19 @@ export function assembleWatchCatalog(input: {
   const byBlock = new Map<string, WatchCatalogSeriesItem[]>()
   let totalWithData = 0
 
+  let activeSeriesCount = 0
   for (const row of input.metaRows) {
+    const mj = (row.metaJson ?? {}) as Record<string, unknown>
+    const active = mj.active === 0 || mj.active === false ? false : true
+    if (!active) continue
+    activeSeriesCount += 1
     const blockKey = (row.block || "OTHER").trim().toUpperCase()
     const hist = input.latestBySeries.get(row.seriesId)
-    const mj = (row.metaJson ?? {}) as Record<string, unknown>
     const latestTs =
       hist?.latestTs ?? (typeof mj.latest_ts === "string" && mj.latest_ts ? mj.latest_ts : null)
     const latestValue = hist?.latestValue ?? toFiniteNumber(mj.latest_value)
     const obsCount = hist?.obsCount ?? (toFiniteNumber(mj.obs_count) ?? 0)
     const firstTs = hist?.firstTs ?? row.expectedStart ?? null
-    const active = mj.active === 0 || mj.active === false ? false : true
     if (latestTs !== null && latestValue !== null) {
       totalWithData += 1
     }
@@ -552,7 +555,7 @@ export function assembleWatchCatalog(input: {
 
   return {
     asOfUtc: input.asOfUtc,
-    totalSeries: input.metaRows.length,
+    totalSeries: activeSeriesCount,
     totalWithData,
     totalAssets: assets.length,
     totalDomains: domains.length,

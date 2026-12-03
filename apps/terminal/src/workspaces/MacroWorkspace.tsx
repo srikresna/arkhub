@@ -33,6 +33,7 @@ import { watchApi } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { buildWikiUrl, findNavItem, type PageId } from "@/lib/navigation"
 import { buildSeriesVerdictInput } from "@/lib/seriesHelper"
+import { isDeltaFavorable } from "@/lib/seriesPolarity"
 import { cn } from "@/lib/utils"
 import { PresetControlBar } from "@/components/PresetControlBar"
 import {
@@ -505,7 +506,7 @@ export function MacroWorkspace() {
     return { nominalCurve: nom, realAndSpreads: real }
   }, [macroQuery.data?.curve, bundles])
 
-  const fedwatchMeetings = useMemo(() => {
+  const { fedwatchMeetings, fedwatchHistory } = useMemo(() => {
     const fw = macroQuery.data?.fedwatch as {
       readonly meetings?: readonly {
         readonly meeting_date: string
@@ -514,14 +515,44 @@ export function MacroWorkspace() {
         readonly prob_hike: number
         readonly implied_rate?: number | null
       }[]
+      readonly history_by_meeting?: Record<
+        string,
+        readonly {
+          readonly date: string
+          readonly prob_ease: number
+          readonly prob_hold: number
+          readonly prob_hike: number
+          readonly implied_rate?: number | null
+        }[]
+      >
     } | null
-    return (fw?.meetings ?? []).slice(0, 8).map((m) => ({
+    const meetings = (fw?.meetings ?? []).slice(0, 8).map((m) => ({
       meeting: m.meeting_date.slice(0, 10),
       ease: Number((m.prob_ease > 1 ? m.prob_ease : m.prob_ease * 100).toFixed(1)),
       hold: Number((m.prob_hold > 1 ? m.prob_hold : m.prob_hold * 100).toFixed(1)),
       hike: Number((m.prob_hike > 1 ? m.prob_hike : m.prob_hike * 100).toFixed(1)),
       impliedRate: m.implied_rate
     }))
+    const history: Record<
+      string,
+      readonly {
+        readonly date: string
+        readonly ease: number
+        readonly hold: number
+        readonly hike: number
+        readonly impliedRate: number | null
+      }[]
+    > = {}
+    for (const [md, rows] of Object.entries(fw?.history_by_meeting ?? {})) {
+      history[md.slice(0, 10)] = rows.map((r) => ({
+        date: r.date.slice(0, 10),
+        ease: Number((r.prob_ease > 1 ? r.prob_ease : r.prob_ease * 100).toFixed(1)),
+        hold: Number((r.prob_hold > 1 ? r.prob_hold : r.prob_hold * 100).toFixed(1)),
+        hike: Number((r.prob_hike > 1 ? r.prob_hike : r.prob_hike * 100).toFixed(1)),
+        impliedRate: r.implied_rate ?? null
+      }))
+    }
+    return { fedwatchMeetings: meetings, fedwatchHistory: history }
   }, [macroQuery.data?.fedwatch])
 
   const liquidityData = (macroQuery.data?.liquidity ?? null) as {
@@ -598,7 +629,7 @@ export function MacroWorkspace() {
           label: o.label.split("(")[0].trim(),
           valueText: `${formatNumber(latest[1], 2)}${o.unit ? ` ${o.unit}` : ""}`,
           deltaText: `20D ${formatSigned(diff, 2)}`,
-          deltaPositive: diff >= 0,
+          deltaPositive: isDeltaFavorable(o.id, diff),
           ts: latest[0]
         }
       })
@@ -931,6 +962,7 @@ export function MacroWorkspace() {
           nominalCurve={nominalCurve}
           realAndSpreads={realAndSpreads}
           fedwatchMeetings={fedwatchMeetings}
+          fedwatchHistory={fedwatchHistory}
           bundles={bundles}
           deepBundles={deepBundles}
           focus={page === "macro_rates" ? "rates" : "curve"}

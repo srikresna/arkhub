@@ -229,6 +229,14 @@ describe("recomputeMacroPillars and recomputeAssetImpact", () => {
     assert.equal(macroCycleRes.isModified, true)
     assert.equal(macroCycleRes.ghostBaseline.regimeScore, baseRes.regimeScore)
     assert.equal(macroCycleRes.ghostBaseline.quadrant, baseRes.quadrant)
+    assert.ok(macroCycleRes.pillars.F.z !== null)
+    const fParts = Object.fromEntries(
+      (macroCycleRes.pillars.F.partsDetail ?? []).map((p) => [p.seriesId, p])
+    )
+    assert.ok(fParts["FRED:ANFCI"]?.z !== null && fParts["FRED:ANFCI"]?.role === "z")
+    assert.ok(fParts["EODHD:CMDI"]?.z !== null && fParts["EODHD:CMDI"]?.role === "z")
+    assert.ok(fParts["FRED:VIXCLS"]?.z !== null && fParts["FRED:VIXCLS"]?.role === "z")
+    assert.match(macroCycleRes.pillars.F.detail, /HY p\d+/)
   })
 
   it("preserves baseline score/verdict on swing_20d_default and flags riskGateOverridden when loosened", () => {

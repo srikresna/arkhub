@@ -348,11 +348,13 @@ export function computeNetLiquidityMillions(
 export function populationZScore(
   values: readonly number[],
   window = 1260,
-  minFrac = 0.8
+  minFrac = 0.8,
+  minObsCapWindow?: number
 ): number | null {
   if (values.length === 0 || window <= 0) return null
   const recent = values.slice(-window)
-  const minObs = Math.floor(window * minFrac)
+  const effectiveWindow = minObsCapWindow !== undefined ? Math.min(window, minObsCapWindow) : window
+  const minObs = Math.floor(effectiveWindow * minFrac)
   if (recent.length < minObs || recent.length === 0) return null
   let sum = 0
   for (let i = 0; i < recent.length; i += 1) {
@@ -374,11 +376,13 @@ export function populationZScore(
 export function percentileRank(
   values: readonly number[],
   window = 1260,
-  minFrac = 0.8
+  minFrac = 0.8,
+  minObsCapWindow?: number
 ): number | null {
   if (values.length === 0 || window <= 0) return null
   const recent = values.slice(-window)
-  const minObs = Math.floor(window * minFrac)
+  const effectiveWindow = minObsCapWindow !== undefined ? Math.min(window, minObsCapWindow) : window
+  const minObs = Math.floor(effectiveWindow * minFrac)
   if (recent.length < minObs || recent.length === 0) return null
   const latest = recent[recent.length - 1]!
   let below = 0
@@ -597,7 +601,7 @@ function scaledWindows(params: CalcParams): {
     weeklyLongZ: Math.max(24, Math.round(520 * zScale)),
     monthlyZ: Math.max(12, Math.round(60 * zScale)),
     monthlyCpiZ: Math.max(12, Math.round(48 * zScale)),
-    hyZ: Math.max(30, Math.round(756 * zScale)),
+    hyZ: Math.min(756, Math.max(30, Math.round(756 * zScale))),
     dailyRoc: Math.max(5, Math.round(60 * dScale)),
     weeklyRoc: Math.max(4, Math.round(13 * dScale))
   }
@@ -637,10 +641,10 @@ function computePillarsCore(
     gapSeries = alignFfill(realShort, rstarPairs).map(([, rp, rs]) => rp - rs)
   }
 
-  const zGap = gapSeries.length > 0 ? populationZScore(gapSeries, w.dailyZ) : null
+  const zGap = gapSeries.length > 0 ? populationZScore(gapSeries, w.dailyZ, 0.8, 1260) : null
   const d2yDiff = diffSeries(dgs2Vals, w.dailyRoc)
-  const zD2y = d2yDiff.length > 0 ? populationZScore(d2yDiff, w.dailyZ) : null
-  const zCurve = curveVals.length > 0 ? populationZScore(curveVals, w.dailyZ) : null
+  const zD2y = d2yDiff.length > 0 ? populationZScore(d2yDiff, w.dailyZ, 0.8, 1260) : null
+  const zCurve = curveVals.length > 0 ? populationZScore(curveVals, w.dailyZ, 0.8, 1260) : null
 
   const aRes = weightedZ(
     [
@@ -727,9 +731,9 @@ function computePillarsCore(
   const ryDiff = diffSeries(dfiiVals, w.dailyRoc)
   const acmDiff = diffSeries(acmVals, w.dailyRoc)
 
-  const zRyRoc = ryDiff.length > 0 ? populationZScore(ryDiff, w.dailyZ) : null
-  const zRyLvl = dfiiVals.length > 0 ? populationZScore(dfiiVals, w.dailyZ) : null
-  const zAcmRoc = acmDiff.length > 0 ? populationZScore(acmDiff, w.dailyZ) : null
+  const zRyRoc = ryDiff.length > 0 ? populationZScore(ryDiff, w.dailyZ, 0.8, 1260) : null
+  const zRyLvl = dfiiVals.length > 0 ? populationZScore(dfiiVals, w.dailyZ, 0.8, 1260) : null
+  const zAcmRoc = acmDiff.length > 0 ? populationZScore(acmDiff, w.dailyZ, 0.8, 1260) : null
 
   const bRes = weightedZ(
     [
@@ -818,21 +822,27 @@ function computePillarsCore(
     pceYoy.length > 0
       ? populationZScore(
           pceYoy.map((v) => Math.abs(v - 2.0)),
-          w.monthlyZ
+          w.monthlyZ,
+          0.8,
+          60
         )
       : null
   const zMct =
     mctVals.length > 0
       ? populationZScore(
           mctVals.map((v) => Math.abs(v - 2.0)),
-          w.monthlyZ
+          w.monthlyZ,
+          0.8,
+          60
         )
       : null
   const zTrim =
     trimVals.length > 0
       ? populationZScore(
           trimVals.map((v) => Math.abs(v - 2.0)),
-          w.monthlyZ
+          w.monthlyZ,
+          0.8,
+          60
         )
       : null
 
@@ -840,21 +850,27 @@ function computePillarsCore(
     pceYoy.length > 0
       ? populationZScore(
           pceYoy.map((v) => v - 2.0),
-          w.monthlyZ
+          w.monthlyZ,
+          0.8,
+          60
         )
       : null
   const hMct =
     mctVals.length > 0
       ? populationZScore(
           mctVals.map((v) => v - 2.0),
-          w.monthlyZ
+          w.monthlyZ,
+          0.8,
+          60
         )
       : null
   const hTrim =
     trimVals.length > 0
       ? populationZScore(
           trimVals.map((v) => v - 2.0),
-          w.monthlyZ
+          w.monthlyZ,
+          0.8,
+          60
         )
       : null
 
@@ -881,19 +897,24 @@ function computePillarsCore(
       clip
     ).z
   } else {
+    const minCpiObs = Math.min(w.monthlyCpiZ, 48)
     zCpiFallback =
-      cpiYoy.length >= w.monthlyCpiZ
+      cpiYoy.length >= minCpiObs
         ? populationZScore(
             cpiYoy.map((v) => Math.abs(v - 2.0)),
-            w.monthlyCpiZ
+            w.monthlyCpiZ,
+            0.8,
+            48
           )
         : null
     cRes = weightedZ([[1.0, -1, zCpiFallback]], clip)
     const hCpi =
-      cpiYoy.length >= w.monthlyCpiZ
+      cpiYoy.length >= minCpiObs
         ? populationZScore(
             cpiYoy.map((v) => v - 2.0),
-            w.monthlyCpiZ
+            w.monthlyCpiZ,
+            0.8,
+            48
           )
         : null
     heatZ = weightedZ([[1.0, 1, hCpi]], clip).z
@@ -1016,10 +1037,10 @@ function computePillarsCore(
   const ccsaVals = toValues(seriesMap["FRED:CCSA"])
   const gdpnowVals = toValues(seriesMap["FRED:GDPNOW"])
 
-  const zCfnai = cfnaiVals.length > 0 ? populationZScore(cfnaiVals, w.monthlyZ) : null
-  const zSahm = sahmVals.length > 0 ? populationZScore(sahmVals, w.monthlyZ) : null
-  const zIcsa = icsaVals.length > 0 ? populationZScore(icsaVals, w.weeklyZ) : null
-  const zCcsa = ccsaVals.length > 0 ? populationZScore(ccsaVals, w.weeklyZ) : null
+  const zCfnai = cfnaiVals.length > 0 ? populationZScore(cfnaiVals, w.monthlyZ, 0.8, 60) : null
+  const zSahm = sahmVals.length > 0 ? populationZScore(sahmVals, w.monthlyZ, 0.8, 60) : null
+  const zIcsa = icsaVals.length > 0 ? populationZScore(icsaVals, w.weeklyZ, 0.8, 260) : null
+  const zCcsa = ccsaVals.length > 0 ? populationZScore(ccsaVals, w.weeklyZ, 0.8, 260) : null
 
   const dRes = weightedZ(
     [
@@ -1141,8 +1162,8 @@ function computePillarsCore(
   const wresDiff = diffSeries(wresVals, w.weeklyRoc)
   const walclDiff4 = diffSeries(walclVals, 4)
 
-  const zNl = nlDiff.length > 0 ? populationZScore(nlDiff, w.weeklyZ) : null
-  const zWres = wresDiff.length > 0 ? populationZScore(wresDiff, w.weeklyZ) : null
+  const zNl = nlDiff.length > 0 ? populationZScore(nlDiff, w.weeklyZ, 0.8, 260) : null
+  const zWres = wresDiff.length > 0 ? populationZScore(wresDiff, w.weeklyZ, 0.8, 260) : null
 
   let eRes: { readonly z: number | null; readonly denom: number | null }
   let usedFallbackWalcl = false
@@ -1155,7 +1176,7 @@ function computePillarsCore(
       clip
     )
   } else {
-    const zWalcl = walclDiff4.length > 0 ? populationZScore(walclDiff4, w.weeklyZ) : null
+    const zWalcl = walclDiff4.length > 0 ? populationZScore(walclDiff4, w.weeklyZ, 0.8, 260) : null
     eRes = weightedZ([[1.0, 1, zWalcl]], clip)
     usedFallbackWalcl = true
   }
@@ -1236,9 +1257,9 @@ function computePillarsCore(
     .filter(([, , vx]) => vx > 0)
     .map(([, vi, vx]) => vi / vx)
 
-  const zAnfci = anfciVals.length > 0 ? populationZScore(anfciVals, w.weeklyLongZ) : null
-  const zCmdi = cmdiVals.length > 0 ? populationZScore(cmdiVals, w.weeklyLongZ) : null
-  const zVratio = vratio.length > 0 ? populationZScore(vratio, w.dailyZ) : null
+  const zAnfci = anfciVals.length > 0 ? populationZScore(anfciVals, w.weeklyLongZ, 0.8, 520) : null
+  const zCmdi = cmdiVals.length > 0 ? populationZScore(cmdiVals, w.weeklyLongZ, 0.8, 520) : null
+  const zVratio = vratio.length > 0 ? populationZScore(vratio, w.dailyZ, 0.8, 1260) : null
 
   const hasLongSuite = zAnfci !== null || zCmdi !== null || zVratio !== null
   let fRes: { readonly z: number | null; readonly denom: number | null }
@@ -1253,11 +1274,11 @@ function computePillarsCore(
       clip
     )
   } else {
-    zHyFallback = hyVals.length > 0 ? populationZScore(hyVals, w.hyZ) : null
+    zHyFallback = hyVals.length > 0 ? populationZScore(hyVals, w.hyZ, 0.8, 756) : null
     fRes = weightedZ([[1.0, -1, zHyFallback]], clip)
   }
 
-  const hyPct = hyVals.length > 0 ? percentileRank(hyVals, w.hyZ) : null
+  const hyPct = hyVals.length > 0 ? percentileRank(hyVals, w.hyZ, 0.8, 756) : null
   let fState: string
   if (fRes.z !== null) {
     fState = fRes.z > 0.25 ? "CALM" : fRes.z < -0.75 ? "STRESSED" : "ELEVATED"
