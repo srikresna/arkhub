@@ -1,11 +1,11 @@
 ---
-title: "CME FedWatch — Probabilitas Suku Bunga FOMC"
+title: "CME FedWatch: Probabilitas Suku Bunga FOMC"
 description: "Probabilitas tersirat pasar (dalam %) apakah FOMC akan memangkas (Ease), menahan (Hold), atau menaikkan (Hike) suku bunga acuan pada rapat mendatang."
 sidebar:
   label: "fedwatch"
 ---
 
-- **Kunci Glosarium**: `fedwatch`
+- **Kode Istilah**: `fedwatch`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 

@@ -9,23 +9,22 @@ description: "EOD-first Glass-Box architecture, four analytical layers, and prob
 Both Master Compass v2 and the IMPACT Context Score are EOD-first probabilistic context scores, NOT automated entry, stop-loss, or take-profit signals. Execution timing and risk sizing remain the trader's responsibility.
 :::
 
-## End-to-End Architecture Flow
+## End-to-End Analytical Flow
 
 ```mermaid
 flowchart LR
-  T0["Tier-0 Official Feeds<br/>Fed, NY Fed, FRED/ALFRED,<br/>ECB, BoE, BoJ, BIS, CFTC, FINRA, OFR"] --> DB["SQLite Analytical Store<br/>raw_observations (append-only)<br/>instrument_prices_clean"]
-  T1["Tier-1 Cross-Val & Failover<br/>EODHD, FMP"] --> DB
-  T2["Tier-2 Degradable Secondary<br/>CME, Farside, Yahoo, CNN"] --> DB
-  DB --> L1["Lapis 1: Kompas Utama v2<br/>Pillars A-F + Dalio v2"]
-  DB --> L1B["Lapis 1B: Daily Pulse<br/>JK Shock + OFR/Repo Plumbing"]
-  DB --> L2["Lapis 2: IMPACT 14 Assets<br/>20D Calibrated Context"]
-  DB --> L2B["Lapis 2B: Shapley R2 D=0<br/>+ Fast Daily Bias 1-5D"]
-  L1 --> PG["PostgreSQL Snapshots"]
-  L1B --> PG
-  L2 --> PG
-  L2B --> PG
-  PG --> UI["watch.srikresna.tech<br/>Interactive Terminal"]
-  DB -. "Strict PIT Backtest<br/>1973-2026" .-> WIKI["research.srikresna.tech<br/>Zero-Drift Research Wiki"]
+  T0["Tier-0 Official Agencies<br/>Fed, NY Fed, FRED/ALFRED,<br/>ECB, BoE, BoJ, BIS, CFTC, FINRA, OFR"] --> STORE["Verified Historical Data Store<br/>Append-Only Official Vintages"]
+  T1["Tier-1 Cross-Validation<br/>Market & EOD Price Feeds"] --> STORE
+  T2["Tier-2 Secondary Feeds<br/>Options, ETF Flows, Sentiment"] --> STORE
+  STORE --> L1["Layer 1: Master Compass v2<br/>Pillars A-F + Dalio v2"]
+  STORE --> L1B["Layer 1B: Daily Pulse<br/>JK Shock + Repo Plumbing"]
+  STORE --> L2["Layer 2: IMPACT 14 Assets<br/>20D Calibrated Context"]
+  STORE --> L2B["Layer 2B: Shapley R2 D=0<br/>+ Fast Daily Bias 1-5D"]
+  L1 --> UI["watch.srikresna.tech<br/>Interactive Terminal"]
+  L1B --> UI
+  L2 --> UI
+  L2B --> UI
+  STORE -. "Strict PIT Backtest<br/>1973-2026" .-> WIKI["research.srikresna.tech<br/>Quantitative Research Wiki"]
 ```
 
 ## Four Strictly Separated Analytical Layers
@@ -64,7 +63,7 @@ A high positive score reflects factor confluence, not a guaranteed win. For cryp
 :::
 
 **References:**
-- ark-watch Empirical PIT Calibration Backtest (1973–2026, I-074 & I-075)
+- ΦARK WATCH Empirical PIT Calibration Backtest (1973–2026, I-074 & I-075)
 - Gilchrist & Zakrajšek (2012), 'Credit Spreads and Business Cycle Fluctuations', American Economic Review 102(4)
 - Favara, Gilchrist, Lewis & Zakrajšek (2016), 'Updating the Recession Risk and the Excess Bond Premium', FEDS Notes
 
@@ -76,7 +75,7 @@ A high positive score reflects factor confluence, not a guaranteed win. For cryp
 JK Shock 60d z(ΔDGS2, ΔES1, ΔT10YIE, ΔDFII10); Plumbing Status ∈ {ABUNDANT, WATCH, TIGHTENING, ACUTE_SCARCITY}; Cash-Drain Flag = (ONRRP < $150B) ∧ FundingTight ∧ (Settle5BD ≥ $50B ∨ NetIssuance5D ≥ $25B).
 ```
 
-**Design Rationale:** Monthly/weekly macro pillars react slowly to abrupt FOMC repricing or bilateral repo scarcity. Layer 1B surfaces daily policy and plumbing telemetry while keeping Master Compass v2 (pillars.py) locked.
+**Design Rationale:** Monthly/weekly macro pillars react slowly to abrupt FOMC repricing or bilateral repo scarcity. Layer 1B surfaces daily policy and plumbing telemetry while keeping Master Compass v2 (6-Pillar Compass model) locked.
 
 :::caution[Empirical Boundary]
 Daily shock regimes and plumbing statuses are contextual diagnostics, not automated trade triggers. The cash-drain flag activates only conditionally when ON RRP buffers are low and funding prices tighten.
@@ -98,17 +97,17 @@ Daily shock regimes and plumbing statuses are contextual diagnostics, not automa
 **Design Rationale:** D=0 attribution answers 'what is moving the asset right now', whereas 1–5D directional bias must come strictly from persistent/conditional state variables (JK shock, FedWatch Δ1d/Δ5d, DXY Δ5d, 2Y spread Δ5d, SOFR−IORB scarcity, Spot ETF 5d, CME VOI/CVOL, News Radar, and credit/liquidity-conditioned gold geo/energy channel per BIS WP 1380).
 
 :::caution[Empirical Boundary]
-Strictly separated from the calibrated 20D swing score (I-075..I-082). PIT validation (D=0 & D+1, HAC, BH-FDR) in calibration_backtest.py prevents live-vs-research drift.
+Strictly separated from the calibrated 20D swing score (I-075..I-082). PIT validation (D=0 & D+1, HAC, BH-FDR) in PIT backtest framework prevents live-vs-research drift.
 :::
 
 **References:**
 - Lindeman, Merenda & Gold (1980) / Shapley (1953) Exact R² Decomposition
 - BIS Working Papers No. 1380 (Gold Safe-Haven Conditioning under Credit/Liquidity Regimes)
-- ark-watch I-083 Lapis 1B & Lapis 2B Architecture
+- ΦARK WATCH I-083 Lapis 1B & Lapis 2B Architecture
 
 ## Next Reading Paths
 
-- [Master Compass v2 & Dalio Quadrant](/models/master-compass/) — Pillar A–F equations and weights
-- [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/) — Asset-specific scoring and risk overlays
-- [Empirical PIT Results (1973–2026)](/backtest/results/) — Verified Sharpe, IC, HAC, and BH-FDR evidence
-- [Complete Glossary](/glossary/) — Definitions for all 62 system terms
+- [Master Compass v2 & Dalio Quadrant](/models/master-compass/): Pillar A–F equations and weights
+- [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/): Asset-specific scoring and risk overlays
+- [Empirical PIT Results (1973–2026)](/backtest/results/): Verified Sharpe, IC, HAC, and BH-FDR evidence
+- [Complete Glossary](/glossary/): Definitions for all 62 system terms

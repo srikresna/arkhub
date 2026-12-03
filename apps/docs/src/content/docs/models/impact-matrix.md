@@ -1,6 +1,6 @@
 ---
 title: "14-Asset IMPACT Matrix & Calibration Changelog"
-description: "Cross-asset IMPACT scoring equation, 14-symbol driver coverage, RQ-02/RQ-03 risk overlays, driver catalog, and I-075 calibration changelog."
+description: "Cross-asset IMPACT scoring equation, 14-symbol driver coverage, RQ-02/RQ-03 risk overlays, driver catalog, and I-075 calibration summary."
 ---
 
 ## IMPACT Context Score Equation
@@ -86,16 +86,16 @@ $$
 | `cme_options_pcr` | CME Options Front-Month Put/Call OI Ratio | `SYMMETRIC` | `CONFIRMED_EDGE` | PCR ≥ 1.35 → −1; ≤ 0.65 → +1. INDICES weight raised 10 → 14 in I-075. |
 | `pboc_gold_flow` | PBoC Sovereign Gold Reserves (SAFE) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: MoM Δ > +0.5 tonnes → +1; < −0.5 tonnes → −1. |
 | `cnn_fg` | CNN Fear & Greed Index (Contrarian) | `SYMMETRIC` | `CONFIRMED_EDGE` | ES1/NQ1: ≤ 22 (Extreme Fear) → +1; ≥ 78 (Extreme Greed) → −1. Weight raised 8 → 12 in I-075. |
-| `earnings_event_risk` | Mega-Cap Earnings Heavy Week | `VOL_ALERT` | `ASYMMETRIC_GUARD` | ES1/NQ1: triggers when ≥ 15% of index weight reports earnings within −6/+14 days (imp=0, w=8 — scheduled gap-risk alert). |
+| `earnings_event_risk` | Mega-Cap Earnings Heavy Week | `VOL_ALERT` | `ASYMMETRIC_GUARD` | ES1/NQ1: triggers when ≥ 15% of index weight reports earnings within −6/+14 days (imp=0, w=8: scheduled gap-risk alert). |
 | `cot_pos` | CFTC COT Positioning Z-Score (156w) | `SYMMETRIC` | `CONDITIONAL_EDGE` | z ≥ +1.8 (crowded long) → −1; z ≤ −1.5 (washed out) or +0.4 ≤ z < +1.8 → +1; otherwise → 0. |
 | `cme_flow` | CME Futures Open Interest Flow (4-Quadrant) | `SYMMETRIC` | `CONFIRMED_EDGE` | NEW_LONGS or LONG_LIQUIDATION → +1; NEW_SHORTS or SHORT_COVERING → −1. |
 | `etf_flow` | Spot ETF 5D Net Flow (BTC, ETH, GOLD, SILVER) | `SYMMETRIC` | `CONDITIONAL_EDGE` | BTC/ETH: 5d cumulative flow > +$25M → +1, < −$25M → −1. GOLD/SILVER: ACCUMULATION → +1, DISTRIBUTION → −1. |
 | `finra_short` | FINRA Dark-Pool Daily Short Volume Ratio | `SYMMETRIC` | `CONDITIONAL_EDGE` | SPY/QQQ/DIA: cross-venue aggregated short ratio ≥ 58% → −1; ≤ 44% → +1. |
 | `news_sentiment` | AI News Sentiment Radar (Half-Life Decay) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Radar score ≥ +0.20 or BULLISH → +1; ≤ −0.20 or BEARISH → −1. |
 
-## Calibration Changelog (I-075 · 2026-12-02)
+## Calibration Summary (I-075 · 2026-12-02)
 
-First empirical calibration of IMPACT driver weights and rules based on the 1973–2026 strict PIT backtest (I-074). Master Compass v2 (pillars.py) remained untouched.
+First empirical calibration of IMPACT driver weights and rules based on the 1973–2026 strict PIT backtest (I-074). Master Compass v2 (6-Pillar Compass model) remained untouched.
 
 | Action | Driver | Scope | Before | After | Empirical Rationale |
 |---|---|---|---|---|---|

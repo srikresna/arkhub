@@ -1,11 +1,11 @@
 ---
-title: "Morning Digest — What Changed Today?"
+title: "Morning Digest: What Changed Today?"
 description: "Single-screen morning briefing synthesizing three actionable blocks: (1) material macro and market changes since the prior close (Jarociński–Karadi policy shocks, SOFR−IORB funding spreads, daily liquidity status, Excess Bond Premium, Dalio quadrant, and top movers), (2) assets where the 20D swing score and 1–5D fast daily bias align in the same direction versus diverge, and (3) today's economic release schedule in WIB plus upcoming 5-business-day US Treasury auction settlements."
 sidebar:
   label: "morning_digest"
 ---
 
-- **Glossary Key**: `morning_digest`
+- **Term Key**: `morning_digest`
 - **Domain**: `impact`
 - **Layer Stage**: `main`
 
@@ -30,8 +30,8 @@ Aligned 20D + 1–5D assets warrant highest monitoring priority; divergent asset
 ## References
 
 - Jarociński & Karadi (2020), AEJ: Macroeconomics 12(2)
-- Lopez-Salido & Vissing-Jorgensen (2023), Federal Reserve Board — Reserve Demand & TGA
-- Gilchrist & Zakrajšek (2012), AER — Excess Bond Premium (EBP)
+- Lopez-Salido & Vissing-Jorgensen (2023), Federal Reserve Board: Reserve Demand & TGA
+- Gilchrist & Zakrajšek (2012), AER: Excess Bond Premium (EBP)
 
 ---
 

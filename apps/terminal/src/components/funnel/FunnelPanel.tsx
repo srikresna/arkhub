@@ -95,7 +95,7 @@ export function FunnelPanel({
                   }}
                 >
                   <GitBranch size={12} />
-                  L1→L4
+                  {isId ? "Audit Data" : "Data Audit"}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>

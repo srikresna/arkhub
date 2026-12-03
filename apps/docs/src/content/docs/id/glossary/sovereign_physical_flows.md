@@ -5,7 +5,7 @@ sidebar:
   label: "sovereign_physical_flows"
 ---
 
-- **Kunci Glosarium**: `sovereign_physical_flows`
+- **Kode Istilah**: `sovereign_physical_flows`
 - **Domain**: `etf_flows`
 - **Tahap Lapis**: `local`
 

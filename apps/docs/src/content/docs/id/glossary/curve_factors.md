@@ -5,7 +5,7 @@ sidebar:
   label: "curve_factors"
 ---
 
-- **Kunci Glosarium**: `curve_factors`
+- **Kode Istilah**: `curve_factors`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
@@ -29,8 +29,8 @@ Litterman & Scheinkman (1991, Journal of Fixed Income) membuktikan >98% variasi 
 
 ## Referensi
 
-- Litterman & Scheinkman (1991, Journal of Fixed Income — Common Factors Affecting Bond Returns)
-- Engstrom & Sharpe (2019, FAJ 75(4) — Near-Term Forward Yield Spread)
+- Litterman & Scheinkman (1991, Journal of Fixed Income: Common Factors Affecting Bond Returns)
+- Engstrom & Sharpe (2019, FAJ 75(4): Near-Term Forward Yield Spread)
 
 ---
 

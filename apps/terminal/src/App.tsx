@@ -9,6 +9,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { AppSidebar } from "@/components/AppSidebar"
+import { BrandMark } from "@/components/BrandMark"
 import { TopCommandBar } from "@/components/TopCommandBar"
 
 interface WorkspaceErrorBoundaryProps {
@@ -48,8 +49,8 @@ class WorkspaceErrorBoundary extends Component<
             </div>
             <p className="text-xs text-[var(--ink-secondary)]">
               {isId
-                ? "Versi terbaru terminal mungkin baru saja dirilis atau koneksi sempat terputus. Muat ulang halaman untuk mengambil aset terbaru."
-                : "A newer terminal build may have been deployed or the network dropped. Reload to fetch the latest bundle."}
+                ? "Pembaruan tampilan tersedia atau koneksi sempat terputus. Muat ulang halaman untuk melanjutkan."
+                : "A newer version is available or the connection dropped. Reload the page to continue."}
             </p>
             <div className="flex justify-center gap-2">
               <Button size="sm" variant="secondary" onClick={() => this.setState({ hasError: false })}>
@@ -178,11 +179,14 @@ function TerminalShell() {
             <div className="mx-auto flex size-10 items-center justify-center rounded-[6px] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]">
               <LockKey size={20} />
             </div>
-            <div>
-              <div className="font-display text-2xl font-semibold text-[var(--accent-phi)]">
-                ΦARK WATCH
+            <div className="flex flex-col items-center">
+              <div className="flex items-center gap-2">
+                <BrandMark variant="wordmark" className="h-6 w-auto" />
+                <span className="font-mono-num text-[11px] font-semibold tracking-[0.2em] text-[var(--ink-secondary)] uppercase">
+                  WATCH
+                </span>
               </div>
-              <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+              <p className="mt-2 text-sm text-[var(--ink-secondary)]">
                 {locale === "id"
                   ? "Masuk terlebih dahulu dengan akun komunitas ΦARK untuk mengakses Institutional Macro & Flow Terminal."
                   : "Sign in with your ΦARK community account to access the Institutional Macro & Flow Terminal."}
@@ -236,15 +240,35 @@ function TerminalShell() {
           <main className="mx-auto w-full max-w-[1520px] flex-1 p-3 sm:p-5">
             {bootstrapQuery.isPending ? (
               <WorkspaceLoadingFallback locale={locale} />
+            ) : bootstrapQuery.isError ? (
+              <Card className="mx-auto my-8 max-w-lg">
+                <CardContent className="space-y-3 p-6 text-center">
+                  <div className="text-sm font-semibold text-foreground">
+                    {locale === "id" ? "Data makro belum dapat dimuat" : "Unable to load macro data"}
+                  </div>
+                  <p className="text-xs text-[var(--ink-secondary)]">
+                    {locale === "id"
+                      ? "Koneksi ke layanan data sedang terganggu. Coba muat ulang dalam beberapa saat."
+                      : "The data service is temporarily unreachable. Please retry in a moment."}
+                  </p>
+                  <div className="flex justify-center">
+                    <Button size="sm" variant="phi" onClick={() => void bootstrapQuery.refetch()}>
+                      {locale === "id" ? "Coba Lagi" : "Retry"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             ) : (
               <WorkspaceErrorBoundary locale={locale} resetKey={page}>
                 <Suspense fallback={<WorkspaceLoadingFallback locale={locale} />}>
-                  {page === "overview" && <OverviewWorkspace />}
-                  {page === "catalog" && <CatalogWorkspace />}
-                  {page === "asset_deepdive" && <ImpactWorkspace />}
-                  {isMacroPage && <MacroWorkspace />}
-                  {isFlowPage && <FlowWorkspace />}
-                  {isEventsPage && <IntelWorkspace />}
+                  <div key={page} className="ark-page-enter">
+                    {page === "overview" && <OverviewWorkspace />}
+                    {page === "catalog" && <CatalogWorkspace />}
+                    {page === "asset_deepdive" && <ImpactWorkspace />}
+                    {isMacroPage && <MacroWorkspace />}
+                    {isFlowPage && <FlowWorkspace />}
+                    {isEventsPage && <IntelWorkspace />}
+                  </div>
                 </Suspense>
               </WorkspaceErrorBoundary>
             )}
@@ -261,7 +285,7 @@ function TerminalShell() {
               className="inline-flex items-center gap-1 text-[var(--accent-phi)] hover:underline"
             >
               research.srikresna.tech
-              <ArrowSquareOut size={11} />
+              <ArrowSquareOut size={11} aria-hidden="true" />
             </a>
           </footer>
         </div>

@@ -1,11 +1,11 @@
 ---
-title: "COT — Managed Money (Spekulan Komoditas)"
+title: "COT: Managed Money (Spekulan Komoditas)"
 description: "Pengelola dana spekulatif & CTA pada kontrak komoditas CFTC Disaggregated COT (emas, perak, minyak, tembaga)."
 sidebar:
   label: "cot_managed_money"
 ---
 
-- **Kunci Glosarium**: `cot_managed_money`
+- **Kode Istilah**: `cot_managed_money`
 - **Domain**: `cot`
 - **Tahap Lapis**: `raw`
 

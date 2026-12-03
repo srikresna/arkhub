@@ -5,7 +5,7 @@ sidebar:
   label: "yield_curve"
 ---
 
-- **Glossary Key**: `yield_curve`
+- **Term Key**: `yield_curve`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
@@ -31,7 +31,7 @@ Bear steepening (10Y–30Y rising faster than 2Y) pressures duration, gold, and 
 
 - Fisher (1930) Nominal-Real Decomposition
 - Engstrom & Sharpe (2019, Financial Analysts Journal 75(4))
-- Adrian, Crump & Moench (2013, JFE — NY Fed ACM Term Premia)
+- Adrian, Crump & Moench (2013, JFE: NY Fed ACM Term Premia)
 
 ---
 

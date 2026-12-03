@@ -1,11 +1,11 @@
 ---
-title: "COT — Asset Manager / Institutional (TFF)"
+title: "COT: Asset Manager / Institutional (TFF)"
 description: "Dana pensiun, reksa dana, dan manajer aset jangka panjang pada kontrak futures finansial (FX, indeks, kripto) dari laporan mingguan CFTC Traders in Financial Futures (TFF)."
 sidebar:
   label: "cot_asset_manager"
 ---
 
-- **Kunci Glosarium**: `cot_asset_manager`
+- **Kode Istilah**: `cot_asset_manager`
 - **Domain**: `cot`
 - **Tahap Lapis**: `raw`
 

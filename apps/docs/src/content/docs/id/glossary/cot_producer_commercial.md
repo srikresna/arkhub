@@ -1,11 +1,11 @@
 ---
-title: "COT — Producer / Merchant (Commercial Hedgers)"
+title: "COT: Producer / Merchant (Commercial Hedgers)"
 description: "Perusahaan tambang, kilang minyak, dan pelaku fisik komoditas yang melakukan lindung nilai inventori pada laporan CFTC Disaggregated."
 sidebar:
   label: "cot_producer_commercial"
 ---
 
-- **Kunci Glosarium**: `cot_producer_commercial`
+- **Kode Istilah**: `cot_producer_commercial`
 - **Domain**: `cot`
 - **Tahap Lapis**: `raw`
 
@@ -29,7 +29,7 @@ Posisi Commercial ekstrem (mendekati rekor net long/short 3 tahun) sering muncul
 
 ## Referensi
 
-- Kang, Rouwenhorst & Tang (2020, Journal of Finance) — A Tale of Two Premiums
+- Kang, Rouwenhorst & Tang (2020, Journal of Finance): A Tale of Two Premiums
 
 ---
 

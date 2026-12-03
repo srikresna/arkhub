@@ -144,7 +144,7 @@ export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: 
           glossaryKey="finra_short"
           beginnerSummary={
             isId
-              ? "Perbandingan rasio short harian pada 15 saham/ETF bervolume paling besar — batang merah berarti lebih dari 50% transaksi dark pool berada di sisi short."
+              ? "Perbandingan rasio short harian pada 15 saham/ETF bervolume paling besar. Batang merah berarti lebih dari 50% transaksi dark pool berada di sisi short."
               : "Short volume ratio across the 15 most actively traded tickers; red bars exceed 50%."
           }
         >
@@ -297,7 +297,7 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
           asOfUtc={asOfUtc}
           beginnerSummary={
             isId
-              ? "Batang hijau = dana institusi masuk (inflow), batang merah = dana keluar (outflow). Garis emas adalah akumulasi kumulatif — naik mulus berarti permintaan spot sangat kokoh."
+              ? "Batang hijau = dana institusi masuk (inflow), batang merah = dana keluar (outflow). Garis emas adalah akumulasi kumulatif; tren naik mulus menandakan permintaan spot kokoh."
               : "Green bars show net inflows, red bars show outflows; the gold line tracks cumulative capital absorption."
           }
           headerRight={
@@ -843,8 +843,8 @@ export function SecInsiderSection({ summary, rawRows, asOfUtc, isId }: DomainSec
             asOfUtc={asOfUtc}
             beginnerSummary={
               isId
-                ? "Fokus utama adalah batang hijau (pembelian pasar terbuka dengan uang pribadi eksekutif). Catatan: saat ini live untuk SEC Form 4; Form 13F & 8-K belum tersedia di backend."
-                : "Focus on green open-market insider purchases with personal cash. Scope note: live for SEC Form 4; 13F/8-K fetchers are not yet built."
+                ? "Fokus utama adalah batang hijau (pembelian pasar terbuka dengan uang pribadi eksekutif). Catatan: saat ini aktif untuk SEC Form 4; Form 13F & 8-K belum termasuk cakupan."
+                : "Focus on green open-market insider purchases with personal cash. Scope note: active for SEC Form 4; Form 13F & 8-K are not yet included."
             }
           >
             {timeline.length > 0 ? (

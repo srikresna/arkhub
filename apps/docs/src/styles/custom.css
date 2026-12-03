@@ -25,6 +25,8 @@
   --ark-surface: #121214;
   --ark-subtle: #1c1c20;
   --ark-border: #27272c;
+  --ark-ease: cubic-bezier(0.2, 0, 0, 1);
+  --ark-card-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
 }
 
 :root[data-theme="light"] {
@@ -46,6 +48,65 @@
   --ark-surface: #ffffff;
   --ark-subtle: #efece6;
   --ark-border: #dfddd7;
+  --ark-card-shadow: 0 10px 24px -12px rgba(11, 11, 12, 0.14);
+}
+
+html {
+  caret-color: var(--ark-accent);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--ark-accent) 22%, transparent);
+  color: var(--sl-color-white);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ark-accent) 80%, transparent);
+  outline-offset: 2px;
+}
+
+.ark-site-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-decoration: none;
+}
+
+.ark-site-title img {
+  display: block;
+  height: 1.4rem;
+  width: auto;
+  object-fit: contain;
+}
+
+.ark-brand-light {
+  display: none !important;
+}
+
+.ark-brand-dark {
+  display: block !important;
+}
+
+:root[data-theme="light"] .ark-brand-dark {
+  display: none !important;
+}
+
+:root[data-theme="light"] .ark-brand-light {
+  display: block !important;
+}
+
+.ark-brand-sub {
+  font-family: var(--sl-font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--sl-color-gray-2);
+  text-transform: uppercase;
+  padding-top: 0.1rem;
 }
 
 .sl-markdown-content h1,
@@ -53,6 +114,10 @@
   font-family: "Cormorant Garamond", Georgia, serif;
   font-weight: 600;
   letter-spacing: -0.01em;
+}
+
+.sl-markdown-content p {
+  max-width: 72ch;
 }
 
 .sl-markdown-content table {
@@ -180,7 +245,8 @@
 }
 
 .ark-filter-btn {
-  padding: 0.35rem 0.7rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.75rem;
   border-radius: 4px;
   border: 1px solid var(--ark-border);
   background: var(--ark-surface);
@@ -188,6 +254,20 @@
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
+  transition:
+    border-color 150ms var(--ark-ease),
+    color 150ms var(--ark-ease),
+    background-color 150ms var(--ark-ease),
+    transform 120ms var(--ark-ease);
+}
+
+.ark-filter-btn:hover {
+  border-color: var(--sl-color-gray-4);
+  color: var(--sl-color-white);
+}
+
+.ark-filter-btn:active {
+  transform: scale(0.98);
 }
 
 .ark-filter-btn[data-active="true"] {
@@ -199,12 +279,18 @@
 .ark-search-input {
   width: 100%;
   max-width: 24rem;
+  min-height: 2.4rem;
   padding: 0.45rem 0.75rem;
   border-radius: 4px;
   border: 1px solid var(--ark-border);
   background: var(--ark-surface);
   color: var(--sl-color-white);
   font-size: 0.875rem;
+  transition: border-color 150ms var(--ark-ease);
+}
+
+.ark-search-input:focus {
+  border-color: var(--ark-accent);
 }
 
 .ark-glossary-grid {
@@ -224,11 +310,20 @@
   background: var(--ark-surface);
   text-decoration: none;
   color: inherit;
-  transition: border-color 150ms ease;
+  transition:
+    transform 150ms var(--ark-ease),
+    border-color 150ms var(--ark-ease),
+    box-shadow 200ms var(--ark-ease);
 }
 
 .ark-glossary-card:hover {
   border-color: var(--ark-accent);
+  transform: translateY(-2px);
+  box-shadow: var(--ark-card-shadow);
+}
+
+.ark-glossary-card:active {
+  transform: translateY(0) scale(0.992);
 }
 
 .ark-glossary-card-title {
@@ -248,4 +343,18 @@
   flex-wrap: wrap;
   gap: 0.35rem;
   align-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ark-glossary-card,
+  .ark-filter-btn,
+  .ark-search-input {
+    transition-duration: 0.01ms !important;
+  }
+
+  .ark-glossary-card:hover,
+  .ark-glossary-card:active,
+  .ark-filter-btn:active {
+    transform: none;
+  }
 }

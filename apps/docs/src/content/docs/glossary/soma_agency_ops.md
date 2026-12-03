@@ -5,7 +5,7 @@ sidebar:
   label: "soma_agency_ops"
 ---
 
-- **Glossary Key**: `soma_agency_ops`
+- **Term Key**: `soma_agency_ops`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 

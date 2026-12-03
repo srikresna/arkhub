@@ -307,12 +307,12 @@ export function CotFunnelSection({
     const crowdedText =
       zVal >= 1.5
         ? isId
-          ? "Spekulan sangat sesak di sisi LONG (crowded long) — rawan pullback/ambil untung bila ada pemicu."
-          : "Speculators are crowded LONG — vulnerable to shakeout pullbacks."
+          ? "Spekulan sangat sesak di sisi LONG (crowded long), rawan pullback atau ambil untung bila ada pemicu."
+          : "Speculators are crowded LONG, vulnerable to shakeout pullbacks."
         : zVal <= -1.5
           ? isId
-            ? "Spekulan sangat sesak di sisi SHORT (crowded short) — potensi short-squeeze tajam jika harga mulai memantul."
-            : "Speculators are crowded SHORT — high short-squeeze asymmetry on bounces."
+            ? "Spekulan sangat sesak di sisi SHORT (crowded short), potensi short-squeeze tajam jika harga mulai memantul."
+            : "Speculators are crowded SHORT, high short-squeeze asymmetry on bounces."
           : isId
             ? "Posisi spekulan berada di zona netral (belum ekstrem), tren masih punya ruang bernapas."
             : "Speculator positioning is balanced (not crowded), leaving room for trend continuation."
@@ -321,7 +321,7 @@ export function CotFunnelSection({
       isFinancial && latestHist.amPctOi !== null && latestHist.levPctOi !== null
         ? latestHist.amPctOi * latestHist.levPctOi < 0
           ? isId
-            ? `Divergensi TFF terdeteksi: Asset Manager (${formatSigned(latestHist.amPctOi, 1)}% OI) berlawanan arah dengan Leveraged Funds (${formatSigned(latestHist.levPctOi, 1)}% OI) — perhatikan faktor X ini!`
+            ? `Divergensi TFF terdeteksi: Asset Manager (${formatSigned(latestHist.amPctOi, 1)}% OI) berlawanan arah dengan Leveraged Funds (${formatSigned(latestHist.levPctOi, 1)}% OI). Perhatikan sinyal ini.`
             : `TFF Divergence: Asset Managers (${formatSigned(latestHist.amPctOi, 1)}% OI) disagree with Leveraged Funds (${formatSigned(latestHist.levPctOi, 1)}% OI).`
           : isId
             ? `Asset Manager (${formatSigned(latestHist.amPctOi, 1)}% OI) dan Leveraged Funds (${formatSigned(latestHist.levPctOi, 1)}% OI) searah.`

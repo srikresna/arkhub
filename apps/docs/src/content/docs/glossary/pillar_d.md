@@ -1,11 +1,11 @@
 ---
-title: "Pillar D — Broad Economic Growth & Labor (15%)"
+title: "Pillar D: Broad Economic Growth & Labor (15%)"
 description: "Broad US real-economy composite combining the 85-indicator Chicago Fed CFNAI (3M avg), the real-time Sahm Rule recession indicator, and weekly jobless claims (ICSA/CCSA)."
 sidebar:
   label: "pillar_d"
 ---
 
-- **Glossary Key**: `pillar_d`
+- **Term Key**: `pillar_d`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
@@ -30,7 +30,7 @@ Positive CFNAI and dormant Sahm readings support earnings, equities, copper, and
 ## References
 
 - Stock & Watson (1999) / Chicago Fed National Activity Index (CFNAI, 85 indicators)
-- Claudia Sahm (2019, Brookings Hamilton Project — Sahm Rule)
+- Claudia Sahm (2019, Brookings Hamilton Project: Sahm Rule)
 
 ---
 

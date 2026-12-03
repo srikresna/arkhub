@@ -5,7 +5,7 @@ sidebar:
   label: "sahm_rule"
 ---
 
-- **Kunci Glosarium**: `sahm_rule`
+- **Kode Istilah**: `sahm_rule`
 - **Domain**: `macro`
 - **Tahap Lapis**: `main`
 
@@ -29,7 +29,7 @@ Sahm < 0.30 menandakan pasar kerja sehat; mendekati 0.40–0.50 memicu rotasi de
 
 ## Referensi
 
-- Claudia Sahm (2019, Brookings Hamilton Project — Direct Stimulus Payments to Individuals)
+- Claudia Sahm (2019, Brookings Hamilton Project: Direct Stimulus Payments to Individuals)
 - FRED Real-Time Sahm Rule Recession Indicator (SAHMREALTIME)
 
 ---

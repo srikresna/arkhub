@@ -1,11 +1,11 @@
 ---
-title: "Pillar E — Net Liquidity & Reserve Impulse (15%)"
+title: "Pillar E: Net Liquidity & Reserve Impulse (15%)"
 description: "Tracks 13-week dollar liquidity impulse via Fed Net Liquidity (WALCL − TGA − ON RRP) alongside actual commercial bank reserve balances (WRESBAL)."
 sidebar:
   label: "pillar_e"
 ---
 
-- **Glossary Key**: `pillar_e`
+- **Term Key**: `pillar_e`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
@@ -30,7 +30,7 @@ Positive Net Liquidity and Reserve impulses fuel BTC, ETH, and high-beta equitie
 ## References
 
 - Lopez-Salido & Vissing-Jorgensen (2023/2025, Federal Reserve Board / NBER, SSRN 4371999)
-- Vissing-Jorgensen (2025, FRBSF — Fluctuations in the Treasury General Account)
+- Vissing-Jorgensen (2025, FRBSF: Fluctuations in the Treasury General Account)
 
 ---
 

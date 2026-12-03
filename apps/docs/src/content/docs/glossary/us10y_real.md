@@ -1,11 +1,11 @@
 ---
-title: "US 10Y Real Yield — TIPS (FRED:DFII10)"
+title: "US 10Y Real Yield: TIPS (FRED:DFII10)"
 description: "10-year US Treasury Inflation-Protected Security (TIPS) real yield measuring risk-free purchasing-power return above CPI inflation."
 sidebar:
   label: "us10y_real"
 ---
 
-- **Glossary Key**: `us10y_real`
+- **Term Key**: `us10y_real`
 - **Domain**: `macro`
 - **Layer Stage**: `raw`
 
@@ -29,7 +29,7 @@ Inverse transmission (sign −1): rising DFII10 is the primary headwind for XAUU
 
 ## References
 
-- Erb & Harvey (2013, Financial Analysts Journal — The Golden Dilemma)
+- Erb & Harvey (2013, Financial Analysts Journal: The Golden Dilemma)
 - Ilmanen, Maloney & Ross (2014, AQR / JPM 40(3))
 
 ---

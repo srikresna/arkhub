@@ -1,13 +1,13 @@
 ---
 title: "Hierarki Sumber Tier 0–2 & Jeda Publikasi"
-description: "Sumber resmi primer Tier-0, provider validasi berbayar Tier-1, feed degradable Tier-2, aturan penyimpanan append-only, dan jeda publikasi."
+description: "Sumber resmi primer Tier-0, penyedia validasi silang Tier-1, sumber sekunder Tier-2, kebijakan penyimpanan historis, dan jeda publikasi."
 ---
 
 ## Tier-0 · Resmi Bank Sentral, Regulator & Lembaga Statistik
 
 Sumber kebenaran primer untuk seluruh angka makro, kurva obligasi, neraca bank sentral, lelang fiskal, positioning COT, short volume Reg SHO, dan transaksi insider.
 
-| Penyedia | Dataset yang Dipanen |
+| Penyedia | Cakupan Dataset |
 |---|---|
 | **Federal Reserve Board (federalreserve.gov)** | EBP, GZ Spread, FCI-G 1Y/3Y, FOMC SEP/Minutes/PressConf, Beige Book, SLOOS, SCOOS, FSR |
 | **Federal Reserve Bank of New York (newyorkfed.org)** | SOMA CUSIP/Agency, Desk Ops, Primary Dealers, SOFR/EFFR, ACM Term Premia, HLW/LW r*, MCT, GSCPI, HHDC, SCE, Empire Mfg |
@@ -15,30 +15,30 @@ Sumber kebenaran primer untuk seluruh angka makro, kurva obligasi, neraca bank s
 | **ECB, Bank of England (IADB/GLC), BoJ/MOF Japan, BIS** | €STR, ECB 2Y DE Yield, BoE Policy & 2Y UK Gilt Curve, JGB 2Y (1974+), BoJ Policy, BIS Credit-to-GDP Gap |
 | **US Treasury FiscalData, CFTC Socrata, FINRA, SEC EDGAR, SAFE (PBoC)** | TGA Daily, Treasury Auctions (1979+), COT 13 Contracts, Reg SHO Dark-Pool Short Volume, Form 4 Insiders, Official China Gold Reserves |
 
-## Tier-1 · Provider Berbayar (Cross-Validation, Failover & Endpoint Unik)
+## Tier-1 · Provider Berbayar (Cross-Validation, Failover & sumber data Unik)
 
-Digunakan untuk validasi silang harga/yield, failover redundan, dan endpoint yang tidak tersedia gratis secara terstruktur (kalender ekonomi/earnings, CMDI mingguan, harga EOD terkurasi).
+Digunakan untuk validasi silang harga/yield, failover redundan, dan sumber data yang tidak tersedia gratis secara terstruktur (kalender ekonomi/earnings, CMDI mingguan, harga EOD terkurasi).
 
-| Penyedia | Dataset yang Dipanen |
+| Penyedia | Cakupan Dataset |
 |---|---|
 | **EODHD** | Corporate Market Distress Index (CMDI 2005+), Funding Stress Spreads, Baltic Dry Index, EOD Metals/FX/Crypto Prices |
 | **Financial Modeling Prep (FMP)** | Economic & Earnings Calendars, COT Cross-Validation, Recession Probabilities (Chauvet–Piger), EOD Equity/Index Prices |
 
-## Tier-2 · Gray-Zone & Sekunder (Wajib Degradable — Tidak Pernah Jadi Basis Tunggal)
+## Tier-2 · Gray-Zone & Sekunder (Wajib Degradable: Tidak Pernah Jadi Basis Tunggal)
 
 Dapat berhenti sementara akibat proteksi bot atau perubahan markup; seluruh pipeline wajib degradable tanpa menjatuhkan sistem dan tidak pernah dijadikan satu-satunya landasan keputusan.
 
-| Penyedia | Dataset yang Dipanen |
+| Penyedia | Cakupan Dataset |
 |---|---|
 | **CME Group & QuikStrike (Impersonating Client)** | Futures Settlements, VOI Totals, Per-Strike Options PCR/MaxPain, CVOL 20-Product Surface, FedWatch Cross-Check |
 | **Farside Investors, CNN Fear & Greed, Yahoo Finance, LBMA/LME** | Spot BTC/ETH ETF Flows, Retail Contrarian Sentiment, MOVE Bond Vol & EOD Price Fallback, London Vault & LME Monthly Copper Stocks |
 
-## Kebijakan Penyimpanan: Substrate Append-Only vs Retensi Payload
+## Kebijakan Tata Kelola Data Historis
 
-- **Substrate Analitik Append-Only Permanen**: `raw_observations`, `instrument_prices`, `events`, `computed_signals`, dan `news_intelligence` tidak pernah dihapus oleh retensi.
-- **Tabel Payload High-Churn**: `gdelt_*` (diisolasi di `data/gdelt.db`, retensi 1 hari), `market_news_payloads`, `fetch_log`, serta payload trade/orderbook kripto dirotasi terjadwal dengan opsi arsip Parquet (`ARKWATCH_COLD_STORE=1`).
+- **Catatan Analitik Historis Permanen**: Observasi makro resmi, harga penutupan instrumen, jadwal rilis ekonomi, skor rezim terhitung, dan intelijen aset terkurasi disimpan permanen secara append-only agar setiap pembacaan historis selalu dapat direproduksi.
+- **Rotasi Umpan Berfrekuensi Tinggi**: Data mentah bervolume tinggi seperti umpan peristiwa global dan cuplikan orderbook harian dirotasi secara berkala setelah diringkas ke indikator terstruktur.
 
-## Daftar Jeda Publikasi (`PUBLICATION_LAG_DAYS`)
+## Jadwal Jeda Publikasi Resmi
 
 | ID Seri | Jeda |
 |---|---:|

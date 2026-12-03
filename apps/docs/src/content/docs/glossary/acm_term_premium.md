@@ -5,7 +5,7 @@ sidebar:
   label: "acm_term_premium"
 ---
 
-- **Glossary Key**: `acm_term_premium`
+- **Term Key**: `acm_term_premium`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
@@ -30,7 +30,7 @@ Surging ACM Term Premia (fiscal bear steepening) compress long-duration equity v
 ## References
 
 - Adrian, Crump & Moench (2013, Journal of Financial Economics 110(1))
-- Kim & Wright (2005, Federal Reserve Board — THREEFYTP10 cross-check)
+- Kim & Wright (2005, Federal Reserve Board: THREEFYTP10 cross-check)
 
 ---
 

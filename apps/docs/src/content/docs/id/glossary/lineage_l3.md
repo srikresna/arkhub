@@ -1,22 +1,22 @@
 ---
-title: "Level L3 — Angka Observasi Mentah & Vintage"
-description: "Nilai observasi mentah langsung dari bank sentral/lembaga resmi (FRED, NY Fed, Chicago Fed, Treasury, BLS) lengkap dengan timestamp rilis dan vintage."
+title: "Level L3: Angka Observasi Mentah & Vintage"
+description: "Nilai observasi mentah langsung dari bank sentral/lembaga resmi (FRED, NY Fed, Chicago Fed, Treasury, BLS) lengkap dengan waktu rilis dan vintage."
 sidebar:
   label: "lineage_l3"
 ---
 
-- **Kunci Glosarium**: `lineage_l3`
+- **Kode Istilah**: `lineage_l3`
 - **Domain**: `audit`
 - **Tahap Lapis**: `raw`
 
 ## Definisi
 
-Nilai observasi mentah langsung dari bank sentral/lembaga resmi (FRED, NY Fed, Chicago Fed, Treasury, BLS) lengkap dengan timestamp rilis dan vintage.
+Nilai observasi mentah langsung dari bank sentral/lembaga resmi (FRED, NY Fed, Chicago Fed, Treasury, BLS) lengkap dengan waktu rilis dan vintage.
 
 ## Formula & Spesifikasi
 
 ```text
-As-Of Point-in-Time Filter: release_ts ≤ as_of_date
+As-Of Point-in-Time Filter: release_date ≤ as_of_date
 ```
 
 ## Landasan Analitik
@@ -29,7 +29,7 @@ Memastikan perubahan skor disebabkan rilis data baru yang riil, bukan revisi ret
 
 ## Referensi
 
-- Croushore & Stark (2001, Journal of Econometrics — Real-Time Data Set for Macroeconomists)
+- Croushore & Stark (2001, Journal of Econometrics: Real-Time Data Set for Macroeconomists)
 
 ---
 

@@ -1,17 +1,17 @@
 ---
 title: "Global 2Y Sovereign Yield Differentials (US–DE · US–JP · US–UK)"
-description: "Two-year sovereign yield spreads comparing US Treasuries (DGS2) against Euro Area AAA/Bund (ECB), Japan JGB (MOF), and UK Gilt (BoE) — the primary macro driver of G10 FX pairs."
+description: "Two-year sovereign yield spreads comparing US Treasuries (DGS2) against Euro Area AAA/Bund (ECB), Japan JGB (MOF), and UK Gilt (BoE): the primary macro driver of G10 FX pairs."
 sidebar:
   label: "global_2y_spreads"
 ---
 
-- **Glossary Key**: `global_2y_spreads`
+- **Term Key**: `global_2y_spreads`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
 ## Definition
 
-Two-year sovereign yield spreads comparing US Treasuries (DGS2) against Euro Area AAA/Bund (ECB), Japan JGB (MOF), and UK Gilt (BoE) — the primary macro driver of G10 FX pairs.
+Two-year sovereign yield spreads comparing US Treasuries (DGS2) against Euro Area AAA/Bund (ECB), Japan JGB (MOF), and UK Gilt (BoE): the primary macro driver of G10 FX pairs.
 
 ## Formula & Specification
 

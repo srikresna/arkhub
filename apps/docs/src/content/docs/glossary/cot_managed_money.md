@@ -1,11 +1,11 @@
 ---
-title: "COT — Managed Money (Commodity Speculators)"
+title: "COT: Managed Money (Commodity Speculators)"
 description: "Speculative funds and CTAs in CFTC Disaggregated Commodity COT (gold, silver, crude, copper)."
 sidebar:
   label: "cot_managed_money"
 ---
 
-- **Glossary Key**: `cot_managed_money`
+- **Term Key**: `cot_managed_money`
 - **Domain**: `cot`
 - **Layer Stage**: `raw`
 

@@ -67,8 +67,8 @@ export function ResearchDecisionsSection({ governance }: GovernanceProps) {
         asOfUtc={governance.built_at_utc}
         beginnerSummary={
           isId
-            ? "Mencatat secara transparan seluruh keputusan desain model, kebijakan data, arah produk, dan operasional beserta commit, bukti verifikasi, dan alasan perhitungannya. Ditampilkan penuh bagi seluruh anggota sebagai landasan integritas Glass-Box."
-            : "Records every model design decision, data policy, product pivot, and operational ruling transparently alongside commits, verification evidence, and rationale as the Glass-Box integrity record."
+            ? "Mencatat secara transparan seluruh keputusan desain model, kebijakan data, arah produk, dan metodologi beserta bukti verifikasi dan alasan perhitungannya. Ditampilkan penuh bagi seluruh anggota sebagai landasan integritas Glass-Box."
+            : "Records every model design decision, data policy, product pivot, and methodology ruling transparently alongside verification evidence and rationale as the Glass-Box integrity record."
         }
       >
         <div className="space-y-3">
@@ -288,14 +288,14 @@ export function ResearchDataIntegritySection({ governance }: GovernanceProps) {
       <FunnelPanel
         title={
           isId
-            ? `Tabel Jeda Publikasi (PUBLICATION_LAG_DAYS · ${governance.publication_lags.total_series_with_explicit_lag} Seri) & Cakupan Vintage ALFRED`
-            : `Publication Lag Registry (PUBLICATION_LAG_DAYS · ${governance.publication_lags.total_series_with_explicit_lag} Series) & ALFRED Vintage Coverage`
+            ? `Tabel Jeda Publikasi Resmi (${governance.publication_lags.total_series_with_explicit_lag} Seri) & Cakupan Vintage ALFRED`
+            : `Official Publication Lag Schedule (${governance.publication_lags.total_series_with_explicit_lag} Series) & ALFRED Vintage Coverage`
         }
         stage="RAW"
         beginnerSummary={
           isId
-            ? "Diekstrak langsung dari PUBLICATION_LAG_DAYS di calibration_backtest.py dan tabel raw_observations. Data bulanan/kuartalan seperti FEDBOARD:EBP (+45d), PCEPILFE (+60d), dan BIS Credit Gap (+240d) memiliki jeda rilis alami sehingga tidak boleh diperlakukan sebagai feed real-time."
-            : "Extracted directly from PUBLICATION_LAG_DAYS in calibration_backtest.py and live raw_observations. Monthly/quarterly prints like FEDBOARD:EBP (+45d), PCEPILFE (+60d), and BIS Credit Gap (+240d) carry natural release lags and must never be treated as real-time."
+            ? "Mencatat jeda rilis alami tiap indikator makro bulanan dan kuartalan seperti FEDBOARD:EBP (+45h), PCEPILFE (+60h), dan BIS Credit Gap (+240h) agar tidak pernah diperlakukan seolah tersedia real-time dalam evaluasi historis."
+            : "Records the natural publication delay for monthly and quarterly macro series such as FEDBOARD:EBP (+45d), PCEPILFE (+60d), and BIS Credit Gap (+240d) so historical tests never assume real-time availability."
         }
         headerRight={
           <Badge variant="profit">
@@ -384,8 +384,8 @@ export function ResearchDataIntegritySection({ governance }: GovernanceProps) {
       <FunnelPanel
         title={
           isId
-            ? `Ringkasan Gate Verifikasi — Golden Anchors (${governance.golden_anchors.total_anchors} Jangkar)`
-            : `Verification Gate Summary — Golden Anchors (${governance.golden_anchors.total_anchors} Anchors)`
+            ? `Ringkasan Gerbang Verifikasi: Golden Anchors (${governance.golden_anchors.total_anchors} Jangkar)`
+            : `Verification Gate Summary: Golden Anchors (${governance.golden_anchors.total_anchors} Anchors)`
         }
         stage="AUDIT"
         headerRight={

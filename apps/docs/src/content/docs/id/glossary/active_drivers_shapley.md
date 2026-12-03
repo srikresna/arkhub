@@ -1,11 +1,11 @@
 ---
-title: "Lapis 2B — Active Macro Drivers Now (Exact Shapley R² · D=0)"
+title: "Lapis 2B: Active Macro Drivers Now (Exact Shapley R² · D=0)"
 description: "Dekomposisi eksak proporsi variasi return harian aset yang dijelaskan oleh faktor makro kontemporer (D=0) menggunakan Exact Shapley R² (metode Lindeman–Merenda–Gold) dan beta terstandar EWMA (half-life 18 hari), memakai DXY harian lag-0 dari harga pasar dan mengecualikan volatilitas milik aset itu sendiri (VIX pada indeks saham, GVZ pada emas)."
 sidebar:
   label: "active_drivers_shapley"
 ---
 
-- **Kunci Glosarium**: `active_drivers_shapley`
+- **Kode Istilah**: `active_drivers_shapley`
 - **Domain**: `impact`
 - **Tahap Lapis**: `main`
 

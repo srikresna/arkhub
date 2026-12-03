@@ -5,7 +5,7 @@ sidebar:
   label: "cme_options_walls"
 ---
 
-- **Kunci Glosarium**: `cme_options_walls`
+- **Kode Istilah**: `cme_options_walls`
 - **Domain**: `futures_flow`
 - **Tahap Lapis**: `local`
 
@@ -30,7 +30,7 @@ Call Wall menjadi zona pasokan/resisten alami dan Put Wall menjadi zona bantalan
 ## Referensi
 
 - CME Group Options Settlements & Clearing OI Framework
-- Ni, Pearson & Poteshman (2005, JFE — Stock Price Clustering on Option Expiration Dates)
+- Ni, Pearson & Poteshman (2005, JFE: Stock Price Clustering on Option Expiration Dates)
 
 ---
 

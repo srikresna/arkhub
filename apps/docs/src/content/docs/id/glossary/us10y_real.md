@@ -1,11 +1,11 @@
 ---
-title: "US 10Y Real Yield — TIPS (FRED:DFII10)"
+title: "US 10Y Real Yield: TIPS (FRED:DFII10)"
 description: "Imbal hasil riil obligasi pemerintah AS yang dilindungi inflasi (Treasury Inflation-Protected Securities / TIPS) tenor 10 tahun, mengukur imbal hasil bebas risiko bersih di atas inflasi CPI."
 sidebar:
   label: "us10y_real"
 ---
 
-- **Kunci Glosarium**: `us10y_real`
+- **Kode Istilah**: `us10y_real`
 - **Domain**: `macro`
 - **Tahap Lapis**: `raw`
 
@@ -29,7 +29,7 @@ Arah terbalik (sign −1): lonjakan DFII10 adalah tekanan terbesar bagi XAUUSD, 
 
 ## Referensi
 
-- Erb & Harvey (2013, Financial Analysts Journal — The Golden Dilemma)
+- Erb & Harvey (2013, Financial Analysts Journal: The Golden Dilemma)
 - Ilmanen, Maloney & Ross (2014, AQR / JPM 40(3))
 
 ---

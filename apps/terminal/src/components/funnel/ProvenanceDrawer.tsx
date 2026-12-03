@@ -200,13 +200,13 @@ export function ProvenanceDrawer() {
             <GitBranch size={18} className="shrink-0" style={{ color: "var(--accent-phi)" }} />
             <div className="min-w-0">
               <div className="font-mono-num text-[10px] uppercase tracking-wider" style={{ color: "var(--accent-phi)" }}>
-                PROVENANCE AUDIT · L1 → L2 → L3 → L4
+                {isId ? "AUDIT TRANSPARANSI DATA" : "DATA PROVENANCE AUDIT"}
               </div>
               <h3 className="truncate text-base font-semibold">
                 {provenance.kind === "pillar"
                   ? isId
-                    ? `Audit Silsilah Pilar ${provenance.block}`
-                    : `Pillar ${provenance.block} Lineage`
+                    ? `Audit Sumber Data Pilar ${provenance.block}`
+                    : `Pillar ${provenance.block} Data Lineage`
                   : provenance.seriesId}
               </h3>
             </div>
@@ -242,25 +242,25 @@ export function ProvenanceDrawer() {
           <div className="mt-4 space-y-4">
             {pillarQuery.isLoading && (
               <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Memuat silsilah audit L1→L4..." : "Loading L1→L4 lineage..."}
+                {isId ? "Memuat audit sumber data..." : "Loading data provenance..."}
               </div>
             )}
 
             {l1Node && (
               <div className="space-y-2">
                 <LayerBeginnerBox
-                  badge="L1"
-                  title={isId ? "Skor & Status Jadi" : "Computed Signal & State"}
+                  badge={isId ? "Tahap 1" : "Stage 1"}
+                  title={isId ? "Skor & Status Pilar" : "Pillar Score & State"}
                   text={
                     isId
-                      ? "Ini adalah hasil akhir pilar yang masuk ke Regime Score. Z-score positif (+) berarti ramah aset risiko (RISK-ON); negatif (−) berarti tekanan/peringatan (RISK-OFF)."
+                      ? "Hasil akhir pilar yang masuk ke Skor Rezim. Z-score positif (+) berarti ramah aset risiko (RISK-ON); negatif (−) berarti tekanan atau kewaspadaan (RISK-OFF)."
                       : "Final pillar score feeding the Regime Score. Positive (+) favors risk assets (RISK-ON); negative (−) flags tightening or stress (RISK-OFF)."
                   }
                 />
                 <div className="hairline-subtle space-y-2 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono-num text-xs font-semibold">
-                      L1 {isId ? "Sinyal" : "Signal"}: {l1Node.state ?? "—"} · z ={" "}
+                      {isId ? "Sinyal Pilar" : "Pillar Signal"}: {l1Node.state ?? "—"} · z ={" "}
                       {formatSigned(l1Node.value, 3)}
                     </span>
                     <span className="font-mono-num text-[11px]" style={{ color: "var(--ink-muted)" }}>
@@ -286,15 +286,15 @@ export function ProvenanceDrawer() {
             {l1Lineage?.parts_detail && l1Lineage.parts_detail.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
-                  {isId ? "L2 · Resep Seri Data & Arah Tanda (Klik Seri Untuk Grafik)" : "L2 · Series Recipe & Sign (Click Any Series For Chart)"}
+                  {isId ? "Tahap 2 · Komponen Seri Data & Arah Tanda" : "Stage 2 · Component Series & Polarity"}
                 </h4>
                 <LayerBeginnerBox
-                  badge="L2"
-                  title={isId ? "Cara Membaca Resep L2" : "How to Read L2"}
+                  badge={isId ? "Tahap 2" : "Stage 2"}
+                  title={isId ? "Cara Membaca Komponen" : "How to Read Components"}
                   text={
                     isId
-                      ? "Peran 'Masuk rumus Z-score' menentukan skor angka; 'Penentu label' hanya memberi status. Tanda −1 artinya bila angka ekonomi naik, skor pasar justru turun (mis. bunga riil atau pengangguran naik = beban pasar)."
-                      : "'Feeds Z-score math' drives the numeric score; 'Drives state label' sets the badge. Sign −1 means rising values hurt risk assets (e.g. real yields or jobless claims)."
+                      ? "Peran 'Masuk rumus Z-score' menentukan skor angka; 'Penentu label' memberi status kondisi. Tanda −1 artinya bila angka ekonomi naik, skor pasar justru turun (misalnya bunga riil atau klaim pengangguran naik = beban pasar)."
+                      : "'Feeds Z-score math' drives the numeric score; 'Drives state label' sets the condition badge. Sign −1 means rising values weigh on risk assets (such as higher real yields or jobless claims)."
                   }
                 />
                 <div className="overflow-x-auto">
@@ -353,15 +353,15 @@ export function ProvenanceDrawer() {
             {l3Nodes.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
-                  {isId ? `L3 · Observasi Angka Mentah Terverifikasi (${l3Nodes.length})` : `L3 · Latest Verified Raw Observations (${l3Nodes.length})`}
+                  {isId ? `Tahap 3 · Observasi Resmi Terverifikasi (${l3Nodes.length})` : `Stage 3 · Verified Official Observations (${l3Nodes.length})`}
                 </h4>
                 <LayerBeginnerBox
-                  badge="L3"
-                  title={isId ? "Apa Arti Angka Mentah & Vintage" : "What Raw Values & Vintage Mean"}
+                  badge={isId ? "Tahap 3" : "Stage 3"}
+                  title={isId ? "Angka Resmi & Tanggal Rilis" : "Official Readings & Release Vintage"}
                   text={
                     isId
-                      ? "Angka asli persis seperti yang dipublikasikan lembaga resmi (FRED/Treasury/BLS) sebelum dihitung menjadi Z-score. Label vintage 'realtime' menandakan seri terbaru tanpa manipulasi masa depan (anti-look-ahead)."
-                      : "Unmodified readings exactly as published by official agencies before Z-score math, tagged with revision vintage for zero look-ahead bias."
+                      ? "Angka asli persis seperti yang dipublikasikan lembaga resmi (FRED, US Treasury, BLS) sebelum diubah menjadi Z-score. Label vintage memastikan tidak ada revisi masa depan yang bocor ke perhitungan."
+                      : "Unmodified readings exactly as published by official agencies before Z-score standardization, tagged with release vintage to prevent look-ahead bias."
                   }
                 />
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -392,31 +392,29 @@ export function ProvenanceDrawer() {
             {l4Nodes.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
-                  {isId ? `L4 · Jejak Audit Penarikan Server (${l4Nodes.length})` : `L4 · Provider Fetch Audit Trail (${l4Nodes.length})`}
+                  {isId ? `Tahap 4 · Riwayat Pembaruan Sumber (${l4Nodes.length})` : `Stage 4 · Source Update Verification (${l4Nodes.length})`}
                 </h4>
                 <LayerBeginnerBox
-                  badge="L4"
-                  title={isId ? "Kenapa L4 Penting" : "Why L4 Matters"}
+                  badge={isId ? "Tahap 4" : "Stage 4"}
+                  title={isId ? "Verifikasi Kesegaran Sumber" : "Source Freshness Proof"}
                   text={
                     isId
-                      ? "Bukti teknis langsung dari log server kapan data ditarik dari API resmi, status sukses/gagal, jumlah baris, dan durasinya — memastikan angka di layar bukan data basi atau karangan."
-                      : "Direct server fetch proof showing exact pull timestamp, HTTP status, row count, and latency—verifying data freshness."
+                      ? "Catatan waktu penarikan data resmi terakhir beserta status verifikasinya, memastikan angka yang tampil selalu mutakhir dan dapat diaudit."
+                      : "Timestamped verification of the latest official data updates, confirming that displayed readings remain current and auditable."
                   }
                 />
                 <div className="space-y-1.5 text-[11px]">
                   {l4Nodes.slice(0, 6).map((n, idx) => {
                     const st = n.attrs?.status ?? n.state ?? "OK"
                     const rows = n.attrs?.rows
-                    const dur = n.attrs?.duration_ms
                     const target = n.attrs?.target ?? n.label_en ?? n.id
                     return (
                       <div key={`${n.id ?? idx}`} className="hairline-subtle flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 font-mono-num">
                         <div className="min-w-0">
                           <div className="truncate font-semibold">{target}</div>
                           <div className="text-[10px]" style={{ color: "var(--ink-muted)" }}>
-                            {n.attrs?.fetcher ?? n.source ?? "fetcher"}
-                            {rows !== undefined ? ` · ${rows} rows` : ""}
-                            {dur !== undefined ? ` · ${dur}ms` : ""}
+                            {n.source ?? (isId ? "Sumber Resmi" : "Official Source")}
+                            {rows !== undefined ? ` · ${rows} ${isId ? "observasi" : "observations"}` : ""}
                           </div>
                         </div>
                         <div className="text-right">
@@ -443,7 +441,7 @@ export function ProvenanceDrawer() {
             {pillarQuery.data?.blockSeries && pillarQuery.data.blockSeries.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
-                  {isId ? "Semua Seri Blok Ini (Registri L2)" : "All Series in This Block (L2 Registry)"}
+                  {isId ? "Semua Seri Data Dalam Blok Ini" : "All Data Series in This Block"}
                 </h4>
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {pillarQuery.data.blockSeries.map((s) => (

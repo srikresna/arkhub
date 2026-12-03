@@ -1,17 +1,17 @@
 ---
 title: "Selisih Yield Obligasi 2Y Global (US–DE · US–JP · US–UK)"
-description: "Selisih imbal hasil obligasi pemerintah tenor 2 tahun antara Amerika Serikat (FRED:DGS2) melawan Euro Area AAA/Bund (ECB), Jepang JGB (MOF), dan Inggris Gilt (Bank of England) — penggerak utama kurs FX G10."
+description: "Selisih imbal hasil obligasi pemerintah tenor 2 tahun antara Amerika Serikat (FRED:DGS2) melawan Euro Area AAA/Bund (ECB), Jepang JGB (MOF), dan Inggris Gilt (Bank of England): penggerak utama kurs FX G10."
 sidebar:
   label: "global_2y_spreads"
 ---
 
-- **Kunci Glosarium**: `global_2y_spreads`
+- **Kode Istilah**: `global_2y_spreads`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
 ## Definisi
 
-Selisih imbal hasil obligasi pemerintah tenor 2 tahun antara Amerika Serikat (FRED:DGS2) melawan Euro Area AAA/Bund (ECB), Jepang JGB (MOF), dan Inggris Gilt (Bank of England) — penggerak utama kurs FX G10.
+Selisih imbal hasil obligasi pemerintah tenor 2 tahun antara Amerika Serikat (FRED:DGS2) melawan Euro Area AAA/Bund (ECB), Jepang JGB (MOF), dan Inggris Gilt (Bank of England): penggerak utama kurs FX G10.
 
 ## Formula & Spesifikasi
 

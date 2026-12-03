@@ -1,11 +1,11 @@
 ---
-title: "Pillar F — Credit Distress, FCI & Vol Stress (15%)"
+title: "Pillar F: Credit Distress, FCI & Vol Stress (15%)"
 description: "Measures cross-cycle systemic financial stress over a 10-year window using Chicago Fed ANFCI (105 variables), NY Fed Corporate Market Distress Index (CMDI), and VIX/VIX3M volatility term structure."
 sidebar:
   label: "pillar_f"
 ---
 
-- **Glossary Key**: `pillar_f`
+- **Term Key**: `pillar_f`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
@@ -29,8 +29,8 @@ Spiking ANFCI/CMDI or VIX/VIX3M > 1.0 (backwardation) is a hard RISK-OFF alarm: 
 
 ## References
 
-- Brave & Butters (2011, Chicago Fed Economic Perspectives; 2024 Chicago Fed Insights — ANFCI)
-- Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957 — CMDI)
+- Brave & Butters (2011, Chicago Fed Economic Perspectives; 2024 Chicago Fed Insights: ANFCI)
+- Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957: CMDI)
 
 ---
 

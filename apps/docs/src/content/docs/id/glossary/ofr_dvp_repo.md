@@ -5,7 +5,7 @@ sidebar:
   label: "ofr_dvp_repo"
 ---
 
-- **Kunci Glosarium**: `ofr_dvp_repo`
+- **Kode Istilah**: `ofr_dvp_repo`
 - **Domain**: `macro`
 - **Tahap Lapis**: `raw`
 

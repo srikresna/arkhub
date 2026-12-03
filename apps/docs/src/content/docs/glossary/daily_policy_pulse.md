@@ -1,11 +1,11 @@
 ---
-title: "Layer 1B — Daily Monetary Policy Pulse"
+title: "Layer 1B: Daily Monetary Policy Pulse"
 description: "Daily telemetry layer tracking 1-to-5 trading day FOMC policy repricing via FedWatch deltas (Δ1d/Δ5d), term-premium-adjusted pure 2Y expectations (DGS2 − ACMTP02), and the 1Y−3M front-end curve slope."
 sidebar:
   label: "daily_policy_pulse"
 ---
 
-- **Glossary Key**: `daily_policy_pulse`
+- **Term Key**: `daily_policy_pulse`
 - **Domain**: `macro`
 - **Layer Stage**: `main`
 

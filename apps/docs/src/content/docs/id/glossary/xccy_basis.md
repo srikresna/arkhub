@@ -5,7 +5,7 @@ sidebar:
   label: "xccy_basis"
 ---
 
-- **Kunci Glosarium**: `xccy_basis`
+- **Kode Istilah**: `xccy_basis`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
@@ -29,8 +29,8 @@ Basis EUR/USD menembus di bawah −20 bp adalah sinyal kelangkaan Dolar global: 
 
 ## Referensi
 
-- Du, Tepper & Verdelhan (2018, Journal of Finance — Deviations from Covered Interest Rate Parity)
-- BIS Quarterly Review — FX Swaps and Cross-Currency Basis
+- Du, Tepper & Verdelhan (2018, Journal of Finance: Deviations from Covered Interest Rate Parity)
+- BIS Quarterly Review: FX Swaps and Cross-Currency Basis
 
 ---
 

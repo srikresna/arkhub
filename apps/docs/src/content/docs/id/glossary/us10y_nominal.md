@@ -5,7 +5,7 @@ sidebar:
   label: "us10y_nominal"
 ---
 
-- **Kunci Glosarium**: `us10y_nominal`
+- **Kode Istilah**: `us10y_nominal`
 - **Domain**: `macro`
 - **Tahap Lapis**: `raw`
 
@@ -29,7 +29,7 @@ Lonjakan cepat DGS10 (> +30 bp dalam beberapa pekan) menekan valuasi ekuitas gro
 
 ## Referensi
 
-- Federal Reserve Statistical Release H.15 — Selected Interest Rates
+- Federal Reserve Statistical Release H.15: Selected Interest Rates
 - US Department of the Treasury Daily Par Yield Curve Methodology
 
 ---

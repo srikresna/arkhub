@@ -5,7 +5,7 @@ sidebar:
   label: "regime_score"
 ---
 
-- **Kunci Glosarium**: `regime_score`
+- **Kode Istilah**: `regime_score`
 - **Domain**: `macro`
 - **Tahap Lapis**: `main`
 

@@ -43,7 +43,7 @@ function paramStatusLabel(status: string, isId: boolean): string {
     return isId ? "Prior Literatur" : "Literature Prior"
   }
   if (status === "DAY1_PLACEHOLDER") {
-    return isId ? "Placeholder Hari-1 — Menunggu Data" : "Day-1 Placeholder — Pending Data"
+    return isId ? "Placeholder Awal: Menunggu Data" : "Initial Placeholder: Pending Data"
   }
   return status
 }
@@ -188,15 +188,15 @@ export function ResearchModelsChapter({ models, initialSymbol }: ResearchModelsC
       <FunnelPanel
         title={
           isId
-            ? "Formula Kompas Utama v2 — 6 Pilar Makro (pillars.py)"
-            : "Master Compass v2 Formulas — 6 Macro Pillars (pillars.py)"
+            ? "Formula Kompas Utama v2: 6 Pilar Makro"
+            : "Master Compass v2 Formulas: 6 Macro Pillars"
         }
         stage="LOCAL"
         glossaryKey="dalio_quadrant"
         beginnerSummary={
           isId
-            ? `Bobot total 100% (A 20%, B 20%, C/D/E/F masing-masing 15%). Setiap komponen di-winsorize pada ±${models.kompas_constants.component_z_clip}σ sebelum diagregasi. Ambang RISK-ON > +${models.kompas_constants.regime_risk_on}, RISK-OFF < ${models.kompas_constants.regime_risk_off}. Klik tombol L1→L4 di tiap pilar untuk mengaudit seri mentahnya.`
-            : `Weights sum to 100% (A 20%, B 20%, C/D/E/F 15% each). Sub-factors are winsorized at ±${models.kompas_constants.component_z_clip}σ before aggregation. RISK-ON > +${models.kompas_constants.regime_risk_on}, RISK-OFF < ${models.kompas_constants.regime_risk_off}. Click L1→L4 on any pillar to inspect raw series provenance.`
+            ? `Bobot total 100% (A 20%, B 20%, C/D/E/F masing-masing 15%). Setiap komponen di-winsorize pada ±${models.kompas_constants.component_z_clip}σ sebelum diagregasi. Ambang RISK-ON > +${models.kompas_constants.regime_risk_on}, RISK-OFF < ${models.kompas_constants.regime_risk_off}. Klik tombol Audit Data di tiap pilar untuk memeriksa sumber datanya.`
+            : `Weights sum to 100% (A 20%, B 20%, C/D/E/F 15% each). Sub-factors are winsorized at ±${models.kompas_constants.component_z_clip}σ before aggregation. RISK-ON > +${models.kompas_constants.regime_risk_on}, RISK-OFF < ${models.kompas_constants.regime_risk_off}. Click Data Audit on any pillar to inspect its source data.`
         }
         headerRight={
           <div className="flex items-center gap-1.5">
@@ -263,8 +263,8 @@ export function ResearchModelsChapter({ models, initialSymbol }: ResearchModelsC
                     className="font-mono-num"
                     onClick={() => openPillarProvenance(pillar.block)}
                   >
-                    <GitBranch size={12} />
-                    L1→L4
+                    <GitBranch size={12} aria-hidden="true" />
+                    {isId ? "Audit Data" : "Data Audit"}
                   </Button>
                 </div>
               </div>
@@ -348,8 +348,8 @@ export function ResearchModelsChapter({ models, initialSymbol }: ResearchModelsC
         stage="LOCAL"
         beginnerSummary={
           isId
-            ? "Seluruh bobot di bawah diekstrak langsung dari arkwatch/publishers/asset_impact.py. Pilih kelas aset dan simbol untuk memeriksa setiap driver aktif, rumus ambang batas, tipe guard asimetris, status bukti empiris PIT, dan sumber referensinya."
-            : "Every weight below is extracted live from arkwatch/publishers/asset_impact.py. Filter by asset class and symbol to inspect active drivers, threshold rules, asymmetric guards, PIT evidence status, and references."
+            ? "Pilih kelas aset dan simbol untuk memeriksa setiap driver aktif, rumus ambang batas, tipe guard asimetris, status bukti empiris PIT, dan sumber referensinya."
+            : "Filter by asset class and symbol to inspect active drivers, threshold rules, asymmetric guards, PIT evidence status, and references."
         }
       >
         <div className="space-y-4">
@@ -543,10 +543,8 @@ export function ResearchModelsChapter({ models, initialSymbol }: ResearchModelsC
           isId ? models.i075_changelog.summary_id : models.i075_changelog.summary_en
         }
         headerRight={
-          models.i075_changelog.commit && (
-            <Badge variant="phi">
-              commit {models.i075_changelog.commit} · {models.i075_changelog.date}
-            </Badge>
+          models.i075_changelog.date && (
+            <Badge variant="phi">{models.i075_changelog.date}</Badge>
           )
         }
       >
@@ -596,14 +594,14 @@ export function ResearchModelsChapter({ models, initialSymbol }: ResearchModelsC
       <FunnelPanel
         title={
           isId
-            ? `Parameter & Ambang Konfigurasi Aktif (${models.yaml_parameters.length} Parameter YAML)`
-            : `Live Configuration Parameters & Thresholds (${models.yaml_parameters.length} YAML Params)`
+            ? `Parameter & Ambang Model Aktif (${models.yaml_parameters.length} Parameter)`
+            : `Active Model Parameters & Thresholds (${models.yaml_parameters.length} Parameters)`
         }
         stage="RAW"
         beginnerSummary={
           isId
-            ? "Seluruh ambang batas di bawah dibaca langsung dari config/params_signals.yaml dan config/params_block_c.yaml (bukan ditulis ulang manual). Setiap angka membawa label kejujuran kalibrasi: Tervalidasi Empiris, Prior Literatur, atau Placeholder Hari-1."
-            : "All thresholds below are read directly from config/params_signals.yaml and config/params_block_c.yaml. Each carries an honest calibration tag: Empirically Validated, Literature Prior, or Day-1 Placeholder."
+            ? "Daftar ambang batas operasional aktif beserta status kalibrasinya: Tervalidasi Empiris, Prior Literatur, atau Placeholder Awal."
+            : "Active operational thresholds with explicit calibration status: Empirically Validated, Literature Prior, or Initial Placeholder."
         }
       >
         <div className="space-y-3">

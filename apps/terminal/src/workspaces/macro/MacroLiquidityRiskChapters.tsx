@@ -614,7 +614,7 @@ export function MacroLiquidityFiscalChapter({
             }
             beginnerSummary={
               isId
-                ? "Menggabungkan neraca The Fed, ECB, dan Bank of Japan yang dikonversi ke USD menggunakan kurs harian H.10 — mengukur aliran likuiditas dolar global lintas negara."
+                ? "Menggabungkan neraca The Fed, ECB, dan Bank of Japan yang dikonversi ke USD menggunakan kurs harian H.10 untuk mengukur aliran likuiditas dolar global lintas negara."
                 : "Aggregates Fed, ECB, and Bank of Japan balance sheets normalized into USD via daily H.10 FX rates."
             }
           >
@@ -869,8 +869,8 @@ export function MacroCreditGeoChapter({
             asOfUtc={asOfUtc}
             beginnerSummary={
               isId
-                ? "HY OAS adalah premi risiko obligasi korporasi non-IG harian, sementara NY Fed CMDI (sejak 2005) mengukur dislokasi pasar obligasi primer+sekunder lintas siklus (bobot 35% Pilar F). Klik kartu di bawah untuk L1→L4."
-                : "Pairs daily HY/IG OAS with the 20-year NY Fed Corporate Market Distress Index (CMDI, 35% weight in Pillar F). Click any card for L1→L4 provenance."
+                ? "HY OAS adalah premi risiko obligasi korporasi non-IG harian, sementara NY Fed CMDI (sejak 2005) mengukur dislokasi pasar obligasi primer dan sekunder lintas siklus (bobot 35% Pilar F). Klik kartu di bawah untuk audit sumber data."
+                : "Pairs daily HY/IG OAS with the 20-year NY Fed Corporate Market Distress Index (CMDI, 35% weight in Pillar F). Click any card for data provenance."
             }
           >
             {creditTimeline.length > 1 ? (
@@ -921,7 +921,7 @@ export function MacroCreditGeoChapter({
             stage="LOCAL"
             beginnerSummary={
               isId
-                ? "Menunjukkan persentase warga AS yang mulai telat bayar Kartu Kredit, Cicilan Mobil, KPR, dan Pinjaman Pendidikan > 90 hari — indikator langsung kesehatan konsumen."
+                ? "Menunjukkan persentase warga AS yang mulai telat bayar Kartu Kredit, Cicilan Mobil, KPR, dan Pinjaman Pendidikan > 90 hari sebagai indikator langsung kesehatan konsumen."
                 : "Tracks consumer balance-sheet strain across Credit Cards, Auto Loans, Mortgages, and Student Debt."
             }
           >

@@ -5,7 +5,7 @@ sidebar:
   label: "yield_curve"
 ---
 
-- **Kunci Glosarium**: `yield_curve`
+- **Kode Istilah**: `yield_curve`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
@@ -31,7 +31,7 @@ Bear steepening (tenor 10Y–30Y naik lebih cepat dari 2Y) menekan durasi, emas,
 
 - Fisher (1930) Nominal-Real Decomposition
 - Engstrom & Sharpe (2019, Financial Analysts Journal 75(4))
-- Adrian, Crump & Moench (2013, JFE — NY Fed ACM Term Premia)
+- Adrian, Crump & Moench (2013, JFE: NY Fed ACM Term Premia)
 
 ---
 

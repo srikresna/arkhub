@@ -9,7 +9,7 @@ Tracks daily monetary policy shocks (FedWatch Δ1d/Δ5d, pure 2Y expectations DG
 
 ### 1. Daily Policy Pulse & Jarociński–Karadi Shock Classification (60d)
 
-Tracks daily monetary repricing without modifying Master Compass v2 (`pillars.py` stays locked): FedWatch `Δ1d` / `Δ5d`, pure 2Y expectations (`DGS2 − ACMTP02`), front-end slope (`1Y − 3M`), and 60-day standardized co-movement of `ΔDGS2`, `ΔES1`, `ΔT10YIE`, and `ΔDFII10` following Jarociński & Karadi (2020).
+Tracks daily monetary repricing without altering Master Compass v2 weights: FedWatch `Δ1d` / `Δ5d`, pure 2Y expectations (`DGS2 − ACMTP02`), front-end slope (`1Y − 3M`), and 60-day standardized co-movement of `ΔDGS2`, `ΔES1`, `ΔT10YIE`, and `ΔDFII10` following Jarociński & Karadi (2020).
 
 | Daily Regime | ΔDGS2 | ΔES1 | Economic Meaning |
 |---|---|---|---|
@@ -53,7 +53,7 @@ $$
 Constructed strictly from persistent and conditional state variables (`JK shock`, `FedWatch Δ1d/Δ5d`, `DXY Δ5d`, `2Y spread Δ5d`, `SOFR − IORB` scarcity, `Spot ETF 5d`, `CME VOI/CVOL`, `News Radar`, and credit/liquidity-conditioned gold geopolitical/energy channel per BIS WP 1380). Contemporaneous D=0 Shapley shares are NEVER leaked into 1–5D directional bias.
 
 :::caution[PIT Validation Status (2015–2026)]
-Production PIT backtest (2015–2026, n=3,231 days, 5d horizon) confirms moderate positive fast_daily_bias in EURUSD (D0 +0.49, p=0.046), USDJPY (D0 +0.44 / D1 +0.18), HG1 (D0 +0.33 / D1 +0.23), XAUUSD (D0 +0.23 / D1 +0.25), BZ1 (+0.25 / +0.20), and YM1 (+0.21 / +0.19), with fdr_p > 0.05 across all 14 assets — confirming its role as daily directional context rather than a mechanical execution signal.
+Production PIT backtest (2015–2026, n=3,231 days, 5d horizon) confirms moderate positive fast_daily_bias in EURUSD (D0 +0.49, p=0.046), USDJPY (D0 +0.44 / D1 +0.18), HG1 (D0 +0.33 / D1 +0.23), XAUUSD (D0 +0.23 / D1 +0.25), BZ1 (+0.25 / +0.20), and YM1 (+0.21 / +0.19), with fdr_p > 0.05 across all 14 assets: confirming its role as daily directional context rather than a mechanical execution signal.
 :::
 
 See full 14-asset 1–5D PIT table on [Backtest Results](/backtest/results/) and glossary pages [`active_drivers_shapley`](/glossary/active_drivers_shapley/) & [`fast_daily_bias`](/glossary/fast_daily_bias/).

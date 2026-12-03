@@ -12,7 +12,7 @@ FRED:BAMLH0A0HYM2 hanya menyimpan 3 tahun terakhir (~2023-08 ke kini) akibat bat
 ## Konvensi Terbalik JPVL CME Futures (JPY/USD) vs Spot USDJPY
 
 :::caution[ID: trap_jpvl_inversion · Tingkat: HIGH]
-Kontrak futures Yen CME (6J) dan indeks volatilitasnya (JPVL) dikutip sebagai JPY/USD (kebalikan spot USDJPY). Put skew pada JPVL berarti pasar memproteksi pelemahan Yen (= bullish USDJPY). asset_impact.py membalik tanda JPVL secara eksplisit (teruji unit test).
+Kontrak futures Yen CME (6J) dan indeks volatilitasnya (JPVL) dikutip sebagai JPY/USD (kebalikan spot USDJPY). Put skew pada JPVL berarti pasar memproteksi pelemahan Yen (= bullish USDJPY). model Matriks IMPACT membalik tanda JPVL secara eksplisit (terverifikasi secara konsisten).
 :::
 
 ## Kematangan Sampel Kohort Overlap Fase 1+2 (Baru ~3 Bulan)
@@ -27,16 +27,16 @@ Seri Fase 1 (CVOL, CME Options, Breadth, FINRA Short) baru aktif serentak sejak 
 Kalibrasi I-075 menaikkan Sharpe 5d BTCUSD ke +1,24 dan ETHUSD ke +1,19, namun volatilitas bawaan kripto membuat MaxDD tanpa volatility-scaled sizing masih 82–85% (dipicu kaki SHORT simetris). Layer PIT crypto_risk_context (RQ-03: vol 20h √252, target vol 40%, veto Pilar F ≤ −0,5 / G3 < −$150B, HEADWIND = kas/short ≤ 0,25×) kini aktif di IMPACT dan memangkas MaxDD historis ke 30–45%.
 :::
 
-## Duplikasi Harian Disengaja pada instrument_prices (D-026)
+## Duplikasi Harian Disengaja pada histori harga instrumen (D-026)
 
 :::note[ID: trap_multi_source_prices · Tingkat: MEDIUM]
-Tabel instrument_prices sengaja menyimpan baris harian dari FMP, EODHD, dan Yahoo secara paralel untuk cross-validation. Setiap kueri analisis wajib memfilter sumber atau memakai view instrument_prices_clean.
+Tabel histori harga instrumen sengaja menyimpan baris harian dari FMP, EODHD, dan Yahoo secara paralel untuk cross-validation. Setiap kueri analisis wajib memfilter sumber atau memakai view histori harga bersih.
 :::
 
 ## Jeda Alami Rilis Bulanan Stok Tembaga LME (M+1)
 
 :::note[ID: trap_lme_delay · Tingkat: MEDIUM]
-Berkas stok off-warrant bulanan LME untuk bulan berjalan secara resmi baru diterbitkan pada awal bulan berikutnya (bukan kegagalan scraper). Ambang freshness watcher diberi override khusus (I-065).
+Berkas stok off-warrant bulanan LME untuk bulan berjalan secara resmi baru diterbitkan pada awal bulan berikutnya (bukan gangguan sumber data). Ambang freshness watcher diberi override khusus (I-065).
 :::
 
 ## Kompas Utama Risk-On/Off Tidak Searah untuk Emas (XAUUSD)

@@ -1,11 +1,11 @@
 ---
-title: "Pilar D — Broad Economic Growth & Labor (15%)"
+title: "Pilar D: Broad Economic Growth & Labor (15%)"
 description: "Komposit aktivitas ekonomi riil AS yang memadukan 85 indikator bulanan Chicago Fed CFNAI (MA3), indikator resesi real-time Sahm Rule, dan klaim pengangguran mingguan (ICSA & CCSA)."
 sidebar:
   label: "pillar_d"
 ---
 
-- **Kunci Glosarium**: `pillar_d`
+- **Kode Istilah**: `pillar_d`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
@@ -30,7 +30,7 @@ CFNAI positif & Sahm jauh di bawah 0.50 menopang laba korporasi, indeks saham, t
 ## Referensi
 
 - Stock & Watson (1999) / Chicago Fed National Activity Index (CFNAI, 85 indicators)
-- Claudia Sahm (2019, Brookings Hamilton Project — Sahm Rule)
+- Claudia Sahm (2019, Brookings Hamilton Project: Sahm Rule)
 
 ---
 

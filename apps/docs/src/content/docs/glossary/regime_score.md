@@ -5,7 +5,7 @@ sidebar:
   label: "regime_score"
 ---
 
-- **Glossary Key**: `regime_score`
+- **Term Key**: `regime_score`
 - **Domain**: `macro`
 - **Layer Stage**: `main`
 

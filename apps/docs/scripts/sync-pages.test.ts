@@ -1,0 +1,82 @@
+import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
+import {
+  FORBIDDEN_EN_INDONESIAN_LEAKS,
+  FORBIDDEN_PUBLIC_PATTERNS,
+  sanitizeSyncedMarkdown,
+  scrubPublicResearchText
+} from "./sync-pages"
+
+describe("public research wiki sanitizer", () => {
+  test("strips internal server paths, code filenames, pragma flags, and owner approval notes", () => {
+    const dirty = [
+      "**Database:** `/home/kresna/ark-watch/data/arkwatch.db` (produksi, strictly read-only `?mode=ro` + `PRAGMA query_only=ON`)",
+      "**Mesin PIT:** `arkwatch/qa/calibration_backtest.py` (`AsOfMarketStore`, `PUBLICATION_LAG_DAYS`)",
+      "**Status Kode Produksi:** `arkwatch/signals/pillars.py` **TIDAK DIUBAH** (menunggu persetujuan desain owner).",
+      "## Rekomendasi Tindak Lanjut (Menunggu Persetujuan Owner)",
+      "Hasil dari `asset_impact.py` dan `config/params_signals.yaml` lulus pytest dan pyright.",
+      "| `buy_and_hold` | +1,248 | — | 93,2% |",
+      "Latar makro sedang ketat — hindari agresivitas."
+    ].join("\n")
+
+    const clean = scrubPublicResearchText(dirty)
+
+    for (const rule of FORBIDDEN_PUBLIC_PATTERNS) {
+      expect(rule.regex.test(clean)).toBe(false)
+    }
+    expect(clean).toContain("| `buy_and_hold` | +1,248 | — | 93,2% |")
+    expect(clean).toContain("## Rekomendasi Tindak Lanjut")
+    expect(clean).not.toContain("Menunggu Persetujuan")
+    expect(clean).toContain("Latar makro sedang ketat: hindari agresivitas.")
+  })
+
+  test("omits internal Sinkronisasi Sumber banner in sanitizeSyncedMarkdown", () => {
+    const out = sanitizeSyncedMarkdown("# Judul Uji\n\nIsi dari `pillars.py`.", {
+      titleFallback: "Fallback",
+      description: "Deskripsi `docs/research/rq01.md`",
+      order: 1,
+      calloutTitle: "Catatan Uji Empiris",
+      calloutNote: "Ringkasan hasil PIT terverifikasi."
+    })
+    expect(out).not.toContain("Sinkronisasi Sumber")
+    expect(out).not.toContain("pillars.py")
+    expect(out).not.toContain("docs/research/")
+    expect(out).toContain(":::note[Catatan Uji Empiris]")
+  })
+
+  test("preserves English prose without Indonesian scrub leaks and never corrupts .json into terminalon", () => {
+    const enDirty = [
+      "Applied findings to `asset_impact.py` and `pillars.py` (unit-tested).",
+      "See `hmm-regime-detection.md` and `nowcast.json` plus `propositions.json`.",
+      "Line with trailing em dash —\n— leading em dash continues."
+    ].join("\n")
+
+    const cleanEn = scrubPublicResearchText(enDirty, "en")
+    for (const rule of FORBIDDEN_PUBLIC_PATTERNS) {
+      expect(rule.regex.test(cleanEn)).toBe(false)
+    }
+    for (const rule of FORBIDDEN_EN_INDONESIAN_LEAKS) {
+      expect(rule.regex.test(cleanEn)).toBe(false)
+    }
+    expect(cleanEn).not.toContain("terminalon")
+    expect(cleanEn).toContain("IMPACT Matrix model")
+    expect(cleanEn).toContain("6-Pillar Compass model")
+    expect(cleanEn).not.toContain("—")
+  })
+
+  test("contains zero code comments in docs sync scripts", () => {
+    const files = [
+      resolve(import.meta.dir, "sync-pages.ts"),
+      resolve(import.meta.dir, "sync-arkwatch.ts"),
+      resolve(import.meta.dir, "sync-pages.test.ts")
+    ]
+    const blockCommentRe = /\/\*[\s\S]*?\*\//
+    const lineCommentRe = /(^|[^:"'\\])\/\/.*$/m
+    for (const file of files) {
+      const content = readFileSync(file, "utf8")
+      expect(blockCommentRe.test(content)).toBe(false)
+      expect(lineCommentRe.test(content)).toBe(false)
+    }
+  })
+})

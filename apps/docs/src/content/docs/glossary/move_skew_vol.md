@@ -5,7 +5,7 @@ sidebar:
   label: "move_skew_vol"
 ---
 
-- **Glossary Key**: `move_skew_vol`
+- **Term Key**: `move_skew_vol`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 

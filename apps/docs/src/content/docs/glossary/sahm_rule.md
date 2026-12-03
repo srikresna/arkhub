@@ -5,7 +5,7 @@ sidebar:
   label: "sahm_rule"
 ---
 
-- **Glossary Key**: `sahm_rule`
+- **Term Key**: `sahm_rule`
 - **Domain**: `macro`
 - **Layer Stage**: `main`
 
@@ -29,7 +29,7 @@ Readings below 0.30 confirm labor resilience; approaches toward 0.40–0.50 trig
 
 ## References
 
-- Claudia Sahm (2019, Brookings Hamilton Project — Direct Stimulus Payments to Individuals)
+- Claudia Sahm (2019, Brookings Hamilton Project: Direct Stimulus Payments to Individuals)
 - FRED Real-Time Sahm Rule Recession Indicator (SAHMREALTIME)
 
 ---

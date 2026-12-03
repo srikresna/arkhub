@@ -364,8 +364,8 @@ export function FlowWorkspace() {
       <CollapsibleDeepDive
         title={
           isId
-            ? `Tabel Data Mentah & Audit Payload (${rawRows.length} baris)`
-            : `Raw Domain Table & Payload Audit (${rawRows.length} rows)`
+            ? `Tabel Data Mentah & Rincian Audit (${rawRows.length} baris)`
+            : `Raw Domain Table & Audit Details (${rawRows.length} rows)`
         }
         badge={apiDomain.toUpperCase()}
         csvFilename={`flow_${subView}`}

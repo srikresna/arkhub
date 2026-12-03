@@ -2,10 +2,10 @@
   "schema_version": 1,
   "generated_at_utc": "2026-12-02T07:54:43Z",
   "audit_date": "2026-12-02",
-  "source_report": "docs/calibration_backtest_2026-12-02.md",
+  "source_report": "methodology reference",
   "calibration_issue": "I-075",
   "protocol": {
-    "engine": "arkwatch/qa/calibration_backtest.py",
+    "engine": "Strict Point-in-Time Evaluation Framework",
     "read_only_mode": true,
     "db_span": {
       "start_date": "1973-01-01",
@@ -27,9 +27,9 @@
         "id": "pit_as_of",
         "title_id": "Strict As-Of Point-in-Time (PIT) Join",
         "title_en": "Strict As-Of Point-in-Time (PIT) Join",
-        "formula": "release_ts ≤ t (52.835 first-print ALFRED) | ts + PUBLICATION_LAG_DAYS ≤ t (201.422 lag-modeled)",
-        "detail_id": "Pada tanggal evaluasi t, mesin hanya membaca angka yang benar-benar sudah dipublikasikan pada atau sebelum tanggal t. Data revisi masa depan tidak pernah terlihat, dan harga historis dideduplikasi deterministik (D-026) tanpa baris price_quarantine.",
-        "detail_en": "On evaluation date t, only prints actually published on or before t are visible. Future revisions never leak, and historical prices are deterministically deduplicated (D-026) excluding price_quarantine.",
+        "formula": "official release timestamp ≤ t (52.835 first-print ALFRED) | ts + official publication lag schedule ≤ t (201.422 lag-modeled)",
+        "detail_id": "Pada tanggal evaluasi t, mesin hanya membaca angka yang benar-benar sudah dipublikasikan pada atau sebelum tanggal t. Data revisi masa depan tidak pernah terlihat, dan harga historis dideduplikasi deterministik (D-026) tanpa baris catatan anomali terkarantina.",
+        "detail_en": "On evaluation date t, only prints actually published on or before t are visible. Future revisions never leak, and historical prices are deterministically deduplicated (D-026) excluding quarantined anomaly records.",
         "reference": "Federal Reserve Bank of St. Louis ALFRED Vintages · D-005 · D-026"
       },
       {
@@ -75,7 +75,7 @@
         "formula": "ΔSharpe_k = Sharpe_full − Sharpe_{without k} (on driver k presence mask) | R_{t,H} = (P_{t+lag+H} − P_{t+lag}) / P_{t+lag}",
         "detail_id": "Mengukur kontribusi bersih tiap driver hanya pada hari ketika driver tersebut aktif hadir, serta menguji ulang seluruh sinyal masuk 1 hari kerja setelah penutupan (D+1) untuk membuang ilusi eksekusi penutupan.",
         "detail_en": "Measures each driver's marginal Sharpe contribution strictly on active presence days, and reruns every strategy entering 1 trading day later (D+1) to rule out close-execution illusions.",
-        "reference": "ark-watch I-074 & I-075 Calibration Protocol"
+        "reference": "ΦARK WATCH I-074 & I-075 Calibration Protocol"
       }
     ]
   },
@@ -442,8 +442,8 @@
       "sharpe_d1": -11.9,
       "hac_p": 0,
       "fdr_p": 0,
-      "verdict_id": "Hanya 21 hari observasi — tidak representatif",
-      "verdict_en": "Only 21 days observed — non-representative"
+      "verdict_id": "Hanya 21 hari observasi: tidak representatif",
+      "verdict_en": "Only 21 days observed: non-representative"
     }
   ],
   "kompas_utama": {
@@ -517,8 +517,8 @@
         "max_dd": 70.1,
         "hac_p": 0.5797,
         "fdr_p": 0.7533,
-        "note_id": "Tidak searah — jangan pakai untuk Emas",
-        "note_en": "Non-directional — do not use for Gold"
+        "note_id": "Tidak searah: jangan pakai untuk Emas",
+        "note_en": "Non-directional: do not use for Gold"
       },
       {
         "component": "Pilar A (Policy/Curve)",
@@ -1119,7 +1119,7 @@
         "dxy_1m_mean": 0.1
       },
       {
-        "regime": "−0.25 .. +0.50",
+        "regime": "−0.25.. +0.50",
         "label_id": "Normal",
         "label_en": "Normal",
         "n_months": 387,
@@ -1148,13 +1148,13 @@
   },
   "fcig_case_study": {
     "series_id": "FEDBOARD:FCIG_3YR",
-    "title_id": "Temuan Tanda FEDBOARD:FCIG_3YR — Impuls 3-Bulanan vs Level Mentah",
-    "title_en": "FEDBOARD:FCIG_3YR Sign Discovery — 3-Month Impulse vs Raw Level",
+    "title_id": "Temuan Tanda FEDBOARD:FCIG_3YR: Impuls 3-Bulanan vs Level Mentah",
+    "title_en": "FEDBOARD:FCIG_3YR Sign Discovery: 3-Month Impulse vs Raw Level",
     "raw_level_ic_btc": -0.155,
     "impulse_3m_ic_btc": 0.051,
     "impulse_3m_ic_eth": 0.091,
     "threshold_pp": 0.2,
-    "explanation_id": "Pada FCI-G, angka > 0 berarti kondisi finansial ketat (headwind PDB). Di kripto, puncak pengetatan kumulatif 3 tahun terjadi tepat di dasar siklus bear 2022–2023 yang kemudian rebound — sehingga aturan naif level < 0 = bullish justru ber-IC negatif (−0,155). Dengan memakai perubahan 3-bulanan (fcig_chg ≤ −0,20 pp pelonggaran → +1, ≥ +0,20 pp pengetatan → −1), sistem menjaga kausalitas ekonomi yang benar sekaligus menghasilkan IC positif pada BTCUSD (+0,051) dan ETHUSD (+0,091).",
+    "explanation_id": "Pada FCI-G, angka > 0 berarti kondisi finansial ketat (headwind PDB). Di kripto, puncak pengetatan kumulatif 3 tahun terjadi tepat di dasar siklus bear 2022–2023 yang kemudian rebound: sehingga aturan naif level < 0 = bullish justru ber-IC negatif (−0,155). Dengan memakai perubahan 3-bulanan (fcig_chg ≤ −0,20 pp pelonggaran → +1, ≥ +0,20 pp pengetatan → −1), sistem menjaga kausalitas ekonomi yang benar sekaligus menghasilkan IC positif pada BTCUSD (+0,051) dan ETHUSD (+0,091).",
     "explanation_en": "In FCI-G, positive values denote tight financial conditions (GDP headwind). Cumulative 3-year tightening peaked right at the 2022–2023 crypto bear trough prior to recovery, so a naive level < 0 bullish rule produced inverted −0.155 IC. Switching to 3-month impulse (fcig_chg ≤ −0.20 pp easing → +1, ≥ +0.20 pp tightening → −1) restores sound economic causality with positive IC on both BTCUSD (+0.051) and ETHUSD (+0.091)."
   },
   "edge_vs_noise": [
@@ -1486,7 +1486,7 @@
   ],
   "fast_daily_bias_protocol": {
     "issue": "I-083",
-    "engine": "arkwatch/qa/calibration_backtest.py:run_fast_daily_bias_pit_backtest",
+    "engine": "PIT backtest framework:run_fast_daily_bias_pit_backtest",
     "horizon_days": 5,
     "start_date": "2015-01-01",
     "end_date": "2026-12-03",
@@ -1497,8 +1497,8 @@
     ],
     "multiple_testing": "Newey-West HAC + Circular Block Bootstrap + BH-FDR",
     "status": "PROD_PIT_VERIFIED",
-    "note_id": "Backtest PIT produksi (2015–2026, n=3.231 hari, horizon 5d) mengonfirmasi fast_daily_bias positif moderat di EURUSD (D0 +0,49, p=0,046), USDJPY (D0 +0,44 / D1 +0,18), HG1 (D0 +0,33 / D1 +0,23), XAUUSD (D0 +0,23 / D1 +0,25), BZ1 (+0,25 / +0,20), dan YM1 (+0,21 / +0,19), namun fdr_p > 0,05 lintas 14 aset — sehingga tepat berfungsi sebagai konteks bias harian, bukan sinyal eksekusi mekanis.",
-    "note_en": "Production PIT backtest (2015–2026, n=3,231 days, 5d horizon) confirms moderate positive fast_daily_bias in EURUSD (D0 +0.49, p=0.046), USDJPY (D0 +0.44 / D1 +0.18), HG1 (D0 +0.33 / D1 +0.23), XAUUSD (D0 +0.23 / D1 +0.25), BZ1 (+0.25 / +0.20), and YM1 (+0.21 / +0.19), with fdr_p > 0.05 across all 14 assets — confirming its role as daily directional context rather than a mechanical execution signal.",
+    "note_id": "Backtest PIT produksi (2015–2026, n=3.231 hari, horizon 5d) mengonfirmasi fast_daily_bias positif moderat di EURUSD (D0 +0,49, p=0,046), USDJPY (D0 +0,44 / D1 +0,18), HG1 (D0 +0,33 / D1 +0,23), XAUUSD (D0 +0,23 / D1 +0,25), BZ1 (+0,25 / +0,20), dan YM1 (+0,21 / +0,19), namun fdr_p > 0,05 lintas 14 aset: sehingga tepat berfungsi sebagai konteks bias harian, bukan sinyal eksekusi mekanis.",
+    "note_en": "Production PIT backtest (2015–2026, n=3,231 days, 5d horizon) confirms moderate positive fast_daily_bias in EURUSD (D0 +0.49, p=0.046), USDJPY (D0 +0.44 / D1 +0.18), HG1 (D0 +0.33 / D1 +0.23), XAUUSD (D0 +0.23 / D1 +0.25), BZ1 (+0.25 / +0.20), and YM1 (+0.21 / +0.19), with fdr_p > 0.05 across all 14 assets: confirming its role as daily directional context rather than a mechanical execution signal.",
     "assets": [
       {
         "symbol": "XAUUSD",

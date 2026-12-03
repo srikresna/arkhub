@@ -5,7 +5,7 @@ sidebar:
   label: "earnings_heavy_week"
 ---
 
-- **Glossary Key**: `earnings_heavy_week`
+- **Term Key**: `earnings_heavy_week`
 - **Domain**: `intel`
 - **Layer Stage**: `local`
 

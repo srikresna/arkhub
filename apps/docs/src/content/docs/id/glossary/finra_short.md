@@ -5,7 +5,7 @@ sidebar:
   label: "finra_short"
 ---
 
-- **Kunci Glosarium**: `finra_short`
+- **Kode Istilah**: `finra_short`
 - **Domain**: `finra`
 - **Tahap Lapis**: `local`
 

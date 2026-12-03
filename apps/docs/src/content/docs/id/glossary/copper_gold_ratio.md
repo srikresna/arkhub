@@ -1,17 +1,17 @@
 ---
 title: "Rasio Copper / Gold (HG1 / XAUUSD × 1000)"
-description: "Perbandingan harga Tembaga industri (HG1, sensitif manufaktur & siklus Tiongkok) terhadap harga Emas safe-haven (XAUUSD, sensitif ketakutan & bunga riil) — barometer pertumbuhan global real-time yang historis bergerak searah yield 10Y AS."
+description: "Perbandingan harga Tembaga industri (HG1, sensitif manufaktur & siklus Tiongkok) terhadap harga Emas safe-haven (XAUUSD, sensitif ketakutan & bunga riil): barometer pertumbuhan global real-time yang historis bergerak searah yield 10Y AS."
 sidebar:
   label: "copper_gold_ratio"
 ---
 
-- **Kunci Glosarium**: `copper_gold_ratio`
+- **Kode Istilah**: `copper_gold_ratio`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
 ## Definisi
 
-Perbandingan harga Tembaga industri (HG1, sensitif manufaktur & siklus Tiongkok) terhadap harga Emas safe-haven (XAUUSD, sensitif ketakutan & bunga riil) — barometer pertumbuhan global real-time yang historis bergerak searah yield 10Y AS.
+Perbandingan harga Tembaga industri (HG1, sensitif manufaktur & siklus Tiongkok) terhadap harga Emas safe-haven (XAUUSD, sensitif ketakutan & bunga riil): barometer pertumbuhan global real-time yang historis bergerak searah yield 10Y AS.
 
 ## Formula & Spesifikasi
 

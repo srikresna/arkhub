@@ -5,7 +5,7 @@ sidebar:
   label: "jk_daily_shock"
 ---
 
-- **Kunci Glosarium**: `jk_daily_shock`
+- **Kode Istilah**: `jk_daily_shock`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 

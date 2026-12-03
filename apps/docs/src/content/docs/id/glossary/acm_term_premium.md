@@ -5,7 +5,7 @@ sidebar:
   label: "acm_term_premium"
 ---
 
-- **Kunci Glosarium**: `acm_term_premium`
+- **Kode Istilah**: `acm_term_premium`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
@@ -30,7 +30,7 @@ Lonjakan ACM Term Premium (bear steepening fiskal) menekan valuasi ekuitas duras
 ## Referensi
 
 - Adrian, Crump & Moench (2013, Journal of Financial Economics 110(1))
-- Kim & Wright (2005, Federal Reserve Board — THREEFYTP10 cross-check)
+- Kim & Wright (2005, Federal Reserve Board: THREEFYTP10 cross-check)
 
 ---
 

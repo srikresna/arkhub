@@ -5,7 +5,7 @@ sidebar:
   label: "fed_fcig"
 ---
 
-- **Kunci Glosarium**: `fed_fcig`
+- **Kode Istilah**: `fed_fcig`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
@@ -29,7 +29,7 @@ FCI-G sangat positif (+1.0 pp atau lebih) menandakan rem berat bagi ekonomi dan 
 
 ## Referensi
 
-- Ajello, Cavallo, Favara, Peterman, Schindler & Sinha (2023, Federal Reserve FEDS Notes — A New Index to Measure U.S. Financial Conditions)
+- Ajello, Cavallo, Favara, Peterman, Schindler & Sinha (2023, Federal Reserve FEDS Notes: A New Index to Measure U.S. Financial Conditions)
 
 ---
 

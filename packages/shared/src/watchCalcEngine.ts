@@ -1848,7 +1848,7 @@ export function recomputeAssetImpact(
       ? `Kondisi saat ini cenderung POSITIF (${tailwindCount} faktor penopang vs ${headwindCount} penghambat).`
       : verdict === "HEADWIND"
         ? `Kondisi saat ini cenderung NEGATIF (${headwindCount} faktor penghambat vs ${tailwindCount} penopang).`
-        : `Sinyal masih CAMPURAN (${tailwindCount} penopang vs ${headwindCount} penghambat) — butuh konfirmasi selektif.`
+        : `Sinyal masih CAMPURAN (${tailwindCount} penopang vs ${headwindCount} penghambat), butuh konfirmasi selektif.`
 
   const verdictEn =
     verdict === "TAILWIND"

@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { dirname, join, resolve } from "node:path"
+import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { parse as parseYaml } from "yaml"
 import { WATCH_GLOSSARY } from "../../../packages/shared/src/watchGlossary.ts"
@@ -19,7 +19,10 @@ import {
   buildProtocolPage,
   buildResearchQueuePage,
   buildResultsPage,
+  FORBIDDEN_EN_INDONESIAN_LEAKS,
+  FORBIDDEN_PUBLIC_PATTERNS,
   sanitizeSyncedMarkdown,
+  scrubPublicResearchText,
   type Locale,
 } from "./sync-pages.ts"
 import type { CalibrationSummaryDoc, ResearchDecisionsDoc, SyncBundle } from "./sync-types.ts"
@@ -82,7 +85,7 @@ function writeOut(absPath: string, content: string): void {
 function extractPublicationLagDays(pythonSource: string): Record<string, number> {
   const match = pythonSource.match(/PUBLICATION_LAG_DAYS\s*:\s*dict\[str,\s*int\]\s*=\s*\{([\s\S]*?)\n\}/)
   if (!match || !match[1]) {
-    throw new Error("Could not parse PUBLICATION_LAG_DAYS from calibration_backtest.py")
+    throw new Error("Could not parse publication lags from upstream calibration source")
   }
   const result: Record<string, number> = {}
   const entryRegex = /"([^"]+)"\s*:\s*(\d+)/g
@@ -92,9 +95,38 @@ function extractPublicationLagDays(pythonSource: string): Record<string, number>
     m = entryRegex.exec(match[1])
   }
   if (Object.keys(result).length === 0) {
-    throw new Error("Parsed zero entries from PUBLICATION_LAG_DAYS")
+    throw new Error("Parsed zero publication lag entries")
   }
   return result
+}
+
+function deepScrubStrings<T>(value: T, lang: Locale = "en"): T {
+  if (typeof value === "string") {
+    return scrubPublicResearchText(value, lang) as T
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => deepScrubStrings(item, lang)) as T
+  }
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const nextLang: Locale = k.endsWith("_id") ? "id" : k.endsWith("_en") ? "en" : lang
+      out[k] = deepScrubStrings(v, nextLang)
+    }
+    return out as T
+  }
+  return value
+}
+
+function scrubCalibrationForPublicData(cal: CalibrationSummaryDoc): CalibrationSummaryDoc {
+  const scrubbed = deepScrubStrings(cal)
+  return {
+    ...scrubbed,
+    protocol: {
+      ...scrubbed.protocol,
+      engine: "Strict Point-in-Time Evaluation Framework",
+    },
+  }
 }
 
 function loadSyncBundle(): SyncBundle {
@@ -105,16 +137,16 @@ function loadSyncBundle(): SyncBundle {
   const backtestPyRaw = requireFile(join(ARKWATCH_ROOT, "arkwatch", "qa", "calibration_backtest.py"))
 
   const decisions = parseYaml(decisionsRaw) as ResearchDecisionsDoc
-  const calibration = JSON.parse(calibrationRaw) as CalibrationSummaryDoc
+  const calibration = scrubCalibrationForPublicData(JSON.parse(calibrationRaw) as CalibrationSummaryDoc)
   const paramsSignals = parseYaml(paramsSignalsRaw) as Record<string, unknown>
   const paramsBlockC = parseYaml(paramsBlockCRaw) as Record<string, unknown>
   const publicationLags = extractPublicationLagDays(backtestPyRaw)
 
   if (!decisions?.architecture?.layers?.length) {
-    throw new Error("Invalid research_decisions.yaml: missing architecture.layers")
+    throw new Error("Invalid research decisions source: missing architecture.layers")
   }
   if (!calibration?.impact_assets?.length) {
-    throw new Error("Invalid calibration_summary.json: missing impact_assets")
+    throw new Error("Invalid calibration summary source: missing impact_assets")
   }
 
   return {
@@ -138,11 +170,11 @@ function syncExplainedDocs(): string[] {
     const slug = filename.replace(/\.md$/, "")
     const sanitized = sanitizeSyncedMarkdown(raw, {
       titleFallback: slug,
-      description: `Panduan edukasi makro dari nol (${slug}) disinkronkan dari ark-watch/docs/explained/${filename}.`,
+      description: `Panduan edukasi makro dari nol (${slug}) untuk memahami struktur indikator dan model ΦARK WATCH.`,
       order: idx + 1,
-      sourceRelPath: `docs/explained/${filename}`,
+      calloutTitle: "Catatan Kurikulum",
       calloutNote:
-        "Materi kurikulum edukasi ini disinkronkan otomatis dari `ark-watch`. Untuk formula bobot produksi terkini (Kompas Utama v2, 14 Aset IMPACT I-075/RQ-01a/RQ-04, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.",
+        "Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.",
     })
     writeOut(join(CONTENT_DIR, "start-here", "explained", `${slug}.md`), sanitized)
     slugs.push(`/start-here/explained/${slug}/`)
@@ -161,9 +193,9 @@ function syncResearchStudies(): string[] {
       titleFallback: study.titleFallback,
       description: study.description,
       order: study.order,
-      sourceRelPath: `docs/research/${study.filename}`,
+      calloutTitle: "Catatan Uji Empiris",
       calloutNote:
-        "Laporan studi PIT ini disinkronkan langsung dari arsip riset `ark-watch` dengan mode database read-only tanpa modifikasi angka.",
+        "Laporan studi point-in-time ini menyajikan hasil evaluasi historis terverifikasi tanpa look-ahead bias.",
     })
     writeOut(join(CONTENT_DIR, "backtest", "studies", `${study.slug}.md`), sanitized)
     slugs.push(`/backtest/studies/${study.slug}/`)
@@ -197,17 +229,83 @@ function generateLocalizedPages(bundle: SyncBundle, lang: Locale, glossaryEntrie
   writeOut(join(baseDir, "governance", "research-queue.md"), buildResearchQueuePage(bundle, lang))
 }
 
+function collectFilesRecursive(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const abs = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      out.push(...collectFilesRecursive(abs))
+    } else if (entry.isFile()) {
+      out.push(abs)
+    }
+  }
+  return out
+}
+
+function collectJsonStringValues(value: unknown, out: string[] = []): string[] {
+  if (typeof value === "string") {
+    out.push(value)
+  } else if (Array.isArray(value)) {
+    for (const item of value) collectJsonStringValues(item, out)
+  } else if (value && typeof value === "object") {
+    for (const v of Object.values(value as Record<string, unknown>)) {
+      collectJsonStringValues(v, out)
+    }
+  }
+  return out
+}
+
+function assertPublicDocsHygiene(dirs: readonly string[]): void {
+  const violations: string[] = []
+  for (const dir of dirs) {
+    for (const file of collectFilesRecursive(dir)) {
+      const rawContent = readFileSync(file, "utf8")
+      const content = file.endsWith(".mdx")
+        ? rawContent
+            .split("\n")
+            .filter((line) => !line.trim().startsWith("import "))
+            .join("\n")
+        : file.endsWith(".json")
+          ? collectJsonStringValues(JSON.parse(rawContent)).join("\n")
+          : rawContent
+      const rel = relative(DOCS_ROOT, file).replaceAll("\\", "/")
+      for (const rule of FORBIDDEN_PUBLIC_PATTERNS) {
+        const match = content.match(rule.regex)
+        if (match) {
+          violations.push(`${rel}: matched [${rule.label}] -> ${JSON.stringify(match[0])}`)
+        }
+      }
+      const isEnglishContentPage =
+        rel.startsWith("src/content/docs/") &&
+        !rel.startsWith("src/content/docs/id/") &&
+        !rel.startsWith("src/content/docs/start-here/explained/") &&
+        !rel.startsWith("src/content/docs/backtest/studies/")
+      if (isEnglishContentPage) {
+        for (const rule of FORBIDDEN_EN_INDONESIAN_LEAKS) {
+          const match = content.match(rule.regex)
+          if (match) {
+            violations.push(`${rel}: matched [${rule.label}] -> ${JSON.stringify(match[0])}`)
+          }
+        }
+      }
+    }
+  }
+  if (violations.length > 0) {
+    throw new Error(`Public docs hygiene check failed (${violations.length} leaks):\n${violations.slice(0, 30).join("\n")}`)
+  }
+}
+
 function main(): void {
   const bundle = loadSyncBundle()
   const glossaryList = Object.values(WATCH_GLOSSARY).map((entry) => ({
     key: entry.key,
     stage: entry.stage,
     domain: entry.domain,
-    titleId: entry.titleId,
-    titleEn: entry.titleEn,
-    plainId: entry.plainId,
-    plainEn: entry.plainEn,
-    formula: entry.formula,
+    titleId: scrubPublicResearchText(entry.titleId, "id"),
+    titleEn: scrubPublicResearchText(entry.titleEn, "en"),
+    plainId: scrubPublicResearchText(entry.plainId, "id"),
+    plainEn: scrubPublicResearchText(entry.plainEn, "en"),
+    formula: entry.formula ? scrubPublicResearchText(entry.formula, "en") : undefined,
   }))
 
   rmSync(CONTENT_DIR, { recursive: true, force: true })
@@ -225,7 +323,6 @@ function main(): void {
 
   const syncMeta = {
     synced_at_utc: new Date().toISOString(),
-    arkwatch_root: ARKWATCH_ROOT,
     research_decisions_updated_at: bundle.decisions.updated_at,
     calibration_audit_date: bundle.calibration.audit_date,
     counts: {
@@ -281,11 +378,13 @@ function main(): void {
 
   writeOut(join(DATA_DIR, "sync-meta.json"), `${JSON.stringify(syncMeta, null, 2)}\n`)
 
+  assertPublicDocsHygiene([CONTENT_DIR, DATA_DIR])
+
   console.log(
     JSON.stringify(
       {
         status: "ok",
-        arkwatch_root: ARKWATCH_ROOT,
+        hygiene: "passed",
         counts: syncMeta.counts,
       },
       null,

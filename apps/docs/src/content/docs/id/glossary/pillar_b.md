@@ -1,11 +1,11 @@
 ---
-title: "Pilar B — Real Yield & Term Premium (20%)"
+title: "Pilar B: Real Yield & Term Premium (20%)"
 description: "Mengukur tekanan suku bunga riil 10Y (TIPS / DFII10) dari sisi momentum perubahan 60 hari maupun level strukturalnya, dikombinasikan dengan shock Term Premium 10Y NY Fed (ACM)."
 sidebar:
   label: "pillar_b"
 ---
 
-- **Kunci Glosarium**: `pillar_b`
+- **Kode Istilah**: `pillar_b`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 

@@ -5,7 +5,7 @@ sidebar:
   label: "etf_flows"
 ---
 
-- **Glossary Key**: `etf_flows`
+- **Term Key**: `etf_flows`
 - **Domain**: `etf_flows`
 - **Layer Stage**: `local`
 

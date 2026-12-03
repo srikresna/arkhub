@@ -5,24 +5,23 @@ sidebar:
   order: 1
 ---
 
-:::note[Sinkronisasi Sumber: docs/research/rq01a_fx_long_history_pit_study_2026-12-03.md]
-Laporan studi PIT ini disinkronkan langsung dari arsip riset `ark-watch` dengan mode database read-only tanpa modifikasi angka.
+:::note[Catatan Uji Empiris]
+Laporan studi point-in-time ini menyajikan hasil evaluasi historis terverifikasi tanpa look-ahead bias.
 :::
 
-- **Tanggal Studi:** 2026-12-03  
-- **Cakupan Backtest:** `DXY` `1990-01-01..2026-12-02` (`n = 9.258` hari bursa AS); `GBPUSD` `2002-05-06..2026-12-02` (`n = 6.161` hari bursa AS) — DB produksi read-only (`?mode=ro` & `PRAGMA query_only=ON`)  
-- **Mesin PIT:** `arkwatch/qa/fx_pit_study.py` (`AsOfMarketStore`, ALFRED *first-print*, & `PUBLICATION_LAG_DAYS`)  
-- **Status Akhir:** **`IMPROVED`** — **`D7_ICE_CARRY_2S10S`** diterapkan pada `DXY` dan **`G6_DROP_RATE_ADD_CUAU`** diterapkan pada `GBPUSD` di `asset_impact.py` & `calibration_backtest.py`; `RQ-01` tetap `QUEUED_DATA_ACCUMULATION` untuk audit overlap Fase 1+2 (6–12 bulan, ~2027).
+- **Tanggal Studi:** 2026-12-03
+- **Cakupan Backtest:** `DXY` `1990-01-01..2026-12-02` (`n = 9.258` hari bursa AS); `GBPUSD` `2002-05-06..2026-12-02` (`n = 6.161` hari bursa AS) —)
+- **Status Akhir:** **`IMPROVED`**: **`D7_ICE_CARRY_2S10S`** diterapkan pada `DXY` dan **`G6_DROP_RATE_ADD_CUAU`** diterapkan pada `GBPUSD` di model Matriks IMPACT & kerangka backtest PIT; `RQ-01` tetap `QUEUED_DATA_ACCUMULATION` untuk audit overlap Fase 1+2 (6–12 bulan, ~2027).
 
 ## 1. Audit Kedalaman Data (`DXY`, `GBPUSD`, & Seri Suku Bunga Global)
 | Seri / Tabel | Baris | Rentang Tanggal | Keterangan |
 |---|---:|---|---|
-| `DXY` (`instrument_prices`) | 24.827 | `1971-01-04 .. 2026-12-02` | Penuh pra-1990 |
-| `GBPUSD` (`instrument_prices`) | 14.043 | `2002-05-06 .. 2026-12-02` | Window evaluasi `GBPUSD` |
-| `FRED:DGS2` / `FRED:DGS10` | 12.621 / 16.213 | `1976 / 1962 .. 2026-12-01` | Penuh sejak 1976 |
-| `GLOBAL:YIELD_2Y_DE` / `JP` / `UK` | 5.686 / 12.990 / 2.759 | `2004 / 1974 / 2016 .. 2026-12-02` | Mendukung basket ICE tertimbang |
-| `GLOBAL:POLICY_BOE` / `BOJ` / `ECBDFR` | 8.066 / 24.934 / 10.195 | `1995 / 1946 / 1999 .. 2026-12-02` | Penuh multi-dekade |
-| `FRED:DFII10` / `YAHOO:MOVE` | 5.982 / 5.948 | `2002 / 2003 .. 2026-12-02` | Real yield & bond vol |
+| `DXY` (histori harga instrumen) | 24.827 | `1971-01-04.. 2026-12-02` | Penuh pra-1990 |
+| `GBPUSD` (histori harga instrumen) | 14.043 | `2002-05-06.. 2026-12-02` | Window evaluasi `GBPUSD` |
+| `FRED:DGS2` / `FRED:DGS10` | 12.621 / 16.213 | `1976 / 1962.. 2026-12-01` | Penuh sejak 1976 |
+| `GLOBAL:YIELD_2Y_DE` / `JP` / `UK` | 5.686 / 12.990 / 2.759 | `2004 / 1974 / 2016.. 2026-12-02` | Mendukung basket ICE tertimbang |
+| `GLOBAL:POLICY_BOE` / `BOJ` / `ECBDFR` | 8.066 / 24.934 / 10.195 | `1995 / 1946 / 1999.. 2026-12-02` | Penuh multi-dekade |
+| `FRED:DFII10` / `YAHOO:MOVE` | 5.982 / 5.948 | `2002 / 2003.. 2026-12-02` | Real yield & bond vol |
 
 ## 2. Temuan Forensik `DXY` (`1990–2026`)
 Baseline `I-075` `DXY` bernilai negatif (**20d D0 `-0,1905`**, `IC -0,0386`, `hac_p=0,2217`, `pre-2015 -0,364`, `MaxDD 28,5%`) karena:

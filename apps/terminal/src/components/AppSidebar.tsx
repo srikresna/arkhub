@@ -34,6 +34,7 @@ import {
 import { formatAgeShort } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
+import { BrandMark } from "@/components/BrandMark"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -127,15 +128,18 @@ function SidebarTree({
         <button
           type="button"
           onClick={() => setPage("overview")}
-          className="flex cursor-pointer items-baseline gap-1.5 focus-visible:outline-none"
+          aria-label="ΦARK WATCH Overview"
+          className="flex cursor-pointer items-center gap-1.5 rounded-[4px] py-0.5 transition-opacity duration-150 hover:opacity-85"
         >
-          <span className="font-display text-xl leading-none font-semibold tracking-tight text-[var(--accent-phi)]">
-            ΦARK
-          </span>
-          {!collapsed && (
-            <span className="font-mono-num text-[10px] font-semibold tracking-[0.2em] text-[var(--ink-secondary)] uppercase">
-              WATCH
-            </span>
+          {collapsed ? (
+            <BrandMark variant="mark" className="h-6 w-auto" />
+          ) : (
+            <>
+              <BrandMark variant="wordmark" className="h-5 w-auto" />
+              <span className="font-mono-num text-[10px] font-semibold tracking-[0.2em] text-[var(--ink-secondary)] uppercase">
+                WATCH
+              </span>
+            </>
           )}
         </button>
 
@@ -189,9 +193,10 @@ function SidebarTree({
                         <button
                           key={item.id}
                           type="button"
+                          aria-current={active ? "page" : undefined}
                           onClick={() => setPage(item.id)}
                           className={cn(
-                            "flex w-full cursor-pointer items-center gap-2 rounded-[5px] text-left transition-colors",
+                            "flex w-full cursor-pointer items-center gap-2 rounded-[5px] text-left transition-[color,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)]",
                             collapsed ? "justify-center p-2" : "px-2.5 py-1.5",
                             active
                               ? "bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
@@ -285,30 +290,30 @@ function SidebarTree({
 
       <div className={cn("shrink-0 space-y-1.5 border-t border-border p-2.5", collapsed && "px-1.5")}>
         <a
-          href={buildWikiUrl()}
+          href={buildWikiUrl("/")}
           target="_blank"
           rel="noreferrer"
           className={cn(
-            "flex w-full items-center gap-2 rounded-[5px] border border-border bg-secondary/60 text-xs font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]",
+            "flex w-full items-center gap-2 rounded-[5px] border border-border bg-secondary/60 text-xs font-medium text-[var(--accent-phi)] transition-colors duration-150 hover:border-[var(--accent-phi)]",
             collapsed ? "justify-center p-2" : "justify-between px-2.5 py-2"
           )}
           title="Research Wiki (research.srikresna.tech)"
         >
           <span className="flex min-w-0 items-center gap-2">
-            <BookOpen size={14} className="shrink-0" />
+            <BookOpen size={14} aria-hidden="true" className="shrink-0" />
             {!collapsed && <span className="truncate">Research Wiki</span>}
           </span>
-          {!collapsed && <ArrowSquareOut size={12} className="shrink-0" />}
+          {!collapsed && <ArrowSquareOut size={12} aria-hidden="true" className="shrink-0" />}
         </a>
 
         <button
           type="button"
           onClick={() => setHealthDrawerOpen(true)}
           className={cn(
-            "flex w-full cursor-pointer items-center gap-2 rounded-[5px] border border-border bg-background/70 text-[11px] transition-colors hover:border-[var(--border-strong)]",
+            "flex w-full cursor-pointer items-center gap-2 rounded-[5px] border border-border bg-background/70 text-[11px] transition-colors duration-150 hover:border-[var(--border-strong)]",
             collapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5"
           )}
-          title={isId ? "Status Kesegaran Data" : "Data Health & Freshness"}
+          title={isId ? "Status Kesegaran Data" : "Data Freshness Status"}
         >
           <span className="flex min-w-0 items-center gap-1.5">
             <span
@@ -319,7 +324,7 @@ function SidebarTree({
             />
             {!collapsed && (
               <span className="font-mono-num truncate text-[var(--ink-secondary)]">
-                {sseConnected ? "Fresh" : "Poll"} · {timezone}
+                {sseConnected ? "Live" : isId ? "Berkala" : "Scheduled"} · {timezone}
               </span>
             )}
           </span>

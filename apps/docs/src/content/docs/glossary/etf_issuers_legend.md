@@ -5,7 +5,7 @@ sidebar:
   label: "etf_issuers_legend"
 ---
 
-- **Glossary Key**: `etf_issuers_legend`
+- **Term Key**: `etf_issuers_legend`
 - **Domain**: `etf_flows`
 - **Layer Stage**: `local`
 

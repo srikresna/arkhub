@@ -5,7 +5,7 @@ sidebar:
   label: "economic_surprise"
 ---
 
-- **Kunci Glosarium**: `economic_surprise`
+- **Kode Istilah**: `economic_surprise`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
@@ -29,7 +29,7 @@ ESI positif kuat (> +0.40σ) mendorong repricing hawkish pada yield 2Y & penguat
 
 ## Referensi
 
-- Scotti (2016, Journal of Monetary Economics — Surprise and Uncertainty Indexes)
+- Scotti (2016, Journal of Monetary Economics: Surprise and Uncertainty Indexes)
 
 ---
 

@@ -5,7 +5,7 @@ sidebar:
   label: "finra_short"
 ---
 
-- **Glossary Key**: `finra_short`
+- **Term Key**: `finra_short`
 - **Domain**: `finra`
 - **Layer Stage**: `local`
 

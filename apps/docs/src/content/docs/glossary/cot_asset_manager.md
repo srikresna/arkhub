@@ -1,11 +1,11 @@
 ---
-title: "COT — Asset Manager / Institutional (TFF)"
+title: "COT: Asset Manager / Institutional (TFF)"
 description: "Pension funds, mutual funds, and institutional allocators in financial futures (FX, indices, crypto) from the weekly CFTC TFF report."
 sidebar:
   label: "cot_asset_manager"
 ---
 
-- **Glossary Key**: `cot_asset_manager`
+- **Term Key**: `cot_asset_manager`
 - **Domain**: `cot`
 - **Layer Stage**: `raw`
 

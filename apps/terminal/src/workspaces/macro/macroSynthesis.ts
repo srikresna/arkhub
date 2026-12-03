@@ -47,10 +47,10 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
           block,
           verdictId: easingCurve
             ? `Sikap kebijakan The Fed masih ketat (${state}), namun pelemahan yield 2Y & kurva positif mulai meredakan tekanan.`
-            : `Sikap kebijakan The Fed bersifat ketat (${state}) — suku bunga riil jangka pendek berada di atas netral r*.`,
+            : `Sikap kebijakan The Fed bersifat ketat (${state}): suku bunga riil jangka pendek berada di atas netral r*.`,
           verdictEn: easingCurve
             ? `Fed policy stance remains tight (${state}), though softer 2Y yields and positive curve slope are easing pressure.`
-            : `Fed policy stance is tight (${state}) — short-term real rates sit above neutral r*.`,
+            : `Fed policy stance is tight (${state}): short-term real rates sit above neutral r*.`,
           impactId: easingCurve
             ? "Tekanan moneter mulai melonggar secara bertahap; pantau konfirmasi pemangkasan suku bunga."
             : "Waspada sektor sensitif bunga; imbal hasil jangka pendek menopang Dolar AS.",
@@ -62,8 +62,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "ACCOMMODATIVE" || norm === "FALLING") {
         return {
           block,
-          verdictId: `Sikap kebijakan moneter longgar (${state}) — rem suku bunga The Fed mereda dan mendukung ekspansi.`,
-          verdictEn: `Monetary policy stance is accommodative (${state}) — easing rate brakes support risk expansion.`,
+          verdictId: `Sikap kebijakan moneter longgar (${state}): rem suku bunga The Fed mereda dan mendukung ekspansi.`,
+          verdictEn: `Monetary policy stance is accommodative (${state}): easing rate brakes support risk expansion.`,
           impactId: "Positif bagi saham siklikal, obligasi, emas, dan kripto.",
           impactEn: "Supportive for cyclicals, duration, gold, and crypto."
         }
@@ -116,10 +116,10 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
           block,
           verdictId: z <= -0.5
             ? `Bunga riil TIPS 10Y mulai melandai (${state}) meski level absolutnya masih cukup tinggi.`
-            : `Bunga riil TIPS 10Y sedang turun (${state}) — biaya peluang memegang aset tanpa bunga makin ringan.`,
+            : `Bunga riil TIPS 10Y sedang turun (${state}): biaya peluang memegang aset tanpa bunga makin ringan.`,
           verdictEn: z <= -0.5
             ? `10Y TIPS real yields are declining (${state}), though absolute levels remain elevated.`
-            : `10Y TIPS real yields are falling (${state}) — lower opportunity cost supports duration and non-yielding assets.`,
+            : `10Y TIPS real yields are falling (${state}): lower opportunity cost supports duration and non-yielding assets.`,
           impactId: z <= -0.5
             ? "Relaksasi taktis bagi XAUUSD, XAGUSD, dan saham pertumbuhan."
             : "Angin pendorong utama bagi XAUUSD, XAGUSD, BTC, dan Nasdaq.",
@@ -131,8 +131,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "RISING") {
         return {
           block,
-          verdictId: `Bunga riil TIPS 10Y sedang menanjak (${state}) — obligasi aman memberi imbal hasil riil lebih ketat yang menyedot dana.`,
-          verdictEn: `10Y TIPS real yields are rising (${state}) — tighter safe real rates pull capital away from gold and growth assets.`,
+          verdictId: `Bunga riil TIPS 10Y sedang menanjak (${state}): obligasi aman memberi imbal hasil riil lebih ketat yang menyedot dana.`,
+          verdictEn: `10Y TIPS real yields are rising (${state}): tighter safe real rates pull capital away from gold and growth assets.`,
           impactId: "Tekanan utama bagi Emas (XAUUSD), Perak, dan saham teknologi.",
           impactEn: "Main headwind for Gold, Silver, and high-duration equities."
         }
@@ -176,8 +176,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
         return {
           block,
           verdictId: isHigh
-            ? `Tekanan inflasi kembali menguat signifikan (${state}) — mempersempit ruang pelonggaran suku bunga The Fed.`
-            : `Inflasi menunjukkan pemanasan moderat (${state}) — menyimpang dari target 2% dan perlu kewaspadaan.`,
+            ? `Tekanan inflasi kembali menguat signifikan (${state}), mempersempit ruang pelonggaran suku bunga The Fed.`
+            : `Inflasi menunjukkan pemanasan moderat (${state}), menyimpang dari target 2% dan perlu kewaspadaan.`,
           verdictEn: isHigh
             ? `Inflation momentum is reaccelerating sharply (${state}), constraining Fed easing capacity.`
             : `Inflation shows mild reacceleration (${state}), keeping Fed easing cautious.`,
@@ -188,7 +188,7 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "COOLING") {
         return {
           block,
-          verdictId: `Laju inflasi sedang mendingin menuju target 2% (${state}) — membuka ruang pelonggaran kebijakan moneter.`,
+          verdictId: `Laju inflasi sedang mendingin menuju target 2% (${state}), membuka ruang pelonggaran kebijakan moneter.`,
           verdictEn: `Inflation momentum is cooling toward the 2% mandate (${state}), expanding dovish policy room.`,
           impactId: "Ramah bagi obligasi, saham pertumbuhan, emas, dan kripto.",
           impactEn: "Supportive for bonds, growth equities, gold, and crypto."
@@ -231,8 +231,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "RECESSION_WARN") {
         return {
           block,
-          verdictId: `Peringatan resesi aktif (${state}) — indikator Sahm Rule menembus ambang kritis ≥ 0.50 pp.`,
-          verdictEn: `Recession warning active (${state}) — Sahm Rule breached the ≥ 0.50 pp threshold.`,
+          verdictId: `Peringatan resesi aktif (${state}): indikator Sahm Rule menembus ambang kritis ≥ 0.50 pp.`,
+          verdictEn: `Recession warning active (${state}): Sahm Rule breached the ≥ 0.50 pp threshold.`,
           impactId: "Waspada tekanan tajam aset siklikal; obligasi durasi & emas defensif diuntungkan.",
           impactEn: "Major headwind for cyclicals; favors defensive duration and gold."
         }
@@ -240,8 +240,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "ACCELERATING") {
         return {
           block,
-          verdictId: `Pertumbuhan ekonomi & pasar tenaga kerja AS sedang menguat (${state}) — risiko resesi mendadak rendah.`,
-          verdictEn: `US growth and labor momentum are accelerating (${state}) — low imminent recession risk.`,
+          verdictId: `Pertumbuhan ekonomi & pasar tenaga kerja AS sedang menguat (${state}), risiko resesi mendadak rendah.`,
+          verdictEn: `US growth and labor momentum are accelerating (${state}), with low imminent recession risk.`,
           impactId: "Mendukung indeks AS (ES/NQ), minyak (CL), dan tembaga (HG).",
           impactEn: "Supports US equities (ES/NQ), crude oil (CL), and copper (HG)."
         }
@@ -249,8 +249,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "DECELERATING") {
         return {
           block,
-          verdictId: `Pertumbuhan ekonomi & tenaga kerja AS sedang melambat (${state}) — momentum aktivitas riil melemah.`,
-          verdictEn: `US growth and labor momentum are decelerating (${state}) — real-economy pulse is losing steam.`,
+          verdictId: `Pertumbuhan ekonomi & tenaga kerja AS sedang melambat (${state}): momentum aktivitas riil melemah.`,
+          verdictEn: `US growth and labor momentum are decelerating (${state}): real-economy pulse is losing steam.`,
           impactId: "Waspada komoditas industri & siklikal; obligasi & emas diuntungkan jika pelambatan berlanjut.",
           impactEn: "Headwind for industrial cyclicals; favors defensive duration and gold if slowdown deepens."
         }
@@ -276,8 +276,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "EXPANDING") {
         return {
           block,
-          verdictId: `Likuiditas bersih sistem keuangan sedang mengembang (${state}) — penambahan cadangan menopang aset berisiko.`,
-          verdictEn: `System net liquidity is expanding (${state}) — rising reserve flows support risk beta.`,
+          verdictId: `Likuiditas bersih sistem keuangan sedang mengembang (${state}): penambahan cadangan menopang aset berisiko.`,
+          verdictEn: `System net liquidity is expanding (${state}): rising reserve flows support risk beta.`,
           impactId: "Positif bagi BTCUSD, ETHUSD, dan saham pertumbuhan beta tinggi.",
           impactEn: "Supportive tailwind for BTC, ETH, and high-beta growth risk."
         }
@@ -285,8 +285,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "CONTRACTING") {
         return {
           block,
-          verdictId: `Likuiditas bersih sedang menyusut (${state}) — penarikan neraca (QT) atau kenaikan TGA menipiskan bahan bakar reli.`,
-          verdictEn: `System net liquidity is contracting (${state}) — QT or TGA rebuild drains high-beta fuel.`,
+          verdictId: `Likuiditas bersih sedang menyusut (${state}): penarikan neraca (QT) atau kenaikan TGA menipiskan bahan bakar reli.`,
+          verdictEn: `System net liquidity is contracting (${state}): QT or TGA rebuild drains high-beta fuel.`,
           impactId: "Hati-hati breakout palsu pada kripto & aset beta tinggi.",
           impactEn: "Higher false-breakout risk in crypto and high-beta assets."
         }
@@ -303,8 +303,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "CALM") {
         return {
           block,
-          verdictId: `Stres kredit & volatilitas rendah (${state}) — spread kredit korporasi tenang dan selera risiko institusi sehat.`,
-          verdictEn: `Credit stress and volatility are calm (${state}) — institutional risk appetite is healthy.`,
+          verdictId: `Stres kredit & volatilitas rendah (${state}): spread kredit korporasi tenang dan selera risiko institusi sehat.`,
+          verdictEn: `Credit stress and volatility are calm (${state}): institutional risk appetite is healthy.`,
           impactId: "Aman untuk strategi trend-following dengan ukuran posisi normal.",
           impactEn: "Healthy environment for normal trend-following sizing."
         }
@@ -312,8 +312,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "ELEVATED") {
         return {
           block,
-          verdictId: `Stres kredit & volatilitas mulai meningkat (${state}) — kondisi finansial tidak lagi sepenuhnya tenang.`,
-          verdictEn: `Credit stress and volatility are elevated (${state}) — financial conditions warrant tighter risk control.`,
+          verdictId: `Stres kredit & volatilitas mulai meningkat (${state}): kondisi finansial tidak lagi sepenuhnya tenang.`,
+          verdictEn: `Credit stress and volatility are elevated (${state}): financial conditions warrant tighter risk control.`,
           impactId: "Jaga disiplin risiko & seleksi entri; pantau pelebaran HY OAS dan struktur VIX.",
           impactEn: "Stay selective on sizing; watch HY OAS widening and VIX term structure."
         }
@@ -321,8 +321,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "STRESSED") {
         return {
           block,
-          verdictId: `Stres kredit & volatilitas tinggi (${state}) — alarm RISK-OFF sedang menyala!`,
-          verdictEn: `Credit stress and volatility are stressed (${state}) — active RISK-OFF warning!`,
+          verdictId: `Stres kredit & volatilitas tinggi (${state}): alarm RISK-OFF sedang aktif.`,
+          verdictEn: `Credit stress and volatility are stressed (${state}): active RISK-OFF warning.`,
           impactId: "Kecilkan ukuran lot, hindari leverage agresif, waspadai gap tajam.",
           impactEn: "Cut position size, avoid leverage, guard against sharp gaps."
         }
@@ -397,7 +397,7 @@ export function buildMasterMacroConclusion(
     summaryEn: `Macro pillars are mixed (Regime ${score >= 0 ? "+" : ""}${score.toFixed(2)}): tailwinds from ${tailwindsEn.slice(0, 2).join(" & ") || "moderate factors"} offset headwinds in ${headwindsEn.slice(0, 2).join(" & ") || "tighter legs"}.`,
     tailwinds,
     headwinds,
-    allocationId: "Mode taktis/rotasional: hindari keyakinan satu arah secara buta — pilih aset dengan skor tailwind bersih di panel IMPACT serta konfirmasi arus COT, CME VOI, dan ETF.",
-    allocationEn: "Tactical/rotational regime: avoid blind directional leverage—focus on assets with clean IMPACT tailwinds confirmed by COT, CME VOI, and ETF flows."
+    allocationId: "Mode taktis/rotasional: hindari keyakinan satu arah secara buta, pilih aset dengan skor tailwind bersih di panel IMPACT serta konfirmasi arus COT, CME VOI, dan ETF.",
+    allocationEn: "Tactical/rotational regime: avoid blind directional leverage and focus on assets with clean IMPACT tailwinds confirmed by COT, CME VOI, and ETF flows."
   }
 }

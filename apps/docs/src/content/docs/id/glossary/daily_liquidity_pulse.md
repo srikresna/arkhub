@@ -1,11 +1,11 @@
 ---
-title: "Lapis 1B — Daily Liquidity Plumbing & Conditional Cash-Drain"
+title: "Lapis 1B: Daily Liquidity Plumbing & Conditional Cash-Drain"
 description: "Termometer harga pendanaan jangka pendek harian (SOFR−IORB beserta Δ1d/Δ5d, dispersi SOFR P99−P1, TGCR−BGCR, fasilitas SRF The Fed, repo bilateral OFR DVP, kegagalan settlement dealer PDFTR-USTET, MOVE, dan EUR/USD xccy basis) dengan status ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, ditambah kalender settlement lelang US Treasury 5 hari kerja yang hanya menyalakan peringatan cash-drain secara kondisional."
 sidebar:
   label: "daily_liquidity_pulse"
 ---
 
-- **Kunci Glosarium**: `daily_liquidity_pulse`
+- **Kode Istilah**: `daily_liquidity_pulse`
 - **Domain**: `macro`
 - **Tahap Lapis**: `main`
 

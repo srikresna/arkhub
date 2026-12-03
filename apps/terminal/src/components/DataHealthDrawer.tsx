@@ -96,14 +96,18 @@ export function DataHealthDrawer({
           <div className="flex items-center justify-between gap-2 pr-6">
             <div>
               <div className="font-mono-num text-[10px] tracking-wider text-[var(--accent-phi)] uppercase">
-                DATA HEALTH &amp; FRESHNESS AUDIT
+                {isId ? "STATUS & KESEGARAN DATA" : "DATA STATUS & FRESHNESS"}
               </div>
               <SheetTitle className="mt-0.5 text-base font-semibold">
-                {isId ? "Kesehatan Pipeline & Kesegaran Data" : "Pipeline Health & Data Freshness"}
+                {isId ? "Kesegaran & Ketersediaan Data Pasar" : "Market Data Freshness & Coverage"}
               </SheetTitle>
             </div>
             <Badge variant={sseConnected ? "profit" : "warn"}>
-              {sseConnected ? `LIVE · ${formatAgeShort(lastSyncUtc)}` : "POLL"}
+              {sseConnected
+                ? `LIVE · ${formatAgeShort(lastSyncUtc)}`
+                : isId
+                  ? "BERKALA"
+                  : "SCHEDULED"}
             </Badge>
           </div>
         </SheetHeader>
@@ -112,7 +116,7 @@ export function DataHealthDrawer({
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-[6px] border border-border bg-secondary/50 p-3">
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                {isId ? "Stream OK" : "Streams OK"}
+                {isId ? "Sumber Aktif" : "Active Feeds"}
               </div>
               <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--semantic-profit)]">
                 {okStreams}/{syncStates.length || "—"}
@@ -120,7 +124,7 @@ export function DataHealthDrawer({
             </div>
             <div className="rounded-[6px] border border-border bg-secondary/50 p-3">
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                Heartbeat
+                {isId ? "Pembaruan Terakhir" : "Last Check"}
               </div>
               <div
                 className="font-mono-num mt-1 text-lg font-semibold"
@@ -184,7 +188,7 @@ export function DataHealthDrawer({
                     <tr className="border-b border-border bg-secondary/60 text-[10px] text-[var(--ink-muted)] uppercase">
                       <th className="px-3 py-2">{isId ? "Domain" : "Domain"}</th>
                       <th className="px-3 py-2">{isId ? "Observasi" : "Latest"}</th>
-                      <th className="px-3 py-2">SLA</th>
+                      <th className="px-3 py-2">{isId ? "Batas Jeda" : "Max Age"}</th>
                       <th className="px-3 py-2">Status</th>
                     </tr>
                   </thead>
@@ -229,7 +233,7 @@ export function DataHealthDrawer({
           {syncStates.length > 0 && (
             <div className="space-y-2">
               <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                {isId ? "Sinkronisasi CQRS (ark-watch → PostgreSQL)" : "CQRS Sync Streams"}
+                {isId ? "Riwayat Pembaruan Data" : "Data Update Feeds"}
               </div>
               <div className="space-y-1.5">
                 {syncStates.map((st) => (
@@ -248,7 +252,7 @@ export function DataHealthDrawer({
                       </span>
                     </div>
                     <div className="font-mono-num shrink-0 text-right text-[10px] text-[var(--ink-muted)]">
-                      {st.rowsUpserted.toLocaleString("en-US")} rows ·{" "}
+                      {st.rowsUpserted.toLocaleString("en-US")} {isId ? "catatan" : "records"} ·{" "}
                       {formatTimestamp(st.lastSyncUtc, timezone)}
                     </div>
                   </div>
@@ -288,12 +292,12 @@ export function DataHealthDrawer({
 
           <div className="flex items-center justify-between border-t border-border pt-3">
             <span className="text-[11px] text-[var(--ink-muted)]">
-              {isId ? "Dokumentasi SLA & tata kelola data:" : "SLA & data governance docs:"}
+              {isId ? "Dokumentasi jadwal rilis & tata kelola data:" : "Release schedule & data governance docs:"}
             </span>
             <Button variant="outline" size="xs" asChild>
               <a href={buildWikiUrl("/governance/data-catalog/")} target="_blank" rel="noreferrer">
                 research.srikresna.tech
-                <ArrowSquareOut size={11} />
+                <ArrowSquareOut size={11} aria-hidden="true" />
               </a>
             </Button>
           </div>

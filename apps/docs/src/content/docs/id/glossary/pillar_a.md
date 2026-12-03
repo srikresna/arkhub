@@ -1,11 +1,11 @@
 ---
-title: "Pilar A — Monetary Policy & Curve Stance (20%)"
+title: "Pilar A: Monetary Policy & Curve Stance (20%)"
 description: "Mengukur seberapa restriktif suku bunga riil The Fed dibanding suku bunga natural (r*), tekanan repricing pasar pada yield 2Y, dan kemiringan kurva perbankan 10Y−3M."
 sidebar:
   label: "pillar_a"
 ---
 
-- **Kunci Glosarium**: `pillar_a`
+- **Kode Istilah**: `pillar_a`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 

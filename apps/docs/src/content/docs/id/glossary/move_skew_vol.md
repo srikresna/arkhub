@@ -5,7 +5,7 @@ sidebar:
   label: "move_skew_vol"
 ---
 
-- **Kunci Glosarium**: `move_skew_vol`
+- **Kode Istilah**: `move_skew_vol`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 

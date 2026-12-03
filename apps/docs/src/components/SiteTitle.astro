@@ -1,0 +1,22 @@
+---
+const isId = Astro.url.pathname.startsWith("/id/") || Astro.url.pathname === "/id"
+const homeHref = isId ? "/id/" : "/"
+---
+
+<a href={homeHref} class="site-title sl-flex ark-site-title" aria-label="ΦARK RESEARCH">
+  <img
+    src="/brand/phark-dark-wordmark.png"
+    alt="ΦARK"
+    width="106"
+    height="28"
+    class="ark-brand-dark"
+  />
+  <img
+    src="/brand/phark-light-wordmark.png"
+    alt="ΦARK"
+    width="106"
+    height="28"
+    class="ark-brand-light"
+  />
+  <span class="ark-brand-sub">RESEARCH</span>
+</a>

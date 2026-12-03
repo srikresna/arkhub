@@ -5,7 +5,7 @@ sidebar:
   label: "money_market_plumbing"
 ---
 
-- **Glossary Key**: `money_market_plumbing`
+- **Term Key**: `money_market_plumbing`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 

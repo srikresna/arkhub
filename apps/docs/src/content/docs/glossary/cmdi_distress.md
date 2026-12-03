@@ -5,7 +5,7 @@ sidebar:
   label: "cmdi_distress"
 ---
 
-- **Glossary Key**: `cmdi_distress`
+- **Term Key**: `cmdi_distress`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 

@@ -5,7 +5,7 @@ sidebar:
   label: "futures_flow"
 ---
 
-- **Kunci Glosarium**: `futures_flow`
+- **Kode Istilah**: `futures_flow`
 - **Domain**: `futures_flow`
 - **Tahap Lapis**: `local`
 

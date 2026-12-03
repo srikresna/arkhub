@@ -5,7 +5,7 @@ sidebar:
   label: "net_liquidity"
 ---
 
-- **Glossary Key**: `net_liquidity`
+- **Term Key**: `net_liquidity`
 - **Domain**: `macro`
 - **Layer Stage**: `main`
 

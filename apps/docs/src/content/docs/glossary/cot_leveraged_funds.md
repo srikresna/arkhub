@@ -1,11 +1,11 @@
 ---
-title: "COT — Leveraged Funds (Hedge Funds)"
+title: "COT: Leveraged Funds (Hedge Funds)"
 description: "Hedge funds, CTAs, and active leveraged speculators in CFTC TFF financial futures."
 sidebar:
   label: "cot_leveraged_funds"
 ---
 
-- **Glossary Key**: `cot_leveraged_funds`
+- **Term Key**: `cot_leveraged_funds`
 - **Domain**: `cot`
 - **Layer Stage**: `raw`
 

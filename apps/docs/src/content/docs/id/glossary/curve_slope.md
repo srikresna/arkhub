@@ -5,7 +5,7 @@ sidebar:
   label: "curve_slope"
 ---
 
-- **Kunci Glosarium**: `curve_slope`
+- **Kode Istilah**: `curve_slope`
 - **Domain**: `macro`
 - **Tahap Lapis**: `main`
 

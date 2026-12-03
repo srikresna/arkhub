@@ -5,7 +5,7 @@ sidebar:
   label: "dalio_quadrant"
 ---
 
-- **Glossary Key**: `dalio_quadrant`
+- **Term Key**: `dalio_quadrant`
 - **Domain**: `macro`
 - **Layer Stage**: `main`
 

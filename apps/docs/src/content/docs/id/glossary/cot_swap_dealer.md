@@ -1,11 +1,11 @@
 ---
-title: "COT — Swap Dealer / Bank Intermediary"
+title: "COT: Swap Dealer / Bank Intermediary"
 description: "Bank investasi & dealer OTC yang menjadi lawan transaksi klien/ETF lalu menyeimbangkan risikonya di bursa futures."
 sidebar:
   label: "cot_swap_dealer"
 ---
 
-- **Kunci Glosarium**: `cot_swap_dealer`
+- **Kode Istilah**: `cot_swap_dealer`
 - **Domain**: `cot`
 - **Tahap Lapis**: `raw`
 

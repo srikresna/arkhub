@@ -1,4 +1,8 @@
 import type {
+  CalcParams,
+  LiveShapleyResult,
+  RecomputedAssetImpact,
+  RecomputedMacroResult,
   WatchDomainName,
   WatchGlossaryEntry,
   WatchTimezone,
@@ -507,6 +511,18 @@ export interface WatchAuditResponse {
   readonly syncStates: readonly WatchSyncRow[]
 }
 
+export interface WatchComputeResponse {
+  readonly computedAtUtc: string
+  readonly cached: boolean
+  readonly params: CalcParams
+  readonly macro: RecomputedMacroResult
+  readonly assets: readonly RecomputedAssetImpact[]
+  readonly shapley: {
+    readonly symbol: string
+    readonly result: LiveShapleyResult | null
+  } | null
+}
+
 export const watchApi = {
   bootstrap: () => fetchJson<WatchBootstrapResponse>("/api/watch/bootstrap"),
   impact: () => fetchJson<WatchImpactResponse>("/api/watch/impact"),
@@ -552,6 +568,11 @@ export const watchApi = {
     ),
   audit: () => fetchJson<WatchAuditResponse>("/api/watch/audit"),
   research: () => fetchJson<WatchResearchResponse>("/api/watch/research"),
+  compute: (payload: { readonly params?: Partial<CalcParams>; readonly symbol?: string | null }) =>
+    fetchJson<WatchComputeResponse>("/api/watch/compute", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
   updatePreferences: (patch: {
     readonly watchlist?: readonly string[]
     readonly uiMode?: WatchUiMode

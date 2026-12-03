@@ -5,7 +5,7 @@ sidebar:
   label: "etf_flows"
 ---
 
-- **Kunci Glosarium**: `etf_flows`
+- **Kode Istilah**: `etf_flows`
 - **Domain**: `etf_flows`
 - **Tahap Lapis**: `local`
 

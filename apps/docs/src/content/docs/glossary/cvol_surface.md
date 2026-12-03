@@ -5,7 +5,7 @@ sidebar:
   label: "cvol_surface"
 ---
 
-- **Glossary Key**: `cvol_surface`
+- **Term Key**: `cvol_surface`
 - **Domain**: `futures_flow`
 - **Layer Stage**: `local`
 

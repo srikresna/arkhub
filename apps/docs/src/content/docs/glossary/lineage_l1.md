@@ -1,11 +1,11 @@
 ---
-title: "Level L1 — Computed Signal & State"
+title: "Level L1: Computed Signal & State"
 description: "Final computed composite Z-score and discrete regime state synthesized from L2 inputs."
 sidebar:
   label: "lineage_l1"
 ---
 
-- **Glossary Key**: `lineage_l1`
+- **Term Key**: `lineage_l1`
 - **Domain**: `audit`
 - **Layer Stage**: `main`
 

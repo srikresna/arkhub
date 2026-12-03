@@ -9,23 +9,22 @@ description: "Arsitektur Glass-Box berorientasi EOD-first, pemisahan empat lapis
 Baik Kompas Utama v2 maupun Skor Konteks IMPACT adalah skor konteks probabilistik EOD-first, BUKAN sinyal entry, stop-loss, atau take-profit otomatis. Penentuan eksekusi dan manajemen risiko tetap berada pada disiplin trader.
 :::
 
-## Alur Arsitektur End-to-End
+## Alur Analitik End-to-End
 
 ```mermaid
 flowchart LR
-  T0["Tier-0 Official Feeds<br/>Fed, NY Fed, FRED/ALFRED,<br/>ECB, BoE, BoJ, BIS, CFTC, FINRA, OFR"] --> DB["SQLite Analytical Store<br/>raw_observations (append-only)<br/>instrument_prices_clean"]
-  T1["Tier-1 Cross-Val & Failover<br/>EODHD, FMP"] --> DB
-  T2["Tier-2 Degradable Secondary<br/>CME, Farside, Yahoo, CNN"] --> DB
-  DB --> L1["Lapis 1: Kompas Utama v2<br/>Pillars A-F + Dalio v2"]
-  DB --> L1B["Lapis 1B: Daily Pulse<br/>JK Shock + OFR/Repo Plumbing"]
-  DB --> L2["Lapis 2: IMPACT 14 Assets<br/>20D Calibrated Context"]
-  DB --> L2B["Lapis 2B: Shapley R2 D=0<br/>+ Fast Daily Bias 1-5D"]
-  L1 --> PG["PostgreSQL Snapshots"]
-  L1B --> PG
-  L2 --> PG
-  L2B --> PG
-  PG --> UI["watch.srikresna.tech<br/>Interactive Terminal"]
-  DB -. "Strict PIT Backtest<br/>1973-2026" .-> WIKI["research.srikresna.tech<br/>Zero-Drift Research Wiki"]
+  T0["Tier-0 Official Agencies<br/>Fed, NY Fed, FRED/ALFRED,<br/>ECB, BoE, BoJ, BIS, CFTC, FINRA, OFR"] --> STORE["Verified Historical Data Store<br/>Append-Only Official Vintages"]
+  T1["Tier-1 Cross-Validation<br/>Market & EOD Price Feeds"] --> STORE
+  T2["Tier-2 Secondary Feeds<br/>Options, ETF Flows, Sentiment"] --> STORE
+  STORE --> L1["Layer 1: Master Compass v2<br/>Pillars A-F + Dalio v2"]
+  STORE --> L1B["Layer 1B: Daily Pulse<br/>JK Shock + Repo Plumbing"]
+  STORE --> L2["Layer 2: IMPACT 14 Assets<br/>20D Calibrated Context"]
+  STORE --> L2B["Layer 2B: Shapley R2 D=0<br/>+ Fast Daily Bias 1-5D"]
+  L1 --> UI["watch.srikresna.tech<br/>Interactive Terminal"]
+  L1B --> UI
+  L2 --> UI
+  L2B --> UI
+  STORE -. "Strict PIT Backtest<br/>1973-2026" .-> WIKI["research.srikresna.tech<br/>Quantitative Research Wiki"]
 ```
 
 ## Empat Lapis Analitik yang Dipisahkan Secara Ketat
@@ -64,7 +63,7 @@ Nilai positif tinggi berarti konfluensi faktor pendorong searah, bukan jaminan p
 :::
 
 **Referensi:**
-- ark-watch Empirical PIT Calibration Backtest (1973–2026, I-074 & I-075)
+- ΦARK WATCH Empirical PIT Calibration Backtest (1973–2026, I-074 & I-075)
 - Gilchrist & Zakrajšek (2012), 'Credit Spreads and Business Cycle Fluctuations', American Economic Review 102(4)
 - Favara, Gilchrist, Lewis & Zakrajšek (2016), 'Updating the Recession Risk and the Excess Bond Premium', FEDS Notes
 
@@ -76,7 +75,7 @@ Nilai positif tinggi berarti konfluensi faktor pendorong searah, bukan jaminan p
 JK Shock 60d z(ΔDGS2, ΔES1, ΔT10YIE, ΔDFII10); Plumbing Status ∈ {ABUNDANT, WATCH, TIGHTENING, ACUTE_SCARCITY}; Cash-Drain Flag = (ONRRP < $150B) ∧ FundingTight ∧ (Settle5BD ≥ $50B ∨ NetIssuance5D ≥ $25B).
 ```
 
-**Rasional Desain:** Pilar makro bulanan/mingguan bergerak lambat saat terjadi repricing FOMC mendadak atau kelangkaan repo bilateral. Lapis 1B memberikan sinyal harian tanpa mengubah bobot Kompas Utama v2 (pillars.py tetap terkunci).
+**Rasional Desain:** Pilar makro bulanan/mingguan bergerak lambat saat terjadi repricing FOMC mendadak atau kelangkaan repo bilateral. Lapis 1B memberikan sinyal harian tanpa mengubah bobot Kompas Utama v2 (model Kompas 6-Pilar tetap terkunci).
 
 :::caution[Batas Empiris]
 Klasifikasi shock harian dan status plumbing bersifat kontekstual (bukan sinyal eksekusi otomatis). Cash-drain hanya dinyalakan secara kondisional saat penyangga ON RRP menipis dan harga pendanaan mengetat.
@@ -98,18 +97,18 @@ Klasifikasi shock harian dan status plumbing bersifat kontekstual (bukan sinyal 
 **Rasional Desain:** Korelasi D=0 menjawab 'apa yang menggerakkan aset hari ini', sedangkan proyeksi 1–5 hari hanya boleh berasal dari state persisten/kondisional (JK shock, FedWatch Δ1d/Δ5d, DXY Δ5d, spread 2Y Δ5d, kelangkaan SOFR−IORB, Spot ETF 5d, CME VOI/CVOL, News Radar, dan saluran geopolitik/energi emas berkondisi kredit/likuiditas per BIS WP 1380).
 
 :::caution[Batas Empiris]
-Terpisah penuh dari skor swing 20D terkalibrasi (I-075..I-082). Validasi empiris PIT (D=0 & D+1, HAC, BH-FDR) di calibration_backtest.py menjaga agar tidak terjadi drift antara live dan riset.
+Terpisah penuh dari skor swing 20D terkalibrasi (I-075..I-082). Validasi empiris PIT (D=0 & D+1, HAC, BH-FDR) di kerangka backtest PIT menjaga agar tidak terjadi drift antara live dan riset.
 :::
 
 **Referensi:**
 - Lindeman, Merenda & Gold (1980) / Shapley (1953) Exact R² Decomposition
 - BIS Working Papers No. 1380 (Gold Safe-Haven Conditioning under Credit/Liquidity Regimes)
-- ark-watch I-083 Lapis 1B & Lapis 2B Architecture
+- ΦARK WATCH I-083 Lapis 1B & Lapis 2B Architecture
 
 ## Langkah Baca Berikutnya
 
-- [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/) — Rumus dan bobot Pilar A–F
-- [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/) — Skor per aset dan layer risiko
-- [Hasil Empiris PIT (1973–2026)](/id/backtest/results/) — Bukti Sharpe, IC, HAC, dan BH-FDR
-- [Panduan Belajar Dari Nol](/start-here/explained/00-overview/) — Kurikulum dasar Blok A–I
-- [Glosarium Lengkap](/id/glossary/) — Definisi lengkap 62 istilah sistem
+- [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/): Rumus dan bobot Pilar A–F
+- [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/): Skor per aset dan layer risiko
+- [Hasil Empiris PIT (1973–2026)](/id/backtest/results/): Bukti Sharpe, IC, HAC, dan BH-FDR
+- [Panduan Belajar Dari Nol](/start-here/explained/00-overview/): Kurikulum dasar Blok A–I
+- [Glosarium Lengkap](/id/glossary/): Definisi lengkap 62 istilah sistem

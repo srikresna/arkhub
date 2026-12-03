@@ -1,11 +1,11 @@
 ---
-title: "SEC Form 4 — Transaksi Orang Dalam (Insider)"
+title: "SEC Form 4: Transaksi Orang Dalam (Insider)"
 description: "Pelaporan wajib ke SEC dalam 2 hari kerja setiap kali eksekutif (CEO, CFO, direksi) membeli (kode P) atau menjual (kode S) saham perusahaannya di pasar terbuka."
 sidebar:
   label: "sec_insider"
 ---
 
-- **Kunci Glosarium**: `sec_insider`
+- **Kode Istilah**: `sec_insider`
 - **Domain**: `insider`
 - **Tahap Lapis**: `raw`
 
@@ -30,7 +30,7 @@ Cluster buying lintas eksekutif memperkuat keyakinan fundamental; rasio beli/jua
 ## Referensi
 
 - Lakonishok & Lee (2001, Review of Financial Studies)
-- Cohen, Malloy & Pomorski (2012, Journal of Finance — Decoding Inside Information)
+- Cohen, Malloy & Pomorski (2012, Journal of Finance: Decoding Inside Information)
 
 ---
 

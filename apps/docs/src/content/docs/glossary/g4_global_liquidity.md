@@ -5,7 +5,7 @@ sidebar:
   label: "g4_global_liquidity"
 ---
 
-- **Glossary Key**: `g4_global_liquidity`
+- **Term Key**: `g4_global_liquidity`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 

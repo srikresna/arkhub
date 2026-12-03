@@ -23,7 +23,7 @@ CRITICAL FINDING: Master Compass (RISK-ON/OFF) is NON-DIRECTIONAL for XAUUSD (20
 
 ## Pillars A–F Specification
 
-### Pillar A (20%) — Monetary Policy & Curve Stance (r−r* Gap, Δ60d 2Y, 10Y−3M)
+### Pillar A (20%): Monetary Policy & Curve Stance (r−r* Gap, Δ60d 2Y, 10Y−3M)
 
 $$
 z_A = 0.45\cdot\bigl(-z((r_{\text{DFF}} - \pi_{1Y}^{e}) - r^*_{\text{HLW}}, 1260d)\bigr) + 0.35\cdot\bigl(-z(\Delta_{60d}\text{DGS2}, 1260d)\bigr) + 0.20\cdot z(\text{T10Y3M}, 1260d)
@@ -40,7 +40,7 @@ Measures short-term real rate restrictiveness versus Holston–Laubach–William
 - Engstrom & Sharpe (2019), Financial Analysts Journal 75(4); FEDS Notes (2022)
 - Estrella & Mishkin (1998), Review of Economics and Statistics
 
-### Pillar B (20%) — Real Yield & Term Premium (Δ60d DFII10, Level DFII10, Δ60d ACM10Y)
+### Pillar B (20%): Real Yield & Term Premium (Δ60d DFII10, Level DFII10, Δ60d ACM10Y)
 
 $$
 z_B = 0.40\cdot\bigl(-z(\Delta_{60d}\text{DFII10}, 1260d)\bigr) + 0.30\cdot\bigl(-z(\text{DFII10}, 1260d)\bigr) + 0.30\cdot\bigl(-z(\Delta_{60d}\text{ACMTP10}, 1260d)\bigr)
@@ -57,7 +57,7 @@ Prioritizes the 60-day change in 10Y TIPS real yields (40%) over static level (3
 - Ilmanen, Maloney & Ross (2014), AQR / JPM 40(3)
 - Erb & Harvey (2013), 'The Golden Dilemma', Financial Analysts Journal
 
-### Pillar C (15%) — Underlying Inflation Persistence vs 2% Mandate (Core PCE, NY Fed MCT, Dallas Trim)
+### Pillar C (15%): Underlying Inflation Persistence vs 2% Mandate (Core PCE, NY Fed MCT, Dallas Trim)
 
 $$
 z_C = 0.40\cdot\bigl(-z(|\text{CorePCE}_{\text{YoY}} - 2\%|, 60m)\bigr) + 0.35\cdot\bigl(-z(|\text{MCT} - 2\%|, 60m)\bigr) + 0.25\cdot\bigl(-z(|\text{DallasTrim} - 2\%|, 60m)\bigr)
@@ -74,7 +74,7 @@ Scores negative absolute deviation −z(|π − 2%|) around the Fed's 2% mandate
 - Neville, Draaisma, Funnell, Harvey & Van Hemert (2021), Man AHL / JPM 47(8)
 - Dolmas & Koenig (Federal Reserve Bank of Dallas Trimmed Mean PCE)
 
-### Pillar D (15%) — Broad Economic Growth & Labor Slack (CFNAI-MA3, Sahm Rule, ICSA, CCSA)
+### Pillar D (15%): Broad Economic Growth & Labor Slack (CFNAI-MA3, Sahm Rule, ICSA, CCSA)
 
 $$
 z_D = 0.45\cdot z(\text{CFNAI-MA3}, 60m) + 0.20\cdot\bigl(-z(\text{Sahm}, 60m)\bigr) + 0.20\cdot\bigl(-z(\text{ICSA}, 260w)\bigr) + 0.15\cdot\bigl(-z(\text{CCSA}, 260w)\bigr)
@@ -90,7 +90,7 @@ Combines the 85-series Chicago Fed CFNAI-MA3 composite (45%), real-time Sahm Rul
 - Stock & Watson (1999), 'Forecasting Inflation / Principal Component Activity Indexes' (basis CFNAI)
 - Sahm (2019), 'Direct Stimulus Payments to Individuals', Brookings / Hamilton Project (Sahm Rule ≥ 0.50)
 
-### Pillar E (15%) — US Net Liquidity & Bank Reserves (WALCL − TGA − RRP, WRESBAL)
+### Pillar E (15%): US Net Liquidity & Bank Reserves (WALCL − TGA − RRP, WRESBAL)
 
 $$
 z_E = 0.60\cdot z\bigl(\Delta_{13w}(\text{WALCL} - \text{TGA} - 1000\cdot\text{RRP}), 260w\bigr) + 0.40\cdot z(\Delta_{13w}\text{WRESBAL}, 260w)
@@ -106,7 +106,7 @@ Tracks 13-week (quarterly) changes in US Net Liquidity (WALCL − TGA − RRP, 6
 - Federal Reserve H.4.1 Statistical Release & U.S. Treasury Daily Treasury Statement (DTS)
 - Lopez-Salido & Vissing-Jorgensen (2023), 'Reserve Demand, Interest Rate Control, and Quantitative Tightening'
 
-### Pillar F (15%) — Credit Stress, Financial Conditions & Volatility (ANFCI, CMDI, VIX/VXV)
+### Pillar F (15%): Credit Stress, Financial Conditions & Volatility (ANFCI, CMDI, VIX/VXV)
 
 $$
 z_F = 0.45\cdot\bigl(-z(\text{ANFCI}, 520w)\bigr) + 0.35\cdot\bigl(-z(\text{CMDI}, 520w)\bigr) + 0.20\cdot\bigl(-z(\text{VIX}/\text{VXV}, 1260d)\bigr)

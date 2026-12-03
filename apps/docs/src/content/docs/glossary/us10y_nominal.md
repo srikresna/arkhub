@@ -5,7 +5,7 @@ sidebar:
   label: "us10y_nominal"
 ---
 
-- **Glossary Key**: `us10y_nominal`
+- **Term Key**: `us10y_nominal`
 - **Domain**: `macro`
 - **Layer Stage**: `raw`
 
@@ -29,7 +29,7 @@ Rapid DGS10 spikes (> +30 bp over weeks) compress equity multiples and lift USD;
 
 ## References
 
-- Federal Reserve Statistical Release H.15 — Selected Interest Rates
+- Federal Reserve Statistical Release H.15: Selected Interest Rates
 - US Department of the Treasury Daily Par Yield Curve Methodology
 
 ---

@@ -5,7 +5,7 @@ sidebar:
   label: "futures_flow"
 ---
 
-- **Glossary Key**: `futures_flow`
+- **Term Key**: `futures_flow`
 - **Domain**: `futures_flow`
 - **Layer Stage**: `local`
 

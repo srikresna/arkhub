@@ -1,11 +1,11 @@
 ---
-title: "Layer 2B — Active Macro Drivers Now (Exact Shapley R² · D=0)"
+title: "Layer 2B: Active Macro Drivers Now (Exact Shapley R² · D=0)"
 description: "Exact attribution of daily asset return variance explained by contemporaneous (D=0) macro factors using Exact Shapley R² (Lindeman–Merenda–Gold) and 18-day half-life EWMA standardized betas, using lag-0 daily market DXY and strictly excluding own-asset volatility (VIX on equities, GVZ on gold)."
 sidebar:
   label: "active_drivers_shapley"
 ---
 
-- **Glossary Key**: `active_drivers_shapley`
+- **Term Key**: `active_drivers_shapley`
 - **Domain**: `impact`
 - **Layer Stage**: `main`
 

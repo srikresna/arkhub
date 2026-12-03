@@ -11,17 +11,15 @@ import {
   TrendUp
 } from "@phosphor-icons/react"
 import {
-  computeLiveExactShapleyR2,
   isModifiedFromDefault,
-  recomputeAssetImpact,
-  recomputeMacroPillars,
-  WATCH_PRESETS
+  WATCH_PRESETS,
+  type RecomputedAssetImpact
 } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
+import { useWatchCompute } from "@/hooks/useWatchCompute"
 import { watchApi, type AssetImpactItem } from "@/lib/api"
 import { formatNumber, formatPrice, formatSigned } from "@/lib/format"
 import { ASSET_GROUPS_ORDER, buildWikiUrl } from "@/lib/navigation"
-import { bundlesToSeriesMap } from "@/lib/seriesHelper"
 import { cn } from "@/lib/utils"
 import { PresetControlBar } from "@/components/PresetControlBar"
 import {
@@ -48,24 +46,46 @@ const ASSET_MACRO_OVERLAY_IDS = [
   "PRICE:HG1"
 ] as const
 
-const SHAPLEY_FACTOR_MAP: Readonly<Record<string, string>> = {
-  real_10y: "FRED:DFII10",
-  dxy: "FRED:DTWEXBGS",
-  us_2y: "FRED:DGS2",
-  hy_oas: "FRED:BAMLH0A0HYM2",
-  vix: "FRED:VIXCLS",
-  oil: "PRICE:CL1",
-  copper: "PRICE:HG1"
-}
-
-const SHAPLEY_RETURN_MODES: Readonly<Record<string, "pct" | "diff">> = {
-  real_10y: "diff",
-  dxy: "pct",
-  us_2y: "diff",
-  hy_oas: "diff",
-  vix: "pct",
-  oil: "pct",
-  copper: "pct"
+function canonicalAssetToRecomputed(asset: AssetImpactItem): RecomputedAssetImpact {
+  return {
+    symbol: asset.symbol,
+    name: asset.name,
+    group: asset.group,
+    presetId: "swing_20d_default",
+    isModified: false,
+    modifiedCount: 0,
+    score: asset.score,
+    verdict: asset.verdict,
+    baselineScore: asset.score,
+    baselineVerdict: asset.verdict,
+    deltaFromBaseline: 0,
+    tailwindCount: asset.tailwind_count,
+    headwindCount: asset.headwind_count,
+    verdictId: asset.verdict_id,
+    verdictEn: asset.verdict_en,
+    riskGateOverridden: false,
+    baselineRiskGateActive: Boolean(
+      asset.crypto_risk_context?.veto_active ||
+        asset.metals_regime_context?.defensive_long_overlay_active
+    ),
+    overriddenGates: [],
+    drivers: asset.drivers.map((d) => ({
+      id: d.id,
+      domain: d.domain,
+      label: d.label,
+      reading: d.reading,
+      impact: d.impact > 0 ? 1 : d.impact < 0 ? -1 : 0,
+      baseWeight: d.weight,
+      effectiveWeight: d.weight,
+      disabled: false,
+      recomputedFromRaw: false,
+      riskGateOverridden: false,
+      reasonId: d.reason_id,
+      reasonEn: d.reason_en,
+      linkSeries: d.link_series ?? null,
+      linkWorkspace: d.link_workspace ?? null
+    }))
+  }
 }
 
 function verdictVariant(verdict: AssetImpactItem["verdict"]): "profit" | "loss" | "warn" {
@@ -94,11 +114,6 @@ export function ImpactWorkspace() {
     queryFn: watchApi.impact
   })
 
-  const macroQuery = useQuery({
-    queryKey: ["watch", "macro"],
-    queryFn: watchApi.macro
-  })
-
   const assets = impactQuery.data?.impact?.assets ?? []
   const selectedAsset = useMemo(
     () => assets.find((a) => a.symbol === activeSymbol) ?? assets[0] ?? null,
@@ -118,28 +133,27 @@ export function ImpactWorkspace() {
     enabled: Boolean(selectedAsset)
   })
 
-  const seriesMap = useMemo(() => {
-    const base = { ...bundlesToSeriesMap(macroQuery.data?.seriesBundles) }
-    const batch = batchQuery.data?.series
-    if (batch) {
-      for (const [sid, entry] of Object.entries(batch)) {
-        if (entry?.points && entry.points.length > 0) {
-          base[sid] = entry.points
-        }
-      }
-    }
-    return base
-  }, [macroQuery.data?.seriesBundles, batchQuery.data?.series])
+  const isCustomShapleyWindow =
+    calcParams.shapleyWindowDays !== 90 || calcParams.shapleyHalfLifeDays !== 18
 
-  const liveMacro = useMemo(() => {
-    if (Object.keys(seriesMap).length === 0) return null
-    return recomputeMacroPillars(seriesMap, calcParams)
-  }, [seriesMap, calcParams])
+  const {
+    data: computeData,
+    isComputing,
+    isError: isComputeError,
+    refetch: refetchCompute
+  } = useWatchCompute({
+    symbol: selectedAsset?.symbol ?? null,
+    forceEnabled: Boolean(selectedAsset && (!selectedAsset.active_drivers_now || isCustomShapleyWindow))
+  })
 
   const recomputed = useMemo(() => {
     if (!selectedAsset) return null
-    return recomputeAssetImpact(selectedAsset, seriesMap, calcParams, liveMacro)
-  }, [selectedAsset, seriesMap, calcParams, liveMacro])
+    if (modified && computeData) {
+      const matched = computeData.assets.find((a) => a.symbol === selectedAsset.symbol)
+      if (matched) return matched
+    }
+    return canonicalAssetToRecomputed(selectedAsset)
+  }, [selectedAsset, modified, computeData])
 
   const pricePoints = useMemo(() => {
     const fromBatch = batchQuery.data?.series[priceSeriesId]?.points ?? []
@@ -206,47 +220,20 @@ export function ImpactWorkspace() {
       .filter((x): x is NonNullable<typeof x> => x !== null)
   }, [batchQuery.data?.series])
 
-  const liveShapley = useMemo(() => {
-    if (!selectedAsset || pricePoints.length < 30) return null
-    const factorPts: Record<string, readonly (readonly [string, number])[]> = {}
-    for (const [fid, sid] of Object.entries(SHAPLEY_FACTOR_MAP)) {
-      if (sid === priceSeriesId) continue
-      const pts = seriesMap[sid]
-      if (pts && pts.length >= 30) {
-        factorPts[fid] = pts
-      }
-    }
-    if (Object.keys(factorPts).length === 0) return null
-    return computeLiveExactShapleyR2(
-      pricePoints,
-      factorPts,
-      calcParams.shapleyWindowDays,
-      calcParams.shapleyHalfLifeDays,
-      {
-        symbol: selectedAsset.symbol,
-        factorReturnModes: SHAPLEY_RETURN_MODES
-      }
-    )
-  }, [
-    selectedAsset,
-    pricePoints,
-    priceSeriesId,
-    seriesMap,
-    calcParams.shapleyWindowDays,
-    calcParams.shapleyHalfLifeDays
-  ])
+  const serverShapley =
+    computeData?.shapley && computeData.shapley.symbol === selectedAsset?.symbol
+      ? computeData.shapley.result
+      : null
 
   const shapleyView = useMemo(() => {
-    const isCustomWindow =
-      calcParams.shapleyWindowDays !== 90 || calcParams.shapleyHalfLifeDays !== 18
-    if (isCustomWindow && liveShapley) {
+    if (isCustomShapleyWindow && serverShapley) {
       return {
-        source: "LIVE_TS" as const,
-        totalR2Pct: liveShapley.totalR2Pct,
-        windowDays: liveShapley.windowDays,
-        halfLifeDays: liveShapley.halfLifeDays,
-        excludedOwnVol: liveShapley.excludedOwnVol,
-        factors: liveShapley.factors.map((f) => ({
+        source: "SIMULATED" as const,
+        totalR2Pct: serverShapley.totalR2Pct,
+        windowDays: serverShapley.windowDays,
+        halfLifeDays: serverShapley.halfLifeDays,
+        excludedOwnVol: serverShapley.excludedOwnVol,
+        factors: serverShapley.factors.map((f) => ({
           id: f.id,
           label: f.label,
           shapleyR2Pct: f.shapleyR2Pct,
@@ -272,14 +259,14 @@ export function ImpactWorkspace() {
         }))
       }
     }
-    if (liveShapley) {
+    if (serverShapley) {
       return {
-        source: "LIVE_TS" as const,
-        totalR2Pct: liveShapley.totalR2Pct,
-        windowDays: liveShapley.windowDays,
-        halfLifeDays: liveShapley.halfLifeDays,
-        excludedOwnVol: liveShapley.excludedOwnVol,
-        factors: liveShapley.factors.map((f) => ({
+        source: "SIMULATED" as const,
+        totalR2Pct: serverShapley.totalR2Pct,
+        windowDays: serverShapley.windowDays,
+        halfLifeDays: serverShapley.halfLifeDays,
+        excludedOwnVol: serverShapley.excludedOwnVol,
+        factors: serverShapley.factors.map((f) => ({
           id: f.id,
           label: f.label,
           shapleyR2Pct: f.shapleyR2Pct,
@@ -289,7 +276,7 @@ export function ImpactWorkspace() {
       }
     }
     return null
-  }, [selectedAsset, liveShapley, calcParams.shapleyWindowDays, calcParams.shapleyHalfLifeDays])
+  }, [selectedAsset, serverShapley, isCustomShapleyWindow])
 
   const toggleDriverDisabled = (driverId: string) => {
     const set = new Set(calcParams.disabledDrivers)
@@ -318,7 +305,7 @@ export function ImpactWorkspace() {
   if (!selectedAsset || !recomputed) {
     return (
       <Card className="p-8 text-center text-xs text-[var(--ink-muted)]">
-        {isId ? "Data 14 aset belum tersedia." : "14-asset snapshot is not available yet."}
+        {isId ? "Data 14 aset belum tersedia." : "14-asset data is not available yet."}
       </Card>
     )
   }
@@ -398,7 +385,11 @@ export function ImpactWorkspace() {
         </div>
       </Card>
 
-      <PresetControlBar />
+      <PresetControlBar
+        isComputing={isComputing}
+        isError={isComputeError}
+        onRetry={() => void refetchCompute()}
+      />
 
       <RichMetricChart
         title={`${selectedAsset.symbol} · ${selectedAsset.name}`}
@@ -593,7 +584,9 @@ export function ImpactWorkspace() {
                 </div>
                 <div className="flex items-center gap-1">
                   <Badge variant="phi">R² {shapleyView.totalR2Pct.toFixed(1)}%</Badge>
-                  {shapleyView.source === "LIVE_TS" && <Badge variant="warn">LIVE</Badge>}
+                  {shapleyView.source === "SIMULATED" && (
+                    <Badge variant="warn">{isId ? "Simulasi" : "Simulated"}</Badge>
+                  )}
                   <button
                     type="button"
                     onClick={() => openGlossary("active_drivers_shapley")}
@@ -738,8 +731,8 @@ export function ImpactWorkspace() {
                   <div className="flex items-center gap-1.5 pt-1">
                     {d.linkSeries && (
                       <Button variant="outline" size="xs" onClick={() => openSeriesProvenance(d.linkSeries!)}>
-                        <GitBranch size={11} />
-                        L1→L4
+                        <GitBranch size={11} aria-hidden="true" />
+                        {isId ? "Audit Data" : "Data Audit"}
                       </Button>
                     )}
                     {d.linkWorkspace && (
@@ -781,8 +774,8 @@ export function ImpactWorkspace() {
                   <div className="flex items-center gap-1.5 pt-1">
                     {d.linkSeries && (
                       <Button variant="outline" size="xs" onClick={() => openSeriesProvenance(d.linkSeries!)}>
-                        <GitBranch size={11} />
-                        L1→L4
+                        <GitBranch size={11} aria-hidden="true" />
+                        {isId ? "Audit Data" : "Data Audit"}
                       </Button>
                     )}
                     {d.linkWorkspace && (

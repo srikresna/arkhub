@@ -169,7 +169,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
 
             <div className="border-t border-border pt-2">
               <a
-                href={buildWikiUrl()}
+                href={buildWikiUrl("/")}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center justify-between rounded-[4px] border border-border bg-secondary/50 px-2.5 py-2 text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"

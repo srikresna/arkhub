@@ -1,18 +1,15 @@
 ---
-title: "Studi Riset Kuantitatif PIT — RQ-03 (Kontrol Drawdown Kripto) & RQ-02 (Rezim Struktural XAUUSD Pra- vs Pasca-2022)"
+title: "Studi Riset Kuantitatif PIT: RQ-03 (Kontrol Drawdown Kripto) & RQ-02 (Rezim Struktural XAUUSD Pra- vs Pasca-2022)"
 description: "Validasi PIT layer risiko kripto target-vol 40% + veto Pilar F/G3 (RQ-03) dan overlay defensif logam mulia (RQ-02)."
 sidebar:
   order: 2
 ---
 
-:::note[Sinkronisasi Sumber: docs/research/rq02_rq03_pit_study_2026-12-02.md]
-Laporan studi PIT ini disinkronkan langsung dari arsip riset `ark-watch` dengan mode database read-only tanpa modifikasi angka.
+:::note[Catatan Uji Empiris]
+Laporan studi point-in-time ini menyajikan hasil evaluasi historis terverifikasi tanpa look-ahead bias.
 :::
 
-**Tanggal:** 2026-12-02  
-**Database:** `/home/kresna/ark-watch/data/arkwatch.db` (produksi, strictly read-only `?mode=ro` + `PRAGMA query_only=ON`)  
-**Mesin PIT:** `arkwatch/qa/calibration_backtest.py` (`AsOfMarketStore`, `evaluate_snapshot_as_of`, 52.835 observasi `first-print` ALFRED + 191.809 `lag-modeled`, 11.772 hari kerja `1980-01-01..2026-12-01`)  
-**Status Kode Produksi:** `arkwatch/signals/pillars.py` dan `arkwatch/publishers/asset_impact.py` **TIDAK DIUBAH** (menunggu persetujuan desain owner berdasarkan bukti empiris di bawah).
+**Tanggal:** 2026-12-02
 
 ---
 
@@ -28,30 +25,30 @@ Laporan studi PIT ini disinkronkan langsung dari arsip riset `ark-watch` dengan 
 
 ---
 
-## Bagian 1 — Riset Quant RQ-03: Kontrol Drawdown Kripto (`BTCUSD` & `ETHUSD`)
+## Bagian 1: Riset Quant RQ-03: Kontrol Drawdown Kripto (`BTCUSD` & `ETHUSD`)
 
 ### 1.1 Cakupan Data & Parameter PIT
-- **`BTCUSD`:** `2010-07-13 .. 2026-12-01` (`n=4.106` hari kerja US; median 20d realized vol tahunan `56,6%`, p75 `84,3%`, p90 `127,7%`; hari stres `Pillar F <= -0,5`: `223`; hari `G3 < -$150B`: `1.120`).
-- **`ETHUSD`:** `2015-08-07 .. 2026-12-01` (`n=2.833` hari kerja US; median 20d realized vol tahunan `75,0%`, p75 `102,8%`, p90 `145,0%`; hari stres `Pillar F <= -0,5`: `223`; hari `G3 < -$150B`: `980`).
+- **`BTCUSD`:** `2010-07-13.. 2026-12-01` (`n=4.106` hari kerja US; median 20d realized vol tahunan `56,6%`, p75 `84,3%`, p90 `127,7%`; hari stres `Pillar F <= -0,5`: `223`; hari `G3 < -$150B`: `1.120`).
+- **`ETHUSD`:** `2015-08-07.. 2026-12-01` (`n=2.833` hari kerja US; median 20d realized vol tahunan `75,0%`, p75 `102,8%`, p90 `145,0%`; hari stres `Pillar F <= -0,5`: `223`; hari `G3 < -$150B`: `980`).
 - **Volatilitas Terealisasi 20d (strictly PIT):** $\sigma_{20d}(t) = \text{std}(r_{t-19..t}, \text{ddof}=1)\cdot\sqrt{365}$ dihitung murni dari bar harga $\le t$. Skala eksposur $s_t = \text{clip}(\text{TV} / \max(\sigma_{20d}(t), 0.10), 0, 1.0)$ (tanpa leverage $> 1.0\times$).
 - **Kontrol Anti-Deleveraging Palsu (`cMDD`):** Setiap strategi dibandingkan dengan benchmark *constant exposure* yang memegang eksposur tetap sama persis dengan rata-rata eksposur aktif strategi (`avg_active_exp`).
 
 ### 1.2 Forensik Akar Masalah Drawdown 82%–87%
 Episode drawdown terbesar pada baseline `IMPACT` Long/Short pasca-`I-075`:
 - **`BTCUSD` (5d/20d baseline MaxDD 87,3% / 85,1%):**
-  1. `2011-06-09 .. 2013-07-05`: **−87,3%** (fase volatilitas ekstrem awal, 54% hari Long / 18% Short).
-  2. `2022-11-09 .. 2025-01-21`: **−77,3%** (belum pulih di 5d/20d — **74,3%–86,1% hari dalam posisi SHORT** melawan reli pemulihan BTC $16k → $100k!).
-  3. `2018-12-14 .. 2019-12-17` (20d): **−71,7%** (**73,1% hari SHORT** melawan pantulan $3,2k → $13k).
+  1. `2011-06-09.. 2013-07-05`: **−87,3%** (fase volatilitas ekstrem awal, 54% hari Long / 18% Short).
+  2. `2022-11-09.. 2025-01-21`: **−77,3%** (belum pulih di 5d/20d: **74,3%–86,1% hari dalam posisi SHORT** melawan reli pemulihan BTC $16k → $100k!).
+  3. `2018-12-14.. 2019-12-17` (20d): **−71,7%** (**73,1% hari SHORT** melawan pantulan $3,2k → $13k).
 - **`ETHUSD` (5d/20d baseline MaxDD 85,0% / 82,3%):**
-  1. `2018-12-14 .. 2019-12-17` (20d): **−82,4%** (**73,1% hari SHORT**).
-  2. `2022-06-22 .. 2024-06-05` (20d): **−82,1%** (**89,2% hari SHORT**).
-  3. `2015-08-10 .. 2017-01-04` (5d): **−85,0%**.
+  1. `2018-12-14.. 2019-12-17` (20d): **−82,4%** (**73,1% hari SHORT**).
+  2. `2022-06-22.. 2024-06-05` (20d): **−82,1%** (**89,2% hari SHORT**).
+  3. `2015-08-10.. 2017-01-04` (5d): **−85,0%**.
 
 **Dekomposisi Kaki Long vs Short (Baseline Pasca-`I-075`):**
 - `BTCUSD`: Long-only `5d Sh=+1,887 (20d +1,168, MDD 69,4%)` vs **Short-only `5d Sh=−0,170 (p=0,64), 20d Sh=−0,384 (p=0,28, MDD 90,7%)`**.
 - `ETHUSD`: Long-only `5d Sh=+1,864 (20d +1,492, MDD 57,3%)` vs **Short-only `5d Sh=+0,243 (p=0,54), 20d Sh=−0,062 (p=0,86, MDD 86,1%)`**.
 
-### 1.3 Hasil Eksperimen RQ-03 — `BTCUSD` (`2010–2026`)
+### 1.3 Hasil Eksperimen RQ-03: `BTCUSD` (`2010–2026`)
 
 | Varian | 5d Sh (`D=0`) | 5d Sh (`D+1`) | 5d MDD | `cMDD5` | `5d hac_p` | Avg Exp | 20d Sh (`D=0`) | 20d Sh (`D+1`) | 20d MDD | `cMDD20` | `20d hac_p` | nSig |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -64,7 +61,7 @@ Episode drawdown terbesar pada baseline `IMPACT` Long/Short pasca-`I-075`:
 | `lo_plus_v35_fg3_veto` (PASS) | +1,901 | +1,986 | **42,4%** | 47,6% | 0,0000 | 0,57 | +1,349 | +1,311 | **29,8%** | 47,0% | 0,0000 | 1.687 |
 | `asym_L1_S025_v40_fg3` (PASS) | +1,389 | +1,446 | **51,7%** | 56,5% | 0,0000 | 0,44 | +0,966 | +0,945 | **40,8%** | 54,7% | 0,0001 | 2.897 |
 
-### 1.4 Hasil Eksperimen RQ-03 — `ETHUSD` (`2015–2026`)
+### 1.4 Hasil Eksperimen RQ-03: `ETHUSD` (`2015–2026`)
 
 | Varian | 5d Sh (`D=0`) | 5d Sh (`D+1`) | 5d MDD | `cMDD5` | `5d hac_p` | Avg Exp | 20d Sh (`D=0`) | 20d Sh (`D+1`) | 20d MDD | `cMDD20` | `20d hac_p` | nSig |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -96,7 +93,7 @@ Episode drawdown terbesar pada baseline `IMPACT` Long/Short pasca-`I-075`:
 
 ---
 
-## Bagian 2 — Riset Quant RQ-02: Studi Split-Sample Rezim Struktural `XAUUSD` (`1980–2021` vs `2022–2026`)
+## Bagian 2: Riset Quant RQ-02: Studi Split-Sample Rezim Struktural `XAUUSD` (`1980–2021` vs `2022–2026`)
 
 ### 2.1 Diagnostik Patahan Struktural (Spearman Rank IC & HAC p)
 
@@ -124,13 +121,13 @@ Episode drawdown terbesar pada baseline `IMPACT` Long/Short pasca-`I-075`:
 | **`M8_defl_or_ebp_or_g3any_lo`** | **`+0,571`** (`0,0003` / `+0,570`) | **32,0%** | **`+0,540`** (`0,0009`) | **`+1,126`** (`0,0806`) | **`+0,551`** (`0,0002` / `+0,551`) | **`+0,526`** | **`+0,956`** (`0,0076`) | 5.918 / 330 |
 | `M12_impact_plus_defl_cond_ry_ls` | `+0,274` (`0,0511` / `+0,285`) | 39,3% | `+0,286` (`0,0537`) | `+0,180` (`0,6834`) | `+0,231` (`0,0783` / `+0,236`) | `+0,289` | `−0,187` (`0,5777`) | 6.860 / 695 |
 
-*\*Catatan: `M4` hanya memiliki `n=21` hari aktif pasca-2022 karena `EBP >= +0,50` belum terjadi (`n=0`) dan `DEFLATION` hanya 21 hari di 2022–2026.*  
+*\*Catatan: `M4` hanya memiliki `n=21` hari aktif pasca-2022 karena `EBP >= +0,50` belum terjadi (`n=0`) dan `DEFLATION` hanya 21 hari di 2022–2026.*
 **Validasi Silang `XAGUSD` (`1982–2026`, B&H Full 20d `+0,297`, Post-2022 `+0,569`):**
 - `M7_defl_or_ebp_or_g3pos_lo`: Full 20d **`+0,503 (p=0,0067, D+1 +0,503)`**, Pre-2022 **`+0,455 (p=0,0175)`**, Post-2022 **`+1,174`**.
 - `M8_defl_or_ebp_or_g3any_lo`: Full 20d **`+0,579 (p=0,0004, D+1 +0,583)`**, Pre-2022 **`+0,556 (p=0,0010)`**, Post-2022 **`+0,922`**.
 
 ### 2.3 Pemisahan Horizon Arus ETF Emas (`flows_daily.gld_tonnes`)
-- Cakupan DB saat ini: **82 baris** (`2026-08-05 .. 2026-11-30`), masih satu rezim pendek (~3,5 bulan).
+- Cakupan DB saat ini: **82 baris** (`2026-08-05.. 2026-11-30`), masih satu rezim pendek (~3,5 bulan).
 - `gld_5d_chg_t`:
   - `5d` (`n=71`): `IC = −0,2222 (p=0,1709)`, Momentum Sh `−1,890 (p=0,1486)` vs Mean-Reversion Sh `+1,890`.
   - `20d` (`n=56`): `IC = +0,1571 (p=0,4681)`, Momentum Sh `−0,408 (p=0,5575)`.
@@ -141,9 +138,9 @@ Episode drawdown terbesar pada baseline `IMPACT` Long/Short pasca-`I-075`:
 
 ---
 
-## Bagian 3 — Audit Sensitivitas & Verifikasi Independen (PIT Read-Only)
+## Bagian 3: Audit Sensitivitas & Verifikasi Independen (PIT Read-Only)
 
-Re-verifikasi independen langsung pada `/home/kresna/ark-watch/data/arkwatch.db` (`?mode=ro` + `PRAGMA query_only=ON`) menambahkan tiga uji ketat yang belum tercakup pada lintasan awal:
+Re-verifikasi independen langsung pada arsip historis terverifikasi (mode audit historis) menambahkan tiga uji ketat yang belum tercakup pada lintasan awal:
 
 ### 3.1 RQ-03: Konsistensi Annualisasi `sqrt(252)` vs `sqrt(365)`, Biaya Transaksi, & Kontrol `cMDD` `ETHUSD`
 - **Ketidakkonsistenan annualisasi pada lintasan awal:** Return harian kripto di grid backtest dihitung pada **hari kerja AS (`~252` bar/tahun)**, sehingga mengalikan $\text{std}(r_{20d})$ dengan $\sqrt{365}$ melebih-lebihkan volatilitas tahunan sebesar $+20{,}3\%$ dan mengecilkan eksposur aktif secara artifisial.
@@ -152,7 +149,7 @@ Re-verifikasi independen langsung pada `/home/kresna/ark-watch/data/arkwatch.db`
   - `BTCUSD` (`asym_L1_S025_v40_fg3`, `sqrt(252)`, `avgExp=0,43`): 5d Sh `+1,451`, MDD **`45,2%`** (kalahkan `cMDD 55,7%`), turnover `7,3×/thn`, daily Sharpe `+1,39 → +1,37 → +1,33`; 20d Sh `+0,966`, MDD **`38,9%`** (kalahkan `cMDD 53,8%`), daily Sharpe `+1,57 → +1,56 → +1,54`.
   - `ETHUSD` (`lo_v40_fg3`, `sqrt(252)`, `avgExp=0,47`): 5d Sh `+1,795`, MDD **`30,6%`** vs **`cMDD 29,5%` (`+1,1 pp` lebih buruk)**; 20d Sh `+1,363`, MDD **`29,7%`** vs **`cMDD 29,5%` (`+0,2 pp`)**, turnover `4,0×/2,0×/thn`, daily Sharpe `+1,24 → +1,22 → +1,20` (5d) & `+1,35 → +1,34 → +1,33` (20d).
   - `ETHUSD` (`asym_L1_S025_v40_fg3`, `sqrt(252)`, `avgExp=0,31`): 5d Sh `+1,269`, MDD **`29,6%`** (kalahkan `cMDD 37,0%` sebesar **`−7,4 pp`**); 20d Sh `+0,922`, MDD **`35,2%`** (kalahkan `cMDD 38,7%` sebesar **`−3,5 pp`**), daily Sharpe `+1,21 → +1,19 → +1,17` (5d) & `+1,34 → +1,34 → +1,32` (20d).
-- **Koreksi Kesimpulan RQ-03:** Strategi tahan biaya transaksi hingga `25 bps` dan tetap lolos gate `<55%` pada annualisasi `sqrt(252)` yang benar. Namun secara jujur, pada `ETHUSD` versi Long-Only (`lo_v40_fg3`) **tidak mengalahkan `cMDD`** — pemangkasan drawdown ETH pada mode Long-Only berasal dari penghapusan kaki short + rata-rata eksposur yang lebih rendah, bukan *dynamic vol-timing* murni; hanya `asym_L1_S025_v40_fg3` yang mengalahkan `cMDD` di **kedua** aset (`BTCUSD` & `ETHUSD`).
+- **Koreksi Kesimpulan RQ-03:** Strategi tahan biaya transaksi hingga `25 bps` dan tetap lolos gate `<55%` pada annualisasi `sqrt(252)` yang benar. Namun secara jujur, pada `ETHUSD` versi Long-Only (`lo_v40_fg3`) **tidak mengalahkan `cMDD`**: pemangkasan drawdown ETH pada mode Long-Only berasal dari penghapusan kaki short + rata-rata eksposur yang lebih rendah, bukan *dynamic vol-timing* murni; hanya `asym_L1_S025_v40_fg3` yang mengalahkan `cMDD` di **kedua** aset (`BTCUSD` & `ETHUSD`).
 
 ### 3.2 RQ-02: Audit 3 Sub-Era `XAUUSD` (`1980–2002` Pra-G3 vs `2003–2021` Dengan G3 vs `2022–2026`)
 Karena `FRED:WALCL` baru dimulai `2002-12-18`, membelah `1980–2021` menjadi pra-G3 (`1980–2002`) dan era-G3 (`2003–2021`) mengungkap sumber alpha sebenarnya pada `M7` dan `M8`:
@@ -163,7 +160,7 @@ Karena `FRED:WALCL` baru dimulai `2002-12-18`, membelah `1980–2021` menjadi pr
 | `1980–2002` (tanpa G3) | `M7` / `M8` (`DEFL ∨ EBP`) | 20,4% (`1.170`) | **`+0,566`** (`0,1046`) | **`+0,556`** (`0,0853`) | **Sumber utama alpha berlebih vs B&H** |
 | `2003–2021` (dengan G3) | `Buy-and-Hold` | 100,0% (`4.760`) | **`+0,591`** (`0,0011`) | **`+0,652`** (`0,0003`) | Pasar bull sekuler |
 | `2003–2021` (dengan G3) | `M7` (`G3 > +$150B`) | 49,7% (`2.365`) | `+0,405` (`0,1035`) | `+0,358` (`0,1312`) | **Tertinggal `−0,19` s.d. `−0,29` di bawah B&H** |
-| `2003–2021` (dengan G3) | `M8` (`G3 > 0`) | 76,6% (`3.646`) | `+0,601` (`0,0027`) | `+0,630` (`0,0012`) | Aktif 76,6% — nyaris proksi B&H |
+| `2003–2021` (dengan G3) | `M8` (`G3 > 0`) | 76,6% (`3.646`) | `+0,601` (`0,0027`) | `+0,630` (`0,0012`) | Aktif 76,6%: nyaris proksi B&H |
 | `2022–2026` (pasca-2022) | `Buy-and-Hold` | 100,0% (`1.205`) | **`+0,929`** (`0,0122`) | **`+0,973`** (`0,0099`) | Tren beli bank sentral |
 | `2022–2026` (pasca-2022) | `M7` (`G3 > +$150B`) | 19,8% (`239`) | `+1,032` (`0,1301`) | `+0,906` (`0,0022`) | 20d `p>0,05`, 60d < B&H, absen 80% hari |
 | `2022–2026` (pasca-2022) | `M8` (`G3 > 0`) | 25,6% (`308`) | `+0,928` (`0,1625`) | `+0,764` (`0,0245`) | Di bawah B&H di 20d & 60d, absen 74% hari |
@@ -172,6 +169,6 @@ Karena `FRED:WALCL` baru dimulai `2002-12-18`, membelah `1980–2021` menjadi pr
 
 ---
 
-## Rekomendasi Tindak Lanjut (Menunggu Persetujuan Owner)
-1. **RQ-03 (Siap Implementasi Sebagai Risk Context Layer):** Tambahkan metrik kontekstual PIT `crypto_risk_context` (20d realized vol dengan annualisasi `sqrt(252)` yang konsisten dengan grid hari kerja + `vol_scale` target 40% + flag defensif `Pillar F <= -0,5` / `G3 < -$150B` + label asimetris bahwa `HEADWIND` kripto = rezim defensif/kas atau short terbatas $\le 0,25\times$, bukan auto-short 1:1) tanpa mengubah rumus skor `pillars.py`.
-2. **RQ-02 (Pertahankan Sebagai Overlay Konteks Rezim Long-Biased — Jangan Jadikan Timer G3 Aktif):** Tampilkan indikator rezim defensif logam (`DEFLATION ∨ EBP ≥ +0,50`) sebagai konteks tambahan di `IMPACT XAUUSD/XAGUSD`, sambil mempertahankan `etf_flow` & `pboc_gold` di antrean akumulasi data hingga minimal 12 bulan.
+## Rekomendasi Tindak Lanjut
+1. **RQ-03 (Siap Implementasi Sebagai Risk Context Layer):** Tambahkan metrik kontekstual PIT `crypto_risk_context` (20d realized vol dengan annualisasi `sqrt(252)` yang konsisten dengan grid hari kerja + `vol_scale` target 40% + flag defensif `Pillar F <= -0,5` / `G3 < -$150B` + label asimetris bahwa `HEADWIND` kripto = rezim defensif/kas atau short terbatas $\le 0,25\times$, bukan auto-short 1:1) tanpa mengubah rumus skor model Kompas 6-Pilar.
+2. **RQ-02 (Pertahankan Sebagai Overlay Konteks Rezim Long-Biased: Jangan Jadikan Timer G3 Aktif):** Tampilkan indikator rezim defensif logam (`DEFLATION ∨ EBP ≥ +0,50`) sebagai konteks tambahan di `IMPACT XAUUSD/XAGUSD`, sambil mempertahankan `etf_flow` & `pboc_gold` di antrean akumulasi data hingga minimal 12 bulan.

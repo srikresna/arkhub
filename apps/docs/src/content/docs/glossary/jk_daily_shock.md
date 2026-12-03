@@ -5,7 +5,7 @@ sidebar:
   label: "jk_daily_shock"
 ---
 
-- **Glossary Key**: `jk_daily_shock`
+- **Term Key**: `jk_daily_shock`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 

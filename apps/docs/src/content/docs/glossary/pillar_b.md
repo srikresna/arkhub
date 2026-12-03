@@ -1,11 +1,11 @@
 ---
-title: "Pillar B — Real Yield & Term Premium (20%)"
+title: "Pillar B: Real Yield & Term Premium (20%)"
 description: "Tracks 10Y TIPS real-yield pressure across both 60-day rate-of-change and structural level, combined with NY Fed ACM 10Y Term Premium shocks."
 sidebar:
   label: "pillar_b"
 ---
 
-- **Glossary Key**: `pillar_b`
+- **Term Key**: `pillar_b`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 

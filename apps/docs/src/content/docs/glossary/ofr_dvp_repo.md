@@ -5,7 +5,7 @@ sidebar:
   label: "ofr_dvp_repo"
 ---
 
-- **Glossary Key**: `ofr_dvp_repo`
+- **Term Key**: `ofr_dvp_repo`
 - **Domain**: `macro`
 - **Layer Stage**: `raw`
 

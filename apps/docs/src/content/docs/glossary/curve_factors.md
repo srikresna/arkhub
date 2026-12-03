@@ -5,7 +5,7 @@ sidebar:
   label: "curve_factors"
 ---
 
-- **Glossary Key**: `curve_factors`
+- **Term Key**: `curve_factors`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
@@ -29,8 +29,8 @@ Deeply negative 1Y−3M (≤ −25bp) signals market-priced Fed cuts (gold/durat
 
 ## References
 
-- Litterman & Scheinkman (1991, Journal of Fixed Income — Common Factors Affecting Bond Returns)
-- Engstrom & Sharpe (2019, FAJ 75(4) — Near-Term Forward Yield Spread)
+- Litterman & Scheinkman (1991, Journal of Fixed Income: Common Factors Affecting Bond Returns)
+- Engstrom & Sharpe (2019, FAJ 75(4): Near-Term Forward Yield Spread)
 
 ---
 

@@ -58,8 +58,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "pillar_a",
     stage: "local",
     domain: "macro",
-    titleId: "Pilar A — Monetary Policy & Curve Stance (20%)",
-    titleEn: "Pillar A — Monetary Policy & Curve Stance (20%)",
+    titleId: "Pilar A: Monetary Policy & Curve Stance (20%)",
+    titleEn: "Pillar A: Monetary Policy & Curve Stance (20%)",
     plainId: "Mengukur seberapa restriktif suku bunga riil The Fed dibanding suku bunga natural (r*), tekanan repricing pasar pada yield 2Y, dan kemiringan kurva perbankan 10Y−3M.",
     plainEn: "Measures how restrictive real Fed policy is relative to the natural rate (r*), market-implied 2Y policy repricing shocks, and the 10Y−3M banking curve slope.",
     formula: "0.45·−z((DFF − EXPINF_1Y) − HLW_RSTAR, 1260d) + 0.35·−z(Δ60d(DGS2), 1260d) + 0.20·z(T10Y3M, 1260d)",
@@ -77,8 +77,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "pillar_b",
     stage: "local",
     domain: "macro",
-    titleId: "Pilar B — Real Yield & Term Premium (20%)",
-    titleEn: "Pillar B — Real Yield & Term Premium (20%)",
+    titleId: "Pilar B: Real Yield & Term Premium (20%)",
+    titleEn: "Pillar B: Real Yield & Term Premium (20%)",
     plainId: "Mengukur tekanan suku bunga riil 10Y (TIPS / DFII10) dari sisi momentum perubahan 60 hari maupun level strukturalnya, dikombinasikan dengan shock Term Premium 10Y NY Fed (ACM).",
     plainEn: "Tracks 10Y TIPS real-yield pressure across both 60-day rate-of-change and structural level, combined with NY Fed ACM 10Y Term Premium shocks.",
     formula: "0.40·−z(Δ60d(DFII10), 1260d) + 0.30·−z(DFII10, 1260d) + 0.30·−z(Δ60d(ACMTP10), 1260d)",
@@ -96,8 +96,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "pillar_c",
     stage: "local",
     domain: "macro",
-    titleId: "Pilar C — Underlying Inflation Persistence (15%)",
-    titleEn: "Pillar C — Underlying Inflation Persistence (15%)",
+    titleId: "Pilar C: Underlying Inflation Persistence (15%)",
+    titleEn: "Pillar C: Underlying Inflation Persistence (15%)",
     plainId: "Mengukur deviasi inflasi inti persisten terhadap mandat 2% The Fed menggunakan 3 ukuran institusional (Core PCE, NY Fed MCT, Dallas Trimmed Mean PCE) ditambah overlay konfirmasi CPI Neville–Harvey.",
     plainEn: "Measures persistent underlying inflation deviation from the Fed's 2% mandate across Core PCE, NY Fed MCT, and Dallas Trimmed Mean PCE, paired with the Neville–Harvey CPI confirmation band.",
     formula: "0.40·−z(|CorePCE_YoY − 2%|, 60m) + 0.35·−z(|NYFED:MCT − 2%|, 60m) + 0.25·−z(|DallasTrim − 2%|, 60m)",
@@ -115,8 +115,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "pillar_d",
     stage: "local",
     domain: "macro",
-    titleId: "Pilar D — Broad Economic Growth & Labor (15%)",
-    titleEn: "Pillar D — Broad Economic Growth & Labor (15%)",
+    titleId: "Pilar D: Broad Economic Growth & Labor (15%)",
+    titleEn: "Pillar D: Broad Economic Growth & Labor (15%)",
     plainId: "Komposit aktivitas ekonomi riil AS yang memadukan 85 indikator bulanan Chicago Fed CFNAI (MA3), indikator resesi real-time Sahm Rule, dan klaim pengangguran mingguan (ICSA & CCSA).",
     plainEn: "Broad US real-economy composite combining the 85-indicator Chicago Fed CFNAI (3M avg), the real-time Sahm Rule recession indicator, and weekly jobless claims (ICSA/CCSA).",
     formula: "0.45·z(CFNAIMA3, 60m) + 0.20·−z(SAHMREALTIME, 60m) + 0.20·−z(ICSA, 260w) + 0.15·−z(CCSA, 260w)",
@@ -124,7 +124,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     foundationEn: "Jobless claims alone miss industrial and consumption turns. Chicago Fed CFNAI-MA3 (Stock & Watson dynamic factor model, 45%) aggregates 85 indicators across production, employment, consumption/housing, and orders/inventories. The Sahm Rule (Sahm, 2019, 20%) catches recession onset in real time ahead of lagged NBER dating, while weekly ICSA/CCSA (35%) provide high-frequency updates.",
     references: [
       "Stock & Watson (1999) / Chicago Fed National Activity Index (CFNAI, 85 indicators)",
-      "Claudia Sahm (2019, Brookings Hamilton Project — Sahm Rule)"
+      "Claudia Sahm (2019, Brookings Hamilton Project: Sahm Rule)"
     ],
     marketImpactId: "CFNAI positif & Sahm jauh di bawah 0.50 menopang laba korporasi, indeks saham, tembaga (HG1), dan energi (CL1/BZ1); Sahm ≥ 0.50 atau CFNAI < −0.70 adalah alarm kontraksi siklikal.",
     marketImpactEn: "Positive CFNAI and dormant Sahm readings support earnings, equities, copper, and crude oil; Sahm ≥ 0.50 or CFNAI < −0.70 signals cyclical contraction."
@@ -133,8 +133,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "pillar_e",
     stage: "local",
     domain: "macro",
-    titleId: "Pilar E — Net Liquidity & Reserve Impulse (15%)",
-    titleEn: "Pillar E — Net Liquidity & Reserve Impulse (15%)",
+    titleId: "Pilar E: Net Liquidity & Reserve Impulse (15%)",
+    titleEn: "Pillar E: Net Liquidity & Reserve Impulse (15%)",
     plainId: "Mengukur aliran likuiditas dolar riil 13-mingguan dari Fed Net Liquidity (WALCL − TGA − ON RRP) bersama perubahan cadangan bank di The Fed (WRESBAL).",
     plainEn: "Tracks 13-week dollar liquidity impulse via Fed Net Liquidity (WALCL − TGA − ON RRP) alongside actual commercial bank reserve balances (WRESBAL).",
     formula: "0.60·z(Δ13w(WALCL − TGA − RRP×1000), 260w) + 0.40·z(Δ13w(WRESBAL), 260w)",
@@ -142,7 +142,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     foundationEn: "Gross Fed assets (WALCL) miss dollar-for-dollar liquidity drains from Treasury General Account (TGA) rebuilds and ON RRP take-up. Federal Reserve research by Lopez-Salido & Vissing-Jorgensen (2023/2025) demonstrates that bank reserve supply (WRESBAL) and TGA swings govern reserve scarcity and funding-rate spikes. A 13-week (1-quarter) flow horizon smooths tax-date noise.",
     references: [
       "Lopez-Salido & Vissing-Jorgensen (2023/2025, Federal Reserve Board / NBER, SSRN 4371999)",
-      "Vissing-Jorgensen (2025, FRBSF — Fluctuations in the Treasury General Account)"
+      "Vissing-Jorgensen (2025, FRBSF: Fluctuations in the Treasury General Account)"
     ],
     marketImpactId: "Impuls positif Net Liquidity & Reserves adalah bahan bakar utama BTCUSD, ETHUSD, dan saham beta tinggi; penyusutan berkelanjutan (QT + TGA rebuild) mempersempit ruang reli risiko.",
     marketImpactEn: "Positive Net Liquidity and Reserve impulses fuel BTC, ETH, and high-beta equities; sustained drains (QT + TGA rebuilds) cap risk-asset upside."
@@ -151,16 +151,16 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "pillar_f",
     stage: "local",
     domain: "macro",
-    titleId: "Pilar F — Credit Distress, FCI & Vol Stress (15%)",
-    titleEn: "Pillar F — Credit Distress, FCI & Vol Stress (15%)",
+    titleId: "Pilar F: Credit Distress, FCI & Vol Stress (15%)",
+    titleEn: "Pillar F: Credit Distress, FCI & Vol Stress (15%)",
     plainId: "Mengukur tekanan sistemik pasar keuangan lintas siklus 10 tahun menggunakan Chicago Fed ANFCI (105 variabel), NY Fed Corporate Market Distress Index (CMDI), dan struktur tenor volatilitas VIX/VIX3M.",
     plainEn: "Measures cross-cycle systemic financial stress over a 10-year window using Chicago Fed ANFCI (105 variables), NY Fed Corporate Market Distress Index (CMDI), and VIX/VIX3M volatility term structure.",
     formula: "0.45·−z(ANFCI, 520w) + 0.35·−z(NYFED:CMDI, 520w) + 0.20·−z(VIX/VIX3M, 1260d)",
     foundationId: "FRED HY OAS (BAMLH0A0HYM2) terpotong lisensi ke 3 tahun saja (tanpa episode krisis kredit) sehingga gagal mengkalibrasi stres sungguhan. Pilar F v2 menggantinya dengan ANFCI (Brave & Butters, 2011, 45%) yang merangkum 105 indikator finansial dan sudah diortogonalisasi terhadap siklus ekonomi agar tidak double-counting dengan Pilar D; NY Fed CMDI (Boyarchenko et al., rev. 2024, 35%) yang menggabungkan pasar obligasi korporasi primer+sekunder sejak 2005 (mencakup GFC & COVID); serta rasio VIX/VIX3M (20%) untuk mendeteksi backwardation hedging akut. Jendela 10 tahun (520 minggu) memastikan krisis nyata selalu masuk baseline.",
     foundationEn: "FRED HY OAS is license-truncated to 3 years without a credit crisis, distorting stress calibration. Pillar F v2 replaces it with Chicago Fed ANFCI (Brave & Butters, 2011, 45%, 105 financial variables orthogonalized to macro growth to avoid double-counting Pillar D), NY Fed CMDI (Boyarchenko et al., 2024, 35%, primary+secondary bond market functioning since 2005 including GFC & COVID), and VIX/VIX3M term structure (20%) for acute hedging backwardation.",
     references: [
-      "Brave & Butters (2011, Chicago Fed Economic Perspectives; 2024 Chicago Fed Insights — ANFCI)",
-      "Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957 — CMDI)"
+      "Brave & Butters (2011, Chicago Fed Economic Perspectives; 2024 Chicago Fed Insights: ANFCI)",
+      "Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957: CMDI)"
     ],
     marketImpactId: "Lonjakan ANFCI/CMDI atau VIX/VIX3M > 1.0 (backwardation) adalah alarm RISK-OFF keras: kurangi leverage, hindari catch falling knife pada ekuitas/kripto, dan waspadai gap lebar.",
     marketImpactEn: "Spiking ANFCI/CMDI or VIX/VIX3M > 1.0 (backwardation) is a hard RISK-OFF alarm: cut leverage, avoid catching falling knives, and expect wider gap risk."
@@ -169,8 +169,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "cot_asset_manager",
     stage: "raw",
     domain: "cot",
-    titleId: "COT — Asset Manager / Institutional (TFF)",
-    titleEn: "COT — Asset Manager / Institutional (TFF)",
+    titleId: "COT: Asset Manager / Institutional (TFF)",
+    titleEn: "COT: Asset Manager / Institutional (TFF)",
     plainId: "Dana pensiun, reksa dana, dan manajer aset jangka panjang pada kontrak futures finansial (FX, indeks, kripto) dari laporan mingguan CFTC Traders in Financial Futures (TFF).",
     plainEn: "Pension funds, mutual funds, and institutional allocators in financial futures (FX, indices, crypto) from the weekly CFTC TFF report.",
     formula: "Net % OI = (Long − Short) / OpenInterest · z_3y = zscore(Net % OI, 156w)",
@@ -184,8 +184,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "cot_leveraged_funds",
     stage: "raw",
     domain: "cot",
-    titleId: "COT — Leveraged Funds (Hedge Funds)",
-    titleEn: "COT — Leveraged Funds (Hedge Funds)",
+    titleId: "COT: Leveraged Funds (Hedge Funds)",
+    titleEn: "COT: Leveraged Funds (Hedge Funds)",
     plainId: "Hedge fund, CTA, dan pengelola dana aktif ber-leverage pada kontrak finansial CFTC TFF.",
     plainEn: "Hedge funds, CTAs, and active leveraged speculators in CFTC TFF financial futures.",
     formula: "Crowding Flag: |z_156w(Net % OI)| > 2.0",
@@ -199,8 +199,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "cot_managed_money",
     stage: "raw",
     domain: "cot",
-    titleId: "COT — Managed Money (Spekulan Komoditas)",
-    titleEn: "COT — Managed Money (Commodity Speculators)",
+    titleId: "COT: Managed Money (Spekulan Komoditas)",
+    titleEn: "COT: Managed Money (Commodity Speculators)",
     plainId: "Pengelola dana spekulatif & CTA pada kontrak komoditas CFTC Disaggregated COT (emas, perak, minyak, tembaga).",
     plainEn: "Speculative funds and CTAs in CFTC Disaggregated Commodity COT (gold, silver, crude, copper).",
     formula: "Net % OI = (MM_Long − MM_Short) / OI · Crowded at |z_156w| > 2.0",
@@ -214,14 +214,14 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "cot_producer_commercial",
     stage: "raw",
     domain: "cot",
-    titleId: "COT — Producer / Merchant (Commercial Hedgers)",
-    titleEn: "COT — Producer / Merchant (Commercial Hedgers)",
+    titleId: "COT: Producer / Merchant (Commercial Hedgers)",
+    titleEn: "COT: Producer / Merchant (Commercial Hedgers)",
     plainId: "Perusahaan tambang, kilang minyak, dan pelaku fisik komoditas yang melakukan lindung nilai inventori pada laporan CFTC Disaggregated.",
     plainEn: "Miners, refiners, and physical commodity merchants hedging inventory in CFTC Disaggregated reports.",
     formula: "Commercial Net % OI = (Prod_Long − Prod_Short) / OI",
     foundationId: "Sesuai teori hedging pressure Keynes–Hicks dan temuan empiris Kang, Rouwenhorst & Tang (2020, Journal of Finance), pelaku fisik mengunci harga saat valuasi menyimpang jauh dari biaya produksi atau keseimbangan fisik, sehingga posisi ekstrem mereka bersifat contrarian.",
     foundationEn: "Grounded in Keynes–Hicks hedging pressure theory and Kang, Rouwenhorst & Tang (2020, JF), physical producers lock in prices when futures diverge from production economics, creating contrarian value zones.",
-    references: ["Kang, Rouwenhorst & Tang (2020, Journal of Finance) — A Tale of Two Premiums"],
+    references: ["Kang, Rouwenhorst & Tang (2020, Journal of Finance): A Tale of Two Premiums"],
     marketImpactId: "Posisi Commercial ekstrem (mendekati rekor net long/short 3 tahun) sering muncul di dekat titik balik jangka menengah.",
     marketImpactEn: "Extreme commercial positioning frequently marks durable medium-term turning zones."
   },
@@ -229,8 +229,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "cot_swap_dealer",
     stage: "raw",
     domain: "cot",
-    titleId: "COT — Swap Dealer / Bank Intermediary",
-    titleEn: "COT — Swap Dealer / Bank Intermediary",
+    titleId: "COT: Swap Dealer / Bank Intermediary",
+    titleEn: "COT: Swap Dealer / Bank Intermediary",
     plainId: "Bank investasi & dealer OTC yang menjadi lawan transaksi klien/ETF lalu menyeimbangkan risikonya di bursa futures.",
     plainEn: "Investment banks and OTC dealers hedging client swap and ETF exposure in listed futures.",
     formula: "Swap Dealer Net % OI = (Swap_Long − Swap_Short) / OI",
@@ -284,7 +284,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     references: [
       "Fisher (1930) Nominal-Real Decomposition",
       "Engstrom & Sharpe (2019, Financial Analysts Journal 75(4))",
-      "Adrian, Crump & Moench (2013, JFE — NY Fed ACM Term Premia)"
+      "Adrian, Crump & Moench (2013, JFE: NY Fed ACM Term Premia)"
     ],
     marketImpactId: "Bear steepening (tenor 10Y–30Y naik lebih cepat dari 2Y) menekan durasi, emas, dan saham growth; bull steepening cepat pasca-inversi sering menandai transisi resesi dan repricing dovish agresif.",
     marketImpactEn: "Bear steepening (10Y–30Y rising faster than 2Y) pressures duration, gold, and growth stocks; rapid post-inversion bull steepening often signals recession transition and aggressive dovish repricing."
@@ -302,7 +302,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     foundationEn: "Under Irving Fisher's (1930) decomposition, nominal bond yields equal real return plus inflation compensation. Automating this gate detects unit corruption, scale drift, or desync across FRED Treasury series before they enter Pillars A/B. Small residuals (±1–15 bp) reflect TIPS liquidity premia or 1-day publication lags (D'Amico, Kim & Wei, 2018).",
     references: [
       "Irving Fisher (1930, The Theory of Interest)",
-      "D'Amico, Kim & Wei (2018, JFQA — Tips from TIPS: Inflation Risk & Liquidity Premia)"
+      "D'Amico, Kim & Wei (2018, JFQA: Tips from TIPS: Inflation Risk & Liquidity Premia)"
     ],
     marketImpactId: "Kenaikan DGS10 yang didominasi DFII10 (real yield naik) bersifat negatif keras untuk XAUUSD, NQ1, dan BTC; kenaikan DGS10 yang didominasi T10YIE (breakeven naik sementara real yield datar) jauh lebih suportif bagi emas dan komoditas.",
     marketImpactEn: "A DGS10 rise driven by DFII10 (real yield) is a sharp headwind for Gold, Nasdaq, and BTC; a rise driven by T10YIE (breakeven) with flat real yields is far more supportive for gold and commodities."
@@ -337,7 +337,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     foundationId: "Dikembangkan Claudia Sahm (2019, Federal Reserve / Brookings Hamilton Project) untuk mengatasi keterlambatan penanggalan resesi NBER yang baru diumumkan 6–18 bulan setelah resesi mulai. Secara historis sejak 1959, dinamika kenaikan pengangguran bersifat non-linear (umpan balik PHK → penurunan belanja → PHK lanjutan): begitu melewati 0.50 pp, ekonomi AS hampir selalu sudah memasuki resesi. Karena itu Pilar D memasukkannya dengan bobot 20% dan override state RECESSION_WARN.",
     foundationEn: "Created by Claudia Sahm (2019, Brookings Hamilton Project) to solve NBER's 6–18 month recession-dating lag. Because labor-market deteriorations become self-reinforcing once unemployment rises 0.50 pp above its 12-month trough, Pillar D assigns it a 20% weight plus an explicit RECESSION_WARN state override.",
     references: [
-      "Claudia Sahm (2019, Brookings Hamilton Project — Direct Stimulus Payments to Individuals)",
+      "Claudia Sahm (2019, Brookings Hamilton Project: Direct Stimulus Payments to Individuals)",
       "FRED Real-Time Sahm Rule Recession Indicator (SAHMREALTIME)"
     ],
     marketImpactId: "Sahm < 0.30 menandakan pasar kerja sehat; mendekati 0.40–0.50 memicu rotasi defensif dari komoditas siklikal & saham beta tinggi ke Treasury durasi panjang dan lindung nilai.",
@@ -373,7 +373,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     foundationId: "Tenor 10Y menjadi patokan global karena merupakan jangkar penetapan harga KPR 30-tahun AS, obligasi korporasi investment-grade, serta tingkat diskonto arus kas (DCF) indeks S&P 500 dan Nasdaq. Namun 10Y TIDAK pernah dipakai sendirian di sistem ini: Pilar A memakai 2Y (DGS2) dan spread 10Y−3M (T10Y3M), Pilar B memakai 10Y Real Yield (DFII10) dan ACM 10Y Term Premium, sementara spektrum lengkap 1.5M, 3M, 2Y, 7Y, 10Y, 20Y, dan 30Y ditampilkan penuh agar bentuk kurva utuh selalu terbaca.",
     foundationEn: "The 10Y Treasury anchors US 30-year mortgages, corporate bond pricing, and global DCF equity discount rates. Importantly, this terminal never relies solely on 10Y: Pillar A tracks 2Y repricing and 10Y−3M slope, Pillar B decomposes 10Y into TIPS real yield and ACM term premium, and the full 1.5M–30Y curve is exposed across panels.",
     references: [
-      "Federal Reserve Statistical Release H.15 — Selected Interest Rates",
+      "Federal Reserve Statistical Release H.15: Selected Interest Rates",
       "US Department of the Treasury Daily Par Yield Curve Methodology"
     ],
     marketImpactId: "Lonjakan cepat DGS10 (> +30 bp dalam beberapa pekan) menekan valuasi ekuitas growth dan mengangkat Dolar AS; penurunan teratur saat pertumbuhan stabil mendukung ekuitas dan emas.",
@@ -383,15 +383,15 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "us10y_real",
     stage: "raw",
     domain: "macro",
-    titleId: "US 10Y Real Yield — TIPS (FRED:DFII10)",
-    titleEn: "US 10Y Real Yield — TIPS (FRED:DFII10)",
+    titleId: "US 10Y Real Yield: TIPS (FRED:DFII10)",
+    titleEn: "US 10Y Real Yield: TIPS (FRED:DFII10)",
     plainId: "Imbal hasil riil obligasi pemerintah AS yang dilindungi inflasi (Treasury Inflation-Protected Securities / TIPS) tenor 10 tahun, mengukur imbal hasil bebas risiko bersih di atas inflasi CPI.",
     plainEn: "10-year US Treasury Inflation-Protected Security (TIPS) real yield measuring risk-free purchasing-power return above CPI inflation.",
     formula: "DFII10 ≈ DGS10 − T10YIE · Pilar B: 40% −z(Δ60d DFII10) + 30% −z(DFII10) + 30% −z(Δ60d ACMTP10)",
     foundationId: "Berbeda dari yield nominal, DFII10 mengukur biaya peluang riil memegang aset tanpa arus kas seperti Emas (XAUUSD), Perak (XAGUSD), dan Bitcoin, sekaligus tingkat diskonto riil untuk saham durasi panjang (Nasdaq). Riset Erb & Harvey (2013) dan Ilmanen et al. (2014, AQR) menunjukkan perubahan real yield adalah faktor makro tunggal dengan daya jelas tertinggi terhadap pergerakan emas dan durasi. Tenor 5Y TIPS (DFII5) dan model real rate Cleveland Fed (1Y/10Y) juga tersedia penuh di panel Kurva.",
     foundationEn: "Unlike nominal yields, DFII10 measures the true opportunity cost of holding non-yielding stores of value (Gold, Silver, BTC) and the real discount rate for long-duration equities. Erb & Harvey (2013) and AQR (Ilmanen et al., 2014) document real-yield shocks as the dominant macro factor for gold and duration.",
     references: [
-      "Erb & Harvey (2013, Financial Analysts Journal — The Golden Dilemma)",
+      "Erb & Harvey (2013, Financial Analysts Journal: The Golden Dilemma)",
       "Ilmanen, Maloney & Ross (2014, AQR / JPM 40(3))"
     ],
     marketImpactId: "Arah terbalik (sign −1): lonjakan DFII10 adalah tekanan terbesar bagi XAUUSD, XAGUSD, NQ1, dan BTC; penurunan DFII10 menjadi katalis reli terkuat logam mulia dan aset growth.",
@@ -410,7 +410,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     foundationEn: "HY OAS is a high-sensitivity gauge of corporate default risk and private credit conditions. Because ICE BofA's FRED license truncates public history to ~3 years without a true credit crisis (policy D-032), HY OAS is displayed transparently for daily monitoring while Pillar F v2 scores systemic stress on 10-year Chicago Fed ANFCI + NY Fed CMDI (since 2005) + VIX/VIX3M.",
     references: [
       "ICE BofA US High Yield Index OAS Methodology (FRED:BAMLH0A0HYM2)",
-      "Gilchrist & Zakrajšek (2012, American Economic Review — Credit Spreads and Business Cycle Fluctuations)"
+      "Gilchrist & Zakrajšek (2012, American Economic Review: Credit Spreads and Business Cycle Fluctuations)"
     ],
     marketImpactId: "Spread sempit (< 3.5%) mencerminkan selera risiko korporasi sehat; pelebaran cepat (+50–100 bp) mendahului drawdown ekuitas/kripto dan menuntut pengurangan leverage.",
     marketImpactEn: "Tight spreads (< 3.5%) reflect healthy credit appetite; rapid widening (+50–100 bp) frequently leads equity/crypto drawdowns and calls for lower leverage."
@@ -428,7 +428,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     foundationEn: "Adrian, Crump & Moench (2013, NY Fed) separate Treasury yield moves into expected FOMC policy rates versus fiscal/duration risk compensation (term premium). Pillar B weights 60-day ACMTP10 shocks at 30% to capture fiscal supply and duration stress explicitly.",
     references: [
       "Adrian, Crump & Moench (2013, Journal of Financial Economics 110(1))",
-      "Kim & Wright (2005, Federal Reserve Board — THREEFYTP10 cross-check)"
+      "Kim & Wright (2005, Federal Reserve Board: THREEFYTP10 cross-check)"
     ],
     marketImpactId: "Lonjakan ACM Term Premium (bear steepening fiskal) menekan valuasi ekuitas durasi panjang dan memicu volatilitas obligasi meski The Fed tidak menaikkan suku bunga.",
     marketImpactEn: "Surging ACM Term Premia (fiscal bear steepening) compress long-duration equity valuations and raise bond volatility even when the Fed holds policy rates steady."
@@ -439,8 +439,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     domain: "macro",
     titleId: "Neutral Real Rate (r* · NY Fed LW & HLW)",
     titleEn: "Neutral Real Rate (r* · NY Fed LW & HLW)",
-    plainId: "Estimasi suku bunga riil jangka pendek natural (r*) yang menjaga ekonomi AS pada kapasitas penuh dengan inflasi stabil di 2% — tanpa mendorong maupun mengerem pertumbuhan.",
-    plainEn: "Estimated natural real short-term interest rate (r*) consistent with the US economy operating at full potential and stable 2% inflation—neither stimulating nor restraining activity.",
+    plainId: "Estimasi suku bunga riil jangka pendek natural (r*) yang menjaga ekonomi AS pada kapasitas penuh dengan inflasi stabil di 2%: tanpa mendorong maupun mengerem pertumbuhan.",
+    plainEn: "Estimated natural real short-term interest rate (r*) consistent with the US economy operating at full potential and stable 2% inflation, neither stimulating nor restraining activity.",
     formula: "Real Policy Gap = (DFF − CLEVE:EXPINF_1Y) − NYFED:HLW_RSTAR",
     foundationId: "Model Laubach–Williams (LW) dan Holston–Laubach–Williams (HLW, adaptasi pasca-COVID 2023) dari NY Fed menggunakan Kalman Filter atas GDP, inflasi inti, dan suku bunga riil. Suku bunga nominal DFF 4% bisa terasa longgar saat inflasi 5%, tetapi sangat restriktif saat inflasi 2%. Membandingkan suku bunga riil (DFF − EXPINF_1Y) terhadap HLW r* memberi ukuran objektivitas ketatnya rem moneter The Fed (bobot 45% pada Pilar A).",
     foundationEn: "The NY Fed Laubach–Williams (LW) and COVID-adapted Holston–Laubach–Williams (HLW, 2023) Kalman-filter models estimate the unobservable neutral real rate. Comparing real short rates (DFF − EXPINF_1Y) against HLW r* measures objective monetary restrictiveness (45% weight in Pillar A).",
@@ -480,8 +480,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     foundationId: "Litterman & Scheinkman (1991, Journal of Fixed Income) membuktikan >98% variasi kurva obligasi dijelaskan 3 faktor PCA: Level, Slope, dan Curvature (2s5s10s Butterfly). Belly 5Y yang murah (+bp tinggi) secara historis menandai puncak hawkish FOMC menjelang pivot kebijakan. Sementara spread 1Y−3M & 6M−3M mengikuti Engstrom & Sharpe (2019, FAJ) sebagai ukuran langsung harga pasar atas pemangkasan/kenaikan bunga FOMC 2–4 rapat ke depan, dan 20Y Kink memantau stres likuiditas pasar obligasi jangka panjang.",
     foundationEn: "Litterman & Scheinkman (1991, JFI) show >98% of Treasury curve variance is driven by Level, Slope, and Curvature (2s5s10s Butterfly), where belly cheapening often flags peak hawkishness ahead of Fed pivots. Front-end 1Y−3M & 6M−3M follow Engstrom & Sharpe (2019, FAJ) to price upcoming FOMC cuts/hikes directly, while the 20Y kink tracks long-end off-the-run dealer liquidity stress.",
     references: [
-      "Litterman & Scheinkman (1991, Journal of Fixed Income — Common Factors Affecting Bond Returns)",
-      "Engstrom & Sharpe (2019, FAJ 75(4) — Near-Term Forward Yield Spread)"
+      "Litterman & Scheinkman (1991, Journal of Fixed Income: Common Factors Affecting Bond Returns)",
+      "Engstrom & Sharpe (2019, FAJ 75(4): Near-Term Forward Yield Spread)"
     ],
     marketImpactId: "1Y−3M negatif dalam (≤ −25bp) menandakan pasar sudah memprice-in pemangkasan bunga The Fed (tailwind emas & obligasi); 2s5s10s melonjak positif menandakan puncak tekanan hawkish; 20Y Kink ≥ +20bp menandakan stres suplai/likuiditas obligasi jangka panjang.",
     marketImpactEn: "Deeply negative 1Y−3M (≤ −25bp) signals market-priced Fed cuts (gold/duration tailwind); positive 2s5s10s surges flag peak hawkish pressure; 20Y kink ≥ +20bp signals long-end Treasury liquidity dislocation."
@@ -490,8 +490,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "fedwatch",
     stage: "local",
     domain: "macro",
-    titleId: "CME FedWatch — Probabilitas Suku Bunga FOMC",
-    titleEn: "CME FedWatch — FOMC Rate Probabilities",
+    titleId: "CME FedWatch: Probabilitas Suku Bunga FOMC",
+    titleEn: "CME FedWatch: FOMC Rate Probabilities",
     plainId: "Probabilitas tersirat pasar (dalam %) apakah FOMC akan memangkas (Ease), menahan (Hold), atau menaikkan (Hike) suku bunga acuan pada rapat mendatang.",
     plainEn: "Market-implied probabilities (%) of FOMC cuts (Ease), holds (Hold), or hikes (Hike) at upcoming policy meetings.",
     formula: "Implied EFFR = 100 − Price(30-Day Fed Funds Futures) · Binomial meeting tree",
@@ -542,7 +542,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     formula: "Funding_Ann = Funding_8h × 3 × 365 · Basis = (Perp − Spot) / Spot",
     foundationId: "Kontrak perpetual tidak memiliki tanggal jatuh tempo dan menyeimbangkan harga ke spot lewat pembayaran Funding berkala. Funding > 30% tahunan bersamaan dengan lonjakan OI menandakan ketidakseimbangan leverage tinggi yang rentan terhadap kaskade likuidasi paksa.",
     foundationEn: "Perpetual swaps anchor to spot via periodic funding transfers. Annualized funding above 30% alongside surging OI signals crowded leverage vulnerable to forced liquidation cascades.",
-    references: ["Ackerer, Hugonnier & Jermann (2024) — Perpetual Futures Pricing"],
+    references: ["Ackerer, Hugonnier & Jermann (2024): Perpetual Futures Pricing"],
     marketImpactId: "Funding tinggi + lonjakan OI meningkatkan risiko long flush; lonjakan likuidasi long diikuti CVD berbalik positif sering membentuk titik balik lokal.",
     marketImpactEn: "Elevated funding + rising OI raises flush risk; forced long liquidations paired with turning CVD often mark local exhaustion."
   },
@@ -550,16 +550,16 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "sec_insider",
     stage: "raw",
     domain: "insider",
-    titleId: "SEC Form 4 — Transaksi Orang Dalam (Insider)",
-    titleEn: "SEC Form 4 — Corporate Insider Transactions",
+    titleId: "SEC Form 4: Transaksi Orang Dalam (Insider)",
+    titleEn: "SEC Form 4: Corporate Insider Transactions",
     plainId: "Pelaporan wajib ke SEC dalam 2 hari kerja setiap kali eksekutif (CEO, CFO, direksi) membeli (kode P) atau menjual (kode S) saham perusahaannya di pasar terbuka.",
     plainEn: "Mandatory SEC filings within 2 business days whenever officers or directors buy (code P) or sell (code S) company shares on the open market.",
     formula: "Open-Market Buy/Sell Ratio (Code P vs Code S, excluding option grants/10b5-1)",
     foundationId: "Literatur keuangan empiris (Lakonishok & Lee, 2001, Review of Financial Studies; Cohen, Malloy & Pomorski, 2012, Journal of Finance) menunjukkan penjualan insider sering dipicu kebutuhan likuiditas/pajak, sedangkan pembelian pasar terbuka (terutama cluster buying lintas eksekutif) membawa sinyal informasi valuasi positif.",
-    foundationEn: "Empirical finance literature (Lakonishok & Lee, 2001, RFS; Cohen, Malloy & Pomorski, 2012, JF) shows insider sales are frequently routine/tax-driven, whereas open-market purchases—especially multi-executive cluster buys—carry informative valuation signals.",
+    foundationEn: "Empirical finance literature (Lakonishok & Lee, 2001, RFS; Cohen, Malloy & Pomorski, 2012, JF) shows insider sales are frequently routine/tax-driven, whereas open-market purchases (especially multi-executive cluster buys) carry informative valuation signals.",
     references: [
       "Lakonishok & Lee (2001, Review of Financial Studies)",
-      "Cohen, Malloy & Pomorski (2012, Journal of Finance — Decoding Inside Information)"
+      "Cohen, Malloy & Pomorski (2012, Journal of Finance: Decoding Inside Information)"
     ],
     marketImpactId: "Cluster buying lintas eksekutif memperkuat keyakinan fundamental; rasio beli/jual agregat membantu mengukur selera risiko korporasi AS.",
     marketImpactEn: "Multi-executive cluster buying reinforces fundamental conviction; aggregate buy/sell ratios gauge corporate risk appetite."
@@ -568,8 +568,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "lineage_l1",
     stage: "main",
     domain: "audit",
-    titleId: "Level L1 — Sinyal & Skor Jadi",
-    titleEn: "Level L1 — Computed Signal & State",
+    titleId: "Level L1: Sinyal & Skor Jadi",
+    titleEn: "Level L1: Computed Signal & State",
     plainId: "Skor Z akhir dan status diskrit (mis. RESTRICTIVE, FALLING, CALM, ACCELERATING) yang dihitung mesin quant dari komposit komponen di level L2.",
     plainEn: "Final computed composite Z-score and discrete regime state synthesized from L2 inputs.",
     formula: "L1 = Σ(w_i · s_i · clip(z_i, ±3)) / Σw_i",
@@ -582,13 +582,13 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "lineage_l2",
     stage: "local",
     domain: "audit",
-    titleId: "Level L2 — Resep Seri Data, Bobot & Tanda",
-    titleEn: "Level L2 — Component Recipe, Weights & Signs",
+    titleId: "Level L2: Resep Seri Data, Bobot & Tanda",
+    titleEn: "Level L2: Component Recipe, Weights & Signs",
     plainId: "Daftar seri data resmi pembentuk sinyal L1 lengkap dengan perannya (z = masuk rumus, state = penentu label, display = konteks), bobot, tanda (+1 / −1), dan jendela observasi.",
     plainEn: "Official series feeding L1 with role (z, state, display), exact weight, directional sign (+1 / −1), and rolling lookback window.",
     formula: "Contribution_i = (w_i / denominator_w) · sign_i · z_i",
-    foundationId: "Pencatatan eksplisit role, weight, sign, dan denominator_w mencegah kesalahan interpretasi (mis. seri display tidak ikut dihitung) serta menjaga integritas saat terjadi fallback data.",
-    foundationEn: "Explicitly recording role, weight, sign, and denominator_w prevents silent weighting drift and keeps attribution exact during data fallbacks.",
+    foundationId: "Pencatatan eksplisit role, weight, sign, dan denominator_w mencegah kesalahan interpretasi (mis. seri display tidak ikut dihitung) serta menjaga integritas ketika salah satu seri mengalami jeda rilis.",
+    foundationEn: "Explicitly recording role, weight, sign, and denominator_w prevents silent weighting drift and keeps attribution exact when an individual input series is delayed.",
     marketImpactId: "Memungkinkan kamu melihat secara persis indikator mana yang menjadi penggerak utama perubahan skor pilar hari ini.",
     marketImpactEn: "Shows which exact macro series drove today's pillar score shift."
   },
@@ -596,14 +596,14 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "lineage_l3",
     stage: "raw",
     domain: "audit",
-    titleId: "Level L3 — Angka Observasi Mentah & Vintage",
-    titleEn: "Level L3 — Raw Official Observations & Vintage",
-    plainId: "Nilai observasi mentah langsung dari bank sentral/lembaga resmi (FRED, NY Fed, Chicago Fed, Treasury, BLS) lengkap dengan timestamp rilis dan vintage.",
+    titleId: "Level L3: Angka Observasi Mentah & Vintage",
+    titleEn: "Level L3: Raw Official Observations & Vintage",
+    plainId: "Nilai observasi mentah langsung dari bank sentral/lembaga resmi (FRED, NY Fed, Chicago Fed, Treasury, BLS) lengkap dengan waktu rilis dan vintage.",
     plainEn: "Exact raw numeric observations from official agencies (FRED, NY Fed, Chicago Fed, Treasury, BLS) with release timestamp and revision vintage.",
-    formula: "As-Of Point-in-Time Filter: release_ts ≤ as_of_date",
+    formula: "As-Of Point-in-Time Filter: release_date ≤ as_of_date",
     foundationId: "Data ekonomi AS sering direvisi berbulan-bulan kemudian. Penyimpanan vintage first-print mencegah look-ahead bias pada backtest historis (audit I-051) sehingga pengujian strategi mencerminkan informasi yang benar-benar tersedia saat hari trading.",
     foundationEn: "US macro releases undergo revisions months later. Storing first-print vintages prevents look-ahead bias in historical backtests (audit I-051) so tests mirror real-time trading knowledge.",
-    references: ["Croushore & Stark (2001, Journal of Econometrics — Real-Time Data Set for Macroeconomists)"],
+    references: ["Croushore & Stark (2001, Journal of Econometrics: Real-Time Data Set for Macroeconomists)"],
     marketImpactId: "Memastikan perubahan skor disebabkan rilis data baru yang riil, bukan revisi retroaktif tersembunyi.",
     marketImpactEn: "Verifies whether score shifts stem from fresh data surprises or retroactive revisions."
   },
@@ -611,15 +611,15 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "lineage_l4",
     stage: "raw",
     domain: "audit",
-    titleId: "Level L4 — Jejak Audit Pengambilan Data (Fetch Log)",
-    titleEn: "Level L4 — Direct Provider Fetch Audit Log",
-    plainId: "Bukti operasional kapan terakhir server mengambil data dari provider resmi, jumlah baris yang masuk, latensi (ms), dan status HTTP.",
-    plainEn: "Operational audit trail recording exact server fetch timestamp, rows ingested, latency (ms), and HTTP status.",
-    formula: "Freshness Check: now_utc − last_ok_fetch_ts ≤ cadence_sla",
-    foundationId: "Di sistem quant produksi, data basi (silent staleness) lebih berbahaya daripada data kosong karena menghasilkan skor yang tampak valid padahal ketinggalan zaman. L4 mengunci validitas operasional pipeline sebelum angka dipakai mengambil risiko.",
-    foundationEn: "In production quant systems, silent staleness is more dangerous than missing data because stale figures appear valid. L4 verifies pipeline operational health before capital decisions.",
-    marketImpactId: "Jika L4 menunjukkan error atau keterlambatan, verifikasi ulang pilar terkait sebelum mengeksekusi posisi.",
-    marketImpactEn: "If L4 flags errors or staleness, verify the parent pillar before sizing risk."
+    titleId: "Level L4: Jejak Audit Pembaruan Sumber Resmi",
+    titleEn: "Level L4: Official Source Freshness Audit",
+    plainId: "Catatan audit kapan terakhir data resmi diperbarui, jumlah observasi yang tercatat, serta status kesegaran terhadap jadwal rilis lembaga penerbit.",
+    plainEn: "Audit trail recording the latest official source update timestamp, recorded observation count, and freshness status against each agency's release cadence.",
+    formula: "Freshness Check: now_utc − last_verified_update ≤ release_cadence",
+    foundationId: "Dalam riset makro kuantitatif, data basi (silent staleness) lebih berbahaya daripada data kosong karena menghasilkan skor yang tampak valid padahal ketinggalan zaman. L4 mengunci kesegaran sumber resmi sebelum angka dipakai mengambil keputusan risiko.",
+    foundationEn: "In quantitative macro analysis, silent staleness is more dangerous than missing data because outdated figures appear valid. L4 verifies official source freshness before sizing risk.",
+    marketImpactId: "Jika L4 menunjukkan keterlambatan rilis, verifikasi ulang pilar terkait sebelum mengeksekusi posisi.",
+    marketImpactEn: "If L4 flags a release delay, verify the parent pillar before sizing risk."
   },
   equity_breadth: {
     key: "equity_breadth",
@@ -662,7 +662,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     formula: "PCR = Put_OI / Call_OI · MaxPain = argmin_K [Σ Call_OI·max(0, K−S) + Σ Put_OI·max(0, S−K)]",
     foundationId: "Dealer opsi yang menjual Call/Put dalam ukuran besar melakukan delta-hedging dinamis di pasar futures. Konsentrasi OI terbesar di satu strike menciptakan efek pin/magnet (dealer long gamma meredam gerak di dekat wall) atau percepatan breakout (short gamma saat wall ditembus).",
     foundationEn: "Option dealers running large short-option books dynamically delta-hedge in underlying futures. Heavy OI strikes act as pinning buffers under positive dealer gamma and breakout accelerators once breached.",
-    references: ["CME Group Options Settlements & Clearing OI Framework", "Ni, Pearson & Poteshman (2005, JFE — Stock Price Clustering on Option Expiration Dates)"],
+    references: ["CME Group Options Settlements & Clearing OI Framework", "Ni, Pearson & Poteshman (2005, JFE: Stock Price Clustering on Option Expiration Dates)"],
     marketImpactId: "Call Wall menjadi zona pasokan/resisten alami dan Put Wall menjadi zona bantalan support; lonjakan PCR ekstrem menandakan proteksi penurunan pasar yang sangat padat.",
     marketImpactEn: "Call Walls act as natural hedging resistance and Put Walls as support cushions; extreme PCR readings flag crowded downside protection."
   },
@@ -677,7 +677,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     formula: "z_i = (Actual_i − Consensus_i) / σ_5y(winsor 4×MAD) · ESI_t = Σ z_i·e^(−Δt/90d) / Σ e^(−Δt/90d)",
     foundationId: "Pasar finansial bersifat forward-looking sehingga konsensus sudah tercermin dalam harga sebelum rilis. Riset Chiara Scotti (2016, Journal of Monetary Economics) membuktikan bahwa kejutan terstandarisasi (surprise z-score) menggerakkan yield 2Y, Dolar AS, dan indeks saham jauh lebih kuat daripada level absolut indikator makro itu sendiri. Penyaringan outlier berbasis 4×MAD menjaga σ tidak rusak oleh anomali ekstrem seperti COVID-2020.",
     foundationEn: "Because asset prices already discount consensus forecasts, Chiara Scotti (2016, JME) showed standardized macro surprises drive 2Y yields, FX, and equities far more than raw levels. Winsorizing at 4×MAD prevents COVID-era outliers from distorting σ.",
-    references: ["Scotti (2016, Journal of Monetary Economics — Surprise and Uncertainty Indexes)"],
+    references: ["Scotti (2016, Journal of Monetary Economics: Surprise and Uncertainty Indexes)"],
     marketImpactId: "ESI positif kuat (> +0.40σ) mendorong repricing hawkish pada yield 2Y & penguatan USD/aset siklikal; ESI negatif (< −0.40σ) mendorong ekspektasi pemangkasan bunga & pelemahan USD.",
     marketImpactEn: "Strong positive ESI (> +0.40σ) lifts 2Y yields, USD, and cyclicals; negative ESI (< −0.40σ) fuels dovish repricing and USD softness."
   },
@@ -737,7 +737,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     formula: "F_CIP = S · (1 + r_US·τ) / (1 + r_EU·τ) · Basis_bp = ((F_6E − F_CIP) / F_CIP) / τ × 10,000",
     foundationId: "Dalam teori paritas suku bunga tertutup (CIP), basis seharusnya mendekati 0 bp. Namun riset Du, Tepper & Verdelhan (2018, Journal of Finance) membuktikan bahwa regulasi neraca bank pasca-GFC membatasi arbitrase dealer sehingga ketika bank non-AS berebut likuiditas Dolar AS, basis EUR/USD jatuh negatif tajam sebelum stres terlihat di bursa saham.",
     foundationEn: "Under Covered Interest Parity, cross-currency basis should sit near zero. Du, Tepper & Verdelhan (2018, JF) proved post-GFC dealer balance-sheet constraints allow deep negative EUR/USD basis swings whenever global offshore USD funding tightens.",
-    references: ["Du, Tepper & Verdelhan (2018, Journal of Finance — Deviations from Covered Interest Rate Parity)", "BIS Quarterly Review — FX Swaps and Cross-Currency Basis"],
+    references: ["Du, Tepper & Verdelhan (2018, Journal of Finance: Deviations from Covered Interest Rate Parity)", "BIS Quarterly Review: FX Swaps and Cross-Currency Basis"],
     marketImpactId: "Basis EUR/USD menembus di bawah −20 bp adalah sinyal kelangkaan Dolar global: mendukung penguatan DXY, menekan EURUSD, dan memperketat likuiditas aset risiko global.",
     marketImpactEn: "EUR/USD basis below −20 bp signals global dollar scarcity: bullish DXY, bearish EURUSD, and a warning of tighter global risk liquidity."
   },
@@ -782,7 +782,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     formula: "SLOOS = %Tightening − %Easing · H.8 YoY = (TOTBKCR_t / TOTBKCR_{t−52w} − 1) × 100%",
     foundationId: "Lown & Morgan (2006, Journal of Money, Credit and Banking) membuktikan bahwa pengetatan standar kredit bank di survei SLOOS mendahului perlambatan pertumbuhan pinjaman riil, pelebaran spread kredit HY, dan resesi AS selama 2–4 kuartal karena sektor riil dan UKM sangat bergantung pada pembiayaan bank.",
     foundationEn: "Lown & Morgan (2006, JMCB) proved SLOOS bank tightening leads real loan contraction, HY credit spread widening, and US recessions by 2–4 quarters.",
-    references: ["Lown & Morgan (2006, Journal of Money, Credit and Banking — The Credit Cycle and the Business Cycle)", "Federal Reserve H.8 Assets and Liabilities of Commercial Banks"],
+    references: ["Lown & Morgan (2006, Journal of Money, Credit and Banking: The Credit Cycle and the Business Cycle)", "Federal Reserve H.8 Assets and Liabilities of Commercial Banks"],
     marketImpactId: "SLOOS > +20% (pengetatan keras) disertai perlambatan H.8 YoY menekan saham siklikal & kredit HY; pelonggaran SLOOS (< 0%) menopang ekspansi bisnis.",
     marketImpactEn: "SLOOS tightening above +20% with slowing H.8 loan growth pressures cyclicals and HY credit; easing standards support expansion."
   },
@@ -797,7 +797,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     formula: "Sticky − Flexible Spread · Upstream Lead: Global Grains & PPI → Core Goods/Services CPI (1–3 bulan)",
     foundationId: "Riset Bryan & Meyer (2010, Atlanta Fed) menunjukkan bahwa harga Sticky (sewa, jasa medis, pendidikan) memuat ekspektasi inflasi jangka panjang pelaku usaha sehingga lebih akurat memprediksi inflasi 12–24 bulan ke depan dibanding Flexible CPI yang didominasi energi/mobil. Sementara PPI dan harga pangan mendahului tekanan margin korporasi.",
     foundationEn: "Bryan & Meyer (2010, Atlanta Fed) showed Sticky prices embed forward-looking inflation expectations and predict 12–24m inflation better than Flexible prices, while PPI and grains lead headline pass-through.",
-    references: ["Bryan & Meyer (2010, Federal Reserve Bank of Atlanta — Are Some Prices in the CPI More Forward Looking than Others?)", "Cleveland Fed Median CPI Methodology"],
+    references: ["Bryan & Meyer (2010, Federal Reserve Bank of Atlanta: Are Some Prices in the CPI More Forward Looking than Others?)", "Cleveland Fed Median CPI Methodology"],
     marketImpactId: "Sticky CPI & Median CPI yang bertahan jauh di atas 2–3% mencegah The Fed memangkas bunga dengan cepat meski Flexible/energi turun sementara.",
     marketImpactEn: "Elevated Sticky and Median CPI keep the Fed restrictive even when volatile Flexible/energy prices dip."
   },
@@ -827,7 +827,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     formula: "GZ_Spread = Expected_Default_Risk + EBP · Recession Warning: EBP ≥ +0.50 pp",
     foundationId: "Simon Gilchrist & Egon Zakrajšek (2012, American Economic Review) membuktikan bahwa EBP menangkap kapasitas pengambilan risiko sektor perantara keuangan (financial intermediaries) dan memiliki daya prediksi resesi AS 12 bulan ke depan yang melampaui kurva yield maupun spread kredit mentah, dengan riwayat penuh sejak 1973 (tidak terpotong 3 tahun seperti FRED HY OAS).",
     foundationEn: "Gilchrist & Zakrajšek (2012, AER) demonstrated that EBP isolates financial intermediary risk-bearing capacity and outperforms raw credit spreads and term spreads in forecasting US recessions 12 months ahead, with uninterrupted history back to 1973.",
-    references: ["Gilchrist & Zakrajšek (2012, American Economic Review 102(4) — Credit Spreads and Business Cycle Fluctuations)", "Favara et al. (2016, Federal Reserve FEDS Notes — Recession Risk and the Excess Bond Premium)"],
+    references: ["Gilchrist & Zakrajšek (2012, American Economic Review 102(4): Credit Spreads and Business Cycle Fluctuations)", "Favara et al. (2016, Federal Reserve FEDS Notes: Recession Risk and the Excess Bond Premium)"],
     marketImpactId: "EBP naik cepat menembus +0.50 pp adalah alarm keras kontraksi kredit & risk-off bagi saham dan kripto; EBP negatif menandakan pasar kredit sangat longgar.",
     marketImpactEn: "EBP surging above +0.50 pp is a high-conviction credit contraction and risk-off alarm; negative EBP reflects ample credit risk appetite."
   },
@@ -842,7 +842,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     formula: "FCI-G > 0 = Kondisi Keuangan Mengerem PDB (Headwind, pp) · FCI-G < 0 = Mendorong PDB (Tailwind, pp)",
     foundationId: "Dikembangkan Andrea Ajello dkk. (2023, Federal Reserve FEDS Notes) menggunakan bobot multiplier dinamis langsung dari model makro FRB/US (mencakup Fed Funds, 10Y Treasury, KPR 30Y, Obligasi BBB, Saham, Harga Rumah, dan Broad USD). Tidak seperti indeks FCI statistik murni, setiap angka FCI-G memiliki satuan ekonomi eksplisit terhadap pertumbuhan PDB.",
     foundationEn: "Built by Ajello et al. (2023, Federal Reserve FEDS Notes) using dynamic FRB/US macro-model multipliers across 7 asset prices (FFR, 10Y UST, 30Y Mortgage, BBB yields, Equities, House Prices, Dollar), yielding explicit GDP-growth impulse units.",
-    references: ["Ajello, Cavallo, Favara, Peterman, Schindler & Sinha (2023, Federal Reserve FEDS Notes — A New Index to Measure U.S. Financial Conditions)"],
+    references: ["Ajello, Cavallo, Favara, Peterman, Schindler & Sinha (2023, Federal Reserve FEDS Notes: A New Index to Measure U.S. Financial Conditions)"],
     marketImpactId: "FCI-G sangat positif (+1.0 pp atau lebih) menandakan rem berat bagi ekonomi dan laba emiten; FCI-G negatif menandakan pasar keuangan sedang menyuntikkan stimulus pertumbuhan.",
     marketImpactEn: "Positive FCI-G readings represent measurable GDP growth drags; negative readings indicate financial conditions actively boosting growth."
   },
@@ -867,8 +867,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     domain: "macro",
     titleId: "Selisih Yield Obligasi 2Y Global (US–DE · US–JP · US–UK)",
     titleEn: "Global 2Y Sovereign Yield Differentials (US–DE · US–JP · US–UK)",
-    plainId: "Selisih imbal hasil obligasi pemerintah tenor 2 tahun antara Amerika Serikat (FRED:DGS2) melawan Euro Area AAA/Bund (ECB), Jepang JGB (MOF), dan Inggris Gilt (Bank of England) — penggerak utama kurs FX G10.",
-    plainEn: "Two-year sovereign yield spreads comparing US Treasuries (DGS2) against Euro Area AAA/Bund (ECB), Japan JGB (MOF), and UK Gilt (BoE) — the primary macro driver of G10 FX pairs.",
+    plainId: "Selisih imbal hasil obligasi pemerintah tenor 2 tahun antara Amerika Serikat (FRED:DGS2) melawan Euro Area AAA/Bund (ECB), Jepang JGB (MOF), dan Inggris Gilt (Bank of England): penggerak utama kurs FX G10.",
+    plainEn: "Two-year sovereign yield spreads comparing US Treasuries (DGS2) against Euro Area AAA/Bund (ECB), Japan JGB (MOF), and UK Gilt (BoE): the primary macro driver of G10 FX pairs.",
     formula: "Spread_2Y (bp) = (US_2Y − Foreign_2Y) × 100 · Δ20d_bp menangkap repricing ekspektasi bank sentral",
     foundationId: "Tenor 2 tahun merangkum ekspektasi jalur suku bunga bank sentral selama 8–16 rapat ke depan. Secara empiris di desk makro FX institusional, perubahan spread yield 2Y (US−DE untuk EURUSD, US−JP untuk USDJPY, US−UK untuk GBPUSD) memiliki korelasi paling tinggi terhadap tren kurs mata uang mayor dibanding suku bunga overnight statis.",
     foundationEn: "Two-year sovereign yields price 8–16 central bank meetings ahead. Across institutional FX desks, 2Y yield differential shifts (US−DE, US−JP, US−UK) exhibit the tightest empirical co-movement with G10 currency trends.",
@@ -882,8 +882,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     domain: "macro",
     titleId: "Rasio Copper / Gold (HG1 / XAUUSD × 1000)",
     titleEn: "Copper / Gold Ratio (HG1 / XAUUSD × 1000)",
-    plainId: "Perbandingan harga Tembaga industri (HG1, sensitif manufaktur & siklus Tiongkok) terhadap harga Emas safe-haven (XAUUSD, sensitif ketakutan & bunga riil) — barometer pertumbuhan global real-time yang historis bergerak searah yield 10Y AS.",
-    plainEn: "Ratio of industrial Copper (HG1) to safe-haven Gold (XAUUSD) — a real-time global cyclical-vs-defensive barometer historically tracking US 10Y Treasury yields.",
+    plainId: "Perbandingan harga Tembaga industri (HG1, sensitif manufaktur & siklus Tiongkok) terhadap harga Emas safe-haven (XAUUSD, sensitif ketakutan & bunga riil): barometer pertumbuhan global real-time yang historis bergerak searah yield 10Y AS.",
+    plainEn: "Ratio of industrial Copper (HG1) to safe-haven Gold (XAUUSD): a real-time global cyclical-vs-defensive barometer historically tracking US 10Y Treasury yields.",
     formula: "Copper_Gold_Ratio = (HG1_USD_per_lb × 1000) / XAUUSD_USD_per_oz",
     foundationId: "Dipopulerkan di riset makro institusional (DoubleLine / Jeffrey Gundlach) karena Tembaga merepresentasikan permintaan manufaktur dan elektrifikasi global sedangkan Emas merepresentasikan proteksi moneter/geopolitik. Kenaikan rasio menandakan selera pertumbuhan siklikal kuat (Reflation/Goldilocks); penurunan tajam rasio saat yield 10Y masih tinggi sering menandakan yield obligasi akan segera turun atau risiko perlambatan sedang terbentuk.",
     foundationEn: "Widely tracked across institutional macro desks because Copper prices global industrial demand while Gold prices monetary and geopolitical hedging. Falling ratios during elevated 10Y yields often foreshadow yield pullbacks or cyclical slowdowns.",
@@ -910,8 +910,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "daily_policy_pulse",
     stage: "main",
     domain: "macro",
-    titleId: "Lapis 1B — Daily Monetary Policy Pulse",
-    titleEn: "Layer 1B — Daily Monetary Policy Pulse",
+    titleId: "Lapis 1B: Daily Monetary Policy Pulse",
+    titleEn: "Layer 1B: Daily Monetary Policy Pulse",
     plainId: "Panel harian yang memantau perubahan ekspektasi suku bunga FOMC dalam 1 hingga 5 hari kerja melalui perubahan FedWatch (Δ1d/Δ5d), ekspektasi yield 2Y murni bebas term premium (DGS2 − ACMTP02), dan selisih kurva front-end 1Y−3M.",
     plainEn: "Daily telemetry layer tracking 1-to-5 trading day FOMC policy repricing via FedWatch deltas (Δ1d/Δ5d), term-premium-adjusted pure 2Y expectations (DGS2 − ACMTP02), and the 1Y−3M front-end curve slope.",
     formula: "Pure_2Y = FRED:DGS2 − NYFED:ACMTP02 · FrontEnd = TREASURY:PAR_1Y − PAR_3M · FedWatch Δ1d/Δ5d (bp)",
@@ -945,8 +945,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "daily_liquidity_pulse",
     stage: "main",
     domain: "macro",
-    titleId: "Lapis 1B — Daily Liquidity Plumbing & Conditional Cash-Drain",
-    titleEn: "Layer 1B — Daily Liquidity Plumbing & Conditional Cash-Drain",
+    titleId: "Lapis 1B: Daily Liquidity Plumbing & Conditional Cash-Drain",
+    titleEn: "Layer 1B: Daily Liquidity Plumbing & Conditional Cash-Drain",
     plainId: "Termometer harga pendanaan jangka pendek harian (SOFR−IORB beserta Δ1d/Δ5d, dispersi SOFR P99−P1, TGCR−BGCR, fasilitas SRF The Fed, repo bilateral OFR DVP, kegagalan settlement dealer PDFTR-USTET, MOVE, dan EUR/USD xccy basis) dengan status ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, ditambah kalender settlement lelang US Treasury 5 hari kerja yang hanya menyalakan peringatan cash-drain secara kondisional.",
     plainEn: "Daily short-term funding thermometer (SOFR−IORB level + Δ1d/Δ5d, SOFR P99−P1 dispersion, TGCR−BGCR, Fed SRF take-up, OFR DVP bilateral repo, PDFTR-USTET settlement fails, MOVE, and EUR/USD xccy basis) classifying reserves into ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, paired with a conditional 5-business-day Treasury auction cash-settlement monitor.",
     formula: "Cash_Drain_Flag = (ON_RRP < $150B) ∧ Funding_Tight ∧ (Settle_5BD ≥ $50B ∨ Net_Issuance_5D ≥ $25B)",
@@ -981,8 +981,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "active_drivers_shapley",
     stage: "main",
     domain: "impact",
-    titleId: "Lapis 2B — Active Macro Drivers Now (Exact Shapley R² · D=0)",
-    titleEn: "Layer 2B — Active Macro Drivers Now (Exact Shapley R² · D=0)",
+    titleId: "Lapis 2B: Active Macro Drivers Now (Exact Shapley R² · D=0)",
+    titleEn: "Layer 2B: Active Macro Drivers Now (Exact Shapley R² · D=0)",
     plainId: "Dekomposisi eksak proporsi variasi return harian aset yang dijelaskan oleh faktor makro kontemporer (D=0) menggunakan Exact Shapley R² (metode Lindeman–Merenda–Gold) dan beta terstandar EWMA (half-life 18 hari), memakai DXY harian lag-0 dari harga pasar dan mengecualikan volatilitas milik aset itu sendiri (VIX pada indeks saham, GVZ pada emas).",
     plainEn: "Exact attribution of daily asset return variance explained by contemporaneous (D=0) macro factors using Exact Shapley R² (Lindeman–Merenda–Gold) and 18-day half-life EWMA standardized betas, using lag-0 daily market DXY and strictly excluding own-asset volatility (VIX on equities, GVZ on gold).",
     formula: "φ_i = Σ_{S⊆F\\{i}} [|S|!(K−|S|−1)!/K!] · (R²_w(S∪{i}) − R²_w(S)) · Σφ_i = R²_total · w_t = 0.5^{(T−1−t)/18}",
@@ -999,8 +999,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "fast_daily_bias",
     stage: "main",
     domain: "impact",
-    titleId: "Lapis 2B — Fast Daily Bias (1–5D)",
-    titleEn: "Layer 2B — Fast Daily Bias (1–5D)",
+    titleId: "Lapis 2B: Fast Daily Bias (1–5D)",
+    titleEn: "Layer 2B: Fast Daily Bias (1–5D)",
     plainId: "Skor bias arah jangka pendek 1–5 hari kerja (−100 s.d. +100) yang dipisahkan secara ketat dari skor swing 20D terkalibrasi dan dari atribut D=0. Dibangun murni dari variabel state persisten/kondisional: rezim shock Jarociński–Karadi, FedWatch Δ1d/Δ5d, DXY harian Δ5d, spread yield 2Y Δ5d, kelangkaan SOFR−IORB, arus Spot ETF 5 hari, positioning CME VOI/CVOL, News Radar NLP, serta saluran geopolitik/energi emas berkondisi kredit/likuiditas (BIS WP 1380).",
     plainEn: "Short-horizon 1–5 business day directional bias score (−100 to +100) strictly separated from both the calibrated 20D swing score and contemporaneous D=0 attribution. Built exclusively from persistent/conditional state variables: Jarociński–Karadi shock regime, FedWatch Δ1d/Δ5d, daily DXY Δ5d, 2Y yield spread Δ5d, SOFR−IORB scarcity, 5D Spot ETF flows, CME VOI/CVOL positioning, NLP News Radar, and credit/liquidity-conditioned gold geo/energy channel (BIS WP 1380).",
     formula: "Fast_Bias_1_5D = round((Σ(impact_i · w_i) / Σw_i) · 100) · ≥ +20 BULLISH_1_5D · ≤ −20 BEARISH_1_5D",
@@ -1009,7 +1009,7 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     references: [
       "Jarociński & Karadi (2020), AEJ: Macroeconomics 12(2)",
       "BIS Working Papers No. 1380 (Gold Safe-Haven Conditioning)",
-      "ark-watch I-083 PIT Calibration Protocol (D=0 & D+1, HAC, BH-FDR)"
+      "ΦARK WATCH I-083 PIT Calibration Protocol (D=0 & D+1, HAC, BH-FDR)"
     ],
     marketImpactId: "Memberikan konteks taktis 1–5 hari untuk menyelaraskan timing swing dengan skor struktural 20D; konflik antara Fast Daily Bias (1–5D) dan Skor 20D menandakan fase counter-trend atau konsolidasi.",
     marketImpactEn: "Provides 1–5D tactical alignment alongside the structural 20D swing score; divergence between Fast Daily Bias (1–5D) and 20D Score flags counter-trend pullbacks or consolidation."
@@ -1018,8 +1018,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     key: "morning_digest",
     stage: "main",
     domain: "impact",
-    titleId: "Ringkasan Pagi Hari — Apa yang Berubah Hari Ini?",
-    titleEn: "Morning Digest — What Changed Today?",
+    titleId: "Ringkasan Pagi Hari: Apa yang Berubah Hari Ini?",
+    titleEn: "Morning Digest: What Changed Today?",
     plainId: "Ringkasan satu layar untuk pembukaan sesi yang merangkum tiga hal kunci: (1) perubahan makro dan pasar yang material sejak penutupan kemarin (shock kebijakan Jarociński–Karadi, spread repo SOFR−IORB, status likuiditas harian, Excess Bond Premium, kuadran Dalio, serta pergerakan harga terbesar), (2) daftar aset yang arah swing 20D dan bias cepat 1–5D-nya searah (konfluensi tinggi) maupun yang berlawanan, serta (3) jadwal rilis ekonomi hari ini dalam WIB dan settlement lelang US Treasury 5 hari kerja ke depan.",
     plainEn: "Single-screen morning briefing synthesizing three actionable blocks: (1) material macro and market changes since the prior close (Jarociński–Karadi policy shocks, SOFR−IORB funding spreads, daily liquidity status, Excess Bond Premium, Dalio quadrant, and top movers), (2) assets where the 20D swing score and 1–5D fast daily bias align in the same direction versus diverge, and (3) today's economic release schedule in WIB plus upcoming 5-business-day US Treasury auction settlements.",
     formula: "Aligned = (|Score_20D| ≥ 15 ∧ |Fast_1_5D| ≥ 15 ∧ sign(20D) == sign(1–5D)) · Ranked by |Score_20D| + |Fast_1_5D|",
@@ -1027,8 +1027,8 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
     foundationEn: "Institutional macro desks start each session by scanning marginal changes since the prior close before auditing static levels. Combining Layer 1B daily shocks with multi-horizon alignment (structural 20D vs tactical 1–5D) and scheduled event/Treasury settlement catalysts concentrates attention on instruments backed by both macro fundamentals and short-horizon momentum.",
     references: [
       "Jarociński & Karadi (2020), AEJ: Macroeconomics 12(2)",
-      "Lopez-Salido & Vissing-Jorgensen (2023), Federal Reserve Board — Reserve Demand & TGA",
-      "Gilchrist & Zakrajšek (2012), AER — Excess Bond Premium (EBP)"
+      "Lopez-Salido & Vissing-Jorgensen (2023), Federal Reserve Board: Reserve Demand & TGA",
+      "Gilchrist & Zakrajšek (2012), AER: Excess Bond Premium (EBP)"
     ],
     marketImpactId: "Aset dengan 20D dan 1–5D searah memberi prioritas pemantauan tertinggi; aset yang divergen menandakan potensi pullback sementara atau konsolidasi; sementara jadwal rilis WIB dan settlement lelang besar menandai jendela risiko volatilitas dan pengetatan likuiditas.",
     marketImpactEn: "Aligned 20D + 1–5D assets warrant highest monitoring priority; divergent assets signal counter-trend pullbacks or consolidation; scheduled WIB releases and large Treasury settlements flag volatility and liquidity-drain windows."

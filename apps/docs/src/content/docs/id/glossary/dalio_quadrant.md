@@ -5,7 +5,7 @@ sidebar:
   label: "dalio_quadrant"
 ---
 
-- **Kunci Glosarium**: `dalio_quadrant`
+- **Kode Istilah**: `dalio_quadrant`
 - **Domain**: `macro`
 - **Tahap Lapis**: `main`
 

@@ -5,7 +5,7 @@ sidebar:
   label: "curve_slope"
 ---
 
-- **Glossary Key**: `curve_slope`
+- **Term Key**: `curve_slope`
 - **Domain**: `macro`
 - **Layer Stage**: `main`
 

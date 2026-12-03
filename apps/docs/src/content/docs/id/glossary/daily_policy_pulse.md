@@ -1,11 +1,11 @@
 ---
-title: "Lapis 1B — Daily Monetary Policy Pulse"
+title: "Lapis 1B: Daily Monetary Policy Pulse"
 description: "Panel harian yang memantau perubahan ekspektasi suku bunga FOMC dalam 1 hingga 5 hari kerja melalui perubahan FedWatch (Δ1d/Δ5d), ekspektasi yield 2Y murni bebas term premium (DGS2 − ACMTP02), dan selisih kurva front-end 1Y−3M."
 sidebar:
   label: "daily_policy_pulse"
 ---
 
-- **Kunci Glosarium**: `daily_policy_pulse`
+- **Kode Istilah**: `daily_policy_pulse`
 - **Domain**: `macro`
 - **Tahap Lapis**: `main`
 

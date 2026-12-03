@@ -1,11 +1,11 @@
 ---
-title: "COT — Swap Dealer / Bank Intermediary"
+title: "COT: Swap Dealer / Bank Intermediary"
 description: "Investment banks and OTC dealers hedging client swap and ETF exposure in listed futures."
 sidebar:
   label: "cot_swap_dealer"
 ---
 
-- **Glossary Key**: `cot_swap_dealer`
+- **Term Key**: `cot_swap_dealer`
 - **Domain**: `cot`
 - **Layer Stage**: `raw`
 

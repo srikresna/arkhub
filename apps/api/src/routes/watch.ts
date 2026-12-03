@@ -2,6 +2,7 @@ import { Elysia, t } from "elysia"
 import { Effect } from "effect"
 import {
   ValidationError,
+  type CalcParams,
   type WatchDomainName,
   type WatchTimezone,
   type WatchUiMode
@@ -9,6 +10,7 @@ import {
 import { resolveAuthContext } from "../middleware/session"
 import { appRuntime, runEffect } from "../runtime"
 import { subscribeWatchEvents } from "../services/watchBus"
+import { computeWatchModel } from "../services/watchCompute"
 import {
   getWatchAudit,
   getWatchBootstrap,
@@ -251,6 +253,49 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
       }),
       set
     )
+  )
+  .post(
+    "/compute",
+    ({ request, body, set }) =>
+      runEffect(
+        Effect.gen(function* () {
+          yield* resolveAuthContext(request.headers)
+          return yield* computeWatchModel({
+            params: body.params as Partial<CalcParams> | undefined,
+            symbol: body.symbol ?? null
+          })
+        }),
+        set
+      ),
+    {
+      body: t.Object({
+        symbol: t.Optional(t.Union([t.String(), t.Null()])),
+        params: t.Optional(
+          t.Object({
+            presetId: t.Optional(t.String()),
+            deltaLookbackDays: t.Optional(t.Number()),
+            zBaselineDays: t.Optional(t.Number()),
+            zClip: t.Optional(t.Number()),
+            shapleyWindowDays: t.Optional(t.Number()),
+            shapleyHalfLifeDays: t.Optional(t.Number()),
+            pillarWeights: t.Optional(
+              t.Object({
+                A: t.Number(),
+                B: t.Number(),
+                C: t.Number(),
+                D: t.Number(),
+                E: t.Number(),
+                F: t.Number()
+              })
+            ),
+            driverWeightOverrides: t.Optional(t.Record(t.String(), t.Number())),
+            disabledDrivers: t.Optional(t.Array(t.String())),
+            verdictBand: t.Optional(t.Number()),
+            riskGatesEnabled: t.Optional(t.Boolean())
+          })
+        )
+      })
+    }
   )
   .put(
     "/preferences",

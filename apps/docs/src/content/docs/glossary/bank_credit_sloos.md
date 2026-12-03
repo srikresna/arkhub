@@ -5,7 +5,7 @@ sidebar:
   label: "bank_credit_sloos"
 ---
 
-- **Glossary Key**: `bank_credit_sloos`
+- **Term Key**: `bank_credit_sloos`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
@@ -29,7 +29,7 @@ SLOOS tightening above +20% with slowing H.8 loan growth pressures cyclicals and
 
 ## References
 
-- Lown & Morgan (2006, Journal of Money, Credit and Banking — The Credit Cycle and the Business Cycle)
+- Lown & Morgan (2006, Journal of Money, Credit and Banking: The Credit Cycle and the Business Cycle)
 - Federal Reserve H.8 Assets and Liabilities of Commercial Banks
 
 ---

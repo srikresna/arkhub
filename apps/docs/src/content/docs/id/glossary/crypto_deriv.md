@@ -5,7 +5,7 @@ sidebar:
   label: "crypto_deriv"
 ---
 
-- **Kunci Glosarium**: `crypto_deriv`
+- **Kode Istilah**: `crypto_deriv`
 - **Domain**: `crypto_deriv`
 - **Tahap Lapis**: `local`
 
@@ -29,7 +29,7 @@ Funding tinggi + lonjakan OI meningkatkan risiko long flush; lonjakan likuidasi 
 
 ## Referensi
 
-- Ackerer, Hugonnier & Jermann (2024) — Perpetual Futures Pricing
+- Ackerer, Hugonnier & Jermann (2024): Perpetual Futures Pricing
 
 ---
 

@@ -5,22 +5,17 @@ import {
   CalendarBlank,
   Clock,
   Database,
-  Lightning,
+  Pulse,
   ShieldWarning,
   TrendDown,
   TrendUp
 } from "@phosphor-icons/react"
-import {
-  isModifiedFromDefault,
-  recomputeAssetImpact,
-  recomputeMacroPillars,
-  WATCH_PRESETS
-} from "@phark/shared"
+import { isModifiedFromDefault, WATCH_PRESETS } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
+import { useWatchCompute } from "@/hooks/useWatchCompute"
 import { watchApi, type AssetImpactItem } from "@/lib/api"
 import { formatNumber, formatPrice, formatSigned } from "@/lib/format"
 import { ASSET_GROUPS_ORDER, buildWikiUrl, type PageId } from "@/lib/navigation"
-import { bundlesToSeriesMap } from "@/lib/seriesHelper"
 import { cn } from "@/lib/utils"
 import { PresetControlBar } from "@/components/PresetControlBar"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
@@ -89,15 +84,13 @@ export function OverviewWorkspace() {
     queryFn: watchApi.macro
   })
 
-  const seriesMap = useMemo(
-    () => bundlesToSeriesMap(macroQuery.data?.seriesBundles),
-    [macroQuery.data?.seriesBundles]
-  )
-
-  const liveMacro = useMemo(() => {
-    if (Object.keys(seriesMap).length === 0) return null
-    return recomputeMacroPillars(seriesMap, calcParams)
-  }, [seriesMap, calcParams])
+  const {
+    data: computeData,
+    isComputing,
+    isError: isComputeError,
+    refetch: refetchCompute
+  } = useWatchCompute()
+  const liveMacro = computeData?.macro ?? null
 
   const canonicalRegime = (macroQuery.data?.regime ?? impactQuery.data?.regime ?? null) as {
     readonly regime?: { readonly value?: number; readonly state?: string; readonly ts?: string }
@@ -212,14 +205,21 @@ export function OverviewWorkspace() {
 
   const recomputedAssets = useMemo(() => {
     const rawAssets = impactQuery.data?.impact?.assets ?? []
+    const bySymbol = new Map((computeData?.assets ?? []).map((item) => [item.symbol, item]))
     return rawAssets.map((asset) => {
-      const live = recomputeAssetImpact(asset, seriesMap, calcParams, liveMacro)
+      const serverItem = modified ? bySymbol.get(asset.symbol) : undefined
       return {
         canonical: asset,
-        live
+        live: serverItem ?? {
+          symbol: asset.symbol,
+          score: asset.score,
+          verdict: asset.verdict,
+          baselineScore: asset.score,
+          riskGateOverridden: false
+        }
       }
     })
-  }, [impactQuery.data?.impact?.assets, seriesMap, calcParams, liveMacro])
+  }, [impactQuery.data?.impact?.assets, computeData?.assets, modified])
 
   const counts = useMemo(() => {
     let tailwind = 0
@@ -245,7 +245,11 @@ export function OverviewWorkspace() {
 
   return (
     <div className="space-y-4">
-      <PresetControlBar />
+      <PresetControlBar
+        isComputing={isComputing}
+        isError={isComputeError}
+        onRetry={() => void refetchCompute()}
+      />
 
       {isLoading ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -259,42 +263,49 @@ export function OverviewWorkspace() {
           {heroKpis.map((kpi) => (
             <Card
               key={kpi.id}
-              className="group cursor-pointer p-3.5 transition-colors hover:border-[var(--accent-phi)]"
-              onClick={() => openCatalogSeries(kpi.seriesId)}
+              className="group p-3.5 transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:border-[var(--accent-phi)]"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                  {kpi.label}
-                </span>
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setPage(kpi.targetPage)
-                  }}
+                  onClick={() => openCatalogSeries(kpi.seriesId)}
+                  className="font-mono-num cursor-pointer text-left text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase transition-colors hover:text-foreground"
+                >
+                  {kpi.label}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPage(kpi.targetPage)}
                   className="font-mono-num inline-flex cursor-pointer items-center gap-0.5 text-[10px] text-[var(--accent-phi)] hover:underline"
                 >
                   <span>{isId ? "Detail" : "Open"}</span>
-                  <ArrowRight size={10} />
+                  <ArrowRight size={10} aria-hidden="true" />
                 </button>
               </div>
-              <div className="mt-1 flex items-baseline justify-between gap-2">
-                <span className="font-mono-num text-xl font-semibold text-foreground">
-                  {kpi.value}
-                </span>
-                {kpi.deltaText && (
-                  <span className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
-                    {kpi.deltaText}
+              <button
+                type="button"
+                onClick={() => openCatalogSeries(kpi.seriesId)}
+                className="mt-1 block w-full cursor-pointer text-left"
+                aria-label={`${kpi.label} ${kpi.value}`}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-mono-num text-xl font-semibold text-foreground">
+                    {kpi.value}
                   </span>
-                )}
-              </div>
-              <div className="mt-2">
-                <MiniSparkline points={kpi.points} />
-              </div>
-              <div className="font-mono-num mt-1 flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
-                <span>{kpi.seriesId}</span>
-                <span>{kpi.asOf ?? "—"}</span>
-              </div>
+                  {kpi.deltaText && (
+                    <span className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
+                      {kpi.deltaText}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-2">
+                  <MiniSparkline points={kpi.points} />
+                </div>
+                <div className="font-mono-num mt-1 flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
+                  <span>{kpi.seriesId}</span>
+                  <span>{kpi.asOf ?? "—"}</span>
+                </div>
+              </button>
             </Card>
           ))}
         </div>
@@ -383,7 +394,7 @@ export function OverviewWorkspace() {
                         key={canonical.symbol}
                         type="button"
                         onClick={() => openAssetDeepDive(canonical.symbol)}
-                        className="group flex cursor-pointer flex-col justify-between rounded-[6px] border border-border bg-secondary/35 p-3 text-left transition-colors hover:border-[var(--accent-phi)] hover:bg-secondary/60"
+                        className="ark-interactive-card group flex cursor-pointer flex-col justify-between rounded-[6px] border border-border bg-secondary/35 p-3 text-left hover:border-[var(--accent-phi)] hover:bg-secondary/60"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -455,7 +466,7 @@ export function OverviewWorkspace() {
         <Card className="p-4">
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <Lightning size={14} className="text-[var(--accent-phi)]" />
+              <Pulse size={14} aria-hidden="true" className="text-[var(--accent-phi)]" />
               <h3 className="text-xs font-semibold text-foreground uppercase">
                 {isId ? "Perubahan Material Hari Ini" : "Material Changes Today"}
               </h3>

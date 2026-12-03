@@ -1,11 +1,11 @@
 ---
-title: "Layer 1B — Daily Liquidity Plumbing & Conditional Cash-Drain"
+title: "Layer 1B: Daily Liquidity Plumbing & Conditional Cash-Drain"
 description: "Daily short-term funding thermometer (SOFR−IORB level + Δ1d/Δ5d, SOFR P99−P1 dispersion, TGCR−BGCR, Fed SRF take-up, OFR DVP bilateral repo, PDFTR-USTET settlement fails, MOVE, and EUR/USD xccy basis) classifying reserves into ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, paired with a conditional 5-business-day Treasury auction cash-settlement monitor."
 sidebar:
   label: "daily_liquidity_pulse"
 ---
 
-- **Glossary Key**: `daily_liquidity_pulse`
+- **Term Key**: `daily_liquidity_pulse`
 - **Domain**: `macro`
 - **Layer Stage**: `main`
 

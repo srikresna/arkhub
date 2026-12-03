@@ -1,17 +1,17 @@
 ---
 title: "Neutral Real Rate (r* · NY Fed LW & HLW)"
-description: "Estimasi suku bunga riil jangka pendek natural (r*) yang menjaga ekonomi AS pada kapasitas penuh dengan inflasi stabil di 2% — tanpa mendorong maupun mengerem pertumbuhan."
+description: "Estimasi suku bunga riil jangka pendek natural (r*) yang menjaga ekonomi AS pada kapasitas penuh dengan inflasi stabil di 2%: tanpa mendorong maupun mengerem pertumbuhan."
 sidebar:
   label: "r_star"
 ---
 
-- **Kunci Glosarium**: `r_star`
+- **Kode Istilah**: `r_star`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
 ## Definisi
 
-Estimasi suku bunga riil jangka pendek natural (r*) yang menjaga ekonomi AS pada kapasitas penuh dengan inflasi stabil di 2% — tanpa mendorong maupun mengerem pertumbuhan.
+Estimasi suku bunga riil jangka pendek natural (r*) yang menjaga ekonomi AS pada kapasitas penuh dengan inflasi stabil di 2%: tanpa mendorong maupun mengerem pertumbuhan.
 
 ## Formula & Spesifikasi
 

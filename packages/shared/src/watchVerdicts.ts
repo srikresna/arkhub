@@ -260,8 +260,8 @@ function buildSimulationNote(
   if (!meta.isCustom && !meta.riskGateOverridden) return null
   const basePart = meta.baselineValue
     ? lang === "id"
-      ? ` — baseline terkalibrasi: ${meta.baselineValue}`
-      : ` — calibrated baseline: ${meta.baselineValue}`
+      ? ` · baseline terkalibrasi: ${meta.baselineValue}`
+      : ` · calibrated baseline: ${meta.baselineValue}`
     : ""
   const gatePart = meta.riskGateOverridden
     ? lang === "id"

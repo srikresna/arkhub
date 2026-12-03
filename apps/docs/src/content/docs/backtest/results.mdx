@@ -26,7 +26,7 @@ CRITICAL FINDING: Master Compass (RISK-ON/OFF) is NON-DIRECTIONAL for XAUUSD (20
 | Overall Kompas | **BTCUSD** | 1,560 | 49.5% | +11.95% | **+0.62** | 0.0637 | 0.3150 | 5d pre-FDR significant (+0.74, p=0.0312) |
 | Overall Kompas | **DXY** | 7,368 | 51.0% | +0.14% | **+0.20** | 0.1806 | 0.4466 | Weak (5d: +0.28, p=0.0655) |
 | Overall Kompas | **ES1** | 7,369 | 52.8% | +0.27% | **+0.19** | 0.1792 | 0.4466 | Mild positive (dragged by Pillar A) |
-| Overall Kompas | **XAUUSD** | 6,310 | 48.5% | -0.13% | **-0.08** | 0.5797 | 0.7533 | Non-directional — do not use for Gold |
+| Overall Kompas | **XAUUSD** | 6,310 | 48.5% | -0.13% | **-0.08** | 0.5797 | 0.7533 | Non-directional: do not use for Gold |
 | Pilar A (Policy/Curve) | **ES1** | 6,988 | — | — | **-0.14** | 0.3285 | 0.6160 | Inverted at 20d (emergency cuts occur during selloffs) |
 | Pilar B (Real Yield & ACM) | **BTCUSD** | 2,054 | — | — | **+0.53** | 0.0742 | 0.3150 | Responsive for crypto |
 | Pilar C (Inflasi vs 2%) | **DXY** | 8,468 | — | — | **+0.18** | 0.1990 | 0.4600 | Quadrant context, weak standalone trigger |
@@ -60,7 +60,7 @@ CRITICAL FINDING: Master Compass (RISK-ON/OFF) is NON-DIRECTIONAL for XAUUSD (20
 | **DEFLATION** | XAUUSD | 60d | 1,704 | 57.0% | +3.02% | **+0.66** | +0.66 | 0.0453 | Historically best quadrant for Gold |
 | **DEFLATION** | NQ1 | 60d | 1,352 | 74.4% | +7.00% | **+1.19** | +1.20 | 0.0003 | Sharp post-rate-cut recovery |
 | **DEFLATION** | ES1 | 60d | 1,705 | 73.8% | +3.72% | **+0.86** | +0.87 | 0.0068 | Quarterly easing recovery |
-| **DEFLATION** | BTCUSD | 60d | 21 | 0.0% | -27.26% | **-11.98** | -11.90 | 0.0000 | Only 21 days observed — non-representative |
+| **DEFLATION** | BTCUSD | 60d | 21 | 0.0% | -27.26% | **-11.98** | -11.90 | 0.0000 | Only 21 days observed: non-representative |
 
 ## 4. Non-Linear Tail-Risk Case Study: Excess Bond Premium (645 Months)
 
@@ -69,10 +69,10 @@ EBP is not a linear daily signal in calm markets. Once EBP ≥ +0.50 pp, US500 1
 | EBP Regime | Label | Months | US500 1M Win | US500 1M Mean | US500 1M Std | XAUUSD 1M Mean | DXY 1M Mean |
 |---|---|---:|---:|---:|---:|---:|---:|
 | **EBP ≤ −0.25** | Loose Credit Appetite | 162 | 61.1% | +0.72% | 3.63% | +0.37% | +0.10% |
-| **−0.25 .. +0.50** | Normal | 387 | 62.8% | +0.94% | 4.28% | +0.33% | +0.03% |
+| **−0.25.. +0.50** | Normal | 387 | 62.8% | +0.94% | 4.28% | +0.33% | +0.03% |
 | **EBP ≥ +0.50** | Acute Credit Stress | 96 | 56.2% | +0.03% | 6.18% | +1.03% | -0.07% |
 
-## 5. FEDBOARD:FCIG_3YR Sign Discovery — 3-Month Impulse vs Raw Level
+## 5. FEDBOARD:FCIG_3YR Sign Discovery: 3-Month Impulse vs Raw Level
 
 In FCI-G, positive values denote tight financial conditions (GDP headwind). Cumulative 3-year tightening peaked right at the 2022–2023 crypto bear trough prior to recovery, so a naive level < 0 bullish rule produced inverted −0.155 IC. Switching to 3-month impulse (fcig_chg ≤ −0.20 pp easing → +1, ≥ +0.20 pp tightening → −1) restores sound economic causality with positive IC on both BTCUSD (+0.051) and ETHUSD (+0.091).
 
@@ -113,7 +113,7 @@ In FCI-G, positive values denote tight financial conditions (GDP headwind). Cumu
 
 ## 7. Fast Daily Bias (1–5D) Production PIT Backtest (2015–2026)
 
-Production PIT backtest (2015–2026, n=3,231 days, 5d horizon) confirms moderate positive fast_daily_bias in EURUSD (D0 +0.49, p=0.046), USDJPY (D0 +0.44 / D1 +0.18), HG1 (D0 +0.33 / D1 +0.23), XAUUSD (D0 +0.23 / D1 +0.25), BZ1 (+0.25 / +0.20), and YM1 (+0.21 / +0.19), with fdr_p > 0.05 across all 14 assets — confirming its role as daily directional context rather than a mechanical execution signal.
+Production PIT backtest (2015–2026, n=3,231 days, 5d horizon) confirms moderate positive fast_daily_bias in EURUSD (D0 +0.49, p=0.046), USDJPY (D0 +0.44 / D1 +0.18), HG1 (D0 +0.33 / D1 +0.23), XAUUSD (D0 +0.23 / D1 +0.25), BZ1 (+0.25 / +0.20), and YM1 (+0.21 / +0.19), with fdr_p > 0.05 across all 14 assets: confirming its role as daily directional context rather than a mechanical execution signal.
 
 | Asset | Group | n | D0 Sharpe | D0 Win | D0 IC | D0 HAC p | D0 FDR p | D1 Sharpe | D1 FDR p |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|

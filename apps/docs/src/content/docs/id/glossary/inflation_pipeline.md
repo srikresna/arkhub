@@ -5,7 +5,7 @@ sidebar:
   label: "inflation_pipeline"
 ---
 
-- **Kunci Glosarium**: `inflation_pipeline`
+- **Kode Istilah**: `inflation_pipeline`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
@@ -29,7 +29,7 @@ Sticky CPI & Median CPI yang bertahan jauh di atas 2–3% mencegah The Fed meman
 
 ## Referensi
 
-- Bryan & Meyer (2010, Federal Reserve Bank of Atlanta — Are Some Prices in the CPI More Forward Looking than Others?)
+- Bryan & Meyer (2010, Federal Reserve Bank of Atlanta: Are Some Prices in the CPI More Forward Looking than Others?)
 - Cleveland Fed Median CPI Methodology
 
 ---

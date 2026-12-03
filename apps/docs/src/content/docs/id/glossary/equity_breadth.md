@@ -5,7 +5,7 @@ sidebar:
   label: "equity_breadth"
 ---
 
-- **Kunci Glosarium**: `equity_breadth`
+- **Kode Istilah**: `equity_breadth`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 

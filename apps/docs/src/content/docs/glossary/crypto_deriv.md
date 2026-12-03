@@ -5,7 +5,7 @@ sidebar:
   label: "crypto_deriv"
 ---
 
-- **Glossary Key**: `crypto_deriv`
+- **Term Key**: `crypto_deriv`
 - **Domain**: `crypto_deriv`
 - **Layer Stage**: `local`
 
@@ -29,7 +29,7 @@ Elevated funding + rising OI raises flush risk; forced long liquidations paired 
 
 ## References
 
-- Ackerer, Hugonnier & Jermann (2024) — Perpetual Futures Pricing
+- Ackerer, Hugonnier & Jermann (2024): Perpetual Futures Pricing
 
 ---
 

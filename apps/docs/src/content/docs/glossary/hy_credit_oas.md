@@ -5,7 +5,7 @@ sidebar:
   label: "hy_credit_oas"
 ---
 
-- **Glossary Key**: `hy_credit_oas`
+- **Term Key**: `hy_credit_oas`
 - **Domain**: `macro`
 - **Layer Stage**: `raw`
 
@@ -30,7 +30,7 @@ Tight spreads (< 3.5%) reflect healthy credit appetite; rapid widening (+50–10
 ## References
 
 - ICE BofA US High Yield Index OAS Methodology (FRED:BAMLH0A0HYM2)
-- Gilchrist & Zakrajšek (2012, American Economic Review — Credit Spreads and Business Cycle Fluctuations)
+- Gilchrist & Zakrajšek (2012, American Economic Review: Credit Spreads and Business Cycle Fluctuations)
 
 ---
 

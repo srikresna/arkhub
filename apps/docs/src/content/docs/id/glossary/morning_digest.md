@@ -1,11 +1,11 @@
 ---
-title: "Ringkasan Pagi Hari — Apa yang Berubah Hari Ini?"
+title: "Ringkasan Pagi Hari: Apa yang Berubah Hari Ini?"
 description: "Ringkasan satu layar untuk pembukaan sesi yang merangkum tiga hal kunci: (1) perubahan makro dan pasar yang material sejak penutupan kemarin (shock kebijakan Jarociński–Karadi, spread repo SOFR−IORB, status likuiditas harian, Excess Bond Premium, kuadran Dalio, serta pergerakan harga terbesar), (2) daftar aset yang arah swing 20D dan bias cepat 1–5D-nya searah (konfluensi tinggi) maupun yang berlawanan, serta (3) jadwal rilis ekonomi hari ini dalam WIB dan settlement lelang US Treasury 5 hari kerja ke depan."
 sidebar:
   label: "morning_digest"
 ---
 
-- **Kunci Glosarium**: `morning_digest`
+- **Kode Istilah**: `morning_digest`
 - **Domain**: `impact`
 - **Tahap Lapis**: `main`
 
@@ -30,8 +30,8 @@ Aset dengan 20D dan 1–5D searah memberi prioritas pemantauan tertinggi; aset y
 ## Referensi
 
 - Jarociński & Karadi (2020), AEJ: Macroeconomics 12(2)
-- Lopez-Salido & Vissing-Jorgensen (2023), Federal Reserve Board — Reserve Demand & TGA
-- Gilchrist & Zakrajšek (2012), AER — Excess Bond Premium (EBP)
+- Lopez-Salido & Vissing-Jorgensen (2023), Federal Reserve Board: Reserve Demand & TGA
+- Gilchrist & Zakrajšek (2012), AER: Excess Bond Premium (EBP)
 
 ---
 

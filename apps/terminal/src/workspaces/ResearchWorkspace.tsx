@@ -46,8 +46,8 @@ const CHAPTERS: readonly {
     step: 1,
     titleId: "Model & Bobot Aktif",
     titleEn: "Model Registry",
-    subtitleId: "Pilar A–F, Matriks 14 Aset, I-075 & YAML",
-    subtitleEn: "Pillars A–F, 14-Asset Matrix, I-075 & YAML",
+    subtitleId: "Pilar A–F, Matriks 14 Aset, I-075 & Parameter",
+    subtitleEn: "Pillars A–F, 14-Asset Matrix, I-075 & Parameters",
     icon: SlidersHorizontal
   },
   {
@@ -148,7 +148,7 @@ export function ResearchWorkspace() {
           hits.push({
             id: `param-${p.key}`,
             chapter: "models",
-            badge: "BAB 1 · YAML",
+            badge: "BAB 1 · PARAMETER",
             title: `${p.key} = ${String(p.value)}`,
             detail: isId ? p.rationale_id : p.rationale_en
           })
@@ -419,8 +419,8 @@ export function ResearchWorkspace() {
         <Card className="border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)]">
           <CardContent className="p-4 text-xs leading-relaxed text-foreground">
             {isId
-              ? "Snapshot CQRS research:models / research:calibration / research:governance belum dipublikasikan ke database terminal. Jalankan `python -m arkwatch publish-ark --scope macro` dari server ark-watch untuk mengisi seluruh 6 bab secara zero-drift. Glosarium 54 entri tetap dapat diakses di Bab 3."
-              : "CQRS snapshots research:models / research:calibration / research:governance have not been published yet. Run `python -m arkwatch publish-ark --scope macro` on the ark-watch server to populate all 6 chapters zero-drift. The 54-entry glossary remains available in Chapter 3."}
+              ? "Ringkasan riset dan hasil kalibrasi belum tersedia saat ini. Glosarium lengkap tetap dapat diakses di Bab 3."
+              : "Research summaries and calibration records are not available yet. The complete glossary remains accessible in Chapter 3."}
           </CardContent>
         </Card>
       )}

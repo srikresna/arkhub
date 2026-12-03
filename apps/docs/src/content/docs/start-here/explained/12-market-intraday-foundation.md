@@ -1,12 +1,12 @@
 ---
-title: "12 — Fondasi Data Intraday dan Catalyst"
-description: "Panduan edukasi makro dari nol (12-market-intraday-foundation) disinkronkan dari ark-watch/docs/explained/12-market-intraday-foundation.md."
+title: "12: Fondasi Data Intraday dan Catalyst"
+description: "Panduan edukasi makro dari nol (12-market-intraday-foundation) untuk memahami struktur indikator dan model ΦARK WATCH."
 sidebar:
   order: 11
 ---
 
-:::note[Sinkronisasi Sumber: docs/explained/12-market-intraday-foundation.md]
-Materi kurikulum edukasi ini disinkronkan otomatis dari `ark-watch`. Untuk formula bobot produksi terkini (Kompas Utama v2, 14 Aset IMPACT I-075/RQ-01a/RQ-04, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+:::note[Catatan Kurikulum]
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
 :::
 
 Fondasi ini menyimpan bukti pasar sebelum membentuk narasi. Ia belum memutuskan kenapa pasar bergerak.
@@ -29,6 +29,6 @@ GDELT Event, Mentions, dan GKG 2.0 dikoleksi dari export resmi setiap 15 menit. 
 
 ## Derivatif crypto
 
-Open interest, funding rate, mark/index price, dan order book REST dikoleksi tiap lima menit dari REST publik OKX untuk BTC/ETH perpetual. Spesifikasi semua swap aktif diperbarui harian dan dipakai untuk menormalisasi ukuran liquidation/trade; hasil normalisasi disimpan terpisah dari nilai kontrak mentah. Trade BTC/ETH dan liquidation semua swap dikumpulkan terus-menerus lewat WebSocket publik. Payload trade mentah disimpan append-only sebagai batch gzip 10 detik; flow buy/sell per menit disimpan terpisah dan dideduplikasi dengan ID transaksi. REST mengambil maksimal 500 trade terbaru hanya bila WS stale lebih dari satu menit. Order book BTC/ETH WebSocket disimpan sebagai sampel top-5 tiap lima detik, beserta raw snapshot dan ringkasan ukuran/imbalance.
+Open interest, funding rate, mark/index price, dan order book REST dikoleksi tiap lima menit dari REST publik OKX untuk BTC/ETH perpetual. Spesifikasi semua swap aktif diperbarui harian dan dipakai untuk menormalisasi ukuran liquidation/trade; hasil normalisasi disimpan terpisah dari nilai kontrak mentah. Trade BTC/ETH dan liquidation semua swap dikumpulkan terus-menerus lewat aliran data langsung publik. Payload trade mentah disimpan append-only sebagai batch gzip 10 detik; flow buy/sell per menit disimpan terpisah dan dideduplikasi dengan ID transaksi. REST mengambil maksimal 500 trade terbaru hanya bila WS stale lebih dari satu menit. Order book BTC/ETH aliran data langsung disimpan sebagai sampel top-5 tiap lima detik, beserta raw snapshot dan ringkasan ukuran/imbalance.
 
-Jika WebSocket terputus, collector menyambung ulang; endpoint REST memberi snapshot order book dan pemulihan trade terbaru pada siklus lima-menit berikutnya. REST hanya dapat memulihkan maksimum 500 trade terbaru per instrumen, jadi gap lebih besar tidak dianggap lengkap. OKX menyatakan feed liquidation hanya memberi recent orders dan bukan total liquidation platform; gunakan sebagai bukti parsial, bukan volume total pasar. Tidak ada fallback lintas-provider untuk liquidation/funding OKX; saat OKX gagal, data ditandai gagal/stale, bukan diproksikan dari sumber lain.
+Jika aliran data langsung terputus, collector menyambung ulang; sumber data REST memberi snapshot order book dan pemulihan trade terbaru pada siklus lima-menit berikutnya. REST hanya dapat memulihkan maksimum 500 trade terbaru per instrumen, jadi gap lebih besar tidak dianggap lengkap. OKX menyatakan feed liquidation hanya memberi recent orders dan bukan total liquidation platform; gunakan sebagai bukti parsial, bukan volume total pasar. Tidak ada fallback lintas-provider untuk liquidation/funding OKX; saat OKX gagal, data ditandai gagal/stale, bukan diproksikan dari sumber lain.

@@ -23,15 +23,16 @@ import {
 import {
   isModifiedFromDefault,
   PILLAR_IDS,
-  recomputeMacroPillars,
+  RESET_TO_DEFAULT,
   WATCH_PRESETS,
   type PillarId
 } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
+import { useWatchCompute } from "@/hooks/useWatchCompute"
 import { watchApi } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { buildWikiUrl, findNavItem, type PageId } from "@/lib/navigation"
-import { buildSeriesVerdictInput, bundlesToSeriesMap } from "@/lib/seriesHelper"
+import { buildSeriesVerdictInput } from "@/lib/seriesHelper"
 import { cn } from "@/lib/utils"
 import { PresetControlBar } from "@/components/PresetControlBar"
 import {
@@ -342,21 +343,15 @@ export function MacroWorkspace() {
   const deepBundles = macroQuery.data?.deepBundles ?? null
   const asOfUtc = macroQuery.data?.asOfUtc
 
-  const seriesMap = useMemo(() => {
-    const base = { ...bundlesToSeriesMap(bundles) }
-    const batch = heroBatchQuery.data?.series
-    if (batch) {
-      for (const [sid, entry] of Object.entries(batch)) {
-        if (entry?.points && entry.points.length > 0) base[sid] = entry.points
-      }
-    }
-    return base
-  }, [bundles, heroBatchQuery.data?.series])
-
-  const liveMacro = useMemo(() => {
-    if (Object.keys(seriesMap).length === 0) return null
-    return recomputeMacroPillars(seriesMap, calcParams)
-  }, [seriesMap, calcParams])
+  const {
+    data: computeData,
+    isComputing,
+    isError: isComputeError,
+    refetch: refetchCompute
+  } = useWatchCompute({
+    disabled: page !== "macro_compass"
+  })
+  const liveMacro = computeData?.macro ?? null
 
   const regime = (macroQuery.data?.regime ?? null) as {
     readonly regime?: { readonly value?: number; readonly state?: string; readonly ts?: string }
@@ -619,9 +614,9 @@ export function MacroWorkspace() {
       freq: heroSpec.freq,
       points: heroPoints,
       lang: locale,
-      params: calcParams
+      params: RESET_TO_DEFAULT
     })
-  }, [heroSpec, isId, heroPoints, locale, calcParams])
+  }, [heroSpec, isId, heroPoints, locale])
 
   if (macroQuery.isPending) {
     return (
@@ -672,7 +667,11 @@ export function MacroWorkspace() {
 
     return (
       <div className="space-y-4">
-        <PresetControlBar />
+        <PresetControlBar
+          isComputing={isComputing}
+          isError={isComputeError}
+          onRetry={() => void refetchCompute()}
+        />
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <Card className="space-y-3 p-4 lg:col-span-7">
@@ -843,8 +842,8 @@ export function MacroWorkspace() {
                     {p.state}
                   </span>
                   <Button variant="ghost" size="xs" onClick={() => openPillarProvenance(p.block)}>
-                    <GitBranch size={11} />
-                    L1→L4
+                    <GitBranch size={11} aria-hidden="true" />
+                    {isId ? "Audit Data" : "Data Audit"}
                   </Button>
                 </div>
               </Card>
@@ -902,8 +901,6 @@ export function MacroWorkspace() {
 
   return (
     <div className="space-y-4">
-      <PresetControlBar compact />
-
       {heroSpec && (
         <RichMetricChart
           title={isId ? heroSpec.titleId : heroSpec.titleEn}

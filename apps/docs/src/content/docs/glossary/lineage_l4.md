@@ -1,31 +1,31 @@
 ---
-title: "Level L4 — Direct Provider Fetch Audit Log"
-description: "Operational audit trail recording exact server fetch timestamp, rows ingested, latency (ms), and HTTP status."
+title: "Level L4: Official Source Freshness Audit"
+description: "Audit trail recording the latest official source update timestamp, recorded observation count, and freshness status against each agency's release cadence."
 sidebar:
   label: "lineage_l4"
 ---
 
-- **Glossary Key**: `lineage_l4`
+- **Term Key**: `lineage_l4`
 - **Domain**: `audit`
 - **Layer Stage**: `raw`
 
 ## Definition
 
-Operational audit trail recording exact server fetch timestamp, rows ingested, latency (ms), and HTTP status.
+Audit trail recording the latest official source update timestamp, recorded observation count, and freshness status against each agency's release cadence.
 
 ## Formula & Specification
 
 ```text
-Freshness Check: now_utc − last_ok_fetch_ts ≤ cadence_sla
+Freshness Check: now_utc − last_verified_update ≤ release_cadence
 ```
 
 ## Analytical Foundation
 
-In production quant systems, silent staleness is more dangerous than missing data because stale figures appear valid. L4 verifies pipeline operational health before capital decisions.
+In quantitative macro analysis, silent staleness is more dangerous than missing data because outdated figures appear valid. L4 verifies official source freshness before sizing risk.
 
 ## Market Impact
 
-If L4 flags errors or staleness, verify the parent pillar before sizing risk.
+If L4 flags a release delay, verify the parent pillar before sizing risk.
 
 ---
 

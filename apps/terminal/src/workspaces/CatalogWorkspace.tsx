@@ -6,6 +6,7 @@ import {
   GitBranch,
   MagnifyingGlass
 } from "@phosphor-icons/react"
+import { RESET_TO_DEFAULT } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi, type WatchCatalogSeriesItem } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
@@ -15,7 +16,6 @@ import { cn } from "@/lib/utils"
 import { RichMetricChart, type OverlaySeriesOption } from "@/components/RichMetricChart"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
-import { PresetControlBar } from "@/components/PresetControlBar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -61,7 +61,6 @@ const DOMAIN_TO_PAGE: Readonly<Record<string, PageId>> = {
 export function CatalogWorkspace() {
   const {
     locale,
-    calcParams,
     activeCatalogSeries,
     setActiveCatalogSeries,
     openSeriesProvenance,
@@ -164,9 +163,9 @@ export function CatalogWorkspace() {
         block: selectedItem?.block ?? "",
         points: selectedPoints,
         lang: locale,
-        params: calcParams
+        params: RESET_TO_DEFAULT
       }),
-    [selectedSeriesId, selectedItem, selectedPoints, locale, calcParams]
+    [selectedSeriesId, selectedItem, selectedPoints, locale]
   )
 
   const tableRows = useMemo(
@@ -185,8 +184,6 @@ export function CatalogWorkspace() {
 
   return (
     <div className="space-y-4">
-      <PresetControlBar compact />
-
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <Card className="p-3">
           <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
@@ -410,7 +407,7 @@ export function CatalogWorkspace() {
                     className="gap-1"
                   >
                     <GitBranch size={12} />
-                    <span>{isId ? "Audit Provenance L1→L4 & Vintage" : "Inspect L1→L4 & Vintage"}</span>
+                    <span>{isId ? "Audit Sumber & Vintage" : "Inspect Source & Vintage"}</span>
                   </Button>
                 </div>
 

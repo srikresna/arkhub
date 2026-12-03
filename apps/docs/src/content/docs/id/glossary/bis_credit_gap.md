@@ -5,7 +5,7 @@ sidebar:
   label: "bis_credit_gap"
 ---
 
-- **Kunci Glosarium**: `bis_credit_gap`
+- **Kode Istilah**: `bis_credit_gap`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 

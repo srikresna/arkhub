@@ -1,11 +1,11 @@
 ---
-title: "COT — Leveraged Funds (Hedge Funds)"
+title: "COT: Leveraged Funds (Hedge Funds)"
 description: "Hedge fund, CTA, dan pengelola dana aktif ber-leverage pada kontrak finansial CFTC TFF."
 sidebar:
   label: "cot_leveraged_funds"
 ---
 
-- **Kunci Glosarium**: `cot_leveraged_funds`
+- **Kode Istilah**: `cot_leveraged_funds`
 - **Domain**: `cot`
 - **Tahap Lapis**: `raw`
 

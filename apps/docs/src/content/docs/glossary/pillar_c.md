@@ -1,11 +1,11 @@
 ---
-title: "Pillar C — Underlying Inflation Persistence (15%)"
+title: "Pillar C: Underlying Inflation Persistence (15%)"
 description: "Measures persistent underlying inflation deviation from the Fed's 2% mandate across Core PCE, NY Fed MCT, and Dallas Trimmed Mean PCE, paired with the Neville–Harvey CPI confirmation band."
 sidebar:
   label: "pillar_c"
 ---
 
-- **Glossary Key**: `pillar_c`
+- **Term Key**: `pillar_c`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 

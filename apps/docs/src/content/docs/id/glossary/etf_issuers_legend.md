@@ -5,7 +5,7 @@ sidebar:
   label: "etf_issuers_legend"
 ---
 
-- **Kunci Glosarium**: `etf_issuers_legend`
+- **Kode Istilah**: `etf_issuers_legend`
 - **Domain**: `etf_flows`
 - **Tahap Lapis**: `local`
 

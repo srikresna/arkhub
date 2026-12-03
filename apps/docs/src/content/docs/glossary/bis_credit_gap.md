@@ -5,7 +5,7 @@ sidebar:
   label: "bis_credit_gap"
 ---
 
-- **Glossary Key**: `bis_credit_gap`
+- **Term Key**: `bis_credit_gap`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 

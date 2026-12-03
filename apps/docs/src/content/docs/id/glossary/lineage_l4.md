@@ -1,31 +1,31 @@
 ---
-title: "Level L4 — Jejak Audit Pengambilan Data (Fetch Log)"
-description: "Bukti operasional kapan terakhir server mengambil data dari provider resmi, jumlah baris yang masuk, latensi (ms), dan status HTTP."
+title: "Level L4: Jejak Audit Pembaruan Sumber Resmi"
+description: "Catatan audit kapan terakhir data resmi diperbarui, jumlah observasi yang tercatat, serta status kesegaran terhadap jadwal rilis lembaga penerbit."
 sidebar:
   label: "lineage_l4"
 ---
 
-- **Kunci Glosarium**: `lineage_l4`
+- **Kode Istilah**: `lineage_l4`
 - **Domain**: `audit`
 - **Tahap Lapis**: `raw`
 
 ## Definisi
 
-Bukti operasional kapan terakhir server mengambil data dari provider resmi, jumlah baris yang masuk, latensi (ms), dan status HTTP.
+Catatan audit kapan terakhir data resmi diperbarui, jumlah observasi yang tercatat, serta status kesegaran terhadap jadwal rilis lembaga penerbit.
 
 ## Formula & Spesifikasi
 
 ```text
-Freshness Check: now_utc − last_ok_fetch_ts ≤ cadence_sla
+Freshness Check: now_utc − last_verified_update ≤ release_cadence
 ```
 
 ## Landasan Analitik
 
-Di sistem quant produksi, data basi (silent staleness) lebih berbahaya daripada data kosong karena menghasilkan skor yang tampak valid padahal ketinggalan zaman. L4 mengunci validitas operasional pipeline sebelum angka dipakai mengambil risiko.
+Dalam riset makro kuantitatif, data basi (silent staleness) lebih berbahaya daripada data kosong karena menghasilkan skor yang tampak valid padahal ketinggalan zaman. L4 mengunci kesegaran sumber resmi sebelum angka dipakai mengambil keputusan risiko.
 
 ## Dampak Pasar
 
-Jika L4 menunjukkan error atau keterlambatan, verifikasi ulang pilar terkait sebelum mengeksekusi posisi.
+Jika L4 menunjukkan keterlambatan rilis, verifikasi ulang pilar terkait sebelum mengeksekusi posisi.
 
 ---
 

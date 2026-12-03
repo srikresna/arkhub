@@ -1,11 +1,11 @@
 ---
-title: "Pilar F — Credit Distress, FCI & Vol Stress (15%)"
+title: "Pilar F: Credit Distress, FCI & Vol Stress (15%)"
 description: "Mengukur tekanan sistemik pasar keuangan lintas siklus 10 tahun menggunakan Chicago Fed ANFCI (105 variabel), NY Fed Corporate Market Distress Index (CMDI), dan struktur tenor volatilitas VIX/VIX3M."
 sidebar:
   label: "pillar_f"
 ---
 
-- **Kunci Glosarium**: `pillar_f`
+- **Kode Istilah**: `pillar_f`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
@@ -29,8 +29,8 @@ Lonjakan ANFCI/CMDI atau VIX/VIX3M > 1.0 (backwardation) adalah alarm RISK-OFF k
 
 ## Referensi
 
-- Brave & Butters (2011, Chicago Fed Economic Perspectives; 2024 Chicago Fed Insights — ANFCI)
-- Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957 — CMDI)
+- Brave & Butters (2011, Chicago Fed Economic Perspectives; 2024 Chicago Fed Insights: ANFCI)
+- Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957: CMDI)
 
 ---
 

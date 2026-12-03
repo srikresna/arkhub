@@ -128,9 +128,9 @@ export const WATCH_PRESETS: Readonly<Record<PresetId, WatchPresetMeta>> = {
     badgeId: "Calibrated Default · PIT Baseline",
     badgeEn: "Calibrated Default · PIT Baseline",
     descriptionId:
-      "Baseline PIT resmi yang terkalibrasi penuh terhadap pillars.py (A20/B20/C15/D15/E15/F15, Z 5 tahun, clip ±3σ) dan seluruh gerbang risiko asset_impact.py.",
+      "Baseline PIT resmi terkalibrasi penuh untuk Kompas 6-Pilar (A20/B20/C15/D15/E15/F15, Z 5 tahun, clip ±3σ) beserta seluruh gerbang risiko lintas aset.",
     descriptionEn:
-      "Official PIT-calibrated baseline matching pillars.py (A20/B20/C15/D15/E15/F15, 5Y Z-score, ±3σ clip) and all asset_impact.py risk gates.",
+      "Official PIT-calibrated baseline for the 6-Pillar Compass (A20/B20/C15/D15/E15/F15, 5Y Z-score, ±3σ clip) with all cross-asset risk gates active.",
     isCalibratedBaseline: true,
     params: RESET_TO_DEFAULT
   },

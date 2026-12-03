@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0B0B0C"/>
+  
+  <path fill="#F5F3EE" fill-rule="evenodd" d="
+    M 256 144
+    C 344 144 402 192 402 256
+    C 402 320 344 368 256 368
+    C 168 368 110 320 110 256
+    C 110 192 168 144 256 144 Z
+    M 256 172
+    C 194 172 154 208 154 256
+    C 154 304 194 340 256 340
+    C 318 340 358 304 358 256
+    C 358 208 318 172 256 172 Z
+  "/>
+  <rect x="234" y="82" width="44" height="348" rx="4" fill="#F5F3EE"/>
+  <rect x="192" y="76" width="128" height="22" rx="4" fill="#F5F3EE"/>
+  <rect x="192" y="414" width="128" height="22" rx="4" fill="#F5F3EE"/>
+</svg>

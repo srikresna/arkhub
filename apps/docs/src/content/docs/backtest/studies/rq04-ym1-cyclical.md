@@ -5,27 +5,26 @@ sidebar:
   order: 3
 ---
 
-:::note[Sinkronisasi Sumber: docs/research/rq04_ym1_pit_study_2026-12-03.md]
-Laporan studi PIT ini disinkronkan langsung dari arsip riset `ark-watch` dengan mode database read-only tanpa modifikasi angka.
+:::note[Catatan Uji Empiris]
+Laporan studi point-in-time ini menyajikan hasil evaluasi historis terverifikasi tanpa look-ahead bias.
 :::
 
-- **Tanggal Studi:** 2026-12-03  
-- **Cakupan Backtest:** `1990-01-01` s.d. `2026-12-02` (`n = 9.258` hari bursa AS, DB produksi read-only via `?mode=ro` & `PRAGMA query_only=ON`)  
-- **Mesin PIT:** `arkwatch/qa/ym1_pit_study.py` (memakai `AsOfMarketStore`, ALFRED *first-print*, serta *publication lag* resmi `PUBLICATION_LAG_DAYS`)  
-- **Status Akhir:** **`PASSED_IMPLEMENTED`** (`V3_CYCLICAL_PLUS_PARITY`, lulus 7/7 gerbang `RQ-04`, diterapkan ke `asset_impact.py` & `calibration_backtest.py`)
+- **Tanggal Studi:** 2026-12-03
+- **Cakupan Backtest:** `1990-01-01` s.d. `2026-12-02` (`n = 9.258` hari bursa AS)
+- **Status Akhir:** **`PASSED_IMPLEMENTED`** (`V3_CYCLICAL_PLUS_PARITY`, lulus 7/7 gerbang `RQ-04`, diterapkan ke model Matriks IMPACT & kerangka backtest PIT)
 
 ## 1. Audit Kedalaman Data (`YM1` & Proxy Industri/Value)
 | Seri / Tabel | Baris | Rentang Tanggal | Keterangan |
 |---|---:|---|---|
-| `YM1` (`instrument_prices`) | 6.220 | `2002-04-05 .. 2026-12-02` | Futures utama |
-| `US30` (`instrument_prices`) | 28.539 | `1950-01-02 .. 2026-12-02` | Proxy ekstensi pra-2002 |
-| `DIA` / `XLI` / `XLF` (`instrument_prices`) | 0 | `—` | Belum dikumpulkan |
-| `market_breadth` | 6.257 | `2026-09-21 .. 2026-12-03` | Baru ~2,5 bulan (fase overlap) |
-| `finra_short_volume` (`DIA`) | 31 tanggal | `2026-10-20 .. 2026-12-02` | Baru ~1,5 bulan (fase overlap) |
-| `CBOE:SKEW` | 9.282 | `1990-01-02 .. 2026-12-02` | Penuh sejak 1990 |
-| `FEDBOARD:FCIG_3YR` | 442 | `1990-01-31 .. 2026-10-30` | Penuh sejak 1990 |
-| `FRED:DGS10` / `FRED:DGS2` | 16.213 / 12.621 | `1962/1976 .. 2026-12-01` | Penuh sejak 1976 |
-| `FRED:DFII10` / `YAHOO:MOVE` | 5.982 / 5.948 | `2002/2003 .. 2026-12-02` | Penuh 2002+ |
+| `YM1` (histori harga instrumen) | 6.220 | `2002-04-05.. 2026-12-02` | Futures utama |
+| `US30` (histori harga instrumen) | 28.539 | `1950-01-02.. 2026-12-02` | Proxy ekstensi pra-2002 |
+| `DIA` / `XLI` / `XLF` (histori harga instrumen) | 0 | `—` | Belum dikumpulkan |
+| `market_breadth` | 6.257 | `2026-09-21.. 2026-12-03` | Baru ~2,5 bulan (fase overlap) |
+| `finra_short_volume` (`DIA`) | 31 tanggal | `2026-10-20.. 2026-12-02` | Baru ~1,5 bulan (fase overlap) |
+| `CBOE:SKEW` | 9.282 | `1990-01-02.. 2026-12-02` | Penuh sejak 1990 |
+| `FEDBOARD:FCIG_3YR` | 442 | `1990-01-31.. 2026-10-30` | Penuh sejak 1990 |
+| `FRED:DGS10` / `FRED:DGS2` | 16.213 / 12.621 | `1962/1976.. 2026-12-01` | Penuh sejak 1976 |
+| `FRED:DFII10` / `YAHOO:MOVE` | 5.982 / 5.948 | `2002/2003.. 2026-12-02` | Penuh 2002+ |
 
 ## 2. Penyebab Trade-Off `YM1` Pasca-`I-075` & Evaluasi Driver Tunggal (20d D0 PIT)
 Pada `I-075`, `YM1` dicabut dari bias *always-long* (`macro_regime`), tetapi belum diikutsertakan pada tiga driver inti indeks AS (`real_yield`, `move_vol`, `cboe_skew`), sehingga baseline `I-075` jatuh ke **20d D0 Sharpe `+0,2513`** (`D1 +0,2443`, `hac_p=0,1346`, `MaxDD 33,7%`, `FAIL`).
@@ -59,7 +58,7 @@ Syarat lulus `RQ-04`: `20d D0 Sharpe > +0,45`, `D1 > +0,45`, `hac_p < 0,05`, `IC
 | `V5_DROP_VIX_ADD_PARITY` | 5.655 | `+0,2174` | `+0,2157` | `+0,2122 / +0,2281` | `+0,0180` | `0,1602 / 0,4209` | `37,5%` | `34,0 / 27,3 / 38,7` | `+0,2080` | `+0,2399` | FAIL |
 
 ## 4. Keputusan Implementasi Produksi
-**`V3_CYCLICAL_PLUS_PARITY`** dipilih dan disinkronkan antara `arkwatch/publishers/asset_impact.py` dan `arkwatch/qa/calibration_backtest.py` untuk `YM1`:
+**`V3_CYCLICAL_PLUS_PARITY`** dipilih dan disinkronkan antara model Matriks IMPACT dan kerangka backtest PIT untuk `YM1`:
 - Menyamakan driver inti indeks AS yang terlewat di `I-075`: `real_yield` (`w=20`), `move_vol` (`w=12`), `cboe_skew` (`w=8`).
 - Menambahkan 3 driver siklikal/likuiditas tervalidasi: `fed_fcig` (`FEDBOARD:FCIG_3YR`, `w=14`), `copper_gold_ratio` (`HG1/XAUUSD`, `w=12`), dan driver baru **`yield_curve_2s10s_impulse`** (perubahan 20 hari `FRED:DGS10 − FRED:DGS2`, `±15 bp`, `w=12`).
 - Dibanding `V1_INDICES_PARITY`, kombinasi siklikal + paritas pada `V3` menaikkan `20d D0` (`+0,5792 → +0,6230`), melipatgandakan performa `Post-2015` (`+0,2087 → +0,3980`), menurunkan `MaxDD` (`38,6% → 31,6%`), serta memangkas signifikansi *non-overlapping* ke `p = 0,0006`.

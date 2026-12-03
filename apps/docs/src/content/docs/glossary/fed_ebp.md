@@ -5,7 +5,7 @@ sidebar:
   label: "fed_ebp"
 ---
 
-- **Glossary Key**: `fed_ebp`
+- **Term Key**: `fed_ebp`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
@@ -29,8 +29,8 @@ EBP surging above +0.50 pp is a high-conviction credit contraction and risk-off 
 
 ## References
 
-- Gilchrist & Zakrajšek (2012, American Economic Review 102(4) — Credit Spreads and Business Cycle Fluctuations)
-- Favara et al. (2016, Federal Reserve FEDS Notes — Recession Risk and the Excess Bond Premium)
+- Gilchrist & Zakrajšek (2012, American Economic Review 102(4): Credit Spreads and Business Cycle Fluctuations)
+- Favara et al. (2016, Federal Reserve FEDS Notes: Recession Risk and the Excess Bond Premium)
 
 ---
 

@@ -5,7 +5,7 @@ sidebar:
   label: "equity_breadth"
 ---
 
-- **Glossary Key**: `equity_breadth`
+- **Term Key**: `equity_breadth`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 

@@ -5,7 +5,7 @@ sidebar:
   label: "fed_communications"
 ---
 
-- **Kunci Glosarium**: `fed_communications`
+- **Kode Istilah**: `fed_communications`
 - **Domain**: `intel`
 - **Tahap Lapis**: `local`
 

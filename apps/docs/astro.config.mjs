@@ -12,6 +12,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "ΦARK RESEARCH",
+      favicon: "/brand/favicon.svg",
       defaultLocale: "root",
       locales: {
         root: {
@@ -24,6 +25,40 @@ export default defineConfig({
         },
       },
       head: [
+        {
+          tag: "link",
+          attrs: {
+            rel: "icon",
+            type: "image/svg+xml",
+            href: "/brand/favicon.svg?v=4",
+          },
+        },
+        {
+          tag: "link",
+          attrs: {
+            rel: "icon",
+            type: "image/png",
+            sizes: "32x32",
+            href: "/brand/favicon-32.png?v=4",
+          },
+        },
+        {
+          tag: "link",
+          attrs: {
+            rel: "icon",
+            type: "image/png",
+            sizes: "192x192",
+            href: "/brand/favicon-192.png?v=4",
+          },
+        },
+        {
+          tag: "link",
+          attrs: {
+            rel: "apple-touch-icon",
+            sizes: "180x180",
+            href: "/brand/apple-touch-icon.png?v=4",
+          },
+        },
         {
           tag: "link",
           attrs: {
@@ -49,6 +84,7 @@ export default defineConfig({
       ],
       customCss: ["./src/styles/custom.css"],
       components: {
+        SiteTitle: "./src/components/SiteTitle.astro",
         Footer: "./src/components/Footer.astro",
       },
       pagefind: true,
@@ -96,8 +132,8 @@ export default defineConfig({
             },
             {
               slug: "models/parameters",
-              label: "YAML Parameters & Provenance",
-              translations: { id: "Parameter YAML & Provenance" },
+              label: "Model Parameters & Provenance",
+              translations: { id: "Parameter Model & Provenance" },
             },
           ],
         },

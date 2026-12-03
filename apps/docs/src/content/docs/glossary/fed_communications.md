@@ -5,7 +5,7 @@ sidebar:
   label: "fed_communications"
 ---
 
-- **Glossary Key**: `fed_communications`
+- **Term Key**: `fed_communications`
 - **Domain**: `intel`
 - **Layer Stage**: `local`
 

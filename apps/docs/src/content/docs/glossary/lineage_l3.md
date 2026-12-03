@@ -1,11 +1,11 @@
 ---
-title: "Level L3 — Raw Official Observations & Vintage"
+title: "Level L3: Raw Official Observations & Vintage"
 description: "Exact raw numeric observations from official agencies (FRED, NY Fed, Chicago Fed, Treasury, BLS) with release timestamp and revision vintage."
 sidebar:
   label: "lineage_l3"
 ---
 
-- **Glossary Key**: `lineage_l3`
+- **Term Key**: `lineage_l3`
 - **Domain**: `audit`
 - **Layer Stage**: `raw`
 
@@ -16,7 +16,7 @@ Exact raw numeric observations from official agencies (FRED, NY Fed, Chicago Fed
 ## Formula & Specification
 
 ```text
-As-Of Point-in-Time Filter: release_ts ≤ as_of_date
+As-Of Point-in-Time Filter: release_date ≤ as_of_date
 ```
 
 ## Analytical Foundation
@@ -29,7 +29,7 @@ Verifies whether score shifts stem from fresh data surprises or retroactive revi
 
 ## References
 
-- Croushore & Stark (2001, Journal of Econometrics — Real-Time Data Set for Macroeconomists)
+- Croushore & Stark (2001, Journal of Econometrics: Real-Time Data Set for Macroeconomists)
 
 ---
 

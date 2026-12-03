@@ -1,13 +1,13 @@
 ---
 title: "Protokol Anti Look-Ahead (Strict PIT)"
-description: "Metodologi evaluasi point-in-time: vintage first-print ALFRED, PUBLICATION_LAG_DAYS, Newey-West HAC, block bootstrap, BH-FDR, dan uji D=0 vs D+1."
+description: "Metodologi evaluasi point-in-time: vintage first-print ALFRED, jeda publikasi resmi, Newey-West HAC, block bootstrap, BH-FDR, dan uji D=0 vs D+1."
 ---
 
-## Ringkasan Mesin & Cakupan PIT
+## Cakupan Evaluasi & Data PIT
 
 | Dimensi | Nilai Terverifikasi |
 |---|---|
-| Modul Mesin | `arkwatch/qa/calibration_backtest.py` (read-only) |
+| Mode Evaluasi | Point-in-Time Ketat (Tanpa Look-Ahead) |
 | Rentang Histori Panjang | `1973-01-01` .. `2026-12-01` (**13,535** hari bursa) |
 | Rentang Overlap Fase 1+2 | `2026-09-02` .. `2026-12-01` (**61** hari bursa) |
 | Observasi First-Print ALFRED | **52,835** |
@@ -23,10 +23,10 @@ $$
 ### Strict As-Of Point-in-Time (PIT) Join
 
 ```text
-release_ts ≤ t (52.835 first-print ALFRED) | ts + PUBLICATION_LAG_DAYS ≤ t (201.422 lag-modeled)
+official release timestamp ≤ t (52.835 first-print ALFRED) | ts + official publication lag schedule ≤ t (201.422 lag-modeled)
 ```
 
-Pada tanggal evaluasi t, mesin hanya membaca angka yang benar-benar sudah dipublikasikan pada atau sebelum tanggal t. Data revisi masa depan tidak pernah terlihat, dan harga historis dideduplikasi deterministik (D-026) tanpa baris price_quarantine.
+Pada tanggal evaluasi t, mesin hanya membaca angka yang benar-benar sudah dipublikasikan pada atau sebelum tanggal t. Data revisi masa depan tidak pernah terlihat, dan harga historis dideduplikasi deterministik (D-026) tanpa baris catatan anomali terkarantina.
 
 **Referensi:** Federal Reserve Bank of St. Louis ALFRED Vintages · D-005 · D-026
 
@@ -78,11 +78,11 @@ Korelasi peringkat non-parametrik mengukur daya prediksi monotonik, lalu koreksi
 
 Mengukur kontribusi bersih tiap driver hanya pada hari ketika driver tersebut aktif hadir, serta menguji ulang seluruh sinyal masuk 1 hari kerja setelah penutupan (D+1) untuk membuang ilusi eksekusi penutupan.
 
-**Referensi:** ark-watch I-074 & I-075 Calibration Protocol
+**Referensi:** ΦARK WATCH I-074 & I-075 Calibration Protocol
 
-## Tabel Jeda Publikasi Eksak (`PUBLICATION_LAG_DAYS`)
+## Jadwal Jeda Publikasi Resmi
 
-Disinkronkan langsung dari `arkwatch/qa/calibration_backtest.py`. Untuk seri tanpa vintage first-print ALFRED, mesin as-of menerapkan syarat ketat `ts + PUBLICATION_LAG_DAYS ≤ tanggal_evaluasi`.
+Untuk seri makro tanpa vintage first-print ALFRED, evaluasi point-in-time menerapkan syarat ketat `tanggal_observasi + jeda_publikasi <= tanggal_evaluasi` agar rilis masa depan tidak pernah bocor ke uji historis.
 
 | ID Seri | Jeda Publikasi |
 |---|---:|

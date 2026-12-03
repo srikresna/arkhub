@@ -1,17 +1,17 @@
 ---
 title: "Copper / Gold Ratio (HG1 / XAUUSD × 1000)"
-description: "Ratio of industrial Copper (HG1) to safe-haven Gold (XAUUSD) — a real-time global cyclical-vs-defensive barometer historically tracking US 10Y Treasury yields."
+description: "Ratio of industrial Copper (HG1) to safe-haven Gold (XAUUSD): a real-time global cyclical-vs-defensive barometer historically tracking US 10Y Treasury yields."
 sidebar:
   label: "copper_gold_ratio"
 ---
 
-- **Glossary Key**: `copper_gold_ratio`
+- **Term Key**: `copper_gold_ratio`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
 ## Definition
 
-Ratio of industrial Copper (HG1) to safe-haven Gold (XAUUSD) — a real-time global cyclical-vs-defensive barometer historically tracking US 10Y Treasury yields.
+Ratio of industrial Copper (HG1) to safe-haven Gold (XAUUSD): a real-time global cyclical-vs-defensive barometer historically tracking US 10Y Treasury yields.
 
 ## Formula & Specification
 

@@ -80,12 +80,17 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
               {isId ? navGroup.labelId : navGroup.labelEn}
             </span>
             <CaretRight size={12} className="hidden shrink-0 text-[var(--ink-muted)] sm:inline" />
-            <h1 className="truncate font-semibold text-foreground">
+            <h1
+              className={cn(
+                "truncate font-semibold text-foreground",
+                page === "asset_deepdive" && "hidden sm:block"
+              )}
+            >
               {isId ? navItem.labelId : navItem.labelEn}
             </h1>
             {page === "asset_deepdive" && (
               <>
-                <CaretRight size={12} className="shrink-0 text-[var(--ink-muted)]" />
+                <CaretRight size={12} className="hidden shrink-0 text-[var(--ink-muted)] sm:inline" />
                 <span className="font-mono-num shrink-0 rounded-[4px] border border-border bg-secondary px-1.5 py-0.5 text-xs font-semibold text-[var(--accent-phi)]">
                   {activeSymbol}
                 </span>
@@ -122,7 +127,7 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
               )}
             />
             <span className="font-mono-num text-[var(--ink-secondary)]">
-              {sseConnected ? "Fresh" : "Poll"}
+              {sseConnected ? "Live" : isId ? "Berkala" : "Scheduled"}
             </span>
             <span className="font-mono-num hidden text-[10px] text-[var(--ink-muted)] sm:inline">
               · {timezone} · {formatAgeShort(lastSyncUtc)}
@@ -137,7 +142,7 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
           >
             <a href={buildWikiUrl(navItem.wikiSlug)} target="_blank" rel="noreferrer">
               <span>Wiki</span>
-              <ArrowSquareOut size={12} />
+              <ArrowSquareOut size={12} aria-hidden="true" />
             </a>
           </Button>
 
@@ -190,7 +195,7 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
               <Separator />
               <div className="flex items-center justify-between text-[11px]">
                 <a
-                  href={buildWikiUrl()}
+                  href={buildWikiUrl("/")}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-[var(--accent-phi)] hover:underline"

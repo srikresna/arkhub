@@ -5,7 +5,7 @@ sidebar:
   label: "soma_agency_ops"
 ---
 
-- **Kunci Glosarium**: `soma_agency_ops`
+- **Kode Istilah**: `soma_agency_ops`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 

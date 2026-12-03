@@ -1,6 +1,6 @@
 ---
-title: "Matriks 14 Aset IMPACT & Changelog Kalibrasi"
-description: "Persamaan skor konteks IMPACT lintas kelas aset, matriks 14 instrumen, layer risiko RQ-02/RQ-03, katalog driver, dan changelog kalibrasi I-075."
+title: "Matriks 14 Aset IMPACT & Riwayat Kalibrasi"
+description: "Persamaan skor konteks IMPACT lintas kelas aset, matriks 14 instrumen, layer risiko RQ-02/RQ-03, katalog driver, dan ringkasan kalibrasi I-075."
 ---
 
 ## Persamaan Skor Konteks IMPACT
@@ -86,16 +86,16 @@ $$
 | `cme_options_pcr` | CME Options Front-Month Put/Call OI Ratio | `SYMMETRIC` | `CONFIRMED_EDGE` | PCR ≥ 1,35 → −1; ≤ 0,65 → +1. Bobot INDICES dinaikkan 10 → 14 pada I-075. |
 | `pboc_gold_flow` | PBoC Sovereign Gold Reserves (SAFE) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: ΔMoM > +0,5 ton → +1; < −0,5 ton → −1. |
 | `cnn_fg` | CNN Fear & Greed Index (Contrarian) | `SYMMETRIC` | `CONFIRMED_EDGE` | ES1/NQ1: ≤ 22 (Extreme Fear) → +1; ≥ 78 (Extreme Greed) → −1. Bobot dinaikkan 8 → 12 pada I-075. |
-| `earnings_event_risk` | Mega-Cap Earnings Heavy Week | `VOL_ALERT` | `ASYMMETRIC_GUARD` | ES1/NQ1: muncul saat ≥ 15% bobot indeks merilis laporan keuangan dalam jendela −6/+14 hari (imp=0, w=8 — peringatan risiko gap terjadwal). |
+| `earnings_event_risk` | Mega-Cap Earnings Heavy Week | `VOL_ALERT` | `ASYMMETRIC_GUARD` | ES1/NQ1: muncul saat ≥ 15% bobot indeks merilis laporan keuangan dalam jendela −6/+14 hari (imp=0, w=8: peringatan risiko gap terjadwal). |
 | `cot_pos` | CFTC COT Positioning Z-Score (156w) | `SYMMETRIC` | `CONDITIONAL_EDGE` | z ≥ +1,8 (crowded long) → −1; z ≤ −1,5 (washed out) atau +0,4 ≤ z < +1,8 → +1; lainnya → 0. |
 | `cme_flow` | CME Futures Open Interest Flow (4-Quadrant) | `SYMMETRIC` | `CONFIRMED_EDGE` | NEW_LONGS atau LONG_LIQUIDATION → +1; NEW_SHORTS atau SHORT_COVERING → −1. |
 | `etf_flow` | Spot ETF 5D Net Flow (BTC, ETH, GOLD, SILVER) | `SYMMETRIC` | `CONDITIONAL_EDGE` | BTC/ETH: akumulasi 5 hari > +$25M → +1, < −$25M → −1. GOLD/SILVER: ACCUMULATION → +1, DISTRIBUTION → −1. |
 | `finra_short` | FINRA Dark-Pool Daily Short Volume Ratio | `SYMMETRIC` | `CONDITIONAL_EDGE` | SPY/QQQ/DIA: rasio short teragregasi lintas venue ≥ 58% → −1; ≤ 44% → +1. |
 | `news_sentiment` | AI News Sentiment Radar (Half-Life Decay) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Radar skor ≥ +0,20 atau BULLISH → +1; ≤ −0,20 atau BEARISH → −1. |
 
-## Changelog Kalibrasi (I-075 · 2026-12-02)
+## Ringkasan Kalibrasi (I-075 · 2026-12-02)
 
-Kalibrasi empiris pertama pada bobot & aturan IMPACT berdasarkan backtest PIT anti look-ahead 1973–2026 (I-074). Kompas Utama v2 (pillars.py) tetap tidak diubah.
+Kalibrasi empiris pertama pada bobot & aturan IMPACT berdasarkan backtest PIT anti look-ahead 1973–2026 (I-074). Kompas Utama v2 (model Kompas 6-Pilar) tetap tetap menggunakan spesifikasi baseline terkalibrasi.
 
 | Aksi | Driver | Cakupan | Sebelum | Sesudah | Rasional Empiris |
 |---|---|---|---|---|---|

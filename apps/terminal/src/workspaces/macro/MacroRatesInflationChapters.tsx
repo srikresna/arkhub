@@ -291,8 +291,8 @@ export function MacroPolicyRatesChapter({
             asOfUtc={asOfUtc}
             beginnerSummary={
               isId
-                ? "Menampilkan seluruh tenor yang tersedia di database (EFFR, 1.5M, 3M*, 2Y, 7Y, 10Y, 20Y, 30Y). Klik baris tenor mana saja di bawah grafik untuk audit seri mentah L1→L4."
-                : "Displays every maturity stored in the database (EFFR, 1.5M, 3M*, 2Y, 7Y, 10Y, 20Y, 30Y). Click any tenor below to audit L1→L4 provenance."
+                ? "Menampilkan seluruh tenor yang tersedia (EFFR, 1.5M, 3M*, 2Y, 7Y, 10Y, 20Y, 30Y). Klik baris tenor mana saja di bawah grafik untuk audit sumber data."
+                : "Displays every available maturity (EFFR, 1.5M, 3M*, 2Y, 7Y, 10Y, 20Y, 30Y). Click any tenor below to audit source provenance."
             }
           >
             {nominalCurve.length > 0 ? (
@@ -360,8 +360,8 @@ export function MacroPolicyRatesChapter({
             glossaryKey="pillar_b"
             beginnerSummary={
               isId
-                ? "Menampilkan TIPS 5Y & 10Y, Breakeven 5Y/10Y/5Y5Y, serta spread 10Y−3M, 2s10s, 2s30s, dan 10s30s. Klik kartu di bawah grafik untuk melihat histori & sumber L1→L4."
-                : "Exposes 5Y/10Y TIPS real yields, 5Y/10Y/5Y5Y breakevens, and 10Y−3M, 2s10s, 2s30s, 10s30s spreads. Click any tile for L1→L4 provenance."
+                ? "Menampilkan TIPS 5Y & 10Y, Breakeven 5Y/10Y/5Y5Y, serta spread 10Y−3M, 2s10s, 2s30s, dan 10s30s. Klik kartu di bawah grafik untuk melihat histori dan sumber data."
+                : "Exposes 5Y/10Y TIPS real yields, 5Y/10Y/5Y5Y breakevens, and 10Y−3M, 2s10s, 2s30s, 10s30s spreads. Click any tile for source provenance."
             }
           >
             {realAndSpreads.length > 0 ? (
@@ -432,8 +432,8 @@ export function MacroPolicyRatesChapter({
             glossaryKey="acm_term_premium"
             beginnerSummary={
               isId
-                ? "Term Premium adalah premi ekstra yang diminta investor untuk memegang obligasi jangka panjang (terkait defisit fiskal & ketidakpastian inflasi). Klik tenor di bawah untuk audit L1→L4."
-                : "Extra compensation investors demand to hold longer-dated Treasuries; click any maturity below for L1→L4 provenance."
+                ? "Term Premium adalah premi ekstra yang diminta investor untuk memegang obligasi jangka panjang (terkait defisit fiskal dan ketidakpastian inflasi). Klik tenor di bawah untuk audit sumber data."
+                : "Extra compensation investors demand to hold longer-dated Treasuries; click any maturity below for source provenance."
             }
           >
             {acmCurve.length > 0 ? (
@@ -495,7 +495,7 @@ export function MacroPolicyRatesChapter({
             glossaryKey="r_star"
             beginnerSummary={
               isId
-                ? "Jika suku bunga riil berada jauh di atas R-Star (bunga netral), kebijakan The Fed bersifat restriktif. Semua kartu dapat diklik untuk audit seri mentah L1→L4."
+                ? "Jika suku bunga riil berada jauh di atas R-Star (bunga netral), kebijakan The Fed bersifat restriktif. Semua kartu dapat diklik untuk audit sumber data."
                 : "Compares policy stance against natural neutral R-Star and decomposes market breakevens into expected inflation, model real rates, and IRP."
             }
           >
@@ -861,7 +861,7 @@ export function MacroInflationGrowthChapter({
               </div>
             ) : (
               <div className="hairline-subtle flex h-64 items-center justify-center text-xs text-[var(--ink-muted)]">
-                {isId ? "Memuat seri histori inflasi dari PostgreSQL..." : "Loading inflation series history..."}
+                {isId ? "Memuat histori seri inflasi..." : "Loading inflation series history..."}
               </div>
             )}
           </FunnelPanel>

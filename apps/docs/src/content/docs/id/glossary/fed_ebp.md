@@ -5,7 +5,7 @@ sidebar:
   label: "fed_ebp"
 ---
 
-- **Kunci Glosarium**: `fed_ebp`
+- **Kode Istilah**: `fed_ebp`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
@@ -29,8 +29,8 @@ EBP naik cepat menembus +0.50 pp adalah alarm keras kontraksi kredit & risk-off 
 
 ## Referensi
 
-- Gilchrist & Zakrajšek (2012, American Economic Review 102(4) — Credit Spreads and Business Cycle Fluctuations)
-- Favara et al. (2016, Federal Reserve FEDS Notes — Recession Risk and the Excess Bond Premium)
+- Gilchrist & Zakrajšek (2012, American Economic Review 102(4): Credit Spreads and Business Cycle Fluctuations)
+- Favara et al. (2016, Federal Reserve FEDS Notes: Recession Risk and the Excess Bond Premium)
 
 ---
 

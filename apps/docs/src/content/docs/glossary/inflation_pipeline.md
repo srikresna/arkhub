@@ -5,7 +5,7 @@ sidebar:
   label: "inflation_pipeline"
 ---
 
-- **Glossary Key**: `inflation_pipeline`
+- **Term Key**: `inflation_pipeline`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
@@ -29,7 +29,7 @@ Elevated Sticky and Median CPI keep the Fed restrictive even when volatile Flexi
 
 ## References
 
-- Bryan & Meyer (2010, Federal Reserve Bank of Atlanta — Are Some Prices in the CPI More Forward Looking than Others?)
+- Bryan & Meyer (2010, Federal Reserve Bank of Atlanta: Are Some Prices in the CPI More Forward Looking than Others?)
 - Cleveland Fed Median CPI Methodology
 
 ---

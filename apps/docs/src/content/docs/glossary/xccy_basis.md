@@ -5,7 +5,7 @@ sidebar:
   label: "xccy_basis"
 ---
 
-- **Glossary Key**: `xccy_basis`
+- **Term Key**: `xccy_basis`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
@@ -29,8 +29,8 @@ EUR/USD basis below −20 bp signals global dollar scarcity: bullish DXY, bearis
 
 ## References
 
-- Du, Tepper & Verdelhan (2018, Journal of Finance — Deviations from Covered Interest Rate Parity)
-- BIS Quarterly Review — FX Swaps and Cross-Currency Basis
+- Du, Tepper & Verdelhan (2018, Journal of Finance: Deviations from Covered Interest Rate Parity)
+- BIS Quarterly Review: FX Swaps and Cross-Currency Basis
 
 ---
 

@@ -5,7 +5,7 @@ sidebar:
   label: "cmdi_distress"
 ---
 
-- **Kunci Glosarium**: `cmdi_distress`
+- **Kode Istilah**: `cmdi_distress`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 

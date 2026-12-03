@@ -1,13 +1,13 @@
 ---
 title: "Anti Look-Ahead Protocol (Strict PIT)"
-description: "Point-in-time evaluation methodology: ALFRED first-print vintages, PUBLICATION_LAG_DAYS, Newey-West HAC, block bootstrap, BH-FDR, and D=0 vs D+1 lag checks."
+description: "Point-in-time evaluation methodology: ALFRED first-print vintages, official publication lags, Newey-West HAC, block bootstrap, BH-FDR, and D=0 vs D+1 checks."
 ---
 
-## Engine & Coverage Summary
+## Evaluation Scope & PIT Coverage
 
 | Dimension | Verified Value |
 |---|---|
-| Engine Module | `arkwatch/qa/calibration_backtest.py` (read-only) |
+| Evaluation Mode | Strict Point-in-Time (Zero Look-Ahead) |
 | Long History Span | `1973-01-01` .. `2026-12-01` (**13,535** business days) |
 | Phase 1+2 Overlap Span | `2026-09-02` .. `2026-12-01` (**61** business days) |
 | ALFRED First-Print Observations | **52,835** |
@@ -23,10 +23,10 @@ $$
 ### Strict As-Of Point-in-Time (PIT) Join
 
 ```text
-release_ts ≤ t (52.835 first-print ALFRED) | ts + PUBLICATION_LAG_DAYS ≤ t (201.422 lag-modeled)
+official release timestamp ≤ t (52.835 first-print ALFRED) | ts + official publication lag schedule ≤ t (201.422 lag-modeled)
 ```
 
-On evaluation date t, only prints actually published on or before t are visible. Future revisions never leak, and historical prices are deterministically deduplicated (D-026) excluding price_quarantine.
+On evaluation date t, only prints actually published on or before t are visible. Future revisions never leak, and historical prices are deterministically deduplicated (D-026) excluding quarantined anomaly records.
 
 **Reference:** Federal Reserve Bank of St. Louis ALFRED Vintages · D-005 · D-026
 
@@ -78,11 +78,11 @@ Non-parametric rank correlation measures monotonic predictive power, while BH-FD
 
 Measures each driver's marginal Sharpe contribution strictly on active presence days, and reruns every strategy entering 1 trading day later (D+1) to rule out close-execution illusions.
 
-**Reference:** ark-watch I-074 & I-075 Calibration Protocol
+**Reference:** ΦARK WATCH I-074 & I-075 Calibration Protocol
 
-## Exact Publication Lag Table (`PUBLICATION_LAG_DAYS`)
+## Official Publication Lag Schedule
 
-Synced directly from `arkwatch/qa/calibration_backtest.py`. For series without ALFRED first-print vintages, the as-of engine enforces `ts + PUBLICATION_LAG_DAYS ≤ evaluation_date`.
+For macro series without ALFRED first-print vintages, the point-in-time evaluation enforces `observation_date + publication_lag <= evaluation_date` so future releases never leak into historical tests.
 
 | Series ID | Enforced Lag |
 |---|---:|

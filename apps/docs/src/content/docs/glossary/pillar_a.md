@@ -1,11 +1,11 @@
 ---
-title: "Pillar A — Monetary Policy & Curve Stance (20%)"
+title: "Pillar A: Monetary Policy & Curve Stance (20%)"
 description: "Measures how restrictive real Fed policy is relative to the natural rate (r*), market-implied 2Y policy repricing shocks, and the 10Y−3M banking curve slope."
 sidebar:
   label: "pillar_a"
 ---
 
-- **Glossary Key**: `pillar_a`
+- **Term Key**: `pillar_a`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 

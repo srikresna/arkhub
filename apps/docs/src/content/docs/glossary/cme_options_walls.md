@@ -5,7 +5,7 @@ sidebar:
   label: "cme_options_walls"
 ---
 
-- **Glossary Key**: `cme_options_walls`
+- **Term Key**: `cme_options_walls`
 - **Domain**: `futures_flow`
 - **Layer Stage**: `local`
 
@@ -30,7 +30,7 @@ Call Walls act as natural hedging resistance and Put Walls as support cushions; 
 ## References
 
 - CME Group Options Settlements & Clearing OI Framework
-- Ni, Pearson & Poteshman (2005, JFE — Stock Price Clustering on Option Expiration Dates)
+- Ni, Pearson & Poteshman (2005, JFE: Stock Price Clustering on Option Expiration Dates)
 
 ---
 

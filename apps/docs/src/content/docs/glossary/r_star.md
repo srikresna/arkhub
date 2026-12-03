@@ -1,17 +1,17 @@
 ---
 title: "Neutral Real Rate (r* · NY Fed LW & HLW)"
-description: "Estimated natural real short-term interest rate (r*) consistent with the US economy operating at full potential and stable 2% inflation—neither stimulating nor restraining activity."
+description: "Estimated natural real short-term interest rate (r*) consistent with the US economy operating at full potential and stable 2% inflation, neither stimulating nor restraining activity."
 sidebar:
   label: "r_star"
 ---
 
-- **Glossary Key**: `r_star`
+- **Term Key**: `r_star`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
 ## Definition
 
-Estimated natural real short-term interest rate (r*) consistent with the US economy operating at full potential and stable 2% inflation—neither stimulating nor restraining activity.
+Estimated natural real short-term interest rate (r*) consistent with the US economy operating at full potential and stable 2% inflation, neither stimulating nor restraining activity.
 
 ## Formula & Specification
 

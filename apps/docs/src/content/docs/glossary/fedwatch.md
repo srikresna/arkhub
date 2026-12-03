@@ -1,11 +1,11 @@
 ---
-title: "CME FedWatch — FOMC Rate Probabilities"
+title: "CME FedWatch: FOMC Rate Probabilities"
 description: "Market-implied probabilities (%) of FOMC cuts (Ease), holds (Hold), or hikes (Hike) at upcoming policy meetings."
 sidebar:
   label: "fedwatch"
 ---
 
-- **Glossary Key**: `fedwatch`
+- **Term Key**: `fedwatch`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 

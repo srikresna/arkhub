@@ -5,7 +5,7 @@ sidebar:
   label: "bank_credit_sloos"
 ---
 
-- **Kunci Glosarium**: `bank_credit_sloos`
+- **Kode Istilah**: `bank_credit_sloos`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
@@ -29,7 +29,7 @@ SLOOS > +20% (pengetatan keras) disertai perlambatan H.8 YoY menekan saham sikli
 
 ## Referensi
 
-- Lown & Morgan (2006, Journal of Money, Credit and Banking — The Credit Cycle and the Business Cycle)
+- Lown & Morgan (2006, Journal of Money, Credit and Banking: The Credit Cycle and the Business Cycle)
 - Federal Reserve H.8 Assets and Liabilities of Commercial Banks
 
 ---

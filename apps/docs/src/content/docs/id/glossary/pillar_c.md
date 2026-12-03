@@ -1,11 +1,11 @@
 ---
-title: "Pilar C — Underlying Inflation Persistence (15%)"
+title: "Pilar C: Underlying Inflation Persistence (15%)"
 description: "Mengukur deviasi inflasi inti persisten terhadap mandat 2% The Fed menggunakan 3 ukuran institusional (Core PCE, NY Fed MCT, Dallas Trimmed Mean PCE) ditambah overlay konfirmasi CPI Neville–Harvey."
 sidebar:
   label: "pillar_c"
 ---
 
-- **Kunci Glosarium**: `pillar_c`
+- **Kode Istilah**: `pillar_c`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 

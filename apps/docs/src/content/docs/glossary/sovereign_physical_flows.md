@@ -5,7 +5,7 @@ sidebar:
   label: "sovereign_physical_flows"
 ---
 
-- **Glossary Key**: `sovereign_physical_flows`
+- **Term Key**: `sovereign_physical_flows`
 - **Domain**: `etf_flows`
 - **Layer Stage**: `local`
 

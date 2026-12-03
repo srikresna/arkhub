@@ -5,7 +5,7 @@ sidebar:
   label: "fisher_identity"
 ---
 
-- **Kunci Glosarium**: `fisher_identity`
+- **Kode Istilah**: `fisher_identity`
 - **Domain**: `macro`
 - **Tahap Lapis**: `main`
 
@@ -30,7 +30,7 @@ Kenaikan DGS10 yang didominasi DFII10 (real yield naik) bersifat negatif keras u
 ## Referensi
 
 - Irving Fisher (1930, The Theory of Interest)
-- D'Amico, Kim & Wei (2018, JFQA — Tips from TIPS: Inflation Risk & Liquidity Premia)
+- D'Amico, Kim & Wei (2018, JFQA: Tips from TIPS: Inflation Risk & Liquidity Premia)
 
 ---
 

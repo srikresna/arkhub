@@ -1,11 +1,11 @@
 ---
-title: "Level L1 — Sinyal & Skor Jadi"
+title: "Level L1: Sinyal & Skor Jadi"
 description: "Skor Z akhir dan status diskrit (mis. RESTRICTIVE, FALLING, CALM, ACCELERATING) yang dihitung mesin quant dari komposit komponen di level L2."
 sidebar:
   label: "lineage_l1"
 ---
 
-- **Kunci Glosarium**: `lineage_l1`
+- **Kode Istilah**: `lineage_l1`
 - **Domain**: `audit`
 - **Tahap Lapis**: `main`
 

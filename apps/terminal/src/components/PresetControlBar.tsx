@@ -12,10 +12,19 @@ import { Button } from "@/components/ui/button"
 
 interface PresetControlBarProps {
   readonly compact?: boolean
+  readonly isComputing?: boolean
+  readonly isError?: boolean
+  readonly onRetry?: () => void
   readonly className?: string
 }
 
-export function PresetControlBar({ compact = false, className }: PresetControlBarProps) {
+export function PresetControlBar({
+  compact = false,
+  isComputing = false,
+  isError = false,
+  onRetry,
+  className
+}: PresetControlBarProps) {
   const { locale, calcParams, selectPreset, setCustomLabOpen, resetParamsToPit } = useTerminal()
   const isId = locale === "id"
   const modified = isModifiedFromDefault(calcParams)
@@ -23,82 +32,126 @@ export function PresetControlBar({ compact = false, className }: PresetControlBa
   const activeMeta = WATCH_PRESETS[calcParams.presetId]
 
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-2 rounded-[6px] border bg-card px-3 py-2",
-        modified ? "border-[var(--semantic-warn)]/45" : "border-border",
-        className
-      )}
-    >
-      <div className="flex flex-wrap items-center gap-1.5">
-        {!compact && (
-          <span className="font-mono-num mr-1 text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-            Preset
-          </span>
+    <div className={cn("space-y-2", className)}>
+      <div
+        className={cn(
+          "relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-[6px] border bg-card px-3 py-2 transition-colors duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
+          isError
+            ? "border-[var(--semantic-loss)]/55"
+            : modified
+              ? "border-[var(--semantic-warn)]/45"
+              : "border-border"
         )}
-        {WATCH_PRESET_ORDER.map((pid) => {
-          const meta = WATCH_PRESETS[pid]
-          const active = calcParams.presetId === pid
-          return (
-            <button
-              key={pid}
-              type="button"
-              onClick={() => selectPreset(pid)}
-              className={cn(
-                "font-mono-num inline-flex h-7 cursor-pointer items-center gap-1 rounded-[4px] border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors",
-                active
-                  ? pid === "swing_20d_default" && !modified
-                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
-                    : "border-[var(--semantic-warn)]/60 bg-[var(--semantic-warn-soft)] font-semibold text-[var(--semantic-warn)]"
-                  : "border-border bg-secondary/50 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"
-              )}
-            >
-              {pid === "custom" && <SlidersHorizontal size={12} />}
-              <span>{meta.shortLabel}</span>
-            </button>
-          )
-        })}
+      >
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={isId ? "Preset Model" : "Model Presets"}>
+          {!compact && (
+            <span className="font-mono-num mr-1 text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+              Preset
+            </span>
+          )}
+          {WATCH_PRESET_ORDER.map((pid) => {
+            const meta = WATCH_PRESETS[pid]
+            const active = calcParams.presetId === pid
+            return (
+              <button
+                key={pid}
+                type="button"
+                aria-pressed={active}
+                onClick={() => selectPreset(pid)}
+                className={cn(
+                  "font-mono-num inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-[4px] border px-2.5 text-[11px] font-medium whitespace-nowrap transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.98] sm:min-h-7",
+                  active
+                    ? pid === "swing_20d_default" && !modified
+                      ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                      : "border-[var(--semantic-warn)]/60 bg-[var(--semantic-warn-soft)] font-semibold text-[var(--semantic-warn)]"
+                    : "border-border bg-secondary/50 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"
+                )}
+              >
+                {pid === "custom" && <SlidersHorizontal size={12} aria-hidden="true" />}
+                <span>{meta.shortLabel}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {isComputing && (
+            <Badge variant="phi" className="gap-1.5">
+              <span className="size-1.5 rounded-full bg-[var(--accent-phi)] animate-pulse" aria-hidden="true" />
+              <span>{isId ? "Menghitung..." : "Computing..."}</span>
+            </Badge>
+          )}
+
+          {!modified ? (
+            <Badge variant="profit" className="gap-1">
+              <CheckCircle size={11} weight="fill" aria-hidden="true" />
+              <span>Calibrated Default · PIT</span>
+            </Badge>
+          ) : (
+            <>
+              <Badge variant="warn" className="gap-1">
+                <WarningCircle size={11} weight="fill" aria-hidden="true" />
+                <span>
+                  {calcParams.presetId === "custom"
+                    ? `Custom Simulation · Modified (${modCount})`
+                    : isId
+                      ? activeMeta.badgeId
+                      : activeMeta.badgeEn}
+                </span>
+              </Badge>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => setCustomLabOpen(true)}
+                className="gap-1"
+              >
+                <SlidersHorizontal size={11} aria-hidden="true" />
+                <span>{isId ? "Atur" : "Tune"}</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={resetParamsToPit}
+                className="gap-1 text-[var(--ink-secondary)] hover:text-foreground"
+              >
+                <ArrowCounterClockwise size={11} aria-hidden="true" />
+                <span>Reset PIT</span>
+              </Button>
+            </>
+          )}
+        </div>
+
+        {isComputing && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-[var(--accent-phi-soft)]"
+          >
+            <div className="ark-compute-sweep h-full w-1/3 bg-[var(--accent-phi)]" />
+          </div>
+        )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {!modified ? (
-          <Badge variant="profit" className="gap-1">
-            <CheckCircle size={11} weight="fill" />
-            <span>Calibrated Default · PIT</span>
-          </Badge>
-        ) : (
-          <>
-            <Badge variant="warn" className="gap-1">
-              <WarningCircle size={11} weight="fill" />
-              <span>
-                {calcParams.presetId === "custom"
-                  ? `Custom Simulation · Modified (${modCount})`
-                  : isId
-                    ? activeMeta.badgeId
-                    : activeMeta.badgeEn}
-              </span>
-            </Badge>
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={() => setCustomLabOpen(true)}
-              className="gap-1"
-            >
-              <SlidersHorizontal size={11} />
-              <span>{isId ? "Atur" : "Tune"}</span>
+      {isError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--semantic-loss)]/45 bg-[var(--semantic-loss-soft)]/50 px-3 py-2 text-xs text-[var(--semantic-loss)]"
+        >
+          <div className="flex items-center gap-2">
+            <WarningCircle size={14} weight="fill" aria-hidden="true" className="shrink-0" />
+            <span>
+              {isId
+                ? "Perhitungan simulasi tidak dapat diperbarui saat ini. Angka yang tampil masih merujuk pada baseline PIT sebelumnya."
+                : "Simulation recalculation could not complete right now. Displayed readings remain on the prior PIT baseline."}
+            </span>
+          </div>
+          {onRetry && (
+            <Button variant="outline" size="xs" onClick={onRetry} className="shrink-0 gap-1">
+              <ArrowCounterClockwise size={11} aria-hidden="true" />
+              <span>{isId ? "Coba Lagi" : "Retry"}</span>
             </Button>
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={resetParamsToPit}
-              className="gap-1 text-[var(--ink-secondary)] hover:text-foreground"
-            >
-              <ArrowCounterClockwise size={11} />
-              <span>{isId ? "Reset PIT" : "Reset PIT"}</span>
-            </Button>
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

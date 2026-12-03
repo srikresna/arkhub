@@ -5,7 +5,7 @@ sidebar:
   label: "fisher_identity"
 ---
 
-- **Glossary Key**: `fisher_identity`
+- **Term Key**: `fisher_identity`
 - **Domain**: `macro`
 - **Layer Stage**: `main`
 
@@ -30,7 +30,7 @@ A DGS10 rise driven by DFII10 (real yield) is a sharp headwind for Gold, Nasdaq,
 ## References
 
 - Irving Fisher (1930, The Theory of Interest)
-- D'Amico, Kim & Wei (2018, JFQA — Tips from TIPS: Inflation Risk & Liquidity Premia)
+- D'Amico, Kim & Wei (2018, JFQA: Tips from TIPS: Inflation Risk & Liquidity Premia)
 
 ---
 

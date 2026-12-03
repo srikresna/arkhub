@@ -5,7 +5,7 @@ sidebar:
   label: "economic_surprise"
 ---
 
-- **Glossary Key**: `economic_surprise`
+- **Term Key**: `economic_surprise`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
@@ -29,7 +29,7 @@ Strong positive ESI (> +0.40σ) lifts 2Y yields, USD, and cyclicals; negative ES
 
 ## References
 
-- Scotti (2016, Journal of Monetary Economics — Surprise and Uncertainty Indexes)
+- Scotti (2016, Journal of Monetary Economics: Surprise and Uncertainty Indexes)
 
 ---
 

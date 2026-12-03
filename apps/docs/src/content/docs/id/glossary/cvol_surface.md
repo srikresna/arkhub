@@ -5,7 +5,7 @@ sidebar:
   label: "cvol_surface"
 ---
 
-- **Kunci Glosarium**: `cvol_surface`
+- **Kode Istilah**: `cvol_surface`
 - **Domain**: `futures_flow`
 - **Tahap Lapis**: `local`
 

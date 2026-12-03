@@ -108,7 +108,7 @@ export function AuditWorkspace() {
             <NumberTicker value={okStreams} decimalPlaces={0} /> / {syncStates.length}
           </div>
           <div className="text-[11px] text-[var(--ink-secondary)]">
-            ark-watch → PostgreSQL (EOD CQRS)
+            {isId ? "Aliran Data Makro & Pasar (EOD)" : "Macro & Market Data Feeds (EOD)"}
           </div>
         </Card>
 
@@ -157,7 +157,7 @@ export function AuditWorkspace() {
         <Card className="p-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-              {isId ? "Heartbeat Daemon Kolektor" : "Collector Daemon Heartbeat"}
+              {isId ? "Status Pembaruan Data" : "Data Update Status"}
             </div>
             <Badge variant={heartbeatBadgeVariant}>{heartbeatLabel}</Badge>
           </div>
@@ -189,8 +189,8 @@ export function AuditWorkspace() {
                 ? `Job sukses hari ini: ${systemStatus.jobs_succeeded_today}`
                 : `Jobs succeeded today: ${systemStatus.jobs_succeeded_today}`
               : isId
-                ? "Menunggu status daemon ark-watch"
-                : "Awaiting ark-watch daemon status"}
+                ? "Menunggu status pembaruan data"
+                : "Awaiting data update status"}
           </div>
         </Card>
       </div>
@@ -214,7 +214,13 @@ export function AuditWorkspace() {
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={isHeartbeatStale ? "loss" : "warn"}>
-                  {isHeartbeatStale ? "DAEMON HEARTBEAT STALE" : "DAEMON HEARTBEAT MISSING"}
+                  {isHeartbeatStale
+                    ? isId
+                      ? "PEMBARUAN TERTUNDA"
+                      : "UPDATE DELAYED"
+                    : isId
+                      ? "STATUS BELUM TERSEDIA"
+                      : "STATUS UNAVAILABLE"}
                 </Badge>
                 {systemStatus?.built_at_utc && (
                   <span className="font-mono-num text-[11px] text-[var(--ink-secondary)]">
@@ -226,11 +232,11 @@ export function AuditWorkspace() {
               <p className="leading-snug text-foreground">
                 {isHeartbeatStale
                   ? isId
-                    ? `Heartbeat daemon ark-watch sudah basi (${heartbeatAgeLabel} lalu). Proses kolektor terjadwal berhenti atau macet — tabel domain di bawah berisiko tidak mendapat pembaruan otomatis.`
-                    : `ark-watch daemon heartbeat is stale (${heartbeatAgeLabel} ago). The scheduled collector is stopped or stalled—domain tables below may stop refreshing automatically.`
+                    ? `Pembaruan data terjadwal tertunda (${heartbeatAgeLabel} lalu). Domain di bawah berisiko belum menerima angka terbaru secara otomatis.`
+                    : `Scheduled data updates are delayed (${heartbeatAgeLabel} ago). Domain tables below may not have received the latest figures automatically.`
                   : isId
-                    ? "Berkas daemon_heartbeat tidak ditemukan pada host kolektor. Verifikasi apakah layanan daemon ark-watch sedang aktif."
-                    : "daemon_heartbeat file was not found on the collector host. Verify whether the ark-watch daemon service is running."}
+                    ? "Status pembaruan terjadwal belum tersedia. Periksa kembali jadwal pembaruan data pasar."
+                    : "Scheduled update status is not yet available. Check again after the next market data cycle."}
               </p>
             </div>
           </div>
@@ -259,8 +265,8 @@ export function AuditWorkspace() {
           glossaryKey="lineage_l4"
           beginnerSummary={
             isId
-              ? "Memeriksa tanggal observasi terbaru di setiap tabel database (Makro Harian/Mingguan/Bulanan/Kuartalan, Harga EOD, COT CFTC, CME Futures & Options, FedWatch, FINRA, ETF, Derivatif Kripto, SEC Form 4, SOMA/Fiskal, dan News Intel) terhadap batas SLA alaminya."
-              : "Audits the exact latest observation date in every database domain against its natural release SLA."
+              ? "Memeriksa tanggal observasi terbaru di setiap domain data (Makro Harian/Mingguan/Bulanan/Kuartalan, Harga EOD, COT CFTC, CME Futures & Options, FedWatch, FINRA, ETF, Derivatif Kripto, SEC Form 4, SOMA/Fiskal, dan News Intel) terhadap batas jadwal rilis alaminya."
+              : "Audits the exact latest observation date in every analytical data domain against its natural release schedule."
           }
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-border bg-secondary/70 px-3 py-2 text-xs">
@@ -334,12 +340,12 @@ export function AuditWorkspace() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <FunnelPanel
-            title={isId ? "Kesehatan Pipeline CQRS (ark-watch → PostgreSQL)" : "CQRS Pipeline Health"}
+            title={isId ? "Status Jalur Pembaruan Data" : "Data Feed Update Status"}
             stage="AUDIT"
             beginnerSummary={
               isId
-                ? "Memantau kesegaran setiap jalur data dari server pengumpul ark-watch ke database terminal agar tidak ada angka basi yang terlewat."
-                : "Monitors freshness and upsert status of every data stream from ark-watch into PostgreSQL."
+                ? "Memantau kesegaran setiap kelompok data pasar dan makro agar tidak ada angka tertunda yang terlewat."
+                : "Monitors freshness and update status across every macro and market data group."
             }
           >
             <div className="space-y-2 text-xs">

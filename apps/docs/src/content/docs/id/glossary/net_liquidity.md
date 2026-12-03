@@ -5,7 +5,7 @@ sidebar:
   label: "net_liquidity"
 ---
 
-- **Kunci Glosarium**: `net_liquidity`
+- **Kode Istilah**: `net_liquidity`
 - **Domain**: `macro`
 - **Tahap Lapis**: `main`
 

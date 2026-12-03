@@ -5,7 +5,7 @@ sidebar:
   label: "earnings_heavy_week"
 ---
 
-- **Kunci Glosarium**: `earnings_heavy_week`
+- **Kode Istilah**: `earnings_heavy_week`
 - **Domain**: `intel`
 - **Tahap Lapis**: `local`
 

@@ -5,7 +5,7 @@ sidebar:
   label: "money_market_plumbing"
 ---
 
-- **Kunci Glosarium**: `money_market_plumbing`
+- **Kode Istilah**: `money_market_plumbing`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 

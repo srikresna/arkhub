@@ -80,8 +80,8 @@ export function CustomLabDrawer() {
         <div className="space-y-5 p-5 text-xs">
           <div className="rounded-[6px] border border-border bg-secondary/45 p-3 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
             {isId
-              ? "Perubahan di panel ini dihitung langsung di browser tanpa mengubah data baku server. Nilai baseline terkalibrasi (Swing 20D · PIT) tetap ditampilkan sebagai pembanding."
-              : "Adjustments recompute live in the browser without mutating canonical server snapshots. The PIT calibrated baseline (Swing 20D) remains visible as a ghost reference."}
+              ? "Perubahan di panel ini menghitung ulang model komposit secara dinamis terhadap histori penuh tanpa mengubah baseline terkalibrasi (Swing 20D · PIT) yang tetap tampil sebagai pembanding."
+              : "Adjustments dynamically recalculate the composite model against full multi-year history while keeping the calibrated PIT baseline (Swing 20D) intact as a reference."}
           </div>
 
           <div className="space-y-2">
@@ -309,8 +309,8 @@ export function CustomLabDrawer() {
               </div>
               <p className="text-[11px] leading-snug text-[var(--ink-secondary)]">
                 {isId
-                  ? "Mematikan gerbang risiko hanya untuk simulasi sensitivitas — status override akan ditandai jelas pada kartu aset."
-                  : "Disabling risk gates is for sensitivity simulation only — an override warning will be shown on affected assets."}
+                  ? "Mematikan gerbang risiko hanya untuk simulasi sensitivitas; status override akan ditandai jelas pada kartu aset."
+                  : "Disabling risk gates is for sensitivity simulation only; an override warning will be shown on affected assets."}
               </p>
             </div>
             <Switch

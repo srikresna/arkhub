@@ -1,11 +1,11 @@
 ---
-title: "Pilar E — Net Liquidity & Reserve Impulse (15%)"
+title: "Pilar E: Net Liquidity & Reserve Impulse (15%)"
 description: "Mengukur aliran likuiditas dolar riil 13-mingguan dari Fed Net Liquidity (WALCL − TGA − ON RRP) bersama perubahan cadangan bank di The Fed (WRESBAL)."
 sidebar:
   label: "pillar_e"
 ---
 
-- **Kunci Glosarium**: `pillar_e`
+- **Kode Istilah**: `pillar_e`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
@@ -30,7 +30,7 @@ Impuls positif Net Liquidity & Reserves adalah bahan bakar utama BTCUSD, ETHUSD,
 ## Referensi
 
 - Lopez-Salido & Vissing-Jorgensen (2023/2025, Federal Reserve Board / NBER, SSRN 4371999)
-- Vissing-Jorgensen (2025, FRBSF — Fluctuations in the Treasury General Account)
+- Vissing-Jorgensen (2025, FRBSF: Fluctuations in the Treasury General Account)
 
 ---
 

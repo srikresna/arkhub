@@ -1,13 +1,13 @@
 ---
 title: "Tier 0–2 Source Hierarchy & Release Lags"
-description: "Primary official Tier-0 sources, Tier-1 paid validation providers, Tier-2 degradable feeds, append-only substrate rules, and enforced publication lags."
+description: "Primary official Tier-0 agencies, Tier-1 cross-validation providers, Tier-2 secondary market feeds, historical retention rules, and publication lags."
 ---
 
 ## Tier-0 · Official Central Banks, Regulators & Statistical Agencies
 
 Primary ground truth for all macro prints, sovereign yield curves, central bank balance sheets, fiscal auctions, COT positioning, Reg SHO short volume, and insider filings.
 
-| Provider | Datasets Harvested |
+| Provider | Datasets Covered |
 |---|---|
 | **Federal Reserve Board (federalreserve.gov)** | EBP, GZ Spread, FCI-G 1Y/3Y, FOMC SEP/Minutes/PressConf, Beige Book, SLOOS, SCOOS, FSR |
 | **Federal Reserve Bank of New York (newyorkfed.org)** | SOMA CUSIP/Agency, Desk Ops, Primary Dealers, SOFR/EFFR, ACM Term Premia, HLW/LW r*, MCT, GSCPI, HHDC, SCE, Empire Mfg |
@@ -19,26 +19,26 @@ Primary ground truth for all macro prints, sovereign yield curves, central bank 
 
 Used for cross-validation, redundant failover, and structured endpoints unavailable from free official APIs (economic/earnings calendars, weekly CMDI, curated EOD prices).
 
-| Provider | Datasets Harvested |
+| Provider | Datasets Covered |
 |---|---|
 | **EODHD** | Corporate Market Distress Index (CMDI 2005+), Funding Stress Spreads, Baltic Dry Index, EOD Metals/FX/Crypto Prices |
 | **Financial Modeling Prep (FMP)** | Economic & Earnings Calendars, COT Cross-Validation, Recession Probabilities (Chauvet–Piger), EOD Equity/Index Prices |
 
-## Tier-2 · Gray-Zone & Secondary (Strictly Degradable — Never Sole Headline Basis)
+## Tier-2 · Gray-Zone & Secondary (Strictly Degradable: Never Sole Headline Basis)
 
 Subject to bot protection or markup drift; pipelines must degrade gracefully and these feeds must never be the sole basis of any brief or verdict.
 
-| Provider | Datasets Harvested |
+| Provider | Datasets Covered |
 |---|---|
 | **CME Group & QuikStrike (Impersonating Client)** | Futures Settlements, VOI Totals, Per-Strike Options PCR/MaxPain, CVOL 20-Product Surface, FedWatch Cross-Check |
 | **Farside Investors, CNN Fear & Greed, Yahoo Finance, LBMA/LME** | Spot BTC/ETH ETF Flows, Retail Contrarian Sentiment, MOVE Bond Vol & EOD Price Fallback, London Vault & LME Monthly Copper Stocks |
 
-## Storage Policy: Append-Only Substrate vs Payload Retention
+## Historical Data Governance Policy
 
-- **Permanent Append-Only Analytical Substrate**: `raw_observations`, `instrument_prices`, `events`, `computed_signals`, and `news_intelligence` are never pruned by retention.
-- **High-Churn Payload Tables**: `gdelt_*` (isolated in `data/gdelt.db`, 1-day retention), raw `market_news_payloads`, `fetch_log`, and crypto trade/orderbook payloads rotate on per-table windows with optional Parquet cold archiving (`ARKWATCH_COLD_STORE=1`).
+- **Permanent Historical Analytical Records**: Official macro observations, end-of-day instrument prices, scheduled economic releases, derived regime scores, and curated asset intelligence are preserved permanently in append-only fashion so every historical reading remains reproducible.
+- **High-Frequency Raw Feed Rotation**: High-churn intraday orderbook snapshots, global event firehoses, and raw news envelopes rotate on short retention windows once distilled into structured indicators.
 
-## Enforced Publication Lags (`PUBLICATION_LAG_DAYS`)
+## Official Publication Lag Schedule
 
 | Series ID | Lag |
 |---|---:|

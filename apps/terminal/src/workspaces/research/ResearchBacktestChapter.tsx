@@ -121,8 +121,8 @@ export function ResearchBacktestChapter({ calibration }: ResearchBacktestChapter
         asOfUtc={calibration.built_at_utc}
         beginnerSummary={
           isId
-            ? "Seluruh klaim performa di ΦARK WATCH diuji pada database produksi dalam mode read-only dengan strict point-in-time (as-of join) agar angka revisi masa depan tidak pernah bocor ke keputusan masa lalu."
-            : "Every performance claim in ΦARK WATCH is verified on the read-only production database using strict point-in-time as-of joins so future revisions never leak into historical decisions."
+            ? "Seluruh klaim performa di ΦARK WATCH diuji pada arsip historis terverifikasi dengan strict point-in-time (as-of join) agar angka revisi masa depan tidak pernah bocor ke keputusan masa lalu."
+            : "Every performance claim in ΦARK WATCH is verified on the historical data archive using strict point-in-time as-of joins so future revisions never leak into historical decisions."
         }
         headerRight={
           <div className="flex flex-wrap items-center gap-1.5">
@@ -234,8 +234,8 @@ export function ResearchBacktestChapter({ calibration }: ResearchBacktestChapter
       <FunnelPanel
         title={
           isId
-            ? `Komparator 14 Aset IMPACT — Sebelum vs Sesudah Kalibrasi (${calibration.calibration_issue ?? "I-075"} · Horizon ${horizon === 5 ? "5d" : "20d"})`
-            : `14-Asset IMPACT Comparator — Before vs After Calibration (${calibration.calibration_issue ?? "I-075"} · ${horizon === 5 ? "5d" : "20d"} Horizon)`
+            ? `Komparator 14 Aset IMPACT: Sebelum vs Sesudah Kalibrasi (${calibration.calibration_issue ?? "I-075"} · Horizon ${horizon === 5 ? "5d" : "20d"})`
+            : `14-Asset IMPACT Comparator: Before vs After Calibration (${calibration.calibration_issue ?? "I-075"} · ${horizon === 5 ? "5d" : "20d"} Horizon)`
         }
         stage="MAIN"
         beginnerSummary={

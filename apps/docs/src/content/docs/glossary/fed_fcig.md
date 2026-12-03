@@ -5,7 +5,7 @@ sidebar:
   label: "fed_fcig"
 ---
 
-- **Glossary Key**: `fed_fcig`
+- **Term Key**: `fed_fcig`
 - **Domain**: `macro`
 - **Layer Stage**: `local`
 
@@ -29,7 +29,7 @@ Positive FCI-G readings represent measurable GDP growth drags; negative readings
 
 ## References
 
-- Ajello, Cavallo, Favara, Peterman, Schindler & Sinha (2023, Federal Reserve FEDS Notes — A New Index to Measure U.S. Financial Conditions)
+- Ajello, Cavallo, Favara, Peterman, Schindler & Sinha (2023, Federal Reserve FEDS Notes: A New Index to Measure U.S. Financial Conditions)
 
 ---
 

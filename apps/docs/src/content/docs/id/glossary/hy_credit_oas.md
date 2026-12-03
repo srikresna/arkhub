@@ -5,7 +5,7 @@ sidebar:
   label: "hy_credit_oas"
 ---
 
-- **Kunci Glosarium**: `hy_credit_oas`
+- **Kode Istilah**: `hy_credit_oas`
 - **Domain**: `macro`
 - **Tahap Lapis**: `raw`
 
@@ -30,7 +30,7 @@ Spread sempit (< 3.5%) mencerminkan selera risiko korporasi sehat; pelebaran cep
 ## Referensi
 
 - ICE BofA US High Yield Index OAS Methodology (FRED:BAMLH0A0HYM2)
-- Gilchrist & Zakrajšek (2012, American Economic Review — Credit Spreads and Business Cycle Fluctuations)
+- Gilchrist & Zakrajšek (2012, American Economic Review: Credit Spreads and Business Cycle Fluctuations)
 
 ---
 

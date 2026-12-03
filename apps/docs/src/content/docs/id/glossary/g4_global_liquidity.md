@@ -5,7 +5,7 @@ sidebar:
   label: "g4_global_liquidity"
 ---
 
-- **Kunci Glosarium**: `g4_global_liquidity`
+- **Kode Istilah**: `g4_global_liquidity`
 - **Domain**: `macro`
 - **Tahap Lapis**: `local`
 
