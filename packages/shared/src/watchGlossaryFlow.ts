@@ -303,5 +303,111 @@ export const WATCH_GLOSSARY_FLOW: Readonly<Record<string, WatchGlossaryEntry>> =
     references: ["Federal Reserve Board Beige Book, SLOOS, SCOOS, FSR & FOMC Minutes", "Hansen & McMahon (2016, Journal of International Economics)"],
     marketImpactId: "Pergeseran nada ke arah hawkish/tightening mendorong yield 2Y & DXY naik; pelunakan nada Beige Book/Minutes membuka ruang reli obligasi, emas, dan indeks.",
     marketImpactEn: "Hawkish tone shifts lift 2Y yields and DXY; softer Beige Book and Minutes tone supports bonds, gold, and equities."
+  },
+  sector_rotation_pe: {
+    key: "sector_rotation_pe",
+    stage: "local",
+    domain: "finra",
+    titleId: "Rotasi 11 Sektor GICS, Siklikal vs Defensif & Equity Risk Premium",
+    titleEn: "11-Sector GICS Rotation, Cyclical vs Defensive Spread & Equity Risk Premium",
+    plainId: "Memantau kinerja 1D/5D/20D dan valuasi rasio P/E lintas 11 sektor GICS AS, spread kinerja 20 hari sektor siklikal melawan defensif (beserta z-score), selisih valuasi Tech vs Value, dan Equity Risk Premium S&P 500 terhadap yield riil 10Y TIPS.",
+    plainEn: "Tracks 1D/5D/20D performance and P/E multiples across all 11 US GICS sectors, the 20-day cyclical-versus-defensive return spread and z-score, Tech-versus-Value P/E spread, and S&P 500 Equity Risk Premium over 10Y TIPS real yields.",
+    formula: "Cyc_Def_20d = Mean(Cyclicals_20d) − Mean(Defensives_20d) · SPX_ERP = (100 / SPX_PE) − DFII10",
+    foundationId: "Rotasi internal antar-sektor GICS sering berbalik sebelum indeks utama S&P 500 berubah tren karena alokasi modal institusional berpindah lebih awal dari sektor siklikal (Industrials, Financials, Consumer Discretionary, Energy, Materials) ke defensif (Utilities, Consumer Staples, Health Care). Membandingkan earnings yield S&P 500 terhadap yield riil 10Y TIPS (DFII10) mengukur kompensasi risiko riil memegang ekuitas di atas obligasi negara bebas risiko.",
+    foundationEn: "Internal GICS sector rotation frequently turns ahead of headline index levels as institutional portfolios shift between cyclicals (Industrials, Financials, Discretionary, Energy, Materials) and defensives (Utilities, Staples, Health Care). Comparing S&P 500 earnings yield against 10Y TIPS real yields (DFII10) measures real equity risk compensation over risk-free duration.",
+    references: [
+      "S&P Dow Jones Indices Global Industry Classification Standard (GICS)",
+      "Damodaran (2024, NYU Stern: Equity Risk Premiums Determinants and Estimation)"
+    ],
+    marketImpactId: "Z-score Siklikal vs Defensif positif kuat mengonfirmasi ekspansi risk-on pada ES1/YM1/HG1; ERP sempit disertai rotasi defensif memperingatkan kerapuhan valuasi indeks growth.",
+    marketImpactEn: "Strong positive Cyclical-vs-Defensive z-scores confirm risk-on expansion across ES1/YM1/HG1; compressed ERP alongside defensive leadership warns of growth-multiple vulnerability."
+  },
+  corporate_macro_cycle: {
+    key: "corporate_macro_cycle",
+    stage: "local",
+    domain: "insider",
+    titleId: "Siklus Makro Korporasi (Altman-Z, Revisi EPS, Buyback, AI CapEx & NLP Transkrip)",
+    titleEn: "Corporate Macro Cycle (Altman-Z, EPS Revisions, Buybacks, AI CapEx & Transcript NLP)",
+    plainId: "Agregat bottom-up kesehatan neraca dan siklus laba korporasi S&P 500: persentase emiten non-keuangan di zona stres Altman Z-Score, difusi revisi EPS analis, arus buyback TTM, belanja modal AI hyperscaler, eksposur pendapatan Tiongkok, dan sentimen NLP transkrip earnings.",
+    plainEn: "Bottom-up aggregate of S&P 500 corporate balance-sheet health and earnings momentum: non-financial Altman Z-Score distress share, analyst EPS revision diffusion, trailing buyback volume, hyperscaler AI CapEx, Greater China revenue exposure, and bellwether earnings-call transcript NLP tone.",
+    formula: "EPS_Diffusion = (Up − Down) / Total × 100% · Distress_% = Count(AltmanZ < 1.81) / NonFin_Sample × 100%",
+    foundationId: "Data makro top-down pemerintah terbit dengan jeda 1–3 bulan, sementara laporan keuangan korporasi dan revisi EPS merekam kondisi margin, permintaan kredit, dan belanja modal secara langsung dari neraca emiten. Altman Z-Score (Altman, 1968) mengukur kerapuhan solvabilitas non-keuangan, difusi revisi EPS menangkap infleksi siklus laba lebih cepat dari laba aktual, dan analisis tema transkrip (tarif, margin, AI CapEx, resesi) mengekstrak tekanan biaya di tingkat manajemen.",
+    foundationEn: "Top-down macro releases lag by 1–3 months, whereas corporate filings and EPS revisions capture margins, solvency, and capital expenditure directly from issuer balance sheets. Altman Z-Score (Altman, 1968) screens non-financial solvency stress, EPS revision diffusion leads earnings-cycle inflections, and transcript theme tracking quantifies management commentary on tariffs, margins, and CapEx.",
+    references: [
+      "Altman (1968, Journal of Finance: Financial Ratios, Discriminant Analysis and the Prediction of Corporate Bankruptcy)",
+      "Loughran & McDonald (2011, Journal of Finance: Textual Analysis in Financial Disclosures)"
+    ],
+    marketImpactId: "Difusi revisi EPS positif dengan buyback dan AI CapEx kuat menopang tren bullish ES1/NQ1; kenaikan distress Altman-Z atau lonjakan sebutan resesi/tarif menekan saham siklikal dan kredit korporasi.",
+    marketImpactEn: "Positive EPS revision diffusion paired with strong buybacks and AI CapEx sustains ES1/NQ1 uptrends; rising Altman-Z distress or surging recession/tariff mentions weigh on cyclicals and credit."
+  },
+  ofac_shadow_fleet: {
+    key: "ofac_shadow_fleet",
+    stage: "local",
+    domain: "etf_flows",
+    titleId: "Armada Bayangan Terkena Sanksi OFAC (Tanker & Tonase Kotor)",
+    titleEn: "OFAC Sanctioned Shadow Fleet (Tanker Count & Gross Tonnage)",
+    plainId: "Pelacakan resmi kapal dan kapal tanker yang masuk daftar sanksi SDN Departemen Keuangan AS (OFAC), mencakup jumlah total kapal, jumlah tanker, total tonase kotor (juta GT), perubahan 4 pekan, serta rincian program sanksi dan bendera registrasi.",
+    plainEn: "Official tracking of vessels and crude/product tankers designated on the US Treasury OFAC SDN sanctions list, measuring total sanctioned vessels, tanker counts, gross tonnage (million GT), 4-week additions, and breakdowns by sanctions program and flag state.",
+    formula: "ΔVessels_4w = Total_Vessels_t − Total_Vessels_{t−28d} · Tanker_GT_M = Σ(GrossTonnage_Tankers) / 10^6",
+    foundationId: "Penambahan sanksi OFAC terhadap armada tanker pengangkut minyak mentah (program Iran, Rusia, Venezuela) mengurangi pasokan tonase kapal legal secara langsung, memperpanjang rute pelayaran, serta menaikkan tarif angkutan dan premi risiko pasokan energi fisik di pasar minyak mentah global.",
+    foundationEn: "OFAC SDN designations targeting crude and product tankers (Iran, Russia, Venezuela programs) remove compliant shipping capacity from global trade, lengthen voyage distances, raise freight rates, and widen physical energy supply risk premia.",
+    references: [
+      "US Department of the Treasury Office of Foreign Assets Control (OFAC) SDN Vessel Designations"
+    ],
+    marketImpactId: "Lonjakan tajam jumlah tanker dan tonase kotor (Δ4w tinggi) mengetatkan logistik pasokan minyak mentah fisik dan mendukung premi risiko bullish pada CL1 dan BZ1.",
+    marketImpactEn: "Sharp 4-week jumps in sanctioned tankers and gross tonnage tighten physical oil shipping logistics and support bullish supply-risk premia in CL1 and BZ1."
+  },
+  f13_etf_crowding: {
+    key: "f13_etf_crowding",
+    stage: "local",
+    domain: "etf_flows",
+    titleId: "Kepadatan Kepemilikan Institusional & Opsi 13F ETF (Put/Call Ratio)",
+    titleEn: "SEC Form 13F ETF Institutional Crowding & Put/Call Value Ratio",
+    plainId: "Mengukur rasio nilai posisi Put terhadap Call (Put/Call Value Ratio) dan persentase kepemilikan institusional pada ETF indeks, obligasi, dan komoditas utama (SPY, QQQ, IWM, TLT, HYG, GLD, SLV, IBIT) dari pelaporan wajib kuartalan SEC Form 13F.",
+    plainEn: "Tracks institutional Put-to-Call dollar value ratios, aggregate institutional ownership percentages, and holder counts across major equity, rates, credit, and commodity ETFs from quarterly SEC Form 13F filings.",
+    formula: "PCR_13F = Total_Put_Value_USD / Total_Call_Value_USD · Inst_Own_% = Inst_Shares / Shares_Outstanding × 100%",
+    foundationId: "Manajer investasi institusional dengan dana kelolaan di atas $100 juta wajib melaporkan kepemilikan saham, ETF, serta opsi Call dan Put secara kuartalan melalui SEC Form 13F. Rasio nilai Put/Call yang ekstrem tinggi mencerminkan proteksi lindung nilai institusional yang padat, sementara rasio sangat rendah menandakan konsensus bullish tanpa proteksi.",
+    foundationEn: "Institutional investment managers overseeing above $100M must report long equity, ETF, and listed Call/Put positions quarterly on SEC Form 13F. Extreme Put/Call dollar ratios highlight crowded institutional hedging, whereas depressed ratios signal unhedged directional consensus.",
+    references: [
+      "US Securities and Exchange Commission (SEC) Form 13F Institutional Investment Manager Holdings"
+    ],
+    marketImpactId: "Kepadatan Put ekstrem pada SPY/QQQ/HYG sering menandai perlindungan downside yang sudah jenuh; kepemilikan institusional yang meningkat pada GLD/IBIT mengonfirmasi adopsi struktural jangka menengah.",
+    marketImpactEn: "Extreme Put crowding on SPY/QQQ/HYG flags heavy existing downside hedging; rising institutional ownership across GLD and IBIT confirms structural medium-term adoption."
+  },
+  etf_concentration_flows: {
+    key: "etf_concentration_flows",
+    stage: "local",
+    domain: "etf_flows",
+    titleId: "Pelacak Arus 30 ETF Lintas Aset, Konsentrasi Top-10 & Kalibrasi Bayangan SLV",
+    titleEn: "Cross-Asset 30-ETF Flow Tracker, Top-10 Concentration & SLV Shadow Calibration",
+    plainId: "Memantau dana kelolaan (AUM), NAB, arus kas harian dan 5-harian pada 30 ETF makro utama lintas kelas aset, bobot konsentrasi 10 saham terbesar pada SPY dan QQQ, serta status kalibrasi bayangan 14 hari seri SLV.",
+    plainEn: "Monitors AUM, NAV, daily and 5-day creation/redemption flows across 30 major cross-asset ETFs, Top-10 constituent weight concentration in SPY and QQQ, and the 14-day SLV shadow calibration benchmark.",
+    formula: "Flow_1d_USD ≈ ΔShares_Outstanding × NAV · Top10_Share = Σ_{i=1..10} Weight_i(%)",
+    foundationId: "Perubahan jumlah unit beredar (shares outstanding) dikalikan NAV mengukur arus masuk atau keluar pasar primer secara objektif lintas ekuitas, obligasi Treasury, kredit, komoditas, dan kripto. Bobot Top-10 SPY/QQQ mengukur risiko konsentrasi indeks pada segelintir emiten mega-cap, sedangkan kalibrasi bayangan 14 hari SLV memverifikasi deviasi arus terhadap sumber trust fisik sebelum aktivasi penuh.",
+    foundationEn: "Primary-market share creation and redemption multiplied by NAV quantifies institutional capital allocation across equities, Treasuries, credit, commodities, and crypto. Tracking SPY/QQQ Top-10 weights measures mega-cap index concentration risk, while the 14-day SLV shadow window validates flow divergence against physical trust benchmarks before full promotion.",
+    references: [
+      "ICI & SEC ETF Primary-Market Creation/Redemption Reporting Standards",
+      "S&P 500 & Nasdaq-100 Index Concentration Analytics"
+    ],
+    marketImpactId: "Arus masuk 5-harian yang luas ke ETF ekuitas, kredit, dan logam menopang tren risk-on; konsentrasi Top-10 yang sangat tinggi memperbesar sensitivitas ES1/NQ1 terhadap kejutan laba emiten mega-cap.",
+    marketImpactEn: "Broad 5-day inflows across equity, credit, and metals ETFs reinforce risk-on momentum; elevated Top-10 concentration amplifies ES1/NQ1 sensitivity to mega-cap earnings shocks."
+  },
+  ndx100_breadth: {
+    key: "ndx100_breadth",
+    stage: "local",
+    domain: "finra",
+    titleId: "Breadth Ekuitas Diperluas (S&P 500 vs Nasdaq-100 · >50/200 DMA · 52W H/L)",
+    titleEn: "Extended Equity Breadth (S&P 500 vs Nasdaq-100 · >50/200 DMA · 52W H/L)",
+    plainId: "Membandingkan partisipasi internal S&P 500 terhadap Nasdaq-100 secara langsung: persentase konstituen di atas rata-rata bergerak 50-hari dan 200-hari, rasio tertinggi/terendah 52 pekan (52W Highs/Lows), porsi kapitalisasi Top-10, serta agregat bursa AS (NYSE + Nasdaq).",
+    plainEn: "Compares internal market participation between S&P 500 and Nasdaq-100: percentage of constituents above 50-day and 200-day moving averages, 52-week highs/lows, Top-10 market-cap share, and consolidated US exchange breadth.",
+    formula: "Spread_SPX_NDX = %Above200DMA(SP500) − %Above200DMA(NDX100) · Net_HL = New_52W_Highs − New_52W_Lows",
+    foundationId: "Partisipasi breadth multi-horizon (>50 DMA untuk momentum taktis, >200 DMA untuk rezim struktural, dan 52W High/Low untuk ekspansi atau distribusi tren) membedakan reli pasar yang sehat dari reli sempit yang hanya ditopang beberapa saham teknologi berkapitalisasi super besar.",
+    foundationEn: "Multi-horizon participation (>50 DMA for tactical momentum, >200 DMA for structural regime health, and 52-week Highs/Lows for trend expansion) distinguishes broad bull markets from fragile mega-cap-only advances.",
+    references: [
+      "Zweig (1986) Winning on Wall Street: Market Breadth & Participation Indicators",
+      "Nasdaq-100 & S&P 500 Constituent Market Breadth Analytics"
+    ],
+    marketImpactId: "Persentase >200 DMA di atas 60% dan 52W Highs dominan mendukung kelanjutan tren ES1/NQ1; divergensi negatif antara NDX100 dan breadth S&P 500 menandakan rotasi sektor atau risiko koreksi jangka pendek.",
+    marketImpactEn: "Readings above 60% over the 200 DMA with positive net 52W highs sustain ES1/NQ1 trends; negative divergence between NDX100 leadership and broad S&P 500 breadth signals rotation or short-term pullback risk."
   }
 }

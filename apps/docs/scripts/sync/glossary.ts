@@ -76,8 +76,11 @@ function getWatchPageForGlossary(entry: WatchGlossaryEntry): string {
   }
   if (entry.key === "net_liquidity" || entry.key === "g4_global_liquidity") return "liq_global"
   if (entry.key === "soma_agency_ops") return "liq_fiscal"
-  if (entry.key === "daily_policy_pulse" || entry.key === "jk_daily_shock" || entry.key === "fedwatch" || entry.key === "fed_communications") {
+  if (entry.key === "daily_policy_pulse" || entry.key === "jk_daily_shock" || entry.key === "fedwatch" || entry.key === "fed_communications" || entry.key === "global_sovereign_yields" || entry.key === "btp_bund_spread") {
     return "macro_rates"
+  }
+  if (entry.key === "hqm_credit_curve" || entry.key === "cftc_cds_aggregates") {
+    return "risk_credit"
   }
   if (entry.key === "yield_curve" || entry.key === "curve_slope" || entry.key === "curve_factors" || entry.key === "acm_term_premium") {
     return "macro_curve"

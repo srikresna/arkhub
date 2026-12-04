@@ -17,6 +17,7 @@ import { useTerminal } from "@/context/TerminalContext"
 import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTooltip"
+import { FmpEtfTrackerCard, type FmpEtfTrackerPayload } from "./FlowI092Panels"
 import type { DomainSectionProps } from "./types"
 
 export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSectionProps) {
@@ -39,6 +40,7 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
       readonly issuer: string
       readonly flow_30d_musd: number
     }[]
+    readonly fmp_etf_tracker?: FmpEtfTrackerPayload | null
   } | null
 
   const dailySeries = useMemo(() => {
@@ -121,7 +123,8 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
   }, [dailySeries, isCryptoEtf])
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <div className="lg:col-span-7">
         <FunnelPanel
           title={isId ? `Chart 1 · Arus Harian & Kumulatif ETF (${assetMetric.toUpperCase()})` : `Chart 1 · Daily & Cumulative ETF Flows (${assetMetric.toUpperCase()})`}
@@ -259,6 +262,13 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
           )}
         </FunnelPanel>
       </div>
+      </div>
+
+      <FmpEtfTrackerCard
+        isId={isId}
+        tracker={etfSummary?.fmp_etf_tracker}
+        asOfUtc={asOfUtc}
+      />
     </div>
   )
 }

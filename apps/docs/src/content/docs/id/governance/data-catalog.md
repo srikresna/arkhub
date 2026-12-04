@@ -3,7 +3,7 @@ title: "Hierarki Sumber Tier 0–2 & Jeda Publikasi"
 description: "Sumber resmi primer Tier-0, penyedia validasi silang Tier-1, sumber sekunder Tier-2, kebijakan penyimpanan historis, dan jeda publikasi."
 ---
 
-ΦARK WATCH memantau **268+ seri makroekonomi, likuiditas, positioning, dan lintas aset aktif** yang diatur dalam hierarki sumber resmi Tier 0–2 secara ketat. [Telusuri seluruh 268+ seri live pada Katalog Data ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)
+ΦARK WATCH memantau **301+ seri makroekonomi, likuiditas, positioning, siklus korporasi, dan lintas aset aktif** yang diatur dalam hierarki sumber resmi Tier 0–2 secara ketat. [Telusuri seluruh 301+ seri live pada Katalog Data ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)
 
 ## Tier-0 · Resmi Bank Sentral, Regulator & Lembaga Statistik
 
@@ -17,6 +17,7 @@ Sumber kebenaran primer untuk seluruh angka makro, kurva obligasi, neraca bank s
 | **ECB, Bank of England (IADB/GLC), BoJ/MOF Japan, BIS** | €STR, ECB 2Y DE Yield, BoE Policy & 2Y UK Gilt Curve, JGB 2Y (1974+), BoJ Policy, BIS Credit-to-GDP Gap |
 | **US Treasury FiscalData, CFTC Socrata, FINRA, SEC EDGAR, SAFE (PBoC)** | TGA Daily, Treasury Auctions (1979+), COT 13 Contracts, Reg SHO Dark-Pool Short Volume, Form 4 Insiders, Official China Gold Reserves |
 | **Office of Financial Research (OFR · US Treasury)** | Short-Term Funding Monitor: Cleared Bilateral DVP Repo Rate & Volume (OFR:REPO_DVP_RATE, OFR:REPO_DVP_VOL) |
+| **US Treasury OFAC & CFTC Swaps Report** | Daftar Kapal & Tonase Tanker Armada Bayangan Sanksi OFAC SDN, Agregat Notional Bruto/Bersih CDS Korporasi CFTC (HY & IG) |
 
 ## Tier-1 · Provider Berbayar (Cross-Validation, Failover & sumber data Unik)
 
@@ -24,8 +25,8 @@ Digunakan untuk validasi silang harga/yield, failover redundan, dan sumber data 
 
 | Penyedia | Cakupan Dataset |
 |---|---|
-| **EODHD** | Corporate Market Distress Index (CMDI 2005+), Funding Stress Spreads, Baltic Dry Index, EOD Metals/FX/Crypto Prices |
-| **Financial Modeling Prep (FMP)** | Economic & Earnings Calendars, COT Cross-Validation, Recession Probabilities (Chauvet–Piger), EOD Equity/Index Prices |
+| **EODHD** | Corporate Market Distress Index (CMDI 2005+), Yield Sovereign G10 2Y/10Y, Kurva Korporasi HQM US Treasury (1984+), Harga Properti Riil BIS YoY, Funding Stress Spreads, Baltic Dry Index, Harga EOD Logam/FX/Kripto, Telemetri Kuota Harian |
+| **Financial Modeling Prep (FMP)** | Kalender Ekonomi & Earnings, Retail Money Funds & Bunga Kartu Kredit Bank AS, PDB Riil & Potensial, Rotasi 11 Sektor GICS & P/E, Altman-Z / Buyback / AI CapEx / Revisi EPS / Eksposur Tiongkok, NLP Transkrip Earnings, Breadth SPX & NDX100 Diperluas, SEC Form 13F ETF Crowding, Pelacak Arus 30 ETF & Konsentrasi SPY/QQQ, Jam Bursa |
 
 ## Tier-2 · Gray-Zone & Sekunder (Wajib Degradable: Tidak Pernah Jadi Basis Tunggal)
 
@@ -37,6 +38,24 @@ Dapat berhenti sementara akibat proteksi bot atau perubahan markup; seluruh pipe
 | **Farside Investors, CNN Fear & Greed, Yahoo Finance, LBMA/LME** | Spot BTC/ETH ETF Flows, Retail Contrarian Sentiment, MOVE Bond Vol & EOD Price Fallback, London Vault & LME Monthly Copper Stocks |
 | **OKX Public Derivatives Feed** | BTC & ETH Perpetual Funding Rates, Open Interest, Mark-Index Basis, Order-Book Imbalance & Public Liquidations |
 | **GDELT 2.0 Global Event & Knowledge Graph** | 15-Minute Global Geopolitical Events, Mentions & Media Tone Telemetry (Degradable Narrative Context) |
+
+## Cakupan Perluasan Makro, Kredit, Korporasi & Arus Dana (11 Dataset · 33 Seri)
+
+Ekspansi I-092 menambahkan **11 dataset analitik terstruktur** dan **33 seri makro/kredit/likuiditas aktif** lintas obligasi pemerintah G10, fundamental korporasi, breadth ekuitas, konsentrasi ETF, dan telemetri sanksi:
+
+| # | Dataset Analitik | Cakupan & Seri Utama | Sumber Utama |
+|---:|---|---|---|
+| 1 | **Kurva Yield Sovereign G10 & Spread Carry** | Yield 2Y & 10Y untuk DE, JP, UK, AU, CA, CH, IT, FR (`EODHD:GBOND_DE10Y`, `GBOND_JP10Y`, `GBOND_UK10Y`, `GBOND_AU10Y`, `GBOND_AU2Y`, `GBOND_CA10Y`, `GBOND_CA2Y`, `GBOND_CH10Y`, `GBOND_IT10Y`, `GBOND_FR10Y`) + spread BTP−Bund, OAT−Bund, US−AU 2Y, US−CA 2Y | EODHD / Kurva Resmi |
+| 2 | **Harga Properti Riil BIS YoY** | Pertumbuhan harga properti riil lintas ekonomi utama (`EODHD:RE_REAL_YOY_US`, `DE`, `UK`, `JP`, `AU`, `CA`, `FR`, `IT`, `CH`, `CN`) | BIS / EODHD |
+| 3 | **Kurva Obligasi Korporasi HQM US Treasury (1984+)** | Kurva par korporasi AAA–A 40 tahun (`EODHD:HQM_PAR_2Y`, `HQM_PAR_10Y`, `HQM_PAR_20Y`, `HQM_PAR_30Y`) & spread 10Y terhadap DGS10 | US Treasury / EODHD |
+| 4 | **Agregat CDS Korporasi CFTC Swaps Report** | Notional bruto & bersih mingguan HY & IG ($B) serta entitas acuan kredit terbesar | CFTC Swaps Report |
+| 5 | **Pipa Likuiditas Ritel AS & Output Gap PDB** | Retail Money Market Funds (`FMP:RETAIL_MONEY_FUNDS`), Bunga Kartu Kredit Bank (`FMP:CC_APR_BANKS`), PDB Riil vs Potensial Kuartalan (`FMP:US_GDP_Q`, `FMP:US_POTENTIAL_GDP_Q`) | FMP / Fed / CBO |
+| 6 | **Rotasi 11 Sektor GICS & Valuasi P/E** | Kinerja 1D/5D/20D, rasio P/E, breadth industri, z-score Siklikal vs Defensif 20D, selisih P/E Tech vs Value, SPX ERP vs DFII10 | FMP |
+| 7 | **Solvabilitas Korporasi, Buyback & AI CapEx** | Porsi stres non-keuangan Altman Z-Score, buyback TTM S&P 500, belanja modal AI hyperscaler TTM & YoY | FMP |
+| 8 | **Difusi Revisi EPS & Eksposur Pendapatan Geografis** | Difusi revisi EPS naik/turun analis dan eksposur pendapatan Tiongkok Raya / luar negeri emiten S&P 500 | FMP |
+| 9 | **NLP Transkrip Earnings Bellwether** | Skor nada manajemen kuartalan, rasio hawkish/dovish, dan frekuensi tema makro (tarif, AI CapEx, margin, resesi, pricing power) | FMP |
+| 10 | **Breadth Ekuitas Diperluas (SPX vs NDX100 & Bursa AS)** | `% >50/200 DMA` S&P 500 vs Nasdaq-100, 52W Highs/Lows, porsi kapitalisasi Top-10, dan agregat breadth bursa AS | FMP |
+| 11 | **Pelacak 30 ETF, Form 13F Crowding & Armada Sanksi OFAC** | AUM & arus 1D/5D 30 ETF lintas aset, konsentrasi Top-10 SPY/QQQ, kalibrasi bayangan SLV 14-hari, kepadatan Put/Call SEC Form 13F, kapal tanker sanksi OFAC SDN, kuota EODHD & jam bursa | FMP / SEC / OFAC / EODHD |
 
 ## Kebijakan Tata Kelola Data Historis
 

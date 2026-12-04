@@ -69,6 +69,34 @@ export function DataHealthDrawer({
         readonly detail: string
       }[]
     }
+    readonly provider_quotas?: {
+      readonly as_of?: string | null
+      readonly eodhd?: {
+        readonly requests_used?: number | null
+        readonly daily_limit?: number | null
+        readonly pct_used?: number | null
+        readonly remaining?: number | null
+        readonly tier?: string | null
+        readonly ts_utc?: string | null
+        readonly state?: string | null
+      } | null
+      readonly exchange_hours?: readonly {
+        readonly exchange: string
+        readonly is_open?: boolean | null
+        readonly next_open_utc?: string | null
+        readonly next_close_utc?: string | null
+        readonly holiday_name?: string | null
+        readonly as_of?: string | null
+      }[]
+      readonly slv_shadow_calibration?: {
+        readonly days_collected?: number | null
+        readonly target_days?: number | null
+        readonly target_date?: string | null
+        readonly ready?: boolean | null
+        readonly status?: string | null
+        readonly slv_divergence_pct?: number | null
+      } | null
+    } | null
   } | null
 
   const alertsPayload = (auditQuery.data?.alerts ?? null) as {
@@ -85,6 +113,23 @@ export function DataHealthDrawer({
 
   const freshnessDomains = systemStatus?.data_freshness?.domains ?? []
   const freshnessSummary = systemStatus?.data_freshness?.summary
+  const providerQuotas = systemStatus?.provider_quotas ?? null
+  const eodhdQuota = providerQuotas?.eodhd ?? null
+  const exchangeHours = providerQuotas?.exchange_hours ?? []
+  const slvShadow = providerQuotas?.slv_shadow_calibration ?? null
+  const eodhdPct =
+    typeof eodhdQuota?.pct_used === "number" && Number.isFinite(eodhdQuota.pct_used)
+      ? Math.min(100, Math.max(0, eodhdQuota.pct_used))
+      : typeof eodhdQuota?.requests_used === "number" &&
+          typeof eodhdQuota?.daily_limit === "number" &&
+          eodhdQuota.daily_limit > 0
+        ? Math.min(100, Math.max(0, (eodhdQuota.requests_used / eodhdQuota.daily_limit) * 100))
+        : null
+  const slvDays = typeof slvShadow?.days_collected === "number" ? slvShadow.days_collected : 0
+  const slvTargetDays = typeof slvShadow?.target_days === "number" && slvShadow.target_days > 0 ? slvShadow.target_days : 14
+  const slvPct = Math.min(100, Math.round((slvDays / slvTargetDays) * 100))
+  const slvTargetDate = slvShadow?.target_date ?? "2026-12-18"
+  const slvDaysRemaining = Math.max(0, slvTargetDays - slvDays)
   const recentAlerts = alertsPayload?.alerts ?? []
   const hbVerdict = (systemStatus?.heartbeat_verdict ?? "").toLowerCase()
   const hbAge = formatHeartbeatAge(systemStatus?.heartbeat_age_s)
@@ -229,6 +274,144 @@ export function DataHealthDrawer({
                     : "—"}
                 </div>
               </div>
+            </div>
+          )}
+
+          {!auditQuery.isLoading && !auditQuery.isError && (
+            <div className="space-y-2.5 rounded-[6px] border border-border bg-secondary/40 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                  {isId ? "Kuota Penyedia, Jam Bursa & Kalibrasi SLV" : "Provider Quotas, Exchange Hours & SLV Calibration"}
+                </div>
+                {providerQuotas?.as_of && (
+                  <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                    {formatTimestamp(providerQuotas.as_of, timezone)}
+                  </span>
+                )}
+              </div>
+
+              {!providerQuotas ? (
+                <div className="text-[11px] text-[var(--ink-muted)]">
+                  {isId
+                    ? "Menunggu telemetri kuota penyedia & jam bursa terbaru."
+                    : "Awaiting provider quota and exchange-hours telemetry."}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {eodhdQuota && (
+                    <div className="space-y-1.5 rounded-[4px] border border-border bg-card/70 p-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono-num text-[11px] font-semibold text-foreground">
+                          EODHD Daily Credits{eodhdQuota.tier ? ` (${eodhdQuota.tier})` : ""}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono-num text-[11px] text-[var(--ink-secondary)]">
+                            {typeof eodhdQuota.requests_used === "number"
+                              ? eodhdQuota.requests_used.toLocaleString("en-US")
+                              : "—"}{" "}
+                            /{" "}
+                            {typeof eodhdQuota.daily_limit === "number"
+                              ? eodhdQuota.daily_limit.toLocaleString("en-US")
+                              : "—"}
+                            {eodhdPct !== null ? ` (${eodhdPct.toFixed(1)}%)` : ""}
+                          </span>
+                          {eodhdQuota.state && (
+                            <Badge
+                              variant={
+                                eodhdQuota.state === "CRITICAL" || (eodhdPct !== null && eodhdPct >= 85)
+                                  ? "loss"
+                                  : eodhdQuota.state === "WARN" || (eodhdPct !== null && eodhdPct >= 65)
+                                    ? "warn"
+                                    : "profit"
+                              }
+                            >
+                              {eodhdQuota.state}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${eodhdPct ?? 0}%`,
+                            background:
+                              eodhdPct !== null && eodhdPct >= 85
+                                ? "var(--semantic-loss)"
+                                : eodhdPct !== null && eodhdPct >= 65
+                                  ? "var(--semantic-warn)"
+                                  : "var(--semantic-profit)"
+                          }}
+                        />
+                      </div>
+                      <div className="font-mono-num flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
+                        <span>
+                          {isId ? "Sisa" : "Remaining"}:{" "}
+                          {typeof eodhdQuota.remaining === "number"
+                            ? eodhdQuota.remaining.toLocaleString("en-US")
+                            : "—"}
+                        </span>
+                        <span>{eodhdQuota.ts_utc ? formatTimestamp(eodhdQuota.ts_utc, timezone) : "—"}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {exchangeHours.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                        {isId ? "Status Jam Bursa" : "Exchange Trading Hours"}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {exchangeHours.map((ex) => (
+                          <div
+                            key={ex.exchange}
+                            className="flex items-center gap-1.5 rounded-[4px] border border-border bg-card/70 px-2 py-1"
+                          >
+                            <span className="font-mono-num text-[10px] font-semibold text-foreground">
+                              {ex.exchange}
+                            </span>
+                            <Badge variant={ex.is_open ? "profit" : "outline"}>
+                              {ex.is_open ? (isId ? "BUKA" : "OPEN") : isId ? "TUTUP" : "CLOSED"}
+                            </Badge>
+                            {ex.holiday_name && (
+                              <span className="text-[10px] text-[var(--semantic-warn)]">{ex.holiday_name}</span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {slvShadow && (
+                    <div className="space-y-1.5 rounded-[4px] border border-border bg-card/70 p-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono-num text-[11px] font-semibold text-foreground">
+                          {isId ? "Kalibrasi Bayangan SLV 14-Hari" : "SLV 14-Day Shadow Calibration"}
+                        </span>
+                        <Badge variant={slvShadow.ready ? "profit" : "warn"}>
+                          {slvShadow.status ?? (slvShadow.ready ? "READY" : "COLLECTING")}
+                        </Badge>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+                        <div
+                          className="h-full rounded-full bg-[var(--accent-phi)]"
+                          style={{ width: `${slvPct}%` }}
+                        />
+                      </div>
+                      <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
+                        <span>
+                          {slvDays}/{slvTargetDays}d ({slvDaysRemaining}d {isId ? "tersisa ke" : "to"} {slvTargetDate})
+                        </span>
+                        {typeof slvShadow.slv_divergence_pct === "number" && Number.isFinite(slvShadow.slv_divergence_pct) && (
+                          <span>
+                            {isId ? "Divergensi SLV" : "SLV Divergence"}: {slvShadow.slv_divergence_pct.toFixed(2)}%
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

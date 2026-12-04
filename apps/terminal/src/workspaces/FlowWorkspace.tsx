@@ -22,6 +22,12 @@ import {
   SovereignPhysicalSection
 } from "./flow/FinraEtfCryptoInsiderSections"
 import {
+  ExtendedBreadthCard,
+  F13EtfCrowdingCard,
+  OfacShadowFleetCard,
+  SectorRotationCorporateCard
+} from "./flow/FlowI092Panels"
+import {
   computeFlowVerdict,
   isSovereignPhysicalEntity,
   SYMBOL_TO_CME_CODE,
@@ -79,6 +85,15 @@ export function FlowWorkspace() {
       watchApi.seriesBatch(["BREADTH:PCT_ADVANCING", "BREADTH:EW_CW_SPREAD"], "1Y"),
     enabled: page === "flow_equity"
   })
+
+  const macroQuery = useQuery({
+    queryKey: ["watch", "macro"],
+    queryFn: watchApi.macro,
+    enabled: page === "flow_equity" || page === "flow_etf"
+  })
+
+  const deepBundles = macroQuery.data?.deepBundles ?? null
+  const macroAsOfUtc = macroQuery.data?.asOfUtc ?? null
 
   const effectiveEntity = entity || flowQuery.data?.entityKey || ""
   const allRawRows = flowQuery.data?.rawRows ?? []
@@ -331,31 +346,57 @@ export function FlowWorkspace() {
             />
           )}
           {subView === "finra" && (
-            <FinraSection
-              summary={summary}
-              rawRows={rawRows}
-              activeEntity={effectiveEntity}
-              asOfUtc={asOfUtc}
-              isId={isId}
-            />
+            <div className="space-y-4">
+              <FinraSection
+                summary={summary}
+                rawRows={rawRows}
+                activeEntity={effectiveEntity}
+                asOfUtc={asOfUtc}
+                isId={isId}
+              />
+              <ExtendedBreadthCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
+              <SectorRotationCorporateCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
+            </div>
           )}
           {subView === "etf_flows" && (
-            <EtfFlowsSection
-              summary={summary}
-              rawRows={rawRows}
-              activeEntity={effectiveEntity}
-              asOfUtc={asOfUtc}
-              isId={isId}
-            />
+            <div className="space-y-4">
+              <EtfFlowsSection
+                summary={summary}
+                rawRows={rawRows}
+                activeEntity={effectiveEntity}
+                asOfUtc={asOfUtc}
+                isId={isId}
+              />
+              <F13EtfCrowdingCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
+            </div>
           )}
           {subView === "sovereign_physical" && (
-            <SovereignPhysicalSection
-              summary={summary}
-              rawRows={rawRows}
-              activeEntity={effectiveEntity}
-              asOfUtc={asOfUtc}
-              isId={isId}
-            />
+            <div className="space-y-4">
+              <SovereignPhysicalSection
+                summary={summary}
+                rawRows={rawRows}
+                activeEntity={effectiveEntity}
+                asOfUtc={asOfUtc}
+                isId={isId}
+              />
+              <OfacShadowFleetCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
+            </div>
           )}
           {subView === "crypto_deriv" && (
             <CryptoDerivSection
@@ -367,13 +408,20 @@ export function FlowWorkspace() {
             />
           )}
           {subView === "insider" && (
-            <SecInsiderSection
-              summary={summary}
-              rawRows={rawRows}
-              activeEntity={effectiveEntity}
-              asOfUtc={asOfUtc}
-              isId={isId}
-            />
+            <div className="space-y-4">
+              <SecInsiderSection
+                summary={summary}
+                rawRows={rawRows}
+                activeEntity={effectiveEntity}
+                asOfUtc={asOfUtc}
+                isId={isId}
+              />
+              <SectorRotationCorporateCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
+            </div>
           )}
         </>
       )}

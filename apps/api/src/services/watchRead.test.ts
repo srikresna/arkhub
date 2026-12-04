@@ -67,7 +67,17 @@ describe("beginner glossary catalog", () => {
       "acm_term_premium",
       "r_star",
       "cmdi_distress",
-      "morning_digest"
+      "morning_digest",
+      "global_sovereign_yields",
+      "btp_bund_spread",
+      "hqm_credit_curve",
+      "cftc_cds_aggregates",
+      "sector_rotation_pe",
+      "corporate_macro_cycle",
+      "ofac_shadow_fleet",
+      "f13_etf_crowding",
+      "etf_concentration_flows",
+      "ndx100_breadth"
     ]
     for (const key of requiredKeys) {
       const entry = WATCH_GLOSSARY[key]

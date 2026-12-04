@@ -80,76 +80,6 @@
     "formula": "0.45·−z(ANFCI, 520w) + 0.35·−z(NYFED:CMDI, 520w) + 0.20·−z(VIX/VIX3M, 1260d)"
   },
   {
-    "key": "cot_asset_manager",
-    "stage": "raw",
-    "domain": "cot",
-    "titleId": "COT: Asset Manager / Institutional (TFF)",
-    "titleEn": "COT: Asset Manager / Institutional (TFF)",
-    "plainId": "Dana pensiun, reksa dana, dan manajer aset jangka panjang pada kontrak futures finansial (FX, indeks, kripto) dari laporan mingguan CFTC Traders in Financial Futures (TFF).",
-    "plainEn": "Pension funds, mutual funds, and institutional allocators in financial futures (FX, indices, crypto) from the weekly CFTC TFF report.",
-    "formula": "Net % OI = (Long − Short) / OpenInterest · z_3y = zscore(Net % OI, 156w)"
-  },
-  {
-    "key": "cot_leveraged_funds",
-    "stage": "raw",
-    "domain": "cot",
-    "titleId": "COT: Leveraged Funds (Hedge Funds)",
-    "titleEn": "COT: Leveraged Funds (Hedge Funds)",
-    "plainId": "Hedge fund, CTA, dan pengelola dana aktif ber-leverage pada kontrak finansial CFTC TFF.",
-    "plainEn": "Hedge funds, CTAs, and active leveraged speculators in CFTC TFF financial futures.",
-    "formula": "Crowding Flag: |z_156w(Net % OI)| > 2.0"
-  },
-  {
-    "key": "cot_managed_money",
-    "stage": "raw",
-    "domain": "cot",
-    "titleId": "COT: Managed Money (Spekulan Komoditas)",
-    "titleEn": "COT: Managed Money (Commodity Speculators)",
-    "plainId": "Pengelola dana spekulatif & CTA pada kontrak komoditas CFTC Disaggregated COT (emas, perak, minyak, tembaga).",
-    "plainEn": "Speculative funds and CTAs in CFTC Disaggregated Commodity COT (gold, silver, crude, copper).",
-    "formula": "Net % OI = (MM_Long − MM_Short) / OI · Crowded at |z_156w| > 2.0"
-  },
-  {
-    "key": "cot_producer_commercial",
-    "stage": "raw",
-    "domain": "cot",
-    "titleId": "COT: Producer / Merchant (Commercial Hedgers)",
-    "titleEn": "COT: Producer / Merchant (Commercial Hedgers)",
-    "plainId": "Perusahaan tambang, kilang minyak, dan pelaku fisik komoditas yang melakukan lindung nilai inventori pada laporan CFTC Disaggregated.",
-    "plainEn": "Miners, refiners, and physical commodity merchants hedging inventory in CFTC Disaggregated reports.",
-    "formula": "Commercial Net % OI = (Prod_Long − Prod_Short) / OI"
-  },
-  {
-    "key": "cot_swap_dealer",
-    "stage": "raw",
-    "domain": "cot",
-    "titleId": "COT: Swap Dealer / Bank Intermediary",
-    "titleEn": "COT: Swap Dealer / Bank Intermediary",
-    "plainId": "Bank investasi & dealer OTC yang menjadi lawan transaksi klien/ETF lalu menyeimbangkan risikonya di bursa futures.",
-    "plainEn": "Investment banks and OTC dealers hedging client swap and ETF exposure in listed futures.",
-    "formula": "Swap Dealer Net % OI = (Swap_Long − Swap_Short) / OI"
-  },
-  {
-    "key": "futures_flow",
-    "stage": "local",
-    "domain": "futures_flow",
-    "titleId": "CME Futures Flow (ΔHarga × ΔOpen Interest)",
-    "titleEn": "CME Futures Flow (ΔPrice × ΔOpen Interest)",
-    "plainId": "Matriks 4 kuadran arus modal harian dari CME Final Volume & Open Interest (VOI) yang menyilangkan perubahan harga settlement dengan perubahan Open Interest.",
-    "plainEn": "Four-quadrant daily capital-flow matrix from CME Final VOI crossing settlement price change against Open Interest change.",
-    "formula": "ΔP>0 & ΔOI>0 = New Longs · ΔP>0 & ΔOI<0 = Short Covering · ΔP<0 & ΔOI>0 = New Shorts · ΔP<0 & ΔOI<0 = Long Liq"
-  },
-  {
-    "key": "finra_short",
-    "stage": "local",
-    "domain": "finra",
-    "titleId": "FINRA Off-Exchange Short Volume",
-    "titleEn": "FINRA Off-Exchange Short Volume",
-    "plainId": "Rasio volume transaksi short harian di luar bursa utama (ATS / dark pool) yang diagregasi lintas seluruh venue FINRA (CNMS, FNSQ, FNYX, FORF), distandardisasi via z-score 20 hari.",
-    "plainEn": "Daily off-exchange short volume ratio aggregated across all FINRA venues, standardized via 20-day rolling z-score.",
-    "formula": "ShortRatio = Σ(ShortVol) / Σ(TotalVol) · z_20d = zscore(ShortRatio, 20d)"
-  },
-  {
     "key": "yield_curve",
     "stage": "local",
     "domain": "macro",
@@ -280,6 +210,116 @@
     "formula": "Implied EFFR = 100 − Price(30-Day Fed Funds Futures) · Binomial meeting tree"
   },
   {
+    "key": "global_sovereign_yields",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Kurva Yield Sovereign G10, Carry Spread & Harga Properti Riil BIS",
+    "titleEn": "G10 Sovereign Yield Curves, Carry Spreads & BIS Real Property Prices",
+    "plainId": "Memantau imbal hasil obligasi pemerintah tenor 2Y dan 10Y lintas ekonomi G10 (AS, Jerman, Jepang, Inggris, Australia, Kanada, Swiss, Italia, Prancis), selisih carry 2Y/10Y (termasuk US−AU dan US−CA), serta pertumbuhan tahunan harga properti riil BIS.",
+    "plainEn": "Tracks 2Y and 10Y sovereign government bond yields across G10 economies (US, Germany, Japan, UK, Australia, Canada, Switzerland, Italy, France), 2Y/10Y carry differentials (including US−AU and US−CA), and BIS real residential property price YoY growth.",
+    "formula": "Spread_bp = (Yield_A − Yield_B) × 100 · z_60d = (Spread_t − μ_60d) / σ_60d"
+  },
+  {
+    "key": "btp_bund_spread",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Spread Sovereign Eropa (BTP−Bund & OAT−Bund 10Y)",
+    "titleEn": "Eurozone Sovereign Risk Spreads (BTP−Bund & OAT−Bund 10Y)",
+    "plainId": "Selisih imbal hasil obligasi pemerintah 10 tahun Italia (BTP) dan Prancis (OAT) di atas obligasi pemerintah Jerman (Bund) dalam basis poin sebagai barometer utama risiko fragmentasi fiskal Zona Euro.",
+    "plainEn": "Ten-year yield differential of Italian BTP and French OAT sovereign bonds over German Bunds in basis points, serving as the primary barometer of Eurozone fiscal fragmentation risk.",
+    "formula": "BTP_Bund_10Y (bp) = (IT_10Y − DE_10Y) × 100 · OAT_Bund_10Y (bp) = (FR_10Y − DE_10Y) × 100"
+  },
+  {
+    "key": "hqm_credit_curve",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Kurva Obligasi Korporasi HQM US Treasury (1984–Kini)",
+    "titleEn": "US Treasury High Quality Market (HQM) Corporate Bond Curve (1984–Present)",
+    "plainId": "Kurva imbal hasil obligasi korporasi AS berperingkat tinggi (AAA, AA, A) tenor 2Y hingga 30Y yang diterbitkan resmi oleh Departemen Keuangan AS sejak 1984, beserta spread 10Y terhadap US Treasury (DGS10).",
+    "plainEn": "Official US Treasury High Quality Market (HQM) corporate bond par yield curve (AAA, AA, A rated) across 2Y to 30Y maturities since 1984, paired with its 10Y spread over US Treasuries (DGS10).",
+    "formula": "HQM_10Y_Spread (bp) = (HQM_PAR_10Y − DGS10) × 100 · z_60d = zscore(HQM_10Y_Spread)"
+  },
+  {
+    "key": "cftc_cds_aggregates",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Agregat Notional CDS Korporasi CFTC (High Yield & Investment Grade)",
+    "titleEn": "CFTC Corporate Credit Default Swap (CDS) Notional Aggregates (HY & IG)",
+    "plainId": "Total nilai notional bruto dan bersih (dalam miliar USD) kontrak derivatif proteksi gagal bayar kredit (CDS) indeks High Yield (CDX HY) dan Investment Grade (CDX IG) beserta entitas terbesar dari laporan mingguan CFTC Swaps.",
+    "plainEn": "Weekly gross and net notional exposure ($B) across High Yield (CDX HY) and Investment Grade (CDX IG) corporate Credit Default Swaps plus top referenced entities from the official CFTC Swaps Report.",
+    "formula": "Total_Gross_CDS ($B) = HY_Gross_Notional + IG_Gross_Notional · Net_Risk_Ratio = Total_Net / Total_Gross"
+  },
+  {
+    "key": "cot_asset_manager",
+    "stage": "raw",
+    "domain": "cot",
+    "titleId": "COT: Asset Manager / Institutional (TFF)",
+    "titleEn": "COT: Asset Manager / Institutional (TFF)",
+    "plainId": "Dana pensiun, reksa dana, dan manajer aset jangka panjang pada kontrak futures finansial (FX, indeks, kripto) dari laporan mingguan CFTC Traders in Financial Futures (TFF).",
+    "plainEn": "Pension funds, mutual funds, and institutional allocators in financial futures (FX, indices, crypto) from the weekly CFTC TFF report.",
+    "formula": "Net % OI = (Long − Short) / OpenInterest · z_3y = zscore(Net % OI, 156w)"
+  },
+  {
+    "key": "cot_leveraged_funds",
+    "stage": "raw",
+    "domain": "cot",
+    "titleId": "COT: Leveraged Funds (Hedge Funds)",
+    "titleEn": "COT: Leveraged Funds (Hedge Funds)",
+    "plainId": "Hedge fund, CTA, dan pengelola dana aktif ber-leverage pada kontrak finansial CFTC TFF.",
+    "plainEn": "Hedge funds, CTAs, and active leveraged speculators in CFTC TFF financial futures.",
+    "formula": "Crowding Flag: |z_156w(Net % OI)| > 2.0"
+  },
+  {
+    "key": "cot_managed_money",
+    "stage": "raw",
+    "domain": "cot",
+    "titleId": "COT: Managed Money (Spekulan Komoditas)",
+    "titleEn": "COT: Managed Money (Commodity Speculators)",
+    "plainId": "Pengelola dana spekulatif & CTA pada kontrak komoditas CFTC Disaggregated COT (emas, perak, minyak, tembaga).",
+    "plainEn": "Speculative funds and CTAs in CFTC Disaggregated Commodity COT (gold, silver, crude, copper).",
+    "formula": "Net % OI = (MM_Long − MM_Short) / OI · Crowded at |z_156w| > 2.0"
+  },
+  {
+    "key": "cot_producer_commercial",
+    "stage": "raw",
+    "domain": "cot",
+    "titleId": "COT: Producer / Merchant (Commercial Hedgers)",
+    "titleEn": "COT: Producer / Merchant (Commercial Hedgers)",
+    "plainId": "Perusahaan tambang, kilang minyak, dan pelaku fisik komoditas yang melakukan lindung nilai inventori pada laporan CFTC Disaggregated.",
+    "plainEn": "Miners, refiners, and physical commodity merchants hedging inventory in CFTC Disaggregated reports.",
+    "formula": "Commercial Net % OI = (Prod_Long − Prod_Short) / OI"
+  },
+  {
+    "key": "cot_swap_dealer",
+    "stage": "raw",
+    "domain": "cot",
+    "titleId": "COT: Swap Dealer / Bank Intermediary",
+    "titleEn": "COT: Swap Dealer / Bank Intermediary",
+    "plainId": "Bank investasi & dealer OTC yang menjadi lawan transaksi klien/ETF lalu menyeimbangkan risikonya di bursa futures.",
+    "plainEn": "Investment banks and OTC dealers hedging client swap and ETF exposure in listed futures.",
+    "formula": "Swap Dealer Net % OI = (Swap_Long − Swap_Short) / OI"
+  },
+  {
+    "key": "futures_flow",
+    "stage": "local",
+    "domain": "futures_flow",
+    "titleId": "CME Futures Flow (ΔHarga × ΔOpen Interest)",
+    "titleEn": "CME Futures Flow (ΔPrice × ΔOpen Interest)",
+    "plainId": "Matriks 4 kuadran arus modal harian dari CME Final Volume & Open Interest (VOI) yang menyilangkan perubahan harga settlement dengan perubahan Open Interest.",
+    "plainEn": "Four-quadrant daily capital-flow matrix from CME Final VOI crossing settlement price change against Open Interest change.",
+    "formula": "ΔP>0 & ΔOI>0 = New Longs · ΔP>0 & ΔOI<0 = Short Covering · ΔP<0 & ΔOI>0 = New Shorts · ΔP<0 & ΔOI<0 = Long Liq"
+  },
+  {
+    "key": "finra_short",
+    "stage": "local",
+    "domain": "finra",
+    "titleId": "FINRA Off-Exchange Short Volume",
+    "titleEn": "FINRA Off-Exchange Short Volume",
+    "plainId": "Rasio volume transaksi short harian di luar bursa utama (ATS / dark pool) yang diagregasi lintas seluruh venue FINRA (CNMS, FNSQ, FNYX, FORF), distandardisasi via z-score 20 hari.",
+    "plainEn": "Daily off-exchange short volume ratio aggregated across all FINRA venues, standardized via 20-day rolling z-score.",
+    "formula": "ShortRatio = Σ(ShortVol) / Σ(TotalVol) · z_20d = zscore(ShortRatio, 20d)"
+  },
+  {
     "key": "etf_flows",
     "stage": "local",
     "domain": "etf_flows",
@@ -318,46 +358,6 @@
     "plainId": "Pelaporan wajib ke SEC dalam 2 hari kerja setiap kali eksekutif (CEO, CFO, direksi) membeli (kode P) atau menjual (kode S) saham perusahaannya di pasar terbuka.",
     "plainEn": "Mandatory SEC filings within 2 business days whenever officers or directors buy (code P) or sell (code S) company shares on the open market.",
     "formula": "Open-Market Buy/Sell Ratio (Code P vs Code S, excluding option grants/10b5-1)"
-  },
-  {
-    "key": "lineage_l1",
-    "stage": "main",
-    "domain": "audit",
-    "titleId": "Level L1: Sinyal & Skor Jadi",
-    "titleEn": "Level L1: Computed Signal & State",
-    "plainId": "Skor Z akhir dan status diskrit (mis. RESTRICTIVE, FALLING, CALM, ACCELERATING) yang dihitung mesin quant dari komposit komponen di level L2.",
-    "plainEn": "Final computed composite Z-score and discrete regime state synthesized from L2 inputs.",
-    "formula": "L1 = Σ(w_i · s_i · clip(z_i, ±3)) / Σw_i"
-  },
-  {
-    "key": "lineage_l2",
-    "stage": "local",
-    "domain": "audit",
-    "titleId": "Level L2: Resep Seri Data, Bobot & Tanda",
-    "titleEn": "Level L2: Component Recipe, Weights & Signs",
-    "plainId": "Daftar seri data resmi pembentuk sinyal L1 lengkap dengan perannya (z = masuk rumus, state = penentu label, display = konteks), bobot, tanda (+1 / −1), dan jendela observasi.",
-    "plainEn": "Official series feeding L1 with role (z, state, display), exact weight, directional sign (+1 / −1), and rolling lookback window.",
-    "formula": "Contribution_i = (w_i / denominator_w) · sign_i · z_i"
-  },
-  {
-    "key": "lineage_l3",
-    "stage": "raw",
-    "domain": "audit",
-    "titleId": "Level L3: Angka Observasi Mentah & Vintage",
-    "titleEn": "Level L3: Raw Official Observations & Vintage",
-    "plainId": "Nilai observasi mentah langsung dari bank sentral/lembaga resmi (FRED, NY Fed, Chicago Fed, Treasury, BLS) lengkap dengan waktu rilis dan vintage.",
-    "plainEn": "Exact raw numeric observations from official agencies (FRED, NY Fed, Chicago Fed, Treasury, BLS) with release timestamp and revision vintage.",
-    "formula": "As-Of Point-in-Time Filter: release_date ≤ as_of_date"
-  },
-  {
-    "key": "lineage_l4",
-    "stage": "raw",
-    "domain": "audit",
-    "titleId": "Level L4: Jejak Audit Pembaruan Sumber Resmi",
-    "titleEn": "Level L4: Official Source Freshness Audit",
-    "plainId": "Catatan audit kapan terakhir data resmi diperbarui, jumlah observasi yang tercatat, serta status kesegaran terhadap jadwal rilis lembaga penerbit.",
-    "plainEn": "Audit trail recording the latest official source update timestamp, recorded observation count, and freshness status against each agency's release cadence.",
-    "formula": "Freshness Check: now_utc − last_verified_update ≤ release_cadence"
   },
   {
     "key": "equity_breadth",
@@ -448,6 +448,106 @@
     "plainId": "Skor sentimen kuantitatif (−100 dovish/lunak s.d. +100 hawkish/ketat) yang diekstrak dari publikasi resmi Federal Reserve: Beige Book (kondisi 12 distrik), SLOOS, SCOOS, Financial Stability Report, Risalah FOMC (Minutes), dan Konferensi Pers FOMC.",
     "plainEn": "Quantitative tone scores (−100 dovish/soft to +100 hawkish/tight) extracted from official Federal Reserve narratives: Beige Book, SLOOS, SCOOS, Financial Stability Report, FOMC Minutes, and Press Conferences.",
     "formula": "Tone ∈ [−100, +100] + Structural Bias ∈ {−1 Easing/Dovish, 0 Neutral, +1 Tightening/Hawkish}"
+  },
+  {
+    "key": "sector_rotation_pe",
+    "stage": "local",
+    "domain": "finra",
+    "titleId": "Rotasi 11 Sektor GICS, Siklikal vs Defensif & Equity Risk Premium",
+    "titleEn": "11-Sector GICS Rotation, Cyclical vs Defensive Spread & Equity Risk Premium",
+    "plainId": "Memantau kinerja 1D/5D/20D dan valuasi rasio P/E lintas 11 sektor GICS AS, spread kinerja 20 hari sektor siklikal melawan defensif (beserta z-score), selisih valuasi Tech vs Value, dan Equity Risk Premium S&P 500 terhadap yield riil 10Y TIPS.",
+    "plainEn": "Tracks 1D/5D/20D performance and P/E multiples across all 11 US GICS sectors, the 20-day cyclical-versus-defensive return spread and z-score, Tech-versus-Value P/E spread, and S&P 500 Equity Risk Premium over 10Y TIPS real yields.",
+    "formula": "Cyc_Def_20d = Mean(Cyclicals_20d) − Mean(Defensives_20d) · SPX_ERP = (100 / SPX_PE) − DFII10"
+  },
+  {
+    "key": "corporate_macro_cycle",
+    "stage": "local",
+    "domain": "insider",
+    "titleId": "Siklus Makro Korporasi (Altman-Z, Revisi EPS, Buyback, AI CapEx & NLP Transkrip)",
+    "titleEn": "Corporate Macro Cycle (Altman-Z, EPS Revisions, Buybacks, AI CapEx & Transcript NLP)",
+    "plainId": "Agregat bottom-up kesehatan neraca dan siklus laba korporasi S&P 500: persentase emiten non-keuangan di zona stres Altman Z-Score, difusi revisi EPS analis, arus buyback TTM, belanja modal AI hyperscaler, eksposur pendapatan Tiongkok, dan sentimen NLP transkrip earnings.",
+    "plainEn": "Bottom-up aggregate of S&P 500 corporate balance-sheet health and earnings momentum: non-financial Altman Z-Score distress share, analyst EPS revision diffusion, trailing buyback volume, hyperscaler AI CapEx, Greater China revenue exposure, and bellwether earnings-call transcript NLP tone.",
+    "formula": "EPS_Diffusion = (Up − Down) / Total × 100% · Distress_% = Count(AltmanZ < 1.81) / NonFin_Sample × 100%"
+  },
+  {
+    "key": "ofac_shadow_fleet",
+    "stage": "local",
+    "domain": "etf_flows",
+    "titleId": "Armada Bayangan Terkena Sanksi OFAC (Tanker & Tonase Kotor)",
+    "titleEn": "OFAC Sanctioned Shadow Fleet (Tanker Count & Gross Tonnage)",
+    "plainId": "Pelacakan resmi kapal dan kapal tanker yang masuk daftar sanksi SDN Departemen Keuangan AS (OFAC), mencakup jumlah total kapal, jumlah tanker, total tonase kotor (juta GT), perubahan 4 pekan, serta rincian program sanksi dan bendera registrasi.",
+    "plainEn": "Official tracking of vessels and crude/product tankers designated on the US Treasury OFAC SDN sanctions list, measuring total sanctioned vessels, tanker counts, gross tonnage (million GT), 4-week additions, and breakdowns by sanctions program and flag state.",
+    "formula": "ΔVessels_4w = Total_Vessels_t − Total_Vessels_{t−28d} · Tanker_GT_M = Σ(GrossTonnage_Tankers) / 10^6"
+  },
+  {
+    "key": "f13_etf_crowding",
+    "stage": "local",
+    "domain": "etf_flows",
+    "titleId": "Kepadatan Kepemilikan Institusional & Opsi 13F ETF (Put/Call Ratio)",
+    "titleEn": "SEC Form 13F ETF Institutional Crowding & Put/Call Value Ratio",
+    "plainId": "Mengukur rasio nilai posisi Put terhadap Call (Put/Call Value Ratio) dan persentase kepemilikan institusional pada ETF indeks, obligasi, dan komoditas utama (SPY, QQQ, IWM, TLT, HYG, GLD, SLV, IBIT) dari pelaporan wajib kuartalan SEC Form 13F.",
+    "plainEn": "Tracks institutional Put-to-Call dollar value ratios, aggregate institutional ownership percentages, and holder counts across major equity, rates, credit, and commodity ETFs from quarterly SEC Form 13F filings.",
+    "formula": "PCR_13F = Total_Put_Value_USD / Total_Call_Value_USD · Inst_Own_% = Inst_Shares / Shares_Outstanding × 100%"
+  },
+  {
+    "key": "etf_concentration_flows",
+    "stage": "local",
+    "domain": "etf_flows",
+    "titleId": "Pelacak Arus 30 ETF Lintas Aset, Konsentrasi Top-10 & Kalibrasi Bayangan SLV",
+    "titleEn": "Cross-Asset 30-ETF Flow Tracker, Top-10 Concentration & SLV Shadow Calibration",
+    "plainId": "Memantau dana kelolaan (AUM), NAB, arus kas harian dan 5-harian pada 30 ETF makro utama lintas kelas aset, bobot konsentrasi 10 saham terbesar pada SPY dan QQQ, serta status kalibrasi bayangan 14 hari seri SLV.",
+    "plainEn": "Monitors AUM, NAV, daily and 5-day creation/redemption flows across 30 major cross-asset ETFs, Top-10 constituent weight concentration in SPY and QQQ, and the 14-day SLV shadow calibration benchmark.",
+    "formula": "Flow_1d_USD ≈ ΔShares_Outstanding × NAV · Top10_Share = Σ_{i=1..10} Weight_i(%)"
+  },
+  {
+    "key": "ndx100_breadth",
+    "stage": "local",
+    "domain": "finra",
+    "titleId": "Breadth Ekuitas Diperluas (S&P 500 vs Nasdaq-100 · >50/200 DMA · 52W H/L)",
+    "titleEn": "Extended Equity Breadth (S&P 500 vs Nasdaq-100 · >50/200 DMA · 52W H/L)",
+    "plainId": "Membandingkan partisipasi internal S&P 500 terhadap Nasdaq-100 secara langsung: persentase konstituen di atas rata-rata bergerak 50-hari dan 200-hari, rasio tertinggi/terendah 52 pekan (52W Highs/Lows), porsi kapitalisasi Top-10, serta agregat bursa AS (NYSE + Nasdaq).",
+    "plainEn": "Compares internal market participation between S&P 500 and Nasdaq-100: percentage of constituents above 50-day and 200-day moving averages, 52-week highs/lows, Top-10 market-cap share, and consolidated US exchange breadth.",
+    "formula": "Spread_SPX_NDX = %Above200DMA(SP500) − %Above200DMA(NDX100) · Net_HL = New_52W_Highs − New_52W_Lows"
+  },
+  {
+    "key": "lineage_l1",
+    "stage": "main",
+    "domain": "audit",
+    "titleId": "Level L1: Sinyal & Skor Jadi",
+    "titleEn": "Level L1: Computed Signal & State",
+    "plainId": "Skor Z akhir dan status diskrit (mis. RESTRICTIVE, FALLING, CALM, ACCELERATING) yang dihitung mesin quant dari komposit komponen di level L2.",
+    "plainEn": "Final computed composite Z-score and discrete regime state synthesized from L2 inputs.",
+    "formula": "L1 = Σ(w_i · s_i · clip(z_i, ±3)) / Σw_i"
+  },
+  {
+    "key": "lineage_l2",
+    "stage": "local",
+    "domain": "audit",
+    "titleId": "Level L2: Resep Seri Data, Bobot & Tanda",
+    "titleEn": "Level L2: Component Recipe, Weights & Signs",
+    "plainId": "Daftar seri data resmi pembentuk sinyal L1 lengkap dengan perannya (z = masuk rumus, state = penentu label, display = konteks), bobot, tanda (+1 / −1), dan jendela observasi.",
+    "plainEn": "Official series feeding L1 with role (z, state, display), exact weight, directional sign (+1 / −1), and rolling lookback window.",
+    "formula": "Contribution_i = (w_i / denominator_w) · sign_i · z_i"
+  },
+  {
+    "key": "lineage_l3",
+    "stage": "raw",
+    "domain": "audit",
+    "titleId": "Level L3: Angka Observasi Mentah & Vintage",
+    "titleEn": "Level L3: Raw Official Observations & Vintage",
+    "plainId": "Nilai observasi mentah langsung dari bank sentral/lembaga resmi (FRED, NY Fed, Chicago Fed, Treasury, BLS) lengkap dengan waktu rilis dan vintage.",
+    "plainEn": "Exact raw numeric observations from official agencies (FRED, NY Fed, Chicago Fed, Treasury, BLS) with release timestamp and revision vintage.",
+    "formula": "As-Of Point-in-Time Filter: release_date ≤ as_of_date"
+  },
+  {
+    "key": "lineage_l4",
+    "stage": "raw",
+    "domain": "audit",
+    "titleId": "Level L4: Jejak Audit Pembaruan Sumber Resmi",
+    "titleEn": "Level L4: Official Source Freshness Audit",
+    "plainId": "Catatan audit kapan terakhir data resmi diperbarui, jumlah observasi yang tercatat, serta status kesegaran terhadap jadwal rilis lembaga penerbit.",
+    "plainEn": "Audit trail recording the latest official source update timestamp, recorded observation count, and freshness status against each agency's release cadence.",
+    "formula": "Freshness Check: now_utc − last_verified_update ≤ release_cadence"
   },
   {
     "key": "money_market_plumbing",

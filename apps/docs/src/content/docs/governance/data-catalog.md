@@ -3,7 +3,7 @@ title: "Tier 0–2 Source Hierarchy & Release Lags"
 description: "Primary official Tier-0 agencies, Tier-1 cross-validation providers, Tier-2 secondary market feeds, historical retention rules, and publication lags."
 ---
 
-ΦARK WATCH tracks **268+ live active macroeconomic, liquidity, positioning, and cross-asset series** governed by a strict Tier 0–2 source hierarchy. [Browse all 268+ live series in the ΦARK WATCH Data Catalog ↗](https://watch.srikresna.tech/?page=catalog)
+ΦARK WATCH tracks **301+ live active macroeconomic, liquidity, positioning, corporate-cycle, and cross-asset series** governed by a strict Tier 0–2 source hierarchy. [Browse all 301+ live series in the ΦARK WATCH Data Catalog ↗](https://watch.srikresna.tech/?page=catalog)
 
 ## Tier-0 · Official Central Banks, Regulators & Statistical Agencies
 
@@ -17,6 +17,7 @@ Primary ground truth for all macro prints, sovereign yield curves, central bank 
 | **ECB, Bank of England (IADB/GLC), BoJ/MOF Japan, BIS** | €STR, ECB 2Y DE Yield, BoE Policy & 2Y UK Gilt Curve, JGB 2Y (1974+), BoJ Policy, BIS Credit-to-GDP Gap |
 | **US Treasury FiscalData, CFTC Socrata, FINRA, SEC EDGAR, SAFE (PBoC)** | TGA Daily, Treasury Auctions (1979+), COT 13 Contracts, Reg SHO Dark-Pool Short Volume, Form 4 Insiders, Official China Gold Reserves |
 | **Office of Financial Research (OFR · US Treasury)** | Short-Term Funding Monitor: Cleared Bilateral DVP Repo Rate & Volume (OFR:REPO_DVP_RATE, OFR:REPO_DVP_VOL) |
+| **US Treasury OFAC & CFTC Swaps Report** | OFAC SDN Sanctioned Shadow Fleet Vessels & Tanker Gross Tonnage, CFTC Weekly Corporate CDS Gross/Net Notional (HY & IG) |
 
 ## Tier-1 · Paid Providers (Cross-Validation, Failover & Unique Endpoints)
 
@@ -24,8 +25,8 @@ Used for cross-validation, redundant failover, and structured endpoints unavaila
 
 | Provider | Datasets Covered |
 |---|---|
-| **EODHD** | Corporate Market Distress Index (CMDI 2005+), Funding Stress Spreads, Baltic Dry Index, EOD Metals/FX/Crypto Prices |
-| **Financial Modeling Prep (FMP)** | Economic & Earnings Calendars, COT Cross-Validation, Recession Probabilities (Chauvet–Piger), EOD Equity/Index Prices |
+| **EODHD** | Corporate Market Distress Index (CMDI 2005+), G10 Sovereign 2Y/10Y Yields, US Treasury HQM Corporate Curve (1984+), BIS Real Property Prices YoY, Funding Stress Spreads, Baltic Dry Index, EOD Metals/FX/Crypto Prices, Daily Quota Telemetry |
+| **Financial Modeling Prep (FMP)** | Economic & Earnings Calendars, US Retail Money Funds & Bank CC APR, Real & Potential GDP, 11-Sector GICS Rotation & P/E, Corporate Altman-Z / Buybacks / AI CapEx / EPS Revisions / China Revenue, Earnings Transcripts NLP, Extended SPX & NDX100 Breadth, SEC Form 13F ETF Crowding, Cross-Asset 30-ETF Flows & SPY/QQQ Concentration, Exchange Hours |
 
 ## Tier-2 · Gray-Zone & Secondary (Strictly Degradable: Never Sole Headline Basis)
 
@@ -37,6 +38,24 @@ Subject to bot protection or markup drift; pipelines must degrade gracefully and
 | **Farside Investors, CNN Fear & Greed, Yahoo Finance, LBMA/LME** | Spot BTC/ETH ETF Flows, Retail Contrarian Sentiment, MOVE Bond Vol & EOD Price Fallback, London Vault & LME Monthly Copper Stocks |
 | **OKX Public Derivatives Feed** | BTC & ETH Perpetual Funding Rates, Open Interest, Mark-Index Basis, Order-Book Imbalance & Public Liquidations |
 | **GDELT 2.0 Global Event & Knowledge Graph** | 15-Minute Global Geopolitical Events, Mentions & Media Tone Telemetry (Degradable Narrative Context) |
+
+## Expanded Macro, Credit, Corporate & Flow Coverage (11 Datasets · 33 Series)
+
+The I-092 expansion adds **11 structured analytical datasets** and **33 active macro/credit/plumbing series** across sovereign fixed income, corporate fundamentals, equity breadth, ETF concentration, and sanctions telemetry:
+
+| # | Analytical Dataset | Coverage & Key Series | Primary Source |
+|---:|---|---|---|
+| 1 | **G10 Sovereign Yield Curves & Carry Spreads** | 2Y & 10Y yields across DE, JP, UK, AU, CA, CH, IT, FR (`EODHD:GBOND_DE10Y`, `GBOND_JP10Y`, `GBOND_UK10Y`, `GBOND_AU10Y`, `GBOND_AU2Y`, `GBOND_CA10Y`, `GBOND_CA2Y`, `GBOND_CH10Y`, `GBOND_IT10Y`, `GBOND_FR10Y`) + BTP−Bund, OAT−Bund, US−AU 2Y, US−CA 2Y spreads | EODHD / Official Curves |
+| 2 | **BIS Real Residential Property Prices YoY** | Real housing price growth across major economies (`EODHD:RE_REAL_YOY_US`, `DE`, `UK`, `JP`, `AU`, `CA`, `FR`, `IT`, `CH`, `CN`) | BIS / EODHD |
+| 3 | **US Treasury HQM Corporate Bond Curve (1984+)** | 40-year AAA–A corporate par curve (`EODHD:HQM_PAR_2Y`, `HQM_PAR_10Y`, `HQM_PAR_20Y`, `HQM_PAR_30Y`) & 10Y spread vs DGS10 | US Treasury / EODHD |
+| 4 | **CFTC Swaps Report Corporate CDS Aggregates** | Weekly HY & IG gross/net notional ($B) and top referenced credit entities | CFTC Swaps Report |
+| 5 | **US Retail Liquidity Plumbing & Output Gap** | Retail Money Market Funds (`FMP:RETAIL_MONEY_FUNDS`), Commercial Bank CC APR (`FMP:CC_APR_BANKS`), Quarterly Real vs Potential GDP (`FMP:US_GDP_Q`, `FMP:US_POTENTIAL_GDP_Q`) | FMP / Fed / CBO |
+| 6 | **11-Sector GICS Rotation & Valuation** | Daily 1D/5D/20D returns, P/E multiples, industry breadth, Cyclical-vs-Defensive 20D z-score, Tech-vs-Value P/E spread, SPX ERP vs DFII10 | FMP |
+| 7 | **Corporate Solvency, Buybacks & AI CapEx** | Non-financial Altman Z-Score distress share, S&P 500 TTM buybacks, Hyperscaler AI CapEx TTM & YoY growth | FMP |
+| 8 | **EPS Revision Diffusion & Geographic Revenue** | Analyst upward/downward EPS revision diffusion and S&P 500 Greater China / foreign revenue exposure | FMP |
+| 9 | **Bellwether Earnings-Call Transcripts NLP** | Quarterly management tone score, hawkish/dovish balance, and theme frequencies (tariffs, AI CapEx, margins, recession, pricing power) | FMP |
+| 10 | **Extended Equity Breadth (SPX vs NDX100 & Bulk)** | S&P 500 vs Nasdaq-100 `% >50/200 DMA`, 52W Highs/Lows, Top-10 market-cap share, and consolidated US exchange bulk breadth | FMP |
+| 11 | **30-ETF Flow Tracker, Form 13F Crowding & OFAC Shadow Fleet** | Cross-asset 30-ETF AUM & 1D/5D flows, SPY/QQQ Top-10 concentration, 14-day SLV shadow calibration, SEC Form 13F ETF Put/Call crowding, OFAC SDN sanctioned tankers & gross tonnage, EODHD quota & exchange hours | FMP / SEC / OFAC / EODHD |
 
 ## Historical Data Governance Policy
 

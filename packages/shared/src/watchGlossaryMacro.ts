@@ -395,5 +395,77 @@ export const WATCH_GLOSSARY_MACRO: Readonly<Record<string, WatchGlossaryEntry>> 
     references: ["CME Group FedWatch Tool Methodology"],
     marketImpactId: "Repricing cepat ke arah Ease (pemangkasan) cenderung mendorong emas, kripto, dan indeks growth; repricing ke Hold/Hike menguatkan USD dan menekan durasi.",
     marketImpactEn: "Rapid repricing toward Ease supports gold, crypto, and growth equities; repricing toward Hold/Hike strengthens USD and pressures duration."
+  },
+  global_sovereign_yields: {
+    key: "global_sovereign_yields",
+    stage: "local",
+    domain: "macro",
+    titleId: "Kurva Yield Sovereign G10, Carry Spread & Harga Properti Riil BIS",
+    titleEn: "G10 Sovereign Yield Curves, Carry Spreads & BIS Real Property Prices",
+    plainId: "Memantau imbal hasil obligasi pemerintah tenor 2Y dan 10Y lintas ekonomi G10 (AS, Jerman, Jepang, Inggris, Australia, Kanada, Swiss, Italia, Prancis), selisih carry 2Y/10Y (termasuk US−AU dan US−CA), serta pertumbuhan tahunan harga properti riil BIS.",
+    plainEn: "Tracks 2Y and 10Y sovereign government bond yields across G10 economies (US, Germany, Japan, UK, Australia, Canada, Switzerland, Italy, France), 2Y/10Y carry differentials (including US−AU and US−CA), and BIS real residential property price YoY growth.",
+    formula: "Spread_bp = (Yield_A − Yield_B) × 100 · z_60d = (Spread_t − μ_60d) / σ_60d",
+    foundationId: "Perbedaan imbal hasil antar-obligasi negara G10 menggerakkan arus modal carry FX, transmisi kebijakan moneter lintas negara, dan biaya pendanaan global. Menggabungkan spread 2Y (US−AU untuk AUDUSD, US−CA untuk USDCAD) bersama spread 10Y (US−DE, US−JP, US−UK, BTP−Bund, OAT−Bund) serta harga properti riil BIS mengukur kanal suku bunga hingga sektor perumahan lintas siklus.",
+    foundationEn: "Cross-country G10 sovereign yield differentials govern FX carry flows, international monetary transmission, and global funding costs. Pairing 2Y carry spreads (US−AU for AUDUSD, US−CA for USDCAD) with 10Y sovereign spreads (US−DE, US−JP, US−UK, BTP−Bund, OAT−Bund) and BIS real property prices captures rate transmission through housing cycles.",
+    references: [
+      "Clarida & Waldman (2008, NBER: Is Bad News About Inflation Good News for the Exchange Rate?)",
+      "Bank for International Settlements (BIS) Selected Residential Property Prices Statistics"
+    ],
+    marketImpactId: "Pelebaran spread yield 2Y AS terhadap Australia atau Kanada mendorong pelemahan AUDUSD dan penguatan USDCAD; kontraksi harga properti riil BIS menandakan tekanan transmisi suku bunga ketat pada neraca rumah tangga.",
+    marketImpactEn: "Widening US 2Y spreads over Australia or Canada weigh on AUDUSD and lift USDCAD; contracting BIS real property prices signal tighter rate transmission onto household balance sheets."
+  },
+  btp_bund_spread: {
+    key: "btp_bund_spread",
+    stage: "local",
+    domain: "macro",
+    titleId: "Spread Sovereign Eropa (BTP−Bund & OAT−Bund 10Y)",
+    titleEn: "Eurozone Sovereign Risk Spreads (BTP−Bund & OAT−Bund 10Y)",
+    plainId: "Selisih imbal hasil obligasi pemerintah 10 tahun Italia (BTP) dan Prancis (OAT) di atas obligasi pemerintah Jerman (Bund) dalam basis poin sebagai barometer utama risiko fragmentasi fiskal Zona Euro.",
+    plainEn: "Ten-year yield differential of Italian BTP and French OAT sovereign bonds over German Bunds in basis points, serving as the primary barometer of Eurozone fiscal fragmentation risk.",
+    formula: "BTP_Bund_10Y (bp) = (IT_10Y − DE_10Y) × 100 · OAT_Bund_10Y (bp) = (FR_10Y − DE_10Y) × 100",
+    foundationId: "Karena negara-negara Zona Euro berbagi mata uang tunggal tanpa penerbitan utang fiskal bersama yang penuh, risiko defisit dan keberlanjutan utang tercermin langsung pada pelebaran spread BTP−Bund dan OAT−Bund. Dalam kerangka kebijakan moneter ECB (Transmission Protection Instrument), pelebaran cepat di atas z-score 60 hari (+1.5σ hingga +2σ) menandakan ketegangan pasar obligasi Eropa sebelum merembet ke perbankan dan EURUSD.",
+    foundationEn: "Because Eurozone sovereigns share a common currency without unified fiscal debt issuance, fiscal stress prices directly into BTP−Bund and OAT−Bund spreads. Under ECB fragmentation monitoring (Transmission Protection Instrument), rapid 60-day z-score widening above +1.5σ to +2σ flags European sovereign stress ahead of bank-equity and EURUSD spillovers.",
+    references: [
+      "European Central Bank (ECB) Transmission Protection Instrument (TPI) Framework",
+      "De Santis (2012, ECB Working Paper No. 1419: The Euro Area Sovereign Debt Crisis)"
+    ],
+    marketImpactId: "Pelebaran tajam BTP−Bund atau OAT−Bund menekan EURUSD, saham perbankan Eropa, dan selera risiko global sambil mendorong arus safe-haven ke USD, CHF, dan emas.",
+    marketImpactEn: "Sharp BTP−Bund or OAT−Bund widening pressures EURUSD, European financials, and global risk appetite while bidding safe-haven USD, CHF, and gold."
+  },
+  hqm_credit_curve: {
+    key: "hqm_credit_curve",
+    stage: "local",
+    domain: "macro",
+    titleId: "Kurva Obligasi Korporasi HQM US Treasury (1984–Kini)",
+    titleEn: "US Treasury High Quality Market (HQM) Corporate Bond Curve (1984–Present)",
+    plainId: "Kurva imbal hasil obligasi korporasi AS berperingkat tinggi (AAA, AA, A) tenor 2Y hingga 30Y yang diterbitkan resmi oleh Departemen Keuangan AS sejak 1984, beserta spread 10Y terhadap US Treasury (DGS10).",
+    plainEn: "Official US Treasury High Quality Market (HQM) corporate bond par yield curve (AAA, AA, A rated) across 2Y to 30Y maturities since 1984, paired with its 10Y spread over US Treasuries (DGS10).",
+    formula: "HQM_10Y_Spread (bp) = (HQM_PAR_10Y − DGS10) × 100 · z_60d = zscore(HQM_10Y_Spread)",
+    foundationId: "Kurva HQM dirancang US Treasury untuk penetapan suku bunga diskonto aktuaria dana pensiun berdasarkan data obligasi korporasi investment-grade berperingkat tertinggi sejak 1984. Dengan riwayat 40+ tahun melampaui keterbatasan lisensi indeks kredit jangka pendek, spread HQM 10Y terhadap DGS10 menangkap siklus pengetatan biaya pendanaan korporasi kelas atas secara lintas dekade.",
+    foundationEn: "Published by the US Department of the Treasury for pension liability discounting using top-tier AAA/AA/A corporate bond pricing since 1984, the HQM curve provides a 40+ year uninterrupted corporate credit benchmark free from short-window license truncation.",
+    references: [
+      "US Department of the Treasury High Quality Market (HQM) Corporate Bond Yield Curve Methodology",
+      "Girola (2005, US Treasury Office of Economic Policy: The Treasury Corporate Bond Yield Curve)"
+    ],
+    marketImpactId: "Pelebaran spread HQM 10Y−DGS10 menandakan kenaikan biaya modal korporasi investment-grade dan pengetatan kondisi finansial; penyempitan menopang valuasi ekuitas dan penerbitan obligasi korporasi.",
+    marketImpactEn: "Widening HQM 10Y−DGS10 spreads signal rising investment-grade funding costs and tighter financial conditions; compression supports equity multiples and corporate issuance."
+  },
+  cftc_cds_aggregates: {
+    key: "cftc_cds_aggregates",
+    stage: "local",
+    domain: "macro",
+    titleId: "Agregat Notional CDS Korporasi CFTC (High Yield & Investment Grade)",
+    titleEn: "CFTC Corporate Credit Default Swap (CDS) Notional Aggregates (HY & IG)",
+    plainId: "Total nilai notional bruto dan bersih (dalam miliar USD) kontrak derivatif proteksi gagal bayar kredit (CDS) indeks High Yield (CDX HY) dan Investment Grade (CDX IG) beserta entitas terbesar dari laporan mingguan CFTC Swaps.",
+    plainEn: "Weekly gross and net notional exposure ($B) across High Yield (CDX HY) and Investment Grade (CDX IG) corporate Credit Default Swaps plus top referenced entities from the official CFTC Swaps Report.",
+    formula: "Total_Gross_CDS ($B) = HY_Gross_Notional + IG_Gross_Notional · Net_Risk_Ratio = Total_Net / Total_Gross",
+    foundationId: "Berbeda dari pasar obligasi tunai yang likuiditas sekundernya dapat membeku saat stres, pasar indeks CDS (CDX IG & HY) adalah instrumen utama hedge fund dan bank untuk melindungi portofolio kredit secara cepat. Pemantauan notional bruto/bersih CFTC mengukur skala permintaan asuransi gagal bayar korporasi serta konsentrasi risiko kredit pada sektor tertentu.",
+    foundationEn: "Unlike cash corporate bonds whose secondary liquidity can freeze during stress, CDX IG and HY index swaps serve as the primary institutional vehicle for rapid credit hedging. Tracking CFTC gross and net CDS notional quantifies aggregate default-protection demand and sector-level credit concentration.",
+    references: [
+      "CFTC Weekly Swaps Report Credit Default Swaps Methodology",
+      "Oehmke & Zawadowski (2017, Review of Financial Studies: The Anatomy of the CDS Market)"
+    ],
+    marketImpactId: "Lonjakan tajam notional bruto/bersih HY CDS menandakan meningkatnya permintaan hedging gagal bayar institusional yang menjadi peringatan risiko bagi ekuitas siklikal dan kredit non-IG.",
+    marketImpactEn: "Surging HY CDS gross and net notional signals elevated institutional default hedging, warning of downside pressure across cyclical equities and high-yield credit."
   }
 }

@@ -1,0 +1,208 @@
+import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { Badge } from "@/components/ui/badge"
+
+function isFiniteNum(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v)
+}
+
+function pickNum(obj: Record<string, unknown> | null | undefined, keys: readonly string[]): number | null {
+  if (!obj) return null
+  for (const k of keys) {
+    const v = obj[k]
+    if (isFiniteNum(v)) return v
+  }
+  return null
+}
+
+function pickStr(obj: Record<string, unknown> | null | undefined, keys: readonly string[]): string | null {
+  if (!obj) return null
+  for (const k of keys) {
+    const v = obj[k]
+    if (typeof v === "string" && v.trim().length > 0) return v
+  }
+  return null
+}
+
+function fmtSigned(v: number | null | undefined, digits = 1, suffix = ""): string {
+  if (!isFiniteNum(v)) return "—"
+  return `${v >= 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
+}
+
+function fmtPct(v: number | null | undefined, digits = 1): string {
+  if (!isFiniteNum(v)) return "—"
+  return `${v.toFixed(digits)}%`
+}
+
+function stateVariant(state: string | null | undefined): "profit" | "loss" | "warn" | "outline" {
+  const s = (state ?? "").toUpperCase()
+  if (s.includes("BROAD") || s.includes("HEALTHY") || s.includes("BULL") || s.includes("RISK_ON")) return "profit"
+  if (s.includes("NARROW") || s.includes("WEAK") || s.includes("BEAR") || s.includes("STRESS")) return "loss"
+  if (s.includes("MIXED") || s.includes("WATCH") || s.includes("DIVERG")) return "warn"
+  return "outline"
+}
+
+interface ExtendedBreadthCardProps {
+  readonly isId: boolean
+  readonly deepBundles: Record<string, unknown> | null | undefined
+  readonly asOfUtc?: string | null
+}
+
+export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBreadthCardProps) {
+  const eq = (deepBundles?.equity_breadth ?? null) as Record<string, unknown> | null
+  const sp500 = (eq?.sp500_extended ?? eq?.latest ?? null) as Record<string, unknown> | null
+  const ndx100 = (eq?.ndx100 ?? null) as Record<string, unknown> | null
+  const bulk = (eq?.us_exchange_bulk ?? null) as Record<string, unknown> | null
+  const rawSpread = eq?.sp500_vs_ndx100_spread
+
+  const spreadVal = isFiniteNum(rawSpread)
+    ? rawSpread
+    : pickNum(rawSpread as Record<string, unknown> | null, [
+        "spread_200dma_pp",
+        "spread_50dma_pp",
+        "pct_advancing_spread_pp",
+        "spread_pct",
+        "value"
+      ])
+  const spreadState =
+    typeof rawSpread === "object" && rawSpread !== null
+      ? pickStr(rawSpread as Record<string, unknown>, ["state", "label", "regime"])
+      : null
+
+  const hasExtended = Boolean(sp500 || ndx100 || bulk || spreadVal !== null)
+
+  const renderIndexBox = (label: string, obj: Record<string, unknown> | null) => {
+    if (!obj) {
+      return (
+        <div className="rounded-[4px] border border-border bg-secondary/50 p-3 text-xs text-[var(--ink-muted)]">
+          <div className="font-mono-num text-[10px] font-semibold uppercase">{label}</div>
+          <div className="mt-2">{isId ? "Menunggu data..." : "Awaiting data..."}</div>
+        </div>
+      )
+    }
+    const gt50 = pickNum(obj, ["pct_above_50dma", "above_50dma_pct", "pct_gt_50dma", "gt_50dma_pct"])
+    const gt200 = pickNum(obj, ["pct_above_200dma", "above_200dma_pct", "pct_gt_200dma", "gt_200dma_pct"])
+    const adv = pickNum(obj, ["pct_advancing", "advancing_pct"])
+    const highs = pickNum(obj, ["new_52w_highs", "highs_52w", "high_52w_count", "count_52w_high"])
+    const lows = pickNum(obj, ["new_52w_lows", "lows_52w", "low_52w_count", "count_52w_low"])
+    const top10 = pickNum(obj, ["top10_cap_share_pct", "top10_share_pct", "top10_weight_pct", "top_10_cap_share_pct"])
+    const state = pickStr(obj, ["state", "regime"])
+    return (
+      <div className="rounded-[4px] border border-border bg-secondary p-3 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono-num text-[11px] font-semibold text-[var(--accent-phi)] uppercase">
+            {label}
+          </span>
+          {state && <Badge variant={stateVariant(state)}>{state}</Badge>}
+        </div>
+        <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div>
+            <div className="text-[10px] text-[var(--ink-muted)]">% &gt; 50 DMA</div>
+            <div className="font-mono-num text-sm font-semibold text-foreground">{fmtPct(gt50, 1)}</div>
+          </div>
+          <div>
+            <div className="text-[10px] text-[var(--ink-muted)]">% &gt; 200 DMA</div>
+            <div className="font-mono-num text-sm font-semibold text-foreground">{fmtPct(gt200, 1)}</div>
+          </div>
+          <div>
+            <div className="text-[10px] text-[var(--ink-muted)]">52W H / L</div>
+            <div className="font-mono-num text-sm font-semibold">
+              <span className="text-[var(--semantic-profit)]">{isFiniteNum(highs) ? highs : "—"}</span>
+              <span className="mx-1 text-[var(--ink-muted)]">/</span>
+              <span className="text-[var(--semantic-loss)]">{isFiniteNum(lows) ? lows : "—"}</span>
+            </div>
+          </div>
+          <div>
+            <div className="text-[10px] text-[var(--ink-muted)]">
+              {top10 !== null ? "Top-10 Cap" : "% Advancing"}
+            </div>
+            <div className="font-mono-num text-sm font-semibold text-foreground">
+              {top10 !== null ? fmtPct(top10, 1) : fmtPct(adv, 1)}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <FunnelPanel
+      title={
+        isId
+          ? "Breadth Ekuitas Diperluas · S&P 500 vs Nasdaq-100 & Bursa AS"
+          : "Extended Equity Breadth · S&P 500 vs Nasdaq-100 & US Exchanges"
+      }
+      stage="LOCAL"
+      glossaryKey="ndx100_breadth"
+      asOfUtc={pickStr(eq, ["as_of", "ts_utc"]) ?? asOfUtc}
+      headerRight={
+        spreadVal !== null || spreadState ? (
+          <Badge variant={stateVariant(spreadState)}>
+            SPX−NDX {spreadVal !== null ? fmtSigned(spreadVal, 1, " pp") : ""}
+            {spreadState ? ` · ${spreadState}` : ""}
+          </Badge>
+        ) : undefined
+      }
+      beginnerSummary={
+        isId
+          ? "Membandingkan partisipasi tren S&P 500 melawan Nasdaq-100 (% >50/200 DMA, 52W Highs/Lows, bobot Top-10) bersama agregat saham bursa AS."
+          : "Compares S&P 500 vs Nasdaq-100 internal breadth (% above 50/200 DMA, 52W Highs/Lows, Top-10 cap share) alongside consolidated US exchange breadth."
+      }
+    >
+      {!hasExtended ? (
+        <div className="hairline-subtle flex h-28 items-center justify-center text-xs text-[var(--ink-muted)]">
+          {isId
+            ? "Menunggu data breadth diperluas (S&P 500 vs NDX100 & Bursa AS)."
+            : "Awaiting extended S&P 500 vs NDX100 and US exchange breadth snapshot."}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {renderIndexBox("S&P 500 Extended", sp500)}
+            {renderIndexBox("Nasdaq-100 (NDX100)", ndx100)}
+          </div>
+
+          {bulk && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-border bg-secondary/50 px-3 py-2 text-xs">
+              <span className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+                {isId ? "Agregat Bursa AS (Bulk)" : "US Exchange Bulk Breadth"}
+              </span>
+              <div className="flex flex-wrap items-center gap-3 font-mono-num text-[11px]">
+                <span>
+                  Adv:{" "}
+                  <strong className="text-[var(--semantic-profit)]">
+                    {pickNum(bulk, ["advances", "advancing"])?.toLocaleString("en-US") ?? "—"}
+                  </strong>
+                </span>
+                <span>
+                  Dec:{" "}
+                  <strong className="text-[var(--semantic-loss)]">
+                    {pickNum(bulk, ["declines", "declining"])?.toLocaleString("en-US") ?? "—"}
+                  </strong>
+                </span>
+                <span>
+                  %Adv:{" "}
+                  <strong className="text-foreground">
+                    {fmtPct(pickNum(bulk, ["pct_advancing", "advancing_pct"]), 1)}
+                  </strong>
+                </span>
+                <span>
+                  &gt;200D:{" "}
+                  <strong className="text-foreground">
+                    {fmtPct(pickNum(bulk, ["pct_above_200dma", "above_200dma_pct"]), 1)}
+                  </strong>
+                </span>
+                <span>
+                  52W H/L:{" "}
+                  <strong className="text-foreground">
+                    {pickNum(bulk, ["new_52w_highs", "highs_52w"]) ?? "—"} /{" "}
+                    {pickNum(bulk, ["new_52w_lows", "lows_52w"]) ?? "—"}
+                  </strong>
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </FunnelPanel>
+  )
+}

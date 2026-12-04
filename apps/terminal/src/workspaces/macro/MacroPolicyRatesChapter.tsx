@@ -10,6 +10,7 @@ import {
   type NominalCurveInput,
   type RealSpreadInput
 } from "./MacroYieldCurveSection"
+import { GlobalSovereignYieldsCard } from "./MacroI092Panels"
 
 export interface PolicyRatesChapterProps {
   readonly isId: boolean
@@ -59,6 +60,14 @@ export function MacroPolicyRatesChapter({
 
       {focus !== "curve" && (
         <MacroGlobalDiffsCommsRow isId={isId} deepBundles={deepBundles} />
+      )}
+
+      {focus !== "curve" && (
+        <GlobalSovereignYieldsCard
+          isId={isId}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
+        />
       )}
     </div>
   )
