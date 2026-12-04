@@ -1,7 +1,18 @@
 import { describe, expect, test } from "bun:test"
-import { detectIngestAlertEvents } from "./watchAlerts"
+import { computeCrossAssetQuant } from "@phark/shared"
+import { detectIngestAlertEvents, selectCountdownAlertsToFire } from "./watchAlerts"
+import {
+  buildDiscordAlertPayload,
+  deliverWatchAlert,
+  formatTelegramAlertMessage,
+  getAlertDeliveryStatus
+} from "./watchAlertDelivery"
 import { writeSeriesParquet } from "./parquetWriter"
-import { parseQuantV1Ids } from "./watchQuant"
+import {
+  enrichCorrelationWithDiagnostics2025,
+  parseQuantV1Ids,
+  resolveLeadLagSeriesCandidates
+} from "./watchQuant"
 
 describe("watchAlerts ingest detection", () => {
   test("detects regime shift, risk gate flip, cash-drain activation, and custom asset score cross rules", () => {
@@ -99,5 +110,308 @@ describe("parquetWriter and quant v1 helpers", () => {
       "FRED:DGS10",
       "PRICE:XAUUSD"
     ])
+  })
+})
+
+describe("watchAlertDelivery status, formatting, and graceful failure handling", () => {
+  test("reports status using WATCH_* overrides and shared fallbacks without leaking secrets", () => {
+    const none = getAlertDeliveryStatus({})
+    expect(none).toEqual({
+      telegramConfigured: false,
+      discordConfigured: false,
+      channels: ["in_app"]
+    })
+
+    const shared = getAlertDeliveryStatus({
+      TELEGRAM_BOT_TOKEN: "12345:secret-token",
+      TELEGRAM_CHAT_ID: "-100999",
+      DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/1/abc"
+    })
+    expect(shared).toEqual({
+      telegramConfigured: true,
+      discordConfigured: true,
+      channels: ["in_app", "telegram", "discord"]
+    })
+    expect(JSON.stringify(shared)).not.toContain("secret-token")
+    expect(JSON.stringify(shared)).not.toContain("discord.com")
+
+    const watchOnly = getAlertDeliveryStatus({
+      WATCH_TELEGRAM_BOT_TOKEN: "watch-token",
+      WATCH_TELEGRAM_CHAT_ID: "42",
+      DISCORD_WEBHOOK_URL: "not-a-url"
+    })
+    expect(watchOnly).toEqual({
+      telegramConfigured: true,
+      discordConfigured: false,
+      channels: ["in_app", "telegram"]
+    })
+  })
+
+  test("formats Telegram Markdown and Discord Embed payloads cleanly", () => {
+    const md = formatTelegramAlertMessage({
+      channel: "telegram",
+      title: "XAUUSD_BREAKOUT *Alert*",
+      detail: "Score crossed +35_pts on macro shift",
+      severity: "critical",
+      symbol: "XAUUSD",
+      eventType: "ASSET_SCORE_CROSS"
+    })
+    expect(md).toContain("[CRITICAL] ΦARK Watch")
+    expect(md).toContain("XAUUSD\\_BREAKOUT \\*Alert\\*")
+    expect(md).toContain("`ASSET_SCORE_CROSS`")
+    expect(md).toContain("`XAUUSD`")
+
+    const discord = buildDiscordAlertPayload({
+      channel: "discord",
+      title: "Regime Shift",
+      detail: "Moved to STAGFLATION",
+      severity: "warn",
+      symbol: null,
+      eventType: "REGIME_SHIFT"
+    }) as { readonly username: string; readonly embeds: readonly Record<string, unknown>[] }
+    expect(discord.username).toBe("ΦARK Watch Alerts")
+    expect(discord.embeds.length).toBe(1)
+    expect(discord.embeds[0]!.color).toBe(0xf59e0b)
+  })
+
+  test("delivers on HTTP 2xx and handles HTTP failures and network timeouts gracefully", async () => {
+    const env = {
+      WATCH_TELEGRAM_BOT_TOKEN: "bot-secret-999",
+      WATCH_TELEGRAM_CHAT_ID: "98765",
+      WATCH_DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/123/secret-hook"
+    }
+
+    const calls: { readonly url: string; readonly method: string }[] = []
+    const okFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
+      calls.push({ url, method: init?.method ?? "GET" })
+      if (url.includes("api.telegram.org")) {
+        return new Response(JSON.stringify({ ok: true, result: { message_id: 1 } }), { status: 200 })
+      }
+      return new Response(null, { status: 204 })
+    }) as typeof fetch
+
+    const okRes = await deliverWatchAlert(
+      {
+        channel: "all",
+        title: "Test Ping",
+        detail: "All channels check",
+        severity: "info",
+        symbol: "XAUUSD",
+        eventType: "TEST_DELIVERY"
+      },
+      { env, fetchImpl: okFetch }
+    )
+    expect(okRes.deliveredChannels).toEqual(["in_app", "telegram", "discord"])
+    expect(okRes.errors).toEqual([])
+    expect(calls.length).toBe(2)
+
+    const partialFailFetch = (async (input: string | URL | Request) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
+      if (url.includes("api.telegram.org")) {
+        return new Response("Internal Error", { status: 500 })
+      }
+      throw new Error("Connection failed to https://discord.com/api/webhooks/123/secret-hook")
+    }) as typeof fetch
+
+    const failRes = await deliverWatchAlert(
+      {
+        channel: "all",
+        title: "Failure Check",
+        detail: "Should not throw",
+        severity: "critical",
+        symbol: "BTCUSD",
+        eventType: "RISK_GATE_FLIP"
+      },
+      { env, fetchImpl: partialFailFetch }
+    )
+    expect(failRes.deliveredChannels).toEqual(["in_app"])
+    expect(failRes.errors.length).toBe(2)
+    expect(JSON.stringify(failRes.errors)).not.toContain("bot-secret-999")
+    expect(JSON.stringify(failRes.errors)).not.toContain("secret-hook")
+
+    const unconfiguredRes = await deliverWatchAlert(
+      {
+        channel: "telegram",
+        title: "No Env",
+        detail: "Missing creds",
+        severity: "info",
+        symbol: null,
+        eventType: "TEST_DELIVERY"
+      },
+      { env: {} }
+    )
+    expect(unconfiguredRes.deliveredChannels).toEqual(["in_app"])
+    expect(unconfiguredRes.errors.length).toBe(1)
+    expect(unconfiguredRes.errors[0]!.channel).toBe("telegram")
+  })
+})
+
+describe("EVENT_COUNTDOWN selection and 18h deduplication", () => {
+  test("triggers only for upcoming HIGH-impact US events within threshold and deduplicates within 18h", () => {
+    const nowMs = Date.parse("2026-05-01T11:30:00Z")
+    const calendarRows = [
+      {
+        entityKey: "US_CPI",
+        recordTs: "2026-05-01T12:30:00Z",
+        subKey: "cpi",
+        payloadJson: {
+          event_uid: "ev_cpi_20260501",
+          name: "US CPI YoY",
+          country: "US",
+          importance: "HIGH",
+          ts_utc: "2026-05-01T12:30:00Z",
+          consensus: "2.8%",
+          previous: "2.9%"
+        }
+      },
+      {
+        entityKey: "US_FOMC",
+        recordTs: "2026-05-01T18:00:00Z",
+        subKey: "fomc",
+        payloadJson: {
+          event_uid: "ev_fomc_20260501",
+          name: "FOMC Rate Decision",
+          country: "US",
+          importance: "HIGH",
+          ts_utc: "2026-05-01T18:00:00Z"
+        }
+      },
+      {
+        entityKey: "EU_CPI",
+        recordTs: "2026-05-01T12:00:00Z",
+        subKey: "eu",
+        payloadJson: {
+          event_uid: "ev_eu_cpi",
+          name: "Eurozone CPI",
+          country: "EU",
+          importance: "HIGH",
+          ts_utc: "2026-05-01T12:00:00Z"
+        }
+      },
+      {
+        entityKey: "US_MED",
+        recordTs: "2026-05-01T12:15:00Z",
+        subKey: "med",
+        payloadJson: {
+          event_uid: "ev_us_med",
+          name: "US Wholesale Inventories",
+          country: "US",
+          importance: "MEDIUM",
+          ts_utc: "2026-05-01T12:15:00Z"
+        }
+      }
+    ]
+
+    const rules = [
+      {
+        id: "rc1",
+        userId: "u1",
+        name: "Macro Pre-Release",
+        ruleType: "EVENT_COUNTDOWN" as const,
+        symbol: null,
+        direction: "above" as const,
+        threshold: null,
+        channel: "telegram" as const,
+        enabled: true,
+        createdAt: new Date(nowMs - 86_400_000),
+        updatedAt: new Date(nowMs - 86_400_000)
+      },
+      {
+        id: "rc2",
+        userId: "u2",
+        name: "Early FOMC Radar",
+        ruleType: "EVENT_COUNTDOWN" as const,
+        symbol: "XAUUSD",
+        direction: "above" as const,
+        threshold: 8,
+        channel: "discord" as const,
+        enabled: true,
+        createdAt: new Date(nowMs - 86_400_000),
+        updatedAt: new Date(nowMs - 86_400_000)
+      }
+    ]
+
+    const recentHistory = [
+      {
+        userId: "u1",
+        eventType: "EVENT_COUNTDOWN",
+        detail: 'Upcoming HIGH-impact US event "US CPI YoY" scheduled. [event:ev_cpi_20260501]',
+        createdAt: new Date(nowMs - 2 * 3_600_000)
+      },
+      {
+        userId: "u2",
+        eventType: "EVENT_COUNTDOWN",
+        detail: 'Old notice [event:ev_cpi_20260501]',
+        createdAt: new Date(nowMs - 20 * 3_600_000)
+      }
+    ]
+
+    const alerts = selectCountdownAlertsToFire({
+      calendarRows,
+      rules,
+      recentHistory,
+      nowMs
+    })
+
+    expect(alerts.some((a) => a.userId === "u1")).toBe(false)
+    expect(alerts.filter((a) => a.userId === "u2").map((a) => a.eventKey)).toEqual([
+      "ev_cpi_20260501",
+      "ev_fomc_20260501"
+    ])
+    expect(alerts[0]!.channel).toBe("discord")
+    expect(alerts[0]!.detail).toContain("[event:ev_cpi_20260501]")
+  })
+})
+
+describe("lead-lag aliases and diagnostics_2025 correlation enrichment", () => {
+  test("resolves asset symbols and macro aliases cleanly", () => {
+    expect(resolveLeadLagSeriesCandidates("XAUUSD")).toEqual(["PRICE:XAUUSD", "XAUUSD"])
+    expect(resolveLeadLagSeriesCandidates("FRED:DFII10")).toEqual(["FRED:DFII10"])
+    expect(resolveLeadLagSeriesCandidates("dxy_daily")).toEqual(["PRICE:DXY", "FRED:DTWEXBGS"])
+    expect(resolveLeadLagSeriesCandidates("real_yield_10y")).toEqual(["FRED:DFII10"])
+  })
+
+  test("attaches bsadf and fxHedgeRebalancing and replaces goldParadox proxy with real PSY BSADF", () => {
+    const base = computeCrossAssetQuant({})
+    const enriched = enrichCorrelationWithDiagnostics2025(
+      base,
+      {
+        bsadf: {
+          XAUUSD: {
+            symbol: "XAUUSD",
+            bsadfStat: 2.84,
+            criticalValue95: 2.15,
+            explosive: true
+          },
+          ES1: {
+            symbol: "ES1",
+            bsadfStat: 1.12,
+            criticalValue95: 2.15,
+            explosive: false
+          }
+        },
+        fxHedgeRebalancing: {
+          regime: "HEDGE_REBALANCING",
+          dxyReturn20dPct: -2.4
+        }
+      },
+      "2026-05-01T00:00:00Z"
+    )
+
+    expect(enriched.goldSafeHavenParadox.bsadfSource).toBe("psy_2015")
+    expect(enriched.goldSafeHavenParadox.bsadfProxyXau).toBe(2.84)
+    expect(enriched.goldSafeHavenParadox.bsadfXauStat).toBe(2.84)
+    expect(enriched.goldSafeHavenParadox.bsadfXauCv95).toBe(2.15)
+    expect(enriched.goldSafeHavenParadox.bsadfXauExplosive).toBe(true)
+    expect(enriched.goldSafeHavenParadox.bsadfProxyEs1).toBe(1.12)
+    expect(enriched.goldSafeHavenParadox.bsadfEs1Cv95).toBe(2.15)
+    expect(enriched.goldSafeHavenParadox.bsadfEs1Explosive).toBe(false)
+    expect(enriched.bsadf).not.toBeNull()
+    expect(enriched.fxHedgeRebalancing).toEqual({
+      regime: "HEDGE_REBALANCING",
+      dxyReturn20dPct: -2.4
+    })
+    expect(enriched.diagnostics2025AsOfUtc).toBe("2026-05-01T00:00:00Z")
   })
 })

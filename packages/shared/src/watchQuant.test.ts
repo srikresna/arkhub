@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test"
 import type { SeriesMap, SeriesPoint } from "./watchCalcEngine"
 import {
   computeCrossAssetQuant,
+  computeLeadLagCrossCorrelation,
   computePortfolioStress,
   computeRegimeAnalogues,
+  detectSeriesChangeMode,
   evaluateFormulaDsl,
   extractFormulaSeriesIds,
   invertMatrix,
@@ -357,5 +359,95 @@ describe("evaluateFormulaDsl", () => {
     expect(() => evaluateFormulaDsl("unknownfn(PRICE:XAUUSD, 10)", seriesMap)).toThrow()
     expect(() => evaluateFormulaDsl("zscore(PRICE:XAUUSD, 1)", seriesMap)).toThrow()
     expect(() => evaluateFormulaDsl("PRICE:MISSING_SERIES + 1", seriesMap)).toThrow()
+  })
+})
+
+describe("computeLeadLagCrossCorrelation", () => {
+  function pseudoRandomShocks(n: number, seedInit: number): number[] {
+    let state = seedInit >>> 0
+    const out: number[] = []
+    for (let i = 0; i < n; i += 1) {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+      const u1 = Math.max(1e-6, state / 0xffffffff)
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+      const u2 = state / 0xffffffff
+      const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2)
+      out.push(z)
+    }
+    return out
+  }
+
+  function buildPriceFromReturns(returnsPct: readonly number[], startPrice = 100): SeriesPoint[] {
+    const startMs = Date.parse("2022-01-03T00:00:00Z")
+    const out: SeriesPoint[] = []
+    let px = startPrice
+    for (let i = 0; i < returnsPct.length; i += 1) {
+      if (i > 0) px = px * (1 + returnsPct[i]! / 100)
+      const day = new Date(startMs + i * 86_400_000).toISOString().slice(0, 10)
+      out.push([day, px] as const)
+    }
+    return out
+  }
+
+  test("detects synthetic 5-day lead (k = +5) where Series A leads Series B", () => {
+    const n = 360
+    const baseShocks = pseudoRandomShocks(n, 42)
+    const eps = pseudoRandomShocks(n, 99)
+    const rA = baseShocks.map((z) => z * 0.9)
+    const rB = baseShocks.map((_, i) => (i >= 5 ? rA[i - 5]! * 0.92 : 0) + eps[i]! * 0.15)
+    const seriesA = buildPriceFromReturns(rA, 2000)
+    const seriesB = buildPriceFromReturns(rB, 100)
+
+    const res = computeLeadLagCrossCorrelation(seriesA, seriesB, {
+      maxLag: 20,
+      seriesIdA: "PRICE:XAUUSD",
+      seriesIdB: "PRICE:XAGUSD"
+    })
+
+    expect(res.modeA).toBe("pct")
+    expect(res.modeB).toBe("pct")
+    expect(res.lags.length).toBe(41)
+    expect(res.bestLag.k).toBe(5)
+    expect(res.bestLag.leader).toBe("A")
+    expect(res.bestLag.corr).not.toBeNull()
+    expect(res.bestLag.corr!).toBeGreaterThan(0.9)
+    expect(res.bestLag.n).toBeGreaterThanOrEqual(30)
+    expect(res.rolling60.length).toBeGreaterThan(250)
+    expect(res.rolling252.length).toBeGreaterThan(80)
+  })
+
+  test("detects synthetic 4-day lag (k = -4) where Series B leads Series A", () => {
+    const n = 340
+    const baseShocks = pseudoRandomShocks(n, 1234)
+    const eps = pseudoRandomShocks(n, 5678)
+    const rB = baseShocks.map((z) => z * 0.12)
+    const rA = baseShocks.map((_, i) => (i >= 4 ? -rB[i - 4]! * 6.5 : 0) + eps[i]! * 0.1)
+
+    const startMs = Date.parse("2022-06-01T00:00:00Z")
+    const seriesA = buildPriceFromReturns(rA, 2300)
+    const seriesB: SeriesPoint[] = []
+    let yld = 2.0
+    for (let i = 0; i < n; i += 1) {
+      if (i > 0) yld += rB[i]!
+      const day = new Date(startMs + i * 86_400_000).toISOString().slice(0, 10)
+      seriesB.push([day, yld] as const)
+    }
+    const alignedA: SeriesPoint[] = seriesA.map(([, val], idx) => [seriesB[idx]![0], val] as const)
+
+    const res = computeLeadLagCrossCorrelation(alignedA, seriesB, {
+      maxLag: 20,
+      seriesIdA: "PRICE:XAUUSD",
+      seriesIdB: "FRED:DFII10"
+    })
+
+    expect(res.modeA).toBe("pct")
+    expect(res.modeB).toBe("diff")
+    expect(res.bestLag.k).toBe(-4)
+    expect(res.bestLag.leader).toBe("B")
+    expect(res.bestLag.corr).not.toBeNull()
+    expect(res.bestLag.corr!).toBeLessThan(-0.9)
+    expect(res.bestLag.n).toBeGreaterThanOrEqual(30)
+    expect(detectSeriesChangeMode([[ "2024-01-01", -0.5 ]], undefined)).toBe("diff")
+    expect(detectSeriesChangeMode([[ "2024-01-01", 100 ]], "PRICE:DXY")).toBe("pct")
   })
 })

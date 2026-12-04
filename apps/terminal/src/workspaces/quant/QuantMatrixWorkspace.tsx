@@ -34,6 +34,8 @@ import {
   getHeatmapCellStyle,
   MACRO_FACTOR_SHORT_LABELS
 } from "./quantUiHelpers"
+import { QuantLeadLagInspector } from "./QuantLeadLagInspector"
+import { QuantDiagnostics2025Section } from "./QuantDiagnostics2025Section"
 
 type CorrWindowMode = "w20" | "w60" | "w252" | "delta"
 
@@ -85,6 +87,10 @@ export function QuantMatrixWorkspace() {
   const isId = locale === "id"
 
   const [corrMode, setCorrMode] = useState<CorrWindowMode>("w60")
+  const [selectedPair, setSelectedPair] = useState<{
+    readonly seriesA: string
+    readonly seriesB: string
+  }>({ seriesA: "DXY", seriesB: "XAUUSD" })
   const [weightsDraft, setWeightsDraft] = useState<Record<string, number>>(() =>
     buildWeightRecord(PORTFOLIO_PRESETS[1]!.weightsPct)
   )
@@ -96,6 +102,12 @@ export function QuantMatrixWorkspace() {
     queryKey: ["watch", "quant", "correlation"],
     queryFn: watchApi.quantCorrelation,
     staleTime: 60_000
+  })
+
+  const workbenchQuery = useQuery({
+    queryKey: ["watch", "quant", "workbench"],
+    queryFn: watchApi.quantWorkbench,
+    staleTime: 120_000
   })
 
   const appliedPositions = useMemo(() => toPositions(weightsApplied), [weightsApplied])
@@ -137,6 +149,9 @@ export function QuantMatrixWorkspace() {
   }
 
   const corrData = corrQuery.data
+  const bsadfData = corrData?.bsadf ?? workbenchQuery.data?.diagnostics2025?.bsadf ?? null
+  const fxHedgeData =
+    corrData?.fxHedgeRebalancing ?? workbenchQuery.data?.diagnostics2025?.fxHedgeRebalancing ?? null
   const activeCorrMatrix = useMemo(() => {
     if (!corrData) return [] as readonly (readonly (number | null)[])[]
     if (corrMode === "w20") return corrData.correlations.w20
@@ -387,17 +402,24 @@ export function QuantMatrixWorkspace() {
                 <CardTitle className="text-xs">
                   {isId ? "Paradoks Emas–Saham (BIS)" : "Gold–Equity Paradox (BIS)"}
                 </CardTitle>
-                <Badge
-                  variant={
-                    corrData.goldSafeHavenParadox.severity === "PARADOX"
-                      ? "loss"
-                      : corrData.goldSafeHavenParadox.severity === "ELEVATED"
-                        ? "warn"
-                        : "profit"
-                  }
-                >
-                  {corrData.goldSafeHavenParadox.severity}
-                </Badge>
+                <div className="flex flex-wrap items-center gap-1">
+                  {corrData.goldSafeHavenParadox.bsadfSource === "psy_2015" && (
+                    <Badge variant="phi" className="text-[9px]">
+                      PSY (2015) BSADF
+                    </Badge>
+                  )}
+                  <Badge
+                    variant={
+                      corrData.goldSafeHavenParadox.severity === "PARADOX"
+                        ? "loss"
+                        : corrData.goldSafeHavenParadox.severity === "ELEVATED"
+                          ? "warn"
+                          : "profit"
+                    }
+                  >
+                    {corrData.goldSafeHavenParadox.severity}
+                  </Badge>
+                </div>
               </CardHeader>
               <CardContent className="space-y-2 pt-3">
                 <div className="font-mono-num flex items-baseline justify-between gap-2">
@@ -405,21 +427,52 @@ export function QuantMatrixWorkspace() {
                     {formatSigned(corrData.goldSafeHavenParadox.corrXauEs1_60d, 2)}
                   </span>
                   <span className="text-xs text-[var(--ink-secondary)]">
-                    20D {formatSigned(corrData.goldSafeHavenParadox.corrXauEs1_20d, 2)}
+                    20D {formatSigned(corrData.goldSafeHavenParadox.corrXauEs1_20d, 2)} · 252D{" "}
+                    {formatSigned(corrData.goldSafeHavenParadox.corrXauEs1_252d, 2)}
                   </span>
                 </div>
                 <div className="font-mono-num grid grid-cols-2 gap-2 text-[11px] text-[var(--ink-secondary)]">
                   <div>
-                    252D ρ:{" "}
-                    <strong className="text-foreground">
-                      {formatSigned(corrData.goldSafeHavenParadox.corrXauEs1_252d, 2)}
+                    XAU BSADF:{" "}
+                    <strong
+                      style={{
+                        color: corrData.goldSafeHavenParadox.bsadfXauExplosive
+                          ? "var(--semantic-loss)"
+                          : "var(--ink-primary)"
+                      }}
+                    >
+                      {formatNumber(
+                        corrData.goldSafeHavenParadox.bsadfXauStat ??
+                          corrData.goldSafeHavenParadox.bsadfProxyXau,
+                        2
+                      )}
                     </strong>
+                    {typeof corrData.goldSafeHavenParadox.bsadfXauCv95 === "number" && (
+                      <span className="text-[10px] text-[var(--ink-muted)]">
+                        /{formatNumber(corrData.goldSafeHavenParadox.bsadfXauCv95, 2)}
+                      </span>
+                    )}
                   </div>
                   <div>
-                    BSADF XAU:{" "}
-                    <strong className="text-foreground">
-                      {formatNumber(corrData.goldSafeHavenParadox.bsadfProxyXau, 2)}
+                    ES1 BSADF:{" "}
+                    <strong
+                      style={{
+                        color: corrData.goldSafeHavenParadox.bsadfEs1Explosive
+                          ? "var(--semantic-loss)"
+                          : "var(--ink-primary)"
+                      }}
+                    >
+                      {formatNumber(
+                        corrData.goldSafeHavenParadox.bsadfEs1Stat ??
+                          corrData.goldSafeHavenParadox.bsadfProxyEs1,
+                        2
+                      )}
                     </strong>
+                    {typeof corrData.goldSafeHavenParadox.bsadfEs1Cv95 === "number" && (
+                      <span className="text-[10px] text-[var(--ink-muted)]">
+                        /{formatNumber(corrData.goldSafeHavenParadox.bsadfEs1Cv95, 2)}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <p className="line-clamp-2 text-[11px] leading-snug text-[var(--ink-muted)]">
@@ -428,6 +481,8 @@ export function QuantMatrixWorkspace() {
               </CardContent>
             </Card>
           </div>
+
+          <QuantDiagnostics2025Section bsadf={bsadfData} fxHedgeRebalancing={fxHedgeData} />
 
           <Card>
             <CardHeader>
@@ -476,6 +531,17 @@ export function QuantMatrixWorkspace() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 rounded-[5px] border border-border/80 bg-secondary/25 px-3 py-1.5 text-[11px] text-[var(--ink-secondary)]">
+                <span>
+                  {isId
+                    ? "Klik sel mana saja untuk inspeksi Rolling Correlation & Lead–Lag ±20 hari"
+                    : "Click any cell to inspect Rolling Correlation & ±20D Lead–Lag"}
+                </span>
+                <span className="font-semibold text-[var(--accent-phi)]">
+                  {selectedPair.seriesA} × {selectedPair.seriesB}
+                </span>
+              </div>
+
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[780px] border-separate border-spacing-0.5 text-[10px]">
                   <thead>
@@ -499,6 +565,10 @@ export function QuantMatrixWorkspace() {
                         {corrData.assets.map((colSym, cIdx) => {
                           const val = activeCorrMatrix[rIdx]?.[cIdx] ?? null
                           const isDiag = rIdx === cIdx
+                          const isSelectedCell =
+                            !isDiag &&
+                            ((selectedPair.seriesA === rowSym && selectedPair.seriesB === colSym) ||
+                              (selectedPair.seriesA === colSym && selectedPair.seriesB === rowSym))
                           const isBreak =
                             !isDiag &&
                             corrMode === "delta" &&
@@ -514,9 +584,16 @@ export function QuantMatrixWorkspace() {
                             <td
                               key={`${rowSym}-${colSym}`}
                               title={`${rowSym} × ${colSym}: ${val !== null ? formatSigned(val, 2) : "—"}`}
+                              onClick={() => {
+                                if (!isDiag) {
+                                  setSelectedPair({ seriesA: rowSym, seriesB: colSym })
+                                }
+                              }}
                               className={cn(
-                                "rounded-[3px] px-1 py-1.5 text-center transition-colors",
-                                isBreak && "ring-1 ring-[var(--accent-phi)] font-bold"
+                                "rounded-[3px] px-1 py-1.5 text-center transition-all",
+                                !isDiag && "cursor-pointer hover:ring-1 hover:ring-foreground/70",
+                                isBreak && !isSelectedCell && "ring-1 ring-[var(--accent-phi)] font-bold",
+                                isSelectedCell && "ring-2 ring-[var(--accent-phi)] font-bold"
                               )}
                               style={cellStyle}
                             >
@@ -542,9 +619,13 @@ export function QuantMatrixWorkspace() {
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {corrData.correlations.regimeBreaks.slice(0, 6).map((brk) => (
-                      <div
+                      <button
                         key={`${brk.assetA}-${brk.assetB}`}
-                        className="font-mono-num flex items-center justify-between gap-2 rounded-[4px] border border-border bg-card px-2.5 py-1.5 text-[11px]"
+                        type="button"
+                        onClick={() =>
+                          setSelectedPair({ seriesA: brk.assetA, seriesB: brk.assetB })
+                        }
+                        className="font-mono-num flex cursor-pointer items-center justify-between gap-2 rounded-[4px] border border-border bg-card px-2.5 py-1.5 text-left text-[11px] transition-colors hover:border-[var(--accent-phi)]"
                       >
                         <div className="flex items-center gap-1.5">
                           <span className="font-semibold text-foreground">
@@ -568,13 +649,24 @@ export function QuantMatrixWorkspace() {
                             ({formatSigned(brk.corr252, 2)} → {formatSigned(brk.corr20, 2)})
                           </span>
                         </div>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>
               )}
             </CardContent>
           </Card>
+
+          <QuantLeadLagInspector
+            seriesA={selectedPair.seriesA}
+            seriesB={selectedPair.seriesB}
+            onSwap={() =>
+              setSelectedPair((prev) => ({
+                seriesA: prev.seriesB,
+                seriesB: prev.seriesA
+              }))
+            }
+          />
 
           <div className="grid gap-4 xl:grid-cols-12">
             <Card className="xl:col-span-7">
@@ -621,11 +713,25 @@ export function QuantMatrixWorkspace() {
                             const beta = cell?.beta ?? null
                             const r2 = cell?.r2 ?? null
                             const style = getHeatmapCellStyle(beta, theme, 2.5)
+                            const isSame = sym === fac
+                            const isSelectedMacro =
+                              !isSame &&
+                              ((selectedPair.seriesA === fac && selectedPair.seriesB === sym) ||
+                                (selectedPair.seriesA === sym && selectedPair.seriesB === fac))
                             return (
                               <td
                                 key={`${sym}-${fac}`}
                                 title={`${sym} vs ${fac}: β=${beta !== null ? formatSigned(beta, 3) : "—"}, R²=${r2 !== null ? `${(r2 * 100).toFixed(1)}%` : "—"} (n=${cell?.n ?? 0})`}
-                                className="rounded-[3px] px-1.5 py-1 text-center"
+                                onClick={() => {
+                                  if (!isSame) {
+                                    setSelectedPair({ seriesA: fac, seriesB: sym })
+                                  }
+                                }}
+                                className={cn(
+                                  "rounded-[3px] px-1.5 py-1 text-center transition-all",
+                                  !isSame && "cursor-pointer hover:ring-1 hover:ring-foreground/70",
+                                  isSelectedMacro && "ring-2 ring-[var(--accent-phi)]"
+                                )}
                                 style={style}
                               >
                                 <div className="font-semibold">

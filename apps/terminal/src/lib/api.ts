@@ -553,6 +553,23 @@ export interface WatchAlertHistoryResponse {
   readonly unreadCount: number
 }
 
+export interface WatchAlertDeliveryStatusResponse {
+  readonly telegramConfigured: boolean
+  readonly discordConfigured: boolean
+  readonly channels: readonly string[]
+}
+
+export interface WatchAlertTestErrorItem {
+  readonly channel: string
+  readonly message: string
+}
+
+export interface WatchAlertTestResponse {
+  readonly ok: boolean
+  readonly deliveredChannels: readonly string[]
+  readonly errors: readonly WatchAlertTestErrorItem[]
+}
+
 export interface WatchAlertRuleItem {
   readonly id: string
   readonly userId?: string
@@ -671,6 +688,38 @@ export interface WatchQuantAnaloguesResponse extends RegimeAnalogueResult {
 export interface WatchQuantCorrelationResponse extends CrossAssetQuantResult {
   readonly cached: boolean
   readonly computedAtUtc: string
+  readonly bsadf?: Readonly<Record<string, QuantBsadfAssetEntry>> | null
+  readonly fxHedgeRebalancing?: QuantFxHedgeRebalancing | null
+  readonly diagnostics2025AsOfUtc?: string | null
+}
+
+export interface WatchQuantLeadLagPoint {
+  readonly k: number
+  readonly corr: number | null
+  readonly n: number
+}
+
+export interface WatchQuantLeadLagBest {
+  readonly k: number
+  readonly corr: number
+  readonly n: number
+  readonly leader: "A" | "B" | "SYNC"
+}
+
+export interface WatchQuantLeadLagResponse {
+  readonly seriesA: string
+  readonly seriesB: string
+  readonly resolvedSeriesA: string
+  readonly resolvedSeriesB: string
+  readonly maxLag: number
+  readonly modeA: "pct" | "diff"
+  readonly modeB: "pct" | "diff"
+  readonly alignedObs: number
+  readonly syncCorr: number | null
+  readonly bestLag: WatchQuantLeadLagBest | null
+  readonly lags: readonly WatchQuantLeadLagPoint[]
+  readonly rolling60: readonly (readonly [string, number])[]
+  readonly rolling252: readonly (readonly [string, number])[]
 }
 
 export interface WatchQuantFormulaTargetCorrelation {
@@ -745,10 +794,20 @@ export interface QuantEventDistStats {
   readonly mean: number | null
 }
 
+export interface QuantEventCarPoint {
+  readonly t: number
+  readonly n: number
+  readonly median: number | null
+  readonly p25: number | null
+  readonly p75: number | null
+  readonly mean: number | null
+}
+
 export interface QuantEventAssetHorizons {
   readonly D0: QuantEventDistStats
   readonly "D+1": QuantEventDistStats
   readonly "D+5": QuantEventDistStats
+  readonly carCurve?: readonly QuantEventCarPoint[]
 }
 
 export interface QuantEventBucketSlice {
@@ -899,6 +958,193 @@ export interface QuantAlfredRevisionsBundle {
   readonly series: readonly QuantAlfredSeriesSummary[]
 }
 
+export type QuantSeasonalityWindowKey = "10Y" | "15Y" | "ALL"
+
+export interface QuantSeasonalityMonthStats {
+  readonly month: number
+  readonly label: string
+  readonly nYears: number
+  readonly winRatePct: number | null
+  readonly medianPct: number | null
+  readonly meanPct: number | null
+  readonly p25Pct?: number | null
+  readonly p75Pct?: number | null
+}
+
+export interface QuantSeasonalityQuarterStats {
+  readonly quarter: number
+  readonly label: string
+  readonly nYears: number
+  readonly winRatePct: number | null
+  readonly medianPct: number | null
+  readonly meanPct: number | null
+}
+
+export interface QuantSeasonalityYtdPoint {
+  readonly day: number
+  readonly monthLabel: string
+  readonly ytdPct: number | null
+  readonly seasonalMedianPct: number | null
+  readonly seasonalMeanPct: number | null
+  readonly seasonalP25Pct: number | null
+  readonly seasonalP75Pct: number | null
+}
+
+export interface QuantSeasonalityWindowSlice {
+  readonly nYears: number
+  readonly yearRange: readonly [number, number] | null
+  readonly currentYear: number
+  readonly currentMonth: number
+  readonly ytdCurrentPct: number | null
+  readonly seasonalYtdMedianPct: number | null
+  readonly months: readonly QuantSeasonalityMonthStats[]
+  readonly quarters: readonly QuantSeasonalityQuarterStats[]
+  readonly ytdPath: readonly QuantSeasonalityYtdPoint[]
+}
+
+export interface QuantSeasonalityAssetEntry {
+  readonly symbol: string
+  readonly name: string
+  readonly group: string
+  readonly asOf: string
+  readonly firstDate: string
+  readonly nTotalYears: number
+  readonly currentYear: number
+  readonly currentMonth: number
+  readonly ytdCurrentPct: number | null
+  readonly windows: Readonly<Record<QuantSeasonalityWindowKey, QuantSeasonalityWindowSlice>>
+}
+
+export interface QuantSeasonalityBundle {
+  readonly asOf: string | null
+  readonly startDate: string
+  readonly windows: readonly QuantSeasonalityWindowKey[]
+  readonly ytdDayStep: number
+  readonly assets: Readonly<Record<string, QuantSeasonalityAssetEntry>>
+}
+
+export type QuantLiquidityCyclePhase = "REBOUND" | "CALM" | "SPECULATION" | "TURBULENCE"
+
+export interface QuantLiquidityCyclePoint {
+  readonly ts: string
+  readonly index: number
+  readonly momentum13w: number
+  readonly phase: string
+  readonly cb: number | null
+  readonly plumbing: number | null
+  readonly credit: number | null
+}
+
+export interface QuantLiquidityCycleBundle {
+  readonly asOf: string | null
+  readonly index: number | null
+  readonly momentum13w: number | null
+  readonly phase: QuantLiquidityCyclePhase
+  readonly subPillars: {
+    readonly cbBalanceSheet: number | null
+    readonly repoPlumbing: number | null
+    readonly privateCredit: number | null
+  }
+  readonly weights: {
+    readonly cbBalanceSheet: number
+    readonly repoPlumbing: number
+    readonly privateCredit: number
+  }
+  readonly history: readonly QuantLiquidityCyclePoint[]
+}
+
+export type QuantDivergenceClassification =
+  | "CONTRARIAN_BULLISH"
+  | "CONTRARIAN_BEARISH"
+  | "ALIGNED_BULLISH"
+  | "ALIGNED_BEARISH"
+  | "NEUTRAL"
+
+export interface QuantDivergenceAssetEntry {
+  readonly symbol: string
+  readonly name: string
+  readonly group: string
+  readonly asOf: string | null
+  readonly instScore: number | null
+  readonly retailScore: number | null
+  readonly divergenceScore: number | null
+  readonly classification: QuantDivergenceClassification
+  readonly components: {
+    readonly institutional: Readonly<Record<string, Record<string, unknown>>>
+    readonly retail: Readonly<Record<string, Record<string, unknown>>>
+  }
+  readonly summaryEn: string
+  readonly summaryId: string
+}
+
+export interface QuantInstRetailDivergenceBundle {
+  readonly asOf: string | null
+  readonly symbols: readonly string[]
+  readonly summary: {
+    readonly contrarianBullish: readonly string[]
+    readonly contrarianBearish: readonly string[]
+    readonly alignedBullish: readonly string[]
+    readonly alignedBearish: readonly string[]
+    readonly neutral: readonly string[]
+  }
+  readonly assets: Readonly<Record<string, QuantDivergenceAssetEntry>>
+}
+
+export interface QuantBsadfHistoryPoint {
+  readonly ts: string
+  readonly stat: number
+  readonly cv95: number
+  readonly price?: number | null
+}
+
+export interface QuantBsadfAssetEntry {
+  readonly symbol: string
+  readonly asOf: string | null
+  readonly bsadfStat: number | null
+  readonly criticalValue95: number | null
+  readonly explosive: boolean
+  readonly peakDate: string | null
+  readonly peakStat: number | null
+  readonly nWeeks?: number
+  readonly r0?: number
+  readonly history: readonly QuantBsadfHistoryPoint[]
+}
+
+export interface QuantFxHedgeHistoryPoint {
+  readonly ts: string
+  readonly dxy: number | null
+  readonly dxyRet20dPct: number | null
+  readonly spread2yBp: number | null
+  readonly spread2yChg20dBp: number | null
+  readonly vix: number | null
+  readonly state: string
+}
+
+export interface QuantFxHedgeRebalancing {
+  readonly asOf: string | null
+  readonly state: "HEDGE_REBALANCING" | "RATE_DRIVEN" | "NEUTRAL" | string
+  readonly dxyClose: number | null
+  readonly dxyRet20dPct: number | null
+  readonly dxyRet60dPct: number | null
+  readonly spread2yBp: number | null
+  readonly spread2yChg20dBp: number | null
+  readonly spread2yChg60dBp: number | null
+  readonly vixLevel: number | null
+  readonly vixChg20d: number | null
+  readonly xccyEurUsdBp: number | null
+  readonly weights?: Readonly<Record<string, number>>
+  readonly history: readonly QuantFxHedgeHistoryPoint[]
+  readonly summaryEn: string
+  readonly summaryId: string
+}
+
+export interface QuantDiagnostics2025Bundle {
+  readonly asOf: string | null
+  readonly bsadf: Readonly<Record<string, QuantBsadfAssetEntry>>
+  readonly goldEquityParadox: Record<string, unknown> | null
+  readonly fxHedgeRebalancing: QuantFxHedgeRebalancing | null
+}
+
 export interface WatchQuantWorkbenchResponse {
   readonly rollingShapley: QuantRollingShapleyBundle | null
   readonly rollingShapleyAsOfUtc: string | null
@@ -908,6 +1154,14 @@ export interface WatchQuantWorkbenchResponse {
   readonly walkforwardAuditAsOfUtc: string | null
   readonly alfredRevisions: QuantAlfredRevisionsBundle | null
   readonly alfredRevisionsAsOfUtc: string | null
+  readonly seasonality?: QuantSeasonalityBundle | null
+  readonly seasonalityAsOfUtc?: string | null
+  readonly liquidityCycle?: QuantLiquidityCycleBundle | null
+  readonly liquidityCycleAsOfUtc?: string | null
+  readonly instRetailDivergence?: QuantInstRetailDivergenceBundle | null
+  readonly instRetailDivergenceAsOfUtc?: string | null
+  readonly diagnostics2025?: QuantDiagnostics2025Bundle | null
+  readonly diagnostics2025AsOfUtc?: string | null
   readonly pitArchiveAvailable: boolean
   readonly pitArchiveAsOfUtc: string | null
   readonly signalSeriesIds: readonly string[]
@@ -1053,6 +1307,13 @@ export const watchApi = {
     fetchJson<{ readonly ok: boolean }>(`/api/watch/alerts/rules/${encodeURIComponent(id)}`, {
       method: "DELETE"
     }),
+  alertDeliveryStatus: () =>
+    fetchJson<WatchAlertDeliveryStatusResponse>("/api/watch/alerts/status"),
+  testAlertDelivery: (channel: "telegram" | "discord" | "all") =>
+    fetchJson<WatchAlertTestResponse>("/api/watch/alerts/test", {
+      method: "POST",
+      body: JSON.stringify({ channel })
+    }),
   quantWorkbench: () => fetchJson<WatchQuantWorkbenchResponse>("/api/watch/quant/workbench"),
   quantAnalogues: (payload: WatchQuantAnaloguesRequest) =>
     fetchJson<WatchQuantAnaloguesResponse>("/api/watch/quant/analogues", {
@@ -1060,6 +1321,15 @@ export const watchApi = {
       body: JSON.stringify(payload)
     }),
   quantCorrelation: () => fetchJson<WatchQuantCorrelationResponse>("/api/watch/quant/correlation"),
+  quantLeadLag: (seriesA: string, seriesB: string, maxLag = 20, signal?: AbortSignal) => {
+    const sp = new URLSearchParams()
+    sp.set("seriesA", seriesA)
+    sp.set("seriesB", seriesB)
+    sp.set("maxLag", String(maxLag))
+    return fetchJson<WatchQuantLeadLagResponse>(`/api/watch/quant/lead-lag?${sp.toString()}`, {
+      signal
+    })
+  },
   quantPortfolioStress: (positions: readonly PortfolioPositionInput[]) =>
     fetchJson<PortfolioStressResult>("/api/watch/quant/portfolio-stress", {
       method: "POST",
@@ -1123,6 +1393,10 @@ export const watchApi = {
     return `/api/quant/v1/export?${sp.toString()}`
   }
 }
+
+export const getWatchAlertDeliveryStatus = watchApi.alertDeliveryStatus
+export const testWatchAlertDelivery = watchApi.testAlertDelivery
+export const getWatchQuantLeadLag = watchApi.quantLeadLag
 
 export const crmApi = {
   listMyPlans: (opts?: { readonly periodType?: string; readonly symbol?: string }) => {

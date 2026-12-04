@@ -160,6 +160,13 @@ export interface GoldSafeHavenParadoxResult {
   readonly severity: "NORMAL" | "ELEVATED" | "PARADOX"
   readonly bsadfProxyXau: number | null
   readonly bsadfProxyEs1: number | null
+  readonly bsadfXauStat?: number | null
+  readonly bsadfXauCv95?: number | null
+  readonly bsadfXauExplosive?: boolean
+  readonly bsadfEs1Stat?: number | null
+  readonly bsadfEs1Cv95?: number | null
+  readonly bsadfEs1Explosive?: boolean
+  readonly bsadfSource?: "psy_2015" | "proxy"
   readonly noteId: string
   readonly noteEn: string
 }
@@ -296,6 +303,43 @@ export interface BestLagResult {
   readonly bestLag: number
   readonly bestCorr: number | null
   readonly lags: readonly { readonly lag: number; readonly corr: number | null; readonly n: number }[]
+}
+
+export type SeriesChangeMode = "pct" | "diff"
+
+export interface LeadLagOptions {
+  readonly maxLag?: number
+  readonly rollWindowShort?: number
+  readonly rollWindowLong?: number
+  readonly modeA?: SeriesChangeMode
+  readonly modeB?: SeriesChangeMode
+  readonly seriesIdA?: string
+  readonly seriesIdB?: string
+}
+
+export interface LeadLagPoint {
+  readonly k: number
+  readonly corr: number | null
+  readonly n: number
+}
+
+export interface LeadLagBest {
+  readonly k: number
+  readonly corr: number | null
+  readonly n: number
+  readonly leader: "A" | "B" | "SYNC"
+}
+
+export interface LeadLagCrossCorrelationResult {
+  readonly maxLag: number
+  readonly modeA: SeriesChangeMode
+  readonly modeB: SeriesChangeMode
+  readonly alignedObs: number
+  readonly syncCorr: number | null
+  readonly bestLag: LeadLagBest
+  readonly lags: readonly LeadLagPoint[]
+  readonly rolling60: readonly SeriesPoint[]
+  readonly rolling252: readonly SeriesPoint[]
 }
 
 function roundTo(v: number, digits = 4): number {
@@ -1940,6 +1984,174 @@ export function computeBestLagCorrelation(
   }
 
   return { bestLag, bestCorr, lags }
+}
+
+const LEAD_LAG_PCT_SERIES_IDS = new Set<string>([
+  "FRED:DTWEXBGS",
+  "FRED:DCOILWTICO",
+  "FRED:WALCL",
+  "NET_LIQ",
+  "DXY_DAILY",
+  "OIL_CL1"
+])
+
+export function detectSeriesChangeMode(
+  points: readonly SeriesPoint[],
+  seriesId?: string
+): SeriesChangeMode {
+  if (seriesId) {
+    const trimmed = seriesId.trim().toUpperCase()
+    if (trimmed.startsWith("PRICE:")) return "pct"
+    if (LEAD_LAG_PCT_SERIES_IDS.has(trimmed)) return "pct"
+    if ((QUANT_CORE_ASSETS as readonly string[]).includes(trimmed)) return "pct"
+    if (trimmed.includes(":")) return "diff"
+  }
+  let minVal = Infinity
+  let hasFinite = false
+  for (const [, v] of points) {
+    if (!Number.isFinite(v)) continue
+    hasFinite = true
+    if (v < minVal) minVal = v
+  }
+  if (!hasFinite || minVal <= 0) return "diff"
+  return "pct"
+}
+
+export function computeLeadLagCrossCorrelation(
+  pointsA: readonly SeriesPoint[],
+  pointsB: readonly SeriesPoint[],
+  options: LeadLagOptions = {}
+): LeadLagCrossCorrelationResult {
+  const maxLag = Math.max(1, Math.min(60, Math.floor(options.maxLag ?? 20)))
+  const rollWindowShort = Math.max(5, Math.min(504, Math.floor(options.rollWindowShort ?? 60)))
+  const rollWindowLong = Math.max(10, Math.min(1008, Math.floor(options.rollWindowLong ?? 252)))
+  const modeA: SeriesChangeMode = options.modeA ?? detectSeriesChangeMode(pointsA, options.seriesIdA)
+  const modeB: SeriesChangeMode = options.modeB ?? detectSeriesChangeMode(pointsB, options.seriesIdB)
+
+  const mapA = new Map<string, number>()
+  for (const [ts, v] of [...pointsA].sort((x, y) => x[0].localeCompare(y[0]))) {
+    if (Number.isFinite(v)) mapA.set(ts.slice(0, 10), v)
+  }
+  const mapB = new Map<string, number>()
+  for (const [ts, v] of [...pointsB].sort((x, y) => x[0].localeCompare(y[0]))) {
+    if (Number.isFinite(v)) mapB.set(ts.slice(0, 10), v)
+  }
+
+  const commonDates: string[] = []
+  for (const d of mapA.keys()) {
+    if (mapB.has(d)) commonDates.push(d)
+  }
+  commonDates.sort()
+
+  const retDates: string[] = []
+  const retA: number[] = []
+  const retB: number[] = []
+
+  for (let i = 1; i < commonDates.length; i += 1) {
+    const prevDate = commonDates[i - 1]!
+    const currDate = commonDates[i]!
+    const prevA = mapA.get(prevDate)!
+    const currA = mapA.get(currDate)!
+    const prevB = mapB.get(prevDate)!
+    const currB = mapB.get(currDate)!
+
+    let da: number
+    if (modeA === "pct") {
+      if (Math.abs(prevA) <= 1e-12) continue
+      da = ((currA - prevA) / Math.abs(prevA)) * 100
+    } else {
+      da = currA - prevA
+    }
+
+    let db: number
+    if (modeB === "pct") {
+      if (Math.abs(prevB) <= 1e-12) continue
+      db = ((currB - prevB) / Math.abs(prevB)) * 100
+    } else {
+      db = currB - prevB
+    }
+
+    if (Number.isFinite(da) && Number.isFinite(db)) {
+      retDates.push(currDate)
+      retA.push(da)
+      retB.push(db)
+    }
+  }
+
+  const nObs = retDates.length
+  const lags: LeadLagPoint[] = []
+  let syncCorr: number | null = null
+  let syncN = 0
+
+  let bestK = 0
+  let bestCorr: number | null = null
+  let bestN = 0
+  let bestAbs = -1
+
+  for (let k = -maxLag; k <= maxLag; k += 1) {
+    const xs: number[] = []
+    const ys: number[] = []
+    for (let i = 0; i < nObs; i += 1) {
+      const j = i + k
+      if (j >= 0 && j < nObs) {
+        xs.push(retA[i]!)
+        ys.push(retB[j]!)
+      }
+    }
+    const r = xs.length >= 10 ? pearsonCorr(xs, ys) : null
+    const rounded = r !== null ? roundTo(r, 4) : null
+    lags.push({ k, corr: rounded, n: xs.length })
+
+    if (k === 0) {
+      syncCorr = rounded
+      syncN = xs.length
+    }
+
+    if (rounded !== null && xs.length >= 30) {
+      const absR = Math.abs(rounded)
+      const isBetter =
+        absR > bestAbs + 1e-9 || (Math.abs(absR - bestAbs) <= 1e-9 && Math.abs(k) < Math.abs(bestK))
+      if (isBetter) {
+        bestAbs = absR
+        bestK = k
+        bestCorr = rounded
+        bestN = xs.length
+      }
+    }
+  }
+
+  const finalBestK = bestCorr !== null ? bestK : 0
+  const finalBestCorr = bestCorr !== null ? bestCorr : syncCorr
+  const finalBestN = bestCorr !== null ? bestN : syncN
+  const leader: LeadLagBest["leader"] =
+    finalBestCorr === null || finalBestK === 0 ? "SYNC" : finalBestK > 0 ? "A" : "B"
+
+  const computeRolling = (w: number): SeriesPoint[] => {
+    if (nObs < w) return []
+    const out: SeriesPoint[] = []
+    for (let i = w - 1; i < nObs; i += 1) {
+      const r = pearsonCorr(retA.slice(i - w + 1, i + 1), retB.slice(i - w + 1, i + 1))
+      if (r !== null) out.push([retDates[i]!, roundTo(r, 4)] as const)
+    }
+    return out
+  }
+
+  return {
+    maxLag,
+    modeA,
+    modeB,
+    alignedObs: nObs,
+    syncCorr,
+    bestLag: {
+      k: finalBestK,
+      corr: finalBestCorr,
+      n: finalBestN,
+      leader
+    },
+    lags,
+    rolling60: computeRolling(rollWindowShort),
+    rolling252: computeRolling(rollWindowLong)
+  }
 }
 
 type TokenType = "NUMBER" | "IDENT" | "OP" | "LPAREN" | "RPAREN" | "COMMA" | "EOF"

@@ -20,6 +20,7 @@ import { watchInternalRoutes } from "./routes/watchInternal"
 import { quantRoutes } from "./routes/quant"
 import { ogRoutes } from "./routes/og"
 import { ensureWatchTables } from "./services/watchSchemaInit"
+import { evaluateUpcomingEventCountdownAlerts } from "./services/watchAlerts"
 
 const bootConfig = await appRuntime.runPromise(AppConfigService)
 const authLimiter = new SlidingWindowRateLimiter(
@@ -101,10 +102,30 @@ if (import.meta.main) {
     Effect.logInfo(`ΦARK Elysia API running on http://localhost:${bootConfig.apiPort}`)
   )
 
+  let countdownRunning = false
+  const runCountdownTick = () => {
+    if (countdownRunning) return
+    countdownRunning = true
+    void appRuntime
+      .runPromise(
+        evaluateUpcomingEventCountdownAlerts().pipe(
+          Effect.catchAll((err) =>
+            Effect.logWarning("Event countdown alert evaluation failed", { error: String(err) })
+          )
+        )
+      )
+      .catch(() => undefined)
+      .finally(() => {
+        countdownRunning = false
+      })
+  }
+  const countdownTimer = setInterval(runCountdownTick, 5 * 60_000)
+
   let shuttingDown = false
   const handleShutdown = async (signal: string) => {
     if (shuttingDown) return
     shuttingDown = true
+    clearInterval(countdownTimer)
     await appRuntime
       .runPromise(Effect.logInfo(`Shutting down ΦARK API (${signal})`))
       .catch(() => undefined)

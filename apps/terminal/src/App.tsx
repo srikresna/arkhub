@@ -117,6 +117,11 @@ const QuantMatrixWorkspace = lazy(() =>
     default: m.QuantMatrixWorkspace
   }))
 )
+const QuantSeasonalityWorkspace = lazy(() =>
+  import("@/workspaces/quant/QuantSeasonalityWorkspace").then((m) => ({
+    default: m.QuantSeasonalityWorkspace
+  }))
+)
 const QuantEventsAuditWorkspace = lazy(() =>
   import("@/workspaces/quant/QuantEventsAuditWorkspace").then((m) => ({
     default: m.QuantEventsAuditWorkspace
@@ -344,6 +349,7 @@ function TerminalShell() {
                     {isEventsPage && <IntelWorkspace />}
                     {page === "quant_analogues" && <QuantAnaloguesWorkspace />}
                     {page === "quant_matrix" && <QuantMatrixWorkspace />}
+                    {page === "quant_seasonality" && <QuantSeasonalityWorkspace />}
                     {page === "quant_events_audit" && <QuantEventsAuditWorkspace />}
                     {page === "quant_formula_api" && <QuantFormulaApiWorkspace />}
                   </div>

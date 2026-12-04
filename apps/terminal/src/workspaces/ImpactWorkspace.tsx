@@ -3,8 +3,10 @@ import { useQuery } from "@tanstack/react-query"
 import {
   ArrowRight,
   BookOpen,
+  CalendarBlank,
   GitBranch,
   Minus,
+  Scales,
   ShieldCheck,
   ShieldWarning,
   Star,
@@ -194,6 +196,12 @@ export function ImpactWorkspace() {
     },
     staleTime: 10 * 60_000,
     retry: false
+  })
+
+  const workbenchQuery = useQuery({
+    queryKey: ["watch", "quant", "workbench"],
+    queryFn: watchApi.quantWorkbench,
+    staleTime: 120_000
   })
 
   const { activePlans, openTrades } = useCrmSync()
@@ -476,6 +484,15 @@ export function ImpactWorkspace() {
       ? cmeReferenceLevels.map((l) => `${l.label} ${formatPrice(l.value)}`).join(" · ")
       : null
 
+  const seasonalAsset = workbenchQuery.data?.seasonality?.assets?.[selectedAsset.symbol] ?? null
+  const seasonal15y = seasonalAsset?.windows?.["15Y"] ?? null
+  const seasonalCurrentMonth =
+    seasonal15y?.months.find((m) => m.month === seasonal15y.currentMonth) ?? null
+  const fxHedgeData =
+    selectedAsset.symbol === "DXY" || selectedAsset.group === "FX"
+      ? (workbenchQuery.data?.diagnostics2025?.fxHedgeRebalancing ?? null)
+      : null
+
   return (
     <div className="space-y-4">
       <Card className="space-y-2.5 p-3">
@@ -625,6 +642,156 @@ export function ImpactWorkspace() {
       />
 
       <VolSizingCard asset={selectedAsset} pricePoints={pricePoints} />
+
+      {seasonalAsset && seasonal15y && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-[var(--accent-phi)]/30 bg-secondary/25 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="font-mono-num inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+              <CalendarBlank size={13} />
+              <span>{isId ? "Konteks Musiman (15Y)" : "Seasonal Context (15Y)"}</span>
+            </div>
+            <div className="font-mono-num flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+              <span className="text-[var(--ink-secondary)]">
+                {seasonalCurrentMonth?.label ?? "M"}{" "}
+                <strong className="text-foreground">
+                  {seasonalCurrentMonth?.winRatePct !== null &&
+                  seasonalCurrentMonth?.winRatePct !== undefined
+                    ? `${formatNumber(seasonalCurrentMonth.winRatePct, 0)}% Win`
+                    : "—"}
+                </strong>
+                {seasonalCurrentMonth?.medianPct !== null &&
+                  seasonalCurrentMonth?.medianPct !== undefined && (
+                    <span
+                      className="ml-1 font-semibold"
+                      style={{
+                        color:
+                          seasonalCurrentMonth.medianPct >= 0
+                            ? "var(--semantic-profit)"
+                            : "var(--semantic-loss)"
+                      }}
+                    >
+                      ({formatSigned(seasonalCurrentMonth.medianPct, 2)}%)
+                    </span>
+                  )}
+              </span>
+              <span className="text-[var(--ink-secondary)]">
+                YTD{" "}
+                <strong
+                  style={{
+                    color:
+                      (seasonal15y.ytdCurrentPct ?? 0) >= 0
+                        ? "var(--semantic-profit)"
+                        : "var(--semantic-loss)"
+                  }}
+                >
+                  {seasonal15y.ytdCurrentPct !== null
+                    ? `${formatSigned(seasonal15y.ytdCurrentPct, 2)}%`
+                    : "—"}
+                </strong>{" "}
+                vs 15Y Med{" "}
+                <strong className="text-foreground">
+                  {seasonal15y.seasonalYtdMedianPct !== null
+                    ? `${formatSigned(seasonal15y.seasonalYtdMedianPct, 2)}%`
+                    : "—"}
+                </strong>
+              </span>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => {
+              setActiveSymbol(selectedAsset.symbol)
+              setPage("quant_seasonality")
+            }}
+            className="gap-1 text-[11px]"
+          >
+            <span>{isId ? `Buka Musiman ${selectedAsset.symbol}` : `Open ${selectedAsset.symbol} Seasonality`}</span>
+            <ArrowRight size={11} />
+          </Button>
+        </Card>
+      )}
+
+      {fxHedgeData && (
+        <Card
+          className={cn(
+            "space-y-2 p-3.5 text-xs",
+            fxHedgeData.state === "HEDGE_REBALANCING"
+              ? "border-[var(--semantic-loss)]/45 bg-[var(--semantic-loss-soft)]/20"
+              : fxHedgeData.state === "RATE_DRIVEN"
+                ? "border-[var(--semantic-profit)]/35 bg-[var(--semantic-profit-soft)]/15"
+                : "border-border bg-secondary/25"
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold uppercase">
+              <Scales size={14} className="text-[var(--accent-phi)]" />
+              <span>
+                {isId
+                  ? "Diagnostik BIS-105 · Rebalancing Rasio Lindung Nilai FX"
+                  : "BIS-105 Diagnostic · FX Hedge-Ratio Rebalancing"}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge
+                variant={
+                  fxHedgeData.state === "HEDGE_REBALANCING"
+                    ? "loss"
+                    : fxHedgeData.state === "RATE_DRIVEN"
+                      ? "profit"
+                      : "secondary"
+                }
+              >
+                {fxHedgeData.state}
+              </Badge>
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => setPage("quant_matrix")}
+                className="gap-1 text-[11px] text-[var(--accent-phi)]"
+              >
+                <span>{isId ? "Lihat Grafik 60H" : "Inspect 60D Chart"}</span>
+                <ArrowRight size={11} />
+              </Button>
+            </div>
+          </div>
+          <p className="text-[11px] leading-snug text-[var(--ink-secondary)]">
+            {isId ? fxHedgeData.summaryId : fxHedgeData.summaryEn}
+          </p>
+          <div className="font-mono-num grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="rounded-[4px] border border-border bg-card/85 px-2.5 py-1.5">
+              <div className="text-[10px] text-[var(--ink-muted)]">DXY 20D / 60D</div>
+              <div className="font-semibold text-foreground">
+                {fxHedgeData.dxyRet20dPct !== null ? `${formatSigned(fxHedgeData.dxyRet20dPct, 2)}%` : "—"}{" "}
+                /{" "}
+                {fxHedgeData.dxyRet60dPct !== null ? `${formatSigned(fxHedgeData.dxyRet60dPct, 2)}%` : "—"}
+              </div>
+            </div>
+            <div className="rounded-[4px] border border-border bg-card/85 px-2.5 py-1.5">
+              <div className="text-[10px] text-[var(--ink-muted)]">US−G3 2Y Spread</div>
+              <div className="font-semibold text-foreground">
+                {fxHedgeData.spread2yBp !== null ? `${formatNumber(fxHedgeData.spread2yBp, 0)}bp` : "—"} (
+                {fxHedgeData.spread2yChg20dBp !== null
+                  ? `${formatSigned(fxHedgeData.spread2yChg20dBp, 0)}bp`
+                  : "—"}
+                )
+              </div>
+            </div>
+            <div className="rounded-[4px] border border-border bg-card/85 px-2.5 py-1.5">
+              <div className="text-[10px] text-[var(--ink-muted)]">CBOE VIX</div>
+              <div className="font-semibold text-foreground">
+                {fxHedgeData.vixLevel !== null ? formatNumber(fxHedgeData.vixLevel, 1) : "—"}
+              </div>
+            </div>
+            <div className="rounded-[4px] border border-border bg-card/85 px-2.5 py-1.5">
+              <div className="text-[10px] text-[var(--ink-muted)]">EUR/USD XCCY</div>
+              <div className="font-semibold text-foreground">
+                {fxHedgeData.xccyEurUsdBp !== null ? `${formatSigned(fxHedgeData.xccyEurUsdBp, 1)}bp` : "—"}
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
 
       <LiveVerdictBanner
         label={

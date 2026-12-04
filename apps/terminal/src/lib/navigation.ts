@@ -16,11 +16,13 @@ export type PageId =
   | "flow_etf"
   | "flow_equity"
   | "flow_crypto"
+  | "flow_divergence"
   | "events_calendar"
   | "events_news"
   | "asset_deepdive"
   | "quant_analogues"
   | "quant_matrix"
+  | "quant_seasonality"
   | "quant_events_audit"
   | "quant_formula_api"
 
@@ -250,6 +252,16 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         subtitleId: "Funding rate, perpetual basis, OI, likuidasi paksa & CVD",
         subtitleEn: "Funding rates, perp basis, OI, forced liquidations & CVD",
         wikiSlug: "/start-here/explained/08-block-h-flows/"
+      },
+      {
+        id: "flow_divergence",
+        groupId: "flows_group",
+        labelId: "Institusi vs Ritel",
+        labelEn: "Institutional vs Retail",
+        subtitleId: "Radar divergensi smart money vs crowding ritel & sinyal contrarian",
+        subtitleEn: "Smart-money vs retail crowding divergence radar & contrarian setups",
+        wikiSlug: "/start-here/explained/07-block-g-positioning-cot/",
+        badge: "NEW"
       }
     ]
   },
@@ -316,6 +328,16 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         subtitleId: "Peta korelasi 14×14, beta makro, risiko sistemik, spillover & stress test",
         subtitleEn: "14×14 correlation matrix, macro betas, systemic gauges, spillover & stress lab",
         wikiSlug: "/models/impact-matrix/"
+      },
+      {
+        id: "quant_seasonality",
+        groupId: "quant_group",
+        labelId: "Musiman 10–30 Tahun",
+        labelEn: "Market Seasonality",
+        subtitleId: "Peta panas bulanan 14 aset, kinerja kuartalan & jalur YTD vs musiman",
+        subtitleEn: "14-asset monthly heatmap, quarterly stats & YTD vs seasonal path",
+        wikiSlug: "/models/impact-matrix/",
+        badge: "10–30Y"
       },
       {
         id: "quant_events_audit",

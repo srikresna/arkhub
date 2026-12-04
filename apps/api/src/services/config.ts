@@ -18,6 +18,11 @@ export interface AppConfigShape {
   readonly discordBotToken: Option.Option<Redacted.Redacted<string>>
   readonly discordGuildId: Option.Option<string>
   readonly telegramBotToken: Option.Option<Redacted.Redacted<string>>
+  readonly telegramChatId: Option.Option<string>
+  readonly watchTelegramBotToken: Option.Option<Redacted.Redacted<string>>
+  readonly watchTelegramChatId: Option.Option<string>
+  readonly discordWebhookUrl: Option.Option<Redacted.Redacted<string>>
+  readonly watchDiscordWebhookUrl: Option.Option<Redacted.Redacted<string>>
   readonly adminSeedEmail: Option.Option<string>
   readonly discordOAuthEnabled: boolean
   readonly discordBotConfigured: boolean
@@ -94,6 +99,11 @@ export const loadAppConfig = Effect.gen(function* () {
   const discordBotToken = yield* optionalRedacted("DISCORD_BOT_TOKEN")
   const discordGuildId = yield* optionalString("DISCORD_GUILD_ID")
   const telegramBotToken = yield* optionalRedacted("TELEGRAM_BOT_TOKEN")
+  const telegramChatId = yield* optionalString("TELEGRAM_CHAT_ID")
+  const watchTelegramBotToken = yield* optionalRedacted("WATCH_TELEGRAM_BOT_TOKEN")
+  const watchTelegramChatId = yield* optionalString("WATCH_TELEGRAM_CHAT_ID")
+  const discordWebhookUrl = yield* optionalRedacted("DISCORD_WEBHOOK_URL")
+  const watchDiscordWebhookUrl = yield* optionalRedacted("WATCH_DISCORD_WEBHOOK_URL")
   const adminSeedEmail = yield* optionalString("ADMIN_SEED_EMAIL").pipe(
     Config.map((opt) => Option.map(opt, (e) => e.toLowerCase()))
   )
@@ -123,6 +133,11 @@ export const loadAppConfig = Effect.gen(function* () {
     discordBotToken,
     discordGuildId,
     telegramBotToken,
+    telegramChatId,
+    watchTelegramBotToken,
+    watchTelegramChatId,
+    discordWebhookUrl,
+    watchDiscordWebhookUrl,
     adminSeedEmail,
     discordOAuthEnabled: Option.isSome(discordClientId) && Option.isSome(discordClientSecret),
     discordBotConfigured: Option.isSome(discordBotToken) && Option.isSome(discordGuildId),

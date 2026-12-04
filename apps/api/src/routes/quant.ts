@@ -10,6 +10,7 @@ import {
   getQuantV1Pit,
   getQuantV1Series,
   getWatchQuantCorrelation,
+  getWatchQuantLeadLag,
   getWatchQuantRevisions,
   getWatchQuantWorkbench,
   listWatchApiTokens,
@@ -58,6 +59,39 @@ export const quantRoutes = new Elysia()
           }),
           set
         )
+      )
+      .get(
+        "/lead-lag",
+        ({ request, query, set }) =>
+          runEffect(
+            Effect.gen(function* () {
+              yield* resolveAuthContext(request.headers)
+              const seriesA = query.seriesA?.trim() ?? ""
+              const seriesB = query.seriesB?.trim() ?? ""
+              let maxLag = 20
+              if (query.maxLag !== undefined && query.maxLag.trim() !== "") {
+                const parsed = Number(query.maxLag)
+                if (!Number.isFinite(parsed) || parsed < 1 || parsed > 60) {
+                  return yield* Effect.fail(
+                    new ValidationError({
+                      message: "Query parameter 'maxLag' must be a number between 1 and 60",
+                      field: "maxLag"
+                    })
+                  )
+                }
+                maxLag = Math.floor(parsed)
+              }
+              return yield* getWatchQuantLeadLag({ seriesA, seriesB, maxLag })
+            }),
+            set
+          ),
+        {
+          query: t.Object({
+            seriesA: t.Optional(t.String()),
+            seriesB: t.Optional(t.String()),
+            maxLag: t.Optional(t.String())
+          })
+        }
       )
       .post(
         "/portfolio-stress",

@@ -27,6 +27,7 @@ import { DailyAssetStoryCard } from "@/components/DailyAssetStoryCard"
 import { MacroDominoMap } from "@/components/MacroDominoMap"
 import { RegimeTimelineRibbon } from "@/components/RegimeTimelineRibbon"
 import { HorizonAlignmentMatrix } from "@/components/HorizonAlignmentMatrix"
+import { GliCyclePhasePill } from "@/components/LiquidityCycleGauge"
 import {
   CrmReverseSyncPill,
   evaluateCrmSyncForAsset,
@@ -141,6 +142,12 @@ export function OverviewWorkspace() {
     queryKey: ["watch", "catalog"],
     queryFn: watchApi.catalog,
     staleTime: 10 * 60_000
+  })
+
+  const workbenchQuery = useQuery({
+    queryKey: ["watch", "quant", "workbench"],
+    queryFn: watchApi.quantWorkbench,
+    staleTime: 120_000
   })
 
   const {
@@ -389,7 +396,14 @@ export function OverviewWorkspace() {
   const liqStatus = dailyLiquidity?.status ?? digest?.summary?.daily_liquidity_status ?? null
   const cashDrainFlag = Boolean(dailyLiquidity?.cash_drain?.flag)
   const sofrIorbBp = dailyLiquidity?.thermometer?.sofr_iorb_bp ?? null
-  const hasLayer1b = Boolean(jkRegime || liqStatus || cashDrainFlag || sofrIorbBp !== null)
+  const hasLayer1b = Boolean(
+    jkRegime ||
+      liqStatus ||
+      cashDrainFlag ||
+      sofrIorbBp !== null ||
+      workbenchQuery.data?.liquidityCycle?.index !== null &&
+        workbenchQuery.data?.liquidityCycle?.index !== undefined
+  )
 
   const catalogCountLabel = catalogQuery.data?.totalSeries
     ? `${catalogQuery.data.totalSeries}`
@@ -617,6 +631,7 @@ export function OverviewWorkspace() {
               <Lightning size={13} />
               {isId ? "Lapis 1B Pulse" : "Layer 1B Pulse"}
             </span>
+            <GliCyclePhasePill onOpenGlobalLiquidity={() => setPage("liq_global")} />
             {jkRegime && (
               <button
                 type="button"

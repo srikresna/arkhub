@@ -11,6 +11,7 @@ import {
 import {
   computeBestLagCorrelation,
   computeCrossAssetQuant,
+  computeLeadLagCrossCorrelation,
   computePortfolioStress,
   computeRegimeAnalogues,
   computeRollingCorrelation,
@@ -21,6 +22,8 @@ import {
   UnauthorizedError,
   ValidationError,
   type CrossAssetQuantResult,
+  type GoldSafeHavenParadoxResult,
+  type LeadLagCrossCorrelationResult,
   type PitArchivePoint,
   type PortfolioPositionInput,
   type RegimeAnalogueMetric,
@@ -51,9 +54,15 @@ const CORRELATION_SERIES_IDS: readonly string[] = [
   "FRED:DCOILWTICO"
 ]
 
+export interface EnrichedCrossAssetQuantResult extends CrossAssetQuantResult {
+  readonly bsadf: unknown
+  readonly fxHedgeRebalancing: unknown
+  readonly diagnostics2025AsOfUtc: string | null
+}
+
 interface CachedCorrelationEntry {
   readonly storedAtMs: number
-  readonly result: CrossAssetQuantResult
+  readonly result: EnrichedCrossAssetQuantResult
 }
 
 let correlationCache: CachedCorrelationEntry | null = null
@@ -146,6 +155,126 @@ export function loadRealtimeSeriesMap(
   })
 }
 
+function asJsonRecord(v: unknown): Record<string, unknown> | null {
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null
+}
+
+function toFiniteNum(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null
+}
+
+function findBsadfEntry(
+  bsadfRaw: unknown,
+  symbol: string
+): { readonly stat: number | null; readonly cv95: number | null; readonly explosive: boolean } | null {
+  const symUpper = symbol.toUpperCase()
+  let rec: Record<string, unknown> | null = null
+
+  if (Array.isArray(bsadfRaw)) {
+    for (const item of bsadfRaw) {
+      const cand = asJsonRecord(item)
+      if (cand && String(cand.symbol ?? "").trim().toUpperCase() === symUpper) {
+        rec = cand
+        break
+      }
+    }
+  } else {
+    const obj = asJsonRecord(bsadfRaw)
+    if (obj) {
+      const direct = asJsonRecord(obj[symUpper]) ?? asJsonRecord(obj[symbol])
+      if (direct) {
+        rec = direct
+      } else {
+        const nested = obj.assets ?? obj.series ?? obj.symbols
+        if (Array.isArray(nested)) {
+          for (const item of nested) {
+            const cand = asJsonRecord(item)
+            if (cand && String(cand.symbol ?? "").trim().toUpperCase() === symUpper) {
+              rec = cand
+              break
+            }
+          }
+        } else {
+          const nestedRec = asJsonRecord(nested)
+          if (nestedRec) {
+            rec = asJsonRecord(nestedRec[symUpper]) ?? asJsonRecord(nestedRec[symbol])
+          }
+        }
+      }
+    }
+  }
+
+  if (!rec) return null
+  const stat = toFiniteNum(rec.bsadfStat) ?? toFiniteNum(rec.bsadf_stat) ?? toFiniteNum(rec.stat)
+  const cv95 =
+    toFiniteNum(rec.criticalValue95) ??
+    toFiniteNum(rec.critical_value_95) ??
+    toFiniteNum(rec.cv95)
+  const explosive =
+    typeof rec.explosive === "boolean"
+      ? rec.explosive
+      : stat !== null && cv95 !== null
+        ? stat > cv95
+        : false
+  if (stat === null && cv95 === null) return null
+  return { stat, cv95, explosive }
+}
+
+export function enrichCorrelationWithDiagnostics2025(
+  result: CrossAssetQuantResult,
+  diagnosticsPayload: Record<string, unknown> | null,
+  diagnosticsAsOfUtc: string | null = null
+): EnrichedCrossAssetQuantResult {
+  if (!diagnosticsPayload) {
+    return {
+      ...result,
+      goldSafeHavenParadox: {
+        ...result.goldSafeHavenParadox,
+        bsadfSource: "proxy"
+      },
+      bsadf: null,
+      fxHedgeRebalancing: null,
+      diagnostics2025AsOfUtc: null
+    }
+  }
+
+  const bsadfRaw = diagnosticsPayload.bsadf ?? diagnosticsPayload.bsadf_series ?? null
+  const fxHedgeRaw =
+    diagnosticsPayload.fxHedgeRebalancing ?? diagnosticsPayload.fx_hedge_rebalancing ?? null
+
+  const xauEntry = findBsadfEntry(bsadfRaw, "XAUUSD")
+  const es1Entry = findBsadfEntry(bsadfRaw, "ES1")
+  const hasRealPsy = Boolean(
+    (xauEntry && xauEntry.stat !== null) || (es1Entry && es1Entry.stat !== null)
+  )
+
+  const goldSafeHavenParadox: GoldSafeHavenParadoxResult = hasRealPsy
+    ? {
+        ...result.goldSafeHavenParadox,
+        bsadfProxyXau: xauEntry?.stat ?? result.goldSafeHavenParadox.bsadfProxyXau,
+        bsadfProxyEs1: es1Entry?.stat ?? result.goldSafeHavenParadox.bsadfProxyEs1,
+        bsadfXauStat: xauEntry?.stat ?? null,
+        bsadfXauCv95: xauEntry?.cv95 ?? null,
+        bsadfXauExplosive: xauEntry?.explosive ?? false,
+        bsadfEs1Stat: es1Entry?.stat ?? null,
+        bsadfEs1Cv95: es1Entry?.cv95 ?? null,
+        bsadfEs1Explosive: es1Entry?.explosive ?? false,
+        bsadfSource: "psy_2015"
+      }
+    : {
+        ...result.goldSafeHavenParadox,
+        bsadfSource: "proxy"
+      }
+
+  return {
+    ...result,
+    goldSafeHavenParadox,
+    bsadf: bsadfRaw,
+    fxHedgeRebalancing: fxHedgeRaw,
+    diagnostics2025AsOfUtc: diagnosticsAsOfUtc
+  }
+}
+
 export function getWatchQuantCorrelation() {
   return Effect.gen(function* () {
     const now = Date.now()
@@ -157,15 +286,180 @@ export function getWatchQuantCorrelation() {
       }
     }
 
-    const seriesMap = yield* loadRealtimeSeriesMap(CORRELATION_SERIES_IDS, 600)
-    const result = computeCrossAssetQuant(seriesMap)
-    correlationCache = { storedAtMs: now, result }
+    const dbService = yield* DbService
+    const [seriesMap, diagSnaps] = yield* Effect.all(
+      [
+        loadRealtimeSeriesMap(CORRELATION_SERIES_IDS, 600),
+        dbService.query(
+          (db) =>
+            db
+              .select()
+              .from(watchSnapshots)
+              .where(eq(watchSnapshots.key, "quant:diagnostics_2025")),
+          "loadQuantDiagnostics2025Snapshot"
+        )
+      ],
+      { concurrency: "unbounded" }
+    )
+    const baseResult = computeCrossAssetQuant(seriesMap)
+    const diagSnap = diagSnaps[0] ?? null
+    const enriched = enrichCorrelationWithDiagnostics2025(
+      baseResult,
+      diagSnap?.payloadJson ?? null,
+      diagSnap?.asOfUtc ?? null
+    )
+    correlationCache = { storedAtMs: now, result: enriched }
     return {
       cached: false,
       computedAtUtc: new Date(now).toISOString(),
-      ...result
+      ...enriched
     }
   }).pipe(Effect.withSpan("watch.quant.correlation"))
+}
+
+const LEAD_LAG_SERIES_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  dxy_daily: ["PRICE:DXY", "FRED:DTWEXBGS"],
+  real_yield_10y: ["FRED:DFII10"],
+  dfii10: ["FRED:DFII10"],
+  yield_2y: ["FRED:DGS2"],
+  dgs2: ["FRED:DGS2"],
+  yield_10y: ["FRED:DGS10"],
+  dgs10: ["FRED:DGS10"],
+  breakeven_10y: ["FRED:T10YIE"],
+  t10yie: ["FRED:T10YIE"],
+  hy_oas: ["FRED:BAMLH0A0HYM2"],
+  oil_cl1: ["PRICE:CL1", "FRED:DCOILWTICO"],
+  vix_vol: ["FRED:VIXCLS"],
+  vix: ["FRED:VIXCLS"],
+  gvz_vol: ["FRED:GVZCLS"],
+  gvz: ["FRED:GVZCLS"],
+  ebp: ["FEDBOARD:EBP"],
+  anfci: ["FRED:ANFCI"],
+  t10y3m: ["FRED:T10Y3M"],
+  net_liq: ["NET_LIQ"],
+  net_liquidity: ["NET_LIQ"]
+}
+
+export function resolveLeadLagSeriesCandidates(rawInput: string): readonly string[] {
+  const trimmed = rawInput.trim()
+  if (!trimmed) return []
+  const lower = trimmed.toLowerCase()
+  const alias = LEAD_LAG_SERIES_ALIASES[lower]
+  if (alias) return alias
+  if (trimmed.includes(":")) {
+    const upper = trimmed.toUpperCase()
+    return upper === trimmed ? [trimmed] : [trimmed, upper]
+  }
+  const upper = trimmed.toUpperCase()
+  return [`PRICE:${upper}`, upper]
+}
+
+function buildSyntheticNetLiqPoints(seriesMap: SeriesMap): SeriesPoint[] {
+  const walcl = seriesMap["FRED:WALCL"] ?? []
+  const tga = seriesMap["FISCAL:TGA_DAILY"] ?? []
+  const rrp = seriesMap["FRED:RRPONTSYD"] ?? []
+  if (walcl.length === 0) return []
+  const tgaSorted = [...tga].sort((a, b) => a[0].localeCompare(b[0]))
+  const rrpSorted = [...rrp].sort((a, b) => a[0].localeCompare(b[0]))
+  const walclSorted = [...walcl].sort((a, b) => a[0].localeCompare(b[0]))
+  let ti = 0
+  let ri = 0
+  let lastTga = 0
+  let lastRrp = 0
+  const out: SeriesPoint[] = []
+  for (const [ts, w] of walclSorted) {
+    const d = ts.slice(0, 10)
+    while (ti < tgaSorted.length && tgaSorted[ti]![0].slice(0, 10) <= d) {
+      lastTga = tgaSorted[ti]![1]
+      ti += 1
+    }
+    while (ri < rrpSorted.length && rrpSorted[ri]![0].slice(0, 10) <= d) {
+      lastRrp = rrpSorted[ri]![1]
+      ri += 1
+    }
+    const net = w - lastTga - lastRrp * 1000
+    if (Number.isFinite(net) && net > 0) {
+      out.push([d, net] as const)
+    }
+  }
+  return out
+}
+
+export interface WatchQuantLeadLagResponse extends LeadLagCrossCorrelationResult {
+  readonly seriesA: string
+  readonly seriesB: string
+  readonly resolvedSeriesA: string
+  readonly resolvedSeriesB: string
+}
+
+export function getWatchQuantLeadLag(input: {
+  readonly seriesA: string
+  readonly seriesB: string
+  readonly maxLag?: number
+}) {
+  return Effect.gen(function* () {
+    const rawA = input.seriesA.trim()
+    const rawB = input.seriesB.trim()
+    if (!rawA || rawA.length > 80) {
+      return yield* Effect.fail(
+        new ValidationError({ message: "Query parameter 'seriesA' is required", field: "seriesA" })
+      )
+    }
+    if (!rawB || rawB.length > 80) {
+      return yield* Effect.fail(
+        new ValidationError({ message: "Query parameter 'seriesB' is required", field: "seriesB" })
+      )
+    }
+    const maxLag =
+      typeof input.maxLag === "number" && Number.isFinite(input.maxLag)
+        ? Math.max(1, Math.min(60, Math.floor(input.maxLag)))
+        : 20
+
+    const candA = resolveLeadLagSeriesCandidates(rawA)
+    const candB = resolveLeadLagSeriesCandidates(rawB)
+    const needNetLiq = candA.includes("NET_LIQ") || candB.includes("NET_LIQ")
+    const idsToLoad = new Set<string>()
+    for (const id of [...candA, ...candB]) {
+      if (id !== "NET_LIQ") idsToLoad.add(id)
+    }
+    if (needNetLiq) {
+      idsToLoad.add("FRED:WALCL")
+      idsToLoad.add("FISCAL:TGA_DAILY")
+      idsToLoad.add("FRED:RRPONTSYD")
+    }
+
+    const seriesMap = yield* loadRealtimeSeriesMap(Array.from(idsToLoad), 1800)
+    const netLiqPoints = needNetLiq ? buildSyntheticNetLiqPoints(seriesMap) : []
+
+    const pickSeries = (cands: readonly string[], fallback: string) => {
+      for (const id of cands) {
+        if (id === "NET_LIQ") {
+          if (netLiqPoints.length > 0) return { id: "NET_LIQ", points: netLiqPoints }
+          continue
+        }
+        const pts = seriesMap[id]
+        if (pts && pts.length > 0) return { id, points: pts }
+      }
+      return { id: cands[0] ?? fallback, points: [] as readonly SeriesPoint[] }
+    }
+
+    const pickedA = pickSeries(candA, rawA)
+    const pickedB = pickSeries(candB, rawB)
+
+    const computed = computeLeadLagCrossCorrelation(pickedA.points, pickedB.points, {
+      maxLag,
+      seriesIdA: pickedA.id,
+      seriesIdB: pickedB.id
+    })
+
+    return {
+      seriesA: rawA,
+      seriesB: rawB,
+      resolvedSeriesA: pickedA.id,
+      resolvedSeriesB: pickedB.id,
+      ...computed
+    } satisfies WatchQuantLeadLagResponse
+  }).pipe(Effect.withSpan("watch.quant.leadLag"))
 }
 
 function extractCurrentPillarVector(regimePayload: Record<string, unknown> | null): number[] {
@@ -565,7 +859,11 @@ export function getWatchQuantWorkbench() {
                   "quant:event_studies",
                   "quant:walkforward_audit",
                   "quant:alfred_revisions",
-                  "quant:pit_archive"
+                  "quant:pit_archive",
+                  "quant:seasonality",
+                  "quant:liquidity_cycle",
+                  "quant:inst_retail_divergence",
+                  "quant:diagnostics_2025"
                 ])
               ),
           "loadQuantWorkbenchSnapshots"
@@ -614,6 +912,14 @@ export function getWatchQuantWorkbench() {
       walkforwardAuditAsOfUtc: byKey["quant:walkforward_audit"]?.asOfUtc ?? null,
       alfredRevisions: byKey["quant:alfred_revisions"]?.payloadJson ?? null,
       alfredRevisionsAsOfUtc: byKey["quant:alfred_revisions"]?.asOfUtc ?? null,
+      seasonality: byKey["quant:seasonality"]?.payloadJson ?? null,
+      seasonalityAsOfUtc: byKey["quant:seasonality"]?.asOfUtc ?? null,
+      liquidityCycle: byKey["quant:liquidity_cycle"]?.payloadJson ?? null,
+      liquidityCycleAsOfUtc: byKey["quant:liquidity_cycle"]?.asOfUtc ?? null,
+      instRetailDivergence: byKey["quant:inst_retail_divergence"]?.payloadJson ?? null,
+      instRetailDivergenceAsOfUtc: byKey["quant:inst_retail_divergence"]?.asOfUtc ?? null,
+      diagnostics2025: byKey["quant:diagnostics_2025"]?.payloadJson ?? null,
+      diagnostics2025AsOfUtc: byKey["quant:diagnostics_2025"]?.asOfUtc ?? null,
       pitArchiveAvailable: Boolean(byKey["quant:pit_archive"]),
       pitArchiveAsOfUtc: byKey["quant:pit_archive"]?.asOfUtc ?? null,
       signalSeriesIds,

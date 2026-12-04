@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
+  Area,
   Bar,
   BarChart,
   CartesianGrid,
@@ -13,7 +14,7 @@ import {
   XAxis,
   YAxis
 } from "recharts"
-import { CalendarCheck, ChartBar, Pulse, Target } from "@phosphor-icons/react"
+import { CalendarCheck, ChartBar, ChartLineUp, Pulse, Target } from "@phosphor-icons/react"
 import { QUANT_CORE_ASSETS } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi, type QuantWalkforwardHorizonMetrics } from "@/lib/api"
@@ -87,13 +88,14 @@ function formatAuditStatus(status: string, isId: boolean): string {
 }
 
 export function QuantEventsAuditWorkspace() {
-  const { locale, timezone, openAssetDeepDive } = useTerminal()
+  const { locale, timezone, theme, openAssetDeepDive } = useTerminal()
   const isId = locale === "id"
 
   const [eventType, setEventType] = useState<EventTypeKey>("CPI")
   const [bucket, setBucket] = useState<SurpriseBucketKey>("ALL")
   const [condition, setCondition] = useState<SliceConditionKey>("ALL")
   const [eventHorizon, setEventHorizon] = useState<EventHorizonKey>("D+1")
+  const [carAsset, setCarAsset] = useState<string>("XAUUSD")
 
   const [auditWindow, setAuditWindow] = useState<AuditWindowKey>("252D")
   const [auditHorizon, setAuditHorizon] = useState<AuditHorizonKey>("20D")
@@ -134,6 +136,21 @@ export function QuantEventsAuditWorkspace() {
       }
     }).filter((r) => r.median !== null)
   }, [activeSlice, eventHorizon])
+
+  const carFanData = useMemo(() => {
+    const rawCurve = activeSlice?.assets[carAsset]?.carCurve ?? []
+    return rawCurve.map((pt) => ({
+      t: pt.t,
+      tLabel: pt.t > 0 ? `t+${pt.t}` : pt.t === 0 ? "t=0" : `t${pt.t}`,
+      n: pt.n,
+      median: pt.median,
+      mean: pt.mean,
+      p25: pt.p25,
+      p75: pt.p75,
+      iqrBand:
+        pt.p25 !== null && pt.p75 !== null ? ([pt.p25, pt.p75] as const) : undefined
+    }))
+  }, [activeSlice, carAsset])
 
   const recentPrints = useMemo(() => {
     const raw = activeStudy?.recentPrints ?? []
@@ -462,6 +479,169 @@ export function QuantEventsAuditWorkspace() {
                     </div>
                   )}
                 </div>
+              </div>
+
+              <div className="space-y-3 rounded-[6px] border border-border bg-card p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <ChartLineUp size={15} className="text-[var(--accent-phi)]" />
+                      <span>
+                        {isId
+                          ? `Kurva Kumulatif Abnormal Return (CAR · t−5 → t+10) · ${carAsset}`
+                          : `Cumulative Abnormal Return (CAR Fan · t−5 → t+10) · ${carAsset}`}
+                      </span>
+                    </div>
+                    <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                      {isId
+                        ? "Basis 0.0% pada t−1 · Pita arsiran P25–P75 · Garis tebal Median · Garis putus Mean"
+                        : "Rebased to 0.0% at t−1 · Shaded P25–P75 fan · Solid Median · Dashed Mean"}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap gap-1">
+                      {(["XAUUSD", "ES1", "NQ1", "DXY", "BTCUSD", "CL1"] as const).map((sym) => (
+                        <button
+                          key={sym}
+                          type="button"
+                          onClick={() => setCarAsset(sym)}
+                          className={cn(
+                            "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2 text-[10px] font-medium transition-colors",
+                            carAsset === sym
+                              ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
+                              : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:text-foreground"
+                          )}
+                        >
+                          {sym}
+                        </button>
+                      ))}
+                    </div>
+                    <select
+                      value={carAsset}
+                      onChange={(e) => setCarAsset(e.target.value)}
+                      aria-label={isId ? "Pilih aset untuk kurva CAR" : "Select asset for CAR fan"}
+                      className="font-mono-num h-7 rounded-[4px] border border-border bg-secondary px-2 text-[11px] text-foreground"
+                    >
+                      {QUANT_CORE_ASSETS.map((sym) => (
+                        <option key={sym} value={sym}>
+                          {sym}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {carFanData.length > 1 ? (
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ComposedChart
+                        data={carFanData}
+                        margin={{ top: 10, right: 14, left: -8, bottom: 2 }}
+                      >
+                        <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                        <XAxis
+                          dataKey="t"
+                          tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                          tickFormatter={(v) => {
+                            const num = Number(v)
+                            return num > 0 ? `t+${num}` : num === 0 ? "t=0" : `t${num}`
+                          }}
+                        />
+                        <YAxis
+                          tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                          tickFormatter={(v) => `${v}%`}
+                          width={46}
+                        />
+                        <Tooltip
+                          content={
+                            <ChartTooltip
+                              labelFormatter={(v) => {
+                                const num = Number(v)
+                                const found = carFanData.find((p) => p.t === num)
+                                const tag = num > 0 ? `t+${num}` : num === 0 ? "t=0" : `t${num}`
+                                return `${tag} (n=${found?.n ?? 0})`
+                              }}
+                              valueFormatter={(v) =>
+                                typeof v === "number" ? `${formatSigned(v, 2)}%` : String(v)
+                              }
+                            />
+                          }
+                          cursor={RECHARTS_LINE_CURSOR}
+                        />
+                        <ReferenceLine y={0} stroke="var(--border-strong)" strokeDasharray="4 4" />
+                        <ReferenceLine
+                          x={0}
+                          stroke="var(--semantic-warn)"
+                          strokeDasharray="3 3"
+                          label={{
+                            value: isId ? "Rilis" : "Release",
+                            position: "insideTopRight",
+                            fill: "var(--semantic-warn)",
+                            fontSize: 10
+                          }}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="iqrBand"
+                          name="P25–P75"
+                          stroke="none"
+                          fill="var(--accent-phi)"
+                          fillOpacity={0.22}
+                          tooltipType="none"
+                          isAnimationActive={false}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="p75"
+                          name="P75"
+                          stroke="var(--semantic-profit)"
+                          strokeOpacity={0.5}
+                          strokeDasharray="2 3"
+                          strokeWidth={1.1}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="p25"
+                          name="P25"
+                          stroke="var(--semantic-loss)"
+                          strokeOpacity={0.5}
+                          strokeDasharray="2 3"
+                          strokeWidth={1.1}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="mean"
+                          name={isId ? "Mean CAR (%)" : "Mean CAR (%)"}
+                          stroke={theme === "dark" ? "#60a5fa" : "#1d4ed8"}
+                          strokeDasharray="5 4"
+                          strokeWidth={1.8}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="median"
+                          name={isId ? "Median CAR (%)" : "Median CAR (%)"}
+                          stroke="var(--accent-phi)"
+                          strokeWidth={2.5}
+                          dot={{ r: 2.5 }}
+                          isAnimationActive={false}
+                        />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : (
+                  <div className="flex h-56 items-center justify-center rounded-[4px] border border-dashed border-border bg-secondary/25 text-xs text-[var(--ink-muted)]">
+                    {isId
+                      ? `Kurva CAR untuk ${carAsset} belum tersedia pada kombinasi filter ini.`
+                      : `CAR curve for ${carAsset} is unavailable for this filter slice.`}
+                  </div>
+                )}
               </div>
 
               {activeSlice && Object.keys(activeSlice.assets).length > 0 && (

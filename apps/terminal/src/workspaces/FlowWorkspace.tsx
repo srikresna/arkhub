@@ -8,6 +8,10 @@ import { cn } from "@/lib/utils"
 import { RichMetricChart } from "@/components/RichMetricChart"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
+import {
+  ContrarianDivergenceStrip,
+  InstRetailDivergencePanel
+} from "@/components/InstRetailDivergencePanel"
 import { CotFunnelSection, formatContractLabel } from "./flow/CotFunnelSection"
 import { FuturesFlowSection, formatCmeProductLabel } from "./flow/FuturesFlowSection"
 import {
@@ -67,8 +71,9 @@ function isSovereignPhysicalEntity(entity: string): boolean {
 }
 
 export function FlowWorkspace() {
-  const { page, locale, activeSymbol, openGlossary } = useTerminal()
+  const { page, setPage, locale, activeSymbol, openGlossary } = useTerminal()
   const isId = locale === "id"
+  const isDivergencePage = page === "flow_divergence"
 
   const [etfMode, setEtfMode] = useState<"etf_flows" | "sovereign_physical">("etf_flows")
   const [equityMode, setEquityMode] = useState<"finra" | "insider">("finra")
@@ -104,7 +109,8 @@ export function FlowWorkspace() {
   const flowQuery = useQuery({
     queryKey: ["watch", "flow", apiDomain, entity],
     queryFn: () =>
-      watchApi.flowDomain(apiDomain, entity || undefined, apiDomain === "cot" ? 1200 : 500)
+      watchApi.flowDomain(apiDomain, entity || undefined, apiDomain === "cot" ? 1200 : 500),
+    enabled: !isDivergencePage
   })
 
   const breadthQuery = useQuery({
@@ -414,8 +420,14 @@ export function FlowWorkspace() {
     [rawRows]
   )
 
+  if (isDivergencePage) {
+    return <InstRetailDivergencePanel />
+  }
+
   return (
     <div className="space-y-4">
+      <ContrarianDivergenceStrip onOpenDivergencePage={() => setPage("flow_divergence")} />
+
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-border bg-card px-3.5 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           {page === "flow_etf" && (

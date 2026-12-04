@@ -4,14 +4,20 @@ import {
   Bell,
   Check,
   CheckCircle,
+  CircleNotch,
+  PaperPlaneTilt,
   Plus,
-  Trash
+  Trash,
+  WarningCircle
 } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import {
+  getWatchAlertDeliveryStatus,
+  testWatchAlertDelivery,
   watchApi,
   type WatchAlertHistoryItem,
-  type WatchAlertRuleItem
+  type WatchAlertRuleItem,
+  type WatchAlertTestResponse
 } from "@/lib/api"
 import { formatTimestamp } from "@/lib/format"
 import { ASSET_GROUPS_ORDER } from "@/lib/navigation"
@@ -22,6 +28,26 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 
 const ALL_SYMBOLS = ASSET_GROUPS_ORDER.flatMap((g) => g.symbols)
+
+type TestChannelOption = "telegram" | "discord" | "all"
+
+function formatChannelPill(raw: string): { readonly label: string; readonly external: boolean } {
+  const low = raw.trim().toLowerCase()
+  if (low === "telegram") return { label: "Telegram ✓", external: true }
+  if (low === "discord") return { label: "Discord ✓", external: true }
+  if (low === "in_app" || low === "in-app") return { label: "In-App", external: false }
+  return { label: raw, external: false }
+}
+
+function formatEventTypeLabel(eventType: string, isId: boolean): string {
+  const up = eventType.toUpperCase()
+  if (up === "REGIME_SHIFT") return isId ? "Pergeseran Rezim" : "Regime Shift"
+  if (up === "ASSET_SCORE_CROSS") return isId ? "Skor Aset" : "Asset Score"
+  if (up === "RISK_GATE_FLIP") return isId ? "Gerbang Risiko" : "Risk Gate"
+  if (up === "EVENT_COUNTDOWN") return isId ? "Agenda Makro" : "Macro Event"
+  if (up === "TEST_DELIVERY") return isId ? "Uji Kirim" : "Test Delivery"
+  return eventType
+}
 
 export function useAlertsUnreadCount(): number {
   const query = useQuery({
@@ -53,6 +79,25 @@ export function AlertCenterDrawer() {
   const [threshold, setThreshold] = useState("40")
   const [channel, setChannel] = useState("in_app")
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
+  const [pendingTestChannel, setPendingTestChannel] = useState<TestChannelOption | null>(null)
+  const [testReceipt, setTestReceipt] = useState<{
+    readonly ok: boolean
+    readonly message: string
+  } | null>(null)
+
+  const deliveryStatusQuery = useQuery({
+    queryKey: ["watch", "alerts", "delivery-status"],
+    queryFn: async () => {
+      try {
+        return await getWatchAlertDeliveryStatus()
+      } catch {
+        return { telegramConfigured: false, discordConfigured: false, channels: [] as readonly string[] }
+      }
+    },
+    enabled: alertDrawerOpen,
+    staleTime: 30_000,
+    retry: false
+  })
 
   const historyQuery = useQuery({
     queryKey: ["watch", "alerts", "history", typeFilter],
@@ -87,11 +132,69 @@ export function AlertCenterDrawer() {
     }
   })
 
+  const testDeliveryMutation = useMutation({
+    mutationFn: (target: TestChannelOption) => testWatchAlertDelivery(target),
+    onMutate: (target) => {
+      setPendingTestChannel(target)
+      setTestReceipt(null)
+    },
+    onSuccess: (res: WatchAlertTestResponse) => {
+      const deliveredExternal = res.deliveredChannels
+        .filter((ch) => ch === "telegram" || ch === "discord")
+        .map((ch) => (ch === "telegram" ? "Telegram" : "Discord"))
+
+      if (res.ok && deliveredExternal.length > 0) {
+        setTestReceipt({
+          ok: true,
+          message: isId
+            ? `Terkirim ke ${deliveredExternal.join(" & ")}.`
+            : `Delivered to ${deliveredExternal.join(" & ")}.`
+        })
+      } else if (res.errors.length > 0) {
+        const errText = res.errors
+          .map((e) => `${e.channel.toUpperCase()}: ${e.message}`)
+          .join(" · ")
+        setTestReceipt({
+          ok: false,
+          message:
+            deliveredExternal.length > 0
+              ? isId
+                ? `Sebagian terkirim (${deliveredExternal.join(", ")}), gagal: ${errText}`
+                : `Partial delivery (${deliveredExternal.join(", ")}), error: ${errText}`
+              : errText
+        })
+      } else {
+        setTestReceipt({
+          ok: false,
+          message: isId
+            ? "Saluran eksternal belum dikonfigurasi."
+            : "External delivery channel is not configured yet."
+        })
+      }
+      void queryClient.invalidateQueries({ queryKey: ["watch", "alerts", "history"] })
+      void queryClient.invalidateQueries({ queryKey: ["watch", "alerts", "delivery-status"] })
+    },
+    onError: (err) => {
+      setTestReceipt({
+        ok: false,
+        message:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? "Gagal mengirim uji notifikasi."
+              : "Failed to dispatch test notification."
+      })
+    },
+    onSettled: () => {
+      setPendingTestChannel(null)
+    }
+  })
+
   const createRuleMutation = useMutation({
     mutationFn: watchApi.createAlertRule,
     onSuccess: () => {
       setRuleName("")
-      setStatusMsg(isId ? "Aturan alert berhasil dibuat." : "Alert rule created.")
+      setStatusMsg(isId ? "Aturan notifikasi berhasil dibuat." : "Alert rule created.")
       void queryClient.invalidateQueries({ queryKey: ["watch", "alerts", "rules"] })
     },
     onError: (err) => {
@@ -99,7 +202,7 @@ export function AlertCenterDrawer() {
         err instanceof Error
           ? err.message
           : isId
-            ? "Endpoint alert belum aktif di server."
+            ? "Layanan notifikasi sedang tidak tersedia."
             : "Alert service unavailable."
       )
     }
@@ -115,6 +218,8 @@ export function AlertCenterDrawer() {
   const items = historyQuery.data?.items ?? []
   const unreadCount = historyQuery.data?.unreadCount ?? 0
   const rules = rulesQuery.data?.rules ?? []
+  const telegramReady = Boolean(deliveryStatusQuery.data?.telegramConfigured)
+  const discordReady = Boolean(deliveryStatusQuery.data?.discordConfigured)
 
   const handleCreateRule = () => {
     const cleanName =
@@ -142,10 +247,107 @@ export function AlertCenterDrawer() {
           </div>
           <SheetDescription>
             {isId
-              ? "Pantau perubahan rezim, gerbang risiko, dan buat aturan notifikasi kustom (In-App / Telegram / Discord)."
-              : "Track regime shifts, risk gate flips, and configure custom notification rules (In-App / Telegram / Discord)."}
+              ? "Pantau perubahan rezim, gerbang risiko, dan atur pengiriman notifikasi ke In-App, Telegram, atau Discord."
+              : "Track regime shifts, risk gate flips, and deliver custom notifications to In-App, Telegram, or Discord."}
           </SheetDescription>
         </SheetHeader>
+
+        <div className="space-y-2.5 border-b border-border bg-secondary/25 px-5 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+              {isId ? "Status Saluran Pengiriman" : "Delivery Channels"}
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant={telegramReady ? "profit" : "secondary"} className="gap-1 text-[10px]">
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    telegramReady ? "bg-[var(--semantic-profit)]" : "bg-[var(--ink-muted)]"
+                  )}
+                />
+                <span>
+                  Telegram ·{" "}
+                  {telegramReady
+                    ? isId
+                      ? "Terhubung"
+                      : "Connected"
+                    : isId
+                      ? "Belum Dikonfigurasi"
+                      : "Not Configured"}
+                </span>
+              </Badge>
+              <Badge variant={discordReady ? "profit" : "secondary"} className="gap-1 text-[10px]">
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    discordReady ? "bg-[var(--semantic-profit)]" : "bg-[var(--ink-muted)]"
+                  )}
+                />
+                <span>
+                  Discord ·{" "}
+                  {discordReady
+                    ? isId
+                      ? "Terhubung"
+                      : "Connected"
+                    : isId
+                      ? "Belum Dikonfigurasi"
+                      : "Not Configured"}
+                </span>
+              </Badge>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-medium text-[var(--ink-secondary)]">
+              {isId ? "Test Kirim:" : "Test Delivery:"}
+            </span>
+            {(
+              [
+                { id: "telegram", labelId: "Telegram", labelEn: "Telegram" },
+                { id: "discord", labelId: "Discord", labelEn: "Discord" },
+                { id: "all", labelId: "Kirim Semua", labelEn: "Send All" }
+              ] as const
+            ).map((btn) => {
+              const isBusy = testDeliveryMutation.isPending && pendingTestChannel === btn.id
+              return (
+                <Button
+                  key={btn.id}
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  disabled={testDeliveryMutation.isPending}
+                  onClick={() => testDeliveryMutation.mutate(btn.id)}
+                  className="gap-1 text-[11px]"
+                >
+                  {isBusy ? (
+                    <CircleNotch size={11} className="animate-spin text-[var(--accent-phi)]" />
+                  ) : (
+                    <PaperPlaneTilt size={11} className="text-[var(--accent-phi)]" />
+                  )}
+                  <span>{isId ? btn.labelId : btn.labelEn}</span>
+                </Button>
+              )
+            })}
+          </div>
+
+          {testReceipt && (
+            <div
+              className={cn(
+                "flex items-start gap-1.5 rounded-[5px] border px-2.5 py-1.5 text-[11px]",
+                testReceipt.ok
+                  ? "border-[var(--semantic-profit)]/40 bg-[var(--semantic-profit-soft)] text-[var(--semantic-profit)]"
+                  : "border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)] text-[var(--semantic-loss)]"
+              )}
+            >
+              {testReceipt.ok ? (
+                <CheckCircle size={13} className="mt-0.5 shrink-0" />
+              ) : (
+                <WarningCircle size={13} className="mt-0.5 shrink-0" />
+              )}
+              <span className="min-w-0 break-words">{testReceipt.message}</span>
+            </div>
+          )}
+        </div>
 
         <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-2.5">
           <div className="flex items-center gap-1">
@@ -198,7 +400,7 @@ export function AlertCenterDrawer() {
                     ["ALL", isId ? "Semua" : "All"],
                     ["REGIME_SHIFT", isId ? "Rezim" : "Regime"],
                     ["ASSET_SCORE_CROSS", isId ? "Skor Aset" : "Asset Score"],
-                    ["RISK_GATE_FLIP", "Risk Gate"],
+                    ["RISK_GATE_FLIP", isId ? "Gerbang Risiko" : "Risk Gate"],
                     ["EVENT_COUNTDOWN", isId ? "Event" : "Event"]
                   ] as const
                 ).map(([key, label]) => (
@@ -228,6 +430,10 @@ export function AlertCenterDrawer() {
                 <div className="space-y-2">
                   {items.map((item) => {
                     const unread = !item.readAt
+                    const channels =
+                      item.deliveredChannels && item.deliveredChannels.length > 0
+                        ? item.deliveredChannels
+                        : ["in_app"]
                     return (
                       <div
                         key={item.id}
@@ -262,7 +468,7 @@ export function AlertCenterDrawer() {
                               }
                               className="text-[9px]"
                             >
-                              {item.eventType}
+                              {formatEventTypeLabel(item.eventType, isId)}
                             </Badge>
                           </div>
                           <span className="font-mono-num shrink-0 text-[10px] text-[var(--ink-muted)]">
@@ -273,8 +479,26 @@ export function AlertCenterDrawer() {
                         <p className="text-[11px] leading-snug text-[var(--ink-secondary)]">
                           {item.detail}
                         </p>
-                        {unread && (
-                          <div className="flex justify-end pt-0.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <div className="flex flex-wrap items-center gap-1">
+                            {channels.map((ch) => {
+                              const pill = formatChannelPill(ch)
+                              return (
+                                <span
+                                  key={`${item.id}-${ch}`}
+                                  className={cn(
+                                    "font-mono-num rounded-[3px] border px-1.5 py-0.5 text-[9px] font-medium",
+                                    pill.external
+                                      ? "border-[var(--semantic-profit)]/40 bg-[var(--semantic-profit-soft)] text-[var(--semantic-profit)]"
+                                      : "border-border bg-card text-[var(--ink-muted)]"
+                                  )}
+                                >
+                                  {pill.label}
+                                </span>
+                              )
+                            })}
+                          </div>
+                          {unread && (
                             <button
                               type="button"
                               onClick={() => readMutation.mutate({ ids: [item.id] })}
@@ -283,8 +507,8 @@ export function AlertCenterDrawer() {
                               <Check size={11} />
                               <span>{isId ? "Tandai dibaca" : "Mark read"}</span>
                             </button>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </div>
                     )
                   })}
@@ -323,7 +547,7 @@ export function AlertCenterDrawer() {
                     >
                       <option value="ASSET_SCORE_CROSS">{isId ? "Skor Aset Melintas" : "Asset Score Cross"}</option>
                       <option value="REGIME_SHIFT">{isId ? "Pergeseran Rezim" : "Regime Shift"}</option>
-                      <option value="RISK_GATE_FLIP">{isId ? "Status Risk Gate Berubah" : "Risk Gate Flip"}</option>
+                      <option value="RISK_GATE_FLIP">{isId ? "Status Gerbang Risiko Berubah" : "Risk Gate Flip"}</option>
                       <option value="EVENT_COUNTDOWN">{isId ? "Hitung Mundur Event" : "Event Countdown"}</option>
                     </select>
                   </div>
@@ -425,7 +649,7 @@ export function AlertCenterDrawer() {
                       <div className="min-w-0">
                         <div className="truncate font-semibold text-foreground">{r.name}</div>
                         <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                          {r.ruleType}
+                          {formatEventTypeLabel(r.ruleType, isId)}
                           {r.symbol ? ` · ${r.symbol}` : ""}
                           {r.direction ? ` · ${r.direction}` : ""}
                           {typeof r.threshold === "number" ? ` ${r.threshold}` : ""} · {r.channel}

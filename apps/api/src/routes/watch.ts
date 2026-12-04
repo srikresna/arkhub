@@ -16,8 +16,10 @@ import {
   deleteWatchAlertRule,
   getWatchAlertHistory,
   listWatchAlertRules,
-  markWatchAlertsRead
+  markWatchAlertsRead,
+  sendTestWatchAlert
 } from "../services/watchAlerts"
+import { getAlertDeliveryStatus } from "../services/watchAlertDelivery"
 import {
   getWatchAudit,
   getWatchBootstrap,
@@ -420,6 +422,31 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
       }),
       set
     )
+  )
+  .get("/alerts/status", ({ request, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        yield* resolveAuthContext(request.headers)
+        return getAlertDeliveryStatus()
+      }),
+      set
+    )
+  )
+  .post(
+    "/alerts/test",
+    ({ request, body, set }) =>
+      runEffect(
+        Effect.gen(function* () {
+          const ctx = yield* resolveAuthContext(request.headers)
+          return yield* sendTestWatchAlert(ctx.user.id, body.channel)
+        }),
+        set
+      ),
+    {
+      body: t.Object({
+        channel: t.String()
+      })
+    }
   )
   .get("/stream", async ({ request, set }) => {
     const authExit = await appRuntime.runPromiseExit(resolveAuthContext(request.headers))

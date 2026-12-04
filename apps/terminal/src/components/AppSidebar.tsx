@@ -65,11 +65,13 @@ const PAGE_ICONS: Readonly<Record<PageId, typeof Compass>> = {
   flow_etf: Vault,
   flow_equity: Coins,
   flow_crypto: CurrencyBtc,
+  flow_divergence: Scales,
   events_calendar: CalendarBlank,
   events_news: Newspaper,
   asset_deepdive: ChartLineUp,
   quant_analogues: ClockCounterClockwise,
   quant_matrix: GridFour,
+  quant_seasonality: CalendarBlank,
   quant_events_audit: Target,
   quant_formula_api: TerminalWindow
 }

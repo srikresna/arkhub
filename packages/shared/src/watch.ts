@@ -232,6 +232,26 @@ export interface WatchAlertHistoryItem {
   readonly createdAt: string
 }
 
+export interface WatchAlertDeliveryError {
+  readonly channel: string
+  readonly message: string
+}
+
+export interface WatchAlertDeliveryStatus {
+  readonly telegramConfigured: boolean
+  readonly discordConfigured: boolean
+  readonly channels: readonly string[]
+}
+
+export interface WatchAlertDeliveryResult {
+  readonly deliveredChannels: readonly string[]
+  readonly errors: readonly WatchAlertDeliveryError[]
+}
+
+export interface WatchAlertTestResult extends WatchAlertDeliveryResult {
+  readonly ok: boolean
+}
+
 export interface WatchApiTokenItem {
   readonly id: string
   readonly userId: string

@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto"
 import { Effect } from "effect"
-import { and, desc, eq, inArray, isNull, or } from "drizzle-orm"
+import { and, desc, eq, gte, inArray, isNull, or } from "drizzle-orm"
 import {
   DbService,
   watchAlertHistory,
-  watchAlertRules
+  watchAlertRules,
+  watchDomainRaw
 } from "@phark/db"
 import {
   NotFoundError,
@@ -14,8 +15,14 @@ import {
   type WatchAlertHistoryItem,
   type WatchAlertRuleItem,
   type WatchAlertRuleType,
-  type WatchAlertSeverity
+  type WatchAlertSeverity,
+  type WatchAlertTestResult
 } from "@phark/shared"
+import {
+  deliverWatchAlert,
+  getAlertDeliveryStatus,
+  type DeliverWatchAlertOptions
+} from "./watchAlertDelivery"
 
 const ALLOWED_RULE_TYPES = new Set<WatchAlertRuleType>([
   "ASSET_SCORE_CROSS",
@@ -352,6 +359,7 @@ export interface PendingAlertInsert {
   readonly title: string
   readonly detail: string
   readonly deliveredChannels: readonly string[]
+  readonly channel?: WatchAlertChannel
 }
 
 export function detectIngestAlertEvents(input: {
@@ -468,7 +476,8 @@ export function detectIngestAlertEvents(input: {
         symbol: null,
         title: `${rule.name}: Regime shifted to ${nextRegime.label ?? nextRegime.quadrant ?? "NEW"}`,
         detail: `Custom rule triggered on regime change (${prevRegime.quadrant ?? "N/A"} -> ${nextRegime.quadrant ?? "N/A"}).`,
-        deliveredChannels: channels
+        deliveredChannels: channels,
+        channel: rule.channel
       })
       continue
     }
@@ -481,7 +490,8 @@ export function detectIngestAlertEvents(input: {
         symbol: rule.symbol ?? null,
         title: `${rule.name}: Macro Risk Gate state changed`,
         detail: "One or more macro risk gates (EBP / SOFR / Cash-Drain / RQ-03) flipped on latest ingest.",
-        deliveredChannels: channels
+        deliveredChannels: channels,
+        channel: rule.channel
       })
       continue
     }
@@ -512,7 +522,8 @@ export function detectIngestAlertEvents(input: {
           symbol: sym,
           title: `${rule.name} (${sym ?? "REGIME"}: ${nextVal.toFixed(1)})`,
           detail: `Threshold ${rule.direction} ${rule.threshold} crossed (prev: ${prevVal !== null ? prevVal.toFixed(1) : "N/A"}, now: ${nextVal.toFixed(1)}).`,
-          deliveredChannels: channels
+          deliveredChannels: channels,
+          channel: rule.channel
         })
       }
     }
@@ -521,10 +532,51 @@ export function detectIngestAlertEvents(input: {
   return alerts
 }
 
-export function evaluateAndLogIngestAlerts(input: {
-  readonly previousSnapshots: Readonly<Record<string, Record<string, unknown> | undefined>>
-  readonly nextSnapshots: Readonly<Record<string, Record<string, unknown> | undefined>>
-}) {
+function resolveConfiguredBroadcastChannel(
+  env?: Readonly<Record<string, string | undefined>>
+): WatchAlertChannel {
+  const status = getAlertDeliveryStatus(env)
+  if (status.telegramConfigured && status.discordConfigured) return "all"
+  if (status.telegramConfigured) return "telegram"
+  if (status.discordConfigured) return "discord"
+  return "in_app"
+}
+
+function dispatchAlertSafely(
+  input: {
+    readonly channel: WatchAlertChannel
+    readonly title: string
+    readonly detail: string
+    readonly severity: WatchAlertSeverity
+    readonly symbol: string | null
+    readonly eventType: string
+  },
+  deliveryOptions?: DeliverWatchAlertOptions
+) {
+  if (input.channel === "in_app") {
+    return Effect.succeed({ deliveredChannels: ["in_app"] as readonly string[], errors: [] })
+  }
+  return Effect.tryPromise({
+    try: () => deliverWatchAlert(input, deliveryOptions),
+    catch: (err) => err
+  }).pipe(
+    Effect.catchAll((err) =>
+      Effect.logWarning("Watch alert external delivery failed", {
+        eventType: input.eventType,
+        channel: input.channel,
+        error: String(err)
+      }).pipe(Effect.as({ deliveredChannels: ["in_app"] as readonly string[], errors: [] }))
+    )
+  )
+}
+
+export function evaluateAndLogIngestAlerts(
+  input: {
+    readonly previousSnapshots: Readonly<Record<string, Record<string, unknown> | undefined>>
+    readonly nextSnapshots: Readonly<Record<string, Record<string, unknown> | undefined>>
+  },
+  deliveryOptions?: DeliverWatchAlertOptions
+) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
     const activeRules = yield* dbService.query(
@@ -538,11 +590,41 @@ export function evaluateAndLogIngestAlerts(input: {
     })
     if (pending.length === 0) return 0
 
+    const broadcastChannel = resolveConfiguredBroadcastChannel(deliveryOptions?.env)
+
+    const resolvedAlerts = yield* Effect.forEach(
+      pending,
+      (item) =>
+        Effect.gen(function* () {
+          const targetChannel: WatchAlertChannel =
+            item.channel ??
+            (item.userId === null && (item.severity === "critical" || item.severity === "warn")
+              ? broadcastChannel
+              : "in_app")
+          const delivery = yield* dispatchAlertSafely(
+            {
+              channel: targetChannel,
+              title: item.title,
+              detail: item.detail,
+              severity: item.severity,
+              symbol: item.symbol,
+              eventType: item.eventType
+            },
+            deliveryOptions
+          )
+          return {
+            ...item,
+            deliveredChannels: delivery.deliveredChannels
+          }
+        }),
+      { concurrency: 5 }
+    )
+
     const now = new Date()
     yield* dbService.query(
       (db) =>
         db.insert(watchAlertHistory).values(
-          pending.map((item) => ({
+          resolvedAlerts.map((item) => ({
             id: randomUUID(),
             userId: item.userId,
             eventType: item.eventType,
@@ -557,6 +639,368 @@ export function evaluateAndLogIngestAlerts(input: {
         ),
       "insertWatchAlertHistory"
     )
-    return pending.length
+    return resolvedAlerts.length
   }).pipe(Effect.withSpan("watch.alerts.evaluateIngest"))
+}
+
+export const evaluateWatchIngestAlerts = evaluateAndLogIngestAlerts
+
+export function sendTestWatchAlert(
+  userId: string,
+  rawChannel: string,
+  deliveryOptions?: DeliverWatchAlertOptions
+) {
+  return Effect.gen(function* () {
+    const normalized = rawChannel.trim().toLowerCase()
+    if (normalized !== "telegram" && normalized !== "discord" && normalized !== "all") {
+      return yield* Effect.fail(
+        new ValidationError({
+          message: "Test channel must be 'telegram', 'discord', or 'all'",
+          field: "channel"
+        })
+      )
+    }
+
+    const channel = normalized as "telegram" | "discord" | "all"
+    const now = new Date()
+    const title = "ΦARK Watch Alert Test Delivery"
+    const detail = `Verification ping dispatched via ${channel.toUpperCase()} at ${now.toISOString()}.`
+
+    const delivery = yield* Effect.promise(() =>
+      deliverWatchAlert(
+        {
+          channel,
+          title,
+          detail,
+          severity: "info",
+          symbol: null,
+          eventType: "TEST_DELIVERY"
+        },
+        deliveryOptions
+      )
+    )
+
+    const dbService = yield* DbService
+    yield* dbService.query(
+      (db) =>
+        db.insert(watchAlertHistory).values({
+          id: randomUUID(),
+          userId,
+          eventType: "TEST_DELIVERY",
+          severity: "info",
+          symbol: null,
+          title,
+          detail,
+          deliveredChannels: [...delivery.deliveredChannels],
+          readAt: null,
+          createdAt: now
+        }),
+      "insertWatchTestAlertHistory"
+    )
+
+    const requestedExternal = channel === "all" ? ["telegram", "discord"] : [channel]
+    const ok =
+      delivery.errors.length === 0 &&
+      requestedExternal.every((ch) => delivery.deliveredChannels.includes(ch))
+
+    return {
+      ok,
+      deliveredChannels: delivery.deliveredChannels,
+      errors: delivery.errors
+    } satisfies WatchAlertTestResult
+  }).pipe(Effect.withSpan("watch.alerts.sendTest"))
+}
+
+export interface CalendarDomainRowLike {
+  readonly entityKey: string
+  readonly recordTs: string
+  readonly subKey: string
+  readonly payloadJson: Record<string, unknown>
+}
+
+export interface CountdownHistoryRowLike {
+  readonly userId: string | null
+  readonly eventType: string
+  readonly detail: string
+  readonly createdAt: Date
+}
+
+export interface PendingCountdownAlert {
+  readonly userId: string
+  readonly eventKey: string
+  readonly eventName: string
+  readonly eventTsUtc: string
+  readonly hoursUntil: number
+  readonly symbol: string | null
+  readonly channel: WatchAlertChannel
+  readonly title: string
+  readonly detail: string
+  readonly severity: WatchAlertSeverity
+}
+
+const COUNTDOWN_DEDUP_WINDOW_MS = 18 * 3_600_000
+
+function parseUpcomingHighImpactUsEvent(row: CalendarDomainRowLike): {
+  readonly eventKey: string
+  readonly name: string
+  readonly tsUtc: string
+  readonly tsMs: number
+  readonly consensus: string | null
+  readonly previous: string | null
+} | null {
+  const payload = asRecord(row.payloadJson)
+  if (!payload) return null
+
+  const impRaw = String(payload.importance ?? payload.impact ?? "").trim().toUpperCase()
+  if (impRaw !== "HIGH" && impRaw !== "3") return null
+
+  const countryRaw = String(payload.country ?? "").trim().toUpperCase()
+  if (countryRaw && countryRaw !== "US" && countryRaw !== "USD" && countryRaw !== "USA") {
+    return null
+  }
+
+  const tsCandidate =
+    typeof payload.ts_utc === "string" && payload.ts_utc.trim()
+      ? payload.ts_utc.trim()
+      : typeof payload.release_ts === "string" && payload.release_ts.trim()
+        ? payload.release_ts.trim()
+        : typeof payload.event_ts === "string" && payload.event_ts.trim()
+          ? payload.event_ts.trim()
+          : row.recordTs.trim()
+
+  const tsMs = Date.parse(tsCandidate)
+  if (!Number.isFinite(tsMs)) return null
+
+  const nameRaw = payload.name ?? payload.title ?? payload.indicator_key ?? row.entityKey
+  const name = typeof nameRaw === "string" && nameRaw.trim() ? nameRaw.trim() : row.entityKey
+  const uidRaw = payload.event_uid
+  const eventKey =
+    typeof uidRaw === "string" && uidRaw.trim()
+      ? uidRaw.trim()
+      : `${row.entityKey}|${tsCandidate}|${row.subKey}`
+
+  const consensusRaw = payload.consensus ?? payload.forecast
+  const previousRaw = payload.previous
+  const consensus =
+    consensusRaw !== null && consensusRaw !== undefined && String(consensusRaw).trim()
+      ? String(consensusRaw).trim()
+      : null
+  const previous =
+    previousRaw !== null && previousRaw !== undefined && String(previousRaw).trim()
+      ? String(previousRaw).trim()
+      : null
+
+  return {
+    eventKey,
+    name,
+    tsUtc: new Date(tsMs).toISOString(),
+    tsMs,
+    consensus,
+    previous
+  }
+}
+
+export function selectCountdownAlertsToFire(input: {
+  readonly calendarRows: readonly CalendarDomainRowLike[]
+  readonly rules: readonly (typeof watchAlertRules.$inferSelect)[]
+  readonly recentHistory: readonly CountdownHistoryRowLike[]
+  readonly nowMs?: number
+}): PendingCountdownAlert[] {
+  const nowMs = input.nowMs ?? Date.now()
+  const cutoffMs = nowMs - COUNTDOWN_DEDUP_WINDOW_MS
+
+  const dedupedEvents = new Map<
+    string,
+    NonNullable<ReturnType<typeof parseUpcomingHighImpactUsEvent>>
+  >()
+  for (const row of input.calendarRows) {
+    const parsed = parseUpcomingHighImpactUsEvent(row)
+    if (!parsed) continue
+    if (parsed.tsMs <= nowMs) continue
+    if (!dedupedEvents.has(parsed.eventKey)) {
+      dedupedEvents.set(parsed.eventKey, parsed)
+    }
+  }
+
+  const upcomingEvents = Array.from(dedupedEvents.values()).sort((a, b) => a.tsMs - b.tsMs)
+  if (upcomingEvents.length === 0) return []
+
+  const recentByUser = new Map<string, string[]>()
+  for (const h of input.recentHistory) {
+    if (h.eventType !== "EVENT_COUNTDOWN" || !h.userId) continue
+    if (h.createdAt.getTime() < cutoffMs) continue
+    const arr = recentByUser.get(h.userId) ?? []
+    arr.push(h.detail)
+    recentByUser.set(h.userId, arr)
+  }
+
+  const out: PendingCountdownAlert[] = []
+  const batchSeen = new Set<string>()
+
+  for (const rule of input.rules) {
+    if (!rule.enabled || rule.ruleType !== "EVENT_COUNTDOWN") continue
+    const thresholdHours =
+      typeof rule.threshold === "number" && Number.isFinite(rule.threshold) && rule.threshold > 0
+        ? rule.threshold
+        : 2
+    const windowMs = thresholdHours * 3_600_000
+    const userHistoryDetails = recentByUser.get(rule.userId) ?? []
+
+    for (const ev of upcomingEvents) {
+      const msUntil = ev.tsMs - nowMs
+      if (msUntil <= 0 || msUntil > windowMs) continue
+
+      const dedupToken = `[event:${ev.eventKey}]`
+      const pairKey = `${rule.userId}::${ev.eventKey}`
+      if (batchSeen.has(pairKey)) continue
+      if (userHistoryDetails.some((d) => d.includes(dedupToken) || d.includes(ev.eventKey))) {
+        continue
+      }
+
+      batchSeen.add(pairKey)
+      const minsUntil = Math.max(1, Math.round(msUntil / 60_000))
+      const hoursPart = Math.floor(minsUntil / 60)
+      const remMins = minsUntil % 60
+      const etaLabel = hoursPart > 0 ? `${hoursPart}h ${remMins}m` : `${remMins}m`
+      const extraStats: string[] = []
+      if (ev.consensus) extraStats.push(`Consensus: ${ev.consensus}`)
+      if (ev.previous) extraStats.push(`Prev: ${ev.previous}`)
+      const statsSuffix = extraStats.length > 0 ? ` (${extraStats.join(", ")})` : ""
+
+      out.push({
+        userId: rule.userId,
+        eventKey: ev.eventKey,
+        eventName: ev.name,
+        eventTsUtc: ev.tsUtc,
+        hoursUntil: Math.round((msUntil / 3_600_000) * 100) / 100,
+        symbol: rule.symbol ?? null,
+        channel: rule.channel,
+        severity: msUntil <= 3_600_000 ? "critical" : "warn",
+        title: `${rule.name}: ${ev.name} in ${etaLabel}`,
+        detail: `Upcoming HIGH-impact US event "${ev.name}" scheduled at ${ev.tsUtc}${statsSuffix}. ${dedupToken}`
+      })
+    }
+  }
+
+  return out
+}
+
+export function evaluateUpcomingEventCountdownAlerts(
+  options: { readonly nowMs?: number; readonly deliveryOptions?: DeliverWatchAlertOptions } = {}
+) {
+  return Effect.gen(function* () {
+    const nowMs = options.nowMs ?? Date.now()
+    const dbService = yield* DbService
+
+    const rules = yield* dbService.query(
+      (db) =>
+        db
+          .select()
+          .from(watchAlertRules)
+          .where(
+            and(eq(watchAlertRules.enabled, true), eq(watchAlertRules.ruleType, "EVENT_COUNTDOWN"))
+          ),
+      "loadCountdownWatchAlertRules"
+    )
+    if (rules.length === 0) return 0
+
+    const calendarFloorIso = new Date(nowMs - 24 * 3_600_000).toISOString().slice(0, 10)
+    const dedupFloorDate = new Date(nowMs - COUNTDOWN_DEDUP_WINDOW_MS)
+
+    const [calendarRows, recentHistory] = yield* Effect.all(
+      [
+        dbService.query(
+          (db) =>
+            db
+              .select({
+                entityKey: watchDomainRaw.entityKey,
+                recordTs: watchDomainRaw.recordTs,
+                subKey: watchDomainRaw.subKey,
+                payloadJson: watchDomainRaw.payloadJson
+              })
+              .from(watchDomainRaw)
+              .where(
+                and(
+                  eq(watchDomainRaw.domain, "calendar"),
+                  gte(watchDomainRaw.recordTs, calendarFloorIso)
+                )
+              )
+              .limit(400),
+          "loadUpcomingCalendarDomainRaw"
+        ),
+        dbService.query(
+          (db) =>
+            db
+              .select({
+                userId: watchAlertHistory.userId,
+                eventType: watchAlertHistory.eventType,
+                detail: watchAlertHistory.detail,
+                createdAt: watchAlertHistory.createdAt
+              })
+              .from(watchAlertHistory)
+              .where(
+                and(
+                  eq(watchAlertHistory.eventType, "EVENT_COUNTDOWN"),
+                  gte(watchAlertHistory.createdAt, dedupFloorDate)
+                )
+              ),
+          "loadRecentCountdownAlertHistory"
+        )
+      ],
+      { concurrency: "unbounded" }
+    )
+
+    const toFire = selectCountdownAlertsToFire({
+      calendarRows,
+      rules,
+      recentHistory,
+      nowMs
+    })
+    if (toFire.length === 0) return 0
+
+    const deliveredRows = yield* Effect.forEach(
+      toFire,
+      (item) =>
+        Effect.gen(function* () {
+          const delivery = yield* dispatchAlertSafely(
+            {
+              channel: item.channel,
+              title: item.title,
+              detail: item.detail,
+              severity: item.severity,
+              symbol: item.symbol,
+              eventType: "EVENT_COUNTDOWN"
+            },
+            options.deliveryOptions
+          )
+          return {
+            ...item,
+            deliveredChannels: delivery.deliveredChannels
+          }
+        }),
+      { concurrency: 5 }
+    )
+
+    const now = new Date(nowMs)
+    yield* dbService.query(
+      (db) =>
+        db.insert(watchAlertHistory).values(
+          deliveredRows.map((item) => ({
+            id: randomUUID(),
+            userId: item.userId,
+            eventType: "EVENT_COUNTDOWN",
+            severity: item.severity,
+            symbol: item.symbol,
+            title: item.title,
+            detail: item.detail,
+            deliveredChannels: [...item.deliveredChannels],
+            readAt: null,
+            createdAt: now
+          }))
+        ),
+      "insertCountdownWatchAlertHistory"
+    )
+
+    return deliveredRows.length
+  }).pipe(Effect.withSpan("watch.alerts.evaluateEventCountdown"))
 }

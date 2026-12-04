@@ -44,6 +44,7 @@ import {
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
 import { RegimeTimelineRibbon } from "@/components/RegimeTimelineRibbon"
+import { LiquidityCycleGauge } from "@/components/LiquidityCycleGauge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -959,6 +960,8 @@ export function MacroWorkspace() {
           activeRegimeScore={activeScore}
         />
 
+        <LiquidityCycleGauge compact />
+
         <MacroDailyPulsePanel
           policy={dailyPolicyPulse}
           liquidity={dailyLiquidityPulse}
@@ -1069,6 +1072,8 @@ export function MacroWorkspace() {
           label={isId ? `Kesimpulan Live · ${navItem.labelId}` : `Live Verdict · ${navItem.labelEn}`}
         />
       )}
+
+      {page === "liq_global" && <LiquidityCycleGauge />}
 
       {page === "liq_plumbing" && (
         <MacroDailyPulsePanel
