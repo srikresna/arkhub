@@ -359,80 +359,86 @@ export function RichMetricChart({
                 )}
                 <Tooltip content={<RichChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                 {bandMode !== "none" && latestBand && (
-                  <>
-                    <Area
-                      yAxisId="left"
-                      type="monotone"
-                      dataKey="bandRange"
-                      stroke="none"
-                      fill="var(--accent-phi)"
-                      fillOpacity={0.11}
-                      tooltipType="none"
-                      connectNulls
-                      isAnimationActive={false}
-                    />
-                    <Line
-                      yAxisId="left"
-                      type="monotone"
-                      dataKey="bandHi"
-                      stroke="var(--accent-phi)"
-                      strokeOpacity={0.35}
-                      strokeDasharray="2 3"
-                      strokeWidth={1}
-                      dot={false}
-                      tooltipType="none"
-                      connectNulls
-                      isAnimationActive={false}
-                    />
-                    <Line
-                      yAxisId="left"
-                      type="monotone"
-                      dataKey="bandLo"
-                      stroke="var(--accent-phi)"
-                      strokeOpacity={0.35}
-                      strokeDasharray="2 3"
-                      strokeWidth={1}
-                      dot={false}
-                      tooltipType="none"
-                      connectNulls
-                      isAnimationActive={false}
-                    />
-                  </>
+                  <Area
+                    yAxisId="left"
+                    type="monotone"
+                    dataKey="bandRange"
+                    stroke="none"
+                    fill="var(--accent-phi)"
+                    fillOpacity={0.11}
+                    tooltipType="none"
+                    connectNulls
+                    isAnimationActive={false}
+                  />
+                )}
+                {bandMode !== "none" && latestBand && (
+                  <Line
+                    yAxisId="left"
+                    type="monotone"
+                    dataKey="bandHi"
+                    stroke="var(--accent-phi)"
+                    strokeOpacity={0.35}
+                    strokeDasharray="2 3"
+                    strokeWidth={1}
+                    dot={false}
+                    tooltipType="none"
+                    connectNulls
+                    isAnimationActive={false}
+                  />
+                )}
+                {bandMode !== "none" && latestBand && (
+                  <Line
+                    yAxisId="left"
+                    type="monotone"
+                    dataKey="bandLo"
+                    stroke="var(--accent-phi)"
+                    strokeOpacity={0.35}
+                    strokeDasharray="2 3"
+                    strokeWidth={1}
+                    dot={false}
+                    tooltipType="none"
+                    connectNulls
+                    isAnimationActive={false}
+                  />
                 )}
                 {referenceZero && !isRebasedActive && (
                   <ReferenceLine yAxisId="left" y={0} stroke="var(--border-strong)" strokeDasharray="4 4" />
                 )}
                 {enableTechnicalLevels && showKeyHighLow && keyHighLowLevels && !isRebasedActive && (
-                  <>
-                    <ReferenceLine
-                      yAxisId="left"
-                      y={keyHighLowLevels.hi20}
-                      stroke="#34d399"
-                      strokeDasharray="3 3"
-                      label={{ value: `20D H ${formatNumber(keyHighLowLevels.hi20, decimals)}`, position: "insideTopRight", fill: "#34d399", fontSize: 9 }}
-                    />
-                    <ReferenceLine
-                      yAxisId="left"
-                      y={keyHighLowLevels.lo20}
-                      stroke="#f87171"
-                      strokeDasharray="3 3"
-                      label={{ value: `20D L ${formatNumber(keyHighLowLevels.lo20, decimals)}`, position: "insideBottomRight", fill: "#f87171", fontSize: 9 }}
-                    />
-                    <ReferenceLine
-                      yAxisId="left"
-                      y={keyHighLowLevels.hi52w}
-                      stroke="#d4b26a"
-                      strokeDasharray="6 3"
-                      label={{ value: `52W H ${formatNumber(keyHighLowLevels.hi52w, decimals)}`, position: "insideTopLeft", fill: "#d4b26a", fontSize: 9 }}
-                    />
-                    <ReferenceLine
-                      yAxisId="left"
-                      y={keyHighLowLevels.lo52w}
-                      stroke="#a78bfa"
-                      strokeDasharray="6 3"
-                      label={{ value: `52W L ${formatNumber(keyHighLowLevels.lo52w, decimals)}`, position: "insideBottomLeft", fill: "#a78bfa", fontSize: 9 }}
-                    />
-                  </>
+                  <ReferenceLine
+                    yAxisId="left"
+                    y={keyHighLowLevels.hi20}
+                    stroke="#34d399"
+                    strokeDasharray="3 3"
+                    label={{ value: `20D H ${formatNumber(keyHighLowLevels.hi20, decimals)}`, position: "insideTopRight", fill: "#34d399", fontSize: 9 }}
+                  />
+                )}
+                {enableTechnicalLevels && showKeyHighLow && keyHighLowLevels && !isRebasedActive && (
+                  <ReferenceLine
+                    yAxisId="left"
+                    y={keyHighLowLevels.lo20}
+                    stroke="#f87171"
+                    strokeDasharray="3 3"
+                    label={{ value: `20D L ${formatNumber(keyHighLowLevels.lo20, decimals)}`, position: "insideBottomRight", fill: "#f87171", fontSize: 9 }}
+                  />
+                )}
+                {enableTechnicalLevels && showKeyHighLow && keyHighLowLevels && !isRebasedActive && (
+                  <ReferenceLine
+                    yAxisId="left"
+                    y={keyHighLowLevels.hi52w}
+                    stroke="#d4b26a"
+                    strokeDasharray="6 3"
+                    label={{ value: `52W H ${formatNumber(keyHighLowLevels.hi52w, decimals)}`, position: "insideTopLeft", fill: "#d4b26a", fontSize: 9 }}
+                  />
+                )}
+                {enableTechnicalLevels && showKeyHighLow && keyHighLowLevels && !isRebasedActive && (
+                  <ReferenceLine
+                    yAxisId="left"
+                    y={keyHighLowLevels.lo52w}
+                    stroke="#a78bfa"
+                    strokeDasharray="6 3"
+                    label={{ value: `52W L ${formatNumber(keyHighLowLevels.lo52w, decimals)}`, position: "insideBottomLeft", fill: "#a78bfa", fontSize: 9 }}
+                  />
                 )}
                 {showRefLevels &&
                   !isRebasedActive &&

@@ -496,35 +496,37 @@ export function LiquidityCycleGauge({
                       isAnimationActive={false}
                     />
                     {showSubPillars && (
-                      <>
-                        <Line
-                          type="monotone"
-                          dataKey="cb"
-                          name={isId ? "Bank Sentral G3" : "G3 Central Banks"}
-                          stroke={subPillars[0].color}
-                          strokeWidth={1.5}
-                          dot={false}
-                          isAnimationActive={false}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="plumbing"
-                          name={isId ? "Plumbing Repo" : "Repo Plumbing"}
-                          stroke={subPillars[1].color}
-                          strokeWidth={1.5}
-                          dot={false}
-                          isAnimationActive={false}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="credit"
-                          name={isId ? "Kredit Swasta" : "Private Credit"}
-                          stroke={subPillars[2].color}
-                          strokeWidth={1.5}
-                          dot={false}
-                          isAnimationActive={false}
-                        />
-                      </>
+                      <Line
+                        type="monotone"
+                        dataKey="cb"
+                        name={isId ? "Bank Sentral G3" : "G3 Central Banks"}
+                        stroke={subPillars[0].color}
+                        strokeWidth={1.5}
+                        dot={false}
+                        isAnimationActive={false}
+                      />
+                    )}
+                    {showSubPillars && (
+                      <Line
+                        type="monotone"
+                        dataKey="plumbing"
+                        name={isId ? "Plumbing Repo" : "Repo Plumbing"}
+                        stroke={subPillars[1].color}
+                        strokeWidth={1.5}
+                        dot={false}
+                        isAnimationActive={false}
+                      />
+                    )}
+                    {showSubPillars && (
+                      <Line
+                        type="monotone"
+                        dataKey="credit"
+                        name={isId ? "Kredit Swasta" : "Private Credit"}
+                        stroke={subPillars[2].color}
+                        strokeWidth={1.5}
+                        dot={false}
+                        isAnimationActive={false}
+                      />
                     )}
                   </ComposedChart>
                 </ResponsiveContainer>

@@ -309,36 +309,36 @@ export function QuantLeadLagInspector({
                         <ReferenceLine y={0} stroke="var(--border-strong)" />
                         <ReferenceLine x={0} stroke="var(--border-strong)" strokeDasharray="3 3" />
                         {crit95 !== null && crit95 > 0 && crit95 < 1 && (
-                          <>
-                            <ReferenceLine
-                              y={crit95}
-                              stroke="var(--ink-muted)"
-                              strokeOpacity={0.65}
-                              strokeDasharray="4 4"
-                            />
-                            <ReferenceLine
-                              y={-crit95}
-                              stroke="var(--ink-muted)"
-                              strokeOpacity={0.65}
-                              strokeDasharray="4 4"
-                            />
-                          </>
+                          <ReferenceLine
+                            y={crit95}
+                            stroke="var(--ink-muted)"
+                            strokeOpacity={0.65}
+                            strokeDasharray="4 4"
+                          />
+                        )}
+                        {crit95 !== null && crit95 > 0 && crit95 < 1 && (
+                          <ReferenceLine
+                            y={-crit95}
+                            stroke="var(--ink-muted)"
+                            strokeOpacity={0.65}
+                            strokeDasharray="4 4"
+                          />
                         )}
                         {critBonf95 !== null && critBonf95 > 0 && critBonf95 < 1 && (
-                          <>
-                            <ReferenceLine
-                              y={critBonf95}
-                              stroke={theme === "dark" ? "#fbbf24" : "#b45309"}
-                              strokeWidth={1.3}
-                              strokeDasharray="2 3"
-                            />
-                            <ReferenceLine
-                              y={-critBonf95}
-                              stroke={theme === "dark" ? "#fbbf24" : "#b45309"}
-                              strokeWidth={1.3}
-                              strokeDasharray="2 3"
-                            />
-                          </>
+                          <ReferenceLine
+                            y={critBonf95}
+                            stroke={theme === "dark" ? "#fbbf24" : "#b45309"}
+                            strokeWidth={1.3}
+                            strokeDasharray="2 3"
+                          />
+                        )}
+                        {critBonf95 !== null && critBonf95 > 0 && critBonf95 < 1 && (
+                          <ReferenceLine
+                            y={-critBonf95}
+                            stroke={theme === "dark" ? "#fbbf24" : "#b45309"}
+                            strokeWidth={1.3}
+                            strokeDasharray="2 3"
+                          />
                         )}
                         <Bar
                           dataKey="corr"

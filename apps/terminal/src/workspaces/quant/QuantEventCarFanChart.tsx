@@ -179,40 +179,42 @@ export function QuantEventCarFanChart({
                 }}
               />
               {!carLowSample && (
-                <>
-                  <Area
-                    type="monotone"
-                    dataKey="iqrBand"
-                    name="P25–P75"
-                    stroke="none"
-                    fill="var(--accent-phi)"
-                    fillOpacity={0.22}
-                    tooltipType="none"
-                    isAnimationActive={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="p75"
-                    name="P75"
-                    stroke="var(--semantic-profit)"
-                    strokeOpacity={0.5}
-                    strokeDasharray="2 3"
-                    strokeWidth={1.1}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="p25"
-                    name="P25"
-                    stroke="var(--semantic-loss)"
-                    strokeOpacity={0.5}
-                    strokeDasharray="2 3"
-                    strokeWidth={1.1}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                </>
+                <Area
+                  type="monotone"
+                  dataKey="iqrBand"
+                  name="P25–P75"
+                  stroke="none"
+                  fill="var(--accent-phi)"
+                  fillOpacity={0.22}
+                  tooltipType="none"
+                  isAnimationActive={false}
+                />
+              )}
+              {!carLowSample && (
+                <Line
+                  type="monotone"
+                  dataKey="p75"
+                  name="P75"
+                  stroke="var(--semantic-profit)"
+                  strokeOpacity={0.5}
+                  strokeDasharray="2 3"
+                  strokeWidth={1.1}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              )}
+              {!carLowSample && (
+                <Line
+                  type="monotone"
+                  dataKey="p25"
+                  name="P25"
+                  stroke="var(--semantic-loss)"
+                  strokeOpacity={0.5}
+                  strokeDasharray="2 3"
+                  strokeWidth={1.1}
+                  dot={false}
+                  isAnimationActive={false}
+                />
               )}
               {hasMeanSeries && (
                 <Line

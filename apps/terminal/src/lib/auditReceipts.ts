@@ -55,24 +55,24 @@ export function buildRegimeScoreReceipt(input: {
   const totalW = input.pillars.reduce((acc, p) => acc + (p.z !== null ? p.weight : 0), 0)
   const steps: CalculationReceiptStep[] = input.pillars.map((p) => {
     const normW = totalW > 0 && p.z !== null ? p.weight / totalW : 0
-    const contrib = p.z !== null ? (p.z / 3) * 100 * normW : null
+    const contrib = p.z !== null ? p.z * normW : null
     return {
       label: `Pillar ${p.code} · ${p.label}`,
       seriesId: p.seriesId,
       rawValue: p.state,
       transformed: `z = ${fmtSignedNum(p.z, 3)}`,
       weight: `${(p.weight * 100).toFixed(0)}%`,
-      contribution: fmtSignedNum(contrib, 1, " pts"),
+      contribution: fmtSignedNum(contrib, 3, "σ"),
       asOf: input.asOf
     }
   })
   const exportSeriesIds = input.pillars.map((p) => p.seriesId).filter((s): s is string => Boolean(s))
-  const formula = "RegimeScore = clamp(sum(w_i * (z_i / 3) * 100), -100, +100)"
+  const formula = "RegimeScore = sum(w_i * z_i) / sum(w_i)  (each z_i clipped to ±3.0σ)"
   return {
     id: "master-regime-score",
     title: "Master Macro Regime Score (6-Pillar A–F)",
     subtitle: `Weighted composite across 6 macro pillars · Quadrant: ${input.quadrant}`,
-    headlineValue: `${fmtSignedNum(input.score, 1)} / 100`,
+    headlineValue: `${fmtSignedNum(input.score, 2)}σ`,
     asOf: input.asOf,
     formula,
     params: [

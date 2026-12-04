@@ -49,10 +49,11 @@ const mediaLimiter = new SlidingWindowRateLimiter(
   bootConfig.mediaRateLimitMax,
   bootConfig.rateLimitWindowMs
 )
-const watchComputeLimiter = new SlidingWindowRateLimiter(30, bootConfig.rateLimitWindowMs)
-const watchQuantLimiter = new SlidingWindowRateLimiter(60, bootConfig.rateLimitWindowMs)
-const watchAlertsLimiter = new SlidingWindowRateLimiter(40, bootConfig.rateLimitWindowMs)
-const quantV1Limiter = new SlidingWindowRateLimiter(60, bootConfig.rateLimitWindowMs)
+const WATCH_RATE_LIMIT_WINDOW_MS = 60_000
+const watchComputeLimiter = new SlidingWindowRateLimiter(60, WATCH_RATE_LIMIT_WINDOW_MS)
+const watchQuantLimiter = new SlidingWindowRateLimiter(180, WATCH_RATE_LIMIT_WINDOW_MS)
+const watchAlertsLimiter = new SlidingWindowRateLimiter(120, WATCH_RATE_LIMIT_WINDOW_MS)
+const quantV1Limiter = new SlidingWindowRateLimiter(120, WATCH_RATE_LIMIT_WINDOW_MS)
 
 export function buildCorsOrigins(
   config: { readonly webUrl: string; readonly terminalUrl: string },
