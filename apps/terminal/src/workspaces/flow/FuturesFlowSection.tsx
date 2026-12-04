@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
   ResponsiveContainer,
   ScatterChart,
@@ -125,6 +125,9 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
     return Object.keys(cvolHistoryMap)
   }, [cvolList, cvolHistoryMap])
   const [selectedCvolSym, setSelectedCvolSym] = useState<string>(mappedCvolSym)
+  useEffect(() => {
+    setSelectedCvolSym(mappedCvolSym)
+  }, [mappedCvolSym])
   const activeCvolSym =
     cvolSymbols.includes(selectedCvolSym)
       ? selectedCvolSym

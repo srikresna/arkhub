@@ -30,6 +30,8 @@ interface CuratedSpread {
   readonly labelEn: string
   readonly expression: string
   readonly targetSymbol: string
+  readonly unitHintId: string
+  readonly unitHintEn: string
 }
 
 const CURATED_SPREADS: readonly CuratedSpread[] = [
@@ -38,35 +40,45 @@ const CURATED_SPREADS: readonly CuratedSpread[] = [
     labelId: "Gold / Copper",
     labelEn: "Gold / Copper",
     expression: "PRICE:XAUUSD / PRICE:HG1",
-    targetSymbol: "ES1"
+    targetSymbol: "ES1",
+    unitHintId: "XAUUSD ($/oz) ÷ HG1 ($/lb) → Rasio siklikal defensif",
+    unitHintEn: "XAUUSD ($/oz) ÷ HG1 ($/lb) → Defensive-to-cyclical ratio"
   },
   {
     id: "gold_silver",
     labelId: "Gold / Silver",
     labelEn: "Gold / Silver",
     expression: "PRICE:XAUUSD / PRICE:XAGUSD",
-    targetSymbol: "XAUUSD"
+    targetSymbol: "XAUUSD",
+    unitHintId: "XAUUSD ($/oz) ÷ XAGUSD ($/oz) → Rasio logam mulia",
+    unitHintEn: "XAUUSD ($/oz) ÷ XAGUSD ($/oz) → Precious metals ratio"
   },
   {
     id: "curve_2s10s",
     labelId: "Kurva 2s10s",
     labelEn: "2s10s Curve",
     expression: "FRED:DGS10 - FRED:DGS2",
-    targetSymbol: "ES1"
+    targetSymbol: "ES1",
+    unitHintId: "DGS10 (%) − DGS2 (%) → Slope kurva dalam persentase poin",
+    unitHintEn: "DGS10 (%) − DGS2 (%) → Yield curve slope in percentage points"
   },
   {
     id: "net_liquidity",
     labelId: "Net Liquidity Fed",
     labelEn: "Net Liquidity",
-    expression: "FRED:WALCL - FISCAL:TGA_DAILY - FRED:RRPONTSYD",
-    targetSymbol: "BTCUSD"
+    expression: "FRED:WALCL - FISCAL:TGA_DAILY - FRED:RRPONTSYD * 1000",
+    targetSymbol: "BTCUSD",
+    unitHintId: "WALCL ($M) − TGA ($M) − RRP ($B × 1000 → $M) = Net Liquidity ($M)",
+    unitHintEn: "WALCL ($M) − TGA ($M) − RRP ($B × 1000 → $M) = Net Liquidity ($M)"
   },
   {
     id: "btc_nq1",
     labelId: "BTC / Nasdaq (NQ1)",
     labelEn: "BTC / NQ1",
     expression: "PRICE:BTCUSD / PRICE:NQ1",
-    targetSymbol: "DXY"
+    targetSymbol: "DXY",
+    unitHintId: "BTCUSD ($) ÷ NQ1 (pts) → Kekuatan relatif kripto terhadap teknologi",
+    unitHintEn: "BTCUSD ($) ÷ NQ1 (pts) → Crypto relative strength vs tech"
   }
 ]
 
@@ -140,25 +152,36 @@ export function QuantFormulaLabTab({ isId }: QuantFormulaLabTabProps) {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
-            {isId ? "Spread Kurasi:" : "Curated:"}
-          </span>
-          {CURATED_SPREADS.map((sp) => (
-            <button
-              key={sp.id}
-              type="button"
-              onClick={() => handleLoadSpread(sp.expression, sp.targetSymbol)}
-              className={cn(
-                "font-mono-num cursor-pointer rounded-[4px] border px-2 py-1 text-[11px] transition-colors",
-                exprApplied === sp.expression
-                  ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
-                  : "border-border bg-secondary/60 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"
-              )}
-            >
-              {isId ? sp.labelId : sp.labelEn}
-            </button>
-          ))}
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+              {isId ? "Spread Kurasi:" : "Curated:"}
+            </span>
+            {CURATED_SPREADS.map((sp) => (
+              <button
+                key={sp.id}
+                type="button"
+                onClick={() => handleLoadSpread(sp.expression, sp.targetSymbol)}
+                className={cn(
+                  "font-mono-num cursor-pointer rounded-[4px] border px-2 py-1 text-[11px] transition-colors",
+                  exprApplied === sp.expression
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                    : "border-border bg-secondary/60 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"
+                )}
+              >
+                {isId ? sp.labelId : sp.labelEn}
+              </button>
+            ))}
+          </div>
+          <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+            {(() => {
+              const matched = CURATED_SPREADS.find((sp) => sp.expression === exprDraft.trim())
+              if (matched) return isId ? matched.unitHintId : matched.unitHintEn
+              return isId
+                ? "Satuan seri: WALCL ($M), TGA_DAILY ($M), RRPONTSYD ($B · kalikan 1000 untuk $M), DGS/DFII/T10YIE (%), PRICE ($ / pts)."
+                : "Series units: WALCL ($M), TGA_DAILY ($M), RRPONTSYD ($B · multiply by 1000 for $M), DGS/DFII/T10YIE (%), PRICE ($ / pts)."
+            })()}
+          </div>
         </div>
 
         <div className="grid gap-2 md:grid-cols-12">

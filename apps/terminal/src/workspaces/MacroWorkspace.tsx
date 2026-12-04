@@ -43,6 +43,36 @@ import {
   type MacroRegimePayload
 } from "./macro/macroWorkspaceSelectors"
 
+function computeAdaptiveDelta(
+  pts: readonly (readonly [string, number])[]
+): { readonly label: string; readonly diff: number } | null {
+  if (pts.length < 2) return null
+  const sample = pts.slice(-Math.min(pts.length, 12))
+  const gaps: number[] = []
+  for (let i = 1; i < sample.length; i += 1) {
+    const a = Date.parse(sample[i - 1][0].slice(0, 10))
+    const b = Date.parse(sample[i][0].slice(0, 10))
+    if (!Number.isNaN(a) && !Number.isNaN(b) && b > a) {
+      gaps.push((b - a) / 86_400_000)
+    }
+  }
+  gaps.sort((x, y) => x - y)
+  const medGap = gaps.length > 0 ? gaps[Math.floor(gaps.length / 2)] : 1
+  const lookback =
+    medGap >= 70
+      ? Math.min(4, pts.length - 1)
+      : medGap >= 22
+        ? Math.min(12, pts.length - 1)
+        : Math.min(20, pts.length - 1)
+  const unit = medGap >= 70 ? "Q" : medGap >= 22 ? "M" : medGap >= 5 ? "W" : "D"
+  const latest = pts[pts.length - 1]
+  const prev = pts[Math.max(0, pts.length - 1 - lookback)]
+  return {
+    label: `${lookback}${unit}`,
+    diff: latest[1] - prev[1]
+  }
+}
+
 export function MacroWorkspace() {
   const {
     page,
@@ -137,16 +167,15 @@ export function MacroWorkspace() {
         const pts = heroBatchQuery.data?.series[o.id]?.points ?? bundles?.[o.id]?.points ?? []
         if (pts.length === 0) return null
         const latest = pts[pts.length - 1]
-        const prev = pts[Math.max(0, pts.length - 21)]
-        const diff = latest[1] - prev[1]
+        const deltaInfo = computeAdaptiveDelta(pts)
         return {
           id: o.id,
           seriesId: o.id,
           overlayId: o.id,
           label: o.label.split("(")[0].trim(),
           valueText: `${formatNumber(latest[1], 2)}${o.unit ? ` ${o.unit}` : ""}`,
-          deltaText: `20D ${formatSigned(diff, 2)}`,
-          deltaPositive: isDeltaFavorable(o.id, diff),
+          deltaText: deltaInfo ? `${deltaInfo.label} ${formatSigned(deltaInfo.diff, 2)}` : null,
+          deltaPositive: deltaInfo ? isDeltaFavorable(o.id, deltaInfo.diff) : null,
           ts: latest[0]
         }
       })
@@ -155,6 +184,75 @@ export function MacroWorkspace() {
 
   const heroVerdictInput = useMemo(() => {
     if (!heroSpec) return null
+    if (page === "liq_fiscal") {
+      const rawAuctions = deepBundles?.auctions
+      const auctions = Array.isArray(rawAuctions)
+        ? (rawAuctions as {
+            readonly term?: string
+            readonly issue_date?: string
+            readonly bid_to_cover?: number | null
+          }[])
+        : []
+      const valid = auctions.find(
+        (a) => typeof a.bid_to_cover === "number" && Number.isFinite(a.bid_to_cover)
+      )
+      if (!valid || typeof valid.bid_to_cover !== "number") return null
+      return {
+        metricId: "TREASURY_AUCTION",
+        label: isId
+          ? `Lelang US Treasury (${valid.term ?? "Benchmark"})`
+          : `US Treasury Auction (${valid.term ?? "Benchmark"})`,
+        lang: locale,
+        value: valid.bid_to_cover,
+        unit: "x",
+        asOf: valid.issue_date ?? asOfUtc?.slice(0, 10) ?? null,
+        freq: "M" as const,
+        delta: null,
+        deltaWindowLabel: "1M"
+      }
+    }
+    if (page === "risk_vol") {
+      if (typeof volRatio.ratio === "number" && Number.isFinite(volRatio.ratio)) {
+        return {
+          metricId: "VIX_TERM",
+          label: isId ? "Struktur Term VIX9D / VIX" : "VIX9D / VIX Term Structure",
+          lang: locale,
+          value: volRatio.ratio,
+          unit: "x",
+          asOf: heroPoints[heroPoints.length - 1]?.[0] ?? asOfUtc?.slice(0, 10) ?? null,
+          freq: "D" as const,
+          delta: null,
+          deltaWindowLabel: "1D",
+          state: volRatio.state ?? undefined
+        }
+      }
+      return buildSeriesVerdictInput({
+        metricId: "VIX_LEVEL",
+        label: isId ? heroSpec.titleId : heroSpec.titleEn,
+        unit: "",
+        freq: "D",
+        points: heroPoints,
+        lang: locale,
+        params: RESET_TO_DEFAULT
+      })
+    }
+    if (page === "liq_global") {
+      const netLiqPoints: readonly (readonly [string, number])[] =
+        liquidityData?.history && liquidityData.history.length >= 2
+          ? liquidityData.history
+              .filter((h) => typeof h.net_liquidity_b === "number" && Number.isFinite(h.net_liquidity_b))
+              .map((h) => [h.ts.slice(0, 10), h.net_liquidity_b] as const)
+          : heroPoints.map(([ts, v]) => [ts, v / 1000] as const)
+      return buildSeriesVerdictInput({
+        metricId: "NET_LIQUIDITY",
+        label: isId ? "Net Liquidity AS ($B)" : "US Net Liquidity ($B)",
+        unit: "$B",
+        freq: "W",
+        points: netLiqPoints,
+        lang: locale,
+        params: RESET_TO_DEFAULT
+      })
+    }
     return buildSeriesVerdictInput({
       metricId: heroSpec.verdictId,
       label: isId ? heroSpec.titleId : heroSpec.titleEn,
@@ -164,7 +262,7 @@ export function MacroWorkspace() {
       lang: locale,
       params: RESET_TO_DEFAULT
     })
-  }, [heroSpec, isId, heroPoints, locale])
+  }, [heroSpec, page, deepBundles, isId, locale, asOfUtc, volRatio, heroPoints, liquidityData])
 
   if (macroQuery.isPending) {
     return (

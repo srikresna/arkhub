@@ -155,6 +155,8 @@ export function enrichCorrelationWithDiagnostics2025(
   const fxHedgeRaw =
     diagnosticsPayload.fxHedgeRebalancing ?? diagnosticsPayload.fx_hedge_rebalancing ?? null
   const diagParadox =
+    asJsonRecord(diagnosticsPayload.goldEquityParadox) ??
+    asJsonRecord(diagnosticsPayload.gold_equity_paradox) ??
     asJsonRecord(diagnosticsPayload.goldParadox) ??
     asJsonRecord(diagnosticsPayload.gold_paradox) ??
     asJsonRecord(diagnosticsPayload.goldSafeHavenParadox) ??
@@ -168,6 +170,8 @@ export function enrichCorrelationWithDiagnostics2025(
   )
 
   const diagCorr60 =
+    toFiniteNum(diagParadox?.corr60dXauEs1) ??
+    toFiniteNum(diagParadox?.corr_60d_xau_es1) ??
     toFiniteNum(diagParadox?.corrXauEs1_60d) ??
     toFiniteNum(diagParadox?.corr_xau_es1_60d) ??
     toFiniteNum(diagParadox?.corr60d) ??
@@ -374,35 +378,52 @@ export function getWatchQuantLeadLag(input: {
   }).pipe(Effect.withSpan("watch.quant.leadLag"))
 }
 
-function extractCurrentPillarVector(regimePayload: Record<string, unknown> | null): number[] {
-  if (!regimePayload) return [0, 0, 0, 0, 0, 0]
-  const pillars = regimePayload.pillars
+function extractPillarScore(entry: unknown): number | null {
+  if (typeof entry === "number" && Number.isFinite(entry)) return entry
+  const rec = asJsonRecord(entry)
+  if (!rec) return null
+  return toFiniteNum(rec.z) ?? toFiniteNum(rec.value) ?? toFiniteNum(rec.score)
+}
+
+function extractPillarVectorFromNode(pillars: unknown): number[] | null {
   const order = ["A", "B", "C", "D", "E", "F"]
-  if (Array.isArray(pillars)) {
+  if (Array.isArray(pillars) && pillars.length > 0) {
     const byId = new Map<string, number>()
     for (const p of pillars) {
-      if (p && typeof p === "object") {
-        const rec = p as Record<string, unknown>
-        const id = String(rec.id ?? rec.block ?? "").trim().toUpperCase()
-        const z = typeof rec.z === "number" && Number.isFinite(rec.z) ? rec.z : null
-        if (id && z !== null) byId.set(id, z)
-      }
+      const rec = asJsonRecord(p)
+      if (!rec) continue
+      const rawId = String(rec.id ?? rec.block ?? rec.pillar ?? "").trim().toUpperCase()
+      const id = rawId.startsWith("PILLAR_") ? rawId.slice(7) : rawId
+      const score = extractPillarScore(rec)
+      if (id && score !== null) byId.set(id, score)
     }
-    return order.map((id) => byId.get(id) ?? 0)
+    if (byId.size > 0) return order.map((id) => byId.get(id) ?? 0)
   }
-  if (pillars && typeof pillars === "object") {
-    const rec = pillars as Record<string, unknown>
-    return order.map((id) => {
-      const entry = rec[id]
-      if (entry && typeof entry === "object") {
-        const z = (entry as Record<string, unknown>).z
-        if (typeof z === "number" && Number.isFinite(z)) return z
+  const rec = asJsonRecord(pillars)
+  if (rec) {
+    let found = false
+    const vec = order.map((id) => {
+      const entry = rec[id] ?? rec[id.toLowerCase()]
+      const score = extractPillarScore(entry)
+      if (score !== null) {
+        found = true
+        return score
       }
-      if (typeof entry === "number" && Number.isFinite(entry)) return entry
       return 0
     })
+    if (found) return vec
   }
-  return [0, 0, 0, 0, 0, 0]
+  return null
+}
+
+export function extractCurrentPillarVector(regimePayload: Record<string, unknown> | null): number[] {
+  if (!regimePayload) return [0, 0, 0, 0, 0, 0]
+  const nestedRegime = asJsonRecord(regimePayload.regime)
+  return (
+    extractPillarVectorFromNode(regimePayload.pillars) ??
+    extractPillarVectorFromNode(nestedRegime?.pillars) ??
+    [0, 0, 0, 0, 0, 0]
+  )
 }
 
 function parsePitArchive(payload: Record<string, unknown> | null): PitArchivePoint[] {

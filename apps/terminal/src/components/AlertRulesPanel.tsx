@@ -140,9 +140,10 @@ export function AlertRulesPanel({
               {isId ? "Arah" : "Direction"}
             </label>
             <select
-              value={direction}
+              value={ruleType === "REGIME_SHIFT" || ruleType === "RISK_GATE_FLIP" ? "change" : direction}
+              disabled={ruleType === "REGIME_SHIFT" || ruleType === "RISK_GATE_FLIP"}
               onChange={(e) => onDirectionChange(e.target.value)}
-              className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
+              className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground disabled:opacity-50"
             >
               <option value="above">{isId ? "Di atas (>)" : "Above (>)"}</option>
               <option value="below">{isId ? "Di bawah (<)" : "Below (<)"}</option>
@@ -156,9 +157,10 @@ export function AlertRulesPanel({
             </label>
             <input
               type="number"
-              value={threshold}
+              value={ruleType === "REGIME_SHIFT" || ruleType === "RISK_GATE_FLIP" ? "" : threshold}
+              disabled={ruleType === "REGIME_SHIFT" || ruleType === "RISK_GATE_FLIP"}
               onChange={(e) => onThresholdChange(e.target.value)}
-              className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+              className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)] disabled:opacity-50"
             />
           </div>
         </div>

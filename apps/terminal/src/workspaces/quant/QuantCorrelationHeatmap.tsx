@@ -3,6 +3,7 @@ import { GridFour, Warning } from "@phosphor-icons/react"
 import type { WatchQuantCorrelationResponse } from "@/lib/api"
 import { formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { AuditExportMenu } from "@/components/AuditExportMenu"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { getHeatmapCellStyle } from "./quantUiHelpers"
@@ -55,7 +56,23 @@ export function QuantCorrelationHeatmap({
                 : "Rolling daily return correlations across the 14 core markets to spot risk clusters and hedges."}
           </CardDescription>
         </div>
-        <div className="inline-flex flex-wrap rounded-[4px] border border-border bg-secondary p-0.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <AuditExportMenu
+            title={`14x14 Correlation Matrix (${corrMode})`}
+            formula={corrMode === "delta" ? "Delta_rho = corr_20d - corr_252d" : `Pearson rolling return correlation (${corrMode})`}
+            csvFilename={`arkwatch-corr-matrix-${corrMode}.csv`}
+            csvHeaders={["asset", ...corrData.assets]}
+            csvRows={corrData.assets.map((rowSym, rIdx) => [
+              rowSym,
+              ...corrData.assets.map((_, cIdx) => {
+                if (rIdx === cIdx) return corrMode === "delta" ? "0.00" : "1.00"
+                const v = activeCorrMatrix[rIdx]?.[cIdx]
+                return typeof v === "number" ? v.toFixed(4) : ""
+              })
+            ])}
+            seriesIds={corrData.assets.map((s) => `PRICE:${s}`)}
+          />
+          <div className="inline-flex flex-wrap rounded-[4px] border border-border bg-secondary p-0.5">
           {(
             [
               { id: "w20", label: "20D" },
@@ -78,6 +95,7 @@ export function QuantCorrelationHeatmap({
               {tab.label}
             </button>
           ))}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -147,7 +165,13 @@ export function QuantCorrelationHeatmap({
                         )}
                         style={cellStyle}
                       >
-                        {isDiag ? "1.00" : val !== null ? formatSigned(val, 2) : "—"}
+                        {isDiag
+                          ? corrMode === "delta"
+                            ? "0.00"
+                            : "1.00"
+                          : val !== null
+                            ? formatSigned(val, 2)
+                            : "—"}
                       </td>
                     )
                   })}

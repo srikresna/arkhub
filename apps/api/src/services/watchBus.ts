@@ -24,6 +24,7 @@ let listenHandle: ListenHandle | null = null
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null
 let reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS
 let closing = false
+let resetting = false
 let activeDatabaseUrl: string | null = null
 
 export function getWatchBusReplicaId(): string {
@@ -101,11 +102,43 @@ function scheduleReconnect(): void {
   }, delay)
 }
 
+function handleListenBridgeDisconnect(reason: string, err?: unknown): void {
+  if (closing || resetting || !activeDatabaseUrl) return
+  resetting = true
+  console.warn(
+    JSON.stringify({
+      level: "warn",
+      event: "watch_bus_pg_disconnected",
+      reason,
+      ...(err ? { error: err instanceof Error ? err.message : String(err) } : {})
+    })
+  )
+  const staleHandle = listenHandle
+  const staleClient = pgClient
+  listenHandle = null
+  pgClient = null
+  void (async () => {
+    if (staleHandle) {
+      await staleHandle.unlisten().catch(() => undefined)
+    }
+    if (staleClient) {
+      await staleClient.end({ timeout: 2 }).catch(() => undefined)
+    }
+    resetting = false
+    scheduleReconnect()
+  })()
+}
+
 async function connectListenBridge(databaseUrl: string): Promise<void> {
   if (closing) return
   try {
     if (!pgClient) {
-      pgClient = createDbClient(databaseUrl).client
+      pgClient = createDbClient(databaseUrl, {
+        max: 2,
+        onclose: () => {
+          handleListenBridgeDisconnect("pg_connection_closed")
+        }
+      }).client
     }
     listenHandle = await pgClient.listen(
       WATCH_BUS_CHANNEL,
@@ -126,9 +159,11 @@ async function connectListenBridge(databaseUrl: string): Promise<void> {
       })
     )
     if (pgClient) {
+      resetting = true
       await pgClient.end({ timeout: 2 }).catch(() => undefined)
       pgClient = null
       listenHandle = null
+      resetting = false
     }
     scheduleReconnect()
   }
@@ -183,6 +218,7 @@ export function publishWatchEvent(event: WatchStreamEvent): number {
           error: err instanceof Error ? err.message : String(err)
         })
       )
+      handleListenBridgeDisconnect("pg_notify_failed", err)
     })
   }
   return count

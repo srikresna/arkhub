@@ -20,8 +20,10 @@ import {
   type RecomputedMacroResult
 } from "@phark/shared"
 import { formatSigned } from "@/lib/format"
+import { buildDalioQuadrantReceipt, buildRegimeScoreReceipt } from "@/lib/auditReceipts"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { PresetControlBar } from "@/components/PresetControlBar"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
@@ -186,15 +188,43 @@ export function MacroCompassView({
                 )}
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={() => openGlossary("regime_score")}
-              className="gap-1"
-            >
-              <BookOpen size={12} />
-              <span>{isId ? "Rumus" : "Formula"}</span>
-            </Button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <AuditMathButton
+                receipt={buildRegimeScoreReceipt({
+                  asOf: regime?.regime?.ts ?? "—",
+                  score: activeScore,
+                  quadrant: String(activeQuad),
+                  pillars: pillarBars.map((p) => ({
+                    code: p.block,
+                    label: isId ? PILLAR_LABELS[p.block].id : PILLAR_LABELS[p.block].en,
+                    z: p.z,
+                    state: p.state,
+                    weight: p.weightPct / 100
+                  })),
+                  notes: [
+                    disclosures?.pillarEQtBaseline,
+                    disclosures?.d032HyOas3yWindow
+                  ].filter((x): x is string => Boolean(x))
+                })}
+              />
+              <AuditExportMenu
+                title="Master Macro Regime Score (A–F)"
+                formula="RegimeScore = clamp(sum(w_i * (z_i / 3) * 100), -100, +100)"
+                csvFilename="arkwatch-regime-pillars.csv"
+                csvHeaders={["pillar", "weight_pct", "z_score", "pit_z", "contribution", "state", "formula"]}
+                csvRows={pillarBars.map((p) => [p.block, p.weightPct, p.z, p.pitZ, p.contrib, p.state, p.formula])}
+                seriesIds={["FRED:DGS2", "FRED:DFII10", "FRED:PCEPILFE", "FRED:CFNAIMA3", "FRED:WALCL", "FRED:BAMLH0A0HYM2"]}
+              />
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => openGlossary("regime_score")}
+                className="gap-1"
+              >
+                <BookOpen size={12} />
+                <span>{isId ? "Rumus" : "Formula"}</span>
+              </Button>
+            </div>
           </div>
 
           <div className="h-56 w-full">
@@ -225,7 +255,17 @@ export function MacroCompassView({
                 ? "Kuadran Dalio 4-Musim · Pertumbuhan × Inflasi"
                 : "Dalio 4-Quadrant Growth × Inflation"}
             </div>
-            <Badge variant="phi">{activeQuad}</Badge>
+            <div className="flex items-center gap-1.5">
+              <AuditMathButton
+                receipt={buildDalioQuadrantReceipt({
+                  asOf: regime?.regime?.ts ?? "—",
+                  quadrant: String(activeQuad),
+                  growthZ: regime?.quadrant?.growth_z ?? pillarBars.find((p) => p.block === "D")?.z ?? null,
+                  inflationZ: regime?.quadrant?.inflation_heat ?? (pillarBars.find((p) => p.block === "C") ? -pillarBars.find((p) => p.block === "C")!.z : null)
+                })}
+              />
+              <Badge variant="phi">{activeQuad}</Badge>
+            </div>
           </div>
 
           {trail.length > 0 && (

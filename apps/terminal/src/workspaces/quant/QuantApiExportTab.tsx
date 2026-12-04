@@ -63,6 +63,7 @@ export function QuantApiExportTab({
 
   const [tokenName, setTokenName] = useState("")
   const [newlyCreatedToken, setNewlyCreatedToken] = useState<string | null>(null)
+  const [tokenError, setTokenError] = useState<string | null>(null)
 
   const [exportIdsRaw, setExportIdsRaw] = useState(
     "FRED:DFII10,FRED:DGS2,FRED:DGS10,PRICE:XAUUSD,PRICE:ES1,SIGNAL:REGIME_SCORE"
@@ -88,16 +89,36 @@ export function QuantApiExportTab({
   const createTokenMut = useMutation({
     mutationFn: (name: string) => watchApi.createQuantToken({ name, scopes: ["quant:read"] }),
     onSuccess: (res) => {
+      setTokenError(null)
       setNewlyCreatedToken(res.token)
       setTokenName("")
       void queryClient.invalidateQueries({ queryKey: ["watch", "quant", "tokens"] })
+    },
+    onError: (err) => {
+      setTokenError(
+        err instanceof Error
+          ? err.message
+          : isId
+            ? "Gagal membuat token API."
+            : "Failed to create API token."
+      )
     }
   })
 
   const revokeTokenMut = useMutation({
     mutationFn: (id: string) => watchApi.revokeQuantToken(id),
     onSuccess: () => {
+      setTokenError(null)
       void queryClient.invalidateQueries({ queryKey: ["watch", "quant", "tokens"] })
+    },
+    onError: (err) => {
+      setTokenError(
+        err instanceof Error
+          ? err.message
+          : isId
+            ? "Gagal mencabut token API."
+            : "Failed to revoke API token."
+      )
     }
   })
 
@@ -224,6 +245,12 @@ print("PIT as_of:", pit["asOf"], list(pit["series"].keys()))`
                 <span>{isId ? "Buat Token" : "Create"}</span>
               </Button>
             </div>
+
+            {tokenError && (
+              <div className="rounded-[4px] border border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)] px-2.5 py-1.5 text-xs text-[var(--semantic-loss)]">
+                {tokenError}
+              </div>
+            )}
 
             {newlyCreatedToken && (
               <div className="space-y-2 rounded-[6px] border border-[var(--accent-phi)] bg-[var(--accent-phi-soft)]/35 p-3">

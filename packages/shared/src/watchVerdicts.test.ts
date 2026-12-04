@@ -6,6 +6,7 @@ import {
   checkMetricStaleness,
   generateLiveVerdict
 } from "./watchVerdicts.ts"
+import { normalizeMetricKey } from "./watchVerdictsTypes.ts"
 
 describe("watchVerdicts staleness and min-obs guards", () => {
   it("enforces D:7d, W:18d, M:80d, Q:200d staleness SLA thresholds", () => {
@@ -154,7 +155,7 @@ describe("watchVerdicts Tier A flagship rules bilingual output", () => {
     const sampleMetrics = [
       { metricId: "FRED:DGS2", value: 4.35, unit: "%", delta: 0.12 },
       { metricId: "FRED:T10Y3M", value: -0.25, unit: "%", delta: -0.1 },
-      { metricId: "FRED:PCEPILFE", value: 2.8, unit: "%", delta: 0.1 },
+      { metricId: "NYFED:MCT", value: 2.8, unit: "%", delta: 0.1 },
       { metricId: "FRED:CFNAIMA3", value: -0.2, unit: "index", delta: -0.05 },
       { metricId: "FRED:SAHMREALTIME", value: 0.53, unit: "pp", delta: 0.1 },
       { metricId: "FRED:ICSA", value: 270000, unit: "k", delta: 20000 },
@@ -245,5 +246,100 @@ describe("watchVerdicts Tier A flagship rules bilingual output", () => {
     assert.ok(resEn.headline.includes("SLOOS Tightening C&I Loans"))
     assert.ok(resEn.watchNextId.length >= 20)
     assert.ok(resEn.watchNextEn.length >= 20)
+  })
+
+  it("does not route raw price-index levels PCEPILFE/CPIAUCSL to INFLATION_CORE and matches YoY/rate metrics", () => {
+    assert.notEqual(normalizeMetricKey("FRED:PCEPILFE"), "INFLATION_CORE")
+    assert.notEqual(normalizeMetricKey("FRED:CPIAUCSL"), "INFLATION_CORE")
+    assert.notEqual(normalizeMetricKey("PCEPILFE"), "INFLATION_CORE")
+    assert.notEqual(normalizeMetricKey("CPIAUCSL"), "INFLATION_CORE")
+
+    assert.equal(normalizeMetricKey("FRED:PCEPILFE_YOY"), "INFLATION_CORE")
+    assert.equal(normalizeMetricKey("CPIAUCSL_YOY"), "INFLATION_CORE")
+    assert.equal(normalizeMetricKey("FRED:T5YIE"), "INFLATION_CORE")
+    assert.equal(normalizeMetricKey("FRED:T10YIE"), "INFLATION_CORE")
+    assert.equal(normalizeMetricKey("FRED:MICH"), "INFLATION_CORE")
+    assert.equal(normalizeMetricKey("NYFED:MCT"), "INFLATION_CORE")
+    assert.equal(normalizeMetricKey("FRED:DALLAS_TRIM_12M"), "INFLATION_CORE")
+
+    const rawPce = generateLiveVerdict({
+      metricId: "FRED:PCEPILFE",
+      label: "Core PCE Price Index",
+      block: "C",
+      lang: "en",
+      value: 124.5,
+      unit: "index",
+      asOf: "2026-12-01",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "M",
+      delta: 0.3,
+      deltaWindowLabel: "1m"
+    })
+    assert.equal(rawPce.tier, "B")
+    assert.equal(rawPce.headline.includes("124.50%"), false)
+    assert.ok(rawPce.headline.includes("124.5"))
+
+    const yoyPce = generateLiveVerdict({
+      metricId: "FRED:PCEPILFE_YOY",
+      label: "Core PCE YoY",
+      lang: "en",
+      value: 3.15,
+      unit: "%",
+      asOf: "2026-12-01",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "M",
+      delta: 0.1,
+      deltaWindowLabel: "1m"
+    })
+    assert.equal(yoyPce.tier, "A")
+    assert.equal(yoyPce.severity, "stress")
+    assert.ok(yoyPce.headline.includes("3.15%"))
+  })
+
+  it("normalizes $M liquidity inputs to $B before applying >15B / <-25B verdict thresholds", () => {
+    const flatMillions = generateLiveVerdict({
+      metricId: "NET_LIQUIDITY",
+      lang: "en",
+      value: 6_100_000,
+      unit: "usd_b",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "W",
+      delta: -10_000,
+      deltaWindowLabel: "4w"
+    })
+    assert.equal(flatMillions.tier, "A")
+    assert.equal(flatMillions.severity, "calm")
+    assert.ok(flatMillions.headline.includes("$6100.0B"))
+    assert.ok(flatMillions.headline.includes("−10B"))
+    assert.equal(flatMillions.headline.includes("10000"), false)
+
+    const expandMillions = generateLiveVerdict({
+      metricId: "NET_LIQUIDITY",
+      lang: "en",
+      value: 6_120_000,
+      unit: "usd_m",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "W",
+      delta: 20_000,
+      deltaWindowLabel: "4w"
+    })
+    assert.equal(expandMillions.severity, "opportunity")
+    assert.ok(expandMillions.headline.includes("+20B"))
+
+    const drainMillions = generateLiveVerdict({
+      metricId: "FRED:WALCL",
+      lang: "en",
+      value: 6_800_000,
+      unit: "usd_m",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "W",
+      delta: -40_000,
+      deltaWindowLabel: "4w"
+    })
+    assert.equal(drainMillions.severity, "stress")
+    assert.ok(drainMillions.headline.includes("−40B"))
   })
 })

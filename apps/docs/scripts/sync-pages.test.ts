@@ -343,11 +343,16 @@ describe("public research wiki sanitizer", () => {
   })
 
   test("contains zero code comments in docs sync scripts, config, and components", () => {
+    const syncDir = resolve(import.meta.dir, "sync")
+    const syncModuleFiles = readdirSync(syncDir)
+      .filter((name) => name.endsWith(".ts"))
+      .map((name) => resolve(syncDir, name))
     const files = [
       resolve(import.meta.dir, "sync-pages.ts"),
       resolve(import.meta.dir, "sync-arkwatch.ts"),
       resolve(import.meta.dir, "sync-pages.test.ts"),
       resolve(import.meta.dir, "quant-glossary.ts"),
+      ...syncModuleFiles,
       resolve(DOCS_ROOT, "astro.config.mjs"),
       resolve(DOCS_ROOT, "src", "components", "GlossaryBrowser.tsx")
     ]

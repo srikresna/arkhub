@@ -218,14 +218,21 @@ function TerminalShell() {
     syncFromPreferences,
     locale,
     commandOpen,
+    setCommandOpen,
     glossaryKey,
+    closeGlossary,
     provenance,
+    closeProvenance,
     healthDrawerOpen,
     setHealthDrawerOpen,
     customLabOpen,
+    setCustomLabOpen,
     alertDrawerOpen,
+    setAlertDrawerOpen,
     tourOpen,
+    setTourOpen,
     tourDone,
+    completeTour,
     uiMode
   } = useTerminal()
 
@@ -411,6 +418,7 @@ function TerminalShell() {
             locale={locale}
             resetKey={`cmd-${String(commandOpen)}`}
             overlay
+            onReset={() => setCommandOpen(false)}
           >
             <Suspense fallback={null}>
               <CommandPalette assets={impactAssets} />
@@ -422,6 +430,7 @@ function TerminalShell() {
             locale={locale}
             resetKey={`gloss-${glossaryKey ?? ""}`}
             overlay
+            onReset={closeGlossary}
           >
             <Suspense fallback={null}>
               <GlossaryModal />
@@ -431,8 +440,9 @@ function TerminalShell() {
         {(provenance || mountProvenance) && (
           <WorkspaceErrorBoundary
             locale={locale}
-            resetKey={`prov-${provenance ? `${provenance.kind}:${provenance.kind === "pillar" ? provenance.block : provenance.seriesId}` : ""}`}
+            resetKey={`prov-${provenance ? `${provenance.kind}:${provenance.kind === "pillar" ? provenance.block : provenance.kind === "receipt" ? provenance.receipt.id : provenance.seriesId}` : ""}`}
             overlay
+            onReset={closeProvenance}
           >
             <Suspense fallback={null}>
               <ProvenanceDrawer />
@@ -461,6 +471,7 @@ function TerminalShell() {
             locale={locale}
             resetKey={`lab-${String(customLabOpen)}`}
             overlay
+            onReset={() => setCustomLabOpen(false)}
           >
             <Suspense fallback={null}>
               <CustomLabDrawer />
@@ -472,6 +483,7 @@ function TerminalShell() {
             locale={locale}
             resetKey={`alerts-${String(alertDrawerOpen)}`}
             overlay
+            onReset={() => setAlertDrawerOpen(false)}
           >
             <Suspense fallback={null}>
               <AlertCenterDrawer />
@@ -483,6 +495,10 @@ function TerminalShell() {
             locale={locale}
             resetKey={`tour-${String(tourOpen)}`}
             overlay
+            onReset={() => {
+              setTourOpen(false)
+              completeTour()
+            }}
           >
             <Suspense fallback={null}>
               <BeginnerTourOverlay />

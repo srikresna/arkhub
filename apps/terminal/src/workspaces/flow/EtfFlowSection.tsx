@@ -85,7 +85,10 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
     })
   }, [etfSummary, rawRows, assetMetric])
 
+  const isCryptoEtf = assetMetric === "btc" || assetMetric === "eth"
+
   const issuerBars = useMemo(() => {
+    if (!isCryptoEtf) return []
     if (etfSummary?.issuers_30d && etfSummary.issuers_30d.length > 0) {
       const targetEtf = assetMetric === "eth" ? "ETH" : "BTC"
       return etfSummary.issuers_30d
@@ -96,6 +99,8 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
     const agg = new Map<string, number>()
     for (const r of rawRows) {
       if (r.source === "etf_flows_issuer" || r.subKey.startsWith("etf_flows_issuer")) {
+        const etfTag = String(r.payloadJson.etf ?? "BTC").toUpperCase()
+        if (etfTag !== assetMetric.toUpperCase()) continue
         const iss = String(r.payloadJson.issuer ?? r.subKey)
         const v = Number(r.payloadJson.flow_musd ?? 0)
         agg.set(iss, Number(((agg.get(iss) ?? 0) + v).toFixed(2)))
@@ -105,7 +110,15 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
       .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
       .slice(0, 12)
       .map(([issuer, flow]) => ({ issuer, flow }))
-  }, [etfSummary, rawRows, assetMetric])
+  }, [etfSummary, rawRows, assetMetric, isCryptoEtf])
+
+  const commodityRecentBars = useMemo(() => {
+    if (isCryptoEtf) return []
+    return dailySeries.slice(-10).map((d) => ({
+      date: d.date.slice(5),
+      flow: Number(d.flow.toFixed(2))
+    }))
+  }, [dailySeries, isCryptoEtf])
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -173,27 +186,67 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
 
       <div className="lg:col-span-5">
         <FunnelPanel
-          title={isId ? "Chart 2 · Breakdown Per Penerbit ETF (30 Hari · $M)" : "Chart 2 · Per-Issuer ETF Breakdown (30d · $M)"}
+          title={
+            isCryptoEtf
+              ? isId
+                ? `Chart 2 · Breakdown Per Penerbit ${assetMetric.toUpperCase()} ETF (30 Hari · $M)`
+                : `Chart 2 · Per-Issuer ${assetMetric.toUpperCase()} ETF Breakdown (30d · $M)`
+              : isId
+                ? `Chart 2 · Detail Arus ${assetMetric.toUpperCase()} 10 Hari Terakhir (${assetMetric === "gld" ? "Tonnes" : "Shares"})`
+                : `Chart 2 · ${assetMetric.toUpperCase()} 10-Day Flow Detail (${assetMetric === "gld" ? "Tonnes" : "Shares"})`
+          }
           stage="RAW"
           glossaryKey="etf_issuers_legend"
           beginnerSummary={
-            isId
-              ? "Menunjukkan penerbit mana yang paling agresif menyerap (mis. BlackRock IBIT, Fidelity FBTC) dan mana yang mengalami penarikan dana (mis. GBTC)."
-              : "Separates structural accumulators (e.g. IBIT, FBTC) from legacy outflow products (e.g. GBTC)."
+            isCryptoEtf
+              ? isId
+                ? "Menunjukkan penerbit mana yang paling agresif menyerap (mis. BlackRock IBIT, Fidelity FBTC) dan mana yang mengalami penarikan dana (mis. GBTC)."
+                : "Separates structural accumulators (e.g. IBIT, FBTC) from legacy outflow products (e.g. GBTC)."
+              : isId
+                ? "GLD dan SLV merupakan trust tunggal (SPDR Gold / iShares Silver), sehingga detail yang ditampilkan adalah perubahan kepemilikan fisik harian terbaru."
+                : "GLD and SLV are single-trust physical ETFs, so this panel displays recent daily physical holding changes."
           }
         >
-          {issuerBars.length > 0 ? (
+          {isCryptoEtf ? (
+            issuerBars.length > 0 ? (
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={issuerBars} layout="vertical" margin={{ left: 6, right: 16 }}>
+                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                    <XAxis type="number" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                    <YAxis type="category" dataKey="issuer" width={60} tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
+                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
+                    <ReferenceLine x={0} stroke="var(--border-strong)" />
+                    <Bar dataKey="flow" name="Net Flow ($M)" radius={[2, 2, 2, 2]} isAnimationActive={false}>
+                      {issuerBars.map((entry) => (
+                        <Cell key={entry.issuer} fill={entry.flow >= 0 ? palette.emerald : palette.rose} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="hairline-subtle flex h-64 items-center justify-center text-xs" style={{ color: "var(--ink-muted)" }}>
+                {isId ? "Belum ada data per-issuer ETF tersinkronisasi." : "No per-issuer ETF flow rows synced yet."}
+              </div>
+            )
+          ) : commodityRecentBars.length > 0 ? (
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={issuerBars} layout="vertical" margin={{ left: 6, right: 16 }}>
+                <BarChart data={commodityRecentBars} margin={{ left: 4, right: 12 }}>
                   <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                  <XAxis type="number" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                  <YAxis type="category" dataKey="issuer" width={60} tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
+                  <XAxis dataKey="date" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                  <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={46} />
                   <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                  <ReferenceLine x={0} stroke="var(--border-strong)" />
-                  <Bar dataKey="flow" name="Net Flow ($M)" radius={[2, 2, 2, 2]} isAnimationActive={false}>
-                    {issuerBars.map((entry) => (
-                      <Cell key={entry.issuer} fill={entry.flow >= 0 ? palette.emerald : palette.rose} />
+                  <ReferenceLine y={0} stroke="var(--border-strong)" />
+                  <Bar
+                    dataKey="flow"
+                    name={assetMetric === "gld" ? "GLD Tonnes" : "SLV Shares"}
+                    radius={[2, 2, 0, 0]}
+                    isAnimationActive={false}
+                  >
+                    {commodityRecentBars.map((entry) => (
+                      <Cell key={entry.date} fill={entry.flow >= 0 ? palette.emerald : palette.rose} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -201,7 +254,7 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
             </div>
           ) : (
             <div className="hairline-subtle flex h-64 items-center justify-center text-xs" style={{ color: "var(--ink-muted)" }}>
-              {isId ? "Belum ada data per-issuer ETF tersinkronisasi." : "No per-issuer ETF flow rows synced yet."}
+              {isId ? `Belum ada data arus ${assetMetric.toUpperCase()} terbaru.` : `No recent ${assetMetric.toUpperCase()} flow data.`}
             </div>
           )}
         </FunnelPanel>

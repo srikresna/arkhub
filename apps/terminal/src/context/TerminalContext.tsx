@@ -10,6 +10,7 @@ import {
   type WatchUserPreferencesDto
 } from "@phark/shared"
 import { watchApi, type WatchBootstrapResponse } from "@/lib/api"
+import type { CalculationReceiptData } from "@/lib/auditReceipts"
 import { legacyWorkspaceToPage, type PageId, type WorkspaceId } from "@/lib/navigation"
 import {
   STORAGE_KEYS,
@@ -349,6 +350,10 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
   const closeGlossary = useCallback(() => setGlossaryKey(null), [])
   const openPillarProvenance = useCallback((block: string) => setProvenance({ kind: "pillar", block }), [])
   const openSeriesProvenance = useCallback((seriesId: string) => setProvenance({ kind: "series", seriesId }), [])
+  const openCalculationReceipt = useCallback(
+    (receipt: CalculationReceiptData) => setProvenance({ kind: "receipt", receipt }),
+    []
+  )
   const closeProvenance = useCallback(() => setProvenance(null), [])
 
   const value = useMemo<TerminalContextValue>(
@@ -363,7 +368,7 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
       uiMode, setUiMode, watchlist, toggleWatchlistSymbol, savedPresets, saveCustomPreset,
       deleteCustomPreset, customFormulas, saveCustomFormula, deleteCustomFormula, timezone,
       setTimezone, glossaryKey, openGlossary, closeGlossary, provenance, openPillarProvenance,
-      openSeriesProvenance, closeProvenance, commandOpen, setCommandOpen, syncFromPreferences
+      openSeriesProvenance, openCalculationReceipt, closeProvenance, commandOpen, setCommandOpen, syncFromPreferences
     }),
     [
       page, setPage, setWorkspace, activeSymbol, openAssetDeepDive, activeCatalogSeries,
@@ -374,7 +379,7 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
       uiMode, setUiMode, watchlist, toggleWatchlistSymbol, savedPresets, saveCustomPreset,
       deleteCustomPreset, customFormulas, saveCustomFormula, deleteCustomFormula, timezone,
       setTimezone, glossaryKey, openGlossary, closeGlossary, provenance, openPillarProvenance,
-      openSeriesProvenance, closeProvenance, commandOpen, syncFromPreferences
+      openSeriesProvenance, openCalculationReceipt, closeProvenance, commandOpen, syncFromPreferences
     ]
   )
 

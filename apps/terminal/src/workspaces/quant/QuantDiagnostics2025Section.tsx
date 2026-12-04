@@ -13,9 +13,11 @@ import {
 import { ArrowSquareOut, Flame, Scales } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { QuantBsadfAssetEntry, QuantFxHedgeRebalancing } from "@/lib/api"
+import { buildDiagnostics2025Receipt } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -96,6 +98,29 @@ export function QuantDiagnostics2025Section({
               ) : (
                 <Badge variant="warn">PROXY</Badge>
               )}
+              <AuditMathButton
+                receipt={buildDiagnostics2025Receipt({
+                  asOf: activeBsadf?.asOf ?? fxHedgeRebalancing?.asOf ?? "—",
+                  bsadf,
+                  fxHedge: fxHedgeRebalancing
+                })}
+              />
+              <AuditExportMenu
+                title="PSY-2015 BSADF/GSADF & XCCY Audit"
+                formula="BSADF(t) = sup ADF(r1, r2); XCCY_Basis = F_actual - F_CIP (bps)"
+                csvFilename="arkwatch-diagnostics-2025.csv"
+                csvHeaders={["symbol", "as_of", "bsadf_stat", "cv95", "explosive", "gsadf_stat", "gsadf_cv95"]}
+                csvRows={bsadfCards.map((c) => [
+                  c.symbol,
+                  c.asOf ?? "",
+                  c.bsadfStat ?? "",
+                  c.criticalValue95 ?? "",
+                  c.explosive ? "1" : "0",
+                  c.gsadfStat ?? "",
+                  c.gsadfCv95 ?? ""
+                ])}
+                ledgerKind="xccy"
+              />
               <a
                 href={buildWikiUrl("/quant/diagnostics-2025/", locale)}
                 target="_blank"

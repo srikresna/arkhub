@@ -7,9 +7,11 @@ import {
 } from "@phosphor-icons/react"
 import type { RecomputedAssetImpact } from "@phark/shared"
 import type { LocaleCode } from "@/context/TerminalContext"
-import type { WatchDataDisclosures } from "@/lib/api"
+import type { AssetImpactItem, WatchDataDisclosures } from "@/lib/api"
+import { buildAssetImpactReceipt } from "@/lib/auditReceipts"
 import { buildWikiUrl, findNavItem, type PageId } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -145,6 +147,7 @@ function ImpactDriverCard({
 
 interface ImpactDriversSectionProps {
   readonly symbol: string
+  readonly asset?: AssetImpactItem
   readonly locale: LocaleCode
   readonly isId: boolean
   readonly uiMode: string
@@ -161,6 +164,7 @@ interface ImpactDriversSectionProps {
 
 export function ImpactDriversSection({
   symbol,
+  asset,
   locale,
   isId,
   uiMode,
@@ -196,6 +200,31 @@ export function ImpactDriversSection({
         defaultOpen={isQuant}
       >
         <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            {asset && (
+              <AuditMathButton
+                receipt={buildAssetImpactReceipt(asset, asset.price_eod?.as_of ?? "—")}
+              />
+            )}
+            <AuditExportMenu
+              title={`${symbol} IMPACT Drivers`}
+              formula="IMPACT = round((sum(impact_i * weight_i) / sum(weight_i)) * 100)"
+              csvFilename={`arkwatch-impact-${symbol.toLowerCase()}.csv`}
+              csvHeaders={["symbol", "domain", "driver", "reading", "impact", "base_weight", "effective_weight", "disabled", "series_id"]}
+              csvRows={drivers.map((d) => [
+                symbol,
+                d.domain,
+                d.label,
+                d.reading,
+                d.impact,
+                d.baseWeight,
+                d.effectiveWeight,
+                d.disabled ? "1" : "0",
+                d.linkSeries ?? ""
+              ])}
+              seriesIds={drivers.map((d) => d.linkSeries).filter((s): s is string => Boolean(s))}
+            />
+          </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="space-y-2">
               <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold text-[var(--semantic-profit)] uppercase">

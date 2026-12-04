@@ -307,12 +307,25 @@ export function normalizeMetricKey(metricId: string): string {
     "YC:2S10S": "YIELD_CURVE",
     "2S10S": "YIELD_CURVE",
     YIELD_CURVE: "YIELD_CURVE",
-    "FRED:PCEPILFE": "INFLATION_CORE",
-    "FRED:CPIAUCSL": "INFLATION_CORE",
+    INFLATION_CORE: "INFLATION_CORE",
     "NYFED:MCT": "INFLATION_CORE",
+    MCT: "INFLATION_CORE",
     "FRED:DALLAS_TRIM_12M": "INFLATION_CORE",
-    PCEPILFE: "INFLATION_CORE",
-    CPIAUCSL: "INFLATION_CORE",
+    DALLAS_TRIM_12M: "INFLATION_CORE",
+    "FRED:T5YIE": "INFLATION_CORE",
+    T5YIE: "INFLATION_CORE",
+    "FRED:T10YIE": "INFLATION_CORE",
+    T10YIE: "INFLATION_CORE",
+    "FRED:T5YIFR": "INFLATION_CORE",
+    T5YIFR: "INFLATION_CORE",
+    "FRED:MICH": "INFLATION_CORE",
+    MICH: "INFLATION_CORE",
+    "FRED:CORESTICKM159SFRBATL": "INFLATION_CORE",
+    "FRED:MEDCPIM158SFRBCLE": "INFLATION_CORE",
+    "FRED:STICKCPIM158SFRBATL": "INFLATION_CORE",
+    "FRED:FLEXCPIM158SFRBATL": "INFLATION_CORE",
+    "CLEVE:EXPINF_1Y": "INFLATION_CORE",
+    "CLEVE:EXPINF_10Y": "INFLATION_CORE",
     "FRED:CFNAIMA3": "CFNAI",
     CFNAIMA3: "CFNAI",
     CFNAI: "CFNAI",
@@ -368,5 +381,12 @@ export function normalizeMetricKey(metricId: string): string {
     FINRA_SHORT: "FINRA_SHORT",
     TREASURY_AUCTION: "TREASURY_AUCTION"
   }
-  return aliases[raw] ?? raw
+  if (aliases[raw]) return aliases[raw]
+  if (
+    raw.endsWith("_YOY") &&
+    (raw.includes("PCE") || raw.includes("CPI") || raw.includes("INFL") || raw.includes("PPI"))
+  ) {
+    return "INFLATION_CORE"
+  }
+  return raw
 }

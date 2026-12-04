@@ -18,8 +18,19 @@ import {
   findDelta,
   formatCsvLines,
   haveMismatchedOverlayScales,
+  rebaseTo100,
   type OverlaySeriesOption
 } from "../components/richChartMath"
+import {
+  buildAssetImpactReceipt,
+  buildAuditLedgerUrl,
+  buildLiquidityCycleReceipt,
+  buildPythonVerifyScript,
+  buildRegimeScoreReceipt,
+  buildWalkForwardReceipt,
+  receiptToCsv,
+  receiptToMarkdown
+} from "./auditReceipts"
 
 function hexToRgb(hex: string): readonly [number, number, number] {
   const clean = hex.replace(/^#/, "")
@@ -189,6 +200,166 @@ describe("richChartMath pure helpers", () => {
     }
     expect(haveMismatchedOverlayScales(a, b)).toBe(true)
     expect(haveMismatchedOverlayScales(a, c)).toBe(false)
+  })
+
+  test("rebaseTo100 and buildChartData preserve upward monotonicity for negative starting values", () => {
+    expect(rebaseTo100(-0.5, -0.5)).toBe(100)
+    expect(rebaseTo100(0, -0.5)).toBe(200)
+    expect(rebaseTo100(1.0, -0.5)).toBe(400)
+    expect(rebaseTo100(-1.0, -0.5)).toBe(0)
+
+    const visible: readonly (readonly [string, number])[] = [
+      ["2026-01-01", -0.5],
+      ["2026-02-01", 0.0],
+      ["2026-03-01", 1.0]
+    ]
+    const negOverlay: OverlaySeriesOption = {
+      id: "anfci",
+      label: "ANFCI",
+      unit: "",
+      points: [
+        ["2026-01-01", -0.4],
+        ["2026-02-01", -0.2],
+        ["2026-03-01", 0.2]
+      ]
+    }
+    const rows = buildChartData({
+      visiblePoints: visible,
+      activeOverlays: [negOverlay],
+      isRebasedActive: true,
+      basePrimary: -0.5,
+      decimals: 2
+    })
+    expect(rows[0].primary).toBe(100)
+    expect(rows[1].primary).toBe(200)
+    expect(rows[2].primary).toBe(400)
+    expect(rows[0].overlay0).toBe(100)
+    expect(rows[1].overlay0).toBe(150)
+    expect(rows[2].overlay0).toBe(250)
+  })
+
+  test("buildChartData carries forward monthly overlays across weekly primary dates without dropping points", () => {
+    const weeklyPrimary: readonly (readonly [string, number])[] = [
+      ["2026-01-03", 215000],
+      ["2026-01-10", 218000],
+      ["2026-01-17", 220000],
+      ["2026-01-24", 219000],
+      ["2026-02-07", 222000],
+      ["2026-02-14", 225000]
+    ]
+    const monthlyOverlay: OverlaySeriesOption = {
+      id: "FRED:UNRATE",
+      label: "UNRATE",
+      unit: "%",
+      points: [
+        ["2025-12-01", 4.0],
+        ["2026-01-01", 4.1],
+        ["2026-02-01", 4.3]
+      ]
+    }
+    const rows = buildChartData({
+      visiblePoints: weeklyPrimary,
+      activeOverlays: [monthlyOverlay],
+      isRebasedActive: false,
+      basePrimary: 215000,
+      decimals: 0
+    })
+    expect(rows).toHaveLength(6)
+    expect(rows.slice(0, 4).every((r) => r.overlay0 === 4.1)).toBe(true)
+    expect(rows.slice(4, 6).every((r) => r.overlay0 === 4.3)).toBe(true)
+
+    const rebased = buildChartData({
+      visiblePoints: weeklyPrimary,
+      activeOverlays: [monthlyOverlay],
+      isRebasedActive: true,
+      basePrimary: 215000,
+      decimals: 0
+    })
+    expect(rebased[0].overlay0).toBe(100)
+    expect(rebased[4].overlay0).toBeCloseTo((4.3 / 4.1) * 100, 1)
+  })
+})
+
+describe("auditReceipts glass-box builders and serializers", () => {
+  test("builds regime, impact, liquidity cycle, and walk-forward receipts with CSV/Markdown/Python exports", () => {
+    const regimeReceipt = buildRegimeScoreReceipt({
+      asOf: "2026-12-04",
+      score: 18.5,
+      quadrant: "REFLATION",
+      pillars: [
+        { code: "A", label: "Policy", z: 0.6, state: "EASING", weight: 0.2, seriesId: "FRED:DGS2" },
+        { code: "E", label: "Liquidity", z: -0.3, state: "CONTRACTING", weight: 0.2, seriesId: "FRED:WALCL" }
+      ]
+    })
+    expect(regimeReceipt.steps).toHaveLength(2)
+    expect(regimeReceipt.steps[0].seriesId).toBe("FRED:DGS2")
+    const csv = receiptToCsv(regimeReceipt)
+    expect(csv).toContain("receipt_id,label,series_id,raw_value,transformed,weight,contribution,as_of")
+    expect(csv).toContain("FRED:DGS2")
+    const md = receiptToMarkdown(regimeReceipt)
+    expect(md).toContain("# Master Macro Regime Score")
+    expect(md).toContain("FRED:WALCL")
+
+    const impactReceipt = buildAssetImpactReceipt(
+      {
+        symbol: "XAUUSD",
+        name: "Gold",
+        group: "METALS",
+        score: 42,
+        verdict: "TAILWIND",
+        tailwind_count: 2,
+        headwind_count: 1,
+        verdict_id: "Positif",
+        verdict_en: "Positive",
+        drivers: [
+          {
+            id: "real_yield",
+            domain: "MACRO",
+            label: "10Y Real Yield",
+            reading: "1.85%",
+            impact: 1,
+            weight: 20,
+            reason_id: "Turun",
+            reason_en: "Falling",
+            link_series: "FRED:DFII10"
+          }
+        ]
+      },
+      "2026-12-04"
+    )
+    expect(impactReceipt.headlineValue).toBe("+42 / 100")
+    expect(impactReceipt.exportSeriesIds).toEqual(["FRED:DFII10"])
+
+    const gliReceipt = buildLiquidityCycleReceipt({
+      asOf: "2026-12-04",
+      index: 56.4,
+      momentum13w: 3.2,
+      phase: "CALM",
+      subPillars: { cbBalanceSheet: 58, repoPlumbing: 52, privateCredit: 60 },
+      weights: { cbBalanceSheet: 0.45, repoPlumbing: 0.3, privateCredit: 0.25 },
+      history: []
+    })
+    expect(gliReceipt.steps).toHaveLength(3)
+    expect(gliReceipt.headlineValue).toBe("56.4 / 100")
+
+    const wfReceipt = buildWalkForwardReceipt({
+      asOf: "2026-12-04",
+      window: "252D",
+      horizon: "20D",
+      costModel: "BPS_TIER",
+      regime: {},
+      assets: {}
+    })
+    expect(wfReceipt.ledgerKind).toBe("walkforward")
+    expect(buildAuditLedgerUrl("walkforward", "csv", { symbol: "XAUUSD" })).toBe(
+      "/api/watch/quant/ledger?kind=walkforward&format=csv&symbol=XAUUSD"
+    )
+    const py = buildPythonVerifyScript({
+      title: "Walk-Forward Audit",
+      formula: "NetSharpe",
+      ledgerKind: "walkforward"
+    })
+    expect(py).toContain("/api/quant/v1/ledger?kind=walkforward&format=csv")
   })
 })
 

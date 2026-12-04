@@ -87,7 +87,7 @@ export function DivergenceAssetCard({
 
   const isLeveraged = isLeveragedSpeculatorAsset(asset)
   const isMetalsComm = isCommercialHedgerComponent(
-    asset.components.institutional.cotSmartMoney ?? {},
+    asset.components?.institutional?.cotSmartMoney ?? {},
     asset.symbol
   )
   const instLabel = isMetalsComm

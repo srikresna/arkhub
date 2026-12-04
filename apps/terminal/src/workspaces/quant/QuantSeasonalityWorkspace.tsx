@@ -9,8 +9,10 @@ import {
   type QuantSeasonalityWindowKey
 } from "@/lib/api"
 import { formatNumber, formatSigned, formatTimestamp } from "@/lib/format"
+import { buildSeasonalityReceipt } from "@/lib/auditReceipts"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -151,6 +153,28 @@ export function QuantSeasonalityWorkspace() {
               {isId ? "Pembaruan" : "Updated"}{" "}
               {formatTimestamp(workbenchQuery.data.seasonalityAsOfUtc, timezone)}
             </span>
+          )}
+          {activeAsset && <AuditMathButton receipt={buildSeasonalityReceipt(activeAsset, windowKey)} />}
+          {activeAsset && activeSlice && (
+            <AuditExportMenu
+              title={`${activeAsset.symbol} Seasonality (${windowKey})`}
+              formula="MonthlyReturn(y,m) = (Close(y,m)/Close(y,m-1) - 1) * 100"
+              csvFilename={`arkwatch-seasonality-${activeAsset.symbol.toLowerCase()}-${windowKey}.csv`}
+              csvHeaders={["symbol", "window", "month", "label", "n_years", "win_rate_pct", "median_pct", "mean_pct", "p25_pct", "p75_pct"]}
+              csvRows={activeSlice.months.map((m) => [
+                activeAsset.symbol,
+                windowKey,
+                m.month,
+                m.label,
+                m.nYears,
+                m.winRatePct ?? "",
+                m.medianPct ?? "",
+                m.meanPct ?? "",
+                m.p25Pct ?? "",
+                m.p75Pct ?? ""
+              ])}
+              seriesIds={[`PRICE:${activeAsset.symbol}`]}
+            />
           )}
           <a
             href={buildWikiUrl("/quant/seasonality-gli-divergence/", locale)}

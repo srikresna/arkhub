@@ -31,28 +31,46 @@ export function QuantEventCarFanChart({
   const [carAsset, setCarAsset] = useState<string>("XAUUSD")
 
   const carLowSample = useMemo(() => {
-    const rawCurve = activeSlice?.assets[carAsset]?.carCurve ?? []
+    const rawCurve = activeSlice?.assets?.[carAsset]?.carCurve ?? []
     if (activeSlice?.lowSample || (activeSlice !== null && activeSlice.nEvents < 5)) return true
     if (rawCurve.length === 0) return false
-    return rawCurve.every((pt) => pt.lowSample || pt.n < 5 || pt.p25 === null || pt.p75 === null)
+    return rawCurve.every(
+      (pt) =>
+        pt.lowSample ||
+        pt.n < 5 ||
+        typeof pt.p25 !== "number" ||
+        !Number.isFinite(pt.p25) ||
+        typeof pt.p75 !== "number" ||
+        !Number.isFinite(pt.p75)
+    )
   }, [activeSlice, carAsset])
 
   const carFanData = useMemo(() => {
-    const rawCurve = activeSlice?.assets[carAsset]?.carCurve ?? []
+    const rawCurve = activeSlice?.assets?.[carAsset]?.carCurve ?? []
     return rawCurve.map((pt) => {
-      const hideBand = carLowSample || pt.lowSample || pt.n < 5 || pt.p25 === null || pt.p75 === null
+      const hasIqr =
+        typeof pt.p25 === "number" &&
+        Number.isFinite(pt.p25) &&
+        typeof pt.p75 === "number" &&
+        Number.isFinite(pt.p75)
+      const hideBand = carLowSample || pt.lowSample || pt.n < 5 || !hasIqr
       return {
         t: pt.t,
         tLabel: pt.t > 0 ? `t+${pt.t}` : pt.t === 0 ? "t=0" : `t${pt.t}`,
         n: pt.n,
-        median: pt.median,
-        mean: pt.mean,
+        median: typeof pt.median === "number" && Number.isFinite(pt.median) ? pt.median : null,
+        mean: typeof pt.mean === "number" && Number.isFinite(pt.mean) ? pt.mean : null,
         p25: hideBand ? null : pt.p25,
         p75: hideBand ? null : pt.p75,
-        iqrBand: !hideBand && pt.p25 !== null && pt.p75 !== null ? ([pt.p25, pt.p75] as const) : undefined
+        iqrBand: !hideBand && hasIqr ? ([pt.p25 as number, pt.p75 as number] as const) : undefined
       }
     })
   }, [activeSlice, carAsset, carLowSample])
+
+  const hasMeanSeries = useMemo(
+    () => carFanData.some((pt) => typeof pt.mean === "number" && Number.isFinite(pt.mean)),
+    [carFanData]
+  )
 
   return (
     <div className="space-y-3 rounded-[6px] border border-border bg-card p-3.5">
@@ -71,9 +89,13 @@ export function QuantEventCarFanChart({
               ? isId
                 ? "Sampel kecil (n < 5) — pita kuartil disembunyikan untuk mencegah ilusi presisi"
                 : "Small sample (n < 5) — quartile band hidden to avoid false precision"
-              : isId
-                ? "Basis 0.0% pada t−1 · Pita arsiran P25–P75 · Garis tebal Median · Garis putus Mean"
-                : "Rebased to 0.0% at t−1 · Shaded P25–P75 fan · Solid Median · Dashed Mean"}
+              : hasMeanSeries
+                ? isId
+                  ? "Basis 0.0% pada t−1 · Pita arsiran P25–P75 · Garis tebal Median · Garis putus Mean"
+                  : "Rebased to 0.0% at t−1 · Shaded P25–P75 fan · Solid Median · Dashed Mean"
+                : isId
+                  ? "Basis 0.0% pada t−1 · Pita arsiran P25–P75 · Garis tebal Median"
+                  : "Rebased to 0.0% at t−1 · Shaded P25–P75 fan · Solid Median"}
           </div>
         </div>
 
@@ -192,16 +214,18 @@ export function QuantEventCarFanChart({
                   />
                 </>
               )}
-              <Line
-                type="monotone"
-                dataKey="mean"
-                name={isId ? "Mean CAR (%)" : "Mean CAR (%)"}
-                stroke={theme === "dark" ? "#60a5fa" : "#1d4ed8"}
-                strokeDasharray="5 4"
-                strokeWidth={1.8}
-                dot={false}
-                isAnimationActive={false}
-              />
+              {hasMeanSeries && (
+                <Line
+                  type="monotone"
+                  dataKey="mean"
+                  name={isId ? "Mean CAR (%)" : "Mean CAR (%)"}
+                  stroke={theme === "dark" ? "#60a5fa" : "#1d4ed8"}
+                  strokeDasharray="5 4"
+                  strokeWidth={1.8}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              )}
               <Line
                 type="monotone"
                 dataKey="median"

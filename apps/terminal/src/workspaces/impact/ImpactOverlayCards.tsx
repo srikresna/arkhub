@@ -15,8 +15,10 @@ import type {
   QuantSeasonalityWindowSlice
 } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
+import { buildShapleyBiasReceipt } from "@/lib/auditReceipts"
 import type { PageId } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import { AuditMathButton } from "@/components/AuditExportMenu"
 import { MicroGlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -371,6 +373,14 @@ export function ImpactOverlayCards({
                   {shapleyView.source === "SIMULATED" && (
                     <Badge variant="warn">{isId ? "Simulasi" : "Simulated"}</Badge>
                   )}
+                  <AuditMathButton
+                    receipt={buildShapleyBiasReceipt({
+                      symbol: selectedAsset.symbol,
+                      asOf: selectedAsset.price_eod?.as_of ?? selectedAsset.active_drivers_now?.as_of ?? "—",
+                      activeDrivers: selectedAsset.active_drivers_now,
+                      fastBias: selectedAsset.fast_daily_bias
+                    })}
+                  />
                   <button
                     type="button"
                     onClick={() => openGlossary("active_drivers_shapley")}
@@ -434,6 +444,14 @@ export function ImpactOverlayCards({
                     {selectedAsset.fast_daily_bias.verdict} (
                     {formatSigned(selectedAsset.fast_daily_bias.score, 0)})
                   </Badge>
+                  <AuditMathButton
+                    receipt={buildShapleyBiasReceipt({
+                      symbol: selectedAsset.symbol,
+                      asOf: selectedAsset.price_eod?.as_of ?? selectedAsset.active_drivers_now?.as_of ?? "—",
+                      activeDrivers: selectedAsset.active_drivers_now,
+                      fastBias: selectedAsset.fast_daily_bias
+                    })}
+                  />
                   <button
                     type="button"
                     onClick={() => openGlossary("fast_daily_bias")}

@@ -106,15 +106,26 @@ export function computeFlowVerdict({
 
   if (subView === "cot") {
     const target = effectiveEntity || rawRows[0]?.entityKey || ""
-    const rows = rawRows.filter((r) => r.entityKey === target)
+    const entityRows = rawRows.filter((r) => r.entityKey === target)
+    const combinedRows = entityRows.filter((r) => String(r.payloadJson.report_type ?? "").endsWith("_c"))
+    const scopedRows = combinedRows.length > 0 ? combinedRows : entityRows
+    const primaryReportType = String(scopedRows[0]?.payloadJson.report_type ?? "")
+    const rows = primaryReportType
+      ? scopedRows.filter((r) => String(r.payloadJson.report_type ?? "") === primaryReportType)
+      : scopedRows
+    const targetCat = primaryReportType.startsWith("tff")
+      ? "lev"
+      : primaryReportType.startsWith("disagg")
+        ? "mm"
+        : "noncomm"
     const byDate = new Map<string, number>()
     for (const r of rows) {
       const p = r.payloadJson
       const code = String(p.category ?? r.subKey).toLowerCase()
-      if (code === "am" || code === "lev" || code === "mm" || code === "noncomm") {
+      if (code === targetCat || (!primaryReportType && (code === "lev" || code === "mm" || code === "noncomm"))) {
         const longV = typeof p.long === "number" ? p.long : 0
         const shortV = typeof p.short === "number" ? p.short : 0
-        byDate.set(r.recordTs, (byDate.get(r.recordTs) ?? 0) + (longV - shortV))
+        byDate.set(r.recordTs, longV - shortV)
       }
     }
     const sorted = Array.from(byDate.entries()).sort((a, b) => a[0].localeCompare(b[0]))
@@ -154,19 +165,30 @@ export function computeFlowVerdict({
   }
 
   if (subView === "futures_flow") {
-    const roots = (
-      summary as {
-        readonly futures_roots?: readonly {
-          readonly root: string
-          readonly quadrant?: string
-          readonly delta_oi_pct?: number | null
-          readonly trade_date?: string
-        }[]
-      } | null
-    )?.futures_roots
+    const rawSum = summary as {
+      readonly roots?: Readonly<
+        Record<
+          string,
+          {
+            readonly quadrant?: string
+            readonly delta_oi_pct?: number | null
+            readonly trade_date?: string
+          }
+        >
+      >
+      readonly futures_roots?: readonly {
+        readonly root: string
+        readonly quadrant?: string
+        readonly delta_oi_pct?: number | null
+        readonly trade_date?: string
+      }[]
+    } | null
+    const rootList = rawSum?.roots
+      ? Object.entries(rawSum.roots).map(([root, info]) => ({ root, ...info }))
+      : (rawSum?.futures_roots ?? [])
     const chosen =
-      (effectiveEntity ? roots?.find((r) => r.root === effectiveEntity) : undefined) ??
-      roots?.[0] ??
+      (effectiveEntity ? rootList.find((r) => r.root === effectiveEntity) : undefined) ??
+      rootList[0] ??
       null
     if (chosen) {
       const label = formatCmeProductLabel(chosen.root)

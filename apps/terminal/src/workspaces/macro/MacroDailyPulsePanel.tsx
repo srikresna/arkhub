@@ -1,6 +1,8 @@
 import { ArrowSquareOut, BookOpen, CurrencyDollar, Lightning, ShieldWarning } from "@phosphor-icons/react"
+import { AuditMathButton } from "@/components/AuditExportMenu"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
+import { buildDailyPulseReceipt } from "@/lib/auditReceipts"
 import { formatSigned } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
@@ -121,6 +123,26 @@ export function MacroDailyPulsePanel({
   const jk = policy?.jk_shock
   const th = liquidity?.thermometer
   const cd = liquidity?.cash_drain
+  const pulseReceipt = buildDailyPulseReceipt({
+    asOf: policy?.as_of ?? liquidity?.as_of ?? "—",
+    status: liquidity?.status ?? "—",
+    jkRegime: jk?.regime ?? "—",
+    mpBp: jk?.dgs2_chg_1d_bp ?? null,
+    cbiBp: jk?.dgs2_chg_5d_bp ?? null,
+    dgs2Pct: p2?.dgs2_pct ?? null,
+    acmtp02Pct: p2?.acmtp02_pct ?? null,
+    pure2yPct: p2?.value_pct ?? null,
+    par1yPct: fe?.par_1y_pct ?? null,
+    effrPct: fe?.par_3m_pct ?? null,
+    sofrPct: typeof th?.ofr_dvp_rate_pct === "number" && typeof th?.ofr_dvp_iorb_bp === "number"
+      ? Number((th.ofr_dvp_rate_pct - th.ofr_dvp_iorb_bp / 100).toFixed(3))
+      : null,
+    dvpPct: th?.ofr_dvp_rate_pct ?? null,
+    dvpSofrBp: th?.ofr_dvp_iorb_bp ?? th?.sofr_iorb_bp ?? null,
+    tgaDrainB: cd?.tga_d5_b ?? null,
+    upcomingSettlementsCount: cd?.upcoming_settlements?.length ?? 0,
+    upcomingSettlementsTotalB: cd?.upcoming_5bd_total_b ?? null
+  })
 
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -134,6 +156,7 @@ export function MacroDailyPulsePanel({
           </div>
           <div className="flex items-center gap-1.5">
             {jk?.regime && <Badge variant={jkVariant(jk.regime)}>{jk.regime}</Badge>}
+            <AuditMathButton receipt={pulseReceipt} />
             <a
               href={buildWikiUrl("/models/daily-pulse-shapley/", isId ? "id" : "en")}
               target="_blank"
@@ -175,6 +198,12 @@ export function MacroDailyPulsePanel({
               Δ1d {typeof p2?.d1_bp === "number" ? `${formatSigned(p2.d1_bp, 1)}bp` : "—"} · Δ5d{" "}
               {typeof p2?.d5_bp === "number" ? `${formatSigned(p2.d5_bp, 1)}bp` : "—"}
             </div>
+            {(typeof p2?.dgs2_pct === "number" || typeof p2?.acmtp02_pct === "number") && (
+              <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+                DGS2 {typeof p2?.dgs2_pct === "number" ? `${p2.dgs2_pct.toFixed(2)}%` : "—"} − ACM{" "}
+                {typeof p2?.acmtp02_pct === "number" ? `${p2.acmtp02_pct.toFixed(2)}%` : "—"}
+              </div>
+            )}
           </div>
 
           <div className="rounded-[4px] border border-border bg-secondary/50 p-2">
@@ -184,6 +213,7 @@ export function MacroDailyPulsePanel({
             </div>
             <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
               {fe?.state ?? "—"}
+              {typeof fe?.par_1y_pct === "number" ? ` · 1Y ${fe.par_1y_pct.toFixed(2)}%` : ""}
             </div>
           </div>
 
@@ -305,6 +335,9 @@ export function MacroDailyPulsePanel({
             <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
               RRP {typeof cd?.onrrp_b === "number" ? `$${cd.onrrp_b.toFixed(0)}B` : "—"} · TGA{" "}
               {typeof cd?.tga_b === "number" ? `$${cd.tga_b.toFixed(0)}B` : "—"}
+              {cd?.upcoming_settlements && cd.upcoming_settlements.length > 0
+                ? ` · ${cd.upcoming_settlements.length} settles`
+                : ""}
             </div>
           </div>
         </div>

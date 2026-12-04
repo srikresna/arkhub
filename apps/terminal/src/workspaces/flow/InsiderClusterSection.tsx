@@ -94,7 +94,9 @@ export function SecInsiderSection({ summary, rawRows, asOfUtc, isId }: DomainSec
         <div className="hairline-panel p-3">
           <div className="text-[10px]" style={{ color: "var(--ink-muted)" }}>Buy / Sell Ratio</div>
           <div className="font-mono-num mt-1 text-lg font-semibold" style={{ color: "var(--accent-phi)" }}>
-            {ins?.breadth?.buy_sell_ratio !== undefined ? ins.breadth.buy_sell_ratio.toFixed(2) : "—"}
+            {typeof ins?.breadth?.buy_sell_ratio === "number" && Number.isFinite(ins.breadth.buy_sell_ratio)
+              ? ins.breadth.buy_sell_ratio.toFixed(2)
+              : "—"}
           </div>
         </div>
         <div className="hairline-panel p-3">

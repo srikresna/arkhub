@@ -66,10 +66,11 @@ export function classificationMeta(
 }
 
 export function isLeveragedSpeculatorAsset(asset: QuantDivergenceAssetEntry): boolean {
-  if (asset.components.retail.cotLeveragedSpeculators) return true
+  const retail = asset.components?.retail
+  if (retail?.cotLeveragedSpeculators) return true
   const src = (asset.retailSource ?? "").toLowerCase()
   if (src.includes("leveraged") || src.includes("hf") || src.includes("cta")) return true
-  const crowding = asset.components.retail.cotRetailCrowding
+  const crowding = retail?.cotRetailCrowding
   if (crowding && toStr(crowding.category)?.toLowerCase() === "lev") return true
   return false
 }
@@ -135,17 +136,19 @@ export function collectStaleExcludedPills(
 ): readonly StaleComponentPill[] {
   const pills: StaleComponentPill[] = []
   const seen = new Set<string>()
-  const okxFunding = asset.components.retail.okxFunding
+  const retailBucket = asset.components?.retail ?? {}
+  const instBucket = asset.components?.institutional ?? {}
+  const okxFunding = retailBucket.okxFunding
   if (okxFunding?.excludedStale === true) {
     pills.push(formatStaleExcludedPill("okxFunding", okxFunding.ageHours, isId))
     seen.add("okxFunding")
   }
   const buckets: readonly Readonly<Record<string, QuantDivergenceComponentRecord | undefined>>[] = [
-    asset.components.retail,
-    asset.components.institutional
+    retailBucket,
+    instBucket
   ]
   for (const bucket of buckets) {
-    for (const [key, comp] of Object.entries(bucket)) {
+    for (const [key, comp] of Object.entries(bucket ?? {})) {
       if (seen.has(key) || !comp || comp.excludedStale !== true) continue
       pills.push(formatStaleExcludedPill(key, comp.ageHours, isId))
       seen.add(key)

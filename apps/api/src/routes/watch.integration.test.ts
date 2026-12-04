@@ -1,15 +1,19 @@
 import { describe, expect, test } from "bun:test"
 import type { WatchStreamEvent } from "@phark/shared"
 import { app, buildCorsOrigins } from "../index"
-import { extractClientIp } from "../middleware/rateLimit"
+import { extractClientIp, SlidingWindowRateLimiter } from "../middleware/rateLimit"
 import {
   decrementActiveSseStreams,
   incrementActiveSseStreams,
+  MAX_TRACKED_ROUTE_LABELS,
+  normalizeRouteLabel,
+  OTHER_ROUTE_LABEL,
   recordCacheHit,
   recordCacheMiss,
   recordHttpRequest,
   renderPrometheusMetrics,
   resetObservabilityMetrics,
+  UNMATCHED_ROUTE_LABEL,
   verifyObservabilityToken
 } from "../services/observability"
 import { buildCountdownDedupKey } from "../services/watchAlerts"
@@ -56,6 +60,25 @@ describe("API HTTP integration routes", () => {
       })
     )
     expect(res.status).toBe(401)
+  })
+
+  test("GET /api/watch/quant/ledger and GET /api/quant/v1/ledger enforce auth guards", async () => {
+    const watchLedgerUnauth = await app.handle(
+      new Request("http://localhost/api/watch/quant/ledger?kind=walkforward&format=csv")
+    )
+    expect(watchLedgerUnauth.status).toBe(401)
+
+    const v1LedgerUnauth = await app.handle(
+      new Request("http://localhost/api/quant/v1/ledger?kind=events&format=jsonl")
+    )
+    expect(v1LedgerUnauth.status).toBe(401)
+
+    const v1LedgerBadBearer = await app.handle(
+      new Request("http://localhost/api/quant/v1/ledger?kind=divergence&format=csv", {
+        headers: { authorization: "Bearer invalid-token-xyz" }
+      })
+    )
+    expect(v1LedgerBadBearer.status).toBe(401)
   })
 
   test("GET /api/metrics rejects unauthenticated requests with 401 and serves Prometheus text with OBSERVABILITY_TOKEN", async () => {
@@ -115,6 +138,42 @@ describe("observability Prometheus rendering and CORS production guard", () => {
     const validHeaders = new Headers({ authorization: "Bearer obs-check-123" })
     expect(verifyObservabilityToken(validHeaders, { OBSERVABILITY_TOKEN: "obs-check-123" })).toBe(true)
     expect(verifyObservabilityToken(validHeaders, { OBSERVABILITY_TOKEN: "obs-check-999" })).toBe(false)
+  })
+
+  test("normalizes unknown/404 paths to /__unmatched__ and caps route cardinality at <= 128 with /__other__", () => {
+    resetObservabilityMetrics()
+    expect(normalizeRouteLabel("/wp-login.php", 404)).toBe(UNMATCHED_ROUTE_LABEL)
+    expect(normalizeRouteLabel("/api/watch/does-not-exist", 404)).toBe(UNMATCHED_ROUTE_LABEL)
+    expect(normalizeRouteLabel("/random-scanner-probe", 200)).toBe(UNMATCHED_ROUTE_LABEL)
+
+    for (let i = 0; i < 50; i += 1) {
+      recordHttpRequest({ method: "GET", path: `/probe-${i}`, status: 404, durationMs: 2 })
+    }
+    for (let i = 0; i < 160; i += 1) {
+      recordHttpRequest({ method: "GET", path: `/api/watch/custom-route-${i}`, status: 200, durationMs: 5 })
+    }
+
+    const output = renderPrometheusMetrics()
+    expect(output).toContain(`phark_http_requests_total{method="GET",route="${UNMATCHED_ROUTE_LABEL}",status="404"} 50`)
+    expect(output).toContain(`route="${OTHER_ROUTE_LABEL}"`)
+
+    const routeMatches = new Set<string>()
+    for (const m of output.matchAll(/phark_http_requests_total\{method="[^"]+",route="([^"]+)",status="[^"]+"\}/g)) {
+      if (m[1]) routeMatches.add(m[1])
+    }
+    expect(routeMatches.size).toBeLessThanOrEqual(MAX_TRACKED_ROUTE_LABELS)
+    resetObservabilityMetrics()
+  })
+
+  test("SlidingWindowRateLimiter prunes expired IP buckets periodically including on 429 paths", () => {
+    const limiter = new SlidingWindowRateLimiter(2, 10_000, 5_000)
+    expect(limiter.check("stale-ip-1", 1_000).allowed).toBe(true)
+    expect(limiter.check("stale-ip-2", 1_000).allowed).toBe(true)
+    expect(limiter.check("hot-ip", 20_000).allowed).toBe(true)
+    expect(limiter.check("hot-ip", 20_100).allowed).toBe(true)
+    const blocked = limiter.check("hot-ip", 26_000)
+    expect(blocked.allowed).toBe(false)
+    expect(limiter.getBucketCount()).toBe(1)
   })
 
   test("excludes localhost dev origins from CORS when NODE_ENV is production", () => {

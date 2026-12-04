@@ -172,6 +172,11 @@ export function haveMismatchedOverlayScales(a: OverlaySeriesOption, b: OverlaySe
   return false
 }
 
+export function rebaseTo100(val: number, base: number): number {
+  const scaled = 100 + ((val - base) / Math.abs(base)) * 100
+  return Number(scaled.toFixed(2))
+}
+
 export function computeCausalBands(
   cleanPoints: readonly (readonly [string, number])[],
   bandMode: ChartBandMode,
@@ -212,12 +217,12 @@ export function computeCausalBands(
       continue
     }
     if (isRebasedActive && basePrimary !== null && Math.abs(basePrimary) > 1e-9) {
-      const lo = Number(((loRaw / basePrimary) * 100).toFixed(2))
-      const hi = Number(((hiRaw / basePrimary) * 100).toFixed(2))
+      const lo = rebaseTo100(loRaw, basePrimary)
+      const hi = rebaseTo100(hiRaw, basePrimary)
       byTs.set(pt.ts.slice(0, 10), {
         lo: Math.min(lo, hi),
         hi: Math.max(lo, hi),
-        mid: midRaw !== null ? Number(((midRaw / basePrimary) * 100).toFixed(2)) : null
+        mid: midRaw !== null ? rebaseTo100(midRaw, basePrimary) : null
       })
     } else {
       byTs.set(pt.ts.slice(0, 10), {
@@ -287,26 +292,28 @@ export function buildChartData(input: BuildChartDataInput): ChartDataRow[] {
   } = input
 
   const overlayMeta = activeOverlays.map((ov) => {
-    const map = new Map<string, number>()
-    for (const [ts, val] of ov.points) {
-      if (Number.isFinite(val)) map.set(ts.slice(0, 10), val)
-    }
+    const sorted = cleanAndSortPoints(ov.points)
     let baseOv: number | null = null
+    let scanIdx = 0
+    let carry: number | undefined
     for (const [ts] of visiblePoints) {
-      const val = map.get(ts)
-      if (val !== undefined && Math.abs(val) > 1e-9) {
-        baseOv = val
+      while (scanIdx < sorted.length && sorted[scanIdx][0] <= ts) {
+        carry = sorted[scanIdx][1]
+        scanIdx += 1
+      }
+      if (carry !== undefined && Math.abs(carry) > 1e-9) {
+        baseOv = carry
         break
       }
     }
-    return { map, baseOv, lastOv: undefined as number | undefined }
+    return { sorted, ptr: 0, baseOv, lastOv: undefined as number | undefined }
   })
 
   const prec = Math.max(decimals, 2)
   const mapSmaVal = (raw: number | undefined) => {
     if (raw === undefined) return undefined
     if (isRebasedActive && basePrimary !== null && Math.abs(basePrimary) > 1e-9) {
-      return Number(((raw / basePrimary) * 100).toFixed(2))
+      return rebaseTo100(raw, basePrimary)
     }
     return Number(raw.toFixed(prec))
   }
@@ -314,7 +321,7 @@ export function buildChartData(input: BuildChartDataInput): ChartDataRow[] {
   return visiblePoints.map(([ts, val]) => {
     const primaryVal =
       isRebasedActive && basePrimary !== null && Math.abs(basePrimary) > 1e-9
-        ? Number(((val / basePrimary) * 100).toFixed(2))
+        ? rebaseTo100(val, basePrimary)
         : Number(val.toFixed(prec))
 
     const row: ChartDataRow = { ts, primary: primaryVal }
@@ -335,12 +342,14 @@ export function buildChartData(input: BuildChartDataInput): ChartDataRow[] {
     }
 
     overlayMeta.forEach((meta, idx) => {
-      const rawOv = meta.map.get(ts)
-      if (rawOv !== undefined) meta.lastOv = rawOv
+      while (meta.ptr < meta.sorted.length && meta.sorted[meta.ptr][0] <= ts) {
+        meta.lastOv = meta.sorted[meta.ptr][1]
+        meta.ptr += 1
+      }
       if (meta.lastOv !== undefined) {
         row[`overlay${idx}`] =
           isRebasedActive && meta.baseOv !== null
-            ? Number(((meta.lastOv / meta.baseOv) * 100).toFixed(2))
+            ? rebaseTo100(meta.lastOv, meta.baseOv)
             : Number(meta.lastOv.toFixed(3))
       }
     })

@@ -241,7 +241,11 @@ export function QuantAnaloguesShapleyCard({
 
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={shapleyChart.rows} margin={{ top: 8, right: 12, left: 0, bottom: 2 }}>
+                <ComposedChart
+                  key={shapleyMode}
+                  data={shapleyChart.rows}
+                  margin={{ top: 8, right: 12, left: 0, bottom: 2 }}
+                >
                   <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                   <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} />
                   <YAxis

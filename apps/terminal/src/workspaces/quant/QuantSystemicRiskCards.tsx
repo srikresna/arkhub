@@ -1,5 +1,7 @@
 import type { WatchGoldSafeHavenParadox, WatchQuantCorrelationResponse } from "@/lib/api"
+import { buildSystemicRiskReceipt } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned } from "@/lib/format"
+import { AuditMathButton } from "@/components/AuditExportMenu"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
@@ -56,15 +58,18 @@ export function QuantSystemicRiskCards({ corrData, isId }: QuantSystemicRiskCard
           <CardTitle className="text-xs">
             {isId ? "Rasio Absorpsi (AR)" : "Absorption Ratio (AR)"}
           </CardTitle>
-          <Badge variant={corrData.systemicRisk.absorptionRatio.fragilityAlert ? "loss" : "profit"}>
-            {corrData.systemicRisk.absorptionRatio.fragilityAlert
-              ? isId
-                ? "Waspada Rapuh"
-                : "Fragility Alert"
-              : isId
-                ? "Tersebar Normal"
-                : "Normal Dispersion"}
-          </Badge>
+          <div className="flex items-center gap-1.5">
+            <AuditMathButton receipt={buildSystemicRiskReceipt(corrData)} />
+            <Badge variant={corrData.systemicRisk.absorptionRatio.fragilityAlert ? "loss" : "profit"}>
+              {corrData.systemicRisk.absorptionRatio.fragilityAlert
+                ? isId
+                  ? "Waspada Rapuh"
+                  : "Fragility Alert"
+                : isId
+                  ? "Tersebar Normal"
+                  : "Normal Dispersion"}
+            </Badge>
+          </div>
         </CardHeader>
         <CardContent className="space-y-2 pt-3">
           <div className="font-mono-num flex items-baseline justify-between gap-2">

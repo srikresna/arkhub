@@ -11,6 +11,7 @@ export {
 
 export {
   enrichCorrelationWithDiagnostics2025,
+  extractCurrentPillarVector,
   getWatchQuantCorrelation,
   getWatchQuantLeadLag,
   postWatchQuantAnalogues,
@@ -18,6 +19,19 @@ export {
   type EnrichedCrossAssetQuantResult,
   type WatchQuantLeadLagResponse
 } from "./watchQuantAnalytics"
+
+export {
+  buildWatchQuantLedgerFromSnapshot,
+  getWatchQuantLedger,
+  normalizeLedgerFormat,
+  normalizeLedgerKind,
+  type LedgerCell,
+  type LedgerRow,
+  type WatchQuantLedgerFormat,
+  type WatchQuantLedgerInput,
+  type WatchQuantLedgerKind,
+  type WatchQuantLedgerResult
+} from "./watchQuantLedger"
 
 export {
   assertQuantApiScope,

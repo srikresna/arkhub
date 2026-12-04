@@ -256,6 +256,7 @@ export type QuantWalkforwardWindowMap = Readonly<
 export interface QuantWalkforwardRegimeEntry {
   readonly windows: QuantWalkforwardWindowMap
   readonly baseline1973_2026: {
+    readonly sharpe5d?: number | null
     readonly sharpe20d?: number | null
     readonly winRate?: number | null
     readonly meanRet20d?: number | null

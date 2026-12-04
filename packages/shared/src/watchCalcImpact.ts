@@ -46,6 +46,36 @@ function clampImpact(v: number): -1 | 0 | 1 {
   return 0
 }
 
+function isWeekdayTs(ts: string): boolean {
+  const ms = Date.parse(`${ts.slice(0, 10)}T00:00:00Z`)
+  if (!Number.isFinite(ms)) return true
+  const day = new Date(ms).getUTCDay()
+  return day !== 0 && day !== 6
+}
+
+function buildRecomputedDriverReason(
+  label: string,
+  reading: string,
+  impact: -1 | 0 | 1
+): { readonly reasonId: string; readonly reasonEn: string } {
+  if (impact > 0) {
+    return {
+      reasonId: `${label} hasil hitung ulang (${reading}) memberi sinyal penopang positif pada jendela yang dipilih.`,
+      reasonEn: `Recomputed ${label} (${reading}) signals a supportive tailwind over the selected window.`
+    }
+  }
+  if (impact < 0) {
+    return {
+      reasonId: `${label} hasil hitung ulang (${reading}) memberi sinyal tekanan penghambat pada jendela yang dipilih.`,
+      reasonEn: `Recomputed ${label} (${reading}) signals an adverse headwind over the selected window.`
+    }
+  }
+  return {
+    reasonId: `${label} hasil hitung ulang (${reading}) berada di zona netral pada jendela yang dipilih.`,
+    reasonEn: `Recomputed ${label} (${reading}) sits within the neutral threshold band over the selected window.`
+  }
+}
+
 function recomputeMacroDriverFromSeries(
   driver: CanonicalAssetDriver,
   symbol: string,
@@ -199,12 +229,20 @@ function recomputeMacroDriverFromSeries(
   }
 
   if (driver.id === "copper_gold_ratio") {
-    const hg = toCleanPairs(seriesMap["PRICE:HG1"])
-    const xau = toCleanPairs(seriesMap["PRICE:XAUUSD"])
+    const hg = toCleanPairs(seriesMap["PRICE:HG1"]).filter(([ts]) => isWeekdayTs(ts))
+    const xau = toCleanPairs(seriesMap["PRICE:XAUUSD"]).filter(([ts]) => isWeekdayTs(ts))
     if (hg.length === 0 || xau.length === 0) return null
-    const ratios: SeriesPoint[] = alignFfill(hg, xau)
-      .filter(([, , g]) => g > 0)
-      .map(([ts, c, g]) => [ts, (c / g) * 1000.0] as const)
+    const xauByDay = new Map<string, number>()
+    for (const [ts, g] of xau) {
+      if (g > 0) xauByDay.set(ts.slice(0, 10), g)
+    }
+    const ratios: SeriesPoint[] = []
+    for (const [ts, c] of hg) {
+      const g = xauByDay.get(ts.slice(0, 10))
+      if (g !== undefined && g > 0) {
+        ratios.push([ts, (c / g) * 1000.0] as const)
+      }
+    }
     if (ratios.length <= lookback) return null
     const last = ratios[ratios.length - 1]![1]
     const prev = ratios[ratios.length - 1 - lookback]![1]
@@ -348,9 +386,12 @@ export function recomputeAssetImpact(
       macroContext != null
 
     for (const drv of canonicalAsset.drivers) {
-      let impact = clampImpact(drv.impact)
+      const origImpact = clampImpact(drv.impact)
+      let impact = origImpact
       let reading = drv.reading
       let recomputedFromRaw = false
+      let reasonId = drv.reason_id
+      let reasonEn = drv.reason_en
 
       if (shouldRecomputeFromSeries) {
         const updated = recomputeMacroDriverFromSeries(
@@ -365,6 +406,11 @@ export function recomputeAssetImpact(
           impact = updated.impact
           reading = updated.reading
           recomputedFromRaw = true
+          if (impact !== origImpact) {
+            const refreshed = buildRecomputedDriverReason(drv.label, reading, impact)
+            reasonId = refreshed.reasonId
+            reasonEn = refreshed.reasonEn
+          }
         }
       }
 
@@ -395,8 +441,8 @@ export function recomputeAssetImpact(
         disabled: gate.disabled,
         recomputedFromRaw,
         riskGateOverridden: gate.riskGateOverridden,
-        reasonId: drv.reason_id,
-        reasonEn: drv.reason_en,
+        reasonId,
+        reasonEn,
         linkSeries: drv.link_series ?? null,
         linkWorkspace: drv.link_workspace ?? null
       })

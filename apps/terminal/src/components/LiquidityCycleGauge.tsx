@@ -2,8 +2,8 @@ import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
   Area,
-  AreaChart,
   CartesianGrid,
+  ComposedChart,
   Line,
   ReferenceLine,
   ResponsiveContainer,
@@ -18,9 +18,11 @@ import {
   type QuantLiquidityCycleBundle,
   type QuantLiquidityCyclePhase
 } from "@/lib/api"
+import { buildLiquidityCycleReceipt } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -338,6 +340,15 @@ export function LiquidityCycleGauge({
               {isId ? "Per" : "As of"} {cycle.asOf}
             </span>
           )}
+          <AuditMathButton receipt={buildLiquidityCycleReceipt(cycle)} />
+          <AuditExportMenu
+            title="Global Liquidity Cycle (GLI)"
+            formula="GLI = w_cb * CB + w_plumbing * Plumbing + w_credit * Credit"
+            csvFilename="arkwatch-gli-cycle.csv"
+            csvHeaders={["ts", "index", "momentum_13w", "phase", "cb", "plumbing", "credit"]}
+            csvRows={(cycle.history ?? []).map((p) => [p.ts, p.index, p.momentum13w, p.phase, p.cb, p.plumbing, p.credit])}
+            seriesIds={["FRED:WALCL", "FISCAL:TGA_DAILY", "FRED:RRPONTSYD", "FRED:WRESBAL", "FRED:BAMLH0A0HYM2"]}
+          />
           <a
             href={buildWikiUrl("/quant/seasonality-gli-divergence/", locale)}
             target="_blank"
@@ -435,7 +446,7 @@ export function LiquidityCycleGauge({
             {chartData.length > 1 ? (
               <div className={cn("w-full", compact ? "h-56" : "h-64")}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartData} margin={{ top: 8, right: 10, left: -12, bottom: 2 }}>
+                  <ComposedChart data={chartData} margin={{ top: 8, right: 10, left: -12, bottom: 2 }}>
                     <defs>
                       <linearGradient id="gliIndexFill" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="var(--accent-phi)" stopOpacity={0.32} />
@@ -515,7 +526,7 @@ export function LiquidityCycleGauge({
                         />
                       </>
                     )}
-                  </AreaChart>
+                  </ComposedChart>
                 </ResponsiveContainer>
               </div>
             ) : (

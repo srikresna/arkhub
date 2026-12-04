@@ -12,8 +12,10 @@ import {
 import { ChartBar, Pulse, Target } from "@phosphor-icons/react"
 import { QUANT_CORE_ASSETS } from "@phark/shared"
 import type { QuantWalkforwardAuditBundle, QuantWalkforwardHorizonMetrics } from "@/lib/api"
+import { buildWalkForwardReceipt } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -118,24 +120,24 @@ export function QuantWalkForwardCard({
   const [costTier, setCostTier] = useState<CostTierKey>("10bp")
 
   const regimeAuditRows = useMemo(() => {
-    if (!audit) return []
+    if (!audit?.regime) return []
     return Object.entries(audit.regime).map(([sym, entry]) => ({
       symbol: sym,
-      metrics: entry.windows[auditWindow]?.[auditHorizon],
-      baseline: entry.baseline1973_2026,
-      vsBaseline: entry.vsBaseline
+      metrics: entry?.windows?.[auditWindow]?.[auditHorizon],
+      baseline: entry?.baseline1973_2026,
+      vsBaseline: entry?.vsBaseline
     }))
   }, [audit, auditWindow, auditHorizon])
 
   const assetAuditRows = useMemo(() => {
-    if (!audit) return []
+    if (!audit?.assets) return []
     return QUANT_CORE_ASSETS.map((sym) => {
       const entry = audit.assets[sym]
       if (!entry) return null
       return {
         symbol: sym,
         group: entry.group,
-        metrics: entry.windows[auditWindow]?.[auditHorizon],
+        metrics: entry.windows?.[auditWindow]?.[auditHorizon],
         baseline: entry.baseline1973_2026,
         vsBaseline: entry.vsBaseline
       }
@@ -149,8 +151,8 @@ export function QuantWalkForwardCard({
         liveSharpe: row.metrics ? pickSharpeByTier(row.metrics, costTier) : null,
         baselineSharpe:
           auditHorizon === "5D"
-            ? (row.baseline.sharpe5d ?? null)
-            : (row.baseline.sharpe20d ?? null)
+            ? (row.baseline?.sharpe5d ?? null)
+            : (row.baseline?.sharpe20d ?? null)
       })),
     [assetAuditRows, costTier, auditHorizon]
   )
@@ -174,6 +176,37 @@ export function QuantWalkForwardCard({
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {audit && (
+            <AuditMathButton
+              receipt={buildWalkForwardReceipt({
+                asOf: audit.as_of ?? "—",
+                window: auditWindow,
+                horizon: auditHorizon,
+                costModel: audit.costModel ?? "BPS_TIER",
+                regime: audit.regime ?? {},
+                assets: audit.assets ?? {}
+              })}
+            />
+          )}
+          <AuditExportMenu
+            title={`Walk-Forward Audit (${auditWindow} · ${auditHorizon})`}
+            formula="NetSharpe = (mean(r_net) / SE_NW_HAC(r_net)) * sqrt(252 / H)"
+            csvFilename={`arkwatch-walkforward-${auditWindow}-${auditHorizon}.csv`}
+            csvHeaders={["symbol", "window", "horizon", "n_signals", "ic", "hit_rate", "gross_sharpe", "net_5bp", "net_10bp", "net_25bp"]}
+            csvRows={assetAuditRows.map((r) => [
+              r.symbol,
+              auditWindow,
+              auditHorizon,
+              r.metrics?.nSignals ?? 0,
+              r.metrics?.ic ?? "",
+              r.metrics?.hitRate ?? "",
+              r.metrics?.grossSharpe ?? "",
+              r.metrics?.netSharpe5bp ?? "",
+              r.metrics?.netSharpe10bp ?? "",
+              r.metrics?.netSharpe25bp ?? ""
+            ])}
+            ledgerKind="walkforward"
+          />
           <div className="inline-flex rounded-[4px] border border-border bg-secondary p-0.5">
             {(["30D", "90D", "252D"] as const).map((w) => (
               <button
@@ -241,7 +274,7 @@ export function QuantWalkForwardCard({
                   {isId ? "Total Baris Buku Sinyal" : "Total Ledger Records"}
                 </div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-foreground">
-                  {audit.ledger.totalRows.toLocaleString("en-US")}
+                  {(audit.ledger?.totalRows ?? 0).toLocaleString("en-US")}
                 </div>
               </div>
               <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">
@@ -249,8 +282,8 @@ export function QuantWalkForwardCard({
                   {isId ? "Emisi Hidup vs Replay Historis" : "Live Emit vs Historical Replay"}
                 </div>
                 <div className="font-mono-num mt-1 text-sm font-semibold text-foreground">
-                  {audit.ledger.liveEmitRows.toLocaleString("en-US")} /{" "}
-                  {audit.ledger.pitBackfillRows.toLocaleString("en-US")}
+                  {(audit.ledger?.liveEmitRows ?? 0).toLocaleString("en-US")} /{" "}
+                  {(audit.ledger?.pitBackfillRows ?? 0).toLocaleString("en-US")}
                 </div>
               </div>
               <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">
@@ -258,7 +291,7 @@ export function QuantWalkForwardCard({
                   {isId ? "Rentang Audit" : "Audit Coverage"}
                 </div>
                 <div className="font-mono-num mt-1 text-xs font-semibold text-foreground">
-                  {audit.ledger.dateRange
+                  {audit.ledger?.dateRange
                     ? `${audit.ledger.dateRange[0]} → ${audit.ledger.dateRange[1]}`
                     : "—"}
                 </div>
@@ -341,14 +374,26 @@ export function QuantWalkForwardCard({
                             {renderSharpeCell(m?.netSharpe25bp, lowN, explicitLow, isId)}
                           </td>
                           <td className="px-2 py-1.5 text-right text-[var(--accent-phi)]">
-                            {typeof row.baseline.sharpe20d === "number"
-                              ? formatSigned(row.baseline.sharpe20d, 2)
-                              : "—"}
+                            {(() => {
+                              const bSh =
+                                auditHorizon === "5D"
+                                  ? (row.baseline?.sharpe5d ?? row.baseline?.sharpe20d)
+                                  : row.baseline?.sharpe20d
+                              return typeof bSh === "number" ? formatSigned(bSh, 2) : "—"
+                            })()}
                           </td>
                           <td className="px-3 py-1.5 text-right">
-                            <Badge variant={statusBadgeVariant(row.vsBaseline.status)}>
-                              {formatAuditStatus(row.vsBaseline.status, isId)}
-                            </Badge>
+                            {(() => {
+                              const effectiveStatus =
+                                explicitLow || lowN
+                                  ? "LOW_SAMPLE"
+                                  : (row.vsBaseline?.status ?? "LOW_SAMPLE")
+                              return (
+                                <Badge variant={statusBadgeVariant(effectiveStatus)}>
+                                  {formatAuditStatus(effectiveStatus, isId)}
+                                </Badge>
+                              )
+                            })()}
                           </td>
                         </tr>
                       )
@@ -426,15 +471,15 @@ export function QuantWalkForwardCard({
                       const effBets = formatEffectiveBets(m, isId)
                       const baseSh =
                         auditHorizon === "5D"
-                          ? row.baseline.sharpe5d
-                          : row.baseline.sharpe20d
+                          ? row.baseline?.sharpe5d
+                          : row.baseline?.sharpe20d
                       const chosenLive = m ? pickSharpeByTier(m, costTier) : null
                       const delta =
                         chosenLive !== null && typeof baseSh === "number"
                           ? chosenLive - baseSh
                           : lowN
                             ? null
-                            : row.vsBaseline.deltaSharpe20d
+                            : (row.vsBaseline?.deltaSharpe20d ?? null)
                       return (
                         <tr key={row.symbol} className="hover:bg-secondary/35">
                           <td className="px-3 py-1.5 font-semibold text-foreground">
@@ -499,9 +544,17 @@ export function QuantWalkForwardCard({
                             {delta !== null && delta !== undefined ? formatSigned(delta, 2) : "—"}
                           </td>
                           <td className="px-3 py-1.5 text-right">
-                            <Badge variant={statusBadgeVariant(row.vsBaseline.status)}>
-                              {formatAuditStatus(row.vsBaseline.status, isId)}
-                            </Badge>
+                            {(() => {
+                              const effectiveStatus =
+                                explicitLow || lowN
+                                  ? "LOW_SAMPLE"
+                                  : (row.vsBaseline?.status ?? "LOW_SAMPLE")
+                              return (
+                                <Badge variant={statusBadgeVariant(effectiveStatus)}>
+                                  {formatAuditStatus(effectiveStatus, isId)}
+                                </Badge>
+                              )
+                            })()}
                           </td>
                         </tr>
                       )

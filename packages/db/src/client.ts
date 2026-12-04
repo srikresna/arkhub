@@ -25,12 +25,26 @@ export function resolveDatabaseUrl(connectionString?: string): string {
   return resolved && resolved.trim().length > 0 ? resolved : DEFAULT_DEV_DATABASE_URL
 }
 
-export function createDbClient(connectionString?: string) {
+export interface CreateDbClientOptions {
+  readonly max?: number
+  readonly onclose?: (connId: number) => void
+}
+
+export function createDbClient(
+  connectionString?: string,
+  options: CreateDbClientOptions = {}
+) {
   const url = resolveDatabaseUrl(connectionString)
+  const maxConnections =
+    typeof options.max === "number" && Number.isFinite(options.max) && options.max >= 1
+      ? Math.floor(options.max)
+      : 10
   const client = postgres(url, {
-    max: 10,
+    max: maxConnections,
     idle_timeout: 20,
     connect_timeout: 10,
+    onnotice: () => {},
+    ...(options.onclose ? { onclose: options.onclose } : {}),
     connection: {
       statement_timeout: STATEMENT_TIMEOUT_MS
     }

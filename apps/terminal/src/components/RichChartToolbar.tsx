@@ -173,7 +173,7 @@ interface RichChartToolbarProps {
   readonly onRemoveOverlay: (id: string) => void
   readonly showCorrPane: boolean
   readonly onToggleCorrPane: () => void
-  readonly rebased: boolean
+  readonly canRebase: boolean
   readonly onToggleRebased: () => void
   readonly autoRebasedNotice: boolean
   readonly isRebasedActive: boolean
@@ -208,7 +208,7 @@ export function RichChartToolbar({
   onRemoveOverlay,
   showCorrPane,
   onToggleCorrPane,
-  rebased,
+  canRebase,
   onToggleRebased,
   autoRebasedNotice,
   isRebasedActive,
@@ -388,15 +388,24 @@ export function RichChartToolbar({
                 </button>
                 <button
                   type="button"
+                  disabled={!canRebase}
                   onClick={onToggleRebased}
+                  title={
+                    canRebase
+                      ? undefined
+                      : isId
+                        ? "Base 100 tidak tersedia saat nilai awal seri = 0"
+                        : "Base 100 unavailable when starting series value is 0"
+                  }
                   className={cn(
-                    "font-mono-num min-h-9 sm:min-h-7 cursor-pointer rounded-[4px] border px-2 text-[10px]",
-                    rebased
+                    "font-mono-num min-h-9 sm:min-h-7 rounded-[4px] border px-2 text-[10px]",
+                    canRebase ? "cursor-pointer" : "cursor-not-allowed opacity-50",
+                    isRebasedActive
                       ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
                       : "border-border bg-secondary text-[var(--ink-secondary)]"
                   )}
                 >
-                  {rebased ? "Base 100" : "Dual Axis"}
+                  {isRebasedActive ? "Base 100" : "Dual Axis"}
                 </button>
                 {autoRebasedNotice && isRebasedActive && (
                   <span className="font-mono-num rounded-[3px] border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/50 px-1.5 py-0.5 text-[9px] text-[var(--accent-phi)]">

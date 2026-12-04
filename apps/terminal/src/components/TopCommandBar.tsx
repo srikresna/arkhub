@@ -73,7 +73,7 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
       <div className="flex h-12 items-center justify-between gap-2 px-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <Button
             variant="ghost"
             size="icon"
@@ -120,11 +120,11 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <div
             role="group"
             aria-label={isId ? "Mode Pemula atau Pro" : "Beginner or Pro Mode"}
-            className="inline-flex h-8 items-center rounded-[5px] border border-border bg-secondary/70 p-0.5"
+            className="hidden h-8 items-center rounded-[5px] border border-border bg-secondary/70 p-0.5 sm:inline-flex"
           >
             <button
               type="button"
@@ -238,9 +238,14 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
 
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="secondary" size="sm" className="min-h-9 sm:min-h-8 gap-1.5 px-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="min-h-9 sm:min-h-8 gap-1.5 px-2"
+                aria-label={isId ? "Pengaturan bahasa, mode & zona waktu" : "Language, mode and timezone settings"}
+              >
                 <Globe size={13} />
-                <span className="font-mono-num text-[11px]">{locale.toUpperCase()}</span>
+                <span className="font-mono-num hidden text-[11px] sm:inline">{locale.toUpperCase()}</span>
               </Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-64 space-y-3">

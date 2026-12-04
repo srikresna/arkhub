@@ -486,6 +486,7 @@ export function ImpactWorkspace() {
 
       <ImpactDriversSection
         symbol={selectedAsset.symbol}
+        asset={selectedAsset}
         locale={locale}
         isId={isId}
         uiMode={uiMode}

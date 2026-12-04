@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { Effect } from "effect"
-import { and, eq, gte } from "drizzle-orm"
+import { and, asc, eq, gte, lte, ne, notLike, sql } from "drizzle-orm"
 import {
   DbService,
   watchAlertHistory,
@@ -58,6 +58,16 @@ function parseUpcomingHighImpactUsEvent(row: CalendarDomainRowLike): {
 } | null {
   const payload = asAlertRecord(row.payloadJson)
   if (!payload) return null
+
+  const subKeyLower = row.subKey.trim().toLowerCase()
+  const kindLower = String(payload.kind ?? "").trim().toLowerCase()
+  if (
+    subKeyLower === "earnings_calendar" ||
+    subKeyLower.startsWith("earnings_calendar:") ||
+    kindLower === "earnings"
+  ) {
+    return null
+  }
 
   const impRaw = String(payload.importance ?? payload.impact ?? "").trim().toUpperCase()
   if (impRaw !== "HIGH" && impRaw !== "3") return null
@@ -213,6 +223,7 @@ export function evaluateUpcomingEventCountdownAlerts(
     if (rules.length === 0) return 0
 
     const calendarFloorIso = new Date(nowMs - 24 * 3_600_000).toISOString().slice(0, 10)
+    const calendarCeilIso = `${new Date(nowMs + 7 * 86_400_000).toISOString().slice(0, 10)}T23:59:59Z`
     const dedupFloorDate = new Date(nowMs - COUNTDOWN_DEDUP_WINDOW_MS)
 
     const [calendarRows, recentHistory] = yield* Effect.all(
@@ -230,10 +241,15 @@ export function evaluateUpcomingEventCountdownAlerts(
               .where(
                 and(
                   eq(watchDomainRaw.domain, "calendar"),
-                  gte(watchDomainRaw.recordTs, calendarFloorIso)
+                  ne(watchDomainRaw.subKey, "earnings_calendar"),
+                  notLike(watchDomainRaw.subKey, "earnings_calendar:%"),
+                  ne(watchDomainRaw.source, "earnings_calendar"),
+                  sql`COALESCE(${watchDomainRaw.payloadJson}->>'kind', '') <> 'earnings'`,
+                  gte(watchDomainRaw.recordTs, calendarFloorIso),
+                  lte(watchDomainRaw.recordTs, calendarCeilIso)
                 )
               )
-              .limit(400),
+              .orderBy(asc(watchDomainRaw.recordTs)),
           "loadUpcomingCalendarDomainRaw"
         ),
         dbService.query(

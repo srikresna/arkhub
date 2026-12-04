@@ -119,7 +119,7 @@ export const MACRO_PAGE_SPECS: Readonly<Partial<Record<PageId, HeroPageSpec>>> =
   },
   macro_inflation: {
     primaryId: "FRED:T10YIE",
-    verdictId: "FRED:PCEPILFE",
+    verdictId: "FRED:T10YIE",
     titleId: "Ekspektasi Inflasi Pasar 10Y Breakeven (%)",
     titleEn: "Market 10Y Breakeven Inflation Expectations (%)",
     unit: "%",
@@ -176,7 +176,7 @@ export const MACRO_PAGE_SPECS: Readonly<Partial<Record<PageId, HeroPageSpec>>> =
   },
   liq_fiscal: {
     primaryId: "FISCAL:DEBT_TOTAL",
-    verdictId: "TREASURY_AUCTION",
+    verdictId: "FISCAL:DEBT_TOTAL",
     titleId: "Total Utang Publik AS (US Treasury Fiscal Data)",
     titleEn: "US Total Public Debt Outstanding",
     unit: "$",
@@ -203,7 +203,7 @@ export const MACRO_PAGE_SPECS: Readonly<Partial<Record<PageId, HeroPageSpec>>> =
   },
   risk_vol: {
     primaryId: "FRED:VIXCLS",
-    verdictId: "VIX_TERM",
+    verdictId: "VIX_LEVEL",
     titleId: "Indeks Volatilitas Ekuitas CBOE VIX",
     titleEn: "CBOE VIX Equity Implied Volatility",
     unit: "",

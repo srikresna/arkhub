@@ -52,7 +52,7 @@ const QUANT_GLOSSARY_MODEL_LINKS: Readonly<
     slug: "/quant/seasonality-gli-divergence/",
     labelEn: "Seasonality, GLI Cycle & Divergence",
     labelId: "Musiman, Siklus GLI & Divergensi",
-    watchPage: "quant_seasonality",
+    watchPage: "liq_global",
   },
   inst_retail_divergence: {
     slug: "/quant/seasonality-gli-divergence/",

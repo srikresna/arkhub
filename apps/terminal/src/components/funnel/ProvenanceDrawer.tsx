@@ -1,13 +1,14 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { X, GitBranch, ArrowRight, ArrowSquareOut, Info, BookOpen } from "@phosphor-icons/react"
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts"
+import { X, GitBranch, ArrowRight, ArrowSquareOut, Info, BookOpen, Copy, Check, FileCsv } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
+import { downloadTextFile, rowsToCsv } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned, formatTimestamp } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
-import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { explainRole, explainWindow, getSeriesBeginnerGuide } from "./seriesEducation"
+import { CalculationReceiptView } from "./CalculationReceiptView"
+import { ProvenanceSeriesView } from "./ProvenanceSeriesView"
 
 const SERIES_GLOSSARY_MAP: Readonly<Record<string, string>> = {
   "FRED:DGS10": "us10y_nominal",
@@ -128,6 +129,12 @@ function LayerBeginnerBox({
 export function ProvenanceDrawer() {
   const { provenance, closeProvenance, openSeriesProvenance, openGlossary, locale, timezone } = useTerminal()
   const [vintage, setVintage] = useState("realtime")
+  const [copiedPillarJson, setCopiedPillarJson] = useState(false)
+
+  const activeSeriesId = provenance?.kind === "series" ? provenance.seriesId : ""
+  useEffect(() => {
+    setVintage("realtime")
+  }, [activeSeriesId])
 
   const pillarQuery = useQuery({
     queryKey: ["watch", "lineage", "pillar", provenance?.kind === "pillar" ? provenance.block : ""],
@@ -136,18 +143,8 @@ export function ProvenanceDrawer() {
   })
 
   const seriesQuery = useQuery({
-    queryKey: [
-      "watch",
-      "series",
-      provenance?.kind === "series" ? provenance.seriesId : "",
-      vintage
-    ],
-    queryFn: () =>
-      watchApi.seriesHistory(
-        provenance?.kind === "series" ? provenance.seriesId : "",
-        360,
-        vintage
-      ),
+    queryKey: ["watch", "series", activeSeriesId, vintage],
+    queryFn: () => watchApi.seriesHistory(activeSeriesId, 360, vintage),
     enabled: provenance?.kind === "series"
   })
 
@@ -167,20 +164,48 @@ export function ProvenanceDrawer() {
   const l3Nodes = (lineageEnvelope?.nodes ?? []).filter((n) => n.level === 3 || n.kind === "observation")
   const l4Nodes = (lineageEnvelope?.nodes ?? []).filter((n) => n.level === 4 || n.kind === "fetch")
 
-  const seriesGuide =
-    provenance.kind === "series"
-      ? getSeriesBeginnerGuide(provenance.seriesId, seriesQuery.data?.meta)
-      : null
-
   const linkedGlossaryKey =
     provenance.kind === "pillar"
       ? `pillar_${provenance.block.toLowerCase()}`
-      : SERIES_GLOSSARY_MAP[provenance.seriesId] ?? null
+      : provenance.kind === "series"
+        ? SERIES_GLOSSARY_MAP[provenance.seriesId] ?? null
+        : null
 
-  const latestSeriesPoint =
-    provenance.kind === "series" && seriesQuery.data && seriesQuery.data.points.length > 0
-      ? seriesQuery.data.points[seriesQuery.data.points.length - 1]
-      : null
+  const handleCopyPillarJson = () => {
+    const payload = {
+      block: provenance.kind === "pillar" ? provenance.block : null,
+      asOf: l1Node?.ts ?? null,
+      state: l1Node?.state ?? null,
+      z: l1Node?.value ?? null,
+      formula: l1Lineage?.z_formula ?? null,
+      parts: l1Lineage?.parts_detail ?? []
+    }
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(JSON.stringify(payload, null, 2)).catch(() => {})
+    }
+    setCopiedPillarJson(true)
+    setTimeout(() => setCopiedPillarJson(false), 1600)
+  }
+
+  const handleDownloadPillarCsv = () => {
+    const parts = l1Lineage?.parts_detail ?? []
+    const csv = rowsToCsv(
+      ["block", "series_id", "role", "sign", "weight", "raw_z", "window", "n_obs", "ts"],
+      parts.map((p) => [
+        provenance.kind === "pillar" ? provenance.block : "",
+        p.series_id,
+        p.role,
+        p.sign,
+        p.weight ?? "",
+        p.z ?? "",
+        p.window ?? "",
+        p.n_obs ?? "",
+        p.ts ?? ""
+      ])
+    )
+    const blockName = provenance.kind === "pillar" ? provenance.block : "pillar"
+    downloadTextFile(`arkwatch-pillar-${blockName.toLowerCase()}-lineage.csv`, csv, "text/csv;charset=utf-8")
+  }
 
   return (
     <div
@@ -201,14 +226,22 @@ export function ProvenanceDrawer() {
             <GitBranch size={18} className="shrink-0" style={{ color: "var(--accent-phi)" }} />
             <div className="min-w-0">
               <div className="font-mono-num text-[10px] uppercase tracking-wider" style={{ color: "var(--accent-phi)" }}>
-                {isId ? "AUDIT TRANSPARANSI DATA" : "DATA PROVENANCE AUDIT"}
+                {provenance.kind === "receipt"
+                  ? isId
+                    ? "RESI PERHITUNGAN GLASS-BOX"
+                    : "GLASS-BOX CALCULATION RECEIPT"
+                  : isId
+                    ? "AUDIT TRANSPARANSI DATA"
+                    : "DATA PROVENANCE AUDIT"}
               </div>
               <h3 className="truncate text-base font-semibold">
                 {provenance.kind === "pillar"
                   ? isId
                     ? `Audit Sumber Data Pilar ${provenance.block}`
                     : `Pillar ${provenance.block} Data Lineage`
-                  : provenance.seriesId}
+                  : provenance.kind === "receipt"
+                    ? provenance.receipt.title
+                    : provenance.seriesId}
               </h3>
             </div>
           </div>
@@ -253,6 +286,14 @@ export function ProvenanceDrawer() {
           </div>
         </div>
 
+        {provenance.kind === "receipt" && (
+          <CalculationReceiptView
+            receipt={provenance.receipt}
+            isId={isId}
+            onOpenSeries={openSeriesProvenance}
+          />
+        )}
+
         {provenance.kind === "pillar" && (
           <div className="mt-4 space-y-4">
             {pillarQuery.isLoading && (
@@ -278,9 +319,37 @@ export function ProvenanceDrawer() {
                       {isId ? "Sinyal Pilar" : "Pillar Signal"}: {l1Node.state ?? "—"} · z ={" "}
                       {formatSigned(l1Node.value, 3)}
                     </span>
-                    <span className="font-mono-num text-[11px]" style={{ color: "var(--ink-muted)" }}>
-                      {isId ? "per" : "as of"} {l1Node.ts ?? "—"}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono-num text-[11px]" style={{ color: "var(--ink-muted)" }}>
+                        {isId ? "per" : "as of"} {l1Node.ts ?? "—"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCopyPillarJson}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] px-2 py-0.5 text-[10px] font-medium hover:opacity-85"
+                        style={{
+                          background: "var(--bg-subtle)",
+                          border: "1px solid var(--border-subtle)",
+                          color: "var(--ink-primary)"
+                        }}
+                      >
+                        {copiedPillarJson ? <Check size={11} style={{ color: "var(--semantic-profit)" }} /> : <Copy size={11} />}
+                        <span>{copiedPillarJson ? (isId ? "Disalin" : "Copied") : "Copy JSON"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadPillarCsv}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] px-2 py-0.5 text-[10px] font-medium hover:opacity-85"
+                        style={{
+                          background: "var(--bg-subtle)",
+                          border: "1px solid var(--border-subtle)",
+                          color: "var(--ink-primary)"
+                        }}
+                      >
+                        <FileCsv size={11} />
+                        <span>Download CSV</span>
+                      </button>
+                    </div>
                   </div>
                   {l1Lineage?.z_formula && (
                     <div
@@ -319,6 +388,7 @@ export function ProvenanceDrawer() {
                         <th className="py-1.5 pr-2">{isId ? "Seri & Artinya" : "Series & Meaning"}</th>
                         <th className="py-1.5 pr-2">{isId ? "Peran" : "Role"}</th>
                         <th className="py-1.5 pr-2">{isId ? "Tanda" : "Sign"}</th>
+                        <th className="py-1.5 pr-2">{isId ? "Bobot" : "Weight"}</th>
                         <th className="py-1.5 pr-2">Raw z</th>
                         <th className="py-1.5 pr-2">{isId ? "Jendela" : "Window"}</th>
                         <th className="py-1.5">{isId ? "Tanggal" : "Latest"}</th>
@@ -336,7 +406,7 @@ export function ProvenanceDrawer() {
                               <button
                                 type="button"
                                 onClick={() => openSeriesProvenance(part.series_id)}
-                                className="inline-flex items-center gap-1 underline hover:opacity-80"
+                                className="inline-flex cursor-pointer items-center gap-1 underline hover:opacity-80"
                                 style={{ color: "var(--accent-phi)" }}
                               >
                                 {part.series_id}
@@ -352,6 +422,9 @@ export function ProvenanceDrawer() {
                               style={{ color: part.sign > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)" }}
                             >
                               {part.sign > 0 ? "+1" : "−1"}
+                            </td>
+                            <td className="py-2 pr-2 whitespace-nowrap">
+                              {typeof part.weight === "number" ? `${(part.weight * 100).toFixed(0)}%` : "—"}
                             </td>
                             <td className="py-2 pr-2">{formatSigned(part.z, 3)}</td>
                             <td className="py-2 pr-2 whitespace-nowrap">{explainWindow(part.window, isId)}</td>
@@ -370,15 +443,6 @@ export function ProvenanceDrawer() {
                 <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
                   {isId ? `Tahap 3 · Observasi Resmi Terverifikasi (${l3Nodes.length})` : `Stage 3 · Verified Official Observations (${l3Nodes.length})`}
                 </h4>
-                <LayerBeginnerBox
-                  badge={isId ? "Tahap 3" : "Stage 3"}
-                  title={isId ? "Angka Resmi & Tanggal Rilis" : "Official Readings & Release Vintage"}
-                  text={
-                    isId
-                      ? "Angka asli persis seperti yang dipublikasikan lembaga resmi (FRED, US Treasury, BLS) sebelum diubah menjadi Z-score. Label vintage memastikan tidak ada revisi masa depan yang bocor ke perhitungan."
-                      : "Unmodified readings exactly as published by official agencies before Z-score standardization, tagged with release vintage to prevent look-ahead bias."
-                  }
-                />
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {l3Nodes.slice(0, 10).map((n, idx) => {
                     const sid = String(n.id ?? "").replace(/^obs:/, "").split("@")[0]
@@ -409,15 +473,6 @@ export function ProvenanceDrawer() {
                 <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
                   {isId ? `Tahap 4 · Riwayat Pembaruan Sumber (${l4Nodes.length})` : `Stage 4 · Source Update Verification (${l4Nodes.length})`}
                 </h4>
-                <LayerBeginnerBox
-                  badge={isId ? "Tahap 4" : "Stage 4"}
-                  title={isId ? "Verifikasi Kesegaran Sumber" : "Source Freshness Proof"}
-                  text={
-                    isId
-                      ? "Catatan waktu penarikan data resmi terakhir beserta status verifikasinya, memastikan angka yang tampil selalu mutakhir dan dapat diaudit."
-                      : "Timestamped verification of the latest official data updates, confirming that displayed readings remain current and auditable."
-                  }
-                />
                 <div className="space-y-1.5 text-[11px]">
                   {l4Nodes.slice(0, 6).map((n, idx) => {
                     const st = n.attrs?.status ?? n.state ?? "OK"
@@ -464,7 +519,7 @@ export function ProvenanceDrawer() {
                       key={s.seriesId}
                       type="button"
                       onClick={() => openSeriesProvenance(s.seriesId)}
-                      className="hairline-subtle flex items-center justify-between p-2 text-left text-xs transition-opacity hover:opacity-85"
+                      className="hairline-subtle flex cursor-pointer items-center justify-between p-2 text-left text-xs transition-opacity hover:opacity-85"
                     >
                       <div className="min-w-0">
                         <div className="font-mono-num truncate font-semibold" style={{ color: "var(--accent-phi)" }}>
@@ -506,122 +561,15 @@ export function ProvenanceDrawer() {
         )}
 
         {provenance.kind === "series" && (
-          <div className="mt-4 space-y-4">
-            {seriesGuide && (
-              <div className="space-y-2">
-                <LayerBeginnerBox
-                  badge={isId ? "ARTI DATA" : "MEANING"}
-                  title={isId ? "Apa yang dijelaskan seri ini" : "What this series explains"}
-                  text={isId ? seriesGuide.explainsId : seriesGuide.explainsEn}
-                />
-                <LayerBeginnerBox
-                  badge={isId ? "CARA BACA" : "HOW TO READ"}
-                  title={isId ? "Panduan Pemula" : "Beginner Guide"}
-                  text={isId ? seriesGuide.readId : seriesGuide.readEn}
-                />
-              </div>
-            )}
-
-            {seriesQuery.isLoading && (
-              <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Memuat histori observasi seri..." : "Loading series history..."}
-              </div>
-            )}
-            {seriesQuery.data?.meta && (
-              <div className="hairline-subtle grid grid-cols-2 gap-2.5 p-3 text-xs sm:grid-cols-5">
-                <div className="col-span-2 sm:col-span-2">
-                  <div style={{ color: "var(--ink-muted)" }}>{isId ? "Nama Seri Resmi" : "Official Series Name"}</div>
-                  <div className="font-medium break-words">{seriesQuery.data.meta.name}</div>
-                </div>
-                <div>
-                  <div style={{ color: "var(--ink-muted)" }}>{isId ? "Nilai & Tanggal Terakhir" : "Latest Value & Date"}</div>
-                  <div className="font-mono-num font-semibold" style={{ color: "var(--accent-phi)" }}>
-                    {latestSeriesPoint ? formatNumber(latestSeriesPoint.value, 4) : "—"}
-                  </div>
-                  <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
-                    {latestSeriesPoint ? latestSeriesPoint.ts : isId ? "Belum ada data" : "No observations"}
-                  </div>
-                </div>
-                <div>
-                  <div style={{ color: "var(--ink-muted)" }}>{isId ? "Sumber / Frek / Unit" : "Source / Freq / Unit"}</div>
-                  <div className="font-mono-num break-words">
-                    {seriesQuery.data.meta.primarySource}
-                  </div>
-                  <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
-                    {seriesQuery.data.meta.freq} · {seriesQuery.data.meta.unit || "—"}
-                  </div>
-                </div>
-                <div>
-                  <div style={{ color: "var(--ink-muted)" }}>Vintage</div>
-                  <select
-                    value={vintage}
-                    onChange={(e) => setVintage(e.target.value)}
-                    className="font-mono-num mt-0.5 w-full rounded-[4px] px-1.5 py-0.5 text-xs"
-                    style={{
-                      background: "var(--bg-surface)",
-                      border: "1px solid var(--border-subtle)",
-                      color: "var(--ink-primary)"
-                    }}
-                  >
-                    {(seriesQuery.data.availableVintages.length > 0
-                      ? seriesQuery.data.availableVintages
-                      : ["realtime"]
-                    ).map((v) => (
-                      <option key={v} value={v}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {seriesQuery.data && seriesQuery.data.points.length > 0 && (
-              <>
-                <div className="hairline-subtle h-56 p-2">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={[...seriesQuery.data.points]}>
-                      <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                      <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} />
-                      <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={56} domain={["auto", "auto"]} />
-                      <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                      <Line
-                        type="monotone"
-                        dataKey="value"
-                        name={seriesQuery.data.meta?.name ?? provenance.seriesId}
-                        stroke="var(--accent-phi)"
-                        strokeWidth={2}
-                        dot={false}
-                       isAnimationActive={false}/>
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr style={{ borderBottom: "1px solid var(--border-subtle)", color: "var(--ink-muted)" }}>
-                        <th className="py-1.5 pr-2">{isId ? "Tanggal" : "Date"}</th>
-                        <th className="py-1.5 pr-2">{isId ? "Nilai" : "Value"}</th>
-                        <th className="py-1.5 pr-2">{isId ? "Sumber" : "Source"}</th>
-                        <th className="py-1.5">{isId ? "Ditarik" : "Fetched"}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="font-mono-num">
-                      {[...seriesQuery.data.points].reverse().slice(0, 40).map((pt) => (
-                        <tr key={`${pt.ts}-${pt.vintageTs}`} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                          <td className="py-1.5 pr-2">{pt.ts}</td>
-                          <td className="py-1.5 pr-2 font-semibold">{formatNumber(pt.value, 4)}</td>
-                          <td className="py-1.5 pr-2">{pt.source}</td>
-                          <td className="py-1.5">{formatTimestamp(pt.fetchedAt, timezone)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-          </div>
+          <ProvenanceSeriesView
+            seriesId={provenance.seriesId}
+            isId={isId}
+            timezone={timezone}
+            vintage={vintage}
+            onChangeVintage={setVintage}
+            isLoading={seriesQuery.isLoading}
+            data={seriesQuery.data}
+          />
         )}
       </aside>
     </div>

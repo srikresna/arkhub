@@ -14,10 +14,36 @@ export class SlidingWindowRateLimiter {
   private readonly buckets = new Map<string, number[]>()
   private readonly maxRequests: number
   private readonly windowMs: number
+  private readonly pruneIntervalMs: number
+  private lastPruneAt = 0
 
-  constructor(maxRequests: number, windowMs: number) {
+  constructor(maxRequests: number, windowMs: number, pruneIntervalMs?: number) {
     this.maxRequests = maxRequests
     this.windowMs = windowMs
+    this.pruneIntervalMs =
+      typeof pruneIntervalMs === "number" && Number.isFinite(pruneIntervalMs) && pruneIntervalMs > 0
+        ? pruneIntervalMs
+        : Math.max(1_000, Math.min(windowMs, 60_000))
+  }
+
+  getBucketCount(): number {
+    return this.buckets.size
+  }
+
+  private maybePrune(now: number, cutoff: number): void {
+    const highWatermark = this.buckets.size > 5000
+    const minInterval = highWatermark
+      ? Math.min(5_000, this.pruneIntervalMs)
+      : this.pruneIntervalMs
+    if (now - this.lastPruneAt < minInterval) {
+      return
+    }
+    this.lastPruneAt = now
+    for (const [k, list] of this.buckets.entries()) {
+      if (list.length === 0 || list[list.length - 1]! <= cutoff) {
+        this.buckets.delete(k)
+      }
+    }
   }
 
   check(key: string, now = Date.now()): RateLimitResult {
@@ -29,6 +55,7 @@ export class SlidingWindowRateLimiter {
       const oldest = active[0] ?? now
       const retryAfterMs = Math.max(1000, oldest + this.windowMs - now)
       this.buckets.set(key, active)
+      this.maybePrune(now, cutoff)
       return {
         allowed: false,
         remaining: 0,
@@ -38,14 +65,7 @@ export class SlidingWindowRateLimiter {
 
     active.push(now)
     this.buckets.set(key, active)
-
-    if (this.buckets.size > 5000) {
-      for (const [k, list] of this.buckets.entries()) {
-        if (list.length === 0 || list[list.length - 1] <= cutoff) {
-          this.buckets.delete(k)
-        }
-      }
-    }
+    this.maybePrune(now, cutoff)
 
     return {
       allowed: true,

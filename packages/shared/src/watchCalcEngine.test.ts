@@ -521,6 +521,66 @@ describe("recomputeMacroPillars and recomputeAssetImpact", () => {
     assert.equal(goldGateOff.drivers[0]?.impact, 1)
     assert.equal(goldGateOff.score, 100)
   })
+
+  it("filters Saturday/Sunday bars in copper_gold_ratio and updates driver reasons when impact flips", () => {
+    const weekdayDates: string[] = []
+    const allDatesWithWeekends: string[] = []
+    const startMs = Date.UTC(2026, 0, 5)
+    for (let i = 0; i < 40; i += 1) {
+      const dt = new Date(startMs + i * 86_400_000)
+      const iso = dt.toISOString().slice(0, 10)
+      allDatesWithWeekends.push(iso)
+      const dow = dt.getUTCDay()
+      if (dow !== 0 && dow !== 6) {
+        weekdayDates.push(iso)
+      }
+    }
+    const hgPts: SeriesPoint[] = allDatesWithWeekends.map((d) => {
+      const dow = new Date(`${d}T00:00:00Z`).getUTCDay()
+      if (dow === 0 || dow === 6) return [d, 999] as const
+      const idx = weekdayDates.indexOf(d)
+      return [d, idx >= weekdayDates.length - 1 ? 4.064 : 4.0] as const
+    })
+    const xauPts: SeriesPoint[] = allDatesWithWeekends.map((d) => {
+      const dow = new Date(`${d}T00:00:00Z`).getUTCDay()
+      if (dow === 0 || dow === 6) return [d, 100] as const
+      return [d, 2500] as const
+    })
+    const asset: CanonicalAssetInput = {
+      symbol: "ES1",
+      name: "S&P 500 Futures",
+      group: "INDICES",
+      score: 10,
+      verdict: "MIXED",
+      drivers: [
+        {
+          id: "copper_gold_ratio",
+          domain: "MACRO",
+          label: "Copper / Gold Ratio",
+          reading: "1.600 (+4.5%/20d)",
+          impact: 1,
+          weight: 12,
+          reason_id: "Rasio tembaga/emas menguat tajam.",
+          reason_en: "Copper/gold ratio surging sharply."
+        }
+      ]
+    }
+    const macroCtx = recomputeMacroPillars({}, RESET_TO_DEFAULT)
+    const res = recomputeAssetImpact(
+      asset,
+      { "PRICE:HG1": hgPts, "PRICE:XAUUSD": xauPts },
+      RESET_TO_DEFAULT,
+      macroCtx
+    )
+    const cg = res.drivers[0]!
+    assert.equal(cg.recomputedFromRaw, true)
+    assert.equal(cg.reading, "1.626 (+1.6%/20d)")
+    assert.equal(cg.impact, 0)
+    assert.notEqual(cg.reasonEn, "Copper/gold ratio surging sharply.")
+    assert.notEqual(cg.reasonId, "Rasio tembaga/emas menguat tajam.")
+    assert.ok(cg.reasonEn.includes("neutral"))
+    assert.ok(cg.reasonId.includes("netral"))
+  })
 })
 
 describe("Exact Shapley R² parity and invariants", () => {

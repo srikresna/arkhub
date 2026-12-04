@@ -7,6 +7,7 @@ import {
   type WatchUserPreferencesDto
 } from "@phark/shared"
 import type { PageId, WorkspaceId } from "@/lib/navigation"
+import type { CalculationReceiptData } from "@/lib/auditReceipts"
 import {
   normalizeWatchlist,
   parseCustomFormulas,
@@ -20,6 +21,7 @@ import {
 export type ProvenanceTarget =
   | { readonly kind: "pillar"; readonly block: string }
   | { readonly kind: "series"; readonly seriesId: string }
+  | { readonly kind: "receipt"; readonly receipt: CalculationReceiptData }
   | null
 
 export interface TerminalContextValue {
@@ -77,6 +79,7 @@ export interface TerminalContextValue {
   readonly provenance: ProvenanceTarget
   readonly openPillarProvenance: (block: string) => void
   readonly openSeriesProvenance: (seriesId: string) => void
+  readonly openCalculationReceipt: (receipt: CalculationReceiptData) => void
   readonly closeProvenance: () => void
   readonly commandOpen: boolean
   readonly setCommandOpen: (open: boolean) => void

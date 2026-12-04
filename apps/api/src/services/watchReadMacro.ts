@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { asc, desc, eq, inArray, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, like, lte, ne, notLike, or, sql } from "drizzle-orm"
 import {
   DbService,
   watchDomainRaw,
@@ -170,9 +170,34 @@ const MACRO_BUNDLE_SERIES: readonly string[] = [
   "LME:CA_STOCKS"
 ]
 
+export function orderMacroCalendarUpcomingFirst<
+  T extends { readonly recordTs: string }
+>(rows: readonly T[], nowIso: string): T[] {
+  const nowMs = Date.parse(nowIso)
+  const effectiveNowMs = Number.isFinite(nowMs) ? nowMs : Date.now()
+  const upcoming: T[] = []
+  const past: T[] = []
+  for (const row of rows) {
+    const tsMs = Date.parse(row.recordTs)
+    const isUpcoming = Number.isFinite(tsMs) ? tsMs >= effectiveNowMs : row.recordTs >= nowIso.slice(0, 10)
+    if (isUpcoming) {
+      upcoming.push(row)
+    } else {
+      past.push(row)
+    }
+  }
+  upcoming.sort((a, b) => a.recordTs.localeCompare(b.recordTs))
+  past.sort((a, b) => b.recordTs.localeCompare(a.recordTs))
+  return [...upcoming, ...past]
+}
+
 function loadWatchMacroUncached() {
   return Effect.gen(function* () {
     const dbService = yield* DbService
+    const nowMs = Date.now()
+    const nowIso = new Date(nowMs).toISOString()
+    const calFloorIso = new Date(nowMs - 14 * 86_400_000).toISOString().slice(0, 10)
+    const calCeilIso = `${new Date(nowMs + 45 * 86_400_000).toISOString().slice(0, 10)}T23:59:59Z`
     const keys = [
       "regime",
       "curve",
@@ -190,7 +215,7 @@ function loadWatchMacroUncached() {
       "lineage:pillar:E",
       "lineage:pillar:F"
     ]
-    const [snaps, metaRows, somaRaw, fiscalRaw, calendarRaw, bundleRows] = yield* Effect.all(
+    const [snaps, metaRows, somaRaw, fiscalRaw, calendarRaw, earningsCalendarRaw, bundleRows] = yield* Effect.all(
       [
         dbService.query(
           (db) => db.select().from(watchSnapshots).where(inArray(watchSnapshots.key, keys)),
@@ -229,10 +254,42 @@ function loadWatchMacroUncached() {
             db
               .select()
               .from(watchDomainRaw)
-              .where(eq(watchDomainRaw.domain, "calendar"))
-              .orderBy(desc(watchDomainRaw.recordTs))
-              .limit(160),
+              .where(
+                and(
+                  eq(watchDomainRaw.domain, "calendar"),
+                  ne(watchDomainRaw.subKey, "earnings_calendar"),
+                  notLike(watchDomainRaw.subKey, "earnings_calendar:%"),
+                  ne(watchDomainRaw.source, "earnings_calendar"),
+                  sql`COALESCE(${watchDomainRaw.payloadJson}->>'kind', '') <> 'earnings'`,
+                  gte(watchDomainRaw.recordTs, calFloorIso),
+                  lte(watchDomainRaw.recordTs, calCeilIso)
+                )
+              )
+              .orderBy(asc(watchDomainRaw.recordTs))
+              .limit(240),
           "macroCalendarRaw"
+        ),
+        dbService.query(
+          (db) =>
+            db
+              .select()
+              .from(watchDomainRaw)
+              .where(
+                and(
+                  eq(watchDomainRaw.domain, "calendar"),
+                  or(
+                    eq(watchDomainRaw.subKey, "earnings_calendar"),
+                    like(watchDomainRaw.subKey, "earnings_calendar:%"),
+                    eq(watchDomainRaw.source, "earnings_calendar"),
+                    sql`COALESCE(${watchDomainRaw.payloadJson}->>'kind', '') = 'earnings'`
+                  ),
+                  gte(watchDomainRaw.recordTs, calFloorIso),
+                  lte(watchDomainRaw.recordTs, calCeilIso)
+                )
+              )
+              .orderBy(asc(watchDomainRaw.recordTs))
+              .limit(120),
+          "macroEarningsCalendarRaw"
         ),
         dbService.query(
           (db) =>
@@ -331,7 +388,8 @@ function loadWatchMacroUncached() {
       raw: {
         soma: somaRaw,
         fiscal: fiscalRaw,
-        calendar: calendarRaw
+        calendar: orderMacroCalendarUpcomingFirst(calendarRaw, nowIso),
+        earningsCalendar: earningsCalendarRaw
       },
       asOfUtc: byKey["regime"]?.asOfUtc ?? null
     }

@@ -106,7 +106,7 @@ export function RichChartCorrPane({
               data={corrPaneData.rows}
               margin={{
                 top: 4,
-                right: activeOverlays.length > 0 && !isRebasedActive && !isMobile ? 14 : 8,
+                right: activeOverlays.length > 0 && !isRebasedActive && !isMobile ? 62 : 8,
                 left: 0,
                 bottom: 0
               }}

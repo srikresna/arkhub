@@ -16,7 +16,9 @@ import {
 import { ArrowsLeftRight, ChartLineUp } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { getWatchQuantLeadLag } from "@/lib/api"
+import { buildLeadLagReceipt } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned } from "@/lib/format"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -187,6 +189,17 @@ export function QuantLeadLagInspector({
             <ArrowsLeftRight size={12} />
             <span>{isId ? "Tukar A ↔ B" : "Swap A ↔ B"}</span>
           </Button>
+          {data && <AuditMathButton receipt={buildLeadLagReceipt(data)} />}
+          {data && (
+            <AuditExportMenu
+              title={`Lead-Lag ${seriesA} vs ${seriesB}`}
+              formula="rho(k) = corr(r_A(t), r_B(t + k))"
+              csvFilename={`arkwatch-leadlag-${seriesA}-${seriesB}.csv`}
+              csvHeaders={["lag_k", "corr", "n", "p_value", "bonf_p_value", "significant"]}
+              csvRows={data.lags.map((l) => [l.k, l.corr ?? "", l.n, l.pValue ?? "", l.bonfPValue ?? "", l.significant ? "1" : "0"])}
+              seriesIds={[data.resolvedSeriesA, data.resolvedSeriesB]}
+            />
+          )}
         </div>
       </CardHeader>
 

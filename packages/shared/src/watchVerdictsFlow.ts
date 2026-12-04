@@ -25,8 +25,18 @@ export const WATCH_VERDICT_FLOW_RULES: Readonly<Record<string, TierARule>> = {
     }
     const name = inp.label ?? (inp.metricId.toUpperCase().includes("G3") ? "Likuiditas Bank Sentral G3" : "Likuiditas Bersih The Fed")
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
-    const dir = fmtDeltaClause(inp.delta, inp.unit === "usd_t" ? "usd_b" : inp.unit, inp.deltaWindowLabel, inp.lang)
-    const d = inp.delta ?? 0
+    const rawUnit = (inp.unit || "").trim().toLowerCase()
+    const isMillionsUnit = rawUnit === "usd_m" || rawUnit === "$m" || rawUnit === "musd"
+    const isMillionsScale = isMillionsUnit || Math.abs(v) > 50_000
+    const displayValue = isMillionsScale ? v / 1000 : v
+    const displayUnit = isMillionsScale ? "usd_b" : inp.unit
+    const deltaInMillions = inp.delta !== null && (isMillionsScale || Math.abs(inp.delta) > 50_000)
+    const normalizedDelta =
+      inp.delta !== null ? (deltaInMillions ? inp.delta / 1000 : inp.delta) : null
+    const deltaUnit =
+      deltaInMillions || rawUnit === "usd_t" || rawUnit === "$t" ? "usd_b" : displayUnit
+    const dir = fmtDeltaClause(normalizedDelta, deltaUnit, inp.deltaWindowLabel, inp.lang)
+    const d = normalizedDelta ?? 0
     const expanding = d > 15
     const contracting = d < -25
     const severity: VerdictSeverity = contracting ? "stress" : expanding ? "opportunity" : "calm"
@@ -43,8 +53,8 @@ export const WATCH_VERDICT_FLOW_RULES: Readonly<Record<string, TierARule>> = {
           : "Central bank liquidity flows remain flat without fresh expansion or drain impulses."
 
     const headline = isId
-      ? `${name} berada di ${fmtUnitValue(v, inp.unit, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
-      : `${name} sits at ${fmtUnitValue(v, inp.unit, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
+      ? `${name} berada di ${fmtUnitValue(displayValue, displayUnit, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
+      : `${name} sits at ${fmtUnitValue(displayValue, displayUnit, inp.lang)}${joinParens([band, dir])}. ${condImpl}`
     const watchNextId = expanding
       ? "Pantau kelanjutan ekspansi (> +$15B) atau pembalikan penyerapan akibat kenaikan saldo TGA/RRP."
       : contracting

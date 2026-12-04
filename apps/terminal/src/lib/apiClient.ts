@@ -268,6 +268,19 @@ export const watchApi = {
     if (opts.to) sp.set("to", opts.to)
     if (opts.vintage) sp.set("vintage", opts.vintage)
     return `/api/quant/v1/export?${sp.toString()}`
+  },
+  buildQuantLedgerUrl: (opts: {
+    readonly kind: "walkforward" | "events" | "divergence" | "xccy"
+    readonly format?: "csv" | "jsonl" | "json"
+    readonly symbol?: string
+    readonly eventType?: string
+  }) => {
+    const sp = new URLSearchParams()
+    sp.set("kind", opts.kind)
+    sp.set("format", opts.format ?? "csv")
+    if (opts.symbol) sp.set("symbol", opts.symbol)
+    if (opts.eventType) sp.set("eventType", opts.eventType)
+    return `/api/watch/quant/ledger?${sp.toString()}`
   }
 }
 

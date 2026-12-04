@@ -3,8 +3,10 @@ import { useQuery } from "@tanstack/react-query"
 import { ArrowRight, ArrowSquareOut, Scales } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi, type QuantDivergenceAssetEntry } from "@/lib/api"
+import { buildDivergenceReceipt } from "@/lib/auditReceipts"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -27,9 +29,11 @@ export function InstRetailDivergencePanel() {
 
   const allEntries = useMemo<readonly QuantDivergenceAssetEntry[]>(() => {
     if (!bundle) return []
-    const order = bundle.symbols.length > 0 ? bundle.symbols : Object.keys(bundle.assets)
+    const assetsMap = bundle.assets ?? {}
+    const syms = Array.isArray(bundle.symbols) ? bundle.symbols : []
+    const order = syms.length > 0 ? syms : Object.keys(assetsMap)
     return order
-      .map((sym) => bundle.assets[sym])
+      .map((sym) => assetsMap[sym])
       .filter((x): x is QuantDivergenceAssetEntry => Boolean(x))
   }, [bundle])
 
@@ -62,6 +66,12 @@ export function InstRetailDivergencePanel() {
     )
   }
 
+  const summary = bundle.summary
+  const contrarianBullish = Array.isArray(summary?.contrarianBullish) ? summary.contrarianBullish : []
+  const contrarianBearish = Array.isArray(summary?.contrarianBearish) ? summary.contrarianBearish : []
+  const alignedBullish = Array.isArray(summary?.alignedBullish) ? summary.alignedBullish : []
+  const alignedBearish = Array.isArray(summary?.alignedBearish) ? summary.alignedBearish : []
+
   const summaryPills: readonly {
     readonly id: Exclude<DivergenceFilter, "ALL">
     readonly labelId: string
@@ -74,35 +84,41 @@ export function InstRetailDivergencePanel() {
       id: "CONTRARIAN_BULLISH",
       labelId: "Contrarian Bullish",
       labelEn: "Contrarian Bullish",
-      count: bundle.summary.contrarianBullish.length,
-      symbols: bundle.summary.contrarianBullish,
+      count: contrarianBullish.length,
+      symbols: contrarianBullish,
       accent: "var(--semantic-profit)"
     },
     {
       id: "CONTRARIAN_BEARISH",
       labelId: "Contrarian Bearish",
       labelEn: "Contrarian Bearish",
-      count: bundle.summary.contrarianBearish.length,
-      symbols: bundle.summary.contrarianBearish,
+      count: contrarianBearish.length,
+      symbols: contrarianBearish,
       accent: "var(--semantic-loss)"
     },
     {
       id: "ALIGNED_BULLISH",
       labelId: "Kompak Bullish",
       labelEn: "Aligned Bullish",
-      count: bundle.summary.alignedBullish.length,
-      symbols: bundle.summary.alignedBullish,
+      count: alignedBullish.length,
+      symbols: alignedBullish,
       accent: "var(--accent-phi)"
     },
     {
       id: "ALIGNED_BEARISH",
       labelId: "Kompak Bearish",
       labelEn: "Aligned Bearish",
-      count: bundle.summary.alignedBearish.length,
-      symbols: bundle.summary.alignedBearish,
+      count: alignedBearish.length,
+      symbols: alignedBearish,
       accent: "var(--semantic-warn)"
     }
   ]
+
+  const receiptTarget =
+    (expandedSymbol ? allEntries.find((a) => a.symbol === expandedSymbol) : null) ??
+    filteredEntries[0] ??
+    allEntries[0] ??
+    null
 
   return (
     <div className="space-y-4">
@@ -129,6 +145,24 @@ export function InstRetailDivergencePanel() {
                 {isId ? "Per" : "As of"} {bundle.asOf}
               </span>
             )}
+            {receiptTarget && <AuditMathButton receipt={buildDivergenceReceipt(receiptTarget)} />}
+            <AuditExportMenu
+              title="Institutional vs Leveraged/Retail Divergence"
+              formula="Divergence = Inst_Score - Retail_Leveraged_Score"
+              csvFilename="arkwatch-inst-retail-divergence.csv"
+              csvHeaders={["as_of", "symbol", "group", "classification", "inst_score", "retail_score", "divergence_score", "retail_source"]}
+              csvRows={allEntries.map((a) => [
+                a.asOf ?? bundle.asOf ?? "",
+                a.symbol,
+                a.group,
+                a.classification,
+                a.instScore,
+                a.retailScore,
+                a.divergenceScore,
+                a.retailSource ?? ""
+              ])}
+              ledgerKind="divergence"
+            />
             <a
               href={buildWikiUrl("/quant/seasonality-gli-divergence/", locale)}
               target="_blank"
@@ -239,8 +273,8 @@ export function ContrarianDivergenceStrip({
   const bundle = workbenchQuery.data?.instRetailDivergence
   if (!bundle) return null
 
-  const bull = bundle.summary.contrarianBullish
-  const bear = bundle.summary.contrarianBearish
+  const bull = Array.isArray(bundle.summary?.contrarianBullish) ? bundle.summary.contrarianBullish : []
+  const bear = Array.isArray(bundle.summary?.contrarianBearish) ? bundle.summary.contrarianBearish : []
   if (bull.length === 0 && bear.length === 0) return null
 
   return (

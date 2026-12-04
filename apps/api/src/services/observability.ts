@@ -3,6 +3,31 @@ import { randomUUID, timingSafeEqual } from "node:crypto"
 const LATENCY_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10] as const
 const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,64}$/
 
+export const MAX_TRACKED_ROUTE_LABELS = 128
+export const UNMATCHED_ROUTE_LABEL = "/__unmatched__"
+export const OTHER_ROUTE_LABEL = "/__other__"
+const MAX_NORMAL_ROUTE_LABELS = MAX_TRACKED_ROUTE_LABELS - 2
+
+const KNOWN_API_PREFIXES = [
+  "/api/health",
+  "/api/metrics",
+  "/api/auth/",
+  "/api/profile",
+  "/api/media",
+  "/api/journal",
+  "/api/public/",
+  "/api/library",
+  "/api/plans",
+  "/api/challenges",
+  "/api/market",
+  "/api/watch",
+  "/api/internal/",
+  "/api/quant/",
+  "/api/gamification",
+  "/api/admin",
+  "/api/og"
+] as const
+
 interface HistogramEntry {
   readonly counts: number[]
   sum: number
@@ -12,6 +37,7 @@ interface HistogramEntry {
 const httpRequestsTotal = new Map<string, number>()
 const httpDurationHistograms = new Map<string, HistogramEntry>()
 const cacheEventsTotal = new Map<string, number>()
+const trackedRouteLabels = new Set<string>()
 let activeSseStreams = 0
 
 export function resolveRequestId(request: Request): string {
@@ -22,8 +48,11 @@ export function resolveRequestId(request: Request): string {
   return randomUUID()
 }
 
-export function normalizeRouteLabel(rawPath: string): string {
+export function normalizeRouteLabel(rawPath: string, status?: number): string {
   const clean = rawPath.split("?")[0] || "/"
+  if (status === 404) {
+    return UNMATCHED_ROUTE_LABEL
+  }
   if (clean.startsWith("/api/watch/series/") && clean !== "/api/watch/series/batch") {
     return "/api/watch/series/:seriesId"
   }
@@ -55,7 +84,27 @@ export function normalizeRouteLabel(rawPath: string): string {
   if (clean.startsWith("/api/auth/")) {
     return "/api/auth/*"
   }
+  const isKnown = KNOWN_API_PREFIXES.some(
+    (prefix) => clean === prefix || clean.startsWith(prefix.endsWith("/") ? prefix : `${prefix}/`)
+  )
+  if (!isKnown) {
+    return UNMATCHED_ROUTE_LABEL
+  }
   return clean.replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "/:uuid")
+}
+
+function capRouteLabel(route: string): string {
+  if (route === UNMATCHED_ROUTE_LABEL || route === OTHER_ROUTE_LABEL) {
+    return route
+  }
+  if (trackedRouteLabels.has(route)) {
+    return route
+  }
+  if (trackedRouteLabels.size < MAX_NORMAL_ROUTE_LABELS) {
+    trackedRouteLabels.add(route)
+    return route
+  }
+  return OTHER_ROUTE_LABEL
 }
 
 export function recordHttpRequest(input: {
@@ -65,8 +114,8 @@ export function recordHttpRequest(input: {
   readonly durationMs: number
 }): void {
   const method = input.method.toUpperCase()
-  const route = normalizeRouteLabel(input.path)
   const status = Number.isFinite(input.status) ? Math.floor(input.status) : 500
+  const route = capRouteLabel(normalizeRouteLabel(input.path, status))
   const reqKey = `${method}|${route}|${status}`
   httpRequestsTotal.set(reqKey, (httpRequestsTotal.get(reqKey) ?? 0) + 1)
 
@@ -205,5 +254,6 @@ export function resetObservabilityMetrics(): void {
   httpRequestsTotal.clear()
   httpDurationHistograms.clear()
   cacheEventsTotal.clear()
+  trackedRouteLabels.clear()
   activeSseStreams = 0
 }

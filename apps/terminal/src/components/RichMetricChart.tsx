@@ -144,9 +144,8 @@ export function RichMetricChart({
   )
 
   const basePrimary = visiblePoints[0]?.[1] ?? null
-  const isRebasedActive = Boolean(
-    rebased && activeOverlays.length > 0 && basePrimary !== null && Math.abs(basePrimary) > 1e-9
-  )
+  const canRebase = basePrimary !== null && Math.abs(basePrimary) > 1e-9
+  const isRebasedActive = Boolean(rebased && activeOverlays.length > 0 && canRebase)
 
   const latestPoint = cleanPoints.length > 0 ? cleanPoints[cleanPoints.length - 1] : null
   const delta5d = useMemo(() => findDelta(cleanPoints, 7), [cleanPoints])
@@ -304,8 +303,9 @@ export function RichMetricChart({
         onRemoveOverlay={removeOverlayById}
         showCorrPane={showCorrPane}
         onToggleCorrPane={() => setShowCorrPane((c) => !c)}
-        rebased={rebased}
+        canRebase={canRebase}
         onToggleRebased={() => {
+          if (!canRebase) return
           setRebased((r) => !r)
           setAutoRebasedNotice(false)
         }}

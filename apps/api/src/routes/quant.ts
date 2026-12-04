@@ -13,6 +13,7 @@ import {
   getQuantV1Series,
   getWatchQuantCorrelation,
   getWatchQuantLeadLag,
+  getWatchQuantLedger,
   getWatchQuantRevisions,
   getWatchQuantWorkbench,
   listWatchApiTokens,
@@ -23,6 +24,32 @@ import {
   resolveQuantApiAuth,
   revokeWatchApiToken
 } from "../services/watchQuant"
+
+function buildLedgerErrorResponse(
+  cause: Cause.Cause<unknown>,
+  set: { status?: number | string }
+) {
+  const failure = Cause.failureOption(cause)
+  if (failure._tag === "Some") {
+    const err = failure.value as { readonly _tag?: string; readonly message?: string }
+    if (err._tag === "UnauthorizedError") {
+      set.status = 401
+      return { error: err.message ?? "Unauthorized", code: err._tag }
+    }
+    if (err._tag === "ForbiddenError") {
+      set.status = 403
+      return { error: err.message ?? "Forbidden", code: err._tag }
+    }
+    if (err._tag === "ValidationError") {
+      set.status = 400
+      return { error: err.message ?? "Validation error", code: err._tag }
+    }
+    set.status = 500
+    return { error: err.message ?? "Internal error", code: err._tag ?? "InternalError" }
+  }
+  set.status = 500
+  return { error: "Unexpected ledger export error", code: "InternalDefect" }
+}
 
 export const quantRoutes = new Elysia()
   .group("/api/watch/quant", (app) =>
@@ -158,6 +185,42 @@ export const quantRoutes = new Elysia()
           }),
           set
         )
+      )
+      .get(
+        "/ledger",
+        async ({ request, query, set }) => {
+          const eff = Effect.gen(function* () {
+            yield* resolveAuthContext(request.headers)
+            return yield* getWatchQuantLedger({
+              kind: query.kind ?? "",
+              format: query.format ?? "csv",
+              symbol: query.symbol ?? null,
+              eventType: query.eventType ?? query.event_type ?? null
+            })
+          })
+          const exit = await appRuntime.runPromiseExit(eff)
+          if (Exit.isSuccess(exit)) {
+            const payload = exit.value
+            return new Response(payload.body, {
+              status: 200,
+              headers: {
+                "Content-Type": payload.contentType,
+                "Content-Disposition": `attachment; filename="${payload.filename}"`,
+                "Cache-Control": "no-store"
+              }
+            })
+          }
+          return buildLedgerErrorResponse(exit.cause, set)
+        },
+        {
+          query: t.Object({
+            kind: t.Optional(t.String()),
+            format: t.Optional(t.String()),
+            symbol: t.Optional(t.String()),
+            eventType: t.Optional(t.String()),
+            event_type: t.Optional(t.String())
+          })
+        }
       )
       .get("/tokens", ({ request, set }) =>
         runEffect(
@@ -362,6 +425,43 @@ export const quantRoutes = new Elysia()
             from: t.Optional(t.String()),
             to: t.Optional(t.String()),
             vintage: t.Optional(t.String())
+          })
+        }
+      )
+      .get(
+        "/ledger",
+        async ({ request, query, set }) => {
+          const eff = Effect.gen(function* () {
+            const auth = yield* resolveQuantApiAuth(request.headers)
+            yield* assertQuantApiScope(auth, "quant:export")
+            return yield* getWatchQuantLedger({
+              kind: query.kind ?? "",
+              format: query.format ?? "csv",
+              symbol: query.symbol ?? null,
+              eventType: query.eventType ?? query.event_type ?? null
+            })
+          })
+          const exit = await appRuntime.runPromiseExit(eff)
+          if (Exit.isSuccess(exit)) {
+            const payload = exit.value
+            return new Response(payload.body, {
+              status: 200,
+              headers: {
+                "Content-Type": payload.contentType,
+                "Content-Disposition": `attachment; filename="${payload.filename}"`,
+                "Cache-Control": "no-store"
+              }
+            })
+          }
+          return buildLedgerErrorResponse(exit.cause, set)
+        },
+        {
+          query: t.Object({
+            kind: t.Optional(t.String()),
+            format: t.Optional(t.String()),
+            symbol: t.Optional(t.String()),
+            eventType: t.Optional(t.String()),
+            event_type: t.Optional(t.String())
           })
         }
       )

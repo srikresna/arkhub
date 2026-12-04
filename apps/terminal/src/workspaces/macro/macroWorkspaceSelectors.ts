@@ -181,7 +181,6 @@ export function deriveCurveTables(
   const dgs10 = getSeries("FRED:DGS10")
   const dgs2 = getSeries("FRED:DGS2")
   const dgs30 = getSeries("FRED:DGS30")
-  const t10y3m = getSeries("FRED:T10Y3M")
   const nom: NominalCurveRow[] = []
   const pushNom = (sid: string, tenor: string, sourceLabel: string, pillarTag: string | null) => {
     const s = getSeries(sid)
@@ -249,7 +248,7 @@ export function deriveCurveTables(
       })
     }
   }
-  if (dgs30 && dgs10 && t10y3m) {
+  if (dgs30 && dgs10) {
     const m = buildMatchedDiffPoints(dgs30.points, dgs10.points)
     const last = m[m.length - 1]
     if (last) {

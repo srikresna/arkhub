@@ -15,8 +15,10 @@ import {
 import { CalendarCheck } from "@phosphor-icons/react"
 import { QUANT_CORE_ASSETS } from "@phark/shared"
 import type { QuantEventStudiesBundle } from "@/lib/api"
+import { buildEventStudyReceipt } from "@/lib/auditReceipts"
 import { formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -100,30 +102,31 @@ export function QuantEventStudyCard({
   const [condition, setCondition] = useState<SliceConditionKey>("ALL")
   const [eventHorizon, setEventHorizon] = useState<EventHorizonKey>("D+1")
 
-  const activeStudy = eventStudies?.studies[eventType] ?? null
+  const activeStudy = eventStudies?.studies?.[eventType] ?? null
 
   const activeSlice = useMemo(() => {
     if (!activeStudy) return null
     if (condition === "ALL") {
-      return activeStudy.byBucket[bucket] ?? null
+      return activeStudy.byBucket?.[bucket] ?? null
     }
     if (condition.startsWith("Q:")) {
       const q = condition.slice(2)
-      return activeStudy.byQuadrant[q]?.[bucket] ?? null
+      return activeStudy.byQuadrant?.[q]?.[bucket] ?? null
     }
     const jk = condition.slice(3)
-    return activeStudy.byJkShock[jk]?.[bucket] ?? null
+    return activeStudy.byJkShock?.[jk]?.[bucket] ?? null
   }, [activeStudy, bucket, condition])
 
   const eventBarData = useMemo(() => {
     if (!activeSlice) return []
     return QUANT_CORE_ASSETS.map((sym) => {
-      const h = activeSlice.assets[sym]?.[eventHorizon]
+      const h = activeSlice.assets?.[sym]?.[eventHorizon]
+      const med = typeof h?.median === "number" && Number.isFinite(h.median) ? h.median : null
       return {
         symbol: sym,
-        median: h?.median ?? null,
-        hitRate: h?.hitRate ?? null,
-        iqr: h?.iqr ?? null,
+        median: med,
+        hitRate: typeof h?.hitRate === "number" && Number.isFinite(h.hitRate) ? h.hitRate : null,
+        iqr: typeof h?.iqr === "number" && Number.isFinite(h.iqr) ? h.iqr : null,
         n: h?.n ?? 0
       }
     }).filter((r) => r.median !== null)
@@ -162,6 +165,26 @@ export function QuantEventStudyCard({
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {activeStudy && (
+            <AuditMathButton
+              receipt={buildEventStudyReceipt({
+                eventType,
+                bucket,
+                symbol: "XAUUSD",
+                study: activeStudy,
+                slice: activeSlice ?? undefined
+              })}
+            />
+          )}
+          <AuditExportMenu
+            title={`${eventType} Event-Study CAR`}
+            formula="CAR(t) = (Price(t_0 + t) / Price(t_0 - 1) - 1) * 100"
+            csvFilename={`arkwatch-event-study-${eventType.toLowerCase()}.csv`}
+            csvHeaders={["event_type", "bucket", "horizon", "symbol", "median_pct", "hit_rate_pct", "iqr_pct", "n"]}
+            csvRows={eventBarData.map((r) => [eventType, bucket, eventHorizon, r.symbol, r.median, r.hitRate, r.iqr, r.n])}
+            ledgerKind="events"
+            ledgerEventType={eventType}
+          />
           <div className="inline-flex flex-wrap rounded-[4px] border border-border bg-secondary p-0.5">
             {EVENT_TYPE_OPTIONS.map((ev) => (
               <button
@@ -332,7 +355,7 @@ export function QuantEventStudyCard({
                     </div>
                   </div>
                 </div>
-                {eventStudies.jkCumulativeFomc.length > 0 ? (
+                {Array.isArray(eventStudies.jkCumulativeFomc) && eventStudies.jkCumulativeFomc.length > 0 ? (
                   <div className="h-60 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart

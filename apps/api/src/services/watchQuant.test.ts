@@ -23,8 +23,11 @@ import {
 import { writeSeriesParquet } from "./parquetWriter"
 import {
   assertQuantApiScope,
+  buildWatchQuantLedgerFromSnapshot,
   createWatchApiToken,
   enrichCorrelationWithDiagnostics2025,
+  extractCurrentPillarVector,
+  getWatchQuantLedger,
   MAX_ACTIVE_API_TOKENS_PER_USER,
   parseQuantV1Ids,
   postWatchQuantAnalogues,
@@ -391,6 +394,38 @@ describe("EVENT_COUNTDOWN selection and 18h deduplication", () => {
     ])
     expect(alerts[0]!.channel).toBe("discord")
     expect(alerts[0]!.detail).toContain("[event:ev_cpi_20260501]")
+
+    const earningsIgnored = selectCountdownAlertsToFire({
+      calendarRows: [
+        {
+          entityKey: "AAPL",
+          recordTs: "2026-05-01T12:00:00Z",
+          subKey: "earnings_calendar",
+          payloadJson: {
+            name: "AAPL Earnings",
+            country: "US",
+            importance: "HIGH",
+            ts_utc: "2026-05-01T12:00:00Z"
+          }
+        },
+        {
+          entityKey: "MSFT",
+          recordTs: "2026-05-01T12:10:00Z",
+          subKey: "other",
+          payloadJson: {
+            kind: "earnings",
+            name: "MSFT Earnings",
+            country: "US",
+            importance: "HIGH",
+            ts_utc: "2026-05-01T12:10:00Z"
+          }
+        }
+      ],
+      rules,
+      recentHistory: [],
+      nowMs
+    })
+    expect(earningsIgnored.length).toBe(0)
   })
 })
 
@@ -523,6 +558,24 @@ describe("lead-lag aliases and diagnostics_2025 correlation enrichment", () => {
     expect(normal.goldSafeHavenParadox.status).toBe("NORMAL")
     expect(normal.goldSafeHavenParadox.paradoxActive).toBe(false)
     expect(normal.goldSafeHavenParadox.severity).toBe("NORMAL")
+
+    const pyKeyed = enrichCorrelationWithDiagnostics2025(
+      base,
+      {
+        bsadf: {
+          XAUUSD: { symbol: "XAUUSD", bsadfStat: 2.8, criticalValue95: 2.1, explosive: true }
+        },
+        goldEquityParadox: {
+          corr60dXauEs1: 0.42,
+          etfVsCotDiverging: true
+        }
+      },
+      "2026-05-03T00:00:00Z"
+    )
+    expect(pyKeyed.goldSafeHavenParadox.corrXauEs1_60d).toBe(0.42)
+    expect(pyKeyed.goldSafeHavenParadox.etfVsCotDiverging).toBe(true)
+    expect(pyKeyed.goldSafeHavenParadox.paradoxActive).toBe(true)
+    expect(pyKeyed.goldSafeHavenParadox.status).toBe("EXPLOSIVE_PARADOX")
   })
 })
 
@@ -720,5 +773,302 @@ describe("security guards, scopes, broadcast read isolation, and safe URI decodi
       const failure = Cause.failureOption(badUriExit.cause)
       expect(failure._tag === "Some" && failure.value._tag === "ValidationError").toBe(true)
     }
+  })
+})
+
+describe("extractCurrentPillarVector and postWatchQuantAnalogues live pillar extraction", () => {
+  const mockDbLayer = (handler: (label: string) => unknown) =>
+    DbService.of({
+      db: {} as never,
+      query: (_fn, label) => Effect.try(() => handler(label ?? "")) as never
+    })
+
+  test("extracts live pillar vectors from value, z, array, and nested regime.regime.pillars shapes", async () => {
+    expect(
+      extractCurrentPillarVector({
+        pillars: {
+          A: { value: 0.52 },
+          B: { value: -0.41 },
+          C: { value: 0.18 },
+          D: { value: 0.65 },
+          E: { value: -0.22 },
+          F: { value: 0.31 }
+        }
+      })
+    ).toEqual([0.52, -0.41, 0.18, 0.65, -0.22, 0.31])
+
+    expect(
+      extractCurrentPillarVector({
+        regime: {
+          pillars: {
+            A: { z: -0.3 },
+            B: { value: 0.4 },
+            C: { z: 0.5 },
+            D: { z: -0.1 },
+            E: { value: 0.2 },
+            F: { z: -0.6 }
+          }
+        }
+      })
+    ).toEqual([-0.3, 0.4, 0.5, -0.1, 0.2, -0.6])
+
+    const analogueRes = await Effect.runPromise(
+      postWatchQuantAnalogues({}).pipe(
+        Effect.provideService(
+          DbService,
+          mockDbLayer((label) => {
+            if (label === "loadQuantAnalogueSnapshots") {
+              return [
+                {
+                  key: "regime",
+                  asOfUtc: "2026-05-03T00:00:00Z",
+                  payloadJson: {
+                    pillars: {
+                      A: { value: 0.52 },
+                      B: { value: -0.25 },
+                      C: { value: 0.1 },
+                      D: { value: 0.45 },
+                      E: { value: 0.3 },
+                      F: { value: -0.15 }
+                    }
+                  }
+                },
+                {
+                  key: "quant:pit_archive",
+                  asOfUtc: "2026-05-03T00:00:00Z",
+                  payloadJson: {
+                    points: [
+                      { ts: "2024-01-10", z: [0.5, -0.2, 0.1, 0.4, 0.3, -0.1], quadrant: "GOLDILOCKS" },
+                      { ts: "2024-06-15", z: [-0.8, 0.9, -0.6, -0.5, -0.4, 0.7], quadrant: "STAGFLATION" }
+                    ]
+                  }
+                }
+              ]
+            }
+            return []
+          })
+        )
+      )
+    )
+    expect(analogueRes.targetVector).toEqual([0.52, -0.25, 0.1, 0.45, 0.3, -0.15])
+    expect(analogueRes.targetVector).not.toEqual([0, 0, 0, 0, 0, 0])
+  })
+})
+
+describe("getWatchQuantLedger CSV, JSONL, and JSON across all 4 kinds", () => {
+  const mockDbLayer = (handler: (label: string) => unknown) =>
+    DbService.of({
+      db: {} as never,
+      query: (_fn, label) => Effect.try(() => handler(label ?? "")) as never
+    })
+
+  test("formats walkforward, events, divergence, and xccy ledgers in CSV and JSONL", async () => {
+    const wfSnap = {
+      assets: {
+        XAUUSD: {
+          symbol: "XAUUSD",
+          group: "METALS",
+          windows: {
+            "252D": {
+              "20D": {
+                nObs: 252,
+                nSignals: 140,
+                effectiveIndependentBets: 12.6,
+                ic: 0.18,
+                hitRate: 0.58,
+                meanRetPct: 1.24,
+                grossSharpe: 1.15,
+                netSharpe5bp: 1.09,
+                netSharpe10bp: 1.03,
+                netSharpe25bp: 0.85,
+                lowSample: false
+              }
+            }
+          }
+        }
+      }
+    }
+    const wfCsv = buildWatchQuantLedgerFromSnapshot({
+      kind: "walkforward",
+      format: "csv",
+      payload: wfSnap,
+      asOfUtc: "2026-05-03T00:00:00Z"
+    })
+    expect(wfCsv.filename).toBe("arkwatch-ledger-walkforward.csv")
+    expect(wfCsv.rowCount).toBe(1)
+    expect(wfCsv.body.split("\r\n")[0]).toBe(
+      "symbol,group,window,horizon,n_obs,n_signals,effective_independent_bets,ic,hit_rate,mean_ret_pct,gross_sharpe,net_sharpe_5bp,net_sharpe_10bp,net_sharpe_25bp,low_sample"
+    )
+    expect(wfCsv.body).toContain("XAUUSD,METALS,252D,20D,252,140,12.6,0.18,0.58,1.24,1.15,1.09,1.03,0.85,false")
+
+    const wfDailyLedger = buildWatchQuantLedgerFromSnapshot({
+      kind: "walkforward",
+      format: "csv",
+      payload: {
+        auditLedgerRows: [
+          {
+            ts: "2026-05-01",
+            symbol: "XAUUSD",
+            emitMode: "live_emit",
+            score: 42,
+            verdict: "TAILWIND",
+            fwd5dPct: 1.35,
+            fwd20dPct: 3.1
+          }
+        ]
+      },
+      asOfUtc: "2026-05-03T00:00:00Z"
+    })
+    expect(wfDailyLedger.body.split("\r\n")[0]).toBe("ts,symbol,emit_mode,score,verdict,fwd_5d_pct,fwd_20d_pct")
+    expect(wfDailyLedger.body).toContain("2026-05-01,XAUUSD,live_emit,42,TAILWIND,1.35,3.1")
+
+    const eventsSnap = {
+      studies: {
+        CPI: {
+          recentPrints: [
+            {
+              date: "2026-04-10",
+              indicatorKey: "US_CPI_YOY",
+              actual: 2.9,
+              consensus: 2.8,
+              surpriseZ: 1.2,
+              bucket: "ABOVE_1SIGMA",
+              quadrant: "REFLATION",
+              jkGroup: "PURE_MONETARY",
+              mpPmBp: 6.5,
+              cbiPmBp: 0,
+              returns: {
+                XAUUSD: { d0: -0.8 },
+                ES1: { d0: -1.1 },
+                DXY: { d0: 0.7 },
+                BTCUSD: { d0: -2.0 }
+              }
+            }
+          ],
+          byBucket: {
+            ABOVE_1SIGMA: {
+              nEvents: 14,
+              assets: {
+                XAUUSD: { D0: { median: -0.45 } },
+                ES1: { D0: { median: -0.7 } },
+                DXY: { D0: { median: 0.4 } },
+                BTCUSD: { D0: { median: -1.2 } }
+              }
+            }
+          }
+        }
+      }
+    }
+    const evJsonl = buildWatchQuantLedgerFromSnapshot({
+      kind: "events",
+      format: "jsonl",
+      payload: eventsSnap,
+      asOfUtc: "2026-05-03T00:00:00Z",
+      eventType: "cpi"
+    })
+    expect(evJsonl.filename).toBe("arkwatch-ledger-events.jsonl")
+    const evLines = evJsonl.body.split("\n").map((l) => JSON.parse(l) as Record<string, unknown>)
+    expect(evLines.length).toBe(2)
+    expect(evLines[0]?.event_type).toBe("CPI")
+    expect(evLines[0]?.xau_d0).toBe(-0.8)
+    expect(evLines[1]?.date).toBe("BUCKET_SUMMARY")
+    expect(evLines[1]?.actual).toBe(14)
+
+    const divSnap = {
+      asOf: "2026-05-02",
+      assets: {
+        BTCUSD: {
+          symbol: "BTCUSD",
+          group: "CRYPTO",
+          classification: "CONTRARIAN_BULLISH",
+          instScore: 42.5,
+          retailScore: -31.0,
+          divergenceScore: 73.5,
+          retailSource: 'Spot ETF, "BTC"',
+          components: {
+            institutional: {
+              cotSmartMoney: { z52w: 1.4 },
+              cmeOptionsSkew: { zScore: 0.6 }
+            },
+            retail: {
+              cotLeveragedSpeculators: { z52w: -0.9 },
+              cnnFearGreed: { value: 28 },
+              spotEtfFlow: { zBlend: -1.1 },
+              okxFunding: { fundingAnnPct: 8.5, excludedStale: true }
+            }
+          }
+        }
+      }
+    }
+    const divCsv = buildWatchQuantLedgerFromSnapshot({
+      kind: "divergence",
+      format: "csv",
+      payload: divSnap,
+      asOfUtc: "2026-05-03T00:00:00Z"
+    })
+    expect(divCsv.filename).toBe("arkwatch-ledger-divergence.csv")
+    expect(divCsv.body).toContain('"Spot ETF, ""BTC"""')
+    expect(divCsv.body).toContain(",1.4,0.6,-0.9,28,-1.1,8.5,true")
+
+    const xccySnap = {
+      built_at_utc: "2026-05-03T00:00:00Z",
+      xccy_eurusd: {
+        front_contract: "6EM26",
+        imm_date: "2026-06-17",
+        basis_bps: -18.5,
+        r_us: 4.35,
+        r_eu: 2.4,
+        spot: 1.085,
+        f_actual: 1.0872,
+        f_cip: 1.0875,
+        state: "MILD_STRESS",
+        rows: [
+          {
+            contract: "6EM26",
+            imm_date: "2026-06-17",
+            tau: 0.1233,
+            r_us_pct: 4.35,
+            r_eu_pct: 2.4,
+            spot: 1.085,
+            f_actual: 1.0872,
+            f_cip: 1.0875,
+            basis_bps: -18.5
+          },
+          {
+            contract: "6EU26",
+            imm_date: "2026-09-16",
+            tau: 0.3726,
+            r_us_pct: 4.2,
+            r_eu_pct: 2.35,
+            spot: 1.085,
+            f_actual: 1.0901,
+            f_cip: 1.0912,
+            basis_bps: -28.0
+          }
+        ]
+      }
+    }
+    const xccyRes = await Effect.runPromise(
+      getWatchQuantLedger({ kind: "xccy", format: "csv" }).pipe(
+        Effect.provideService(
+          DbService,
+          mockDbLayer(() => [{ key: "macro:deep_bundles", asOfUtc: "2026-05-03T00:00:00Z", payloadJson: xccySnap }])
+        )
+      )
+    )
+    expect(xccyRes.filename).toBe("arkwatch-ledger-xccy.csv")
+    expect(xccyRes.rowCount).toBe(2)
+    expect(xccyRes.rows[0]?.contract).toBe("6EM26")
+    expect(xccyRes.rows[0]?.tau).toBe(0.1233)
+    expect(xccyRes.rows[0]?.f_actual).toBe(1.0872)
+    expect(xccyRes.rows[0]?.state).toBe("MILD_STRESS")
+    expect(xccyRes.rows[1]?.state).toBe("USD_SHORTAGE")
+
+    const badKind = await Effect.runPromiseExit(
+      getWatchQuantLedger({ kind: "invalid" }).pipe(
+        Effect.provideService(DbService, mockDbLayer(() => []))
+      )
+    )
+    expect(Exit.isFailure(badKind)).toBe(true)
   })
 })

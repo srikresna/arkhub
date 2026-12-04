@@ -26,7 +26,6 @@ import { watchRoutes } from "./routes/watch"
 import { watchInternalRoutes } from "./routes/watchInternal"
 import { quantRoutes } from "./routes/quant"
 import { ogRoutes } from "./routes/og"
-import { ensureWatchTables } from "./services/watchSchemaInit"
 import { evaluateUpcomingEventCountdownAlerts } from "./services/watchAlerts"
 import { closeWatchBus, initWatchBus } from "./services/watchBus"
 import { awaitPendingIngestAlerts } from "./services/watchIngest"
@@ -300,14 +299,13 @@ if (import.meta.main) {
     })
   )
   await appRuntime.runPromise(ensureCoreExtensionTables)
-  await appRuntime.runPromise(ensureWatchTables)
   await initWatchBus()
   app.listen(bootConfig.apiPort)
   await appRuntime.runPromise(
     Effect.logInfo(`ΦARK Elysia API running on http://localhost:${bootConfig.apiPort}`)
   )
 
-  const schedulerLockClient = createDbClient(process.env.DATABASE_URL).client
+  const schedulerLockClient = createDbClient(process.env.DATABASE_URL, { max: 2 }).client
 
   let countdownPromise: Promise<void> | null = null
   const runCountdownTick = () => {

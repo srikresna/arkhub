@@ -98,7 +98,7 @@ export function QuantMatrixWorkspace() {
 
           <QuantDiagnostics2025Section
             bsadf={bsadfData}
-            bsadfSource={corrData.goldSafeHavenParadox.bsadfSource}
+            bsadfSource={corrData.goldSafeHavenParadox?.bsadfSource}
             fxHedgeRebalancing={fxHedgeData}
           />
 

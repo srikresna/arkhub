@@ -26,6 +26,7 @@ import {
   MAX_SSE_CONNECTIONS_PER_USER,
   releaseUserSseSlot
 } from "../routes/watch"
+import { orderMacroCalendarUpcomingFirst } from "./watchReadMacro"
 import { safeDecodeSeriesId } from "./watchSql"
 import { getWatchGlossaryList, WATCH_GLOSSARY } from "@phark/shared"
 import {
@@ -283,6 +284,22 @@ describe("rich watch API helpers", () => {
     expect(getWatchSeriesBatch(["PRICE:XAUUSD"])).toBeDefined()
     expect(getWatchCatalog()).toBeDefined()
     expect(getWatchFlowDomain("finra", "NVDA", 100, { from: "2026-11-01", to: "2026-12-01" })).toBeDefined()
+
+    const orderedCal = orderMacroCalendarUpcomingFirst(
+      [
+        { recordTs: "2026-12-01T12:30:00Z", name: "Past ISM" },
+        { recordTs: "2026-12-10T18:00:00Z", name: "Upcoming FOMC" },
+        { recordTs: "2026-12-05T13:30:00Z", name: "Upcoming NFP" },
+        { recordTs: "2026-11-28T13:30:00Z", name: "Older GDP" }
+      ],
+      "2026-12-03T10:00:00Z"
+    )
+    expect(orderedCal.map((r) => r.name)).toEqual([
+      "Upcoming NFP",
+      "Upcoming FOMC",
+      "Past ISM",
+      "Older GDP"
+    ])
   })
 
   test("guards non-finite limit params, malformed URI series IDs, preferences caps, and SSE slot caps", async () => {

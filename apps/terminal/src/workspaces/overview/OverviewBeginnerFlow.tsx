@@ -138,14 +138,14 @@ export function OverviewDailyDigestSection({
                     <div className="flex min-w-0 items-center gap-1.5">
                       <Badge
                         variant={
-                          ch.severity.toUpperCase() === "HIGH"
+                          String(ch.severity ?? "").toUpperCase() === "HIGH"
                             ? "loss"
-                            : ch.severity.toUpperCase() === "MEDIUM"
+                            : String(ch.severity ?? "").toUpperCase() === "MEDIUM"
                               ? "warn"
                               : "secondary"
                         }
                       >
-                        {ch.severity}
+                        {ch.severity ?? "INFO"}
                       </Badge>
                       <span className="truncate font-semibold text-foreground">
                         {isId ? ch.title_id : ch.title_en}
@@ -276,7 +276,7 @@ export function OverviewDailyDigestSection({
         </Card>
       </div>
 
-      {digest && digest.aligned_assets.length > 0 && (
+      {Array.isArray(digest?.aligned_assets) && digest.aligned_assets.length > 0 && (
         <Card className="space-y-2 p-4 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
@@ -340,7 +340,7 @@ export function OverviewDailyDigestSection({
         </Card>
       )}
 
-      {digest && digest.divergent_assets.length > 0 && (
+      {Array.isArray(digest?.divergent_assets) && digest.divergent_assets.length > 0 && (
         <Card className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">

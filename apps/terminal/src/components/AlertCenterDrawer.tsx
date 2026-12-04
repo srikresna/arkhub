@@ -207,7 +207,17 @@ export function AlertCenterDrawer() {
   const deleteRuleMutation = useMutation({
     mutationFn: watchApi.deleteAlertRule,
     onSuccess: () => {
+      setStatusMsg(isId ? "Aturan notifikasi dihapus." : "Alert rule deleted.")
       void queryClient.invalidateQueries({ queryKey: ["watch", "alerts", "rules"] })
+    },
+    onError: (err) => {
+      setStatusMsg(
+        err instanceof Error
+          ? err.message
+          : isId
+            ? "Gagal menghapus aturan notifikasi."
+            : "Failed to delete alert rule."
+      )
     }
   })
 
@@ -218,16 +228,26 @@ export function AlertCenterDrawer() {
   const discordReady = Boolean(deliveryStatusQuery.data?.discordConfigured)
 
   const handleCreateRule = () => {
+    const isDirectionless = ruleType === "REGIME_SHIFT" || ruleType === "RISK_GATE_FLIP"
+    const trimmedThreshold = threshold.trim()
+    const parsedNum = trimmedThreshold === "" ? Number.NaN : Number(trimmedThreshold)
+    const effectiveDirection = isDirectionless ? "change" : direction
+    const effectiveThreshold = isDirectionless
+      ? null
+      : Number.isFinite(parsedNum)
+        ? parsedNum
+        : null
     const cleanName =
       ruleName.trim() ||
-      `${ruleType === "ASSET_SCORE_CROSS" ? symbol : ruleType} ${direction} ${threshold}`
-    const parsedNum = Number(threshold)
+      (isDirectionless
+        ? `${ruleType === "RISK_GATE_FLIP" ? `${symbol} ` : ""}${ruleType}`
+        : `${ruleType === "ASSET_SCORE_CROSS" ? symbol : ruleType} ${effectiveDirection}${effectiveThreshold !== null ? ` ${effectiveThreshold}` : ""}`)
     createRuleMutation.mutate({
       name: cleanName,
       ruleType,
       symbol: ruleType === "ASSET_SCORE_CROSS" || ruleType === "RISK_GATE_FLIP" ? symbol : null,
-      direction,
-      threshold: Number.isFinite(parsedNum) ? parsedNum : null,
+      direction: effectiveDirection,
+      threshold: effectiveThreshold,
       channel
     })
   }

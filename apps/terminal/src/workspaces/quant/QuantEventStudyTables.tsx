@@ -21,7 +21,7 @@ export function QuantEventStudyTables({
 }: QuantEventStudyTablesProps) {
   return (
     <>
-      {activeSlice && Object.keys(activeSlice.assets).length > 0 && (
+      {activeSlice && Object.keys(activeSlice.assets ?? {}).length > 0 && (
         <div className="overflow-x-auto rounded-[6px] border border-border">
           <table className="w-full min-w-[700px] border-collapse text-xs">
             <thead>
@@ -37,8 +37,12 @@ export function QuantEventStudyTables({
               </tr>
             </thead>
             <tbody className="font-mono-num divide-y divide-border/60">
-              {QUANT_CORE_ASSETS.filter((sym) => Boolean(activeSlice.assets[sym])).map((sym) => {
-                const row = activeSlice.assets[sym]!
+              {QUANT_CORE_ASSETS.filter((sym) => Boolean(activeSlice.assets?.[sym])).map((sym) => {
+                const row = activeSlice.assets?.[sym]
+                const d5 = row?.["D+5"]
+                const d5Med = typeof d5?.median === "number" && Number.isFinite(d5.median) ? d5.median : null
+                const d5Iqr = typeof d5?.iqr === "number" && Number.isFinite(d5.iqr) ? d5.iqr : null
+                const d5Hit = typeof d5?.hitRate === "number" && Number.isFinite(d5.hitRate) ? d5.hitRate : null
                 return (
                   <tr key={sym} className="hover:bg-secondary/35">
                     <td className="px-3 py-1.5 font-semibold text-foreground">
@@ -52,34 +56,36 @@ export function QuantEventStudyTables({
                     </td>
                     {(["D0", "D+1"] as const)
                       .map((h) => {
-                        const st = row[h]
+                        const st = row?.[h]
+                        const med = typeof st?.median === "number" && Number.isFinite(st.median) ? st.median : null
                         return (
                           <td key={`${sym}-${h}-med`} className="px-2 py-1.5 text-right" colSpan={1}>
                             <span
                               style={{
                                 color:
-                                  st.median !== null
-                                    ? st.median >= 0
+                                  med !== null
+                                    ? med >= 0
                                       ? "var(--semantic-profit)"
                                       : "var(--semantic-loss)"
                                     : "var(--ink-muted)"
                               }}
                             >
-                              {st.median !== null ? `${formatSigned(st.median, 2)}%` : "—"}
+                              {med !== null ? `${formatSigned(med, 2)}%` : "—"}
                             </span>
                           </td>
                         )
                       })
                       .flatMap((medCell, idx) => {
                         const h = idx === 0 ? "D0" : "D+1"
-                        const st = row[h]
+                        const st = row?.[h]
+                        const hit = typeof st?.hitRate === "number" && Number.isFinite(st.hitRate) ? st.hitRate : null
                         return [
                           medCell,
                           <td
                             key={`${sym}-${h}-hit`}
                             className="px-2 py-1.5 text-right text-[var(--ink-secondary)]"
                           >
-                            {st.hitRate !== null ? `${formatNumber(st.hitRate, 0)}%` : "—"}
+                            {hit !== null ? `${formatNumber(hit, 0)}%` : "—"}
                           </td>
                         ]
                       })}
@@ -87,20 +93,20 @@ export function QuantEventStudyTables({
                       className="px-2 py-1.5 text-right font-semibold"
                       style={{
                         color:
-                          row["D+5"].median !== null
-                            ? row["D+5"].median >= 0
+                          d5Med !== null
+                            ? d5Med >= 0
                               ? "var(--semantic-profit)"
                               : "var(--semantic-loss)"
                             : "var(--ink-muted)"
                       }}
                     >
-                      {row["D+5"].median !== null ? `${formatSigned(row["D+5"].median, 2)}%` : "—"}
+                      {d5Med !== null ? `${formatSigned(d5Med, 2)}%` : "—"}
                     </td>
                     <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
-                      {row["D+5"].iqr !== null ? `${formatNumber(row["D+5"].iqr, 2)}%` : "—"}
+                      {d5Iqr !== null ? `${formatNumber(d5Iqr, 2)}%` : "—"}
                     </td>
                     <td className="px-3 py-1.5 text-right text-foreground">
-                      {row["D+5"].hitRate !== null ? `${formatNumber(row["D+5"].hitRate, 0)}%` : "—"}
+                      {d5Hit !== null ? `${formatNumber(d5Hit, 0)}%` : "—"}
                     </td>
                   </tr>
                 )
@@ -137,10 +143,10 @@ export function QuantEventStudyTables({
               </thead>
               <tbody className="font-mono-num divide-y divide-border/60 text-[11px]">
                 {recentPrints.slice(0, 12).map((pr) => {
-                  const es0 = pr.returns.ES1?.d0 ?? null
-                  const xau0 = pr.returns.XAUUSD?.d0 ?? null
-                  const dxy0 = pr.returns.DXY?.d0 ?? null
-                  const btc5 = pr.returns.BTCUSD?.d5 ?? null
+                  const es0 = pr.returns?.ES1?.d0 ?? null
+                  const xau0 = pr.returns?.XAUUSD?.d0 ?? null
+                  const dxy0 = pr.returns?.DXY?.d0 ?? null
+                  const btc5 = pr.returns?.BTCUSD?.d5 ?? null
                   return (
                     <tr key={`${pr.date}-${pr.indicatorKey}`} className="hover:bg-secondary/35">
                       <td className="px-2.5 py-1.5 font-medium text-foreground">{pr.date}</td>
