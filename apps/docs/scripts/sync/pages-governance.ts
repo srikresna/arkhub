@@ -367,8 +367,8 @@ export function buildResearchQueuePage(bundle: SyncBundle, lang: Locale): string
   const header = fm({
     title: isEn ? "Open Research Queue & Empirical Study Tracker" : "Antrean Riset Terbuka & Status Uji Empiris",
     description: isEn
-      ? "Structured queue (RQ-01 through RQ-05) tracking hypotheses, empirical outcomes, activation triggers, and statistical pass criteria."
-      : "Antrean riset terstruktur (RQ-01 hingga RQ-05) yang melacak hipotesis, hasil empiris, pemicu evaluasi ulang, dan kriteria kelulusan statistik.",
+      ? "Structured queue (RQ-01 through RQ-06) tracking hypotheses, empirical outcomes, activation triggers, and statistical pass criteria."
+      : "Antrean riset terstruktur (RQ-01 hingga RQ-06) yang melacak hipotesis, hasil empiris, pemicu evaluasi ulang, dan kriteria kelulusan statistik.",
   })
 
   const rows = bundle.decisions.open_research_queue

@@ -21,6 +21,7 @@ interface HqmCreditCdsPayload {
   readonly as_of?: string | null
   readonly hqm_curve?: {
     readonly y2?: number | null
+    readonly y5?: number | null
     readonly y10?: number | null
     readonly y20?: number | null
     readonly y30?: number | null
@@ -138,9 +139,13 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
               <div className="space-y-3 text-xs">
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                   {[
-                    { label: "HQM 2Y", val: hqm.y2, sid: null },
+                    { label: "HQM 2Y", val: hqm.y2, sid: "EODHD:HQM_PAR_2Y" },
+                    {
+                      label: isFiniteNum(hqm.y5) ? "HQM 5Y" : "HQM 20Y",
+                      val: isFiniteNum(hqm.y5) ? hqm.y5 : hqm.y20,
+                      sid: isFiniteNum(hqm.y5) ? "EODHD:HQM_PAR_5Y" : null
+                    },
                     { label: "HQM 10Y", val: hqm.y10, sid: "EODHD:HQM_PAR_10Y" },
-                    { label: "HQM 20Y", val: hqm.y20, sid: null },
                     { label: "HQM 30Y", val: hqm.y30, sid: "EODHD:HQM_PAR_30Y" }
                   ].map((t) => (
                     <button

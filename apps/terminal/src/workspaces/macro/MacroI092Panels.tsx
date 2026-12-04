@@ -181,7 +181,7 @@ export function GlobalSovereignYieldsCard({ isId, deepBundles, asOfUtc }: MacroI
       ) : (
         <div className="space-y-4 text-xs">
           {spreadPills.length > 0 && (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7">
               {spreadPills.map((p) => {
                 const item = p.item!
                 return (

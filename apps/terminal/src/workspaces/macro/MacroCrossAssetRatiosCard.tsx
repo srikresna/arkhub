@@ -151,7 +151,7 @@ export function MacroCrossAssetRatiosCard({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
             {orderedRatios.map((item) => {
               const selected = activeRatio?.id === item.id
               const badge = stateBadgeMeta(item.state, isId)

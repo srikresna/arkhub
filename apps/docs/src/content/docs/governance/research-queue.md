@@ -1,6 +1,6 @@
 ---
 title: "Open Research Queue & Empirical Study Tracker"
-description: "Structured queue (RQ-01 through RQ-05) tracking hypotheses, empirical outcomes, activation triggers, and statistical pass criteria."
+description: "Structured queue (RQ-01 through RQ-06) tracking hypotheses, empirical outcomes, activation triggers, and statistical pass criteria."
 ---
 
 | ID | Priority | Status | Assets | Title |
@@ -10,7 +10,7 @@ description: "Structured queue (RQ-01 through RQ-05) tracking hypotheses, empiri
 | **RQ-03** | `HIGH` | `PASSED_IMPLEMENTED` | BTCUSD, ETHUSD | Crypto Drawdown Control (PIT Risk Layer √252 · 40% Target Vol · Pillar F + G3 Veto) |
 | **RQ-04** | `MEDIUM` | `PASSED_IMPLEMENTED` | YM1 | Dedicated Driver Architecture Review for YM1 (Dow Jones 30) |
 | **RQ-05** | `LOW` | `REJECTED_OOS_FAIL` | ES1, NQ1, XAUUSD, BTCUSD, DXY | Out-of-Sample PIT Benchmark of Experimental HMM Regime Detection |
-| **RQ-06** | `MEDIUM` | `PARTIAL_PASS_AWAITING_ABLATION` | AUDUSD, EURUSD, USDJPY, SPX, GOLD, BTC, COPPER | PIT Empirical Evaluation of 5 I-092 Expansion Signals (GBOND, 40Y HQM, HYG/IEF, Sector Rotation) |
+| **RQ-06** | `MEDIUM` | `PROMOTE_CANDIDATE_AWAITING_APPROVAL` | AUDUSD, EURUSD, USDJPY, SPX, GOLD, BTC, COPPER | PIT Empirical Study & Drop-One Ablation of I-092 Signals (HYG/IEF Total-Return → BTCUSD) |
 
 ### RQ-01: Phase 1 Recalibration + DXY & GBPUSD Sign Audit
 
@@ -82,14 +82,14 @@ description: "Structured queue (RQ-01 through RQ-05) tracking hypotheses, empiri
 
 **Full PIT Study Report:** [Read RQ-05 Study](/backtest/studies/rq05-hmm-regime/)
 
-### RQ-06: PIT Empirical Evaluation of 5 I-092 Expansion Signals (GBOND, 40Y HQM, HYG/IEF, Sector Rotation)
+### RQ-06: PIT Empirical Study & Drop-One Ablation of I-092 Signals (HYG/IEF Total-Return → BTCUSD)
 
-- **Priority**: `MEDIUM` · **Status**: `PARTIAL_PASS_AWAITING_ABLATION` · **Assets**: `AUDUSD`, `EURUSD`, `USDJPY`, `SPX`, `GOLD`, `BTC`, `COPPER`
+- **Priority**: `MEDIUM` · **Status**: `PROMOTE_CANDIDATE_AWAITING_APPROVAL` · **Assets**: `AUDUSD`, `EURUSD`, `USDJPY`, `SPX`, `GOLD`, `BTC`, `COPPER`
 
-**Hypothesis:** Evaluate causal D+1 predictive power (2005–2026, Newey-West HAC + Stationary Block Bootstrap + BH-FDR q < 0.10 across 22 hypotheses) for AUDUSD 2Y Carry, BTP–Bund 10Y, 40Y HQM IG Spread, HYG/IEF total-return ratio, and Sector Rotation before promoting any weights to IMPACT.
+**Hypothesis:** Evaluate causal D+1 predictive power (2005–2026, Newey-West HAC + Stationary Block Bootstrap + BH-FDR q < 0.10 across 22 hypotheses) for AUDUSD 2Y Carry, BTP–Bund 10Y, 40Y HQM IG Spread, HYG/IEF total-return ratio, and Sector Rotation, followed by drop-one ablation on passing candidates.
 
-**Empirical Outcome:** 2 PASS / 20 FAIL (PIT 2005–2026, n=5,514 business days): Only HYG_IEF_TR_RATIO → BTC passed all gates across both horizons (5d: N=4,105, IC +0.0480, t_HAC +4.13, p_Boot 0.0020, q_BH 0.0008; 20d: N=4,090, IC +0.0453, t_HAC +2.80, p_Boot 0.0120, q_BH 0.0555). AUDUSD_2Y_CARRY was directionally consistent (5d IC +0.0567, t_HAC +2.02, p_Boot 0.0299) but failed BH-FDR (q_BH 0.3148). BTP_BUND_10Y, HQM_40Y_IG_SPREAD, HYG_IEF_TR_RATIO→SPX, and SECTOR_ROTATION_CYC_DEF failed (q_BH >= 0.68) and remain regime/display-only monitors. Base 6-Pillar Compass model and publishers/impact/ weights remain untouched pending drop-one ablation of HYG/IEF vs BTCUSD credit_oas.
+**Empirical Outcome:** PIT STUDY + ABLATION COMPLETED (PROMOTE_CANDIDATE: ADD_HYG_IEF_W12 on BTCUSD): Across 22 PIT hypotheses (2005–2026), only HYG_IEF_TR_RATIO → BTC passed both horizons (5d t_HAC +4.13 q_BH 0.0008; 20d t_HAC +2.80 q_BH 0.0555). Follow-up drop-one ablation (2011–2026, n=3,991 days, D+1, 25 bps) confirmed low collinearity with credit_oas (r=+0.3491) and ADD_HYG_IEF_W12 beat baseline across every metric: 5d Sh +1.159→+1.311 (Δ+0.152), 20d Sh +0.721→+0.762 (Δ+0.041; +0.730 at 25 bps), MaxDD 85.12%→73.08% (−12.04 pp), Pre-2020 +0.879 & Post-2020 +0.781. Base 6-Pillar Compass model and publishers/impact/ weights remain untouched pending production governance review.
 
-**Re-Evaluation Trigger:** Drop-one ablation of HYG/IEF vs BTCUSD credit_oas prior to owner sign-off for IMPACT weight promotion.
+**Re-Evaluation Trigger:** Production governance review to activate ADD_HYG_IEF_W12 on BTCUSD in the IMPACT matrix.
 
 **Pass Criteria:** q_BH < 0.10, |t_HAC| >= 2.0, N >= 120, directional consistency, and non-negative ablation ΔSharpe vs existing credit drivers.

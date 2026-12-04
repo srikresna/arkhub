@@ -84,6 +84,9 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
     const adv = pickNum(obj, ["pct_advancing", "advancing_pct"])
     const highs = pickNum(obj, ["new_52w_highs", "highs_52w", "high_52w_count", "count_52w_high"])
     const lows = pickNum(obj, ["new_52w_lows", "lows_52w", "low_52w_count", "count_52w_low"])
+    const nearHighPct = pickNum(obj, ["near_52w_high_pct"])
+    const nearLowPct = pickNum(obj, ["near_52w_low_pct"])
+    const useNearPct = !isFiniteNum(highs) && !isFiniteNum(lows) && (isFiniteNum(nearHighPct) || isFiniteNum(nearLowPct))
     const top10 = pickNum(obj, ["top10_cap_share_pct", "top10_share_pct", "top10_weight_pct", "top_10_cap_share_pct"])
     const state = pickStr(obj, ["state", "regime"])
     return (
@@ -104,11 +107,17 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
             <div className="font-mono-num text-sm font-semibold text-foreground">{fmtPct(gt200, 1)}</div>
           </div>
           <div>
-            <div className="text-[10px] text-[var(--ink-muted)]">52W H / L</div>
+            <div className="text-[10px] text-[var(--ink-muted)]">
+              {useNearPct ? "Near 52W H/L" : "52W H / L"}
+            </div>
             <div className="font-mono-num text-sm font-semibold">
-              <span className="text-[var(--semantic-profit)]">{isFiniteNum(highs) ? highs : "—"}</span>
+              <span className="text-[var(--semantic-profit)]">
+                {useNearPct ? fmtPct(nearHighPct, 1) : isFiniteNum(highs) ? highs : "—"}
+              </span>
               <span className="mx-1 text-[var(--ink-muted)]">/</span>
-              <span className="text-[var(--semantic-loss)]">{isFiniteNum(lows) ? lows : "—"}</span>
+              <span className="text-[var(--semantic-loss)]">
+                {useNearPct ? fmtPct(nearLowPct, 1) : isFiniteNum(lows) ? lows : "—"}
+              </span>
             </div>
           </div>
           <div>

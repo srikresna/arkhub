@@ -1,6 +1,6 @@
 ---
 title: "Antrean Riset Terbuka & Status Uji Empiris"
-description: "Antrean riset terstruktur (RQ-01 hingga RQ-05) yang melacak hipotesis, hasil empiris, pemicu evaluasi ulang, dan kriteria kelulusan statistik."
+description: "Antrean riset terstruktur (RQ-01 hingga RQ-06) yang melacak hipotesis, hasil empiris, pemicu evaluasi ulang, dan kriteria kelulusan statistik."
 ---
 
 | ID | Prioritas | Status | Aset | Judul |
@@ -10,7 +10,7 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-05) yang melacak hipote
 | **RQ-03** | `HIGH` | `PASSED_IMPLEMENTED` | BTCUSD, ETHUSD | Kontrol Drawdown Kripto (Layer Risiko PIT √252 · Target Vol 40% · Veto Pilar F + G3) |
 | **RQ-04** | `MEDIUM` | `PASSED_IMPLEMENTED` | YM1 | Evaluasi Struktur Driver Khusus YM1 (Dow Jones 30) |
 | **RQ-05** | `LOW` | `REJECTED_OOS_FAIL` | ES1, NQ1, XAUUSD, BTCUSD, DXY | Uji Out-of-Sample PIT Sinyal Pembanding HMM (Markov-Switching) |
-| **RQ-06** | `MEDIUM` | `PARTIAL_PASS_AWAITING_ABLATION` | AUDUSD, EURUSD, USDJPY, SPX, GOLD, BTC, COPPER | Uji Empiris PIT 5 Sinyal Kandidat Ekspansi I-092 (GBOND, HQM 40T, HYG/IEF, Rotasi Sektor) |
+| **RQ-06** | `MEDIUM` | `PROMOTE_CANDIDATE_AWAITING_APPROVAL` | AUDUSD, EURUSD, USDJPY, SPX, GOLD, BTC, COPPER | Uji Empiris PIT & Ablasi Drop-One I-092 (HYG/IEF Total-Return → BTCUSD) |
 
 ### RQ-01: Re-kalibrasi Fase 1 + Audit Tanda DXY & GBPUSD
 
@@ -82,14 +82,14 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-05) yang melacak hipote
 
 **Laporan Studi PIT Lengkap:** [Baca Studi RQ-05](/id/backtest/studies/rq05-hmm-regime/)
 
-### RQ-06: Uji Empiris PIT 5 Sinyal Kandidat Ekspansi I-092 (GBOND, HQM 40T, HYG/IEF, Rotasi Sektor)
+### RQ-06: Uji Empiris PIT & Ablasi Drop-One I-092 (HYG/IEF Total-Return → BTCUSD)
 
-- **Prioritas**: `MEDIUM` · **Status**: `PARTIAL_PASS_AWAITING_ABLATION` · **Aset**: `AUDUSD`, `EURUSD`, `USDJPY`, `SPX`, `GOLD`, `BTC`, `COPPER`
+- **Prioritas**: `MEDIUM` · **Status**: `PROMOTE_CANDIDATE_AWAITING_APPROVAL` · **Aset**: `AUDUSD`, `EURUSD`, `USDJPY`, `SPX`, `GOLD`, `BTC`, `COPPER`
 
-**Hipotesis:** Menguji daya prediksi D+1 kausal (2005–2026, Newey-West HAC + Stationary Block Bootstrap + BH-FDR q < 0,10 atas 22 hipotesis) pada AUDUSD 2Y Carry, BTP–Bund 10Y, HQM 40Y IG Spread, rasio total-return HYG/IEF, dan Rotasi Sektor sebelum mempromosikan bobot apa pun ke IMPACT.
+**Hipotesis:** Menguji daya prediksi D+1 kausal (2005–2026, Newey-West HAC + Stationary Block Bootstrap + BH-FDR q < 0,10 atas 22 hipotesis) pada AUDUSD 2Y Carry, BTP–Bund 10Y, HQM 40Y IG Spread, rasio total-return HYG/IEF, dan Rotasi Sektor, dilanjutkan uji ablasi drop-one pada kandidat yang lolos.
 
-**Hasil Empiris:** 2 PASS / 20 FAIL (PIT 2005–2026, n=5.514 hari kerja): Hanya HYG_IEF_TR_RATIO → BTC yang lolos seluruh gerbang pada kedua horizon (5d: N=4.105, IC +0,0480, t_HAC +4,13, p_Boot 0,0020, q_BH 0,0008; 20d: N=4.090, IC +0,0453, t_HAC +2,80, p_Boot 0,0120, q_BH 0,0555). AUDUSD_2Y_CARRY searah (5d IC +0,0567, t_HAC +2,02, p_Boot 0,0299) namun gugur penalti BH-FDR (q_BH 0,3148). BTP_BUND_10Y, HQM_40Y_IG_SPREAD, HYG_IEF_TR_RATIO→SPX, dan SECTOR_ROTATION_CYC_DEF gugur (q_BH >= 0,68) dan dipertahankan sebagai monitor rezim/display-only. Bobot model Kompas 6-Pilar & publishers/impact/ tetap utuh sambil menunggu uji ablasi drop-one HYG/IEF terhadap credit_oas BTCUSD.
+**Hasil Empiris:** STUDI PIT + ABLASI SELESAI (PROMOTE_CANDIDATE: ADD_HYG_IEF_W12 pada BTCUSD): Dari 22 hipotesis PIT (2005–2026), hanya HYG_IEF_TR_RATIO → BTC lulus kedua horizon (5d t_HAC +4,13 q_BH 0,0008; 20d t_HAC +2,80 q_BH 0,0555). Uji ablasi drop-one lanjutan (2011–2026, n=3.991 hari, D+1, 25 bps) membuktikan kolinearitas rendah terhadap credit_oas (r=+0,3491) dan ADD_HYG_IEF_W12 mengungguli baseline di semua metrik: 5d Sh +1,159→+1,311 (Δ+0,152), 20d Sh +0,721→+0,762 (Δ+0,041; +0,730 pasca 25 bps), MaxDD 85,12%→73,08% (−12,04 pp), Pre-2020 +0,879 & Post-2020 +0,781. Bobot model Kompas 6-Pilar & publishers/impact/ tetap utuh sambil menunggu tinjauan tata kelola rilis produksi.
 
-**Pemicu Evaluasi:** Uji ablasi drop-one HYG/IEF terhadap credit_oas pada BTCUSD sebelum persetujuan promosi bobot IMPACT oleh owner.
+**Pemicu Evaluasi:** Tinjauan tata kelola rilis untuk mengaktifkan ADD_HYG_IEF_W12 pada BTCUSD di matriks IMPACT.
 
 **Kriteria Kelulusan:** q_BH < 0,10, |t_HAC| >= 2,0, N >= 120, konsisten arah, dan ΔSharpe ablasi >= 0 terhadap driver kredit eksisting.
