@@ -1,12 +1,12 @@
 ---
 title: "Blok G: Positioning (COT): Panduan Edukasi"
-description: "Panduan edukasi makro dari nol (07-block-g-positioning-cot) untuk memahami struktur indikator dan model ΦARK WATCH."
+description: "Panduan dasar Blok G mengenai laporan CFTC Commitments of Traders (TFF & Disaggregated), z-score crowding, dan posisi futures."
 sidebar:
   order: 8
 ---
 
 :::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
 :::
 
 > Bagian dari seri kurikulum dasar makro. Ditulis untuk pembelajar non-finance yang ingin paham menyeluruh
@@ -70,9 +70,9 @@ sah, tapi argumennya harus menjawab: kenapa "kerumunan" harus mengubah *arah* re
 | **Margin / margin call** | Uang jaminan; kalau kerugian menggerus jaminan, broker memaksa tambal atau tutup posisi paksa | Bahan bakar squeeze: pemain besar yang kena margin call terpaksa menutup posisi serentak |
 | **COT (Commitments of Traders)** | Laporan mingguan CFTC: siapa (kelompok mana) pegang berapa | Inti blok G |
 | **Legacy report** | Format COT lama: Noncommercial (spekulan) / Commercial (pengguna riil) / Nonreportable (kecil) | Kita pakai terbatas (mis. copper legacy `085691`); FMP hanya punya format ini → ditolak sebagai primer (§16) |
-| **Disaggregated (Disagg)** | Format COT yang lebih rinci untuk komoditas: Producer/Merchant/Processor/User (pengguna riil), Swap Dealers, **Managed Money**, Other Reportables. Dataset Socrata `72hh-3qpy` (194 kolom) | Format utama kita untuk metals (gold/silver/copper/platinum) |
+| **Disaggregated (Disagg)** | Format COT yang lebih rinci untuk komoditas: Producer/Merchant/Processor/User (pengguna riil), Swap Dealers, **Managed Money**, Other Reportables. Dataset Socrata `72hh-3qpy` (194 kolom) | Format utama kita untuk metals (gold/silver/copper) |
 | **TFF (Traders in Financial Futures)** | Format COT untuk instrumen finansial: Dealer/Intermediary, **Asset Manager/Institutional**, **Leveraged Funds**, Other Reportables | Format utama kita untuk FX, indeks, BTC, ETH |
-| **Managed Money (MM)** | (Di Disagg) dana yang mengelola uang klien secara aktif: praktiknya hedge fund & CTA pengguna strategi trend/momentum. "Uang cepat" di komoditas | Kelompok yang kita z-score untuk metals: merekalah "kerumunan" yang mendorong trend XAU/XAG/XCU/XPT |
+| **Managed Money (MM)** | (Di Disagg) dana yang mengelola uang klien secara aktif: praktiknya hedge fund & CTA pengguna strategi trend/momentum. "Uang cepat" di komoditas | Kelompok yang kita z-score untuk metals: merekalah "kerumunan" yang mendorong trend XAU/XAG/HG1 |
 | **Leveraged Funds (Lev)** | (Di TFF) dana yang memakai leverage tinggi: hedge fund makro/trend. Secara semangat mirip MM, tapi kategori TFF dengan definisi berbeda | Kaki "fast money" untuk FX/indeks/crypto. JANGAN digabungkan dalam satu z dengan MM: beda klasifikasi |
 | **Asset Manager/Institutional (AM)** | (Di TFF) pengelola aset riil: dana pensiun, asuransi, reksa: "real money", lambat, orientasi jangka panjang, cenderung beli saat murah | Kaki "uang riil". Divergensi AM vs Lev di euro FX = sinyal "uang cepat vs uang riil tidak sepakat" |
 | **Commercial** | Pemain yang futures-nya untuk bisnis riil (penambang hedging produksi, pabrik membeli bahan) | Konteks: mereka sisi "penenang" pasar, bukan target z kita |
@@ -84,7 +84,7 @@ sah, tapi argumennya harus menjawab: kenapa "kerumunan" harus mengubah *arah* re
 | **Preliminary vs Final** | VOI hari-H terbit *Preliminary*, diganti *Final* di H+1 | Aturan baca: selalu prefer *Final* per (tanggal, produk): jangan bandingkan Preliminary kemarin dengan Final hari ini |
 | **Release lag** | COT memotret posisi per **hari Selasa**, tapi baru dirilis **Jumat 15:30 ET** (= Sabtu 02:30 WIB saat EDT) | Data berumur 3 hari saat Anda membacanya: implikasi besar, lihat §5 |
 | **CTA** | Commodity Trading Advisor: manajer dana yang mengelola uang klien dengan strategi sistematis trend/momentum di futures | Penyusun utama "Managed Money": sinyal tren serentak mereka membuat trend metals bergerak: dan berbalik: kasar |
-| **COMEX / NYMEX** | Dua bursa kontrak dalam grup CME: COMEX (metal: gold/silver/copper) dan NYMEX (energi + platinum) | Menentukan kode kontrak COT yang benar: GC/SI/HG di COMEX, platinum justru di NYMEX (`076651`) |
+| **COMEX / NYMEX** | Dua bursa kontrak dalam grup CME: COMEX (metal: gold/silver/copper) dan NYMEX (energi) | Menentukan kode kontrak COT yang benar: GC/SI/HG di COMEX dan CL/NG di NYMEX |
 | **OTC** | Over-the-counter: transaksi langsung antar-pihak di luar bursa terorganisasi (tanpa clearing house pusat) | Pasar spot London untuk gold adalah OTC: jauh lebih besar dari futures tapi tak terlihat di COT (§7.3) |
 
 ---
@@ -119,8 +119,7 @@ sah, tapi argumennya harus menjawab: kenapa "kerumunan" harus mengubah *arah* re
 Logika pemilihan: untuk komoditas, yang paling informatif adalah melihat *Managed Money*: kerumunan
 yang menggerakkan trend metals. Untuk instrumen finansial, yang informatif adalah ketegangan antara
 *Leveraged Funds* (cepat, leverage tinggi) dan *Asset Manager* (riil, lambat): dua jenis pemain yang
-berbeda cara kerjanya. Satu pengecualian struktural: **platinum tidak tersedia di TFF** (terverifikasi;
-spec lama salah tulis legacy-only: bugfix v1.3): jadi jangan mencari TFF platinum; Disagg-lah yang ada.
+berbeda cara kerjanya.
 
 Dataset Socrata yang dipakai: Disagg = `72hh-3qpy` (194 kolom; bonus `pct_of_oi`, `change_in_*`,
 **`conc_gross_le_4_tdr_*`** = konsentrasi gross ≤4 trader terbesar: bahan flag squeeze HG/GC);
@@ -133,7 +132,6 @@ combined futures+opsi = `kh3c-gbw2` / `yw9f-hn96` untuk GC/SI.
 | XAUUSD | Gold COMEX | `088691` | Disagg MM net → z-3y | "z+1.8 crowded long: jangan chase" *(contoh nilai Agt-2026)* |
 | XAGUSD | Silver COMEX | `084691` | Disagg MM | idem |
 | XCUUSD | Copper COMEX | `085692` ⚠️ Disagg; `085691` hanya legacy | Disagg MM | z + flag conc top-4 |
-| XPTUSD | Platinum NYMEX | `076651` | Disagg MM (TFF tidak ada) | z |
 | BTC | BTC CME | `133741` | TFF | z |
 | ETH | Ether cash-settled | `146021` (micro `146022`) | TFF | z |
 | EURUSD | Euro FX | `099741` | TFF **Lev vs AM** | divergensi fast vs real money |
@@ -145,15 +143,14 @@ combined futures+opsi = `kh3c-gbw2` / `yw9f-hn96` untuk GC/SI.
 | US100 | Nasdaq 100 E-mini | `209742` (resmi "NASDAQ MINI"); consolidated `20974+` (URL-encode `%2B`); micro `209747`; full `209741` **MATI 2015: jangan pakai** | TFF | index |
 | US30 | — (tidak ada di daftar COT kita) | — | — | hanya VOI (YM terverifikasi di VOI) |
 
-Dua bekas luka bugfix v1.3 yang wajib diingat: (1) copper `085691` di Disagg mengembalikan **0 baris**:
-kode Disagg yang benar `085692`; (2) platinum **tersedia** di Disagg (dulu salah ditulis legacy-only).
+Verifikasi kode kontrak CFTC yang penting: kontrak tembaga Disaggregated yang benar menggunakan kode `085692`.
 Karena itu bootstrap pipeline (spesifikasi model §3-G) melakukan **verifikasi by-name** semua kode kontrak
 sekali saja terhadap kolom `market_and_exchange_names`, lalu hasilnya di-cache: "088691" harus
 benar-benar baris GOLD COMEX, bukan sekadar cocok angka.
 
 ### 3.4 VOI harian CME: denyut nadi antar-Jumat
 
-COT hanya mingguan. Untuk tahu apa yang terjadi *hari ini*, kita pakai **VOI harian** dari backdoor CME
+COT hanya mingguan. Untuk tahu apa yang terjadi *hari ini*, kita pakai **VOI harian** dari umpan CME publik
 (§18.1; **Tier 3 gray**: sumber tidak resmi-dokumenter, jadi wajib degradable):
 
 ```
@@ -169,7 +166,7 @@ ES/NQ/YM/6E/6B/ZQ/SR1/SR3 semuanya terverifikasi jalan. Sifat-sifat teknis yang 
   produk); jangan bandingkan angka Preliminary kemarin dengan Final hari ini.
 - Angka dikirim sebagai **string ber-koma**: harus diparse, bukan di-cast langsung.
 - XLS `V2/Download?tradeDate=` tersedia anonim (cadangan).
-- Karena ini keluarga backdoor CME: sifat gray (retensi sumber data pendek, gerbang F2 mensyaratkan
+- Karena ini keluarga umpan CME publik: sifat gray (retensi sumber data pendek, gerbang F2 mensyaratkan
   snapshot tidak bolong >3 hari kerja), dan fallback OI sudah tersedia alami dari sumber data
   **settlements** CME (§17: satu-satunya jalur lain yang mengembalikan openInterest).
 
@@ -305,7 +302,6 @@ baru muncul Senin pagi pun masih dari foto Selasa.
    historisnya sendiri; jangan dibuat satu garis.
 5. **Salah kode kontrak.** Copper Disagg = `085692` (`085691` di Disagg = 0 baris); NQ full-size
    `209741` mati sejak 2015 (pakai `209742` / `20974+`); suffix `+` wajib di-URL-encode `%2B`.
-6. **Mencari TFF platinum.** Tidak ada: platinum hanya Disagg (bugfix v1.3).
 7. **Membandingkan Preliminary vs Final VOI.** Preliminary hari-H digantikan Final H+1; selalu
    samakan versi sebelum menghitung Δ.
 8. **VOI angka string ber-koma** dipakai mentah → parsing salah (mis. "1,234" dibaca 1.234):
@@ -322,7 +318,6 @@ baru muncul Senin pagi pun masih dari foto Selasa.
 |---|---|---|
 | **XAUUSD** | GC MM z-3y + conc top-4 GC | Instrumen utama; "z+1.8 crowded long: jangan chase" *(contoh nilai Agt-2026)* adalah kalimat baku brief. Cross-check demand barat: GLD flows (blok H): crowded tapi GLD terus serap = bid struktural, berbeda cerita dengan crowded tanpa flow |
 | **XAGUSD** | SI MM z + conc top-4 | Pasar silver lebih kecil → positioning lebih mudah ekstrem & squeeze lebih kasar. Padukan LBMA vault (blok H) dan SIVL vs GCVL (blok F): crowded long + vault menipis + vol silver relatif tinggi = profil squeeze kompleks |
-| **XPTUSD** | PL Disagg MM (TFF tak ada) | Likuiditas platinum tipis → z gampang "ekstrem" secara statistik meski pergerakan dana tidak besar: baca dengan hemat, utamakan arah ΔWoW |
 | **XCUUSD** | HG `085692` Disagg MM + **conc top-4 = tell squeeze COMEX** | Gabungkan copper fisik (blok H: stocks drain + backwardation). Copper adalah kontrak squeeze klasik: konsentrasi tinggi + stok turun = kondisi yang menghasilkan gerakan vertikal |
 | **BTC / ETH** | BTC `133741` TFF, ETH `146021` TFF | COT crypto = hanya sisi institusional CME. Untuk denyut harian crypto, funding & OI Bybit (blok H) jauh lebih hidup: COT crypto dibaca sebagai lapisan institusional, bukan kerumunan perp |
 | **US100 / US500** | NQ `209742`/`20974+`, SPX `13874+` (TFF) | US30 tidak punya baris COT di setup kita: hanya VOI (YM). Kontras dengan rasio VXN/VIX (blok F) untuk preferensi 500 vs 100 |
@@ -352,7 +347,6 @@ baru muncul Senin pagi pun masih dari foto Selasa.
   bolong >3 hari kerja atau data hilang; Preliminary→Final adalah revisi normal, bukan anomali.
 - **Reklasifikasi trader oleh CFTC** sesekali terjadi → z bisa "melompat" tanpa pergerakan pasar
   sungguhan. Obatnya: baca bersama ΔWoW dan VOI; lompatan tanpa konfirmasi VOI = curiga klasifikasi.
-- **Platinum & pasar tipis**: angka ekstrem di pasar kecil lebih sering mencerminkan sedikitnya
   pemain daripada kerumunan besar.
 - **ETH `146021` vs micro `146022`** adalah kontrak berbeda: jangan diagregasi sembarangan.
 

@@ -3,6 +3,8 @@ title: "Tier 0–2 Source Hierarchy & Release Lags"
 description: "Primary official Tier-0 agencies, Tier-1 cross-validation providers, Tier-2 secondary market feeds, historical retention rules, and publication lags."
 ---
 
+ΦARK WATCH tracks **268+ live active macroeconomic, liquidity, positioning, and cross-asset series** governed by a strict Tier 0–2 source hierarchy. [Browse all 268+ live series in the ΦARK WATCH Data Catalog ↗](https://watch.srikresna.tech/?page=catalog)
+
 ## Tier-0 · Official Central Banks, Regulators & Statistical Agencies
 
 Primary ground truth for all macro prints, sovereign yield curves, central bank balance sheets, fiscal auctions, COT positioning, Reg SHO short volume, and insider filings.
@@ -14,6 +16,7 @@ Primary ground truth for all macro prints, sovereign yield curves, central bank 
 | **FRED & ALFRED (St. Louis Fed)** | DGS2/10/30, DFII5/10/20/30, CPI/PCE, CFNAI, Sahm, ICSA/CCSA, WALCL, WRESBAL, RRP, ANFCI, H.10 FX + 9 Class-A First-Print Vintages |
 | **ECB, Bank of England (IADB/GLC), BoJ/MOF Japan, BIS** | €STR, ECB 2Y DE Yield, BoE Policy & 2Y UK Gilt Curve, JGB 2Y (1974+), BoJ Policy, BIS Credit-to-GDP Gap |
 | **US Treasury FiscalData, CFTC Socrata, FINRA, SEC EDGAR, SAFE (PBoC)** | TGA Daily, Treasury Auctions (1979+), COT 13 Contracts, Reg SHO Dark-Pool Short Volume, Form 4 Insiders, Official China Gold Reserves |
+| **Office of Financial Research (OFR · US Treasury)** | Short-Term Funding Monitor: Cleared Bilateral DVP Repo Rate & Volume (OFR:REPO_DVP_RATE, OFR:REPO_DVP_VOL) |
 
 ## Tier-1 · Paid Providers (Cross-Validation, Failover & Unique Endpoints)
 
@@ -32,6 +35,8 @@ Subject to bot protection or markup drift; pipelines must degrade gracefully and
 |---|---|
 | **CME Group & QuikStrike** | Futures Settlements, VOI Totals, Per-Strike Options PCR/MaxPain, CVOL 20-Product Surface, FedWatch Cross-Check |
 | **Farside Investors, CNN Fear & Greed, Yahoo Finance, LBMA/LME** | Spot BTC/ETH ETF Flows, Retail Contrarian Sentiment, MOVE Bond Vol & EOD Price Fallback, London Vault & LME Monthly Copper Stocks |
+| **OKX Public Derivatives Feed** | BTC & ETH Perpetual Funding Rates, Open Interest, Mark-Index Basis, Order-Book Imbalance & Public Liquidations |
+| **GDELT 2.0 Global Event & Knowledge Graph** | 15-Minute Global Geopolitical Events, Mentions & Media Tone Telemetry (Degradable Narrative Context) |
 
 ## Historical Data Governance Policy
 
@@ -94,7 +99,6 @@ Subject to bot protection or markup drift; pipelines must degrade gracefully and
 | `CBOE:SKEW` | 0 days |
 | `CBOE:VIX6M` | 0 days |
 | `CBOE:VIX9D` | 0 days |
-| `EODHD:POLICY_BOE` | 0 days |
 | `FRED:DFII10` | 0 days |
 | `FRED:DGS10` | 0 days |
 | `FRED:DGS2` | 0 days |

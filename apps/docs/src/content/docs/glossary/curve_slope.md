@@ -39,4 +39,4 @@ Deep inversion (< 0%) signals restrictive policy squeezing credit; rapid un-inve
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=macro_curve)

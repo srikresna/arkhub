@@ -66,4 +66,4 @@ Dibangun murni dari variabel state persisten dan kondisional (`JK shock`, `FedWa
 Backtest PIT produksi (2015–2026, n=3.231 hari, horizon 5d) mengonfirmasi fast_daily_bias positif moderat di EURUSD (D0 +0,49, p=0,046), USDJPY (D0 +0,44 / D1 +0,18), HG1 (D0 +0,33 / D1 +0,23), XAUUSD (D0 +0,23 / D1 +0,25), BZ1 (+0,25 / +0,20), dan YM1 (+0,21 / +0,19), namun fdr_p > 0,05 lintas 14 aset: sehingga tepat berfungsi sebagai konteks bias harian, bukan sinyal eksekusi mekanis.
 :::
 
-Lihat tabel PIT 14 aset 1–5D lengkap di [Hasil Backtest PIT](/id/backtest/results/) serta halaman glosarium [`active_drivers_shapley`](/id/glossary/active_drivers_shapley/) & [`fast_daily_bias`](/id/glossary/fast_daily_bias/).
+Lihat tabel PIT 14 aset 1–5D lengkap di [Hasil Backtest PIT](/id/backtest/results/), telusuri glosarium [`active_drivers_shapley`](/id/glossary/active_drivers_shapley/) & [`fast_daily_bias`](/id/glossary/fast_daily_bias/), atau pantau telemetri live pada [Pipa Likuiditas ↗](https://watch.srikresna.tech/?page=liq_plumbing) & [Suku Bunga & Bank Sentral ↗](https://watch.srikresna.tech/?page=macro_rates).

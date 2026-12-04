@@ -1,12 +1,12 @@
 ---
 title: "Blok I: Kalender, Event & Surprise Index"
-description: "Panduan edukasi makro dari nol (09-block-i-calendar-surprise) untuk memahami struktur indikator dan model ΦARK WATCH."
+description: "Panduan dasar Blok I mengenai kalender rilis makro terjadwal, z-score kejutan ekonomi, dan Economic Surprise Index (ESI) AS."
 sidebar:
   order: 10
 ---
 
 :::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
 :::
 
 > Dokumen edukasi (1 dari 9 blok): ditulis untuk pembaca non-finance yang ingin paham sampai bisa menantang keputusan desain.
@@ -98,13 +98,13 @@ Blok I sengaja tidak menjawab pertanyaan terakhir seorang diri: kejutan adalah *
 | **Jackson Hole (JH)** | Simposium tahunan Fed di Wyoming (Agt), dengan keynote utama | Kasus nyata kenapa "jam presis" itu sulit: lihat §3.3 |
 | **Point-in-time (waktu rilis resmi)** | Setiap angka dicatat KAPAN pasar pertama tahu | Mencegah kecurangan analisis: tidak melihat masa depan |
 | **EDT/EST vs WIB** | New York selisih 11 jam saat EDT (Mar–Nov), 12 jam saat EST | Jam WIB event bergeser 1 jam tiap pergantian musim |
-| **Tier sumber (T1/T3)** | T1 = langganan berbayar (FMP/EODHD); T3 = gray/tridak resmi (TV, backdoor CME) | Menentukan seberapa besar kita percaya & rencana fallback |
+| **Tier sumber (T1/T3)** | T1 = langganan berbayar (FMP/EODHD); T3 = gray/tridak resmi (TV, umpan CME publik) | Menentukan seberapa besar kita percaya & rencana fallback |
 | **Append-only** | Data yang sudah masuk tidak pernah ditimpa; koreksi = baris baru | Riwayat kejutan tidak bisa "dibetulkan diam-diam" di kemudian hari |
 | **Upsert (khusus konsensus)** | Boleh memperbarui baris: hanya sebelum rilis | Konsensus memang hidup: analis merevisi prediksi menjelang rilis |
 | **Radar event** | Tampilan daftar event mendatang di brief | Alat perencanaan risiko Anda, bukan sinyal beli/jual |
 | **Variance event** | Event yang memperbesar rentang gerakan harga (volatilitas) | Alasan mengecilkan posisi menjelang CPI/FOMC: bukan prediksi arah |
 | **Symposium** | Baris kalender berjenis "acara multi-hari" (bukan rilis berjam) | Selalu tampil jam 00:00: abaikan; cari baris speech di dalamnya |
-| **Sumber gray (T3)** | Sumber tidak resmi/tanpa dukungan (TV, backdoor CME): selalu bisa mati | Karena itu kalender dibangun sebagai union + fallback |
+| **Sumber gray (T3)** | Sumber tidak resmi/tanpa dukungan (TV, umpan CME publik): selalu bisa mati | Karena itu kalender dibangun sebagai union + fallback |
 | **NFP** | Nonfarm Payrolls: perubahan jumlah pekerjaan non-pertanian AS (rilis BLS, Jumat pertama tiap bulan) | Bersama CPI = rilis tenaga kerja paling menggerakkan dolar & indeks |
 | **BLS** | Bureau of Labor Statistics: badan statistik ketenagakerjaan & harga AS (CPI, NFP) | Penerbit rilis 08:30 ET yang paling ditonton pasar |
 | **BEA** | Bureau of Economic Analysis: badan statistik akun nasional AS (GDP, PCE) | Penerbit PCE (metrik target Fed) |
@@ -221,7 +221,7 @@ Catatan: baris "ISM Services Sel 23:00" pada contoh brief Agt-2026 menunjukkan f
              + "Minggu ini" (radar) + "Surprise US …"
 ```
 
-Semua tersimpan di tabel `events` (field: `event_uid, ts_utc, waktu rilis resmi, country, name, normalized_name, importance, consensus, consensus_source, actual, actual_source, previous, surprise_z, is_curated`) dan `indicator_stats` (`indicator, as_of, sigma, n_obs, window, low_conf`). Rantai bisa ditelusuri: `ΦARK WATCH explore series … --trace` dari baris brief sampai raw fetch (spesifikasi model §8).
+Semua tersimpan di tabel `events` (field: `event_uid, ts_utc, waktu rilis resmi, country, name, normalized_name, importance, consensus, consensus_source, actual, actual_source, previous, surprise_z, is_curated`) dan `indicator_stats` (`indicator, as_of, sigma, n_obs, window, low_conf`). Rantai bisa ditelusuri: inspektor provenance L1→L4 di ΦARK WATCH dari baris brief sampai raw fetch (spesifikasi model §8).
 
 ### 4.2 Konsep transform, dijelaskan dari nol
 
@@ -308,7 +308,7 @@ Surprise US +8.2 → USD supportive
 
 | Instrumen | Event yang paling menggerakkan | Kanalnya | Catatan swing |
 |---|---|---|---|
-| **XAUUSD / XAGUSD / XPTUSD** | CPI, NFP, FOMC + presser, PCE, Powell speeches | Real yield (Blok B) + dolar (A) + ekspektasi Fed | Sebelum CPI/FOMC: kecilkan size atau perlebar stop; gunakan vol implisit utk sizing: contoh spec Agt-2026: "vol silver 46 vs gold 24 → sizing XAG ½ XAU" (CVOL, Blok F) |
+| **XAUUSD / XAGUSD** | CPI, NFP, FOMC + presser, PCE, Powell speeches | Real yield (Blok B) + dolar (A) + ekspektasi Fed | Sebelum CPI/FOMC: kecilkan size atau perlebar stop; gunakan vol implisit utk sizing: contoh spec Agt-2026: "vol silver 46 vs gold 24 → sizing XAG ½ XAU" (CVOL, Blok F) |
 | **XCUUSD (copper)** | Rilis AS di atas + **China PMI (Caixin/NBS)** via kalender | Dolar + demand China (Blok D non-US) | Contoh spec: "Caixin mfg 49,8 → kontraksi tipis: netral"; ISM mfg AS juga relevan (kanal industri) |
 | **BTC / ETH** | FOMC, CPI, NFP | Likuiditas (E) + risk appetite (F) | Crypto kini bereaksi ke makro AS; cek funding/OI (H) sebelum event: leverage tinggi + event = amplitudo besar |
 | **US100/500/30** | CPI, NFP, FOMC+presser, ISM, GDP | Ekspektasi rate + growth | Contoh spec: rilis kuat bisa membalik preferensi US500 vs US100 (rasio VXN/VIX, Blok F) |
@@ -332,7 +332,7 @@ Surprise US +8.2 → USD supportive
 | Skenario | Efek | Sistem melakukan |
 |---|---|---|
 | **TV mati** | Kehilangan jam presis speeches | Kalender tetap FMP ∪ EODHD + kurasi (bunyi persis aturan fallback §11.4; CME masuk union lewat §18.1: praktiknya union tetap 4 sumber) |
-| **CME backdoor mati** | Kehilangan salah satu sumber actual/consensus/jam | Union tinggal 3 sumber + kurasi; jam tetap terjamin utk event terkurasi |
+| **CME public feed mati** | Kehilangan salah satu sumber actual/consensus/jam | Union tinggal 3 sumber + kurasi; jam tetap terjamin utk event terkurasi |
 | **FMP/EODHD mati** | Konsensus lebih tipis | Sumber lain + kurasi; baris tanpa konsensus tidak menghasilkan z (tidak dikarang) |
 | Kurasi kedaluwarsa | Jam event resmi berubah | Update kuartalan; jadwal FOMC di-vendor s/d 2028-01 dan dicek tiap Januari vs federalreserve.gov |
 
@@ -365,4 +365,4 @@ Parameter blok ini adalah pilihan, bukan hukum alam: layak Anda tanyakan ulang s
 ---
 
 > **Bacaan terkait**: panduan Blok A (ke mana surprise CPI mengalir: FedWatch & yield) · panduan Blok B (kanal utama gold) · panduan Blok D (konsumen z PMI: level+surprise) · panduan Blok F (sizing di sekitar event dengan vol implisit).
-> Rantai angka bisa ditelusuri sendiri: `ΦARK WATCH explore series CAL:ESI --trace` (saat build selesai): dari baris brief sampai raw fetch log.
+> Rantai angka bisa ditelusuri sendiri: inspektor provenance L1→L4 di ΦARK WATCH (saat build selesai): dari baris brief sampai raw fetch log.

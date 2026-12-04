@@ -39,4 +39,4 @@ Lonjakan ANFCI/CMDI atau VIX/VIX3M > 1.0 (backwardation) adalah alarm RISK-OFF k
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=macro_compass)

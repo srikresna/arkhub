@@ -39,4 +39,4 @@ Policy gap (r − r*) > +0.5% signals restrictive policy cooling growth and supp
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=macro_compass)

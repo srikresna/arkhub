@@ -38,4 +38,4 @@ Tren paling sehat terjadi saat harga dan Final OI naik bersamaan; reli dengan OI
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=flow_cme)

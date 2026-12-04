@@ -1,12 +1,12 @@
 ---
 title: "00: Gambaran Besar Sistem ΦARK WATCH"
-description: "Panduan edukasi makro dari nol (00-overview) untuk memahami struktur indikator dan model ΦARK WATCH."
+description: "Pengantar kurikulum makro dari nol yang menjelaskan sembilan blok indikator, alur swing EOD, dan arsitektur ΦARK WATCH."
 sidebar:
   order: 1
 ---
 
 :::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
 :::
 
 > Dokumen edukasi untuk pemilik sistem (trader ritel, bukan latar finance). Bahasa Indonesia, istilah dijelaskan dari nol.
@@ -15,7 +15,7 @@ Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot akti
 
 ## 1. Kenapa dokumen ini ada
 
-Sistem ΦARK WATCH adalah mesin pemantau makro AS yang setiap pagi menyusun satu lembar ringkasan ("Ringkasan Makro Harian") berisi: kondisi besar pasar sekarang, apa yang berubah semalam, dan apa artinya untuk instrumen yang Anda tradingkan (XAUUSD, XAGUSD, HG1, CL1, BZ1, BTC/ETH, US100/500/30, EURUSD/GBPUSD/majors, DXY) pada timeframe swing hari-minggu.
+Sistem ΦARK WATCH adalah mesin pemantau makro AS yang setiap pagi menyusun satu lembar ringkasan ("Ringkasan Makro Harian") berisi: kondisi besar pasar sekarang, apa yang berubah semalam, dan apa artinya untuk instrumen yang Anda tradingkan (XAUUSD, XAGUSD, HG1, crosses, BTC/ETH, US100/500/30, EURUSD/GBPUSD/majors, DXY) pada timeframe swing hari-minggu.
 
 Masalahnya: sistem ini punya ratusan series dari puluhan sumber. Kalau Anda hanya membaca hasil akhirnya, sistem itu jadi kotak hitam: Anda harus percaya angka yang tidak Anda pahami asalnya. Dokumen-dokumen kurikulum dasar ada untuk memecah kotak hitam itu: setiap angka di brief bisa Anda telusuri balik sampai ke sumber mentahnya, dan Anda paham **kenapa** angka itu dihitung begitu, bukan cuma **berapa**.
 
@@ -88,7 +88,7 @@ Regime bukan prediksi arah harga besok, bukan sinyal entry/exit otomatis, dan bu
 | Istilah | Arti untuk awam | Kenapa penting |
 |---|---|---|
 | Series | Satu deret data berurutan waktu (mis. "yield 10Y harian"). Satuan terkecil data sistem. | Semua analisis dibangun dari series; registry mencatat ±ratusan series. |
-| Blok (A–I) | Kelompok series yang menjawab satu pertanyaan besar (mis. blok C = semua tentang inflasi). | Struktur mental utama sistem; brief dan antarmuka pencatatan disusun per blok. |
+| Blok (A–I) | Kelompok series yang menjawab satu pertanyaan besar (mis. blok C = semua tentang inflasi). | Struktur mental utama sistem; brief dan alat inspeksi terminal disusun per blok. |
 | Pilar | Rata-rata z-score anggota satu blok yang masuk regime score (A–F saja). | Jembatan antara "banyak angka" dan "satu skor". |
 | State | Label kata dari sebuah series/pilar: FALLING/FLAT/RISING, COOLING/STABLE/REACCEL, dsb. | Manusia membaca kata lebih baik daripada desimal; state adalah terjemahan resmi angka. |
 | z-score | "Berapa langkah dari normal": selisih nilai hari ini vs rata-rata 5 tahun, dibagi ukuran gejolak normalnya. Analogi: nilai ujian 80 baru bermakna kalau tahu rata-rata kelas 70 dan simpangan baku 5 (z = +2 = sangat di atas normal). | Bahasa umum untuk membandingkan hal yang beda satuan (bps, %, ribu orang). |
@@ -98,7 +98,7 @@ Regime bukan prediksi arah harga besok, bukan sinyal entry/exit otomatis, dan bu
 | Surprise / deviation | Selisih angka rilis vs konsensus (dugaan ekonom), dinormalisasi jadi z. | Pasar bergerak pada kejutan, bukan pada angkanya; "Surprise US +8.2 → USD supportive" (contoh Agt-2026). |
 | Primer / sekunder | Sumber utama sebuah series + cadangan resminya. | Kalau primer mati/aneh, sekunder menggantikan: dan selisih keduanya jadi alarm kualitas. |
 | Tier 0–4 | Peringkat kepercayaan sumber (lihat §7). | Menentukan siapa yang dipercaya duluan saat dua sumber bertentangan. |
-| Sumber gray / backdoor | Sumber yang diakses lewat jalur tidak-resmi (API tanpa dokumen, trik header). | Datanya sering unik dan berharga, tapi bisa berubah/mati sewaktu-waktu: wajib punya rencana cadangan. |
+| Sumber Sekunder / Degradable | Sumber yang diakses lewat jalur tidak-resmi (API tanpa dokumen, trik header). | Datanya sering unik dan berharga, tapi bisa berubah/mati sewaktu-waktu: wajib punya rencana cadangan. |
 | Raw / derived | Raw = angka apa adanya dari sumber. Derived = hasil hitungan kita (z, state, skor). | Aturan emas: derived selalu bisa dihitung ulang dari raw. Tidak ada angka "hilang sumbernya". |
 | Append-only | Tabel raw tidak pernah diedit; koreksi = baris baru. | Revisi data resmi (sering terjadi!) tercatat, bukan menimpa sejarah. |
 | Vintage | "Edisi" sebuah nilai: angka yang diketahui pada tanggal tertentu, termasuk sebelum direvisi. | Mencegah kecurangan backtest: sistem 2026 tidak boleh "tahu" angka revisi tahun 2023 lebih awal dari waktunya. |
@@ -246,8 +246,8 @@ Ini kosakata "dapur" tempat angka mentah dimasak. Spesifikasi teknis lengkap ada
 | 0 | Institusi resmi | FRED, CFTC, Treasury, NY Fed, Cleveland Fed, Atlanta Fed, ECB, CBOE, SAFE, LBMA-CDN, Philly Fed, NBER | Penyusun angka resmi; gratis; paling lambat berubah |
 | 1 | Langganan berbayar | EODHD, FMP | Andal, punya data unik (mis. CMDI, HGUSD copper), tapi terikat kuota/plan |
 | 2 | Market-data gratis | Yahoo, TwelveData | Praktis untuk harga historis panjang; tanpa jaminan resmi |
-| 3 | Gray / backdoor | Backdoor CME settlements, view QuikStrike, kalender TradingView, Farside, stealth CNN | Data sering unik (mis. vol silver/copper/platinum dari CVOL); tapi jalurnya tidak resmi: bisa mati/berubah kapan saja |
-| 4 | Sintetis / computed | XAGGBP = XAGUSD ÷ GBPUSD; xccy basis dari 3 settlement; net liquidity; MOVE proxy | Bukan "diambil" tapi "dihitung"; benar selama rumus + input benar |
+| 3 | Sekunder / Degradable | umpan CME publik settlements, view QuikStrike, kalender TradingView, Farside, CNN Fear & Greed | Data sering unik (mis. vol silver/copper dari CVOL); tapi jalurnya tidak resmi: bisa mati/berubah kapan saja |
+| 4 | Sintetis / computed | XAGGBP = XAGUSD ÷ GBPUSD; xccy basis dari 3 settlement; net liquidity | Bukan "diambil" tapi "dihitung"; benar selama rumus + input benar |
 
 ### 7.2 Kenapa hirarki dan aturan primer/sekunder ada
 
@@ -257,7 +257,7 @@ Tiga alasan ekonomi:
 2. **Kerapuhan berbeda-beda.** Sumber gray wajib punya cadangan karena bisa mati mendadak. Aturan spesifikasi model §0.1: primer+sekunder wajib untuk (a) semua sumber gray, (b) setiap series yang jadi baris headline brief. Lembaga resmi boleh single-source asal freshness check aktif (§0.2): data lewat jadwal rilisnya tanpa update ditandai basi, bukan dipakai diam-diam.
 3. **Tanpa fallback diam-diam (no silent fallback).** Kalau primer dan sekunder saling bertentangan melebihi toleransi, KEDUANYA dikarantina + baris peringatan muncul di brief. Ini desain yang mahal (Anda kehilangan angka hari itu) tapi jujur: angka salah-tapi-tampil lebih berbahaya daripada angka kosong-ditandai.
 
-Contoh nyata pentingnya tier: vol implied metal non-gold (silver 45.9, copper 26.8, platinum 38.9: contoh Agt-2026) hanya ada di sumber tier-3 (CVOL, tanpa historis). Konsekuensinya dijaga dengan pengumpul data append-only dan peringatan eksplisit: bukan disembunyikan. Contoh kebalikan: yield Treasury diambil dari FRED (tier 0) dengan kurva par Treasury resmi sebagai pembanding identitas harian.
+Contoh nyata pentingnya tier: vol implied metal non-gold (silver 45.9, copper 26.8: contoh Agt-2026) hanya ada di sumber tier-3 (CVOL, tanpa historis). Konsekuensinya dijaga dengan pengumpul data append-only dan peringatan eksplisit: bukan disembunyikan. Contoh kebalikan: yield Treasury diambil dari FRED (tier 0) dengan kurva par Treasury resmi sebagai pembanding identitas harian.
 
 ---
 
@@ -268,7 +268,7 @@ Contoh nyata pentingnya tier: vol implied metal non-gold (silver 45.9, copper 26
 | 06:00 | FRED harian + cross-check FMP/EODHD | Data bursa AS (yang ditutup pagi WIB) sudah final; cross-val dilakukan sebelum brief terbit |
 | 06:30 | Kalender union-4 (FMP ∪ EODHD ∪ TV ∪ CME) + merge tabel kurasi + surprise + flows crypto-native | Kalender & flows crypto tersedia 24 jam; cukup sekali sebelum sesi |
 | 07:00 | Generate & kirim **Ringkasan Makro Harian** | Sampai sebelum pembukaan sesi Eropa/AS yang relevan bagi swing Anda |
-| Harian (gray) | FedWatch-DIY snapshot, GLD/funding/OI/stablecoin, backdoor CME (settlements, CVOL, VOI) | Sumber gray ber-retensi pendek (settlements CME hanya 5 hari kerja) → HARUS diambil tiap hari, gap >3 hari = hilang permanen; CVOL diambil pagi WIB karena fixing terbit ≤21:00 ET hari sebelumnya |
+| Harian (gray) | FedWatch-DIY snapshot, GLD/funding/OI/stablecoin, umpan CME publik (settlements, CVOL, VOI) | Sumber gray ber-retensi pendek (settlements CME hanya 5 hari kerja) → HARUS diambil tiap hari, gap >3 hari = hilang permanen; CVOL diambil pagi WIB karena fixing terbit ≤21:00 ET hari sebelumnya |
 | Sabtu 03:00 | COT pull + brief positioning akhir pekan | CFTC merilis Jumat 15:30 ET = Sabtu 02:30 WIB saat EDT (03:30 saat EST) |
 | Event-driven | H.4.1 dirilis → refetch WALCL/WRESBAL; event GDPNow → refetch GDPNOW | Angka komponen likuiditas & nowcast baru masalah setelah dokumen sumbernya terbit |
 
@@ -284,7 +284,7 @@ Dua konsekuensi yang perlu Anda ingat:
 | Sabtu pagi | Brief positioning akhir pekan (khusus COT) | Jadwal rilis CFTC |
 | Mingguan | Job ALFRED vintage: refetch series yang suka direvisi (ICSA, CPIAUCSL, PAYEMS, GDPNOW, M2SL, WALCL) → revisi di-append sebagai baris vintage | Mekanisme §18.2 spesifikasi model |
 | Bulanan | Data PBoC emas (SAFE XLSX); LBMA silver vault bulanan | Jadwal penerbit masing-masing |
-| Kuartalan | WGC central-bank gold (insert manual via antarmuka pencatatan dengan review); re-kalibrasi: re-run verify-sources + golden anchor segar | WGC bot-gated; tangga kalibrasi spesifikasi model §6.2 |
+| Kuartalan | WGC central-bank gold (insert manual via alat inspeksi terminal dengan review); re-kalibrasi: re-run verify-sources + golden anchor segar | WGC bot-gated; tangga kalibrasi spesifikasi model §6.2 |
 | Tiap Januari | Cek jadwal FOMC vendored vs situs federalreserve.gov (tervendoring s/d 2028-01) | Aturan operasional §17 spesifikasi model |
 
 ---
@@ -331,7 +331,6 @@ Peta cepat "blok mana yang paling menggerakkan apa": detail penuh di dokumen blo
 |---|---|---|
 | XAUUSD (gold) | **B** (driver #1 real yield), A (dolar), E (term premium/fiskal), G+H (crowding & CB/GLD) | Contoh: "DFII10 2.34% FALLING → tailwind"; divergence flag bila CB buying aktif |
 | XAGUSD (silver) | B, A, + **F** (CVOL SIVL 45.9 vs GCVL ~24 → sizing ½ XAU), H (LBMA vault) | Squeeze watch = positioning + stok vault |
-| XPTUSD (platinum) | B, A, F (POVL 38.9), G | Data lebih tipis; vol sendiri baru diakumulasi |
 | HG1 (copper) | **D non-US** (China PMI/USDCNY), H (stok COMEX + curve), G (konsentrasi top-4) | "Caixin 49.8 → netral"; spot EODHD basi → pakai futures HG |
 | BTC / ETH | **E** (net liquidity), H (ETF flows, funding, OI, stablecoin), F | "likuiditas ↑ + flow ↑, funding sehat" = kombinasi favorit; funding ekstrem = alarm leverage |
 | US100/500/30 | D (growth), F (VIX/VXN curve, HY, NFCI), A | Rasio VXN/VIX persentil 80 → rotasi US500 > US100 |
@@ -347,7 +346,7 @@ Peta cepat "blok mana yang paling menggerakkan apa": detail penuh di dokumen blo
 
 | Kalau sumber ini mati | Sistem melakukan | Efek ke brief |
 |---|---|---|
-| Backdoor CME (FedWatch) | Turun ke Atlanta Fed MPT | Baris ekspektasi diganti "probabilitas range 3M" (semantik beda: dilabeli) |
+| umpan CME publik (FedWatch) | Turun ke Atlanta Fed MPT | Baris ekspektasi diganti "probabilitas range 3M" (semantik beda: dilabeli) |
 | Fear & Greed (stealth) | Baris sentiment dihilangkan | CBOE put/call tetap tampil |
 | Farside (ETF flows) | Mirror BitMEX/CoinGlass, atau "flow: N/A" | Baris flow hilang/berganti sumber |
 | TradingView | Kalender tetap FMP ∪ EODHD + kurasi | Jam presis speeches bisa berkurang sumbernya |
@@ -367,6 +366,6 @@ Prinsip umum: degradasi SELALU tertulis di brief. Tidak ada "diam-diam pakai dat
 
 ### 11.3 Jaminan yang memang ada (supaya proporsional)
 
-Sebagai penyeimbang: setiap angka lewat gerbang F0 (golden anchors: nilai harapan terkunci, mis. DGS10 = 4.67 pada 2026-08-27; ICSA = 203.000; TGA = 950.804 juta USD; GCVL = 23.9999), sanity range, depth-check, dan cross-val berkarantina; identitas harian dijalankan sebelum brief (mis. yield riil ≈ nominal − breakeven); deteksi revisi via vintage; alarm anti-drift struktur respons. Detail di spesifikasi model §5–§6: dan itulah alasan Anda boleh menantang angka apa pun lewat `ΦARK WATCH explore... --trace`.
+Sebagai penyeimbang: setiap angka lewat gerbang verifikasi kualitas (golden anchors: nilai harapan terkunci, mis. DGS10 = 4.67 pada 2026-08-27; ICSA = 203.000; TGA = 950.804 juta USD; GCVL = 23.9999), sanity range, depth-check, dan cross-val berkarantina; identitas harian dijalankan sebelum brief (mis. yield riil ≈ nominal − breakeven); deteksi revisi via vintage; alarm anti-drift struktur respons. Detail di spesifikasi model §5–§6: dan itulah alasan Anda boleh menantang angka apa pun lewat inspektor provenance L1→L4 di ΦARK WATCH.
 
 ---

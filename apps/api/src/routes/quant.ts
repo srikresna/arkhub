@@ -4,7 +4,9 @@ import { ValidationError } from "@phark/shared"
 import { resolveAuthContext } from "../middleware/session"
 import { appRuntime, runEffect } from "../runtime"
 import { parseIsoDateParam } from "../services/watchRead"
+import { safeDecodeSeriesId } from "../services/watchSql"
 import {
+  assertQuantApiScope,
   createWatchApiToken,
   getQuantV1Export,
   getQuantV1Pit,
@@ -43,7 +45,7 @@ export const quantRoutes = new Elysia()
           ),
         {
           body: t.Object({
-            vector: t.Optional(t.Array(t.Number())),
+            vector: t.Optional(t.Array(t.Number(), { minItems: 6, maxItems: 6 })),
             topK: t.Optional(t.Number()),
             minGapDays: t.Optional(t.Number()),
             metric: t.Optional(t.String()),
@@ -142,7 +144,8 @@ export const quantRoutes = new Elysia()
         runEffect(
           Effect.gen(function* () {
             yield* resolveAuthContext(request.headers)
-            return yield* getWatchQuantRevisions(decodeURIComponent(params.seriesId))
+            const decodedId = yield* safeDecodeSeriesId(params.seriesId)
+            return yield* getWatchQuantRevisions(decodedId)
           }),
           set
         )
@@ -202,7 +205,8 @@ export const quantRoutes = new Elysia()
         ({ request, query, set }) =>
           runEffect(
             Effect.gen(function* () {
-              yield* resolveQuantApiAuth(request.headers)
+              const auth = yield* resolveQuantApiAuth(request.headers)
+              yield* assertQuantApiScope(auth, "quant:read")
               const ids = parseQuantV1Ids(query.ids)
               const from = query.from ? parseIsoDateParam(query.from) : null
               if (query.from && !from) {
@@ -250,7 +254,8 @@ export const quantRoutes = new Elysia()
         ({ request, query, set }) =>
           runEffect(
             Effect.gen(function* () {
-              yield* resolveQuantApiAuth(request.headers)
+              const auth = yield* resolveQuantApiAuth(request.headers)
+              yield* assertQuantApiScope(auth, "quant:read")
               const asOf = parseIsoDateParam(query.as_of)
               if (!asOf) {
                 return yield* Effect.fail(
@@ -273,7 +278,8 @@ export const quantRoutes = new Elysia()
         "/export",
         async ({ request, query, set }) => {
           const eff = Effect.gen(function* () {
-            yield* resolveQuantApiAuth(request.headers)
+            const auth = yield* resolveQuantApiAuth(request.headers)
+            yield* assertQuantApiScope(auth, "quant:export")
             const ids = parseQuantV1Ids(query.ids)
             const from = query.from ? parseIsoDateParam(query.from) : null
             if (query.from && !from) {
@@ -333,6 +339,10 @@ export const quantRoutes = new Elysia()
             const err = failure.value
             if (err._tag === "UnauthorizedError") {
               set.status = 401
+              return { error: err.message, code: err._tag }
+            }
+            if (err._tag === "ForbiddenError") {
+              set.status = 403
               return { error: err.message, code: err._tag }
             }
             if (err._tag === "ValidationError") {

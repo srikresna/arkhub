@@ -3,6 +3,8 @@ title: "Hierarki Sumber Tier 0–2 & Jeda Publikasi"
 description: "Sumber resmi primer Tier-0, penyedia validasi silang Tier-1, sumber sekunder Tier-2, kebijakan penyimpanan historis, dan jeda publikasi."
 ---
 
+ΦARK WATCH memantau **268+ seri makroekonomi, likuiditas, positioning, dan lintas aset aktif** yang diatur dalam hierarki sumber resmi Tier 0–2 secara ketat. [Telusuri seluruh 268+ seri live pada Katalog Data ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)
+
 ## Tier-0 · Resmi Bank Sentral, Regulator & Lembaga Statistik
 
 Sumber kebenaran primer untuk seluruh angka makro, kurva obligasi, neraca bank sentral, lelang fiskal, positioning COT, short volume Reg SHO, dan transaksi insider.
@@ -14,6 +16,7 @@ Sumber kebenaran primer untuk seluruh angka makro, kurva obligasi, neraca bank s
 | **FRED & ALFRED (St. Louis Fed)** | DGS2/10/30, DFII5/10/20/30, CPI/PCE, CFNAI, Sahm, ICSA/CCSA, WALCL, WRESBAL, RRP, ANFCI, H.10 FX + 9 Class-A First-Print Vintages |
 | **ECB, Bank of England (IADB/GLC), BoJ/MOF Japan, BIS** | €STR, ECB 2Y DE Yield, BoE Policy & 2Y UK Gilt Curve, JGB 2Y (1974+), BoJ Policy, BIS Credit-to-GDP Gap |
 | **US Treasury FiscalData, CFTC Socrata, FINRA, SEC EDGAR, SAFE (PBoC)** | TGA Daily, Treasury Auctions (1979+), COT 13 Contracts, Reg SHO Dark-Pool Short Volume, Form 4 Insiders, Official China Gold Reserves |
+| **Office of Financial Research (OFR · US Treasury)** | Short-Term Funding Monitor: Cleared Bilateral DVP Repo Rate & Volume (OFR:REPO_DVP_RATE, OFR:REPO_DVP_VOL) |
 
 ## Tier-1 · Provider Berbayar (Cross-Validation, Failover & sumber data Unik)
 
@@ -32,6 +35,8 @@ Dapat berhenti sementara akibat proteksi bot atau perubahan markup; seluruh pipe
 |---|---|
 | **CME Group & QuikStrike** | Futures Settlements, VOI Totals, Per-Strike Options PCR/MaxPain, CVOL 20-Product Surface, FedWatch Cross-Check |
 | **Farside Investors, CNN Fear & Greed, Yahoo Finance, LBMA/LME** | Spot BTC/ETH ETF Flows, Retail Contrarian Sentiment, MOVE Bond Vol & EOD Price Fallback, London Vault & LME Monthly Copper Stocks |
+| **OKX Public Derivatives Feed** | BTC & ETH Perpetual Funding Rates, Open Interest, Mark-Index Basis, Order-Book Imbalance & Public Liquidations |
+| **GDELT 2.0 Global Event & Knowledge Graph** | 15-Minute Global Geopolitical Events, Mentions & Media Tone Telemetry (Degradable Narrative Context) |
 
 ## Kebijakan Tata Kelola Data Historis
 
@@ -94,7 +99,6 @@ Dapat berhenti sementara akibat proteksi bot atau perubahan markup; seluruh pipe
 | `CBOE:SKEW` | 0 hari |
 | `CBOE:VIX6M` | 0 hari |
 | `CBOE:VIX9D` | 0 hari |
-| `EODHD:POLICY_BOE` | 0 hari |
 | `FRED:DFII10` | 0 hari |
 | `FRED:DGS10` | 0 hari |
 | `FRED:DGS2` | 0 hari |

@@ -16,7 +16,7 @@ USD-normalized aggregate balance sheet of major central banks (Fed, ECB, and Ban
 ## Formula & Specification
 
 $$
-Global\_Liq_USD(\$1) = WALCL/1000 + (ECBASSETSW \times  DEXUSEU)/1000 + (JPNASSETS \times  100 / DEXJPUS)/1000
+Global\_Liq_USD(\$B) = WALCL/1000 + (ECBASSETSW \times  DEXUSEU)/1000 + (JPNASSETS \times  100 / DEXJPUS)/1000
 $$
 
 ## Analytical Foundation
@@ -39,4 +39,4 @@ Positive 13-week impulses (> +$150B) fuel BTC, ETH, gold, and global equities; c
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=liq_global)

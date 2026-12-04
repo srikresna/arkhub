@@ -90,8 +90,8 @@ export default defineConfig({
       pagefind: true,
       sidebar: [
         {
-          label: "1. Start Here",
-          translations: { id: "1. Mulai Dari Sini" },
+          label: "1. Start Here (Beginner)",
+          translations: { id: "1. Mulai Dari Sini (Pemula)" },
           items: [
             {
               slug: "start-here/glass-box",
@@ -107,8 +107,8 @@ export default defineConfig({
           ],
         },
         {
-          label: "2. Active Models & Formulas",
-          translations: { id: "2. Model & Formula Aktif" },
+          label: "2. Swing Models & Active Formulas",
+          translations: { id: "2. Model Swing & Formula Aktif" },
           items: [
             {
               slug: "models/master-compass",
@@ -160,14 +160,50 @@ export default defineConfig({
           ],
         },
         {
-          label: "4. Complete Glossary",
-          translations: { id: "4. Glosarium Lengkap" },
+          label: "4. Institutional Quant Workbench",
+          translations: { id: "4. Workbench Kuantitatif Institusional" },
+          items: [
+            {
+              slug: "quant/analogues-pit",
+              label: "Historical Regime Archive & Analogues",
+              translations: { id: "Arsip Rezim Historis & Analog" },
+            },
+            {
+              slug: "quant/cross-asset-systemic",
+              label: "Cross-Asset Correlation & Systemic Risk",
+              translations: { id: "Korelasi Lintas Aset & Risiko Sistemik" },
+            },
+            {
+              slug: "quant/diagnostics-2025",
+              label: "Structural Diagnostics (BSADF & BIS-105)",
+              translations: { id: "Diagnostik Struktural (BSADF & BIS-105)" },
+            },
+            {
+              slug: "quant/seasonality-gli-divergence",
+              label: "Seasonality, GLI Cycle & Divergence",
+              translations: { id: "Musiman, Siklus GLI & Divergensi" },
+            },
+            {
+              slug: "quant/events-audit-stress",
+              label: "Event-Study CAR, Walk-Forward & Stress Lab",
+              translations: { id: "Studi Peristiwa, Audit & Stress Lab" },
+            },
+            {
+              slug: "quant/formula-api-alerts",
+              label: "Formula Lab, Revisions, Export & Alerts",
+              translations: { id: "Lab Formula, Revisi, Ekspor & Notifikasi" },
+            },
+          ],
+        },
+        {
+          label: "5. Complete Glossary",
+          translations: { id: "5. Glosarium Lengkap" },
           collapsed: true,
           items: [{ autogenerate: { directory: "glossary" } }],
         },
         {
-          label: "5. Governance & Data Catalog",
-          translations: { id: "5. Tata Kelola & Katalog Data" },
+          label: "6. Governance & Data Catalog",
+          translations: { id: "6. Tata Kelola & Katalog Data" },
           items: [
             {
               slug: "governance/decisions",
@@ -192,7 +228,7 @@ export default defineConfig({
             {
               label: "ΦARK WATCH Terminal ↗",
               translations: { id: "Terminal ΦARK WATCH ↗" },
-              link: "https://watch.srikresna.tech",
+              link: "https://watch.srikresna.tech/?page=overview",
               attrs: { target: "_blank", rel: "noopener noreferrer" },
             },
           ],

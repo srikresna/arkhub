@@ -13,9 +13,9 @@ $$
 
 | Zona Skor | Label | Interpretasi |
 |---|---|---|
-| `score > +0.30` | **RISK-ON** | Latar makro akomodatif yang menopang eksposur aset risiko siklikal |
-| `−0.30 ≤ score ≤ +0.30` | **NEUTRAL / TRANSITION** | Pilar saling berlawanan atau zona transisi; hindari ekstrapolasi arah dari skor agregat saja |
-| `score < −0.30` | **RISK-OFF** | Kebijakan restriktif, kontraksi likuiditas, atau stres kredit meningkat |
+| `score ≥ +0.30` | **RISK-ON** | Latar makro akomodatif yang menopang eksposur aset risiko siklikal |
+| `−0.30 < score < +0.30` | **NEUTRAL / TRANSITION** | Pilar saling berlawanan atau zona transisi; hindari ekstrapolasi arah dari skor agregat saja |
+| `score ≤ −0.30` | **RISK-OFF** | Kebijakan restriktif, kontraksi likuiditas, atau stres kredit meningkat |
 
 :::caution[Batas Empiris: Jangan Terapkan Linear ke XAUUSD]
 TEMUAN PENTING: Kompas Utama (RISK-ON/OFF) TIDAK searah untuk XAUUSD (20d Sharpe −0,08, Win Rate 48,5%, hac_p 0,58) karena Emas reli baik saat perlambatan pertumbuhan (Pilar D negatif, IC −0,080) maupun saat pelonggaran likuiditas. Gunakan skor spesifik IMPACT XAUUSD + Kuadran DEFLATION + EBP.
@@ -142,4 +142,4 @@ flowchart TD
   Y --> Q4
 ```
 
-Lihat statistik return historis 1973–2026 tiap kuadran pada halaman [Hasil Backtest PIT](/id/backtest/results/).
+Lihat statistik return historis 1973–2026 tiap kuadran pada halaman [Hasil Backtest PIT](/id/backtest/results/) atau pantau bacaan pilar live pada [Kompas Rezim & Dalio di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=macro_compass).

@@ -39,4 +39,4 @@ Call Walls act as natural hedging resistance and Put Walls as support cushions; 
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=flow_cme)

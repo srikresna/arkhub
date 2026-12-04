@@ -1,16 +1,16 @@
 ---
 title: "Block F: Stress, Volatility & Sentiment (Explained from Zero)"
-description: "Zero-to-one macro education guide (06-block-f-stress-vol-sentiment) explaining indicator structure and ΦARK WATCH models."
+description: "Block F foundations guide covering high-yield credit spreads, ANFCI, CMDI, VIX term structure, live MOVE bond volatility, and sentiment."
 sidebar:
   order: 7
 ---
 
 :::note[Curriculum Note]
-This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
 :::
 
-> Part of the macro foundations curriculum educational series. Intended for retail swing traders (days–weeks) in XAU/XAG/XPT/XCU, BTC/ETH, US100/500/30, EURUSD & majors, and DXY.
-> Technical references: [methodology specification](../methodology specification) §6 (Block F), §0 (principles), §11 (composite signal), §19.4 (CVOL); [methodology specification](../methodology specification) §3 (Block F transforms), §8 (upstream-to-downstream exploration).
+> Part of the macro foundations curriculum educational series. Intended for retail swing traders (days–weeks) in `XAU`/`XAG`/`HG1`, BTC/ETH, US100/500/30, EURUSD & majors, and DXY.
+> Technical references: [Master Compass & Model Specification](/models/master-compass/) §6 (Block F), §0 (principles), §11 (composite signal), §19.4 (CVOL); [Core Quantitative Methodologies](/models/methodologies/) §3 (Block F transforms), §8 (upstream-to-downstream exploration).
 > All sample figures marked **(Aug 2026 sample value)** are taken directly from the spec: not made-up illustrations.
 
 ---
@@ -52,7 +52,7 @@ Other blocks in this engine answer "what is the state of the economy." Block F a
 | **VXN** | "The Nasdaq-100's VIX": implied vol of the US100 index. | Its raw level is structurally always > VIX (Nasdaq is inherently more "nervous"): hence used as the **VXN/VIX ratio** (see §4). |
 | **GVZ** | Gold implied vol index (CBOE, from GLD gold ETF options). | Gold vol regime → directly determines XAUUSD sizing. |
 | **OVX** | Oil implied vol index. | Energy event risk: headline inflation channel (Block C). Example: **OVX 46 (Aug 2026 sample value)** → "watch energy." |
-| **CVOL** | CME's implied vol index for futures: covering **metals (GCVL gold, SIVL silver, HGVL copper, POVL platinum), FX majors, energy, rates**. Plus a full suite: atm, **skew**, upvar/dnvar, convexity. | **Implied vol for silver/copper/platinum does not exist in any free source other than this**: the main reason the CME backdoor is retained. |
+| **CVOL** | CME's implied vol index for futures: covering **metals (GCVL gold, SIVL silver, HGVL copper), FX majors, energy, rates**. Plus a full suite: atm, **skew**, upvar/dnvar, convexity. | **Implied vol for silver/copper does not exist in any free source other than this**: the main reason the CME public feed is retained. |
 | **Skew** | Price difference between upside options vs. downside options. In metals, expensive calls = someone is rushing to hedge/price an UPSIDE move. | Squeeze/rally "tell" (spec §6 wording): one-sided upside demand before price moves. |
 | **Upvar / dnvar / convexity** | Vol variation when the market rises vs. falls; convexity = curvature of option pricing. Advanced details of the CVOL suite. | Complements skew analysis; stored in the `cvol_snapshots` table. |
 | **MOVE (proxy)** | "The bond market's VIX": yield volatility. Our version = **self-computed proxy** from 10Y yield vibration (formula §4). | Rates vol = policy uncertainty; rising is usually gold-friendly, pressuring growth stocks. |
@@ -68,7 +68,7 @@ Other blocks in this engine answer "what is the state of the economy." Block F a
 
 ## 3. Data Map: What, Who, When, Why, How to Read
 
-Tier convention (model specification §0): T0 official institution · T1 paid subscription · T2 free market-data · T3 gray/backdoor. Overall fetch schedule: FRED 06:00 WIB; gray sources daily; brief 07:00 WIB (model specification §13).
+Tier convention (model specification §0): T0 official institution · T1 paid subscription · T2 free market-data · T3 secondary/degradable. Overall fetch schedule: FRED 06:00 WIB; gray sources daily; pembaruan EOD 07:00 WIB (model specification §13).
 
 ### 3.1 Credit & Systemic Stress
 
@@ -95,13 +95,13 @@ Tier convention (model specification §0): T0 official institution · T1 paid su
 |---|---|---|---|---|
 | `GVZCLS`: GVZ | Gold implied vol (from GLD options) | FRED, daily (T0) | Long history for gold z | **Percentile → sizing**. Example: **"GVZ 75th percentile → small sizing" (spec §6 sample phrasing)** |
 | `OVXCLS`: OVX | Oil implied vol | FRED, daily (T0) | Energy event risk → CPI channel | Flag; example: **OVX 46 = extreme percentile → "watch energy" (Aug 2026 sample value)** |
-| **CVOL suite** (CME backdoor `GET /services/cvol?symbol=GCVL,SIVL,HGVL,POVL,MVL,EUVL,GBVL,JPVL,ADVL,CAVL,FXVL,CLVL,NGVL,TYVL,USVL,SRVL`) | Futures implied vol: metals (GCVL gold, SIVL silver, HGVL copper, POVL platinum, MVL), FX majors (EUVL/GBVL/JPVL/ADVL/CAVL, FXVL), energy (CLVL oil, NGVL gas), rates (TYVL 10Y, USVL 30Y, SRVL SOFR: in basis points). Suite per symbol: cvol, atm, **skew**, upvar, dnvar, convexity | CME, anonymous, **daily; fetch after 21:00 ET** (fixing from pre-clearing settlement published ≤21:00 ET → morning WIB fetch is safe). Tier T3 gray | **Non-gold metal vol (silver/copper/platinum) does not exist in any free source**: this is unique. Skew = squeeze/rally tell. Bonus: FX major vol (for EURUSD etc. stop distances) & bp-vol rates | **Aug 2026 sample values: SIVL silver 45.9 · HGVL copper 26.8 · POVL platinum 38.9 · GCVL ~24.0** (anchor F0: GCVL 23.9999 @ 2026-08-28). Cross-section across metals is directly valid: "silver vol 46 vs gold 24 → XAG sizing ½ XAU" |
+| **CVOL suite** (CME CVOL surface across metals, FX, energy, and rates) | Futures implied vol: metals (GCVL gold, SIVL silver, HGVL copper, MVL), FX majors (EUVL/GBVL/JPVL/ADVL/CAVL, FXVL), energy (CLVL oil, NGVL gas), rates (TYVL 10Y, USVL 30Y, SRVL SOFR: in basis points). Suite per symbol: cvol, atm, **skew**, upvar, dnvar, convexity | CME, anonymous, **daily; fetch after 21:00 ET** (fixing from pre-clearing settlement published ≤21:00 ET → morning WIB fetch is safe). Tier T3 gray | **Non-gold metal vol (silver/copper) does not exist in any free source**: this is unique. Skew = squeeze/rally tell. Bonus: FX major vol (for EURUSD etc. stop distances) & bp-vol rates | **Aug 2026 sample values: SIVL silver 45.9 · HGVL copper 26.8 · GCVL ~24.0**. Cross-section across metals is directly valid: "silver vol 46 vs gold 24 → XAG sizing ½ XAU" |
 
 ### 3.4 Rates Volatility
 
 | Series | What | Publisher | Why | How to Read |
 |---|---|---|---|---|
-| MOVE proxy (computed) | 10Y Treasury yield vol: `std(ΔDGS10, 20d) · √252 · 100` in bps: self-computed from FRED `DGS10` | Computed (T4); official MOVE index belongs to ICE = licensed/paid → rejected, proxy satisfies raw+derived principle (§0.4) | Rates vol = policy/fiscal uncertainty | Level + spike; spike = yields moving wildly |
+| ICE BofA MOVE Index (`YAHOO:MOVE`) | Direct bond-market implied volatility index on US Treasury options | Live Market Feed (Tier-2 `YAHOO:MOVE`); reflects option-implied Treasury volatility directly | Rates vol = policy/fiscal uncertainty | Level + spike; spike = yields moving wildly |
 
 ### 3.5 Sentiment
 
@@ -116,7 +116,7 @@ What is **not** used and why: FMP `/sentiments` was dropped in audit §16 (GLD p
 
 ## 4. Downstream-to-Upstream Logic: From Raw Numbers to Regime Score
 
-The full chain can be traced end-to-end via the exploration command interface (`explore block F` → `explore series SYN:MOVE --trace` → down to historical observations + source freshness audit log, model specification §8).
+The full chain can be traced end-to-end via the exploration terminal inspection tool (the L1→L4 provenance inspector → `explore series `YAHOO:MOVE` --trace` → down to historical observations + source freshness audit log, model specification §8).
 
 ### 4.1 Transform Concepts, Explained First
 
@@ -124,7 +124,7 @@ The full chain can be traced end-to-end via the exploration command interface (`
 - **Z-score.** `(x − mean) / std_dev`: "how many 'deviations' from normal." Difference from percentile: z preserves distance (z 2.0 is more extreme than 1.2), while percentile is purely rank. Official spec (model specification §3): z is computed on **level**, **population** σ, **5-year window matching frequency** (daily = 1,260 trading days), **80% min-obs**: if data is insufficient, state = `INSUFFICIENT`, never a made-up number. Percentile = rank over the same window.
 - **Ratio (VXN case).** Many series have structurally different "normal levels." VXN is always > VIX because Nasdaq is inherently more volatile: comparing their raw levels is like comparing a marathon runner's pulse to a weightlifter's while walking. Spec solution: compare **VXN/VIX against that ratio's own history** (ratio z). Rising ratio = fear concentrating on the growth/tech side.
 - **Momentum** = N-trading-day direction of movement (for daily series). Used as a directional complement.
-- **MOVE proxy arithmetic.** Take daily 10Y yield changes over 20 days → compute their standard deviation (average daily vibration) → annualize by `√252` (square-root-of-time rule: vibrations accumulate like a random walk, not linearly) → multiply by 100 into bps. Result: "10Y yield swings ±X bps over the next year if recent vibration persists."
+- **ICE BofA MOVE Index (`YAHOO:MOVE`).** Tracks 1-month option-implied volatility across 2Y, 5Y, 10Y, and 30Y US Treasury yields directly in basis points, acting as the bond-market counterpart to VIX.
 - **Pillar average.** Pillar F = average z of its members (direction standardized: positive z = more stress), then enters the regime score with its weight.
 
 **Detailed calculation example (mechanism; illustrative numbers)**: suppose HY spread over the last 5 years has a mean of 350bps and standard deviation of 110bps:
@@ -141,14 +141,14 @@ The full chain can be traced end-to-end via the exploration command interface (`
 1. **Credit**: HY & IG → 5y z + percentile; CMDI level+Δ (leading); CDS spread+Δ. Official anomaly §11.5: **"Extreme HY percentile"** triggers an alert in both directions (too tight = complacent; too wide = distress).
 2. **VIX family**: VIX → level+percentile; **VIX/VXV term structure → contango/backwardation state** (backwardation = §11.5 alarm anomaly); VIX9D/VIX6M complete the curve as ratios; VXN → **VXN/VIX ratio → self-z → percentile**.
 3. **Commodity vol**: GVZ & OVX → percentile (long FRED history). CVOL → see interim rules below.
-4. **MOVE proxy**: §3.4 formula → level + spike detection. Official test: spot-check against published MOVE & percentile vs. scipy (gate F3).
+4. **ICE BofA MOVE Index (`YAHOO:MOVE`)**: live level + 20d spike monitoring directly from market quote.
 5. **Put/call → z-score. F&G → 0–100 score as-is.**
 
 ### 4.3 Interim CVOL Rules (v1.4 Decision, Important to Understand)
 
 CVOL **has no history** (the date parameter is silently ignored by the data feed; history = paid DataMine product). Consequences:
 
-- **First year**: display **raw level** + **relative percentile across CVOL symbols** (cross-section: SIVL vs. GCVL vs. POVL vs. HGVL compared against each other: valid without history because units match).
+- **First year**: display **raw level** + **relative percentile across CVOL symbols** (cross-section: SIVL vs. GCVL vs HGVL compared against each other: valid without history because units match).
 - **After ±1 year of self-collected data** (append-only data collector starts from day one of build; missed fetch days = **permanently lost**) → each symbol's own z/percentile is activated.
 - **GVZCLS remains the historical gold primary**: GCVL and GVZ differ in construction (futures vs. ETF options), so **each is z-scored against its own history; never mix them**.
 - **Structural breaks recorded in registry**: GCVL/SIVL changed tenor-group Mar 2026; MVL composition changed Nov 2025 → **z window resets at the break date** (mixing before/after a break = comparing apples to oranges).
@@ -213,7 +213,6 @@ This is also the reason for stop-loss ratios: sensible stop distance ~ proportio
 |---|---|---|
 | **XAUUSD** | Stress (HY/VIX spike) → flight-to-quality → bid. MOVE spike → policy uncertainty → gold-friendly. US CDS rising → debasement → gold-friendly. GVZ/GCVL → sizing | High stress = upside tailwind; BUT vol is also high → small position with wide stop, not large |
 | **XAGUSD** | Same direction as gold, ~1.5–2x beta amplification *(general context, not from spec: ~2x vol verified via SIVL 45.9 vs. GCVL ~24)*. CVOL skew = squeeze tell | Sizing ±½ XAU; expensive call skew = watch for vertical upside moves (don't be naked short in a squeeze) |
-| **XPTUSD** | POVL 38.9 **(Aug 2026 sample value)**: platinum vol is wilder than gold | Proportionally smaller sizing still; platinum also carries an industrial side (risk-off chokes demand) |
 | **XCUUSD** | Copper = "growth" metal: widening HY / rising NFCI = bad news on demand side | Rising stress = downside bias for XCU; combine with Block D (China PMI, §4) & COMEX stocks (Block H) |
 | **BTC/ETH** | Full risk-on asset: VIX backwardation + HY spike historically press BTC. Crypto-specific sentiment (funding, crypto F&G) lives in Block H: CNN F&G in Block F is general market sentiment | Systemic stress = shrink/cover; do not apply CNN F&G literally to crypto |
 | **US100/500/30** | VIX & percentile = index sizing. **VXN/VIX ratio 80th percentile → US500 > US100** (spec line example) | When ratio is high: rotate into US500/US30, reduce US100 |
@@ -223,10 +222,10 @@ This is also the reason for stop-loss ratios: sensible stop distance ~ proportio
 
 ### 6.3 Practical Checklist Before a Swing Entry (Using Block F Alone)
 
-1. **Check sizing first, then direction.** What is this instrument's vol percentile (GVZ/SIVL/POVL/HGVL or VIX/EUVL)? Top quartile → automatically smaller position, wider stop. Low percentile → market may be too calm; don't get blindsided by a shock (also check HY percentile).
+1. **Check sizing first, then direction.** What is this instrument's vol percentile (GVZ/SIVL/HGVL or VIX/EUVL)? Top quartile → automatically smaller position, wider stop. Low percentile → market may be too calm; don't get blindsided by a shock (also check HY percentile).
 2. **Check mode.** `VIX < VXV`? HY not surging? → risk-on mode running: bias generally friendly to BTC/indices, neutral-heavy for gold. `VIX > VXV` or HY jumping percentiles in days → risk-off mode: gold benefits directionally, but high vol = small size.
 3. **Check index relative value.** VXN/VIX ratio at high percentile → rotate US500/US30 over US100 (spec line: "US500>US100").
-4. **Check skew if trading silver/platinum.** Relatively expensive calls (rising skew) = options market is bracing for a vertical move: don't be caught short in a squeeze, and recognize stops may get swept first.
+4. **Check skew if trading silver.** Relatively expensive calls (rising skew) = options market is bracing for a vertical move: don't be caught short in a squeeze, and recognize stops may get swept first.
 5. **Do not use F&G/put/call for entry timing**: use them to exercise restraint during euphoria ("everyone is already in") and recognize capitulation.
 
 ---
@@ -235,23 +234,23 @@ This is also the reason for stop-loss ratios: sensible stop distance ~ proportio
 
 ### 7.0 Block F Specific Test Gates (from model specification)
 
-Before Block F numbers are trusted, the pipeline must pass official tests (gate F3):
+Before Block F numbers are trusted, the pipeline must pass official tests:
 
-- **MOVE proxy spot-check** against published MOVE index: ensures the proxy doesn't drift from the real-world reference.
+- **MOVE live continuity check**: verifies `YAHOO:MOVE` freshness and sanity bounds daily.
 - **Percentile vs. scipy**: pipeline percentiles must match standard statistical libraries identically (anti-ranking-bug).
 - **Shared z-score/percentile automated verification checks** (model specification §3 common spec): population σ, 5y window, 80% min-obs → `INSUFFICIENT`.
-- **Golden anchor** (gate F0): locked value from research: e.g., **GCVL = 23.9999 @ 2026-08-28**: a official data feed suddenly returning another value = drift alarm, not "new data."
+- **Golden anchor** (quality verification gate): locked value from research: e.g., **GCVL = 23.9999 @ 2026-08-28**: a official data feed suddenly returning another value = drift alarm, not "new data."
 
 ### 7.1 Degradation Modes per Source (Principle §0.3: All Gray Sources Degradable)
 
 | Dead Source | Official Degradation Mode |
 |---|---|
 | **Fear & Greed (CNN stealth)** | Sentiment line **omitted from brief**: CBOE put/call remains displayed (explicit §11.4 rule) |
-| **CVOL (CME backdoor)** | Non-gold metal vol becomes "N/A": **no free replacement** (reason this data feed is kept despite being gray); FRED GVZ/OVX remain live; column marked stale, not silently blanked |
+| **CVOL (CME public feed)** | Non-gold metal vol becomes "N/A": **no free replacement** (reason this data feed is kept despite being gray); FRED GVZ/OVX remain live; column marked stale, not silently blanked |
 | **TradingView (VIX secondary)** | Primary FRED (T0) remains sufficient: official single-source is permitted provided freshness check is active (§0.1–0.2) |
 | **CBOE CDN** | VIX9D/VIX6M & put/call lost → incomplete vol curve; core VIX/VXV remain from FRED |
 | **EODHD** | CMDI & CDS lost → credit left with BAML/NFCI family (FRED) |
-| **FRED (DGS10 for MOVE)** | Curve failover: FMP `/stable/treasury-rates` / Treasury par XML (§16, §18.3) |
+| **Yahoo Finance (`YAHOO:MOVE`)** | If live MOVE quote stalls, staleness monitor flags bond-vol telemetry transparently without silent substitution |
 
 ### 7.2 Data Quality & Operational Traps
 
@@ -272,4 +271,4 @@ Before Block F numbers are trusted, the pipeline must pass official tests (gate 
 
 ---
 
-*Educational document; technical truth refers to model specification v1.4 §6/§19.4 and model specification v1.1 §3. Any number's chain in the brief can be traced via the command interface exploration tool.*
+*Educational document; technical truth refers to model specification v1.4 §6/§19.4 and model specification v1.1 §3. Any number's chain in the brief can be traced via the terminal inspection tool exploration tool.*

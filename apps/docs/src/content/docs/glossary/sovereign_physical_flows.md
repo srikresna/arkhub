@@ -16,7 +16,7 @@ Tracks foreign official & private US Treasury holdings (TIC), PBoC official gold
 ## Formula & Specification
 
 $$
-Physical Tightness = \Delta Vault\_Stocks (LBMA/LME) \quad \cdot \quad Sovereign Demand = \Delta PBoC\_Gold_Tonnes \& \Delta TIC\_UST (\$1)
+Physical Tightness = \Delta Vault\_Stocks (LBMA/LME) \quad \cdot \quad Sovereign Demand = \Delta PBoC\_Gold_Tonnes \& \Delta TIC\_UST (\$B)
 $$
 
 ## Analytical Foundation
@@ -40,4 +40,4 @@ Sustained PBoC gold accumulation and declining LBMA/LME physical inventories pro
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=flow_etf)

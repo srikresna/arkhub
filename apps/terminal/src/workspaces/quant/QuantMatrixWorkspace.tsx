@@ -12,6 +12,7 @@ import {
   YAxis
 } from "recharts"
 import {
+  ArrowSquareOut,
   ArrowsLeftRight,
   ChartBar,
   GridFour,
@@ -21,8 +22,9 @@ import {
 } from "@phosphor-icons/react"
 import { QUANT_CORE_ASSETS, type PortfolioPositionInput } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
-import { watchApi } from "@/lib/api"
+import { watchApi, type WatchGoldSafeHavenParadox } from "@/lib/api"
 import { formatNumber, formatSigned, formatTimestamp } from "@/lib/format"
+import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
@@ -73,6 +75,42 @@ function buildWeightRecord(pctMap: Readonly<Record<string, number>>): Record<str
     out[sym] = pctMap[sym] ?? 0
   }
   return out
+}
+
+function resolveGoldParadoxState(
+  paradox: WatchGoldSafeHavenParadox,
+  isId: boolean
+): {
+  readonly status: "EXPLOSIVE_PARADOX" | "CO_MOVING" | "NORMAL"
+  readonly variant: "loss" | "warn" | "profit"
+  readonly label: string
+} {
+  const status =
+    paradox.status ??
+    (paradox.severity === "PARADOX"
+      ? "EXPLOSIVE_PARADOX"
+      : paradox.severity === "WATCH" || paradox.severity === "ELEVATED"
+        ? "CO_MOVING"
+        : "NORMAL")
+  if (status === "EXPLOSIVE_PARADOX") {
+    return {
+      status,
+      variant: "loss",
+      label: isId ? "EXPLOSIVE PARADOX" : "EXPLOSIVE PARADOX"
+    }
+  }
+  if (status === "CO_MOVING") {
+    return {
+      status,
+      variant: "warn",
+      label: isId ? "CO-MOVING" : "CO-MOVING"
+    }
+  }
+  return {
+    status: "NORMAL",
+    variant: "profit",
+    label: "NORMAL"
+  }
 }
 
 function toPositions(pctMap: Readonly<Record<string, number>>): PortfolioPositionInput[] {
@@ -197,11 +235,22 @@ export function QuantMatrixWorkspace() {
               : "Monitor cross-asset correlation regime breaks, systemic fragility gauges, 8-hub directional spillover, and multi-asset portfolio macro stress tests."}
           </p>
         </div>
-        {corrData?.computedAtUtc && (
-          <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
-            {isId ? "Per" : "As of"} {corrData.asOf ?? formatTimestamp(corrData.computedAtUtc, timezone)}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {corrData?.computedAtUtc && (
+            <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+              {isId ? "Per" : "As of"} {corrData.asOf ?? formatTimestamp(corrData.computedAtUtc, timezone)}
+            </span>
+          )}
+          <a
+            href={buildWikiUrl("/quant/cross-asset-systemic/", locale)}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1 text-[11px] font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+          >
+            <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
+            <ArrowSquareOut size={12} aria-hidden="true" />
+          </a>
+        </div>
       </div>
 
       {corrQuery.isPending ? (
@@ -397,92 +446,115 @@ export function QuantMatrixWorkspace() {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader className="py-2.5">
-                <CardTitle className="text-xs">
-                  {isId ? "Paradoks Emas–Saham (BIS)" : "Gold–Equity Paradox (BIS)"}
-                </CardTitle>
-                <div className="flex flex-wrap items-center gap-1">
-                  {corrData.goldSafeHavenParadox.bsadfSource === "psy_2015" && (
-                    <Badge variant="phi" className="text-[9px]">
-                      PSY (2015) BSADF
-                    </Badge>
-                  )}
-                  <Badge
-                    variant={
-                      corrData.goldSafeHavenParadox.severity === "PARADOX"
-                        ? "loss"
-                        : corrData.goldSafeHavenParadox.severity === "ELEVATED"
-                          ? "warn"
-                          : "profit"
-                    }
-                  >
-                    {corrData.goldSafeHavenParadox.severity}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-2 pt-3">
-                <div className="font-mono-num flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-semibold text-foreground">
-                    {formatSigned(corrData.goldSafeHavenParadox.corrXauEs1_60d, 2)}
-                  </span>
-                  <span className="text-xs text-[var(--ink-secondary)]">
-                    20D {formatSigned(corrData.goldSafeHavenParadox.corrXauEs1_20d, 2)} · 252D{" "}
-                    {formatSigned(corrData.goldSafeHavenParadox.corrXauEs1_252d, 2)}
-                  </span>
-                </div>
-                <div className="font-mono-num grid grid-cols-2 gap-2 text-[11px] text-[var(--ink-secondary)]">
-                  <div>
-                    XAU BSADF:{" "}
-                    <strong
-                      style={{
-                        color: corrData.goldSafeHavenParadox.bsadfXauExplosive
-                          ? "var(--semantic-loss)"
-                          : "var(--ink-primary)"
-                      }}
-                    >
-                      {formatNumber(
-                        corrData.goldSafeHavenParadox.bsadfXauStat ??
-                          corrData.goldSafeHavenParadox.bsadfProxyXau,
-                        2
+            {(() => {
+              const gp = corrData.goldSafeHavenParadox
+              const paradoxUi = resolveGoldParadoxState(gp, isId)
+              const isPsy = gp.bsadfSource === "psy_2015"
+              return (
+                <Card>
+                  <CardHeader className="py-2.5">
+                    <CardTitle className="text-xs">
+                      {isId ? "Paradoks Emas–Saham (BIS)" : "Gold–Equity Paradox (BIS)"}
+                    </CardTitle>
+                    <div className="flex flex-wrap items-center gap-1">
+                      {isPsy ? (
+                        <Badge variant="phi" className="text-[9px]">
+                          PSY (2015) BSADF + GSADF
+                        </Badge>
+                      ) : (
+                        <Badge variant="warn" className="text-[9px]">
+                          PROXY
+                        </Badge>
                       )}
-                    </strong>
-                    {typeof corrData.goldSafeHavenParadox.bsadfXauCv95 === "number" && (
-                      <span className="text-[10px] text-[var(--ink-muted)]">
-                        /{formatNumber(corrData.goldSafeHavenParadox.bsadfXauCv95, 2)}
-                      </span>
-                    )}
-                  </div>
-                  <div>
-                    ES1 BSADF:{" "}
-                    <strong
-                      style={{
-                        color: corrData.goldSafeHavenParadox.bsadfEs1Explosive
-                          ? "var(--semantic-loss)"
-                          : "var(--ink-primary)"
-                      }}
-                    >
-                      {formatNumber(
-                        corrData.goldSafeHavenParadox.bsadfEs1Stat ??
-                          corrData.goldSafeHavenParadox.bsadfProxyEs1,
-                        2
+                      {gp.etfVsCotDiverging && (
+                        <Badge variant="warn" className="text-[9px]">
+                          ETF ≠ COT
+                        </Badge>
                       )}
-                    </strong>
-                    {typeof corrData.goldSafeHavenParadox.bsadfEs1Cv95 === "number" && (
-                      <span className="text-[10px] text-[var(--ink-muted)]">
-                        /{formatNumber(corrData.goldSafeHavenParadox.bsadfEs1Cv95, 2)}
+                      <Badge variant={paradoxUi.variant}>{paradoxUi.label}</Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2 pt-3">
+                    <div className="font-mono-num flex items-baseline justify-between gap-2">
+                      <span className="text-2xl font-semibold text-foreground">
+                        {formatSigned(gp.corrXauEs1_60d, 2)}
                       </span>
+                      <span className="text-xs text-[var(--ink-secondary)]">
+                        20D {formatSigned(gp.corrXauEs1_20d, 2)} · 252D{" "}
+                        {formatSigned(gp.corrXauEs1_252d, 2)}
+                      </span>
+                    </div>
+                    <div className="font-mono-num grid grid-cols-2 gap-2 text-[11px] text-[var(--ink-secondary)]">
+                      <div>
+                        XAU BSADF:{" "}
+                        <strong
+                          style={{
+                            color: gp.bsadfXauExplosive
+                              ? "var(--semantic-loss)"
+                              : "var(--ink-primary)"
+                          }}
+                        >
+                          {formatNumber(gp.bsadfXauStat ?? gp.bsadfProxyXau, 2)}
+                        </strong>
+                        {typeof gp.bsadfXauCv95 === "number" && (
+                          <span className="text-[10px] text-[var(--ink-muted)]">
+                            /{formatNumber(gp.bsadfXauCv95, 2)}
+                          </span>
+                        )}
+                      </div>
+                      <div>
+                        ES1 BSADF:{" "}
+                        <strong
+                          style={{
+                            color: gp.bsadfEs1Explosive
+                              ? "var(--semantic-loss)"
+                              : "var(--ink-primary)"
+                          }}
+                        >
+                          {formatNumber(gp.bsadfEs1Stat ?? gp.bsadfProxyEs1, 2)}
+                        </strong>
+                        {typeof gp.bsadfEs1Cv95 === "number" && (
+                          <span className="text-[10px] text-[var(--ink-muted)]">
+                            /{formatNumber(gp.bsadfEs1Cv95, 2)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {typeof gp.bsadfXauGsadfStat === "number" && (
+                      <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
+                        XAU GSADF (FW 95%):{" "}
+                        <strong
+                          style={{
+                            color:
+                              typeof gp.bsadfXauGsadfCv95 === "number" &&
+                              gp.bsadfXauGsadfStat > gp.bsadfXauGsadfCv95
+                                ? "var(--semantic-loss)"
+                                : "var(--ink-primary)"
+                          }}
+                        >
+                          {formatNumber(gp.bsadfXauGsadfStat, 2)}
+                        </strong>
+                        {typeof gp.bsadfXauGsadfCv95 === "number" && (
+                          <span className="text-[var(--ink-muted)]">
+                            /{formatNumber(gp.bsadfXauGsadfCv95, 2)}
+                          </span>
+                        )}
+                      </div>
                     )}
-                  </div>
-                </div>
-                <p className="line-clamp-2 text-[11px] leading-snug text-[var(--ink-muted)]">
-                  {isId ? corrData.goldSafeHavenParadox.noteId : corrData.goldSafeHavenParadox.noteEn}
-                </p>
-              </CardContent>
-            </Card>
+                    <p className="line-clamp-2 text-[11px] leading-snug text-[var(--ink-muted)]">
+                      {isId ? gp.noteId : gp.noteEn}
+                    </p>
+                  </CardContent>
+                </Card>
+              )
+            })()}
           </div>
 
-          <QuantDiagnostics2025Section bsadf={bsadfData} fxHedgeRebalancing={fxHedgeData} />
+          <QuantDiagnostics2025Section
+            bsadf={bsadfData}
+            bsadfSource={corrData.goldSafeHavenParadox.bsadfSource}
+            fxHedgeRebalancing={fxHedgeData}
+          />
 
           <Card>
             <CardHeader>

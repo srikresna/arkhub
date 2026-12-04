@@ -34,6 +34,14 @@ export class ApiError extends Error {
   }
 }
 
+type SignalArg = AbortSignal | { readonly signal?: AbortSignal }
+
+function extractSignal(arg?: SignalArg): AbortSignal | undefined {
+  if (!arg) return undefined
+  if (arg instanceof AbortSignal) return arg
+  return arg.signal
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     credentials: "include",
@@ -56,6 +64,19 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     throw new ApiError(res.status, code, message)
   }
   return (await res.json()) as T
+}
+
+function getJson<T>(url: string, signal?: SignalArg): Promise<T> {
+  const resolved = extractSignal(signal)
+  return fetchJson<T>(url, resolved ? { signal: resolved } : undefined)
+}
+
+function postJson<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return fetchJson<T>(url, {
+    method: "POST",
+    body: JSON.stringify(body),
+    ...(signal ? { signal } : {})
+  })
 }
 
 export interface WatchSyncRow {
@@ -685,7 +706,19 @@ export interface WatchQuantAnaloguesResponse extends RegimeAnalogueResult {
   readonly archiveAsOfUtc: string | null
 }
 
-export interface WatchQuantCorrelationResponse extends CrossAssetQuantResult {
+export interface WatchGoldSafeHavenParadox
+  extends Omit<CrossAssetQuantResult["goldSafeHavenParadox"], "status" | "severity"> {
+  readonly status?: "EXPLOSIVE_PARADOX" | "CO_MOVING" | "NORMAL"
+  readonly severity: "PARADOX" | "WATCH" | "NORMAL" | "ELEVATED"
+  readonly etfVsCotDiverging?: boolean
+  readonly bsadfXauGsadfStat?: number | null
+  readonly bsadfXauGsadfCv95?: number | null
+  readonly bsadfSource?: "psy_2015" | "proxy"
+}
+
+export interface WatchQuantCorrelationResponse
+  extends Omit<CrossAssetQuantResult, "goldSafeHavenParadox"> {
+  readonly goldSafeHavenParadox: WatchGoldSafeHavenParadox
   readonly cached: boolean
   readonly computedAtUtc: string
   readonly bsadf?: Readonly<Record<string, QuantBsadfAssetEntry>> | null
@@ -693,17 +726,31 @@ export interface WatchQuantCorrelationResponse extends CrossAssetQuantResult {
   readonly diagnostics2025AsOfUtc?: string | null
 }
 
+export type WatchLeadLagStepUnit = "trading_days" | "weeks" | "calendar_days"
+
 export interface WatchQuantLeadLagPoint {
   readonly k: number
   readonly corr: number | null
   readonly n: number
+  readonly se?: number | null
+  readonly crit95?: number | null
+  readonly critBonf95?: number | null
+  readonly pValue?: number | null
+  readonly bonfPValue?: number | null
+  readonly significant?: boolean
 }
 
 export interface WatchQuantLeadLagBest {
   readonly k: number
-  readonly corr: number
+  readonly corr: number | null
   readonly n: number
-  readonly leader: "A" | "B" | "SYNC"
+  readonly leader: "A" | "B" | "SYNC" | "NONE"
+  readonly se?: number | null
+  readonly crit95?: number | null
+  readonly critBonf95?: number | null
+  readonly pValue?: number | null
+  readonly bonfPValue?: number | null
+  readonly significant?: boolean
 }
 
 export interface WatchQuantLeadLagResponse {
@@ -714,8 +761,12 @@ export interface WatchQuantLeadLagResponse {
   readonly maxLag: number
   readonly modeA: "pct" | "diff"
   readonly modeB: "pct" | "diff"
+  readonly stepUnit?: WatchLeadLagStepUnit
   readonly alignedObs: number
   readonly syncCorr: number | null
+  readonly se?: number | null
+  readonly crit95?: number | null
+  readonly critBonf95?: number | null
   readonly bestLag: WatchQuantLeadLagBest | null
   readonly lags: readonly WatchQuantLeadLagPoint[]
   readonly rolling60: readonly (readonly [string, number])[]
@@ -792,6 +843,7 @@ export interface QuantEventDistStats {
   readonly iqr: number | null
   readonly hitRate: number | null
   readonly mean: number | null
+  readonly lowSample?: boolean
 }
 
 export interface QuantEventCarPoint {
@@ -801,6 +853,7 @@ export interface QuantEventCarPoint {
   readonly p25: number | null
   readonly p75: number | null
   readonly mean: number | null
+  readonly lowSample?: boolean
 }
 
 export interface QuantEventAssetHorizons {
@@ -812,6 +865,7 @@ export interface QuantEventAssetHorizons {
 
 export interface QuantEventBucketSlice {
   readonly nEvents: number
+  readonly lowSample?: boolean
   readonly assets: Readonly<Record<string, QuantEventAssetHorizons>>
 }
 
@@ -832,8 +886,11 @@ export interface QuantEventRecentPrint {
   >
 }
 
+export type QuantEventPolarity = "HAWKISH_ON_BEAT" | "DOVISH_ON_BEAT"
+
 export interface QuantEventStudyEntry {
   readonly totalEvents: number
+  readonly polarity?: QuantEventPolarity
   readonly dateRange: readonly [string, string] | null
   readonly byBucket: Readonly<Record<string, QuantEventBucketSlice>>
   readonly byQuadrant: Readonly<Record<string, Readonly<Record<string, QuantEventBucketSlice>>>>
@@ -866,6 +923,9 @@ export interface QuantWalkforwardHorizonMetrics {
   readonly ic: number | null
   readonly hitRate: number | null
   readonly meanRetPct: number | null
+  readonly sharpe?: number | null
+  readonly lowSample?: boolean
+  readonly hacAdjusted?: boolean
   readonly grossSharpe: number | null
   readonly netSharpe5bp: number | null
   readonly netSharpe10bp: number | null
@@ -1060,6 +1120,15 @@ export type QuantDivergenceClassification =
   | "ALIGNED_BEARISH"
   | "NEUTRAL"
 
+export interface QuantDivergenceComponentRecord extends Record<string, unknown> {
+  readonly score?: number | null
+  readonly asOf?: string | null
+  readonly skewZ?: number | null
+  readonly baselineMean?: number | null
+  readonly commercialNet?: number | null
+  readonly swapNet?: number | null
+}
+
 export interface QuantDivergenceAssetEntry {
   readonly symbol: string
   readonly name: string
@@ -1069,9 +1138,16 @@ export interface QuantDivergenceAssetEntry {
   readonly retailScore: number | null
   readonly divergenceScore: number | null
   readonly classification: QuantDivergenceClassification
+  readonly retailSource?: string
+  readonly dataNotes?: readonly string[]
+  readonly staleWarning?: string | null
   readonly components: {
-    readonly institutional: Readonly<Record<string, Record<string, unknown>>>
-    readonly retail: Readonly<Record<string, Record<string, unknown>>>
+    readonly institutional: Readonly<Record<string, QuantDivergenceComponentRecord>>
+    readonly retail: Readonly<
+      Record<string, QuantDivergenceComponentRecord> & {
+        readonly cotLeveragedSpeculators?: QuantDivergenceComponentRecord
+      }
+    >
   }
   readonly summaryEn: string
   readonly summaryId: string
@@ -1103,6 +1179,9 @@ export interface QuantBsadfAssetEntry {
   readonly bsadfStat: number | null
   readonly criticalValue95: number | null
   readonly explosive: boolean
+  readonly gsadfStat?: number | null
+  readonly gsadfCv95?: number | null
+  readonly gsadfExplosive?: boolean
   readonly peakDate: string | null
   readonly peakStat: number | null
   readonly nWeeks?: number
@@ -1186,6 +1265,8 @@ export interface QuantV1SeriesResponse {
   readonly from: string | null
   readonly to: string | null
   readonly totalRows: number
+  readonly truncated?: boolean
+  readonly maxRows?: number
   readonly series: Readonly<
     Record<
       string,
@@ -1213,6 +1294,8 @@ export interface QuantV1PitPoint {
 
 export interface QuantV1PitResponse {
   readonly asOf: string
+  readonly truncated?: boolean
+  readonly maxRows?: number
   readonly series: Readonly<
     Record<
       string,
@@ -1228,19 +1311,28 @@ export interface QuantV1PitResponse {
 }
 
 export const watchApi = {
-  bootstrap: () => fetchJson<WatchBootstrapResponse>("/api/watch/bootstrap"),
-  impact: () => fetchJson<WatchImpactResponse>("/api/watch/impact"),
-  macro: () => fetchJson<WatchMacroResponse>("/api/watch/macro"),
-  pillarLineage: (block: string) =>
-    fetchJson<WatchPillarLineageResponse>(`/api/watch/lineage/pillar/${encodeURIComponent(block)}`),
-  seriesHistory: (seriesId: string, limit = 400, vintage = "realtime") =>
-    fetchJson<WatchSeriesHistoryResponse>(
-      `/api/watch/series/${encodeURIComponent(seriesId)}?limit=${limit}&vintage=${encodeURIComponent(vintage)}`
+  bootstrap: (signal?: SignalArg) => getJson<WatchBootstrapResponse>("/api/watch/bootstrap", signal),
+  impact: (signal?: SignalArg) => getJson<WatchImpactResponse>("/api/watch/impact", signal),
+  macro: (signal?: SignalArg) => getJson<WatchMacroResponse>("/api/watch/macro", signal),
+  pillarLineage: (block: string, signal?: AbortSignal) =>
+    getJson<WatchPillarLineageResponse>(
+      `/api/watch/lineage/pillar/${encodeURIComponent(block)}`,
+      signal
+    ),
+  seriesHistory: (seriesId: string, limit = 400, vintage = "realtime", signal?: AbortSignal) =>
+    getJson<WatchSeriesHistoryResponse>(
+      `/api/watch/series/${encodeURIComponent(seriesId)}?limit=${limit}&vintage=${encodeURIComponent(vintage)}`,
+      signal
     ),
   seriesBatch: (
     ids: readonly string[],
     range: WatchSeriesRange = "1Y",
-    opts?: { readonly from?: string; readonly to?: string; readonly vintage?: string }
+    opts?: {
+      readonly from?: string
+      readonly to?: string
+      readonly vintage?: string
+      readonly signal?: AbortSignal
+    }
   ) => {
     const sp = new URLSearchParams()
     sp.set("ids", ids.join(","))
@@ -1248,34 +1340,35 @@ export const watchApi = {
     if (opts?.from) sp.set("from", opts.from)
     if (opts?.to) sp.set("to", opts.to)
     if (opts?.vintage) sp.set("vintage", opts.vintage)
-    return fetchJson<WatchSeriesBatchResponse>(`/api/watch/series/batch?${sp.toString()}`)
+    return getJson<WatchSeriesBatchResponse>(`/api/watch/series/batch?${sp.toString()}`, opts?.signal)
   },
-  catalog: () => fetchJson<WatchCatalogResponse>("/api/watch/catalog"),
+  catalog: (signal?: SignalArg) => getJson<WatchCatalogResponse>("/api/watch/catalog", signal),
   flowDomain: (
     domain: WatchDomainName,
     entity?: string,
     limit = 400,
-    opts?: { readonly from?: string; readonly to?: string }
+    opts?: { readonly from?: string; readonly to?: string; readonly signal?: AbortSignal }
   ) => {
     const sp = new URLSearchParams()
     sp.set("limit", String(limit))
     if (entity) sp.set("entity", entity)
     if (opts?.from) sp.set("from", opts.from)
     if (opts?.to) sp.set("to", opts.to)
-    return fetchJson<WatchFlowDomainResponse>(
-      `/api/watch/flow/${encodeURIComponent(domain)}?${sp.toString()}`
+    return getJson<WatchFlowDomainResponse>(
+      `/api/watch/flow/${encodeURIComponent(domain)}?${sp.toString()}`,
+      opts?.signal
     )
   },
-  news: (asset?: string, limit = 80) =>
-    fetchJson<WatchNewsResponse>(
-      `/api/watch/news?limit=${limit}${asset ? `&asset=${encodeURIComponent(asset)}` : ""}`
+  news: (asset?: string, limit = 80, signal?: AbortSignal) =>
+    getJson<WatchNewsResponse>(
+      `/api/watch/news?limit=${limit}${asset ? `&asset=${encodeURIComponent(asset)}` : ""}`,
+      signal
     ),
-  audit: () => fetchJson<WatchAuditResponse>("/api/watch/audit"),
-  compute: (payload: { readonly params?: Partial<CalcParams>; readonly symbol?: string | null }) =>
-    fetchJson<WatchComputeResponse>("/api/watch/compute", {
-      method: "POST",
-      body: JSON.stringify(payload)
-    }),
+  audit: (signal?: SignalArg) => getJson<WatchAuditResponse>("/api/watch/audit", signal),
+  compute: (
+    payload: { readonly params?: Partial<CalcParams>; readonly symbol?: string | null },
+    signal?: AbortSignal
+  ) => postJson<WatchComputeResponse>("/api/watch/compute", payload, signal),
   updatePreferences: (patch: {
     readonly watchlist?: readonly string[]
     readonly uiMode?: WatchUiMode
@@ -1286,96 +1379,87 @@ export const watchApi = {
       method: "PUT",
       body: JSON.stringify(patch)
     }),
-  alertsHistory: (opts?: { readonly limit?: number; readonly type?: string }) => {
+  alertsHistory: (
+    opts?: { readonly limit?: number; readonly type?: string },
+    signal?: AbortSignal
+  ) => {
     const sp = new URLSearchParams()
     sp.set("limit", String(opts?.limit ?? 50))
     if (opts?.type && opts.type !== "ALL") sp.set("type", opts.type)
-    return fetchJson<WatchAlertHistoryResponse>(`/api/watch/alerts/history?${sp.toString()}`)
+    return getJson<WatchAlertHistoryResponse>(`/api/watch/alerts/history?${sp.toString()}`, signal)
   },
   markAlertsRead: (payload: { readonly ids?: readonly string[]; readonly all?: boolean }) =>
-    fetchJson<{ readonly ok: boolean }>("/api/watch/alerts/read", {
-      method: "POST",
-      body: JSON.stringify(payload)
-    }),
-  alertRules: () => fetchJson<WatchAlertRulesResponse>("/api/watch/alerts/rules"),
+    postJson<{ readonly ok: boolean }>("/api/watch/alerts/read", payload),
+  alertRules: (signal?: SignalArg) => getJson<WatchAlertRulesResponse>("/api/watch/alerts/rules", signal),
   createAlertRule: (payload: CreateWatchAlertRulePayload) =>
-    fetchJson<{ readonly rule: WatchAlertRuleItem }>("/api/watch/alerts/rules", {
-      method: "POST",
-      body: JSON.stringify(payload)
-    }),
+    postJson<{ readonly rule: WatchAlertRuleItem }>("/api/watch/alerts/rules", payload),
   deleteAlertRule: (id: string) =>
     fetchJson<{ readonly ok: boolean }>(`/api/watch/alerts/rules/${encodeURIComponent(id)}`, {
       method: "DELETE"
     }),
-  alertDeliveryStatus: () =>
-    fetchJson<WatchAlertDeliveryStatusResponse>("/api/watch/alerts/status"),
+  alertDeliveryStatus: (signal?: SignalArg) =>
+    getJson<WatchAlertDeliveryStatusResponse>("/api/watch/alerts/status", signal),
   testAlertDelivery: (channel: "telegram" | "discord" | "all") =>
-    fetchJson<WatchAlertTestResponse>("/api/watch/alerts/test", {
-      method: "POST",
-      body: JSON.stringify({ channel })
-    }),
-  quantWorkbench: () => fetchJson<WatchQuantWorkbenchResponse>("/api/watch/quant/workbench"),
-  quantAnalogues: (payload: WatchQuantAnaloguesRequest) =>
-    fetchJson<WatchQuantAnaloguesResponse>("/api/watch/quant/analogues", {
-      method: "POST",
-      body: JSON.stringify(payload)
-    }),
-  quantCorrelation: () => fetchJson<WatchQuantCorrelationResponse>("/api/watch/quant/correlation"),
+    postJson<WatchAlertTestResponse>("/api/watch/alerts/test", { channel }),
+  quantWorkbench: (signal?: SignalArg) =>
+    getJson<WatchQuantWorkbenchResponse>("/api/watch/quant/workbench", signal),
+  quantAnalogues: (payload: WatchQuantAnaloguesRequest, signal?: AbortSignal) =>
+    postJson<WatchQuantAnaloguesResponse>("/api/watch/quant/analogues", payload, signal),
+  quantCorrelation: (signal?: SignalArg) =>
+    getJson<WatchQuantCorrelationResponse>("/api/watch/quant/correlation", signal),
   quantLeadLag: (seriesA: string, seriesB: string, maxLag = 20, signal?: AbortSignal) => {
     const sp = new URLSearchParams()
     sp.set("seriesA", seriesA)
     sp.set("seriesB", seriesB)
     sp.set("maxLag", String(maxLag))
-    return fetchJson<WatchQuantLeadLagResponse>(`/api/watch/quant/lead-lag?${sp.toString()}`, {
-      signal
-    })
+    return getJson<WatchQuantLeadLagResponse>(`/api/watch/quant/lead-lag?${sp.toString()}`, signal)
   },
-  quantPortfolioStress: (positions: readonly PortfolioPositionInput[]) =>
-    fetchJson<PortfolioStressResult>("/api/watch/quant/portfolio-stress", {
-      method: "POST",
-      body: JSON.stringify({ positions })
-    }),
-  quantFormula: (payload: {
-    readonly expression: string
-    readonly targetSymbol?: string | null
-    readonly corrWindow?: number
-  }) =>
-    fetchJson<WatchQuantFormulaResponse>("/api/watch/quant/formula", {
-      method: "POST",
-      body: JSON.stringify(payload)
-    }),
-  quantRevisions: (seriesId: string) =>
-    fetchJson<WatchQuantRevisionsResponse>(
-      `/api/watch/quant/revisions/${encodeURIComponent(seriesId)}`
+  quantPortfolioStress: (positions: readonly PortfolioPositionInput[], signal?: AbortSignal) =>
+    postJson<PortfolioStressResult>("/api/watch/quant/portfolio-stress", { positions }, signal),
+  quantFormula: (
+    payload: {
+      readonly expression: string
+      readonly targetSymbol?: string | null
+      readonly corrWindow?: number
+    },
+    signal?: AbortSignal
+  ) => postJson<WatchQuantFormulaResponse>("/api/watch/quant/formula", payload, signal),
+  quantRevisions: (seriesId: string, signal?: AbortSignal) =>
+    getJson<WatchQuantRevisionsResponse>(
+      `/api/watch/quant/revisions/${encodeURIComponent(seriesId)}`,
+      signal
     ),
-  quantTokens: () => fetchJson<WatchQuantTokensResponse>("/api/watch/quant/tokens"),
+  quantTokens: (signal?: SignalArg) => getJson<WatchQuantTokensResponse>("/api/watch/quant/tokens", signal),
   createQuantToken: (payload: { readonly name: string; readonly scopes?: readonly string[] }) =>
-    fetchJson<WatchQuantCreateTokenResponse>("/api/watch/quant/tokens", {
-      method: "POST",
-      body: JSON.stringify(payload)
-    }),
+    postJson<WatchQuantCreateTokenResponse>("/api/watch/quant/tokens", payload),
   revokeQuantToken: (id: string) =>
     fetchJson<{ readonly ok: true }>(`/api/watch/quant/tokens/${encodeURIComponent(id)}`, {
       method: "DELETE"
     }),
-  quantV1Series: (opts: {
-    readonly ids: readonly string[]
-    readonly from?: string
-    readonly to?: string
-    readonly vintage?: "realtime" | "first"
-  }) => {
+  quantV1Series: (
+    opts: {
+      readonly ids: readonly string[]
+      readonly from?: string
+      readonly to?: string
+      readonly vintage?: "realtime" | "first"
+    },
+    signal?: AbortSignal
+  ) => {
     const sp = new URLSearchParams()
     sp.set("ids", opts.ids.join(","))
     if (opts.from) sp.set("from", opts.from)
     if (opts.to) sp.set("to", opts.to)
     if (opts.vintage) sp.set("vintage", opts.vintage)
-    return fetchJson<QuantV1SeriesResponse>(`/api/quant/v1/series?${sp.toString()}`)
+    return getJson<QuantV1SeriesResponse>(`/api/quant/v1/series?${sp.toString()}`, signal)
   },
-  quantV1Pit: (opts: { readonly asOf: string; readonly ids: readonly string[] }) => {
+  quantV1Pit: (
+    opts: { readonly asOf: string; readonly ids: readonly string[] },
+    signal?: AbortSignal
+  ) => {
     const sp = new URLSearchParams()
     sp.set("as_of", opts.asOf)
     sp.set("ids", opts.ids.join(","))
-    return fetchJson<QuantV1PitResponse>(`/api/quant/v1/pit?${sp.toString()}`)
+    return getJson<QuantV1PitResponse>(`/api/quant/v1/pit?${sp.toString()}`, signal)
   },
   buildQuantExportUrl: (opts: {
     readonly ids: readonly string[]

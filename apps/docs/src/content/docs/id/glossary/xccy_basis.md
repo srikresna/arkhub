@@ -39,4 +39,4 @@ Basis EUR/USD menembus di bawah −20 bp adalah sinyal kelangkaan Dolar global: 
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=macro_compass)

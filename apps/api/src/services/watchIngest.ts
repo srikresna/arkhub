@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
+import { gunzipSync } from "node:zlib"
 import { Effect } from "effect"
 import { inArray, sql } from "drizzle-orm"
 import {
@@ -20,6 +21,7 @@ import { publishWatchEvent } from "./watchBus"
 import { evaluateAndLogIngestAlerts } from "./watchAlerts"
 
 const CHUNK_SIZE = 400
+export const MAX_INGEST_DECOMPRESSED_BYTES = 32 * 1024 * 1024
 
 function dedupByKey<T>(items: readonly T[], keyOf: (item: T) => string): T[] {
   const map = new Map<string, T>()
@@ -84,14 +86,33 @@ export function verifyIngestSignature(
 
 export function decodeIngestPayload(
   rawBody: Uint8Array,
-  contentEncoding: string | null
+  contentEncoding: string | null,
+  maxDecompressedBytes = MAX_INGEST_DECOMPRESSED_BYTES
 ): Effect.Effect<WatchIngestBatch, ValidationError> {
   return Effect.try({
     try: () => {
       const encoding = (contentEncoding ?? "").toLowerCase()
-      const decodedBytes = encoding.includes("gzip")
-        ? Bun.gunzipSync(new Uint8Array(rawBody))
-        : rawBody
+      let decodedBytes: Uint8Array
+      if (encoding.includes("gzip")) {
+        try {
+          decodedBytes = gunzipSync(rawBody, { maxOutputLength: maxDecompressedBytes })
+        } catch (err) {
+          const code = (err as { readonly code?: string } | null)?.code
+          if (code === "ERR_BUFFER_TOO_LARGE") {
+            throw new Error(
+              `Decompressed ingest payload exceeds maximum allowed size (${maxDecompressedBytes} bytes)`
+            )
+          }
+          throw err
+        }
+      } else {
+        if (rawBody.byteLength > maxDecompressedBytes) {
+          throw new Error(
+            `Ingest payload exceeds maximum allowed size (${maxDecompressedBytes} bytes)`
+          )
+        }
+        decodedBytes = rawBody
+      }
       const text = new TextDecoder("utf-8").decode(decodedBytes)
       const parsed = JSON.parse(text) as unknown
       if (!parsed || typeof parsed !== "object") {
@@ -361,20 +382,6 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
       "ingestWatchBatch"
     )
 
-    if (incomingAlertKeys.length > 0) {
-      const nextSnapshots: Record<string, Record<string, unknown> | undefined> = {}
-      for (const s of snapshots) {
-        if (alertSnapshotKeys.includes(s.key)) {
-          nextSnapshots[s.key] = s.payloadJson
-        }
-      }
-      yield* evaluateAndLogIngestAlerts({ previousSnapshots, nextSnapshots }).pipe(
-        Effect.catchAll((err) =>
-          Effect.logWarning("Failed to evaluate watch ingest alerts", { error: String(err) })
-        )
-      )
-    }
-
     const updatedSymbols = Array.from(
       new Set(snapshots.map((s) => s.symbol).filter((s): s is string => Boolean(s)))
     )
@@ -388,6 +395,23 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
       signalCount: 0,
       newsCount: newsIntel.length
     })
+
+    if (incomingAlertKeys.length > 0) {
+      const nextSnapshots: Record<string, Record<string, unknown> | undefined> = {}
+      for (const s of snapshots) {
+        if (alertSnapshotKeys.includes(s.key)) {
+          nextSnapshots[s.key] = s.payloadJson
+        }
+      }
+      void Effect.runPromise(
+        evaluateAndLogIngestAlerts({ previousSnapshots, nextSnapshots }).pipe(
+          Effect.provideService(DbService, dbService),
+          Effect.catchAll((err) =>
+            Effect.logWarning("Failed to evaluate watch ingest alerts", { error: String(err) })
+          )
+        )
+      ).catch(() => undefined)
+    }
 
     return {
       ok: true,

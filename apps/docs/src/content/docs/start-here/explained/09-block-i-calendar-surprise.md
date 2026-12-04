@@ -1,12 +1,12 @@
 ---
 title: "Block I: Calendar, Events & Surprise Index"
-description: "Zero-to-one macro education guide (09-block-i-calendar-surprise) explaining indicator structure and ΦARK WATCH models."
+description: "Block I foundations guide covering scheduled macro calendars, surprise z-scores, and the US Economic Surprise Index (ESI)."
 sidebar:
   order: 10
 ---
 
 :::note[Curriculum Note]
-This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
 :::
 
 > Educational document (1 of 9 blocks): written for non-finance readers who want to understand deeply enough to challenge design decisions.
@@ -98,13 +98,13 @@ Block I intentionally does not answer the final question alone: a surprise is an
 | **Jackson Hole (JH)** | Annual Fed symposium in Wyoming (Aug), with a keynote address | Real case of why "exact time" is hard: see §3.3 |
 | **Point-in-time (official release timestamp)** | Every number records WHEN the market first learned it | Prevents analytical cheating: no peeking into the future |
 | **EDT/EST vs. WIB** | New York is 11 hours behind during EDT (Mar–Nov), 12 hours during EST | WIB event times shift 1 hour at every seasonal change |
-| **Source tier (T1/T3)** | T1 = paid subscription (FMP/EODHD); T3 = gray/unofficial (TV, CME backdoor) | Determines how much we trust it & fallback plan |
+| **Source tier (T1/T3)** | T1 = paid subscription (FMP/EODHD); T3 = gray/unofficial (TV, CME public feed) | Determines how much we trust it & fallback plan |
 | **Append-only** | Stored data is never overwritten; corrections = new row | Surprise history cannot be "quietly fixed" later |
 | **Upsert (consensus only)** | Updating a row is allowed: only pre-release | Consensus is live: analysts revise forecasts leading up to release |
 | **Event radar** | Upcoming event list display in the brief | Your risk planning tool, not a buy/sell signal |
 | **Variance event** | Event that widens the price movement range (volatility) | Reason to shrink size ahead of CPI/FOMC: not a directional forecast |
 | **Symposium** | Calendar row typed as "multi-day affair" (not a timed release) | Always shows 00:00: ignore; look for the speech row inside it |
-| **Gray source (T3)** | Unofficial/unsupported source (TV, CME backdoor): can die anytime | Why the calendar is built as a union + fallback |
+| **Gray source (T3)** | Unofficial/unsupported source (TV, CME public feed): can die anytime | Why the calendar is built as a union + fallback |
 | **NFP** | Nonfarm Payrolls: US non-farm job change (BLS release, first Friday monthly) | Alongside CPI = the labor release that moves dollar & indices most |
 | **BLS** | Bureau of Labor Statistics: US labor & price statistics agency (CPI, NFP) | Publisher of the 08:30 ET releases most watched by markets |
 | **BEA** | Bureau of Economic Analysis: US national accounts agency (GDP, PCE) | Publisher of PCE (the Fed's target metric) |
@@ -221,7 +221,7 @@ Note: the "ISM Services Tue 23:00" line in the Aug 2026 sample brief illustrates
              + "This week" (radar) + "US Surprise …"
 ```
 
-Everything is stored in the `events` table (fields: `event_uid, ts_utc, official release timestamp, country, name, normalized_name, importance, consensus, consensus_source, actual, actual_source, previous, surprise_z, is_curated`) and `indicator_stats` (`indicator, as_of, sigma, n_obs, window, low_conf`). The chain can be traced via the command interface exploration tool (`explore series … --trace`) from the brief line down to the raw fetch log (model specification §8).
+Everything is stored in the `events` table (fields: `event_uid, ts_utc, official release timestamp, country, name, normalized_name, importance, consensus, consensus_source, actual, actual_source, previous, surprise_z, is_curated`) and `indicator_stats` (`indicator, as_of, sigma, n_obs, window, low_conf`). The chain can be traced via the terminal inspection tool exploration tool (the L1→L4 provenance inspector) from the brief line down to the raw fetch log (model specification §8).
 
 ### 4.2 Transform Concepts, Explained from Zero
 
@@ -308,7 +308,7 @@ US Surprise +8.2 → USD supportive
 
 | Instrument | Most Market-Moving Events | Channel | Swing Notes |
 |---|---|---|---|
-| **XAUUSD / XAGUSD / XPTUSD** | CPI, NFP, FOMC + presser, PCE, Powell speeches | Real yield (Block B) + dollar (A) + Fed expectations | Ahead of CPI/FOMC: shrink size or widen stops; use implied vol for sizing: Aug 2026 spec example: "silver vol 46 vs gold 24 → XAG sizing ½ XAU" (CVOL, Block F) |
+| **XAUUSD / XAGUSD** | CPI, NFP, FOMC + presser, PCE, Powell speeches | Real yield (Block B) + dollar (A) + Fed expectations | Ahead of CPI/FOMC: shrink size or widen stops; use implied vol for sizing: Aug 2026 spec example: "silver vol 46 vs gold 24 → XAG sizing ½ XAU" (CVOL, Block F) |
 | **XCUUSD (copper)** | US releases above + **China PMI (Caixin/NBS)** via calendar | Dollar + China demand (non-US Block D) | Spec example: "Caixin mfg 49.8 → thin contraction: neutral"; US ISM mfg also relevant (industrial channel) |
 | **BTC / ETH** | FOMC, CPI, NFP | Liquidity (E) + risk appetite (F) | Crypto now reacts to US macro; check funding/OI (H) before events: high leverage + event = big amplitude |
 | **US100/500/30** | CPI, NFP, FOMC+presser, ISM, GDP | Rate expectations + growth | Spec example: strong releases can flip US500 vs. US100 preference (VXN/VIX ratio, Block F) |
@@ -332,7 +332,7 @@ US Surprise +8.2 → USD supportive
 | Scenario | Effect | System Action |
 |---|---|---|
 | **TV dead** | Lose exact speech times | Calendar remains FMP ∪ EODHD + curated (exact wording of §11.4 fallback rule; CME enters union via §18.1: practically the union stays 4 sources) |
-| **CME backdoor dead** | Lose one source of actual/consensus/time | Union drops to 3 sources + curated; times remain guaranteed for curated events |
+| **CME public feed dead** | Lose one source of actual/consensus/time | Union drops to 3 sources + curated; times remain guaranteed for curated events |
 | **FMP/EODHD dead** | Thinner consensus | Other sources + curated; rows without consensus do not generate z (never fabricated) |
 | Curated table stale | Official event time changes | Updated quarterly; FOMC schedule vendored through 2028-01 and checked every January vs. federalreserve.gov |
 
@@ -365,4 +365,4 @@ This block's parameters are choices, not laws of nature: worth questioning durin
 ---
 
 > **Related reading**: Block A guide (where CPI surprises flow: FedWatch & yields) · Block B guide (gold's main channel) · Block D guide (consumer of PMI z: level+surprise) · Block F guide (sizing around events with implied vol).
-> Any number's chain can be traced via the command interface exploration tool (`explore series CAL:ESI --trace` once build is complete): from the brief line down to the raw fetch log.
+> Any number's chain can be traced via the terminal inspection tool exploration tool (the L1→L4 provenance inspector once build is complete): from the brief line down to the raw fetch log.

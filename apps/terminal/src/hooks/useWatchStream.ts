@@ -2,6 +2,8 @@ import { useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { WatchStreamEvent } from "@phark/shared"
 
+const RECONNECT_DELAYS_MS = [2_000, 4_000, 8_000, 16_000, 30_000] as const
+
 export function useWatchStream(enabled: boolean) {
   const queryClient = useQueryClient()
   const [connected, setConnected] = useState(false)
@@ -11,12 +13,39 @@ export function useWatchStream(enabled: boolean) {
     if (!enabled) return
     let es: EventSource | null = null
     let retryTimer: ReturnType<typeof setTimeout> | null = null
+    let probeAbort: AbortController | null = null
     let closed = false
+    let retryAttempt = 0
+
+    const scheduleReconnect = async () => {
+      if (closed) return
+      probeAbort?.abort()
+      probeAbort = new AbortController()
+      try {
+        const res = await fetch("/api/watch/alerts/status", {
+          credentials: "include",
+          signal: probeAbort.signal
+        })
+        if (res.status === 401) {
+          closed = true
+          void queryClient.invalidateQueries({ queryKey: ["watch", "bootstrap"] })
+          return
+        }
+      } catch {
+        if (closed) return
+      }
+      if (closed) return
+      const delay =
+        RECONNECT_DELAYS_MS[Math.min(retryAttempt, RECONNECT_DELAYS_MS.length - 1)] ?? 30_000
+      retryAttempt += 1
+      retryTimer = setTimeout(connect, delay)
+    }
 
     const connect = () => {
       if (closed) return
       es = new EventSource("/api/watch/stream", { withCredentials: true })
       es.addEventListener("connected", () => {
+        retryAttempt = 0
         setConnected(true)
       })
       es.addEventListener("heartbeat", (ev) => {
@@ -34,6 +63,10 @@ export function useWatchStream(enabled: boolean) {
             setLastEventUtc(payload.publishedAtUtc)
             void queryClient.invalidateQueries({ queryKey: ["watch", "bootstrap"] })
             void queryClient.invalidateQueries({ queryKey: ["watch", "impact"] })
+            void queryClient.invalidateQueries({ queryKey: ["watch", "compute"] })
+            void queryClient.invalidateQueries({ queryKey: ["watch", "quant"] })
+            void queryClient.invalidateQueries({ queryKey: ["watch", "alerts"] })
+            void queryClient.invalidateQueries({ queryKey: ["watch", "catalog"] })
             if (payload.scope === "macro") {
               void queryClient.invalidateQueries({ queryKey: ["watch", "macro"] })
               void queryClient.invalidateQueries({ queryKey: ["watch", "lineage"] })
@@ -52,7 +85,7 @@ export function useWatchStream(enabled: boolean) {
         setConnected(false)
         es?.close()
         if (!closed) {
-          retryTimer = setTimeout(connect, 5_000)
+          void scheduleReconnect()
         }
       }
     }
@@ -60,6 +93,7 @@ export function useWatchStream(enabled: boolean) {
     connect()
     return () => {
       closed = true
+      probeAbort?.abort()
       if (retryTimer) clearTimeout(retryTimer)
       es?.close()
     }

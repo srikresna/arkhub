@@ -16,7 +16,7 @@ Jumlah likuiditas dolar bersih (dalam miliar USD) yang efektif beredar di sistem
 ## Formula & Spesifikasi
 
 $$
-NetLiq(\$1) = WALCL(\$1)/1000 - TGA(\$1)/1000 - RRP(\$1) \quad \cdot \quad Pillar E: \Delta 13w z-score (260w)
+NetLiq(\$B) = WALCL(\$M)/1000 - TGA(\$M)/1000 - RRP(\$B) \quad \cdot \quad Pillar E: \Delta 13w z-score (260w)
 $$
 
 ## Landasan Analitik
@@ -39,4 +39,4 @@ Ekspansi 13-mingguan Net Liquidity menjadi pendorong kuat BTCUSD, ETHUSD, dan in
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=liq_global)

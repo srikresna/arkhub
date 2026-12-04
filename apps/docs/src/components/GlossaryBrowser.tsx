@@ -27,6 +27,7 @@ const DOMAIN_LABELS: Record<string, { id: string; en: string }> = {
   crypto_deriv: { id: "Derivatif Kripto", en: "Crypto Derivatives" },
   insider: { id: "SEC Insider", en: "SEC Insider" },
   intel: { id: "Intel & Berita", en: "Intel & News" },
+  quant: { id: "Quant Workbench", en: "Quant Workbench" },
   audit: { id: "Audit Lineage", en: "Audit Lineage" },
 }
 

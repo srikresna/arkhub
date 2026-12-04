@@ -39,4 +39,4 @@ Hawkish repricing in Pure 2Y and FedWatch Δ1d/Δ5d lifts DXY & USDJPY while pre
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=macro_rates)

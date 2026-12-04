@@ -16,7 +16,7 @@ Effective dollar liquidity ($B) circulating in financial markets after subtracti
 ## Formula & Specification
 
 $$
-NetLiq(\$1) = WALCL(\$1)/1000 - TGA(\$1)/1000 - RRP(\$1) \quad \cdot \quad Pillar E: \Delta 13w z-score (260w)
+NetLiq(\$B) = WALCL(\$M)/1000 - TGA(\$M)/1000 - RRP(\$B) \quad \cdot \quad Pillar E: \Delta 13w z-score (260w)
 $$
 
 ## Analytical Foundation
@@ -39,4 +39,4 @@ Positive 13-week Net Liquidity impulses strongly lift BTC, ETH, and Nasdaq; shar
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=liq_global)

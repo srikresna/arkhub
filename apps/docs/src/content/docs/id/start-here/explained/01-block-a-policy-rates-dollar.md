@@ -1,12 +1,12 @@
 ---
 title: "Blok A: Suku Bunga, Kebijakan Fed & Dolar (dokumen edukasi)"
-description: "Panduan edukasi makro dari nol (01-block-a-policy-rates-dollar) untuk memahami struktur indikator dan model ΦARK WATCH."
+description: "Panduan dasar Blok A mengenai suku bunga kebijakan bank sentral, kemiringan kurva yield, r*, dan transmisi Dolar AS."
 sidebar:
   order: 2
 ---
 
 :::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
 :::
 
 > Bagian dari seri kurikulum dasar makro (dibaca bersama spesifikasi metodologi §1 dan spesifikasi metodologi §3-Blok A).
@@ -17,7 +17,7 @@ Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot akti
 
 ## 1. Kenapa blok ini ada
 
-Bayangkan seluruh pasar keuangan dunia adalah satu kota besar, dan **suku bunga Fed (fed funds rate) adalah suhu AC utamanya**. Kalau AC disetel dingin (rate tinggi), semua orang mahal meminjam uang: kredit macet, bisnis mikir dua kali ekspansi, investor puas parkir uang di deposito/bond yang aman. Kalau AC dihangatkan (rate turun), uang murah, orang berani berisiko, dan uang mengalir ke aset "berani": emas, saham growth, crypto. Satu tuas di Washington digerakkan 8 kali setahun oleh 12 orang (FOMC), dan getarannya terasa ke SEMUA instrumen yang Anda tradingkan: XAUUSD, XAGUSD, XPTUSD, XCUUSD, BTC, ETH, US100/500/30, EURUSD/GBPUSD, DXY.
+Bayangkan seluruh pasar keuangan dunia adalah satu kota besar, dan **suku bunga Fed (fed funds rate) adalah suhu AC utamanya**. Kalau AC disetel dingin (rate tinggi), semua orang mahal meminjam uang: kredit macet, bisnis mikir dua kali ekspansi, investor puas parkir uang di deposito/bond yang aman. Kalau AC dihangatkan (rate turun), uang murah, orang berani berisiko, dan uang mengalir ke aset "berani": emas, saham growth, crypto. Satu tuas di Washington digerakkan 8 kali setahun oleh 12 orang (FOMC), dan getarannya terasa ke SEMUA instrumen yang Anda tradingkan: XAUUSD, XAGUSD, HG1, BTC, ETH, US100/500/30, EURUSD/GBPUSD, DXY.
 
 Analogi yang lebih tajam: **fed funds adalah "harga sewa uang semalam"**. Bank yang kekurangan uang tunai semalam meminjam dari bank yang kelebihan. Harga sewa itulah yang dikendalikan Fed. Semua harga aset lain, cara paling dasar, adalah "nilai arus kas masa depan didiskon ke hari ini": dan alat diskonnya adalah suku bunga. Rate naik → nilai masa depan menyusut hari ini; rate turun → membengkak. Karena itu blok ini adalah blok pertama yang dibaca di brief, dan bobotnya terbesar di regime score (0.20, terbagi dengan beberapa blok lain: lihat §4).
 
@@ -67,7 +67,7 @@ Blok A juga menengahi tetangga: bank sentral ECB (zona euro) dan BoE (Inggris), 
 
 ## 3. Peta data: series per series
 
-Aturan baca umum: **primer → sekunder** di kolom sumber berarti arah fallback; series gray (backdoor CME) wajib punya cadangan. Semua series harian di-fetch ~06:00 WIB (FRED), brief 07:00 WIB.
+Aturan baca umum: **primer → sekunder** di kolom sumber berarti arah fallback; series gray (umpan CME publik) wajib punya cadangan. Semua series harian di-fetch ~06:00 WIB (FRED), pembaruan EOD 07:00 WIB.
 
 ### 3.0 Peta ringkas (12 series blok A)
 
@@ -76,12 +76,12 @@ Aturan baca umum: **primer → sekunder** di kolom sumber berarti arah fallback;
 | 1 | `DFF` | Berapa rate riil semalam? | D | FRED → FMP |
 | 2 | `IORB` | Di mana lantai sistem? | D | FRED |
 | 3 | `SOFR` | Berapa biaya dana harian pasar? | D | FRED → EODHD |
-| 4 | ZQ `305` + SR1 `8463` | Ke mana pasar percaya Fed menuju (per-meeting)? | D | backdoor CME (gray) → MPT |
+| 4 | ZQ `305` + SR1 `8463` | Ke mana pasar percaya Fed menuju (per-meeting)? | D | umpan CME publik (gray) → MPT |
 | 5 | MPT Atlanta | Bagaimana DISTRIBUSI penuh rate 3-bulan? | ~Mingguan | Atlanta Fed (resmi, fallback) |
 | 6 | `DGS2/10/30` | Berapa harga uang 2/10/30 tahun? | D | FRED → FMP + Treasury XML |
 | 7 | `T10Y3M` | Apakah kurva terbalik (proxy resesi)? | D | FRED → FMP |
 | 8 | `DTWEXBGS` (+DXY) | Seberapa kuat dolar vs dunia riil? | D | FRED → DXY EOD (gray-eligible) |
-| 9 | `ECBDFR` + ESR `10247` | Apa kata ECB: sekarang & mendatang? | D | FRED/ECB/EODHD → backdoor CME → ESTRWatch |
+| 9 | `ECBDFR` + ESR `10247` | Apa kata ECB: sekarang & mendatang? | D | FRED/ECB/EODHD → umpan CME publik → ESTRWatch |
 | 10 | BoE Bank Rate | Apa kata BoE? | 8×/thn | EODHD policy-rates (FRED `BOERUKM` MATI) |
 | 11 | `THREEFYTP10` | Berapa "premi kekhawatiran" di yield 10Y? | D | FRED |
 | 12 | (turunan) differential US−EU / US−UK | Selisih kebijakan dua kaki FX Anda | D | computed dari #1/#9/#10 |
@@ -103,7 +103,7 @@ Aturan baca umum: **primer → sekunder** di kolom sumber berarti arah fallback;
 - **Cara baca:** level tenang ≈ tengah pager Fed. Gerak 5–10bp dari IORB wajar; >10bp berkelanjutan = sesuatu sedang terjadi di plumbing (blok E mengambil alih analisisnya). (Panduan umum pembacaan, bukan threshold resmi: ambang resmi state ada di registry.)
 
 ### 3.4 Ekspektasi kebijakan per-meeting: ZQ (produk `305`) + SR1 (`8463`) settlements
-- **Apa:** harga penutupan (settlement) futures ZQ/SR1 per bulan kontrak, diambil dari jalur backdoor CME (§16–17: sumber data settlements CME, gray tapi terverifikasi; satu-satunya sumber data yang mengembalikan open interest juga).
+- **Apa:** harga penutupan (settlement) futures ZQ/SR1 per bulan kontrak, diambil dari jalur umpan CME publik (§16–17: sumber data settlements CME, gray tapi terverifikasi; satu-satunya sumber data yang mengembalikan open interest juga).
 - **Siapa & kapan:** CME Group; settlement = EOD (akhir hari ET); pengumpul data jalan tiap hari karena **retensi hanya 5 hari kerja**: hari tak ter-fetch = hilang permanen.
 - **Kenapa dipilih:** dari sini kita HITUNG SENDIRI probabilitas FedWatch (DIY): reproducible, tidak bergantung pada parse HTML rapuh. Sekunder/cadangan: MPT (3.5).
 - **Cara baca:** `implied = 100 − settlement`. Kontrak Januari setel di 96.00 → pasar rata-rata rate Januari 4.00%. Turunnya harga kontrak = pasar memangkas ekspektasi rate = bias dovish.
@@ -159,7 +159,7 @@ Konsep transform yang dipakai blok ini (dan seluruh sistem): kenali sekali, terp
 1. **Harga → rate tersirat.** Kontrak ZQ berperilaku `100 − rate`. Kontrak Des setel di 95.50 → pasar bilang "rata-rata rate Desember 4.50%". Hitungan ini gratis, deterministik, dan bisa diulang siapa pun: itulah kenapa DIY dipilih sebagai primer, bukan parse halaman.
 2. **Pisahkan hari sebelum vs sesudah meeting.** Meeting (mis. 18 Des) membelah bulan: sebelum → rate lama, sesudah → rate baru. Formula `post = (implied·D − pre·(d−1)) / (D−d+1)` membalik campuran itu (D = hari dalam bulan, d = tanggal meeting). Ilustrasi mekanik (angka rekaan): pre = 4.00, implied Des = 3.83, D=31, d=18 → post = (3.83·31 − 4.00·17)/14 ≈ 3.62… perhitungan tepat menyesuaikan hari; intinya implied bulanan adalah CAMPURAN dua rezim dan harus dibedah dulu.
 3. **Rate sesudah meeting → probabilitas.** Fed bergerak 25bp. Kalau hasil belah tadi (post) jatuh DI ANTARA dua outcome yang bertetangga (mis. 3.75 dan 4.00), interpolasi linear memberi probabilitas: `p_cut = (pre − post)/0.25`. Catatan konvensi tanda: spesifikasi model §3-Blok A menulis magnitudo `(post−pre)/0.25`: jumlahnya sama, tandanya diinterpretasi per arah (post di bawah pre = cut); rumus di sini memakai bentuk bertanda supaya p_cut langsung positif untuk cut. Contoh angka rekaan yang konsisten dengan spec: cabang ilustrasi TERPISAH yang memakai implied mentah (3.83) langsung sebagai post, bukan hasil belah 3.62 di langkah 2: implied 3.83 dengan pre 4.00 → p_cut = (4.00−3.83)/0.25 = 0.68 → **"68% cut 25bp"**: persis format brief **(contoh nilai Agt-2026: pasar price 2 cut s/d Des, 68%)**. Probabilitas dinormalisasi Σ=1, di-anchor ke `floor(pre/0.25)`.
-4. **Aturan pemetaan meeting→kontrak:** meeting bulan-M pakai kontrak bulan-M, KECUALI meeting hari-1 bulan (sisa hari bulan sebelumnya lebih relevan → pakai M−1); meeting di 3 hari terakhir bulan → pakai kontrak bulan berikutnya. Aturan ini di-vendor dari mesin evaluasi PIT + diuji dengan fixture.
+4. **Aturan pemetaan meeting→kontrak:** meeting bulan-M pakai kontrak bulan-M, KECUALI meeting hari-1 bulan (sisa hari bulan sebelumnya lebih relevan → pakai M−1); meeting di 3 hari terakhir bulan → pakai kontrak bulan berikutnya. Aturan ini di-vendor dari model analitik kuantitatif + diuji dengan fixture.
 5. **Kumulatif year-end** → state: CUTTING / HOLD / HIKING (total perubahan Des vs target kini; "2 cut s/d Des" artinya kumulatif −50bp per Desember, BUKAN janji meeting September).
 
 Tabel kerja ilustrasi mekanik (angka rekaan, bukan nilai spec): satu meeting Desember:
@@ -234,7 +234,7 @@ Pilar  : Policy=CUTTING (pasar: 2 cut s/d Des, 68%)
 
 | Instrumen | Jalur utama pengaruh blok A | Catatan baca |
 |---|---|---|
-| **XAUUSD / XAGUSD / XPTUSD** | rate↓ → yield nominal↓ → real yield↓ (blok B) + dolar WEAK → tailwind. Term premium naik = kanal fiskal terpisah yang MENDUKUNG gold walau rate tinggi. | Kalau gold naik saat rate naik, curigai kanal fiskal/CB-buying (bukan logika yield biasa): cek anomali divergence blok B. |
+| **XAUUSD / XAGUSD** | rate↓ → yield nominal↓ → real yield↓ (blok B) + dolar WEAK → tailwind. Term premium naik = kanal fiskal terpisah yang MENDUKUNG gold walau rate tinggi. | Kalau gold naik saat rate naik, curigai kanal fiskal/CB-buying (bukan logika yield biasa): cek anomali divergence blok B. |
 | **XCUUSD (copper)** | Kanal utamanya growth/China (blok D), tapi rate AS menentukan dolar → harga komoditas ber-denominasi USD. | Dolar WEAK = angkat semua metal seragam; copper paling peka growth, bukan rate. |
 | **BTC / ETH** | Ekspektasi easing + likuiditas (teaser blok E: net liquidity) → risk appetite. "Biaya uang murah" = bahan bakar aset berisiko. | FedWatch probabilitas berbalik cepat sering mendahului koreksi crypto. |
 | **US100 / US500 / US30** | Discount factor: ekspektasi rate turun → valuasi saham panjang durasi (growth/tech) paling terbantu → US100. | Steepening sehat menopang bank/US30 relatif. |
@@ -253,7 +253,7 @@ Pilar  : Policy=CUTTING (pasar: 2 cut s/d Des, 68%)
 ## 7. Yang bisa salah: degradasi, kualitas data, keterbatasan
 
 **Mode degradasi (otomatis, per §11.4):**
-- **Backdoor CME mati** → baris ekspektasi Fed diganti MPT Atlanta dengan label **"probabilitas range-3M…"**: semantik berbeda diumumkan eksplisit, bukan diselipkan.
+- **umpan CME publik mati** → baris ekspektasi Fed diganti MPT Atlanta dengan label **"probabilitas range-3M…"**: semantik berbeda diumumkan eksplisit, bukan diselipkan.
 - **ESR mati** → ekspektasi ECB dari view **ESTRWatch** (QuikStrike referrer-trick; retry bila mendarat di ErrorPage; sesi `insid/qsid` kedaluwarsa ~7 hari → selalu mulai GET baru).
 - **Sumber gray down total** → brief tetap terbit dengan pilar A dari jalur FRED resmi (kurva, dolar, term premium, DFF): hanya baris ekspektasi yang berubah bentuk. FRED/lembaga resmi boleh single-source karena freshness-check aktif (`series/updates`, §0.2).
 

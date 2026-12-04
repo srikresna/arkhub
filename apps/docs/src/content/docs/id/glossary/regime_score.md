@@ -25,7 +25,7 @@ Setiap pilar adalah rata-rata tertimbang beberapa faktor ortogonal dengan winsor
 
 ## Dampak Pasar
 
-Skor > +0.5 mendukung eksposur aset risiko (indeks, kripto, komoditas siklikal); skor < −0.5 menuntut pengurangan ukuran posisi, disiplin proteksi, dan prioritas aset defensif.
+Skor ≥ +0,30 masuk zona RISK-ON (mendukung eksposur aset risiko siklikal); skor antara −0,30 hingga +0,30 menandakan zona NEUTRAL / TRANSITION; skor ≤ −0,30 masuk zona RISK-OFF (menuntut pengurangan ukuran posisi, disiplin proteksi, dan prioritas aset defensif).
 
 ## Referensi
 
@@ -39,4 +39,4 @@ Skor > +0.5 mendukung eksposur aset risiko (indeks, kripto, komoditas siklikal);
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=macro_compass)

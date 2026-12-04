@@ -28,6 +28,38 @@ function formatPairLabel(code: string): string {
   return MACRO_FACTOR_SHORT_LABELS[code] ?? ASSET_SHORT_NAMES[code] ?? code
 }
 
+function formatStepUnitBadge(
+  stepUnit: "trading_days" | "weeks" | "calendar_days" | undefined,
+  isId: boolean
+): { readonly badge: string; readonly unitSingular: string; readonly unitPlural: string } {
+  if (stepUnit === "weeks") {
+    return {
+      badge: isId ? "Minggu" : "Weeks",
+      unitSingular: isId ? "minggu" : "week",
+      unitPlural: isId ? "minggu" : "weeks"
+    }
+  }
+  if (stepUnit === "calendar_days") {
+    return {
+      badge: isId ? "Hari Kalender" : "Calendar Days",
+      unitSingular: isId ? "hari kalender" : "calendar day",
+      unitPlural: isId ? "hari kalender" : "calendar days"
+    }
+  }
+  return {
+    badge: isId ? "Hari Bursa" : "Trading Days",
+    unitSingular: isId ? "hari bursa" : "trading day",
+    unitPlural: isId ? "hari bursa" : "trading days"
+  }
+}
+
+function formatPValue(p: number | null | undefined): string {
+  if (p === null || p === undefined || !Number.isFinite(p)) return "—"
+  if (p < 0.0001) return "<0.0001"
+  if (p < 0.01) return p.toFixed(4)
+  return p.toFixed(3)
+}
+
 export function QuantLeadLagInspector({
   seriesA,
   seriesB,
@@ -48,15 +80,26 @@ export function QuantLeadLagInspector({
   })
 
   const data = leadLagQuery.data
+  const stepMeta = formatStepUnitBadge(data?.stepUnit, isId)
+
+  const crit95 = data?.crit95 ?? data?.bestLag?.crit95 ?? null
+  const critBonf95 = data?.critBonf95 ?? data?.bestLag?.critBonf95 ?? null
 
   const lagBars = useMemo(() => {
     if (!data) return []
+    const bestSignificant =
+      data.bestLag !== null &&
+      data.bestLag.leader !== "NONE" &&
+      data.bestLag.significant !== false
     return data.lags.map((pt) => ({
       k: pt.k,
       kLabel: pt.k > 0 ? `+${pt.k}` : String(pt.k),
       corr: pt.corr,
       n: pt.n,
-      isBest: data.bestLag !== null && pt.k === data.bestLag.k
+      pValue: pt.pValue ?? null,
+      bonfPValue: pt.bonfPValue ?? null,
+      significant: pt.significant ?? false,
+      isBest: bestSignificant && data.bestLag !== null && pt.k === data.bestLag.k
     }))
   }, [data])
 
@@ -76,14 +119,24 @@ export function QuantLeadLagInspector({
     return Array.from(byDate.values()).sort((a, b) => a.ts.localeCompare(b.ts))
   }, [data])
 
+  const bestIsSignificant = Boolean(
+    data?.bestLag && data.bestLag.leader !== "NONE" && data.bestLag.significant !== false
+  )
+
   const verdictText = useMemo(() => {
-    if (!data?.bestLag) {
+    if (!data?.bestLag || data.bestLag.corr === null) {
       return isId
         ? "Data tidak mencukupi untuk menentukan hubungan pemimpin–pengikut."
         : "Insufficient overlapping observations to determine lead–lag leadership."
     }
     const best = data.bestLag
+    if (best.leader === "NONE" || best.significant === false) {
+      return isId
+        ? "Tidak ada hubungan lead–lag yang signifikan secara statistik (di bawah ambang Bonferroni 95%)"
+        : "No statistically significant lead–lag relationship (below 95% Bonferroni threshold)"
+    }
     const absK = Math.abs(best.k)
+    const unitWord = absK === 1 ? stepMeta.unitSingular : stepMeta.unitPlural
     const rStr = formatSigned(best.corr, 2)
     if (best.leader === "SYNC" || absK === 0) {
       return isId
@@ -92,13 +145,13 @@ export function QuantLeadLagInspector({
     }
     if (best.leader === "A") {
       return isId
-        ? `${seriesA} memimpin ${seriesB} sebesar ${absK} hari (r = ${rStr})`
-        : `${seriesA} leads ${seriesB} by ${absK} trading days (r = ${rStr})`
+        ? `${seriesA} memimpin ${seriesB} sebesar ${absK} ${unitWord} (r = ${rStr})`
+        : `${seriesA} leads ${seriesB} by ${absK} ${unitWord} (r = ${rStr})`
     }
     return isId
-      ? `${seriesB} memimpin ${seriesA} sebesar ${absK} hari (r = ${rStr})`
-      : `${seriesB} leads ${seriesA} by ${absK} trading days (r = ${rStr})`
-  }, [data?.bestLag, isId, seriesA, seriesB])
+      ? `${seriesB} memimpin ${seriesA} sebesar ${absK} ${unitWord} (r = ${rStr})`
+      : `${seriesB} leads ${seriesA} by ${absK} ${unitWord} (r = ${rStr})`
+  }, [data?.bestLag, isId, seriesA, seriesB, stepMeta.unitPlural, stepMeta.unitSingular])
 
   return (
     <Card className="border-[var(--accent-phi)]/35">
@@ -108,14 +161,17 @@ export function QuantLeadLagInspector({
             <ChartLineUp size={16} className="text-[var(--accent-phi)]" />
             <span>
               {isId
-                ? "Inspektor Lead–Lag (±20 Hari) & Korelasi Bergulir"
-                : "Pair Lead–Lag (±20D) & Rolling Correlation Inspector"}
+                ? `Inspektor Lead–Lag (±${data?.maxLag ?? 20} ${stepMeta.badge}) & Korelasi Bergulir`
+                : `Pair Lead–Lag (±${data?.maxLag ?? 20} ${stepMeta.badge}) & Rolling Correlation Inspector`}
             </span>
+            <Badge variant="outline" className="font-mono-num text-[10px]">
+              {stepMeta.badge}
+            </Badge>
           </CardTitle>
           <CardDescription>
             {isId
-              ? "Klik sel mana saja pada matriks korelasi 14×14 atau tabel beta makro 14×8 di atas untuk memeriksa hubungan waktu dan stabilitas korelasi."
-              : "Click any cell in the 14×14 correlation heatmap or 14×8 macro beta matrix above to inspect lead–lag timing and rolling stability."}
+              ? "Klik sel mana saja pada matriks korelasi 14×14 atau tabel beta makro 14×8 di atas untuk memeriksa hubungan waktu, ambang signifikansi Bartlett/Bonferroni, dan stabilitas korelasi."
+              : "Click any cell in the 14×14 correlation heatmap or 14×8 macro beta matrix above to inspect lead–lag timing, Bartlett/Bonferroni significance bands, and rolling stability."}
           </CardDescription>
         </div>
 
@@ -149,34 +205,58 @@ export function QuantLeadLagInspector({
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[6px] border border-border bg-secondary/25 px-3.5 py-2.5">
-              <div className="text-xs font-semibold text-foreground">{verdictText}</div>
-              <div className="font-mono-num flex flex-wrap items-center gap-2 text-[11px]">
+              <div
+                className={
+                  bestIsSignificant
+                    ? "text-xs font-semibold text-foreground"
+                    : "text-xs font-medium text-[var(--ink-secondary)]"
+                }
+              >
+                {verdictText}
+              </div>
+              <div className="font-mono-num flex flex-wrap items-center gap-1.5 text-[11px]">
                 <Badge variant="secondary">
                   Sync (k=0): {data.syncCorr !== null ? formatSigned(data.syncCorr, 2) : "—"}
                 </Badge>
-                <Badge variant="phi">
+                <Badge variant={bestIsSignificant ? "phi" : "secondary"}>
                   Best Lag:{" "}
-                  {data.bestLag
+                  {data.bestLag && data.bestLag.corr !== null
                     ? `k = ${data.bestLag.k > 0 ? `+${data.bestLag.k}` : data.bestLag.k} (${formatSigned(data.bestLag.corr, 2)})`
                     : "—"}
                 </Badge>
+                {data.bestLag && (data.bestLag.pValue !== undefined || data.bestLag.bonfPValue !== undefined) && (
+                  <Badge variant={bestIsSignificant ? "profit" : "outline"}>
+                    p-val {formatPValue(data.bestLag.pValue)} · Bonf. p{" "}
+                    {formatPValue(data.bestLag.bonfPValue)}
+                  </Badge>
+                )}
                 <Badge variant="outline">
-                  n = {formatNumber(data.alignedObs, 0)} {isId ? "hari" : "days"}
+                  n = {formatNumber(data.alignedObs, 0)} {stepMeta.unitPlural}
                 </Badge>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div className="space-y-1.5 rounded-[6px] border border-border bg-card p-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-foreground">
                     {isId
-                      ? "Korelasi Silang Lead–Lag (k = −20 s.d. +20 hari)"
-                      : "Lead–Lag Cross-Correlation (k = −20 to +20 days)"}
+                      ? `Korelasi Silang Lead–Lag (k = −${data.maxLag} s.d. +${data.maxLag} ${stepMeta.unitPlural})`
+                      : `Lead–Lag Cross-Correlation (k = −${data.maxLag} to +${data.maxLag} ${stepMeta.unitPlural})`}
                   </div>
-                  <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                    k &gt; 0: {seriesA} {isId ? "memimpin" : "leads"}
-                  </span>
+                  <div className="font-mono-num flex flex-wrap items-center gap-2 text-[10px] text-[var(--ink-muted)]">
+                    {crit95 !== null && (
+                      <span>±95% ({formatNumber(crit95, 2)})</span>
+                    )}
+                    {critBonf95 !== null && (
+                      <span style={{ color: theme === "dark" ? "#fbbf24" : "#b45309" }}>
+                        ±Bonf ({formatNumber(critBonf95, 2)})
+                      </span>
+                    )}
+                    <span>
+                      k &gt; 0: {seriesA} {isId ? "memimpin" : "leads"}
+                    </span>
+                  </div>
                 </div>
                 {lagBars.length > 0 ? (
                   <div className="h-56 w-full">
@@ -197,11 +277,15 @@ export function QuantLeadLagInspector({
                         <Tooltip
                           content={
                             <ChartTooltip
-                              labelFormatter={(k) =>
-                                isId
-                                  ? `Lag k = ${Number(k) > 0 ? `+${k}` : k} hari`
-                                  : `Lag k = ${Number(k) > 0 ? `+${k}` : k} days`
-                              }
+                              labelFormatter={(k) => {
+                                const num = Number(k)
+                                const found = lagBars.find((b) => b.k === num)
+                                const pPart =
+                                  found && found.bonfPValue !== null
+                                    ? ` · p=${formatPValue(found.pValue)} · Bonf.p=${formatPValue(found.bonfPValue)}`
+                                    : ""
+                                return `Lag k = ${num > 0 ? `+${num}` : num} ${stepMeta.unitPlural}${pPart}`
+                              }}
                               valueFormatter={(v) =>
                                 typeof v === "number" ? `r = ${formatSigned(v, 3)}` : String(v)
                               }
@@ -211,6 +295,38 @@ export function QuantLeadLagInspector({
                         />
                         <ReferenceLine y={0} stroke="var(--border-strong)" />
                         <ReferenceLine x={0} stroke="var(--border-strong)" strokeDasharray="3 3" />
+                        {crit95 !== null && crit95 > 0 && crit95 < 1 && (
+                          <>
+                            <ReferenceLine
+                              y={crit95}
+                              stroke="var(--ink-muted)"
+                              strokeOpacity={0.65}
+                              strokeDasharray="4 4"
+                            />
+                            <ReferenceLine
+                              y={-crit95}
+                              stroke="var(--ink-muted)"
+                              strokeOpacity={0.65}
+                              strokeDasharray="4 4"
+                            />
+                          </>
+                        )}
+                        {critBonf95 !== null && critBonf95 > 0 && critBonf95 < 1 && (
+                          <>
+                            <ReferenceLine
+                              y={critBonf95}
+                              stroke={theme === "dark" ? "#fbbf24" : "#b45309"}
+                              strokeWidth={1.3}
+                              strokeDasharray="2 3"
+                            />
+                            <ReferenceLine
+                              y={-critBonf95}
+                              stroke={theme === "dark" ? "#fbbf24" : "#b45309"}
+                              strokeWidth={1.3}
+                              strokeDasharray="2 3"
+                            />
+                          </>
+                        )}
                         <Bar
                           dataKey="corr"
                           name={isId ? "Korelasi (r)" : "Correlation (r)"}
@@ -226,7 +342,7 @@ export function QuantLeadLagInspector({
                                     ? "var(--semantic-profit)"
                                     : "var(--semantic-loss)"
                               }
-                              fillOpacity={entry.isBest ? 1 : 0.72}
+                              fillOpacity={entry.isBest ? 1 : entry.significant ? 0.85 : 0.45}
                               stroke={entry.isBest ? "var(--ink-primary)" : "none"}
                               strokeWidth={entry.isBest ? 1.5 : 0}
                             />

@@ -1,15 +1,15 @@
 ---
 title: "Block E: Liquidity & Fiscal (Explained from Scratch)"
-description: "Zero-to-one macro education guide (05-block-e-liquidity-fiscal) explaining indicator structure and ΦARK WATCH models."
+description: "Block E foundations guide explaining US Net Liquidity, TGA, ON RRP, bank reserves, SOMA operations, and global G3 liquidity."
 sidebar:
   order: 6
 ---
 
 :::note[Curriculum Note]
-This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
 :::
 
-> Part of the foundations curriculum educational series. Written for the system owner: a retail swing trader (days–weeks) across `XAU`/`XAG`/`XPT`/`XCU`, `BTC`/`ETH`, `US100`/`500`/`30`, `EURUSD` & majors, `DXY`.
+> Part of the foundations curriculum educational series. Written for the system owner: a retail swing trader (days–weeks) across `XAU`/`XAG`/`HG1`, `BTC`/`ETH`, `US100`/`500`/`30`, `EURUSD` & majors, `DXY`.
 > This block has the **densest technical chain of all nine blocks**: so this guide dissects it slowly. All example numbers marked **(Aug-2026 example)** are drawn directly from live reference snapshots: not made up. Synthetic numbers used purely to demonstrate math mechanics are labeled explicitly **(illustration)**.
 
 ---
@@ -86,7 +86,7 @@ Read top to bottom = from institutions to statistical tools. Other terms not lis
 
 ## 3. Data map: what, who, when, why, how to read
 
-Tier conventions: T0 official institution · T1 paid subscription · T2 free market data · T3 gray/backdoor · T4 computed. Block E is the deepest-blue block (T0 dominant): institutions: FRED, NY Fed API, Treasury fiscaldata, BEA. General schedule: FRED & peers at 06:00 WIB, brief at 07:00 WIB; H.4.1 triggers an event-driven refetch. Any chain can be inspected with: `ΦARK WATCH explore block E` → `ΦARK WATCH explore series SYN:NETLIQ --trace`.
+Tier conventions: T0 official institution · T1 paid subscription · T2 free market data · T3 secondary/degradable · T4 computed. Block E is the deepest-blue block (T0 dominant): institutions: FRED, NY Fed API, Treasury fiscaldata, BEA. General schedule: FRED & peers at 06:00 WIB, EOD refresh at 07:00 WIB; H.4.1 triggers an event-driven refetch. Any chain can be inspected with: the ΦARK WATCH L1→L4 provenance inspector → the ΦARK WATCH L1→L4 provenance inspector.
 
 ### 3.1 Net liquidity core
 
@@ -254,7 +254,7 @@ Block E is the pillar closest to the mechanics of "money chasing assets". Rule o
 |---|---|---|
 | **`BTC`** | **Most sensitive across the whole book**: net liquidity is the "driver of `BTC` & risk". Water rises → greedy cash enters here first; water drains → with no cash flows, runs aground first | Net liq EXPANDING + healthy crypto funding (Block H: funding rates, ETF flows) = double confirmation; liquidity CONTRACTING = trim real exposure even if charts look good |
 | **`XAUUSD`** | Three paths: (1) fiscal/debasement: −5.8% GDP deficit + $1.25T rising interest → term premium (Block A) → gold-friendly; (2) end of QT = funding panic = flight-to-quality; (3) abundant water = asset inflation | Wind tends to be friendly either way: almost every Block E state (flood or storm) is historically good for gold, only the speed differs. Sizing still comes from vol (Block F) |
-| **`XAGUSD` / `XPTUSD`** | Higher beta to the same story as gold + industrial side (risk-on) | EXPANDING = upside amplification; CONTRACTING = drops harder than gold: combine with Blocks D/F for sizing |
+| **`XAGUSD`** | Higher beta to the same story as gold + industrial side (risk-on) | EXPANDING = upside amplification; CONTRACTING = drops harder than gold: combine with Blocks D/F for sizing |
 | **`HG1` / `XCUUSD`** | Copper = growth metal: abundant water + risk-on = demand; funding drain = drag | Use as risk-appetite confirmation, not a standalone signal (main driver stays Block D China) |
 | **`US100`/`500`/`30`** | Classic risk assets: EXPANDING = upward bias, especially `US100` (greediest for liquidity); funding stress = multiple compression | When `SOFR−IORB` widens + xccy blows out: indices bias weak, `US100` pressured first |
 | **`EURUSD` & majors** | **Xccy basis = dollar funding window**: basis blowing out negative = world paying up for dollars = USD bid → majors pressured: often before spot shows it | Watch xccy as early radar for dollar direction; confirm direction via Block A (`DTWEXBGS`, rate differentials, smile) |
@@ -276,7 +276,7 @@ Block E is the pillar closest to the mechanics of "money chasing assets". Rule o
 ### 7.0 Block E verification gates
 
 - **Net-liq vs `WRESBAL`+ identity** (reserves + currency in circulation + small liabilities): consistent every week.
-- **ΣΔSOMA per-CUSIP ≈ `ΔWALCL` (±$15B)**: daily brief gate.
+- **ΣΔSOMA per-CUSIP ≈ `ΔWALCL` (±$15B)**: daily reconciliation gate.
 - **3-era TGA with no gap > 5 business days**: label stitching tested.
 - **Verified anchor**: TGA = 950,804 @ 2026-08-27: official data feed suddenly returning another value = drift alarm, not "new data".
 - **Computed xccy vs official tool ±0.1bp** (fixture + live).
@@ -290,7 +290,7 @@ Block E is the pillar closest to the mechanics of "money chasing assets". Rule o
 | **fiscaldata DTS** | TGA falls back to secondary `WTREGEN` (FRED, weekly Wednesday): net liq loses daily resolution, reverts to weekly mode; flag in brief |
 | **NY Fed API** | SRF/ON-RRP/SOMA-per-CUSIP/percentiles lost → QT roll-off falls back to `ΔWALCL` (less precise, identity tolerance loosened & noted); end-of-QT alarm weakens to `SOFR−IORB` only |
 | **EODHD** | Funding-stress spreads lost → funding trio stays live from `SOFR−IORB` (FRED) + NY Fed percentiles |
-| **CME backdoor** | SR3/ESR/6E settlements dead → **computed xccy dies** (SR3/ESR lack a consistent Yahoo substitute) → fallback = QuikStrike XCCY view (roles swap: cross-check becomes primary, frequency drops to weekly) |
+| **CME public feed** | SR3/ESR/6E settlements dead → **computed xccy dies** (SR3/ESR lack a consistent Yahoo substitute) → fallback = QuikStrike XCCY view (roles swap: cross-check becomes primary, frequency drops to weekly) |
 | **QuikStrike view** | Weekly xccy cross-check lost → computed stays primary (raw+derived philosophy: independent of web tools) |
 
 ### 7.2 Data quality & operational traps
@@ -312,4 +312,4 @@ Block E is the pillar closest to the mechanics of "money chasing assets". Rule o
 
 ---
 
-*Educational guide. Any number chain in the brief can be traced with: `ΦARK WATCH explore block E` / `ΦARK WATCH explore series SYN:NETLIQ --trace`.*
+*Educational guide. Any number chain in the brief can be traced with: the ΦARK WATCH L1→L4 provenance inspector / the ΦARK WATCH L1→L4 provenance inspector.*

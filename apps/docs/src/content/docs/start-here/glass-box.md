@@ -103,12 +103,14 @@ Strictly separated from the calibrated 20D swing score (I-075..I-082). PIT valid
 **References:**
 - Lindeman, Merenda & Gold (1980) / Shapley (1953) Exact R² Decomposition
 - BIS Working Papers No. 1380 (Gold Safe-Haven Conditioning under Credit/Liquidity Regimes)
-- ΦARK WATCH I-083 Lapis 1B & Lapis 2B Architecture
+- ΦARK WATCH I-083 Layer 1B & Layer 2B Architecture
 
 ## Next Reading Paths
 
 - [Master Compass v2 & Dalio Quadrant](/models/master-compass/): Pillar A–F equations and weights
-- [Macro Foundations Curriculum](/start-here/explained/00-overview/): Zero-to-one educational guide covering Blocks A–I
+- [Macro Foundations Curriculum](/start-here/explained/00-overview/): Zero-to-one educational guide covering Blocks A–I and EOD provenance
 - [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/): Asset-specific scoring and risk overlays
+- [Institutional Quant Workbench](/quant/analogues-pit/): Historical Regime Analogues, GFEVD Spillover, BSADF, BIS-105 FX, Seasonality, GLI, & Event-Study CAR
 - [Empirical PIT Results (1973–2026)](/backtest/results/): Verified Sharpe, IC, HAC, and BH-FDR evidence
-- [Complete Glossary](/glossary/): Definitions for all 62 system terms
+- [Complete Glossary](/glossary/): Definitions for all 72 system terms
+- [Open Today's Overview in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=overview)

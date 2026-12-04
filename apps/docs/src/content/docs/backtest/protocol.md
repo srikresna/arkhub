@@ -146,7 +146,6 @@ For macro series without ALFRED first-print vintages, the point-in-time evaluati
 | `CBOE:SKEW` | 0 days |
 | `CBOE:VIX6M` | 0 days |
 | `CBOE:VIX9D` | 0 days |
-| `EODHD:POLICY_BOE` | 0 days |
 | `FRED:DFII10` | 0 days |
 | `FRED:DGS10` | 0 days |
 | `FRED:DGS2` | 0 days |
@@ -163,3 +162,5 @@ For macro series without ALFRED first-print vintages, the point-in-time evaluati
 | `GLOBAL:YIELD_2Y_JP` | 0 days |
 | `NYFED:SRF_TOTAL` | 0 days |
 | `YAHOO:MOVE` | 0 days |
+
+[Inspect Live Walk-Forward Signal Audit in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=quant_events_audit)

@@ -1,16 +1,16 @@
 ---
 title: "Blok F: Stress, Volatilitas & Sentiment (dijelaskan dari nol)"
-description: "Panduan edukasi makro dari nol (06-block-f-stress-vol-sentiment) untuk memahami struktur indikator dan model ΦARK WATCH."
+description: "Panduan dasar Blok F mengenai spread kredit high-yield, ANFCI, CMDI, struktur tenor VIX, volatilitas obligasi MOVE live, dan sentimen."
 sidebar:
   order: 7
 ---
 
 :::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
 :::
 
-> Bagian dari seri dokumen edukasi kurikulum dasar makro. Dituju untuk pemilik sistem: trader ritel swing (hari–minggu) di XAU/XAG/XPT/XCU, BTC/ETH, US100/500/30, EURUSD & majors, DXY.
-> Rujukan teknis: [spesifikasi metodologi](../spesifikasi metodologi) §6 (Blok F), §0 (prinsip), §11 (sinyal komposit), §19.4 (CVOL); [spesifikasi metodologi](../spesifikasi metodologi) §3 (transform Blok F), §8 (eksplorasi hulu-ke-hilir).
+> Bagian dari seri dokumen edukasi kurikulum dasar makro. Dituju untuk pemilik sistem: trader ritel swing (hari–minggu) di `XAU`/`XAG`/`HG1`, BTC/ETH, US100/500/30, EURUSD & majors, DXY.
+> Rujukan teknis: [Spesifikasi Model & Kompas Utama](/id/models/master-compass/) §6 (Blok F), §0 (prinsip), §11 (sinyal komposit), §19.4 (CVOL); [Metodologi Kuantitatif Inti](/id/models/methodologies/) §3 (transform Blok F), §8 (eksplorasi hulu-ke-hilir).
 > Semua contoh angka bertanda **(contoh nilai Agt-2026)** diambil langsung dari spec: bukan ilustrasi karangan.
 
 ---
@@ -52,7 +52,7 @@ Blok-blok lain di mesin ini menjawab "bagaimana kondisi ekonominya". Blok F menj
 | **VXN** | "VIX-nya Nasdaq-100": vol tersirat indeks US100. | Level mentahnya struktural selalu > VIX (Nasdaq memang lebih "gugup"): karena itu dipakai sebagai **rasio VXN/VIX** (lihat §4). |
 | **GVZ** | Indeks vol tersirat gold (CBOE, dari opsi ETF emas GLD). | Regime vol emas → langsung menentukan sizing XAUUSD. |
 | **OVX** | Indeks vol tersirat minyak. | Event risk energi: kanal inflasi headline (blok C). Contoh: **OVX 46 (contoh nilai Agt-2026)** → "waspadai energi". |
-| **CVOL** | Indeks vol tersirat buatan CME untuk futures: mencakup **metal (GCVL gold, SIVL silver, HGVL copper, POVL platinum), FX major, energi, rates**. Plus suite lengkap: atm, **skew**, upvar/dnvar, convexity. | **Vol tersirat silver/copper/platinum tidak ada di sumber gratis mana pun selain ini**: alasan utama backdoor CME dipertahankan. |
+| **CVOL** | Indeks vol tersirat buatan CME untuk futures: mencakup **metal (GCVL gold, SIVL silver, HGVL copper), FX major, energi, rates**. Plus suite lengkap: atm, **skew**, upvar/dnvar, convexity. | **Vol tersirat silver/copper tidak ada di sumber gratis mana pun selain ini**: alasan utama umpan CME publik dipertahankan. |
 | **Skew** | Perbedaan harga opsi naik vs opsi turun. Di metal, call mahal = ada pihak buru-buru lindungi/hitung pergerakan NAIK. | "Tell" squeeze/rally (kata spec §6): demand searah naik sebelum harga bergerak. |
 | **Upvar / dnvar / convexity** | Variasi vol saat pasar naik vs turun; convexity = kelengkungan harga opsi. Detail lanjutan suite CVOL. | Pelengkap analisis skew; disimpan di tabel `cvol_snapshots`. |
 | **MOVE (proxy)** | "VIX-nya obligasi": volatilitas yield. Versi kami = **proksi yang dihitung sendiri** dari getaran yield 10Y (formula §4). | Vol rates = ketidakpastian kebijakan; naik biasanya ramah gold, menekan saham growth. |
@@ -68,7 +68,7 @@ Blok-blok lain di mesin ini menjawab "bagaimana kondisi ekonominya". Blok F menj
 
 ## 3. Peta data: apa, siapa, kapan, kenapa, cara baca
 
-Konvensi tier (spesifikasi model §0): T0 institusi resmi · T1 langganan berbayar · T2 market-data gratis · T3 gray/backdoor. Jadwal fetch keseluruhan: FRED 06:00 WIB; sumber gray harian; brief 07:00 WIB (spesifikasi model §13).
+Konvensi tier (spesifikasi model §0): T0 institusi resmi · T1 langganan berbayar · T2 market-data gratis · T3 sekunder/degradable. Jadwal fetch keseluruhan: FRED 06:00 WIB; sumber gray harian; pembaruan EOD 07:00 WIB (spesifikasi model §13).
 
 ### 3.1 Kredit & stress sistemik
 
@@ -95,13 +95,13 @@ Konvensi tier (spesifikasi model §0): T0 institusi resmi · T1 langganan berbay
 |---|---|---|---|---|
 | `GVZCLS`: GVZ | Vol tersirat gold (dari opsi GLD) | FRED, harian (T0) | Historis panjang untuk z gold | **Persentil → sizing**. Contoh: **"GVZ persentil 75 → sizing kecil" (contoh kalimat spec §6)** |
 | `OVXCLS`: OVX | Vol tersirat minyak | FRED, harian (T0) | Event risk energi → kanal CPI | Flag; contoh: **OVX 46 = persentil ekstrem → "pantau energi" (contoh nilai Agt-2026)** |
-| **CVOL suite** (backdoor CME `GET /services/cvol?symbol=GCVL,SIVL,HGVL,POVL,MVL,EUVL,GBVL,JPVL,ADVL,CAVL,FXVL,CLVL,NGVL,TYVL,USVL,SRVL`) | Vol tersirat futures: logam (GCVL gold, SIVL silver, HGVL copper, POVL platinum, MVL), FX major (EUVL/GBVL/JPVL/ADVL/CAVL, FXVL), energi (CLVL minyak, NGVL gas), rates (TYVL 10Y, USVL 30Y, SRVL SOFR: dalam basis poin). Suite per simbol: cvol, atm, **skew**, upvar, dnvar, convexity | CME, anonim, **harian; fetch setelah 21:00 ET** (fixing dari pre-clearing settlement terbit ≤21:00 ET → fetch pagi WIB aman). Tier T3 gray | **Vol metal non-gold (silver/copper/platinum) tidak ada di sumber gratis mana pun**: ini unik. Skew = tell squeeze/rally. Bonus: vol FX major (untuk jarak stop EURUSD dll) & bp-vol rates | **Contoh nilai Agt-2026: SIVL silver 45.9 · HGVL copper 26.8 · POVL platinum 38.9 · GCVL ~24.0** (anchor F0: GCVL 23.9999 @ 2026-08-28). Cross-section antar-logam valid langsung: "vol silver 46 vs gold 24 → sizing XAG ½ XAU" |
+| **CVOL suite** (permukaan CME CVOL lintas logam, FX, energi, dan suku bunga) | Vol tersirat futures: logam (GCVL gold, SIVL silver, HGVL copper, MVL), FX major (EUVL/GBVL/JPVL/ADVL/CAVL, FXVL), energi (CLVL minyak, NGVL gas), rates (TYVL 10Y, USVL 30Y, SRVL SOFR: dalam basis poin). Suite per simbol: cvol, atm, **skew**, upvar, dnvar, convexity | CME, anonim, **harian; fetch setelah 21:00 ET** (fixing dari pre-clearing settlement terbit ≤21:00 ET → fetch pagi WIB aman). Tier T3 gray | **Vol metal non-gold (silver/copper) tidak ada di sumber gratis mana pun**: ini unik. Skew = tell squeeze/rally. Bonus: vol FX major (untuk jarak stop EURUSD dll) & bp-vol rates | **Contoh nilai Agt-2026: SIVL silver 45.9 · HGVL copper 26.8 · GCVL ~24.0**. Cross-section antar-logam valid langsung: "vol silver 46 vs gold 24 → sizing XAG ½ XAU" |
 
 ### 3.4 Volatilitas rates
 
 | Series | Apa | Penerbit | Kenapa | Cara baca |
 |---|---|---|---|---|
-| MOVE proxy (computed) | Vol yield Treasury 10Y: `std(ΔDGS10, 20d) · √252 · 100` dalam bps: dihitung sendiri dari `DGS10` FRED | Computed (T4); indeks MOVE resmi milik ICE = berlisensi/berbayar → ditolak, proksi memenuhi prinsip raw+derived (§0.4) | Vol rates = ketidakpastian kebijakan/fiskal | Level + spike; spike = yield bergerak liar |
+| ICE BofA MOVE Index (`YAHOO:MOVE`) | Indeks volatilitas tersirat pasar obligasi langsung dari opsi US Treasury | Umpan Pasar Live (Tier-2 `YAHOO:MOVE`); mencerminkan volatilitas tersirat Treasury secara langsung | Volatilitas suku bunga = ketidakpastian kebijakan/fiskal | Level + lonjakan; lonjakan = yield bergerak liar |
 
 ### 3.5 Sentiment
 
@@ -116,7 +116,7 @@ Yang **tidak** dipakai dan kenapa: FMP `/sentiments` digugurkan di audit §16 (p
 
 ## 4. Logika hilir-ke-hulu: dari angka mentah ke regime score
 
-Rantai penuh bisa ditelusuri sendiri: `ΦARK WATCH explore block F` → `ΦARK WATCH explore series SYN:MOVE --trace` → sampai observasi historis + riwayat pembaruan sumber (spesifikasi model §8).
+Rantai penuh bisa ditelusuri sendiri: inspektor provenance L1→L4 di ΦARK WATCH → inspektor provenance L1→L4 di ΦARK WATCHYAHOO:MOVE` --trace` → sampai observasi historis + riwayat pembaruan sumber (spesifikasi model §8).
 
 ### 4.1 Konsep transform, dijelaskan dulu
 
@@ -124,7 +124,7 @@ Rantai penuh bisa ditelusuri sendiri: `ΦARK WATCH explore block F` → `ΦARK W
 - **Z-score.** `(x − rata-rata) / simpangan baku`: "berapa 'deviasi' dari normal". Beda dengan persentil: z menjaga jarak (z 2.0 lebih ekstrem daripada 1.2), persentil hanya ranking. Spesifikasi resmi (spesifikasi model §3): z dihitung pada **level**, σ **populasi**, window **5 tahun sesuai frekuensi** (harian = 1.260 hari trading), **min-obs 80%**: kalau data kurang, state = `INSUFFICIENT`, bukan angka ngawur. Persentil = rank pada window yang sama.
 - **Rasio (kasus VXN).** Banyak series punya "level normal" yang berbeda-beda strukturalnya. VXN selalu > VIX karena Nasdaq memang lebih volatile: membandingkan level mentahnya seperti membandingkan denyut nadi pelari marathon dengan pengangkat beban saat jalan. Solusi spec: bandingkan **VXN/VIX dengan historis rasio itu sendiri** (z rasio). Rasio naik = ketakutan berkonsentrasi di sisi growth/tech.
 - **Momentum** = arah pergerakan N hari trading (untuk series harian). Dipakai sebagai pelengkap arah.
-- **Aritmetika proksi MOVE.** Ambil perubahan yield 10Y tiap hari selama 20 hari → hitung simpangan bakunya (getaran harian rata-rata) → tahunkan dengan `√252` (aturan akar-waktu: getaran menumpuk seperti pekerjaan acak, bukan linear) → kalikan 100 jadi bps. Hasil: "yield 10Y berayun ±X bps setahun ke depan jika getaran terkini berlanjut".
+- **ICE BofA MOVE Index (`YAHOO:MOVE`).** Mengukur langsung volatilitas tersirat 1-bulan pada opsi yield US Treasury 2Y, 5Y, 10Y, dan 30Y dalam basis poin, berfungsi sebagai padanan VIX di pasar obligasi.
 - **Rata-rata pilar.** Pilar F = rata-rata z anggota-anggotanya (arah dibakukan: z positif = lebih stress), lalu masuk regime score dengan bobot.
 
 **Contoh hitung terperinci (mekanisme; angka ilustrasi)**: mis. HY spread 5 tahun terakhir punya rata-rata 350bps dan simpangan baku 110bps:
@@ -141,14 +141,14 @@ Rantai penuh bisa ditelusuri sendiri: `ΦARK WATCH explore block F` → `ΦARK W
 1. **Kredit**: HY & IG → z 5y + persentil; CMDI level+Δ (leading); CDS spread+Δ. Anomali resmi §11.5: **"HY percentile ekstrem"** memicu alert di kedua arah (terlalu ketat = komplacen; terlalu lebar = distress).
 2. **VIX family**: VIX → level+persentil; **term structure VIX/VXV → state contango/backwardation** (backwardation = anomali alarm §11.5); VIX9D/VIX6M melengkapi kurva sebagai rasio; VXN → **rasio VXN/VIX → z-sendiri → persentil**.
 3. **Vol komoditas**: GVZ & OVX → persentil (historis panjang FRED). CVOL → lihat aturan interim di bawah.
-4. **MOVE proxy**: formula §3.4 → level + deteksi spike. Uji resmi: spot-check terhadap publikasi MOVE & percentile vs scipy (gerbang F3).
+4. **ICE BofA MOVE Index (`YAHOO:MOVE`)**: pemantauan level live + lonjakan 20 hari langsung dari kutipan pasar.
 5. **Put/call → z-score. F&G → skor 0–100 apa adanya.**
 
 ### 4.3 Aturan interim CVOL (keputusan v1.4, penting dipahami)
 
 CVOL **tidak punya historis** (parameter tanggal diabaikan diam-diam oleh sumber data; historis = produk DataMine berbayar). Konsekuensinya:
 
-- **Tahun pertama**: tampilkan **level mentah** + **persentil relatif antar-simbol CVOL** (cross-section: SIVL vs GCVL vs POVL vs HGVL dibandingkan sesama: valid tanpa historis karena satuan sama).
+- **Tahun pertama**: tampilkan **level mentah** + **persentil relatif antar-simbol CVOL** (cross-section: SIVL vs GCVL vs HGVL dibandingkan sesama: valid tanpa historis karena satuan sama).
 - **Setelah ±1 tahun data sendiri terkumpul** (pengumpul data append-only mulai hari pertama build; hari tak ter-fetch = **hilang permanen**) → z/percentile masing-masing simbol diaktifkan.
 - **GVZCLS tetap primer historis gold**: GCVL dan GVZ beda konstruksi (futures vs opsi ETF), jadi **z masing-masing terhadap historisnya sendiri, jangan dicampur**.
 - **Break struktural tercatat di registry**: GCVL/SIVL ganti tenor-group Mar-2026; komposisi MVL berubah Nov-2025 → **window z di-reset per tanggal break** (mencampur sebelum/sesudah break = membandingkan apel dengan jeruk).
@@ -187,8 +187,8 @@ Cara membaca contoh di atas: stress kredit tenang (HY hanya persentil 8 → risk
 | CVOL di-z-kan di tahun pertama | "SIVL z +1.5" | Belum ada historis: hanya level & cross-section antar simbol sampai ±1 tahun data sendiri |
 | Put/call dibaca literal | "Put/call naik = pasar pasti turun" | Ekstrem tinggi justru sering menandai *dasar* (kapitulasi). Ini alat kontra-indikator |
 | F&G sebagai sinyal entry | "Greed 80 → short sekarang" | Skor komposit lambat & bias momentum; gunanya menahan diri saat euforia, bukan timing |
-| MOVE diangkap indeks resmi | "MOVE 110 (ICE)" | Ini **proksi computed**: angka dekat tapi tidak identik dengan indeks berlisensi |
-| Angka mentah CVOL diangkap closing resmi | "SIVL 45.9 = penutupan resmi kemarin" | sumber data mengembalikan **snapshot print live terakhir**, bukan fixing EOD resmi (spec §19.4) |
+| MOVE dianggap volatilitas saham | "MOVE 110 = pasar saham panik" | MOVE mengukur volatilitas **obligasi US Treasury** (`YAHOO:MOVE`), meski lonjakannya sering mendahului stres ekuitas |
+| Angka mentah CVOL dianggap closing resmi | "SIVL 45.9 = penutupan resmi kemarin" | sumber data mengembalikan **snapshot print live terakhir**, bukan fixing EOD resmi (spec §19.4) |
 
 ---
 
@@ -213,7 +213,6 @@ Ini juga alasan rasio stop-loss: jarak stop yang masuk akal ~ berbanding lurus v
 |---|---|---|
 | **XAUUSD** | Stress (HY/VIX spike) → flight-to-quality → bid. MOVE spike → ketidakpastian policy → ramah gold. CDS AS naik → debasement → ramah gold. GVZ/GCVL → sizing | Stress tinggi = angin baik arah naik; TAPI vol juga tinggi → posisi kecil dengan stop lebar, bukan besar |
 | **XAGUSD** | Arah sama dengan gold, amplifikasi beta ~1.5–2x *(konteks umum, bukan dari spec: vol ~2x terverifikasi via SIVL 45.9 vs GCVL ~24)*. Skew CVOL = tell squeeze | Sizing ±½ XAU; skew call mahal = waspadai gerak vertikal naik (jangan kosong saat squeeze) |
-| **XPTUSD** | POVL 38.9 **(contoh nilai Agt-2026)**: vol platinum lebih liar dari gold | Sizing proporsional lebih kecil lagi; platinum juga bawa sisi industri (risk-off membekap demand) |
 | **XCUUSD** | Copper = logam "pertumbuhan": HY melebar / NFCI naik = kabar buruk sisi demand | Stress naik = bias turun XCU; gabungkan blok D (China PMI, §4) & stok COMEX (blok H) |
 | **BTC/ETH** | Asset risk-on penuh: VIX backwardation + HY spike historis menekan BTC. Sentiment crypto spesifik (funding, F&G crypto) ada di blok H: CNN F&G di blok F adalah sentiment pasar umum | Stress sistemik = perkecil/cover; F&G CNN jangan diterapkan literal ke crypto |
 | **US100/500/30** | VIX & persentil = sizing indeks. **Rasio VXN/VIX persentil 80 → US500 > US100** (contoh baris spec) | Saat rasio tinggi: rotasi ke US500/US30, kurangi US100 |
@@ -223,10 +222,10 @@ Ini juga alasan rasio stop-loss: jarak stop yang masuk akal ~ berbanding lurus v
 
 ### 6.3 Checklist praktis sebelum entry swing (memakai Blok F saja)
 
-1. **Cek dulu sizing, baru arah.** Berapa persentil vol instrumen ini (GVZ/SIVL/POVL/HGVL atau VIX/EUVL)? Di kuartil atas → posisi otomatis lebih kecil, stop lebih lebar. Di persentil rendah → pasar mungkin terlalu tenang; jangan terkejut oleh kejutan (lihat juga HY persentil).
+1. **Cek dulu sizing, baru arah.** Berapa persentil vol instrumen ini (GVZ/SIVL/HGVL atau VIX/EUVL)? Di kuartil atas → posisi otomatis lebih kecil, stop lebih lebar. Di persentil rendah → pasar mungkin terlalu tenang; jangan terkejut oleh kejutan (lihat juga HY persentil).
 2. **Cek mode.** `VIX < VXV`? HY tidak sedang melesat? → mode risk-on berjalan: bias umumnya ramah BTC/indeks, netral-berat gold. `VIX > VXV` atau HY melompat persentil dalam hitungan hari → mode risk-off: emas diuntungkan arah, tapi vol tinggi = ukuran kecil.
 3. **Cek relative value indeks.** Rasio VXN/VIX di persentil tinggi → rotasi US500/US30 dari US100 (baris spec: "US500>US100").
-4. **Cek skew kalau main silver/platinum.** Call mahal relatif (skew naik) = pasar opsi menyiapkan gerak vertikal: jangan kosong total saat squeeze, dan sadari stop mungkin tersapu dulu.
+4. **Cek skew kalau main silver.** Call mahal relatif (skew naik) = pasar opsi menyiapkan gerak vertikal: jangan kosong total saat squeeze, dan sadari stop mungkin tersapu dulu.
 5. **Jangan pakai F&G/put/call untuk timing entry**: gunakan untuk menahan diri saat euforia ("semua sudah di dalam") dan mengenali kapitulasi.
 
 ---
@@ -235,23 +234,23 @@ Ini juga alasan rasio stop-loss: jarak stop yang masuk akal ~ berbanding lurus v
 
 ### 7.0 Gerbang uji khusus Blok F (dari spesifikasi model)
 
-Sebelum angka Blok F dipercaya, pipeline harus lulus uji resmi (gerbang F3):
+Sebelum angka Blok F dipercaya, pipeline harus lulus uji resmi:
 
-- **MOVE proxy spot-check** terhadap publikasi indeks MOVE: memastikan proksi tidak melenceng dari rujukan dunia nyata.
+- **Uji kontinuitas MOVE live**: memverifikasi kesegaran dan batas kewajaran `YAHOO:MOVE` setiap hari.
 - **Percentile vs scipy**: persentil pipeline harus identik dengan pustaka statistik standar (anti bug ranking).
 - **verifikasi otomatis bersama z-score/percentile** (spesifikasi umum §3 spesifikasi model): σ populasi, window 5y, min-obs 80% → `INSUFFICIENT`.
-- **Golden anchor** (gerbang F0): nilai terkunci dari riset: contoh **GCVL = 23.9999 @ 2026-08-28**: umpan data resmi yang tiba-tiba balas nilai lain = alarm drift, bukan "data baru".
+- **Golden anchor** (gerbang verifikasi kualitas): nilai terkunci dari riset: contoh **GCVL = 23.9999 @ 2026-08-28**: umpan data resmi yang tiba-tiba balas nilai lain = alarm drift, bukan "data baru".
 
 ### 7.1 Mode degradasi per sumber (prinsip §0.3: semua gray degradable)
 
 | Sumber mati | Mode degradasi resmi |
 |---|---|
 | **Fear & Greed (CNN stealth)** | Baris sentiment **dihilangkan dari brief**: CBOE put/call tetap tampil (aturan §11.4 eksplisit) |
-| **CVOL (backdoor CME)** | Vol metal non-gold jadi "N/A": **tidak ada pengganti gratis** (alasan sumber data ini dipertahankan walau gray); GVZ/OVX dari FRED tetap hidup; kolom ditandai basi, bukan diam-diam dikosongkan |
+| **CVOL (umpan CME publik)** | Vol metal non-gold jadi "N/A": **tidak ada pengganti gratis** (alasan sumber data ini dipertahankan walau gray); GVZ/OVX dari FRED tetap hidup; kolom ditandai basi, bukan diam-diam dikosongkan |
 | **TradingView (sekunder VIX)** | FRED primer (T0) tetap cukup: single-source resmi diperbolehkan asal freshness check aktif (§0.1–0.2) |
 | **CBOE CDN** | VIX9D/VIX6M & put/call hilang → kurva vol tak lengkap; VIX/VXV inti tetap dari FRED |
 | **EODHD** | CMDI & CDS hilang → kredit tinggal keluarga BAML/NFCI (FRED) |
-| **FRED (DGS10 untuk MOVE)** | Failover kurva: FMP `/stable/treasury-rates` / Treasury XML par (§16, §18.3) |
+| **Yahoo Finance (`YAHOO:MOVE`)** | Jika kutipan MOVE live tertunda, monitor kesegaran menandai telemetri volatilitas obligasi secara transparan tanpa substitusi diam-diam |
 
 ### 7.2 Kualitas data & jebakan operasional
 
@@ -272,4 +271,4 @@ Sebelum angka Blok F dipercaya, pipeline harus lulus uji resmi (gerbang F3):
 
 ---
 
-*Dokumen edukasi; kebenaran teknis merujuk spesifikasi model v1.4 §6/§19.4 dan spesifikasi model v1.1 §3. Rantai angka siapa pun di brief dapat ditelusuri: `ΦARK WATCH explore block F` / `ΦARK WATCH explore series <id> --trace`.*
+*Dokumen edukasi; kebenaran teknis merujuk spesifikasi model v1.4 §6/§19.4 dan spesifikasi model v1.1 §3. Rantai angka siapa pun di brief dapat ditelusuri: inspektor provenance L1→L4 di ΦARK WATCH / inspektor provenance L1→L4 di ΦARK WATCH.*

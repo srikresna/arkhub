@@ -38,4 +38,4 @@ Pada pekan HEAVY (≥ 15 pp), hindari over-leverage pada ES1/NQ1 menjelang penut
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=events_news)

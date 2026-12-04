@@ -14,11 +14,12 @@ import {
   XAxis,
   YAxis
 } from "recharts"
-import { CalendarCheck, ChartBar, ChartLineUp, Pulse, Target } from "@phosphor-icons/react"
+import { ArrowSquareOut, CalendarCheck, ChartBar, ChartLineUp, Pulse, Target } from "@phosphor-icons/react"
 import { QUANT_CORE_ASSETS } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi, type QuantWalkforwardHorizonMetrics } from "@/lib/api"
 import { formatNumber, formatSigned, formatTimestamp } from "@/lib/format"
+import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
@@ -56,6 +57,25 @@ const BUCKET_OPTIONS: readonly { readonly id: SurpriseBucketKey; readonly labelI
   { id: "ABOVE_1SIGMA", labelId: "Di Atas +1σ (Beat)", labelEn: "Above +1σ (Beat)" }
 ]
 
+const AUCTION_BUCKET_OPTIONS: readonly {
+  readonly id: SurpriseBucketKey
+  readonly labelId: string
+  readonly labelEn: string
+}[] = [
+  { id: "ALL", labelId: "Semua Lelang", labelEn: "All Auctions" },
+  {
+    id: "BELOW_1SIGMA",
+    labelId: "Permintaan Lelang Lemah (Yield Hawkish)",
+    labelEn: "Weak Auction Demand (Hawkish Yield)"
+  },
+  { id: "IN_LINE", labelId: "Permintaan Lelang Normal", labelEn: "In-Line Auction Demand" },
+  {
+    id: "ABOVE_1SIGMA",
+    labelId: "Permintaan Lelang Kuat (Yield Dovish)",
+    labelEn: "Strong Auction Demand (Dovish Yield)"
+  }
+]
+
 const CONDITION_OPTIONS: readonly { readonly id: SliceConditionKey; readonly labelId: string; readonly labelEn: string }[] = [
   { id: "ALL", labelId: "Semua Rezim / Shock", labelEn: "All Regimes / Shocks" },
   { id: "Q:GOLDILOCKS", labelId: "Kuadran: Goldilocks", labelEn: "Quadrant: Goldilocks" },
@@ -66,11 +86,39 @@ const CONDITION_OPTIONS: readonly { readonly id: SliceConditionKey; readonly lab
   { id: "JK:CB_INFO", labelId: "JK Shock: Info Bank Sentral", labelEn: "JK Shock: Central Bank Info" }
 ]
 
+function isLowSampleAudit(m: QuantWalkforwardHorizonMetrics | undefined): boolean {
+  if (!m) return true
+  if (m.lowSample) return true
+  if (m.nSignals < 15) return true
+  return (
+    m.grossSharpe === null &&
+    m.netSharpe5bp === null &&
+    m.netSharpe10bp === null &&
+    m.netSharpe25bp === null &&
+    (m.sharpe === undefined || m.sharpe === null)
+  )
+}
+
 function pickSharpeByTier(m: QuantWalkforwardHorizonMetrics, tier: CostTierKey): number | null {
+  if (isLowSampleAudit(m)) return null
   if (tier === "5bp") return m.netSharpe5bp
   if (tier === "10bp") return m.netSharpe10bp
   if (tier === "25bp") return m.netSharpe25bp
-  return m.grossSharpe
+  return m.grossSharpe ?? m.sharpe ?? null
+}
+
+function renderSharpeCell(
+  val: number | null | undefined,
+  lowSample: boolean
+) {
+  if (lowSample || val === null || val === undefined) {
+    return (
+      <span className="inline-flex rounded-[3px] border border-border bg-secondary/50 px-1.5 py-0.5 text-[9px] font-medium text-[var(--ink-muted)]">
+        N/A (&lt;15)
+      </span>
+    )
+  }
+  return formatSigned(val, 2)
 }
 
 function statusBadgeVariant(status: string): "profit" | "loss" | "phi" | "secondary" {
@@ -137,20 +185,33 @@ export function QuantEventsAuditWorkspace() {
     }).filter((r) => r.median !== null)
   }, [activeSlice, eventHorizon])
 
+  const isAuctionEvent =
+    eventType === "UST_AUCTION" || activeStudy?.polarity === "DOVISH_ON_BEAT"
+  const activeBucketOptions = isAuctionEvent ? AUCTION_BUCKET_OPTIONS : BUCKET_OPTIONS
+
+  const carLowSample = useMemo(() => {
+    const rawCurve = activeSlice?.assets[carAsset]?.carCurve ?? []
+    if (activeSlice?.lowSample || (activeSlice !== null && activeSlice.nEvents < 5)) return true
+    if (rawCurve.length === 0) return false
+    return rawCurve.every((pt) => pt.lowSample || pt.n < 5 || pt.p25 === null || pt.p75 === null)
+  }, [activeSlice, carAsset])
+
   const carFanData = useMemo(() => {
     const rawCurve = activeSlice?.assets[carAsset]?.carCurve ?? []
-    return rawCurve.map((pt) => ({
-      t: pt.t,
-      tLabel: pt.t > 0 ? `t+${pt.t}` : pt.t === 0 ? "t=0" : `t${pt.t}`,
-      n: pt.n,
-      median: pt.median,
-      mean: pt.mean,
-      p25: pt.p25,
-      p75: pt.p75,
-      iqrBand:
-        pt.p25 !== null && pt.p75 !== null ? ([pt.p25, pt.p75] as const) : undefined
-    }))
-  }, [activeSlice, carAsset])
+    return rawCurve.map((pt) => {
+      const hideBand = carLowSample || pt.lowSample || pt.n < 5 || pt.p25 === null || pt.p75 === null
+      return {
+        t: pt.t,
+        tLabel: pt.t > 0 ? `t+${pt.t}` : pt.t === 0 ? "t=0" : `t${pt.t}`,
+        n: pt.n,
+        median: pt.median,
+        mean: pt.mean,
+        p25: hideBand ? null : pt.p25,
+        p75: hideBand ? null : pt.p75,
+        iqrBand: !hideBand && pt.p25 !== null && pt.p75 !== null ? ([pt.p25, pt.p75] as const) : undefined
+      }
+    })
+  }, [activeSlice, carAsset, carLowSample])
 
   const recentPrints = useMemo(() => {
     const raw = activeStudy?.recentPrints ?? []
@@ -220,12 +281,32 @@ export function QuantEventsAuditWorkspace() {
               : "Analyze post-release market reactions across CPI, NFP, Core PCE, FOMC, and Treasury auctions, and audit live signal IC/Sharpe against 1973–2026 baselines."}
           </p>
         </div>
-        {workbenchQuery.data?.walkforwardAuditAsOfUtc && (
-          <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
-            {isId ? "Pembaruan" : "Updated"}{" "}
-            {formatTimestamp(workbenchQuery.data.walkforwardAuditAsOfUtc, timezone)}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {workbenchQuery.data?.walkforwardAuditAsOfUtc && (
+            <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+              {isId ? "Pembaruan" : "Updated"}{" "}
+              {formatTimestamp(workbenchQuery.data.walkforwardAuditAsOfUtc, timezone)}
+            </span>
+          )}
+          <a
+            href={buildWikiUrl("/quant/events-audit-stress/", locale)}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1 text-[11px] font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+          >
+            <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
+            <ArrowSquareOut size={12} aria-hidden="true" />
+          </a>
+          <a
+            href={buildWikiUrl("/backtest/results/", locale)}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
+          >
+            <span>{isId ? "Hasil Backtest 1973–2026" : "1973–2026 Backtest Results"}</span>
+            <ArrowSquareOut size={12} aria-hidden="true" />
+          </a>
+        </div>
       </div>
 
       <Card>
@@ -273,7 +354,7 @@ export function QuantEventsAuditWorkspace() {
                 aria-label={isId ? "Pilih kelompok kejutan" : "Select surprise bucket"}
                 className="font-mono-num h-8 rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
               >
-                {BUCKET_OPTIONS.map((b) => (
+                {activeBucketOptions.map((b) => (
                   <option key={b.id} value={b.id}>
                     {isId ? b.labelId : b.labelEn}
                   </option>
@@ -493,9 +574,13 @@ export function QuantEventsAuditWorkspace() {
                       </span>
                     </div>
                     <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                      {isId
-                        ? "Basis 0.0% pada t−1 · Pita arsiran P25–P75 · Garis tebal Median · Garis putus Mean"
-                        : "Rebased to 0.0% at t−1 · Shaded P25–P75 fan · Solid Median · Dashed Mean"}
+                      {carLowSample
+                        ? isId
+                          ? "Sampel kecil (n < 5) — pita kuartil disembunyikan untuk mencegah ilusi presisi"
+                          : "Small sample (n < 5) — quartile band hidden to avoid false precision"
+                        : isId
+                          ? "Basis 0.0% pada t−1 · Pita arsiran P25–P75 · Garis tebal Median · Garis putus Mean"
+                          : "Rebased to 0.0% at t−1 · Shaded P25–P75 fan · Solid Median · Dashed Mean"}
                     </div>
                   </div>
 
@@ -581,38 +666,42 @@ export function QuantEventsAuditWorkspace() {
                             fontSize: 10
                           }}
                         />
-                        <Area
-                          type="monotone"
-                          dataKey="iqrBand"
-                          name="P25–P75"
-                          stroke="none"
-                          fill="var(--accent-phi)"
-                          fillOpacity={0.22}
-                          tooltipType="none"
-                          isAnimationActive={false}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="p75"
-                          name="P75"
-                          stroke="var(--semantic-profit)"
-                          strokeOpacity={0.5}
-                          strokeDasharray="2 3"
-                          strokeWidth={1.1}
-                          dot={false}
-                          isAnimationActive={false}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="p25"
-                          name="P25"
-                          stroke="var(--semantic-loss)"
-                          strokeOpacity={0.5}
-                          strokeDasharray="2 3"
-                          strokeWidth={1.1}
-                          dot={false}
-                          isAnimationActive={false}
-                        />
+                        {!carLowSample && (
+                          <>
+                            <Area
+                              type="monotone"
+                              dataKey="iqrBand"
+                              name="P25–P75"
+                              stroke="none"
+                              fill="var(--accent-phi)"
+                              fillOpacity={0.22}
+                              tooltipType="none"
+                              isAnimationActive={false}
+                            />
+                            <Line
+                              type="monotone"
+                              dataKey="p75"
+                              name="P75"
+                              stroke="var(--semantic-profit)"
+                              strokeOpacity={0.5}
+                              strokeDasharray="2 3"
+                              strokeWidth={1.1}
+                              dot={false}
+                              isAnimationActive={false}
+                            />
+                            <Line
+                              type="monotone"
+                              dataKey="p25"
+                              name="P25"
+                              stroke="var(--semantic-loss)"
+                              strokeOpacity={0.5}
+                              strokeDasharray="2 3"
+                              strokeWidth={1.1}
+                              dot={false}
+                              isAnimationActive={false}
+                            />
+                          </>
+                        )}
                         <Line
                           type="monotone"
                           dataKey="mean"
@@ -925,7 +1014,7 @@ export function QuantEventsAuditWorkspace() {
                 </div>
                 <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">
                   <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                    {isId ? "Emisi Hidup vs PIT Backfill" : "Live Emit vs PIT Backfill"}
+                    {isId ? "Emisi Hidup vs Replay Historis" : "Live Emit vs Historical Replay"}
                   </div>
                   <div className="font-mono-num mt-1 text-sm font-semibold text-foreground">
                     {audit.ledger.liveEmitRows.toLocaleString("en-US")} /{" "}
@@ -946,8 +1035,15 @@ export function QuantEventsAuditWorkspace() {
                   <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                     {isId ? "Evaluasi Aktif" : "Active Slice"}
                   </div>
-                  <div className="font-mono-num mt-1 text-sm font-semibold text-[var(--accent-phi)]">
-                    {auditWindow} · {auditHorizon} · {costTier.toUpperCase()}
+                  <div className="font-mono-num mt-1 flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[var(--accent-phi)]">
+                    <span>
+                      {auditWindow} · {auditHorizon} · {costTier.toUpperCase()}
+                    </span>
+                    {(auditWindow === "90D" || auditWindow === "252D") && (
+                      <Badge variant="outline" className="text-[9px]">
+                        Newey–West HAC
+                      </Badge>
+                    )}
                   </div>
                 </div>
               </div>
@@ -980,6 +1076,7 @@ export function QuantEventsAuditWorkspace() {
                     <tbody className="font-mono-num divide-y divide-border/60 text-[11px]">
                       {regimeAuditRows.map((row) => {
                         const m = row.metrics
+                        const lowN = isLowSampleAudit(m)
                         return (
                           <tr key={row.symbol} className="hover:bg-secondary/35">
                             <td className="px-3 py-1.5 font-semibold text-foreground">{row.symbol}</td>
@@ -995,24 +1092,16 @@ export function QuantEventsAuditWorkspace() {
                                 : "—"}
                             </td>
                             <td className="px-2 py-1.5 text-right font-semibold text-foreground">
-                              {m?.grossSharpe !== null && m?.grossSharpe !== undefined
-                                ? formatSigned(m.grossSharpe, 2)
-                                : "—"}
+                              {renderSharpeCell(m?.grossSharpe ?? m?.sharpe, lowN)}
                             </td>
                             <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
-                              {m?.netSharpe5bp !== null && m?.netSharpe5bp !== undefined
-                                ? formatSigned(m.netSharpe5bp, 2)
-                                : "—"}
+                              {renderSharpeCell(m?.netSharpe5bp, lowN)}
                             </td>
                             <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
-                              {m?.netSharpe10bp !== null && m?.netSharpe10bp !== undefined
-                                ? formatSigned(m.netSharpe10bp, 2)
-                                : "—"}
+                              {renderSharpeCell(m?.netSharpe10bp, lowN)}
                             </td>
                             <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
-                              {m?.netSharpe25bp !== null && m?.netSharpe25bp !== undefined
-                                ? formatSigned(m.netSharpe25bp, 2)
-                                : "—"}
+                              {renderSharpeCell(m?.netSharpe25bp, lowN)}
                             </td>
                             <td className="px-2 py-1.5 text-right text-[var(--accent-phi)]">
                               {typeof row.baseline.sharpe20d === "number"
@@ -1095,6 +1184,7 @@ export function QuantEventsAuditWorkspace() {
                     <tbody className="font-mono-num divide-y divide-border/60 text-[11px]">
                       {assetAuditRows.map((row) => {
                         const m = row.metrics
+                        const lowN = isLowSampleAudit(m)
                         const baseSh =
                           auditHorizon === "5D"
                             ? row.baseline.sharpe5d
@@ -1103,7 +1193,9 @@ export function QuantEventsAuditWorkspace() {
                         const delta =
                           chosenLive !== null && typeof baseSh === "number"
                             ? chosenLive - baseSh
-                            : row.vsBaseline.deltaSharpe20d
+                            : lowN
+                              ? null
+                              : row.vsBaseline.deltaSharpe20d
                         return (
                           <tr key={row.symbol} className="hover:bg-secondary/35">
                             <td className="px-3 py-1.5 font-semibold text-foreground">
@@ -1137,24 +1229,16 @@ export function QuantEventsAuditWorkspace() {
                                 : "—"}
                             </td>
                             <td className="px-2 py-1.5 text-right font-semibold text-foreground">
-                              {m?.grossSharpe !== null && m?.grossSharpe !== undefined
-                                ? formatSigned(m.grossSharpe, 2)
-                                : "—"}
+                              {renderSharpeCell(m?.grossSharpe ?? m?.sharpe, lowN)}
                             </td>
                             <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
-                              {m?.netSharpe5bp !== null && m?.netSharpe5bp !== undefined
-                                ? formatSigned(m.netSharpe5bp, 2)
-                                : "—"}
+                              {renderSharpeCell(m?.netSharpe5bp, lowN)}
                             </td>
                             <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
-                              {m?.netSharpe10bp !== null && m?.netSharpe10bp !== undefined
-                                ? formatSigned(m.netSharpe10bp, 2)
-                                : "—"}
+                              {renderSharpeCell(m?.netSharpe10bp, lowN)}
                             </td>
                             <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
-                              {m?.netSharpe25bp !== null && m?.netSharpe25bp !== undefined
-                                ? formatSigned(m.netSharpe25bp, 2)
-                                : "—"}
+                              {renderSharpeCell(m?.netSharpe25bp, lowN)}
                             </td>
                             <td className="px-2 py-1.5 text-right text-[var(--accent-phi)]">
                               {typeof baseSh === "number" ? formatSigned(baseSh, 2) : "—"}

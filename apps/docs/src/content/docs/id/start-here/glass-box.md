@@ -103,12 +103,14 @@ Terpisah penuh dari skor swing 20D terkalibrasi (I-075..I-082). Validasi empiris
 **Referensi:**
 - Lindeman, Merenda & Gold (1980) / Shapley (1953) Exact R² Decomposition
 - BIS Working Papers No. 1380 (Gold Safe-Haven Conditioning under Credit/Liquidity Regimes)
-- ΦARK WATCH I-083 Lapis 1B & Lapis 2B Architecture
+- ΦARK WATCH I-083 Layer 1B & Layer 2B Architecture
 
 ## Langkah Baca Berikutnya
 
 - [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/): Rumus dan bobot Pilar A–F
 - [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/): Skor per aset dan layer risiko
+- [Workbench Kuantitatif Institusional](/id/quant/analogues-pit/): Analog Rezim Historis, Spillover GFEVD, BSADF, FX BIS-105, Musiman, GLI, & Event-Study CAR
 - [Hasil Empiris PIT (1973–2026)](/id/backtest/results/): Bukti Sharpe, IC, HAC, dan BH-FDR
-- [Panduan Belajar Dari Nol](/id/start-here/explained/00-overview/): Kurikulum dasar Blok A–I
-- [Glosarium Lengkap](/id/glossary/): Definisi lengkap 62 istilah sistem
+- [Panduan Belajar Dari Nol](/id/start-here/explained/00-overview/): Kurikulum dasar Blok A–I dan provenance EOD
+- [Glosarium Lengkap](/id/glossary/): Definisi lengkap 72 istilah sistem
+- [Buka Overview Hari Ini di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=overview)

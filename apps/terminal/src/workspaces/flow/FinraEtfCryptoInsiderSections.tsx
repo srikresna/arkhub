@@ -16,7 +16,9 @@ import {
   Legend,
   Cell
 } from "recharts"
+import { useTerminal } from "@/context/TerminalContext"
 import type { WatchDomainRawRow } from "@/lib/api"
+import { useChartPalette } from "@/lib/chartPalette"
 import { formatNumber } from "@/lib/format"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import {
@@ -34,6 +36,8 @@ interface DomainSectionProps {
 }
 
 export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: DomainSectionProps) {
+  const { theme } = useTerminal()
+  const palette = useChartPalette(theme)
   const finraSummary = summary as {
     readonly rows?: readonly {
       readonly symbol?: string
@@ -123,9 +127,9 @@ export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: 
                   <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <ReferenceLine yAxisId="pct" y={50} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
-                  <Bar yAxisId="vol" dataKey="shortVolK" name="Short Vol (k)" stackId="a" fill="#f87171"  isAnimationActive={false}/>
-                  <Bar yAxisId="vol" dataKey="longVolK" name="Other Vol (k)" stackId="a" fill="rgba(52, 211, 153, 0.4)"  isAnimationActive={false}/>
-                  <Line yAxisId="pct" type="monotone" dataKey="shortRatioPct" name="Short Ratio %" stroke="#d4b26a" strokeWidth={2}  isAnimationActive={false}/>
+                  <Bar yAxisId="vol" dataKey="shortVolK" name="Short Vol (k)" stackId="a" fill={palette.rose} isAnimationActive={false} />
+                  <Bar yAxisId="vol" dataKey="longVolK" name="Other Vol (k)" stackId="a" fill={palette.emeraldFill} isAnimationActive={false} />
+                  <Line yAxisId="pct" type="monotone" dataKey="shortRatioPct" name="Short Ratio %" stroke={palette.gold} strokeWidth={2} isAnimationActive={false} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -159,7 +163,7 @@ export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: 
                   <ReferenceLine x={50} stroke="var(--border-strong)" strokeDasharray="3 3" />
                   <Bar dataKey="shortRatioPct" name="Short Ratio %" radius={[0, 2, 2, 0]} isAnimationActive={false}>
                     {topRanked.map((entry) => (
-                      <Cell key={entry.symbol} fill={entry.shortRatioPct >= 50 ? "#f87171" : "#34d399"} />
+                      <Cell key={entry.symbol} fill={entry.shortRatioPct >= 50 ? palette.rose : palette.emerald} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -177,6 +181,8 @@ export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: 
 }
 
 export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSectionProps) {
+  const { theme } = useTerminal()
+  const palette = useChartPalette(theme)
   const [assetMetric, setAssetMetric] = useState<"btc" | "eth" | "gld" | "slv">("btc")
 
   const etfSummary = summary as {
@@ -334,11 +340,11 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
                   <ReferenceLine yAxisId="flow" y={0} stroke="var(--border-strong)" />
                   <Bar yAxisId="flow" dataKey="flow" name={assetMetric === "gld" ? "GLD Tonnes" : assetMetric === "slv" ? "SLV Shares" : "Daily Flow ($M)"} isAnimationActive={false}>
                     {dailySeries.map((entry) => (
-                      <Cell key={entry.date} fill={entry.flow >= 0 ? "#34d399" : "#f87171"} />
+                      <Cell key={entry.date} fill={entry.flow >= 0 ? palette.emerald : palette.rose} />
                     ))}
                   </Bar>
                   {(assetMetric === "btc" || assetMetric === "eth") && (
-                    <Line yAxisId="cum" type="monotone" dataKey="cum" name="Cumulative ($M)" stroke="#d4b26a" strokeWidth={2} dot={false}  isAnimationActive={false}/>
+                    <Line yAxisId="cum" type="monotone" dataKey="cum" name="Cumulative ($M)" stroke={palette.gold} strokeWidth={2} dot={false} isAnimationActive={false} />
                   )}
                 </ComposedChart>
               </ResponsiveContainer>
@@ -373,7 +379,7 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
                   <ReferenceLine x={0} stroke="var(--border-strong)" />
                   <Bar dataKey="flow" name="Net Flow ($M)" radius={[2, 2, 2, 2]} isAnimationActive={false}>
                     {issuerBars.map((entry) => (
-                      <Cell key={entry.issuer} fill={entry.flow >= 0 ? "#34d399" : "#f87171"} />
+                      <Cell key={entry.issuer} fill={entry.flow >= 0 ? palette.emerald : palette.rose} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -528,6 +534,8 @@ export function SovereignPhysicalSection({ summary, asOfUtc, isId }: DomainSecti
 }
 
 export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, isId }: DomainSectionProps) {
+  const { theme } = useTerminal()
+  const palette = useChartPalette(theme)
   const cryptoSum = summary as {
     readonly series?: Record<
       string,
@@ -750,8 +758,8 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <ReferenceLine yAxisId="f" y={0} stroke="var(--border-strong)" />
-                    <Line yAxisId="f" type="monotone" dataKey="funding_ann_pct" name="Funding Ann %" stroke="#d4b26a" strokeWidth={2} dot={false} connectNulls  isAnimationActive={false}/>
-                    <Line yAxisId="b" type="monotone" dataKey="basis_pct" name="Perp Basis %" stroke="#60a5fa" strokeWidth={1.6} dot={false} connectNulls  isAnimationActive={false}/>
+                    <Line yAxisId="f" type="monotone" dataKey="funding_ann_pct" name="Funding Ann %" stroke={palette.gold} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    <Line yAxisId="b" type="monotone" dataKey="basis_pct" name="Perp Basis %" stroke={palette.blue} strokeWidth={1.6} dot={false} connectNulls isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -783,8 +791,8 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
                     <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={46} unit="k" />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="long_liq_k" name="Long Liquidated ($k)" fill="#f87171"  isAnimationActive={false}/>
-                    <Bar dataKey="short_liq_k" name="Short Liquidated ($k)" fill="#34d399"  isAnimationActive={false}/>
+                    <Bar dataKey="long_liq_k" name="Long Liquidated ($k)" fill={palette.rose} isAnimationActive={false} />
+                    <Bar dataKey="short_liq_k" name="Short Liquidated ($k)" fill={palette.emerald} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -796,7 +804,7 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
                     <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={24} />
                     <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} domain={["auto", "auto"]} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                    <Area type="monotone" dataKey="oi_usd_m" name="Open Interest ($M)" stroke="#34d399" fill="rgba(52, 211, 153, 0.16)" strokeWidth={2} connectNulls  isAnimationActive={false}/>
+                    <Area type="monotone" dataKey="oi_usd_m" name="Open Interest ($M)" stroke={palette.emerald} fill={palette.emeraldFill} strokeWidth={2} connectNulls isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -830,7 +838,7 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
                     <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={46} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <ReferenceLine y={0} stroke="var(--border-strong)" />
-                    <Area type="monotone" dataKey="cvd_m" name="Cumulative CVD ($M)" stroke="#a78bfa" fill="rgba(167, 139, 250, 0.18)" strokeWidth={2}  isAnimationActive={false}/>
+                    <Area type="monotone" dataKey="cvd_m" name="Cumulative CVD ($M)" stroke={palette.violet} fill={palette.violetFill} strokeWidth={2} isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -866,6 +874,8 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
 }
 
 export function SecInsiderSection({ summary, rawRows, asOfUtc, isId }: DomainSectionProps) {
+  const { theme } = useTerminal()
+  const palette = useChartPalette(theme)
   const ins = summary as {
     readonly breadth?: {
       readonly buyers_count?: number
@@ -974,8 +984,8 @@ export function SecInsiderSection({ summary, rawRows, asOfUtc, isId }: DomainSec
                     <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="buy_cnt" name="Open-Market Buys (P)" fill="#34d399" radius={[2, 2, 0, 0]}  isAnimationActive={false}/>
-                    <Bar dataKey="sell_cnt" name="Open-Market Sells (S)" fill="#f87171" radius={[2, 2, 0, 0]}  isAnimationActive={false}/>
+                    <Bar dataKey="buy_cnt" name="Open-Market Buys (P)" fill={palette.emerald} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="sell_cnt" name="Open-Market Sells (S)" fill={palette.rose} radius={[2, 2, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -1006,7 +1016,7 @@ export function SecInsiderSection({ summary, rawRows, asOfUtc, isId }: DomainSec
                     <XAxis type="number" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
                     <YAxis type="category" dataKey="ticker" width={54} tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                    <Bar dataKey="boughtM" name="Bought ($M)" fill="#34d399" radius={[0, 2, 2, 0]}  isAnimationActive={false}/>
+                    <Bar dataKey="boughtM" name="Bought ($M)" fill={palette.emerald} radius={[0, 2, 2, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

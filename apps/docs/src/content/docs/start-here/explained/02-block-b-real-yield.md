@@ -1,12 +1,12 @@
 ---
 title: "Block B: Real Yield (#1 Driver of Gold)"
-description: "Zero-to-one macro education guide (02-block-b-real-yield) explaining indicator structure and ΦARK WATCH models."
+description: "Block B foundations guide explaining US 10Y TIPS real yields, breakeven inflation, and ACM term premia."
 sidebar:
   order: 3
 ---
 
 :::note[Curriculum Note]
-This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
 :::
 
 > Educational guide for ΦARK WATCH, written for the system owner: a retail swing trader (days–weeks) with a NON-finance background.
@@ -68,7 +68,7 @@ Since 2022 a new player has changed the game: **central banks** (China, Poland, 
 
 As a result, around 2022–2026 gold prices were able to **rise even as real yields rose**: breaking a century-old inverse correlation. Such "wrong-way" behavior is actually valuable information: if gold rises despite rising real yields, there is a *structural bid* (persistent underlying demand) supporting price: and the #1 driver logic must be applied more carefully. Block B therefore includes a dedicated **gold↔RY divergence** signal (§3.4 and §4.5), combining central-bank data from Block H.
 
-### 1.5 What this block produces in the daily brief
+### 1.5 What this block produces in the EOD terminal
 
 | Output in brief | From which series |
 |---|---|
@@ -227,7 +227,7 @@ Trick for reading the RY+BE pair: two "RY falling" stories with different meanin
 
 ## 4. Downstream-to-upstream logic: from raw numbers to regime score
 
-Read this diagram from left (upstream, raw) to right (downstream, decision); `ΦARK WATCH explore series FRED:DFII10 --trace` displays the same chain.
+Read this diagram from left (upstream, raw) to right (downstream, decision); the ΦARK WATCH L1→L4 provenance inspector displays the same chain.
 
 ```text
 raw FRED (append-only, UTC)
@@ -342,7 +342,6 @@ What to watch closely: the "overnight" line (1-day Δ = change detection) vs the
 |---|---|---|
 | **`XAUUSD`** | Direct: opportunity cost of holding gold | **#1 driver**. RY FALLING = tailwind; RISING = headwind: unless divergence flag is on. Strongest gold combo: RY↓ **and** dollar weakening (`DTWEXBGS`, Block A): as in the Aug-2026 brief example |
 | **`XAGUSD`** | Follows gold's channel (silver = "higher-beta gold") + industrial side (Block D: China PMI, copper) | Same RY tailwind, amplified: rises harder in rallies, drops harder on reversals; sizing follows vol (Block F CVOL) |
-| **`XPTUSD`** | Same precious-metals channel, though platinum is more industrial (autos/catalysts) | RY influence thinner than `XAU`; growth (Block D) matters relatively more |
 | **`HG1` / `XCUUSD`** | General discount-rate channel + dollar | Least "precious metal" of all: RY is only background; main focus: China, COMEX stocks, squeezes (Block D/H) |
 | **`XAUEUR`, `XAGEUR`, `XAGGBP`, `XAUGBP`** | US RY drives the **`XAU`/`XAG` leg** and (indirectly) the **FX leg** | Arithmetic helps: `XAUEUR` = `XAUUSD` ÷ `EURUSD`. Because `EURUSD` is in the **denominator**, a stronger EUR DAMPENS `XAUEUR`: when US RY falls → gold rises **and** dollar weakens (`EURUSD` rises), `XAUEUR` rises LESS than `XAUUSD` (the EUR leg absorbs part of the move; sticky EUR → `XAUEUR` lags `XAUUSD`). EUR/GBP legs themselves live in Blocks A/D (ECB/BoE policy, EA HICP) |
 | **`BTC` / `ETH`** | Discount-rate channel: RY falling = financial conditions easing → risk-on assets valued higher | **Not the main driver**: for crypto that is Block E (net liquidity) & H (flows/funding). When RY is negative, the "digital gold" narrative strengthens and `BTC` tends to trade more like gold |
@@ -377,7 +376,7 @@ What to watch closely: the "overnight" line (1-day Δ = change detection) vs the
 - **Units**: all Block B series are in **percent** (2.34 = two point three four percent, not 0.0234). The registry stores `value_format='pct'` specifically to prevent mixups (e.g., comparing `DGS10`=4.67 vs 0.042).
 - **Structural null vs error**: weekends & US holidays = normally no rows; null on a trading day = FAIL and logged explicitly.
 - **Revisions**: market yields are practically never revised (not survey data), so ALFRED vintages are not critical in this block: though append-only storage is still maintained for auditability.
-- **Timestamps**: stored in UTC (`et_close`), displayed in WIB with EDT/EST awareness (11/12 hour offset): the 07:00 WIB brief uses the US close that ended ~03:00 WIB during EDT (~04:00 WIB during EST).
+- **Timestamps**: stored in UTC (`et_close`), displayed in WIB with EDT/EST awareness (11/12 hour offset): the 07:00 WIB EOD terminal refresh uses the US close that ended ~03:00 WIB during EDT (~04:00 WIB during EST).
 
 ### 7.3 Structural limitations: things more data cannot fix
 
@@ -402,4 +401,4 @@ If any answer is "no", that day's numbers drop to "context", not "decision basis
 
 ---
 
-*Cross-reading:* nominal & dollar drivers in `./Block A guide, actual inflation in `./archived research note, gold positioning in Block G (`z+1.8 crowded long`), structural buyers in Block H. Any chain above can be traced with: `ΦARK WATCH explore series FRED:DFII10 --trace`.
+*Cross-reading:* nominal & dollar drivers in `./Block A guide, actual inflation in `./archived research note, gold positioning in Block G (`z+1.8 crowded long`), structural buyers in Block H. Any chain above can be traced with: the ΦARK WATCH L1→L4 provenance inspector.

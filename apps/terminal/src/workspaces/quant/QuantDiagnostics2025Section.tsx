@@ -10,10 +10,11 @@ import {
   XAxis,
   YAxis
 } from "recharts"
-import { Flame, Scales } from "@phosphor-icons/react"
+import { ArrowSquareOut, Flame, Scales } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { QuantBsadfAssetEntry, QuantFxHedgeRebalancing } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
+import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
@@ -24,9 +25,11 @@ const BSADF_SYMBOLS = ["XAUUSD", "ES1", "NQ1", "BTCUSD"] as const
 
 export function QuantDiagnostics2025Section({
   bsadf,
+  bsadfSource,
   fxHedgeRebalancing
 }: {
   readonly bsadf: Readonly<Record<string, QuantBsadfAssetEntry>> | null | undefined
+  readonly bsadfSource?: "psy_2015" | "proxy"
   readonly fxHedgeRebalancing: QuantFxHedgeRebalancing | null | undefined
 }) {
   const { locale, theme } = useTerminal()
@@ -63,6 +66,8 @@ export function QuantDiagnostics2025Section({
     }))
   }, [fxHedgeRebalancing])
 
+  const isPsySource = bsadfSource === undefined ? bsadfCards.length > 0 : bsadfSource === "psy_2015"
+
   if (bsadfCards.length === 0 && !fxHedgeRebalancing) return null
 
   return (
@@ -75,23 +80,43 @@ export function QuantDiagnostics2025Section({
                 <Flame size={16} className="text-[var(--accent-phi)]" />
                 <span>
                   {isId
-                    ? "Monitor Eksplosivitas Harga BSADF (Phillips–Shi–Yu 2015)"
-                    : "Phillips–Shi–Yu (2015) BSADF Explosiveness Monitor"}
+                    ? "Monitor Eksplosivitas Harga BSADF + GSADF (Phillips–Shi–Yu 2015)"
+                    : "Phillips–Shi–Yu (2015) BSADF + GSADF Explosiveness Monitor"}
                 </span>
               </CardTitle>
               <CardDescription>
                 {isId
-                  ? "Uji gelembung spekulatif mingguan terhadap nilai kritis 95%. Klik aset untuk membandingkan lintasan BSADF 5 tahun."
-                  : "Recursive right-tailed bubble test against 95% critical values. Click any asset card to inspect its 5-year BSADF trajectory."}
+                  ? "Uji gelembung spekulatif mingguan (pointwise BSADF & family-wise GSADF) terhadap nilai kritis Monte Carlo 95%. Klik aset untuk melihat lintasan 5 tahun."
+                  : "Recursive right-tailed bubble test (pointwise BSADF & family-wise GSADF) against 95% finite-sample critical values. Click any asset card to inspect its 5Y trajectory."}
               </CardDescription>
             </div>
-            <Badge variant="phi">PSY (2015) BSADF</Badge>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {isPsySource ? (
+                <Badge variant="phi">PSY (2015) BSADF + GSADF</Badge>
+              ) : (
+                <Badge variant="warn">PROXY</Badge>
+              )}
+              <a
+                href={buildWikiUrl("/quant/diagnostics-2025/", locale)}
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2 py-0.5 text-[10px] font-medium text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
+              >
+                <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
+                <ArrowSquareOut size={10} aria-hidden="true" />
+              </a>
+            </div>
           </CardHeader>
 
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {bsadfCards.map((entry) => {
                 const isSelected = activeBsadf?.symbol === entry.symbol
+                const gsadfStat = entry.gsadfStat ?? entry.peakStat ?? null
+                const gsadfCv95 = entry.gsadfCv95 ?? null
+                const gsadfHit =
+                  entry.gsadfExplosive ??
+                  (gsadfStat !== null && gsadfCv95 !== null ? gsadfStat > gsadfCv95 : false)
                 return (
                   <button
                     key={entry.symbol}
@@ -121,12 +146,27 @@ export function QuantDiagnostics2025Section({
                       {entry.bsadfStat !== null ? formatNumber(entry.bsadfStat, 2) : "—"}
                     </div>
                     <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
-                      CV95:{" "}
+                      BSADF CV95:{" "}
                       <strong className="text-foreground">
                         {entry.criticalValue95 !== null
                           ? formatNumber(entry.criticalValue95, 2)
                           : "—"}
                       </strong>
+                    </div>
+                    <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
+                      GSADF:{" "}
+                      <strong
+                        style={{
+                          color: gsadfHit ? "var(--semantic-loss)" : "var(--ink-primary)"
+                        }}
+                      >
+                        {gsadfStat !== null ? formatNumber(gsadfStat, 2) : "—"}
+                      </strong>
+                      {gsadfCv95 !== null && (
+                        <span className="text-[var(--ink-muted)]">
+                          /{formatNumber(gsadfCv95, 2)}
+                        </span>
+                      )}
                     </div>
                     <div className="font-mono-num truncate text-[9px] text-[var(--ink-muted)]">
                       {isId ? "Puncak" : "Peak"}:{" "}
@@ -184,6 +224,14 @@ export function QuantDiagnostics2025Section({
                           cursor={RECHARTS_LINE_CURSOR}
                         />
                         <ReferenceLine y={0} stroke="var(--border-strong)" strokeDasharray="3 3" />
+                        {typeof activeBsadf.gsadfCv95 === "number" && (
+                          <ReferenceLine
+                            y={activeBsadf.gsadfCv95}
+                            stroke={theme === "dark" ? "#fbbf24" : "#b45309"}
+                            strokeWidth={1.3}
+                            strokeDasharray="2 3"
+                          />
+                        )}
                         <Area
                           type="monotone"
                           dataKey="stat"

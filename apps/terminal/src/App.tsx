@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from "react"
+import { Component, Suspense, lazy, useEffect, useState, type ErrorInfo, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowSquareOut, LockKey } from "@phosphor-icons/react"
 import { TerminalProvider, useTerminal, type LocaleCode } from "@/context/TerminalContext"
@@ -15,6 +15,8 @@ import { TopCommandBar } from "@/components/TopCommandBar"
 interface WorkspaceErrorBoundaryProps {
   readonly locale: LocaleCode
   readonly resetKey: string
+  readonly overlay?: boolean
+  readonly onReset?: () => void
   readonly children: ReactNode
 }
 
@@ -32,6 +34,10 @@ class WorkspaceErrorBoundary extends Component<
     return { hasError: true }
   }
 
+  override componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("[phark-watch] UI boundary caught error:", error, info.componentStack)
+  }
+
   override componentDidUpdate(prevProps: WorkspaceErrorBoundaryProps) {
     if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
       this.setState({ hasError: false })
@@ -41,6 +47,32 @@ class WorkspaceErrorBoundary extends Component<
   override render() {
     if (this.state.hasError) {
       const isId = this.props.locale === "id"
+      if (this.props.overlay) {
+        return (
+          <div className="fixed right-4 bottom-4 z-50 max-w-sm rounded-[6px] border border-[var(--semantic-loss)]/45 bg-card p-3 shadow-lg">
+            <div className="text-xs font-semibold text-foreground">
+              {isId ? "Panel gagal dimuat" : "Overlay panel failed to load"}
+            </div>
+            <p className="mt-1 text-[11px] text-[var(--ink-secondary)]">
+              {isId
+                ? "Terjadi kendala saat membuka panel ini. Aplikasi utama tetap aman."
+                : "An error occurred while opening this panel. The main workspace remains unaffected."}
+            </p>
+            <div className="mt-2 flex justify-end gap-1.5">
+              <Button
+                size="xs"
+                variant="secondary"
+                onClick={() => {
+                  this.setState({ hasError: false })
+                  this.props.onReset?.()
+                }}
+              >
+                {isId ? "Tutup" : "Dismiss"}
+              </Button>
+            </div>
+          </div>
+        )
+      }
       return (
         <Card className="mx-auto my-8 max-w-lg">
           <CardContent className="space-y-3 p-6 text-center">
@@ -375,44 +407,87 @@ function TerminalShell() {
         </div>
 
         {(commandOpen || mountCommand) && (
-          <Suspense fallback={null}>
-            <CommandPalette assets={impactAssets} />
-          </Suspense>
+          <WorkspaceErrorBoundary
+            locale={locale}
+            resetKey={`cmd-${String(commandOpen)}`}
+            overlay
+          >
+            <Suspense fallback={null}>
+              <CommandPalette assets={impactAssets} />
+            </Suspense>
+          </WorkspaceErrorBoundary>
         )}
         {(glossaryKey || mountGlossary) && (
-          <Suspense fallback={null}>
-            <GlossaryModal />
-          </Suspense>
+          <WorkspaceErrorBoundary
+            locale={locale}
+            resetKey={`gloss-${glossaryKey ?? ""}`}
+            overlay
+          >
+            <Suspense fallback={null}>
+              <GlossaryModal />
+            </Suspense>
+          </WorkspaceErrorBoundary>
         )}
         {(provenance || mountProvenance) && (
-          <Suspense fallback={null}>
-            <ProvenanceDrawer />
-          </Suspense>
+          <WorkspaceErrorBoundary
+            locale={locale}
+            resetKey={`prov-${provenance ? `${provenance.kind}:${provenance.kind === "pillar" ? provenance.block : provenance.seriesId}` : ""}`}
+            overlay
+          >
+            <Suspense fallback={null}>
+              <ProvenanceDrawer />
+            </Suspense>
+          </WorkspaceErrorBoundary>
         )}
         {(healthDrawerOpen || mountHealth) && (
-          <Suspense fallback={null}>
-            <DataHealthDrawer
-              open={healthDrawerOpen}
-              onOpenChange={setHealthDrawerOpen}
-              sseConnected={connected}
-              lastSyncUtc={latestSync}
-            />
-          </Suspense>
+          <WorkspaceErrorBoundary
+            locale={locale}
+            resetKey={`health-${String(healthDrawerOpen)}`}
+            overlay
+            onReset={() => setHealthDrawerOpen(false)}
+          >
+            <Suspense fallback={null}>
+              <DataHealthDrawer
+                open={healthDrawerOpen}
+                onOpenChange={setHealthDrawerOpen}
+                sseConnected={connected}
+                lastSyncUtc={latestSync}
+              />
+            </Suspense>
+          </WorkspaceErrorBoundary>
         )}
         {(customLabOpen || mountLab) && (
-          <Suspense fallback={null}>
-            <CustomLabDrawer />
-          </Suspense>
+          <WorkspaceErrorBoundary
+            locale={locale}
+            resetKey={`lab-${String(customLabOpen)}`}
+            overlay
+          >
+            <Suspense fallback={null}>
+              <CustomLabDrawer />
+            </Suspense>
+          </WorkspaceErrorBoundary>
         )}
         {(alertDrawerOpen || mountAlerts) && (
-          <Suspense fallback={null}>
-            <AlertCenterDrawer />
-          </Suspense>
+          <WorkspaceErrorBoundary
+            locale={locale}
+            resetKey={`alerts-${String(alertDrawerOpen)}`}
+            overlay
+          >
+            <Suspense fallback={null}>
+              <AlertCenterDrawer />
+            </Suspense>
+          </WorkspaceErrorBoundary>
         )}
         {bootstrapQuery.isSuccess && (tourOpen || (page === "overview" && uiMode === "beginner" && !tourDone)) && (
-          <Suspense fallback={null}>
-            <BeginnerTourOverlay />
-          </Suspense>
+          <WorkspaceErrorBoundary
+            locale={locale}
+            resetKey={`tour-${String(tourOpen)}`}
+            overlay
+          >
+            <Suspense fallback={null}>
+              <BeginnerTourOverlay />
+            </Suspense>
+          </WorkspaceErrorBoundary>
         )}
       </div>
     </TooltipProvider>

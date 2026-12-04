@@ -38,4 +38,4 @@ Strong positive ESI (> +0.40σ) lifts 2Y yields, USD, and cyclicals; negative ES
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=macro_compass)

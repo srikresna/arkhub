@@ -25,7 +25,7 @@ Each pillar aggregates orthogonal factors winsorized at ±3σ to prevent single-
 
 ## Market Impact
 
-Scores above +0.5 favor risk-on exposure; scores below −0.5 call for tighter risk budgets, smaller sizing, and defensive tilts.
+Scores ≥ +0.30 classify as RISK-ON (supporting cyclical risk exposure); scores between −0.30 and +0.30 denote NEUTRAL / TRANSITION; scores ≤ −0.30 classify as RISK-OFF (calling for tighter risk budgets, smaller sizing, and defensive tilts).
 
 ## References
 
@@ -39,4 +39,4 @@ Scores above +0.5 favor risk-on exposure; scores below −0.5 call for tighter r
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=macro_compass)

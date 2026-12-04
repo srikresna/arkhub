@@ -1,12 +1,12 @@
 ---
 title: "Block A: Policy, Rates & Dollar (Educational Guide)"
-description: "Zero-to-one macro education guide (01-block-a-policy-rates-dollar) explaining indicator structure and ΦARK WATCH models."
+description: "Block A foundations guide covering central bank policy rates, yield curve slope, r*, and US dollar transmission."
 sidebar:
   order: 2
 ---
 
 :::note[Curriculum Note]
-This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
 :::
 
 > Part of the foundations curriculum series.
@@ -67,7 +67,7 @@ Block A also covers neighbors: the ECB (eurozone) and BoE (UK) central banks, be
 
 ## 3. Data map: series by series
 
-General reading rule: **primary → secondary** in the source column means the fallback direction; gray series (CME backdoor) must have backups. All daily series are fetched ~06:00 WIB (FRED), brief at 07:00 WIB.
+General reading rule: **primary → secondary** in the source column means the fallback direction; gray series (CME public feed) must have backups. All daily series are fetched ~06:00 WIB (FRED), EOD refresh at 07:00 WIB.
 
 ### 3.0 Quick map (12 Block A series)
 
@@ -76,12 +76,12 @@ General reading rule: **primary → secondary** in the source column means the f
 | 1 | `DFF` | What is the actual overnight rate? | D | FRED → FMP |
 | 2 | `IORB` | Where is the system floor? | D | FRED |
 | 3 | `SOFR` | What is the market's daily funding cost? | D | FRED → EODHD |
-| 4 | ZQ `305` + SR1 `8463` | Where does the market believe the Fed is heading (per-meeting)? | D | CME backdoor (gray) → MPT |
+| 4 | ZQ `305` + SR1 `8463` | Where does the market believe the Fed is heading (per-meeting)? | D | CME public feed (gray) → MPT |
 | 5 | Atlanta MPT | What is the full 3-month rate DISTRIBUTION? | ~Weekly | Atlanta Fed (official, fallback) |
 | 6 | `DGS2`/`10`/`30` | What is the price of 2/10/30-year money? | D | FRED → FMP + Treasury XML |
 | 7 | `T10Y3M` | Is the curve inverted (recession proxy)? | D | FRED → FMP |
 | 8 | `DTWEXBGS` (+`DXY`) | How strong is the dollar vs the real world? | D | FRED → `DXY` EOD (gray-eligible) |
-| 9 | `ECBDFR` + ESR `10247` | What is the ECB saying: now & ahead? | D | FRED/ECB/EODHD → CME backdoor → ESTRWatch |
+| 9 | `ECBDFR` + ESR `10247` | What is the ECB saying: now & ahead? | D | FRED/ECB/EODHD → CME public feed → ESTRWatch |
 | 10 | BoE Bank Rate | What is the BoE saying? | 8×/yr | EODHD policy-rates (FRED `BOERUKM` DEAD) |
 | 11 | `THREEFYTP10` | How much "worry premium" is in the 10Y yield? | D | FRED |
 | 12 | (derived) US−EU / US−UK differential | Policy gap between the two legs of your FX pairs | D | computed from #1/#9/#10 |
@@ -103,7 +103,7 @@ General reading rule: **primary → secondary** in the source column means the f
 - **How to read:** calm level ≈ middle of the Fed range. Moves of 5–10bp from IORB are normal; sustained >10bp = something is happening in the plumbing (Block E takes over the analysis). (General reading guide, not an official threshold: official state thresholds live in the registry.)
 
 ### 3.4 Per-meeting policy expectations: ZQ (product `305`) + SR1 (`8463`) settlements
-- **What:** settlement prices of ZQ/SR1 futures by contract month, pulled from the CME backdoor (CME settlements data feed, gray but verified; the only data feed that also returns open interest).
+- **What:** settlement prices of ZQ/SR1 futures by contract month, pulled from the CME public feed (CME settlements data feed, gray but verified; the only data feed that also returns open interest).
 - **Who & when:** CME Group; settlement = EOD (end of ET day); data collector runs daily because **retention is only 5 business days**: any unfetched day is permanently lost.
 - **Why chosen:** from this we COMPUTE FedWatch probabilities OURSELVES (DIY): reproducible, not reliant on fragile HTML parsing. Secondary/backup: MPT (3.5).
 - **How to read:** `implied = 100 − settlement`. January contract settles at 96.00 → market prices an average January rate of 4.00%. Falling implied rate (rising contract price) = market pricing rate cuts = dovish bias.
@@ -253,7 +253,7 @@ Pillar : Policy=CUTTING (market: 2 cuts by Dec, 68%)
 ## 7. What can go wrong: degradation, data quality, limitations
 
 **Degradation modes (automatic):**
-- **CME backdoor down** → Fed expectations line replaced by Atlanta MPT labeled **"3M-range probability…"**: different semantics announced explicitly, never slipped in.
+- **CME public feed down** → Fed expectations line replaced by Atlanta MPT labeled **"3M-range probability…"**: different semantics announced explicitly, never slipped in.
 - **ESR down** → ECB expectations from **ESTRWatch** view (QuikStrike Referer-based; retries on ErrorPage; `insid/qsid` sessions expire ~7 days → always start a fresh GET).
 - **Total gray-source outage** → brief still publishes with Pillar A from official FRED paths (curve, dollar, term premium, `DFF`): only the expectations line changes shape. FRED/official institutions may be single-source because freshness checks are active.
 

@@ -1,20 +1,32 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
+import { Effect, Exit } from "effect"
 import {
   assembleWatchCatalog,
   buildFinraDailyRollup,
+  clampSafeLimit,
   computeSeriesRangeStart,
   getWatchCatalog,
   getWatchFlowDomain,
   getWatchResearch,
   getWatchSeriesBatch,
+  MAX_PREFERENCES_LAYOUT_BYTES,
+  MAX_PREFERENCES_WATCHLIST_LENGTH,
   nextIsoDate,
   normalizeSeriesRange,
   parseBatchSeriesIds,
   parseIsoDateParam,
-  roundPrice
+  roundPrice,
+  validateWatchPreferencesPatch
 } from "./watchRead"
+import {
+  acquireUserSseSlot,
+  getActiveUserSseCount,
+  MAX_SSE_CONNECTIONS_PER_USER,
+  releaseUserSseSlot
+} from "../routes/watch"
+import { safeDecodeSeriesId } from "./watchSql"
 import { getWatchGlossaryList, WATCH_GLOSSARY } from "@phark/shared"
 import {
   buildMasterMacroConclusion,
@@ -271,6 +283,59 @@ describe("rich watch API helpers", () => {
     expect(getWatchSeriesBatch(["PRICE:XAUUSD"])).toBeDefined()
     expect(getWatchCatalog()).toBeDefined()
     expect(getWatchFlowDomain("finra", "NVDA", 100, { from: "2026-11-01", to: "2026-12-01" })).toBeDefined()
+  })
+
+  test("guards non-finite limit params, malformed URI series IDs, preferences caps, and SSE slot caps", async () => {
+    expect(clampSafeLimit(Number("abc"), 400, 10, 4000)).toBe(400)
+    expect(clampSafeLimit(Number.POSITIVE_INFINITY, 400, 10, 4000)).toBe(400)
+    expect(clampSafeLimit(5, 400, 10, 4000)).toBe(10)
+    expect(clampSafeLimit(99999, 400, 10, 4000)).toBe(4000)
+
+    const badUri = await Effect.runPromiseExit(safeDecodeSeriesId("%ZZ"))
+    expect(Exit.isFailure(badUri)).toBe(true)
+
+    const tooManySymbols = Array.from(
+      { length: MAX_PREFERENCES_WATCHLIST_LENGTH + 1 },
+      (_, i) => `SYM${i}`
+    )
+    expect(
+      Exit.isFailure(await Effect.runPromiseExit(validateWatchPreferencesPatch({ watchlist: tooManySymbols })))
+    ).toBe(true)
+
+    expect(
+      Exit.isFailure(
+        await Effect.runPromiseExit(validateWatchPreferencesPatch({ watchlist: ["XAUUSD", "BAD SYMBOL!"] }))
+      )
+    ).toBe(true)
+
+    expect(
+      Exit.isFailure(
+        await Effect.runPromiseExit(
+          validateWatchPreferencesPatch({
+            layout: { blob: "x".repeat(MAX_PREFERENCES_LAYOUT_BYTES + 10) }
+          })
+        )
+      )
+    ).toBe(true)
+
+    const validPrefs = await Effect.runPromise(
+      validateWatchPreferencesPatch({
+        watchlist: ["xauusd", "ES1"],
+        layout: { compact: true }
+      })
+    )
+    expect(validPrefs.watchlist).toEqual(["XAUUSD", "ES1"])
+
+    const testUser = "sse-cap-test-user"
+    for (let i = 0; i < MAX_SSE_CONNECTIONS_PER_USER; i += 1) {
+      expect(acquireUserSseSlot(testUser)).toBe(true)
+    }
+    expect(acquireUserSseSlot(testUser)).toBe(false)
+    expect(getActiveUserSseCount(testUser)).toBe(MAX_SSE_CONNECTIONS_PER_USER)
+    for (let i = 0; i < MAX_SSE_CONNECTIONS_PER_USER; i += 1) {
+      releaseUserSseSlot(testUser)
+    }
+    expect(getActiveUserSseCount(testUser)).toBe(0)
   })
 
   test("edited API watch files contain zero code comments", () => {

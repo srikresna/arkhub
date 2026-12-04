@@ -39,4 +39,4 @@ A DGS10 rise driven by DFII10 (real yield) is a sharp headwind for Gold, Nasdaq,
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=macro_compass)

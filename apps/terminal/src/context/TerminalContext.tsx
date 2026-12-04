@@ -275,7 +275,7 @@ function pageToLegacyWorkspace(page: PageId): WorkspaceId {
 const VALID_PAGE_IDS = new Set<string>(ALL_NAV_ITEMS.map((item) => item.id))
 
 function parsePageFromSearch(search: string): PageId {
-  const raw = new URLSearchParams(search).get("page")
+  const raw = new URLSearchParams(search).get("page")?.trim()
   if (raw && VALID_PAGE_IDS.has(raw)) {
     return raw as PageId
   }
@@ -345,6 +345,10 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
   const prevNavRef = useRef<{ page: PageId; symbol: string }>({ page, symbol: activeSymbol })
   const serverLayoutRef = useRef<Record<string, unknown>>({})
   const hasSyncedPrefsRef = useRef(false)
+  const watchlistRef = useRef<string[]>(watchlist)
+  watchlistRef.current = watchlist
+  const swingChecklistRef = useRef<Record<string, boolean>>(swingChecklist)
+  swingChecklistRef.current = swingChecklist
   const savedPresetsRef = useRef<SavedCustomPreset[]>(savedPresets)
   savedPresetsRef.current = savedPresets
   const customFormulasRef = useRef<SavedCustomFormula[]>(customFormulas)
@@ -527,13 +531,13 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
     (sym: string) => {
       const clean = sym.trim().toUpperCase()
       if (!clean) return
-      setWatchlistState((prev) => {
-        const next = prev.includes(clean)
-          ? prev.filter((item) => item !== clean)
-          : [...prev, clean]
-        mutatePrefs({ watchlist: next })
-        return next
-      })
+      const prev = watchlistRef.current
+      const next = prev.includes(clean)
+        ? prev.filter((item) => item !== clean)
+        : [...prev, clean]
+      watchlistRef.current = next
+      setWatchlistState(next)
+      mutatePrefs({ watchlist: next })
     },
     [mutatePrefs]
   )
@@ -548,26 +552,24 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
         savedAt: new Date().toISOString().slice(0, 10),
         params: sanitizeCalcParams({ ...(params ?? calcParamsRef.current), presetId: "custom" })
       }
-      setSavedPresetsState((prev) => {
-        const next = [nextItem, ...prev.slice(0, 11)]
-        const nextLayout = { ...serverLayoutRef.current, savedPresets: next }
-        serverLayoutRef.current = nextLayout
-        mutatePrefs({ layout: nextLayout })
-        return next
-      })
+      const next = [nextItem, ...savedPresetsRef.current.slice(0, 11)]
+      savedPresetsRef.current = next
+      const nextLayout = { ...serverLayoutRef.current, savedPresets: next }
+      serverLayoutRef.current = nextLayout
+      setSavedPresetsState(next)
+      mutatePrefs({ layout: nextLayout })
     },
     [mutatePrefs]
   )
 
   const deleteCustomPreset = useCallback(
     (id: string) => {
-      setSavedPresetsState((prev) => {
-        const next = prev.filter((p) => p.id !== id)
-        const nextLayout = { ...serverLayoutRef.current, savedPresets: next }
-        serverLayoutRef.current = nextLayout
-        mutatePrefs({ layout: nextLayout })
-        return next
-      })
+      const next = savedPresetsRef.current.filter((p) => p.id !== id)
+      savedPresetsRef.current = next
+      const nextLayout = { ...serverLayoutRef.current, savedPresets: next }
+      serverLayoutRef.current = nextLayout
+      setSavedPresetsState(next)
+      mutatePrefs({ layout: nextLayout })
     },
     [mutatePrefs]
   )
@@ -584,26 +586,27 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
         targetSymbol: targetSymbol?.trim() ? targetSymbol.trim().toUpperCase() : null,
         savedAt: new Date().toISOString().slice(0, 10)
       }
-      setCustomFormulasState((prev) => {
-        const next = [nextItem, ...prev.filter((f) => f.expression !== cleanExpr).slice(0, 23)]
-        const nextLayout = { ...serverLayoutRef.current, customFormulas: next }
-        serverLayoutRef.current = nextLayout
-        mutatePrefs({ layout: nextLayout })
-        return next
-      })
+      const next = [
+        nextItem,
+        ...customFormulasRef.current.filter((f) => f.expression !== cleanExpr).slice(0, 23)
+      ]
+      customFormulasRef.current = next
+      const nextLayout = { ...serverLayoutRef.current, customFormulas: next }
+      serverLayoutRef.current = nextLayout
+      setCustomFormulasState(next)
+      mutatePrefs({ layout: nextLayout })
     },
     [mutatePrefs]
   )
 
   const deleteCustomFormula = useCallback(
     (id: string) => {
-      setCustomFormulasState((prev) => {
-        const next = prev.filter((f) => f.id !== id)
-        const nextLayout = { ...serverLayoutRef.current, customFormulas: next }
-        serverLayoutRef.current = nextLayout
-        mutatePrefs({ layout: nextLayout })
-        return next
-      })
+      const next = customFormulasRef.current.filter((f) => f.id !== id)
+      customFormulasRef.current = next
+      const nextLayout = { ...serverLayoutRef.current, customFormulas: next }
+      serverLayoutRef.current = nextLayout
+      setCustomFormulasState(next)
+      mutatePrefs({ layout: nextLayout })
     },
     [mutatePrefs]
   )
@@ -623,19 +626,19 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
 
   const toggleSwingChecklistItem = useCallback(
     (itemId: string) => {
-      setSwingChecklist((prev) => {
-        const next = { ...prev, [itemId]: !prev[itemId] }
-        const nextLayout = { ...serverLayoutRef.current, swingChecklist: next }
-        serverLayoutRef.current = nextLayout
-        mutatePrefs({ layout: nextLayout })
-        return next
-      })
+      const next = { ...swingChecklistRef.current, [itemId]: !swingChecklistRef.current[itemId] }
+      swingChecklistRef.current = next
+      const nextLayout = { ...serverLayoutRef.current, swingChecklist: next }
+      serverLayoutRef.current = nextLayout
+      setSwingChecklist(next)
+      mutatePrefs({ layout: nextLayout })
     },
     [mutatePrefs]
   )
 
   const resetSwingChecklist = useCallback(() => {
     const next: Record<string, boolean> = {}
+    swingChecklistRef.current = next
     setSwingChecklist(next)
     const nextLayout = { ...serverLayoutRef.current, swingChecklist: next }
     serverLayoutRef.current = nextLayout
@@ -691,6 +694,38 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
     setCalcParams(resetCalcParams())
   }, [])
 
+  const toggleSidebarCollapsed = useCallback(() => {
+    setSidebarCollapsed((c) => !c)
+  }, [])
+
+  const toggleTheme = useCallback(() => {
+    setTheme((t) => (t === "dark" ? "light" : "dark"))
+  }, [])
+
+  const toggleLocale = useCallback(() => {
+    setLocale((l) => (l === "id" ? "en" : "id"))
+  }, [])
+
+  const openGlossary = useCallback((key: string) => {
+    setGlossaryKey(key)
+  }, [])
+
+  const closeGlossary = useCallback(() => {
+    setGlossaryKey(null)
+  }, [])
+
+  const openPillarProvenance = useCallback((block: string) => {
+    setProvenance({ kind: "pillar", block })
+  }, [])
+
+  const openSeriesProvenance = useCallback((seriesId: string) => {
+    setProvenance({ kind: "series", seriesId })
+  }, [])
+
+  const closeProvenance = useCallback(() => {
+    setProvenance(null)
+  }, [])
+
   const value = useMemo<TerminalContextValue>(
     () => ({
       page,
@@ -704,7 +739,7 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
       setActiveCatalogSeries,
       openCatalogSeries,
       sidebarCollapsed,
-      toggleSidebarCollapsed: () => setSidebarCollapsed((c) => !c),
+      toggleSidebarCollapsed,
       mobileSidebarOpen,
       setMobileSidebarOpen,
       healthDrawerOpen,
@@ -726,9 +761,9 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
       updateCalcParams,
       resetParamsToPit,
       theme,
-      toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
+      toggleTheme,
       locale,
-      toggleLocale: () => setLocale((l) => (l === "id" ? "en" : "id")),
+      toggleLocale,
       uiMode,
       setUiMode,
       watchlist,
@@ -742,12 +777,12 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
       timezone,
       setTimezone,
       glossaryKey,
-      openGlossary: (key) => setGlossaryKey(key),
-      closeGlossary: () => setGlossaryKey(null),
+      openGlossary,
+      closeGlossary,
       provenance,
-      openPillarProvenance: (block) => setProvenance({ kind: "pillar", block }),
-      openSeriesProvenance: (seriesId) => setProvenance({ kind: "series", seriesId }),
-      closeProvenance: () => setProvenance(null),
+      openPillarProvenance,
+      openSeriesProvenance,
+      closeProvenance,
       commandOpen,
       setCommandOpen,
       syncFromPreferences
@@ -761,6 +796,7 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
       activeCatalogSeries,
       openCatalogSeries,
       sidebarCollapsed,
+      toggleSidebarCollapsed,
       mobileSidebarOpen,
       healthDrawerOpen,
       customLabOpen,
@@ -777,7 +813,9 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
       updateCalcParams,
       resetParamsToPit,
       theme,
+      toggleTheme,
       locale,
+      toggleLocale,
       uiMode,
       setUiMode,
       watchlist,
@@ -791,7 +829,12 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
       timezone,
       setTimezone,
       glossaryKey,
+      openGlossary,
+      closeGlossary,
       provenance,
+      openPillarProvenance,
+      openSeriesProvenance,
+      closeProvenance,
       commandOpen,
       syncFromPreferences
     ]

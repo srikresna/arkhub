@@ -258,9 +258,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "flows_group",
         labelId: "Institusi vs Ritel",
         labelEn: "Institutional vs Retail",
-        subtitleId: "Radar divergensi smart money vs crowding ritel & sinyal contrarian",
-        subtitleEn: "Smart-money vs retail crowding divergence radar & contrarian setups",
-        wikiSlug: "/start-here/explained/07-block-g-positioning-cot/",
+        subtitleId: "Radar divergensi smart money vs crowding spekulan & sinyal contrarian",
+        subtitleEn: "Smart-money vs speculator crowding divergence radar & contrarian setups",
+        wikiSlug: "/quant/seasonality-gli-divergence/",
         badge: "NEW"
       }
     ]
@@ -318,7 +318,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelEn: "Regime Analogues & History",
         subtitleId: "Histori sinyal 6-pilar, tren Shapley R² & pencari analog 1973–2026",
         subtitleEn: "Historical signal overlays, rolling Shapley R² & 1973–2026 analogue finder",
-        wikiSlug: "/models/master-compass/"
+        wikiSlug: "/quant/analogues-pit/"
       },
       {
         id: "quant_matrix",
@@ -327,7 +327,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelEn: "Cross-Asset Matrix & Portfolio Lab",
         subtitleId: "Peta korelasi 14×14, beta makro, risiko sistemik, spillover & stress test",
         subtitleEn: "14×14 correlation matrix, macro betas, systemic gauges, spillover & stress lab",
-        wikiSlug: "/models/impact-matrix/"
+        wikiSlug: "/quant/cross-asset-systemic/"
       },
       {
         id: "quant_seasonality",
@@ -336,7 +336,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelEn: "Market Seasonality",
         subtitleId: "Peta panas bulanan 14 aset, kinerja kuartalan & jalur YTD vs musiman",
         subtitleEn: "14-asset monthly heatmap, quarterly stats & YTD vs seasonal path",
-        wikiSlug: "/models/impact-matrix/",
+        wikiSlug: "/quant/seasonality-gli-divergence/",
         badge: "10–30Y"
       },
       {
@@ -346,7 +346,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelEn: "Event Studies & Live Signal Audit",
         subtitleId: "Reaksi CPI/NFP/PCE/FOMC/Lelang, dekomposisi JK & audit IC/Sharpe hidup",
         subtitleEn: "Macro surprise event studies, FOMC JK shocks & live walk-forward audit",
-        wikiSlug: "/start-here/explained/09-block-i-calendar-surprise/"
+        wikiSlug: "/quant/events-audit-stress/"
       },
       {
         id: "quant_formula_api",
@@ -355,7 +355,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelEn: "Formula Builder, Revisions & Quant API",
         subtitleId: "Pembuat spread makro kustom, revisi data ALFRED & akses Quant API / Parquet",
         subtitleEn: "Custom spread formula builder, ALFRED revisions & Quant API / Parquet export",
-        wikiSlug: "/governance/data-catalog/",
+        wikiSlug: "/quant/formula-api-alerts/",
         badge: "PRO"
       }
     ]

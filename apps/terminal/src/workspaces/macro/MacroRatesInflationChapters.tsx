@@ -17,6 +17,7 @@ import {
 } from "recharts"
 import { BookOpen } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
+import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
@@ -87,7 +88,8 @@ export function MacroPolicyRatesChapter({
   deepBundles,
   focus = "all"
 }: PolicyRatesChapterProps) {
-  const { openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance, theme } = useTerminal()
+  const palette = useChartPalette(theme)
   const historyMeetings = useMemo(
     () => Object.keys(fedwatchHistory).filter((k) => (fedwatchHistory[k]?.length ?? 0) >= 2).sort(),
     [fedwatchHistory]
@@ -103,12 +105,12 @@ export function MacroPolicyRatesChapter({
   const policyRates = useMemo(() => {
     const boeSid = bundleLatest(bundles, "GLOBAL:POLICY_BOE") ? "GLOBAL:POLICY_BOE" : "EODHD:POLICY_BOE"
     const specs: readonly (readonly [string, string, string])[] = [
-      ["FRED:DFF", "Fed Funds", "#d4b26a"],
-      ["FRED:IORB", "IORB", "#60a5fa"],
-      ["FRED:SOFR", "SOFR", "#38bdf8"],
-      ["FRED:ECBDFR", "ECB Deposit", "#a78bfa"],
-      [boeSid, "BoE Bank", "#34d399"],
-      ["GLOBAL:POLICY_BOJ", "BoJ Policy", "#f59e0b"]
+      ["FRED:DFF", "Fed Funds", palette.gold],
+      ["FRED:IORB", "IORB", palette.blue],
+      ["FRED:SOFR", "SOFR", palette.cyan],
+      ["FRED:ECBDFR", "ECB Deposit", palette.violet],
+      [boeSid, "BoE Bank", palette.emerald],
+      ["GLOBAL:POLICY_BOJ", "BoJ Policy", palette.amber]
     ]
     return specs
       .map(([sid, label, color]) => {
@@ -116,7 +118,7 @@ export function MacroPolicyRatesChapter({
         return l ? { seriesId: sid, label, value: Number(l.value.toFixed(2)), ts: l.ts, color } : null
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
-  }, [bundles])
+  }, [bundles, palette])
 
   const globalYieldDiffs = useMemo(() => {
     const raw = (deepBundles?.global_yield_diffs as {
@@ -233,9 +235,9 @@ export function MacroPolicyRatesChapter({
                     <YAxis domain={[0, 100]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="ease" name="Ease / Cut (%)" stackId="fw" fill="#34d399"  isAnimationActive={false}/>
-                    <Bar dataKey="hold" name="Hold (%)" stackId="fw" fill="#60a5fa"  isAnimationActive={false}/>
-                    <Bar dataKey="hike" name="Hike (%)" stackId="fw" fill="#f87171"  isAnimationActive={false}/>
+                    <Bar dataKey="ease" name="Ease / Cut (%)" stackId="fw" fill={palette.emerald} isAnimationActive={false} />
+                    <Bar dataKey="hold" name="Hold (%)" stackId="fw" fill={palette.blue} isAnimationActive={false} />
+                    <Bar dataKey="hike" name="Hike (%)" stackId="fw" fill={palette.rose} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -272,9 +274,9 @@ export function MacroPolicyRatesChapter({
                       <YAxis domain={[0, 100]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={44} />
                       <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Line type="monotone" dataKey="ease" name="Ease / Cut (%)" stroke="#34d399" strokeWidth={2} dot={false} isAnimationActive={false} />
-                      <Line type="monotone" dataKey="hold" name="Hold (%)" stroke="#60a5fa" strokeWidth={2} dot={false} isAnimationActive={false} />
-                      <Line type="monotone" dataKey="hike" name="Hike (%)" stroke="#f87171" strokeWidth={1.6} dot={false} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="ease" name="Ease / Cut (%)" stroke={palette.emerald} strokeWidth={2} dot={false} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="hold" name="Hold (%)" stroke={palette.blue} strokeWidth={2} dot={false} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="hike" name="Hike (%)" stroke={palette.rose} strokeWidth={1.6} dot={false} isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -325,7 +327,7 @@ export function MacroPolicyRatesChapter({
                       <XAxis dataKey="year" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
                       <YAxis domain={["auto", "auto"]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
                       <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                      <Line type="monotone" dataKey="dot" name="FOMC Median Dot (%)" stroke="#d4b26a" strokeWidth={2.2} dot={{ r: 4 }}  isAnimationActive={false}/>
+                      <Line type="monotone" dataKey="dot" name="FOMC Median Dot (%)" stroke={palette.gold} strokeWidth={2.2} dot={{ r: 4 }} isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
@@ -365,9 +367,9 @@ export function MacroPolicyRatesChapter({
                       <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} domain={["auto", "auto"]} unit="%" />
                       <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Line type="monotone" dataKey="today" name={isId ? "Hari Ini (%)" : "Today (%)"} stroke="#d4b26a" strokeWidth={2.4} dot={{ r: 3 }}  isAnimationActive={false}/>
-                      <Line type="monotone" dataKey="ago1m" name={isId ? "1 Bulan Lalu (%)" : "1M Ago (%)"} stroke="#60a5fa" strokeWidth={1.6} strokeDasharray="5 3" connectNulls  isAnimationActive={false}/>
-                      <Line type="monotone" dataKey="ago1y" name={isId ? "1 Tahun Lalu (%)" : "1Y Ago (%)"} stroke="#9898a2" strokeWidth={1.4} strokeDasharray="2 3" connectNulls  isAnimationActive={false}/>
+                      <Line type="monotone" dataKey="today" name={isId ? "Hari Ini (%)" : "Today (%)"} stroke={palette.gold} strokeWidth={2.4} dot={{ r: 3 }} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="ago1m" name={isId ? "1 Bulan Lalu (%)" : "1M Ago (%)"} stroke={palette.blue} strokeWidth={1.6} strokeDasharray="5 3" connectNulls isAnimationActive={false} />
+                      <Line type="monotone" dataKey="ago1y" name={isId ? "1 Tahun Lalu (%)" : "1Y Ago (%)"} stroke={palette.slate} strokeWidth={1.4} strokeDasharray="2 3" connectNulls isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -441,11 +443,11 @@ export function MacroPolicyRatesChapter({
                             fill={
                               entry.kind === "Spread"
                                 ? entry.value >= 0
-                                  ? "#34d399"
-                                  : "#f87171"
+                                  ? palette.emerald
+                                  : palette.rose
                                 : entry.kind === "TIPS"
-                                  ? "#a78bfa"
-                                  : "#d4b26a"
+                                  ? palette.violet
+                                  : palette.gold
                             }
                           />
                         ))}
@@ -508,7 +510,7 @@ export function MacroPolicyRatesChapter({
                       <ReferenceLine y={0} stroke="var(--border-strong)" />
                       <Bar dataKey="premium" name="ACM Term Premium (%)" radius={[3, 3, 0, 0]} isAnimationActive={false}>
                         {acmCurve.map((entry) => (
-                          <Cell key={entry.seriesId} fill={entry.premium >= 0 ? "#d4b26a" : "#60a5fa"} />
+                          <Cell key={entry.seriesId} fill={entry.premium >= 0 ? palette.gold : palette.blue} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -751,7 +753,8 @@ export function MacroInflationGrowthChapter({
   deepBundles,
   focus = "all"
 }: InflationGrowthChapterProps) {
-  const { openSeriesProvenance, openGlossary } = useTerminal()
+  const { openSeriesProvenance, openGlossary, theme } = useTerminal()
+  const palette = useChartPalette(theme)
 
   const inflationTimeline = useMemo(() => {
     const cpiYoy = computeYoYSeries(bundlePoints(bundles, "FRED:CPIAUCSL"))
@@ -911,11 +914,11 @@ export function MacroInflationGrowthChapter({
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <ReferenceLine y={2} stroke="var(--semantic-profit)" strokeDasharray="4 3" />
-                    <Line type="monotone" dataKey="cpi_yoy" name="CPI YoY (%)" stroke="#f87171" strokeWidth={2} dot={false} connectNulls  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="core_cpi" name="Core CPI (%)" stroke="#d4b26a" strokeWidth={1.8} dot={false} connectNulls  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="core_pce" name="Core PCE (%)" stroke="#60a5fa" strokeWidth={2} dot={false} connectNulls  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="dallas_trim" name="Dallas Trim 12M" stroke="#a78bfa" strokeWidth={1.5} dot={false} connectNulls  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="nyfed_mct" name="NY Fed MCT" stroke="#34d399" strokeWidth={1.5} dot={false} connectNulls  isAnimationActive={false}/>
+                    <Line type="monotone" dataKey="cpi_yoy" name="CPI YoY (%)" stroke={palette.rose} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    <Line type="monotone" dataKey="core_cpi" name="Core CPI (%)" stroke={palette.gold} strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
+                    <Line type="monotone" dataKey="core_pce" name="Core PCE (%)" stroke={palette.blue} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    <Line type="monotone" dataKey="dallas_trim" name="Dallas Trim 12M" stroke={palette.violet} strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} />
+                    <Line type="monotone" dataKey="nyfed_mct" name="NY Fed MCT" stroke={palette.emerald} strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -946,7 +949,7 @@ export function MacroInflationGrowthChapter({
                     <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={34} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <ReferenceLine y={0} stroke="var(--border-strong)" />
-                    <Area type="monotone" dataKey="gscpi" name="NY Fed GSCPI (σ)" stroke="#d4b26a" fill="rgba(212,178,106,0.16)" strokeWidth={1.8}  isAnimationActive={false}/>
+                    <Area type="monotone" dataKey="gscpi" name="NY Fed GSCPI (σ)" stroke={palette.gold} fill={palette.goldFill} strokeWidth={1.8} isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -1112,8 +1115,8 @@ export function MacroInflationGrowthChapter({
                     <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={44} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Line yAxisId="left" type="monotone" dataKey="icsa_k" name="Initial Claims (K)" stroke="#d4b26a" strokeWidth={2} dot={false} connectNulls  isAnimationActive={false}/>
-                    <Line yAxisId="right" type="monotone" dataKey="ccsa_k" name="Continued Claims (K)" stroke="#60a5fa" strokeWidth={1.6} dot={false} connectNulls  isAnimationActive={false}/>
+                    <Line yAxisId="left" type="monotone" dataKey="icsa_k" name="Initial Claims (K)" stroke={palette.gold} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    <Line yAxisId="right" type="monotone" dataKey="ccsa_k" name="Continued Claims (K)" stroke={palette.blue} strokeWidth={1.6} dot={false} connectNulls isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1144,8 +1147,8 @@ export function MacroInflationGrowthChapter({
                     <YAxis unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Line type="monotone" dataKey="unrate" name="U3 Unemp (%)" stroke="#34d399" strokeWidth={1.8} dot={false} connectNulls  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="u6" name="U6 Broad (%)" stroke="#f87171" strokeWidth={1.6} dot={false} connectNulls  isAnimationActive={false}/>
+                    <Line type="monotone" dataKey="unrate" name="U3 Unemp (%)" stroke={palette.emerald} strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
+                    <Line type="monotone" dataKey="u6" name="U6 Broad (%)" stroke={palette.rose} strokeWidth={1.6} dot={false} connectNulls isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1198,9 +1201,9 @@ export function MacroInflationGrowthChapter({
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <ReferenceLine y={2} stroke="var(--semantic-profit)" strokeDasharray="4 3" />
-                    <Line type="monotone" dataKey="sticky" name="Sticky CPI (%)" stroke="#f87171" strokeWidth={2} dot={false} connectNulls  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="median" name="Median CPI (%)" stroke="#d4b26a" strokeWidth={1.8} dot={false} connectNulls  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="flex" name="Flexible CPI (%)" stroke="#60a5fa" strokeWidth={1.4} dot={false} connectNulls  isAnimationActive={false}/>
+                    <Line type="monotone" dataKey="sticky" name="Sticky CPI (%)" stroke={palette.rose} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    <Line type="monotone" dataKey="median" name="Median CPI (%)" stroke={palette.gold} strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
+                    <Line type="monotone" dataKey="flex" name="Flexible CPI (%)" stroke={palette.blue} strokeWidth={1.4} dot={false} connectNulls isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1271,8 +1274,8 @@ export function MacroInflationGrowthChapter({
                         <YAxis yAxisId="right" orientation="right" domain={["auto", "auto"]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={38} />
                         <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                         <Legend wrapperStyle={{ fontSize: 10 }} />
-                        <Line yAxisId="left" type="monotone" dataKey="ratio" name="Cu/Au Ratio" stroke="#d4b26a" strokeWidth={2} dot={false}  isAnimationActive={false}/>
-                        <Line yAxisId="right" type="monotone" dataKey="dgs10" name="US 10Y Yield (%)" stroke="#60a5fa" strokeWidth={1.4} dot={false} connectNulls  isAnimationActive={false}/>
+                        <Line yAxisId="left" type="monotone" dataKey="ratio" name="Cu/Au Ratio" stroke={palette.gold} strokeWidth={2} dot={false} isAnimationActive={false} />
+                        <Line yAxisId="right" type="monotone" dataKey="dgs10" name="US 10Y Yield (%)" stroke={palette.blue} strokeWidth={1.4} dot={false} connectNulls isAnimationActive={false} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>

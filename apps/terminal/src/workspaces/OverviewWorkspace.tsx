@@ -459,7 +459,9 @@ export function OverviewWorkspace() {
           <div className="flex flex-wrap gap-2 text-[11px]">
             {activeVetoes.cryptoVetoAssets.length > 0 && (
               <div className="rounded-[4px] border border-[var(--semantic-loss)]/45 bg-card/85 px-2.5 py-1 text-foreground">
-                <strong className="text-[var(--semantic-loss)]">RQ-03 Crypto Veto:</strong>{" "}
+                <strong className="text-[var(--semantic-loss)]">
+                  {isId ? "Proteksi Risiko Kripto:" : "Crypto Risk Guardrail:"}
+                </strong>{" "}
                 {isId
                   ? `Posisi long ${activeVetoes.cryptoVetoAssets.join(", ")} dibatasi 0.00× karena stres kredit/likuiditas.`
                   : `Long sizing on ${activeVetoes.cryptoVetoAssets.join(", ")} capped at 0.00× due to credit/liquidity stress.`}
@@ -467,7 +469,9 @@ export function OverviewWorkspace() {
             )}
             {activeVetoes.ebpGuardAssets.length > 0 && (
               <div className="rounded-[4px] border border-[var(--semantic-warn)]/45 bg-card/85 px-2.5 py-1 text-foreground">
-                <strong className="text-[var(--semantic-warn)]">EBP Tail Guard (RQ-02):</strong>{" "}
+                <strong className="text-[var(--semantic-warn)]">
+                  {isId ? "Overlay Defensif Logam (EBP):" : "Metals Defensive Overlay (EBP):"}
+                </strong>{" "}
                 {isId
                   ? `Overlay defensif aktif untuk ${activeVetoes.ebpGuardAssets.join(", ")} — waspadai volatilitas ekor.`
                   : `Defensive overlay active for ${activeVetoes.ebpGuardAssets.join(", ")} — watch credit tail risk.`}
@@ -601,12 +605,12 @@ export function OverviewWorkspace() {
                   <div className="flex flex-wrap items-center gap-1">
                     {hasCryptoVeto && (
                       <Badge variant="loss" className="text-[9px]">
-                        RQ-03 VETO
+                        {isId ? "Proteksi Risiko Kripto" : "Crypto Risk Guardrail"}
                       </Badge>
                     )}
                     {hasMetalsOverlay && (
                       <Badge variant="phi" className="text-[9px]">
-                        RQ-02 DEFENSIVE
+                        {isId ? "Overlay Defensif Logam" : "Metals Defensive Overlay"}
                       </Badge>
                     )}
                     {!hasCryptoVeto && !hasMetalsOverlay && (
@@ -918,7 +922,7 @@ export function OverviewWorkspace() {
                                 <div className="mt-1 flex flex-wrap items-center gap-1">
                                   {canonical.crypto_risk_context?.veto_active && (
                                     <Badge variant="loss" className="text-[9px]">
-                                      RQ-03 VETO
+                                      {isId ? "Proteksi Risiko Kripto" : "Crypto Risk Guardrail"}
                                     </Badge>
                                   )}
                                   <PreEventExposureBadge

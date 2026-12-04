@@ -38,4 +38,4 @@ During HEAVY weeks (≥ 15 pp), manage leverage carefully on ES1/NQ1 around US c
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=events_news)

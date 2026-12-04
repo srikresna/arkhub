@@ -1,12 +1,12 @@
 ---
 title: "00: System Overview"
-description: "Zero-to-one macro education guide (00-overview) explaining indicator structure and ΦARK WATCH models."
+description: "Zero-to-one macro foundations overview introducing the nine indicator blocks, EOD swing workflow, and ΦARK WATCH architecture."
 sidebar:
   order: 1
 ---
 
 :::note[Curriculum Note]
-This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
 :::
 
 > Educational guide for the system owner (retail swing trader, non-finance background). All terms are explained from scratch.
@@ -90,7 +90,7 @@ A regime is not a prediction of tomorrow's price direction, not an automated ent
 | Term | Plain-English meaning | Why it matters |
 |---|---|---|
 | Series | A single time-ordered data sequence (e.g., "daily 10Y yield"). The smallest unit of data in the system. | All analysis is built from series; the registry tracks hundreds of them. |
-| Block (A–I) | A group of series answering one big question (e.g., Block C = everything about inflation). | The main mental structure of the system; the brief and command interface are organized by block. |
+| Block (A–I) | A group of series answering one big question (e.g., Block C = everything about inflation). | The main mental structure of the system; the brief and terminal inspection tool are organized by block. |
 | Pillar | The average z-score of one block's members that enter the regime score (A–F only). | The bridge between "many numbers" and "one score". |
 | State | A word label for a series or pillar: `FALLING`/`FLAT`/`RISING`, `COOLING`/`STABLE`/`REACCEL`, etc. | Humans read words better than decimals; state is the official translation of numbers. |
 | z-score | "How many steps away from normal": today's value minus the 5-year average, divided by normal volatility. Analogy: an exam score of 80 only has meaning if you know the class average is 70 and standard deviation is 5 (z = +2 = well above normal). | A common language for comparing things with different units (bps, %, thousands of people). |
@@ -100,7 +100,7 @@ A regime is not a prediction of tomorrow's price direction, not an automated ent
 | Surprise / deviation | Actual release minus consensus (economist forecast), normalized into a z-score. | Markets move on surprises, not on the number itself; "US Surprise +8.2 → USD supportive" (Aug-2026 example). |
 | Primary / secondary | Main source for a series + its official backup. | If primary dies or looks strange, secondary takes over: and the gap between them acts as a quality alarm. |
 | Tier 0–4 | Source trust ranking (see §7). | Determines which source is trusted first when two sources disagree. |
-| Gray / backdoor source | A source accessed through an unofficial path (undocumented API, header trick). | Its data is often unique and valuable, but it can change or break anytime: a backup plan is mandatory. |
+| Secondary / Degradable source | A source accessed through an unofficial path (undocumented API, header trick). | Its data is often unique and valuable, but it can change or break anytime: a backup plan is mandatory. |
 | Raw / derived | Raw = numbers exactly as received from the source. Derived = our calculations (z, state, score). | Golden rule: derived data can always be recomputed from raw. No number ever loses its source. |
 | Append-only | Raw tables are never edited; corrections = new rows. | Official data revisions (which happen often!) are recorded rather than overwriting history. |
 | Vintage | An "edition" of a value: the number known on a specific date, including before revisions. | Prevents backtest cheating: a 2026 system must not "know" 2023 revised numbers before they were released. |
@@ -127,7 +127,7 @@ A regime is not a prediction of tomorrow's price direction, not an automated ent
 | Layer | Role (one word) | Contents | When to open |
 |---|---|---|---|
 | Data Specification | **WHAT** | Official data dictionary: 9 blocks, all series, primary/secondary sources, schedules, per-source traps, live verification | Want to know "where does this data come from and can it be trusted?" |
-| Technical Architecture | **HOW** | Technical blueprint: build phases + quality gates, database schema, locked transform formulas, command interface structure | Want to know "how is it calculated and how is accuracy enforced?" |
+| Technical Architecture | **HOW** | Technical blueprint: build phases + quality gates, database schema, locked transform formulas, terminal inspection tool structure | Want to know "how is it calculated and how is accuracy enforced?" |
 | foundations curriculum | **WHY** | Plain-English education, one guide per block + this overview 00 | Learning & challenging design decisions |
 | Research & Methodology | **RESEARCH** | Research studies (e.g., inflation regimes, ESTRWatch) | Want to understand the research behind a decision |
 
@@ -193,7 +193,7 @@ Cross-block dependencies are explicit: net liquidity (E) is cross-checked agains
 
 ---
 
-## 6. Upstream-to-downstream principle and `ΦARK WATCH explore` command interface
+## 6. Upstream-to-downstream principle and `ΦARK WATCH explore` terminal inspection tool
 
 ### 6.1 The chain
 
@@ -251,8 +251,8 @@ This is the "kitchen" vocabulary where raw numbers are cooked:
 | 0 | Official institutions | FRED, CFTC, Treasury, NY Fed, Cleveland Fed, Atlanta Fed, ECB, CBOE, SAFE, LBMA-CDN, Philly Fed, NBER | Producers of official numbers; free; slowest to change |
 | 1 | Paid subscriptions | EODHD, FMP | Reliable, carry unique data (e.g., CMDI, copper), bound by quota/plan |
 | 2 | Free market data | Yahoo, TwelveData | Practical for long price history; no official SLA |
-| 3 | Gray / backdoor | CME settlements backdoor, QuikStrike views, TradingView calendar, Farside, stealth CNN | Data is often unique (e.g., silver/copper/platinum vol from CVOL); unofficial path: can break/change anytime |
-| 4 | Synthetic / computed | `XAGGBP` = `XAGUSD` ÷ `GBPUSD`; xccy basis from 3 settlements; net liquidity; MOVE proxy | Not "fetched" but "calculated"; accurate as long as formula + inputs are accurate |
+| 3 | Secondary / Degradable | CME public settlements, QuikStrike views, TradingView calendar, Farside, CNN Fear & Greed | Data is often unique (e.g., silver/copper vol from CVOL); unofficial path: can break/change anytime |
+| 4 | Synthetic / computed | `XAGGBP` = `XAGUSD` ÷ `GBPUSD`; xccy basis from 3 settlements; net liquidity | Not "fetched" but "calculated"; accurate as long as formula + inputs are accurate |
 
 ### 7.2 Why the hierarchy and primary/secondary rules exist
 
@@ -262,7 +262,7 @@ Three economic reasons:
 2. **Different fragility.** Gray sources must have backups because they can die suddenly. System rules require primary+secondary for (a) all gray sources, and (b) every series appearing as a brief headline row. Official institutions may be single-source as long as freshness checks are active: data past its release schedule without an update is marked stale, not used silently.
 3. **No silent fallback.** If primary and secondary disagree beyond tolerance, BOTH are quarantined + a warning line appears in the brief. This is an expensive design (you lose that day's number) but an honest one: a wrong number displayed is more dangerous than a blank number flagged.
 
-A concrete example of why tiers matter: non-gold metal implied volatility (silver 45.9, copper 26.8, platinum 38.9: Aug-2026 example) only exists in a Tier-3 source (CVOL, without history). Consequently it is guarded with an append-only data collector and explicit warnings: never hidden. The reverse example: Treasury yields come from FRED (Tier 0) with the official Treasury par curve as a daily identity check.
+A concrete example of why tiers matter: non-gold metal implied volatility (silver 45.9, copper 26.8: Aug-2026 example) only exists in a Tier-3 source (CVOL, without history). Consequently it is guarded with an append-only data collector and explicit warnings: never hidden. The reverse example: Treasury yields come from FRED (Tier 0) with the official Treasury par curve as a daily identity check.
 
 ---
 
@@ -273,7 +273,7 @@ A concrete example of why tiers matter: non-gold metal implied volatility (silve
 | 06:00 | Daily FRED + FMP/EODHD cross-check | US market data (closed earlier in WIB morning) is final; cross-val runs before brief generation |
 | 06:30 | Union-4 calendar (FMP ∪ EODHD ∪ TV ∪ CME) + curated table merge + surprise + crypto-native flows | Calendar & crypto flows are 24h; once before the session is enough |
 | 07:00 | Generate & send **Daily Macro Overview** | Arrives before the European/US sessions relevant to your swing trades |
-| Daily (gray) | FedWatch-DIY snapshot, GLD/funding/OI/stablecoin, CME backdoor (settlements, CVOL, VOI) | Gray sources have short retention (CME settlements only 5 business days) → MUST be fetched daily, >3-day gap = permanent loss; CVOL fetched WIB morning as fixing publishes ≤21:00 ET prior day |
+| Daily (gray) | FedWatch-DIY snapshot, GLD/funding/OI/stablecoin, CME public feed (settlements, CVOL, VOI) | Gray sources have short retention (CME settlements only 5 business days) → MUST be fetched daily, >3-day gap = permanent loss; CVOL fetched WIB morning as fixing publishes ≤21:00 ET prior day |
 | Saturday 03:00 | COT pull + weekend positioning brief | CFTC releases Friday 15:30 ET = Saturday 02:30 WIB during EDT (03:30 during EST) |
 | Event-driven | H.4.1 release → refetch `WALCL`/`WRESBAL`; GDPNow event → refetch `GDPNOW` | Liquidity components & nowcast only matter after their source document publishes |
 
@@ -289,7 +289,7 @@ Two consequences to keep in mind:
 | Saturday morning | Weekend positioning brief (COT-specific) | CFTC release schedule |
 | Weekly | ALFRED vintage job: refetch revision-prone series (`ICSA`, `CPIAUCSL`, `PAYEMS`, `GDPNOW`, `M2SL`, `WALCL`) → revisions appended as vintage rows | Historical point-in-time integrity |
 | Monthly | PBoC gold data (SAFE XLSX); monthly LBMA silver vault | Respective publisher schedules |
-| Quarterly | WGC central-bank gold (manual command interface insert with review); recalibration: re-run source verification + fresh golden anchors | WGC bot-gated; quarterly calibration cadence |
+| Quarterly | WGC central-bank gold (manual terminal inspection tool insert with review); recalibration: re-run source verification + fresh golden anchors | WGC bot-gated; quarterly calibration cadence |
 | Every January | Check vendored FOMC schedule vs `federalreserve.gov` (vendored through 2028-01) | Operational schedule hygiene |
 
 ---
@@ -351,7 +351,7 @@ Quick map of "which block moves what most": full details in each block's guide:
 
 | If this source dies | System does | Effect on brief |
 |---|---|---|
-| CME backdoor (FedWatch) | Falls back to Atlanta Fed MPT | Expectations line replaced by "3M range probability" (different semantics: labeled) |
+| CME public feed (FedWatch) | Falls back to Atlanta Fed MPT | Expectations line replaced by "3M range probability" (different semantics: labeled) |
 | Fear & Greed (stealth) | Sentiment line omitted | CBOE put/call still shown |
 | Farside (ETF flows) | BitMEX/CoinGlass mirror, or "flow: N/A" | Flow line omitted or switches source |
 | TradingView | Calendar stays FMP ∪ EODHD + curated | Exact times for speeches may have fewer sources |
@@ -371,7 +371,7 @@ General principle: degradation is ALWAYS written in the brief. There is never "s
 
 ### 11.3 Safeguards that DO exist (for perspective)
 
-To balance that out: every number passes data-truth verification gates (golden anchors: locked expected values such as `DGS10` = 4.67 on 2026-08-27; `ICSA` = 203,000; TGA = 950,804 million USD; `GCVL` = 23.9999), sanity ranges, depth checks, and quarantined cross-validation; daily identities run before the brief (e.g., real yield ≈ nominal − breakeven); revision detection via vintages; and response-structure drift alarms. That is why you can challenge any number via `ΦARK WATCH explore... --trace`.
+To balance that out: every number passes data-truth verification gates (golden anchors: locked expected values such as `DGS10` = 4.67 on 2026-08-27; `ICSA` = 203,000; TGA = 950,804 million USD; `GCVL` = 23.9999), sanity ranges, depth checks, and quarantined cross-validation; daily identities run before the brief (e.g., real yield ≈ nominal − breakeven); revision detection via vintages; and response-structure drift alarms. That is why you can challenge any number via the ΦARK WATCH L1→L4 provenance inspector.
 
 ---
 

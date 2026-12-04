@@ -1,6 +1,7 @@
 import { Effect } from "effect"
 import { sql } from "drizzle-orm"
 import { DbService, ensureWatchTables as ensureWatchTablesBase } from "@phark/db"
+import { ensureWatchAlertReadsTable } from "./watchAlerts"
 
 export const ensureWatchTables = Effect.gen(function* () {
   yield* ensureWatchTablesBase
@@ -75,8 +76,26 @@ export const ensureWatchTables = Effect.gen(function* () {
     { concurrency: "unbounded" }
   )
 
+  yield* ensureWatchAlertReadsTable
+
   yield* Effect.all(
     [
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS watch_domain_raw_domain_ts_idx
+            ON watch_domain_raw (domain, record_ts)
+          `),
+        "watchSchemaInitDomainRawDomainTsIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS watch_news_intel_assets_gin_idx
+            ON watch_news_intel USING gin (assets_json)
+          `),
+        "watchSchemaInitNewsIntelAssetsGinIdx"
+      ),
       dbService.query(
         (db) =>
           db.execute(sql`

@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis
 } from "recharts"
-import { ArrowRight, CurrencyDollar, Drop } from "@phosphor-icons/react"
+import { ArrowRight, ArrowSquareOut, CurrencyDollar, Drop } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import {
   watchApi,
@@ -19,6 +19,7 @@ import {
   type QuantLiquidityCyclePhase
 } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
+import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
@@ -337,6 +338,15 @@ export function LiquidityCycleGauge({
               {isId ? "Per" : "As of"} {cycle.asOf}
             </span>
           )}
+          <a
+            href={buildWikiUrl("/quant/seasonality-gli-divergence/", locale)}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2 py-0.5 text-[10px] font-medium text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
+          >
+            <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
+            <ArrowSquareOut size={10} aria-hidden="true" />
+          </a>
         </div>
       </CardHeader>
 

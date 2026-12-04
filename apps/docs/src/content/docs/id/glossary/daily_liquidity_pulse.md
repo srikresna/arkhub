@@ -16,7 +16,7 @@ Termometer harga pendanaan jangka pendek harian (SOFR−IORB beserta Δ1d/Δ5d, 
 ## Formula & Spesifikasi
 
 $$
-Cash\_Drain_Flag = (ON\_RRP < \$1) \land  Funding\_Tight \land  (Settle\_5BD \ge  \$1 \lor  Net\_Issuance_5D \ge  \$1)
+Cash\_Drain_Flag = (ON\_RRP < \$150B) \land  Funding\_Tight \land  (Settle\_5BD \ge  \$50B \lor  Net\_Issuance_5D \ge  \$25B)
 $$
 
 ## Landasan Analitik
@@ -40,4 +40,4 @@ Status TIGHTENING atau ACUTE_SCARCITY dengan cash-drain aktif memperketat likuid
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=liq_plumbing)

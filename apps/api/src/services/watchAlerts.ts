@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto"
 import { Effect } from "effect"
-import { and, desc, eq, gte, inArray, isNull, or } from "drizzle-orm"
+import { and, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm"
 import {
   DbService,
   watchAlertHistory,
+  watchAlertReads,
   watchAlertRules,
   watchDomainRaw
 } from "@phark/db"
 import {
+  ForbiddenError,
   NotFoundError,
   ValidationError,
   type WatchAlertChannel,
@@ -23,6 +25,47 @@ import {
   getAlertDeliveryStatus,
   type DeliverWatchAlertOptions
 } from "./watchAlertDelivery"
+
+export const MAX_ALERT_RULES_PER_USER = 25
+const EXTERNAL_ALERT_CHANNELS = new Set<WatchAlertChannel>(["telegram", "discord", "all"])
+
+export const ensureWatchAlertReadsTable = Effect.gen(function* () {
+  const dbService = yield* DbService
+  yield* dbService.query(
+    (db) =>
+      db.execute(sql`
+        CREATE TABLE IF NOT EXISTS watch_alert_reads (
+          user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          alert_id text NOT NULL REFERENCES watch_alert_history(id) ON DELETE CASCADE,
+          read_at timestamptz NOT NULL DEFAULT now(),
+          PRIMARY KEY (user_id, alert_id)
+        )
+      `),
+    "ensureWatchAlertReadsTable"
+  )
+  yield* dbService.query(
+    (db) =>
+      db.execute(sql`
+        CREATE INDEX IF NOT EXISTS watch_alert_reads_alert_idx
+        ON watch_alert_reads (alert_id)
+      `),
+    "ensureWatchAlertReadsAlertIdx"
+  )
+}).pipe(Effect.withSpan("watch.alerts.ensureReadsTable"))
+
+export function isExternalAlertChannel(channel: WatchAlertChannel): boolean {
+  return EXTERNAL_ALERT_CHANNELS.has(channel)
+}
+
+export function resolveAlertReadAtForUser(
+  row: { readonly userId: string | null; readonly readAt: Date | null },
+  userReadAt: Date | null
+): Date | null {
+  if (row.userId === null) {
+    return userReadAt
+  }
+  return row.readAt ?? userReadAt
+}
 
 const ALLOWED_RULE_TYPES = new Set<WatchAlertRuleType>([
   "ASSET_SCORE_CROSS",
@@ -51,7 +94,11 @@ function toRuleDto(row: typeof watchAlertRules.$inferSelect): WatchAlertRuleItem
   }
 }
 
-function toHistoryDto(row: typeof watchAlertHistory.$inferSelect): WatchAlertHistoryItem {
+function toHistoryDto(
+  row: typeof watchAlertHistory.$inferSelect,
+  userReadAt: Date | null = null
+): WatchAlertHistoryItem {
+  const effectiveReadAt = resolveAlertReadAtForUser(row, userReadAt)
   return {
     id: row.id,
     userId: row.userId ?? null,
@@ -61,7 +108,7 @@ function toHistoryDto(row: typeof watchAlertHistory.$inferSelect): WatchAlertHis
     title: row.title,
     detail: row.detail,
     deliveredChannels: Array.isArray(row.deliveredChannels) ? row.deliveredChannels : ["in_app"],
-    readAt: row.readAt ? row.readAt.toISOString() : null,
+    readAt: effectiveReadAt ? effectiveReadAt.toISOString() : null,
     createdAt: row.createdAt.toISOString()
   }
 }
@@ -72,7 +119,11 @@ export function getWatchAlertHistory(
 ) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
-    const limit = Math.max(1, Math.min(200, Math.floor(options.limit ?? 50)))
+    const rawLimit =
+      typeof options.limit === "number" && Number.isFinite(options.limit)
+        ? Math.floor(options.limit)
+        : 50
+    const limit = Math.max(1, Math.min(200, rawLimit))
     const typeFilter = options.type?.trim()
     const normalizedType =
       typeFilter && typeFilter.toLowerCase() !== "all" ? typeFilter.toUpperCase() : null
@@ -81,14 +132,32 @@ export function getWatchAlertHistory(
     const listCond = normalizedType
       ? and(visibilityCond, eq(watchAlertHistory.eventType, normalizedType))
       : visibilityCond
+    const unreadCond = or(
+      and(isNull(watchAlertHistory.userId), isNull(watchAlertReads.readAt)),
+      and(
+        eq(watchAlertHistory.userId, userId),
+        isNull(watchAlertHistory.readAt),
+        isNull(watchAlertReads.readAt)
+      )
+    )
 
     const [rows, unreadRows] = yield* Effect.all(
       [
         dbService.query(
           (db) =>
             db
-              .select()
+              .select({
+                alert: watchAlertHistory,
+                userReadAt: watchAlertReads.readAt
+              })
               .from(watchAlertHistory)
+              .leftJoin(
+                watchAlertReads,
+                and(
+                  eq(watchAlertReads.alertId, watchAlertHistory.id),
+                  eq(watchAlertReads.userId, userId)
+                )
+              )
               .where(listCond)
               .orderBy(desc(watchAlertHistory.createdAt))
               .limit(limit),
@@ -99,7 +168,14 @@ export function getWatchAlertHistory(
             db
               .select({ id: watchAlertHistory.id })
               .from(watchAlertHistory)
-              .where(and(visibilityCond, isNull(watchAlertHistory.readAt))),
+              .leftJoin(
+                watchAlertReads,
+                and(
+                  eq(watchAlertReads.alertId, watchAlertHistory.id),
+                  eq(watchAlertReads.userId, userId)
+                )
+              )
+              .where(unreadCond),
           "countUnreadWatchAlerts"
         )
       ],
@@ -107,11 +183,13 @@ export function getWatchAlertHistory(
     )
 
     return {
-      items: rows.map(toHistoryDto),
+      items: rows.map((r) => toHistoryDto(r.alert, r.userReadAt ?? null)),
       unreadCount: unreadRows.length
     }
   }).pipe(Effect.withSpan("watch.alerts.history"))
 }
+
+export const listWatchAlerts = getWatchAlertHistory
 
 export function markWatchAlertsRead(
   userId: string,
@@ -119,33 +197,80 @@ export function markWatchAlertsRead(
 ) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
-    const visibilityCond = or(isNull(watchAlertHistory.userId), eq(watchAlertHistory.userId, userId))
     const now = new Date()
 
     if (input.all) {
-      yield* dbService.query(
-        (db) =>
-          db
-            .update(watchAlertHistory)
-            .set({ readAt: now })
-            .where(and(visibilityCond, isNull(watchAlertHistory.readAt))),
-        "markAllWatchAlertsRead"
+      yield* Effect.all(
+        [
+          dbService.query(
+            (db) =>
+              db
+                .update(watchAlertHistory)
+                .set({ readAt: now })
+                .where(and(eq(watchAlertHistory.userId, userId), isNull(watchAlertHistory.readAt))),
+            "markAllOwnedWatchAlertsRead"
+          ),
+          dbService.query(
+            (db) =>
+              db.execute(sql`
+                INSERT INTO watch_alert_reads (user_id, alert_id, read_at)
+                SELECT ${userId}, h.id, ${now}
+                FROM watch_alert_history h
+                LEFT JOIN watch_alert_reads r
+                  ON r.alert_id = h.id AND r.user_id = ${userId}
+                WHERE h.user_id IS NULL AND r.alert_id IS NULL
+                ON CONFLICT (user_id, alert_id) DO NOTHING
+              `),
+            "markAllBroadcastWatchAlertsRead"
+          )
+        ],
+        { concurrency: "unbounded" }
       )
       return { ok: true as const }
     }
 
-    const ids = (input.ids ?? []).map((id) => id.trim()).filter(Boolean)
+    const ids = Array.from(new Set((input.ids ?? []).map((id) => id.trim()).filter(Boolean)))
     if (ids.length === 0) {
       return { ok: true as const }
     }
 
-    yield* dbService.query(
+    const broadcastRows = yield* dbService.query(
       (db) =>
         db
-          .update(watchAlertHistory)
-          .set({ readAt: now })
-          .where(and(visibilityCond, inArray(watchAlertHistory.id, ids))),
-      "markSelectedWatchAlertsRead"
+          .select({ id: watchAlertHistory.id })
+          .from(watchAlertHistory)
+          .where(and(isNull(watchAlertHistory.userId), inArray(watchAlertHistory.id, ids))),
+      "selectBroadcastAlertIdsForRead"
+    )
+
+    yield* Effect.all(
+      [
+        dbService.query(
+          (db) =>
+            db
+              .update(watchAlertHistory)
+              .set({ readAt: now })
+              .where(and(eq(watchAlertHistory.userId, userId), inArray(watchAlertHistory.id, ids))),
+          "markSelectedOwnedWatchAlertsRead"
+        ),
+        broadcastRows.length > 0
+          ? dbService.query(
+              (db) =>
+                db
+                  .insert(watchAlertReads)
+                  .values(
+                    broadcastRows.map((row) => ({
+                      userId,
+                      alertId: row.id,
+                      readAt: now
+                    }))
+                  )
+                  .onConflictDoNothing(),
+              "markSelectedBroadcastWatchAlertsRead"
+            )
+          : Effect.void
+      ],
+      { concurrency: "unbounded" }
     )
     return { ok: true as const }
   }).pipe(Effect.withSpan("watch.alerts.markRead"))
@@ -176,7 +301,8 @@ export function createWatchAlertRule(
     readonly direction?: string | null
     readonly threshold?: number | null
     readonly channel?: string | null
-  }
+  },
+  options: { readonly isAdmin?: boolean } = {}
 ) {
   return Effect.gen(function* () {
     const name = input.name.trim()
@@ -207,6 +333,12 @@ export function createWatchAlertRule(
       )
     }
 
+    if (isExternalAlertChannel(channel) && !options.isAdmin) {
+      return yield* Effect.fail(
+        new ForbiddenError({ message: "Admin permission required for external alert channels" })
+      )
+    }
+
     const symbol = input.symbol?.trim() ? input.symbol.trim().toUpperCase() : null
     const threshold =
       typeof input.threshold === "number" && Number.isFinite(input.threshold)
@@ -223,6 +355,23 @@ export function createWatchAlertRule(
     }
 
     const dbService = yield* DbService
+    const existingActive = yield* dbService.query(
+      (db) =>
+        db
+          .select({ id: watchAlertRules.id })
+          .from(watchAlertRules)
+          .where(and(eq(watchAlertRules.userId, userId), eq(watchAlertRules.enabled, true))),
+      "countActiveWatchAlertRules"
+    )
+    if (existingActive.length >= MAX_ALERT_RULES_PER_USER) {
+      return yield* Effect.fail(
+        new ValidationError({
+          message: `Maximum ${MAX_ALERT_RULES_PER_USER} active alert rules allowed per user`,
+          field: "rules"
+        })
+      )
+    }
+
     const id = randomUUID()
     const now = new Date()
 
@@ -249,6 +398,134 @@ export function createWatchAlertRule(
 
     return { rule: toRuleDto(inserted!) }
   }).pipe(Effect.withSpan("watch.alerts.createRule"))
+}
+
+export function updateWatchAlertRule(
+  userId: string,
+  ruleId: string,
+  input: {
+    readonly name?: string
+    readonly symbol?: string | null
+    readonly direction?: string | null
+    readonly threshold?: number | null
+    readonly channel?: string | null
+    readonly enabled?: boolean
+  },
+  options: { readonly isAdmin?: boolean } = {}
+) {
+  return Effect.gen(function* () {
+    const dbService = yield* DbService
+    const [existing] = yield* dbService.query(
+      (db) =>
+        db
+          .select()
+          .from(watchAlertRules)
+          .where(and(eq(watchAlertRules.id, ruleId), eq(watchAlertRules.userId, userId))),
+      "getWatchAlertRuleForUpdate"
+    )
+
+    if (!existing) {
+      return yield* Effect.fail(new NotFoundError({ resource: "WatchAlertRule", id: ruleId }))
+    }
+
+    const nextName = input.name !== undefined ? input.name.trim() : existing.name
+    if (!nextName || nextName.length > 120) {
+      return yield* Effect.fail(
+        new ValidationError({ message: "Rule name must be 1 to 120 characters", field: "name" })
+      )
+    }
+
+    const nextDirection =
+      input.direction !== undefined
+        ? ((input.direction?.trim().toLowerCase() || "above") as WatchAlertDirection)
+        : existing.direction
+    if (!ALLOWED_DIRECTIONS.has(nextDirection)) {
+      return yield* Effect.fail(
+        new ValidationError({ message: `Unsupported direction: ${input.direction}`, field: "direction" })
+      )
+    }
+
+    const nextChannel =
+      input.channel !== undefined
+        ? ((input.channel?.trim().toLowerCase() || "in_app") as WatchAlertChannel)
+        : existing.channel
+    if (!ALLOWED_CHANNELS.has(nextChannel)) {
+      return yield* Effect.fail(
+        new ValidationError({ message: `Unsupported channel: ${input.channel}`, field: "channel" })
+      )
+    }
+
+    if (isExternalAlertChannel(nextChannel) && !options.isAdmin) {
+      return yield* Effect.fail(
+        new ForbiddenError({ message: "Admin permission required for external alert channels" })
+      )
+    }
+
+    const nextSymbol =
+      input.symbol !== undefined
+        ? input.symbol?.trim()
+          ? input.symbol.trim().toUpperCase()
+          : null
+        : existing.symbol
+
+    const nextThreshold =
+      input.threshold !== undefined
+        ? typeof input.threshold === "number" && Number.isFinite(input.threshold)
+          ? input.threshold
+          : null
+        : existing.threshold
+
+    if (
+      (existing.ruleType === "ASSET_SCORE_CROSS" || existing.ruleType === "CUSTOM_THRESHOLD") &&
+      nextThreshold === null
+    ) {
+      return yield* Effect.fail(
+        new ValidationError({ message: "Numeric threshold is required for threshold rules", field: "threshold" })
+      )
+    }
+
+    const nextEnabled = input.enabled !== undefined ? Boolean(input.enabled) : existing.enabled
+
+    if (!existing.enabled && nextEnabled) {
+      const existingActive = yield* dbService.query(
+        (db) =>
+          db
+            .select({ id: watchAlertRules.id })
+            .from(watchAlertRules)
+            .where(and(eq(watchAlertRules.userId, userId), eq(watchAlertRules.enabled, true))),
+        "countActiveWatchAlertRulesOnUpdate"
+      )
+      if (existingActive.length >= MAX_ALERT_RULES_PER_USER) {
+        return yield* Effect.fail(
+          new ValidationError({
+            message: `Maximum ${MAX_ALERT_RULES_PER_USER} active alert rules allowed per user`,
+            field: "rules"
+          })
+        )
+      }
+    }
+
+    const now = new Date()
+    const [updated] = yield* dbService.query(
+      (db) =>
+        db
+          .update(watchAlertRules)
+          .set({
+            name: nextName,
+            symbol: nextSymbol,
+            direction: nextDirection,
+            threshold: nextThreshold,
+            channel: nextChannel,
+            enabled: nextEnabled,
+            updatedAt: now
+          })
+          .where(and(eq(watchAlertRules.id, ruleId), eq(watchAlertRules.userId, userId)))
+          .returning(),
+      "updateWatchAlertRule"
+    )
+
+    return { rule: toRuleDto(updated!) }
+  }).pipe(Effect.withSpan("watch.alerts.updateRule"))
 }
 
 export function deleteWatchAlertRule(userId: string, ruleId: string) {

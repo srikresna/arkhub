@@ -63,44 +63,44 @@ $$
 
 ## Complete Driver Catalog
 
-| ID | Driver | Type | Evidence | Active Rule |
-|---|---|---|---|---|
-| `real_yield` | US 10Y Real Yield (TIPS · DFII10) | `SYMMETRIC` | `CONDITIONAL_EDGE` | 20d ΔDFII10 ≤ −8 bp → +1 (bullish Metals/Indices, bearish DXY/USDJPY); ≥ +8 bp → −1 (inverted for DXY/USDJPY). Dropped from CRYPTO in I-075. |
-| `broad_usd` | Fed Broad Dollar Index (DTWEXBGS) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d Δ ≤ −0.6% → +1 (inverted for USDJPY); ≥ +0.6% → −1. ENERGY weight raised 18 → 24 in I-075. |
-| `fed_liquidity` | Fed Balance Sheet Flow 4W (WALCL) | `SYMMETRIC` | `CONDITIONAL_EDGE` | 4w ΔWALCL > +$15B → +1; < −$25B → −1 (METALS, INDICES, CRYPTO). |
-| `macro_regime` | 6-Pillar Macro Regime (Linear) | `SYMMETRIC` | `REDUCED` | Regime Score ≥ +0.40 → +1; ≤ −0.40 → −1. Retained only for ENERGY & HG1; dropped from INDICES & CRYPTO in I-075. |
-| `credit_oas` | US High-Yield Credit Spread (OAS) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d ΔHY OAS ≤ −15 bp → +1; ≥ +25 bp → −1 (INDICES, CRYPTO). Weight aligned 14 → 12 in I-075. |
-| `vix_term` | VIX Term Structure (VIX9D / VIX) | `VOL_ALERT` | `ASYMMETRIC_GUARD` | INDICES only: Contango (< 0.85) → +1 (w=10). Backwardation (≥ 1.0) → imp=0, w=0 as '1–5d Vol Alert'. Dropped from CRYPTO in I-075. |
-| `geo_risk` | Geopolitical Risk Index (GPRD) | `ASYMMETRIC_GUARD` | `CONDITIONAL_EDGE` | GPRD ≥ 140 or 10d Δ ≥ +35 → +1 for XAUUSD, CL1, BZ1; normal → 0. |
-| `rate_diff_eur` | ECB − Fed Policy Rate Spread | `SYMMETRIC` | `REDUCED` | ECBDFR − DFF > 0 → +1; ≤ −1.0% → −1 (EURUSD). Weight cut 18 → 6 in I-075. |
-| `rate_diff_gbp` | BoE − Fed Policy Rate Spread | `SYMMETRIC` | `REDUCED` | POLICY_BOE − DFF ≥ +0.25% → +1; ≤ −0.50% → −1 (GBPUSD). Weight cut 18 → 6 in I-075. |
-| `rate_diff_jpy` | Fed − BoJ Policy Rate Spread | `SYMMETRIC` | `REDUCED` | DFF − POLICY_BOJ ≥ +2.0% → +1; ≤ +0.75% → −1 (USDJPY). Weight cut 16 → 8 in I-075. |
-| `yield_diff_2y_eurusd` | 2Y Sovereign Spread (US − Germany) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d Δ(US2Y − DE2Y) ≥ +12 bp → −1 (bearish EURUSD); ≤ −12 bp → +1. Weight raised 16 → 24 in I-075. |
-| `yield_diff_2y_gbpusd` | 2Y Sovereign Spread (US − UK) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d Δ(US2Y − UK2Y) ≥ +12 bp → −1 (bearish GBPUSD); ≤ −12 bp → +1. Weight raised 16 → 24 in I-075. |
-| `yield_diff_2y_usdjpy` | 2Y Sovereign Spread (US − Japan) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d Δ(US2Y − JP2Y) ≥ +12 bp → +1 (bullish USDJPY); ≤ −12 bp → −1. Weight raised 16 → 24 in I-075. |
-| `g4_liquidity` | Global CB Liquidity (Fed + ECB + BoJ USD) | `SYMMETRIC` | `CONFIRMED_EDGE` | 13w Δ USD-normalized G3 balance sheets > +$150B → +1; < −$150B → −1. CRYPTO weight raised 14 → 20 in I-075. |
-| `fed_fcig` | Fed Financial Conditions Impulse (FCI-G 3Y · 3M Impulse) | `SYMMETRIC` | `CONFIRMED_EDGE` | CRYPTO only (added in I-075): 3m ΔFCIG_3YR ≤ −0.20 pp (easing) → +1; ≥ +0.20 pp (tightening) → −1 (w=14, requires ≥ 2 prints). |
-| `fed_ebp` | Fed Excess Bond Premium (EBP · Asymmetric Guard) | `ASYMMETRIC_GUARD` | `ASYMMETRIC_GUARD` | Asymmetric (I-075): EBP ≥ +0.50 pp → −1 on INDICES (w=18) & CRYPTO (w=12), and +1 on XAUUSD (w=16). When EBP < +0.50 pp → imp=0, w=0 (no constant bias). |
-| `move_vol` | ICE BofA MOVE Index (Bond Volatility) | `SYMMETRIC` | `CONDITIONAL_EDGE` | MOVE ≥ 115 or 20d Δ ≥ +15 → −1; MOVE ≤ 85 → +1 (XAUUSD, ES1, NQ1, USDJPY). USDJPY weight raised 12 → 16 in I-075. |
-| `gvz_vol` | CBOE Gold Implied Volatility (GVZ) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: GVZ ≥ 26 and 20d Δ ≥ +4 → −1; GVZ ≤ 15 → +1. |
-| `ovx_vol` | CBOE Crude Oil Implied Volatility (OVX) | `SYMMETRIC` | `CONDITIONAL_EDGE` | CL1/BZ1: OVX ≥ 45 and 20d Δ ≥ +6 → −1; OVX ≤ 28 → +1. |
-| `vxn_ratio` | Nasdaq / S&P 500 Vol Ratio (VXN / VIX) | `SYMMETRIC` | `CONFIRMED_EDGE` | NQ1: VXN/VIX ≥ 1.38 → −1; ≤ 1.15 → +1. Weight raised 8 → 16 in I-075. |
-| `cboe_skew` | CBOE SKEW Index (Left-Tail Risk) | `SYMMETRIC` | `CONDITIONAL_EDGE` | ES1/NQ1: SKEW ≥ 148 → −1; ≤ 125 → +1. |
-| `equity_breadth` | S&P 500 Constituent Breadth & EW−CW Spread | `SYMMETRIC` | `CONDITIONAL_EDGE` | INDICES: BROAD_RALLY → +1; BROAD_SELLOFF or NARROW_LEADERSHIP → −1. |
-| `economic_surprise` | US Economic Surprise Index (ESI) | `SYMMETRIC` | `CONDITIONAL_EDGE` | ESI ≥ +0.40σ → +1; ≤ −0.40σ → −1 (inverted for EURUSD). |
-| `xccy_basis` | EUR/USD 3M Cross-Currency Basis | `SYMMETRIC` | `CONFIRMED_EDGE` | Basis ≤ −20 bp (offshore USD scarcity) → +1 DXY / −1 EURUSD; ≥ +5 bp → opposite. EURUSD weight raised 10 → 14 in I-075. |
-| `china_fx_cny` | USD/CNY China FX Pulse (DEXCHUS) | `SYMMETRIC` | `CONDITIONAL_EDGE` | HG1: CNY strengthens (20d Δ ≤ −0.8%) → +1; weakens (≥ +0.8%) → −1. XAUUSD: CNY weakens ≥ +1.0% → +1 (Chinese gold hedging). |
-| `copper_gold_ratio` | Copper / Gold Ratio (HG1 / XAUUSD) | `SYMMETRIC` | `CONDITIONAL_EDGE` | 20d Δ ≥ +3.0% → +1 HG1 / −1 XAUUSD; ≤ −3.0% → opposite. |
-| `cvol_skew` | CME CVOL Volatility Skew | `SYMMETRIC` | `CONFIRMED_EDGE` | CALL_SKEW → +1; PUT_SKEW → −1. For USDJPY (JPVL), sign is INVERTED because CME futures quote JPY/USD. |
-| `cme_options_pcr` | CME Options Front-Month Put/Call OI Ratio | `SYMMETRIC` | `CONFIRMED_EDGE` | PCR ≥ 1.35 → −1; ≤ 0.65 → +1. INDICES weight raised 10 → 14 in I-075. |
-| `pboc_gold_flow` | PBoC Sovereign Gold Reserves (SAFE) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: MoM Δ > +0.5 tonnes → +1; < −0.5 tonnes → −1. |
-| `cnn_fg` | CNN Fear & Greed Index (Contrarian) | `SYMMETRIC` | `CONFIRMED_EDGE` | ES1/NQ1: ≤ 22 (Extreme Fear) → +1; ≥ 78 (Extreme Greed) → −1. Weight raised 8 → 12 in I-075. |
-| `earnings_event_risk` | Mega-Cap Earnings Heavy Week | `VOL_ALERT` | `ASYMMETRIC_GUARD` | ES1/NQ1: triggers when ≥ 15% of index weight reports earnings within −6/+14 days (imp=0, w=8: scheduled gap-risk alert). |
-| `cot_pos` | CFTC COT Positioning Z-Score (156w) | `SYMMETRIC` | `CONDITIONAL_EDGE` | z ≥ +1.8 (crowded long) → −1; z ≤ −1.5 (washed out) or +0.4 ≤ z < +1.8 → +1; otherwise → 0. |
-| `cme_flow` | CME Futures Open Interest Flow (4-Quadrant) | `SYMMETRIC` | `CONFIRMED_EDGE` | NEW_LONGS or LONG_LIQUIDATION → +1; NEW_SHORTS or SHORT_COVERING → −1. |
-| `etf_flow` | Spot ETF 5D Net Flow (BTC, ETH, GOLD, SILVER) | `SYMMETRIC` | `CONDITIONAL_EDGE` | BTC/ETH: 5d cumulative flow > +$25M → +1, < −$25M → −1. GOLD/SILVER: ACCUMULATION → +1, DISTRIBUTION → −1. |
-| `finra_short` | FINRA Dark-Pool Daily Short Volume Ratio | `SYMMETRIC` | `CONDITIONAL_EDGE` | SPY/QQQ/DIA: cross-venue aggregated short ratio ≥ 58% → −1; ≤ 44% → +1. |
-| `news_sentiment` | AI News Sentiment Radar (Half-Life Decay) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Radar score ≥ +0.20 or BULLISH → +1; ≤ −0.20 or BEARISH → −1. |
+| Driver | Type | Evidence | Active Rule |
+|---|---|---|---|
+| US 10Y Real Yield (TIPS · DFII10) | `SYMMETRIC` | `CONDITIONAL_EDGE` | 20d ΔDFII10 ≤ −8 bp → +1 (bullish Metals & Indices, inverted for USDJPY); ≥ +8 bp → −1. Dropped from CRYPTO (I-075) and DXY (RQ-01a D7). |
+| Fed Broad Dollar Index (DTWEXBGS) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d Δ ≤ −0.6% → +1 (inverted for USDJPY); ≥ +0.6% → −1. ENERGY weight raised 18 → 24 in I-075. |
+| Fed Balance Sheet Flow 4W (WALCL) | `SYMMETRIC` | `CONDITIONAL_EDGE` | 4w ΔWALCL > +$15B → +1; < −$25B → −1 (METALS, INDICES, CRYPTO). |
+| 6-Pillar Macro Regime (Linear) | `SYMMETRIC` | `REDUCED` | Linear confirmation band (Regime Score ≥ +0.40 → +1; ≤ −0.40 → −1; Master Compass classification bands are ≥ +0.30 RISK-ON / ≤ −0.30 RISK-OFF). Retained only for ENERGY & HG1; dropped from INDICES & CRYPTO in I-075. |
+| US High-Yield Credit Spread (OAS) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d ΔHY OAS ≤ −15 bp → +1; ≥ +25 bp → −1 (INDICES, CRYPTO). Weight aligned 14 → 12 in I-075. |
+| VIX Term Structure (VIX9D / VIX) | `VOL_ALERT` | `ASYMMETRIC_GUARD` | INDICES only: Contango (< 0.85) → +1 (w=10). Backwardation (≥ 1.0) → imp=0, w=0 as '1–5d Vol Alert'. Dropped from CRYPTO in I-075. |
+| Geopolitical Risk Index (GPRD) | `ASYMMETRIC_GUARD` | `CONDITIONAL_EDGE` | GPRD ≥ 140 or 10d Δ ≥ +35 → +1 for XAUUSD, CL1, BZ1; normal → 0. |
+| ECB − Fed Policy Rate Spread | `SYMMETRIC` | `REDUCED` | ECBDFR − DFF > 0 → +1; ≤ −1.0% → −1 (EURUSD). Weight cut 18 → 6 in I-075. |
+| BoE − Fed Policy Rate Spread | `SYMMETRIC` | `DROPPED_RQ01A` | Dropped from GBPUSD in RQ-01a G6 (superseded by US−UK 2Y sovereign spread w=24 + Copper/Gold ratio w=14 after static BoE policy rate dragged GBPUSD ablation Sharpe by −0.212). |
+| Fed − BoJ Policy Rate Spread | `SYMMETRIC` | `REDUCED` | DFF − POLICY_BOJ ≥ +2.0% → +1; ≤ +0.75% → −1 (USDJPY). Weight cut 16 → 8 in I-075. |
+| 2Y Sovereign Spread (US − Germany) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d Δ(US2Y − DE2Y) ≥ +12 bp → −1 (bearish EURUSD); ≤ −12 bp → +1. Weight raised 16 → 24 in I-075. |
+| 2Y Sovereign Spread (US − UK) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d Δ(US2Y − UK2Y) ≥ +12 bp → −1 (bearish GBPUSD); ≤ −12 bp → +1. Weight raised 16 → 24 in I-075. |
+| 2Y Sovereign Spread (US − Japan) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d Δ(US2Y − JP2Y) ≥ +12 bp → +1 (bullish USDJPY); ≤ −12 bp → −1. Weight raised 16 → 24 in I-075. |
+| Global CB Liquidity (Fed + ECB + BoJ USD) | `SYMMETRIC` | `CONFIRMED_EDGE` | 13w Δ USD-normalized G3 balance sheets > +$150B → +1; < −$150B → −1. CRYPTO weight raised 14 → 20 in I-075. |
+| Fed Financial Conditions Impulse (FCI-G 3Y · 3M Impulse) | `SYMMETRIC` | `CONFIRMED_EDGE` | Active on CRYPTO (BTCUSD, ETHUSD · I-075, w=14) & YM1 (Dow Jones 30 · RQ-04 V3 Cyclical+Parity, w=14): 3m ΔFCIG_3YR ≤ −0.20 pp (easing) → +1; ≥ +0.20 pp (tightening) → −1 (requires ≥ 2 prints). |
+| Fed Excess Bond Premium (EBP · Asymmetric Guard) | `ASYMMETRIC_GUARD` | `ASYMMETRIC_GUARD` | Asymmetric (I-075): EBP ≥ +0.50 pp → −1 on INDICES (w=18) & CRYPTO (w=12), and +1 on XAUUSD (w=16). When EBP < +0.50 pp → imp=0, w=0 (no constant bias). |
+| ICE BofA MOVE Index (Bond Volatility) | `SYMMETRIC` | `CONDITIONAL_EDGE` | MOVE ≥ 115 or 20d Δ ≥ +15 → −1; MOVE ≤ 85 → +1 (XAUUSD, ES1, NQ1, USDJPY). USDJPY weight raised 12 → 16 in I-075. |
+| CBOE Gold Implied Volatility (GVZ) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: GVZ ≥ 26 and 20d Δ ≥ +4 → −1; GVZ ≤ 15 → +1. |
+| CBOE Crude Oil Implied Volatility (OVX) | `SYMMETRIC` | `CONDITIONAL_EDGE` | CL1/BZ1: OVX ≥ 45 and 20d Δ ≥ +6 → −1; OVX ≤ 28 → +1. |
+| Nasdaq / S&P 500 Vol Ratio (VXN / VIX) | `SYMMETRIC` | `CONFIRMED_EDGE` | NQ1: VXN/VIX ≥ 1.38 → −1; ≤ 1.15 → +1. Weight raised 8 → 16 in I-075. |
+| CBOE SKEW Index (Left-Tail Risk) | `SYMMETRIC` | `CONDITIONAL_EDGE` | ES1/NQ1: SKEW ≥ 148 → −1; ≤ 125 → +1. |
+| S&P 500 Constituent Breadth & EW−CW Spread | `SYMMETRIC` | `CONDITIONAL_EDGE` | INDICES: BROAD_RALLY → +1; BROAD_SELLOFF or NARROW_LEADERSHIP → −1. |
+| US Economic Surprise Index (ESI) | `SYMMETRIC` | `CONDITIONAL_EDGE` | ESI ≥ +0.40σ → +1; ≤ −0.40σ → −1 (inverted for EURUSD). |
+| EUR/USD 3M Cross-Currency Basis | `SYMMETRIC` | `CONFIRMED_EDGE` | Basis ≤ −20 bp (offshore USD scarcity) → +1 DXY / −1 EURUSD; ≥ +5 bp → opposite. EURUSD weight raised 10 → 14 in I-075. |
+| USD/CNY China FX Pulse (DEXCHUS) | `SYMMETRIC` | `CONDITIONAL_EDGE` | HG1: CNY strengthens (20d Δ ≤ −0.8%) → +1; weakens (≥ +0.8%) → −1. XAUUSD: CNY weakens ≥ +1.0% → +1 (Chinese gold hedging). |
+| Copper / Gold Ratio (HG1 / XAUUSD) | `SYMMETRIC` | `CONDITIONAL_EDGE` | 20d Δ ≥ +3.0% → +1 HG1 / −1 XAUUSD; ≤ −3.0% → opposite. |
+| CME CVOL Volatility Skew | `SYMMETRIC` | `CONFIRMED_EDGE` | CALL_SKEW → +1; PUT_SKEW → −1. For USDJPY (JPVL), sign is INVERTED because CME futures quote JPY/USD. |
+| CME Options Front-Month Put/Call OI Ratio | `SYMMETRIC` | `CONFIRMED_EDGE` | PCR ≥ 1.35 → −1; ≤ 0.65 → +1. INDICES weight raised 10 → 14 in I-075. |
+| PBoC Sovereign Gold Reserves (SAFE) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: MoM Δ > +0.5 tonnes → +1; < −0.5 tonnes → −1. |
+| CNN Fear & Greed Index (Contrarian) | `SYMMETRIC` | `CONFIRMED_EDGE` | ES1/NQ1: ≤ 22 (Extreme Fear) → +1; ≥ 78 (Extreme Greed) → −1. Weight raised 8 → 12 in I-075. |
+| Mega-Cap Earnings Heavy Week | `VOL_ALERT` | `ASYMMETRIC_GUARD` | ES1/NQ1: triggers when ≥ 15% of index weight reports earnings within −6/+14 days (imp=0, w=8: scheduled gap-risk alert). |
+| CFTC COT Positioning Z-Score (156w) | `SYMMETRIC` | `CONDITIONAL_EDGE` | z ≥ +1.8 (crowded long) → −1; z ≤ −1.5 (washed out) or +0.4 ≤ z < +1.8 → +1; otherwise → 0. |
+| CME Futures Open Interest Flow (4-Quadrant) | `SYMMETRIC` | `CONFIRMED_EDGE` | NEW_LONGS or LONG_LIQUIDATION → +1; NEW_SHORTS or SHORT_COVERING → −1. |
+| Spot ETF 5D Net Flow (BTC, ETH, GOLD, SILVER) | `SYMMETRIC` | `CONDITIONAL_EDGE` | BTC/ETH: 5d cumulative flow > +$25M → +1, < −$25M → −1. GOLD/SILVER: ACCUMULATION → +1, DISTRIBUTION → −1. |
+| FINRA Dark-Pool Daily Short Volume Ratio | `SYMMETRIC` | `CONDITIONAL_EDGE` | SPY/QQQ/DIA: cross-venue aggregated short ratio ≥ 58% → −1; ≤ 44% → +1. |
+| AI News Sentiment Radar (Half-Life Decay) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Radar score ≥ +0.20 or BULLISH → +1; ≤ −0.20 or BEARISH → −1. |
 
 ## Calibration Summary (I-075 · 2026-12-02)
 
@@ -121,4 +121,4 @@ First empirical calibration of IMPACT driver weights and rules based on the 1973
 | `ASYMMETRIC` | `vix_term` | INDICES (dropped from CRYPTO) | Backwardation → −1 (w=14); active on CRYPTO | Backwardation → 0/w0 (1–5d Vol Alert); Contango < 0.85 → +1 (w10); dropped from CRYPTO | 20d bearish signals on backwardation had significant negative IC (−0.082, FDR 0.0009) from selling capitulation lows. |
 | `DROP` | `macro_regime / real_yield / vix_term` | macro_regime (INDICES & CRYPTO); real_yield & vix_term (CRYPTO) | Active linear on INDICES & CRYPTO | Dropped from IMPACT score (Master Compass shown separately) | Dropping these lifted historical ablation Sharpe: macro_regime INDICES (+0.112), CRYPTO (+0.073), real_yield CRYPTO (+0.066), vix_term CRYPTO (+0.101). |
 
-Post-I-075 follow-up calibrations completed via PIT studies: [RQ-01a (DXY D7 & GBPUSD G6)](/backtest/studies/rq01a-fx-long-history/) and [RQ-04 (YM1 V3 Cyclical+Parity)](/backtest/studies/rq04-ym1-cyclical/). See full Before/After statistics in [Backtest Results](/backtest/results/).
+Post-I-075 follow-up calibrations completed via PIT studies: [RQ-01a (DXY D7 & GBPUSD G6)](/backtest/studies/rq01a-fx-long-history/) and [RQ-04 (YM1 V3 Cyclical+Parity)](/backtest/studies/rq04-ym1-cyclical/). See full Before/After statistics in [Backtest Results](/backtest/results/) or open the live [14-Asset Overview ↗](https://watch.srikresna.tech/?page=overview) & [Asset Deep-Dive ↗](https://watch.srikresna.tech/?page=asset_deepdive).

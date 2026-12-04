@@ -1,18 +1,37 @@
 import { describe, expect, test } from "bun:test"
+import { Cause, Effect, Exit } from "effect"
+import { DbService } from "@phark/db"
 import { computeCrossAssetQuant } from "@phark/shared"
-import { detectIngestAlertEvents, selectCountdownAlertsToFire } from "./watchAlerts"
+import {
+  createWatchAlertRule,
+  detectIngestAlertEvents,
+  getWatchAlertHistory,
+  markWatchAlertsRead,
+  MAX_ALERT_RULES_PER_USER,
+  resolveAlertReadAtForUser,
+  selectCountdownAlertsToFire,
+  updateWatchAlertRule
+} from "./watchAlerts"
 import {
   buildDiscordAlertPayload,
   deliverWatchAlert,
+  escapeTelegramHtml,
   formatTelegramAlertMessage,
-  getAlertDeliveryStatus
+  getAlertDeliveryStatus,
+  isAllowedDiscordWebhookUrl
 } from "./watchAlertDelivery"
 import { writeSeriesParquet } from "./parquetWriter"
 import {
+  assertQuantApiScope,
+  createWatchApiToken,
   enrichCorrelationWithDiagnostics2025,
+  MAX_ACTIVE_API_TOKENS_PER_USER,
   parseQuantV1Ids,
-  resolveLeadLagSeriesCandidates
+  postWatchQuantAnalogues,
+  resolveLeadLagSeriesCandidates,
+  validateQuantApiScopes
 } from "./watchQuant"
+import { safeDecodeSeriesId } from "./watchSql"
 
 describe("watchAlerts ingest detection", () => {
   test("detects regime shift, risk gate flip, cash-drain activation, and custom asset score cross rules", () => {
@@ -147,19 +166,28 @@ describe("watchAlertDelivery status, formatting, and graceful failure handling",
     })
   })
 
-  test("formats Telegram Markdown and Discord Embed payloads cleanly", () => {
-    const md = formatTelegramAlertMessage({
+  test("formats Telegram HTML with entity escaping and Discord Embed payloads cleanly", () => {
+    const html = formatTelegramAlertMessage({
       channel: "telegram",
-      title: "XAUUSD_BREAKOUT *Alert*",
-      detail: "Score crossed +35_pts on macro shift",
+      title: "XAUUSD_BREAKOUT <Alert> & Risk",
+      detail: "Score crossed > +35 & < +50 on macro shift",
       severity: "critical",
-      symbol: "XAUUSD",
+      symbol: "XAU<USD>&1",
       eventType: "ASSET_SCORE_CROSS"
     })
-    expect(md).toContain("[CRITICAL] ΦARK Watch")
-    expect(md).toContain("XAUUSD\\_BREAKOUT \\*Alert\\*")
-    expect(md).toContain("`ASSET_SCORE_CROSS`")
-    expect(md).toContain("`XAUUSD`")
+    expect(html).toContain("<b>[CRITICAL] ΦARK Watch · XAUUSD_BREAKOUT &lt;Alert&gt; &amp; Risk</b>")
+    expect(html).toContain("<code>ASSET_SCORE_CROSS</code>")
+    expect(html).toContain("<code>XAU&lt;USD&gt;&amp;1</code>")
+    expect(html).toContain("Score crossed &gt; +35 &amp; &lt; +50 on macro shift")
+    expect(escapeTelegramHtml("a<b>c&d")).toBe("a&lt;b&gt;c&amp;d")
+
+    expect(isAllowedDiscordWebhookUrl("https://discord.com/api/webhooks/123/abc-DEF_1")).toBe(true)
+    expect(isAllowedDiscordWebhookUrl("https://discordapp.com/api/webhooks/123/abc")).toBe(true)
+    expect(isAllowedDiscordWebhookUrl("http://discord.com/api/webhooks/123/abc")).toBe(false)
+    expect(isAllowedDiscordWebhookUrl("https://evil.example/api/webhooks/123/abc")).toBe(false)
+    expect(isAllowedDiscordWebhookUrl("https://127.0.0.1/api/webhooks/123/abc")).toBe(false)
+    expect(isAllowedDiscordWebhookUrl("https://discord.com:8443/api/webhooks/123/abc")).toBe(false)
+    expect(isAllowedDiscordWebhookUrl("https://user:pass@discord.com/api/webhooks/123/abc")).toBe(false)
 
     const discord = buildDiscordAlertPayload({
       channel: "discord",
@@ -186,6 +214,8 @@ describe("watchAlertDelivery status, formatting, and graceful failure handling",
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
       calls.push({ url, method: init?.method ?? "GET" })
       if (url.includes("api.telegram.org")) {
+        const parsedBody = JSON.parse(String(init?.body ?? "{}")) as { readonly parse_mode?: string }
+        expect(parsedBody.parse_mode).toBe("HTML")
         return new Response(JSON.stringify({ ok: true, result: { message_id: 1 } }), { status: 200 })
       }
       return new Response(null, { status: 204 })
@@ -413,5 +443,282 @@ describe("lead-lag aliases and diagnostics_2025 correlation enrichment", () => {
       dxyReturn20dPct: -2.4
     })
     expect(enriched.diagnostics2025AsOfUtc).toBe("2026-05-01T00:00:00Z")
+  })
+
+  test("reconciles goldSafeHavenParadox status, severity, GSADF fields across EXPLOSIVE_PARADOX, CO_MOVING, and NORMAL", () => {
+    const base = computeCrossAssetQuant({})
+    const withCorr = {
+      ...base,
+      goldSafeHavenParadox: {
+        ...base.goldSafeHavenParadox,
+        corrXauEs1_60d: 0.34
+      }
+    }
+
+    const explosive = enrichCorrelationWithDiagnostics2025(
+      withCorr,
+      {
+        bsadf: {
+          XAUUSD: {
+            symbol: "XAUUSD",
+            bsadf_stat: 2.91,
+            critical_value_95: 2.15,
+            gsadf_stat: 3.42,
+            gsadf_critical_value_95: 2.45,
+            explosive: true
+          }
+        }
+      },
+      "2026-05-02T00:00:00Z"
+    )
+    expect(explosive.goldSafeHavenParadox.status).toBe("EXPLOSIVE_PARADOX")
+    expect(explosive.goldSafeHavenParadox.paradoxActive).toBe(true)
+    expect(explosive.goldSafeHavenParadox.severity).toBe("PARADOX")
+    expect(explosive.goldSafeHavenParadox.bsadfXauGsadfStat).toBe(3.42)
+    expect(explosive.goldSafeHavenParadox.bsadfXauGsadfCv95).toBe(2.45)
+
+    const coMoving = enrichCorrelationWithDiagnostics2025(
+      withCorr,
+      {
+        bsadf: {
+          XAUUSD: {
+            symbol: "XAUUSD",
+            bsadf_stat: 1.05,
+            critical_value_95: 2.15,
+            gsadf_stat: 1.4,
+            gsadf_critical_value_95: 2.45,
+            explosive: false
+          }
+        },
+        gold_paradox: {
+          etf_vs_cot_diverging: false
+        }
+      },
+      "2026-05-02T00:00:00Z"
+    )
+    expect(coMoving.goldSafeHavenParadox.status).toBe("CO_MOVING")
+    expect(coMoving.goldSafeHavenParadox.paradoxActive).toBe(false)
+    expect(coMoving.goldSafeHavenParadox.severity).toBe("WATCH")
+
+    const normal = enrichCorrelationWithDiagnostics2025(
+      {
+        ...base,
+        goldSafeHavenParadox: {
+          ...base.goldSafeHavenParadox,
+          corrXauEs1_60d: 0.12
+        }
+      },
+      {
+        bsadf: {
+          XAUUSD: {
+            symbol: "XAUUSD",
+            bsadf_stat: 2.91,
+            critical_value_95: 2.15,
+            explosive: true
+          }
+        }
+      },
+      "2026-05-02T00:00:00Z"
+    )
+    expect(normal.goldSafeHavenParadox.status).toBe("NORMAL")
+    expect(normal.goldSafeHavenParadox.paradoxActive).toBe(false)
+    expect(normal.goldSafeHavenParadox.severity).toBe("NORMAL")
+  })
+})
+
+describe("security guards, scopes, broadcast read isolation, and safe URI decoding", () => {
+  const mockDbLayer = (handler: (label: string) => unknown) =>
+    DbService.of({
+      db: {} as never,
+      query: (_fn, label) => Effect.try(() => handler(label ?? "")) as never
+    })
+
+  test("rejects analogue requests with vector length !== 6", async () => {
+    const exit = await Effect.runPromiseExit(
+      postWatchQuantAnalogues({ vector: [1, 2, 3] }).pipe(
+        Effect.provideService(DbService, mockDbLayer(() => []))
+      )
+    )
+    expect(Exit.isFailure(exit)).toBe(true)
+    if (Exit.isFailure(exit)) {
+      const failure = Cause.failureOption(exit.cause)
+      expect(failure._tag).toBe("Some")
+      if (failure._tag === "Some") {
+        expect(failure.value._tag).toBe("ValidationError")
+      }
+    }
+  })
+
+  test("enforces admin guard on external alert channels and caps active alert rules per user", async () => {
+    const dbMock = mockDbLayer((label) => {
+      if (label === "countActiveWatchAlertRules") {
+        return Array.from({ length: MAX_ALERT_RULES_PER_USER }, (_, i) => ({ id: `r-${i}` }))
+      }
+      if (label === "getWatchAlertRuleForUpdate") {
+        return [
+          {
+            id: "r-1",
+            userId: "u1",
+            name: "Existing",
+            ruleType: "REGIME_SHIFT",
+            symbol: null,
+            direction: "above",
+            threshold: null,
+            channel: "in_app",
+            enabled: true,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          }
+        ]
+      }
+      return []
+    })
+
+    const createExtExit = await Effect.runPromiseExit(
+      createWatchAlertRule(
+        "u1",
+        { name: "External Rule", ruleType: "REGIME_SHIFT", channel: "telegram" },
+        { isAdmin: false }
+      ).pipe(Effect.provideService(DbService, dbMock))
+    )
+    expect(Exit.isFailure(createExtExit)).toBe(true)
+    if (Exit.isFailure(createExtExit)) {
+      const failure = Cause.failureOption(createExtExit.cause)
+      expect(failure._tag === "Some" && failure.value._tag === "ForbiddenError").toBe(true)
+    }
+
+    const patchExtExit = await Effect.runPromiseExit(
+      updateWatchAlertRule("u1", "r-1", { channel: "discord" }, { isAdmin: false }).pipe(
+        Effect.provideService(DbService, dbMock)
+      )
+    )
+    expect(Exit.isFailure(patchExtExit)).toBe(true)
+    if (Exit.isFailure(patchExtExit)) {
+      const failure = Cause.failureOption(patchExtExit.cause)
+      expect(failure._tag === "Some" && failure.value._tag === "ForbiddenError").toBe(true)
+    }
+
+    const capExit = await Effect.runPromiseExit(
+      createWatchAlertRule(
+        "u1",
+        { name: "Rule 26", ruleType: "REGIME_SHIFT", channel: "in_app" },
+        { isAdmin: false }
+      ).pipe(Effect.provideService(DbService, dbMock))
+    )
+    expect(Exit.isFailure(capExit)).toBe(true)
+    if (Exit.isFailure(capExit)) {
+      const failure = Cause.failureOption(capExit.cause)
+      expect(failure._tag === "Some" && failure.value._tag === "ValidationError").toBe(true)
+    }
+  })
+
+  test("isolates broadcast alert read state per user via watch_alert_reads", async () => {
+    const readTimestamp = new Date("2026-05-01T10:00:00Z")
+    expect(resolveAlertReadAtForUser({ userId: null, readAt: readTimestamp }, null)).toBeNull()
+    expect(resolveAlertReadAtForUser({ userId: null, readAt: null }, readTimestamp)).toEqual(
+      readTimestamp
+    )
+    expect(resolveAlertReadAtForUser({ userId: "u1", readAt: readTimestamp }, null)).toEqual(
+      readTimestamp
+    )
+
+    const broadcastReads = new Map<string, Date>()
+    const ownedReadState = new Map<string, Date | null>()
+    const broadcastAlert = {
+      id: "b1",
+      userId: null,
+      eventType: "REGIME_SHIFT",
+      severity: "warn" as const,
+      symbol: null,
+      title: "Broadcast",
+      detail: "Detail",
+      deliveredChannels: ["in_app"],
+      readAt: null,
+      createdAt: new Date("2026-05-01T09:00:00Z")
+    }
+
+    const makePerUserDb = (activeUser: string) =>
+      mockDbLayer((label) => {
+        if (label === "selectBroadcastAlertIdsForRead") {
+          return [{ id: "b1" }]
+        }
+        if (label === "markSelectedBroadcastWatchAlertsRead") {
+          broadcastReads.set(`${activeUser}:b1`, readTimestamp)
+          return []
+        }
+        if (label === "markSelectedOwnedWatchAlertsRead") {
+          ownedReadState.set(activeUser, readTimestamp)
+          return []
+        }
+        if (label === "listWatchAlertHistory") {
+          return [{ alert: broadcastAlert, userReadAt: broadcastReads.get(`${activeUser}:b1`) ?? null }]
+        }
+        if (label === "countUnreadWatchAlerts") {
+          return broadcastReads.has(`${activeUser}:b1`) ? [] : [{ id: "b1" }]
+        }
+        return []
+      })
+
+    await Effect.runPromise(
+      markWatchAlertsRead("userA", { ids: ["b1"] }).pipe(
+        Effect.provideService(DbService, makePerUserDb("userA"))
+      )
+    )
+
+    const histA = await Effect.runPromise(
+      getWatchAlertHistory("userA").pipe(Effect.provideService(DbService, makePerUserDb("userA")))
+    )
+    const histB = await Effect.runPromise(
+      getWatchAlertHistory("userB").pipe(Effect.provideService(DbService, makePerUserDb("userB")))
+    )
+
+    expect(histA.items[0]?.readAt).toBe(readTimestamp.toISOString())
+    expect(histA.unreadCount).toBe(0)
+    expect(histB.items[0]?.readAt).toBeNull()
+    expect(histB.unreadCount).toBe(1)
+  })
+
+  test("validates Quant API scopes, enforces scope checks, caps active tokens, and safely decodes URI params", async () => {
+    const valid = await Effect.runPromise(validateQuantApiScopes(["quant:read", "quant:export"]))
+    expect(valid).toEqual(["quant:read", "quant:export"])
+
+    const badScopeExit = await Effect.runPromiseExit(validateQuantApiScopes(["quant:admin"]))
+    expect(Exit.isFailure(badScopeExit)).toBe(true)
+
+    const readOnlyAuth = {
+      authType: "token" as const,
+      userId: "u1",
+      scopes: ["quant:read"],
+      tokenId: "t1"
+    }
+    await Effect.runPromise(assertQuantApiScope(readOnlyAuth, "quant:read"))
+    const exportDenied = await Effect.runPromiseExit(assertQuantApiScope(readOnlyAuth, "quant:export"))
+    expect(Exit.isFailure(exportDenied)).toBe(true)
+    if (Exit.isFailure(exportDenied)) {
+      const failure = Cause.failureOption(exportDenied.cause)
+      expect(failure._tag === "Some" && failure.value._tag === "ForbiddenError").toBe(true)
+    }
+
+    const tokenCapExit = await Effect.runPromiseExit(
+      createWatchApiToken("u1", { name: "Token 11", scopes: ["quant:read"] }).pipe(
+        Effect.provideService(
+          DbService,
+          mockDbLayer((label) =>
+            label === "countActiveWatchApiTokens"
+              ? Array.from({ length: MAX_ACTIVE_API_TOKENS_PER_USER }, (_, i) => ({ id: `t-${i}` }))
+              : []
+          )
+        )
+      )
+    )
+    expect(Exit.isFailure(tokenCapExit)).toBe(true)
+
+    expect(await Effect.runPromise(safeDecodeSeriesId("FRED%3ADGS10"))).toBe("FRED:DGS10")
+    const badUriExit = await Effect.runPromiseExit(safeDecodeSeriesId("%E0%A4%A"))
+    expect(Exit.isFailure(badUriExit)).toBe(true)
+    if (Exit.isFailure(badUriExit)) {
+      const failure = Cause.failureOption(badUriExit.cause)
+      expect(failure._tag === "Some" && failure.value._tag === "ValidationError").toBe(true)
+    }
   })
 })

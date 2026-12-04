@@ -63,6 +63,19 @@ describe("watchIngest payload decoding", () => {
     const exit = await Effect.runPromiseExit(decodeIngestPayload(raw, null))
     expect(exit._tag).toBe("Failure")
   })
+
+  test("rejects gzip payload exceeding decompressed byte ceiling", async () => {
+    const huge = new TextEncoder().encode(
+      JSON.stringify({
+        scope: "market",
+        publishedAtUtc: "2026-11-30T15:00:00Z",
+        pad: "A".repeat(20_000)
+      })
+    )
+    const gz = Bun.gzipSync(huge)
+    const exit = await Effect.runPromiseExit(decodeIngestPayload(gz, "gzip", 4096))
+    expect(exit._tag).toBe("Failure")
+  })
 })
 
 describe("watchBus fan-out", () => {

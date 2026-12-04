@@ -9,7 +9,7 @@ description: "Auditable record of active model, data-policy, and analytical meth
 
 - **Date**: `2026-12-03` · **Category**: `MODEL` · **Status**: `PARTIAL`
 
-**Summary:** Added Tier-0 OFR Short-Term Funding Monitor official data feed (OFR:REPO_DVP_RATE & OFR:REPO_DVP_VOL), Treasury auction offering_amt/total_accepted + FedWatch d5, PDFTR-USTET dealer fails, Layer 1B builders (Daily Policy Pulse + 60d Jarociński–Karadi shock & Daily Liquidity Plumbing + conditional 5bd cash-drain), Layer 2B builders (D=0 Exact Shapley R² + 18d EWMA beta with lag-0 DXY & own-vol exclusion, separated from Fast Daily Bias 1–5D + PIT backtest engine), periodic London–NY session refresh in PIT evaluation module, and Terminal MACRO/IMPACT UI + bilingual glossary.
+**Summary:** Added Tier-0 OFR Short-Term Funding Monitor official data feed (OFR:REPO_DVP_RATE & OFR:REPO_DVP_VOL), Treasury auction offering_amt/total_accepted + FedWatch d5, PDFTR-USTET dealer fails, Layer 1B builders (Daily Policy Pulse + 60d Jarociński–Karadi shock & Daily Liquidity Plumbing + conditional 5bd cash-drain), Layer 2B builders (D=0 Exact Shapley R² + 18d EWMA beta with lag-0 DXY & own-vol exclusion, separated from Fast Daily Bias 1–5D + PIT backtest engine), periodic London–NY session refresh in scheduled market refresh pipeline, and Terminal MACRO/IMPACT UI + bilingual glossary.
 
 **Rationale:** Bridges the daily responsiveness gap between Master Compass v2 (monthly/weekly, 6-Pillar Compass model locked) and 1–5D swing positioning without reintroducing dropped intraday/playbook tables.
 
@@ -119,19 +119,19 @@ description: "Auditable record of active model, data-policy, and analytical meth
 
 - **Date**: `2026-09-27` · **Category**: `PRODUCT` · **Status**: `ACTIVE POLICY`
 
-**Summary:** Automated Telegram Daily Brief delivery remains paused while ingestion, anomaly watcher, and web terminal publishing to watch.srikresna.tech run continuously.
+**Summary:** Legacy one-way Telegram Daily Brief delivery remains paused while data ingestion, anomaly monitoring, web terminal publishing, and user-configurable Custom Alert Rules (In-App, Telegram, & Discord) plus automated event countdowns run live.
 
-**Rationale:** Centers analysis on the interactive L1→L4 provenance web terminal rather than static one-way text digests.
+**Rationale:** Centers daily market analysis on the interactive L1→L4 provenance web terminal while replacing static broadcasts with targeted Custom Alert Rules for regime shifts, threshold crossings, and scheduled macro catalysts.
 
 **Verification Evidence:** Active policy in methodology specification.
 
-### A-013: Append-Only Analytical Substrate vs High-Churn Payload Retention Policy
+### A-013: Append-Only Analytical Substrate vs High-Churn Raw Feed Retention Policy
 
 - **Date**: `2026-10-27` · **Category**: `DATA_POLICY` · **Status**: `FIXED`
 
-**Summary:** Codified that historical observations, daily price archive, events, computed signals, and market news intelligence are permanently append-only, whereas high-churn payload tables (GDELT, raw market_news, source freshness audit log, orderbook) rotate with optional compressed historical archive cold archiving.
+**Summary:** Codified that historical observations, daily price archive, events, computed signals, and market news intelligence are permanently append-only, whereas high-churn raw feed records (GDELT, raw market news feeds, source freshness audit log, orderbook) rotate with optional compressed historical archive cold archiving.
 
-**Rationale:** Guarantees 100% permanent analytical auditability while preventing tens of millions of raw payload rows from exhausting disk capacity.
+**Rationale:** Guarantees 100% permanent analytical auditability while preventing tens of millions of high-churn raw feed records from exhausting disk capacity.
 
 **Verification Evidence:** Documented in methodology specification; market news intelligence protected from cascade delete in I-068.
 

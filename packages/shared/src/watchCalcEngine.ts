@@ -356,20 +356,72 @@ export function computeNetLiquidityMillions(
   return walclM - tgaM - rrpB * RRP_BILLIONS_TO_MILLIONS
 }
 
-function buildNetLiquidityPairs(seriesMap: SeriesMap): SeriesPoint[] {
-  const walclPairs = toCleanPairs(seriesMap["FRED:WALCL"])
-  const tgaPairs = toCleanPairs(seriesMap["FISCAL:TGA_DAILY"])
-  const rrpPairs = toCleanPairs(seriesMap["FRED:RRPONTSYD"])
-  if (walclPairs.length === 0 || tgaPairs.length === 0 || rrpPairs.length === 0) {
-    return []
+export interface BuildNetLiquidityOptions {
+  readonly align?: "walcl" | "union"
+  readonly requireRrp?: boolean
+  readonly fallbackToWalcl?: boolean
+}
+
+export function buildNetLiquiditySeries(
+  seriesMap: SeriesMap,
+  options: BuildNetLiquidityOptions = {}
+): SeriesPoint[] {
+  const walclPairs = toCleanPairs(seriesMap["FRED:WALCL"]).sort((a, b) => a[0].localeCompare(b[0]))
+  const tgaPairs = toCleanPairs(seriesMap["FISCAL:TGA_DAILY"]).sort((a, b) => a[0].localeCompare(b[0]))
+  const rrpPairs = toCleanPairs(seriesMap["FRED:RRPONTSYD"]).sort((a, b) => a[0].localeCompare(b[0]))
+  const align = options.align ?? "walcl"
+  const requireRrp = options.requireRrp ?? false
+  const fallbackToWalcl = options.fallbackToWalcl ?? false
+
+  if (walclPairs.length === 0) return []
+  if (tgaPairs.length === 0 || (requireRrp && rrpPairs.length === 0)) {
+    return fallbackToWalcl ? walclPairs : []
   }
-  const wt: SeriesPoint[] = alignFfill(walclPairs, tgaPairs).map(
-    ([ts, wv, tg]) => [ts, wv - tg] as const
-  )
-  return alignFfill(wt, rrpPairs).map(([ts, wtVal, rrVal]) => [
-    ts,
-    computeNetLiquidityMillions(wtVal, 0.0, rrVal)
-  ] as const)
+
+  const dates =
+    align === "union"
+      ? Array.from(
+          new Set([
+            ...walclPairs.map((p) => p[0].slice(0, 10)),
+            ...tgaPairs.map((p) => p[0].slice(0, 10)),
+            ...rrpPairs.map((p) => p[0].slice(0, 10))
+          ])
+        ).sort()
+      : walclPairs.map((p) => p[0].slice(0, 10))
+
+  let wi = 0
+  let ti = 0
+  let ri = 0
+  let lastWalcl: number | null = null
+  let lastTga: number | null = null
+  let lastRrp: number | null = null
+  const out: SeriesPoint[] = []
+
+  for (const d of dates) {
+    while (wi < walclPairs.length && walclPairs[wi]![0].slice(0, 10) <= d) {
+      lastWalcl = walclPairs[wi]![1]
+      wi += 1
+    }
+    while (ti < tgaPairs.length && tgaPairs[ti]![0].slice(0, 10) <= d) {
+      lastTga = tgaPairs[ti]![1]
+      ti += 1
+    }
+    while (ri < rrpPairs.length && rrpPairs[ri]![0].slice(0, 10) <= d) {
+      lastRrp = rrpPairs[ri]![1]
+      ri += 1
+    }
+    if (lastWalcl === null || lastTga === null) continue
+    if (requireRrp && lastRrp === null) continue
+    const net = computeNetLiquidityMillions(lastWalcl, lastTga, lastRrp ?? 0)
+    if (Number.isFinite(net) && net > 0) {
+      out.push([d, net] as const)
+    }
+  }
+  return out
+}
+
+function buildNetLiquidityPairs(seriesMap: SeriesMap): SeriesPoint[] {
+  return buildNetLiquiditySeries(seriesMap, { align: "walcl", requireRrp: true })
 }
 
 export function populationZScore(

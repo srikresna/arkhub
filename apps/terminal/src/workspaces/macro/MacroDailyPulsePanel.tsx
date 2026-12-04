@@ -1,7 +1,8 @@
-import { BookOpen, CurrencyDollar, Lightning, ShieldWarning } from "@phosphor-icons/react"
+import { ArrowSquareOut, BookOpen, CurrencyDollar, Lightning, ShieldWarning } from "@phosphor-icons/react"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { formatSigned } from "@/lib/format"
+import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
 export interface DailyPolicyPulseData {
@@ -133,6 +134,15 @@ export function MacroDailyPulsePanel({
           </div>
           <div className="flex items-center gap-1.5">
             {jk?.regime && <Badge variant={jkVariant(jk.regime)}>{jk.regime}</Badge>}
+            <a
+              href={buildWikiUrl("/models/daily-pulse-shapley/", isId ? "id" : "en")}
+              target="_blank"
+              rel="noreferrer"
+              className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2 py-0.5 text-[10px] font-medium text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
+            >
+              <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
+              <ArrowSquareOut size={10} aria-hidden="true" />
+            </a>
             <button
               type="button"
               onClick={() => openGlossary("daily_policy_pulse")}

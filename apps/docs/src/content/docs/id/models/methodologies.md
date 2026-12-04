@@ -108,7 +108,7 @@ A_kj = |{d ∈ [max(s_k, a+1), e_k): d ≥ t_j}| / N_k | min_δ Σ_k (A_k·δ �
 
 **Bukti Empiris:** Verifikasi live ESTRWatch (D-006): matriks desain secara struktural rank-7 dari 11 (4 arah nol eksak). Solusi minimum-norm SVD menghasilkan residual RMS 0,68 bp (jauh di bawah gerbang kualitas 3,0 bp) dengan total probabilitas Σ(ease+hold+hike) = 1,0 di setiap rapat.
 
-**Penerapan Model:** mesin evaluasi PIT (30-day Fed Funds ZQ futures + QuikStrike cross-check) dan mesin evaluasi PIT (ESR kuartalan + anchor fixing ECB:ESTR; menolak kontrak bulanan tipis dan kontrak kedaluwarsa).
+**Penerapan Model:** model probabilitas FedWatch (30-day Fed Funds ZQ futures + QuikStrike cross-check) dan model probabilitas SVD ESTRWatch (ESR kuartalan + anchor fixing ECB:ESTR; menolak kontrak bulanan tipis dan kontrak kedaluwarsa).
 
 **Batasan Diketahui:** Rapat yang berbagi satu kuartal memiliki amplifikasi noise 1/|w1−w2| (~1,86×); spread €STR−DFR dibekukan per snapshot (konvensi resmi CME); libur TARGET diabaikan di v1 (<0,5 bp/kuartal).
 
@@ -131,7 +131,7 @@ US NetLiq ($M) = WALCL − TGA − (RRP_B × 1000) | G3 USD ($T) = WALCL_USD + E
 
 **Bukti Empiris:** Pada backtest PIT 1973–2026 (I-074), Pilar E positif untuk DXY (+0,51, p=0,031) & BTCUSD (+0,50), sedangkan G3 USD Liquidity menjadi driver nomor #1 pada kripto dengan IC +0,1693, FDR 0,0005, dan ΔSharpe ablasi +0,117.
 
-**Penerapan Model:** Pilar E menghitung Δ13w Net Liquidity (60%) + Δ13w WRESBAL (40%) dengan satuan terpusat ($M) dan verifikasi otomatis konversi; modul evaluasi PIT membangun G3 USD Liquidity secara strict-aligned terhadap kurs H.10 plus pelacakan SOMA maturity roll-off ($65B p98) & 70%-cap repo specials.
+**Penerapan Model:** Pilar E menghitung Δ13w Net Liquidity (60%) + Δ13w WRESBAL (40%) dengan satuan terpusat ($M) dan verifikasi otomatis konversi; model likuiditas makro & lintas aset membangun G3 USD Liquidity secara strict-aligned terhadap kurs H.10 plus pelacakan SOMA maturity roll-off ($65B p98) & 70%-cap repo specials.
 
 **Batasan Diketahui:** JPNASSETS dirilis bulanan dengan lag ~35 hari sehingga komponen BoJ memperbarui lebih lambat daripada WALCL/ECB mingguan; kurs FX dapat memengaruhi total G3 USD walau neraca lokal tidak berubah (valuasi efek kurs).
 
@@ -177,7 +177,7 @@ NLP Decay = Σ (sign(stance) · magnitude · confidence · exp(−ln(2) · Δt /
 
 **Bukti Empiris:** Lapisan NLP News Sentiment berjalan aktif di produksi (IC overlap FX +0,3989, FDR 0,0060) dengan pemisahan ketat L1/L2 (evidence_quote wajib). Uji PIT OOS RQ-05 (2010–2026, n=4.238 hari, 204 refit bulanan, strictly filtered P(S_t|x_{1:t}) lintas 3 set fitur) membuktikan 3-state GaussianHMM GAGAL gerbang produksi (0/12 kombinasi mencapai ≥3/5 aset): HMM standalone ber-Sharpe negatif di ES1 (−0,28 s.d. −0,73, p=0,030) & NQ1 (−0,26 s.d. −0,67), overlay menurunkan Sharpe indeks AS, dan agreement vs Kompas hanya 44–61%. Sistem tetap memakai Chauvet–Piger resmi (FMP:RECESSION_PROB) dan gerbang transparan EBP/Pilar F/G3.
 
-**Penerapan Model:** mesin evaluasi PIT memakai half-life ln(2) eksak (I-069) + 6 seri Fed communications tone. Kode audit HMM disimpan read-only di mesin evaluasi PIT sebagai bukti empiris negatif dan TIDAK diaktifkan di produksi.
+**Penerapan Model:** model Sentimen Berita AI memakai half-life ln(2) eksak (I-069) + 6 seri Fed communications tone. Evaluasi HMM RQ-05 diarsipkan murni sebagai bukti empiris negatif dan TIDAK diterapkan ke produksi.
 
 **Batasan Diketahui:** NLP bergantung pada ketersediaan sumber data LLM (degradable, dicatat di riwayat pembaruan sumber sejak I-066). Pada HMM, transisi state yang persisten (59–92 hari) membuatnya terlambat masuk krisis cepat (COVID-19 18–19 Mar 2020) dan mem-veto fase pemulihan; selain itu PHILLY:ADS di DB baru memiliki 16 observasi (2026-08+).
 
@@ -185,3 +185,5 @@ NLP Decay = Σ (sign(stance) · magnitude · confidence · exp(−ln(2) · Δt /
 - Tetlock (2007), 'Giving Content to Investor Sentiment', Journal of Finance 62(3)
 - Hamilton (1989), Econometrica 57(2) · Kim & Nelson (1999) · Chauvet & Piger (2008, JMCB)
 - laporan studi PIT
+
+[Pantau Model Live di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=macro_compass)

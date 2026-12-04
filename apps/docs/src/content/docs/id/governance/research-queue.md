@@ -17,7 +17,7 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-05) yang melacak hipote
 
 **Hipotesis:** Mengukur stabilitas out-of-sample driver Fase 1 (cvol_skew, cme_options_pcr, equity_breadth, finra_short, pboc_gold_flow) dan mengaudit inversi tanda GBPUSD overlap (IC −0,779) serta DXY long-history (−0,19).
 
-**Hasil Empiris:** SUB-STUDI RQ-01a SELESAI (IMPROVED, 1990–2026 PIT): Audit long-history modul evaluasi PIT menemukan DXY negatif akibat dominasi real_yield (−0,181) sementara GBPUSD tertahan level rate_diff_gbp (−0,154). Penerapan D7_ICE_CARRY_2S10S pada DXY (−real_yield + dxy_yield_diff_2y_basket w=24 + yc_2s10s_flatten_usd w=14) mengangkat 20d Sharpe −0,191 → +0,364 (5d +0,578, IC +0,083, hac_p=0,0053, MaxDD 28,5%→21,3%). Penerapan G6 pada GBPUSD (−rate_diff_gbp + copper_gold_ratio w=14) mengangkat 20d Sharpe +0,264 → +0,397 (D1 +0,393, hac_p=0,0135, MaxDD 16,4%→10,8%, pre +0,496 / post +0,280). Evaluasi driver Fase 1 tetap menunggu overlap ≥ 6–12 bulan (~2027).
+**Hasil Empiris:** SUB-STUDI RQ-01a SELESAI (IMPROVED, 1990–2026 PIT): Audit long-history audit PIT FX RQ-01a menemukan DXY negatif akibat dominasi real_yield (−0,181) sementara GBPUSD tertahan level rate_diff_gbp (−0,154). Penerapan D7_ICE_CARRY_2S10S pada DXY (−real_yield + dxy_yield_diff_2y_basket w=24 + yc_2s10s_flatten_usd w=14) mengangkat 20d Sharpe −0,191 → +0,364 (5d +0,578, IC +0,083, hac_p=0,0053, MaxDD 28,5%→21,3%). Penerapan G6 pada GBPUSD (−rate_diff_gbp + copper_gold_ratio w=14) mengangkat 20d Sharpe +0,264 → +0,397 (D1 +0,393, hac_p=0,0135, MaxDD 16,4%→10,8%, pre +0,496 / post +0,280). Evaluasi driver Fase 1 tetap menunggu overlap ≥ 6–12 bulan (~2027).
 
 **Pemicu Evaluasi:** Minimal 6–12 bulan observasi overlap Fase 1+2 terkumpul (~Maret–September 2027, n_obs 20d ≥ 120).
 
@@ -61,7 +61,7 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-05) yang melacak hipote
 
 **Hasil Empiris:** PASSED (1990–2026 PIT, n=9.258 hari): Audit data menemukan DIA/XLI/XLF 0 baris & breadth/FINRA DIA baru berumur 1,5–2,5 bulan, sehingga pengujian difokuskan pada seri makro/siklikal PIT penuh. Baseline I-075 mendapat 20d D0 Sharpe +0,2513 (hac_p=0,1346, FAIL), sementara V3_CYCLICAL_PLUS_PARITY (paritas real_yield 20 + move_vol 12 + cboe_skew 8 + siklikal fed_fcig 14 + copper_gold_ratio 12 + yield_curve_2s10s_impulse Δ20d ±15 bp w=12) lulus 7/7 gerbang RQ-04: 20d D0 Sharpe +0,6230, D1 +0,6203, 5d +0,5816, IC +0,0450, hac_p=0,0000, nonoverlap_p=0,0006, MaxDD 31,6%, Long/Short/Neutral 46,3%/15,0%/38,7%, Pre-2015 +0,7022 & Post-2015 +0,3980. Resmi diterapkan ke model Matriks IMPACT & kerangka backtest PIT (tanpa memakai NFCI/10y3m yang gagal gerbang IC & anti-bias).
 
-**Pemicu Evaluasi:** Tervalidasi penuh di modul evaluasi PIT (1990–2026) & live di matriks IMPACT; evaluasi ulang XLI/XLF/breadth bila histori >= 6 bulan.
+**Pemicu Evaluasi:** Tervalidasi penuh di audit PIT YM1 RQ-04 (1990–2026) & live di matriks IMPACT; evaluasi ulang XLI/XLF/breadth bila histori >= 6 bulan.
 
 **Kriteria Kelulusan:** Memulihkan YM1 20d PIT Sharpe > +0,45 dengan hac_p < 0,05 dan IC positif tanpa mengembalikan bias always-long.
 

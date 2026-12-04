@@ -1,12 +1,12 @@
 ---
 title: "Block D: Economic Growth"
-description: "Zero-to-one macro education guide (04-block-d-growth) explaining indicator structure and ΦARK WATCH models."
+description: "Block D foundations guide covering real economic activity, CFNAI-MA3, Sahm Rule, jobless claims, and growth cycles."
 sidebar:
   order: 5
 ---
 
 :::note[Curriculum Note]
-This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
 :::
 
 > Educational guide for ΦARK WATCH: written for non-finance readers: every term is explained from scratch with everyday analogies, without talking down.
@@ -238,7 +238,6 @@ Traps that trip people up most often:
 |---|---|---|---|---|
 | **`XAUUSD`** | indirect: growth → rate expectations → real yield (Block B) + safe-haven | slight headwind (cuts pushed out, RY ↑) | tailwind (cuts closer, RY ↓ + haven) | swing: read D+B *combined*; gold often rallies on growth STEADY + inflation COOLING (Aug-2026 example) |
 | **`XAGUSD`** | split personality: monetary (follows gold) + industrial (follows copper) | industrial demand supportive, but rate headwind caps | squeezed on both sides in a deep recession | read alongside Block D-China and Block B |
-| **`XPTUSD`** | most industrial of precious metals (catalysts, autos) | strengthens earlier than gold in upcycles | drops harder in manufacturing recessions | US/Europe IP + mfg PMI relevant |
 | **`HG1` / `XCUUSD`** | most growth-sensitive: China (Caixin/NBS, `USDCNY`) + global IP | clear tailwind when China expands | hurt when China contracts | (Aug-2026 example: Caixin 49.8 → "neutral") |
 | **`BTC` / `ETH`** | risk appetite + (via D→A) liquidity expectations | risk-on supportive | brief risk-off, then cut-expectation supportive | never read growth alone: always pair with Blocks E/F |
 | **`US100`/`500`/`30`** | most direct: earnings = function of growth | tailwind, especially disinflationary-growth quadrant | pressure; `US100` most rate-sensitive so hit hardest when "too hot" | quadrant return-mapping calibrated in backtests |
@@ -284,4 +283,4 @@ Traps that trip people up most often:
 
 ---
 
-*End of Block D guide. Any number chain in the brief can be traced with `ΦARK WATCH explore block D`, `ΦARK WATCH explore series FRED:ICSA`, or `ΦARK WATCH explore signal REGIME_SCORE --trace`.*
+*End of Block D guide. Any number chain in the brief can be traced with the ΦARK WATCH L1→L4 provenance inspector, the ΦARK WATCH L1→L4 provenance inspector, or the ΦARK WATCH L1→L4 provenance inspector.*

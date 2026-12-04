@@ -13,6 +13,7 @@ import {
 } from "recharts"
 import {
   ArrowCounterClockwise,
+  ArrowSquareOut,
   ChartLineUp,
   ClockCounterClockwise,
   MagnifyingGlass,
@@ -107,7 +108,7 @@ export function QuantAnaloguesWorkspace() {
 
   const signalBatchQuery = useQuery({
     queryKey: ["watch", "quant", "signal-batch", selectedSignal],
-    queryFn: () => watchApi.seriesBatch(batchIds, "5Y"),
+    queryFn: ({ signal }) => watchApi.seriesBatch(batchIds, "5Y", { signal }),
     staleTime: 180_000
   })
 
@@ -124,14 +125,17 @@ export function QuantAnaloguesWorkspace() {
       analogueAsset,
       activeVector.map((v) => v.toFixed(2)).join(",")
     ],
-    queryFn: () =>
-      watchApi.quantAnalogues({
-        vector: activeVector,
-        topK,
-        minGapDays,
-        metric,
-        asset: analogueAsset
-      }),
+    queryFn: ({ signal }) =>
+      watchApi.quantAnalogues(
+        {
+          vector: activeVector,
+          topK,
+          minGapDays,
+          metric,
+          asset: analogueAsset
+        },
+        signal
+      ),
     staleTime: 60_000
   })
 
@@ -255,12 +259,23 @@ export function QuantAnaloguesWorkspace() {
               : "Overlay historical regime & impact signals against asset prices, track rolling macro driver attribution, and query the 1973–2026 point-in-time analogue archive."}
           </p>
         </div>
-        {workbenchQuery.data?.pitArchiveAsOfUtc && (
-          <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
-            {isId ? "Pembaruan" : "Updated"}{" "}
-            {formatTimestamp(workbenchQuery.data.pitArchiveAsOfUtc, timezone)}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {workbenchQuery.data?.pitArchiveAsOfUtc && (
+            <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+              {isId ? "Pembaruan" : "Updated"}{" "}
+              {formatTimestamp(workbenchQuery.data.pitArchiveAsOfUtc, timezone)}
+            </span>
+          )}
+          <a
+            href={buildWikiUrl("/quant/analogues-pit/", locale)}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1 text-[11px] font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+          >
+            <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
+            <ArrowSquareOut size={12} aria-hidden="true" />
+          </a>
+        </div>
       </div>
 
       <Card>

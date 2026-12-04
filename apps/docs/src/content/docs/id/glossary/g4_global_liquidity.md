@@ -16,7 +16,7 @@ Agregat total neraca bank sentral utama dunia (The Fed, European Central Bank, d
 ## Formula & Spesifikasi
 
 $$
-Global\_Liq_USD(\$1) = WALCL/1000 + (ECBASSETSW \times  DEXUSEU)/1000 + (JPNASSETS \times  100 / DEXJPUS)/1000
+Global\_Liq_USD(\$B) = WALCL/1000 + (ECBASSETSW \times  DEXUSEU)/1000 + (JPNASSETS \times  100 / DEXJPUS)/1000
 $$
 
 ## Landasan Analitik
@@ -39,4 +39,4 @@ Impuls 13-mingguan > +$150B menjadi bahan bakar kuat bagi BTCUSD, ETHUSD, XAUUSD
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=liq_global)

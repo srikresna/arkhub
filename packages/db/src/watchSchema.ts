@@ -9,15 +9,16 @@ import {
   primaryKey,
   index
 } from "drizzle-orm/pg-core"
-import type {
-  WatchAlertChannel,
-  WatchAlertDirection,
-  WatchAlertRuleType,
-  WatchAlertSeverity,
-  WatchDomainName,
-  WatchSyncStatus,
-  WatchTimezone,
-  WatchUiMode
+import {
+  DEFAULT_WATCHLIST,
+  type WatchAlertChannel,
+  type WatchAlertDirection,
+  type WatchAlertRuleType,
+  type WatchAlertSeverity,
+  type WatchDomainName,
+  type WatchSyncStatus,
+  type WatchTimezone,
+  type WatchUiMode
 } from "@phark/shared"
 import { users } from "./schema"
 
@@ -86,7 +87,8 @@ export const watchDomainRaw = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.domain, table.entityKey, table.recordTs, table.subKey] }),
-    index("watch_domain_raw_lookup_idx").on(table.domain, table.entityKey, table.recordTs)
+    index("watch_domain_raw_lookup_idx").on(table.domain, table.entityKey, table.recordTs),
+    index("watch_domain_raw_domain_ts_idx").on(table.domain, table.recordTs)
   ]
 )
 
@@ -105,7 +107,10 @@ export const watchNewsIntel = pgTable(
     dimensionsJson: jsonb("dimensions_json").$type<Record<string, unknown>>(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
   },
-  (table) => [index("watch_news_intel_pub_idx").on(table.publishedAt)]
+  (table) => [
+    index("watch_news_intel_pub_idx").on(table.publishedAt),
+    index("watch_news_intel_assets_gin_idx").using("gin", table.assetsJson)
+  ]
 )
 
 export const watchSyncState = pgTable("watch_sync_state", {
@@ -125,7 +130,7 @@ export const watchUserPreferences = pgTable("watch_user_preferences", {
   watchlistJson: jsonb("watchlist_json")
     .$type<string[]>()
     .notNull()
-    .default(["XAUUSD", "XAGUSD", "EURUSD", "BTCUSD", "ETHUSD", "CL1"]),
+    .default([...DEFAULT_WATCHLIST]),
   cfdOffsetsJson: jsonb("cfd_offsets_json").$type<Record<string, number>>().notNull().default({}),
   uiMode: text("ui_mode").$type<WatchUiMode>().notNull().default("beginner"),
   timezone: text("timezone").$type<WatchTimezone>().notNull().default("WIB"),
@@ -170,6 +175,23 @@ export const watchAlertHistory = pgTable(
   (table) => [
     index("watch_alert_history_user_created_idx").on(table.userId, table.createdAt),
     index("watch_alert_history_type_created_idx").on(table.eventType, table.createdAt)
+  ]
+)
+
+export const watchAlertReads = pgTable(
+  "watch_alert_reads",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    alertId: text("alert_id")
+      .notNull()
+      .references(() => watchAlertHistory.id, { onDelete: "cascade" }),
+    readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.alertId] }),
+    index("watch_alert_reads_alert_idx").on(table.alertId)
   ]
 )
 

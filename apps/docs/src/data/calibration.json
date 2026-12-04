@@ -1459,7 +1459,7 @@
     },
     {
       "group": "FX",
-      "name": "rate_diff_eur / gbp / jpy (statis)",
+      "name": "rate_diff_eur / gbp / jpy (static)",
       "kind": "impact_driver",
       "n": 9700,
       "ic": 0.01,

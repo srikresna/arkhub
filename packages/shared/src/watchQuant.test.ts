@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test"
-import type { SeriesMap, SeriesPoint } from "./watchCalcEngine"
 import {
+  buildNetLiquiditySeries,
+  type SeriesMap,
+  type SeriesPoint
+} from "./watchCalcEngine"
+import {
+  classifyGoldSafeHavenParadox,
   computeCrossAssetQuant,
   computeLeadLagCrossCorrelation,
   computePortfolioStress,
@@ -230,6 +235,16 @@ describe("computeRegimeAnalogues", () => {
     })
     expect(cos.analogues[0]!.cosine).toBeGreaterThan(0.95)
   })
+
+  test("rejects vectors whose length is not 6 or contain non-finite numbers", () => {
+    const archive: PitArchivePoint[] = [
+      { ts: "2020-01-03", z: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6] }
+    ]
+    expect(() => computeRegimeAnalogues(archive, [1, 2, 3])).toThrow()
+    expect(() => computeRegimeAnalogues(archive, new Array(50).fill(0))).toThrow()
+    expect(() => computeRegimeAnalogues(archive, [0, 0, Number.NaN, 0, 0, 0])).toThrow()
+    expect(() => computeRegimeAnalogues(archive, [0, 0, Infinity, 0, 0, 0])).toThrow()
+  })
 })
 
 describe("computeCrossAssetQuant", () => {
@@ -253,8 +268,45 @@ describe("computeCrossAssetQuant", () => {
     expect(res.stockBondBeta.regime).toBe("INFLATION_SUPPLY")
 
     expect(res.goldSafeHavenParadox.corrXauEs1_60d).not.toBeNull()
-    expect(res.goldSafeHavenParadox.paradoxActive).toBe(true)
-    expect(res.goldSafeHavenParadox.severity).toBe("PARADOX")
+    expect(res.goldSafeHavenParadox.corrXauEs1_60d!).toBeGreaterThanOrEqual(0.3)
+    expect(res.goldSafeHavenParadox.status).toBe("CO_MOVING")
+    expect(res.goldSafeHavenParadox.paradoxActive).toBe(false)
+    expect(res.goldSafeHavenParadox.severity).toBe("WATCH")
+
+    const explosive = classifyGoldSafeHavenParadox({
+      corr: 0.26,
+      bsadfExplosive: true
+    })
+    expect(explosive.status).toBe("EXPLOSIVE_PARADOX")
+    expect(explosive.paradoxActive).toBe(true)
+    expect(explosive.severity).toBe("PARADOX")
+
+    const diverging = classifyGoldSafeHavenParadox({
+      corr: 0.27,
+      bsadfExplosive: false,
+      etfVsCotDiverging: true
+    })
+    expect(diverging.status).toBe("EXPLOSIVE_PARADOX")
+    expect(diverging.paradoxActive).toBe(true)
+    expect(diverging.severity).toBe("PARADOX")
+
+    const coMoving = classifyGoldSafeHavenParadox({
+      corr: 0.35,
+      bsadfExplosive: false,
+      etfVsCotDiverging: false
+    })
+    expect(coMoving.status).toBe("CO_MOVING")
+    expect(coMoving.paradoxActive).toBe(false)
+    expect(coMoving.severity).toBe("WATCH")
+
+    const normal = classifyGoldSafeHavenParadox({
+      corr: 0.15,
+      bsadfExplosive: true,
+      etfVsCotDiverging: true
+    })
+    expect(normal.status).toBe("NORMAL")
+    expect(normal.paradoxActive).toBe(false)
+    expect(normal.severity).toBe("NORMAL")
 
     expect(res.systemicRisk.absorptionRatio.current).not.toBeNull()
     expect(res.systemicRisk.absorptionRatio.current!).toBeGreaterThan(0)
@@ -359,6 +411,85 @@ describe("evaluateFormulaDsl", () => {
     expect(() => evaluateFormulaDsl("unknownfn(PRICE:XAUUSD, 10)", seriesMap)).toThrow()
     expect(() => evaluateFormulaDsl("zscore(PRICE:XAUUSD, 1)", seriesMap)).toThrow()
     expect(() => evaluateFormulaDsl("PRICE:MISSING_SERIES + 1", seriesMap)).toThrow()
+    expect(() => evaluateFormulaDsl("zscore(PRICE:XAUUSD, 505)", seriesMap)).toThrow()
+
+    const tooManyNodes = Array.from({ length: 25 }, () => "PRICE:XAUUSD").join(" + ")
+    expect(() => evaluateFormulaDsl(tooManyNodes, seriesMap)).toThrow()
+    expect(() => extractFormulaSeriesIds(tooManyNodes)).toThrow()
+
+    const tooManyWindowCalls =
+      "ma(PRICE:XAUUSD, 5) + ma(PRICE:XAUUSD, 10) + ma(PRICE:XAUUSD, 15) + ma(PRICE:XAUUSD, 20) + ma(PRICE:XAUUSD, 25) + ma(PRICE:XAUUSD, 30) + ma(PRICE:XAUUSD, 35)"
+    expect(() => evaluateFormulaDsl(tooManyWindowCalls, seriesMap)).toThrow()
+  })
+
+  test("O(N) rolling zscore and corr match naive exact calculations even on large-offset series", () => {
+    const n = 600
+    const largeX = makeDailySeries(n, (i) => 7_000_000 + i * 120 + Math.sin(i * 0.19) * 800, "2022-01-01")
+    const largeY = makeDailySeries(n, (i) => 3_500_000 + i * 45 + Math.cos(i * 0.13) * 500 + Math.sin(i * 0.19) * 300, "2022-01-01")
+    const localMap: SeriesMap = {
+      "FRED:WALCL": largeX,
+      "PRICE:ES1": largeY
+    }
+    const w = 60
+    const zRes = evaluateFormulaDsl(`zscore(FRED:WALCL, ${w})`, localMap)
+    expect(zRes.points.length).toBe(n - w + 1)
+
+    for (const idx of [0, 50, 255, 256, 400, zRes.points.length - 1]) {
+      const end = idx + w - 1
+      const win = largeX.slice(end - w + 1, end + 1).map((p) => p[1])
+      const m = win.reduce((a, b) => a + b, 0) / w
+      const v = win.reduce((a, b) => a + (b - m) * (b - m), 0) / (w - 1)
+      const expectedZ = (win[w - 1]! - m) / Math.sqrt(v)
+      expect(Math.abs(zRes.points[idx]![1] - expectedZ)).toBeLessThan(1e-5)
+    }
+
+    const cRes = evaluateFormulaDsl(`corr(FRED:WALCL, PRICE:ES1, ${w})`, localMap)
+    expect(cRes.points.length).toBe(n - w + 1)
+
+    for (const idx of [0, 50, 255, 256, 400, cRes.points.length - 1]) {
+      const end = idx + w - 1
+      const wx = largeX.slice(end - w + 1, end + 1).map((p) => p[1])
+      const wy = largeY.slice(end - w + 1, end + 1).map((p) => p[1])
+      const mx = wx.reduce((a, b) => a + b, 0) / w
+      const my = wy.reduce((a, b) => a + b, 0) / w
+      let num = 0
+      let vx = 0
+      let vy = 0
+      for (let k = 0; k < w; k += 1) {
+        const dx = wx[k]! - mx
+        const dy = wy[k]! - my
+        num += dx * dy
+        vx += dx * dx
+        vy += dy * dy
+      }
+      const expectedR = num / Math.sqrt(vx * vy)
+      expect(Math.abs(cRes.points[idx]![1] - expectedR)).toBeLessThan(1e-5)
+    }
+  })
+})
+
+describe("canonical buildNetLiquiditySeries", () => {
+  test("does not emit points before both WALCL and TGA are observed", () => {
+    const netLiq = buildNetLiquiditySeries({
+      "FRED:WALCL": [
+        ["2024-01-03", 7_700_000],
+        ["2024-01-10", 7_680_000],
+        ["2024-01-17", 7_660_000]
+      ],
+      "FISCAL:TGA_DAILY": [
+        ["2024-01-10", 750_000],
+        ["2024-01-17", 760_000]
+      ],
+      "FRED:RRPONTSYD": [
+        ["2024-01-10", 600],
+        ["2024-01-17", 580]
+      ]
+    })
+
+    expect(netLiq).toEqual([
+      ["2024-01-10", 6_330_000],
+      ["2024-01-17", 6_320_000]
+    ])
   })
 })
 
@@ -377,14 +508,27 @@ describe("computeLeadLagCrossCorrelation", () => {
     return out
   }
 
-  function buildPriceFromReturns(returnsPct: readonly number[], startPrice = 100): SeriesPoint[] {
-    const startMs = Date.parse("2022-01-03T00:00:00Z")
+  function buildPriceFromReturns(
+    returnsPct: readonly number[],
+    startPrice = 100,
+    options: { readonly startIso?: string; readonly weekdaysOnly?: boolean; readonly stepDays?: number } = {}
+  ): SeriesPoint[] {
+    const startMs = Date.parse(`${options.startIso ?? "2022-01-03"}T00:00:00Z`)
+    const weekdaysOnly = options.weekdaysOnly ?? true
+    const stepDays = options.stepDays ?? 1
     const out: SeriesPoint[] = []
     let px = startPrice
+    let cursorMs = startMs
     for (let i = 0; i < returnsPct.length; i += 1) {
+      while (weekdaysOnly) {
+        const wd = new Date(cursorMs).getUTCDay()
+        if (wd !== 0 && wd !== 6) break
+        cursorMs += 86_400_000
+      }
       if (i > 0) px = px * (1 + returnsPct[i]! / 100)
-      const day = new Date(startMs + i * 86_400_000).toISOString().slice(0, 10)
+      const day = new Date(cursorMs).toISOString().slice(0, 10)
       out.push([day, px] as const)
+      cursorMs += stepDays * 86_400_000
     }
     return out
   }
@@ -406,11 +550,19 @@ describe("computeLeadLagCrossCorrelation", () => {
 
     expect(res.modeA).toBe("pct")
     expect(res.modeB).toBe("pct")
+    expect(res.stepUnit).toBe("trading_days")
     expect(res.lags.length).toBe(41)
     expect(res.bestLag.k).toBe(5)
     expect(res.bestLag.leader).toBe("A")
+    expect(res.bestLag.significant).toBe(true)
     expect(res.bestLag.corr).not.toBeNull()
     expect(res.bestLag.corr!).toBeGreaterThan(0.9)
+    expect(res.bestLag.se).not.toBeNull()
+    expect(res.bestLag.crit95).not.toBeNull()
+    expect(res.bestLag.critBonf95).not.toBeNull()
+    expect(res.bestLag.critBonf95!).toBeGreaterThan(res.bestLag.crit95!)
+    expect(res.bestLag.pValue!).toBeLessThan(0.001)
+    expect(res.bestLag.bonfPValue!).toBeLessThan(0.01)
     expect(res.bestLag.n).toBeGreaterThanOrEqual(30)
     expect(res.rolling60.length).toBeGreaterThan(250)
     expect(res.rolling252.length).toBeGreaterThan(80)
@@ -423,18 +575,15 @@ describe("computeLeadLagCrossCorrelation", () => {
     const rB = baseShocks.map((z) => z * 0.12)
     const rA = baseShocks.map((_, i) => (i >= 4 ? -rB[i - 4]! * 6.5 : 0) + eps[i]! * 0.1)
 
-    const startMs = Date.parse("2022-06-01T00:00:00Z")
-    const seriesA = buildPriceFromReturns(rA, 2300)
+    const seriesA = buildPriceFromReturns(rA, 2300, { startIso: "2022-06-01", weekdaysOnly: true })
     const seriesB: SeriesPoint[] = []
     let yld = 2.0
     for (let i = 0; i < n; i += 1) {
       if (i > 0) yld += rB[i]!
-      const day = new Date(startMs + i * 86_400_000).toISOString().slice(0, 10)
-      seriesB.push([day, yld] as const)
+      seriesB.push([seriesA[i]![0], yld] as const)
     }
-    const alignedA: SeriesPoint[] = seriesA.map(([, val], idx) => [seriesB[idx]![0], val] as const)
 
-    const res = computeLeadLagCrossCorrelation(alignedA, seriesB, {
+    const res = computeLeadLagCrossCorrelation(seriesA, seriesB, {
       maxLag: 20,
       seriesIdA: "PRICE:XAUUSD",
       seriesIdB: "FRED:DFII10"
@@ -442,12 +591,80 @@ describe("computeLeadLagCrossCorrelation", () => {
 
     expect(res.modeA).toBe("pct")
     expect(res.modeB).toBe("diff")
+    expect(res.stepUnit).toBe("trading_days")
     expect(res.bestLag.k).toBe(-4)
     expect(res.bestLag.leader).toBe("B")
+    expect(res.bestLag.significant).toBe(true)
     expect(res.bestLag.corr).not.toBeNull()
     expect(res.bestLag.corr!).toBeLessThan(-0.9)
     expect(res.bestLag.n).toBeGreaterThanOrEqual(30)
-    expect(detectSeriesChangeMode([[ "2024-01-01", -0.5 ]], undefined)).toBe("diff")
-    expect(detectSeriesChangeMode([[ "2024-01-01", 100 ]], "PRICE:DXY")).toBe("pct")
+  })
+
+  test("returns leader NONE for pure noise and applies weekend filtering, stepUnit, and pct change modes", () => {
+    const n = 220
+    const noiseA = pseudoRandomShocks(n, 111)
+    const noiseB = pseudoRandomShocks(n, 99999)
+    const sA = buildPriceFromReturns(noiseA, 100, { weekdaysOnly: true })
+    const sB = buildPriceFromReturns(noiseB, 100, { weekdaysOnly: true })
+    const noiseRes = computeLeadLagCrossCorrelation(sA, sB, {
+      maxLag: 20,
+      seriesIdA: "PRICE:XAUUSD",
+      seriesIdB: "PRICE:ES1"
+    })
+    expect(noiseRes.bestLag.significant).toBe(false)
+    expect(noiseRes.bestLag.leader).toBe("NONE")
+
+    const cryptoA = buildPriceFromReturns(noiseA, 50000, { weekdaysOnly: false })
+    const cryptoB = buildPriceFromReturns(noiseB, 3000, { weekdaysOnly: false })
+    const cryptoPair = computeLeadLagCrossCorrelation(cryptoA, cryptoB, {
+      maxLag: 10,
+      seriesIdA: "PRICE:BTCUSD",
+      seriesIdB: "PRICE:ETHUSD"
+    })
+    expect(cryptoPair.stepUnit).toBe("calendar_days")
+    expect(cryptoPair.alignedObs).toBe(n - 1)
+
+    const mixedPair = computeLeadLagCrossCorrelation(cryptoA, cryptoB, {
+      maxLag: 10,
+      seriesIdA: "PRICE:BTCUSD",
+      seriesIdB: "PRICE:XAUUSD"
+    })
+    expect(mixedPair.stepUnit).toBe("trading_days")
+    expect(mixedPair.alignedObs).toBeLessThan(n - 1)
+
+    const weeklyA = buildPriceFromReturns(noiseA.slice(0, 120), 7_000_000, {
+      weekdaysOnly: false,
+      stepDays: 7
+    })
+    const weeklyB = buildPriceFromReturns(noiseB.slice(0, 120), 2000, {
+      weekdaysOnly: false,
+      stepDays: 7
+    })
+    const weeklyRes = computeLeadLagCrossCorrelation(weeklyA, weeklyB, {
+      maxLag: 8,
+      seriesIdA: "FRED:WALCL",
+      seriesIdB: "PRICE:XAUUSD"
+    })
+    expect(weeklyRes.stepUnit).toBe("weeks")
+
+    const pctSeries = [
+      "FRED:CPIAUCSL",
+      "FRED:PAYEMS",
+      "FRED:WRESBAL",
+      "FRED:ECBASSETSW",
+      "FRED:WALCL",
+      "FRED:M2SL",
+      "FRED:DEXUSEU",
+      "FRED:DEXJPUS",
+      "FRED:DTWEXBGS",
+      "GLOBAL:G3_USD_LIQ",
+      "NET_LIQ"
+    ]
+    for (const sid of pctSeries) {
+      expect(detectSeriesChangeMode([["2024-01-01", 100]], sid)).toBe("pct")
+    }
+    expect(detectSeriesChangeMode([["2024-01-01", 2.0]], "FRED:DFII10")).toBe("diff")
+    expect(detectSeriesChangeMode([["2024-01-01", -0.5]], undefined)).toBe("diff")
+    expect(detectSeriesChangeMode([["2024-01-01", 100]], "PRICE:DXY")).toBe("pct")
   })
 })

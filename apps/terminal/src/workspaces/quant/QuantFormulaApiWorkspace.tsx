@@ -13,6 +13,7 @@ import {
   YAxis
 } from "recharts"
 import {
+  ArrowSquareOut,
   Check,
   Code,
   Copy,
@@ -29,6 +30,7 @@ import { QUANT_CORE_ASSETS } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi, type QuantV1PitResponse } from "@/lib/api"
 import { formatNumber, formatSigned, formatTimestamp } from "@/lib/format"
+import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { RichMetricChart } from "@/components/RichMetricChart"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
@@ -156,6 +158,10 @@ export function QuantFormulaApiWorkspace() {
   const [tokenName, setTokenName] = useState("")
   const [newlyCreatedToken, setNewlyCreatedToken] = useState<string | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [copyFeedback, setCopyFeedback] = useState<{
+    readonly ok: boolean
+    readonly message: string
+  } | null>(null)
 
   const [exportIdsRaw, setExportIdsRaw] = useState(
     "FRED:DFII10,FRED:DGS2,FRED:DGS10,PRICE:XAUUSD,PRICE:ES1,SIGNAL:REGIME_SCORE"
@@ -179,12 +185,15 @@ export function QuantFormulaApiWorkspace() {
 
   const formulaQuery = useQuery({
     queryKey: ["watch", "quant", "formula", exprApplied, targetSymbolApplied, corrWindow],
-    queryFn: () =>
-      watchApi.quantFormula({
-        expression: exprApplied,
-        targetSymbol: targetSymbolApplied === "NONE" ? null : targetSymbolApplied,
-        corrWindow
-      }),
+    queryFn: ({ signal }) =>
+      watchApi.quantFormula(
+        {
+          expression: exprApplied,
+          targetSymbol: targetSymbolApplied === "NONE" ? null : targetSymbolApplied,
+          corrWindow
+        },
+        signal
+      ),
     enabled: Boolean(exprApplied.trim()),
     retry: false,
     staleTime: 60_000
@@ -192,7 +201,7 @@ export function QuantFormulaApiWorkspace() {
 
   const revisionsQuery = useQuery({
     queryKey: ["watch", "quant", "revisions", selectedRevisionSeries],
-    queryFn: () => watchApi.quantRevisions(selectedRevisionSeries),
+    queryFn: ({ signal }) => watchApi.quantRevisions(selectedRevisionSeries, signal),
     enabled: activeTab === "revisions" && Boolean(selectedRevisionSeries),
     staleTime: 120_000
   })
@@ -240,8 +249,20 @@ export function QuantFormulaApiWorkspace() {
     try {
       await navigator.clipboard.writeText(text)
       setCopiedKey(key)
+      setCopyFeedback({
+        ok: true,
+        message: isId ? "Tersalin ke clipboard." : "Copied to clipboard."
+      })
       window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2000)
+      window.setTimeout(() => setCopyFeedback(null), 2600)
     } catch {
+      setCopyFeedback({
+        ok: false,
+        message: isId
+          ? "Gagal menyalin otomatis. Salin teks secara manual dari kolom di bawah."
+          : "Clipboard permission blocked. Please copy the text manually."
+      })
+      window.setTimeout(() => setCopyFeedback(null), 3600)
     }
   }
 
@@ -375,7 +396,31 @@ print("PIT as_of:", pit["asOf"], list(pit["series"].keys()))`
               : "Build custom macro ratios and spreads, audit first-print vs realtime data revisions, and pull full point-in-time datasets via Parquet or Quant API."}
           </p>
         </div>
+        <a
+          href={buildWikiUrl("/quant/formula-api-alerts/", locale)}
+          target="_blank"
+          rel="noreferrer"
+          className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1 text-[11px] font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+        >
+          <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
+          <ArrowSquareOut size={12} aria-hidden="true" />
+        </a>
       </div>
+
+      {copyFeedback && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={cn(
+            "fixed right-4 bottom-4 z-50 rounded-[6px] border px-3 py-2 text-xs shadow-md",
+            copyFeedback.ok
+              ? "border-[var(--semantic-profit)]/45 bg-card text-[var(--semantic-profit)]"
+              : "border-[var(--semantic-warn)]/45 bg-card text-[var(--semantic-warn)]"
+          )}
+        >
+          {copyFeedback.message}
+        </div>
+      )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="w-full flex-wrap justify-start">

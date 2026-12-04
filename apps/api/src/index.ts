@@ -31,6 +31,10 @@ const mediaLimiter = new SlidingWindowRateLimiter(
   bootConfig.mediaRateLimitMax,
   bootConfig.rateLimitWindowMs
 )
+const watchComputeLimiter = new SlidingWindowRateLimiter(30, bootConfig.rateLimitWindowMs)
+const watchQuantLimiter = new SlidingWindowRateLimiter(60, bootConfig.rateLimitWindowMs)
+const watchAlertsLimiter = new SlidingWindowRateLimiter(40, bootConfig.rateLimitWindowMs)
+const quantV1Limiter = new SlidingWindowRateLimiter(60, bootConfig.rateLimitWindowMs)
 
 export const app = new Elysia()
   .use(
@@ -68,6 +72,38 @@ export const app = new Elysia()
         return { error: "Too many media upload requests", code: "RateLimited" }
       }
     }
+    if (path === "/api/watch/compute") {
+      const check = watchComputeLimiter.check(extractClientKey(request))
+      if (!check.allowed) {
+        set.status = 429
+        set.headers["retry-after"] = String(check.retryAfterSeconds)
+        return { error: "Too many compute requests", code: "RateLimited" }
+      }
+    }
+    if (path.startsWith("/api/watch/quant/")) {
+      const check = watchQuantLimiter.check(extractClientKey(request))
+      if (!check.allowed) {
+        set.status = 429
+        set.headers["retry-after"] = String(check.retryAfterSeconds)
+        return { error: "Too many quant requests", code: "RateLimited" }
+      }
+    }
+    if (path.startsWith("/api/watch/alerts/")) {
+      const check = watchAlertsLimiter.check(extractClientKey(request))
+      if (!check.allowed) {
+        set.status = 429
+        set.headers["retry-after"] = String(check.retryAfterSeconds)
+        return { error: "Too many alert requests", code: "RateLimited" }
+      }
+    }
+    if (path.startsWith("/api/quant/v1/")) {
+      const check = quantV1Limiter.check(extractClientKey(request))
+      if (!check.allowed) {
+        set.status = 429
+        set.headers["retry-after"] = String(check.retryAfterSeconds)
+        return { error: "Too many quant API v1 requests", code: "RateLimited" }
+      }
+    }
   })
   .get("/api/health", () => ({
     status: "ok",
@@ -102,11 +138,10 @@ if (import.meta.main) {
     Effect.logInfo(`ΦARK Elysia API running on http://localhost:${bootConfig.apiPort}`)
   )
 
-  let countdownRunning = false
+  let countdownPromise: Promise<void> | null = null
   const runCountdownTick = () => {
-    if (countdownRunning) return
-    countdownRunning = true
-    void appRuntime
+    if (countdownPromise) return
+    const task = appRuntime
       .runPromise(
         evaluateUpcomingEventCountdownAlerts().pipe(
           Effect.catchAll((err) =>
@@ -114,10 +149,14 @@ if (import.meta.main) {
           )
         )
       )
+      .then(() => undefined)
       .catch(() => undefined)
       .finally(() => {
-        countdownRunning = false
+        if (countdownPromise === task) {
+          countdownPromise = null
+        }
       })
+    countdownPromise = task
   }
   const countdownTimer = setInterval(runCountdownTick, 5 * 60_000)
 
@@ -129,6 +168,14 @@ if (import.meta.main) {
     await appRuntime
       .runPromise(Effect.logInfo(`Shutting down ΦARK API (${signal})`))
       .catch(() => undefined)
+    if (countdownPromise) {
+      await Promise.race([
+        countdownPromise,
+        new Promise<void>((resolve) => {
+          setTimeout(resolve, 5_000)
+        })
+      ])
+    }
     await app.stop().catch(() => undefined)
     await disposeRuntime().catch(() => undefined)
     process.exit(0)

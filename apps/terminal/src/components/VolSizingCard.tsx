@@ -85,7 +85,9 @@ export function VolSizingCard({ asset, pricePoints }: VolSizingCardProps) {
         <div className="flex items-center gap-1.5">
           <Badge variant={cryptoVeto ? "loss" : effectiveMult < 0.7 ? "warn" : "phi"}>
             {cryptoVeto
-              ? "0.00× (RQ-03 VETO)"
+              ? isId
+                ? "0.00× (Proteksi Risiko Kripto)"
+                : "0.00× (Crypto Risk Guardrail)"
               : `${effectiveMult.toFixed(2)}× vs ${metrics.targetVolPct}% Target Vol`}
           </Badge>
         </div>
@@ -151,8 +153,8 @@ export function VolSizingCard({ asset, pricePoints }: VolSizingCardProps) {
           <ShieldWarning size={14} className="shrink-0" />
           <span>
             {isId
-              ? "RQ-03 Crypto Veto mengesampingkan pengali volatilitas — alokasi long efektif ditahan di 0.00×."
-              : "RQ-03 Crypto Veto overrides vol-scaling — effective long allocation is held at 0.00×."}
+              ? "Proteksi Risiko Kripto mengesampingkan pengali volatilitas — alokasi long efektif ditahan di 0.00×."
+              : "Crypto Risk Guardrail overrides vol-scaling — effective long allocation is held at 0.00×."}
           </span>
         </div>
       )}

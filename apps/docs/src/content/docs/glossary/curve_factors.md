@@ -39,4 +39,4 @@ Deeply negative 1Y−3M (≤ −25bp) signals market-priced Fed cuts (gold/durat
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=macro_curve)

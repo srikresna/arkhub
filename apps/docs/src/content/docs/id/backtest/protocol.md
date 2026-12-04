@@ -146,7 +146,6 @@ Untuk seri makro tanpa vintage first-print ALFRED, evaluasi point-in-time menera
 | `CBOE:SKEW` | 0 hari |
 | `CBOE:VIX6M` | 0 hari |
 | `CBOE:VIX9D` | 0 hari |
-| `EODHD:POLICY_BOE` | 0 hari |
 | `FRED:DFII10` | 0 hari |
 | `FRED:DGS10` | 0 hari |
 | `FRED:DGS2` | 0 hari |
@@ -163,3 +162,5 @@ Untuk seri makro tanpa vintage first-print ALFRED, evaluasi point-in-time menera
 | `GLOBAL:YIELD_2Y_JP` | 0 hari |
 | `NYFED:SRF_TOTAL` | 0 hari |
 | `YAHOO:MOVE` | 0 hari |
+
+[Pantau Audit Sinyal Walk-Forward Live di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=quant_events_audit)

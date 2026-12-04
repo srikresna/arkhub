@@ -1,16 +1,16 @@
 ---
 title: "Block C: Inflation (+ Energy Channel)"
-description: "Zero-to-one macro education guide (03-block-c-inflation) explaining indicator structure and ΦARK WATCH models."
+description: "Block C foundations guide covering underlying inflation persistence, Core PCE, MCT, Dallas Trimmed Mean, and inflation regimes."
 sidebar:
   order: 4
 ---
 
 :::note[Curriculum Note]
-This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
 :::
 
 > Educational guide (written for a non-finance audience).
-> Any data chain can be traced directly: `ΦARK WATCH explore block C` → `ΦARK WATCH explore series FRED:CPIAUCSL` → `ΦARK WATCH explore signal INFL_STATE --trace`.
+> Any data chain can be traced directly: the ΦARK WATCH L1→L4 provenance inspector → the ΦARK WATCH L1→L4 provenance inspector → the ΦARK WATCH L1→L4 provenance inspector.
 
 ---
 
@@ -130,7 +130,7 @@ Quick memory trick: **headline = what is felt; core = what is targeted; trimmed 
 
 - **Why OIL is in the inflation block, not a commodities block:** because here oil is used as the **fastest transmission channel into headline CPI**. Energy is the most volatile major component of the CPI basket; WTI moves show up at gas pumps within days, then pass through to freight costs for all goods. With daily (D) frequency, WTI is the only Block C member providing a daily "pulse" between sparse monthly releases.
 - **Analogy:** CPI is the lab result; WTI is the food you just swallowed: it does not immediately change the lab result, but is the fastest clue to the next lab's direction.
-- **Who & when:** daily business-day WTI spot (EIA, via FRED). Secondary: CL futures via CME backdoor (EOD settlement; gray-zone, degradable): note futures vs spot have a small basis (specific contract month + contango/backwardation), so cross-validation tolerance must be loose.
+- **Who & when:** daily business-day WTI spot (EIA, via FRED). Secondary: CL futures via CME public feed (EOD settlement; gray-zone, degradable): note futures vs spot have a small basis (specific contract month + contango/backwardation), so cross-validation tolerance must be loose.
 - **How to read + `OVX` pairing:** Aug-2026 brief example: **"Inflation=COOLING (WTI 83.9 calm, OVX 46 high → watch)"**. WTI at 83.9 is a calm level, BUT `OVX` (oil implied vol, Block F) at 46 = market bracing for a big shock. The combo "calm price + high vol" = risk of headline CPI whipping over the NEXT month. That is why the Aug-2026 brief also printed the anomaly line: **"OVX 46 extreme percentile: watch energy"**.
 - **Logic limit:** WTI up ≠ CPI that month automatically rises: there are pass-through delays and basket weights. WTI is an *early warning*, not a mechanical component. EIA crude stocks are not pulled: for prices, `DCOILWTICO` is sufficient.
 
@@ -200,7 +200,7 @@ T+1 morning:     brief prints release figure; MoM/YoY/3m-ann recomputed
 ~2 weeks later:  PCE + Dallas trimmed follow → state confirmed/corrected
 ```
 
-Notice: the brief is sent at 07:00 WIB, CPI releases at 19:30 WIB (EDT): so **on release day, the actual number CANNOT be in the morning brief**; the morning brief's job is to prepare scenarios (nowcast vs consensus), not report results.
+Notice: the EOD terminal refreshes at 07:00 WIB, CPI releases at 19:30 WIB (EDT): so **on release day, the actual number CANNOT be in the morning EOD refresh**; the morning EOD overview's job is to prepare scenarios (nowcast vs consensus), not report results.
 
 Three-scenario CPI-week playbook (how to prepare before release: education, not signals):
 
@@ -251,7 +251,6 @@ General mechanism first, then per instrument. Key: **inflation moves your instru
 |---|---|---|
 | **`XAUUSD`** | Inflation → Fed expectations → real yield (Block B, #1 driver) | Steady×cooling quadrant = friendly; reacceleration triggering hike expectations = pressure via RY. CPI week = highest monthly vol window: use nowcast for scenarios |
 | **`XAGUSD`** | Higher beta to the same factors as `XAU` + industrial side | CPI surprises that move `XAU` usually move `XAG` more in both directions: CPI-week sizing should be smaller |
-| **`XPTUSD`** | Mix of monetary + industrial metal (autocatalyst) | Sensitive to overall risk-on/off quadrant; Block C gives the quadrant axis, not a direct trigger |
 | **`HG1` / `XCUUSD`** | Copper = growth metal (main drivers China/US PMI, Block D) | Block C relevance via quadrant: disinflationary growth supports demand; stagflation (falling×reaccel) is worst |
 | **`BTC` / `ETH`** | Risk asset + long-term "inflation hedge" narrative | Practically: hot CPI → tighter expectations → risk-off alongside equities; disinflationary growth = friendly environment. Daily drivers dominate in Blocks E/H (net liq, flows, funding) |
 | **`US100` / `US500` / `US30`** | Valuation via rates; `US100` most rate-sensitive | Steady×cooling = sweet spot (multiples expand without recession); reaccel = yield & `DXY` pressure → `US100` hit hardest |
@@ -309,4 +308,4 @@ The general pattern: every answer leads back to the registry + data verification
 
 ---
 
-*Links to trace it yourself: `ΦARK WATCH explore block C` (values + state + freshness of all series), `ΦARK WATCH explore series FRED:CPIAUCSL --trace` (vintages & cross-val), `ΦARK WATCH explore signal INFL_STATE --trace` (from raw index → MoM/3m-ann → state → score).*
+*Links to trace it yourself: the ΦARK WATCH L1→L4 provenance inspector (values + state + freshness of all series), the ΦARK WATCH L1→L4 provenance inspector (vintages & cross-val), the ΦARK WATCH L1→L4 provenance inspector (from raw index → MoM/3m-ann → state → score).*

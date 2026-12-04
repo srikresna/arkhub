@@ -38,4 +38,4 @@ MONETARY_HAWKISH pressures equities, gold, and crypto while lifting USD; GROWTH_
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=macro_rates)

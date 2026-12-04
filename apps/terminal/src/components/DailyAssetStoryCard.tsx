@@ -122,12 +122,12 @@ export function DailyAssetStoryCard({
   const bullet3 = (() => {
     const vetoPrefix = hasCryptoVeto
       ? isId
-        ? "PERINGATAN VETO KRIPTO (RQ-03 AKTIF): ukuran posisi long dibatasi 0.00× karena stres kredit/likuiditas. "
-        : "CRYPTO VETO WARNING (RQ-03 ACTIVE): long sizing capped at 0.00× due to credit/liquidity stress. "
+        ? "PERINGATAN PROTEKSI RISIKO KRIPTO AKTIF: ukuran posisi long dibatasi 0.00× karena stres kredit/likuiditas. "
+        : "CRYPTO RISK GUARDRAIL ACTIVE: long sizing capped at 0.00× due to credit/liquidity stress. "
       : hasMetalsDefensive
         ? isId
-          ? "OVERLAY DEFENSIF LOGAM (RQ-02 AKTIF): emas tetap didukung sebagai lindung nilai stres makro. "
-          : "METALS DEFENSIVE OVERLAY (RQ-02 ACTIVE): gold retains safe-haven support amid macro stress. "
+          ? "OVERLAY DEFENSIF LOGAM AKTIF: emas tetap didukung sebagai lindung nilai stres makro. "
+          : "METALS DEFENSIVE OVERLAY ACTIVE: gold retains safe-haven support amid macro stress. "
         : cashDrainFlag
           ? isId
             ? "WASPADA CASH-DRAIN: penyedotan likuiditas dolar aktif — kurangi leverage. "
@@ -185,7 +185,7 @@ export function DailyAssetStoryCard({
           {hasCryptoVeto && (
             <Badge variant="loss" className="gap-1">
               <ShieldWarning size={11} />
-              RQ-03 VETO
+              {isId ? "Proteksi Risiko Kripto" : "Crypto Risk Guardrail"}
             </Badge>
           )}
         </div>

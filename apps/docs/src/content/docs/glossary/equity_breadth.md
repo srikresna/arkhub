@@ -39,4 +39,4 @@ Broad rallies confirm durable ES1/NQ1/YM1 trends; narrow mega-cap leadership war
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=macro_compass)

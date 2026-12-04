@@ -16,7 +16,7 @@ Memecah sisi non-Treasury neraca The Fed (Agency MBS, CMBS, Agency Debt), transa
 ## Formula & Spesifikasi
 
 $$
-Net\_Issuance_7D = \Sigma  Marketable\_Issues_7D - \Sigma  Marketable\_Redemptions_7D (\$1)
+Net\_Issuance_7D = \Sigma  Marketable\_Issues_7D - \Sigma  Marketable\_Redemptions_7D (\$B)
 $$
 
 ## Landasan Analitik
@@ -40,4 +40,4 @@ Lonjakan penerbitan bersih Treasury disertai penurunan saldo MBS/SOMA menyedot l
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=liq_fiscal)

@@ -39,4 +39,4 @@ Extreme Leveraged Fund crowding (|z| > 2) diverging from Asset Managers flags sh
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=flow_cot)

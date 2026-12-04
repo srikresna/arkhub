@@ -15,7 +15,9 @@ import {
   Area
 } from "recharts"
 import { BookOpen, Clock } from "@phosphor-icons/react"
+import { useTerminal } from "@/context/TerminalContext"
 import type { WatchDomainRawRow } from "@/lib/api"
+import { useChartPalette } from "@/lib/chartPalette"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import {
@@ -158,6 +160,8 @@ export function CotFunnelSection({
   isId,
   openGlossary
 }: CotFunnelSectionProps) {
+  const { theme } = useTerminal()
+  const palette = useChartPalette(theme)
   const [cotScope, setCotScope] = useState<"combined" | "futures">("combined")
 
   const targetEntity = activeEntity || rawRows[0]?.entityKey || ""
@@ -429,28 +433,28 @@ export function CotFunnelSection({
                     <Legend wrapperStyle={{ fontSize: 11, color: "var(--ink-secondary)" }} />
                     <ReferenceLine y={0} stroke="var(--border-strong)" />
                     {isFinancial && (
-                      <Line type="monotone" dataKey="amPctOi" name="Asset Manager (%OI)" stroke="#34d399" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                      <Line type="monotone" dataKey="amPctOi" name="Asset Manager (%OI)" stroke={palette.emerald} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
                     )}
                     {isFinancial && (
-                      <Line type="monotone" dataKey="levPctOi" name="Leveraged Funds (%OI)" stroke="#d4b26a" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                      <Line type="monotone" dataKey="levPctOi" name="Leveraged Funds (%OI)" stroke={palette.gold} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
                     )}
                     {isFinancial && (
-                      <Line type="monotone" dataKey="commPctOi" name="Dealer / Comm (%OI)" stroke="#60a5fa" strokeWidth={1.5} strokeDasharray="4 2" dot={false} connectNulls isAnimationActive={false} />
+                      <Line type="monotone" dataKey="commPctOi" name="Dealer / Comm (%OI)" stroke={palette.blue} strokeWidth={1.5} strokeDasharray="4 2" dot={false} connectNulls isAnimationActive={false} />
                     )}
                     {!isFinancial && isLegacy && (
-                      <Line type="monotone" dataKey="specPctOi" name="Non-Commercial (%OI)" stroke="#34d399" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                      <Line type="monotone" dataKey="specPctOi" name="Non-Commercial (%OI)" stroke={palette.emerald} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
                     )}
                     {!isFinancial && isLegacy && (
-                      <Line type="monotone" dataKey="commPctOi" name="Commercial (%OI)" stroke="#f87171" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                      <Line type="monotone" dataKey="commPctOi" name="Commercial (%OI)" stroke={palette.rose} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
                     )}
                     {!isFinancial && !isLegacy && (
-                      <Line type="monotone" dataKey="mmPctOi" name="Managed Money (%OI)" stroke="#34d399" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                      <Line type="monotone" dataKey="mmPctOi" name="Managed Money (%OI)" stroke={palette.emerald} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
                     )}
                     {!isFinancial && !isLegacy && (
-                      <Line type="monotone" dataKey="prodPctOi" name="Producer / Comm (%OI)" stroke="#f87171" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                      <Line type="monotone" dataKey="prodPctOi" name="Producer / Comm (%OI)" stroke={palette.rose} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
                     )}
                     {!isFinancial && !isLegacy && (
-                      <Line type="monotone" dataKey="swapPctOi" name="Swap Dealer (%OI)" stroke="#a78bfa" strokeWidth={1.5} strokeDasharray="4 2" dot={false} connectNulls isAnimationActive={false} />
+                      <Line type="monotone" dataKey="swapPctOi" name="Swap Dealer (%OI)" stroke={palette.violet} strokeWidth={1.5} strokeDasharray="4 2" dot={false} connectNulls isAnimationActive={false} />
                     )}
                   </LineChart>
                 </ResponsiveContainer>
@@ -490,16 +494,17 @@ export function CotFunnelSection({
                       type="monotone"
                       dataKey="specZ"
                       name={isFinancial ? "Lev Funds Z" : "Managed Money Z"}
-                      stroke="#d4b26a"
-                      fill="rgba(212, 178, 106, 0.18)"
+                      stroke={palette.gold}
+                      fill={palette.goldFill}
                       strokeWidth={2}
                       connectNulls
-                     isAnimationActive={false}/>
+                      isAnimationActive={false}
+                    />
                     <Line
                       type="monotone"
                       dataKey="secondZ"
                       name={isFinancial ? "Asset Manager Z" : "Producer Z"}
-                      stroke="#60a5fa"
+                      stroke={palette.blue}
                       strokeWidth={1.6}
                       dot={false}
                       connectNulls
@@ -537,9 +542,9 @@ export function CotFunnelSection({
                     <YAxis type="category" dataKey="category" width={155} tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="long" name="Long" fill="#34d399" radius={[0, 2, 2, 0]}  isAnimationActive={false}/>
-                    <Bar dataKey="short" name="Short" fill="#f87171" radius={[0, 2, 2, 0]}  isAnimationActive={false}/>
-                    <Bar dataKey="spread" name="Spread" fill="#a78bfa" radius={[0, 2, 2, 0]}  isAnimationActive={false}/>
+                    <Bar dataKey="long" name="Long" fill={palette.emerald} radius={[0, 2, 2, 0]} isAnimationActive={false} />
+                    <Bar dataKey="short" name="Short" fill={palette.rose} radius={[0, 2, 2, 0]} isAnimationActive={false} />
+                    <Bar dataKey="spread" name="Spread" fill={palette.violet} radius={[0, 2, 2, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

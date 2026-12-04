@@ -1,17 +1,17 @@
 ---
 title: "Blok E: Likuiditas & Fiskal (dijelaskan dari nol)"
-description: "Panduan edukasi makro dari nol (05-block-e-liquidity-fiscal) untuk memahami struktur indikator dan model ΦARK WATCH."
+description: "Panduan dasar Blok E mengenai Likuiditas Bersih AS, TGA, ON RRP, cadangan bank, operasi SOMA, dan likuiditas global G3."
 sidebar:
   order: 6
 ---
 
 :::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
 :::
 
-> Bagian dari seri dokumen edukasi kurikulum dasar makro. Dituju untuk pemilik sistem: trader ritel swing (hari–minggu) di XAU/XAG/XPT/XCU, BTC/ETH, US100/500/30, EURUSD & majors, DXY.
-> Rujukan teknis: [spesifikasi metodologi](../spesifikasi metodologi) §5 (Blok E), §18.3 (pengayaan CP/SOFR-percentile/SOMA), §19.1 + §19.3 (QuikStrike referrer & xccy basis), §0 (prinsip), §11 (sinyal komposit), §13 (jadwal fetch), §14 (contoh brief); [spesifikasi metodologi](../spesifikasi metodologi) §3 "BLOK E: Likuiditas & Fiskal" (transform terkunci), §4 (kedalaman backtest), §5 (golden anchor), §6.3 (identitas harian), §8 (eksplorasi hulu-ke-hilir).
-> Blok ini punya **rantai teknis terpadat dari sembilan blok**: dokumen ini karenanya membedahnya paling pelan-pelan. Semua contoh angka bertanda **(contoh nilai Agt-2026)** diambil langsung dari spec dan tabel golden-anchor F0: bukan karangan. Angka buatan semata untuk memperagakan mekanisme hitung ditandai eksplisit **(ilustrasi)**.
+> Bagian dari seri dokumen edukasi kurikulum dasar makro. Dituju untuk pemilik sistem: trader ritel swing (hari–minggu) di `XAU`/`XAG`/`HG1`, BTC/ETH, US100/500/30, EURUSD & majors, DXY.
+> Rujukan teknis: [Spesifikasi Model & Kompas Utama](/id/models/master-compass/) §5 (Blok E), §18.3 (pengayaan CP/SOFR-percentile/SOMA), §19.1 + §19.3 (QuikStrike referrer & xccy basis), §0 (prinsip), §11 (sinyal komposit), §13 (jadwal fetch), §14 (contoh brief); [Metodologi Kuantitatif Inti](/id/models/methodologies/) §3 "BLOK E: Likuiditas & Fiskal" (transform terkunci), §4 (kedalaman backtest), §5 (golden anchor), §6.3 (identitas harian), §8 (eksplorasi hulu-ke-hilir).
+> Blok ini punya **rantai teknis terpadat dari sembilan blok**: dokumen ini karenanya membedahnya paling pelan-pelan. Semua contoh angka bertanda **(contoh nilai Agt-2026)** diambil langsung dari spec dan snapshot referensi terverifikasi: bukan karangan. Angka buatan semata untuk memperagakan mekanisme hitung ditandai eksplisit **(ilustrasi)**.
 
 ---
 
@@ -87,7 +87,7 @@ Dibaca berurutan atas ke bawah = dari institusi ke alat statistik. Istilah lain 
 
 ## 3. Peta data: apa, siapa, kapan, kenapa, cara baca
 
-Konvensi tier (spesifikasi model §0): T0 institusi resmi · T1 langganan berbayar · T2 market-data gratis · T3 gray/backdoor · T4 computed. Blok E adalah blok yang paling biru-tua (T0 dominan): institusi: FRED, NY Fed API, fiscaldata Treasury, BEA. Jadwal umum: FRED & sekutunya 06:00 WIB, brief 07:00 WIB; H.4.1 memicu refetch event-driven (spesifikasi model §13). Rantai angka siapa pun bisa dibuka sendiri: `ΦARK WATCH explore block E` → `ΦARK WATCH explore series SYN:NETLIQ --trace` (spesifikasi model §8).
+Konvensi tier (spesifikasi model §0): T0 institusi resmi · T1 langganan berbayar · T2 market-data gratis · T3 sekunder/degradable · T4 computed. Blok E adalah blok yang paling biru-tua (T0 dominan): institusi: FRED, NY Fed API, fiscaldata Treasury, BEA. Jadwal umum: FRED & sekutunya 06:00 WIB, pembaruan EOD 07:00 WIB; H.4.1 memicu refetch event-driven (spesifikasi model §13). Rantai angka siapa pun bisa dibuka sendiri: inspektor provenance L1→L4 di ΦARK WATCH → inspektor provenance L1→L4 di ΦARK WATCH (spesifikasi model §8).
 
 ### 3.1 Inti net liquidity
 
@@ -255,7 +255,7 @@ Blok E adalah pilar yang paling dekat ke mekanika "uang mencari aset". Aturan pr
 |---|---|---|
 | **BTC** | **Paling sensitif di seluruh book**: spec menulis net liquidity "driver BTC & risk". Air naik → uang rakus masuk dulu ke sini; air disedot → tanpa cashflow, kandas duluan | Net liq EXPANDING + funding crypto sehat (blok H: funding rate, ETF flow) = konfirmasi ganda; likuiditas CONTRACTING = perkecil eksposur riil meski chart bagus |
 | **XAUUSD** | Tiga jalur: (1) fiskal/debasement: defisit −5,8% PDB + bunga $1.25T naik → term premium (blok A) → ramah gold; (2) ujung QT = kepanikan funding = flight-to-quality; (3) air melimpah = inflasi aset | Anginnya cenderung satu arah ramah: hampir semua keadaan blok E (banjir maupun badai) historisnya baik untuk emas, yang beda cuma kecepatannya. Sizing tetap dari vol (blok F) |
-| **XAGUSD / XPTUSD** | Beta lebih tinggi terhadap cerita yang sama dengan gold + sisi industri (risk-on) | EXPANDING = amplifikasi naik; CONTRACTING = jatuh lebih dalam dari gold: kombinasi dengan blok D/F untuk sizing |
+| **XAGUSD** | Beta lebih tinggi terhadap cerita yang sama dengan gold + sisi industri (risk-on) | EXPANDING = amplifikasi naik; CONTRACTING = jatuh lebih dalam dari gold: kombinasi dengan blok D/F untuk sizing |
 | **XCUUSD** | Copper = logam pertumbuhan: air melimpah + risk-on = demand; drain funding = beban | Gunakan sebagai konfirmasi risk appetite, bukan sinyal mandiri (utamanya tetap blok D China) |
 | **US100/500/30** | Risk asset klasik: EXPANDING = bias naik, terutama US100 (paling rakus air); funding stress = kompresi multiple | Saat `SOFR−IORB` melebar + xccy melar: indeks bias lemah, US100 tertekan paling dulu |
 | **EURUSD & majors** | **Xccy basis = jendela funding dolar**: basis melar negatif = dunia bayar mahal untuk dolar = USD bid → majors tertekan: sering sebelum terlihat di spot | Pantau xccy sebagai radar dini arah dolar; konfirmasi arah tetap blok A (DTWEXBGS, differential rate, smile) |
@@ -291,7 +291,7 @@ Blok E adalah pilar yang paling dekat ke mekanika "uang mencari aset". Aturan pr
 | **fiscaldata DTS** | TGA jatuh ke sekunder `WTREGEN` (FRED, mingguan Rabu): net liq kehilangan resolusi harian, kembali mode mingguan; flag di brief |
 | **NY Fed API** | SRF/ON-RRP/SOMA-per-CUSIP/percentile hilang → QT roll-off fallback ke `ΔWALCL` (kurang presisi, toleransi identitas dilonggarkan & dicatat); alarm akhir-QT melemah jadi SOFR−IORB saja |
 | **EODHD** | Spread funding-stress hilang → trio funding tetap hidup dari `SOFR−IORB` (FRED) + percentile NY Fed |
-| **Backdoor CME** | Settlements SR3/ESR/6E mati → **xccy computed mati** (SR3/ESR tidak punya pengganti Yahoo yang konsisten: spec §10) → fallback = QuikStrike XCCY view (peran dibalik: cross-check jadi primer, turunkan frekuensi jadi mingguan) |
+| **umpan CME publik** | Settlements SR3/ESR/6E mati → **xccy computed mati** (SR3/ESR tidak punya pengganti Yahoo yang konsisten: spec §10) → fallback = QuikStrike XCCY view (peran dibalik: cross-check jadi primer, turunkan frekuensi jadi mingguan) |
 | **QuikStrike view** | Cross-check xccy mingguan hilang → computed tetap primer (filosofi raw+derived: tidak tergantung tool) |
 
 ### 7.2 Kualitas data & jebakan operasional
@@ -299,7 +299,7 @@ Blok E adalah pilar yang paling dekat ke mekanika "uang mencari aset". Aturan pr
 - **Revisi**: `WALCL` & `M2SL` masuk job mingguan ALFRED vintage (§18.2): revisi masuk sebagai baris baru, tak pernah menimpa (raw append-only).
 - **Delay struktural**: WALCL/WRESBAL posisi Rabu rilis Kamis; M2 bulanan; fiskal tahunan/kuartalan: baris brief selalu membaca data semuda yang resmi tersedia, bukan semuda kejadian.
 - **ESR muda** → xccy = snapshot mulai hari build; **backtest jangka menengah terbatas**: tercatat resmi sebagai pengecualian di spesifikasi model §4.
-- **Depth gate F0**: WALCL 2002+, TGA-DTS 2005+, RRP 2013/2015 (akan dikunci `expected_start` di F0): net liq 10-tahun penuh tercakup; xccy tidak.
+- **Depth quality verification gate**: WALCL 2002+, TGA-DTS 2005+, RRP 2013/2015 (akan dikunci `expected_start` di F0): net liq 10-tahun penuh tercakup; xccy tidak.
 - **sumber data NY Fed tanpa suffix `.json` = 400**: jebakan syntactic yang gampang menyerupai "sumber mati".
 - **Primary Dealer (1.539 series)** opsional & episodik: jangan dibuat dependensi rutin brief.
 
@@ -313,4 +313,4 @@ Blok E adalah pilar yang paling dekat ke mekanika "uang mencari aset". Aturan pr
 
 ---
 
-*Dokumen edukasi; kebenaran teknis merujuk spesifikasi model v1.4 §5/§18.3/§19.1/§19.3 dan spesifikasi model v1.1 §3-E/§4/§6.3. Rantai angka siapa pun di brief dapat ditelusuri: `ΦARK WATCH explore block E` / `ΦARK WATCH explore series SYN:NETLIQ --trace`.*
+*Dokumen edukasi; kebenaran teknis merujuk spesifikasi model v1.4 §5/§18.3/§19.1/§19.3 dan spesifikasi model v1.1 §3-E/§4/§6.3. Rantai angka siapa pun di brief dapat ditelusuri: inspektor provenance L1→L4 di ΦARK WATCH / inspektor provenance L1→L4 di ΦARK WATCH.*

@@ -36,7 +36,7 @@ export function useWatchCompute(options: UseWatchComputeOptions = {}) {
 
   const query = useQuery<WatchComputeResponse>({
     queryKey: ["watch", "compute", paramKey, symbol ?? ""],
-    queryFn: () => watchApi.compute({ params: debouncedParams, symbol }),
+    queryFn: ({ signal }) => watchApi.compute({ params: debouncedParams, symbol }, signal),
     enabled,
     retry: false,
     staleTime: 30_000,

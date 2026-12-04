@@ -113,8 +113,8 @@ const SWING_STEPS: readonly {
   },
   {
     id: "step_2_vetoes",
-    titleId: "2. Verifikasi Semua Risk Veto (RQ-03 / EBP / Cash-Drain)",
-    titleEn: "2. Verify All Risk Vetoes (RQ-03 / EBP / Cash-Drain)",
+    titleId: "2. Verifikasi Semua Risk Veto (Proteksi Kripto / EBP / Cash-Drain)",
+    titleEn: "2. Verify All Risk Vetoes (Crypto Guardrail / EBP / Cash-Drain)",
     descId: "Jangan buka posisi agresif jika Veto Kripto atau Cash-Drain aktif.",
     descEn: "Avoid aggressive sizing whenever Crypto Veto or Cash-Drain guards are triggered."
   },

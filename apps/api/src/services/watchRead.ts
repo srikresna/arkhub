@@ -11,17 +11,24 @@ import {
   watchUserPreferences
 } from "@phark/db"
 import {
+  DEFAULT_WATCHLIST,
+  ValidationError,
   WATCH_GLOSSARY,
   type WatchDomainName,
   type WatchTimezone,
   type WatchUiMode,
   type WatchUserPreferencesDto
 } from "@phark/shared"
+import { createSingleFlightTtlCache, extractSqlRows, parseSeriesIds } from "./watchSql"
 
 export const WATCH_SERIES_RANGES = ["1M", "3M", "1Y", "5Y", "MAX"] as const
 export type WatchSeriesRange = (typeof WATCH_SERIES_RANGES)[number]
 export const MAX_SERIES_BATCH_IDS = 20
 export const MAX_SERIES_BATCH_POINTS = 4000
+export const MAX_PREFERENCES_WATCHLIST_LENGTH = 50
+export const MAX_PREFERENCES_LAYOUT_BYTES = 32_768
+const PREFERENCES_SYMBOL_RE = /^[A-Z0-9._-]{1,24}$/
+const WATCH_READ_CACHE_TTL_MS = 60_000
 
 export interface WatchSeriesBatchItem {
   readonly meta: typeof watchSeriesMeta.$inferSelect | null
@@ -169,36 +176,7 @@ export function computeSeriesRangeStart(
 }
 
 export function parseBatchSeriesIds(raw: string | undefined): string[] {
-  if (!raw) return []
-  const seen = new Set<string>()
-  const out: string[] = []
-  for (const part of raw.split(",")) {
-    const trimmed = part.trim()
-    if (!trimmed) continue
-    let decoded = trimmed
-    try {
-      decoded = decodeURIComponent(trimmed).trim()
-    } catch {
-      decoded = trimmed
-    }
-    if (!decoded || seen.has(decoded)) continue
-    seen.add(decoded)
-    out.push(decoded)
-  }
-  return out
-}
-
-function extractSqlRows<T>(result: unknown): readonly T[] {
-  if (Array.isArray(result)) {
-    return result as readonly T[]
-  }
-  if (result && typeof result === "object" && "rows" in result) {
-    const rows = (result as { readonly rows?: unknown }).rows
-    if (Array.isArray(rows)) {
-      return rows as readonly T[]
-    }
-  }
-  return []
+  return parseSeriesIds(raw)
 }
 
 function toFiniteNumber(value: unknown): number | null {
@@ -567,11 +545,80 @@ export function assembleWatchCatalog(input: {
 }
 
 const DEFAULT_PREFERENCES: WatchUserPreferencesDto = {
-  watchlist: ["XAUUSD", "XAGUSD", "EURUSD", "BTCUSD", "ETHUSD", "CL1"],
+  watchlist: [...DEFAULT_WATCHLIST],
   cfdOffsets: {},
   uiMode: "beginner",
   timezone: "WIB",
   layout: {}
+}
+
+export function validateWatchPreferencesPatch(
+  patch: Partial<{
+    readonly watchlist: readonly string[]
+    readonly layout: Record<string, unknown>
+  }>
+): Effect.Effect<
+  { readonly watchlist?: readonly string[]; readonly layout?: Record<string, unknown> },
+  ValidationError
+> {
+  return Effect.gen(function* () {
+    let cleanedWatchlist: string[] | undefined
+    if (patch.watchlist !== undefined) {
+      const unique: string[] = []
+      const seen = new Set<string>()
+      for (const rawSym of patch.watchlist) {
+        const sym = rawSym.trim().toUpperCase()
+        if (!sym) continue
+        if (!PREFERENCES_SYMBOL_RE.test(sym)) {
+          return yield* Effect.fail(
+            new ValidationError({
+              message: `Invalid watchlist symbol: ${rawSym}`,
+              field: "watchlist"
+            })
+          )
+        }
+        if (!seen.has(sym)) {
+          seen.add(sym)
+          unique.push(sym)
+        }
+      }
+      if (unique.length > MAX_PREFERENCES_WATCHLIST_LENGTH) {
+        return yield* Effect.fail(
+          new ValidationError({
+            message: `Watchlist exceeds maximum of ${MAX_PREFERENCES_WATCHLIST_LENGTH} symbols`,
+            field: "watchlist"
+          })
+        )
+      }
+      cleanedWatchlist = unique
+    }
+
+    let validatedLayout: Record<string, unknown> | undefined
+    if (patch.layout !== undefined) {
+      let serialized = ""
+      try {
+        serialized = JSON.stringify(patch.layout)
+      } catch {
+        return yield* Effect.fail(
+          new ValidationError({ message: "Layout payload must be JSON-serializable", field: "layout" })
+        )
+      }
+      if (serialized.length > MAX_PREFERENCES_LAYOUT_BYTES) {
+        return yield* Effect.fail(
+          new ValidationError({
+            message: `Layout payload exceeds maximum size of ${MAX_PREFERENCES_LAYOUT_BYTES} bytes`,
+            field: "layout"
+          })
+        )
+      }
+      validatedLayout = { ...patch.layout }
+    }
+
+    return {
+      watchlist: cleanedWatchlist,
+      layout: validatedLayout
+    }
+  })
 }
 
 export function roundPrice(value: number, reference: number): number {
@@ -611,16 +658,18 @@ export function upsertUserWatchPreferences(
   }>
 ) {
   return Effect.gen(function* () {
+    const validated = yield* validateWatchPreferencesPatch({
+      watchlist: patch.watchlist,
+      layout: patch.layout
+    })
     const dbService = yield* DbService
     const current = yield* getUserWatchPreferences(userId)
     const next: WatchUserPreferencesDto = {
-      watchlist: patch.watchlist
-        ? Array.from(new Set(patch.watchlist.map((s) => s.trim().toUpperCase()).filter(Boolean)))
-        : current.watchlist,
+      watchlist: validated.watchlist ?? current.watchlist,
       cfdOffsets: patch.cfdOffsets ? { ...patch.cfdOffsets } : current.cfdOffsets,
       uiMode: patch.uiMode ?? current.uiMode,
       timezone: patch.timezone ?? current.timezone,
-      layout: patch.layout ? { ...patch.layout } : current.layout
+      layout: validated.layout ?? current.layout
     }
     const now = new Date()
     yield* dbService.query(
@@ -889,7 +938,19 @@ const MACRO_BUNDLE_SERIES: readonly string[] = [
   "LME:CA_STOCKS"
 ]
 
-export function getWatchMacro() {
+const catalogCache = createSingleFlightTtlCache<WatchCatalogResponse>(WATCH_READ_CACHE_TTL_MS)
+
+export function clampSafeLimit(
+  limit: number,
+  fallback: number,
+  min: number,
+  max: number
+): number {
+  const numeric = Number.isFinite(limit) ? Math.floor(limit) : fallback
+  return Math.max(min, Math.min(max, numeric))
+}
+
+function loadWatchMacroUncached() {
   return Effect.gen(function* () {
     const dbService = yield* DbService
     const keys = [
@@ -980,23 +1041,11 @@ export function getWatchMacro() {
     for (const blk of ["A", "B", "C", "D", "E", "F"]) {
       pillarLineage[blk] = byKey[`lineage:pillar:${blk}`]?.payloadJson ?? null
     }
-    const rawBundleList = Array.isArray(bundleRows)
-      ? (bundleRows as unknown as readonly {
-          readonly series_id: string
-          readonly ts: string
-          readonly value: number
-        }[])
-      : (((bundleRows as unknown as {
-          readonly rows?: readonly {
-            readonly series_id: string
-            readonly ts: string
-            readonly value: number
-          }[]
-        }).rows ?? []) as readonly {
-          readonly series_id: string
-          readonly ts: string
-          readonly value: number
-        }[])
+    const rawBundleList = extractSqlRows<{
+      readonly series_id: string
+      readonly ts: string
+      readonly value: number
+    }>(bundleRows)
     const grouped = new Map<string, [string, number][]>()
     for (const row of rawBundleList) {
       const sid = String(row.series_id)
@@ -1066,13 +1115,30 @@ export function getWatchMacro() {
       },
       asOfUtc: byKey["regime"]?.asOfUtc ?? null
     }
-  }).pipe(Effect.withSpan("watch.getMacro"))
+  })
+}
+
+type WatchMacroPayload = Effect.Effect.Success<ReturnType<typeof loadWatchMacroUncached>>
+const macroCache = createSingleFlightTtlCache<WatchMacroPayload>(WATCH_READ_CACHE_TTL_MS)
+
+export function clearWatchReadCache(): void {
+  macroCache.clear()
+  catalogCache.clear()
+}
+
+export function getWatchMacro() {
+  return macroCache
+    .getOrLoad(loadWatchMacroUncached)
+    .pipe(
+      Effect.map((entry) => entry.value),
+      Effect.withSpan("watch.getMacro")
+    )
 }
 
 export function getWatchSeriesHistory(seriesId: string, limit: number, vintage: string) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
-    const safeLimit = Math.max(10, Math.min(MAX_SERIES_BATCH_POINTS, limit))
+    const safeLimit = clampSafeLimit(limit, 400, 10, MAX_SERIES_BATCH_POINTS)
     const [[meta], rows, vintages] = yield* Effect.all(
       [
         dbService.query(
@@ -1213,7 +1279,7 @@ export function getWatchSeriesBatch(
   }).pipe(Effect.withSpan("watch.getSeriesBatch"))
 }
 
-export function getWatchCatalog() {
+function loadWatchCatalogUncached() {
   return Effect.gen(function* () {
     const dbService = yield* DbService
     const [metaRows, latestHistoryRes, impactSnaps, syncStates, domainRes, newsRes] =
@@ -1354,7 +1420,16 @@ export function getWatchCatalog() {
       domainStats,
       syncStates
     })
-  }).pipe(Effect.withSpan("watch.getCatalog"))
+  })
+}
+
+export function getWatchCatalog() {
+  return catalogCache
+    .getOrLoad(loadWatchCatalogUncached)
+    .pipe(
+      Effect.map((entry) => entry.value),
+      Effect.withSpan("watch.getCatalog")
+    )
 }
 
 export function getWatchPillarLineage(block: string) {
@@ -1398,7 +1473,7 @@ export function getWatchFlowDomain(
 ) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
-    const safeLimit = Math.max(20, Math.min(2000, limit))
+    const safeLimit = clampSafeLimit(limit, 400, 20, 2000)
     const fromDate = options?.from ?? null
     const toDate = options?.to ?? null
     const toUpper = toDate ? nextIsoDate(toDate) : null
@@ -1564,7 +1639,7 @@ export function getWatchFlowDomain(
 export function getWatchNewsIntel(asset: string | undefined, limit: number) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
-    const safeLimit = Math.max(10, Math.min(300, limit))
+    const safeLimit = clampSafeLimit(limit, 80, 10, 300)
     const assetUpper = asset?.trim().toUpperCase()
 
     const [snaps, articles] = yield* Effect.all(

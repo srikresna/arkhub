@@ -1,17 +1,17 @@
 ---
 title: "Blok D: Pertumbuhan Ekonomi (Growth)"
-description: "Panduan edukasi makro dari nol (04-block-d-growth) untuk memahami struktur indikator dan model ΦARK WATCH."
+description: "Panduan dasar Blok D mengenai aktivitas ekonomi riil, CFNAI-MA3, Sahm Rule, klaim pengangguran, dan siklus pertumbuhan."
 sidebar:
   order: 5
 ---
 
 :::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
 :::
 
 > Seri edukasi ΦARK WATCH: ditulis untuk pembaca non-finance: setiap istilah dijelaskan dari nol dengan analogi sehari-hari, tanpa meremehkan.
-> Rujukan teknis: [spesifikasi metodologi](../spesifikasi metodologi) §4 (peta series), §18.3 (pengayaan ADS/CFNAI/H.8/WGT), §11 (sinyal komposit), §0 (prinsip primer-sekunder); [spesifikasi metodologi](../spesifikasi metodologi) §3 "BLOK D: Growth" (transform terkunci) dan §4 (kedalaman backtest).
-> Angka bertanda **(contoh nilai Agt-2026)** diambil dari brief-contoh spec 2026-08-29 dan tabel golden-anchor F0: bukan karangan. Panduan baca yang hanya konteks pasar umum (bukan angka spec) ditandai eksplisit.
+> Rujukan teknis: [Spesifikasi Model & Kompas Utama](/id/models/master-compass/) §4 (peta series), §18.3 (pengayaan ADS/CFNAI/H.8/WGT), §11 (sinyal komposit), §0 (prinsip primer-sekunder); [Metodologi Kuantitatif Inti](/id/models/methodologies/) §3 "BLOK D: Growth" (transform terkunci) dan §4 (kedalaman backtest).
+> Angka bertanda **(contoh nilai Agt-2026)** diambil dari brief-contoh spec 2026-08-29 dan snapshot referensi terverifikasi: bukan karangan. Panduan baca yang hanya konteks pasar umum (bukan angka spec) ditandai eksplisit.
 
 ---
 
@@ -239,7 +239,6 @@ Jebakan yang paling sering menjatuhkan orang:
 |---|---|---|---|---|
 | **XAUUSD** | tidak langsung: growth → ekspektasi suku bunga → real yield (Blok B) + safe-haven | headwind tipis (cut menjauh, RY ↑) | tailwind (cut dekat, RY ↓ + haven) | swing: baca *kombinasi* D+B; gold sering justru kuat saat growth STEADY + inflasi COOLING (contoh Agt-2026) |
 | **XAGUSD** | dua kepribadian: moneter (ikut gold) + industrial (ikut copper) | demand industri supportive, tapi rate-headwind menahan | terjepit dua sisi bila resesi dalam | baca bareng Blok D-China dan Blok B |
-| **XPTUSD** | paling industrial di antara logam mulia (katalis, otomotif) | menguat lebih dulu dari gold saat siklus naik | jatuh lebih dalam saat resesi manufaktur | IP + PMI mfg AS/Eropa relevan |
 | **XCUUSD** | paling sensitif growth: China (Caixin/NBS, USDCNY) + IP global | tailwind jelas bila China ekspansi | cedera bila China kontraksi | (contoh Agt-2026: Caixin 49,8 → "netral") |
 | **BTC / ETH** | risk-appetite + (lewat D→A) ekspektasi likuiditas | risk-on supportive | sempat risk-off, lalu cut-expectation supportive | jangan baca growth sendirian: selalu dengan Blok E/F |
 | **US100/500/30** | paling langsung: laba = fungsi growth | tailwind, apalagi kuadran disinflationary-growth | pressure; US100 paling peka rate jadi paling sensitif saat "panas" | kuadran return-mapping ada di F4 |
@@ -285,4 +284,4 @@ Jebakan yang paling sering menjatuhkan orang:
 
 ---
 
-*Akhir dokumen Blok D. Rantai angka apa pun di brief bisa ditelusulkan dengan `ΦARK WATCH explore block D`, `ΦARK WATCH explore series FRED:ICSA`, atau `ΦARK WATCH explore signal REGIME_SCORE --trace` (spesifikasi model §8).*
+*Akhir dokumen Blok D. Rantai angka apa pun di brief bisa ditelusulkan dengan inspektor provenance L1→L4 di ΦARK WATCH, inspektor provenance L1→L4 di ΦARK WATCH, atau inspektor provenance L1→L4 di ΦARK WATCH (spesifikasi model §8).*

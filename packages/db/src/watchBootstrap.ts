@@ -190,6 +190,19 @@ export const ensureWatchTables = Effect.gen(function* () {
   yield* dbService.query(
     (db) =>
       db.execute(sql`
+        CREATE TABLE IF NOT EXISTS watch_alert_reads (
+          user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          alert_id text NOT NULL REFERENCES watch_alert_history(id) ON DELETE CASCADE,
+          read_at timestamptz NOT NULL DEFAULT now(),
+          PRIMARY KEY (user_id, alert_id)
+        )
+      `),
+    "bootstrapWatchAlertReads"
+  )
+
+  yield* dbService.query(
+    (db) =>
+      db.execute(sql`
         ALTER TABLE watch_series_history
         ADD COLUMN IF NOT EXISTS release_ts text
       `),
@@ -233,10 +246,34 @@ export const ensureWatchTables = Effect.gen(function* () {
       dbService.query(
         (db) =>
           db.execute(sql`
+            CREATE INDEX IF NOT EXISTS watch_domain_raw_domain_ts_idx
+            ON watch_domain_raw (domain, record_ts)
+          `),
+        "bootstrapWatchDomainRawDomainTsIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
             CREATE INDEX IF NOT EXISTS watch_news_intel_pub_idx
             ON watch_news_intel (published_at)
           `),
         "bootstrapWatchNewsIntelIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS watch_news_intel_assets_gin_idx
+            ON watch_news_intel USING gin (assets_json)
+          `),
+        "bootstrapWatchNewsIntelAssetsGinIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS watch_alert_reads_alert_idx
+            ON watch_alert_reads (alert_id)
+          `),
+        "bootstrapWatchAlertReadsIdx"
       ),
       dbService.query(
         (db) =>

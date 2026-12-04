@@ -1,16 +1,16 @@
 ---
 title: "Blok H: Flows & Crypto-Native (Dokumen Edukasi)"
-description: "Panduan edukasi makro dari nol (08-block-h-flows) untuk memahami struktur indikator dan model ΦARK WATCH."
+description: "Panduan dasar Blok H mengenai aliran dana institusional, permintaan ETF spot, stok logam fisik, cadangan emas bank sentral, dan funding kripto."
 sidebar:
   order: 9
 ---
 
 :::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
 :::
 
 > Keluarga dokumen: kurikulum dasar makro (penjelasan naratif rantai hulu→hilir, untuk non-finance).
-> Sumber kebenaran: [spesifikasi metodologi](../spesifikasi metodologi) v1.4 §8 (Blok H) + §0 prinsip, §2/§6/§10 kaitan silang, §11 sinyal komposit, §12–14 penyimpanan & jadwal, §17–18 jalur CME; [spesifikasi metodologi](../spesifikasi metodologi) v1.1 §0 taksonomi tier, §2 skema, §3 transform Blok H, §5 gerbang kebenaran.
+> Sumber kebenaran: [Spesifikasi Model & Kompas Utama](/id/models/master-compass/) v1.4 §8 (Blok H) + §0 prinsip, §2/§6/§10 kaitan silang, §11 sinyal komposit, §12–14 penyimpanan & jadwal, §17–18 jalur CME; [Metodologi Kuantitatif Inti](/id/models/methodologies/) v1.1 §0 taksonomi tier, §2 skema, §3 transform Blok H, §5 gerbang kebenaran.
 > Kalau dokumen ini bentrok dengan spec, **spec yang benar**. Ragu = baca spec.
 
 ---
@@ -60,7 +60,7 @@ Untuk crypto, Blok H juga punya satu ukuran likuiditasnya sendiri: **stablecoin 
 | **Stablecoin (USDT/USDC)** | Koin crypto yang nilainya dikunci 1:1 ke dolar: "saldo e-wallet" dunia crypto | Likuiditas siap-beli crypto-native |
 | **Basis point (bps)** | 1 bps = 0,01%. Funding +0,01%/8j = +1 bps per 8 jam | Satuan penyimpanan funding di DB (`funding_bps`) |
 | **ΔWoW** | Perubahan minggu-ini-minggu-lalu (delta week-over-week) | Bentuk sinyal stablecoin supply |
-| **Gray source** | Sumber tidak-resmi (backdoor/scraping): boleh dipakai tapi wajib punya rencana mati (§0.3 spec) | Farside & backdoor CME masuk kategori ini |
+| **Gray source** | Sumber tidak-resmi (backdoor/scraping): boleh dipakai tapi wajib punya rencana mati (§0.3 spec) | Farside & umpan CME publik masuk kategori ini |
 | **Tradfi** | "Traditional finance": keuangan konvensional (bank, bursa, obligasi), lawan dari crypto-native | Istilah pembanding: net-liquidity tradfi (Blok E) vs stablecoin (Blok H) |
 | **EOD** | End-of-day: nilai penutupan/akhir hari (bukan realtime) | Bentuk penyimpanan standar sistem: funding di-rata-rata jadi EOD, settlement CME juga EOD |
 
@@ -156,7 +156,7 @@ Cara baca untuk trading: ini **bukan** sinyal entry harian. Ini *kondisi cuaca*:
 | Aspek | Isi |
 |---|---|
 | Apa sebenarnya | Stok copper di gudang COMEX + bentuk kurva futures. Stok menipis + kurva backwardation = pasar fisik ketat |
-| Siapa & kapan | Jalur **backdoor CME** untuk produk HG (product id `438`): W/D (mingguan/harian) |
+| Siapa & kapan | Jalur **umpan CME publik** untuk produk HG (product id `438`): W/D (mingguan/harian) |
 | Kenapa bukan spot EODHD | Spot XCUUSD EODHD **basi** (berhenti akhir Juni, §10): untuk harga dipakai futures `HG=F` (Yahoo) atau FMP `historical-price-eod?symbol=HGUSD` (WAJIB `from/to` eksplisit) |
 | Cara baca | Contoh output spec: `stocks turun 5 minggu + backwardation` → squeeze-watch aktif untuk XCUUSD. Normal: stok naik-turun biasa + kurva contango |
 
@@ -194,9 +194,9 @@ Bybit tickers / OI    → openInterest → OI + Δ
 Farside HTML          → parse tabel → btc_etf_musd, eth_etf_musd ($/hari)
 DefiLlama JSON        → total & USDT/USDC → ΔWoW
 SAFE XLSX (万盎司)     → ×0,311034768 → tonne → Δ bulanan + streak beli   ┐
-WGC GDT (manual antarmuka pencatatan)  → tonne/q  ─────────────────────────────────────────┴→ flag "CB-buying aktif"
+WGC GDT (manual alat inspeksi terminal)  → tonne/q  ─────────────────────────────────────────┴→ flag "CB-buying aktif"
 LBMA CDN (koz)        → ×0,0311035 → tonne → level + tren bulanan
-CME backdoor HG 438   → stok + kurva → squeeze-watch XCU
+CME public feed HG 438   → stok + kurva → squeeze-watch XCU
 ticdata mfh.txt       → tren bulanan → tail DXY
 ```
 
@@ -245,7 +245,7 @@ Perhatikan pola bacaannya selalu tiga lapis: **harga → flows → siapa yang ha
 |---|---|
 | B: Real yield | Flag decoupling gold↔RY hanya menyala bila CB-buying aktif (evidensi dari H) |
 | E: Likuiditas | Stablecoin ΔWoW vs net-liquidity tradfi: sepakat = konfluensi; beda = divergensi dicatat |
-| F: Vol & stress | SIVL/HGVL/POVL + skew = konfirmator cepat untuk squeeze-watch XAG/XCU (data H yang lambat) |
+| F: Vol & stress | SIVL/HGVL + skew = konfirmator cepat untuk squeeze-watch XAG/XCU (data H yang lambat) |
 | G: Positioning | OI VOI harian + konsentrasi top-4 COT (HG/GC) = sisi "bensin & penguasaan kemudi" dari cerita squeeze H |
 | D: Growth non-US | Demand sisi copper (Caixin, USDCNY) memodifikasi seberapa serius stok COMEX menipis |
 
@@ -287,7 +287,6 @@ Membacanya berlapis: (1) apa kata macro (blok A–F) → (2) apa kata harga → 
 | **XAUUSD** | GLD Δ, WGC/PBoC, TIC | GLD = konfirmasi/denial hari-harian; CB-buying = alasan menoleransi divergensi vs real yield (Blok B); TIC = narasi dolar |
 | **XAUEUR / XAUGBP (crosses)** | sama, via leg XAU | Flows emas hampir seluruhnya sisi-XAU; leg EUR/GBP dari Blok A/D. CB-buying non-USD justru paling relevan untuk narasi cross (de-dolarisasi) |
 | **XAGUSD** | SLV (W), LBMA vault (M), + squeeze-watch | Resolusi data silver lebih kasar dari gold: gabungan stok London (tren) + vol SIVL (contoh Agt-2026: 45,9 → sizing ½ XAU) + skew |
-| **XPTUSD** | (tidak ada series H khusus) | Platinum di Blok H memang tipis: andalkan COT Disagg `076651` (G) + POVL 38,9 (F, contoh Agt-2026). Jangan mengarang "vault platinum" |
 | **XCUUSD** | COMEX stocks + kurva HG `438` (W/D) | Squeeze detection: stok turun berminggu-minggu + backwardation = alert; konfirmasi OI/konsentrasi (G) dan HGVL (F); sisi demand China dari Blok D (Caixin/USDCNY) |
 | **BTC** | ETF flows, funding, OI, stablecoin (+net-liquidity E) | Kombinasi favorit: likuiditas ↑ + ETF flow positif + funding sehat = konfluensi; funding ekstrem = alert anomali |
 | **ETH** | ETH ETF flows, funding/OI Bybit | Sama dengan BTC; positioning tambahan dari COT `146021` (Blok G) |
@@ -304,7 +303,7 @@ Membacanya berlapis: (1) apa kata macro (blok A–F) → (2) apa kata harga → 
 | Sumber mati | Yang terjadi |
 |---|---|
 | Farside (gray T3) | BTC/ETH flow dari **mirror BitMEX/CoinGlass**, atau baris `flow: N/A`: tidak pernah diam-diam kosong |
-| Backdoor CME (gray T3): copper stocks/kurva | Baris squeeze-watch hilang + flag; **retensi 5 hari kerja** → pengumpul data tak boleh bolong >3 hari trading atau data hilang permanen; wajib `curl_cffi` impersonate-chrome **dari Windows lokal** (cloud IP & PowerShell mentah = 403) |
+| umpan CME publik (gray T3): copper stocks/kurva | Baris squeeze-watch hilang + flag; **retensi 5 hari kerja** → pengumpul data tak boleh bolong >3 hari trading atau data hilang permanen; wajib `curl_cffi` impersonate-chrome **dari Windows lokal** (cloud IP & PowerShell mentah = 403) |
 | Bybit | Tidak ada sekunder eksternal di spec: baris funding/OI di-flag (prinsip no-silent-fallback: gagal = ERROR di riwayat pembaruan sumber + flag brief, bukan angka lama dipakai terus). Redundansi internal: `/funding/history` bisa isi ulang funding yang hilang |
 | GLD XLSX | Single-source resmi: dianggap boleh asal freshness-check jalan; lewat jadwal tanpa file baru = basi |
 | SLV | FMP gagal → HTML iShares (sekunder resmi) |
@@ -318,7 +317,7 @@ Membacanya berlapis: (1) apa kata macro (blok A–F) → (2) apa kata harga → 
 3. **Funding lintas bursa.** Kita pakai Bybit; bursa lain (Binance dll.) bisa sedikit beda level funding pada jam yang sama: ini pilihan sadar (satu call dua sinyal), bukan kebenaran tunggal pasar.
 4. **Stablecoin total ≠ USDT+USDC.** sumber data `all` mencakup semua stablecoin; filter `?stablecoin=1/2` untuk dua raksasa. Baris brief "USDT+USDC +$1.2B/w" itu dua-koin, bukan total.
 5. **Angka flow ETF bukan volume.** Net flow = *selisih* beli-jual; hari net +$240M bisa terjadi di volume besar maupun kecil: arah uang, bukan keramaian.
-6. **Gray = sewa, bukan milik.** Farside & backdoor CME bisa berubah kapan saja tanpa pemberitahuan (sudah terbukti: `/funding/info` 404, delayed-quotes CME REFUTED). Semua snapshot menyimpan raw + hasil hitung bersama supaya bisa direkonstruksi.
+6. **Gray = sewa, bukan milik.** Farside & umpan CME publik bisa berubah kapan saja tanpa pemberitahuan (sudah terbukti: `/funding/info` 404, delayed-quotes CME REFUTED). Semua snapshot menyimpan raw + hasil hitung bersama supaya bisa direkonstruksi.
 7. **Gerbang kebenaran tetap berlaku.** Semua series H ikut mekanisme F0 (sanity-range, depth, cross-val, karantina bila primer vs sekunder melenceng) dan unit-test konversi terhadap nilai WGC publik (spesifikasi model §3, §5).
 
 ---
@@ -329,14 +328,14 @@ Pemilik sistem memang boleh: bahkan diminta: menantang keputusan desain. Daftar 
 
 | Tantangan | Jawaban dari spec/plan |
 |---|---|
-| "Kenapa GLD saja? Kenapa tidak gabungan semua ETF emas?" | GLD punya arsip XLSX resmi harian dari penerbit: gratis, resmi, dalam tonne. Proxy agregat FMP `/sentiments` sudah diuji dan **digugurkan** (LOW; crypto diam-diam dihapus dari respons, §16). Kalau mau tambah agregat, harus lulus gerbang F0 dulu |
+| "Kenapa GLD saja? Kenapa tidak gabungan semua ETF emas?" | GLD punya arsip XLSX resmi harian dari penerbit: gratis, resmi, dalam tonne. Proxy agregat FMP `/sentiments` sudah diuji dan **digugurkan** (LOW; crypto diam-diam dihapus dari respons, §16). Kalau mau tambah agregat, harus lulus gerbang verifikasi kualitas dulu |
 | "Kenapa funding diambil dari Bybit, bukan Binance?" | Satu call `tickers` = `fundingRate`+`openInterest` sekaligus; historis lengkap ~2020 via `funding/history`. Keputusan sadar, bukan klaim bahwa Bybit = seluruh pasar: level funding antar bursa bisa beda tipis |
-| "Kenapa funding dirata-rata jadi harian? Puncak 8-jam kan lebih tajam." | Kita swing (hari–minggu), brief harian 07:00 WIB: EOD rata-rata tertimbang 3 titik cukup dan lebih tahan noise; nilai 8-jam mentah tetap ada di raw (prinsip raw+derived, bisa dihitung ulang) |
-| "Kenapa WGC di-input manual? Kenapa tidak di-scrape otomatis?" | Putusan F2 (spesifikasi model §3-H): WGC manual via antarmuka pencatatan dengan review prompt: data kuartalan, 4×/tahun, risiko salah-parse/angka revisi lebih mahal daripada 4× ketik setahun |
+| "Kenapa funding dirata-rata jadi harian? Puncak 8-jam kan lebih tajam." | Kita swing (hari–minggu), ringkasan EOD harian 07:00 WIB: EOD rata-rata tertimbang 3 titik cukup dan lebih tahan noise; nilai 8-jam mentah tetap ada di raw (prinsip raw+derived, bisa dihitung ulang) |
+| "Kenapa WGC di-input manual? Kenapa tidak di-scrape otomatis?" | Putusan F2 (spesifikasi model §3-H): WGC manual via alat inspeksi terminal dengan review prompt: data kuartalan, 4×/tahun, risiko salah-parse/angka revisi lebih mahal daripada 4× ketik setahun |
 | "Kenapa stablecoin baris brief hanya USDT+USDC?" | Itu dua koin dominan; total semua stablecoin (`/all`) tetap disimpan: baris brief memilih yang paling bermakna ekonomi, bukan yang paling lengkap |
 | "Blok H kok tidak diberi bobot di regime score? Bukanku flows penting?" | Flows penting sebagai *verifikasi*, tapi frekuensinya campur aduk (harikan vs kuartalan) dan sebagian gray: memasukkannya ke skor rata-rata z akan membuat skor goyang karena sumber yang basi/gray mati. Desain v1: skor dari A–F, H sebagai lensa + alert. Ini keputusan yang boleh di-revisit kalau kalibrasi menunjukkan nilai tambah |
 | "Angka CB beli bisa dipercaya?" | Sebagian: itu angka *yang dilaporkan*. Karena itu dipakai sebagai **bendera regime** (aktif/tidak aktif beli), bukan sebagai angka input presisi ke formula |
 
 ---
 
-*Akhir dokumen Blok H. Rantai lengkap hulu→hilir dapat dijelajah via `ΦARK WATCH explore block H` / `ΦARK WATCH explore series... --trace` (spesifikasi model §8).*
+*Akhir dokumen Blok H. Rantai lengkap hulu→hilir dapat dijelajah via inspektor provenance L1→L4 di ΦARK WATCH / inspektor provenance L1→L4 di ΦARK WATCH (spesifikasi model §8).*

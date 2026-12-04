@@ -853,8 +853,8 @@ export function ImpactWorkspace() {
                   )}
                   <span>
                     {isId
-                      ? "Gerbang Risiko PIT Kripto (RQ-03 · Target Vol 40%)"
-                      : "Crypto PIT Risk Gate (RQ-03 · 40% Target Vol)"}
+                      ? "Proteksi Risiko Kripto (Target Vol 40%)"
+                      : "Crypto Risk Guardrail (40% Target Vol)"}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -875,7 +875,7 @@ export function ImpactWorkspace() {
                       openGlossary(WATCH_GLOSSARY.crypto_risk_gate ? "crypto_risk_gate" : "pillar_f")
                     }
                     className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-secondary hover:text-[var(--accent-phi)]"
-                    aria-label="Glossary Crypto PIT Risk Gate (RQ-03)"
+                    aria-label="Glossary Crypto Risk Guardrail"
                   >
                     <BookOpen size={12} />
                   </button>
@@ -932,8 +932,8 @@ export function ImpactWorkspace() {
                   <ShieldCheck size={15} className="text-[var(--accent-phi)]" />
                   <span>
                     {isId
-                      ? "Overlay Rezim Defensif Logam (RQ-02)"
-                      : "Metals Defensive Regime Overlay (RQ-02)"}
+                      ? "Overlay Defensif Logam"
+                      : "Metals Defensive Overlay"}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -961,7 +961,7 @@ export function ImpactWorkspace() {
                       )
                     }
                     className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] hover:bg-secondary hover:text-[var(--accent-phi)]"
-                    aria-label="Glossary Metals Defensive Regime Overlay (RQ-02)"
+                    aria-label="Glossary Metals Defensive Overlay"
                   >
                     <BookOpen size={12} />
                   </button>

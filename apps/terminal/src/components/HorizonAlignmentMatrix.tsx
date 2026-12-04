@@ -85,9 +85,9 @@ function classifyRow(
   if (hasVeto && (dir20 > 0 || dirFast > 0)) {
     status = "REVERSAL WARNING"
     explainerId =
-      "Veto Kripto (RQ-03) aktif meski ada pantulan jangka pendek — risiko bull-trap tinggi, batasi ukuran 0×."
+      "Proteksi Risiko Kripto aktif meski ada pantulan jangka pendek — risiko bull-trap tinggi, batasi ukuran 0×."
     explainerEn =
-      "Crypto Risk Veto (RQ-03) is active despite short-term bounce — elevated bull-trap risk, cap long size at 0×."
+      "Crypto Risk Guardrail is active despite short-term bounce — elevated bull-trap risk, cap long size at 0×."
   } else if (dir20 !== 0 && dirFast === dir20 && (dir60 === dir20 || dir60 === 0)) {
     status = "HIGH CONVICTION ALIGNED"
     explainerId =

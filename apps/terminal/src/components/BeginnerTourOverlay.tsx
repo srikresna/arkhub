@@ -61,12 +61,12 @@ const TOUR_STEPS: readonly TourStep[] = [
     icon: ShieldWarning,
     titleId: "3. Cocokkan Horizon 20D vs 1–5D & Cek Veto",
     titleEn: "3. Align 20D vs 1–5D Horizons & Respect Vetoes",
-    subtitleId: "Matriks Keselarasan 14 Aset · Proteksi RQ-03 & Cash-Drain",
-    subtitleEn: "14-Asset Alignment Matrix · RQ-03 & Cash-Drain Guardrails",
+    subtitleId: "Matriks Keselarasan 14 Aset · Proteksi Risiko Kripto & Cash-Drain",
+    subtitleEn: "14-Asset Alignment Matrix · Crypto Risk Guardrail & Cash-Drain",
     bodyId:
-      "Cari status HIGH CONVICTION ALIGNED saat tren makro 20D searah dengan momentum 1–5D. Jika muncul peringatan Veto Kripto (RQ-03), EBP Tail Guard, atau Cash-Drain, prioritaskan proteksi modal dan hindari agresif melawan arah.",
+      "Cari status HIGH CONVICTION ALIGNED saat tren makro 20D searah dengan momentum 1–5D. Jika muncul peringatan Proteksi Risiko Kripto, EBP Tail Guard, atau Cash-Drain, prioritaskan proteksi modal dan hindari agresif melawan arah.",
     bodyEn:
-      "Look for HIGH CONVICTION ALIGNED when the 20D macro backdrop agrees with 1–5D momentum. Whenever Crypto Veto (RQ-03), EBP Tail Guard, or Cash-Drain triggers appear, prioritize capital protection and avoid fighting the veto.",
+      "Look for HIGH CONVICTION ALIGNED when the 20D macro backdrop agrees with 1–5D momentum. Whenever Crypto Risk Guardrail, EBP Tail Guard, or Cash-Drain triggers appear, prioritize capital protection and avoid fighting the veto.",
     tipId: "Semua Risk Veto tetap tampil menonjol baik di Mode Pemula maupun Mode Pro — tidak pernah disembunyikan.",
     tipEn: "All Risk Vetoes remain prominently visible in both Beginner and Pro modes — never hidden."
   },

@@ -39,4 +39,4 @@ Hawkish tone shifts lift 2Y yields and DXY; softer Beige Book and Minutes tone s
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=macro_rates)

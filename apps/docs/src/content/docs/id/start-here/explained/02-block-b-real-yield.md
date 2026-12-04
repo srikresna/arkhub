@@ -1,16 +1,16 @@
 ---
 title: "Blok B: Real Yield (Driver #1 Gold)"
-description: "Panduan edukasi makro dari nol (02-block-b-real-yield) untuk memahami struktur indikator dan model ΦARK WATCH."
+description: "Panduan dasar Blok B mengenai yield riil TIPS 10Y AS, ekspektasi inflasi breakeven, dan term premium ACM."
 sidebar:
   order: 3
 ---
 
 :::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
 :::
 
 > Dokumen edukasi ΦARK WATCH, ditulis untuk pemilik sistem: trader ritel swing (hari–minggu) yang BUKAN orang finance.
-> Pasangan resmi: [spesifikasi metodologi](../spesifikasi metodologi) §2 (Blok B), §0 (prinsip), §11 (sinyal komposit), §13–§14 (jadwal & contoh brief), §16 (audit sumber), [spesifikasi metodologi](../spesifikasi metodologi) §0 (prinsip dev), §3-B (transform Blok B), §6.3 (identitas harian).
+> Pasangan resmi: [Spesifikasi Model & Kompas Utama](/id/models/master-compass/) §2 (Blok B), §0 (prinsip), §11 (sinyal komposit), §13–§14 (jadwal & contoh brief), §16 (audit sumber), [Metodologi Kuantitatif Inti](/id/models/methodologies/) §0 (prinsip dev), §3-B (transform Blok B), §6.3 (identitas harian).
 > Konvensi angka: angka bertanda **(contoh nilai Agt-2026)** diambil persis dari spec. Angka bertanda *(konteks umum)* adalah konteks sejarah untuk edukasi: BUKAN angka resmi spec.
 
 ---
@@ -24,7 +24,7 @@ Bayangkan Anda punya dua pilihan menyimpan kekayaan selama 10 tahun:
 1. **Emas di brankas.** Cantik, tidak berkarat, diakui di mana-mana: tapi diam. Setahun berapa bunganya? **Nol.** Tidak ada kupon, tidak ada dividen, tidak ada bunga. Satu-satunya cara untung: orang lain mau membelinya lebih mahal dari harga Anda beli.
 2. **Obligasi pemerintah AS (Treasury).** Setahun sekali (secara teknis dua kali) membayar bunga pasti, dalam dolar.
 
-Investor besar (dana pensiun, hedge fund, bank sentral) menghadapi pilihan ini setiap hari. Ketika obligasi menjanjikan penghasilan nyata yang besar, uang mengalir ke situ dan emas kehilakan daya tarik. Ketika obligasi nyaris tidak menjanjikan apa-apa: atau malah menyusutkan daya beli: emas tiba-tiba jadi pilihan paling masuk akal untuk "parkir" kekayaan.
+Investor besar (dana pensiun, hedge fund, bank sentral) menghadapi pilihan ini setiap hari. Ketika obligasi menjanjikan penghasilan nyata yang besar, uang mengalir ke situ dan emas kehilangan daya tarik. Ketika obligasi nyaris tidak menjanjikan apa-apa: atau malah menyusutkan daya beli: emas tiba-tiba jadi pilihan paling masuk akal untuk "parkir" kekayaan.
 
 Yang menentukan siapa yang menang bukan bunga tertulis di brosur, melainkan **bunga setelah dipotong inflasi**. Itulah *real yield*: dan itulah seluruh alasan blok ini ada. Dalam istilah ekonomi: emas punya **opportunity cost** (biaya kesempatan) berupa bunga riil yang Anda lewatkan karena memilih brankas. Real yield adalah harga dari memegang emas.
 
@@ -68,7 +68,7 @@ Sejak 2022 ada pemain baru yang mengubah permainan: **bank sentral** (Tiongkok, 
 
 Akibatnya, sekitar 2022–2026 harga emas mampu **naik justru saat real yield naik**: mematahkan korelasi terbalik berabad-abad. Perilaku "salah arah" seperti ini justru informasi berharga: kalau emas naik meski real yield naik, artinya ada *bid struktural* (permintaan lapis bawah yang terus-menerus) yang menopang harga: dan logika driver #1 harus dipakai dengan lebih hati-hati. Blok B karena itu punya sinyal khusus **divergence gold↔RY** (§3.4 dan §4.5), yang menggabungkan data bank sentral dari Blok H.
 
-### 1.5 Apa yang dihasilkan blok ini di brief harian
+### 1.5 Apa yang dihasilkan blok ini di terminal EOD
 
 | Output di brief | Dari series mana |
 |---|---|
@@ -227,7 +227,7 @@ Trik membaca pasangan RY+BE: dua kabar "RY turun" dengan makna berbeda:
 
 ## 4. Logika hilir-ke-hulu: dari angka mentah ke regime score
 
-Arah baca tabel ini dari kiri (hulu, mentah) ke kanan (hilir, keputusan); antarmuka ΦARK WATCH menampilkan rantai yang sama (§8 spesifikasi model).
+Arah baca tabel ini dari kiri (hulu, mentah) ke kanan (hilir, keputusan); alat inspeksi terminal inspektor provenance L1→L4 di ΦARK WATCH menampilkan rantai yang sama (§8 spesifikasi model).
 
 ```
 raw FRED (append-only, UTC)
@@ -284,7 +284,7 @@ Perhatikan dua hal: (1) level turun mulus, tapi **state tidak berganti sebelum m
 |---|---|---|
 | **Identitas Fisher** | `DFII10 ≈ DGS10 − T10YIE`, toleransi **±25bps**; dicek **tiap hari** sebagai gerbang brief (§6.3 spesifikasi model) | 4.67 − 2.34 = 2.33 vs T10YIE 2.31 → selisih 2bps ✅ *(tanggal anchor berdekatan, Agt-2026)* |
 | **Cross-val failover** | FRED vs EODHD `/ust/real-yield-rates`, toleransi **±2bps**; bila langgar → **keduanya dikarantina** + baris flag di brief: tidak ada fallback diam-diam (§0.6) | — |
-| **Golden anchors (F0)** | Nilai harapan terkunci per series dari riset; mismatch = gerbang F0 gagal, proyek tidak maju | Mekanisme yang sama yang mengunci DGS10=4.67@2026-08-27 |
+| **Golden anchors (F0)** | Nilai harapan terkunci per series dari riset; mismatch = gerbang verifikasi kualitas gagal, proyek tidak maju | Mekanisme yang sama yang mengunci DGS10=4.67@2026-08-27 |
 | **Kenapa toleransi 25bps, bukan 0?** | TIPS punya lag indeksasi (~3 bulan, *konteks umum*) dan premium likuiditas berbeda dari obligasi nominal: identitas ini **tidak pernah eksak secara struktural**. 25bps = lebar aman yang menangkap kesalahan data tanpa salah tuduh pasar | — |
 
 ### 4.5 Logika sinyal divergence (untuk awam)
@@ -342,7 +342,6 @@ Yang perlu dicermati: baris "semalam" (Δ1 hari = deteksi perubahan) vs baris Pi
 |---|---|---|
 | **XAUUSD** | Langsung: opportunity cost memegang emas | **Driver #1**. RY FALLING = tailwind; RISING = headwind: kecuali flag divergence menyala. Kombinasi emas paling kuat: RY↓ **dan** dolar melemah (DTWEXBGS, Blok A): seperti contoh implikasi brief Agt-2026 |
 | **XAGUSD** | Ikut kanal emas (silver = "emas dengan beta lebih tinggi") + sisi industri (Blok D: China PMI, copper) | Tailwind RY yang sama, amplifikasi: naik lebih dalam saat bullish, jatuh lebih keras saat reversal; sizing mengikuti vol (Blok F CVOL) |
-| **XPTUSD** | Kanal logam mulia sama, tetapi platinum lebih industrial (auto/katalis) | Pengaruh RY lebih tipis dari XAU; growth (Blok D) relatif lebih menentukan |
 | **XCUUSD** | Kanal discount-rate umum + dolar | Paling sedikit "logam mulia" dari semua: RY hanya latar; fokus utama: China, stok COMEX, squeeze (Blok D/H) |
 | **XAUEUR, XAGEUR, XAGGBP, XAUGBP** | RY AS menggerakkan **kaki XAU/XAG** dan (tak langsung) **kaki FX** | Aritmetika membantu: XAUEUR = XAUUSD ÷ EURUSD. Karena EURUSD ada di **penyebut**, EUR yang menguat justru MEREDAM XAUEUR: saat RY AS turun → emas naik **dan** dolar melemah (EURUSD naik), XAUEUR naik LEBIH SEDIKIT daripada XAUUSD (kaki EUR-nya menyerap sebagian gerakan; EUR kaku → XAUEUR tertinggal XAUUSD). Kaki EUR/GBP sendiri diblok A/D (kebijakan ECB/BoE, HICP EA) |
 | **BTC / ETH** | Kanal discount-rate: RY turun = kondisi finansial melonggar → aset risk-on dihargai lebih tinggi | **Bukan driver utama**: untuk crypto yang ada di blok E (net liquidity) & H (flow/funding). Saat RY negatif, narasi "digital gold" menguat dan BTC cenderung bergerak lebih mirip emas |
@@ -377,7 +376,7 @@ Yang perlu dicermati: baris "semalam" (Δ1 hari = deteksi perubahan) vs baris Pi
 - **Satuan**: seluruh series Blok B dalam **persen** (2.34 = dua koma tiga empat persen, bukan 0.0234). Registry menyimpan `value_format='pct'` justru untuk mencegah mixup seperti ini (kasus nyata di spec: DGS10=46.7 vs MICH=0.042 pernah hampir kecampur).
 - **Null struktural vs error**: weekend & libur AS = wajar tidak ada baris; null di hari bursa = FAIL dan dicatat eksplisit (kebijakan F0).
 - **Revisi**: yield pasar praktis tidak direvisi (bukan data survei), jadi mekanisme vintage ALFRED tidak kritis di blok ini: tapi append-only tetap dipertahankan untuk audit.
-- **Timestamp**: disimpan UTC (`et_close`), ditampilkan WIB dengan kesadaran EDT/EST (selisih 11/12 jam): brief 07:00 WIB memakai penutupan sesi AS yang berakhir ~03:00 WIB saat EDT (~04:00 WIB saat EST).
+- **Timestamp**: disimpan UTC (`et_close`), ditampilkan WIB dengan kesadaran EDT/EST (selisih 11/12 jam): pembaruan EOD 07:00 WIB memakai penutupan sesi AS yang berakhir ~03:00 WIB saat EDT (~04:00 WIB saat EST).
 
 ### 7.3 Keterbatasan struktural: hal yang tidak bisa diperbaiki data lebih banyak
 
@@ -402,4 +401,4 @@ Kalau salah satu jawabannya "tidak", angka hari itu turun kelas menjadi "konteks
 
 ---
 
-*Lintas-baca:* driver nominal & dolar di panduan Blok A, inflasi aktual di Blok C, positioning gold di Blok G (`z+1.8 crowded long`), pembeli struktural di Blok H. Rantai angka mana pun di atas bisa ditelusuri: `ΦARK WATCH explore series FRED:DFII10 --trace`.
+*Lintas-baca:* driver nominal & dolar di panduan Blok A, inflasi aktual di Blok C, positioning gold di Blok G (`z+1.8 crowded long`), pembeli struktural di Blok H. Rantai angka mana pun di atas bisa ditelusuri: inspektor provenance L1→L4 di ΦARK WATCH.

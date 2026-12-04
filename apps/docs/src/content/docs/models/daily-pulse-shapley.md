@@ -66,4 +66,4 @@ Constructed strictly from persistent and conditional state variables (`JK shock`
 Production PIT backtest (2015–2026, n=3,231 days, 5d horizon) confirms moderate positive fast_daily_bias in EURUSD (D0 +0.49, p=0.046), USDJPY (D0 +0.44 / D1 +0.18), HG1 (D0 +0.33 / D1 +0.23), XAUUSD (D0 +0.23 / D1 +0.25), BZ1 (+0.25 / +0.20), and YM1 (+0.21 / +0.19), with fdr_p > 0.05 across all 14 assets: confirming its role as daily directional context rather than a mechanical execution signal.
 :::
 
-See full 14-asset 1–5D PIT table on [Backtest Results](/backtest/results/) and glossary pages [`active_drivers_shapley`](/glossary/active_drivers_shapley/) & [`fast_daily_bias`](/glossary/fast_daily_bias/).
+See full 14-asset 1–5D PIT table on [Backtest Results](/backtest/results/), explore glossary pages [`active_drivers_shapley`](/glossary/active_drivers_shapley/) & [`fast_daily_bias`](/glossary/fast_daily_bias/), or inspect live telemetry on [Liquidity Plumbing ↗](https://watch.srikresna.tech/?page=liq_plumbing) & [Policy Rates ↗](https://watch.srikresna.tech/?page=macro_rates).

@@ -13,9 +13,9 @@ $$
 
 | Regime Band | Label | Interpretation |
 |---|---|---|
-| `score > +0.30` | **RISK-ON** | Accommodative macro backdrop supporting cyclical risk exposure |
-| `−0.30 ≤ score ≤ +0.30` | **NEUTRAL / TRANSITION** | Mixed pillar alignment; avoid directional extrapolation from broad score alone |
-| `score < −0.30` | **RISK-OFF** | Restrictive policy, liquidity contraction, or elevated credit stress |
+| `score ≥ +0.30` | **RISK-ON** | Accommodative macro backdrop supporting cyclical risk exposure |
+| `−0.30 < score < +0.30` | **NEUTRAL / TRANSITION** | Mixed pillar alignment; avoid directional extrapolation from broad score alone |
+| `score ≤ −0.30` | **RISK-OFF** | Restrictive policy, liquidity contraction, or elevated credit stress |
 
 :::caution[Empirical Boundary: Do Not Apply Linearly to XAUUSD]
 CRITICAL FINDING: Master Compass (RISK-ON/OFF) is NON-DIRECTIONAL for XAUUSD (20d Sharpe −0.08, Win Rate 48.5%, hac_p 0.58) because Gold rallies during both growth slowdowns (negative Pillar D, IC −0.080) and liquidity easing. Rely on IMPACT XAUUSD + DEFLATION Quadrant + EBP.
@@ -142,4 +142,4 @@ flowchart TD
   Y --> Q4
 ```
 
-See full 1973–2026 empirical quadrant returns on [PIT Backtest Results](/backtest/results/).
+See full 1973–2026 empirical quadrant returns on [PIT Backtest Results](/backtest/results/) or inspect live pillar readings on [Regime Compass & Dalio in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=macro_compass).

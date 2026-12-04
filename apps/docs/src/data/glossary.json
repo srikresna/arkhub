@@ -618,5 +618,105 @@
     "plainId": "Ringkasan satu layar untuk pembukaan sesi yang merangkum tiga hal kunci: (1) perubahan makro dan pasar yang material sejak penutupan kemarin (shock kebijakan Jarociński–Karadi, spread repo SOFR−IORB, status likuiditas harian, Excess Bond Premium, kuadran Dalio, serta pergerakan harga terbesar), (2) daftar aset yang arah swing 20D dan bias cepat 1–5D-nya searah (konfluensi tinggi) maupun yang berlawanan, serta (3) jadwal rilis ekonomi hari ini dalam WIB dan settlement lelang US Treasury 5 hari kerja ke depan.",
     "plainEn": "Single-screen morning briefing synthesizing three actionable blocks: (1) material macro and market changes since the prior close (Jarociński–Karadi policy shocks, SOFR−IORB funding spreads, daily liquidity status, Excess Bond Premium, Dalio quadrant, and top movers), (2) assets where the 20D swing score and 1–5D fast daily bias align in the same direction versus diverge, and (3) today's economic release schedule in WIB plus upcoming 5-business-day US Treasury auction settlements.",
     "formula": "Aligned = (|Score_20D| ≥ 15 ∧ |Fast_1_5D| ≥ 15 ∧ sign(20D) == sign(1–5D)) · Ranked by |Score_20D| + |Fast_1_5D|"
+  },
+  {
+    "key": "global_liquidity_cycle",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "Global Liquidity Cycle Gauge (GLI 0–100)",
+    "titleEn": "Global Liquidity Cycle Gauge (GLI 0–100)",
+    "plainId": "Indikator komposit siklus likuiditas global berskala 0–100 yang menggabungkan momentum neraca bank sentral G3 (40%), kesehatan pipa pendanaan repo & kolateral (35%), serta impuls kredit swasta (25%) untuk memetakan empat fase siklus: Rebound, Calm, Speculation, dan Turbulence.",
+    "plainEn": "Composite 0–100 global liquidity cycle gauge combining G3 central bank balance-sheet momentum (40%), money-market repo and collateral plumbing (35%), and private credit impulse (25%) across four phases: Rebound, Calm, Speculation, and Turbulence.",
+    "formula": "GLI = 100 · Φ(0.40·z_CB + 0.35·z_Plumbing + 0.25·z_PrivateCredit) · Phase = f(Level, Δ13w Momentum)"
+  },
+  {
+    "key": "inst_retail_divergence",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "Institutional vs Leveraged/Retail Divergence",
+    "titleEn": "Institutional vs Leveraged/Retail Divergence",
+    "plainId": "Skor divergensi terstandar Z-score yang membandingkan posisi lindung nilai institusi dan aliran ETF spot melawan spekulator berdaya ungkit (Hedge Funds/CTA), sentimen ritel, dan kepadatan derivatif kripto untuk mengidentifikasi titik balik kontrarian.",
+    "plainEn": "Z-scored divergence engine contrasting institutional hedging and spot ETF flows against leveraged speculators (Hedge Funds/CTA), retail sentiment, and crypto crowding to surface contrarian inflection points.",
+    "formula": "DivScore = Score_Institutional(Options OI Skew_z, COT Commercial/AssetMgr, Spot ETF) − Score_SpecRetail(COT Leveraged/MM, Sentiment, Crypto Crowding)"
+  },
+  {
+    "key": "market_seasonality",
+    "stage": "local",
+    "domain": "quant",
+    "titleId": "Market Seasonality Engine (10Y / 15Y / ALL & YTD)",
+    "titleEn": "Market Seasonality Engine (10Y / 15Y / ALL & YTD)",
+    "plainId": "Peta musiman lintas 14 aset makro menggunakan seri harga tersambung mulus 1973–2026 untuk mengukur tingkat kemenangan bulanan/kuartalan, return median, dan perbandingan lintasan Year-to-Date (YTD) terhadap pita P25–P75 historis.",
+    "plainEn": "Cross-asset seasonality engine across all 14 macro assets built on ratio-stitched 1973–2026 history, reporting 10Y, 15Y, and full-history monthly/quarterly win rates, median returns, and Year-to-Date (YTD) paths against historical P25–P75 bands.",
+    "formula": "WinRate_m = (1/N) · Σ I(r_{y,m} > 0) · YTD_Path(d) vs Median & [P25, P75] across lookback windows"
+  },
+  {
+    "key": "bsadf_explosiveness",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "PSY (2015) BSADF Explosiveness Monitor",
+    "titleEn": "PSY (2015) BSADF Explosiveness Monitor",
+    "plainId": "Uji ekonometrika deret waktu Phillips–Shi–Yu (2015) untuk mendeteksi perilaku harga eksplosif (gelembung atau akselerasi parabolik) secara real-time menggunakan nilai kritis Monte Carlo finite-sample pada ambang Pointwise 95% dan Family-Wise GSADF 95%.",
+    "plainEn": "Phillips–Shi–Yu (2015) econometric test detecting explosive price dynamics (bubbles or parabolic accelerations) in real time using finite-sample Monte Carlo critical values for both Pointwise 95% BSADF date-stamping and Family-Wise 95% GSADF significance.",
+    "formula": "BSADF_{r2}(r0) = sup_{r1 ∈ [0, r2 − r0]} ADF_{r1}^{r2} · GSADF(r0) = sup_{r2 ∈ [r0, 1]} BSADF_{r2}(r0)"
+  },
+  {
+    "key": "fx_hedge_rebalancing",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "BIS Bulletin 105 FX Hedge-Ratio Rebalancing",
+    "titleEn": "BIS Bulletin 105 FX Hedge-Ratio Rebalancing",
+    "plainId": "Diagnostik aliran valuta asing institusional berbasis BIS Bulletin 105 yang memisahkan pergerakan Dolar AS yang didorong selisih suku bunga (RATE_DRIVEN) dari aksi lindung nilai portofolio asing (HEDGE_REBALANCING) menggunakan keranjang spread 2Y ICE, VIX, dan basis cross-currency EUR/USD eksak.",
+    "plainEn": "Institutional FX flow diagnostic modeled on BIS Bulletin 105 distinguishing traditional interest-rate differential dollar moves (RATE_DRIVEN) from foreign portfolio hedge-ratio rebalancing (HEDGE_REBALANCING) via ICE-weighted 2Y spreads, VIX, and exact CIP EUR/USD cross-currency basis.",
+    "formula": "Spread_2Y_ICE = 0.693·(US2Y−DE2Y) + 0.164·(US2Y−JP2Y) + 0.143·(US2Y−UK2Y) · b_CIP = ((((1 + r_US·τ)·S / F) − 1)/τ − r_EU)·10000"
+  },
+  {
+    "key": "lead_lag_correlation",
+    "stage": "local",
+    "domain": "quant",
+    "titleId": "Lead–Lag Cross-Correlation (±20D · Bartlett & Bonferroni)",
+    "titleEn": "Lead–Lag Cross-Correlation (±20D · Bartlett & Bonferroni)",
+    "plainId": "Pemindaian korelasi silang antar dua seri makro atau aset pada pergeseran waktu −20 hingga +20 hari bursa dengan penjagaan statistik Bartlett Standard Error dan ambang signifikansi Bonferroni untuk menyaring hubungan kebetulan.",
+    "plainEn": "Cross-correlation scan between two macro series or assets across −20 to +20 business-day lags, safeguarded by Bartlett Standard Error bands and Bonferroni multiple-testing thresholds to filter spurious lead-lag illusions.",
+    "formula": "ρ(k) = Corr(ΔX_t, ΔY_{t+k}) for k ∈ [−20, +20] · SE_Bartlett ≈ 1/√N · Threshold_Bonf = z_{1 − α/(2·41)} / √N"
+  },
+  {
+    "key": "regime_analogues",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "Historical Regime Analogues (Mahalanobis, Cosine & RBP)",
+    "titleEn": "Historical Regime Analogues (Mahalanobis, Cosine & RBP)",
+    "plainId": "Mesin pencari analog rezim makro sepanjang arsip Point-in-Time 1973–2026 yang mengukur kemiripan kondisi 6-Pilar saat ini terhadap sejarah memakai Mahalanobis Distance, Cosine Similarity, dan Relevance-Based Prediction (RBP) beserta kipas return ke depan.",
+    "plainEn": "Historical macro regime matcher across the 1973–2026 Point-in-Time archive measuring similarity to today's 6-Pillar state via Mahalanobis Distance, Cosine Similarity, and Relevance-Based Prediction (RBP), complete with empirical forward return fans.",
+    "formula": "d_M(x, y) = √((x−y)^T Σ^{−1} (x−y)) · cos(x,y) = (x·y)/(‖x‖‖y‖) · r_ij = sim(x_i, x_j) + info(x_i)"
+  },
+  {
+    "key": "absorption_ratio",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "Kritzman Absorption Ratio & Turbulence Index",
+    "titleEn": "Kritzman Absorption Ratio & Turbulence Index",
+    "plainId": "Pengukur kerentanan sistemik pasar lintas 14 aset: Absorption Ratio mengukur porsi varians total yang diserap oleh beberapa faktor utama teratas (tight coupling), sedangkan Turbulence Index mengukur jarak Mahalanobis lintas aset dari norma kovarians historis.",
+    "plainEn": "Cross-asset systemic fragility gauges across all 14 core instruments: the Absorption Ratio measures the share of total market variance absorbed by the top principal components (tight coupling), while the Turbulence Index measures cross-asset Mahalanobis distance from historical covariance norms.",
+    "formula": "AR = (Σ_{i=1..n} σ^2_{E_i}) / (Σ_{j=1..N} σ^2_{A_j}) · Turb_t = (r_t − μ)^T Σ^{−1} (r_t − μ)"
+  },
+  {
+    "key": "diebold_yilmaz_gfevd",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "Diebold–Yilmaz 8-Hub GFEVD Spillover (TCI)",
+    "titleEn": "Diebold–Yilmaz 8-Hub GFEVD Spillover (TCI)",
+    "plainId": "Jaringan transmisi guncangan terarah berbasis Generalized Forecast Error Variance Decomposition (GFEVD) pada 8 simpul makro utama (ES1, DFII10, DXY, XAUUSD, CL1, HY_OAS, BTCUSD, VIX) untuk mengukur Total Connectedness Index (TCI) serta membedakan pengirim guncangan bersih (Net Transmitter) dari penerima (Net Receiver).",
+    "plainEn": "Directional shock-transmission network built on Generalized Forecast Error Variance Decomposition (GFEVD) across 8 macro hubs (ES1, DFII10, DXY, XAUUSD, CL1, HY_OAS, BTCUSD, VIX), quantifying the Total Connectedness Index (TCI) and separating Net Transmitters from Net Receivers.",
+    "formula": "θ_{ij}^g(H) = [σ_{jj}^{−1} Σ_{h=0}^{H−1} (e_i^T A_h Σ e_j)^2] / [Σ_{h=0}^{H−1} (e_i^T A_h Σ A_h^T e_i)] · TCI = (1/N) Σ_{i≠j} θ̃_{ij}^g(H)"
+  },
+  {
+    "key": "event_study_car_fan",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "Event-Study CAR Fan (t−5 → t+10 · Causal PIT)",
+    "titleEn": "Event-Study CAR Fan (t−5 → t+10 · Causal PIT)",
+    "plainId": "Analisis studi peristiwa (Event Study) Cumulative Abnormal Return dari 5 hari bursa sebelum hingga 10 hari bursa sesudah rilis makro utama (CPI, NFP, PCE, FOMC, Lelang Treasury) dengan Z-score kejutan ekspansif kausal PIT dan perataan hari kerja AS.",
+    "plainEn": "Event-study Cumulative Abnormal Return (CAR) distribution from 5 business days before through 10 business days after major macro releases (CPI, NFP, PCE, FOMC, Treasury Auctions), built with strictly causal expanding PIT surprise Z-scores and US business-day alignment.",
+    "formula": "CAR_i(t) = Π_{s=t0}^{t} (1 + r_{i,s}) − 1 · z_surprise(t) = (Actual_t − Consensus_t) / σ_{expanding, ≤ t−1}"
   }
 ]

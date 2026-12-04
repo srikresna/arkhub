@@ -9,7 +9,7 @@ description: "Catatan audit keputusan aktif untuk model, kebijakan data, dan met
 
 - **Tanggal**: `2026-12-03` · **Kategori**: `MODEL` · **Status**: `PARTIAL`
 
-**Ringkasan:** Menambahkan umpan data resmi Tier-0 OFR Short-Term Funding Monitor (OFR:REPO_DVP_RATE & OFR:REPO_DVP_VOL), kolom offering_amt/total_accepted lelang Treasury + d5 FedWatch, dealer fails PDFTR-USTET, builder Lapis 1B (Daily Policy Pulse + Jarociński–Karadi shock 60h & Daily Liquidity Plumbing + conditional 5bd cash-drain), builder Lapis 2B (Exact Shapley R² D=0 + EWMA beta 18h dengan lag-0 DXY & eksklusi own-vol, terpisah dari Fast Daily Bias 1–5D + mesin backtest PIT), refresh periodik sesi London–NY di modul evaluasi PIT, serta UI Terminal MACRO/IMPACT & glosarium bilingual.
+**Ringkasan:** Menambahkan umpan data resmi Tier-0 OFR Short-Term Funding Monitor (OFR:REPO_DVP_RATE & OFR:REPO_DVP_VOL), kolom offering_amt/total_accepted lelang Treasury + d5 FedWatch, dealer fails PDFTR-USTET, builder Lapis 1B (Daily Policy Pulse + Jarociński–Karadi shock 60h & Daily Liquidity Plumbing + conditional 5bd cash-drain), builder Lapis 2B (Exact Shapley R² D=0 + EWMA beta 18h dengan lag-0 DXY & eksklusi own-vol, terpisah dari Fast Daily Bias 1–5D + mesin backtest PIT), refresh periodik sesi London–NY di jadwal pembaruan data pasar otomatis, serta UI Terminal MACRO/IMPACT & glosarium bilingual.
 
 **Rasional:** Menjembatani gap responsivitas harian antara Kompas Utama v2 (bulanan/mingguan, model Kompas 6-Pilar tetap terkunci) dan eksekusi swing 1–5 hari tanpa mengembalikan tabel intraday/playbook yang telah dihapus.
 
@@ -119,19 +119,19 @@ description: "Catatan audit keputusan aktif untuk model, kebijakan data, dan met
 
 - **Tanggal**: `2026-09-27` · **Kategori**: `PRODUCT` · **Status**: `ACTIVE POLICY`
 
-**Ringkasan:** Pengiriman Daily Brief otomatis via Telegram dijeda sementara pengumpulan data, watcher anomali, dan publikasi ke web terminal watch.srikresna.tech berjalan penuh.
+**Ringkasan:** Pengiriman satu arah Daily Brief Telegram lawas tetap dijeda sementara pengumpulan data, pemantauan anomali, publikasi web terminal, serta Aturan Notifikasi Kustom (In-App, Telegram, & Discord) dan hitung mundur acara otomatis berjalan aktif.
 
-**Rasional:** Memfokuskan konsumsi analisis pada terminal web interaktif ber-provenance L1→L4 daripada teks ringkasan satu arah.
+**Rasional:** Memusatkan analisis harian pada web terminal provenance L1→L4 interaktif sekaligus mengganti siaran statis dengan Aturan Notifikasi Kustom yang terarah untuk perubahan rezim, penembusan ambang, dan katalis makro terjadwal.
 
 **Bukti Verifikasi:** Active policy in spesifikasi metodologi.
 
-### A-013: Pemisahan Substrate Analitik Append-Only vs Retensi Payload High-Churn
+### A-013: Pemisahan Substrate Analitik Append-Only vs Retensi Umpan Mentah Berfrekuensi Tinggi
 
 - **Tanggal**: `2026-10-27` · **Kategori**: `DATA_POLICY` · **Status**: `FIXED`
 
-**Ringkasan:** Mengklarifikasi bahwa observasi historis, arsip harga harian, events, sinyal terhitung, dan intelijen berita pasar bersifat append-only permanen, sedangkan tabel payload volume tinggi (GDELT, market_news mentah, riwayat pembaruan sumber, orderbook) dipangkas terjadwal dengan opsi arsip arsip historis terkompresi (opsi arsip historis).
+**Ringkasan:** Mengklarifikasi bahwa observasi historis, arsip harga harian, events, sinyal terhitung, dan intelijen berita pasar bersifat append-only permanen, sedangkan tabel catatan umpan mentah volume tinggi (GDELT, market_news mentah, riwayat pembaruan sumber, orderbook) dipangkas terjadwal dengan opsi arsip arsip historis terkompresi (opsi arsip historis).
 
-**Rasional:** Menjaga auditabilitas angka analitik 100% permanen sekaligus mencegah pembengkakan disk dari puluhan juta baris payload mentah.
+**Rasional:** Menjaga auditabilitas angka analitik 100% permanen sekaligus mencegah pembengkakan disk dari puluhan juta baris umpan mentah.
 
 **Bukti Verifikasi:** Documented in spesifikasi metodologi; intelijen berita pasar protected from cascade delete in I-068.
 

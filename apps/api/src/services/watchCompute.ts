@@ -16,6 +16,7 @@ import {
   type SeriesPoint
 } from "@phark/shared"
 import { subscribeWatchEvents } from "./watchBus"
+import { extractSqlRows } from "./watchSql"
 
 const COMPUTE_MAX_POINTS_PER_SERIES = 3000
 const COMPUTE_CACHE_TTL_MS = 60_000
@@ -135,19 +136,6 @@ subscribeWatchEvents((ev) => {
     clearWatchComputeCache()
   }
 })
-
-function extractSqlRows<T>(result: unknown): readonly T[] {
-  if (Array.isArray(result)) {
-    return result as readonly T[]
-  }
-  if (result && typeof result === "object" && "rows" in result) {
-    const rows = (result as { readonly rows?: unknown }).rows
-    if (Array.isArray(rows)) {
-      return rows as readonly T[]
-    }
-  }
-  return []
-}
 
 export function normalizeComputeSymbol(raw: string | null | undefined): string | null {
   if (!raw) return null

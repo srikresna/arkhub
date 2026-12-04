@@ -140,8 +140,8 @@ export function evaluateCrmSyncForAsset(
       hasActive: true,
       hasConflict: true,
       severity: "danger",
-      summaryId: `Open Trade / Plan Long ${sym} melawan VETO RQ-03 aktif!`,
-      summaryEn: `Active Long Trade / Plan on ${sym} conflicts with live RQ-03 VETO!`
+      summaryId: `Open Trade / Plan Long ${sym} melawan Proteksi Risiko Kripto aktif!`,
+      summaryEn: `Active Long Trade / Plan on ${sym} conflicts with live Crypto Risk Guardrail!`
     }
   }
 
@@ -286,9 +286,9 @@ export function CrmBridgeActions({
       .map((f) => `${f.label} ${f.shapley_r2_pct.toFixed(1)}% R²`)
     const fast = asset.fast_daily_bias
     const gateNote = asset.crypto_risk_context
-      ? `RQ-03 Crypto Gate: ${asset.crypto_risk_context.posture}${asset.crypto_risk_context.veto_active ? " (VETO ACTIVE)" : ""}`
+      ? `Crypto Risk Guardrail: ${asset.crypto_risk_context.posture}${asset.crypto_risk_context.veto_active ? " (VETO ACTIVE)" : ""}`
       : asset.metals_regime_context
-        ? `RQ-02 Metals Overlay: ${asset.metals_regime_context.defensive_long_overlay_active ? "ACTIVE" : "BASELINE"}`
+        ? `Metals Defensive Overlay: ${asset.metals_regime_context.defensive_long_overlay_active ? "ACTIVE" : "BASELINE"}`
         : "Risk Gates: CLEAR"
 
     const lines = [

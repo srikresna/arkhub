@@ -1,3 +1,15 @@
+export const DEFAULT_WATCHLIST = [
+  "XAUUSD",
+  "XAGUSD",
+  "EURUSD",
+  "BTCUSD",
+  "ETHUSD",
+  "CL1"
+] as const
+
+export const QUANT_API_ALLOWED_SCOPES = ["quant:read", "quant:export"] as const
+export type QuantApiScope = (typeof QUANT_API_ALLOWED_SCOPES)[number]
+
 export const WATCH_REALTIME_SYMBOLS = [
   "XAUUSD",
   "XAGUSD",

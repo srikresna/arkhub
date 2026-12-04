@@ -57,7 +57,7 @@ GZ_Spread_t = Expected_Default_Risk_t + EBP_t | Active Guard if EBP_t ≥ +0.50 
 **Problem Addressed:** Traditional PCA financial conditions indices do not weight variables by actual macroeconomic GDP transmission elasticities or realistic transmission lags.
 
 ```text
-FCI-G_t = Σ_{j=1..7} w_j(FRB/US) · Δ_3yr(X_{j,t}) [>0 ketat / headwind PDB, <0 longgar] | CRYPTO Signal: Δ3m(FCIG_3YR) ≤ −0.20 pp → +1; ≥ +0.20 pp → −1
+FCI-G_t = Σ_{j=1..7} w_j(FRB/US) · Δ_3yr(X_{j,t}) [>0 tight / GDP headwind, <0 accommodative] | CRYPTO Signal: Δ3m(FCIG_3YR) ≤ −0.20 pp → +1; ≥ +0.20 pp → −1
 ```
 
 **Empirical Evidence:** Ajello et al. (2023, Fed Board) weights 7 financial variables by FRB/US macroeconomic multipliers (3-year and 1-year lookbacks). Our I-075 PIT audit uncovered that raw FCI-G level < 0 produced inverted −0.155 IC in crypto because cumulative 3-year tightening peaked at the 2022–2023 cycle trough; using 3-month impulse restores causality with positive IC in BTCUSD (+0.051) and ETHUSD (+0.091).
@@ -108,7 +108,7 @@ A_kj = |{d ∈ [max(s_k, a+1), e_k): d ≥ t_j}| / N_k | min_δ Σ_k (A_k·δ �
 
 **Empirical Evidence:** Live ESTRWatch verification (D-006): the design matrix is structurally rank-7 of 11 (4 exact null directions). Minimum-norm SVD achieves 0.68 bp RMS residual (well below the 3.0 bp quality gate) with exact Σ(ease+hold+hike) = 1.0 per meeting.
 
-**Model Application:** PIT evaluation engine (30-day Fed Funds ZQ futures + QuikStrike cross-check) and PIT evaluation engine (quarterly ESR + ECB:ESTR anchor; filters thin monthly prints and expired strips).
+**Model Application:** FedWatch probability engine (30-day Fed Funds ZQ futures + QuikStrike cross-check) and ESTRWatch SVD probability engine (quarterly ESR + ECB:ESTR anchor; filters thin monthly prints and expired strips).
 
 **Known Limitations:** Two meetings sharing one quarter experience 1/|w1−w2| (~1.86×) noise amplification; the €STR−DFR basis is frozen per snapshot; TARGET holidays are ignored in v1 (<0.5 bp/quarter).
 
@@ -131,7 +131,7 @@ US NetLiq ($M) = WALCL − TGA − (RRP_B × 1000) | G3 USD ($T) = WALCL_USD + E
 
 **Empirical Evidence:** In 1973–2026 PIT tests (I-074), Pillar E scored +0.51 on DXY (p=0.031) and +0.50 on BTCUSD, while G3 USD Liquidity emerged as the #1 crypto driver with IC +0.1693, FDR 0.0005, and ablation ΔSharpe +0.117.
 
-**Model Application:** Pillar E computes 13w ΔNet Liquidity (60%) + 13w ΔWRESBAL (40%) with centralized $M unit conversions; PIT evaluation module builds strict-aligned G3 USD Liquidity via H.10 FX plus SOMA maturity roll-off ($65B p98) & 70%-cap repo specials.
+**Model Application:** Pillar E computes 13w ΔNet Liquidity (60%) + 13w ΔWRESBAL (40%) with centralized $M unit conversions; macro & cross-asset liquidity engine builds strict-aligned G3 USD Liquidity via H.10 FX plus SOMA maturity roll-off ($65B p98) & 70%-cap repo specials.
 
 **Known Limitations:** JPNASSETS releases monthly with ~35d lag, updating slower than weekly Fed/ECB prints; FX translation effects alter USD totals even when local balance sheets are unchanged.
 
@@ -177,7 +177,7 @@ NLP Decay = Σ (sign(stance) · magnitude · confidence · exp(−ln(2) · Δt /
 
 **Empirical Evidence:** NLP News Sentiment runs live in production (FX overlap IC +0.3989, FDR 0.0060) under strict L1/L2 separation. Our RQ-05 OOS PIT study (2010–2026, n=4,238 days, 204 monthly refits, strictly filtered P(S_t|x_{1:t}) across 3 feature sets) proved 3-state GaussianHMM FAILS production gates (0/12 combinations reached ≥3/5 assets): standalone HMM scored negative Sharpe on ES1 (−0.28 to −0.73, p=0.030) and NQ1 (−0.26 to −0.67), overlays degraded equity Sharpe, and Compass agreement was only 44–61%. Production stays on Chauvet–Piger (FMP:RECESSION_PROB) and transparent EBP/Pillar F/G3 gates.
 
-**Model Application:** PIT evaluation engine enforces exact ln(2) half-life decay (I-069) + 6 Fed communications tone series. HMM audit code lives read-only in PIT evaluation engine as negative empirical evidence and is NOT deployed to production.
+**Model Application:** AI News Sentiment model enforces exact ln(2) half-life decay (I-069) + 6 Fed communications tone series. The RQ-05 HMM evaluation is archived strictly as negative empirical evidence and is NOT deployed to production.
 
 **Known Limitations:** NLP depends on NLP processing availability (degradable, logged in source freshness audit log since I-066). In HMM, sticky state persistence (59–92 days) causes late crisis entry (COVID-19 Mar 18–19, 2020) and vetoes rebounds; additionally PHILLY:ADS only has 16 historical observations (2026-08+).
 
@@ -185,3 +185,5 @@ NLP Decay = Σ (sign(stance) · magnitude · confidence · exp(−ln(2) · Δt /
 - Tetlock (2007), 'Giving Content to Investor Sentiment', Journal of Finance 62(3)
 - Hamilton (1989), Econometrica 57(2) · Kim & Nelson (1999) · Chauvet & Piger (2008, JMCB)
 - PIT study report
+
+[Inspect Live Models on ΦARK WATCH ↗](https://watch.srikresna.tech/?page=macro_compass)

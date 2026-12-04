@@ -63,44 +63,44 @@ $$
 
 ## Katalog Lengkap Driver IMPACT
 
-| ID | Driver | Tipe | Status Bukti | Aturan Aktif |
-|---|---|---|---|---|
-| `real_yield` | US 10Y Real Yield (TIPS · DFII10) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Δ20d DFII10 ≤ −8 bp → +1 (bullish Metals/Indices, bearish DXY/USDJPY); ≥ +8 bp → −1 (sebaliknya pada DXY/USDJPY). Dicabut dari CRYPTO pada I-075. |
-| `broad_usd` | Fed Broad Dollar Index (DTWEXBGS) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d ≤ −0,6% → +1 (dibalik untuk USDJPY); ≥ +0,6% → −1. Bobot ENERGY dinaikkan 18 → 24 pada I-075. |
-| `fed_liquidity` | Fed Balance Sheet Flow 4W (WALCL) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Δ4w WALCL > +$15B → +1; < −$25B → −1 (METALS, INDICES, CRYPTO). |
-| `macro_regime` | Kompas Makro 6-Pilar (Linear) | `SYMMETRIC` | `REDUCED` | Regime Score ≥ +0,40 → +1; ≤ −0,40 → −1. Dipertahankan hanya untuk ENERGY & HG1; dicabut dari INDICES & CRYPTO pada I-075. |
-| `credit_oas` | US High-Yield Credit Spread (OAS) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d HY OAS ≤ −15 bp → +1; ≥ +25 bp → −1 (INDICES, CRYPTO). Bobot diselaraskan 14 → 12 pada I-075. |
-| `vix_term` | VIX Term Structure (VIX9D / VIX) | `VOL_ALERT` | `ASYMMETRIC_GUARD` | INDICES saja: Contango (< 0,85) → +1 (w=10). Backwardation (≥ 1,0) → imp=0, w=0 sebagai '1–5d Vol Alert'. Dicabut dari CRYPTO pada I-075. |
-| `geo_risk` | Geopolitical Risk Index (GPRD) | `ASYMMETRIC_GUARD` | `CONDITIONAL_EDGE` | GPRD ≥ 140 atau Δ10d ≥ +35 → +1 untuk XAUUSD, CL1, BZ1; normal → 0. |
-| `rate_diff_eur` | ECB − Fed Policy Rate Spread | `SYMMETRIC` | `REDUCED` | ECBDFR − DFF > 0 → +1; ≤ −1,0% → −1 (EURUSD). Bobot dipangkas 18 → 6 pada I-075. |
-| `rate_diff_gbp` | BoE − Fed Policy Rate Spread | `SYMMETRIC` | `REDUCED` | POLICY_BOE − DFF ≥ +0,25% → +1; ≤ −0,50% → −1 (GBPUSD). Bobot dipangkas 18 → 6 pada I-075. |
-| `rate_diff_jpy` | Fed − BoJ Policy Rate Spread | `SYMMETRIC` | `REDUCED` | DFF − POLICY_BOJ ≥ +2,0% → +1; ≤ +0,75% → −1 (USDJPY). Bobot dipangkas 16 → 8 pada I-075. |
-| `yield_diff_2y_eurusd` | 2Y Sovereign Spread (US − Jerman) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d (US2Y − DE2Y) ≥ +12 bp → −1 (bearish EURUSD); ≤ −12 bp → +1. Bobot dinaikkan 16 → 24 pada I-075. |
-| `yield_diff_2y_gbpusd` | 2Y Sovereign Spread (US − Inggris) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d (US2Y − UK2Y) ≥ +12 bp → −1 (bearish GBPUSD); ≤ −12 bp → +1. Bobot dinaikkan 16 → 24 pada I-075. |
-| `yield_diff_2y_usdjpy` | 2Y Sovereign Spread (US − Jepang) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d (US2Y − JP2Y) ≥ +12 bp → +1 (bullish USDJPY); ≤ −12 bp → −1. Bobot dinaikkan 16 → 24 pada I-075. |
-| `g4_liquidity` | Global CB Liquidity (Fed + ECB + BoJ USD) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ13w total neraca G3 terkonversi USD > +$150B → +1; < −$150B → −1. Bobot CRYPTO dinaikkan 14 → 20 pada I-075. |
-| `fed_fcig` | Fed Financial Conditions Impulse (FCI-G 3Y · Impuls 3M) | `SYMMETRIC` | `CONFIRMED_EDGE` | CRYPTO saja (baru di I-075): Δ3m FCIG_3YR ≤ −0,20 pp (pelonggaran) → +1; ≥ +0,20 pp (pengetatan) → −1 (w=14, butuh ≥ 2 rilis). |
-| `fed_ebp` | Fed Excess Bond Premium (EBP · Guard Asimetris) | `ASYMMETRIC_GUARD` | `ASYMMETRIC_GUARD` | Asimetris (I-075): EBP ≥ +0,50 pp → −1 pada INDICES (w=18) & CRYPTO (w=12), serta +1 pada XAUUSD (w=16). Saat EBP < +0,50 pp → imp=0, w=0 (tanpa bias konstan). |
-| `move_vol` | ICE BofA MOVE Index (Bond Volatility) | `SYMMETRIC` | `CONDITIONAL_EDGE` | MOVE ≥ 115 atau Δ20d ≥ +15 → −1; MOVE ≤ 85 → +1 (XAUUSD, ES1, NQ1, USDJPY). Bobot USDJPY dinaikkan 12 → 16 pada I-075. |
-| `gvz_vol` | CBOE Gold Implied Volatility (GVZ) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: GVZ ≥ 26 dan Δ20d ≥ +4 → −1; GVZ ≤ 15 → +1. |
-| `ovx_vol` | CBOE Crude Oil Implied Volatility (OVX) | `SYMMETRIC` | `CONDITIONAL_EDGE` | CL1/BZ1: OVX ≥ 45 dan Δ20d ≥ +6 → −1; OVX ≤ 28 → +1. |
-| `vxn_ratio` | Nasdaq / S&P 500 Vol Ratio (VXN / VIX) | `SYMMETRIC` | `CONFIRMED_EDGE` | NQ1: VXN/VIX ≥ 1,38 → −1; ≤ 1,15 → +1. Bobot dinaikkan 8 → 16 pada I-075. |
-| `cboe_skew` | CBOE SKEW Index (Left-Tail Risk) | `SYMMETRIC` | `CONDITIONAL_EDGE` | ES1/NQ1: SKEW ≥ 148 → −1; ≤ 125 → +1. |
-| `equity_breadth` | S&P 500 Constituent Breadth & EW−CW Spread | `SYMMETRIC` | `CONDITIONAL_EDGE` | INDICES: BROAD_RALLY → +1; BROAD_SELLOFF atau NARROW_LEADERSHIP → −1. |
-| `economic_surprise` | US Economic Surprise Index (ESI) | `SYMMETRIC` | `CONDITIONAL_EDGE` | ESI ≥ +0,40σ → +1; ≤ −0,40σ → −1 (dibalik pada EURUSD). |
-| `xccy_basis` | EUR/USD 3M Cross-Currency Basis | `SYMMETRIC` | `CONFIRMED_EDGE` | Basis ≤ −20 bp (kelangkaan USD offshore) → +1 DXY / −1 EURUSD; ≥ +5 bp → sebaliknya. Bobot EURUSD dinaikkan 10 → 14 pada I-075. |
-| `china_fx_cny` | USD/CNY China FX Pulse (DEXCHUS) | `SYMMETRIC` | `CONDITIONAL_EDGE` | HG1: CNY menguat (Δ20d ≤ −0,8%) → +1; melemah (≥ +0,8%) → −1. XAUUSD: CNY melemah ≥ +1,0% → +1 (permintaan lindung nilai Tiongkok). |
-| `copper_gold_ratio` | Copper / Gold Ratio (HG1 / XAUUSD) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Δ20d ≥ +3,0% → +1 HG1 / −1 XAUUSD; ≤ −3,0% → sebaliknya. |
-| `cvol_skew` | CME CVOL Volatility Skew | `SYMMETRIC` | `CONFIRMED_EDGE` | CALL_SKEW → +1; PUT_SKEW → −1. Khusus USDJPY (JPVL), tanda DIBALIK karena kontrak futures CME adalah JPY/USD. |
-| `cme_options_pcr` | CME Options Front-Month Put/Call OI Ratio | `SYMMETRIC` | `CONFIRMED_EDGE` | PCR ≥ 1,35 → −1; ≤ 0,65 → +1. Bobot INDICES dinaikkan 10 → 14 pada I-075. |
-| `pboc_gold_flow` | PBoC Sovereign Gold Reserves (SAFE) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: ΔMoM > +0,5 ton → +1; < −0,5 ton → −1. |
-| `cnn_fg` | CNN Fear & Greed Index (Contrarian) | `SYMMETRIC` | `CONFIRMED_EDGE` | ES1/NQ1: ≤ 22 (Extreme Fear) → +1; ≥ 78 (Extreme Greed) → −1. Bobot dinaikkan 8 → 12 pada I-075. |
-| `earnings_event_risk` | Mega-Cap Earnings Heavy Week | `VOL_ALERT` | `ASYMMETRIC_GUARD` | ES1/NQ1: muncul saat ≥ 15% bobot indeks merilis laporan keuangan dalam jendela −6/+14 hari (imp=0, w=8: peringatan risiko gap terjadwal). |
-| `cot_pos` | CFTC COT Positioning Z-Score (156w) | `SYMMETRIC` | `CONDITIONAL_EDGE` | z ≥ +1,8 (crowded long) → −1; z ≤ −1,5 (washed out) atau +0,4 ≤ z < +1,8 → +1; lainnya → 0. |
-| `cme_flow` | CME Futures Open Interest Flow (4-Quadrant) | `SYMMETRIC` | `CONFIRMED_EDGE` | NEW_LONGS atau LONG_LIQUIDATION → +1; NEW_SHORTS atau SHORT_COVERING → −1. |
-| `etf_flow` | Spot ETF 5D Net Flow (BTC, ETH, GOLD, SILVER) | `SYMMETRIC` | `CONDITIONAL_EDGE` | BTC/ETH: akumulasi 5 hari > +$25M → +1, < −$25M → −1. GOLD/SILVER: ACCUMULATION → +1, DISTRIBUTION → −1. |
-| `finra_short` | FINRA Dark-Pool Daily Short Volume Ratio | `SYMMETRIC` | `CONDITIONAL_EDGE` | SPY/QQQ/DIA: rasio short teragregasi lintas venue ≥ 58% → −1; ≤ 44% → +1. |
-| `news_sentiment` | AI News Sentiment Radar (Half-Life Decay) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Radar skor ≥ +0,20 atau BULLISH → +1; ≤ −0,20 atau BEARISH → −1. |
+| Driver | Tipe | Status Bukti | Aturan Aktif |
+|---|---|---|---|
+| US 10Y Real Yield (TIPS · DFII10) | `SYMMETRIC` | `CONDITIONAL_EDGE` | 20h ΔDFII10 ≤ −8 bp → +1 (bullish Logam & Indeks, dibalik untuk USDJPY); ≥ +8 bp → −1. Dihapus dari CRYPTO (I-075) dan DXY (RQ-01a D7). |
+| Fed Broad Dollar Index (DTWEXBGS) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d ≤ −0,6% → +1 (dibalik untuk USDJPY); ≥ +0,6% → −1. Bobot ENERGY dinaikkan 18 → 24 pada I-075. |
+| Fed Balance Sheet Flow 4W (WALCL) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Δ4w WALCL > +$15B → +1; < −$25B → −1 (METALS, INDICES, CRYPTO). |
+| Kompas Makro 6-Pilar (Linear) | `SYMMETRIC` | `REDUCED` | Pita konfirmasi linier (Skor Rezim ≥ +0,40 → +1; ≤ −0,40 → −1; ambang klasifikasi Kompas Utama adalah ≥ +0,30 RISK-ON / ≤ −0,30 RISK-OFF). Dipertahankan hanya untuk ENERGY & HG1; dihapus dari INDICES & CRYPTO pada I-075. |
+| US High-Yield Credit Spread (OAS) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d HY OAS ≤ −15 bp → +1; ≥ +25 bp → −1 (INDICES, CRYPTO). Bobot diselaraskan 14 → 12 pada I-075. |
+| VIX Term Structure (VIX9D / VIX) | `VOL_ALERT` | `ASYMMETRIC_GUARD` | INDICES saja: Contango (< 0,85) → +1 (w=10). Backwardation (≥ 1,0) → imp=0, w=0 sebagai '1–5d Vol Alert'. Dicabut dari CRYPTO pada I-075. |
+| Geopolitical Risk Index (GPRD) | `ASYMMETRIC_GUARD` | `CONDITIONAL_EDGE` | GPRD ≥ 140 atau Δ10d ≥ +35 → +1 untuk XAUUSD, CL1, BZ1; normal → 0. |
+| ECB − Fed Policy Rate Spread | `SYMMETRIC` | `REDUCED` | ECBDFR − DFF > 0 → +1; ≤ −1,0% → −1 (EURUSD). Bobot dipangkas 18 → 6 pada I-075. |
+| BoE − Fed Policy Rate Spread | `SYMMETRIC` | `DROPPED_RQ01A` | Dihapus dari GBPUSD pada RQ-01a G6 (digantikan oleh spread yield 2Y AS−Inggris w=24 + rasio Copper/Gold w=14 setelah policy rate BoE statis menurunkan Sharpe ablasi GBPUSD sebesar −0,212). |
+| Fed − BoJ Policy Rate Spread | `SYMMETRIC` | `REDUCED` | DFF − POLICY_BOJ ≥ +2,0% → +1; ≤ +0,75% → −1 (USDJPY). Bobot dipangkas 16 → 8 pada I-075. |
+| 2Y Sovereign Spread (US − Jerman) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d (US2Y − DE2Y) ≥ +12 bp → −1 (bearish EURUSD); ≤ −12 bp → +1. Bobot dinaikkan 16 → 24 pada I-075. |
+| 2Y Sovereign Spread (US − Inggris) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d (US2Y − UK2Y) ≥ +12 bp → −1 (bearish GBPUSD); ≤ −12 bp → +1. Bobot dinaikkan 16 → 24 pada I-075. |
+| 2Y Sovereign Spread (US − Jepang) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d (US2Y − JP2Y) ≥ +12 bp → +1 (bullish USDJPY); ≤ −12 bp → −1. Bobot dinaikkan 16 → 24 pada I-075. |
+| Global CB Liquidity (Fed + ECB + BoJ USD) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ13w total neraca G3 terkonversi USD > +$150B → +1; < −$150B → −1. Bobot CRYPTO dinaikkan 14 → 20 pada I-075. |
+| Fed Financial Conditions Impulse (FCI-G 3Y · Impuls 3M) | `SYMMETRIC` | `CONFIRMED_EDGE` | Aktif pada CRYPTO (BTCUSD, ETHUSD · I-075, w=14) & YM1 (Dow Jones 30 · RQ-04 V3 Siklikal+Paritas, w=14): 3b ΔFCIG_3YR ≤ −0,20 pp (longgar) → +1; ≥ +0,20 pp (ketat) → −1 (minimal 2 rilis). |
+| Fed Excess Bond Premium (EBP · Guard Asimetris) | `ASYMMETRIC_GUARD` | `ASYMMETRIC_GUARD` | Asimetris (I-075): EBP ≥ +0,50 pp → −1 pada INDICES (w=18) & CRYPTO (w=12), serta +1 pada XAUUSD (w=16). Saat EBP < +0,50 pp → imp=0, w=0 (tanpa bias konstan). |
+| ICE BofA MOVE Index (Bond Volatility) | `SYMMETRIC` | `CONDITIONAL_EDGE` | MOVE ≥ 115 atau Δ20d ≥ +15 → −1; MOVE ≤ 85 → +1 (XAUUSD, ES1, NQ1, USDJPY). Bobot USDJPY dinaikkan 12 → 16 pada I-075. |
+| CBOE Gold Implied Volatility (GVZ) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: GVZ ≥ 26 dan Δ20d ≥ +4 → −1; GVZ ≤ 15 → +1. |
+| CBOE Crude Oil Implied Volatility (OVX) | `SYMMETRIC` | `CONDITIONAL_EDGE` | CL1/BZ1: OVX ≥ 45 dan Δ20d ≥ +6 → −1; OVX ≤ 28 → +1. |
+| Nasdaq / S&P 500 Vol Ratio (VXN / VIX) | `SYMMETRIC` | `CONFIRMED_EDGE` | NQ1: VXN/VIX ≥ 1,38 → −1; ≤ 1,15 → +1. Bobot dinaikkan 8 → 16 pada I-075. |
+| CBOE SKEW Index (Left-Tail Risk) | `SYMMETRIC` | `CONDITIONAL_EDGE` | ES1/NQ1: SKEW ≥ 148 → −1; ≤ 125 → +1. |
+| S&P 500 Constituent Breadth & EW−CW Spread | `SYMMETRIC` | `CONDITIONAL_EDGE` | INDICES: BROAD_RALLY → +1; BROAD_SELLOFF atau NARROW_LEADERSHIP → −1. |
+| US Economic Surprise Index (ESI) | `SYMMETRIC` | `CONDITIONAL_EDGE` | ESI ≥ +0,40σ → +1; ≤ −0,40σ → −1 (dibalik pada EURUSD). |
+| EUR/USD 3M Cross-Currency Basis | `SYMMETRIC` | `CONFIRMED_EDGE` | Basis ≤ −20 bp (kelangkaan USD offshore) → +1 DXY / −1 EURUSD; ≥ +5 bp → sebaliknya. Bobot EURUSD dinaikkan 10 → 14 pada I-075. |
+| USD/CNY China FX Pulse (DEXCHUS) | `SYMMETRIC` | `CONDITIONAL_EDGE` | HG1: CNY menguat (Δ20d ≤ −0,8%) → +1; melemah (≥ +0,8%) → −1. XAUUSD: CNY melemah ≥ +1,0% → +1 (permintaan lindung nilai Tiongkok). |
+| Copper / Gold Ratio (HG1 / XAUUSD) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Δ20d ≥ +3,0% → +1 HG1 / −1 XAUUSD; ≤ −3,0% → sebaliknya. |
+| CME CVOL Volatility Skew | `SYMMETRIC` | `CONFIRMED_EDGE` | CALL_SKEW → +1; PUT_SKEW → −1. Khusus USDJPY (JPVL), tanda DIBALIK karena kontrak futures CME adalah JPY/USD. |
+| CME Options Front-Month Put/Call OI Ratio | `SYMMETRIC` | `CONFIRMED_EDGE` | PCR ≥ 1,35 → −1; ≤ 0,65 → +1. Bobot INDICES dinaikkan 10 → 14 pada I-075. |
+| PBoC Sovereign Gold Reserves (SAFE) | `SYMMETRIC` | `CONDITIONAL_EDGE` | XAUUSD: ΔMoM > +0,5 ton → +1; < −0,5 ton → −1. |
+| CNN Fear & Greed Index (Contrarian) | `SYMMETRIC` | `CONFIRMED_EDGE` | ES1/NQ1: ≤ 22 (Extreme Fear) → +1; ≥ 78 (Extreme Greed) → −1. Bobot dinaikkan 8 → 12 pada I-075. |
+| Mega-Cap Earnings Heavy Week | `VOL_ALERT` | `ASYMMETRIC_GUARD` | ES1/NQ1: muncul saat ≥ 15% bobot indeks merilis laporan keuangan dalam jendela −6/+14 hari (imp=0, w=8: peringatan risiko gap terjadwal). |
+| CFTC COT Positioning Z-Score (156w) | `SYMMETRIC` | `CONDITIONAL_EDGE` | z ≥ +1,8 (crowded long) → −1; z ≤ −1,5 (washed out) atau +0,4 ≤ z < +1,8 → +1; lainnya → 0. |
+| CME Futures Open Interest Flow (4-Quadrant) | `SYMMETRIC` | `CONFIRMED_EDGE` | NEW_LONGS atau LONG_LIQUIDATION → +1; NEW_SHORTS atau SHORT_COVERING → −1. |
+| Spot ETF 5D Net Flow (BTC, ETH, GOLD, SILVER) | `SYMMETRIC` | `CONDITIONAL_EDGE` | BTC/ETH: akumulasi 5 hari > +$25M → +1, < −$25M → −1. GOLD/SILVER: ACCUMULATION → +1, DISTRIBUTION → −1. |
+| FINRA Dark-Pool Daily Short Volume Ratio | `SYMMETRIC` | `CONDITIONAL_EDGE` | SPY/QQQ/DIA: rasio short teragregasi lintas venue ≥ 58% → −1; ≤ 44% → +1. |
+| AI News Sentiment Radar (Half-Life Decay) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Radar skor ≥ +0,20 atau BULLISH → +1; ≤ −0,20 atau BEARISH → −1. |
 
 ## Ringkasan Kalibrasi (I-075 · 2026-12-02)
 
@@ -121,4 +121,4 @@ Kalibrasi empiris pertama pada bobot & aturan IMPACT berdasarkan backtest PIT an
 | `ASYMMETRIC` | `vix_term` | INDICES (dicabut dari CRYPTO) | Backwardation → −1 (w=14); aktif di CRYPTO | Backwardation → 0/w0 (1–5d Vol Alert); Contango < 0,85 → +1 (w10); dicabut dari CRYPTO | Sinyal bearish 20d saat backwardation memiliki IC negatif signifikan (−0,082, FDR 0,0009) karena menjual di titik pantulan kapitulasi. |
 | `DROP` | `macro_regime / real_yield / vix_term` | macro_regime (INDICES & CRYPTO); real_yield & vix_term (CRYPTO) | Aktif linear di INDICES & CRYPTO | Dicabut dari skor IMPACT (Kompas Utama tetap tampil terpisah) | Menghapus ketiganya menaikkan Sharpe ablasi historis: macro_regime INDICES (+0,112), CRYPTO (+0,073), real_yield CRYPTO (+0,066), vix_term CRYPTO (+0,101). |
 
-Kalibrasi lanjutan pasca-I-075 yang telah selesai diverifikasi PIT: [RQ-01a (DXY D7 & GBPUSD G6)](/id/backtest/studies/rq01a-fx-long-history/) dan [RQ-04 (YM1 V3 Siklikal+Paritas)](/id/backtest/studies/rq04-ym1-cyclical/). Lihat statistik lengkap Sebelum/Sesudah di [Hasil Backtest PIT](/id/backtest/results/).
+Kalibrasi lanjutan pasca-I-075 yang telah selesai diverifikasi PIT: [RQ-01a (DXY D7 & GBPUSD G6)](/id/backtest/studies/rq01a-fx-long-history/) dan [RQ-04 (YM1 V3 Siklikal+Paritas)](/id/backtest/studies/rq04-ym1-cyclical/). Lihat statistik lengkap Sebelum/Sesudah di [Hasil Backtest PIT](/id/backtest/results/) atau buka langsung [Overview 14 Aset ↗](https://watch.srikresna.tech/?page=overview) & [Bedah Aset Mendalam ↗](https://watch.srikresna.tech/?page=asset_deepdive).

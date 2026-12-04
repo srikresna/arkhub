@@ -1,16 +1,16 @@
 ---
 title: "Block H: Flows & Crypto-Native (Educational Document)"
-description: "Zero-to-one macro education guide (08-block-h-flows) explaining indicator structure and ΦARK WATCH models."
+description: "Block H foundations guide covering institutional flows, spot ETF demand, physical metal vaults, sovereign gold reserves, and crypto funding."
 sidebar:
   order: 9
 ---
 
 :::note[Curriculum Note]
-This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
 :::
 
 > Document family: macro foundations curriculum (upstream→downstream narrative explanation, for non-finance readers).
-> Source of truth: [methodology specification](../methodology specification) v1.4 §8 (Block H) + §0 principles, §2/§6/§10 cross-links, §11 composite signals, §12–14 storage & schedule, §17–18 CME paths; [methodology specification](../methodology specification) v1.1 §0 tier taxonomy, §2 schema, §3 Block H transforms, §5 truth gates.
+> Source of truth: [Master Compass & Model Specification](/models/master-compass/) v1.4 §8 (Block H) + §0 principles, §2/§6/§10 cross-links, §11 composite signals, §12–14 storage & schedule, §17–18 CME paths; [Core Quantitative Methodologies](/models/methodologies/) v1.1 §0 tier taxonomy, §2 schema, §3 Block H transforms, §5 truth gates.
 > If this document conflicts with the spec, **the spec is right**. In doubt = read the spec.
 
 ---
@@ -60,7 +60,7 @@ For crypto, Block H also has its own liquidity measure: **stablecoin supply**: t
 | **Stablecoin (USDT/USDC)** | Crypto coins pegged 1:1 to the dollar: the "e-wallet balance" of the crypto world | Ready-to-buy crypto-native liquidity |
 | **Basis point (bps)** | 1 bps = 0.01%. Funding +0.01%/8h = +1 bps per 8 hours | Storage unit for funding in DB (`funding_bps`) |
 | **ΔWoW** | Week-over-week change | Signal form for stablecoin supply |
-| **Gray source** | Unofficial source (backdoor/scraping): allowed to use but must have a failure plan (§0.3 spec) | Farside & CME backdoor fall into this category |
+| **Gray source** | Unofficial source (backdoor/scraping): allowed to use but must have a failure plan (§0.3 spec) | Farside & CME public feed fall into this category |
 | **Tradfi** | "Traditional finance": conventional finance (banks, exchanges, bonds), opposite of crypto-native | Comparison term: tradfi net-liquidity (Block E) vs. stablecoins (Block H) |
 | **EOD** | End-of-day: closing/end-of-day value (not real-time) | System's standard storage form: funding is averaged to EOD, CME settlements are also EOD |
 
@@ -138,7 +138,7 @@ Two series, two roles:
 | | WGC GDT (World Aggregate CB) | PBoC/SAFE (China Only) |
 |---|---|---|
 | What | Total central bank gold purchases across all countries, quarterly | Official Chinese gold reserves, monthly |
-| Who & when | World Gold Council, Gold Demand Trends report 4×/year; **manual entry** via command interface with review prompt | SAFE `safe.gov.cn` (Official Reserve Assets) monthly XLSX; gold in 万盎司 |
+| Who & when | World Gold Council, Gold Demand Trends report 4×/year; **manual entry** via terminal inspection tool with review prompt | SAFE `safe.gov.cn` (Official Reserve Assets) monthly XLSX; gold in 万盎司 |
 | Conversion | Already tonnes | **× 0.311034768 = tonnes** (constant corrected 2026-08-30: previously a digit transcription error; mandatory unit-test vs. WGC figures) |
 | Role | "Decoupling regime" element | Faster detection than WGC (monthly vs. quarterly) |
 
@@ -160,7 +160,7 @@ How to read for trading: this is **not** a daily entry signal. It is *weather co
 | Aspect | Details |
 |---|---|
 | What it actually is | Copper stocks in COMEX warehouses + futures curve shape. Draining stocks + backwardated curve = tight physical market |
-| Who & when | **CME backdoor** path for product HG (product id `438`): W/D (weekly/daily) |
+| Who & when | **CME public feed** path for product HG (product id `438`): W/D (weekly/daily) |
 | Why not EODHD spot | EODHD spot XCUUSD is **stale** (stopped late June, §10): for prices we use `HG=F` futures (Yahoo) or FMP `historical-price-eod?symbol=HGUSD` (explicit `from/to` REQUIRED) |
 | How to read | Sample spec output: `stocks down 5 weeks + backwardation` → squeeze-watch active for XCUUSD. Normal: routine stock fluctuations + contango curve |
 
@@ -198,9 +198,9 @@ Bybit tickers / OI    → openInterest → OI + Δ
 Farside HTML          → parse table → btc_etf_musd, eth_etf_musd ($/day)
 DefiLlama JSON        → total & USDT/USDC → ΔWoW
 SAFE XLSX (万盎司)     → ×0.311034768 → tonnes → monthly Δ + buy streak  ┐
-WGC GDT (manual command interface)  → tonnes/q ───────────────────────────────────────┴→ "CB-buying active" flag
+WGC GDT (manual terminal inspection tool)  → tonnes/q ───────────────────────────────────────┴→ "CB-buying active" flag
 LBMA CDN (koz)        → ×0.0311035 → tonnes → level + monthly trend
-CME backdoor HG 438   → stocks + curve → XCU squeeze-watch
+CME public feed HG 438   → stocks + curve → XCU squeeze-watch
 ticdata mfh.txt       → monthly trend → DXY tail
 ```
 
@@ -249,7 +249,7 @@ Notice the reading pattern is always three layers: **price → flows → who sho
 |---|---|
 | B: Real yield | Gold↔RY decoupling flag only fires if CB-buying is active (evidence from H) |
 | E: Liquidity | Stablecoin ΔWoW vs. tradfi net-liquidity: agree = confluence; differ = divergence noted |
-| F: Vol & stress | SIVL/HGVL/POVL + skew = fast confirmers for XAG/XCU squeeze-watch (slow H data) |
+| F: Vol & stress | SIVL/HGVL + skew = fast confirmers for XAG/XCU squeeze-watch (slow H data) |
 | G: Positioning | Daily VOI OI + COT top-4 concentration (HG/GC) = the "fuel & steering control" side of H's squeeze story |
 | D: Non-US growth | Copper demand side (Caixin, USDCNY) modifies how serious draining COMEX stocks are |
 
@@ -291,7 +291,6 @@ Read it in layers: (1) what macro says (Blocks A–F) → (2) what price says �
 | **XAUUSD** | GLD Δ, WGC/PBoC, TIC | GLD = day-to-day confirmation/denial; CB-buying = reason to tolerate divergence vs. real yields (Block B); TIC = dollar narrative |
 | **XAUEUR / XAUGBP (crosses)** | same, via XAU leg | Gold flows are almost entirely XAU-side; EUR/GBP legs come from Blocks A/D. Non-USD CB-buying is actually most relevant for cross narratives (de-dollarization) |
 | **XAGUSD** | SLV (W), LBMA vault (M), + squeeze-watch | Silver data resolution is coarser than gold: combine London stocks (trend) + SIVL vol (Aug 2026 sample: 45.9 → ½ XAU sizing) + skew |
-| **XPTUSD** | (no dedicated H series) | Platinum in Block H is indeed thin: rely on Disagg COT `076651` (G) + POVL 38.9 (F, Aug 2026 sample). Don't invent a "platinum vault" |
 | **XCUUSD** | COMEX stocks + HG `438` curve (W/D) | Squeeze detection: multi-week falling stocks + backwardation = alert; confirm with OI/concentration (G) and HGVL (F); China demand side from Block D (Caixin/USDCNY) |
 | **BTC** | ETF flows, funding, OI, stablecoins (+E net-liquidity) | Favorite combination: liquidity ↑ + positive ETF flow + healthy funding = confluence; extreme funding = anomaly alert |
 | **ETH** | ETH ETF flows, Bybit funding/OI | Same as BTC; additional positioning from COT `146021` (Block G) |
@@ -308,11 +307,11 @@ Read it in layers: (1) what macro says (Blocks A–F) → (2) what price says �
 | Dead Source | What Happens |
 |---|---|
 | Farside (gray T3) | BTC/ETH flow from **BitMEX/CoinGlass mirror**, or `flow: N/A` line: never silently blank |
-| CME backdoor (gray T3): copper stocks/curve | Squeeze-watch line omitted + flagged; **5-business-day retention** → data collector must not have gaps >3 trading days or data is permanently lost; requires Chrome-impersonating HTTP client **from local Windows** (cloud IP & raw PowerShell = 403) |
+| CME public feed (gray T3): copper stocks/curve | Squeeze-watch line omitted + flagged; **5-business-day retention** → data collector must not have gaps >3 trading days or data is permanently lost; requires Chrome-impersonating HTTP client **from local Windows** (cloud IP & raw PowerShell = 403) |
 | Bybit | No external secondary in spec: funding/OI line flagged (no-silent-fallback principle: failure = ERROR in source freshness audit log + brief flag, never reusing stale numbers). Internal redundancy: `/funding/history` can historical coverage missing funding |
 | GLD XLSX | Official single-source: permitted provided freshness-check runs; past schedule without new file = stale |
 | SLV | FMP fails → iShares HTML (official secondary) |
-| Manual WGC | Human-in-the-loop: manual command interface entry with review prompt: typos happen to humans, hence the prompt |
+| Manual WGC | Human-in-the-loop: manual terminal inspection tool entry with review prompt: typos happen to humans, hence the prompt |
 | SAFE/LBMA CDN | Official institutions (T0); access trap: lbma.org.uk blocks PS → always use CDN |
 
 **Data quality & limitations:**
@@ -322,8 +321,8 @@ Read it in layers: (1) what macro says (Blocks A–F) → (2) what price says �
 3. **Cross-exchange funding.** We use Bybit; other exchanges (Binance etc.) can have slightly different funding levels at the same hour: this is a conscious choice (one call, two signals), not a single market truth.
 4. **Total stablecoins ≠ USDT+USDC.** The `all` data feed covers all stablecoins; filter `?stablecoin=1/2` for the two giants. The brief line "USDT+USDC +$1.2B/w" is the two coins, not the total.
 5. **ETF flow numbers are not volume.** Net flow = *difference* between buys and sells; a +$240M net day can happen on large or small volume: direction of money, not crowd activity.
-6. **Gray = rented, not owned.** Farside & CME backdoor can break anytime without notice (already proven: `/funding/info` 404, CME delayed-quotes REFUTED). All snapshots store raw + computed results together so they can be reconstructed.
-7. **Truth gates still apply.** All H series participate in the F0 mechanism (sanity-range, depth, cross-val, quarantine if primary vs. secondary diverge) and conversion automated verification checks against public WGC values (model specification §3, §5).
+6. **Gray = rented, not owned.** Farside & CME public feed can break anytime without notice (already proven: `/funding/info` 404, CME delayed-quotes REFUTED). All snapshots store raw + computed results together so they can be reconstructed.
+7. **Truth gates still apply.** All H series participate in the quality verification mechanism (sanity-range, depth, cross-val, quarantine if primary vs. secondary diverge) and conversion automated verification checks against public WGC values (model specification §3, §5).
 
 ---
 
@@ -333,14 +332,14 @@ System users are encouraged: even expected: to challenge design decisions. List 
 
 | Challenge | Answer from Spec/Plan |
 |---|---|
-| "Why GLD only? Why not aggregate all gold ETFs?" | GLD has an official daily XLSX archive from the issuer: free, official, in tonnes. FMP's aggregate `/sentiments` proxy was tested and **dropped** (LOW; crypto silently removed from response, §16). Adding an aggregate must pass gate F0 first |
+| "Why GLD only? Why not aggregate all gold ETFs?" | GLD has an official daily XLSX archive from the issuer: free, official, in tonnes. FMP's aggregate `/sentiments` proxy was tested and **dropped** (LOW; crypto silently removed from response, §16). Adding an aggregate must pass quality verification gate first |
 | "Why pull funding from Bybit instead of Binance?" | One `tickers` call = `fundingRate`+`openInterest` together; full history ~2020 via `funding/history`. Conscious choice, not a claim that Bybit = the entire market: funding levels across exchanges can differ slightly |
-| "Why average funding to daily? 8-hour peaks are sharper." | We swing trade (days–weeks), daily brief at 07:00 WIB: EOD 3-point weighted average is sufficient and more noise-resistant; raw 8-hour values remain in raw storage (raw+derived principle, recomputable) |
-| "Why enter WGC manually? Why not scrape automatically?" | F2 decision (model specification §3-H): manual WGC via command interface with review prompt: quarterly data, 4×/year, parsing-error/revision risk costs more than typing 4× a year |
+| "Why average funding to daily? 8-hour peaks are sharper." | We swing trade (days–weeks), EOD daily refresh at 07:00 WIB: EOD 3-point weighted average is sufficient and more noise-resistant; raw 8-hour values remain in raw storage (raw+derived principle, recomputable) |
+| "Why enter WGC manually? Why not scrape automatically?" | F2 decision (model specification §3-H): manual WGC via terminal inspection tool with review prompt: quarterly data, 4×/year, parsing-error/revision risk costs more than typing 4× a year |
 | "Why does the brief's stablecoin line show only USDT+USDC?" | Those are the two dominant coins; total of all stablecoins (`/all`) is still stored: the brief line picks what is most economically meaningful, not most exhaustive |
 | "Why isn't Block H weighted in the regime score? Aren't flows important?" | Flows are important as *verification*, but their frequencies are mixed (daily vs. quarterly) and some are gray: putting them into the z-score average would make the score wobble whenever a slow/gray source goes stale or dies. v1 design: score from A–F, H as lens + alert. This decision is open to revisiting if calibration proves added value |
 | "Can CB buying figures be trusted?" | Partially: they are *reported* figures. That's why they are used as a **regime flag** (buying active/inactive), not as a precision numerical input to the formula |
 
 ---
 
-*End of Block H document. The full upstream→downstream chain can be explored via the command interface exploration tool (model specification §8).*
+*End of Block H document. The full upstream→downstream chain can be explored via the terminal inspection tool exploration tool (model specification §8).*

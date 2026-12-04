@@ -18,6 +18,7 @@ import {
 } from "recharts"
 import type { WatchDomainRawRow } from "@/lib/api"
 import { useTerminal } from "@/context/TerminalContext"
+import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
@@ -63,7 +64,8 @@ export function MacroLiquidityFiscalChapter({
   fiscalRaw,
   focus = "all"
 }: LiquidityFiscalChapterProps) {
-  const { openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance, theme } = useTerminal()
+  const palette = useChartPalette(theme)
 
   const somaParsed = useMemo(() => parseSomaSummary(somaRaw), [somaRaw])
   const fiscalParsed = useMemo(() => parseFiscalFallback(fiscalRaw), [fiscalRaw])
@@ -213,8 +215,8 @@ export function MacroLiquidityFiscalChapter({
                     <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} domain={["auto", "auto"]} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Area type="monotone" dataKey="net_liquidity_b" name="Net Liquidity ($B)" stroke="#d4b26a" fill="rgba(212, 178, 106, 0.16)" strokeWidth={2}  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="walcl_b" name="Fed WALCL ($B)" stroke="#60a5fa" strokeWidth={1.6} dot={false}  isAnimationActive={false}/>
+                    <Area type="monotone" dataKey="net_liquidity_b" name="Net Liquidity ($B)" stroke={palette.gold} fill={palette.goldFill} strokeWidth={2} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="walcl_b" name="Fed WALCL ($B)" stroke={palette.blue} strokeWidth={1.6} dot={false} isAnimationActive={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -282,7 +284,7 @@ export function MacroLiquidityFiscalChapter({
                     <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <ReferenceLine y={0} stroke="var(--border-strong)" />
-                    <Area type="monotone" dataKey="anfci" name="Chicago Fed ANFCI" stroke="#34d399" fill="rgba(52,211,153,0.14)" strokeWidth={1.8}  isAnimationActive={false}/>
+                    <Area type="monotone" dataKey="anfci" name="Chicago Fed ANFCI" stroke={palette.emerald} fill={palette.emeraldFill} strokeWidth={1.8} isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -296,9 +298,9 @@ export function MacroLiquidityFiscalChapter({
                     <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={18} />
                     <YAxis domain={["auto", "auto"]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={38} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                    <Line type="monotone" dataKey="p99" name="SOFR P99 (%)" stroke="#f87171" strokeWidth={1.6} dot={false}  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="p75" name="SOFR P75 (%)" stroke="#d4b26a" strokeWidth={1.3} dot={false}  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="p1" name="SOFR P1 (%)" stroke="#60a5fa" strokeWidth={1.3} dot={false}  isAnimationActive={false}/>
+                    <Line type="monotone" dataKey="p99" name="SOFR P99 (%)" stroke={palette.rose} strokeWidth={1.6} dot={false} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="p75" name="SOFR P75 (%)" stroke={palette.gold} strokeWidth={1.3} dot={false} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="p1" name="SOFR P1 (%)" stroke={palette.blue} strokeWidth={1.3} dot={false} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -401,7 +403,7 @@ export function MacroLiquidityFiscalChapter({
                       <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} />
                       <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar dataKey="parB" name="Total Par ($B)" fill="#d4b26a" radius={[3, 3, 0, 0]}  isAnimationActive={false}/>
+                      <Bar dataKey="parB" name="Total Par ($B)" fill={palette.gold} radius={[3, 3, 0, 0]} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -419,7 +421,7 @@ export function MacroLiquidityFiscalChapter({
                       <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={20} />
                       <YAxis domain={["auto", "auto"]} unit="y" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} />
                       <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                      <Line type="monotone" dataKey="wamYears" name="SOMA WAM (Years)" stroke="#60a5fa" strokeWidth={1.8} dot={false}  isAnimationActive={false}/>
+                      <Line type="monotone" dataKey="wamYears" name="SOMA WAM (Years)" stroke={palette.blue} strokeWidth={1.8} dot={false} isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -495,7 +497,7 @@ export function MacroLiquidityFiscalChapter({
                         {auctionTerms.map((a) => (
                           <Cell
                             key={a.term}
-                            fill={(a.percentile ?? 50) < 25 ? "#f87171" : (a.percentile ?? 50) >= 75 ? "#34d399" : "#d4b26a"}
+                            fill={(a.percentile ?? 50) < 25 ? palette.rose : (a.percentile ?? 50) >= 75 ? palette.emerald : palette.gold}
                           />
                         ))}
                       </Bar>
@@ -510,7 +512,7 @@ export function MacroLiquidityFiscalChapter({
                       <XAxis type="number" unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
                       <YAxis type="category" dataKey="desc" width={110} tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
                       <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                      <Bar dataKey="rate" name="Avg Treasury Rate (%)" fill="#d4b26a" radius={[0, 3, 3, 0]}  isAnimationActive={false}/>
+                      <Bar dataKey="rate" name="Avg Treasury Rate (%)" fill={palette.gold} radius={[0, 3, 3, 0]} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -627,7 +629,7 @@ export function MacroLiquidityFiscalChapter({
                       <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
                       <YAxis domain={["auto", "auto"]} unit="T" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={44} />
                       <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                      <Area type="monotone" dataKey="g3_total_usd_t" name="G3 Total ($T)" stroke="#d4b26a" fill="rgba(212,178,106,0.16)" strokeWidth={2}  isAnimationActive={false}/>
+                      <Area type="monotone" dataKey="g3_total_usd_t" name="G3 Total ($T)" stroke={palette.gold} fill={palette.goldFill} strokeWidth={2} isAnimationActive={false} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -763,7 +765,8 @@ export function MacroCreditGeoChapter({
   deepBundles,
   focus = "all"
 }: CreditGeoChapterProps) {
-  const { openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance, theme } = useTerminal()
+  const palette = useChartPalette(theme)
 
   const bankCredit = (deepBundles?.bank_credit ?? null) as {
     readonly sloos_latest?: { readonly ts: string; readonly value: number } | null
@@ -882,8 +885,8 @@ export function MacroCreditGeoChapter({
                     <YAxis unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={38} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Area type="monotone" dataKey="hy_oas" name="HY OAS (%)" stroke="#f87171" fill="rgba(248,113,113,0.14)" strokeWidth={2} connectNulls  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="ig_oas" name="IG OAS (%)" stroke="#60a5fa" strokeWidth={1.8} dot={false} connectNulls  isAnimationActive={false}/>
+                    <Area type="monotone" dataKey="hy_oas" name="HY OAS (%)" stroke={palette.rose} fill={palette.roseFill} strokeWidth={2} connectNulls isAnimationActive={false} />
+                    <Line type="monotone" dataKey="ig_oas" name="IG OAS (%)" stroke={palette.blue} strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -934,10 +937,10 @@ export function MacroCreditGeoChapter({
                     <YAxis unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Line type="monotone" dataKey="cc" name="Credit Card (%)" stroke="#f87171" strokeWidth={2} dot={false} connectNulls  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="auto" name="Auto Loan (%)" stroke="#d4b26a" strokeWidth={1.8} dot={false} connectNulls  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="mortgage" name="Mortgage (%)" stroke="#34d399" strokeWidth={1.6} dot={false} connectNulls  isAnimationActive={false}/>
-                    <Line type="monotone" dataKey="student" name="Student (%)" stroke="#a78bfa" strokeWidth={1.4} dot={false} connectNulls  isAnimationActive={false}/>
+                    <Line type="monotone" dataKey="cc" name="Credit Card (%)" stroke={palette.rose} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    <Line type="monotone" dataKey="auto" name="Auto Loan (%)" stroke={palette.gold} strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
+                    <Line type="monotone" dataKey="mortgage" name="Mortgage (%)" stroke={palette.emerald} strokeWidth={1.6} dot={false} connectNulls isAnimationActive={false} />
+                    <Line type="monotone" dataKey="student" name="Student (%)" stroke={palette.violet} strokeWidth={1.4} dot={false} connectNulls isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -983,7 +986,7 @@ export function MacroCreditGeoChapter({
                     <XAxis dataKey="tenor" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
                     <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} domain={["auto", "auto"]} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                    <Line type="monotone" dataKey="value" name="Implied Vol" stroke="#f87171" strokeWidth={2.4}  isAnimationActive={false}/>
+                    <Line type="monotone" dataKey="value" name="Implied Vol" stroke={palette.rose} strokeWidth={2.4} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1032,7 +1035,7 @@ export function MacroCreditGeoChapter({
                       <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
                       <YAxis domain={["auto", "auto"]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} />
                       <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                      <Area type="monotone" dataKey="value" name="Broad USD (DTWEXBGS)" stroke="#d4b26a" fill="rgba(212,178,106,0.16)" strokeWidth={1.8}  isAnimationActive={false}/>
+                      <Area type="monotone" dataKey="value" name="Broad USD (DTWEXBGS)" stroke={palette.gold} fill={palette.goldFill} strokeWidth={1.8} isAnimationActive={false} />
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
@@ -1050,7 +1053,7 @@ export function MacroCreditGeoChapter({
                       <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
                       <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
                       <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                      <Area type="monotone" dataKey="gprd" name="Geopolitical Risk (GPRD)" stroke="#f87171" fill="rgba(248,113,113,0.14)" strokeWidth={1.8} connectNulls  isAnimationActive={false}/>
+                      <Area type="monotone" dataKey="gprd" name="Geopolitical Risk (GPRD)" stroke={palette.rose} fill={palette.roseFill} strokeWidth={1.8} connectNulls isAnimationActive={false} />
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
@@ -1108,7 +1111,7 @@ export function MacroCreditGeoChapter({
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <ReferenceLine y={0} stroke="var(--border-strong)" />
                     <ReferenceLine y={0.5} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
-                    <Area type="monotone" dataKey="ebp" name="Fed EBP (pp)" stroke="#d4b26a" fill="rgba(212,178,106,0.16)" strokeWidth={1.8}  isAnimationActive={false}/>
+                    <Area type="monotone" dataKey="ebp" name="Fed EBP (pp)" stroke={palette.gold} fill={palette.goldFill} strokeWidth={1.8} isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>

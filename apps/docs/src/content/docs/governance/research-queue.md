@@ -17,7 +17,7 @@ description: "Structured queue (RQ-01 through RQ-05) tracking hypotheses, empiri
 
 **Hypothesis:** Measure out-of-sample stability of Phase 1 drivers (cvol_skew, cme_options_pcr, equity_breadth, finra_short, pboc_gold_flow) and audit GBPUSD overlap inversion (IC −0.779) and DXY long-history (−0.19).
 
-**Empirical Outcome:** SUB-STUDY RQ-01a COMPLETED (IMPROVED, 1990–2026 PIT): Long-history PIT evaluation module showed DXY dragged by real_yield (−0.181) and GBPUSD dragged by rate_diff_gbp (−0.154). Deploying D7_ICE_CARRY_2S10S on DXY (−real_yield + ICE-weighted dxy_yield_diff_2y_basket w=24 + 2s10s flatten impulse w=14) lifted 20d Sharpe −0.191 → +0.364 (5d +0.578, IC +0.083, hac_p=0.0053, MaxDD 28.5%→21.3%). Deploying G6 on GBPUSD (−rate_diff_gbp + copper_gold_ratio w=14) lifted 20d Sharpe +0.264 → +0.397 (D1 +0.393, hac_p=0.0135, MaxDD 16.4%→10.8%). Phase 1 overlap audit remains queued for ≥ 6–12 months (~2027).
+**Empirical Outcome:** SUB-STUDY RQ-01a COMPLETED (IMPROVED, 1990–2026 PIT): Long-history RQ-01a FX PIT audit showed DXY dragged by real_yield (−0.181) and GBPUSD dragged by rate_diff_gbp (−0.154). Deploying D7_ICE_CARRY_2S10S on DXY (−real_yield + ICE-weighted dxy_yield_diff_2y_basket w=24 + 2s10s flatten impulse w=14) lifted 20d Sharpe −0.191 → +0.364 (5d +0.578, IC +0.083, hac_p=0.0053, MaxDD 28.5%→21.3%). Deploying G6 on GBPUSD (−rate_diff_gbp + copper_gold_ratio w=14) lifted 20d Sharpe +0.264 → +0.397 (D1 +0.393, hac_p=0.0135, MaxDD 16.4%→10.8%). Phase 1 overlap audit remains queued for ≥ 6–12 months (~2027).
 
 **Re-Evaluation Trigger:** At least 6–12 months of Phase 1+2 overlap accumulated (~Mar–Sep 2027, 20d n_obs ≥ 120).
 
@@ -61,7 +61,7 @@ description: "Structured queue (RQ-01 through RQ-05) tracking hypotheses, empiri
 
 **Empirical Outcome:** PASSED (1990–2026 PIT, n=9,258 days): Data audit showed DIA/XLI/XLF have 0 rows and breadth/FINRA DIA only span 1.5–2.5 months, so testing focused on deep PIT macro/cyclical series. I-075 baseline scored 20d D0 Sharpe +0.2513 (hac_p=0.1346, FAIL), while V3_CYCLICAL_PLUS_PARITY (real_yield 20 + move_vol 12 + cboe_skew 8 + cyclical fed_fcig 14 + copper_gold_ratio 12 + yield_curve_2s10s_impulse 20d Δ ±15 bp w=12) passed all 7 RQ-04 gates: 20d D0 Sharpe +0.6230, D1 +0.6203, 5d +0.5816, IC +0.0450, hac_p=0.0000, nonoverlap_p=0.0006, MaxDD 31.6%, L/S/N 46.3%/15.0%/38.7%, Pre-2015 +0.7022 & Post-2015 +0.3980. Implemented in IMPACT Matrix model & PIT backtest framework (rejecting NFCI/10y3m for negative IC & always-long bias).
 
-**Re-Evaluation Trigger:** Fully validated in PIT evaluation module (1990–2026) & live in IMPACT matrix; revisit XLI/XLF/breadth once history reaches >= 6 months.
+**Re-Evaluation Trigger:** Fully validated in RQ-04 YM1 PIT audit (1990–2026) & live in IMPACT matrix; revisit XLI/XLF/breadth once history reaches >= 6 months.
 
 **Pass Criteria:** Restore YM1 20d PIT Sharpe > +0.45 with hac_p < 0.05 and positive IC without reintroducing always-long bias.
 

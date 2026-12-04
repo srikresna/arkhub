@@ -39,4 +39,4 @@ Repricing naik (hawkish) pada Pure 2Y dan FedWatch Δ1d/Δ5d menopang DXY & USDJ
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=macro_rates)

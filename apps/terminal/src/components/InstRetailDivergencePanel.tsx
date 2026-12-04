@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
   ArrowRight,
+  ArrowSquareOut,
   CaretDown,
   CaretUp,
   Scales,
@@ -15,6 +16,7 @@ import {
   type QuantDivergenceClassification
 } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
+import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -134,14 +136,32 @@ function CenteredScoreBar({
   )
 }
 
+function isLeveragedSpeculatorAsset(asset: QuantDivergenceAssetEntry): boolean {
+  if (asset.components.retail.cotLeveragedSpeculators) return true
+  const src = (asset.retailSource ?? "").toLowerCase()
+  if (src.includes("leveraged") || src.includes("hf") || src.includes("cta")) return true
+  const crowding = asset.components.retail.cotRetailCrowding
+  if (crowding && toStr(crowding.category)?.toLowerCase() === "lev") return true
+  return false
+}
+
+function isCommercialHedgerComponent(comp: Record<string, unknown>, symbol?: string): boolean {
+  if (toNum(comp.commercialNet) !== null || toNum(comp.swapNet) !== null) return true
+  const cat = (toStr(comp.category) ?? "").toLowerCase()
+  if (cat.includes("prod") || cat.includes("comm") || cat.includes("swap")) return true
+  return symbol === "XAUUSD" || symbol === "XAGUSD" || symbol === "HG1" || symbol === "CL1"
+}
+
 function ComponentBreakdownList({
   title,
   entries,
-  isId
+  isId,
+  symbol
 }: {
   readonly title: string
   readonly entries: Readonly<Record<string, Record<string, unknown>>>
   readonly isId: boolean
+  readonly symbol: string
 }) {
   const keys = Object.keys(entries)
   if (keys.length === 0) {
@@ -165,7 +185,10 @@ function ComponentBreakdownList({
         if (key === "cotSmartMoney") {
           const z52w = toNum(comp.z52w)
           const net = toNum(comp.net)
+          const commercialNet = toNum(comp.commercialNet)
+          const swapNet = toNum(comp.swapNet)
           const cat = toStr(comp.category)
+          const isCommHedger = isCommercialHedgerComponent(comp, symbol)
           return (
             <div
               key={key}
@@ -173,7 +196,13 @@ function ComponentBreakdownList({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium text-foreground">
-                  {isId ? "COT Smart Money (52 Mgg)" : "COT Smart Money (52W)"}
+                  {isCommHedger
+                    ? isId
+                      ? "Hedger Komersial (Prod+Swap)"
+                      : "Commercial Hedgers (Prod+Swap)"
+                    : isId
+                      ? "COT Smart Money (52 Mgg)"
+                      : "COT Smart Money (52W)"}
                   {cat ? ` · ${cat.toUpperCase()}` : ""}
                 </span>
                 <span className="font-mono-num font-semibold text-foreground">
@@ -182,7 +211,15 @@ function ComponentBreakdownList({
               </div>
               <div className="font-mono-num mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[var(--ink-secondary)]">
                 <span>Z-52W: {z52w !== null ? `${formatSigned(z52w, 2)}σ` : "—"}</span>
-                <span>Net: {net !== null ? formatCompactNumber(net) : "—"}</span>
+                {commercialNet !== null && (
+                  <span>
+                    {isId ? "Prod" : "Comm"}: {formatCompactNumber(commercialNet)}
+                  </span>
+                )}
+                {swapNet !== null && <span>Swap: {formatCompactNumber(swapNet)}</span>}
+                {commercialNet === null && swapNet === null && (
+                  <span>Net: {net !== null ? formatCompactNumber(net) : "—"}</span>
+                )}
                 {asOf && <span className="text-[var(--ink-muted)]">{asOf}</span>}
               </div>
             </div>
@@ -191,6 +228,8 @@ function ComponentBreakdownList({
 
         if (key === "cmeOptionsSkew") {
           const pcr = toNum(comp.pcr)
+          const skewZ = toNum(comp.skewZ)
+          const baselineMean = toNum(comp.baselineMean)
           const topCall = toNum(comp.topCallWall)
           const topPut = toNum(comp.topPutWall)
           return (
@@ -200,13 +239,25 @@ function ComponentBreakdownList({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium text-foreground">
-                  {isId ? "Skew Dinding OI Opsi CME" : "CME Options OI Wall Skew"}
+                  {skewZ !== null
+                    ? isId
+                      ? "Skew OI Opsi CME (Z-Score)"
+                      : "CME Options OI Skew (Z-Scored)"
+                    : isId
+                      ? "Skew Dinding OI Opsi CME"
+                      : "CME Options OI Wall Skew"}
                 </span>
                 <span className="font-mono-num font-semibold text-foreground">
                   {score !== null ? formatSigned(score, 1) : "—"}
                 </span>
               </div>
               <div className="font-mono-num mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[var(--ink-secondary)]">
+                {skewZ !== null && <span>Skew Z: {formatSigned(skewZ, 2)}σ</span>}
+                {baselineMean !== null && (
+                  <span>
+                    {isId ? "Baseline" : "Base"}: {formatSigned(baselineMean, 2)}
+                  </span>
+                )}
                 <span>PCR: {pcr !== null ? formatNumber(pcr, 2) : "—"}</span>
                 <span>Call Wall: {topCall !== null ? formatNumber(topCall, 1) : "—"}</span>
                 <span>Put Wall: {topPut !== null ? formatNumber(topPut, 1) : "—"}</span>
@@ -216,10 +267,11 @@ function ComponentBreakdownList({
           )
         }
 
-        if (key === "cotRetailCrowding") {
+        if (key === "cotLeveragedSpeculators" || key === "cotRetailCrowding") {
           const z52w = toNum(comp.z52w)
           const net = toNum(comp.net)
           const cat = toStr(comp.category)
+          const isLev = key === "cotLeveragedSpeculators" || cat?.toLowerCase() === "lev"
           return (
             <div
               key={key}
@@ -227,7 +279,13 @@ function ComponentBreakdownList({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium text-foreground">
-                  {isId ? "CFTC Non-Rep / Crowding Spekulan" : "CFTC Non-Rep / Speculator Crowding"}
+                  {isLev
+                    ? isId
+                      ? "Spekulan Berleverage (HF/CTA)"
+                      : "Leveraged Speculators (HF/CTA)"
+                    : isId
+                      ? "CFTC Non-Rep / Crowding Ritel"
+                      : "CFTC Non-Rep / Retail Crowding"}
                   {cat ? ` · ${cat.toUpperCase()}` : ""}
                 </span>
                 <span className="font-mono-num font-semibold text-foreground">
@@ -469,11 +527,22 @@ export function InstRetailDivergencePanel() {
                 : "Compare institutional positioning (CFTC COT & CME Options OI Walls) against retail/speculator crowding (Non-Rep, Fear & Greed, Spot ETFs, OKX Funding & Liquidations)."}
             </CardDescription>
           </div>
-          {bundle.asOf && (
-            <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
-              {isId ? "Per" : "As of"} {bundle.asOf}
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {bundle.asOf && (
+              <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                {isId ? "Per" : "As of"} {bundle.asOf}
+              </span>
+            )}
+            <a
+              href={buildWikiUrl("/quant/seasonality-gli-divergence/", locale)}
+              target="_blank"
+              rel="noreferrer"
+              className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1 text-[11px] font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+            >
+              <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
+              <ArrowSquareOut size={12} aria-hidden="true" />
+            </a>
+          </div>
         </CardHeader>
 
         <CardContent className="space-y-3">
@@ -547,6 +616,30 @@ export function InstRetailDivergencePanel() {
               asset.classification === "CONTRARIAN_BULLISH" ||
               asset.classification === "CONTRARIAN_BEARISH"
 
+            const isLeveraged = isLeveragedSpeculatorAsset(asset)
+            const isMetalsComm = isCommercialHedgerComponent(
+              asset.components.institutional.cotSmartMoney ?? {},
+              asset.symbol
+            )
+            const instLabel = isMetalsComm
+              ? isId
+                ? "Hedger Komersial (−100 s.d. +100)"
+                : "Commercial Hedgers (−100 to +100)"
+              : isId
+                ? "Institusi (−100 s.d. +100)"
+                : "Institutional (−100 to +100)"
+            const specLabel = isLeveraged
+              ? isId
+                ? "Spekulan Berleverage (HF/CTA) (−100 s.d. +100)"
+                : "Leveraged Speculators (HF/CTA) (−100 to +100)"
+              : isId
+                ? "Ritel / Crowding (−100 s.d. +100)"
+                : "Retail / Crowding (−100 to +100)"
+            const notes = [
+              ...(asset.staleWarning ? [asset.staleWarning] : []),
+              ...(asset.dataNotes ?? [])
+            ]
+
             return (
               <Card
                 key={asset.symbol}
@@ -575,6 +668,11 @@ export function InstRetailDivergencePanel() {
                         <Badge variant="outline" className="text-[9px]">
                           {asset.group}
                         </Badge>
+                        {isLeveraged && (
+                          <Badge variant="secondary" className="text-[9px]">
+                            HF/CTA
+                          </Badge>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -591,15 +689,29 @@ export function InstRetailDivergencePanel() {
                     </div>
                   </div>
 
+                  {notes.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {notes.map((note, idx) => (
+                        <span
+                          key={`${asset.symbol}-note-${idx}`}
+                          className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)] px-2 py-0.5 text-[10px] text-[var(--semantic-warn)]"
+                        >
+                          <Warning size={10} className="shrink-0" />
+                          <span>{note}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="space-y-2 rounded-[5px] border border-border/80 bg-secondary/25 p-2.5">
                     <CenteredScoreBar
-                      label={isId ? "Institusi (−100 s.d. +100)" : "Institutional (−100 to +100)"}
+                      label={instLabel}
                       score={asset.instScore}
                       positiveColor="var(--semantic-profit)"
                       negativeColor="var(--semantic-loss)"
                     />
                     <CenteredScoreBar
-                      label={isId ? "Ritel / Spekulan (−100 s.d. +100)" : "Retail / Speculators (−100 to +100)"}
+                      label={specLabel}
                       score={asset.retailScore}
                       positiveColor="var(--accent-phi)"
                       negativeColor="var(--semantic-warn)"
@@ -637,14 +749,32 @@ export function InstRetailDivergencePanel() {
                   {isExpanded && (
                     <div className="grid grid-cols-1 gap-2.5 border-t border-border/70 pt-2.5 sm:grid-cols-2">
                       <ComponentBreakdownList
-                        title={isId ? "Komponen Institusi" : "Institutional Components"}
+                        title={
+                          isMetalsComm
+                            ? isId
+                              ? "Komponen Hedger Komersial"
+                              : "Commercial Hedger Components"
+                            : isId
+                              ? "Komponen Institusi"
+                              : "Institutional Components"
+                        }
                         entries={asset.components.institutional}
                         isId={isId}
+                        symbol={asset.symbol}
                       />
                       <ComponentBreakdownList
-                        title={isId ? "Komponen Ritel & Spekulan" : "Retail & Speculator Components"}
+                        title={
+                          isLeveraged
+                            ? isId
+                              ? "Komponen Spekulan Berleverage (HF/CTA)"
+                              : "Leveraged Speculator (HF/CTA) Components"
+                            : isId
+                              ? "Komponen Ritel & Crowding"
+                              : "Retail & Crowding Components"
+                        }
                         entries={asset.components.retail}
                         isId={isId}
+                        symbol={asset.symbol}
                       />
                     </div>
                   )}

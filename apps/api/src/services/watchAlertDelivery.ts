@@ -7,6 +7,8 @@ import type {
 } from "@phark/shared"
 
 const DEFAULT_DELIVERY_TIMEOUT_MS = 8_000
+const ALLOWED_DISCORD_WEBHOOK_HOSTS = new Set(["discord.com", "discordapp.com"])
+const DISCORD_WEBHOOK_PATH_RE = /^\/api\/webhooks\/\d+\/[A-Za-z0-9._-]+\/?$/
 
 export interface DeliverWatchAlertInput {
   readonly channel: WatchAlertChannel
@@ -39,11 +41,14 @@ function readEnvTrimmed(
   return trimmed.length > 0 ? trimmed : null
 }
 
-function isValidHttpUrl(raw: string | null): raw is string {
+export function isAllowedDiscordWebhookUrl(raw: string | null): raw is string {
   if (!raw) return false
   try {
     const parsed = new URL(raw)
-    return parsed.protocol === "https:" || parsed.protocol === "http:"
+    if (parsed.protocol !== "https:") return false
+    if (parsed.port !== "" || parsed.username !== "" || parsed.password !== "") return false
+    if (!ALLOWED_DISCORD_WEBHOOK_HOSTS.has(parsed.hostname.toLowerCase())) return false
+    return DISCORD_WEBHOOK_PATH_RE.test(parsed.pathname)
   } catch {
     return false
   }
@@ -58,7 +63,7 @@ function resolveDeliveryCredentials(
     readEnvTrimmed(env, "WATCH_TELEGRAM_CHAT_ID") ?? readEnvTrimmed(env, "TELEGRAM_CHAT_ID")
   const discordWebhookRaw =
     readEnvTrimmed(env, "WATCH_DISCORD_WEBHOOK_URL") ?? readEnvTrimmed(env, "DISCORD_WEBHOOK_URL")
-  const discordWebhookUrl = isValidHttpUrl(discordWebhookRaw) ? discordWebhookRaw : null
+  const discordWebhookUrl = isAllowedDiscordWebhookUrl(discordWebhookRaw) ? discordWebhookRaw : null
 
   return {
     telegramBotToken,
@@ -83,8 +88,8 @@ export function getAlertDeliveryStatus(
   }
 }
 
-function escapeTelegramMarkdown(text: string): string {
-  return text.replace(/([_*`\[])/g, "\\$1")
+export function escapeTelegramHtml(text: string): string {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
 }
 
 function severityTag(severity: WatchAlertSeverity): string {
@@ -100,14 +105,14 @@ function discordColorForSeverity(severity: WatchAlertSeverity): number {
 }
 
 export function formatTelegramAlertMessage(input: DeliverWatchAlertInput): string {
-  const tag = severityTag(input.severity)
-  const title = escapeTelegramMarkdown(input.title.trim())
-  const detail = escapeTelegramMarkdown(input.detail.trim())
-  const metaParts = [`\`${input.eventType.trim().toUpperCase()}\``]
+  const tag = escapeTelegramHtml(severityTag(input.severity))
+  const title = escapeTelegramHtml(input.title.trim())
+  const detail = escapeTelegramHtml(input.detail.trim())
+  const metaParts = [`<code>${escapeTelegramHtml(input.eventType.trim().toUpperCase())}</code>`]
   if (input.symbol && input.symbol.trim()) {
-    metaParts.push(`\`${input.symbol.trim().toUpperCase()}\``)
+    metaParts.push(`<code>${escapeTelegramHtml(input.symbol.trim().toUpperCase())}</code>`)
   }
-  return `*${tag} ΦARK Watch · ${title}*\n${metaParts.join(" · ")}\n\n${detail}`
+  return `<b>${tag} ΦARK Watch · ${title}</b>\n${metaParts.join(" · ")}\n\n${detail}`
 }
 
 export function buildDiscordAlertPayload(input: DeliverWatchAlertInput): Record<string, unknown> {
@@ -205,7 +210,7 @@ export async function deliverWatchAlert(
                 body: JSON.stringify({
                   chat_id: chatId,
                   text: formatTelegramAlertMessage(input),
-                  parse_mode: "Markdown",
+                  parse_mode: "HTML",
                   disable_web_page_preview: true
                 })
               },

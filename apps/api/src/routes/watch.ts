@@ -7,17 +7,19 @@ import {
   type WatchTimezone,
   type WatchUiMode
 } from "@phark/shared"
-import { resolveAuthContext } from "../middleware/session"
+import { requireAdmin, resolveAuthContext } from "../middleware/session"
 import { appRuntime, runEffect } from "../runtime"
 import { subscribeWatchEvents } from "../services/watchBus"
 import { computeWatchModel } from "../services/watchCompute"
+import { safeDecodeSeriesId } from "../services/watchSql"
 import {
   createWatchAlertRule,
   deleteWatchAlertRule,
   getWatchAlertHistory,
   listWatchAlertRules,
   markWatchAlertsRead,
-  sendTestWatchAlert
+  sendTestWatchAlert,
+  updateWatchAlertRule
 } from "../services/watchAlerts"
 import { getAlertDeliveryStatus } from "../services/watchAlertDelivery"
 import {
@@ -51,6 +53,29 @@ const ALLOWED_DOMAINS = new Set<WatchDomainName>([
   "soma",
   "fiscal"
 ])
+
+export const MAX_SSE_CONNECTIONS_PER_USER = 5
+const activeSseConnectionsByUser = new Map<string, number>()
+
+export function acquireUserSseSlot(userId: string): boolean {
+  const current = activeSseConnectionsByUser.get(userId) ?? 0
+  if (current >= MAX_SSE_CONNECTIONS_PER_USER) return false
+  activeSseConnectionsByUser.set(userId, current + 1)
+  return true
+}
+
+export function releaseUserSseSlot(userId: string): void {
+  const current = activeSseConnectionsByUser.get(userId) ?? 0
+  if (current <= 1) {
+    activeSseConnectionsByUser.delete(userId)
+  } else {
+    activeSseConnectionsByUser.set(userId, current - 1)
+  }
+}
+
+export function getActiveUserSseCount(userId: string): number {
+  return activeSseConnectionsByUser.get(userId) ?? 0
+}
 
 export const watchRoutes = new Elysia({ prefix: "/api/watch" })
   .get("/bootstrap", ({ request, set }) =>
@@ -165,9 +190,10 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
       runEffect(
         Effect.gen(function* () {
           yield* resolveAuthContext(request.headers)
+          const decodedId = yield* safeDecodeSeriesId(params.seriesId)
           const limit = query.limit ? Number(query.limit) : 400
           const vintage = query.vintage?.trim() || "realtime"
-          return yield* getWatchSeriesHistory(decodeURIComponent(params.seriesId), limit, vintage)
+          return yield* getWatchSeriesHistory(decodedId, Number.isFinite(limit) ? limit : 400, vintage)
         }),
         set
       ),
@@ -392,14 +418,18 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
       runEffect(
         Effect.gen(function* () {
           const ctx = yield* resolveAuthContext(request.headers)
-          return yield* createWatchAlertRule(ctx.user.id, {
-            name: body.name,
-            ruleType: body.ruleType,
-            symbol: body.symbol ?? null,
-            direction: body.direction ?? null,
-            threshold: body.threshold ?? null,
-            channel: body.channel ?? null
-          })
+          return yield* createWatchAlertRule(
+            ctx.user.id,
+            {
+              name: body.name,
+              ruleType: body.ruleType,
+              symbol: body.symbol ?? null,
+              direction: body.direction ?? null,
+              threshold: body.threshold ?? null,
+              channel: body.channel ?? null
+            },
+            { isAdmin: ctx.isAdmin }
+          )
         }),
         set
       ),
@@ -411,6 +441,39 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
         direction: t.Optional(t.Union([t.String(), t.Null()])),
         threshold: t.Optional(t.Union([t.Number(), t.Null()])),
         channel: t.Optional(t.Union([t.String(), t.Null()]))
+      })
+    }
+  )
+  .patch(
+    "/alerts/rules/:id",
+    ({ request, params, body, set }) =>
+      runEffect(
+        Effect.gen(function* () {
+          const ctx = yield* resolveAuthContext(request.headers)
+          return yield* updateWatchAlertRule(
+            ctx.user.id,
+            params.id,
+            {
+              name: body.name,
+              symbol: body.symbol,
+              direction: body.direction,
+              threshold: body.threshold,
+              channel: body.channel,
+              enabled: body.enabled
+            },
+            { isAdmin: ctx.isAdmin }
+          )
+        }),
+        set
+      ),
+    {
+      body: t.Object({
+        name: t.Optional(t.String()),
+        symbol: t.Optional(t.Union([t.String(), t.Null()])),
+        direction: t.Optional(t.Union([t.String(), t.Null()])),
+        threshold: t.Optional(t.Union([t.Number(), t.Null()])),
+        channel: t.Optional(t.Union([t.String(), t.Null()])),
+        enabled: t.Optional(t.Boolean())
       })
     }
   )
@@ -437,7 +500,7 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
     ({ request, body, set }) =>
       runEffect(
         Effect.gen(function* () {
-          const ctx = yield* resolveAuthContext(request.headers)
+          const ctx = yield* requireAdmin(request.headers)
           return yield* sendTestWatchAlert(ctx.user.id, body.channel)
         }),
         set
@@ -455,11 +518,28 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
       return { error: "Authentication required", code: "UnauthorizedError" }
     }
 
+    const userId = authExit.value.user.id
+    if (!acquireUserSseSlot(userId)) {
+      set.status = 429
+      return {
+        error: `Maximum ${MAX_SSE_CONNECTIONS_PER_USER} concurrent stream connections per user`,
+        code: "RateLimited"
+      }
+    }
+
     const encoder = new TextEncoder()
     let unsubscribe: (() => void) | null = null
     let heartbeatTimer: ReturnType<typeof setInterval> | null = null
+    let onAbort: (() => void) | null = null
+    let cleaned = false
 
     const cleanup = () => {
+      if (cleaned) return
+      cleaned = true
+      if (onAbort) {
+        request.signal.removeEventListener("abort", onAbort)
+        onAbort = null
+      }
       if (heartbeatTimer) {
         clearInterval(heartbeatTimer)
         heartbeatTimer = null
@@ -468,6 +548,7 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
         unsubscribe()
         unsubscribe = null
       }
+      releaseUserSseSlot(userId)
     }
 
     const stream = new ReadableStream<Uint8Array>({
@@ -490,14 +571,15 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
           send("heartbeat", { type: "heartbeat", tsUtc: new Date().toISOString() })
         }, 25_000)
 
-        request.signal.addEventListener("abort", () => {
+        onAbort = () => {
           cleanup()
           try {
             controller.close()
           } catch {
             return
           }
-        })
+        }
+        request.signal.addEventListener("abort", onAbort)
       },
       cancel() {
         cleanup()

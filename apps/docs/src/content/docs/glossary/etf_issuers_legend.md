@@ -39,4 +39,4 @@ Sustained IBIT/FBTC/BITB/HODL inflows exceeding GBTC redemptions create unlevere
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=flow_etf)

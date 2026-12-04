@@ -1,16 +1,16 @@
 ---
 title: "Blok C: Inflasi (+ Kanal Energi)"
-description: "Panduan edukasi makro dari nol (03-block-c-inflation) untuk memahami struktur indikator dan model ΦARK WATCH."
+description: "Panduan dasar Blok C mengenai persistensi inflasi inti, Core PCE, MCT, Dallas Trimmed Mean, dan rezim inflasi."
 sidebar:
   order: 4
 ---
 
 :::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
 :::
 
-> Dokumen edukasi (Bahasa Indonesia, untuk non-finance). Pendamping resmi: [spesifikasi metodologi](../spesifikasi metodologi) §3 (tabel blok C) + §18.3 (Dallas trimmed PCE), dan [spesifikasi metodologi](../spesifikasi metodologi) §3 (transform-spec blok C).
-> Rantai data bisa ditelusuri langsung: `ΦARK WATCH explore block C` → `ΦARK WATCH explore series FRED:CPIAUCSL` → `ΦARK WATCH explore signal INFL_STATE --trace`.
+> Dokumen edukasi (Bahasa Indonesia, untuk non-finance). Pendamping resmi: [Spesifikasi Model & Kompas Utama](/id/models/master-compass/) §3 (tabel blok C) + §18.3 (Dallas trimmed PCE), dan [Metodologi Kuantitatif Inti](/id/models/methodologies/) §3 (transform-spec blok C).
+> Rantai data bisa ditelusuri langsung: inspektor provenance L1→L4 di ΦARK WATCH → inspektor provenance L1→L4 di ΦARK WATCH → inspektor provenance L1→L4 di ΦARK WATCH.
 
 ---
 
@@ -76,7 +76,7 @@ Ringkasan (sumber kebenaran: spesifikasi model §3 + §18.3):
 | Core PCE | `PCEPILFE` | FRED **satu-satunya** (fallback FMP putus: temuan audit) | M | Metrik favorit Fed → state |
 | Trimmed PCE (Dallas) | `PCETRIM1M158SFRBDAL` + `PCETRIM12M159SFRBDAL` | FRED | M | Momentum + trend inti paling bersih |
 | Ekspektasi konsumen | `MICH` | FRED → FMP `consumerSentiment` | M | Anchor |
-| WTI minyak | `DCOILWTICO` | FRED → backdoor CME CL | D | Kanal energi → CPI headline; pelengkap OVX |
+| WTI minyak | `DCOILWTICO` | FRED → umpan CME publik CL | D | Kanal energi → CPI headline; pelengkap OVX |
 | Nowcast inflasi | Cleveland Fed umpan data resmi (juga `_quarter`,`_year`) | Cleveland Fed (data grafik Cleveland Fed) | D | CPI-week positioning |
 | *(konteks, blok B)* | `T5YIE` `T10YIE` `T5YIFR` | FRED | D | Ekspektasi inflasi versi pasar: pembanding MICH |
 
@@ -126,11 +126,11 @@ Cara mengingat cepat: **headline = apa yang dirasakan; core = apa yang ditargetk
 - **MICH vs breakeven: konsumen vs pasar:** MICH = *pendapat* (survei ~ratusan rumah tangga, tanpa risiko uang); breakeven (`T5YIE`/`T10YIE`, blok B) = *taruhan uang sungguhan* investor yang membeli proteksi TIPS. Breakeven lebih kredibel sebagai prediksi, tapi bercampur premium risiko & likuiditas (saat panik, breakeven naik bukan murni karena ekspektasi inflasi). **Praktik baca: lonjakan KEDUANYA bersamaan = sinyal anchor menganga; keduanya tenang = Fed punya ruang kerja.** Versi paling murni untuk anchor jangka panjang adalah 5y5y forward `T5YIFR` (blok B): yang benar-benar dibandingkan langsung dengan 2%.
 - **Catatan verifikasi (untuk F0):** sekunder FMP `consumerSentiment` berpotensi beda makna: kemungkinan berupa indeks kepercayaan konsumen (skala ~0–100), bukan median ekspektasi inflasi (%). Kalau memang begitu, ia bukan pengganti apples-to-apples; cross-val harus diuji dulu di gerbang kebenaran, jangan dipakai diam-diam.
 
-### 3.5 WTI: `DCOILWTICO` (FRED → backdoor CME CL)
+### 3.5 WTI: `DCOILWTICO` (FRED → umpan CME publik CL)
 
 - **Kenapa MINYAK masuk blok inflasi, bukan blok komoditas:** karena di sini minyak dipakai sebagai **kanal transmisi tercepat ke CPI headline**. Energi adalah komponen volatil terbesar keranjang CPI; perubahan WTI terlihat di pom bensin dalam hitungan hari, lalu merambat ke biaya angkut semua barang. Dengan frekuensi D (harian), WTI adalah satu-satunya anggota blok C yang bisa memberi "denyut" setiap hari di antara rilis bulanan yang jarang.
 - **Analogi:** CPI adalah hasil lab; WTI adalah makanan yang baru Anda telan: tidak langsung mengubah hasil lab, tapi paling cepat memberi tahu arah lab berikutnya.
-- **Siapa & kapan:** spot WTI harian hari kerja (EIA, via FRED). Sekunder: futures CL lewat backdoor CME (settlement EOD; gray-zone, degradable): catat futures vs spot punya basis kecil (kontrak bulan tertentu + pola contango/backwardation), jadi toleransi cross-val harus longgar.
+- **Siapa & kapan:** spot WTI harian hari kerja (EIA, via FRED). Sekunder: futures CL lewat umpan CME publik (settlement EOD; gray-zone, degradable): catat futures vs spot punya basis kecil (kontrak bulan tertentu + pola contango/backwardation), jadi toleransi cross-val harus longgar.
 - **Cara baca + pasangan OVX:** contoh nilai Agt-2026 dari brief: **"Inflasi=COOLING (WTI 83.9 tenang, OVX 46 tinggi → waspadai)"**. WTI 83.9 levelnya tenang, TAPI OVX (vol implied minyak, blok F) di 46 = pasar mempersiapkan kejutan besar. Kombinasi "harga tenang + vol tinggi" = risiko CPI headline menyabet SATU bulan ke depan. Itulah kenapa brief Agt-2026 juga memunculkan baris anomali: **"OVX 46 persentil ekstrem: pantau energi"**.
 - **Batasan logika:** WTI naik ≠ CPI bulan itu otomatis naik: ada delay pass-through dan bobot. WTI adalah *early warning*, bukan komponen mekanik. EIA versi-2 (stok crude) tidak diambil: untuk harga, DCOILWTICO sudah cukup (redundan, §18.4).
 
@@ -199,7 +199,7 @@ H+1 pagi:        brief mencetak angka rilis; MoM/YoY/3m-ann dihitung ulang
 ~2 minggu kemudian: PCE + trimmed Dallas menyusul → state dikonfirmasi/dikoreksi
 ```
 
-Perhatikan: brief dikirim 07:00 WIB, rilis CPI jam 19:30 WIB (EDT): jadi **pada hari rilis, angka aktual TIDAK mungkin ada di brief pagi**; fungsi brief pagi adalah menyiapkan skenario (nowcast vs konsensus), bukan melaporkan hasil.
+Perhatikan: terminal EOD diperbarui pukul 07:00 WIB, rilis CPI jam 19:30 WIB (EDT): jadi **pada hari rilis, angka aktual TIDAK mungkin ada pada pembaruan EOD pagi**; fungsi ringkasan EOD pagi adalah menyiapkan skenario (nowcast vs konsensus), bukan melaporkan hasil.
 
 Playbook tiga skenario CPI-week (cara menyiapkan diri sebelum rilis: edukasi, bukan sinyal):
 
@@ -250,7 +250,6 @@ Mekanisme umum dulu, baru per instrumen. Kunci: **inflasi menggerakkan instrumen
 |---|---|---|
 | **XAUUSD** | Inflasi → ekspektasi Fed → real yield (blok B, driver #1) | Kuadran steady×cooling = ramah; reakselerasi yang memicu ekspektasi hike = tekanan lewat RY. CPI-week = jendela vol tertinggi bulanan: pakai nowcast utk skenario |
 | **XAGUSD** | Beta lebih tinggi ke faktor yang sama dgn XAU + sisi industri | Kejutan CPI yang menggerakkan XAU biasanya menggerakkan XAG lebih besar dua arah: sizing CPI-week mesti lebih kecil |
-| **XPTUSD** | Kombinasi logam moneter + industri (autokatalis) | Sensitif ke kuadran risk-on/off secara keseluruhan; blok C memberi sumbu kuadran, bukan trigger langsung |
 | **XCUUSD** | Copper = logam growth (driver utamanya China/US PMI, blok D & §8) | Relevansi blok C via kuadran: disinflationary growth mendukung demand; stagflasi (falling×reaccel) paling buruk |
 | **BTC / ETH** | Risk asset + narasi "inflasi hedge" jangka panjang | Praktisnya: CPI panas → ekspektasi ketat → risk-off bersama equities; disinflationary growth = lingkungan ramah. Driver harian lebih dominan di blok E/H (net liq, flow, funding) |
 | **US100 / US500 / US30** | Valuasi via rate; US100 paling rate-sensitif | Steady×cooling = sweet spot (multiple melebar tanpa resesi); reaccel = tekanan yield & DXY → US100 paling terpukul |
@@ -267,10 +266,10 @@ Pola praktis untuk swing Anda: blok C jarang memberi *trigger entry* harian; ia 
 
 | Sumber mati | Konsekuensi | Perilaku sistem |
 |---|---|---|
-| FRED (CPI, MICH, WTI, trimmed) | Primer semua series inti | CPI → sekunder FMP (`CPI`/`inflationRate`: beda unit, cross-val ketat); MICH → FMP `consumerSentiment` (cek makna dulu, §3.4); WTI → backdoor CME CL (gray, basis futures-vs-spot); trimmed → tanpa sekunder |
+| FRED (CPI, MICH, WTI, trimmed) | Primer semua series inti | CPI → sekunder FMP (`CPI`/`inflationRate`: beda unit, cross-val ketat); MICH → FMP `consumerSentiment` (cek makna dulu, §3.4); WTI → umpan CME publik CL (gray, basis futures-vs-spot); trimmed → tanpa sekunder |
 | FRED (PCEPILFE) | **Tidak ada fallback: dipastikan audit** | Baris basi + flag di brief; pilar dihitung dari anggota hidup; tidak pernah dipakai diam-diam (§0.2 freshness) |
 | Cleveland nowcast | Satu-satunya sumber estimasi harian | Baris nowcast hilang dari brief → CPI-week tinggal konsensus (ruang surprise tak terukur): turunkan sizing event |
-| Backdoor CME CL | Sekunder WTI hilang | WTI tetap dari FRED; tak ada aksi lain |
+| umpan CME publik CL | Sekunder WTI hilang | WTI tetap dari FRED; tak ada aksi lain |
 
 Aturan umum berlaku: series resmi single-source diizinkan **asal** freshness check aktif: data lewat jadwal rilis tanpa update ditandai basi, bukan dipakai lama diam-diam.
 
@@ -308,4 +307,4 @@ Pola umumnya: semua jawaban berujung ke registry + gerbang verifikasi (F0) + fix
 
 ---
 
-*Tautan untuk menelusuri sendiri: `ΦARK WATCH explore block C` (nilai + state + freshness semua series), `ΦARK WATCH explore series FRED:CPIAUCSL --trace` (vintage & cross-val), `ΦARK WATCH explore signal INFL_STATE --trace` (dari indeks mentah → MoM/3m-ann → state → skor).*
+*Tautan untuk menelusuri sendiri: inspektor provenance L1→L4 di ΦARK WATCH (nilai + state + freshness semua series), inspektor provenance L1→L4 di ΦARK WATCH (vintage & cross-val), inspektor provenance L1→L4 di ΦARK WATCH (dari indeks mentah → MoM/3m-ann → state → skor).*

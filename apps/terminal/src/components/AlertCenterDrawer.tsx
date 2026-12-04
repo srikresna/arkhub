@@ -12,6 +12,7 @@ import {
 } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import {
+  ApiError,
   getWatchAlertDeliveryStatus,
   testWatchAlertDelivery,
   watchApi,
@@ -175,10 +176,14 @@ export function AlertCenterDrawer() {
       void queryClient.invalidateQueries({ queryKey: ["watch", "alerts", "delivery-status"] })
     },
     onError: (err) => {
+      const isForbidden = err instanceof ApiError && err.status === 403
       setTestReceipt({
         ok: false,
-        message:
-          err instanceof Error
+        message: isForbidden
+          ? isId
+            ? "Uji pengiriman Telegram/Discord hanya tersedia untuk akun admin."
+            : "External Telegram/Discord test delivery is restricted to admin accounts."
+          : err instanceof Error
             ? err.message
             : isId
               ? "Gagal mengirim uji notifikasi."
@@ -198,12 +203,17 @@ export function AlertCenterDrawer() {
       void queryClient.invalidateQueries({ queryKey: ["watch", "alerts", "rules"] })
     },
     onError: (err) => {
+      const isForbidden = err instanceof ApiError && err.status === 403
       setStatusMsg(
-        err instanceof Error
-          ? err.message
-          : isId
-            ? "Layanan notifikasi sedang tidak tersedia."
-            : "Alert service unavailable."
+        isForbidden
+          ? isId
+            ? "Saluran eksternal (Telegram/Discord) khusus admin. Pilih saluran In-App untuk aturan personal."
+            : "External channels (Telegram/Discord) are admin-only. Select In-App for personal alert rules."
+          : err instanceof Error
+            ? err.message
+            : isId
+              ? "Layanan notifikasi sedang tidak tersedia."
+              : "Alert service unavailable."
       )
     }
   })

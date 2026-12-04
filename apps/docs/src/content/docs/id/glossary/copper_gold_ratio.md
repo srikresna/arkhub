@@ -38,4 +38,4 @@ Rasio naik (> +3%/20d) mengonfirmasi tailwind bagi HG1, saham siklikal, dan yiel
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=macro_compass)

@@ -40,4 +40,4 @@ Lonjakan MOVE adalah peringatan stres likuiditas obligasi bagi XAUUSD, ES1, NQ1,
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka Terminal ΦARK WATCH ↗](https://watch.srikresna.tech)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=macro_compass)

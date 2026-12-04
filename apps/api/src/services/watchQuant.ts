@@ -9,6 +9,8 @@ import {
   watchSnapshots
 } from "@phark/db"
 import {
+  buildNetLiquiditySeries,
+  classifyGoldSafeHavenParadox,
   computeBestLagCorrelation,
   computeCrossAssetQuant,
   computeLeadLagCrossCorrelation,
@@ -17,8 +19,11 @@ import {
   computeRollingCorrelation,
   evaluateFormulaDsl,
   extractFormulaSeriesIds,
+  ForbiddenError,
   NotFoundError,
+  QUANT_API_ALLOWED_SCOPES,
   QUANT_CORE_ASSETS,
+  REGIME_ANALOGUE_VECTOR_DIM,
   UnauthorizedError,
   ValidationError,
   type CrossAssetQuantResult,
@@ -26,18 +31,23 @@ import {
   type LeadLagCrossCorrelationResult,
   type PitArchivePoint,
   type PortfolioPositionInput,
+  type QuantApiScope,
   type RegimeAnalogueMetric,
   type SeriesMap,
   type SeriesPoint,
   type WatchApiTokenItem
 } from "@phark/shared"
 import { resolveAuthContext } from "../middleware/session"
-import { subscribeWatchEvents } from "./watchBus"
 import { writeSeriesParquet, type ParquetSeriesRow } from "./parquetWriter"
+import { createSingleFlightTtlCache, extractSqlRows, parseSeriesIds } from "./watchSql"
 
 const CORRELATION_CACHE_TTL_MS = 60_000
+const WORKBENCH_CACHE_TTL_MS = 60_000
 const MAX_QUANT_V1_IDS = 50
 const MAX_FORMULA_SERIES = 15
+export const MAX_EXPORT_ROWS = 50_000
+export const MAX_ACTIVE_API_TOKENS_PER_USER = 10
+const ALLOWED_QUANT_SCOPE_SET = new Set<string>(QUANT_API_ALLOWED_SCOPES)
 
 const CORRELATION_SERIES_IDS: readonly string[] = [
   ...QUANT_CORE_ASSETS.map((s) => `PRICE:${s}`),
@@ -60,31 +70,9 @@ export interface EnrichedCrossAssetQuantResult extends CrossAssetQuantResult {
   readonly diagnostics2025AsOfUtc: string | null
 }
 
-interface CachedCorrelationEntry {
-  readonly storedAtMs: number
-  readonly result: EnrichedCrossAssetQuantResult
-}
-
-let correlationCache: CachedCorrelationEntry | null = null
-
-export function clearWatchQuantCache(): void {
-  correlationCache = null
-}
-
-subscribeWatchEvents((ev) => {
-  if (ev.type === "ingest") {
-    clearWatchQuantCache()
-  }
-})
-
-function extractSqlRows<T>(result: unknown): readonly T[] {
-  if (Array.isArray(result)) return result as readonly T[]
-  if (result && typeof result === "object" && "rows" in result) {
-    const rows = (result as { readonly rows?: unknown }).rows
-    if (Array.isArray(rows)) return rows as readonly T[]
-  }
-  return []
-}
+const correlationCache = createSingleFlightTtlCache<EnrichedCrossAssetQuantResult>(
+  CORRELATION_CACHE_TTL_MS
+)
 
 function hashApiToken(raw: string): string {
   return createHash("sha256").update(raw).digest("hex")
@@ -166,7 +154,13 @@ function toFiniteNum(v: unknown): number | null {
 function findBsadfEntry(
   bsadfRaw: unknown,
   symbol: string
-): { readonly stat: number | null; readonly cv95: number | null; readonly explosive: boolean } | null {
+): {
+  readonly stat: number | null
+  readonly cv95: number | null
+  readonly gsadfStat: number | null
+  readonly gsadfCv95: number | null
+  readonly explosive: boolean
+} | null {
   const symUpper = symbol.toUpperCase()
   let rec: Record<string, unknown> | null = null
 
@@ -210,14 +204,24 @@ function findBsadfEntry(
     toFiniteNum(rec.criticalValue95) ??
     toFiniteNum(rec.critical_value_95) ??
     toFiniteNum(rec.cv95)
+  const gsadfStat =
+    toFiniteNum(rec.gsadfStat) ??
+    toFiniteNum(rec.gsadf_stat) ??
+    null
+  const gsadfCv95 =
+    toFiniteNum(rec.gsadfCriticalValue95) ??
+    toFiniteNum(rec.gsadf_critical_value_95) ??
+    toFiniteNum(rec.gsadfCv95) ??
+    toFiniteNum(rec.gsadf_cv95) ??
+    null
   const explosive =
     typeof rec.explosive === "boolean"
       ? rec.explosive
       : stat !== null && cv95 !== null
         ? stat > cv95
         : false
-  if (stat === null && cv95 === null) return null
-  return { stat, cv95, explosive }
+  if (stat === null && cv95 === null && gsadfStat === null && gsadfCv95 === null) return null
+  return { stat, cv95, gsadfStat, gsadfCv95, explosive }
 }
 
 export function enrichCorrelationWithDiagnostics2025(
@@ -241,30 +245,66 @@ export function enrichCorrelationWithDiagnostics2025(
   const bsadfRaw = diagnosticsPayload.bsadf ?? diagnosticsPayload.bsadf_series ?? null
   const fxHedgeRaw =
     diagnosticsPayload.fxHedgeRebalancing ?? diagnosticsPayload.fx_hedge_rebalancing ?? null
+  const diagParadox =
+    asJsonRecord(diagnosticsPayload.goldParadox) ??
+    asJsonRecord(diagnosticsPayload.gold_paradox) ??
+    asJsonRecord(diagnosticsPayload.goldSafeHavenParadox) ??
+    asJsonRecord(diagnosticsPayload.gold_safe_haven_paradox)
 
   const xauEntry = findBsadfEntry(bsadfRaw, "XAUUSD")
   const es1Entry = findBsadfEntry(bsadfRaw, "ES1")
   const hasRealPsy = Boolean(
-    (xauEntry && xauEntry.stat !== null) || (es1Entry && es1Entry.stat !== null)
+    (xauEntry && (xauEntry.stat !== null || xauEntry.gsadfStat !== null)) ||
+      (es1Entry && (es1Entry.stat !== null || es1Entry.gsadfStat !== null))
   )
 
-  const goldSafeHavenParadox: GoldSafeHavenParadoxResult = hasRealPsy
-    ? {
-        ...result.goldSafeHavenParadox,
-        bsadfProxyXau: xauEntry?.stat ?? result.goldSafeHavenParadox.bsadfProxyXau,
-        bsadfProxyEs1: es1Entry?.stat ?? result.goldSafeHavenParadox.bsadfProxyEs1,
-        bsadfXauStat: xauEntry?.stat ?? null,
-        bsadfXauCv95: xauEntry?.cv95 ?? null,
-        bsadfXauExplosive: xauEntry?.explosive ?? false,
-        bsadfEs1Stat: es1Entry?.stat ?? null,
-        bsadfEs1Cv95: es1Entry?.cv95 ?? null,
-        bsadfEs1Explosive: es1Entry?.explosive ?? false,
-        bsadfSource: "psy_2015"
-      }
-    : {
-        ...result.goldSafeHavenParadox,
-        bsadfSource: "proxy"
-      }
+  const diagCorr60 =
+    toFiniteNum(diagParadox?.corrXauEs1_60d) ??
+    toFiniteNum(diagParadox?.corr_xau_es1_60d) ??
+    toFiniteNum(diagParadox?.corr60d) ??
+    toFiniteNum(diagParadox?.corr_60d)
+  const effectiveCorr60 = result.goldSafeHavenParadox.corrXauEs1_60d ?? diagCorr60
+  const etfVsCotDiverging = Boolean(
+    diagParadox?.etfVsCotDiverging ?? diagParadox?.etf_vs_cot_diverging ?? false
+  )
+  const effectiveXauExplosive = hasRealPsy
+    ? Boolean(xauEntry?.explosive)
+    : Boolean(result.goldSafeHavenParadox.bsadfXauExplosive)
+  const effectiveEs1Explosive = hasRealPsy
+    ? Boolean(es1Entry?.explosive)
+    : Boolean(result.goldSafeHavenParadox.bsadfEs1Explosive)
+
+  const reconciled = classifyGoldSafeHavenParadox({
+    corr: effectiveCorr60,
+    bsadfExplosive: effectiveXauExplosive,
+    etfVsCotDiverging
+  })
+
+  const goldSafeHavenParadox: GoldSafeHavenParadoxResult = {
+    ...result.goldSafeHavenParadox,
+    corrXauEs1_60d: effectiveCorr60,
+    status: reconciled.status,
+    paradoxActive: reconciled.paradoxActive,
+    severity: reconciled.severity,
+    etfVsCotDiverging,
+    bsadfProxyXau: hasRealPsy
+      ? (xauEntry?.stat ?? result.goldSafeHavenParadox.bsadfProxyXau)
+      : result.goldSafeHavenParadox.bsadfProxyXau,
+    bsadfProxyEs1: hasRealPsy
+      ? (es1Entry?.stat ?? result.goldSafeHavenParadox.bsadfProxyEs1)
+      : result.goldSafeHavenParadox.bsadfProxyEs1,
+    bsadfXauStat: hasRealPsy ? (xauEntry?.stat ?? null) : null,
+    bsadfXauCv95: hasRealPsy ? (xauEntry?.cv95 ?? null) : null,
+    bsadfXauGsadfStat: hasRealPsy ? (xauEntry?.gsadfStat ?? null) : null,
+    bsadfXauGsadfCv95: hasRealPsy ? (xauEntry?.gsadfCv95 ?? null) : null,
+    bsadfXauExplosive: effectiveXauExplosive,
+    bsadfEs1Stat: hasRealPsy ? (es1Entry?.stat ?? null) : null,
+    bsadfEs1Cv95: hasRealPsy ? (es1Entry?.cv95 ?? null) : null,
+    bsadfEs1Explosive: effectiveEs1Explosive,
+    bsadfSource: hasRealPsy ? "psy_2015" : "proxy",
+    noteId: reconciled.noteId,
+    noteEn: reconciled.noteEn
+  }
 
   return {
     ...result,
@@ -277,42 +317,36 @@ export function enrichCorrelationWithDiagnostics2025(
 
 export function getWatchQuantCorrelation() {
   return Effect.gen(function* () {
-    const now = Date.now()
-    if (correlationCache && now - correlationCache.storedAtMs < CORRELATION_CACHE_TTL_MS) {
-      return {
-        cached: true,
-        computedAtUtc: new Date(correlationCache.storedAtMs).toISOString(),
-        ...correlationCache.result
-      }
-    }
-
     const dbService = yield* DbService
-    const [seriesMap, diagSnaps] = yield* Effect.all(
-      [
-        loadRealtimeSeriesMap(CORRELATION_SERIES_IDS, 600),
-        dbService.query(
-          (db) =>
-            db
-              .select()
-              .from(watchSnapshots)
-              .where(eq(watchSnapshots.key, "quant:diagnostics_2025")),
-          "loadQuantDiagnostics2025Snapshot"
+    const entry = yield* correlationCache.getOrLoad(() =>
+      Effect.gen(function* () {
+        const [seriesMap, diagSnaps] = yield* Effect.all(
+          [
+            loadRealtimeSeriesMap(CORRELATION_SERIES_IDS, 600),
+            dbService.query(
+              (db) =>
+                db
+                  .select()
+                  .from(watchSnapshots)
+                  .where(eq(watchSnapshots.key, "quant:diagnostics_2025")),
+              "loadQuantDiagnostics2025Snapshot"
+            )
+          ],
+          { concurrency: "unbounded" }
         )
-      ],
-      { concurrency: "unbounded" }
+        const baseResult = computeCrossAssetQuant(seriesMap)
+        const diagSnap = diagSnaps[0] ?? null
+        return enrichCorrelationWithDiagnostics2025(
+          baseResult,
+          diagSnap?.payloadJson ?? null,
+          diagSnap?.asOfUtc ?? null
+        )
+      })
     )
-    const baseResult = computeCrossAssetQuant(seriesMap)
-    const diagSnap = diagSnaps[0] ?? null
-    const enriched = enrichCorrelationWithDiagnostics2025(
-      baseResult,
-      diagSnap?.payloadJson ?? null,
-      diagSnap?.asOfUtc ?? null
-    )
-    correlationCache = { storedAtMs: now, result: enriched }
     return {
-      cached: false,
-      computedAtUtc: new Date(now).toISOString(),
-      ...enriched
+      cached: entry.cached,
+      computedAtUtc: new Date(entry.storedAtMs).toISOString(),
+      ...entry.value
     }
   }).pipe(Effect.withSpan("watch.quant.correlation"))
 }
@@ -352,37 +386,6 @@ export function resolveLeadLagSeriesCandidates(rawInput: string): readonly strin
   }
   const upper = trimmed.toUpperCase()
   return [`PRICE:${upper}`, upper]
-}
-
-function buildSyntheticNetLiqPoints(seriesMap: SeriesMap): SeriesPoint[] {
-  const walcl = seriesMap["FRED:WALCL"] ?? []
-  const tga = seriesMap["FISCAL:TGA_DAILY"] ?? []
-  const rrp = seriesMap["FRED:RRPONTSYD"] ?? []
-  if (walcl.length === 0) return []
-  const tgaSorted = [...tga].sort((a, b) => a[0].localeCompare(b[0]))
-  const rrpSorted = [...rrp].sort((a, b) => a[0].localeCompare(b[0]))
-  const walclSorted = [...walcl].sort((a, b) => a[0].localeCompare(b[0]))
-  let ti = 0
-  let ri = 0
-  let lastTga = 0
-  let lastRrp = 0
-  const out: SeriesPoint[] = []
-  for (const [ts, w] of walclSorted) {
-    const d = ts.slice(0, 10)
-    while (ti < tgaSorted.length && tgaSorted[ti]![0].slice(0, 10) <= d) {
-      lastTga = tgaSorted[ti]![1]
-      ti += 1
-    }
-    while (ri < rrpSorted.length && rrpSorted[ri]![0].slice(0, 10) <= d) {
-      lastRrp = rrpSorted[ri]![1]
-      ri += 1
-    }
-    const net = w - lastTga - lastRrp * 1000
-    if (Number.isFinite(net) && net > 0) {
-      out.push([d, net] as const)
-    }
-  }
-  return out
 }
 
 export interface WatchQuantLeadLagResponse extends LeadLagCrossCorrelationResult {
@@ -429,7 +432,7 @@ export function getWatchQuantLeadLag(input: {
     }
 
     const seriesMap = yield* loadRealtimeSeriesMap(Array.from(idsToLoad), 1800)
-    const netLiqPoints = needNetLiq ? buildSyntheticNetLiqPoints(seriesMap) : []
+    const netLiqPoints = needNetLiq ? buildNetLiquiditySeries(seriesMap) : []
 
     const pickSeries = (cands: readonly string[], fallback: string) => {
       for (const id of cands) {
@@ -546,6 +549,21 @@ export function postWatchQuantAnalogues(input: {
       )
     }
 
+    if (input.vector !== undefined) {
+      if (
+        !Array.isArray(input.vector) ||
+        input.vector.length !== REGIME_ANALOGUE_VECTOR_DIM ||
+        !input.vector.every((v) => typeof v === "number" && Number.isFinite(v))
+      ) {
+        return yield* Effect.fail(
+          new ValidationError({
+            message: `vector must contain exactly ${REGIME_ANALOGUE_VECTOR_DIM} finite numbers`,
+            field: "vector"
+          })
+        )
+      }
+    }
+
     const dbService = yield* DbService
     const snaps = yield* dbService.query(
       (db) =>
@@ -558,8 +576,8 @@ export function postWatchQuantAnalogues(input: {
     const byKey = Object.fromEntries(snaps.map((s) => [s.key, s]))
     const archive = parsePitArchive(byKey["quant:pit_archive"]?.payloadJson ?? null)
     const targetVector =
-      Array.isArray(input.vector) && input.vector.length > 0
-        ? input.vector.map((v) => (Number.isFinite(v) ? v : 0))
+      input.vector !== undefined
+        ? [...input.vector]
         : extractCurrentPillarVector(byKey["regime"]?.payloadJson ?? null)
 
     const assets = input.asset?.trim()
@@ -820,8 +838,12 @@ export function getWatchQuantRevisions(seriesId: string) {
       n > 0
         ? Math.round(Math.sqrt(diffs.reduce((a, b) => a + b * b, 0) / n) * 10000) / 10000
         : null
-    const maxAbsRevision =
-      n > 0 ? Math.round(Math.max(...diffs.map((d) => Math.abs(d))) * 10000) / 10000 : null
+    let maxAbsRaw = 0
+    for (let i = 0; i < n; i += 1) {
+      const absVal = Math.abs(diffs[i]!)
+      if (absVal > maxAbsRaw) maxAbsRaw = absVal
+    }
+    const maxAbsRevision = n > 0 ? Math.round(maxAbsRaw * 10000) / 10000 : null
     const latestPaired = [...points].reverse().find((p) => p.revision !== null) ?? null
 
     return {
@@ -843,7 +865,7 @@ export function getWatchQuantRevisions(seriesId: string) {
   }).pipe(Effect.withSpan("watch.quant.revisions"))
 }
 
-export function getWatchQuantWorkbench() {
+function loadWatchQuantWorkbenchUncached() {
   return Effect.gen(function* () {
     const dbService = yield* DbService
     const [snaps, signalMetaRows, signalHistoryRaw] = yield* Effect.all(
@@ -925,7 +947,28 @@ export function getWatchQuantWorkbench() {
       signalSeriesIds,
       signalSeriesMeta: signalMetaRows
     }
-  }).pipe(Effect.withSpan("watch.quant.workbench"))
+  })
+}
+
+type WatchQuantWorkbenchPayload = Effect.Effect.Success<
+  ReturnType<typeof loadWatchQuantWorkbenchUncached>
+>
+const workbenchCache = createSingleFlightTtlCache<WatchQuantWorkbenchPayload>(
+  WORKBENCH_CACHE_TTL_MS
+)
+
+export function clearWatchQuantCache(): void {
+  correlationCache.clear()
+  workbenchCache.clear()
+}
+
+export function getWatchQuantWorkbench() {
+  return workbenchCache
+    .getOrLoad(loadWatchQuantWorkbenchUncached)
+    .pipe(
+      Effect.map((entry) => entry.value),
+      Effect.withSpan("watch.quant.workbench")
+    )
 }
 
 export function listWatchApiTokens(userId: string) {
@@ -944,6 +987,45 @@ export function listWatchApiTokens(userId: string) {
   }).pipe(Effect.withSpan("watch.quant.listTokens"))
 }
 
+export function validateQuantApiScopes(
+  rawScopes?: readonly string[]
+): Effect.Effect<QuantApiScope[], ValidationError> {
+  return Effect.suspend(() => {
+    if (!Array.isArray(rawScopes) || rawScopes.length === 0) {
+      return Effect.succeed(["quant:read"] as QuantApiScope[])
+    }
+    const cleaned = Array.from(new Set(rawScopes.map((s) => s.trim()).filter(Boolean)))
+    if (cleaned.length === 0) {
+      return Effect.succeed(["quant:read"] as QuantApiScope[])
+    }
+    for (const scope of cleaned) {
+      if (!ALLOWED_QUANT_SCOPE_SET.has(scope)) {
+        return Effect.fail(
+          new ValidationError({
+            message: `Unsupported scope '${scope}'. Allowed scopes: ${QUANT_API_ALLOWED_SCOPES.join(", ")}`,
+            field: "scopes"
+          })
+        )
+      }
+    }
+    return Effect.succeed(cleaned as QuantApiScope[])
+  })
+}
+
+export function assertQuantApiScope(
+  auth: QuantApiAuthContext,
+  requiredScope: QuantApiScope
+): Effect.Effect<void, ForbiddenError> {
+  if (auth.scopes.includes(requiredScope)) {
+    return Effect.void
+  }
+  return Effect.fail(
+    new ForbiddenError({
+      message: `API token missing required scope '${requiredScope}'`
+    })
+  )
+}
+
 export function createWatchApiToken(
   userId: string,
   input: { readonly name: string; readonly scopes?: readonly string[] }
@@ -956,10 +1038,25 @@ export function createWatchApiToken(
       )
     }
 
-    const scopes =
-      Array.isArray(input.scopes) && input.scopes.length > 0
-        ? Array.from(new Set(input.scopes.map((s) => s.trim()).filter(Boolean)))
-        : ["quant:read"]
+    const scopes = yield* validateQuantApiScopes(input.scopes)
+
+    const dbService = yield* DbService
+    const activeTokens = yield* dbService.query(
+      (db) =>
+        db
+          .select({ id: watchApiTokens.id })
+          .from(watchApiTokens)
+          .where(and(eq(watchApiTokens.userId, userId), isNull(watchApiTokens.revokedAt))),
+      "countActiveWatchApiTokens"
+    )
+    if (activeTokens.length >= MAX_ACTIVE_API_TOKENS_PER_USER) {
+      return yield* Effect.fail(
+        new ValidationError({
+          message: `Maximum ${MAX_ACTIVE_API_TOKENS_PER_USER} active API tokens allowed per user`,
+          field: "tokens"
+        })
+      )
+    }
 
     const rawToken = `phark_q_${randomBytes(24).toString("hex")}`
     const prefix = rawToken.slice(0, 14)
@@ -967,7 +1064,6 @@ export function createWatchApiToken(
     const id = randomUUID()
     const now = new Date()
 
-    const dbService = yield* DbService
     const [inserted] = yield* dbService.query(
       (db) =>
         db
@@ -1065,29 +1161,13 @@ export function resolveQuantApiAuth(headers: Headers) {
     return {
       authType: "session",
       userId: ctx.user.id,
-      scopes: ["quant:read"]
+      scopes: [...QUANT_API_ALLOWED_SCOPES]
     } satisfies QuantApiAuthContext
   }).pipe(Effect.withSpan("quant.resolveApiAuth"))
 }
 
 export function parseQuantV1Ids(raw: string | undefined): string[] {
-  if (!raw) return []
-  const seen = new Set<string>()
-  const out: string[] = []
-  for (const part of raw.split(",")) {
-    const trimmed = part.trim()
-    if (!trimmed) continue
-    let decoded = trimmed
-    try {
-      decoded = decodeURIComponent(trimmed).trim()
-    } catch {
-      decoded = trimmed
-    }
-    if (!decoded || seen.has(decoded)) continue
-    seen.add(decoded)
-    out.push(decoded)
-  }
-  return out
+  return parseSeriesIds(raw)
 }
 
 export function getQuantV1Series(input: {
@@ -1113,7 +1193,7 @@ export function getQuantV1Series(input: {
     if (input.from) conditions.push(gte(watchSeriesHistory.ts, input.from))
     if (input.to) conditions.push(lte(watchSeriesHistory.ts, `${input.to}T23:59:59Z`))
 
-    const [metaRows, historyRows] = yield* Effect.all(
+    const [metaRows, historyRowsRaw] = yield* Effect.all(
       [
         dbService.query(
           (db) =>
@@ -1136,12 +1216,16 @@ export function getQuantV1Series(input: {
               })
               .from(watchSeriesHistory)
               .where(and(...conditions))
-              .orderBy(asc(watchSeriesHistory.seriesId), asc(watchSeriesHistory.ts)),
+              .orderBy(asc(watchSeriesHistory.seriesId), asc(watchSeriesHistory.ts))
+              .limit(MAX_EXPORT_ROWS + 1),
           "quantV1SeriesHistory"
         )
       ],
       { concurrency: "unbounded" }
     )
+
+    const truncated = historyRowsRaw.length > MAX_EXPORT_ROWS
+    const historyRows = truncated ? historyRowsRaw.slice(0, MAX_EXPORT_ROWS) : historyRowsRaw
 
     const metaById = new Map(metaRows.map((m) => [m.seriesId, m]))
     const grouped = new Map<
@@ -1187,6 +1271,8 @@ export function getQuantV1Series(input: {
       from: input.from,
       to: input.to,
       totalRows: historyRows.length,
+      truncated,
+      maxRows: MAX_EXPORT_ROWS,
       series
     }
   }).pipe(Effect.withSpan("quant.v1.series"))
@@ -1220,7 +1306,7 @@ export function getQuantV1Pit(input: {
     }
 
     const dbService = yield* DbService
-    const [metaRows, historyRows] = yield* Effect.all(
+    const [metaRows, historyRowsRaw] = yield* Effect.all(
       [
         dbService.query(
           (db) =>
@@ -1249,12 +1335,16 @@ export function getQuantV1Pit(input: {
                   lte(watchSeriesHistory.ts, `${input.asOf}T23:59:59Z`)
                 )
               )
-              .orderBy(asc(watchSeriesHistory.seriesId), asc(watchSeriesHistory.ts)),
+              .orderBy(asc(watchSeriesHistory.seriesId), asc(watchSeriesHistory.ts))
+              .limit(MAX_EXPORT_ROWS + 1),
           "quantV1PitHistory"
         )
       ],
       { concurrency: "unbounded" }
     )
+
+    const truncated = historyRowsRaw.length > MAX_EXPORT_ROWS
+    const historyRows = truncated ? historyRowsRaw.slice(0, MAX_EXPORT_ROWS) : historyRowsRaw
 
     const metaById = new Map(metaRows.map((m) => [m.seriesId, m]))
     const perSeriesByTs = new Map<
@@ -1335,6 +1425,8 @@ export function getQuantV1Pit(input: {
 
     return {
       asOf: input.asOf,
+      truncated,
+      maxRows: MAX_EXPORT_ROWS,
       series
     }
   }).pipe(Effect.withSpan("quant.v1.pit"))
@@ -1373,7 +1465,7 @@ export function getQuantV1Export(input: {
     if (input.from) conditions.push(gte(watchSeriesHistory.ts, input.from))
     if (input.to) conditions.push(lte(watchSeriesHistory.ts, `${input.to}T23:59:59Z`))
 
-    const rows = yield* dbService.query(
+    const rowsRaw = yield* dbService.query(
       (db) =>
         db
           .select({
@@ -1386,9 +1478,20 @@ export function getQuantV1Export(input: {
           })
           .from(watchSeriesHistory)
           .where(and(...conditions))
-          .orderBy(asc(watchSeriesHistory.seriesId), asc(watchSeriesHistory.ts)),
+          .orderBy(asc(watchSeriesHistory.seriesId), asc(watchSeriesHistory.ts))
+          .limit(MAX_EXPORT_ROWS + 1),
       "quantV1ExportHistory"
     )
+
+    if (rowsRaw.length > MAX_EXPORT_ROWS) {
+      return yield* Effect.fail(
+        new ValidationError({
+          message: `Export exceeds maximum limit of ${MAX_EXPORT_ROWS} rows; narrow date range or series count`
+        })
+      )
+    }
+
+    const rows = rowsRaw
 
     if (input.format === "csv") {
       const header = "series_id,ts,vintage_ts,value,source,release_ts"

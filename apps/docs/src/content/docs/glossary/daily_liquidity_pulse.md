@@ -16,7 +16,7 @@ Daily short-term funding thermometer (SOFR−IORB level + Δ1d/Δ5d, SOFR P99−
 ## Formula & Specification
 
 $$
-Cash\_Drain_Flag = (ON\_RRP < \$1) \land  Funding\_Tight \land  (Settle\_5BD \ge  \$1 \lor  Net\_Issuance_5D \ge  \$1)
+Cash\_Drain_Flag = (ON\_RRP < \$150B) \land  Funding\_Tight \land  (Settle\_5BD \ge  \$50B \lor  Net\_Issuance_5D \ge  \$25B)
 $$
 
 ## Analytical Foundation
@@ -40,4 +40,4 @@ TIGHTENING or ACUTE_SCARCITY with active cash-drain tightens dollar funding, ele
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=liq_plumbing)

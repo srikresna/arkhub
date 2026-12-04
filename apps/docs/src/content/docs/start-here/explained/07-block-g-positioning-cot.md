@@ -1,12 +1,12 @@
 ---
 title: "Block G: Positioning (COT): Educational Guide"
-description: "Zero-to-one macro education guide (07-block-g-positioning-cot) explaining indicator structure and ΦARK WATCH models."
+description: "Block G foundations guide explaining CFTC Commitments of Traders (TFF & Disaggregated), crowding z-scores, and futures positioning."
 sidebar:
   order: 8
 ---
 
 :::note[Curriculum Note]
-This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
 :::
 
 > Part of the macro foundations curriculum series. Written for non-finance learners who want a thorough understanding
@@ -71,9 +71,9 @@ its *execution*?
 | **Margin / margin call** | Security deposit; if losses erode the deposit, the broker forces top-ups or forced position closure | Squeeze fuel: large players hit by margin calls are forced to close positions simultaneously |
 | **COT (Commitments of Traders)** | Weekly CFTC report: who (which group) holds how much | Core of Block G |
 | **Legacy report** | Old COT format: Noncommercial (speculators) / Commercial (real users) / Nonreportable (small) | We use it sparingly (e.g., copper legacy `085691`); FMP only has this format → rejected as primary (§16) |
-| **Disaggregated (Disagg)** | More granular COT format for commodities: Producer/Merchant/Processor/User (real users), Swap Dealers, **Managed Money**, Other Reportables. Socrata dataset `72hh-3qpy` (194 columns) | Our primary format for metals (gold/silver/copper/platinum) |
+| **Disaggregated (Disagg)** | More granular COT format for commodities: Producer/Merchant/Processor/User (real users), Swap Dealers, **Managed Money**, Other Reportables. Socrata dataset `72hh-3qpy` (194 columns) | Our primary format for metals (gold/silver/copper) |
 | **TFF (Traders in Financial Futures)** | COT format for financial instruments: Dealer/Intermediary, **Asset Manager/Institutional**, **Leveraged Funds**, Other Reportables | Our primary format for FX, indices, BTC, ETH |
-| **Managed Money (MM)** | (In Disagg) funds actively managing client money: practically hedge funds & CTAs running trend/momentum strategies. "Fast money" in commodities | The group we z-score for metals: they are the "crowd" driving XAU/XAG/XCU/XPT trends |
+| **Managed Money (MM)** | (In Disagg) funds actively managing client money: practically hedge funds & CTAs running trend/momentum strategies. "Fast money" in commodities | The group we z-score for metals: they are the "crowd" driving XAU/XAG/HG1 trends |
 | **Leveraged Funds (Lev)** | (In TFF) funds using high leverage: macro/trend hedge funds. Similar in spirit to MM, but a TFF category with a different definition | "Fast money" leg for FX/indices/crypto. DO NOT merge into a single z with MM: different classification |
 | **Asset Manager/Institutional (AM)** | (In TFF) real asset managers: pension funds, insurers, mutual funds: "real money," slow, long-term oriented, tend to buy when cheap | "Real money" leg. AM vs. Lev divergence in Euro FX = signal that "fast money vs. real money disagree" |
 | **Commercial** | Players using futures for real business (miners hedging production, factories buying inputs) | Context: they are the "stabilizing" side of the market, not our z target |
@@ -85,7 +85,7 @@ its *execution*?
 | **Preliminary vs. Final** | Day-T VOI publishes *Preliminary*, replaced by *Final* on T+1 | Reading rule: always prefer *Final* per (date, product): never compare yesterday's Preliminary with today's Final |
 | **Release lag** | COT snapshots positions as of **Tuesday**, but is only released **Friday 15:30 ET** (= Saturday 02:30 WIB during EDT) | Data is 3 days old when you read it: huge implication, see §5 |
 | **CTA** | Commodity Trading Advisor: fund managers running client money with systematic trend/momentum strategies in futures | Primary component of "Managed Money": their synchronized trend signals make metals trends move: and reverse: violently |
-| **COMEX / NYMEX** | Two contract exchanges within the CME group: COMEX (metals: gold/silver/copper) and NYMEX (energy + platinum) | Determines the right COT contract code: GC/SI/HG on COMEX, while platinum is actually on NYMEX (`076651`) |
+| **COMEX / NYMEX** | Two contract exchanges within the CME group: COMEX (metals: gold/silver/copper) and NYMEX (energy) | Determines the right COT contract code: GC/SI/HG on COMEX and CL/NG on NYMEX |
 | **OTC** | Over-the-counter: direct transactions between parties outside an organized exchange (no central clearing house) | The London spot market for gold is OTC: much larger than futures but invisible in COT (§7.3) |
 
 ---
@@ -120,8 +120,7 @@ its *execution*?
 Selection logic: for commodities, the most informative lens is *Managed Money*: the crowd
 driving metals trends. For financial instruments, what's informative is the tension between
 *Leveraged Funds* (fast, high leverage) and *Asset Manager* (real, slow): two types of players with
-different playbooks. One structural exception: **platinum is not available in TFF** (verified;
-older spec mistakenly wrote legacy-only: v1.3 bugfix): so don't look for platinum TFF; Disagg is what exists.
+different playbooks.
 
 Socrata datasets used: Disagg = `72hh-3qpy` (194 columns; bonus `pct_of_oi`, `change_in_*`,
 **`conc_gross_le_4_tdr_*`** = gross concentration of ≤4 largest traders: material for HG/GC squeeze flag);
@@ -134,7 +133,6 @@ combined futures+options = `kh3c-gbw2` / `yw9f-hn96` for GC/SI.
 | XAUUSD | Gold COMEX | `088691` | Disagg MM net → z-3y | "z+1.8 crowded long: don't chase" *(Aug 2026 sample value)* |
 | XAGUSD | Silver COMEX | `084691` | Disagg MM | same |
 | XCUUSD | Copper COMEX | `085692` ⚠️ Disagg; `085691` legacy only | Disagg MM | z + top-4 conc flag |
-| XPTUSD | Platinum NYMEX | `076651` | Disagg MM (no TFF) | z |
 | BTC | BTC CME | `133741` | TFF | z |
 | ETH | Ether cash-settled | `146021` (micro `146022`) | TFF | z |
 | EURUSD | Euro FX | `099741` | TFF **Lev vs. AM** | fast vs. real money divergence |
@@ -146,15 +144,14 @@ combined futures+options = `kh3c-gbw2` / `yw9f-hn96` for GC/SI.
 | US100 | Nasdaq 100 E-mini | `209742` (official "NASDAQ MINI"); consolidated `20974+` (URL-encode `%2B`); micro `209747`; full `209741` **DEAD 2015: do not use** | TFF | index |
 | US30 | — (not in our COT list) | — | — | VOI only (YM verified in VOI) |
 
-Two v1.3 bugfix scars worth remembering: (1) copper `085691` in Disagg returns **0 rows**:
-the correct Disagg code is `085692`; (2) platinum **is available** in Disagg (previously misstated as legacy-only).
+Important CFTC contract code verification: the active Disaggregated copper contract uses code `085692`.
 Hence the bootstrap pipeline (model specification §3-G) performs **by-name verification** of all contract codes
 once against the `market_and_exchange_names` column, then caches the result: "088691" must
 truly be the GOLD COMEX row, not merely a numeric match.
 
 ### 3.4 Daily CME VOI: The Pulse Between Fridays
 
-COT is weekly only. To know what happened *today*, we use **daily VOI** from the CME backdoor
+COT is weekly only. To know what happened *today*, we use **daily VOI** from the CME public feed
 (§18.1; **Tier 3 gray**: undocumented unofficial source, so it must be degradable):
 
 ```
@@ -170,7 +167,7 @@ ES/NQ/YM/6E/6B/ZQ/SR1/SR3 all verified working. Technical traits that dictate us
   product); never compare yesterday's Preliminary with today's Final.
 - Numbers are sent as **comma-formatted strings**: must be parsed, not cast directly.
 - XLS `V2/Download?tradeDate=` available anonymously (backup).
-- Because this is the CME backdoor family: gray nature (short data feed retention, gate F2 requires
+- Because this is the CME public feed family: gray nature (short data feed retention, gate F2 requires
   snapshots have no gaps >3 business days), and an OI fallback is naturally available from the CME
   **settlements** data feed (§17: the only other path returning openInterest).
 
@@ -306,7 +303,6 @@ showing up Monday morning is still from Tuesday's snapshot.
    own history; never put them on one line.
 5. **Wrong contract code.** Copper Disagg = `085692` (`085691` in Disagg = 0 rows); full-size NQ
    `209741` died in 2015 (use `209742` / `20974+`); `+` suffix must be URL-encoded `%2B`.
-6. **Looking for platinum TFF.** Doesn't exist: platinum is Disagg only (v1.3 bugfix).
 7. **Comparing Preliminary vs. Final VOI.** Day-T Preliminary is replaced by T+1 Final; always
    match versions before computing Δ.
 8. **Comma-formatted VOI strings** used raw → wrong parsing (e.g. "1,234" read as 1.234):
@@ -323,7 +319,6 @@ showing up Monday morning is still from Tuesday's snapshot.
 |---|---|---|
 | **XAUUSD** | GC MM z-3y + GC top-4 conc | Primary instrument; "z+1.8 crowded long: don't chase" *(Aug 2026 sample value)* is standard brief phrasing. Cross-check Western demand: GLD flows (Block H): crowded while GLD keeps absorbing = structural bid, different story from crowded without flow |
 | **XAGUSD** | SI MM z + top-4 conc | Silver market is smaller → positioning reaches extremes easier & squeezes are rougher. Pair with LBMA vault (Block H) and SIVL vs. GCVL (Block F): crowded long + draining vault + relatively high silver vol = complex squeeze profile |
-| **XPTUSD** | PL Disagg MM (no TFF) | Thin platinum liquidity → z easily looks statistically "extreme" even on modest capital moves: read sparingly, prioritize ΔWoW direction |
 | **XCUUSD** | HG `085692` Disagg MM + **top-4 conc = COMEX squeeze tell** | Combine with physical copper (Block H: stocks drain + backwardation). Copper is a classic squeeze contract: high concentration + falling stocks = conditions that produce vertical moves |
 | **BTC / ETH** | BTC `133741` TFF, ETH `146021` TFF | Crypto COT = CME institutional side only. For daily crypto pulse, Bybit funding & OI (Block H) are far livelier: read crypto COT as the institutional layer, not the perp crowd |
 | **US100 / US500** | NQ `209742`/`20974+`, SPX `13874+` (TFF) | US30 has no COT row in our setup: VOI only (YM). Contrast with VXN/VIX ratio (Block F) for 500 vs. 100 preference |
@@ -353,7 +348,6 @@ showing up Monday morning is still from Tuesday's snapshot.
   gaps >3 business days or data is lost; Preliminary→Final is a normal revision, not an anomaly.
 - **Trader reclassification by CFTC** happens occasionally → z can "jump" without real market
   movement. Remedy: read alongside ΔWoW and VOI; a jump without VOI confirmation = suspect reclassification.
-- **Platinum & thin markets**: extreme figures in small markets more often reflect few
   players than a huge crowd.
 - **ETH `146021` vs. micro `146022`** are different contracts: do not aggregate carelessly.
 

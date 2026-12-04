@@ -16,7 +16,7 @@ Tracks the non-Treasury side of the Fed balance sheet (Agency MBS/CMBS), NY Fed 
 ## Formula & Specification
 
 $$
-Net\_Issuance_7D = \Sigma  Marketable\_Issues_7D - \Sigma  Marketable\_Redemptions_7D (\$1)
+Net\_Issuance_7D = \Sigma  Marketable\_Issues_7D - \Sigma  Marketable\_Redemptions_7D (\$B)
 $$
 
 ## Analytical Foundation
@@ -40,4 +40,4 @@ Heavy net Treasury issuance paired with SOMA/MBS runoff drains private liquidity
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open ΦARK WATCH Terminal ↗](https://watch.srikresna.tech)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=liq_fiscal)

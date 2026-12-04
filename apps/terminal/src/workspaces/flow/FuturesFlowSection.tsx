@@ -17,7 +17,9 @@ import {
   Legend,
   Cell
 } from "recharts"
+import { useTerminal } from "@/context/TerminalContext"
 import type { WatchDomainRawRow } from "@/lib/api"
+import { useChartPalette } from "@/lib/chartPalette"
 import { formatNumber } from "@/lib/format"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import {
@@ -193,6 +195,8 @@ function expirySortKey(month: string): number {
 }
 
 export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, isId }: FuturesFlowSectionProps) {
+  const { theme } = useTerminal()
+  const palette = useChartPalette(theme)
   const parsed = summary as {
     readonly roots?: Record<string, Omit<FuturesRootInfo, "root">>
     readonly term_structure?: Record<string, readonly TermPoint[]>
@@ -347,9 +351,9 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
                             active
                             label={`${d.name} · ${d.quadrant}`}
                             payload={[
-                              { name: "ΔPrice", value: `${d.x >= 0 ? "+" : ""}${d.x}%`, color: d.x >= 0 ? "#34d399" : "#f87171" },
-                              { name: "ΔOI", value: `${d.y >= 0 ? "+" : ""}${d.y}%`, color: "#d4b26a" },
-                              { name: "Open Interest", value: d.oi, color: "#60a5fa" }
+                              { name: "ΔPrice", value: `${d.x >= 0 ? "+" : ""}${d.x}%`, color: d.x >= 0 ? palette.emerald : palette.rose },
+                              { name: "ΔOI", value: `${d.y >= 0 ? "+" : ""}${d.y}%`, color: palette.gold },
+                              { name: "Open Interest", value: d.oi, color: palette.blue }
                             ]}
                           />
                         )
@@ -361,12 +365,12 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
                           key={entry.name}
                           fill={
                             entry.quadrant === "NEW_LONGS"
-                              ? "#34d399"
+                              ? palette.emerald
                               : entry.quadrant === "SHORT_COVERING"
-                                ? "#d4b26a"
+                                ? palette.gold
                                 : entry.quadrant === "NEW_SHORTS"
-                                  ? "#f87171"
-                                  : "#a78bfa"
+                                  ? palette.rose
+                                  : palette.violet
                           }
                         />
                       ))}
@@ -423,8 +427,8 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
                     <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar yAxisId="right" dataKey="open_interest" name="Open Interest" fill="rgba(96, 165, 250, 0.45)" radius={[2, 2, 0, 0]}  isAnimationActive={false}/>
-                    <Line yAxisId="left" type="monotone" dataKey="settle" name="Settle Price" stroke="#d4b26a" strokeWidth={2}  isAnimationActive={false}/>
+                    <Bar yAxisId="right" dataKey="open_interest" name="Open Interest" fill={palette.blueFill} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                    <Line yAxisId="left" type="monotone" dataKey="settle" name="Settle Price" stroke={palette.gold} strokeWidth={2} isAnimationActive={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -507,8 +511,8 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
                 <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} />
                 <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="call_oi" name="Call OI" fill="#34d399" radius={[2, 2, 0, 0]}  isAnimationActive={false}/>
-                <Bar dataKey="put_oi" name="Put OI" fill="#f87171" radius={[2, 2, 0, 0]}  isAnimationActive={false}/>
+                <Bar dataKey="call_oi" name="Call OI" fill={palette.emerald} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="put_oi" name="Put OI" fill={palette.rose} radius={[2, 2, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -533,9 +537,9 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
                     <YAxis yAxisId="pcr" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} domain={["auto", "auto"]} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar yAxisId="oi" dataKey="call_oi" name="Call OI" fill="rgba(52, 211, 153, 0.35)" isAnimationActive={false} />
-                    <Bar yAxisId="oi" dataKey="put_oi" name="Put OI" fill="rgba(248, 113, 113, 0.35)" isAnimationActive={false} />
-                    <Line yAxisId="pcr" type="monotone" dataKey="pcr_oi" name="PCR OI" stroke="#d4b26a" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    <Bar yAxisId="oi" dataKey="call_oi" name="Call OI" fill={palette.emeraldFill} isAnimationActive={false} />
+                    <Bar yAxisId="oi" dataKey="put_oi" name="Put OI" fill={palette.roseFill} isAnimationActive={false} />
+                    <Line yAxisId="pcr" type="monotone" dataKey="pcr_oi" name="PCR OI" stroke={palette.gold} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -636,9 +640,9 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <ReferenceLine yAxisId="skw" y={0} stroke="var(--border-strong)" />
-                    <Line yAxisId="vol" type="monotone" dataKey="cvol" name="CVOL 30D" stroke="#d4b26a" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
-                    <Line yAxisId="vol" type="monotone" dataKey="atm" name="ATM Vol" stroke="#60a5fa" strokeWidth={1.4} strokeDasharray="4 3" dot={false} connectNulls isAnimationActive={false} />
-                    <Line yAxisId="skw" type="monotone" dataKey="skew" name="Skew" stroke="#a78bfa" strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
+                    <Line yAxisId="vol" type="monotone" dataKey="cvol" name="CVOL 30D" stroke={palette.gold} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                    <Line yAxisId="vol" type="monotone" dataKey="atm" name="ATM Vol" stroke={palette.blue} strokeWidth={1.4} strokeDasharray="4 3" dot={false} connectNulls isAnimationActive={false} />
+                    <Line yAxisId="skw" type="monotone" dataKey="skew" name="Skew" stroke={palette.violet} strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

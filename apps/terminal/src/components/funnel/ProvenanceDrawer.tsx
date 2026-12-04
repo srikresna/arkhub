@@ -1,10 +1,11 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { X, GitBranch, ArrowRight, Info, BookOpen } from "@phosphor-icons/react"
+import { X, GitBranch, ArrowRight, ArrowSquareOut, Info, BookOpen } from "@phosphor-icons/react"
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatNumber, formatSigned, formatTimestamp } from "@/lib/format"
+import { buildWikiUrl } from "@/lib/navigation"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { explainRole, explainWindow, getSeriesBeginnerGuide } from "./seriesEducation"
 
@@ -212,6 +213,20 @@ export function ProvenanceDrawer() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
+            <a
+              href={buildWikiUrl("/glossary/lineage_l1/", locale)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] font-medium hover:opacity-85"
+              style={{
+                background: "var(--bg-subtle)",
+                border: "1px solid var(--border-subtle)",
+                color: "var(--accent-phi)"
+              }}
+            >
+              <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
+              <ArrowSquareOut size={11} aria-hidden="true" />
+            </a>
             {linkedGlossaryKey && (
               <button
                 type="button"

@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { parse as parseYaml } from "yaml"
-import { WATCH_GLOSSARY } from "../../../packages/shared/src/watchGlossary.ts"
+import { WATCH_GLOSSARY, type WatchGlossaryEntry } from "../../../packages/shared/src/watchGlossary.ts"
+import { QUANT_GLOSSARY } from "./quant-glossary.ts"
 import {
   buildDataCatalogPage,
   buildDataTrapsPage,
@@ -32,6 +33,62 @@ const DOCS_ROOT = resolve(SCRIPT_DIR, "..")
 const CONTENT_DIR = join(DOCS_ROOT, "src", "content", "docs")
 const DATA_DIR = join(DOCS_ROOT, "src", "data")
 const ARKWATCH_ROOT = resolve(process.env.ARKWATCH_ROOT || "d:\\remote\\ark-watch")
+
+const EXPLAINED_DESCRIPTIONS: Readonly<Record<string, { en: string; id: string }>> = {
+  "00-overview": {
+    en: "Zero-to-one macro foundations overview introducing the nine indicator blocks, EOD swing workflow, and ΦARK WATCH architecture.",
+    id: "Pengantar kurikulum makro dari nol yang menjelaskan sembilan blok indikator, alur swing EOD, dan arsitektur ΦARK WATCH.",
+  },
+  "01-block-a-policy-rates-dollar": {
+    en: "Block A foundations guide covering central bank policy rates, yield curve slope, r*, and US dollar transmission.",
+    id: "Panduan dasar Blok A mengenai suku bunga kebijakan bank sentral, kemiringan kurva yield, r*, dan transmisi Dolar AS.",
+  },
+  "02-block-b-real-yield": {
+    en: "Block B foundations guide explaining US 10Y TIPS real yields, breakeven inflation, and ACM term premia.",
+    id: "Panduan dasar Blok B mengenai yield riil TIPS 10Y AS, ekspektasi inflasi breakeven, dan term premium ACM.",
+  },
+  "03-block-c-inflation": {
+    en: "Block C foundations guide covering underlying inflation persistence, Core PCE, MCT, Dallas Trimmed Mean, and inflation regimes.",
+    id: "Panduan dasar Blok C mengenai persistensi inflasi inti, Core PCE, MCT, Dallas Trimmed Mean, dan rezim inflasi.",
+  },
+  "04-block-d-growth": {
+    en: "Block D foundations guide covering real economic activity, CFNAI-MA3, Sahm Rule, jobless claims, and growth cycles.",
+    id: "Panduan dasar Blok D mengenai aktivitas ekonomi riil, CFNAI-MA3, Sahm Rule, klaim pengangguran, dan siklus pertumbuhan.",
+  },
+  "05-block-e-liquidity-fiscal": {
+    en: "Block E foundations guide explaining US Net Liquidity, TGA, ON RRP, bank reserves, SOMA operations, and global G3 liquidity.",
+    id: "Panduan dasar Blok E mengenai Likuiditas Bersih AS, TGA, ON RRP, cadangan bank, operasi SOMA, dan likuiditas global G3.",
+  },
+  "06-block-f-stress-vol-sentiment": {
+    en: "Block F foundations guide covering high-yield credit spreads, ANFCI, CMDI, VIX term structure, live MOVE bond volatility, and sentiment.",
+    id: "Panduan dasar Blok F mengenai spread kredit high-yield, ANFCI, CMDI, struktur tenor VIX, volatilitas obligasi MOVE live, dan sentimen.",
+  },
+  "07-block-g-positioning-cot": {
+    en: "Block G foundations guide explaining CFTC Commitments of Traders (TFF & Disaggregated), crowding z-scores, and futures positioning.",
+    id: "Panduan dasar Blok G mengenai laporan CFTC Commitments of Traders (TFF & Disaggregated), z-score crowding, dan posisi futures.",
+  },
+  "08-block-h-flows": {
+    en: "Block H foundations guide covering institutional flows, spot ETF demand, physical metal vaults, sovereign gold reserves, and crypto funding.",
+    id: "Panduan dasar Blok H mengenai aliran dana institusional, permintaan ETF spot, stok logam fisik, cadangan emas bank sentral, dan funding kripto.",
+  },
+  "09-block-i-calendar-surprise": {
+    en: "Block I foundations guide covering scheduled macro calendars, surprise z-scores, and the US Economic Surprise Index (ESI).",
+    id: "Panduan dasar Blok I mengenai kalender rilis makro terjadwal, z-score kejutan ekonomi, dan Economic Surprise Index (ESI) AS.",
+  },
+  "10-market-data-provenance": {
+    en: "Zero-to-one guide explaining end-of-day market data provenance, multi-provider price cross-validation, news & global events, equity breadth, and crypto derivatives.",
+    id: "Panduan dari nol mengenai provenance data pasar EOD, validasi silang harga multi-penyedia, berita & peristiwa global, breadth ekuitas, dan derivatif kripto.",
+  },
+}
+
+const QUANT_WORKBENCH_FILES: readonly string[] = [
+  "analogues-pit.md",
+  "cross-asset-systemic.md",
+  "diagnostics-2025.md",
+  "seasonality-gli-divergence.md",
+  "events-audit-stress.md",
+  "formula-api-alerts.md",
+]
 
 const RQ_STUDY_FILES: ReadonlyArray<{
   filename: string
@@ -171,23 +228,26 @@ function loadSyncBundle(): SyncBundle {
 function syncExplainedDocs(): { en: string[]; id: string[] } {
   const explainedIdDir = join(ARKWATCH_ROOT, "docs", "explained")
   const explainedEnDir = join(DOCS_ROOT, "src", "translations", "en", "explained")
+  const explainedLocalIdDir = join(DOCS_ROOT, "src", "translations", "id", "explained")
   const files = readdirSync(explainedIdDir)
-    .filter((f) => f.endsWith(".md"))
+    .filter((f) => f.endsWith(".md") && f !== "12-market-intraday-foundation.md")
     .sort((a, b) => a.localeCompare(b))
 
   const enSlugs: string[] = []
   const idSlugs: string[] = []
   files.forEach((filename, idx) => {
     const slug = filename.replace(/\.md$/, "")
+    const desc = EXPLAINED_DESCRIPTIONS[slug]
     const rawId = requireFile(join(explainedIdDir, filename))
     const sanitizedId = sanitizeSyncedMarkdown(rawId, {
       titleFallback: slug,
-      description: `Panduan edukasi makro dari nol (${slug}) untuk memahami struktur indikator dan model ΦARK WATCH.`,
+      description: desc?.id ?? "Panduan edukasi makro dari nol untuk memahami struktur indikator dan model ΦARK WATCH.",
       order: idx + 1,
       calloutTitle: "Catatan Kurikulum",
       calloutNote:
-        "Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model & Formula Aktif.",
+        "Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.",
       lang: "id",
+      explained: true,
     })
     writeOut(join(CONTENT_DIR, "id", "start-here", "explained", `${slug}.md`), sanitizedId)
     idSlugs.push(`/id/start-here/explained/${slug}/`)
@@ -195,16 +255,44 @@ function syncExplainedDocs(): { en: string[]; id: string[] } {
     const rawEn = requireFile(join(explainedEnDir, filename))
     const sanitizedEn = sanitizeSyncedMarkdown(rawEn, {
       titleFallback: slug,
-      description: `Zero-to-one macro education guide (${slug}) explaining indicator structure and ΦARK WATCH models.`,
+      description: desc?.en ?? "Zero-to-one macro education guide explaining indicator structure and ΦARK WATCH models.",
       order: idx + 1,
       calloutTitle: "Curriculum Note",
       calloutNote:
-        "This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Active Models & Formulas section.",
+        "This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.",
       lang: "en",
+      explained: true,
     })
     writeOut(join(CONTENT_DIR, "start-here", "explained", `${slug}.md`), sanitizedEn)
     enSlugs.push(`/start-here/explained/${slug}/`)
   })
+
+  const provSlug = "10-market-data-provenance"
+  const provEn = requireFile(join(explainedEnDir, `${provSlug}.md`))
+  const provId = requireFile(join(explainedLocalIdDir, `${provSlug}.md`))
+  writeOut(join(CONTENT_DIR, "start-here", "explained", `${provSlug}.md`), provEn)
+  writeOut(join(CONTENT_DIR, "id", "start-here", "explained", `${provSlug}.md`), provId)
+  enSlugs.push(`/start-here/explained/${provSlug}/`)
+  idSlugs.push(`/id/start-here/explained/${provSlug}/`)
+
+  return { en: enSlugs, id: idSlugs }
+}
+
+function syncQuantWorkbenchDocs(): { en: string[]; id: string[] } {
+  const quantEnDir = join(DOCS_ROOT, "src", "translations", "en", "quant")
+  const quantIdDir = join(DOCS_ROOT, "src", "translations", "id", "quant")
+  const enSlugs: string[] = []
+  const idSlugs: string[] = []
+
+  for (const filename of QUANT_WORKBENCH_FILES) {
+    const slug = filename.replace(/\.md$/, "")
+    const rawEn = requireFile(join(quantEnDir, filename))
+    const rawId = requireFile(join(quantIdDir, filename))
+    writeOut(join(CONTENT_DIR, "quant", filename), rawEn)
+    writeOut(join(CONTENT_DIR, "id", "quant", filename), rawId)
+    enSlugs.push(`/quant/${slug}/`)
+    idSlugs.push(`/id/quant/${slug}/`)
+  }
 
   return { en: enSlugs, id: idSlugs }
 }
@@ -246,12 +334,16 @@ function syncResearchStudies(): { en: string[]; id: string[] } {
   return { en: enSlugs, id: idSlugs }
 }
 
-function generateLocalizedPages(bundle: SyncBundle, lang: Locale, glossaryEntries: typeof WATCH_GLOSSARY): void {
+function generateLocalizedPages(
+  bundle: SyncBundle,
+  lang: Locale,
+  glossaryEntries: Readonly<Record<string, WatchGlossaryEntry>>
+): void {
   const baseDir = lang === "id" ? join(CONTENT_DIR, "id") : CONTENT_DIR
   const entriesList = Object.values(glossaryEntries)
 
   writeOut(join(baseDir, "index.mdx"), buildHomePage(bundle, lang, entriesList.length))
-  writeOut(join(baseDir, "start-here", "glass-box.md"), buildGlassBoxPage(bundle, lang))
+  writeOut(join(baseDir, "start-here", "glass-box.md"), buildGlassBoxPage(bundle, lang, entriesList.length))
   writeOut(join(baseDir, "models", "master-compass.md"), buildMasterCompassPage(bundle, lang))
   writeOut(join(baseDir, "models", "impact-matrix.md"), buildImpactMatrixPage(bundle, lang))
   writeOut(join(baseDir, "models", "daily-pulse-shapley.md"), buildDailyPulseShapleyPage(bundle, lang))
@@ -337,7 +429,11 @@ function assertPublicDocsHygiene(dirs: readonly string[]): void {
 
 function main(): void {
   const bundle = loadSyncBundle()
-  const glossaryList = Object.values(WATCH_GLOSSARY).map((entry) => ({
+  const mergedGlossary: Readonly<Record<string, WatchGlossaryEntry>> = {
+    ...WATCH_GLOSSARY,
+    ...QUANT_GLOSSARY,
+  }
+  const glossaryList = Object.values(mergedGlossary).map((entry) => ({
     key: entry.key,
     stage: entry.stage,
     domain: entry.domain,
@@ -355,10 +451,11 @@ function main(): void {
   writeOut(join(DATA_DIR, "glossary.json"), `${JSON.stringify(glossaryList, null, 2)}\n`)
   writeOut(join(DATA_DIR, "calibration.json"), `${JSON.stringify(bundle.calibration, null, 2)}\n`)
 
-  generateLocalizedPages(bundle, "id", WATCH_GLOSSARY)
-  generateLocalizedPages(bundle, "en", WATCH_GLOSSARY)
+  generateLocalizedPages(bundle, "id", mergedGlossary)
+  generateLocalizedPages(bundle, "en", mergedGlossary)
 
   const explainedUrls = syncExplainedDocs()
+  const quantUrls = syncQuantWorkbenchDocs()
   const studyUrls = syncResearchStudies()
 
   const syncMeta = {
@@ -368,8 +465,9 @@ function main(): void {
     counts: {
       glossary_entries: glossaryList.length,
       explained_guides: explainedUrls.en.length,
+      quant_workbench_guides: quantUrls.en.length,
       pit_studies: studyUrls.en.length,
-      publication_lag_series: Object.keys(bundle.publicationLags).length,
+      publication_lag_series: Object.keys(bundle.publicationLags).filter((sid) => sid !== "EODHD:POLICY_BOE").length,
       active_decisions: bundle.decisions.decisions.active.length,
       superseded_decisions: bundle.decisions.decisions.superseded.length,
       methodologies: bundle.decisions.methodologies.length,
@@ -389,6 +487,7 @@ function main(): void {
         backtest_protocol: "/backtest/protocol/",
         backtest_results: "/backtest/results/",
         pit_studies: studyUrls.en,
+        quant_workbench: quantUrls.en,
         glossary_index: "/glossary/",
         glossary_pattern: "/glossary/<key>/",
         decisions: "/governance/decisions/",
@@ -408,6 +507,7 @@ function main(): void {
         backtest_protocol: "/id/backtest/protocol/",
         backtest_results: "/id/backtest/results/",
         pit_studies: studyUrls.id,
+        quant_workbench: quantUrls.id,
         glossary_index: "/id/glossary/",
         glossary_pattern: "/id/glossary/<key>/",
         decisions: "/id/governance/decisions/",
