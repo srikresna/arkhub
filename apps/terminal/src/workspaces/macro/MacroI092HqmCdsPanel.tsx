@@ -147,12 +147,14 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
                     },
                     { label: "HQM 10Y", val: hqm.y10, sid: "EODHD:HQM_PAR_10Y" },
                     { label: "HQM 30Y", val: hqm.y30, sid: "EODHD:HQM_PAR_30Y" }
-                  ].map((t) => (
+                  ].map((t) => {
+                    const sid = t.sid
+                    return (
                     <button
                       key={t.label}
                       type="button"
-                      disabled={!t.sid}
-                      onClick={t.sid ? () => openSeriesProvenance(t.sid) : undefined}
+                      disabled={!sid}
+                      onClick={sid ? () => openSeriesProvenance(sid) : undefined}
                       className="rounded-[4px] border border-border bg-secondary p-2 text-left enabled:cursor-pointer enabled:hover:border-[var(--accent-phi)]"
                     >
                       <div className="text-[10px] text-[var(--ink-muted)]">{t.label}</div>
@@ -160,7 +162,8 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
                         {fmtNum(t.val, 2, "%")}
                       </div>
                     </button>
-                  ))}
+                    )
+                  })}
                 </div>
 
                 {hqmHistory.length > 1 ? (
