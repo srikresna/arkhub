@@ -34,7 +34,7 @@ Tren paling sehat terjadi saat harga dan Final OI naik bersamaan; reli dengan OI
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
-- **Istilah Glosarium Terkait**: [`cvol_surface`](/id/glossary/cvol_surface/) · [`cme_options_walls`](/id/glossary/cme_options_walls/)
+- **Istilah Glosarium Terkait**: [`cvol_surface`](/id/glossary/cvol_surface/) · [`cme_options_walls`](/id/glossary/cme_options_walls/) · [`cme_rnsk_basis_momentum`](/id/glossary/cme_rnsk_basis_momentum/)
 
 ---
 

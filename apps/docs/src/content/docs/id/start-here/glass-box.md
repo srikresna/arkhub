@@ -112,5 +112,5 @@ Terpisah penuh dari skor swing 20D terkalibrasi (I-075..I-082). Validasi empiris
 - [Workbench Kuantitatif Institusional](/id/quant/analogues-pit/): Analog Rezim Historis, Spillover GFEVD, BSADF, FX BIS-105, Musiman, GLI, & Event-Study CAR
 - [Hasil Empiris PIT (1973–2026)](/id/backtest/results/): Bukti Sharpe, IC, HAC, dan BH-FDR
 - [Panduan Belajar Dari Nol](/id/start-here/explained/00-overview/): Kurikulum dasar Blok A–I dan provenance EOD
-- [Glosarium Lengkap](/id/glossary/): Definisi lengkap 83 istilah sistem
+- [Glosarium Lengkap](/id/glossary/): Definisi lengkap 93 istilah sistem
 - [Buka Overview Hari Ini di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=overview)

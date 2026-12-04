@@ -22,6 +22,7 @@ import {
   buildResultsPage,
   FORBIDDEN_EN_INDONESIAN_LEAKS,
   FORBIDDEN_PUBLIC_PATTERNS,
+  GLOSSARY_I095,
   sanitizeSyncedMarkdown,
   scrubPublicResearchText,
   type Locale,
@@ -432,6 +433,7 @@ function main(): void {
   const mergedGlossary: Readonly<Record<string, WatchGlossaryEntry>> = {
     ...WATCH_GLOSSARY,
     ...QUANT_GLOSSARY,
+    ...GLOSSARY_I095,
   }
   const glossaryList = Object.values(mergedGlossary).map((entry) => ({
     key: entry.key,

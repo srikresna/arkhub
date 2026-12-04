@@ -1,9 +1,9 @@
 ---
 title: "Tier 0–2 Source Hierarchy & Release Lags"
-description: "Primary official Tier-0 agencies, Tier-1 cross-validation providers, Tier-2 secondary market feeds, historical retention rules, and publication lags."
+description: "Primary official Tier-0 agencies across 22+ providers, Tier-1 cross-validation feeds, Tier-2 secondary market telemetry, 420+ active series, and publication lags."
 ---
 
-ΦARK WATCH tracks **301+ live active macroeconomic, liquidity, positioning, corporate-cycle, and cross-asset series** governed by a strict Tier 0–2 source hierarchy. [Browse all 301+ live series in the ΦARK WATCH Data Catalog ↗](https://watch.srikresna.tech/?page=catalog)
+ΦARK WATCH tracks **420+ live active macroeconomic, liquidity, global capital-flow, positioning, crypto-derivatives, physical-commodity, and corporate-cycle series** across **22+ free official and institutional providers**, governed by a strict Tier 0–2 source hierarchy. [Browse all 420+ live series in the ΦARK WATCH Data Catalog ↗](https://watch.srikresna.tech/?page=catalog)
 
 ## Tier-0 · Official Central Banks, Regulators & Statistical Agencies
 
@@ -15,9 +15,15 @@ Primary ground truth for all macro prints, sovereign yield curves, central bank 
 | **Federal Reserve Bank of New York (newyorkfed.org)** | SOMA CUSIP/Agency, Desk Ops, Primary Dealers, SOFR/EFFR, ACM Term Premia, HLW/LW r*, MCT, GSCPI, HHDC, SCE, Empire Mfg |
 | **FRED & ALFRED (St. Louis Fed)** | DGS2/10/30, DFII5/10/20/30, CPI/PCE, CFNAI, Sahm, ICSA/CCSA, WALCL, WRESBAL, RRP, ANFCI, H.10 FX + 9 Class-A First-Print Vintages |
 | **ECB, Bank of England (IADB/GLC), BoJ/MOF Japan, BIS** | €STR, ECB 2Y DE Yield, BoE Policy & 2Y UK Gilt Curve, JGB 2Y (1974+), BoJ Policy, BIS Credit-to-GDP Gap |
-| **US Treasury FiscalData, CFTC Socrata, FINRA, SEC EDGAR, SAFE (PBoC)** | TGA Daily, Treasury Auctions (1979+), COT 13 Contracts, Reg SHO Dark-Pool Short Volume, Form 4 Insiders, Official China Gold Reserves |
-| **Office of Financial Research (OFR · US Treasury)** | Short-Term Funding Monitor: Cleared Bilateral DVP Repo Rate & Volume (OFR:REPO_DVP_RATE, OFR:REPO_DVP_VOL) |
-| **US Treasury OFAC & CFTC Swaps Report** | OFAC SDN Sanctioned Shadow Fleet Vessels & Tanker Gross Tonnage, CFTC Weekly Corporate CDS Gross/Net Notional (HY & IG) |
+| **US Treasury FiscalData, CFTC Socrata, FINRA, SEC EDGAR, SAFE (PBoC)** | TGA Daily, Treasury Auctions (1979+), COT 30 Contracts (TFF & Disaggregated), Reg SHO Dark-Pool Short Volume, Form 4 Insiders, Official China Gold Reserves |
+| **Office of Financial Research (OFR · US Treasury)** | Short-Term Funding Monitor Repo Trio (Cleared Bilateral DVP, GCF & Tri-Party rates/volumes), US Money Market Fund Monitor (MMF AUM & FICC sponsored repo), and 7-component Financial Stress Index (FSI) |
+| **BIS SDMX v2 (Bank for International Settlements)** | Global Liquidity Indicators (GLI USD/EUR/JPY), Real Effective Exchange Rates (REER US/EU/JP/CN), Credit-to-GDP Gaps, Debt Service Ratios (DSR), and Real Residential Property Prices |
+| **ECB Data Portal (European Central Bank)** | Full Eurosystem Excess Liquidity, AAA & Sovereign Yield Curves (Bund, BTP, OAT), Monetary Aggregate M3 YoY, Headline & Core HICP YoY, and €STR |
+| **BoE IADB & Japan MoF / Bank of Japan** | UK SONIA & Gilt 2Y/10Y Curves (BoE IADB), JGB 2Y/10Y Curves, Japan MoF Weekly Cross-Border Securities Flows (Outward Bonds & Equities), BoJ Call Rate & Monetary Base YoY |
+| **US Treasury TIC & FiscalData (MTS / Auction Allotments)** | Monthly TIC Foreign Official vs Private UST Holdings & Net Capital Flows (Total, Japan, China), Monthly Treasury Statement (MTS) Fiscal Balance, and 10Y/30Y Auction Investor Class Allotments |
+| **IMF SDMX 3.0 (International Monetary Fund)** | Quarterly COFER Global FX Reserve Shares (USD, EUR, JPY, GBP, CNY) and Monthly IRFCL Official Central Bank Gold Reserves (Metric Tonnes) |
+| **US Energy Information Administration (EIA API v2)** | Weekly Petroleum & Natural Gas Storage Balances (Commercial Crude, Cushing, Gasoline, Distillates & Working Gas Inventories) |
+| **US Treasury OFAC & CFTC Swaps Report** | OFAC SDN Sanctioned Shadow Fleet Vessels & Tanker Gross Tonnage, CFTC Weekly Corporate CDS Gross/Net Notional (HY & IG), and 30 CFTC COT Contracts (TFF & Disaggregated) |
 
 ## Tier-1 · Paid Providers (Cross-Validation, Failover & Unique Endpoints)
 
@@ -36,12 +42,26 @@ Subject to bot protection or markup drift; pipelines must degrade gracefully and
 |---|---|
 | **CME Group & QuikStrike** | Futures Settlements, VOI Totals, Per-Strike Options PCR/MaxPain, CVOL 20-Product Surface, FedWatch Cross-Check |
 | **Farside Investors, CNN Fear & Greed, Yahoo Finance, LBMA/LME** | Spot BTC/ETH ETF Flows, Retail Contrarian Sentiment, MOVE Bond Vol & EOD Price Fallback, London Vault & LME Monthly Copper Stocks |
+| **Deribit Public v2** | BTC & ETH Options Surface: 30D DVOL, 25-Delta Risk-Reversal Skew (7D/30D/90D), Volatility Term Structure, Open Interest Max Pain & Variance Risk Premium (VRP) |
+| **Coin Metrics Community v4** | BTC & ETH On-Chain Valuation & Network Flows: MVRV Ratio (365D Rolling Z-Score & Percentile), Active Addresses & Exchange Netflows |
+| **COMEX Daily Stocks (CME Group)** | Daily Registered vs Eligible Physical Warehouse Stocks & Open-Interest Coverage Ratios for Gold, Silver, and Copper |
 | **OKX Public Derivatives Feed** | BTC & ETH Perpetual Funding Rates, Open Interest, Mark-Index Basis, Order-Book Imbalance & Public Liquidations |
 | **GDELT 2.0 Global Event & Knowledge Graph** | 15-Minute Global Geopolitical Events, Mentions & Media Tone Telemetry (Degradable Narrative Context) |
 
-## Expanded Macro, Credit, Corporate & Flow Coverage (11 Datasets · 33 Series)
+## Institutional Global Macro, Capital-Flow & Derivatives Expansion (420+ Series · 22+ Providers)
 
-The I-092 expansion adds **11 structured analytical datasets** and **33 active macro/credit/plumbing series** across sovereign fixed income, corporate fundamentals, equity breadth, ETF concentration, and sanctions telemetry:
+The institutional data architecture spans **420+ active series** across **22+ free official central banks, statistical agencies, and institutional market feeds**, extending coverage across four analytical pillars:
+
+| Pillar | Analytical Coverage & Key Series | Primary Official / Institutional Providers |
+|---|---|---|
+| **1. Volatility, Plumbing & Fiscal Supply** | CBOE `VVIX`, `COR1M`, `COR3M`, `RVX`, `VIX1D`; OFR STFM Repo Trio (`DVP`, `GCF`, `Tri-Party`), `MMF` & `FSI` 7 components; NY Fed Primary Dealer UST capacity & fails; US Treasury FiscalData `MTS` & 10Y/30Y auction investor allotments; Cleveland Fed 4-way inflation nowcast (`CPI`, `Core CPI`, `PCE`, `Core PCE`); FRED 30Y credit (`DBAA−DAAA`), JOLTS Quits/Hires/Layoffs & `STLFSI4` | CBOE, OFR, NY Fed, US Treasury FiscalData, Cleveland Fed, FRED |
+| **2. Global Central Banks & Sovereign Capital Flows** | ECB Data Portal full flows (Excess Liquidity, `Bund`/`BTP` curves, `M3 YoY`, `HICP`); BoE IADB (`SONIA`, UK Gilt 2Y/10Y); Japan MoF Weekly Cross-Border Securities Flows & BoJ Monetary Base; BIS SDMX v2 (`GLI`, `REER`, Credit-to-GDP Gaps, `DSR`); US Treasury `TIC` Foreign Official vs Private UST flows; IMF SDMX 3.0 `COFER` FX reserves & `IRFCL` central bank gold tonnage; Multi-FX XCCY Term Structure (`3M` vs `1Y`) | BIS SDMX v2, ECB Data Portal, BoE IADB, Japan MoF / BoJ, US Treasury TIC, IMF SDMX 3.0 |
+| **3. Institutional Crypto Options & On-Chain** | Deribit Public v2 BTC/ETH `DVOL`, 25-delta risk-reversal skew (`7D`/`30D`/`90D`), term structure, OI Max Pain & Variance Risk Premium; per-stablecoin (`USDT`, `USDC`, `USDe`, `DAI`) 7D/30D supply flows & peg bps; Coin Metrics Community v4 `MVRV` (365D Z-score), Active Addresses & Exchange Netflows | Deribit Public v2, DeFiLlama, Coin Metrics Community v4, OKX |
+| **4. Commodity Options, Positioning & Physical Supply** | Expanded **30 CFTC COT contracts** (TFF Financial & Disaggregated Commodities); CME commodity options Risk-Neutral Skewness (`RNSK`) & 25-delta skew; Copper/Silver/Gold/Platinum futures Basis-Momentum; COMEX Daily Registered vs Eligible warehouse stocks; EIA API v2 weekly petroleum & natural gas inventories | CFTC Socrata, CME Group, COMEX Daily Stocks, EIA API v2 |
+
+## Structured Sovereign, Credit, Corporate & Flow Datasets (11 Datasets)
+
+Complementary structured analytical datasets covering sovereign fixed income, corporate solvency, equity breadth, ETF concentration, and sanctions telemetry:
 
 | # | Analytical Dataset | Coverage & Key Series | Primary Source |
 |---:|---|---|---|

@@ -38,6 +38,13 @@ export {
   buildWalkForwardReceipt
 } from "./auditReceiptsQuant"
 
+export {
+  buildDeribitSurfaceReceipt,
+  buildMetalsBasisMomReceipt,
+  buildMultiFxXccyReceipt,
+  buildRnskReceipt
+} from "./auditReceiptsI095"
+
 export function buildRegimeScoreReceipt(input: {
   readonly asOf: string
   readonly score: number | null

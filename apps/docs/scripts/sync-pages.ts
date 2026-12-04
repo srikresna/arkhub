@@ -16,6 +16,7 @@ export {
   buildResultsPage,
   FORBIDDEN_EN_INDONESIAN_LEAKS,
   FORBIDDEN_PUBLIC_PATTERNS,
+  GLOSSARY_I095,
   isMathematicalFormula,
   sanitizeSyncedMarkdown,
   scrubExplainedContent,

@@ -1,7 +1,10 @@
 import type { WatchGlossaryEntry } from "../../../../packages/shared/src/watchGlossary.ts"
 import { fm, prefix, type Locale } from "./constants.ts"
+import { GLOSSARY_I095, GLOSSARY_I095_LINKS } from "./glossaryI095.ts"
 import { isMathematicalFormula, toKatexLatex } from "./katex.ts"
 import { scrubPublicResearchText } from "./sanitize.ts"
+
+export { GLOSSARY_I095 }
 
 const QUANT_GLOSSARY_MODEL_LINKS: Readonly<
   Record<string, { slug: string; labelEn: string; labelId: string; watchPage: string }>
@@ -71,6 +74,8 @@ const QUANT_GLOSSARY_MODEL_LINKS: Readonly<
 function getWatchPageForGlossary(entry: WatchGlossaryEntry): string {
   const quantLink = QUANT_GLOSSARY_MODEL_LINKS[entry.key]
   if (quantLink) return quantLink.watchPage
+  const i095Link = GLOSSARY_I095_LINKS[entry.key]
+  if (i095Link) return i095Link.watchPage
   if (entry.key === "daily_liquidity_pulse" || entry.key === "ofr_dvp_repo" || entry.key === "money_market_plumbing") {
     return "liq_plumbing"
   }
@@ -108,6 +113,13 @@ function getRelatedModelLink(entry: WatchGlossaryEntry, lang: Locale): { label: 
     return {
       label: isEn ? quantLink.labelEn : quantLink.labelId,
       href: `${p}${quantLink.slug}`,
+    }
+  }
+  const i095Link = GLOSSARY_I095_LINKS[entry.key]
+  if (i095Link) {
+    return {
+      label: isEn ? i095Link.labelEn : i095Link.labelId,
+      href: `${p}${i095Link.slug}`,
     }
   }
   if (

@@ -34,6 +34,7 @@ Elevated funding + rising OI raises flush risk; forced long liquidations paired 
 ## Related Models & Terms
 
 - **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`deribit_dvol_skew`](/glossary/deribit_dvol_skew/)
 
 ---
 

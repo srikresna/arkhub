@@ -34,6 +34,8 @@ import {
   type DailyPolicyPulseData
 } from "./macro/MacroDailyPulsePanel"
 import { MacroCompassView } from "./macro/MacroCompassView"
+import { MacroI095PlumbingVolCard } from "./macro/MacroI095PlumbingVolCard"
+import { MacroI095GlobalFxCard } from "./macro/MacroI095GlobalFxCard"
 import { MACRO_PAGE_SPECS } from "./macro/macroWorkspaceConfig"
 import {
   deriveCurveTables,
@@ -364,6 +366,15 @@ export function MacroWorkspace() {
         />
       )}
 
+      {page === "macro_rates" && (
+        <MacroI095GlobalFxCard
+          isId={isId}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
+          focus="rates"
+        />
+      )}
+
       {(page === "macro_inflation" || page === "macro_growth") && (
         <MacroInflationGrowthChapter
           isId={isId}
@@ -371,6 +382,15 @@ export function MacroWorkspace() {
           bundles={bundles}
           deepBundles={deepBundles}
           focus={page === "macro_inflation" ? "inflation" : "growth"}
+        />
+      )}
+
+      {page === "macro_inflation" && (
+        <MacroI095PlumbingVolCard
+          isId={isId}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
+          focus="inflation"
         />
       )}
 
@@ -395,6 +415,24 @@ export function MacroWorkspace() {
         />
       )}
 
+      {page === "liq_global" && (
+        <MacroI095GlobalFxCard
+          isId={isId}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
+          focus="global"
+        />
+      )}
+
+      {(page === "liq_fiscal" || page === "liq_plumbing") && (
+        <MacroI095PlumbingVolCard
+          isId={isId}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
+          focus={page === "liq_fiscal" ? "fiscal" : "plumbing"}
+        />
+      )}
+
       {(page === "risk_credit" || page === "risk_vol") && (
         <MacroCreditGeoChapter
           isId={isId}
@@ -406,6 +444,15 @@ export function MacroWorkspace() {
           bundles={bundles}
           deepBundles={deepBundles}
           disclosures={disclosures}
+          focus={page === "risk_credit" ? "credit" : "vol"}
+        />
+      )}
+
+      {(page === "risk_credit" || page === "risk_vol") && (
+        <MacroI095PlumbingVolCard
+          isId={isId}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
           focus={page === "risk_credit" ? "credit" : "vol"}
         />
       )}

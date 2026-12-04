@@ -3,7 +3,8 @@ export {
   FORBIDDEN_PUBLIC_PATTERNS,
   type Locale,
 } from "./constants.ts"
-export { buildGlossaryIndexPage, buildGlossaryTermPage } from "./glossary.ts"
+export { buildDataCatalogPage } from "./data-catalog.ts"
+export { buildGlossaryIndexPage, buildGlossaryTermPage, GLOSSARY_I095 } from "./glossary.ts"
 export { isMathematicalFormula, toKatexLatex } from "./katex.ts"
 export {
   buildGlassBoxPage,
@@ -19,7 +20,6 @@ export {
   buildProtocolPage,
 } from "./pages-models.ts"
 export {
-  buildDataCatalogPage,
   buildDataTrapsPage,
   buildDecisionsPage,
   buildResearchQueuePage,

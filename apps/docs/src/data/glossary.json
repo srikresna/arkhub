@@ -828,5 +828,105 @@
     "plainId": "Analisis studi peristiwa (Event Study) Cumulative Abnormal Return dari 5 hari bursa sebelum hingga 10 hari bursa sesudah rilis makro utama (CPI, NFP, PCE, FOMC, Lelang Treasury) dengan Z-score kejutan ekspansif kausal PIT dan perataan hari kerja AS.",
     "plainEn": "Event-study Cumulative Abnormal Return (CAR) distribution from 5 business days before through 10 business days after major macro releases (CPI, NFP, PCE, FOMC, Treasury Auctions), built with strictly causal expanding PIT surprise Z-scores and US business-day alignment.",
     "formula": "CAR_i(t) = Π_{s=t0}^{t} (1 + r_{i,s}) − 1 · z_surprise(t) = (Actual_t − Consensus_t) / σ_{expanding, ≤ t−1}"
+  },
+  {
+    "key": "vvix_cor_vol",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "CBOE VVIX Vol-of-Vol & Korelasi Tersirat (COR1M / COR3M)",
+    "titleEn": "CBOE VVIX Vol-of-Vol & Implied Correlation (COR1M / COR3M)",
+    "plainId": "Diagnostik permukaan volatilitas ekuitas institusional yang menggabungkan indeks CBOE VVIX (volatilitas tersirat 30 hari pada opsi VIX untuk mengukur permintaan konveksitas proteksi risiko ekor) dengan indeks Korelasi Tersirat CBOE 1 bulan dan 3 bulan (COR1M, COR3M) yang mengekstrak korelasi berpasangan rata-rata antar konstituen S&P 500 bersama RVX dan VIX1D.",
+    "plainEn": "Institutional equity volatility-surface diagnostics combining the CBOE VVIX index (30-day implied volatility of VIX options measuring tail-hedge convexity demand) with CBOE 1-month and 3-month Implied Correlation indices (COR1M, COR3M) extracting option-implied pairwise correlation across S&P 500 constituents alongside RVX and VIX1D.",
+    "formula": "VVIX / VIX · COR_{1M} = (σ_{SPX}^2 − Σ w_{i}^2 σ_{i}^2) / (Σ_{i≠j} w_{i} w_{j} σ_{i} σ_{j}) · ΔCOR = COR_{1M} − COR_{3M}"
+  },
+  {
+    "key": "ofr_stfm_fsi",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "OFR Short-Term Funding Monitor (Trio Repo, MMF & FSI)",
+    "titleEn": "OFR Short-Term Funding Monitor (Repo Trio, MMF & FSI)",
+    "plainId": "Rangkaian pemantauan pendanaan grosir dan stres sistemik dari Office of Financial Research (OFR) Departemen Keuangan AS yang mencakup tiga segmen repo tersentralisasi AS (Cleared Bilateral DVP, General Collateral Finance GCF, dan Tri-Party), alokasi aset Money Market Fund (MMF) AS beserta repo tersponsor FICC, dan indeks harian OFR Financial Stress Index (FSI) lintas kredit, valuasi ekuitas, aset aman, pendanaan, serta volatilitas.",
+    "plainEn": "US Treasury Office of Financial Research (OFR) wholesale funding and systemic stress suite spanning the three cleared US repo segments (Cleared Bilateral DVP, General Collateral Finance GCF, and Tri-Party rates and volumes), US Money Market Fund (MMF) asset allocations and FICC sponsored repo usage, and the daily OFR Financial Stress Index (FSI) decomposed across credit, equity valuation, safe assets, funding, and volatility.",
+    "formula": "Spread_{GCF−Tri} = r_{GCF} − r_{TriParty} · Spread_{DVP−SOFR} = r_{DVP} − SOFR · FSI_{Total} = Σ_{k=1}^{5} FSI_{k}"
+  },
+  {
+    "key": "primary_dealer_capacity",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Kapasitas Neraca UST Primary Dealer NY Fed & Settlement Fails",
+    "titleEn": "NY Fed Primary Dealer UST Capacity & Settlement Fails",
+    "plainId": "Telemetri mingguan FR 2004 Federal Reserve Bank of New York yang melacak posisi bersih outright US Treasury Primary Dealer (kupon, T-bill, dan TIPS), volume pembiayaan Treasury bruto, serta kegagalan penyelesaian pengiriman Treasury (settlement fails) untuk mendiagnosis kemacetan intermediasi broker-dealer di bawah batasan neraca Supplementary Leverage Ratio (SLR).",
+    "plainEn": "Weekly Federal Reserve Bank of New York FR 2004 telemetry tracking Primary Dealer net outright US Treasury positions (coupons, bills, and TIPS), gross Treasury financing volumes, and Treasury delivery settlement fails to diagnose broker-dealer intermediation bottlenecks under Supplementary Leverage Ratio (SLR) balance-sheet constraints.",
+    "formula": "z_{Dealer} = (NetUST_{t} − μ_{156w}) / σ_{156w} · FailsRatio = Fails_{UST} / (Financing_{UST} + ε)"
+  },
+  {
+    "key": "fiscal_mts_allotments",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Monthly Treasury Statement (MTS) & Alokasi Investor Lelang Treasury",
+    "titleEn": "Monthly Treasury Statement (MTS) & Auction Investor Allotments",
+    "plainId": "Pemantauan denyut fiskal US Treasury FiscalData yang menggabungkan penerimaan federal, belanja, defisit anggaran kumulatif, dan beban bunga bersih dari Monthly Treasury Statement (MTS) dengan Alokasi Kelas Investor Lelang Treasury yang memisahkan serapan Asing & Internasional (Indirect), Dana Investasi Domestik (Direct), dan Primary Dealer pada lelang acuan 10Y dan 30Y.",
+    "plainEn": "US Treasury FiscalData fiscal-pulse monitoring combining Monthly Treasury Statement (MTS) federal receipts, outlays, cumulative budget deficit, and net interest expense with Treasury Auction Investor Class Allotments separating Foreign & International (Indirect), Domestic Investment Funds (Direct), and Primary Dealer absorption across 10Y and 30Y benchmark auctions.",
+    "formula": "Deficit_{12M} = Σ_{m=t−11}^{t} (Receipts_{m} − Outlays_{m}) · Share_{Indirect} + Share_{Direct} + Share_{Dealer} = 100%"
+  },
+  {
+    "key": "mof_jp_weekly_flows",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Arus Lintas Batas Mingguan MoF Jepang & Basis Moneter BoJ",
+    "titleEn": "Japan MoF Weekly Cross-Border Flows & BoJ Monetary Base",
+    "plainId": "Indikator neraca modal dan kebijakan moneter Jepang berfrekuensi tinggi dari laporan Weekly International Transactions in Securities Kementerian Keuangan Jepang (MoF) yang mencatat pembelian bersih atau repatriasi obligasi dan ekuitas luar negeri oleh institusi Jepang, dipadukan dengan suku bunga call overnight tanpa agunan serta pertumbuhan tahunan Basis Moneter Bank of Japan (BoJ).",
+    "plainEn": "High-frequency Japanese capital-account and monetary-policy indicators from the Ministry of Finance (MoF) Weekly International Transactions in Securities report (net Japanese institutional purchases or repatriation of foreign bonds and equities) paired with Bank of Japan (BoJ) uncollateralized overnight call rates and Monetary Base year-over-year growth.",
+    "formula": "NetOutflow_{4w} = Σ_{w=t−3}^{t} (Bonds_{Out,w} + Equities_{Out,w}) · ΔMB_{YoY} = (MB_{t} / MB_{t−12}) − 1"
+  },
+  {
+    "key": "tic_capital_flows",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Arus Modal Asing Resmi vs Swasta US Treasury TIC",
+    "titleEn": "US Treasury TIC Foreign Official vs Private Capital Flows",
+    "plainId": "Dataset bulanan US Treasury International Capital (TIC) yang melacak total kepemilikan asing atas surat utang US Treasury (termasuk pemegang utama seperti Jepang dan Tiongkok) serta memisahkan pembelian bersih sekuritas AS lintas batas antara Institusi Resmi Asing (bank sentral dan dana kekayaan negara) melawan Investor Swasta Asing (manajer aset, bank, dan hedge fund).",
+    "plainEn": "Monthly US Treasury International Capital (TIC) dataset tracking total foreign holdings of US Treasury securities (including major holders such as Japan and China) and decomposing net cross-border US securities purchases into Foreign Official Institutions (central banks and sovereign wealth funds) versus Foreign Private Investors (asset managers, banks, and hedge funds).",
+    "formula": "NetUST_{Foreign} = NetUST_{Official} + NetUST_{Private} · Ratio_{Priv/Off} = NetUST_{Private,12M} / |NetUST_{Official,12M}|"
+  },
+  {
+    "key": "imf_cofer_irfcl",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Porsi Cadangan Devisa IMF COFER & Emas Bank Sentral IRFCL",
+    "titleEn": "IMF COFER FX Reserve Shares & IRFCL Central Bank Gold",
+    "plainId": "Dataset alokasi cadangan devisa kedaulatan International Monetary Fund (IMF) yang menggabungkan laporan kuartalan Currency Composition of Official Foreign Exchange Reserves (COFER, melacak porsi cadangan teralokasi USD, EUR, JPY, GBP, dan CNY) dengan data bulanan International Reserves and Foreign Currency Liquidity (IRFCL) atas kepemilikan emas fisik bank sentral dalam metrik ton di berbagai negara pembeli utama.",
+    "plainEn": "International Monetary Fund (IMF) sovereign reserve-allocation datasets combining quarterly Currency Composition of Official Foreign Exchange Reserves (COFER, tracking allocated USD, EUR, JPY, GBP, and CNY reserve shares) with monthly International Reserves and Foreign Currency Liquidity (IRFCL) physical central bank gold holdings in metric tonnes across major sovereign buyers.",
+    "formula": "Share_{USD} = Reserves_{USD} / Reserves_{Allocated} · ΔGold_{12M} = Σ_{c} (Gold_{c,t} − Gold_{c,t−12})"
+  },
+  {
+    "key": "deribit_dvol_skew",
+    "stage": "local",
+    "domain": "crypto_deriv",
+    "titleId": "Deribit DVOL, Skew 25-Delta & Premi Risiko Varians Kripto",
+    "titleEn": "Deribit DVOL, 25-Delta Skew & Crypto Variance Risk Premium",
+    "plainId": "Diagnostik permukaan opsi kripto institusional dari Deribit Public v2 untuk BTC dan ETH: indeks volatilitas tersirat 30 hari ke depan (DVOL), skew risk-reversal 25-delta pada tenor 7H, 30H, dan 90H, struktur tenor volatilitas (90H − 7H), titik max pain open interest opsi, serta Variance Risk Premium (VRP) yang membandingkan volatilitas tersirat terhadap volatilitas realisasi spot.",
+    "plainEn": "Institutional crypto options-surface diagnostics sourced from Deribit Public v2 for BTC and ETH: the 30-day forward-looking implied volatility index (DVOL), 25-delta risk-reversal skew across 7D, 30D, and 90D maturities, volatility term structure (90D − 7D), options open-interest max pain, and the Variance Risk Premium (VRP) comparing implied volatility against realized spot volatility.",
+    "formula": "RR_{25Δ}(T) = IV_{25C}(T) − IV_{25P}(T) · VRP = DVOL^2 − RV_{30d}^2 · TermSlope = IV_{90d} − IV_{7d}"
+  },
+  {
+    "key": "cme_rnsk_basis_momentum",
+    "stage": "local",
+    "domain": "futures_flow",
+    "titleId": "Risk-Neutral Skewness Opsi Komoditas (RNSK) & Basis-Momentum",
+    "titleEn": "Commodity Options Risk-Neutral Skewness (RNSK) & Basis-Momentum",
+    "plainId": "Sinyal derivatif komoditas lintas-seksi dan deret waktu yang menggabungkan Risk-Neutral Skewness bebas-model (RNSK) yang diekstrak dari kurva opsi out-of-the-money CME (Bakshi, Kapadia & Madan, 2003) dengan Futures Basis-Momentum (Boons & Prado, 2019) yang mengukur selisih momentum historis antara kontrak berjangka bulan terdekat dan bulan berikutnya pada emas, perak, tembaga, dan platinum.",
+    "plainEn": "Cross-sectional and time-series commodity derivatives signals combining model-free Risk-Neutral Skewness (RNSK) extracted from out-of-the-money CME options curves (Bakshi, Kapadia & Madan, 2003) with Futures Basis-Momentum (Boons & Prado, 2019), measuring the difference in trailing momentum between front-month and second-nearby futures contracts across gold, silver, copper, and platinum.",
+    "formula": "RNSK = (e^{rT} W − 3 μ e^{rT} V + 2 μ^3) / (e^{rT} V − μ^2)^{3/2} · BM_{t} = Π_{s=t−11}^{t} (1 + R_{1,s}) − Π_{s=t−11}^{t} (1 + R_{2,s})"
+  },
+  {
+    "key": "comex_registered_eligible",
+    "stage": "raw",
+    "domain": "etf_flows",
+    "titleId": "Stok Gudang COMEX Registered vs Eligible & Inventori Energi Mingguan EIA",
+    "titleEn": "COMEX Registered vs Eligible Stocks & EIA Weekly Energy Inventories",
+    "plainId": "Indikator ketatnya pasokan fisik komoditas yang memadukan laporan harian stok gudang logam COMEX CME Group (membedakan logam Registered yang memiliki waran siap serah untuk kontrak futures dari logam Eligible yang memenuhi spesifikasi bursa tanpa waran serah aktif pada Emas, Perak, dan Tembaga) dengan neraca persediaan mingguan minyak bumi dan gas alam dari US Energy Information Administration (EIA).",
+    "plainEn": "Physical commodity supply-tightness indicators pairing CME Group COMEX daily warehouse metal stocks (distinguishing Registered metal warranted for immediate futures delivery from Eligible metal meeting exchange specifications without active delivery warrants across Gold, Silver, and Copper) with US Energy Information Administration (EIA) weekly petroleum and natural gas storage balances.",
+    "formula": "RegShare = Registered / (Registered + Eligible) · Coverage = OI_{Front} / (Registered / ContractSize) · ΔInv_{5Y} = Inv_{t} − Median_{5Y}(w)"
   }
 ]

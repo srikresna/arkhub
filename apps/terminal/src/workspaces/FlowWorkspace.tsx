@@ -27,6 +27,8 @@ import {
   OfacShadowFleetCard,
   SectorRotationCorporateCard
 } from "./flow/FlowI092Panels"
+import { FlowI095CryptoInstCard } from "./flow/FlowI095CryptoInstCard"
+import { FlowI095MetalsEnergyCard } from "./flow/FlowI095MetalsEnergyCard"
 import {
   computeFlowVerdict,
   isSovereignPhysicalEntity,
@@ -89,7 +91,7 @@ export function FlowWorkspace() {
   const macroQuery = useQuery({
     queryKey: ["watch", "macro"],
     queryFn: watchApi.macro,
-    enabled: page === "flow_equity" || page === "flow_etf"
+    enabled: !isDivergencePage
   })
 
   const deepBundles = macroQuery.data?.deepBundles ?? null
@@ -327,23 +329,37 @@ export function FlowWorkspace() {
       {!flowQuery.isLoading && !flowQuery.isError && (
         <>
           {subView === "cot" && (
-            <CotFunnelSection
-              rawRows={rawRows}
-              summary={summary}
-              activeEntity={effectiveEntity}
-              asOfUtc={asOfUtc}
-              isId={isId}
-              openGlossary={openGlossary}
-            />
+            <div className="space-y-4">
+              <CotFunnelSection
+                rawRows={rawRows}
+                summary={summary}
+                activeEntity={effectiveEntity}
+                asOfUtc={asOfUtc}
+                isId={isId}
+                openGlossary={openGlossary}
+              />
+              <FlowI095MetalsEnergyCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
+            </div>
           )}
           {subView === "futures_flow" && (
-            <FuturesFlowSection
-              summary={summary}
-              rawRows={rawRows}
-              activeSymbol={activeSymbol}
-              asOfUtc={asOfUtc}
-              isId={isId}
-            />
+            <div className="space-y-4">
+              <FuturesFlowSection
+                summary={summary}
+                rawRows={rawRows}
+                activeSymbol={activeSymbol}
+                asOfUtc={asOfUtc}
+                isId={isId}
+              />
+              <FlowI095MetalsEnergyCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
+            </div>
           )}
           {subView === "finra" && (
             <div className="space-y-4">
@@ -391,6 +407,11 @@ export function FlowWorkspace() {
                 asOfUtc={asOfUtc}
                 isId={isId}
               />
+              <FlowI095MetalsEnergyCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
               <OfacShadowFleetCard
                 isId={isId}
                 deepBundles={deepBundles}
@@ -399,13 +420,20 @@ export function FlowWorkspace() {
             </div>
           )}
           {subView === "crypto_deriv" && (
-            <CryptoDerivSection
-              summary={summary}
-              rawRows={rawRows}
-              activeEntity={effectiveEntity}
-              asOfUtc={asOfUtc}
-              isId={isId}
-            />
+            <div className="space-y-4">
+              <CryptoDerivSection
+                summary={summary}
+                rawRows={rawRows}
+                activeEntity={effectiveEntity}
+                asOfUtc={asOfUtc}
+                isId={isId}
+              />
+              <FlowI095CryptoInstCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
+            </div>
           )}
           {subView === "insider" && (
             <div className="space-y-4">

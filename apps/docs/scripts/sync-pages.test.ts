@@ -7,6 +7,7 @@ import {
   buildHomePage,
   FORBIDDEN_EN_INDONESIAN_LEAKS,
   FORBIDDEN_PUBLIC_PATTERNS,
+  GLOSSARY_I095,
   sanitizeSyncedMarkdown,
   scrubPublicResearchText
 } from "./sync-pages"
@@ -339,6 +340,60 @@ describe("public research wiki sanitizer", () => {
     for (const key of Object.keys(QUANT_GLOSSARY)) {
       expect(enRelFiles.has(`glossary/${key}.md`)).toBe(true)
       expect(idRelFiles.has(`glossary/${key}.md`)).toBe(true)
+    }
+
+    const validWatchPages = new Set([
+      "risk_vol",
+      "liq_plumbing",
+      "liq_fiscal",
+      "liq_global",
+      "flow_crypto",
+      "flow_cme",
+      "flow_etf"
+    ])
+    const expectedI095Keys = [
+      "vvix_cor_vol",
+      "ofr_stfm_fsi",
+      "primary_dealer_capacity",
+      "fiscal_mts_allotments",
+      "mof_jp_weekly_flows",
+      "tic_capital_flows",
+      "imf_cofer_irfcl",
+      "deribit_dvol_skew",
+      "cme_rnsk_basis_momentum",
+      "comex_registered_eligible"
+    ]
+    expect(Object.keys(GLOSSARY_I095).sort()).toEqual([...expectedI095Keys].sort())
+    for (const key of expectedI095Keys) {
+      expect(enRelFiles.has(`glossary/${key}.md`)).toBe(true)
+      expect(idRelFiles.has(`glossary/${key}.md`)).toBe(true)
+      for (const relPath of [`glossary/${key}.md`, `id/glossary/${key}.md`]) {
+        const md = readFileSync(join(CONTENT_DIR, relPath), "utf8")
+        const watchMatch = md.match(/https:\/\/watch\.srikresna\.tech\/\?page=([a-z0-9_]+)/)
+        expect(watchMatch?.[1]).toBeDefined()
+        expect(validWatchPages.has(watchMatch?.[1] ?? "")).toBe(true)
+      }
+    }
+
+    for (const catalogRel of ["governance/data-catalog.md", "id/governance/data-catalog.md"]) {
+      const catalogMd = readFileSync(join(CONTENT_DIR, catalogRel), "utf8")
+      for (const token of [
+        "420+",
+        "22+",
+        "BIS SDMX v2",
+        "ECB Data Portal",
+        "BoE IADB",
+        "Japan MoF",
+        "US Treasury TIC",
+        "IMF SDMX 3.0",
+        "Deribit Public v2",
+        "Coin Metrics Community v4",
+        "COMEX Daily Stocks",
+        "EIA API v2",
+        "30"
+      ]) {
+        expect(catalogMd).toContain(token)
+      }
     }
   })
 

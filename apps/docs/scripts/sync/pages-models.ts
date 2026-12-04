@@ -320,8 +320,8 @@ export function buildParametersPage(bundle: SyncBundle, lang: Locale): string {
     makeRows(isEn ? "Inflation Block Calibration" : "Kalibrasi Blok Inflasi", bundle.paramsBlockC),
     "",
     isEn
-      ? `[Explore All 268+ Live Series in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)`
-      : `[Telusuri Seluruh 268+ Seri Live di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)`,
+      ? `[Explore All 420+ Live Series in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)`
+      : `[Telusuri Seluruh 420+ Seri Live di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)`,
     "",
   ].join("\n")
 }
