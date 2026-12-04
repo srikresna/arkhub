@@ -39,4 +39,4 @@ Fase Rebound dan Calm mendukung eksposur aset berdurasi panjang (ekuitas growth,
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=quant_seasonality)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=liq_global)

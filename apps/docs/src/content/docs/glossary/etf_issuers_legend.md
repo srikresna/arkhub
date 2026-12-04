@@ -35,7 +35,7 @@ Sustained IBIT/FBTC/BITB/HODL inflows exceeding GBTC redemptions create unlevere
 ## Related Models & Terms
 
 - **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
-- **Related Glossary Terms**: [`etf_flows`](/glossary/etf_flows/) · [`sovereign_physical_flows`](/glossary/sovereign_physical_flows/)
+- **Related Glossary Terms**: [`etf_flows`](/glossary/etf_flows/) · [`sovereign_physical_flows`](/glossary/sovereign_physical_flows/) · [`ofac_shadow_fleet`](/glossary/ofac_shadow_fleet/) · [`f13_etf_crowding`](/glossary/f13_etf_crowding/)
 
 ---
 

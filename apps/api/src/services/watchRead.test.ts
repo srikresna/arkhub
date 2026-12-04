@@ -27,8 +27,9 @@ import {
   releaseUserSseSlot
 } from "../routes/watch"
 import { orderMacroCalendarUpcomingFirst } from "./watchReadMacro"
+import { enrichCorrelationWithDiagnostics2025 } from "./watchQuant"
 import { safeDecodeSeriesId } from "./watchSql"
-import { getWatchGlossaryList, WATCH_GLOSSARY } from "@phark/shared"
+import { computeCrossAssetQuant, getWatchGlossaryList, WATCH_GLOSSARY } from "@phark/shared"
 import {
   buildMasterMacroConclusion,
   buildPillarConclusion
@@ -77,7 +78,8 @@ describe("beginner glossary catalog", () => {
       "ofac_shadow_fleet",
       "f13_etf_crowding",
       "etf_concentration_flows",
-      "ndx100_breadth"
+      "ndx100_breadth",
+      "etf_total_return_ratios"
     ]
     for (const key of requiredKeys) {
       const entry = WATCH_GLOSSARY[key]
@@ -363,6 +365,37 @@ describe("rich watch API helpers", () => {
       releaseUserSseSlot(testUser)
     }
     expect(getActiveUserSseCount(testUser)).toBe(0)
+  })
+
+  test("passes through sovereignGbond and fxHedgeRebalancing carry fields in diagnostics_2025 correlation enrichment", () => {
+    const base = computeCrossAssetQuant({})
+    const enriched = enrichCorrelationWithDiagnostics2025(
+      base,
+      {
+        fxHedgeRebalancing: {
+          state: "RATE_DRIVEN",
+          usAu2yCarryBp: 34.5,
+          usCa2yCarryBp: 81.2,
+          btpBund10yBp: 124.8
+        },
+        sovereignGbond: {
+          asOf: "2026-12-03",
+          seriesCount: 10,
+          spreads: {
+            btpBund10y: { asOf: "2026-12-03", valueBp: 124.8, chg20dBp: -4.2, z60d: -0.35, state: "CALM", nObs: 220 }
+          },
+          yields: {},
+          history: [],
+          summaryEn: "BTP-Bund 10Y at 124.8bp (CALM).",
+          summaryId: "Spread BTP-Bund 10Y di 124.8bp (CALM)."
+        }
+      },
+      "2026-12-03T00:00:00Z"
+    )
+    expect(enriched.sovereignGbond).toBeDefined()
+    expect((enriched.sovereignGbond as { readonly seriesCount?: number } | null)?.seriesCount).toBe(10)
+    expect((enriched.fxHedgeRebalancing as { readonly usAu2yCarryBp?: number } | null)?.usAu2yCarryBp).toBe(34.5)
+    expect(enrichCorrelationWithDiagnostics2025(base, null).sovereignGbond).toBeNull()
   })
 
   test("edited API watch files contain zero code comments", () => {

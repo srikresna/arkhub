@@ -7,6 +7,7 @@ import {
   type VolCurveInput
 } from "./MacroVolGeoSection"
 import { HqmCreditCdsCard } from "./MacroI092Panels"
+import { MacroCrossAssetRatiosCard } from "./MacroCrossAssetRatiosCard"
 
 export interface CreditGeoChapterProps {
   readonly isId: boolean
@@ -71,6 +72,14 @@ export function MacroCreditGeoChapter({
 
       {focus !== "vol" && (
         <HqmCreditCdsCard
+          isId={isId}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
+        />
+      )}
+
+      {focus !== "vol" && (
+        <MacroCrossAssetRatiosCard
           isId={isId}
           deepBundles={deepBundles}
           asOfUtc={asOfUtc}

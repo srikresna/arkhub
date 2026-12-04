@@ -40,6 +40,8 @@ export function QuantMatrixWorkspace() {
   const bsadfData = corrData?.bsadf ?? workbenchQuery.data?.diagnostics2025?.bsadf ?? null
   const fxHedgeData =
     corrData?.fxHedgeRebalancing ?? workbenchQuery.data?.diagnostics2025?.fxHedgeRebalancing ?? null
+  const sovereignGbondData =
+    corrData?.sovereignGbond ?? workbenchQuery.data?.diagnostics2025?.sovereignGbond ?? null
 
   return (
     <div className="space-y-5">
@@ -100,6 +102,7 @@ export function QuantMatrixWorkspace() {
             bsadf={bsadfData}
             bsadfSource={corrData.goldSafeHavenParadox?.bsadfSource}
             fxHedgeRebalancing={fxHedgeData}
+            sovereignGbond={sovereignGbondData}
           />
 
           <QuantCorrelationHeatmap

@@ -35,7 +35,7 @@ Penyerapan konsisten pada IBIT/FBTC/BITB/HODL yang melebihi arus keluar GBTC men
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
-- **Istilah Glosarium Terkait**: [`etf_flows`](/id/glossary/etf_flows/) · [`sovereign_physical_flows`](/id/glossary/sovereign_physical_flows/)
+- **Istilah Glosarium Terkait**: [`etf_flows`](/id/glossary/etf_flows/) · [`sovereign_physical_flows`](/id/glossary/sovereign_physical_flows/) · [`ofac_shadow_fleet`](/id/glossary/ofac_shadow_fleet/) · [`f13_etf_crowding`](/id/glossary/f13_etf_crowding/)
 
 ---
 

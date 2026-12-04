@@ -34,7 +34,7 @@ Arus masuk 5-hari positif konsisten menopang tren naik jangka menengah; arus kel
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
-- **Istilah Glosarium Terkait**: [`etf_issuers_legend`](/id/glossary/etf_issuers_legend/) · [`sovereign_physical_flows`](/id/glossary/sovereign_physical_flows/)
+- **Istilah Glosarium Terkait**: [`etf_issuers_legend`](/id/glossary/etf_issuers_legend/) · [`sovereign_physical_flows`](/id/glossary/sovereign_physical_flows/) · [`ofac_shadow_fleet`](/id/glossary/ofac_shadow_fleet/) · [`f13_etf_crowding`](/id/glossary/f13_etf_crowding/)
 
 ---
 

@@ -12,7 +12,7 @@ import {
 } from "recharts"
 import { ArrowSquareOut, Flame, Scales } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
-import type { QuantBsadfAssetEntry, QuantFxHedgeRebalancing } from "@/lib/api"
+import type { QuantBsadfAssetEntry, QuantFxHedgeRebalancing, QuantSovereignGbond } from "@/lib/api"
 import { buildDiagnostics2025Receipt } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
@@ -22,17 +22,20 @@ import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartToo
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ASSET_SHORT_NAMES } from "./quantUiHelpers"
+import { QuantSovereignGbondPanel } from "./QuantSovereignGbondPanel"
 
 const BSADF_SYMBOLS = ["XAUUSD", "ES1", "NQ1", "BTCUSD"] as const
 
 export function QuantDiagnostics2025Section({
   bsadf,
   bsadfSource,
-  fxHedgeRebalancing
+  fxHedgeRebalancing,
+  sovereignGbond
 }: {
   readonly bsadf: Readonly<Record<string, QuantBsadfAssetEntry>> | null | undefined
   readonly bsadfSource?: "psy_2015" | "proxy"
   readonly fxHedgeRebalancing: QuantFxHedgeRebalancing | null | undefined
+  readonly sovereignGbond?: QuantSovereignGbond | null
 }) {
   const { locale, theme } = useTerminal()
   const isId = locale === "id"
@@ -70,7 +73,7 @@ export function QuantDiagnostics2025Section({
 
   const isPsySource = bsadfSource === undefined ? bsadfCards.length > 0 : bsadfSource === "psy_2015"
 
-  if (bsadfCards.length === 0 && !fxHedgeRebalancing) return null
+  if (bsadfCards.length === 0 && !fxHedgeRebalancing && !sovereignGbond) return null
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
@@ -393,6 +396,37 @@ export function QuantDiagnostics2025Section({
               </div>
             </div>
 
+            {(typeof fxHedgeRebalancing.usAu2yCarryBp === "number" ||
+              typeof fxHedgeRebalancing.usCa2yCarryBp === "number" ||
+              typeof fxHedgeRebalancing.btpBund10yBp === "number") && (
+              <div className="font-mono-num flex flex-wrap gap-1.5 text-[10px]">
+                {typeof fxHedgeRebalancing.usAu2yCarryBp === "number" && (
+                  <span className="rounded-[4px] border border-border bg-secondary/25 px-2 py-0.5 text-[var(--ink-secondary)]">
+                    US–AU 2Y:{" "}
+                    <strong className="text-foreground">
+                      {formatSigned(fxHedgeRebalancing.usAu2yCarryBp, 1)}bp
+                    </strong>
+                  </span>
+                )}
+                {typeof fxHedgeRebalancing.usCa2yCarryBp === "number" && (
+                  <span className="rounded-[4px] border border-border bg-secondary/25 px-2 py-0.5 text-[var(--ink-secondary)]">
+                    US–CA 2Y:{" "}
+                    <strong className="text-foreground">
+                      {formatSigned(fxHedgeRebalancing.usCa2yCarryBp, 1)}bp
+                    </strong>
+                  </span>
+                )}
+                {typeof fxHedgeRebalancing.btpBund10yBp === "number" && (
+                  <span className="rounded-[4px] border border-border bg-secondary/25 px-2 py-0.5 text-[var(--ink-secondary)]">
+                    BTP–Bund:{" "}
+                    <strong className="text-foreground">
+                      {formatNumber(fxHedgeRebalancing.btpBund10yBp, 1)}bp
+                    </strong>
+                  </span>
+                )}
+              </div>
+            )}
+
             <div className="space-y-1.5 rounded-[6px] border border-border bg-card p-3">
               <div className="flex items-center justify-between gap-2 text-[11px]">
                 <span className="font-semibold text-foreground">
@@ -479,6 +513,8 @@ export function QuantDiagnostics2025Section({
           </CardContent>
         </Card>
       )}
+
+      <QuantSovereignGbondPanel sovereignGbond={sovereignGbond} />
     </div>
   )
 }

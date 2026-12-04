@@ -25,8 +25,8 @@ Used for cross-validation, redundant failover, and structured endpoints unavaila
 
 | Provider | Datasets Covered |
 |---|---|
-| **EODHD** | Corporate Market Distress Index (CMDI 2005+), G10 Sovereign 2Y/10Y Yields, US Treasury HQM Corporate Curve (1984+), BIS Real Property Prices YoY, Funding Stress Spreads, Baltic Dry Index, EOD Metals/FX/Crypto Prices, Daily Quota Telemetry |
-| **Financial Modeling Prep (FMP)** | Economic & Earnings Calendars, US Retail Money Funds & Bank CC APR, Real & Potential GDP, 11-Sector GICS Rotation & P/E, Corporate Altman-Z / Buybacks / AI CapEx / EPS Revisions / China Revenue, Earnings Transcripts NLP, Extended SPX & NDX100 Breadth, SEC Form 13F ETF Crowding, Cross-Asset 30-ETF Flows & SPY/QQQ Concentration, Exchange Hours |
+| **EODHD** | Corporate Market Distress Index (CMDI 2005+), Funding Stress Spreads, Baltic Dry Index, EOD Metals/FX/Crypto Prices |
+| **Financial Modeling Prep (FMP)** | Economic & Earnings Calendars, COT Cross-Validation, Recession Probabilities (Chauvet–Piger), EOD Equity/Index Prices |
 
 ## Tier-2 · Gray-Zone & Secondary (Strictly Degradable: Never Sole Headline Basis)
 

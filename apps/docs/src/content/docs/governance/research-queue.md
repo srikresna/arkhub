@@ -10,6 +10,7 @@ description: "Structured queue (RQ-01 through RQ-05) tracking hypotheses, empiri
 | **RQ-03** | `HIGH` | `PASSED_IMPLEMENTED` | BTCUSD, ETHUSD | Crypto Drawdown Control (PIT Risk Layer √252 · 40% Target Vol · Pillar F + G3 Veto) |
 | **RQ-04** | `MEDIUM` | `PASSED_IMPLEMENTED` | YM1 | Dedicated Driver Architecture Review for YM1 (Dow Jones 30) |
 | **RQ-05** | `LOW` | `REJECTED_OOS_FAIL` | ES1, NQ1, XAUUSD, BTCUSD, DXY | Out-of-Sample PIT Benchmark of Experimental HMM Regime Detection |
+| **RQ-06** | `MEDIUM` | `PARTIAL_PASS_AWAITING_ABLATION` | AUDUSD, EURUSD, USDJPY, SPX, GOLD, BTC, COPPER | PIT Empirical Evaluation of 5 I-092 Expansion Signals (GBOND, 40Y HQM, HYG/IEF, Sector Rotation) |
 
 ### RQ-01: Phase 1 Recalibration + DXY & GBPUSD Sign Audit
 
@@ -80,3 +81,15 @@ description: "Structured queue (RQ-01 through RQ-05) tracking hypotheses, empiri
 **Pass Criteria:** Deliver ≥ +0.10 OOS ΔSharpe or ≥ 10% MaxDD reduction above Master Compass v2 across ≥ 3 core assets.
 
 **Full PIT Study Report:** [Read RQ-05 Study](/backtest/studies/rq05-hmm-regime/)
+
+### RQ-06: PIT Empirical Evaluation of 5 I-092 Expansion Signals (GBOND, 40Y HQM, HYG/IEF, Sector Rotation)
+
+- **Priority**: `MEDIUM` · **Status**: `PARTIAL_PASS_AWAITING_ABLATION` · **Assets**: `AUDUSD`, `EURUSD`, `USDJPY`, `SPX`, `GOLD`, `BTC`, `COPPER`
+
+**Hypothesis:** Evaluate causal D+1 predictive power (2005–2026, Newey-West HAC + Stationary Block Bootstrap + BH-FDR q < 0.10 across 22 hypotheses) for AUDUSD 2Y Carry, BTP–Bund 10Y, 40Y HQM IG Spread, HYG/IEF total-return ratio, and Sector Rotation before promoting any weights to IMPACT.
+
+**Empirical Outcome:** 2 PASS / 20 FAIL (PIT 2005–2026, n=5,514 business days): Only HYG_IEF_TR_RATIO → BTC passed all gates across both horizons (5d: N=4,105, IC +0.0480, t_HAC +4.13, p_Boot 0.0020, q_BH 0.0008; 20d: N=4,090, IC +0.0453, t_HAC +2.80, p_Boot 0.0120, q_BH 0.0555). AUDUSD_2Y_CARRY was directionally consistent (5d IC +0.0567, t_HAC +2.02, p_Boot 0.0299) but failed BH-FDR (q_BH 0.3148). BTP_BUND_10Y, HQM_40Y_IG_SPREAD, HYG_IEF_TR_RATIO→SPX, and SECTOR_ROTATION_CYC_DEF failed (q_BH >= 0.68) and remain regime/display-only monitors. Base 6-Pillar Compass model and publishers/impact/ weights remain untouched pending drop-one ablation of HYG/IEF vs BTCUSD credit_oas.
+
+**Re-Evaluation Trigger:** Drop-one ablation of HYG/IEF vs BTCUSD credit_oas prior to owner sign-off for IMPACT weight promotion.
+
+**Pass Criteria:** q_BH < 0.10, |t_HAC| >= 2.0, N >= 120, directional consistency, and non-negative ablation ΔSharpe vs existing credit drivers.

@@ -8,6 +8,15 @@ import type {
   WatchApiTokenItem
 } from "@phark/shared"
 import type { WatchSeriesMetaRow } from "./apiTypes"
+import type {
+  QuantBsadfAssetEntry,
+  QuantDiagnostics2025Bundle,
+  QuantDivergenceMarketOverlays,
+  QuantFxHedgeRebalancing,
+  QuantIntradayExtendedBundle,
+  QuantSovereignGbond
+} from "./apiQuantExtendedTypes"
+export * from "./apiQuantExtendedTypes"
 
 export interface WatchQuantAnaloguesRequest {
   readonly vector?: readonly number[]
@@ -39,6 +48,7 @@ export interface WatchQuantCorrelationResponse
   readonly computedAtUtc: string
   readonly bsadf?: Readonly<Record<string, QuantBsadfAssetEntry>> | null
   readonly fxHedgeRebalancing?: QuantFxHedgeRebalancing | null
+  readonly sovereignGbond?: QuantSovereignGbond | null
   readonly diagnostics2025AsOfUtc?: string | null
 }
 
@@ -231,6 +241,7 @@ export interface QuantEventStudiesBundle {
   readonly return_unit: string
   readonly jkCumulativeFomc: readonly QuantJkCumulativePoint[]
   readonly studies: Readonly<Record<string, QuantEventStudyEntry>>
+  readonly intradayExtended?: QuantIntradayExtendedBundle | null
 }
 
 export interface QuantWalkforwardHorizonMetrics {
@@ -485,64 +496,7 @@ export interface QuantInstRetailDivergenceBundle {
     readonly neutral: readonly string[]
   }
   readonly assets: Readonly<Record<string, QuantDivergenceAssetEntry>>
-}
-
-export interface QuantBsadfHistoryPoint {
-  readonly ts: string
-  readonly stat: number
-  readonly cv95: number
-  readonly price?: number | null
-}
-
-export interface QuantBsadfAssetEntry {
-  readonly symbol: string
-  readonly asOf: string | null
-  readonly bsadfStat: number | null
-  readonly criticalValue95: number | null
-  readonly explosive: boolean
-  readonly gsadfStat?: number | null
-  readonly gsadfCv95?: number | null
-  readonly gsadfExplosive?: boolean
-  readonly peakDate: string | null
-  readonly peakStat: number | null
-  readonly nWeeks?: number
-  readonly r0?: number
-  readonly history: readonly QuantBsadfHistoryPoint[]
-}
-
-export interface QuantFxHedgeHistoryPoint {
-  readonly ts: string
-  readonly dxy: number | null
-  readonly dxyRet20dPct: number | null
-  readonly spread2yBp: number | null
-  readonly spread2yChg20dBp: number | null
-  readonly vix: number | null
-  readonly state: string
-}
-
-export interface QuantFxHedgeRebalancing {
-  readonly asOf: string | null
-  readonly state: "HEDGE_REBALANCING" | "RATE_DRIVEN" | "NEUTRAL" | string
-  readonly dxyClose: number | null
-  readonly dxyRet20dPct: number | null
-  readonly dxyRet60dPct: number | null
-  readonly spread2yBp: number | null
-  readonly spread2yChg20dBp: number | null
-  readonly spread2yChg60dBp: number | null
-  readonly vixLevel: number | null
-  readonly vixChg20d: number | null
-  readonly xccyEurUsdBp: number | null
-  readonly weights?: Readonly<Record<string, number>>
-  readonly history: readonly QuantFxHedgeHistoryPoint[]
-  readonly summaryEn: string
-  readonly summaryId: string
-}
-
-export interface QuantDiagnostics2025Bundle {
-  readonly asOf: string | null
-  readonly bsadf: Readonly<Record<string, QuantBsadfAssetEntry>>
-  readonly goldEquityParadox: Record<string, unknown> | null
-  readonly fxHedgeRebalancing: QuantFxHedgeRebalancing | null
+  readonly marketOverlays?: QuantDivergenceMarketOverlays | null
 }
 
 export interface WatchQuantWorkbenchResponse {

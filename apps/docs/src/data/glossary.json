@@ -250,6 +250,16 @@
     "formula": "Total_Gross_CDS ($B) = HY_Gross_Notional + IG_Gross_Notional · Net_Risk_Ratio = Total_Net / Total_Gross"
   },
   {
+    "key": "etf_total_return_ratios",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Rasio Total-Return Lintas Aset (7 Pasangan ETF Institusional)",
+    "titleEn": "Cross-Asset Total-Return Ratios (7 Institutional ETF Pairs)",
+    "plainId": "Tujuh rasio kekuatan relatif berbasis harga adjusted total-return (mencakup dividen dan distribusi kupon) untuk mengukur selera risiko kredit, rotasi siklikal, partisipasi breadth, kepemimpinan semikonduktor, kesehatan bank regional, dan leverage penambang emas.",
+    "plainEn": "Seven relative-strength ratios computed on dividend- and coupon-adjusted total-return ETF prices to gauge credit risk appetite, cyclical rotation, equity breadth, semiconductor leadership, regional bank stress, and gold-miner operating leverage.",
+    "formula": "R_t = AdjClose(Num)_t / AdjClose(Den)_t · z_252d = (R_t − μ_252d) / σ_252d · Pct_252d = rank(R_t, 252d)"
+  },
+  {
     "key": "cot_asset_manager",
     "stage": "raw",
     "domain": "cot",

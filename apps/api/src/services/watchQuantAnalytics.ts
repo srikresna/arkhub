@@ -40,6 +40,7 @@ const CORRELATION_SERIES_IDS: readonly string[] = [
 export interface EnrichedCrossAssetQuantResult extends CrossAssetQuantResult {
   readonly bsadf: unknown
   readonly fxHedgeRebalancing: unknown
+  readonly sovereignGbond: unknown
   readonly diagnostics2025AsOfUtc: string | null
 }
 
@@ -147,6 +148,7 @@ export function enrichCorrelationWithDiagnostics2025(
       },
       bsadf: null,
       fxHedgeRebalancing: null,
+      sovereignGbond: null,
       diagnostics2025AsOfUtc: null
     }
   }
@@ -154,6 +156,8 @@ export function enrichCorrelationWithDiagnostics2025(
   const bsadfRaw = diagnosticsPayload.bsadf ?? diagnosticsPayload.bsadf_series ?? null
   const fxHedgeRaw =
     diagnosticsPayload.fxHedgeRebalancing ?? diagnosticsPayload.fx_hedge_rebalancing ?? null
+  const sovereignGbondRaw =
+    diagnosticsPayload.sovereignGbond ?? diagnosticsPayload.sovereign_gbond ?? null
   const diagParadox =
     asJsonRecord(diagnosticsPayload.goldEquityParadox) ??
     asJsonRecord(diagnosticsPayload.gold_equity_paradox) ??
@@ -224,6 +228,7 @@ export function enrichCorrelationWithDiagnostics2025(
     goldSafeHavenParadox,
     bsadf: bsadfRaw,
     fxHedgeRebalancing: fxHedgeRaw,
+    sovereignGbond: sovereignGbondRaw,
     diagnostics2025AsOfUtc: diagnosticsAsOfUtc
   }
 }

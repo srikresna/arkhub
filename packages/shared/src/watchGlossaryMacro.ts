@@ -467,5 +467,23 @@ export const WATCH_GLOSSARY_MACRO: Readonly<Record<string, WatchGlossaryEntry>> 
     ],
     marketImpactId: "Lonjakan tajam notional bruto/bersih HY CDS menandakan meningkatnya permintaan hedging gagal bayar institusional yang menjadi peringatan risiko bagi ekuitas siklikal dan kredit non-IG.",
     marketImpactEn: "Surging HY CDS gross and net notional signals elevated institutional default hedging, warning of downside pressure across cyclical equities and high-yield credit."
+  },
+  etf_total_return_ratios: {
+    key: "etf_total_return_ratios",
+    stage: "local",
+    domain: "macro",
+    titleId: "Rasio Total-Return Lintas Aset (7 Pasangan ETF Institusional)",
+    titleEn: "Cross-Asset Total-Return Ratios (7 Institutional ETF Pairs)",
+    plainId: "Tujuh rasio kekuatan relatif berbasis harga adjusted total-return (mencakup dividen dan distribusi kupon) untuk mengukur selera risiko kredit, rotasi siklikal, partisipasi breadth, kepemimpinan semikonduktor, kesehatan bank regional, dan leverage penambang emas.",
+    plainEn: "Seven relative-strength ratios computed on dividend- and coupon-adjusted total-return ETF prices to gauge credit risk appetite, cyclical rotation, equity breadth, semiconductor leadership, regional bank stress, and gold-miner operating leverage.",
+    formula: "R_t = AdjClose(Num)_t / AdjClose(Den)_t · z_252d = (R_t − μ_252d) / σ_252d · Pct_252d = rank(R_t, 252d)",
+    foundationId: "Menggunakan harga penutupan biasa pada ETF obligasi (HYG, IEF, LQD, TLT) menimbulkan bias turun semu akibat pembayaran kupon bulanan; memakai adjusted total return menghilangkan distorsi distribusi tersebut. Ketujuh pasangan (HYG/IEF kredit HY vs Treasury, LQD/TLT kredit IG vs durasi panjang, XLY/XLP konsumsi siklikal vs defensif, RSP/SPY breadth equal-weight vs cap-weight, SMH/SPY siklikal semikonduktor, KRE/XLF stres bank regional, dan GDX/GLD leverage operasional penambang emas) distandarkan dengan z-score 60H/252H dan persentil 252H untuk mengklasifikasikan rezim RISK_ON, NEUTRAL, atau RISK_OFF.",
+    foundationEn: "Computing ratios on unadjusted ETF prices introduces downward drift in fixed-income pairs (HYG, IEF, LQD, TLT) due to monthly coupon distributions; adjusted total-return series remove distribution distortion. The seven cross-asset pairs (HYG/IEF high-yield credit, LQD/TLT investment-grade credit vs long duration, XLY/XLP cyclical vs defensive consumption, RSP/SPY equal-weight breadth, SMH/SPY semiconductor leadership, KRE/XLF regional bank stress, and GDX/GLD gold-miner leverage) are standardized via 60D/252D z-scores and 252D percentiles to classify RISK_ON, NEUTRAL, or RISK_OFF regimes.",
+    references: [
+      "Ilmanen (2011, Expected Returns: Cross-Asset Risk Premia & Relative Value)",
+      "Fama & French (1993, Journal of Financial Economics: Common Risk Factors in Stock and Bond Returns)"
+    ],
+    marketImpactId: "Penguatan serentak rasio kredit (HYG/IEF, LQD/TLT), siklikal (XLY/XLP, SMH/SPY), dan breadth (RSP/SPY, KRE/XLF) mengonfirmasi ekspansi RISK_ON lintas aset; pelemahan serentak menandai rotasi defensif RISK_OFF dan pengetatan kondisi kredit.",
+    marketImpactEn: "Broad strength across credit (HYG/IEF, LQD/TLT), cyclical leadership (XLY/XLP, SMH/SPY), and breadth (RSP/SPY, KRE/XLF) confirms cross-asset RISK_ON momentum; synchronized breakdowns flag defensive RISK_OFF rotation and tightening credit appetite."
   }
 }

@@ -1,16 +1,20 @@
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowSquareOut } from "@phosphor-icons/react"
+import { ArrowSquareOut, ClockCountdown } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatTimestamp } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { QuantEventStudyCard } from "./QuantEventStudyCard"
+import { QuantIntradayEventDrawer } from "./QuantIntradayEventDrawer"
 import { QuantWalkForwardCard } from "./QuantWalkForwardCard"
 
 export function QuantEventsAuditWorkspace() {
   const { locale, timezone, theme, openAssetDeepDive } = useTerminal()
   const isId = locale === "id"
+  const [intradayOpen, setIntradayOpen] = useState(false)
 
   const workbenchQuery = useQuery({
     queryKey: ["watch", "quant", "workbench"],
@@ -41,6 +45,15 @@ export function QuantEventsAuditWorkspace() {
               {formatTimestamp(workbenchQuery.data.walkforwardAuditAsOfUtc, timezone)}
             </span>
           )}
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => setIntradayOpen(true)}
+            className="font-mono-num border-[var(--accent-phi)]/45 text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
+          >
+            <ClockCountdown size={13} />
+            <span>{isId ? "Reaksi Intraday 08:30 ET" : "08:30 ET Intraday Reactions"}</span>
+          </Button>
           <a
             href={buildWikiUrl("/quant/events-audit-stress/", locale)}
             target="_blank"
@@ -75,6 +88,12 @@ export function QuantEventsAuditWorkspace() {
         isPending={workbenchQuery.isPending}
         isId={isId}
         onOpenAssetDeepDive={openAssetDeepDive}
+      />
+
+      <QuantIntradayEventDrawer
+        open={intradayOpen}
+        onOpenChange={setIntradayOpen}
+        intradayExtended={workbenchQuery.data?.eventStudies?.intradayExtended ?? null}
       />
     </div>
   )

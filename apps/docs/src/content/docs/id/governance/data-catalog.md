@@ -25,8 +25,8 @@ Digunakan untuk validasi silang harga/yield, failover redundan, dan sumber data 
 
 | Penyedia | Cakupan Dataset |
 |---|---|
-| **EODHD** | Corporate Market Distress Index (CMDI 2005+), Yield Sovereign G10 2Y/10Y, Kurva Korporasi HQM US Treasury (1984+), Harga Properti Riil BIS YoY, Funding Stress Spreads, Baltic Dry Index, Harga EOD Logam/FX/Kripto, Telemetri Kuota Harian |
-| **Financial Modeling Prep (FMP)** | Kalender Ekonomi & Earnings, Retail Money Funds & Bunga Kartu Kredit Bank AS, PDB Riil & Potensial, Rotasi 11 Sektor GICS & P/E, Altman-Z / Buyback / AI CapEx / Revisi EPS / Eksposur Tiongkok, NLP Transkrip Earnings, Breadth SPX & NDX100 Diperluas, SEC Form 13F ETF Crowding, Pelacak Arus 30 ETF & Konsentrasi SPY/QQQ, Jam Bursa |
+| **EODHD** | Corporate Market Distress Index (CMDI 2005+), Funding Stress Spreads, Baltic Dry Index, EOD Metals/FX/Crypto Prices |
+| **Financial Modeling Prep (FMP)** | Economic & Earnings Calendars, COT Cross-Validation, Recession Probabilities (Chauvet–Piger), EOD Equity/Index Prices |
 
 ## Tier-2 · Gray-Zone & Sekunder (Wajib Degradable: Tidak Pernah Jadi Basis Tunggal)
 

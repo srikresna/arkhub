@@ -35,6 +35,7 @@ Multi-executive cluster buying reinforces fundamental conviction; aggregate buy/
 ## Related Models & Terms
 
 - **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Related Glossary Terms**: [`corporate_macro_cycle`](/glossary/corporate_macro_cycle/)
 
 ---
 

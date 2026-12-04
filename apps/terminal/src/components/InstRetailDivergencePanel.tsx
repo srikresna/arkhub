@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DivergenceAssetCard } from "./divergence/DivergenceAssetCard"
+import { DivergenceMarketOverlaysCard } from "./divergence/DivergenceMarketOverlaysCard"
 import type { DivergenceFilter } from "./divergence/divergenceHelpers"
 
 export function InstRetailDivergencePanel() {
@@ -228,6 +229,8 @@ export function InstRetailDivergencePanel() {
           )}
         </CardContent>
       </Card>
+
+      <DivergenceMarketOverlaysCard overlays={bundle.marketOverlays} isId={isId} />
 
       {filteredEntries.length === 0 ? (
         <Card>

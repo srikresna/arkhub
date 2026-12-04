@@ -39,4 +39,4 @@ Rebound and Calm phases provide tailwinds for duration equities, crypto, and pre
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=quant_seasonality)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=liq_global)
