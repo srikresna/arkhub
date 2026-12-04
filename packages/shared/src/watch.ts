@@ -60,6 +60,8 @@ export interface WatchSeriesHistoryInput {
   readonly value: number
   readonly source: string
   readonly fetchedAt?: string | null
+  readonly releaseTs?: string | null
+  readonly release_ts?: string | null
 }
 
 export interface WatchDomainRawInput {
@@ -191,3 +193,52 @@ export type WatchStreamEvent =
       readonly type: "heartbeat"
       readonly tsUtc: string
     }
+
+export type WatchAlertRuleType =
+  | "ASSET_SCORE_CROSS"
+  | "REGIME_SHIFT"
+  | "RISK_GATE_FLIP"
+  | "EVENT_COUNTDOWN"
+  | "CUSTOM_THRESHOLD"
+
+export type WatchAlertDirection = "above" | "below" | "change"
+export type WatchAlertChannel = "in_app" | "telegram" | "discord" | "all"
+export type WatchAlertSeverity = "info" | "warn" | "critical"
+
+export interface WatchAlertRuleItem {
+  readonly id: string
+  readonly userId: string
+  readonly name: string
+  readonly ruleType: WatchAlertRuleType
+  readonly symbol: string | null
+  readonly direction: WatchAlertDirection
+  readonly threshold: number | null
+  readonly channel: WatchAlertChannel
+  readonly enabled: boolean
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface WatchAlertHistoryItem {
+  readonly id: string
+  readonly userId: string | null
+  readonly eventType: string
+  readonly severity: WatchAlertSeverity
+  readonly symbol: string | null
+  readonly title: string
+  readonly detail: string
+  readonly deliveredChannels: readonly string[]
+  readonly readAt: string | null
+  readonly createdAt: string
+}
+
+export interface WatchApiTokenItem {
+  readonly id: string
+  readonly userId: string
+  readonly name: string
+  readonly prefix: string
+  readonly scopes: readonly string[]
+  readonly lastUsedAt: string | null
+  readonly revokedAt: string | null
+  readonly createdAt: string
+}

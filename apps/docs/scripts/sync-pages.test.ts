@@ -2,11 +2,14 @@ import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import {
+  buildDailyPulseShapleyPage,
+  buildHomePage,
   FORBIDDEN_EN_INDONESIAN_LEAKS,
   FORBIDDEN_PUBLIC_PATTERNS,
   sanitizeSyncedMarkdown,
   scrubPublicResearchText
 } from "./sync-pages"
+import type { SyncBundle } from "./sync-types"
 
 describe("public research wiki sanitizer", () => {
   test("strips internal server paths, code filenames, pragma flags, and owner approval notes", () => {
@@ -86,6 +89,72 @@ describe("public research wiki sanitizer", () => {
     expect(cleanEn).toContain("Freshness monitoring accounts for this official release schedule")
     expect(cleanEn).toContain("Daily Macro Overview")
     expect(cleanEn).toContain("Baseline v1 weights")
+  })
+
+  test("renders production JK shock regimes, non-duplicate home titles, 6 balanced cards, and ID dot separators", () => {
+    const mockBundle = {
+      decisions: {
+        architecture: {
+          layers: []
+        }
+      },
+      calibration: {
+        protocol: {
+          db_span: {
+            start_date: "1973-01-01",
+            end_date: "2026-12-01",
+            long_business_days: 13535,
+            overlap_start_date: "2026-09-02",
+            overlap_end_date: "2026-12-01",
+            overlap_business_days: 61
+          },
+          pit_coverage: {
+            first_print_count: 52835,
+            lag_modeled_count: 201422,
+            bootstrap_d0: 500,
+            bootstrap_d1: 500,
+            seed: 42
+          }
+        },
+        fast_daily_bias_protocol: {
+          note_en: "Verified PIT context.",
+          note_id: "Konteks PIT terverifikasi."
+        }
+      }
+    } as unknown as SyncBundle
+
+    const homeEn = buildHomePage(mockBundle, "en", 62)
+    expect(homeEn).toContain('title: "Glass-Box Quantitative Documentation"')
+    expect(homeEn).toContain('  title: "ΦARK RESEARCH"')
+    expect(homeEn).toContain('"Start Learning From Zero"')
+    expect(homeEn).toContain("13,535 business days")
+    expect(homeEn).toContain("52,835 ALFRED")
+    expect(homeEn.match(/<LinkCard /g)?.length).toBe(6)
+
+    const homeId = buildHomePage(mockBundle, "id", 62)
+    expect(homeId).toContain('title: "Dokumentasi Kuantitatif Glass-Box"')
+    expect(homeId).toContain('  title: "ΦARK RESEARCH"')
+    expect(homeId).toContain('"Belajar Makro Dari Nol"')
+    expect(homeId).toContain("13.535 hari bursa")
+    expect(homeId).toContain("52.835 observasi first-print ALFRED")
+    expect(homeId.match(/<LinkCard /g)?.length).toBe(6)
+
+    for (const lang of ["en", "id"] as const) {
+      const dailyPage = buildDailyPulseShapleyPage(mockBundle, lang)
+      for (const regime of [
+        "MONETARY_HAWKISH",
+        "DOVISH_EASING",
+        "GROWTH_UP",
+        "INFLATION_SUPPLY",
+        "RISK_OFF_FLIGHT",
+        "QUIET"
+      ]) {
+        expect(dailyPage).toContain(`\`${regime}\``)
+      }
+      expect(dailyPage).not.toContain("MONETARY_DOVISH")
+      expect(dailyPage).not.toContain("INFO_GROWTH_POSITIVE")
+      expect(dailyPage).not.toContain("INFO_GROWTH_NEGATIVE")
+    }
   })
 
   test("contains zero code comments in docs sync scripts", () => {

@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { Effect } from "effect"
-import { sql } from "drizzle-orm"
+import { inArray, sql } from "drizzle-orm"
 import {
   DbService,
   watchDomainRaw,
@@ -17,6 +17,7 @@ import {
   type WatchIngestResult
 } from "@phark/shared"
 import { publishWatchEvent } from "./watchBus"
+import { evaluateAndLogIngestAlerts } from "./watchAlerts"
 
 const CHUNK_SIZE = 400
 
@@ -146,6 +147,25 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
     const newsIntel = dedupByKey(batch.newsIntel ?? [], (s) => s.newsId)
     const syncStates = dedupByKey(batch.syncStates ?? [], (s) => s.streamKey)
 
+    const alertSnapshotKeys = ["regime", "assets:impact", "macro:liquidity_pulse"]
+    const incomingAlertKeys = snapshots
+      .map((s) => s.key)
+      .filter((k) => alertSnapshotKeys.includes(k))
+    const previousSnapshots: Record<string, Record<string, unknown> | undefined> = {}
+    if (incomingAlertKeys.length > 0) {
+      const prevRows = yield* dbService.query(
+        (db) =>
+          db
+            .select({ key: watchSnapshots.key, payloadJson: watchSnapshots.payloadJson })
+            .from(watchSnapshots)
+            .where(inArray(watchSnapshots.key, incomingAlertKeys)),
+        "loadPreviousAlertSnapshots"
+      )
+      for (const row of prevRows) {
+        previousSnapshots[row.key] = row.payloadJson
+      }
+    }
+
     yield* dbService.query(
       async (db) => {
         await db.transaction(async (tx) => {
@@ -224,6 +244,7 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
                   value: item.value,
                   source: item.source,
                   fetchedAt: item.fetchedAt ?? null,
+                  releaseTs: item.releaseTs ?? item.release_ts ?? null,
                   updatedAt: now
                 }))
               )
@@ -237,6 +258,7 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
                   value: sql`excluded.value`,
                   source: sql`excluded.source`,
                   fetchedAt: sql`excluded.fetched_at`,
+                  releaseTs: sql`COALESCE(excluded.release_ts, watch_series_history.release_ts)`,
                   updatedAt: now
                 }
               })
@@ -338,6 +360,20 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
       },
       "ingestWatchBatch"
     )
+
+    if (incomingAlertKeys.length > 0) {
+      const nextSnapshots: Record<string, Record<string, unknown> | undefined> = {}
+      for (const s of snapshots) {
+        if (alertSnapshotKeys.includes(s.key)) {
+          nextSnapshots[s.key] = s.payloadJson
+        }
+      }
+      yield* evaluateAndLogIngestAlerts({ previousSnapshots, nextSnapshots }).pipe(
+        Effect.catchAll((err) =>
+          Effect.logWarning("Failed to evaluate watch ingest alerts", { error: String(err) })
+        )
+      )
+    }
 
     const updatedSymbols = Array.from(
       new Set(snapshots.map((s) => s.symbol).filter((s): s is string => Boolean(s)))

@@ -320,6 +320,10 @@ const SERIES_GUIDES: Readonly<Record<string, SeriesBeginnerGuide>> = {
   }
 }
 
+export function getCuratedSeriesGuide(seriesId: string): SeriesBeginnerGuide | null {
+  return SERIES_GUIDES[seriesId] ?? null
+}
+
 export function getSeriesBeginnerGuide(
   seriesId: string,
   meta?: { readonly name?: string; readonly block?: string; readonly unit?: string; readonly freq?: string } | null

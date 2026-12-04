@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card"
 import { formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-interface DailyPolicyPulseData {
+export interface DailyPolicyPulseData {
   readonly as_of?: string | null
   readonly fedwatch_pulse?: {
     readonly as_of?: string | null
@@ -49,7 +49,7 @@ interface DailyPolicyPulseData {
   } | null
 }
 
-interface DailyLiquidityPulseData {
+export interface DailyLiquidityPulseData {
   readonly as_of?: string | null
   readonly status?: "ABUNDANT" | "WATCH" | "TIGHTENING" | "ACUTE_SCARCITY" | string | null
   readonly stress_points?: number | null

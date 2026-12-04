@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowSquareOut, CaretDown, CaretRight } from "@phosphor-icons/react"
+import { ArrowSquareOut, CaretDown, CaretRight, Star } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatSigned, formatTimestamp } from "@/lib/format"
@@ -8,12 +8,30 @@ import { buildWikiUrl, findNavItem } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
+import { GlossaryEnrichedText, MicroGlossaryTerm } from "@/components/MicroGlossaryTerm"
+import { inferAffectedSymbolsForEvent } from "@/components/SwingChecklistAndCountdown"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 
-const ASSET_FILTERS = ["ALL", "XAUUSD", "XAGUSD", "BTCUSD", "ETHUSD", "EURUSD", "GBPUSD", "USDJPY", "CL1", "ES1", "NQ1"]
+const ASSET_FILTERS = [
+  "ALL",
+  "XAUUSD",
+  "XAGUSD",
+  "HG1",
+  "CL1",
+  "BZ1",
+  "ES1",
+  "NQ1",
+  "YM1",
+  "DXY",
+  "EURUSD",
+  "GBPUSD",
+  "USDJPY",
+  "BTCUSD",
+  "ETHUSD"
+]
 const CALENDAR_FILTERS = ["HIGH", "MED", "US", "ALL"] as const
 
 type CalendarEventRow = {
@@ -44,16 +62,20 @@ function formatCalVal(v: number | string | null | undefined): string {
 }
 
 export function IntelWorkspace() {
-  const { page, locale, timezone } = useTerminal()
+  const { page, locale, timezone, watchlist } = useTerminal()
   const isId = locale === "id"
   const [assetFilter, setAssetFilter] = useState("ALL")
+  const [watchlistNewsOnly, setWatchlistNewsOnly] = useState(false)
+  const [watchlistCalOnly, setWatchlistCalOnly] = useState(false)
   const [calFilter, setCalFilter] = useState<(typeof CALENDAR_FILTERS)[number]>("MED")
   const [expandedNewsId, setExpandedNewsId] = useState<string | null>(null)
   const navItem = findNavItem(page)
+  const watchlistSet = useMemo(() => new Set(watchlist), [watchlist])
 
   const newsQuery = useQuery({
-    queryKey: ["watch", "news", assetFilter],
-    queryFn: () => watchApi.news(assetFilter === "ALL" ? undefined : assetFilter, 80),
+    queryKey: ["watch", "news", watchlistNewsOnly ? "ALL" : assetFilter],
+    queryFn: () =>
+      watchApi.news(watchlistNewsOnly || assetFilter === "ALL" ? undefined : assetFilter, 80),
     enabled: page === "events_news"
   })
 
@@ -90,31 +112,58 @@ export function IntelWorkspace() {
       (calendarData?.events ?? []).filter((ev) => {
         const imp = String(ev.importance ?? ev.impact ?? "").toLowerCase()
         const country = String(ev.country ?? "").toUpperCase()
+        const label = ev.name ?? ev.title ?? ev.indicator_key ?? ""
+        if (watchlistCalOnly && watchlistSet.size > 0) {
+          const affected = inferAffectedSymbolsForEvent(label)
+          if (!affected.some((sym) => watchlistSet.has(sym))) return false
+        }
         if (calFilter === "HIGH") return imp === "high" || imp === "3"
         if (calFilter === "MED")
           return imp === "high" || imp === "medium" || imp === "med" || imp === "2" || imp === "3"
         if (calFilter === "US") return country === "US" || country === "USD"
         return true
       }),
-    [calendarData?.events, calFilter]
+    [calendarData?.events, calFilter, watchlistCalOnly, watchlistSet]
   )
 
   if (page === "events_news") {
-    const articles = newsQuery.data?.articles ?? []
+    const rawArticles = newsQuery.data?.articles ?? []
+    const articles = watchlistNewsOnly
+      ? rawArticles.filter((art) => art.assetsJson.some((sym) => watchlistSet.has(sym.toUpperCase())))
+      : rawArticles
     const fedComms = deep?.fed_communications ?? []
 
     return (
       <div className="space-y-4">
         <Card className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
           <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setWatchlistNewsOnly((prev) => !prev)
+                setAssetFilter("ALL")
+              }}
+              className={cn(
+                "font-mono-num inline-flex h-7 cursor-pointer items-center gap-1 rounded-[4px] border px-2 text-[11px]",
+                watchlistNewsOnly
+                  ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                  : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:text-foreground"
+              )}
+            >
+              <Star size={11} weight={watchlistNewsOnly ? "fill" : "regular"} />
+              <span>{isId ? `Watchlist Saya (${watchlist.length})` : `My Watchlist (${watchlist.length})`}</span>
+            </button>
             {ASSET_FILTERS.map((a) => (
               <button
                 key={a}
                 type="button"
-                onClick={() => setAssetFilter(a)}
+                onClick={() => {
+                  setWatchlistNewsOnly(false)
+                  setAssetFilter(a)
+                }}
                 className={cn(
                   "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2 text-[11px]",
-                  assetFilter === a
+                  !watchlistNewsOnly && assetFilter === a
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                     : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:text-foreground"
                 )}
@@ -238,8 +287,11 @@ export function IntelWorkspace() {
           </Card>
 
           <Card className="space-y-2.5 p-4 text-xs xl:col-span-4">
-            <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-              {isId ? "Nada Komunikasi & Survei The Fed" : "Fed Communications & Survey Tone"}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                {isId ? "Nada Komunikasi & Survei The Fed" : "Fed Communications & Survey Tone"}
+              </div>
+              <MicroGlossaryTerm term="Hawkish" className="text-[11px]" />
             </div>
             {fedComms.length === 0 ? (
               <div className="text-[var(--ink-muted)]">
@@ -272,7 +324,7 @@ export function IntelWorkspace() {
                     </div>
                     {fc.summary && (
                       <p className="mt-1 line-clamp-3 text-[11px] text-[var(--ink-secondary)]">
-                        {fc.summary}
+                        <GlossaryEnrichedText text={fc.summary} />
                       </p>
                     )}
                   </div>
@@ -355,12 +407,29 @@ export function IntelWorkspace() {
 
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-          <span className="text-xs font-semibold text-foreground">
-            {isId
-              ? `Jadwal Rilis & Surprise (${filteredEvents.length} Event)`
-              : `Release Schedule & Surprises (${filteredEvents.length} Events)`}
-          </span>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-foreground">
+              {isId
+                ? `Jadwal Rilis & Surprise (${filteredEvents.length} Event)`
+                : `Release Schedule & Surprises (${filteredEvents.length} Events)`}
+            </span>
+            <MicroGlossaryTerm term="Hawkish" className="text-[11px]" />
+            <MicroGlossaryTerm term="Contango" className="text-[11px]" />
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setWatchlistCalOnly((prev) => !prev)}
+              className={cn(
+                "font-mono-num inline-flex h-7 cursor-pointer items-center gap-1 rounded-[4px] border px-2 text-[10px]",
+                watchlistCalOnly
+                  ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                  : "border-border bg-secondary/50 text-[var(--ink-secondary)]"
+              )}
+            >
+              <Star size={11} weight={watchlistCalOnly ? "fill" : "regular"} />
+              <span>{isId ? "Watchlist Saya" : "My Watchlist"}</span>
+            </button>
             {CALENDAR_FILTERS.map((f) => (
               <button
                 key={f}

@@ -47,6 +47,15 @@ export function GlossaryModal() {
                 <p className="text-foreground">{isId ? entry.plainId : entry.plainEn}</p>
               </div>
 
+              <div className="rounded-[4px] border border-border bg-secondary p-3">
+                <div className="font-mono-num mb-1 text-[10px] font-semibold tracking-wider text-[var(--semantic-profit)] uppercase">
+                  ↗ {isId ? "Implikasi Posisi Trading" : "Trading Implication"}
+                </div>
+                <p className="text-foreground">
+                  {isId ? entry.marketImpactId : entry.marketImpactEn}
+                </p>
+              </div>
+
               <div className="space-y-2 rounded-[4px] border border-[var(--accent-phi)]/35 bg-secondary p-3">
                 <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
                   ∑ {isId ? "Formula & Fondasi Riset (Kenapa Dihitung Demikian)" : "Formula & Research Foundation"}
@@ -70,20 +79,11 @@ export function GlossaryModal() {
                 )}
               </div>
 
-              <div className="rounded-[4px] border border-border bg-secondary p-3">
-                <div className="font-mono-num mb-1 text-[10px] font-semibold tracking-wider text-[var(--semantic-profit)] uppercase">
-                  ↗ {isId ? "Implikasi Posisi Trading" : "Trading Implication"}
-                </div>
-                <p className="text-foreground">
-                  {isId ? entry.marketImpactId : entry.marketImpactEn}
-                </p>
-              </div>
-
               {glossaryKey && (
                 <div className="flex justify-end pt-1">
                   <Button variant="outline" size="xs" asChild className="text-[var(--accent-phi)]">
                     <a
-                      href={buildWikiUrl(`/glossary/${glossaryKey}/`)}
+                      href={buildWikiUrl(`/glossary/${glossaryKey}/`, locale)}
                       target="_blank"
                       rel="noreferrer"
                     >

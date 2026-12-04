@@ -17,7 +17,9 @@ import { challengeRoutes } from "./routes/challenges"
 import { marketRoutes } from "./routes/market"
 import { watchRoutes } from "./routes/watch"
 import { watchInternalRoutes } from "./routes/watchInternal"
+import { quantRoutes } from "./routes/quant"
 import { ogRoutes } from "./routes/og"
+import { ensureWatchTables } from "./services/watchSchemaInit"
 
 const bootConfig = await appRuntime.runPromise(AppConfigService)
 const authLimiter = new SlidingWindowRateLimiter(
@@ -84,6 +86,7 @@ export const app = new Elysia()
   .use(marketRoutes)
   .use(watchRoutes)
   .use(watchInternalRoutes)
+  .use(quantRoutes)
   .use(gamificationRoutes)
   .use(adminRoutes)
   .use(ogRoutes)
@@ -92,6 +95,7 @@ export type App = typeof app
 
 if (import.meta.main) {
   await appRuntime.runPromise(ensureCoreExtensionTables)
+  await appRuntime.runPromise(ensureWatchTables)
   app.listen(bootConfig.apiPort)
   await appRuntime.runPromise(
     Effect.logInfo(`ΦARK Elysia API running on http://localhost:${bootConfig.apiPort}`)

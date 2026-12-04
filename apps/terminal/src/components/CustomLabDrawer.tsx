@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
   ArrowCounterClockwise,
@@ -16,10 +16,8 @@ import {
   isModifiedFromDefault,
   PILLAR_IDS,
   RESET_TO_DEFAULT,
-  sanitizeCalcParams,
   WATCH_PRESET_ORDER,
   WATCH_PRESETS,
-  type CalcParams,
   type PillarId
 } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
@@ -44,35 +42,6 @@ const PILLAR_NAMES: Readonly<Record<PillarId, { readonly id: string; readonly en
 
 const LOOKBACK_STEPS = [5, 10, 20, 40, 60, 120] as const
 const Z_BASELINE_STEPS = [60, 252, 756, 1260, 2520] as const
-const SAVED_PRESETS_STORAGE_KEY = "phark_custom_presets_v1"
-
-interface SavedCustomPreset {
-  readonly id: string
-  readonly name: string
-  readonly savedAt: string
-  readonly params: CalcParams
-}
-
-function loadSavedPresets(): SavedCustomPreset[] {
-  if (typeof window === "undefined") return []
-  try {
-    const raw = window.localStorage.getItem(SAVED_PRESETS_STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed
-      .filter(
-        (item): item is SavedCustomPreset =>
-          Boolean(item && typeof item.id === "string" && typeof item.name === "string" && item.params)
-      )
-      .map((item) => ({
-        ...item,
-        params: sanitizeCalcParams(item.params)
-      }))
-  } catch {
-    return []
-  }
-}
 
 export function CustomLabDrawer() {
   const {
@@ -83,23 +52,17 @@ export function CustomLabDrawer() {
     selectPreset,
     updateCalcParams,
     resetParamsToPit,
-    openAssetDeepDive
+    openAssetDeepDive,
+    savedPresets,
+    saveCustomPreset,
+    deleteCustomPreset
   } = useTerminal()
   const [copied, setCopied] = useState(false)
   const [drawerTab, setDrawerTab] = useState<"params" | "compare">("params")
   const [presetName, setPresetName] = useState("")
-  const [savedPresets, setSavedPresets] = useState<SavedCustomPreset[]>(() => loadSavedPresets())
   const isId = locale === "id"
   const modified = isModifiedFromDefault(calcParams)
   const modCount = countModifiedParams(calcParams)
-
-  useEffect(() => {
-    if (typeof window === "undefined") return
-    try {
-      window.localStorage.setItem(SAVED_PRESETS_STORAGE_KEY, JSON.stringify(savedPresets))
-    } catch {
-    }
-  }, [savedPresets])
 
   const compareEnabled = customLabOpen && drawerTab === "compare"
 
@@ -132,18 +95,12 @@ export function CustomLabDrawer() {
   const handleSavePreset = () => {
     const trimmed = presetName.trim()
     if (!trimmed) return
-    const next: SavedCustomPreset = {
-      id: `${Date.now()}`,
-      name: trimmed,
-      savedAt: new Date().toISOString().slice(0, 10),
-      params: sanitizeCalcParams({ ...calcParams, presetId: "custom" })
-    }
-    setSavedPresets((prev) => [next, ...prev.slice(0, 11)])
+    saveCustomPreset(trimmed, calcParams)
     setPresetName("")
   }
 
   const handleDeletePreset = (id: string) => {
-    setSavedPresets((prev) => prev.filter((p) => p.id !== id))
+    deleteCustomPreset(id)
   }
 
   const handleCopyUrl = () => {
@@ -632,7 +589,7 @@ export function CustomLabDrawer() {
           <div className="space-y-2.5 rounded-[6px] border border-border bg-secondary/35 p-3">
             <div className="font-mono-num flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
               <BookmarkSimple size={12} />
-              <span>{isId ? "Simpan Preset Kustom (Local)" : "Save Named Custom Preset"}</span>
+              <span>{isId ? "Simpan Preset Kustom (Tersinkron)" : "Save Named Custom Preset (Synced)"}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <Input

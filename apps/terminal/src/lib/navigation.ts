@@ -19,6 +19,10 @@ export type PageId =
   | "events_calendar"
   | "events_news"
   | "asset_deepdive"
+  | "quant_analogues"
+  | "quant_matrix"
+  | "quant_events_audit"
+  | "quant_formula_api"
 
 export type WorkspaceId = "IMPACT" | "MACRO" | "FLOW" | "INTEL" | "RESEARCH" | "AUDIT"
 
@@ -30,6 +34,7 @@ export type NavGroupId =
   | "flows_group"
   | "events_group"
   | "assets_group"
+  | "quant_group"
 
 export interface NavLeafItem {
   readonly id: PageId
@@ -87,10 +92,10 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "overview_group",
         labelId: "Katalog Data",
         labelEn: "Data Catalog",
-        subtitleId: "Eksplorasi seluruh 257+ seri makro & aset dengan grafik penuh",
-        subtitleEn: "Explore all 257+ macro & asset series with interactive charts",
+        subtitleId: "Eksplorasi seluruh 268+ seri makro & aset dengan grafik penuh",
+        subtitleEn: "Explore all 268+ macro & asset series with interactive charts",
         wikiSlug: "/governance/data-catalog/",
-        badge: "257+"
+        badge: "268+"
       }
     ]
   },
@@ -286,6 +291,50 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         subtitleId: "Harga EOD + overlay makro, Shapley R², 1–5D bias & preset kustom",
         subtitleEn: "EOD price + macro overlays, Shapley R², 1–5D bias & presets",
         wikiSlug: "/models/impact-matrix/"
+      }
+    ]
+  },
+  {
+    id: "quant_group",
+    labelId: "Meja Riset Institusi",
+    labelEn: "Institutional Quant Workbench",
+    items: [
+      {
+        id: "quant_analogues",
+        groupId: "quant_group",
+        labelId: "Analog Rezim & Histori",
+        labelEn: "Regime Analogues & History",
+        subtitleId: "Histori sinyal 6-pilar, tren Shapley R² & pencari analog 1973–2026",
+        subtitleEn: "Historical signal overlays, rolling Shapley R² & 1973–2026 analogue finder",
+        wikiSlug: "/models/master-compass/"
+      },
+      {
+        id: "quant_matrix",
+        groupId: "quant_group",
+        labelId: "Matriks Lintas Aset & Portofolio",
+        labelEn: "Cross-Asset Matrix & Portfolio Lab",
+        subtitleId: "Peta korelasi 14×14, beta makro, risiko sistemik, spillover & stress test",
+        subtitleEn: "14×14 correlation matrix, macro betas, systemic gauges, spillover & stress lab",
+        wikiSlug: "/models/impact-matrix/"
+      },
+      {
+        id: "quant_events_audit",
+        groupId: "quant_group",
+        labelId: "Studi Event & Audit Sinyal",
+        labelEn: "Event Studies & Live Signal Audit",
+        subtitleId: "Reaksi CPI/NFP/PCE/FOMC/Lelang, dekomposisi JK & audit IC/Sharpe hidup",
+        subtitleEn: "Macro surprise event studies, FOMC JK shocks & live walk-forward audit",
+        wikiSlug: "/start-here/explained/09-block-i-calendar-surprise/"
+      },
+      {
+        id: "quant_formula_api",
+        groupId: "quant_group",
+        labelId: "Formula, Revisi & Quant API",
+        labelEn: "Formula Builder, Revisions & Quant API",
+        subtitleId: "Pembuat spread makro kustom, revisi data ALFRED & akses Quant API / Parquet",
+        subtitleEn: "Custom spread formula builder, ALFRED revisions & Quant API / Parquet export",
+        wikiSlug: "/governance/data-catalog/",
+        badge: "PRO"
       }
     ]
   }

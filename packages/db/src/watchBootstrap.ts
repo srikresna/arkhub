@@ -52,6 +52,7 @@ export const ensureWatchTables = Effect.gen(function* () {
               value double precision NOT NULL,
               source text NOT NULL,
               fetched_at text,
+              release_ts text,
               updated_at timestamptz NOT NULL DEFAULT now(),
               PRIMARY KEY (series_id, ts, vintage_ts)
             )
@@ -127,9 +128,72 @@ export const ensureWatchTables = Effect.gen(function* () {
             )
           `),
         "bootstrapWatchUserPreferences"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE TABLE IF NOT EXISTS watch_alert_rules (
+              id text PRIMARY KEY,
+              user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+              name text NOT NULL,
+              rule_type text NOT NULL,
+              symbol text,
+              direction text NOT NULL DEFAULT 'above',
+              threshold double precision,
+              channel text NOT NULL DEFAULT 'in_app',
+              enabled boolean NOT NULL DEFAULT true,
+              created_at timestamptz NOT NULL DEFAULT now(),
+              updated_at timestamptz NOT NULL DEFAULT now()
+            )
+          `),
+        "bootstrapWatchAlertRules"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE TABLE IF NOT EXISTS watch_alert_history (
+              id text PRIMARY KEY,
+              user_id text REFERENCES users(id) ON DELETE CASCADE,
+              event_type text NOT NULL,
+              severity text NOT NULL DEFAULT 'info',
+              symbol text,
+              title text NOT NULL,
+              detail text NOT NULL,
+              delivered_channels jsonb NOT NULL DEFAULT '["in_app"]'::jsonb,
+              read_at timestamptz,
+              created_at timestamptz NOT NULL DEFAULT now()
+            )
+          `),
+        "bootstrapWatchAlertHistory"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE TABLE IF NOT EXISTS watch_api_tokens (
+              id text PRIMARY KEY,
+              user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+              name text NOT NULL,
+              token_hash text NOT NULL UNIQUE,
+              prefix text NOT NULL,
+              scopes jsonb NOT NULL DEFAULT '["quant:read"]'::jsonb,
+              last_used_at timestamptz,
+              revoked_at timestamptz,
+              created_at timestamptz NOT NULL DEFAULT now()
+            )
+          `),
+        "bootstrapWatchApiTokens"
       )
     ],
     { concurrency: "unbounded" }
+  )
+
+  yield* dbService.query(
+    (db) =>
+      db.execute(sql`
+        ALTER TABLE watch_series_history
+        ADD COLUMN IF NOT EXISTS release_ts text
+      `),
+    "bootstrapWatchSeriesHistoryReleaseTs"
   )
 
   yield* Effect.all(
@@ -173,6 +237,38 @@ export const ensureWatchTables = Effect.gen(function* () {
             ON watch_news_intel (published_at)
           `),
         "bootstrapWatchNewsIntelIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS watch_alert_rules_user_idx
+            ON watch_alert_rules (user_id, enabled)
+          `),
+        "bootstrapWatchAlertRulesIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS watch_alert_history_user_created_idx
+            ON watch_alert_history (user_id, created_at)
+          `),
+        "bootstrapWatchAlertHistoryUserIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS watch_alert_history_type_created_idx
+            ON watch_alert_history (event_type, created_at)
+          `),
+        "bootstrapWatchAlertHistoryTypeIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS watch_api_tokens_user_idx
+            ON watch_api_tokens (user_id, created_at)
+          `),
+        "bootstrapWatchApiTokensIdx"
       )
     ],
     { concurrency: "unbounded" }

@@ -7,6 +7,7 @@ import {
 } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { cn } from "@/lib/utils"
+import { GlossaryEnrichedText } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 
 interface LiveVerdictBannerProps {
@@ -103,7 +104,7 @@ export function LiveVerdictBanner({
               </div>
             )}
             <p className="max-w-[75ch] leading-relaxed font-medium text-foreground">
-              {verdict.headline}
+              <GlossaryEnrichedText text={verdict.headline} />
             </p>
             {watchNextText && (
               <p className="flex max-w-[75ch] items-start gap-1.5 text-[11px] leading-snug text-[var(--ink-secondary)]">
@@ -112,7 +113,7 @@ export function LiveVerdictBanner({
                   <strong className="font-semibold text-foreground">
                     {isId ? "Pantau Berikutnya:" : "Watch Next:"}
                   </strong>{" "}
-                  {watchNextText}
+                  <GlossaryEnrichedText text={watchNextText} />
                 </span>
               </p>
             )}

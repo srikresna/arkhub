@@ -102,8 +102,48 @@ interface CvolHistoryPoint {
 interface FuturesFlowSectionProps {
   readonly summary: Record<string, unknown> | null
   readonly rawRows: readonly WatchDomainRawRow[]
+  readonly activeSymbol?: string
   readonly asOfUtc: string | null | undefined
   readonly isId: boolean
+}
+
+const SYMBOL_TO_TERM_ROOT: Readonly<Record<string, string>> = {
+  XAUUSD: "GC",
+  XAGUSD: "SI",
+  HG1: "HG",
+  CL1: "CL",
+  BZ1: "CL",
+  ES1: "ES",
+  NQ1: "NQ",
+  YM1: "YM",
+  EURUSD: "6E",
+  GBPUSD: "6B",
+  USDJPY: "6J",
+  BTCUSD: "BTC",
+  ETHUSD: "ETH"
+}
+
+const SYMBOL_TO_OPT_CODE: Readonly<Record<string, string>> = {
+  XAUUSD: "437",
+  XAGUSD: "458",
+  HG1: "438",
+  ES1: "133",
+  NQ1: "146",
+  YM1: "318",
+  EURUSD: "58",
+  GBPUSD: "42",
+  BTCUSD: "8478"
+}
+
+const SYMBOL_TO_CVOL_SYM: Readonly<Record<string, string>> = {
+  XAUUSD: "GCVL",
+  XAGUSD: "SIVL",
+  HG1: "HGVL",
+  ES1: "ESVL",
+  NQ1: "NQVL",
+  EURUSD: "EUVL",
+  GBPUSD: "BPVL",
+  USDJPY: "JYVL"
 }
 
 const CME_PRODUCT_LABELS: Readonly<Record<string, string>> = {
@@ -152,7 +192,7 @@ function expirySortKey(month: string): number {
   return y * 100 + m
 }
 
-export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesFlowSectionProps) {
+export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, isId }: FuturesFlowSectionProps) {
   const parsed = summary as {
     readonly roots?: Record<string, Omit<FuturesRootInfo, "root">>
     readonly term_structure?: Record<string, readonly TermPoint[]>
@@ -177,8 +217,17 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
     return Array.from(fromRaw).slice(0, 12)
   }, [parsed?.term_structure, rawRows])
 
+  const symKey = (activeSymbol ?? "").toUpperCase()
+  const mappedTermRoot = SYMBOL_TO_TERM_ROOT[symKey] ?? ""
+  const mappedOptCode = SYMBOL_TO_OPT_CODE[symKey] ?? ""
+  const mappedCvolSym = SYMBOL_TO_CVOL_SYM[symKey] ?? "GCVL"
+
   const [selectedTermKey, setSelectedTermKey] = useState<string>("")
-  const activeTermKey = selectedTermKey || termKeys[0] || ""
+  const activeTermKey =
+    selectedTermKey ||
+    (mappedTermRoot && termKeys.includes(mappedTermRoot) ? mappedTermRoot : "") ||
+    termKeys[0] ||
+    ""
 
   const termPoints = useMemo<TermPoint[]>(() => {
     const fromSummary = parsed?.term_structure?.[activeTermKey]
@@ -210,7 +259,10 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
   const cvolHistoryMap = parsed?.cvol_history ?? {}
   const [selectedOpt, setSelectedOpt] = useState<string>("")
   const activeOpt =
-    optionsList.find((o) => o.product_code === selectedOpt) ?? optionsList[0] ?? null
+    optionsList.find((o) => o.product_code === selectedOpt) ??
+    optionsList.find((o) => o.product_code === mappedOptCode) ??
+    optionsList[0] ??
+    null
   const activeOptHistory = useMemo(
     () => (activeOpt ? [...(optionsHistoryMap[activeOpt.product_code] ?? [])] : []),
     [activeOpt, optionsHistoryMap]
@@ -220,9 +272,13 @@ export function FuturesFlowSection({ summary, rawRows, asOfUtc, isId }: FuturesF
     if (cvolList.length > 0) return cvolList.map((c) => c.symbol)
     return Object.keys(cvolHistoryMap)
   }, [cvolList, cvolHistoryMap])
-  const [selectedCvolSym, setSelectedCvolSym] = useState<string>("GCVL")
+  const [selectedCvolSym, setSelectedCvolSym] = useState<string>(mappedCvolSym)
   const activeCvolSym =
-    cvolSymbols.includes(selectedCvolSym) ? selectedCvolSym : (cvolSymbols[0] ?? "")
+    cvolSymbols.includes(selectedCvolSym)
+      ? selectedCvolSym
+      : cvolSymbols.includes(mappedCvolSym)
+        ? mappedCvolSym
+        : (cvolSymbols[0] ?? "")
   const activeCvolHistory = useMemo(() => {
     const fromSum = cvolHistoryMap[activeCvolSym]
     if (fromSum && fromSum.length > 0) return [...fromSum]

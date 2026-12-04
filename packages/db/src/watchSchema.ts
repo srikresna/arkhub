@@ -1,6 +1,7 @@
 import {
   pgTable,
   text,
+  boolean,
   timestamp,
   integer,
   doublePrecision,
@@ -9,6 +10,10 @@ import {
   index
 } from "drizzle-orm/pg-core"
 import type {
+  WatchAlertChannel,
+  WatchAlertDirection,
+  WatchAlertRuleType,
+  WatchAlertSeverity,
   WatchDomainName,
   WatchSyncStatus,
   WatchTimezone,
@@ -58,6 +63,7 @@ export const watchSeriesHistory = pgTable(
     value: doublePrecision("value").notNull(),
     source: text("source").notNull(),
     fetchedAt: text("fetched_at"),
+    releaseTs: text("release_ts"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
   },
   (table) => [
@@ -126,3 +132,61 @@ export const watchUserPreferences = pgTable("watch_user_preferences", {
   layoutJson: jsonb("layout_json").$type<Record<string, unknown>>().notNull().default({}),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
 })
+
+export const watchAlertRules = pgTable(
+  "watch_alert_rules",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    ruleType: text("rule_type").$type<WatchAlertRuleType>().notNull(),
+    symbol: text("symbol"),
+    direction: text("direction").$type<WatchAlertDirection>().notNull().default("above"),
+    threshold: doublePrecision("threshold"),
+    channel: text("channel").$type<WatchAlertChannel>().notNull().default("in_app"),
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [index("watch_alert_rules_user_idx").on(table.userId, table.enabled)]
+)
+
+export const watchAlertHistory = pgTable(
+  "watch_alert_history",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+    eventType: text("event_type").notNull(),
+    severity: text("severity").$type<WatchAlertSeverity>().notNull().default("info"),
+    symbol: text("symbol"),
+    title: text("title").notNull(),
+    detail: text("detail").notNull(),
+    deliveredChannels: jsonb("delivered_channels").$type<string[]>().notNull().default(["in_app"]),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    index("watch_alert_history_user_created_idx").on(table.userId, table.createdAt),
+    index("watch_alert_history_type_created_idx").on(table.eventType, table.createdAt)
+  ]
+)
+
+export const watchApiTokens = pgTable(
+  "watch_api_tokens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    prefix: text("prefix").notNull(),
+    scopes: jsonb("scopes").$type<string[]>().notNull().default(["quant:read"]),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [index("watch_api_tokens_user_idx").on(table.userId, table.createdAt)]
+)

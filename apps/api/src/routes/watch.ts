@@ -12,6 +12,13 @@ import { appRuntime, runEffect } from "../runtime"
 import { subscribeWatchEvents } from "../services/watchBus"
 import { computeWatchModel } from "../services/watchCompute"
 import {
+  createWatchAlertRule,
+  deleteWatchAlertRule,
+  getWatchAlertHistory,
+  listWatchAlertRules,
+  markWatchAlertsRead
+} from "../services/watchAlerts"
+import {
   getWatchAudit,
   getWatchBootstrap,
   getWatchCatalog,
@@ -326,6 +333,93 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
         layout: t.Optional(t.Record(t.String(), t.Unknown()))
       })
     }
+  )
+  .get(
+    "/alerts/history",
+    ({ request, query, set }) =>
+      runEffect(
+        Effect.gen(function* () {
+          const ctx = yield* resolveAuthContext(request.headers)
+          const limit = query.limit ? Number(query.limit) : 50
+          return yield* getWatchAlertHistory(ctx.user.id, {
+            limit: Number.isFinite(limit) ? limit : 50,
+            type: query.type ?? null
+          })
+        }),
+        set
+      ),
+    {
+      query: t.Object({
+        limit: t.Optional(t.String()),
+        type: t.Optional(t.String())
+      })
+    }
+  )
+  .post(
+    "/alerts/read",
+    ({ request, body, set }) =>
+      runEffect(
+        Effect.gen(function* () {
+          const ctx = yield* resolveAuthContext(request.headers)
+          return yield* markWatchAlertsRead(ctx.user.id, {
+            ids: body.ids,
+            all: body.all
+          })
+        }),
+        set
+      ),
+    {
+      body: t.Object({
+        ids: t.Optional(t.Array(t.String())),
+        all: t.Optional(t.Boolean())
+      })
+    }
+  )
+  .get("/alerts/rules", ({ request, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        const ctx = yield* resolveAuthContext(request.headers)
+        return yield* listWatchAlertRules(ctx.user.id)
+      }),
+      set
+    )
+  )
+  .post(
+    "/alerts/rules",
+    ({ request, body, set }) =>
+      runEffect(
+        Effect.gen(function* () {
+          const ctx = yield* resolveAuthContext(request.headers)
+          return yield* createWatchAlertRule(ctx.user.id, {
+            name: body.name,
+            ruleType: body.ruleType,
+            symbol: body.symbol ?? null,
+            direction: body.direction ?? null,
+            threshold: body.threshold ?? null,
+            channel: body.channel ?? null
+          })
+        }),
+        set
+      ),
+    {
+      body: t.Object({
+        name: t.String(),
+        ruleType: t.String(),
+        symbol: t.Optional(t.Union([t.String(), t.Null()])),
+        direction: t.Optional(t.Union([t.String(), t.Null()])),
+        threshold: t.Optional(t.Union([t.Number(), t.Null()])),
+        channel: t.Optional(t.Union([t.String(), t.Null()]))
+      })
+    }
+  )
+  .delete("/alerts/rules/:id", ({ request, params, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        const ctx = yield* resolveAuthContext(request.headers)
+        return yield* deleteWatchAlertRule(ctx.user.id, params.id)
+      }),
+      set
+    )
   )
   .get("/stream", async ({ request, set }) => {
     const authExit = await appRuntime.runPromiseExit(resolveAuthContext(request.headers))

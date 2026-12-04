@@ -43,6 +43,7 @@ import {
 } from "@/components/RichMetricChart"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
+import { RegimeTimelineRibbon } from "@/components/RegimeTimelineRibbon"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -57,46 +58,71 @@ import {
   MacroCreditGeoChapter,
   MacroLiquidityFiscalChapter
 } from "./macro/MacroLiquidityRiskChapters"
+import {
+  MacroDailyPulsePanel,
+  type DailyLiquidityPulseData,
+  type DailyPolicyPulseData
+} from "./macro/MacroDailyPulsePanel"
 
 const DALIO_QUADRANTS: readonly {
   readonly id: "stagflation" | "reflation" | "deflation" | "goldilocks"
   readonly matchKeys: readonly string[]
-  readonly title: string
-  readonly axes: string
-  readonly tailwinds: string
-  readonly headwinds: string
+  readonly titleId: string
+  readonly titleEn: string
+  readonly axesId: string
+  readonly axesEn: string
+  readonly tailwindsId: string
+  readonly tailwindsEn: string
+  readonly headwindsId: string
+  readonly headwindsEn: string
 }[] = [
   {
     id: "stagflation",
     matchKeys: ["stagflation"],
-    title: "Stagflation",
-    axes: "Growth ↓ · Inflation ↑",
-    tailwinds: "XAUUSD, CL1/BZ1, Cash/T-Bills",
-    headwinds: "NQ1/ES1, Long Bonds, Crypto"
+    titleId: "Stagflasi",
+    titleEn: "Stagflation",
+    axesId: "Pertumbuhan ↓ · Inflasi ↑",
+    axesEn: "Growth ↓ · Inflation ↑",
+    tailwindsId: "XAUUSD, CL1/BZ1, Kas/T-Bills",
+    tailwindsEn: "XAUUSD, CL1/BZ1, Cash/T-Bills",
+    headwindsId: "NQ1/ES1, Obligasi Panjang, Kripto",
+    headwindsEn: "NQ1/ES1, Long Bonds, Crypto"
   },
   {
     id: "reflation",
     matchKeys: ["reflation"],
-    title: "Reflation",
-    axes: "Growth ↑ · Inflation ↑",
-    tailwinds: "CL1/BZ1, HG1, XAUUSD, YM1",
-    headwinds: "Nominal Long Bonds"
+    titleId: "Reflasi",
+    titleEn: "Reflation",
+    axesId: "Pertumbuhan ↑ · Inflasi ↑",
+    axesEn: "Growth ↑ · Inflation ↑",
+    tailwindsId: "CL1/BZ1, HG1, XAUUSD, YM1",
+    tailwindsEn: "CL1/BZ1, HG1, XAUUSD, YM1",
+    headwindsId: "Obligasi Nominal Durasi Panjang",
+    headwindsEn: "Nominal Long Bonds"
   },
   {
     id: "deflation",
     matchKeys: ["deflation"],
-    title: "Deflation",
-    axes: "Growth ↓ · Inflation ↓",
-    tailwinds: "US Treasuries, DXY, XAUUSD (falling real yield)",
-    headwinds: "Energy, Copper, Cyclicals"
+    titleId: "Deflasi",
+    titleEn: "Deflation",
+    axesId: "Pertumbuhan ↓ · Inflasi ↓",
+    axesEn: "Growth ↓ · Inflation ↓",
+    tailwindsId: "US Treasury, DXY, XAUUSD (real yield turun)",
+    tailwindsEn: "US Treasuries, DXY, XAUUSD (falling real yield)",
+    headwindsId: "Energi, Tembaga, Saham Siklikal",
+    headwindsEn: "Energy, Copper, Cyclicals"
   },
   {
     id: "goldilocks",
     matchKeys: ["goldilocks", "disinflationary"],
-    title: "Goldilocks",
-    axes: "Growth ↑ · Inflation ↓",
-    tailwinds: "NQ1/ES1, BTCUSD/ETHUSD, Credit",
-    headwinds: "Safe-Haven USD, VIX"
+    titleId: "Goldilocks (Disinflasi)",
+    titleEn: "Goldilocks",
+    axesId: "Pertumbuhan ↑ · Inflasi ↓",
+    axesEn: "Growth ↑ · Inflation ↓",
+    tailwindsId: "NQ1/ES1, BTCUSD/ETHUSD, Kredit",
+    tailwindsEn: "NQ1/ES1, BTCUSD/ETHUSD, Credit",
+    headwindsId: "Safe-Haven USD, VIX",
+    headwindsEn: "Safe-Haven USD, VIX"
   }
 ]
 
@@ -343,6 +369,12 @@ export function MacroWorkspace() {
   const bundles = macroQuery.data?.seriesBundles
   const deepBundles = macroQuery.data?.deepBundles ?? null
   const asOfUtc = macroQuery.data?.asOfUtc
+  const dailyPulseTyped = (deepBundles ?? null) as {
+    readonly daily_policy_pulse?: DailyPolicyPulseData | null
+    readonly daily_liquidity_pulse?: DailyLiquidityPulseData | null
+  } | null
+  const dailyPolicyPulse = dailyPulseTyped?.daily_policy_pulse ?? null
+  const dailyLiquidityPulse = dailyPulseTyped?.daily_liquidity_pulse ?? null
 
   const {
     data: computeData,
@@ -718,27 +750,6 @@ export function MacroWorkspace() {
       ) {
         return Number((regime.regime.value - regime.regime.prior_value).toFixed(2))
       }
-      if (liveMacro && typeof activeScore === "number") {
-        return Number((activeScore - liveMacro.ghostBaseline.regimeScore).toFixed(2))
-      }
-      if (bundles && activeScore !== null) {
-        const dfii10 = bundles["FRED:DFII10"]?.points ?? []
-        const hyOas = bundles["FRED:BAMLH0A0HYM2"]?.points ?? []
-        const dxy = bundles["FRED:DTWEXBGS"]?.points ?? []
-        let momentum = 0
-        let count = 0
-        for (const pts of [dfii10, hyOas, dxy]) {
-          if (pts.length >= 21) {
-            const last = pts[pts.length - 1][1]
-            const prev = pts[pts.length - 21][1]
-            if (Math.abs(prev) > 1e-6) {
-              momentum += -(last - prev) / Math.max(0.25, Math.abs(prev))
-              count += 1
-            }
-          }
-        }
-        if (count > 0) return Number((momentum / count).toFixed(2))
-      }
       return null
     })()
 
@@ -769,6 +780,7 @@ export function MacroWorkspace() {
     return (
       <div className="space-y-4">
         <PresetControlBar
+          collapseInBeginner
           isComputing={isComputing}
           isError={isComputeError}
           onRetry={() => void refetchCompute()}
@@ -850,13 +862,27 @@ export function MacroWorkspace() {
           <Card className="space-y-3 p-4 lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
               <div className="font-mono-num text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
-                Dalio 4-Quadrant Growth × Inflation
+                {isId
+                  ? "Kuadran Dalio 4-Musim · Pertumbuhan × Inflasi"
+                  : "Dalio 4-Quadrant Growth × Inflation"}
               </div>
               <Badge variant="phi">{activeQuad}</Badge>
             </div>
 
             {trail.length > 0 && (
-              <div className="h-44 w-full">
+              <div className="relative h-48 w-full">
+                <span className="font-mono-num pointer-events-none absolute top-2 left-11 z-10 rounded-[3px] bg-card/80 px-1.5 py-0.5 text-[9px] font-semibold text-[var(--semantic-loss)] uppercase">
+                  {isId ? "Stagflasi" : "Stagflation"}
+                </span>
+                <span className="font-mono-num pointer-events-none absolute top-2 right-4 z-10 rounded-[3px] bg-card/80 px-1.5 py-0.5 text-[9px] font-semibold text-[var(--semantic-warn)] uppercase">
+                  {isId ? "Reflasi" : "Reflation"}
+                </span>
+                <span className="font-mono-num pointer-events-none absolute bottom-7 left-11 z-10 rounded-[3px] bg-card/80 px-1.5 py-0.5 text-[9px] font-semibold text-[var(--ink-secondary)] uppercase">
+                  {isId ? "Deflasi" : "Deflation"}
+                </span>
+                <span className="font-mono-num pointer-events-none absolute right-4 bottom-7 z-10 rounded-[3px] bg-card/80 px-1.5 py-0.5 text-[9px] font-semibold text-[var(--semantic-profit)] uppercase">
+                  Goldilocks
+                </span>
                 <ResponsiveContainer width="100%" height="100%">
                   <ScatterChart margin={{ top: 6, right: 12, bottom: 6, left: 0 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
@@ -885,11 +911,17 @@ export function MacroWorkspace() {
                     )}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <strong className="text-foreground">{q.title}</strong>
-                      <span className="font-mono-num text-[9px] text-[var(--ink-muted)]">{q.axes}</span>
+                      <strong className="text-foreground">{isId ? q.titleId : q.titleEn}</strong>
+                      <span className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+                        {isId ? q.axesId : q.axesEn}
+                      </span>
                     </div>
-                    <div className="mt-1 text-[10px] text-[var(--semantic-profit)]">▲ {q.tailwinds}</div>
-                    <div className="text-[10px] text-[var(--semantic-loss)]">▼ {q.headwinds}</div>
+                    <div className="mt-1 text-[10px] text-[var(--semantic-profit)]">
+                      ▲ {isId ? q.tailwindsId : q.tailwindsEn}
+                    </div>
+                    <div className="text-[10px] text-[var(--semantic-loss)]">
+                      ▼ {isId ? q.headwindsId : q.headwindsEn}
+                    </div>
                   </div>
                 )
               })}
@@ -920,6 +952,18 @@ export function MacroWorkspace() {
                 }
               : null
           }}
+        />
+
+        <RegimeTimelineRibbon
+          activeQuadrant={String(activeQuad)}
+          activeRegimeScore={activeScore}
+        />
+
+        <MacroDailyPulsePanel
+          policy={dailyPolicyPulse}
+          liquidity={dailyLiquidityPulse}
+          isId={isId}
+          openGlossary={openGlossary}
         />
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
@@ -1004,6 +1048,7 @@ export function MacroWorkspace() {
     <div className="space-y-4">
       {heroSpec && (
         <RichMetricChart
+          key={heroSpec.primaryId}
           title={isId ? heroSpec.titleId : heroSpec.titleEn}
           subtitle={isId ? navItem.subtitleId : navItem.subtitleEn}
           seriesId={heroSpec.primaryId}
@@ -1022,6 +1067,15 @@ export function MacroWorkspace() {
         <LiveVerdictBanner
           input={heroVerdictInput}
           label={isId ? `Kesimpulan Live · ${navItem.labelId}` : `Live Verdict · ${navItem.labelEn}`}
+        />
+      )}
+
+      {page === "liq_plumbing" && (
+        <MacroDailyPulsePanel
+          policy={dailyPolicyPulse}
+          liquidity={dailyLiquidityPulse}
+          isId={isId}
+          openGlossary={openGlossary}
         />
       )}
 
@@ -1110,8 +1164,8 @@ export function MacroWorkspace() {
           </div>
           <span className="text-[11px] text-[var(--ink-muted)]">
             {isId
-              ? "Klik seri mana pun untuk membuka di Katalog Data (257+ seri)."
-              : "Click any series to open in the Data Catalog (257+ series)."}
+              ? "Klik seri mana pun untuk membuka di Katalog Data (268+ seri)."
+              : "Click any series to open in the Data Catalog (268+ series)."}
           </span>
         </div>
       </CollapsibleDeepDive>

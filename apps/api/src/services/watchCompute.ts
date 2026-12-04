@@ -78,15 +78,15 @@ export const COMPUTE_BASE_SERIES_IDS: readonly string[] = [
 
 const COMPUTE_BASE_SET = new Set<string>(COMPUTE_BASE_SERIES_IDS)
 
-const SHAPLEY_RETURN_MODES: Readonly<Record<string, "pct" | "diff">> = {
+export const SHAPLEY_RETURN_MODES: Readonly<Record<string, "pct" | "diff">> = {
   dxy_daily: "pct",
   real_yield_10y: "diff",
   yield_2y: "diff",
   breakeven_10y: "diff",
   hy_oas: "diff",
   oil_cl1: "pct",
-  vix_vol: "pct",
-  gvz_vol: "pct"
+  vix_vol: "diff",
+  gvz_vol: "diff"
 }
 
 export interface WatchComputeInput {
@@ -190,8 +190,7 @@ export function buildShapleyFactorSeries(
     ["breakeven_10y", seriesMap["FRED:T10YIE"]],
     ["hy_oas", seriesMap["FRED:BAMLH0A0HYM2"]],
     ["oil_cl1", seriesMap["PRICE:CL1"]],
-    ["vix_vol", seriesMap["FRED:VIXCLS"]],
-    ["gvz_vol", seriesMap["FRED:GVZCLS"]]
+    ["vix_vol", seriesMap["FRED:VIXCLS"]]
   ]
   for (const [fid, pts] of entries) {
     if (pts && pts.length >= 30) {

@@ -1,13 +1,18 @@
 ---
-title: "ΦARK RESEARCH"
+title: "Dokumentasi Kuantitatif Glass-Box"
 description: "Dokumentasi kuantitatif Glass-Box EOD-first, formula model aktif, bukti backtest point-in-time (1973–2026), dan glosarium institusional lengkap untuk ΦARK WATCH."
 template: splash
 hero:
+  title: "ΦARK RESEARCH"
   tagline: "Dokumentasi kuantitatif Glass-Box EOD-first, formula model aktif, bukti backtest point-in-time (1973–2026), dan glosarium institusional lengkap untuk ΦARK WATCH."
   actions:
     - text: "Baca Filosofi Glass-Box"
       link: "/id/start-here/glass-box/"
       icon: right-arrow
+    - text: "Belajar Makro Dari Nol"
+      link: "/id/start-here/explained/00-overview/"
+      variant: secondary
+      icon: open-book
     - text: "Buka Terminal ΦARK WATCH"
       link: "https://watch.srikresna.tech"
       variant: minimal
@@ -17,9 +22,10 @@ hero:
 import { CardGrid, LinkCard } from "@astrojs/starlight/components"
 
 <CardGrid>
-  <LinkCard title="1. Mulai Dari Sini (Umum)" description="Filosofi Glass-Box, pemisahan Lapis 1 & Lapis 2, batas probabilistik sistem, dan panduan belajar makro dari nol (Blok A–I)." href="/id/start-here/glass-box/" />
-  <LinkCard title="2. Model & Formula Aktif" description="Kompas Utama v2 (Pilar A–F), Kuadran Dalio v2, Matriks 14 Aset IMPACT beserta kalibrasi I-075/RQ-01a/RQ-04, Lapis 1B Daily Pulse, dan Lapis 2B Exact Shapley R²." href="/id/models/master-compass/" />
-  <LinkCard title="3. Bukti Empiris & Backtest PIT" description="Rentang 1973-01-01 s.d. 2026-12-01 (13,535 hari bursa), 52,835 observasi first-print ALFRED, Newey-West HAC, block bootstrap, BH-FDR, dan studi RQ-01a hingga RQ-05." href="/id/backtest/results/" />
-  <LinkCard title="4. Glosarium Lengkap (62 Istilah)" description="Referensi bilingual lengkap dengan tautan langsung per istilah untuk seluruh metrik makro, pilar, aliran institusional, dan audit data." href="/id/glossary/" />
-  <LinkCard title="5. Tata Kelola & Katalog Data" description="Keputusan model aktif, arsip superseded, hierarki sumber resmi Tier 0–2, jadwal jeda publikasi, jebakan data, dan antrean riset terbuka." href="/id/governance/decisions/" />
+  <LinkCard title="1. Mulai Dari Sini (Glass-Box)" description="Filosofi Glass-Box, pemisahan ketat Lapis 1, 1B, 2, dan 2B, serta batas probabilistik sistem." href="/id/start-here/glass-box/" />
+  <LinkCard title="2. Belajar Makro Dari Nol" description="Kurikulum dasar makro dari nol untuk Blok A–I: suku bunga kebijakan, yield riil, inflasi, pertumbuhan, likuiditas, stres kredit, aliran dana, dan transmisi lintas aset." href="/id/start-here/explained/00-overview/" />
+  <LinkCard title="3. Model & Formula Aktif" description="Kompas Utama v2 (Pilar A–F), Kuadran Dalio v2, Matriks 14 Aset IMPACT beserta kalibrasi I-075/RQ-01a/RQ-04, Lapis 1B Daily Pulse, dan Lapis 2B Exact Shapley R²." href="/id/models/master-compass/" />
+  <LinkCard title="4. Bukti Empiris & Backtest PIT" description="Rentang 1973-01-01 s.d. 2026-12-01 (13.535 hari bursa), 52.835 observasi first-print ALFRED, Newey-West HAC, block bootstrap, BH-FDR, dan studi RQ-01a hingga RQ-05." href="/id/backtest/results/" />
+  <LinkCard title="5. Glosarium Lengkap (62 Istilah)" description="Referensi bilingual lengkap dengan tautan langsung per istilah untuk seluruh metrik makro, pilar, aliran institusional, dan audit data." href="/id/glossary/" />
+  <LinkCard title="6. Tata Kelola & Katalog Data" description="Keputusan model aktif, arsip superseded, hierarki sumber resmi Tier 0–2, jadwal jeda publikasi, jebakan data, dan antrean riset terbuka." href="/id/governance/decisions/" />
 </CardGrid>

@@ -21,10 +21,12 @@ Memantau repricing kebijakan moneter harian tanpa mengubah bobot Kompas Utama v2
 
 | Rezim Harian | ΔDGS2 | ΔES1 | Makna Ekonomi |
 |---|---|---|---|
-| `MONETARY_HAWKISH` | `+` | `−` | Kejutan pengetatan kebijakan murni; suku bunga naik menekan saham |
-| `MONETARY_DOVISH` | `−` | `+` | Kejutan pelonggaran kebijakan murni; yield turun mendorong saham |
-| `INFO_GROWTH_POSITIVE` | `+` | `+` | Kabar pertumbuhan positif mengangkat suku bunga dan saham bersamaan |
-| `INFO_GROWTH_NEGATIVE` | `−` | `−` | Kekhawatiran perlambatan ekonomi menekan suku bunga dan saham bersamaan |
+| `MONETARY_HAWKISH` | `+` (`z ≥ +0.75`) | `−` (`z ≤ −0.50`) | Kejutan pengetatan kebijakan moneter murni (`z_DFII10 ≥ z_T10YIE`); suku bunga riil naik menekan saham |
+| `DOVISH_EASING` | `−` (`z ≤ −0.75`) | `+` (`z ≥ +0.50`) | Kejutan pelonggaran kebijakan moneter murni; yield front-end turun mendorong saham |
+| `GROWTH_UP` | `+` (`z ≥ +0.50`) | `+` (`z ≥ +0.50`) | Kejutan pertumbuhan dan permintaan positif yang mengangkat yield dan saham bersamaan |
+| `INFLATION_SUPPLY` | `+` / `0` (`z_T10YIE ≥ +0.75..1.0`) | `−` (`z ≤ −0.35`) | Kejutan inflasi sisi pasokan saat breakeven melampaui yield riil dan saham melemah |
+| `RISK_OFF_FLIGHT` | `−` (`z ≤ −0.50`) | `−` (`z ≤ −0.50`) | Pelarian ke aset aman atau kekhawatiran pertumbuhan yang menekan yield dan saham bersamaan |
+| `QUIET` | `|z| < 0.75` | `|z| < 0.75` | Tidak ada kejutan harian signifikan pada yield 2Y, breakeven, maupun ekuitas |
 
 ### 2. Daily Liquidity Plumbing & Cash-Drain Kondisional 5 Hari Kerja
 

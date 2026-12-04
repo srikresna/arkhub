@@ -25,7 +25,8 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
     setPage,
     openAssetDeepDive,
     openGlossary,
-    locale
+    locale,
+    uiMode
   } = useTerminal()
   const [query, setQuery] = useState("")
   const [activeIndex, setActiveIndex] = useState(0)
@@ -43,13 +44,14 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
     () =>
       ALL_NAV_ITEMS.filter(
         (item) =>
-          !q ||
-          item.labelId.toLowerCase().includes(q) ||
-          item.labelEn.toLowerCase().includes(q) ||
-          item.subtitleId.toLowerCase().includes(q) ||
-          item.id.toLowerCase().includes(q)
+          (uiMode === "quant" || item.groupId !== "quant_group") &&
+          (!q ||
+            item.labelId.toLowerCase().includes(q) ||
+            item.labelEn.toLowerCase().includes(q) ||
+            item.subtitleId.toLowerCase().includes(q) ||
+            item.id.toLowerCase().includes(q))
       ).slice(0, 10),
-    [q]
+    [q, uiMode]
   )
   const filteredGlossary = useMemo(
     () =>
@@ -277,7 +279,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
 
             <div className="border-t border-border pt-2">
               <a
-                href={buildWikiUrl("/")}
+                href={buildWikiUrl("/", locale)}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center justify-between rounded-[4px] border border-border bg-secondary/50 px-2.5 py-2 text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"

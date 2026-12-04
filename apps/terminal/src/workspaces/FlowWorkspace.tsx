@@ -20,6 +20,40 @@ import {
 
 type FlowSubView = "cot" | "futures_flow" | "etf_flows" | "sovereign_physical" | "finra" | "insider" | "crypto_deriv"
 
+const SYMBOL_TO_COT_CODE: Readonly<Record<string, string>> = {
+  XAUUSD: "088691",
+  XAGUSD: "084691",
+  HG1: "085692",
+  CL1: "067651",
+  BZ1: "067651",
+  ES1: "13874+",
+  NQ1: "209742",
+  YM1: "13874+",
+  DXY: "098662",
+  EURUSD: "099741",
+  GBPUSD: "096742",
+  USDJPY: "097741",
+  BTCUSD: "133741",
+  ETHUSD: "146021"
+}
+
+const SYMBOL_TO_CME_CODE: Readonly<Record<string, string>> = {
+  XAUUSD: "437",
+  XAGUSD: "458",
+  HG1: "438",
+  ES1: "133",
+  NQ1: "146",
+  YM1: "318",
+  EURUSD: "58",
+  GBPUSD: "42",
+  BTCUSD: "8478"
+}
+
+const SYMBOL_TO_CRYPTO_ENTITY: Readonly<Record<string, string>> = {
+  BTCUSD: "BTC-USDT-SWAP",
+  ETHUSD: "ETH-USDT-SWAP"
+}
+
 function isSovereignPhysicalEntity(entity: string): boolean {
   const low = entity.toLowerCase()
   return (
@@ -33,7 +67,7 @@ function isSovereignPhysicalEntity(entity: string): boolean {
 }
 
 export function FlowWorkspace() {
-  const { page, locale, openGlossary } = useTerminal()
+  const { page, locale, activeSymbol, openGlossary } = useTerminal()
   const isId = locale === "id"
 
   const [etfMode, setEtfMode] = useState<"etf_flows" | "sovereign_physical">("etf_flows")
@@ -54,7 +88,16 @@ export function FlowWorkspace() {
   const apiDomain: WatchDomainName =
     subView === "sovereign_physical" ? "etf_flows" : subView
 
-  const entity = entityByPage[subView] ?? ""
+  const defaultEntityForSymbol = useMemo(() => {
+    const sym = activeSymbol.toUpperCase()
+    if (subView === "cot") return SYMBOL_TO_COT_CODE[sym] ?? ""
+    if (subView === "futures_flow") return SYMBOL_TO_CME_CODE[sym] ?? ""
+    if (subView === "crypto_deriv") return SYMBOL_TO_CRYPTO_ENTITY[sym] ?? ""
+    return ""
+  }, [activeSymbol, subView])
+
+  const hasExplicitEntity = Object.prototype.hasOwnProperty.call(entityByPage, subView)
+  const entity = hasExplicitEntity ? entityByPage[subView] : defaultEntityForSymbol
   const setEntity = (val: string) =>
     setEntityByPage((prev) => ({ ...prev, [subView]: val }))
 
@@ -548,6 +591,7 @@ export function FlowWorkspace() {
             <FuturesFlowSection
               summary={summary}
               rawRows={rawRows}
+              activeSymbol={activeSymbol}
               asOfUtc={asOfUtc}
               isId={isId}
             />

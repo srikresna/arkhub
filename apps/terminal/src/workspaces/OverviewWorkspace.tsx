@@ -1,13 +1,16 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
   ArrowRight,
   CalendarBlank,
   Clock,
+  CurrencyDollar,
   Database,
   Info,
+  Lightning,
   Pulse,
   ShieldWarning,
+  Star,
   TrendDown,
   TrendUp
 } from "@phosphor-icons/react"
@@ -20,11 +23,29 @@ import { ASSET_GROUPS_ORDER, buildWikiUrl, type PageId } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { PresetControlBar } from "@/components/PresetControlBar"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
+import { DailyAssetStoryCard } from "@/components/DailyAssetStoryCard"
+import { MacroDominoMap } from "@/components/MacroDominoMap"
+import { RegimeTimelineRibbon } from "@/components/RegimeTimelineRibbon"
+import { HorizonAlignmentMatrix } from "@/components/HorizonAlignmentMatrix"
+import {
+  CrmReverseSyncPill,
+  evaluateCrmSyncForAsset,
+  useCrmSync
+} from "@/components/CrmBridgeActions"
+import {
+  getNextHighImpactEvent,
+  PreEventExposureBadge,
+  SwingChecklistAndCountdown
+} from "@/components/SwingChecklistAndCountdown"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import type {
+  DailyLiquidityPulseData,
+  DailyPolicyPulseData
+} from "./macro/MacroDailyPulsePanel"
 
 function MiniSparkline({
   points,
@@ -71,10 +92,40 @@ function verdictVariant(verdict: AssetImpactItem["verdict"]): "profit" | "loss" 
   return "warn"
 }
 
+function jkVariant(regime: string | null | undefined): "profit" | "loss" | "warn" | "secondary" {
+  const upper = (regime ?? "").toUpperCase()
+  if (upper === "DOVISH_EASING" || upper === "GROWTH_UP") return "profit"
+  if (upper === "MONETARY_HAWKISH" || upper === "INFLATION_SUPPLY") return "loss"
+  if (upper === "RISK_OFF_FLIGHT") return "warn"
+  return "secondary"
+}
+
+function plumbingVariant(status: string | null | undefined): "profit" | "loss" | "warn" | "secondary" {
+  const upper = (status ?? "").toUpperCase()
+  if (upper === "ACUTE_SCARCITY") return "loss"
+  if (upper === "TIGHTENING") return "warn"
+  if (upper === "WATCH") return "secondary"
+  return "profit"
+}
+
+function formatEventNumber(val: number | null | undefined): string {
+  if (typeof val !== "number" || !Number.isFinite(val)) return "—"
+  return Number.isInteger(val) ? String(val) : val.toFixed(2).replace(/\.?0+$/, "")
+}
+
 export function OverviewWorkspace() {
-  const { locale, calcParams, setPage, openAssetDeepDive, openCatalogSeries } = useTerminal()
+  const {
+    locale,
+    calcParams,
+    setPage,
+    openAssetDeepDive,
+    openCatalogSeries,
+    watchlist,
+    toggleWatchlistSymbol
+  } = useTerminal()
   const isId = locale === "id"
   const modified = isModifiedFromDefault(calcParams)
+  const [watchlistOnly, setWatchlistOnly] = useState(false)
 
   const impactQuery = useQuery({
     queryKey: ["watch", "impact"],
@@ -84,6 +135,12 @@ export function OverviewWorkspace() {
   const macroQuery = useQuery({
     queryKey: ["watch", "macro"],
     queryFn: watchApi.macro
+  })
+
+  const catalogQuery = useQuery({
+    queryKey: ["watch", "catalog"],
+    queryFn: watchApi.catalog,
+    staleTime: 10 * 60_000
   })
 
   const {
@@ -142,30 +199,8 @@ export function OverviewWorkspace() {
     ) {
       return Number((canonicalRegime.regime.value - canonicalRegime.regime.prior_value).toFixed(2))
     }
-    if (liveMacro && typeof activeRegimeScore === "number") {
-      return Number((activeRegimeScore - liveMacro.ghostBaseline.regimeScore).toFixed(2))
-    }
-    const bundles = macroQuery.data?.seriesBundles
-    if (bundles && activeRegimeScore !== null) {
-      const dfii10 = bundles["FRED:DFII10"]?.points ?? []
-      const hyOas = bundles["FRED:BAMLH0A0HYM2"]?.points ?? []
-      const dxy = bundles["FRED:DTWEXBGS"]?.points ?? []
-      let momentum = 0
-      let count = 0
-      for (const pts of [dfii10, hyOas, dxy]) {
-        if (pts.length >= 21) {
-          const last = pts[pts.length - 1][1]
-          const prev = pts[pts.length - 21][1]
-          if (Math.abs(prev) > 1e-6) {
-            momentum += -(last - prev) / Math.max(0.25, Math.abs(prev))
-            count += 1
-          }
-        }
-      }
-      if (count > 0) return Number((momentum / count).toFixed(2))
-    }
     return null
-  }, [modified, liveMacro, activeRegimeScore, canonicalRegime, macroQuery.data?.seriesBundles])
+  }, [modified, liveMacro, activeRegimeScore, canonicalRegime])
 
   const heroKpis = useMemo(() => {
     const bundles = macroQuery.data?.seriesBundles
@@ -283,25 +318,82 @@ export function OverviewWorkspace() {
     })
   }, [impactQuery.data?.impact?.assets, computeData?.assets, modified])
 
+  const watchlistSet = useMemo(() => new Set(watchlist), [watchlist])
+  const visibleAssets = useMemo(
+    () =>
+      watchlistOnly
+        ? recomputedAssets.filter((item) => watchlistSet.has(item.canonical.symbol))
+        : recomputedAssets,
+    [recomputedAssets, watchlistOnly, watchlistSet]
+  )
+
   const counts = useMemo(() => {
     let tailwind = 0
     let mixed = 0
     let headwind = 0
-    for (const item of recomputedAssets) {
+    for (const item of visibleAssets) {
       if (item.live.verdict === "TAILWIND") tailwind += 1
       else if (item.live.verdict === "HEADWIND") headwind += 1
       else mixed += 1
     }
     return { tailwind, mixed, headwind }
-  }, [recomputedAssets])
+  }, [visibleAssets])
 
   const digest = impactQuery.data?.morningDigest ?? macroQuery.data?.morningDigest ?? null
   const changes = digest?.material_changes ?? []
   const todayEvents = digest?.today_events_wib?.events ?? []
+  const upcomingAuctions = digest?.today_events_wib?.upcoming_auctions ?? []
   const auctionsTotalB =
     digest?.today_events_wib?.upcoming_auctions_total_b ??
     digest?.summary?.upcoming_auctions_total_b ??
     null
+
+  const { activePlans, openTrades } = useCrmSync()
+
+  const nextHighImpact = useMemo(() => getNextHighImpactEvent(todayEvents), [todayEvents])
+
+  const liveOverrideMap = useMemo(() => {
+    const map = new Map<string, { readonly score: number; readonly verdict: AssetImpactItem["verdict"] }>()
+    for (const item of recomputedAssets) {
+      map.set(item.canonical.symbol, { score: item.live.score, verdict: item.live.verdict })
+    }
+    return map
+  }, [recomputedAssets])
+
+  const pinnedWatchlistItems = useMemo(
+    () =>
+      watchlist
+        .map((sym) => recomputedAssets.find((item) => item.canonical.symbol === sym))
+        .filter((x): x is NonNullable<typeof x> => Boolean(x)),
+    [watchlist, recomputedAssets]
+  )
+
+  const activeVetoes = useMemo(() => {
+    const rawAssets = impactQuery.data?.impact?.assets ?? []
+    const cryptoVetoAssets = rawAssets
+      .filter((a) => a.crypto_risk_context?.veto_active)
+      .map((a) => a.symbol)
+    const ebpGuardAssets = rawAssets
+      .filter((a) => a.metals_regime_context?.ebp_stress_active || a.metals_regime_context?.defensive_long_overlay_active)
+      .map((a) => a.symbol)
+    return { cryptoVetoAssets, ebpGuardAssets }
+  }, [impactQuery.data?.impact?.assets])
+
+  const deepPulse = (macroQuery.data?.deepBundles ?? null) as {
+    readonly daily_policy_pulse?: DailyPolicyPulseData | null
+    readonly daily_liquidity_pulse?: DailyLiquidityPulseData | null
+  } | null
+  const dailyPolicy = deepPulse?.daily_policy_pulse ?? null
+  const dailyLiquidity = deepPulse?.daily_liquidity_pulse ?? null
+  const jkRegime = dailyPolicy?.jk_shock?.regime ?? digest?.summary?.jk_regime ?? null
+  const liqStatus = dailyLiquidity?.status ?? digest?.summary?.daily_liquidity_status ?? null
+  const cashDrainFlag = Boolean(dailyLiquidity?.cash_drain?.flag)
+  const sofrIorbBp = dailyLiquidity?.thermometer?.sofr_iorb_bp ?? null
+  const hasLayer1b = Boolean(jkRegime || liqStatus || cashDrainFlag || sofrIorbBp !== null)
+
+  const catalogCountLabel = catalogQuery.data?.totalSeries
+    ? `${catalogQuery.data.totalSeries}`
+    : "268+"
 
   const isLoading = impactQuery.isPending && macroQuery.isPending
   const isError = impactQuery.isError && macroQuery.isError
@@ -336,10 +428,246 @@ export function OverviewWorkspace() {
   return (
     <div className="space-y-4">
       <PresetControlBar
+        collapseInBeginner
         isComputing={isComputing}
         isError={isComputeError}
         onRetry={() => void refetchCompute()}
       />
+
+      {(cashDrainFlag || activeVetoes.cryptoVetoAssets.length > 0 || activeVetoes.ebpGuardAssets.length > 0) && (
+        <Card className="space-y-2 border-[var(--semantic-loss)]/50 bg-[var(--semantic-loss-soft)]/30 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <ShieldWarning size={15} weight="fill" className="shrink-0 text-[var(--semantic-loss)]" />
+            <span className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--semantic-loss)] uppercase">
+              {isId ? "Peringatan Gerbang Risiko Aktif (Risk Vetoes)" : "Active Risk Vetoes & Tail Guards"}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2 text-[11px]">
+            {activeVetoes.cryptoVetoAssets.length > 0 && (
+              <div className="rounded-[4px] border border-[var(--semantic-loss)]/45 bg-card/85 px-2.5 py-1 text-foreground">
+                <strong className="text-[var(--semantic-loss)]">RQ-03 Crypto Veto:</strong>{" "}
+                {isId
+                  ? `Posisi long ${activeVetoes.cryptoVetoAssets.join(", ")} dibatasi 0.00× karena stres kredit/likuiditas.`
+                  : `Long sizing on ${activeVetoes.cryptoVetoAssets.join(", ")} capped at 0.00× due to credit/liquidity stress.`}
+              </div>
+            )}
+            {activeVetoes.ebpGuardAssets.length > 0 && (
+              <div className="rounded-[4px] border border-[var(--semantic-warn)]/45 bg-card/85 px-2.5 py-1 text-foreground">
+                <strong className="text-[var(--semantic-warn)]">EBP Tail Guard (RQ-02):</strong>{" "}
+                {isId
+                  ? `Overlay defensif aktif untuk ${activeVetoes.ebpGuardAssets.join(", ")} — waspadai volatilitas ekor.`
+                  : `Defensive overlay active for ${activeVetoes.ebpGuardAssets.join(", ")} — watch credit tail risk.`}
+              </div>
+            )}
+            {cashDrainFlag && (
+              <div className="rounded-[4px] border border-[var(--semantic-loss)]/45 bg-card/85 px-2.5 py-1 text-foreground">
+                <strong className="text-[var(--semantic-loss)]">CASH-DRAIN:</strong>{" "}
+                {isId
+                  ? "Likuiditas dolar sedang tersedot di pasar uang — kurangi leverage dan jaga stop-loss ketat."
+                  : "Dollar liquidity drain detected in funding markets — reduce leverage and tighten stops."}
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
+      <SwingChecklistAndCountdown events={todayEvents} />
+
+      {pinnedWatchlistItems.length > 0 && (
+        <Card className="space-y-2.5 border-[var(--accent-phi)]/35 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Star size={14} weight="fill" className="text-[var(--accent-phi)]" />
+              <h2 className="text-xs font-semibold text-foreground uppercase">
+                {isId ? "Fokus Saya · Watchlist Pribadi" : "My Focus · Pinned Watchlist"}
+              </h2>
+              <Badge variant="phi">{pinnedWatchlistItems.length}</Badge>
+            </div>
+            <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+              {isId ? "Close · 1D / 5D / 20D · Skor 20D · 1–5D Fast · Risk Gate" : "Close · 1D / 5D / 20D · 20D Score · 1–5D Fast · Risk Gate"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {pinnedWatchlistItems.map(({ canonical, live }) => {
+              const eod = canonical.price_eod
+              const fast = canonical.fast_daily_bias
+              const hasCryptoVeto = Boolean(canonical.crypto_risk_context?.veto_active)
+              const hasMetalsOverlay = Boolean(canonical.metals_regime_context?.defensive_long_overlay_active)
+              const crmStatus = evaluateCrmSyncForAsset(
+                canonical.symbol,
+                live.verdict,
+                hasCryptoVeto,
+                activePlans,
+                openTrades
+              )
+              return (
+                <button
+                  key={canonical.symbol}
+                  type="button"
+                  onClick={() => openAssetDeepDive(canonical.symbol)}
+                  className="flex cursor-pointer flex-col gap-1.5 rounded-[5px] border border-border bg-secondary/35 p-2.5 text-left transition-colors hover:border-[var(--accent-phi)] hover:bg-secondary/60"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono-num text-sm font-semibold text-foreground">
+                        {canonical.symbol}
+                      </span>
+                      <Badge variant={verdictVariant(live.verdict)} className="text-[9px]">
+                        20D {formatSigned(live.score, 0)}
+                      </Badge>
+                      {fast && (
+                        <Badge
+                          variant={
+                            fast.verdict === "BULLISH_1_5D"
+                              ? "profit"
+                              : fast.verdict === "BEARISH_1_5D"
+                                ? "loss"
+                                : "secondary"
+                          }
+                          className="text-[9px]"
+                        >
+                          1–5D {formatSigned(fast.score, 0)}
+                        </Badge>
+                      )}
+                    </div>
+                    <span className="font-mono-num text-xs font-semibold text-foreground">
+                      {eod ? formatPrice(eod.close) : "—"}
+                    </span>
+                  </div>
+
+                  <div className="font-mono-num flex flex-wrap items-center gap-2 text-[10px] text-[var(--ink-secondary)]">
+                    <span>
+                      1D{" "}
+                      <strong
+                        style={{
+                          color:
+                            (eod?.chg_1d_pct ?? 0) >= 0
+                              ? "var(--semantic-profit)"
+                              : "var(--semantic-loss)"
+                        }}
+                      >
+                        {eod?.chg_1d_pct !== null && eod?.chg_1d_pct !== undefined
+                          ? `${formatSigned(eod.chg_1d_pct, 2)}%`
+                          : "—"}
+                      </strong>
+                    </span>
+                    <span>
+                      5D{" "}
+                      <strong
+                        style={{
+                          color:
+                            (eod?.chg_5d_pct ?? 0) >= 0
+                              ? "var(--semantic-profit)"
+                              : "var(--semantic-loss)"
+                        }}
+                      >
+                        {eod?.chg_5d_pct !== null && eod?.chg_5d_pct !== undefined
+                          ? `${formatSigned(eod.chg_5d_pct, 2)}%`
+                          : "—"}
+                      </strong>
+                    </span>
+                    <span>
+                      20D{" "}
+                      <strong
+                        style={{
+                          color:
+                            (eod?.chg_20d_pct ?? 0) >= 0
+                              ? "var(--semantic-profit)"
+                              : "var(--semantic-loss)"
+                        }}
+                      >
+                        {eod?.chg_20d_pct !== null && eod?.chg_20d_pct !== undefined
+                          ? `${formatSigned(eod.chg_20d_pct, 2)}%`
+                          : "—"}
+                      </strong>
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1">
+                    {hasCryptoVeto && (
+                      <Badge variant="loss" className="text-[9px]">
+                        RQ-03 VETO
+                      </Badge>
+                    )}
+                    {hasMetalsOverlay && (
+                      <Badge variant="phi" className="text-[9px]">
+                        RQ-02 DEFENSIVE
+                      </Badge>
+                    )}
+                    {!hasCryptoVeto && !hasMetalsOverlay && (
+                      <Badge variant="outline" className="text-[9px]">
+                        GATE CLEAR
+                      </Badge>
+                    )}
+                    <PreEventExposureBadge symbol={canonical.symbol} nextEvent={nextHighImpact} />
+                    <CrmReverseSyncPill status={crmStatus} compact />
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </Card>
+      )}
+
+      {hasLayer1b && (
+        <Card className="flex flex-wrap items-center justify-between gap-2.5 border-[var(--accent-phi)]/30 bg-[var(--accent-phi-soft)]/15 px-3.5 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono-num inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+              <Lightning size={13} />
+              {isId ? "Lapis 1B Pulse" : "Layer 1B Pulse"}
+            </span>
+            {jkRegime && (
+              <button
+                type="button"
+                onClick={() => setPage("macro_compass")}
+                className="inline-flex cursor-pointer items-center gap-1"
+              >
+                <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">JK Shock</span>
+                <Badge variant={jkVariant(jkRegime)}>{jkRegime}</Badge>
+              </button>
+            )}
+            {liqStatus && (
+              <button
+                type="button"
+                onClick={() => setPage("liq_plumbing")}
+                className="inline-flex cursor-pointer items-center gap-1"
+              >
+                <CurrencyDollar size={12} className="text-[var(--ink-muted)]" />
+                <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">Plumbing</span>
+                <Badge variant={plumbingVariant(liqStatus)}>{liqStatus}</Badge>
+              </button>
+            )}
+            {typeof sofrIorbBp === "number" && (
+              <span className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
+                SOFR−IORB <strong className="text-foreground">{formatSigned(sofrIorbBp, 1)}bp</strong>
+              </span>
+            )}
+            {cashDrainFlag && (
+              <Badge variant="loss" className="gap-1">
+                <ShieldWarning size={11} />
+                CASH-DRAIN
+              </Badge>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {digest?.as_of_wib && (
+              <span className="font-mono-num inline-flex items-center gap-1 text-[10px] text-[var(--ink-muted)]">
+                <Clock size={10} />
+                {digest.as_of_wib}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setPage("liq_plumbing")}
+              className="font-mono-num inline-flex cursor-pointer items-center gap-0.5 text-[10px] text-[var(--accent-phi)] hover:underline"
+            >
+              <span>{isId ? "Plumbing & Repo" : "Plumbing & Repo"}</span>
+              <ArrowRight size={10} />
+            </button>
+          </div>
+        </Card>
+      )}
 
       {isLoading ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -389,32 +717,32 @@ export function OverviewWorkspace() {
                     <ArrowRight size={10} aria-hidden="true" />
                   </button>
                 </div>
-              <button
-                type="button"
-                onClick={() => openCatalogSeries(kpi.seriesId)}
-                className="mt-1 block w-full cursor-pointer text-left"
-                aria-label={`${kpi.label} ${kpi.value}`}
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-mono-num text-xl font-semibold text-foreground">
-                    {kpi.value}
-                  </span>
-                  {kpi.deltaText && (
-                    <span className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
-                      {kpi.deltaText}
+                <button
+                  type="button"
+                  onClick={() => openCatalogSeries(kpi.seriesId)}
+                  className="mt-1 block w-full cursor-pointer text-left"
+                  aria-label={`${kpi.label} ${kpi.value}`}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-mono-num text-xl font-semibold text-foreground">
+                      {kpi.value}
                     </span>
-                  )}
-                </div>
-                <div className="mt-2">
-                  <MiniSparkline points={kpi.points} />
-                </div>
-                <div className="font-mono-num mt-1 flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
-                  <span>{kpi.seriesId}</span>
-                  <span>{kpi.asOf ?? "—"}</span>
-                </div>
-              </button>
-            </Card>
-          ))}
+                    {kpi.deltaText && (
+                      <span className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
+                        {kpi.deltaText}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2">
+                    <MiniSparkline points={kpi.points} />
+                  </div>
+                  <div className="font-mono-num mt-1 flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
+                    <span>{kpi.seriesId}</span>
+                    <span>{kpi.asOf ?? "—"}</span>
+                  </div>
+                </button>
+              </Card>
+            ))}
           </div>
         </TooltipProvider>
       )}
@@ -454,6 +782,28 @@ export function OverviewWorkspace() {
         }}
       />
 
+      <DailyAssetStoryCard
+        assets={impactQuery.data?.impact?.assets ?? []}
+        materialChanges={changes}
+        cashDrainFlag={cashDrainFlag}
+      />
+
+      <MacroDominoMap
+        seriesBundles={macroQuery.data?.seriesBundles}
+        assets={impactQuery.data?.impact?.assets ?? []}
+      />
+
+      <HorizonAlignmentMatrix
+        assets={impactQuery.data?.impact?.assets ?? []}
+        liveOverrides={liveOverrideMap}
+        quadrant={activeQuadrant}
+      />
+
+      <RegimeTimelineRibbon
+        activeQuadrant={activeQuadrant}
+        activeRegimeScore={activeRegimeScore}
+      />
+
       <Card className="p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -472,10 +822,23 @@ export function OverviewWorkspace() {
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              variant={watchlistOnly ? "phi" : "outline"}
+              size="xs"
+              onClick={() => setWatchlistOnly((prev) => !prev)}
+              className="gap-1"
+            >
+              <Star size={12} weight={watchlistOnly ? "fill" : "regular"} />
+              <span>
+                Watchlist ({watchlist.length})
+              </span>
+            </Button>
             <Button variant="outline" size="xs" onClick={() => setPage("catalog")} className="gap-1">
               <Database size={12} />
-              <span>{isId ? "Jelajahi 257+ Seri" : "Browse 257+ Series"}</span>
+              <span>
+                {isId ? `Jelajahi ${catalogCountLabel} Seri` : `Browse ${catalogCountLabel} Series`}
+              </span>
             </Button>
             <Button variant="outline" size="xs" onClick={() => setPage("macro_compass")} className="gap-1">
               <span>{isId ? "Kompas 6-Pilar" : "6-Pillar Compass"}</span>
@@ -485,88 +848,152 @@ export function OverviewWorkspace() {
         </div>
 
         <div className="space-y-3">
-          {ASSET_GROUPS_ORDER.map((groupDef) => {
-            const items = recomputedAssets.filter((a) => a.canonical.group === groupDef.group)
-            if (items.length === 0) return null
-            return (
-              <div key={groupDef.group} className="space-y-1.5">
-                <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                  {isId ? groupDef.labelId : groupDef.labelEn}
-                </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {items.map(({ canonical, live }) => {
-                    const eod = canonical.price_eod
-                    const scoreChanged = modified && live.score !== live.baselineScore
-                    return (
-                      <button
-                        key={canonical.symbol}
-                        type="button"
-                        onClick={() => openAssetDeepDive(canonical.symbol)}
-                        className="ark-interactive-card group flex cursor-pointer flex-col justify-between rounded-[6px] border border-border bg-secondary/35 p-3 text-left hover:border-[var(--accent-phi)] hover:bg-secondary/60"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-mono-num text-sm font-semibold text-foreground">
-                                {canonical.symbol}
-                              </span>
-                              {live.riskGateOverridden && (
-                                <ShieldWarning size={13} className="text-[var(--semantic-warn)]" />
+          {watchlistOnly && visibleAssets.length === 0 ? (
+            <div className="rounded-[5px] border border-dashed border-border p-4 text-center text-xs text-[var(--ink-muted)]">
+              {isId
+                ? "Belum ada aset di Watchlist Anda. Klik ikon bintang pada kartu aset untuk menandai."
+                : "No assets in your watchlist yet. Click the star icon on any asset card to pin it."}
+            </div>
+          ) : (
+            ASSET_GROUPS_ORDER.map((groupDef) => {
+              const items = visibleAssets.filter((a) => a.canonical.group === groupDef.group)
+              if (items.length === 0) return null
+              return (
+                <div key={groupDef.group} className="space-y-1.5">
+                  <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                    {isId ? groupDef.labelId : groupDef.labelEn}
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {items.map(({ canonical, live }) => {
+                      const eod = canonical.price_eod
+                      const scoreChanged = modified && live.score !== live.baselineScore
+                      const isWatched = watchlistSet.has(canonical.symbol)
+                      const cardCrmSync = evaluateCrmSyncForAsset(
+                        canonical.symbol,
+                        live.verdict,
+                        Boolean(canonical.crypto_risk_context?.veto_active),
+                        activePlans,
+                        openTrades
+                      )
+                      return (
+                        <div
+                          key={canonical.symbol}
+                          className="ark-interactive-card group relative flex flex-col justify-between rounded-[6px] border border-border bg-secondary/35 p-3 hover:border-[var(--accent-phi)] hover:bg-secondary/60"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openAssetDeepDive(canonical.symbol)}
+                              className="min-w-0 flex-1 cursor-pointer text-left"
+                            >
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-mono-num text-sm font-semibold text-foreground">
+                                  {canonical.symbol}
+                                </span>
+                                {live.riskGateOverridden && (
+                                  <ShieldWarning size={13} className="text-[var(--semantic-warn)]" />
+                                )}
+                              </div>
+                              <div className="truncate text-[11px] text-[var(--ink-muted)]">
+                                {canonical.name}
+                              </div>
+                              {(cardCrmSync.hasActive ||
+                                Boolean(canonical.crypto_risk_context?.veto_active) ||
+                                Boolean(nextHighImpact?.affectedSymbols.includes(canonical.symbol))) && (
+                                <div className="mt-1 flex flex-wrap items-center gap-1">
+                                  {canonical.crypto_risk_context?.veto_active && (
+                                    <Badge variant="loss" className="text-[9px]">
+                                      RQ-03 VETO
+                                    </Badge>
+                                  )}
+                                  <PreEventExposureBadge
+                                    symbol={canonical.symbol}
+                                    nextEvent={nextHighImpact}
+                                  />
+                                  <CrmReverseSyncPill status={cardCrmSync} compact />
+                                </div>
+                              )}
+                            </button>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  toggleWatchlistSymbol(canonical.symbol)
+                                }}
+                                aria-label={
+                                  isWatched
+                                    ? isId
+                                      ? `Hapus ${canonical.symbol} dari watchlist`
+                                      : `Remove ${canonical.symbol} from watchlist`
+                                    : isId
+                                      ? `Tambah ${canonical.symbol} ke watchlist`
+                                      : `Add ${canonical.symbol} to watchlist`
+                                }
+                                className={cn(
+                                  "inline-flex size-6 cursor-pointer items-center justify-center rounded-[4px] transition-colors hover:bg-card",
+                                  isWatched
+                                    ? "text-[var(--accent-phi)]"
+                                    : "text-[var(--ink-muted)] hover:text-foreground"
+                                )}
+                              >
+                                <Star size={12} weight={isWatched ? "fill" : "regular"} />
+                              </button>
+                              <Badge variant={verdictVariant(live.verdict)}>{live.verdict}</Badge>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => openAssetDeepDive(canonical.symbol)}
+                            className="mt-2.5 flex w-full cursor-pointer items-baseline justify-between gap-2 text-left"
+                          >
+                            <div className="font-mono-num text-xs font-semibold text-foreground">
+                              {eod ? formatPrice(eod.close) : "—"}
+                              {eod && eod.chg_1d_pct !== null && (
+                                <span
+                                  className="ml-1.5 text-[10px]"
+                                  style={{
+                                    color:
+                                      eod.chg_1d_pct >= 0
+                                        ? "var(--semantic-profit)"
+                                        : "var(--semantic-loss)"
+                                  }}
+                                >
+                                  {formatSigned(eod.chg_1d_pct, 2)}%
+                                </span>
                               )}
                             </div>
-                            <div className="truncate text-[11px] text-[var(--ink-muted)]">
-                              {canonical.name}
-                            </div>
-                          </div>
-                          <Badge variant={verdictVariant(live.verdict)}>{live.verdict}</Badge>
-                        </div>
 
-                        <div className="mt-2.5 flex items-baseline justify-between gap-2">
-                          <div className="font-mono-num text-xs font-semibold text-foreground">
-                            {eod ? formatPrice(eod.close) : "—"}
-                            {eod && eod.chg_1d_pct !== null && (
+                            <div className="font-mono-num text-right text-xs">
                               <span
-                                className="ml-1.5 text-[10px]"
+                                className="font-semibold"
                                 style={{
                                   color:
-                                    eod.chg_1d_pct >= 0
+                                    live.verdict === "TAILWIND"
                                       ? "var(--semantic-profit)"
-                                      : "var(--semantic-loss)"
+                                      : live.verdict === "HEADWIND"
+                                        ? "var(--semantic-loss)"
+                                        : "var(--semantic-warn)"
                                 }}
                               >
-                                {formatSigned(eod.chg_1d_pct, 2)}%
+                                {formatSigned(live.score, 0)}
                               </span>
-                            )}
-                          </div>
-
-                          <div className="font-mono-num text-right text-xs">
-                            <span
-                              className="font-semibold"
-                              style={{
-                                color:
-                                  live.verdict === "TAILWIND"
-                                    ? "var(--semantic-profit)"
-                                    : live.verdict === "HEADWIND"
-                                      ? "var(--semantic-loss)"
-                                      : "var(--semantic-warn)"
-                              }}
-                            >
-                              {formatSigned(live.score, 0)}
-                            </span>
-                            {scoreChanged && (
-                              <span className="ml-1 text-[10px] text-[var(--ink-muted)]">
-                                (PIT {formatSigned(live.baselineScore, 0)})
-                              </span>
-                            )}
-                          </div>
+                              {scoreChanged && (
+                                <span className="ml-1 text-[10px] text-[var(--ink-muted)]">
+                                  (PIT {formatSigned(live.baselineScore, 0)})
+                                </span>
+                              )}
+                            </div>
+                          </button>
                         </div>
-                      </button>
-                    )
-                  })}
+                      )
+                    })}
+                  </div>
                 </div>
-              </div>
-            )
-          })}
+              )
+            })
+          )}
         </div>
       </Card>
 
@@ -578,7 +1005,9 @@ export function OverviewWorkspace() {
               <h3 className="text-xs font-semibold text-foreground uppercase">
                 {isId ? "Perubahan Material Hari Ini" : "Material Changes Today"}
               </h3>
-              <Badge variant="secondary">{changes.length}</Badge>
+              <Badge variant={(digest?.summary?.high_severity_count ?? 0) > 0 ? "loss" : "secondary"}>
+                {changes.length}
+              </Badge>
             </div>
             <button
               type="button"
@@ -588,6 +1017,12 @@ export function OverviewWorkspace() {
               {isId ? "Radar Berita →" : "News Radar →"}
             </button>
           </div>
+
+          {digest && (isId ? digest.headline_id : digest.headline_en) && (
+            <p className="mb-2.5 rounded-[5px] border border-border/70 bg-secondary/30 px-2.5 py-2 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+              {isId ? digest.headline_id : digest.headline_en}
+            </p>
+          )}
 
           {changes.length === 0 ? (
             <div className="rounded-[4px] border border-dashed border-border p-3 text-xs text-[var(--ink-muted)]">
@@ -663,59 +1098,98 @@ export function OverviewWorkspace() {
               {todayEvents.slice(0, 5).map((ev) => (
                 <div
                   key={ev.event_uid}
-                  className="flex items-center justify-between gap-2 rounded-[5px] border border-border bg-secondary/35 px-3 py-2 text-xs"
+                  className="rounded-[5px] border border-border bg-secondary/35 px-3 py-2 text-xs"
                 >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="font-mono-num inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[var(--accent-phi)]">
-                      <Clock size={10} />
-                      {ev.time_wib}
-                    </span>
-                    <Badge
-                      variant={
-                        ev.importance === "HIGH"
-                          ? "loss"
-                          : ev.importance === "MEDIUM"
-                            ? "warn"
-                            : "outline"
-                      }
-                    >
-                      {ev.country}
-                    </Badge>
-                    <span className="truncate font-medium text-foreground">{ev.name}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="font-mono-num inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[var(--accent-phi)]">
+                        <Clock size={10} />
+                        {ev.time_wib}
+                      </span>
+                      <Badge
+                        variant={
+                          ev.importance === "HIGH"
+                            ? "loss"
+                            : ev.importance === "MEDIUM"
+                              ? "warn"
+                              : "outline"
+                        }
+                      >
+                        {ev.country}
+                      </Badge>
+                      <span className="truncate font-medium text-foreground">{ev.name}</span>
+                    </div>
                   </div>
-                  <span className="font-mono-num shrink-0 text-[10px] text-[var(--ink-muted)]">
-                    {ev.actual !== null ? `A:${ev.actual}` : ev.consensus !== null ? `F:${ev.consensus}` : "—"}
-                  </span>
+                  {(ev.actual !== null || ev.consensus !== null || ev.previous !== null) && (
+                    <div className="font-mono-num mt-1 flex flex-wrap gap-2.5 text-[10px] text-[var(--ink-muted)]">
+                      {ev.actual !== null && (
+                        <span className="font-semibold text-foreground">
+                          Act {formatEventNumber(ev.actual)}
+                        </span>
+                      )}
+                      {ev.consensus !== null && (
+                        <span>Cons {formatEventNumber(ev.consensus)}</span>
+                      )}
+                      {ev.previous !== null && (
+                        <span>Prev {formatEventNumber(ev.previous)}</span>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
           )}
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[5px] border border-border bg-secondary/50 px-3 py-2 text-[11px]">
-            <span className="font-mono-num text-[var(--ink-secondary)]">
-              {isId ? "Lelang US Treasury (5 Hari Kerja):" : "US Treasury Auctions (5BD):"}
-              <strong className="ml-1.5 text-foreground">
-                {typeof auctionsTotalB === "number" ? `$${auctionsTotalB.toFixed(1)}B` : "—"}
-              </strong>
-            </span>
-            <a
-              href={buildWikiUrl("/start-here/glass-box/", locale)}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[var(--accent-phi)] hover:underline"
-            >
-              {isId ? "Panduan membaca di Wiki ↗" : "Reading guide on Wiki ↗"}
-            </a>
+          <div className="mt-3 space-y-2 rounded-[5px] border border-border bg-secondary/50 px-3 py-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono-num text-[var(--ink-secondary)]">
+                {isId ? "Lelang US Treasury (5 Hari Kerja):" : "US Treasury Auctions (5BD):"}
+                <strong className="ml-1.5 text-foreground">
+                  {typeof auctionsTotalB === "number" ? `$${auctionsTotalB.toFixed(1)}B` : "—"}
+                </strong>
+              </span>
+              <a
+                href={buildWikiUrl("/start-here/explained/00-overview/", locale)}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[var(--accent-phi)] hover:underline"
+              >
+                {isId ? "Panduan membaca di Wiki ↗" : "Reading guide on Wiki ↗"}
+              </a>
+            </div>
+            {upcomingAuctions.length > 0 && (
+              <div className="space-y-1 border-t border-border/60 pt-1.5">
+                {upcomingAuctions.slice(0, 4).map((auc, idx) => (
+                  <div
+                    key={`${auc.cusip ?? auc.issue_date ?? idx}-${idx}`}
+                    className="font-mono-num flex items-center justify-between gap-2 text-[10px]"
+                  >
+                    <span className="truncate text-[var(--ink-secondary)]">
+                      {(auc.issue_date ?? auc.auction_date ?? "—").slice(5)}{" "}
+                      {auc.security_term ?? ""} {auc.security_type ?? ""}
+                    </span>
+                    <span className="shrink-0 font-semibold text-foreground">
+                      {typeof auc.offering_amt_b === "number"
+                        ? `$${auc.offering_amt_b.toFixed(1)}B`
+                        : "—"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </Card>
       </div>
 
       {digest && digest.aligned_assets.length > 0 && (
-        <Card className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <Card className="space-y-2 p-4 text-xs">
+          <div className="flex items-center justify-between gap-2">
             <span className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
-              {isId ? "Searah 20D + 1–5D:" : "Aligned 20D + 1–5D:"}
+              {isId ? "Aset Paling Searah (20D + 1–5D)" : "Most Aligned Assets (20D + 1–5D)"}
             </span>
+            <Badge variant="profit">{digest.aligned_assets.length}</Badge>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {digest.aligned_assets.slice(0, 6).map((a) => {
               const bull = a.direction === "BULLISH_ALIGNED"
               return (
@@ -724,14 +1198,46 @@ export function OverviewWorkspace() {
                   type="button"
                   onClick={() => openAssetDeepDive(a.symbol)}
                   className={cn(
-                    "font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border px-2 py-0.5 text-[11px]",
+                    "group flex cursor-pointer flex-col rounded-[5px] border px-3 py-2 text-left transition-colors",
                     bull
-                      ? "border-[var(--semantic-profit)]/40 bg-[var(--semantic-profit-soft)]/50 text-[var(--semantic-profit)]"
-                      : "border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/50 text-[var(--semantic-loss)]"
+                      ? "border-[var(--semantic-profit)]/35 bg-[var(--semantic-profit-soft)]/30 hover:border-[var(--semantic-profit)]"
+                      : "border-[var(--semantic-loss)]/35 bg-[var(--semantic-loss-soft)]/30 hover:border-[var(--semantic-loss)]"
                   )}
                 >
-                  {bull ? <TrendUp size={11} /> : <TrendDown size={11} />}
-                  <span>{a.symbol}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      {bull ? (
+                        <TrendUp size={12} className="text-[var(--semantic-profit)]" />
+                      ) : (
+                        <TrendDown size={12} className="text-[var(--semantic-loss)]" />
+                      )}
+                      <span className="font-mono-num font-semibold text-foreground">{a.symbol}</span>
+                    </div>
+                    <div className="font-mono-num flex items-center gap-1.5 text-[10px]">
+                      <span
+                        style={{
+                          color: bull ? "var(--semantic-profit)" : "var(--semantic-loss)"
+                        }}
+                      >
+                        20D {formatSigned(a.score_20d, 0)}
+                      </span>
+                      <span className="text-[var(--ink-muted)]">·</span>
+                      <span
+                        style={{
+                          color: bull ? "var(--semantic-profit)" : "var(--semantic-loss)"
+                        }}
+                      >
+                        1–5D {formatSigned(a.score_1_5d, 0)}
+                      </span>
+                    </div>
+                  </div>
+                  {(a.top_driver_label || a.top_fast_trigger) && (
+                    <div className="mt-1 truncate text-[10px] text-[var(--ink-secondary)]">
+                      {a.top_driver_label
+                        ? `${a.top_driver_label}${typeof a.top_driver_share_pct === "number" ? ` (${a.top_driver_share_pct.toFixed(0)}%)` : ""}`
+                        : a.top_fast_trigger}
+                    </div>
+                  )}
                 </button>
               )
             })}
@@ -750,9 +1256,12 @@ export function OverviewWorkspace() {
                 key={a.symbol}
                 type="button"
                 onClick={() => openAssetDeepDive(a.symbol)}
-                className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)]/50 px-2 py-0.5 text-[11px] text-[var(--semantic-warn)]"
+                className="font-mono-num inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)]/50 px-2 py-0.5 text-[11px] text-[var(--semantic-warn)]"
               >
-                <span>{a.symbol}</span>
+                <span className="font-semibold">{a.symbol}</span>
+                <span className="text-[10px] text-[var(--ink-secondary)]">
+                  {formatSigned(a.score_20d, 0)}/{formatSigned(a.score_1_5d, 0)}
+                </span>
               </button>
             ))}
           </div>

@@ -1,15 +1,27 @@
 import type {
+  AssetClass,
+  BestLagResult,
   CalcParams,
+  CrossAssetQuantResult,
+  FormulaDslResult,
   LiveShapleyResult,
+  PlanBias,
+  PlanPeriodType,
+  PortfolioPositionInput,
+  PortfolioStressResult,
   RecomputedAssetImpact,
   RecomputedMacroResult,
+  RegimeAnalogueMetric,
+  RegimeAnalogueResult,
+  RollingCorrPoint,
+  TradeDirection,
+  WatchApiTokenItem,
   WatchDomainName,
   WatchGlossaryEntry,
   WatchTimezone,
   WatchUiMode,
   WatchUserPreferencesDto
 } from "@phark/shared"
-import type { WatchResearchResponse } from "@/workspaces/research/researchTypes"
 
 export class ApiError extends Error {
   readonly status: number
@@ -523,6 +535,444 @@ export interface WatchComputeResponse {
   } | null
 }
 
+export interface WatchAlertHistoryItem {
+  readonly id: string
+  readonly userId?: string | null
+  readonly eventType: string
+  readonly severity?: string | null
+  readonly symbol?: string | null
+  readonly title: string
+  readonly detail: string
+  readonly deliveredChannels?: readonly string[]
+  readonly readAt: string | null
+  readonly createdAt: string
+}
+
+export interface WatchAlertHistoryResponse {
+  readonly items: readonly WatchAlertHistoryItem[]
+  readonly unreadCount: number
+}
+
+export interface WatchAlertRuleItem {
+  readonly id: string
+  readonly userId?: string
+  readonly name: string
+  readonly ruleType: string
+  readonly symbol?: string | null
+  readonly direction: string
+  readonly threshold?: number | null
+  readonly channel: string
+  readonly enabled?: boolean
+  readonly createdAt?: string
+  readonly updatedAt?: string
+}
+
+export interface WatchAlertRulesResponse {
+  readonly rules: readonly WatchAlertRuleItem[]
+}
+
+export interface CreateWatchAlertRulePayload {
+  readonly name: string
+  readonly ruleType: string
+  readonly symbol?: string | null
+  readonly direction?: string | null
+  readonly threshold?: number | null
+  readonly channel: string
+}
+
+export interface CrmTradingPlanItem {
+  readonly id: string
+  readonly periodType: PlanPeriodType
+  readonly periodKey: string
+  readonly assetClass: AssetClass
+  readonly symbol: string
+  readonly bias: PlanBias
+  readonly narrative: string
+  readonly keyLevels: string | null
+  readonly invalidation: string | null
+  readonly executionTrigger: string | null
+  readonly version: number
+  readonly reviewOutcome: string
+  readonly updatedAt?: string
+}
+
+export interface CrmPlansMineResponse {
+  readonly currentPeriods: {
+    readonly daily: string
+    readonly weekly: string
+    readonly monthly: string
+  }
+  readonly plans: readonly CrmTradingPlanItem[]
+}
+
+export interface CreateCrmPlanPayload {
+  readonly periodType: PlanPeriodType
+  readonly periodKey?: string
+  readonly assetClass: AssetClass
+  readonly symbol: string
+  readonly bias: PlanBias
+  readonly narrative: string
+  readonly keyLevels?: string | null
+  readonly invalidation?: string | null
+  readonly executionTrigger?: string | null
+}
+
+export interface CrmTradeJournalItem {
+  readonly id: string
+  readonly assetClass: AssetClass
+  readonly symbol: string
+  readonly direction: TradeDirection
+  readonly rMultiple: number | null
+  readonly netPnl: number | null
+  readonly openedAt: string
+  readonly closedAt: string | null
+  readonly setupTags: readonly string[]
+  readonly reviewStatus: string
+  readonly metadata?: {
+    readonly bias?: string
+    readonly narrative?: string
+    readonly confluence?: string
+    readonly dailyPlanId?: string
+    readonly planAdherence?: string
+  } | null
+}
+
+export interface CrmJournalListResponse {
+  readonly trades: readonly CrmTradeJournalItem[]
+}
+
+export interface CreateCrmTradePayload {
+  readonly assetClass: AssetClass
+  readonly symbol: string
+  readonly direction: TradeDirection
+  readonly setupTags?: readonly string[]
+  readonly metadata: {
+    readonly market?: "futures"
+    readonly bias?: string
+    readonly narrative?: string
+    readonly confluence?: string
+  }
+  readonly submitForReview?: boolean
+}
+
+export interface WatchQuantAnaloguesRequest {
+  readonly vector?: readonly number[]
+  readonly topK?: number
+  readonly minGapDays?: number
+  readonly metric?: RegimeAnalogueMetric
+  readonly asset?: string | null
+}
+
+export interface WatchQuantAnaloguesResponse extends RegimeAnalogueResult {
+  readonly archiveAvailable: boolean
+  readonly archiveAsOfUtc: string | null
+}
+
+export interface WatchQuantCorrelationResponse extends CrossAssetQuantResult {
+  readonly cached: boolean
+  readonly computedAtUtc: string
+}
+
+export interface WatchQuantFormulaTargetCorrelation {
+  readonly targetSeriesId: string
+  readonly window: number
+  readonly rolling: readonly RollingCorrPoint[]
+  readonly bestLag: BestLagResult
+}
+
+export interface WatchQuantFormulaResponse extends FormulaDslResult {
+  readonly targetCorrelation: WatchQuantFormulaTargetCorrelation | null
+}
+
+export interface WatchQuantRevisionPoint {
+  readonly ts: string
+  readonly first: number | null
+  readonly realtime: number | null
+  readonly revision: number | null
+  readonly releaseTs: string | null
+}
+
+export interface WatchQuantRevisionsResponse {
+  readonly seriesId: string
+  readonly meta: WatchSeriesMetaRow | null
+  readonly stats: {
+    readonly pairedCount: number
+    readonly firstOnlyCount: number
+    readonly realtimeOnlyCount: number
+    readonly meanBias: number | null
+    readonly mae: number | null
+    readonly rmse: number | null
+    readonly maxAbsRevision: number | null
+    readonly latestRevision: number | null
+    readonly latestPairedTs: string | null
+  }
+  readonly points: readonly WatchQuantRevisionPoint[]
+}
+
+export interface QuantRollingShapleyPoint {
+  readonly ts: string
+  readonly totalR2: number
+  readonly topFactor: string | null
+  readonly shapleyR2: Readonly<Record<string, number>>
+  readonly ewmaBeta: Readonly<Record<string, number>>
+}
+
+export interface QuantRollingShapleyAssetEntry {
+  readonly symbol: string
+  readonly group: string
+  readonly excluded_own_vol: readonly string[]
+  readonly n_points: number
+  readonly latest: QuantRollingShapleyPoint | null
+  readonly points: readonly QuantRollingShapleyPoint[]
+}
+
+export interface QuantRollingShapleyBundle {
+  readonly as_of: string | null
+  readonly built_at_utc: string
+  readonly half_life_days: number
+  readonly window_days: number
+  readonly step_trading_days: number
+  readonly lookback_weeks: number
+  readonly factor_labels: Readonly<Record<string, string>>
+  readonly assets: Readonly<Record<string, QuantRollingShapleyAssetEntry>>
+}
+
+export interface QuantEventDistStats {
+  readonly n: number
+  readonly median: number | null
+  readonly iqr: number | null
+  readonly hitRate: number | null
+  readonly mean: number | null
+}
+
+export interface QuantEventAssetHorizons {
+  readonly D0: QuantEventDistStats
+  readonly "D+1": QuantEventDistStats
+  readonly "D+5": QuantEventDistStats
+}
+
+export interface QuantEventBucketSlice {
+  readonly nEvents: number
+  readonly assets: Readonly<Record<string, QuantEventAssetHorizons>>
+}
+
+export interface QuantEventRecentPrint {
+  readonly date: string
+  readonly indicatorKey: string
+  readonly actual: number | null
+  readonly consensus: number | null
+  readonly surpriseZ: number
+  readonly bucket: string
+  readonly quadrant: string
+  readonly mpPmBp: number
+  readonly cbiPmBp: number
+  readonly jkGroup: string
+  readonly jkLabel: string
+  readonly returns: Readonly<
+    Record<string, { readonly d0: number | null; readonly d1: number | null; readonly d5: number | null }>
+  >
+}
+
+export interface QuantEventStudyEntry {
+  readonly totalEvents: number
+  readonly dateRange: readonly [string, string] | null
+  readonly byBucket: Readonly<Record<string, QuantEventBucketSlice>>
+  readonly byQuadrant: Readonly<Record<string, Readonly<Record<string, QuantEventBucketSlice>>>>
+  readonly byJkShock: Readonly<Record<string, Readonly<Record<string, QuantEventBucketSlice>>>>
+  readonly recentPrints: readonly QuantEventRecentPrint[]
+}
+
+export interface QuantJkCumulativePoint {
+  readonly ts: string
+  readonly mpPmBp: number
+  readonly cbiPmBp: number
+  readonly cumMpPmBp: number
+  readonly cumCbiPmBp: number
+  readonly jkLabel: string
+}
+
+export interface QuantEventStudiesBundle {
+  readonly built_at_utc: string
+  readonly eventTypes: readonly string[]
+  readonly buckets: readonly string[]
+  readonly horizons: readonly string[]
+  readonly return_unit: string
+  readonly jkCumulativeFomc: readonly QuantJkCumulativePoint[]
+  readonly studies: Readonly<Record<string, QuantEventStudyEntry>>
+}
+
+export interface QuantWalkforwardHorizonMetrics {
+  readonly nObs: number
+  readonly nSignals: number
+  readonly ic: number | null
+  readonly hitRate: number | null
+  readonly meanRetPct: number | null
+  readonly grossSharpe: number | null
+  readonly netSharpe5bp: number | null
+  readonly netSharpe10bp: number | null
+  readonly netSharpe25bp: number | null
+}
+
+export type QuantWalkforwardWindowMap = Readonly<
+  Record<"30D" | "90D" | "252D", Readonly<Record<"5D" | "20D", QuantWalkforwardHorizonMetrics>>>
+>
+
+export interface QuantWalkforwardRegimeEntry {
+  readonly windows: QuantWalkforwardWindowMap
+  readonly baseline1973_2026: {
+    readonly sharpe20d?: number | null
+    readonly winRate?: number | null
+    readonly meanRet20d?: number | null
+  }
+  readonly vsBaseline: {
+    readonly deltaSharpe20d: number | null
+    readonly status: string
+  }
+}
+
+export interface QuantWalkforwardAssetEntry {
+  readonly symbol: string
+  readonly group: string
+  readonly windows: QuantWalkforwardWindowMap
+  readonly baseline1973_2026: {
+    readonly sharpe5d?: number | null
+    readonly sharpe20d?: number | null
+    readonly ic20d?: number | null
+    readonly winRate?: number | null
+    readonly status?: string | null
+  }
+  readonly vsBaseline: {
+    readonly deltaSharpe20d: number | null
+    readonly deltaIc20d: number | null
+    readonly status: string
+  }
+}
+
+export interface QuantWalkforwardAuditBundle {
+  readonly built_at_utc: string
+  readonly as_of: string | null
+  readonly costModel: string
+  readonly costBpsTiers: readonly number[]
+  readonly windows: readonly ("30D" | "90D" | "252D")[]
+  readonly horizons: readonly ("5D" | "20D")[]
+  readonly ledger: {
+    readonly totalRows: number
+    readonly liveEmitRows: number
+    readonly pitBackfillRows: number
+    readonly backfilledThisRun: number
+    readonly dateRange: readonly [string, string] | null
+  }
+  readonly regime: Readonly<Record<string, QuantWalkforwardRegimeEntry>>
+  readonly assets: Readonly<Record<string, QuantWalkforwardAssetEntry>>
+}
+
+export interface QuantAlfredSeriesSummary {
+  readonly seriesId: string
+  readonly name: string
+  readonly nPaired: number
+  readonly nRevised: number
+  readonly revisionRatePct: number
+  readonly meanBias: number | null
+  readonly mae: number | null
+  readonly stdRevision: number | null
+  readonly maxAbsRevision: number | null
+  readonly maxRevisionSigned: number | null
+  readonly maxRevisionTs: string | null
+  readonly latestTs: string | null
+  readonly latestReleaseTs: string | null
+  readonly latestFirst: number | null
+  readonly latestRealtime: number | null
+  readonly latestDelta: number | null
+  readonly latestPctDelta: number | null
+  readonly recentRevisions: readonly {
+    readonly ts: string
+    readonly releaseTs: string | null
+    readonly first: number
+    readonly realtime: number
+    readonly delta: number
+  }[]
+}
+
+export interface QuantAlfredRevisionsBundle {
+  readonly built_at_utc: string
+  readonly seriesCount: number
+  readonly series: readonly QuantAlfredSeriesSummary[]
+}
+
+export interface WatchQuantWorkbenchResponse {
+  readonly rollingShapley: QuantRollingShapleyBundle | null
+  readonly rollingShapleyAsOfUtc: string | null
+  readonly eventStudies: QuantEventStudiesBundle | null
+  readonly eventStudiesAsOfUtc: string | null
+  readonly walkforwardAudit: QuantWalkforwardAuditBundle | null
+  readonly walkforwardAuditAsOfUtc: string | null
+  readonly alfredRevisions: QuantAlfredRevisionsBundle | null
+  readonly alfredRevisionsAsOfUtc: string | null
+  readonly pitArchiveAvailable: boolean
+  readonly pitArchiveAsOfUtc: string | null
+  readonly signalSeriesIds: readonly string[]
+  readonly signalSeriesMeta: readonly {
+    readonly seriesId: string
+    readonly name: string
+    readonly freq: string
+  }[]
+}
+
+export interface WatchQuantTokensResponse {
+  readonly tokens: readonly WatchApiTokenItem[]
+}
+
+export interface WatchQuantCreateTokenResponse {
+  readonly token: string
+  readonly item: WatchApiTokenItem
+}
+
+export interface QuantV1SeriesResponse {
+  readonly vintage: "realtime" | "first"
+  readonly from: string | null
+  readonly to: string | null
+  readonly totalRows: number
+  readonly series: Readonly<
+    Record<
+      string,
+      {
+        readonly meta: WatchSeriesMetaRow | null
+        readonly count: number
+        readonly points: readonly {
+          readonly ts: string
+          readonly value: number
+          readonly releaseTs: string | null
+          readonly source: string
+        }[]
+      }
+    >
+  >
+}
+
+export interface QuantV1PitPoint {
+  readonly ts: string
+  readonly value: number
+  readonly vintage: string
+  readonly releaseTs: string | null
+  readonly source: string
+}
+
+export interface QuantV1PitResponse {
+  readonly asOf: string
+  readonly series: Readonly<
+    Record<
+      string,
+      {
+        readonly meta: WatchSeriesMetaRow | null
+        readonly publicationLagDays: number
+        readonly count: number
+        readonly latest: QuantV1PitPoint | null
+        readonly points: readonly QuantV1PitPoint[]
+      }
+    >
+  >
+}
+
 export const watchApi = {
   bootstrap: () => fetchJson<WatchBootstrapResponse>("/api/watch/bootstrap"),
   impact: () => fetchJson<WatchImpactResponse>("/api/watch/impact"),
@@ -567,7 +1017,6 @@ export const watchApi = {
       `/api/watch/news?limit=${limit}${asset ? `&asset=${encodeURIComponent(asset)}` : ""}`
     ),
   audit: () => fetchJson<WatchAuditResponse>("/api/watch/audit"),
-  research: () => fetchJson<WatchResearchResponse>("/api/watch/research"),
   compute: (payload: { readonly params?: Partial<CalcParams>; readonly symbol?: string | null }) =>
     fetchJson<WatchComputeResponse>("/api/watch/compute", {
       method: "POST",
@@ -582,5 +1031,121 @@ export const watchApi = {
     fetchJson<WatchUserPreferencesDto>("/api/watch/preferences", {
       method: "PUT",
       body: JSON.stringify(patch)
+    }),
+  alertsHistory: (opts?: { readonly limit?: number; readonly type?: string }) => {
+    const sp = new URLSearchParams()
+    sp.set("limit", String(opts?.limit ?? 50))
+    if (opts?.type && opts.type !== "ALL") sp.set("type", opts.type)
+    return fetchJson<WatchAlertHistoryResponse>(`/api/watch/alerts/history?${sp.toString()}`)
+  },
+  markAlertsRead: (payload: { readonly ids?: readonly string[]; readonly all?: boolean }) =>
+    fetchJson<{ readonly ok: boolean }>("/api/watch/alerts/read", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  alertRules: () => fetchJson<WatchAlertRulesResponse>("/api/watch/alerts/rules"),
+  createAlertRule: (payload: CreateWatchAlertRulePayload) =>
+    fetchJson<{ readonly rule: WatchAlertRuleItem }>("/api/watch/alerts/rules", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  deleteAlertRule: (id: string) =>
+    fetchJson<{ readonly ok: boolean }>(`/api/watch/alerts/rules/${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    }),
+  quantWorkbench: () => fetchJson<WatchQuantWorkbenchResponse>("/api/watch/quant/workbench"),
+  quantAnalogues: (payload: WatchQuantAnaloguesRequest) =>
+    fetchJson<WatchQuantAnaloguesResponse>("/api/watch/quant/analogues", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  quantCorrelation: () => fetchJson<WatchQuantCorrelationResponse>("/api/watch/quant/correlation"),
+  quantPortfolioStress: (positions: readonly PortfolioPositionInput[]) =>
+    fetchJson<PortfolioStressResult>("/api/watch/quant/portfolio-stress", {
+      method: "POST",
+      body: JSON.stringify({ positions })
+    }),
+  quantFormula: (payload: {
+    readonly expression: string
+    readonly targetSymbol?: string | null
+    readonly corrWindow?: number
+  }) =>
+    fetchJson<WatchQuantFormulaResponse>("/api/watch/quant/formula", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  quantRevisions: (seriesId: string) =>
+    fetchJson<WatchQuantRevisionsResponse>(
+      `/api/watch/quant/revisions/${encodeURIComponent(seriesId)}`
+    ),
+  quantTokens: () => fetchJson<WatchQuantTokensResponse>("/api/watch/quant/tokens"),
+  createQuantToken: (payload: { readonly name: string; readonly scopes?: readonly string[] }) =>
+    fetchJson<WatchQuantCreateTokenResponse>("/api/watch/quant/tokens", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  revokeQuantToken: (id: string) =>
+    fetchJson<{ readonly ok: true }>(`/api/watch/quant/tokens/${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    }),
+  quantV1Series: (opts: {
+    readonly ids: readonly string[]
+    readonly from?: string
+    readonly to?: string
+    readonly vintage?: "realtime" | "first"
+  }) => {
+    const sp = new URLSearchParams()
+    sp.set("ids", opts.ids.join(","))
+    if (opts.from) sp.set("from", opts.from)
+    if (opts.to) sp.set("to", opts.to)
+    if (opts.vintage) sp.set("vintage", opts.vintage)
+    return fetchJson<QuantV1SeriesResponse>(`/api/quant/v1/series?${sp.toString()}`)
+  },
+  quantV1Pit: (opts: { readonly asOf: string; readonly ids: readonly string[] }) => {
+    const sp = new URLSearchParams()
+    sp.set("as_of", opts.asOf)
+    sp.set("ids", opts.ids.join(","))
+    return fetchJson<QuantV1PitResponse>(`/api/quant/v1/pit?${sp.toString()}`)
+  },
+  buildQuantExportUrl: (opts: {
+    readonly ids: readonly string[]
+    readonly format: "csv" | "jsonl" | "parquet"
+    readonly from?: string
+    readonly to?: string
+    readonly vintage?: "realtime" | "first"
+  }) => {
+    const sp = new URLSearchParams()
+    sp.set("ids", opts.ids.join(","))
+    sp.set("format", opts.format)
+    if (opts.from) sp.set("from", opts.from)
+    if (opts.to) sp.set("to", opts.to)
+    if (opts.vintage) sp.set("vintage", opts.vintage)
+    return `/api/quant/v1/export?${sp.toString()}`
+  }
+}
+
+export const crmApi = {
+  listMyPlans: (opts?: { readonly periodType?: string; readonly symbol?: string }) => {
+    const sp = new URLSearchParams()
+    if (opts?.periodType) sp.set("periodType", opts.periodType)
+    if (opts?.symbol) sp.set("symbol", opts.symbol)
+    const qs = sp.toString()
+    return fetchJson<CrmPlansMineResponse>(`/api/plans/mine${qs ? `?${qs}` : ""}`)
+  },
+  createPlan: (payload: CreateCrmPlanPayload) =>
+    fetchJson<{ readonly plan: CrmTradingPlanItem }>("/api/plans", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  listJournal: (opts?: { readonly q?: string }) => {
+    const sp = new URLSearchParams()
+    if (opts?.q) sp.set("q", opts.q)
+    const qs = sp.toString()
+    return fetchJson<CrmJournalListResponse>(`/api/journal${qs ? `?${qs}` : ""}`)
+  },
+  createTrade: (payload: CreateCrmTradePayload) =>
+    fetchJson<{ readonly trade: CrmTradeJournalItem }>("/api/journal", {
+      method: "POST",
+      body: JSON.stringify(payload)
     })
 }

@@ -375,6 +375,14 @@ function fmtSigned(value: number | null | undefined, digits = 2): string {
   return value >= 0 ? `+${fixed}` : fixed
 }
 
+function formatInt(value: number, lang: Locale): string {
+  const rounded = Math.round(value)
+  if (lang === "id") {
+    return rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")
+  }
+  return rounded.toLocaleString("en-US")
+}
+
 function prefix(lang: Locale): string {
   return lang === "id" ? "/id" : ""
 }
@@ -384,7 +392,7 @@ export function buildHomePage(bundle: SyncBundle, lang: Locale, glossaryCount: n
   const isEn = lang === "en"
   const span = bundle.calibration.protocol.db_span
   const pit = bundle.calibration.protocol.pit_coverage
-  const title = "ΦARK RESEARCH"
+  const title = isEn ? "Glass-Box Quantitative Documentation" : "Dokumentasi Kuantitatif Glass-Box"
   const tagline = isEn
     ? "Transparent EOD-first quantitative documentation, active formulas, strict point-in-time backtests (1973–2026), and complete institutional glossary for ΦARK WATCH."
     : "Dokumentasi kuantitatif Glass-Box EOD-first, formula model aktif, bukti backtest point-in-time (1973–2026), dan glosarium institusional lengkap untuk ΦARK WATCH."
@@ -395,11 +403,16 @@ export function buildHomePage(bundle: SyncBundle, lang: Locale, glossaryCount: n
     `description: ${JSON.stringify(tagline)}`,
     "template: splash",
     "hero:",
+    `  title: ${JSON.stringify("ΦARK RESEARCH")}`,
     `  tagline: ${JSON.stringify(tagline)}`,
     "  actions:",
     "    - text: " + JSON.stringify(isEn ? "Read Glass-Box Philosophy" : "Baca Filosofi Glass-Box"),
     `      link: ${JSON.stringify(`${p}/start-here/glass-box/`)}`,
     "      icon: right-arrow",
+    "    - text: " + JSON.stringify(isEn ? "Start Learning From Zero" : "Belajar Makro Dari Nol"),
+    `      link: ${JSON.stringify(`${p}/start-here/explained/00-overview/`)}`,
+    "      variant: secondary",
+    "      icon: open-book",
     "    - text: " + JSON.stringify(isEn ? "Open ΦARK WATCH Terminal" : "Buka Terminal ΦARK WATCH"),
     `      link: "https://watch.srikresna.tech"`,
     "      variant: minimal",
@@ -411,54 +424,64 @@ export function buildHomePage(bundle: SyncBundle, lang: Locale, glossaryCount: n
   const cards = isEn
     ? [
         {
-          title: "1. Start Here",
+          title: "1. Start Here: Glass-Box",
           href: `${p}/start-here/glass-box/`,
-          body: "Glass-Box architecture, Layer 1 vs Layer 2 separation, probabilistic boundaries, and the complete zero-to-one educational curriculum.",
+          body: "Glass-Box architecture, strict separation across Layers 1, 1B, 2, and 2B, and the system's probabilistic boundaries.",
         },
         {
-          title: "2. Active Models & Formulas",
+          title: "2. Start Learning From Zero",
+          href: `${p}/start-here/explained/00-overview/`,
+          body: "Complete zero-to-one macro curriculum covering Blocks A–I: policy rates, real yields, inflation, growth, liquidity, credit stress, flows, and cross-asset transmission.",
+        },
+        {
+          title: "3. Active Models & Formulas",
           href: `${p}/models/master-compass/`,
           body: "Master Compass v2 (Pillars A–F), Dalio Quadrant v2, 14-Asset IMPACT matrix with I-075/RQ-01a/RQ-04 calibration, Daily Pulse (Layer 1B), and Exact Shapley R² (Layer 2B).",
         },
         {
-          title: "3. Empirical Evidence & PIT Backtests",
+          title: "4. Empirical Evidence & PIT Backtests",
           href: `${p}/backtest/results/`,
-          body: `${span.start_date} to ${span.end_date} (${span.long_business_days.toLocaleString("en-US")} business days), ${pit.first_print_count.toLocaleString("en-US")} ALFRED first-print vintages, Newey-West HAC, block bootstrap, BH-FDR, and studies RQ-01a through RQ-05.`,
+          body: `${span.start_date} to ${span.end_date} (${formatInt(span.long_business_days, lang)} business days), ${formatInt(pit.first_print_count, lang)} ALFRED first-print vintages, Newey-West HAC, block bootstrap, BH-FDR, and studies RQ-01a through RQ-05.`,
         },
         {
-          title: `4. Complete Glossary (${glossaryCount} Terms)`,
+          title: `5. Complete Glossary (${glossaryCount} Terms)`,
           href: `${p}/glossary/`,
           body: "Complete bilingual reference with direct links for every macro metric, pillar, institutional flow signal, and data audit stage.",
         },
         {
-          title: "5. Governance & Data Catalog",
+          title: "6. Governance & Data Catalog",
           href: `${p}/governance/decisions/`,
           body: "Active model decisions, superseded archive, Tier 0–2 official source hierarchy, publication release lags, known data traps, and open research queue.",
         },
       ]
     : [
         {
-          title: "1. Mulai Dari Sini (Umum)",
+          title: "1. Mulai Dari Sini (Glass-Box)",
           href: `${p}/start-here/glass-box/`,
-          body: "Filosofi Glass-Box, pemisahan Lapis 1 & Lapis 2, batas probabilistik sistem, dan panduan belajar makro dari nol (Blok A–I).",
+          body: "Filosofi Glass-Box, pemisahan ketat Lapis 1, 1B, 2, dan 2B, serta batas probabilistik sistem.",
         },
         {
-          title: "2. Model & Formula Aktif",
+          title: "2. Belajar Makro Dari Nol",
+          href: `${p}/start-here/explained/00-overview/`,
+          body: "Kurikulum dasar makro dari nol untuk Blok A–I: suku bunga kebijakan, yield riil, inflasi, pertumbuhan, likuiditas, stres kredit, aliran dana, dan transmisi lintas aset.",
+        },
+        {
+          title: "3. Model & Formula Aktif",
           href: `${p}/models/master-compass/`,
           body: "Kompas Utama v2 (Pilar A–F), Kuadran Dalio v2, Matriks 14 Aset IMPACT beserta kalibrasi I-075/RQ-01a/RQ-04, Lapis 1B Daily Pulse, dan Lapis 2B Exact Shapley R².",
         },
         {
-          title: "3. Bukti Empiris & Backtest PIT",
+          title: "4. Bukti Empiris & Backtest PIT",
           href: `${p}/backtest/results/`,
-          body: `Rentang ${span.start_date} s.d. ${span.end_date} (${span.long_business_days.toLocaleString("en-US")} hari bursa), ${pit.first_print_count.toLocaleString("en-US")} observasi first-print ALFRED, Newey-West HAC, block bootstrap, BH-FDR, dan studi RQ-01a hingga RQ-05.`,
+          body: `Rentang ${span.start_date} s.d. ${span.end_date} (${formatInt(span.long_business_days, lang)} hari bursa), ${formatInt(pit.first_print_count, lang)} observasi first-print ALFRED, Newey-West HAC, block bootstrap, BH-FDR, dan studi RQ-01a hingga RQ-05.`,
         },
         {
-          title: `4. Glosarium Lengkap (${glossaryCount} Istilah)`,
+          title: `5. Glosarium Lengkap (${glossaryCount} Istilah)`,
           href: `${p}/glossary/`,
           body: "Referensi bilingual lengkap dengan tautan langsung per istilah untuk seluruh metrik makro, pilar, aliran institusional, dan audit data.",
         },
         {
-          title: "5. Tata Kelola & Katalog Data",
+          title: "6. Tata Kelola & Katalog Data",
           href: `${p}/governance/decisions/`,
           body: "Keputusan model aktif, arsip superseded, hierarki sumber resmi Tier 0–2, jadwal jeda publikasi, jebakan data, dan antrean riset terbuka.",
         },
@@ -813,10 +836,12 @@ export function buildDailyPulseShapleyPage(bundle: SyncBundle, lang: Locale): st
     "",
     `| ${isEn ? "Daily Regime" : "Rezim Harian"} | ΔDGS2 | ΔES1 | ${isEn ? "Economic Meaning" : "Makna Ekonomi"} |`,
     "|---|---|---|---|",
-    `| \`MONETARY_HAWKISH\` | ` + "`+`" + ` | ` + "`−`" + ` | ${isEn ? "Pure hawkish policy tightening shock; rates rise while equities sell off" : "Kejutan pengetatan kebijakan murni; suku bunga naik menekan saham"} |`,
-    `| \`MONETARY_DOVISH\` | ` + "`−`" + ` | ` + "`+`" + ` | ${isEn ? "Pure dovish easing shock; yields fall while equities rally" : "Kejutan pelonggaran kebijakan murni; yield turun mendorong saham"} |`,
-    `| \`INFO_GROWTH_POSITIVE\` | ` + "`+`" + ` | ` + "`+`" + ` | ${isEn ? "Positive growth news lifts both rates and equities simultaneously" : "Kabar pertumbuhan positif mengangkat suku bunga dan saham bersamaan"} |`,
-    `| \`INFO_GROWTH_NEGATIVE\` | ` + "`−`" + ` | ` + "`−`" + ` | ${isEn ? "Recession/growth scare pulls both rates and equities lower" : "Kekhawatiran perlambatan ekonomi menekan suku bunga dan saham bersamaan"} |`,
+    `| \`MONETARY_HAWKISH\` | ` + "`+` (`z ≥ +0.75`)" + ` | ` + "`−` (`z ≤ −0.50`)" + ` | ${isEn ? "Pure hawkish policy tightening shock (`z_DFII10 ≥ z_T10YIE`); real rates rise while equities sell off" : "Kejutan pengetatan kebijakan moneter murni (`z_DFII10 ≥ z_T10YIE`); suku bunga riil naik menekan saham"} |`,
+    `| \`DOVISH_EASING\` | ` + "`−` (`z ≤ −0.75`)" + ` | ` + "`+` (`z ≥ +0.50`)" + ` | ${isEn ? "Pure dovish easing shock; front-end yields fall while equities rally" : "Kejutan pelonggaran kebijakan moneter murni; yield front-end turun mendorong saham"} |`,
+    `| \`GROWTH_UP\` | ` + "`+` (`z ≥ +0.50`)" + ` | ` + "`+` (`z ≥ +0.50`)" + ` | ${isEn ? "Positive growth and demand surprise lifting both yields and equities simultaneously" : "Kejutan pertumbuhan dan permintaan positif yang mengangkat yield dan saham bersamaan"} |`,
+    `| \`INFLATION_SUPPLY\` | ` + "`+` / `0` (`z_T10YIE ≥ +0.75..1.0`)" + ` | ` + "`−` (`z ≤ −0.35`)" + ` | ${isEn ? "Supply-side inflation shock where breakevens outpace real yields while equities fall" : "Kejutan inflasi sisi pasokan saat breakeven melampaui yield riil dan saham melemah"} |`,
+    `| \`RISK_OFF_FLIGHT\` | ` + "`−` (`z ≤ −0.50`)" + ` | ` + "`−` (`z ≤ −0.50`)" + ` | ${isEn ? "Flight-to-safety or growth scare pulling both yields and equities lower" : "Pelarian ke aset aman atau kekhawatiran pertumbuhan yang menekan yield dan saham bersamaan"} |`,
+    `| \`QUIET\` | ` + "`|z| < 0.75`" + ` | ` + "`|z| < 0.75`" + ` | ${isEn ? "No statistically significant daily shock across 2Y yields, breakevens, or equities" : "Tidak ada kejutan harian signifikan pada yield 2Y, breakeven, maupun ekuitas"} |`,
     "",
     `### ${isEn ? "2. Daily Liquidity Plumbing & Conditional 5BD Cash-Drain" : "2. Daily Liquidity Plumbing & Cash-Drain Kondisional 5 Hari Kerja"}`,
     "",

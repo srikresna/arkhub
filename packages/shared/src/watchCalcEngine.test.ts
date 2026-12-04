@@ -17,6 +17,7 @@ import {
   serializeParamsToQuery
 } from "./watchPresets.ts"
 import {
+  SHAPLEY_BASE_CANDIDATES,
   annualize3m,
   computeExactShapleyFromMatrix,
   computeLiveExactShapleyR2,
@@ -335,6 +336,191 @@ describe("recomputeMacroPillars and recomputeAssetImpact", () => {
     assert.equal(loosened.baselineScore, 12)
     assert.equal(loosened.baselineVerdict, "MIXED")
   })
+
+  it("recomputes fed_liquidity from Net Liquidity (WALCL - TGA - 1000*RRP) and falls back to WALCL when TGA/RRP missing", () => {
+    const asset: CanonicalAssetInput = {
+      symbol: "XAUUSD",
+      name: "Gold Spot",
+      group: "METALS",
+      score: 0,
+      verdict: "MIXED",
+      drivers: [
+        {
+          id: "fed_liquidity",
+          domain: "MACRO",
+          label: "Fed Liquidity",
+          reading: "$7.00T (+0.0B/4w)",
+          impact: 0,
+          weight: 15,
+          reason_id: "Netral.",
+          reason_en: "Neutral."
+        }
+      ]
+    }
+    const walcl = makeWeeklySeries(20, () => 7_000_000, 2025)
+    const tga = makeWeeklySeries(20, (i) => (i >= 16 ? 500_000 : 600_000), 2025)
+    const rrp = makeWeeklySeries(20, (i) => (i >= 16 ? 150 : 200), 2025)
+
+    const netLiqRes = recomputeAssetImpact(
+      asset,
+      {
+        "FRED:WALCL": walcl,
+        "FISCAL:TGA_DAILY": tga,
+        "FRED:RRPONTSYD": rrp
+      },
+      { ...getPresetParams("custom"), deltaLookbackDays: 25 }
+    )
+    const nlDrv = netLiqRes.drivers[0]!
+    assert.equal(nlDrv.recomputedFromRaw, true)
+    assert.equal(nlDrv.impact, 1)
+    assert.match(nlDrv.reading, /^NetLiq \$6\.35T \(\+150\.0B\/5w\)$/)
+
+    const walclOnly = makeWeeklySeries(20, (i) => 7_000_000 - i * 10_000, 2025)
+    const fallbackRes = recomputeAssetImpact(
+      asset,
+      { "FRED:WALCL": walclOnly },
+      { ...getPresetParams("custom"), deltaLookbackDays: 25 }
+    )
+    const fbDrv = fallbackRes.drivers[0]!
+    assert.equal(fbDrv.recomputedFromRaw, true)
+    assert.equal(fbDrv.impact, -1)
+    assert.match(fbDrv.reading, /^\$6\.81T \(-50\.0B\/5w\)$/)
+  })
+
+  it("respects disabledDrivers, driverWeightOverrides, and riskGatesEnabled in daily_1_5d without breaking mode", () => {
+    const cryptoAsset: CanonicalAssetInput = {
+      symbol: "BTCUSD",
+      name: "Bitcoin",
+      group: "CRYPTO",
+      score: 10,
+      verdict: "MIXED",
+      drivers: [
+        {
+          id: "g4_liquidity",
+          domain: "MACRO",
+          label: "G4 Liquidity",
+          reading: "+$100B",
+          impact: 1,
+          weight: 20,
+          reason_id: "Likuiditas naik.",
+          reason_en: "Liquidity up."
+        }
+      ],
+      fast_daily_bias: {
+        horizon: "1-5D",
+        score: -8,
+        verdict: "NEUTRAL_1_5D",
+        active_signals: 3,
+        drivers: [
+          {
+            id: "dxy_daily_5d",
+            label: "Daily DXY 5D",
+            value: "-0.9%",
+            impact: 1,
+            weight: 18,
+            note_id: "USD turun.",
+            note_en: "USD down."
+          },
+          {
+            id: "spot_etf_5d",
+            label: "Spot ETF 5D",
+            value: "-$120M",
+            impact: -1,
+            weight: 14,
+            note_id: "Outflow.",
+            note_en: "Outflow."
+          },
+          {
+            id: "sofr_iorb_scarcity",
+            label: "SOFR-IORB Scarcity",
+            value: "TIGHTENING (+10.0bp)",
+            impact: -1,
+            weight: 14,
+            note_id: "Funding ketat.",
+            note_en: "Funding tight."
+          }
+        ]
+      }
+    }
+
+    const baseDaily = recomputeAssetImpact(cryptoAsset, {}, DAILY_1_5D_PARAMS)
+    assert.equal(baseDaily.drivers.length, 3)
+    assert.equal(baseDaily.baselineRiskGateActive, true)
+    assert.equal(baseDaily.riskGateOverridden, false)
+    assert.equal(baseDaily.score, -22)
+
+    const disabledOne = recomputeAssetImpact(cryptoAsset, {}, {
+      ...DAILY_1_5D_PARAMS,
+      presetId: "custom",
+      disabledDrivers: ["spot_etf_5d"]
+    })
+    assert.equal(disabledOne.drivers.map((d) => d.id).join(","), "dxy_daily_5d,spot_etf_5d,sofr_iorb_scarcity")
+    assert.equal(disabledOne.drivers.find((d) => d.id === "spot_etf_5d")?.disabled, true)
+    assert.equal(disabledOne.score, 13)
+
+    const weightedOne = recomputeAssetImpact(cryptoAsset, {}, {
+      ...DAILY_1_5D_PARAMS,
+      presetId: "custom",
+      driverWeightOverrides: { dxy_daily_5d: 30 }
+    })
+    assert.equal(weightedOne.drivers.map((d) => d.id).join(","), "dxy_daily_5d,spot_etf_5d,sofr_iorb_scarcity")
+    assert.equal(weightedOne.drivers.find((d) => d.id === "dxy_daily_5d")?.effectiveWeight, 30)
+    assert.equal(weightedOne.score, 3)
+
+    const gateOff = recomputeAssetImpact(cryptoAsset, {}, {
+      ...DAILY_1_5D_PARAMS,
+      riskGatesEnabled: false
+    })
+    assert.equal(gateOff.riskGateOverridden, true)
+    assert.ok(gateOff.overriddenGates.includes("SOFR_SCARCITY_RISK_GATE"))
+    const sofrDrv = gateOff.drivers.find((d) => d.id === "sofr_iorb_scarcity")!
+    assert.equal(sofrDrv.disabled, true)
+    assert.equal(sofrDrv.riskGateOverridden, true)
+    assert.equal(gateOff.score, 13)
+
+    const gateOffCustom = recomputeAssetImpact(cryptoAsset, {}, {
+      ...DAILY_1_5D_PARAMS,
+      presetId: "custom",
+      riskGatesEnabled: false
+    })
+    assert.equal(gateOffCustom.drivers.map((d) => d.id).join(","), "dxy_daily_5d,spot_etf_5d,sofr_iorb_scarcity")
+    assert.equal(gateOffCustom.riskGateOverridden, true)
+    assert.equal(gateOffCustom.score, 13)
+
+    const goldAsset: CanonicalAssetInput = {
+      symbol: "XAUUSD",
+      name: "Gold Spot",
+      group: "METALS",
+      score: 10,
+      verdict: "MIXED",
+      drivers: [],
+      fast_daily_bias: {
+        horizon: "1-5D",
+        score: 0,
+        verdict: "NEUTRAL_1_5D",
+        active_signals: 0,
+        drivers: [
+          {
+            id: "geo_energy_gold_bis1380",
+            label: "Geo/Energy Safe-Haven",
+            value: "CL1 5d +5.2% (Vetoed: Credit/Liq Stress)",
+            impact: 0,
+            weight: 14,
+            note_id: "Tertahan stres kredit.",
+            note_en: "Suppressed by credit stress."
+          }
+        ]
+      }
+    }
+    const goldGateOff = recomputeAssetImpact(goldAsset, {}, {
+      ...DAILY_1_5D_PARAMS,
+      riskGatesEnabled: false
+    })
+    assert.equal(goldGateOff.riskGateOverridden, true)
+    assert.ok(goldGateOff.overriddenGates.includes("BIS1380_CREDIT_LIQ_VETO"))
+    assert.equal(goldGateOff.drivers[0]?.impact, 1)
+    assert.equal(goldGateOff.score, 100)
+  })
 })
 
 describe("Exact Shapley R² parity and invariants", () => {
@@ -407,6 +593,59 @@ describe("Exact Shapley R² parity and invariants", () => {
     for (const f of res.factors) {
       assert.ok(f.shapleyR2 >= 0)
     }
+  })
+
+  it("matches Python 7-factor candidate universe, excludes gvz_vol from non-metals, and uses level diff for vix_vol", () => {
+    assert.deepEqual(SHAPLEY_BASE_CANDIDATES, [
+      "dxy_daily",
+      "real_yield_10y",
+      "yield_2y",
+      "breakeven_10y",
+      "hy_oas",
+      "oil_cl1",
+      "vix_vol"
+    ])
+    const dates = makeDates(110, 2025, 1)
+    const factorMap: Record<string, SeriesPoint[]> = {
+      dxy_daily: dates.map((d, i) => [d, 100 + Math.sin(i * 0.21) * 3] as const),
+      real_yield_10y: dates.map((d, i) => [d, 1.8 + Math.cos(i * 0.17) * 0.25] as const),
+      yield_2y: dates.map((d, i) => [d, 4.1 + Math.sin(i * 0.13) * 0.3] as const),
+      breakeven_10y: dates.map((d, i) => [d, 2.3 + Math.cos(i * 0.19) * 0.15] as const),
+      hy_oas: dates.map((d, i) => [d, 3.4 + Math.sin(i * 0.23) * 0.4] as const),
+      oil_cl1: dates.map((d, i) => [d, 72 + Math.cos(i * 0.15) * 6] as const),
+      vix_vol: dates.map((d, i) => [d, 18 + Math.sin(i * 0.29) * 5] as const),
+      gvz_vol: dates.map((d, i) => [d, 16 + Math.cos(i * 0.31) * 4] as const)
+    }
+    const targetPts: SeriesPoint[] = dates.map((d, i) => [
+      d,
+      5000 * Math.exp(0.0005 * i - 0.008 * Math.sin(i * 0.29) + 0.004 * Math.cos(i * 0.17))
+    ] as const)
+
+    for (const sym of ["ES1", "NQ1", "YM1", "CL1", "BZ1", "DXY", "EURUSD", "BTCUSD"]) {
+      const res = computeLiveExactShapleyR2(targetPts, factorMap, 90, 18, { symbol: sym })
+      assert.ok(res !== null)
+      assert.equal(res.factors.some((f) => f.id === "gvz_vol"), false)
+    }
+
+    const esRes = computeLiveExactShapleyR2(targetPts, factorMap, 90, 18, { symbol: "ES1" })
+    assert.ok(esRes !== null)
+    assert.equal(esRes.factors.length, 6)
+    assert.equal(esRes.factors.some((f) => f.id === "vix_vol"), false)
+    assert.equal(esRes.factors.some((f) => f.id === "gvz_vol"), false)
+
+    const btcDiff = computeLiveExactShapleyR2(targetPts, factorMap, 90, 18, {
+      symbol: "BTCUSD",
+      factorReturnModes: { vix_vol: "diff" }
+    })
+    const btcDefault = computeLiveExactShapleyR2(targetPts, factorMap, 90, 18, {
+      symbol: "BTCUSD"
+    })
+    assert.ok(btcDiff !== null && btcDefault !== null)
+    assert.equal(btcDefault.totalR2, btcDiff.totalR2)
+    assert.deepEqual(
+      btcDefault.factors.map((f) => [f.id, f.shapleyR2]),
+      btcDiff.factors.map((f) => [f.id, f.shapleyR2])
+    )
   })
 })
 

@@ -1,0 +1,173 @@
+import { QUANT_CORE_ASSETS } from "@phark/shared"
+
+export interface PillarMeta {
+  readonly id: "A" | "B" | "C" | "D" | "E" | "F"
+  readonly labelId: string
+  readonly labelEn: string
+  readonly shortId: string
+  readonly shortEn: string
+}
+
+export const PILLAR_META: readonly PillarMeta[] = [
+  { id: "A", labelId: "Pilar A · Suku Bunga & Kurva", labelEn: "Pillar A · Policy & Curve", shortId: "Pilar A", shortEn: "Pillar A" },
+  { id: "B", labelId: "Pilar B · Real Yield & Term Premium", labelEn: "Pillar B · Real Yield & Term", shortId: "Pilar B", shortEn: "Pillar B" },
+  { id: "C", labelId: "Pilar C · Jangkar Inflasi", labelEn: "Pillar C · Inflation Anchor", shortId: "Pilar C", shortEn: "Pillar C" },
+  { id: "D", labelId: "Pilar D · Pertumbuhan & Tenaga Kerja", labelEn: "Pillar D · Growth & Labor", shortId: "Pilar D", shortEn: "Pillar D" },
+  { id: "E", labelId: "Pilar E · Likuiditas Bersih", labelEn: "Pillar E · Net Liquidity", shortId: "Pilar E", shortEn: "Pillar E" },
+  { id: "F", labelId: "Pilar F · Kredit & Volatilitas", labelEn: "Pillar F · Credit & Volatility", shortId: "Pilar F", shortEn: "Pillar F" }
+]
+
+export const FACTOR_PALETTE_DARK: Readonly<Record<string, string>> = {
+  dxy_daily: "#60a5fa",
+  real_yield_10y: "#f59e0b",
+  yield_2y: "#a78bfa",
+  breakeven_10y: "#34d399",
+  hy_oas: "#f87171",
+  oil_cl1: "#fb923c",
+  vix_vol: "#e879f9"
+}
+
+export const FACTOR_PALETTE_LIGHT: Readonly<Record<string, string>> = {
+  dxy_daily: "#1d4ed8",
+  real_yield_10y: "#b45309",
+  yield_2y: "#6d28d9",
+  breakeven_10y: "#047857",
+  hy_oas: "#b91c1c",
+  oil_cl1: "#c2410c",
+  vix_vol: "#a21caf"
+}
+
+export const DEFAULT_FACTOR_LABELS: Readonly<Record<string, { readonly id: string; readonly en: string }>> = {
+  dxy_daily: { id: "Dolar AS (DXY)", en: "US Dollar (DXY)" },
+  real_yield_10y: { id: "Real Yield 10Y", en: "10Y Real Yield" },
+  yield_2y: { id: "Yield 2Y", en: "2Y Treasury Yield" },
+  breakeven_10y: { id: "Ekspektasi Inflasi 10Y", en: "10Y Breakeven" },
+  hy_oas: { id: "Spread Kredit HY", en: "HY Credit Spread" },
+  oil_cl1: { id: "Minyak WTI (CL1)", en: "WTI Crude (CL1)" },
+  vix_vol: { id: "Volatilitas (VIX)", en: "Volatility (VIX)" }
+}
+
+export const MACRO_FACTOR_SHORT_LABELS: Readonly<Record<string, string>> = {
+  DXY: "DXY",
+  DFII10: "10Y Real",
+  DGS2: "2Y Yield",
+  T10YIE: "10Y BEI",
+  HY_OAS: "HY OAS",
+  CL1: "WTI",
+  VIX: "VIX",
+  NET_LIQ: "Net Liq"
+}
+
+export const ASSET_SHORT_NAMES: Readonly<Record<string, string>> = {
+  XAUUSD: "Gold",
+  XAGUSD: "Silver",
+  HG1: "Copper",
+  CL1: "WTI Oil",
+  BZ1: "Brent",
+  ES1: "S&P 500",
+  NQ1: "Nasdaq 100",
+  YM1: "Dow Jones",
+  DXY: "US Dollar",
+  EURUSD: "EUR/USD",
+  GBPUSD: "GBP/USD",
+  USDJPY: "USD/JPY",
+  BTCUSD: "Bitcoin",
+  ETHUSD: "Ethereum"
+}
+
+export function extractBootstrapPillarVector(regime: Record<string, unknown> | null | undefined): number[] {
+  if (!regime) return [0, 0, 0, 0, 0, 0]
+  const pillars = regime.pillars
+  const order = ["A", "B", "C", "D", "E", "F"]
+  if (Array.isArray(pillars)) {
+    const byId = new Map<string, number>()
+    for (const p of pillars) {
+      if (p && typeof p === "object") {
+        const rec = p as Record<string, unknown>
+        const id = String(rec.id ?? rec.block ?? "").trim().toUpperCase()
+        const z = typeof rec.z === "number" && Number.isFinite(rec.z) ? rec.z : null
+        if (id && z !== null) byId.set(id, Number(z.toFixed(2)))
+      }
+    }
+    return order.map((id) => byId.get(id) ?? 0)
+  }
+  if (pillars && typeof pillars === "object") {
+    const rec = pillars as Record<string, unknown>
+    return order.map((id) => {
+      const entry = rec[id]
+      if (entry && typeof entry === "object") {
+        const z = (entry as Record<string, unknown>).z
+        if (typeof z === "number" && Number.isFinite(z)) return Number(z.toFixed(2))
+      }
+      if (typeof entry === "number" && Number.isFinite(entry)) return Number(entry.toFixed(2))
+      return 0
+    })
+  }
+  return [0, 0, 0, 0, 0, 0]
+}
+
+export function getHeatmapCellStyle(
+  value: number | null,
+  theme: "dark" | "light",
+  scaleMax = 1
+): { readonly backgroundColor: string; readonly color: string } {
+  if (value === null || !Number.isFinite(value)) {
+    return {
+      backgroundColor: "transparent",
+      color: "var(--ink-muted)"
+    }
+  }
+  const norm = Math.max(-1, Math.min(1, value / Math.max(scaleMax, 1e-6)))
+  const mag = Math.abs(norm)
+  if (mag < 0.05) {
+    return {
+      backgroundColor: theme === "dark" ? "rgba(255,255,255,0.03)" : "rgba(15,23,42,0.03)",
+      color: "var(--ink-secondary)"
+    }
+  }
+  if (norm > 0) {
+    const alpha = theme === "dark" ? 0.14 + mag * 0.56 : 0.1 + mag * 0.44
+    return {
+      backgroundColor: `rgba(20, 148, 98, ${alpha.toFixed(2)})`,
+      color: mag > 0.55 ? (theme === "dark" ? "#f8fafc" : "#052e16") : "var(--ink-primary)"
+    }
+  }
+  const alpha = theme === "dark" ? 0.14 + mag * 0.56 : 0.1 + mag * 0.44
+  return {
+    backgroundColor: `rgba(204, 48, 48, ${alpha.toFixed(2)})`,
+    color: mag > 0.55 ? (theme === "dark" ? "#fff5f5" : "#450a0a") : "var(--ink-primary)"
+  }
+}
+
+export function getQuadrantBadgeVariant(
+  quadrant: string | null | undefined
+): "profit" | "loss" | "warn" | "phi" | "secondary" {
+  const q = (quadrant ?? "").toUpperCase()
+  if (q === "GOLDILOCKS") return "profit"
+  if (q === "REFLATION") return "phi"
+  if (q === "STAGFLATION") return "warn"
+  if (q === "DEFLATION") return "loss"
+  return "secondary"
+}
+
+export function getSignalOptions(discoveredIds: readonly string[], isId: boolean) {
+  const defaults: { readonly id: string; readonly label: string }[] = [
+    {
+      id: "SIGNAL:REGIME_SCORE",
+      label: isId ? "Skor Rezim Utama (6-Pilar)" : "Master Regime Score (6-Pillar)"
+    },
+    ...PILLAR_META.map((p) => ({
+      id: `SIGNAL:PILLAR_${p.id}`,
+      label: isId ? p.labelId : p.labelEn
+    })),
+    ...QUANT_CORE_ASSETS.map((sym) => ({
+      id: `SIGNAL:IMPACT_${sym}`,
+      label: isId ? `Skor Dampak · ${sym}` : `Impact Score · ${sym}`
+    }))
+  ]
+  const seen = new Set(defaults.map((d) => d.id))
+  const extras = discoveredIds
+    .filter((id) => !seen.has(id))
+    .map((id) => ({ id, label: id.replace(/^SIGNAL:/, "") }))
+  return [...defaults, ...extras]
+}

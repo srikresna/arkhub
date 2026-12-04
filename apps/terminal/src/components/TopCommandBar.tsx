@@ -1,6 +1,8 @@
 import {
   ArrowSquareOut,
+  Bell,
   CaretRight,
+  Compass,
   Globe,
   List,
   MagnifyingGlass,
@@ -8,8 +10,10 @@ import {
   SidebarSimple,
   Sun
 } from "@phosphor-icons/react"
+import { useQuery } from "@tanstack/react-query"
 import type { WatchTimezone } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
+import { watchApi, type WatchAlertHistoryItem } from "@/lib/api"
 import { buildWikiUrl, findNavGroup, findNavItem } from "@/lib/navigation"
 import { formatAgeShort } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -37,17 +41,34 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
     toggleTheme,
     locale,
     toggleLocale,
+    uiMode,
+    setUiMode,
     timezone,
     setTimezone,
     setCommandOpen,
     sidebarCollapsed,
     toggleSidebarCollapsed,
     setMobileSidebarOpen,
-    setHealthDrawerOpen
+    setHealthDrawerOpen,
+    setAlertDrawerOpen,
+    replayTour
   } = useTerminal()
   const isId = locale === "id"
   const navGroup = findNavGroup(page)
   const navItem = findNavItem(page)
+  const alertsQuery = useQuery({
+    queryKey: ["watch", "alerts", "history", "ALL"],
+    queryFn: async () => {
+      try {
+        return await watchApi.alertsHistory({ limit: 50 })
+      } catch {
+        return { items: [] as readonly WatchAlertHistoryItem[], unreadCount: 0 }
+      }
+    },
+    staleTime: 60_000,
+    retry: false
+  })
+  const unreadAlerts = alertsQuery.data?.unreadCount ?? 0
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
@@ -76,10 +97,10 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
           )}
 
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs sm:text-sm">
-            <span className="hidden truncate font-medium text-[var(--ink-muted)] sm:inline">
+            <span className="hidden truncate font-medium text-[var(--ink-muted)] md:inline">
               {isId ? navGroup.labelId : navGroup.labelEn}
             </span>
-            <CaretRight size={12} className="hidden shrink-0 text-[var(--ink-muted)] sm:inline" />
+            <CaretRight size={12} className="hidden shrink-0 text-[var(--ink-muted)] md:inline" />
             <h1
               className={cn(
                 "truncate font-semibold text-foreground",
@@ -100,6 +121,39 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          <div
+            role="group"
+            aria-label={isId ? "Mode Pemula atau Pro" : "Beginner or Pro Mode"}
+            className="inline-flex h-8 items-center rounded-[5px] border border-border bg-secondary/70 p-0.5"
+          >
+            <button
+              type="button"
+              aria-pressed={uiMode === "beginner"}
+              onClick={() => setUiMode("beginner")}
+              className={cn(
+                "font-mono-num h-7 cursor-pointer rounded-[4px] px-2 text-[11px] font-semibold transition-colors",
+                uiMode === "beginner"
+                  ? "bg-[var(--accent-phi)] text-primary-foreground shadow-xs"
+                  : "text-[var(--ink-secondary)] hover:text-foreground"
+              )}
+            >
+              {isId ? "Pemula" : "Beginner"}
+            </button>
+            <button
+              type="button"
+              aria-pressed={uiMode === "quant"}
+              onClick={() => setUiMode("quant")}
+              className={cn(
+                "font-mono-num h-7 cursor-pointer rounded-[4px] px-2 text-[11px] font-semibold transition-colors",
+                uiMode === "quant"
+                  ? "bg-[var(--accent-phi)] text-primary-foreground shadow-xs"
+                  : "text-[var(--ink-secondary)] hover:text-foreground"
+              )}
+            >
+              Pro
+            </button>
+          </div>
+
           <Button
             variant="secondary"
             size="sm"
@@ -108,16 +162,42 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
             aria-label={isId ? "Cari aset atau seri" : "Search assets or series"}
           >
             <MagnifyingGlass size={13} />
-            <span className="hidden text-xs md:inline">{isId ? "Cari" : "Search"}</span>
-            <kbd className="font-mono-num hidden rounded-[2px] border border-border bg-card px-1 py-0.5 text-[10px] text-[var(--ink-muted)] lg:inline">
+            <span className="hidden text-xs xl:inline">{isId ? "Cari" : "Search"}</span>
+            <kbd className="font-mono-num hidden rounded-[2px] border border-border bg-card px-1 py-0.5 text-[10px] text-[var(--ink-muted)] xl:inline">
               ⌘K
             </kbd>
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={() => setAlertDrawerOpen(true)}
+            className="relative size-9 sm:size-8"
+            aria-label={isId ? "Pusat Alert Rezim" : "Regime Alert Center"}
+          >
+            <Bell size={15} />
+            {unreadAlerts > 0 && (
+              <span className="font-mono-num absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-[var(--semantic-loss)] px-1 text-[9px] font-bold text-white">
+                {unreadAlerts > 9 ? "9+" : unreadAlerts}
+              </span>
+            )}
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={replayTour}
+            className="hidden h-8 gap-1 px-2 text-[11px] text-[var(--ink-secondary)] hover:text-[var(--accent-phi)] md:inline-flex"
+            aria-label={isId ? "Putar ulang panduan 60 detik" : "Replay 60-second tour"}
+          >
+            <Compass size={13} />
+            <span className="hidden xl:inline">{isId ? "Panduan 60d" : "60s Tour"}</span>
           </Button>
 
           <button
             type="button"
             onClick={() => setHealthDrawerOpen(true)}
-            className="inline-flex min-h-9 sm:min-h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-border bg-secondary px-2 text-[11px] whitespace-nowrap transition-colors hover:border-[var(--border-strong)]"
+            className="hidden min-h-9 sm:inline-flex sm:min-h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-border bg-secondary px-2 text-[11px] whitespace-nowrap transition-colors hover:border-[var(--border-strong)]"
             aria-label={isId ? "Status kesegaran data" : "Data health status"}
           >
             <span
@@ -129,7 +209,7 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
             <span className="font-mono-num text-[var(--ink-secondary)]">
               {sseConnected ? "Live" : isId ? "Berkala" : "Scheduled"}
             </span>
-            <span className="font-mono-num hidden text-[10px] text-[var(--ink-muted)] sm:inline">
+            <span className="font-mono-num hidden text-[10px] text-[var(--ink-muted)] xl:inline">
               · {timezone} · {formatAgeShort(lastSyncUtc)}
             </span>
           </button>
@@ -138,10 +218,10 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
             variant="outline"
             size="sm"
             asChild
-            className="hidden h-8 gap-1 px-2.5 text-xs text-[var(--accent-phi)] sm:inline-flex"
+            className="hidden h-8 gap-1 border-[var(--accent-phi)]/40 px-2.5 text-xs font-semibold text-[var(--accent-phi)] lg:inline-flex"
           >
-            <a href={buildWikiUrl(navItem.wikiSlug)} target="_blank" rel="noreferrer">
-              <span>Wiki</span>
+            <a href="https://ark.srikresna.tech" target="_blank" rel="noreferrer">
+              <span>ΦARK CRM</span>
               <ArrowSquareOut size={12} aria-hidden="true" />
             </a>
           </Button>
@@ -186,28 +266,53 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
               </div>
               <div className="space-y-1">
                 <div className="text-[11px] text-[var(--ink-secondary)]">
+                  {isId ? "Mode Tampilan" : "Display Mode"}
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  <Button
+                    variant={uiMode === "beginner" ? "phi" : "outline"}
+                    size="xs"
+                    onClick={() => setUiMode("beginner")}
+                  >
+                    {isId ? "Pemula" : "Beginner"}
+                  </Button>
+                  <Button
+                    variant={uiMode === "quant" ? "phi" : "outline"}
+                    size="xs"
+                    onClick={() => setUiMode("quant")}
+                  >
+                    Pro
+                  </Button>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-[11px] text-[var(--ink-secondary)]">
                   {isId ? "Bahasa Antarmuka" : "Interface Language"}
                 </div>
                 <Button variant="outline" size="sm" onClick={toggleLocale} className="w-full">
                   {isId ? "Indonesia (ID)" : "English (EN)"}
                 </Button>
               </div>
+              <Button variant="outline" size="xs" onClick={replayTour} className="w-full gap-1.5">
+                <Compass size={12} />
+                <span>{isId ? "Putar Ulang Panduan 60 Detik" : "Replay 60-Second Tour"}</span>
+              </Button>
               <Separator />
               <div className="flex items-center justify-between text-[11px]">
                 <a
-                  href={buildWikiUrl("/")}
+                  href={buildWikiUrl("/", locale)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-[var(--accent-phi)] hover:underline"
                 >
-                  research.srikresna.tech
+                  Wiki
                   <ArrowSquareOut size={11} />
                 </a>
                 <a
                   href="https://ark.srikresna.tech"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[var(--ink-muted)] hover:text-foreground"
+                  className="inline-flex items-center gap-1 font-semibold text-[var(--accent-phi)] hover:underline"
                 >
                   ΦARK CRM
                   <ArrowSquareOut size={11} />

@@ -21,10 +21,12 @@ Tracks daily monetary repricing without altering Master Compass v2 weights: FedW
 
 | Daily Regime | ΔDGS2 | ΔES1 | Economic Meaning |
 |---|---|---|---|
-| `MONETARY_HAWKISH` | `+` | `−` | Pure hawkish policy tightening shock; rates rise while equities sell off |
-| `MONETARY_DOVISH` | `−` | `+` | Pure dovish easing shock; yields fall while equities rally |
-| `INFO_GROWTH_POSITIVE` | `+` | `+` | Positive growth news lifts both rates and equities simultaneously |
-| `INFO_GROWTH_NEGATIVE` | `−` | `−` | Recession/growth scare pulls both rates and equities lower |
+| `MONETARY_HAWKISH` | `+` (`z ≥ +0.75`) | `−` (`z ≤ −0.50`) | Pure hawkish policy tightening shock (`z_DFII10 ≥ z_T10YIE`); real rates rise while equities sell off |
+| `DOVISH_EASING` | `−` (`z ≤ −0.75`) | `+` (`z ≥ +0.50`) | Pure dovish easing shock; front-end yields fall while equities rally |
+| `GROWTH_UP` | `+` (`z ≥ +0.50`) | `+` (`z ≥ +0.50`) | Positive growth and demand surprise lifting both yields and equities simultaneously |
+| `INFLATION_SUPPLY` | `+` / `0` (`z_T10YIE ≥ +0.75..1.0`) | `−` (`z ≤ −0.35`) | Supply-side inflation shock where breakevens outpace real yields while equities fall |
+| `RISK_OFF_FLIGHT` | `−` (`z ≤ −0.50`) | `−` (`z ≤ −0.50`) | Flight-to-safety or growth scare pulling both yields and equities lower |
+| `QUIET` | `|z| < 0.75` | `|z| < 0.75` | No statistically significant daily shock across 2Y yields, breakevens, or equities |
 
 ### 2. Daily Liquidity Plumbing & Conditional 5BD Cash-Drain
 

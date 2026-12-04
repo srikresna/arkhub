@@ -1,5 +1,6 @@
 import type { CalcParams, PillarId, PresetId } from "./watchPresets.ts"
 import {
+  DAILY_1_5D_PARAMS,
   PILLAR_IDS,
   RESET_TO_DEFAULT,
   countModifiedParams,
@@ -208,6 +209,16 @@ const SHAPLEY_DEFAULT_MIN_OBS = 25
 const SHAPLEY_MAX_FACTORS = 7
 const SHAPLEY_DEFAULT_RIDGE = 1e-6
 
+export const SHAPLEY_BASE_CANDIDATES: readonly string[] = [
+  "dxy_daily",
+  "real_yield_10y",
+  "yield_2y",
+  "breakeven_10y",
+  "hy_oas",
+  "oil_cl1",
+  "vix_vol"
+]
+
 export const OWN_VOL_EXCLUSIONS: Readonly<Record<string, readonly string[]>> = {
   ES1: ["vix_vol"],
   US500: ["vix_vol"],
@@ -343,6 +354,22 @@ export function computeNetLiquidityMillions(
   rrpB: number
 ): number {
   return walclM - tgaM - rrpB * RRP_BILLIONS_TO_MILLIONS
+}
+
+function buildNetLiquidityPairs(seriesMap: SeriesMap): SeriesPoint[] {
+  const walclPairs = toCleanPairs(seriesMap["FRED:WALCL"])
+  const tgaPairs = toCleanPairs(seriesMap["FISCAL:TGA_DAILY"])
+  const rrpPairs = toCleanPairs(seriesMap["FRED:RRPONTSYD"])
+  if (walclPairs.length === 0 || tgaPairs.length === 0 || rrpPairs.length === 0) {
+    return []
+  }
+  const wt: SeriesPoint[] = alignFfill(walclPairs, tgaPairs).map(
+    ([ts, wv, tg]) => [ts, wv - tg] as const
+  )
+  return alignFfill(wt, rrpPairs).map(([ts, wtVal, rrVal]) => [
+    ts,
+    computeNetLiquidityMillions(wtVal, 0.0, rrVal)
+  ] as const)
 }
 
 export function populationZScore(
@@ -1148,15 +1175,7 @@ function computePillarsCore(
   const dcpf3mVals = toValues(seriesMap["FRED:DCPF3M"])
   const walclVals = walclPairs.map(([, v]) => v)
 
-  let netliqSeries: number[] = []
-  if (walclPairs.length > 0 && tgaPairs.length > 0 && rrpPairs.length > 0) {
-    const wt: SeriesPoint[] = alignFfill(walclPairs, tgaPairs).map(
-      ([ts, wv, tg]) => [ts, wv - tg] as const
-    )
-    netliqSeries = alignFfill(wt, rrpPairs).map(([, wtVal, rrVal]) =>
-      computeNetLiquidityMillions(wtVal, 0.0, rrVal)
-    )
-  }
+  const netliqSeries: number[] = buildNetLiquidityPairs(seriesMap).map(([, v]) => v)
 
   const nlDiff = diffSeries(netliqSeries, w.weeklyRoc)
   const wresDiff = diffSeries(wresVals, w.weeklyRoc)
@@ -1534,13 +1553,16 @@ function recomputeMacroDriverFromSeries(
 
   if (driver.id === "fed_liquidity") {
     const wkStep = Math.max(1, Math.round((4 * lookback) / 20.0))
-    const d = deltaFromPairs(toCleanPairs(seriesMap["FRED:WALCL"]), wkStep)
+    const netliqPairs = buildNetLiquidityPairs(seriesMap)
+    const useNetLiq = netliqPairs.length >= 2
+    const d = deltaFromPairs(useNetLiq ? netliqPairs : toCleanPairs(seriesMap["FRED:WALCL"]), wkStep)
     if (!d) return null
     const chgB = roundN(d.chg / 1000.0, 1)
     const imp: -1 | 0 | 1 = chgB > 15 ? 1 : chgB < -25 ? -1 : 0
+    const prefixLabel = useNetLiq ? "NetLiq " : ""
     return {
       impact: imp,
-      reading: `$${(d.latest / 1e6).toFixed(2)}T (${fmtSigned(chgB, 1)}B/${wkStep}w)`
+      reading: `${prefixLabel}$${(d.latest / 1e6).toFixed(2)}T (${fmtSigned(chgB, 1)}B/${wkStep}w)`
     }
   }
 
@@ -1747,29 +1769,90 @@ export function recomputeAssetImpact(
     }
   }
 
+  const fastDriversList = canonicalAsset.fast_daily_bias?.drivers ?? []
+  const fastDriverIds = new Set(fastDriversList.map((d) => d.id))
+  const canonicalDriverIds = new Set(canonicalAsset.drivers.map((d) => d.id))
+  const touchedDriverIds = [
+    ...cleanParams.disabledDrivers,
+    ...Object.keys(cleanParams.driverWeightOverrides)
+  ]
+  const touchesFastOnlyDriver = touchedDriverIds.some(
+    (id) => fastDriverIds.has(id) && !canonicalDriverIds.has(id)
+  )
+  const touchesCanonicalOnlyDriver = touchedDriverIds.some(
+    (id) => canonicalDriverIds.has(id) && !fastDriverIds.has(id)
+  )
+  const matchesDailyWindowSignature =
+    cleanParams.deltaLookbackDays === DAILY_1_5D_PARAMS.deltaLookbackDays &&
+    cleanParams.zBaselineDays === DAILY_1_5D_PARAMS.zBaselineDays &&
+    cleanParams.shapleyWindowDays === DAILY_1_5D_PARAMS.shapleyWindowDays &&
+    cleanParams.shapleyHalfLifeDays === DAILY_1_5D_PARAMS.shapleyHalfLifeDays
+
   const useFastDaily =
-    cleanParams.presetId === "daily_1_5d" &&
-    canonicalAsset.fast_daily_bias != null &&
-    canonicalAsset.fast_daily_bias.drivers.length > 0
+    fastDriversList.length > 0 &&
+    (cleanParams.presetId === "daily_1_5d" ||
+      (cleanParams.presetId === "custom" &&
+        (touchesFastOnlyDriver ||
+          (matchesDailyWindowSignature && !touchesCanonicalOnlyDriver))))
 
   const recomputedDrivers: RecomputedAssetDriver[] = []
 
   if (useFastDaily && canonicalAsset.fast_daily_bias) {
     for (const fd of canonicalAsset.fast_daily_bias.drivers) {
-      const isDisabled = disabledSet.has(fd.id)
+      let impact = clampImpact(fd.impact)
+      const isFundingStressGate =
+        fd.id === "sofr_iorb_scarcity" &&
+        (canonicalAsset.group === "INDICES" || canonicalAsset.group === "CRYPTO") &&
+        impact < 0
+      const isEbpTailGate =
+        fd.id === "fed_ebp" &&
+        (canonicalAsset.group === "INDICES" || canonicalAsset.group === "CRYPTO") &&
+        impact < 0
+      const isBisGoldVetoGate =
+        fd.id === "geo_energy_gold_bis1380" &&
+        (canonicalAsset.symbol === "XAUUSD" || canonicalAsset.symbol === "XAGUSD") &&
+        impact === 0 &&
+        fd.value.toLowerCase().includes("vetoed")
+
+      if (isFundingStressGate || isEbpTailGate || isBisGoldVetoGate) {
+        baselineRiskGateActive = true
+      }
+
+      const isDisabledByList = disabledSet.has(fd.id)
+      const isFundingGateLoosened =
+        isFundingStressGate && (!cleanParams.riskGatesEnabled || isDisabledByList)
+      const isEbpGateLoosened =
+        isEbpTailGate && (!cleanParams.riskGatesEnabled || isDisabledByList)
+      const isBisVetoLoosened = isBisGoldVetoGate && !cleanParams.riskGatesEnabled
+
+      if (isFundingGateLoosened && !overriddenGates.includes("SOFR_SCARCITY_RISK_GATE")) {
+        overriddenGates.push("SOFR_SCARCITY_RISK_GATE")
+      }
+      if (isEbpGateLoosened && !overriddenGates.includes("EBP_TAIL_RISK_GUARD")) {
+        overriddenGates.push("EBP_TAIL_RISK_GUARD")
+      }
+      if (isBisVetoLoosened) {
+        if (!overriddenGates.includes("BIS1380_CREDIT_LIQ_VETO")) {
+          overriddenGates.push("BIS1380_CREDIT_LIQ_VETO")
+        }
+        impact = 1
+      }
+
+      const disabled = isDisabledByList || isFundingGateLoosened || isEbpGateLoosened
       const overrideW = cleanParams.driverWeightOverrides[fd.id]
-      const effW = isDisabled ? 0 : overrideW !== undefined ? overrideW : fd.weight
+      const effW = disabled ? 0 : overrideW !== undefined ? overrideW : fd.weight
+
       recomputedDrivers.push({
         id: fd.id,
         domain: "MACRO",
         label: fd.label,
         reading: fd.value,
-        impact: clampImpact(fd.impact),
+        impact,
         baseWeight: fd.weight,
         effectiveWeight: effW,
-        disabled: isDisabled,
+        disabled,
         recomputedFromRaw: false,
-        riskGateOverridden: false,
+        riskGateOverridden: isFundingGateLoosened || isEbpGateLoosened || isBisVetoLoosened,
         reasonId: fd.note_id,
         reasonEn: fd.note_en,
         linkSeries: null,
@@ -1852,7 +1935,7 @@ export function recomputeAssetImpact(
   let headwindCount = 0
 
   for (const d of recomputedDrivers) {
-    if (d.disabled) continue
+    if (d.disabled || d.effectiveWeight <= 0) continue
     totalWeight += d.effectiveWeight
     weightedSum += d.impact * d.effectiveWeight
     if (d.impact > 0) tailwindCount += 1
@@ -2246,10 +2329,18 @@ export function computeLiveExactShapleyR2(
 
   const excluded = new Set<string>(options?.symbol ? (OWN_VOL_EXCLUSIONS[options.symbol] ?? []) : [])
   const includedFilter = options?.includedFactors ? new Set(options.includedFactors) : null
+  const rawKeys = Object.keys(factorPtsMap)
+  const orderedKeys = [
+    ...SHAPLEY_BASE_CANDIDATES.filter((fid) => fid in factorPtsMap),
+    ...rawKeys.filter((fid) => !SHAPLEY_BASE_CANDIDATES.includes(fid))
+  ]
 
-  const candidateIds = Object.keys(factorPtsMap).filter((fid) => {
+  const candidateIds = orderedKeys.filter((fid) => {
     if (excluded.has(fid)) return false
-    if (includedFilter && !includedFilter.has(fid)) return false
+    if (includedFilter) {
+      return includedFilter.has(fid)
+    }
+    if (fid === "gvz_vol") return false
     return true
   })
 

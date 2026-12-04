@@ -16,6 +16,10 @@ import { cn } from "@/lib/utils"
 import { RichMetricChart, type OverlaySeriesOption } from "@/components/RichMetricChart"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
+import {
+  getCuratedSeriesGuide,
+  getSeriesBeginnerGuide
+} from "@/components/funnel/seriesEducation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -134,6 +138,8 @@ const SERIES_WHY_IT_MATTERS: Readonly<Record<string, { readonly id: string; read
 }
 
 function getSeriesSummary(item: WatchCatalogSeriesItem, isId: boolean): string {
+  const curated = getCuratedSeriesGuide(item.seriesId)
+  if (curated) return isId ? curated.explainsId : curated.explainsEn
   const exact = SERIES_WHY_IT_MATTERS[item.seriesId]
   if (exact) return isId ? exact.id : exact.en
   if (item.seriesId.startsWith("PRICE:")) {
@@ -243,24 +249,38 @@ export function CatalogWorkspace() {
     [allItems, selectedSeriesId]
   )
 
-  const batchIds = useMemo(() => {
-    const set = new Set<string>([selectedSeriesId])
-    for (const id of BENCHMARK_OVERLAY_IDS) {
-      if (set.size < 10) set.add(id)
-    }
-    return Array.from(set)
-  }, [selectedSeriesId])
+  const isBenchmarkSelected = (BENCHMARK_OVERLAY_IDS as readonly string[]).includes(selectedSeriesId)
 
-  const batchQuery = useQuery({
-    queryKey: ["watch", "series-batch", "catalog", selectedSeriesId],
-    queryFn: () => watchApi.seriesBatch(batchIds, "MAX"),
-    enabled: Boolean(selectedSeriesId)
+  const selectedSeriesQuery = useQuery({
+    queryKey: ["watch", "series-batch", "catalog-series", selectedSeriesId],
+    queryFn: () => watchApi.seriesBatch([selectedSeriesId], "MAX"),
+    enabled: Boolean(selectedSeriesId) && !isBenchmarkSelected
   })
 
-  const selectedPoints = batchQuery.data?.series[selectedSeriesId]?.points ?? []
+  const benchmarksQuery = useQuery({
+    queryKey: ["watch", "series-batch", "catalog-benchmarks"],
+    queryFn: () => watchApi.seriesBatch(BENCHMARK_OVERLAY_IDS, "MAX"),
+    staleTime: 10 * 60_000
+  })
+
+  const selectedPoints =
+    (isBenchmarkSelected
+      ? benchmarksQuery.data?.series[selectedSeriesId]?.points
+      : selectedSeriesQuery.data?.series[selectedSeriesId]?.points) ?? []
+
+  const selectedGuide = useMemo(
+    () =>
+      getSeriesBeginnerGuide(selectedSeriesId, {
+        name: selectedItem?.name,
+        block: selectedItem?.block,
+        unit: selectedItem?.unit,
+        freq: selectedItem?.freq
+      }),
+    [selectedSeriesId, selectedItem]
+  )
 
   const overlayOptions = useMemo<OverlaySeriesOption[]>(() => {
-    const map = batchQuery.data?.series
+    const map = benchmarksQuery.data?.series
     if (!map) return []
     const out: OverlaySeriesOption[] = []
     for (const id of BENCHMARK_OVERLAY_IDS) {
@@ -275,7 +295,7 @@ export function CatalogWorkspace() {
       })
     }
     return out
-  }, [batchQuery.data?.series, selectedSeriesId])
+  }, [benchmarksQuery.data?.series, selectedSeriesId])
 
   const verdictInput = useMemo(
     () =>
@@ -486,6 +506,7 @@ export function CatalogWorkspace() {
 
           <div className="space-y-3 lg:col-span-8">
             <RichMetricChart
+              key={selectedSeriesId}
               title={selectedItem?.name ?? selectedSeriesId}
               subtitle={
                 selectedItem
@@ -500,6 +521,25 @@ export function CatalogWorkspace() {
               wikiHref={buildWikiUrl("/governance/data-catalog/", locale)}
               height={320}
             />
+
+            <Card className="grid grid-cols-1 gap-3 border-[var(--accent-phi)]/25 bg-[var(--accent-phi-soft)]/20 p-3.5 text-xs md:grid-cols-2">
+              <div className="space-y-1">
+                <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+                  {isId ? "Apa yang Diukur Seri Ini" : "What This Series Measures"}
+                </div>
+                <p className="leading-relaxed text-foreground">
+                  {isId ? selectedGuide.explainsId : selectedGuide.explainsEn}
+                </p>
+              </div>
+              <div className="space-y-1">
+                <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--semantic-profit)] uppercase">
+                  {isId ? "Cara Membaca untuk Trading" : "How to Read for Trading"}
+                </div>
+                <p className="leading-relaxed text-[var(--ink-secondary)]">
+                  {isId ? selectedGuide.readId : selectedGuide.readEn}
+                </p>
+              </div>
+            </Card>
 
             <LiveVerdictBanner
               input={verdictInput}

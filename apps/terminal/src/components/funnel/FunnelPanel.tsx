@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { ArrowSquareOut, BookOpen, ChartLineUp, GitBranch, Table as TableIcon } from "@phosphor-icons/react"
+import { ArrowSquareOut, BookOpen, ChartLineUp, GitBranch, Lightbulb, Table as TableIcon } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { formatTimestamp } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -28,6 +28,7 @@ interface FunnelPanelProps {
 export function FunnelPanel({
   title,
   stage,
+  beginnerSummary,
   glossaryKey,
   provenanceBlock,
   provenanceSeriesId,
@@ -38,10 +39,12 @@ export function FunnelPanel({
   rawContent,
   className
 }: FunnelPanelProps) {
-  const { timezone, locale, openGlossary, openPillarProvenance, openSeriesProvenance } =
+  const { timezone, locale, uiMode, openGlossary, openPillarProvenance, openSeriesProvenance } =
     useTerminal()
   const [tab, setTab] = useState<"visual" | "raw">("visual")
+  const [guideOverride, setGuideOverride] = useState<boolean | null>(null)
   const isId = locale === "id"
+  const showGuide = Boolean(beginnerSummary) && (guideOverride ?? uiMode === "beginner")
 
   return (
     <Card className={cn("overflow-hidden", className)}>
@@ -49,6 +52,25 @@ export function FunnelPanel({
         <div className="flex min-w-0 items-center gap-2">
           <Badge variant="phi">{stage}</Badge>
           <CardTitle className="line-clamp-2 leading-snug">{title}</CardTitle>
+          {beginnerSummary && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant={showGuide ? "secondary" : "ghost"}
+                  size="icon-xs"
+                  onClick={() => setGuideOverride((prev) => !(prev ?? uiMode === "beginner"))}
+                  aria-pressed={showGuide}
+                  aria-label={isId ? "Tampilkan atau sembunyikan panduan baca" : "Toggle plain reading guide"}
+                  className={cn(showGuide && "text-[var(--accent-phi)]")}
+                >
+                  <Lightbulb size={13} weight={showGuide ? "fill" : "regular"} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {isId ? "Cara Baca (Panduan Singkat)" : "Plain Guide (How to Read)"}
+              </TooltipContent>
+            </Tooltip>
+          )}
           {glossaryKey && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -128,6 +150,15 @@ export function FunnelPanel({
           )}
         </div>
       </CardHeader>
+
+      {showGuide && beginnerSummary && (
+        <div className="flex items-start gap-2 border-b border-border/70 bg-[var(--accent-phi-soft)]/25 px-4 py-2 text-[11px] leading-snug text-[var(--ink-secondary)]">
+          <span className="font-mono-num mt-0.5 shrink-0 rounded-[3px] border border-[var(--accent-phi)]/35 bg-card/80 px-1.5 py-0.2 text-[9px] font-semibold text-[var(--accent-phi)] uppercase">
+            {isId ? "Cara Baca" : "Plain Guide"}
+          </span>
+          <p className="min-w-0 flex-1">{beginnerSummary}</p>
+        </div>
+      )}
 
       <CardContent>{tab === "raw" && rawContent ? rawContent : children}</CardContent>
     </Card>

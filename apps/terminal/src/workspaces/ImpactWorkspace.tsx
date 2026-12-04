@@ -7,6 +7,7 @@ import {
   Minus,
   ShieldCheck,
   ShieldWarning,
+  Star,
   TrendDown,
   TrendUp
 } from "@phosphor-icons/react"
@@ -26,11 +27,25 @@ import { cn } from "@/lib/utils"
 import { PresetControlBar } from "@/components/PresetControlBar"
 import {
   RichMetricChart,
+  type ChartReferenceLevel,
   type OverlaySeriesOption,
   type RawFoundationCardItem
 } from "@/components/RichMetricChart"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
+import { DailyAssetStoryCard } from "@/components/DailyAssetStoryCard"
+import {
+  CrmBridgeActions,
+  CrmReverseSyncPill,
+  evaluateCrmSyncForAsset,
+  useCrmSync
+} from "@/components/CrmBridgeActions"
+import { VolSizingCard } from "@/components/VolSizingCard"
+import { MicroGlossaryTerm } from "@/components/MicroGlossaryTerm"
+import {
+  getNextHighImpactEvent,
+  PreEventExposureBadge
+} from "@/components/SwingChecklistAndCountdown"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -47,6 +62,18 @@ const ASSET_MACRO_OVERLAY_IDS = [
   "PRICE:CL1",
   "PRICE:HG1"
 ] as const
+
+const SYMBOL_TO_CME_OPT_CODE: Readonly<Record<string, string>> = {
+  XAUUSD: "437",
+  XAGUSD: "458",
+  HG1: "438",
+  ES1: "133",
+  NQ1: "146",
+  YM1: "318",
+  EURUSD: "58",
+  GBPUSD: "42",
+  BTCUSD: "8478"
+}
 
 function canonicalAssetToRecomputed(asset: AssetImpactItem): RecomputedAssetImpact {
   return {
@@ -136,13 +163,16 @@ function resolveDriverPage(
 export function ImpactWorkspace() {
   const {
     locale,
+    uiMode,
     activeSymbol,
     setActiveSymbol,
     setPage,
     openGlossary,
     openSeriesProvenance,
     calcParams,
-    updateCalcParams
+    updateCalcParams,
+    watchlist,
+    toggleWatchlistSymbol
   } = useTerminal()
   const isId = locale === "id"
   const modified = isModifiedFromDefault(calcParams)
@@ -153,6 +183,21 @@ export function ImpactWorkspace() {
     queryFn: watchApi.impact
   })
 
+  const futuresFlowQuery = useQuery({
+    queryKey: ["watch", "flow", "futures_flow", "walls"],
+    queryFn: async () => {
+      try {
+        return await watchApi.flowDomain("futures_flow", undefined, 40)
+      } catch {
+        return null
+      }
+    },
+    staleTime: 10 * 60_000,
+    retry: false
+  })
+
+  const { activePlans, openTrades } = useCrmSync()
+
   const assets = impactQuery.data?.impact?.assets ?? []
   const selectedAsset = useMemo(
     () => assets.find((a) => a.symbol === activeSymbol) ?? assets[0] ?? null,
@@ -160,16 +205,18 @@ export function ImpactWorkspace() {
   )
 
   const priceSeriesId = selectedAsset ? `PRICE:${selectedAsset.symbol}` : "PRICE:XAUUSD"
+  const isPriceInMacroOverlays = (ASSET_MACRO_OVERLAY_IDS as readonly string[]).includes(priceSeriesId)
 
-  const batchIds = useMemo(() => {
-    const set = new Set<string>([priceSeriesId, ...ASSET_MACRO_OVERLAY_IDS])
-    return Array.from(set)
-  }, [priceSeriesId])
+  const priceQuery = useQuery({
+    queryKey: ["watch", "series-batch", "asset-price", priceSeriesId],
+    queryFn: () => watchApi.seriesBatch([priceSeriesId], "MAX"),
+    enabled: Boolean(selectedAsset) && !isPriceInMacroOverlays
+  })
 
-  const batchQuery = useQuery({
-    queryKey: ["watch", "series-batch", "asset", priceSeriesId],
-    queryFn: () => watchApi.seriesBatch(batchIds, "MAX"),
-    enabled: Boolean(selectedAsset)
+  const overlaysQuery = useQuery({
+    queryKey: ["watch", "series-batch", "asset-macro-overlays"],
+    queryFn: () => watchApi.seriesBatch(ASSET_MACRO_OVERLAY_IDS, "MAX"),
+    staleTime: 10 * 60_000
   })
 
   const isCustomShapleyWindow =
@@ -195,13 +242,15 @@ export function ImpactWorkspace() {
   }, [selectedAsset, modified, computeData])
 
   const pricePoints = useMemo(() => {
-    const fromBatch = batchQuery.data?.series[priceSeriesId]?.points ?? []
+    const fromBatch = isPriceInMacroOverlays
+      ? (overlaysQuery.data?.series[priceSeriesId]?.points ?? [])
+      : (priceQuery.data?.series[priceSeriesId]?.points ?? [])
     if (fromBatch.length >= 2) return fromBatch
     return selectedAsset?.price_eod?.sparkline_30d ?? []
-  }, [batchQuery.data?.series, priceSeriesId, selectedAsset])
+  }, [isPriceInMacroOverlays, overlaysQuery.data?.series, priceQuery.data?.series, priceSeriesId, selectedAsset])
 
   const overlayOptions = useMemo<OverlaySeriesOption[]>(() => {
-    const batch = batchQuery.data?.series
+    const batch = overlaysQuery.data?.series
     if (!batch) return []
     const labels: Record<string, string> = {
       "FRED:DFII10": "10Y Real Yield (TIPS %)",
@@ -226,10 +275,10 @@ export function ImpactWorkspace() {
       })
     }
     return out
-  }, [batchQuery.data?.series, priceSeriesId])
+  }, [overlaysQuery.data?.series, priceSeriesId])
 
   const foundationCards = useMemo<RawFoundationCardItem[]>(() => {
-    const batch = batchQuery.data?.series
+    const batch = overlaysQuery.data?.series
     if (!batch) return []
     const picks: readonly (readonly [string, string, string])[] = [
       ["FRED:DFII10", "10Y Real Yield", "%"],
@@ -257,7 +306,7 @@ export function ImpactWorkspace() {
         }
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
-  }, [batchQuery.data?.series])
+  }, [overlaysQuery.data?.series])
 
   const serverShapley =
     computeData?.shapley && computeData.shapley.symbol === selectedAsset?.symbol
@@ -342,6 +391,38 @@ export function ImpactWorkspace() {
     [assets, groupFilter]
   )
 
+  const cmeReferenceLevels = useMemo<ChartReferenceLevel[]>(() => {
+    if (!selectedAsset) return []
+    const optCode = SYMBOL_TO_CME_OPT_CODE[selectedAsset.symbol]
+    if (!optCode) return []
+    const summary = futuresFlowQuery.data?.summary as {
+      readonly options_summary?: readonly {
+        readonly product_code: string
+        readonly call_wall: number | null
+        readonly put_wall: number | null
+        readonly max_pain?: number | null
+      }[]
+    } | null
+    const row = summary?.options_summary?.find((o) => o.product_code === optCode)
+    if (!row) return []
+    const out: ChartReferenceLevel[] = []
+    if (typeof row.call_wall === "number" && Number.isFinite(row.call_wall)) {
+      out.push({ id: "cme_call_wall", label: "CME Call Wall", value: row.call_wall, color: "#34d399" })
+    }
+    if (typeof row.put_wall === "number" && Number.isFinite(row.put_wall)) {
+      out.push({ id: "cme_put_wall", label: "CME Put Wall", value: row.put_wall, color: "#f87171" })
+    }
+    if (typeof row.max_pain === "number" && Number.isFinite(row.max_pain)) {
+      out.push({ id: "cme_max_pain", label: "CME Max Pain", value: row.max_pain, color: "#d4b26a" })
+    }
+    return out
+  }, [selectedAsset, futuresFlowQuery.data?.summary])
+
+  const nextHighImpact = useMemo(
+    () => getNextHighImpactEvent(impactQuery.data?.morningDigest?.today_events_wib?.events ?? []),
+    [impactQuery.data?.morningDigest?.today_events_wib?.events]
+  )
+
   if (impactQuery.isPending) {
     return (
       <div className="space-y-4">
@@ -382,6 +463,18 @@ export function ImpactWorkspace() {
   const posDrivers = recomputed.drivers.filter((d) => !d.disabled && d.impact > 0)
   const negDrivers = recomputed.drivers.filter((d) => !d.disabled && d.impact < 0)
   const neutralOrOffDrivers = recomputed.drivers.filter((d) => d.disabled || d.impact === 0)
+  const macroBackdrop = impactQuery.data?.impact?.macro_backdrop ?? null
+  const crmSyncStatus = evaluateCrmSyncForAsset(
+    selectedAsset.symbol,
+    recomputed.verdict,
+    Boolean(selectedAsset.crypto_risk_context?.veto_active),
+    activePlans,
+    openTrades
+  )
+  const keyLevelsHint =
+    cmeReferenceLevels.length > 0
+      ? cmeReferenceLevels.map((l) => `${l.label} ${formatPrice(l.value)}`).join(" · ")
+      : null
 
   return (
     <div className="space-y-4">
@@ -417,9 +510,24 @@ export function ImpactWorkspace() {
             ))}
           </div>
 
-          <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
-            {selectedAsset.name} · EOD {selectedAsset.price_eod?.as_of ?? "—"}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+              {selectedAsset.name} · EOD {selectedAsset.price_eod?.as_of ?? "—"}
+            </span>
+            <PreEventExposureBadge symbol={selectedAsset.symbol} nextEvent={nextHighImpact} />
+            <Button
+              variant={watchlist.includes(selectedAsset.symbol) ? "phi" : "outline"}
+              size="xs"
+              onClick={() => toggleWatchlistSymbol(selectedAsset.symbol)}
+              className="gap-1"
+            >
+              <Star
+                size={11}
+                weight={watchlist.includes(selectedAsset.symbol) ? "fill" : "regular"}
+              />
+              <span>{watchlist.includes(selectedAsset.symbol) ? "Watched" : "Watch"}</span>
+            </Button>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -452,15 +560,44 @@ export function ImpactWorkspace() {
             )
           })}
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--ink-muted)]">
+            <span>{isId ? "Istilah kunci:" : "Key terms:"}</span>
+            <MicroGlossaryTerm term="TIPS" />
+            <MicroGlossaryTerm term="OAS" />
+            <MicroGlossaryTerm term="COT" />
+            <MicroGlossaryTerm term="Shapley R²" />
+          </div>
+          <CrmBridgeActions
+            asset={selectedAsset}
+            liveScore={recomputed.score}
+            liveVerdict={recomputed.verdict}
+            regimeScore={macroBackdrop?.regime_score ?? null}
+            quadrant={macroBackdrop?.quadrant ?? null}
+            keyLevelsHint={keyLevelsHint}
+          />
+        </div>
       </Card>
 
+      <CrmReverseSyncPill status={crmSyncStatus} />
+
       <PresetControlBar
+        collapseInBeginner
         isComputing={isComputing}
         isError={isComputeError}
         onRetry={() => void refetchCompute()}
       />
 
+      <DailyAssetStoryCard
+        assets={assets}
+        focusSymbol={selectedAsset.symbol}
+        materialChanges={impactQuery.data?.morningDigest?.material_changes ?? []}
+        compact
+      />
+
       <RichMetricChart
+        key={priceSeriesId}
         title={`${selectedAsset.symbol} · ${selectedAsset.name}`}
         subtitle={
           selectedAsset.price_eod
@@ -477,6 +614,8 @@ export function ImpactWorkspace() {
         defaultRange="1Y"
         overlayOptions={overlayOptions}
         foundationCards={foundationCards}
+        enableTechnicalLevels
+        referenceLevels={cmeReferenceLevels}
         headerBadge={{
           label: `${recomputed.verdict} (${formatSigned(recomputed.score, 0)})`,
           variant: verdictVariant(recomputed.verdict)
@@ -484,6 +623,8 @@ export function ImpactWorkspace() {
         wikiHref={buildWikiUrl("/models/impact-matrix/", locale)}
         height={320}
       />
+
+      <VolSizingCard asset={selectedAsset} pricePoints={pricePoints} />
 
       <LiveVerdictBanner
         label={
@@ -675,7 +816,7 @@ export function ImpactWorkspace() {
             <Card className="space-y-2.5 p-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="font-mono-num text-[11px] font-semibold uppercase">
-                  Exact Shapley R² ({shapleyView.windowDays}D · HL {shapleyView.halfLifeDays}D)
+                  Exact <MicroGlossaryTerm term="Shapley R²" /> ({shapleyView.windowDays}D · HL {shapleyView.halfLifeDays}D)
                 </div>
                 <div className="flex items-center gap-1">
                   <Badge variant="phi">R² {shapleyView.totalR2Pct.toFixed(1)}%</Badge>
@@ -786,15 +927,20 @@ export function ImpactWorkspace() {
       )}
 
       <CollapsibleDeepDive
+        key={`drivers-${selectedAsset.symbol}-${uiMode}`}
         title={
-          isId
-            ? `Rincian Driver Makro & Flow (${recomputed.drivers.length} Faktor · Toggle Simulasi)`
-            : `Macro & Flow Driver Breakdown (${recomputed.drivers.length} Factors · Simulation Toggles)`
+          uiMode === "quant"
+            ? isId
+              ? `Rincian Driver Makro & Flow (${recomputed.drivers.length} Faktor · Toggle Simulasi)`
+              : `Macro & Flow Driver Breakdown (${recomputed.drivers.length} Factors · Simulation Toggles)`
+            : isId
+              ? `Rincian Driver Makro & Flow (${recomputed.drivers.length} Faktor)`
+              : `Macro & Flow Driver Breakdown (${recomputed.drivers.length} Factors)`
         }
         badge={`▲${posDrivers.length} · ▼${negDrivers.length}`}
         wikiHref={buildWikiUrl("/models/impact-matrix/", locale)}
         isId={isId}
-        defaultOpen
+        defaultOpen={uiMode === "quant"}
       >
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -815,33 +961,37 @@ export function ImpactWorkspace() {
                       <span className="font-semibold text-foreground">{d.label}</span>
                       <div className="flex items-center gap-1.5">
                         <Badge variant="profit">{d.domain}</Badge>
-                        <Switch
-                          checked={!d.disabled}
-                          onCheckedChange={() => toggleDriverDisabled(d.id)}
-                          aria-label={`Toggle ${d.label}`}
-                        />
+                        {uiMode === "quant" && (
+                          <Switch
+                            checked={!d.disabled}
+                            onCheckedChange={() => toggleDriverDisabled(d.id)}
+                            aria-label={`Toggle ${d.label}`}
+                          />
+                        )}
                       </div>
                     </div>
                     <div className="font-mono-num text-[11px] text-[var(--semantic-profit)]">{d.reading}</div>
                     <p className="text-[11px] text-[var(--ink-secondary)]">
                       {isId ? d.reasonId : d.reasonEn}
                     </p>
-                    <div className="flex items-center gap-2 pt-0.5">
-                      <span className="font-mono-num w-14 shrink-0 text-[10px] text-[var(--ink-muted)]">
-                        w: {d.effectiveWeight}
-                      </span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={sliderMax}
-                        step={1}
-                        disabled={d.disabled}
-                        value={d.effectiveWeight}
-                        onChange={(e) => setDriverWeight(d.id, Number(e.target.value), d.baseWeight)}
-                        aria-label={`${d.label} weight`}
-                        className="h-1.5 w-full accent-[var(--accent-phi)] disabled:opacity-40"
-                      />
-                    </div>
+                    {uiMode === "quant" && (
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <span className="font-mono-num w-14 shrink-0 text-[10px] text-[var(--ink-muted)]">
+                          w: {d.effectiveWeight}
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={sliderMax}
+                          step={1}
+                          disabled={d.disabled}
+                          value={d.effectiveWeight}
+                          onChange={(e) => setDriverWeight(d.id, Number(e.target.value), d.baseWeight)}
+                          aria-label={`${d.label} weight`}
+                          className="h-1.5 w-full accent-[var(--accent-phi)] disabled:opacity-40"
+                        />
+                      </div>
+                    )}
                     <div className="flex items-center gap-1.5 pt-0.5">
                       {d.linkSeries && (
                         <Button variant="outline" size="xs" onClick={() => openSeriesProvenance(d.linkSeries!)}>
@@ -878,33 +1028,37 @@ export function ImpactWorkspace() {
                       <span className="font-semibold text-foreground">{d.label}</span>
                       <div className="flex items-center gap-1.5">
                         <Badge variant="loss">{d.domain}</Badge>
-                        <Switch
-                          checked={!d.disabled}
-                          onCheckedChange={() => toggleDriverDisabled(d.id)}
-                          aria-label={`Toggle ${d.label}`}
-                        />
+                        {uiMode === "quant" && (
+                          <Switch
+                            checked={!d.disabled}
+                            onCheckedChange={() => toggleDriverDisabled(d.id)}
+                            aria-label={`Toggle ${d.label}`}
+                          />
+                        )}
                       </div>
                     </div>
                     <div className="font-mono-num text-[11px] text-[var(--semantic-loss)]">{d.reading}</div>
                     <p className="text-[11px] text-[var(--ink-secondary)]">
                       {isId ? d.reasonId : d.reasonEn}
                     </p>
-                    <div className="flex items-center gap-2 pt-0.5">
-                      <span className="font-mono-num w-14 shrink-0 text-[10px] text-[var(--ink-muted)]">
-                        w: {d.effectiveWeight}
-                      </span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={sliderMax}
-                        step={1}
-                        disabled={d.disabled}
-                        value={d.effectiveWeight}
-                        onChange={(e) => setDriverWeight(d.id, Number(e.target.value), d.baseWeight)}
-                        aria-label={`${d.label} weight`}
-                        className="h-1.5 w-full accent-[var(--accent-phi)] disabled:opacity-40"
-                      />
-                    </div>
+                    {uiMode === "quant" && (
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <span className="font-mono-num w-14 shrink-0 text-[10px] text-[var(--ink-muted)]">
+                          w: {d.effectiveWeight}
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={sliderMax}
+                          step={1}
+                          disabled={d.disabled}
+                          value={d.effectiveWeight}
+                          onChange={(e) => setDriverWeight(d.id, Number(e.target.value), d.baseWeight)}
+                          aria-label={`${d.label} weight`}
+                          className="h-1.5 w-full accent-[var(--accent-phi)] disabled:opacity-40"
+                        />
+                      </div>
+                    )}
                     <div className="flex items-center gap-1.5 pt-0.5">
                       {d.linkSeries && (
                         <Button variant="outline" size="xs" onClick={() => openSeriesProvenance(d.linkSeries!)}>
@@ -949,28 +1103,32 @@ export function ImpactWorkspace() {
                             {d.reading}
                           </div>
                         </div>
-                        <Switch
-                          checked={!d.disabled}
-                          onCheckedChange={() => toggleDriverDisabled(d.id)}
-                          aria-label={`Toggle ${d.label}`}
-                        />
+                        {uiMode === "quant" && (
+                          <Switch
+                            checked={!d.disabled}
+                            onCheckedChange={() => toggleDriverDisabled(d.id)}
+                            aria-label={`Toggle ${d.label}`}
+                          />
+                        )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono-num w-14 shrink-0 text-[10px] text-[var(--ink-muted)]">
-                          w: {d.effectiveWeight}
-                        </span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={sliderMax}
-                          step={1}
-                          disabled={d.disabled}
-                          value={d.effectiveWeight}
-                          onChange={(e) => setDriverWeight(d.id, Number(e.target.value), d.baseWeight)}
-                          aria-label={`${d.label} weight`}
-                          className="h-1.5 w-full accent-[var(--accent-phi)] disabled:opacity-40"
-                        />
-                      </div>
+                      {uiMode === "quant" && (
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono-num w-14 shrink-0 text-[10px] text-[var(--ink-muted)]">
+                            w: {d.effectiveWeight}
+                          </span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={sliderMax}
+                            step={1}
+                            disabled={d.disabled}
+                            value={d.effectiveWeight}
+                            onChange={(e) => setDriverWeight(d.id, Number(e.target.value), d.baseWeight)}
+                            aria-label={`${d.label} weight`}
+                            className="h-1.5 w-full accent-[var(--accent-phi)] disabled:opacity-40"
+                          />
+                        </div>
+                      )}
                     </div>
                   )
                 })}

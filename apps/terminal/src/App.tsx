@@ -83,6 +83,12 @@ const DataHealthDrawer = lazy(() =>
 const CustomLabDrawer = lazy(() =>
   import("@/components/CustomLabDrawer").then((m) => ({ default: m.CustomLabDrawer }))
 )
+const AlertCenterDrawer = lazy(() =>
+  import("@/components/AlertCenterDrawer").then((m) => ({ default: m.AlertCenterDrawer }))
+)
+const BeginnerTourOverlay = lazy(() =>
+  import("@/components/BeginnerTourOverlay").then((m) => ({ default: m.BeginnerTourOverlay }))
+)
 const OverviewWorkspace = lazy(() =>
   import("@/workspaces/OverviewWorkspace").then((m) => ({ default: m.OverviewWorkspace }))
 )
@@ -100,6 +106,26 @@ const FlowWorkspace = lazy(() =>
 )
 const IntelWorkspace = lazy(() =>
   import("@/workspaces/IntelWorkspace").then((m) => ({ default: m.IntelWorkspace }))
+)
+const QuantAnaloguesWorkspace = lazy(() =>
+  import("@/workspaces/quant/QuantAnaloguesWorkspace").then((m) => ({
+    default: m.QuantAnaloguesWorkspace
+  }))
+)
+const QuantMatrixWorkspace = lazy(() =>
+  import("@/workspaces/quant/QuantMatrixWorkspace").then((m) => ({
+    default: m.QuantMatrixWorkspace
+  }))
+)
+const QuantEventsAuditWorkspace = lazy(() =>
+  import("@/workspaces/quant/QuantEventsAuditWorkspace").then((m) => ({
+    default: m.QuantEventsAuditWorkspace
+  }))
+)
+const QuantFormulaApiWorkspace = lazy(() =>
+  import("@/workspaces/quant/QuantFormulaApiWorkspace").then((m) => ({
+    default: m.QuantFormulaApiWorkspace
+  }))
 )
 
 function WorkspaceLoadingFallback({ locale }: { readonly locale: LocaleCode }) {
@@ -159,7 +185,11 @@ function TerminalShell() {
     provenance,
     healthDrawerOpen,
     setHealthDrawerOpen,
-    customLabOpen
+    customLabOpen,
+    alertDrawerOpen,
+    tourOpen,
+    tourDone,
+    uiMode
   } = useTerminal()
 
   const [mountCommand, setMountCommand] = useState(false)
@@ -167,6 +197,7 @@ function TerminalShell() {
   const [mountProvenance, setMountProvenance] = useState(false)
   const [mountHealth, setMountHealth] = useState(false)
   const [mountLab, setMountLab] = useState(false)
+  const [mountAlerts, setMountAlerts] = useState(false)
 
   useEffect(() => {
     if (commandOpen && !mountCommand) setMountCommand(true)
@@ -188,10 +219,21 @@ function TerminalShell() {
     if (customLabOpen && !mountLab) setMountLab(true)
   }, [customLabOpen, mountLab])
 
+  useEffect(() => {
+    if (alertDrawerOpen && !mountAlerts) setMountAlerts(true)
+  }, [alertDrawerOpen, mountAlerts])
+
   const bootstrapQuery = useQuery({
     queryKey: ["watch", "bootstrap"],
     queryFn: watchApi.bootstrap,
     retry: (count, err) => !(err instanceof ApiError && err.status === 401) && count < 2
+  })
+
+  const catalogQuery = useQuery({
+    queryKey: ["watch", "catalog"],
+    queryFn: watchApi.catalog,
+    enabled: bootstrapQuery.isSuccess,
+    staleTime: 10 * 60_000
   })
 
   useEffect(() => {
@@ -263,6 +305,7 @@ function TerminalShell() {
           assets={impactAssets}
           sseConnected={connected}
           lastSyncUtc={latestSync}
+          catalogCount={catalogQuery.data?.totalSeries}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -299,6 +342,10 @@ function TerminalShell() {
                     {isMacroPage && <MacroWorkspace />}
                     {isFlowPage && <FlowWorkspace />}
                     {isEventsPage && <IntelWorkspace />}
+                    {page === "quant_analogues" && <QuantAnaloguesWorkspace />}
+                    {page === "quant_matrix" && <QuantMatrixWorkspace />}
+                    {page === "quant_events_audit" && <QuantEventsAuditWorkspace />}
+                    {page === "quant_formula_api" && <QuantFormulaApiWorkspace />}
                   </div>
                 </Suspense>
               </WorkspaceErrorBoundary>
@@ -310,7 +357,7 @@ function TerminalShell() {
               ΦARK WATCH · Glass-Box Macro &amp; Institutional Flow Platform · EOD-First · Educational &amp; analytical tool only.
             </span>
             <a
-              href={buildWikiUrl("/")}
+              href={buildWikiUrl("/", locale)}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-[var(--accent-phi)] hover:underline"
@@ -349,6 +396,16 @@ function TerminalShell() {
         {(customLabOpen || mountLab) && (
           <Suspense fallback={null}>
             <CustomLabDrawer />
+          </Suspense>
+        )}
+        {(alertDrawerOpen || mountAlerts) && (
+          <Suspense fallback={null}>
+            <AlertCenterDrawer />
+          </Suspense>
+        )}
+        {bootstrapQuery.isSuccess && (tourOpen || (page === "overview" && uiMode === "beginner" && !tourDone)) && (
+          <Suspense fallback={null}>
+            <BeginnerTourOverlay />
           </Suspense>
         )}
       </div>

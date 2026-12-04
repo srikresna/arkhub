@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { ArrowCounterClockwise, CheckCircle, SlidersHorizontal, WarningCircle } from "@phosphor-icons/react"
 import {
   countModifiedParams,
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/button"
 
 interface PresetControlBarProps {
   readonly compact?: boolean
+  readonly collapseInBeginner?: boolean
   readonly isComputing?: boolean
   readonly isError?: boolean
   readonly onRetry?: () => void
@@ -20,16 +22,81 @@ interface PresetControlBarProps {
 
 export function PresetControlBar({
   compact = false,
+  collapseInBeginner = false,
   isComputing = false,
   isError = false,
   onRetry,
   className
 }: PresetControlBarProps) {
-  const { locale, calcParams, selectPreset, setCustomLabOpen, resetParamsToPit } = useTerminal()
+  const { locale, uiMode, calcParams, selectPreset, setCustomLabOpen, resetParamsToPit } = useTerminal()
   const isId = locale === "id"
   const modified = isModifiedFromDefault(calcParams)
   const modCount = countModifiedParams(calcParams)
   const activeMeta = WATCH_PRESETS[calcParams.presetId]
+  const [expandedInBeginner, setExpandedInBeginner] = useState(false)
+
+  if (collapseInBeginner && uiMode === "beginner" && !expandedInBeginner) {
+    return (
+      <div className={cn("flex flex-wrap items-center justify-between gap-2", className)}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setExpandedInBeginner(true)}
+            className={cn(
+              "font-mono-num inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors",
+              modified
+                ? "border-[var(--semantic-warn)]/50 bg-[var(--semantic-warn-soft)]/50 text-[var(--semantic-warn)]"
+                : "border-border bg-card text-[var(--ink-secondary)] hover:border-[var(--accent-phi)] hover:text-foreground"
+            )}
+          >
+            {modified ? (
+              <WarningCircle size={12} weight="fill" />
+            ) : (
+              <CheckCircle size={12} weight="fill" className="text-[var(--semantic-profit)]" />
+            )}
+            <span>
+              {modified
+                ? isId
+                  ? `Mode: ${activeMeta.shortLabel} (${modCount})`
+                  : `Mode: ${activeMeta.shortLabel} (${modCount})`
+                : isId
+                  ? "Mode: PIT Default"
+                  : "Mode: PIT Default"}
+            </span>
+            <span className="text-[var(--ink-muted)]">·</span>
+            <span className="font-semibold text-[var(--accent-phi)]">
+              {isId ? "Ubah" : "Change"}
+            </span>
+          </button>
+
+          {modified && (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={resetParamsToPit}
+              className="gap-1 text-[var(--ink-secondary)] hover:text-foreground"
+            >
+              <ArrowCounterClockwise size={11} />
+              <span>Reset PIT</span>
+            </Button>
+          )}
+          {isComputing && (
+            <Badge variant="phi" className="gap-1.5">
+              <span className="size-1.5 animate-pulse rounded-full bg-[var(--accent-phi)]" />
+              <span>{isId ? "Menghitung..." : "Computing..."}</span>
+            </Badge>
+          )}
+        </div>
+
+        {isError && onRetry && (
+          <Button variant="outline" size="xs" onClick={onRetry} className="gap-1 text-[var(--semantic-loss)]">
+            <ArrowCounterClockwise size={11} />
+            <span>{isId ? "Coba Lagi" : "Retry"}</span>
+          </Button>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -118,6 +185,17 @@ export function PresetControlBar({
                 <span>Reset PIT</span>
               </Button>
             </>
+          )}
+
+          {collapseInBeginner && uiMode === "beginner" && (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => setExpandedInBeginner(false)}
+              className="text-[10px] text-[var(--ink-muted)]"
+            >
+              {isId ? "Ringkas" : "Hide"}
+            </Button>
           )}
         </div>
 

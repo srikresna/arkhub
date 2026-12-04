@@ -101,7 +101,7 @@ export default defineConfig({
             {
               label: "Foundations Curriculum",
               translations: { id: "Panduan Belajar (Dari Nol)" },
-              collapsed: true,
+              collapsed: false,
               items: [{ autogenerate: { directory: "start-here/explained" } }],
             },
           ],

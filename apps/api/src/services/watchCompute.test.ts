@@ -18,7 +18,8 @@ import {
   clearWatchComputeCache,
   COMPUTE_BASE_SERIES_IDS,
   computeWatchModel,
-  normalizeComputeSymbol
+  normalizeComputeSymbol,
+  SHAPLEY_RETURN_MODES
 } from "./watchCompute"
 
 function makeDailySeries(
@@ -190,6 +191,20 @@ describe("watchCompute backend service", () => {
     expect(esRes.assets[0]?.verdict).toBe("HEADWIND")
     expect(esRes.shapley?.result?.excludedOwnVol).toContain("vix_vol")
     expect(esRes.shapley?.result?.factors.some((f) => f.id === "vix_vol")).toBe(false)
+    expect(esRes.shapley?.result?.factors.some((f) => f.id === "gvz_vol")).toBe(false)
+    expect(esRes.shapley?.result?.factors).toHaveLength(6)
+    expect(SHAPLEY_RETURN_MODES.vix_vol).toBe("diff")
+    expect(SHAPLEY_RETURN_MODES.gvz_vol).toBe("diff")
+    const baseFactors = buildShapleyFactorSeries(seriesMap)
+    expect(Object.keys(baseFactors)).toEqual([
+      "dxy_daily",
+      "real_yield_10y",
+      "yield_2y",
+      "breakeven_10y",
+      "hy_oas",
+      "oil_cl1",
+      "vix_vol"
+    ])
 
     const customRes = buildWatchComputeResponse({
       params: {
