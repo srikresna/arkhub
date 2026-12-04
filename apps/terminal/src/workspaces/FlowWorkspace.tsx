@@ -29,6 +29,9 @@ import {
 } from "./flow/FlowI092Panels"
 import { FlowI095CryptoInstCard } from "./flow/FlowI095CryptoInstCard"
 import { FlowI095MetalsEnergyCard } from "./flow/FlowI095MetalsEnergyCard"
+import { FlowI096CotExpandedCard } from "./flow/FlowI096CotExpandedCard"
+import { FlowI096CryptoCharts } from "./flow/FlowI096CryptoCharts"
+import { FlowI096EnergyChart } from "./flow/FlowI096EnergyChart"
 import {
   computeFlowVerdict,
   isSovereignPhysicalEntity,
@@ -338,6 +341,13 @@ export function FlowWorkspace() {
                 isId={isId}
                 openGlossary={openGlossary}
               />
+              <FlowI096CotExpandedCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+                activeEntity={effectiveEntity}
+                onSelectContract={(code) => setEntity(code)}
+              />
               <FlowI095MetalsEnergyCard
                 isId={isId}
                 deepBundles={deepBundles}
@@ -355,6 +365,11 @@ export function FlowWorkspace() {
                 isId={isId}
               />
               <FlowI095MetalsEnergyCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
+              <FlowI096EnergyChart
                 isId={isId}
                 deepBundles={deepBundles}
                 asOfUtc={macroAsOfUtc}
@@ -412,6 +427,11 @@ export function FlowWorkspace() {
                 deepBundles={deepBundles}
                 asOfUtc={macroAsOfUtc}
               />
+              <FlowI096EnergyChart
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
               <OfacShadowFleetCard
                 isId={isId}
                 deepBundles={deepBundles}
@@ -429,6 +449,11 @@ export function FlowWorkspace() {
                 isId={isId}
               />
               <FlowI095CryptoInstCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
+              <FlowI096CryptoCharts
                 isId={isId}
                 deepBundles={deepBundles}
                 asOfUtc={macroAsOfUtc}

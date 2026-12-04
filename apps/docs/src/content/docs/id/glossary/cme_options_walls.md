@@ -35,7 +35,7 @@ Call Wall menjadi zona pasokan/resisten alami dan Put Wall menjadi zona bantalan
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
-- **Istilah Glosarium Terkait**: [`futures_flow`](/id/glossary/futures_flow/) · [`cvol_surface`](/id/glossary/cvol_surface/) · [`cme_rnsk_basis_momentum`](/id/glossary/cme_rnsk_basis_momentum/)
+- **Istilah Glosarium Terkait**: [`futures_flow`](/id/glossary/futures_flow/) · [`cvol_surface`](/id/glossary/cvol_surface/) · [`cme_rnsk_basis_momentum`](/id/glossary/cme_rnsk_basis_momentum/) · [`comex_registered_eligible`](/id/glossary/comex_registered_eligible/)
 
 ---
 

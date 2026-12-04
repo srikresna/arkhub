@@ -1,6 +1,12 @@
 import { useMemo } from "react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { I095MetalsEnergyBundle } from "@/lib/api"
+import {
+  eiaWowPolarityTone,
+  formatEiaInventoryValue,
+  formatEiaWowChange,
+  isFiniteNum as isNum
+} from "@/lib/i096Format"
 import { buildMetalsBasisMomReceipt, buildRnskReceipt } from "@/lib/auditReceipts"
 import { AuditMathButton } from "@/components/AuditExportMenu"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
@@ -12,10 +18,6 @@ interface FlowI095MetalsEnergyCardProps {
   readonly asOfUtc?: string | null
 }
 
-function isNum(v: unknown): v is number {
-  return typeof v === "number" && Number.isFinite(v)
-}
-
 function fmt(v: number | null | undefined, digits = 2, suffix = ""): string {
   if (!isNum(v)) return "—"
   return `${v.toFixed(digits)}${suffix}`
@@ -24,6 +26,17 @@ function fmt(v: number | null | undefined, digits = 2, suffix = ""): string {
 function fmtSigned(v: number | null | undefined, digits = 2, suffix = ""): string {
   if (!isNum(v)) return "—"
   return `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
+}
+
+function priceDigitsForMetal(sym: string): number {
+  return sym.trim().toUpperCase() === "HG" ? 4 : 2
+}
+
+function toneColor(tone: "profit" | "loss" | "warn" | "neutral"): string {
+  if (tone === "profit") return "var(--semantic-profit)"
+  if (tone === "loss") return "var(--semantic-loss)"
+  if (tone === "warn") return "var(--semantic-warn)"
+  return "var(--ink-muted)"
 }
 
 function fmtQty(v: number | null | undefined): string {
@@ -151,8 +164,8 @@ export function FlowI095MetalsEnergyCard({
                           <td
                             className="px-2 py-1.5 text-right font-semibold"
                             style={{
-                              color: isNum(row.rnsk)
-                                ? row.rnsk >= 0
+                              color: isNum(row.rnsk) && row.rnsk !== 0
+                                ? row.rnsk > 0
                                   ? "var(--semantic-profit)"
                                   : "var(--semantic-loss)"
                                 : "var(--ink-muted)"
@@ -201,6 +214,7 @@ export function FlowI095MetalsEnergyCard({
                   <tbody className="font-mono-num divide-y divide-border/60">
                     {basisRows.map((row) => {
                       const sid = symbolToSeries(row.symbol)
+                      const digits = priceDigitsForMetal(row.symbol)
                       return (
                         <tr
                           key={row.symbol}
@@ -211,13 +225,13 @@ export function FlowI095MetalsEnergyCard({
                             {row.symbol}
                           </td>
                           <td className="px-2 py-1.5 text-right">
-                            {fmt(row.front_price, 2)} / {fmt(row.next_price, 2)}
+                            {fmt(row.front_price, digits)} / {fmt(row.next_price, digits)}
                           </td>
                           <td
                             className="px-2 py-1.5 text-right font-semibold"
                             style={{
-                              color: isNum(row.ann_basis_pct)
-                                ? row.ann_basis_pct >= 0
+                              color: isNum(row.ann_basis_pct) && row.ann_basis_pct !== 0
+                                ? row.ann_basis_pct > 0
                                   ? "var(--semantic-profit)"
                                   : "var(--ink-primary)"
                                 : "var(--ink-muted)"
@@ -298,14 +312,14 @@ export function FlowI095MetalsEnergyCard({
                         </span>
                         <span
                           style={{
-                            color: isNum(row.daily_change)
+                            color: isNum(row.daily_change) && row.daily_change !== 0
                               ? row.daily_change < 0
                                 ? "var(--semantic-warn)"
                                 : "var(--semantic-profit)"
                               : "var(--ink-muted)"
                           }}
                         >
-                          Δ1D {isNum(row.daily_change) ? `${row.daily_change >= 0 ? "+" : ""}${fmtQty(row.daily_change)}` : "—"}
+                          Δ1D {isNum(row.daily_change) ? `${row.daily_change > 0 ? "+" : ""}${fmtQty(row.daily_change)}` : "—"}
                         </span>
                       </div>
                     </button>
@@ -348,32 +362,33 @@ export function FlowI095MetalsEnergyCard({
                   )}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                  {eiaRows.map((r) => (
-                    <div
-                      key={r.series_id}
-                      className="rounded-[4px] border border-border bg-secondary p-2"
-                    >
-                      <div className="truncate font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
-                        {r.name ?? r.series_id}
-                      </div>
-                      <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
-                        {fmtQty(r.value)} {r.unit ?? ""}
-                      </div>
+                <div className="space-y-1.5">
+                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                    {isId
+                      ? "1 MBBL = 1.000 bbl (dikonversi ke Million Barrels · BCF untuk NatGas) · Build (+) = Bearish · Draw (−) = Bullish"
+                      : "1 MBBL = 1,000 bbl (converted to Million Barrels · BCF for NatGas) · Build (+) = Bearish · Draw (−) = Bullish"}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                    {eiaRows.map((r) => (
                       <div
-                        className="font-mono-num text-[9px]"
-                        style={{
-                          color: isNum(r.wow_change)
-                            ? r.wow_change < 0
-                              ? "var(--semantic-profit)"
-                              : "var(--semantic-loss)"
-                            : "var(--ink-muted)"
-                        }}
+                        key={r.series_id}
+                        className="rounded-[4px] border border-border bg-secondary p-2"
                       >
-                        WoW {fmtSigned(r.wow_change, 1)} · {(r.ts ?? "—").slice(0, 10)}
+                        <div className="truncate font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+                          {r.name ?? r.series_id}
+                        </div>
+                        <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                          {formatEiaInventoryValue(r.value, r.unit)}
+                        </div>
+                        <div
+                          className="font-mono-num text-[9px]"
+                          style={{ color: toneColor(eiaWowPolarityTone(r.wow_change)) }}
+                        >
+                          WoW {formatEiaWowChange(r.wow_change, r.unit)} · {(r.ts ?? "—").slice(0, 10)}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

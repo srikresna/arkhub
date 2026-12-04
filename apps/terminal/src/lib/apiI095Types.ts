@@ -24,7 +24,7 @@ export interface I095VolPlumbingBundle {
   readonly ofr_mmf?: readonly I095OfrMmfItem[]
   readonly primary_dealer?: {
     readonly as_of: Str; readonly ust_total_m: Num; readonly ust_bills_m: Num; readonly ust_coupons_m: Num
-    readonly tips_total_m: Num; readonly ust_repo_m: Num; readonly ust_rev_repo_m: Num
+    readonly tips_total_m: Num; readonly ust_frns_m?: Num; readonly ust_repo_m: Num; readonly ust_rev_repo_m: Num
     readonly fails_deliver_m: Num; readonly fails_receive_m: Num
   } | null
   readonly fiscal_mts?: {
@@ -32,7 +32,7 @@ export interface I095VolPlumbingBundle {
   } | null
   readonly auction_allotments?: readonly I095AuctionAllotmentItem[]
   readonly cleveland_nowcast?: {
-    readonly as_of: Str; readonly cpi_mom: Num; readonly core_cpi_mom: Num; readonly pce_mom: Num; readonly core_pce_mom: Num
+    readonly as_of: Str; readonly cpi_ts?: Str; readonly cpi_mom: Num; readonly core_cpi_mom: Num; readonly pce_mom: Num; readonly core_pce_mom: Num
   } | null
   readonly fred_credit_labor?: {
     readonly dbaa: Num; readonly daaa: Num; readonly baa_aaa_spread: Num; readonly jtsqur: Num
@@ -46,17 +46,19 @@ export interface I095FxXccyPairRow {
 }
 export interface I095FxXccyTermStructure {
   readonly as_of: Str
+  readonly method?: Str
   readonly pairs?: readonly I095FxXccyPairRow[]
 }
 export interface I095ImfGoldReserveItem {
   readonly country: string; readonly ts: Str; readonly gold_tonnes: Num
   readonly gold_usd_bn: Num; readonly reserves_usd_bn: Num; readonly gold_share_pct: Num
+  readonly valuation_basis?: Str; readonly implied_usd_per_oz?: Num; readonly gold_share_mtm_pct?: Num
 }
 export interface I095GlobalFxFlowsBundle {
   readonly as_of?: Str
   readonly ecb?: {
     readonly excess_liq_eur_b: Num; readonly yc_2y_aaa: Num; readonly yc_10y_aaa: Num; readonly btp_10y: Num
-    readonly bund_10y: Num; readonly btp_bund_bp: Num; readonly m3_yoy: Num
+    readonly bund_10y: Num; readonly btp_bund_bp: Num; readonly btp_bund_ts?: Str; readonly m3_yoy: Num
     readonly hicp_yoy: Num; readonly hicp_core_yoy: Num; readonly ts: Str
   } | null
   readonly boe_gilt?: {
@@ -87,6 +89,7 @@ export interface I095GlobalFxFlowsBundle {
   } | null
   readonly imf_cofer?: {
     readonly as_of: Str; readonly usd_pct: Num; readonly eur_pct: Num; readonly jpy_pct: Num; readonly gbp_pct: Num; readonly cny_pct: Num
+    readonly imputation_note?: Str
   } | null
   readonly imf_gold_reserves?: readonly I095ImfGoldReserveItem[]
   readonly fx_xccy_term_structure?: I095FxXccyTermStructure | null

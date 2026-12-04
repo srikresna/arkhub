@@ -1,6 +1,6 @@
 ---
 title: "Japan MoF Weekly Cross-Border Flows & BoJ Monetary Base"
-description: "High-frequency Japanese capital-account and monetary-policy indicators from the Ministry of Finance (MoF) Weekly International Transactions in Securities report (net Japanese institutional purchases or repatriation of foreign bonds and equities) paired with Bank of Japan (BoJ) uncollateralized overnight call rates and Monetary Base year-over-year growth."
+description: "High-frequency Japanese capital-account and monetary-policy indicators from the Ministry of Finance (MoF) Weekly International Transactions in Securities report (net Japanese institutional purchases or repatriation of foreign bonds and equities in ¥100M / ¥B) paired with Bank of Japan (BoJ) uncollateralized overnight call rates and Monetary Base year-over-year growth."
 sidebar:
   label: "mof_jp_weekly_flows"
 ---
@@ -11,7 +11,7 @@ sidebar:
 
 ## Definition
 
-High-frequency Japanese capital-account and monetary-policy indicators from the Ministry of Finance (MoF) Weekly International Transactions in Securities report (net Japanese institutional purchases or repatriation of foreign bonds and equities) paired with Bank of Japan (BoJ) uncollateralized overnight call rates and Monetary Base year-over-year growth.
+High-frequency Japanese capital-account and monetary-policy indicators from the Ministry of Finance (MoF) Weekly International Transactions in Securities report (net Japanese institutional purchases or repatriation of foreign bonds and equities in ¥100M / ¥B) paired with Bank of Japan (BoJ) uncollateralized overnight call rates and Monetary Base year-over-year growth.
 
 ## Formula & Specification
 
@@ -21,11 +21,11 @@ $$
 
 ## Analytical Foundation
 
-Japanese life insurers, pension funds, and trust banks form the largest global net creditor investor base in US Treasuries and European sovereign debt. When FX-hedged foreign bond yields lose attractiveness relative to domestic JGB yields due to BoJ policy normalization or higher cross-currency hedging costs, sustained MoF weekly foreign bond sales signal structural capital repatriation.
+Japanese life insurers, pension funds, and trust banks form the largest global net creditor investor base in US Treasuries and European sovereign debt. When FX-hedged foreign bond yields lose attractiveness relative to domestic JGB yields due to BoJ policy normalization or higher cross-currency hedging costs, sustained MoF weekly foreign bond sales (negative outward flow) signal structural capital repatriation into JPY.
 
 ## Market Impact
 
-Multi-week net foreign bond liquidation by Japanese institutions alongside decelerating BoJ Monetary Base growth exerts upward pressure on long-end US Treasury yields and strengthens JPY, creating headwinds for leveraged carry trades and global risk assets.
+Multi-week net foreign bond liquidation by Japanese institutions (negative outward = repatriation) alongside decelerating BoJ Monetary Base growth exerts upward pressure on long-end US Treasury yields and strengthens JPY, creating headwinds for leveraged carry trades and global risk assets.
 
 ## References
 

@@ -13,17 +13,15 @@ function buildTierSources(
   lang: Locale
 ): CatalogSourceRow[] {
   const isEn = lang === "en"
-  const sources: CatalogSourceRow[] = baseSources.map((s) => {
-    if (tierId === "TIER_0" && /CFTC/i.test(s.name)) {
-      return {
-        name: s.name,
-        data: s.data
-          .replace(/COT 13 Contracts/gi, isEn ? "COT 30 Contracts (TFF & Disaggregated)" : "COT 30 Kontrak (TFF & Disaggregated)")
-          .replace(/COT 13 Kontrak/gi, isEn ? "COT 30 Contracts (TFF & Disaggregated)" : "COT 30 Kontrak (TFF & Disaggregated)"),
-      }
-    }
-    return { ...s }
-  })
+  const sources: CatalogSourceRow[] =
+    tierId === "TIER_0"
+      ? baseSources
+          .filter(
+            (s) =>
+              !/ECB,\s*Bank of England|US Treasury FiscalData,\s*CFTC Socrata/i.test(s.name)
+          )
+          .map((s) => ({ ...s }))
+      : baseSources.map((s) => ({ ...s }))
 
   if (tierId === "TIER_0") {
     const pushIfMissing = (pattern: RegExp, row: CatalogSourceRow) => {
@@ -35,36 +33,43 @@ function buildTierSources(
     pushIfMissing(/\bOFR\b|Office of Financial Research/i, {
       name: "Office of Financial Research (OFR · US Treasury)",
       data: isEn
-        ? "Short-Term Funding Monitor Repo Trio (Cleared Bilateral DVP, GCF & Tri-Party rates/volumes), US Money Market Fund Monitor (MMF AUM & FICC sponsored repo), and 7-component Financial Stress Index (FSI)"
-        : "Short-Term Funding Monitor Trio Repo (suku bunga/volume DVP Bilateral, GCF & Tri-Party), US Money Market Fund Monitor (AUM MMF & repo tersponsor FICC), serta Financial Stress Index (FSI) 7 komponen",
+        ? "Short-Term Funding Monitor Repo Trio (Cleared Bilateral DVP, GCF & Tri-Party rates/volumes), US Money Market Fund Monitor (MMF AUM & FICC sponsored repo), and 5-category additive Financial Stress Index (FSI)"
+        : "Short-Term Funding Monitor Trio Repo (suku bunga/volume DVP Bilateral, GCF & Tri-Party), US Money Market Fund Monitor (AUM MMF & repo tersponsor FICC), serta Financial Stress Index (FSI) 5 kategori aditif",
     })
 
-    pushIfMissing(/BIS SDMX v2/i, {
-      name: "BIS SDMX v2 (Bank for International Settlements)",
+    pushIfMissing(/US Treasury TIC|FiscalData/i, {
+      name: "US Treasury FiscalData, TIC & OFAC",
       data: isEn
-        ? "Global Liquidity Indicators (GLI USD/EUR/JPY), Real Effective Exchange Rates (REER US/EU/JP/CN), Credit-to-GDP Gaps, Debt Service Ratios (DSR), and Real Residential Property Prices"
-        : "Global Liquidity Indicators (GLI USD/EUR/JPY), Real Effective Exchange Rates (REER US/EU/JP/CN), Credit-to-GDP Gaps, Debt Service Ratios (DSR), dan Harga Properti Riil",
+        ? "TGA Daily, Treasury Auctions (1979+), Monthly Treasury Statement (MTS) Fiscal Balance, 10Y/30Y Auction Investor Class Allotments, Monthly US Treasury TIC Foreign Official vs Private UST Holdings & Net Capital Flows (Total, Japan, China), and OFAC SDN Sanctioned Shadow Fleet Vessels & Tanker Gross Tonnage"
+        : "TGA Harian, Lelang Treasury (1979+), Neraca Fiskal Monthly Treasury Statement (MTS), Alokasi Kelas Investor Lelang 10Y/30Y, Kepemilikan & Arus Modal Bersih UST Asing Resmi vs Swasta US Treasury TIC Bulanan (Total, Jepang, Tiongkok), serta Kapal & Tonase Tanker Armada Bayangan Sanksi OFAC SDN",
+    })
+
+    pushIfMissing(/CFTC Socrata|FINRA/i, {
+      name: "CFTC Socrata & Swaps Report, FINRA, SEC EDGAR, SAFE (PBoC)",
+      data: isEn
+        ? "30 CFTC COT Contracts (TFF & Disaggregated), CFTC Weekly Corporate CDS Gross/Net Notional (HY & IG), Reg SHO Dark-Pool Short Volume, SEC Form 4 Insiders, and Official China Gold Reserves"
+        : "30 Kontrak CFTC COT (TFF & Disaggregated), Agregat Notional Bruto/Bersih CDS Korporasi Mingguan CFTC (HY & IG), Volume Short Dark-Pool Reg SHO, Transaksi Insider SEC Form 4, dan Cadangan Emas Resmi Tiongkok",
     })
 
     pushIfMissing(/ECB Data Portal/i, {
       name: "ECB Data Portal (European Central Bank)",
       data: isEn
-        ? "Full Eurosystem Excess Liquidity, AAA & Sovereign Yield Curves (Bund, BTP, OAT), Monetary Aggregate M3 YoY, Headline & Core HICP YoY, and €STR"
-        : "Likuiditas Berlebih Eurosystem penuh, Kurva Yield AAA & Sovereign (Bund, BTP, OAT), Agregat Moneter M3 YoY, HICP Utama & Inti YoY, serta €STR",
+        ? "Full Eurosystem Excess Liquidity, AAA & Sovereign Yield Curves (Bund, BTP), Monetary Aggregate M3 YoY, Headline & Core HICP YoY, and €STR"
+        : "Likuiditas Berlebih Eurosystem penuh, Kurva Yield AAA & Sovereign (Bund, BTP), Agregat Moneter M3 YoY, HICP Utama & Inti YoY, serta €STR",
     })
 
     pushIfMissing(/BoE IADB|Japan MoF/i, {
       name: "BoE IADB & Japan MoF / Bank of Japan",
       data: isEn
-        ? "UK SONIA & Gilt 2Y/10Y Curves (BoE IADB), JGB 2Y/10Y Curves, Japan MoF Weekly Cross-Border Securities Flows (Outward Bonds & Equities), BoJ Call Rate & Monetary Base YoY"
-        : "SONIA & Kurva Gilt 2Y/10Y Inggris (BoE IADB), Kurva JGB 2Y/10Y, Arus Sekuritas Lintas Batas Mingguan MoF Jepang (Obligasi & Ekuitas), Suku Bunga Call & Basis Moneter BoJ YoY",
+        ? "UK SONIA & Gilt 2Y/5Y/10Y/20Y Curves (BoE IADB), JGB 2Y/5Y/10Y/20Y/30Y Curves, Japan MoF Weekly Cross-Border Securities Flows (Outward & Inward Bonds/Equities), BoJ Call Rate & Monetary Base YoY"
+        : "SONIA & Kurva Gilt 2Y/5Y/10Y/20Y Inggris (BoE IADB), Kurva JGB 2Y/5Y/10Y/20Y/30Y, Arus Sekuritas Lintas Batas Mingguan MoF Jepang (Obligasi & Ekuitas Outward/Inward), Suku Bunga Call & Basis Moneter BoJ YoY",
     })
 
-    pushIfMissing(/US Treasury TIC/i, {
-      name: "US Treasury TIC & FiscalData (MTS / Auction Allotments)",
+    pushIfMissing(/BIS SDMX v2/i, {
+      name: "BIS SDMX v2 (Bank for International Settlements)",
       data: isEn
-        ? "Monthly TIC Foreign Official vs Private UST Holdings & Net Capital Flows (Total, Japan, China), Monthly Treasury Statement (MTS) Fiscal Balance, and 10Y/30Y Auction Investor Class Allotments"
-        : "Kepemilikan & Arus Modal Bersih UST Asing Resmi vs Swasta TIC Bulanan (Total, Jepang, Tiongkok), Neraca Fiskal Monthly Treasury Statement (MTS), dan Alokasi Kelas Investor Lelang 10Y/30Y",
+        ? "Global Liquidity Indicators (GLI USD/EUR/JPY), Real Effective Exchange Rates (REER US/EU/JP/CN), Credit-to-GDP Gaps, Debt Service Ratios (DSR), Policy Rates (RBA, BoC, SNB, PBoC), and Real Residential Property Prices"
+        : "Global Liquidity Indicators (GLI USD/EUR/JPY), Real Effective Exchange Rates (REER US/EU/JP/CN), Credit-to-GDP Gaps, Debt Service Ratios (DSR), Suku Bunga Kebijakan (RBA, BoC, SNB, PBoC), dan Harga Properti Riil",
     })
 
     pushIfMissing(/IMF SDMX 3\.0/i, {
@@ -77,15 +82,8 @@ function buildTierSources(
     pushIfMissing(/\bEIA\b/i, {
       name: "US Energy Information Administration (EIA API v2)",
       data: isEn
-        ? "Weekly Petroleum & Natural Gas Storage Balances (Commercial Crude, Cushing, Gasoline, Distillates & Working Gas Inventories)"
-        : "Neraca Persediaan Mingguan Minyak Bumi & Gas Alam (Minyak Mentah Komersial, Cushing, Bensin, Distilat & Gas Alam)",
-    })
-
-    pushIfMissing(/\bOFAC\b/i, {
-      name: "US Treasury OFAC & CFTC Swaps Report",
-      data: isEn
-        ? "OFAC SDN Sanctioned Shadow Fleet Vessels & Tanker Gross Tonnage, CFTC Weekly Corporate CDS Gross/Net Notional (HY & IG), and 30 CFTC COT Contracts (TFF & Disaggregated)"
-        : "Daftar Kapal & Tonase Tanker Armada Bayangan Sanksi OFAC SDN, Agregat Notional Bruto/Bersih CDS Korporasi CFTC (HY & IG), serta 30 Kontrak CFTC COT (TFF & Disaggregated)",
+        ? "6 live weekly petroleum & natural gas series (Commercial Crude, Cushing, Gasoline, Distillates, Crude Production & Working Natural Gas Storage)"
+        : "6 seri aktif mingguan minyak bumi & gas alam (Minyak Mentah Komersial, Cushing, Bensin, Distilat, Produksi Minyak Mentah & Penyimpanan Gas Alam)",
     })
   }
 
@@ -99,8 +97,8 @@ function buildTierSources(
     pushIfMissing(/Deribit Public v2/i, {
       name: "Deribit Public v2",
       data: isEn
-        ? "BTC & ETH Options Surface: 30D DVOL, 25-Delta Risk-Reversal Skew (7D/30D/90D), Volatility Term Structure, Open Interest Max Pain & Variance Risk Premium (VRP)"
-        : "Permukaan Opsi BTC & ETH: DVOL 30H, Skew Risk-Reversal 25-Delta (7H/30H/90H), Struktur Tenor Volatilitas, Max Pain Open Interest & Variance Risk Premium (VRP)",
+        ? "BTC & ETH Options Surface: 30D DVOL, 25-Delta Risk-Reversal Skew (7D/30D/90D), Term Slopes (30D−7D, 90D−30D), Open Interest Max Pain & Linear 30D Volatility Risk Premium (VRP)"
+        : "Permukaan Opsi BTC & ETH: DVOL 30H, Skew Risk-Reversal 25-Delta (7H/30H/90H), Kemiringan Tenor (30H−7H, 90H−30H), Max Pain Open Interest & Volatility Risk Premium (VRP) Linier 30H",
     })
 
     pushIfMissing(/Coin Metrics Community v4/i, {
@@ -113,8 +111,8 @@ function buildTierSources(
     pushIfMissing(/COMEX Daily Stocks/i, {
       name: "COMEX Daily Stocks (CME Group)",
       data: isEn
-        ? "Daily Registered vs Eligible Physical Warehouse Stocks & Open-Interest Coverage Ratios for Gold, Silver, and Copper"
-        : "Stok Gudang Fisik Harian Registered vs Eligible serta Rasio Cakupan Open Interest untuk Emas, Perak, dan Tembaga",
+        ? "Daily Registered vs Eligible Physical Warehouse Stocks & Daily Net Changes for Gold, Silver, and Copper"
+        : "Stok Gudang Fisik Harian Registered vs Eligible serta Perubahan Bersih Harian untuk Emas, Perak, dan Tembaga",
     })
 
     pushIfMissing(/\bOKX\b/i, {
@@ -145,10 +143,10 @@ function buildInstitutionalExpansionBlock(lang: Locale): string {
       "",
       "| Pillar | Analytical Coverage & Key Series | Primary Official / Institutional Providers |",
       "|---|---|---|",
-      "| **1. Volatility, Plumbing & Fiscal Supply** | CBOE `VVIX`, `COR1M`, `COR3M`, `RVX`, `VIX1D`; OFR STFM Repo Trio (`DVP`, `GCF`, `Tri-Party`), `MMF` & `FSI` 7 components; NY Fed Primary Dealer UST capacity & fails; US Treasury FiscalData `MTS` & 10Y/30Y auction investor allotments; Cleveland Fed 4-way inflation nowcast (`CPI`, `Core CPI`, `PCE`, `Core PCE`); FRED 30Y credit (`DBAA−DAAA`), JOLTS Quits/Hires/Layoffs & `STLFSI4` | CBOE, OFR, NY Fed, US Treasury FiscalData, Cleveland Fed, FRED |",
-      "| **2. Global Central Banks & Sovereign Capital Flows** | ECB Data Portal full flows (Excess Liquidity, `Bund`/`BTP` curves, `M3 YoY`, `HICP`); BoE IADB (`SONIA`, UK Gilt 2Y/10Y); Japan MoF Weekly Cross-Border Securities Flows & BoJ Monetary Base; BIS SDMX v2 (`GLI`, `REER`, Credit-to-GDP Gaps, `DSR`); US Treasury `TIC` Foreign Official vs Private UST flows; IMF SDMX 3.0 `COFER` FX reserves & `IRFCL` central bank gold tonnage; Multi-FX XCCY Term Structure (`3M` vs `1Y`) | BIS SDMX v2, ECB Data Portal, BoE IADB, Japan MoF / BoJ, US Treasury TIC, IMF SDMX 3.0 |",
-      "| **3. Institutional Crypto Options & On-Chain** | Deribit Public v2 BTC/ETH `DVOL`, 25-delta risk-reversal skew (`7D`/`30D`/`90D`), term structure, OI Max Pain & Variance Risk Premium; per-stablecoin (`USDT`, `USDC`, `USDe`, `DAI`) 7D/30D supply flows & peg bps; Coin Metrics Community v4 `MVRV` (365D Z-score), Active Addresses & Exchange Netflows | Deribit Public v2, DeFiLlama, Coin Metrics Community v4, OKX |",
-      "| **4. Commodity Options, Positioning & Physical Supply** | Expanded **30 CFTC COT contracts** (TFF Financial & Disaggregated Commodities); CME commodity options Risk-Neutral Skewness (`RNSK`) & 25-delta skew; Copper/Silver/Gold/Platinum futures Basis-Momentum; COMEX Daily Registered vs Eligible warehouse stocks; EIA API v2 weekly petroleum & natural gas inventories | CFTC Socrata, CME Group, COMEX Daily Stocks, EIA API v2 |",
+      "| **1. Volatility, Plumbing & Fiscal Supply** | CBOE `VVIX`, `COR1M`, `COR3M`, `RVX`, `VIX1D`; OFR STFM Repo Trio (`DVP`, `GCF`, `Tri-Party`), `MMF` & `FSI` 5 additive categories; NY Fed Primary Dealer UST capacity (Bills/Coupons/TIPS/FRNs) & fails; US Treasury FiscalData `MTS` & 10Y/30Y auction investor allotments; Cleveland Fed 4-way inflation nowcast (`CPI`, `Core CPI`, `PCE`, `Core PCE`); FRED 30Y credit (`DBAA−DAAA`), JOLTS Quits/Hires/Layoffs & `STLFSI4` | CBOE, OFR, NY Fed, US Treasury FiscalData, Cleveland Fed, FRED |",
+      "| **2. Global Central Banks & Sovereign Capital Flows** | ECB Data Portal full flows (Excess Liquidity, `Bund`/`BTP` curves, `M3 YoY`, `HICP`); BoE IADB (`SONIA`, UK Gilt 2Y/5Y/10Y/20Y); Japan MoF Weekly Cross-Border Securities Flows & BoJ Monetary Base; BIS SDMX v2 (`GLI`, `REER`, Credit-to-GDP Gaps, `DSR`); US Treasury `TIC` Foreign Official vs Private UST flows; IMF SDMX 3.0 `COFER` FX reserves & `IRFCL` central bank gold tonnage; Multi-FX Forward-to-Forward IMM XCCY Term Structure (`3M` vs `1Y`) | BIS SDMX v2, ECB Data Portal, BoE IADB, Japan MoF / BoJ, US Treasury TIC, IMF SDMX 3.0 |",
+      "| **3. Institutional Crypto Options & On-Chain** | Deribit Public v2 BTC/ETH `DVOL`, 25-delta risk-reversal skew (`7D`/`30D`/`90D`), term slopes (`30D−7D`, `90D−30D`), OI Max Pain & linear 30D VRP (`DVOL − RV30`); per-stablecoin (`USDT`, `USDC`, `USDe`, `DAI`) 7D/30D supply flows & peg bps; Coin Metrics Community v4 `MVRV` (365D Z-score), Active Addresses & Exchange Netflows | Deribit Public v2, DeFiLlama, Coin Metrics Community v4, OKX |",
+      "| **4. Commodity Options, Positioning & Physical Supply** | Expanded **30 CFTC COT contracts** (TFF Financial & Disaggregated Commodities); CME commodity options Risk-Neutral Skewness (`RNSK`, ATM Put-Call Parity forward) & 25-delta skew; Copper/Silver/Gold/Platinum liquid `20D`/`60D` futures Basis-Momentum; COMEX Daily Registered vs Eligible warehouse stocks; EIA API v2 live (`6` weekly petroleum & natural gas series) | CFTC Socrata, CME Group, COMEX Daily Stocks, EIA API v2 |",
     ].join("\n")
   }
 
@@ -159,10 +157,10 @@ function buildInstitutionalExpansionBlock(lang: Locale): string {
     "",
     "| Pilar | Cakupan Analitik & Seri Utama | Penyedia Resmi / Institusional Utama |",
     "|---|---|---|",
-    "| **1. Volatilitas, Plumbing & Pasokan Fiskal** | CBOE `VVIX`, `COR1M`, `COR3M`, `RVX`, `VIX1D`; Trio Repo OFR STFM (`DVP`, `GCF`, `Tri-Party`), `MMF` & `FSI` 7 komponen; kapasitas UST & settlement fails Primary Dealer NY Fed; FiscalData `MTS` & alokasi kelas investor lelang 10Y/30Y; nowcast inflasi 4-jalur Cleveland Fed (`CPI`, `Core CPI`, `PCE`, `Core PCE`); kredit 30Y FRED (`DBAA−DAAA`), JOLTS Quits/Hires/Layoffs & `STLFSI4` | CBOE, OFR, NY Fed, US Treasury FiscalData, Cleveland Fed, FRED |",
-    "| **2. Bank Sentral Global & Arus Modal Kedaulatan** | Aliran penuh ECB Data Portal (Likuiditas Berlebih, kurva `Bund`/`BTP`, `M3 YoY`, `HICP`); BoE IADB (`SONIA`, UK Gilt 2Y/10Y); Arus Sekuritas Lintas Batas Mingguan MoF Jepang & Basis Moneter BoJ; BIS SDMX v2 (`GLI`, `REER`, Credit-to-GDP Gap, `DSR`); arus UST Asing Resmi vs Swasta US Treasury `TIC`; cadangan devisa `COFER` & tonase emas bank sentral `IRFCL` IMF SDMX 3.0; Struktur Tenor XCCY Multi-FX (`3B` vs `1T`) | BIS SDMX v2, ECB Data Portal, BoE IADB, Japan MoF / BoJ, US Treasury TIC, IMF SDMX 3.0 |",
-    "| **3. Opsi Kripto Institusional & On-Chain** | Deribit Public v2 BTC/ETH `DVOL`, skew risk-reversal 25-delta (`7H`/`30H`/`90H`), struktur tenor, Max Pain OI & Variance Risk Premium; arus pasokan 7H/30H & deviasi peg per stablecoin (`USDT`, `USDC`, `USDe`, `DAI`); Coin Metrics Community v4 `MVRV` (Z-score 365H), Alamat Aktif & Arus Bersih Bursa | Deribit Public v2, DeFiLlama, Coin Metrics Community v4, OKX |",
-    "| **4. Opsi Komoditas, Positioning & Pasokan Fisik** | Perluasan **30 kontrak CFTC COT** (TFF Finansial & Disaggregated Komoditas); Risk-Neutral Skewness (`RNSK`) & skew 25-delta opsi komoditas CME; Basis-Momentum futures Tembaga/Perak/Emas/Platinum; stok gudang harian COMEX Registered vs Eligible; inventori mingguan minyak & gas alam EIA API v2 | CFTC Socrata, CME Group, COMEX Daily Stocks, EIA API v2 |",
+    "| **1. Volatilitas, Plumbing & Pasokan Fiskal** | CBOE `VVIX`, `COR1M`, `COR3M`, `RVX`, `VIX1D`; Trio Repo OFR STFM (`DVP`, `GCF`, `Tri-Party`), `MMF` & `FSI` 5 kategori aditif; kapasitas UST (Bills/Coupons/TIPS/FRN) & settlement fails Primary Dealer NY Fed; FiscalData `MTS` & alokasi kelas investor lelang 10Y/30Y; nowcast inflasi 4-jalur Cleveland Fed (`CPI`, `Core CPI`, `PCE`, `Core PCE`); kredit 30Y FRED (`DBAA−DAAA`), JOLTS Quits/Hires/Layoffs & `STLFSI4` | CBOE, OFR, NY Fed, US Treasury FiscalData, Cleveland Fed, FRED |",
+    "| **2. Bank Sentral Global & Arus Modal Kedaulatan** | Aliran penuh ECB Data Portal (Likuiditas Berlebih, kurva `Bund`/`BTP`, `M3 YoY`, `HICP`); BoE IADB (`SONIA`, UK Gilt 2Y/5Y/10Y/20Y); Arus Sekuritas Lintas Batas Mingguan MoF Jepang & Basis Moneter BoJ; BIS SDMX v2 (`GLI`, `REER`, Credit-to-GDP Gap, `DSR`); arus UST Asing Resmi vs Swasta US Treasury `TIC`; cadangan devisa `COFER` & tonase emas bank sentral `IRFCL` IMF SDMX 3.0; Struktur Tenor XCCY IMM Forward-to-Forward Multi-FX (`3B` vs `1T`) | BIS SDMX v2, ECB Data Portal, BoE IADB, Japan MoF / BoJ, US Treasury TIC, IMF SDMX 3.0 |",
+    "| **3. Opsi Kripto Institusional & On-Chain** | Deribit Public v2 BTC/ETH `DVOL`, skew risk-reversal 25-delta (`7H`/`30H`/`90H`), kemiringan tenor (`30H−7H`, `90H−30H`), Max Pain OI & VRP linier 30H (`DVOL − RV30`); arus pasokan 7H/30H & deviasi peg per stablecoin (`USDT`, `USDC`, `USDe`, `DAI`); Coin Metrics Community v4 `MVRV` (Z-score 365H), Alamat Aktif & Arus Bersih Bursa | Deribit Public v2, DeFiLlama, Coin Metrics Community v4, OKX |",
+    "| **4. Opsi Komoditas, Positioning & Pasokan Fisik** | Perluasan **30 kontrak CFTC COT** (TFF Finansial & Disaggregated Komoditas); Risk-Neutral Skewness (`RNSK`, forward ATM Put-Call Parity) & skew 25-delta opsi komoditas CME; Basis-Momentum futures likuid `20H`/`60H` Tembaga/Perak/Emas/Platinum; stok gudang harian COMEX Registered vs Eligible; EIA API v2 aktif (`6` seri mingguan minyak bumi & gas alam) | CFTC Socrata, CME Group, COMEX Daily Stocks, EIA API v2 |",
   ].join("\n")
 }
 

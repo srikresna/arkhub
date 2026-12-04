@@ -1,4 +1,5 @@
 export * from "./apiTypes"
 export * from "./apiQuantTypes"
 export * from "./apiI095Types"
+export * from "./apiI096Types"
 export * from "./apiClient"

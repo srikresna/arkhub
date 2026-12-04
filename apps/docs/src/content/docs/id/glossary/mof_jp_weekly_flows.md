@@ -1,6 +1,6 @@
 ---
 title: "Arus Lintas Batas Mingguan MoF Jepang & Basis Moneter BoJ"
-description: "Indikator neraca modal dan kebijakan moneter Jepang berfrekuensi tinggi dari laporan Weekly International Transactions in Securities Kementerian Keuangan Jepang (MoF) yang mencatat pembelian bersih atau repatriasi obligasi dan ekuitas luar negeri oleh institusi Jepang, dipadukan dengan suku bunga call overnight tanpa agunan serta pertumbuhan tahunan Basis Moneter Bank of Japan (BoJ)."
+description: "Indikator neraca modal dan kebijakan moneter Jepang berfrekuensi tinggi dari laporan Weekly International Transactions in Securities Kementerian Keuangan Jepang (MoF) yang mencatat pembelian bersih atau repatriasi obligasi dan ekuitas luar negeri oleh institusi Jepang (dalam ¥100 juta / ¥B), dipadukan dengan suku bunga call overnight tanpa agunan serta pertumbuhan tahunan Basis Moneter Bank of Japan (BoJ)."
 sidebar:
   label: "mof_jp_weekly_flows"
 ---
@@ -11,7 +11,7 @@ sidebar:
 
 ## Definisi
 
-Indikator neraca modal dan kebijakan moneter Jepang berfrekuensi tinggi dari laporan Weekly International Transactions in Securities Kementerian Keuangan Jepang (MoF) yang mencatat pembelian bersih atau repatriasi obligasi dan ekuitas luar negeri oleh institusi Jepang, dipadukan dengan suku bunga call overnight tanpa agunan serta pertumbuhan tahunan Basis Moneter Bank of Japan (BoJ).
+Indikator neraca modal dan kebijakan moneter Jepang berfrekuensi tinggi dari laporan Weekly International Transactions in Securities Kementerian Keuangan Jepang (MoF) yang mencatat pembelian bersih atau repatriasi obligasi dan ekuitas luar negeri oleh institusi Jepang (dalam ¥100 juta / ¥B), dipadukan dengan suku bunga call overnight tanpa agunan serta pertumbuhan tahunan Basis Moneter Bank of Japan (BoJ).
 
 ## Formula & Spesifikasi
 
@@ -21,11 +21,11 @@ $$
 
 ## Landasan Analitik
 
-Perusahaan asuransi jiwa, dana pensiun, dan bank perwalian Jepang merupakan basis investor kreditor bersih global terbesar di pasar US Treasury dan obligasi pemerintah Eropa. Ketika imbal hasil obligasi asing setelah biaya lindung nilai FX menjadi kurang menarik dibanding JGB domestik akibat normalisasi kebijakan BoJ atau pelebaran biaya hedging cross-currency, penjualan bersih obligasi asing mingguan MoF menandai repatriasi modal struktural.
+Perusahaan asuransi jiwa, dana pensiun, dan bank perwalian Jepang merupakan basis investor kreditor bersih global terbesar di pasar US Treasury dan obligasi pemerintah Eropa. Ketika imbal hasil obligasi asing setelah biaya lindung nilai FX menjadi kurang menarik dibanding JGB domestik akibat normalisasi kebijakan BoJ atau pelebaran biaya hedging cross-currency, penjualan bersih obligasi asing mingguan MoF (outward negatif) menandai repatriasi modal struktural ke JPY.
 
 ## Dampak Pasar
 
-Likuidasi bersih obligasi asing multi-pekan oleh institusi Jepang bersama perlambatan pertumbuhan Basis Moneter BoJ memberi tekanan naik pada yield US Treasury tenor panjang dan memperkuat JPY, sehingga menciptakan headwind bagi posisi carry trade berdaya ungkit dan aset risiko global.
+Likuidasi bersih obligasi asing multi-pekan oleh institusi Jepang (outward negatif = repatriasi) bersama perlambatan pertumbuhan Basis Moneter BoJ memberi tekanan naik pada yield US Treasury tenor panjang dan memperkuat JPY, sehingga menciptakan headwind bagi posisi carry trade berdaya ungkit dan aset risiko global.
 
 ## Referensi
 

@@ -1,6 +1,6 @@
 ---
-title: "OFR Short-Term Funding Monitor (Repo Trio, MMF & FSI)"
-description: "US Treasury Office of Financial Research (OFR) wholesale funding and systemic stress suite spanning the three cleared US repo segments (Cleared Bilateral DVP, General Collateral Finance GCF, and Tri-Party rates and volumes), US Money Market Fund (MMF) asset allocations and FICC sponsored repo usage, and the daily OFR Financial Stress Index (FSI) decomposed across credit, equity valuation, safe assets, funding, and volatility."
+title: "OFR Short-Term Funding Monitor (Repo Trio, MMF & 5-Category FSI)"
+description: "US Treasury Office of Financial Research (OFR) wholesale funding and systemic stress suite spanning the three cleared US repo segments (Cleared Bilateral DVP, General Collateral Finance GCF, and Tri-Party rates and volumes), US Money Market Fund (MMF) asset allocations and FICC sponsored repo usage, and the daily OFR Financial Stress Index (FSI) decomposed into 5 additive categories (credit, equity valuation, safe assets, funding, and volatility)."
 sidebar:
   label: "ofr_stfm_fsi"
 ---
@@ -11,7 +11,7 @@ sidebar:
 
 ## Definition
 
-US Treasury Office of Financial Research (OFR) wholesale funding and systemic stress suite spanning the three cleared US repo segments (Cleared Bilateral DVP, General Collateral Finance GCF, and Tri-Party rates and volumes), US Money Market Fund (MMF) asset allocations and FICC sponsored repo usage, and the daily OFR Financial Stress Index (FSI) decomposed across credit, equity valuation, safe assets, funding, and volatility.
+US Treasury Office of Financial Research (OFR) wholesale funding and systemic stress suite spanning the three cleared US repo segments (Cleared Bilateral DVP, General Collateral Finance GCF, and Tri-Party rates and volumes), US Money Market Fund (MMF) asset allocations and FICC sponsored repo usage, and the daily OFR Financial Stress Index (FSI) decomposed into 5 additive categories (credit, equity valuation, safe assets, funding, and volatility).
 
 ## Formula & Specification
 
@@ -21,7 +21,7 @@ $$
 
 ## Analytical Foundation
 
-The GCF minus Tri-Party spread measures interdealer balance-sheet intermediation premia under collateral congestion (Copeland, Duffie & Yang, 2021). Tracking MMF allocations to FICC sponsored repo quantifies non-bank Treasury absorption elasticity as ON RRP buffers shrink, while the OFR FSI (Monin, 2019) aggregates 33 daily financial variables into a zero-centered composite across US, other advanced, and emerging markets.
+The GCF minus Tri-Party spread measures interdealer balance-sheet intermediation premia under collateral congestion (Copeland, Duffie & Yang, 2021). Tracking MMF allocations to FICC sponsored repo quantifies non-bank Treasury absorption elasticity as ON RRP buffers shrink, while the OFR FSI (Monin, 2019) aggregates 33 daily financial variables into 5 zero-centered additive categories alongside US, other advanced, and emerging-market regional sub-indices.
 
 ## Market Impact
 

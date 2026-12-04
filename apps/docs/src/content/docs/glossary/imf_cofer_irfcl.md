@@ -21,7 +21,7 @@ $$
 
 ## Analytical Foundation
 
-Central bank reserve diversification unfolds over multi-year structural horizons shaped by sanctions risk, balance-of-payments hedging, and sovereign portfolio optimization (Arslanalp, Eichengreen & Simpson-Bell, 2022). Monitoring COFER currency shares alongside IRFCL physical gold tonnage across China, India, Poland, and emerging-market central banks quantifies secular non-USD reserve accumulation directly from official statistical filings.
+Central bank reserve diversification unfolds over multi-year structural horizons shaped by sanctions risk, balance-of-payments hedging, and sovereign portfolio optimization (Arslanalp, Eichengreen & Simpson-Bell, 2022). Monitoring COFER currency shares alongside IRFCL physical gold tonnage across China, India, Poland, and emerging-market central banks quantifies secular non-USD reserve accumulation directly from official statistical filings while tracking country gold valuation bases (mark-to-market vs historical cost).
 
 ## Market Impact
 

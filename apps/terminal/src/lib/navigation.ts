@@ -94,10 +94,10 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "overview_group",
         labelId: "Katalog Data",
         labelEn: "Data Catalog",
-        subtitleId: "Eksplorasi seluruh 268+ seri makro & aset dengan grafik penuh",
-        subtitleEn: "Explore all 268+ macro & asset series with interactive charts",
+        subtitleId: "Eksplorasi seluruh 420+ seri makro & aset dengan grafik penuh",
+        subtitleEn: "Explore all 420+ macro & asset series with interactive charts",
         wikiSlug: "/governance/data-catalog/",
-        badge: "268+"
+        badge: "420+"
       }
     ]
   },

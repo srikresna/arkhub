@@ -36,6 +36,8 @@ import {
 import { MacroCompassView } from "./macro/MacroCompassView"
 import { MacroI095PlumbingVolCard } from "./macro/MacroI095PlumbingVolCard"
 import { MacroI095GlobalFxCard } from "./macro/MacroI095GlobalFxCard"
+import { MacroI096GlobalCurvesCharts } from "./macro/MacroI096GlobalCurvesCharts"
+import { MacroI096PlumbingCharts } from "./macro/MacroI096PlumbingCharts"
 import { MACRO_PAGE_SPECS } from "./macro/macroWorkspaceConfig"
 import {
   deriveCurveTables,
@@ -375,6 +377,16 @@ export function MacroWorkspace() {
         />
       )}
 
+      {page === "macro_rates" && (
+        <MacroI096GlobalCurvesCharts
+          key="curves-rates"
+          isId={isId}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
+          defaultTab="curves"
+        />
+      )}
+
       {(page === "macro_inflation" || page === "macro_growth") && (
         <MacroInflationGrowthChapter
           isId={isId}
@@ -424,12 +436,32 @@ export function MacroWorkspace() {
         />
       )}
 
+      {page === "liq_global" && (
+        <MacroI096GlobalCurvesCharts
+          key="curves-global"
+          isId={isId}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
+          defaultTab="mof"
+        />
+      )}
+
       {(page === "liq_fiscal" || page === "liq_plumbing") && (
         <MacroI095PlumbingVolCard
           isId={isId}
           deepBundles={deepBundles}
           asOfUtc={asOfUtc}
           focus={page === "liq_fiscal" ? "fiscal" : "plumbing"}
+        />
+      )}
+
+      {(page === "liq_fiscal" || page === "liq_plumbing") && (
+        <MacroI096PlumbingCharts
+          key={`plumbing-${page}`}
+          isId={isId}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
+          defaultTab={page === "liq_fiscal" ? "auctions" : "repo"}
         />
       )}
 
@@ -454,6 +486,16 @@ export function MacroWorkspace() {
           deepBundles={deepBundles}
           asOfUtc={asOfUtc}
           focus={page === "risk_credit" ? "credit" : "vol"}
+        />
+      )}
+
+      {page === "risk_credit" && (
+        <MacroI096PlumbingCharts
+          key="plumbing-credit"
+          isId={isId}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
+          defaultTab="repo"
         />
       )}
 
@@ -484,8 +526,8 @@ export function MacroWorkspace() {
           </div>
           <span className="text-[11px] text-[var(--ink-muted)]">
             {isId
-              ? "Klik seri mana pun untuk membuka di Katalog Data (268+ seri)."
-              : "Click any series to open in the Data Catalog (268+ series)."}
+              ? "Klik seri mana pun untuk membuka di Katalog Data (420+ seri)."
+              : "Click any series to open in the Data Catalog (420+ series)."}
           </span>
         </div>
       </CollapsibleDeepDive>

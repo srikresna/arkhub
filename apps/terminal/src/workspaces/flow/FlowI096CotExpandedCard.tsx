@@ -1,0 +1,365 @@
+import { useMemo, useState } from "react"
+import { Warning } from "@phosphor-icons/react"
+import type {
+  I096CotAssetGroupKey,
+  I096CotContractRow,
+  I096CotMatrix30Bundle
+} from "@/lib/api"
+import { isFiniteNum as isNum } from "@/lib/i096Format"
+import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { Badge } from "@/components/ui/badge"
+
+interface FlowI096CotExpandedCardProps {
+  readonly isId: boolean
+  readonly deepBundles: Record<string, unknown> | null | undefined
+  readonly asOfUtc?: string | null
+  readonly activeEntity?: string
+  readonly onSelectContract?: (code: string) => void
+}
+
+type GroupFilter = "all" | I096CotAssetGroupKey
+
+interface TaggedCotRow extends I096CotContractRow {
+  readonly group: I096CotAssetGroupKey
+}
+
+const GROUP_SPECS: readonly {
+  readonly key: I096CotAssetGroupKey
+  readonly labelId: string
+  readonly labelEn: string
+}[] = [
+  { key: "rates", labelId: "Suku Bunga", labelEn: "Rates" },
+  { key: "equities_vol", labelId: "Ekuitas & Vol", labelEn: "Equities & Vol" },
+  { key: "fx", labelId: "FX", labelEn: "FX" },
+  { key: "metals", labelId: "Logam", labelEn: "Metals" },
+  { key: "energy", labelId: "Energi", labelEn: "Energy" },
+  { key: "crypto", labelId: "Kripto", labelEn: "Crypto" }
+]
+
+const BASIS_TRADE_INSTRUMENTS = new Set(["ZN", "ZB", "UB"])
+
+function groupLabel(group: I096CotAssetGroupKey, isId: boolean): string {
+  const hit = GROUP_SPECS.find((g) => g.key === group)
+  if (!hit) return group.toUpperCase()
+  return isId ? hit.labelId : hit.labelEn
+}
+
+function crowdDirection(row: I096CotContractRow): "long" | "short" | "neutral" {
+  if (isNum(row.z_3y)) {
+    if (row.z_3y >= 1.5) return "long"
+    if (row.z_3y <= -1.5) return "short"
+    return "neutral"
+  }
+  if (typeof row.crowded === "string") {
+    const s = row.crowded.toUpperCase()
+    if (s.includes("LONG")) return "long"
+    if (s.includes("SHORT")) return "short"
+  }
+  return "neutral"
+}
+
+function fmtNet(v: number | null | undefined): string {
+  if (!isNum(v)) return "—"
+  const rounded = Math.round(v)
+  return `${rounded > 0 ? "+" : ""}${rounded.toLocaleString("en-US")}`
+}
+
+function fmtSigned(v: number | null | undefined, digits = 2, suffix = ""): string {
+  if (!isNum(v)) return "—"
+  return `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
+}
+
+function ZScoreHeatbar({ z }: { readonly z: number | null | undefined }) {
+  if (!isNum(z)) {
+    return <span className="text-[var(--ink-muted)]">—</span>
+  }
+  const clamped = Math.max(-3, Math.min(3, z))
+  const widthPct = (Math.abs(clamped) / 3) * 50
+  const leftPct = clamped >= 0 ? 50 : 50 - widthPct
+  const barColor =
+    z >= 1.5
+      ? "var(--semantic-loss)"
+      : z <= -1.5
+        ? "var(--semantic-profit)"
+        : z > 0
+          ? "var(--semantic-warn)"
+          : "var(--accent-phi)"
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="relative h-2 w-24 shrink-0 overflow-hidden rounded-full bg-secondary">
+        <div className="absolute top-0 bottom-0 left-1/2 w-px bg-[var(--border-strong)]" />
+        <div
+          className="absolute top-0 bottom-0 rounded-full"
+          style={{
+            left: `${leftPct}%`,
+            width: `${Math.max(widthPct, 2)}%`,
+            background: barColor
+          }}
+        />
+      </div>
+      <span
+        className="font-mono-num w-12 text-right text-[11px] font-semibold"
+        style={{
+          color:
+            z >= 1.5
+              ? "var(--semantic-loss)"
+              : z <= -1.5
+                ? "var(--semantic-profit)"
+                : "var(--ink-primary)"
+        }}
+      >
+        {fmtSigned(z, 2, "σ")}
+      </span>
+    </div>
+  )
+}
+
+export function FlowI096CotExpandedCard({
+  isId,
+  deepBundles,
+  asOfUtc,
+  activeEntity,
+  onSelectContract
+}: FlowI096CotExpandedCardProps) {
+  const [filter, setFilter] = useState<GroupFilter>("all")
+  const data = (deepBundles?.i096_cot_matrix_30 ?? null) as I096CotMatrix30Bundle | null
+
+  const { allRows, countsByGroup, squeezeRows } = useMemo(() => {
+    const groups = data?.groups
+    const out: TaggedCotRow[] = []
+    const counts: Record<I096CotAssetGroupKey, number> = {
+      rates: 0,
+      equities_vol: 0,
+      fx: 0,
+      metals: 0,
+      energy: 0,
+      crypto: 0
+    }
+    if (groups) {
+      for (const spec of GROUP_SPECS) {
+        const list = groups[spec.key] ?? []
+        counts[spec.key] = list.length
+        for (const row of list) {
+          out.push({ ...row, group: spec.key })
+        }
+      }
+    }
+    const sq = out.filter(
+      (r) =>
+        BASIS_TRADE_INSTRUMENTS.has(r.instrument.toUpperCase()) &&
+        isNum(r.z_3y) &&
+        r.z_3y <= -1.5
+    )
+    return { allRows: out, countsByGroup: counts, squeezeRows: sq }
+  }, [data])
+
+  const visibleRows = useMemo(() => {
+    const base = filter === "all" ? allRows : allRows.filter((r) => r.group === filter)
+    return [...base].sort((a, b) => Math.abs(b.z_3y ?? 0) - Math.abs(a.z_3y ?? 0))
+  }, [allRows, filter])
+
+  const totalCount = data?.total_contracts ?? allRows.length
+  const crowdedCount =
+    data?.crowded_count ??
+    allRows.filter((r) => crowdDirection(r) !== "neutral").length
+  const showSqueezeAlert = Boolean(data?.basis_trade_squeeze) || squeezeRows.length > 0
+
+  return (
+    <FunnelPanel
+      title={
+        isId
+          ? `Matriks COT Multi-Aset 30-Kontrak (Z-Score 3Y & Deteksi Basis-Trade Squeeze)`
+          : `30-Contract Multi-Asset COT Matrix (3Y Z-Score & Basis-Trade Squeeze Monitor)`
+      }
+      stage="LOCAL"
+      glossaryKey="cot_leveraged_funds"
+      asOfUtc={data?.as_of ?? asOfUtc}
+      beginnerSummary={
+        isId
+          ? "Menampilkan posisi spekulan CFTC untuk seluruh 30 kontrak lintas Suku Bunga, Ekuitas, FX, Logam, Energi, dan Kripto secara serentak. Z-score >= +1.5σ menandakan Crowded Long (rawan pullback), sedangkan <= -1.5σ menandakan Crowded Short (rawan short-squeeze). Peringatan Basis-Trade aktif jika kontrak UST (ZN/ZB/UB) mencapai short ekstrem."
+          : "Displays CFTC speculator positioning across all 30 contracts spanning Rates, Equities & Vol, FX, Metals, Energy, and Crypto. Z-scores >= +1.5σ flag Crowded Long (shakeout risk) while <= -1.5σ flag Crowded Short (squeeze asymmetry). The Basis-Trade Squeeze banner triggers when Treasury futures (ZN/ZB/UB) hit extreme shorts."
+      }
+      headerRight={
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant="phi">
+            {totalCount} {isId ? "Kontrak" : "Contracts"}
+          </Badge>
+          <Badge variant={crowdedCount > 0 ? "warn" : "secondary"}>
+            {crowdedCount} {isId ? "Crowded (|z|>=1.5)" : "Crowded (|z|>=1.5)"}
+          </Badge>
+        </div>
+      }
+    >
+      {allRows.length === 0 ? (
+        <div className="hairline-subtle flex h-28 items-center justify-center text-xs text-[var(--ink-muted)]">
+          {isId
+            ? "Menunggu sinkronisasi matriks COT 30-kontrak dari pipeline server."
+            : "Awaiting 30-contract COT matrix synchronization from server pipeline."}
+        </div>
+      ) : (
+        <div className="space-y-3 text-xs">
+          {showSqueezeAlert && (
+            <div className="flex flex-wrap items-start justify-between gap-2 rounded-[4px] border border-[var(--semantic-loss)]/45 bg-[var(--semantic-loss-soft)]/35 px-3 py-2">
+              <div className="flex items-start gap-2">
+                <Warning
+                  size={16}
+                  weight="fill"
+                  className="mt-0.5 shrink-0 text-[var(--semantic-loss)]"
+                />
+                <div className="space-y-0.5">
+                  <div className="font-mono-num text-[11px] font-semibold text-[var(--semantic-loss)] uppercase">
+                    {isId
+                      ? "Peringatan Treasury Basis-Trade Squeeze (Short Ekstrem UST)"
+                      : "Treasury Basis-Trade Squeeze Alert (Extreme UST Shorts)"}
+                  </div>
+                  <div className="text-[11px] text-[var(--ink-secondary)]">
+                    {isId
+                      ? "Leveraged funds berada pada posisi short ekstrem di futures US Treasury (ZN/ZB/UB <= -1.5σ). Lonjakan repo rate atau reli mendadak obligasi dapat memicu deleveraging paksa."
+                      : "Leveraged funds are at extreme shorts in US Treasury futures (ZN/ZB/UB <= -1.5σ). Repo funding spikes or bond rallies can trigger forced basis-trade unwinds."}
+                  </div>
+                </div>
+              </div>
+              {squeezeRows.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1">
+                  {squeezeRows.map((r) => (
+                    <Badge key={r.code} variant="loss">
+                      {r.instrument} {fmtSigned(r.z_3y, 2, "σ")}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setFilter("all")}
+              className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2.5 py-0.5 text-[10px] uppercase transition-colors"
+              style={{
+                background: filter === "all" ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
+                color: filter === "all" ? "var(--accent-phi)" : "var(--ink-secondary)",
+                borderColor: filter === "all" ? "var(--accent-phi)" : "var(--border-subtle)"
+              }}
+            >
+              {isId ? `Semua (${allRows.length})` : `All (${allRows.length})`}
+            </button>
+            {GROUP_SPECS.map((g) => (
+              <button
+                key={g.key}
+                type="button"
+                onClick={() => setFilter(g.key)}
+                className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2.5 py-0.5 text-[10px] uppercase transition-colors"
+                style={{
+                  background: filter === g.key ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
+                  color: filter === g.key ? "var(--accent-phi)" : "var(--ink-secondary)",
+                  borderColor: filter === g.key ? "var(--accent-phi)" : "var(--border-subtle)"
+                }}
+              >
+                {isId ? g.labelId : g.labelEn} ({countsByGroup[g.key]})
+              </button>
+            ))}
+          </div>
+
+          <div className="overflow-x-auto rounded-[4px] border border-border">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border bg-secondary/70 text-[10px] text-[var(--ink-muted)] uppercase">
+                  <th className="px-2.5 py-1.5">{isId ? "Kontrak" : "Contract"}</th>
+                  <th className="px-2 py-1.5">{isId ? "Kelas" : "Class"}</th>
+                  <th className="px-2 py-1.5">{isId ? "Laporan" : "Report"}</th>
+                  <th className="px-2 py-1.5 text-right">Net</th>
+                  <th className="px-2 py-1.5 text-right">% OI</th>
+                  <th className="px-2 py-1.5">3Y Z-Score (−3σ · +3σ)</th>
+                  <th className="px-2 py-1.5">{isId ? "Status" : "Crowding"}</th>
+                  <th className="px-2 py-1.5 text-right">Top4</th>
+                  <th className="px-2 py-1.5 text-right">{isId ? "Tgl Selasa" : "As-Of"}</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono-num divide-y divide-border/60">
+                {visibleRows.map((row) => {
+                  const dir = crowdDirection(row)
+                  const selected = activeEntity === row.code
+                  return (
+                    <tr
+                      key={row.code}
+                      onClick={onSelectContract ? () => onSelectContract(row.code) : undefined}
+                      className={
+                        onSelectContract
+                          ? "cursor-pointer transition-colors hover:bg-secondary/60"
+                          : undefined
+                      }
+                      style={selected ? { background: "var(--accent-phi-soft)" } : undefined}
+                    >
+                      <td className="px-2.5 py-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-semibold text-[var(--accent-phi)]">
+                            {row.instrument}
+                          </span>
+                          <span className="truncate font-sans text-[11px] text-foreground">
+                            {row.name}
+                          </span>
+                        </div>
+                        <div className="text-[9px] text-[var(--ink-muted)]">{row.code}</div>
+                      </td>
+                      <td className="px-2 py-1.5 text-[10px] text-[var(--ink-secondary)]">
+                        {groupLabel(row.group, isId)}
+                      </td>
+                      <td className="px-2 py-1.5 text-[10px] text-[var(--ink-muted)] uppercase">
+                        {row.report_type}
+                      </td>
+                      <td
+                        className="px-2 py-1.5 text-right font-semibold"
+                        style={{
+                          color:
+                            isNum(row.net) && row.net !== 0
+                              ? row.net > 0
+                                ? "var(--semantic-profit)"
+                                : "var(--semantic-loss)"
+                              : "var(--ink-muted)"
+                        }}
+                      >
+                        {fmtNet(row.net)}
+                      </td>
+                      <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                        {fmtSigned(row.pct_oi, 1, "%")}
+                      </td>
+                      <td className="px-2 py-1.5">
+                        <ZScoreHeatbar z={row.z_3y} />
+                      </td>
+                      <td className="px-2 py-1.5">
+                        {dir === "long" ? (
+                          <Badge variant="loss">
+                            {isId ? "Crowded Long" : "Crowded Long"}
+                          </Badge>
+                        ) : dir === "short" ? (
+                          <Badge variant="profit">
+                            {isId ? "Crowded Short" : "Crowded Short"}
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline">
+                            {isId ? "Netral" : "Balanced"}
+                          </Badge>
+                        )}
+                      </td>
+                      <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                        {isNum(row.conc_top4) ? `${row.conc_top4.toFixed(1)}%` : "—"}
+                      </td>
+                      <td className="px-2 py-1.5 text-right text-[10px] text-[var(--ink-muted)]">
+                        <div>{(row.ts ?? "—").slice(0, 10)}</div>
+                        {row.release_ts && (
+                          <div className="text-[9px]">Rel {row.release_ts.slice(0, 10)}</div>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </FunnelPanel>
+  )
+}

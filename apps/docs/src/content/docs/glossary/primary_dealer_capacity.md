@@ -1,6 +1,6 @@
 ---
 title: "NY Fed Primary Dealer UST Capacity & Settlement Fails"
-description: "Weekly Federal Reserve Bank of New York FR 2004 telemetry tracking Primary Dealer net outright US Treasury positions (coupons, bills, and TIPS), gross Treasury financing volumes, and Treasury delivery settlement fails to diagnose broker-dealer intermediation bottlenecks under Supplementary Leverage Ratio (SLR) balance-sheet constraints."
+description: "Weekly Federal Reserve Bank of New York FR 2004 telemetry tracking Primary Dealer net outright US Treasury positions (coupons, bills, TIPS, and FRNs), gross Treasury financing volumes, and Treasury delivery settlement fails to diagnose broker-dealer intermediation bottlenecks under Supplementary Leverage Ratio (SLR) balance-sheet constraints."
 sidebar:
   label: "primary_dealer_capacity"
 ---
@@ -11,12 +11,12 @@ sidebar:
 
 ## Definition
 
-Weekly Federal Reserve Bank of New York FR 2004 telemetry tracking Primary Dealer net outright US Treasury positions (coupons, bills, and TIPS), gross Treasury financing volumes, and Treasury delivery settlement fails to diagnose broker-dealer intermediation bottlenecks under Supplementary Leverage Ratio (SLR) balance-sheet constraints.
+Weekly Federal Reserve Bank of New York FR 2004 telemetry tracking Primary Dealer net outright US Treasury positions (coupons, bills, TIPS, and FRNs), gross Treasury financing volumes, and Treasury delivery settlement fails to diagnose broker-dealer intermediation bottlenecks under Supplementary Leverage Ratio (SLR) balance-sheet constraints.
 
 ## Formula & Specification
 
 $$
-z_{Dealer} = (NetUST_{t} - \mu _{156w}) / \sigma _{156w} \quad \cdot \quad FailsRatio = Fails_{UST} / (Financing_{UST} + ε)
+z_{Dealer} = (NetUST_{t} - \mu _{156w}) / \sigma _{156w} \quad \cdot \quad FailsRatio = Fails_{UST} / (Financing_{UST} + \varepsilon)
 $$
 
 ## Analytical Foundation

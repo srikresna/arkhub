@@ -1,5 +1,13 @@
 import { useTerminal } from "@/context/TerminalContext"
 import type { I095VolPlumbingBundle } from "@/lib/api"
+import {
+  cboeVolStressTone,
+  formatMmfBillions,
+  formatOfrRepoSub,
+  formatOfrRepoValue,
+  formatUsdBillions,
+  isFiniteNum as isNum
+} from "@/lib/i096Format"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 
@@ -12,10 +20,6 @@ interface MacroI095PlumbingVolCardProps {
   readonly focus: MacroI095PlumbingFocus
 }
 
-function isNum(v: unknown): v is number {
-  return typeof v === "number" && Number.isFinite(v)
-}
-
 function fmt(v: number | null | undefined, digits = 2, suffix = ""): string {
   return isNum(v) ? `${v.toFixed(digits)}${suffix}` : "—"
 }
@@ -25,17 +29,22 @@ function fmtSigned(v: number | null | undefined, digits = 2, suffix = ""): strin
 }
 
 function fmtUsdBFromM(v: number | null | undefined): string {
-  return isNum(v) ? `$${(v / 1000).toFixed(1)}B` : "—"
+  return isNum(v) ? formatUsdBillions(v / 1000, 1) : "—"
 }
 
 function fmtSignedUsdB(v: number | null | undefined): string {
-  return isNum(v) ? `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(1)}B` : "—"
+  if (!isNum(v)) return "—"
+  const prefix = v > 0 ? "+" : v < 0 ? "-" : ""
+  return `${prefix}$${Math.abs(v).toLocaleString("en-US", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+  })}B`
 }
 
 function fsiTone(v: number | null | undefined): "profit" | "loss" | "warn" | "neutral" {
-  if (!isNum(v)) return "neutral"
+  if (!isNum(v) || v === 0) return "neutral"
   if (v >= 1.5) return "loss"
-  if (v >= 0) return "warn"
+  if (v > 0) return "warn"
   return "profit"
 }
 
@@ -124,13 +133,13 @@ const META_BY_FOCUS: Readonly<
       "Compares DVP, GCF, and Tri-Party repo rates alongside MMF FICC repo exposure and Primary Dealer settlement fails to surface collateral scarcity early."
   },
   credit: {
-    titleId: "Spread Kredit 30Y (DBAA−DAAA), OFR FSI 7-Komponen & Dinamika JOLTS",
-    titleEn: "30Y Credit Spread (DBAA−DAAA), 7-Component OFR FSI & JOLTS Turnover",
+    titleId: "Spread Kredit 30Y (DBAA−DAAA), OFR Financial Stress Index (5 Kategori) & JOLTS",
+    titleEn: "30Y Credit Spread (DBAA−DAAA), OFR Financial Stress Index (5 Categories) & JOLTS",
     glossary: "ofr_stfm_fsi",
     guideId:
-      "Spread Moody's Baa−Aaa melacak siklus kredit 30 tahun; OFR FSI memecah stres harian menjadi 7 sub-indeks; JOLTS Quits/Hires/Layoffs melacak pendinginan pasar kerja.",
+      "Spread Moody's Baa−Aaa melacak siklus kredit 30 tahun; OFR FSI memecah stres harian menjadi Total, US, dan 5 kategori (Credit, Equity, Safe Assets, Funding, Volatility); JOLTS melacak pendinginan pasar kerja.",
     guideEn:
-      "Moody's Baa−Aaa tracks full-cycle corporate credit; OFR FSI decomposes daily stress across 7 components; JOLTS quits, hires, and layoffs track labor cooling."
+      "Moody's Baa−Aaa tracks full-cycle corporate credit; OFR FSI decomposes daily stress across Total, US, and 5 categories (Credit, Equity, Safe Assets, Funding, Volatility); JOLTS tracks labor cooling."
   },
   inflation: {
     titleId: "Cleveland Fed Inflation Nowcast 4-Arah (CPI, Core CPI, PCE & Core PCE MoM)",
@@ -192,7 +201,7 @@ export function MacroI095PlumbingVolCard({
                   value={fmt(item.value, 2)}
                   sub={`Δ5D ${fmtSigned(item.delta_5d, 2)} · ${(item.ts ?? "—").slice(0, 10)}`}
                   seriesId={item.series_id}
-                  tone={!isNum(item.delta_5d) ? "neutral" : item.delta_5d > 2 ? "loss" : item.delta_5d < -2 ? "profit" : "neutral"}
+                  tone={cboeVolStressTone(item.symbol, item.value, item.delta_5d)}
                   onOpen={openSeriesProvenance}
                 />
               ))}
@@ -215,10 +224,10 @@ export function MacroI095PlumbingVolCard({
                 Monthly Treasury Statement (MTS · $B)
               </div>
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                <SeriesTile label={isId ? "Penerimaan (Receipts)" : "Monthly Receipts"} value={isNum(mts.receipts_b) ? `$${mts.receipts_b.toFixed(1)}B` : "—"} sub={(mts.as_of ?? "—").slice(0, 10)} seriesId="FISCAL:MTS_RECEIPTS_M" onOpen={openSeriesProvenance} />
-                <SeriesTile label={isId ? "Belanja (Outlays)" : "Monthly Outlays"} value={isNum(mts.outlays_b) ? `$${mts.outlays_b.toFixed(1)}B` : "—"} sub={(mts.as_of ?? "—").slice(0, 10)} seriesId="FISCAL:MTS_OUTLAYS_M" onOpen={openSeriesProvenance} />
-                <SeriesTile label={isId ? "Saldo Bulanan" : "Monthly Balance"} value={fmtSignedUsdB(mts.balance_b)} sub="FISCAL:MTS_BALANCE_M" seriesId="FISCAL:MTS_BALANCE_M" tone={isNum(mts.balance_b) ? (mts.balance_b < 0 ? "loss" : "profit") : "neutral"} onOpen={openSeriesProvenance} />
-                <SeriesTile label={isId ? "Saldo FYTD" : "FYTD Fiscal Balance"} value={fmtSignedUsdB(mts.fytd_balance_b)} sub="FISCAL:MTS_BALANCE_FYTD" seriesId="FISCAL:MTS_BALANCE_FYTD" tone={isNum(mts.fytd_balance_b) ? (mts.fytd_balance_b < 0 ? "warn" : "profit") : "neutral"} onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Penerimaan (Receipts)" : "Monthly Receipts"} value={formatUsdBillions(mts.receipts_b, 1)} sub={(mts.as_of ?? "—").slice(0, 10)} seriesId="FISCAL:MTS_RECEIPTS_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Belanja (Outlays)" : "Monthly Outlays"} value={formatUsdBillions(mts.outlays_b, 1)} sub={(mts.as_of ?? "—").slice(0, 10)} seriesId="FISCAL:MTS_OUTLAYS_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Saldo Bulanan" : "Monthly Balance"} value={fmtSignedUsdB(mts.balance_b)} sub="FISCAL:MTS_BALANCE_M" seriesId="FISCAL:MTS_BALANCE_M" tone={isNum(mts.balance_b) && mts.balance_b !== 0 ? (mts.balance_b < 0 ? "loss" : "profit") : "neutral"} onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Saldo FYTD" : "FYTD Fiscal Balance"} value={fmtSignedUsdB(mts.fytd_balance_b)} sub="FISCAL:MTS_BALANCE_FYTD" seriesId="FISCAL:MTS_BALANCE_FYTD" tone={isNum(mts.fytd_balance_b) && mts.fytd_balance_b !== 0 ? (mts.fytd_balance_b < 0 ? "warn" : "profit") : "neutral"} onOpen={openSeriesProvenance} />
               </div>
             </div>
           )}
@@ -238,7 +247,7 @@ export function MacroI095PlumbingVolCard({
                         <span className="font-mono-num font-semibold text-foreground">UST {tenorKey} {isId ? "Lelang" : "Auction"}</span>
                         <div className="flex items-center gap-1.5">
                           <Badge variant={dealerHigh ? "loss" : "profit"}>
-                            {dealerHigh ? (isId ? "Dealer Tail" : "Dealer Absorption") : (isId ? "Permintaan Solid" : "Healthy Demand")}
+                            {dealerHigh ? (isId ? "Penyerapan Dealer" : "Dealer Absorption") : (isId ? "Permintaan Solid" : "Healthy Demand")}
                           </Badge>
                           <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">{(a.ts ?? "—").slice(0, 10)}</span>
                         </div>
@@ -261,9 +270,10 @@ export function MacroI095PlumbingVolCard({
                 <span>{isId ? "Kapasitas Neraca Primary Dealer NY Fed & Gagal Serah (UST · $B)" : "NY Fed Primary Dealer UST Capacity & Settlement Fails ($B)"}</span>
                 <span>{(pd.as_of ?? "—").slice(0, 10)}</span>
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 <SeriesTile label={isId ? "Total Posisi UST" : "UST Net Inventory"} value={fmtUsdBFromM(pd.ust_total_m)} sub={`Bills ${fmtUsdBFromM(pd.ust_bills_m)} · Cpn ${fmtUsdBFromM(pd.ust_coupons_m)}`} onOpen={openSeriesProvenance} />
                 <SeriesTile label="TIPS Inventory" value={fmtUsdBFromM(pd.tips_total_m)} sub="NY Fed SBN2024" onOpen={openSeriesProvenance} />
+                <SeriesTile label="UST FRNs" value={fmtUsdBFromM(pd.ust_frns_m)} sub="PDPOSGS-BFRN" onOpen={openSeriesProvenance} />
                 <SeriesTile label="UST Repo / Rev Repo" value={fmtUsdBFromM(pd.ust_repo_m)} sub={`RevRepo ${fmtUsdBFromM(pd.ust_rev_repo_m)}`} onOpen={openSeriesProvenance} />
                 <SeriesTile label={isId ? "Gagal Serah (Fails)" : "Settlement Fails"} value={fmtUsdBFromM(pd.fails_deliver_m)} sub={`Recv ${fmtUsdBFromM(pd.fails_receive_m)}`} tone={isNum(pd.fails_deliver_m) && pd.fails_deliver_m > 150_000 ? "loss" : "neutral"} onOpen={openSeriesProvenance} />
               </div>
@@ -279,7 +289,14 @@ export function MacroI095PlumbingVolCard({
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     {ofrRepo.map((r) => (
-                      <SeriesTile key={r.series_id} label={r.label} value={fmt(r.rate_or_val, r.unit === "%" ? 2 : 1, r.unit ? ` ${r.unit}` : "")} sub={(r.ts ?? "—").slice(0, 10)} seriesId={r.series_id} onOpen={openSeriesProvenance} />
+                      <SeriesTile
+                        key={r.series_id}
+                        label={r.label}
+                        value={formatOfrRepoValue(r.rate_or_val, r.unit)}
+                        sub={formatOfrRepoSub(r.rate_or_val, r.unit, r.ts)}
+                        seriesId={r.series_id}
+                        onOpen={openSeriesProvenance}
+                      />
                     ))}
                   </div>
                 </div>
@@ -291,7 +308,14 @@ export function MacroI095PlumbingVolCard({
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     {ofrMmf.map((m) => (
-                      <SeriesTile key={m.series_id} label={m.label} value={isNum(m.value_usd_b) ? `$${m.value_usd_b.toFixed(0)}B` : "—"} sub={(m.ts ?? "—").slice(0, 10)} seriesId={m.series_id} onOpen={openSeriesProvenance} />
+                      <SeriesTile
+                        key={m.series_id}
+                        label={m.label}
+                        value={formatMmfBillions(m.value_usd_b)}
+                        sub={(m.ts ?? "—").slice(0, 10)}
+                        seriesId={m.series_id}
+                        onOpen={openSeriesProvenance}
+                      />
                     ))}
                   </div>
                 </div>
@@ -310,8 +334,8 @@ export function MacroI095PlumbingVolCard({
                     <SeriesTile label="Baa − Aaa Spread" value={isNum(fred.baa_aaa_spread) ? `${(fred.baa_aaa_spread * 100).toFixed(0)} bp` : "—"} sub={`Baa ${fmt(fred.dbaa, 2, "%")} · Aaa ${fmt(fred.daaa, 2, "%")}`} seriesId="FRED:DBAA" tone={isNum(fred.baa_aaa_spread) && fred.baa_aaa_spread >= 1.2 ? "loss" : "profit"} onOpen={openSeriesProvenance} />
                     <SeriesTile label="St. Louis FSI4" value={fmtSigned(fred.stlfsi4, 2)} sub="FRED:STLFSI4" seriesId="FRED:STLFSI4" tone={fsiTone(fred.stlfsi4)} onOpen={openSeriesProvenance} />
                     <SeriesTile label="JOLTS Quits / Hires" value={`${fmt(fred.jtsqur, 1, "%")} / ${fmt(fred.jtshir, 1, "%")}`} sub={`Layoffs ${fmt(fred.jtsldr, 1, "%")}`} seriesId="FRED:JTSQUR" onOpen={openSeriesProvenance} />
-                    <SeriesTile label="ECI Wages" value={fmt(fred.eciwag, 1)} sub="FRED:ECIWAG" seriesId="FRED:ECIWAG" onOpen={openSeriesProvenance} />
-                    <SeriesTile label="Fed Repo / Loans" value={isNum(fred.wlrral_b) ? `$${fred.wlrral_b.toFixed(1)}B` : "—"} sub={`Loans ${isNum(fred.wlcflpcl_b) ? `$${fred.wlcflpcl_b.toFixed(1)}B` : "—"}`} seriesId="FRED:WLRRAL" onOpen={openSeriesProvenance} />
+                    <SeriesTile label="ECI Wages" value={fmt(fred.eciwag, 1, " idx")} sub="FRED:ECIWAG" seriesId="FRED:ECIWAG" onOpen={openSeriesProvenance} />
+                    <SeriesTile label="Fed Repo / Loans" value={formatUsdBillions(fred.wlrral_b, 1)} sub={`Loans ${formatUsdBillions(fred.wlcflpcl_b, 1)}`} seriesId="FRED:WLRRAL" onOpen={openSeriesProvenance} />
                   </div>
                 </div>
               )}
@@ -319,7 +343,7 @@ export function MacroI095PlumbingVolCard({
               {ofrFsi && (
                 <div className="space-y-1.5">
                   <div className="font-mono-num flex items-center justify-between text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                    <span>{isId ? "OFR Financial Stress Index (7 Komponen Harian)" : "OFR Financial Stress Index (7 Daily Components)"}</span>
+                    <span>{isId ? "OFR Financial Stress Index (5 Kategori: Total + US + 5 Sub-Indeks)" : "OFR Financial Stress Index (5 Categories: Total + US + 5 Sub-Indices)"}</span>
                     <span>{(ofrFsi.as_of ?? "—").slice(0, 10)}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
@@ -346,17 +370,17 @@ export function MacroI095PlumbingVolCard({
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
               {(
                 [
-                  { label: "CPI MoM Nowcast", val: nowcast.cpi_mom, sid: "CLEVE:NOW_CPI_MOM" },
-                  { label: "Core CPI MoM", val: nowcast.core_cpi_mom, sid: "CLEVE:NOW_CORE_CPI_MOM" },
-                  { label: "PCE MoM Nowcast", val: nowcast.pce_mom, sid: "CLEVE:NOW_PCE_MOM" },
-                  { label: "Core PCE MoM", val: nowcast.core_pce_mom, sid: "CLEVE:NOW_CORE_PCE_MOM" }
+                  { label: "CPI MoM Nowcast", val: nowcast.cpi_mom, sid: "CLEVE:NOW_CPI_MOM", ts: nowcast.cpi_ts ?? nowcast.as_of },
+                  { label: "Core CPI MoM", val: nowcast.core_cpi_mom, sid: "CLEVE:NOW_CORE_CPI_MOM", ts: nowcast.as_of },
+                  { label: "PCE MoM Nowcast", val: nowcast.pce_mom, sid: "CLEVE:NOW_PCE_MOM", ts: nowcast.as_of },
+                  { label: "Core PCE MoM", val: nowcast.core_pce_mom, sid: "CLEVE:NOW_CORE_PCE_MOM", ts: nowcast.as_of }
                 ] as const
               ).map((item) => (
                 <SeriesTile
                   key={item.sid}
                   label={item.label}
                   value={fmtSigned(item.val, 2, "%")}
-                  sub={`Cleveland Fed · ${(nowcast.as_of ?? "—").slice(0, 10)}`}
+                  sub={`Cleveland Fed · ${(item.ts ?? "—").slice(0, 10)}`}
                   seriesId={item.sid}
                   tone={isNum(item.val) ? (item.val >= 0.3 ? "loss" : item.val <= 0.2 ? "profit" : "warn") : "neutral"}
                   onOpen={openSeriesProvenance}

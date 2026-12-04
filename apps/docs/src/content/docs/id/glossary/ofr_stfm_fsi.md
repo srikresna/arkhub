@@ -1,6 +1,6 @@
 ---
-title: "OFR Short-Term Funding Monitor (Trio Repo, MMF & FSI)"
-description: "Rangkaian pemantauan pendanaan grosir dan stres sistemik dari Office of Financial Research (OFR) Departemen Keuangan AS yang mencakup tiga segmen repo tersentralisasi AS (Cleared Bilateral DVP, General Collateral Finance GCF, dan Tri-Party), alokasi aset Money Market Fund (MMF) AS beserta repo tersponsor FICC, dan indeks harian OFR Financial Stress Index (FSI) lintas kredit, valuasi ekuitas, aset aman, pendanaan, serta volatilitas."
+title: "OFR Short-Term Funding Monitor (Trio Repo, MMF & FSI 5 Kategori)"
+description: "Rangkaian pemantauan pendanaan grosir dan stres sistemik dari Office of Financial Research (OFR) Departemen Keuangan AS yang mencakup tiga segmen repo tersentralisasi AS (Cleared Bilateral DVP, General Collateral Finance GCF, dan Tri-Party), alokasi aset Money Market Fund (MMF) AS beserta repo tersponsor FICC, dan indeks harian OFR Financial Stress Index (FSI) yang tersusun dari 5 kategori aditif (kredit, valuasi ekuitas, aset aman, pendanaan, dan volatilitas)."
 sidebar:
   label: "ofr_stfm_fsi"
 ---
@@ -11,7 +11,7 @@ sidebar:
 
 ## Definisi
 
-Rangkaian pemantauan pendanaan grosir dan stres sistemik dari Office of Financial Research (OFR) Departemen Keuangan AS yang mencakup tiga segmen repo tersentralisasi AS (Cleared Bilateral DVP, General Collateral Finance GCF, dan Tri-Party), alokasi aset Money Market Fund (MMF) AS beserta repo tersponsor FICC, dan indeks harian OFR Financial Stress Index (FSI) lintas kredit, valuasi ekuitas, aset aman, pendanaan, serta volatilitas.
+Rangkaian pemantauan pendanaan grosir dan stres sistemik dari Office of Financial Research (OFR) Departemen Keuangan AS yang mencakup tiga segmen repo tersentralisasi AS (Cleared Bilateral DVP, General Collateral Finance GCF, dan Tri-Party), alokasi aset Money Market Fund (MMF) AS beserta repo tersponsor FICC, dan indeks harian OFR Financial Stress Index (FSI) yang tersusun dari 5 kategori aditif (kredit, valuasi ekuitas, aset aman, pendanaan, dan volatilitas).
 
 ## Formula & Spesifikasi
 
@@ -21,7 +21,7 @@ $$
 
 ## Landasan Analitik
 
-Spread GCF minus Tri-Party mengukur premi intermediasi neraca antar-dealer ketika kapasitas kolateral mengetat (Copeland, Duffie & Yang, 2021). Pelacakan alokasi MMF ke repo tersponsor FICC mengukur elastisitas penyerapan pasokan Treasury non-bank saat penyangga ON RRP menyusut, sedangkan OFR FSI (Monin, 2019) menstandarkan 33 variabel pasar keuangan harian ke skala berpusat nol lintas AS, negara maju, dan pasar berkembang.
+Spread GCF minus Tri-Party mengukur premi intermediasi neraca antar-dealer ketika kapasitas kolateral mengetat (Copeland, Duffie & Yang, 2021). Pelacakan alokasi MMF ke repo tersponsor FICC mengukur elastisitas penyerapan pasokan Treasury non-bank saat penyangga ON RRP menyusut, sedangkan OFR FSI (Monin, 2019) menstandarkan 33 variabel pasar keuangan harian ke dalam 5 kategori aditif berpusat nol (disertai agregat regional AS, negara maju lainnya, dan pasar berkembang).
 
 ## Dampak Pasar
 

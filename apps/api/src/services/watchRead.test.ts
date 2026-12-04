@@ -26,10 +26,10 @@ import {
   MAX_SSE_CONNECTIONS_PER_USER,
   releaseUserSseSlot
 } from "../routes/watch"
-import { orderMacroCalendarUpcomingFirst } from "./watchReadMacro"
+import { MACRO_BUNDLE_SERIES, orderMacroCalendarUpcomingFirst } from "./watchReadMacro"
 import { enrichCorrelationWithDiagnostics2025 } from "./watchQuant"
 import { safeDecodeSeriesId } from "./watchSql"
-import { computeCrossAssetQuant, getWatchGlossaryList, WATCH_GLOSSARY } from "@phark/shared"
+import { computeCrossAssetQuant, getWatchGlossaryList, WATCH_GLOSSARY, WATCH_GLOSSARY_I095 } from "@phark/shared"
 import {
   buildMasterMacroConclusion,
   buildPillarConclusion
@@ -79,8 +79,19 @@ describe("beginner glossary catalog", () => {
       "f13_etf_crowding",
       "etf_concentration_flows",
       "ndx100_breadth",
-      "etf_total_return_ratios"
+      "etf_total_return_ratios",
+      "vvix_cor_vol",
+      "ofr_stfm_fsi",
+      "primary_dealer_capacity",
+      "fiscal_mts_allotments",
+      "mof_jp_weekly_flows",
+      "tic_capital_flows",
+      "imf_cofer_irfcl",
+      "deribit_dvol_skew",
+      "cme_rnsk_basis_momentum",
+      "comex_registered_eligible"
     ]
+    expect(Object.keys(WATCH_GLOSSARY_I095)).toHaveLength(10)
     for (const key of requiredKeys) {
       const entry = WATCH_GLOSSARY[key]
       expect(entry).toBeDefined()
@@ -398,9 +409,59 @@ describe("rich watch API helpers", () => {
     expect(enrichCorrelationWithDiagnostics2025(base, null).sovereignGbond).toBeNull()
   })
 
+  test("MACRO_BUNDLE_SERIES has zero duplicates and covers I-095 expansion series", () => {
+    const unique = new Set(MACRO_BUNDLE_SERIES)
+    expect(unique.size).toBe(MACRO_BUNDLE_SERIES.length)
+    for (const sid of [
+      "CLEVE:NOW_CPI_MOM",
+      "FISCAL:AUCTION_30Y_DEALER_PCT",
+      "FISCAL:AUCTION_10Y_DIRECT_PCT",
+      "FISCAL:AUCTION_30Y_DIRECT_PCT",
+      "FISCAL:MTS_RECEIPTS_M",
+      "FISCAL:MTS_OUTLAYS_M",
+      "FISCAL:MTS_BALANCE_FYTD",
+      "OFR:FSI_CREDIT",
+      "OFR:FSI_EQUITY",
+      "OFR:FSI_SAFE_ASSETS",
+      "OFR:FSI_FUNDING",
+      "OFR:FSI_VOLATILITY",
+      "OFR:REPO_GCF_UST_RATE",
+      "OFR:REPO_TRI_UST_RATE",
+      "OFR:MMF_UST",
+      "OFR:MMF_REPO_TOT",
+      "OFR:MMF_REPO_YIELD",
+      "GLOBAL:YIELD_5Y_UK",
+      "GLOBAL:YIELD_20Y_UK",
+      "GLOBAL:REAL_10Y_UK",
+      "GLOBAL:YIELD_5Y_JP",
+      "GLOBAL:YIELD_20Y_JP",
+      "GLOBAL:YIELD_30Y_JP",
+      "GLOBAL:BIS_DSR_CN",
+      "GLOBAL:BIS_CREDIT_GAP_JP",
+      "GLOBAL:POLICY_RBA",
+      "GLOBAL:POLICY_BOC",
+      "GLOBAL:POLICY_SNB",
+      "GLOBAL:POLICY_PBOC",
+      "MOF_BOJ:JP_OUTWARD_TOTAL",
+      "MOF_BOJ:JP_INWARD_BONDS",
+      "MOF_BOJ:JP_INWARD_EQUITIES",
+      "IMF:COFER_JPY_SHARE",
+      "IMF:COFER_GBP_SHARE",
+      "IMF:COFER_CNY_SHARE",
+      "IMF:IRFCL_GOLD_TONNES_TR",
+      "IMF:IRFCL_GOLD_TONNES_SG",
+      "IMF:IRFCL_GOLD_TONNES_BR",
+      "IMF:IRFCL_GOLD_TONNES_JP"
+    ]) {
+      expect(unique.has(sid)).toBe(true)
+    }
+  })
+
   test("edited API watch files contain zero code comments", () => {
     const files = [
       resolve(import.meta.dir, "watchRead.ts"),
+      resolve(import.meta.dir, "watchReadMacro.ts"),
+      resolve(import.meta.dir, "watchReadMacroSeries.ts"),
       resolve(import.meta.dir, "../routes/watch.ts"),
       resolve(import.meta.dir, "watchRead.test.ts")
     ]

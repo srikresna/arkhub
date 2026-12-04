@@ -12,18 +12,24 @@ import {
   type CalculationReceiptStep
 } from "./auditReceiptsCore"
 
+function resolveOrigin(): string {
+  return typeof window !== "undefined" && window.location?.origin
+    ? window.location.origin
+    : "https://watch.srikresna.tech"
+}
+
 export function buildRnskReceipt(input: {
   readonly asOf: string
   readonly rows: readonly I095OptionsRnskRow[]
 }): CalculationReceiptData {
   const active = input.rows.filter((r) => typeof r.rnsk === "number" && Number.isFinite(r.rnsk))
   const formula =
-    "RNSK = (e^{rT} * W_3 - 3 * mu * e^{rT} * W_2 + 2 * mu^3) / (e^{rT} * W_2 - mu^2)^{3/2}; Skew25d = IV(25d Call) - IV(25d Put)"
+    "F_pcp = K + e^{rT}(C - P); RNSK = (e^{rT} * W - 3 * mu * e^{rT} * V + 2 * mu^3) / (e^{rT} * V - mu^2)^{3/2}; Skew25d = IV(25d Call) - IV(25d Put)"
   const steps: CalculationReceiptStep[] = input.rows.map((r) => ({
     label: `${r.symbol} (${r.curve_regime ?? r.status ?? "CME"})`,
     rawValue: `ATM IV ${fmtNum(r.iv_atm, 1, "%")} · Skew25d ${fmtSignedNum(r.skew_25d, 2, "pp")}`,
     transformed: r.curve_regime ?? r.status ?? "—",
-    weight: "2d-wing truncated",
+    weight: "2d-wing · F_pcp",
     contribution: `RNSK ${fmtSignedNum(r.rnsk, 3)}`,
     asOf: r.ts ?? input.asOf
   }))
@@ -31,28 +37,42 @@ export function buildRnskReceipt(input: {
   const headline = lead
     ? `${lead.symbol} RNSK ${fmtSignedNum(lead.rnsk, 3)} (${active.length}/${input.rows.length} active)`
     : `${input.rows.length} contracts awaiting surface`
+  const origin = resolveOrigin()
+  const pythonSnippet = [
+    "import math, os, requests",
+    `TITLE = ${JSON.stringify("CME Options RNSK & 25d Skew")}`,
+    `FORMULA = ${JSON.stringify(formula)}`,
+    `URL = ${JSON.stringify(`${origin}/api/watch/flow`)}`,
+    'TOKEN = os.environ.get("ARKWATCH_API_TOKEN", "")',
+    'resp = requests.get(URL, headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30)',
+    "resp.raise_for_status()",
+    'rows = (resp.json().get("i095MetalsEnergy") or {}).get("options_rnsk") or []',
+    'print(TITLE, "| source: cme_options_settlements | rows:", len(rows))',
+    'print("Formula:", FORMULA)',
+    'for r in rows:',
+    '    print(r.get("symbol"), "ATM_IV=", r.get("iv_atm"), "Skew25d=", r.get("skew_25d"), "RNSK=", r.get("rnsk"))'
+  ].join("\n")
   return {
     id: "i095-cme-options-rnsk",
     title: "CME Options Risk-Neutral Skewness (RNSK) & 25d Skew",
-    subtitle: "Bakshi–Kapadia–Madan model-free skewness with 2-delta cabinet-tick truncation",
+    subtitle: "Bakshi–Kapadia–Madan (2003) model-free skewness with ATM Put-Call Parity forward & product-specific CME expiry DTE",
     headlineValue: headline,
     asOf: input.asOf,
     formula,
     params: [
       { label: "Contracts", value: String(input.rows.length) },
       { label: "Active", value: String(active.length) },
+      { label: "Forward Anchor", value: "ATM Put-Call Parity F_pcp = K + e^{rT}(C - P)" },
+      { label: "Expiry Schedule", value: "Product-specific CME DTE (OG/SO/HXE, PO, BTC, ES/NQ)" },
       { label: "Wing Filter", value: "2-Delta Truncation" }
     ],
     steps,
     notes: [
+      "Underlying forward is anchored to ATM Put-Call Parity F_pcp = K + e^{rT}(C - P) with product-specific CME expiry rules so serial COMEX options align with their active futures contract.",
       "Positive RNSK / positive 25d skew signals upside call tail pricing (squeeze or physical shortage risk).",
       "Negative RNSK / negative 25d skew signals downside put crash-protection demand."
     ],
-    pythonSnippet: buildPythonVerifyScript({
-      title: "CME Options RNSK & 25d Skew",
-      formula,
-      seriesIds: ["FRED:GVZCLS", "FRED:VIXCLS"]
-    })
+    pythonSnippet
   }
 }
 
@@ -64,41 +84,56 @@ export function buildMetalsBasisMomReceipt(input: {
     (r) => typeof r.ann_basis_pct === "number" && Number.isFinite(r.ann_basis_pct)
   )
   const formula =
-    "AnnBasis = (F1 / F2 - 1) * (365 / dt); BasisMom_k = AnnBasis(t) - AnnBasis(t - k)  [Boons & Prado 2018]"
-  const steps: CalculationReceiptStep[] = input.rows.map((r) => ({
-    label: `${r.symbol} (${r.regime ?? r.status ?? "STRIP"})`,
-    rawValue: `F1 ${fmtNum(r.front_price, 2)} / F2 ${fmtNum(r.next_price, 2)}`,
-    transformed: `Basis ${fmtSignedNum(r.ann_basis_pct, 2, "%")} · Slope ${fmtSignedNum(r.slope_pct, 2, "%")}`,
-    weight: "20D / 60D",
-    contribution: `BM20 ${fmtSignedNum(r.basis_mom_20d, 2, "pp")} · BM60 ${fmtSignedNum(r.basis_mom_60d, 2, "pp")}`,
-    asOf: r.ts ?? input.asOf
-  }))
+    "AnnBasis = (F1 / F2 - 1) * (365 / dt); BasisMom_w = (Prod(1 + r_front, w) - Prod(1 + r_back, w)) * 100 pp  [Boons & Prado 2019 JF, w in {20, 60}]"
+  const steps: CalculationReceiptStep[] = input.rows.map((r) => {
+    const dp = r.symbol === "HG" ? 4 : 2
+    return {
+      label: `${r.symbol} (${r.regime ?? r.status ?? "STRIP"})`,
+      rawValue: `F1 ${fmtNum(r.front_price, dp)} / F2 ${fmtNum(r.next_price, dp)}`,
+      transformed: `Basis ${fmtSignedNum(r.ann_basis_pct, 2, "%")} · Slope ${fmtSignedNum(r.slope_pct, 2, "%")}`,
+      weight: "20D / 60D · OI≥500",
+      contribution: `BM20 ${fmtSignedNum(r.basis_mom_20d, 2, "pp")} · BM60 ${fmtSignedNum(r.basis_mom_60d, 2, "pp")}`,
+      asOf: r.ts ?? input.asOf
+    }
+  })
   const lead = active[0]
   const headline = lead
     ? `${lead.symbol} ${fmtSignedNum(lead.ann_basis_pct, 2, "%")} (${lead.regime ?? "ACTIVE"})`
     : `${input.rows.length} metals awaiting strip`
+  const origin = resolveOrigin()
+  const pythonSnippet = [
+    "import os, requests",
+    `TITLE = ${JSON.stringify("Metals Futures Basis-Momentum (cme_settlements)")}`,
+    `FORMULA = ${JSON.stringify(formula)}`,
+    `URL = ${JSON.stringify(`${origin}/api/watch/flow`)}`,
+    'TOKEN = os.environ.get("ARKWATCH_API_TOKEN", "")',
+    'resp = requests.get(URL, headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30)',
+    "resp.raise_for_status()",
+    'rows = (resp.json().get("i095MetalsEnergy") or {}).get("basis_momentum") or []',
+    'print(TITLE, "| source: cme_settlements (OI >= 500, vol >= 50, dte >= 10) | rows:", len(rows))',
+    'print("Formula:", FORMULA)',
+    'for r in rows:',
+    '    print(r.get("symbol"), "F1=", r.get("front_price"), "F2=", r.get("next_price"), "AnnBasis%=", r.get("ann_basis_pct"), "BM20=", r.get("basis_mom_20d"), "BM60=", r.get("basis_mom_60d"))'
+  ].join("\n")
   return {
     id: "i095-metals-basis-momentum",
     title: "Metals Futures Basis & Basis-Momentum (20D / 60D)",
-    subtitle: "Front-vs-next futures carry curve and Boons–Prado basis-momentum across HG, SI, GC, PL",
+    subtitle: "Liquid CME front-vs-back carry curve and Boons & Prado (2019 JF) compound-return basis-momentum across HG, SI, GC, PL",
     headlineValue: headline,
     asOf: input.asOf,
     formula,
     params: [
       { label: "Metals", value: input.rows.map((r) => r.symbol).join(", ") || "—" },
       { label: "Active", value: `${active.length}/${input.rows.length}` },
-      { label: "Lookbacks", value: "20D / 60D PIT" }
+      { label: "Liquidity Filter", value: "OI >= 500, vol >= 50, dte >= 10 (cme_settlements)" },
+      { label: "Lookbacks", value: "20D / 60D Compound Return Diff" }
     ],
     steps,
     notes: [
-      "Positive annualized basis (F1 > F2) reflects backwardation / physical tightness; negative reflects contango.",
-      "Positive 20D/60D basis-momentum captures accelerating curve tightening across front vs back tenors."
+      "Follows Boons & Prado (2019, Journal of Finance): BasisMom_w compounds daily front vs back contract returns over trailing 20D/60D windows on liquid contracts (OI >= 500, vol >= 50, dte >= 10), excluding post-FND illiquid delivery months.",
+      "Positive annualized basis (F1 > F2) reflects backwardation / physical tightness; negative reflects contango."
     ],
-    pythonSnippet: buildPythonVerifyScript({
-      title: "Metals Futures Basis-Momentum",
-      formula,
-      seriesIds: ["LME:CA_STOCKS"]
-    })
+    pythonSnippet
   }
 }
 
@@ -112,7 +147,7 @@ export function buildMultiFxXccyReceipt(
   )
   const asOf = term?.as_of ?? fallbackAsOf
   const formula =
-    "CIP_Basis(T) = [r_USD(T) - ((F(T)/S) * (1 + r_FX(T)) - 1)] * 10000 bp; Slope = Basis(1Y) - Basis(3M)"
+    "b_CIP = ((((1 + r_US * tau) * F_front / F_far) - 1) / tau - r_FX) * 10000 bp; Slope = b_CIP(1Y) - b_CIP(3M)"
   const steps: CalculationReceiptStep[] = pairs.map((p) => ({
     label: `${p.pair} (${p.state ?? p.status})`,
     rawValue: `3M ${fmtSignedNum(p.front_3m_bp, 1, " bp")} · 1Y ${fmtSignedNum(p.tenor_1y_bp, 1, " bp")}`,
@@ -134,19 +169,23 @@ export function buildMultiFxXccyReceipt(
   return {
     id: "i095-multi-fx-xccy",
     title: "Multi-FX Cross-Currency Basis Term Structure (3M vs 1Y)",
-    subtitle: "CME IMM FX futures implied CIP basis against SOFR (SR3) & foreign OIS/2Y curves",
+    subtitle: "Forward-to-Forward CME IMM FX futures CIP basis against SR3 & foreign OIS/2Y curves",
     headlineValue: headline,
     asOf,
     formula,
     params: [
       { label: "Pairs", value: pairs.map((p) => p.pair).join(", ") || "EURUSD, USDJPY, GBPUSD, AUDUSD" },
       { label: "Active Pairs", value: `${active.length}/${pairs.length}` },
+      { label: "Method", value: "Forward-to-Forward IMM CIP (3rd Wednesday)" },
+      { label: "Day Count", value: "ACT/360 (USD/EUR) · ACT/365 (GBP/AUD/JPY)" },
       { label: "Tenors", value: "Front 3M vs 1Y" }
     ],
     steps,
     notes: [
-      "Deeply negative CIP basis signals offshore USD funding scarcity / heavy foreign hedging demand.",
-      "Slope (1Y − 3M) separates transient quarter-end turn squeezes from structural multi-quarter USD stress."
+      "Forward-to-Forward IMM CIP anchors F_front and F_far to the same CME 14:00 CT settlement timestamp (3rd Wednesday IMM delivery), eliminating NY-close vs CME spot timestamp drift.",
+      "Day-count conventions apply ACT/360 for USD/EUR and ACT/365 for GBP/AUD/JPY.",
+      "The downloadable CSV ledger (/api/quant/v1/ledger?kind=xccy) exports the EURUSD IMM forward strip ledger; Multi-FX pairs share the same CME SR3 & IMM convention.",
+      "Deeply negative CIP basis signals offshore USD funding scarcity / heavy foreign hedging demand; Slope (1Y − 3M) separates transient turn squeezes from structural stress."
     ],
     ledgerKind: "xccy",
     exportSeriesIds,
@@ -169,7 +208,7 @@ export function buildDeribitSurfaceReceipt(input: {
       (typeof r.atm_iv_30d === "number" && Number.isFinite(r.atm_iv_30d))
   )
   const formula =
-    "RR25(T) = IV_25dCall(T) - IV_25dPut(T); TermSlope_30_7 = ATM_IV_30d - ATM_IV_7d; VRP_30d = ATM_IV_30d - RV_30d"
+    "RR25(T) = IV_25dCall(T) - IV_25dPut(T); TermSlope_30_7 = ATM_IV_30d - ATM_IV_7d; TermSlope_90_30 = ATM_IV_90d - ATM_IV_30d; VRP_30d = (DVOL ?? ATM_IV_30d) - RV_30d_cal365  [linear vol pp]"
   const steps: CalculationReceiptStep[] = input.rows.map((r) => ({
     label: `${r.currency} Options Surface (${r.status ?? "DERIBIT"})`,
     rawValue: `DVOL ${fmtNum(r.dvol_close, 1)} · ATM 7D/30D/90D ${fmtNum(r.atm_iv_7d, 1)}/${fmtNum(r.atm_iv_30d, 1)}/${fmtNum(r.atm_iv_90d, 1)}%`,
@@ -182,27 +221,39 @@ export function buildDeribitSurfaceReceipt(input: {
   const headline = lead
     ? `${lead.currency} DVOL ${fmtNum(lead.dvol_close, 1)} · RR25 ${fmtSignedNum(lead.rr25_30d, 2, "pp")}`
     : `${input.rows.length} surfaces awaiting Deribit feed`
+  const origin = resolveOrigin()
+  const pythonSnippet = [
+    "import os, requests",
+    `TITLE = ${JSON.stringify("Deribit Options Surface & Linear 30D VRP")}`,
+    `FORMULA = ${JSON.stringify(formula)}`,
+    `URL = ${JSON.stringify(`${origin}/api/watch/flow`)}`,
+    'TOKEN = os.environ.get("ARKWATCH_API_TOKEN", "")',
+    'resp = requests.get(URL, headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30)',
+    "resp.raise_for_status()",
+    'rows = (resp.json().get("i095CryptoInst") or {}).get("deribit") or []',
+    'print(TITLE, "| source: crypto_options_surface (Deribit Public v2) + 30D cal-365 RV | rows:", len(rows))',
+    'print("Formula:", FORMULA)',
+    'for r in rows:',
+    '    print(r.get("currency"), "DVOL=", r.get("dvol_close"), "ATM30=", r.get("atm_iv_30d"), "RR25_30d=", r.get("rr25_30d"), "VRP30=", r.get("vrp_30d"))'
+  ].join("\n")
   return {
     id: "i095-deribit-surface",
     title: "Deribit BTC & ETH Options Surface (DVOL, 25d Skew, VRP)",
-    subtitle: "Black-76 constant-maturity implied volatility, 25-delta risk reversal & 30D variance risk premium",
+    subtitle: "Black-76 constant-maturity implied volatility, 25-delta risk reversal & linear 30D Volatility/Variance Risk Premium",
     headlineValue: headline,
     asOf: input.asOf,
     formula,
     params: [
       { label: "Currencies", value: input.rows.map((r) => r.currency).join(", ") || "BTC, ETH" },
       { label: "Active", value: `${active.length}/${input.rows.length}` },
+      { label: "VRP Basis", value: "Linear vol pp: (DVOL ?? ATM_IV_30d) - RV_30d_cal365" },
       { label: "Model", value: "Black-76 Constant Maturity" }
     ],
     steps,
     notes: [
-      "Positive VRP (ATM IV 30D > Realized Vol 30D) indicates option sellers demand risk compensation above realized moves.",
-      "Inverted term slope (ATM 7D > ATM 30D) signals near-term event panic or liquidation stress."
+      "VRP_30d is computed in linear annualized volatility percentage points: (DVOL ?? ATM_IV_30d) minus 30-day calendar-365 spot log-return realized volatility (priority EODHD > FMP > Yahoo).",
+      "Positive VRP indicates option sellers demand risk compensation above realized moves; inverted term slope (ATM 7D > ATM 30D) signals near-term event panic or liquidation stress."
     ],
-    pythonSnippet: buildPythonVerifyScript({
-      title: "Deribit Options Surface & VRP",
-      formula,
-      seriesIds: ["FRED:VIXCLS", "CBOE:VVIX"]
-    })
+    pythonSnippet
   }
 }

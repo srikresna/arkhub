@@ -14,6 +14,10 @@ const HIGHER_IS_STRESS_SERIES = new Set<string>([
   "YAHOO:MOVE",
   "CBOE:SKEW",
   "CBOE:VVIX",
+  "CBOE:COR1M",
+  "CBOE:COR3M",
+  "CBOE:RVX",
+  "CBOE:VIX1D",
   "GEO:GPRD",
   "FRED:DFII10",
   "FRED:DFII5",
@@ -25,6 +29,10 @@ const HIGHER_IS_STRESS_SERIES = new Set<string>([
   "FRED:SOFR",
   "FRED:IORB",
   "FRED:DCPF3M",
+  "FRED:DBAA",
+  "FRED:DAAA",
+  "FRED:WLCFLPCL",
+  "FRED:JTSLDR",
   "NYFED:ACMTP10",
   "NYFED:SOFR_P99",
   "NYFED:BGCR",
@@ -48,7 +56,16 @@ const HIGHER_IS_STRESS_SERIES = new Set<string>([
   "NYFED:GSCPI",
   "FRED:DTWEXBGS",
   "FISCAL:TGA_DAILY",
-  "FISCAL:DEBT_TOTAL"
+  "FISCAL:DEBT_TOTAL",
+  "FISCAL:AUCTION_10Y_DEALER_PCT",
+  "FISCAL:AUCTION_30Y_DEALER_PCT",
+  "ECB:BTP_10Y",
+  "ECB:BUND_10Y",
+  "ECB:ESTR",
+  "GLOBAL:REAL_10Y_UK",
+  "GLOBAL:SONIA",
+  "MOF_BOJ:BOJ_CALL_RATE",
+  "MOF_BOJ:BOJ_DISCOUNT_RATE"
 ])
 
 const HIGHER_IS_BULLISH_SERIES = new Set<string>([
@@ -59,7 +76,14 @@ const HIGHER_IS_BULLISH_SERIES = new Set<string>([
   "FRED:RRPONTSYD",
   "FRED:T10Y3M",
   "FRED:T10Y2Y",
-  "PHILLY:ADS"
+  "FRED:JTSQUR",
+  "FRED:JTSHIR",
+  "PHILLY:ADS",
+  "ECB:EXCESS_LIQ",
+  "FISCAL:AUCTION_10Y_INDIRECT_PCT",
+  "FISCAL:AUCTION_30Y_INDIRECT_PCT",
+  "FISCAL:AUCTION_10Y_DIRECT_PCT",
+  "FISCAL:AUCTION_30Y_DIRECT_PCT"
 ])
 
 export function getSeriesPolarity(seriesId: string | undefined): SeriesPolarity {
@@ -67,6 +91,22 @@ export function getSeriesPolarity(seriesId: string | undefined): SeriesPolarity 
   if (HIGHER_IS_STRESS_SERIES.has(seriesId)) return "higher_is_stress"
   if (HIGHER_IS_BULLISH_SERIES.has(seriesId)) return "higher_is_bullish"
   if (seriesId.startsWith("PRICE:")) return "higher_is_bullish"
+  if (seriesId.startsWith("OFR:MMF_")) return "higher_is_bullish"
+  if (/^FISCAL:AUCTION_.*_(?:INDIRECT|DIRECT)_PCT$/i.test(seriesId)) return "higher_is_bullish"
+  if (
+    seriesId.startsWith("OFR:FSI_") ||
+    /^OFR:REPO_.*_RATE$/i.test(seriesId) ||
+    /^FISCAL:AUCTION_.*_DEALER_PCT$/i.test(seriesId) ||
+    seriesId.startsWith("ECB:YC_") ||
+    seriesId.startsWith("ECB:HICP_") ||
+    seriesId.startsWith("GLOBAL:YIELD_") ||
+    seriesId.startsWith("GLOBAL:POLICY_") ||
+    seriesId.startsWith("GLOBAL:BIS_DSR_") ||
+    seriesId.startsWith("GLOBAL:BIS_CREDIT_GAP_") ||
+    seriesId.startsWith("EODHD:GBOND_")
+  ) {
+    return "higher_is_stress"
+  }
   if (
     /OAS|SPREAD|VIX|MOVE|ANFCI|NFCI|CMDI|EBP|ICSA|CCSA|CLAIM|UNRATE|SAHM|GPRD|DFII|DGS|SOFR|DFF|CPI|PCE|INFL|TGA|DEBT|STRESS/i.test(
       seriesId

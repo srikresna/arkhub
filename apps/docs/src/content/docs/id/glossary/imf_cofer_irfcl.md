@@ -21,7 +21,7 @@ $$
 
 ## Landasan Analitik
 
-Diversifikasi cadangan bank sentral berlangsung pada horizon struktural multi-tahun yang dipengaruhi risiko sanksi, lindung nilai neraca pembayaran, dan optimalisasi portofolio kedaulatan (Arslanalp, Eichengreen & Simpson-Bell, 2022). Pelacakan porsi mata uang COFER bersama tonase emas fisik IRFCL lintas Tiongkok, India, Polandia, dan bank sentral pasar berkembang lainnya mengukur akumulasi cadangan non-USD secara langsung dari laporan statistik resmi.
+Diversifikasi cadangan bank sentral berlangsung pada horizon struktural multi-tahun yang dipengaruhi risiko sanksi, lindung nilai neraca pembayaran, dan optimalisasi portofolio kedaulatan (Arslanalp, Eichengreen & Simpson-Bell, 2022). Pelacakan porsi mata uang COFER bersama tonase emas fisik IRFCL lintas Tiongkok, India, Polandia, dan bank sentral pasar berkembang lainnya mengukur akumulasi cadangan non-USD secara langsung dari laporan statistik resmi dengan memperhatikan basis valuasi emas per negara (MTM vs historical cost).
 
 ## Dampak Pasar
 

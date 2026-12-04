@@ -39,6 +39,26 @@ function fmtInt(v: number | null | undefined): string {
   return Math.round(v).toLocaleString("en-US")
 }
 
+function signedColor(
+  v: number | null | undefined,
+  invert = false
+): string {
+  if (!isNum(v) || v === 0) return "var(--ink-muted)"
+  const positive = invert ? v < 0 : v > 0
+  return positive ? "var(--semantic-profit)" : "var(--semantic-loss)"
+}
+
+function fmtSignedUsdM(v: number | null | undefined): string {
+  if (!isNum(v)) return "—"
+  const prefix = v > 0 ? "+" : v < 0 ? "-" : ""
+  return `${prefix}$${Math.round(Math.abs(v)).toLocaleString("en-US")}M`
+}
+
+function fmtMvrvPercentile(v: number | null | undefined): string {
+  if (!isNum(v)) return "—"
+  return `P${Math.round(v)}`
+}
+
 function assetPriceSeriesId(code: string): string | null {
   const c = code.trim().toUpperCase()
   if (c === "BTC") return "PRICE:BTCUSD"
@@ -157,7 +177,7 @@ export function FlowI095CryptoInstCard({
                             ATM 7/30/90
                           </div>
                           <div className="font-mono-num text-xs font-semibold text-foreground">
-                            {fmt(row.atm_iv_7d, 0)}/{fmt(row.atm_iv_30d, 0)}/{fmt(row.atm_iv_90d, 0)}%
+                            {fmt(row.atm_iv_7d, 1)}/{fmt(row.atm_iv_30d, 1)}/{fmt(row.atm_iv_90d, 1)}%
                           </div>
                         </div>
                         <div className="rounded-[3px] border border-border/70 bg-card/70 p-2">
@@ -166,32 +186,23 @@ export function FlowI095CryptoInstCard({
                           </div>
                           <div
                             className="font-mono-num text-xs font-semibold"
-                            style={{
-                              color: isNum(row.rr25_30d)
-                                ? row.rr25_30d >= 0
-                                  ? "var(--semantic-profit)"
-                                  : "var(--semantic-loss)"
-                                : "var(--ink-muted)"
-                            }}
+                            style={{ color: signedColor(row.rr25_30d) }}
                           >
                             {fmtSigned(row.rr25_7d, 1)} / {fmtSigned(row.rr25_30d, 1)} / {fmtSigned(row.rr25_90d, 1)}
                           </div>
                         </div>
                         <div className="rounded-[3px] border border-border/70 bg-card/70 p-2">
                           <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
-                            VRP 30D
+                            VRP 30D (DVOL − RV30)
                           </div>
                           <div
                             className="font-mono-num text-sm font-semibold"
-                            style={{
-                              color: isNum(row.vrp_30d)
-                                ? row.vrp_30d >= 0
-                                  ? "var(--semantic-profit)"
-                                  : "var(--semantic-loss)"
-                                : "var(--ink-muted)"
-                            }}
+                            style={{ color: signedColor(row.vrp_30d) }}
                           >
                             {fmtSigned(row.vrp_30d, 1, "pp")}
+                          </div>
+                          <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+                            linear vol pp
                           </div>
                         </div>
                       </div>
@@ -252,25 +263,13 @@ export function FlowI095CryptoInstCard({
                           </td>
                           <td
                             className="px-2 py-1.5 text-right"
-                            style={{
-                              color: isNum(s.change_7d_usd_b)
-                                ? s.change_7d_usd_b >= 0
-                                  ? "var(--semantic-profit)"
-                                  : "var(--semantic-loss)"
-                                : "var(--ink-muted)"
-                            }}
+                            style={{ color: signedColor(s.change_7d_usd_b) }}
                           >
                             {fmtSigned(s.change_7d_usd_b, 2, "B")}
                           </td>
                           <td
                             className="px-2 py-1.5 text-right"
-                            style={{
-                              color: isNum(s.change_30d_usd_b)
-                                ? s.change_30d_usd_b >= 0
-                                  ? "var(--semantic-profit)"
-                                  : "var(--semantic-loss)"
-                                : "var(--ink-muted)"
-                            }}
+                            style={{ color: signedColor(s.change_30d_usd_b) }}
                           >
                             {fmtSigned(s.change_30d_usd_b, 2, "B")} ({fmtSigned(s.change_30d_pct, 1, "%")})
                           </td>
@@ -319,7 +318,7 @@ export function FlowI095CryptoInstCard({
                         </button>
                         <div className="flex items-center gap-1.5">
                           <Badge variant={zTone}>
-                            MVRV z {fmtSigned(z, 2)} ({fmt(o.mvrv_pct_365d, 0, "%")})
+                            MVRV z {fmtSigned(z, 2)} ({fmtMvrvPercentile(o.mvrv_pct_365d)})
                           </Badge>
                           <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                             {(o.ts ?? "—").slice(0, 10)}
@@ -344,13 +343,7 @@ export function FlowI095CryptoInstCard({
                           </div>
                           <div
                             className="font-mono-num text-[9px]"
-                            style={{
-                              color: isNum(o.adr_act_30d_growth_pct)
-                                ? o.adr_act_30d_growth_pct >= 0
-                                  ? "var(--semantic-profit)"
-                                  : "var(--semantic-loss)"
-                                : "var(--ink-muted)"
-                            }}
+                            style={{ color: signedColor(o.adr_act_30d_growth_pct) }}
                           >
                             {fmtSigned(o.adr_act_30d_growth_pct, 1, "%")}
                           </div>
@@ -361,17 +354,9 @@ export function FlowI095CryptoInstCard({
                           </div>
                           <div
                             className="font-mono-num text-sm font-semibold"
-                            style={{
-                              color: isNum(o.exchange_netflow_usd_m)
-                                ? o.exchange_netflow_usd_m <= 0
-                                  ? "var(--semantic-profit)"
-                                  : "var(--semantic-loss)"
-                                : "var(--ink-muted)"
-                            }}
+                            style={{ color: signedColor(o.exchange_netflow_usd_m, true) }}
                           >
-                            {isNum(o.exchange_netflow_usd_m)
-                              ? `${o.exchange_netflow_usd_m >= 0 ? "+" : "-"}$${Math.abs(o.exchange_netflow_usd_m).toFixed(0)}M`
-                              : "—"}
+                            {fmtSignedUsdM(o.exchange_netflow_usd_m)}
                           </div>
                           <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
                             ExSply {isNum(o.supply_ex_usd_b) ? `$${o.supply_ex_usd_b.toFixed(1)}B` : "—"}
@@ -381,6 +366,11 @@ export function FlowI095CryptoInstCard({
                     </div>
                   )
                 })}
+              </div>
+              <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                {isId
+                  ? "Netflow Bursa: + = Inflow ke Bursa (Tekanan Jual) · − = Outflow dari Bursa (Akumulasi)"
+                  : "Exchange Netflow: + = Inflow / Sell Pressure · − = Outflow / Accumulation"}
               </div>
             </div>
           )}

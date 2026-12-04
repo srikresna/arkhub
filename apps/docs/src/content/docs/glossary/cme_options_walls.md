@@ -35,7 +35,7 @@ Call Walls act as natural hedging resistance and Put Walls as support cushions; 
 ## Related Models & Terms
 
 - **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
-- **Related Glossary Terms**: [`futures_flow`](/glossary/futures_flow/) · [`cvol_surface`](/glossary/cvol_surface/) · [`cme_rnsk_basis_momentum`](/glossary/cme_rnsk_basis_momentum/)
+- **Related Glossary Terms**: [`futures_flow`](/glossary/futures_flow/) · [`cvol_surface`](/glossary/cvol_surface/) · [`cme_rnsk_basis_momentum`](/glossary/cme_rnsk_basis_momentum/) · [`comex_registered_eligible`](/glossary/comex_registered_eligible/)
 
 ---
 

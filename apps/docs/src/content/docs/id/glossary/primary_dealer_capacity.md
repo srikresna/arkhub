@@ -1,6 +1,6 @@
 ---
 title: "Kapasitas Neraca UST Primary Dealer NY Fed & Settlement Fails"
-description: "Telemetri mingguan FR 2004 Federal Reserve Bank of New York yang melacak posisi bersih outright US Treasury Primary Dealer (kupon, T-bill, dan TIPS), volume pembiayaan Treasury bruto, serta kegagalan penyelesaian pengiriman Treasury (settlement fails) untuk mendiagnosis kemacetan intermediasi broker-dealer di bawah batasan neraca Supplementary Leverage Ratio (SLR)."
+description: "Telemetri mingguan FR 2004 Federal Reserve Bank of New York yang melacak posisi bersih outright US Treasury Primary Dealer (kupon, T-bill, TIPS, dan FRN), volume pembiayaan Treasury bruto, serta kegagalan penyelesaian pengiriman Treasury (settlement fails) untuk mendiagnosis kemacetan intermediasi broker-dealer di bawah batasan neraca Supplementary Leverage Ratio (SLR)."
 sidebar:
   label: "primary_dealer_capacity"
 ---
@@ -11,12 +11,12 @@ sidebar:
 
 ## Definisi
 
-Telemetri mingguan FR 2004 Federal Reserve Bank of New York yang melacak posisi bersih outright US Treasury Primary Dealer (kupon, T-bill, dan TIPS), volume pembiayaan Treasury bruto, serta kegagalan penyelesaian pengiriman Treasury (settlement fails) untuk mendiagnosis kemacetan intermediasi broker-dealer di bawah batasan neraca Supplementary Leverage Ratio (SLR).
+Telemetri mingguan FR 2004 Federal Reserve Bank of New York yang melacak posisi bersih outright US Treasury Primary Dealer (kupon, T-bill, TIPS, dan FRN), volume pembiayaan Treasury bruto, serta kegagalan penyelesaian pengiriman Treasury (settlement fails) untuk mendiagnosis kemacetan intermediasi broker-dealer di bawah batasan neraca Supplementary Leverage Ratio (SLR).
 
 ## Formula & Spesifikasi
 
 $$
-z_{Dealer} = (NetUST_{t} - \mu _{156w}) / \sigma _{156w} \quad \cdot \quad FailsRatio = Fails_{UST} / (Financing_{UST} + ε)
+z_{Dealer} = (NetUST_{t} - \mu _{156w}) / \sigma _{156w} \quad \cdot \quad FailsRatio = Fails_{UST} / (Financing_{UST} + \varepsilon)
 $$
 
 ## Landasan Analitik

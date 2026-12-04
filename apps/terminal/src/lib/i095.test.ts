@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { describe, expect, test } from "bun:test"
 import {
   buildDeribitSurfaceReceipt,
@@ -7,9 +9,20 @@ import {
   receiptToCsv,
   receiptToMarkdown
 } from "./auditReceipts"
+import {
+  cboeVolStressTone,
+  eiaWowPolarityTone,
+  formatEiaInventoryValue,
+  formatEiaWowChange,
+  formatMmfBillions,
+  formatMofYenBillions,
+  formatOfrRepoSub,
+  formatOfrRepoValue,
+  scaleEiaValue
+} from "./i096Format"
 
 describe("auditReceiptsI095 glass-box builders", () => {
-  test("buildRnskReceipt formats Bakshi-Kapadia-Madan RNSK & 25d skew rows and exports cleanly", () => {
+  test("buildRnskReceipt formats Bakshi-Kapadia-Madan RNSK with F_pcp & 25d skew rows", () => {
     const receipt = buildRnskReceipt({
       asOf: "2026-12-04",
       rows: [
@@ -37,48 +50,54 @@ describe("auditReceiptsI095 glass-box builders", () => {
     expect(receipt.id).toBe("i095-cme-options-rnsk")
     expect(receipt.headlineValue).toContain("OG RNSK +0.046")
     expect(receipt.headlineValue).toContain("2/2 active")
+    expect(receipt.formula).toContain("F_pcp = K + e^{rT}(C - P)")
     expect(receipt.steps).toHaveLength(2)
     expect(receipt.steps[0].contribution).toBe("RNSK +0.046")
     expect(receipt.steps[1].contribution).toBe("RNSK -2.379")
-    expect(receipt.pythonSnippet).toContain("CME Options RNSK & 25d Skew")
+    expect(receipt.pythonSnippet).toContain("cme_options_settlements")
     expect(receiptToCsv(receipt)).toContain("i095-cme-options-rnsk")
     expect(receiptToMarkdown(receipt)).toContain("CME Options Risk-Neutral Skewness")
   })
 
-  test("buildMetalsBasisMomReceipt formats metals basis & 20D/60D momentum and handles empty rows", () => {
+  test("buildMetalsBasisMomReceipt formats Boons-Prado 2019 formula with 4dp HG and cme_settlements", () => {
     const receipt = buildMetalsBasisMomReceipt({
       asOf: "2026-12-04",
       rows: [
         {
           symbol: "HG",
           ts: "2026-12-03",
-          front_price: 4.35,
-          next_price: 4.3,
-          ann_basis_pct: 6.98,
-          slope_pct: 1.16,
+          front_price: 5.6235,
+          next_price: 5.6712,
+          ann_basis_pct: -4.87,
+          slope_pct: -0.85,
           basis_mom_20d: 1.4,
           basis_mom_60d: null,
-          regime: "BACKWARDATION",
+          regime: "CONTANGO",
           status: "ok"
         }
       ]
     })
 
     expect(receipt.id).toBe("i095-metals-basis-momentum")
-    expect(receipt.headlineValue).toBe("HG +6.98% (BACKWARDATION)")
+    expect(receipt.headlineValue).toBe("HG -4.87% (CONTANGO)")
+    expect(receipt.formula).toContain("Prod(1 + r_front, w)")
     expect(receipt.steps).toHaveLength(1)
+    expect(receipt.steps[0].rawValue).toBe("F1 5.6235 / F2 5.6712")
     expect(receipt.steps[0].contribution).toContain("BM20 +1.40pp")
     expect(receipt.steps[0].contribution).toContain("BM60 —")
+    expect(receipt.pythonSnippet).toContain("cme_settlements")
+    expect(receipt.pythonSnippet).not.toContain("LME:CA_STOCKS")
 
     const empty = buildMetalsBasisMomReceipt({ asOf: "2026-12-04", rows: [] })
     expect(empty.headlineValue).toBe("0 metals awaiting strip")
     expect(empty.steps).toHaveLength(0)
   })
 
-  test("buildMultiFxXccyReceipt attaches xccy ledger and handles degraded pairs gracefully", () => {
+  test("buildMultiFxXccyReceipt uses Forward-to-Forward IMM CIP and attaches xccy ledger", () => {
     const receipt = buildMultiFxXccyReceipt(
       {
         as_of: "2026-12-03",
+        method: "forward_to_forward_imm_cip",
         pairs: [
           {
             pair: "EURUSD",
@@ -106,13 +125,14 @@ describe("auditReceiptsI095 glass-box builders", () => {
     expect(receipt.id).toBe("i095-multi-fx-xccy")
     expect(receipt.asOf).toBe("2026-12-03")
     expect(receipt.ledgerKind).toBe("xccy")
+    expect(receipt.formula).toContain("F_front / F_far")
     expect(receipt.headlineValue).toBe("EURUSD 3M -13.7 bp · 1Y -8.1 bp")
     expect(receipt.steps).toHaveLength(2)
     expect(receipt.steps[1].rawValue).toBe("3M — · 1Y —")
     expect(receipt.pythonSnippet).toContain("/api/quant/v1/ledger?kind=xccy&format=csv")
   })
 
-  test("buildDeribitSurfaceReceipt summarizes DVOL, 25d RR, term slope and 30D VRP", () => {
+  test("buildDeribitSurfaceReceipt summarizes DVOL, 25d RR, term slope and linear 30D VRP", () => {
     const receipt = buildDeribitSurfaceReceipt({
       asOf: "2026-12-04",
       rows: [
@@ -141,11 +161,69 @@ describe("auditReceiptsI095 glass-box builders", () => {
 
     expect(receipt.id).toBe("i095-deribit-surface")
     expect(receipt.headlineValue).toBe("BTC DVOL 58.4 · RR25 +3.40pp")
+    expect(receipt.formula).toContain("VRP_30d = (DVOL ?? ATM_IV_30d) - RV_30d_cal365")
     expect(receipt.steps).toHaveLength(1)
     expect(receipt.steps[0].contribution).toBe("VRP30 +6.20pp")
     expect(receiptToMarkdown(receipt)).toContain("Deribit BTC & ETH Options Surface")
 
     const awaiting = buildDeribitSurfaceReceipt({ asOf: "2026-12-04", rows: [] })
     expect(awaiting.headlineValue).toBe("0 surfaces awaiting Deribit feed")
+  })
+})
+
+describe("i096Format unit scaling, precision & semantic polarity", () => {
+  test("converts EIA MBBL to M bbl cleanly and preserves BCF with oil polarity", () => {
+    expect(scaleEiaValue(422194, "MBBL")).toBeCloseTo(422.194, 6)
+    expect(formatEiaInventoryValue(422194, "MBBL")).toBe("422.19 M bbl")
+    expect(formatEiaInventoryValue(25020, "MBBL")).toBe("25.02 M bbl")
+    expect(formatEiaInventoryValue(3923, "BCF")).toBe("3,923 BCF")
+
+    expect(formatEiaWowChange(3288, "MBBL")).toBe("+3.29 M bbl")
+    expect(formatEiaWowChange(-590, "MBBL")).toBe("-0.59 M bbl")
+    expect(formatEiaWowChange(-42, "BCF")).toBe("-42 BCF")
+
+    expect(eiaWowPolarityTone(3288)).toBe("loss")
+    expect(eiaWowPolarityTone(-590)).toBe("profit")
+    expect(eiaWowPolarityTone(0)).toBe("neutral")
+    expect(eiaWowPolarityTone(null)).toBe("neutral")
+  })
+
+  test("formats OFR repo rates to 2 decimals and volumes with commas & trillion subtitle", () => {
+    expect(formatOfrRepoValue(4.01, "pct")).toBe("4.01%")
+    expect(formatOfrRepoValue(4.04, "%")).toBe("4.04%")
+    expect(formatOfrRepoValue(4.0, "pct")).toBe("4.00%")
+    expect(formatOfrRepoValue(3283.0, "usd_b")).toBe("$3,283.0B")
+    expect(formatOfrRepoSub(3283.0, "usd_b", "2026-12-03")).toBe("$3.28T · 2026-12-03")
+    expect(formatMmfBillions(8473.4)).toBe("$8,473B")
+  })
+
+  test("formats Japan MoF 100m_jpy flows to yen billions and colors CBOE vol level-aware", () => {
+    expect(formatMofYenBillions(-371)).toBe("-¥37.1B")
+    expect(formatMofYenBillions(3055)).toBe("+¥305.5B")
+    expect(formatMofYenBillions(0)).toBe("¥0.0B")
+
+    expect(cboeVolStressTone("VVIX", 112.4, -2.1)).toBe("loss")
+    expect(cboeVolStressTone("RVX", 28.5, -1.0)).toBe("loss")
+    expect(cboeVolStressTone("COR1M", 46.2, -3.5)).toBe("loss")
+    expect(cboeVolStressTone("VVIX", 88.0, -2.0)).toBe("profit")
+    expect(cboeVolStressTone("VVIX", 88.0, 2.0)).toBe("loss")
+    expect(cboeVolStressTone("VVIX", 88.0, 0)).toBe("neutral")
+  })
+})
+
+describe("i096 Recharts v2 zero-Fragment compliance", () => {
+  const chartFiles = [
+    resolve(import.meta.dir, "../workspaces/flow/FlowI096CryptoCharts.tsx"),
+    resolve(import.meta.dir, "../workspaces/macro/MacroI096GlobalCurvesCharts.tsx"),
+    resolve(import.meta.dir, "../workspaces/macro/MacroI096PlumbingCharts.tsx"),
+    resolve(import.meta.dir, "../workspaces/flow/FlowI096EnergyChart.tsx")
+  ]
+
+  test("none of the I-096 Recharts chart components wrap series inside React Fragments", () => {
+    const fragmentSeriesRegex = /<>[\s\S]*?<(Line|Area|Bar|ReferenceLine)\b/
+    for (const filePath of chartFiles) {
+      const content = readFileSync(filePath, "utf8")
+      expect(fragmentSeriesRegex.test(content)).toBe(false)
+    }
   })
 })
