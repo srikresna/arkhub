@@ -1,0 +1,331 @@
+import { useMemo } from "react"
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip
+} from "recharts"
+import { useTerminal } from "@/context/TerminalContext"
+import { useChartPalette } from "@/lib/chartPalette"
+import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { Badge } from "@/components/ui/badge"
+import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import {
+  bundleLatest,
+  bundlePoints,
+  mergeDateTimelines,
+  type BundleMap
+} from "./macroHelpers"
+
+export interface VolCurveInput {
+  readonly seriesId: string
+  readonly tenor: string
+  readonly value: number
+  readonly ts?: string | null
+}
+
+const SHIPPING_CARDS = [
+  { sid: "EODHD:BDI", label: "Baltic Dry Index (BDI)" },
+  { sid: "GEO:HARPEX", label: "HARPEX Container Shipping" },
+  { sid: "LME:CA_STOCKS", label: "LME Copper Stocks (t)" }
+] as const
+
+interface MacroVolDollarGeoRowProps {
+  readonly isId: boolean
+  readonly volCurve: readonly VolCurveInput[]
+  readonly volRatio: { readonly ratio: number | null; readonly state: string | null }
+  readonly dollarHistory: readonly { readonly ts: string; readonly value: number }[]
+  readonly dollarLatest: number | null | undefined
+  readonly bundles: BundleMap | undefined
+}
+
+export function MacroVolDollarGeoRow({
+  isId,
+  volCurve,
+  volRatio,
+  dollarHistory,
+  dollarLatest,
+  bundles
+}: MacroVolDollarGeoRowProps) {
+  const { openSeriesProvenance, theme } = useTerminal()
+  const palette = useChartPalette(theme)
+
+  const gprTimeline = useMemo(() => {
+    return mergeDateTimelines(
+      [
+        { key: "gprd", points: bundlePoints(bundles, "GEO:GPRD") },
+        { key: "gpr", points: bundlePoints(bundles, "GEO:GPR") }
+      ],
+      80
+    )
+  }, [bundles])
+
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="lg:col-span-5">
+        <FunnelPanel
+          title={
+            isId
+              ? `Struktur Term Volatilitas (VIX9D · VIX · VIX3M)${volRatio.ratio !== null ? ` · Rasio ${volRatio.ratio}` : ""}`
+              : `Volatility Term Structure (VIX9D · VIX · VIX3M)${volRatio.ratio !== null ? ` · Ratio ${volRatio.ratio}` : ""}`
+          }
+          stage="LOCAL"
+          glossaryKey="pillar_f"
+          beginnerSummary={
+            isId
+              ? "Kurva menanjak (Contango) = pasar tenang. Jika VIX9D melompat di atas VIX (Backwardation, rasio ≥ 1.0), terjadi kepanikan hedging jangka pendek."
+              : "Upward Contango reflects calm markets; Backwardation (ratio ≥ 1.0) signals acute hedging panic."
+          }
+          headerRight={
+            volRatio.state ? (
+              <Badge variant={volRatio.state === "BACKWARDATION" ? "loss" : "profit"}>
+                {volRatio.state}
+              </Badge>
+            ) : undefined
+          }
+        >
+          {volCurve.length > 0 ? (
+            <div className="h-48 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={[...volCurve]} margin={{ left: 2, right: 14 }}>
+                  <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                  <XAxis dataKey="tenor" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                  <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} domain={["auto", "auto"]} />
+                  <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                  <Line type="monotone" dataKey="value" name="Implied Vol" stroke={palette.rose} strokeWidth={2.4} isAnimationActive={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="hairline-subtle flex h-48 items-center justify-center text-xs text-[var(--ink-muted)]">
+              Awaiting VIX curve
+            </div>
+          )}
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {volCurve.map((v) => (
+              <button
+                key={v.seriesId}
+                type="button"
+                onClick={() => openSeriesProvenance(v.seriesId)}
+                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left text-xs hover:border-[var(--accent-phi)]"
+              >
+                <div className="font-mono-num text-[10px] text-[var(--accent-phi)]">{v.tenor}</div>
+                <div className="font-mono-num font-semibold">{v.value.toFixed(2)}</div>
+                <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{v.ts ?? "—"}</div>
+              </button>
+            ))}
+          </div>
+        </FunnelPanel>
+      </div>
+
+      <div className="lg:col-span-7">
+        <FunnelPanel
+          title={
+            isId
+              ? `Dollar Smile (Broad USD · ${dollarLatest ? dollarLatest.toFixed(2) : "—"}) & Risiko Geopolitik / Pengiriman Global`
+              : `Dollar Smile (Broad USD · ${dollarLatest ? dollarLatest.toFixed(2) : "—"}) & Geopolitical / Global Trade Risk`
+          }
+          stage="LOCAL"
+          beginnerSummary={
+            isId
+              ? "Dolar AS menguat baik saat ekonomi AS super kuat maupun saat krisis global (Dollar Smile). Di sebelahnya, Indeks GPR mengukur lonjakan ketegangan geopolitik global."
+              : "Tracks the Fed Trade-Weighted Broad Dollar alongside Caldara-Iacoviello Geopolitical Risk (GPR) and shipping indices."
+          }
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="h-44 w-full">
+              {dollarHistory.length > 1 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={[...dollarHistory]} margin={{ left: 0, right: 8 }}>
+                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
+                    <YAxis domain={["auto", "auto"]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} />
+                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                    <Area type="monotone" dataKey="value" name="Broad USD (DTWEXBGS)" stroke={palette.gold} fill={palette.goldFill} strokeWidth={1.8} isAnimationActive={false} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="hairline-subtle flex h-full items-center justify-center text-xs text-[var(--ink-muted)]">
+                  No Broad USD history
+                </div>
+              )}
+            </div>
+
+            <div className="h-44 w-full">
+              {gprTimeline.length > 1 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={gprTimeline} margin={{ left: 0, right: 8 }}>
+                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
+                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
+                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                    <Area type="monotone" dataKey="gprd" name="Geopolitical Risk (GPRD)" stroke={palette.rose} fill={palette.roseFill} strokeWidth={1.8} connectNulls isAnimationActive={false} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="hairline-subtle flex h-full items-center justify-center text-xs text-[var(--ink-muted)]">
+                  No GPR timeline
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {SHIPPING_CARDS.map((c) => {
+              const l = bundleLatest(bundles, c.sid)
+              return (
+                <button
+                  key={c.sid}
+                  type="button"
+                  onClick={() => openSeriesProvenance(c.sid)}
+                  className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                >
+                  <div className="truncate text-[10px] text-[var(--ink-muted)]">{c.label}</div>
+                  <div className="font-mono-num mt-0.5 text-sm font-semibold">
+                    {l ? l.value.toLocaleString("en-US", { maximumFractionDigits: 1 }) : "—"}
+                  </div>
+                  <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{l?.ts ?? "—"}</div>
+                </button>
+              )
+            })}
+          </div>
+        </FunnelPanel>
+      </div>
+    </div>
+  )
+}
+
+interface MacroCrossVolBreadthPanelProps {
+  readonly isId: boolean
+  readonly deepBundles?: Record<string, unknown> | null
+}
+
+export function MacroCrossVolBreadthPanel({
+  isId,
+  deepBundles
+}: MacroCrossVolBreadthPanelProps) {
+  const { openSeriesProvenance } = useTerminal()
+
+  const crossVol = (deepBundles?.cross_asset_vol ?? null) as {
+    readonly items?: readonly {
+      readonly series_id: string
+      readonly label: string
+      readonly group: string
+      readonly ts: string
+      readonly value: number
+      readonly chg_20d: number
+    }[]
+    readonly vxn_vix_ratio?: number | null
+  } | null
+
+  const eqBreadth = (deepBundles?.equity_breadth ?? null) as {
+    readonly latest?: {
+      readonly ts_utc: string
+      readonly advances: number
+      readonly declines: number
+      readonly unchanged: number
+      readonly pct_advancing: number
+      readonly equal_weight_pct?: number | null
+      readonly cap_weight_pct?: number | null
+      readonly ew_cw_spread_bp?: number | null
+      readonly state: string
+    } | null
+    readonly leaders?: readonly { readonly symbol: string; readonly change_pct: number }[]
+    readonly laggards?: readonly { readonly symbol: string; readonly change_pct: number }[]
+  } | null
+
+  const cnnFg =
+    (
+      deepBundles?.sovereign_physical as {
+        readonly cnn_fear_greed?: {
+          readonly latest?: { readonly period: string; readonly value: number } | null
+          readonly state?: string | null
+        } | null
+      } | null
+    )?.cnn_fear_greed ?? null
+
+  return (
+    <FunnelPanel
+      title={isId ? "Volatilitas Lintas Aset (MOVE · SKEW · VXN · GVZ · OVX) & Equity Breadth S&P 500" : "Cross-Asset Volatility (MOVE · SKEW · VXN · GVZ · OVX) & S&P 500 Breadth"}
+      stage="LOCAL"
+      glossaryKey="move_skew_vol"
+      headerRight={
+        eqBreadth?.latest ? (
+          <Badge variant={eqBreadth.latest.state === "BROAD_RALLY" ? "profit" : eqBreadth.latest.state === "MIXED" ? "outline" : "loss"}>
+            S&P Breadth {eqBreadth.latest.pct_advancing.toFixed(1)}% · {eqBreadth.latest.state}
+          </Badge>
+        ) : undefined
+      }
+      beginnerSummary={
+        isId
+          ? "Memantau ICE BofA MOVE (volatilitas obligasi Treasury), CBOE SKEW (tail risk), VXN/GVZ/OVX, sentimen CNN Fear & Greed, serta partisipasi konstituen S&P 500 (Advance/Decline & Equal-Weight vs Cap-Weight)."
+          : "Monitors ICE BofA MOVE bond vol, CBOE SKEW tail risk, VXN/GVZ/OVX cross-asset vol, CNN Fear & Greed, and S&P 500 constituent breadth."
+      }
+    >
+      <div className="space-y-3 text-xs">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+          {(crossVol?.items ?? [])
+            .filter((i) => ["YAHOO:MOVE", "CBOE:SKEW", "FRED:VXNCLS", "FRED:GVZCLS", "FRED:OVXCLS", "CBOE:VIX6M"].includes(i.series_id))
+            .map((v) => (
+              <button
+                key={v.series_id}
+                type="button"
+                onClick={() => openSeriesProvenance(v.series_id)}
+                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+              >
+                <div className="truncate text-[10px] text-[var(--ink-muted)]">{v.label}</div>
+                <div className="font-mono-num mt-0.5 text-sm font-semibold">{v.value.toFixed(2)}</div>
+                <div className="font-mono-num flex items-center justify-between text-[9px] text-[var(--ink-muted)]">
+                  <span>{v.ts}</span>
+                  <span>{v.chg_20d >= 0 ? `+${v.chg_20d}` : v.chg_20d}</span>
+                </div>
+              </button>
+            ))}
+        </div>
+
+        {eqBreadth?.latest && (
+          <div className="rounded-[4px] border border-border bg-secondary p-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
+                S&P 500 Breadth ({eqBreadth.latest.advances} Adv / {eqBreadth.latest.declines} Dec)
+              </span>
+              <span className="font-mono-num text-[11px] text-[var(--ink-secondary)]">
+                EW {eqBreadth.latest.equal_weight_pct !== null && eqBreadth.latest.equal_weight_pct !== undefined ? `${eqBreadth.latest.equal_weight_pct >= 0 ? "+" : ""}${eqBreadth.latest.equal_weight_pct.toFixed(2)}%` : "—"} vs CW {eqBreadth.latest.cap_weight_pct !== null && eqBreadth.latest.cap_weight_pct !== undefined ? `${eqBreadth.latest.cap_weight_pct >= 0 ? "+" : ""}${eqBreadth.latest.cap_weight_pct.toFixed(2)}%` : "—"}
+              </span>
+            </div>
+            {(eqBreadth.leaders?.length || eqBreadth.laggards?.length) ? (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono-num text-[10px]">
+                {(eqBreadth.leaders ?? []).slice(0, 4).map((l) => (
+                  <span key={l.symbol} className="rounded-[2px] bg-background/60 px-1.5 py-0.5 text-[var(--semantic-profit)]">
+                    {l.symbol} +{l.change_pct.toFixed(1)}%
+                  </span>
+                ))}
+                {(eqBreadth.laggards ?? []).slice(0, 4).map((l) => (
+                  <span key={l.symbol} className="rounded-[2px] bg-background/60 px-1.5 py-0.5 text-[var(--semantic-loss)]">
+                    {l.symbol} {l.change_pct.toFixed(1)}%
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        {cnnFg?.latest && (
+          <div className="flex items-center justify-between rounded-[4px] border border-border bg-secondary px-2.5 py-2">
+            <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+              CNN Fear & Greed ({cnnFg.latest.period})
+            </span>
+            <Badge variant={cnnFg.latest.value <= 30 ? "loss" : cnnFg.latest.value >= 70 ? "profit" : "outline"}>
+              {cnnFg.latest.value.toFixed(0)} · {cnnFg.state ?? "NEUTRAL"}
+            </Badge>
+          </div>
+        )}
+      </div>
+    </FunnelPanel>
+  )
+}

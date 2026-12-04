@@ -1,0 +1,205 @@
+import { ArrowRight, GitBranch } from "@phosphor-icons/react"
+import type { LocaleCode } from "@/context/TerminalContext"
+import type { WatchCatalogDomainItem, WatchCatalogSeriesItem } from "@/lib/api"
+import { formatNumber } from "@/lib/format"
+import { buildWikiUrl, type PageId } from "@/lib/navigation"
+import type { buildSeriesVerdictInput } from "@/lib/seriesHelper"
+import { RichMetricChart, type OverlaySeriesOption } from "@/components/RichMetricChart"
+import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
+import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
+import type { getSeriesBeginnerGuide } from "@/components/funnel/seriesEducation"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { DOMAIN_TO_PAGE } from "./catalogMetadata"
+
+export type CatalogTableRow = {
+  readonly date: string
+  readonly series_id: string
+  readonly value: number
+  readonly unit: string
+}
+
+interface CatalogSeriesDetailProps {
+  readonly locale: LocaleCode
+  readonly isId: boolean
+  readonly selectedSeriesId: string
+  readonly selectedItem: WatchCatalogSeriesItem | null
+  readonly selectedPoints: readonly (readonly [string, number])[]
+  readonly selectedGuide: ReturnType<typeof getSeriesBeginnerGuide>
+  readonly overlayOptions: readonly OverlaySeriesOption[]
+  readonly verdictInput: ReturnType<typeof buildSeriesVerdictInput>
+  readonly tableRows: readonly CatalogTableRow[]
+  readonly onOpenSeriesProvenance: (seriesId: string) => void
+}
+
+export function CatalogSeriesDetail({
+  locale,
+  isId,
+  selectedSeriesId,
+  selectedItem,
+  selectedPoints,
+  selectedGuide,
+  overlayOptions,
+  verdictInput,
+  tableRows,
+  onOpenSeriesProvenance
+}: CatalogSeriesDetailProps) {
+  return (
+    <div className="space-y-3 lg:col-span-8">
+      <RichMetricChart
+        key={selectedSeriesId}
+        title={selectedItem?.name ?? selectedSeriesId}
+        subtitle={
+          selectedItem
+            ? `${selectedItem.block} · ${selectedItem.primarySource} · ${selectedItem.freq} · ${selectedItem.obsCount.toLocaleString("en-US")} obs`
+            : undefined
+        }
+        seriesId={selectedSeriesId}
+        unit={selectedItem?.unit ?? ""}
+        points={selectedPoints}
+        defaultRange="1Y"
+        overlayOptions={overlayOptions}
+        wikiHref={buildWikiUrl("/governance/data-catalog/", locale)}
+        height={320}
+      />
+
+      <Card className="grid grid-cols-1 gap-3 border-[var(--accent-phi)]/25 bg-[var(--accent-phi-soft)]/20 p-3.5 text-xs md:grid-cols-2">
+        <div className="space-y-1">
+          <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+            {isId ? "Apa yang Diukur Seri Ini" : "What This Series Measures"}
+          </div>
+          <p className="leading-relaxed text-foreground">
+            {isId ? selectedGuide.explainsId : selectedGuide.explainsEn}
+          </p>
+        </div>
+        <div className="space-y-1">
+          <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--semantic-profit)] uppercase">
+            {isId ? "Cara Membaca untuk Trading" : "How to Read for Trading"}
+          </div>
+          <p className="leading-relaxed text-[var(--ink-secondary)]">
+            {isId ? selectedGuide.readId : selectedGuide.readEn}
+          </p>
+        </div>
+      </Card>
+
+      <LiveVerdictBanner
+        input={verdictInput}
+        label={
+          isId ? `Kesimpulan Live · ${selectedSeriesId}` : `Live Verdict · ${selectedSeriesId}`
+        }
+      />
+
+      <CollapsibleDeepDive
+        title={
+          isId
+            ? `Tabel Observasi Mentah · ${selectedSeriesId}`
+            : `Raw Observations Table · ${selectedSeriesId}`
+        }
+        badge={`${selectedPoints.length} obs`}
+        csvFilename={selectedSeriesId}
+        csvRows={tableRows}
+        wikiHref={buildWikiUrl("/governance/data-catalog/", locale)}
+        isId={isId}
+      >
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-mono-num text-[11px] text-[var(--ink-secondary)]">
+              {selectedItem?.firstTs
+                ? `Range: ${selectedItem.firstTs} → ${selectedItem.latestTs ?? "—"}`
+                : ""}
+            </div>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => onOpenSeriesProvenance(selectedSeriesId)}
+              className="gap-1"
+            >
+              <GitBranch size={12} />
+              <span>{isId ? "Audit Sumber & Vintage" : "Inspect Source & Vintage"}</span>
+            </Button>
+          </div>
+
+          <div className="max-h-72 overflow-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border text-[var(--ink-muted)]">
+                  <th className="py-1.5 pr-3">{isId ? "Tanggal" : "Date"}</th>
+                  <th className="py-1.5 pr-3">{isId ? "Nilai" : "Value"}</th>
+                  <th className="py-1.5">{isId ? "Unit" : "Unit"}</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono-num">
+                {tableRows.slice(0, 60).map((r) => (
+                  <tr key={r.date} className="border-b border-border/60">
+                    <td className="py-1.5 pr-3">{r.date}</td>
+                    <td className="py-1.5 pr-3 font-semibold">{formatNumber(r.value, 4)}</td>
+                    <td className="py-1.5 text-[var(--ink-muted)]">{r.unit || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </CollapsibleDeepDive>
+    </div>
+  )
+}
+
+interface CatalogDomainsCardProps {
+  readonly isId: boolean
+  readonly domains: readonly WatchCatalogDomainItem[]
+  readonly onNavigatePage: (page: PageId) => void
+}
+
+export function CatalogDomainsCard({
+  isId,
+  domains,
+  onNavigatePage
+}: CatalogDomainsCardProps) {
+  if (domains.length === 0) return null
+
+  return (
+    <Card className="p-4">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h3 className="text-xs font-semibold text-foreground uppercase">
+          {isId
+            ? "Domain Data Institusi & Intelijen Terkoleksi"
+            : "Collected Institutional Flow & Intel Domains"}
+        </h3>
+        <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+          {domains.length} domains
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {domains.map((dom) => {
+          const target = DOMAIN_TO_PAGE[dom.domain]
+          return (
+            <button
+              key={dom.domain}
+              type="button"
+              onClick={() => target && onNavigatePage(target)}
+              className="flex cursor-pointer flex-col justify-between rounded-[5px] border border-border bg-secondary/35 p-3 text-left transition-colors hover:border-[var(--accent-phi)]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-foreground">
+                  {isId ? dom.labelId : dom.labelEn}
+                </span>
+                <Badge variant="outline">{dom.category}</Badge>
+              </div>
+              <div className="font-mono-num mt-2 flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
+                <span>
+                  {dom.rowCount.toLocaleString("en-US")} rows · {dom.entityCount} ent
+                </span>
+                <span className="inline-flex items-center gap-0.5 text-[var(--accent-phi)]">
+                  {dom.latestTs ?? "—"}
+                  {target && <ArrowRight size={10} />}
+                </span>
+              </div>
+            </button>
+          )
+        })}
+      </div>
+    </Card>
+  )
+}

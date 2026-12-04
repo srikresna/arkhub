@@ -442,4 +442,22 @@ export const telegramSchedulerRuns = pgTable("telegram_scheduler_runs", {
   meta: jsonb("meta").$type<Record<string, unknown>>()
 })
 
+export const adminAuditLogs = pgTable(
+  "admin_audit_logs",
+  {
+    id: text("id").primaryKey(),
+    actorUserId: text("actor_user_id").notNull(),
+    action: text("action").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id"),
+    metadataJson: jsonb("metadata_json").$type<Record<string, unknown>>(),
+    ipAddress: text("ip_address"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    index("admin_audit_logs_created_idx").on(table.createdAt),
+    index("admin_audit_logs_actor_idx").on(table.actorUserId)
+  ]
+)
+
 export * from "./watchSchema"

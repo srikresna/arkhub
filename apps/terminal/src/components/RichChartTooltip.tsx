@@ -1,0 +1,234 @@
+import {
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from "recharts"
+import { formatNumber, formatSigned } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import type { ChartDataRow, OverlaySeriesOption, RawFoundationCardItem } from "./richChartMath"
+
+export { ChartTooltip as RichChartTooltip, RECHARTS_LINE_CURSOR }
+
+interface MobileOverlayLegendProps {
+  readonly activeOverlays: readonly OverlaySeriesOption[]
+  readonly latestRow: ChartDataRow | null
+  readonly isRebasedActive: boolean
+  readonly getOverlayColor: (ov: OverlaySeriesOption, idx: number) => string
+}
+
+export function RichChartMobileOverlayLegend({
+  activeOverlays,
+  latestRow,
+  isRebasedActive,
+  getOverlayColor
+}: MobileOverlayLegendProps) {
+  return (
+    <div className="font-mono-num flex flex-wrap items-center gap-2 rounded-[4px] border border-border/70 bg-secondary/45 px-2.5 py-1.5 text-[10px]">
+      {activeOverlays.map((ov, idx) => {
+        const color = getOverlayColor(ov, idx)
+        const plottedVal = latestRow?.[`overlay${idx}`]
+        const rawVal = ov.points[ov.points.length - 1]?.[1]
+        const displayVal = isRebasedActive
+          ? typeof plottedVal === "number"
+            ? `${formatNumber(plottedVal, 1)} (idx)`
+            : "—"
+          : typeof rawVal === "number"
+            ? `${formatNumber(rawVal, 2)}${ov.unit ? ` ${ov.unit}` : ""}`
+            : "—"
+        return (
+          <span key={ov.id} className="inline-flex items-center gap-1.5 text-foreground">
+            <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+            <span className="max-w-[110px] truncate text-[var(--ink-secondary)]">{ov.label}:</span>
+            <strong style={{ color }}>{displayVal}</strong>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+interface RichChartCorrPaneProps {
+  readonly chartSyncId: string
+  readonly isId: boolean
+  readonly isMobile: boolean
+  readonly isRebasedActive: boolean
+  readonly activeOverlays: readonly OverlaySeriesOption[]
+  readonly corrPaneData: {
+    readonly rows: Record<string, string | number | undefined>[]
+    readonly latest: (number | null)[]
+    readonly hasAny: boolean
+  }
+  readonly getOverlayColor: (ov: OverlaySeriesOption, idx: number) => string
+}
+
+export function RichChartCorrPane({
+  chartSyncId,
+  isId,
+  isMobile,
+  isRebasedActive,
+  activeOverlays,
+  corrPaneData,
+  getOverlayColor
+}: RichChartCorrPaneProps) {
+  return (
+    <div className="rounded-[5px] border border-border/80 bg-secondary/25 px-2.5 py-2">
+      <div className="font-mono-num mb-1 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+        <span className="font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+          {isId ? "Korelasi Bergulir 60D" : "60D Rolling Correlation"}
+        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          {activeOverlays.map((ov, idx) => {
+            const latestCorr = corrPaneData.latest[idx]
+            const color = getOverlayColor(ov, idx)
+            return (
+              <span key={ov.id} className="inline-flex items-center gap-1.5 text-foreground">
+                <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                <span className="max-w-[110px] truncate text-[var(--ink-secondary)]">{ov.label}</span>
+                <strong style={{ color }}>
+                  {latestCorr !== null ? formatSigned(latestCorr, 2) : "—"}
+                </strong>
+              </span>
+            )
+          })}
+        </div>
+      </div>
+      {corrPaneData.hasAny ? (
+        <div className="h-24 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart
+              syncId={chartSyncId}
+              data={corrPaneData.rows}
+              margin={{
+                top: 4,
+                right: activeOverlays.length > 0 && !isRebasedActive && !isMobile ? 14 : 8,
+                left: 0,
+                bottom: 0
+              }}
+            >
+              <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="2 3" />
+              <XAxis dataKey="ts" hide />
+              <YAxis
+                domain={[-1, 1]}
+                ticks={[-1, 0, 1]}
+                tick={{ fill: "var(--ink-muted)", fontSize: 9 }}
+                width={isMobile ? 42 : 52}
+              />
+              <Tooltip
+                content={
+                  <ChartTooltip
+                    valueFormatter={(v) => (typeof v === "number" ? formatSigned(v, 2) : String(v))}
+                  />
+                }
+                cursor={RECHARTS_LINE_CURSOR}
+              />
+              <ReferenceLine y={0} stroke="var(--border-strong)" strokeDasharray="3 3" />
+              <ReferenceLine y={0.5} stroke="var(--border-subtle)" strokeDasharray="2 4" />
+              <ReferenceLine y={-0.5} stroke="var(--border-subtle)" strokeDasharray="2 4" />
+              {activeOverlays.map((ov, idx) => (
+                <Line
+                  key={ov.id}
+                  type="monotone"
+                  dataKey={`corr${idx}`}
+                  name={`Corr 60D · ${ov.label}`}
+                  stroke={getOverlayColor(ov, idx)}
+                  strokeWidth={1.6}
+                  dot={false}
+                  connectNulls
+                  isAnimationActive={false}
+                />
+              ))}
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      ) : (
+        <div className="font-mono-num py-3 text-center text-[10px] text-[var(--ink-muted)]">
+          {isId
+            ? "Butuh minimal 60 hari observasi yang tumpang tindih untuk korelasi 60D."
+            : "Requires at least 60 overlapping daily observations for 60D correlation."}
+        </div>
+      )}
+    </div>
+  )
+}
+
+interface RichChartFoundationGridProps {
+  readonly foundationCards: readonly RawFoundationCardItem[]
+  readonly activeOverlayIds: readonly string[]
+  readonly overlayOptions: readonly OverlaySeriesOption[]
+  readonly onToggleOverlay: (id: string) => void
+  readonly onOpenSeriesProvenance: (seriesId: string) => void
+}
+
+export function RichChartFoundationGrid({
+  foundationCards,
+  activeOverlayIds,
+  overlayOptions,
+  onToggleOverlay,
+  onOpenSeriesProvenance
+}: RichChartFoundationGridProps) {
+  return (
+    <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
+      {foundationCards.map((fc) => {
+        const isOverlayActive = Boolean(fc.overlayId && activeOverlayIds.includes(fc.overlayId))
+        const canToggle = Boolean(
+          fc.overlayId && overlayOptions.some((o) => o.id === fc.overlayId)
+        )
+        return (
+          <button
+            key={fc.id}
+            type="button"
+            onClick={() => {
+              if (canToggle && fc.overlayId) onToggleOverlay(fc.overlayId)
+              else if (fc.seriesId) onOpenSeriesProvenance(fc.seriesId)
+            }}
+            className={cn(
+              "cursor-pointer rounded-[5px] border p-2.5 text-left transition-colors",
+              isOverlayActive
+                ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)]/50"
+                : "border-border bg-secondary/40 hover:border-[var(--border-strong)]"
+            )}
+          >
+            <div className="flex items-center justify-between gap-1">
+              <span className="font-mono-num truncate text-[10px] text-[var(--ink-muted)] uppercase">
+                {fc.label}
+              </span>
+              {canToggle && (
+                <span className="font-mono-num shrink-0 text-[9px] text-[var(--accent-phi)]">
+                  {isOverlayActive ? "OVERLAY ON" : "+OVERLAY"}
+                </span>
+              )}
+            </div>
+            <div className="font-mono-num mt-1 text-sm font-semibold text-foreground">
+              {fc.valueText}
+            </div>
+            <div className="font-mono-num mt-0.5 flex items-center justify-between gap-1 text-[10px]">
+              {fc.deltaText ? (
+                <span
+                  style={{
+                    color:
+                      fc.deltaPositive === true
+                        ? "var(--semantic-profit)"
+                        : fc.deltaPositive === false
+                          ? "var(--semantic-loss)"
+                          : "var(--ink-secondary)"
+                  }}
+                >
+                  {fc.deltaText}
+                </span>
+              ) : (
+                <span className="text-[var(--ink-muted)]">—</span>
+              )}
+              {fc.ts && <span className="text-[var(--ink-muted)]">{fc.ts}</span>}
+            </div>
+          </button>
+        )
+      })}
+    </div>
+  )
+}

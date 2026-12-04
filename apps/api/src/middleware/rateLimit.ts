@@ -4,6 +4,12 @@ export interface RateLimitResult {
   readonly retryAfterSeconds: number
 }
 
+export interface ExtractClientIpOptions {
+  readonly trustProxy?: string
+  readonly trustProxyHops?: number
+  readonly socketAddress?: string | null
+}
+
 export class SlidingWindowRateLimiter {
   private readonly buckets = new Map<string, number[]>()
   private readonly maxRequests: number
@@ -49,13 +55,58 @@ export class SlidingWindowRateLimiter {
   }
 }
 
-export function extractClientKey(request: Request): string {
+function sanitizeIp(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed.length > 128) return null
+  return trimmed
+}
+
+function parseTrustProxyHops(raw: string | number | undefined): number {
+  const n = typeof raw === "number" ? raw : Number(raw ?? 1)
+  if (!Number.isFinite(n) || n < 1) return 1
+  return Math.min(10, Math.floor(n))
+}
+
+export function extractClientIp(
+  request: Request,
+  options: ExtractClientIpOptions = {}
+): string {
+  const mode = (options.trustProxy ?? process.env.TRUST_PROXY ?? "cloudflare")
+    .trim()
+    .toLowerCase()
+
+  if (mode === "false" || mode === "none" || mode === "off" || mode === "0") {
+    return sanitizeIp(options.socketAddress) ?? "local"
+  }
+
+  if (mode === "cloudflare") {
+    const cfIp = sanitizeIp(request.headers.get("cf-connecting-ip"))
+    if (cfIp) return cfIp
+  }
+
+  const hops = parseTrustProxyHops(options.trustProxyHops ?? process.env.TRUST_PROXY_HOPS)
   const forwarded = request.headers.get("x-forwarded-for")
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim()
-    if (first) return first
+    const parts = forwarded
+      .split(",")
+      .map((part) => sanitizeIp(part))
+      .filter((part): part is string => part !== null)
+    if (parts.length > 0) {
+      const idx = Math.max(0, parts.length - hops)
+      return parts[idx]!
+    }
   }
-  const realIp = request.headers.get("x-real-ip")?.trim()
+
+  const realIp = sanitizeIp(request.headers.get("x-real-ip"))
   if (realIp) return realIp
-  return "local"
+
+  return sanitizeIp(options.socketAddress) ?? "local"
+}
+
+export function extractClientKey(
+  request: Request,
+  options?: ExtractClientIpOptions
+): string {
+  return extractClientIp(request, options)
 }

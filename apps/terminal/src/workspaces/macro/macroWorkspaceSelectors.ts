@@ -1,0 +1,343 @@
+import type { WatchDataDisclosures, WatchSeriesBundleEntry } from "@/lib/api"
+
+export interface CurveSeriesItem {
+  readonly series_id?: string
+  readonly latest?: { readonly ts?: string; readonly value?: number } | null
+  readonly points?: readonly (readonly [string, number])[]
+}
+
+export interface IdentityCheckRow {
+  readonly id: string
+  readonly glossary_key?: string
+  readonly label: string
+  readonly status: string
+  readonly value: number
+  readonly as_of?: string | null
+  readonly detail: string
+}
+
+export interface MacroRegimePayload {
+  readonly disclosures?: WatchDataDisclosures | null
+  readonly regime?: {
+    readonly value?: number
+    readonly state?: string
+    readonly ts?: string
+    readonly delta_20d?: number | null
+    readonly delta_5d?: number | null
+    readonly prior_value?: number | null
+  }
+  readonly pillars?: Record<
+    string,
+    {
+      readonly value?: number | null
+      readonly state?: string | null
+      readonly ts?: string | null
+      readonly lineage?: { readonly z_formula?: string } | null
+    }
+  >
+  readonly quadrant?: {
+    readonly current?: string
+    readonly growth_z?: number | null
+    readonly inflation_heat?: number | null
+    readonly trail_12m?: readonly {
+      readonly ym: string
+      readonly growth_z: number
+      readonly inflation_heat: number
+      readonly quadrant: string
+    }[]
+  }
+  readonly dollar_smile?: {
+    readonly latest?: number | null
+    readonly history?: readonly { readonly ts: string; readonly value: number }[]
+  }
+  readonly identity_checks?: readonly IdentityCheckRow[]
+}
+
+export interface NominalCurveRow {
+  readonly seriesId: string
+  readonly tenor: string
+  readonly today: number
+  readonly ago1m: number | null
+  readonly ago1y: number | null
+  readonly ts: string | null
+  readonly sourceLabel: string
+  readonly pillarTag: string | null
+  readonly derived: boolean
+}
+
+export interface RealSpreadRow {
+  readonly seriesId: string
+  readonly label: string
+  readonly kind: string
+  readonly value: number
+  readonly ts: string | null
+  readonly sourceTag: string
+  readonly derived: boolean
+}
+
+export interface FedWatchMeetingRow {
+  readonly meeting: string
+  readonly ease: number
+  readonly hold: number
+  readonly hike: number
+  readonly impliedRate?: number | null
+}
+
+export interface FedWatchHistoryPoint {
+  readonly date: string
+  readonly ease: number
+  readonly hold: number
+  readonly hike: number
+  readonly impliedRate: number | null
+}
+
+export interface LiquidityPayload {
+  readonly series?: readonly {
+    readonly series_id?: string
+    readonly latest?: { readonly ts?: string; readonly value?: number } | null
+  }[]
+  readonly history?: readonly {
+    readonly ts: string
+    readonly walcl_b: number
+    readonly tga_b: number
+    readonly rrp_b: number
+    readonly net_liquidity_b: number
+  }[]
+}
+
+export interface VolCurveRow {
+  readonly seriesId: string
+  readonly tenor: string
+  readonly value: number
+  readonly ts: string | null
+}
+
+function pointNearDaysAgo(
+  pts: readonly (readonly [string, number])[] | undefined,
+  latestTs: string | null | undefined,
+  calendarDaysBack: number,
+  toleranceDays: number
+): number | null {
+  if (!pts || pts.length < 2 || !latestTs) return null
+  const latestMs = Date.parse(latestTs.slice(0, 10))
+  if (Number.isNaN(latestMs)) return null
+  const targetMs = latestMs - calendarDaysBack * 86_400_000
+  let bestVal: number | null = null
+  let bestDiff = Number.POSITIVE_INFINITY
+  for (let i = pts.length - 1; i >= 0; i -= 1) {
+    const ms = Date.parse(pts[i][0].slice(0, 10))
+    if (Number.isNaN(ms)) continue
+    if (ms > targetMs + 2 * 86_400_000) continue
+    const diffDays = Math.abs(targetMs - ms) / 86_400_000
+    if (diffDays <= toleranceDays && diffDays < bestDiff) {
+      bestDiff = diffDays
+      bestVal = pts[i][1]
+    }
+    if (ms < targetMs - toleranceDays * 86_400_000) break
+  }
+  return bestVal !== null && Number.isFinite(bestVal) ? Number(bestVal.toFixed(2)) : null
+}
+
+function buildMatchedDiffPoints(
+  ptsA: readonly (readonly [string, number])[] | undefined,
+  ptsB: readonly (readonly [string, number])[] | undefined
+): readonly (readonly [string, number])[] {
+  if (!ptsA || !ptsB || ptsA.length === 0 || ptsB.length === 0) return []
+  const mapB = new Map<string, number>()
+  for (const [ts, v] of ptsB) mapB.set(ts.slice(0, 10), v)
+  const out: [string, number][] = []
+  for (const [ts, vA] of ptsA) {
+    const d = ts.slice(0, 10)
+    const vB = mapB.get(d)
+    if (vB !== undefined && Number.isFinite(vA) && Number.isFinite(vB)) {
+      out.push([d, Number((vA - vB).toFixed(2))])
+    }
+  }
+  return out
+}
+
+export function deriveCurveTables(
+  rawCurve: Record<string, unknown> | null | undefined,
+  bundles: Readonly<Record<string, WatchSeriesBundleEntry>> | undefined
+): {
+  readonly nominalCurve: readonly NominalCurveRow[]
+  readonly realAndSpreads: readonly RealSpreadRow[]
+} {
+  const curve = (rawCurve ?? null) as { readonly series?: readonly CurveSeriesItem[] } | null
+  const list = curve?.series ?? []
+  const byId = new Map<string, CurveSeriesItem>()
+  for (const s of list) {
+    if (s.series_id) byId.set(s.series_id, s)
+  }
+  const getSeries = (sid: string): CurveSeriesItem | null => {
+    const fromCurve = byId.get(sid)
+    if (fromCurve && typeof fromCurve.latest?.value === "number") return fromCurve
+    const fromBundle = bundles?.[sid]
+    if (fromBundle?.latest && typeof fromBundle.latest.value === "number") {
+      return { series_id: sid, latest: fromBundle.latest, points: fromBundle.points }
+    }
+    return null
+  }
+  const dgs10 = getSeries("FRED:DGS10")
+  const dgs2 = getSeries("FRED:DGS2")
+  const dgs30 = getSeries("FRED:DGS30")
+  const t10y3m = getSeries("FRED:T10Y3M")
+  const nom: NominalCurveRow[] = []
+  const pushNom = (sid: string, tenor: string, sourceLabel: string, pillarTag: string | null) => {
+    const s = getSeries(sid)
+    if (!s || typeof s.latest?.value !== "number") return
+    const lts = s.latest.ts ?? null
+    nom.push({
+      seriesId: sid,
+      tenor,
+      today: Number(s.latest.value.toFixed(2)),
+      ago1m: pointNearDaysAgo(s.points, lts, 30, 12),
+      ago1y: pointNearDaysAgo(s.points, lts, 365, 21),
+      ts: lts,
+      sourceLabel,
+      pillarTag,
+      derived: false
+    })
+  }
+  pushNom("FRED:DFF", "O/N", "FRED EFFR", "Pilar A")
+  pushNom("TREASURY:PAR_1M", "1M", "Treasury Par", null)
+  pushNom("TREASURY:PAR_3M", "3M", "Treasury Par", "Front-End")
+  pushNom("TREASURY:PAR_6M", "6M", "Treasury Par", null)
+  pushNom("TREASURY:PAR_1Y", "1Y", "Treasury Par", null)
+  pushNom("FRED:DGS2", "2Y", "FRED CMT", "Pilar A")
+  pushNom("TREASURY:PAR_5Y", "5Y", "Treasury Par", "Belly")
+  pushNom("FRED:DGS10", "10Y", "FRED CMT", "Benchmark")
+  pushNom("TREASURY:PAR_20Y", "20Y", "Treasury Par", null)
+  pushNom("FRED:DGS30", "30Y", "FRED CMT", "Long End")
+
+  const realSpec: readonly (readonly [string, string, string])[] = [
+    ["FRED:DFII5", "5Y TIPS Real", "TIPS"],
+    ["FRED:DFII10", "10Y TIPS Real", "TIPS"],
+    ["FRED:DFII20", "20Y TIPS Real", "TIPS"],
+    ["FRED:DFII30", "30Y TIPS Real", "TIPS"],
+    ["FRED:T5YIE", "5Y Breakeven", "Inflation"],
+    ["FRED:T10YIE", "10Y Breakeven", "Inflation"],
+    ["FRED:T5YIFR", "5Y5Y Fwd Infl", "Inflation"],
+    ["FRED:T10Y3M", "10Y−3M Spread", "Spread"]
+  ]
+  const real: RealSpreadRow[] = []
+  for (const [sid, label, kind] of realSpec) {
+    const s = getSeries(sid)
+    if (!s || typeof s.latest?.value !== "number") continue
+    real.push({
+      seriesId: sid,
+      label,
+      kind,
+      value: Number(s.latest.value.toFixed(2)),
+      ts: s.latest.ts ?? null,
+      sourceTag: sid,
+      derived: false
+    })
+  }
+  if (dgs10 && dgs2) {
+    const m = buildMatchedDiffPoints(dgs10.points, dgs2.points)
+    const last = m[m.length - 1]
+    if (last) {
+      real.push({
+        seriesId: "FRED:DGS10",
+        label: "2s10s (10Y−2Y)",
+        kind: "Spread",
+        value: last[1],
+        ts: last[0],
+        sourceTag: "DGS10−DGS2",
+        derived: true
+      })
+    }
+  }
+  if (dgs30 && dgs10 && t10y3m) {
+    const m = buildMatchedDiffPoints(dgs30.points, dgs10.points)
+    const last = m[m.length - 1]
+    if (last) {
+      real.push({
+        seriesId: "FRED:DGS30",
+        label: "10s30s (30Y−10Y)",
+        kind: "Spread",
+        value: last[1],
+        ts: last[0],
+        sourceTag: "DGS30−DGS10",
+        derived: true
+      })
+    }
+  }
+  return { nominalCurve: nom, realAndSpreads: real }
+}
+
+export function deriveFedWatchData(rawFedwatch: Record<string, unknown> | null | undefined): {
+  readonly fedwatchMeetings: readonly FedWatchMeetingRow[]
+  readonly fedwatchHistory: Readonly<Record<string, readonly FedWatchHistoryPoint[]>>
+} {
+  const fw = (rawFedwatch ?? null) as {
+    readonly meetings?: readonly {
+      readonly meeting_date: string
+      readonly prob_ease: number
+      readonly prob_hold: number
+      readonly prob_hike: number
+      readonly implied_rate?: number | null
+    }[]
+    readonly history_by_meeting?: Record<
+      string,
+      readonly {
+        readonly date: string
+        readonly prob_ease: number
+        readonly prob_hold: number
+        readonly prob_hike: number
+        readonly implied_rate?: number | null
+      }[]
+    >
+  } | null
+  const meetings = (fw?.meetings ?? []).slice(0, 8).map((m) => ({
+    meeting: m.meeting_date.slice(0, 10),
+    ease: Number((m.prob_ease > 1 ? m.prob_ease : m.prob_ease * 100).toFixed(1)),
+    hold: Number((m.prob_hold > 1 ? m.prob_hold : m.prob_hold * 100).toFixed(1)),
+    hike: Number((m.prob_hike > 1 ? m.prob_hike : m.prob_hike * 100).toFixed(1)),
+    impliedRate: m.implied_rate
+  }))
+  const history: Record<string, readonly FedWatchHistoryPoint[]> = {}
+  for (const [md, rows] of Object.entries(fw?.history_by_meeting ?? {})) {
+    history[md.slice(0, 10)] = rows.map((r) => ({
+      date: r.date.slice(0, 10),
+      ease: Number((r.prob_ease > 1 ? r.prob_ease : r.prob_ease * 100).toFixed(1)),
+      hold: Number((r.prob_hold > 1 ? r.prob_hold : r.prob_hold * 100).toFixed(1)),
+      hike: Number((r.prob_hike > 1 ? r.prob_hike : r.prob_hike * 100).toFixed(1)),
+      impliedRate: r.implied_rate ?? null
+    }))
+  }
+  return { fedwatchMeetings: meetings, fedwatchHistory: history }
+}
+
+export function deriveVolTermData(
+  rawVolterm: Record<string, unknown> | null | undefined,
+  bundles: Readonly<Record<string, WatchSeriesBundleEntry>> | undefined
+): {
+  readonly volCurve: readonly VolCurveRow[]
+  readonly volRatio: { readonly ratio: number | null; readonly state: string | null }
+} {
+  const vt = (rawVolterm ?? null) as {
+    readonly series?: readonly CurveSeriesItem[]
+    readonly ratio_9d_vix?: number | null
+    readonly state?: string | null
+  } | null
+  const specs: readonly (readonly [string, string])[] = [
+    ["CBOE:VIX9D", "9D"],
+    ["FRED:VIXCLS", "30D (VIX)"],
+    ["CBOE:VIX3M", "3M"]
+  ]
+  const byId = new Map((vt?.series ?? []).filter((s) => s.series_id).map((s) => [s.series_id!, s]))
+  const out = specs
+    .map(([sid, tenor]) => {
+      const s = byId.get(sid) ?? bundles?.[sid]
+      const latest = s?.latest
+      if (!latest || typeof latest.value !== "number") return null
+      return { seriesId: sid, tenor, value: Number(latest.value.toFixed(2)), ts: latest.ts ?? null }
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+  return {
+    volCurve: out,
+    volRatio: { ratio: vt?.ratio_9d_vix ?? null, state: vt?.state ?? null }
+  }
+}

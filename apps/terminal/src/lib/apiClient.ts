@@ -1,0 +1,302 @@
+import type {
+  CalcParams,
+  PortfolioPositionInput,
+  PortfolioStressResult,
+  WatchDomainName,
+  WatchTimezone,
+  WatchUiMode,
+  WatchUserPreferencesDto
+} from "@phark/shared"
+import type {
+  CreateCrmPlanPayload,
+  CreateCrmTradePayload,
+  CreateWatchAlertRulePayload,
+  CrmJournalListResponse,
+  CrmPlansMineResponse,
+  CrmTradeJournalItem,
+  CrmTradingPlanItem,
+  WatchAlertDeliveryStatusResponse,
+  WatchAlertHistoryResponse,
+  WatchAlertRuleItem,
+  WatchAlertRulesResponse,
+  WatchAlertTestResponse,
+  WatchAuditResponse,
+  WatchBootstrapResponse,
+  WatchCatalogResponse,
+  WatchComputeResponse,
+  WatchFlowDomainResponse,
+  WatchImpactResponse,
+  WatchMacroResponse,
+  WatchNewsResponse,
+  WatchPillarLineageResponse,
+  WatchSeriesBatchResponse,
+  WatchSeriesHistoryResponse,
+  WatchSeriesRange
+} from "./apiTypes"
+import type {
+  QuantV1PitResponse,
+  QuantV1SeriesResponse,
+  WatchQuantAnaloguesRequest,
+  WatchQuantAnaloguesResponse,
+  WatchQuantCorrelationResponse,
+  WatchQuantCreateTokenResponse,
+  WatchQuantFormulaResponse,
+  WatchQuantLeadLagResponse,
+  WatchQuantRevisionsResponse,
+  WatchQuantTokensResponse,
+  WatchQuantWorkbenchResponse
+} from "./apiQuantTypes"
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+
+  constructor(status: number, code: string, message: string) {
+    super(message)
+    this.status = status
+    this.code = code
+  }
+}
+
+export type SignalArg = AbortSignal | { readonly signal?: AbortSignal }
+
+function extractSignal(arg?: SignalArg): AbortSignal | undefined {
+  if (!arg) return undefined
+  if (arg instanceof AbortSignal) return arg
+  return arg.signal
+}
+
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {})
+    },
+    ...init
+  })
+  if (!res.ok) {
+    let code = "HttpError"
+    let message = `HTTP ${res.status}`
+    try {
+      const body = (await res.json()) as { error?: string; code?: string }
+      if (body.code) code = body.code
+      if (body.error) message = body.error
+    } catch {
+      message = res.statusText || message
+    }
+    throw new ApiError(res.status, code, message)
+  }
+  return (await res.json()) as T
+}
+
+function getJson<T>(url: string, signal?: SignalArg): Promise<T> {
+  const resolved = extractSignal(signal)
+  return fetchJson<T>(url, resolved ? { signal: resolved } : undefined)
+}
+
+function postJson<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return fetchJson<T>(url, {
+    method: "POST",
+    body: JSON.stringify(body),
+    ...(signal ? { signal } : {})
+  })
+}
+
+export const watchApi = {
+  bootstrap: (signal?: SignalArg) => getJson<WatchBootstrapResponse>("/api/watch/bootstrap", signal),
+  impact: (signal?: SignalArg) => getJson<WatchImpactResponse>("/api/watch/impact", signal),
+  macro: (signal?: SignalArg) => getJson<WatchMacroResponse>("/api/watch/macro", signal),
+  pillarLineage: (block: string, signal?: AbortSignal) =>
+    getJson<WatchPillarLineageResponse>(
+      `/api/watch/lineage/pillar/${encodeURIComponent(block)}`,
+      signal
+    ),
+  seriesHistory: (seriesId: string, limit = 400, vintage = "realtime", signal?: AbortSignal) =>
+    getJson<WatchSeriesHistoryResponse>(
+      `/api/watch/series/${encodeURIComponent(seriesId)}?limit=${limit}&vintage=${encodeURIComponent(vintage)}`,
+      signal
+    ),
+  seriesBatch: (
+    ids: readonly string[],
+    range: WatchSeriesRange = "1Y",
+    opts?: {
+      readonly from?: string
+      readonly to?: string
+      readonly vintage?: string
+      readonly signal?: AbortSignal
+    }
+  ) => {
+    const sp = new URLSearchParams()
+    sp.set("ids", ids.join(","))
+    sp.set("range", range)
+    if (opts?.from) sp.set("from", opts.from)
+    if (opts?.to) sp.set("to", opts.to)
+    if (opts?.vintage) sp.set("vintage", opts.vintage)
+    return getJson<WatchSeriesBatchResponse>(`/api/watch/series/batch?${sp.toString()}`, opts?.signal)
+  },
+  catalog: (signal?: SignalArg) => getJson<WatchCatalogResponse>("/api/watch/catalog", signal),
+  flowDomain: (
+    domain: WatchDomainName,
+    entity?: string,
+    limit = 400,
+    opts?: { readonly from?: string; readonly to?: string; readonly signal?: AbortSignal }
+  ) => {
+    const sp = new URLSearchParams()
+    sp.set("limit", String(limit))
+    if (entity) sp.set("entity", entity)
+    if (opts?.from) sp.set("from", opts.from)
+    if (opts?.to) sp.set("to", opts.to)
+    return getJson<WatchFlowDomainResponse>(
+      `/api/watch/flow/${encodeURIComponent(domain)}?${sp.toString()}`,
+      opts?.signal
+    )
+  },
+  news: (asset?: string, limit = 80, signal?: AbortSignal) =>
+    getJson<WatchNewsResponse>(
+      `/api/watch/news?limit=${limit}${asset ? `&asset=${encodeURIComponent(asset)}` : ""}`,
+      signal
+    ),
+  audit: (signal?: SignalArg) => getJson<WatchAuditResponse>("/api/watch/audit", signal),
+  compute: (
+    payload: { readonly params?: Partial<CalcParams>; readonly symbol?: string | null },
+    signal?: AbortSignal
+  ) => postJson<WatchComputeResponse>("/api/watch/compute", payload, signal),
+  updatePreferences: (patch: {
+    readonly watchlist?: readonly string[]
+    readonly uiMode?: WatchUiMode
+    readonly timezone?: WatchTimezone
+    readonly layout?: Record<string, unknown>
+  }) =>
+    fetchJson<WatchUserPreferencesDto>("/api/watch/preferences", {
+      method: "PUT",
+      body: JSON.stringify(patch)
+    }),
+  alertsHistory: (
+    opts?: { readonly limit?: number; readonly type?: string },
+    signal?: AbortSignal
+  ) => {
+    const sp = new URLSearchParams()
+    sp.set("limit", String(opts?.limit ?? 50))
+    if (opts?.type && opts.type !== "ALL") sp.set("type", opts.type)
+    return getJson<WatchAlertHistoryResponse>(`/api/watch/alerts/history?${sp.toString()}`, signal)
+  },
+  markAlertsRead: (payload: { readonly ids?: readonly string[]; readonly all?: boolean }) =>
+    postJson<{ readonly ok: boolean }>("/api/watch/alerts/read", payload),
+  alertRules: (signal?: SignalArg) => getJson<WatchAlertRulesResponse>("/api/watch/alerts/rules", signal),
+  createAlertRule: (payload: CreateWatchAlertRulePayload) =>
+    postJson<{ readonly rule: WatchAlertRuleItem }>("/api/watch/alerts/rules", payload),
+  deleteAlertRule: (id: string) =>
+    fetchJson<{ readonly ok: boolean }>(`/api/watch/alerts/rules/${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    }),
+  alertDeliveryStatus: (signal?: SignalArg) =>
+    getJson<WatchAlertDeliveryStatusResponse>("/api/watch/alerts/status", signal),
+  testAlertDelivery: (channel: "telegram" | "discord" | "all") =>
+    postJson<WatchAlertTestResponse>("/api/watch/alerts/test", { channel }),
+  quantWorkbench: (signal?: SignalArg) =>
+    getJson<WatchQuantWorkbenchResponse>("/api/watch/quant/workbench", signal),
+  quantAnalogues: (payload: WatchQuantAnaloguesRequest, signal?: AbortSignal) =>
+    postJson<WatchQuantAnaloguesResponse>("/api/watch/quant/analogues", payload, signal),
+  quantCorrelation: (signal?: SignalArg) =>
+    getJson<WatchQuantCorrelationResponse>("/api/watch/quant/correlation", signal),
+  quantLeadLag: (seriesA: string, seriesB: string, maxLag = 20, signal?: AbortSignal) => {
+    const sp = new URLSearchParams()
+    sp.set("seriesA", seriesA)
+    sp.set("seriesB", seriesB)
+    sp.set("maxLag", String(maxLag))
+    return getJson<WatchQuantLeadLagResponse>(`/api/watch/quant/lead-lag?${sp.toString()}`, signal)
+  },
+  quantPortfolioStress: (positions: readonly PortfolioPositionInput[], signal?: AbortSignal) =>
+    postJson<PortfolioStressResult>("/api/watch/quant/portfolio-stress", { positions }, signal),
+  quantFormula: (
+    payload: {
+      readonly expression: string
+      readonly targetSymbol?: string | null
+      readonly corrWindow?: number
+    },
+    signal?: AbortSignal
+  ) => postJson<WatchQuantFormulaResponse>("/api/watch/quant/formula", payload, signal),
+  quantRevisions: (seriesId: string, signal?: AbortSignal) =>
+    getJson<WatchQuantRevisionsResponse>(
+      `/api/watch/quant/revisions/${encodeURIComponent(seriesId)}`,
+      signal
+    ),
+  quantTokens: (signal?: SignalArg) => getJson<WatchQuantTokensResponse>("/api/watch/quant/tokens", signal),
+  createQuantToken: (payload: { readonly name: string; readonly scopes?: readonly string[] }) =>
+    postJson<WatchQuantCreateTokenResponse>("/api/watch/quant/tokens", payload),
+  revokeQuantToken: (id: string) =>
+    fetchJson<{ readonly ok: true }>(`/api/watch/quant/tokens/${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    }),
+  quantV1Series: (
+    opts: {
+      readonly ids: readonly string[]
+      readonly from?: string
+      readonly to?: string
+      readonly vintage?: "realtime" | "first"
+    },
+    signal?: AbortSignal
+  ) => {
+    const sp = new URLSearchParams()
+    sp.set("ids", opts.ids.join(","))
+    if (opts.from) sp.set("from", opts.from)
+    if (opts.to) sp.set("to", opts.to)
+    if (opts.vintage) sp.set("vintage", opts.vintage)
+    return getJson<QuantV1SeriesResponse>(`/api/quant/v1/series?${sp.toString()}`, signal)
+  },
+  quantV1Pit: (
+    opts: { readonly asOf: string; readonly ids: readonly string[] },
+    signal?: AbortSignal
+  ) => {
+    const sp = new URLSearchParams()
+    sp.set("as_of", opts.asOf)
+    sp.set("ids", opts.ids.join(","))
+    return getJson<QuantV1PitResponse>(`/api/quant/v1/pit?${sp.toString()}`, signal)
+  },
+  buildQuantExportUrl: (opts: {
+    readonly ids: readonly string[]
+    readonly format: "csv" | "jsonl" | "parquet"
+    readonly from?: string
+    readonly to?: string
+    readonly vintage?: "realtime" | "first"
+  }) => {
+    const sp = new URLSearchParams()
+    sp.set("ids", opts.ids.join(","))
+    sp.set("format", opts.format)
+    if (opts.from) sp.set("from", opts.from)
+    if (opts.to) sp.set("to", opts.to)
+    if (opts.vintage) sp.set("vintage", opts.vintage)
+    return `/api/quant/v1/export?${sp.toString()}`
+  }
+}
+
+export const getWatchAlertDeliveryStatus = watchApi.alertDeliveryStatus
+export const testWatchAlertDelivery = watchApi.testAlertDelivery
+export const getWatchQuantLeadLag = watchApi.quantLeadLag
+
+export const crmApi = {
+  listMyPlans: (opts?: { readonly periodType?: string; readonly symbol?: string }) => {
+    const sp = new URLSearchParams()
+    if (opts?.periodType) sp.set("periodType", opts.periodType)
+    if (opts?.symbol) sp.set("symbol", opts.symbol)
+    const qs = sp.toString()
+    return fetchJson<CrmPlansMineResponse>(`/api/plans/mine${qs ? `?${qs}` : ""}`)
+  },
+  createPlan: (payload: CreateCrmPlanPayload) =>
+    fetchJson<{ readonly plan: CrmTradingPlanItem }>("/api/plans", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  listJournal: (opts?: { readonly q?: string }) => {
+    const sp = new URLSearchParams()
+    if (opts?.q) sp.set("q", opts.q)
+    const qs = sp.toString()
+    return fetchJson<CrmJournalListResponse>(`/api/journal${qs ? `?${qs}` : ""}`)
+  },
+  createTrade: (payload: CreateCrmTradePayload) =>
+    fetchJson<{ readonly trade: CrmTradeJournalItem }>("/api/journal", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    })
+}

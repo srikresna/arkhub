@@ -1,0 +1,161 @@
+import type { RecomputedAssetImpact } from "@phark/shared"
+import type { AssetImpactItem } from "@/lib/api"
+import type { PageId } from "@/lib/navigation"
+
+export const ASSET_MACRO_OVERLAY_IDS = [
+  "FRED:DFII10",
+  "FRED:DTWEXBGS",
+  "FRED:DGS2",
+  "FRED:BAMLH0A0HYM2",
+  "FRED:VIXCLS",
+  "FRED:T10Y3M",
+  "PRICE:CL1",
+  "PRICE:HG1"
+] as const
+
+export const SYMBOL_TO_CME_OPT_CODE: Readonly<Record<string, string>> = {
+  XAUUSD: "437",
+  XAGUSD: "458",
+  HG1: "438",
+  ES1: "133",
+  NQ1: "146",
+  YM1: "318",
+  EURUSD: "58",
+  GBPUSD: "42",
+  BTCUSD: "8478"
+}
+
+export interface ShapleyViewData {
+  readonly source: "PIT" | "SIMULATED"
+  readonly totalR2Pct: number
+  readonly windowDays: number
+  readonly halfLifeDays: number
+  readonly excludedOwnVol: readonly string[]
+  readonly factors: readonly {
+    readonly id: string
+    readonly label: string
+    readonly shapleyR2Pct: number
+    readonly ewmaBeta: number
+    readonly rank: "ACTIVE_DOMINANT" | "SECONDARY" | "DORMANT"
+  }[]
+}
+
+export function canonicalAssetToRecomputed(asset: AssetImpactItem): RecomputedAssetImpact {
+  return {
+    symbol: asset.symbol,
+    name: asset.name,
+    group: asset.group,
+    presetId: "swing_20d_default",
+    isModified: false,
+    modifiedCount: 0,
+    score: asset.score,
+    verdict: asset.verdict,
+    baselineScore: asset.score,
+    baselineVerdict: asset.verdict,
+    deltaFromBaseline: 0,
+    tailwindCount: asset.tailwind_count,
+    headwindCount: asset.headwind_count,
+    verdictId: asset.verdict_id,
+    verdictEn: asset.verdict_en,
+    riskGateOverridden: false,
+    baselineRiskGateActive: Boolean(
+      asset.crypto_risk_context?.veto_active ||
+        asset.metals_regime_context?.defensive_long_overlay_active
+    ),
+    overriddenGates: [],
+    drivers: asset.drivers.map((d) => ({
+      id: d.id,
+      domain: d.domain,
+      label: d.label,
+      reading: d.reading,
+      impact: d.impact > 0 ? 1 : d.impact < 0 ? -1 : 0,
+      baseWeight: d.weight,
+      effectiveWeight: d.weight,
+      disabled: false,
+      recomputedFromRaw: false,
+      riskGateOverridden: false,
+      reasonId: d.reason_id,
+      reasonEn: d.reason_en,
+      linkSeries: d.link_series ?? null,
+      linkWorkspace: d.link_workspace ?? null
+    }))
+  }
+}
+
+export function verdictVariant(verdict: AssetImpactItem["verdict"]): "profit" | "loss" | "warn" {
+  if (verdict === "TAILWIND") return "profit"
+  if (verdict === "HEADWIND") return "loss"
+  return "warn"
+}
+
+export function resolveDriverPage(
+  linkWorkspace: string | null | undefined,
+  linkSeries: string | null | undefined,
+  domain: string
+): PageId | null {
+  const sid = (linkSeries ?? "").toUpperCase()
+  if (sid.includes("DFII") || sid.includes("T10Y") || sid.includes("ACMTP")) return "macro_curve"
+  if (sid.includes("DGS2") || sid.includes("DFF") || sid.includes("FEDWATCH")) return "macro_rates"
+  if (sid.includes("CPI") || sid.includes("PCE") || sid.includes("GSCPI") || sid.includes("COPPER"))
+    return "macro_inflation"
+  if (sid.includes("ICSA") || sid.includes("CFNAI") || sid.includes("SAHM") || sid.includes("UNRATE"))
+    return "macro_growth"
+  if (sid.includes("WALCL") || sid.includes("WRESBAL") || sid.includes("RRP") || sid.includes("NET_LIQ"))
+    return "liq_global"
+  if (sid.includes("SOFR") || sid.includes("IORB") || sid.includes("ANFCI") || sid.includes("SRF"))
+    return "liq_plumbing"
+  if (sid.includes("TGA") || sid.includes("DEBT") || sid.includes("AUCTION")) return "liq_fiscal"
+  if (sid.includes("BAML") || sid.includes("OAS") || sid.includes("CMDI") || sid.includes("EBP"))
+    return "risk_credit"
+  if (
+    sid.includes("VIX") ||
+    sid.includes("MOVE") ||
+    sid.includes("SKEW") ||
+    sid.includes("GPRD") ||
+    sid.includes("DTWEX")
+  )
+    return "risk_vol"
+  if (sid.includes("COT")) return "flow_cot"
+  if (sid.includes("CME") || sid.includes("CVOL")) return "flow_cme"
+  if (sid.includes("ETF") || sid.includes("PBOC") || sid.includes("LBMA") || sid.includes("LME"))
+    return "flow_etf"
+  if (sid.includes("FINRA") || sid.includes("BREADTH") || sid.includes("INSIDER")) return "flow_equity"
+  if (sid.includes("OKX") || sid.includes("FUNDING") || sid.includes("CRYPTO")) return "flow_crypto"
+
+  const dom = domain.toLowerCase()
+  if (dom === "cot") return "flow_cot"
+  if (dom === "futures_flow" || dom === "cme") return "flow_cme"
+  if (dom === "etf_flows" || dom === "sovereign") return "flow_etf"
+  if (dom === "finra" || dom === "insider" || dom === "breadth") return "flow_equity"
+  if (dom === "crypto_deriv") return "flow_crypto"
+  if (dom === "calendar") return "events_calendar"
+  if (dom === "news") return "events_news"
+
+  const ws = (linkWorkspace ?? "").toUpperCase()
+  if (ws === "MACRO") return "macro_compass"
+  if (ws === "FLOW") return "flow_cot"
+  if (ws === "INTEL") return "events_news"
+  return null
+}
+
+export function isCreditOasDriver(driver: {
+  readonly id: string
+  readonly linkSeries?: string | null
+  readonly link_series?: string | null
+}): boolean {
+  const series = driver.linkSeries ?? driver.link_series ?? ""
+  return (
+    driver.id === "credit_oas" ||
+    driver.id.includes("credit_oas") ||
+    series === "BAMLH0A0HYM2" ||
+    series.includes("BAMLH0A0HYM2")
+  )
+}
+
+export function buildHyOas3yTooltip(isId: boolean, disclosureText?: string | null): string {
+  const base = isId
+    ? "HY OAS (D-032) menggunakan jendela 3 tahun terbatas lisensi (2023–2026), dilengkapi CMDI untuk histori lebih panjang."
+    : "HY OAS (D-032) uses a license-bounded 3-year window (2023–2026), supplemented by CMDI for longer history."
+  const extra = disclosureText?.trim()
+  return extra ? `${base} (${extra})` : base
+}

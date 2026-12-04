@@ -22,6 +22,27 @@ import { evaluateAndLogIngestAlerts } from "./watchAlerts"
 
 const CHUNK_SIZE = 400
 export const MAX_INGEST_DECOMPRESSED_BYTES = 32 * 1024 * 1024
+const pendingIngestAlerts = new Set<Promise<void>>()
+
+export function getPendingIngestAlertCount(): number {
+  return pendingIngestAlerts.size
+}
+
+export async function awaitPendingIngestAlerts(timeoutMs = 5_000): Promise<void> {
+  if (pendingIngestAlerts.size === 0) return
+  const pending = Array.from(pendingIngestAlerts)
+  let timer: ReturnType<typeof setTimeout> | null = null
+  try {
+    await Promise.race([
+      Promise.allSettled(pending).then(() => undefined),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, Math.max(50, timeoutMs))
+      })
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
 
 function dedupByKey<T>(items: readonly T[], keyOf: (item: T) => string): T[] {
   const map = new Map<string, T>()
@@ -403,14 +424,28 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
           nextSnapshots[s.key] = s.payloadJson
         }
       }
-      void Effect.runPromise(
+      const alertTask: Promise<void> = Effect.runPromise(
         evaluateAndLogIngestAlerts({ previousSnapshots, nextSnapshots }).pipe(
           Effect.provideService(DbService, dbService),
           Effect.catchAll((err) =>
             Effect.logWarning("Failed to evaluate watch ingest alerts", { error: String(err) })
           )
         )
-      ).catch(() => undefined)
+      )
+        .then(() => undefined)
+        .catch((err) => {
+          console.warn(
+            JSON.stringify({
+              level: "warn",
+              event: "watch_ingest_alert_unhandled",
+              error: err instanceof Error ? err.message : String(err)
+            })
+          )
+        })
+        .finally(() => {
+          pendingIngestAlerts.delete(alertTask)
+        })
+      pendingIngestAlerts.add(alertTask)
     }
 
     return {

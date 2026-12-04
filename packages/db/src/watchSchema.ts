@@ -7,7 +7,8 @@ import {
   doublePrecision,
   jsonb,
   primaryKey,
-  index
+  index,
+  uniqueIndex
 } from "drizzle-orm/pg-core"
 import {
   DEFAULT_WATCHLIST,
@@ -169,12 +170,14 @@ export const watchAlertHistory = pgTable(
     title: text("title").notNull(),
     detail: text("detail").notNull(),
     deliveredChannels: jsonb("delivered_channels").$type<string[]>().notNull().default(["in_app"]),
+    dedupKey: text("dedup_key"),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
   },
   (table) => [
     index("watch_alert_history_user_created_idx").on(table.userId, table.createdAt),
-    index("watch_alert_history_type_created_idx").on(table.eventType, table.createdAt)
+    index("watch_alert_history_type_created_idx").on(table.eventType, table.createdAt),
+    uniqueIndex("watch_alert_history_dedup_key_idx").on(table.dedupKey)
   ]
 )
 

@@ -77,10 +77,6 @@ export const ensureWatchTables = Effect.gen(function* () {
         "bootstrapWatchDomainRaw"
       ),
       dbService.query(
-        (db) => db.execute(sql`DROP TABLE IF EXISTS watch_candles, watch_playbook_signals CASCADE`),
-        "dropRetiredWatchTables"
-      ),
-      dbService.query(
         (db) =>
           db.execute(sql`
             CREATE TABLE IF NOT EXISTS watch_news_intel (
@@ -160,11 +156,28 @@ export const ensureWatchTables = Effect.gen(function* () {
               title text NOT NULL,
               detail text NOT NULL,
               delivered_channels jsonb NOT NULL DEFAULT '["in_app"]'::jsonb,
+              dedup_key text,
               read_at timestamptz,
               created_at timestamptz NOT NULL DEFAULT now()
             )
           `),
         "bootstrapWatchAlertHistory"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE TABLE IF NOT EXISTS admin_audit_logs (
+              id text PRIMARY KEY,
+              actor_user_id text NOT NULL,
+              action text NOT NULL,
+              target_type text NOT NULL,
+              target_id text,
+              metadata_json jsonb,
+              ip_address text,
+              created_at timestamptz NOT NULL DEFAULT now()
+            )
+          `),
+        "bootstrapAdminAuditLogs"
       ),
       dbService.query(
         (db) =>
@@ -207,6 +220,15 @@ export const ensureWatchTables = Effect.gen(function* () {
         ADD COLUMN IF NOT EXISTS release_ts text
       `),
     "bootstrapWatchSeriesHistoryReleaseTs"
+  )
+
+  yield* dbService.query(
+    (db) =>
+      db.execute(sql`
+        ALTER TABLE watch_alert_history
+        ADD COLUMN IF NOT EXISTS dedup_key text
+      `),
+    "bootstrapWatchAlertHistoryDedupKey"
   )
 
   yield* Effect.all(
@@ -306,6 +328,30 @@ export const ensureWatchTables = Effect.gen(function* () {
             ON watch_api_tokens (user_id, created_at)
           `),
         "bootstrapWatchApiTokensIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE UNIQUE INDEX IF NOT EXISTS watch_alert_history_dedup_key_idx
+            ON watch_alert_history (dedup_key)
+          `),
+        "bootstrapWatchAlertHistoryDedupKeyIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS admin_audit_logs_created_idx
+            ON admin_audit_logs (created_at)
+          `),
+        "bootstrapAdminAuditLogsCreatedIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS admin_audit_logs_actor_idx
+            ON admin_audit_logs (actor_user_id)
+          `),
+        "bootstrapAdminAuditLogsActorIdx"
       )
     ],
     { concurrency: "unbounded" }

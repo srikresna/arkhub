@@ -1,0 +1,471 @@
+import { useMemo } from "react"
+import {
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from "recharts"
+import { QUANT_CORE_ASSETS, type RegimeAnalogueMetric } from "@phark/shared"
+import type { WatchQuantAnaloguesResponse } from "@/lib/api"
+import { formatNumber, formatSigned } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
+import { getQuadrantBadgeVariant, PILLAR_META } from "./quantUiHelpers"
+
+export interface QuantAnaloguesResultsProps {
+  readonly data: WatchQuantAnaloguesResponse | undefined
+  readonly isPending: boolean
+  readonly isError: boolean
+  readonly analogueAsset: string
+  readonly metric: RegimeAnalogueMetric
+  readonly minGapDays: number
+  readonly isId: boolean
+  readonly onSelectAsset: (symbol: string) => void
+  readonly onOpenAssetDeepDive: (symbol: string) => void
+}
+
+export function QuantAnaloguesResults({
+  data,
+  isPending,
+  isError,
+  analogueAsset,
+  metric,
+  minGapDays,
+  isId,
+  onSelectAsset,
+  onOpenAssetDeepDive
+}: QuantAnaloguesResultsProps) {
+  const fanChartData = useMemo(() => {
+    const summary = data?.forwardSummary[analogueAsset]
+    const rawFan = summary?.fan ?? data?.primaryFan ?? []
+    return rawFan.map((pt) => ({
+      horizon: pt.horizonDays === 0 ? "T+0" : `T+${pt.horizonDays}D`,
+      outerBand:
+        pt.p10 !== null && pt.p90 !== null ? ([pt.p10, pt.p90] as const) : undefined,
+      iqrBand:
+        pt.p25 !== null && pt.p75 !== null ? ([pt.p25, pt.p75] as const) : undefined,
+      median: pt.median,
+      mean: pt.mean,
+      p10: pt.p10,
+      p90: pt.p90
+    }))
+  }, [data, analogueAsset])
+
+  const forwardRows = useMemo(() => {
+    const summary = data?.forwardSummary ?? {}
+    const orderedSyms = [
+      analogueAsset,
+      ...QUANT_CORE_ASSETS.filter((s) => s !== analogueAsset)
+    ]
+    return orderedSyms
+      .filter((sym) => Boolean(summary[sym]))
+      .map((sym) => ({
+        symbol: sym,
+        stats: summary[sym]!
+      }))
+  }, [data, analogueAsset])
+
+  if (isPending) {
+    return (
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Skeleton className="h-72 w-full" />
+        <Skeleton className="h-72 w-full" />
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="rounded-[6px] border border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)] p-4 text-xs text-[var(--semantic-loss)]">
+        {isId
+          ? "Gagal memuat hasil pencarian analog rezim. Coba ulangi beberapa saat lagi."
+          : "Failed to run regime analogue query. Please retry in a moment."}
+      </div>
+    )
+  }
+
+  if (!data?.archiveAvailable || data.analogues.length === 0) {
+    return (
+      <div className="rounded-[6px] border border-dashed border-border bg-secondary/35 px-4 py-10 text-center text-xs text-[var(--ink-muted)]">
+        {isId
+          ? "Arsip rezim historis 1973–2026 belum tersedia atau tidak ada episode yang cocok dengan filter."
+          : "The 1973–2026 historical regime archive is not populated yet or returned no matching episodes."}
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="space-y-2 rounded-[6px] border border-border bg-card p-3.5 lg:col-span-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-semibold text-foreground">
+                {isId
+                  ? `Kipas Return Forward · ${analogueAsset}`
+                  : `Forward Return Fan (t=0 Rebased) · ${analogueAsset}`}
+              </div>
+              <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                P10–P90 · IQR (P25–P75) · Median · Mean ({data.analogues.length}{" "}
+                {isId ? "episode" : "episodes"})
+              </div>
+            </div>
+            <Badge variant="phi">
+              {isId ? "Arsip" : "Archive"}: {data.archiveCount}
+            </Badge>
+          </div>
+
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={fanChartData} margin={{ top: 10, right: 12, left: 0, bottom: 2 }}>
+                <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                <XAxis dataKey="horizon" tick={{ fill: "var(--ink-muted)", fontSize: 11 }} />
+                <YAxis
+                  tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                  width={46}
+                  tickFormatter={(v) => `${v}%`}
+                />
+                <Tooltip
+                  content={
+                    <ChartTooltip
+                      valueFormatter={(val) =>
+                        typeof val === "number" ? `${formatSigned(val, 2)}%` : String(val)
+                      }
+                    />
+                  }
+                  cursor={RECHARTS_LINE_CURSOR}
+                />
+                <ReferenceLine y={0} stroke="var(--border-strong)" strokeDasharray="4 4" />
+                <Area
+                  type="monotone"
+                  dataKey="outerBand"
+                  name="P10–P90"
+                  stroke="none"
+                  fill="var(--accent-phi)"
+                  fillOpacity={0.14}
+                  tooltipType="none"
+                  isAnimationActive={false}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="iqrBand"
+                  name="P25–P75"
+                  stroke="none"
+                  fill="var(--accent-phi)"
+                  fillOpacity={0.28}
+                  tooltipType="none"
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="p90"
+                  name="P90"
+                  stroke="var(--semantic-profit)"
+                  strokeDasharray="2 3"
+                  strokeWidth={1.2}
+                  dot={{ r: 2 }}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="p10"
+                  name="P10"
+                  stroke="var(--semantic-loss)"
+                  strokeDasharray="2 3"
+                  strokeWidth={1.2}
+                  dot={{ r: 2 }}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="median"
+                  name="Median"
+                  stroke="var(--accent-phi)"
+                  strokeWidth={2.4}
+                  dot={{ r: 3 }}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="mean"
+                  name={isId ? "Rata-rata" : "Mean"}
+                  stroke="var(--ink-primary)"
+                  strokeDasharray="4 3"
+                  strokeWidth={1.4}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="space-y-2 rounded-[6px] border border-border bg-card p-3.5 lg:col-span-7">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-foreground">
+              {isId
+                ? "Distribusi Return Forward Lintas Aset (5D / 20D / 60D)"
+                : "Forward Return Distribution Across Assets (5D / 20D / 60D)"}
+            </div>
+            <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+              Median · IQR · Hit% · CVaR 5%
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] border-collapse text-xs">
+              <thead>
+                <tr className="font-mono-num border-b border-border text-left text-[10px] text-[var(--ink-muted)] uppercase">
+                  <th className="py-1.5 pr-2">{isId ? "Aset" : "Asset"}</th>
+                  <th className="px-2 py-1.5 text-right">5D Med</th>
+                  <th className="px-2 py-1.5 text-right">20D Med</th>
+                  <th className="px-2 py-1.5 text-right">20D IQR</th>
+                  <th className="px-2 py-1.5 text-right">20D Hit%</th>
+                  <th className="px-2 py-1.5 text-right">20D CVaR5</th>
+                  <th className="px-2 py-1.5 text-right">60D Med</th>
+                  <th className="py-1.5 pl-2 text-right">60D Hit%</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono-num divide-y divide-border/60">
+                {forwardRows.map(({ symbol, stats }) => {
+                  const isPrimary = symbol === analogueAsset
+                  const f5 = stats.fwd5
+                  const f20 = stats.fwd20
+                  const f60 = stats.fwd60
+                  return (
+                    <tr
+                      key={symbol}
+                      onClick={() => onSelectAsset(symbol)}
+                      className={cn(
+                        "cursor-pointer transition-colors hover:bg-secondary/50",
+                        isPrimary && "bg-[var(--accent-phi-soft)]/35"
+                      )}
+                    >
+                      <td className="py-1.5 pr-2 font-semibold text-foreground">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>{symbol}</span>
+                          {isPrimary && (
+                            <span className="rounded-[2px] bg-[var(--accent-phi)] px-1 text-[9px] text-primary-foreground">
+                              FOCUS
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                      <td
+                        className="px-2 py-1.5 text-right"
+                        style={{
+                          color:
+                            f5.median !== null
+                              ? f5.median >= 0
+                                ? "var(--semantic-profit)"
+                                : "var(--semantic-loss)"
+                              : "var(--ink-muted)"
+                        }}
+                      >
+                        {f5.median !== null ? `${formatSigned(f5.median, 2)}%` : "—"}
+                      </td>
+                      <td
+                        className="px-2 py-1.5 text-right font-semibold"
+                        style={{
+                          color:
+                            f20.median !== null
+                              ? f20.median >= 0
+                                ? "var(--semantic-profit)"
+                                : "var(--semantic-loss)"
+                              : "var(--ink-muted)"
+                        }}
+                      >
+                        {f20.median !== null ? `${formatSigned(f20.median, 2)}%` : "—"}
+                      </td>
+                      <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                        {f20.iqr !== null ? `${formatNumber(f20.iqr, 2)}%` : "—"}
+                      </td>
+                      <td className="px-2 py-1.5 text-right text-foreground">
+                        {f20.hitRate !== null ? `${formatNumber(f20.hitRate, 0)}%` : "—"}
+                      </td>
+                      <td className="px-2 py-1.5 text-right text-[var(--semantic-loss)]">
+                        {f20.cvar5 !== null ? `${formatSigned(f20.cvar5, 2)}%` : "—"}
+                      </td>
+                      <td
+                        className="px-2 py-1.5 text-right font-semibold"
+                        style={{
+                          color:
+                            f60.median !== null
+                              ? f60.median >= 0
+                                ? "var(--semantic-profit)"
+                                : "var(--semantic-loss)"
+                              : "var(--ink-muted)"
+                        }}
+                      >
+                        {f60.median !== null ? `${formatSigned(f60.median, 2)}%` : "—"}
+                      </td>
+                      <td className="py-1.5 pl-2 text-right text-foreground">
+                        {f60.hitRate !== null ? `${formatNumber(f60.hitRate, 0)}%` : "—"}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-foreground">
+            {isId
+              ? `Top-${data.analogues.length} Episode Historis Non-Overlapping`
+              : `Top-${data.analogues.length} Non-Overlapping Historical Episodes`}
+          </div>
+          <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+            {isId ? "Metrik" : "Metric"}: {metric.toUpperCase()} ·{" "}
+            {isId ? "Jeda Min" : "Min Gap"}: {minGapDays}D ·{" "}
+            {isId ? "Informativeness Target" : "Target Informativeness"}:{" "}
+            {formatNumber(data.targetInformativeness, 2)}
+          </span>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {data.analogues.map((match, rankIdx) => {
+            const r5 = match.fwd5[analogueAsset]
+            const r20 = match.fwd20[analogueAsset]
+            const r60 = match.fwd60[analogueAsset]
+            return (
+              <div
+                key={match.ts}
+                className="space-y-2.5 rounded-[6px] border border-border bg-secondary/25 p-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-mono-num flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                      <span className="text-[var(--accent-phi)]">#{rankIdx + 1}</span>
+                      <span>{match.ts}</span>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {match.quadrant && (
+                        <Badge variant={getQuadrantBadgeVariant(match.quadrant)}>
+                          {match.quadrant}
+                        </Badge>
+                      )}
+                      {match.regimeLabel && (
+                        <Badge variant="outline">{match.regimeLabel}</Badge>
+                      )}
+                    </div>
+                  </div>
+                  <div className="font-mono-num text-right text-[10px] text-[var(--ink-muted)]">
+                    <div>
+                      {metric === "rbp"
+                        ? "Rel"
+                        : metric === "cosine"
+                          ? "Cos"
+                          : "Dist"}{" "}
+                      <strong className="text-foreground">
+                        {metric === "mahalanobis"
+                          ? formatNumber(match.distance, 2)
+                          : formatSigned(match.score, 2)}
+                      </strong>
+                    </div>
+                    <div>Cos {formatSigned(match.cosine, 2)}</div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-6 gap-1">
+                  {PILLAR_META.map((p, idx) => {
+                    const zv = match.z[idx] ?? 0
+                    return (
+                      <div
+                        key={p.id}
+                        className="rounded-[3px] border border-border/60 bg-card px-1 py-1 text-center"
+                      >
+                        <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+                          {p.id}
+                        </div>
+                        <div
+                          className="font-mono-num text-[10px] font-semibold"
+                          style={{
+                            color:
+                              zv > 0.25
+                                ? "var(--semantic-profit)"
+                                : zv < -0.25
+                                  ? "var(--semantic-loss)"
+                                  : "var(--ink-secondary)"
+                          }}
+                        >
+                          {formatSigned(zv, 1)}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <div className="font-mono-num flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => onOpenAssetDeepDive(analogueAsset)}
+                    className="cursor-pointer font-semibold text-[var(--accent-phi)] hover:underline"
+                  >
+                    {analogueAsset}
+                  </button>
+                  <div className="flex items-center gap-2.5">
+                    <span>
+                      5D{" "}
+                      <strong
+                        style={{
+                          color:
+                            typeof r5 === "number"
+                              ? r5 >= 0
+                                ? "var(--semantic-profit)"
+                                : "var(--semantic-loss)"
+                              : "var(--ink-muted)"
+                        }}
+                      >
+                        {typeof r5 === "number" ? `${formatSigned(r5, 1)}%` : "—"}
+                      </strong>
+                    </span>
+                    <span>
+                      20D{" "}
+                      <strong
+                        style={{
+                          color:
+                            typeof r20 === "number"
+                              ? r20 >= 0
+                                ? "var(--semantic-profit)"
+                                : "var(--semantic-loss)"
+                              : "var(--ink-muted)"
+                        }}
+                      >
+                        {typeof r20 === "number" ? `${formatSigned(r20, 1)}%` : "—"}
+                      </strong>
+                    </span>
+                    <span>
+                      60D{" "}
+                      <strong
+                        style={{
+                          color:
+                            typeof r60 === "number"
+                              ? r60 >= 0
+                                ? "var(--semantic-profit)"
+                                : "var(--semantic-loss)"
+                              : "var(--ink-muted)"
+                        }}
+                      >
+                        {typeof r60 === "number" ? `${formatSigned(r60, 1)}%` : "—"}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </>
+  )
+}

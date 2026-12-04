@@ -1,5 +1,6 @@
 import { Effect } from "effect"
 import { DatabaseError, ValidationError } from "@phark/shared"
+import { recordCacheHit, recordCacheMiss } from "./observability"
 import { subscribeWatchEvents } from "./watchBus"
 
 export function extractSqlRows<T>(result: unknown): readonly T[] {
@@ -62,7 +63,11 @@ export function parseSeriesIds(raw: string | undefined): string[] {
 export interface SingleFlightTtlCache<T> {
   readonly getOrLoad: <E, R>(
     loader: () => Effect.Effect<T, E, R>
-  ) => Effect.Effect<{ readonly value: T; readonly cached: boolean; readonly storedAtMs: number }, E | DatabaseError, R>
+  ) => Effect.Effect<
+    { readonly value: T; readonly cached: boolean; readonly storedAtMs: number },
+    E | DatabaseError,
+    R
+  >
   readonly clear: () => void
 }
 
@@ -74,9 +79,15 @@ function wrapCacheError(err: unknown): DatabaseError {
   })
 }
 
-export function createSingleFlightTtlCache<T>(ttlMs = 60_000): SingleFlightTtlCache<T> {
+export function createSingleFlightTtlCache<T>(
+  ttlMs = 60_000,
+  cacheName = "watch_cache"
+): SingleFlightTtlCache<T> {
   let cachedEntry: { readonly storedAtMs: number; readonly value: T } | null = null
-  let inFlight: { readonly gen: number; readonly promise: Promise<{ readonly value: T; readonly storedAtMs: number }> } | null = null
+  let inFlight: {
+    readonly gen: number
+    readonly promise: Promise<{ readonly value: T; readonly storedAtMs: number }>
+  } | null = null
   let generation = 0
 
   const clear = (): void => {
@@ -95,6 +106,7 @@ export function createSingleFlightTtlCache<T>(ttlMs = 60_000): SingleFlightTtlCa
     Effect.gen(function* () {
       const now = Date.now()
       if (cachedEntry && now - cachedEntry.storedAtMs < ttlMs) {
+        recordCacheHit(cacheName)
         return {
           value: cachedEntry.value,
           cached: true,
@@ -104,6 +116,7 @@ export function createSingleFlightTtlCache<T>(ttlMs = 60_000): SingleFlightTtlCa
 
       const gen = generation
       if (inFlight && inFlight.gen === gen) {
+        recordCacheHit(cacheName)
         const loaded = yield* Effect.tryPromise({
           try: () => inFlight!.promise,
           catch: wrapCacheError
@@ -115,6 +128,7 @@ export function createSingleFlightTtlCache<T>(ttlMs = 60_000): SingleFlightTtlCa
         }
       }
 
+      recordCacheMiss(cacheName)
       const runtime = yield* Effect.runtime<R>()
       const runPromise = Effect.runPromise(
         loader().pipe(Effect.provide(runtime)) as Effect.Effect<T, E, never>

@@ -513,27 +513,35 @@ export function validateSavedCustomPreset(raw: unknown): SavedCustomPreset | nul
   }
 }
 
+function safeParseJsonArray(rawJson: string): unknown[] | null {
+  const trimmed = rawJson.trim()
+  if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) return null
+  try {
+    const parsed: unknown = JSON.parse(trimmed)
+    return Array.isArray(parsed) ? parsed : null
+  } catch (error) {
+    if (error instanceof SyntaxError) return null
+    throw error
+  }
+}
+
 export function parseSavedCustomPresets(
   rawJson: string | null | undefined,
   maxItems = 20
 ): SavedCustomPreset[] {
   if (!rawJson || typeof rawJson !== "string") return []
-  try {
-    const parsed: unknown = JSON.parse(rawJson)
-    if (!Array.isArray(parsed)) return []
-    const out: SavedCustomPreset[] = []
-    const seen = new Set<string>()
-    for (const item of parsed) {
-      const valid = validateSavedCustomPreset(item)
-      if (!valid || seen.has(valid.id)) continue
-      seen.add(valid.id)
-      out.push(valid)
-      if (out.length >= maxItems) break
-    }
-    return out
-  } catch {
-    return []
+  const parsed = safeParseJsonArray(rawJson)
+  if (!parsed) return []
+  const out: SavedCustomPreset[] = []
+  const seen = new Set<string>()
+  for (const item of parsed) {
+    const valid = validateSavedCustomPreset(item)
+    if (!valid || seen.has(valid.id)) continue
+    seen.add(valid.id)
+    out.push(valid)
+    if (out.length >= maxItems) break
   }
+  return out
 }
 
 export function serializeSavedCustomPresets(

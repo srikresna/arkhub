@@ -1,0 +1,267 @@
+import type { WatchGlossaryEntry } from "../../../../packages/shared/src/watchGlossary.ts"
+import { fm, prefix, type Locale } from "./constants.ts"
+import { isMathematicalFormula, toKatexLatex } from "./katex.ts"
+import { scrubPublicResearchText } from "./sanitize.ts"
+
+const QUANT_GLOSSARY_MODEL_LINKS: Readonly<
+  Record<string, { slug: string; labelEn: string; labelId: string; watchPage: string }>
+> = {
+  regime_analogues: {
+    slug: "/quant/analogues-pit/",
+    labelEn: "Historical Regime Archive & Analogues",
+    labelId: "Arsip Rezim Historis & Analog",
+    watchPage: "quant_analogues",
+  },
+  absorption_ratio: {
+    slug: "/quant/cross-asset-systemic/",
+    labelEn: "Cross-Asset Correlation & Systemic Risk",
+    labelId: "Korelasi Lintas Aset & Risiko Sistemik",
+    watchPage: "quant_matrix",
+  },
+  diebold_yilmaz_gfevd: {
+    slug: "/quant/cross-asset-systemic/",
+    labelEn: "Cross-Asset Correlation & Systemic Risk",
+    labelId: "Korelasi Lintas Aset & Risiko Sistemik",
+    watchPage: "quant_matrix",
+  },
+  lead_lag_correlation: {
+    slug: "/quant/cross-asset-systemic/",
+    labelEn: "Cross-Asset Correlation & Systemic Risk",
+    labelId: "Korelasi Lintas Aset & Risiko Sistemik",
+    watchPage: "quant_matrix",
+  },
+  bsadf_explosiveness: {
+    slug: "/quant/diagnostics-2025/",
+    labelEn: "Structural Diagnostics (BSADF & BIS-105)",
+    labelId: "Diagnostik Struktural (BSADF & BIS-105)",
+    watchPage: "quant_matrix",
+  },
+  fx_hedge_rebalancing: {
+    slug: "/quant/diagnostics-2025/",
+    labelEn: "Structural Diagnostics (BSADF & BIS-105)",
+    labelId: "Diagnostik Struktural (BSADF & BIS-105)",
+    watchPage: "quant_matrix",
+  },
+  market_seasonality: {
+    slug: "/quant/seasonality-gli-divergence/",
+    labelEn: "Seasonality, GLI Cycle & Divergence",
+    labelId: "Musiman, Siklus GLI & Divergensi",
+    watchPage: "quant_seasonality",
+  },
+  global_liquidity_cycle: {
+    slug: "/quant/seasonality-gli-divergence/",
+    labelEn: "Seasonality, GLI Cycle & Divergence",
+    labelId: "Musiman, Siklus GLI & Divergensi",
+    watchPage: "quant_seasonality",
+  },
+  inst_retail_divergence: {
+    slug: "/quant/seasonality-gli-divergence/",
+    labelEn: "Seasonality, GLI Cycle & Divergence",
+    labelId: "Musiman, Siklus GLI & Divergensi",
+    watchPage: "flow_divergence",
+  },
+  event_study_car_fan: {
+    slug: "/quant/events-audit-stress/",
+    labelEn: "Event-Study CAR, Walk-Forward & Stress Lab",
+    labelId: "Studi Peristiwa, Audit & Stress Lab",
+    watchPage: "quant_events_audit",
+  },
+}
+
+function getWatchPageForGlossary(entry: WatchGlossaryEntry): string {
+  const quantLink = QUANT_GLOSSARY_MODEL_LINKS[entry.key]
+  if (quantLink) return quantLink.watchPage
+  if (entry.key === "daily_liquidity_pulse" || entry.key === "ofr_dvp_repo" || entry.key === "money_market_plumbing") {
+    return "liq_plumbing"
+  }
+  if (entry.key === "net_liquidity" || entry.key === "g4_global_liquidity") return "liq_global"
+  if (entry.key === "soma_agency_ops") return "liq_fiscal"
+  if (entry.key === "daily_policy_pulse" || entry.key === "jk_daily_shock" || entry.key === "fedwatch" || entry.key === "fed_communications") {
+    return "macro_rates"
+  }
+  if (entry.key === "yield_curve" || entry.key === "curve_slope" || entry.key === "curve_factors" || entry.key === "acm_term_premium") {
+    return "macro_curve"
+  }
+  if (entry.domain === "macro") return "macro_compass"
+  if (entry.domain === "cot") return "flow_cot"
+  if (entry.domain === "futures_flow") return "flow_cme"
+  if (entry.domain === "etf_flows") return "flow_etf"
+  if (entry.domain === "finra" || entry.domain === "insider") return "flow_equity"
+  if (entry.domain === "crypto_deriv") return "flow_crypto"
+  if (entry.domain === "intel") return "events_news"
+  if (entry.domain === "audit") return "quant_events_audit"
+  return "overview"
+}
+
+function getRelatedModelLink(entry: WatchGlossaryEntry, lang: Locale): { label: string; href: string } {
+  const p = prefix(lang)
+  const isEn = lang === "en"
+  const quantLink = QUANT_GLOSSARY_MODEL_LINKS[entry.key]
+  if (quantLink) {
+    return {
+      label: isEn ? quantLink.labelEn : quantLink.labelId,
+      href: `${p}${quantLink.slug}`,
+    }
+  }
+  if (
+    entry.key === "daily_policy_pulse" ||
+    entry.key === "jk_daily_shock" ||
+    entry.key === "daily_liquidity_pulse" ||
+    entry.key === "ofr_dvp_repo" ||
+    entry.key === "active_drivers_shapley" ||
+    entry.key === "fast_daily_bias"
+  ) {
+    return {
+      label: isEn ? "Layers 1B & 2B: Daily Pulse & Shapley R²" : "Lapis 1B & 2B: Daily Pulse & Shapley R²",
+      href: `${p}/models/daily-pulse-shapley/`,
+    }
+  }
+  if (entry.domain === "macro") {
+    return {
+      label: isEn ? "Master Compass v2 & Dalio Quadrant" : "Kompas Utama v2 & Kuadran Dalio",
+      href: `${p}/models/master-compass/`,
+    }
+  }
+  if (entry.domain === "audit") {
+    return {
+      label: isEn ? "Anti Look-Ahead Protocol (Strict PIT)" : "Protokol Anti Look-Ahead (Strict PIT)",
+      href: `${p}/backtest/protocol/`,
+    }
+  }
+  return {
+    label: isEn ? "14-Asset IMPACT Matrix & I-075" : "Matriks 14 Aset IMPACT & I-075",
+    href: `${p}/models/impact-matrix/`,
+  }
+}
+
+export function buildGlossaryIndexPage(lang: Locale, totalCount: number): string {
+  const isEn = lang === "en"
+  const dataImportPath = lang === "id" ? "../../../../data/glossary.json" : "../../../data/glossary.json"
+  const compImportPath = lang === "id" ? "../../../../components/GlossaryBrowser.tsx" : "../../../components/GlossaryBrowser.tsx"
+
+  const header = fm({
+    title: isEn ? `Complete Glossary (${totalCount} Terms)` : `Glosarium Lengkap (${totalCount} Istilah)`,
+    description: isEn
+      ? "Complete bilingual reference for every macro metric, pillar, institutional flow signal, and data audit concept in ΦARK WATCH."
+      : "Referensi bilingual lengkap untuk seluruh metrik makro, pilar, aliran institusional, dan konsep audit data pada ΦARK WATCH.",
+    sidebar: {
+      order: 0,
+      label: isEn ? `Glossary Index (${totalCount} Terms)` : `Indeks Glosarium (${totalCount} Istilah)`,
+    },
+  })
+
+  return [
+    header,
+    `import glossaryItems from ${JSON.stringify(dataImportPath)}`,
+    `import { GlossaryBrowser } from ${JSON.stringify(compImportPath)}`,
+    "",
+    isEn
+      ? "Browse every institutional macro metric, composite pillar, positioning flow signal, and verification concept linked directly from the ΦARK WATCH terminal."
+      : "Telusuri seluruh metrik makro institusional, pilar komposit, sinyal aliran posisi, dan konsep verifikasi yang terhubung langsung dengan terminal ΦARK WATCH.",
+    "",
+    `<GlossaryBrowser client:load items={glossaryItems} lang=${JSON.stringify(lang)} />`,
+    "",
+  ].join("\n")
+}
+
+export function buildGlossaryTermPage(
+  entry: WatchGlossaryEntry,
+  lang: Locale,
+  allEntries: readonly WatchGlossaryEntry[] = []
+): string {
+  const isEn = lang === "en"
+  const p = prefix(lang)
+  const title = scrubPublicResearchText(isEn ? entry.titleEn : entry.titleId, lang)
+  const plain = scrubPublicResearchText(isEn ? entry.plainEn : entry.plainId, lang)
+  const foundation = scrubPublicResearchText(isEn ? entry.foundationEn : entry.foundationId, lang)
+  const rawImpact = scrubPublicResearchText(isEn ? entry.marketImpactEn : entry.marketImpactId, lang)
+  const impact =
+    entry.key === "regime_score"
+      ? isEn
+        ? "Scores ≥ +0.30 classify as RISK-ON (supporting cyclical risk exposure); scores between −0.30 and +0.30 denote NEUTRAL / TRANSITION; scores ≤ −0.30 classify as RISK-OFF (calling for tighter risk budgets, smaller sizing, and defensive tilts)."
+        : "Skor ≥ +0,30 masuk zona RISK-ON (mendukung eksposur aset risiko siklikal); skor antara −0,30 hingga +0,30 menandakan zona NEUTRAL / TRANSITION; skor ≤ −0,30 masuk zona RISK-OFF (menuntut pengurangan ukuran posisi, disiplin proteksi, dan prioritas aset defensif)."
+      : rawImpact
+  const refs = (entry.references ?? []).map((r) => scrubPublicResearchText(r, lang))
+
+  const header = fm({
+    title,
+    description: plain,
+    sidebar: {
+      label: entry.key,
+    },
+  })
+
+  const lines: string[] = [
+    header,
+    `- **${isEn ? "Term Key" : "Kode Istilah"}**: \`${entry.key}\``,
+    `- **${isEn ? "Domain" : "Domain"}**: \`${entry.domain}\``,
+    `- **${isEn ? "Layer Stage" : "Tahap Lapis"}**: \`${entry.stage}\``,
+    "",
+    `## ${isEn ? "Definition" : "Definisi"}`,
+    "",
+    plain,
+    "",
+  ]
+
+  if (entry.formula) {
+    const cleanedFormula = scrubPublicResearchText(entry.formula, lang)
+    lines.push(`## ${isEn ? "Formula & Specification" : "Formula & Spesifikasi"}`, "")
+    if (isMathematicalFormula(cleanedFormula)) {
+      lines.push("$$", toKatexLatex(cleanedFormula), "$$", "")
+    } else {
+      lines.push("```text", cleanedFormula, "```", "")
+    }
+  }
+
+  lines.push(
+    `## ${isEn ? "Analytical Foundation" : "Landasan Analitik"}`,
+    "",
+    foundation,
+    "",
+    `## ${isEn ? "Market Impact" : "Dampak Pasar"}`,
+    "",
+    impact,
+    ""
+  )
+
+  if (refs.length > 0) {
+    lines.push(
+      `## ${isEn ? "References" : "Referensi"}`,
+      "",
+      ...refs.map((r) => `- ${r}`),
+      ""
+    )
+  }
+
+  const relatedModel = getRelatedModelLink(entry, lang)
+  const relatedTerms = allEntries
+    .filter((other) => other.domain === entry.domain && other.key !== entry.key)
+    .slice(0, 4)
+
+  lines.push(
+    `## ${isEn ? "Related Models & Terms" : "Model & Istilah Terkait"}`,
+    "",
+    `- **${isEn ? "Model Specification" : "Spesifikasi Model"}**: [${relatedModel.label}](${relatedModel.href})`
+  )
+
+  if (relatedTerms.length > 0) {
+    const termLinks = relatedTerms
+      .map((t) => `[\`${t.key}\`](${p}/glossary/${t.key}/)`)
+      .join(" · ")
+    lines.push(`- **${isEn ? "Related Glossary Terms" : "Istilah Glosarium Terkait"}**: ${termLinks}`)
+  }
+
+  const watchPage = getWatchPageForGlossary(entry)
+
+  lines.push(
+    "",
+    "---",
+    "",
+    isEn
+      ? `[← Back to Glossary Index](${p}/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=${watchPage})`
+      : `[← Kembali ke Indeks Glosarium](${p}/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=${watchPage})`,
+    ""
+  )
+
+  return lines.join("\n")
+}

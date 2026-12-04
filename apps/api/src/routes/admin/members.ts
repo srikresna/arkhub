@@ -3,9 +3,11 @@ import { Effect } from "effect"
 import { desc, eq } from "drizzle-orm"
 import { DbService, roleSyncLogs, roles, userRoles, users } from "@phark/db"
 import { NotFoundError } from "@phark/shared"
-import { JobQueueService } from "../../services/jobs"
+import { extractClientIp } from "../../middleware/rateLimit"
 import { requireAdmin } from "../../middleware/session"
 import { runEffect } from "../../runtime"
+import { insertAdminAuditLog } from "../../services/adminAudit"
+import { JobQueueService } from "../../services/jobs"
 
 export const adminMembersRoutes = new Elysia()
   .get(
@@ -167,42 +169,54 @@ export const adminMembersRoutes = new Elysia()
             return yield* Effect.fail(new NotFoundError({ resource: "Member", id: params.id }))
           }
 
-          const previousAssignments = yield* dbService.query(
-            (db) => db.select().from(userRoles).where(eq(userRoles.userId, member.id)),
-            "prevRoles"
+          const ipAddress = extractClientIp(request)
+          const previousRoleIds = yield* dbService.query(
+            async (db) =>
+              db.transaction(async (tx) => {
+                const previousAssignments = await tx
+                  .select()
+                  .from(userRoles)
+                  .where(eq(userRoles.userId, member.id))
+                const prevIds = previousAssignments.map((a) => a.roleId)
+
+                await tx.delete(userRoles).where(eq(userRoles.userId, member.id))
+
+                if (body.roleIds.length > 0) {
+                  await tx.insert(userRoles).values(
+                    body.roleIds.map((roleId) => ({
+                      userId: member.id,
+                      roleId,
+                      assignedBy: adminCtx.user.id,
+                      note: body.note ?? null
+                    }))
+                  )
+                }
+
+                if (body.adminNote !== undefined) {
+                  await tx
+                    .update(users)
+                    .set({ adminNote: body.adminNote, updatedAt: new Date() })
+                    .where(eq(users.id, member.id))
+                }
+
+                await insertAdminAuditLog(tx, {
+                  actorUserId: adminCtx.user.id,
+                  action: "member.roles.update",
+                  targetType: "user",
+                  targetId: member.id,
+                  metadata: {
+                    previousRoleIds: prevIds,
+                    nextRoleIds: body.roleIds,
+                    note: body.note ?? null,
+                    adminNoteUpdated: body.adminNote !== undefined
+                  },
+                  ipAddress
+                })
+
+                return prevIds
+              }),
+            "updateMemberRolesTx"
           )
-          const previousRoleIds = previousAssignments.map((a) => a.roleId)
-
-          yield* dbService.query(
-            (db) => db.delete(userRoles).where(eq(userRoles.userId, member.id)),
-            "clearMemberRoles"
-          )
-
-          if (body.roleIds.length > 0) {
-            yield* dbService.query(
-              (db) =>
-                db.insert(userRoles).values(
-                  body.roleIds.map((roleId) => ({
-                    userId: member.id,
-                    roleId,
-                    assignedBy: adminCtx.user.id,
-                    note: body.note ?? null
-                  }))
-                ),
-              "assignMemberRoles"
-            )
-          }
-
-          if (body.adminNote !== undefined) {
-            yield* dbService.query(
-              (db) =>
-                db
-                  .update(users)
-                  .set({ adminNote: body.adminNote, updatedAt: new Date() })
-                  .where(eq(users.id, member.id)),
-              "updateMemberNote"
-            )
-          }
 
           const jobId = yield* jobs.enqueue("sync_user_roles", {
             userId: member.id,

@@ -15,7 +15,7 @@
     "dev:bot": "bun --filter @phark/bot dev",
     "build": "bun --filter @phark/shared build && bun --filter @phark/db build && bun --filter @phark/api build && bun --filter @phark/web build && bun --filter @phark/terminal build && bun --filter @phark/bot build",
     "typecheck": "bun --filter '*' typecheck",
-    "test": "node --experimental-strip-types --test packages/shared/src/domain.test.ts apps/api/src/runtime.test.ts",
+    "test": "bun test packages/shared/src apps/api/src apps/docs/scripts apps/terminal/src",
     "db:generate": "bun --filter @phark/db generate",
     "db:migrate": "bun --filter @phark/db migrate",
     "db:push": "bun --filter @phark/db push",

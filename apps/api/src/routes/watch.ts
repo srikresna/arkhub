@@ -9,6 +9,7 @@ import {
 } from "@phark/shared"
 import { requireAdmin, resolveAuthContext } from "../middleware/session"
 import { appRuntime, runEffect } from "../runtime"
+import { decrementActiveSseStreams, incrementActiveSseStreams } from "../services/observability"
 import { subscribeWatchEvents } from "../services/watchBus"
 import { computeWatchModel } from "../services/watchCompute"
 import { safeDecodeSeriesId } from "../services/watchSql"
@@ -61,16 +62,19 @@ export function acquireUserSseSlot(userId: string): boolean {
   const current = activeSseConnectionsByUser.get(userId) ?? 0
   if (current >= MAX_SSE_CONNECTIONS_PER_USER) return false
   activeSseConnectionsByUser.set(userId, current + 1)
+  incrementActiveSseStreams()
   return true
 }
 
 export function releaseUserSseSlot(userId: string): void {
   const current = activeSseConnectionsByUser.get(userId) ?? 0
-  if (current <= 1) {
+  if (current <= 0) return
+  if (current === 1) {
     activeSseConnectionsByUser.delete(userId)
   } else {
     activeSseConnectionsByUser.set(userId, current - 1)
   }
+  decrementActiveSseStreams()
 }
 
 export function getActiveUserSseCount(userId: string): number {
@@ -556,7 +560,17 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
         const send = (event: string, data: unknown) => {
           try {
             controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`))
-          } catch {
+          } catch (err) {
+            if (!cleaned) {
+              console.warn(
+                JSON.stringify({
+                  level: "warn",
+                  event: "watch_sse_enqueue_failed",
+                  userId,
+                  error: err instanceof Error ? err.message : String(err)
+                })
+              )
+            }
             cleanup()
           }
         }
@@ -575,8 +589,18 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
           cleanup()
           try {
             controller.close()
-          } catch {
-            return
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err)
+            if (!msg.toLowerCase().includes("closed")) {
+              console.warn(
+                JSON.stringify({
+                  level: "warn",
+                  event: "watch_sse_close_failed",
+                  userId,
+                  error: msg
+                })
+              )
+            }
           }
         }
         request.signal.addEventListener("abort", onAbort)

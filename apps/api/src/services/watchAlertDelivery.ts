@@ -225,7 +225,15 @@ export async function deliverWatchAlert(
                   apiOk = false
                   desc = typeof body.description === "string" ? body.description : "Telegram API rejected request"
                 }
-              } catch {
+              } catch (parseErr) {
+                console.warn(
+                  JSON.stringify({
+                    level: "warn",
+                    event: "telegram_alert_response_parse_failed",
+                    status: res.status,
+                    error: sanitizeErrorMessage(parseErr, secrets)
+                  })
+                )
                 apiOk = true
               }
               if (apiOk) {

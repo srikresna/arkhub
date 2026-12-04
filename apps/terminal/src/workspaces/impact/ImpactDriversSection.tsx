@@ -1,0 +1,314 @@
+import {
+  ArrowRight,
+  GitBranch,
+  Minus,
+  TrendDown,
+  TrendUp
+} from "@phosphor-icons/react"
+import type { RecomputedAssetImpact } from "@phark/shared"
+import type { LocaleCode } from "@/context/TerminalContext"
+import type { WatchDataDisclosures } from "@/lib/api"
+import { buildWikiUrl, findNavItem, type PageId } from "@/lib/navigation"
+import { cn } from "@/lib/utils"
+import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import {
+  buildHyOas3yTooltip,
+  isCreditOasDriver,
+  resolveDriverPage
+} from "./impactHelpers"
+
+type RecomputedDriver = RecomputedAssetImpact["drivers"][number]
+
+function HyOas3yWindowPill({ tooltip }: { readonly tooltip: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          title={tooltip}
+          className="font-mono-num inline-flex cursor-help items-center rounded-[3px] border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)]/50 px-1.5 py-0.5 text-[9px] font-medium text-[var(--semantic-warn)]"
+        >
+          3Y Window
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{tooltip}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+interface ImpactDriverCardProps {
+  readonly driver: RecomputedDriver
+  readonly polarity: "positive" | "negative"
+  readonly isId: boolean
+  readonly isQuant: boolean
+  readonly hyOasTooltip: string
+  readonly onToggleDisabled: (driverId: string) => void
+  readonly onSetWeight: (driverId: string, weight: number, baseWeight: number) => void
+  readonly onOpenSeriesProvenance: (seriesId: string) => void
+  readonly onNavigatePage: (page: PageId) => void
+}
+
+function ImpactDriverCard({
+  driver,
+  polarity,
+  isId,
+  isQuant,
+  hyOasTooltip,
+  onToggleDisabled,
+  onSetWeight,
+  onOpenSeriesProvenance,
+  onNavigatePage
+}: ImpactDriverCardProps) {
+  const targetPage = resolveDriverPage(driver.linkWorkspace, driver.linkSeries, driver.domain)
+  const sliderMax = Math.max(30, driver.baseWeight * 2)
+  const showHyOasPill = isCreditOasDriver(driver)
+  const isPos = polarity === "positive"
+
+  return (
+    <div
+      className={cn(
+        "space-y-1.5 rounded-[5px] border p-2.5 text-xs",
+        isPos
+          ? "border-[var(--semantic-profit)]/25 bg-[var(--semantic-profit-soft)]/50"
+          : "border-[var(--semantic-loss)]/25 bg-[var(--semantic-loss-soft)]/50"
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="font-semibold text-foreground">{driver.label}</span>
+          {showHyOasPill && <HyOas3yWindowPill tooltip={hyOasTooltip} />}
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Badge variant={isPos ? "profit" : "loss"}>{driver.domain}</Badge>
+          {isQuant && (
+            <Switch
+              checked={!driver.disabled}
+              onCheckedChange={() => onToggleDisabled(driver.id)}
+              aria-label={`Toggle ${driver.label}`}
+            />
+          )}
+        </div>
+      </div>
+      <div
+        className={cn(
+          "font-mono-num text-[11px]",
+          isPos ? "text-[var(--semantic-profit)]" : "text-[var(--semantic-loss)]"
+        )}
+      >
+        {driver.reading}
+      </div>
+      <p className="text-[11px] text-[var(--ink-secondary)]">
+        {isId ? driver.reasonId : driver.reasonEn}
+      </p>
+      {isQuant && (
+        <div className="flex items-center gap-2 pt-0.5">
+          <span className="font-mono-num w-14 shrink-0 text-[10px] text-[var(--ink-muted)]">
+            w: {driver.effectiveWeight}
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={sliderMax}
+            step={1}
+            disabled={driver.disabled}
+            value={driver.effectiveWeight}
+            onChange={(e) => onSetWeight(driver.id, Number(e.target.value), driver.baseWeight)}
+            aria-label={`${driver.label} weight`}
+            className="h-1.5 w-full accent-[var(--accent-phi)] disabled:opacity-40"
+          />
+        </div>
+      )}
+      <div className="flex items-center gap-1.5 pt-0.5">
+        {driver.linkSeries && (
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => onOpenSeriesProvenance(driver.linkSeries!)}
+          >
+            <GitBranch size={11} aria-hidden="true" />
+            {isId ? "Audit Data" : "Data Audit"}
+          </Button>
+        )}
+        {targetPage && (
+          <Button variant="ghost" size="xs" onClick={() => onNavigatePage(targetPage)}>
+            {isId ? findNavItem(targetPage).labelId : findNavItem(targetPage).labelEn}
+            <ArrowRight size={11} />
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+interface ImpactDriversSectionProps {
+  readonly symbol: string
+  readonly locale: LocaleCode
+  readonly isId: boolean
+  readonly uiMode: string
+  readonly drivers: readonly RecomputedDriver[]
+  readonly posDrivers: readonly RecomputedDriver[]
+  readonly negDrivers: readonly RecomputedDriver[]
+  readonly neutralOrOffDrivers: readonly RecomputedDriver[]
+  readonly disclosures?: WatchDataDisclosures | null
+  readonly onToggleDisabled: (driverId: string) => void
+  readonly onSetWeight: (driverId: string, weight: number, baseWeight: number) => void
+  readonly onOpenSeriesProvenance: (seriesId: string) => void
+  readonly onNavigatePage: (page: PageId) => void
+}
+
+export function ImpactDriversSection({
+  symbol,
+  locale,
+  isId,
+  uiMode,
+  drivers,
+  posDrivers,
+  negDrivers,
+  neutralOrOffDrivers,
+  disclosures,
+  onToggleDisabled,
+  onSetWeight,
+  onOpenSeriesProvenance,
+  onNavigatePage
+}: ImpactDriversSectionProps) {
+  const isQuant = uiMode === "quant"
+  const hyOasTooltip = buildHyOas3yTooltip(isId, disclosures?.d032HyOas3yWindow)
+
+  return (
+    <TooltipProvider>
+      <CollapsibleDeepDive
+        key={`drivers-${symbol}-${uiMode}`}
+        title={
+          isQuant
+            ? isId
+              ? `Rincian Driver Makro & Flow (${drivers.length} Faktor · Toggle Simulasi)`
+              : `Macro & Flow Driver Breakdown (${drivers.length} Factors · Simulation Toggles)`
+            : isId
+              ? `Rincian Driver Makro & Flow (${drivers.length} Faktor)`
+              : `Macro & Flow Driver Breakdown (${drivers.length} Factors)`
+        }
+        badge={`▲${posDrivers.length} · ▼${negDrivers.length}`}
+        wikiHref={buildWikiUrl("/models/impact-matrix/", locale)}
+        isId={isId}
+        defaultOpen={isQuant}
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="space-y-2">
+              <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold text-[var(--semantic-profit)] uppercase">
+                <TrendUp size={14} />
+                <span>
+                  {isId ? "Tailwinds (Positif)" : "Tailwinds (Positive)"} ({posDrivers.length})
+                </span>
+              </div>
+              {posDrivers.map((d) => (
+                <ImpactDriverCard
+                  key={d.id}
+                  driver={d}
+                  polarity="positive"
+                  isId={isId}
+                  isQuant={isQuant}
+                  hyOasTooltip={hyOasTooltip}
+                  onToggleDisabled={onToggleDisabled}
+                  onSetWeight={onSetWeight}
+                  onOpenSeriesProvenance={onOpenSeriesProvenance}
+                  onNavigatePage={onNavigatePage}
+                />
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold text-[var(--semantic-loss)] uppercase">
+                <TrendDown size={14} />
+                <span>
+                  {isId ? "Headwinds (Negatif)" : "Headwinds (Negative)"} ({negDrivers.length})
+                </span>
+              </div>
+              {negDrivers.map((d) => (
+                <ImpactDriverCard
+                  key={d.id}
+                  driver={d}
+                  polarity="negative"
+                  isId={isId}
+                  isQuant={isQuant}
+                  hyOasTooltip={hyOasTooltip}
+                  onToggleDisabled={onToggleDisabled}
+                  onSetWeight={onSetWeight}
+                  onOpenSeriesProvenance={onOpenSeriesProvenance}
+                  onNavigatePage={onNavigatePage}
+                />
+              ))}
+            </div>
+          </div>
+
+          {neutralOrOffDrivers.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="font-mono-num flex items-center gap-1 text-[10px] text-[var(--ink-muted)] uppercase">
+                <Minus size={12} />
+                <span>
+                  {isId ? "Netral / Dinonaktifkan" : "Neutral / Disabled"} (
+                  {neutralOrOffDrivers.length})
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {neutralOrOffDrivers.map((d) => {
+                  const sliderMax = Math.max(30, d.baseWeight * 2)
+                  const showHyOasPill = isCreditOasDriver(d)
+                  return (
+                    <div
+                      key={d.id}
+                      className={cn(
+                        "space-y-1.5 rounded-[4px] border border-border bg-secondary/40 px-2.5 py-2 text-xs",
+                        d.disabled && "opacity-60"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate font-medium text-foreground">{d.label}</span>
+                            {showHyOasPill && <HyOas3yWindowPill tooltip={hyOasTooltip} />}
+                          </div>
+                          <div className="font-mono-num truncate text-[10px] text-[var(--ink-muted)]">
+                            {d.reading}
+                          </div>
+                        </div>
+                        {isQuant && (
+                          <Switch
+                            checked={!d.disabled}
+                            onCheckedChange={() => onToggleDisabled(d.id)}
+                            aria-label={`Toggle ${d.label}`}
+                          />
+                        )}
+                      </div>
+                      {isQuant && (
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono-num w-14 shrink-0 text-[10px] text-[var(--ink-muted)]">
+                            w: {d.effectiveWeight}
+                          </span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={sliderMax}
+                            step={1}
+                            disabled={d.disabled}
+                            value={d.effectiveWeight}
+                            onChange={(e) => onSetWeight(d.id, Number(e.target.value), d.baseWeight)}
+                            aria-label={`${d.label} weight`}
+                            className="h-1.5 w-full accent-[var(--accent-phi)] disabled:opacity-40"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </CollapsibleDeepDive>
+    </TooltipProvider>
+  )
+}

@@ -1,0 +1,246 @@
+import { useMemo } from "react"
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from "recharts"
+import { ArrowsLeftRight, ChartBar } from "@phosphor-icons/react"
+import type { WatchQuantCorrelationResponse } from "@/lib/api"
+import { formatNumber, formatSigned } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTooltip"
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { getHeatmapCellStyle, MACRO_FACTOR_SHORT_LABELS } from "./quantUiHelpers"
+
+export interface QuantMacroBetaSpilloverProps {
+  readonly corrData: WatchQuantCorrelationResponse
+  readonly selectedPair: { readonly seriesA: string; readonly seriesB: string }
+  readonly theme: "dark" | "light"
+  readonly isId: boolean
+  readonly onSelectPair: (pair: { readonly seriesA: string; readonly seriesB: string }) => void
+}
+
+export function QuantMacroBetaSpillover({
+  corrData,
+  selectedPair,
+  theme,
+  isId,
+  onSelectPair
+}: QuantMacroBetaSpilloverProps) {
+  const spilloverBars = useMemo(
+    () =>
+      corrData.spillover.hubs.map((hub) => ({
+        hub,
+        to: corrData.spillover.to[hub] ?? 0,
+        from: corrData.spillover.from[hub] ?? 0,
+        net: corrData.spillover.net[hub] ?? 0
+      })),
+    [corrData]
+  )
+
+  return (
+    <div className="grid gap-4 xl:grid-cols-12">
+      <Card className="xl:col-span-7">
+        <CardHeader>
+          <div className="space-y-0.5">
+            <CardTitle className="flex items-center gap-2">
+              <ChartBar size={16} className="text-[var(--accent-phi)]" />
+              <span>
+                {isId
+                  ? `Tabel Beta Faktor Makro 14×8 (${corrData.macroBetas.windowDays}D)`
+                  : `14×8 Macro-Factor Rolling Beta Matrix (${corrData.macroBetas.windowDays}D)`}
+              </span>
+            </CardTitle>
+            <CardDescription>
+              {isId
+                ? "Sensitivitas OLS harian tiap aset terhadap 8 pendorong makro utama beserta nilai R²."
+                : "Rolling OLS sensitivities of each asset to the 8 macro risk factors with explanatory R²."}
+            </CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] border-separate border-spacing-0.5 text-[10px]">
+              <thead>
+                <tr className="font-mono-num text-[var(--ink-muted)]">
+                  <th className="sticky left-0 z-10 bg-card px-2 py-1 text-left font-semibold">
+                    {isId ? "Aset" : "Asset"}
+                  </th>
+                  {corrData.macroBetas.factors.map((fac) => (
+                    <th key={fac} className="px-1.5 py-1 text-center font-semibold">
+                      {MACRO_FACTOR_SHORT_LABELS[fac] ?? fac}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="font-mono-num">
+                {corrData.assets.map((sym, rIdx) => (
+                  <tr key={sym}>
+                    <td className="sticky left-0 z-10 bg-card px-2 py-1 font-semibold text-foreground">
+                      {sym}
+                    </td>
+                    {corrData.macroBetas.factors.map((fac, cIdx) => {
+                      const cell = corrData.macroBetas.cells[rIdx]?.[cIdx]
+                      const beta = cell?.beta ?? null
+                      const r2 = cell?.r2 ?? null
+                      const style = getHeatmapCellStyle(beta, theme, 2.5)
+                      const isSame = sym === fac
+                      const isSelectedMacro =
+                        !isSame &&
+                        ((selectedPair.seriesA === fac && selectedPair.seriesB === sym) ||
+                          (selectedPair.seriesA === sym && selectedPair.seriesB === fac))
+                      return (
+                        <td
+                          key={`${sym}-${fac}`}
+                          title={`${sym} vs ${fac}: β=${beta !== null ? formatSigned(beta, 3) : "—"}, R²=${r2 !== null ? `${(r2 * 100).toFixed(1)}%` : "—"} (n=${cell?.n ?? 0})`}
+                          onClick={() => {
+                            if (!isSame) {
+                              onSelectPair({ seriesA: fac, seriesB: sym })
+                            }
+                          }}
+                          className={cn(
+                            "rounded-[3px] px-1.5 py-1 text-center transition-all",
+                            !isSame && "cursor-pointer hover:ring-1 hover:ring-foreground/70",
+                            isSelectedMacro && "ring-2 ring-[var(--accent-phi)]"
+                          )}
+                          style={style}
+                        >
+                          <div className="font-semibold">
+                            {beta !== null ? formatSigned(beta, 2) : "—"}
+                          </div>
+                          <div className="text-[9px] opacity-75">
+                            {r2 !== null ? `R² ${(r2 * 100).toFixed(0)}%` : ""}
+                          </div>
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="xl:col-span-5">
+        <CardHeader>
+          <div className="space-y-0.5">
+            <CardTitle className="flex items-center gap-2">
+              <ArrowsLeftRight size={16} className="text-[var(--accent-phi)]" />
+              <span>
+                {isId
+                  ? "Penularan Terarah 8 Hub (Diebold–Yilmaz)"
+                  : "Diebold–Yilmaz 8-Hub Directional Spillover"}
+              </span>
+            </CardTitle>
+            <CardDescription>
+              {isId
+                ? "Mengukur sumber pemancar (Net > 0) dan penerima guncangan (Net < 0) antar 8 hub makro inti."
+                : "Identifies net shock transmitters (Net > 0) versus receivers (Net < 0) across the 8 core macro hubs."}
+            </CardDescription>
+          </div>
+          <Badge variant="phi">
+            TCI {corrData.spillover.tci !== null ? `${formatNumber(corrData.spillover.tci, 1)}%` : "—"}
+          </Badge>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-[5px] border border-border bg-secondary/35 p-2">
+              <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                {isId ? "Pemancar Terbesar" : "Top Transmitter"}
+              </div>
+              <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--semantic-profit)]">
+                {corrData.spillover.topTransmitter
+                  ? `${corrData.spillover.topTransmitter.hub} (${formatSigned(corrData.spillover.topTransmitter.net, 1)}%)`
+                  : "—"}
+              </div>
+            </div>
+            <div className="rounded-[5px] border border-border bg-secondary/35 p-2">
+              <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                {isId ? "Penerima Terbesar" : "Top Receiver"}
+              </div>
+              <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--semantic-loss)]">
+                {corrData.spillover.topReceiver
+                  ? `${corrData.spillover.topReceiver.hub} (${formatSigned(corrData.spillover.topReceiver.net, 1)}%)`
+                  : "—"}
+              </div>
+            </div>
+          </div>
+
+          <div className="h-44 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={spilloverBars} margin={{ top: 6, right: 8, left: -12, bottom: 2 }}>
+                <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                <XAxis dataKey="hub" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                <YAxis
+                  tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                  tickFormatter={(v) => `${v}%`}
+                />
+                <Tooltip
+                  content={
+                    <ChartTooltip
+                      valueFormatter={(v) =>
+                        typeof v === "number" ? `${formatSigned(v, 2)}%` : String(v)
+                      }
+                    />
+                  }
+                  cursor={RECHARTS_BAR_CURSOR}
+                />
+                <ReferenceLine y={0} stroke="var(--border-strong)" />
+                <Bar dataKey="net" name={isId ? "Spillover Bersih (%)" : "Net Spillover (%)"} isAnimationActive={false}>
+                  {spilloverBars.map((entry) => (
+                    <Cell
+                      key={entry.hub}
+                      fill={entry.net >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr className="font-mono-num border-b border-border text-[10px] text-[var(--ink-muted)] uppercase">
+                  <th className="py-1 text-left">Hub</th>
+                  <th className="py-1 text-right">To %</th>
+                  <th className="py-1 text-right">From %</th>
+                  <th className="py-1 text-right">Net %</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono-num divide-y divide-border/60 text-[11px]">
+                {spilloverBars.map((row) => (
+                  <tr key={row.hub}>
+                    <td className="py-1 font-semibold text-foreground">{row.hub}</td>
+                    <td className="py-1 text-right text-[var(--ink-secondary)]">
+                      {formatNumber(row.to, 1)}%
+                    </td>
+                    <td className="py-1 text-right text-[var(--ink-secondary)]">
+                      {formatNumber(row.from, 1)}%
+                    </td>
+                    <td
+                      className="py-1 text-right font-semibold"
+                      style={{
+                        color: row.net >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+                      }}
+                    >
+                      {formatSigned(row.net, 1)}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

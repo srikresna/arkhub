@@ -1,0 +1,360 @@
+import { useMemo, useState } from "react"
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  Cell
+} from "recharts"
+import { useTerminal } from "@/context/TerminalContext"
+import { useChartPalette } from "@/lib/chartPalette"
+import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { Badge } from "@/components/ui/badge"
+import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import { bundleLatest, type BundleMap } from "./macroHelpers"
+
+export interface FedWatchMeetingInput {
+  readonly meeting: string
+  readonly ease: number
+  readonly hold: number
+  readonly hike: number
+  readonly impliedRate?: number | null
+}
+
+export interface FedWatchHistoryInput {
+  readonly date: string
+  readonly ease: number
+  readonly hold: number
+  readonly hike: number
+  readonly impliedRate: number | null
+}
+
+interface MacroFedWatchRatesRowProps {
+  readonly isId: boolean
+  readonly asOfUtc: string | null | undefined
+  readonly fedwatchMeetings: readonly FedWatchMeetingInput[]
+  readonly fedwatchHistory: Readonly<Record<string, readonly FedWatchHistoryInput[]>>
+  readonly bundles: BundleMap | undefined
+}
+
+export function MacroFedWatchRatesRow({
+  isId,
+  asOfUtc,
+  fedwatchMeetings,
+  fedwatchHistory,
+  bundles
+}: MacroFedWatchRatesRowProps) {
+  const { theme } = useTerminal()
+  const palette = useChartPalette(theme)
+
+  const historyMeetings = useMemo(
+    () => Object.keys(fedwatchHistory).filter((k) => (fedwatchHistory[k]?.length ?? 0) >= 2).sort(),
+    [fedwatchHistory]
+  )
+  const [selectedFwMeeting, setSelectedFwMeeting] = useState<string>("")
+  const activeFwMeeting =
+    historyMeetings.includes(selectedFwMeeting) ? selectedFwMeeting : (historyMeetings[0] ?? "")
+  const activeFwSeries = useMemo(
+    () => (activeFwMeeting ? [...(fedwatchHistory[activeFwMeeting] ?? [])] : []),
+    [fedwatchHistory, activeFwMeeting]
+  )
+
+  const policyRates = useMemo(() => {
+    const boeSid = bundleLatest(bundles, "GLOBAL:POLICY_BOE") ? "GLOBAL:POLICY_BOE" : "EODHD:POLICY_BOE"
+    const specs: readonly (readonly [string, string, string])[] = [
+      ["FRED:DFF", "Fed Funds", palette.gold],
+      ["FRED:IORB", "IORB", palette.blue],
+      ["FRED:SOFR", "SOFR", palette.cyan],
+      ["FRED:ECBDFR", "ECB Deposit", palette.violet],
+      [boeSid, "BoE Bank", palette.emerald],
+      ["GLOBAL:POLICY_BOJ", "BoJ Policy", palette.amber]
+    ]
+    return specs
+      .map(([sid, label, color]) => {
+        const l = bundleLatest(bundles, sid)
+        return l ? { seriesId: sid, label, value: Number(l.value.toFixed(2)), ts: l.ts, color } : null
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+  }, [bundles, palette])
+
+  const dotPlot = useMemo(() => {
+    const specs: readonly (readonly [string, string])[] = [
+      ["CAL:FOMC_DOT_2026", "2026"],
+      ["CAL:FOMC_DOT_2027", "2027"],
+      ["CAL:FOMC_DOT_2028", "2028"],
+      ["CAL:FOMC_DOT_2029", "2029"],
+      ["CAL:FOMC_LONGER", "Long-Run"]
+    ]
+    return specs
+      .map(([sid, year]) => {
+        const l = bundleLatest(bundles, sid)
+        return l ? { seriesId: sid, year, dot: Number(l.value.toFixed(2)) } : null
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+  }, [bundles])
+
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="lg:col-span-6">
+        <FunnelPanel
+          title={isId ? "CME FedWatch · Probabilitas Rapat FOMC (%)" : "CME FedWatch · FOMC Rate Probabilities (%)"}
+          stage="LOCAL"
+          glossaryKey="fedwatch"
+          asOfUtc={asOfUtc}
+          beginnerSummary={
+            isId
+              ? "Pasar kontrak futures mematok peluang The Fed memangkas bunga (hijau), menahan (biru), atau menaikkan (merah) pada rapat-rapat FOMC mendatang."
+              : "Implied probabilities of Fed cuts (green), holds (blue), or hikes (red) priced by Fed Funds Futures."
+          }
+        >
+          {fedwatchMeetings.length > 0 ? (
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={[...fedwatchMeetings]} margin={{ left: 2, right: 10 }}>
+                  <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                  <XAxis dataKey="meeting" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                  <YAxis domain={[0, 100]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} />
+                  <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Bar dataKey="ease" name="Ease / Cut (%)" stackId="fw" fill={palette.emerald} isAnimationActive={false} />
+                  <Bar dataKey="hold" name="Hold (%)" stackId="fw" fill={palette.blue} isAnimationActive={false} />
+                  <Bar dataKey="hike" name="Hike (%)" stackId="fw" fill={palette.rose} isAnimationActive={false} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="hairline-subtle flex h-56 items-center justify-center text-xs text-[var(--ink-muted)]">
+              {isId ? "Menunggu snapshot FedWatch terbaru." : "Awaiting FedWatch snapshot."}
+            </div>
+          )}
+          {activeFwSeries.length >= 2 && (
+            <div className="mt-4 border-t border-border/70 pt-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                  {isId
+                    ? `Histori Probabilitas FedWatch (${activeFwSeries.length} hari)`
+                    : `FedWatch Probability History (${activeFwSeries.length}D)`}
+                </span>
+                <select
+                  value={activeFwMeeting}
+                  onChange={(e) => setSelectedFwMeeting(e.target.value)}
+                  className="font-mono-num rounded-[4px] border border-border bg-secondary px-2 py-0.5 text-[11px] text-foreground"
+                >
+                  {historyMeetings.map((md) => (
+                    <option key={md} value={md}>
+                      FOMC {md}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="h-44 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={activeFwSeries} margin={{ left: 2, right: 10 }}>
+                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                    <XAxis dataKey="date" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={20} />
+                    <YAxis domain={[0, 100]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={44} />
+                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Line type="monotone" dataKey="ease" name="Ease / Cut (%)" stroke={palette.emerald} strokeWidth={2} dot={false} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="hold" name="Hold (%)" stroke={palette.blue} strokeWidth={2} dot={false} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="hike" name="Hike (%)" stroke={palette.rose} strokeWidth={1.6} dot={false} isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+        </FunnelPanel>
+      </div>
+
+      <div className="lg:col-span-6">
+        <FunnelPanel
+          title={isId ? "Suku Bunga Bank Sentral Global & Jalur FOMC Dot Plot" : "Global Central Bank Policy Rates & FOMC Dot Plot"}
+          stage="LOCAL"
+          glossaryKey="pillar_a"
+          beginnerSummary={
+            isId
+              ? "Membandingkan suku bunga acuan AS (Fed Funds, SOFR) melawan ECB & BoE untuk melihat selisih yield penggerak FX, serta proyeksi Dot Plot resmi FOMC."
+              : "Compares US policy rates against ECB and BoE alongside the official FOMC median Dot Plot path."
+          }
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="h-56 w-full">
+              {policyRates.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={policyRates} layout="vertical" margin={{ left: 10, right: 14 }}>
+                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                    <XAxis type="number" unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                    <YAxis type="category" dataKey="label" width={68} tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
+                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
+                    <Bar dataKey="value" name="Policy Rate (%)" radius={[0, 3, 3, 0]} isAnimationActive={false}>
+                      {policyRates.map((r) => (
+                        <Cell key={r.seriesId} fill={r.color} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="hairline-subtle flex h-full items-center justify-center text-xs text-[var(--ink-muted)]">
+                  No policy rate series
+                </div>
+              )}
+            </div>
+
+            <div className="h-56 w-full">
+              {dotPlot.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={dotPlot} margin={{ left: 0, right: 12 }}>
+                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                    <XAxis dataKey="year" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                    <YAxis domain={["auto", "auto"]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
+                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                    <Line type="monotone" dataKey="dot" name="FOMC Median Dot (%)" stroke={palette.gold} strokeWidth={2.2} dot={{ r: 4 }} isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="hairline-subtle flex h-full items-center justify-center text-xs text-[var(--ink-muted)]">
+                  {isId ? "Dot Plot menunggu rilis SEP FOMC." : "Awaiting FOMC SEP Dot Plot."}
+                </div>
+              )}
+            </div>
+          </div>
+        </FunnelPanel>
+      </div>
+    </div>
+  )
+}
+
+interface MacroGlobalDiffsCommsRowProps {
+  readonly isId: boolean
+  readonly deepBundles: Record<string, unknown> | null | undefined
+}
+
+export function MacroGlobalDiffsCommsRow({ isId, deepBundles }: MacroGlobalDiffsCommsRowProps) {
+  const { openSeriesProvenance } = useTerminal()
+
+  const globalYieldDiffs = useMemo(() => {
+    const raw = (deepBundles?.global_yield_diffs as {
+      readonly spreads_2y?: readonly {
+        readonly id: string
+        readonly label: string
+        readonly fx_pair: string
+        readonly series_id: string
+        readonly ts: string
+        readonly us_2y: number
+        readonly foreign_2y: number
+        readonly spread_bp: number
+        readonly chg_20d_bp: number
+      }[]
+    } | null)?.spreads_2y
+    return Array.isArray(raw) ? raw : []
+  }, [deepBundles])
+
+  const fedComms = useMemo(() => {
+    const raw = deepBundles?.fed_communications
+    return Array.isArray(raw)
+      ? (raw as readonly {
+          readonly kind: string
+          readonly label: string
+          readonly ts: string
+          readonly tone_score: number | null
+          readonly stance: string
+          readonly summary?: string | null
+          readonly bias_note?: string | null
+        }[])
+      : []
+  }, [deepBundles])
+
+  if (globalYieldDiffs.length === 0 && fedComms.length === 0) return null
+
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="lg:col-span-6">
+        <FunnelPanel
+          title={isId ? "Selisih Yield Obligasi 2Y Global (US–DE · US–JP · US–UK · Penggerak FX)" : "Global 2Y Sovereign Yield Differentials (US–DE · US–JP · US–UK)"}
+          stage="LOCAL"
+          glossaryKey="global_2y_spreads"
+          beginnerSummary={
+            isId
+              ? "Selisih imbal hasil obligasi pemerintah 2Y AS vs Jerman (Bund), Jepang (JGB), dan Inggris (Gilt) adalah penggerak fundamental utama tren EURUSD, USDJPY, dan GBPUSD."
+              : "Two-year sovereign yield spreads (US vs Bund, JGB, Gilt) are the primary institutional driver of G10 FX trends."
+          }
+        >
+          {globalYieldDiffs.length > 0 ? (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {globalYieldDiffs.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => openSeriesProvenance(s.series_id)}
+                  className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--accent-phi)]"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-mono-num text-[10px] text-[var(--accent-phi)]">{s.fx_pair}</span>
+                    <span className="font-mono-num text-[10px]" style={{ color: s.chg_20d_bp > 0 ? "var(--semantic-profit)" : s.chg_20d_bp < 0 ? "var(--semantic-loss)" : "var(--ink-muted)" }}>
+                      {s.chg_20d_bp >= 0 ? `+${s.chg_20d_bp}` : s.chg_20d_bp}bp/20d
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[11px] font-medium text-[var(--ink-secondary)]">{s.label}</div>
+                  <div className="font-mono-num mt-1 text-lg font-semibold text-foreground">
+                    {s.spread_bp >= 0 ? `+${s.spread_bp}` : s.spread_bp} bp
+                  </div>
+                  <div className="font-mono-num mt-1 text-[9px] text-[var(--ink-muted)]">
+                    US {s.us_2y.toFixed(2)}% vs {s.foreign_2y.toFixed(2)}% · {s.ts}
+                  </div>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="hairline-subtle flex h-28 items-center justify-center text-xs text-[var(--ink-muted)]">
+              {isId ? "Menunggu sinkronisasi seri yield 2Y global." : "Awaiting global 2Y sovereign yield series."}
+            </div>
+          )}
+        </FunnelPanel>
+      </div>
+
+      <div className="lg:col-span-6">
+        <FunnelPanel
+          title={isId ? "Nada Komunikasi & Survei Kualitatif The Fed (Beige Book · SLOOS · Minutes · FSR)" : "Fed Qualitative Communications & Survey Tone"}
+          stage="LOCAL"
+          glossaryKey="fed_communications"
+          beginnerSummary={
+            isId
+              ? "Skor sentimen kuantitatif (−100 dovish s.d. +100 hawkish) dari Beige Book, SLOOS, SCOOS, Financial Stability Report, dan Risalah FOMC."
+              : "Quantitative hawkish/dovish tone scores extracted from official Federal Reserve Beige Book, SLOOS, SCOOS, FSR, and FOMC Minutes."
+          }
+        >
+          {fedComms.length > 0 ? (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {fedComms.map((fc) => (
+                <div key={fc.kind} className="rounded-[4px] border border-border bg-secondary p-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="truncate font-mono-num text-[10px] font-semibold text-foreground">{fc.label}</span>
+                    <Badge variant={fc.stance === "HAWKISH_TIGHT" ? "loss" : fc.stance === "DOVISH_SOFT" ? "profit" : "outline"}>
+                      {fc.tone_score !== null ? (fc.tone_score > 0 ? `+${fc.tone_score}` : fc.tone_score) : fc.stance}
+                    </Badge>
+                  </div>
+                  <div className="font-mono-num mt-1 text-[9px] text-[var(--ink-muted)]">{fc.ts}{fc.bias_note ? ` · ${fc.bias_note}` : ""}</div>
+                  {fc.summary && (
+                    <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-[var(--ink-secondary)]">
+                      {fc.summary}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="hairline-subtle flex h-28 items-center justify-center text-xs text-[var(--ink-muted)]">
+              {isId ? "Menunggu skor NLP fedsurvey terbaru." : "Awaiting Fed survey NLP tone rows."}
+            </div>
+          )}
+        </FunnelPanel>
+      </div>
+    </div>
+  )
+}

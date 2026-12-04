@@ -1,0 +1,48 @@
+export function isMathematicalFormula(formula: string): boolean {
+  const hasMathOp = /[=Σ∈Δσφ≥≤×·−]|zscore|argmin/i.test(formula)
+  const isProseOnly = /^(?:Open-Market Buy\/Sell Ratio|Stress Signal:|As-Of Point-in-Time Filter:|Freshness Check:)/i.test(
+    formula.trim()
+  )
+  return hasMathOp && !isProseOnly
+}
+
+export function toKatexLatex(formula: string): string {
+  return formula
+    .replaceAll("²", "^2")
+    .replaceAll("⊆", "\\subseteq ")
+    .replaceAll("∪", "\\cup ")
+    .replaceAll("Σ", "\\Sigma ")
+    .replaceAll("Π", "\\Pi ")
+    .replaceAll("Φ", "\\Phi ")
+    .replaceAll("Δ", "\\Delta ")
+    .replaceAll("σ", "\\sigma ")
+    .replaceAll("μ", "\\mu ")
+    .replaceAll("φ", "\\phi ")
+    .replaceAll("θ", "\\theta ")
+    .replaceAll("τ", "\\tau ")
+    .replaceAll("λ", "\\lambda ")
+    .replaceAll("ρ", "\\rho ")
+    .replaceAll("α", "\\alpha ")
+    .replaceAll("∈", "\\in ")
+    .replaceAll("≠", "\\neq ")
+    .replaceAll("≤", "\\le ")
+    .replaceAll("≥", "\\ge ")
+    .replaceAll("∧", "\\land ")
+    .replaceAll("∨", "\\lor ")
+    .replaceAll("≈", "\\approx ")
+    .replaceAll("×", "\\times ")
+    .replaceAll("−", "-")
+    .replaceAll("–", "-")
+    .replaceAll("%", "\\%")
+    .replaceAll("&", "\\&")
+    .replaceAll("‖", "\\|")
+    .replace(/√\(([^)]+)\)/g, "\\sqrt{$1}")
+    .replace(/√([A-Za-z0-9]+)/g, "\\sqrt{$1}")
+    .replaceAll(" → ", " \\to ")
+    .replaceAll("→", "\\to ")
+    .replaceAll(" · ", " \\quad \\cdot \\quad ")
+    .replaceAll("·", "\\cdot ")
+    .replace(/\\\{/g, "\\setminus \\{")
+    .replace(/([A-Za-z0-9])_(?!\{|[tikn]\b)([A-Za-z0-9]+)/g, "$1\\_$2")
+    .replace(/\$([A-Za-z0-9]+)/g, (_, v: string) => `\\$${v}`)
+}

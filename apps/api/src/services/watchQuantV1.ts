@@ -1,0 +1,393 @@
+import { Effect } from "effect"
+import { and, asc, eq, gte, inArray, lte } from "drizzle-orm"
+import {
+  DbService,
+  watchSeriesHistory,
+  watchSeriesMeta
+} from "@phark/db"
+import { ValidationError } from "@phark/shared"
+import { writeSeriesParquet, type ParquetSeriesRow } from "./parquetWriter"
+import { parseSeriesIds } from "./watchSql"
+
+const MAX_QUANT_V1_IDS = 50
+export const MAX_EXPORT_ROWS = 50_000
+
+export function parseQuantV1Ids(raw: string | undefined): string[] {
+  return parseSeriesIds(raw)
+}
+
+export function getQuantV1Series(input: {
+  readonly ids: readonly string[]
+  readonly from: string | null
+  readonly to: string | null
+  readonly vintage: "realtime" | "first"
+}) {
+  return Effect.gen(function* () {
+    if (input.ids.length === 0 || input.ids.length > MAX_QUANT_V1_IDS) {
+      return yield* Effect.fail(
+        new ValidationError({
+          message: `Query parameter 'ids' must contain 1 to ${MAX_QUANT_V1_IDS} series IDs`
+        })
+      )
+    }
+
+    const dbService = yield* DbService
+    const conditions = [
+      inArray(watchSeriesHistory.seriesId, [...input.ids]),
+      eq(watchSeriesHistory.vintageTs, input.vintage)
+    ]
+    if (input.from) conditions.push(gte(watchSeriesHistory.ts, input.from))
+    if (input.to) conditions.push(lte(watchSeriesHistory.ts, `${input.to}T23:59:59Z`))
+
+    const [metaRows, historyRowsRaw] = yield* Effect.all(
+      [
+        dbService.query(
+          (db) =>
+            db
+              .select()
+              .from(watchSeriesMeta)
+              .where(inArray(watchSeriesMeta.seriesId, [...input.ids])),
+          "quantV1SeriesMeta"
+        ),
+        dbService.query(
+          (db) =>
+            db
+              .select({
+                seriesId: watchSeriesHistory.seriesId,
+                ts: watchSeriesHistory.ts,
+                vintageTs: watchSeriesHistory.vintageTs,
+                value: watchSeriesHistory.value,
+                source: watchSeriesHistory.source,
+                releaseTs: watchSeriesHistory.releaseTs
+              })
+              .from(watchSeriesHistory)
+              .where(and(...conditions))
+              .orderBy(asc(watchSeriesHistory.seriesId), asc(watchSeriesHistory.ts))
+              .limit(MAX_EXPORT_ROWS + 1),
+          "quantV1SeriesHistory"
+        )
+      ],
+      { concurrency: "unbounded" }
+    )
+
+    const truncated = historyRowsRaw.length > MAX_EXPORT_ROWS
+    const historyRows = truncated ? historyRowsRaw.slice(0, MAX_EXPORT_ROWS) : historyRowsRaw
+
+    const metaById = new Map(metaRows.map((m) => [m.seriesId, m]))
+    const grouped = new Map<
+      string,
+      { readonly ts: string; readonly value: number; readonly releaseTs: string | null; readonly source: string }[]
+    >()
+    for (const id of input.ids) grouped.set(id, [])
+
+    for (const row of historyRows) {
+      grouped.get(row.seriesId)?.push({
+        ts: row.ts,
+        value: row.value,
+        releaseTs: row.releaseTs ?? null,
+        source: row.source
+      })
+    }
+
+    const series: Record<
+      string,
+      {
+        readonly meta: typeof watchSeriesMeta.$inferSelect | null
+        readonly count: number
+        readonly points: readonly {
+          readonly ts: string
+          readonly value: number
+          readonly releaseTs: string | null
+          readonly source: string
+        }[]
+      }
+    > = {}
+
+    for (const id of input.ids) {
+      const pts = grouped.get(id) ?? []
+      series[id] = {
+        meta: metaById.get(id) ?? null,
+        count: pts.length,
+        points: pts
+      }
+    }
+
+    return {
+      vintage: input.vintage,
+      from: input.from,
+      to: input.to,
+      totalRows: historyRows.length,
+      truncated,
+      maxRows: MAX_EXPORT_ROWS,
+      series
+    }
+  }).pipe(Effect.withSpan("quant.v1.series"))
+}
+
+function defaultPublicationLagDays(freq: string | null | undefined): number {
+  const f = (freq ?? "").trim().toUpperCase()
+  if (f === "Q" || f === "QUARTERLY") return 60
+  if (f === "M" || f === "MONTHLY") return 35
+  if (f === "W" || f === "WEEKLY") return 7
+  return 0
+}
+
+function addDaysIso(dateIso: string, days: number): string {
+  const ms = Date.parse(`${dateIso.slice(0, 10)}T00:00:00Z`)
+  if (!Number.isFinite(ms)) return dateIso.slice(0, 10)
+  return new Date(ms + days * 86_400_000).toISOString().slice(0, 10)
+}
+
+export function getQuantV1Pit(input: {
+  readonly asOf: string
+  readonly ids: readonly string[]
+}) {
+  return Effect.gen(function* () {
+    if (input.ids.length === 0 || input.ids.length > MAX_QUANT_V1_IDS) {
+      return yield* Effect.fail(
+        new ValidationError({
+          message: `Query parameter 'ids' must contain 1 to ${MAX_QUANT_V1_IDS} series IDs`
+        })
+      )
+    }
+
+    const dbService = yield* DbService
+    const [metaRows, historyRowsRaw] = yield* Effect.all(
+      [
+        dbService.query(
+          (db) =>
+            db
+              .select()
+              .from(watchSeriesMeta)
+              .where(inArray(watchSeriesMeta.seriesId, [...input.ids])),
+          "quantV1PitMeta"
+        ),
+        dbService.query(
+          (db) =>
+            db
+              .select({
+                seriesId: watchSeriesHistory.seriesId,
+                ts: watchSeriesHistory.ts,
+                vintageTs: watchSeriesHistory.vintageTs,
+                value: watchSeriesHistory.value,
+                source: watchSeriesHistory.source,
+                releaseTs: watchSeriesHistory.releaseTs
+              })
+              .from(watchSeriesHistory)
+              .where(
+                and(
+                  inArray(watchSeriesHistory.seriesId, [...input.ids]),
+                  inArray(watchSeriesHistory.vintageTs, ["first", "realtime"]),
+                  lte(watchSeriesHistory.ts, `${input.asOf}T23:59:59Z`)
+                )
+              )
+              .orderBy(asc(watchSeriesHistory.seriesId), asc(watchSeriesHistory.ts))
+              .limit(MAX_EXPORT_ROWS + 1),
+          "quantV1PitHistory"
+        )
+      ],
+      { concurrency: "unbounded" }
+    )
+
+    const truncated = historyRowsRaw.length > MAX_EXPORT_ROWS
+    const historyRows = truncated ? historyRowsRaw.slice(0, MAX_EXPORT_ROWS) : historyRowsRaw
+
+    const metaById = new Map(metaRows.map((m) => [m.seriesId, m]))
+    const perSeriesByTs = new Map<
+      string,
+      Map<
+        string,
+        {
+          readonly ts: string
+          readonly value: number
+          readonly vintage: string
+          readonly releaseTs: string | null
+          readonly source: string
+        }
+      >
+    >()
+    for (const id of input.ids) perSeriesByTs.set(id, new Map())
+
+    for (const row of historyRows) {
+      const obsDate = row.ts.slice(0, 10)
+      if (obsDate > input.asOf) continue
+
+      const meta = metaById.get(row.seriesId)
+      const lagDays = defaultPublicationLagDays(meta?.freq)
+      const effectiveRelease = row.releaseTs
+        ? row.releaseTs.slice(0, 10)
+        : addDaysIso(obsDate, lagDays)
+      if (effectiveRelease > input.asOf) continue
+
+      const map = perSeriesByTs.get(row.seriesId)!
+      const existing = map.get(row.ts)
+      if (!existing || (existing.vintage !== "first" && row.vintageTs === "first")) {
+        map.set(row.ts, {
+          ts: row.ts,
+          value: row.value,
+          vintage: row.vintageTs,
+          releaseTs: row.releaseTs ?? null,
+          source: row.source
+        })
+      }
+    }
+
+    const series: Record<
+      string,
+      {
+        readonly meta: typeof watchSeriesMeta.$inferSelect | null
+        readonly publicationLagDays: number
+        readonly count: number
+        readonly latest: {
+          readonly ts: string
+          readonly value: number
+          readonly vintage: string
+          readonly releaseTs: string | null
+          readonly source: string
+        } | null
+        readonly points: readonly {
+          readonly ts: string
+          readonly value: number
+          readonly vintage: string
+          readonly releaseTs: string | null
+          readonly source: string
+        }[]
+      }
+    > = {}
+
+    for (const id of input.ids) {
+      const meta = metaById.get(id) ?? null
+      const pts = Array.from(perSeriesByTs.get(id)?.values() ?? []).sort((a, b) =>
+        a.ts.localeCompare(b.ts)
+      )
+      series[id] = {
+        meta,
+        publicationLagDays: defaultPublicationLagDays(meta?.freq),
+        count: pts.length,
+        latest: pts.length > 0 ? pts[pts.length - 1]! : null,
+        points: pts
+      }
+    }
+
+    return {
+      asOf: input.asOf,
+      truncated,
+      maxRows: MAX_EXPORT_ROWS,
+      series
+    }
+  }).pipe(Effect.withSpan("quant.v1.pit"))
+}
+
+function escapeCsvCell(val: string | number | null | undefined): string {
+  if (val === null || val === undefined) return ""
+  const s = String(val)
+  if (/[",\r\n]/.test(s)) {
+    return `"${s.replaceAll('"', '""')}"`
+  }
+  return s
+}
+
+export function getQuantV1Export(input: {
+  readonly ids: readonly string[]
+  readonly format: "csv" | "jsonl" | "parquet"
+  readonly from: string | null
+  readonly to: string | null
+  readonly vintage: "realtime" | "first"
+}) {
+  return Effect.gen(function* () {
+    if (input.ids.length === 0 || input.ids.length > MAX_QUANT_V1_IDS) {
+      return yield* Effect.fail(
+        new ValidationError({
+          message: `Query parameter 'ids' must contain 1 to ${MAX_QUANT_V1_IDS} series IDs`
+        })
+      )
+    }
+
+    const dbService = yield* DbService
+    const conditions = [
+      inArray(watchSeriesHistory.seriesId, [...input.ids]),
+      eq(watchSeriesHistory.vintageTs, input.vintage)
+    ]
+    if (input.from) conditions.push(gte(watchSeriesHistory.ts, input.from))
+    if (input.to) conditions.push(lte(watchSeriesHistory.ts, `${input.to}T23:59:59Z`))
+
+    const rowsRaw = yield* dbService.query(
+      (db) =>
+        db
+          .select({
+            seriesId: watchSeriesHistory.seriesId,
+            ts: watchSeriesHistory.ts,
+            vintageTs: watchSeriesHistory.vintageTs,
+            value: watchSeriesHistory.value,
+            source: watchSeriesHistory.source,
+            releaseTs: watchSeriesHistory.releaseTs
+          })
+          .from(watchSeriesHistory)
+          .where(and(...conditions))
+          .orderBy(asc(watchSeriesHistory.seriesId), asc(watchSeriesHistory.ts))
+          .limit(MAX_EXPORT_ROWS + 1),
+      "quantV1ExportHistory"
+    )
+
+    if (rowsRaw.length > MAX_EXPORT_ROWS) {
+      return yield* Effect.fail(
+        new ValidationError({
+          message: `Export exceeds maximum limit of ${MAX_EXPORT_ROWS} rows; narrow date range or series count`
+        })
+      )
+    }
+
+    const rows = rowsRaw
+
+    if (input.format === "csv") {
+      const header = "series_id,ts,vintage_ts,value,source,release_ts"
+      const lines = rows.map((r) =>
+        [
+          escapeCsvCell(r.seriesId),
+          escapeCsvCell(r.ts),
+          escapeCsvCell(r.vintageTs),
+          escapeCsvCell(r.value),
+          escapeCsvCell(r.source),
+          escapeCsvCell(r.releaseTs ?? "")
+        ].join(",")
+      )
+      return {
+        contentType: "text/csv; charset=utf-8",
+        filename: "phark-quant-export.csv",
+        body: [header, ...lines].join("\r\n")
+      }
+    }
+
+    if (input.format === "jsonl") {
+      const lines = rows.map((r) =>
+        JSON.stringify({
+          series_id: r.seriesId,
+          ts: r.ts,
+          vintage_ts: r.vintageTs,
+          value: r.value,
+          source: r.source,
+          release_ts: r.releaseTs ?? null
+        })
+      )
+      return {
+        contentType: "application/x-ndjson; charset=utf-8",
+        filename: "phark-quant-export.jsonl",
+        body: lines.join("\n")
+      }
+    }
+
+    const parquetRows: ParquetSeriesRow[] = rows.map((r) => ({
+      seriesId: r.seriesId,
+      ts: r.ts,
+      vintageTs: r.vintageTs,
+      value: r.value,
+      source: r.source,
+      releaseTs: r.releaseTs ?? null
+    }))
+    return {
+      contentType: "application/vnd.apache.parquet",
+      filename: "phark-quant-export.parquet",
+      body: writeSeriesParquet(parquetRows)
+    }
+  }).pipe(Effect.withSpan("quant.v1.export"))
+}

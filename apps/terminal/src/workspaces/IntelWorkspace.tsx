@@ -61,6 +61,12 @@ function formatCalVal(v: number | string | null | undefined): string {
   return String(v)
 }
 
+function isCalendarEventRecord(
+  ev: CalendarEventRow
+): ev is CalendarEventRow & Record<string, unknown> {
+  return typeof ev === "object" && ev !== null && !Array.isArray(ev)
+}
+
 export function IntelWorkspace() {
   const { page, locale, timezone, watchlist } = useTerminal()
   const isId = locale === "id"
@@ -521,7 +527,7 @@ export function IntelWorkspace() {
       <CollapsibleDeepDive
         title={isId ? "Ekspor CSV & Metodologi Surprise Z-Score" : "CSV Export & Surprise Methodology"}
         csvFilename="economic_calendar"
-        csvRows={filteredEvents.slice(0, 120) as unknown as readonly Record<string, unknown>[]}
+        csvRows={filteredEvents.slice(0, 120).filter(isCalendarEventRecord)}
         wikiHref={buildWikiUrl(navItem.wikiSlug, locale)}
         isId={isId}
       >

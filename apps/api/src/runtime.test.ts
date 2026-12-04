@@ -1,7 +1,11 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import { ConfigProvider, Effect, Exit, Redacted } from "effect"
-import { SlidingWindowRateLimiter, extractClientKey } from "./middleware/rateLimit.ts"
+import {
+  SlidingWindowRateLimiter,
+  extractClientIp,
+  extractClientKey
+} from "./middleware/rateLimit.ts"
 import { loadAppConfig } from "./services/config.ts"
 
 describe("SlidingWindowRateLimiter", () => {
@@ -22,11 +26,22 @@ describe("SlidingWindowRateLimiter", () => {
     assert.equal(r4.allowed, true)
   })
 
-  it("extracts forwarded client IP when available", () => {
+  it("extracts rightmost untrusted hop from x-forwarded-for instead of spoofed leading IP", () => {
     const req = new Request("http://localhost/api/auth/login", {
-      headers: { "x-forwarded-for": "203.0.113.10, 10.0.0.2" }
+      headers: { "x-forwarded-for": "1.2.3.4, 203.0.113.5" }
     })
-    assert.equal(extractClientKey(req), "203.0.113.10")
+    assert.equal(extractClientKey(req), "203.0.113.5")
+    assert.equal(extractClientIp(req, { trustProxy: "proxy", trustProxyHops: 1 }), "203.0.113.5")
+  })
+
+  it("prefers cf-connecting-ip over spoofed x-forwarded-for in cloudflare mode", () => {
+    const req = new Request("http://localhost/api/auth/login", {
+      headers: {
+        "cf-connecting-ip": "198.51.100.77",
+        "x-forwarded-for": "1.2.3.4, 203.0.113.5"
+      }
+    })
+    assert.equal(extractClientIp(req, { trustProxy: "cloudflare" }), "198.51.100.77")
   })
 })
 
