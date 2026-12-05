@@ -105,6 +105,7 @@ export interface EditTradeSession {
   symbol: string
   field: EditTradeField
   pendingOutcome?: TradeOutcomeChoice
+  submitting?: boolean
   expiresAt: number
 }
 

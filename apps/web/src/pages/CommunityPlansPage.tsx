@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import {
@@ -144,6 +144,20 @@ export function CommunityPlansPage() {
 
   const data = communityQuery.data
 
+  const periodOptions = useMemo(() => {
+    const currentKey = getCurrentPeriodKey(periodType)
+    return (data?.availablePeriods ?? [periodKey]).map((pk) => ({
+      value: pk,
+      label: formatPeriodKeyLabel(periodType, pk, locale),
+      badge: pk === currentKey ? (isId ? "Aktif" : "Live") : undefined
+    }))
+  }, [data?.availablePeriods, periodKey, periodType, locale, isId])
+
+  const periodLabel = useMemo(
+    () => formatPeriodKeyLabel(periodType, periodKey, locale),
+    [periodType, periodKey, locale]
+  )
+
   return (
     <div className="space-y-6">
       <BlurFade delay={0.02}>
@@ -187,11 +201,7 @@ export function CommunityPlansPage() {
                   size="sm"
                   value={periodKey}
                   onChange={setPeriodKey}
-                  options={(data?.availablePeriods ?? [periodKey]).map((pk) => ({
-                    value: pk,
-                    label: formatPeriodKeyLabel(periodType, pk, locale),
-                    badge: pk === getCurrentPeriodKey(periodType) ? (isId ? "Aktif" : "Live") : undefined
-                  }))}
+                  options={periodOptions}
                 />
               </div>
               {data?.unlocked ? (
@@ -290,7 +300,7 @@ export function CommunityPlansPage() {
               <MagicStatCard
                 label={isId ? "Trader Berpartisipasi" : "Active Traders"}
                 value={<NumberTicker value={data.participantCount} decimals={0} />}
-                sublabel={formatPeriodKeyLabel(periodType, periodKey, locale)}
+                sublabel={periodLabel}
                 icon={<Users className="h-4 w-4 text-[var(--accent-phi)]" />}
                 tone="phi"
               />
@@ -755,6 +765,8 @@ export function CommunityPlansPage() {
                                 <img
                                   src={c.thumbUrl || c.imageUrl}
                                   alt={`${inspectPlan.symbol} v${rev.version - 1}`}
+                                  loading="lazy"
+                                  decoding="async"
                                   className="h-12 w-20 object-cover"
                                 />
                                 <span className="font-mono-num absolute top-0.5 left-0.5 rounded-sm bg-[var(--ink-primary)]/80 px-1 text-[8.5px] text-[var(--bg-canvas)]">

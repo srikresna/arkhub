@@ -1,5 +1,5 @@
 import type { AssetClass, TradeDirection } from "./schemas"
-import { getKillzoneSnapshot } from "./killzones"
+import { getKillzoneSessionAndWeekday } from "./killzones"
 
 export interface JournalRecordForAnalytics {
   id: string
@@ -102,6 +102,12 @@ export interface JournalAnalyticsSummary {
   insights: EdgeInsightItem[]
 }
 
+function roundTo(value: number, decimals: number): number {
+  if (!Number.isFinite(value)) return 0
+  const rounded = Number(value.toFixed(decimals))
+  return Object.is(rounded, -0) ? 0 : rounded
+}
+
 export function computeRMultiple(params: {
   direction: TradeDirection
   entryPrice: number
@@ -111,26 +117,28 @@ export function computeRMultiple(params: {
   netPnl?: number | null
 }): number | null {
   if (
-    params.riskAmount !== undefined &&
-    params.riskAmount !== null &&
+    typeof params.riskAmount === "number" &&
+    Number.isFinite(params.riskAmount) &&
     params.riskAmount > 0 &&
-    params.netPnl !== undefined &&
-    params.netPnl !== null
+    typeof params.netPnl === "number" &&
+    Number.isFinite(params.netPnl)
   ) {
-    return Number((params.netPnl / params.riskAmount).toFixed(2))
+    const ratio = params.netPnl / params.riskAmount
+    return Number.isFinite(ratio) ? roundTo(ratio, 2) : null
   }
 
   if (
-    params.stopLoss === undefined ||
-    params.stopLoss === null ||
-    params.exitPrice === undefined ||
-    params.exitPrice === null
+    !Number.isFinite(params.entryPrice) ||
+    typeof params.stopLoss !== "number" ||
+    !Number.isFinite(params.stopLoss) ||
+    typeof params.exitPrice !== "number" ||
+    !Number.isFinite(params.exitPrice)
   ) {
     return null
   }
 
   const riskDistance = Math.abs(params.entryPrice - params.stopLoss)
-  if (riskDistance === 0) {
+  if (!Number.isFinite(riskDistance) || riskDistance <= 0) {
     return null
   }
 
@@ -139,7 +147,8 @@ export function computeRMultiple(params: {
       ? params.exitPrice - params.entryPrice
       : params.entryPrice - params.exitPrice
 
-  return Number((priceDelta / riskDistance).toFixed(2))
+  const ratio = priceDelta / riskDistance
+  return Number.isFinite(ratio) ? roundTo(ratio, 2) : null
 }
 
 interface MutableBucket {
@@ -196,10 +205,10 @@ function finalizeBucket(b: MutableBucket): PerformanceBucketRow {
     trades: b.trades,
     wins: b.wins,
     losses: b.losses,
-    winrate: denom > 0 ? Number(((b.wins / denom) * 100).toFixed(1)) : 0,
-    totalR: Number(b.totalR.toFixed(2)),
-    avgR: b.rCount > 0 ? Number((b.totalR / b.rCount).toFixed(2)) : 0,
-    netPnl: Number(b.netPnl.toFixed(2))
+    winrate: denom > 0 ? roundTo((b.wins / denom) * 100, 1) : 0,
+    totalR: roundTo(b.totalR, 2),
+    avgR: b.rCount > 0 ? roundTo(b.totalR / b.rCount, 2) : 0,
+    netPnl: roundTo(b.netPnl, 2)
   }
 }
 
@@ -218,25 +227,30 @@ const WEEKDAY_DEFS: { key: string; label: string }[] = [
   { key: "5", label: "Fri" }
 ]
 
-function detectNyWeekday(iso: string): string {
-  const str = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    weekday: "short"
-  }).format(new Date(iso))
-  if (str.startsWith("Mon")) return "1"
-  if (str.startsWith("Tue")) return "2"
-  if (str.startsWith("Wed")) return "3"
-  if (str.startsWith("Thu")) return "4"
-  if (str.startsWith("Fri")) return "5"
+function mapNyWeekdayKey(nyWeekday: string): string {
+  if (nyWeekday.startsWith("Mon")) return "1"
+  if (nyWeekday.startsWith("Tue")) return "2"
+  if (nyWeekday.startsWith("Wed")) return "3"
+  if (nyWeekday.startsWith("Thu")) return "4"
+  if (nyWeekday.startsWith("Fri")) return "5"
   return "1"
 }
 
 export function computeJournalAnalytics(
   trades: readonly JournalRecordForAnalytics[]
 ): JournalAnalyticsSummary {
-  const ordered = [...trades].sort(
-    (a, b) => new Date(a.openedAt).getTime() - new Date(b.openedAt).getTime()
-  )
+  const ordered = trades
+    .map((trade) => {
+      const openedDate = new Date(trade.openedAt)
+      const ts = openedDate.getTime()
+      return {
+        trade,
+        openedDate,
+        sortTs: Number.isFinite(ts) ? ts : 0,
+        hasValidDate: Number.isFinite(ts)
+      }
+    })
+    .sort((a, b) => a.sortTs - b.sortTs)
 
   let wins = 0
   let losses = 0
@@ -249,7 +263,10 @@ export function computeJournalAnalytics(
 
   const equityCurve: EquityPoint[] = []
   const calendarMap = new Map<string, CalendarDay>()
-  const assetMap = new Map<AssetClass, { trades: number; wins: number; totalR: number; netPnl: number }>()
+  const assetMap = new Map<
+    AssetClass,
+    { trades: number; closed: number; wins: number; totalR: number; netPnl: number }
+  >()
   const sessionMap = new Map<string, MutableBucket>(
     SESSION_DEFS.map((s) => [s.key, createBucket(s.key, s.label)])
   )
@@ -261,22 +278,37 @@ export function computeJournalAnalytics(
   const offPlanBucket = createBucket("off_plan", "Off-Plan")
   const mistakeMap = new Map<string, { count: number; totalR: number }>()
 
-  for (const t of ordered) {
+  for (const item of ordered) {
+    const t = item.trade
+    const validNetPnl =
+      typeof t.netPnl === "number" && Number.isFinite(t.netPnl) ? t.netPnl : null
+    const explicitR =
+      typeof t.rMultiple === "number" && Number.isFinite(t.rMultiple) ? t.rMultiple : null
+    const canDeriveRiskR =
+      typeof t.riskAmount === "number" &&
+      Number.isFinite(t.riskAmount) &&
+      t.riskAmount > 0 &&
+      validNetPnl !== null
+    const canDerivePriceR =
+      typeof t.entryPrice === "number" &&
+      Number.isFinite(t.entryPrice) &&
+      t.entryPrice !== 0
+
     const r =
-      t.rMultiple ??
-      (t.entryPrice !== undefined && t.entryPrice !== null && t.entryPrice !== 0
+      explicitR ??
+      (canDeriveRiskR || canDerivePriceR
         ? computeRMultiple({
             direction: t.direction,
-            entryPrice: t.entryPrice,
+            entryPrice: t.entryPrice ?? 0,
             stopLoss: t.stopLoss,
             exitPrice: t.exitPrice,
             riskAmount: t.riskAmount,
-            netPnl: t.netPnl
+            netPnl: validNetPnl
           })
         : null)
 
-    const pnl = t.netPnl ?? 0
-    const hasOutcome = t.netPnl !== null || r !== null
+    const pnl = validNetPnl ?? 0
+    const hasOutcome = validNetPnl !== null || r !== null
 
     if (hasOutcome) {
       const indicator = r !== null ? r : pnl
@@ -306,10 +338,10 @@ export function computeJournalAnalytics(
     equityCurve.push({
       date: dayKey,
       symbol: t.symbol,
-      tradeR: Number((r ?? 0).toFixed(2)),
-      cumulativeR: Number(totalR.toFixed(2)),
-      tradePnl: Number(pnl.toFixed(2)),
-      cumulativePnl: Number(netPnl.toFixed(2))
+      tradeR: roundTo(r ?? 0, 2),
+      cumulativeR: roundTo(totalR, 2),
+      tradePnl: roundTo(pnl, 2),
+      cumulativePnl: roundTo(netPnl, 2)
     })
 
     const existingDay = calendarMap.get(dayKey) ?? {
@@ -319,33 +351,35 @@ export function computeJournalAnalytics(
       totalR: 0
     }
     existingDay.tradeCount += 1
-    existingDay.netPnl = Number((existingDay.netPnl + pnl).toFixed(2))
-    existingDay.totalR = Number((existingDay.totalR + (r ?? 0)).toFixed(2))
+    existingDay.netPnl += pnl
+    existingDay.totalR += r ?? 0
     calendarMap.set(dayKey, existingDay)
 
     const bucket = assetMap.get(t.assetClass) ?? {
       trades: 0,
+      closed: 0,
       wins: 0,
       totalR: 0,
       netPnl: 0
     }
     bucket.trades += 1
-    if ((r !== null ? r : pnl) > 0) {
-      bucket.wins += 1
+    if (hasOutcome) {
+      bucket.closed += 1
+      if ((r !== null ? r : pnl) > 0) {
+        bucket.wins += 1
+      }
     }
-    bucket.totalR = Number((bucket.totalR + (r ?? 0)).toFixed(2))
-    bucket.netPnl = Number((bucket.netPnl + pnl).toFixed(2))
+    bucket.totalR += r ?? 0
+    bucket.netPnl += pnl
     assetMap.set(t.assetClass, bucket)
 
-    const openedDate = new Date(t.openedAt)
-    if (!Number.isNaN(openedDate.getTime())) {
-      const kz = getKillzoneSnapshot(openedDate)
-      const sessBucket = sessionMap.get(kz.activeSession)
+    if (item.hasValidDate) {
+      const { activeSession, nyWeekday } = getKillzoneSessionAndWeekday(item.openedDate)
+      const sessBucket = sessionMap.get(activeSession)
       if (sessBucket) {
         addTradeToBucket(sessBucket, r, pnl, hasOutcome)
       }
-      const wdKey = detectNyWeekday(t.openedAt)
-      const wdBucket = weekdayMap.get(wdKey)
+      const wdBucket = weekdayMap.get(mapNyWeekdayKey(nyWeekday))
       if (wdBucket) {
         addTradeToBucket(wdBucket, r, pnl, hasOutcome)
       }
@@ -379,21 +413,38 @@ export function computeJournalAnalytics(
   }
 
   const closedTrades = wins + losses + breakeven
-  const winrate = closedTrades > 0 ? Number(((wins / closedTrades) * 100).toFixed(1)) : 0
-  const averageR = rCount > 0 ? Number((totalR / rCount).toFixed(2)) : 0
+  const winrate = closedTrades > 0 ? roundTo((wins / closedTrades) * 100, 1) : 0
+  const averageR = rCount > 0 ? roundTo(totalR / rCount, 2) : 0
+  const rawProfitFactor = grossLoss > 0 ? grossProfit / grossLoss : null
   const profitFactor =
-    grossLoss > 0 ? Number((grossProfit / grossLoss).toFixed(2)) : grossProfit > 0 ? null : 0
+    rawProfitFactor !== null
+      ? Number.isFinite(rawProfitFactor)
+        ? roundTo(rawProfitFactor, 2)
+        : null
+      : grossProfit > 0
+        ? null
+        : 0
 
   const assetBreakdown: AssetBreakdownRow[] = Array.from(assetMap.entries()).map(
-    ([assetClass, stat]) => ({
-      assetClass,
-      trades: stat.trades,
-      wins: stat.wins,
-      winrate: stat.trades > 0 ? Number(((stat.wins / stat.trades) * 100).toFixed(1)) : 0,
-      totalR: stat.totalR,
-      netPnl: stat.netPnl
-    })
+    ([assetClass, stat]) => {
+      const denom = stat.closed > 0 ? stat.closed : stat.trades
+      return {
+        assetClass,
+        trades: stat.trades,
+        wins: stat.wins,
+        winrate: denom > 0 ? roundTo((stat.wins / denom) * 100, 1) : 0,
+        totalR: roundTo(stat.totalR, 2),
+        netPnl: roundTo(stat.netPnl, 2)
+      }
+    }
   )
+
+  const calendarDays: CalendarDay[] = Array.from(calendarMap.values()).map((day) => ({
+    date: day.date,
+    tradeCount: day.tradeCount,
+    netPnl: roundTo(day.netPnl, 2),
+    totalR: roundTo(day.totalR, 2)
+  }))
 
   const sessionBreakdown = SESSION_DEFS.map((s) => finalizeBucket(sessionMap.get(s.key)!))
   const weekdayBreakdown = WEEKDAY_DEFS.map((w) => finalizeBucket(weekdayMap.get(w.key)!))
@@ -406,16 +457,16 @@ export function computeJournalAnalytics(
   const offPlanFinal = finalizeBucket(offPlanBucket)
   const totalPlanTagged = onPlanFinal.trades + offPlanFinal.trades
   const adherencePct =
-    totalPlanTagged > 0 ? Number(((onPlanFinal.trades / totalPlanTagged) * 100).toFixed(1)) : null
+    totalPlanTagged > 0 ? roundTo((onPlanFinal.trades / totalPlanTagged) * 100, 1) : null
   const costOfIndisciplineR =
-    offPlanFinal.totalR < 0 ? Number(Math.abs(offPlanFinal.totalR).toFixed(2)) : 0
+    offPlanFinal.totalR < 0 ? roundTo(Math.abs(offPlanFinal.totalR), 2) : 0
 
   const mistakeBreakdown: MistakeBreakdownRow[] = Array.from(mistakeMap.entries())
     .map(([tag, stat]) => ({
       tag,
       count: stat.count,
-      totalR: Number(stat.totalR.toFixed(2)),
-      avgR: stat.count > 0 ? Number((stat.totalR / stat.count).toFixed(2)) : 0
+      totalR: roundTo(stat.totalR, 2),
+      avgR: stat.count > 0 ? roundTo(stat.totalR / stat.count, 2) : 0
     }))
     .sort((a, b) => b.count - a.count || a.totalR - b.totalR)
 
@@ -469,13 +520,13 @@ export function computeJournalAnalytics(
     losses,
     breakeven,
     winrate,
-    totalR: Number(totalR.toFixed(2)),
+    totalR: roundTo(totalR, 2),
     averageR,
-    netPnl: Number(netPnl.toFixed(2)),
+    netPnl: roundTo(netPnl, 2),
     profitFactor,
     expectancyR: averageR,
     equityCurve,
-    calendarDays: Array.from(calendarMap.values()),
+    calendarDays,
     assetBreakdown,
     sessionBreakdown,
     weekdayBreakdown,

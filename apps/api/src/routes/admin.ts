@@ -6,7 +6,7 @@ import { adminContentRoutes } from "./admin/content"
 import { adminSyncLogsRoutes } from "./admin/syncLogs"
 import { adminSchedulerRoutes } from "./admin/scheduler"
 
-export const adminRoutes = new Elysia({ prefix: "/api/admin" })
+export const adminRoutes = new Elysia({ name: "phark.routes.admin", prefix: "/api/admin" })
   .use(adminMembersRoutes)
   .use(adminRolesRoutes)
   .use(adminReviewsRoutes)

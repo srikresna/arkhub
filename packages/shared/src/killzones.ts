@@ -505,40 +505,111 @@ function formatHm(totalMinutes: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`
 }
 
+const timezonePartsFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function getCachedTimeZoneFormatter(timeZone: string): Intl.DateTimeFormat {
+  let fmt = timezonePartsFormatters.get(timeZone)
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+      timeZoneName: "short"
+    })
+    timezonePartsFormatters.set(timeZone, fmt)
+  }
+  return fmt
+}
+
+function resolveActiveSession(nyMinutesOfDay: number): KillzoneSessionId {
+  if (nyMinutesOfDay >= hm(0, 0) && nyMinutesOfDay < hm(7, 0)) {
+    return "london"
+  }
+  if (nyMinutesOfDay >= hm(7, 0) && nyMinutesOfDay < hm(12, 0)) {
+    return "ny_am"
+  }
+  if (nyMinutesOfDay >= hm(12, 0) && nyMinutesOfDay < hm(16, 30)) {
+    return "ny_pm"
+  }
+  return "asian"
+}
+
 function getTimeZoneParts(date: Date, timeZone: string) {
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-    timeZoneName: "short"
-  })
-  const parts = fmt.formatToParts(date)
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ""
-  const hourRaw = Number(get("hour"))
+  const parts = getCachedTimeZoneFormatter(timeZone).formatToParts(date)
+  let year = 1970
+  let month = 1
+  let day = 1
+  let weekday = ""
+  let hourRaw = 0
+  let minute = 0
+  let second = 0
+  let tzShort = ""
+
+  for (const p of parts) {
+    switch (p.type) {
+      case "year":
+        year = Number(p.value)
+        break
+      case "month":
+        month = Number(p.value)
+        break
+      case "day":
+        day = Number(p.value)
+        break
+      case "weekday":
+        weekday = p.value
+        break
+      case "hour":
+        hourRaw = Number(p.value)
+        break
+      case "minute":
+        minute = Number(p.value)
+        break
+      case "second":
+        second = Number(p.value)
+        break
+      case "timeZoneName":
+        tzShort = p.value
+        break
+    }
+  }
+
   const hour = hourRaw === 24 ? 0 : hourRaw
-  const minute = Number(get("minute"))
-  const second = Number(get("second"))
   return {
-    year: Number(get("year")),
-    month: Number(get("month")),
-    day: Number(get("day")),
-    weekday: get("weekday"),
+    year,
+    month,
+    day,
+    weekday,
     hour,
     minute,
     second,
-    tzShort: get("timeZoneName")
+    tzShort
+  }
+}
+
+export function getKillzoneSessionAndWeekday(date: Date): {
+  activeSession: KillzoneSessionId
+  nyWeekday: string
+} {
+  const safeDate = Number.isNaN(date.getTime()) ? new Date() : date
+  const ny = getTimeZoneParts(safeDate, "America/New_York")
+  const nyMinutesOfDay = ny.hour * 60 + ny.minute
+  return {
+    activeSession: resolveActiveSession(nyMinutesOfDay),
+    nyWeekday: ny.weekday
   }
 }
 
 export function getKillzoneSnapshot(now: Date = new Date()): KillzoneSnapshot {
-  const ny = getTimeZoneParts(now, "America/New_York")
-  const wib = getTimeZoneParts(now, "Asia/Jakarta")
+  const safeNow = Number.isNaN(now.getTime()) ? new Date() : now
+  const ny = getTimeZoneParts(safeNow, "America/New_York")
+  const wib = getTimeZoneParts(safeNow, "Asia/Jakarta")
 
   const nyMinutesOfDay = ny.hour * 60 + ny.minute
   const wibMinutesOfDay = wib.hour * 60 + wib.minute
@@ -550,16 +621,7 @@ export function getKillzoneSnapshot(now: Date = new Date()): KillzoneSnapshot {
     (ny.weekday === "Fri" && nyMinutesOfDay >= hm(17, 0)) ||
     (ny.weekday === "Sun" && nyMinutesOfDay < hm(18, 0))
 
-  let activeSession: KillzoneSessionId = "asian"
-  if (nyMinutesOfDay >= hm(0, 0) && nyMinutesOfDay < hm(7, 0)) {
-    activeSession = "london"
-  } else if (nyMinutesOfDay >= hm(7, 0) && nyMinutesOfDay < hm(12, 0)) {
-    activeSession = "ny_am"
-  } else if (nyMinutesOfDay >= hm(12, 0) && nyMinutesOfDay < hm(16, 30)) {
-    activeSession = "ny_pm"
-  } else {
-    activeSession = "asian"
-  }
+  const activeSession = resolveActiveSession(nyMinutesOfDay)
 
   const events: KillzoneLiveEvent[] = KILLZONE_EVENTS.map((ev) => {
     const endNorm = ev.endMin === null ? ev.startMin + 5 : ev.endMin
@@ -630,7 +692,7 @@ export function getKillzoneSnapshot(now: Date = new Date()): KillzoneSnapshot {
 }
 
 export function formatMinutesDuration(totalMinutes: number, locale: "id" | "en" = "id"): string {
-  const m = Math.max(0, Math.round(totalMinutes))
+  const m = Number.isFinite(totalMinutes) ? Math.max(0, Math.round(totalMinutes)) : 0
   const hours = Math.floor(m / 60)
   const mins = m % 60
   if (hours === 0) return locale === "id" ? `${mins}m` : `${mins}m`

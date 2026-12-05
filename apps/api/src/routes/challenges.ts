@@ -1,6 +1,6 @@
 import { Elysia, t } from "elysia"
 import { Effect } from "effect"
-import { and, desc, eq, inArray } from "drizzle-orm"
+import { and, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm"
 import {
   DbService,
   roles,
@@ -10,7 +10,8 @@ import {
   userRoles,
   users,
   weeklyChallengeParticipants,
-  weeklyChallenges
+  weeklyChallenges,
+  type PharkDatabase
 } from "@phark/db"
 import {
   CreateWeeklyChallengeSchema,
@@ -21,53 +22,104 @@ import {
   getCurrentPeriodKey,
   getRotatingWeeklyChallengeTemplates,
   shiftPeriodKey,
+  toDayKey,
+  toWeekKey,
+  type GamificationPlanInput,
+  type GamificationTradeInput,
   type WeeklyChallengeDifficulty,
+  type WeeklyChallengeEvaluation,
   type WeeklyChallengeRuleType
 } from "@phark/shared"
 import { resolveAuthContext } from "../middleware/session"
 import { decodeBody, runEffect } from "../runtime"
-import { syncUserMilestonesEffect } from "../services/gamification"
+import {
+  getGamificationCacheGeneration,
+  invalidateGamificationCaches,
+  planStructuredSelection,
+  syncUserMilestonesEffect,
+  toSyntheticTradeMetadata
+} from "../services/gamification"
 
-export function ensureWeekChallengesSeeded(weekKey: string) {
-  return Effect.gen(function* () {
-    const dbService = yield* DbService
-    const existing = yield* dbService.query(
-      (db) =>
-        db
-          .select({ id: weeklyChallenges.id })
-          .from(weeklyChallenges)
-          .where(and(eq(weeklyChallenges.weekKey, weekKey), eq(weeklyChallenges.isSystem, true)))
-          .limit(1),
-      "challengesCheckSeeded"
-    )
-    if (existing.length > 0) return
+const CHALLENGES_CACHE_TTL_MS = 25_000
+const MAX_CHALLENGES_CACHE_ENTRIES = 32
+const MAX_SEEDED_WEEKS_ENTRIES = 64
+const seededWeeksCache = new Set<string>()
 
-    const templates = getRotatingWeeklyChallengeTemplates(weekKey)
-    for (const tpl of templates) {
-      const id = `wch_${weekKey}_${tpl.slug}`
-      yield* dbService.query(
-        (db) =>
-          db
-            .insert(weeklyChallenges)
-            .values({
-              id,
-              weekKey,
-              slug: tpl.slug,
-              titleId: tpl.titleId,
-              titleEn: tpl.titleEn,
-              descriptionId: tpl.descriptionId,
-              descriptionEn: tpl.descriptionEn,
-              ruleType: tpl.ruleType,
-              target: tpl.target,
-              difficulty: tpl.difficulty,
-              rewardPoints: tpl.rewardPoints,
-              isSystem: true
-            })
-            .onConflictDoNothing(),
-        "challengesSeedInsert"
-      )
-    }
-  })
+function rememberSeededWeek(weekKey: string) {
+  if (seededWeeksCache.size >= MAX_SEEDED_WEEKS_ENTRIES && !seededWeeksCache.has(weekKey)) {
+    const oldest = seededWeeksCache.values().next().value
+    if (oldest) seededWeeksCache.delete(oldest)
+  }
+  seededWeeksCache.add(weekKey)
+}
+
+function parseAndNormalizeWeekKey(raw?: string): string | null {
+  const trimmed = raw?.trim()
+  if (!trimmed) return null
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null
+  const parsed = new Date(`${trimmed}T00:00:00.000Z`)
+  if (Number.isNaN(parsed.getTime()) || toDayKey(parsed) !== trimmed) return null
+  return toWeekKey(parsed)
+}
+
+interface CachedParticipantSummary {
+  userId: string
+  handle: string
+  roleName: string
+  roleBadgeTone: "neutral" | "ink" | "phi" | "profit"
+  progress: number
+  target: number
+  completed: boolean
+  disqualified: boolean
+  joinedAt: Date
+  completedAt: Date | null
+  evaluation: WeeklyChallengeEvaluation
+}
+
+interface WeekChallengesSnapshot {
+  weekKey: string
+  cachedAtMs: number
+  generation: number
+  weekRows: (typeof weeklyChallenges.$inferSelect)[]
+  availableWeeks: string[]
+  participantsByChallengeId: Map<string, CachedParticipantSummary[]>
+}
+
+const weekChallengesCache = new Map<string, WeekChallengesSnapshot>()
+const inFlightWeekSnapshots = new Map<
+  string,
+  { promise: Promise<WeekChallengesSnapshot>; generation: number }
+>()
+
+function setWeekChallengesCache(weekKey: string, snapshot: WeekChallengesSnapshot) {
+  if (weekChallengesCache.has(weekKey)) {
+    weekChallengesCache.delete(weekKey)
+  } else if (weekChallengesCache.size >= MAX_CHALLENGES_CACHE_ENTRIES) {
+    const oldestKey = weekChallengesCache.keys().next().value
+    if (oldestKey) weekChallengesCache.delete(oldestKey)
+  }
+  weekChallengesCache.set(weekKey, snapshot)
+}
+
+function invalidateChallengesCache(weekKey?: string) {
+  if (weekKey) {
+    weekChallengesCache.delete(weekKey)
+    inFlightWeekSnapshots.delete(weekKey)
+  } else {
+    weekChallengesCache.clear()
+    inFlightWeekSnapshots.clear()
+  }
+}
+
+function getWeekWindow(weekKey: string) {
+  const weekStart = new Date(`${weekKey}T00:00:00.000Z`)
+  const weekEnd = new Date(weekStart.getTime() + 7 * 86_400_000)
+  const dayKeys: string[] = []
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(weekStart.getTime() + i * 86_400_000)
+    dayKeys.push(d.toISOString().slice(0, 10))
+  }
+  return { weekStart, weekEnd, dayKeys }
 }
 
 function getWeekEndsAtIso(weekKey: string): string {
@@ -78,208 +130,459 @@ function getWeekEndsAtIso(weekKey: string): string {
   return end.toISOString()
 }
 
-export const challengeRoutes = new Elysia({ prefix: "/api/challenges" })
+async function fetchScopedUserActivityForWeek(
+  db: PharkDatabase,
+  userIds: string[],
+  weekKey: string
+): Promise<{
+  tradesByUser: Map<string, GamificationTradeInput[]>
+  plansByUser: Map<string, GamificationPlanInput[]>
+}> {
+  const tradesByUser = new Map<string, GamificationTradeInput[]>()
+  const plansByUser = new Map<string, GamificationPlanInput[]>()
+  if (userIds.length === 0) {
+    return { tradesByUser, plansByUser }
+  }
+
+  const { weekStart, weekEnd, dayKeys } = getWeekWindow(weekKey)
+  const userFilterTrades =
+    userIds.length === 1
+      ? eq(tradeJournals.userId, userIds[0])
+      : inArray(tradeJournals.userId, userIds)
+  const userFilterPlans =
+    userIds.length === 1
+      ? eq(tradingPlans.userId, userIds[0])
+      : inArray(tradingPlans.userId, userIds)
+
+  const [weekTrades, weekPlans] = await Promise.all([
+    db
+      .select({
+        id: tradeJournals.id,
+        userId: tradeJournals.userId,
+        openedAt: tradeJournals.openedAt,
+        rMultiple: tradeJournals.rMultiple,
+        reviewStatus: tradeJournals.reviewStatus,
+        planAdherence: sql<string | null>`${tradeJournals.metadata}->>'planAdherence'`
+      })
+      .from(tradeJournals)
+      .where(
+        and(
+          userFilterTrades,
+          gte(tradeJournals.openedAt, weekStart),
+          lt(tradeJournals.openedAt, weekEnd)
+        )
+      ),
+    db
+      .select({
+        id: tradingPlans.id,
+        userId: tradingPlans.userId,
+        periodType: tradingPlans.periodType,
+        periodKey: tradingPlans.periodKey,
+        symbol: tradingPlans.symbol,
+        bias: tradingPlans.bias,
+        version: tradingPlans.version,
+        reviewOutcome: tradingPlans.reviewOutcome,
+        createdAt: tradingPlans.createdAt,
+        reviewedAt: tradingPlans.reviewedAt,
+        ...planStructuredSelection
+      })
+      .from(tradingPlans)
+      .where(
+        and(
+          userFilterPlans,
+          or(
+            and(eq(tradingPlans.periodType, "weekly"), eq(tradingPlans.periodKey, weekKey)),
+            and(eq(tradingPlans.periodType, "daily"), inArray(tradingPlans.periodKey, dayKeys)),
+            and(
+              eq(tradingPlans.periodType, "monthly"),
+              gte(tradingPlans.createdAt, weekStart),
+              lt(tradingPlans.createdAt, weekEnd)
+            )
+          )
+        )
+      )
+  ])
+
+  const tradeIds = weekTrades.map((tr) => tr.id)
+  const weekCharts =
+    tradeIds.length > 0
+      ? await db
+          .select({
+            journalId: tradeJournalCharts.journalId,
+            phase: tradeJournalCharts.phase
+          })
+          .from(tradeJournalCharts)
+          .where(inArray(tradeJournalCharts.journalId, tradeIds))
+      : []
+
+  const chartMap = new Map<string, string[]>()
+  for (const c of weekCharts) {
+    const arr = chartMap.get(c.journalId)
+    if (arr) {
+      arr.push(c.phase)
+    } else {
+      chartMap.set(c.journalId, [c.phase])
+    }
+  }
+
+  for (const tr of weekTrades) {
+    const item: GamificationTradeInput = {
+      id: tr.id,
+      openedAt: tr.openedAt,
+      rMultiple: tr.rMultiple,
+      reviewStatus: tr.reviewStatus,
+      metadata: toSyntheticTradeMetadata({ planAdherence: tr.planAdherence }),
+      chartPhases: chartMap.get(tr.id) ?? []
+    }
+    const arr = tradesByUser.get(tr.userId)
+    if (arr) {
+      arr.push(item)
+    } else {
+      tradesByUser.set(tr.userId, [item])
+    }
+  }
+
+  for (const pl of weekPlans) {
+    const item: GamificationPlanInput = {
+      id: pl.id,
+      periodType: pl.periodType,
+      periodKey: pl.periodKey,
+      symbol: pl.symbol,
+      bias: pl.bias,
+      version: pl.version,
+      reviewOutcome: pl.reviewOutcome,
+      createdAt: pl.createdAt,
+      reviewedAt: pl.reviewedAt,
+      keyLevels: pl.isStructured ? "1" : null,
+      invalidation: pl.isStructured ? "1" : null,
+      executionTrigger: pl.isStructured ? "1" : null
+    }
+    const arr = plansByUser.get(pl.userId)
+    if (arr) {
+      arr.push(item)
+    } else {
+      plansByUser.set(pl.userId, [item])
+    }
+  }
+
+  return { tradesByUser, plansByUser }
+}
+
+export function ensureWeekChallengesSeeded(weekKey: string) {
+  return Effect.gen(function* () {
+    if (seededWeeksCache.has(weekKey)) return
+
+    const dbService = yield* DbService
+    const existing = yield* dbService.query(
+      (db) =>
+        db
+          .select({ id: weeklyChallenges.id })
+          .from(weeklyChallenges)
+          .where(and(eq(weeklyChallenges.weekKey, weekKey), eq(weeklyChallenges.isSystem, true)))
+          .limit(1),
+      "challengesCheckSeeded"
+    )
+    if (existing.length > 0) {
+      rememberSeededWeek(weekKey)
+      return
+    }
+
+    const templates = getRotatingWeeklyChallengeTemplates(weekKey)
+    if (templates.length > 0) {
+      yield* dbService.query(
+        (db) =>
+          db
+            .insert(weeklyChallenges)
+            .values(
+              templates.map((tpl) => ({
+                id: `wch_${weekKey}_${tpl.slug}`,
+                weekKey,
+                slug: tpl.slug,
+                titleId: tpl.titleId,
+                titleEn: tpl.titleEn,
+                descriptionId: tpl.descriptionId,
+                descriptionEn: tpl.descriptionEn,
+                ruleType: tpl.ruleType,
+                target: tpl.target,
+                difficulty: tpl.difficulty,
+                rewardPoints: tpl.rewardPoints,
+                isSystem: true
+              }))
+            )
+            .onConflictDoNothing(),
+        "challengesSeedInsert"
+      )
+    }
+    rememberSeededWeek(weekKey)
+    invalidateChallengesCache(weekKey)
+  })
+}
+
+function getWeekChallengesSnapshotEffect(selectedWeekKey: string, currentWeekKey: string) {
+  return Effect.gen(function* () {
+    const currentGen = getGamificationCacheGeneration()
+    const nowMs = Date.now()
+    const cached = weekChallengesCache.get(selectedWeekKey)
+    if (
+      cached &&
+      cached.generation === currentGen &&
+      nowMs - cached.cachedAtMs < CHALLENGES_CACHE_TTL_MS
+    ) {
+      return cached
+    }
+
+    const existingFlight = inFlightWeekSnapshots.get(selectedWeekKey)
+    if (existingFlight && existingFlight.generation === currentGen) {
+      const shared = yield* Effect.tryPromise({
+        try: () => existingFlight.promise,
+        catch: () => null
+      }).pipe(Effect.catchAll(() => Effect.succeed(null)))
+      if (shared && shared.generation === currentGen) {
+        return shared
+      }
+    }
+
+    const dbService = yield* DbService
+    const buildPromise = (async (): Promise<WeekChallengesSnapshot> => {
+      const [weekRows, allWeeksRows] = await Promise.all([
+        dbService.db
+          .select()
+          .from(weeklyChallenges)
+          .where(eq(weeklyChallenges.weekKey, selectedWeekKey))
+          .orderBy(weeklyChallenges.createdAt),
+        dbService.db
+          .selectDistinct({ weekKey: weeklyChallenges.weekKey })
+          .from(weeklyChallenges)
+          .orderBy(desc(weeklyChallenges.weekKey))
+          .limit(12)
+      ])
+
+      const challengeIds = weekRows.map((c) => c.id)
+      const participantRows =
+        challengeIds.length > 0
+          ? await dbService.db
+              .select({
+                challengeId: weeklyChallengeParticipants.challengeId,
+                userId: weeklyChallengeParticipants.userId,
+                joinedAt: weeklyChallengeParticipants.joinedAt,
+                completedAt: weeklyChallengeParticipants.completedAt
+              })
+              .from(weeklyChallengeParticipants)
+              .where(inArray(weeklyChallengeParticipants.challengeId, challengeIds))
+          : []
+
+      const participantUserIds = Array.from(new Set(participantRows.map((p) => p.userId)))
+
+      const [participantUsers, participantRoles, activity] =
+        participantUserIds.length > 0
+          ? await Promise.all([
+              dbService.db
+                .select({
+                  id: users.id,
+                  name: users.name,
+                  discordUsername: users.discordUsername,
+                  telegramUsername: users.telegramUsername
+                })
+                .from(users)
+                .where(inArray(users.id, participantUserIds)),
+              dbService.db
+                .select({
+                  userId: userRoles.userId,
+                  name: roles.name,
+                  badgeTone: roles.badgeTone,
+                  priority: roles.priority
+                })
+                .from(userRoles)
+                .innerJoin(roles, eq(userRoles.roleId, roles.id))
+                .where(inArray(userRoles.userId, participantUserIds)),
+              fetchScopedUserActivityForWeek(dbService.db, participantUserIds, selectedWeekKey)
+            ])
+          : [
+              [],
+              [],
+              {
+                tradesByUser: new Map<string, GamificationTradeInput[]>(),
+                plansByUser: new Map<string, GamificationPlanInput[]>()
+              }
+            ]
+
+      const userMap = new Map(participantUsers.map((u) => [u.id, u]))
+      const topRoleByUser = new Map<
+        string,
+        { name: string; badgeTone: "neutral" | "ink" | "phi" | "profit"; priority: number }
+      >()
+      for (const r of participantRoles) {
+        const prev = topRoleByUser.get(r.userId)
+        if (!prev || r.priority > prev.priority) {
+          topRoleByUser.set(r.userId, {
+            name: r.name,
+            badgeTone: r.badgeTone,
+            priority: r.priority
+          })
+        }
+      }
+
+      const participantsByRawChallenge = new Map<string, typeof participantRows>()
+      for (const pr of participantRows) {
+        const arr = participantsByRawChallenge.get(pr.challengeId)
+        if (arr) {
+          arr.push(pr)
+        } else {
+          participantsByRawChallenge.set(pr.challengeId, [pr])
+        }
+      }
+
+      const participantsByChallengeId = new Map<string, CachedParticipantSummary[]>()
+      for (const ch of weekRows) {
+        const ruleType = ch.ruleType as WeeklyChallengeRuleType
+        const chParts = participantsByRawChallenge.get(ch.id) ?? []
+        const summaries: CachedParticipantSummary[] = chParts
+          .map((pr) => {
+            const u = userMap.get(pr.userId)
+            const topRole = topRoleByUser.get(pr.userId)
+            const uEval = evaluateWeeklyChallenge(
+              ruleType,
+              ch.target,
+              ch.weekKey,
+              activity.tradesByUser.get(pr.userId) ?? [],
+              activity.plansByUser.get(pr.userId) ?? []
+            )
+            return {
+              userId: pr.userId,
+              handle: u?.discordUsername || u?.telegramUsername || u?.name || "Trader",
+              roleName: topRole?.name ?? "Member",
+              roleBadgeTone: topRole?.badgeTone ?? ("neutral" as const),
+              progress: uEval.progress,
+              target: uEval.target,
+              completed: uEval.completed || Boolean(pr.completedAt),
+              disqualified: uEval.disqualified,
+              joinedAt: pr.joinedAt,
+              completedAt: pr.completedAt,
+              evaluation: uEval
+            }
+          })
+          .sort((a, b) => {
+            if (a.completed !== b.completed) return a.completed ? -1 : 1
+            if (a.disqualified !== b.disqualified) return a.disqualified ? 1 : -1
+            return b.progress - a.progress
+          })
+        participantsByChallengeId.set(ch.id, summaries)
+      }
+
+      const weekSet = new Set<string>([
+        currentWeekKey,
+        shiftPeriodKey("weekly", currentWeekKey, -1),
+        shiftPeriodKey("weekly", currentWeekKey, -2)
+      ])
+      for (const row of allWeeksRows) {
+        weekSet.add(row.weekKey)
+      }
+      const availableWeeks = Array.from(weekSet)
+        .sort((a, b) => b.localeCompare(a))
+        .slice(0, 12)
+
+      const snapshot: WeekChallengesSnapshot = {
+        weekKey: selectedWeekKey,
+        cachedAtMs: Date.now(),
+        generation: currentGen,
+        weekRows,
+        availableWeeks,
+        participantsByChallengeId
+      }
+
+      if (getGamificationCacheGeneration() === currentGen) {
+        setWeekChallengesCache(selectedWeekKey, snapshot)
+      }
+      return snapshot
+    })()
+
+    buildPromise.catch(() => {})
+    const flightEntry = { promise: buildPromise, generation: currentGen }
+    inFlightWeekSnapshots.set(selectedWeekKey, flightEntry)
+    try {
+      return yield* dbService.query(() => buildPromise, "challengesWeekSnapshot")
+    } finally {
+      if (inFlightWeekSnapshots.get(selectedWeekKey) === flightEntry) {
+        inFlightWeekSnapshots.delete(selectedWeekKey)
+      }
+    }
+  }).pipe(Effect.withSpan("challenges.weekSnapshot"))
+}
+
+const challengeIdParamSchema = t.Object({
+  id: t.String({ minLength: 1, maxLength: 128 })
+})
+
+export const challengeRoutes = new Elysia({
+  name: "phark.routes.challenges",
+  prefix: "/api/challenges"
+})
   .get(
     "/",
     ({ request, query, set }) =>
       runEffect(
         Effect.gen(function* () {
           const ctx = yield* resolveAuthContext(request.headers)
-        
+
           const currentWeekKey = getCurrentPeriodKey("weekly")
-          const selectedWeekKey = query.weekKey?.trim() || currentWeekKey
+          const normalizedWeekKey = parseAndNormalizeWeekKey(query.weekKey)
+          const selectedWeekKey = normalizedWeekKey ?? currentWeekKey
           const isCurrentWeek = selectedWeekKey === currentWeekKey
+          const minAutoSeedWeekKey = shiftPeriodKey("weekly", currentWeekKey, -2)
 
           yield* ensureWeekChallengesSeeded(currentWeekKey)
-          if (!isCurrentWeek) {
+          if (
+            !isCurrentWeek &&
+            selectedWeekKey >= minAutoSeedWeekKey &&
+            selectedWeekKey <= currentWeekKey
+          ) {
             yield* ensureWeekChallengesSeeded(selectedWeekKey)
           }
 
           const dbService = yield* DbService
-          const [
-            weekRows,
-            allWeeksRows,
-            allUsers,
-            allAssignments,
-            allRoles,
-            allTrades,
-            allCharts,
-            allPlans
-          ] = yield* Effect.all([
-            dbService.query(
-              (db) =>
-                db
-                  .select()
-                  .from(weeklyChallenges)
-                  .where(eq(weeklyChallenges.weekKey, selectedWeekKey))
-                  .orderBy(weeklyChallenges.createdAt),
-              "challengesListForWeek"
-            ),
-            dbService.query(
-              (db) =>
-                db
-                  .select({ weekKey: weeklyChallenges.weekKey })
-                  .from(weeklyChallenges)
-                  .orderBy(desc(weeklyChallenges.weekKey)),
-              "challengesListWeeks"
-            ),
-            dbService.query((db) => db.select().from(users), "challengesUsers"),
-            dbService.query((db) => db.select().from(userRoles), "challengesUserRoles"),
-            dbService.query((db) => db.select().from(roles), "challengesRoles"),
-            dbService.query((db) => db.select().from(tradeJournals), "challengesTrades"),
-            dbService.query(
-              (db) =>
-                db
-                  .select({
-                    journalId: tradeJournalCharts.journalId,
-                    phase: tradeJournalCharts.phase
-                  })
-                  .from(tradeJournalCharts),
-              "challengesCharts"
-            ),
-            dbService.query((db) => db.select().from(tradingPlans), "challengesPlans")
-          ],
-          { concurrency: "unbounded" }
-        )
+          const snapshot = yield* getWeekChallengesSnapshotEffect(selectedWeekKey, currentWeekKey)
 
-          const challengeIds = weekRows.map((c) => c.id)
-          const participantRows =
-            challengeIds.length > 0
-              ? yield* dbService.query(
-                  (db) =>
-                    db
-                      .select()
-                      .from(weeklyChallengeParticipants)
-                      .where(inArray(weeklyChallengeParticipants.challengeId, challengeIds)),
-                  "challengesParticipants"
-                )
-              : []
-
-          const userMap = new Map(allUsers.map((u) => [u.id, u]))
-          const roleMap = new Map(allRoles.map((r) => [r.id, r]))
-          const userRoleMap = new Map<string, (typeof roles.$inferSelect)[]>()
-          for (const a of allAssignments) {
-            const role = roleMap.get(a.roleId)
-            if (!role) continue
-            const arr = userRoleMap.get(a.userId) ?? []
-            arr.push(role)
-            userRoleMap.set(a.userId, arr)
+          let needsSelfActivity = false
+          for (const ch of snapshot.weekRows) {
+            const parts = snapshot.participantsByChallengeId.get(ch.id) ?? []
+            if (!parts.some((p) => p.userId === ctx.user.id)) {
+              needsSelfActivity = true
+              break
+            }
           }
 
-          const chartMap = new Map<string, string[]>()
-          for (const c of allCharts) {
-            const arr = chartMap.get(c.journalId) ?? []
-            arr.push(c.phase)
-            chartMap.set(c.journalId, arr)
-          }
+          const selfActivity = needsSelfActivity
+            ? yield* dbService.query(
+                (db) => fetchScopedUserActivityForWeek(db, [ctx.user.id], selectedWeekKey),
+                "challengesSelfWeekActivity"
+              )
+            : null
 
-          const tradesByUser = new Map<
-            string,
-            {
-              id: string
-              openedAt: Date
-              rMultiple: number | null
-              reviewStatus: string
-              metadata: (typeof tradeJournals.$inferSelect)["metadata"]
-              chartPhases: string[]
-            }[]
-          >()
-          for (const tr of allTrades) {
-            const arr = tradesByUser.get(tr.userId) ?? []
-            arr.push({
-              id: tr.id,
-              openedAt: tr.openedAt,
-              rMultiple: tr.rMultiple,
-              reviewStatus: tr.reviewStatus,
-              metadata: tr.metadata ?? null,
-              chartPhases: chartMap.get(tr.id) ?? []
-            })
-            tradesByUser.set(tr.userId, arr)
-          }
-
-          const plansByUser = new Map<string, (typeof tradingPlans.$inferSelect)[]>()
-          for (const pl of allPlans) {
-            const arr = plansByUser.get(pl.userId) ?? []
-            arr.push(pl)
-            plansByUser.set(pl.userId, arr)
-          }
-
-          const participantsByChallenge = new Map<
-            string,
-            (typeof weeklyChallengeParticipants.$inferSelect)[]
-          >()
-          for (const pr of participantRows) {
-            const arr = participantsByChallenge.get(pr.challengeId) ?? []
-            arr.push(pr)
-            participantsByChallenge.set(pr.challengeId, arr)
-          }
+          const myTrades = selfActivity?.tradesByUser.get(ctx.user.id) ?? []
+          const myPlans = selfActivity?.plansByUser.get(ctx.user.id) ?? []
 
           const enrichedChallenges = []
-          for (const ch of weekRows) {
-            const ruleType = ch.ruleType as WeeklyChallengeRuleType
-            const myTrades = tradesByUser.get(ctx.user.id) ?? []
-            const myPlans = plansByUser.get(ctx.user.id) ?? []
-            const myEval = evaluateWeeklyChallenge(
-              ruleType,
-              ch.target,
-              ch.weekKey,
-              myTrades,
-              myPlans
-            )
+          const newlyCompletedChallengeIds: string[] = []
+          const completionNow = new Date()
 
-            const chParts = participantsByChallenge.get(ch.id) ?? []
+          for (const ch of snapshot.weekRows) {
+            const ruleType = ch.ruleType as WeeklyChallengeRuleType
+            const chParts = snapshot.participantsByChallengeId.get(ch.id) ?? []
             const myPart = chParts.find((p) => p.userId === ctx.user.id) ?? null
+            const myEval = myPart
+              ? myPart.evaluation
+              : evaluateWeeklyChallenge(ruleType, ch.target, ch.weekKey, myTrades, myPlans)
 
             if (myPart && myEval.completed && !myPart.completedAt) {
-              const now = new Date()
-              yield* dbService.query(
-                (db) =>
-                  db
-                    .update(weeklyChallengeParticipants)
-                    .set({ completedAt: now })
-                    .where(
-                      and(
-                        eq(weeklyChallengeParticipants.challengeId, ch.id),
-                        eq(weeklyChallengeParticipants.userId, ctx.user.id)
-                      )
-                    ),
-                "challengesMarkCompleted"
-              )
-              myPart.completedAt = now
+              newlyCompletedChallengeIds.push(ch.id)
+              myPart.completedAt = completionNow
+              myPart.completed = true
             }
 
-            const participantSummaries = chParts
-              .map((pr) => {
-                const u = userMap.get(pr.userId)
-                const topRole = (userRoleMap.get(pr.userId) ?? []).sort(
-                  (a, b) => b.priority - a.priority
-                )[0]
-                const uEval = evaluateWeeklyChallenge(
-                  ruleType,
-                  ch.target,
-                  ch.weekKey,
-                  tradesByUser.get(pr.userId) ?? [],
-                  plansByUser.get(pr.userId) ?? []
-                )
-                return {
-                  userId: pr.userId,
-                  handle: u?.discordUsername || u?.telegramUsername || u?.name || "Trader",
-                  roleName: topRole?.name ?? "Member",
-                  roleBadgeTone: topRole?.badgeTone ?? ("neutral" as const),
-                  progress: uEval.progress,
-                  target: uEval.target,
-                  completed: uEval.completed || Boolean(pr.completedAt),
-                  disqualified: uEval.disqualified,
-                  joinedAt: pr.joinedAt,
-                  completedAt: pr.completedAt,
-                  isCurrentUser: pr.userId === ctx.user.id
-                }
-              })
-              .sort((a, b) => {
-                if (a.completed !== b.completed) return a.completed ? -1 : 1
-                if (a.disqualified !== b.disqualified) return a.disqualified ? 1 : -1
-                return b.progress - a.progress
-              })
+            let finisherCount = 0
+            for (const p of chParts) {
+              if (p.completed) finisherCount += 1
+            }
 
             enrichedChallenges.push({
               ...ch,
@@ -288,30 +591,48 @@ export const challengeRoutes = new Elysia({ prefix: "/api/challenges" })
               joinedAt: myPart?.joinedAt ?? null,
               completedAt: myPart?.completedAt ?? null,
               evaluation: myEval,
-              participantCount: participantSummaries.length,
-              finisherCount: participantSummaries.filter((p) => p.completed).length,
-              participants: participantSummaries.slice(0, 20)
+              participantCount: chParts.length,
+              finisherCount,
+              participants: chParts.slice(0, 20).map((p) => ({
+                userId: p.userId,
+                handle: p.handle,
+                roleName: p.roleName,
+                roleBadgeTone: p.roleBadgeTone,
+                progress: p.progress,
+                target: p.target,
+                completed: p.completed,
+                disqualified: p.disqualified,
+                joinedAt: p.joinedAt,
+                completedAt: p.completedAt,
+                isCurrentUser: p.userId === ctx.user.id
+              }))
             })
           }
 
-          const weekSet = new Set<string>([
-            currentWeekKey,
-            shiftPeriodKey("weekly", currentWeekKey, -1),
-            shiftPeriodKey("weekly", currentWeekKey, -2)
-          ])
-          for (const row of allWeeksRows) {
-            weekSet.add(row.weekKey)
+          if (newlyCompletedChallengeIds.length > 0) {
+            yield* dbService.query(
+              (db) =>
+                db
+                  .update(weeklyChallengeParticipants)
+                  .set({ completedAt: completionNow })
+                  .where(
+                    and(
+                      inArray(weeklyChallengeParticipants.challengeId, newlyCompletedChallengeIds),
+                      eq(weeklyChallengeParticipants.userId, ctx.user.id)
+                    )
+                  ),
+              "challengesMarkCompleted"
+            )
+            invalidateChallengesCache(selectedWeekKey)
+            invalidateGamificationCaches()
           }
-          const availableWeeks = Array.from(weekSet)
-            .sort((a, b) => b.localeCompare(a))
-            .slice(0, 12)
 
           return {
             currentWeekKey,
             selectedWeekKey,
             isCurrentWeek,
             weekEndsAtIso: getWeekEndsAtIso(selectedWeekKey),
-            availableWeeks,
+            availableWeeks: snapshot.availableWeeks,
             challenges: enrichedChallenges
           }
         }),
@@ -323,16 +644,23 @@ export const challengeRoutes = new Elysia({ prefix: "/api/challenges" })
       })
     }
   )
-  .post("/:id/join", ({ request, params, set }) =>
+  .post(
+    "/:id/join",
+    ({ request, params, set }) =>
     runEffect(
       Effect.gen(function* () {
         const ctx = yield* resolveAuthContext(request.headers)
-            const dbService = yield* DbService
+        const dbService = yield* DbService
 
         const [ch] = yield* dbService.query(
           (db) =>
             db
-              .select()
+              .select({
+                id: weeklyChallenges.id,
+                weekKey: weeklyChallenges.weekKey,
+                ruleType: weeklyChallenges.ruleType,
+                target: weeklyChallenges.target
+              })
               .from(weeklyChallenges)
               .where(eq(weeklyChallenges.id, params.id))
               .limit(1),
@@ -344,55 +672,17 @@ export const challengeRoutes = new Elysia({ prefix: "/api/challenges" })
           )
         }
 
-        const [myTrades, myPlans] = yield* Effect.all([
-          dbService.query(
-            (db) => db.select().from(tradeJournals).where(eq(tradeJournals.userId, ctx.user.id)),
-            "challengesJoinTrades"
-          ),
-          dbService.query(
-            (db) => db.select().from(tradingPlans).where(eq(tradingPlans.userId, ctx.user.id)),
-            "challengesJoinPlans"
-          )
-        ],
-        { concurrency: "unbounded" }
-      )
-
-        const tradeIds = myTrades.map((tr) => tr.id)
-        const myCharts =
-          tradeIds.length > 0
-            ? yield* dbService.query(
-                (db) =>
-                  db
-                    .select({
-                      journalId: tradeJournalCharts.journalId,
-                      phase: tradeJournalCharts.phase
-                    })
-                    .from(tradeJournalCharts)
-                    .where(inArray(tradeJournalCharts.journalId, tradeIds)),
-                "challengesJoinCharts"
-              )
-            : []
-
-        const phaseMap = new Map<string, string[]>()
-        for (const c of myCharts) {
-          const arr = phaseMap.get(c.journalId) ?? []
-          arr.push(c.phase)
-          phaseMap.set(c.journalId, arr)
-        }
+        const activity = yield* dbService.query(
+          (db) => fetchScopedUserActivityForWeek(db, [ctx.user.id], ch.weekKey),
+          "challengesJoinScopedActivity"
+        )
 
         const evaluation = evaluateWeeklyChallenge(
           ch.ruleType as WeeklyChallengeRuleType,
           ch.target,
           ch.weekKey,
-          myTrades.map((tr) => ({
-            id: tr.id,
-            openedAt: tr.openedAt,
-            rMultiple: tr.rMultiple,
-            reviewStatus: tr.reviewStatus,
-            metadata: tr.metadata ?? null,
-            chartPhases: phaseMap.get(tr.id) ?? []
-          })),
-          myPlans
+          activity.tradesByUser.get(ctx.user.id) ?? [],
+          activity.plansByUser.get(ctx.user.id) ?? []
         )
 
         const completedAt = evaluation.completed ? new Date() : null
@@ -409,6 +699,7 @@ export const challengeRoutes = new Elysia({ prefix: "/api/challenges" })
           "challengesJoinInsert"
         )
 
+        invalidateChallengesCache(ch.weekKey)
         yield* syncUserMilestonesEffect(ctx.user.id).pipe(Effect.ignore)
 
         return {
@@ -418,7 +709,8 @@ export const challengeRoutes = new Elysia({ prefix: "/api/challenges" })
         }
       }),
       set
-    )
+    ),
+    { params: challengeIdParamSchema }
   )
   .post("/", ({ request, body, set }) =>
     runEffect(
@@ -430,13 +722,18 @@ export const challengeRoutes = new Elysia({ prefix: "/api/challenges" })
           )
         }
         const parsed = yield* decodeBody(CreateWeeklyChallengeSchema, body)
-            const dbService = yield* DbService
+        const dbService = yield* DbService
 
         const titleId = parsed.titleId.trim()
         const titleEn = parsed.titleEn?.trim() || titleId
         const descriptionId = parsed.descriptionId.trim()
         const descriptionEn = parsed.descriptionEn?.trim() || descriptionId
-        const weekKey = parsed.weekKey?.trim() || getCurrentPeriodKey("weekly")
+        const weekKey = parsed.weekKey?.trim()
+          ? parseAndNormalizeWeekKey(parsed.weekKey)
+          : getCurrentPeriodKey("weekly")
+        if (!weekKey) {
+          return yield* Effect.fail(new ValidationError({ message: "Format weekKey tidak valid" }))
+        }
 
         if (titleId.length < 3 || descriptionId.length < 5) {
           return yield* Effect.fail(
@@ -474,12 +771,17 @@ export const challengeRoutes = new Elysia({ prefix: "/api/challenges" })
           "challengesCreateCustom"
         )
 
+        invalidateChallengesCache()
+        invalidateGamificationCaches()
+
         return { challenge: created }
       }),
       set
     )
   )
-  .delete("/:id", ({ request, params, set }) =>
+  .delete(
+    "/:id",
+    ({ request, params, set }) =>
     runEffect(
       Effect.gen(function* () {
         const ctx = yield* resolveAuthContext(request.headers)
@@ -488,12 +790,16 @@ export const challengeRoutes = new Elysia({ prefix: "/api/challenges" })
             new ForbiddenError({ message: "Only Admin or Mentor can delete challenges" })
           )
         }
-            const dbService = yield* DbService
+        const dbService = yield* DbService
 
         const [existing] = yield* dbService.query(
           (db) =>
             db
-              .select()
+              .select({
+                id: weeklyChallenges.id,
+                weekKey: weeklyChallenges.weekKey,
+                isSystem: weeklyChallenges.isSystem
+              })
               .from(weeklyChallenges)
               .where(eq(weeklyChallenges.id, params.id))
               .limit(1),
@@ -508,8 +814,14 @@ export const challengeRoutes = new Elysia({ prefix: "/api/challenges" })
           (db) => db.delete(weeklyChallenges).where(eq(weeklyChallenges.id, existing.id)),
           "challengesDelete"
         )
+        if (existing.isSystem) {
+          seededWeeksCache.delete(existing.weekKey)
+        }
+        invalidateChallengesCache()
+        invalidateGamificationCaches()
         return { deleted: true }
       }),
       set
-    )
+    ),
+    { params: challengeIdParamSchema }
   )

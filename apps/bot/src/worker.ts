@@ -1,5 +1,5 @@
 import { Duration, Effect, Schedule } from "effect"
-import { and, eq, inArray, lte } from "drizzle-orm"
+import { and, asc, eq, inArray, lte } from "drizzle-orm"
 import {
   DbService,
   botJobs,
@@ -237,7 +237,16 @@ function handleBroadcastResource(payload: Record<string, unknown>) {
                 message: `Broadcasted resource "${item.title}" to Discord`
               })
             ),
-            Effect.catchAll(() => Effect.void)
+            Effect.catchAll((err) =>
+              recordLog({
+                platform: "discord",
+                action: "broadcast",
+                status: "failed",
+                targetId: ch,
+                message: `Broadcast resource "${item.title}" to Discord failed`,
+                errorDetail: err.message
+              }).pipe(Effect.catchAll(() => Effect.void))
+            )
           )
         ),
         ...tgChats.map((ch) =>
@@ -251,7 +260,16 @@ function handleBroadcastResource(payload: Record<string, unknown>) {
                 message: `Broadcasted resource "${item.title}" to Telegram`
               })
             ),
-            Effect.catchAll(() => Effect.void)
+            Effect.catchAll((err) =>
+              recordLog({
+                platform: "telegram",
+                action: "broadcast",
+                status: "failed",
+                targetId: ch,
+                message: `Broadcast resource "${item.title}" to Telegram failed`,
+                errorDetail: err.message
+              }).pipe(Effect.catchAll(() => Effect.void))
+            )
           )
         )
       ],
@@ -305,10 +323,26 @@ function handleRemindLive(payload: Record<string, unknown>) {
     yield* Effect.all(
       [
         ...dcChannels.map((ch) =>
-          discord.postChannelMessage(ch, text).pipe(Effect.catchAll(() => Effect.void))
+          discord.postChannelMessage(ch, text).pipe(
+            Effect.catchAll((err) =>
+              Effect.logWarning("Discord live reminder failed", {
+                sessionId: session.id,
+                channelId: ch,
+                error: err.message
+              })
+            )
+          )
         ),
         ...tgChats.map((ch) =>
-          telegram.sendMessage(ch, text).pipe(Effect.catchAll(() => Effect.void))
+          telegram.sendMessage(ch, text).pipe(
+            Effect.catchAll((err) =>
+              Effect.logWarning("Telegram live reminder failed", {
+                sessionId: session.id,
+                chatId: ch,
+                error: err.message
+              })
+            )
+          )
         )
       ],
       { concurrency: 4 }
@@ -412,7 +446,7 @@ function handleNotifyMilestone(payload: Record<string, unknown>) {
     if (newBadges.length > 0) {
       lines.push(`Badge(s): ${newBadges.join(", ")}`)
     }
-    lines.push(`View progress: ${config.webUrl}/app/progress`)
+    lines.push(`View progress: ${config.webUrl}/app/profile`)
     const text = lines.join("\n")
 
     yield* Effect.all(
@@ -454,14 +488,16 @@ function handleNotifyMilestone(payload: Record<string, unknown>) {
 function processJob(job: typeof botJobs.$inferSelect) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
-    yield* dbService.query(
+    const [claimed] = yield* dbService.query(
       (db) =>
         db
           .update(botJobs)
           .set({ status: "processing", attempts: job.attempts + 1, updatedAt: new Date() })
-          .where(eq(botJobs.id, job.id)),
+          .where(and(eq(botJobs.id, job.id), eq(botJobs.status, "pending")))
+          .returning({ id: botJobs.id }),
       "lockBotJob"
     )
+    if (!claimed) return
 
     const runner =
       job.type === "sync_user_roles"
@@ -472,7 +508,9 @@ function processJob(job: typeof botJobs.$inferSelect) {
             ? handleRemindLive(job.payload)
             : job.type === "notify_milestone"
               ? handleNotifyMilestone(job.payload)
-              : handleNotifyReview(job.payload)
+              : job.type === "notify_review"
+                ? handleNotifyReview(job.payload)
+                : Effect.logWarning("Unknown bot job type", { jobId: job.id, type: job.type })
 
     yield* runner.pipe(
       Effect.tap(() =>
@@ -521,6 +559,7 @@ const pollOnce = Effect.gen(function* () {
         .select()
         .from(botJobs)
         .where(and(eq(botJobs.status, "pending"), lte(botJobs.runAt, new Date())))
+        .orderBy(asc(botJobs.runAt))
         .limit(10),
     "pollBotJobs"
   )

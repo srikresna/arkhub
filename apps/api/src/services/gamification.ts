@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { eq, inArray } from "drizzle-orm"
+import { and, eq, gte, inArray, lt, or, sql } from "drizzle-orm"
 import {
   DbService,
   resources,
@@ -15,13 +15,276 @@ import {
 import {
   computeUserGamification,
   evaluateWeeklyChallenge,
+  getIsoWeekStartUtc,
   toDayKey,
   toMonthKey,
   toWeekKey,
   type GamificationCommunityActivityInput,
+  type PlanAdherence,
+  type TradeMetadata,
   type WeeklyChallengeRuleType
 } from "@phark/shared"
 import { JobQueueService } from "./jobs"
+
+const COMMUNITY_CACHE_TTL_MS = 30_000
+
+export interface CommunityActivitySnapshot {
+  todayKey: string
+  currentWeekKey: string
+  activeMemberCount: number
+  publishedResourceCount: number
+  todayPlanAndReviewCount: number
+  todayParticipantIds: Set<string>
+  weekPlanAndJournalCount: number
+  weekParticipantIds: Set<string>
+}
+
+interface CachedCommunitySnapshot {
+  snapshot: CommunityActivitySnapshot
+  cachedAtMs: number
+  generation: number
+}
+
+let cacheGeneration = 0
+let cachedCommunitySnapshot: CachedCommunitySnapshot | null = null
+let inFlightCommunitySnapshot: Promise<CommunityActivitySnapshot> | null = null
+
+export function invalidateGamificationCaches(): void {
+  cacheGeneration += 1
+  cachedCommunitySnapshot = null
+  inFlightCommunitySnapshot = null
+}
+
+export function getGamificationCacheGeneration(): number {
+  return cacheGeneration
+}
+
+export const tradeMetaFlagsSelection = {
+  hasCompleteThesis: sql<boolean>`(
+    btrim(coalesce(${tradeJournals.metadata}->>'bias', ''), E' \\t\\n\\r') <> ''
+    AND btrim(coalesce(${tradeJournals.metadata}->>'narrative', ''), E' \\t\\n\\r') <> ''
+    AND btrim(coalesce(${tradeJournals.metadata}->>'confluence', ''), E' \\t\\n\\r') <> ''
+  )`,
+  hasPsychReflection: sql<boolean>`(
+    btrim(coalesce(${tradeJournals.metadata}->>'executionPsychology', ''), E' \\t\\n\\r') <> ''
+    AND btrim(coalesce(${tradeJournals.metadata}->>'postExecutionNotes', ''), E' \\t\\n\\r') <> ''
+  )`,
+  planAdherence: sql<string | null>`${tradeJournals.metadata}->>'planAdherence'`,
+  shareEnabled: sql<boolean>`coalesce((${tradeJournals.metadata}->'share'->>'enabled') = 'true', false)`,
+  shareSlug: sql<string | null>`${tradeJournals.metadata}->'share'->>'slug'`
+}
+
+export const planStructuredSelection = {
+  isStructured: sql<boolean>`(
+    btrim(coalesce(${tradingPlans.keyLevels}, ''), E' \\t\\n\\r') <> ''
+    AND btrim(coalesce(${tradingPlans.invalidation}, ''), E' \\t\\n\\r') <> ''
+    AND btrim(coalesce(${tradingPlans.executionTrigger}, ''), E' \\t\\n\\r') <> ''
+  )`
+}
+
+export function toSyntheticTradeMetadata(row: {
+  hasCompleteThesis?: boolean
+  hasPsychReflection?: boolean
+  planAdherence: string | null
+  shareEnabled?: boolean
+  shareSlug?: string | null
+}): TradeMetadata {
+  const meta: {
+    bias?: string
+    narrative?: string
+    confluence?: string
+    executionPsychology?: string
+    postExecutionNotes?: string
+    planAdherence?: PlanAdherence
+    share?: { enabled: boolean; slug: string }
+  } = {}
+
+  if (row.hasCompleteThesis) {
+    meta.bias = "1"
+    meta.narrative = "1"
+    meta.confluence = "1"
+  }
+  if (row.hasPsychReflection) {
+    meta.executionPsychology = "1"
+    meta.postExecutionNotes = "1"
+  }
+  if (
+    row.planAdherence === "aligned" ||
+    row.planAdherence === "revised_plan" ||
+    row.planAdherence === "off_plan" ||
+    row.planAdherence === "no_plan"
+  ) {
+    meta.planAdherence = row.planAdherence
+  }
+  if (row.shareEnabled && row.shareSlug) {
+    meta.share = { enabled: true, slug: row.shareSlug }
+  }
+  return meta
+}
+
+export function getCommunityActivityForUser(
+  snapshot: CommunityActivitySnapshot,
+  userId: string
+): GamificationCommunityActivityInput {
+  return {
+    todayPlanAndReviewCount: snapshot.todayPlanAndReviewCount,
+    todayUserParticipated: snapshot.todayParticipantIds.has(userId),
+    weekPlanAndJournalCount: snapshot.weekPlanAndJournalCount,
+    weekUserParticipated: snapshot.weekParticipantIds.has(userId),
+    activeMemberCount: Math.max(1, snapshot.activeMemberCount)
+  }
+}
+
+export function getCommunityActivitySnapshotEffect(now: Date = new Date()) {
+  return Effect.gen(function* () {
+    const todayKey = toDayKey(now)
+    const currentWeekKey = toWeekKey(now)
+    const nowMs = Date.now()
+    const currentGen = cacheGeneration
+
+    if (
+      cachedCommunitySnapshot &&
+      cachedCommunitySnapshot.generation === currentGen &&
+      cachedCommunitySnapshot.snapshot.todayKey === todayKey &&
+      cachedCommunitySnapshot.snapshot.currentWeekKey === currentWeekKey &&
+      nowMs - cachedCommunitySnapshot.cachedAtMs < COMMUNITY_CACHE_TTL_MS
+    ) {
+      return cachedCommunitySnapshot.snapshot
+    }
+
+    if (inFlightCommunitySnapshot) {
+      const shared = yield* Effect.tryPromise({
+        try: () => inFlightCommunitySnapshot!,
+        catch: () => null
+      }).pipe(Effect.catchAll(() => Effect.succeed(null)))
+      if (shared && shared.todayKey === todayKey && shared.currentWeekKey === currentWeekKey) {
+        return shared
+      }
+    }
+
+    const dbService = yield* DbService
+    const weekStartUtc = getIsoWeekStartUtc(now)
+    const nextWeekStartUtc = new Date(weekStartUtc.getTime() + 7 * 86_400_000)
+    const todayStartUtc = new Date(`${todayKey}T00:00:00.000Z`)
+
+    const fetchSnapshotPromise = (async (): Promise<CommunityActivitySnapshot> => {
+      const [usersCountRows, resourcesCountRows, scopedPlans, weekTradeAgg] = await Promise.all([
+        dbService.db.select({ total: sql<number>`count(*)::int` }).from(users),
+        dbService.db
+          .select({ total: sql<number>`count(*)::int` })
+          .from(resources)
+          .where(eq(resources.isPublished, true)),
+        dbService.db
+          .select({
+            userId: tradingPlans.userId,
+            periodType: tradingPlans.periodType,
+            periodKey: tradingPlans.periodKey,
+            reviewOutcome: tradingPlans.reviewOutcome,
+            createdAt: tradingPlans.createdAt,
+            reviewedAt: tradingPlans.reviewedAt
+          })
+          .from(tradingPlans)
+          .where(
+            or(
+              gte(tradingPlans.createdAt, weekStartUtc),
+              gte(tradingPlans.reviewedAt, todayStartUtc),
+              eq(tradingPlans.periodKey, todayKey),
+              and(
+                eq(tradingPlans.periodType, "weekly"),
+                eq(tradingPlans.periodKey, currentWeekKey)
+              )
+            )
+          ),
+        dbService.db
+          .select({
+            userId: tradeJournals.userId,
+            tradeCount: sql<number>`count(*)::int`
+          })
+          .from(tradeJournals)
+          .where(
+            and(
+              gte(tradeJournals.openedAt, weekStartUtc),
+              lt(tradeJournals.openedAt, nextWeekStartUtc)
+            )
+          )
+          .groupBy(tradeJournals.userId)
+      ])
+
+      let todayPlanAndReviewCount = 0
+      const todayParticipantIds = new Set<string>()
+      let weekPlanAndJournalCount = 0
+      const weekParticipantIds = new Set<string>()
+
+      for (const p of scopedPlans) {
+        const createdDay = toDayKey(p.createdAt)
+        const createdWeek = toWeekKey(p.createdAt)
+        const reviewedDay = p.reviewedAt ? toDayKey(p.reviewedAt) : null
+
+        if (p.periodType === "daily" && p.periodKey === todayKey) {
+          todayPlanAndReviewCount += 1
+          todayParticipantIds.add(p.userId)
+        } else if (createdDay === todayKey) {
+          todayPlanAndReviewCount += 1
+          todayParticipantIds.add(p.userId)
+        }
+
+        if (
+          p.reviewOutcome !== "pending" &&
+          (reviewedDay === todayKey || p.periodKey === todayKey)
+        ) {
+          todayPlanAndReviewCount += 1
+          todayParticipantIds.add(p.userId)
+        }
+
+        if (
+          createdWeek === currentWeekKey ||
+          (p.periodType === "weekly" && p.periodKey === currentWeekKey)
+        ) {
+          weekPlanAndJournalCount += 1
+          weekParticipantIds.add(p.userId)
+        }
+      }
+
+      for (const row of weekTradeAgg) {
+        const cnt = Number(row.tradeCount) || 0
+        if (cnt > 0) {
+          weekPlanAndJournalCount += cnt
+          weekParticipantIds.add(row.userId)
+        }
+      }
+
+      const snapshot: CommunityActivitySnapshot = {
+        todayKey,
+        currentWeekKey,
+        activeMemberCount: Math.max(1, Number(usersCountRows[0]?.total ?? 0)),
+        publishedResourceCount: Number(resourcesCountRows[0]?.total ?? 0),
+        todayPlanAndReviewCount,
+        todayParticipantIds,
+        weekPlanAndJournalCount,
+        weekParticipantIds
+      }
+
+      if (cacheGeneration === currentGen) {
+        cachedCommunitySnapshot = {
+          snapshot,
+          cachedAtMs: Date.now(),
+          generation: currentGen
+        }
+      }
+      return snapshot
+    })()
+
+    fetchSnapshotPromise.catch(() => {})
+    inFlightCommunitySnapshot = fetchSnapshotPromise
+    try {
+      return yield* dbService.query(() => fetchSnapshotPromise, "gamificationCommunitySnapshot")
+    } finally {
+      if (inFlightCommunitySnapshot === fetchSnapshotPromise) {
+        inFlightCommunitySnapshot = null
+      }
+    }
+  }).pipe(Effect.withSpan("gamification.communitySnapshot"))
+}
 
 export function buildCommunityActivity(
   targetUserId: string,
@@ -96,29 +359,113 @@ export function syncUserMilestonesEffect(
   return Effect.gen(function* () {
     const dbService = yield* DbService
     const jobs = yield* JobQueueService
+    const isMutationPath = options?.enqueueNotification !== false && !options?.markResourceId
+    if (isMutationPath) {
+      invalidateGamificationCaches()
+    }
 
-    const [[userRow], existingProfiles] = yield* Effect.all(
+    const now = new Date()
+
+    const [
+      [userRow],
+      existingProfiles,
+      userTrades,
+      userPlans,
+      userChallengeLinks,
+      communitySnapshot
+    ] = yield* Effect.all(
       [
         dbService.query(
-          (db) => db.select().from(users).where(eq(users.id, userId)).limit(1),
+          (db) =>
+            db
+              .select({
+                id: users.id,
+                name: users.name,
+                image: users.image,
+                discordUserId: users.discordUserId,
+                discordUsername: users.discordUsername,
+                telegramUserId: users.telegramUserId,
+                telegramUsername: users.telegramUsername,
+                createdAt: users.createdAt
+              })
+              .from(users)
+              .where(eq(users.id, userId))
+              .limit(1),
           "gamificationGetUser"
         ),
         dbService.query(
           (db) =>
             db
-              .select()
+              .select({
+                userId: userGamificationProfiles.userId,
+                leaderboardOptIn: userGamificationProfiles.leaderboardOptIn,
+                bio: userGamificationProfiles.bio,
+                lastNotifiedRankLevel: userGamificationProfiles.lastNotifiedRankLevel,
+                notifiedBadgeIds: userGamificationProfiles.notifiedBadgeIds,
+                readResourceIds: userGamificationProfiles.readResourceIds,
+                resourceReadDates: userGamificationProfiles.resourceReadDates
+              })
               .from(userGamificationProfiles)
               .where(eq(userGamificationProfiles.userId, userId))
               .limit(1),
           "gamificationGetProfile"
-        )
+        ),
+        dbService.query(
+          (db) =>
+            db
+              .select({
+                id: tradeJournals.id,
+                symbol: tradeJournals.symbol,
+                assetClass: tradeJournals.assetClass,
+                direction: tradeJournals.direction,
+                openedAt: tradeJournals.openedAt,
+                rMultiple: tradeJournals.rMultiple,
+                reviewStatus: tradeJournals.reviewStatus,
+                ...tradeMetaFlagsSelection
+              })
+              .from(tradeJournals)
+              .where(eq(tradeJournals.userId, userId)),
+          "gamificationGetTrades"
+        ),
+        dbService.query(
+          (db) =>
+            db
+              .select({
+                id: tradingPlans.id,
+                periodType: tradingPlans.periodType,
+                periodKey: tradingPlans.periodKey,
+                assetClass: tradingPlans.assetClass,
+                symbol: tradingPlans.symbol,
+                bias: tradingPlans.bias,
+                version: tradingPlans.version,
+                reviewOutcome: tradingPlans.reviewOutcome,
+                createdAt: tradingPlans.createdAt,
+                reviewedAt: tradingPlans.reviewedAt,
+                ...planStructuredSelection
+              })
+              .from(tradingPlans)
+              .where(eq(tradingPlans.userId, userId)),
+          "gamificationGetPlans"
+        ),
+        dbService.query(
+          (db) =>
+            db
+              .select({
+                challengeId: weeklyChallengeParticipants.challengeId,
+                completedAt: weeklyChallengeParticipants.completedAt
+              })
+              .from(weeklyChallengeParticipants)
+              .where(eq(weeklyChallengeParticipants.userId, userId)),
+          "gamificationUserChallenges"
+        ),
+        getCommunityActivitySnapshotEffect(now)
       ],
       { concurrency: "unbounded" }
     )
     if (!userRow) return null
 
     let profile = existingProfiles[0]
-    const nowIso = new Date().toISOString()
+    const nowIso = now.toISOString()
 
     if (!profile) {
       const initialReadDates = options?.markResourceId
@@ -138,21 +485,45 @@ export function syncUserMilestonesEffect(
               resourceReadDates: initialReadDates
             })
             .onConflictDoNothing()
-            .returning(),
+            .returning({
+              userId: userGamificationProfiles.userId,
+              leaderboardOptIn: userGamificationProfiles.leaderboardOptIn,
+              bio: userGamificationProfiles.bio,
+              lastNotifiedRankLevel: userGamificationProfiles.lastNotifiedRankLevel,
+              notifiedBadgeIds: userGamificationProfiles.notifiedBadgeIds,
+              readResourceIds: userGamificationProfiles.readResourceIds,
+              resourceReadDates: userGamificationProfiles.resourceReadDates
+            }),
         "gamificationCreateProfile"
       )
-      profile =
-        created ??
-        (yield* dbService.query(
+      if (created) {
+        profile = created
+        if (options?.markResourceId) {
+          invalidateGamificationCaches()
+        }
+      } else {
+        profile = (yield* dbService.query(
           (db) =>
             db
-              .select()
+              .select({
+                userId: userGamificationProfiles.userId,
+                leaderboardOptIn: userGamificationProfiles.leaderboardOptIn,
+                bio: userGamificationProfiles.bio,
+                lastNotifiedRankLevel: userGamificationProfiles.lastNotifiedRankLevel,
+                notifiedBadgeIds: userGamificationProfiles.notifiedBadgeIds,
+                readResourceIds: userGamificationProfiles.readResourceIds,
+                resourceReadDates: userGamificationProfiles.resourceReadDates
+              })
               .from(userGamificationProfiles)
               .where(eq(userGamificationProfiles.userId, userId))
               .limit(1),
           "gamificationRefetchProfile"
         ))[0]
-    } else if (
+      }
+    }
+
+    if (
+      profile &&
       options?.markResourceId &&
       !profile.readResourceIds.includes(options.markResourceId)
     ) {
@@ -171,110 +542,75 @@ export function syncUserMilestonesEffect(
               updatedAt: new Date()
             })
             .where(eq(userGamificationProfiles.userId, userId))
-            .returning(),
+            .returning({
+              userId: userGamificationProfiles.userId,
+              leaderboardOptIn: userGamificationProfiles.leaderboardOptIn,
+              bio: userGamificationProfiles.bio,
+              lastNotifiedRankLevel: userGamificationProfiles.lastNotifiedRankLevel,
+              notifiedBadgeIds: userGamificationProfiles.notifiedBadgeIds,
+              readResourceIds: userGamificationProfiles.readResourceIds,
+              resourceReadDates: userGamificationProfiles.resourceReadDates
+            }),
         "gamificationMarkResource"
       )
-      if (updated) profile = updated
+      if (updated) {
+        profile = updated
+        invalidateGamificationCaches()
+      }
     }
 
-    const [
-      userTrades,
-      userPlans,
-      publishedResources,
-      allCommunityPlans,
-      allCommunityTrades,
-      allUsersList,
-      userChallengeLinks,
-      allChallengesList
-    ] = yield* Effect.all(
+    const tradeIds = userTrades.map((tr) => tr.id)
+    const linkedChallengeIds = Array.from(new Set(userChallengeLinks.map((c) => c.challengeId)))
+
+    const [charts, reviews, linkedChallenges] = yield* Effect.all(
       [
-        dbService.query(
-          (db) => db.select().from(tradeJournals).where(eq(tradeJournals.userId, userId)),
-          "gamificationGetTrades"
-        ),
-        dbService.query(
-          (db) => db.select().from(tradingPlans).where(eq(tradingPlans.userId, userId)),
-          "gamificationGetPlans"
-        ),
-        dbService.query(
-          (db) =>
-            db
-              .select({ id: resources.id })
-              .from(resources)
-              .where(eq(resources.isPublished, true)),
-          "gamificationGetResources"
-        ),
-        dbService.query(
-          (db) =>
-            db
-              .select({
-                userId: tradingPlans.userId,
-                periodType: tradingPlans.periodType,
-                periodKey: tradingPlans.periodKey,
-                reviewOutcome: tradingPlans.reviewOutcome,
-                createdAt: tradingPlans.createdAt,
-                reviewedAt: tradingPlans.reviewedAt
-              })
-              .from(tradingPlans),
-          "gamificationCommunityPlans"
-        ),
-        dbService.query(
-          (db) =>
-            db
-              .select({
-                userId: tradeJournals.userId,
-                openedAt: tradeJournals.openedAt
-              })
-              .from(tradeJournals),
-          "gamificationCommunityTrades"
-        ),
-        dbService.query((db) => db.select({ id: users.id }).from(users), "gamificationUsersCount"),
-        dbService.query(
-          (db) =>
-            db
-              .select()
-              .from(weeklyChallengeParticipants)
-              .where(eq(weeklyChallengeParticipants.userId, userId)),
-          "gamificationUserChallenges"
-        ),
-        dbService.query((db) => db.select().from(weeklyChallenges), "gamificationAllChallenges")
+        tradeIds.length > 0
+          ? dbService.query(
+              (db) =>
+                db
+                  .select({
+                    journalId: tradeJournalCharts.journalId,
+                    phase: tradeJournalCharts.phase
+                  })
+                  .from(tradeJournalCharts)
+                  .where(inArray(tradeJournalCharts.journalId, tradeIds)),
+              "gamificationGetCharts"
+            )
+          : Effect.succeed([]),
+        tradeIds.length > 0
+          ? dbService.query(
+              (db) =>
+                db
+                  .select({
+                    id: tradeReviews.id,
+                    journalId: tradeReviews.journalId,
+                    disciplineScore: tradeReviews.disciplineScore,
+                    createdAt: tradeReviews.createdAt
+                  })
+                  .from(tradeReviews)
+                  .where(inArray(tradeReviews.journalId, tradeIds)),
+              "gamificationGetReviews"
+            )
+          : Effect.succeed([]),
+        linkedChallengeIds.length > 0
+          ? dbService.query(
+              (db) =>
+                db
+                  .select({
+                    id: weeklyChallenges.id,
+                    weekKey: weeklyChallenges.weekKey,
+                    ruleType: weeklyChallenges.ruleType,
+                    target: weeklyChallenges.target,
+                    rewardPoints: weeklyChallenges.rewardPoints
+                  })
+                  .from(weeklyChallenges)
+                  .where(inArray(weeklyChallenges.id, linkedChallengeIds)),
+              "gamificationLinkedChallenges"
+            )
+          : Effect.succeed([])
       ],
       { concurrency: "unbounded" }
     )
-
-    const tradeIds = userTrades.map((tr) => tr.id)
-    const [charts, reviews] =
-      tradeIds.length > 0
-        ? yield* Effect.all(
-            [
-              dbService.query(
-                (db) =>
-                  db
-                    .select({
-                      journalId: tradeJournalCharts.journalId,
-                      phase: tradeJournalCharts.phase
-                    })
-                    .from(tradeJournalCharts)
-                    .where(inArray(tradeJournalCharts.journalId, tradeIds)),
-                "gamificationGetCharts"
-              ),
-              dbService.query(
-                (db) =>
-                  db
-                    .select({
-                      id: tradeReviews.id,
-                      journalId: tradeReviews.journalId,
-                      disciplineScore: tradeReviews.disciplineScore,
-                      createdAt: tradeReviews.createdAt
-                    })
-                    .from(tradeReviews)
-                    .where(inArray(tradeReviews.journalId, tradeIds)),
-                "gamificationGetReviews"
-              )
-            ],
-            { concurrency: "unbounded" }
-          )
-        : [[], []]
 
     const phaseMap = new Map<string, string[]>()
     for (const c of charts) {
@@ -283,15 +619,14 @@ export function syncUserMilestonesEffect(
       phaseMap.set(c.journalId, list)
     }
 
-    const now = new Date()
     const currentMonthPrefix = toMonthKey(now)
-    const challengeMap = new Map(allChallengesList.map((c) => [c.id, c]))
+    const challengeMap = new Map(linkedChallenges.map((c) => [c.id, c]))
     const tradeInputs = userTrades.map((tr) => ({
       id: tr.id,
       openedAt: tr.openedAt,
       rMultiple: tr.rMultiple,
       reviewStatus: tr.reviewStatus,
-      metadata: tr.metadata ?? null,
+      metadata: toSyntheticTradeMetadata(tr),
       chartPhases: phaseMap.get(tr.id) ?? []
     }))
     const planInputs = userPlans.map((p) => ({
@@ -304,9 +639,9 @@ export function syncUserMilestonesEffect(
       reviewOutcome: p.reviewOutcome,
       createdAt: p.createdAt,
       reviewedAt: p.reviewedAt,
-      keyLevels: p.keyLevels,
-      invalidation: p.invalidation,
-      executionTrigger: p.executionTrigger
+      keyLevels: p.isStructured ? "1" : null,
+      invalidation: p.isStructured ? "1" : null,
+      executionTrigger: p.isStructured ? "1" : null
     }))
 
     const completedChallengeRewards: { rewardPoints: number; completedInCurrentMonth: boolean }[] = []
@@ -328,20 +663,14 @@ export function syncUserMilestonesEffect(
       }
     }
 
-    const communityActivity = buildCommunityActivity(
-      userId,
-      allUsersList.length,
-      allCommunityPlans,
-      allCommunityTrades,
-      now
-    )
+    const communityActivity = getCommunityActivityForUser(communitySnapshot, userId)
 
     const summary = computeUserGamification({
       hasDiscord: Boolean(userRow.discordUserId),
       hasTelegram: Boolean(userRow.telegramUserId),
       readResourceIds: profile?.readResourceIds ?? [],
       resourceReadDates: profile?.resourceReadDates ?? {},
-      totalAvailableResources: publishedResources.length,
+      totalAvailableResources: communitySnapshot.publishedResourceCount,
       trades: tradeInputs,
       reviews,
       plans: planInputs,

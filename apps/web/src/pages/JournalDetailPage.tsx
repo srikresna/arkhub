@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -47,7 +47,8 @@ export function JournalDetailPage() {
   const detailQuery = useQuery({
     queryKey: ["journal", "detail", id],
     queryFn: () => api.journal.get(id!),
-    enabled: Boolean(id)
+    enabled: Boolean(id),
+    staleTime: 30_000
   })
 
   const submitReview = useMutation({
@@ -74,11 +75,34 @@ export function JournalDetailPage() {
     onError: () => notify(t.common.errorGeneric, "error")
   })
 
+  const trade = detailQuery.data?.trade
+  const thesisBlocks = useMemo(() => {
+    if (!trade) return []
+    const m = trade.metadata ?? {}
+    return [
+      { key: "bias", index: "01", label: t.journal.biasLabel, value: m.bias },
+      { key: "narrative", index: "02", label: t.journal.narrativeLabel, value: m.narrative },
+      { key: "confluence", index: "03", label: t.journal.confluenceLabel, value: m.confluence },
+      {
+        key: "executionPsychology",
+        index: "04",
+        label: t.journal.executionPsychologyLabel,
+        value: m.executionPsychology
+      },
+      {
+        key: "postExecutionNotes",
+        index: "05",
+        label: t.journal.postExecutionNotesLabel,
+        value: m.postExecutionNotes ?? trade.notes ?? undefined
+      }
+    ]
+  }, [trade, t.journal])
+
   if (detailQuery.isLoading) {
     return <SkeletonRows rows={5} label={t.common.loading} />
   }
 
-  if (detailQuery.isError || !detailQuery.data) {
+  if (detailQuery.isError || !detailQuery.data || !trade) {
     return (
       <ErrorState
         message={t.common.errorGeneric}
@@ -88,27 +112,9 @@ export function JournalDetailPage() {
     )
   }
 
-  const { trade, charts, reviews } = detailQuery.data
+  const { charts, reviews } = detailQuery.data
   const isOwner = me?.user.id === trade.userId
   const meta = trade.metadata ?? {}
-
-  const thesisBlocks = [
-    { key: "bias", index: "01", label: t.journal.biasLabel, value: meta.bias },
-    { key: "narrative", index: "02", label: t.journal.narrativeLabel, value: meta.narrative },
-    { key: "confluence", index: "03", label: t.journal.confluenceLabel, value: meta.confluence },
-    {
-      key: "executionPsychology",
-      index: "04",
-      label: t.journal.executionPsychologyLabel,
-      value: meta.executionPsychology
-    },
-    {
-      key: "postExecutionNotes",
-      index: "05",
-      label: t.journal.postExecutionNotesLabel,
-      value: meta.postExecutionNotes ?? trade.notes ?? undefined
-    }
-  ]
 
   return (
     <BlurFade className="space-y-6">
@@ -211,13 +217,13 @@ export function JournalDetailPage() {
               <PaperPlaneTilt size={15} aria-hidden="true" />
               <span>{t.journal.submitForReview}</span>
             </ShimmerButton>
-          ) : (
+          ) : trade.reviewStatus === "reviewed" || trade.reviewStatus === "submitted" ? (
             <Badge tone={trade.reviewStatus === "reviewed" ? "profit" : "phi"}>
               {trade.reviewStatus === "reviewed"
                 ? t.journal.statusReviewed
                 : t.journal.statusSubmitted}
             </Badge>
-          )}
+          ) : null}
 
           {isOwner ? (
             <Button

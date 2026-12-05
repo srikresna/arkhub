@@ -1,13 +1,50 @@
-import { Elysia } from "elysia"
+import { Elysia, t } from "elysia"
 import { Effect } from "effect"
-import { desc, eq } from "drizzle-orm"
-import { DbService, liveSessions, resources } from "@phark/db"
+import { and, desc, eq, inArray, sql } from "drizzle-orm"
+import { DbService, botJobs, liveSessions, resources, type PharkDatabase } from "@phark/db"
 import { CreateLiveSessionSchema, CreateResourceSchema, NotFoundError } from "@phark/shared"
 import { JobQueueService } from "../../services/jobs"
 import { requireAdmin } from "../../middleware/session"
 import { decodeBody, runEffect } from "../../runtime"
 
-export const adminContentRoutes = new Elysia()
+function cancelLiveSessionReminders(db: PharkDatabase, sessionId: string) {
+  return db
+    .delete(botJobs)
+    .where(
+      and(
+        eq(botJobs.type, "remind_live"),
+        inArray(botJobs.status, ["pending", "failed"]),
+        sql`${botJobs.payload}->>'sessionId' = ${sessionId}`
+      )
+    )
+}
+
+function enqueueLiveSessionReminders(
+  jobs: JobQueueService["Type"],
+  sessionId: string,
+  startsAt: Date
+) {
+  return Effect.gen(function* () {
+    const nowMs = Date.now()
+    const oneHourBefore = new Date(startsAt.getTime() - 60 * 60 * 1000)
+    const fifteenMinBefore = new Date(startsAt.getTime() - 15 * 60 * 1000)
+    if (oneHourBefore.getTime() > nowMs) {
+      yield* jobs.enqueue("remind_live", { sessionId, stage: "1h_before" }, oneHourBefore)
+    }
+    if (fifteenMinBefore.getTime() > nowMs) {
+      yield* jobs.enqueue("remind_live", { sessionId, stage: "15m_before" }, fifteenMinBefore)
+    }
+    if (startsAt.getTime() > nowMs) {
+      yield* jobs.enqueue("remind_live", { sessionId, stage: "live_now" }, startsAt)
+    }
+  })
+}
+
+const contentIdParamSchema = t.Object({
+  id: t.String({ minLength: 1, maxLength: 128 })
+})
+
+export const adminContentRoutes = new Elysia({ name: "phark.routes.admin.content" })
   .get("/resources", ({ request, set }) =>
     runEffect(
       Effect.gen(function* () {
@@ -68,7 +105,9 @@ export const adminContentRoutes = new Elysia()
       set
     )
   )
-  .patch("/resources/:id", ({ request, params, body, set }) =>
+  .patch(
+    "/resources/:id",
+    ({ request, params, body, set }) =>
     runEffect(
       Effect.gen(function* () {
         yield* requireAdmin(request.headers)
@@ -101,9 +140,12 @@ export const adminContentRoutes = new Elysia()
         return { resource: updated }
       }),
       set
-    )
+    ),
+    { params: contentIdParamSchema }
   )
-  .delete("/resources/:id", ({ request, params, set }) =>
+  .delete(
+    "/resources/:id",
+    ({ request, params, set }) =>
     runEffect(
       Effect.gen(function* () {
         yield* requireAdmin(request.headers)
@@ -115,7 +157,8 @@ export const adminContentRoutes = new Elysia()
         return { deleted: true }
       }),
       set
-    )
+    ),
+    { params: contentIdParamSchema }
   )
   .get("/schedule", ({ request, set }) =>
     runEffect(
@@ -167,33 +210,37 @@ export const adminContentRoutes = new Elysia()
           "createLiveSession"
         )
 
-        const oneHourBefore = new Date(startsAt.getTime() - 60 * 60 * 1000)
-        const fifteenMinBefore = new Date(startsAt.getTime() - 15 * 60 * 1000)
-        if (oneHourBefore.getTime() > Date.now()) {
-          yield* jobs.enqueue("remind_live", { sessionId: id, stage: "1h_before" }, oneHourBefore)
-        }
-        if (fifteenMinBefore.getTime() > Date.now()) {
-          yield* jobs.enqueue("remind_live", { sessionId: id, stage: "15m_before" }, fifteenMinBefore)
-        }
-        if (startsAt.getTime() > Date.now()) {
-          yield* jobs.enqueue("remind_live", { sessionId: id, stage: "live_now" }, startsAt)
-        }
+        yield* enqueueLiveSessionReminders(jobs, id, startsAt)
 
         return { session: created }
       }),
       set
     )
   )
-  .patch("/schedule/:id", ({ request, params, body, set }) =>
+  .patch(
+    "/schedule/:id",
+    ({ request, params, body, set }) =>
     runEffect(
       Effect.gen(function* () {
         yield* requireAdmin(request.headers)
         const parsed = yield* decodeBody(CreateLiveSessionSchema, body)
         const dbService = yield* DbService
+        const jobs = yield* JobQueueService
         const startsAt = new Date(parsed.startsAt)
         const endsAt = parsed.endsAt
           ? new Date(parsed.endsAt)
           : new Date(startsAt.getTime() + 2 * 60 * 60 * 1000)
+
+        const [existing] = yield* dbService.query(
+          (db) => db.select().from(liveSessions).where(eq(liveSessions.id, params.id)),
+          "getLiveSessionForUpdate"
+        )
+        if (!existing) {
+          return yield* Effect.fail(new NotFoundError({ resource: "Live session", id: params.id }))
+        }
+
+        const startsAtChanged = existing.startsAt.getTime() !== startsAt.getTime()
+
         const [updated] = yield* dbService.query(
           (db) =>
             db
@@ -209,6 +256,9 @@ export const adminContentRoutes = new Elysia()
                 joinUrl: parsed.joinUrl,
                 recordingUrl: parsed.recordingUrl ?? null,
                 allowedRoleIds: [...parsed.allowedRoleIds],
+                ...(startsAtChanged
+                  ? { reminder1hSentAt: null, reminderStartSentAt: null }
+                  : {}),
                 updatedAt: new Date()
               })
               .where(eq(liveSessions.id, params.id))
@@ -218,16 +268,32 @@ export const adminContentRoutes = new Elysia()
         if (!updated) {
           return yield* Effect.fail(new NotFoundError({ resource: "Live session", id: params.id }))
         }
+
+        if (startsAtChanged) {
+          yield* dbService.query(
+            (db) => cancelLiveSessionReminders(db, params.id),
+            "cancelStaleLiveReminders"
+          )
+          yield* enqueueLiveSessionReminders(jobs, params.id, startsAt)
+        }
+
         return { session: updated }
       }),
       set
-    )
+    ),
+    { params: contentIdParamSchema }
   )
-  .delete("/schedule/:id", ({ request, params, set }) =>
+  .delete(
+    "/schedule/:id",
+    ({ request, params, set }) =>
     runEffect(
       Effect.gen(function* () {
         yield* requireAdmin(request.headers)
         const dbService = yield* DbService
+        yield* dbService.query(
+          (db) => cancelLiveSessionReminders(db, params.id),
+          "cancelDeletedLiveReminders"
+        )
         yield* dbService.query(
           (db) => db.delete(liveSessions).where(eq(liveSessions.id, params.id)),
           "deleteLiveSession"
@@ -235,5 +301,6 @@ export const adminContentRoutes = new Elysia()
         return { deleted: true }
       }),
       set
-    )
+    ),
+    { params: contentIdParamSchema }
   )

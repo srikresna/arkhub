@@ -26,53 +26,65 @@ import type {
   TradeMetadata
 } from "@phark/shared"
 
-export const users = pgTable("users", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  image: text("image"),
-  locale: text("locale").$type<Locale>().notNull().default("id"),
-  theme: text("theme").$type<ThemeMode>().notNull().default("light"),
-  discordUserId: text("discord_user_id").unique(),
-  discordUsername: text("discord_username"),
-  telegramUserId: text("telegram_user_id").unique(),
-  telegramUsername: text("telegram_username"),
-  adminNote: text("admin_note"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
-})
+export const users = pgTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    locale: text("locale").$type<Locale>().notNull().default("id"),
+    theme: text("theme").$type<ThemeMode>().notNull().default("light"),
+    discordUserId: text("discord_user_id").unique(),
+    discordUsername: text("discord_username"),
+    telegramUserId: text("telegram_user_id").unique(),
+    telegramUsername: text("telegram_username"),
+    adminNote: text("admin_note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [index("users_created_idx").on(table.createdAt.desc())]
+)
 
-export const sessions = pgTable("sessions", {
-  id: text("id").primaryKey(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  token: text("token").notNull().unique(),
-  ipAddress: text("ip_address"),
-  userAgent: text("user_agent"),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
-})
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    token: text("token").notNull().unique(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [index("sessions_user_idx").on(table.userId)]
+)
 
-export const accounts = pgTable("accounts", {
-  id: text("id").primaryKey(),
-  accountId: text("account_id").notNull(),
-  providerId: text("provider_id").notNull(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  accessToken: text("access_token"),
-  refreshToken: text("refresh_token"),
-  idToken: text("id_token"),
-  accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
-  refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
-  scope: text("scope"),
-  password: text("password"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
-})
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [index("accounts_user_idx").on(table.userId)]
+)
 
 export const verifications = pgTable("verifications", {
   id: text("id").primaryKey(),
@@ -83,15 +95,19 @@ export const verifications = pgTable("verifications", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow()
 })
 
-export const telegramLinkCodes = pgTable("telegram_link_codes", {
-  code: text("code").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  usedAt: timestamp("used_at", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
-})
+export const telegramLinkCodes = pgTable(
+  "telegram_link_codes",
+  {
+    code: text("code").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [index("telegram_link_codes_user_idx").on(table.userId)]
+)
 
 export const roles = pgTable("roles", {
   id: text("id").primaryKey(),
@@ -128,7 +144,11 @@ export const userRoles = pgTable(
     note: text("note"),
     assignedAt: timestamp("assigned_at", { withTimezone: true }).notNull().defaultNow()
   },
-  (table) => [primaryKey({ columns: [table.userId, table.roleId] })]
+  (table) => [
+    primaryKey({ columns: [table.userId, table.roleId] }),
+    index("user_roles_user_idx").on(table.userId),
+    index("user_roles_role_idx").on(table.roleId)
+  ]
 )
 
 export const roleSyncLogs = pgTable(
@@ -151,7 +171,10 @@ export const roleSyncLogs = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     completedAt: timestamp("completed_at", { withTimezone: true })
   },
-  (table) => [index("role_sync_logs_status_idx").on(table.status, table.createdAt)]
+  (table) => [
+    index("role_sync_logs_status_idx").on(table.status, table.createdAt),
+    index("role_sync_logs_user_created_idx").on(table.userId, table.createdAt.desc())
+  ]
 )
 
 export const botJobs = pgTable(
@@ -226,7 +249,22 @@ export const tradingPlans = pgTable(
   },
   (table) => [
     index("trading_plans_user_period_idx").on(table.userId, table.periodType, table.periodKey),
-    index("trading_plans_period_symbol_idx").on(table.periodType, table.periodKey, table.symbol)
+    index("trading_plans_period_symbol_idx").on(table.periodType, table.periodKey, table.symbol),
+    index("trading_plans_period_outcome_idx").on(
+      table.periodType,
+      table.periodKey,
+      table.reviewOutcome
+    ),
+    index("trading_plans_user_updated_idx").on(
+      table.userId,
+      table.periodKey.desc(),
+      table.updatedAt.desc()
+    ),
+    index("trading_plans_period_updated_idx").on(
+      table.periodType,
+      table.periodKey,
+      table.updatedAt.desc()
+    )
   ]
 )
 
@@ -248,7 +286,10 @@ export const tradingPlanRevisions = pgTable(
     snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
   },
-  (table) => [index("trading_plan_revisions_plan_idx").on(table.planId, table.version)]
+  (table) => [
+    index("trading_plan_revisions_plan_idx").on(table.planId, table.version),
+    index("trading_plan_revisions_plan_version_desc_idx").on(table.planId, table.version.desc())
+  ]
 )
 
 export const weeklyChallenges = pgTable(
@@ -284,7 +325,10 @@ export const weeklyChallengeParticipants = pgTable(
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
     completedAt: timestamp("completed_at", { withTimezone: true })
   },
-  (table) => [primaryKey({ columns: [table.challengeId, table.userId] })]
+  (table) => [
+    primaryKey({ columns: [table.challengeId, table.userId] }),
+    index("weekly_challenge_participants_user_idx").on(table.userId, table.challengeId)
+  ]
 )
 
 export const tradeJournals = pgTable(
@@ -305,6 +349,13 @@ export const tradeJournals = pgTable(
     netPnl: doublePrecision("net_pnl"),
     fees: doublePrecision("fees"),
     rMultiple: doublePrecision("r_multiple"),
+    positionSize: doublePrecision("position_size"),
+    sizeUnit: text("size_unit"),
+    contractMultiplier: doublePrecision("contract_multiplier"),
+    notionalValue: doublePrecision("notional_value"),
+    riskPercent: doublePrecision("risk_percent"),
+    accountEquityAtEntry: doublePrecision("account_equity_at_entry"),
+    initialStopLoss: doublePrecision("initial_stop_loss"),
     currency: text("currency").$type<"USD" | "IDR">().notNull().default("USD"),
     openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
     closedAt: timestamp("closed_at", { withTimezone: true }),
@@ -319,7 +370,17 @@ export const tradeJournals = pgTable(
   },
   (table) => [
     index("trade_journals_user_idx").on(table.userId, table.openedAt),
-    index("trade_journals_review_idx").on(table.reviewStatus, table.submittedAt)
+    index("trade_journals_user_opened_desc_idx").on(table.userId, table.openedAt.desc()),
+    index("trade_journals_user_asset_opened_idx").on(
+      table.userId,
+      table.assetClass,
+      table.openedAt.desc()
+    ),
+    index("trade_journals_review_idx").on(table.reviewStatus, table.submittedAt),
+    index("trade_journals_review_submitted_desc_idx").on(
+      table.reviewStatus,
+      table.submittedAt.desc()
+    )
   ]
 )
 
@@ -345,36 +406,47 @@ export const tradeJournalCharts = pgTable(
   (table) => [index("trade_journal_charts_journal_idx").on(table.journalId, table.sortOrder)]
 )
 
-export const tradeReviews = pgTable("trade_reviews", {
-  id: text("id").primaryKey(),
-  journalId: text("journal_id")
-    .notNull()
-    .references(() => tradeJournals.id, { onDelete: "cascade" }),
-  mentorId: text("mentor_id").references(() => users.id, { onDelete: "set null" }),
-  feedbackMarkdown: text("feedback_markdown").notNull(),
-  disciplineScore: integer("discipline_score").notNull(),
-  mistakeTags: text("mistake_tags").array().notNull().default([]),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
-})
+export const tradeReviews = pgTable(
+  "trade_reviews",
+  {
+    id: text("id").primaryKey(),
+    journalId: text("journal_id")
+      .notNull()
+      .references(() => tradeJournals.id, { onDelete: "cascade" }),
+    mentorId: text("mentor_id").references(() => users.id, { onDelete: "set null" }),
+    feedbackMarkdown: text("feedback_markdown").notNull(),
+    disciplineScore: integer("discipline_score").notNull(),
+    mistakeTags: text("mistake_tags").array().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    index("trade_reviews_journal_created_idx").on(table.journalId, table.createdAt.desc()),
+    index("trade_reviews_mentor_idx").on(table.mentorId, table.createdAt.desc())
+  ]
+)
 
-export const resources = pgTable("resources", {
-  id: text("id").primaryKey(),
-  title: text("title").notNull(),
-  summary: text("summary"),
-  type: text("type").$type<ResourceType>().notNull(),
-  category: text("category").notNull(),
-  assetClass: text("asset_class").$type<AssetClass>(),
-  contentMarkdown: text("content_markdown"),
-  externalUrl: text("external_url"),
-  fileUrl: text("file_url"),
-  allowedRoleIds: text("allowed_role_ids").array().notNull().default([]),
-  isPublished: boolean("is_published").notNull().default(true),
-  announcedAt: timestamp("announced_at", { withTimezone: true }),
-  createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
-})
+export const resources = pgTable(
+  "resources",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    summary: text("summary"),
+    type: text("type").$type<ResourceType>().notNull(),
+    category: text("category").notNull(),
+    assetClass: text("asset_class").$type<AssetClass>(),
+    contentMarkdown: text("content_markdown"),
+    externalUrl: text("external_url"),
+    fileUrl: text("file_url"),
+    allowedRoleIds: text("allowed_role_ids").array().notNull().default([]),
+    isPublished: boolean("is_published").notNull().default(true),
+    announcedAt: timestamp("announced_at", { withTimezone: true }),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [index("resources_published_created_idx").on(table.isPublished, table.createdAt.desc())]
+)
 
 export const liveSessions = pgTable(
   "live_sessions",
@@ -456,6 +528,7 @@ export const adminAuditLogs = pgTable(
   },
   (table) => [
     index("admin_audit_logs_created_idx").on(table.createdAt),
+    index("admin_audit_logs_created_desc_idx").on(table.createdAt.desc()),
     index("admin_audit_logs_actor_idx").on(table.actorUserId)
   ]
 )

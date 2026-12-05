@@ -138,13 +138,15 @@ export function JournalPage() {
   const analyticsQuery = useQuery({
     queryKey: ["journal", "analytics", assetClass],
     queryFn: () => api.journal.analytics(assetClass || undefined),
+    enabled: tab === "analytics",
     placeholderData: keepPreviousData
   })
 
-  const trades = ledgerQuery.data?.trades ?? []
+  const trades = useMemo(() => ledgerQuery.data?.trades ?? [], [ledgerQuery.data?.trades])
   const analytics = analyticsQuery.data?.analytics
 
   const calendarCells = useMemo(() => {
+    if (tab !== "analytics") return []
     const year = calMonth.getFullYear()
     const month = calMonth.getMonth()
     const firstDay = new Date(year, month, 1)
@@ -166,12 +168,24 @@ export function JournalPage() {
       cells.push({ key: iso, dayNum: d, stat: dayMap.get(iso) ?? null })
     }
     return cells
-  }, [calMonth, analytics?.calendarDays])
+  }, [tab, calMonth, analytics?.calendarDays])
 
-  const monthLabel = calMonth.toLocaleDateString(locale === "id" ? "id-ID" : "en-US", {
-    month: "long",
-    year: "numeric"
-  })
+  const monthLabel = useMemo(
+    () =>
+      calMonth.toLocaleDateString(locale === "id" ? "id-ID" : "en-US", {
+        month: "long",
+        year: "numeric"
+      }),
+    [calMonth, locale]
+  )
+
+  const weekdayHeaders = useMemo(
+    () =>
+      locale === "id"
+        ? ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
+        : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    [locale]
+  )
 
   return (
     <BlurFade className="space-y-6">
@@ -622,10 +636,7 @@ export function JournalPage() {
               </div>
 
               <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-[var(--ink-muted)]">
-                {(locale === "id"
-                  ? ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
-                  : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-                ).map((d) => (
+                {weekdayHeaders.map((d) => (
                   <div key={d} className="py-1">
                     {d}
                   </div>

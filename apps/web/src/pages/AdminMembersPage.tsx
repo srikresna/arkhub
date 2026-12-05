@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowsClockwise, CheckCircle, MagnifyingGlass, WarningCircle } from "@phosphor-icons/react"
 import { api, type AdminMemberItem } from "../lib/api"
 import { useApp } from "../lib/context"
@@ -44,7 +44,8 @@ export function AdminMembersPage() {
 
   const rolesQuery = useQuery({
     queryKey: ["admin", "roles"],
-    queryFn: () => api.admin.listRoles()
+    queryFn: () => api.admin.listRoles(),
+    staleTime: 60_000
   })
 
   const membersQuery = useQuery({
@@ -54,7 +55,9 @@ export function AdminMembersPage() {
         q: debouncedSearch || undefined,
         roleId: roleFilter || undefined,
         syncStatus: syncFilter || undefined
-      })
+      }),
+    placeholderData: keepPreviousData,
+    staleTime: 15_000
   })
 
   const detailQuery = useQuery({
@@ -64,14 +67,14 @@ export function AdminMembersPage() {
   })
 
   const assignMutation = useMutation({
-    mutationFn: () =>
-      api.admin.assignRoles(selectedId!, {
-        roleIds: draftRoleIds,
-        adminNote: draftNote
+    mutationFn: (vars: { memberId: string; roleIds: string[]; adminNote: string }) =>
+      api.admin.assignRoles(vars.memberId, {
+        roleIds: vars.roleIds,
+        adminNote: vars.adminNote
       }),
-    onSuccess: () => {
+    onSuccess: (_res, vars) => {
       queryClient.invalidateQueries({ queryKey: ["admin", "members"] })
-      queryClient.invalidateQueries({ queryKey: ["admin", "member", selectedId] })
+      queryClient.invalidateQueries({ queryKey: ["admin", "member", vars.memberId] })
       queryClient.invalidateQueries({ queryKey: ["admin", "sync-logs"] })
       notify(
         locale === "id"
@@ -238,6 +241,7 @@ export function AdminMembersPage() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          disabled={resyncMutation.isPending}
                           onClick={() => resyncMutation.mutate(m.id)}
                           aria-label={`Resync ${m.name}`}
                         >
@@ -288,6 +292,7 @@ export function AdminMembersPage() {
                   <Button
                     variant="ghost"
                     size="sm"
+                    disabled={resyncMutation.isPending}
                     onClick={() => resyncMutation.mutate(m.id)}
                   >
                     <ArrowsClockwise size={14} aria-hidden="true" />
@@ -351,7 +356,17 @@ export function AdminMembersPage() {
             </Field>
 
             <div className="flex flex-wrap gap-2">
-              <Button disabled={assignMutation.isPending} onClick={() => assignMutation.mutate()}>
+              <Button
+                disabled={assignMutation.isPending || !selectedId}
+                onClick={() => {
+                  if (!selectedId) return
+                  assignMutation.mutate({
+                    memberId: selectedId,
+                    roleIds: draftRoleIds,
+                    adminNote: draftNote
+                  })
+                }}
+              >
                 {assignMutation.isPending ? t.common.loading : "Save Roles & Queue Sync"}
               </Button>
               <Button

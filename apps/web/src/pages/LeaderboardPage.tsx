@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -34,6 +34,7 @@ import {
   MagicPageHeader,
   ShineBorder
 } from "../components/magic/MagicPrimitives"
+import { useToast } from "../components/ui/Toast"
 import { cn } from "../lib/cn"
 
 function renderPrimaryMetric(
@@ -89,8 +90,9 @@ function renderPrimaryMetric(
 }
 
 export function LeaderboardPage() {
-  const { locale } = useApp()
+  const { locale, t } = useApp()
   const isId = locale === "id"
+  const { notify } = useToast()
   const queryClient = useQueryClient()
 
   const [category, setCategory] = useState<LeaderboardCategory>("points")
@@ -99,19 +101,31 @@ export function LeaderboardPage() {
   const leaderboardQuery = useQuery({
     queryKey: ["gamification", "leaderboard", category, period],
     queryFn: () => api.gamification.leaderboard({ category, period }),
-    placeholderData: keepPreviousData
+    placeholderData: keepPreviousData,
+    staleTime: 30_000
   })
 
   const optInMutation = useMutation({
     mutationFn: (next: boolean) => api.gamification.updatePreferences({ leaderboardOptIn: next }),
-    onSuccess: () => {
+    onSuccess: (_res, next) => {
       queryClient.invalidateQueries({ queryKey: ["gamification"] })
-    }
+      notify(
+        next
+          ? isId
+            ? "Profil ditampilkan di Leaderboard."
+            : "Profile visible on Leaderboard."
+          : isId
+            ? "Profil disembunyikan dari Leaderboard."
+            : "Profile hidden from Leaderboard.",
+        "info"
+      )
+    },
+    onError: () => notify(t.common.errorGeneric, "error")
   })
 
   const data = leaderboardQuery.data
   const entries = data?.entries ?? []
-  const topThree = entries.slice(0, 3)
+  const topThree = useMemo(() => entries.slice(0, 3), [entries])
 
   return (
     <div className="space-y-6">
@@ -151,7 +165,10 @@ export function LeaderboardPage() {
               ]}
             />
 
-            <div className={cn("min-h-[34px] transition-opacity duration-150", category === "points" ? "opacity-100" : "pointer-events-none opacity-0")}>
+            <div
+              aria-hidden={category !== "points"}
+              className={cn("min-h-[34px] transition-opacity duration-150", category === "points" ? "opacity-100" : "pointer-events-none opacity-0")}
+            >
               <SegmentedTabs<"monthly" | "all">
                 layoutId="lb-period-tabs"
                 compact
@@ -244,14 +261,33 @@ export function LeaderboardPage() {
           retryLabel={isId ? "Coba Lagi" : "Retry"}
         />
       ) : entries.length === 0 ? (
-        <EmptyState
-          title={isId ? "Belum ada member yang tampil di leaderboard" : "No members on leaderboard yet"}
-          description={
-            isId
-              ? "Aktifkan opsi Tampilkan di Leaderboard di bawah untuk ikut berpartisipasi."
-              : "Enable Leaderboard visibility below to participate."
-          }
-        />
+        <div className="space-y-4">
+          <EmptyState
+            title={isId ? "Belum ada member yang tampil di leaderboard" : "No members on leaderboard yet"}
+            description={
+              isId
+                ? "Aktifkan opsi Tampilkan di Leaderboard di bawah untuk ikut berpartisipasi."
+                : "Enable Leaderboard visibility below to participate."
+            }
+          />
+          <MagicCard className="p-4 sm:px-6">
+            <Switch
+              checked={data?.leaderboardOptIn ?? true}
+              disabled={optInMutation.isPending}
+              onChange={(next) => optInMutation.mutate(next)}
+              label={
+                isId
+                  ? "Tampilkan profil saya di Leaderboard Komunitas"
+                  : "Display my profile on the Community Leaderboard"
+              }
+              description={
+                isId
+                  ? "Hanya menampilkan handle, Φ Rank, akurasi plan, Best RR, dan streak. Nominal $ P&L tidak pernah dibagikan."
+                  : "Only shows handle, Φ Rank, plan accuracy, Best RR, and streak. Dollar P&L is never exposed."
+              }
+            />
+          </MagicCard>
+        </div>
       ) : (
         <>
           <BlurFade delay={0.12}>

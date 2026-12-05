@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { memo, useCallback, useEffect, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import {
@@ -19,7 +19,7 @@ function resolveTier(phase: string): "HTF" | "MTF" | "LTF" {
   return "MTF"
 }
 
-export function MtfChartViewer({
+export const MtfChartViewer = memo(function MtfChartViewer({
   charts,
   defaultLayout = "grid2"
 }: {
@@ -33,26 +33,39 @@ export function MtfChartViewer({
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
   const [slideDir, setSlideDir] = useState<1 | -1>(1)
 
-  const counts = {
-    ALL: charts.length,
-    HTF: charts.filter((c) => resolveTier(c.phase) === "HTF").length,
-    MTF: charts.filter((c) => resolveTier(c.phase) === "MTF").length,
-    LTF: charts.filter((c) => resolveTier(c.phase) === "LTF").length
-  }
+  useEffect(() => {
+    setLightboxIdx(null)
+    setActiveTier("ALL")
+  }, [charts])
 
-  const visibleCharts =
-    activeTier === "ALL"
-      ? charts
-      : charts.filter((c) => resolveTier(c.phase) === activeTier)
+  const counts = useMemo(
+    () => ({
+      ALL: charts.length,
+      HTF: charts.filter((c) => resolveTier(c.phase) === "HTF").length,
+      MTF: charts.filter((c) => resolveTier(c.phase) === "MTF").length,
+      LTF: charts.filter((c) => resolveTier(c.phase) === "LTF").length
+    }),
+    [charts]
+  )
 
-  const stepLightbox = (delta: 1 | -1) => {
-    setSlideDir(delta)
-    setLightboxIdx((prev) =>
-      prev === null
-        ? null
-        : (prev + delta + visibleCharts.length) % Math.max(visibleCharts.length, 1)
-    )
-  }
+  const visibleCharts = useMemo(
+    () =>
+      activeTier === "ALL"
+        ? charts
+        : charts.filter((c) => resolveTier(c.phase) === activeTier),
+    [charts, activeTier]
+  )
+
+  const stepLightbox = useCallback(
+    (delta: 1 | -1) => {
+      if (visibleCharts.length === 0) return
+      setSlideDir(delta)
+      setLightboxIdx((prev) =>
+        prev === null ? null : (prev + delta + visibleCharts.length) % visibleCharts.length
+      )
+    },
+    [visibleCharts.length]
+  )
 
   useEffect(() => {
     if (lightboxIdx === null) return
@@ -68,7 +81,7 @@ export function MtfChartViewer({
       document.body.style.overflow = prevOverflow
       window.removeEventListener("keydown", onKey)
     }
-  }, [lightboxIdx, visibleCharts.length])
+  }, [lightboxIdx, stepLightbox])
 
   if (charts.length === 0) {
     return (
@@ -165,6 +178,7 @@ export function MtfChartViewer({
                     width={chart.width}
                     height={chart.height}
                     loading="lazy"
+                    decoding="async"
                     className="aspect-[16/10] w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
                   />
                 </button>
@@ -256,6 +270,7 @@ export function MtfChartViewer({
                         alt={lightbox.caption ?? "Full resolution chart"}
                         width={lightbox.width}
                         height={lightbox.height}
+                        decoding="async"
                         initial={reduced ? false : { opacity: 0, x: slideDir * 28, scale: 0.985 }}
                         animate={{ opacity: 1, x: 0, scale: 1 }}
                         exit={reduced ? undefined : { opacity: 0, x: slideDir * -28, scale: 0.985 }}
@@ -272,4 +287,4 @@ export function MtfChartViewer({
         : null}
     </div>
   )
-}
+})

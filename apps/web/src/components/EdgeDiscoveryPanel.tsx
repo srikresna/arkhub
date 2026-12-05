@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { memo, useMemo, useState } from "react"
 import { ArrowDownRight, ArrowUpRight, Scales, WarningCircle } from "@phosphor-icons/react"
 import { MENTOR_MISTAKE_TAGS, type JournalAnalyticsSummary } from "@phark/shared"
 import { SegmentedTabs } from "./ui/Primitives"
@@ -10,7 +10,7 @@ const MISTAKE_MAP = new Map<string, { labelId: string; labelEn: string }>(
   MENTOR_MISTAKE_TAGS.map((t) => [t.id, { labelId: t.labelId, labelEn: t.labelEn }])
 )
 
-export function EdgeDiscoveryPanel({
+export const EdgeDiscoveryPanel = memo(function EdgeDiscoveryPanel({
   analytics,
   locale
 }: {
@@ -20,14 +20,24 @@ export function EdgeDiscoveryPanel({
   const isId = locale === "id"
   const [matrixMode, setMatrixMode] = useState<MatrixMode>("session")
 
-  const rows =
-    matrixMode === "session"
-      ? analytics.sessionBreakdown
-      : matrixMode === "weekday"
-        ? analytics.weekdayBreakdown
-        : analytics.symbolBreakdown
+  const rows = useMemo(
+    () =>
+      matrixMode === "session"
+        ? analytics.sessionBreakdown
+        : matrixMode === "weekday"
+          ? analytics.weekdayBreakdown
+          : analytics.symbolBreakdown,
+    [matrixMode, analytics.sessionBreakdown, analytics.weekdayBreakdown, analytics.symbolBreakdown]
+  )
 
-  const maxAbsR = Math.max(1, ...rows.map((r) => Math.abs(r.totalR)))
+  const maxAbsR = useMemo(
+    () => Math.max(1, ...rows.map((r) => (Number.isFinite(r.totalR) ? Math.abs(r.totalR) : 0))),
+    [rows]
+  )
+  const topMistakes = useMemo(
+    () => analytics.mistakeBreakdown.slice(0, 5),
+    [analytics.mistakeBreakdown]
+  )
   const { onPlan, offPlan, adherencePct, costOfIndisciplineR } = analytics.planAdherence
 
   return (
@@ -283,7 +293,7 @@ export function EdgeDiscoveryPanel({
               </p>
             ) : (
               <div className="space-y-2">
-                {analytics.mistakeBreakdown.slice(0, 5).map((m) => {
+                {topMistakes.map((m) => {
                   const meta = MISTAKE_MAP.get(m.tag)
                   const label = meta ? (isId ? meta.labelId : meta.labelEn) : m.tag
                   return (
@@ -318,4 +328,4 @@ export function EdgeDiscoveryPanel({
       </div>
     </section>
   )
-}
+})

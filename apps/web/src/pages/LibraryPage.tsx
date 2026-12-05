@@ -1,10 +1,11 @@
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link, useParams } from "react-router-dom"
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeft,
   ArrowRight,
   ArrowSquareOut,
+  CheckCircle,
   FilePdf,
   FileText,
   LockSimple,
@@ -43,7 +44,21 @@ export function LibraryPage() {
     placeholderData: keepPreviousData
   })
 
-  const items = query.data?.resources ?? []
+  const items = useMemo(() => query.data?.resources ?? [], [query.data?.resources])
+
+  const readStats = useMemo(() => {
+    let accessible = 0
+    let read = 0
+    for (const resource of items) {
+      if (resource.hasAccess) {
+        accessible += 1
+        if ((resource as { isRead?: boolean }).isRead) {
+          read += 1
+        }
+      }
+    }
+    return { accessible, read }
+  }, [items])
 
   return (
     <BlurFade className="space-y-6">
@@ -93,6 +108,29 @@ export function LibraryPage() {
             ]}
           />
         </div>
+        {!query.isLoading && readStats.accessible > 0 ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
+            <span className="font-mono-num text-[11px] tracking-[0.1em] text-[var(--ink-muted)] uppercase">
+              {locale === "id" ? "Progres Baca" : "Reading Progress"}
+            </span>
+            <div className="flex items-center gap-3">
+              <div className="h-1 w-24 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                <div
+                  className="h-full bg-[var(--semantic-profit)] transition-all duration-300"
+                  style={{
+                    width: `${Math.round((readStats.read / readStats.accessible) * 100)}%`
+                  }}
+                />
+              </div>
+              <span className="font-mono-num text-xs font-medium text-[var(--ink-primary)]">
+                {readStats.read}/{readStats.accessible}{" "}
+                <span className="text-[var(--ink-muted)]">
+                  {locale === "id" ? "dibaca" : "read"}
+                </span>
+              </span>
+            </div>
+          </div>
+        ) : null}
       </MagicCard>
 
       {query.isLoading ? (
@@ -110,6 +148,7 @@ export function LibraryPage() {
           {items.map((item) => {
             const Icon =
               item.type === "pdf" ? FilePdf : item.type === "video" ? PlayCircle : FileText
+            const isRead = Boolean((item as { isRead?: boolean }).isRead)
             return (
               <MagicCard key={item.id} gradientTone="phi" className="p-5">
                 <div className="flex h-full flex-col justify-between gap-4">
@@ -121,6 +160,12 @@ export function LibraryPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone="neutral">{item.type.toUpperCase()}</Badge>
                         <span className="text-xs text-[var(--ink-muted)]">{item.category}</span>
+                        {isRead ? (
+                          <Badge tone="profit">
+                            <CheckCircle size={12} weight="fill" aria-hidden="true" />
+                            <span>{locale === "id" ? "Dibaca" : "Read"}</span>
+                          </Badge>
+                        ) : null}
                         {item.allowedRoles.map((r) => (
                           <Badge key={r.id} tone="phi">
                             {r.name}
@@ -169,12 +214,20 @@ export function LibraryPage() {
 export function LibraryDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { t, locale } = useApp()
+  const queryClient = useQueryClient()
 
   const detailQuery = useQuery({
     queryKey: ["resources", "detail", id],
     queryFn: () => api.library.getResource(id!),
     enabled: Boolean(id)
   })
+
+  useEffect(() => {
+    if (!detailQuery.data?.resource.id) return
+    queryClient.invalidateQueries({
+      predicate: (q) => q.queryKey[0] === "resources" && q.queryKey[1] !== "detail"
+    })
+  }, [detailQuery.data?.resource.id, queryClient])
 
   if (detailQuery.isLoading) {
     return <SkeletonRows rows={4} label={t.common.loading} />
@@ -231,6 +284,7 @@ export function LibraryDetailPage() {
                 <iframe
                   title={resource.title}
                   src={embedUrl}
+                  loading="lazy"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                   className="h-full w-full"
@@ -257,6 +311,7 @@ export function LibraryDetailPage() {
             <iframe
               title={resource.title}
               src={resource.pdfEndpoint}
+              loading="lazy"
               className="aspect-[4/5] w-full rounded-xl border border-[var(--border-subtle)]"
             />
           </div>

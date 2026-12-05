@@ -234,6 +234,8 @@ function PlanChartUploader({
               <img
                 src={c.thumbUrl || c.imageUrl}
                 alt="Uploaded chart"
+                loading="lazy"
+                decoding="async"
                 className="h-16 w-24 rounded-lg border border-[var(--border-subtle)] object-cover"
               />
               <button
@@ -312,8 +314,19 @@ export function PlansPage() {
     setPeriodKey(getCurrentPeriodKey(nextType))
   }
 
-  const allPlans = allPlansQuery.data?.plans ?? []
-  const parentOptions = allPlansQuery.data?.parentOptions ?? []
+  const allPlans = useMemo(() => allPlansQuery.data?.plans ?? [], [allPlansQuery.data?.plans])
+  const parentOptions = useMemo(
+    () => allPlansQuery.data?.parentOptions ?? [],
+    [allPlansQuery.data?.parentOptions]
+  )
+
+  const planById = useMemo(() => {
+    const map = new Map<string, TradingPlanRecord>()
+    for (const p of allPlans) {
+      map.set(p.id, p)
+    }
+    return map
+  }, [allPlans])
 
   const filteredPlans = useMemo(() => {
     const q = symbolFilter.trim().toUpperCase()
@@ -326,10 +339,16 @@ export function PlansPage() {
   }, [allPlans, periodType, periodKey, symbolFilter])
 
   const stats = useMemo(() => {
-    const valid = allPlans.filter((p) => p.reviewOutcome === "valid").length
-    const invalidated = allPlans.filter((p) => p.reviewOutcome === "invalidated").length
-    const noTrade = allPlans.filter((p) => p.reviewOutcome === "no_trade").length
-    const revisions = allPlans.reduce((acc, p) => acc + p.revisions.length, 0)
+    let valid = 0
+    let invalidated = 0
+    let noTrade = 0
+    let revisions = 0
+    for (const p of allPlans) {
+      if (p.reviewOutcome === "valid") valid += 1
+      else if (p.reviewOutcome === "invalidated") invalidated += 1
+      else if (p.reviewOutcome === "no_trade") noTrade += 1
+      revisions += p.revisions.length
+    }
     const denom = valid + invalidated
     return {
       periodCount: filteredPlans.length,
@@ -550,19 +569,23 @@ export function PlansPage() {
     setReviewError(null)
   }
 
-  const currentPeriodKey = getCurrentPeriodKey(periodType)
+  const currentPeriodKey = useMemo(() => getCurrentPeriodKey(periodType), [periodType])
   const isCurrent = periodKey === currentPeriodKey
 
-  const matchingParentOptions = parentOptions
-    .filter((opt) => {
-      if (periodType === "daily") return opt.periodType === "weekly"
-      if (periodType === "weekly") return opt.periodType === "monthly"
-      return false
-    })
-    .map((opt) => ({
-      value: opt.id,
-      label: `${opt.symbol} · ${opt.bias.toUpperCase()} (${opt.periodKey})`
-    }))
+  const matchingParentOptions = useMemo(
+    () =>
+      parentOptions
+        .filter((opt) => {
+          if (periodType === "daily") return opt.periodType === "weekly"
+          if (periodType === "weekly") return opt.periodType === "monthly"
+          return false
+        })
+        .map((opt) => ({
+          value: opt.id,
+          label: `${opt.symbol} · ${opt.bias.toUpperCase()} (${opt.periodKey})`
+        })),
+    [parentOptions, periodType]
+  )
 
   return (
     <div className="space-y-6">
@@ -752,9 +775,7 @@ export function PlansPage() {
                     ? "phi"
                     : "ink"
             const showChangelog = Boolean(expandedChangelog[plan.id])
-            const parentPlan = plan.parentPlanId
-              ? allPlans.find((p) => p.id === plan.parentPlanId)
-              : null
+            const parentPlan = plan.parentPlanId ? (planById.get(plan.parentPlanId) ?? null) : null
 
             return (
               <BlurFade key={plan.id} delay={0.12 + index * 0.04}>
@@ -1017,6 +1038,8 @@ export function PlansPage() {
                                           <img
                                             src={c.thumbUrl || c.imageUrl}
                                             alt={`${plan.symbol} v${rev.version - 1} chart`}
+                                            loading="lazy"
+                                            decoding="async"
                                             className="h-14 w-24 object-cover transition-transform duration-150 group-hover:scale-105"
                                           />
                                           <span className="font-mono-num absolute top-1 left-1 rounded-sm bg-[var(--ink-primary)]/80 px-1 py-[1px] text-[9px] text-[var(--bg-canvas)]">
@@ -1386,6 +1409,8 @@ export function PlansPage() {
                       <img
                         src={c.thumbUrl || c.imageUrl}
                         alt={`${reviewTarget.symbol} before reference`}
+                        loading="lazy"
+                        decoding="async"
                         className="h-20 w-32 object-cover transition-transform duration-150 group-hover:scale-105"
                       />
                       <span className="font-mono-num absolute top-1 left-1 rounded-sm bg-[var(--ink-primary)]/85 px-1.5 py-[1px] text-[9px] text-[var(--bg-canvas)]">

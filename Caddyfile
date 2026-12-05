@@ -1,5 +1,13 @@
 :80 {
-	encode gzip zstd
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
 
 	@watch host watch.srikresna.tech
 	@research host research.srikresna.tech
@@ -32,7 +40,21 @@
 		reverse_proxy docs:80
 	}
 
+	handle /assets/* {
+		reverse_proxy web:80 {
+			header_down Cache-Control "public, max-age=31536000, immutable"
+		}
+	}
+
+	handle /brand/* {
+		reverse_proxy web:80 {
+			header_down Cache-Control "public, max-age=2592000, stale-while-revalidate=86400"
+		}
+	}
+
 	handle {
-		reverse_proxy web:80
+		reverse_proxy web:80 {
+			header_down Cache-Control "no-cache, must-revalidate"
+		}
 	}
 }

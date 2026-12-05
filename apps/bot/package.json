@@ -13,9 +13,9 @@
     "@phark/db": "workspace:*",
     "@phark/shared": "workspace:*",
     "discord.js": "^14.18.0",
-    "drizzle-orm": "^0.41.0",
+    "drizzle-orm": "^0.45.4",
     "effect": "^3.14.12",
     "grammy": "^1.35.0",
-    "sharp": "^0.34.1"
+    "sharp": "^0.35.6"
   }
 }

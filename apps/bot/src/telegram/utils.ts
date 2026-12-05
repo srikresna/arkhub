@@ -2,6 +2,50 @@ import type { AssetClass } from "@phark/shared"
 
 const WIB_TZ = "Asia/Jakarta"
 
+const WIB_DATETIME_FMT = new Intl.DateTimeFormat("id-ID", {
+  timeZone: WIB_TZ,
+  weekday: "short",
+  day: "2-digit",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false
+})
+
+const WIB_DATE_FMT = new Intl.DateTimeFormat("id-ID", {
+  timeZone: WIB_TZ,
+  day: "2-digit",
+  month: "short"
+})
+
+const WIB_TIME_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: WIB_TZ,
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false
+})
+
+const WIB_PARTS_FMT = new Intl.DateTimeFormat("en-US", {
+  timeZone: WIB_TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  weekday: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false
+})
+
+const WD_INDEX_MAP: Record<string, number> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6
+}
+
 export function escapeHtml(input: string): string {
   return input
     .replaceAll("&", "&amp;")
@@ -103,36 +147,15 @@ export function formatPnl(pnl: number): string {
 }
 
 export function formatWibDateTime(date: Date): string {
-  return (
-    new Intl.DateTimeFormat("id-ID", {
-      timeZone: WIB_TZ,
-      weekday: "short",
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false
-    }).format(date) + " WIB"
-  )
+  return WIB_DATETIME_FMT.format(date) + " WIB"
 }
 
 export function formatWibDate(date: Date): string {
-  return new Intl.DateTimeFormat("id-ID", {
-    timeZone: WIB_TZ,
-    day: "2-digit",
-    month: "short"
-  }).format(date)
+  return WIB_DATE_FMT.format(date)
 }
 
 export function formatWibTime(date: Date): string {
-  return (
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: WIB_TZ,
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false
-    }).format(date) + " WIB"
-  )
+  return WIB_TIME_FMT.format(date) + " WIB"
 }
 
 export function getWibParts(date: Date = new Date()): {
@@ -144,16 +167,7 @@ export function getWibParts(date: Date = new Date()): {
   minute: number
   dayKey: string
 } {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: WIB_TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  }).formatToParts(date)
+  const parts = WIB_PARTS_FMT.formatToParts(date)
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ""
   const year = Number(get("year"))
   const month = Number(get("month"))
@@ -161,16 +175,7 @@ export function getWibParts(date: Date = new Date()): {
   const rawHour = Number(get("hour"))
   const hour = rawHour === 24 ? 0 : rawHour
   const minute = Number(get("minute"))
-  const wdMap: Record<string, number> = {
-    Sun: 0,
-    Mon: 1,
-    Tue: 2,
-    Wed: 3,
-    Thu: 4,
-    Fri: 5,
-    Sat: 6
-  }
-  const weekdayIndex = wdMap[get("weekday")] ?? 0
+  const weekdayIndex = WD_INDEX_MAP[get("weekday")] ?? 0
   const dayKey = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
   return { year, month, day, weekdayIndex, hour, minute, dayKey }
 }
@@ -293,27 +298,48 @@ export function getPeriodStartWib(period: "week" | "month", now: Date = new Date
 
 export class SlidingRateLimiter {
   private readonly hits = new Map<number, number[]>()
+  private readonly maxEntries: number
+  private lastSweepAt = 0
 
   constructor(
     private readonly maxRequests: number,
-    private readonly windowMs: number
-  ) {}
+    private readonly windowMs: number,
+    maxEntries = 5_000
+  ) {
+    this.maxEntries = Math.max(100, maxEntries)
+  }
+
+  private sweepExpired(cutoff: number): void {
+    for (const [uid, arr] of this.hits.entries()) {
+      if (arr.length === 0 || arr[arr.length - 1] <= cutoff) {
+        this.hits.delete(uid)
+      }
+    }
+  }
 
   allow(userId: number): boolean {
     const now = Date.now()
     const cutoff = now - this.windowMs
-    const recent = (this.hits.get(userId) ?? []).filter((ts) => ts > cutoff)
+    const existing = this.hits.get(userId)
+    const recent = existing ? existing.filter((ts) => ts > cutoff) : []
+
     if (recent.length >= this.maxRequests) {
+      this.hits.delete(userId)
       this.hits.set(userId, recent)
       return false
     }
+
     recent.push(now)
+    this.hits.delete(userId)
     this.hits.set(userId, recent)
-    if (this.hits.size > 500) {
-      for (const [uid, arr] of this.hits.entries()) {
-        if (arr.every((ts) => ts <= cutoff)) {
-          this.hits.delete(uid)
-        }
+
+    if (this.hits.size > this.maxEntries || (this.hits.size > 500 && now - this.lastSweepAt >= this.windowMs)) {
+      this.lastSweepAt = now
+      this.sweepExpired(cutoff)
+      while (this.hits.size > this.maxEntries) {
+        const oldestKey = this.hits.keys().next().value
+        if (oldestKey === undefined) break
+        this.hits.delete(oldestKey)
       }
     }
     return true

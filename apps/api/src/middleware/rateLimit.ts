@@ -10,6 +10,8 @@ export interface ExtractClientIpOptions {
   readonly socketAddress?: string | null
 }
 
+const MAX_BUCKETS = 20_000
+
 export class SlidingWindowRateLimiter {
   private readonly buckets = new Map<string, number[]>()
   private readonly maxRequests: number
@@ -31,11 +33,12 @@ export class SlidingWindowRateLimiter {
   }
 
   private maybePrune(now: number, cutoff: number): void {
+    const overCap = this.buckets.size > MAX_BUCKETS
     const highWatermark = this.buckets.size > 5000
     const minInterval = highWatermark
       ? Math.min(5_000, this.pruneIntervalMs)
       : this.pruneIntervalMs
-    if (now - this.lastPruneAt < minInterval) {
+    if (!overCap && now - this.lastPruneAt < minInterval) {
       return
     }
     this.lastPruneAt = now
@@ -44,16 +47,41 @@ export class SlidingWindowRateLimiter {
         this.buckets.delete(k)
       }
     }
+    while (this.buckets.size > MAX_BUCKETS) {
+      const oldestKey = this.buckets.keys().next().value
+      if (oldestKey === undefined) break
+      this.buckets.delete(oldestKey)
+    }
   }
 
   check(key: string, now = Date.now()): RateLimitResult {
     const cutoff = now - this.windowMs
-    const prev = this.buckets.get(key) ?? []
-    const active = prev.filter((ts) => ts > cutoff)
+    const prev = this.buckets.get(key)
+    let active: number[]
+    if (!prev || prev.length === 0) {
+      active = []
+    } else if (prev[0]! > cutoff) {
+      active = prev
+    } else if (prev[prev.length - 1]! <= cutoff) {
+      prev.length = 0
+      active = prev
+    } else if (prev[prev.length - 1]! <= now) {
+      let firstValid = 0
+      while (firstValid < prev.length && prev[firstValid]! <= cutoff) {
+        firstValid += 1
+      }
+      if (firstValid > 0) {
+        prev.splice(0, firstValid)
+      }
+      active = prev
+    } else {
+      active = prev.filter((ts) => ts > cutoff)
+    }
 
     if (active.length >= this.maxRequests) {
       const oldest = active[0] ?? now
       const retryAfterMs = Math.max(1000, oldest + this.windowMs - now)
+      this.buckets.delete(key)
       this.buckets.set(key, active)
       this.maybePrune(now, cutoff)
       return {
@@ -64,6 +92,7 @@ export class SlidingWindowRateLimiter {
     }
 
     active.push(now)
+    this.buckets.delete(key)
     this.buckets.set(key, active)
     this.maybePrune(now, cutoff)
 

@@ -86,6 +86,13 @@ export interface TradeRecord {
   netPnl: number | null
   fees: number | null
   rMultiple: number | null
+  positionSize?: number | null
+  sizeUnit?: string | null
+  contractMultiplier?: number | null
+  notionalValue?: number | null
+  riskPercent?: number | null
+  accountEquityAtEntry?: number | null
+  initialStopLoss?: number | null
   currency: "USD" | "IDR"
   openedAt: string
   closedAt: string | null

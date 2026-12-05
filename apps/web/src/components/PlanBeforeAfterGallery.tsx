@@ -110,6 +110,8 @@ export function PlanBeforeAfterGallery({
               <img
                 src={c.thumbUrl || c.imageUrl}
                 alt={`${symbol} before chart ${idx + 1}`}
+                loading="lazy"
+                decoding="async"
                 className={cn(
                   "w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]",
                   isSingle ? (compact ? "h-48" : "h-52") : "h-36"
@@ -191,6 +193,8 @@ export function PlanBeforeAfterGallery({
                 <img
                   src={beforeCharts[0].thumbUrl || beforeCharts[0].imageUrl}
                   alt={`${symbol} before chart`}
+                  loading="lazy"
+                  decoding="async"
                   className={cn(
                     "w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]",
                     compact ? "h-40" : "h-44"
@@ -221,6 +225,8 @@ export function PlanBeforeAfterGallery({
                       <img
                         src={c.thumbUrl || c.imageUrl}
                         alt={`${symbol} before chart ${extraIdx + 2}`}
+                        loading="lazy"
+                        decoding="async"
                         className="h-12 w-full cursor-pointer object-cover transition-opacity hover:opacity-85"
                       />
                     </button>
@@ -275,6 +281,8 @@ export function PlanBeforeAfterGallery({
                 <img
                   src={afterCharts[0].thumbUrl || afterCharts[0].imageUrl}
                   alt={`${symbol} after review chart`}
+                  loading="lazy"
+                  decoding="async"
                   className={cn(
                     "w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]",
                     compact ? "h-40" : "h-44"
@@ -305,6 +313,8 @@ export function PlanBeforeAfterGallery({
                       <img
                         src={c.thumbUrl || c.imageUrl}
                         alt={`${symbol} after chart ${extraIdx + 2}`}
+                        loading="lazy"
+                        decoding="async"
                         className="h-12 w-full cursor-pointer object-cover transition-opacity hover:opacity-85"
                       />
                     </button>
@@ -530,6 +540,7 @@ export function PlanChartLightbox({
                 <img
                   src={activeBefore.imageUrl}
                   alt={`${state.symbol} before`}
+                  decoding="async"
                   className="max-h-[72dvh] w-full object-contain"
                 />
               </div>
@@ -564,6 +575,7 @@ export function PlanChartLightbox({
                 <img
                   src={activeAfter.imageUrl}
                   alt={`${state.symbol} after`}
+                  decoding="async"
                   className="max-h-[72dvh] w-full object-contain"
                 />
               </div>
@@ -591,12 +603,14 @@ export function PlanChartLightbox({
                 src={activeAfter.imageUrl}
                 alt={`${state.symbol} after`}
                 draggable={false}
+                decoding="async"
                 className="block max-h-[74dvh] w-full object-contain"
               />
               <img
                 src={activeBefore.imageUrl}
                 alt={`${state.symbol} before`}
                 draggable={false}
+                decoding="async"
                 style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
                 className="pointer-events-none absolute inset-0 h-full w-full object-contain"
               />
@@ -637,6 +651,7 @@ export function PlanChartLightbox({
             <img
               src={activeSingle.url}
               alt={activeSingle.label}
+              decoding="async"
               className="max-h-[80dvh] max-w-[90vw] rounded-md object-contain"
             />
 

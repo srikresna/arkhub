@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm"
+import { and, count, desc, eq, gte, ilike, inArray, lt, or } from "drizzle-orm"
 import {
   type PharkDatabase,
   resources,
@@ -54,17 +54,20 @@ export async function findMemberByHandle(
   db: PharkDatabase,
   rawHandle: string
 ): Promise<typeof users.$inferSelect | null> {
-  const target = rawHandle.replace(/^@/, "").trim().toLowerCase()
+  const target = rawHandle.replace(/^@/, "").trim()
   if (!target) return null
-  const all = await db.select().from(users)
-  return (
-    all.find(
-      (u) =>
-        (u.telegramUsername && u.telegramUsername.toLowerCase() === target) ||
-        (u.discordUsername && u.discordUsername.toLowerCase() === target) ||
-        u.name.toLowerCase() === target
-    ) ?? null
-  )
+  const [matched] = await db
+    .select()
+    .from(users)
+    .where(
+      or(
+        ilike(users.telegramUsername, target),
+        ilike(users.discordUsername, target),
+        ilike(users.name, target)
+      )
+    )
+    .limit(1)
+  return matched ?? null
 }
 
 export async function ensureWeekChallengesSeededDb(
@@ -144,19 +147,28 @@ export async function syncUserGamificationFromBot(
       )[0]
   }
 
+  const now = new Date()
+  const todayKey = toDayKey(now)
+  const currentWeekKey = toWeekKey(now)
+  const currentMonthPrefix = toMonthKey(now)
+  const weekLookback = new Date(getPeriodStartWib("week", now).getTime() - 24 * 60 * 60 * 1000)
+  const dayLookback = new Date(now.getTime() - 48 * 60 * 60 * 1000)
+
   const [
     userTrades,
     userPlans,
-    publishedResources,
-    allCommunityPlans,
-    allCommunityTrades,
-    allUsersList,
-    userChallengeLinks,
-    allChallengesList
+    publishedResourceCountRows,
+    recentCommunityPlans,
+    recentCommunityTrades,
+    userCountRows,
+    userChallengeLinks
   ] = await Promise.all([
     db.select().from(tradeJournals).where(eq(tradeJournals.userId, userId)),
     db.select().from(tradingPlans).where(eq(tradingPlans.userId, userId)),
-    db.select({ id: resources.id }).from(resources).where(eq(resources.isPublished, true)),
+    db
+      .select({ total: count() })
+      .from(resources)
+      .where(eq(resources.isPublished, true)),
     db
       .select({
         userId: tradingPlans.userId,
@@ -166,37 +178,53 @@ export async function syncUserGamificationFromBot(
         createdAt: tradingPlans.createdAt,
         reviewedAt: tradingPlans.reviewedAt
       })
-      .from(tradingPlans),
+      .from(tradingPlans)
+      .where(
+        or(
+          gte(tradingPlans.createdAt, weekLookback),
+          gte(tradingPlans.reviewedAt, dayLookback),
+          eq(tradingPlans.periodKey, todayKey),
+          eq(tradingPlans.periodKey, currentWeekKey)
+        )
+      ),
     db
       .select({ userId: tradeJournals.userId, openedAt: tradeJournals.openedAt })
-      .from(tradeJournals),
-    db.select({ id: users.id }).from(users),
+      .from(tradeJournals)
+      .where(gte(tradeJournals.openedAt, weekLookback)),
+    db.select({ total: count() }).from(users),
     db
       .select()
       .from(weeklyChallengeParticipants)
-      .where(eq(weeklyChallengeParticipants.userId, userId)),
-    db.select().from(weeklyChallenges)
+      .where(eq(weeklyChallengeParticipants.userId, userId))
   ])
 
+  const linkedChallengeIds = Array.from(new Set(userChallengeLinks.map((c) => c.challengeId)))
   const tradeIds = userTrades.map((t) => t.id)
-  const [charts, reviews] =
+  const [charts, reviews, linkedChallenges] = await Promise.all([
     tradeIds.length > 0
-      ? await Promise.all([
-          db
-            .select({ journalId: tradeJournalCharts.journalId, phase: tradeJournalCharts.phase })
-            .from(tradeJournalCharts)
-            .where(inArray(tradeJournalCharts.journalId, tradeIds)),
-          db
-            .select({
-              id: tradeReviews.id,
-              journalId: tradeReviews.journalId,
-              disciplineScore: tradeReviews.disciplineScore,
-              createdAt: tradeReviews.createdAt
-            })
-            .from(tradeReviews)
-            .where(inArray(tradeReviews.journalId, tradeIds))
-        ])
-      : [[], []]
+      ? db
+          .select({ journalId: tradeJournalCharts.journalId, phase: tradeJournalCharts.phase })
+          .from(tradeJournalCharts)
+          .where(inArray(tradeJournalCharts.journalId, tradeIds))
+      : Promise.resolve([]),
+    tradeIds.length > 0
+      ? db
+          .select({
+            id: tradeReviews.id,
+            journalId: tradeReviews.journalId,
+            disciplineScore: tradeReviews.disciplineScore,
+            createdAt: tradeReviews.createdAt
+          })
+          .from(tradeReviews)
+          .where(inArray(tradeReviews.journalId, tradeIds))
+      : Promise.resolve([]),
+    linkedChallengeIds.length > 0
+      ? db
+          .select()
+          .from(weeklyChallenges)
+          .where(inArray(weeklyChallenges.id, linkedChallengeIds))
+      : Promise.resolve([])
+  ])
 
   const phaseMap = new Map<string, string[]>()
   for (const c of charts) {
@@ -205,17 +233,12 @@ export async function syncUserGamificationFromBot(
     phaseMap.set(c.journalId, arr)
   }
 
-  const now = new Date()
-  const todayKey = toDayKey(now)
-  const currentWeekKey = toWeekKey(now)
-  const currentMonthPrefix = toMonthKey(now)
-
   let todayPlanAndReviewCount = 0
   let todayUserParticipated = false
   let weekPlanAndJournalCount = 0
   let weekUserParticipated = false
 
-  for (const p of allCommunityPlans) {
+  for (const p of recentCommunityPlans) {
     const createdDay = toDayKey(p.createdAt)
     const createdWeek = toWeekKey(p.createdAt)
     const reviewedDay = p.reviewedAt ? toDayKey(p.reviewedAt) : null
@@ -232,7 +255,7 @@ export async function syncUserGamificationFromBot(
       if (p.userId === userId) weekUserParticipated = true
     }
   }
-  for (const tr of allCommunityTrades) {
+  for (const tr of recentCommunityTrades) {
     if (toWeekKey(tr.openedAt) === currentWeekKey) {
       weekPlanAndJournalCount += 1
       if (tr.userId === userId) weekUserParticipated = true
@@ -262,7 +285,7 @@ export async function syncUserGamificationFromBot(
     executionTrigger: p.executionTrigger
   }))
 
-  const challengeMap = new Map(allChallengesList.map((c) => [c.id, c]))
+  const challengeMap = new Map(linkedChallenges.map((c) => [c.id, c]))
   const completedChallengeRewards: { rewardPoints: number; completedInCurrentMonth: boolean }[] = []
   for (const link of userChallengeLinks) {
     const ch = challengeMap.get(link.challengeId)
@@ -282,12 +305,15 @@ export async function syncUserGamificationFromBot(
     }
   }
 
+  const totalPublishedResources = Number(publishedResourceCountRows[0]?.total ?? 0)
+  const totalUsersCount = Number(userCountRows[0]?.total ?? 1)
+
   const summary = computeUserGamification({
     hasDiscord: Boolean(userRow.discordUserId),
     hasTelegram: Boolean(userRow.telegramUserId),
     readResourceIds: profile?.readResourceIds ?? [],
     resourceReadDates: profile?.resourceReadDates ?? {},
-    totalAvailableResources: publishedResources.length,
+    totalAvailableResources: totalPublishedResources,
     trades: tradeInputs,
     reviews,
     plans: planInputs,
@@ -296,7 +322,7 @@ export async function syncUserGamificationFromBot(
       todayUserParticipated,
       weekPlanAndJournalCount,
       weekUserParticipated,
-      activeMemberCount: Math.max(1, allUsersList.length)
+      activeMemberCount: Math.max(1, totalUsersCount)
     },
     completedChallengeRewards,
     now
@@ -578,15 +604,40 @@ export async function getWeeklyCommunityReport(
   const weekStart = getPeriodStartWib("week", now)
   const weekEnd = new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000)
 
-  const [allUsers, allTrades, allPlans] = await Promise.all([
-    db.select().from(users),
-    db.select().from(tradeJournals),
-    db.select().from(tradingPlans)
+  const [weekTrades, weekPlans] = await Promise.all([
+    db
+      .select({
+        userId: tradeJournals.userId,
+        symbol: tradeJournals.symbol,
+        rMultiple: tradeJournals.rMultiple,
+        netPnl: tradeJournals.netPnl
+      })
+      .from(tradeJournals)
+      .where(and(gte(tradeJournals.openedAt, weekStart), lt(tradeJournals.openedAt, weekEnd))),
+    db
+      .select({
+        userId: tradingPlans.userId,
+        reviewOutcome: tradingPlans.reviewOutcome
+      })
+      .from(tradingPlans)
+      .where(and(gte(tradingPlans.createdAt, weekStart), lt(tradingPlans.createdAt, weekEnd)))
   ])
 
-  const userMap = new Map(allUsers.map((u) => [u.id, u]))
-  const weekTrades = allTrades.filter((t) => t.openedAt >= weekStart && t.openedAt < weekEnd)
-  const weekPlans = allPlans.filter((p) => p.createdAt >= weekStart && p.createdAt < weekEnd)
+  const traderIds = Array.from(new Set(weekTrades.map((t) => t.userId)))
+  const traderRows =
+    traderIds.length > 0
+      ? await db
+          .select({
+            id: users.id,
+            name: users.name,
+            telegramUsername: users.telegramUsername,
+            discordUsername: users.discordUsername
+          })
+          .from(users)
+          .where(inArray(users.id, traderIds))
+      : []
+
+  const userMap = new Map(traderRows.map((u) => [u.id, u]))
 
   const activeSet = new Set<string>()
   const symbolCounts = new Map<string, number>()

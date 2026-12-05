@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { memo, useCallback, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import {
@@ -46,34 +46,95 @@ import {
 } from "../components/PerformanceCardStudioModal"
 import { cn } from "../lib/cn"
 
+const CHART_TICK_STYLE = { fill: "var(--ink-muted)", fontSize: 11 }
+const CHART_CURSOR_STYLE = { stroke: "var(--border-strong)", strokeDasharray: "3 3" }
+const CHART_TOOLTIP_CONTENT_STYLE = {
+  background: "var(--bg-surface)",
+  border: "1px solid var(--border-strong)",
+  borderRadius: "10px",
+  fontSize: "12px",
+  color: "var(--ink-primary)"
+}
+const CHART_TOOLTIP_LABEL_STYLE = { color: "var(--ink-primary)", fontWeight: 600 }
+const CHART_TOOLTIP_ITEM_STYLE = { color: "var(--ink-primary)" }
+
+const DeskEquityCurveChart = memo(function DeskEquityCurveChart({
+  data
+}: {
+  data: { date: string; cumulativeR: number }[]
+}) {
+  return (
+    <div className="mt-5 h-64 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={data}>
+          <defs>
+            <linearGradient id="deskEquityGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--ink-primary)" stopOpacity={0.2} />
+              <stop offset="100%" stopColor="var(--ink-primary)" stopOpacity={0.01} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" vertical={false} />
+          <XAxis dataKey="date" tick={CHART_TICK_STYLE} />
+          <YAxis tick={CHART_TICK_STYLE} unit="R" />
+          <Tooltip
+            cursor={CHART_CURSOR_STYLE}
+            contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
+            labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+            itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+          />
+          <Area
+            type="monotone"
+            dataKey="cumulativeR"
+            stroke="var(--ink-primary)"
+            strokeWidth={2}
+            fill="url(#deskEquityGrad)"
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  )
+})
+
 export function CommandDeskPage() {
   const { me, t, locale } = useApp()
   const [perfCardOpen, setPerfCardOpen] = useState(false)
+  const handleClosePerfCard = useCallback(() => setPerfCardOpen(false), [])
 
   const scheduleQuery = useQuery({
     queryKey: ["schedule"],
-    queryFn: () => api.library.schedule()
+    queryFn: () => api.library.schedule(),
+    staleTime: 60_000
   })
 
   const journalQuery = useQuery({
     queryKey: ["journal", "recent"],
-    queryFn: () => api.journal.list()
+    queryFn: () => api.journal.list(),
+    staleTime: 30_000
   })
 
   const analyticsQuery = useQuery({
     queryKey: ["journal", "analytics", "all"],
-    queryFn: () => api.journal.analytics()
+    queryFn: () => api.journal.analytics(),
+    staleTime: 30_000
   })
 
   const gamificationQuery = useQuery({
     queryKey: ["gamification", "me"],
-    queryFn: () => api.gamification.me()
+    queryFn: () => api.gamification.me(),
+    staleTime: 30_000
   })
 
   const nextLive = scheduleQuery.data?.upcoming[0]
   const analytics = analyticsQuery.data?.analytics
   const gamification = gamificationQuery.data?.gamification
-  const recentTrades = (journalQuery.data?.trades ?? []).slice(0, 6)
+  const recentTrades = useMemo(
+    () => (journalQuery.data?.trades ?? []).slice(0, 6),
+    [journalQuery.data?.trades]
+  )
+  const completedDailyQuests = useMemo(
+    () => (gamification ? gamification.dailyQuests.filter((q) => q.completed).length : 0),
+    [gamification]
+  )
   const totalR = analytics?.totalR ?? 0
   const winrate = analytics?.winrate ?? 0
   const totalTrades = analytics?.totalTrades ?? 0
@@ -262,7 +323,7 @@ export function CommandDeskPage() {
       {me?.user.id ? (
         <PerformanceCardStudioModal
           open={perfCardOpen}
-          onClose={() => setPerfCardOpen(false)}
+          onClose={handleClosePerfCard}
           userId={me.user.id}
           handle={me.user.discordUsername || me.user.telegramUsername || me.user.name}
           locale={locale}
@@ -310,8 +371,7 @@ export function CommandDeskPage() {
                       />
                     </div>
                     <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
-                      {gamification.dailyQuests.filter((q) => q.completed).length}/
-                      {gamification.dailyQuests.length}{" "}
+                      {completedDailyQuests}/{gamification.dailyQuests.length}{" "}
                       {locale === "id" ? "misi harian" : "daily quests"} ·{" "}
                       {gamification.stats.unlockedBadges}/{gamification.stats.totalBadges} badges
                     </span>
@@ -455,45 +515,20 @@ export function CommandDeskPage() {
                   R-Multiple
                 </Badge>
               </div>
-              {analytics && analytics.equityCurve.length > 0 ? (
-                <div className="mt-5 h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={analytics.equityCurve}>
-                      <defs>
-                        <linearGradient id="deskEquityGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="var(--ink-primary)" stopOpacity={0.2} />
-                          <stop offset="100%" stopColor="var(--ink-primary)" stopOpacity={0.01} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid
-                        stroke="var(--border-subtle)"
-                        strokeDasharray="3 3"
-                        vertical={false}
-                      />
-                      <XAxis dataKey="date" tick={{ fill: "var(--ink-muted)", fontSize: 11 }} />
-                      <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 11 }} unit="R" />
-                      <Tooltip
-                        cursor={{ stroke: "var(--border-strong)", strokeDasharray: "3 3" }}
-                        contentStyle={{
-                          background: "var(--bg-surface)",
-                          border: "1px solid var(--border-strong)",
-                          borderRadius: "10px",
-                          fontSize: "12px",
-                          color: "var(--ink-primary)"
-                        }}
-                        labelStyle={{ color: "var(--ink-primary)", fontWeight: 600 }}
-                        itemStyle={{ color: "var(--ink-primary)" }}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="cumulativeR"
-                        stroke="var(--ink-primary)"
-                        strokeWidth={2}
-                        fill="url(#deskEquityGrad)"
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
+              {analyticsQuery.isLoading ? (
+                <div className="mt-5">
+                  <SkeletonRows rows={3} label={t.common.loading} />
                 </div>
+              ) : analyticsQuery.isError ? (
+                <div className="mt-4">
+                  <ErrorState
+                    message={t.common.errorGeneric}
+                    onRetry={() => analyticsQuery.refetch()}
+                    retryLabel={t.common.retry}
+                  />
+                </div>
+              ) : analytics && analytics.equityCurve.length > 0 ? (
+                <DeskEquityCurveChart data={analytics.equityCurve} />
               ) : (
                 <div className="mt-4">
                   <EmptyState
@@ -531,6 +566,14 @@ export function CommandDeskPage() {
             {journalQuery.isLoading ? (
               <div className="mt-4">
                 <SkeletonRows rows={4} label={t.common.loading} />
+              </div>
+            ) : journalQuery.isError ? (
+              <div className="mt-4">
+                <ErrorState
+                  message={t.common.errorGeneric}
+                  onRetry={() => journalQuery.refetch()}
+                  retryLabel={t.common.retry}
+                />
               </div>
             ) : recentTrades.length === 0 ? (
               <p className="mt-5 text-sm text-[var(--ink-muted)]">{t.desk.emptyTradesDesc}</p>

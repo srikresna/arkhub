@@ -1,13 +1,17 @@
-import { Elysia } from "elysia"
+import { Elysia, t } from "elysia"
 import { Effect } from "effect"
-import { desc, eq } from "drizzle-orm"
-import { DbService, botJobs, roleSyncLogs, users } from "@phark/db"
+import { count, desc, eq } from "drizzle-orm"
+import { DbService, adminAuditLogs, botJobs, roleSyncLogs, users } from "@phark/db"
 import { NotFoundError } from "@phark/shared"
 import { AppConfigService } from "../../services/config"
 import { requireAdmin } from "../../middleware/session"
 import { runEffect } from "../../runtime"
 
-export const adminSyncLogsRoutes = new Elysia()
+const syncJobIdParamSchema = t.Object({
+  jobId: t.String({ minLength: 1, maxLength: 128 })
+})
+
+export const adminSyncLogsRoutes = new Elysia({ name: "phark.routes.admin.syncLogs" })
   .get("/sync-logs", ({ request, set }) =>
     runEffect(
       Effect.gen(function* () {
@@ -15,7 +19,7 @@ export const adminSyncLogsRoutes = new Elysia()
         const config = yield* AppConfigService
         const dbService = yield* DbService
 
-        const [logs, failedJobs, pendingJobs] = yield* Effect.all(
+        const [logs, failedJobs, pendingCountRows] = yield* Effect.all(
           [
             dbService.query(
               (db) =>
@@ -41,7 +45,11 @@ export const adminSyncLogsRoutes = new Elysia()
               "listFailedJobs"
             ),
             dbService.query(
-              (db) => db.select().from(botJobs).where(eq(botJobs.status, "pending")),
+              (db) =>
+                db
+                  .select({ total: count() })
+                  .from(botJobs)
+                  .where(eq(botJobs.status, "pending")),
               "countPendingJobs"
             )
           ],
@@ -51,7 +59,7 @@ export const adminSyncLogsRoutes = new Elysia()
         return {
           discordConfigured: config.discordBotConfigured,
           telegramConfigured: config.telegramBotConfigured,
-          pendingJobCount: pendingJobs.length,
+          pendingJobCount: Number(pendingCountRows[0]?.total ?? 0),
           failedJobs,
           logs: logs.map((row) => ({
             ...row.log,
@@ -62,7 +70,9 @@ export const adminSyncLogsRoutes = new Elysia()
       set
     )
   )
-  .post("/sync-logs/:jobId/retry", ({ request, params, set }) =>
+  .post(
+    "/sync-logs/:jobId/retry",
+    ({ request, params, set }) =>
     runEffect(
       Effect.gen(function* () {
         yield* requireAdmin(request.headers)
@@ -86,6 +96,44 @@ export const adminSyncLogsRoutes = new Elysia()
           return yield* Effect.fail(new NotFoundError({ resource: "Bot job", id: params.jobId }))
         }
         return { job: updated }
+      }),
+      set
+    ),
+    { params: syncJobIdParamSchema }
+  )
+  .get("/audit-logs", ({ request, query, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        yield* requireAdmin(request.headers)
+        const dbService = yield* DbService
+        const rawLimit = Number(query.limit)
+        const limit =
+          Number.isFinite(rawLimit) && rawLimit > 0
+            ? Math.min(100, Math.floor(rawLimit))
+            : 50
+
+        const rows = yield* dbService.query(
+          (db) =>
+            db
+              .select({
+                log: adminAuditLogs,
+                actorName: users.name,
+                actorEmail: users.email
+              })
+              .from(adminAuditLogs)
+              .leftJoin(users, eq(adminAuditLogs.actorUserId, users.id))
+              .orderBy(desc(adminAuditLogs.createdAt))
+              .limit(limit),
+          "listAdminAuditLogs"
+        )
+
+        return {
+          auditLogs: rows.map((row) => ({
+            ...row.log,
+            actorName: row.actorName,
+            actorEmail: row.actorEmail
+          }))
+        }
       }),
       set
     )

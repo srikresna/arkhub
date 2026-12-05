@@ -85,8 +85,8 @@ export const PlanChartItemSchema = Schema.Struct({
   thumbUrl: Schema.String,
   timeframe: Schema.optional(Schema.String),
   caption: Schema.optional(Schema.NullOr(Schema.String)),
-  width: Schema.optional(Schema.Number),
-  height: Schema.optional(Schema.Number)
+  width: Schema.optional(Schema.Number.pipe(Schema.finite())),
+  height: Schema.optional(Schema.Number.pipe(Schema.finite()))
 })
 export type PlanChartItem = typeof PlanChartItemSchema.Type
 
@@ -137,11 +137,11 @@ export const TradeChartInputSchema = Schema.Struct({
   phase: ChartPhaseSchema,
   imageUrl: Schema.String,
   thumbUrl: Schema.String,
-  width: Schema.Number,
-  height: Schema.Number,
-  sizeBytes: Schema.Number,
+  width: Schema.Number.pipe(Schema.finite()),
+  height: Schema.Number.pipe(Schema.finite()),
+  sizeBytes: Schema.Number.pipe(Schema.finite()),
   caption: Schema.optional(Schema.String),
-  sortOrder: Schema.Number
+  sortOrder: Schema.Number.pipe(Schema.finite())
 })
 export type TradeChartInput = typeof TradeChartInputSchema.Type
 
@@ -149,8 +149,24 @@ export const CreateTradeSchema = Schema.Struct({
   assetClass: AssetClassSchema,
   symbol: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(32)),
   direction: TradeDirectionSchema,
-  rMultiple: Schema.optional(Schema.NullOr(Schema.Number)),
-  netPnl: Schema.optional(Schema.NullOr(Schema.Number)),
+  entryPrice: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  stopLoss: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  takeProfit: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  exitPrice: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  riskAmount: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  fees: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  currency: Schema.optional(Schema.NullOr(Schema.Literal("USD", "IDR"))),
+  openedAt: Schema.optional(Schema.NullOr(Schema.String)),
+  closedAt: Schema.optional(Schema.NullOr(Schema.String)),
+  positionSize: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  sizeUnit: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.maxLength(32)))),
+  contractMultiplier: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  notionalValue: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  riskPercent: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  accountEquityAtEntry: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  initialStopLoss: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  rMultiple: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  netPnl: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
   setupTags: Schema.optional(Schema.Array(Schema.String)),
   metadata: TradeMetadataSchema,
   submitForReview: Schema.optional(Schema.Boolean),
@@ -162,7 +178,7 @@ export const CreateRoleSchema = Schema.Struct({
   slug: Schema.String.pipe(Schema.minLength(2), Schema.maxLength(40)),
   name: Schema.String.pipe(Schema.minLength(2), Schema.maxLength(64)),
   description: Schema.optional(Schema.NullOr(Schema.String)),
-  priority: Schema.Number,
+  priority: Schema.Number.pipe(Schema.finite(), Schema.int()),
   badgeTone: Schema.optional(Schema.Literal("neutral", "ink", "phi", "profit")),
   isDefault: Schema.optional(Schema.Boolean),
   isSystem: Schema.optional(Schema.Boolean),
@@ -285,8 +301,8 @@ export const CreateWeeklyChallengeSchema = Schema.Struct({
   descriptionId: Schema.String.pipe(Schema.minLength(5)),
   descriptionEn: Schema.optional(Schema.String),
   ruleType: WeeklyChallengeRuleTypeSchema,
-  target: Schema.Number,
+  target: Schema.Number.pipe(Schema.finite()),
   difficulty: WeeklyChallengeDifficultySchema,
-  rewardPoints: Schema.Number
+  rewardPoints: Schema.Number.pipe(Schema.finite())
 })
 export type CreateWeeklyChallengeInput = typeof CreateWeeklyChallengeSchema.Type

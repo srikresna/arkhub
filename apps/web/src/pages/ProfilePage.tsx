@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { memo, useEffect, useMemo, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -56,6 +56,7 @@ import {
   NumberTicker,
   ShineBorder
 } from "../components/magic/MagicPrimitives"
+import { useToast } from "../components/ui/Toast"
 import { cn } from "../lib/cn"
 
 function BadgeIcon({ icon, className }: { icon: BadgeIconKey; className?: string }) {
@@ -98,7 +99,13 @@ function BadgeIcon({ icon, className }: { icon: BadgeIconKey; className?: string
   }
 }
 
-function QuestRow({ quest, isId }: { quest: GamificationQuestResult; isId: boolean }) {
+const QuestRow = memo(function QuestRow({
+  quest,
+  isId
+}: {
+  quest: GamificationQuestResult
+  isId: boolean
+}) {
   const pct = Math.min(100, Math.round((quest.progress / Math.max(1, quest.target)) * 100))
   return (
     <div
@@ -156,13 +163,14 @@ function QuestRow({ quest, isId }: { quest: GamificationQuestResult; isId: boole
       </div>
     </div>
   )
-}
+})
 
 export function ProfilePage() {
   const { userId } = useParams<{ userId?: string }>()
   const targetId = userId ?? "me"
-  const { locale } = useApp()
+  const { locale, t } = useApp()
   const isId = locale === "id"
+  const { notify } = useToast()
   const queryClient = useQueryClient()
 
   const [badgeCategory, setBadgeCategory] = useState<"all" | BadgeCategory>("all")
@@ -170,19 +178,59 @@ export function ProfilePage() {
   const [editBioOpen, setEditBioOpen] = useState(false)
   const [bioDraft, setBioDraft] = useState("")
 
+  useEffect(() => {
+    setInspectBadge(null)
+    setEditBioOpen(false)
+  }, [targetId])
+
   const profileQuery = useQuery({
     queryKey: ["gamification", "profile", targetId],
-    queryFn: () => api.gamification.profile(targetId)
+    queryFn: () => api.gamification.profile(targetId),
+    staleTime: 30_000
   })
 
   const prefMutation = useMutation({
     mutationFn: (payload: { leaderboardOptIn?: boolean; bio?: string | null }) =>
       api.gamification.updatePreferences(payload),
-    onSuccess: () => {
+    onSuccess: (_res, vars) => {
       queryClient.invalidateQueries({ queryKey: ["gamification"] })
-      setEditBioOpen(false)
-    }
+      if (vars.bio !== undefined) {
+        setEditBioOpen(false)
+        notify(isId ? "Bio profil diperbarui." : "Profile bio updated.", "success")
+      } else if (vars.leaderboardOptIn !== undefined) {
+        notify(
+          vars.leaderboardOptIn
+            ? isId
+              ? "Profil ditampilkan di Leaderboard."
+              : "Profile visible on Leaderboard."
+            : isId
+              ? "Profil disembunyikan dari Leaderboard."
+              : "Profile hidden from Leaderboard.",
+          "info"
+        )
+      }
+    },
+    onError: () => notify(t.common.errorGeneric, "error")
   })
+
+  const gamificationData = profileQuery.data?.gamification
+
+  const filteredBadges = useMemo(() => {
+    if (!gamificationData) return []
+    return badgeCategory === "all"
+      ? gamificationData.badges
+      : gamificationData.badges.filter((b) => b.category === badgeCategory)
+  }, [gamificationData, badgeCategory])
+
+  const completedDailyCount = useMemo(
+    () => (gamificationData ? gamificationData.dailyQuests.filter((q) => q.completed).length : 0),
+    [gamificationData]
+  )
+
+  const completedWeeklyCount = useMemo(
+    () => (gamificationData ? gamificationData.weeklyQuests.filter((q) => q.completed).length : 0),
+    [gamificationData]
+  )
 
   if (profileQuery.isLoading) {
     return <SkeletonRows rows={6} label="Loading profile" />
@@ -199,10 +247,6 @@ export function ProfilePage() {
   }
 
   const { profile, gamification, recentPlans, publicDossiers } = profileQuery.data
-  const filteredBadges =
-    badgeCategory === "all"
-      ? gamification.badges
-      : gamification.badges.filter((b) => b.category === badgeCategory)
 
   return (
     <div className="space-y-6">
@@ -540,8 +584,7 @@ export function ProfilePage() {
                   </h3>
                 </div>
                 <Badge tone="phi" className="font-mono-num">
-                  {gamification.dailyQuests.filter((q) => q.completed).length}/
-                  {gamification.dailyQuests.length}
+                  {completedDailyCount}/{gamification.dailyQuests.length}
                 </Badge>
               </div>
               <div className="mt-4 space-y-2.5">
@@ -562,8 +605,7 @@ export function ProfilePage() {
                   </h3>
                 </div>
                 <Badge tone="phi" className="font-mono-num">
-                  {gamification.weeklyQuests.filter((q) => q.completed).length}/
-                  {gamification.weeklyQuests.length}
+                  {completedWeeklyCount}/{gamification.weeklyQuests.length}
                 </Badge>
               </div>
               <div className="mt-4 space-y-2.5">

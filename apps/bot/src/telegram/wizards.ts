@@ -8,20 +8,27 @@ import type {
 import { escapeHtml, formatAssetShort, formatPnl, formatR } from "./utils"
 
 const SESSION_TTL_MS = 15 * 60 * 1000
+const DEFAULT_MAX_SESSIONS = 2_000
 
 export class WizardSessionStore {
   private readonly sessions = new Map<number, ActiveSession>()
   private readonly timer: ReturnType<typeof setInterval>
+  private readonly maxSessions: number
 
-  constructor() {
+  constructor(maxSessions = DEFAULT_MAX_SESSIONS) {
+    this.maxSessions = Math.max(100, maxSessions)
     this.timer = setInterval(() => {
-      const now = Date.now()
-      for (const [uid, sess] of this.sessions.entries()) {
-        if (now > sess.expiresAt) {
-          this.sessions.delete(uid)
-        }
-      }
+      this.sweepExpired(Date.now())
     }, 60_000)
+    this.timer.unref?.()
+  }
+
+  private sweepExpired(now: number): void {
+    for (const [uid, sess] of this.sessions.entries()) {
+      if (now > sess.expiresAt) {
+        this.sessions.delete(uid)
+      }
+    }
   }
 
   get(tgUserId: number): ActiveSession | null {
@@ -35,7 +42,18 @@ export class WizardSessionStore {
   }
 
   set(tgUserId: number, session: ActiveSession): void {
-    session.expiresAt = Date.now() + SESSION_TTL_MS
+    const now = Date.now()
+    session.expiresAt = now + SESSION_TTL_MS
+    if (this.sessions.has(tgUserId)) {
+      this.sessions.delete(tgUserId)
+    } else if (this.sessions.size >= this.maxSessions) {
+      this.sweepExpired(now)
+      while (this.sessions.size >= this.maxSessions) {
+        const oldestKey = this.sessions.keys().next().value
+        if (oldestKey === undefined) break
+        this.sessions.delete(oldestKey)
+      }
+    }
     this.sessions.set(tgUserId, session)
   }
 
@@ -45,6 +63,7 @@ export class WizardSessionStore {
 
   stop(): void {
     clearInterval(this.timer)
+    this.sessions.clear()
   }
 }
 

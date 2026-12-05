@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react"
+import { memo, useCallback, useEffect, useMemo, useState } from "react"
 import { ArrowRight, WarningCircle } from "@phosphor-icons/react"
 import {
   KILLZONE_SESSIONS,
   formatMinutesDuration,
+  getKillzoneSnapshot,
   type KillzoneLiveEvent,
-  type KillzoneSessionId,
-  type KillzoneSnapshot
+  type KillzoneSessionId
 } from "@phark/shared"
 import type { EconomicNewsEvent } from "../lib/api"
 import { SegmentedTabs } from "./ui/Primitives"
@@ -188,27 +188,259 @@ function formatHourMin(mins: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`
 }
 
+const DIAL_CX = 230
+const DIAL_CY = 230
+
+const NY_HM_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "America/New_York",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false
+})
+
+const WIB_HM_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Jakarta",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false
+})
+
+const NY_HMS_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "America/New_York",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false
+})
+
+const WIB_HMS_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Jakarta",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false
+})
+
+function formatClockPartsHms(fmt: Intl.DateTimeFormat, date: Date): string {
+  const raw = fmt.format(date)
+  return raw.startsWith("24:") ? `00:${raw.slice(3)}` : raw
+}
+
 function getNyMinutesFromIso(iso: string): number {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "America/New_York",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  }).formatToParts(new Date(iso))
+  const parts = NY_HM_FMT.formatToParts(new Date(iso))
   const hRaw = Number(parts.find((p) => p.type === "hour")?.value ?? 0)
   const h = hRaw === 24 ? 0 : hRaw
   const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0)
   return h * 60 + m
 }
 
-function formatClockInTz(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  }).format(new Date(iso))
+function formatClockInTz(iso: string, timeZone: "Asia/Jakarta" | "America/New_York"): string {
+  const fmt = timeZone === "America/New_York" ? NY_HM_FMT : WIB_HM_FMT
+  const raw = fmt.format(new Date(iso))
+  return raw.startsWith("24:") ? `00:${raw.slice(3)}` : raw
 }
+
+const OUTER_TICKS = Array.from({ length: 60 }, (_, idx) => {
+  const angle = (idx / 60) * 360
+  const isCardinal = idx % 15 === 0
+  const isHour = idx % 5 === 0
+  const p1 = polarToCartesian(
+    DIAL_CX,
+    DIAL_CY,
+    isCardinal ? 189 : isHour ? 193 : 196.5,
+    angle
+  )
+  const p2 = polarToCartesian(DIAL_CX, DIAL_CY, 200.5, angle)
+  return { idx, isCardinal, isHour, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y }
+})
+
+const ROMAN_POSITIONS = ROMAN_12_HOURS.map((item) => {
+  const angle = (item.hour / 12) * 360
+  const pos = polarToCartesian(DIAL_CX, DIAL_CY, 220, angle)
+  return { ...item, x: pos.x, y: pos.y }
+})
+
+const SECOND_DOTS = Array.from({ length: 60 }, (_, sec) => {
+  const angle = (sec / 60) * 360
+  const pt = polarToCartesian(DIAL_CX, DIAL_CY, 98, angle)
+  return { sec, x: pt.x, y: pt.y, isQuarter: sec % 15 === 0 }
+})
+
+const DialLiveHandsAndReadout = memo(function DialLiveHandsAndReadout({
+  tzMode,
+  dialOffsetMin,
+  dialHalf,
+  nyTzShort,
+  isWeekendClosed,
+  activeSectorHeader,
+  activeEventsCount
+}: {
+  tzMode: TzViewMode
+  dialOffsetMin: number
+  dialHalf: "am" | "pm"
+  nyTzShort: string
+  isWeekendClosed: boolean
+  activeSectorHeader: string
+  activeEventsCount: number
+}) {
+  const [now, setNow] = useState(() => new Date())
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const nyLabel = formatClockPartsHms(NY_HMS_FMT, now)
+  const wibLabel = formatClockPartsHms(WIB_HMS_FMT, now)
+  const nyParts = nyLabel.split(":")
+  const nyH = Number(nyParts[0]) || 0
+  const nyM = Number(nyParts[1]) || 0
+  const currentSeconds = Number(nyParts[2]) || 0
+  const exactNyMin = nyH * 60 + nyM + currentSeconds / 60
+  const currentDispMin = (((exactNyMin + dialOffsetMin) % 1440) + 1440) % 1440
+  const currentHalf: "am" | "pm" = currentDispMin < 720 ? "am" : "pm"
+  const showLiveHands = !isWeekendClosed && dialHalf === currentHalf
+  const hourHandAngle = ((currentDispMin % 720) / 720) * 360
+  const minuteHandAngle = ((currentDispMin % 60) / 60) * 360
+
+  const hourTail = polarToCartesian(DIAL_CX, DIAL_CY, 94, hourHandAngle)
+  const hourPomme = polarToCartesian(DIAL_CX, DIAL_CY, 162, hourHandAngle)
+  const hourTip = polarToCartesian(DIAL_CX, DIAL_CY, 185, hourHandAngle)
+  const minTail = polarToCartesian(DIAL_CX, DIAL_CY, 94, minuteHandAngle)
+  const minTip = polarToCartesian(DIAL_CX, DIAL_CY, 198, minuteHandAngle)
+
+  return (
+    <g>
+      {SECOND_DOTS.map((dot) => {
+        const isCurrentSec = showLiveHands && dot.sec === currentSeconds
+        return (
+          <circle
+            key={dot.sec}
+            cx={dot.x}
+            cy={dot.y}
+            r={isCurrentSec ? 2.1 : dot.isQuarter ? 1.15 : 0.65}
+            fill={isCurrentSec ? "var(--accent-phi)" : "var(--ink-muted)"}
+            fillOpacity={isCurrentSec ? 1 : dot.isQuarter ? 0.5 : 0.25}
+          />
+        )
+      })}
+
+      {showLiveHands ? (
+        <g>
+          <line
+            x1={minTail.x}
+            y1={minTail.y}
+            x2={minTip.x}
+            y2={minTip.y}
+            stroke="var(--ink-primary)"
+            strokeOpacity="0.55"
+            strokeWidth="1.15"
+            strokeLinecap="round"
+          />
+          <circle cx={minTip.x} cy={minTip.y} r="1.8" fill="var(--ink-primary)" fillOpacity="0.6" />
+          <line
+            x1={hourTail.x}
+            y1={hourTail.y}
+            x2={hourTip.x}
+            y2={hourTip.y}
+            stroke="var(--accent-phi)"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+          <circle
+            cx={hourPomme.x}
+            cy={hourPomme.y}
+            r="4"
+            fill="var(--bg-surface)"
+            stroke="var(--accent-phi)"
+            strokeWidth="1.6"
+          />
+          <circle cx={hourTail.x} cy={hourTail.y} r="2.6" fill="var(--accent-phi)" />
+        </g>
+      ) : null}
+
+      <circle
+        cx={DIAL_CX}
+        cy={DIAL_CY}
+        r={90}
+        fill="var(--bg-surface)"
+        stroke="var(--border-subtle)"
+        strokeWidth="1"
+      />
+      <circle
+        cx={DIAL_CX}
+        cy={DIAL_CY}
+        r={85.5}
+        fill="none"
+        stroke="var(--border-subtle)"
+        strokeOpacity="0.6"
+        strokeWidth="0.6"
+      />
+
+      <text
+        x={DIAL_CX}
+        y={DIAL_CY + 24}
+        textAnchor="middle"
+        className="pointer-events-none select-none fill-[var(--ink-primary)] opacity-[0.04]"
+        style={{ fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: 92 }}
+      >
+        Φ
+      </text>
+
+      <text
+        x={DIAL_CX}
+        y={DIAL_CY - 41}
+        textAnchor="middle"
+        className="font-mono-num fill-[var(--accent-phi)] text-[9.5px] font-medium tracking-[0.22em]"
+      >
+        {activeSectorHeader}
+      </text>
+
+      <text
+        x={DIAL_CX}
+        y={DIAL_CY - 6}
+        textAnchor="middle"
+        className="font-mono-num fill-[var(--ink-primary)] text-[25px] font-medium tracking-tight"
+      >
+        {tzMode === "ny" ? nyLabel : wibLabel}
+      </text>
+
+      <text
+        x={DIAL_CX}
+        y={DIAL_CY + 15}
+        textAnchor="middle"
+        className="font-mono-num fill-[var(--ink-muted)] text-[9.5px] tracking-[0.08em]"
+      >
+        {tzMode === "ny"
+          ? `NEW YORK · ${nyTzShort}`
+          : tzMode === "wib"
+            ? "JAKARTA · WIB"
+            : `WIB · NY ${nyLabel.slice(0, 5)} ${nyTzShort}`}
+      </text>
+
+      <line
+        x1={DIAL_CX - 28}
+        y1={DIAL_CY + 29}
+        x2={DIAL_CX + 28}
+        y2={DIAL_CY + 29}
+        stroke="var(--border-subtle)"
+        strokeWidth="0.9"
+      />
+
+      <text
+        x={DIAL_CX}
+        y={DIAL_CY + 45}
+        textAnchor="middle"
+        className={cn(
+          "font-mono-num text-[9px] font-semibold tracking-[0.18em]",
+          isWeekendClosed ? "fill-[var(--ink-muted)]" : "fill-[var(--accent-phi)]"
+        )}
+      >
+        {isWeekendClosed ? "CLOSED" : activeEventsCount > 0 ? `${activeEventsCount} ACTIVE` : "STANDBY"}
+      </text>
+    </g>
+  )
+})
 
 function getCategoryLabel(category: KillzoneLiveEvent["category"]): string {
   if (category === "sb") return "SILVER BULLET"
@@ -226,52 +458,58 @@ function getCategoryShortTag(category: KillzoneLiveEvent["category"]): string {
   return "RANGE"
 }
 
-export function KillzoneChronometer({
-  snap,
-  now,
+export const KillzoneChronometer = memo(function KillzoneChronometer({
   tzMode,
   isId,
   locale,
   highImpactToday,
   onOpenNewsTab
 }: {
-  snap: KillzoneSnapshot
-  now: Date
   tzMode: TzViewMode
   isId: boolean
   locale: "id" | "en"
   highImpactToday: EconomicNewsEvent[]
   onOpenNewsTab: () => void
 }) {
+  const [minuteKey, setMinuteKey] = useState(() => Math.floor(Date.now() / 60_000))
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setMinuteKey(Math.floor(Date.now() / 60_000))
+    }, 15_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const snap = useMemo(() => getKillzoneSnapshot(new Date(minuteKey * 60_000)), [minuteKey])
+
   const [selectedSession, setSelectedSession] = useState<KillzoneSessionId>(snap.activeSession)
   const [inspectedEventId, setInspectedEventId] = useState<string | null>(null)
   const [inspectedNewsId, setInspectedNewsId] = useState<string | null>(null)
   const [manualHalf, setManualHalf] = useState<"am" | "pm" | null>(null)
 
-  const currentSeconds = now.getSeconds()
-  const exactNyMin = snap.nyMinutesOfDay + currentSeconds / 60
+  const exactNyMin = snap.nyMinutesOfDay
   const dialOffsetMin = tzMode === "ny" ? 0 : snap.nyOffsetToWibMinutes
   const currentDispMin = (((exactNyMin + dialOffsetMin) % 1440) + 1440) % 1440
   const currentHalf: "am" | "pm" = currentDispMin < 720 ? "am" : "pm"
   const dialHalf: "am" | "pm" = manualHalf ?? currentHalf
-  const showLiveHands = !snap.isWeekendClosed && dialHalf === currentHalf
-  const hourHandAngle = ((currentDispMin % 720) / 720) * 360
-  const minuteHandAngle = ((currentDispMin % 60) / 60) * 360
 
-  const focusSessionOnDial = (sid: KillzoneSessionId) => {
-    setSelectedSession(sid)
-    setInspectedNewsId(null)
-    const meta = SESSION_META[sid]
-    const amSegs = clipIntervalToHalf(meta.startMin, meta.endMin, dialOffsetMin, "am")
-    const pmSegs = clipIntervalToHalf(meta.startMin, meta.endMin, dialOffsetMin, "pm")
-    const amSpan = amSegs.reduce((acc, [s, e]) => acc + (e - s), 0)
-    const pmSpan = pmSegs.reduce((acc, [s, e]) => acc + (e - s), 0)
-    if (amSpan > pmSpan) {
-      setManualHalf(currentHalf === "am" ? null : "am")
-    } else if (pmSpan > amSpan) {
-      setManualHalf(currentHalf === "pm" ? null : "pm")
-    }
-  }
+  const focusSessionOnDial = useCallback(
+    (sid: KillzoneSessionId) => {
+      setSelectedSession(sid)
+      setInspectedNewsId(null)
+      const meta = SESSION_META[sid]
+      const amSegs = clipIntervalToHalf(meta.startMin, meta.endMin, dialOffsetMin, "am")
+      const pmSegs = clipIntervalToHalf(meta.startMin, meta.endMin, dialOffsetMin, "pm")
+      const amSpan = amSegs.reduce((acc, [s, e]) => acc + (e - s), 0)
+      const pmSpan = pmSegs.reduce((acc, [s, e]) => acc + (e - s), 0)
+      if (amSpan > pmSpan) {
+        setManualHalf(currentHalf === "am" ? null : "am")
+      } else if (pmSpan > amSpan) {
+        setManualHalf(currentHalf === "pm" ? null : "pm")
+      }
+    },
+    [dialOffsetMin, currentHalf]
+  )
 
   const newsPins = useMemo<NewsDialPin[]>(
     () =>
@@ -356,14 +594,12 @@ export function KillzoneChronometer({
     return ((exactNyMin - selectedSessionMeta.ribbonStart) / ribbonSpan) * 100
   }, [exactNyMin, selectedSessionMeta, ribbonSpan, snap.isWeekendClosed])
 
-  const cx = 230
-  const cy = 230
-  const hourTail = polarToCartesian(cx, cy, 94, hourHandAngle)
-  const hourPomme = polarToCartesian(cx, cy, 162, hourHandAngle)
-  const hourTip = polarToCartesian(cx, cy, 185, hourHandAngle)
-  const minTail = polarToCartesian(cx, cy, 94, minuteHandAngle)
-  const minTip = polarToCartesian(cx, cy, 198, minuteHandAngle)
+  const cx = DIAL_CX
+  const cy = DIAL_CY
   const activeSectorMeta = SESSION_META[snap.activeSession]
+  const activeSectorHeader = snap.isWeekendClosed
+    ? "WEEKEND"
+    : `${activeSectorMeta.roman} · ${activeSectorMeta.shortLabel.toUpperCase()}`
   const nextTriggerAngle = snap.nextMacroOrSb
     ? pointAngleInHalf(snap.nextMacroOrSb.startMin, dialOffsetMin, dialHalf)
     : null
@@ -455,52 +691,36 @@ export function KillzoneChronometer({
                   strokeWidth="0.5"
                 />
 
-                {Array.from({ length: 60 }).map((_, idx) => {
-                  const angle = (idx / 60) * 360
-                  const isCardinal = idx % 15 === 0
-                  const isHour = idx % 5 === 0
-                  const p1 = polarToCartesian(
-                    cx,
-                    cy,
-                    isCardinal ? 189 : isHour ? 193 : 196.5,
-                    angle
-                  )
-                  const p2 = polarToCartesian(cx, cy, 200.5, angle)
-                  return (
-                    <line
-                      key={idx}
-                      x1={p1.x}
-                      y1={p1.y}
-                      x2={p2.x}
-                      y2={p2.y}
-                      stroke={isCardinal ? "var(--ink-primary)" : "var(--ink-muted)"}
-                      strokeOpacity={isCardinal ? 0.9 : isHour ? 0.6 : 0.25}
-                      strokeWidth={isCardinal ? 1.6 : isHour ? 1 : 0.55}
-                    />
-                  )
-                })}
+                {OUTER_TICKS.map((tick) => (
+                  <line
+                    key={tick.idx}
+                    x1={tick.x1}
+                    y1={tick.y1}
+                    x2={tick.x2}
+                    y2={tick.y2}
+                    stroke={tick.isCardinal ? "var(--ink-primary)" : "var(--ink-muted)"}
+                    strokeOpacity={tick.isCardinal ? 0.9 : tick.isHour ? 0.6 : 0.25}
+                    strokeWidth={tick.isCardinal ? 1.6 : tick.isHour ? 1 : 0.55}
+                  />
+                ))}
 
-                {ROMAN_12_HOURS.map((item) => {
-                  const angle = (item.hour / 12) * 360
-                  const pos = polarToCartesian(cx, cy, 220, angle)
-                  return (
-                    <text
-                      key={item.hour}
-                      x={pos.x}
-                      y={pos.y}
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      className={cn(
-                        "font-editorial",
-                        item.major
-                          ? "fill-[var(--ink-primary)] text-[14px] font-semibold"
-                          : "fill-[var(--ink-muted)] text-[11.5px] font-medium"
-                      )}
-                    >
-                      {item.label}
-                    </text>
-                  )
-                })}
+                {ROMAN_POSITIONS.map((item) => (
+                  <text
+                    key={item.hour}
+                    x={item.x}
+                    y={item.y}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    className={cn(
+                      "font-editorial",
+                      item.major
+                        ? "fill-[var(--ink-primary)] text-[14px] font-semibold"
+                        : "fill-[var(--ink-muted)] text-[11.5px] font-medium"
+                    )}
+                  >
+                    {item.label}
+                  </text>
+                ))}
 
                 {SESSION_ORDER.map((sid) => {
                   const meta = SESSION_META[sid]
@@ -704,144 +924,15 @@ export function KillzoneChronometer({
                   )
                 })}
 
-                {Array.from({ length: 60 }).map((_, sec) => {
-                  const angle = (sec / 60) * 360
-                  const pt = polarToCartesian(cx, cy, 98, angle)
-                  const isCurrentSec = showLiveHands && sec === currentSeconds
-                  const isQuarter = sec % 15 === 0
-                  return (
-                    <circle
-                      key={sec}
-                      cx={pt.x}
-                      cy={pt.y}
-                      r={isCurrentSec ? 2.1 : isQuarter ? 1.15 : 0.65}
-                      fill={isCurrentSec ? "var(--accent-phi)" : "var(--ink-muted)"}
-                      fillOpacity={isCurrentSec ? 1 : isQuarter ? 0.5 : 0.25}
-                    />
-                  )
-                })}
-
-                {showLiveHands ? (
-                  <g>
-                    <line
-                      x1={minTail.x}
-                      y1={minTail.y}
-                      x2={minTip.x}
-                      y2={minTip.y}
-                      stroke="var(--ink-primary)"
-                      strokeOpacity="0.55"
-                      strokeWidth="1.15"
-                      strokeLinecap="round"
-                    />
-                    <circle cx={minTip.x} cy={minTip.y} r="1.8" fill="var(--ink-primary)" fillOpacity="0.6" />
-                    <line
-                      x1={hourTail.x}
-                      y1={hourTail.y}
-                      x2={hourTip.x}
-                      y2={hourTip.y}
-                      stroke="var(--accent-phi)"
-                      strokeWidth="2.1"
-                      strokeLinecap="round"
-                    />
-                    <circle
-                      cx={hourPomme.x}
-                      cy={hourPomme.y}
-                      r="4"
-                      fill="var(--bg-surface)"
-                      stroke="var(--accent-phi)"
-                      strokeWidth="1.6"
-                    />
-                    <circle cx={hourTail.x} cy={hourTail.y} r="2.6" fill="var(--accent-phi)" />
-                  </g>
-                ) : null}
-
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={90}
-                  fill="var(--bg-surface)"
-                  stroke="var(--border-subtle)"
-                  strokeWidth="1"
+                <DialLiveHandsAndReadout
+                  tzMode={tzMode}
+                  dialOffsetMin={dialOffsetMin}
+                  dialHalf={dialHalf}
+                  nyTzShort={snap.nyTzShort}
+                  isWeekendClosed={snap.isWeekendClosed}
+                  activeSectorHeader={activeSectorHeader}
+                  activeEventsCount={snap.activeEvents.length}
                 />
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={85.5}
-                  fill="none"
-                  stroke="var(--border-subtle)"
-                  strokeOpacity="0.6"
-                  strokeWidth="0.6"
-                />
-
-                <text
-                  x={cx}
-                  y={cy + 24}
-                  textAnchor="middle"
-                  className="pointer-events-none select-none fill-[var(--ink-primary)] opacity-[0.04]"
-                  style={{ fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: 92 }}
-                >
-                  Φ
-                </text>
-
-                <text
-                  x={cx}
-                  y={cy - 41}
-                  textAnchor="middle"
-                  className="font-mono-num fill-[var(--accent-phi)] text-[9.5px] font-medium tracking-[0.22em]"
-                >
-                  {snap.isWeekendClosed
-                    ? "WEEKEND"
-                    : `${activeSectorMeta.roman} · ${activeSectorMeta.shortLabel.toUpperCase()}`}
-                </text>
-
-                <text
-                  x={cx}
-                  y={cy - 6}
-                  textAnchor="middle"
-                  className="font-mono-num fill-[var(--ink-primary)] text-[25px] font-medium tracking-tight"
-                >
-                  {tzMode === "ny" ? snap.nyTimeLabel : snap.wibTimeLabel}
-                </text>
-
-                <text
-                  x={cx}
-                  y={cy + 15}
-                  textAnchor="middle"
-                  className="font-mono-num fill-[var(--ink-muted)] text-[9.5px] tracking-[0.08em]"
-                >
-                  {tzMode === "ny"
-                    ? `NEW YORK · ${snap.nyTzShort}`
-                    : tzMode === "wib"
-                      ? "JAKARTA · WIB"
-                      : `WIB · NY ${snap.nyTimeLabel.slice(0, 5)} ${snap.nyTzShort}`}
-                </text>
-
-                <line
-                  x1={cx - 28}
-                  y1={cy + 29}
-                  x2={cx + 28}
-                  y2={cy + 29}
-                  stroke="var(--border-subtle)"
-                  strokeWidth="0.9"
-                />
-
-                <text
-                  x={cx}
-                  y={cy + 45}
-                  textAnchor="middle"
-                  className={cn(
-                    "font-mono-num text-[9px] font-semibold tracking-[0.18em]",
-                    snap.isWeekendClosed
-                      ? "fill-[var(--ink-muted)]"
-                      : "fill-[var(--accent-phi)]"
-                  )}
-                >
-                  {snap.isWeekendClosed
-                    ? "CLOSED"
-                    : snap.activeEvents.length > 0
-                      ? `${snap.activeEvents.length} ACTIVE`
-                      : "STANDBY"}
-                </text>
               </svg>
             </div>
 
@@ -1354,4 +1445,4 @@ export function KillzoneChronometer({
       </section>
     </div>
   )
-}
+})

@@ -74,7 +74,10 @@ export async function runEffect<A>(
           })
         )
         set.status = 500
-        return { error: err.message, code: err._tag }
+        return {
+          error: process.env.NODE_ENV === "production" ? "Internal server error" : err.message,
+          code: err._tag
+        }
     }
   }
 

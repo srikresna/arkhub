@@ -1,13 +1,14 @@
 import {
   Client,
+  DiscordAPIError,
   GatewayIntentBits,
   REST,
   Routes,
   SlashCommandBuilder,
   type ChatInputCommandInteraction
 } from "discord.js"
-import { Context, Effect, Layer, Option, Redacted, Schedule } from "effect"
-import { asc, eq } from "drizzle-orm"
+import { Context, Duration, Effect, Layer, Option, Redacted, Schedule } from "effect"
+import { asc, eq, gte } from "drizzle-orm"
 import {
   DbService,
   liveSessions,
@@ -26,6 +27,57 @@ import {
 import { BotConfigService } from "./config"
 
 const retryPolicy = Schedule.exponential("500 millis").pipe(Schedule.compose(Schedule.recurs(3)))
+const DISCORD_OP_TIMEOUT = Duration.seconds(15)
+const DISCORD_LOGIN_TIMEOUT = Duration.seconds(20)
+const DISCORD_MAX_MESSAGE_LEN = 2000
+
+const NON_RETRYABLE_DISCORD_CODES = new Set<number>([
+  10003,
+  10004,
+  10007,
+  10011,
+  10013,
+  50001,
+  50006,
+  50007,
+  50013,
+  50035
+])
+
+function getDiscordErrorCode(cause: unknown): number | null {
+  if (cause instanceof DiscordAPIError) {
+    const numeric = Number(cause.code)
+    return Number.isFinite(numeric) ? numeric : null
+  }
+  if (cause && typeof cause === "object" && "code" in cause) {
+    const numeric = Number((cause as { code?: unknown }).code)
+    return Number.isFinite(numeric) ? numeric : null
+  }
+  return null
+}
+
+function isRetryableDiscordError(cause: unknown): boolean {
+  const code = getDiscordErrorCode(cause)
+  if (code !== null && NON_RETRYABLE_DISCORD_CODES.has(code)) {
+    return false
+  }
+  if (cause instanceof DiscordAPIError) {
+    if (cause.status === 429) return true
+    if (cause.status >= 400 && cause.status < 500) return false
+    return true
+  }
+  if (cause && typeof cause === "object" && "status" in cause) {
+    const status = Number((cause as { status?: unknown }).status)
+    if (status === 429) return true
+    if (status >= 400 && status < 500) return false
+  }
+  return true
+}
+
+function truncateDiscordContent(content: string): string {
+  if (content.length <= DISCORD_MAX_MESSAGE_LEN) return content
+  return `${content.slice(0, DISCORD_MAX_MESSAGE_LEN - 3)}...`
+}
 
 const slashDefinitions = [
   new SlashCommandBuilder()
@@ -63,105 +115,43 @@ const slashDefinitions = [
 ]
 
 async function handleSlashCommand(db: PharkDatabase, interaction: ChatInputCommandInteraction) {
+  await interaction.deferReply({ ephemeral: true })
+
   const [user] = await db
     .select()
     .from(users)
     .where(eq(users.discordUserId, interaction.user.id))
+    .limit(1)
 
   if (!user) {
-    await interaction.reply({
+    await interaction.editReply({
       content:
-        "Akun Discord kamu belum terhubung ke ΦARK. Login dulu lewat portal web menggunakan Discord.",
-      ephemeral: true
-    })
-    return
-  }
-
-  const assigned = await db
-    .select({ role: roles })
-    .from(userRoles)
-    .innerJoin(roles, eq(userRoles.roleId, roles.id))
-    .where(eq(userRoles.userId, user.id))
-
-  const roleList = assigned.map((a) => a.role)
-  const roleIds = roleList.map((r) => r.id)
-  const isAdmin = roleList.some((r) => r.isAdmin)
-
-  if (interaction.commandName === "status") {
-    const trades = await db.select().from(tradeJournals).where(eq(tradeJournals.userId, user.id))
-    const stats = computeJournalAnalytics(
-      trades.map((t) => ({
-        id: t.id,
-        assetClass: t.assetClass,
-        symbol: t.symbol,
-        direction: t.direction,
-        entryPrice: t.entryPrice,
-        stopLoss: t.stopLoss,
-        exitPrice: t.exitPrice,
-        riskAmount: t.riskAmount,
-        netPnl: t.netPnl,
-        rMultiple: t.rMultiple,
-        openedAt: t.openedAt.toISOString(),
-        closedAt: t.closedAt ? t.closedAt.toISOString() : null
-      }))
-    )
-
-    const roleNames = roleList.map((r) => r.name).join(", ") || "Free"
-    await interaction.reply({
-      content: [
-        `**ΦARK Member Status**`,
-        `Member: ${user.name}`,
-        `Roles: ${roleNames}`,
-        `Telegram: ${user.telegramUserId ? `@${user.telegramUsername ?? user.telegramUserId}` : "Not linked"}`,
-        `Journal: ${stats.totalTrades} trades | Winrate ${stats.winrate}% | Total ${stats.totalR >= 0 ? "+" : ""}${stats.totalR}R`
-      ].join("\n"),
-      ephemeral: true
-    })
-    return
-  }
-
-  if (interaction.commandName === "schedule") {
-    const upcoming = await db
-      .select()
-      .from(liveSessions)
-      .orderBy(asc(liveSessions.startsAt))
-
-    const now = Date.now()
-    const visible = upcoming
-      .filter((s) => s.endsAt.getTime() >= now)
-      .filter(
-        (s) =>
-          isAdmin ||
-          s.allowedRoleIds.length === 0 ||
-          s.allowedRoleIds.some((rid) => roleIds.includes(rid))
-      )
-      .slice(0, 5)
-
-    if (visible.length === 0) {
-      await interaction.reply({
-        content: "Tidak ada sesi live mendatang untuk role kamu saat ini.",
-        ephemeral: true
-      })
-      return
-    }
-
-    const lines = visible.map(
-      (s) =>
-        `• **${s.title}** (${s.mentorName}) | ${s.startsAt.toISOString().replace("T", " ").slice(0, 16)} UTC\n  Join: ${s.joinUrl}`
-    )
-    await interaction.reply({
-      content: `**ΦARK Upcoming Live Sessions**\n${lines.join("\n")}`,
-      ephemeral: true
+        "Akun Discord kamu belum terhubung ke ΦARK. Login dulu lewat portal web menggunakan Discord."
     })
     return
   }
 
   if (interaction.commandName === "log") {
-    const symbol = interaction.options.getString("symbol", true).toUpperCase().trim()
+    const symbol = interaction.options
+      .getString("symbol", true)
+      .trim()
+      .toUpperCase()
+      .replaceAll("/", "")
+      .replace(/\s+/g, "")
+      .slice(0, 32)
+    if (!symbol) {
+      await interaction.editReply({ content: "Symbol tidak valid. Contoh: `NQ1!`, `XAUUSD`." })
+      return
+    }
     const side = interaction.options.getString("side", true) as TradeDirection
     const asset = (interaction.options.getString("asset") ?? "indices") as AssetClass
     const rr = interaction.options.getNumber("rr")
     const pnl = interaction.options.getNumber("pnl")
+
+    if ((rr !== null && !Number.isFinite(rr)) || (pnl !== null && !Number.isFinite(pnl))) {
+      await interaction.editReply({ content: "Nilai RR atau PnL harus berupa angka yang valid." })
+      return
+    }
 
     const id = crypto.randomUUID()
     const now = new Date()
@@ -182,10 +172,118 @@ async function handleSlashCommand(db: PharkDatabase, interaction: ChatInputComma
       reviewStatus: "private"
     })
 
-    await interaction.reply({
-      content: `Trade **${symbol} ${side.toUpperCase()}** (${rr !== null ? `${rr > 0 ? "+" : ""}${rr}R` : "Draft"}) tersimpan ke ΦARK Journal. Buka web untuk melengkapi setup & chart HTF/MTF/LTF.`,
-      ephemeral: true
+    await interaction.editReply({
+      content: `Trade **${symbol} ${side.toUpperCase()}** (${rr !== null ? `${rr > 0 ? "+" : ""}${rr}R` : "Draft"}) tersimpan ke ΦARK Journal. Buka web untuk melengkapi setup & chart HTF/MTF/LTF.`
     })
+    return
+  }
+
+  if (interaction.commandName === "status") {
+    const [assigned, trades] = await Promise.all([
+      db
+        .select({ name: roles.name })
+        .from(userRoles)
+        .innerJoin(roles, eq(userRoles.roleId, roles.id))
+        .where(eq(userRoles.userId, user.id)),
+      db
+        .select({
+          id: tradeJournals.id,
+          assetClass: tradeJournals.assetClass,
+          symbol: tradeJournals.symbol,
+          direction: tradeJournals.direction,
+          entryPrice: tradeJournals.entryPrice,
+          stopLoss: tradeJournals.stopLoss,
+          exitPrice: tradeJournals.exitPrice,
+          riskAmount: tradeJournals.riskAmount,
+          netPnl: tradeJournals.netPnl,
+          rMultiple: tradeJournals.rMultiple,
+          openedAt: tradeJournals.openedAt,
+          closedAt: tradeJournals.closedAt
+        })
+        .from(tradeJournals)
+        .where(eq(tradeJournals.userId, user.id))
+    ])
+
+    const stats = computeJournalAnalytics(
+      trades.map((t) => ({
+        id: t.id,
+        assetClass: t.assetClass,
+        symbol: t.symbol,
+        direction: t.direction,
+        entryPrice: t.entryPrice,
+        stopLoss: t.stopLoss,
+        exitPrice: t.exitPrice,
+        riskAmount: t.riskAmount,
+        netPnl: t.netPnl,
+        rMultiple: t.rMultiple,
+        openedAt: t.openedAt.toISOString(),
+        closedAt: t.closedAt ? t.closedAt.toISOString() : null
+      }))
+    )
+
+    const roleNames = assigned.map((r) => r.name).join(", ") || "Free"
+    await interaction.editReply({
+      content: truncateDiscordContent(
+        [
+          `**ΦARK Member Status**`,
+          `Member: ${user.name}`,
+          `Roles: ${roleNames}`,
+          `Telegram: ${user.telegramUserId ? `@${user.telegramUsername ?? user.telegramUserId}` : "Not linked"}`,
+          `Journal: ${stats.totalTrades} trades | Winrate ${stats.winrate}% | Total ${stats.totalR >= 0 ? "+" : ""}${stats.totalR}R`
+        ].join("\n")
+      )
+    })
+    return
+  }
+
+  if (interaction.commandName === "schedule") {
+    const now = new Date()
+    const [assigned, upcoming] = await Promise.all([
+      db
+        .select({ id: roles.id, isAdmin: roles.isAdmin })
+        .from(userRoles)
+        .innerJoin(roles, eq(userRoles.roleId, roles.id))
+        .where(eq(userRoles.userId, user.id)),
+      db
+        .select({
+          title: liveSessions.title,
+          mentorName: liveSessions.mentorName,
+          startsAt: liveSessions.startsAt,
+          joinUrl: liveSessions.joinUrl,
+          allowedRoleIds: liveSessions.allowedRoleIds
+        })
+        .from(liveSessions)
+        .where(gte(liveSessions.endsAt, now))
+        .orderBy(asc(liveSessions.startsAt))
+    ])
+
+    const roleIdSet = new Set(assigned.map((r) => r.id))
+    const isAdmin = assigned.some((r) => r.isAdmin)
+
+    const visible = upcoming
+      .filter(
+        (s) =>
+          isAdmin ||
+          s.allowedRoleIds.length === 0 ||
+          s.allowedRoleIds.some((rid) => roleIdSet.has(rid))
+      )
+      .slice(0, 5)
+
+    if (visible.length === 0) {
+      await interaction.editReply({
+        content: "Tidak ada sesi live mendatang untuk role kamu saat ini."
+      })
+      return
+    }
+
+    const lines = visible.map(
+      (s) =>
+        `• **${s.title}** (${s.mentorName}) | ${s.startsAt.toISOString().replace("T", " ").slice(0, 16)} UTC\n  Join: ${s.joinUrl}`
+    )
+    await interaction.editReply({
+      content: truncateDiscordContent(`**ΦARK Upcoming Live Sessions**\n${lines.join("\n")}`)
+    })
+    return
   }
 }
 
@@ -228,6 +326,10 @@ export const DiscordBotServiceLive = Layer.scoped(
         intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers]
       })
 
+      client.on("error", (err) => {
+        console.error("Discord client error:", err)
+      })
+
       client.on("interactionCreate", (interaction) => {
         if (!interaction.isChatInputCommand()) return
         void Effect.runPromise(
@@ -236,7 +338,20 @@ export const DiscordBotServiceLive = Layer.scoped(
             catch: (cause) => cause
           }).pipe(
             Effect.withSpan(`discord.slash.${interaction.commandName}`),
-            Effect.catchAll((err) => Effect.logError("Discord slash error", { error: String(err) }))
+            Effect.catchAll((err) =>
+              Effect.logError("Discord slash error", { error: String(err) }).pipe(
+                Effect.zipRight(
+                  Effect.promise(async () => {
+                    const msg = "Terjadi kesalahan saat memproses perintah. Coba lagi sebentar."
+                    if (interaction.deferred || interaction.replied) {
+                      await interaction.editReply({ content: msg }).catch(() => undefined)
+                    } else {
+                      await interaction.reply({ content: msg, ephemeral: true }).catch(() => undefined)
+                    }
+                  })
+                )
+              )
+            )
           )
         )
       })
@@ -251,9 +366,25 @@ export const DiscordBotServiceLive = Layer.scoped(
             cause
           })
       }).pipe(
+        Effect.timeoutFail({
+          duration: DISCORD_LOGIN_TIMEOUT,
+          onTimeout: () =>
+            new DiscordSyncError({
+              message: "Discord login timed out",
+              userId: "system",
+              retryable: false
+            })
+        }),
         Effect.tap(() => Effect.logInfo(`DiscordBotService online as ${client.user?.tag ?? "bot"}`)),
         Effect.catchAll((err) =>
-          Effect.logError("DiscordBotService failed to start", { message: err.message })
+          Effect.sync(() => {
+            client.destroy()
+          }).pipe(
+            Effect.ignore,
+            Effect.zipRight(
+              Effect.logError("DiscordBotService failed to start", { message: err.message })
+            )
+          )
         )
       )
 
@@ -269,6 +400,7 @@ export const DiscordBotServiceLive = Layer.scoped(
             },
             catch: (cause) => cause
           }).pipe(
+            Effect.timeout(DISCORD_OP_TIMEOUT),
             Effect.catchAll((err) =>
               Effect.logWarning("Failed to register Discord slash commands", { error: String(err) })
             )
@@ -279,6 +411,7 @@ export const DiscordBotServiceLive = Layer.scoped(
       yield* Effect.addFinalizer(() =>
         Effect.gen(function* () {
           yield* Effect.logInfo("DiscordBotService shutting down")
+          activeClient = null
           yield* Effect.sync(() => {
             client.destroy()
           }).pipe(Effect.ignore)
@@ -287,66 +420,146 @@ export const DiscordBotServiceLive = Layer.scoped(
     }
 
     return {
-      syncMemberRoles: (userId, discordUserId, addRoleIds, removeRoleIds) =>
-        Effect.tryPromise({
+      syncMemberRoles: (userId, discordUserId, addRoleIds, removeRoleIds) => {
+        if (!activeClient || !guildId) {
+          return Effect.fail(
+            new DiscordSyncError({
+              message: "Discord bot or DISCORD_GUILD_ID not active",
+              userId,
+              retryable: false
+            })
+          )
+        }
+        const client = activeClient
+        const targetGuildId = guildId
+        return Effect.tryPromise({
           try: async () => {
-            if (!activeClient || !guildId) {
-              throw new Error("Discord bot or DISCORD_GUILD_ID not active")
-            }
-            const guild = await activeClient.guilds.fetch(guildId)
+            const guild =
+              client.guilds.cache.get(targetGuildId) ?? (await client.guilds.fetch(targetGuildId))
             const member = await guild.members.fetch(discordUserId)
-            for (const roleId of addRoleIds) {
-              if (!member.roles.cache.has(roleId)) {
-                await member.roles.add(roleId)
-              }
+            const addSet = new Set(addRoleIds)
+            const toAdd = Array.from(addSet).filter((id) => !member.roles.cache.has(id))
+            const toRemove = Array.from(new Set(removeRoleIds)).filter(
+              (id) => !addSet.has(id) && member.roles.cache.has(id)
+            )
+            if (toAdd.length > 0) {
+              await member.roles.add(toAdd)
             }
-            for (const roleId of removeRoleIds) {
-              if (member.roles.cache.has(roleId)) {
-                await member.roles.remove(roleId)
-              }
+            if (toRemove.length > 0) {
+              await member.roles.remove(toRemove)
             }
           },
           catch: (cause) =>
             new DiscordSyncError({
               message: cause instanceof Error ? cause.message : "Discord role sync failed",
               userId,
-              retryable: true,
+              retryable: isRetryableDiscordError(cause),
               cause
             })
-        }).pipe(Effect.retry(retryPolicy), Effect.withSpan("discord.syncMemberRoles")),
-      postChannelMessage: (channelId, content) =>
-        Effect.tryPromise({
+        }).pipe(
+          Effect.timeoutFail({
+            duration: DISCORD_OP_TIMEOUT,
+            onTimeout: () =>
+              new DiscordSyncError({
+                message: "Discord role sync timed out",
+                userId,
+                retryable: true
+              })
+          }),
+          Effect.retry({ schedule: retryPolicy, while: (err) => err.retryable }),
+          Effect.withSpan("discord.syncMemberRoles")
+        )
+      },
+      postChannelMessage: (channelId, content) => {
+        if (!activeClient) {
+          return Effect.fail(
+            new DiscordSyncError({
+              message: "Discord bot offline",
+              userId: "broadcast",
+              retryable: false
+            })
+          )
+        }
+        const client = activeClient
+        const safeContent = truncateDiscordContent(content)
+        return Effect.tryPromise({
           try: async () => {
-            if (!activeClient) throw new Error("Discord bot offline")
-            const channel = await activeClient.channels.fetch(channelId)
+            const channel =
+              client.channels.cache.get(channelId) ?? (await client.channels.fetch(channelId))
             if (!channel || !channel.isTextBased() || !("send" in channel)) {
-              throw new Error(`Discord channel ${channelId} is not sendable`)
+              const err = new Error(`Discord channel ${channelId} is not sendable`)
+              ;(err as { status?: number }).status = 400
+              throw err
             }
-            await channel.send(content)
+            await channel.send(safeContent)
           },
           catch: (cause) =>
             new DiscordSyncError({
               message: cause instanceof Error ? cause.message : "Discord broadcast failed",
               userId: "broadcast",
-              retryable: true,
+              retryable: isRetryableDiscordError(cause),
               cause
             })
-        }).pipe(Effect.retry(retryPolicy), Effect.withSpan("discord.postChannelMessage")),
-      sendDm: (userId, discordUserId, content) =>
-        Effect.tryPromise({
-          try: async () => {
-            if (!activeClient) throw new Error("Discord bot offline")
-            const user = await activeClient.users.fetch(discordUserId)
-            await user.send(content)
-          },
-          catch: (cause) =>
+        }).pipe(
+          Effect.timeoutFail({
+            duration: DISCORD_OP_TIMEOUT,
+            onTimeout: () =>
+              new DiscordSyncError({
+                message: "Discord channel message timed out",
+                userId: "broadcast",
+                retryable: true
+              })
+          }),
+          Effect.retry({ schedule: retryPolicy, while: (err) => err.retryable }),
+          Effect.withSpan("discord.postChannelMessage")
+        )
+      },
+      sendDm: (userId, discordUserId, content) => {
+        if (!activeClient) {
+          return Effect.fail(
             new DiscordSyncError({
-              message: cause instanceof Error ? cause.message : "Discord DM failed",
+              message: "Discord bot offline",
               userId,
-              retryable: true,
+              retryable: false
+            })
+          )
+        }
+        const client = activeClient
+        const safeContent = truncateDiscordContent(content)
+        return Effect.tryPromise({
+          try: async () => {
+            const user =
+              client.users.cache.get(discordUserId) ?? (await client.users.fetch(discordUserId))
+            await user.send(safeContent)
+          },
+          catch: (cause) => {
+            const code = getDiscordErrorCode(cause)
+            const isDmDisabled = code === 50007
+            return new DiscordSyncError({
+              message: isDmDisabled
+                ? "Discord user disabled DMs (50007)"
+                : cause instanceof Error
+                  ? cause.message
+                  : "Discord DM failed",
+              userId,
+              retryable: !isDmDisabled && isRetryableDiscordError(cause),
               cause
             })
-        }).pipe(Effect.retry(retryPolicy), Effect.withSpan("discord.sendDm"))
+          }
+        }).pipe(
+          Effect.timeoutFail({
+            duration: DISCORD_OP_TIMEOUT,
+            onTimeout: () =>
+              new DiscordSyncError({
+                message: "Discord DM timed out",
+                userId,
+                retryable: true
+              })
+          }),
+          Effect.retry({ schedule: retryPolicy, while: (err) => err.retryable }),
+          Effect.withSpan("discord.sendDm")
+        )
+      }
     }
   })
 )

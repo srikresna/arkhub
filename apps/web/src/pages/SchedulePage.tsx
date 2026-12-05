@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { memo, useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
   ArrowUpRight,
@@ -41,22 +41,42 @@ function formatTime24(iso: string): string {
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
+const DATE_FULL_ID = new Intl.DateTimeFormat("id-ID", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric"
+})
+
+const DATE_FULL_EN = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric"
+})
+
+const DATE_SHORT_ID = new Intl.DateTimeFormat("id-ID", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric"
+})
+
+const DATE_SHORT_EN = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric"
+})
+
 function formatDateFull(date: Date, locale: "id" | "en"): string {
-  return date.toLocaleDateString(locale === "id" ? "id-ID" : "en-US", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric"
-  })
+  return (locale === "id" ? DATE_FULL_ID : DATE_FULL_EN).format(date)
 }
 
 function formatDateShort(iso: string, locale: "id" | "en"): string {
-  return new Date(iso).toLocaleDateString(locale === "id" ? "id-ID" : "en-US", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric"
-  })
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return "-"
+  return (locale === "id" ? DATE_SHORT_ID : DATE_SHORT_EN).format(d)
 }
 
 function formatPlatform(platform: LiveSessionItem["platform"]): string {
@@ -90,7 +110,9 @@ function buildGoogleCalendarUrl(session: LiveSessionItem): string {
 }
 
 function formatCountdown(targetIso: string, nowMs: number, locale: "id" | "en"): string {
-  const diffMin = Math.max(0, Math.floor((new Date(targetIso).getTime() - nowMs) / 60000))
+  const targetMs = new Date(targetIso).getTime()
+  if (!Number.isFinite(targetMs)) return ""
+  const diffMin = Math.max(0, Math.floor((targetMs - nowMs) / 60000))
   const days = Math.floor(diffMin / 1440)
   const hours = Math.floor((diffMin % 1440) / 60)
   const mins = diffMin % 60
@@ -103,6 +125,23 @@ function formatCountdown(targetIso: string, nowMs: number, locale: "id" | "en"):
   if (hours > 0) return `Starts in ${hours}h ${mins}m`
   return `Starts in ${mins} min`
 }
+
+const SessionCountdown = memo(function SessionCountdown({
+  targetIso,
+  locale
+}: {
+  targetIso: string
+  locale: "id" | "en"
+}) {
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  return <>{formatCountdown(targetIso, nowMs, locale)}</>
+})
 
 function buildCalendarCells(year: number, month: number): { date: Date; key: string; inMonth: boolean }[] {
   const first = new Date(year, month, 1)
@@ -122,7 +161,6 @@ export function SchedulePage() {
   const { t, locale } = useApp()
   const isId = locale === "id"
   const [tab, setTab] = useState<"calendar" | "recordings">("calendar")
-  const [nowMs, setNowMs] = useState(() => Date.now())
 
   const today = useMemo(() => new Date(), [])
   const todayKey = useMemo(() => toDayKey(today), [today])
@@ -132,14 +170,10 @@ export function SchedulePage() {
   const [selectedDayKey, setSelectedDayKey] = useState<string>(() => todayKey)
   const [initializedAnchor, setInitializedAnchor] = useState(false)
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setNowMs(Date.now()), 30_000)
-    return () => window.clearInterval(timer)
-  }, [])
-
   const scheduleQuery = useQuery({
     queryKey: ["schedule"],
-    queryFn: () => api.library.schedule()
+    queryFn: () => api.library.schedule(),
+    staleTime: 60_000
   })
 
   const upcoming = scheduleQuery.data?.upcoming ?? []
@@ -290,7 +324,7 @@ export function SchedulePage() {
                   ) : (
                     <span className="font-mono-num text-[10px] font-semibold tracking-[0.16em] text-[var(--accent-phi)] uppercase">
                       {isId ? "SESI BERIKUTNYA" : "NEXT LIVE"} ·{" "}
-                      {formatCountdown(featured.startsAt, nowMs, locale)}
+                      <SessionCountdown targetIso={featured.startsAt} locale={locale} />
                     </span>
                   )}
                   <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
@@ -513,7 +547,7 @@ export function SchedulePage() {
                             </Badge>
                           ) : session.status === "upcoming" ? (
                             <span className="font-mono-num text-[10.5px] font-medium text-[var(--accent-phi)]">
-                              {formatCountdown(session.startsAt, nowMs, locale)}
+                              <SessionCountdown targetIso={session.startsAt} locale={locale} />
                             </span>
                           ) : (
                             <span className="font-mono-num text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">

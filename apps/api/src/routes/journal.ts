@@ -1,14 +1,11 @@
 import { Elysia, t } from "elysia"
 import { Effect, Schema } from "effect"
-import { and, desc, eq, inArray, sql } from "drizzle-orm"
+import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm"
 import {
   DbService,
-  roles,
   tradeJournalCharts,
   tradeJournals,
   tradeReviews,
-  tradingPlans,
-  userRoles,
   users
 } from "@phark/db"
 import {
@@ -19,79 +16,25 @@ import {
   computeJournalAnalytics,
   type AssetClass,
   type ReviewStatus,
-  type TradeMetadata,
   type TradeShareConfig
 } from "@phark/shared"
 import { resolveAuthContext } from "../middleware/session"
 import { runEffect } from "../runtime"
+import * as gamificationService from "../services/gamification"
 import { syncUserMilestonesEffect } from "../services/gamification"
+import {
+  escapeLikePattern,
+  generateShareSlug,
+  resolveValidatedPlanMetadata
+} from "./journalHelpers"
+import { resolveTradeExecutionFields } from "./journalSizing"
+export { publicJournalRoutes } from "./journalPublic"
 
-function generateShareSlug(symbol: string): string {
-  const prefix =
-    symbol
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "")
-      .slice(0, 8) || "trade"
-  const bytes = new Uint8Array(6)
-  crypto.getRandomValues(bytes)
-  const token = Array.from(bytes, (b) => b.toString(36).padStart(2, "0"))
-    .join("")
-    .slice(0, 8)
-  return `${prefix}-${token}`
-}
+const journalIdParamSchema = t.Object({
+  id: t.String({ minLength: 1, maxLength: 128 })
+})
 
-function resolveValidatedPlanMetadata(userId: string, metadata: TradeMetadata) {
-  return Effect.gen(function* () {
-    const linkedPlanId = metadata.dailyPlanId?.trim() || ""
-    if (!linkedPlanId) {
-      return {
-        ...metadata,
-        dailyPlanId: undefined,
-        planAdherenceNote: undefined,
-        planAdherence: metadata.planAdherence
-      }
-    }
-
-    const dbService = yield* DbService
-    const [plan] = yield* dbService.query(
-      (db) =>
-        db
-          .select({ id: tradingPlans.id, version: tradingPlans.version })
-          .from(tradingPlans)
-          .where(
-            and(
-              eq(tradingPlans.id, linkedPlanId),
-              eq(tradingPlans.userId, userId),
-              eq(tradingPlans.periodType, "daily")
-            )
-          ),
-      "verifyLinkedDailyPlan"
-    )
-
-    if (!plan) {
-      return yield* Effect.fail(
-        new ValidationError({
-          message: "Linked Daily Plan was not found or does not belong to you."
-        })
-      )
-    }
-
-    const adherence =
-      metadata.planAdherence && metadata.planAdherence !== "no_plan"
-        ? metadata.planAdherence
-        : plan.version > 1
-          ? "revised_plan"
-          : "aligned"
-
-    return {
-      ...metadata,
-      dailyPlanId: linkedPlanId,
-      planAdherence: adherence
-    }
-  })
-}
-
-export const journalRoutes = new Elysia({ prefix: "/api/journal" })
+export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: "/api/journal" })
   .get(
     "/",
     ({ request, query, set }) =>
@@ -107,8 +50,20 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
           if (query.reviewStatus) {
             conditions.push(eq(tradeJournals.reviewStatus, query.reviewStatus as ReviewStatus))
           }
+          if (query.q) {
+            const pattern = `%${escapeLikePattern(query.q)}%`
+            conditions.push(
+              or(
+                ilike(tradeJournals.symbol, pattern),
+                sql`EXISTS (SELECT 1 FROM unnest(${tradeJournals.setupTags}) AS tag WHERE tag ILIKE ${pattern})`,
+                sql`COALESCE(${tradeJournals.metadata}->>'bias', '') ILIKE ${pattern}`,
+                sql`COALESCE(${tradeJournals.metadata}->>'narrative', '') ILIKE ${pattern}`,
+                sql`COALESCE(${tradeJournals.metadata}->>'confluence', '') ILIKE ${pattern}`
+              )!
+            )
+          }
 
-          const rows = yield* dbService.query(
+          const filtered = yield* dbService.query(
             (db) =>
               db
                 .select()
@@ -118,29 +73,21 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
             "listJournals"
           )
 
-          const filtered = query.q
-            ? rows.filter((r) => {
-                const needle = query.q!.toLowerCase()
-                const meta = r.metadata ?? {}
-                return (
-                  r.symbol.toLowerCase().includes(needle) ||
-                  r.setupTags.some((tag) => tag.toLowerCase().includes(needle)) ||
-                  (meta.bias ?? "").toLowerCase().includes(needle) ||
-                  (meta.narrative ?? "").toLowerCase().includes(needle) ||
-                  (meta.confluence ?? "").toLowerCase().includes(needle)
-                )
-              })
-            : rows
-
           const ids = filtered.map((r) => r.id)
           const charts =
             ids.length > 0
               ? yield* dbService.query(
                   (db) =>
                     db
-                      .select()
+                      .select({
+                        journalId: tradeJournalCharts.journalId,
+                        phase: tradeJournalCharts.phase,
+                        timeframe: tradeJournalCharts.timeframe,
+                        customTimeframe: tradeJournalCharts.customTimeframe
+                      })
                       .from(tradeJournalCharts)
-                      .where(inArray(tradeJournalCharts.journalId, ids)),
+                      .where(inArray(tradeJournalCharts.journalId, ids))
+                      .orderBy(tradeJournalCharts.sortOrder),
                   "listJournalCharts"
                 )
               : []
@@ -187,26 +134,52 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
             conditions.push(eq(tradeJournals.assetClass, query.assetClass as AssetClass))
           }
 
-          const rows = yield* dbService.query(
-            (db) => db.select().from(tradeJournals).where(and(...conditions)),
-            "analyticsJournals"
+          const [rows, reviewRows] = yield* Effect.all(
+            [
+              dbService.query(
+                (db) =>
+                  db
+                    .select({
+                      id: tradeJournals.id,
+                      assetClass: tradeJournals.assetClass,
+                      symbol: tradeJournals.symbol,
+                      direction: tradeJournals.direction,
+                      entryPrice: tradeJournals.entryPrice,
+                      stopLoss: tradeJournals.stopLoss,
+                      exitPrice: tradeJournals.exitPrice,
+                      riskAmount: tradeJournals.riskAmount,
+                      netPnl: tradeJournals.netPnl,
+                      rMultiple: tradeJournals.rMultiple,
+                      openedAt: tradeJournals.openedAt,
+                      closedAt: tradeJournals.closedAt,
+                      setupTags: tradeJournals.setupTags,
+                      planAdherence: sql<string | null>`${tradeJournals.metadata}->>'planAdherence'`,
+                      dailyPlanId: sql<string | null>`${tradeJournals.metadata}->>'dailyPlanId'`
+                    })
+                    .from(tradeJournals)
+                    .where(and(...conditions)),
+                "analyticsJournals"
+              ),
+              dbService.query(
+                (db) =>
+                  db
+                    .select({
+                      journalId: tradeReviews.journalId,
+                      mistakeTags: tradeReviews.mistakeTags
+                    })
+                    .from(tradeReviews)
+                    .innerJoin(tradeJournals, eq(tradeReviews.journalId, tradeJournals.id))
+                    .where(
+                      and(
+                        ...conditions,
+                        sql`coalesce(array_length(${tradeReviews.mistakeTags}, 1), 0) > 0`
+                      )
+                    ),
+                "analyticsReviews"
+              )
+            ],
+            { concurrency: "unbounded" }
           )
-
-          const rowIds = rows.map((r) => r.id)
-          const reviewRows =
-            rowIds.length > 0
-              ? yield* dbService.query(
-                  (db) =>
-                    db
-                      .select({
-                        journalId: tradeReviews.journalId,
-                        mistakeTags: tradeReviews.mistakeTags
-                      })
-                      .from(tradeReviews)
-                      .where(inArray(tradeReviews.journalId, rowIds)),
-                  "analyticsReviews"
-                )
-              : []
 
           const mistakeMap = new Map<string, string[]>()
           for (const rev of reviewRows) {
@@ -232,8 +205,8 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
               rMultiple: r.rMultiple,
               openedAt: r.openedAt.toISOString(),
               closedAt: r.closedAt ? r.closedAt.toISOString() : null,
-              planAdherence: r.metadata?.planAdherence ?? null,
-              dailyPlanId: r.metadata?.dailyPlanId ?? null,
+              planAdherence: r.planAdherence ?? null,
+              dailyPlanId: r.dailyPlanId ?? null,
               mistakeTags: mistakeMap.get(r.id) ?? [],
               setupTags: r.setupTags
             }))
@@ -249,7 +222,9 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
       })
     }
   )
-  .get("/:id", ({ request, params, set }) =>
+  .get(
+    "/:id",
+    ({ request, params, set }) =>
     runEffect(
       Effect.gen(function* () {
         const ctx = yield* resolveAuthContext(request.headers)
@@ -266,37 +241,42 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
           return yield* Effect.fail(new ForbiddenError({ message: "Trade journal is private" }))
         }
 
-        const charts = yield* dbService.query(
-          (db) =>
-            db
-              .select()
-              .from(tradeJournalCharts)
-              .where(eq(tradeJournalCharts.journalId, trade.id))
-              .orderBy(tradeJournalCharts.sortOrder),
-          "getTradeCharts"
-        )
-
-        const reviews = yield* dbService.query(
-          (db) =>
-            db
-              .select({
-                id: tradeReviews.id,
-                feedbackMarkdown: tradeReviews.feedbackMarkdown,
-                disciplineScore: tradeReviews.disciplineScore,
-                createdAt: tradeReviews.createdAt,
-                mentorName: users.name
-              })
-              .from(tradeReviews)
-              .leftJoin(users, eq(tradeReviews.mentorId, users.id))
-              .where(eq(tradeReviews.journalId, trade.id))
-              .orderBy(desc(tradeReviews.createdAt)),
-          "getTradeReviews"
+        const [charts, reviews] = yield* Effect.all(
+          [
+            dbService.query(
+              (db) =>
+                db
+                  .select()
+                  .from(tradeJournalCharts)
+                  .where(eq(tradeJournalCharts.journalId, trade.id))
+                  .orderBy(tradeJournalCharts.sortOrder),
+              "getTradeCharts"
+            ),
+            dbService.query(
+              (db) =>
+                db
+                  .select({
+                    id: tradeReviews.id,
+                    feedbackMarkdown: tradeReviews.feedbackMarkdown,
+                    disciplineScore: tradeReviews.disciplineScore,
+                    createdAt: tradeReviews.createdAt,
+                    mentorName: users.name
+                  })
+                  .from(tradeReviews)
+                  .leftJoin(users, eq(tradeReviews.mentorId, users.id))
+                  .where(eq(tradeReviews.journalId, trade.id))
+                  .orderBy(desc(tradeReviews.createdAt)),
+              "getTradeReviews"
+            )
+          ],
+          { concurrency: "unbounded" }
         )
 
         return { trade, charts, reviews }
       }),
       set
-    )
+    ),
+    { params: journalIdParamSchema }
   )
   .post("/", ({ request, body, set }) =>
     runEffect(
@@ -314,6 +294,7 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
         const rMultiple = parsed.rMultiple ?? null
         const netPnl = parsed.netPnl ?? null
         const now = new Date()
+        const execution = resolveTradeExecutionFields(parsed, now)
 
         const reviewStatus: ReviewStatus = parsed.submitForReview ? "submitted" : "private"
 
@@ -327,17 +308,24 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
                 assetClass: parsed.assetClass,
                 symbol: parsed.symbol.toUpperCase().trim(),
                 direction: parsed.direction,
-                entryPrice: 0,
-                stopLoss: null,
-                takeProfit: null,
-                exitPrice: null,
-                riskAmount: null,
+                entryPrice: execution.entryPrice,
+                stopLoss: execution.stopLoss,
+                takeProfit: execution.takeProfit,
+                exitPrice: execution.exitPrice,
+                riskAmount: execution.riskAmount,
                 netPnl,
-                fees: null,
+                fees: execution.fees,
                 rMultiple,
-                currency: "USD",
-                openedAt: now,
-                closedAt: rMultiple !== null || netPnl !== null ? now : null,
+                positionSize: execution.positionSize,
+                sizeUnit: execution.sizeUnit,
+                contractMultiplier: execution.contractMultiplier,
+                notionalValue: execution.notionalValue,
+                riskPercent: execution.riskPercent,
+                accountEquityAtEntry: execution.accountEquityAtEntry,
+                initialStopLoss: execution.initialStopLoss,
+                currency: execution.currency,
+                openedAt: execution.openedAt,
+                closedAt: execution.closedAt,
                 setupTags: [...(parsed.setupTags ?? [])],
                 emotion: null,
                 notes: null,
@@ -379,7 +367,9 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
       set
     )
   )
-  .patch("/:id", ({ request, params, body, set }) =>
+  .patch(
+    "/:id",
+    ({ request, params, body, set }) =>
     runEffect(
       Effect.gen(function* () {
         const ctx = yield* resolveAuthContext(request.headers)
@@ -391,7 +381,32 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
         const dbService = yield* DbService
 
         const [existing] = yield* dbService.query(
-          (db) => db.select().from(tradeJournals).where(eq(tradeJournals.id, params.id)),
+          (db) =>
+            db
+              .select({
+                id: tradeJournals.id,
+                userId: tradeJournals.userId,
+                entryPrice: tradeJournals.entryPrice,
+                stopLoss: tradeJournals.stopLoss,
+                takeProfit: tradeJournals.takeProfit,
+                exitPrice: tradeJournals.exitPrice,
+                riskAmount: tradeJournals.riskAmount,
+                fees: tradeJournals.fees,
+                currency: tradeJournals.currency,
+                openedAt: tradeJournals.openedAt,
+                closedAt: tradeJournals.closedAt,
+                positionSize: tradeJournals.positionSize,
+                sizeUnit: tradeJournals.sizeUnit,
+                contractMultiplier: tradeJournals.contractMultiplier,
+                notionalValue: tradeJournals.notionalValue,
+                riskPercent: tradeJournals.riskPercent,
+                accountEquityAtEntry: tradeJournals.accountEquityAtEntry,
+                initialStopLoss: tradeJournals.initialStopLoss,
+                metadata: tradeJournals.metadata
+              })
+              .from(tradeJournals)
+              .where(eq(tradeJournals.id, params.id))
+              .limit(1),
           "getTradeForUpdate"
         )
         if (!existing) {
@@ -405,75 +420,98 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
         const rMultiple = parsed.rMultiple ?? null
         const netPnl = parsed.netPnl ?? null
         const now = new Date()
+        const execution = resolveTradeExecutionFields(parsed, now, existing)
 
-        const [updated] = yield* dbService.query(
-          (db) =>
-            db
-              .update(tradeJournals)
-              .set({
-                assetClass: parsed.assetClass,
-                symbol: parsed.symbol.toUpperCase().trim(),
-                direction: parsed.direction,
-                netPnl,
-                rMultiple,
-                closedAt: rMultiple !== null || netPnl !== null ? existing.closedAt ?? now : null,
-                setupTags: [...(parsed.setupTags ?? [])],
-                metadata: {
-                  market: "futures",
-                  ...(existing.metadata?.share ? { share: existing.metadata.share } : {}),
-                  ...validatedMetadata
-                },
-                updatedAt: now
-              })
-              .where(eq(tradeJournals.id, params.id))
-              .returning(),
-          "updateTrade"
+        const updated = yield* dbService.query(
+          async (db) =>
+            db.transaction(async (tx) => {
+              const [upd] = await tx
+                .update(tradeJournals)
+                .set({
+                  assetClass: parsed.assetClass,
+                  symbol: parsed.symbol.toUpperCase().trim(),
+                  direction: parsed.direction,
+                  entryPrice: execution.entryPrice,
+                  stopLoss: execution.stopLoss,
+                  takeProfit: execution.takeProfit,
+                  exitPrice: execution.exitPrice,
+                  riskAmount: execution.riskAmount,
+                  fees: execution.fees,
+                  currency: execution.currency,
+                  openedAt: execution.openedAt,
+                  positionSize: execution.positionSize,
+                  sizeUnit: execution.sizeUnit,
+                  contractMultiplier: execution.contractMultiplier,
+                  notionalValue: execution.notionalValue,
+                  riskPercent: execution.riskPercent,
+                  accountEquityAtEntry: execution.accountEquityAtEntry,
+                  initialStopLoss: execution.initialStopLoss,
+                  netPnl,
+                  rMultiple,
+                  closedAt: execution.closedAt,
+                  setupTags: [...(parsed.setupTags ?? [])],
+                  metadata: {
+                    market: "futures",
+                    ...(existing.metadata?.share ? { share: existing.metadata.share } : {}),
+                    ...validatedMetadata
+                  },
+                  updatedAt: now
+                })
+                .where(eq(tradeJournals.id, params.id))
+                .returning()
+
+              if (parsed.charts !== undefined) {
+                await tx
+                  .delete(tradeJournalCharts)
+                  .where(eq(tradeJournalCharts.journalId, params.id))
+                if (parsed.charts.length > 0) {
+                  await tx.insert(tradeJournalCharts).values(
+                    parsed.charts.map((c, idx) => ({
+                      id: crypto.randomUUID(),
+                      journalId: params.id,
+                      timeframe: c.timeframe,
+                      customTimeframe: c.customTimeframe ?? null,
+                      phase: c.phase,
+                      imageUrl: c.imageUrl,
+                      thumbUrl: c.thumbUrl,
+                      width: c.width,
+                      height: c.height,
+                      sizeBytes: c.sizeBytes,
+                      caption: c.caption ?? null,
+                      sortOrder: c.sortOrder ?? idx
+                    }))
+                  )
+                }
+              }
+
+              return upd
+            }),
+          "updateTradeTx"
         )
-
-        if (parsed.charts !== undefined) {
-          yield* dbService.query(
-            (db) => db.delete(tradeJournalCharts).where(eq(tradeJournalCharts.journalId, params.id)),
-            "clearCharts"
-          )
-          if (parsed.charts.length > 0) {
-            yield* dbService.query(
-              (db) =>
-                db.insert(tradeJournalCharts).values(
-                  parsed.charts!.map((c, idx) => ({
-                    id: crypto.randomUUID(),
-                    journalId: params.id,
-                    timeframe: c.timeframe,
-                    customTimeframe: c.customTimeframe ?? null,
-                    phase: c.phase,
-                    imageUrl: c.imageUrl,
-                    thumbUrl: c.thumbUrl,
-                    width: c.width,
-                    height: c.height,
-                    sizeBytes: c.sizeBytes,
-                    caption: c.caption ?? null,
-                    sortOrder: c.sortOrder ?? idx
-                  }))
-                ),
-              "replaceCharts"
-            )
-          }
-        }
 
         yield* syncUserMilestonesEffect(ctx.user.id).pipe(Effect.catchAll(() => Effect.void))
 
         return { trade: updated }
       }),
       set
-    )
+    ),
+    { params: journalIdParamSchema }
   )
-  .post("/:id/submit-review", ({ request, params, set }) =>
+  .post(
+    "/:id/submit-review",
+    ({ request, params, set }) =>
     runEffect(
       Effect.gen(function* () {
         const ctx = yield* resolveAuthContext(request.headers)
         const dbService = yield* DbService
 
         const [existing] = yield* dbService.query(
-          (db) => db.select().from(tradeJournals).where(eq(tradeJournals.id, params.id)),
+          (db) =>
+            db
+              .select({ id: tradeJournals.id, userId: tradeJournals.userId })
+              .from(tradeJournals)
+              .where(eq(tradeJournals.id, params.id))
+              .limit(1),
           "getTradeForSubmit"
         )
         if (!existing) {
@@ -497,10 +535,13 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
           "submitTradeReview"
         )
 
+        yield* syncUserMilestonesEffect(ctx.user.id).pipe(Effect.catchAll(() => Effect.void))
+
         return { trade: updated }
       }),
       set
-    )
+    ),
+    { params: journalIdParamSchema }
   )
   .patch(
     "/:id/share",
@@ -511,7 +552,18 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
           const dbService = yield* DbService
 
           const [existing] = yield* dbService.query(
-            (db) => db.select().from(tradeJournals).where(eq(tradeJournals.id, params.id)),
+            (db) =>
+              db
+                .select({
+                  id: tradeJournals.id,
+                  userId: tradeJournals.userId,
+                  symbol: tradeJournals.symbol,
+                  netPnl: tradeJournals.netPnl,
+                  metadata: tradeJournals.metadata
+                })
+                .from(tradeJournals)
+                .where(eq(tradeJournals.id, params.id))
+                .limit(1),
             "getTradeForShare"
           )
           if (!existing) {
@@ -559,6 +611,7 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
         set
       ),
     {
+      params: journalIdParamSchema,
       body: t.Object({
         enabled: t.Boolean(),
         showPnl: t.Optional(t.Boolean()),
@@ -568,13 +621,20 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
       })
     }
   )
-  .delete("/:id", ({ request, params, set }) =>
+  .delete(
+    "/:id",
+    ({ request, params, set }) =>
     runEffect(
       Effect.gen(function* () {
         const ctx = yield* resolveAuthContext(request.headers)
         const dbService = yield* DbService
         const [existing] = yield* dbService.query(
-          (db) => db.select().from(tradeJournals).where(eq(tradeJournals.id, params.id)),
+          (db) =>
+            db
+              .select({ id: tradeJournals.id, userId: tradeJournals.userId })
+              .from(tradeJournals)
+              .where(eq(tradeJournals.id, params.id))
+              .limit(1),
           "getTradeForDelete"
         )
         if (!existing) {
@@ -588,151 +648,12 @@ export const journalRoutes = new Elysia({ prefix: "/api/journal" })
           (db) => db.delete(tradeJournals).where(eq(tradeJournals.id, params.id)),
           "deleteTrade"
         )
+        const invalidateFn = (gamificationService as Record<string, unknown>).invalidateGamificationCaches
+        if (typeof invalidateFn === "function") invalidateFn()
 
         return { deleted: true }
       }),
       set
-    )
+    ),
+    { params: journalIdParamSchema }
   )
-
-export const publicJournalRoutes = new Elysia({ prefix: "/api/public/journal" }).get(
-  "/:slug",
-  ({ params, set }) =>
-    runEffect(
-      Effect.gen(function* () {
-        const dbService = yield* DbService
-        const slug = params.slug.trim().toLowerCase()
-
-        const [trade] = yield* dbService.query(
-          (db) =>
-            db
-              .select()
-              .from(tradeJournals)
-              .where(
-                and(
-                  sql`${tradeJournals.metadata}->'share'->>'slug' = ${slug}`,
-                  sql`${tradeJournals.metadata}->'share'->>'enabled' = 'true'`
-                )
-              )
-              .limit(1),
-          "getPublicJournal"
-        )
-
-        if (!trade) {
-          return yield* Effect.fail(new NotFoundError({ resource: "Public journal", id: slug }))
-        }
-
-        const share = trade.metadata?.share
-        const showPnl = share?.showPnl ?? false
-        const showPsychology = share?.showPsychology ?? false
-        const showMentorReview = share?.showMentorReview ?? true
-
-        const [authorRow] = yield* dbService.query(
-          (db) =>
-            db
-              .select({
-                name: users.name,
-                image: users.image,
-                discordUsername: users.discordUsername,
-                telegramUsername: users.telegramUsername
-              })
-              .from(users)
-              .where(eq(users.id, trade.userId))
-              .limit(1),
-          "getPublicJournalAuthor"
-        )
-
-        const authorRoles = yield* dbService.query(
-          (db) =>
-            db
-              .select({
-                name: roles.name,
-                badgeTone: roles.badgeTone,
-                priority: roles.priority
-              })
-              .from(userRoles)
-              .innerJoin(roles, eq(userRoles.roleId, roles.id))
-              .where(eq(userRoles.userId, trade.userId))
-              .orderBy(desc(roles.priority)),
-          "getPublicJournalAuthorRoles"
-        )
-
-        const charts = yield* dbService.query(
-          (db) =>
-            db
-              .select()
-              .from(tradeJournalCharts)
-              .where(eq(tradeJournalCharts.journalId, trade.id))
-              .orderBy(tradeJournalCharts.sortOrder),
-          "getPublicJournalCharts"
-        )
-
-        const reviews = showMentorReview
-          ? yield* dbService.query(
-              (db) =>
-                db
-                  .select({
-                    id: tradeReviews.id,
-                    feedbackMarkdown: tradeReviews.feedbackMarkdown,
-                    disciplineScore: tradeReviews.disciplineScore,
-                    createdAt: tradeReviews.createdAt,
-                    mentorName: users.name
-                  })
-                  .from(tradeReviews)
-                  .leftJoin(users, eq(tradeReviews.mentorId, users.id))
-                  .where(eq(tradeReviews.journalId, trade.id))
-                  .orderBy(desc(tradeReviews.createdAt)),
-              "getPublicJournalReviews"
-            )
-          : []
-
-        const handle =
-          share?.displayHandle ||
-          authorRow?.discordUsername ||
-          authorRow?.telegramUsername ||
-          authorRow?.name ||
-          "ΦARK Trader"
-
-        const topRole = authorRoles[0] ?? null
-        const meta = trade.metadata ?? {}
-
-        return {
-          trade: {
-            id: trade.id,
-            assetClass: trade.assetClass,
-            symbol: trade.symbol,
-            direction: trade.direction,
-            rMultiple: trade.rMultiple,
-            netPnl: showPnl ? trade.netPnl : null,
-            openedAt: trade.openedAt,
-            setupTags: trade.setupTags,
-            reviewStatus: trade.reviewStatus,
-            thesis: {
-              bias: meta.bias ?? null,
-              narrative: meta.narrative ?? null,
-              confluence: meta.confluence ?? null,
-              executionPsychology: showPsychology ? meta.executionPsychology ?? null : null,
-              postExecutionNotes: showPsychology
-                ? meta.postExecutionNotes ?? trade.notes ?? null
-                : null
-            }
-          },
-          author: {
-            handle,
-            image: authorRow?.image ?? null,
-            roleName: topRole?.name ?? "Member",
-            roleBadgeTone: topRole?.badgeTone ?? "neutral"
-          },
-          charts,
-          reviews,
-          share: {
-            slug,
-            showPnl,
-            showPsychology,
-            showMentorReview
-          }
-        }
-      }),
-      set
-    )
-)

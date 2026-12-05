@@ -1,5 +1,5 @@
 import { InlineKeyboard, InputFile, type Bot, type Context } from "grammy"
-import { and, asc, desc, eq, isNull } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm"
 import {
   type PharkDatabase,
   botJobs,
@@ -358,16 +358,26 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
       })
       .returning()
 
-    const [gam, allTrades] = await Promise.all([
+    const [gam, recentTrades] = await Promise.all([
       syncUserGamificationFromBot(db, member.user.id),
-      db.select().from(tradeJournals).where(eq(tradeJournals.userId, member.user.id))
+      db
+        .select({
+          openedAt: tradeJournals.openedAt,
+          closedAt: tradeJournals.closedAt,
+          rMultiple: tradeJournals.rMultiple,
+          netPnl: tradeJournals.netPnl
+        })
+        .from(tradeJournals)
+        .where(eq(tradeJournals.userId, member.user.id))
+        .orderBy(desc(tradeJournals.openedAt))
+        .limit(25)
     ])
 
     const msg = formatTradeConfirmation({
       trade: created,
       linkedPlan: Boolean(matchedPlanId),
       gamification: gam,
-      consecutiveLossesToday: countConsecutiveLossesToday(allTrades),
+      consecutiveLossesToday: countConsecutiveLossesToday(recentTrades),
       webUrl
     })
     await ctx.reply(msg, { parse_mode: "HTML", link_preview_options: { is_disabled: true } })
@@ -454,14 +464,11 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
     const member = await requireMember(ctx, db)
     if (!member) return
     const todayKey = getCurrentPeriodKey("daily")
-    const [allToday, allUsers] = await Promise.all([
-      db
-        .select()
-        .from(tradingPlans)
-        .where(and(eq(tradingPlans.periodType, "daily"), eq(tradingPlans.periodKey, todayKey)))
-        .orderBy(desc(tradingPlans.updatedAt)),
-      db.select({ id: users.id, name: users.name, tg: users.telegramUsername }).from(users)
-    ])
+    const allToday = await db
+      .select()
+      .from(tradingPlans)
+      .where(and(eq(tradingPlans.periodType, "daily"), eq(tradingPlans.periodKey, todayKey)))
+      .orderBy(desc(tradingPlans.updatedAt))
 
     const userHasOwnPlan = allToday.some((p) => p.userId === member.user.id)
     if (!userHasOwnPlan && !member.isAdmin && !member.isMentor) {
@@ -479,7 +486,16 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
       return
     }
 
-    const userMap = new Map(allUsers.map((u) => [u.id, u.tg || u.name]))
+    const recentAuthorIds = Array.from(new Set(allToday.slice(0, 6).map((p) => p.userId)))
+    const planAuthors =
+      recentAuthorIds.length > 0
+        ? await db
+            .select({ id: users.id, name: users.name, tg: users.telegramUsername })
+            .from(users)
+            .where(inArray(users.id, recentAuthorIds))
+        : []
+
+    const userMap = new Map(planAuthors.map((u) => [u.id, u.tg || u.name]))
     const bySymbol = new Map<string, { bull: number; bear: number; neut: number }>()
     for (const p of allToday) {
       const b = bySymbol.get(p.symbol) ?? { bull: 0, bear: 0, neut: 0 }
@@ -694,14 +710,27 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
     const weekKey = getCurrentPeriodKey("weekly")
     await ensureWeekChallengesSeededDb(db, weekKey)
 
-    const [list, parts, userTrades, userCharts, userPlans] = await Promise.all([
+    const [list, userTrades, userPlans] = await Promise.all([
       db.select().from(weeklyChallenges).where(eq(weeklyChallenges.weekKey, weekKey)),
-      db.select().from(weeklyChallengeParticipants),
       db.select().from(tradeJournals).where(eq(tradeJournals.userId, member.user.id)),
-      db
-        .select({ journalId: tradeJournalCharts.journalId, phase: tradeJournalCharts.phase })
-        .from(tradeJournalCharts),
       db.select().from(tradingPlans).where(eq(tradingPlans.userId, member.user.id))
+    ])
+
+    const challengeIds = list.map((c) => c.id)
+    const userTradeIds = userTrades.map((t) => t.id)
+    const [parts, userCharts] = await Promise.all([
+      challengeIds.length > 0
+        ? db
+            .select()
+            .from(weeklyChallengeParticipants)
+            .where(inArray(weeklyChallengeParticipants.challengeId, challengeIds))
+        : Promise.resolve([]),
+      userTradeIds.length > 0
+        ? db
+            .select({ journalId: tradeJournalCharts.journalId, phase: tradeJournalCharts.phase })
+            .from(tradeJournalCharts)
+            .where(inArray(tradeJournalCharts.journalId, userTradeIds))
+        : Promise.resolve([])
     ])
 
     const chartMap = new Map<string, string[]>()
@@ -984,22 +1013,28 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
       return
     }
 
-    const [pendingRows, allUsers] = await Promise.all([
-      db
-        .select()
-        .from(tradeJournals)
-        .where(eq(tradeJournals.reviewStatus, "submitted"))
-        .orderBy(asc(tradeJournals.submittedAt))
-        .limit(12),
-      db.select({ id: users.id, name: users.name, tg: users.telegramUsername }).from(users)
-    ])
+    const pendingRows = await db
+      .select()
+      .from(tradeJournals)
+      .where(eq(tradeJournals.reviewStatus, "submitted"))
+      .orderBy(asc(tradeJournals.submittedAt))
+      .limit(12)
 
     if (pendingRows.length === 0) {
       await ctx.reply("✅ Antrian Mentor Review bersih — tidak ada trade yang menunggu.")
       return
     }
 
-    const userMap = new Map(allUsers.map((u) => [u.id, u.tg || u.name]))
+    const pendingUserIds = Array.from(new Set(pendingRows.map((tr) => tr.userId)))
+    const pendingUsers =
+      pendingUserIds.length > 0
+        ? await db
+            .select({ id: users.id, name: users.name, tg: users.telegramUsername })
+            .from(users)
+            .where(inArray(users.id, pendingUserIds))
+        : []
+
+    const userMap = new Map(pendingUsers.map((u) => [u.id, u.tg || u.name]))
     const lines = [
       `📥 <b>Antrian Mentor Review (${pendingRows.length})</b>`,
       ""
@@ -1008,7 +1043,7 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
       const handle = userMap.get(tr.userId) ?? "Trader"
       const rr = tr.rMultiple !== null ? ` (${tr.rMultiple >= 0 ? "+" : ""}${tr.rMultiple}R)` : ""
       lines.push(
-        `${idx + 1}. <b>@${escapeHtml(handle)}</b> — <b>${escapeHtml(tr.symbol)}</b> ${tr.direction.toUpperCase()}${rr}\n   <a href="${webUrl}/app/admin/reviews">Review di Web ΦARK</a>`
+        `${idx + 1}. <b>@${escapeHtml(handle)}</b> — <b>${escapeHtml(tr.symbol)}</b> ${tr.direction.toUpperCase()}${rr}\n   <a href="${webUrl}/admin/reviews">Review di Web ΦARK</a>`
       )
     })
 
@@ -1247,16 +1282,26 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
         }
       }
 
-      const [gam, allTrades] = await Promise.all([
+      const [gam, recentTrades] = await Promise.all([
         syncUserGamificationFromBot(db, member.user.id),
-        db.select().from(tradeJournals).where(eq(tradeJournals.userId, member.user.id))
+        db
+          .select({
+            openedAt: tradeJournals.openedAt,
+            closedAt: tradeJournals.closedAt,
+            rMultiple: tradeJournals.rMultiple,
+            netPnl: tradeJournals.netPnl
+          })
+          .from(tradeJournals)
+          .where(eq(tradeJournals.userId, member.user.id))
+          .orderBy(desc(tradeJournals.openedAt))
+          .limit(25)
       ])
       const msg = formatTradeConfirmation({
         trade: created,
         hasScreenshot,
         linkedPlan: Boolean(matchedPlanId),
         gamification: gam,
-        consecutiveLossesToday: countConsecutiveLossesToday(allTrades),
+        consecutiveLossesToday: countConsecutiveLossesToday(recentTrades),
         webUrl
       })
       await ctx.reply(msg, { parse_mode: "HTML", link_preview_options: { is_disabled: true } })

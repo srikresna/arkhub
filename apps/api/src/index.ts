@@ -54,6 +54,7 @@ const watchComputeLimiter = new SlidingWindowRateLimiter(60, WATCH_RATE_LIMIT_WI
 const watchQuantLimiter = new SlidingWindowRateLimiter(180, WATCH_RATE_LIMIT_WINDOW_MS)
 const watchAlertsLimiter = new SlidingWindowRateLimiter(120, WATCH_RATE_LIMIT_WINDOW_MS)
 const quantV1Limiter = new SlidingWindowRateLimiter(120, WATCH_RATE_LIMIT_WINDOW_MS)
+const ogLimiter = new SlidingWindowRateLimiter(60, WATCH_RATE_LIMIT_WINDOW_MS)
 
 export function buildCorsOrigins(
   config: { readonly webUrl: string; readonly terminalUrl: string },
@@ -74,6 +75,110 @@ export function buildCorsOrigins(
     )
   }
   return Array.from(new Set(base))
+}
+
+const corsOrigins = buildCorsOrigins(bootConfig, process.env.NODE_ENV)
+const allowedOriginsSet: ReadonlySet<string> = new Set(
+  corsOrigins.map((origin) => origin.trim().replace(/\/+$/, "").toLowerCase())
+)
+
+function extractPathnameFast(url: string): string {
+  const qIdx = url.indexOf("?")
+  const clean = qIdx === -1 ? url : url.slice(0, qIdx)
+  const protoIdx = clean.indexOf("://")
+  if (protoIdx === -1) {
+    return clean.startsWith("/") ? clean : `/${clean}`
+  }
+  const pathStart = clean.indexOf("/", protoIdx + 3)
+  return pathStart === -1 ? "/" : clean.slice(pathStart)
+}
+
+function extractOriginFast(rawUrl: string): string | null {
+  const protoIdx = rawUrl.indexOf("://")
+  if (protoIdx <= 0) return null
+  const scheme = rawUrl.slice(0, protoIdx).toLowerCase()
+  if (scheme !== "http" && scheme !== "https") return null
+  const afterProto = protoIdx + 3
+  const slashIdx = rawUrl.indexOf("/", afterProto)
+  const qIdx = rawUrl.indexOf("?", afterProto)
+  const hashIdx = rawUrl.indexOf("#", afterProto)
+  let end = rawUrl.length
+  if (slashIdx !== -1 && slashIdx < end) end = slashIdx
+  if (qIdx !== -1 && qIdx < end) end = qIdx
+  if (hashIdx !== -1 && hashIdx < end) end = hashIdx
+  if (end <= afterProto) return null
+  const host = rawUrl.slice(afterProto, end)
+  if (host.includes("@")) return null
+  return `${scheme}://${host.toLowerCase()}`
+}
+
+export function isAllowedMutationOrigin(
+  request: Request,
+  allowedOrigins: ReadonlySet<string>
+): boolean {
+  const method = request.method.toUpperCase()
+  if (method !== "POST" && method !== "PUT" && method !== "PATCH" && method !== "DELETE") {
+    return true
+  }
+
+  const pathname = extractPathnameFast(request.url)
+  if (pathname.startsWith("/api/auth/")) {
+    return true
+  }
+
+  if (
+    request.headers.get("authorization")?.trim() ||
+    request.headers.get("x-watch-signature")?.trim() ||
+    request.headers.get("x-ingest-token")?.trim()
+  ) {
+    return true
+  }
+
+  const origin = request.headers.get("origin")?.trim()
+  if (origin) {
+    const normalized = origin.replace(/\/+$/, "").toLowerCase()
+    return allowedOrigins.has(origin) || allowedOrigins.has(normalized)
+  }
+
+  const referer = request.headers.get("referer")?.trim()
+  if (!referer) {
+    return true
+  }
+
+  const refOrigin = extractOriginFast(referer)
+  if (!refOrigin) {
+    return false
+  }
+  return allowedOrigins.has(refOrigin)
+}
+
+function isFrameSameOriginPath(pathname: string): boolean {
+  if (pathname.startsWith("/api/og/page/")) return true
+  return pathname.startsWith("/api/resources/") && pathname.endsWith("/pdf")
+}
+
+function isNoStorePath(pathname: string): boolean {
+  return (
+    pathname.startsWith("/api/auth/") ||
+    pathname === "/api/me" ||
+    pathname.startsWith("/api/me/") ||
+    pathname === "/api/admin" ||
+    pathname.startsWith("/api/admin/")
+  )
+}
+
+function applyBaselineSecurityHeaders(
+  headers: Record<string, string | number | undefined>,
+  pathname: string,
+  requestId: string
+): void {
+  headers["x-request-id"] = requestId
+  headers["x-content-type-options"] = "nosniff"
+  headers["referrer-policy"] = "strict-origin-when-cross-origin"
+  headers["x-frame-options"] = isFrameSameOriginPath(pathname) ? "SAMEORIGIN" : "DENY"
+  if (isNoStorePath(pathname)) {
+    headers["cache-control"] = "no-store"
+  }
 }
 
 interface RequestTraceState {
@@ -121,11 +226,27 @@ function finalizeRequestMetrics(
   }
 }
 
-export const app = new Elysia()
+function checkRateLimitInOnRequest(
+  limiter: SlidingWindowRateLimiter,
+  request: Request,
+  pathname: string,
+  set: { status?: number | string; headers: Record<string, string | number | undefined> },
+  message: string
+): { readonly error: string; readonly code: "RateLimited" } | undefined {
+  const check = limiter.check(extractClientKey(request))
+  if (check.allowed) return undefined
+  set.status = 429
+  set.headers["retry-after"] = String(check.retryAfterSeconds)
+  finalizeRequestMetrics(request, pathname, 429, message)
+  return { error: message, code: "RateLimited" }
+}
+
+export const app = new Elysia({ name: "phark.api", aot: true, normalize: true })
   .use(
     cors({
-      origin: buildCorsOrigins(bootConfig, process.env.NODE_ENV),
+      origin: corsOrigins,
       credentials: true,
+      maxAge: 86400,
       allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
       exposeHeaders: ["X-Request-Id"],
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
@@ -138,72 +259,114 @@ export const app = new Elysia()
       startedAt: performance.now(),
       recorded: false
     })
-    set.headers["x-request-id"] = requestId
-  })
-  .onBeforeHandle(({ request, path, set }) => {
-    const state = requestTraceMap.get(request)
-    if (state) {
-      set.headers["x-request-id"] = state.requestId
+    const pathname = extractPathnameFast(request.url)
+    applyBaselineSecurityHeaders(set.headers, pathname, requestId)
+
+    const method = request.method
+    if (method === "OPTIONS") return
+
+    if (!isAllowedMutationOrigin(request, allowedOriginsSet)) {
+      set.status = 403
+      finalizeRequestMetrics(request, pathname, 403, "ForbiddenOrigin")
+      return { error: "Cross-origin request blocked", code: "ForbiddenOrigin" }
     }
-    if (request.method === "OPTIONS") return
-    if (path.startsWith("/api/auth/") && request.method === "POST") {
-      const check = authLimiter.check(extractClientKey(request))
-      if (!check.allowed) {
-        set.status = 429
-        set.headers["retry-after"] = String(check.retryAfterSeconds)
-        return { error: "Too many authentication requests", code: "RateLimited" }
-      }
+
+    if (pathname.startsWith("/api/auth/") && method === "POST") {
+      return checkRateLimitInOnRequest(
+        authLimiter,
+        request,
+        pathname,
+        set,
+        "Too many authentication requests"
+      )
     }
-    if (path.startsWith("/api/media/") && request.method === "POST") {
-      const check = mediaLimiter.check(extractClientKey(request))
-      if (!check.allowed) {
-        set.status = 429
-        set.headers["retry-after"] = String(check.retryAfterSeconds)
-        return { error: "Too many media upload requests", code: "RateLimited" }
-      }
+    if (pathname.startsWith("/api/media/") && method === "POST") {
+      return checkRateLimitInOnRequest(
+        mediaLimiter,
+        request,
+        pathname,
+        set,
+        "Too many media upload requests"
+      )
     }
-    if (path === "/api/watch/compute") {
-      const check = watchComputeLimiter.check(extractClientKey(request))
-      if (!check.allowed) {
-        set.status = 429
-        set.headers["retry-after"] = String(check.retryAfterSeconds)
-        return { error: "Too many compute requests", code: "RateLimited" }
-      }
+    if (pathname === "/api/watch/compute") {
+      return checkRateLimitInOnRequest(
+        watchComputeLimiter,
+        request,
+        pathname,
+        set,
+        "Too many compute requests"
+      )
     }
-    if (path.startsWith("/api/watch/quant/")) {
-      const check = watchQuantLimiter.check(extractClientKey(request))
-      if (!check.allowed) {
-        set.status = 429
-        set.headers["retry-after"] = String(check.retryAfterSeconds)
-        return { error: "Too many quant requests", code: "RateLimited" }
-      }
+    if (pathname.startsWith("/api/watch/quant/")) {
+      return checkRateLimitInOnRequest(
+        watchQuantLimiter,
+        request,
+        pathname,
+        set,
+        "Too many quant requests"
+      )
     }
-    if (path.startsWith("/api/watch/alerts/")) {
-      const check = watchAlertsLimiter.check(extractClientKey(request))
-      if (!check.allowed) {
-        set.status = 429
-        set.headers["retry-after"] = String(check.retryAfterSeconds)
-        return { error: "Too many alert requests", code: "RateLimited" }
-      }
+    if (pathname.startsWith("/api/watch/alerts/")) {
+      return checkRateLimitInOnRequest(
+        watchAlertsLimiter,
+        request,
+        pathname,
+        set,
+        "Too many alert requests"
+      )
     }
-    if (path.startsWith("/api/quant/v1/")) {
-      const check = quantV1Limiter.check(extractClientKey(request))
-      if (!check.allowed) {
-        set.status = 429
-        set.headers["retry-after"] = String(check.retryAfterSeconds)
-        return { error: "Too many quant API v1 requests", code: "RateLimited" }
-      }
+    if (pathname.startsWith("/api/quant/v1/")) {
+      return checkRateLimitInOnRequest(
+        quantV1Limiter,
+        request,
+        pathname,
+        set,
+        "Too many quant API v1 requests"
+      )
+    }
+    if (pathname.startsWith("/api/og/")) {
+      return checkRateLimitInOnRequest(
+        ogLimiter,
+        request,
+        pathname,
+        set,
+        "Too many OG image requests"
+      )
     }
   })
   .onError(({ request, path, set, error, code }) => {
     const state = requestTraceMap.get(request)
-    if (state) {
-      set.headers["x-request-id"] = state.requestId
-    }
-    const fallbackStatus = code === "VALIDATION" ? 422 : code === "NOT_FOUND" ? 404 : 500
-    const status = resolveHttpStatus(set.status, fallbackStatus)
+    const requestId = state?.requestId ?? resolveRequestId(request)
+    applyBaselineSecurityHeaders(set.headers, path || extractPathnameFast(request.url), requestId)
+    const errorStatus =
+      typeof error === "object" &&
+      error !== null &&
+      "status" in error &&
+      typeof error.status === "number" &&
+      error.status >= 400
+        ? error.status
+        : undefined
+    const fallbackStatus =
+      code === "VALIDATION" || code === "INVALID_FILE_TYPE"
+        ? 422
+        : code === "NOT_FOUND"
+          ? 404
+          : code === "PARSE" || code === "INVALID_COOKIE_SIGNATURE"
+            ? 400
+            : (errorStatus ?? 500)
+    const rawStatus = resolveHttpStatus(set.status, fallbackStatus)
+    const status = rawStatus >= 400 ? rawStatus : fallbackStatus
     const message = error instanceof Error ? error.message : String(error ?? code)
     finalizeRequestMetrics(request, path, status, message)
+    if (status >= 500 && process.env.NODE_ENV === "production") {
+      set.status = 500
+      return {
+        error: "Internal server error",
+        code: "InternalError",
+        requestId
+      }
+    }
   })
   .onAfterResponse(({ request, path, set }) => {
     const status = resolveHttpStatus(set.status, 200)
@@ -301,7 +464,11 @@ if (import.meta.main) {
   )
   await appRuntime.runPromise(ensureCoreExtensionTables)
   await initWatchBus()
-  app.listen(bootConfig.apiPort)
+  app.listen({
+    port: bootConfig.apiPort,
+    maxRequestBodySize: 25 * 1024 * 1024,
+    idleTimeout: 60
+  })
   await appRuntime.runPromise(
     Effect.logInfo(`ΦARK Elysia API running on http://localhost:${bootConfig.apiPort}`)
   )
@@ -312,9 +479,10 @@ if (import.meta.main) {
   const runCountdownTick = () => {
     if (countdownPromise) return
     const task = (async () => {
-      const reserved = await schedulerLockClient.reserve()
+      let reserved: Awaited<ReturnType<typeof schedulerLockClient.reserve>> | null = null
       let lockAcquired = false
       try {
+        reserved = await schedulerLockClient.reserve()
         const rows = await reserved<{ locked: boolean }[]>`
           SELECT pg_try_advisory_lock(${COUNTDOWN_ADVISORY_LOCK_ID}) AS locked
         `
@@ -336,10 +504,12 @@ if (import.meta.main) {
           )
           .catch(() => undefined)
       } finally {
-        if (lockAcquired) {
-          await reserved`SELECT pg_advisory_unlock(${COUNTDOWN_ADVISORY_LOCK_ID})`.catch(() => undefined)
+        if (reserved) {
+          if (lockAcquired) {
+            await reserved`SELECT pg_advisory_unlock(${COUNTDOWN_ADVISORY_LOCK_ID})`.catch(() => undefined)
+          }
+          reserved.release()
         }
-        reserved.release()
       }
     })().finally(() => {
       if (countdownPromise === task) {
@@ -358,18 +528,23 @@ if (import.meta.main) {
     await appRuntime
       .runPromise(Effect.logInfo(`Shutting down ΦARK API (${signal})`))
       .catch(() => undefined)
+    await app.stop().catch(() => undefined)
     await awaitPendingIngestAlerts(5_000).catch(() => undefined)
     if (countdownPromise) {
-      await Promise.race([
-        countdownPromise,
-        new Promise<void>((resolve) => {
-          setTimeout(resolve, 5_000)
-        })
-      ])
+      let timer: ReturnType<typeof setTimeout> | null = null
+      try {
+        await Promise.race([
+          countdownPromise,
+          new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, 5_000)
+          })
+        ])
+      } finally {
+        if (timer) clearTimeout(timer)
+      }
     }
     await closeWatchBus().catch(() => undefined)
     await schedulerLockClient.end({ timeout: 3 }).catch(() => undefined)
-    await app.stop().catch(() => undefined)
     await disposeRuntime().catch(() => undefined)
     process.exit(0)
   }

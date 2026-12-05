@@ -6,6 +6,67 @@ import { DbService, accounts, roles, sessions, userRoles, users, verifications }
 import { UnauthorizedError } from "@phark/shared"
 import { AppConfigService } from "./config"
 
+async function fetchDiscordUsername(accessToken: string): Promise<string | null> {
+  try {
+    const res = await fetch("https://discord.com/api/v10/users/@me", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(4000)
+    })
+    if (!res.ok) return null
+    const data = (await res.json()) as { username?: string; global_name?: string | null }
+    const handle = data.username?.trim() || data.global_name?.trim() || ""
+    return handle.length > 0 ? handle : null
+  } catch {
+    return null
+  }
+}
+
+async function syncDiscordIdentity(
+  db: DbService["Type"]["db"],
+  account: {
+    providerId?: string | null
+    accountId?: string | null
+    userId?: string | null
+    accessToken?: string | null
+  },
+  refreshExisting: boolean
+): Promise<void> {
+  if (account.providerId !== "discord" || !account.accountId || !account.userId) return
+  try {
+    const [existing] = await db
+      .select({
+        discordUserId: users.discordUserId,
+        discordUsername: users.discordUsername
+      })
+      .from(users)
+      .where(eq(users.id, account.userId))
+      .limit(1)
+
+    const needsIdUpdate = existing?.discordUserId !== account.accountId
+    const needsUsername =
+      Boolean(account.accessToken) &&
+      (refreshExisting || !existing?.discordUsername || needsIdUpdate)
+
+    const fetchedUsername =
+      needsUsername && account.accessToken
+        ? await fetchDiscordUsername(account.accessToken)
+        : null
+
+    if (!needsIdUpdate && (!fetchedUsername || fetchedUsername === existing?.discordUsername)) {
+      return
+    }
+
+    await db
+      .update(users)
+      .set({
+        discordUserId: account.accountId,
+        ...(fetchedUsername ? { discordUsername: fetchedUsername } : {}),
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, account.userId))
+  } catch {}
+}
+
 function buildAuthInstance(
   db: DbService["Type"]["db"],
   config: AppConfigService["Type"]
@@ -16,7 +77,15 @@ function buildAuthInstance(
           discord: {
             clientId: config.discordClientId.value,
             clientSecret: Redacted.value(config.discordClientSecret.value),
-            scope: ["identify", "email", "guilds.join"]
+            scope: ["identify", "email", "guilds.join"],
+            mapProfileToUser: (profile: {
+              id: string
+              username?: string | null
+              global_name?: string | null
+            }) => ({
+              discordUserId: profile.id,
+              discordUsername: profile.username?.trim() || profile.global_name?.trim() || null
+            })
           }
         }
       : {}
@@ -56,6 +125,20 @@ function buildAuthInstance(
         verification: verifications
       }
     }),
+    user: {
+      additionalFields: {
+        discordUserId: {
+          type: "string",
+          required: false,
+          input: false
+        },
+        discordUsername: {
+          type: "string",
+          required: false,
+          input: false
+        }
+      }
+    },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8
@@ -83,12 +166,12 @@ function buildAuthInstance(
       account: {
         create: {
           after: async (account) => {
-            if (account.providerId === "discord" && account.accountId) {
-              await db
-                .update(users)
-                .set({ discordUserId: account.accountId, updatedAt: new Date() })
-                .where(eq(users.id, account.userId))
-            }
+            await syncDiscordIdentity(db, account, false)
+          }
+        },
+        update: {
+          after: async (account) => {
+            await syncDiscordIdentity(db, account, true)
           }
         }
       }

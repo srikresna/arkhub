@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { memo, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { ArrowSquareOut, Copy, DiscordLogo, PaperPlaneTilt } from "@phosphor-icons/react"
 import { api } from "../lib/api"
@@ -13,6 +13,33 @@ import {
 import { Badge, Button, ConfirmDialog, Field, Input, SegmentedTabs } from "../components/ui/Primitives"
 import { useToast } from "../components/ui/Toast"
 
+const TgCodeCountdown = memo(function TgCodeCountdown({ expiresAt }: { expiresAt: string }) {
+  const computeRemaining = () => {
+    const targetMs = new Date(expiresAt).getTime()
+    if (!Number.isFinite(targetMs)) return 0
+    return Math.max(0, Math.floor((targetMs - Date.now()) / 1000))
+  }
+  const [secondsLeft, setSecondsLeft] = useState(computeRemaining)
+
+  useEffect(() => {
+    const initial = computeRemaining()
+    setSecondsLeft(initial)
+    if (initial <= 0) return
+    const timer = window.setInterval(() => {
+      const rem = computeRemaining()
+      setSecondsLeft(rem)
+      if (rem <= 0) window.clearInterval(timer)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [expiresAt])
+
+  return (
+    <span className="font-mono-num text-xs text-[var(--ink-muted)]">
+      {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
+    </span>
+  )
+})
+
 export function SettingsPage() {
   const { me, t, theme, setTheme, locale, setLocale, refreshMe } = useApp()
   const { notify } = useToast()
@@ -20,24 +47,23 @@ export function SettingsPage() {
   const [tgCode, setTgCode] = useState<{ code: string; expiresAt: string; botUsername: string } | null>(
     null
   )
-  const [secondsLeft, setSecondsLeft] = useState<number>(0)
   const [copied, setCopied] = useState(false)
   const [confirmUnlink, setConfirmUnlink] = useState(false)
+  const [discordConnecting, setDiscordConnecting] = useState(false)
+  const copyTimerRef = useRef<number | null>(null)
+  const isMountedRef = useRef(true)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (me?.user.name) setDisplayName(me.user.name)
   }, [me?.user.name])
-
-  useEffect(() => {
-    if (!tgCode) return
-    const tick = () => {
-      const rem = Math.max(0, Math.floor((new Date(tgCode.expiresAt).getTime() - Date.now()) / 1000))
-      setSecondsLeft(rem)
-    }
-    tick()
-    const timer = window.setInterval(tick, 1000)
-    return () => window.clearInterval(timer)
-  }, [tgCode])
 
   const saveName = useMutation({
     mutationFn: () => api.me.updatePreferences({ name: displayName.trim() }),
@@ -75,20 +101,32 @@ export function SettingsPage() {
 
   const copyCommand = async () => {
     if (!tgCode) return
-    await navigator.clipboard.writeText(`/verify ${tgCode.code}`)
-    setCopied(true)
-    notify(locale === "id" ? "Perintah /verify disalin." : "Verification command copied.", "success")
-    setTimeout(() => setCopied(false), 1800)
+    try {
+      await navigator.clipboard.writeText(`/verify ${tgCode.code}`)
+      if (!isMountedRef.current) return
+      setCopied(true)
+      notify(locale === "id" ? "Perintah /verify disalin." : "Verification command copied.", "success")
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      if (!isMountedRef.current) return
+      notify(locale === "id" ? "Gagal menyalin perintah." : "Failed to copy command.", "error")
+    }
   }
 
   const handleNameSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (!displayName.trim()) return
+    if (!displayName.trim() || saveName.isPending) return
     saveName.mutate()
   }
 
-  const totalDcRoles = (me?.roles ?? []).reduce((sum, r) => sum + r.discordRoleIds.length, 0)
-  const totalTgChats = (me?.roles ?? []).reduce((sum, r) => sum + r.telegramChatIds.length, 0)
+  const { totalDcRoles, totalTgChats } = useMemo(() => {
+    const roles = me?.roles ?? []
+    return {
+      totalDcRoles: roles.reduce((sum, r) => sum + r.discordRoleIds.length, 0),
+      totalTgChats: roles.reduce((sum, r) => sum + r.telegramChatIds.length, 0)
+    }
+  }, [me?.roles])
 
   return (
     <BlurFade className="mx-auto max-w-3xl space-y-6">
@@ -134,7 +172,7 @@ export function SettingsPage() {
             </div>
             <ShimmerButton
               type="submit"
-              disabled={saveName.isPending || displayName.trim() === me?.user.name}
+              disabled={saveName.isPending || !displayName.trim() || displayName.trim() === me?.user.name}
             >
               {saveName.isPending ? t.common.loading : t.common.save}
             </ShimmerButton>
@@ -169,18 +207,25 @@ export function SettingsPage() {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() =>
-                api.auth.signInDiscord().catch(() =>
-                  notify(
-                    locale === "id"
-                      ? "Discord OAuth belum dikonfigurasi di server."
-                      : "Discord OAuth is not configured on this server yet.",
-                    "error"
+              disabled={discordConnecting}
+              onClick={() => {
+                setDiscordConnecting(true)
+                api.auth
+                  .signInDiscord()
+                  .catch(() =>
+                    notify(
+                      locale === "id"
+                        ? "Discord OAuth belum dikonfigurasi di server."
+                        : "Discord OAuth is not configured on this server yet.",
+                      "error"
+                    )
                   )
-                )
-              }
+                  .finally(() => {
+                    if (isMountedRef.current) setDiscordConnecting(false)
+                  })
+              }}
             >
-              {t.landing.continueDiscord}
+              {discordConnecting ? t.common.loading : t.landing.continueDiscord}
             </Button>
           )}
         </div>
@@ -228,9 +273,7 @@ export function SettingsPage() {
                 <p className="text-xs text-[var(--ink-secondary)]">
                   {t.settings.verifyInstruction} (<strong>@{tgCode.botUsername}</strong>)
                 </p>
-                <span className="font-mono-num text-xs text-[var(--ink-muted)]">
-                  {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
-                </span>
+                <TgCodeCountdown expiresAt={tgCode.expiresAt} />
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
                 <code className="font-mono-num text-sm font-semibold text-[var(--ink-primary)]">

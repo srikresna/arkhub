@@ -127,6 +127,10 @@ export function JournalSharePage() {
 
   const stageWrapRef = useRef<HTMLDivElement>(null)
   const chartFrameRef = useRef<HTMLDivElement>(null)
+  const blobUrlsRef = useRef<Set<string>>(new Set())
+  const isMountedRef = useRef(true)
+  const copyLinkTimerRef = useRef<number | null>(null)
+  const copyImgTimerRef = useRef<number | null>(null)
   const dragRef = useRef<{
     pointerId: number
     startX: number
@@ -135,6 +139,17 @@ export function JournalSharePage() {
     baseOffsetY: number
   } | null>(null)
   const [stageWidth, setStageWidth] = useState(460)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      if (copyLinkTimerRef.current !== null) window.clearTimeout(copyLinkTimerRef.current)
+      if (copyImgTimerRef.current !== null) window.clearTimeout(copyImgTimerRef.current)
+      blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url))
+      blobUrlsRef.current.clear()
+    }
+  }, [])
 
   const trade = detailQuery.data?.trade
   const charts = detailQuery.data?.charts ?? []
@@ -174,13 +189,16 @@ export function JournalSharePage() {
     if (!publicShareUrl) return
     try {
       await navigator.clipboard.writeText(publicShareUrl)
+      if (!isMountedRef.current) return
       setCopiedLink(true)
-      window.setTimeout(() => setCopiedLink(false), 1800)
+      if (copyLinkTimerRef.current !== null) window.clearTimeout(copyLinkTimerRef.current)
+      copyLinkTimerRef.current = window.setTimeout(() => setCopiedLink(false), 1800)
       notify(
         locale === "id" ? "Link jurnal publik disalin!" : "Public journal link copied!",
         "success"
       )
     } catch {
+      if (!isMountedRef.current) return
       notify(locale === "id" ? "Gagal menyalin link." : "Failed to copy link.", "error")
     }
   }
@@ -199,14 +217,6 @@ export function JournalSharePage() {
     setShowPnl(trade.metadata?.share?.showPnl ?? trade.netPnl !== null)
     setInitializedFor(trade.id)
   }, [trade, me, initializedFor])
-
-  useEffect(() => {
-    return () => {
-      localSlides.forEach((s) => {
-        if (s.imageUrl.startsWith("blob:")) URL.revokeObjectURL(s.imageUrl)
-      })
-    }
-  }, [localSlides])
 
   const allSlides = useMemo(() => {
     return [...mapChartsToSlides(charts), ...localSlides]
@@ -292,6 +302,7 @@ export function JournalSharePage() {
     Array.from(files).forEach((file) => {
       if (!file.type.startsWith("image/")) return
       const url = URL.createObjectURL(file)
+      blobUrlsRef.current.add(url)
       added.push({
         id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         imageUrl: url,
@@ -356,18 +367,20 @@ export function JournalSharePage() {
     setExporting("single")
     try {
       const blob = await renderShareSlideBlob(buildPayload(activeSlideIdx))
+      if (!isMountedRef.current) return
       triggerBlobDownload(blob, getFilename(activeSlideIdx))
       notify(
         locale === "id" ? "Kartu jurnal PNG berhasil diunduh." : "Journal card PNG downloaded.",
         "success"
       )
     } catch {
+      if (!isMountedRef.current) return
       notify(
         locale === "id" ? "Gagal mengekspor gambar PNG." : "Failed to export PNG image.",
         "error"
       )
     } finally {
-      setExporting(null)
+      if (isMountedRef.current) setExporting(null)
     }
   }
 
@@ -376,12 +389,15 @@ export function JournalSharePage() {
     setExporting("all")
     try {
       for (let i = 0; i < allSlides.length; i++) {
+        if (!isMountedRef.current) return
         const blob = await renderShareSlideBlob(buildPayload(i))
+        if (!isMountedRef.current) return
         triggerBlobDownload(blob, getFilename(i))
         if (i < allSlides.length - 1) {
           await new Promise((r) => window.setTimeout(r, 240))
         }
       }
+      if (!isMountedRef.current) return
       notify(
         locale === "id"
           ? `${allSlides.length} halaman PNG berhasil diunduh untuk carousel.`
@@ -389,12 +405,13 @@ export function JournalSharePage() {
         "success"
       )
     } catch {
+      if (!isMountedRef.current) return
       notify(
         locale === "id" ? "Gagal mengunduh seluruh halaman." : "Failed to download all slides.",
         "error"
       )
     } finally {
-      setExporting(null)
+      if (isMountedRef.current) setExporting(null)
     }
   }
 
@@ -403,10 +420,13 @@ export function JournalSharePage() {
     setExporting("copy")
     try {
       const blob = await renderShareSlideBlob(buildPayload(activeSlideIdx))
+      if (!isMountedRef.current) return
       if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
         await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
+        if (!isMountedRef.current) return
         setCopiedJustNow(true)
-        window.setTimeout(() => setCopiedJustNow(false), 1800)
+        if (copyImgTimerRef.current !== null) window.clearTimeout(copyImgTimerRef.current)
+        copyImgTimerRef.current = window.setTimeout(() => setCopiedJustNow(false), 1800)
         notify(
           locale === "id"
             ? "Gambar tersalin! Tempel langsung ke WhatsApp, Discord, atau Telegram."
@@ -423,12 +443,13 @@ export function JournalSharePage() {
         )
       }
     } catch {
+      if (!isMountedRef.current) return
       notify(
         locale === "id" ? "Gagal menyalin gambar ke clipboard." : "Failed to copy image.",
         "error"
       )
     } finally {
-      setExporting(null)
+      if (isMountedRef.current) setExporting(null)
     }
   }
 
@@ -439,9 +460,11 @@ export function JournalSharePage() {
       const count = Math.max(allSlides.length, 1)
       const files: File[] = []
       for (let i = 0; i < count; i++) {
+        if (!isMountedRef.current) return
         const blob = await renderShareSlideBlob(buildPayload(i))
         files.push(new File([blob], getFilename(i), { type: "image/png" }))
       }
+      if (!isMountedRef.current) return
 
       const shareText = `${trade.symbol} ${formatRMetric(trade.rMultiple)} | ΦARK Trading Journal`
 
@@ -457,11 +480,13 @@ export function JournalSharePage() {
         })
       } else {
         for (let i = 0; i < files.length; i++) {
+          if (!isMountedRef.current) return
           triggerBlobDownload(files[i], files[i].name)
           if (i < files.length - 1) {
             await new Promise((r) => window.setTimeout(r, 220))
           }
         }
+        if (!isMountedRef.current) return
         notify(
           locale === "id"
             ? "PNG sudah diunduh! Siap langsung diunggah ke IG, TikTok, atau WhatsApp."
@@ -470,6 +495,7 @@ export function JournalSharePage() {
         )
       }
     } catch (err) {
+      if (!isMountedRef.current) return
       if ((err as Error)?.name !== "AbortError") {
         notify(
           locale === "id" ? "Gagal membuka menu bagikan." : "Could not open share dialog.",
@@ -477,7 +503,7 @@ export function JournalSharePage() {
         )
       }
     } finally {
-      setExporting(null)
+      if (isMountedRef.current) setExporting(null)
     }
   }
 
@@ -837,8 +863,11 @@ export function JournalSharePage() {
                   onPointerMove={(e) => {
                     const drag = dragRef.current
                     if (!drag || drag.pointerId !== e.pointerId) return
-                    const dx = (e.clientX - drag.startX) / (stageScale * layout.chartBox.w)
-                    const dy = (e.clientY - drag.startY) / (stageScale * layout.chartBox.h)
+                    const denomW = stageScale * layout.chartBox.w
+                    const denomH = stageScale * layout.chartBox.h
+                    if (denomW <= 0 || denomH <= 0) return
+                    const dx = (e.clientX - drag.startX) / denomW
+                    const dy = (e.clientY - drag.startY) / denomH
                     updateActiveFraming((prev) => ({
                       ...prev,
                       offsetX: clamp(drag.baseOffsetX + dx, -1.5, 1.5),
@@ -931,7 +960,10 @@ export function JournalSharePage() {
                         accept="image/*"
                         multiple
                         className="sr-only"
-                        onChange={(e) => handleAddLocalFiles(e.target.files)}
+                        onChange={(e) => {
+                          handleAddLocalFiles(e.target.files)
+                          e.target.value = ""
+                        }}
                       />
                     </label>
                   )}
@@ -1149,6 +1181,8 @@ export function JournalSharePage() {
                       <img
                         src={slide.imageUrl}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         className="h-5 w-7 rounded object-cover"
                       />
                       <span className="font-mono-num">
@@ -1181,7 +1215,10 @@ export function JournalSharePage() {
                   accept="image/*"
                   multiple
                   className="sr-only"
-                  onChange={(e) => handleAddLocalFiles(e.target.files)}
+                  onChange={(e) => {
+                    handleAddLocalFiles(e.target.files)
+                    e.target.value = ""
+                  }}
                 />
               </label>
             </div>
@@ -1298,6 +1335,8 @@ export function JournalSharePage() {
                       <img
                         src={`/api/og/journal/${publicShare.slug}.png?v=${publicShare.showPnl ? 1 : 0}-${publicShare.showMentorReview ? 1 : 0}`}
                         alt="Open Graph link preview banner"
+                        loading="lazy"
+                        decoding="async"
                         className="aspect-[1200/630] w-full object-cover"
                       />
                     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { ArrowRight, DiscordLogo } from "@phosphor-icons/react"
 import { useApp } from "../lib/context"
@@ -7,15 +7,49 @@ import { gsap, ScrollTrigger } from "../lib/motion"
 import { LandingHeader } from "../components/landing/LandingHeader"
 import { HeroSacredBackdrop } from "../components/landing/SacredGeometry"
 import { HeroPreviewConsole } from "../components/landing/HeroPreviewConsole"
-import { CurriculumAtlasSection } from "../components/landing/CurriculumAtlasSection"
-import { TraderWorkflowSection } from "../components/landing/TraderWorkflowSection"
-import { BotAutomationSection } from "../components/landing/BotAutomationSection"
-import { FaqSection } from "../components/landing/FaqSection"
-import { ClosingCtaSection } from "../components/landing/ClosingCtaSection"
+
+const CurriculumAtlasSection = lazy(() =>
+  import("../components/landing/CurriculumAtlasSection").then((m) => ({
+    default: m.CurriculumAtlasSection
+  }))
+)
+const TraderWorkflowSection = lazy(() =>
+  import("../components/landing/TraderWorkflowSection").then((m) => ({
+    default: m.TraderWorkflowSection
+  }))
+)
+const BotAutomationSection = lazy(() =>
+  import("../components/landing/BotAutomationSection").then((m) => ({
+    default: m.BotAutomationSection
+  }))
+)
+const FaqSection = lazy(() =>
+  import("../components/landing/FaqSection").then((m) => ({
+    default: m.FaqSection
+  }))
+)
+const ClosingCtaSection = lazy(() =>
+  import("../components/landing/ClosingCtaSection").then((m) => ({
+    default: m.ClosingCtaSection
+  }))
+)
+
+function DeferredMountSignal({ onReady }: { onReady: () => void }) {
+  useEffect(() => {
+    onReady()
+  }, [onReady])
+
+  return null
+}
 
 export function LandingPage() {
   const { t, me, locale } = useApp()
   const rootRef = useRef<HTMLDivElement>(null)
+  const [belowFoldReady, setBelowFoldReady] = useState(false)
+
+  const handleBelowFoldReady = useCallback(() => {
+    setBelowFoldReady(true)
+  }, [])
 
   useEffect(() => {
     const el = rootRef.current
@@ -96,6 +130,19 @@ export function LandingPage() {
         )
       }
 
+      ScrollTrigger.refresh()
+    })
+
+    return () => mm.revert()
+  }, [])
+
+  useEffect(() => {
+    if (!belowFoldReady) return
+    const el = rootRef.current
+    if (!el) return
+
+    const mm = gsap.matchMedia()
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
       const rotateNodes = el.querySelectorAll("[data-geo-rotate-scroll]")
       rotateNodes.forEach((node) => {
         gsap.to(node, {
@@ -192,7 +239,7 @@ export function LandingPage() {
     })
 
     return () => mm.revert()
-  }, [])
+  }, [belowFoldReady])
 
   return (
     <div
@@ -297,11 +344,14 @@ export function LandingPage() {
           </div>
         </section>
 
-        <CurriculumAtlasSection />
-        <TraderWorkflowSection />
-        <BotAutomationSection />
-        <FaqSection />
-        <ClosingCtaSection />
+        <Suspense fallback={<div className="min-h-[60vh]" aria-hidden="true" />}>
+          <CurriculumAtlasSection />
+          <TraderWorkflowSection />
+          <BotAutomationSection />
+          <FaqSection />
+          <ClosingCtaSection />
+          <DeferredMountSignal onReady={handleBelowFoldReady} />
+        </Suspense>
       </main>
     </div>
   )

@@ -1,11 +1,32 @@
-import { Bot } from "grammy"
-import { Context, Effect, Layer, Option, Redacted, Schedule } from "effect"
+import { Bot, GrammyError } from "grammy"
+import { Context, Duration, Effect, Layer, Option, Redacted, Schedule } from "effect"
 import { DbService } from "@phark/db"
 import { TelegramSyncError } from "@phark/shared"
 import { BotConfigService } from "./config"
 import { registerTelegramHandlers, syncTelegramCommandMenus } from "./telegram/handlers"
 
 const retryPolicy = Schedule.exponential("500 millis").pipe(Schedule.compose(Schedule.recurs(3)))
+const TELEGRAM_OP_TIMEOUT = Duration.seconds(15)
+const TELEGRAM_MAX_TEXT_LEN = 4096
+
+function isRetryableTelegramError(cause: unknown): boolean {
+  if (cause instanceof GrammyError) {
+    if (cause.error_code === 429) return true
+    if (cause.error_code >= 400 && cause.error_code < 500) return false
+    return true
+  }
+  if (cause && typeof cause === "object" && "error_code" in cause) {
+    const code = Number((cause as { error_code?: unknown }).error_code)
+    if (code === 429) return true
+    if (code >= 400 && code < 500) return false
+  }
+  return true
+}
+
+function truncateTelegramText(text: string): string {
+  if (text.length <= TELEGRAM_MAX_TEXT_LEN) return text
+  return `${text.slice(0, TELEGRAM_MAX_TEXT_LEN - 3)}...`
+}
 
 export class TelegramBotService extends Context.Tag("@phark/TelegramBotService")<
   TelegramBotService,
@@ -58,31 +79,49 @@ export const TelegramBotServiceLive = Layer.scoped(
         mediaStorageDir: config.mediaStorageDir
       })
 
-      yield* Effect.promise(() => syncTelegramCommandMenus(bot, db)).pipe(Effect.ignore)
+      yield* Effect.promise(() => syncTelegramCommandMenus(bot, db)).pipe(
+        Effect.timeout(Duration.seconds(10)),
+        Effect.ignore
+      )
 
-      bot.start()
+      void bot.start().catch((err) => {
+        console.error("TelegramBotService polling stopped:", err)
+      })
       activeBot = bot
       yield* Effect.logInfo("TelegramBotService polling started (Full Control Center)")
 
       yield* Effect.addFinalizer(() =>
         Effect.gen(function* () {
           yield* Effect.logInfo("TelegramBotService shutting down")
+          activeBot = null
           registry.stop()
-          yield* Effect.promise(() => bot.stop()).pipe(Effect.ignore)
+          yield* Effect.promise(() => bot.stop()).pipe(
+            Effect.timeout(Duration.seconds(5)),
+            Effect.ignore
+          )
         })
       )
     }
 
     return {
-      createSingleUseInviteAndDm: (userId, telegramUserId, chatId, roleName) =>
-        Effect.tryPromise({
+      createSingleUseInviteAndDm: (userId, telegramUserId, chatId, roleName) => {
+        if (!activeBot) {
+          return Effect.fail(
+            new TelegramSyncError({
+              message: "Telegram bot offline",
+              userId,
+              retryable: false
+            })
+          )
+        }
+        const bot = activeBot
+        return Effect.tryPromise({
           try: async () => {
-            if (!activeBot) throw new Error("Telegram bot offline")
-            const invite = await activeBot.api.createChatInviteLink(chatId, {
+            const invite = await bot.api.createChatInviteLink(chatId, {
               member_limit: 1,
               expire_date: Math.floor(Date.now() / 1000) + 24 * 3600
             })
-            await activeBot.api.sendMessage(
+            await bot.api.sendMessage(
               telegramUserId,
               `Akses ΦARK untuk role ${roleName} sudah aktif. Tautan undangan sekali pakai (berlaku 24 jam):\n${invite.invite_link}`
             )
@@ -91,45 +130,121 @@ export const TelegramBotServiceLive = Layer.scoped(
             new TelegramSyncError({
               message: cause instanceof Error ? cause.message : "Telegram invite failed",
               userId,
-              retryable: true,
+              retryable: isRetryableTelegramError(cause),
               cause
             })
-        }).pipe(Effect.retry(retryPolicy), Effect.withSpan("telegram.createSingleUseInviteAndDm")),
-      kickFromGroup: (userId, telegramUserId, chatId) =>
-        Effect.tryPromise({
+        }).pipe(
+          Effect.timeoutFail({
+            duration: TELEGRAM_OP_TIMEOUT,
+            onTimeout: () =>
+              new TelegramSyncError({
+                message: "Telegram invite timed out",
+                userId,
+                retryable: true
+              })
+          }),
+          Effect.retry({ schedule: retryPolicy, while: (err) => err.retryable }),
+          Effect.withSpan("telegram.createSingleUseInviteAndDm")
+        )
+      },
+      kickFromGroup: (userId, telegramUserId, chatId) => {
+        if (!activeBot) {
+          return Effect.fail(
+            new TelegramSyncError({
+              message: "Telegram bot offline",
+              userId,
+              retryable: false
+            })
+          )
+        }
+        const numericId = Number(telegramUserId)
+        if (!Number.isFinite(numericId)) {
+          return Effect.fail(
+            new TelegramSyncError({
+              message: `Invalid Telegram user id: ${telegramUserId}`,
+              userId,
+              retryable: false
+            })
+          )
+        }
+        const bot = activeBot
+        return Effect.tryPromise({
           try: async () => {
-            if (!activeBot) throw new Error("Telegram bot offline")
-            const numericId = Number(telegramUserId)
-            await activeBot.api.banChatMember(chatId, numericId)
-            await activeBot.api.unbanChatMember(chatId, numericId, { only_if_banned: true })
+            await bot.api.banChatMember(chatId, numericId)
+            await bot.api.unbanChatMember(chatId, numericId, { only_if_banned: true })
           },
           catch: (cause) =>
             new TelegramSyncError({
               message: cause instanceof Error ? cause.message : "Telegram kick failed",
               userId,
-              retryable: true,
+              retryable: isRetryableTelegramError(cause),
               cause
             })
-        }).pipe(Effect.retry(retryPolicy), Effect.withSpan("telegram.kickFromGroup")),
-      sendMessage: (chatId, text, userId = "broadcast") =>
-        Effect.tryPromise({
+        }).pipe(
+          Effect.timeoutFail({
+            duration: TELEGRAM_OP_TIMEOUT,
+            onTimeout: () =>
+              new TelegramSyncError({
+                message: "Telegram kick timed out",
+                userId,
+                retryable: true
+              })
+          }),
+          Effect.retry({ schedule: retryPolicy, while: (err) => err.retryable }),
+          Effect.withSpan("telegram.kickFromGroup")
+        )
+      },
+      sendMessage: (chatId, text, userId = "broadcast") => {
+        if (!activeBot) {
+          return Effect.fail(
+            new TelegramSyncError({
+              message: "Telegram bot offline",
+              userId,
+              retryable: false
+            })
+          )
+        }
+        const bot = activeBot
+        const safeText = truncateTelegramText(text)
+        return Effect.tryPromise({
           try: async () => {
-            if (!activeBot) throw new Error("Telegram bot offline")
-            await activeBot.api.sendMessage(chatId, text)
+            await bot.api.sendMessage(chatId, safeText)
           },
           catch: (cause) =>
             new TelegramSyncError({
               message: cause instanceof Error ? cause.message : "Telegram message failed",
               userId,
-              retryable: true,
+              retryable: isRetryableTelegramError(cause),
               cause
             })
-        }).pipe(Effect.retry(retryPolicy), Effect.withSpan("telegram.sendMessage")),
-      sendHtmlMessage: (chatId, html, threadId, userId = "scheduler") =>
-        Effect.tryPromise({
+        }).pipe(
+          Effect.timeoutFail({
+            duration: TELEGRAM_OP_TIMEOUT,
+            onTimeout: () =>
+              new TelegramSyncError({
+                message: "Telegram message timed out",
+                userId,
+                retryable: true
+              })
+          }),
+          Effect.retry({ schedule: retryPolicy, while: (err) => err.retryable }),
+          Effect.withSpan("telegram.sendMessage")
+        )
+      },
+      sendHtmlMessage: (chatId, html, threadId, userId = "scheduler") => {
+        if (!activeBot) {
+          return Effect.fail(
+            new TelegramSyncError({
+              message: "Telegram bot offline",
+              userId,
+              retryable: false
+            })
+          )
+        }
+        const bot = activeBot
+        return Effect.tryPromise({
           try: async () => {
-            if (!activeBot) throw new Error("Telegram bot offline")
-            await activeBot.api.sendMessage(chatId, html, {
+            await bot.api.sendMessage(chatId, html, {
               parse_mode: "HTML",
               message_thread_id: threadId
             })
@@ -138,10 +253,23 @@ export const TelegramBotServiceLive = Layer.scoped(
             new TelegramSyncError({
               message: cause instanceof Error ? cause.message : "Telegram HTML message failed",
               userId,
-              retryable: true,
+              retryable: isRetryableTelegramError(cause),
               cause
             })
-        }).pipe(Effect.retry(retryPolicy), Effect.withSpan("telegram.sendHtmlMessage"))
+        }).pipe(
+          Effect.timeoutFail({
+            duration: TELEGRAM_OP_TIMEOUT,
+            onTimeout: () =>
+              new TelegramSyncError({
+                message: "Telegram HTML message timed out",
+                userId,
+                retryable: true
+              })
+          }),
+          Effect.retry({ schedule: retryPolicy, while: (err) => err.retryable }),
+          Effect.withSpan("telegram.sendHtmlMessage")
+        )
+      }
     }
   })
 )

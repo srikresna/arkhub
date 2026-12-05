@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Link, useParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
@@ -64,6 +64,16 @@ export function PublicJournalPage() {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
   const [copied, setCopied] = useState(false)
   const [downloadingCard, setDownloadingCard] = useState(false)
+  const isMountedRef = useRef(true)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    }
+  }, [])
 
   const query = useQuery({
     queryKey: ["public-journal", slug],
@@ -94,16 +104,44 @@ export function PublicJournalPage() {
   )
 
   useEffect(() => {
-    if (activeIdx >= visibleCharts.length && visibleCharts.length > 0) {
+    if (visibleCharts.length === 0) {
+      if (activeIdx !== 0) setActiveIdx(0)
+      if (lightboxIdx !== null) setLightboxIdx(null)
+    } else if (activeIdx >= visibleCharts.length) {
       setActiveIdx(0)
     }
-  }, [visibleCharts.length, activeIdx])
+  }, [visibleCharts.length, activeIdx, lightboxIdx])
 
   useEffect(() => {
     if (!data) return
+    const prevTitle = document.title
     const rLabel = formatRMetric(data.trade.rMultiple)
     document.title = `${data.trade.symbol} (${rLabel}) · ${data.author.handle} | ΦARK Journal`
+    return () => {
+      document.title = prevTitle
+    }
   }, [data])
+
+  const thesisEntries = useMemo(() => {
+    if (!data) return []
+    return [
+      { index: "01", label: "Bias", value: data.trade.thesis.bias },
+      { index: "02", label: "Narrative", value: data.trade.thesis.narrative },
+      { index: "03", label: "Confluence", value: data.trade.thesis.confluence },
+      {
+        index: "04",
+        label: t.journal.executionPsychologyLabel,
+        value: data.trade.thesis.executionPsychology
+      },
+      {
+        index: "05",
+        label: t.journal.postExecutionNotesLabel,
+        value: data.trade.thesis.postExecutionNotes
+      }
+    ].filter((item): item is { index: string; label: string; value: string } =>
+      Boolean(item.value && item.value.trim().length > 0)
+    )
+  }, [data, t.journal])
 
   useEffect(() => {
     if (lightboxIdx === null) return
@@ -148,13 +186,16 @@ export function PublicJournalPage() {
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href)
+      if (!isMountedRef.current) return
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800)
       notify(
         locale === "id" ? "Link jurnal publik disalin." : "Public journal link copied.",
         "success"
       )
     } catch {
+      if (!isMountedRef.current) return
       notify(locale === "id" ? "Gagal menyalin link." : "Failed to copy link.", "error")
     }
   }
@@ -194,6 +235,7 @@ export function PublicJournalPage() {
           : null,
         framing: DEFAULT_SLIDE_FRAMING
       })
+      if (!isMountedRef.current) return
       const sym = data.trade.symbol.replace(/[^a-zA-Z0-9_-]/g, "").toLowerCase()
       triggerBlobDownload(blob, `phark-${sym}-journal.png`)
       notify(
@@ -201,9 +243,10 @@ export function PublicJournalPage() {
         "success"
       )
     } catch {
+      if (!isMountedRef.current) return
       notify(locale === "id" ? "Gagal mengunduh kartu PNG." : "Failed to export PNG.", "error")
     } finally {
-      setDownloadingCard(false)
+      if (isMountedRef.current) setDownloadingCard(false)
     }
   }
 
@@ -577,6 +620,8 @@ export function PublicJournalPage() {
                               <img
                                 src={chart.thumbUrl}
                                 alt=""
+                                loading="lazy"
+                                decoding="async"
                                 className="h-10 w-16 rounded-md object-cover"
                               />
                               <div className="pr-1">
@@ -630,6 +675,8 @@ export function PublicJournalPage() {
                             <img
                               src={chart.imageUrl}
                               alt={chart.caption ?? `${tier} ${tf}`}
+                              loading="lazy"
+                              decoding="async"
                               className="aspect-[16/10] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
                             />
                           </button>
@@ -646,140 +693,120 @@ export function PublicJournalPage() {
               </section>
             ) : null}
 
-            {(() => {
-              const thesis = [
-                { index: "01", label: "Bias", value: data.trade.thesis.bias },
-                { index: "02", label: "Narrative", value: data.trade.thesis.narrative },
-                { index: "03", label: "Confluence", value: data.trade.thesis.confluence },
-                {
-                  index: "04",
-                  label: t.journal.executionPsychologyLabel,
-                  value: data.trade.thesis.executionPsychology
-                },
-                {
-                  index: "05",
-                  label: t.journal.postExecutionNotesLabel,
-                  value: data.trade.thesis.postExecutionNotes
-                }
-              ].filter((item) => Boolean(item.value && item.value.trim().length > 0))
-
-              if (thesis.length === 0 && data.reviews.length === 0) return null
-
-              return (
-                <section className="grid gap-6 lg:grid-cols-12">
-                  {thesis.length > 0 ? (
-                    <div
-                      className={cn(
-                        "rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6",
-                        data.reviews.length > 0 ? "lg:col-span-7" : "lg:col-span-12"
-                      )}
-                    >
-                      <div className="border-b border-[var(--border-subtle)] pb-4">
-                        <p className="font-mono-num text-[11px] tracking-[0.14em] text-[var(--accent-phi)] uppercase">
-                          SETUP THESIS
-                        </p>
-                        <h2
-                          className="mt-1 text-2xl font-normal text-[var(--ink-primary)]"
-                          style={{ fontFamily: '"Times New Roman", Times, Georgia, serif' }}
+            {thesisEntries.length > 0 || data.reviews.length > 0 ? (
+              <section className="grid gap-6 lg:grid-cols-12">
+                {thesisEntries.length > 0 ? (
+                  <div
+                    className={cn(
+                      "rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6",
+                      data.reviews.length > 0 ? "lg:col-span-7" : "lg:col-span-12"
+                    )}
+                  >
+                    <div className="border-b border-[var(--border-subtle)] pb-4">
+                      <p className="font-mono-num text-[11px] tracking-[0.14em] text-[var(--accent-phi)] uppercase">
+                        SETUP THESIS
+                      </p>
+                      <h2
+                        className="mt-1 text-2xl font-normal text-[var(--ink-primary)]"
+                        style={{ fontFamily: '"Times New Roman", Times, Georgia, serif' }}
+                      >
+                        {locale === "id"
+                          ? "Narasi & Konfluensi Eksekusi"
+                          : "Execution Narrative & Confluence"}
+                      </h2>
+                    </div>
+                    <div className="mt-5 grid gap-4 md:grid-cols-2">
+                      {thesisEntries.map((entry, idx) => (
+                        <article
+                          key={entry.index}
+                          className={cn(
+                            "rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-5",
+                            idx === 0 && thesisEntries.length % 2 === 1 ? "md:col-span-2" : ""
+                          )}
                         >
-                          {locale === "id"
-                            ? "Narasi & Konfluensi Eksekusi"
-                            : "Execution Narrative & Confluence"}
-                        </h2>
-                      </div>
-                      <div className="mt-5 grid gap-4 md:grid-cols-2">
-                        {thesis.map((entry, idx) => (
-                          <article
-                            key={entry.index}
-                            className={cn(
-                              "rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-5",
-                              idx === 0 && thesis.length % 2 === 1 ? "md:col-span-2" : ""
+                          <div className="flex items-baseline gap-2.5">
+                            <span className="font-mono-num text-[11px] font-semibold text-[var(--accent-phi)]">
+                              {entry.index}
+                            </span>
+                            <h3
+                              className="text-lg font-normal text-[var(--ink-primary)]"
+                              style={{ fontFamily: '"Times New Roman", Times, Georgia, serif' }}
+                            >
+                              {entry.label}
+                            </h3>
+                          </div>
+                          <div className="mt-2.5">
+                            <MarkdownView content={entry.value} />
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {data.reviews.length > 0 ? (
+                  <div
+                    className={cn(
+                      "rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6",
+                      thesisEntries.length > 0 ? "lg:col-span-5" : "lg:col-span-12"
+                    )}
+                  >
+                    <div className="border-b border-[var(--border-subtle)] pb-4">
+                      <p className="font-mono-num text-[11px] tracking-[0.14em] text-[var(--accent-phi)] uppercase">
+                        MENTOR EVALUATION
+                      </p>
+                      <h2
+                        className="mt-1 text-2xl font-normal text-[var(--ink-primary)]"
+                        style={{ fontFamily: '"Times New Roman", Times, Georgia, serif' }}
+                      >
+                        {locale === "id" ? "Ulasan Mentor ΦARK" : "ΦARK Mentor Review"}
+                      </h2>
+                    </div>
+                    <div className="mt-5 space-y-4">
+                      {data.reviews.map((rev) => (
+                        <article
+                          key={rev.id}
+                          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-[var(--ink-primary)]">
+                              {rev.mentorName ?? "ΦARK Mentor"}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono-num text-[11px] font-medium text-[var(--accent-phi)]">
+                                {rev.disciplineScore}/5
+                              </span>
+                              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                                {[1, 2, 3, 4, 5].map((dot) => (
+                                  <span
+                                    key={dot}
+                                    className={cn(
+                                      "h-1.5 w-1.5 rounded-full",
+                                      dot <= rev.disciplineScore
+                                        ? "bg-[var(--accent-phi)]"
+                                        : "bg-[var(--border-subtle)]"
+                                    )}
+                                  />
+                                ))}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="mt-3">
+                            <MarkdownView content={rev.feedbackMarkdown} />
+                          </div>
+                          <p className="mt-3 font-mono-num text-[11px] text-[var(--ink-muted)]">
+                            {new Date(rev.createdAt).toLocaleDateString(
+                              locale === "id" ? "id-ID" : "en-US",
+                              { day: "2-digit", month: "short", year: "numeric" }
                             )}
-                          >
-                            <div className="flex items-baseline gap-2.5">
-                              <span className="font-mono-num text-[11px] font-semibold text-[var(--accent-phi)]">
-                                {entry.index}
-                              </span>
-                              <h3
-                                className="text-lg font-normal text-[var(--ink-primary)]"
-                                style={{ fontFamily: '"Times New Roman", Times, Georgia, serif' }}
-                              >
-                                {entry.label}
-                              </h3>
-                            </div>
-                            <div className="mt-2.5">
-                              <MarkdownView content={entry.value!} />
-                            </div>
-                          </article>
-                        ))}
-                      </div>
+                          </p>
+                        </article>
+                      ))}
                     </div>
-                  ) : null}
-
-                  {data.reviews.length > 0 ? (
-                    <div
-                      className={cn(
-                        "rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6",
-                        thesis.length > 0 ? "lg:col-span-5" : "lg:col-span-12"
-                      )}
-                    >
-                      <div className="border-b border-[var(--border-subtle)] pb-4">
-                        <p className="font-mono-num text-[11px] tracking-[0.14em] text-[var(--accent-phi)] uppercase">
-                          MENTOR EVALUATION
-                        </p>
-                        <h2
-                          className="mt-1 text-2xl font-normal text-[var(--ink-primary)]"
-                          style={{ fontFamily: '"Times New Roman", Times, Georgia, serif' }}
-                        >
-                          {locale === "id" ? "Ulasan Mentor ΦARK" : "ΦARK Mentor Review"}
-                        </h2>
-                      </div>
-                      <div className="mt-5 space-y-4">
-                        {data.reviews.map((rev) => (
-                          <article
-                            key={rev.id}
-                            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-5"
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-xs font-semibold text-[var(--ink-primary)]">
-                                {rev.mentorName ?? "ΦARK Mentor"}
-                              </span>
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-mono-num text-[11px] font-medium text-[var(--accent-phi)]">
-                                  {rev.disciplineScore}/5
-                                </span>
-                                <span className="inline-flex items-center gap-1" aria-hidden="true">
-                                  {[1, 2, 3, 4, 5].map((dot) => (
-                                    <span
-                                      key={dot}
-                                      className={cn(
-                                        "h-1.5 w-1.5 rounded-full",
-                                        dot <= rev.disciplineScore
-                                          ? "bg-[var(--accent-phi)]"
-                                          : "bg-[var(--border-subtle)]"
-                                      )}
-                                    />
-                                  ))}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="mt-3">
-                              <MarkdownView content={rev.feedbackMarkdown} />
-                            </div>
-                            <p className="mt-3 font-mono-num text-[11px] text-[var(--ink-muted)]">
-                              {new Date(rev.createdAt).toLocaleDateString(
-                                locale === "id" ? "id-ID" : "en-US",
-                                { day: "2-digit", month: "short", year: "numeric" }
-                              )}
-                            </p>
-                          </article>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                </section>
-              )
-            })()}
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
 
             <footer className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-5">
               <div className="flex items-center gap-3">
@@ -896,6 +923,7 @@ export function PublicJournalPage() {
                     <img
                       src={lightboxChart.imageUrl}
                       alt={lightboxChart.caption ?? "Full resolution chart"}
+                      decoding="async"
                       className="max-h-[84dvh] w-auto rounded-lg object-contain"
                     />
                   </div>

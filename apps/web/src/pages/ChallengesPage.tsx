@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { memo, useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -46,10 +46,13 @@ import {
   ShimmerButton,
   ShineBorder
 } from "../components/magic/MagicPrimitives"
+import { useToast } from "../components/ui/Toast"
 import { cn } from "../lib/cn"
 
 function formatCountdown(targetIso: string, isId: boolean): string {
-  const diff = new Date(targetIso).getTime() - Date.now()
+  const targetMs = new Date(targetIso).getTime()
+  if (!Number.isFinite(targetMs)) return "—"
+  const diff = targetMs - Date.now()
   if (diff <= 0) return isId ? "Minggu berakhir" : "Week ended"
   const totalMinutes = Math.floor(diff / 60_000)
   const days = Math.floor(totalMinutes / (60 * 24))
@@ -57,6 +60,25 @@ function formatCountdown(targetIso: string, isId: boolean): string {
   const mins = totalMinutes % 60
   return isId ? `${days}h ${hours}j ${mins}m` : `${days}d ${hours}h ${mins}m`
 }
+
+const WeekCountdown = memo(function WeekCountdown({
+  targetIso,
+  isId
+}: {
+  targetIso: string
+  isId: boolean
+}) {
+  const [text, setText] = useState(() => formatCountdown(targetIso, isId))
+
+  useEffect(() => {
+    const update = () => setText(formatCountdown(targetIso, isId))
+    update()
+    const timer = window.setInterval(update, 30_000)
+    return () => window.clearInterval(timer)
+  }, [targetIso, isId])
+
+  return <>{text}</>
+})
 
 function getActionPath(ruleType: WeeklyChallengeRuleType): string {
   if (
@@ -71,15 +93,14 @@ function getActionPath(ruleType: WeeklyChallengeRuleType): string {
 }
 
 export function ChallengesPage() {
-  const { me, locale } = useApp()
+  const { me, locale, t } = useApp()
   const isId = locale === "id"
+  const { notify } = useToast()
   const queryClient = useQueryClient()
   const canManage = Boolean(me?.isAdmin || me?.isMentor)
 
-  const [selectedWeekKey, setSelectedWeekKey] = useState<string>(() =>
-    getCurrentPeriodKey("weekly")
-  )
-  const [countdownText, setCountdownText] = useState("")
+  const currentWeekKey = useMemo(() => getCurrentPeriodKey("weekly"), [])
+  const [selectedWeekKey, setSelectedWeekKey] = useState<string>(currentWeekKey)
 
   const [createOpen, setCreateOpen] = useState(false)
   const [titleId, setTitleId] = useState("")
@@ -94,18 +115,11 @@ export function ChallengesPage() {
   const challengesQuery = useQuery({
     queryKey: ["challenges", selectedWeekKey],
     queryFn: () => api.challenges.list(selectedWeekKey),
-    placeholderData: keepPreviousData
+    placeholderData: keepPreviousData,
+    staleTime: 30_000
   })
 
   const data = challengesQuery.data
-
-  useEffect(() => {
-    if (!data?.weekEndsAtIso) return
-    const update = () => setCountdownText(formatCountdown(data.weekEndsAtIso, isId))
-    update()
-    const timer = window.setInterval(update, 30_000)
-    return () => window.clearInterval(timer)
-  }, [data?.weekEndsAtIso, isId])
 
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: ["challenges"] })
@@ -114,7 +128,11 @@ export function ChallengesPage() {
 
   const joinMutation = useMutation({
     mutationFn: (id: string) => api.challenges.join(id),
-    onSuccess: () => invalidateAll()
+    onSuccess: () => {
+      invalidateAll()
+      notify(isId ? "Tantangan berhasil diambil." : "Challenge joined.", "success")
+    },
+    onError: () => notify(t.common.errorGeneric, "error")
   })
 
   const createMutation = useMutation({
@@ -126,9 +144,9 @@ export function ChallengesPage() {
         descriptionId: descriptionId.trim(),
         descriptionEn: descriptionId.trim(),
         ruleType,
-        target: Number(target) || 1,
+        target: Math.max(1, Math.min(30, Math.round(Number(target) || 1))),
         difficulty,
-        rewardPoints: Number(rewardPoints) || 150
+        rewardPoints: Math.max(50, Math.min(1000, Math.round(Number(rewardPoints) || 150)))
       }),
     onSuccess: () => {
       invalidateAll()
@@ -136,6 +154,7 @@ export function ChallengesPage() {
       setTitleId("")
       setDescriptionId("")
       setCreateError(null)
+      notify(isId ? "Tantangan mingguan diterbitkan." : "Weekly challenge published.", "success")
     },
     onError: (err: Error) => setCreateError(err.message)
   })
@@ -145,10 +164,27 @@ export function ChallengesPage() {
     onSuccess: () => {
       invalidateAll()
       setDeleteTarget(null)
-    }
+      notify(isId ? "Tantangan dihapus." : "Challenge removed.", "info")
+    },
+    onError: () => notify(t.common.errorGeneric, "error")
   })
 
   const challenges = data?.challenges ?? []
+
+  const weekOptions = useMemo(
+    () =>
+      (data?.availableWeeks ?? [selectedWeekKey]).map((wk) => ({
+        value: wk,
+        label: formatPeriodKeyLabel("weekly", wk, locale),
+        badge:
+          wk === currentWeekKey
+            ? isId
+              ? "Minggu Ini"
+              : "Active"
+            : undefined
+      })),
+    [data?.availableWeeks, selectedWeekKey, locale, currentWeekKey, isId]
+  )
 
   const summary = useMemo(() => {
     const joinedCount = challenges.filter((c) => c.joined).length
@@ -209,7 +245,15 @@ export function ChallengesPage() {
             label={data?.isCurrentWeek ? (isId ? "Sisa Waktu Minggu Ini" : "Time Left This Week") : (isId ? "Status Periode" : "Period Status")}
             value={
               <span className="font-mono-num text-xl">
-                {data?.isCurrentWeek ? countdownText || "—" : isId ? "Arsip" : "Archived"}
+                {data?.isCurrentWeek && data?.weekEndsAtIso ? (
+                  <WeekCountdown targetIso={data.weekEndsAtIso} isId={isId} />
+                ) : data?.isCurrentWeek ? (
+                  "—"
+                ) : isId ? (
+                  "Arsip"
+                ) : (
+                  "Archived"
+                )}
               </span>
             }
             sublabel={formatPeriodKeyLabel("weekly", selectedWeekKey, locale)}
@@ -256,16 +300,7 @@ export function ChallengesPage() {
                 size="sm"
                 value={selectedWeekKey}
                 onChange={setSelectedWeekKey}
-                options={(data?.availableWeeks ?? [selectedWeekKey]).map((wk) => ({
-                  value: wk,
-                  label: formatPeriodKeyLabel("weekly", wk, locale),
-                  badge:
-                    wk === getCurrentPeriodKey("weekly")
-                      ? isId
-                        ? "Minggu Ini"
-                        : "Active"
-                      : undefined
-                }))}
+                options={weekOptions}
               />
             </div>
           </div>

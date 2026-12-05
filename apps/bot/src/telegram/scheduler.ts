@@ -1,5 +1,5 @@
 import { Duration, Effect, Schedule } from "effect"
-import { and, eq } from "drizzle-orm"
+import { and, eq, inArray, isNull, ne, or } from "drizzle-orm"
 import {
   DbService,
   type PharkDatabase,
@@ -94,7 +94,19 @@ const schedulerTick = Effect.gen(function* () {
   const now = new Date()
   const wib = getWibParts(now)
   const settings = yield* Effect.promise(() => getSchedulerSettings(db))
-  const targets = yield* Effect.promise(() => resolveBroadcastTargetChats(db, settings))
+  const weeklyReportDue =
+    settings.weeklyReportEnabled &&
+    wib.weekdayIndex === settings.weeklyReportDay &&
+    wib.hour === settings.weeklyReportHourWib
+  const challengeAnnounceDue =
+    settings.challengeAnnounceEnabled &&
+    wib.weekdayIndex === 1 &&
+    wib.hour === settings.challengeAnnounceHourWib
+  const needsBroadcastTargets =
+    weeklyReportDue || challengeAnnounceDue || settings.newsAlertEnabled
+  const targets = needsBroadcastTargets
+    ? yield* Effect.promise(() => resolveBroadcastTargetChats(db, settings))
+    : []
 
   if (settings.dailyReminderEnabled) {
     const dueReminders = yield* Effect.promise(() =>
@@ -102,12 +114,19 @@ const schedulerTick = Effect.gen(function* () {
         .select()
         .from(telegramReminders)
         .where(
-          and(eq(telegramReminders.enabled, true), eq(telegramReminders.hourWib, wib.hour))
+          and(
+            eq(telegramReminders.enabled, true),
+            eq(telegramReminders.hourWib, wib.hour),
+            or(
+              isNull(telegramReminders.lastSentDayKey),
+              ne(telegramReminders.lastSentDayKey, wib.dayKey)
+            )
+          )
         )
     )
 
+    const skippedActiveIds: string[] = []
     for (const rem of dueReminders) {
-      if (rem.lastSentDayKey === wib.dayKey) continue
       let text =
         "📝 <b>Community Reminder: Jangan lupa Trading Plan &amp; Jurnal hari ini!</b>\n\nSudah catat setup, eksekusi, atau After-Day Review hari ini?\nGunakan /plan, /journal, atau <code>#journal</code> untuk jaga disiplin bersama."
 
@@ -118,12 +137,7 @@ const schedulerTick = Effect.gen(function* () {
         const streak = gam?.summary.dailyStreak.current ?? 0
         const activeToday = gam?.summary.dailyStreak.activeToday ?? false
         if (activeToday) {
-          yield* Effect.promise(() =>
-            db
-              .update(telegramReminders)
-              .set({ lastSentDayKey: wib.dayKey, updatedAt: new Date() })
-              .where(eq(telegramReminders.id, rem.id))
-          )
+          skippedActiveIds.push(rem.id)
           continue
         }
         text = [
@@ -152,14 +166,18 @@ const schedulerTick = Effect.gen(function* () {
         )
       }
     }
+
+    if (skippedActiveIds.length > 0) {
+      yield* Effect.promise(() =>
+        db
+          .update(telegramReminders)
+          .set({ lastSentDayKey: wib.dayKey, updatedAt: new Date() })
+          .where(inArray(telegramReminders.id, skippedActiveIds))
+      )
+    }
   }
 
-  if (
-    settings.weeklyReportEnabled &&
-    targets.length > 0 &&
-    wib.weekdayIndex === settings.weeklyReportDay &&
-    wib.hour === settings.weeklyReportHourWib
-  ) {
+  if (weeklyReportDue && targets.length > 0) {
     const weekKey = getCurrentPeriodKey("weekly", now)
     const runKey = `weekly_report:${weekKey}`
     const alreadySent = yield* Effect.promise(() => hasSchedulerRun(db, runKey))
@@ -184,12 +202,7 @@ const schedulerTick = Effect.gen(function* () {
     }
   }
 
-  if (
-    settings.challengeAnnounceEnabled &&
-    targets.length > 0 &&
-    wib.weekdayIndex === 1 &&
-    wib.hour === settings.challengeAnnounceHourWib
-  ) {
+  if (challengeAnnounceDue && targets.length > 0) {
     const weekKey = getCurrentPeriodKey("weekly", now)
     const runKey = `challenge_announce:${weekKey}`
     const alreadySent = yield* Effect.promise(() => hasSchedulerRun(db, runKey))
@@ -221,15 +234,40 @@ const schedulerTick = Effect.gen(function* () {
     const leadMs = Math.max(5, settings.newsAlertMinutesBefore) * 60_000
     const currencySet = new Set(settings.newsAlertCurrencies.map((c) => c.toUpperCase()))
 
-    for (const ev of feed.events) {
-      if (ev.impact !== "High") continue
-      if (currencySet.size > 0 && !currencySet.has(ev.country.toUpperCase())) continue
-      const diffMs = ev.timestampMs - nowMs
-      if (diffMs <= 0 || diffMs > leadMs) continue
+    const candidates = feed.events
+      .filter((ev) => {
+        if (ev.impact !== "High") return false
+        if (currencySet.size > 0 && !currencySet.has(ev.country.toUpperCase())) return false
+        const diffMs = ev.timestampMs - nowMs
+        return diffMs > 0 && diffMs <= leadMs
+      })
+      .map((ev) => ({
+        ev,
+        diffMs: ev.timestampMs - nowMs,
+        runKey: `news_alert:${ev.timestampMs}:${ev.country}:${ev.title.slice(0, 40)}`
+      }))
 
-      const runKey = `news_alert:${ev.timestampMs}:${ev.country}:${ev.title.slice(0, 40)}`
-      const alreadySent = yield* Effect.promise(() => hasSchedulerRun(db, runKey))
-      if (alreadySent) continue
+    const sentRunKeys =
+      candidates.length > 0
+        ? new Set(
+            (
+              yield* Effect.promise(() =>
+                db
+                  .select({ runKey: telegramSchedulerRuns.runKey })
+                  .from(telegramSchedulerRuns)
+                  .where(
+                    inArray(
+                      telegramSchedulerRuns.runKey,
+                      candidates.map((c) => c.runKey)
+                    )
+                  )
+              )
+            ).map((r) => r.runKey)
+          )
+        : new Set<string>()
+
+    for (const { ev, diffMs, runKey } of candidates) {
+      if (sentRunKeys.has(runKey)) continue
 
       const minsLeft = Math.max(1, Math.round(diffMs / 60_000))
       const html = formatNewsAlertMessage(ev, minsLeft)
@@ -244,6 +282,7 @@ const schedulerTick = Effect.gen(function* () {
         if (ok) delivered += 1
       }
       if (delivered > 0) {
+        sentRunKeys.add(runKey)
         yield* Effect.promise(() =>
           markSchedulerRun(db, runKey, "news_alert", {
             title: ev.title,

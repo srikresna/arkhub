@@ -1,9 +1,10 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { ArrowRight, List, X } from "@phosphor-icons/react"
+import { ArrowRight, ArrowSquareOut, List, TerminalWindow, X } from "@phosphor-icons/react"
 import { useApp } from "../../lib/context"
 import { PHARK_EASE } from "../../lib/motion"
+import { getWatchUrl } from "../../lib/watchUrl"
 import { AnimatedThemeToggler } from "../magic/MagicPrimitives"
 import { BrandMark } from "../BrandMark"
 import { SegmentedTabs } from "../ui/Primitives"
@@ -12,6 +13,7 @@ export function LandingHeader() {
   const { t, theme, toggleTheme, locale, setLocale, me } = useApp()
   const reduced = useReducedMotion()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const watchUrl = getWatchUrl()
 
   const navLinks = [
     { href: "#curriculum", label: t.landing.navCurriculum },
@@ -70,13 +72,26 @@ export function LandingHeader() {
             }
           />
           {me ? (
-            <Link
-              to="/app"
-              className="group hidden h-9 items-center gap-1.5 rounded-full bg-[var(--ink-primary)] px-4 text-xs font-semibold text-[var(--bg-canvas)] transition-opacity hover:opacity-90 sm:inline-flex"
-            >
-              <span>{t.nav.desk}</span>
-              <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </Link>
+            <>
+              <a
+                href={watchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t.nav.watchHint}
+                className="hidden h-9 items-center gap-1.5 rounded-full border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/45 px-3.5 text-xs font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)] sm:inline-flex"
+              >
+                <TerminalWindow size={14} aria-hidden="true" />
+                <span>{t.nav.watch}</span>
+                <ArrowSquareOut size={12} aria-hidden="true" />
+              </a>
+              <Link
+                to="/app"
+                className="group hidden h-9 items-center gap-1.5 rounded-full bg-[var(--ink-primary)] px-4 text-xs font-semibold text-[var(--bg-canvas)] transition-opacity hover:opacity-90 sm:inline-flex"
+              >
+                <span>{t.nav.desk}</span>
+                <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            </>
           ) : (
             <Link
               to="/auth/login"
@@ -122,7 +137,20 @@ export function LandingHeader() {
                   {item.label}
                 </a>
               ))}
-              <div className="pt-3">
+              <div className="space-y-2 pt-3">
+                {me ? (
+                  <a
+                    href={watchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/45 px-4 text-sm font-semibold text-[var(--accent-phi)]"
+                  >
+                    <TerminalWindow size={15} aria-hidden="true" />
+                    <span>{t.nav.watch}</span>
+                    <ArrowSquareOut size={13} aria-hidden="true" />
+                  </a>
+                ) : null}
                 <Link
                   to={me ? "/app" : "/auth/login"}
                   onClick={() => setMobileOpen(false)}

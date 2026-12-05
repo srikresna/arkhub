@@ -232,13 +232,265 @@ export const ensureCoreExtensionTables = Effect.gen(function* () {
     { concurrency: "unbounded" }
   )
 
-  yield* dbService.query(
-    (db) =>
-      db.execute(sql`
-        CREATE INDEX IF NOT EXISTS telegram_reminders_hour_idx
-        ON telegram_reminders (enabled, hour_wib)
-      `),
-    "bootstrapTelegramRemindersIdx"
+  yield* Effect.all(
+    [
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE TABLE IF NOT EXISTS admin_audit_logs (
+              id text PRIMARY KEY,
+              actor_user_id text NOT NULL,
+              action text NOT NULL,
+              target_type text NOT NULL,
+              target_id text,
+              metadata_json jsonb,
+              ip_address text,
+              created_at timestamptz NOT NULL DEFAULT now()
+            )
+          `),
+        "bootstrapAdminAuditLogs"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS telegram_reminders_hour_idx
+            ON telegram_reminders (enabled, hour_wib)
+          `),
+        "bootstrapTelegramRemindersIdx"
+      )
+    ],
+    { concurrency: "unbounded" }
+  )
+
+  yield* Effect.all(
+    [
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS users_created_idx
+            ON users (created_at DESC)
+          `),
+        "bootstrapUsersCreatedIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS sessions_user_idx
+            ON sessions (user_id)
+          `),
+        "bootstrapSessionsUserIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS accounts_user_idx
+            ON accounts (user_id)
+          `),
+        "bootstrapAccountsUserIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS telegram_link_codes_user_idx
+            ON telegram_link_codes (user_id)
+          `),
+        "bootstrapTelegramLinkCodesUserIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS user_roles_user_idx
+            ON user_roles (user_id)
+          `),
+        "bootstrapUserRolesUserIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS user_roles_role_idx
+            ON user_roles (role_id)
+          `),
+        "bootstrapUserRolesRoleIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS role_sync_logs_status_idx
+            ON role_sync_logs (status, created_at)
+          `),
+        "bootstrapRoleSyncLogsStatusIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS role_sync_logs_user_created_idx
+            ON role_sync_logs (user_id, created_at DESC)
+          `),
+        "bootstrapRoleSyncLogsUserCreatedIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS bot_jobs_queue_idx
+            ON bot_jobs (status, run_at)
+          `),
+        "bootstrapBotJobsQueueIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trading_plans_period_outcome_idx
+            ON trading_plans (period_type, period_key, review_outcome)
+          `),
+        "bootstrapTradingPlansPeriodOutcomeIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trading_plans_user_updated_idx
+            ON trading_plans (user_id, period_key DESC, updated_at DESC)
+          `),
+        "bootstrapTradingPlansUserUpdatedIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trading_plans_period_updated_idx
+            ON trading_plans (period_type, period_key, updated_at DESC)
+          `),
+        "bootstrapTradingPlansPeriodUpdatedIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trading_plan_revisions_plan_version_desc_idx
+            ON trading_plan_revisions (plan_id, version DESC)
+          `),
+        "bootstrapTradingPlanRevisionsDescIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS weekly_challenge_participants_user_idx
+            ON weekly_challenge_participants (user_id, challenge_id)
+          `),
+        "bootstrapWeeklyChallengeParticipantsUserIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trade_journals_user_idx
+            ON trade_journals (user_id, opened_at)
+          `),
+        "bootstrapTradeJournalsUserIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trade_journals_user_opened_desc_idx
+            ON trade_journals (user_id, opened_at DESC)
+          `),
+        "bootstrapTradeJournalsUserOpenedDescIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trade_journals_user_asset_opened_idx
+            ON trade_journals (user_id, asset_class, opened_at DESC)
+          `),
+        "bootstrapTradeJournalsUserAssetOpenedIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trade_journals_review_idx
+            ON trade_journals (review_status, submitted_at)
+          `),
+        "bootstrapTradeJournalsReviewIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trade_journals_review_submitted_desc_idx
+            ON trade_journals (review_status, submitted_at DESC)
+          `),
+        "bootstrapTradeJournalsReviewSubmittedDescIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trade_journals_share_slug_idx
+            ON trade_journals ((metadata->'share'->>'slug'))
+            WHERE (metadata->'share'->>'enabled') = 'true'
+          `),
+        "bootstrapTradeJournalsShareSlugIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trade_journal_charts_journal_idx
+            ON trade_journal_charts (journal_id, sort_order)
+          `),
+        "bootstrapTradeJournalChartsIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trade_reviews_journal_created_idx
+            ON trade_reviews (journal_id, created_at DESC)
+          `),
+        "bootstrapTradeReviewsJournalCreatedIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trade_reviews_mentor_idx
+            ON trade_reviews (mentor_id, created_at DESC)
+          `),
+        "bootstrapTradeReviewsMentorIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS resources_published_created_idx
+            ON resources (is_published, created_at DESC)
+          `),
+        "bootstrapResourcesPublishedCreatedIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS live_sessions_starts_idx
+            ON live_sessions (starts_at)
+          `),
+        "bootstrapLiveSessionsStartsIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS admin_audit_logs_created_idx
+            ON admin_audit_logs (created_at)
+          `),
+        "bootstrapAdminAuditLogsCreatedIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS admin_audit_logs_created_desc_idx
+            ON admin_audit_logs (created_at DESC)
+          `),
+        "bootstrapAdminAuditLogsCreatedDescIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS admin_audit_logs_actor_idx
+            ON admin_audit_logs (actor_user_id)
+          `),
+        "bootstrapAdminAuditLogsActorIdx"
+      )
+    ],
+    { concurrency: "unbounded" }
   )
 
   yield* ensureWatchTables

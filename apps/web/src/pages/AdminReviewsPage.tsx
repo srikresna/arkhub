@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useCallback, useMemo, useState, type FormEvent } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { WarningCircle } from "@phosphor-icons/react"
 import { MENTOR_MISTAKE_TAGS, formatAssetClassLabel } from "@phark/shared"
@@ -81,23 +81,49 @@ export function AdminReviewsPage() {
   const queueQuery = useQuery({
     queryKey: ["admin", "reviews", status],
     queryFn: () => api.admin.listReviews(status),
-    placeholderData: keepPreviousData
+    placeholderData: keepPreviousData,
+    staleTime: 30_000
   })
 
   const items = queueQuery.data?.items ?? []
   const activeItem = items.find((i) => i.id === selectedId) ?? items[0] ?? null
 
+  const activeThesis = useMemo(() => {
+    if (!activeItem) return []
+    const m = activeItem.metadata ?? {}
+    const entries: { label: string; value: string | undefined }[] = [
+      { label: t.journal.biasLabel, value: m.bias },
+      { label: t.journal.narrativeLabel, value: m.narrative },
+      { label: t.journal.confluenceLabel, value: m.confluence },
+      { label: t.journal.executionPsychologyLabel, value: m.executionPsychology },
+      {
+        label: t.journal.postExecutionNotesLabel,
+        value: m.postExecutionNotes ?? activeItem.notes ?? undefined
+      }
+    ]
+    return entries.filter((item): item is { label: string; value: string } => Boolean(item.value))
+  }, [activeItem, t.journal])
+
+  const handleCloseLightbox = useCallback(() => setLightboxState(null), [])
+
   const publishMutation = useMutation({
-    mutationFn: () =>
-      api.admin.publishReview(activeItem!.id, {
-        feedbackMarkdown: feedback.trim(),
-        disciplineScore: score,
-        mistakeTags,
-        notifyMember
+    mutationFn: (vars: {
+      tradeId: string
+      feedbackMarkdown: string
+      disciplineScore: number
+      mistakeTags: string[]
+      notifyMember: boolean
+    }) =>
+      api.admin.publishReview(vars.tradeId, {
+        feedbackMarkdown: vars.feedbackMarkdown,
+        disciplineScore: vars.disciplineScore,
+        mistakeTags: vars.mistakeTags,
+        notifyMember: vars.notifyMember
       }),
     onSuccess: () => {
       setFeedback("")
       setMistakeTags([])
+      setScore(4)
       queryClient.invalidateQueries({ queryKey: ["admin", "reviews"] })
       notify(
         isId
@@ -117,8 +143,14 @@ export function AdminReviewsPage() {
 
   const handlePublish = (e: FormEvent) => {
     e.preventDefault()
-    if (!activeItem || feedback.trim().length < 4) return
-    publishMutation.mutate()
+    if (!activeItem || feedback.trim().length < 4 || publishMutation.isPending) return
+    publishMutation.mutate({
+      tradeId: activeItem.id,
+      feedbackMarkdown: feedback.trim(),
+      disciplineScore: score,
+      mistakeTags,
+      notifyMember
+    })
   }
 
   return (
@@ -138,6 +170,8 @@ export function AdminReviewsPage() {
               setStatus(next)
               setSelectedId(null)
               setMistakeTags([])
+              setFeedback("")
+              setScore(4)
             }}
             options={[
               { value: "submitted", label: t.admin.pendingQueue },
@@ -177,6 +211,8 @@ export function AdminReviewsPage() {
                   onClick={() => {
                     setSelectedId(item.id)
                     setMistakeTags([])
+                    setFeedback("")
+                    setScore(4)
                   }}
                   className={cn(
                     "relative block w-full cursor-pointer p-4 text-left transition-colors duration-150",
@@ -320,35 +356,21 @@ export function AdminReviewsPage() {
 
               <MtfChartViewer charts={activeItem.charts} defaultLayout="grid2" />
 
-              {(() => {
-                const m = activeItem.metadata ?? {}
-                const thesis = [
-                  { label: t.journal.biasLabel, value: m.bias },
-                  { label: t.journal.narrativeLabel, value: m.narrative },
-                  { label: t.journal.confluenceLabel, value: m.confluence },
-                  { label: t.journal.executionPsychologyLabel, value: m.executionPsychology },
-                  {
-                    label: t.journal.postExecutionNotesLabel,
-                    value: m.postExecutionNotes ?? activeItem.notes ?? undefined
-                  }
-                ].filter((item) => Boolean(item.value))
-                if (thesis.length === 0) return null
-                return (
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {thesis.map((entry) => (
-                      <div
-                        key={entry.label}
-                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
-                      >
-                        <p className="mb-1.5 text-[11px] font-semibold text-[var(--ink-muted)] uppercase">
-                          {entry.label}
-                        </p>
-                        <MarkdownView content={entry.value!} />
-                      </div>
-                    ))}
-                  </div>
-                )
-              })()}
+              {activeThesis.length > 0 ? (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {activeThesis.map((entry) => (
+                    <div
+                      key={entry.label}
+                      className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
+                    >
+                      <p className="mb-1.5 text-[11px] font-semibold text-[var(--ink-muted)] uppercase">
+                        {entry.label}
+                      </p>
+                      <MarkdownView content={entry.value} />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
 
               {activeItem.reviews.length > 0 ? (
                 <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
@@ -530,7 +552,7 @@ export function AdminReviewsPage() {
       <PlanChartLightbox
         state={lightboxState}
         isId={isId}
-        onClose={() => setLightboxState(null)}
+        onClose={handleCloseLightbox}
       />
     </BlurFade>
   )

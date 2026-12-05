@@ -1,9 +1,9 @@
-import { useState } from "react"
+import { memo, useEffect, useRef, useState } from "react"
 import { Check, Copy, DownloadSimple, ShareNetwork } from "@phosphor-icons/react"
 import { Button, Modal, SegmentedTabs } from "./ui/Primitives"
 import { useToast } from "./ui/Toast"
 
-export function PerformanceCardStudioModal({
+export const PerformanceCardStudioModal = memo(function PerformanceCardStudioModal({
   open,
   onClose,
   userId,
@@ -20,6 +20,13 @@ export function PerformanceCardStudioModal({
   const { notify } = useToast()
   const [period, setPeriod] = useState<"weekly" | "monthly">("weekly")
   const [copied, setCopied] = useState(false)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    }
+  }, [])
 
   const imageUrl = `/api/og/performance/${encodeURIComponent(userId)}.png?period=${period}`
   const shareUrl =
@@ -32,7 +39,8 @@ export function PerformanceCardStudioModal({
       await navigator.clipboard.writeText(shareUrl)
       setCopied(true)
       notify(isId ? "Tautan Performance Card disalin." : "Performance Card link copied.", "success")
-      window.setTimeout(() => setCopied(false), 2000)
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000)
     } catch {
       notify(isId ? "Gagal menyalin tautan." : "Failed to copy link.", "error")
     }
@@ -65,12 +73,18 @@ export function PerformanceCardStudioModal({
         </div>
 
         <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[#0B0B0D]">
-          <img
-            key={`${userId}-${period}`}
-            src={imageUrl}
-            alt={`ΦARK ${period} performance card for ${handle}`}
-            className="aspect-[1200/630] w-full object-cover"
-          />
+          {open ? (
+            <img
+              key={`${userId}-${period}`}
+              src={imageUrl}
+              alt={`ΦARK ${period} performance card for ${handle}`}
+              loading="lazy"
+              decoding="async"
+              className="aspect-[1200/630] w-full object-cover"
+            />
+          ) : (
+            <div className="aspect-[1200/630] w-full" />
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2">
@@ -104,7 +118,7 @@ export function PerformanceCardStudioModal({
       </div>
     </Modal>
   )
-}
+})
 
 export function PerformanceCardTriggerButton({
   onClick,

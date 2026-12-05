@@ -83,7 +83,7 @@ export function formatTradeConfirmation(params: {
     lines.push("📋 Auto-linked ke Daily Plan hari ini")
   }
   if (hasScreenshot) {
-    lines.push("🖼 Screenshot chart tersimpan & sinkron ke web")
+    lines.push("🖼 Screenshot chart tersimpan &amp; sinkron ke web")
   }
 
   if (gamification) {
@@ -108,7 +108,7 @@ export function formatTradeConfirmation(params: {
     )
   }
 
-  lines.push("", `<a href="${webUrl}/app/journal/${trade.id}">Buka di ΦARK Web</a>`)
+  lines.push("", `<a href="${escapeHtml(webUrl)}/app/journal/${escapeHtml(trade.id)}">Buka di ΦARK Web</a>`)
   return lines.join("\n")
 }
 
@@ -217,19 +217,21 @@ export function formatOpenTradesView(
 export function formatHistoryPageView(
   trades: (typeof tradeJournals.$inferSelect)[],
   page: number,
-  pageSize = 5
+  pageSize = 5,
+  totalCount?: number
 ): { text: string; keyboard?: InlineKeyboard } {
-  if (trades.length === 0) {
+  const total = totalCount ?? trades.length
+  if (total === 0) {
     return { text: "📭 Belum ada riwayat trade. Mulai dengan /journal atau <code>#journal</code>." }
   }
-  const totalPages = Math.max(1, Math.ceil(trades.length / pageSize))
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const safePage = Math.max(0, Math.min(totalPages - 1, page))
   const start = safePage * pageSize
-  const slice = trades.slice(start, start + pageSize)
+  const slice = totalCount !== undefined ? trades : trades.slice(start, start + pageSize)
 
   const kb = new InlineKeyboard()
   const lines = [
-    `📜 <b>Riwayat Trade</b> (Hal ${safePage + 1}/${totalPages} · Total ${trades.length})`,
+    `📜 <b>Riwayat Trade</b> (Hal ${safePage + 1}/${totalPages} · Total ${total})`,
     ""
   ]
 
@@ -386,7 +388,7 @@ export function formatKillzoneMessage(snapshot: KillzoneSnapshot): string {
   const lines: string[] = [
     "🕐 <b>ΦARK Live Killzones &amp; Macros</b>",
     `WIB: <b>${snapshot.wibTimeLabel}</b> | NY (${snapshot.nyTzShort}): <b>${snapshot.nyTimeLabel}</b>`,
-    `Sesi Aktif: <b>${snapshot.isWeekendClosed ? "Market Tutup (Weekend)" : snapshot.activeSessionLabel}</b>`,
+    `Sesi Aktif: <b>${snapshot.isWeekendClosed ? "Market Tutup (Weekend)" : escapeHtml(snapshot.activeSessionLabel)}</b>`,
     ""
   ]
 

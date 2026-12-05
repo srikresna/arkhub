@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useState } from "react"
+import { memo, useCallback, useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import {
+  ArrowSquareOut,
   Clock,
   GlobeHemisphereWest,
   Newspaper,
   Notebook,
+  TerminalWindow,
   WarningCircle
 } from "@phosphor-icons/react"
-import { formatMinutesDuration, getKillzoneSnapshot } from "@phark/shared"
+import { formatMinutesDuration } from "@phark/shared"
 import { api, type EconomicNewsEvent } from "../lib/api"
 import { useApp } from "../lib/context"
+import { getWatchUrl } from "../lib/watchUrl"
 import { KillzoneChronometer } from "../components/KillzoneChronometer"
 import {
   Badge,
@@ -37,25 +40,203 @@ import { cn } from "../lib/cn"
 
 type TzViewMode = "both" | "wib" | "ny"
 
-function formatEventTime(dateIso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  }).format(new Date(dateIso))
+const WIB_HM_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Jakarta",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false
+})
+
+const NY_HM_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "America/New_York",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false
+})
+
+const NY_CLOCK_FMT = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+  timeZoneName: "short"
+})
+
+const WIB_CLOCK_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Jakarta",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false
+})
+
+const DAY_HEADING_FMT_ID = new Intl.DateTimeFormat("id-ID", {
+  weekday: "long",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC"
+})
+
+const DAY_HEADING_FMT_EN = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC"
+})
+
+function formatEventTime(dateIso: string, timeZone: "Asia/Jakarta" | "America/New_York"): string {
+  const fmt = timeZone === "America/New_York" ? NY_HM_FMT : WIB_HM_FMT
+  const raw = fmt.format(new Date(dateIso))
+  return raw.startsWith("24:") ? `00:${raw.slice(3)}` : raw
 }
 
 function formatDayHeading(dayKey: string, locale: "id" | "en"): string {
   const d = new Date(`${dayKey}T12:00:00Z`)
-  return d.toLocaleDateString(locale === "id" ? "id-ID" : "en-US", {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC"
-  })
+  return (locale === "id" ? DAY_HEADING_FMT_ID : DAY_HEADING_FMT_EN).format(d)
 }
+
+function readDualClock(now: Date) {
+  const parts = NY_CLOCK_FMT.formatToParts(now)
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ""
+  const hRaw = Number(get("hour"))
+  const h = hRaw === 24 ? "00" : String(hRaw).padStart(2, "0")
+  const m = get("minute").padStart(2, "0")
+  const s = get("second").padStart(2, "0")
+  const wibRaw = WIB_CLOCK_FMT.format(now)
+  return {
+    nyTime: `${h}:${m}:${s}`,
+    nyTzShort: get("timeZoneName") || "ET",
+    wibTime: wibRaw.startsWith("24:") ? `00:${wibRaw.slice(3)}` : wibRaw
+  }
+}
+
+const LiveDualClock = memo(function LiveDualClock() {
+  const [clock, setClock] = useState(() => readDualClock(new Date()))
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(readDualClock(new Date())), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="flex flex-wrap items-center gap-4 font-mono-num text-xs text-[var(--ink-secondary)]">
+      <span>
+        NY <strong className="font-medium text-[var(--ink-primary)]">{clock.nyTime}</strong>{" "}
+        <span className="text-[var(--ink-muted)]">{clock.nyTzShort}</span>
+      </span>
+      <span className="text-[var(--border-strong)]">/</span>
+      <span>
+        WIB <strong className="font-medium text-[var(--ink-primary)]">{clock.wibTime}</strong>
+      </span>
+    </div>
+  )
+})
+
+const NewsDayTable = memo(function NewsDayTable({
+  dayKey,
+  dayEvents,
+  tzMode,
+  locale,
+  isId
+}: {
+  dayKey: string
+  dayEvents: EconomicNewsEvent[]
+  tzMode: TzViewMode
+  locale: "id" | "en"
+  isId: boolean
+}) {
+  return (
+    <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/75 px-5 py-3">
+        <div className="flex items-center gap-2">
+          <Clock className="h-3.5 w-3.5 text-[var(--accent-phi)]" />
+          <h3 className="text-xs font-medium text-[var(--ink-primary)]">
+            {formatDayHeading(dayKey, locale)}
+          </h3>
+        </div>
+        <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+          {dayEvents.length} {isId ? "rilis" : "events"}
+        </span>
+      </div>
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-b border-[var(--border-subtle)] hover:bg-transparent">
+              <TableHead className="w-36 px-4 py-2.5 text-xs">
+                {isId ? "Waktu" : "Time"}
+              </TableHead>
+              <TableHead className="w-20 px-4 py-2.5 text-xs">Pair</TableHead>
+              <TableHead className="w-24 px-4 py-2.5 text-xs">Impact</TableHead>
+              <TableHead className="px-4 py-2.5 text-xs">Event</TableHead>
+              <TableHead className="w-24 px-4 py-2.5 text-right text-xs">Forecast</TableHead>
+              <TableHead className="w-24 px-4 py-2.5 text-right text-xs">Previous</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {dayEvents.map((ev) => (
+              <TableRow
+                key={ev.id}
+                className={cn(
+                  "border-[var(--border-subtle)]",
+                  ev.isPast && "opacity-60",
+                  !ev.isPast &&
+                    ev.impact === "High" &&
+                    "bg-[var(--semantic-loss-soft)]/20"
+                )}
+              >
+                <TableCell className="px-4 py-3 font-mono-num text-xs">
+                  {tzMode === "both" ? (
+                    <div className="flex flex-col">
+                      <span className="font-medium text-[var(--ink-primary)]">
+                        {formatEventTime(ev.dateIso, "Asia/Jakarta")} WIB
+                      </span>
+                      <span className="text-[10px] text-[var(--ink-muted)]">
+                        {formatEventTime(ev.dateIso, "America/New_York")} NY
+                      </span>
+                    </div>
+                  ) : tzMode === "ny" ? (
+                    <span className="font-medium text-[var(--ink-primary)]">
+                      {formatEventTime(ev.dateIso, "America/New_York")} NY
+                    </span>
+                  ) : (
+                    <span className="font-medium text-[var(--ink-primary)]">
+                      {formatEventTime(ev.dateIso, "Asia/Jakarta")} WIB
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell className="px-4 py-3 font-mono-num text-xs font-medium text-[var(--ink-primary)]">
+                  {ev.country}
+                </TableCell>
+                <TableCell className="px-4 py-3">
+                  <ImpactBadge impact={ev.impact} />
+                </TableCell>
+                <TableCell className="px-4 py-3 text-xs font-medium text-[var(--ink-primary)]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>{ev.title}</span>
+                    {!ev.isPast && ev.minutesUntil >= 0 && ev.minutesUntil <= 180 ? (
+                      <span className="font-mono-num text-[10px] font-medium text-[var(--accent-phi)]">
+                        {formatMinutesDuration(ev.minutesUntil, locale)}
+                      </span>
+                    ) : null}
+                  </div>
+                </TableCell>
+                <TableCell className="px-4 py-3 text-right font-mono-num text-xs text-[var(--ink-primary)]">
+                  {ev.forecast || "-"}
+                </TableCell>
+                <TableCell className="px-4 py-3 text-right font-mono-num text-xs text-[var(--ink-muted)]">
+                  {ev.previous || "-"}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  )
+})
 
 function ImpactBadge({ impact }: { impact: EconomicNewsEvent["impact"] }) {
   if (impact === "High") {
@@ -91,7 +272,6 @@ function ImpactBadge({ impact }: { impact: EconomicNewsEvent["impact"] }) {
 export function SessionsPage() {
   const { locale } = useApp()
   const isId = locale === "id"
-  const [now, setNow] = useState(() => new Date())
   const [mainTab, setMainTab] = useState<"killzones" | "news">("killzones")
   const [tzMode, setTzMode] = useState<TzViewMode>("both")
 
@@ -99,12 +279,7 @@ export function SessionsPage() {
   const [newsImpact, setNewsImpact] = useState<"all" | "high" | "high_medium">("high_medium")
   const [newsCountry, setNewsCountry] = useState<string>("ALL")
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000)
-    return () => window.clearInterval(timer)
-  }, [])
-
-  const snap = useMemo(() => getKillzoneSnapshot(now), [now])
+  const handleOpenNewsTab = useCallback(() => setMainTab("news"), [])
 
   const newsQuery = useQuery({
     queryKey: ["market", "news", newsWeek, newsImpact, newsCountry],
@@ -119,6 +294,7 @@ export function SessionsPage() {
   })
 
   const newsData = newsQuery.data
+  const highImpactToday = useMemo(() => newsData?.highImpactToday ?? [], [newsData?.highImpactToday])
 
   const groupedNews = useMemo(() => {
     const events = newsData?.events ?? []
@@ -162,6 +338,17 @@ export function SessionsPage() {
                   {isId ? "Daily Plan" : "Daily Plan"}
                 </Button>
               </Link>
+              <a
+                href={getWatchUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Button variant="secondary" size="sm" className="gap-1.5 border-[var(--accent-phi)]/40 text-[var(--accent-phi)] hover:border-[var(--accent-phi)]">
+                  <TerminalWindow size={14} aria-hidden="true" />
+                  <span>ΦARK Watch</span>
+                  <ArrowSquareOut size={12} aria-hidden="true" />
+                </Button>
+              </a>
             </>
           }
         />
@@ -186,29 +373,18 @@ export function SessionsPage() {
               }
             ]}
           />
-          <div className="flex flex-wrap items-center gap-4 font-mono-num text-xs text-[var(--ink-secondary)]">
-            <span>
-              NY <strong className="font-medium text-[var(--ink-primary)]">{snap.nyTimeLabel}</strong>{" "}
-              <span className="text-[var(--ink-muted)]">{snap.nyTzShort}</span>
-            </span>
-            <span className="text-[var(--border-strong)]">/</span>
-            <span>
-              WIB <strong className="font-medium text-[var(--ink-primary)]">{snap.wibTimeLabel}</strong>
-            </span>
-          </div>
+          <LiveDualClock />
         </div>
       </BlurFade>
 
       {mainTab === "killzones" ? (
         <BlurFade delay={0.06}>
           <KillzoneChronometer
-            snap={snap}
-            now={now}
             tzMode={tzMode}
             isId={isId}
             locale={locale}
-            highImpactToday={newsData?.highImpactToday ?? []}
-            onOpenNewsTab={() => setMainTab("news")}
+            highImpactToday={highImpactToday}
+            onOpenNewsTab={handleOpenNewsTab}
           />
         </BlurFade>
       ) : (
@@ -306,95 +482,14 @@ export function SessionsPage() {
           ) : (
             <div className="space-y-4">
               {groupedNews.map(([dayKey, dayEvents]) => (
-                <div
+                <NewsDayTable
                   key={dayKey}
-                  className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
-                >
-                  <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/75 px-5 py-3">
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-3.5 w-3.5 text-[var(--accent-phi)]" />
-                      <h3 className="text-xs font-medium text-[var(--ink-primary)]">
-                        {formatDayHeading(dayKey, locale)}
-                      </h3>
-                    </div>
-                    <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
-                      {dayEvents.length} {isId ? "rilis" : "events"}
-                    </span>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="border-b border-[var(--border-subtle)] hover:bg-transparent">
-                          <TableHead className="w-36 px-4 py-2.5 text-xs">
-                            {isId ? "Waktu" : "Time"}
-                          </TableHead>
-                          <TableHead className="w-20 px-4 py-2.5 text-xs">Pair</TableHead>
-                          <TableHead className="w-24 px-4 py-2.5 text-xs">Impact</TableHead>
-                          <TableHead className="px-4 py-2.5 text-xs">Event</TableHead>
-                          <TableHead className="w-24 px-4 py-2.5 text-right text-xs">Forecast</TableHead>
-                          <TableHead className="w-24 px-4 py-2.5 text-right text-xs">Previous</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {dayEvents.map((ev) => (
-                          <TableRow
-                            key={ev.id}
-                            className={cn(
-                              "border-[var(--border-subtle)]",
-                              ev.isPast && "opacity-60",
-                              !ev.isPast &&
-                                ev.impact === "High" &&
-                                "bg-[var(--semantic-loss-soft)]/20"
-                            )}
-                          >
-                            <TableCell className="px-4 py-3 font-mono-num text-xs">
-                              {tzMode === "both" ? (
-                                <div className="flex flex-col">
-                                  <span className="font-medium text-[var(--ink-primary)]">
-                                    {formatEventTime(ev.dateIso, "Asia/Jakarta")} WIB
-                                  </span>
-                                  <span className="text-[10px] text-[var(--ink-muted)]">
-                                    {formatEventTime(ev.dateIso, "America/New_York")} NY
-                                  </span>
-                                </div>
-                              ) : tzMode === "ny" ? (
-                                <span className="font-medium text-[var(--ink-primary)]">
-                                  {formatEventTime(ev.dateIso, "America/New_York")} NY
-                                </span>
-                              ) : (
-                                <span className="font-medium text-[var(--ink-primary)]">
-                                  {formatEventTime(ev.dateIso, "Asia/Jakarta")} WIB
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell className="px-4 py-3 font-mono-num text-xs font-medium text-[var(--ink-primary)]">
-                              {ev.country}
-                            </TableCell>
-                            <TableCell className="px-4 py-3">
-                              <ImpactBadge impact={ev.impact} />
-                            </TableCell>
-                            <TableCell className="px-4 py-3 text-xs font-medium text-[var(--ink-primary)]">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span>{ev.title}</span>
-                                {!ev.isPast && ev.minutesUntil >= 0 && ev.minutesUntil <= 180 ? (
-                                  <span className="font-mono-num text-[10px] font-medium text-[var(--accent-phi)]">
-                                    {formatMinutesDuration(ev.minutesUntil, locale)}
-                                  </span>
-                                ) : null}
-                              </div>
-                            </TableCell>
-                            <TableCell className="px-4 py-3 text-right font-mono-num text-xs text-[var(--ink-primary)]">
-                              {ev.forecast || "-"}
-                            </TableCell>
-                            <TableCell className="px-4 py-3 text-right font-mono-num text-xs text-[var(--ink-muted)]">
-                              {ev.previous || "-"}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </div>
+                  dayKey={dayKey}
+                  dayEvents={dayEvents}
+                  tzMode={tzMode}
+                  locale={locale}
+                  isId={isId}
+                />
               ))}
             </div>
           )}

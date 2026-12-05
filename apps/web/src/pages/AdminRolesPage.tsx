@@ -9,6 +9,7 @@ import {
   Button,
   Checkbox,
   ConfirmDialog,
+  EmptyState,
   ErrorState,
   Field,
   Input,
@@ -48,7 +49,8 @@ export function AdminRolesPage() {
 
   const rolesQuery = useQuery({
     queryKey: ["admin", "roles"],
-    queryFn: () => api.admin.listRoles()
+    queryFn: () => api.admin.listRoles(),
+    staleTime: 60_000
   })
 
   const openCreate = () => {
@@ -86,34 +88,29 @@ export function AdminRolesPage() {
   }
 
   const saveMutation = useMutation({
-    mutationFn: () => {
-      const payload = {
-        name: name.trim(),
-        slug: (slug.trim() || name.trim()).toLowerCase().replace(/\s+/g, "-"),
-        description: description.trim() || null,
-        priority: Number(priority) || 10,
-        badgeTone,
-        isDefault,
-        isMentor,
-        isAdmin,
-        discordRoleIds: discordRoleIds
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        telegramChatIds: telegramChatIds
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        broadcastDiscordChannelId: broadcastDiscord.trim() || null,
-        broadcastTelegramChatId: broadcastTelegram.trim() || null
+    mutationFn: (vars: {
+      editId: string | null
+      payload: {
+        name: string
+        slug: string
+        description: string | null
+        priority: number
+        badgeTone: "neutral" | "ink" | "phi" | "profit"
+        isDefault: boolean
+        isMentor: boolean
+        isAdmin: boolean
+        discordRoleIds: string[]
+        telegramChatIds: string[]
+        broadcastDiscordChannelId: string | null
+        broadcastTelegramChatId: string | null
       }
-      return editing ? api.admin.updateRole(editing.id, payload) : api.admin.createRole(payload)
-    },
-    onSuccess: () => {
+    }) =>
+      vars.editId ? api.admin.updateRole(vars.editId, vars.payload) : api.admin.createRole(vars.payload),
+    onSuccess: (_res, vars) => {
       queryClient.invalidateQueries({ queryKey: ["admin", "roles"] })
       setModalOpen(false)
       notify(
-        editing
+        vars.editId
           ? locale === "id"
             ? "Role berhasil diperbarui."
             : "Role updated."
@@ -138,7 +135,31 @@ export function AdminRolesPage() {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
-    saveMutation.mutate()
+    if (saveMutation.isPending) return
+    const parsedPriority = Number(priority)
+    saveMutation.mutate({
+      editId: editing?.id ?? null,
+      payload: {
+        name: name.trim(),
+        slug: (slug.trim() || name.trim()).toLowerCase().replace(/\s+/g, "-"),
+        description: description.trim() || null,
+        priority: priority.trim() !== "" && Number.isFinite(parsedPriority) ? parsedPriority : 10,
+        badgeTone,
+        isDefault,
+        isMentor,
+        isAdmin,
+        discordRoleIds: discordRoleIds
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        telegramChatIds: telegramChatIds
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        broadcastDiscordChannelId: broadcastDiscord.trim() || null,
+        broadcastTelegramChatId: broadcastTelegram.trim() || null
+      }
+    })
   }
 
   const roles = rolesQuery.data?.roles ?? []
@@ -168,6 +189,21 @@ export function AdminRolesPage() {
           message={t.common.errorGeneric}
           onRetry={() => rolesQuery.refetch()}
           retryLabel={t.common.retry}
+        />
+      ) : roles.length === 0 ? (
+        <EmptyState
+          title={locale === "id" ? "Belum ada role komunitas" : "No community roles yet"}
+          description={
+            locale === "id"
+              ? "Buat tier role untuk memetakan akses Discord, Telegram, dan materi belajar."
+              : "Create a role tier to map Discord roles, Telegram groups, and learning access."
+          }
+          action={
+            <Button onClick={openCreate}>
+              <Plus size={16} aria-hidden="true" />
+              <span>{t.admin.createRole}</span>
+            </Button>
+          }
         />
       ) : (
         <MagicCard className="overflow-hidden p-0">

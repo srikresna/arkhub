@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useRef, useState, type FormEvent } from "react"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { PencilSimple, Plus, Trash, UploadSimple } from "@phosphor-icons/react"
 import type { AssetClass, LivePlatform, ResourceType } from "@phark/shared"
 import { api } from "../lib/api"
@@ -12,6 +12,7 @@ import {
   ConfirmDialog,
   DateTimePicker,
   EmptyState,
+  ErrorState,
   Field,
   Input,
   Modal,
@@ -22,6 +23,34 @@ import {
 } from "../components/ui/Primitives"
 import { useToast } from "../components/ui/Toast"
 import { cn } from "../lib/cn"
+
+const DATE_FMT_ID = new Intl.DateTimeFormat("id-ID", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric"
+})
+
+const DATE_FMT_EN = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric"
+})
+
+const TIME_FMT_24 = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false
+})
+
+function formatSessionStamp(iso: string, locale: "id" | "en"): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return "-"
+  const datePart = (locale === "id" ? DATE_FMT_ID : DATE_FMT_EN).format(d)
+  const timePart = TIME_FMT_24.format(d)
+  return `${datePart} · ${timePart}`
+}
 
 export function AdminContentPage() {
   const { t, locale } = useApp()
@@ -51,40 +80,59 @@ export function AdminContentPage() {
   const [uploadingPdf, setUploadingPdf] = useState(false)
   const [announce, setAnnounce] = useState(true)
   const [allowedRoleIds, setAllowedRoleIds] = useState<string[]>([])
+  const isMountedRef = useRef(true)
 
-  const rolesQuery = useQuery({ queryKey: ["admin", "roles"], queryFn: () => api.admin.listRoles() })
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
+
+  const rolesQuery = useQuery({
+    queryKey: ["admin", "roles"],
+    queryFn: () => api.admin.listRoles(),
+    staleTime: 60_000
+  })
   const liveQuery = useQuery({
     queryKey: ["admin", "schedule"],
-    queryFn: () => api.admin.listSchedule()
+    queryFn: () => api.admin.listSchedule(),
+    enabled: tab === "live",
+    placeholderData: keepPreviousData,
+    staleTime: 30_000
   })
   const resQuery = useQuery({
     queryKey: ["admin", "resources"],
-    queryFn: () => api.admin.listResources()
+    queryFn: () => api.admin.listResources(),
+    enabled: tab === "resources",
+    placeholderData: keepPreviousData,
+    staleTime: 30_000
   })
 
   const saveLive = useMutation({
-    mutationFn: () => {
-      const payload = {
-        title: title.trim(),
-        description: summary.trim() || null,
-        mentorName: mentorName.trim(),
-        assetClass: (assetClass || null) as AssetClass | null,
-        startsAt: new Date(startsAt).toISOString(),
-        platform,
-        joinUrl: joinUrl.trim(),
-        recordingUrl: recordingUrl.trim() || null,
-        allowedRoleIds
+    mutationFn: (vars: {
+      editId: string | null
+      payload: {
+        title: string
+        description: string | null
+        mentorName: string
+        assetClass: AssetClass | null
+        startsAt: string
+        platform: LivePlatform
+        joinUrl: string
+        recordingUrl: string | null
+        allowedRoleIds: string[]
       }
-      return editingId
-        ? api.admin.updateSchedule(editingId, payload)
-        : api.admin.createSchedule(payload)
-    },
-    onSuccess: () => {
+    }) =>
+      vars.editId
+        ? api.admin.updateSchedule(vars.editId, vars.payload)
+        : api.admin.createSchedule(vars.payload),
+    onSuccess: (_res, vars) => {
       queryClient.invalidateQueries({ queryKey: ["admin", "schedule"] })
       queryClient.invalidateQueries({ queryKey: ["schedule"] })
       setModalOpen(false)
       notify(
-        editingId
+        vars.editId
           ? locale === "id"
             ? "Jadwal live diperbarui."
             : "Live session updated."
@@ -98,30 +146,31 @@ export function AdminContentPage() {
   })
 
   const saveResource = useMutation({
-    mutationFn: () => {
-      const payload = {
-        title: title.trim(),
-        summary: summary.trim() || null,
-        type: resType,
-        category: category.trim(),
-        assetClass: (assetClass || null) as AssetClass | null,
-        contentMarkdown: contentMarkdown.trim() || null,
-        externalUrl: externalUrl.trim() || null,
-        fileUrl: pdfFileUrl || null,
-        allowedRoleIds,
-        announceOnPublish: editingId ? false : announce,
-        isPublished: true
+    mutationFn: (vars: {
+      editId: string | null
+      payload: {
+        title: string
+        summary: string | null
+        type: ResourceType
+        category: string
+        assetClass: AssetClass | null
+        contentMarkdown: string | null
+        externalUrl: string | null
+        fileUrl: string | null
+        allowedRoleIds: string[]
+        announceOnPublish: boolean
+        isPublished: boolean
       }
-      return editingId
-        ? api.admin.updateResource(editingId, payload)
-        : api.admin.createResource(payload)
-    },
-    onSuccess: () => {
+    }) =>
+      vars.editId
+        ? api.admin.updateResource(vars.editId, vars.payload)
+        : api.admin.createResource(vars.payload),
+    onSuccess: (_res, vars) => {
       queryClient.invalidateQueries({ queryKey: ["admin", "resources"] })
       queryClient.invalidateQueries({ queryKey: ["resources"] })
       setModalOpen(false)
       notify(
-        editingId
+        vars.editId
           ? locale === "id"
             ? "Materi diperbarui."
             : "Resource updated."
@@ -160,12 +209,14 @@ export function AdminContentPage() {
     setUploadingPdf(true)
     try {
       const saved = await api.media.uploadPdf(file)
+      if (!isMountedRef.current) return
       setPdfFileUrl(saved.fileUrl)
       notify(locale === "id" ? "PDF terunggah & terproteksi role." : "Protected PDF uploaded.", "success")
     } catch {
+      if (!isMountedRef.current) return
       notify(locale === "id" ? "Gagal mengunggah PDF." : "PDF upload failed.", "error")
     } finally {
-      setUploadingPdf(false)
+      if (isMountedRef.current) setUploadingPdf(false)
     }
   }
 
@@ -232,16 +283,54 @@ export function AdminContentPage() {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     if (tab === "live") {
-      if (!startsAt) {
+      if (saveLive.isPending) return
+      const parsedStart = new Date(startsAt)
+      if (!startsAt || Number.isNaN(parsedStart.getTime())) {
         notify(
           locale === "id" ? "Pilih tanggal dan jam mulai sesi live." : "Select a start date and time.",
           "error"
         )
         return
       }
-      saveLive.mutate()
+      saveLive.mutate({
+        editId: editingId,
+        payload: {
+          title: title.trim(),
+          description: summary.trim() || null,
+          mentorName: mentorName.trim(),
+          assetClass: (assetClass || null) as AssetClass | null,
+          startsAt: parsedStart.toISOString(),
+          platform,
+          joinUrl: joinUrl.trim(),
+          recordingUrl: recordingUrl.trim() || null,
+          allowedRoleIds
+        }
+      })
     } else {
-      saveResource.mutate()
+      if (saveResource.isPending || uploadingPdf) return
+      if (resType === "pdf" && !pdfFileUrl) {
+        notify(
+          locale === "id" ? "Unggah file PDF terlebih dahulu." : "Please upload a PDF file first.",
+          "error"
+        )
+        return
+      }
+      saveResource.mutate({
+        editId: editingId,
+        payload: {
+          title: title.trim(),
+          summary: summary.trim() || null,
+          type: resType,
+          category: category.trim(),
+          assetClass: (assetClass || null) as AssetClass | null,
+          contentMarkdown: contentMarkdown.trim() || null,
+          externalUrl: externalUrl.trim() || null,
+          fileUrl: pdfFileUrl || null,
+          allowedRoleIds,
+          announceOnPublish: editingId ? false : announce,
+          isPublished: true
+        }
+      })
     }
   }
 
@@ -279,6 +368,12 @@ export function AdminContentPage() {
       {tab === "live" ? (
         liveQuery.isLoading ? (
           <SkeletonRows rows={4} label={t.common.loading} />
+        ) : liveQuery.isError ? (
+          <ErrorState
+            message={t.common.errorGeneric}
+            onRetry={() => liveQuery.refetch()}
+            retryLabel={t.common.retry}
+          />
         ) : (liveQuery.data?.sessions ?? []).length === 0 ? (
           <EmptyState
             title={locale === "id" ? "Belum ada jadwal sesi live" : "No live sessions created yet"}
@@ -300,19 +395,8 @@ export function AdminContentPage() {
               <div key={s.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
                 <div>
                   <p className="font-mono-num text-xs text-[var(--ink-muted)]">
-                    {new Date(s.startsAt).toLocaleDateString(locale === "id" ? "id-ID" : "en-US", {
-                      weekday: "short",
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric"
-                    })}{" "}
-                    ·{" "}
-                    {new Date(s.startsAt).toLocaleTimeString(locale === "id" ? "id-ID" : "en-US", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      hour12: false
-                    })}{" "}
-                    · {s.mentorName} · {s.platform.replace("_", " ").toUpperCase()}
+                    {formatSessionStamp(s.startsAt, locale)} · {s.mentorName} ·{" "}
+                    {s.platform.replace("_", " ").toUpperCase()}
                   </p>
                   <p className="mt-1 font-semibold text-[var(--ink-primary)]">{s.title}</p>
                   {s.recordingUrl ? (
@@ -341,6 +425,12 @@ export function AdminContentPage() {
         )
       ) : resQuery.isLoading ? (
         <SkeletonRows rows={4} label={t.common.loading} />
+      ) : resQuery.isError ? (
+        <ErrorState
+          message={t.common.errorGeneric}
+          onRetry={() => resQuery.refetch()}
+          retryLabel={t.common.retry}
+        />
       ) : (resQuery.data?.resources ?? []).length === 0 ? (
         <EmptyState
           title={locale === "id" ? "Belum ada materi dipublikasikan" : "No trading resources published yet"}
@@ -582,8 +672,8 @@ export function AdminContentPage() {
             <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
               {t.common.cancel}
             </Button>
-            <Button type="submit" disabled={saveLive.isPending || saveResource.isPending}>
-              {t.common.save}
+            <Button type="submit" disabled={saveLive.isPending || saveResource.isPending || uploadingPdf}>
+              {saveLive.isPending || saveResource.isPending ? t.common.loading : t.common.save}
             </Button>
           </div>
         </form>

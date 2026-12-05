@@ -8,9 +8,15 @@ import {
   FloppyDisk,
   PaperPlaneTilt,
   Pulse,
+  ShieldCheck,
   WarningCircle
 } from "@phosphor-icons/react"
-import { api, type SyncLogItem, type TelegramSchedulerSettings } from "../lib/api"
+import {
+  api,
+  type AdminAuditLogItem,
+  type SyncLogItem,
+  type TelegramSchedulerSettings
+} from "../lib/api"
 import { useApp } from "../lib/context"
 import {
   AnimatedList,
@@ -27,8 +33,15 @@ import {
   EmptyState,
   ErrorState,
   Input,
+  SegmentedTabs,
   Select,
-  SkeletonRows
+  SkeletonRows,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
 } from "../components/ui/Primitives"
 import { Switch } from "../components/ui/switch"
 import { useToast } from "../components/ui/Toast"
@@ -42,6 +55,31 @@ const DAY_OPTIONS = [
   { value: "5", labelId: "Jumat", labelEn: "Friday" },
   { value: "6", labelId: "Sabtu", labelEn: "Saturday" }
 ]
+
+function formatAuditMetadata(meta: Record<string, unknown> | null): string {
+  if (!meta) return "—"
+  const entries = Object.entries(meta).filter(([, value]) => value !== null && value !== undefined && value !== "")
+  if (entries.length === 0) return "—"
+  return entries
+    .slice(0, 3)
+    .map(([key, value]) => {
+      const rendered = Array.isArray(value)
+        ? value.join(", ")
+        : typeof value === "object"
+          ? JSON.stringify(value)
+          : String(value)
+      return `${key}: ${rendered.length > 42 ? `${rendered.slice(0, 42)}…` : rendered}`
+    })
+    .join(" · ")
+}
+
+function getAuditActionTone(action: string): "profit" | "loss" | "phi" | "neutral" {
+  const lower = action.toLowerCase()
+  if (lower.includes("delete") || lower.includes("revoke") || lower.includes("remove")) return "loss"
+  if (lower.includes("create") || lower.includes("grant") || lower.includes("assign")) return "profit"
+  if (lower.includes("update") || lower.includes("resync") || lower.includes("role")) return "phi"
+  return "neutral"
+}
 
 export function AdminSyncLogsPage() {
   const { t, locale } = useApp()
@@ -58,6 +96,13 @@ export function AdminSyncLogsPage() {
     queryKey: ["admin", "telegram-scheduler"],
     queryFn: () => api.admin.getTelegramScheduler()
   })
+
+  const auditLogsQuery = useQuery({
+    queryKey: ["admin", "audit-logs"],
+    queryFn: () => api.admin.auditLogs(50)
+  })
+
+  const [activeLogTab, setActiveLogTab] = useState<"bot" | "audit">("bot")
 
   const [form, setForm] = useState<{
     targetChatId: string
@@ -152,6 +197,7 @@ export function AdminSyncLogsPage() {
   }
 
   const { discordConfigured, telegramConfigured, pendingJobCount, failedJobs, logs } = query.data
+  const auditLogs: AdminAuditLogItem[] = auditLogsQuery.data?.auditLogs ?? []
 
   return (
     <BlurFade className="space-y-6">
@@ -170,6 +216,7 @@ export function AdminSyncLogsPage() {
             onClick={() => {
               query.refetch()
               schedulerQuery.refetch()
+              auditLogsQuery.refetch()
             }}
             aria-label="Refresh sync logs"
           >
@@ -448,62 +495,186 @@ export function AdminSyncLogsPage() {
       ) : null}
 
       <section className="space-y-4">
-        <h2 className="font-editorial text-2xl font-semibold text-[var(--ink-primary)]">
-          {t.admin.recentStream}
-        </h2>
-        {logs.length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            {activeLogTab === "audit" ? (
+              <ShieldCheck size={19} className="text-[var(--accent-phi)]" aria-hidden="true" />
+            ) : null}
+            <h2 className="font-editorial text-2xl font-semibold text-[var(--ink-primary)]">
+              {activeLogTab === "bot"
+                ? t.admin.recentStream
+                : locale === "id"
+                  ? "Jejak Audit Admin"
+                  : "Admin Audit Trail"}
+            </h2>
+          </div>
+          <SegmentedTabs
+            value={activeLogTab}
+            onChange={setActiveLogTab}
+            ariaLabel={locale === "id" ? "Pilih tampilan log" : "Select log view"}
+            compact
+            options={[
+              {
+                value: "bot",
+                label:
+                  locale === "id"
+                    ? `Event Bot (${logs.length})`
+                    : `Bot Events (${logs.length})`
+              },
+              {
+                value: "audit",
+                label:
+                  locale === "id"
+                    ? `Audit Admin (${auditLogs.length})`
+                    : `Audit Trail (${auditLogs.length})`
+              }
+            ]}
+          />
+        </div>
+
+        {activeLogTab === "bot" ? (
+          logs.length === 0 ? (
+            <EmptyState
+              title={locale === "id" ? "Belum ada event bot tercatat" : "No bot events recorded yet"}
+              description={
+                locale === "id"
+                  ? "Pembaruan role, undangan Telegram, dan pengingat sesi live akan tampil di sini secara otomatis."
+                  : "Role updates, Telegram invites, and live session reminders will stream here once triggered."
+              }
+            />
+          ) : (
+            <AnimatedList
+              items={logs}
+              renderItem={(log: SyncLogItem) => (
+                <MagicCard className="px-4 py-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      {log.status === "synced" ? (
+                        <CheckCircle
+                          size={16}
+                          className="shrink-0 text-[var(--semantic-profit)]"
+                          aria-hidden="true"
+                        />
+                      ) : log.status === "failed" ? (
+                        <WarningCircle
+                          size={16}
+                          className="shrink-0 text-[var(--semantic-loss)]"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <div>
+                        <p className="text-sm text-[var(--ink-primary)]">{log.message}</p>
+                        <p className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                          {new Date(log.createdAt).toLocaleString()} · {log.platform.toUpperCase()} ·{" "}
+                          {log.action}
+                          {log.userName ? ` · ${log.userName}` : ""}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge
+                      tone={
+                        log.status === "synced"
+                          ? "profit"
+                          : log.status === "failed"
+                            ? "loss"
+                            : "neutral"
+                      }
+                    >
+                      {log.status}
+                    </Badge>
+                  </div>
+                </MagicCard>
+              )}
+            />
+          )
+        ) : auditLogsQuery.isLoading ? (
+          <SkeletonRows rows={4} label={t.common.loading} />
+        ) : auditLogsQuery.isError ? (
+          <ErrorState
+            message={t.common.errorGeneric}
+            onRetry={() => auditLogsQuery.refetch()}
+            retryLabel={t.common.retry}
+          />
+        ) : auditLogs.length === 0 ? (
           <EmptyState
-            title={locale === "id" ? "Belum ada event bot tercatat" : "No bot events recorded yet"}
+            title={locale === "id" ? "Belum ada log audit admin" : "No admin audit entries yet"}
             description={
               locale === "id"
-                ? "Pembaruan role, undangan Telegram, dan pengingat sesi live akan tampil di sini secara otomatis."
-                : "Role updates, Telegram invites, and live session reminders will stream here once triggered."
+                ? "Perubahan role member, konfigurasi, dan tindakan administratif sensitif akan tercatat di sini."
+                : "Member role changes, configuration edits, and sensitive admin actions will appear here."
             }
           />
         ) : (
-          <AnimatedList
-            items={logs}
-            renderItem={(log: SyncLogItem) => (
-              <MagicCard className="px-4 py-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    {log.status === "synced" ? (
-                      <CheckCircle
-                        size={16}
-                        className="shrink-0 text-[var(--semantic-profit)]"
-                        aria-hidden="true"
-                      />
-                    ) : log.status === "failed" ? (
-                      <WarningCircle
-                        size={16}
-                        className="shrink-0 text-[var(--semantic-loss)]"
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                    <div>
-                      <p className="text-sm text-[var(--ink-primary)]">{log.message}</p>
-                      <p className="font-mono-num text-[11px] text-[var(--ink-muted)]">
-                        {new Date(log.createdAt).toLocaleString()} · {log.platform.toUpperCase()} ·{" "}
-                        {log.action}
-                        {log.userName ? ` · ${log.userName}` : ""}
-                      </p>
-                    </div>
-                  </div>
-                  <Badge
-                    tone={
-                      log.status === "synced"
-                        ? "profit"
-                        : log.status === "failed"
-                          ? "loss"
-                          : "neutral"
-                    }
+          <div className="overflow-x-auto rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-b border-[var(--border-subtle)] hover:bg-transparent">
+                  <TableHead className="font-mono-num text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
+                    {locale === "id" ? "Waktu" : "Timestamp"}
+                  </TableHead>
+                  <TableHead className="font-mono-num text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
+                    {locale === "id" ? "Aktor" : "Actor"}
+                  </TableHead>
+                  <TableHead className="font-mono-num text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
+                    {locale === "id" ? "Aksi" : "Action"}
+                  </TableHead>
+                  <TableHead className="font-mono-num text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
+                    Target
+                  </TableHead>
+                  <TableHead className="font-mono-num text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
+                    {locale === "id" ? "Detail" : "Details"}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {auditLogs.map((entry) => (
+                  <TableRow
+                    key={entry.id}
+                    className="border-b border-[var(--border-subtle)] last:border-b-0"
                   >
-                    {log.status}
-                  </Badge>
-                </div>
-              </MagicCard>
-            )}
-          />
+                    <TableCell className="whitespace-nowrap font-mono-num text-xs text-[var(--ink-secondary)]">
+                      {new Date(entry.createdAt).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="min-w-[160px]">
+                      <p className="text-xs font-medium text-[var(--ink-primary)]">
+                        {entry.actorName ?? entry.actorUserId}
+                      </p>
+                      {entry.actorEmail ? (
+                        <p className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                          {entry.actorEmail}
+                        </p>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Badge tone={getAuditActionTone(entry.action)}>{entry.action}</Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <span className="text-xs font-medium text-[var(--ink-primary)]">
+                        {entry.targetType}
+                      </span>
+                      {entry.targetId ? (
+                        <span className="ml-1.5 font-mono-num text-[11px] text-[var(--ink-muted)]">
+                          {entry.targetId.length > 14
+                            ? `${entry.targetId.slice(0, 14)}…`
+                            : entry.targetId}
+                        </span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="max-w-[300px]">
+                      <p className="truncate font-mono-num text-[11px] text-[var(--ink-secondary)]">
+                        {formatAuditMetadata(entry.metadataJson)}
+                      </p>
+                      {entry.ipAddress ? (
+                        <p className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                          IP {entry.ipAddress}
+                        </p>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </section>
     </BlurFade>

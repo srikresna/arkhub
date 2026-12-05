@@ -1,15 +1,23 @@
 import { Elysia, t } from "elysia"
 import { Effect } from "effect"
-import { desc, eq } from "drizzle-orm"
+import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm"
 import { DbService, roleSyncLogs, roles, userRoles, users } from "@phark/db"
 import { NotFoundError } from "@phark/shared"
 import { extractClientIp } from "../../middleware/rateLimit"
-import { requireAdmin } from "../../middleware/session"
+import { invalidateAuthContextCache, requireAdmin } from "../../middleware/session"
 import { runEffect } from "../../runtime"
 import { insertAdminAuditLog } from "../../services/adminAudit"
 import { JobQueueService } from "../../services/jobs"
 
-export const adminMembersRoutes = new Elysia()
+function escapeLikePattern(raw: string): string {
+  return raw.replace(/[\\%_]/g, "\\$&")
+}
+
+const memberIdParamSchema = t.Object({
+  id: t.String({ minLength: 1, maxLength: 128 })
+})
+
+export const adminMembersRoutes = new Elysia({ name: "phark.routes.admin.members" })
   .get(
     "/members",
     ({ request, query, set }) =>
@@ -18,38 +26,125 @@ export const adminMembersRoutes = new Elysia()
           yield* requireAdmin(request.headers)
           const dbService = yield* DbService
 
-          const [allUsers, allAssignments, allRoles, recentLogs] = yield* Effect.all(
+          const conditions = []
+          const search = query.q?.trim()
+          if (search) {
+            const pattern = `%${escapeLikePattern(search)}%`
+            conditions.push(
+              or(
+                ilike(users.name, pattern),
+                ilike(users.email, pattern),
+                ilike(users.discordUsername, pattern),
+                ilike(users.telegramUsername, pattern)
+              )!
+            )
+          }
+
+          if (query.roleId) {
+            conditions.push(
+              sql`EXISTS (SELECT 1 FROM ${userRoles} WHERE ${userRoles.userId} = ${users.id} AND ${userRoles.roleId} = ${query.roleId})`
+            )
+          }
+
+          if (query.syncStatus) {
+            conditions.push(
+              sql`COALESCE(
+                (SELECT ${roleSyncLogs.status} FROM ${roleSyncLogs} WHERE ${roleSyncLogs.userId} = ${users.id} ORDER BY ${roleSyncLogs.createdAt} DESC LIMIT 1),
+                CASE WHEN NULLIF(${users.discordUserId}, '') IS NOT NULL OR NULLIF(${users.telegramUserId}, '') IS NOT NULL THEN 'synced' ELSE 'unlinked' END
+              ) = ${query.syncStatus}`
+            )
+          }
+
+          const hasFilters = conditions.length > 0
+          const whereClause = hasFilters ? and(...conditions) : undefined
+
+          const [matchedUsers, totalCountRows] = yield* Effect.all(
             [
-              dbService.query((db) => db.select().from(users).orderBy(desc(users.createdAt)), "listUsers"),
-              dbService.query((db) => db.select().from(userRoles), "listUserRoles"),
-              dbService.query((db) => db.select().from(roles), "listAllRoles"),
               dbService.query(
-                (db) => db.select().from(roleSyncLogs).orderBy(desc(roleSyncLogs.createdAt)).limit(200),
-                "listSyncLogsForMembers"
+                (db) => {
+                  const base = db
+                    .select({
+                      id: users.id,
+                      name: users.name,
+                      email: users.email,
+                      discordUserId: users.discordUserId,
+                      discordUsername: users.discordUsername,
+                      telegramUserId: users.telegramUserId,
+                      telegramUsername: users.telegramUsername,
+                      adminNote: users.adminNote,
+                      createdAt: users.createdAt
+                    })
+                    .from(users)
+                  return (whereClause ? base.where(whereClause) : base).orderBy(
+                    desc(users.createdAt)
+                  )
+                },
+                "listUsers"
+              ),
+              hasFilters
+                ? dbService.query(
+                    (db) => db.select({ count: sql<number>`count(*)::int` }).from(users),
+                    "countAllUsers"
+                  )
+                : Effect.succeed([] as { count: number }[])
+            ],
+            { concurrency: "unbounded" }
+          )
+
+          const total = hasFilters ? (totalCountRows[0]?.count ?? 0) : matchedUsers.length
+          if (matchedUsers.length === 0) {
+            return { members: [], total }
+          }
+
+          const userIds = matchedUsers.map((u) => u.id)
+          const [assignedRoleRows, latestSyncRows] = yield* Effect.all(
+            [
+              dbService.query(
+                (db) =>
+                  db
+                    .select({ userId: userRoles.userId, role: roles })
+                    .from(userRoles)
+                    .innerJoin(roles, eq(userRoles.roleId, roles.id))
+                    .where(inArray(userRoles.userId, userIds))
+                    .orderBy(desc(roles.priority)),
+                "listUserRolesForMembers"
+              ),
+              dbService.query(
+                (db) =>
+                  db
+                    .selectDistinctOn([roleSyncLogs.userId], {
+                      userId: roleSyncLogs.userId,
+                      status: roleSyncLogs.status,
+                      message: roleSyncLogs.message
+                    })
+                    .from(roleSyncLogs)
+                    .where(inArray(roleSyncLogs.userId, userIds))
+                    .orderBy(roleSyncLogs.userId, desc(roleSyncLogs.createdAt)),
+                "listLatestSyncLogsForMembers"
               )
             ],
             { concurrency: "unbounded" }
           )
 
-          const roleMap = new Map(allRoles.map((r) => [r.id, r]))
           const userRoleMap = new Map<string, (typeof roles.$inferSelect)[]>()
-          for (const a of allAssignments) {
-            const role = roleMap.get(a.roleId)
-            if (!role) continue
-            const arr = userRoleMap.get(a.userId) ?? []
-            arr.push(role)
-            userRoleMap.set(a.userId, arr)
+          for (const row of assignedRoleRows) {
+            const arr = userRoleMap.get(row.userId) ?? []
+            arr.push(row.role)
+            userRoleMap.set(row.userId, arr)
           }
 
-          const latestSyncMap = new Map<string, typeof roleSyncLogs.$inferSelect>()
-          for (const log of recentLogs) {
-            if (log.userId && !latestSyncMap.has(log.userId)) {
-              latestSyncMap.set(log.userId, log)
+          const latestSyncMap = new Map<
+            string,
+            { status: "pending" | "synced" | "failed"; message: string }
+          >()
+          for (const log of latestSyncRows) {
+            if (log.userId) {
+              latestSyncMap.set(log.userId, { status: log.status, message: log.message })
             }
           }
 
-          let members = allUsers.map((u) => {
-            const assignedRoles = (userRoleMap.get(u.id) ?? []).sort((a, b) => b.priority - a.priority)
+          const members = matchedUsers.map((u) => {
+            const assignedRoles = userRoleMap.get(u.id) ?? []
             const latestSync = latestSyncMap.get(u.id)
             const syncStatus = latestSync
               ? latestSync.status
@@ -73,26 +168,7 @@ export const adminMembersRoutes = new Elysia()
             }
           })
 
-          if (query.q) {
-            const q = query.q.toLowerCase()
-            members = members.filter(
-              (m) =>
-                m.name.toLowerCase().includes(q) ||
-                m.email.toLowerCase().includes(q) ||
-                (m.discordUsername ?? "").toLowerCase().includes(q) ||
-                (m.telegramUsername ?? "").toLowerCase().includes(q)
-            )
-          }
-
-          if (query.roleId) {
-            members = members.filter((m) => m.roles.some((r) => r.id === query.roleId))
-          }
-
-          if (query.syncStatus) {
-            members = members.filter((m) => m.syncStatus === query.syncStatus)
-          }
-
-          return { members, total: allUsers.length }
+          return { members, total }
         }),
         set
       ),
@@ -104,7 +180,9 @@ export const adminMembersRoutes = new Elysia()
       })
     }
   )
-  .get("/members/:id", ({ request, params, set }) =>
+  .get(
+    "/members/:id",
+    ({ request, params, set }) =>
     runEffect(
       Effect.gen(function* () {
         yield* requireAdmin(request.headers)
@@ -150,7 +228,8 @@ export const adminMembersRoutes = new Elysia()
         }
       }),
       set
-    )
+    ),
+    { params: memberIdParamSchema }
   )
   .post(
     "/members/:id/roles",
@@ -162,7 +241,7 @@ export const adminMembersRoutes = new Elysia()
           const jobs = yield* JobQueueService
 
           const [member] = yield* dbService.query(
-            (db) => db.select().from(users).where(eq(users.id, params.id)),
+            (db) => db.select({ id: users.id }).from(users).where(eq(users.id, params.id)).limit(1),
             "findMemberForRoleUpdate"
           )
           if (!member) {
@@ -174,7 +253,7 @@ export const adminMembersRoutes = new Elysia()
             async (db) =>
               db.transaction(async (tx) => {
                 const previousAssignments = await tx
-                  .select()
+                  .select({ roleId: userRoles.roleId })
                   .from(userRoles)
                   .where(eq(userRoles.userId, member.id))
                 const prevIds = previousAssignments.map((a) => a.roleId)
@@ -218,6 +297,8 @@ export const adminMembersRoutes = new Elysia()
             "updateMemberRolesTx"
           )
 
+          invalidateAuthContextCache(params.id)
+
           const jobId = yield* jobs.enqueue("sync_user_roles", {
             userId: member.id,
             previousRoleIds,
@@ -230,6 +311,7 @@ export const adminMembersRoutes = new Elysia()
         set
       ),
     {
+      params: memberIdParamSchema,
       body: t.Object({
         roleIds: t.Array(t.String()),
         note: t.Optional(t.String()),
@@ -237,7 +319,9 @@ export const adminMembersRoutes = new Elysia()
       })
     }
   )
-  .post("/members/:id/resync", ({ request, params, set }) =>
+  .post(
+    "/members/:id/resync",
+    ({ request, params, set }) =>
     runEffect(
       Effect.gen(function* () {
         const adminCtx = yield* requireAdmin(request.headers)
@@ -245,7 +329,11 @@ export const adminMembersRoutes = new Elysia()
         const jobs = yield* JobQueueService
 
         const currentRoles = yield* dbService.query(
-          (db) => db.select().from(userRoles).where(eq(userRoles.userId, params.id)),
+          (db) =>
+            db
+              .select({ roleId: userRoles.roleId })
+              .from(userRoles)
+              .where(eq(userRoles.userId, params.id)),
           "getRolesForResync"
         )
         const roleIds = currentRoles.map((r) => r.roleId)
@@ -259,5 +347,6 @@ export const adminMembersRoutes = new Elysia()
         return { queued: true, jobId }
       }),
       set
-    )
+    ),
+    { params: memberIdParamSchema }
   )

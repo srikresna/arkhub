@@ -89,23 +89,31 @@ export function parseHashtagJournal(text: string): JournalParseResult {
       const statusMatch = RR_STATUS_REGEX.exec(val)
       if (numMatch) {
         const parsed = Number(numMatch[1])
-        rMultiple = parsed
-        outcome = parsed > 0 ? "WIN" : parsed < 0 ? "LOSS" : "BE"
+        if (!Number.isFinite(parsed)) {
+          invalidRR = val
+        } else {
+          rMultiple = parsed
+          outcome = parsed > 0 ? "WIN" : parsed < 0 ? "LOSS" : "BE"
+        }
       } else if (statusMatch) {
         const status = statusMatch[1].toUpperCase() as TradeOutcomeChoice
         const amount = statusMatch[2] ? Math.abs(Number(statusMatch[2])) : null
-        outcome = status
-        if (status === "WIN") rMultiple = amount ?? 1
-        else if (status === "LOSS") rMultiple = amount !== null ? -amount : -1
-        else if (status === "BE") rMultiple = 0
-        else rMultiple = null
+        if (amount !== null && !Number.isFinite(amount)) {
+          invalidRR = val
+        } else {
+          outcome = status
+          if (status === "WIN") rMultiple = amount ?? 1
+          else if (status === "LOSS") rMultiple = amount !== null ? -amount : -1
+          else if (status === "BE") rMultiple = 0
+          else rMultiple = null
+        }
       } else {
         invalidRR = val
       }
     } else if (key === "pnl") {
       const cleaned = val.replace(/[$,\s]/g, "")
       const parsed = Number(cleaned)
-      if (Number.isNaN(parsed)) {
+      if (!cleaned || !Number.isFinite(parsed)) {
         invalidPnl = val
       } else {
         netPnl = parsed

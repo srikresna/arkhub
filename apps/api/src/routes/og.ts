@@ -1,7 +1,7 @@
-import { Elysia } from "elysia"
+import { Elysia, t } from "elysia"
 import { Effect } from "effect"
-import { and, desc, eq, sql } from "drizzle-orm"
-import sharp from "sharp"
+import { and, desc, eq, gte, sql } from "drizzle-orm"
+import sharp, { type OverlayOptions } from "sharp"
 import { join, resolve } from "node:path"
 import {
   DbService,
@@ -18,8 +18,170 @@ import { MediaService } from "../services/media"
 import { AppConfigService } from "../services/config"
 import { appRuntime } from "../runtime"
 
+const OG_PNG_CACHE_MAX = 100
+const OG_PNG_CACHE_TTL_MS = 5 * 60_000
+const OG_MISSING_CACHE_MAX = 200
+const OG_MISSING_CACHE_TTL_MS = 60_000
+const MAX_CONCURRENT_OG_RENDERS = 3
+const SAFE_CHART_FILENAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}\.webp$/
+
+interface OgPngCacheEntry {
+  readonly buffer: Buffer
+  readonly etag: string
+  readonly expiresAt: number
+}
+
+const ogPngCache = new Map<string, OgPngCacheEntry>()
+const ogMissingCache = new Map<string, number>()
+const ogInFlight = new Map<string, Promise<OgPngCacheEntry | null>>()
+const wordmarkCache = new Map<number, Promise<Buffer | null>>()
+let fallbackOgEntryPromise: Promise<OgPngCacheEntry> | null = null
+
+let activeOgRenders = 0
+const ogRenderWaiters: (() => void)[] = []
+
+async function withOgRenderSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (activeOgRenders >= MAX_CONCURRENT_OG_RENDERS) {
+    await new Promise<void>((resolveWait) => {
+      ogRenderWaiters.push(resolveWait)
+    })
+  }
+  activeOgRenders += 1
+  try {
+    return await fn()
+  } finally {
+    activeOgRenders = Math.max(0, activeOgRenders - 1)
+    const next = ogRenderWaiters.shift()
+    if (next) next()
+  }
+}
+
+function makeOgEntry(buffer: Buffer, ttlMs: number): OgPngCacheEntry {
+  return {
+    buffer,
+    etag: `"og-${Bun.hash(buffer).toString(36)}"`,
+    expiresAt: Date.now() + ttlMs
+  }
+}
+
+function getCachedOgPng(key: string): OgPngCacheEntry | null {
+  const entry = ogPngCache.get(key)
+  if (!entry) return null
+  if (entry.expiresAt <= Date.now()) {
+    ogPngCache.delete(key)
+    return null
+  }
+  ogPngCache.delete(key)
+  ogPngCache.set(key, entry)
+  return entry
+}
+
+function setCachedOgPng(key: string, buffer: Buffer): OgPngCacheEntry {
+  const entry = makeOgEntry(buffer, OG_PNG_CACHE_TTL_MS)
+  ogPngCache.delete(key)
+  while (ogPngCache.size >= OG_PNG_CACHE_MAX) {
+    const oldestKey = ogPngCache.keys().next().value
+    if (oldestKey === undefined) break
+    ogPngCache.delete(oldestKey)
+  }
+  ogPngCache.set(key, entry)
+  return entry
+}
+
+function isKnownMissingOg(key: string): boolean {
+  const expiresAt = ogMissingCache.get(key)
+  if (expiresAt === undefined) return false
+  if (expiresAt <= Date.now()) {
+    ogMissingCache.delete(key)
+    return false
+  }
+  return true
+}
+
+function markMissingOg(key: string): void {
+  ogMissingCache.delete(key)
+  while (ogMissingCache.size >= OG_MISSING_CACHE_MAX) {
+    const oldestKey = ogMissingCache.keys().next().value
+    if (oldestKey === undefined) break
+    ogMissingCache.delete(oldestKey)
+  }
+  ogMissingCache.set(key, Date.now() + OG_MISSING_CACHE_TTL_MS)
+}
+
+function etagMatches(ifNoneMatchHeader: string | null, etag: string): boolean {
+  if (!ifNoneMatchHeader) return false
+  if (ifNoneMatchHeader.trim() === "*") return true
+  const normalizedTarget = etag.replace(/^W\//, "")
+  for (const part of ifNoneMatchHeader.split(",")) {
+    const token = part.trim().replace(/^W\//, "")
+    if (token === normalizedTarget) return true
+  }
+  return false
+}
+
+function buildOgPngResponse(
+  request: Request,
+  entry: OgPngCacheEntry,
+  cacheControl: string
+): Response {
+  const headers = {
+    "Content-Type": "image/png",
+    "Cache-Control": cacheControl,
+    ETag: entry.etag,
+    "X-Content-Type-Options": "nosniff"
+  }
+  if (etagMatches(request.headers.get("if-none-match"), entry.etag)) {
+    return new Response(null, { status: 304, headers })
+  }
+  return new Response(new Uint8Array(entry.buffer), { headers })
+}
+
+async function getFallbackOgEntry(): Promise<OgPngCacheEntry> {
+  if (!fallbackOgEntryPromise) {
+    fallbackOgEntryPromise = withOgRenderSlot(async () => {
+      const png = await renderFallbackOgPng()
+      return makeOgEntry(png, Number.MAX_SAFE_INTEGER)
+    }).catch((err) => {
+      fallbackOgEntryPromise = null
+      throw err
+    })
+  }
+  return fallbackOgEntryPromise
+}
+
+async function getOrRenderOgEntry(
+  cacheKey: string,
+  loader: () => Promise<Buffer | null>
+): Promise<OgPngCacheEntry> {
+  const cached = getCachedOgPng(cacheKey)
+  if (cached) return cached
+  if (isKnownMissingOg(cacheKey)) return getFallbackOgEntry()
+
+  let pending = ogInFlight.get(cacheKey)
+  if (!pending) {
+    pending = (async () => {
+      const rendered = await loader()
+      if (!rendered) {
+        markMissingOg(cacheKey)
+        return null
+      }
+      ogMissingCache.delete(cacheKey)
+      return setCachedOgPng(cacheKey, rendered)
+    })().finally(() => {
+      if (ogInFlight.get(cacheKey) === pending) {
+        ogInFlight.delete(cacheKey)
+      }
+    })
+    ogInFlight.set(cacheKey, pending)
+  }
+
+  const resolved = await pending
+  return resolved ?? getFallbackOgEntry()
+}
+
 function escapeXml(input: string): string {
   return input
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -48,7 +210,7 @@ function wrapLines(text: string, maxChars: number, maxLines: number): string[] {
     lines.push(current)
   }
   if (lines.length === maxLines && words.join(" ").length > lines.join(" ").length) {
-    lines[maxLines - 1] = `${lines[maxLines - 1].slice(0, Math.max(4, maxChars - 1))}…`
+    lines[maxLines - 1] = `${lines[maxLines - 1]!.slice(0, Math.max(4, maxChars - 1))}…`
   }
   return lines
 }
@@ -71,14 +233,29 @@ async function loadPublicJournalForOg(rawSlug: string) {
   const slug = rawSlug.replace(/\.png$/i, "").trim().toLowerCase()
   return appRuntime.runPromise(
     Effect.gen(function* () {
+      const config = yield* AppConfigService
+      if (!slug || slug.length > 120) {
+        return { found: false as const, slug, webUrl: config.webUrl }
+      }
+
       const dbService = yield* DbService
       const media = yield* MediaService
-      const config = yield* AppConfigService
 
       const [trade] = yield* dbService.query(
         (db) =>
           db
-            .select()
+            .select({
+              id: tradeJournals.id,
+              userId: tradeJournals.userId,
+              assetClass: tradeJournals.assetClass,
+              symbol: tradeJournals.symbol,
+              direction: tradeJournals.direction,
+              rMultiple: tradeJournals.rMultiple,
+              netPnl: tradeJournals.netPnl,
+              openedAt: tradeJournals.openedAt,
+              notes: tradeJournals.notes,
+              metadata: tradeJournals.metadata
+            })
             .from(tradeJournals)
             .where(
               and(
@@ -118,13 +295,19 @@ async function loadPublicJournalForOg(rawSlug: string) {
                 .from(userRoles)
                 .innerJoin(roles, eq(userRoles.roleId, roles.id))
                 .where(eq(userRoles.userId, trade.userId))
-                .orderBy(desc(roles.priority)),
+                .orderBy(desc(roles.priority))
+                .limit(1),
             "ogGetAuthorRoles"
           ),
           dbService.query(
             (db) =>
               db
-                .select()
+                .select({
+                  phase: tradeJournalCharts.phase,
+                  timeframe: tradeJournalCharts.timeframe,
+                  customTimeframe: tradeJournalCharts.customTimeframe,
+                  imageUrl: tradeJournalCharts.imageUrl
+                })
                 .from(tradeJournalCharts)
                 .where(eq(tradeJournalCharts.journalId, trade.id))
                 .orderBy(tradeJournalCharts.sortOrder),
@@ -157,7 +340,7 @@ async function loadPublicJournalForOg(rawSlug: string) {
       let firstChartPath: string | null = null
       if (firstChart?.imageUrl) {
         const filename = firstChart.imageUrl.split("/").pop()
-        if (filename) {
+        if (filename && SAFE_CHART_FILENAME_RE.test(filename)) {
           firstChartPath = media.resolveChartPath(filename)
         }
       }
@@ -191,6 +374,18 @@ function resolveWordmarkPath(): string {
   return join(process.cwd(), "apps/web/public/brand/phark-dark-wordmark.png")
 }
 
+function getWordmarkBuffer(height: number): Promise<Buffer | null> {
+  const cached = wordmarkCache.get(height)
+  if (cached) return cached
+  const task = sharp(resolveWordmarkPath())
+    .resize({ height })
+    .png({ compressionLevel: 6 })
+    .toBuffer()
+    .catch(() => null)
+  wordmarkCache.set(height, task)
+  return task
+}
+
 async function renderFallbackOgPng(): Promise<Buffer> {
   const svg = Buffer.from(`
     <svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
@@ -213,15 +408,15 @@ async function renderFallbackOgPng(): Promise<Buffer> {
     </svg>
   `)
 
-  const composites: sharp.OverlayOptions[] = []
-  try {
-    const wm = await sharp(resolveWordmarkPath()).resize({ height: 60 }).png().toBuffer()
+  const composites: OverlayOptions[] = []
+  const wm = await getWordmarkBuffer(60)
+  if (wm) {
     composites.push({ input: wm, left: 80, top: 86 })
-  } catch {}
+  }
 
   return sharp(svg)
     .composite(composites)
-    .png({ compressionLevel: 9, palette: true, quality: 90 })
+    .png({ compressionLevel: 6, palette: true, quality: 90 })
     .toBuffer()
 }
 
@@ -252,7 +447,7 @@ async function renderJournalOgPng(
   })
 
   const pnlLine =
-    showPnl && trade.netPnl !== null
+    showPnl && trade.netPnl !== null && Number.isFinite(trade.netPnl)
       ? `${trade.netPnl >= 0 ? "+" : "-"}$${Math.abs(trade.netPnl).toLocaleString("en-US")}`
       : null
 
@@ -264,14 +459,17 @@ async function renderJournalOgPng(
       const maskSvg = Buffer.from(
         `<svg width="${cw}" height="${ch}" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${cw}" height="${ch}" rx="16" fill="#FFFFFF"/></svg>`
       )
-      const resized = await sharp(firstChartPath)
+      const { data: rawChart, info } = await sharp(firstChartPath)
         .resize(cw, ch, { fit: "cover", position: "centre" })
-        .png()
-        .toBuffer()
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true })
 
-      chartOverlay = await sharp(resized)
+      chartOverlay = await sharp(rawChart, {
+        raw: { width: info.width, height: info.height, channels: info.channels }
+      })
         .composite([{ input: maskSvg, blend: "dest-in" }])
-        .png()
+        .png({ compressionLevel: 6 })
         .toBuffer()
     } catch {
       chartOverlay = null
@@ -303,7 +501,7 @@ async function renderJournalOgPng(
     ? Buffer.from(`
       <svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
         <rect x="582" y="106" width="160" height="32" rx="8" fill="#0B0B0D" fill-opacity="0.86" stroke="#C8A862" stroke-opacity="0.55" stroke-width="1"/>
-        <text x="662" y="127" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2" fill="#F5F3EE">${escapeXml(chartTierTag)}</text>
+        <text x="662" y="127" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2" fill="#F5F3EE">${escapeXml(chartTierTag.slice(0, 20))}</text>
         ${
           chartsCount > 1
             ? `<rect x="1032" y="106" width="98" height="32" rx="8" fill="#0B0B0D" fill-opacity="0.86" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1"/>
@@ -359,22 +557,22 @@ async function renderJournalOgPng(
           : ""
       }
 
-      <text x="64" y="346" font-family="DejaVu Sans Mono, monospace" font-size="12" letter-spacing="2" fill="#8C8980">${escapeXml(formatAssetClassLabel(trade.assetClass, "en").toUpperCase())} · ${escapeXml(roleName.toUpperCase())}${disciplineScore ? ` · SCORE ${disciplineScore}/5` : ""}</text>
+      <text x="64" y="346" font-family="DejaVu Sans Mono, monospace" font-size="12" letter-spacing="2" fill="#8C8980">${escapeXml(formatAssetClassLabel(trade.assetClass, "en").toUpperCase())} · ${escapeXml(roleName.slice(0, 24).toUpperCase())}${disciplineScore ? ` · SCORE ${disciplineScore}/5` : ""}</text>
       ${thesisSvg}
 
       ${rightPlaceholderSvg}
 
       <line x1="64" y1="532" x2="1148" y2="532" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1"/>
-      <text x="64" y="568" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="600" letter-spacing="1.8" fill="#E5DFD2">ARK.SRIKRESNA.TECH/J/${escapeXml(slug.toUpperCase())}</text>
+      <text x="64" y="568" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="600" letter-spacing="1.8" fill="#E5DFD2">ARK.SRIKRESNA.TECH/J/${escapeXml(slug.slice(0, 32).toUpperCase())}</text>
       <text x="1148" y="568" text-anchor="end" font-family="DejaVu Sans Mono, monospace" font-size="13" letter-spacing="2" fill="#8E8B82">VERIFIED ΦARK TRADE DOSSIER</text>
     </svg>
   `)
 
-  const overlays: sharp.OverlayOptions[] = []
-  try {
-    const wm = await sharp(resolveWordmarkPath()).resize({ height: 48 }).png().toBuffer()
+  const overlays: OverlayOptions[] = []
+  const wm = await getWordmarkBuffer(48)
+  if (wm) {
     overlays.push({ input: wm, left: 64, top: 64 })
-  } catch {}
+  }
 
   if (chartOverlay) {
     overlays.push({ input: chartOverlay, left: 568, top: 92 })
@@ -385,24 +583,37 @@ async function renderJournalOgPng(
 
   return sharp(bgSvg)
     .composite(overlays)
-    .png({ compressionLevel: 9, palette: true, quality: 90 })
+    .png({ compressionLevel: 6, palette: true, quality: 90 })
     .toBuffer()
 }
 
-export const ogRoutes = new Elysia({ prefix: "/api/og" })
-  .get("/journal/:slug", async ({ params }) => {
+const ogSlugParamSchema = t.Object({
+  slug: t.String({ minLength: 1, maxLength: 128 })
+})
+
+const ogUserIdParamSchema = t.Object({
+  userId: t.String({ minLength: 1, maxLength: 132 })
+})
+
+export const ogRoutes = new Elysia({ name: "phark.routes.og", prefix: "/api/og" })
+  .get(
+    "/journal/:slug",
+    async ({ request, params }) => {
+      const cleanSlug = params.slug.replace(/\.png$/i, "").trim().toLowerCase()
+      const entry = await getOrRenderOgEntry(`j:${cleanSlug}`, async () => {
+        const data = await loadPublicJournalForOg(cleanSlug)
+        if (!data.found) return null
+        return withOgRenderSlot(() => renderJournalOgPng(data))
+      })
+      return buildOgPngResponse(request, entry, "public, max-age=300, s-maxage=600")
+    },
+    { params: ogSlugParamSchema }
+  )
+  .get(
+    "/page/j/:slug",
+    async ({ params }) => {
     const data = await loadPublicJournalForOg(params.slug)
-    const png = data.found ? await renderJournalOgPng(data) : await renderFallbackOgPng()
-    return new Response(new Uint8Array(png), {
-      headers: {
-        "Content-Type": "image/png",
-        "Cache-Control": "public, max-age=300, s-maxage=600"
-      }
-    })
-  })
-  .get("/page/j/:slug", async ({ params }) => {
-    const data = await loadPublicJournalForOg(params.slug)
-    const origin = data.webUrl.replace(/\/$/, "")
+    const origin = escapeXml(data.webUrl.replace(/\/$/, ""))
 
     if (!data.found) {
       const html = `<!doctype html>
@@ -445,8 +656,10 @@ export const ogRoutes = new Elysia({ prefix: "/api/og" })
       data.trade.notes?.trim() ||
       `Studi kasus eksekusi ${formatAssetClassLabel(data.trade.assetClass, "en")} di ΦARK.`
     const descText = `${snippet.replace(/\s+/g, " ").slice(0, 150)}${data.chartsCount > 0 ? ` · ${data.chartsCount} chart HTF/MTF/LTF` : ""}`
-    const pageUrl = `${origin}/j/${data.slug}`
-    const imageUrl = `${origin}/api/og/journal/${data.slug}.png`
+    const rawOrigin = data.webUrl.replace(/\/$/, "")
+    const encodedSlug = encodeURIComponent(data.slug)
+    const pageUrl = `${rawOrigin}/j/${encodedSlug}`
+    const imageUrl = `${rawOrigin}/api/og/journal/${encodedSlug}.png`
 
     const html = `<!doctype html>
 <html lang="id">
@@ -487,24 +700,31 @@ export const ogRoutes = new Elysia({ prefix: "/api/og" })
         "Cache-Control": "public, max-age=180"
       }
     })
-  })
-  .get("/performance/:userId", async ({ params, query }) => {
+    },
+    { params: ogSlugParamSchema }
+  )
+  .get(
+    "/performance/:userId",
+    async ({ request, params, query }) => {
+      const cleanId = params.userId.replace(/\.png$/i, "").trim()
+      const period: "weekly" | "monthly" = query.period === "monthly" ? "monthly" : "weekly"
+      const entry = await getOrRenderOgEntry(`p:${cleanId}:${period}`, async () => {
+        const data = await loadPerformanceForOg(cleanId, period)
+        if (!data.found) return null
+        return withOgRenderSlot(() => renderPerformanceOgPng(data))
+      })
+      return buildOgPngResponse(request, entry, "public, max-age=180, s-maxage=300")
+    },
+    { params: ogUserIdParamSchema }
+  )
+  .get(
+    "/page/p/:userId",
+    async ({ params, query }) => {
     const cleanId = params.userId.replace(/\.png$/i, "").trim()
     const period: "weekly" | "monthly" = query.period === "monthly" ? "monthly" : "weekly"
     const data = await loadPerformanceForOg(cleanId, period)
-    const png = data.found ? await renderPerformanceOgPng(data) : await renderFallbackOgPng()
-    return new Response(new Uint8Array(png), {
-      headers: {
-        "Content-Type": "image/png",
-        "Cache-Control": "public, max-age=180"
-      }
-    })
-  })
-  .get("/page/p/:userId", async ({ params, query }) => {
-    const cleanId = params.userId.replace(/\.png$/i, "").trim()
-    const period: "weekly" | "monthly" = query.period === "monthly" ? "monthly" : "weekly"
-    const data = await loadPerformanceForOg(cleanId, period)
-    const origin = data.webUrl.replace(/\/$/, "")
+    const rawOrigin = data.webUrl.replace(/\/$/, "")
+    const origin = escapeXml(rawOrigin)
 
     if (!data.found) {
       const html = `<!doctype html><html lang="id"><head><meta charset="UTF-8" /><title>ΦARK Performance Dossier</title><meta property="og:image" content="${origin}/brand/og-banner.png" /><meta name="twitter:card" content="summary_large_image" /></head><body>ΦARK</body></html>`
@@ -520,8 +740,9 @@ export const ogRoutes = new Elysia({ prefix: "/api/og" })
     const netRText = `${data.netR > 0 ? "+" : ""}${data.netR.toFixed(2)}R`
     const title = `@${data.handle} · ${netRText} ${periodTitle} Performance | ΦARK`
     const desc = `${data.totalTrades} trades · ${data.winrate}% WR${data.planAccuracyPct !== null ? ` · ${data.planAccuracyPct}% Plan Accuracy` : ""} · ${data.noTradeDays} Disciplined No-Trade`
-    const pageUrl = `${origin}/p/${cleanId}?period=${period}`
-    const imageUrl = `${origin}/api/og/performance/${cleanId}.png?period=${period}`
+    const encodedId = encodeURIComponent(cleanId)
+    const pageUrl = `${rawOrigin}/p/${encodedId}?period=${period}`
+    const imageUrl = `${rawOrigin}/api/og/performance/${encodedId}.png?period=${period}`
 
     const html = `<!doctype html>
 <html lang="id">
@@ -560,14 +781,19 @@ export const ogRoutes = new Elysia({ prefix: "/api/og" })
         "Cache-Control": "public, max-age=180"
       }
     })
-  })
+    },
+    { params: ogUserIdParamSchema }
+  )
 
 async function loadPerformanceForOg(userId: string, period: "weekly" | "monthly") {
   return appRuntime.runPromise(
     Effect.gen(function* () {
-      const dbService = yield* DbService
       const config = yield* AppConfigService
+      if (!userId || userId.length > 128) {
+        return { found: false as const, webUrl: config.webUrl }
+      }
 
+      const dbService = yield* DbService
       const [userRow] = yield* dbService.query(
         (db) =>
           db
@@ -587,15 +813,57 @@ async function loadPerformanceForOg(userId: string, period: "weekly" | "monthly"
         return { found: false as const, webUrl: config.webUrl }
       }
 
-      const [allTrades, allPlans, authorRoles] = yield* Effect.all(
+      const days = period === "monthly" ? 30 : 7
+      const cutoffDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+      const cutoffIso = cutoffDate.toISOString()
+
+      const [windowTrades, [tradeCountRow], [planStatsRow], authorRoles] = yield* Effect.all(
         [
           dbService.query(
-            (db) => db.select().from(tradeJournals).where(eq(tradeJournals.userId, userId)),
-            "ogPerfTrades"
+            (db) =>
+              db
+                .select({
+                  id: tradeJournals.id,
+                  assetClass: tradeJournals.assetClass,
+                  symbol: tradeJournals.symbol,
+                  direction: tradeJournals.direction,
+                  entryPrice: tradeJournals.entryPrice,
+                  stopLoss: tradeJournals.stopLoss,
+                  exitPrice: tradeJournals.exitPrice,
+                  riskAmount: tradeJournals.riskAmount,
+                  netPnl: tradeJournals.netPnl,
+                  rMultiple: tradeJournals.rMultiple,
+                  openedAt: tradeJournals.openedAt,
+                  closedAt: tradeJournals.closedAt,
+                  planAdherence: sql<string | null>`${tradeJournals.metadata}->>'planAdherence'`,
+                  dailyPlanId: sql<string | null>`${tradeJournals.metadata}->>'dailyPlanId'`
+                })
+                .from(tradeJournals)
+                .where(
+                  and(eq(tradeJournals.userId, userId), gte(tradeJournals.openedAt, cutoffDate))
+                ),
+            "ogPerfWindowTrades"
           ),
           dbService.query(
-            (db) => db.select().from(tradingPlans).where(eq(tradingPlans.userId, userId)),
-            "ogPerfPlans"
+            (db) =>
+              db
+                .select({ total: sql<number>`count(*)::int` })
+                .from(tradeJournals)
+                .where(eq(tradeJournals.userId, userId)),
+            "ogPerfTradeCount"
+          ),
+          dbService.query(
+            (db) =>
+              db
+                .select({
+                  totalCount: sql<number>`count(*)::int`,
+                  validWindow: sql<number>`(count(*) filter (where ${tradingPlans.createdAt} >= ${cutoffIso}::timestamptz and ${tradingPlans.reviewOutcome} = 'valid'))::int`,
+                  invalidWindow: sql<number>`(count(*) filter (where ${tradingPlans.createdAt} >= ${cutoffIso}::timestamptz and ${tradingPlans.reviewOutcome} = 'invalidated'))::int`,
+                  noTradeWindow: sql<number>`(count(*) filter (where ${tradingPlans.createdAt} >= ${cutoffIso}::timestamptz and ${tradingPlans.reviewOutcome} = 'no_trade'))::int`
+                })
+                .from(tradingPlans)
+                .where(eq(tradingPlans.userId, userId)),
+            "ogPerfPlanStats"
           ),
           dbService.query(
             (db) =>
@@ -604,18 +872,13 @@ async function loadPerformanceForOg(userId: string, period: "weekly" | "monthly"
                 .from(userRoles)
                 .innerJoin(roles, eq(userRoles.roleId, roles.id))
                 .where(eq(userRoles.userId, userId))
-                .orderBy(desc(roles.priority)),
+                .orderBy(desc(roles.priority))
+                .limit(1),
             "ogPerfRoles"
           )
         ],
         { concurrency: "unbounded" }
       )
-
-      const days = period === "monthly" ? 30 : 7
-      const cutoffMs = Date.now() - days * 24 * 60 * 60 * 1000
-
-      const windowTrades = allTrades.filter((t) => t.openedAt.getTime() >= cutoffMs)
-      const windowPlans = allPlans.filter((p) => p.createdAt.getTime() >= cutoffMs)
 
       const analytics = computeJournalAnalytics(
         windowTrades.map((r) => ({
@@ -631,20 +894,22 @@ async function loadPerformanceForOg(userId: string, period: "weekly" | "monthly"
           rMultiple: r.rMultiple,
           openedAt: r.openedAt.toISOString(),
           closedAt: r.closedAt ? r.closedAt.toISOString() : null,
-          planAdherence: r.metadata?.planAdherence ?? null,
-          dailyPlanId: r.metadata?.dailyPlanId ?? null
+          planAdherence: r.planAdherence ?? null,
+          dailyPlanId: r.dailyPlanId ?? null
         }))
       )
 
-      const validPlans = windowPlans.filter((p) => p.reviewOutcome === "valid").length
-      const invalidPlans = windowPlans.filter((p) => p.reviewOutcome === "invalidated").length
-      const noTradeDays = windowPlans.filter((p) => p.reviewOutcome === "no_trade").length
+      const validPlans = Number(planStatsRow?.validWindow ?? 0)
+      const invalidPlans = Number(planStatsRow?.invalidWindow ?? 0)
+      const noTradeDays = Number(planStatsRow?.noTradeWindow ?? 0)
       const planAccuracyPct =
         validPlans + invalidPlans > 0
           ? Math.round((validPlans / (validPlans + invalidPlans)) * 100)
           : null
 
-      const approxPoints = allTrades.length * 25 + allPlans.length * 20
+      const totalTradesEver = Number(tradeCountRow?.total ?? 0)
+      const totalPlansEver = Number(planStatsRow?.totalCount ?? 0)
+      const approxPoints = totalTradesEver * 25 + totalPlansEver * 20
       const rankInfo = resolvePhiRank(approxPoints)
       const handle =
         userRow.discordUsername || userRow.telegramUsername || userRow.name || "ΦARK Trader"
@@ -686,7 +951,8 @@ async function renderPerformanceOgPng(
     year: "numeric"
   })
 
-  const series = data.curvePoints.length > 0 ? [0, ...data.curvePoints] : [0, 0]
+  const finiteCurve = data.curvePoints.filter((v) => Number.isFinite(v))
+  const series = finiteCurve.length > 0 ? [0, ...finiteCurve] : [0, 0]
   const minVal = Math.min(0, ...series)
   const maxVal = Math.max(1, ...series)
   const span = Math.max(0.5, maxVal - minVal)
@@ -709,9 +975,9 @@ async function renderPerformanceOgPng(
   const polylinePoints = pts.map((p) => `${p.x},${p.y}`).join(" ")
   const areaPath =
     pts.length > 1
-      ? `M ${pts[0].x} ${zeroY} ` +
+      ? `M ${pts[0]!.x} ${zeroY} ` +
         pts.map((p) => `L ${p.x} ${p.y}`).join(" ") +
-        ` L ${pts[pts.length - 1].x} ${zeroY} Z`
+        ` L ${pts[pts.length - 1]!.x} ${zeroY} Z`
       : ""
   const lastPt = pts[pts.length - 1]
 
@@ -742,7 +1008,7 @@ async function renderPerformanceOgPng(
 
       <text x="72" y="198" font-family="DejaVu Sans Mono, monospace" font-size="14" letter-spacing="2" fill="#9E9B92">TRADER</text>
       <text x="72" y="238" font-family="DejaVu Serif, Georgia, serif" font-size="38" font-weight="600" fill="#F5F3EE">@${escapeXml(data.handle.slice(0, 22))}</text>
-      <text x="72" y="268" font-family="DejaVu Sans Mono, monospace" font-size="14" letter-spacing="1.6" fill="#D4B26A">RANK ${escapeXml(data.rankRoman)} · ${escapeXml(data.rankName.toUpperCase())} · ${escapeXml(data.roleName.toUpperCase())}</text>
+      <text x="72" y="268" font-family="DejaVu Sans Mono, monospace" font-size="14" letter-spacing="1.6" fill="#D4B26A">RANK ${escapeXml(data.rankRoman)} · ${escapeXml(data.rankName.toUpperCase())} · ${escapeXml(data.roleName.slice(0, 24).toUpperCase())}</text>
 
       <text x="72" y="330" font-family="DejaVu Sans Mono, monospace" font-size="13" letter-spacing="2" fill="#9E9B92">NET R-MULTIPLE</text>
       <text x="72" y="408" font-family="DejaVu Serif, Georgia, serif" font-size="78" font-weight="600" fill="${netRColor}">${escapeXml(netRStr)}</text>
@@ -775,14 +1041,14 @@ async function renderPerformanceOgPng(
     </svg>
   `)
 
-  const composites: sharp.OverlayOptions[] = []
-  try {
-    const wm = await sharp(resolveWordmarkPath()).resize({ height: 48 }).png().toBuffer()
+  const composites: OverlayOptions[] = []
+  const wm = await getWordmarkBuffer(48)
+  if (wm) {
     composites.push({ input: wm, left: 72, top: 72 })
-  } catch {}
+  }
 
   return sharp(svg)
     .composite(composites)
-    .png({ compressionLevel: 9, palette: true, quality: 92 })
+    .png({ compressionLevel: 6, palette: true, quality: 92 })
     .toBuffer()
 }

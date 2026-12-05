@@ -1,13 +1,31 @@
 import { Elysia, t } from "elysia"
 import { Effect } from "effect"
-import { asc, desc, eq } from "drizzle-orm"
-import { DbService, liveSessions, resources, roles } from "@phark/db"
-import { ForbiddenError, NotFoundError } from "@phark/shared"
+import { and, asc, desc, eq } from "drizzle-orm"
+import {
+  DbService,
+  liveSessions,
+  resources,
+  roles,
+  userGamificationProfiles
+} from "@phark/db"
+import {
+  ForbiddenError,
+  NotFoundError,
+  type AssetClass,
+  type ResourceType
+} from "@phark/shared"
 import { resolveAuthContext } from "../middleware/session"
 import { runEffect } from "../runtime"
 import { syncUserMilestonesEffect } from "../services/gamification"
 
-export const libraryRoutes = new Elysia({ prefix: "/api" })
+const VALID_RESOURCE_TYPES = new Set<ResourceType>(["article", "video", "pdf"])
+const VALID_ASSET_CLASSES = new Set<AssetClass>(["forex", "commodities", "indices", "crypto"])
+
+const libraryIdParamSchema = t.Object({
+  id: t.String({ minLength: 1, maxLength: 128 })
+})
+
+export const libraryRoutes = new Elysia({ name: "phark.routes.library", prefix: "/api" })
   .get(
     "/resources",
     ({ request, query, set }) =>
@@ -16,37 +34,81 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
           const ctx = yield* resolveAuthContext(request.headers)
           const dbService = yield* DbService
 
-          const [allResources, allRoles] = yield* Effect.all(
+          const typeFilter = query.type?.trim() || undefined
+          const assetClassFilter = query.assetClass?.trim() || undefined
+          if (typeFilter && !VALID_RESOURCE_TYPES.has(typeFilter as ResourceType)) {
+            return { resources: [] }
+          }
+          if (assetClassFilter && !VALID_ASSET_CLASSES.has(assetClassFilter as AssetClass)) {
+            return { resources: [] }
+          }
+
+          const conditions = [eq(resources.isPublished, true)]
+          if (typeFilter) {
+            conditions.push(eq(resources.type, typeFilter as ResourceType))
+          }
+          if (assetClassFilter) {
+            conditions.push(eq(resources.assetClass, assetClassFilter as AssetClass))
+          }
+
+          const [allResources, allRoles, userProfileRows] = yield* Effect.all(
             [
               dbService.query(
                 (db) =>
                   db
-                    .select()
+                    .select({
+                      id: resources.id,
+                      title: resources.title,
+                      summary: resources.summary,
+                      type: resources.type,
+                      category: resources.category,
+                      assetClass: resources.assetClass,
+                      allowedRoleIds: resources.allowedRoleIds,
+                      externalUrl: resources.externalUrl,
+                      fileUrl: resources.fileUrl,
+                      createdAt: resources.createdAt
+                    })
                     .from(resources)
-                    .where(eq(resources.isPublished, true))
+                    .where(and(...conditions))
                     .orderBy(desc(resources.createdAt)),
                 "listResources"
               ),
-              dbService.query((db) => db.select().from(roles), "listRolesForResources")
+              dbService.query(
+                (db) =>
+                  db
+                    .select({
+                      id: roles.id,
+                      name: roles.name,
+                      badgeTone: roles.badgeTone
+                    })
+                    .from(roles),
+                "listRolesForResources"
+              ),
+              dbService.query(
+                (db) =>
+                  db
+                    .select({ readResourceIds: userGamificationProfiles.readResourceIds })
+                    .from(userGamificationProfiles)
+                    .where(eq(userGamificationProfiles.userId, ctx.user.id))
+                    .limit(1),
+                "listUserReadResources"
+              )
             ],
             { concurrency: "unbounded" }
           )
 
           const roleMap = new Map(allRoles.map((r) => [r.id, r]))
+          const readResourceSet = new Set(userProfileRows[0]?.readResourceIds ?? [])
+          const needle = query.q?.trim().toLowerCase() || ""
 
-          const filtered = allResources.filter((item) => {
-            if (query.type && item.type !== query.type) return false
-            if (query.assetClass && item.assetClass !== query.assetClass) return false
-            if (query.q) {
-              const needle = query.q.toLowerCase()
-              const hit =
-                item.title.toLowerCase().includes(needle) ||
-                item.category.toLowerCase().includes(needle) ||
-                (item.summary ?? "").toLowerCase().includes(needle)
-              if (!hit) return false
-            }
-            return true
-          })
+          const filtered = needle
+            ? allResources.filter(
+                (item) =>
+                  item.title.toLowerCase().includes(needle) ||
+                  item.category.toLowerCase().includes(needle) ||
+                  (item.summary ?? "").toLowerCase().includes(needle)
+              )
+            : allResources
 
           return {
             resources: filtered.map((item) => {
@@ -67,6 +129,7 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
                   .filter(Boolean)
                   .map((r) => ({ id: r!.id, name: r!.name, badgeTone: r!.badgeTone })),
                 hasAccess,
+                isRead: readResourceSet.has(item.id),
                 createdAt: item.createdAt,
                 externalUrl: hasAccess ? item.externalUrl : null,
                 fileUrl: hasAccess && item.fileUrl ? `/api/resources/${item.id}/pdf` : null
@@ -84,17 +147,19 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
       })
     }
   )
-  .get("/resources/:id", ({ request, params, set }) =>
+  .get(
+    "/resources/:id",
+    ({ request, params, set }) =>
     runEffect(
       Effect.gen(function* () {
         const ctx = yield* resolveAuthContext(request.headers)
         const dbService = yield* DbService
 
         const [item] = yield* dbService.query(
-          (db) => db.select().from(resources).where(eq(resources.id, params.id)),
+          (db) => db.select().from(resources).where(eq(resources.id, params.id)).limit(1),
           "getResourceDetail"
         )
-        if (!item) {
+        if (!item || (!item.isPublished && !ctx.isAdmin)) {
           return yield* Effect.fail(new NotFoundError({ resource: "Resource", id: params.id }))
         }
 
@@ -121,7 +186,8 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
         }
       }),
       set
-    )
+    ),
+    { params: libraryIdParamSchema }
   )
   .get("/schedule", ({ request, set }) =>
     runEffect(
@@ -132,10 +198,36 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
         const [sessions, allRoles] = yield* Effect.all(
           [
             dbService.query(
-              (db) => db.select().from(liveSessions).orderBy(asc(liveSessions.startsAt)),
+              (db) =>
+                db
+                  .select({
+                    id: liveSessions.id,
+                    title: liveSessions.title,
+                    description: liveSessions.description,
+                    mentorName: liveSessions.mentorName,
+                    assetClass: liveSessions.assetClass,
+                    startsAt: liveSessions.startsAt,
+                    endsAt: liveSessions.endsAt,
+                    platform: liveSessions.platform,
+                    joinUrl: liveSessions.joinUrl,
+                    recordingUrl: liveSessions.recordingUrl,
+                    allowedRoleIds: liveSessions.allowedRoleIds
+                  })
+                  .from(liveSessions)
+                  .orderBy(asc(liveSessions.startsAt)),
               "listSchedule"
             ),
-            dbService.query((db) => db.select().from(roles), "listRolesForSchedule")
+            dbService.query(
+              (db) =>
+                db
+                  .select({
+                    id: roles.id,
+                    name: roles.name,
+                    badgeTone: roles.badgeTone
+                  })
+                  .from(roles),
+              "listRolesForSchedule"
+            )
           ],
           { concurrency: "unbounded" }
         )
@@ -143,7 +235,11 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
         const roleMap = new Map(allRoles.map((r) => [r.id, r]))
         const now = Date.now()
 
-        const enriched = sessions.map((s) => {
+        const enriched = []
+        const upcoming = []
+        const recordings = []
+
+        for (const s of sessions) {
           const hasAccess =
             ctx.isAdmin ||
             s.allowedRoleIds.length === 0 ||
@@ -153,7 +249,7 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
           const status =
             now >= startMs && now <= liveWindowEndMs ? "live" : now < startMs ? "upcoming" : "past"
 
-          return {
+          const entry = {
             id: s.id,
             title: s.title,
             description: s.description,
@@ -170,25 +266,49 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
               .filter(Boolean)
               .map((r) => ({ id: r!.id, name: r!.name, badgeTone: r!.badgeTone }))
           }
-        })
+          enriched.push(entry)
+          if (status === "past") {
+            recordings.push(entry)
+          } else {
+            upcoming.push(entry)
+          }
+        }
+
+        recordings.reverse()
 
         return {
           sessions: enriched,
-          upcoming: enriched.filter((s) => s.status !== "past"),
-          recordings: enriched.filter((s) => s.status === "past").reverse()
+          upcoming,
+          recordings
         }
       }),
       set
     )
   )
-  .get("/schedule/:id/ics", ({ request, params, set }) =>
+  .get(
+    "/schedule/:id/ics",
+    ({ request, params, set }) =>
     runEffect(
       Effect.gen(function* () {
         const ctx = yield* resolveAuthContext(request.headers)
         const dbService = yield* DbService
 
         const [session] = yield* dbService.query(
-          (db) => db.select().from(liveSessions).where(eq(liveSessions.id, params.id)).limit(1),
+          (db) =>
+            db
+              .select({
+                id: liveSessions.id,
+                title: liveSessions.title,
+                description: liveSessions.description,
+                mentorName: liveSessions.mentorName,
+                startsAt: liveSessions.startsAt,
+                platform: liveSessions.platform,
+                joinUrl: liveSessions.joinUrl,
+                allowedRoleIds: liveSessions.allowedRoleIds
+              })
+              .from(liveSessions)
+              .where(eq(liveSessions.id, params.id))
+              .limit(1),
           "getScheduleIcs"
         )
         if (!session) {
@@ -215,6 +335,7 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
           hasAccess && session.joinUrl ? `Join: ${session.joinUrl}` : null
         ].filter(Boolean)
 
+        const safeJoinUrl = session.joinUrl ? session.joinUrl.replace(/[\r\n]+/g, "") : ""
         const lines = [
           "BEGIN:VCALENDAR",
           "VERSION:2.0",
@@ -228,8 +349,8 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
           `DTEND:${endUtc}`,
           `SUMMARY:${escapeIcs(`ΦARK Live: ${session.title}`)}`,
           `DESCRIPTION:${escapeIcs(descParts.join("\n"))}`,
-          hasAccess && session.joinUrl ? `LOCATION:${escapeIcs(session.joinUrl)}` : null,
-          hasAccess && session.joinUrl ? `URL:${session.joinUrl}` : null,
+          hasAccess && safeJoinUrl ? `LOCATION:${escapeIcs(safeJoinUrl)}` : null,
+          hasAccess && safeJoinUrl ? `URL:${safeJoinUrl}` : null,
           "BEGIN:VALARM",
           "TRIGGER:-PT15M",
           "ACTION:DISPLAY",
@@ -255,5 +376,6 @@ export const libraryRoutes = new Elysia({ prefix: "/api" })
         })
       }),
       set
-    )
+    ),
+    { params: libraryIdParamSchema }
   )

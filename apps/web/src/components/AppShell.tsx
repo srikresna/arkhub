@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import {
+  ArrowSquareOut,
   BookOpenText,
   CalendarBlank,
   CaretDown,
@@ -20,6 +21,7 @@ import {
   SidebarSimple,
   SignOut,
   SlidersHorizontal,
+  TerminalWindow,
   Tray,
   Trophy,
   UserCircle,
@@ -28,6 +30,7 @@ import {
 import { api } from "../lib/api"
 import { useApp } from "../lib/context"
 import { PHARK_EASE } from "../lib/motion"
+import { getWatchUrl } from "../lib/watchUrl"
 import { AnimatedThemeToggler } from "./magic/MagicPrimitives"
 import { Badge, SegmentedTabs } from "./ui/Primitives"
 import { BrandMark } from "./BrandMark"
@@ -37,6 +40,8 @@ interface NavItem {
   to: string
   label: string
   icon: typeof Compass
+  external?: boolean
+  hint?: string
 }
 
 interface NavGroup {
@@ -78,6 +83,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey)
   }, [mobileMenuOpen])
 
+  const watchUrl = getWatchUrl()
+
   const memberGroups: NavGroup[] = [
     {
       id: "desk",
@@ -86,7 +93,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         { to: "/app", label: t.nav.desk, icon: Compass },
         { to: "/app/sessions", label: t.nav.sessions, icon: Clock },
         { to: "/app/plans", label: t.nav.plans, icon: Notebook },
-        { to: "/app/journal", label: t.nav.journal, icon: ChartLineUp }
+        { to: "/app/journal", label: t.nav.journal, icon: ChartLineUp },
+        {
+          to: watchUrl,
+          label: t.nav.watch,
+          icon: TerminalWindow,
+          external: true,
+          hint: t.nav.watchHint
+        }
       ]
     },
     {
@@ -136,6 +150,32 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const renderNavLink = (item: NavItem, compactItem = false) => {
     const Icon = item.icon
+    if (item.external) {
+      return (
+        <li key={item.to}>
+          <a
+            href={item.to}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={collapsed ? `${item.label}${item.hint ? ` · ${item.hint}` : ""}` : item.hint}
+            className={cn(
+              "relative flex items-center justify-between gap-2 rounded-lg border border-transparent px-2.5 text-sm transition-colors duration-150",
+              compactItem ? "min-h-[36px] text-[13px]" : "min-h-[38px]",
+              collapsed && "justify-center px-0",
+              "text-[var(--ink-secondary)] hover:border-[var(--accent-phi)]/35 hover:bg-[var(--accent-phi-soft)]/45 hover:text-[var(--ink-primary)]"
+            )}
+          >
+            <span className="relative z-10 flex items-center gap-3 overflow-hidden">
+              <Icon size={17} weight="regular" className="shrink-0 text-[var(--accent-phi)]" aria-hidden="true" />
+              {!collapsed ? <span className="truncate font-medium">{item.label}</span> : null}
+            </span>
+            {!collapsed ? (
+              <ArrowSquareOut size={13} className="shrink-0 text-[var(--accent-phi)]" aria-hidden="true" />
+            ) : null}
+          </a>
+        </li>
+      )
+    }
     const active = isActive(item.to)
     return (
       <li key={item.to}>
@@ -376,6 +416,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2">
+              <a
+                href={watchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t.nav.watchHint}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--accent-phi)]/40 bg-[var(--accent-phi-soft)]/45 px-2.5 text-xs font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]"
+              >
+                <TerminalWindow size={14} weight="regular" aria-hidden="true" />
+                <span className="hidden sm:inline">{t.nav.watch}</span>
+                <span className="sm:hidden">Watch</span>
+                <ArrowSquareOut size={12} aria-hidden="true" />
+              </a>
               <SegmentedTabs
                 layoutId="shell-lang"
                 ariaLabel="Language switcher"
@@ -484,6 +536,24 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </p>
                     {group.items.map((item) => {
                       const Icon = item.icon
+                      if (item.external) {
+                        return (
+                          <a
+                            key={item.to}
+                            href={item.to}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="flex min-h-[42px] items-center justify-between gap-3 rounded-lg px-2.5 text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--accent-phi-soft)]/45"
+                          >
+                            <span className="flex items-center gap-3">
+                              <Icon size={18} className="text-[var(--accent-phi)]" aria-hidden="true" />
+                              <span>{item.label}</span>
+                            </span>
+                            <ArrowSquareOut size={14} className="text-[var(--accent-phi)]" aria-hidden="true" />
+                          </a>
+                        )
+                      }
                       return (
                         <Link
                           key={item.to}

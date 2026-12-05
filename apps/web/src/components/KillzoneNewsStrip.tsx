@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { memo, useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowRight, Clock, Flame, Newspaper } from "lucide-react"
@@ -8,22 +8,26 @@ import { useApp } from "../lib/context"
 import { Badge, Button } from "./ui/Primitives"
 import { MagicCard } from "./magic/MagicPrimitives"
 
+const NEWS_WIB_FMT = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false
+})
+
 function formatNewsTimeWib(dateIso: string): string {
-  return new Intl.DateTimeFormat("id-ID", {
-    timeZone: "Asia/Jakarta",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  }).format(new Date(dateIso))
+  return NEWS_WIB_FMT.format(new Date(dateIso))
 }
 
-export function KillzoneNewsStrip() {
+export const KillzoneNewsStrip = memo(function KillzoneNewsStrip() {
   const { locale } = useApp()
   const isId = locale === "id"
-  const [now, setNow] = useState(() => new Date())
+  const [minuteKey, setMinuteKey] = useState(() => Math.floor(Date.now() / 60_000))
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 15_000)
+    const timer = window.setInterval(() => {
+      setMinuteKey(Math.floor(Date.now() / 60_000))
+    }, 15_000)
     return () => window.clearInterval(timer)
   }, [])
 
@@ -33,13 +37,19 @@ export function KillzoneNewsStrip() {
     staleTime: 10 * 60_000
   })
 
-  const snap = getKillzoneSnapshot(now)
-  const primaryActive =
-    snap.activeEvents.find((e) => e.category === "sb" || e.category === "macro") ??
-    snap.activeEvents[0] ??
-    null
+  const snap = useMemo(() => getKillzoneSnapshot(new Date(minuteKey * 60_000)), [minuteKey])
+  const primaryActive = useMemo(
+    () =>
+      snap.activeEvents.find((e) => e.category === "sb" || e.category === "macro") ??
+      snap.activeEvents[0] ??
+      null,
+    [snap.activeEvents]
+  )
   const highToday = newsQuery.data?.highImpactToday ?? []
-  const nextHighNews = highToday.find((ev) => !ev.isPast) ?? highToday[0] ?? null
+  const nextHighNews = useMemo(
+    () => highToday.find((ev) => !ev.isPast) ?? highToday[0] ?? null,
+    [highToday]
+  )
 
   return (
     <MagicCard gradientTone={highToday.length > 0 ? "loss" : "phi"} className="p-4 sm:px-5">
@@ -124,4 +134,4 @@ export function KillzoneNewsStrip() {
       </div>
     </MagicCard>
   )
-}
+})

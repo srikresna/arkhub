@@ -19,11 +19,11 @@
   },
   "dependencies": {
     "@phark/shared": "workspace:*",
-    "drizzle-orm": "^0.41.0",
+    "drizzle-orm": "^0.45.4",
     "effect": "^3.14.12",
     "postgres": "^3.4.5"
   },
   "devDependencies": {
-    "drizzle-kit": "^0.30.6"
+    "drizzle-kit": "^0.31.11"
   }
 }
