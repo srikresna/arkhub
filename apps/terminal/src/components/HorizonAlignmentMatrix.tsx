@@ -224,7 +224,7 @@ export function HorizonAlignmentMatrix({
               type="button"
               onClick={() => setStatusFilter(key)}
               className={cn(
-                "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2 text-[10px] transition-colors",
+                "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2 text-[10px] transition-colors sm:min-h-7",
                 statusFilter === key
                   ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                   : "border-border bg-secondary/45 text-[var(--ink-secondary)] hover:text-foreground"
@@ -236,8 +236,12 @@ export function HorizonAlignmentMatrix({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+      <div className="font-mono-num flex items-center justify-end border-b border-border/60 bg-secondary/20 px-3 py-1 text-[10px] text-[var(--ink-muted)] sm:hidden">
+        {isId ? "Geser ke kanan untuk melihat semua kolom →" : "Swipe right to inspect all columns →"}
+      </div>
+
+      <div className="max-w-full overflow-x-auto">
+        <table className="w-full min-w-[680px] text-left text-xs">
           <thead>
             <tr className="border-b border-border bg-secondary/40 text-[10px] text-[var(--ink-muted)] uppercase">
               <th className="px-3 py-2">{isId ? "Aset" : "Asset"}</th>

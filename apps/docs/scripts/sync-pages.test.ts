@@ -396,8 +396,10 @@ describe("public research wiki sanitizer", () => {
     for (const catalogRel of ["governance/data-catalog.md", "id/governance/data-catalog.md"]) {
       const catalogMd = readFileSync(join(CONTENT_DIR, catalogRel), "utf8")
       expect(catalogMd).not.toContain("268+")
+      expect(catalogMd).not.toContain("600+")
+      expect(catalogMd).not.toContain("750+")
       for (const token of [
-        "750+",
+        "900+",
         "25",
         "30+",
         "WCSSTUS1",

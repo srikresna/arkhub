@@ -152,6 +152,52 @@ export function isCreditOasDriver(driver: {
   )
 }
 
+const IMPACT_TOKEN_LABELS: Readonly<Record<string, string>> = {
+  NEUTRAL_1_5D: "Neutral (1–5D)",
+  BEARISH_1_5D: "Bearish (1–5D)",
+  BULLISH_1_5D: "Bullish (1–5D)",
+  NEW_LONGS: "New Longs",
+  NEW_SHORTS: "New Shorts",
+  CROWDED_LONG: "Crowded Long",
+  CROWDED_SHORT: "Crowded Short",
+  HEAVY_OUTFLOW: "Heavy Outflow",
+  HEAVY_INFLOW: "Heavy Inflow",
+  DEFENSIVE_HEADWIND: "Defensive Headwind",
+  DEFENSIVE_TAILWIND: "Defensive Tailwind",
+  LONG_VOL_SCALED: "Long (Vol-Scaled)",
+  VETO_CASH: "Cash Veto",
+  LONG_LIQUIDATION: "Long Liquidation",
+  SHORT_COVERING: "Short Covering",
+  HEDGE_REBALANCING: "Hedge Rebalancing",
+  RATE_DRIVEN: "Rate Driven",
+  FUTURES_FLOW: "Futures Flow",
+  CRYPTO_DERIV: "Crypto Deriv",
+  ETF_FLOWS: "ETF Flows",
+  ACTIVE_DOMINANT: "Dominant",
+  SECONDARY: "Secondary",
+  DORMANT: "Dormant",
+  TAILWIND: "Tailwind",
+  HEADWIND: "Headwind",
+  NEUTRAL: "Neutral"
+}
+
+export function humanizeImpactToken(raw: string | null | undefined): string {
+  const s = (raw ?? "").trim()
+  if (!s) return "—"
+  const up = s.toUpperCase()
+  if (IMPACT_TOKEN_LABELS[up]) return IMPACT_TOKEN_LABELS[up]
+  return s
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ")
+}
+
+export function humanizeImpactText(raw: string | null | undefined): string {
+  if (!raw) return ""
+  return raw.replace(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g, (token) => humanizeImpactToken(token))
+}
+
 export function buildHyOas3yTooltip(isId: boolean, disclosureText?: string | null): string {
   const base = isId
     ? "HY OAS (D-032) menggunakan jendela 3 tahun terbatas lisensi (2023–2026), dilengkapi CMDI untuk histori lebih panjang."

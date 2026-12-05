@@ -9,6 +9,7 @@ import { getSeriesBeginnerGuide } from "@/components/funnel/seriesEducation"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   BENCHMARK_OVERLAY_IDS,
+  cleanSeriesDisplayName,
   type CategoryFilter
 } from "./catalog/catalogMetadata"
 import {
@@ -122,9 +123,10 @@ export function CatalogWorkspace() {
       if (id === selectedSeriesId) continue
       const entry = map[id]
       if (!entry || entry.points.length < 2) continue
+      const cleanLabel = entry.meta?.name ? cleanSeriesDisplayName(entry.meta.name) : ""
       out.push({
         id,
-        label: entry.meta?.name ? `${id} · ${entry.meta.name.slice(0, 26)}` : id,
+        label: cleanLabel ? `${id} · ${cleanLabel.slice(0, 26)}` : id,
         unit: entry.meta?.unit ?? "",
         points: entry.points
       })

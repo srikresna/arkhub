@@ -1,0 +1,282 @@
+import { useMemo, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { ArrowSquareOut, Scales } from "@phosphor-icons/react"
+import { useTerminal } from "@/context/TerminalContext"
+import { watchApi, type QuantDivergenceAssetEntry } from "@/lib/api"
+import { buildDivergenceReceipt } from "@/lib/auditReceipts"
+import { buildWikiUrl } from "@/lib/navigation"
+import { cn } from "@/lib/utils"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { DivergenceAssetCard } from "@/components/divergence/DivergenceAssetCard"
+import type { DivergenceFilter } from "@/components/divergence/divergenceHelpers"
+import { FlowDivergenceOverlaysCard } from "./FlowDivergenceOverlaysCard"
+
+export function FlowDivergenceView() {
+  const { locale, openAssetDeepDive } = useTerminal()
+  const isId = locale === "id"
+  const [filter, setFilter] = useState<DivergenceFilter>("ALL")
+  const [expandedSymbol, setExpandedSymbol] = useState<string | null>(null)
+
+  const workbenchQuery = useQuery({
+    queryKey: ["watch", "quant", "workbench"],
+    queryFn: watchApi.quantWorkbench,
+    staleTime: 120_000
+  })
+
+  const bundle = workbenchQuery.data?.instRetailDivergence ?? null
+
+  const allEntries = useMemo<readonly QuantDivergenceAssetEntry[]>(() => {
+    if (!bundle) return []
+    const assetsMap = bundle.assets ?? {}
+    const baseSyms = Array.isArray(bundle.symbols) ? bundle.symbols : []
+    const extSyms = Array.isArray(bundle.extendedSymbols) ? bundle.extendedSymbols : []
+    const merged = Array.from(new Set([...baseSyms, ...extSyms]))
+    const order = merged.length > 0 ? merged : Object.keys(assetsMap)
+    return order
+      .map((sym) => assetsMap[sym])
+      .filter((x): x is QuantDivergenceAssetEntry => Boolean(x))
+  }, [bundle])
+
+  const filteredEntries = useMemo(() => {
+    if (filter === "ALL") return allEntries
+    return allEntries.filter((e) => e.classification === filter)
+  }, [allEntries, filter])
+
+  if (workbenchQuery.isPending) {
+    return (
+      <div className="space-y-3">
+        <Skeleton className="h-24 w-full" />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <Skeleton className="h-44 w-full" />
+          <Skeleton className="h-44 w-full" />
+        </div>
+      </div>
+    )
+  }
+
+  if (!bundle) {
+    return (
+      <Card>
+        <CardContent className="p-6 text-center text-xs text-[var(--ink-muted)]">
+          {isId
+            ? "Data divergensi Institusi vs Ritel belum tersedia."
+            : "Institutional vs Retail divergence data is not available yet."}
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const summary = bundle.summary
+  const contrarianBullish = Array.isArray(summary?.contrarianBullish) ? summary.contrarianBullish : []
+  const contrarianBearish = Array.isArray(summary?.contrarianBearish) ? summary.contrarianBearish : []
+  const alignedBullish = Array.isArray(summary?.alignedBullish) ? summary.alignedBullish : []
+  const alignedBearish = Array.isArray(summary?.alignedBearish) ? summary.alignedBearish : []
+
+  const summaryPills: readonly {
+    readonly id: Exclude<DivergenceFilter, "ALL">
+    readonly labelId: string
+    readonly labelEn: string
+    readonly count: number
+    readonly symbols: readonly string[]
+    readonly accent: string
+  }[] = [
+    {
+      id: "CONTRARIAN_BULLISH",
+      labelId: "Contrarian Bullish",
+      labelEn: "Contrarian Bullish",
+      count: contrarianBullish.length,
+      symbols: contrarianBullish,
+      accent: "var(--semantic-profit)"
+    },
+    {
+      id: "CONTRARIAN_BEARISH",
+      labelId: "Contrarian Bearish",
+      labelEn: "Contrarian Bearish",
+      count: contrarianBearish.length,
+      symbols: contrarianBearish,
+      accent: "var(--semantic-loss)"
+    },
+    {
+      id: "ALIGNED_BULLISH",
+      labelId: "Kompak Bullish",
+      labelEn: "Aligned Bullish",
+      count: alignedBullish.length,
+      symbols: alignedBullish,
+      accent: "var(--accent-phi)"
+    },
+    {
+      id: "ALIGNED_BEARISH",
+      labelId: "Kompak Bearish",
+      labelEn: "Aligned Bearish",
+      count: alignedBearish.length,
+      symbols: alignedBearish,
+      accent: "var(--semantic-warn)"
+    }
+  ]
+
+  const receiptTarget =
+    (expandedSymbol ? allEntries.find((a) => a.symbol === expandedSymbol) : null) ??
+    filteredEntries[0] ??
+    allEntries[0] ??
+    null
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="space-y-0.5">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Scales size={17} className="text-[var(--accent-phi)]" />
+              <span>
+                {isId
+                  ? "Divergensi Posisi Institusi vs Ritel & Spekulan"
+                  : "Institutional vs Retail Positioning Divergence"}
+              </span>
+            </CardTitle>
+            <CardDescription>
+              {isId
+                ? "Bandingkan posisi modal besar (CFTC COT & Dinding Opsi CME) melawan kepadatan ritel/spekulan (Non-Rep, Fear & Greed, Spot ETF, Funding & Likuidasi OKX)."
+                : "Compare institutional positioning (CFTC COT & CME Options OI Walls) against retail/speculator crowding (Non-Rep, Fear & Greed, Spot ETFs, OKX Funding & Liquidations)."}
+            </CardDescription>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {bundle.asOf && (
+              <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                {isId ? "Per" : "As of"} {bundle.asOf}
+              </span>
+            )}
+            {receiptTarget && <AuditMathButton receipt={buildDivergenceReceipt(receiptTarget)} />}
+            <AuditExportMenu
+              title="Institutional vs Leveraged/Retail Divergence"
+              formula="Divergence = Inst_Score - Retail_Leveraged_Score"
+              csvFilename="arkwatch-inst-retail-divergence.csv"
+              csvHeaders={[
+                "as_of",
+                "symbol",
+                "group",
+                "classification",
+                "inst_score",
+                "retail_score",
+                "divergence_score",
+                "retail_source"
+              ]}
+              csvRows={allEntries.map((a) => [
+                a.asOf ?? bundle.asOf ?? "",
+                a.symbol,
+                a.group,
+                a.classification,
+                a.instScore,
+                a.retailScore,
+                a.divergenceScore,
+                a.retailSource ?? ""
+              ])}
+              ledgerKind="divergence"
+            />
+            <a
+              href={buildWikiUrl("/quant/seasonality-gli-divergence/", locale)}
+              target="_blank"
+              rel="noreferrer"
+              className="font-mono-num inline-flex min-h-[36px] items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1 text-[11px] font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)] sm:min-h-7"
+            >
+              <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
+              <ArrowSquareOut size={12} aria-hidden="true" />
+            </a>
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {summaryPills.map((pill) => {
+              const active = filter === pill.id
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setFilter((prev) => (prev === pill.id ? "ALL" : pill.id))}
+                  className={cn(
+                    "flex min-h-[36px] cursor-pointer flex-col items-start gap-1.5 rounded-[6px] border p-2.5 text-left transition-colors",
+                    active
+                      ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)]/45"
+                      : "border-border bg-secondary/30 hover:border-[var(--border-strong)]"
+                  )}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-foreground">
+                      {isId ? pill.labelId : pill.labelEn}
+                    </span>
+                    <span
+                      className="font-mono-num text-lg font-bold"
+                      style={{ color: pill.accent }}
+                    >
+                      {pill.count}
+                    </span>
+                  </div>
+                  <div className="font-mono-num flex w-full flex-wrap gap-1 text-[10px] text-[var(--ink-muted)]">
+                    {pill.symbols.length > 0 ? (
+                      pill.symbols.map((sym) => (
+                        <span
+                          key={sym}
+                          className="whitespace-nowrap rounded-[3px] border border-border/70 bg-card/70 px-1.5 py-0.5 text-[10px] text-foreground"
+                        >
+                          {sym}
+                        </span>
+                      ))
+                    ) : (
+                      <span>—</span>
+                    )}
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+
+          {filter !== "ALL" && (
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[var(--ink-secondary)]">
+                {isId
+                  ? `Menampilkan ${filteredEntries.length} aset pada kategori terpilih.`
+                  : `Showing ${filteredEntries.length} assets in selected category.`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setFilter("ALL")}
+                className="font-mono-num min-h-[36px] cursor-pointer px-2 text-[11px] font-semibold text-[var(--accent-phi)] hover:underline sm:min-h-7"
+              >
+                {isId ? "Tampilkan Semua Aset" : "Show All Assets"}
+              </button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <FlowDivergenceOverlaysCard overlays={bundle.marketOverlays} isId={isId} />
+
+      {filteredEntries.length === 0 ? (
+        <Card>
+          <CardContent className="p-6 text-center text-xs text-[var(--ink-muted)]">
+            {isId
+              ? "Tidak ada aset yang masuk kategori filter ini saat ini."
+              : "No assets currently fall into this divergence bucket."}
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {filteredEntries.map((asset) => (
+            <DivergenceAssetCard
+              key={asset.symbol}
+              asset={asset}
+              isId={isId}
+              isExpanded={expandedSymbol === asset.symbol}
+              onToggleExpand={() =>
+                setExpandedSymbol((prev) => (prev === asset.symbol ? null : asset.symbol))
+              }
+              onOpenAssetDeepDive={openAssetDeepDive}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

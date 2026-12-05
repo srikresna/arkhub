@@ -14,6 +14,14 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  cleanIntelText,
+  dedupeCalendarEvents,
+  formatCalVal,
+  humanizeIntelToken,
+  isCalendarEventRecord,
+  type CalendarEventRow
+} from "./events/intelHelpers"
 
 const ASSET_FILTERS = [
   "ALL",
@@ -33,39 +41,6 @@ const ASSET_FILTERS = [
   "ETHUSD"
 ]
 const CALENDAR_FILTERS = ["HIGH", "MED", "US", "ALL"] as const
-
-type CalendarEventRow = {
-  readonly event_uid?: string
-  readonly ts_utc?: string
-  readonly release_ts?: string
-  readonly event_ts?: string
-  readonly country?: string | null
-  readonly name?: string | null
-  readonly title?: string | null
-  readonly indicator_key?: string | null
-  readonly importance?: string | null
-  readonly impact?: string | null
-  readonly consensus?: number | string | null
-  readonly forecast?: number | string | null
-  readonly actual?: number | string | null
-  readonly previous?: number | string | null
-  readonly surprise_z?: number | null
-}
-
-function formatCalVal(v: number | string | null | undefined): string {
-  if (v === null || v === undefined || v === "") return "—"
-  if (typeof v === "number") {
-    if (!Number.isFinite(v)) return "—"
-    return Number.isInteger(v) ? String(v) : v.toFixed(2)
-  }
-  return String(v)
-}
-
-function isCalendarEventRecord(
-  ev: CalendarEventRow
-): ev is CalendarEventRow & Record<string, unknown> {
-  return typeof ev === "object" && ev !== null && !Array.isArray(ev)
-}
 
 export function IntelWorkspace() {
   const { page, locale, timezone, watchlist } = useTerminal()
@@ -115,7 +90,7 @@ export function IntelWorkspace() {
 
   const filteredEvents = useMemo(
     () =>
-      (calendarData?.events ?? []).filter((ev) => {
+      dedupeCalendarEvents(calendarData?.events ?? []).filter((ev) => {
         const imp = String(ev.importance ?? ev.impact ?? "").toLowerCase()
         const country = String(ev.country ?? "").toUpperCase()
         const label = ev.name ?? ev.title ?? ev.indicator_key ?? ""
@@ -134,9 +109,24 @@ export function IntelWorkspace() {
 
   if (page === "events_news") {
     const rawArticles = newsQuery.data?.articles ?? []
+    const dedupedArticles = (() => {
+      const seen = new Map<string, (typeof rawArticles)[number]>()
+      const keys: string[] = []
+      for (const art of rawArticles) {
+        const key = cleanIntelText(art.title).toLowerCase()
+        const prev = seen.get(key)
+        if (!prev) {
+          seen.set(key, art)
+          keys.push(key)
+        } else if ((art.summary?.length ?? 0) > (prev.summary?.length ?? 0)) {
+          seen.set(key, art)
+        }
+      }
+      return keys.map((k) => seen.get(k)!).filter(Boolean)
+    })()
     const articles = watchlistNewsOnly
-      ? rawArticles.filter((art) => art.assetsJson.some((sym) => watchlistSet.has(sym.toUpperCase())))
-      : rawArticles
+      ? dedupedArticles.filter((art) => art.assetsJson.some((sym) => watchlistSet.has(sym.toUpperCase())))
+      : dedupedArticles
     const fedComms = deep?.fed_communications ?? []
 
     return (
@@ -150,7 +140,7 @@ export function IntelWorkspace() {
                 setAssetFilter("ALL")
               }}
               className={cn(
-                "font-mono-num inline-flex h-7 cursor-pointer items-center gap-1 rounded-[4px] border px-2 text-[11px]",
+                "font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-[4px] border px-2.5 text-[11px] sm:min-h-7 sm:px-2",
                 watchlistNewsOnly
                   ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                   : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:text-foreground"
@@ -168,7 +158,7 @@ export function IntelWorkspace() {
                   setAssetFilter(a)
                 }}
                 className={cn(
-                  "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2 text-[11px]",
+                  "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] sm:min-h-7 sm:px-2",
                   !watchlistNewsOnly && assetFilter === a
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                     : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:text-foreground"
@@ -226,7 +216,9 @@ export function IntelWorkspace() {
                           <span className="font-mono-num hidden shrink-0 text-[10px] text-[var(--ink-muted)] sm:inline">
                             {formatTimestamp(art.publishedAt, timezone)}
                           </span>
-                          <span className="truncate font-medium text-foreground">{art.title}</span>
+                          <span className="truncate font-medium text-foreground" title={cleanIntelText(art.title)}>
+                            {cleanIntelText(art.title)}
+                          </span>
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
                           {art.assetsJson.slice(0, 2).map((sym) => (
@@ -255,18 +247,20 @@ export function IntelWorkspace() {
                             ))}
                           </div>
                           {art.summary && (
-                            <p className="leading-relaxed text-[var(--ink-secondary)]">{art.summary}</p>
+                            <p className="leading-relaxed text-[var(--ink-secondary)]">
+                              {cleanIntelText(art.summary)}
+                            </p>
                           )}
                           {art.dimensionsJson?.perAsset && art.dimensionsJson.perAsset.length > 0 && (
                             <div className="space-y-1 border-t border-border/60 pt-2">
                               {art.dimensionsJson.perAsset.map((d, idx) => (
                                 <div key={`${d.asset}-${idx}`} className="text-[11px] text-[var(--ink-secondary)]">
                                   <strong className="font-mono-num text-foreground">
-                                    [{d.asset} · {d.stance} · {d.macroChannel}]
+                                    [{d.asset} · {humanizeIntelToken(d.stance, isId)} · {humanizeIntelToken(d.macroChannel, isId)}]
                                   </strong>{" "}
-                                  {d.rationale}{" "}
+                                  {cleanIntelText(d.rationale)}{" "}
                                   <span className="text-[var(--ink-muted)]">
-                                    (“{d.evidenceQuote}”)
+                                    (“{cleanIntelText(d.evidenceQuote)}”)
                                   </span>
                                 </div>
                               ))}
@@ -299,19 +293,28 @@ export function IntelWorkspace() {
               </div>
               <MicroGlossaryTerm term="Hawkish" className="text-[11px]" />
             </div>
-            {fedComms.length === 0 ? (
+            {macroQuery.isPending ? (
+              <div className="space-y-2">
+                <Skeleton className="h-16" />
+                <Skeleton className="h-16" />
+                <Skeleton className="h-16" />
+              </div>
+            ) : fedComms.length === 0 ? (
               <div className="text-[var(--ink-muted)]">
                 {isId ? "Belum ada skor komunikasi The Fed terbaru." : "No recent Fed communications scored."}
               </div>
             ) : (
               <div className="space-y-2">
-                {fedComms.map((fc, idx) => (
+                {fedComms.map((fc, idx) => {
+                  const cleanedLabel = cleanIntelText(fc.label)
+                  const cleanedSummary = cleanIntelText(fc.summary, 220)
+                  return (
                   <div
                     key={`${fc.kind}-${fc.ts}-${idx}`}
                     className="rounded-[5px] border border-border bg-secondary/35 p-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-foreground">{fc.label}</span>
+                      <span className="font-semibold text-foreground">{cleanedLabel}</span>
                       <Badge
                         variant={
                           fc.stance.toUpperCase().includes("HAWK")
@@ -321,20 +324,21 @@ export function IntelWorkspace() {
                               : "secondary"
                         }
                       >
-                        {fc.stance}
+                        {humanizeIntelToken(fc.stance, isId)}
                       </Badge>
                     </div>
                     <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)]">
                       {fc.ts}
                       {fc.tone_score !== null ? ` · tone ${formatSigned(fc.tone_score, 2)}` : ""}
                     </div>
-                    {fc.summary && (
+                    {cleanedSummary && (
                       <p className="mt-1 line-clamp-3 text-[11px] text-[var(--ink-secondary)]">
-                        <GlossaryEnrichedText text={fc.summary} />
+                        <GlossaryEnrichedText text={cleanedSummary} />
                       </p>
                     )}
                   </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </Card>
@@ -353,26 +357,44 @@ export function IntelWorkspace() {
           <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
             US Economic Surprise Index (ESI)
           </div>
-          <div
-            className="font-mono-num mt-1 text-2xl font-semibold"
-            style={{
-              color:
-                esi && esi.value >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
-            }}
-          >
-            {esi ? `${formatSigned(esi.value, 2)}σ` : "—"}
-          </div>
-          <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-            {esi ? `${esi.ts} · ${esi.state}` : "—"}
-          </div>
+          {macroQuery.isPending ? (
+            <div className="mt-1.5 space-y-2">
+              <Skeleton className="h-7 w-24" />
+              <Skeleton className="h-3.5 w-36" />
+            </div>
+          ) : (
+            <div>
+              <div
+                className="font-mono-num mt-1 text-2xl font-semibold"
+                style={{
+                  color:
+                    esi && esi.value >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+                }}
+              >
+                {esi ? `${formatSigned(esi.value, 2)}σ` : "—"}
+              </div>
+              <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                {esi ? `${esi.ts} · ${humanizeIntelToken(esi.state, isId)}` : "—"}
+              </div>
+            </div>
+          )}
         </Card>
 
         <Card className="p-3.5 md:col-span-2">
           <div className="font-mono-num mb-1.5 text-[10px] text-[var(--ink-muted)] uppercase">
             {isId ? "Radar Pekan Earnings Mega-Cap (SPX / NDX)" : "Mega-Cap Earnings Weight Radar"}
           </div>
-          {earningsWeeks.length === 0 ? (
-            <div className="text-xs text-[var(--ink-muted)]">—</div>
+          {macroQuery.isPending ? (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Skeleton className="h-14" />
+              <Skeleton className="h-14" />
+              <Skeleton className="h-14" />
+              <Skeleton className="h-14" />
+            </div>
+          ) : earningsWeeks.length === 0 ? (
+            <div className="text-xs text-[var(--ink-muted)]">
+              {isId ? "Belum ada jadwal earnings mega-cap terdekat." : "No upcoming mega-cap earnings windows."}
+            </div>
           ) : (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {earningsWeeks.slice(-4).map((w) => (
@@ -380,7 +402,7 @@ export function IntelWorkspace() {
                   <div className="flex items-center justify-between gap-1">
                     <span className="font-mono-num text-[10px]">{w.week}</span>
                     <Badge variant={w.state === "HEAVY" ? "loss" : "outline"} className="text-[9px]">
-                      {w.state}
+                      {humanizeIntelToken(w.state, isId)}
                     </Badge>
                   </div>
                   <div className="font-mono-num mt-1 text-[11px] font-semibold">
@@ -415,9 +437,13 @@ export function IntelWorkspace() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-foreground">
-              {isId
-                ? `Jadwal Rilis & Surprise (${filteredEvents.length} Event)`
-                : `Release Schedule & Surprises (${filteredEvents.length} Events)`}
+              {macroQuery.isPending
+                ? isId
+                  ? "Jadwal Rilis & Surprise (Memuat...)"
+                  : "Release Schedule & Surprises (Loading...)"
+                : isId
+                  ? `Jadwal Rilis & Surprise (${filteredEvents.length} Event)`
+                  : `Release Schedule & Surprises (${filteredEvents.length} Events)`}
             </span>
             <MicroGlossaryTerm term="Hawkish" className="text-[11px]" />
             <MicroGlossaryTerm term="Contango" className="text-[11px]" />
@@ -427,7 +453,7 @@ export function IntelWorkspace() {
               type="button"
               onClick={() => setWatchlistCalOnly((prev) => !prev)}
               className={cn(
-                "font-mono-num inline-flex h-7 cursor-pointer items-center gap-1 rounded-[4px] border px-2 text-[10px]",
+                "font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-[4px] border px-2.5 text-[10px] sm:min-h-7 sm:px-2",
                 watchlistCalOnly
                   ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                   : "border-border bg-secondary/50 text-[var(--ink-secondary)]"
@@ -442,7 +468,7 @@ export function IntelWorkspace() {
                 type="button"
                 onClick={() => setCalFilter(f)}
                 className={cn(
-                  "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2 text-[10px]",
+                  "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[10px] sm:min-h-7 sm:px-2",
                   calFilter === f
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                     : "border-border bg-secondary/50 text-[var(--ink-secondary)]"
@@ -469,56 +495,83 @@ export function IntelWorkspace() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
-              {filteredEvents.slice(0, 60).map((ev, idx) => {
-                const label = ev.name ?? ev.title ?? ev.indicator_key ?? "Macro Release"
-                const ts = ev.ts_utc ?? ev.release_ts ?? ev.event_ts
-                const rawImp = String(ev.importance ?? ev.impact ?? "").toUpperCase()
-                const forecast = ev.consensus ?? ev.forecast
-                const surprise =
-                  typeof ev.surprise_z === "number" && Number.isFinite(ev.surprise_z)
-                    ? ev.surprise_z
-                    : null
-                return (
-                  <tr key={`${ev.event_uid ?? ts ?? "ev"}-${idx}`} className="hover:bg-secondary/35">
-                    <td className="font-mono-num px-3 py-2 whitespace-nowrap text-[11px] text-[var(--ink-secondary)]">
-                      {formatTimestamp(ts, timezone)}
-                    </td>
-                    <td className="font-mono-num px-3 py-2 font-semibold">{ev.country ?? "—"}</td>
-                    <td className="px-3 py-2 font-medium text-foreground">{label}</td>
-                    <td className="px-3 py-2">
-                      <Badge
-                        variant={
-                          rawImp === "HIGH"
-                            ? "loss"
-                            : rawImp === "MEDIUM" || rawImp === "MED"
-                              ? "warn"
-                              : "outline"
-                        }
-                      >
-                        {rawImp || "INFO"}
-                      </Badge>
-                    </td>
-                    <td className="font-mono-num px-3 py-2 text-right font-semibold text-foreground">
-                      {formatCalVal(ev.actual)}
-                    </td>
-                    <td className="font-mono-num px-3 py-2 text-right text-[var(--ink-secondary)]">
-                      {formatCalVal(forecast)}
-                    </td>
-                    <td className="font-mono-num px-3 py-2 text-right text-[var(--ink-muted)]">
-                      {formatCalVal(ev.previous)}
-                    </td>
-                    <td className="font-mono-num px-3 py-2 text-right">
-                      {surprise !== null ? (
-                        <Badge variant={Math.abs(surprise) >= 1.5 ? "phi" : "secondary"}>
-                          {formatSigned(surprise, 2)}σ
-                        </Badge>
-                      ) : (
-                        "—"
-                      )}
+              {macroQuery.isPending ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={`cal-skel-${i}`}>
+                    <td colSpan={8} className="px-3 py-2">
+                      <Skeleton className="h-5 w-full" />
                     </td>
                   </tr>
-                )
-              })}
+                ))
+              ) : macroQuery.isError ? (
+                <tr>
+                  <td colSpan={8} className="px-3 py-5 text-center text-xs text-[var(--semantic-loss)]">
+                    <div className="flex items-center justify-center gap-3">
+                      <span>{isId ? "Gagal memuat jadwal kalender ekonomi." : "Failed to load economic calendar."}</span>
+                      <Button variant="outline" size="xs" onClick={() => void macroQuery.refetch()}>
+                        {isId ? "Coba lagi" : "Retry"}
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredEvents.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-3 py-6 text-center text-xs text-[var(--ink-muted)]">
+                    {isId ? "Tidak ada jadwal rilis untuk filter ini." : "No calendar releases match this filter."}
+                  </td>
+                </tr>
+              ) : (
+                filteredEvents.slice(0, 60).map((ev, idx) => {
+                  const label = ev.name ?? ev.title ?? ev.indicator_key ?? "Macro Release"
+                  const ts = ev.ts_utc ?? ev.release_ts ?? ev.event_ts
+                  const rawImp = String(ev.importance ?? ev.impact ?? "").toUpperCase()
+                  const forecast = ev.consensus ?? ev.forecast
+                  const surprise =
+                    typeof ev.surprise_z === "number" && Number.isFinite(ev.surprise_z)
+                      ? ev.surprise_z
+                      : null
+                  return (
+                    <tr key={`${ev.event_uid ?? ts ?? "ev"}-${idx}`} className="hover:bg-secondary/35">
+                      <td className="font-mono-num px-3 py-2 whitespace-nowrap text-[11px] text-[var(--ink-secondary)]">
+                        {formatTimestamp(ts, timezone)}
+                      </td>
+                      <td className="font-mono-num px-3 py-2 font-semibold">{ev.country ?? "—"}</td>
+                      <td className="px-3 py-2 font-medium text-foreground">{label}</td>
+                      <td className="px-3 py-2">
+                        <Badge
+                          variant={
+                            rawImp === "HIGH"
+                              ? "loss"
+                              : rawImp === "MEDIUM" || rawImp === "MED"
+                                ? "warn"
+                                : "outline"
+                          }
+                        >
+                          {rawImp || "INFO"}
+                        </Badge>
+                      </td>
+                      <td className="font-mono-num px-3 py-2 text-right font-semibold text-foreground">
+                        {formatCalVal(ev.actual)}
+                      </td>
+                      <td className="font-mono-num px-3 py-2 text-right text-[var(--ink-secondary)]">
+                        {formatCalVal(forecast)}
+                      </td>
+                      <td className="font-mono-num px-3 py-2 text-right text-[var(--ink-muted)]">
+                        {formatCalVal(ev.previous)}
+                      </td>
+                      <td className="font-mono-num px-3 py-2 text-right">
+                        {surprise !== null ? (
+                          <Badge variant={Math.abs(surprise) >= 1.5 ? "phi" : "secondary"}>
+                            {formatSigned(surprise, 2)}σ
+                          </Badge>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
             </tbody>
           </table>
         </div>

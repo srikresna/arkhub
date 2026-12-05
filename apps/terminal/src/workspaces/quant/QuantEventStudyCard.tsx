@@ -121,7 +121,7 @@ export function QuantEventStudyCard({
               : "Filter D0 / D+1 / D+5 returns by release type, surprise bucket (±1σ), macro quadrant, or Jarociński–Karadi shock type (Pure Monetary vs CB Info)."}
           </CardDescription>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 [&_button]:min-h-[36px]">
           {activeStudy && (
             <AuditMathButton
               receipt={buildEventStudyReceipt({
@@ -142,14 +142,14 @@ export function QuantEventStudyCard({
             ledgerKind="events"
             ledgerEventType={eventType}
           />
-          <div className="inline-flex flex-wrap rounded-[4px] border border-border bg-secondary p-0.5">
+          <div className="inline-flex flex-wrap gap-0.5 rounded-[4px] border border-border bg-secondary p-0.5">
             {EVENT_TYPE_OPTIONS.map((ev) => (
               <button
                 key={ev.id}
                 type="button"
                 onClick={() => setEventType(ev.id)}
                 className={cn(
-                  "font-mono-num cursor-pointer rounded-[3px] px-2 py-1 text-[11px] font-medium transition-colors",
+                  "font-mono-num min-h-[36px] cursor-pointer rounded-[3px] px-2.5 py-1.5 text-[11px] font-medium transition-colors",
                   eventType === ev.id
                     ? "bg-card text-[var(--accent-phi)] shadow-xs"
                     : "text-[var(--ink-secondary)] hover:text-foreground"
@@ -198,7 +198,7 @@ export function QuantEventStudyCard({
                   type="button"
                   onClick={() => setEventHorizon(h)}
                   className={cn(
-                    "font-mono-num cursor-pointer rounded-[3px] px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    "font-mono-num min-h-[36px] cursor-pointer rounded-[3px] px-2.5 py-1.5 text-[11px] font-medium transition-colors sm:min-h-0 sm:py-1",
                     eventHorizon === h
                       ? "bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
                       : "text-[var(--ink-secondary)] hover:text-foreground"
@@ -247,11 +247,18 @@ export function QuantEventStudyCard({
                   </span>
                 </div>
                 {eventBarData.length > 0 ? (
-                  <div className="h-60 w-full">
+                  <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={eventBarData} margin={{ top: 8, right: 8, left: -8, bottom: 2 }}>
+                      <BarChart data={eventBarData} margin={{ top: 8, right: 8, left: -8, bottom: 24 }}>
                         <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                        <XAxis dataKey="symbol" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                        <XAxis
+                          dataKey="symbol"
+                          interval={0}
+                          angle={-35}
+                          textAnchor="end"
+                          height={48}
+                          tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                        />
                         <YAxis
                           tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
                           tickFormatter={(v) => `${v}%`}

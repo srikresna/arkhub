@@ -3,7 +3,7 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianG
 import type { WatchTimezone } from "@phark/shared"
 import type { WatchSeriesHistoryResponse } from "@/lib/api"
 import { downloadTextFile, rowsToCsv } from "@/lib/auditReceipts"
-import { formatNumber, formatTimestamp } from "@/lib/format"
+import { formatCompactTick, formatMetricValue, formatTimestamp } from "@/lib/format"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { getSeriesBeginnerGuide } from "./seriesEducation"
 
@@ -96,7 +96,13 @@ export function ProvenanceSeriesView({
           <div>
             <div style={{ color: "var(--ink-muted)" }}>{isId ? "Nilai & Tanggal Terakhir" : "Latest Value & Date"}</div>
             <div className="font-mono-num font-semibold" style={{ color: "var(--accent-phi)" }}>
-              {latestSeriesPoint ? formatNumber(latestSeriesPoint.value, 4) : "—"}
+              {latestSeriesPoint
+                ? formatMetricValue(latestSeriesPoint.value, {
+                    unit: data.meta.unit,
+                    decimals: 3,
+                    seriesId
+                  })
+                : "—"}
             </div>
             <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
               {latestSeriesPoint ? latestSeriesPoint.ts : isId ? "Belum ada data" : "No observations"}
@@ -154,8 +160,25 @@ export function ProvenanceSeriesView({
               <LineChart data={[...data.points]}>
                 <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                 <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} />
-                <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={56} domain={["auto", "auto"]} />
-                <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                <YAxis
+                  tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                  tickFormatter={(v: number) => formatCompactTick(v, data.meta?.unit, seriesId)}
+                  width={64}
+                  padding={{ top: 8, bottom: 10 }}
+                  domain={["auto", "auto"]}
+                />
+                <Tooltip
+                  content={
+                    <ChartTooltip
+                      valueFormatter={(v) =>
+                        typeof v === "number"
+                          ? formatMetricValue(v, { unit: data.meta?.unit, decimals: 3, seriesId })
+                          : String(v)
+                      }
+                    />
+                  }
+                  cursor={RECHARTS_LINE_CURSOR}
+                />
                 <Line
                   type="monotone"
                   dataKey="value"
@@ -182,8 +205,10 @@ export function ProvenanceSeriesView({
               <tbody className="font-mono-num">
                 {[...data.points].reverse().slice(0, 40).map((pt) => (
                   <tr key={`${pt.ts}-${pt.vintageTs}`} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                    <td className="py-1.5 pr-2">{pt.ts}</td>
-                    <td className="py-1.5 pr-2 font-semibold">{formatNumber(pt.value, 4)}</td>
+                    <td className="py-1.5 pr-2 whitespace-nowrap">{pt.ts}</td>
+                    <td className="py-1.5 pr-2 font-semibold">
+                      {formatMetricValue(pt.value, { unit: data.meta?.unit, decimals: 3, seriesId })}
+                    </td>
                     <td className="py-1.5 pr-2">{pt.source}</td>
                     <td className="py-1.5">{formatTimestamp(pt.fetchedAt, timezone)}</td>
                   </tr>

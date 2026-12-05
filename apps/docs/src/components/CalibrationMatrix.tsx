@@ -69,6 +69,12 @@ export function CalibrationMatrix({ rows, lang }: CalibrationMatrixProps) {
         ))}
       </div>
 
+      <p className="ark-scroll-hint">
+        {lang === "en"
+          ? "Scroll horizontally to inspect all 9 columns →"
+          : "Geser horizontal untuk melihat semua 9 kolom →"}
+      </p>
+
       <div className="ark-table-scroll">
         <table>
           <thead>

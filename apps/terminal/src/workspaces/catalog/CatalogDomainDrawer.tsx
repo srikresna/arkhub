@@ -3,13 +3,18 @@ import { useQuery } from "@tanstack/react-query"
 import { ArrowRight, Database, FileCsv, MagnifyingGlass } from "@phosphor-icons/react"
 import { watchApi, type WatchCatalogDomainItem } from "@/lib/api"
 import { downloadTextFile, rowsToCsv } from "@/lib/auditReceipts"
+import { humanizeStatusToken } from "@/lib/format"
 import type { PageId } from "@/lib/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
-import { DOMAIN_TO_PAGE } from "./catalogMetadata"
+import {
+  DOMAIN_TO_PAGE,
+  formatDomainEntityLabel,
+  getHumanDomainLabel
+} from "./catalogMetadata"
 
 interface CatalogDomainDrawerProps {
   readonly domain: WatchCatalogDomainItem | null
@@ -113,15 +118,18 @@ export function CatalogDomainDrawer({
         }
       }}
     >
-      <SheetContent side="right" className="w-full max-w-3xl p-0">
-        <SheetHeader className="border-b border-border px-5 py-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
-            <div className="flex items-center gap-2">
-              <Database size={16} className="text-[var(--accent-phi)]" />
+      <SheetContent
+        side="right"
+        className="w-full max-w-[calc(100vw-0.5rem)] p-0 sm:max-w-3xl"
+      >
+        <SheetHeader className="border-b border-border px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Database size={16} className="shrink-0 text-[var(--accent-phi)]" />
               <SheetTitle className="text-sm">
-                {domain ? (isId ? domain.labelId : domain.labelEn) : ""}
+                {domain ? getHumanDomainLabel(domain, isId) : ""}
               </SheetTitle>
-              {domain && <Badge variant="outline">{domain.domain}</Badge>}
+              {domain && <Badge variant="outline">{humanizeStatusToken(domain.category)}</Badge>}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <Button
@@ -169,7 +177,7 @@ export function CatalogDomainDrawer({
             </option>
             {entities.map((ent) => (
               <option key={ent} value={ent}>
-                {ent}
+                {formatDomainEntityLabel(domainKey, ent)}
               </option>
             ))}
           </select>
@@ -228,7 +236,7 @@ export function CatalogDomainDrawer({
                         {row.recordTs.slice(0, 10)}
                       </td>
                       <td className="px-2 py-1.5 whitespace-nowrap font-semibold text-[var(--accent-phi)]">
-                        {row.entityKey}
+                        {formatDomainEntityLabel(domainKey, row.entityKey)}
                       </td>
                       <td className="px-2 py-1.5 whitespace-nowrap text-[var(--ink-muted)]">
                         {row.subKey || "—"}

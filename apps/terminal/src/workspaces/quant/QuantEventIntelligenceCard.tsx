@@ -102,11 +102,11 @@ function buildEventIntelReceipt(
     "NowcastSkewZ = (EnsembleNowcast - Consensus) / sigma_PIT; DJKS sigma_J = sqrt(max(0, (s1^2 - s2^2) / (1/T1 - 1/T2))); E[|r_J|] = 0.798 * sigma_J"
   const steps: CalculationReceiptStep[] = [
     ...nowcasts.slice(0, 6).map((n) => ({
-      label: `[Nowcast] ${n.eventType ?? n.name ?? "EVENT"}`,
-      rawValue: `Ens ${fmt(num(n.ensembleNowcast), 2)} vs Cons ${fmt(num(n.consensus), 2)}`,
+      label: `[Nowcast] ${n.eventType ?? n.event_type ?? n.name ?? "EVENT"}`,
+      rawValue: `Ens ${fmt(num(n.ensembleNowcast ?? n.ensemble_nowcast), 2)} vs Cons ${fmt(num(n.consensus), 2)}`,
       transformed: `Disp ${fmt(num(n.crossSourceDispersion), 2)}`,
-      contribution: `Skew ${fmtS(num(n.nowcastSkewZ), 2, "σ")}`,
-      asOf: (n.scheduledUtc ?? n.releaseDate ?? asOf).slice(0, 10)
+      contribution: `Skew ${fmtS(num(n.nowcastSkewZ ?? n.nowcast_skew_z), 2, "σ")}`,
+      asOf: (n.scheduledUtc ?? n.releaseDate ?? n.release_date ?? asOf).slice(0, 10)
     })),
     ...djks.map((d) => ({
       label: `[DJKS σ_J] ${d.symbol} (${d.pairLabel})`,
@@ -200,7 +200,6 @@ export function QuantEventIntelligenceCard({
                   ? "Intelijen Event Makro, Nowcast Skew & Lompatan Tersirat DJKS"
                   : "Macro Event Intelligence, Nowcast Skew & DJKS Implied Jump"}
               </span>
-              <Badge variant="phi">I-098</Badge>
               {currentRegime && (
                 <Badge variant="outline" className="font-mono-num text-[10px]">
                   ρ_SB {fmtS(currentRhoSb, 2)} · {currentRegime}
@@ -213,13 +212,13 @@ export function QuantEventIntelligenceCard({
                 : "Pre-release probabilistic context (Cleveland Fed, GDPNow, Kalshi/Polymarket), DJKS options-implied event jump (σ_J), and regime-conditional surprise sensitivity matrix."}
             </CardDescription>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 [&_button]:min-h-[36px]">
             <AuditMathButton onClick={() => openCalculationReceipt(receipt)} />
             <a
               href={buildWikiUrl("/quant/event-intelligence/", locale)}
               target="_blank"
               rel="noreferrer"
-              className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2 py-1 text-[11px] font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+              className="font-mono-num inline-flex min-h-[36px] items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1.5 text-[11px] font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
             >
               <span>Wiki</span>
               <ArrowSquareOut size={12} aria-hidden="true" />
@@ -250,7 +249,7 @@ export function QuantEventIntelligenceCard({
                 type="button"
                 onClick={() => setTab(item.id)}
                 className={cn(
-                  "font-mono-num inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                  "font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 py-1.5 text-[11px] font-medium transition-colors",
                   tab === item.id
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
                     : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"
@@ -274,8 +273,8 @@ export function QuantEventIntelligenceCard({
         ) : !hasAnyData ? (
           <div className="rounded-[6px] border border-dashed border-border bg-secondary/20 px-4 py-5 text-center text-xs text-[var(--ink-secondary)]">
             {isId
-              ? "Snapshot quant:event_intelligence belum tersedia pada sinkronisasi terbaru. Panel akan aktif otomatis setelah kalibrasi nowcast, DJKS σ_J, dan matriks rezim dipublikasikan."
-              : "The quant:event_intelligence snapshot is awaiting the next publication cycle. Pre-release nowcast skew, DJKS σ_J, and regime-conditional matrix rows will populate automatically."}
+              ? "Data intelijen event makro belum tersedia pada sinkronisasi terbaru. Panel akan aktif otomatis setelah kalibrasi nowcast, DJKS σ_J, dan matriks rezim dipublikasikan."
+              : "Macro event intelligence is awaiting the next publication cycle. Pre-release nowcast skew, DJKS σ_J, and regime-conditional matrix rows will populate automatically."}
           </div>
         ) : tab === "nowcast" ? (
           nowcasts.length === 0 ? (
@@ -285,9 +284,10 @@ export function QuantEventIntelligenceCard({
           ) : (
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
               {nowcasts.map((item, idx) => {
-                const ev = item.eventType ?? item.name ?? `EVENT-${idx + 1}`
-                const relDate = (item.scheduledUtc ?? item.releaseDate ?? "—").slice(0, 10)
-                const skewZ = num(item.nowcastSkewZ)
+                const ev = item.eventType ?? item.event_type ?? item.name ?? `EVENT-${idx + 1}`
+                const relDate = (item.scheduledUtc ?? item.releaseDate ?? item.release_date ?? "—").slice(0, 10)
+                const skewZ = num(item.nowcastSkewZ ?? item.nowcast_skew_z)
+                const ensVal = num(item.ensembleNowcast ?? item.ensemble_nowcast)
                 const disp = num(item.crossSourceDispersion)
                 const srcs = pickNowcastSources(item)
                 const skewColor = skewZ !== null && Math.abs(skewZ) >= 1 ? (skewZ > 0 ? "var(--semantic-warn)" : "var(--semantic-profit)") : "var(--ink-primary)"
@@ -298,7 +298,7 @@ export function QuantEventIntelligenceCard({
                       <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">{relDate}</span>
                     </div>
                     <div className="grid grid-cols-3 gap-1.5 text-[11px]">
-                      <div><div className="text-[10px] text-[var(--ink-muted)]">{isId ? "Nowcast" : "Ensemble"}</div><div className="font-mono-num font-semibold text-foreground">{fmt(num(item.ensembleNowcast), 2)}</div></div>
+                      <div><div className="text-[10px] text-[var(--ink-muted)]">{isId ? "Nowcast" : "Ensemble"}</div><div className="font-mono-num font-semibold text-foreground">{fmt(ensVal, 2)}</div></div>
                       <div><div className="text-[10px] text-[var(--ink-muted)]">{isId ? "Konsensus" : "Consensus"}</div><div className="font-mono-num font-semibold text-[var(--ink-secondary)]">{fmt(num(item.consensus), 2)}</div></div>
                       <div><div className="text-[10px] text-[var(--ink-muted)]">Skew Z</div><div className="font-mono-num font-semibold" style={{ color: skewColor }}>{fmtS(skewZ, 2, "σ")}</div></div>
                     </div>
@@ -353,7 +353,7 @@ export function QuantEventIntelligenceCard({
                   type="button"
                   onClick={() => setMatrixAsset(sym)}
                   className={cn(
-                    "font-mono-num cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] font-semibold transition-colors",
+                    "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 py-1 text-[10px] font-semibold transition-colors sm:min-h-0 sm:py-0.5",
                     activeAsset === sym
                       ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
                       : "border-border bg-secondary/35 text-[var(--ink-secondary)] hover:text-foreground"

@@ -8,7 +8,7 @@ import {
   type QuantSeasonalityAssetEntry,
   type QuantSeasonalityWindowKey
 } from "@/lib/api"
-import { formatNumber, formatSigned, formatTimestamp } from "@/lib/format"
+import { formatNumber, formatTimestamp } from "@/lib/format"
 import { buildSeasonalityReceipt } from "@/lib/auditReceipts"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
@@ -16,6 +16,7 @@ import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { formatSignedPct } from "./quantUiHelpers"
 import { QuantSeasonalityCharts } from "./QuantSeasonalityCharts"
 import { QuantSeasonalityHeatmap } from "./QuantSeasonalityHeatmap"
 
@@ -284,9 +285,7 @@ export function QuantSeasonalityWorkspace() {
                         : "var(--semantic-loss)"
                 }}
               >
-                {activeSlice.ytdCurrentPct !== null
-                  ? `${formatSigned(activeSlice.ytdCurrentPct, 2)}%`
-                  : "—"}
+                {formatSignedPct(activeSlice.ytdCurrentPct, 2)}
               </div>
               <div className="mt-0.5 text-[10px] text-[var(--ink-muted)]">
                 {activeAsset.symbol}
@@ -308,9 +307,7 @@ export function QuantSeasonalityWorkspace() {
                         : "var(--semantic-loss)"
                 }}
               >
-                {activeSlice.seasonalYtdMedianPct !== null
-                  ? `${formatSigned(activeSlice.seasonalYtdMedianPct, 2)}%`
-                  : "—"}
+                {formatSignedPct(activeSlice.seasonalYtdMedianPct, 2)}
               </div>
               <div className="mt-0.5 text-[10px] text-[var(--ink-muted)]">
                 {isId ? "Posisi tanggal YTD setara" : "Matched YTD calendar point"}
@@ -333,9 +330,7 @@ export function QuantSeasonalityWorkspace() {
                           : "var(--semantic-loss)"
                   }}
                 >
-                  {kpiStats.deltaVsSeasonal !== null
-                    ? `${formatSigned(kpiStats.deltaVsSeasonal, 2)}%`
-                    : "—"}
+                  {formatSignedPct(kpiStats.deltaVsSeasonal, 2)}
                 </span>
               </div>
               <div className="mt-0.5">
@@ -371,9 +366,7 @@ export function QuantSeasonalityWorkspace() {
                     </strong>
                   </span>
                   <span className="font-semibold text-[var(--semantic-profit)]">
-                    {kpiStats.bestMonth?.medianPct !== null && kpiStats.bestMonth?.medianPct !== undefined
-                      ? `${formatSigned(kpiStats.bestMonth.medianPct, 2)}%`
-                      : "—"}
+                    {formatSignedPct(kpiStats.bestMonth?.medianPct, 2)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-1">
@@ -386,10 +379,7 @@ export function QuantSeasonalityWorkspace() {
                     </strong>
                   </span>
                   <span className="font-semibold text-[var(--semantic-loss)]">
-                    {kpiStats.worstMonth?.medianPct !== null &&
-                    kpiStats.worstMonth?.medianPct !== undefined
-                      ? `${formatSigned(kpiStats.worstMonth.medianPct, 2)}%`
-                      : "—"}
+                    {formatSignedPct(kpiStats.worstMonth?.medianPct, 2)}
                   </span>
                 </div>
               </div>
@@ -417,10 +407,7 @@ export function QuantSeasonalityWorkspace() {
                         : "var(--semantic-loss)"
                   }}
                 >
-                  {kpiStats.currentMonthObj?.medianPct !== null &&
-                  kpiStats.currentMonthObj?.medianPct !== undefined
-                    ? `${formatSigned(kpiStats.currentMonthObj.medianPct, 2)}%`
-                    : "—"}
+                  {formatSignedPct(kpiStats.currentMonthObj?.medianPct, 2)}
                 </span>
               </div>
               <div className="mt-0.5 text-[10px] text-[var(--ink-muted)]">

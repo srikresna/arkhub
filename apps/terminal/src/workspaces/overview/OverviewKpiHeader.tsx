@@ -7,7 +7,7 @@ import {
   Lightning,
   ShieldWarning
 } from "@phosphor-icons/react"
-import { formatSigned } from "@/lib/format"
+import { formatSigned, humanizeStatusToken } from "@/lib/format"
 import type { PageId } from "@/lib/navigation"
 import { GliCyclePhasePill } from "@/components/LiquidityCycleGauge"
 import { Badge } from "@/components/ui/badge"
@@ -187,7 +187,7 @@ export function OverviewKpiHeader({
                 className="inline-flex cursor-pointer items-center gap-1"
               >
                 <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">JK Shock</span>
-                <Badge variant={jkVariant(jkRegime)}>{jkRegime}</Badge>
+                <Badge variant={jkVariant(jkRegime)}>{humanizeStatusToken(jkRegime)}</Badge>
               </button>
             )}
             {liqStatus && (
@@ -198,7 +198,7 @@ export function OverviewKpiHeader({
               >
                 <CurrencyDollar size={12} className="text-[var(--ink-muted)]" />
                 <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">Plumbing</span>
-                <Badge variant={plumbingVariant(liqStatus)}>{liqStatus}</Badge>
+                <Badge variant={plumbingVariant(liqStatus)}>{humanizeStatusToken(liqStatus)}</Badge>
               </button>
             )}
             {typeof sofrIorbBp === "number" && (
@@ -245,7 +245,7 @@ export function OverviewKpiHeader({
             {heroKpis.map((kpi) => (
               <Card
                 key={kpi.id}
-                className="group p-3.5 transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:border-[var(--accent-phi)]"
+                className="group min-w-0 bg-[var(--bg-surface)] p-3.5 text-[var(--ink-primary)] transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:border-[var(--accent-phi)]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-1">
@@ -284,12 +284,12 @@ export function OverviewKpiHeader({
                   className="mt-1 block w-full cursor-pointer text-left"
                   aria-label={`${kpi.label} ${kpi.value}`}
                 >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-mono-num text-xl font-semibold text-foreground">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                    <span className="font-mono-num text-xl font-semibold text-[var(--ink-primary)]">
                       {kpi.value}
                     </span>
                     {kpi.deltaText && (
-                      <span className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
+                      <span className="font-mono-num whitespace-nowrap text-[10px] text-[var(--ink-secondary)]">
                         {kpi.deltaText}
                       </span>
                     )}
@@ -297,9 +297,9 @@ export function OverviewKpiHeader({
                   <div className="mt-2">
                     <MiniSparkline points={kpi.points} />
                   </div>
-                  <div className="font-mono-num mt-1 flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
-                    <span>{kpi.seriesId}</span>
-                    <span>{kpi.asOf ?? "—"}</span>
+                  <div className="font-mono-num mt-1 flex items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
+                    <span className="truncate">{kpi.seriesId}</span>
+                    <span className="shrink-0 whitespace-nowrap">{kpi.asOf ?? "—"}</span>
                   </div>
                 </button>
               </Card>

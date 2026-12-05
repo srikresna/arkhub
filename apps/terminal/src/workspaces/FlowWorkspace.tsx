@@ -8,12 +8,15 @@ import { cn } from "@/lib/utils"
 import { RichMetricChart } from "@/components/RichMetricChart"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
-import {
-  ContrarianDivergenceStrip,
-  InstRetailDivergencePanel
-} from "@/components/InstRetailDivergencePanel"
+import { ContrarianDivergenceStrip } from "@/components/InstRetailDivergencePanel"
 import { CotFunnelSection, formatContractLabel } from "./flow/CotFunnelSection"
 import { FuturesFlowSection, formatCmeProductLabel } from "./flow/FuturesFlowSection"
+import { FlowDivergenceView } from "./flow/FlowDivergenceView"
+import { FlowHyperliquidFundingCard } from "./flow/FlowHyperliquidFundingCard"
+import {
+  formatEtfEntityLabel,
+  humanizeDomainBadge
+} from "./flow/flowLabels"
 import {
   CryptoDerivSection,
   EtfFlowsSection,
@@ -79,8 +82,25 @@ export function FlowWorkspace() {
 
   const flowQuery = useQuery({
     queryKey: ["watch", "flow", apiDomain, entity],
-    queryFn: () =>
-      watchApi.flowDomain(apiDomain, entity || undefined, apiDomain === "cot" ? 1200 : 500),
+    queryFn: async ({ signal }) => {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 12_000)
+      const onParentAbort = () => controller.abort()
+      signal.addEventListener("abort", onParentAbort, { once: true })
+      try {
+        return await watchApi.flowDomain(
+          apiDomain,
+          entity || undefined,
+          apiDomain === "cot" ? 1200 : 500,
+          { signal: controller.signal }
+        )
+      } finally {
+        clearTimeout(timer)
+        signal.removeEventListener("abort", onParentAbort)
+      }
+    },
+    retry: 1,
+    retryDelay: 1000,
     enabled: !isDivergencePage
   })
 
@@ -124,6 +144,7 @@ export function FlowWorkspace() {
   const formatEntityLabel = (e: string) => {
     if (apiDomain === "cot") return formatContractLabel(e)
     if (apiDomain === "futures_flow") return formatCmeProductLabel(e)
+    if (apiDomain === "etf_flows") return formatEtfEntityLabel(e)
     return e
   }
 
@@ -163,7 +184,7 @@ export function FlowWorkspace() {
   )
 
   if (isDivergencePage) {
-    return <InstRetailDivergencePanel />
+    return <FlowDivergenceView />
   }
 
   return (
@@ -173,12 +194,12 @@ export function FlowWorkspace() {
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-border bg-card px-3.5 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           {page === "flow_etf" && (
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 onClick={() => setEtfMode("etf_flows")}
                 className={cn(
-                  "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2.5 text-[11px]",
+                  "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] sm:min-h-7",
                   etfMode === "etf_flows"
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                     : "border-border bg-secondary/50 text-[var(--ink-secondary)]"
@@ -190,7 +211,7 @@ export function FlowWorkspace() {
                 type="button"
                 onClick={() => setEtfMode("sovereign_physical")}
                 className={cn(
-                  "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2.5 text-[11px]",
+                  "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] sm:min-h-7",
                   etfMode === "sovereign_physical"
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                     : "border-border bg-secondary/50 text-[var(--ink-secondary)]"
@@ -202,12 +223,12 @@ export function FlowWorkspace() {
           )}
 
           {page === "flow_equity" && (
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 onClick={() => setEquityMode("finra")}
                 className={cn(
-                  "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2.5 text-[11px]",
+                  "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] sm:min-h-7",
                   equityMode === "finra"
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                     : "border-border bg-secondary/50 text-[var(--ink-secondary)]"
@@ -219,7 +240,7 @@ export function FlowWorkspace() {
                 type="button"
                 onClick={() => setEquityMode("insider")}
                 className={cn(
-                  "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2.5 text-[11px]",
+                  "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] sm:min-h-7",
                   equityMode === "insider"
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                     : "border-border bg-secondary/50 text-[var(--ink-secondary)]"
@@ -242,7 +263,7 @@ export function FlowWorkspace() {
             value={effectiveEntity}
             onChange={(e) => setEntity(e.target.value)}
             aria-label={isId ? "Pilih kontrak atau entitas" : "Select contract or entity"}
-            className="font-mono-num h-8 rounded-[4px] border border-border bg-secondary px-2.5 text-xs text-foreground"
+            className="font-mono-num min-h-[36px] rounded-[4px] border border-border bg-secondary px-2.5 text-xs text-foreground sm:min-h-8"
           >
             {apiDomain !== "cot" && (
               <option value="">
@@ -261,7 +282,11 @@ export function FlowWorkspace() {
       {page === "flow_equity" && equityMode === "finra" && breadthAdvPoints.length > 1 && (
         <RichMetricChart
           title={isId ? "Ekuitas Breadth · % Saham Naik (Advancing)" : "Equity Breadth · % Advancing"}
-          seriesId="BREADTH:PCT_ADVANCING"
+          subtitle={
+            isId
+              ? "Persentase konstituen S&P 500 yang ditutup naik pada hari perdagangan"
+              : "Percentage of S&P 500 constituents advancing on the trading day"
+          }
           unit="%"
           points={breadthAdvPoints}
           defaultRange="3M"
@@ -317,12 +342,19 @@ export function FlowWorkspace() {
       )}
 
       {flowQuery.isError && (
-        <div className="hairline-panel flex items-center justify-between p-4 text-xs text-[var(--semantic-loss)]">
-          <span>{isId ? "Gagal memuat data domain Flow." : "Failed to load Flow domain data."}</span>
+        <div className="hairline-panel flex flex-wrap items-center justify-between gap-2 p-4 text-xs text-[var(--semantic-loss)]">
+          <span>
+            {isId
+              ? `Gagal memuat data ${humanizeDomainBadge(apiDomain)}.`
+              : `Failed to load ${humanizeDomainBadge(apiDomain)} data.`}
+            {flowQuery.error instanceof Error && flowQuery.error.message
+              ? ` (${flowQuery.error.message})`
+              : ""}
+          </span>
           <button
             type="button"
             onClick={() => flowQuery.refetch()}
-            className="cursor-pointer rounded-[4px] bg-secondary px-2.5 py-1 font-medium text-foreground"
+            className="min-h-[36px] cursor-pointer rounded-[4px] bg-secondary px-3 py-1 font-medium text-foreground sm:min-h-7"
           >
             {isId ? "Coba lagi" : "Retry"}
           </button>
@@ -330,7 +362,7 @@ export function FlowWorkspace() {
       )}
 
       {!flowQuery.isLoading && !flowQuery.isError && (
-        <>
+        <div className="space-y-4">
           {subView === "cot" && (
             <div className="space-y-4">
               <CotFunnelSection
@@ -448,6 +480,11 @@ export function FlowWorkspace() {
                 asOfUtc={asOfUtc}
                 isId={isId}
               />
+              <FlowHyperliquidFundingCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={macroAsOfUtc}
+              />
               <FlowI095CryptoInstCard
                 isId={isId}
                 deepBundles={deepBundles}
@@ -476,7 +513,7 @@ export function FlowWorkspace() {
               />
             </div>
           )}
-        </>
+        </div>
       )}
 
       <CollapsibleDeepDive
@@ -485,7 +522,7 @@ export function FlowWorkspace() {
             ? `Tabel Data Mentah & Rincian Audit (${rawRows.length} baris)`
             : `Raw Domain Table & Audit Details (${rawRows.length} rows)`
         }
-        badge={apiDomain.toUpperCase()}
+        badge={humanizeDomainBadge(apiDomain)}
         csvFilename={`flow_${subView}`}
         csvRows={csvRows}
         wikiHref={buildWikiUrl(navItem.wikiSlug, locale)}

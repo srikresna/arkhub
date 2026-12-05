@@ -23,7 +23,11 @@ import { MicroGlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import type { ShapleyViewData } from "./impactHelpers"
+import {
+  humanizeImpactText,
+  humanizeImpactToken,
+  type ShapleyViewData
+} from "./impactHelpers"
 
 interface ImpactSeasonalAndFxCardsProps {
   readonly isId: boolean
@@ -106,7 +110,7 @@ export function ImpactSeasonalAndFxCards({
             variant="outline"
             size="xs"
             onClick={() => onOpenSeasonality(symbol)}
-            className="gap-1 text-[11px]"
+            className="min-h-[36px] gap-1 text-[11px] sm:min-h-7"
           >
             <span>{isId ? `Buka Musiman ${symbol}` : `Open ${symbol} Seasonality`}</span>
             <ArrowRight size={11} />
@@ -144,13 +148,13 @@ export function ImpactSeasonalAndFxCards({
                       : "secondary"
                 }
               >
-                {fxHedgeData.state}
+                {humanizeImpactToken(fxHedgeData.state)}
               </Badge>
               <Button
                 variant="ghost"
                 size="xs"
                 onClick={() => onNavigatePage("quant_matrix")}
-                className="gap-1 text-[11px] text-[var(--accent-phi)]"
+                className="min-h-[36px] gap-1 text-[11px] text-[var(--accent-phi)] sm:min-h-7"
               >
                 <span>{isId ? "Lihat Grafik 60H" : "Inspect 60D Chart"}</span>
                 <ArrowRight size={11} />
@@ -253,7 +257,7 @@ export function ImpactOverlayCards({
                           : "warn"
                     }
                   >
-                    {selectedAsset.crypto_risk_context.posture}
+                    {humanizeImpactToken(selectedAsset.crypto_risk_context.posture)}
                   </Badge>
                   <button
                     type="button"
@@ -332,7 +336,9 @@ export function ImpactOverlayCards({
                         : "OVERLAY ACTIVE"
                       : "BASELINE"}
                   </Badge>
-                  <Badge variant="outline">{selectedAsset.metals_regime_context.quadrant}</Badge>
+                  <Badge variant="outline">
+                    {humanizeImpactToken(selectedAsset.metals_regime_context.quadrant)}
+                  </Badge>
                   <button
                     type="button"
                     onClick={() =>
@@ -410,7 +416,7 @@ export function ImpactOverlayCards({
                         }
                         className="text-[9px]"
                       >
-                        {fac.rank === "ACTIVE_DOMINANT" ? "DOMINANT" : fac.rank}
+                        {humanizeImpactToken(fac.rank)}
                       </Badge>
                     </div>
                     <div className="font-mono-num shrink-0 text-[11px]">
@@ -441,7 +447,7 @@ export function ImpactOverlayCards({
                           : "warn"
                     }
                   >
-                    {selectedAsset.fast_daily_bias.verdict} (
+                    {humanizeImpactToken(selectedAsset.fast_daily_bias.verdict)} (
                     {formatSigned(selectedAsset.fast_daily_bias.score, 0)})
                   </Badge>
                   <AuditMathButton
@@ -476,7 +482,9 @@ export function ImpactOverlayCards({
                       </div>
                     </div>
                     <div className="font-mono-num shrink-0 text-right text-[11px]">
-                      <div className="font-semibold text-foreground">{drv.value}</div>
+                      <div className="font-semibold text-foreground">
+                        {humanizeImpactText(drv.value)}
+                      </div>
                       <Badge
                         variant={drv.impact > 0 ? "profit" : drv.impact < 0 ? "loss" : "outline"}
                         className="mt-0.5 text-[9px]"

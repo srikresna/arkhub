@@ -36,13 +36,13 @@ export function LandingHeader() {
 
         <nav
           aria-label={t.landing.navPrimaryAria}
-          className="hidden items-center gap-6 lg:flex"
+          className="hidden min-w-0 items-center gap-3.5 lg:flex xl:gap-5"
         >
           {navLinks.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="editorial-link inline-flex min-h-[38px] items-center text-[13px] font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)]"
+              className="editorial-link inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap text-[12.5px] font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)] xl:text-[13px]"
             >
               {item.label}
             </a>
@@ -78,7 +78,7 @@ export function LandingHeader() {
                 target="_blank"
                 rel="noopener noreferrer"
                 title={t.nav.watchHint}
-                className="hidden h-9 items-center gap-1.5 rounded-full border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/45 px-3.5 text-xs font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)] sm:inline-flex"
+                className="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#785616]/80 bg-[#f6efe0] px-3 text-xs font-semibold text-[#5c3f0c] transition-colors hover:border-[#5c3f0c] hover:bg-[#efe3c8] dark:border-[var(--accent-phi)]/45 dark:bg-[var(--accent-phi-soft)]/45 dark:text-[var(--accent-phi)] dark:hover:border-[var(--accent-phi)] dark:hover:bg-[var(--accent-phi-soft)] sm:inline-flex xl:px-3.5"
               >
                 <TerminalWindow size={14} aria-hidden="true" />
                 <span>{t.nav.watch}</span>
@@ -86,7 +86,7 @@ export function LandingHeader() {
               </a>
               <Link
                 to="/app"
-                className="group hidden h-9 items-center gap-1.5 rounded-full bg-[var(--ink-primary)] px-4 text-xs font-semibold text-[var(--bg-canvas)] transition-opacity hover:opacity-90 sm:inline-flex"
+                className="group hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--ink-primary)] px-3.5 text-xs font-semibold text-[var(--bg-canvas)] transition-opacity hover:opacity-90 sm:inline-flex xl:px-4"
               >
                 <span>{t.nav.desk}</span>
                 <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -144,7 +144,7 @@ export function LandingHeader() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setMobileOpen(false)}
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/45 px-4 text-sm font-semibold text-[var(--accent-phi)]"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#785616]/80 bg-[#f6efe0] px-4 text-sm font-semibold text-[#5c3f0c] dark:border-[var(--accent-phi)]/45 dark:bg-[var(--accent-phi-soft)]/45 dark:text-[var(--accent-phi)]"
                   >
                     <TerminalWindow size={15} aria-hidden="true" />
                     <span>{t.nav.watch}</span>

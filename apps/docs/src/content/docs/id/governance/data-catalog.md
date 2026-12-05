@@ -1,9 +1,9 @@
 ---
 title: "Hierarki Sumber Tier 0–2 & Jeda Publikasi"
-description: "Sumber resmi primer Tier-0 lintas 30+ penyedia, validasi silang Tier-1, telemetri pasar sekunder Tier-2, 750+ seri aktif lintas 25 domain mentah, dan jeda publikasi."
+description: "Sumber resmi primer Tier-0 lintas 30+ penyedia, validasi silang Tier-1, telemetri pasar sekunder Tier-2, 900+ seri aktif live lintas 25 domain mentah, dan jeda publikasi."
 ---
 
-ΦARK WATCH memantau **750+ seri aktif makroekonomi, likuiditas, arus modal global, positioning, derivatif kripto, komoditas fisik, struktur ekuitas, dan siklus korporasi** lintas **25 domain mentah institusional** dan **30+ penyedia resmi gratis dan institusional** (perluasan lintas aset I-098), diatur dalam hierarki sumber Tier 0–2 secara ketat. [Telusuri seluruh 750+ seri live pada Katalog Data ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)
+ΦARK WATCH memantau **900+ seri aktif live makroekonomi, likuiditas, arus modal global, positioning, derivatif kripto, komoditas fisik, struktur ekuitas, dan siklus korporasi** lintas **25 domain mentah institusional** dan **30+ penyedia resmi gratis dan institusional** (perluasan lintas aset I-098), diatur dalam hierarki sumber Tier 0–2 secara ketat. [Telusuri seluruh 900+ seri live pada Katalog Data ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)
 
 ## Tier-0 · Resmi Bank Sentral, Regulator & Lembaga Statistik
 
@@ -48,9 +48,9 @@ Dapat berhenti sementara akibat proteksi bot atau perubahan markup; seluruh pipe
 | **OKX Public Derivatives Feed** | Funding Rate Perpetual BTC & ETH, Open Interest, Basis Mark-Index, Ketidakseimbangan Order-Book & Likuidasi Publik |
 | **GDELT 2.0 Global Event & Knowledge Graph** | Telemetri Peristiwa Geopolitik Global 15-Menit, Frekuensi Sebutan & Nada Media (Konteks Naratif Degradable) |
 
-## Perluasan Makro Global, Arus Modal & Derivatif Institusional (I-098: 750+ Seri · 25 Domain Mentah · 30+ Penyedia)
+## Perluasan Makro Global, Arus Modal & Derivatif Institusional (I-098: 900+ Seri · 25 Domain Mentah · 30+ Penyedia)
 
-Arsitektur data institusional mencakup **750+ seri aktif** lintas **25 domain mentah institusional** (menambah `hyperliquid_perps`, `crypto_fundamentals`, `prediction_markets`, `equity_alt`, dan `comex_deliveries`) serta **30+ bank sentral resmi gratis, badan statistik, dan umpan pasar institusional**, yang dipetakan ke empat meja riset khusus:
+Arsitektur data institusional mencakup **900+ seri aktif live** lintas **25 domain mentah institusional** (menambah `hyperliquid_perps`, `crypto_fundamentals`, `prediction_markets`, `equity_alt`, dan `comex_deliveries`) serta **30+ bank sentral resmi gratis, badan statistik, dan umpan pasar institusional**, yang dipetakan ke empat meja riset khusus:
 
 | Meja Institusi | Cakupan Analitik & Seri Kanonik Tercermin | Penyedia Resmi / Institusional Utama |
 |---|---|---|

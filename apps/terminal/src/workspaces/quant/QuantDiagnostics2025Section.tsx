@@ -26,7 +26,7 @@ import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ASSET_SHORT_NAMES } from "./quantUiHelpers"
+import { ASSET_SHORT_NAMES, humanizeQuantBadge } from "./quantUiHelpers"
 import { QuantInstitutionalStressStrip } from "./QuantInstitutionalStressStrip"
 import { QuantSovereignGbondPanel } from "./QuantSovereignGbondPanel"
 
@@ -335,7 +335,7 @@ export function QuantDiagnostics2025Section({
                     : "secondary"
               }
             >
-              {fxHedgeRebalancing.state}
+              {humanizeQuantBadge(fxHedgeRebalancing.state, isId)}
             </Badge>
           </CardHeader>
 

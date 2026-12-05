@@ -7,11 +7,14 @@ import {
   watchSnapshots
 } from "@phark/db"
 import {
+  buildFactorReturnMaps,
   computeBestLagCorrelation,
+  computeMultivariateRidgeMacroBetas,
   computePortfolioStress,
   computeRollingCorrelation,
   evaluateFormulaDsl,
   extractFormulaSeriesIds,
+  QUANT_CORE_ASSETS,
   ValidationError,
   type PortfolioPositionInput,
   type SeriesMap,
@@ -284,6 +287,47 @@ export function getWatchQuantRevisions(seriesId: string) {
   }).pipe(Effect.withSpan("watch.quant.revisions"))
 }
 
+function asRecord(v: unknown): Record<string, unknown> | null {
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null
+}
+
+export function normalizeEventIntelligencePayload(raw: unknown): Record<string, unknown> | null {
+  const rec = asRecord(raw)
+  if (!rec) return null
+  const currentMacroRegime = rec.currentMacroRegime ?? rec.current_macro_regime ?? null
+  const upcomingNowcasts = rec.upcomingNowcasts ?? rec.upcoming_nowcasts ?? null
+  const impliedEventMoves = rec.impliedEventMoves ?? rec.implied_event_moves ?? null
+  const conditionalMatrix = rec.conditionalMatrix ?? rec.conditional_matrix ?? null
+  const asOf = rec.asOf ?? rec.as_of ?? null
+  return {
+    ...rec,
+    asOf,
+    currentMacroRegime,
+    upcomingNowcasts,
+    impliedEventMoves,
+    conditionalMatrix
+  }
+}
+
+function buildAssetPctReturnMaps(
+  seriesMap: SeriesMap,
+  assets: readonly string[]
+): Map<string, Map<string, number>> {
+  const out = new Map<string, Map<string, number>>()
+  for (const sym of assets) {
+    const pts = seriesMap[`PRICE:${sym}`] ?? seriesMap[sym] ?? []
+    const rMap = new Map<string, number>()
+    for (let i = 1; i < pts.length; i += 1) {
+      const prev = pts[i - 1]![1]
+      const curr = pts[i]![1]
+      if (Math.abs(prev) <= 1e-12 || !Number.isFinite(curr) || !Number.isFinite(prev)) continue
+      rMap.set(pts[i]![0].slice(0, 10), ((curr - prev) / Math.abs(prev)) * 100)
+    }
+    out.set(sym, rMap)
+  }
+  return out
+}
+
 function loadWatchQuantWorkbenchUncached() {
   return Effect.gen(function* () {
     const dbService = yield* DbService
@@ -350,7 +394,7 @@ function loadWatchQuantWorkbenchUncached() {
       rollingShapleyAsOfUtc: byKey["quant:rolling_shapley"]?.asOfUtc ?? null,
       eventStudies: byKey["quant:event_studies"]?.payloadJson ?? null,
       eventStudiesAsOfUtc: byKey["quant:event_studies"]?.asOfUtc ?? null,
-      eventIntelligence: byKey["quant:event_intelligence"]?.payloadJson ?? null,
+      eventIntelligence: normalizeEventIntelligencePayload(byKey["quant:event_intelligence"]?.payloadJson ?? null),
       eventIntelligenceAsOfUtc: byKey["quant:event_intelligence"]?.asOfUtc ?? null,
       walkforwardAudit: byKey["quant:walkforward_audit"]?.payloadJson ?? null,
       walkforwardAuditAsOfUtc: byKey["quant:walkforward_audit"]?.asOfUtc ?? null,
@@ -441,6 +485,7 @@ export function postWatchQuantPortfolioStress(input: {
 
     const neededIds = Array.from(
       new Set([
+        ...QUANT_CORE_ASSETS.map((sym) => `PRICE:${sym}`),
         ...cleaned.map((p) => `PRICE:${p.symbol}`),
         "PRICE:DXY",
         "PRICE:CL1",
@@ -464,6 +509,18 @@ export function postWatchQuantPortfolioStress(input: {
       ])
     )
     const seriesMap = yield* loadRealtimeSeriesMap(neededIds, 1800)
-    return computePortfolioStress(cleaned, seriesMap)
+    const stressResult = computePortfolioStress(cleaned, seriesMap)
+    const assetReturnMaps = buildAssetPctReturnMaps(seriesMap, QUANT_CORE_ASSETS)
+    const factorReturnMaps = buildFactorReturnMaps(seriesMap)
+    const multivariateMacroBetas = computeMultivariateRidgeMacroBetas(
+      QUANT_CORE_ASSETS,
+      assetReturnMaps,
+      factorReturnMaps,
+      { windowDays: 60, lambda: 1e-6 }
+    )
+    return {
+      ...stressResult,
+      multivariateMacroBetas
+    }
   }).pipe(Effect.withSpan("watch.quant.portfolioStress"))
 }

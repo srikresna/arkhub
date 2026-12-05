@@ -141,8 +141,8 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
               }}
               placeholder={
                 isId
-                  ? "Cari 14 aset (XAUUSD, BTCUSD), halaman data (COT, Kurva, Likuiditas), atau glosarium..."
-                  : "Search 14 assets (XAUUSD, BTCUSD), data pages (COT, Curve, Liquidity), or glossary..."
+                  ? "Cari 14 aset (XAUUSD, BTCUSD), 900+ seri katalog, halaman data (COT, Kurva, Likuiditas), atau glosarium..."
+                  : "Search 14 assets (XAUUSD, BTCUSD), 900+ catalog series, data pages (COT, Curve, Liquidity), or glossary..."
               }
               className="border-0 bg-transparent px-1.5 focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-0"
             />

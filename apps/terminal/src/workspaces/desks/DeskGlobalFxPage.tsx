@@ -7,6 +7,7 @@ import { MacroI096GlobalCurvesCharts } from "@/workspaces/macro/MacroI096GlobalC
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
 import { DeskI098GlobalFxPanel } from "./DeskI098CrossAssetPanels"
+import { humanizeDeskToken, sanitizeGlobalFxBundles } from "./deskFormat"
 
 const GLOBAL_FX_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "XCCY:EURUSD_3M", labelId: "EURUSD 3M XCCY", labelEn: "EURUSD 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
@@ -38,6 +39,7 @@ function fmtSignedBp(v: number | null | undefined): string {
 
 export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPageProps) {
   const { openSeriesProvenance } = useTerminal()
+  const sanitizedBundles = useMemo(() => sanitizeGlobalFxBundles(deepBundles), [deepBundles])
   const data = (deepBundles?.i095_global_fx_flows ?? null) as I095GlobalFxFlowsBundle | null
 
   const kpis = useMemo(() => {
@@ -54,21 +56,21 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
       {
         label: "EURUSD 3M XCCY",
         value: fmtSignedBp(eur?.front_3m_bp),
-        sub: eur?.rate_quality === "ois_exact" ? "OIS Exact" : eur?.state ?? "IMM CIP",
+        sub: eur?.rate_quality === "ois_exact" ? "OIS Exact" : humanizeDeskToken(eur?.state, "IMM CIP"),
         sid: "XCCY:EURUSD_3M",
         tone: isNum(eur?.front_3m_bp) && eur.front_3m_bp <= -25 ? "loss" : isNum(eur?.front_3m_bp) && eur.front_3m_bp <= -15 ? "warn" : "profit"
       },
       {
         label: "USDJPY 3M XCCY",
         value: fmtSignedBp(jpy?.front_3m_bp),
-        sub: jpy?.rate_quality === "secured_repo_curve" ? "JSDA GC Repo" : jpy?.state ?? "IMM CIP",
+        sub: jpy?.rate_quality === "secured_repo_curve" ? "JSDA GC Repo" : humanizeDeskToken(jpy?.state, "IMM CIP"),
         sid: "XCCY:USDJPY_3M",
         tone: isNum(jpy?.front_3m_bp) && jpy.front_3m_bp <= -45 ? "loss" : isNum(jpy?.front_3m_bp) && jpy.front_3m_bp <= -30 ? "warn" : "profit"
       },
       {
         label: "GBPUSD 3M XCCY",
         value: fmtSignedBp(gbp?.front_3m_bp),
-        sub: gbp?.rate_quality === "ois_exact" ? "BoE SONIA OIS" : gbp?.state ?? "IMM CIP",
+        sub: gbp?.rate_quality === "ois_exact" ? "BoE SONIA OIS" : humanizeDeskToken(gbp?.state, "IMM CIP"),
         sid: "XCCY:GBPUSD_3M",
         tone: isNum(gbp?.front_3m_bp) && gbp.front_3m_bp <= -25 ? "loss" : "profit"
       },
@@ -121,7 +123,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
               <div className="font-mono-num mt-1 text-base font-semibold" style={{ color }}>
                 {k.value}
               </div>
-              <div className="font-mono-num mt-0.5 truncate text-[10px] text-[var(--ink-secondary)]">
+              <div className="font-mono-num mt-0.5 text-[10px] leading-snug break-words text-[var(--ink-secondary)]">
                 {k.sub}
               </div>
             </button>
@@ -143,7 +145,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
 
       <MacroI095GlobalFxCard
         isId={isId}
-        deepBundles={deepBundles}
+        deepBundles={sanitizedBundles}
         asOfUtc={asOfUtc}
         focus="rates"
         hideDeskLink

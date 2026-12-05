@@ -132,22 +132,66 @@ export function OverviewWorkspace() {
 
   const heroKpis = useMemo<HeroKpiItem[]>(() => {
     const bundles = macroQuery.data?.seriesBundles
-    const liqHistory = (
-      (macroQuery.data?.liquidity as {
-        readonly history?: readonly { readonly ts: string; readonly net_liquidity_b: number }[]
-      } | null)?.history ?? []
-    ).map((h) => [h.ts, h.net_liquidity_b] as const)
+    const liqPayload = (macroQuery.data?.liquidity ?? null) as {
+      readonly history?: readonly {
+        readonly ts?: string
+        readonly net_liquidity_b?: number | null
+        readonly net_liquidity?: number | null
+      }[]
+      readonly latest?: { readonly ts?: string; readonly net_liquidity_b?: number | null } | null
+      readonly net_liquidity_b?: number | null
+    } | null
+    const rawLiqHistory = (liqPayload?.history ?? [])
+      .map((h) => {
+        const val =
+          typeof h.net_liquidity_b === "number" && Number.isFinite(h.net_liquidity_b)
+            ? h.net_liquidity_b
+            : typeof h.net_liquidity === "number" && Number.isFinite(h.net_liquidity)
+              ? h.net_liquidity
+              : null
+        return h.ts && val !== null ? ([h.ts, val] as const) : null
+      })
+      .filter((pt): pt is readonly [string, number] => pt !== null)
+    const walclFallback = (bundles?.["FRED:WALCL"]?.points ?? [])
+      .filter((p) => Number.isFinite(p[1]))
+      .map(([ts, v]) => [ts, v >= 1e5 ? v / 1000 : v] as const)
+    const liqHistory = rawLiqHistory.length > 0 ? rawLiqHistory : walclFallback
+    const latestLiqB =
+      liqHistory.length > 0
+        ? liqHistory[liqHistory.length - 1][1]
+        : typeof liqPayload?.latest?.net_liquidity_b === "number" && Number.isFinite(liqPayload.latest.net_liquidity_b)
+          ? liqPayload.latest.net_liquidity_b
+          : typeof liqPayload?.net_liquidity_b === "number" && Number.isFinite(liqPayload.net_liquidity_b)
+            ? liqPayload.net_liquidity_b
+            : null
+    const normalizedLiqT =
+      latestLiqB !== null
+        ? Math.abs(latestLiqB) >= 1e5
+          ? latestLiqB / 1e6
+          : latestLiqB / 1000
+        : null
 
     const buildDelta = (pts: readonly (readonly [string, number])[]) => {
       if (pts.length < 2) return null
       const last = pts[pts.length - 1][1]
       const idx = Math.max(0, pts.length - 1 - Math.min(20, pts.length - 1))
-      return last - pts[idx][1]
+      const diff = last - pts[idx][1]
+      return Number.isFinite(diff) ? diff : null
     }
 
-    const dfii10 = bundles?.["FRED:DFII10"]?.points ?? []
-    const dxy = bundles?.["FRED:DTWEXBGS"]?.points ?? []
-    const hyOas = bundles?.["FRED:BAMLH0A0HYM2"]?.points ?? []
+    const dfii10 = (bundles?.["FRED:DFII10"]?.points ?? []).filter((p) => Number.isFinite(p[1]))
+    const dxyPrimary = (bundles?.["FRED:DTWEXBGS"]?.points ?? []).filter((p) => Number.isFinite(p[1]))
+    const dxyFallback = (bundles?.["PRICE:DXY"]?.points ?? []).filter((p) => Number.isFinite(p[1]))
+    const dxy = dxyPrimary.length > 0 ? dxyPrimary : dxyFallback
+    const dxySeriesId = dxyPrimary.length > 0 ? "FRED:DTWEXBGS" : "PRICE:DXY"
+    const hyOas = (bundles?.["FRED:BAMLH0A0HYM2"]?.points ?? []).filter((p) => Number.isFinite(p[1]))
+    const liqDeltaRaw = buildDelta(liqHistory)
+    const liqDeltaB =
+      liqDeltaRaw !== null
+        ? Math.abs(latestLiqB ?? 0) >= 1e5
+          ? liqDeltaRaw / 1000
+          : liqDeltaRaw
+        : null
 
     return [
       {
@@ -185,7 +229,7 @@ export function OverviewWorkspace() {
         asOf: dxy.length > 0 ? dxy[dxy.length - 1][0] : null,
         points: dxy,
         targetPage: "risk_vol" as PageId,
-        seriesId: "FRED:DTWEXBGS",
+        seriesId: dxySeriesId,
         tooltipId:
           "Kekuatan dolar AS terhadap mata uang mitra dagang utama. Dolar menguat cenderung menekan komoditas & kripto.",
         tooltipEn:
@@ -194,14 +238,13 @@ export function OverviewWorkspace() {
       {
         id: "NET_LIQUIDITY",
         label: "Fed Net Liquidity",
-        value:
+        value: normalizedLiqT !== null ? `$${normalizedLiqT.toFixed(2)}T` : "—",
+        delta: liqDeltaB,
+        deltaText: liqDeltaB !== null ? `${formatSigned(liqDeltaB, 0)}B (20D)` : null,
+        asOf:
           liqHistory.length > 0
-            ? `$${(liqHistory[liqHistory.length - 1][1] / 1000).toFixed(2)}T`
-            : "—",
-        delta: buildDelta(liqHistory),
-        deltaText:
-          buildDelta(liqHistory) !== null ? `${formatSigned(buildDelta(liqHistory), 0)}B` : null,
-        asOf: liqHistory.length > 0 ? liqHistory[liqHistory.length - 1][0] : null,
+            ? liqHistory[liqHistory.length - 1][0]
+            : (liqPayload?.latest?.ts ?? null),
         points: liqHistory,
         targetPage: "liq_global" as PageId,
         seriesId: "FRED:WALCL",
@@ -340,7 +383,7 @@ export function OverviewWorkspace() {
 
   const catalogCountLabel = catalogQuery.data?.totalSeries
     ? `${catalogQuery.data.totalSeries}`
-    : "600+"
+    : "900+"
 
   const isLoading = impactQuery.isPending && macroQuery.isPending
   const isError = impactQuery.isError && macroQuery.isError

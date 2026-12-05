@@ -8,7 +8,7 @@ import {
   XAxis,
   YAxis
 } from "recharts"
-import { formatNumber, formatSigned } from "@/lib/format"
+import { formatMetricValue, formatNumber, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import type { ChartDataRow, OverlaySeriesOption, RawFoundationCardItem } from "./richChartMath"
@@ -39,7 +39,7 @@ export function RichChartMobileOverlayLegend({
             ? `${formatNumber(plottedVal, 1)} (idx)`
             : "—"
           : typeof rawVal === "number"
-            ? `${formatNumber(rawVal, 2)}${ov.unit ? ` ${ov.unit}` : ""}`
+            ? formatMetricValue(rawVal, { unit: ov.unit, decimals: 2, seriesId: ov.id })
             : "—"
         return (
           <span key={ov.id} className="inline-flex items-center gap-1.5 text-foreground">
@@ -117,7 +117,7 @@ export function RichChartCorrPane({
                 domain={[-1, 1]}
                 ticks={[-1, 0, 1]}
                 tick={{ fill: "var(--ink-muted)", fontSize: 9 }}
-                width={isMobile ? 42 : 52}
+                width={isMobile ? 54 : 64}
               />
               <Tooltip
                 content={
@@ -190,21 +190,21 @@ export function RichChartFoundationGrid({
             className={cn(
               "cursor-pointer rounded-[5px] border p-2.5 text-left transition-colors",
               isOverlayActive
-                ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)]/50"
-                : "border-border bg-secondary/40 hover:border-[var(--border-strong)]"
+                ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--ink-primary)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
             )}
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="font-mono-num truncate text-[10px] text-[var(--ink-muted)] uppercase">
+              <span className="font-mono-num truncate text-[10px] font-medium text-[var(--ink-secondary)] uppercase">
                 {fc.label}
               </span>
               {canToggle && (
-                <span className="font-mono-num shrink-0 text-[9px] text-[var(--accent-phi)]">
+                <span className="font-mono-num shrink-0 rounded-[3px] border border-[var(--accent-phi)]/35 bg-[var(--bg-surface)] px-1 py-0.2 text-[9px] font-semibold text-[var(--accent-phi)]">
                   {isOverlayActive ? "OVERLAY ON" : "+OVERLAY"}
                 </span>
               )}
             </div>
-            <div className="font-mono-num mt-1 text-sm font-semibold text-foreground">
+            <div className="font-mono-num mt-1 text-sm font-semibold text-[var(--ink-primary)]">
               {fc.valueText}
             </div>
             <div className="font-mono-num mt-0.5 flex items-center justify-between gap-1 text-[10px]">

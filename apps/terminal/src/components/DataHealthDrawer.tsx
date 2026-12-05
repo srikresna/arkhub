@@ -16,6 +16,21 @@ function formatHeartbeatAge(seconds: number | null | undefined): string {
   return `${(seconds / 86400).toFixed(1)}d`
 }
 
+function localizeHealthDetail(detail: string | null | undefined, isId: boolean): string {
+  if (!detail) return ""
+  if (isId) return detail
+  return detail
+    .replace(/\bkontrak aktif\b/gi, "active contracts")
+    .replace(/\bseri aktif\b/gi, "active series")
+    .replace(/\baset aktif\b/gi, "active assets")
+    .replace(/\bbaris aktif\b/gi, "active rows")
+    .replace(/\bbaris\b/gi, "rows")
+    .replace(/\bcatatan\b/gi, "records")
+    .replace(/\bhari\b/gi, "days")
+    .replace(/\bpekan\b/gi, "weeks")
+    .replace(/\bterbaru\b/gi, "latest")
+}
+
 interface DataHealthDrawerProps {
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
@@ -439,7 +454,9 @@ export function DataHealthDrawer({
                           <div className="font-medium text-foreground">
                             {isId ? d.label_id : d.label_en}
                           </div>
-                          <div className="text-[10px] text-[var(--ink-muted)]">{d.detail}</div>
+                          <div className="text-[10px] text-[var(--ink-muted)]">
+                            {localizeHealthDetail(d.detail, isId)}
+                          </div>
                         </td>
                         <td className="font-mono-num px-3 py-2 whitespace-nowrap font-semibold">
                           {d.latest_ts ?? "—"}

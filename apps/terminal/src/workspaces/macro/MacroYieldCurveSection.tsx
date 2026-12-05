@@ -148,7 +148,7 @@ export function MacroYieldCurveSection({
                           <span className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)]">{c.tenor}</span>
                           {c.pillarTag && (
                             <span className="font-mono-num rounded-[2px] bg-background/70 px-1 text-[9px] text-[var(--ink-secondary)]">
-                              {c.pillarTag}
+                              {c.pillarTag === "Pilar A" && !isId ? "Pillar A" : c.pillarTag}
                             </span>
                           )}
                         </div>
@@ -344,7 +344,9 @@ export function MacroYieldCurveSection({
                 <div className="font-mono-num mt-1 text-lg font-semibold text-foreground">
                   {hlwRstar ? `${hlwRstar.value.toFixed(2)}%` : "—"}
                 </div>
-                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">{hlwRstar?.ts ?? "—"} · Pilar A</div>
+                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                  {hlwRstar?.ts ?? "—"} · {isId ? "Pilar A" : "Pillar A"}
+                </div>
               </button>
 
               <button

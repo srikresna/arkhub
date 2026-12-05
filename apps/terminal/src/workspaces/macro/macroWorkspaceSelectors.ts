@@ -158,7 +158,8 @@ function buildMatchedDiffPoints(
 
 export function deriveCurveTables(
   rawCurve: Record<string, unknown> | null | undefined,
-  bundles: Readonly<Record<string, WatchSeriesBundleEntry>> | undefined
+  bundles: Readonly<Record<string, WatchSeriesBundleEntry>> | undefined,
+  isId = true
 ): {
   readonly nominalCurve: readonly NominalCurveRow[]
   readonly realAndSpreads: readonly RealSpreadRow[]
@@ -198,12 +199,13 @@ export function deriveCurveTables(
       derived: false
     })
   }
-  pushNom("FRED:DFF", "O/N", "FRED EFFR", "Pilar A")
+  const pillarALabel = isId ? "Pilar A" : "Pillar A"
+  pushNom("FRED:DFF", "O/N", "FRED EFFR", pillarALabel)
   pushNom("TREASURY:PAR_1M", "1M", "Treasury Par", null)
   pushNom("TREASURY:PAR_3M", "3M", "Treasury Par", "Front-End")
   pushNom("TREASURY:PAR_6M", "6M", "Treasury Par", null)
   pushNom("TREASURY:PAR_1Y", "1Y", "Treasury Par", null)
-  pushNom("FRED:DGS2", "2Y", "FRED CMT", "Pilar A")
+  pushNom("FRED:DGS2", "2Y", "FRED CMT", pillarALabel)
   pushNom("TREASURY:PAR_5Y", "5Y", "Treasury Par", "Belly")
   pushNom("FRED:DGS10", "10Y", "FRED CMT", "Benchmark")
   pushNom("TREASURY:PAR_20Y", "20Y", "Treasury Par", null)
@@ -321,18 +323,22 @@ export function deriveVolTermData(
     readonly ratio_9d_vix?: number | null
     readonly state?: string | null
   } | null
-  const specs: readonly (readonly [string, string])[] = [
-    ["CBOE:VIX9D", "9D"],
-    ["FRED:VIXCLS", "30D (VIX)"],
-    ["CBOE:VIX3M", "3M"]
+  const specs: readonly { readonly ids: readonly string[]; readonly tenor: string }[] = [
+    { ids: ["CBOE:VIX9D"], tenor: "9D" },
+    { ids: ["FRED:VIXCLS", "CBOE:VIX"], tenor: "30D (VIX)" },
+    { ids: ["CBOE:VIX3M", "FRED:VXVCLS", "CBOE:VXV"], tenor: "3M (VIX3M)" }
   ]
   const byId = new Map((vt?.series ?? []).filter((s) => s.series_id).map((s) => [s.series_id!, s]))
   const out = specs
-    .map(([sid, tenor]) => {
-      const s = byId.get(sid) ?? bundles?.[sid]
-      const latest = s?.latest
-      if (!latest || typeof latest.value !== "number") return null
-      return { seriesId: sid, tenor, value: Number(latest.value.toFixed(2)), ts: latest.ts ?? null }
+    .map(({ ids, tenor }) => {
+      for (const sid of ids) {
+        const s = byId.get(sid) ?? bundles?.[sid]
+        const latest = s?.latest
+        if (latest && typeof latest.value === "number" && Number.isFinite(latest.value)) {
+          return { seriesId: sid, tenor, value: Number(latest.value.toFixed(2)), ts: latest.ts ?? null }
+        }
+      }
+      return null
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
   return {

@@ -123,7 +123,49 @@ a {
 
 .sl-markdown-content table {
   font-variant-numeric: tabular-nums;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+}
+
+.sl-markdown-content table:not(:where(.not-content *)) {
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  border: 1px solid var(--ark-border);
+  border-radius: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sl-color-gray-4) transparent;
+  background-color: var(--ark-surface);
+  background-image:
+    linear-gradient(to right, var(--ark-surface), var(--ark-surface)),
+    linear-gradient(to right, var(--ark-surface), var(--ark-surface)),
+    linear-gradient(to right, rgba(0, 0, 0, 0.24), transparent),
+    linear-gradient(to left, rgba(0, 0, 0, 0.28), transparent);
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-size: 20px 100%, 20px 100%, 14px 100%, 18px 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+:root[data-theme="light"] .sl-markdown-content table:not(:where(.not-content *)) {
+  background-image:
+    linear-gradient(to right, var(--ark-surface), var(--ark-surface)),
+    linear-gradient(to right, var(--ark-surface), var(--ark-surface)),
+    linear-gradient(to right, rgba(11, 11, 12, 0.12), transparent),
+    linear-gradient(to left, rgba(11, 11, 12, 0.16), transparent);
+}
+
+.sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+  padding: 0.45rem 0.65rem;
+  vertical-align: top;
+}
+
+.sl-markdown-content :is(th:first-child, td:first-child):not(:where(.not-content *)) {
+  padding-inline-start: 0.75rem;
+}
+
+.sl-markdown-content :is(th:last-child, td:last-child):not(:where(.not-content *)) {
+  padding-inline-end: 0.75rem;
 }
 
 .sl-markdown-content th {
@@ -144,20 +186,48 @@ a {
   background: var(--ark-surface);
 }
 
-.ark-mermaid {
+.ark-mermaid,
+.mermaid {
   margin: 1.5rem 0;
-  padding: 1.25rem;
+  padding: 1rem 1.25rem;
   border: 1px solid var(--ark-border);
   border-radius: 6px;
   background: var(--ark-surface);
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sl-color-gray-4) transparent;
 }
 
-.ark-mermaid svg {
+.ark-mermaid svg,
+.mermaid svg {
   display: block;
   margin: 0 auto;
   max-width: 100%;
   height: auto;
+}
+
+@media (max-width: 48rem) {
+  .ark-mermaid,
+  .mermaid {
+    padding: 0.85rem;
+  }
+
+  .ark-mermaid svg,
+  .mermaid svg {
+    max-width: none !important;
+    width: max(100%, var(--ark-mermaid-min-w, 100%));
+    height: auto;
+  }
+
+  .ark-mermaid svg text,
+  .ark-mermaid svg .nodeLabel,
+  .ark-mermaid svg .edgeLabel,
+  .mermaid svg text,
+  .mermaid svg .nodeLabel,
+  .mermaid svg .edgeLabel {
+    font-size: 13px !important;
+  }
 }
 
 .ark-footer-bar {
@@ -211,30 +281,137 @@ a {
   color: var(--ark-accent);
 }
 
+.ark-scroll-hint {
+  display: none;
+  margin: 0.5rem 0 0.35rem;
+  font-family: var(--sl-font-mono);
+  font-size: 0.72rem;
+  color: var(--sl-color-gray-3);
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 64rem) {
+  .ark-scroll-hint {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+  }
+}
+
 .ark-table-scroll {
   overflow-x: auto;
-  margin: 1rem 0;
+  -webkit-overflow-scrolling: touch;
+  margin: 0.5rem 0 1rem;
   border: 1px solid var(--ark-border);
   border-radius: 6px;
-  background: var(--ark-surface);
+  scrollbar-width: thin;
+  scrollbar-color: var(--sl-color-gray-4) transparent;
+  background-color: var(--ark-surface);
+  background-image:
+    linear-gradient(to right, var(--ark-surface), var(--ark-surface)),
+    linear-gradient(to right, var(--ark-surface), var(--ark-surface)),
+    linear-gradient(to right, rgba(0, 0, 0, 0.24), transparent),
+    linear-gradient(to left, rgba(0, 0, 0, 0.28), transparent);
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-size: 20px 100%, 20px 100%, 14px 100%, 18px 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+:root[data-theme="light"] .ark-table-scroll {
+  background-image:
+    linear-gradient(to right, var(--ark-surface), var(--ark-surface)),
+    linear-gradient(to right, var(--ark-surface), var(--ark-surface)),
+    linear-gradient(to right, rgba(11, 11, 12, 0.12), transparent),
+    linear-gradient(to left, rgba(11, 11, 12, 0.16), transparent);
 }
 
 .ark-table-scroll table {
   width: 100%;
   border-collapse: collapse;
   margin: 0;
+  font-size: 0.8125rem;
 }
 
 .ark-table-scroll th,
 .ark-table-scroll td {
-  padding: 0.55rem 0.75rem;
+  padding: 0.45rem 0.625rem;
   border-bottom: 1px solid var(--ark-border);
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
 
+.ark-table-scroll th {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.ark-table-scroll td:not(:last-child) {
+  white-space: nowrap;
+}
+
 .ark-table-scroll tr:last-child td {
   border-bottom: none;
+}
+
+starlight-theme-select label,
+starlight-lang-select label {
+  white-space: nowrap;
+}
+
+starlight-theme-select label {
+  --sl-select-width: 7.25em !important;
+}
+
+starlight-lang-select label {
+  --sl-select-width: 12.75em !important;
+}
+
+:root[lang="en"] starlight-lang-select label {
+  --sl-select-width: 8.25em !important;
+}
+
+starlight-theme-select select,
+starlight-lang-select select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  background-image: none !important;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+starlight-theme-select select::-ms-expand,
+starlight-lang-select select::-ms-expand {
+  display: none;
+}
+
+@media (min-width: 50rem) {
+  .hero:not(:has(> img, > .hero-html)) {
+    grid-template-columns: 1fr;
+  }
+
+  .hero:not(:has(> img, > .hero-html)) .copy > * {
+    max-width: 64ch;
+  }
+
+  .hero .actions {
+    gap: 0.75rem 1rem;
+    align-items: center;
+  }
+
+  .hero .actions .sl-link-button {
+    white-space: nowrap;
+    padding: 0.75rem 1.15rem;
+    font-size: 0.9375rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .hero .actions {
+    flex-wrap: nowrap;
+  }
 }
 
 .ark-filter-row {

@@ -184,10 +184,13 @@ export function AlertCenterDrawer() {
 
   return (
     <Sheet open={alertDrawerOpen} onOpenChange={setAlertDrawerOpen}>
-      <SheetContent side="right" className="w-full max-w-lg p-0">
-        <SheetHeader>
-          <div className="flex items-center gap-2">
-            <Bell size={16} className="text-[var(--accent-phi)]" />
+      <SheetContent
+        side="right"
+        className="w-full max-w-[calc(100vw-1rem)] overflow-x-hidden p-0 sm:max-w-lg"
+      >
+        <SheetHeader className="px-3.5 py-3 pr-12 sm:px-5 sm:py-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Bell size={16} className="shrink-0 text-[var(--accent-phi)]" />
             <SheetTitle>{isId ? "Pusat Alert Rezim" : "Regime Alert Center"}</SheetTitle>
             {unreadCount > 0 && <Badge variant="loss">{unreadCount}</Badge>}
           </div>
@@ -198,7 +201,7 @@ export function AlertCenterDrawer() {
           </SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-2.5 border-b border-border bg-secondary/25 px-5 py-3">
+        <div className="space-y-2.5 border-b border-border bg-secondary/25 px-3.5 py-3 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
               {isId ? "Status Saluran Pengiriman" : "Delivery Channels"}
@@ -244,7 +247,7 @@ export function AlertCenterDrawer() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-[var(--ink-secondary)]">
+            <span className="w-full text-[11px] font-medium text-[var(--ink-secondary)] sm:w-auto">
               {isId ? "Test Kirim:" : "Test Delivery:"}
             </span>
             {(
@@ -263,7 +266,7 @@ export function AlertCenterDrawer() {
                   size="xs"
                   disabled={testDeliveryMutation.isPending}
                   onClick={() => testDeliveryMutation.mutate(btn.id)}
-                  className="gap-1 text-[11px]"
+                  className="min-h-[36px] gap-1 text-[11px] sm:min-h-7"
                 >
                   {isBusy ? (
                     <CircleNotch size={11} className="animate-spin text-[var(--accent-phi)]" />
@@ -295,13 +298,13 @@ export function AlertCenterDrawer() {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-2.5">
-          <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3.5 py-2.5 sm:px-5">
+          <div className="flex flex-wrap items-center gap-1">
             <button
               type="button"
               onClick={() => setTab("history")}
               className={cn(
-                "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2.5 text-xs",
+                "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-xs sm:min-h-7",
                 tab === "history"
                   ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                   : "border-border bg-secondary/45 text-[var(--ink-secondary)]"
@@ -313,7 +316,7 @@ export function AlertCenterDrawer() {
               type="button"
               onClick={() => setTab("rules")}
               className={cn(
-                "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2.5 text-xs",
+                "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-xs sm:min-h-7",
                 tab === "rules"
                   ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                   : "border-border bg-secondary/45 text-[var(--ink-secondary)]"
@@ -329,7 +332,7 @@ export function AlertCenterDrawer() {
               size="xs"
               disabled={readMutation.isPending}
               onClick={() => readMutation.mutate({ all: true })}
-              className="gap-1 text-[11px] text-[var(--accent-phi)]"
+              className="min-h-[36px] gap-1 text-[11px] text-[var(--accent-phi)] sm:min-h-7"
             >
               <CheckCircle size={12} />
               <span>{isId ? "Tandai Semua Dibaca" : "Mark All Read"}</span>
@@ -337,7 +340,7 @@ export function AlertCenterDrawer() {
           )}
         </div>
 
-        <ScrollArea className="flex-1 px-5 py-3.5">
+        <ScrollArea className="flex-1 px-3.5 py-3.5 sm:px-5">
           {tab === "history" ? (
             <div className="space-y-3">
               <div className="flex flex-wrap gap-1">

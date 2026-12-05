@@ -132,10 +132,10 @@ export function ShimmerButton({
   return (
     <OfficialShimmerButton
       borderRadius="10px"
-      shimmerSize="0.06em"
-      shimmerDuration="3.2s"
+      shimmerSize="1px"
+      shimmerDuration="3.6s"
       background="var(--ink-primary)"
-      shimmerColor="var(--accent-phi)"
+      shimmerColor="rgba(255, 255, 255, 0.28)"
       className={cn(
         "inline-flex items-center justify-center gap-2 font-medium text-[var(--bg-canvas)] border-[var(--ink-primary)] shadow-xs disabled:pointer-events-none disabled:opacity-45",
         sizes[size],

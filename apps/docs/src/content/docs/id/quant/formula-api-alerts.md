@@ -11,7 +11,7 @@ Di luar model bawaan, tim riset kuantitatif membutuhkan keleluasaan untuk menguj
 
 ## 1. Lab Formula Kustom & Pemilih Seri Bebas
 
-Memungkinkan analis menggabungkan mana pun dari **600+ seri makro, plumbing, kedaulatan global, kripto institusional, komoditas fisik, dan pasar aktif** (690+ termasuk seri derivatif tercemin) menjadi indikator sintetis kustom, spread, rasio, dan korelasi bergulir melalui mesin ekspresi yang aman dan kausal ketat dengan **Pemilih Seri Bebas (Series Picker)** yang dapat dicari per domain dan disisipkan langsung ke formula maupun korelasi target.
+Memungkinkan analis menggabungkan mana pun dari **900+ seri makro, plumbing, kedaulatan global, kripto institusional, komoditas fisik, dan pasar aktif live** menjadi indikator sintetis kustom, spread, rasio, dan korelasi bergulir melalui mesin ekspresi yang aman dan kausal ketat dengan **Pemilih Seri Bebas (Series Picker)** yang dapat dicari per domain dan disisipkan langsung ke formula maupun korelasi target.
 
 ### Operator & Fungsi yang Didukung
 
@@ -64,7 +64,7 @@ Meskipun pengiriman satu arah Telegram Daily Brief lawas telah dijeda berdasarka
 - **Jenis Pemicu yang Didukung**:
   - **Rezim Makro & Gerbang Risiko**: Kompas Utama melintasi `≥ +0,30` RISK-ON atau `≤ −0,30` RISK-OFF, ditambah perubahan gerbang EBP, kelangkaan SOFR, Cash-Drain Treasury, dan veto kripto RQ-03.
   - **Penembusan Skor IMPACT Aset**: Peringatan ambang pada salah satu dari 14 aset inti (`≥ +20` TAILWIND atau `≤ −20` HEADWIND).
-  - **Aturan `SERIES_THRESHOLD` Generik (Semua 600+ Seri)**: Deteksi transisi lintas seri katalog mana pun menggunakan operator level (`>`, `<`), Z-score bergulir kausal ketat (`Z>`, `Z<` dengan jendela dapat diatur, default `252` observasi), atau lonjakan perubahan persentase (`Δ%>`) disertai jeda cooldown opsional.
+  - **Aturan `SERIES_THRESHOLD` Generik (Semua 900+ Seri)**: Deteksi transisi lintas seri katalog mana pun menggunakan operator level (`>`, `<`), Z-score bergulir kausal ketat (`Z>`, `Z<` dengan jendela dapat diatur, default `252` observasi), atau lonjakan perubahan persentase (`Δ%>`) disertai jeda cooldown opsional.
   - **7 Preset Terstruktur `INSTITUTIONAL_TRIGGER`**:
     1. **Treasury Basis-Trade Squeeze** (`basis_trade_squeeze`): Kepadatan short futures UST dana leverage bersamaan dengan tekanan pendanaan repo.
     2. **Kelangkaan USD Cross-Currency FX** (`xccy_shortage`): Peringatan basis CIP terkalibrasi per pasangan (`EURUSD`/`GBPUSD <= −25bp`, `USDJPY <= −45bp`, deadband lebih lebar untuk proksi `AUDUSD`).
@@ -77,7 +77,7 @@ Meskipun pengiriman satu arah Telegram Daily Brief lawas telah dijeda berdasarka
 
 ## 6. Referensi Terkait & Tautan Terminal
 
-- **Tata Kelola & Data**: [Keputusan Aktif (D-023)](/id/governance/decisions/) · [Katalog Data Tier 0–2 (600+ Seri)](/id/governance/data-catalog/)
+- **Tata Kelola & Data**: [Keputusan Aktif (D-023)](/id/governance/decisions/) · [Katalog Data Tier 0–2 (900+ Seri)](/id/governance/data-catalog/)
 - **Meja Institusi**: [Plumbing Treasury](/id/desks/treasury-plumbing/) · [Dolar Global](/id/desks/global-dollar-sovereign/) · [Kripto Institusional](/id/desks/crypto-institutional/) · [Komoditas Fisik](/id/desks/physical-commodities/)
 - **Fondasi**: [Belajar Makro Dari Nol](/id/start-here/explained/00-overview/) · [Protokol Anti Look-Ahead](/id/backtest/protocol/)
 - **Alat Live**: [Buka Lab Formula, Revisi & Ekspor ↗](https://watch.srikresna.tech/?page=quant_formula_api)

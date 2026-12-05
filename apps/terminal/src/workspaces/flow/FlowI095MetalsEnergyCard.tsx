@@ -12,6 +12,7 @@ import { buildMetalsBasisMomReceipt, buildRnskReceipt } from "@/lib/auditReceipt
 import { AuditMathButton } from "@/components/AuditExportMenu"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
+import { humanizeFlowToken, humanizeUnit } from "./flowLabels"
 
 interface FlowI095MetalsEnergyCardProps {
   readonly isId: boolean
@@ -148,7 +149,7 @@ export function FlowI095MetalsEnergyCard({
             <button
               type="button"
               onClick={() => setPage("desk_commodities")}
-              className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/35 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+              className="font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/35 px-2.5 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)] sm:min-h-7"
             >
               <span>{isId ? "Buka Desk Komoditas" : "Open Commodities Desk"}</span>
               <ArrowRight size={10} />
@@ -212,7 +213,7 @@ export function FlowI095MetalsEnergyCard({
                           <td className="px-2 py-1.5 text-right">{fmt(row.iv_atm, 1, "%")}</td>
                           <td className="px-2 py-1.5">
                             <Badge variant={regimeVariant(row.curve_regime ?? row.status)}>
-                              {row.curve_regime ?? row.status ?? "—"}
+                              {humanizeFlowToken(row.curve_regime ?? row.status)}
                             </Badge>
                           </td>
                           <td className="px-2 py-1.5 text-right text-[10px] text-[var(--ink-muted)]">
@@ -278,7 +279,7 @@ export function FlowI095MetalsEnergyCard({
                           <td className="px-2 py-1.5 text-right">{fmtSigned(row.basis_mom_60d, 2, "pp")}</td>
                           <td className="px-2 py-1.5">
                             <Badge variant={regimeVariant(row.regime ?? row.status)}>
-                              {row.regime ?? row.status ?? "—"}
+                              {humanizeFlowToken(row.regime ?? row.status)}
                             </Badge>
                           </td>
                         </tr>
@@ -343,7 +344,7 @@ export function FlowI095MetalsEnergyCard({
                       </div>
                       <div className="font-mono-num mt-1.5 flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
                         <span>
-                          Total {fmtQty(row.total)} {row.unit ?? ""}
+                          Total {fmtQty(row.total)} {humanizeUnit(row.unit)}
                         </span>
                         <span
                           style={{
@@ -392,7 +393,7 @@ export function FlowI095MetalsEnergyCard({
                   </span>
                   {eia.reason && (
                     <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                      {eia.reason}
+                      {humanizeFlowToken(eia.reason)}
                     </span>
                   )}
                 </div>

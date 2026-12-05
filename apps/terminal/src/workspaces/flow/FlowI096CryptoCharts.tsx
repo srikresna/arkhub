@@ -23,6 +23,7 @@ import {
 } from "@/components/charts/ChartTooltip"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
+import { formatShortChartDate } from "./flowLabels"
 
 interface FlowI096CryptoChartsProps {
   readonly isId: boolean
@@ -89,7 +90,7 @@ export function FlowI096CryptoCharts({
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] uppercase transition-colors"
+              className="font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] uppercase transition-colors sm:min-h-6"
               style={{
                 background: tab === t.id ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
                 color: tab === t.id ? "var(--accent-phi)" : "var(--ink-secondary)",
@@ -137,7 +138,7 @@ export function FlowI096CryptoCharts({
                         dataKey="ts"
                         tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
                         minTickGap={28}
-                        tickFormatter={(v) => String(v).slice(0, 10)}
+                        tickFormatter={(v) => formatShortChartDate(String(v))}
                       />
                       <YAxis
                         tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
@@ -237,7 +238,7 @@ export function FlowI096CryptoCharts({
                         dataKey="ts"
                         tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
                         minTickGap={28}
-                        tickFormatter={(v) => String(v).slice(0, 10)}
+                        tickFormatter={(v) => formatShortChartDate(String(v))}
                       />
                       <YAxis
                         tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
@@ -335,7 +336,7 @@ export function FlowI096CryptoCharts({
                         dataKey="ts"
                         tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
                         minTickGap={24}
-                        tickFormatter={(v) => String(v).slice(0, 10)}
+                        tickFormatter={(v) => formatShortChartDate(String(v))}
                       />
                       <YAxis
                         tick={{ fill: "var(--ink-muted)", fontSize: 10 }}

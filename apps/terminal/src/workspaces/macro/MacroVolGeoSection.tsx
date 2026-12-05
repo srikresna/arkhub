@@ -44,6 +44,22 @@ interface MacroVolDollarGeoRowProps {
   readonly bundles: BundleMap | undefined
 }
 
+function humanizeVolState(raw: string | null | undefined): string {
+  if (!raw) return "Neutral"
+  return raw
+    .trim()
+    .split("_")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ")
+}
+
+function volTenorShortLabel(tenor: string): string {
+  if (tenor.startsWith("9D")) return "VIX9D"
+  if (tenor.startsWith("3M")) return "VIX3M"
+  return "VIX"
+}
+
 export function MacroVolDollarGeoRow({
   isId,
   volCurve,
@@ -65,14 +81,19 @@ export function MacroVolDollarGeoRow({
     )
   }, [bundles])
 
+  const tenorHeading =
+    volCurve.length > 0
+      ? volCurve.map((v) => volTenorShortLabel(v.tenor)).join(" · ")
+      : "VIX9D · VIX · VIX3M"
+
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <div className="lg:col-span-5">
         <FunnelPanel
           title={
             isId
-              ? `Struktur Term Volatilitas (VIX9D · VIX · VIX3M)${volRatio.ratio !== null ? ` · Rasio ${volRatio.ratio}` : ""}`
-              : `Volatility Term Structure (VIX9D · VIX · VIX3M)${volRatio.ratio !== null ? ` · Ratio ${volRatio.ratio}` : ""}`
+              ? `Struktur Term Volatilitas (${tenorHeading})${volRatio.ratio !== null ? ` · Rasio ${volRatio.ratio}` : ""}`
+              : `Volatility Term Structure (${tenorHeading})${volRatio.ratio !== null ? ` · Ratio ${volRatio.ratio}` : ""}`
           }
           stage="LOCAL"
           glossaryKey="pillar_f"
@@ -84,7 +105,7 @@ export function MacroVolDollarGeoRow({
           headerRight={
             volRatio.state ? (
               <Badge variant={volRatio.state === "BACKWARDATION" ? "loss" : "profit"}>
-                {volRatio.state}
+                {humanizeVolState(volRatio.state)}
               </Badge>
             ) : undefined
           }
@@ -106,7 +127,7 @@ export function MacroVolDollarGeoRow({
               Awaiting VIX curve
             </div>
           )}
-          <div className="mt-2 grid grid-cols-3 gap-2">
+          <div className={volCurve.length === 2 ? "mt-2 grid grid-cols-2 gap-2" : "mt-2 grid grid-cols-3 gap-2"}>
             {volCurve.map((v) => (
               <button
                 key={v.seriesId}
@@ -257,7 +278,7 @@ export function MacroCrossVolBreadthPanel({
       headerRight={
         eqBreadth?.latest ? (
           <Badge variant={eqBreadth.latest.state === "BROAD_RALLY" ? "profit" : eqBreadth.latest.state === "MIXED" ? "outline" : "loss"}>
-            S&P Breadth {eqBreadth.latest.pct_advancing.toFixed(1)}% · {eqBreadth.latest.state}
+            S&P Breadth {eqBreadth.latest.pct_advancing.toFixed(1)}% · {humanizeVolState(eqBreadth.latest.state)}
           </Badge>
         ) : undefined
       }
@@ -321,7 +342,7 @@ export function MacroCrossVolBreadthPanel({
               CNN Fear & Greed ({cnnFg.latest.period})
             </span>
             <Badge variant={cnnFg.latest.value <= 30 ? "loss" : cnnFg.latest.value >= 70 ? "profit" : "outline"}>
-              {cnnFg.latest.value.toFixed(0)} · {cnnFg.state ?? "NEUTRAL"}
+              {cnnFg.latest.value.toFixed(0)} · {humanizeVolState(cnnFg.state)}
             </Badge>
           </div>
         )}

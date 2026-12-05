@@ -50,7 +50,7 @@ export function QuantEventsAuditWorkspace() {
             variant="outline"
             size="xs"
             onClick={() => setIntradayOpen(true)}
-            className="font-mono-num border-[var(--accent-phi)]/45 text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
+            className="font-mono-num min-h-[36px] border-[var(--accent-phi)]/45 px-2.5 text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
           >
             <ClockCountdown size={13} />
             <span>{isId ? "Reaksi Intraday 08:30 ET" : "08:30 ET Intraday Reactions"}</span>
@@ -59,7 +59,7 @@ export function QuantEventsAuditWorkspace() {
             href={buildWikiUrl("/quant/events-audit-stress/", locale)}
             target="_blank"
             rel="noreferrer"
-            className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1 text-[11px] font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+            className="font-mono-num inline-flex min-h-[36px] items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1.5 text-[11px] font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
           >
             <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
             <ArrowSquareOut size={12} aria-hidden="true" />
@@ -68,7 +68,7 @@ export function QuantEventsAuditWorkspace() {
             href={buildWikiUrl("/backtest/results/", locale)}
             target="_blank"
             rel="noreferrer"
-            className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
+            className="font-mono-num inline-flex min-h-[36px] items-center gap-1 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1.5 text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
           >
             <span>{isId ? "Hasil Backtest 1973–2026" : "1973–2026 Backtest Results"}</span>
             <ArrowSquareOut size={12} aria-hidden="true" />

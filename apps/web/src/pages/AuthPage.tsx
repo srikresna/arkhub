@@ -31,37 +31,14 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
 
     const mm = gsap.matchMedia()
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } })
-      tl.fromTo(
-        el.querySelector("[data-auth-line-v]"),
-        { scaleY: 0, transformOrigin: "top center" },
-        { scaleY: 1, duration: 0.72 },
-        0
-      )
-        .fromTo(
-          el.querySelectorAll("[data-auth-line-h]"),
-          { scaleX: 0, transformOrigin: "left center" },
-          { scaleX: 1, duration: 0.65, stagger: 0.1 },
-          0.08
+      const formNode = el.querySelector("[data-auth-form]")
+      if (formNode) {
+        gsap.fromTo(
+          formNode,
+          { y: 6 },
+          { y: 0, duration: 0.16, ease: "power2.out", clearProps: "transform" }
         )
-        .fromTo(
-          el.querySelector("[data-auth-phi]"),
-          { x: -36, opacity: 0 },
-          { x: 0, opacity: 1, duration: 0.95 },
-          0.05
-        )
-        .fromTo(
-          el.querySelectorAll("[data-auth-left-item]"),
-          { y: 14, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.48, stagger: 0.06, clearProps: "transform" },
-          0.18
-        )
-        .fromTo(
-          el.querySelector("[data-auth-form]"),
-          { y: 18, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.52, clearProps: "transform" },
-          0.14
-        )
+      }
     })
 
     return () => mm.revert()
@@ -102,9 +79,9 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   return (
     <div
       ref={rootRef}
-      className="grid min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)] lg:grid-cols-12"
+      className="grid min-h-dvh grid-cols-1 overflow-x-clip bg-[var(--bg-canvas)] text-[var(--ink-primary)] lg:grid-cols-12"
     >
-      <section className="relative hidden flex-col justify-between overflow-hidden border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 lg:col-span-5 lg:flex">
+      <section className="relative hidden min-w-0 flex-col justify-between overflow-hidden border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 lg:col-span-5 lg:flex">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden select-none"
@@ -140,7 +117,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
           <Link to="/" aria-label="ΦARK Home">
             <BrandMark variant="wordmark" className="h-6 w-auto" />
           </Link>
-          <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+          <span className="font-mono-num text-[11px] text-[var(--ink-muted)] dark:text-[#b8b8c0]">
             FX · COMMODITIES · INDICES · CRYPTO
           </span>
         </div>
@@ -154,49 +131,50 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
           </p>
           <p
             data-auth-left-item
-            className="mt-4 text-sm leading-relaxed text-[var(--ink-secondary)]"
+            className="mt-4 text-sm leading-relaxed text-[var(--ink-secondary)] dark:text-[#dcdbd6]"
           >
             {t.brand.tagline}
           </p>
 
-          <dl className="mt-8 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+          <ul className="mt-8 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
             {editorialPoints.map((item) => (
-              <div
+              <li
                 key={item.label}
                 data-auth-left-item
                 className="grid grid-cols-12 gap-3 py-3.5 text-xs"
               >
-                <dt className="col-span-3 font-mono-num font-medium text-[var(--ink-primary)]">
+                <h2 className="col-span-3 font-mono-num font-semibold text-[var(--ink-primary)] dark:text-[#faf9f6]">
                   {item.label}
-                </dt>
-                <dd className="col-span-9 leading-relaxed text-[var(--ink-secondary)]">
+                  <span className="sr-only">: </span>
+                </h2>
+                <p className="col-span-9 leading-relaxed text-[var(--ink-secondary)] dark:text-[#dcdbd6]">
                   {item.detail}
-                </dd>
-              </div>
+                </p>
+              </li>
             ))}
-          </dl>
+          </ul>
         </div>
 
         <p
           data-auth-left-item
-          className="relative z-10 max-w-sm pl-4 text-xs leading-relaxed text-[var(--ink-muted)]"
+          className="relative z-10 max-w-sm pl-4 text-xs leading-relaxed text-[var(--ink-muted)] dark:text-[#c4c4cc]"
         >
           {t.auth.colophon}
         </p>
       </section>
 
-      <section className="relative flex flex-col justify-between overflow-hidden p-6 sm:p-10 lg:col-span-7">
+      <section className="relative flex min-w-0 flex-col justify-between overflow-hidden p-5 sm:p-10 lg:col-span-7">
         <DotPattern
           width={22}
           height={22}
           cr={1}
           className="opacity-45 [mask-image:radial-gradient(ellipse_at_center,black_25%,transparent_76%)]"
         />
-        <div className="relative z-10 flex items-center justify-between">
-          <Link to="/" className="lg:hidden" aria-label="ΦARK Home">
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <Link to="/" className="shrink-0 lg:hidden" aria-label="ΦARK Home">
             <BrandMark variant="wordmark" className="h-6 w-auto" />
           </Link>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <SegmentedTabs
               layoutId="auth-lang"
               ariaLabel="Language switcher"
@@ -212,15 +190,15 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
           </div>
         </div>
 
-        <div data-auth-form className="relative z-10 mx-auto my-auto w-full max-w-md py-8">
-          <ShineBorder tone="monochrome" innerClassName="p-6 sm:p-8">
+        <div data-auth-form className="relative z-10 mx-auto my-auto w-full min-w-0 max-w-md py-8">
+          <ShineBorder tone="monochrome" className="w-full min-w-0" innerClassName="p-5 sm:p-8">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={mode}
-              initial={reduced ? false : { opacity: 0, y: 8 }}
+              initial={reduced ? false : { opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? undefined : { opacity: 0, y: -6 }}
-              transition={{ duration: 0.2, ease: PHARK_EASE }}
+              exit={reduced ? undefined : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.15, ease: PHARK_EASE }}
             >
               <h1 className="font-editorial text-4xl font-semibold text-[var(--ink-primary)]">
                 {mode === "register" ? t.auth.registerTitle : t.auth.loginTitle}
@@ -290,7 +268,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                     initial={reduced ? false : { opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={reduced ? undefined : { opacity: 0, height: 0 }}
-                    transition={{ duration: 0.22, ease: PHARK_EASE }}
+                    transition={{ duration: 0.16, ease: PHARK_EASE }}
                     className="overflow-hidden"
                   >
                     <Field label={t.auth.fullName} htmlFor="auth-name">

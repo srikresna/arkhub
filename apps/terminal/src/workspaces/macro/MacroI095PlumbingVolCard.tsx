@@ -189,13 +189,23 @@ export function MacroI095PlumbingVolCard({
       asOfUtc={data?.as_of ?? asOfUtc}
       beginnerSummary={isId ? spec.guideId : spec.guideEn}
       headerRight={
-        !hideDeskLink ? (
+        !hideDeskLink && focus !== "inflation" ? (
           <button
             type="button"
-            onClick={() => setPage("desk_plumbing")}
-            className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/35 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+            onClick={() =>
+              setPage(focus === "vol" || focus === "credit" ? "quant_matrix" : "desk_plumbing")
+            }
+            className="font-mono-num inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/35 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)] sm:min-h-6"
           >
-            <span>{isId ? "Buka Desk Plumbing" : "Open Treasury Plumbing Desk"}</span>
+            <span>
+              {focus === "vol" || focus === "credit"
+                ? isId
+                  ? "Buka Matriks Risiko Sistemik"
+                  : "Open Systemic Risk Matrix"
+                : isId
+                  ? "Buka Desk Plumbing"
+                  : "Open Treasury Plumbing Desk"}
+            </span>
             <ArrowRight size={10} />
           </button>
         ) : undefined

@@ -118,13 +118,13 @@ export function QuantIntradayEventDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full max-w-3xl overflow-y-auto p-0">
-        <SheetHeader className="border-b border-border px-5 py-4">
-          <div className="flex items-center justify-between gap-2 pr-6">
-            <div>
+      <SheetContent side="right" className="max-h-dvh w-full max-w-full overflow-hidden p-0 sm:max-w-3xl">
+        <SheetHeader className="sticky top-0 z-20 shrink-0 border-b border-border bg-card px-4 py-3.5 pr-14 sm:px-5 sm:py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <div className="font-mono-num flex items-center gap-1.5 text-[10px] tracking-wider text-[var(--accent-phi)] uppercase">
-                <ClockCountdown size={12} />
-                <span>{isId ? "STUDI EVENT EXTENDED-HOURS 08:30 ET" : "08:30 ET EXTENDED-HOURS EVENT STUDY"}</span>
+                <ClockCountdown size={12} className="shrink-0" />
+                <span className="truncate">{isId ? "STUDI EVENT EXTENDED-HOURS 08:30 ET" : "08:30 ET EXTENDED-HOURS EVENT STUDY"}</span>
               </div>
               <SheetTitle className="mt-0.5 text-base font-semibold">
                 {isId
@@ -132,7 +132,7 @@ export function QuantIntradayEventDrawer({
                   : "08:30 ET Intraday Reactions (CPI & NFP)"}
               </SheetTitle>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Badge variant={statusBadgeVariant(bundleStatus)}>{bundleStatus.toUpperCase()}</Badge>
               {intradayExtended?.as_of_utc && (
                 <span className="font-mono-num hidden text-[10px] text-[var(--ink-muted)] sm:inline">
@@ -143,7 +143,7 @@ export function QuantIntradayEventDrawer({
           </div>
         </SheetHeader>
 
-        <div className="space-y-4 p-5 text-xs">
+        <div className="min-w-0 flex-1 space-y-4 overflow-y-auto p-4 text-xs sm:p-5">
           {!intradayExtended || events.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2.5 rounded-[6px] border border-border bg-secondary/30 p-8 text-center">
               <WarningCircle size={24} className="text-[var(--semantic-warn)]" />
@@ -178,7 +178,7 @@ export function QuantIntradayEventDrawer({
                           setSelectedReleaseKey(null)
                         }}
                         className={cn(
-                          "font-mono-num cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] font-semibold transition-colors",
+                          "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 py-1 text-[10px] font-semibold transition-colors sm:min-h-0 sm:py-0.5",
                           eventTypeFilter === typeKey
                             ? "border-[var(--accent-phi)] bg-[var(--accent-phi)] text-[var(--accent-phi-ink)]"
                             : "border-border bg-card text-[var(--ink-secondary)] hover:border-[var(--border-strong)]"
@@ -209,7 +209,7 @@ export function QuantIntradayEventDrawer({
                           type="button"
                           onClick={() => setSelectedReleaseKey(key)}
                           className={cn(
-                            "font-mono-num flex cursor-pointer items-center gap-1.5 rounded-[5px] border px-2.5 py-1 text-[11px] transition-colors",
+                            "font-mono-num flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[5px] border px-2.5 py-1 text-[11px] transition-colors sm:min-h-0",
                             isSelected
                               ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)]/45 font-semibold text-foreground"
                               : "border-border bg-card text-[var(--ink-secondary)] hover:border-[var(--border-strong)]"

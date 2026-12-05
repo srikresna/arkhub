@@ -46,13 +46,43 @@ const isId = Astro.url.pathname.startsWith("/id/") || Astro.url.pathname === "/i
       try {
         const { svg } = await mermaid.render(id, source)
         container.innerHTML = svg
+        const svgEl = container.querySelector("svg")
+        if (svgEl) {
+          const vb = svgEl.viewBox?.baseVal
+          if (vb && vb.width > 0) {
+            const minWidth = Math.min(Math.max(Math.round(vb.width), 320), 760)
+            svgEl.style.setProperty("--ark-mermaid-min-w", `${minWidth}px`)
+          }
+        }
       } catch {
         container.innerHTML = `<pre class="mermaid-fallback">${source}</pre>`
       }
     }
   }
 
+  function enhanceWideTables() {
+    const isIdPage = document.documentElement.lang === "id" || window.location.pathname.startsWith("/id/")
+    const hintLabel = isIdPage
+      ? "Geser horizontal untuk melihat seluruh kolom →"
+      : "Scroll horizontally to view all columns →"
+    const tables = Array.from(document.querySelectorAll(".sl-markdown-content table"))
+    for (const table of tables) {
+      if (table.closest(".not-content") || table.dataset.arkScrollHinted === "true") {
+        continue
+      }
+      if (table.scrollWidth > table.clientWidth + 6) {
+        const hint = document.createElement("p")
+        hint.className = "ark-scroll-hint"
+        hint.textContent = hintLabel
+        table.parentElement?.insertBefore(hint, table)
+        table.dataset.arkScrollHinted = "true"
+      }
+    }
+  }
+
   renderMermaidBlocks()
+  enhanceWideTables()
+  window.addEventListener("resize", enhanceWideTables, { passive: true })
 
   const themeObserver = new MutationObserver((mutations) => {
     for (const mutation of mutations) {

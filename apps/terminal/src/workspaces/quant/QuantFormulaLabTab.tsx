@@ -155,8 +155,8 @@ export function QuantFormulaLabTab({ isId }: QuantFormulaLabTabProps) {
               onSelect={handleInsertToken}
               placeholder={
                 isId
-                  ? "+ Sisipkan seri katalog ke formula (695+ seri)..."
-                  : "+ Insert any catalog series into formula (695+ series)..."
+                  ? "+ Sisipkan seri katalog ke formula (900+ seri)..."
+                  : "+ Insert any catalog series into formula (900+ series)..."
               }
             />
           </div>

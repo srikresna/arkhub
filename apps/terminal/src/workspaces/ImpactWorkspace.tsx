@@ -30,6 +30,7 @@ import {
   ASSET_MACRO_OVERLAY_IDS,
   SYMBOL_TO_CME_OPT_CODE,
   canonicalAssetToRecomputed,
+  humanizeImpactToken,
   verdictVariant,
   type ShapleyViewData
 } from "./impact/impactHelpers"
@@ -424,7 +425,7 @@ export function ImpactWorkspace() {
         enableTechnicalLevels
         referenceLevels={cmeReferenceLevels}
         headerBadge={{
-          label: `${recomputed.verdict} (${formatSigned(recomputed.score, 0)})`,
+          label: `${humanizeImpactToken(recomputed.verdict)} (${formatSigned(recomputed.score, 0)})`,
           variant: verdictVariant(recomputed.verdict)
         }}
         wikiHref={buildWikiUrl("/models/impact-matrix/", locale)}

@@ -1,5 +1,6 @@
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
+import { humanizeFlowToken } from "./flowLabels"
 
 function isFiniteNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v)
@@ -95,7 +96,7 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
           <span className="font-mono-num text-[11px] font-semibold text-[var(--accent-phi)] uppercase">
             {label}
           </span>
-          {state && <Badge variant={stateVariant(state)}>{state}</Badge>}
+          {state && <Badge variant={stateVariant(state)}>{humanizeFlowToken(state)}</Badge>}
         </div>
         <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div>
@@ -147,7 +148,7 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
         spreadVal !== null || spreadState ? (
           <Badge variant={stateVariant(spreadState)}>
             SPX−NDX {spreadVal !== null ? fmtSigned(spreadVal, 1, " pp") : ""}
-            {spreadState ? ` · ${spreadState}` : ""}
+            {spreadState ? ` · ${humanizeFlowToken(spreadState)}` : ""}
           </Badge>
         ) : undefined
       }

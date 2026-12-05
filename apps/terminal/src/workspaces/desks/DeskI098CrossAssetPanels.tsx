@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 import { ArrowSquareOut, Compass, Cube, CurrencyBtc, GlobeHemisphereWest, ShieldCheck } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
-import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { formatHashRateTh, formatVenueName, humanizeDeskToken, joinDeskSub } from "./deskFormat"
 
 type Rec = Record<string, unknown>
 
@@ -75,9 +75,10 @@ function DeskShell({
           <CardTitle className="flex items-center gap-2 text-sm">
             {icon}
             <span>{title}</span>
-            <Badge variant="phi">I-098</Badge>
           </CardTitle>
-          <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">asOf {asOf}</span>
+          <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+            {isId ? "Per" : "As of"} {asOf}
+          </span>
         </div>
         <CardDescription>{desc}</CardDescription>
       </CardHeader>
@@ -85,8 +86,8 @@ function DeskShell({
         {!hasData ? (
           <div className="rounded-[6px] border border-dashed border-border bg-secondary/15 px-3 py-3 text-xs text-[var(--ink-secondary)]">
             {isId
-              ? "Bundle I-098 cross-asset menunggu sinkronisasi data terbaru."
-              : "I-098 cross-asset bundle is awaiting the next publication refresh."}
+              ? "Data cross-asset institusional menunggu sinkronisasi pembaruan terbaru."
+              : "Institutional cross-asset telemetry is awaiting the next publication refresh."}
           </div>
         ) : (
           <>
@@ -113,7 +114,7 @@ function DeskShell({
                     <div className="font-mono-num mt-1 text-sm font-semibold" style={{ color }}>
                       {t.value}
                     </div>
-                    <div className="font-mono-num mt-0.5 truncate text-[10px] text-[var(--ink-secondary)]">
+                    <div className="font-mono-num mt-0.5 text-[10px] leading-snug break-words text-[var(--ink-secondary)]">
                       {t.sub}
                     </div>
                   </button>
@@ -152,8 +153,8 @@ export function DeskI098CryptoPanel({ isId, deepBundles, asOfUtc }: DeskI098Pane
   return (
     <DeskShell
       icon={<CurrencyBtc size={16} className="text-[var(--accent-phi)]" />}
-      title={isId ? "I-098 Kripto Institusional · Hyperliquid, On-Chain Siklus & CME Basis vs SOFR" : "I-098 Crypto Institutional · Hyperliquid, On-Chain Cycles & CME Basis vs SOFR"}
-      desc={isId ? "Funding multi-venue (BinPerp/BybitPerp/HlPerp), Puell Multiple & Hash Ribbons, DeFiLlama ETH/L2/Lido, Ultrasound/Blobscan/Mempool, F&G & CME Basis." : "Multi-venue funding (BinPerp/BybitPerp/HlPerp), Puell Multiple & Hash Ribbons, DeFiLlama ETH/L2/Lido, Ultrasound/Blobscan/Mempool, F&G & CME Basis."}
+      title={isId ? "Kripto Institusional · Hyperliquid, On-Chain Siklus & CME Basis vs SOFR" : "Crypto Institutional · Hyperliquid, On-Chain Cycles & CME Basis vs SOFR"}
+      desc={isId ? "Funding multi-venue (Binance Perp, Bybit Perp, Hyperliquid), Puell Multiple & Hash Ribbons, DeFiLlama ETH/L2/Lido, Ultrasound/Blobscan/Mempool, F&G & CME Basis." : "Multi-venue funding (Binance Perp, Bybit Perp, Hyperliquid), Puell Multiple & Hash Ribbons, DeFiLlama ETH/L2/Lido, Ultrasound/Blobscan/Mempool, F&G & CME Basis."}
       asOf={str(root?.asOf) ?? asOfUtc?.slice(0, 10) ?? "—"}
       isId={isId}
       hasData={Boolean(root)}
@@ -161,7 +162,7 @@ export function DeskI098CryptoPanel({ isId, deepBundles, asOfUtc }: DeskI098Pane
         {
           label: "Puell · HashRate",
           value: fmt(puell, 2, "x"),
-          sub: num(btcOn?.hashRate) !== null ? `HR ${(num(btcOn?.hashRate) as number).toFixed(0)} TH/s` : "CoinMetrics",
+          sub: formatHashRateTh(num(btcOn?.hashRate)) ?? "CoinMetrics",
           tone: puell !== null && puell <= 0.6 ? "profit" : puell !== null && puell >= 2.2 ? "loss" : "neutral",
           onClick: () => openGlossary("puell_hash_ribbons")
         },
@@ -193,7 +194,7 @@ export function DeskI098CryptoPanel({ isId, deepBundles, asOfUtc }: DeskI098Pane
         {
           label: "CME Basis vs SOFR",
           value: `BTC ${fmtS(btcB, 2, "%")}`,
-          sub: `ETH ${fmtS(ethB, 2, "%")} · ${str(btcBasis?.state) ?? "CME"}`,
+          sub: joinDeskSub(`ETH ${fmtS(ethB, 2, "%")}`, humanizeDeskToken(str(btcBasis?.state), "CME")),
           tone: btcB !== null && btcB >= 8 ? "warn" : btcB !== null && btcB < 0 ? "loss" : "profit",
           onClick: () => openSeriesProvenance("DIY:CME_BTC_BASIS_VS_SOFR_PCT")
         }
@@ -215,7 +216,7 @@ export function DeskI098CryptoPanel({ isId, deepBundles, asOfUtc }: DeskI098Pane
                 {hlRows.slice(0, 8).map((r, idx) => (
                   <tr key={`${str(r.coin) ?? "C"}-${str(r.venue) ?? idx}`}>
                     <td className="px-2.5 py-1 font-semibold text-foreground">{str(r.coin) ?? "—"}</td>
-                    <td className="px-2.5 py-1 text-[var(--ink-secondary)]">{str(r.venue) ?? "COMPOSITE"}</td>
+                    <td className="px-2.5 py-1 text-[var(--ink-secondary)]">{formatVenueName(str(r.venue), "Composite")}</td>
                     <td className="px-2.5 py-1 text-right">{fmtS(num(r.funding8hBps), 2, " bp")}</td>
                     <td className="px-2.5 py-1 text-right">{fmtS(num(r.fundingAnnPct), 1, "%")}</td>
                     <td className="px-2.5 py-1 text-right text-[var(--ink-secondary)]">{fmtCompactUsd(num(r.oiUsd))}</td>
@@ -254,8 +255,8 @@ export function DeskI098CommoditiesPanel({ isId, deepBundles, asOfUtc }: DeskI09
   return (
     <DeskShell
       icon={<Cube size={16} className="text-[var(--accent-phi)]" />}
-      title={isId ? "I-098 Komoditas & Siklus Fisik · EIA WPSR/STEO, Baker Hughes, COMEX MTD, Lease/GSR & Impuls Kredit Tiongkok" : "I-098 Physical Commodities & Cycle · EIA WPSR/STEO, Baker Hughes, COMEX MTD, Lease/GSR & China Credit Impulse"}
-      desc={isId ? "Neraca produksi/kilang/OPEC EIA, rig aktif mingguan Baker Hughes, pengiriman MTD COMEX, tingkat sewa logam tersirat, BIS WS_TC & OECD CLI." : "EIA production/refinery/OPEC balance, Baker Hughes NA weekly rigs, COMEX MTD delivery notices, implied metals lease & GSR, BIS WS_TC & OECD CLI."}
+      title={isId ? "Komoditas & Siklus Fisik · EIA WPSR/STEO, Baker Hughes, COMEX MTD, Lease/GSR & Impuls Kredit Tiongkok" : "Physical Commodities & Cycle · EIA WPSR/STEO, Baker Hughes, COMEX MTD, Lease/GSR & China Credit Impulse"}
+      desc={isId ? "Neraca produksi/kilang/OPEC EIA, rig aktif mingguan Baker Hughes, pengiriman MTD COMEX, tingkat sewa logam tersirat, BIS Credit-to-GDP & OECD CLI." : "EIA production/refinery/OPEC balance, Baker Hughes NA weekly rigs, COMEX MTD delivery notices, implied metals lease & GSR, BIS Credit-to-GDP & OECD CLI."}
       asOf={str(root?.asOf) ?? asOfUtc?.slice(0, 10) ?? "—"}
       isId={isId}
       hasData={Boolean(root)}
@@ -275,20 +276,20 @@ export function DeskI098CommoditiesPanel({ isId, deepBundles, asOfUtc }: DeskI09
         {
           label: "COMEX MTD Delivery",
           value: gcMtd ? `${Math.round(num(gcMtd.mtdCumulative) ?? 0)} lots` : "—",
-          sub: gcMtd ? `${str(gcMtd.metal) ?? "GOLD"} · ${str(gcMtd.contract) ?? "MTD"}` : "Issues & Stops PDF",
+          sub: gcMtd ? joinDeskSub(humanizeDeskToken(str(gcMtd.metal), "Gold"), str(gcMtd.contract) ?? "MTD") : "Issues & Stops PDF",
           onClick: () => openSeriesProvenance("COMMOD_ALT:COMEX_GOLD_MTD")
         },
         {
           label: "DIY Metals Lease",
           value: `GC ${fmtS(num(gcLease?.implied_lease_pct), 2, "%")}`,
-          sub: `SI ${fmtS(num(siLease?.implied_lease_pct), 2, "%")} · ${str(gcLease?.state) ?? "SOFR−Carry"}`,
+          sub: joinDeskSub(`SI ${fmtS(num(siLease?.implied_lease_pct), 2, "%")}`, humanizeDeskToken(str(gcLease?.state), "SOFR−Carry")),
           tone: num(gcLease?.implied_lease_pct) !== null && (num(gcLease?.implied_lease_pct) as number) >= 1 ? "warn" : "neutral",
           onClick: () => openSeriesProvenance("DIY:GC_IMPLIED_LEASE_PCT")
         },
         {
           label: "Gold–Silver Ratio",
           value: fmt(num(gsr?.gsr), 2, "x"),
-          sub: `Z252 ${fmtS(num(gsr?.z_252d), 2, "σ")} · ${str(gsr?.state) ?? "GSR"}`,
+          sub: joinDeskSub(`Z252 ${fmtS(num(gsr?.z_252d), 2, "σ")}`, humanizeDeskToken(str(gsr?.state), "GSR")),
           tone: num(gsr?.z_252d) !== null && (num(gsr?.z_252d) as number) >= 1.5 ? "profit" : "neutral",
           onClick: () => openSeriesProvenance("DIY:GSR")
         },
@@ -329,8 +330,8 @@ export function DeskI098GlobalFxPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
   return (
     <DeskShell
       icon={<GlobeHemisphereWest size={16} className="text-[var(--accent-phi)]" />}
-      title={isId ? "I-098 FX Global & Arus Kedaulatan · TIC Ekuitas/Korporasi, Swap CB, UK ONS/BoE, Intervensi MoF & Pasar Prediksi" : "I-098 Global FX & Sovereign Flows · TIC Equity/Corp, CB Swaps, UK ONS/BoE, MoF FX Intervention & Prediction Markets"}
-      desc={isId ? "Arus masuk modal asing TIC, likuiditas swap FRED:SWPT, inflasi jasa/upah UK ONS, UK_BEI_10Y/M4/KPR BoE, BIS REER UK, intervensi JPY MoF, dan peluang Kalshi/Polymarket." : "TIC foreign equity/corp inflows, FRED:SWPT CB swaps, UK ONS services CPI/wages/PSNB, BoE UK_BEI_10Y/mortgages/M4, BIS UK REER, Japan MoF intervention & Kalshi/Polymarket odds."}
+      title={isId ? "FX Global & Arus Kedaulatan · TIC Ekuitas/Korporasi, Swap CB, UK ONS/BoE, Intervensi MoF & Pasar Prediksi" : "Global FX & Sovereign Flows · TIC Equity/Corp, CB Swaps, UK ONS/BoE, MoF FX Intervention & Prediction Markets"}
+      desc={isId ? "Arus masuk modal asing TIC, likuiditas swap Fed CB (SWPT), inflasi jasa/upah UK ONS, UK 10Y breakeven/M4/KPR BoE, BIS REER UK, intervensi JPY MoF, dan peluang Kalshi/Polymarket." : "TIC foreign equity/corp inflows, Fed CB liquidity swaps (SWPT), UK ONS services CPI/wages/PSNB, BoE UK 10Y breakeven/mortgages/M4, BIS UK REER, Japan MoF intervention & Kalshi/Polymarket odds."}
       asOf={str(root?.asOf) ?? asOfUtc?.slice(0, 10) ?? "—"}
       isId={isId}
       hasData={Boolean(root)}
@@ -342,7 +343,7 @@ export function DeskI098GlobalFxPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
           onClick: () => openSeriesProvenance("TIC:EQUITY_NET_TOTAL")
         },
         {
-          label: "FRED:SWPT CB Swaps",
+          label: "Fed CB Swaps (SWPT)",
           value: swpt !== null ? `$${(swpt / 1000).toFixed(2)}B` : "—",
           sub: isId ? "Likuiditas Dolar CB" : "Fed CB Liquidity Swaps",
           tone: swpt !== null && swpt >= 5000 ? "loss" : "profit",
@@ -356,7 +357,7 @@ export function DeskI098GlobalFxPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
           onClick: () => openSeriesProvenance("ONS:UK_CPI_SERVICES_YOY")
         },
         {
-          label: "BoE UK_BEI_10Y",
+          label: "BoE UK 10Y BEI",
           value: fmt(findSeries(boeBisRows, "GLOBAL:UK_BEI_10Y"), 2, "%"),
           sub: "BoE IADB · Mortgages & M4",
           onClick: () => openSeriesProvenance("GLOBAL:UK_BEI_10Y")
@@ -377,7 +378,7 @@ export function DeskI098GlobalFxPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
       extra={
         pmContracts.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2 rounded-[6px] border border-border/70 bg-secondary/20 px-3 py-2">
-            <button type="button" onClick={() => openGlossary("prediction_market_skew")} className="font-mono-num inline-flex cursor-pointer items-center gap-1 text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
+            <button type="button" onClick={() => openGlossary("prediction_market_skew")} className="font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1 text-[10px] font-semibold text-[var(--accent-phi)] uppercase sm:min-h-0">
               <Compass size={12} />
               <span>Kalshi / Polymarket</span>
               <ArrowSquareOut size={10} />
@@ -387,7 +388,7 @@ export function DeskI098GlobalFxPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
               const pct = prob !== null ? (prob <= 1 ? prob * 100 : prob) : null
               return (
                 <span key={`${str(p.ticker) ?? idx}`} className="font-mono-num rounded border border-border bg-card px-2 py-0.5 text-[10px] text-foreground">
-                  {str(p.venue) ?? "PM"} · {str(p.theme ?? p.title ?? p.ticker) ?? "Event"}:{" "}
+                  {formatVenueName(str(p.venue), "PM")} · {humanizeDeskToken(str(p.theme ?? p.title ?? p.ticker), "Event")}:{" "}
                   <strong>{pct !== null ? `${pct.toFixed(0)}%` : "—"}</strong>
                 </span>
               )
@@ -407,16 +408,22 @@ export function DeskI098PlumbingPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
   const diy = asRec(root?.diySignals)
   const spDix = asRec(asRec(diy?.constituentDix)?.SP500)
   const spyBo = asRec(asRec(diy?.buybackBlackout)?.SPY)
-  const marginDebt = findSeries(eqMetrics, "MARGIN_DEBT") ?? findSeries(eqMetrics, "DEBIT_BALANCES")
+  const marginDebt =
+    findSeries(eqMetrics, "FINRA_MARGIN_DEBIT_M") ??
+    findSeries(eqMetrics, "MARGIN_DEBT") ??
+    findSeries(eqMetrics, "DEBIT_BALANCES")
   const shortInt = findSeries(eqMetrics, "FINRA_SHORT_POSITION")
   const cape = findSeries(eqMetrics, "SHILLER_CAPE") ?? findSeries(eqMetrics, "CAPE")
   const ecy = findSeries(eqMetrics, "SHILLER_ECY") ?? findSeries(eqMetrics, "ECY")
-  const tsmcYoy = findSeries(eqMetrics, "TSMC_REV_YOY") ?? findSeries(eqMetrics, "TSMC")
+  const rawTsmcYoy =
+    findSeries(eqMetrics, "TSMC_MONTHLY_REV_YOY_PCT") ??
+    findSeries(eqMetrics, "TSMC_REV_YOY")
+  const tsmcYoy = rawTsmcYoy !== null && Math.abs(rawTsmcYoy) <= 300 ? rawTsmcYoy : null
 
   return (
     <DeskShell
       icon={<ShieldCheck size={16} className="text-[var(--accent-phi)]" />}
-      title={isId ? "I-098 Struktur Ekuitas & Opsi · CBOE P/C & DSPX, FINRA Margin/SI, Shiller ECY, TSMC, DIY DIX & Blackout" : "I-098 Equity & Options Structure · CBOE P/C & DSPX, FINRA Margin/SI, Shiller ECY, TSMC, DIY DIX & Blackout"}
+      title={isId ? "Struktur Ekuitas & Opsi · CBOE P/C & DSPX, FINRA Margin/SI, Shiller ECY, TSMC, DIY DIX & Blackout" : "Equity & Options Structure · CBOE P/C & DSPX, FINRA Margin/SI, Shiller ECY, TSMC, DIY DIX & Blackout"}
       desc={isId ? "Rasio Put/Call harian CBOE (Ekuitas vs Indeks/SPX/DJX/VIX), VXD & DSPX, Margin Debt FINRA (1997–2026), Shiller CAPE/ECY, TSMC bulanan, serta DIX & Buyback Blackout." : "CBOE daily options P/C (Equity vs Index/SPX/DJX/VIX), VXD & DSPX, FINRA Margin Debt (1997–2026), Short Interest, Yale Shiller CAPE/ECY, TSMC revenue, DIY Constituent DIX & Buyback Blackout."}
       asOf={str(root?.asOf) ?? asOfUtc?.slice(0, 10) ?? "—"}
       isId={isId}
@@ -436,7 +443,7 @@ export function DeskI098PlumbingPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
         },
         {
           label: "FINRA Margin · SI",
-          value: marginDebt !== null ? `$${(marginDebt / 1000).toFixed(0)}B` : "—",
+          value: marginDebt !== null ? `$${Math.round(marginDebt / 1000).toLocaleString("en-US")}B` : "—",
           sub: shortInt !== null ? `SI ${fmtCompactUsd(shortInt)}` : "1997–2026 Margin Debt",
           onClick: () => openSeriesProvenance("EQUITY_ALT:FINRA_MARGIN_DEBT")
         },
@@ -457,7 +464,7 @@ export function DeskI098PlumbingPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
         {
           label: "DIY DIX · Blackout",
           value: `${fmt(num(spDix?.dix_pct), 1, "%")} · ${fmt(num(spyBo?.blackout_pct), 0, "%")}`,
-          sub: `DIX Z60 ${fmtS(num(spDix?.z_60d), 2, "σ")} · ${str(spyBo?.state) ?? "10b-18"}`,
+          sub: joinDeskSub(`DIX Z60 ${fmtS(num(spDix?.z_60d), 2, "σ")}`, humanizeDeskToken(str(spyBo?.state), "10b-18")),
           tone: num(spyBo?.blackout_pct) !== null && (num(spyBo?.blackout_pct) as number) >= 50 ? "warn" : "neutral",
           onClick: () => openGlossary("constituent_dix")
         }

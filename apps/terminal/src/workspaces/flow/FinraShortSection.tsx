@@ -109,10 +109,13 @@ export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: 
                   <YAxis yAxisId="vol" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} />
                   <YAxis yAxisId="pct" orientation="right" domain={[0, 100]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={38} />
                   <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Legend
+                    wrapperStyle={{ fontSize: 11, color: "var(--ink-secondary)" }}
+                    formatter={(value) => <span style={{ color: "var(--ink-secondary)" }}>{value}</span>}
+                  />
                   <ReferenceLine yAxisId="pct" y={50} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
                   <Bar yAxisId="vol" dataKey="shortVolK" name="Short Vol (k)" stackId="a" fill={palette.rose} isAnimationActive={false} />
-                  <Bar yAxisId="vol" dataKey="longVolK" name="Other Vol (k)" stackId="a" fill={palette.emeraldFill} isAnimationActive={false} />
+                  <Bar yAxisId="vol" dataKey="longVolK" name="Other Vol (k)" stackId="a" fill={palette.emerald} fillOpacity={0.35} isAnimationActive={false} />
                   <Line yAxisId="pct" type="monotone" dataKey="shortRatioPct" name="Short Ratio %" stroke={palette.gold} strokeWidth={2} isAnimationActive={false} />
                 </ComposedChart>
               </ResponsiveContainer>

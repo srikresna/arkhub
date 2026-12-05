@@ -6,7 +6,7 @@ import {
   Plus,
   X
 } from "@phosphor-icons/react"
-import { formatNumber, formatSigned } from "@/lib/format"
+import { formatMetricDelta, formatMetricValue } from "@/lib/format"
 import { getDeltaToneColor } from "@/lib/seriesPolarity"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
@@ -61,7 +61,7 @@ export function RichChartHeader({
   onOpenSeriesProvenance
 }: RichChartHeaderProps) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold text-foreground sm:text-base">{title}</h2>
@@ -115,16 +115,18 @@ export function RichChartHeader({
         )}
       </div>
 
-      <div className="text-right">
+      <div className="shrink-0 text-left sm:text-right">
         <div className="font-mono-num text-xl font-semibold text-foreground sm:text-2xl">
-          {latestPoint ? `${formatNumber(latestPoint[1], decimals)}${unit ? ` ${unit}` : ""}` : "—"}
+          {latestPoint
+            ? formatMetricValue(latestPoint[1], { unit, decimals, seriesId })
+            : "—"}
         </div>
-        <div className="font-mono-num mt-0.5 flex flex-wrap items-center justify-end gap-2 text-[11px] text-[var(--ink-muted)]">
+        <div className="font-mono-num mt-0.5 flex flex-wrap items-center justify-start gap-2 text-[11px] text-[var(--ink-muted)] sm:justify-end">
           {delta5d && (
             <span>
               5D{" "}
               <strong style={{ color: getDeltaToneColor(seriesId, delta5d.abs) }}>
-                {formatSigned(delta5d.abs, decimals)}
+                {formatMetricDelta(delta5d.abs, { unit, decimals, seriesId })}
               </strong>
             </span>
           )}
@@ -132,12 +134,12 @@ export function RichChartHeader({
             <span>
               20D{" "}
               <strong style={{ color: getDeltaToneColor(seriesId, delta20d.abs) }}>
-                {formatSigned(delta20d.abs, decimals)}
+                {formatMetricDelta(delta20d.abs, { unit, decimals, seriesId })}
               </strong>
             </span>
           )}
           {latestPoint && (
-            <span>
+            <span className="whitespace-nowrap">
               {isId ? "per" : "as of"} {latestPoint[0]}
             </span>
           )}
@@ -260,7 +262,7 @@ export function RichChartToolbar({
               className={cn(
                 "font-mono-num min-h-9 sm:min-h-7 cursor-pointer rounded-[4px] border px-2 text-[10px] transition-colors",
                 showSma20
-                  ? "border-[#38bdf8] bg-[#38bdf8]/15 font-semibold text-[#38bdf8]"
+                  ? "border-sky-600/60 bg-sky-500/15 font-semibold text-sky-800 dark:border-[#38bdf8] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]"
                   : "border-border bg-transparent text-[var(--ink-muted)] hover:text-foreground"
               )}
             >
@@ -272,7 +274,7 @@ export function RichChartToolbar({
               className={cn(
                 "font-mono-num min-h-9 sm:min-h-7 cursor-pointer rounded-[4px] border px-2 text-[10px] transition-colors",
                 showSma50
-                  ? "border-[#f59e0b] bg-[#f59e0b]/15 font-semibold text-[#f59e0b]"
+                  ? "border-amber-600/60 bg-amber-500/15 font-semibold text-amber-800 dark:border-[#f59e0b] dark:bg-[#f59e0b]/15 dark:text-[#f59e0b]"
                   : "border-border bg-transparent text-[var(--ink-muted)] hover:text-foreground"
               )}
             >
@@ -284,7 +286,7 @@ export function RichChartToolbar({
               className={cn(
                 "font-mono-num min-h-9 sm:min-h-7 cursor-pointer rounded-[4px] border px-2 text-[10px] transition-colors",
                 showSma200
-                  ? "border-[#c084fc] bg-[#c084fc]/15 font-semibold text-[#c084fc]"
+                  ? "border-purple-600/60 bg-purple-500/15 font-semibold text-purple-800 dark:border-[#c084fc] dark:bg-[#c084fc]/15 dark:text-[#c084fc]"
                   : "border-border bg-transparent text-[var(--ink-muted)] hover:text-foreground"
               )}
             >

@@ -124,7 +124,9 @@ export function MacroI096GlobalCurvesCharts({
                 {tenYearRow && (
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="phi">US−DE 10Y {fmtSpreadBp(tenYearRow.us, tenYearRow.de)}</Badge>
+                    <span className="sr-only">, </span>
                     <Badge variant="secondary">US−UK 10Y {fmtSpreadBp(tenYearRow.us, tenYearRow.uk)}</Badge>
+                    <span className="sr-only">, </span>
                     <Badge variant="secondary">US−JP 10Y {fmtSpreadBp(tenYearRow.us, tenYearRow.jp)}</Badge>
                   </div>
                 )}

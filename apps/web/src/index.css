@@ -407,6 +407,14 @@
   .editorial-link::after {
     transition: none;
   }
+  [data-scroll-reveal],
+  [data-hero-title],
+  [data-hero-stagger],
+  [data-hero-preview] {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
   *,
   *::before,
   *::after {

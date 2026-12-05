@@ -61,7 +61,7 @@ export function DeskHeaderBar({ deskPage, asOfUtc, statusBadge }: DeskHeaderBarP
             href={buildWikiUrl(navItem.wikiSlug, locale)}
             target="_blank"
             rel="noreferrer"
-            className="font-mono-num inline-flex items-center gap-1 rounded-[4px] border border-border bg-secondary/50 px-2.5 py-1 text-[11px] font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+            className="font-mono-num inline-flex min-h-[36px] items-center gap-1 rounded-[4px] border border-border bg-secondary/50 px-2.5 py-1.5 text-[11px] font-medium text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
           >
             <span>{isId ? "Panduan Desk di Wiki" : "Desk Methodology Wiki"}</span>
             <ArrowSquareOut size={12} aria-hidden="true" />
@@ -79,7 +79,7 @@ export function DeskHeaderBar({ deskPage, asOfUtc, statusBadge }: DeskHeaderBarP
               type="button"
               onClick={() => setPage(t.id as PageId)}
               className={cn(
-                "font-mono-num inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                "font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 py-1.5 text-[11px] font-medium transition-colors",
                 active
                   ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
                   : "border-border bg-secondary/45 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"

@@ -132,7 +132,7 @@ export function AlertRulesPanel({
               className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
             >
               <option value="SERIES_THRESHOLD">
-                {isId ? "Ambang Seri Katalog (695+)" : "Catalog Series Threshold (695+)"}
+                {isId ? "Ambang Seri Katalog (900+)" : "Catalog Series Threshold (900+)"}
               </option>
               <option value="INSTITUTIONAL_TRIGGER">
                 {isId ? "Pemicu Stres Institusi (7)" : "Institutional Stress Trigger (7)"}
@@ -172,7 +172,7 @@ export function AlertRulesPanel({
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-[10px] text-[var(--ink-muted)]">
-                  {isId ? "Pilih Seri Data (695+ Katalog)" : "Select Data Series (695+ Catalog)"}
+                  {isId ? "Pilih Seri Data (900+ Katalog)" : "Select Data Series (900+ Catalog)"}
                 </label>
                 {selectedSeriesMeta && (
                   <span className="font-mono-num text-[9px] text-[var(--ink-secondary)]">

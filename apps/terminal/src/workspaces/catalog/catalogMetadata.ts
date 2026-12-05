@@ -1,4 +1,5 @@
-import type { WatchCatalogSeriesItem } from "@/lib/api"
+import type { WatchCatalogDomainItem, WatchCatalogSeriesItem } from "@/lib/api"
+import { humanizeStatusToken } from "@/lib/format"
 import type { PageId } from "@/lib/navigation"
 import { getCuratedSeriesGuide } from "@/components/funnel/seriesEducation"
 
@@ -71,7 +72,117 @@ export const DOMAIN_TO_PAGE: Readonly<Record<string, PageId>> = {
   cme_analytics: "desk_commodities",
   cds_corporate: "risk_credit",
   sector_rotation: "flow_equity",
-  corporate_macro: "flow_equity"
+  corporate_macro: "flow_equity",
+  hyperliquid_perps: "desk_crypto_inst",
+  crypto_fundamentals: "desk_crypto_inst",
+  prediction_markets: "desk_global_fx",
+  equity_alt: "flow_equity",
+  comex_deliveries: "desk_commodities"
+}
+
+const HUMAN_DOMAIN_LABELS: Readonly<Record<string, { readonly id: string; readonly en: string }>> = {
+  cot: { id: "Posisi CFTC COT", en: "CFTC COT Positioning" },
+  futures_flow: { id: "CME Futures, VOI & Opsi", en: "CME Futures, VOI & Options" },
+  etf_flows: { id: "Spot ETF & Cadangan Sovereign", en: "Spot ETF & Sovereign Reserves" },
+  finra: { id: "FINRA Short Volume (Dark Pool)", en: "FINRA Short Volume (Dark Pool)" },
+  crypto_deriv: { id: "Derivatif Kripto (OKX)", en: "Crypto Derivatives (OKX)" },
+  insider: { id: "SEC Form 4 Insiders", en: "SEC Form 4 Insiders" },
+  soma: { id: "NY Fed SOMA & Operasi Repo", en: "NY Fed SOMA & Repo Operations" },
+  fiscal: { id: "Lelang Treasury & Fiskal AS", en: "US Treasury Auctions & Fiscal" },
+  calendar: { id: "Kalender Ekonomi, FedWatch & Earnings", en: "Economic Calendar, FedWatch & Earnings" },
+  fedsurvey: { id: "Survei Regional The Fed", en: "Regional Fed Surveys" },
+  news: { id: "Radar Berita & Analisis Aset", en: "News Radar & Asset Intelligence" },
+  news_intel: { id: "Radar Berita & Analisis Aset", en: "News Radar & Asset Intelligence" },
+  pd_positions: { id: "Posisi & Fails Primary Dealer NY Fed", en: "NY Fed Primary Dealer Positions & Fails" },
+  fx_xccy: { id: "Basis Cross-Currency FX (CME CIP)", en: "FX Cross-Currency Basis (CME CIP)" },
+  crypto_options: { id: "Permukaan Opsi Kripto (Deribit)", en: "Crypto Options Surface (Deribit)" },
+  stablecoins: { id: "Suplai & Peg Stablecoin (DefiLlama)", en: "Stablecoin Supply & Peg (DefiLlama)" },
+  crypto_onchain: { id: "Metrik On-Chain Kripto (CoinMetrics)", en: "Crypto On-Chain Telemetry (CoinMetrics)" },
+  comex_stocks: { id: "Stok Gudang Logam COMEX", en: "COMEX Metal Warehouse Stocks" },
+  eia_energy: { id: "Inventori Energi Mingguan EIA", en: "EIA Weekly Energy Inventories" },
+  cme_analytics: { id: "Analitik Opsi & Kurva CME", en: "CME Options & Curve Analytics" },
+  cds_corporate: { id: "Agregat CDS Korporasi CFTC (IG/HY)", en: "CFTC Corporate CDS Aggregates (IG/HY)" },
+  sector_rotation: { id: "Rotasi Sektor & Valuasi P/E", en: "Sector Rotation & Valuation P/E" },
+  corporate_macro: { id: "Siklus Laba & Pendapatan Korporasi", en: "Corporate Earnings & Macro Cycle" },
+  hyperliquid_perps: { id: "Funding Multi-Venue Perpetual (Hyperliquid)", en: "Multi-Venue Perpetual Funding (Hyperliquid)" },
+  crypto_fundamentals: { id: "Fundamental On-Chain & DeFi Kripto", en: "Crypto On-Chain & DeFi Fundamentals" },
+  prediction_markets: { id: "Peluang Pasar Prediksi (Kalshi / Polymarket)", en: "Prediction Market Odds (Kalshi / Polymarket)" },
+  equity_alt: { id: "Margin Debt FINRA, Shiller CAPE & TSMC", en: "FINRA Margin Debt, Shiller CAPE & TSMC" },
+  comex_deliveries: { id: "Notifikasi Pengiriman MTD Logam COMEX", en: "COMEX Metals MTD Delivery Notices" }
+}
+
+export function getHumanDomainLabel(dom: WatchCatalogDomainItem, isId: boolean): string {
+  const raw = (isId ? dom.labelId : dom.labelEn)?.trim() ?? ""
+  const mapped = HUMAN_DOMAIN_LABELS[dom.domain.toLowerCase()]
+  if (!raw || raw === dom.domain || /^[a-z0-9]+(?:_[a-z0-9]+)+$/.test(raw)) {
+    if (mapped) return isId ? mapped.id : mapped.en
+    return humanizeStatusToken(dom.domain)
+  }
+  return raw
+}
+
+export const CFTC_CONTRACT_LABELS: Readonly<Record<string, string>> = {
+  "020601": "US 30Y Treasury Bond (ZB)",
+  "020604": "Ultra Treasury Bond (UB)",
+  "022651": "ULSD Heating Oil (HO)",
+  "023651": "Henry Hub Natural Gas (NG)",
+  "042601": "US 2Y Treasury Note (ZT)",
+  "043602": "US 10Y Treasury Note (ZN)",
+  "043607": "Ultra 10Y Treasury Note (TN)",
+  "044601": "US 5Y Treasury Note (ZF)",
+  "045601": "30-Day Fed Funds (ZQ)",
+  "067651": "WTI Crude Oil (CL)",
+  "06765T": "WTI Crude Financial (CL)",
+  "075651": "Palladium (PA)",
+  "076651": "Platinum (PL)",
+  "084691": "Silver (SI)",
+  "085691": "Copper COMEX Legacy (HG)",
+  "085692": "Copper (HG)",
+  "088691": "Gold (GC)",
+  "090741": "Canadian Dollar (6C)",
+  "092741": "Swiss Franc (6S)",
+  "095741": "Mexican Peso (6M)",
+  "096742": "British Pound (6B)",
+  "097741": "Japanese Yen (6J)",
+  "098662": "US Dollar Index (DX)",
+  "099741": "Euro FX (6E)",
+  "111659": "RBOB Gasoline (RB)",
+  "112741": "New Zealand Dollar (6N)",
+  "1170E1": "CBOE VIX Futures (VX)",
+  "12460+": "Dow Jones E-mini (YM)",
+  "124603": "Dow Jones E-mini (YM)",
+  "133741": "Bitcoin CME (BTC)",
+  "134741": "3M SOFR Futures (SR3)",
+  "13874+": "S&P 500 E-mini (ES)",
+  "13874A": "S&P 500 E-mini (ES)",
+  "146021": "Ether CME (ETH)",
+  "20974+": "Nasdaq-100 E-mini (NQ)",
+  "209742": "Nasdaq-100 E-mini (NQ)",
+  "232741": "Australian Dollar (6A)",
+  "239742": "Russell 2000 E-mini (RTY)"
+}
+
+export function formatDomainEntityLabel(domain: string, entityKey: string): string {
+  const clean = entityKey.trim()
+  if (!clean) return "—"
+  const hit = CFTC_CONTRACT_LABELS[clean]
+  if (hit) return `${hit} · ${clean}`
+  if (domain === "cot" || domain === "futures_flow") {
+    const upper = clean.toUpperCase()
+    const upperHit = CFTC_CONTRACT_LABELS[upper]
+    if (upperHit) return `${upperHit} · ${clean}`
+  }
+  return clean
+}
+
+export function cleanSeriesDisplayName(raw: string): string {
+  return raw
+    .replace(
+      /\s*\((?:[^)]*(?:FusionCharts|browser\s+UA|scraper|scrape|impersonat|curl_cffi|playwright|JSON;\s*browser)[^)]*)\)/gi,
+      ""
+    )
+    .replace(/\s{2,}/g, " ")
+    .trim()
 }
 
 const SERIES_WHY_IT_MATTERS: Readonly<Record<string, { readonly id: string; readonly en: string }>> = {

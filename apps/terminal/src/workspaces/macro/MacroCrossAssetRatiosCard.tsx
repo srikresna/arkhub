@@ -35,6 +35,31 @@ const RATIO_ORDER = [
   "GDX_GLD"
 ] as const
 
+const RATIO_CATEGORY_LABELS: Readonly<
+  Record<string, { readonly id: string; readonly en: string }>
+> = {
+  credit: { id: "Kredit", en: "Credit" },
+  rotation: { id: "Rotasi", en: "Rotation" },
+  breadth: { id: "Breadth", en: "Breadth" },
+  leadership: { id: "Leadership", en: "Leadership" },
+  metals: { id: "Logam", en: "Metals" },
+  banks: { id: "Bank", en: "Banks" },
+  energy: { id: "Energi", en: "Energy" },
+  fx: { id: "FX", en: "FX" }
+}
+
+function formatRatioCategory(raw: string | null | undefined, isId: boolean): string {
+  const key = (raw ?? "").trim().toLowerCase()
+  const hit = RATIO_CATEGORY_LABELS[key]
+  if (hit) return isId ? hit.id : hit.en
+  if (!key) return "—"
+  return key
+    .split(/[_\s-]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ")
+}
+
 function isFiniteNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v)
 }
@@ -233,14 +258,15 @@ export function MacroCrossAssetRatiosCard({
                     </span>
                   </div>
 
-                  <div className="font-mono-num flex items-center justify-between border-t border-border/60 pt-1 text-[9px] text-[var(--ink-muted)]">
-                    <span>{item.category}</span>
+                  <div className="font-mono-num flex items-center justify-between gap-2 border-t border-border/60 pt-1 text-[9px] text-[var(--ink-muted)]">
                     <span>
-                      Pct252:{" "}
-                      <strong className="text-foreground">
-                        {isFiniteNum(item.pct_252d) ? `${formatNumber(item.pct_252d, 0)}%` : "—"}
-                      </strong>
+                      {isId
+                        ? `252H ${formatRatioCategory(item.category, true)} Pctl`
+                        : `252D ${formatRatioCategory(item.category, false)} Pctl`}
                     </span>
+                    <strong className="text-foreground">
+                      {isFiniteNum(item.pct_252d) ? `${formatNumber(item.pct_252d, 0)}%` : "—"}
+                    </strong>
                   </div>
                 </button>
               )
@@ -291,7 +317,7 @@ export function MacroCrossAssetRatiosCard({
                       </strong>
                     </span>
                     <span>
-                      Pct-252D:{" "}
+                      {isId ? "252H Pctl:" : "252D Pctl:"}{" "}
                       <strong className="text-foreground">
                         {isFiniteNum(activeRatio.pct_252d) ? `${formatNumber(activeRatio.pct_252d, 1)}%` : "—"}
                       </strong>

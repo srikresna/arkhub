@@ -137,9 +137,9 @@ function buildInstitutionalExpansionBlock(lang: Locale): string {
   const isEn = lang === "en"
   if (isEn) {
     return [
-      "## Institutional Global Macro, Capital-Flow & Derivatives Expansion (600+ Series · 20 Raw Domains · 23+ Providers)",
+      "## Institutional Global Macro, Capital-Flow & Derivatives Expansion (900+ Series · 25 Raw Domains · 30+ Providers)",
       "",
-      "The institutional data architecture spans **690+ active series** across **20 queryable raw institutional domains** and **23+ free official central banks, statistical agencies, and institutional market feeds**, extending coverage across four dedicated desks:",
+      "The institutional data architecture spans **900+ live active series** across **25 queryable raw institutional domains** and **30+ free official central banks, statistical agencies, and institutional market feeds**, extending coverage across four dedicated desks:",
       "",
       "| Institutional Desk | Analytical Coverage & Canonical Mirrored Series | Primary Official / Institutional Providers |",
       "|---|---|---|",
@@ -151,9 +151,9 @@ function buildInstitutionalExpansionBlock(lang: Locale): string {
   }
 
   return [
-    "## Perluasan Makro Global, Arus Modal & Derivatif Institusional (600+ Seri · 20 Domain Mentah · 23+ Penyedia)",
+    "## Perluasan Makro Global, Arus Modal & Derivatif Institusional (900+ Seri · 25 Domain Mentah · 30+ Penyedia)",
     "",
-    "Arsitektur data institusional mencakup **690+ seri aktif** lintas **20 domain mentah institusional** dan **23+ bank sentral resmi gratis, badan statistik, serta umpan pasar institusional**, yang dipetakan ke empat meja riset khusus:",
+    "Arsitektur data institusional mencakup **900+ seri aktif live** lintas **25 domain mentah institusional** dan **30+ bank sentral resmi gratis, badan statistik, serta umpan pasar institusional**, yang dipetakan ke empat meja riset khusus:",
     "",
     "| Meja Institusi | Cakupan Analitik & Seri Kanonik Tercermin | Penyedia Resmi / Institusional Utama |",
     "|---|---|---|",
@@ -214,8 +214,8 @@ export function buildDataCatalogPage(bundle: SyncBundle, lang: Locale): string {
   const header = fm({
     title: isEn ? "Tier 0–2 Source Hierarchy & Release Lags" : "Hierarki Sumber Tier 0–2 & Jeda Publikasi",
     description: isEn
-      ? "Primary official Tier-0 agencies across 23+ providers, Tier-1 cross-validation feeds, Tier-2 secondary market telemetry, 600+ active series across 20 raw domains, and publication lags."
-      : "Sumber resmi primer Tier-0 lintas 23+ penyedia, validasi silang Tier-1, telemetri pasar sekunder Tier-2, 600+ seri aktif lintas 20 domain mentah, dan jeda publikasi.",
+      ? "Primary official Tier-0 agencies across 30+ providers, Tier-1 cross-validation feeds, Tier-2 secondary market telemetry, 900+ live active series across 25 raw domains, and publication lags."
+      : "Sumber resmi primer Tier-0 lintas 30+ penyedia, validasi silang Tier-1, telemetri pasar sekunder Tier-2, 900+ seri aktif live lintas 25 domain mentah, dan jeda publikasi.",
   })
 
   const tierBlocks = bundle.decisions.source_hierarchy
@@ -245,8 +245,8 @@ export function buildDataCatalogPage(bundle: SyncBundle, lang: Locale): string {
     .join("\n")
 
   const intro = isEn
-    ? "ΦARK WATCH tracks **600+ live active macroeconomic, liquidity, global capital-flow, positioning, crypto-derivatives, physical-commodity, and corporate-cycle series** (690+ including mirrored institutional derivatives and 20 raw domains) across **23+ free official and institutional providers**, governed by a strict Tier 0–2 source hierarchy. [Browse all 600+ live series in the ΦARK WATCH Data Catalog ↗](https://watch.srikresna.tech/?page=catalog)"
-    : "ΦARK WATCH memantau **600+ seri aktif makroekonomi, likuiditas, arus modal global, positioning, derivatif kripto, komoditas fisik, dan siklus korporasi** (690+ termasuk seri derivatif institusional tercemin dan 20 domain mentah) lintas **23+ penyedia resmi gratis dan institusional**, diatur dalam hierarki sumber Tier 0–2 secara ketat. [Telusuri seluruh 600+ seri live pada Katalog Data ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)"
+    ? "ΦARK WATCH tracks **900+ live active macroeconomic, liquidity, global capital-flow, positioning, crypto-derivatives, physical-commodity, equity-structure, and corporate-cycle series** across **25 raw institutional domains** and **30+ free official and institutional providers**, governed by a strict Tier 0–2 source hierarchy. [Browse all 900+ live series in the ΦARK WATCH Data Catalog ↗](https://watch.srikresna.tech/?page=catalog)"
+    : "ΦARK WATCH memantau **900+ seri aktif live makroekonomi, likuiditas, arus modal global, positioning, derivatif kripto, komoditas fisik, struktur ekuitas, dan siklus korporasi** lintas **25 domain mentah institusional** dan **30+ penyedia resmi gratis dan institusional**, diatur dalam hierarki sumber Tier 0–2 secara ketat. [Telusuri seluruh 900+ seri live pada Katalog Data ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)"
 
   return [
     header,

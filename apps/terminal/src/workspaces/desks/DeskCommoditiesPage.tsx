@@ -11,6 +11,7 @@ import { FlowI096EnergyChart } from "@/workspaces/flow/FlowI096EnergyChart"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
 import { DeskI098CommoditiesPanel } from "./DeskI098CrossAssetPanels"
+import { humanizeDeskToken, joinDeskSub, sanitizeCommoditiesBundles } from "./deskFormat"
 
 const COMMODITIES_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "COMEX:GC_REG_PCT", labelId: "COMEX Gold Reg%", labelEn: "COMEX Gold Reg%", unit: "%", decimals: 1 },
@@ -44,6 +45,7 @@ function fmtSigned(v: number | null | undefined, digits = 2, suffix = ""): strin
 
 export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommoditiesPageProps) {
   const { openSeriesProvenance } = useTerminal()
+  const sanitizedBundles = useMemo(() => sanitizeCommoditiesBundles(deepBundles), [deepBundles])
   const data = (deepBundles?.i095_metals_energy ?? null) as I095MetalsEnergyBundle | null
 
   const kpis = useMemo(() => {
@@ -74,14 +76,14 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
       {
         label: "Gold Basis-Mom 20/60",
         value: fmtSigned(bmGc?.basis_mom_20d, 2, "pp"),
-        sub: `60D ${fmtSigned(bmGc?.basis_mom_60d, 2, "pp")} · ${bmGc?.regime ?? "STRIP"}`,
+        sub: joinDeskSub(`60D ${fmtSigned(bmGc?.basis_mom_60d, 2, "pp")}`, humanizeDeskToken(bmGc?.regime, "Strip")),
         sid: "CME:BM20_GC",
         tone: isNum(bmGc?.ann_basis_pct) && bmGc.ann_basis_pct > 0 ? "profit" : "neutral"
       },
       {
         label: "CME Gold RNSK (OG)",
         value: fmtSigned(rnskOg?.rnsk, 3),
-        sub: `25d Skew ${fmtSigned(rnskOg?.skew_25d, 2, "pp")} · ${rnskOg?.curve_regime ?? "CME"}`,
+        sub: joinDeskSub(`25d Skew ${fmtSigned(rnskOg?.skew_25d, 2, "pp")}`, humanizeDeskToken(rnskOg?.curve_regime, "CME")),
         sid: "CME:RNSK_OG",
         tone: isNum(rnskOg?.rnsk) && rnskOg.rnsk > 0 ? "profit" : isNum(rnskOg?.rnsk) && rnskOg.rnsk < -0.5 ? "loss" : "neutral"
       },
@@ -134,7 +136,7 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
               <div className="font-mono-num mt-1 text-base font-semibold" style={{ color }}>
                 {k.value}
               </div>
-              <div className="font-mono-num mt-0.5 truncate text-[10px] text-[var(--ink-secondary)]">
+              <div className="font-mono-num mt-0.5 text-[10px] leading-snug break-words text-[var(--ink-secondary)]">
                 {k.sub}
               </div>
             </button>
@@ -154,7 +156,7 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
 
       <FlowI096EnergyChart isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
 
-      <FlowI095MetalsEnergyCard isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} hideDeskLink />
+      <FlowI095MetalsEnergyCard isId={isId} deepBundles={sanitizedBundles} asOfUtc={asOfUtc} hideDeskLink />
 
       <FlowI096CotExpandedCard
         isId={isId}

@@ -145,7 +145,7 @@ export function DeskCryptoInstPage({ isId, deepBundles, asOfUtc }: DeskCryptoIns
               <div className="font-mono-num mt-1 text-base font-semibold" style={{ color }}>
                 {k.value}
               </div>
-              <div className="font-mono-num mt-0.5 truncate text-[10px] text-[var(--ink-secondary)]">
+              <div className="font-mono-num mt-0.5 text-[10px] leading-snug break-words text-[var(--ink-secondary)]">
                 {k.sub}
               </div>
             </button>

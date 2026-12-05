@@ -359,7 +359,7 @@ print("PIT as_of:", pit["asOf"], list(pit["series"].keys()))`
               <select
                 value={exportVintage}
                 onChange={(e) => setExportVintage(e.target.value as "realtime" | "first")}
-                className="font-mono-num h-8 rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
+                className="font-mono-num h-8 whitespace-nowrap rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
               >
                 <option value="realtime">vintage: realtime</option>
                 <option value="first">vintage: first</option>

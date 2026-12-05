@@ -3,6 +3,7 @@ import {
   ResponsiveContainer,
   BarChart,
   Bar,
+  ComposedChart,
   LineChart,
   Line,
   AreaChart,
@@ -23,6 +24,7 @@ import {
   RECHARTS_BAR_CURSOR,
   RECHARTS_LINE_CURSOR
 } from "@/components/charts/ChartTooltip"
+import { formatShortChartDate } from "./flowLabels"
 import type { DomainSectionProps } from "./types"
 
 export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, isId }: DomainSectionProps) {
@@ -193,6 +195,63 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
       .slice(-48)
   }, [cryptoSum, rawRows, targetInst, horizon])
 
+  const hasLiq = useMemo(
+    () => liqSeries.some((x) => x.long_liq_k > 0 || x.short_liq_k > 0),
+    [liqSeries]
+  )
+
+  const hasOi = useMemo(
+    () => derivSeries.some((d) => d.oi_usd_m !== null),
+    [derivSeries]
+  )
+
+  const mergedLiqOi = useMemo(() => {
+    if (!hasLiq || !hasOi) return []
+    const oiByTs = new Map<string, number>()
+    for (const d of derivSeries) {
+      if (d.oi_usd_m !== null) oiByTs.set(d.ts, d.oi_usd_m)
+    }
+    return liqSeries.map((x) => ({
+      ...x,
+      oi_usd_m: oiByTs.get(x.ts) ?? null
+    }))
+  }, [hasLiq, hasOi, derivSeries, liqSeries])
+
+  const hasCombinedLiqOi = useMemo(
+    () => mergedLiqOi.filter((x) => x.oi_usd_m !== null).length >= 2,
+    [mergedLiqOi]
+  )
+
+  const chart2Title = hasCombinedLiqOi
+    ? isId
+      ? `Chart 2 · Open Interest ($M) & Likuidasi Paksa (${targetInst})`
+      : `Chart 2 · Open Interest ($M) & Liquidations (${targetInst})`
+    : hasLiq
+      ? isId
+        ? `Chart 2 · Likuidasi Paksa (${targetInst})`
+        : `Chart 2 · Liquidations (${targetInst})`
+      : hasOi
+        ? isId
+          ? `Chart 2 · Open Interest ($M · ${targetInst})`
+          : `Chart 2 · Open Interest ($M · ${targetInst})`
+        : isId
+          ? `Chart 2 · Open Interest ($M) & Likuidasi Paksa (${targetInst})`
+          : `Chart 2 · Open Interest ($M) & Liquidations (${targetInst})`
+
+  const chart2Summary = hasCombinedLiqOi
+    ? isId
+      ? "Open Interest mengukur total kontrak aktif dalam dolar, disandingkan dengan lonjakan likuidasi paksa (Long Flushed merah / Short Squeezed hijau)."
+      : "Tracks total active USD Open Interest alongside forced long/short liquidation cascades."
+    : hasLiq
+      ? isId
+        ? "Batang merah menunjukkan likuidasi paksa posisi Long ($k); batang hijau menunjukkan short-squeeze paksa ($k)."
+        : "Red bars show forced long liquidations ($k); green bars show forced short liquidations ($k)."
+      : isId
+        ? "Open Interest mengukur total kontrak perpetual aktif dalam jutaan dolar."
+        : "Tracks total active perpetual Open Interest in USD millions."
+
+  const fmtTick = (v: unknown) => formatShortChartDate(String(v ?? ""), horizon === "hourly")
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -203,7 +262,7 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
           <button
             type="button"
             onClick={() => setHorizon("hourly")}
-            className="font-mono-num cursor-pointer rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition-colors"
+            className="font-mono-num min-h-[36px] cursor-pointer rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition-colors sm:min-h-7"
             style={
               horizon === "hourly"
                 ? { background: "var(--accent-phi-soft)", color: "var(--accent-phi)" }
@@ -215,7 +274,7 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
           <button
             type="button"
             onClick={() => setHorizon("daily")}
-            className="font-mono-num cursor-pointer rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition-colors"
+            className="font-mono-num min-h-[36px] cursor-pointer rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition-colors sm:min-h-7"
             style={
               horizon === "daily"
                 ? { background: "var(--accent-phi-soft)", color: "var(--accent-phi)" }
@@ -242,11 +301,11 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
             {derivSeries.length > 0 ? (
               <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={derivSeries} margin={{ left: 2, right: 10 }}>
+                  <LineChart data={derivSeries} margin={{ top: 8, left: 4, right: 20, bottom: 4 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={24} />
-                    <YAxis yAxisId="f" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={44} unit="%" />
-                    <YAxis yAxisId="b" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={46} unit="%" />
+                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} tickFormatter={fmtTick} />
+                    <YAxis yAxisId="f" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={46} unit="%" />
+                    <YAxis yAxisId="b" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={58} unit="%" />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <ReferenceLine yAxisId="f" y={0} stroke="var(--border-strong)" />
@@ -265,22 +324,34 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
 
         <div className="lg:col-span-6">
           <FunnelPanel
-            title={isId ? `Chart 2 · Open Interest ($M) & Likuidasi Paksa (${targetInst})` : `Chart 2 · Open Interest ($M) & Liquidations (${targetInst})`}
+            title={chart2Title}
             stage="RAW"
             glossaryKey="crypto_deriv"
-            beginnerSummary={
-              isId
-                ? "Open Interest mengukur total kontrak aktif dalam dolar. Jika disertai ledakan likuidasi (Long Flushed merah / Short Squeezed hijau), pasar sedang membersihkan leverage."
-                : "Tracks total active USD Open Interest alongside forced long/short liquidation cascades."
-            }
+            beginnerSummary={chart2Summary}
           >
-            {liqSeries.some((x) => x.long_liq_k > 0 || x.short_liq_k > 0) ? (
+            {hasCombinedLiqOi ? (
               <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={liqSeries} margin={{ left: 2, right: 10 }}>
+                  <ComposedChart data={mergedLiqOi} margin={{ top: 8, left: 4, right: 18, bottom: 4 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
-                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={46} unit="k" />
+                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} tickFormatter={fmtTick} />
+                    <YAxis yAxisId="liq" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} unit="k" />
+                    <YAxis yAxisId="oi" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={56} domain={["auto", "auto"]} />
+                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Bar yAxisId="liq" dataKey="long_liq_k" name="Long Liquidated ($k)" fill={palette.rose} isAnimationActive={false} />
+                    <Bar yAxisId="liq" dataKey="short_liq_k" name="Short Liquidated ($k)" fill={palette.emerald} isAnimationActive={false} />
+                    <Line yAxisId="oi" type="monotone" dataKey="oi_usd_m" name="Open Interest ($M)" stroke={palette.blue} strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            ) : hasLiq ? (
+              <div className="h-60 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={liqSeries} margin={{ top: 8, left: 4, right: 18, bottom: 4 }}>
+                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} tickFormatter={fmtTick} />
+                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} unit="k" />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="long_liq_k" name="Long Liquidated ($k)" fill={palette.rose} isAnimationActive={false} />
@@ -288,13 +359,13 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            ) : derivSeries.some((d) => d.oi_usd_m !== null) ? (
+            ) : hasOi ? (
               <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={derivSeries} margin={{ left: 2, right: 10 }}>
+                  <AreaChart data={derivSeries} margin={{ top: 8, left: 4, right: 18, bottom: 4 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={24} />
-                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} domain={["auto", "auto"]} />
+                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} tickFormatter={fmtTick} />
+                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={56} domain={["auto", "auto"]} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Area type="monotone" dataKey="oi_usd_m" name="Open Interest ($M)" stroke={palette.emerald} fill={palette.emeraldFill} strokeWidth={2} connectNulls isAnimationActive={false} />
                   </AreaChart>
@@ -324,10 +395,10 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
             >
               <div className="h-52 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={cvdSeries}>
+                  <AreaChart data={cvdSeries} margin={{ top: 8, left: 4, right: 18, bottom: 4 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
-                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={46} />
+                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} tickFormatter={fmtTick} />
+                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <ReferenceLine y={0} stroke="var(--border-strong)" />
                     <Area type="monotone" dataKey="cvd_m" name="Cumulative CVD ($M)" stroke={palette.violet} fill={palette.violetFill} strokeWidth={2} isAnimationActive={false} />

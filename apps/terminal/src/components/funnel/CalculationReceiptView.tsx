@@ -14,6 +14,12 @@ interface CalculationReceiptViewProps {
   readonly onOpenSeries: (seriesId: string) => void
 }
 
+function dedupePillarLabel(raw: string): string {
+  return raw.replace(/\b(Pill?ar\s+[A-F])\s*[·:\-]\s*Pill?ar\s+([A-F])\b/gi, (m, a: string, b: string) =>
+    a.slice(-1).toUpperCase() === b.toUpperCase() ? a : m
+  )
+}
+
 export function CalculationReceiptView({
   receipt,
   isId,
@@ -196,7 +202,7 @@ export function CalculationReceiptView({
                 >
                   <td className="py-2 pr-2 font-sans">
                     <div className="font-medium" style={{ color: "var(--ink-primary)" }}>
-                      {step.label}
+                      {dedupePillarLabel(step.label)}
                     </div>
                     {step.seriesId && (
                       <button

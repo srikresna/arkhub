@@ -15,7 +15,7 @@ import {
   type CrmTradeJournalItem,
   type CrmTradingPlanItem
 } from "@/lib/api"
-import { formatPrice, formatSigned } from "@/lib/format"
+import { formatPrice, formatSigned, humanizeStatusToken } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -285,16 +285,19 @@ export function CrmBridgeActions({
       .slice(0, 2)
       .map((f) => `${f.label} ${f.shapley_r2_pct.toFixed(1)}% R²`)
     const fast = asset.fast_daily_bias
+    const verdictLabel = humanizeStatusToken(liveVerdict)
+    const fastLabel = fast ? `${humanizeStatusToken(fast.verdict)} (${formatSigned(fast.score, 0)})` : "N/A"
+    const quadrantLabel = quadrant ? humanizeStatusToken(quadrant) : "—"
     const gateNote = asset.crypto_risk_context
-      ? `Crypto Risk Guardrail: ${asset.crypto_risk_context.posture}${asset.crypto_risk_context.veto_active ? " (VETO ACTIVE)" : ""}`
+      ? `Crypto Risk Guardrail: ${humanizeStatusToken(asset.crypto_risk_context.posture)}${asset.crypto_risk_context.veto_active ? " (Veto Active)" : ""}`
       : asset.metals_regime_context
-        ? `Metals Defensive Overlay: ${asset.metals_regime_context.defensive_long_overlay_active ? "ACTIVE" : "BASELINE"}`
-        : "Risk Gates: CLEAR"
+        ? `Metals Defensive Overlay: ${asset.metals_regime_context.defensive_long_overlay_active ? "Active" : "Baseline"}`
+        : "Risk Gates: Clear"
 
     const lines = [
       `[ΦARK WATCH Snapshot · ${asset.symbol} · EOD ${asset.price_eod?.as_of ?? "latest"}]`,
-      `Macro Backdrop: Regime ${regimeScore !== null ? formatSigned(regimeScore, 2) : "—"} · Dalio Quadrant ${quadrant ?? "—"}`,
-      `Horizon Verdict: 20D PIT ${liveVerdict} (${formatSigned(liveScore, 0)}) vs 1–5D Fast ${fast ? `${fast.verdict} (${formatSigned(fast.score, 0)})` : "N/A"}`,
+      `Macro Backdrop: Regime ${regimeScore !== null ? formatSigned(regimeScore, 2) : "—"} · Dalio Quadrant ${quadrantLabel}`,
+      `Horizon Verdict: 20D PIT ${verdictLabel} (${formatSigned(liveScore, 0)}) vs 1–5D Fast ${fastLabel}`,
       `Top Drivers: ${topDrivers.join(" | ") || "—"}`,
       `Exact Shapley R²: ${asset.active_drivers_now ? `${asset.active_drivers_now.total_r2_pct.toFixed(1)}% total (${topShapley.join(", ")})` : "—"}`,
       gateNote

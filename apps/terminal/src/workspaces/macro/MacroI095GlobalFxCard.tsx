@@ -96,6 +96,26 @@ function rateQualityMeta(
   return null
 }
 
+function humanizeMethodOrSource(raw: string | null | undefined): string {
+  if (!raw) return "—"
+  const key = raw.trim().toLowerCase()
+  const known: Readonly<Record<string, string>> = {
+    forward_to_forward_imm_cip: "Fwd-to-Fwd IMM CIP",
+    cme_ois_strip: "CME OIS Strip",
+    jsda_trr_gc_repo: "JSDA GC Repo",
+    boe_sonia_ois: "BoE SONIA OIS",
+    policy_2y_interp: "Policy 2Y Interp",
+    usd_shortage: "USD Shortage"
+  }
+  if (known[key]) return known[key]
+  return raw
+    .trim()
+    .split("_")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ")
+}
+
 function stateVariant(state: string | null | undefined): "profit" | "loss" | "warn" | "outline" {
   const s = (state ?? "").toUpperCase()
   if (s.includes("SCARCE") || s.includes("STRESS") || s.includes("CRISIS")) return "loss"
@@ -261,12 +281,12 @@ export function MacroI095GlobalFxCard({
                   <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
                     <span>{isId ? "Struktur Term Cross-Currency Basis Multi-FX (3M vs 1Y · bp)" : "Multi-FX Cross-Currency Basis Term Structure (3M vs 1Y · bp)"}</span>
                     <div className="flex items-center gap-1.5">
-                      {xccy?.method && <Badge variant="outline">{xccy.method}</Badge>}
+                      {xccy?.method && <Badge variant="outline">{humanizeMethodOrSource(xccy.method)}</Badge>}
                       <span>{(xccy?.as_of ?? "—").slice(0, 10)}</span>
                     </div>
                   </div>
-                  <div className="overflow-x-auto rounded-[4px] border border-border">
-                    <table className="w-full text-left text-xs">
+                  <div className="max-w-full overflow-x-auto rounded-[4px] border border-border">
+                    <table className="w-full min-w-[540px] text-left text-xs">
                       <thead>
                         <tr className="border-b border-border bg-secondary/70 text-[10px] text-[var(--ink-muted)] uppercase">
                           <th className="px-2.5 py-1.5">{isId ? "Pasangan" : "Pair"}</th>
@@ -293,7 +313,7 @@ export function MacroI095GlobalFxCard({
                               </td>
                               <td className="px-2 py-1.5 text-right">{fmtSigned(p.tenor_1y_bp, 1, " bp")}</td>
                               <td className="px-2 py-1.5 text-right">{fmtSigned(p.slope_1y_3m_bp, 1, " bp")}</td>
-                              <td className="px-2 py-1.5"><Badge variant={stateVariant(p.state ?? p.status)}>{p.state ?? p.status}</Badge></td>
+                              <td className="px-2 py-1.5"><Badge variant={stateVariant(p.state ?? p.status)}>{humanizeMethodOrSource(p.state ?? p.status)}</Badge></td>
                               <td className="px-2 py-1.5 text-[10px] text-[var(--ink-muted)]">
                                 <div className="flex flex-wrap items-center gap-1">
                                   {quality && (
@@ -301,7 +321,7 @@ export function MacroI095GlobalFxCard({
                                       {quality.label}
                                     </Badge>
                                   )}
-                                  <span>{p.rate_source ?? p.status}</span>
+                                  <span>{humanizeMethodOrSource(p.rate_source ?? p.status)}</span>
                                 </div>
                               </td>
                             </tr>
@@ -440,8 +460,8 @@ export function MacroI095GlobalFxCard({
                       <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
                         {isId ? "IMF IRFCL Cadangan Emas Bank Sentral" : "IMF IRFCL Central Bank Gold Reserves"}
                       </div>
-                      <div className="overflow-x-auto rounded-[4px] border border-border">
-                        <table className="w-full text-left text-xs">
+                      <div className="max-w-full overflow-x-auto rounded-[4px] border border-border">
+                        <table className="w-full min-w-[480px] text-left text-xs">
                           <thead>
                             <tr className="border-b border-border bg-secondary/70 text-[10px] text-[var(--ink-muted)] uppercase">
                               <th className="px-2 py-1">{isId ? "Negara" : "Country"}</th>

@@ -1,0 +1,107 @@
+export type CalendarEventRow = {
+  readonly event_uid?: string
+  readonly ts_utc?: string
+  readonly release_ts?: string
+  readonly event_ts?: string
+  readonly country?: string | null
+  readonly name?: string | null
+  readonly title?: string | null
+  readonly indicator_key?: string | null
+  readonly importance?: string | null
+  readonly impact?: string | null
+  readonly consensus?: number | string | null
+  readonly forecast?: number | string | null
+  readonly actual?: number | string | null
+  readonly previous?: number | string | null
+  readonly surprise_z?: number | null
+}
+
+export function formatCalVal(v: number | string | null | undefined): string {
+  if (v === null || v === undefined || v === "") return "—"
+  if (typeof v === "number") {
+    if (!Number.isFinite(v)) return "—"
+    return Number.isInteger(v) ? String(v) : v.toFixed(2)
+  }
+  return String(v)
+}
+
+export function humanizeIntelToken(raw: string | null | undefined, isId = false): string {
+  const s = (raw ?? "").trim()
+  if (!s) return "—"
+  const up = s.toUpperCase()
+  if (up === "HAWKISH_TIGHT") return isId ? "Hawkish / Ketat" : "Hawkish / Tight"
+  if (up === "DOVISH_SOFT") return isId ? "Dovish / Longgar" : "Dovish / Soft"
+  if (up === "NEUTRAL" || up === "BALANCED") return isId ? "Netral" : "Neutral"
+  if (up === "HEAVY") return isId ? "Padat" : "Heavy"
+  if (up === "LIGHT") return isId ? "Ringan" : "Light"
+  return s
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ")
+}
+
+export function cleanIntelText(raw: string | null | undefined, maxLen?: number): string {
+  if (!raw) return ""
+  let text = raw
+    .replace(/\u00e2\u20ac\u201d/g, "—")
+    .replace(/\s*\(truncated[^)]*\)/gi, "")
+    .replace(/\s+/g, " ")
+    .trim()
+  if (maxLen && text.length > maxLen) {
+    const cut = text.slice(0, maxLen)
+    const lastSpace = cut.lastIndexOf(" ")
+    text = `${(lastSpace > maxLen * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[,;:\-–—]+$/, "").trim()}…`
+  } else if (text.length > 60 && /[A-Za-z0-9]$/.test(text) && !/[.!?…"')]$/.test(text)) {
+    const lastSpace = text.lastIndexOf(" ")
+    if (lastSpace > 40 && text.length - lastSpace <= 12 && text.length >= 160) {
+      text = `${text.slice(0, lastSpace).replace(/[,;:\-–—]+$/, "").trim()}…`
+    }
+  }
+  return text
+}
+
+function canonicalEventKey(ev: CalendarEventRow): string {
+  const rawName = String(ev.name ?? ev.title ?? ev.indicator_key ?? "").toLowerCase()
+  const cleanedName = rawName
+    .replace(/\s*\((jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\)\s*$/i, "")
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  const country = String(ev.country ?? "").trim().toUpperCase()
+  const datePart = String(ev.ts_utc ?? ev.release_ts ?? ev.event_ts ?? "").slice(0, 10)
+  return `${cleanedName}|${country}|${datePart}`
+}
+
+function eventRichnessScore(ev: CalendarEventRow): number {
+  let score = 0
+  if (ev.actual !== null && ev.actual !== undefined && ev.actual !== "") score += 4
+  const fc = ev.consensus ?? ev.forecast
+  if (fc !== null && fc !== undefined && fc !== "") score += 3
+  if (ev.previous !== null && ev.previous !== undefined && ev.previous !== "") score += 2
+  if (typeof ev.surprise_z === "number" && Number.isFinite(ev.surprise_z)) score += 2
+  if ((ev.name ?? ev.title ?? "").includes("(")) score += 1
+  return score
+}
+
+export function dedupeCalendarEvents(rows: readonly CalendarEventRow[]): CalendarEventRow[] {
+  const byKey = new Map<string, CalendarEventRow>()
+  const order: string[] = []
+  for (const ev of rows) {
+    const key = canonicalEventKey(ev)
+    const existing = byKey.get(key)
+    if (!existing) {
+      byKey.set(key, ev)
+      order.push(key)
+    } else if (eventRichnessScore(ev) > eventRichnessScore(existing)) {
+      byKey.set(key, ev)
+    }
+  }
+  return order.map((k) => byKey.get(k)!).filter(Boolean)
+}
+
+export function isCalendarEventRecord(
+  ev: CalendarEventRow
+): ev is CalendarEventRow & Record<string, unknown> {
+  return typeof ev === "object" && ev !== null && !Array.isArray(ev)
+}

@@ -175,7 +175,7 @@ export function QuantWalkForwardCard({
               : "Tracks realized Spearman IC, hit-rate, and gross vs net-of-cost Sharpe (5/10/25 bps) against 1973–2026 historical baselines."}
           </CardDescription>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 [&_button]:min-h-[36px]">
           {audit && (
             <AuditMathButton
               receipt={buildWalkForwardReceipt({
@@ -412,11 +412,18 @@ export function QuantWalkForwardCard({
                     : `Live Sharpe (${costTier.toUpperCase()}) vs 1973–2026 PIT Baseline Across 14 Assets`}
                 </span>
               </div>
-              <div className="h-56 w-full rounded-[6px] border border-border bg-card p-2">
+              <div className="h-64 w-full rounded-[6px] border border-border bg-card p-2">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={sharpeCompareData} margin={{ top: 8, right: 10, left: -12, bottom: 2 }}>
+                  <BarChart data={sharpeCompareData} margin={{ top: 8, right: 10, left: -12, bottom: 24 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="symbol" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                    <XAxis
+                      dataKey="symbol"
+                      interval={0}
+                      angle={-35}
+                      textAnchor="end"
+                      height={48}
+                      tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                    />
                     <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
                     <Tooltip
                       content={

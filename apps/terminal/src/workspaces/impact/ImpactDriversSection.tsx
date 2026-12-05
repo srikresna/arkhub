@@ -19,6 +19,8 @@ import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   buildHyOas3yTooltip,
+  humanizeImpactText,
+  humanizeImpactToken,
   isCreditOasDriver,
   resolveDriverPage
 } from "./impactHelpers"
@@ -84,7 +86,7 @@ function ImpactDriverCard({
           {showHyOasPill && <HyOas3yWindowPill tooltip={hyOasTooltip} />}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          <Badge variant={isPos ? "profit" : "loss"}>{driver.domain}</Badge>
+          <Badge variant={isPos ? "profit" : "loss"}>{humanizeImpactToken(driver.domain)}</Badge>
           {isQuant && (
             <Switch
               checked={!driver.disabled}
@@ -100,7 +102,7 @@ function ImpactDriverCard({
           isPos ? "text-[var(--semantic-profit)]" : "text-[var(--semantic-loss)]"
         )}
       >
-        {driver.reading}
+        {humanizeImpactText(driver.reading)}
       </div>
       <p className="text-[11px] text-[var(--ink-secondary)]">
         {isId ? driver.reasonId : driver.reasonEn}
@@ -225,53 +227,130 @@ export function ImpactDriversSection({
               seriesIds={drivers.map((d) => d.linkSeries).filter((s): s is string => Boolean(s))}
             />
           </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="space-y-2">
-              <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold text-[var(--semantic-profit)] uppercase">
-                <TrendUp size={14} />
-                <span>
-                  {isId ? "Tailwinds (Positif)" : "Tailwinds (Positive)"} ({posDrivers.length})
-                </span>
+          {posDrivers.length > 0 && negDrivers.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="space-y-2">
+                <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold text-[var(--semantic-profit)] uppercase">
+                  <TrendUp size={14} />
+                  <span>
+                    {isId ? "Tailwinds (Positif)" : "Tailwinds (Positive)"} ({posDrivers.length})
+                  </span>
+                </div>
+                {posDrivers.map((d) => (
+                  <ImpactDriverCard
+                    key={d.id}
+                    driver={d}
+                    polarity="positive"
+                    isId={isId}
+                    isQuant={isQuant}
+                    hyOasTooltip={hyOasTooltip}
+                    onToggleDisabled={onToggleDisabled}
+                    onSetWeight={onSetWeight}
+                    onOpenSeriesProvenance={onOpenSeriesProvenance}
+                    onNavigatePage={onNavigatePage}
+                  />
+                ))}
               </div>
-              {posDrivers.map((d) => (
-                <ImpactDriverCard
-                  key={d.id}
-                  driver={d}
-                  polarity="positive"
-                  isId={isId}
-                  isQuant={isQuant}
-                  hyOasTooltip={hyOasTooltip}
-                  onToggleDisabled={onToggleDisabled}
-                  onSetWeight={onSetWeight}
-                  onOpenSeriesProvenance={onOpenSeriesProvenance}
-                  onNavigatePage={onNavigatePage}
-                />
-              ))}
-            </div>
 
-            <div className="space-y-2">
-              <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold text-[var(--semantic-loss)] uppercase">
-                <TrendDown size={14} />
-                <span>
-                  {isId ? "Headwinds (Negatif)" : "Headwinds (Negative)"} ({negDrivers.length})
-                </span>
+              <div className="space-y-2">
+                <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold text-[var(--semantic-loss)] uppercase">
+                  <TrendDown size={14} />
+                  <span>
+                    {isId ? "Headwinds (Negatif)" : "Headwinds (Negative)"} ({negDrivers.length})
+                  </span>
+                </div>
+                {negDrivers.map((d) => (
+                  <ImpactDriverCard
+                    key={d.id}
+                    driver={d}
+                    polarity="negative"
+                    isId={isId}
+                    isQuant={isQuant}
+                    hyOasTooltip={hyOasTooltip}
+                    onToggleDisabled={onToggleDisabled}
+                    onSetWeight={onSetWeight}
+                    onOpenSeriesProvenance={onOpenSeriesProvenance}
+                    onNavigatePage={onNavigatePage}
+                  />
+                ))}
               </div>
-              {negDrivers.map((d) => (
-                <ImpactDriverCard
-                  key={d.id}
-                  driver={d}
-                  polarity="negative"
-                  isId={isId}
-                  isQuant={isQuant}
-                  hyOasTooltip={hyOasTooltip}
-                  onToggleDisabled={onToggleDisabled}
-                  onSetWeight={onSetWeight}
-                  onOpenSeriesProvenance={onOpenSeriesProvenance}
-                  onNavigatePage={onNavigatePage}
-                />
-              ))}
             </div>
-          </div>
+          ) : (
+            <div className="space-y-3">
+              {posDrivers.length === 0 && (
+                <div className="font-mono-num flex items-center gap-1.5 rounded-[5px] border border-border/70 bg-secondary/35 px-3 py-2 text-[11px] text-[var(--ink-muted)]">
+                  <TrendUp size={13} className="text-[var(--semantic-profit)] opacity-70" />
+                  <span>
+                    {isId
+                      ? "Tailwinds (0) · Tidak ada driver positif aktif saat ini"
+                      : "Tailwinds (0) · No active positive drivers"}
+                  </span>
+                </div>
+              )}
+              {posDrivers.length > 0 && (
+                <div className="space-y-2">
+                  <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold text-[var(--semantic-profit)] uppercase">
+                    <TrendUp size={14} />
+                    <span>
+                      {isId ? "Tailwinds (Positif)" : "Tailwinds (Positive)"} ({posDrivers.length})
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                    {posDrivers.map((d) => (
+                      <ImpactDriverCard
+                        key={d.id}
+                        driver={d}
+                        polarity="positive"
+                        isId={isId}
+                        isQuant={isQuant}
+                        hyOasTooltip={hyOasTooltip}
+                        onToggleDisabled={onToggleDisabled}
+                        onSetWeight={onSetWeight}
+                        onOpenSeriesProvenance={onOpenSeriesProvenance}
+                        onNavigatePage={onNavigatePage}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+              {negDrivers.length === 0 && (
+                <div className="font-mono-num flex items-center gap-1.5 rounded-[5px] border border-border/70 bg-secondary/35 px-3 py-2 text-[11px] text-[var(--ink-muted)]">
+                  <TrendDown size={13} className="text-[var(--semantic-loss)] opacity-70" />
+                  <span>
+                    {isId
+                      ? "Headwinds (0) · Tidak ada driver negatif aktif saat ini"
+                      : "Headwinds (0) · No active negative drivers"}
+                  </span>
+                </div>
+              )}
+              {negDrivers.length > 0 && (
+                <div className="space-y-2">
+                  <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold text-[var(--semantic-loss)] uppercase">
+                    <TrendDown size={14} />
+                    <span>
+                      {isId ? "Headwinds (Negatif)" : "Headwinds (Negative)"} ({negDrivers.length})
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                    {negDrivers.map((d) => (
+                      <ImpactDriverCard
+                        key={d.id}
+                        driver={d}
+                        polarity="negative"
+                        isId={isId}
+                        isQuant={isQuant}
+                        hyOasTooltip={hyOasTooltip}
+                        onToggleDisabled={onToggleDisabled}
+                        onSetWeight={onSetWeight}
+                        onOpenSeriesProvenance={onOpenSeriesProvenance}
+                        onNavigatePage={onNavigatePage}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {neutralOrOffDrivers.length > 0 && (
             <div className="space-y-1.5">
@@ -301,7 +380,7 @@ export function ImpactDriversSection({
                             {showHyOasPill && <HyOas3yWindowPill tooltip={hyOasTooltip} />}
                           </div>
                           <div className="font-mono-num truncate text-[10px] text-[var(--ink-muted)]">
-                            {d.reading}
+                            {humanizeImpactText(d.reading)}
                           </div>
                         </div>
                         {isQuant && (

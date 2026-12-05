@@ -8,6 +8,8 @@ import type {
 import { isFiniteNum as isNum } from "@/lib/i096Format"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
+import { COT_CONTRACT_LABELS } from "./cotHelpers"
+import { humanizeFlowToken } from "./flowLabels"
 
 interface FlowI096CotExpandedCardProps {
   readonly isId: boolean
@@ -260,7 +262,7 @@ export function FlowI096CotExpandedCard({
                 <button
                   type="button"
                   onClick={() => setFilter("all")}
-                  className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2.5 py-0.5 text-[10px] uppercase transition-colors"
+                  className="font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 py-0.5 text-[10px] uppercase transition-colors sm:min-h-6"
                   style={{
                     background: filter === "all" ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
                     color: filter === "all" ? "var(--accent-phi)" : "var(--ink-secondary)",
@@ -275,7 +277,7 @@ export function FlowI096CotExpandedCard({
                   key={g.key}
                   type="button"
                   onClick={() => setFilter(g.key)}
-                  className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2.5 py-0.5 text-[10px] uppercase transition-colors"
+                  className="font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 py-0.5 text-[10px] uppercase transition-colors sm:min-h-6"
                   style={{
                     background: filter === g.key ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
                     color: filter === g.key ? "var(--accent-phi)" : "var(--ink-secondary)",
@@ -324,7 +326,9 @@ export function FlowI096CotExpandedCard({
                             {row.instrument}
                           </span>
                           <span className="truncate font-sans text-[11px] text-foreground">
-                            {row.name}
+                            {row.name && row.name !== row.code && !/^\d/.test(row.name.trim())
+                              ? row.name
+                              : (COT_CONTRACT_LABELS[row.code] ?? row.name ?? row.code)}
                           </span>
                         </div>
                         <div className="text-[9px] text-[var(--ink-muted)]">{row.code}</div>
@@ -332,8 +336,8 @@ export function FlowI096CotExpandedCard({
                       <td className="px-2 py-1.5 text-[10px] text-[var(--ink-secondary)]">
                         {groupLabel(row.group, isId)}
                       </td>
-                      <td className="px-2 py-1.5 text-[10px] text-[var(--ink-muted)] uppercase">
-                        {row.report_type}
+                      <td className="px-2 py-1.5 text-[10px] text-[var(--ink-muted)]">
+                        {humanizeFlowToken(row.report_type)}
                       </td>
                       <td
                         className="px-2 py-1.5 text-right font-semibold"

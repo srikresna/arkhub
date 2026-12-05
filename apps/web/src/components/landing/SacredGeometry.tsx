@@ -168,7 +168,7 @@ export function HeroSacredBackdrop() {
         preserveAspectRatio="xMidYMin slice"
         className="h-full w-full"
       >
-        <g opacity="0.16" stroke="var(--ink-primary)" fill="none">
+        <g stroke="var(--ink-primary)" fill="none" className="opacity-[0.08] dark:opacity-[0.12]">
           <rect x="64" y="48" width="618" height="382" strokeWidth="0.7" data-hero-phi-draw pathLength={100} strokeDasharray="100" />
           <line x1="446" y1="48" x2="446" y2="430" strokeWidth="0.7" data-hero-phi-draw pathLength={100} strokeDasharray="100" />
           <line x1="446" y1="284" x2="682" y2="284" strokeWidth="0.7" data-hero-phi-draw pathLength={100} strokeDasharray="100" />
@@ -182,28 +182,29 @@ export function HeroSacredBackdrop() {
           d="M 64 430 A 382 382 0 0 1 446 48 A 236 236 0 0 1 682 284 A 146 146 0 0 1 536 430 A 90 90 0 0 1 446 340 A 56 56 0 0 1 502 284 A 34 34 0 0 1 536 318"
           fill="none"
           stroke="var(--accent-phi)"
-          strokeWidth="1.25"
-          opacity="0.34"
+          strokeWidth="1.1"
+          className="opacity-[0.14] dark:opacity-[0.2]"
           pathLength={100}
           strokeDasharray="100"
         />
 
         <text
-          x="74"
-          y="420"
+          x="1220"
+          y="724"
+          textAnchor="end"
           fill="var(--ink-muted)"
           fontSize="10"
-          opacity="0.34"
+          className="hidden opacity-[0.26] dark:opacity-[0.32] lg:block"
           fontFamily="Geist Mono, monospace"
         >
-          Φ 1.618033 · 0.618 · 0.382
+          Φ 1.61803398875 · 0.618 · 0.382
         </text>
       </svg>
 
       <svg
         viewBox="0 0 400 400"
         data-geo-rotate-scroll
-        className="pointer-events-none absolute -top-12 -right-16 h-[340px] w-[340px] opacity-85 sm:h-[440px] sm:w-[440px] lg:right-4"
+        className="pointer-events-none absolute -top-12 -right-16 h-[340px] w-[340px] opacity-55 dark:opacity-65 sm:h-[440px] sm:w-[440px] lg:right-4"
       >
         <PhiGeometryContent dataAttr="hero" />
       </svg>

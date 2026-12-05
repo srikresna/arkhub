@@ -42,7 +42,7 @@ $$
 The event-study matrix covers **10 major US macro families** (`CPI`, `CORE_CPI`, `NFP`, `CORE_PCE`, `FOMC`, `ISM_MFG`, `ISM_SVC`, `RETAIL_SALES`, `JOBLESS_CLAIMS`, and `GDP`) alongside Treasury Auction Demand and weekly EIA petroleum releases, conditioning asset reaction slopes on four institutional filters:
 
 ```mermaid
-flowchart LR
+flowchart TD
   S["PIT Expanding Surprise S_k"] --> R["Stock-Bond Correlation ρ_SB (60D)"]
   R -->|ρ_SB > +0.10| INF["Inflation / Rates Regime<br/>Hot Print Hurts Stocks & Bonds"]
   R -->|ρ_SB < -0.10| GRO["Growth Regime<br/>Strong Print Lifts Stocks"]

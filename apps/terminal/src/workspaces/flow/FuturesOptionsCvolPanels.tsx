@@ -19,12 +19,14 @@ import {
   RECHARTS_BAR_CURSOR,
   RECHARTS_LINE_CURSOR
 } from "@/components/charts/ChartTooltip"
-import type {
-  CvolHistoryPoint,
-  CvolSurfaceRow,
-  OptionsHistoryPoint,
-  OptionsSummaryRow
+import {
+  formatCmeProductLabel,
+  type CvolHistoryPoint,
+  type CvolSurfaceRow,
+  type OptionsHistoryPoint,
+  type OptionsSummaryRow
 } from "./futuresFlowTypes"
+import { humanizeFlowToken } from "./flowLabels"
 
 interface FuturesOptionsCvolPanelsProps {
   readonly isId: boolean
@@ -54,13 +56,13 @@ export function FuturesOptionsCvolPanels({
   onSelectCvolSym
 }: FuturesOptionsCvolPanelsProps) {
   return (
-    <>
+    <div className="space-y-4">
       {activeOpt && activeOpt.top_strikes.length > 0 && (
         <FunnelPanel
           title={
             isId
-              ? `Chart 3 · Dinding Options CME (Call vs Put OI · ${activeOpt.product_code})`
-              : `Chart 3 · CME Options OI Walls (${activeOpt.product_code})`
+              ? `Chart 3 · Dinding Options CME (Call vs Put OI · ${formatCmeProductLabel(activeOpt.product_code)})`
+              : `Chart 3 · CME Options OI Walls (${formatCmeProductLabel(activeOpt.product_code)})`
           }
           stage="LOCAL"
           glossaryKey="cme_options_walls"
@@ -79,12 +81,12 @@ export function FuturesOptionsCvolPanels({
                 <select
                   value={activeOpt.product_code}
                   onChange={(e) => onSelectOpt(e.target.value)}
-                  className="font-mono-num rounded-[4px] px-2 py-0.5 text-[10px]"
+                  className="font-mono-num min-h-[36px] rounded-[4px] px-2 py-0.5 text-[10px] sm:min-h-7"
                   style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}
                 >
                   {optionsList.map((o) => (
                     <option key={o.product_code} value={o.product_code}>
-                      {o.product_code}
+                      {formatCmeProductLabel(o.product_code)}
                     </option>
                   ))}
                 </select>
@@ -110,8 +112,8 @@ export function FuturesOptionsCvolPanels({
               <div className="font-mono-num mb-2 flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
                 <span>
                   {isId
-                    ? `Tren Put/Call Ratio & Total OI (${activeOpt.product_code} · ${activeOptHistory.length} hari)`
-                    : `Put/Call Ratio & Total OI Trend (${activeOpt.product_code} · ${activeOptHistory.length}D)`}
+                    ? `Tren Put/Call Ratio & Total OI (${formatCmeProductLabel(activeOpt.product_code)} · ${activeOptHistory.length} hari)`
+                    : `Put/Call Ratio & Total OI Trend (${formatCmeProductLabel(activeOpt.product_code)} · ${activeOptHistory.length}D)`}
                 </span>
                 <span>
                   {activeOptHistory[0].trade_date} → {activeOptHistory[activeOptHistory.length - 1].trade_date}
@@ -125,9 +127,12 @@ export function FuturesOptionsCvolPanels({
                     <YAxis yAxisId="oi" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} />
                     <YAxis yAxisId="pcr" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} domain={["auto", "auto"]} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar yAxisId="oi" dataKey="call_oi" name="Call OI" fill={palette.emeraldFill} isAnimationActive={false} />
-                    <Bar yAxisId="oi" dataKey="put_oi" name="Put OI" fill={palette.roseFill} isAnimationActive={false} />
+                    <Legend
+                      wrapperStyle={{ fontSize: 11, color: "var(--ink-secondary)" }}
+                      formatter={(value) => <span style={{ color: "var(--ink-secondary)" }}>{value}</span>}
+                    />
+                    <Bar yAxisId="oi" dataKey="call_oi" name="Call OI" fill={palette.emerald} fillOpacity={0.38} isAnimationActive={false} />
+                    <Bar yAxisId="oi" dataKey="put_oi" name="Put OI" fill={palette.rose} fillOpacity={0.38} isAnimationActive={false} />
                     <Line yAxisId="pcr" type="monotone" dataKey="pcr_oi" name="PCR OI" stroke={palette.gold} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -156,7 +161,7 @@ export function FuturesOptionsCvolPanels({
               <select
                 value={activeCvolSym}
                 onChange={(e) => onSelectCvolSym(e.target.value)}
-                className="font-mono-num rounded-[4px] px-2 py-0.5 text-[11px]"
+                className="font-mono-num min-h-[36px] rounded-[4px] px-2 py-0.5 text-[11px] sm:min-h-7"
                 style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}
               >
                 {cvolSymbols.map((sym) => {
@@ -190,7 +195,7 @@ export function FuturesOptionsCvolPanels({
                       {cv.symbol}
                     </span>
                     <span className="font-mono-num text-[9px]" style={{ color: "var(--ink-muted)" }}>
-                      {cv.group}
+                      {humanizeFlowToken(cv.group)}
                     </span>
                   </div>
                   <div className="truncate text-[10px]" style={{ color: "var(--ink-secondary)" }}>
@@ -243,6 +248,6 @@ export function FuturesOptionsCvolPanels({
           )}
         </FunnelPanel>
       )}
-    </>
+    </div>
   )
 }

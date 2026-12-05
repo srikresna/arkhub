@@ -235,6 +235,27 @@ interface MacroGlobalDiffsCommsRowProps {
   readonly deepBundles: Record<string, unknown> | null | undefined
 }
 
+function cleanFedCopy(raw: string | null | undefined): string {
+  if (!raw) return ""
+  return raw
+    .replace(/\u00e2\u20ac\u201d/g, "—")
+    .replace(/\s*\(truncated[^)]*\)/gi, "")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+function humanizeFedStance(raw: string | null | undefined, isId: boolean): string {
+  const up = (raw ?? "").trim().toUpperCase()
+  if (up === "HAWKISH_TIGHT") return isId ? "Hawkish / Ketat" : "Hawkish / Tight"
+  if (up === "DOVISH_SOFT") return isId ? "Dovish / Longgar" : "Dovish / Soft"
+  if (up === "NEUTRAL" || up === "BALANCED") return isId ? "Netral" : "Neutral"
+  return up
+    .split("_")
+    .filter(Boolean)
+    .map((w) => w.charAt(0) + w.slice(1).toLowerCase())
+    .join(" ") || "—"
+}
+
 export function MacroGlobalDiffsCommsRow({ isId, deepBundles }: MacroGlobalDiffsCommsRowProps) {
   const { openSeriesProvenance } = useTerminal()
 
@@ -331,22 +352,27 @@ export function MacroGlobalDiffsCommsRow({ isId, deepBundles }: MacroGlobalDiffs
         >
           {fedComms.length > 0 ? (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {fedComms.map((fc) => (
+              {fedComms.map((fc) => {
+                const cleanedLabel = cleanFedCopy(fc.label)
+                const cleanedNote = cleanFedCopy(fc.bias_note)
+                const cleanedSummary = cleanFedCopy(fc.summary)
+                return (
                 <div key={fc.kind} className="rounded-[4px] border border-border bg-secondary p-2.5 text-xs">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="truncate font-mono-num text-[10px] font-semibold text-foreground">{fc.label}</span>
+                    <span className="truncate font-mono-num text-[10px] font-semibold text-foreground" title={cleanedLabel}>{cleanedLabel}</span>
                     <Badge variant={fc.stance === "HAWKISH_TIGHT" ? "loss" : fc.stance === "DOVISH_SOFT" ? "profit" : "outline"}>
-                      {fc.tone_score !== null ? (fc.tone_score > 0 ? `+${fc.tone_score}` : fc.tone_score) : fc.stance}
+                      {fc.tone_score !== null ? (fc.tone_score > 0 ? `+${fc.tone_score}` : fc.tone_score) : humanizeFedStance(fc.stance, isId)}
                     </Badge>
                   </div>
-                  <div className="font-mono-num mt-1 text-[9px] text-[var(--ink-muted)]">{fc.ts}{fc.bias_note ? ` · ${fc.bias_note}` : ""}</div>
-                  {fc.summary && (
+                  <div className="font-mono-num mt-1 text-[9px] text-[var(--ink-muted)]">{fc.ts}{cleanedNote ? ` · ${cleanedNote}` : ""}</div>
+                  {cleanedSummary && (
                     <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-[var(--ink-secondary)]">
-                      {fc.summary}
+                      {cleanedSummary}
                     </p>
                   )}
                 </div>
-              ))}
+                )
+              })}
             </div>
           ) : (
             <div className="hairline-subtle flex h-28 items-center justify-center text-xs text-[var(--ink-muted)]">

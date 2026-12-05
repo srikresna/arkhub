@@ -39,6 +39,7 @@ import {
   type TermPoint
 } from "./futuresFlowTypes"
 import { FuturesOptionsCvolPanels } from "./FuturesOptionsCvolPanels"
+import { humanizeFlowToken } from "./flowLabels"
 
 export { formatCmeProductLabel }
 
@@ -181,8 +182,8 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
             asOfUtc={asOfUtc}
             beginnerSummary={
               isId
-                ? "Kanan-Atas = NEW LONGS (reli sehat uang baru). Kanan-Bawah = SHORT COVERING (reli rapuh). Kiri-Atas = NEW SHORTS (tekanan jual kuat). Kiri-Bawah = LONG LIQUIDATION (aksi cuci posisi)."
-                : "Top-Right = NEW LONGS (fresh conviction). Bottom-Right = SHORT COVERING (fragile bounce). Top-Left = NEW SHORTS. Bottom-Left = LONG LIQUIDATION."
+                ? "Kanan-Atas = New Longs (reli sehat uang baru). Kanan-Bawah = Short Covering (reli rapuh). Kiri-Atas = New Shorts (tekanan jual kuat). Kiri-Bawah = Long Liquidation (aksi cuci posisi)."
+                : "Top-Right = New Longs (fresh conviction). Bottom-Right = Short Covering (fragile bounce). Top-Left = New Shorts. Bottom-Left = Long Liquidation."
             }
           >
             {scatterData.length > 0 ? (
@@ -204,7 +205,7 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
                         return (
                           <ChartTooltip
                             active
-                            label={`${d.name} · ${d.quadrant}`}
+                            label={`${formatCmeProductLabel(d.name)} · ${humanizeFlowToken(d.quadrant)}`}
                             payload={[
                               { name: "ΔPrice", value: `${d.x >= 0 ? "+" : ""}${d.x}%`, color: d.x >= 0 ? palette.emerald : palette.rose },
                               { name: "ΔOI", value: `${d.y >= 0 ? "+" : ""}${d.y}%`, color: palette.gold },
@@ -260,7 +261,7 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
                 <select
                   value={activeTermKey}
                   onChange={(e) => setSelectedTermKey(e.target.value)}
-                  className="font-mono-num min-h-7 rounded-[4px] px-2 py-1 text-[11px]"
+                  className="font-mono-num min-h-[36px] rounded-[4px] px-2 py-1 text-[11px] sm:min-h-7"
                   style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}
                 >
                   {termKeys.map((k) => (
@@ -281,8 +282,21 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
                     <YAxis yAxisId="left" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={46} domain={["auto", "auto"]} />
                     <YAxis yAxisId="right" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar yAxisId="right" dataKey="open_interest" name="Open Interest" fill={palette.blueFill} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                    <Legend
+                      wrapperStyle={{ fontSize: 11, color: "var(--ink-secondary)" }}
+                      formatter={(value) => <span style={{ color: "var(--ink-secondary)" }}>{value}</span>}
+                    />
+                    <Bar
+                      yAxisId="right"
+                      dataKey="open_interest"
+                      name="Open Interest"
+                      fill={palette.blue}
+                      fillOpacity={theme === "light" ? 0.35 : 0.28}
+                      stroke={palette.blue}
+                      strokeWidth={1}
+                      radius={[2, 2, 0, 0]}
+                      isAnimationActive={false}
+                    />
                     <Line yAxisId="left" type="monotone" dataKey="settle" name="Settle Price" stroke={palette.gold} strokeWidth={2} isAnimationActive={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -308,7 +322,7 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
                     {item.root} · {item.contract_month ?? ""}
                   </span>
                   <span className="font-mono-num text-[10px] font-semibold" style={{ color: qColor }}>
-                    {item.quadrant ?? "—"}
+                    {humanizeFlowToken(item.quadrant)}
                   </span>
                 </div>
                 <div className="font-mono-num text-[11px]" style={{ color: "var(--ink-secondary)" }}>
@@ -317,7 +331,7 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
                   {formatNumber(item.delta_oi, 0)}
                 </div>
                 <p className="text-[11px] leading-snug" style={{ color: "var(--ink-muted)" }}>
-                  {item.interpretation ?? item.signal ?? "—"}
+                  {item.interpretation ?? (item.signal ? humanizeFlowToken(item.signal) : "—")}
                 </p>
               </div>
             )

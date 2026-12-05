@@ -1,7 +1,7 @@
 import { ArrowRight, GitBranch } from "@phosphor-icons/react"
 import type { LocaleCode } from "@/context/TerminalContext"
 import type { WatchCatalogDomainItem, WatchCatalogSeriesItem } from "@/lib/api"
-import { formatNumber } from "@/lib/format"
+import { formatMetricValue, humanizeStatusToken } from "@/lib/format"
 import { buildWikiUrl, type PageId } from "@/lib/navigation"
 import type { buildSeriesVerdictInput } from "@/lib/seriesHelper"
 import { RichMetricChart, type OverlaySeriesOption } from "@/components/RichMetricChart"
@@ -11,7 +11,11 @@ import type { getSeriesBeginnerGuide } from "@/components/funnel/seriesEducation
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { DOMAIN_TO_PAGE } from "./catalogMetadata"
+import {
+  cleanSeriesDisplayName,
+  DOMAIN_TO_PAGE,
+  getHumanDomainLabel
+} from "./catalogMetadata"
 
 export type CatalogTableRow = {
   readonly date: string
@@ -49,7 +53,7 @@ export function CatalogSeriesDetail({
     <div className="space-y-3 lg:col-span-8">
       <RichMetricChart
         key={selectedSeriesId}
-        title={selectedItem?.name ?? selectedSeriesId}
+        title={selectedItem ? cleanSeriesDisplayName(selectedItem.name) : selectedSeriesId}
         subtitle={
           selectedItem
             ? `${selectedItem.block} · ${selectedItem.primarySource} · ${selectedItem.freq} · ${selectedItem.obsCount.toLocaleString("en-US")} obs`
@@ -132,8 +136,14 @@ export function CatalogSeriesDetail({
               <tbody className="font-mono-num">
                 {tableRows.slice(0, 60).map((r) => (
                   <tr key={r.date} className="border-b border-border/60">
-                    <td className="py-1.5 pr-3">{r.date}</td>
-                    <td className="py-1.5 pr-3 font-semibold">{formatNumber(r.value, 4)}</td>
+                    <td className="py-1.5 pr-3 whitespace-nowrap">{r.date}</td>
+                    <td className="py-1.5 pr-3 font-semibold whitespace-nowrap">
+                      {formatMetricValue(r.value, {
+                        unit: r.unit,
+                        decimals: 3,
+                        seriesId: selectedSeriesId
+                      })}
+                    </td>
                     <td className="py-1.5 text-[var(--ink-muted)]">{r.unit || "—"}</td>
                   </tr>
                 ))}
@@ -186,17 +196,21 @@ export function CatalogDomainsCard({
                 onClick={() => onInspectDomain(dom)}
                 className="flex w-full cursor-pointer flex-col text-left"
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-start justify-between gap-2">
                   <span className="text-xs font-semibold text-foreground">
-                    {isId ? dom.labelId : dom.labelEn}
+                    {getHumanDomainLabel(dom, isId)}
                   </span>
-                  <Badge variant="outline">{dom.category}</Badge>
+                  <Badge variant="outline" className="shrink-0">
+                    {humanizeStatusToken(dom.category)}
+                  </Badge>
                 </div>
-                <div className="font-mono-num mt-2 flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
-                  <span>
+                <div className="font-mono-num mt-2 flex items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
+                  <span className="truncate">
                     {dom.rowCount.toLocaleString("en-US")} rows · {dom.entityCount} ent
                   </span>
-                  <span className="text-[var(--accent-phi)]">{dom.latestTs ?? "—"}</span>
+                  <span className="shrink-0 whitespace-nowrap text-[var(--accent-phi)]">
+                    {dom.latestTs ?? "—"}
+                  </span>
                 </div>
               </button>
               <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-1.5 text-[10px]">

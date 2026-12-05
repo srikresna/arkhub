@@ -11,7 +11,7 @@ import {
   YAxis
 } from "recharts"
 import { useTerminal } from "@/context/TerminalContext"
-import { formatNumber } from "@/lib/format"
+import { formatCompactTick, formatMetricValue, formatNumber } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getSeriesBeginnerGuide } from "@/components/funnel/seriesEducation"
 import {
@@ -254,6 +254,24 @@ export function RichMetricChart({
 
   const availableOverlayOptions = overlayOptions.filter((o) => !activeOverlayIds.includes(o.id))
   const latestRow = chartData.length > 0 ? chartData[chartData.length - 1] : null
+  const primaryOverlay = activeOverlays[0] ?? null
+  const formatPrimaryAxisTick = (v: number) =>
+    isRebasedActive ? String(Math.round(v)) : formatCompactTick(v, unit, seriesId)
+  const formatOverlayAxisTick = (v: number) =>
+    formatCompactTick(v, primaryOverlay?.unit, primaryOverlay?.id)
+  const formatTooltipValue = (value: number | string, name: string) => {
+    if (typeof value !== "number" || !Number.isFinite(value)) return String(value)
+    if (isRebasedActive) return formatNumber(value, 2)
+    const matchedOverlay = activeOverlays.find((ov) => ov.label === name)
+    if (matchedOverlay) {
+      return formatMetricValue(value, { unit: matchedOverlay.unit, decimals: 2, seriesId: matchedOverlay.id })
+    }
+    return formatMetricValue(value, { unit, decimals, seriesId })
+  }
+  const hi20Color = theme === "light" ? "#146c43" : "#34d399"
+  const lo20Color = theme === "light" ? "#b42318" : "#f87171"
+  const hi52Color = theme === "light" ? "#785616" : "#d4b26a"
+  const lo52Color = theme === "light" ? "#6d28d9" : "#a78bfa"
 
   return (
     <div className={cn("space-y-3 rounded-[6px] border border-border bg-card p-4", className)}>
@@ -344,7 +362,9 @@ export function RichMetricChart({
                 <YAxis
                   yAxisId="left"
                   tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
-                  width={isMobile ? 42 : 52}
+                  tickFormatter={formatPrimaryAxisTick}
+                  width={isMobile ? 54 : 64}
+                  padding={{ top: 10, bottom: 14 }}
                   domain={["auto", "auto"]}
                 />
                 {activeOverlays.length > 0 && !isRebasedActive && (
@@ -353,11 +373,16 @@ export function RichMetricChart({
                     orientation="right"
                     hide={isMobile}
                     tick={{ fill: getOverlayColor(activeOverlays[0], 0), fontSize: 10 }}
-                    width={isMobile ? 0 : 48}
+                    tickFormatter={formatOverlayAxisTick}
+                    width={isMobile ? 0 : 60}
+                    padding={{ top: 10, bottom: 14 }}
                     domain={["auto", "auto"]}
                   />
                 )}
-                <Tooltip content={<RichChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                <Tooltip
+                  content={<RichChartTooltip valueFormatter={formatTooltipValue} />}
+                  cursor={RECHARTS_LINE_CURSOR}
+                />
                 {bandMode !== "none" && latestBand && (
                   <Area
                     yAxisId="left"
@@ -408,36 +433,36 @@ export function RichMetricChart({
                   <ReferenceLine
                     yAxisId="left"
                     y={keyHighLowLevels.hi20}
-                    stroke="#34d399"
+                    stroke={hi20Color}
                     strokeDasharray="3 3"
-                    label={{ value: `20D H ${formatNumber(keyHighLowLevels.hi20, decimals)}`, position: "insideTopRight", fill: "#34d399", fontSize: 9 }}
+                    label={{ value: `20D H ${formatMetricValue(keyHighLowLevels.hi20, { unit, decimals, seriesId })}`, position: "insideTopRight", fill: hi20Color, fontSize: 9 }}
                   />
                 )}
                 {enableTechnicalLevels && showKeyHighLow && keyHighLowLevels && !isRebasedActive && (
                   <ReferenceLine
                     yAxisId="left"
                     y={keyHighLowLevels.lo20}
-                    stroke="#f87171"
+                    stroke={lo20Color}
                     strokeDasharray="3 3"
-                    label={{ value: `20D L ${formatNumber(keyHighLowLevels.lo20, decimals)}`, position: "insideBottomRight", fill: "#f87171", fontSize: 9 }}
+                    label={{ value: `20D L ${formatMetricValue(keyHighLowLevels.lo20, { unit, decimals, seriesId })}`, position: "insideBottomRight", fill: lo20Color, fontSize: 9 }}
                   />
                 )}
                 {enableTechnicalLevels && showKeyHighLow && keyHighLowLevels && !isRebasedActive && (
                   <ReferenceLine
                     yAxisId="left"
                     y={keyHighLowLevels.hi52w}
-                    stroke="#d4b26a"
+                    stroke={hi52Color}
                     strokeDasharray="6 3"
-                    label={{ value: `52W H ${formatNumber(keyHighLowLevels.hi52w, decimals)}`, position: "insideTopLeft", fill: "#d4b26a", fontSize: 9 }}
+                    label={{ value: `52W H ${formatMetricValue(keyHighLowLevels.hi52w, { unit, decimals, seriesId })}`, position: "insideTopLeft", fill: hi52Color, fontSize: 9 }}
                   />
                 )}
                 {enableTechnicalLevels && showKeyHighLow && keyHighLowLevels && !isRebasedActive && (
                   <ReferenceLine
                     yAxisId="left"
                     y={keyHighLowLevels.lo52w}
-                    stroke="#a78bfa"
+                    stroke={lo52Color}
                     strokeDasharray="6 3"
-                    label={{ value: `52W L ${formatNumber(keyHighLowLevels.lo52w, decimals)}`, position: "insideBottomLeft", fill: "#a78bfa", fontSize: 9 }}
+                    label={{ value: `52W L ${formatMetricValue(keyHighLowLevels.lo52w, { unit, decimals, seriesId })}`, position: "insideBottomLeft", fill: lo52Color, fontSize: 9 }}
                   />
                 )}
                 {showRefLevels &&
@@ -451,7 +476,7 @@ export function RichMetricChart({
                       strokeDasharray={lvl.dashed === false ? undefined : "4 2"}
                       strokeWidth={1.5}
                       label={{
-                        value: `${lvl.label} ${formatNumber(lvl.value, decimals)}`,
+                        value: `${lvl.label} ${formatMetricValue(lvl.value, { unit, decimals, seriesId })}`,
                         position: "insideTopRight",
                         fill: lvl.color,
                         fontSize: 10
@@ -463,7 +488,6 @@ export function RichMetricChart({
                   type="monotone"
                   dataKey="primary"
                   name={isRebasedActive ? `${title} (Base 100)` : title}
-                  unit={isRebasedActive ? "" : unit}
                   stroke="var(--accent-phi)"
                   fill="var(--accent-phi-soft)"
                   strokeWidth={2}
@@ -486,7 +510,6 @@ export function RichMetricChart({
                     type="monotone"
                     dataKey={`overlay${idx}`}
                     name={isRebasedActive ? `${ov.label} (Base 100)` : ov.label}
-                    unit={isRebasedActive ? "" : ov.unit}
                     stroke={getOverlayColor(ov, idx)}
                     strokeWidth={1.75}
                     dot={false}
@@ -525,8 +548,9 @@ export function RichMetricChart({
           <span>
             {isId ? "Rentang Kausal" : "Causal Band"} ({latestBand.label} · {latestBand.window}D):{" "}
             <strong className="text-foreground">
-              {formatNumber(latestBand.lo, decimals)} – {formatNumber(latestBand.hi, decimals)}
-              {!isRebasedActive && unit ? ` ${unit}` : ""}
+              {isRebasedActive
+                ? `${formatNumber(latestBand.lo, decimals)} – ${formatNumber(latestBand.hi, decimals)}`
+                : `${formatMetricValue(latestBand.lo, { unit, decimals, seriesId })} – ${formatMetricValue(latestBand.hi, { unit, decimals, seriesId })}`}
             </strong>
           </span>
           <span>

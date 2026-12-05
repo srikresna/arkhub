@@ -201,15 +201,15 @@ export function SeriesPickerAutocomplete({
   const defaultPlaceholder =
     mode === "insert"
       ? isId
-        ? "Sisipkan seri (695+ katalog)..."
-        : "Insert series token (695+ catalog)..."
+        ? "Sisipkan seri (900+ katalog)..."
+        : "Insert series token (900+ catalog)..."
       : mode === "multi"
         ? isId
           ? "Tambah seri ke ekspor..."
           : "Add series to export..."
         : isId
-          ? "Cari 695+ seri..."
-          : "Search 695+ series..."
+          ? "Cari 900+ seri..."
+          : "Search 900+ series..."
 
   return (
     <div ref={containerRef} className={cn("relative", className)}>

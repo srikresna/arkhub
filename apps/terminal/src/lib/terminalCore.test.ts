@@ -1,6 +1,17 @@
 import { describe, expect, test } from "bun:test"
 import { getChartPalette, useChartPalette } from "./chartPalette"
 import {
+  formatCompactTick,
+  formatMetricDelta,
+  formatMetricValue,
+  humanizeStatusToken
+} from "./format"
+import {
+  cleanSeriesDisplayName,
+  formatDomainEntityLabel,
+  getHumanDomainLabel
+} from "../workspaces/catalog/catalogMetadata"
+import {
   ALL_NAV_ITEMS,
   NAV_GROUPS,
   RESEARCH_WIKI_BASE,
@@ -507,5 +518,62 @@ describe("seriesPolarity direction for stress/yields vs risk assets", () => {
     expect(getDeltaToneColor("PRICE:XAUUSD", 0)).toBe("var(--ink-secondary)")
     expect(isDeltaFavorable("PRICE:XAUUSD", 1.0, true)).toBe(false)
     expect(isDeltaFavorable("FRED:VIXCLS", 1.0, false)).toBe(true)
+  })
+})
+
+describe("I-100 compact formatting, humanizer, receipt dedupe, and catalog metadata", () => {
+  test("formatCompactTick and formatMetricValue handle 14-digit USD, WALCL $M, and integer claims", () => {
+    expect(formatCompactTick(40_810_000_000_000, "$", "FISCAL:DEBT_TOTAL")).toBe("$40.81T")
+    expect(formatCompactTick(6_740_000, "$M", "FRED:WALCL")).toBe("$6.74T")
+    expect(formatCompactTick(1_000_000, "USD")).toBe("$1M")
+    expect(formatCompactTick(181_000, "persons", "FRED:ICSA")).toBe("181K")
+
+    expect(formatMetricValue(40_810_000_000_000, { unit: "$", seriesId: "FISCAL:DEBT_TOTAL" })).toBe("$40.81T")
+    expect(formatMetricValue(6_740_000, { unit: "USD", seriesId: "FRED:WALCL" })).toBe("$6.74T")
+    expect(formatMetricValue(203_000, { unit: "persons", seriesId: "FRED:ICSA" })).toBe("203,000")
+    expect(formatMetricValue(1_850_000, { unit: "claims", seriesId: "FRED:CCSA" })).toBe("1,850,000")
+    expect(formatMetricDelta(-5_000, { unit: "persons", seriesId: "FRED:ICSA" })).toBe("-5,000")
+    expect(formatMetricDelta(12_400, { unit: "$M", seriesId: "FRED:WALCL" })).toBe("+$12.4B")
+  })
+
+  test("humanizeStatusToken and regime receipt dedupe remove raw enum tokens and duplicate Pillar labels", () => {
+    expect(humanizeStatusToken("BEARISH_1_5D")).toBe("Bearish (1–5D)")
+    expect(humanizeStatusToken("DEFENSIVE_HEADWIND")).toBe("Defensive Headwind")
+    expect(humanizeStatusToken("MONETARY_HAWKISH")).toBe("Monetary Hawkish")
+
+    const deduped = buildRegimeScoreReceipt({
+      asOf: "2026-12-05",
+      score: 10,
+      quadrant: "REFLATION",
+      pillars: [
+        { code: "A", label: "Pillar A", z: 0.2, state: "NEUTRAL", weight: 0.2 },
+        { code: "B", label: "Pillar B · Yield Curve", z: -0.1, state: "NEUTRAL", weight: 0.2 }
+      ]
+    })
+    expect(deduped.steps[0].label).toBe("Pillar A")
+    expect(deduped.steps[1].label).toBe("Pillar B · Yield Curve")
+  })
+
+  test("catalog helpers clean scraper notes, humanize snake_case domains, and map CFTC codes", () => {
+    expect(cleanSeriesDisplayName("US 10Y Breakeven (FusionCharts JSON; browser UA fallback)")).toBe(
+      "US 10Y Breakeven"
+    )
+    expect(formatDomainEntityLabel("cot", "088691")).toBe("Gold (GC) · 088691")
+    expect(formatDomainEntityLabel("cot", "06765T")).toBe("WTI Crude Financial (CL) · 06765T")
+    expect(
+      getHumanDomainLabel(
+        {
+          domain: "comex_deliveries",
+          labelId: "comex_deliveries",
+          labelEn: "comex_deliveries",
+          category: "FLOW",
+          rowCount: 10,
+          entityCount: 3,
+          latestTs: "2026-12-05"
+        },
+        false
+      )
+    ).toBe("COMEX Metals MTD Delivery Notices")
+    expect(findNavItem("catalog").badge).toBe("900+")
   })
 })

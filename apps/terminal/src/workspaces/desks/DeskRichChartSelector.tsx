@@ -11,6 +11,7 @@ import {
 } from "@/components/RichMetricChart"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { joinDeskSub } from "./deskFormat"
 
 export interface DeskSeriesOption {
   readonly id: string
@@ -116,16 +117,14 @@ export function DeskRichChartSelector({
               type="button"
               onClick={() => setActiveId(opt.id)}
               className={cn(
-                "font-mono-num inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-[11px] transition-colors",
+                "font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 py-1.5 text-[11px] transition-colors",
                 selected
                   ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
-                  : "border-border bg-secondary/45 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"
+                  : "border-border bg-secondary/45 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground",
+                !deskBatchQuery.isPending && !hasData && !selected && "opacity-70"
               )}
             >
               <span>{isId ? opt.labelId : opt.labelEn}</span>
-              {!deskBatchQuery.isPending && !hasData && (
-                <span className="text-[9px] text-[var(--ink-muted)]">·</span>
-              )}
             </button>
           )
         })}
@@ -139,7 +138,11 @@ export function DeskRichChartSelector({
           title={`${isId ? activeSpec.labelId : activeSpec.labelEn} (${activeSpec.id})`}
           subtitle={
             activeEntry?.meta
-              ? `${activeEntry.meta.primarySource} · ${activeEntry.meta.freq} · ${activePoints.length.toLocaleString("en-US")} obs`
+              ? joinDeskSub(
+                  activeEntry.meta.primarySource,
+                  activeEntry.meta.freq,
+                  `${activePoints.length.toLocaleString("en-US")} obs`
+                )
               : activeSpec.id
           }
           seriesId={activeSpec.id}

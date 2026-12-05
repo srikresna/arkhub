@@ -30,6 +30,7 @@ import {
   COT_CONTRACT_LABELS,
   formatContractLabel
 } from "./cotHelpers"
+import { humanizeFlowToken } from "./flowLabels"
 
 export { COT_CONTRACT_LABELS, formatContractLabel }
 
@@ -132,7 +133,7 @@ export function CotFunnelSection({
                 className="font-mono-num rounded-[3px] px-2 py-0.5 text-[10px] font-semibold"
                 style={{ background: "var(--accent-phi-soft)", color: "var(--accent-phi)" }}
               >
-                COT Z: {formatSigned(activeContractZ.z, 2)} · {activeContractZ.state}
+                COT Z: {formatSigned(activeContractZ.z, 2)} · {humanizeFlowToken(activeContractZ.state)}
               </span>
             )}
           </div>
@@ -156,7 +157,7 @@ export function CotFunnelSection({
               key={sc}
               type="button"
               onClick={() => setCotScope(sc)}
-              className="font-mono-num rounded-[4px] px-2.5 py-1 text-[11px] uppercase"
+              className="font-mono-num min-h-[36px] cursor-pointer rounded-[4px] px-2.5 py-1 text-[11px] uppercase sm:min-h-7"
               style={{
                 background: cotScope === sc ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
                 color: cotScope === sc ? "var(--accent-phi)" : "var(--ink-secondary)",
@@ -349,8 +350,10 @@ export function CotFunnelSection({
                         <button
                           type="button"
                           onClick={() => openGlossary(row.glossary!)}
+                          className="inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-[4px] sm:min-h-6 sm:min-w-6"
                           style={{ color: "var(--accent-phi)" }}
-                          title="Buka Glosarium"
+                          title={isId ? "Buka Glosarium" : "Open Glossary"}
+                          aria-label={isId ? "Buka Glosarium" : "Open Glossary"}
                         >
                           <BookOpen size={13} />
                         </button>
@@ -394,7 +397,7 @@ export function CotFunnelSection({
                         className="font-mono-num rounded-[3px] px-2 py-0.5 text-[10px]"
                         style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}
                       >
-                        {sig.signal_id}: <strong>{sig.state ?? formatSigned(sig.value, 2)}</strong>
+                        {humanizeFlowToken(sig.signal_id)}: <strong>{sig.state ? humanizeFlowToken(sig.state) : formatSigned(sig.value, 2)}</strong>
                       </span>
                     ))}
                   </div>

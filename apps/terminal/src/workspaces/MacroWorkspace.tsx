@@ -47,6 +47,34 @@ import {
   type MacroRegimePayload
 } from "./macro/macroWorkspaceSelectors"
 
+function computeCalendarDelta(
+  pts: readonly (readonly [string, number])[],
+  daysBack: number
+): number | null {
+  const clean = pts
+    .filter((p) => Number.isFinite(p[1]))
+    .map(([ts, v]) => [ts.slice(0, 10), v] as const)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+  if (clean.length < 2) return null
+  const last = clean[clean.length - 1]
+  const lastMs = Date.parse(last[0])
+  if (Number.isNaN(lastMs)) return null
+  const targetMs = lastMs - daysBack * 86_400_000
+  let bestVal: number | null = null
+  let bestDiff = Number.POSITIVE_INFINITY
+  for (let i = clean.length - 2; i >= 0; i -= 1) {
+    const ms = Date.parse(clean[i][0])
+    if (Number.isNaN(ms)) continue
+    const diff = Math.abs(ms - targetMs)
+    if (diff < bestDiff) {
+      bestDiff = diff
+      bestVal = clean[i][1]
+    }
+    if (ms < targetMs - 30 * 86_400_000) break
+  }
+  return bestVal !== null && Number.isFinite(bestVal) ? last[1] - bestVal : null
+}
+
 function computeAdaptiveDelta(
   pts: readonly (readonly [string, number])[]
 ): { readonly label: string; readonly diff: number } | null {
@@ -132,8 +160,8 @@ export function MacroWorkspace() {
   const liquidityData = (macroQuery.data?.liquidity ?? null) as LiquidityPayload | null
 
   const { nominalCurve, realAndSpreads } = useMemo(
-    () => deriveCurveTables(macroQuery.data?.curve, bundles),
-    [macroQuery.data?.curve, bundles]
+    () => deriveCurveTables(macroQuery.data?.curve, bundles, isId),
+    [macroQuery.data?.curve, bundles, isId]
   )
 
   const { fedwatchMeetings, fedwatchHistory } = useMemo(
@@ -257,7 +285,7 @@ export function MacroWorkspace() {
         params: RESET_TO_DEFAULT
       })
     }
-    return buildSeriesVerdictInput({
+    const baseVerdict = buildSeriesVerdictInput({
       metricId: heroSpec.verdictId,
       label: isId ? heroSpec.titleId : heroSpec.titleEn,
       unit: heroSpec.unit,
@@ -266,6 +294,13 @@ export function MacroWorkspace() {
       lang: locale,
       params: RESET_TO_DEFAULT
     })
+    if (heroSpec.freq === "D") {
+      const alignedDelta20d = computeCalendarDelta(heroPoints, 28)
+      if (alignedDelta20d !== null) {
+        return { ...baseVerdict, delta: alignedDelta20d }
+      }
+    }
+    return baseVerdict
   }, [heroSpec, page, deepBundles, isId, locale, asOfUtc, volRatio, heroPoints, liquidityData])
 
   if (macroQuery.isPending) {
@@ -526,8 +561,8 @@ export function MacroWorkspace() {
           </div>
           <span className="text-[11px] text-[var(--ink-muted)]">
             {isId
-              ? "Klik seri mana pun untuk membuka di Katalog Data (420+ seri)."
-              : "Click any series to open in the Data Catalog (420+ series)."}
+              ? "Klik seri mana pun untuk membuka di Katalog Data (900+ seri)."
+              : "Click any series to open in the Data Catalog (900+ series)."}
           </span>
         </div>
       </CollapsibleDeepDive>

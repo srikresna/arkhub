@@ -51,7 +51,7 @@ export function ImpactAssetList({
             type="button"
             onClick={() => onGroupFilterChange("ALL")}
             className={cn(
-              "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2 text-[11px]",
+              "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] sm:min-h-7 sm:px-2",
               groupFilter === "ALL"
                 ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                 : "border-border bg-secondary/40 text-[var(--ink-secondary)]"
@@ -65,7 +65,7 @@ export function ImpactAssetList({
               type="button"
               onClick={() => onGroupFilterChange(g.group)}
               className={cn(
-                "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2 text-[11px]",
+                "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] sm:min-h-7 sm:px-2",
                 groupFilter === g.group
                   ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                   : "border-border bg-secondary/40 text-[var(--ink-secondary)]"
@@ -85,7 +85,7 @@ export function ImpactAssetList({
             variant={isWatched ? "phi" : "outline"}
             size="xs"
             onClick={() => onToggleWatchlist(selectedAsset.symbol)}
-            className="gap-1"
+            className="min-h-[36px] gap-1 sm:min-h-7"
           >
             <Star size={11} weight={isWatched ? "fill" : "regular"} />
             <span>{isWatched ? "Watched" : "Watch"}</span>
@@ -93,7 +93,13 @@ export function ImpactAssetList({
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div
+        className={cn(
+          visiblePickerAssets.length > 7
+            ? "grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7"
+            : "flex flex-wrap gap-1.5"
+        )}
+      >
         {visiblePickerAssets.map((a) => {
           const active = a.symbol === selectedAsset.symbol
           return (
@@ -102,7 +108,7 @@ export function ImpactAssetList({
               type="button"
               onClick={() => onSelectSymbol(a.symbol)}
               className={cn(
-                "font-mono-num inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 text-xs transition-colors",
+                "font-mono-num inline-flex min-h-[36px] cursor-pointer items-center justify-between gap-1.5 rounded-[4px] border px-2.5 text-xs transition-colors sm:min-h-8",
                 active
                   ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                   : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"

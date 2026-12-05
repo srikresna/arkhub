@@ -137,6 +137,7 @@ export function MacroI096PlumbingCharts({
                     >
                       DVP−SOFR {fmtSpreadBp(latestRepo.dvp_rate, latestRepo.sofr_rate)}
                     </Badge>
+                    <span className="sr-only">, </span>
                     <Badge
                       variant={
                         isNum(latestRepo.gcf_rate) &&
@@ -148,6 +149,7 @@ export function MacroI096PlumbingCharts({
                     >
                       GCF−SOFR {fmtSpreadBp(latestRepo.gcf_rate, latestRepo.sofr_rate)}
                     </Badge>
+                    <span className="sr-only">, </span>
                     <Badge variant="outline">
                       Tri−SOFR {fmtSpreadBp(latestRepo.tri_rate, latestRepo.sofr_rate)}
                     </Badge>

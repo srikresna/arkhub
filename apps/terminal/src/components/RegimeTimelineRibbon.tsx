@@ -16,8 +16,10 @@ interface RegimeEra {
   readonly anchorEn: string
   readonly reactionId: string
   readonly reactionEn: string
-  readonly winners: string
-  readonly losers: string
+  readonly winnersId: string
+  readonly winnersEn: string
+  readonly losersId: string
+  readonly losersEn: string
 }
 
 const REGIME_ERAS: readonly RegimeEra[] = [
@@ -31,8 +33,10 @@ const REGIME_ERAS: readonly RegimeEra[] = [
     anchorEn: "COVID-19 halted global growth; the Fed cut rates to 0% and launched emergency QE.",
     reactionId: "Treasury AS & Dolar loncat di awal, lalu Emas & NQ1 bangkit cepat begitu real yield anjlok negatif.",
     reactionEn: "US Treasuries and USD spiked first, then Gold & NQ1 surged as real yields plunged deeply negative.",
-    winners: "US Treasuries, XAUUSD, NQ1",
-    losers: "CL1, Cyclicals (awal shock)"
+    winnersId: "US Treasuries, XAUUSD, NQ1",
+    winnersEn: "US Treasuries, XAUUSD, NQ1",
+    losersId: "CL1, Cyclicals (awal shock)",
+    losersEn: "CL1, Cyclicals (initial shock)"
   },
   {
     id: "2020_2021",
@@ -44,8 +48,10 @@ const REGIME_ERAS: readonly RegimeEra[] = [
     anchorEn: "Reopening plus fiscal stimulus lifted growth and inflation simultaneously.",
     reactionId: "Komoditas energi (CL1), Tembaga (HG1), Indeks AS, dan Kripto (BTCUSD) reli masif.",
     reactionEn: "Energy (CL1), Copper (HG1), US equities, and Crypto (BTCUSD) delivered massive uptrends.",
-    winners: "CL1, HG1, ES1/NQ1, BTCUSD",
-    losers: "Obligasi Durasi Panjang"
+    winnersId: "CL1, HG1, ES1/NQ1, BTCUSD",
+    winnersEn: "CL1, HG1, ES1/NQ1, BTCUSD",
+    losersId: "Obligasi Durasi Panjang",
+    losersEn: "Long-Duration Bonds"
   },
   {
     id: "2022",
@@ -57,8 +63,10 @@ const REGIME_ERAS: readonly RegimeEra[] = [
     anchorEn: "9.1% CPI inflation forced aggressive Fed rate hikes and Quantitative Tightening.",
     reactionId: "Real Yield TIPS & DXY melonjak; saham (NQ1/ES1), obligasi, dan kripto jatuh bersamaan sementara Energi & USD unggul.",
     reactionEn: "TIPS real yields and DXY surged; equities, bonds, and crypto fell together while Energy and USD outperformed.",
-    winners: "DXY, CL1/BZ1, Cash/T-Bills",
-    losers: "NQ1, BTCUSD/ETHUSD, Long Bonds"
+    winnersId: "DXY, CL1/BZ1, Cash/T-Bills",
+    winnersEn: "DXY, CL1/BZ1, Cash/T-Bills",
+    losersId: "NQ1, BTCUSD/ETHUSD, Long Bonds",
+    losersEn: "NQ1, BTCUSD/ETHUSD, Long Bonds"
   },
   {
     id: "2023",
@@ -70,8 +78,10 @@ const REGIME_ERAS: readonly RegimeEra[] = [
     anchorEn: "Inflation cooled steadily without recession; AI capex and liquidity buffers cushioned growth.",
     reactionId: "Indeks teknologi (NQ1), S&P 500 (ES1), dan BTCUSD pulih kuat saat puncak suku bunga mulai terlihat.",
     reactionEn: "Tech (NQ1), S&P 500 (ES1), and BTCUSD rebounded sharply as peak policy rates came into view.",
-    winners: "NQ1, ES1, BTCUSD",
-    losers: "VIX, DXY (mendatar)"
+    winnersId: "NQ1, ES1, BTCUSD",
+    winnersEn: "NQ1, ES1, BTCUSD",
+    losersId: "VIX, DXY (mendatar)",
+    losersEn: "VIX, DXY (flat)"
   },
   {
     id: "2024",
@@ -83,8 +93,10 @@ const REGIME_ERAS: readonly RegimeEra[] = [
     anchorEn: "The Fed began its easing cycle while central-bank gold accumulation hit records.",
     reactionId: "XAUUSD mencetak all-time high berturut-turut, diikuti ES1/NQ1 dan arus masuk ETF Spot BTC.",
     reactionEn: "XAUUSD broke successive all-time highs alongside ES1/NQ1 and strong Spot BTC ETF inflows.",
-    winners: "XAUUSD, NQ1/ES1, BTCUSD",
-    losers: "JPY (carry trade), CL1 (tertahan)"
+    winnersId: "XAUUSD, NQ1/ES1, BTCUSD",
+    winnersEn: "XAUUSD, NQ1/ES1, BTCUSD",
+    losersId: "JPY (carry trade), CL1 (tertahan)",
+    losersEn: "JPY (carry trade), CL1 (capped)"
   },
   {
     id: "2025_2026",
@@ -96,8 +108,10 @@ const REGIME_ERAS: readonly RegimeEra[] = [
     anchorEn: "Today's live macro environment computed directly from the 6-Pillar A–F compass, Dalio Quadrant, and Layer 1B Pulse.",
     reactionId: "Gunakan Kompas Rezim + Matriks Keselarasan 20D/1–5D untuk menyelaraskan bias aset dengan musim aktif.",
     reactionEn: "Use the Regime Compass and 20D/1–5D Alignment Matrix to keep swing positions aligned with the active season.",
-    winners: "Ikuti kolom Tailwind 20D",
-    losers: "Hindari kolom Headwind & Veto"
+    winnersId: "Ikuti kolom Tailwind 20D",
+    winnersEn: "Follow 20D Tailwind column",
+    losersId: "Hindari kolom Headwind & Veto",
+    losersEn: "Avoid Headwind & Veto"
   }
 ]
 
@@ -189,8 +203,13 @@ export function RegimeTimelineRibbon({
                 : selected.seasonEn}
           </div>
           <div className="font-mono-num flex flex-wrap items-center gap-2 text-[10px]">
-            <span className="text-[var(--semantic-profit)]">▲ {selected.winners}</span>
-            <span className="text-[var(--semantic-loss)]">▼ {selected.losers}</span>
+            <span className="text-[var(--semantic-profit)]">
+              ▲ {isId ? selected.winnersId : selected.winnersEn}
+            </span>
+            <span className="text-[var(--ink-muted)]">·</span>
+            <span className="text-[var(--semantic-loss)]">
+              ▼ {isId ? selected.losersId : selected.losersEn}
+            </span>
           </div>
         </div>
         <p className="mt-1.5 leading-relaxed text-[var(--ink-secondary)]">

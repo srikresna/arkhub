@@ -194,8 +194,8 @@ function SidebarTree({
   ).filter((i): i is NonNullable<typeof i> => Boolean(i))
 
   return (
-    <div className="flex h-full w-full min-w-0 flex-col bg-card">
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-3">
+    <div className="flex h-full w-full min-w-0 flex-col bg-[var(--bg-surface)] text-[var(--ink-primary)]">
+      <div className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3">
         <button
           type="button"
           onClick={() => handleSelectPage("overview")}
@@ -228,9 +228,9 @@ function SidebarTree({
       </div>
 
       <ScrollArea className="min-h-0 flex-1">
-        <nav aria-label="Data Platform Navigation" className="w-full min-w-0 space-y-1 px-2.5 py-2.5">
+        <nav aria-label="Data Platform Navigation" className="w-full min-w-0 space-y-1 px-2.5 pt-2.5 pb-10">
           {watchlist.length > 0 && (
-            <div className="mb-2 space-y-1.5 rounded-[6px] border border-border/80 bg-secondary/35 p-2">
+            <div className="mb-2 space-y-1.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/75 p-2">
               <div className="flex items-center justify-between px-0.5">
                 <span className="font-mono-num inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
                   <Star size={11} weight="fill" />
@@ -259,7 +259,7 @@ function SidebarTree({
                         "font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[10px] transition-colors",
                         isSel
                           ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
-                          : "border-border bg-card text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
                       )}
                     >
                       {verdict && <span className={cn("size-1.5 rounded-full", dotColor)} />}
@@ -451,14 +451,14 @@ function SidebarTree({
         </nav>
       </ScrollArea>
 
-      <div className="shrink-0 space-y-1.5 border-t border-border p-2.5">
+      <div className="shrink-0 space-y-1.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
         <Tooltip>
           <TooltipTrigger asChild>
             <a
               href="https://ark.srikresna.tech"
               target="_blank"
               rel="noreferrer"
-              className="flex w-full items-center justify-between gap-2 rounded-[5px] border border-[var(--accent-phi)]/40 bg-[var(--accent-phi-soft)]/35 px-2.5 py-2 text-xs font-semibold text-[var(--accent-phi)] transition-colors duration-150 hover:border-[var(--accent-phi)]"
+              className="flex w-full items-center justify-between gap-2 rounded-[5px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)] px-2.5 py-2 text-xs font-semibold text-[var(--accent-phi)] transition-colors duration-150 hover:border-[var(--accent-phi)]"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Compass size={14} aria-hidden="true" className="shrink-0" />
@@ -478,7 +478,7 @@ function SidebarTree({
               href={buildWikiUrl("/", locale)}
               target="_blank"
               rel="noreferrer"
-              className="flex w-full items-center justify-between gap-2 rounded-[5px] border border-border bg-secondary/60 px-2.5 py-2 text-xs font-medium text-foreground transition-colors duration-150 hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
+              className="flex w-full items-center justify-between gap-2 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition-colors duration-150 hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <BookOpen size={14} aria-hidden="true" className="shrink-0" />
@@ -495,7 +495,7 @@ function SidebarTree({
             <button
               type="button"
               onClick={() => setHealthDrawerOpen(true)}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[5px] border border-border bg-background/70 px-2.5 py-1.5 text-[11px] transition-colors duration-150 hover:border-[var(--border-strong)]"
+              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] text-[var(--ink-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
             >
               <span className="flex min-w-0 items-center gap-1.5">
                 <span

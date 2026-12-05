@@ -30,12 +30,12 @@ const ENERGY_CARDS = [
   { sid: "FRED:DHHNGSP", label: "Henry Hub NatGas" },
   { sid: "FRED:GASREGW", label: "US Retail Gasoline" },
   { sid: "FRED:MICH", label: "UMich Infl Exp (%)" },
-  { sid: "FRED:CORESTICKM159SFRBATL", label: "Atlanta Sticky CPI (%)" }
+  { sid: "FRED:CORESTICKM159SFRBATL", label: "Atlanta Sticky Core CPI (YoY %)" }
 ] as const
 
 const PIPELINE_CARDS = [
   { sid: "FRED:MEDCPIM158SFRBCLE", label: "Cleveland Median CPI", unit: "%" },
-  { sid: "FRED:STICKCPIM158SFRBATL", label: "Atlanta Sticky CPI", unit: "%" },
+  { sid: "FRED:STICKCPIM158SFRBATL", label: "Atlanta Sticky CPI (1M Ann.)", unit: "%" },
   { sid: "FRED:FLEXCPIM158SFRBATL", label: "Atlanta Flexible CPI", unit: "%" },
   { sid: "FRED:PPIFIS", label: "PPI Final Demand", unit: "" },
   { sid: "FRED:WPSFD49507", label: "PPI Core Goods/Svc", unit: "" },
@@ -215,7 +215,7 @@ export function MacroInflationPipelinePanel({
               <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <ReferenceLine y={2} stroke="var(--semantic-profit)" strokeDasharray="4 3" />
-              <Line type="monotone" dataKey="sticky" name="Sticky CPI (%)" stroke={palette.rose} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+              <Line type="monotone" dataKey="sticky" name="Sticky CPI (1M Ann. %)" stroke={palette.rose} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
               <Line type="monotone" dataKey="median" name="Median CPI (%)" stroke={palette.gold} strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
               <Line type="monotone" dataKey="flex" name="Flexible CPI (%)" stroke={palette.blue} strokeWidth={1.4} dot={false} connectNulls isAnimationActive={false} />
             </LineChart>

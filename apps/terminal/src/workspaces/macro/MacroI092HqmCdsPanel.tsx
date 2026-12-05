@@ -81,6 +81,14 @@ function fmtSigned(v: number | null | undefined, digits = 1, suffix = ""): strin
   return `${v >= 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
 }
 
+function fmtUsdB(v: number | null | undefined, digits = 1): string {
+  if (!isFiniteNum(v)) return "—"
+  return `$${v.toLocaleString("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits
+  })}B`
+}
+
 interface HqmCreditCdsCardProps {
   readonly isId: boolean
   readonly deepBundles: Record<string, unknown> | null | undefined
@@ -218,25 +226,25 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
                   <div className="rounded-[4px] border border-border bg-secondary p-2">
                     <div className="text-[10px] text-[var(--ink-muted)]">HY Gross</div>
                     <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--semantic-loss)]">
-                      {isFiniteNum(cds.hy_gross_notional_b) ? `$${cds.hy_gross_notional_b.toFixed(1)}B` : "—"}
+                      {fmtUsdB(cds.hy_gross_notional_b, 1)}
                     </div>
                   </div>
                   <div className="rounded-[4px] border border-border bg-secondary p-2">
                     <div className="text-[10px] text-[var(--ink-muted)]">IG Gross</div>
                     <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
-                      {isFiniteNum(cds.ig_gross_notional_b) ? `$${cds.ig_gross_notional_b.toFixed(1)}B` : "—"}
+                      {fmtUsdB(cds.ig_gross_notional_b, 1)}
                     </div>
                   </div>
                   <div className="rounded-[4px] border border-border bg-secondary p-2">
                     <div className="text-[10px] text-[var(--ink-muted)]">Total Gross</div>
                     <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
-                      {isFiniteNum(cds.total_gross_notional_b) ? `$${cds.total_gross_notional_b.toFixed(1)}B` : "—"}
+                      {fmtUsdB(cds.total_gross_notional_b, 1)}
                     </div>
                   </div>
                   <div className="rounded-[4px] border border-border bg-secondary p-2">
                     <div className="text-[10px] text-[var(--ink-muted)]">Total Net</div>
                     <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--accent-phi)]">
-                      {isFiniteNum(cds.total_net_notional_b) ? `$${cds.total_net_notional_b.toFixed(1)}B` : "—"}
+                      {fmtUsdB(cds.total_net_notional_b, 1)}
                     </div>
                   </div>
                 </div>
@@ -278,10 +286,10 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
                               {e.sector ?? "—"}
                             </td>
                             <td className="px-2 py-1 text-right">
-                              {isFiniteNum(e.gross_b) ? `$${e.gross_b.toFixed(1)}B` : "—"}
+                              {fmtUsdB(e.gross_b, 1)}
                             </td>
                             <td className="px-2 py-1 text-right text-[var(--ink-secondary)]">
-                              {isFiniteNum(e.net_b) ? `$${e.net_b.toFixed(1)}B` : "—"}
+                              {fmtUsdB(e.net_b, 1)}
                             </td>
                           </tr>
                         ))}
@@ -325,7 +333,7 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
                 Retail Money Market Funds
               </div>
               <div className="font-mono-num mt-1 text-lg font-semibold text-foreground">
-                {isFiniteNum(retail.retail_money_funds_b) ? `$${retail.retail_money_funds_b.toFixed(1)}B` : "—"}
+                {fmtUsdB(retail.retail_money_funds_b, 1)}
               </div>
               <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)]">
                 FMP:RETAIL_MONEY_FUNDS · {retail.retail_mmf_ts ?? "—"}
@@ -370,7 +378,7 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
               </div>
               <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)]">
                 {isFiniteNum(retail.gdp_b) && isFiniteNum(retail.potential_gdp_b)
-                  ? `GDP $${retail.gdp_b.toFixed(0)}B / Pot $${retail.potential_gdp_b.toFixed(0)}B`
+                  ? `GDP ${fmtUsdB(retail.gdp_b, 0)} / Pot ${fmtUsdB(retail.potential_gdp_b, 0)}`
                   : retail.output_gap_ts ?? "—"}
               </div>
             </button>

@@ -310,6 +310,16 @@ interface MacroGrowthSurprisePanelProps {
   readonly deepBundles: Record<string, unknown> | null | undefined
 }
 
+function humanizeEsiState(raw: string | null | undefined): string {
+  if (!raw) return "Neutral"
+  return raw
+    .trim()
+    .split("_")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ")
+}
+
 export function MacroGrowthSurprisePanel({
   isId,
   bundles,
@@ -344,7 +354,7 @@ export function MacroGrowthSurprisePanel({
       headerRight={
         esiBundle?.latest ? (
           <Badge variant={esiBundle.latest.value >= 0.35 ? "profit" : esiBundle.latest.value <= -0.35 ? "loss" : "outline"}>
-            ESI {esiBundle.latest.value >= 0 ? `+${esiBundle.latest.value.toFixed(2)}` : esiBundle.latest.value.toFixed(2)}σ · {esiBundle.latest.state}
+            ESI {esiBundle.latest.value >= 0 ? `+${esiBundle.latest.value.toFixed(2)}` : esiBundle.latest.value.toFixed(2)}σ · {humanizeEsiState(esiBundle.latest.state)}
           </Badge>
         ) : undefined
       }
@@ -364,9 +374,10 @@ export function MacroGrowthSurprisePanel({
               <button
                 type="button"
                 onClick={() => openGlossary("copper_gold_ratio")}
-                className="cursor-pointer text-[var(--accent-phi)] hover:underline"
+                aria-label={isId ? "Buka glosarium Rasio Copper/Gold" : "Open Copper/Gold Ratio glossary"}
+                className="inline-flex min-h-[28px] min-w-[28px] cursor-pointer items-center justify-center rounded-[4px] text-[var(--accent-phi)] hover:bg-secondary/60"
               >
-                <BookOpen size={12} />
+                <BookOpen size={12} aria-hidden="true" />
               </button>
             </div>
             <div className="h-36 w-full">

@@ -18,6 +18,10 @@ import {
   type SeriesPoint
 } from "@phark/shared"
 import { createSingleFlightTtlCache } from "./watchSql"
+import {
+  backfillAnalogueForwardReturns,
+  normalizeAnalogueFwdRecord
+} from "./watchQuantAnalogueHelpers"
 import { loadRealtimeSeriesMap } from "./watchQuantWorkbench"
 
 const CORRELATION_CACHE_TTL_MS = 60_000
@@ -499,9 +503,9 @@ function parsePitArchive(payload: Record<string, unknown> | null): PitArchivePoi
           : typeof rec.regime_label === "string"
             ? rec.regime_label
             : null,
-      fwd5: rec.fwd5 && typeof rec.fwd5 === "object" ? (rec.fwd5 as Record<string, number | null>) : undefined,
-      fwd20: rec.fwd20 && typeof rec.fwd20 === "object" ? (rec.fwd20 as Record<string, number | null>) : undefined,
-      fwd60: rec.fwd60 && typeof rec.fwd60 === "object" ? (rec.fwd60 as Record<string, number | null>) : undefined
+      fwd5: normalizeAnalogueFwdRecord(rec.fwd5 ?? rec.fwd_5),
+      fwd20: normalizeAnalogueFwdRecord(rec.fwd20 ?? rec.fwd_20),
+      fwd60: normalizeAnalogueFwdRecord(rec.fwd60 ?? rec.fwd_60)
     })
   }
   return out
@@ -557,12 +561,21 @@ export function postWatchQuantAnalogues(input: {
       ? [input.asset.trim().toUpperCase(), ...QUANT_CORE_ASSETS.filter((a) => a !== input.asset!.trim().toUpperCase())]
       : [...QUANT_CORE_ASSETS]
 
-    const result = computeRegimeAnalogues(archive, targetVector, {
+    const analogueOpts = {
       topK: input.topK ?? 10,
       minGapDays: input.minGapDays ?? 60,
       metric: metricRaw,
       assets
-    })
+    }
+    let result = computeRegimeAnalogues(archive, targetVector, analogueOpts)
+    const enrichedArchive = yield* backfillAnalogueForwardReturns(
+      archive,
+      result.analogues,
+      assets
+    )
+    if (enrichedArchive) {
+      result = computeRegimeAnalogues(enrichedArchive, targetVector, analogueOpts)
+    }
 
     return {
       archiveAvailable: archive.length > 0,

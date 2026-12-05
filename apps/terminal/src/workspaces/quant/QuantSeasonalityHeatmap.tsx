@@ -1,10 +1,10 @@
 import { GridFour } from "@phosphor-icons/react"
 import type { QuantSeasonalityBundle, QuantSeasonalityWindowKey } from "@/lib/api"
-import { formatNumber, formatSigned } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ASSET_SHORT_NAMES, getHeatmapCellStyle } from "./quantUiHelpers"
+import { ASSET_SHORT_NAMES, formatSignedPct, getHeatmapCellStyle } from "./quantUiHelpers"
 
 export interface QuantSeasonalityHeatmapProps {
   readonly bundle: QuantSeasonalityBundle
@@ -113,7 +113,7 @@ export function QuantSeasonalityHeatmap({
                       return (
                         <td
                           key={`${sym}-${mLabel}`}
-                          title={`${sym} ${mLabel}: Median ${med !== null ? `${formatSigned(med, 2)}%` : "—"}, Win Rate ${wr !== null ? `${formatNumber(wr, 0)}%` : "—"} (n=${mObj?.nYears ?? 0})`}
+                          title={`${sym} ${mLabel}: Median ${formatSignedPct(med, 2)}, Win Rate ${wr !== null ? `${formatNumber(wr, 0)}%` : "—"} (n=${mObj?.nYears ?? 0})`}
                           className={cn(
                             "rounded-[3px] px-1 py-1 text-center",
                             isCurr && "ring-1 ring-[var(--accent-phi)]"
@@ -121,7 +121,7 @@ export function QuantSeasonalityHeatmap({
                           style={style}
                         >
                           <div className="font-semibold">
-                            {med !== null ? `${formatSigned(med, 1)}%` : "—"}
+                            {formatSignedPct(med, 1)}
                           </div>
                           <div className="text-[9px] opacity-80">
                             {wr !== null ? `${formatNumber(wr, 0)}%` : ""}
@@ -140,9 +140,7 @@ export function QuantSeasonalityHeatmap({
                               : "var(--semantic-loss)"
                       }}
                     >
-                      {entry.ytdCurrentPct !== null
-                        ? `${formatSigned(entry.ytdCurrentPct, 1)}%`
-                        : "—"}
+                      {formatSignedPct(entry.ytdCurrentPct, 1)}
                     </td>
                   </tr>
                 )

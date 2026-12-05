@@ -6,6 +6,7 @@ export {
   getWatchQuantRevisions,
   getWatchQuantWorkbench,
   loadRealtimeSeriesMap,
+  normalizeEventIntelligencePayload,
   postWatchQuantFormula,
   postWatchQuantPortfolioStress
 } from "./watchQuantWorkbench"

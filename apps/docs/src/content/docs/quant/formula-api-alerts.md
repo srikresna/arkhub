@@ -11,7 +11,7 @@ Beyond pre-built models, institutional research teams need the freedom to test c
 
 ## 1. Custom Formula Lab & Free Series Picker
 
-Lets analysts combine any of the **600+ active macro, plumbing, global sovereign, crypto-institutional, physical-commodity, and market series** (690+ including mirrored derivatives series) into custom synthetic indicators, spreads, ratios, and rolling correlations using a safe, strictly causal expression engine backed by a searchable **Free Series Picker** (filterable by domain chip with instant token insertion and arbitrary target correlation selection).
+Lets analysts combine any of the **900+ live active macro, plumbing, global sovereign, crypto-institutional, physical-commodity, and market series** into custom synthetic indicators, spreads, ratios, and rolling correlations using a safe, strictly causal expression engine backed by a searchable **Free Series Picker** (filterable by domain chip with instant token insertion and arbitrary target correlation selection).
 
 ### Supported Operators & Functions
 
@@ -64,7 +64,7 @@ While the legacy one-way Telegram Daily Brief was retired under [Decision D-023]
 - **Supported Trigger Types**:
   - **Macro Regime & Risk Gates**: Master Compass crossing `≥ +0.30` RISK-ON or `≤ −0.30` RISK-OFF, plus EBP, SOFR scarcity, Treasury Cash-Drain, and RQ-03 crypto veto flips.
   - **Asset IMPACT Score Crossings**: Threshold alerts on any of the 14 core assets (`≥ +20` TAILWIND or `≤ −20` HEADWIND).
-  - **Generic `SERIES_THRESHOLD` Rules (Any of 600+ Series)**: Edge-triggered crossings over any catalog series using raw level operators (`>`, `<`), strictly causal rolling Z-score thresholds (`Z>`, `Z<` with configurable baseline window, default `252` observations), or lookback percentage-change thresholds (`Δ%>`), with optional cooldown windows.
+  - **Generic `SERIES_THRESHOLD` Rules (Any of 900+ Series)**: Edge-triggered crossings over any catalog series using raw level operators (`>`, `<`), strictly causal rolling Z-score thresholds (`Z>`, `Z<` with configurable baseline window, default `252` observations), or lookback percentage-change thresholds (`Δ%>`), with optional cooldown windows.
   - **7 Structured `INSTITUTIONAL_TRIGGER` Presets**:
     1. **Treasury Basis-Trade Squeeze** (`basis_trade_squeeze`): Crowded leveraged UST futures shorts combined with repo funding stress.
     2. **FX XCCY USD Funding Shortage** (`xccy_shortage`): Pair-calibrated CIP basis alerts (`EURUSD`/`GBPUSD <= −25bp`, `USDJPY <= −45bp`, wider proxy deadband for `AUDUSD`).
@@ -77,7 +77,7 @@ While the legacy one-way Telegram Daily Brief was retired under [Decision D-023]
 
 ## 6. Related References & Terminal Links
 
-- **Governance & Data**: [Active Decisions (D-023)](/governance/decisions/) · [Tier 0–2 Data Catalog (600+ Series)](/governance/data-catalog/)
+- **Governance & Data**: [Active Decisions (D-023)](/governance/decisions/) · [Tier 0–2 Data Catalog (900+ Series)](/governance/data-catalog/)
 - **Institutional Desks**: [Treasury Plumbing](/desks/treasury-plumbing/) · [Global Dollar](/desks/global-dollar-sovereign/) · [Crypto Institutional](/desks/crypto-institutional/) · [Physical Commodities](/desks/physical-commodities/)
 - **Foundations**: [Start Learning From Zero](/start-here/explained/00-overview/) · [Anti Look-Ahead Protocol](/backtest/protocol/)
 - **Live Tool**: [Launch Formula Lab, Revisions & Export ↗](https://watch.srikresna.tech/?page=quant_formula_api)

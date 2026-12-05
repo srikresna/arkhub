@@ -1,26 +1,50 @@
 import type { WatchDomainRawRow } from "@/lib/api"
 
 export const COT_CONTRACT_LABELS: Record<string, string> = {
+  "020601": "US 30Y Treasury Bond (ZB)",
+  "020604": "US Ultra Treasury Bond (UB)",
+  "022651": "ULSD Heating Oil (HO)",
+  "023651": "Natural Gas Henry Hub (NG)",
+  "042601": "US 2Y Treasury Note (ZT)",
+  "043602": "US 10Y Treasury Note (ZN)",
+  "044601": "US 5Y Treasury Note (ZF)",
   "067651": "WTI Crude Oil (CL)",
+  "06765T": "Brent Crude Oil (BZ)",
   "076651": "Platinum (PL)",
   "084691": "Silver (SI)",
-  "085691": "Copper COMEX Legacy (HG)",
+  "085691": "Copper Legacy (HG)",
   "085692": "Copper (HG)",
   "088691": "Gold (GC)",
+  "090741": "Canadian Dollar (6C)",
+  "092741": "Swiss Franc (6S)",
+  "095741": "Mexican Peso (6M)",
   "096742": "British Pound (6B)",
   "097741": "Japanese Yen (6J)",
-  "098662": "US Dollar Index (DX)",
+  "098662": "US Dollar Index (DXY)",
   "099741": "Euro FX (6E)",
+  "111659": "RBOB Gasoline (RB)",
+  "112741": "New Zealand Dollar (6N)",
+  "1170E1": "CBOE VIX Futures (VX)",
+  "12460+": "Dow Jones Consolidated (YM)",
+  "124603": "Dow Jones Mini (YM)",
   "133741": "Bitcoin CME (BTC)",
-  "13874+": "S&P 500 E-mini (ES)",
+  "134741": "3-Month SOFR (SR3)",
+  "13874+": "S&P 500 Consolidated (ES)",
+  "13874A": "S&P 500 E-mini (ES)",
   "146021": "Ether CME (ETH)",
+  "146022": "Micro Ether CME (MET)",
+  "20974+": "Nasdaq-100 Consolidated (NQ)",
   "209742": "Nasdaq-100 E-mini (NQ)",
-  "232741": "Australian Dollar (6A)"
+  "209747": "Micro Nasdaq-100 (MNQ)",
+  "232741": "Australian Dollar (6A)",
+  "239742": "Russell 2000 E-mini (RTY)",
+  "239747": "Micro Russell 2000 (M2K)"
 }
 
 export function formatContractLabel(code: string): string {
-  const name = COT_CONTRACT_LABELS[code]
-  return name ? `${name} · ${code}` : code
+  const clean = code.trim()
+  const name = COT_CONTRACT_LABELS[clean] ?? COT_CONTRACT_LABELS[clean.toUpperCase()]
+  return name ? `${name} · ${clean}` : `CFTC Contract ${clean}`
 }
 
 export const COT_CATEGORY_META: Record<

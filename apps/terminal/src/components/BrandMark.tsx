@@ -1,4 +1,3 @@
-import { useTerminal } from "@/context/TerminalContext"
 import { cn } from "@/lib/utils"
 
 interface BrandMarkProps {
@@ -7,23 +6,27 @@ interface BrandMarkProps {
 }
 
 export function BrandMark({ variant = "wordmark", className }: BrandMarkProps) {
-  const { theme } = useTerminal()
-  const src =
-    variant === "mark"
-      ? theme === "dark"
-        ? "/brand/phark-dark-mark.png"
-        : "/brand/phark-light-mark.png"
-      : theme === "dark"
-        ? "/brand/phark-dark-wordmark.png"
-        : "/brand/phark-light-wordmark.png"
+  const lightSrc = variant === "mark" ? "/brand/phark-light-mark.png" : "/brand/phark-light-wordmark.png"
+  const darkSrc = variant === "mark" ? "/brand/phark-dark-mark.png" : "/brand/phark-dark-wordmark.png"
+  const width = variant === "mark" ? 32 : 96
+  const height = variant === "mark" ? 28 : 24
 
   return (
-    <img
-      src={src}
-      alt="ΦARK"
-      width={variant === "mark" ? 32 : 96}
-      height={variant === "mark" ? 28 : 24}
-      className={cn("block object-contain select-none", className)}
-    />
+    <span className="inline-flex shrink-0 items-center">
+      <img
+        src={lightSrc}
+        alt="ΦARK"
+        width={width}
+        height={height}
+        className={cn("block object-contain select-none dark:hidden", className)}
+      />
+      <img
+        src={darkSrc}
+        alt="ΦARK"
+        width={width}
+        height={height}
+        className={cn("hidden object-contain select-none dark:block", className)}
+      />
+    </span>
   )
 }

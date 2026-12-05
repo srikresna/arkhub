@@ -104,7 +104,7 @@ export function QuantAnaloguesResults({
   return (
     <>
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="space-y-2 rounded-[6px] border border-border bg-card p-3.5 lg:col-span-5">
+        <div className="min-w-0 max-w-full space-y-2 rounded-[6px] border border-border bg-card p-3.5 lg:col-span-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="text-xs font-semibold text-foreground">
@@ -207,8 +207,8 @@ export function QuantAnaloguesResults({
           </div>
         </div>
 
-        <div className="space-y-2 rounded-[6px] border border-border bg-card p-3.5 lg:col-span-7">
-          <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 max-w-full space-y-2 rounded-[6px] border border-border bg-card p-3.5 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-semibold text-foreground">
               {isId
                 ? "Distribusi Return Forward Lintas Aset (5D / 20D / 60D)"
@@ -218,18 +218,18 @@ export function QuantAnaloguesResults({
               Median · IQR · Hit% · CVaR 5%
             </span>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-xs">
+          <div className="max-w-full overflow-x-auto">
+            <table className="w-full min-w-[500px] border-collapse text-xs">
               <thead>
                 <tr className="font-mono-num border-b border-border text-left text-[10px] text-[var(--ink-muted)] uppercase">
-                  <th className="py-1.5 pr-2">{isId ? "Aset" : "Asset"}</th>
-                  <th className="px-2 py-1.5 text-right">5D Med</th>
-                  <th className="px-2 py-1.5 text-right">20D Med</th>
-                  <th className="px-2 py-1.5 text-right">20D IQR</th>
-                  <th className="px-2 py-1.5 text-right">20D Hit%</th>
-                  <th className="px-2 py-1.5 text-right">20D CVaR5</th>
-                  <th className="px-2 py-1.5 text-right">60D Med</th>
-                  <th className="py-1.5 pl-2 text-right">60D Hit%</th>
+                  <th className="py-1.5 pr-1.5 whitespace-nowrap">{isId ? "Aset" : "Asset"}</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">5D Med</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">20D Med</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">20D IQR</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">20D Hit%</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">20D CVaR5</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">60D Med</th>
+                  <th className="py-1.5 pl-1.5 text-right whitespace-nowrap">60D Hit%</th>
                 </tr>
               </thead>
               <tbody className="font-mono-num divide-y divide-border/60">

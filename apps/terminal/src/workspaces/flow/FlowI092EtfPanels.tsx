@@ -13,6 +13,7 @@ import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import { humanizeFlowToken } from "./flowLabels"
 
 interface OfacShadowFleetPayload {
   readonly as_of?: string | null
@@ -288,7 +289,7 @@ export function F13EtfCrowdingCard({ isId, deepBundles, asOfUtc }: DeepBundlePan
                     {isFiniteNum(item.holders_count) ? item.holders_count.toLocaleString("en-US") : "—"}
                   </td>
                   <td className="px-2 py-1.5">
-                    {item.state ? <Badge variant={crowdVariant(item.state)}>{item.state}</Badge> : "—"}
+                    {item.state ? <Badge variant={crowdVariant(item.state)}>{humanizeFlowToken(item.state)}</Badge> : "—"}
                   </td>
                   <td className="px-2 py-1.5 text-right text-[10px] text-[var(--ink-muted)]">
                     {item.report_date ?? "—"}
@@ -371,7 +372,7 @@ export function FmpEtfTrackerCard({ isId, tracker, asOfUtc }: FmpEtfTrackerCardP
                   {isId ? "Kalibrasi Bayangan SLV 14-Hari" : "14-Day SLV Shadow Calibration"}
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  Status: {shadow.status ?? "COLLECTING"} · Target: {shadow.target_date ?? "2026-12-18"}
+                  Status: {humanizeFlowToken(shadow.status ?? "COLLECTING")} · Target: {shadow.target_date ?? "2026-12-18"}
                   {isFiniteNum(shadow.slv_divergence_pct)
                     ? ` · Divergence ${shadow.slv_divergence_pct.toFixed(2)}%`
                     : ""}
@@ -446,13 +447,13 @@ export function FmpEtfTrackerCard({ isId, tracker, asOfUtc }: FmpEtfTrackerCardP
                       key={cls}
                       type="button"
                       onClick={() => setSelectedClass(cls)}
-                      className="font-mono-num min-h-6 cursor-pointer rounded-[4px] px-2 py-0.5 text-[10px] uppercase"
+                      className="font-mono-num min-h-[36px] cursor-pointer rounded-[4px] px-2.5 py-0.5 text-[10px] sm:min-h-6"
                       style={{
                         background: selectedClass === cls ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
                         color: selectedClass === cls ? "var(--accent-phi)" : "var(--ink-secondary)"
                       }}
                     >
-                      {cls}
+                      {cls === "ALL" ? (isId ? "Semua" : "All") : humanizeFlowToken(cls)}
                     </button>
                   ))}
                 </div>
@@ -475,15 +476,20 @@ export function FmpEtfTrackerCard({ isId, tracker, asOfUtc }: FmpEtfTrackerCardP
                     {visibleEtfs.map((e) => (
                       <tr key={e.symbol}>
                         <td className="px-2.5 py-1.5">
-                          <span className="font-semibold text-[var(--accent-phi)]">{e.symbol}</span>
-                          {e.name && (
-                            <span className="ml-1.5 hidden font-sans text-[10px] text-[var(--ink-muted)] sm:inline">
-                              {e.name.slice(0, 28)}
-                            </span>
-                          )}
+                          <div className="flex min-w-0 items-baseline gap-1.5">
+                            <span className="shrink-0 font-semibold text-[var(--accent-phi)]">{e.symbol}</span>
+                            {e.name && (
+                              <span
+                                title={e.name}
+                                className="hidden max-w-[220px] truncate font-sans text-[10px] text-[var(--ink-muted)] sm:inline-block lg:max-w-[300px]"
+                              >
+                                {e.name}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-2 py-1.5 text-[10px] text-[var(--ink-secondary)]">
-                          {e.asset_class ?? "—"}
+                          {e.asset_class ? humanizeFlowToken(e.asset_class) : "—"}
                         </td>
                         <td className="px-2 py-1.5 text-right font-semibold text-foreground">
                           {isFiniteNum(e.aum_b) ? `$${e.aum_b.toFixed(1)}B` : "—"}

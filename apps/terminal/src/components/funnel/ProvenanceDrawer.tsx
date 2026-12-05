@@ -253,12 +253,15 @@ export function ProvenanceDrawer() {
       onClick={closeProvenance}
     >
       <aside
-        className="floating-layer flex h-full w-full max-w-2xl flex-col overflow-y-auto p-5"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="provenance-drawer-title"
+        className="floating-layer flex h-full w-full max-w-[calc(100vw-0.5rem)] flex-col overflow-y-auto p-4 sm:max-w-2xl sm:p-5"
         style={{ borderRadius: 0, borderLeft: "1px solid var(--border-strong)" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="flex items-center justify-between gap-2 pb-3"
+          className="flex flex-wrap items-center justify-between gap-2 pb-3"
           style={{ borderBottom: "1px solid var(--border-subtle)" }}
         >
           <div className="flex min-w-0 items-center gap-2">
@@ -273,7 +276,7 @@ export function ProvenanceDrawer() {
                     ? "AUDIT TRANSPARANSI DATA"
                     : "DATA PROVENANCE AUDIT"}
               </div>
-              <h3 className="truncate text-base font-semibold">
+              <h3 id="provenance-drawer-title" className="truncate text-base font-semibold">
                 {provenance.kind === "pillar"
                   ? isId
                     ? `Audit Sumber Data Pilar ${provenance.block}`
@@ -316,8 +319,9 @@ export function ProvenanceDrawer() {
             )}
             <button
               type="button"
+              aria-label="Close"
               onClick={closeProvenance}
-              className="cursor-pointer rounded-[4px] p-1 hover:opacity-75"
+              className="inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-[4px] p-1 hover:opacity-75 sm:min-h-7 sm:min-w-7"
               style={{ border: "1px solid var(--border-subtle)", color: "var(--ink-secondary)" }}
             >
               <X size={16} />

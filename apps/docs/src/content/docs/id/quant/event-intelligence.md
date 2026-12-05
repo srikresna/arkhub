@@ -42,7 +42,7 @@ $$
 Matriks studi peristiwa mencakup **10 keluarga data makro utama AS** (`CPI`, `CORE_CPI`, `NFP`, `CORE_PCE`, `FOMC`, `ISM_MFG`, `ISM_SVC`, `RETAIL_SALES`, `JOBLESS_CLAIMS`, dan `GDP`) bersama Permintaan Lelang Treasury dan rilis mingguan minyak EIA, dengan empat filter institusional:
 
 ```mermaid
-flowchart LR
+flowchart TD
   S["Kejutan Ekspansif PIT S_k"] --> R["Korelasi Saham-Obligasi ρ_SB (60H)"]
   R -->|ρ_SB > +0.10| INF["Rezim Inflasi / Suku Bunga<br/>Rilis Panas Menekan Saham & Obligasi"]
   R -->|ρ_SB < -0.10| GRO["Rezim Pertumbuhan<br/>Rilis Kuat Menopang Saham"]

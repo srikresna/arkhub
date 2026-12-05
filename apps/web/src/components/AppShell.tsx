@@ -421,7 +421,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 title={t.nav.watchHint}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--accent-phi)]/40 bg-[var(--accent-phi-soft)]/45 px-2.5 text-xs font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#785616]/80 bg-[#f6efe0] px-2.5 text-xs font-semibold text-[#5c3f0c] transition-colors hover:border-[#5c3f0c] hover:bg-[#efe3c8] dark:border-[var(--accent-phi)]/40 dark:bg-[var(--accent-phi-soft)]/45 dark:text-[var(--accent-phi)] dark:hover:border-[var(--accent-phi)] dark:hover:bg-[var(--accent-phi-soft)]"
               >
                 <TerminalWindow size={14} weight="regular" aria-hidden="true" />
                 <span className="hidden sm:inline">{t.nav.watch}</span>

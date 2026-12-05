@@ -14,6 +14,7 @@ import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import { humanizeFlowToken } from "./flowLabels"
 
 interface SectorRotationPayload {
   readonly as_of?: string | null
@@ -168,7 +169,7 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
         asOfUtc={rotation?.as_of ?? asOfUtc}
         headerRight={
           signals?.state ? (
-            <Badge variant={stateVariant(signals.state)}>{signals.state}</Badge>
+            <Badge variant={stateVariant(signals.state)}>{humanizeFlowToken(signals.state)}</Badge>
           ) : undefined
         }
         beginnerSummary={
@@ -246,7 +247,7 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
                           <tr key={s.sector}>
                             <td className="px-2.5 py-1.5 font-sans font-medium text-foreground">{s.sector}</td>
                             <td className="px-2 py-1.5">
-                              {s.group ? <Badge variant="outline">{s.group}</Badge> : "—"}
+                              {s.group ? <Badge variant="outline">{humanizeFlowToken(s.group)}</Badge> : "—"}
                             </td>
                             <td className="px-2 py-1.5 text-right" style={{ color: deltaColor(s.change_1d_pct) }}>
                               {fmtSigned(s.change_1d_pct, 2, "%")}
@@ -317,7 +318,11 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
               <div className="rounded-[4px] border border-border bg-secondary p-2.5">
                 <div className="flex items-center justify-between gap-1">
                   <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Altman-Z Distress</span>
-                  {corp.altman_z?.state && <Badge variant={stateVariant(corp.altman_z.state)}>{corp.altman_z.state}</Badge>}
+                  {corp.altman_z?.state && (
+                    <Badge variant={stateVariant(corp.altman_z.state)}>
+                      {humanizeFlowToken(corp.altman_z.state)}
+                    </Badge>
+                  )}
                 </div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-foreground">
                   {fmtPct(corp.altman_z?.distress_pct, 1)}
@@ -333,7 +338,11 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
               <div className="rounded-[4px] border border-border bg-secondary p-2.5">
                 <div className="flex items-center justify-between gap-1">
                   <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">EPS Revision Diff.</span>
-                  {corp.eps_revision?.state && <Badge variant={stateVariant(corp.eps_revision.state)}>{corp.eps_revision.state}</Badge>}
+                  {corp.eps_revision?.state && (
+                    <Badge variant={stateVariant(corp.eps_revision.state)}>
+                      {humanizeFlowToken(corp.eps_revision.state)}
+                    </Badge>
+                  )}
                 </div>
                 <div
                   className="font-mono-num mt-1 text-lg font-semibold"

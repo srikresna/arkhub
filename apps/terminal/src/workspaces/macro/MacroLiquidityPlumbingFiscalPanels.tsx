@@ -112,7 +112,7 @@ export function MacroFinancialConditionsPanel({
         >
           <div className="text-[10px] text-[var(--ink-muted)]">Reserves</div>
           <div className="font-mono-num font-semibold">
-            {wresbal ? `$${(wresbal.value / 1000).toFixed(0)}B` : "—"}
+            {wresbal ? `$${Math.round(wresbal.value / 1000).toLocaleString("en-US")}B` : "—"}
           </div>
           <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{wresbal?.ts ?? "—"}</div>
         </button>
@@ -271,7 +271,9 @@ export function MacroTreasuryFiscalPanel({
                 <div key={d.keyid} className="rounded-[4px] border border-border bg-secondary p-2">
                   <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">{d.label}</div>
                   <div className="font-mono-num font-semibold">
-                    {d.inventory_b !== null ? `$${d.inventory_b.toFixed(1)}B` : "—"}
+                    {d.inventory_b !== null
+                      ? `$${d.inventory_b.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}B`
+                      : "—"}
                   </div>
                   <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
                     z {d.z_score !== null ? d.z_score.toFixed(1) : "—"}
@@ -319,7 +321,9 @@ export function MacroTreasuryFiscalPanel({
               className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
             >
               <div className="text-[10px] text-[var(--ink-muted)]">Fed Interest SAAR</div>
-              <div className="font-mono-num font-semibold text-foreground">${fedInterestSaar.value.toFixed(0)}B</div>
+              <div className="font-mono-num font-semibold text-foreground">
+                ${Math.round(fedInterestSaar.value).toLocaleString("en-US")}B
+              </div>
               <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{fedInterestSaar.ts}</div>
             </button>
           )}

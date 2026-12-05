@@ -215,8 +215,8 @@ export function GlobalSovereignYieldsCard({ isId, deepBundles, asOfUtc }: MacroI
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="lg:col-span-5">
               {yields.length > 0 ? (
-                <div className="overflow-x-auto rounded-[4px] border border-border">
-                  <table className="w-full text-left text-xs">
+                <div className="max-w-full overflow-x-auto rounded-[4px] border border-border">
+                  <table className="w-full min-w-[380px] text-left text-xs">
                     <thead>
                       <tr className="border-b border-border bg-secondary/70 text-[10px] text-[var(--ink-muted)] uppercase">
                         <th className="px-2.5 py-1.5">{isId ? "Negara" : "Country"}</th>

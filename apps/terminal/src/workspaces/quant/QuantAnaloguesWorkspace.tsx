@@ -46,6 +46,10 @@ export function QuantAnaloguesWorkspace() {
     () => extractBootstrapPillarVector(bootstrapQuery.data?.regime),
     [bootstrapQuery.data?.regime]
   )
+  const hasLiveTodayVector = useMemo(
+    () => todayVector.some((v) => Math.abs(v) > 1e-6),
+    [todayVector]
+  )
 
   const [selectedSignal, setSelectedSignal] = useState("SIGNAL:REGIME_SCORE")
   const [signalCompareAsset, setSignalCompareAsset] = useState("XAUUSD")
@@ -63,12 +67,12 @@ export function QuantAnaloguesWorkspace() {
   const [vectorInitialized, setVectorInitialized] = useState(false)
 
   useEffect(() => {
-    if (!vectorInitialized && bootstrapQuery.isSuccess) {
+    if (!vectorInitialized && bootstrapQuery.isSuccess && hasLiveTodayVector) {
       setVectorDraft(todayVector)
       setVectorApplied(todayVector)
       setVectorInitialized(true)
     }
-  }, [vectorInitialized, bootstrapQuery.isSuccess, todayVector])
+  }, [vectorInitialized, bootstrapQuery.isSuccess, hasLiveTodayVector, todayVector])
 
   const signalOptions = useMemo(
     () => getSignalOptions(workbenchQuery.data?.signalSeriesIds ?? [], isId),
@@ -86,7 +90,7 @@ export function QuantAnaloguesWorkspace() {
     staleTime: 180_000
   })
 
-  const activeVector = vectorApplied ?? todayVector
+  const queryVector = vectorApplied ?? (hasLiveTodayVector ? todayVector : undefined)
 
   const analoguesQuery = useQuery({
     queryKey: [
@@ -97,12 +101,12 @@ export function QuantAnaloguesWorkspace() {
       topK,
       minGapDays,
       analogueAsset,
-      activeVector.map((v) => v.toFixed(2)).join(",")
+      queryVector ? queryVector.map((v) => v.toFixed(2)).join(",") : "live"
     ],
     queryFn: ({ signal }) =>
       watchApi.quantAnalogues(
         {
-          vector: activeVector,
+          vector: queryVector,
           topK,
           minGapDays,
           metric,
@@ -112,6 +116,23 @@ export function QuantAnaloguesWorkspace() {
       ),
     staleTime: 60_000
   })
+
+  useEffect(() => {
+    const serverVec = analoguesQuery.data?.targetVector
+    if (
+      !vectorInitialized &&
+      Array.isArray(serverVec) &&
+      serverVec.length === 6 &&
+      serverVec.some((v) => typeof v === "number" && Math.abs(v) > 1e-6)
+    ) {
+      const rounded = serverVec.map((v) => Number(v.toFixed(2)))
+      setVectorDraft(rounded)
+      setVectorApplied(rounded)
+      setVectorInitialized(true)
+    }
+  }, [vectorInitialized, analoguesQuery.data?.targetVector])
+
+  const activeVector = vectorApplied ?? (hasLiveTodayVector ? todayVector : vectorDraft)
 
   const signalSeriesPoints = signalBatchQuery.data?.series[selectedSignal]?.points ?? []
   const signalMeta = signalBatchQuery.data?.series[selectedSignal]?.meta ?? null
@@ -133,8 +154,22 @@ export function QuantAnaloguesWorkspace() {
   const isDraftDirty = vectorDraft.some((v, idx) => Math.abs(v - (activeVector[idx] ?? 0)) > 0.001)
 
   const handleUseToday = () => {
-    setVectorDraft(todayVector)
-    setVectorApplied(todayVector)
+    if (hasLiveTodayVector) {
+      setVectorDraft(todayVector)
+      setVectorApplied(todayVector)
+      setVectorInitialized(true)
+      return
+    }
+    const serverVec = analoguesQuery.data?.targetVector
+    if (Array.isArray(serverVec) && serverVec.length === 6 && serverVec.some((v) => Math.abs(v) > 1e-6)) {
+      const rounded = serverVec.map((v) => Number(v.toFixed(2)))
+      setVectorDraft(rounded)
+      setVectorApplied(rounded)
+      setVectorInitialized(true)
+      return
+    }
+    setVectorApplied(null)
+    setVectorInitialized(false)
   }
 
   const handleApplyVector = () => {
@@ -239,7 +274,15 @@ export function QuantAnaloguesWorkspace() {
                   ? `Sinyal historis PIT dibandingkan dengan harga ${signalCompareAsset}`
                   : `Point-in-time historical signal overlaid with ${signalCompareAsset} price`
               }
-              seriesId={selectedSignal}
+              headerBadge={{
+                label:
+                  selectedSignal === "SIGNAL:REGIME_SCORE"
+                    ? isId
+                      ? "Skor Rezim Utama"
+                      : "Master Regime Score"
+                    : signalLabel,
+                variant: "phi"
+              }}
               unit={signalMeta?.unit ?? (selectedSignal.includes("IMPACT_") ? "pts" : "z")}
               decimals={selectedSignal.includes("IMPACT_") ? 1 : 2}
               points={signalSeriesPoints}

@@ -13,6 +13,7 @@ import {
   simulateWhatIfMacroShock,
   WHAT_IF_SHOCK_PRESETS,
   ZERO_WHAT_IF_SHOCKS,
+  type MultivariateMacroBetasResult,
   type WhatIfAssetBaseline,
   type WhatIfBaselineContext,
   type WhatIfShockVector
@@ -35,9 +36,51 @@ import {
 export interface QuantWhatIfShockLabProps {
   readonly isId: boolean
   readonly corrData?: WatchQuantCorrelationResponse | null
+  readonly stressMultiBetas?: MultivariateMacroBetasResult | null
+  readonly onRetryStress?: () => void
 }
 
-export function QuantWhatIfShockLab({ isId, corrData: corrProp }: QuantWhatIfShockLabProps) {
+function buildFallbackMultiBetas(
+  corrData: WatchQuantCorrelationResponse | null
+): MultivariateMacroBetasResult | null {
+  const mb = corrData?.macroBetas
+  if (!mb || !Array.isArray(mb.matrix) || mb.matrix.length === 0) return null
+  const assets = corrData?.assets ?? []
+  const r2ByAsset: Record<string, number | null> = {}
+  const nByAsset: Record<string, number> = {}
+  for (let i = 0; i < assets.length; i += 1) {
+    const sym = assets[i]!
+    const rowCells = mb.cells?.[i] ?? []
+    let maxR2: number | null = null
+    let maxN = 0
+    for (const cell of rowCells) {
+      if (typeof cell?.r2 === "number" && Number.isFinite(cell.r2)) {
+        maxR2 = maxR2 === null ? cell.r2 : Math.max(maxR2, cell.r2)
+      }
+      if (typeof cell?.n === "number" && cell.n > maxN) maxN = cell.n
+    }
+    r2ByAsset[sym] = maxR2
+    nByAsset[sym] = maxN
+  }
+  return {
+    method: "multivariate_ridge_ols",
+    lambda: 1e-6,
+    windowDays: mb.windowDays ?? 60,
+    assets,
+    factors: mb.factors,
+    cells: mb.cells,
+    matrix: mb.matrix,
+    r2ByAsset,
+    nByAsset
+  }
+}
+
+export function QuantWhatIfShockLab({
+  isId,
+  corrData: corrProp,
+  stressMultiBetas,
+  onRetryStress
+}: QuantWhatIfShockLabProps) {
   const { openCalculationReceipt } = useTerminal()
   const { openTrades, isLoading: crmLoading } = useCrmSync()
 
@@ -48,7 +91,7 @@ export function QuantWhatIfShockLab({ isId, corrData: corrProp }: QuantWhatIfSho
   const corrQuery = useQuery({
     queryKey: ["watch", "quant", "correlation"],
     queryFn: watchApi.quantCorrelation,
-    enabled: !corrProp,
+    enabled: !corrProp?.multivariateMacroBetas,
     staleTime: 60_000
   })
 
@@ -59,7 +102,13 @@ export function QuantWhatIfShockLab({ isId, corrData: corrProp }: QuantWhatIfSho
   })
 
   const corrData = corrProp ?? corrQuery.data ?? null
-  const multiBetas = corrData?.multivariateMacroBetas ?? null
+  const resolvedCorrMulti = corrData?.multivariateMacroBetas ?? corrQuery.data?.multivariateMacroBetas ?? null
+  const fallbackUnivariateBetas = useMemo(
+    () => buildFallbackMultiBetas(corrData ?? corrQuery.data ?? null),
+    [corrData, corrQuery.data]
+  )
+  const multiBetas = resolvedCorrMulti ?? stressMultiBetas ?? fallbackUnivariateBetas
+  const isUnivariateFallback = !resolvedCorrMulti && !stressMultiBetas && Boolean(fallbackUnivariateBetas)
 
   const baselineContext = useMemo<WhatIfBaselineContext>(() => {
     const impact = impactQuery.data?.impact
@@ -140,9 +189,34 @@ export function QuantWhatIfShockLab({ isId, corrData: corrProp }: QuantWhatIfSho
   }
 
   if (!multiBetas || !simulation) {
+    const isActivelyLoading = corrQuery.isPending && !corrData
     return (
-      <div className="rounded-[6px] border border-dashed border-border bg-secondary/30 p-6 text-center text-xs text-[var(--ink-muted)]">
-        {isId ? "Memuat matriks Multivariate Ridge OLS 14×8..." : "Loading 14×8 Multivariate Ridge OLS beta matrix..."}
+      <div className="space-y-3 rounded-[6px] border border-dashed border-border bg-secondary/30 p-6 text-center text-xs text-[var(--ink-muted)]">
+        <div>
+          {isActivelyLoading
+            ? isId
+              ? "Memuat matriks Multivariate Ridge OLS 14×8..."
+              : "Loading 14×8 Multivariate Ridge OLS beta matrix..."
+            : isId
+              ? "Matriks beta makro 14×8 belum tersedia pada sesi ini. Muat ulang untuk menghitung ulang sensitivitas faktor."
+              : "14×8 macro beta matrix is unavailable for this session. Retry to recompute factor sensitivities."}
+        </div>
+        {!isActivelyLoading && (
+          <div className="flex justify-center">
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                void corrQuery.refetch()
+                onRetryStress?.()
+              }}
+              className="min-h-[36px] gap-1.5"
+            >
+              <ArrowsClockwise size={12} />
+              <span>{isId ? "Muat Ulang Matriks Beta" : "Retry Beta Matrix"}</span>
+            </Button>
+          </div>
+        )}
       </div>
     )
   }
@@ -159,6 +233,11 @@ export function QuantWhatIfShockLab({ isId, corrData: corrProp }: QuantWhatIfSho
         <div className="flex items-center gap-2">
           <Warning size={15} weight="fill" className="shrink-0 text-amber-400" />
           <span className="font-mono-num font-bold tracking-wider uppercase text-amber-300">SIMULATION MODE · NOT LIVE PIT</span>
+          {isUnivariateFallback && (
+            <Badge variant="outline" className="font-mono-num text-[9px]">
+              {isId ? "Beta OLS Fallback" : "OLS Beta Fallback"}
+            </Badge>
+          )}
           <span className="hidden text-[11px] text-amber-200/85 sm:inline">
             {isId ? "State lokal saja — tidak mengubah parameter global atau menulis ke ΦARK CRM." : "Local state only — never mutates live PIT parameters or writes to ΦARK CRM."}
           </span>

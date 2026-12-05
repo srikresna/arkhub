@@ -1,7 +1,11 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Flask, Lightning, ShieldWarning } from "@phosphor-icons/react"
-import { QUANT_CORE_ASSETS, type PortfolioPositionInput } from "@phark/shared"
+import {
+  QUANT_CORE_ASSETS,
+  type MultivariateMacroBetasResult,
+  type PortfolioPositionInput
+} from "@phark/shared"
 import { watchApi, type WatchQuantCorrelationResponse } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -9,7 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ASSET_SHORT_NAMES, MACRO_FACTOR_SHORT_LABELS } from "./quantUiHelpers"
+import { ASSET_SHORT_NAMES, humanizeMacroLabel, MACRO_FACTOR_SHORT_LABELS } from "./quantUiHelpers"
 import { QuantWhatIfShockLab } from "./QuantWhatIfShockLab"
 
 interface PortfolioPreset {
@@ -107,6 +111,13 @@ export function QuantPortfolioStressCard({ isId, corrData }: QuantPortfolioStres
     setWeightsApplied({ ...weightsDraft })
   }
 
+  const stressMultiBetas =
+    (
+      stressQuery.data as
+        | { readonly multivariateMacroBetas?: MultivariateMacroBetasResult | null }
+        | undefined
+    )?.multivariateMacroBetas ?? null
+
   const netMacroBetaRows = useMemo(() => {
     const betas = stressQuery.data?.netMacroBetas ?? {}
     return Object.entries(betas).map(([factor, val]) => ({
@@ -140,26 +151,26 @@ export function QuantPortfolioStressCard({ isId, corrData }: QuantPortfolioStres
               type="button"
               onClick={() => setActiveTab("live_stress")}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors",
+                "inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-medium transition-colors",
                 activeTab === "live_stress"
                   ? "bg-card text-foreground shadow-sm"
                   : "text-[var(--ink-muted)] hover:text-foreground"
               )}
             >
-              <ShieldWarning size={12} />
+              <ShieldWarning size={13} />
               <span>{isId ? "Live Portfolio Stress" : "Live Portfolio Stress"}</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("what_if")}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors",
+                "inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-medium transition-colors",
                 activeTab === "what_if"
                   ? "bg-card text-[var(--accent-phi)] shadow-sm"
                   : "text-[var(--ink-muted)] hover:text-foreground"
               )}
             >
-              <Flask size={12} />
+              <Flask size={13} />
               <span>What-If Shock Lab</span>
             </button>
           </div>
@@ -182,7 +193,12 @@ export function QuantPortfolioStressCard({ isId, corrData }: QuantPortfolioStres
 
       <CardContent className="space-y-5">
         {activeTab === "what_if" ? (
-          <QuantWhatIfShockLab isId={isId} corrData={corrData} />
+          <QuantWhatIfShockLab
+            isId={isId}
+            corrData={corrData}
+            stressMultiBetas={stressMultiBetas}
+            onRetryStress={() => void stressQuery.refetch()}
+          />
         ) : (
         <>
         <div className="space-y-3 rounded-[6px] border border-border bg-secondary/25 p-3.5">
@@ -395,8 +411,8 @@ export function QuantPortfolioStressCard({ isId, corrData }: QuantPortfolioStres
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div>
-                            <div className="text-xs font-semibold text-foreground">{shock.label}</div>
-                            <div className="text-[11px] text-[var(--ink-muted)]">{shock.shockDesc}</div>
+                            <div className="text-xs font-semibold text-foreground">{humanizeMacroLabel(shock.label)}</div>
+                            <div className="text-[11px] text-[var(--ink-muted)]">{humanizeMacroLabel(shock.shockDesc)}</div>
                           </div>
                           <span
                             className="font-mono-num text-sm font-bold"

@@ -7,6 +7,7 @@ import { formatNumber } from "@/lib/format"
 import type { PageId } from "@/lib/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { humanizeQuantBadge } from "./quantUiHelpers"
 
 interface QuantInstitutionalStressStripProps {
   readonly stress: QuantInstitutionalStressBundle | null | undefined
@@ -89,7 +90,7 @@ export function QuantInstitutionalStressStrip({
         <div className="flex flex-wrap items-center gap-1.5">
           {compositeLabel && (
             <Badge variant={compositeLabel.toUpperCase().includes("STRESS") ? "loss" : "phi"}>
-              {compositeLabel}
+              {humanizeQuantBadge(compositeLabel, isId)}
             </Badge>
           )}
           {stress.asOf && (
@@ -110,14 +111,17 @@ export function QuantInstitutionalStressStrip({
                 key={c.key}
                 type="button"
                 onClick={() => onNavigatePage(c.deskPage)}
-                className="flex cursor-pointer flex-col justify-between gap-2 rounded-[6px] border border-border bg-secondary/35 p-3 text-left transition-colors hover:border-[var(--accent-phi)]"
+                className="flex min-w-0 max-w-full cursor-pointer flex-col justify-between gap-2 overflow-hidden rounded-[6px] border border-border bg-secondary/35 p-3 text-left transition-colors hover:border-[var(--accent-phi)]"
               >
-                <div className="flex items-start justify-between gap-1.5">
-                  <span className="font-mono-num text-[10px] font-semibold text-foreground uppercase">
+                <div className="flex min-w-0 max-w-full flex-wrap items-start justify-between gap-1.5">
+                  <span className="font-mono-num min-w-0 text-[10px] font-semibold text-foreground uppercase">
                     {isId ? (c.entry.labelId ?? c.labelId) : (c.entry.labelEn ?? c.labelEn)}
                   </span>
-                  <Badge variant={stateBadgeVariant(c.entry)} className="shrink-0 text-[9px]">
-                    {c.entry.state}
+                  <Badge
+                    variant={stateBadgeVariant(c.entry)}
+                    className="max-w-full shrink-0 truncate text-[9px]"
+                  >
+                    {humanizeQuantBadge(c.entry.state, isId)}
                   </Badge>
                 </div>
 

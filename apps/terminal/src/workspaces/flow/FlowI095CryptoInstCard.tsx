@@ -6,6 +6,7 @@ import { buildDeribitSurfaceReceipt } from "@/lib/auditReceipts"
 import { AuditMathButton } from "@/components/AuditExportMenu"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
+import { humanizeFlowToken } from "./flowLabels"
 
 interface FlowI095CryptoInstCardProps {
   readonly isId: boolean
@@ -126,7 +127,7 @@ export function FlowI095CryptoInstCard({
             <button
               type="button"
               onClick={() => setPage("desk_crypto_inst")}
-              className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/35 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+              className="font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/35 px-2.5 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)] sm:min-h-7"
             >
               <span>{isId ? "Buka Desk Kripto" : "Open Crypto Desk"}</span>
               <ArrowRight size={10} />
@@ -183,7 +184,11 @@ export function FlowI095CryptoInstCard({
                             }
                           >
                             {!isOk
-                              ? row.status ?? (isId ? "Menunggu Feed" : "Awaiting Feed")
+                              ? row.status
+                                ? humanizeFlowToken(row.status)
+                                : isId
+                                  ? "Menunggu Feed"
+                                  : "Awaiting Feed"
                               : invertedTerm
                                 ? isId
                                   ? "Term Terbalik"

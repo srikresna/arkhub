@@ -177,7 +177,11 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-[6px] border border-border bg-secondary/20 p-2">
+      <div className="font-mono-num flex items-center justify-end text-[10px] text-[var(--ink-muted)] sm:hidden">
+        {isId ? "Geser diagram ke kanan untuk melihat semua node →" : "Swipe diagram horizontally to view all nodes →"}
+      </div>
+
+      <div className="max-w-full overflow-x-auto rounded-[6px] border border-border bg-secondary/20 p-2">
         <svg
           viewBox="0 0 860 220"
           className="h-auto min-w-[680px] w-full select-none"
@@ -214,7 +218,7 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
               width="40"
               height="16"
               rx="4"
-              fill="var(--bg-card)"
+              fill="var(--bg-surface)"
               stroke={activeLink === "fed_tips" ? "var(--semantic-warn)" : "var(--border-subtle)"}
             />
             <text x="204" y="99" textAnchor="middle" fontSize="9" fill="var(--ink-primary)" fontWeight="600">
@@ -243,7 +247,7 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
               width="40"
               height="16"
               rx="4"
-              fill="var(--bg-card)"
+              fill="var(--bg-surface)"
               stroke={activeLink === "tips_dxy" ? "var(--semantic-warn)" : "var(--border-subtle)"}
             />
             <text x="434" y="99" textAnchor="middle" fontSize="9" fill="var(--ink-primary)" fontWeight="600">
@@ -379,7 +383,7 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
               type="button"
               onClick={() => setActiveLink(id)}
               className={cn(
-                "font-mono-num cursor-pointer rounded-[4px] border px-2 py-1 text-[10px] transition-colors",
+                "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2 py-1 text-[10px] transition-colors sm:min-h-7",
                 active
                   ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                   : "border-border bg-secondary/45 text-[var(--ink-secondary)] hover:text-foreground"

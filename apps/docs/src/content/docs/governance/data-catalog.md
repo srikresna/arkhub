@@ -1,9 +1,9 @@
 ---
 title: "Tier 0–2 Source Hierarchy & Release Lags"
-description: "Primary official Tier-0 agencies across 30+ providers, Tier-1 cross-validation feeds, Tier-2 secondary market telemetry, 750+ active series across 25 raw domains, and publication lags."
+description: "Primary official Tier-0 agencies across 30+ providers, Tier-1 cross-validation feeds, Tier-2 secondary market telemetry, 900+ live active series across 25 raw domains, and publication lags."
 ---
 
-ΦARK WATCH tracks **750+ live active macroeconomic, liquidity, global capital-flow, positioning, crypto-derivatives, physical-commodity, equity-structure, and corporate-cycle series** across **25 raw institutional domains** and **30+ free official and institutional providers** (I-098 cross-asset expansion), governed by a strict Tier 0–2 source hierarchy. [Browse all 750+ live series in the ΦARK WATCH Data Catalog ↗](https://watch.srikresna.tech/?page=catalog)
+ΦARK WATCH tracks **900+ live active macroeconomic, liquidity, global capital-flow, positioning, crypto-derivatives, physical-commodity, equity-structure, and corporate-cycle series** across **25 raw institutional domains** and **30+ free official and institutional providers** (I-098 cross-asset expansion), governed by a strict Tier 0–2 source hierarchy. [Browse all 900+ live series in the ΦARK WATCH Data Catalog ↗](https://watch.srikresna.tech/?page=catalog)
 
 ## Tier-0 · Official Central Banks, Regulators & Statistical Agencies
 
@@ -48,9 +48,9 @@ Subject to bot protection or markup drift; pipelines must degrade gracefully and
 | **OKX Public Derivatives Feed** | BTC & ETH Perpetual Funding Rates, Open Interest, Mark-Index Basis, Order-Book Imbalance & Public Liquidations |
 | **GDELT 2.0 Global Event & Knowledge Graph** | 15-Minute Global Geopolitical Events, Mentions & Media Tone Telemetry (Degradable Narrative Context) |
 
-## Institutional Global Macro, Capital-Flow & Derivatives Expansion (I-098: 750+ Series · 25 Raw Domains · 30+ Providers)
+## Institutional Global Macro, Capital-Flow & Derivatives Expansion (I-098: 900+ Series · 25 Raw Domains · 30+ Providers)
 
-The institutional data architecture spans **750+ active series** across **25 queryable raw institutional domains** (adding `hyperliquid_perps`, `crypto_fundamentals`, `prediction_markets`, `equity_alt`, and `comex_deliveries`) and **30+ free official central banks, statistical agencies, and institutional market feeds**, extending coverage across four dedicated desks:
+The institutional data architecture spans **900+ live active series** across **25 queryable raw institutional domains** (adding `hyperliquid_perps`, `crypto_fundamentals`, `prediction_markets`, `equity_alt`, and `comex_deliveries`) and **30+ free official central banks, statistical agencies, and institutional market feeds**, extending coverage across four dedicated desks:
 
 | Institutional Desk | Analytical Coverage & Canonical Mirrored Series | Primary Official / Institutional Providers |
 |---|---|---|

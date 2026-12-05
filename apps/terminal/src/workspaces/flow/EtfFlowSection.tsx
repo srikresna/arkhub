@@ -18,6 +18,7 @@ import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTooltip"
 import { FmpEtfTrackerCard, type FmpEtfTrackerPayload } from "./FlowI092Panels"
+import { padAxisMax, padAxisMin } from "./flowLabels"
 import type { DomainSectionProps } from "./types"
 
 export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSectionProps) {
@@ -143,7 +144,7 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
                   key={m}
                   type="button"
                   onClick={() => setAssetMetric(m)}
-                  className="font-mono-num min-h-6 rounded-[4px] px-2.5 py-0.5 text-[10px] uppercase"
+                  className="font-mono-num min-h-[36px] cursor-pointer rounded-[4px] px-2.5 py-0.5 text-[10px] uppercase sm:min-h-6"
                   style={{
                     background: assetMetric === m ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
                     color: assetMetric === m ? "var(--accent-phi)" : "var(--ink-secondary)"
@@ -158,12 +159,23 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
           {dailySeries.length > 0 ? (
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={dailySeries} margin={{ left: 4, right: 10 }}>
+                <ComposedChart data={dailySeries} margin={{ top: 12, left: 4, right: 12, bottom: 4 }}>
                   <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                   <XAxis dataKey="date" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
-                  <YAxis yAxisId="flow" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} />
+                  <YAxis
+                    yAxisId="flow"
+                    tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                    width={52}
+                    domain={[padAxisMin, padAxisMax]}
+                  />
                   {(assetMetric === "btc" || assetMetric === "eth") && (
-                    <YAxis yAxisId="cum" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} />
+                    <YAxis
+                      yAxisId="cum"
+                      orientation="right"
+                      tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                      width={56}
+                      domain={["auto", padAxisMax]}
+                    />
                   )}
                   <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -214,10 +226,14 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
             issuerBars.length > 0 ? (
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={issuerBars} layout="vertical" margin={{ left: 6, right: 16 }}>
+                  <BarChart data={issuerBars} layout="vertical" margin={{ top: 10, left: 6, right: 20, bottom: 4 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis type="number" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                    <YAxis type="category" dataKey="issuer" width={60} tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
+                    <XAxis
+                      type="number"
+                      tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                      domain={[padAxisMin, padAxisMax]}
+                    />
+                    <YAxis type="category" dataKey="issuer" width={64} tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                     <ReferenceLine x={0} stroke="var(--border-strong)" />
                     <Bar dataKey="flow" name="Net Flow ($M)" radius={[2, 2, 2, 2]} isAnimationActive={false}>
@@ -236,10 +252,14 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
           ) : commodityRecentBars.length > 0 ? (
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={commodityRecentBars} margin={{ left: 4, right: 12 }}>
+                <BarChart data={commodityRecentBars} margin={{ top: 14, left: 4, right: 12, bottom: 4 }}>
                   <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                   <XAxis dataKey="date" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                  <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={46} />
+                  <YAxis
+                    tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                    width={52}
+                    domain={[padAxisMin, padAxisMax]}
+                  />
                   <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                   <ReferenceLine y={0} stroke="var(--border-strong)" />
                   <Bar

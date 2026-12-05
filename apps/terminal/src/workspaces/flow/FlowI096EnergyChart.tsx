@@ -188,7 +188,7 @@ export function FlowI096EnergyChart({
                     key={s.id}
                     type="button"
                     onClick={() => setSelectedId(s.id)}
-                    className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] uppercase transition-colors"
+                    className="font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] uppercase transition-colors sm:min-h-6"
                     style={{
                       background: active ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
                       color: active ? "var(--accent-phi)" : "var(--ink-secondary)",
@@ -208,7 +208,7 @@ export function FlowI096EnergyChart({
                     key={w}
                     type="button"
                     onClick={() => setLookbackWeeks(w)}
-                    className="font-mono-num cursor-pointer rounded-[3px] px-2 py-0.5 text-[10px]"
+                    className="font-mono-num min-h-[36px] cursor-pointer rounded-[3px] px-2 py-0.5 text-[10px] sm:min-h-6"
                     style={{
                       background: lookbackWeeks === w ? "var(--bg-surface)" : "transparent",
                       color: lookbackWeeks === w ? "var(--accent-phi)" : "var(--ink-muted)"

@@ -64,8 +64,20 @@ export function buildRegimeScoreReceipt(input: {
   const steps: CalculationReceiptStep[] = input.pillars.map((p) => {
     const normW = totalW > 0 && p.z !== null ? p.weight / totalW : 0
     const contrib = p.z !== null ? p.z * normW : null
+    const prefix = `Pillar ${p.code}`
+    const trimmedLabel = p.label.trim()
+    const cleanLabel =
+      trimmedLabel.toLowerCase() === prefix.toLowerCase() ||
+      trimmedLabel.toLowerCase() === `pilar ${p.code}`.toLowerCase()
+        ? prefix
+        : trimmedLabel.toLowerCase().startsWith(`${prefix.toLowerCase()} `) ||
+            trimmedLabel.toLowerCase().startsWith(`${prefix.toLowerCase()}·`)
+          ? trimmedLabel
+          : trimmedLabel.toLowerCase().startsWith(`pilar ${p.code}`.toLowerCase())
+            ? `${prefix}${trimmedLabel.slice(`pilar ${p.code}`.length)}`
+            : `${prefix} · ${trimmedLabel}`
     return {
-      label: `Pillar ${p.code} · ${p.label}`,
+      label: cleanLabel,
       seriesId: p.seriesId,
       rawValue: p.state,
       transformed: `z = ${fmtSignedNum(p.z, 3)}`,

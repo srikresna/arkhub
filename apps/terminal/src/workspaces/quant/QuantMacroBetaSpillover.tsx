@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { getHeatmapCellStyle, MACRO_FACTOR_SHORT_LABELS } from "./quantUiHelpers"
+import { getHeatmapCellStyle, humanizeMacroLabel, MACRO_FACTOR_SHORT_LABELS } from "./quantUiHelpers"
 
 export interface QuantMacroBetaSpilloverProps {
   readonly corrData: WatchQuantCorrelationResponse
@@ -48,6 +48,7 @@ export function QuantMacroBetaSpillover({
     () =>
       corrData.spillover.hubs.map((hub) => ({
         hub,
+        hubLabel: humanizeMacroLabel(hub),
         to: corrData.spillover.to[hub] ?? 0,
         from: corrData.spillover.from[hub] ?? 0,
         net: corrData.spillover.net[hub] ?? 0
@@ -57,7 +58,7 @@ export function QuantMacroBetaSpillover({
 
   return (
     <div className="grid gap-4 xl:grid-cols-12">
-      <Card className="xl:col-span-7">
+      <Card className="min-w-0 xl:col-span-7">
         <CardHeader>
           <div className="space-y-0.5">
             <CardTitle className="flex items-center gap-2">
@@ -181,7 +182,7 @@ export function QuantMacroBetaSpillover({
         </CardContent>
       </Card>
 
-      <Card className="xl:col-span-5">
+      <Card className="min-w-0 xl:col-span-5">
         <CardHeader>
           <div className="space-y-0.5">
             <CardTitle className="flex items-center gap-2">
@@ -210,7 +211,7 @@ export function QuantMacroBetaSpillover({
               </div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--semantic-profit)]">
                 {corrData.spillover.topTransmitter
-                  ? `${corrData.spillover.topTransmitter.hub} (${formatSigned(corrData.spillover.topTransmitter.net, 1)}%)`
+                  ? `${humanizeMacroLabel(corrData.spillover.topTransmitter.hub)} (${formatSigned(corrData.spillover.topTransmitter.net, 1)}%)`
                   : "—"}
               </div>
             </div>
@@ -220,46 +221,55 @@ export function QuantMacroBetaSpillover({
               </div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--semantic-loss)]">
                 {corrData.spillover.topReceiver
-                  ? `${corrData.spillover.topReceiver.hub} (${formatSigned(corrData.spillover.topReceiver.net, 1)}%)`
+                  ? `${humanizeMacroLabel(corrData.spillover.topReceiver.hub)} (${formatSigned(corrData.spillover.topReceiver.net, 1)}%)`
                   : "—"}
               </div>
             </div>
           </div>
 
-          <div className="h-44 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={spilloverBars} margin={{ top: 6, right: 8, left: -12, bottom: 2 }}>
-                <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                <XAxis dataKey="hub" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                <YAxis
-                  tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
-                  tickFormatter={(v) => `${v}%`}
-                />
-                <Tooltip
-                  content={
-                    <ChartTooltip
-                      valueFormatter={(v) =>
-                        typeof v === "number" ? `${formatSigned(v, 2)}%` : String(v)
-                      }
-                    />
-                  }
-                  cursor={RECHARTS_BAR_CURSOR}
-                />
-                <ReferenceLine y={0} stroke="var(--border-strong)" />
-                <Bar dataKey="net" name={isId ? "Spillover Bersih (%)" : "Net Spillover (%)"} isAnimationActive={false}>
-                  {spilloverBars.map((entry) => (
-                    <Cell
-                      key={entry.hub}
-                      fill={entry.net >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="max-w-full overflow-x-auto">
+            <div className="h-52 min-w-[320px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={spilloverBars} margin={{ top: 6, right: 8, left: -12, bottom: 20 }}>
+                  <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="hubLabel"
+                    interval={0}
+                    angle={-30}
+                    textAnchor="end"
+                    height={44}
+                    tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                  />
+                  <YAxis
+                    tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                    tickFormatter={(v) => `${v}%`}
+                  />
+                  <Tooltip
+                    content={
+                      <ChartTooltip
+                        valueFormatter={(v) =>
+                          typeof v === "number" ? `${formatSigned(v, 2)}%` : String(v)
+                        }
+                      />
+                    }
+                    cursor={RECHARTS_BAR_CURSOR}
+                  />
+                  <ReferenceLine y={0} stroke="var(--border-strong)" />
+                  <Bar dataKey="net" name={isId ? "Spillover Bersih (%)" : "Net Spillover (%)"} isAnimationActive={false}>
+                    {spilloverBars.map((entry) => (
+                      <Cell
+                        key={entry.hub}
+                        fill={entry.net >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-xs">
+          <div className="max-w-full overflow-x-auto">
+            <table className="w-full min-w-[280px] border-collapse text-xs">
               <thead>
                 <tr className="font-mono-num border-b border-border text-[10px] text-[var(--ink-muted)] uppercase">
                   <th className="py-1 text-left">Hub</th>
@@ -271,7 +281,7 @@ export function QuantMacroBetaSpillover({
               <tbody className="font-mono-num divide-y divide-border/60 text-[11px]">
                 {spilloverBars.map((row) => (
                   <tr key={row.hub}>
-                    <td className="py-1 font-semibold text-foreground">{row.hub}</td>
+                    <td className="py-1 font-semibold whitespace-nowrap text-foreground">{row.hubLabel}</td>
                     <td className="py-1 text-right text-[var(--ink-secondary)]">
                       {formatNumber(row.to, 1)}%
                     </td>

@@ -81,35 +81,118 @@ export const ASSET_SHORT_NAMES: Readonly<Record<string, string>> = {
   ETHUSD: "Ethereum"
 }
 
-export function extractBootstrapPillarVector(regime: Record<string, unknown> | null | undefined): number[] {
-  if (!regime) return [0, 0, 0, 0, 0, 0]
-  const pillars = regime.pillars
+function extractPillarNum(entry: unknown): number | null {
+  if (typeof entry === "number" && Number.isFinite(entry)) return Number(entry.toFixed(2))
+  if (!entry || typeof entry !== "object") return null
+  const rec = entry as Record<string, unknown>
+  const raw =
+    typeof rec.z === "number" && Number.isFinite(rec.z)
+      ? rec.z
+      : typeof rec.value === "number" && Number.isFinite(rec.value)
+        ? rec.value
+        : typeof rec.score === "number" && Number.isFinite(rec.score)
+          ? rec.score
+          : null
+  return raw !== null ? Number(raw.toFixed(2)) : null
+}
+
+function parsePillarsNode(pillars: unknown): number[] | null {
   const order = ["A", "B", "C", "D", "E", "F"]
-  if (Array.isArray(pillars)) {
+  if (Array.isArray(pillars) && pillars.length > 0) {
     const byId = new Map<string, number>()
     for (const p of pillars) {
-      if (p && typeof p === "object") {
-        const rec = p as Record<string, unknown>
-        const id = String(rec.id ?? rec.block ?? "").trim().toUpperCase()
-        const z = typeof rec.z === "number" && Number.isFinite(rec.z) ? rec.z : null
-        if (id && z !== null) byId.set(id, Number(z.toFixed(2)))
-      }
+      if (!p || typeof p !== "object") continue
+      const rec = p as Record<string, unknown>
+      const rawId = String(rec.id ?? rec.block ?? rec.pillar ?? "").trim().toUpperCase()
+      const id = rawId.startsWith("PILLAR_") ? rawId.slice(7) : rawId
+      const val = extractPillarNum(rec)
+      if (id && val !== null) byId.set(id, val)
     }
-    return order.map((id) => byId.get(id) ?? 0)
+    if (byId.size > 0) return order.map((id) => byId.get(id) ?? 0)
   }
-  if (pillars && typeof pillars === "object") {
+  if (pillars && typeof pillars === "object" && !Array.isArray(pillars)) {
     const rec = pillars as Record<string, unknown>
-    return order.map((id) => {
-      const entry = rec[id]
-      if (entry && typeof entry === "object") {
-        const z = (entry as Record<string, unknown>).z
-        if (typeof z === "number" && Number.isFinite(z)) return Number(z.toFixed(2))
+    let found = false
+    const vec = order.map((id) => {
+      const val = extractPillarNum(rec[id] ?? rec[id.toLowerCase()])
+      if (val !== null) {
+        found = true
+        return val
       }
-      if (typeof entry === "number" && Number.isFinite(entry)) return Number(entry.toFixed(2))
       return 0
     })
+    if (found) return vec
   }
-  return [0, 0, 0, 0, 0, 0]
+  return null
+}
+
+export function extractBootstrapPillarVector(regime: Record<string, unknown> | null | undefined): number[] {
+  if (!regime) return [0, 0, 0, 0, 0, 0]
+  const nested =
+    regime.regime && typeof regime.regime === "object" && !Array.isArray(regime.regime)
+      ? (regime.regime as Record<string, unknown>)
+      : null
+  return (
+    parsePillarsNode(regime.pillars) ??
+    parsePillarsNode(nested?.pillars) ??
+    [0, 0, 0, 0, 0, 0]
+  )
+}
+
+const QUANT_BADGE_LABELS: Readonly<Record<string, { readonly id: string; readonly en: string }>> = {
+  DISPERSION_WATCH: { id: "Waspada Dispersi", en: "Dispersion Watch" },
+  SQUEEZE_ACTIVE: { id: "Squeeze Aktif", en: "Squeeze Active" },
+  DELEVERAGING_SHOCK: { id: "Guncangan Deleveraging", en: "Deleveraging Shock" },
+  TIGHT_PHYSICAL: { id: "Fisik Ketat", en: "Tight Physical" },
+  RATE_DRIVEN: { id: "Didorong Suku Bunga", en: "Rate Driven" },
+  HEDGE_REBALANCING: { id: "Rebalancing Lindung Nilai", en: "Hedge Rebalancing" },
+  HY_OAS: { id: "HY OAS", en: "HY OAS" },
+  DFII10: { id: "10Y Real", en: "10Y Real" },
+  MIXED: { id: "Campuran", en: "Mixed" },
+  CALM: { id: "Tenang", en: "Calm" },
+  NORMAL: { id: "Normal", en: "Normal" },
+  ELEVATED: { id: "Meningkat", en: "Elevated" },
+  STRESS: { id: "Stres", en: "Stress" },
+  HIGH_STRESS: { id: "Stres Tinggi", en: "High Stress" },
+  AMPLE: { id: "Longgar", en: "Ample" },
+  BENIGN: { id: "Aman", en: "Benign" },
+  FRAGILE: { id: "Rapuh", en: "Fragile" },
+  CROWDED: { id: "Padat", en: "Crowded" },
+  CRITICAL: { id: "Kritis", en: "Critical" }
+}
+
+export function humanizeQuantBadge(raw: string | null | undefined, isId = false): string {
+  if (!raw) return "—"
+  const key = raw.trim().toUpperCase()
+  const mapped = QUANT_BADGE_LABELS[key]
+  if (mapped) return isId ? mapped.id : mapped.en
+  if (!key.includes("_")) return raw.trim()
+  return key
+    .split("_")
+    .filter(Boolean)
+    .map((w) => w.charAt(0) + w.slice(1).toLowerCase())
+    .join(" ")
+}
+
+export function humanizeMacroLabel(text: string): string {
+  const direct = MACRO_FACTOR_SHORT_LABELS[text.trim()]
+  if (direct) return direct
+  return text
+    .replace(/\bHY_OAS\b/g, "HY OAS")
+    .replace(/\bDFII10\b/g, "10Y Real")
+}
+
+export function normalizeSignedZero(val: number, digits = 1): number {
+  const threshold = 0.5 * 10 ** -digits
+  return Math.abs(val) < threshold ? 0 : val
+}
+
+export function formatSignedPct(val: number | null | undefined, digits = 1): string {
+  if (typeof val !== "number" || !Number.isFinite(val)) return "—"
+  const clean = normalizeSignedZero(val, digits)
+  if (clean === 0) return `${(0).toFixed(digits)}%`
+  const prefix = clean > 0 ? "+" : ""
+  return `${prefix}${clean.toFixed(digits)}%`
 }
 
 export function getHeatmapCellStyle(
@@ -160,7 +243,7 @@ export function getSignalOptions(discoveredIds: readonly string[], isId: boolean
   const defaults: { readonly id: string; readonly label: string }[] = [
     {
       id: "SIGNAL:REGIME_SCORE",
-      label: isId ? "Skor Rezim Utama (6-Pilar)" : "Master Regime Score (6-Pillar)"
+      label: isId ? "Skor Rezim Utama" : "Master Regime Score"
     },
     ...PILLAR_META.map((p) => ({
       id: `SIGNAL:PILLAR_${p.id}`,

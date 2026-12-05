@@ -14,8 +14,8 @@ import {
   isFiniteNum as isNum
 } from "@/lib/i096Format"
 import type { PageId } from "@/lib/navigation"
-import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
+import { humanizeImpactToken } from "./impactHelpers"
 
 interface ImpactI095ContextStripProps {
   readonly symbol: string
@@ -226,7 +226,7 @@ export function ImpactI095ContextStrip({
           {
             label: `${xccyRow?.pair ?? "EURUSD"} 3M XCCY`,
             value: fmtSigned(xccyRow?.front_3m_bp, 1, " bp"),
-            sub: xccyRow?.rate_quality === "ois_exact" ? "OIS Exact" : xccyRow?.rate_quality === "secured_repo_curve" ? "JSDA GC Repo" : xccyRow?.state ?? "IMM CIP",
+            sub: xccyRow?.rate_quality === "ois_exact" ? "OIS Exact" : xccyRow?.rate_quality === "secured_repo_curve" ? "JSDA GC Repo" : xccyRow?.state ? humanizeImpactToken(xccyRow.state) : "IMM CIP",
             seriesId: `XCCY:${xccyRow?.pair ?? "EURUSD"}_3M`,
             tone: isNum(xccyRow?.front_3m_bp) && xccyRow.front_3m_bp <= -25 ? "loss" : "neutral"
           },
@@ -316,12 +316,11 @@ export function ImpactI095ContextStrip({
           <span className="font-mono-num text-[10px] font-semibold tracking-wider text-foreground uppercase">
             {isId ? view.titleId : view.titleEn}
           </span>
-          <Badge variant="outline" className="text-[9px]">I-095/097</Badge>
         </div>
         <button
           type="button"
           onClick={() => onNavigatePage(view.deskPage)}
-          className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/30 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
+          className="font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/30 px-2.5 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] hover:border-[var(--accent-phi)] sm:min-h-7 sm:px-2"
         >
           <span>{isId ? view.deskLabelId : view.deskLabelEn}</span>
           <ArrowRight size={10} />

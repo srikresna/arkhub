@@ -1,15 +1,20 @@
-import { Database, MagnifyingGlass } from "@phosphor-icons/react"
+import { useEffect, useState } from "react"
+import { CaretLeft, CaretRight, Database, MagnifyingGlass } from "@phosphor-icons/react"
 import type { WatchCatalogResponse, WatchCatalogSeriesItem } from "@/lib/api"
-import { formatNumber } from "@/lib/format"
+import { formatMetricValue } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   CATEGORY_TABS,
+  cleanSeriesDisplayName,
   getSeriesSummary,
   type CategoryFilter
 } from "./catalogMetadata"
+
+const PAGE_SIZE = 48
 
 interface CatalogFilterHeaderProps {
   readonly isId: boolean
@@ -111,7 +116,7 @@ export function CatalogFilterHeader({
                 type="button"
                 onClick={() => onFreqFilterChange(fr)}
                 className={cn(
-                  "font-mono-num h-8 cursor-pointer rounded-[4px] border px-2 text-[11px]",
+                  "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] sm:min-h-8 sm:px-2",
                   freqFilter === fr
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                     : "border-border bg-secondary/50 text-[var(--ink-secondary)] hover:text-foreground"
@@ -130,7 +135,7 @@ export function CatalogFilterHeader({
               type="button"
               onClick={() => onCategoryChange(tab.id)}
               className={cn(
-                "font-mono-num h-7 cursor-pointer rounded-[4px] border px-2.5 text-[11px]",
+                "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] sm:min-h-7",
                 category === tab.id
                   ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                   : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:text-foreground"
@@ -158,25 +163,43 @@ export function CatalogSeriesList({
   selectedSeriesId,
   onSelectSeries
 }: CatalogSeriesListProps) {
+  const [page, setPage] = useState(1)
+  const [extraCount, setExtraCount] = useState(0)
+
+  useEffect(() => {
+    setPage(1)
+    setExtraCount(0)
+  }, [items])
+
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const startIdx = (safePage - 1) * PAGE_SIZE
+  const endIdx = Math.min(items.length, startIdx + PAGE_SIZE + extraCount)
+  const visibleItems = items.slice(startIdx, endIdx)
+  const remainingAfterSlice = Math.max(0, items.length - endIdx)
+
   return (
     <Card className="overflow-hidden lg:col-span-4">
-      <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <Database size={14} className="text-[var(--accent-phi)]" />
           <span>{isId ? "Daftar Seri Data" : "Series Directory"}</span>
         </div>
-        <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">{items.length}</span>
+        <span className="font-mono-num whitespace-nowrap text-[10px] text-[var(--ink-muted)]">
+          {items.length > 0 ? `${startIdx + 1}–${endIdx} / ${items.length}` : "0"}
+        </span>
       </div>
 
-      <ScrollArea className="h-[560px]">
+      <ScrollArea className="h-[520px]">
         <div className="divide-y divide-border/70">
-          {items.length === 0 ? (
+          {visibleItems.length === 0 ? (
             <div className="p-4 text-center text-xs text-[var(--ink-muted)]">
               {isId ? "Tidak ada seri cocok dengan filter." : "No series match your filter."}
             </div>
           ) : (
-            items.map((item) => {
+            visibleItems.map((item) => {
               const active = item.seriesId === selectedSeriesId
+              const cleanName = cleanSeriesDisplayName(item.name)
               return (
                 <button
                   key={item.seriesId}
@@ -196,21 +219,27 @@ export function CatalogSeriesList({
                     >
                       {item.seriesId}
                     </span>
-                    <span className="font-mono-num shrink-0 text-[11px] font-semibold text-foreground">
-                      {item.latestValue !== null ? formatNumber(item.latestValue, 2) : "—"}
+                    <span className="font-mono-num shrink-0 whitespace-nowrap text-[11px] font-semibold text-foreground">
+                      {item.latestValue !== null
+                        ? formatMetricValue(item.latestValue, {
+                            unit: item.unit,
+                            decimals: 2,
+                            seriesId: item.seriesId
+                          })
+                        : "—"}
                     </span>
                   </div>
                   <div className="mt-0.5 truncate text-[11px] font-medium text-foreground">
-                    {item.name}
+                    {cleanName}
                   </div>
                   <div className="mt-0.5 line-clamp-1 text-[10px] text-[var(--ink-secondary)]">
                     {getSeriesSummary(item, isId)}
                   </div>
                   <div className="font-mono-num mt-1 flex items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
-                    <span>
+                    <span className="truncate">
                       {item.block} · {item.freq} · {item.primarySource}
                     </span>
-                    <span>{item.latestTs ?? "—"}</span>
+                    <span className="shrink-0 whitespace-nowrap">{item.latestTs ?? "—"}</span>
                   </div>
                 </button>
               )
@@ -218,6 +247,59 @@ export function CatalogSeriesList({
           )}
         </div>
       </ScrollArea>
+
+      {items.length > PAGE_SIZE && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-secondary/25 px-3 py-2">
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={safePage <= 1}
+              onClick={() => {
+                setPage((p) => Math.max(1, p - 1))
+                setExtraCount(0)
+              }}
+              aria-label={isId ? "Halaman sebelumnya" : "Previous page"}
+              className="min-h-[36px] gap-1 px-2 sm:min-h-7"
+            >
+              <CaretLeft size={12} />
+              <span>{isId ? "Prev" : "Prev"}</span>
+            </Button>
+            <span className="font-mono-num px-1.5 text-[10px] whitespace-nowrap text-[var(--ink-secondary)]">
+              {safePage} / {totalPages}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={safePage >= totalPages}
+              onClick={() => {
+                setPage((p) => Math.min(totalPages, p + 1))
+                setExtraCount(0)
+              }}
+              aria-label={isId ? "Halaman berikutnya" : "Next page"}
+              className="min-h-[36px] gap-1 px-2 sm:min-h-7"
+            >
+              <span>{isId ? "Next" : "Next"}</span>
+              <CaretRight size={12} />
+            </Button>
+          </div>
+          {remainingAfterSlice > 0 && (
+            <Button
+              type="button"
+              variant="phi"
+              size="xs"
+              onClick={() => setExtraCount((c) => c + PAGE_SIZE)}
+              className="min-h-[36px] text-[10px] sm:min-h-7"
+            >
+              {isId
+                ? `Muat +${Math.min(PAGE_SIZE, remainingAfterSlice)}`
+                : `Show +${Math.min(PAGE_SIZE, remainingAfterSlice)} more`}
+            </Button>
+          )}
+        </div>
+      )}
     </Card>
   )
 }
