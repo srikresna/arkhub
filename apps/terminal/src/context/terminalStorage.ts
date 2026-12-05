@@ -25,7 +25,9 @@ export const STORAGE_KEYS = {
   savedPresets: "phark_custom_presets_v1",
   customFormulas: "phark_custom_formulas_v1",
   tourDone: "phark_watch_tour_done_v1",
-  swingChecklist: "phark_watch_swing_checklist_v1"
+  swingChecklist: "phark_watch_swing_checklist_v1",
+  sidebarCollapsed: "phark_watch_sidebar_collapsed_v1",
+  sidebarGroups: "phark_watch_sidebar_groups_v1"
 } as const
 
 export const DEFAULT_WATCHLIST: readonly string[] = [
@@ -149,6 +151,20 @@ export function parseCustomFormulas(raw: unknown): SavedCustomFormula[] {
 
 export function readStoredTourDone(): boolean {
   return safeReadStorage(STORAGE_KEYS.tourDone) === "1"
+}
+
+export function readStoredSidebarCollapsed(): boolean {
+  return safeReadStorage(STORAGE_KEYS.sidebarCollapsed) === "1"
+}
+
+export function readStoredSidebarGroups(): Record<string, boolean> | null {
+  const parsed = safeParseJson(safeReadStorage(STORAGE_KEYS.sidebarGroups))
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null
+  const out: Record<string, boolean> = {}
+  for (const [k, v] of Object.entries(parsed)) {
+    if (typeof v === "boolean") out[k] = v
+  }
+  return out
 }
 
 export function readStoredSwingChecklist(): Record<string, boolean> {

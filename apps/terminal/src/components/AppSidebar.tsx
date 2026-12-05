@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
   ArrowSquareOut,
   Bank,
@@ -30,10 +30,12 @@ import {
   Vault
 } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
+import { readStoredSidebarGroups, STORAGE_KEYS, writeStorage } from "@/context/terminalStorage"
 import {
   ALL_NAV_ITEMS,
   ASSET_GROUPS_ORDER,
   buildWikiUrl,
+  findNavGroup,
   NAV_GROUPS,
   type NavGroupId,
   type PageId
@@ -88,6 +90,31 @@ const BEGINNER_CORE_PAGES: readonly PageId[] = [
   "events_news"
 ]
 
+const DEFAULT_OPEN_GROUPS: Readonly<Record<NavGroupId, boolean>> = {
+  overview_group: true,
+  macro_group: false,
+  liquidity_group: false,
+  risk_group: false,
+  flows_group: false,
+  events_group: false,
+  assets_group: false,
+  desks_group: true,
+  quant_group: false
+}
+
+function buildInitialOpenGroups(activePage: PageId): Record<NavGroupId, boolean> {
+  const stored = readStoredSidebarGroups()
+  const activeGroupId = findNavGroup(activePage).id
+  const next: Record<NavGroupId, boolean> = { ...DEFAULT_OPEN_GROUPS }
+  if (stored) {
+    for (const g of NAV_GROUPS) {
+      if (typeof stored[g.id] === "boolean") next[g.id] = stored[g.id]
+    }
+  }
+  next[activeGroupId] = true
+  return next
+}
+
 interface SidebarAssetSummary {
   readonly symbol: string
   readonly verdict: string
@@ -101,13 +128,15 @@ interface AppSidebarProps {
 }
 
 function SidebarTree({
-  collapsed,
+  showHideButton,
+  onNavigate,
   assets,
   sseConnected,
   lastSyncUtc,
   catalogCount
 }: {
-  readonly collapsed: boolean
+  readonly showHideButton: boolean
+  readonly onNavigate?: () => void
   readonly assets: readonly SidebarAssetSummary[]
   readonly sseConnected: boolean
   readonly lastSyncUtc: string | null
@@ -128,19 +157,21 @@ function SidebarTree({
   } = useTerminal()
   const isId = locale === "id"
 
-  const [openGroups, setOpenGroups] = useState<Record<NavGroupId, boolean>>({
-    overview_group: true,
-    macro_group: true,
-    liquidity_group: false,
-    risk_group: false,
-    flows_group: false,
-    events_group: true,
-    assets_group: true,
-    desks_group: true,
-    quant_group: true
-  })
+  const [openGroups, setOpenGroups] = useState<Record<NavGroupId, boolean>>(() =>
+    buildInitialOpenGroups(page)
+  )
 
   const [assetsExpanded, setAssetsExpanded] = useState(false)
+
+  const activeGroupId = findNavGroup(page).id
+
+  useEffect(() => {
+    setOpenGroups((prev) => (prev[activeGroupId] ? prev : { ...prev, [activeGroupId]: true }))
+  }, [activeGroupId])
+
+  useEffect(() => {
+    writeStorage(STORAGE_KEYS.sidebarGroups, JSON.stringify(openGroups))
+  }, [openGroups])
 
   const verdictBySymbol = new Map(assets.map((a) => [a.symbol, a.verdict]))
 
@@ -148,53 +179,59 @@ function SidebarTree({
     setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }))
   }
 
+  const handleSelectPage = (pid: PageId) => {
+    setPage(pid)
+    onNavigate?.()
+  }
+
+  const handleSelectAsset = (sym: string) => {
+    openAssetDeepDive(sym)
+    onNavigate?.()
+  }
+
   const beginnerItems = BEGINNER_CORE_PAGES.map((pid) =>
     ALL_NAV_ITEMS.find((i) => i.id === pid)
   ).filter((i): i is NonNullable<typeof i> => Boolean(i))
 
   return (
-    <div className="flex h-full flex-col bg-card">
-      <div
-        className={cn(
-          "flex h-12 shrink-0 items-center border-b border-border px-3",
-          collapsed ? "justify-center" : "justify-between"
-        )}
-      >
+    <div className="flex h-full w-full min-w-0 flex-col bg-card">
+      <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-3">
         <button
           type="button"
-          onClick={() => setPage("overview")}
+          onClick={() => handleSelectPage("overview")}
           aria-label="ΦARK WATCH Overview"
           className="flex cursor-pointer items-center gap-1.5 rounded-[4px] py-0.5 transition-opacity duration-150 hover:opacity-85"
         >
-          {collapsed ? (
-            <BrandMark variant="mark" className="h-6 w-auto" />
-          ) : (
-            <>
-              <BrandMark variant="wordmark" className="h-5 w-auto" />
-              <span className="font-mono-num text-[10px] font-semibold tracking-[0.2em] text-[var(--ink-secondary)] uppercase">
-                WATCH
-              </span>
-            </>
-          )}
+          <BrandMark variant="wordmark" className="h-5 w-auto" />
+          <span className="font-mono-num text-[10px] font-semibold tracking-[0.2em] text-[var(--ink-secondary)] uppercase">
+            WATCH
+          </span>
         </button>
 
-        {!collapsed && (
-          <button
-            type="button"
-            onClick={toggleSidebarCollapsed}
-            className="hidden size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] transition-colors hover:bg-secondary hover:text-foreground lg:inline-flex"
-            aria-label={isId ? "Ciutkan sidebar" : "Collapse sidebar"}
-          >
-            <SidebarSimple size={15} />
-          </button>
+        {showHideButton && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={toggleSidebarCollapsed}
+                className="hidden size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] transition-colors hover:bg-secondary hover:text-foreground lg:inline-flex"
+                aria-label={isId ? "Sembunyikan sidebar (Ctrl+B)" : "Hide sidebar (⌘B)"}
+              >
+                <SidebarSimple size={15} />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              {isId ? "Sembunyikan sidebar (Ctrl+B)" : "Hide sidebar (⌘B)"}
+            </TooltipContent>
+          </Tooltip>
         )}
       </div>
 
-      <ScrollArea className="flex-1">
-        <nav aria-label="Data Platform Navigation" className={cn("space-y-3 py-3", collapsed ? "px-1.5" : "px-2.5")}>
-          {!collapsed && watchlist.length > 0 && (
-            <div className="space-y-1.5 rounded-[6px] border border-border/80 bg-secondary/35 p-2">
-              <div className="flex items-center justify-between px-1">
+      <ScrollArea className="min-h-0 flex-1">
+        <nav aria-label="Data Platform Navigation" className="w-full min-w-0 space-y-1 px-2.5 py-2.5">
+          {watchlist.length > 0 && (
+            <div className="mb-2 space-y-1.5 rounded-[6px] border border-border/80 bg-secondary/35 p-2">
+              <div className="flex items-center justify-between px-0.5">
                 <span className="font-mono-num inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
                   <Star size={11} weight="fill" />
                   {isId ? "Watchlist Saya" : "My Watchlist"}
@@ -217,7 +254,7 @@ function SidebarTree({
                     <button
                       key={sym}
                       type="button"
-                      onClick={() => openAssetDeepDive(sym)}
+                      onClick={() => handleSelectAsset(sym)}
                       className={cn(
                         "font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[10px] transition-colors",
                         isSel
@@ -235,88 +272,84 @@ function SidebarTree({
           )}
 
           {uiMode === "beginner" ? (
-            <div className="space-y-2">
-              {!collapsed && (
-                <div className="font-mono-num px-2 text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                  {isId ? "5 Menu Harian (Mode Pemula)" : "5 Daily Core Pages (Beginner)"}
-                </div>
-              )}
+            <div className="space-y-1.5">
+              <div className="font-mono-num px-2 py-1 text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                {isId ? "5 Menu Harian (Mode Pemula)" : "5 Daily Core Pages (Beginner)"}
+              </div>
               <div className="space-y-0.5">
                 {beginnerItems.map((item) => {
                   const Icon = PAGE_ICONS[item.id] ?? ChartLineUp
                   const active = page === item.id
                   const label = isId ? item.labelId : item.labelEn
-
-                  const btn = (
+                  return (
                     <button
                       key={item.id}
                       type="button"
                       aria-current={active ? "page" : undefined}
-                      onClick={() => setPage(item.id)}
+                      onClick={() => handleSelectPage(item.id)}
                       className={cn(
-                        "flex w-full cursor-pointer items-center gap-2 rounded-[5px] text-left transition-[color,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)]",
-                        collapsed ? "justify-center p-2" : "px-2.5 py-2",
+                        "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-[5px] px-2.5 py-2 text-left transition-[color,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)]",
                         active
                           ? "bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                           : "text-[var(--ink-secondary)] hover:bg-secondary hover:text-foreground"
                       )}
                     >
                       <Icon size={15} weight={active ? "fill" : "regular"} className="shrink-0" />
-                      {!collapsed && <span className="min-w-0 flex-1 truncate text-xs">{label}</span>}
+                      <span className="min-w-0 flex-1 truncate text-xs">{label}</span>
                     </button>
                   )
-
-                  if (collapsed) {
-                    return (
-                      <Tooltip key={item.id}>
-                        <TooltipTrigger asChild>{btn}</TooltipTrigger>
-                        <TooltipContent side="right">{label}</TooltipContent>
-                      </Tooltip>
-                    )
-                  }
-                  return btn
                 })}
               </div>
 
-              {!collapsed && (
-                <div className="pt-2">
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    onClick={() => setUiMode("quant")}
-                    className="w-full justify-center gap-1.5 border-[var(--accent-phi)]/40 text-[11px] text-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]/50"
-                  >
-                    <LockOpen size={12} />
-                    <span>{isId ? "Buka Semua Menu (Mode Pro)" : "Unlock All Menus (Pro Mode)"}</span>
-                  </Button>
-                </div>
-              )}
+              <div className="pt-2">
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={() => setUiMode("quant")}
+                  className="w-full justify-center gap-1.5 border-[var(--accent-phi)]/40 text-[11px] text-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]/50"
+                >
+                  <LockOpen size={12} />
+                  <span>{isId ? "Buka Semua Menu (Mode Pro)" : "Unlock All Menus (Pro Mode)"}</span>
+                </Button>
+              </div>
             </div>
           ) : (
             NAV_GROUPS.map((group) => {
               const isOpen = openGroups[group.id]
+              const hasActiveChild = group.id === activeGroupId
               return (
-                <div key={group.id} className="space-y-0.5">
-                  {!collapsed && (
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={() => toggleGroup(group.id)}
-                      className="flex w-full cursor-pointer items-center justify-between px-2 py-1 text-left"
-                    >
-                      <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                <div key={group.id} className={cn("w-full min-w-0", isOpen && "pb-1.5")}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => toggleGroup(group.id)}
+                    className={cn(
+                      "flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[4px] px-2 py-1.5 text-left transition-colors hover:bg-secondary/60",
+                      hasActiveChild && !isOpen && "bg-[var(--accent-phi-soft)]/45"
+                    )}
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "font-mono-num truncate text-[10px] font-semibold tracking-wider uppercase",
+                          hasActiveChild ? "text-[var(--accent-phi)]" : "text-[var(--ink-muted)]"
+                        )}
+                      >
                         {isId ? group.labelId : group.labelEn}
                       </span>
-                      {isOpen ? (
-                        <CaretDown size={11} className="text-[var(--ink-muted)]" />
-                      ) : (
-                        <CaretRight size={11} className="text-[var(--ink-muted)]" />
+                      {hasActiveChild && !isOpen && (
+                        <span className="size-1.5 shrink-0 rounded-full bg-[var(--accent-phi)]" />
                       )}
-                    </button>
-                  )}
+                    </span>
+                    {isOpen ? (
+                      <CaretDown size={11} className="shrink-0 text-[var(--ink-muted)]" />
+                    ) : (
+                      <CaretRight size={11} className="shrink-0 text-[var(--ink-muted)]" />
+                    )}
+                  </button>
 
-                  {(collapsed || isOpen) && (
-                    <div className="space-y-0.5">
+                  {isOpen && (
+                    <div className="mt-0.5 space-y-0.5">
                       {group.items.map((item) => {
                         const Icon = PAGE_ICONS[item.id] ?? ChartLineUp
                         const active = page === item.id
@@ -325,47 +358,32 @@ function SidebarTree({
                           item.id === "catalog" && typeof catalogCount === "number" && catalogCount > 0
                             ? String(catalogCount)
                             : item.badge
-
-                        const btn = (
+                        return (
                           <button
                             key={item.id}
                             type="button"
                             aria-current={active ? "page" : undefined}
-                            onClick={() => setPage(item.id)}
+                            onClick={() => handleSelectPage(item.id)}
+                            title={label}
                             className={cn(
-                              "flex w-full cursor-pointer items-center gap-2 rounded-[5px] text-left transition-[color,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)]",
-                              collapsed ? "justify-center p-2" : "px-2.5 py-1.5",
+                              "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-[5px] px-2.5 py-1.5 text-left transition-[color,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)]",
                               active
                                 ? "bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                                 : "text-[var(--ink-secondary)] hover:bg-secondary hover:text-foreground"
                             )}
                           >
                             <Icon size={15} weight={active ? "fill" : "regular"} className="shrink-0" />
-                            {!collapsed && (
-                              <>
-                                <span className="min-w-0 flex-1 truncate text-xs">{label}</span>
-                                {badgeText && (
-                                  <span className="font-mono-num shrink-0 rounded-[3px] border border-border bg-background/70 px-1 py-0.2 text-[9px] text-[var(--ink-muted)]">
-                                    {badgeText}
-                                  </span>
-                                )}
-                              </>
+                            <span className="min-w-0 flex-1 truncate text-xs">{label}</span>
+                            {badgeText && (
+                              <span className="font-mono-num shrink-0 rounded-[3px] border border-border bg-background/70 px-1 py-0.2 text-[9px] text-[var(--ink-muted)]">
+                                {badgeText}
+                              </span>
                             )}
                           </button>
                         )
-
-                        if (collapsed) {
-                          return (
-                            <Tooltip key={item.id}>
-                              <TooltipTrigger asChild>{btn}</TooltipTrigger>
-                              <TooltipContent side="right">{label}</TooltipContent>
-                            </Tooltip>
-                          )
-                        }
-                        return btn
                       })}
 
-                      {!collapsed && group.id === "assets_group" && (
+                      {group.id === "assets_group" && (
                         <div className="pt-1 pl-2">
                           <button
                             type="button"
@@ -373,8 +391,14 @@ function SidebarTree({
                             onClick={() => setAssetsExpanded((prev) => !prev)}
                             className="font-mono-num flex w-full cursor-pointer items-center justify-between rounded-[4px] px-2 py-1 text-[10px] text-[var(--ink-muted)] hover:bg-secondary hover:text-foreground"
                           >
-                            <span>{isId ? "Pilih Cepat 14 Aset" : "Quick Pick 14 Assets"}</span>
-                            {assetsExpanded ? <CaretDown size={11} /> : <CaretRight size={11} />}
+                            <span className="truncate">
+                              {isId ? "Pilih Cepat 14 Aset" : "Quick Pick 14 Assets"}
+                            </span>
+                            {assetsExpanded ? (
+                              <CaretDown size={11} className="shrink-0" />
+                            ) : (
+                              <CaretRight size={11} className="shrink-0" />
+                            )}
                           </button>
 
                           {assetsExpanded && (
@@ -398,7 +422,7 @@ function SidebarTree({
                                         <button
                                           key={sym}
                                           type="button"
-                                          onClick={() => openAssetDeepDive(sym)}
+                                          onClick={() => handleSelectAsset(sym)}
                                           className={cn(
                                             "font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[3px] border px-1.5 py-0.5 text-[10px] transition-colors",
                                             isSel
@@ -427,26 +451,23 @@ function SidebarTree({
         </nav>
       </ScrollArea>
 
-      <div className={cn("shrink-0 space-y-1.5 border-t border-border p-2.5", collapsed && "px-1.5")}>
+      <div className="shrink-0 space-y-1.5 border-t border-border p-2.5">
         <Tooltip>
           <TooltipTrigger asChild>
             <a
               href="https://ark.srikresna.tech"
               target="_blank"
               rel="noreferrer"
-              className={cn(
-                "flex w-full items-center gap-2 rounded-[5px] border border-[var(--accent-phi)]/40 bg-[var(--accent-phi-soft)]/35 text-xs font-semibold text-[var(--accent-phi)] transition-colors duration-150 hover:border-[var(--accent-phi)]",
-                collapsed ? "justify-center p-2" : "justify-between px-2.5 py-2"
-              )}
+              className="flex w-full items-center justify-between gap-2 rounded-[5px] border border-[var(--accent-phi)]/40 bg-[var(--accent-phi-soft)]/35 px-2.5 py-2 text-xs font-semibold text-[var(--accent-phi)] transition-colors duration-150 hover:border-[var(--accent-phi)]"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Compass size={14} aria-hidden="true" className="shrink-0" />
-                {!collapsed && <span className="truncate">ΦARK CRM</span>}
+                <span className="truncate">ΦARK CRM</span>
               </span>
-              {!collapsed && <ArrowSquareOut size={12} aria-hidden="true" className="shrink-0" />}
+              <ArrowSquareOut size={12} aria-hidden="true" className="shrink-0" />
             </a>
           </TooltipTrigger>
-          <TooltipContent side={collapsed ? "right" : "top"}>
+          <TooltipContent side="top">
             ΦARK CRM · Weekly Plan &amp; Trade Journal (ark.srikresna.tech)
           </TooltipContent>
         </Tooltip>
@@ -457,21 +478,16 @@ function SidebarTree({
               href={buildWikiUrl("/", locale)}
               target="_blank"
               rel="noreferrer"
-              className={cn(
-                "flex w-full items-center gap-2 rounded-[5px] border border-border bg-secondary/60 text-xs font-medium text-foreground transition-colors duration-150 hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]",
-                collapsed ? "justify-center p-2" : "justify-between px-2.5 py-2"
-              )}
+              className="flex w-full items-center justify-between gap-2 rounded-[5px] border border-border bg-secondary/60 px-2.5 py-2 text-xs font-medium text-foreground transition-colors duration-150 hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <BookOpen size={14} aria-hidden="true" className="shrink-0" />
-                {!collapsed && <span className="truncate">Research Wiki</span>}
+                <span className="truncate">Research Wiki</span>
               </span>
-              {!collapsed && <ArrowSquareOut size={12} aria-hidden="true" className="shrink-0" />}
+              <ArrowSquareOut size={12} aria-hidden="true" className="shrink-0" />
             </a>
           </TooltipTrigger>
-          <TooltipContent side={collapsed ? "right" : "top"}>
-            Research Wiki (research.srikresna.tech)
-          </TooltipContent>
+          <TooltipContent side="top">Research Wiki (research.srikresna.tech)</TooltipContent>
         </Tooltip>
 
         <Tooltip>
@@ -479,10 +495,7 @@ function SidebarTree({
             <button
               type="button"
               onClick={() => setHealthDrawerOpen(true)}
-              className={cn(
-                "flex w-full cursor-pointer items-center gap-2 rounded-[5px] border border-border bg-background/70 text-[11px] transition-colors duration-150 hover:border-[var(--border-strong)]",
-                collapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5"
-              )}
+              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[5px] border border-border bg-background/70 px-2.5 py-1.5 text-[11px] transition-colors duration-150 hover:border-[var(--border-strong)]"
             >
               <span className="flex min-w-0 items-center gap-1.5">
                 <span
@@ -491,20 +504,16 @@ function SidebarTree({
                     sseConnected ? "bg-[var(--semantic-profit)]" : "bg-[var(--semantic-warn)]"
                   )}
                 />
-                {!collapsed && (
-                  <span className="font-mono-num truncate text-[var(--ink-secondary)]">
-                    {sseConnected ? "Live" : isId ? "Berkala" : "Scheduled"} · {timezone}
-                  </span>
-                )}
+                <span className="font-mono-num truncate text-[var(--ink-secondary)]">
+                  {sseConnected ? "Live" : isId ? "Berkala" : "Scheduled"} · {timezone}
+                </span>
               </span>
-              {!collapsed && (
-                <Badge variant="outline" className="text-[9px]">
-                  {formatAgeShort(lastSyncUtc)}
-                </Badge>
-              )}
+              <Badge variant="outline" className="shrink-0 text-[9px]">
+                {formatAgeShort(lastSyncUtc)}
+              </Badge>
             </button>
           </TooltipTrigger>
-          <TooltipContent side={collapsed ? "right" : "top"}>
+          <TooltipContent side="top">
             {isId ? "Status Kesegaran Data" : "Data Freshness Status"}
           </TooltipContent>
         </Tooltip>
@@ -524,27 +533,33 @@ export function AppSidebar({
   return (
     <>
       <aside
+        aria-hidden={sidebarCollapsed}
         className={cn(
-          "sticky top-0 hidden h-screen shrink-0 border-r border-border transition-[width] duration-200 lg:block",
-          sidebarCollapsed ? "w-14" : "w-64"
+          "sticky top-0 hidden h-screen shrink-0 overflow-hidden transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] lg:block",
+          sidebarCollapsed ? "w-0 border-r-0" : "w-64 border-r border-border"
         )}
       >
-        <SidebarTree
-          collapsed={sidebarCollapsed}
-          assets={assets}
-          sseConnected={sseConnected}
-          lastSyncUtc={lastSyncUtc}
-          catalogCount={catalogCount}
-        />
+        <div className={cn("h-full w-64", sidebarCollapsed && "invisible")}>
+          <SidebarTree
+            showHideButton
+            assets={assets}
+            sseConnected={sseConnected}
+            lastSyncUtc={lastSyncUtc}
+            catalogCount={catalogCount}
+          />
+        </div>
       </aside>
 
       <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
         <SheetContent side="left" className="w-72 p-0">
           <SheetHeader className="sr-only">
-            <SheetTitle>{locale === "id" ? "Navigasi Katalog Data" : "Data Catalog Navigation"}</SheetTitle>
+            <SheetTitle>
+              {locale === "id" ? "Navigasi Katalog Data" : "Data Catalog Navigation"}
+            </SheetTitle>
           </SheetHeader>
           <SidebarTree
-            collapsed={false}
+            showHideButton={false}
+            onNavigate={() => setMobileSidebarOpen(false)}
             assets={assets}
             sseConnected={sseConnected}
             lastSyncUtc={lastSyncUtc}

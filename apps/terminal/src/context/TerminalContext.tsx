@@ -17,6 +17,7 @@ import {
   readStoredCustomFormulas,
   readStoredLocale,
   readStoredSavedPresets,
+  readStoredSidebarCollapsed,
   readStoredSwingChecklist,
   readStoredTheme,
   readStoredTourDone,
@@ -57,7 +58,9 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
     typeof window !== "undefined" ? parseSymbolFromSearch(window.location.search) : "XAUUSD"
   )
   const [activeCatalogSeries, setActiveCatalogSeries] = useState<string | null>("FRED:DFII10")
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
+    readStoredSidebarCollapsed()
+  )
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [healthDrawerOpen, setHealthDrawerOpen] = useState(false)
   const [customLabOpen, setCustomLabOpen] = useState(false)
@@ -110,7 +113,8 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
     writeStorage(STORAGE_KEYS.customFormulas, JSON.stringify(customFormulas))
     writeStorage(STORAGE_KEYS.tourDone, tourDone ? "1" : "0")
     writeStorage(STORAGE_KEYS.swingChecklist, JSON.stringify(swingChecklist))
-  }, [locale, uiMode, watchlist, savedPresets, customFormulas, tourDone, swingChecklist])
+    writeStorage(STORAGE_KEYS.sidebarCollapsed, sidebarCollapsed ? "1" : "0")
+  }, [locale, uiMode, watchlist, savedPresets, customFormulas, tourDone, swingChecklist, sidebarCollapsed])
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -150,6 +154,9 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault()
         setCommandOpen((prev) => !prev)
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
+        e.preventDefault()
+        setSidebarCollapsed((prev) => !prev)
       } else if (e.key === "Escape" && !e.defaultPrevented) {
         if (commandOpen) setCommandOpen(false)
         else if (glossaryKey) setGlossaryKey(null)

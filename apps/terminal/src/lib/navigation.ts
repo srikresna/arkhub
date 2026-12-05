@@ -76,7 +76,7 @@ export function buildHubUrl(path = "/app"): string {
     configured ||
     (typeof window !== "undefined" &&
     (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-      ? "http://localhost:5173"
+      ? `http://${window.location.hostname}:5173`
       : "https://ark.srikresna.tech")
   const normalizedBase = base.replace(/\/+$/, "")
   const normalizedPath = path.startsWith("/") ? path : `/${path}`
@@ -256,10 +256,10 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         id: "flow_equity",
         groupId: "flows_group",
-        labelId: "Ekuitas Breadth, Dark Pool & Insiders",
-        labelEn: "Equity Breadth, Dark Pool & Insiders",
-        subtitleId: "FINRA short volume rollup harian & SEC Form 4 cluster buying",
-        subtitleEn: "FINRA daily short volume rollup & SEC Form 4 cluster buying",
+        labelId: "Ekuitas & Dark Pool",
+        labelEn: "Equity & Dark Pool",
+        subtitleId: "Ekuitas Breadth, FINRA short volume rollup harian & SEC Form 4 cluster buying",
+        subtitleEn: "Equity Breadth, FINRA daily short volume rollup & SEC Form 4 cluster buying",
         wikiSlug: "/start-here/explained/08-block-h-flows/"
       },
       {
@@ -332,8 +332,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         id: "desk_plumbing",
         groupId: "desks_group",
-        labelId: "Treasury Plumbing & Basis-Trade",
-        labelEn: "Treasury Plumbing & Basis-Trade",
+        labelId: "Treasury & Basis-Trade",
+        labelEn: "Treasury & Basis-Trade",
         subtitleId: "OFR Repo trio, Primary Dealer FR 2004, VVIX/COR1M, lelang & COT Rates",
         subtitleEn: "OFR Repo trio, Primary Dealer FR 2004, VVIX/COR1M, auctions & Rates COT",
         wikiSlug: "/desks/treasury-plumbing/",
@@ -342,8 +342,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         id: "desk_global_fx",
         groupId: "desks_group",
-        labelId: "Dolar Global & Arus Sovereign",
-        labelEn: "Global Dollar & Sovereign Flows",
+        labelId: "Dolar & Arus Sovereign",
+        labelEn: "Dollar & Sovereign Flows",
         subtitleId: "Basis XCCY OIS/JSDA, kurva G4, MoF Jepang, TIC AS, BIS GLI & emas IMF",
         subtitleEn: "OIS/JSDA XCCY basis, G4 curves, Japan MoF, US TIC, BIS GLI & IMF gold",
         wikiSlug: "/desks/global-dollar-sovereign/",
@@ -352,8 +352,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         id: "desk_crypto_inst",
         groupId: "desks_group",
-        labelId: "Struktur Institusi Kripto",
-        labelEn: "Crypto Institutional Structure",
+        labelId: "Institusi Kripto",
+        labelEn: "Crypto Institutional",
         subtitleId: "Deribit DVOL/VRP/RR25, Fiat vs USDe stablecoin, MVRV on-chain & COT",
         subtitleEn: "Deribit DVOL/VRP/RR25, Fiat vs USDe stablecoins, on-chain MVRV & COT",
         wikiSlug: "/desks/crypto-institutional/",
@@ -363,7 +363,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         id: "desk_commodities",
         groupId: "desks_group",
         labelId: "Komoditas Fisik & Kurva",
-        labelEn: "Physical Commodities & Curves",
+        labelEn: "Commodities & Curves",
         subtitleId: "Gudang COMEX, CME RNSK & Basis-Mom, EIA 5Y musiman & COT Logam/Energi",
         subtitleEn: "COMEX vaults, CME RNSK & Basis-Mom, EIA 5Y seasonal & Metals/Energy COT",
         wikiSlug: "/desks/physical-commodities/",

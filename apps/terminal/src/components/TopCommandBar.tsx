@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface TopCommandBarProps {
   readonly sseConnected: boolean
@@ -85,15 +86,22 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
           </Button>
 
           {sidebarCollapsed && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleSidebarCollapsed}
-              className="hidden lg:inline-flex"
-              aria-label={isId ? "Perluas sidebar" : "Expand sidebar"}
-            >
-              <SidebarSimple size={16} />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={toggleSidebarCollapsed}
+                  className="hidden lg:inline-flex"
+                  aria-label={isId ? "Tampilkan sidebar (Ctrl+B)" : "Show sidebar (⌘B)"}
+                >
+                  <SidebarSimple size={16} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {isId ? "Tampilkan sidebar (Ctrl+B)" : "Show sidebar (⌘B)"}
+              </TooltipContent>
+            </Tooltip>
           )}
 
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs sm:text-sm">
