@@ -335,6 +335,16 @@ export function LiquidityCycleGauge({
           <Badge variant={phaseMeta.badgeVariant}>
             {isId ? phaseMeta.labelId : phaseMeta.labelEn}
           </Badge>
+          {cycle.version === 2 && (
+            <Badge variant="phi" className="font-mono-num text-[10px]">
+              GLI v2
+              {typeof cycle.deltaVsV1 === "number" && Number.isFinite(cycle.deltaVsV1)
+                ? ` (${formatSigned(cycle.deltaVsV1, 1)} vs v1)`
+                : typeof cycle.v1Index === "number" && Number.isFinite(cycle.v1Index)
+                  ? ` (v1 ${formatNumber(cycle.v1Index, 1)})`
+                  : ""}
+            </Badge>
+          )}
           {cycle.asOf && (
             <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
               {isId ? "Per" : "As of"} {cycle.asOf}

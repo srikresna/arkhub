@@ -1,9 +1,9 @@
 ---
 title: "Hierarki Sumber Tier 0–2 & Jeda Publikasi"
-description: "Sumber resmi primer Tier-0 lintas 22+ penyedia, validasi silang Tier-1, telemetri pasar sekunder Tier-2, 420+ seri aktif, dan jeda publikasi."
+description: "Sumber resmi primer Tier-0 lintas 23+ penyedia, validasi silang Tier-1, telemetri pasar sekunder Tier-2, 600+ seri aktif lintas 20 domain mentah, dan jeda publikasi."
 ---
 
-ΦARK WATCH memantau **420+ seri aktif makroekonomi, likuiditas, arus modal global, positioning, derivatif kripto, komoditas fisik, dan siklus korporasi** lintas **22+ penyedia resmi gratis dan institusional**, diatur dalam hierarki sumber Tier 0–2 secara ketat. [Telusuri seluruh 420+ seri live pada Katalog Data ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)
+ΦARK WATCH memantau **600+ seri aktif makroekonomi, likuiditas, arus modal global, positioning, derivatif kripto, komoditas fisik, dan siklus korporasi** (690+ termasuk seri derivatif institusional tercemin dan 20 domain mentah) lintas **23+ penyedia resmi gratis dan institusional**, diatur dalam hierarki sumber Tier 0–2 secara ketat. [Telusuri seluruh 600+ seri live pada Katalog Data ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)
 
 ## Tier-0 · Resmi Bank Sentral, Regulator & Lembaga Statistik
 
@@ -18,10 +18,10 @@ Sumber kebenaran primer untuk seluruh angka makro, kurva obligasi, neraca bank s
 | **US Treasury FiscalData, TIC & OFAC** | TGA Harian, Lelang Treasury (1979+), Neraca Fiskal Monthly Treasury Statement (MTS), Alokasi Kelas Investor Lelang 10Y/30Y, Kepemilikan & Arus Modal Bersih UST Asing Resmi vs Swasta US Treasury TIC Bulanan (Total, Jepang, Tiongkok), serta Kapal & Tonase Tanker Armada Bayangan Sanksi OFAC SDN |
 | **CFTC Socrata & Swaps Report, FINRA, SEC EDGAR, SAFE (PBoC)** | 30 Kontrak CFTC COT (TFF & Disaggregated), Agregat Notional Bruto/Bersih CDS Korporasi Mingguan CFTC (HY & IG), Volume Short Dark-Pool Reg SHO, Transaksi Insider SEC Form 4, dan Cadangan Emas Resmi Tiongkok |
 | **ECB Data Portal (European Central Bank)** | Likuiditas Berlebih Eurosystem penuh, Kurva Yield AAA & Sovereign (Bund, BTP), Agregat Moneter M3 YoY, HICP Utama & Inti YoY, serta €STR |
-| **BoE IADB & Japan MoF / Bank of Japan** | SONIA & Kurva Gilt 2Y/5Y/10Y/20Y Inggris (BoE IADB), Kurva JGB 2Y/5Y/10Y/20Y/30Y, Arus Sekuritas Lintas Batas Mingguan MoF Jepang (Obligasi & Ekuitas Outward/Inward), Suku Bunga Call & Basis Moneter BoJ YoY |
+| **BoE IADB, JSDA & Japan MoF / Bank of Japan** | SONIA, Kurva Spot BoE SONIA OIS (1B–2T majemuk kontinu) & Kurva Gilt 2Y/5Y/10Y/20Y Inggris; JSDA Tokyo GC Repo Rate (TRR ON–1T); Kurva JGB 1Y/2Y/5Y/10Y/20Y/30Y, Arus Sekuritas Lintas Batas Mingguan MoF Jepang (Obligasi & Ekuitas Outward/Inward), Suku Bunga Call & Basis Moneter BoJ YoY |
 | **BIS SDMX v2 (Bank for International Settlements)** | Global Liquidity Indicators (GLI USD/EUR/JPY), Real Effective Exchange Rates (REER US/EU/JP/CN), Credit-to-GDP Gaps, Debt Service Ratios (DSR), Suku Bunga Kebijakan (RBA, BoC, SNB, PBoC), dan Harga Properti Riil |
 | **IMF SDMX 3.0 (International Monetary Fund)** | Porsi Cadangan Devisa Global COFER Kuartalan (USD, EUR, JPY, GBP, CNY) dan Cadangan Emas Fisik Bank Sentral Resmi IRFCL Bulanan (Metrik Ton) |
-| **US Energy Information Administration (EIA API v2)** | 6 seri aktif mingguan minyak bumi & gas alam (Minyak Mentah Komersial, Cushing, Bensin, Distilat, Produksi Minyak Mentah & Penyimpanan Gas Alam) |
+| **US Energy Information Administration (EIA API v2)** | 6 seri aktif mingguan minyak bumi & gas alam (Minyak Mentah Komersial, Cushing, Cadangan Minyak Strategis SPR WCSSTUS1, Bensin, Distilat & Penyimpanan Gas Alam) beserta pita persentil musiman 5 tahun |
 
 ## Tier-1 · Provider Berbayar (Cross-Validation, Failover & sumber data Unik)
 
@@ -46,16 +46,16 @@ Dapat berhenti sementara akibat proteksi bot atau perubahan markup; seluruh pipe
 | **OKX Public Derivatives Feed** | Funding Rate Perpetual BTC & ETH, Open Interest, Basis Mark-Index, Ketidakseimbangan Order-Book & Likuidasi Publik |
 | **GDELT 2.0 Global Event & Knowledge Graph** | Telemetri Peristiwa Geopolitik Global 15-Menit, Frekuensi Sebutan & Nada Media (Konteks Naratif Degradable) |
 
-## Perluasan Makro Global, Arus Modal & Derivatif Institusional (420+ Seri · 22+ Penyedia)
+## Perluasan Makro Global, Arus Modal & Derivatif Institusional (600+ Seri · 20 Domain Mentah · 23+ Penyedia)
 
-Arsitektur data institusional mencakup **420+ seri aktif** lintas **22+ bank sentral resmi gratis, badan statistik, dan sumber pasar institusional**, memperluas cakupan pada empat pilar analitik utama:
+Arsitektur data institusional mencakup **690+ seri aktif** lintas **20 domain mentah institusional** dan **23+ bank sentral resmi gratis, badan statistik, serta umpan pasar institusional**, yang dipetakan ke empat meja riset khusus:
 
-| Pilar | Cakupan Analitik & Seri Utama | Penyedia Resmi / Institusional Utama |
+| Meja Institusi | Cakupan Analitik & Seri Kanonik Tercermin | Penyedia Resmi / Institusional Utama |
 |---|---|---|
-| **1. Volatilitas, Plumbing & Pasokan Fiskal** | CBOE `VVIX`, `COR1M`, `COR3M`, `RVX`, `VIX1D`; Trio Repo OFR STFM (`DVP`, `GCF`, `Tri-Party`), `MMF` & `FSI` 5 kategori aditif; kapasitas UST (Bills/Coupons/TIPS/FRN) & settlement fails Primary Dealer NY Fed; FiscalData `MTS` & alokasi kelas investor lelang 10Y/30Y; nowcast inflasi 4-jalur Cleveland Fed (`CPI`, `Core CPI`, `PCE`, `Core PCE`); kredit 30Y FRED (`DBAA−DAAA`), JOLTS Quits/Hires/Layoffs & `STLFSI4` | CBOE, OFR, NY Fed, US Treasury FiscalData, Cleveland Fed, FRED |
-| **2. Bank Sentral Global & Arus Modal Kedaulatan** | Aliran penuh ECB Data Portal (Likuiditas Berlebih, kurva `Bund`/`BTP`, `M3 YoY`, `HICP`); BoE IADB (`SONIA`, UK Gilt 2Y/5Y/10Y/20Y); Arus Sekuritas Lintas Batas Mingguan MoF Jepang & Basis Moneter BoJ; BIS SDMX v2 (`GLI`, `REER`, Credit-to-GDP Gap, `DSR`); arus UST Asing Resmi vs Swasta US Treasury `TIC`; cadangan devisa `COFER` & tonase emas bank sentral `IRFCL` IMF SDMX 3.0; Struktur Tenor XCCY IMM Forward-to-Forward Multi-FX (`3B` vs `1T`) | BIS SDMX v2, ECB Data Portal, BoE IADB, Japan MoF / BoJ, US Treasury TIC, IMF SDMX 3.0 |
-| **3. Opsi Kripto Institusional & On-Chain** | Deribit Public v2 BTC/ETH `DVOL`, skew risk-reversal 25-delta (`7H`/`30H`/`90H`), kemiringan tenor (`30H−7H`, `90H−30H`), Max Pain OI & VRP linier 30H (`DVOL − RV30`); arus pasokan 7H/30H & deviasi peg per stablecoin (`USDT`, `USDC`, `USDe`, `DAI`); Coin Metrics Community v4 `MVRV` (Z-score 365H), Alamat Aktif & Arus Bersih Bursa | Deribit Public v2, DeFiLlama, Coin Metrics Community v4, OKX |
-| **4. Opsi Komoditas, Positioning & Pasokan Fisik** | Perluasan **30 kontrak CFTC COT** (TFF Finansial & Disaggregated Komoditas); Risk-Neutral Skewness (`RNSK`, forward ATM Put-Call Parity) & skew 25-delta opsi komoditas CME; Basis-Momentum futures likuid `20H`/`60H` Tembaga/Perak/Emas/Platinum; stok gudang harian COMEX Registered vs Eligible; EIA API v2 aktif (`6` seri mingguan minyak bumi & gas alam) | CFTC Socrata, CME Group, COMEX Daily Stocks, EIA API v2 |
+| **1. Treasury Plumbing, Volatilitas & Fiskal** | CBOE `VVIX`, `COR1M`, `COR3M`, `RVX`, `VIX1D`; Trio Repo OFR STFM (`DVP`, `GCF`, `Tri-Party`), `MMF` & `FSI` 5 kategori aditif; seri Primary Dealer NY Fed (`PD:UST_TOTAL_M`, `PD:UST_COUPONS_M`, `PD:FAILS_DELIVER_M`); FiscalData `MTS` & alokasi lelang 10Y/30Y; nowcast inflasi Cleveland Fed (`CLEVE:NOWCAST`); kredit 30Y FRED (`DBAA−DAAA`) & kredit perbankan (`BUSLOANS`, `CREACBW027SBOG`) | CBOE, OFR, NY Fed, US Treasury FiscalData, Cleveland Fed, FRED |
+| **2. Dolar Global & Arus Modal Kedaulatan** | ECB Data Portal (Likuiditas Berlebih, kurva `Bund`/`BTP`, `M3 YoY`, `HICP`); Kurva Spot BoE SONIA OIS (`GLOBAL:OIS_1M_UK`..`2Y_UK`, majemuk kontinu) & Gilt Inggris; JSDA Tokyo GC Repo (`GLOBAL:JSDA_TRR_ON_JP`..`1Y_JP`) & JGB MoF 1Y–30Y; Arus Mingguan MoF Jepang & Basis Moneter BoJ; BIS SDMX v2 (`GLI`, `REER`, Credit Gap, `DSR`); arus UST Asing Resmi vs Swasta `TIC`; IMF `COFER` & emas `IRFCL` (basis MTM bulan-sama termasuk `RBI_90PCT` & `HIST_COST`); basis CIP `XCCY:*` 3B/1T | BIS SDMX v2, ECB, BoE IADB, JSDA, Japan MoF / BoJ, US Treasury TIC, IMF SDMX 3.0 |
+| **3. Kripto Institusional (Deribit, Stablecoin & On-Chain)** | Seri `DERIBIT:*` BTC/ETH `DVOL`, skew 25-delta (`7H`/`30H`/`90H`), kemiringan tenor, Max Pain OI & VRP 30H; Seri `STABLE:*` yang memisahkan dry powder fiat (`STABLE:FIAT_USD_B` = `USDT+USDC`) dari stablecoin sintetis (`STABLE:USDE_SHARE_PCT`) & deviasi peg bps; Seri `ONCHAIN:*` Coin Metrics `MVRV` Z-score 365H, Alamat Aktif & Arus Bersih Bursa | Deribit Public v2, DeFiLlama, Coin Metrics Community v4, OKX |
+| **4. Komoditas Fisik, Positioning & Derivatif** | Seri `COT:*` lintas **30 kontrak CFTC COT aktif** (`Z3Y`, `NET`, `PCT_OI`); Seri `CME:*` Risk-Neutral Skewness (`RNSK`), skew 25-delta, ATM IV & Basis-Momentum Futures `20H`/`60H`; Seri `COMEX:*` rasio stok gudang Registered vs Eligible (`GC`, `SI`, `HG`); Seri `EIA:*` mingguan minyak bumi (satuan `M bbl`, termasuk SPR `WCSSTUS1`) & gas alam dengan pita musiman 5T | CFTC Socrata, CME Group, COMEX Daily Stocks, EIA API v2 |
 
 ## Dataset Terstruktur Sovereign, Kredit, Korporasi & Arus Dana (11 Dataset)
 
@@ -67,7 +67,7 @@ Dataset analitik terstruktur pelengkap lintas obligasi pemerintah G10, solvabili
 | 2 | **Harga Properti Riil BIS YoY** | Pertumbuhan harga properti riil lintas ekonomi utama (`EODHD:RE_REAL_YOY_US`, `DE`, `UK`, `JP`, `AU`, `CA`, `FR`, `IT`, `CH`, `CN`) | BIS / EODHD |
 | 3 | **Kurva Obligasi Korporasi HQM US Treasury (1984+)** | Kurva par korporasi AAA–A 40 tahun (`EODHD:HQM_PAR_2Y`, `HQM_PAR_10Y`, `HQM_PAR_20Y`, `HQM_PAR_30Y`) & spread 10Y terhadap DGS10 | US Treasury / EODHD |
 | 4 | **Agregat CDS Korporasi CFTC Swaps Report** | Notional bruto & bersih mingguan HY & IG ($B) serta entitas acuan kredit terbesar | CFTC Swaps Report |
-| 5 | **Pipa Likuiditas Ritel AS & Output Gap PDB** | Retail Money Market Funds (`FMP:RETAIL_MONEY_FUNDS`), Bunga Kartu Kredit Bank (`FMP:CC_APR_BANKS`), PDB Riil vs Potensial Kuartalan (`FMP:US_GDP_Q`, `FMP:US_POTENTIAL_GDP_Q`) | FMP / Fed / CBO |
+| 5 | **Pipa Likuiditas Ritel AS & Output Gap PDB** | Retail Money Market Funds (`FMP:RETAIL_MONEY_FUNDS`), Bunga Kartu Kredit Bank (`FMP:CC_APR_BANKS`), PDB Nominal vs Potensial (`FMP:NOMINAL_GDP`, `FMP:NOMINAL_POTENTIAL_GDP`) | FMP / Fed / CBO |
 | 6 | **Rotasi 11 Sektor GICS & Valuasi P/E** | Kinerja 1D/5D/20D, rasio P/E, breadth industri, z-score Siklikal vs Defensif 20D, selisih P/E Tech vs Value, SPX ERP vs DFII10 | FMP |
 | 7 | **Solvabilitas Korporasi, Buyback & AI CapEx** | Porsi stres non-keuangan Altman Z-Score, buyback TTM S&P 500, belanja modal AI hyperscaler TTM & YoY | FMP |
 | 8 | **Difusi Revisi EPS & Eksposur Pendapatan Geografis** | Difusi revisi EPS naik/turun analis dan eksposur pendapatan Tiongkok Raya / luar negeri emiten S&P 500 | FMP |

@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import { ArrowRight } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { I095MetalsEnergyBundle } from "@/lib/api"
 import {
@@ -16,6 +17,7 @@ interface FlowI095MetalsEnergyCardProps {
   readonly isId: boolean
   readonly deepBundles: Record<string, unknown> | null | undefined
   readonly asOfUtc?: string | null
+  readonly hideDeskLink?: boolean
 }
 
 function fmt(v: number | null | undefined, digits = 2, suffix = ""): string {
@@ -57,23 +59,46 @@ function regimeVariant(regime: string | null | undefined): "profit" | "loss" | "
   return "outline"
 }
 
-function symbolToSeries(sym: string): string | null {
-  const s = sym.trim().toUpperCase()
-  if (s === "OG" || s === "GC" || s === "GOLD") return "PRICE:XAUUSD"
-  if (s === "SO" || s === "SI" || s === "SILVER") return "PRICE:XAGUSD"
-  if (s === "HXE" || s === "HG" || s === "COPPER") return "LME:CA_STOCKS"
-  if (s === "ES") return "PRICE:ES1"
-  if (s === "NQ") return "PRICE:NQ1"
-  if (s === "BTC") return "PRICE:BTCUSD"
+const EIA_RAW_TO_CANONICAL: Readonly<Record<string, string>> = {
+  WCESTUS1: "EIA:CRUDE_COMMERCIAL",
+  W_EPC0_SAX_YCUOK_MBBL: "EIA:CRUDE_CUSHING",
+  WCSSTUS1: "EIA:CRUDE_SPR",
+  WGTSTUS1: "EIA:GASOLINE",
+  WDISTUS1: "EIA:DISTILLATES",
+  NW2_EPG0_SWO_R48_BCF: "EIA:NATGAS_STORAGE"
+}
+
+function comexMetalToSeries(metal: string): string | null {
+  const s = metal.trim().toUpperCase()
+  if (s === "GOLD" || s === "GC") return "COMEX:GC_REG_PCT"
+  if (s === "SILVER" || s === "SI") return "COMEX:SI_REG_PCT"
+  if (s === "COPPER" || s === "HG") return "COMEX:HG_REG_PCT"
   return null
+}
+
+function rnskSymbolToSeries(sym: string): string | null {
+  const s = sym.trim().toUpperCase()
+  return s ? `CME:RNSK_${s}` : null
+}
+
+function basisMetalToSeries(sym: string): string | null {
+  const s = sym.trim().toUpperCase()
+  return s ? `CME:BM20_${s}` : null
+}
+
+function eiaSeriesToCanonical(rawId: string): string | null {
+  const key = rawId.trim().toUpperCase()
+  if (key.startsWith("EIA:")) return key
+  return EIA_RAW_TO_CANONICAL[key] ?? null
 }
 
 export function FlowI095MetalsEnergyCard({
   isId,
   deepBundles,
-  asOfUtc
+  asOfUtc,
+  hideDeskLink = false
 }: FlowI095MetalsEnergyCardProps) {
-  const { openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance, setPage } = useTerminal()
   const data = (deepBundles?.i095_metals_energy ?? null) as I095MetalsEnergyBundle | null
   const rnskRows = data?.options_rnsk ?? []
   const basisRows = data?.basis_momentum ?? []
@@ -119,6 +144,16 @@ export function FlowI095MetalsEnergyCard({
           {basisRows.length > 0 && (
             <AuditMathButton receipt={basisReceipt} label="Audit / Basis-Mom" />
           )}
+          {!hideDeskLink && (
+            <button
+              type="button"
+              onClick={() => setPage("desk_commodities")}
+              className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/35 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+            >
+              <span>{isId ? "Buka Desk Komoditas" : "Open Commodities Desk"}</span>
+              <ArrowRight size={10} />
+            </button>
+          )}
         </div>
       }
     >
@@ -151,7 +186,7 @@ export function FlowI095MetalsEnergyCard({
                   </thead>
                   <tbody className="font-mono-num divide-y divide-border/60">
                     {rnskRows.map((row) => {
-                      const sid = symbolToSeries(row.symbol)
+                      const sid = rnskSymbolToSeries(row.symbol)
                       return (
                         <tr
                           key={row.symbol}
@@ -213,7 +248,7 @@ export function FlowI095MetalsEnergyCard({
                   </thead>
                   <tbody className="font-mono-num divide-y divide-border/60">
                     {basisRows.map((row) => {
-                      const sid = symbolToSeries(row.symbol)
+                      const sid = basisMetalToSeries(row.symbol)
                       const digits = priceDigitsForMetal(row.symbol)
                       return (
                         <tr
@@ -264,7 +299,7 @@ export function FlowI095MetalsEnergyCard({
               </div>
               <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
                 {comexRows.map((row) => {
-                  const sid = symbolToSeries(row.metal)
+                  const sid = comexMetalToSeries(row.metal)
                   const regPct = isNum(row.registered_pct)
                     ? Math.max(0, Math.min(100, row.registered_pct))
                     : 0
@@ -369,25 +404,38 @@ export function FlowI095MetalsEnergyCard({
                       : "1 MBBL = 1,000 bbl (converted to Million Barrels · BCF for NatGas) · Build (+) = Bearish · Draw (−) = Bullish"}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                    {eiaRows.map((r) => (
-                      <div
-                        key={r.series_id}
-                        className="rounded-[4px] border border-border bg-secondary p-2"
-                      >
-                        <div className="truncate font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
-                          {r.name ?? r.series_id}
-                        </div>
-                        <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
-                          {formatEiaInventoryValue(r.value, r.unit)}
-                        </div>
-                        <div
-                          className="font-mono-num text-[9px]"
-                          style={{ color: toneColor(eiaWowPolarityTone(r.wow_change)) }}
+                    {eiaRows.map((r) => {
+                      const sid = eiaSeriesToCanonical(r.series_id)
+                      return (
+                        <button
+                          key={r.series_id}
+                          type="button"
+                          onClick={() => sid && openSeriesProvenance(sid)}
+                          disabled={!sid}
+                          className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left transition-colors hover:border-[var(--accent-phi)] disabled:cursor-default disabled:hover:border-border"
                         >
-                          WoW {formatEiaWowChange(r.wow_change, r.unit)} · {(r.ts ?? "—").slice(0, 10)}
-                        </div>
-                      </div>
-                    ))}
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="truncate font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+                              {r.name ?? r.series_id}
+                            </span>
+                            {isNum(r.pctile_5y) && (
+                              <span className="font-mono-num shrink-0 rounded-[2px] border border-border bg-card px-1 text-[8px] text-[var(--ink-secondary)]">
+                                5Y P{Math.round(r.pctile_5y)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                            {formatEiaInventoryValue(r.value, r.unit)}
+                          </div>
+                          <div
+                            className="font-mono-num text-[9px]"
+                            style={{ color: toneColor(eiaWowPolarityTone(r.wow_change)) }}
+                          >
+                            WoW {formatEiaWowChange(r.wow_change, r.unit)} · {(r.ts ?? "—").slice(0, 10)}
+                          </div>
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
               )}

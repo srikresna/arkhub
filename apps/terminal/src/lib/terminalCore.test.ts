@@ -403,6 +403,10 @@ describe("navigation routing and VALID_PAGE_IDS coverage", () => {
       "events_calendar",
       "events_news",
       "asset_deepdive",
+      "desk_plumbing",
+      "desk_global_fx",
+      "desk_crypto_inst",
+      "desk_commodities",
       "quant_analogues",
       "quant_matrix",
       "quant_seasonality",
@@ -424,6 +428,8 @@ describe("navigation routing and VALID_PAGE_IDS coverage", () => {
     }
 
     expect(parsePageFromSearch("?page=nonexistent_page")).toBe("overview")
+    expect(findNavGroup("desk_plumbing").id).toBe("desks_group")
+    expect(findNavGroup("desk_commodities").id).toBe("desks_group")
     expect(legacyWorkspaceToPage("IMPACT")).toBe("asset_deepdive")
     expect(legacyWorkspaceToPage("FLOW")).toBe("flow_cot")
     expect(legacyWorkspaceToPage("INTEL")).toBe("events_calendar")
@@ -440,7 +446,31 @@ describe("seriesPolarity direction for stress/yields vs risk assets", () => {
       "YAHOO:MOVE",
       "FRED:ICSA",
       "FRED:CPIAUCSL",
-      "CUSTOM:HY_OAS_SPREAD"
+      "CUSTOM:HY_OAS_SPREAD",
+      "CLEVE:NOWCAST",
+      "CLEVE:RECPROB",
+      "CLEVE:RECPROB_F12",
+      "CLEVE:REALRATE_1Y",
+      "CLEVE:REALRATE_10Y",
+      "CLEVE:IRP_10Y_MODEL",
+      "OFR:MMF_REPO_YIELD",
+      "DERIBIT:BTC_DVOL",
+      "DERIBIT:ETH_ATM_IV_30D",
+      "DERIBIT:BTC_PCR_OI",
+      "STABLE:USDT_PEG_DEV_BP",
+      "STABLE:USDE_SHARE_PCT",
+      "ONCHAIN:BTC_MVRV",
+      "ONCHAIN:BTC_MVRV_Z365",
+      "ONCHAIN:BTC_EX_NETFLOW_M",
+      "ONCHAIN:ETH_EX_SUPPLY_B",
+      "PD:FAILS_DELIVER_M",
+      "PD:UST_COUPONS_M",
+      "PD:UST_TOTAL_M",
+      "CME:IVATM_OG",
+      "EIA:CRUDE_COMMERCIAL",
+      "EIA:CRUDE_CUSHING_WOW",
+      "GLOBAL:OIS_3M_UK",
+      "GLOBAL:JSDA_TRR_3M_JP"
     ]
     for (const id of stressSeries) {
       expect(getSeriesPolarity(id)).toBe("higher_is_stress")
@@ -458,7 +488,13 @@ describe("seriesPolarity direction for stress/yields vs risk assets", () => {
       "PRICE:BTCUSD",
       "FRED:CFNAIMA3",
       "FRED:WALCL",
-      "PHILLY:ADS"
+      "PHILLY:ADS",
+      "OFR:MMF_REPO_FICC",
+      "STABLE:FIAT_USD_B",
+      "ONCHAIN:BTC_ACT_ADDR",
+      "COMEX:GC_REG_PCT",
+      "XCCY:EURUSD_3M",
+      "DERIBIT:BTC_RR25_30D"
     ]
     for (const id of bullishSeries) {
       expect(getSeriesPolarity(id)).toBe("higher_is_bullish")

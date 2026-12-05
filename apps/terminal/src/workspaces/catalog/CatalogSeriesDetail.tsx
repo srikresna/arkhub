@@ -149,12 +149,14 @@ export function CatalogSeriesDetail({
 interface CatalogDomainsCardProps {
   readonly isId: boolean
   readonly domains: readonly WatchCatalogDomainItem[]
+  readonly onInspectDomain: (dom: WatchCatalogDomainItem) => void
   readonly onNavigatePage: (page: PageId) => void
 }
 
 export function CatalogDomainsCard({
   isId,
   domains,
+  onInspectDomain,
   onNavigatePage
 }: CatalogDomainsCardProps) {
   if (domains.length === 0) return null
@@ -164,8 +166,8 @@ export function CatalogDomainsCard({
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <h3 className="text-xs font-semibold text-foreground uppercase">
           {isId
-            ? "Domain Data Institusi & Intelijen Terkoleksi"
-            : "Collected Institutional Flow & Intel Domains"}
+            ? "Domain Data Institusi & Intelijen Terkoleksi (Klik untuk Inspeksi Tabel & CSV)"
+            : "Collected Institutional Flow & Intel Domains (Click to Inspect Raw Table & CSV)"}
         </h3>
         <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
           {domains.length} domains
@@ -175,28 +177,48 @@ export function CatalogDomainsCard({
         {domains.map((dom) => {
           const target = DOMAIN_TO_PAGE[dom.domain]
           return (
-            <button
+            <div
               key={dom.domain}
-              type="button"
-              onClick={() => target && onNavigatePage(target)}
-              className="flex cursor-pointer flex-col justify-between rounded-[5px] border border-border bg-secondary/35 p-3 text-left transition-colors hover:border-[var(--accent-phi)]"
+              className="flex flex-col justify-between rounded-[5px] border border-border bg-secondary/35 p-3 text-left transition-colors hover:border-[var(--accent-phi)]"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-foreground">
-                  {isId ? dom.labelId : dom.labelEn}
-                </span>
-                <Badge variant="outline">{dom.category}</Badge>
+              <button
+                type="button"
+                onClick={() => onInspectDomain(dom)}
+                className="flex w-full cursor-pointer flex-col text-left"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-foreground">
+                    {isId ? dom.labelId : dom.labelEn}
+                  </span>
+                  <Badge variant="outline">{dom.category}</Badge>
+                </div>
+                <div className="font-mono-num mt-2 flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
+                  <span>
+                    {dom.rowCount.toLocaleString("en-US")} rows · {dom.entityCount} ent
+                  </span>
+                  <span className="text-[var(--accent-phi)]">{dom.latestTs ?? "—"}</span>
+                </div>
+              </button>
+              <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-1.5 text-[10px]">
+                <button
+                  type="button"
+                  onClick={() => onInspectDomain(dom)}
+                  className="font-mono-num cursor-pointer font-semibold text-[var(--accent-phi)] hover:underline"
+                >
+                  {isId ? "Inspeksi Tabel & CSV" : "Inspect Table & CSV"}
+                </button>
+                {target && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigatePage(target)}
+                    className="font-mono-num inline-flex cursor-pointer items-center gap-0.5 text-[var(--ink-secondary)] hover:text-foreground"
+                  >
+                    <span>{isId ? "Buka Desk" : "Open View"}</span>
+                    <ArrowRight size={10} />
+                  </button>
+                )}
               </div>
-              <div className="font-mono-num mt-2 flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
-                <span>
-                  {dom.rowCount.toLocaleString("en-US")} rows · {dom.entityCount} ent
-                </span>
-                <span className="inline-flex items-center gap-0.5 text-[var(--accent-phi)]">
-                  {dom.latestTs ?? "—"}
-                  {target && <ArrowRight size={10} />}
-                </span>
-              </div>
-            </button>
+            </div>
           )
         })}
       </div>

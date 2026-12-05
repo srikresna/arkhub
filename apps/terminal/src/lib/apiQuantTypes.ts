@@ -13,6 +13,7 @@ import type {
   QuantDiagnostics2025Bundle,
   QuantDivergenceMarketOverlays,
   QuantFxHedgeRebalancing,
+  QuantInstitutionalStressBundle,
   QuantIntradayExtendedBundle,
   QuantSovereignGbond
 } from "./apiQuantExtendedTypes"
@@ -49,6 +50,7 @@ export interface WatchQuantCorrelationResponse
   readonly bsadf?: Readonly<Record<string, QuantBsadfAssetEntry>> | null
   readonly fxHedgeRebalancing?: QuantFxHedgeRebalancing | null
   readonly sovereignGbond?: QuantSovereignGbond | null
+  readonly institutionalStress?: QuantInstitutionalStressBundle | null
   readonly diagnostics2025AsOfUtc?: string | null
 }
 
@@ -212,7 +214,7 @@ export interface QuantEventRecentPrint {
   >
 }
 
-export type QuantEventPolarity = "HAWKISH_ON_BEAT" | "DOVISH_ON_BEAT"
+export type QuantEventPolarity = "HAWKISH_ON_BEAT" | "DOVISH_ON_BEAT" | "BEARISH_ON_BUILD"
 
 export interface QuantEventStudyEntry {
   readonly totalEvents: number
@@ -426,13 +428,17 @@ export interface QuantLiquidityCyclePoint {
 
 export interface QuantLiquidityCycleBundle {
   readonly asOf: string | null
+  readonly version?: number
   readonly index: number | null
+  readonly v1Index?: number | null
+  readonly deltaVsV1?: number | null
   readonly momentum13w: number | null
   readonly phase: QuantLiquidityCyclePhase
   readonly subPillars: {
     readonly cbBalanceSheet: number | null
     readonly repoPlumbing: number | null
     readonly privateCredit: number | null
+    readonly components?: Readonly<Record<string, unknown>> | null
   }
   readonly weights: {
     readonly cbBalanceSheet: number
@@ -488,6 +494,8 @@ export interface QuantDivergenceAssetEntry {
 export interface QuantInstRetailDivergenceBundle {
   readonly asOf: string | null
   readonly symbols: readonly string[]
+  readonly coreSymbols?: readonly string[]
+  readonly extendedSymbols?: readonly string[]
   readonly summary: {
     readonly contrarianBullish: readonly string[]
     readonly contrarianBearish: readonly string[]

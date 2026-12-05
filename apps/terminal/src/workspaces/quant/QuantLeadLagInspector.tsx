@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
   Bar,
@@ -19,6 +19,7 @@ import { getWatchQuantLeadLag } from "@/lib/api"
 import { buildLeadLagReceipt } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
+import { SeriesPickerAutocomplete } from "@/components/SeriesPickerAutocomplete"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -62,21 +63,39 @@ function formatPValue(p: number | null | undefined): string {
   return p.toFixed(3)
 }
 
+const MAX_LAG_OPTIONS = [10, 20, 40, 60] as const
+
+const INSTITUTIONAL_PAIR_PRESETS: readonly {
+  readonly label: string
+  readonly seriesA: string
+  readonly seriesB: string
+}[] = [
+  { label: "OFR:FSI_TOTAL ↔ ES1", seriesA: "OFR:FSI_TOTAL", seriesB: "PRICE:ES1" },
+  { label: "CBOE:VVIX ↔ ES1", seriesA: "CBOE:VVIX", seriesB: "PRICE:ES1" },
+  { label: "MoF Bonds ↔ USDJPY", seriesA: "MOF_BOJ:JP_OUTWARD_BONDS", seriesB: "PRICE:USDJPY" },
+  { label: "Fiat Stables ↔ BTC", seriesA: "STABLE:FIAT_USD_B", seriesB: "PRICE:BTCUSD" }
+]
+
 export function QuantLeadLagInspector({
   seriesA,
   seriesB,
-  onSwap
+  onSwap,
+  onChangeSeriesA,
+  onChangeSeriesB
 }: {
   readonly seriesA: string
   readonly seriesB: string
   readonly onSwap: () => void
+  readonly onChangeSeriesA?: (seriesId: string) => void
+  readonly onChangeSeriesB?: (seriesId: string) => void
 }) {
   const { locale, theme } = useTerminal()
   const isId = locale === "id"
+  const [maxLag, setMaxLag] = useState<number>(20)
 
   const leadLagQuery = useQuery({
-    queryKey: ["watch", "quant", "lead-lag", seriesA, seriesB],
-    queryFn: ({ signal }) => getWatchQuantLeadLag(seriesA, seriesB, 20, signal),
+    queryKey: ["watch", "quant", "lead-lag", seriesA, seriesB, maxLag],
+    queryFn: ({ signal }) => getWatchQuantLeadLag(seriesA, seriesB, maxLag, signal),
     enabled: Boolean(seriesA && seriesB && seriesA !== seriesB),
     staleTime: 60_000
   })
@@ -204,6 +223,81 @@ export function QuantLeadLagInspector({
       </CardHeader>
 
       <CardContent className="space-y-4">
+        <div className="space-y-2 rounded-[6px] border border-border bg-secondary/25 p-2.5">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-12">
+            <div className="md:col-span-5">
+              <div className="font-mono-num mb-1 text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+                {isId ? "Seri A (Pemimpin jika k > 0)" : "Series A (Leader when k > 0)"}
+              </div>
+              <SeriesPickerAutocomplete
+                mode="single"
+                compact
+                isId={isId}
+                value={seriesA}
+                onSelect={(sid) => onChangeSeriesA?.(sid)}
+                placeholder="Series A (e.g. OFR:FSI_TOTAL)"
+              />
+            </div>
+            <div className="md:col-span-5">
+              <div className="font-mono-num mb-1 text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+                {isId ? "Seri B (Target / Pengikut)" : "Series B (Target / Follower)"}
+              </div>
+              <SeriesPickerAutocomplete
+                mode="single"
+                compact
+                isId={isId}
+                value={seriesB}
+                onSelect={(sid) => onChangeSeriesB?.(sid)}
+                placeholder="Series B (e.g. PRICE:ES1)"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <div className="font-mono-num mb-1 text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+                Max Lag
+              </div>
+              <select
+                value={maxLag}
+                onChange={(e) => setMaxLag(Number(e.target.value))}
+                aria-label="Max Lag"
+                className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
+              >
+                {MAX_LAG_OPTIONS.map((v) => (
+                  <option key={v} value={v}>
+                    ±{v}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono-num text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+              {isId ? "Preset Institusi:" : "Institutional Presets:"}
+            </span>
+            {INSTITUTIONAL_PAIR_PRESETS.map((pr) => {
+              const active = seriesA === pr.seriesA && seriesB === pr.seriesB
+              return (
+                <button
+                  key={pr.label}
+                  type="button"
+                  onClick={() => {
+                    onChangeSeriesA?.(pr.seriesA)
+                    onChangeSeriesB?.(pr.seriesB)
+                  }}
+                  className="font-mono-num cursor-pointer rounded-[3px] border px-2 py-0.5 text-[10px] transition-colors"
+                  style={{
+                    background: active ? "var(--accent-phi-soft)" : "var(--bg-surface)",
+                    color: active ? "var(--accent-phi)" : "var(--ink-secondary)",
+                    borderColor: active ? "var(--accent-phi)" : "var(--border-subtle)"
+                  }}
+                >
+                  {pr.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
         {leadLagQuery.isPending ? (
           <div className="grid gap-3 lg:grid-cols-2">
             <Skeleton className="h-56 w-full" />

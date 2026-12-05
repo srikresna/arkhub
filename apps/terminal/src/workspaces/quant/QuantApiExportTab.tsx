@@ -1,37 +1,16 @@
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Check, Code, Copy, DownloadSimple, Key, Play, Plus, Trash } from "@phosphor-icons/react"
-import { QUANT_CORE_ASSETS, type WatchTimezone } from "@phark/shared"
+import type { WatchTimezone } from "@phark/shared"
 import { watchApi, type QuantV1PitResponse } from "@/lib/api"
 import { formatNumber, formatTimestamp } from "@/lib/format"
+import { SeriesPickerAutocomplete } from "@/components/SeriesPickerAutocomplete"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-
-const EXPORT_PRESETS: readonly { readonly label: string; readonly ids: readonly string[] }[] = [
-  {
-    label: "Macro Core",
-    ids: ["FRED:DFII10", "FRED:DGS2", "FRED:DGS10", "FRED:T10YIE", "FRED:BAMLH0A0HYM2", "FRED:VIXCLS"]
-  },
-  {
-    label: "14 Asset Prices",
-    ids: QUANT_CORE_ASSETS.map((s) => `PRICE:${s}`)
-  },
-  {
-    label: "PIT Signals",
-    ids: [
-      "SIGNAL:REGIME_SCORE",
-      "SIGNAL:PILLAR_A",
-      "SIGNAL:PILLAR_B",
-      "SIGNAL:PILLAR_C",
-      "SIGNAL:PILLAR_D",
-      "SIGNAL:PILLAR_E",
-      "SIGNAL:PILLAR_F"
-    ]
-  }
-]
+import { QUANT_EXPORT_PRESETS } from "./quantExportPresets"
 
 function parseCsvIds(raw: string): string[] {
   return Array.from(
@@ -344,17 +323,30 @@ print("PIT as_of:", pit["asOf"], list(pit["series"].keys()))`
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              {EXPORT_PRESETS.map((pr) => (
+              {QUANT_EXPORT_PRESETS.map((pr) => (
                 <Button
-                  key={pr.label}
+                  key={pr.id}
                   size="xs"
                   variant="outline"
                   onClick={() => setExportIdsRaw(pr.ids.join(","))}
                 >
-                  {pr.label}
+                  {isId ? pr.labelId : pr.labelEn}
                 </Button>
               ))}
             </div>
+
+            <SeriesPickerAutocomplete
+              mode="multi"
+              compact
+              isId={isId}
+              selectedIds={parseCsvIds(exportIdsRaw)}
+              onChangeSelected={(ids) => setExportIdsRaw(ids.join(","))}
+              placeholder={
+                isId
+                  ? "Cari & tambah seri katalog ke paket ekspor (maks 50)..."
+                  : "Search & append catalog series to export bundle (max 50)..."
+              }
+            />
 
             <textarea
               value={exportIdsRaw}

@@ -1,0 +1,157 @@
+import { useMemo } from "react"
+import { useTerminal } from "@/context/TerminalContext"
+import type { I095MetalsEnergyBundle } from "@/lib/api"
+import {
+  formatEiaInventoryValue,
+  formatEiaWowChange,
+  isFiniteNum as isNum
+} from "@/lib/i096Format"
+import { FlowI095MetalsEnergyCard } from "@/workspaces/flow/FlowI095MetalsEnergyCard"
+import { FlowI096EnergyChart } from "@/workspaces/flow/FlowI096EnergyChart"
+import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
+import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
+
+const COMMODITIES_CHART_SERIES: readonly DeskSeriesOption[] = [
+  { id: "COMEX:GC_REG_PCT", labelId: "COMEX Gold Reg%", labelEn: "COMEX Gold Reg%", unit: "%", decimals: 1 },
+  { id: "COMEX:SI_REG_PCT", labelId: "COMEX Silver Reg%", labelEn: "COMEX Silver Reg%", unit: "%", decimals: 1 },
+  { id: "COMEX:HG_REG_PCT", labelId: "COMEX Copper Reg%", labelEn: "COMEX Copper Reg%", unit: "%", decimals: 1 },
+  { id: "CME:BM20_GC", labelId: "Gold Basis-Mom 20D", labelEn: "Gold Basis-Mom 20D", unit: "pp", decimals: 2, referenceZero: true },
+  { id: "CME:BM20_HG", labelId: "Copper Basis-Mom 20D", labelEn: "Copper Basis-Mom 20D", unit: "pp", decimals: 2, referenceZero: true },
+  { id: "CME:RNSK_OG", labelId: "Gold RNSK (OG)", labelEn: "Gold RNSK (OG)", unit: "", decimals: 3, referenceZero: true },
+  { id: "EIA:CRUDE_COMMERCIAL", labelId: "EIA US Crude ex-SPR", labelEn: "EIA US Crude ex-SPR", unit: "M bbl", decimals: 2 },
+  { id: "EIA:CRUDE_CUSHING", labelId: "EIA Cushing OK", labelEn: "EIA Cushing OK", unit: "M bbl", decimals: 2 },
+  { id: "EIA:NATGAS_STORAGE", labelId: "EIA NatGas Storage", labelEn: "EIA NatGas Storage", unit: "BCF", decimals: 0 }
+]
+
+interface DeskCommoditiesPageProps {
+  readonly isId: boolean
+  readonly deepBundles: Record<string, unknown> | null | undefined
+  readonly asOfUtc?: string | null
+}
+
+function fmtSigned(v: number | null | undefined, digits = 2, suffix = ""): string {
+  return isNum(v) ? `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}` : "—"
+}
+
+export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommoditiesPageProps) {
+  const { openSeriesProvenance } = useTerminal()
+  const data = (deepBundles?.i095_metals_energy ?? null) as I095MetalsEnergyBundle | null
+
+  const kpis = useMemo(() => {
+    const comex = data?.comex_stocks ?? []
+    const gc = comex.find((c) => c.metal.toUpperCase() === "GOLD")
+    const si = comex.find((c) => c.metal.toUpperCase() === "SILVER")
+    const hg = comex.find((c) => c.metal.toUpperCase() === "COPPER")
+    const bmGc = data?.basis_momentum?.find((b) => b.symbol.toUpperCase() === "GC")
+    const rnskOg = data?.options_rnsk?.find((r) => r.symbol.toUpperCase() === "OG")
+    const eiaRows = data?.eia_weekly?.rows ?? []
+    const crude = eiaRows.find((r) => r.series_id === "WCESTUS1")
+    const cushing = eiaRows.find((r) => r.series_id === "W_EPC0_SAX_YCUOK_MBBL")
+    const natgas = eiaRows.find((r) => r.series_id === "NW2_EPG0_SWO_R48_BCF")
+
+    return [
+      {
+        label: "COMEX GC / SI / HG",
+        value: `${isNum(gc?.registered_pct) ? `${gc.registered_pct.toFixed(1)}%` : "—"} · ${isNum(si?.registered_pct) ? `${si.registered_pct.toFixed(1)}%` : "—"}`,
+        sub: `Copper Reg ${isNum(hg?.registered_pct) ? `${hg.registered_pct.toFixed(1)}%` : "—"}`,
+        sid: "COMEX:GC_REG_PCT",
+        tone:
+          (isNum(gc?.registered_pct) && gc.registered_pct <= 20) ||
+          (isNum(si?.registered_pct) && si.registered_pct <= 20) ||
+          (isNum(hg?.registered_pct) && hg.registered_pct <= 20)
+            ? "warn"
+            : "neutral"
+      },
+      {
+        label: "Gold Basis-Mom 20/60",
+        value: fmtSigned(bmGc?.basis_mom_20d, 2, "pp"),
+        sub: `60D ${fmtSigned(bmGc?.basis_mom_60d, 2, "pp")} · ${bmGc?.regime ?? "STRIP"}`,
+        sid: "CME:BM20_GC",
+        tone: isNum(bmGc?.ann_basis_pct) && bmGc.ann_basis_pct > 0 ? "profit" : "neutral"
+      },
+      {
+        label: "CME Gold RNSK (OG)",
+        value: fmtSigned(rnskOg?.rnsk, 3),
+        sub: `25d Skew ${fmtSigned(rnskOg?.skew_25d, 2, "pp")} · ${rnskOg?.curve_regime ?? "CME"}`,
+        sid: "CME:RNSK_OG",
+        tone: isNum(rnskOg?.rnsk) && rnskOg.rnsk > 0 ? "profit" : isNum(rnskOg?.rnsk) && rnskOg.rnsk < -0.5 ? "loss" : "neutral"
+      },
+      {
+        label: "EIA US Crude ex-SPR",
+        value: formatEiaInventoryValue(crude?.value, crude?.unit),
+        sub: `WoW ${formatEiaWowChange(crude?.wow_change, crude?.unit)}${isNum(crude?.pctile_5y) ? ` · P${Math.round(crude.pctile_5y)}` : ""}`,
+        sid: "EIA:CRUDE_COMMERCIAL",
+        tone: isNum(crude?.wow_change) ? (crude.wow_change > 0 ? "loss" : "profit") : "neutral"
+      },
+      {
+        label: "EIA Cushing OK",
+        value: formatEiaInventoryValue(cushing?.value, cushing?.unit),
+        sub: `WoW ${formatEiaWowChange(cushing?.wow_change, cushing?.unit)}${isNum(cushing?.pctile_5y) ? ` · P${Math.round(cushing.pctile_5y)}` : ""}`,
+        sid: "EIA:CRUDE_CUSHING",
+        tone: isNum(cushing?.value) && cushing.value < 22_000 ? "warn" : isNum(cushing?.wow_change) ? (cushing.wow_change > 0 ? "loss" : "profit") : "neutral"
+      },
+      {
+        label: "EIA Lower-48 NatGas",
+        value: formatEiaInventoryValue(natgas?.value, natgas?.unit),
+        sub: `WoW ${formatEiaWowChange(natgas?.wow_change, natgas?.unit)}`,
+        sid: "EIA:NATGAS_STORAGE",
+        tone: isNum(natgas?.wow_change) ? (natgas.wow_change > 0 ? "loss" : "profit") : "neutral"
+      }
+    ] as const
+  }, [data])
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+        {kpis.map((k) => {
+          const color =
+            k.tone === "loss"
+              ? "var(--semantic-loss)"
+              : k.tone === "warn"
+                ? "var(--semantic-warn)"
+                : k.tone === "profit"
+                  ? "var(--semantic-profit)"
+                  : "var(--ink-primary)"
+          return (
+            <button
+              key={k.label}
+              type="button"
+              onClick={() => openSeriesProvenance(k.sid)}
+              className="cursor-pointer rounded-[6px] border border-border bg-card p-3 text-left transition-colors hover:border-[var(--accent-phi)]"
+            >
+              <div className="font-mono-num truncate text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+                {k.label}
+              </div>
+              <div className="font-mono-num mt-1 text-base font-semibold" style={{ color }}>
+                {k.value}
+              </div>
+              <div className="font-mono-num mt-0.5 truncate text-[10px] text-[var(--ink-secondary)]">
+                {k.sub}
+              </div>
+            </button>
+          )
+        })}
+      </div>
+
+      <DeskRichChartSelector
+        deskKey="commodities"
+        titleId="Grafik Historis Interaktif · Stok COMEX, CME Basis-Mom/RNSK & Inventaris EIA"
+        titleEn="Interactive Historical Hub · COMEX Vaults, CME Basis-Mom/RNSK & EIA Inventories"
+        seriesOptions={COMMODITIES_CHART_SERIES}
+        wikiSlug="/desks/physical-commodities/"
+      />
+
+      <FlowI096EnergyChart isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
+
+      <FlowI095MetalsEnergyCard isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} hideDeskLink />
+
+      <FlowI096CotExpandedCard
+        isId={isId}
+        deepBundles={deepBundles}
+        asOfUtc={asOfUtc}
+        cotGroupFilter="metals"
+        allowedGroups={["metals", "energy"]}
+      />
+    </div>
+  )
+}

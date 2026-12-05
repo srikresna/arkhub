@@ -4,7 +4,7 @@ import { ArrowSquareOut, LockKey } from "@phosphor-icons/react"
 import { TerminalProvider, useTerminal, type LocaleCode } from "@/context/TerminalContext"
 import { ApiError, watchApi } from "@/lib/api"
 import { useWatchStream } from "@/hooks/useWatchStream"
-import { buildWikiUrl } from "@/lib/navigation"
+import { buildHubUrl, buildWikiUrl } from "@/lib/navigation"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -138,6 +138,11 @@ const FlowWorkspace = lazy(() =>
 )
 const IntelWorkspace = lazy(() =>
   import("@/workspaces/IntelWorkspace").then((m) => ({ default: m.IntelWorkspace }))
+)
+const InstitutionalDeskWorkspace = lazy(() =>
+  import("@/workspaces/desks/InstitutionalDeskWorkspace").then((m) => ({
+    default: m.InstitutionalDeskWorkspace
+  }))
 )
 const QuantAnaloguesWorkspace = lazy(() =>
   import("@/workspaces/quant/QuantAnaloguesWorkspace").then((m) => ({
@@ -310,7 +315,7 @@ function TerminalShell() {
               </p>
             </div>
             <Button variant="phi" size="lg" asChild>
-              <a href="https://ark.srikresna.tech/auth/login">
+              <a href={buildHubUrl("/auth/login")}>
                 {locale === "id" ? "Login via ΦARK SSO" : "Sign in via ΦARK SSO"}
                 <ArrowSquareOut size={15} />
               </a>
@@ -336,6 +341,7 @@ function TerminalShell() {
 
   const isFlowPage = page.startsWith("flow_")
   const isEventsPage = page.startsWith("events_")
+  const isDeskPage = page.startsWith("desk_")
   const isMacroPage =
     page === "macro_compass" ||
     page.startsWith("macro_") ||
@@ -386,6 +392,7 @@ function TerminalShell() {
                     {isMacroPage && <MacroWorkspace />}
                     {isFlowPage && <FlowWorkspace />}
                     {isEventsPage && <IntelWorkspace />}
+                    {isDeskPage && <InstitutionalDeskWorkspace />}
                     {page === "quant_analogues" && <QuantAnaloguesWorkspace />}
                     {page === "quant_matrix" && <QuantMatrixWorkspace />}
                     {page === "quant_seasonality" && <QuantSeasonalityWorkspace />}

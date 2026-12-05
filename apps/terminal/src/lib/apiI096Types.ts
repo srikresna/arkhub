@@ -120,6 +120,13 @@ export interface I096EiaWeeklyPoint {
   readonly ts: string
   readonly value: Num
   readonly wow_change: Num
+  readonly seasonal_p25?: Num
+  readonly seasonal_median?: Num
+  readonly seasonal_p75?: Num
+  readonly seasonal_min?: Num
+  readonly seasonal_max?: Num
+  readonly pctile_5y?: Num
+  readonly z_seasonal_5y?: Num
 }
 
 export interface I096PlumbingEnergyChartsBundle {

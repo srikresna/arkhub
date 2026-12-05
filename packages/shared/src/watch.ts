@@ -30,17 +30,31 @@ export type WatchTimezone = "WIB" | "ET" | "UTC"
 export type WatchCandleInterval = "1m" | "5m" | "15m" | "30m" | "1h" | "4h" | "1d" | "1w"
 export type WatchSyncStatus = "ok" | "degraded" | "error"
 
-export type WatchDomainName =
-  | "cot"
-  | "futures_flow"
-  | "finra"
-  | "etf_flows"
-  | "crypto_deriv"
-  | "insider"
-  | "fedsurvey"
-  | "calendar"
-  | "soma"
-  | "fiscal"
+export const WATCH_DOMAIN_NAMES = [
+  "cot",
+  "futures_flow",
+  "finra",
+  "etf_flows",
+  "crypto_deriv",
+  "insider",
+  "fedsurvey",
+  "calendar",
+  "soma",
+  "fiscal",
+  "crypto_options",
+  "stablecoins",
+  "crypto_onchain",
+  "comex_stocks",
+  "eia_energy",
+  "pd_positions",
+  "cme_analytics",
+  "fx_xccy",
+  "cds_corporate",
+  "sector_rotation",
+  "corporate_macro"
+] as const
+
+export type WatchDomainName = (typeof WATCH_DOMAIN_NAMES)[number]
 
 export interface WatchSnapshotInput {
   readonly key: string
@@ -212,10 +226,40 @@ export type WatchAlertRuleType =
   | "RISK_GATE_FLIP"
   | "EVENT_COUNTDOWN"
   | "CUSTOM_THRESHOLD"
+  | "SERIES_THRESHOLD"
+  | "INSTITUTIONAL_TRIGGER"
 
-export type WatchAlertDirection = "above" | "below" | "change"
+export type WatchAlertDirection =
+  | "above"
+  | "below"
+  | "change"
+  | "gt"
+  | "lt"
+  | "z_gt"
+  | "z_lt"
+  | "pct_change_gt"
+
 export type WatchAlertChannel = "in_app" | "telegram" | "discord" | "all"
 export type WatchAlertSeverity = "info" | "warn" | "critical"
+
+export const WATCH_INSTITUTIONAL_TRIGGER_KEYS = [
+  "basis_trade_squeeze",
+  "xccy_shortage",
+  "repo_sofr_stress",
+  "stablecoin_depeg",
+  "deribit_vol_shock",
+  "comex_reg_drain",
+  "eia_cushing_shock"
+] as const
+
+export type WatchInstitutionalTriggerKey = (typeof WATCH_INSTITUTIONAL_TRIGGER_KEYS)[number]
+
+export interface WatchAlertRuleConfig {
+  readonly window?: number
+  readonly lookback?: number
+  readonly cooldownHours?: number
+  readonly severity?: WatchAlertSeverity
+}
 
 export interface WatchAlertRuleItem {
   readonly id: string
@@ -227,6 +271,7 @@ export interface WatchAlertRuleItem {
   readonly threshold: number | null
   readonly channel: WatchAlertChannel
   readonly enabled: boolean
+  readonly configJson?: WatchAlertRuleConfig | null
   readonly createdAt: string
   readonly updatedAt: string
 }

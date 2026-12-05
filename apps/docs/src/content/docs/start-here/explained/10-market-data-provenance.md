@@ -42,5 +42,5 @@ Perpetual swap positioning for Bitcoin and Ethereum provides real-time leverage 
 
 ## 5. Related References & Terminal Links
 
-- **Governance**: [Tier 0–2 Data Catalog (268+ Series)](/governance/data-catalog/) · [Active Decisions (I-072 & A-013)](/governance/decisions/)
+- **Governance**: [Tier 0–2 Data Catalog (600+ Series)](/governance/data-catalog/) · [Active Decisions (I-072 & A-013)](/governance/decisions/)
 - **Live Terminal**: [Open Data Catalog in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)

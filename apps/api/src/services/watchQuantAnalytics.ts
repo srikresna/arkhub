@@ -24,6 +24,8 @@ const CORRELATION_CACHE_TTL_MS = 60_000
 
 const CORRELATION_SERIES_IDS: readonly string[] = [
   ...QUANT_CORE_ASSETS.map((s) => `PRICE:${s}`),
+  "PRICE:TLT",
+  "PRICE:XLE",
   "FRED:DFII10",
   "FRED:DGS2",
   "FRED:DGS10",
@@ -34,13 +36,28 @@ const CORRELATION_SERIES_IDS: readonly string[] = [
   "FISCAL:TGA_DAILY",
   "FRED:RRPONTSYD",
   "FRED:DTWEXBGS",
-  "FRED:DCOILWTICO"
+  "FRED:DCOILWTICO",
+  "FRED:DBAA",
+  "FRED:DAAA",
+  "OFR:FSI_TOTAL",
+  "OFR:REPO_DVP_RATE",
+  "CBOE:VVIX",
+  "CBOE:COR1M",
+  "YAHOO:MOVE",
+  "ECB:BTP_10Y",
+  "ECB:BUND_10Y",
+  "DERIBIT:BTC_DVOL",
+  "DERIBIT:BTC_RR25_30D",
+  "STABLE:FIAT_USD_B",
+  "COMEX:GC_REG_PCT",
+  "EIA:CRUDE_COMMERCIAL"
 ]
 
 export interface EnrichedCrossAssetQuantResult extends CrossAssetQuantResult {
   readonly bsadf: unknown
   readonly fxHedgeRebalancing: unknown
   readonly sovereignGbond: unknown
+  readonly institutionalStress: unknown
   readonly diagnostics2025AsOfUtc: string | null
 }
 
@@ -149,6 +166,7 @@ export function enrichCorrelationWithDiagnostics2025(
       bsadf: null,
       fxHedgeRebalancing: null,
       sovereignGbond: null,
+      institutionalStress: null,
       diagnostics2025AsOfUtc: null
     }
   }
@@ -158,6 +176,8 @@ export function enrichCorrelationWithDiagnostics2025(
     diagnosticsPayload.fxHedgeRebalancing ?? diagnosticsPayload.fx_hedge_rebalancing ?? null
   const sovereignGbondRaw =
     diagnosticsPayload.sovereignGbond ?? diagnosticsPayload.sovereign_gbond ?? null
+  const institutionalStressRaw =
+    diagnosticsPayload.institutionalStress ?? diagnosticsPayload.institutional_stress ?? null
   const diagParadox =
     asJsonRecord(diagnosticsPayload.goldEquityParadox) ??
     asJsonRecord(diagnosticsPayload.gold_equity_paradox) ??
@@ -229,6 +249,7 @@ export function enrichCorrelationWithDiagnostics2025(
     bsadf: bsadfRaw,
     fxHedgeRebalancing: fxHedgeRaw,
     sovereignGbond: sovereignGbondRaw,
+    institutionalStress: institutionalStressRaw,
     diagnostics2025AsOfUtc: diagnosticsAsOfUtc
   }
 }
@@ -289,7 +310,24 @@ const LEAD_LAG_SERIES_ALIASES: Readonly<Record<string, readonly string[]>> = {
   anfci: ["FRED:ANFCI"],
   t10y3m: ["FRED:T10Y3M"],
   net_liq: ["NET_LIQ"],
-  net_liquidity: ["NET_LIQ"]
+  net_liquidity: ["NET_LIQ"],
+  ofr_fsi: ["OFR:FSI_TOTAL"],
+  repo_dvp: ["OFR:REPO_DVP_RATE"],
+  vvix: ["CBOE:VVIX"],
+  cor1m: ["CBOE:COR1M"],
+  move: ["YAHOO:MOVE"],
+  dbaa: ["FRED:DBAA"],
+  daaa: ["FRED:DAAA"],
+  baa_aaa: ["FRED:DBAA"],
+  btp_10y: ["ECB:BTP_10Y"],
+  bund_10y: ["ECB:BUND_10Y"],
+  btc_dvol: ["DERIBIT:BTC_DVOL"],
+  btc_rr25_30d: ["DERIBIT:BTC_RR25_30D"],
+  stable_fiat: ["STABLE:FIAT_USD_B"],
+  comex_gc_reg_pct: ["COMEX:GC_REG_PCT"],
+  eia_crude_commercial: ["EIA:CRUDE_COMMERCIAL"],
+  tlt: ["PRICE:TLT"],
+  xle: ["PRICE:XLE"]
 }
 
 export function resolveLeadLagSeriesCandidates(rawInput: string): readonly string[] {

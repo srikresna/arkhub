@@ -31,6 +31,7 @@ export const ensureWatchTables = Effect.gen(function* () {
               threshold double precision,
               channel text NOT NULL DEFAULT 'in_app',
               enabled boolean NOT NULL DEFAULT true,
+              config_json jsonb,
               created_at timestamptz NOT NULL DEFAULT now(),
               updated_at timestamptz NOT NULL DEFAULT now()
             )
@@ -74,6 +75,15 @@ export const ensureWatchTables = Effect.gen(function* () {
       )
     ],
     { concurrency: "unbounded" }
+  )
+
+  yield* dbService.query(
+    (db) =>
+      db.execute(sql`
+        ALTER TABLE watch_alert_rules
+        ADD COLUMN IF NOT EXISTS config_json jsonb
+      `),
+    "watchSchemaInitAlertRulesConfigJson"
   )
 
   yield* ensureWatchAlertReadsTable

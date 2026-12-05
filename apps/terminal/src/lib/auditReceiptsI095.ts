@@ -131,7 +131,8 @@ export function buildMetalsBasisMomReceipt(input: {
     steps,
     notes: [
       "Follows Boons & Prado (2019, Journal of Finance): BasisMom_w compounds daily front vs back contract returns over trailing 20D/60D windows on liquid contracts (OI >= 500, vol >= 50, dte >= 10), excluding post-FND illiquid delivery months.",
-      "Positive annualized basis (F1 > F2) reflects backwardation / physical tightness; negative reflects contango."
+      "Positive annualized basis (F1 > F2) reflects backwardation / physical tightness; negative reflects contango.",
+      "EIA weekly energy inventory series (WCESTUS1, Cushing, SPR WCSSTUS1, Gasoline, Distillates) convert MBBL / 1000 to Million Barrels (M bbl) and compare against 5-year same-week seasonal bands (P25–P75 & median) aligned to Wednesday release dates."
     ],
     pythonSnippet
   }
@@ -147,15 +148,26 @@ export function buildMultiFxXccyReceipt(
   )
   const asOf = term?.as_of ?? fallbackAsOf
   const formula =
-    "b_CIP = ((((1 + r_US * tau) * F_front / F_far) - 1) / tau - r_FX) * 10000 bp; Slope = b_CIP(1Y) - b_CIP(3M)"
-  const steps: CalculationReceiptStep[] = pairs.map((p) => ({
-    label: `${p.pair} (${p.state ?? p.status})`,
-    rawValue: `3M ${fmtSignedNum(p.front_3m_bp, 1, " bp")} · 1Y ${fmtSignedNum(p.tenor_1y_bp, 1, " bp")}`,
-    transformed: p.rate_source ?? p.status,
-    weight: "IMM 3M / 1Y",
-    contribution: `Slope ${fmtSignedNum(p.slope_1y_3m_bp, 1, " bp")}`,
-    asOf
-  }))
+    "b_CIP = ((((1 + r_US * tau) * F_front / F_far) - 1) / tau - r_FX) * 10000 bp; r_GBP = (exp(z2*t2 - z1*t1) - 1) / tau_fx [BoE SONIA OIS continuous]; r_JPY = (DF(t1)/DF(t2) - 1) / tau_fx [JSDA Tokyo GC Repo]; Slope = b_CIP(1Y) - b_CIP(3M)"
+  const steps: CalculationReceiptStep[] = pairs.map((p) => {
+    const qualityTag =
+      p.rate_quality === "ois_exact"
+        ? "OIS Exact"
+        : p.rate_quality === "secured_repo_curve"
+          ? "JSDA GC Repo"
+          : p.rate_quality === "sovereign_proxy"
+            ? "Sovereign Proxy"
+            : null
+    const sourceLabel = [p.rate_source ?? p.status, qualityTag].filter(Boolean).join(" · ")
+    return {
+      label: `${p.pair} (${p.state ?? p.status})`,
+      rawValue: `3M ${fmtSignedNum(p.front_3m_bp, 1, " bp")} · 1Y ${fmtSignedNum(p.tenor_1y_bp, 1, " bp")}`,
+      transformed: sourceLabel,
+      weight: "IMM 3M / 1Y",
+      contribution: `Slope ${fmtSignedNum(p.slope_1y_3m_bp, 1, " bp")}`,
+      asOf
+    }
+  })
   const eur = active.find((p) => p.pair === "EURUSD") ?? active[0]
   const headline = eur
     ? `${eur.pair} 3M ${fmtSignedNum(eur.front_3m_bp, 1, " bp")} · 1Y ${fmtSignedNum(eur.tenor_1y_bp, 1, " bp")}`
@@ -183,7 +195,8 @@ export function buildMultiFxXccyReceipt(
     steps,
     notes: [
       "Forward-to-Forward IMM CIP anchors F_front and F_far to the same CME 14:00 CT settlement timestamp (3rd Wednesday IMM delivery), eliminating NY-close vs CME spot timestamp drift.",
-      "Day-count conventions apply ACT/360 for USD/EUR and ACT/365 for GBP/AUD/JPY.",
+      "GBPUSD uses the Bank of England SONIA OIS continuously compounded spot curve (exp(z2*t2 - z1*t1) - 1)/tau_fx (rate_quality = ois_exact); USDJPY uses JSDA Tokyo GC Repo ACT/365 simple discount-factor forwards spliced to MoF JGB 1Y/2Y (rate_quality = secured_repo_curve); AUDUSD and fallback paths carry rate_quality = sovereign_proxy with wider ±30bp deadband.",
+      "IMF IRFCL central bank gold shares are normalized using same-month peer-median MTM pricing so historical-cost reporters (SG HIST_COST) and India's 90% valuation rule (IN RBI_90PCT) are clearly distinguished from pure MTM.",
       "The downloadable CSV ledger (/api/quant/v1/ledger?kind=xccy) exports the EURUSD IMM forward strip ledger; Multi-FX pairs share the same CME SR3 & IMM convention.",
       "Deeply negative CIP basis signals offshore USD funding scarcity / heavy foreign hedging demand; Slope (1Y − 3M) separates transient turn squeezes from structural stress."
     ],

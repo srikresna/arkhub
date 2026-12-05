@@ -118,9 +118,23 @@ function parseUpcomingHighImpactUsEvent(row: CalendarDomainRowLike): {
   }
 }
 
+export interface CountdownRuleLike {
+  readonly id: string
+  readonly userId: string
+  readonly name: string
+  readonly ruleType: string
+  readonly symbol: string | null
+  readonly direction: string
+  readonly threshold: number | null
+  readonly channel: WatchAlertChannel
+  readonly enabled: boolean
+  readonly createdAt?: Date
+  readonly updatedAt?: Date
+}
+
 export function selectCountdownAlertsToFire(input: {
   readonly calendarRows: readonly CalendarDomainRowLike[]
-  readonly rules: readonly (typeof watchAlertRules.$inferSelect)[]
+  readonly rules: readonly CountdownRuleLike[]
   readonly recentHistory: readonly CountdownHistoryRowLike[]
   readonly nowMs?: number
 }): PendingCountdownAlert[] {

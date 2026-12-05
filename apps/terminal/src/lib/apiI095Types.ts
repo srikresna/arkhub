@@ -42,7 +42,7 @@ export interface I095VolPlumbingBundle {
 }
 export interface I095FxXccyPairRow {
   readonly pair: string; readonly status: string; readonly front_3m_bp: Num; readonly tenor_1y_bp: Num
-  readonly slope_1y_3m_bp: Num; readonly state: Str; readonly rate_source: Str
+  readonly slope_1y_3m_bp: Num; readonly state: Str; readonly rate_source: Str; readonly rate_quality?: Str
 }
 export interface I095FxXccyTermStructure {
   readonly as_of: Str
@@ -136,6 +136,9 @@ export interface I095MetalsEnergyBundle {
     readonly rows?: readonly {
       readonly series_id: string; readonly category: Str; readonly name: Str
       readonly value: Num; readonly wow_change: Num; readonly unit: Str; readonly ts: Str
+      readonly seasonal_p25?: Num; readonly seasonal_median?: Num; readonly seasonal_p75?: Num
+      readonly seasonal_min?: Num; readonly seasonal_max?: Num
+      readonly pctile_5y?: Num; readonly z_seasonal_5y?: Num
     }[]
   } | null
 }

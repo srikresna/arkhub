@@ -20,6 +20,10 @@ export type PageId =
   | "events_calendar"
   | "events_news"
   | "asset_deepdive"
+  | "desk_plumbing"
+  | "desk_global_fx"
+  | "desk_crypto_inst"
+  | "desk_commodities"
   | "quant_analogues"
   | "quant_matrix"
   | "quant_seasonality"
@@ -36,6 +40,7 @@ export type NavGroupId =
   | "flows_group"
   | "events_group"
   | "assets_group"
+  | "desks_group"
   | "quant_group"
 
 export interface NavLeafItem {
@@ -63,6 +68,19 @@ export function buildWikiUrl(slug?: string, locale: "id" | "en" = "en"): string 
   if (!slug || slug === "/") return `${RESEARCH_WIKI_BASE}${prefix}/`
   const clean = slug.startsWith("/") ? slug : `/${slug}`
   return `${RESEARCH_WIKI_BASE}${prefix}${clean}`
+}
+
+export function buildHubUrl(path = "/app"): string {
+  const configured = import.meta.env.VITE_HUB_URL?.trim()
+  const base =
+    configured ||
+    (typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+      ? "http://localhost:5173"
+      : "https://ark.srikresna.tech")
+  const normalizedBase = base.replace(/\/+$/, "")
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`
+  return `${normalizedBase}${normalizedPath}`
 }
 
 export const NAV_GROUPS: readonly NavGroup[] = [
@@ -94,10 +112,10 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "overview_group",
         labelId: "Katalog Data",
         labelEn: "Data Catalog",
-        subtitleId: "Eksplorasi seluruh 420+ seri makro & aset dengan grafik penuh",
-        subtitleEn: "Explore all 420+ macro & asset series with interactive charts",
+        subtitleId: "Eksplorasi seluruh 600+ seri makro & aset dengan grafik penuh",
+        subtitleEn: "Explore all 600+ macro & asset series with interactive charts",
         wikiSlug: "/governance/data-catalog/",
-        badge: "420+"
+        badge: "600+"
       }
     ]
   },
@@ -303,6 +321,53 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         subtitleId: "Harga EOD + overlay makro, Shapley R², 1–5D bias & preset kustom",
         subtitleEn: "EOD price + macro overlays, Shapley R², 1–5D bias & presets",
         wikiSlug: "/models/impact-matrix/"
+      }
+    ]
+  },
+  {
+    id: "desks_group",
+    labelId: "Meja Institusi",
+    labelEn: "Institutional Desks",
+    items: [
+      {
+        id: "desk_plumbing",
+        groupId: "desks_group",
+        labelId: "Treasury Plumbing & Basis-Trade",
+        labelEn: "Treasury Plumbing & Basis-Trade",
+        subtitleId: "OFR Repo trio, Primary Dealer FR 2004, VVIX/COR1M, lelang & COT Rates",
+        subtitleEn: "OFR Repo trio, Primary Dealer FR 2004, VVIX/COR1M, auctions & Rates COT",
+        wikiSlug: "/desks/treasury-plumbing/",
+        badge: "DESK"
+      },
+      {
+        id: "desk_global_fx",
+        groupId: "desks_group",
+        labelId: "Dolar Global & Arus Sovereign",
+        labelEn: "Global Dollar & Sovereign Flows",
+        subtitleId: "Basis XCCY OIS/JSDA, kurva G4, MoF Jepang, TIC AS, BIS GLI & emas IMF",
+        subtitleEn: "OIS/JSDA XCCY basis, G4 curves, Japan MoF, US TIC, BIS GLI & IMF gold",
+        wikiSlug: "/desks/global-dollar-sovereign/",
+        badge: "DESK"
+      },
+      {
+        id: "desk_crypto_inst",
+        groupId: "desks_group",
+        labelId: "Struktur Institusi Kripto",
+        labelEn: "Crypto Institutional Structure",
+        subtitleId: "Deribit DVOL/VRP/RR25, Fiat vs USDe stablecoin, MVRV on-chain & COT",
+        subtitleEn: "Deribit DVOL/VRP/RR25, Fiat vs USDe stablecoins, on-chain MVRV & COT",
+        wikiSlug: "/desks/crypto-institutional/",
+        badge: "DESK"
+      },
+      {
+        id: "desk_commodities",
+        groupId: "desks_group",
+        labelId: "Komoditas Fisik & Kurva",
+        labelEn: "Physical Commodities & Curves",
+        subtitleId: "Gudang COMEX, CME RNSK & Basis-Mom, EIA 5Y musiman & COT Logam/Energi",
+        subtitleEn: "COMEX vaults, CME RNSK & Basis-Mom, EIA 5Y seasonal & Metals/Energy COT",
+        wikiSlug: "/desks/physical-commodities/",
+        badge: "DESK"
       }
     ]
   },

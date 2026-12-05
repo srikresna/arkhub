@@ -31,8 +31,10 @@ export function InstRetailDivergencePanel() {
   const allEntries = useMemo<readonly QuantDivergenceAssetEntry[]>(() => {
     if (!bundle) return []
     const assetsMap = bundle.assets ?? {}
-    const syms = Array.isArray(bundle.symbols) ? bundle.symbols : []
-    const order = syms.length > 0 ? syms : Object.keys(assetsMap)
+    const baseSyms = Array.isArray(bundle.symbols) ? bundle.symbols : []
+    const extSyms = Array.isArray(bundle.extendedSymbols) ? bundle.extendedSymbols : []
+    const merged = Array.from(new Set([...baseSyms, ...extSyms]))
+    const order = merged.length > 0 ? merged : Object.keys(assetsMap)
     return order
       .map((sym) => assetsMap[sym])
       .filter((x): x is QuantDivergenceAssetEntry => Boolean(x))

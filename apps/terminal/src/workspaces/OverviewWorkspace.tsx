@@ -33,6 +33,7 @@ import {
   OverviewBeginnerFlow,
   OverviewDailyDigestSection
 } from "./overview/OverviewBeginnerFlow"
+import { OverviewInstStressStrip } from "./overview/OverviewInstStressStrip"
 
 export function OverviewWorkspace() {
   const {
@@ -339,7 +340,7 @@ export function OverviewWorkspace() {
 
   const catalogCountLabel = catalogQuery.data?.totalSeries
     ? `${catalogQuery.data.totalSeries}`
-    : "268+"
+    : "600+"
 
   const isLoading = impactQuery.isPending && macroQuery.isPending
   const isError = impactQuery.isError && macroQuery.isError
@@ -410,6 +411,12 @@ export function OverviewWorkspace() {
         heroKpis={heroKpis}
         onNavigatePage={setPage}
         onOpenCatalogSeries={openCatalogSeries}
+      />
+
+      <OverviewInstStressStrip
+        isId={isId}
+        deepBundles={macroQuery.data?.deepBundles}
+        onNavigatePage={setPage}
       />
 
       <LiveVerdictBanner

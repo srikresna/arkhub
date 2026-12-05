@@ -1,16 +1,13 @@
 import type {
-  AssetClass,
   CalcParams,
   LiveShapleyResult,
-  PlanBias,
-  PlanPeriodType,
   RecomputedAssetImpact,
   RecomputedMacroResult,
-  TradeDirection,
   WatchDomainName,
   WatchGlossaryEntry,
   WatchUserPreferencesDto
 } from "@phark/shared"
+export * from "./apiAlertsCrmTypes"
 
 export interface WatchDataDisclosures {
   readonly pillarEQtBaseline?: string
@@ -288,7 +285,7 @@ export interface WatchSeriesMetaRow {
 }
 
 export interface WatchDomainRawRow {
-  readonly domain: WatchDomainName
+  readonly domain: WatchDomainName | string
   readonly entityKey: string
   readonly recordTs: string
   readonly subKey: string
@@ -356,7 +353,7 @@ export interface WatchFinraDailyRollupRow {
 }
 
 export interface WatchFlowDomainResponse {
-  readonly domain: WatchDomainName
+  readonly domain: WatchDomainName | string
   readonly entityKey: string | null
   readonly from?: string | null
   readonly to?: string | null
@@ -406,7 +403,21 @@ export interface WatchCatalogGroup {
   readonly block: string
   readonly labelId: string
   readonly labelEn: string
-  readonly category: "MACRO" | "LIQUIDITY" | "RISK" | "PRICE" | "BREADTH" | "OTHER"
+  readonly category:
+    | "MACRO"
+    | "LIQUIDITY"
+    | "RISK"
+    | "PRICE"
+    | "BREADTH"
+    | "CRYPTO_INST"
+    | "COMMODITIES"
+    | "PLUMBING"
+    | "DERIVATIVES"
+    | "FX_XCCY"
+    | "COT"
+    | "SIGNAL"
+    | "OTHER"
+    | string
   readonly count: number
   readonly activeCount: number
   readonly withDataCount: number
@@ -419,7 +430,7 @@ export interface WatchCatalogDomainItem {
   readonly domain: string
   readonly labelId: string
   readonly labelEn: string
-  readonly category: "FLOW" | "MACRO_RAW" | "INTEL"
+  readonly category: "FLOW" | "MACRO_RAW" | "INTEL" | string
   readonly rowCount: number
   readonly entityCount: number
   readonly latestTs: string | null
@@ -495,141 +506,4 @@ export interface WatchComputeResponse {
     readonly symbol: string
     readonly result: LiveShapleyResult | null
   } | null
-}
-
-export interface WatchAlertHistoryItem {
-  readonly id: string
-  readonly userId?: string | null
-  readonly eventType: string
-  readonly severity?: string | null
-  readonly symbol?: string | null
-  readonly title: string
-  readonly detail: string
-  readonly deliveredChannels?: readonly string[]
-  readonly readAt: string | null
-  readonly createdAt: string
-}
-
-export interface WatchAlertHistoryResponse {
-  readonly items: readonly WatchAlertHistoryItem[]
-  readonly unreadCount: number
-}
-
-export interface WatchAlertDeliveryStatusResponse {
-  readonly telegramConfigured: boolean
-  readonly discordConfigured: boolean
-  readonly channels: readonly string[]
-}
-
-export interface WatchAlertTestErrorItem {
-  readonly channel: string
-  readonly message: string
-}
-
-export interface WatchAlertTestResponse {
-  readonly ok: boolean
-  readonly deliveredChannels: readonly string[]
-  readonly errors: readonly WatchAlertTestErrorItem[]
-}
-
-export interface WatchAlertRuleItem {
-  readonly id: string
-  readonly userId?: string
-  readonly name: string
-  readonly ruleType: string
-  readonly symbol?: string | null
-  readonly direction: string
-  readonly threshold?: number | null
-  readonly channel: string
-  readonly enabled?: boolean
-  readonly createdAt?: string
-  readonly updatedAt?: string
-}
-
-export interface WatchAlertRulesResponse {
-  readonly rules: readonly WatchAlertRuleItem[]
-}
-
-export interface CreateWatchAlertRulePayload {
-  readonly name: string
-  readonly ruleType: string
-  readonly symbol?: string | null
-  readonly direction?: string | null
-  readonly threshold?: number | null
-  readonly channel: string
-}
-
-export interface CrmTradingPlanItem {
-  readonly id: string
-  readonly periodType: PlanPeriodType
-  readonly periodKey: string
-  readonly assetClass: AssetClass
-  readonly symbol: string
-  readonly bias: PlanBias
-  readonly narrative: string
-  readonly keyLevels: string | null
-  readonly invalidation: string | null
-  readonly executionTrigger: string | null
-  readonly version: number
-  readonly reviewOutcome: string
-  readonly updatedAt?: string
-}
-
-export interface CrmPlansMineResponse {
-  readonly currentPeriods: {
-    readonly daily: string
-    readonly weekly: string
-    readonly monthly: string
-  }
-  readonly plans: readonly CrmTradingPlanItem[]
-}
-
-export interface CreateCrmPlanPayload {
-  readonly periodType: PlanPeriodType
-  readonly periodKey?: string
-  readonly assetClass: AssetClass
-  readonly symbol: string
-  readonly bias: PlanBias
-  readonly narrative: string
-  readonly keyLevels?: string | null
-  readonly invalidation?: string | null
-  readonly executionTrigger?: string | null
-}
-
-export interface CrmTradeJournalItem {
-  readonly id: string
-  readonly assetClass: AssetClass
-  readonly symbol: string
-  readonly direction: TradeDirection
-  readonly rMultiple: number | null
-  readonly netPnl: number | null
-  readonly openedAt: string
-  readonly closedAt: string | null
-  readonly setupTags: readonly string[]
-  readonly reviewStatus: string
-  readonly metadata?: {
-    readonly bias?: string
-    readonly narrative?: string
-    readonly confluence?: string
-    readonly dailyPlanId?: string
-    readonly planAdherence?: string
-  } | null
-}
-
-export interface CrmJournalListResponse {
-  readonly trades: readonly CrmTradeJournalItem[]
-}
-
-export interface CreateCrmTradePayload {
-  readonly assetClass: AssetClass
-  readonly symbol: string
-  readonly direction: TradeDirection
-  readonly setupTags?: readonly string[]
-  readonly metadata: {
-    readonly market?: "futures"
-    readonly bias?: string
-    readonly narrative?: string
-    readonly confluence?: string
-  }
-  readonly submitForReview?: boolean
 }

@@ -1,7 +1,11 @@
+import { useState } from "react"
 import { Plus, Trash } from "@phosphor-icons/react"
-import type { WatchAlertRuleItem } from "@/lib/api"
+import type { CreateWatchAlertRulePayload, WatchAlertRuleItem } from "@/lib/api"
+import { formatNumber } from "@/lib/format"
 import { ASSET_GROUPS_ORDER } from "@/lib/navigation"
+import { SeriesPickerAutocomplete, type CatalogPickerItem } from "@/components/SeriesPickerAutocomplete"
 import { Button } from "@/components/ui/button"
+import { AlertPresetStrip, INSTITUTIONAL_TRIGGER_OPTIONS } from "./AlertPresetStrip"
 
 const ALL_SYMBOLS = ASSET_GROUPS_ORDER.flatMap((g) => g.symbols)
 
@@ -11,8 +15,19 @@ export function formatEventTypeLabel(eventType: string, isId: boolean): string {
   if (up === "ASSET_SCORE_CROSS") return isId ? "Skor Aset" : "Asset Score"
   if (up === "RISK_GATE_FLIP") return isId ? "Gerbang Risiko" : "Risk Gate"
   if (up === "EVENT_COUNTDOWN") return isId ? "Agenda Makro" : "Macro Event"
+  if (up === "SERIES_THRESHOLD") return isId ? "Ambang Seri" : "Series Threshold"
+  if (up === "INSTITUTIONAL_TRIGGER") return isId ? "Pemicu Institusi" : "Institutional Trigger"
   if (up === "TEST_DELIVERY") return isId ? "Uji Kirim" : "Test Delivery"
   return eventType
+}
+
+function formatDirectionChip(dir: string): string {
+  if (dir === "gt") return ">"
+  if (dir === "lt") return "<"
+  if (dir === "z_gt") return "Z >"
+  if (dir === "z_lt") return "Z <"
+  if (dir === "pct_change_gt") return "Δ% >"
+  return dir
 }
 
 interface AlertRulesPanelProps {
@@ -29,9 +44,12 @@ interface AlertRulesPanelProps {
   readonly onDirectionChange: (val: string) => void
   readonly threshold: string
   readonly onThresholdChange: (val: string) => void
+  readonly windowObs: string
+  readonly onWindowObsChange: (val: string) => void
   readonly statusMsg: string | null
   readonly isCreating: boolean
   readonly onCreateRule: () => void
+  readonly onCreatePreset: (payload: Omit<CreateWatchAlertRulePayload, "channel">) => void
   readonly rules: readonly WatchAlertRuleItem[]
   readonly onDeleteRule: (id: string) => void
 }
@@ -50,17 +68,36 @@ export function AlertRulesPanel({
   onDirectionChange,
   threshold,
   onThresholdChange,
+  windowObs,
+  onWindowObsChange,
   statusMsg,
   isCreating,
   onCreateRule,
+  onCreatePreset,
   rules,
   onDeleteRule
 }: AlertRulesPanelProps) {
+  const [selectedSeriesMeta, setSelectedSeriesMeta] = useState<CatalogPickerItem | null>(null)
+  const isSeriesMode = ruleType === "SERIES_THRESHOLD"
+  const isInstTriggerMode = ruleType === "INSTITUTIONAL_TRIGGER"
+  const isDirectionless =
+    ruleType === "REGIME_SHIFT" || ruleType === "RISK_GATE_FLIP" || isInstTriggerMode
+  const needsWindow =
+    isSeriesMode && (direction === "z_gt" || direction === "z_lt" || direction === "pct_change_gt")
+  const activeTriggerOpt = INSTITUTIONAL_TRIGGER_OPTIONS.find((o) => o.key === symbol)
+
   return (
     <div className="space-y-4">
+      <AlertPresetStrip
+        isId={isId}
+        rules={rules}
+        isCreating={isCreating}
+        onCreatePreset={onCreatePreset}
+      />
+
       <div className="space-y-2.5 rounded-[6px] border border-border bg-secondary/30 p-3.5 text-xs">
         <div className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
-          {isId ? "Buat Aturan Alert Baru" : "Create Custom Alert Rule"}
+          {isId ? "Buat Aturan Alert Kustom" : "Create Custom Alert Rule"}
         </div>
 
         <div className="space-y-1">
@@ -72,7 +109,13 @@ export function AlertRulesPanel({
             value={ruleName}
             onChange={(e) => onRuleNameChange(e.target.value)}
             placeholder={
-              isId ? "Contoh: XAUUSD Tailwind Kuat > +40" : "e.g. XAUUSD Strong Tailwind > +40"
+              isSeriesMode
+                ? "e.g. OFR FSI Stress > +2.0"
+                : isInstTriggerMode
+                  ? "e.g. Basis-Trade Squeeze Alert"
+                  : isId
+                    ? "Contoh: XAUUSD Tailwind Kuat > +40"
+                    : "e.g. XAUUSD Strong Tailwind > +40"
             }
             className="h-8 w-full rounded-[4px] border border-border bg-card px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
           />
@@ -88,6 +131,12 @@ export function AlertRulesPanel({
               onChange={(e) => onRuleTypeChange(e.target.value)}
               className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
             >
+              <option value="SERIES_THRESHOLD">
+                {isId ? "Ambang Seri Katalog (695+)" : "Catalog Series Threshold (695+)"}
+              </option>
+              <option value="INSTITUTIONAL_TRIGGER">
+                {isId ? "Pemicu Stres Institusi (7)" : "Institutional Stress Trigger (7)"}
+              </option>
               <option value="ASSET_SCORE_CROSS">
                 {isId ? "Skor Aset Melintas" : "Asset Score Cross"}
               </option>
@@ -118,52 +167,154 @@ export function AlertRulesPanel({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          <div className="space-y-1">
-            <label className="text-[10px] text-[var(--ink-muted)]">{isId ? "Aset" : "Symbol"}</label>
+        {isSeriesMode ? (
+          <div className="space-y-2">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[10px] text-[var(--ink-muted)]">
+                  {isId ? "Pilih Seri Data (695+ Katalog)" : "Select Data Series (695+ Catalog)"}
+                </label>
+                {selectedSeriesMeta && (
+                  <span className="font-mono-num text-[9px] text-[var(--ink-secondary)]">
+                    {selectedSeriesMeta.latestValue !== null
+                      ? formatNumber(selectedSeriesMeta.latestValue, 3)
+                      : "—"}
+                    {selectedSeriesMeta.unit ? ` ${selectedSeriesMeta.unit}` : ""}
+                  </span>
+                )}
+              </div>
+              <SeriesPickerAutocomplete
+                mode="single"
+                compact
+                isId={isId}
+                value={symbol}
+                onSelect={(sid, item) => {
+                  onSymbolChange(sid)
+                  setSelectedSeriesMeta(item ?? null)
+                }}
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-1">
+                <label className="text-[10px] text-[var(--ink-muted)]">
+                  {isId ? "Operator" : "Operator"}
+                </label>
+                <select
+                  value={direction}
+                  onChange={(e) => {
+                    onDirectionChange(e.target.value)
+                    if (e.target.value === "pct_change_gt") onWindowObsChange("5")
+                    else if (e.target.value === "z_gt" || e.target.value === "z_lt") onWindowObsChange("252")
+                  }}
+                  className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
+                >
+                  <option value="gt">&gt; ({isId ? "Di atas" : "Above"})</option>
+                  <option value="lt">&lt; ({isId ? "Di bawah" : "Below"})</option>
+                  <option value="z_gt">Z &gt; (Rolling Z)</option>
+                  <option value="z_lt">Z &lt; (Rolling Z)</option>
+                  <option value="pct_change_gt">Δ% &gt; ({isId ? "Lonjakan %" : "% Jump"})</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] text-[var(--ink-muted)]">
+                  {isId ? "Ambang" : "Threshold"}
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  value={threshold}
+                  onChange={(e) => onThresholdChange(e.target.value)}
+                  className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] text-[var(--ink-muted)]">
+                  {direction === "pct_change_gt" ? "Lookback" : "Window"}
+                </label>
+                <input
+                  type="number"
+                  min={2}
+                  max={1000}
+                  disabled={!needsWindow}
+                  value={needsWindow ? windowObs : ""}
+                  placeholder={direction === "pct_change_gt" ? "5" : "252"}
+                  onChange={(e) => onWindowObsChange(e.target.value)}
+                  className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)] disabled:opacity-45"
+                />
+              </div>
+            </div>
+          </div>
+        ) : isInstTriggerMode ? (
+          <div className="space-y-1.5">
+            <label className="text-[10px] text-[var(--ink-muted)]">
+              {isId ? "Pemicu Terstruktur" : "Structured Institutional Trigger"}
+            </label>
             <select
               value={symbol}
-              disabled={ruleType === "REGIME_SHIFT" || ruleType === "EVENT_COUNTDOWN"}
               onChange={(e) => onSymbolChange(e.target.value)}
-              className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground disabled:opacity-50"
+              className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
             >
-              {ALL_SYMBOLS.map((sym) => (
-                <option key={sym} value={sym}>
-                  {sym}
+              {INSTITUTIONAL_TRIGGER_OPTIONS.map((opt) => (
+                <option key={opt.key} value={opt.key}>
+                  {isId ? opt.labelId : opt.labelEn}
                 </option>
               ))}
             </select>
+            {activeTriggerOpt && (
+              <div className="rounded-[4px] border border-border/70 bg-card/60 px-2 py-1.5 text-[10px] text-[var(--ink-secondary)]">
+                {isId ? activeTriggerOpt.descId : activeTriggerOpt.descEn}
+              </div>
+            )}
           </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            <div className="space-y-1">
+              <label className="text-[10px] text-[var(--ink-muted)]">{isId ? "Aset" : "Symbol"}</label>
+              <select
+                value={symbol}
+                disabled={ruleType === "REGIME_SHIFT" || ruleType === "EVENT_COUNTDOWN"}
+                onChange={(e) => onSymbolChange(e.target.value)}
+                className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground disabled:opacity-50"
+              >
+                {ALL_SYMBOLS.map((sym) => (
+                  <option key={sym} value={sym}>
+                    {sym}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div className="space-y-1">
-            <label className="text-[10px] text-[var(--ink-muted)]">
-              {isId ? "Arah" : "Direction"}
-            </label>
-            <select
-              value={ruleType === "REGIME_SHIFT" || ruleType === "RISK_GATE_FLIP" ? "change" : direction}
-              disabled={ruleType === "REGIME_SHIFT" || ruleType === "RISK_GATE_FLIP"}
-              onChange={(e) => onDirectionChange(e.target.value)}
-              className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground disabled:opacity-50"
-            >
-              <option value="above">{isId ? "Di atas (>)" : "Above (>)"}</option>
-              <option value="below">{isId ? "Di bawah (<)" : "Below (<)"}</option>
-              <option value="change">{isId ? "Perubahan status" : "Any change"}</option>
-            </select>
-          </div>
+            <div className="space-y-1">
+              <label className="text-[10px] text-[var(--ink-muted)]">
+                {isId ? "Arah" : "Direction"}
+              </label>
+              <select
+                value={isDirectionless ? "change" : direction}
+                disabled={isDirectionless}
+                onChange={(e) => onDirectionChange(e.target.value)}
+                className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground disabled:opacity-50"
+              >
+                <option value="above">{isId ? "Di atas (>)" : "Above (>)"}</option>
+                <option value="below">{isId ? "Di bawah (<)" : "Below (<)"}</option>
+                <option value="change">{isId ? "Perubahan status" : "Any change"}</option>
+              </select>
+            </div>
 
-          <div className="space-y-1">
-            <label className="text-[10px] text-[var(--ink-muted)]">
-              {isId ? "Ambang" : "Threshold"}
-            </label>
-            <input
-              type="number"
-              value={ruleType === "REGIME_SHIFT" || ruleType === "RISK_GATE_FLIP" ? "" : threshold}
-              disabled={ruleType === "REGIME_SHIFT" || ruleType === "RISK_GATE_FLIP"}
-              onChange={(e) => onThresholdChange(e.target.value)}
-              className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)] disabled:opacity-50"
-            />
+            <div className="space-y-1">
+              <label className="text-[10px] text-[var(--ink-muted)]">
+                {isId ? "Ambang" : "Threshold"}
+              </label>
+              <input
+                type="number"
+                value={isDirectionless ? "" : threshold}
+                disabled={isDirectionless}
+                onChange={(e) => onThresholdChange(e.target.value)}
+                className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)] disabled:opacity-50"
+              />
+            </div>
           </div>
-        </div>
+        )}
 
         {statusMsg && <div className="text-[11px] text-[var(--accent-phi)]">{statusMsg}</div>}
 
@@ -181,7 +332,7 @@ export function AlertRulesPanel({
 
       <div className="space-y-2">
         <div className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
-          {isId ? `Aturan Aktif (${rules.length})` : `Active Rules (${rules.length})`}
+          {isId ? `Aturan Aktif (${rules.length} / 50)` : `Active Rules (${rules.length} / 50)`}
         </div>
         {rules.length === 0 ? (
           <div className="rounded-[5px] border border-dashed border-border p-4 text-center text-xs text-[var(--ink-muted)]">
@@ -198,8 +349,10 @@ export function AlertRulesPanel({
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                   {formatEventTypeLabel(r.ruleType, isId)}
                   {r.symbol ? ` · ${r.symbol}` : ""}
-                  {r.direction ? ` · ${r.direction}` : ""}
-                  {typeof r.threshold === "number" ? ` ${r.threshold}` : ""} · {r.channel}
+                  {r.direction ? ` · ${formatDirectionChip(r.direction)}` : ""}
+                  {typeof r.threshold === "number" ? ` ${r.threshold}` : ""}
+                  {r.configJson?.window ? ` (w=${r.configJson.window})` : ""}
+                  {r.configJson?.lookback ? ` (lb=${r.configJson.lookback})` : ""} · {r.channel}
                 </div>
               </div>
               <button

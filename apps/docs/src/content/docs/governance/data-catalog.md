@@ -1,9 +1,9 @@
 ---
 title: "Tier 0–2 Source Hierarchy & Release Lags"
-description: "Primary official Tier-0 agencies across 22+ providers, Tier-1 cross-validation feeds, Tier-2 secondary market telemetry, 420+ active series, and publication lags."
+description: "Primary official Tier-0 agencies across 23+ providers, Tier-1 cross-validation feeds, Tier-2 secondary market telemetry, 600+ active series across 20 raw domains, and publication lags."
 ---
 
-ΦARK WATCH tracks **420+ live active macroeconomic, liquidity, global capital-flow, positioning, crypto-derivatives, physical-commodity, and corporate-cycle series** across **22+ free official and institutional providers**, governed by a strict Tier 0–2 source hierarchy. [Browse all 420+ live series in the ΦARK WATCH Data Catalog ↗](https://watch.srikresna.tech/?page=catalog)
+ΦARK WATCH tracks **600+ live active macroeconomic, liquidity, global capital-flow, positioning, crypto-derivatives, physical-commodity, and corporate-cycle series** (690+ including mirrored institutional derivatives and 20 raw domains) across **23+ free official and institutional providers**, governed by a strict Tier 0–2 source hierarchy. [Browse all 600+ live series in the ΦARK WATCH Data Catalog ↗](https://watch.srikresna.tech/?page=catalog)
 
 ## Tier-0 · Official Central Banks, Regulators & Statistical Agencies
 
@@ -18,10 +18,10 @@ Primary ground truth for all macro prints, sovereign yield curves, central bank 
 | **US Treasury FiscalData, TIC & OFAC** | TGA Daily, Treasury Auctions (1979+), Monthly Treasury Statement (MTS) Fiscal Balance, 10Y/30Y Auction Investor Class Allotments, Monthly US Treasury TIC Foreign Official vs Private UST Holdings & Net Capital Flows (Total, Japan, China), and OFAC SDN Sanctioned Shadow Fleet Vessels & Tanker Gross Tonnage |
 | **CFTC Socrata & Swaps Report, FINRA, SEC EDGAR, SAFE (PBoC)** | 30 CFTC COT Contracts (TFF & Disaggregated), CFTC Weekly Corporate CDS Gross/Net Notional (HY & IG), Reg SHO Dark-Pool Short Volume, SEC Form 4 Insiders, and Official China Gold Reserves |
 | **ECB Data Portal (European Central Bank)** | Full Eurosystem Excess Liquidity, AAA & Sovereign Yield Curves (Bund, BTP), Monetary Aggregate M3 YoY, Headline & Core HICP YoY, and €STR |
-| **BoE IADB & Japan MoF / Bank of Japan** | UK SONIA & Gilt 2Y/5Y/10Y/20Y Curves (BoE IADB), JGB 2Y/5Y/10Y/20Y/30Y Curves, Japan MoF Weekly Cross-Border Securities Flows (Outward & Inward Bonds/Equities), BoJ Call Rate & Monetary Base YoY |
+| **BoE IADB, JSDA & Japan MoF / Bank of Japan** | UK SONIA, BoE SONIA OIS Spot Curve (1M–2Y continuous compounding) & Gilt 2Y/5Y/10Y/20Y Curves; JSDA Tokyo GC Repo Rate (TRR ON–1Y); MoF JGB 1Y/2Y/5Y/10Y/20Y/30Y Curves, Japan MoF Weekly Cross-Border Securities Flows (Outward & Inward Bonds/Equities), BoJ Call Rate & Monetary Base YoY |
 | **BIS SDMX v2 (Bank for International Settlements)** | Global Liquidity Indicators (GLI USD/EUR/JPY), Real Effective Exchange Rates (REER US/EU/JP/CN), Credit-to-GDP Gaps, Debt Service Ratios (DSR), Policy Rates (RBA, BoC, SNB, PBoC), and Real Residential Property Prices |
 | **IMF SDMX 3.0 (International Monetary Fund)** | Quarterly COFER Global FX Reserve Shares (USD, EUR, JPY, GBP, CNY) and Monthly IRFCL Official Central Bank Gold Reserves (Metric Tonnes) |
-| **US Energy Information Administration (EIA API v2)** | 6 live weekly petroleum & natural gas series (Commercial Crude, Cushing, Gasoline, Distillates, Crude Production & Working Natural Gas Storage) |
+| **US Energy Information Administration (EIA API v2)** | 6 live weekly petroleum & natural gas series (Commercial Crude, Cushing, Strategic Petroleum Reserve SPR WCSSTUS1, Gasoline, Distillates & Working Natural Gas Storage) with 5-year seasonal percentile bands |
 
 ## Tier-1 · Paid Providers (Cross-Validation, Failover & Unique Endpoints)
 
@@ -46,16 +46,16 @@ Subject to bot protection or markup drift; pipelines must degrade gracefully and
 | **OKX Public Derivatives Feed** | BTC & ETH Perpetual Funding Rates, Open Interest, Mark-Index Basis, Order-Book Imbalance & Public Liquidations |
 | **GDELT 2.0 Global Event & Knowledge Graph** | 15-Minute Global Geopolitical Events, Mentions & Media Tone Telemetry (Degradable Narrative Context) |
 
-## Institutional Global Macro, Capital-Flow & Derivatives Expansion (420+ Series · 22+ Providers)
+## Institutional Global Macro, Capital-Flow & Derivatives Expansion (600+ Series · 20 Raw Domains · 23+ Providers)
 
-The institutional data architecture spans **420+ active series** across **22+ free official central banks, statistical agencies, and institutional market feeds**, extending coverage across four analytical pillars:
+The institutional data architecture spans **690+ active series** across **20 queryable raw institutional domains** and **23+ free official central banks, statistical agencies, and institutional market feeds**, extending coverage across four dedicated desks:
 
-| Pillar | Analytical Coverage & Key Series | Primary Official / Institutional Providers |
+| Institutional Desk | Analytical Coverage & Canonical Mirrored Series | Primary Official / Institutional Providers |
 |---|---|---|
-| **1. Volatility, Plumbing & Fiscal Supply** | CBOE `VVIX`, `COR1M`, `COR3M`, `RVX`, `VIX1D`; OFR STFM Repo Trio (`DVP`, `GCF`, `Tri-Party`), `MMF` & `FSI` 5 additive categories; NY Fed Primary Dealer UST capacity (Bills/Coupons/TIPS/FRNs) & fails; US Treasury FiscalData `MTS` & 10Y/30Y auction investor allotments; Cleveland Fed 4-way inflation nowcast (`CPI`, `Core CPI`, `PCE`, `Core PCE`); FRED 30Y credit (`DBAA−DAAA`), JOLTS Quits/Hires/Layoffs & `STLFSI4` | CBOE, OFR, NY Fed, US Treasury FiscalData, Cleveland Fed, FRED |
-| **2. Global Central Banks & Sovereign Capital Flows** | ECB Data Portal full flows (Excess Liquidity, `Bund`/`BTP` curves, `M3 YoY`, `HICP`); BoE IADB (`SONIA`, UK Gilt 2Y/5Y/10Y/20Y); Japan MoF Weekly Cross-Border Securities Flows & BoJ Monetary Base; BIS SDMX v2 (`GLI`, `REER`, Credit-to-GDP Gaps, `DSR`); US Treasury `TIC` Foreign Official vs Private UST flows; IMF SDMX 3.0 `COFER` FX reserves & `IRFCL` central bank gold tonnage; Multi-FX Forward-to-Forward IMM XCCY Term Structure (`3M` vs `1Y`) | BIS SDMX v2, ECB Data Portal, BoE IADB, Japan MoF / BoJ, US Treasury TIC, IMF SDMX 3.0 |
-| **3. Institutional Crypto Options & On-Chain** | Deribit Public v2 BTC/ETH `DVOL`, 25-delta risk-reversal skew (`7D`/`30D`/`90D`), term slopes (`30D−7D`, `90D−30D`), OI Max Pain & linear 30D VRP (`DVOL − RV30`); per-stablecoin (`USDT`, `USDC`, `USDe`, `DAI`) 7D/30D supply flows & peg bps; Coin Metrics Community v4 `MVRV` (365D Z-score), Active Addresses & Exchange Netflows | Deribit Public v2, DeFiLlama, Coin Metrics Community v4, OKX |
-| **4. Commodity Options, Positioning & Physical Supply** | Expanded **30 CFTC COT contracts** (TFF Financial & Disaggregated Commodities); CME commodity options Risk-Neutral Skewness (`RNSK`, ATM Put-Call Parity forward) & 25-delta skew; Copper/Silver/Gold/Platinum liquid `20D`/`60D` futures Basis-Momentum; COMEX Daily Registered vs Eligible warehouse stocks; EIA API v2 live (`6` weekly petroleum & natural gas series) | CFTC Socrata, CME Group, COMEX Daily Stocks, EIA API v2 |
+| **1. Treasury Plumbing, Vol & Fiscal Supply** | CBOE `VVIX`, `COR1M`, `COR3M`, `RVX`, `VIX1D`; OFR STFM Repo Trio (`DVP`, `GCF`, `Tri-Party`), `MMF` & `FSI` 5 additive categories; NY Fed Primary Dealer mirrored series (`PD:UST_TOTAL_M`, `PD:UST_COUPONS_M`, `PD:FAILS_DELIVER_M`); US Treasury FiscalData `MTS` & 10Y/30Y auction allotments; Cleveland Fed inflation nowcast (`CLEVE:NOWCAST`); FRED 30Y credit (`DBAA−DAAA`) & bank credit (`BUSLOANS`, `CREACBW027SBOG`) | CBOE, OFR, NY Fed, US Treasury FiscalData, Cleveland Fed, FRED |
+| **2. Global Dollar & Sovereign Capital Flows** | ECB Data Portal (Excess Liquidity, `Bund`/`BTP` curves, `M3 YoY`, `HICP`); BoE SONIA OIS Spot Curve (`GLOBAL:OIS_1M_UK`..`2Y_UK`, continuous compounding) & UK Gilts; JSDA Tokyo GC Repo (`GLOBAL:JSDA_TRR_ON_JP`..`1Y_JP`) & MoF 1Y–30Y JGBs; Japan MoF Weekly Flows & BoJ Monetary Base; BIS SDMX v2 (`GLI`, `REER`, Credit Gaps, `DSR`); US Treasury `TIC` Official vs Private flows; IMF `COFER` & `IRFCL` gold reserves (same-month MTM basis including `RBI_90PCT` & `HIST_COST`); Mirrored `XCCY:*` 3M/1Y CIP basis | BIS SDMX v2, ECB, BoE IADB, JSDA, Japan MoF / BoJ, US Treasury TIC, IMF SDMX 3.0 |
+| **3. Crypto Institutional (Deribit, Stablecoins & On-Chain)** | Mirrored `DERIBIT:*` BTC/ETH `DVOL`, 25-delta skew (`7D`/`30D`/`90D`), term slopes, OI Max Pain & 30D VRP; Mirrored `STABLE:*` separating fiat dry powder (`STABLE:FIAT_USD_B` = `USDT+USDC`) from synthetic yield (`STABLE:USDE_SHARE_PCT`) & per-coin peg bps; Mirrored `ONCHAIN:*` Coin Metrics `MVRV` 365D Z-score, Active Addresses & Exchange Netflows | Deribit Public v2, DeFiLlama, Coin Metrics Community v4, OKX |
+| **4. Physical Commodities, Positioning & Derivatives** | Mirrored `COT:*` across **30 active CFTC COT contracts** (`Z3Y`, `NET`, `PCT_OI`); Mirrored `CME:*` options Risk-Neutral Skewness (`RNSK`), 25-delta skew, ATM IV & `20D`/`60D` Futures Basis-Momentum; Mirrored `COMEX:*` Registered vs Eligible warehouse ratios (`GC`, `SI`, `HG`); Mirrored `EIA:*` weekly petroleum (converted `M bbl`, including SPR `WCSSTUS1`) & natural gas storage with 5Y seasonal bands | CFTC Socrata, CME Group, COMEX Daily Stocks, EIA API v2 |
 
 ## Structured Sovereign, Credit, Corporate & Flow Datasets (11 Datasets)
 
@@ -67,7 +67,7 @@ Complementary structured analytical datasets covering sovereign fixed income, co
 | 2 | **BIS Real Residential Property Prices YoY** | Real housing price growth across major economies (`EODHD:RE_REAL_YOY_US`, `DE`, `UK`, `JP`, `AU`, `CA`, `FR`, `IT`, `CH`, `CN`) | BIS / EODHD |
 | 3 | **US Treasury HQM Corporate Bond Curve (1984+)** | 40-year AAA–A corporate par curve (`EODHD:HQM_PAR_2Y`, `HQM_PAR_10Y`, `HQM_PAR_20Y`, `HQM_PAR_30Y`) & 10Y spread vs DGS10 | US Treasury / EODHD |
 | 4 | **CFTC Swaps Report Corporate CDS Aggregates** | Weekly HY & IG gross/net notional ($B) and top referenced credit entities | CFTC Swaps Report |
-| 5 | **US Retail Liquidity Plumbing & Output Gap** | Retail Money Market Funds (`FMP:RETAIL_MONEY_FUNDS`), Commercial Bank CC APR (`FMP:CC_APR_BANKS`), Quarterly Real vs Potential GDP (`FMP:US_GDP_Q`, `FMP:US_POTENTIAL_GDP_Q`) | FMP / Fed / CBO |
+| 5 | **US Retail Liquidity Plumbing & Output Gap** | Retail Money Market Funds (`FMP:RETAIL_MONEY_FUNDS`), Commercial Bank CC APR (`FMP:CC_APR_BANKS`), Nominal vs Potential GDP (`FMP:NOMINAL_GDP`, `FMP:NOMINAL_POTENTIAL_GDP`) | FMP / Fed / CBO |
 | 6 | **11-Sector GICS Rotation & Valuation** | Daily 1D/5D/20D returns, P/E multiples, industry breadth, Cyclical-vs-Defensive 20D z-score, Tech-vs-Value P/E spread, SPX ERP vs DFII10 | FMP |
 | 7 | **Corporate Solvency, Buybacks & AI CapEx** | Non-financial Altman Z-Score distress share, S&P 500 TTM buybacks, Hyperscaler AI CapEx TTM & YoY growth | FMP |
 | 8 | **EPS Revision Diffusion & Geographic Revenue** | Analyst upward/downward EPS revision diffusion and S&P 500 Greater China / foreign revenue exposure | FMP |

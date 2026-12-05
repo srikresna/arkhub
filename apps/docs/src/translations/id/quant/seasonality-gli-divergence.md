@@ -22,19 +22,19 @@ Memetakan kecenderungan return bulanan dan kuartalan berulang pada seluruh 14 as
 Musiman adalah *konteks waktu dan penentuan ukuran posisi*, bukan sinyal masuk berdiri sendiri. Nilai tertingginya muncul saat tailwind makro [Matriks IMPACT](/id/models/impact-matrix/) bertepatan dengan jendela musiman historis yang mendukung.
 :::
 
-## 2. Indikator Siklus Likuiditas Global (GLI 0–100 · Empat Fase)
+## 2. Indikator Siklus Likuiditas Global (GLI v2 · 0–100 · Empat Fase)
 
-Menyintesis kondisi likuiditas dolar global ke satu indeks siklus berskala `0–100` yang terinspirasi dari kerangka siklus likuiditas institusional (Howell / CrossBorder Capital), tersusun dari tiga komponen berbobot:
+Menyintesis kondisi likuiditas dolar global ke satu indeks siklus berskala `0–100` yang terinspirasi dari kerangka siklus likuiditas institusional (Howell / CrossBorder Capital), ditingkatkan ke **GLI v2** dengan pengaman ramp-in halus 13 pekan (minimal 52 observasi, menjaga lompatan sambungan historis tetap di bawah `1,5` poin) serta pembandingan langsung terhadap indeks dasar `v1` (`deltaVsV1`):
 
 $$
-\text{GLI} = 100 \cdot \Phi\!\bigl(0.40 \cdot z_{\text{BankSentral}} + 0.35 \cdot z_{\text{PipaRepo}} + 0.25 \cdot z_{\text{KreditSwasta}}\bigr)
+\text{GLI}_{v2} = 100 \cdot \Phi\!\bigl(0.40 \cdot z_{\text{BankSentral}} + 0.35 \cdot z_{\text{PipaRepo}} + 0.25 \cdot z_{\text{KreditSwasta}}\bigr)
 $$
 
-| Komponen | Bobot | Telemetri Makro Penyusun | Peran Dalam Siklus |
+| Komponen | Bobot | Telemetri Makro Penyusun (GLI v2) | Peran Dalam Siklus |
 |---|---:|---|---|
-| **Neraca Bank Sentral** | **40%** | Likuiditas bank sentral G3 ternormalisasi USD (Fed, ECB, BoJ) & Likuiditas Bersih AS (`WALCL − TGA − ON RRP`) | Impuls uang primer bank sentral |
-| **Pipa Repo & Kolateral** | **35%** | `SOFR − IORB`, spread repo bilateral DVP resmi OFR, volatilitas obligasi `MOVE`, dan basis `EUR/USD` lepas pantai | Mengukur kecepatan kolateral dan kapasitas neraca dealer |
-| **Impuls Kredit Swasta** | **25%** | Spread kredit high-yield (`HY OAS`), Fed `EBP`, `FCI-G`, serta kondisi penyaluran kredit bank komersial | Menangkap penciptaan kredit sektor swasta dan selera risiko |
+| **Neraca Bank Sentral** | **40%** | Likuiditas Bersih AS (`WALCL − TGA − ON RRP`), `ECB:EXCESS_LIQ`, serta `MOF_BOJ:BOJ_MONETARY_BASE` (likuiditas G3 ternormalisasi USD) | Impuls uang primer bank sentral |
+| **Pipa Repo & Kolateral** | **35%** | `SOFR − IORB`, spread repo bilateral OFR `DVP − SOFR` (dibalik), porsi serapan repo tersponsor `OFR:MMF_REPO_FICC / OFR:MMF_REPO_TOT` (tidak dibalik), volatilitas obligasi `MOVE`, dan basis `EUR/USD` lepas pantai | Mengukur kecepatan kolateral dan kapasitas neraca dealer |
+| **Impuls Kredit Swasta** | **25%** | Spread kredit high-yield (`HY OAS`), Fed `EBP`, `FCI-G`, `OFR:FSI_CREDIT` (dibalik), serta pertumbuhan 4Q YoY `GLOBAL:BIS_GLI_USD` yang digeser eksplisit `+90` hari untuk kepatuhan PIT | Menangkap penciptaan kredit dolar global tanpa kebocoran jeda rilis |
 
 ### Empat Fase Siklus Likuiditas
 
@@ -51,9 +51,9 @@ flowchart LR
 - **Speculation**: Level likuiditas masih tinggi, tetapi momentum 13 pekan mulai melandai — aset risiko sering mencetak puncak parabolik terakhir saat breadth mulai menyempit.
 - **Turbulence**: Likuiditas menyusut dan pipa kolateral mengetat — secara historis mendahului pelebaran spread kredit serta drawdown lintas aset yang lebih dalam.
 
-## 3. Divergensi Institusi vs Spekulator/Ritel
+## 3. Divergensi Institusi vs Spekulator/Ritel (Cakupan Diperluas v2)
 
-Mempertentangkan posisi struktural institusi melawan kepadatan spekulator berdaya ungkit dan sentimen ritel untuk mendeteksi ekstrem crowding dan titik balik kontrarian pada ekuitas, logam, energi, FX, dan kripto.
+Mempertentangkan posisi struktural institusi melawan kepadatan spekulator berdaya ungkit dan sentimen ritel lintas ekuitas, suku bunga, logam, energi, FX, dan kripto. **Divergensi v2** memperluas cakupan CFTC COT dengan 8 kontrak institusional tambahan (`ZN`, `ZB`, `UB`, `SR3`, `VX`, `NG1`, serta `USDCAD` dan `USDCHF` yang diselaraskan tandanya karena kontrak CME dikuotasikan terbalik terhadap USD) sekaligus mengintegrasikan overlay **Deribit skew 25-delta & VRP 30H**, **arus bersih bursa & MVRV Z-score Coin Metrics**, serta **Risk-Neutral Skewness (`RNSK`) opsi komoditas CME**.
 
 ### Input Transparan & Bebas Bias Struktural
 
@@ -71,5 +71,6 @@ Mempertentangkan posisi struktural institusi melawan kepadatan spekulator berday
 ## 4. Referensi Terkait & Tautan Terminal
 
 - **Glosarium**: [`market_seasonality`](/id/glossary/market_seasonality/) · [`global_liquidity_cycle`](/id/glossary/global_liquidity_cycle/) · [`inst_retail_divergence`](/id/glossary/inst_retail_divergence/)
+- **Meja Institusi**: [Meja Plumbing Treasury](/id/desks/treasury-plumbing/) · [Meja Dolar Global](/id/desks/global-dollar-sovereign/) · [Meja Kripto Institusional](/id/desks/crypto-institutional/)
 - **Model Pendamping**: [Lapis 1B & 2B: Daily Pulse & Shapley R²](/id/models/daily-pulse-shapley/) · [Matriks 14 Aset IMPACT](/id/models/impact-matrix/)
 - **Alat Live**: [Buka Musiman Pasar & GLI ↗](https://watch.srikresna.tech/?page=quant_seasonality) · [Buka Divergensi Institusi vs Spekulator/Ritel ↗](https://watch.srikresna.tech/?page=flow_divergence)

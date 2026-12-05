@@ -247,9 +247,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     formula:
       "RegShare = Registered / (Registered + Eligible) · Total = Registered + Eligible · ΔInv_{WoW} = Inv_{t} − Inv_{t−1} (1 MBBL = 1000 bbl)",
     foundationId:
-      "Berdasarkan teori penyimpanan komoditas (Kaldor, 1939; Working, 1949; Gorton, Hayashi & Rouwenhorst, 2013), tingkat inventori fisik menentukan convenience yield dan kemiringan backwardation kurva berjangka. Penurunan porsi COMEX Registered menandai ketatnya pasokan serah fisik meski total stok Eligible tampak memadai, sedangkan perubahan mingguan (WoW) stok minyak mentah komersial, Cushing, bensin, distilat, produksi minyak mentah, dan gas alam EIA langsung memengaruhi struktur tenor energi.",
+      "Berdasarkan teori penyimpanan komoditas (Kaldor, 1939; Working, 1949; Gorton, Hayashi & Rouwenhorst, 2013), tingkat inventori fisik menentukan convenience yield dan kemiringan backwardation kurva berjangka. Penurunan porsi COMEX Registered menandai ketatnya pasokan serah fisik meski total stok Eligible tampak memadai, sedangkan perubahan mingguan (WoW) stok minyak mentah komersial, Cushing, bensin, distilat, Cadangan Minyak Strategis (SPR, WCSSTUS1), dan gas alam EIA langsung memengaruhi struktur tenor energi.",
     foundationEn:
-      "Under the theory of storage (Kaldor, 1939; Working, 1949; Gorton, Hayashi & Rouwenhorst, 2013), physical inventory levels govern convenience yields and futures curve backwardation. A falling COMEX Registered share flags physical delivery tightness even when total Eligible bullion appears ample, while weekly EIA week-over-week draws and builds across commercial crude, Cushing, gasoline, distillates, crude production, and natural gas directly reprice energy term structures.",
+      "Under the theory of storage (Kaldor, 1939; Working, 1949; Gorton, Hayashi & Rouwenhorst, 2013), physical inventory levels govern convenience yields and futures curve backwardation. A falling COMEX Registered share flags physical delivery tightness even when total Eligible bullion appears ample, while weekly EIA week-over-week draws and builds across commercial crude, Cushing, gasoline, distillates, Strategic Petroleum Reserve (SPR, WCSSTUS1), and natural gas directly reprice energy term structures.",
     references: [
       "CME Group COMEX Daily Metal Depository Stocks Reports (Gold, Silver, Copper)",
       "US Energy Information Administration (EIA API v2), Weekly Petroleum Status Report & Natural Gas Storage Report",
@@ -259,5 +259,83 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
       "Penurunan persisten stok COMEX Registered memperketat basis logam dan memperkuat konveksitas naik pada XAUUSD, XAGUSD, serta HG1; penarikan stok minyak mentah komersial dan Cushing EIA (WoW negatif = bullish minyak) menopang backwardation WTI (CL1) dan Brent (BZ1).",
     marketImpactEn:
       "Persistent declines in COMEX Registered stocks tighten metals basis and reinforce upside convexity in XAUUSD, XAGUSD, and HG1; weekly EIA commercial crude and Cushing draws (negative WoW = oil-bullish) support WTI (CL1) and Brent (BZ1) backwardation."
+  },
+  fx_xccy_cip_basis: {
+    key: "fx_xccy_cip_basis",
+    stage: "local",
+    domain: "macro",
+    titleId: "Basis Cross-Currency FX & Paritas Suku Bunga Terlindung (CIP)",
+    titleEn: "FX Cross-Currency Basis & Covered Interest Parity (CIP)",
+    plainId:
+      "Deviasi tahunan dalam basis poin antara suku bunga pinjaman dolar sintetis dari forward/futures FX CME dibandingkan suku bunga pasar uang USD tunai (SOFR), menggunakan kurva OIS SONIA Bank of England (bunga majemuk kontinu) untuk GBPUSD, kurva repo GC Tokyo JSDA TRR + JGB MoF 1Y/2Y untuk USDJPY, kurva ESTR/Bund untuk EURUSD, dan proksi kedaulatan untuk AUDUSD.",
+    plainEn:
+      "Annualized basis-point deviation between synthetic USD funding implied by CME FX futures/forwards and cash USD money-market rates (SOFR), anchored by Bank of England continuous-compounding SONIA OIS curves for GBPUSD, JSDA Tokyo GC Repo + MoF 1Y/2Y JGB curves for USDJPY, ESTR/Bund curves for EURUSD, and sovereign proxies for AUDUSD.",
+    formula:
+      "Basis_{CIP} = r_{USD,cash} − [ (1 + r_{f}) · (F / S) − 1 ] · (360 / d) · r_{UK,fwd} = (e^{z_2 t_2 − z_1 t_1} − 1) / τ_{FX}",
+    foundationId:
+      "Pasca regulasi leverage bank Basel III, arbitrase CIP tidak lagi bebas batas karena keterbatasan neraca dealer lintas mata uang (Du, Tepper & Verdelhan, 2018). Pemakaian kurva bebas-risiko jangka pendek akurat (OIS SONIA kontinu dan JSDA GC Repo) menghilangkan bias kupon/tenor obligasi pemerintah sehingga basis XCCY negatif dalam secara murni mendeteksi kelangkaan pendanaan USD lepas pantai.",
+    foundationEn:
+      "Under post-Basel III dealer leverage constraints, CIP arbitrage is balance-sheet constrained rather than frictionless (Du, Tepper & Verdelhan, 2018). Anchoring short-end foreign rates to continuous-compounding BoE SONIA OIS and JSDA Tokyo GC Repo eliminates sovereign coupon distortion so deeply negative XCCY bases cleanly isolate offshore USD funding scarcity.",
+    references: [
+      "Du, Tepper & Verdelhan (2018), Deviations from Covered Interest Rate Parity, Journal of Finance 73(3)",
+      "Bank of England, Yield Curves — SONIA Overnight Index Swap (OIS) Spot Curve",
+      "Japan Securities Dealers Association (JSDA), Tokyo Repo Rate (TRR) Statistics"
+    ],
+    marketImpactId:
+      "Basis XCCY yang makin negatif melampaui ambang terkalibrasi pasangan (EURUSD/GBPUSD <= −25 bp, USDJPY <= −45 bp) menandakan stres likuiditas dolar global yang mendorong penguatan DXY, tekanan jual ekuitas/kripto, dan repricing tajam biaya lindung nilai institusi Eropa serta Jepang.",
+    marketImpactEn:
+      "XCCY basis widening deeper than pair-calibrated thresholds (EURUSD/GBPUSD <= −25 bp, USDJPY <= −45 bp) flags offshore dollar funding stress that strengthens DXY, pressures global risk assets and crypto, and reprices European and Japanese FX-hedged bond demand."
+  },
+  stablecoin_onchain_mvrv: {
+    key: "stablecoin_onchain_mvrv",
+    stage: "local",
+    domain: "crypto_deriv",
+    titleId: "Likuiditas Stablecoin (Fiat Dry Powder vs USDe Sintetis) & MVRV On-Chain",
+    titleEn: "Stablecoin Liquidity (Fiat Dry Powder vs Synthetic USDe) & On-Chain MVRV",
+    plainId:
+      "Pemantauan likuiditas dan valuasi on-chain kripto yang memisahkan secara ketat cadangan fiat murni (USDT + USDC sebagai dry powder spot) dari stablecoin sintetis berbasis carry derivatif (USDe), dipadukan dengan deviasi peg (basis poin), Z-score 365H MVRV (Market Value to Realized Value), dan arus bersih bursa CoinMetrics untuk BTC dan ETH.",
+    plainEn:
+      "Crypto on-chain liquidity and valuation telemetry strictly separating fiat-backed dry powder (USDT + USDC) from synthetic delta-neutral yield stablecoins (USDe), combined with peg deviation in basis points, 365D MVRV (Market Value to Realized Value) Z-score, and CoinMetrics exchange netflows for BTC and ETH.",
+    formula:
+      "FiatDryPowder = Supply_{USDT} + Supply_{USDC} · USDeShare = Supply_{USDe} / Supply_{Total} · MVRV_{Z365} = (MVRV_t − μ_{365}) / σ_{365}",
+    foundationId:
+      "Pertumbuhan suplai USDT + USDC mencerminkan injeksi likuiditas fiat bersih ke ekosistem kripto, sedangkan ekspansi USDe didorong oleh basis perpetual futures positif sehingga rentan terhadap kontraksi siklikal saat funding berbalik negatif. Rasio MVRV mengukur laba-rugi belum terealisasi kolektif pemegang koin terhadap harga realisasi historis (cost basis on-chain), sedangkan arus masuk bersih ke bursa menandakan suplai siap jual jangka pendek.",
+    foundationEn:
+      "USDT + USDC supply growth reflects net fiat liquidity inflows into crypto markets, whereas USDe supply expands mechanically with positive perpetual funding basis and contracts reflexively when funding turns negative. MVRV compares spot market cap against aggregate on-chain cost basis (realized cap), while positive exchange netflows flag near-term sell-side inventory transfer.",
+    references: [
+      "DefiLlama Stablecoins API, Circulating Supply & Peg Telemetry",
+      "CoinMetrics Community Network Data, MVRV Ratio & Exchange Flow Methodology",
+      "BIS Working Papers (2023), Stablecoins, Crypto Leverage and Funding Fragility"
+    ],
+    marketImpactId:
+      "Ekspansi USDT + USDC dengan MVRV Z-score moderat menopang tren naik BTC/ETH yang sehat; deviasi peg > 50 bp pada stablecoin fiat (atau > 100 bp pada USDe) maupun lonjakan MVRV Z365 > +2,5 bersamaan arus masuk bursa tinggi memperingatkan risiko deleveraging tajam.",
+    marketImpactEn:
+      "Expanding USDT + USDC supply with moderate MVRV Z-scores supports durable BTC/ETH uptrends; fiat stablecoin peg breaks (> 50 bp, or > 100 bp for USDe) or MVRV Z365 spikes above +2.5 alongside exchange inflows warn of acute deleveraging risk."
+  },
+  treasury_basis_trade_squeeze: {
+    key: "treasury_basis_trade_squeeze",
+    stage: "local",
+    domain: "macro",
+    titleId: "Tekanan Treasury Cash-Futures Basis Trade Squeeze",
+    titleEn: "US Treasury Cash-Futures Basis Trade Squeeze",
+    plainId:
+      "Indikator kerentanan struktural yang memantau risiko unwind paksa strategi arbitrage cash-futures US Treasury oleh hedge fund (posisi short futures CFTC Leveraged Funds sangat padat pada ZT/ZF/ZN/ZB/UB melawan posisi long obligasi kas yang dibiayai lewat repo DVP FICC), yang terpicu oleh lonjakan spread pendanaan DVP − SOFR, kenaikan volatilitas obligasi MOVE, dan kejenuhan neraca Primary Dealer.",
+    plainEn:
+      "Structural fragility gauge tracking forced-unwind risk in leveraged hedge-fund US Treasury cash-futures basis trades (crowded CFTC Leveraged Funds net shorts across ZT/ZF/ZN/ZB/UB hedged against cash Treasuries financed in FICC DVP repo), triggered by spikes in the DVP − SOFR funding spread, MOVE bond volatility surges, and Primary Dealer balance-sheet congestion.",
+    formula:
+      "SqueezeRisk = f( z_{COT,LevShort}(ZT..UB), DVP − SOFR, MOVE, NetUST_{Dealer} ) · Flag_{QE} ∈ {0, 1}",
+    foundationId:
+      "Hedge fund relatif-nilai menyerap permintaan durasi futures dari manajer aset dengan menjual kontrak futures Treasury dan membeli obligasi kas berdaya ungkit tinggi melalui repo bilateral tersentralisasi (Barth, Kahn & Mann, 2023). Ketika biaya repo DVP melonjak di luar pola window-dressing akhir kuartal atau volatilitas MOVE memicu kenaikan margin CME, pelepasan paksa posisi basis memicu lonjakan yield tenor panjang secara tiba-tiba.",
+    foundationEn:
+      "Relative-value hedge funds intermediate asset-manager futures demand by shorting Treasury futures against highly leveraged cash Treasuries funded in cleared bilateral repo (Barth, Kahn & Mann, 2023). When DVP − SOFR repo spreads spike outside quarter-end window-dressing dates or MOVE volatility lifts CME margin calls, forced basis-trade liquidation triggers disorderly long-end yield jumps.",
+    references: [
+      "Barth, Kahn & Mann (2023), Recent Developments in Hedge Funds' Treasury Futures and Repo Positions, Federal Reserve FEDS Notes",
+      "Office of Financial Research (OFR), Cleared Bilateral DVP Repo & Sponsored Repo Telemetry",
+      "CFTC Traders in Financial Futures (TFF), Leveraged Funds Treasury Contracts"
+    ],
+    marketImpactId:
+      "Aktivasi sinyal basis trade squeeze bertepatan dengan lonjakan yield 10Y/30Y yang merusak fungsi lindung nilai obligasi (TLT turun bersama ekuitas ES1), melebarkan spread kredit, dan meningkatkan volatilitas lintas kelas aset termasuk emas dan kripto.",
+    marketImpactEn:
+      "Basis-trade squeeze activation coincides with disorderly 10Y/30Y yield spikes that break bond hedging efficacy (TLT selling off alongside ES1 equities), widen credit spreads, and elevate cross-asset liquidation volatility across gold and crypto."
   }
 }

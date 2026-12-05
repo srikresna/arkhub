@@ -45,7 +45,46 @@ const SERIES_GLOSSARY_MAP: Readonly<Record<string, string>> = {
   "FRED:CFNAIMA3": "pillar_d",
   "FRED:PCEPILFE": "pillar_c",
   "NYFED:MCT": "pillar_c",
-  "FRED:DALLAS_TRIM_12M": "pillar_c"
+  "FRED:DALLAS_TRIM_12M": "pillar_c",
+  "OFR:REPO_DVP_RATE": "ofr_dvp_repo",
+  "ECB:EXCESS_LIQ": "g4_global_liquidity",
+  "ECB:BTP_10Y": "btp_bund_spread",
+  "ECB:BUND_10Y": "btp_bund_spread",
+  "GLOBAL:SONIA": "global_sovereign_yields",
+  "GLOBAL:REAL_10Y_UK": "global_sovereign_yields"
+}
+
+const SERIES_PREFIX_GLOSSARY_MAP: readonly (readonly [string, string])[] = [
+  ["OFR:", "ofr_stfm_fsi"],
+  ["CBOE:", "vvix_cor_vol"],
+  ["PD:", "primary_dealer_capacity"],
+  ["FISCAL:AUCTION_", "fiscal_mts_allotments"],
+  ["FISCAL:MTS_", "fiscal_mts_allotments"],
+  ["ECB:", "global_sovereign_yields"],
+  ["MOF_BOJ:", "mof_jp_weekly_flows"],
+  ["TIC:", "tic_capital_flows"],
+  ["GLOBAL:BIS_", "bis_credit_gap"],
+  ["GLOBAL:OIS_", "fx_xccy_cip_basis"],
+  ["GLOBAL:JSDA_", "fx_xccy_cip_basis"],
+  ["GLOBAL:YIELD_", "global_sovereign_yields"],
+  ["IMF:", "imf_cofer_irfcl"],
+  ["DERIBIT:", "deribit_dvol_skew"],
+  ["STABLE:", "stablecoin_onchain_mvrv"],
+  ["ONCHAIN:", "stablecoin_onchain_mvrv"],
+  ["COMEX:", "comex_registered_eligible"],
+  ["EIA:", "comex_registered_eligible"],
+  ["CME:", "cme_rnsk_basis_momentum"],
+  ["XCCY:", "fx_xccy_cip_basis"],
+  ["COT:", "cot_leveraged_funds"]
+]
+
+export function resolveSeriesGlossaryKey(seriesId: string): string | null {
+  const exact = SERIES_GLOSSARY_MAP[seriesId]
+  if (exact) return exact
+  for (const [prefix, key] of SERIES_PREFIX_GLOSSARY_MAP) {
+    if (seriesId.startsWith(prefix)) return key
+  }
+  return null
 }
 
 interface PillarPart {
@@ -168,7 +207,7 @@ export function ProvenanceDrawer() {
     provenance.kind === "pillar"
       ? `pillar_${provenance.block.toLowerCase()}`
       : provenance.kind === "series"
-        ? SERIES_GLOSSARY_MAP[provenance.seriesId] ?? null
+        ? resolveSeriesGlossaryKey(provenance.seriesId)
         : null
 
   const handleCopyPillarJson = () => {

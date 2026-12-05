@@ -22,19 +22,19 @@ Maps recurring monthly and quarterly return tendencies across all 14 core assets
 Seasonality is a *timing and sizing context*, never a standalone entry trigger. Its highest value emerges when a strong [IMPACT Matrix](/models/impact-matrix/) macro tailwind coincides with a historically supportive seasonal window.
 :::
 
-## 2. Global Liquidity Cycle Gauge (GLI 0–100 · Four Phases)
+## 2. Global Liquidity Cycle Gauge (GLI v2 · 0–100 · Four Phases)
 
-Synthesizes global dollar liquidity conditions into an intuitive `0–100` cycle index modeled on institutional global liquidity analysis (Howell / CrossBorder Capital), built from three weighted pillars:
+Synthesizes global dollar liquidity conditions into an intuitive `0–100` cycle index modeled on institutional global liquidity analysis (Howell / CrossBorder Capital), upgraded to **GLI v2** with 13-week smooth ramp-in safeguards (minimum 52 observations, keeping historical splice jumps strictly below `1.5` points) and side-by-side comparison against the baseline `v1` index (`deltaVsV1`):
 
 $$
-\text{GLI} = 100 \cdot \Phi\!\bigl(0.40 \cdot z_{\text{CentralBank}} + 0.35 \cdot z_{\text{RepoPlumbing}} + 0.25 \cdot z_{\text{PrivateCredit}}\bigr)
+\text{GLI}_{v2} = 100 \cdot \Phi\!\bigl(0.40 \cdot z_{\text{CentralBank}} + 0.35 \cdot z_{\text{RepoPlumbing}} + 0.25 \cdot z_{\text{PrivateCredit}}\bigr)
 $$
 
-| Component | Weight | Underlying Macro Telemetry | Role in Cycle |
+| Component | Weight | Underlying Macro Telemetry (GLI v2) | Role in Cycle |
 |---|---:|---|---|
-| **Central Bank Balance Sheets** | **40%** | USD-normalized G3 central bank liquidity (Fed, ECB, BoJ) & US Net Liquidity (`WALCL − TGA − ON RRP`) | Primary sovereign base-money impulse |
-| **Repo & Collateral Plumbing** | **35%** | `SOFR − IORB`, OFR cleared bilateral DVP repo spreads, `MOVE` bond volatility, and offshore `EUR/USD` basis | Measures collateral velocity and balance-sheet capacity |
-| **Private Credit Impulse** | **25%** | High-yield credit spreads (`HY OAS`), Fed `EBP`, `FCI-G`, and commercial bank lending conditions | Captures private-sector credit creation and risk appetite |
+| **Central Bank Balance Sheets** | **40%** | US Net Liquidity (`WALCL − TGA − ON RRP`), `ECB:EXCESS_LIQ`, and `MOF_BOJ:BOJ_MONETARY_BASE` (USD-normalized G3 liquidity) | Primary sovereign base-money impulse |
+| **Repo & Collateral Plumbing** | **35%** | `SOFR − IORB`, OFR cleared bilateral `DVP − SOFR` spread (inverted), `OFR:MMF_REPO_FICC / OFR:MMF_REPO_TOT` sponsored repo absorption share (non-inverted), `MOVE` bond volatility, and offshore `EUR/USD` basis | Measures collateral velocity and balance-sheet capacity |
+| **Private Credit Impulse** | **25%** | High-yield credit spreads (`HY OAS`), Fed `EBP`, `FCI-G`, `OFR:FSI_CREDIT` (inverted), and quarterly `GLOBAL:BIS_GLI_USD` 4Q YoY growth shifted strictly by `+90` days for PIT alignment | Captures global dollar credit creation without publication-lag leakage |
 
 ### The Four Liquidity Cycle Phases
 
@@ -51,9 +51,9 @@ flowchart LR
 - **Speculation**: Liquidity remains high in level terms, but 13-week momentum rolls over — risk assets often make final parabolic highs before breadth deteriorates.
 - **Turbulence**: Contracting liquidity and tightening collateral plumbing — historically precedes credit spread widening and elevated cross-asset drawdowns.
 
-## 3. Institutional vs Leveraged/Retail Divergence
+## 3. Institutional vs Leveraged/Retail Divergence (v2 Expanded Coverage)
 
-Contrasts structural institutional positioning against leveraged speculative crowding and retail sentiment to detect crowded extremes and contrarian inflection points across equities, metals, energy, FX, and crypto.
+Contrasts structural institutional positioning against leveraged speculative crowding and retail sentiment across equities, rates, metals, energy, FX, and crypto. **Divergence v2** expands CFTC COT coverage with 8 additional institutional contracts (`ZN`, `ZB`, `UB`, `SR3`, `VX`, `NG1`, plus sign-aligned `USDCAD` and `USDCHF` where CME futures are quoted per USD inverse) and integrates **Deribit 25-delta skew & 30D VRP**, **Coin Metrics exchange netflows & MVRV Z-scores**, and **CME commodity Risk-Neutral Skewness (`RNSK`)** overlays.
 
 ### Transparent, Bias-Corrected Inputs
 
@@ -71,5 +71,6 @@ Contrasts structural institutional positioning against leveraged speculative cro
 ## 4. Related References & Terminal Links
 
 - **Glossary**: [`market_seasonality`](/glossary/market_seasonality/) · [`global_liquidity_cycle`](/glossary/global_liquidity_cycle/) · [`inst_retail_divergence`](/glossary/inst_retail_divergence/)
+- **Institutional Desks**: [Treasury Plumbing Desk](/desks/treasury-plumbing/) · [Global Dollar Desk](/desks/global-dollar-sovereign/) · [Crypto Institutional Desk](/desks/crypto-institutional/)
 - **Companion Models**: [Layers 1B & 2B: Daily Pulse & Shapley R²](/models/daily-pulse-shapley/) · [14-Asset IMPACT Matrix](/models/impact-matrix/)
 - **Live Tools**: [Open Market Seasonality & GLI ↗](https://watch.srikresna.tech/?page=quant_seasonality) · [Open Institutional vs Leveraged/Retail Divergence ↗](https://watch.srikresna.tech/?page=flow_divergence)

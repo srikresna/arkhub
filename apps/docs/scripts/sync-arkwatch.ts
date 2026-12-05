@@ -91,6 +91,13 @@ const QUANT_WORKBENCH_FILES: readonly string[] = [
   "formula-api-alerts.md",
 ]
 
+const INSTITUTIONAL_DESK_FILES: readonly string[] = [
+  "treasury-plumbing.md",
+  "global-dollar-sovereign.md",
+  "crypto-institutional.md",
+  "physical-commodities.md",
+]
+
 const RQ_STUDY_FILES: ReadonlyArray<{
   filename: string
   slug: string
@@ -279,6 +286,25 @@ function syncExplainedDocs(): { en: string[]; id: string[] } {
   return { en: enSlugs, id: idSlugs }
 }
 
+function syncInstitutionalDeskDocs(): { en: string[]; id: string[] } {
+  const desksEnDir = join(DOCS_ROOT, "src", "translations", "en", "desks")
+  const desksIdDir = join(DOCS_ROOT, "src", "translations", "id", "desks")
+  const enSlugs: string[] = []
+  const idSlugs: string[] = []
+
+  for (const filename of INSTITUTIONAL_DESK_FILES) {
+    const slug = filename.replace(/\.md$/, "")
+    const rawEn = requireFile(join(desksEnDir, filename))
+    const rawId = requireFile(join(desksIdDir, filename))
+    writeOut(join(CONTENT_DIR, "desks", filename), rawEn)
+    writeOut(join(CONTENT_DIR, "id", "desks", filename), rawId)
+    enSlugs.push(`/desks/${slug}/`)
+    idSlugs.push(`/id/desks/${slug}/`)
+  }
+
+  return { en: enSlugs, id: idSlugs }
+}
+
 function syncQuantWorkbenchDocs(): { en: string[]; id: string[] } {
   const quantEnDir = join(DOCS_ROOT, "src", "translations", "en", "quant")
   const quantIdDir = join(DOCS_ROOT, "src", "translations", "id", "quant")
@@ -293,6 +319,25 @@ function syncQuantWorkbenchDocs(): { en: string[]; id: string[] } {
     writeOut(join(CONTENT_DIR, "id", "quant", filename), rawId)
     enSlugs.push(`/quant/${slug}/`)
     idSlugs.push(`/id/quant/${slug}/`)
+  }
+
+  return { en: enSlugs, id: idSlugs }
+}
+
+function syncInstitutionalDeskDocs(): { en: string[]; id: string[] } {
+  const desksEnDir = join(DOCS_ROOT, "src", "translations", "en", "desks")
+  const desksIdDir = join(DOCS_ROOT, "src", "translations", "id", "desks")
+  const enSlugs: string[] = []
+  const idSlugs: string[] = []
+
+  for (const filename of INSTITUTIONAL_DESK_FILES) {
+    const slug = filename.replace(/\.md$/, "")
+    const rawEn = requireFile(join(desksEnDir, filename))
+    const rawId = requireFile(join(desksIdDir, filename))
+    writeOut(join(CONTENT_DIR, "desks", filename), rawEn)
+    writeOut(join(CONTENT_DIR, "id", "desks", filename), rawId)
+    enSlugs.push(`/desks/${slug}/`)
+    idSlugs.push(`/id/desks/${slug}/`)
   }
 
   return { en: enSlugs, id: idSlugs }
@@ -330,6 +375,25 @@ function syncResearchStudies(): { en: string[]; id: string[] } {
     })
     writeOut(join(CONTENT_DIR, "backtest", "studies", `${study.slug}.md`), sanitizedEn)
     enSlugs.push(`/backtest/studies/${study.slug}/`)
+  }
+
+  return { en: enSlugs, id: idSlugs }
+}
+
+function syncInstitutionalDeskDocs(): { en: string[]; id: string[] } {
+  const desksEnDir = join(DOCS_ROOT, "src", "translations", "en", "desks")
+  const desksIdDir = join(DOCS_ROOT, "src", "translations", "id", "desks")
+  const enSlugs: string[] = []
+  const idSlugs: string[] = []
+
+  for (const filename of INSTITUTIONAL_DESK_FILES) {
+    const slug = filename.replace(/\.md$/, "")
+    const rawEn = requireFile(join(desksEnDir, filename))
+    const rawId = requireFile(join(desksIdDir, filename))
+    writeOut(join(CONTENT_DIR, "desks", filename), rawEn)
+    writeOut(join(CONTENT_DIR, "id", "desks", filename), rawId)
+    enSlugs.push(`/desks/${slug}/`)
+    idSlugs.push(`/id/desks/${slug}/`)
   }
 
   return { en: enSlugs, id: idSlugs }
@@ -458,6 +522,7 @@ function main(): void {
 
   const explainedUrls = syncExplainedDocs()
   const quantUrls = syncQuantWorkbenchDocs()
+  const deskUrls = syncInstitutionalDeskDocs()
   const studyUrls = syncResearchStudies()
 
   const syncMeta = {
@@ -468,6 +533,7 @@ function main(): void {
       glossary_entries: glossaryList.length,
       explained_guides: explainedUrls.en.length,
       quant_workbench_guides: quantUrls.en.length,
+      institutional_desks: deskUrls.en.length,
       pit_studies: studyUrls.en.length,
       publication_lag_series: Object.keys(bundle.publicationLags).filter((sid) => sid !== "EODHD:POLICY_BOE").length,
       active_decisions: bundle.decisions.decisions.active.length,
@@ -490,6 +556,7 @@ function main(): void {
         backtest_results: "/backtest/results/",
         pit_studies: studyUrls.en,
         quant_workbench: quantUrls.en,
+        institutional_desks: deskUrls.en,
         glossary_index: "/glossary/",
         glossary_pattern: "/glossary/<key>/",
         decisions: "/governance/decisions/",
@@ -510,6 +577,7 @@ function main(): void {
         backtest_results: "/id/backtest/results/",
         pit_studies: studyUrls.id,
         quant_workbench: quantUrls.id,
+        institutional_desks: deskUrls.id,
         glossary_index: "/id/glossary/",
         glossary_pattern: "/id/glossary/<key>/",
         decisions: "/id/governance/decisions/",

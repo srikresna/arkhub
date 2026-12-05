@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import { ArrowRight } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { I095CryptoInstBundle } from "@/lib/api"
 import { buildDeribitSurfaceReceipt } from "@/lib/auditReceipts"
@@ -10,6 +11,7 @@ interface FlowI095CryptoInstCardProps {
   readonly isId: boolean
   readonly deepBundles: Record<string, unknown> | null | undefined
   readonly asOfUtc?: string | null
+  readonly hideDeskLink?: boolean
 }
 
 function isNum(v: unknown): v is number {
@@ -59,19 +61,33 @@ function fmtMvrvPercentile(v: number | null | undefined): string {
   return `P${Math.round(v)}`
 }
 
-function assetPriceSeriesId(code: string): string | null {
+function deribitSeriesId(code: string, suffix: string): string | null {
   const c = code.trim().toUpperCase()
-  if (c === "BTC") return "PRICE:BTCUSD"
-  if (c === "ETH") return "PRICE:ETHUSD"
+  if (c === "BTC" || c === "ETH") return `DERIBIT:${c}_${suffix}`
+  return null
+}
+
+function stablecoinSeriesId(symbol: string): string | null {
+  const s = symbol.trim().toUpperCase()
+  if (s === "USDT" || s === "USDC" || s === "USDE" || s === "DAI") {
+    return `STABLE:${s}_USD_B`
+  }
+  return null
+}
+
+function onchainSeriesId(asset: string, suffix: string): string | null {
+  const a = asset.trim().toUpperCase()
+  if (a === "BTC" || a === "ETH") return `ONCHAIN:${a}_${suffix}`
   return null
 }
 
 export function FlowI095CryptoInstCard({
   isId,
   deepBundles,
-  asOfUtc
+  asOfUtc,
+  hideDeskLink = false
 }: FlowI095CryptoInstCardProps) {
-  const { openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance, setPage } = useTerminal()
   const data = (deepBundles?.i095_crypto_inst ?? null) as I095CryptoInstBundle | null
   const deribit = data?.deribit ?? []
   const stablecoins = data?.stablecoins ?? []
@@ -103,7 +119,21 @@ export function FlowI095CryptoInstCard({
           ? "Menggabungkan kurva volatilitas & skew 25-delta opsi Deribit (DVOL, term slope, Max Pain, VRP 30D), arus pasokan & deviasi peg per-stablecoin (USDT/USDC/USDe/DAI), serta valuasi on-chain MVRV 365D z-score & netflow bursa."
           : "Combines Deribit BTC/ETH options surfaces (DVOL, 25d skew, term structure, OI/Max Pain, 30D VRP), per-stablecoin 7D/30D supply flows and peg bps (USDT/USDC/USDe/DAI), and Coin Metrics MVRV 365D z-score plus exchange netflows."
       }
-      headerRight={deribit.length > 0 ? <AuditMathButton receipt={deribitReceipt} /> : undefined}
+      headerRight={
+        <div className="flex flex-wrap items-center gap-1.5">
+          {deribit.length > 0 && <AuditMathButton receipt={deribitReceipt} />}
+          {!hideDeskLink && (
+            <button
+              type="button"
+              onClick={() => setPage("desk_crypto_inst")}
+              className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/35 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+            >
+              <span>{isId ? "Buka Desk Kripto" : "Open Crypto Desk"}</span>
+              <ArrowRight size={10} />
+            </button>
+          )}
+        </div>
+      }
     >
       {!hasContent ? (
         <div className="hairline-subtle flex h-32 items-center justify-center text-xs text-[var(--ink-muted)]">
@@ -122,7 +152,10 @@ export function FlowI095CryptoInstCard({
               </div>
               <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
                 {deribit.map((row) => {
-                  const sid = assetPriceSeriesId(row.currency)
+                  const dvolSid = deribitSeriesId(row.currency, "DVOL")
+                  const atmSid = deribitSeriesId(row.currency, "ATM_IV_30D")
+                  const rrSid = deribitSeriesId(row.currency, "RR25_30D")
+                  const vrpSid = deribitSeriesId(row.currency, "VRP30")
                   const isOk =
                     isNum(row.dvol_close) || isNum(row.atm_iv_30d) || isNum(row.rr25_30d)
                   const invertedTerm =
@@ -136,9 +169,9 @@ export function FlowI095CryptoInstCard({
                         <button
                           type="button"
                           onClick={() => {
-                            if (sid) openSeriesProvenance(sid)
+                            if (dvolSid) openSeriesProvenance(dvolSid)
                           }}
-                          disabled={!sid}
+                          disabled={!dvolSid}
                           className="font-mono-num cursor-pointer text-sm font-semibold text-[var(--accent-phi)] hover:underline disabled:cursor-default disabled:no-underline"
                         >
                           {row.currency} Options
@@ -163,37 +196,57 @@ export function FlowI095CryptoInstCard({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                        <div className="rounded-[3px] border border-border/70 bg-card/70 p-2">
+                      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+                        <button
+                          type="button"
+                          onClick={() => dvolSid && openSeriesProvenance(dvolSid)}
+                          disabled={!dvolSid}
+                          className="cursor-pointer rounded-[3px] border border-border/70 bg-card/70 p-2 text-left transition-colors hover:border-[var(--accent-phi)] disabled:cursor-default"
+                        >
                           <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
                             DVOL
                           </div>
                           <div className="font-mono-num text-sm font-semibold text-foreground">
                             {fmt(row.dvol_close, 1)}
                           </div>
-                        </div>
-                        <div className="rounded-[3px] border border-border/70 bg-card/70 p-2">
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => atmSid && openSeriesProvenance(atmSid)}
+                          disabled={!atmSid}
+                          className="cursor-pointer rounded-[3px] border border-border/70 bg-card/70 p-2 text-left transition-colors hover:border-[var(--accent-phi)] disabled:cursor-default"
+                        >
                           <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
-                            ATM 7/30/90
+                            ATM 7D / 30D / 90D
                           </div>
-                          <div className="font-mono-num text-xs font-semibold text-foreground">
-                            {fmt(row.atm_iv_7d, 1)}/{fmt(row.atm_iv_30d, 1)}/{fmt(row.atm_iv_90d, 1)}%
+                          <div className="font-mono-num whitespace-nowrap text-[11px] font-semibold tracking-tight text-foreground">
+                            {fmt(row.atm_iv_7d, 1)} / {fmt(row.atm_iv_30d, 1)} / {fmt(row.atm_iv_90d, 1)}%
                           </div>
-                        </div>
-                        <div className="rounded-[3px] border border-border/70 bg-card/70 p-2">
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => rrSid && openSeriesProvenance(rrSid)}
+                          disabled={!rrSid}
+                          className="cursor-pointer rounded-[3px] border border-border/70 bg-card/70 p-2 text-left transition-colors hover:border-[var(--accent-phi)] disabled:cursor-default"
+                        >
                           <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
-                            RR25 7/30/90
+                            RR25 7 / 30 / 90
                           </div>
                           <div
-                            className="font-mono-num text-xs font-semibold"
+                            className="font-mono-num whitespace-nowrap text-[11px] font-semibold tracking-tight"
                             style={{ color: signedColor(row.rr25_30d) }}
                           >
                             {fmtSigned(row.rr25_7d, 1)} / {fmtSigned(row.rr25_30d, 1)} / {fmtSigned(row.rr25_90d, 1)}
                           </div>
-                        </div>
-                        <div className="rounded-[3px] border border-border/70 bg-card/70 p-2">
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => vrpSid && openSeriesProvenance(vrpSid)}
+                          disabled={!vrpSid}
+                          className="cursor-pointer rounded-[3px] border border-border/70 bg-card/70 p-2 text-left transition-colors hover:border-[var(--accent-phi)] disabled:cursor-default"
+                        >
                           <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
-                            VRP 30D (DVOL − RV30)
+                            VRP 30D
                           </div>
                           <div
                             className="font-mono-num text-sm font-semibold"
@@ -202,9 +255,9 @@ export function FlowI095CryptoInstCard({
                             {fmtSigned(row.vrp_30d, 1, "pp")}
                           </div>
                           <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
-                            linear vol pp
+                            DVOL − RV30
                           </div>
-                        </div>
+                        </button>
                       </div>
 
                       <div className="font-mono-num mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--ink-secondary)]">
@@ -246,10 +299,23 @@ export function FlowI095CryptoInstCard({
                   <tbody className="font-mono-num divide-y divide-border/60">
                     {stablecoins.map((s) => {
                       const depeg = isNum(s.peg_dev_bp) && Math.abs(s.peg_dev_bp) >= 25
+                      const stableSid = stablecoinSeriesId(s.symbol)
+                      const isUsde = s.symbol.trim().toUpperCase() === "USDE"
                       return (
-                        <tr key={s.symbol}>
+                        <tr
+                          key={s.symbol}
+                          onClick={stableSid ? () => openSeriesProvenance(stableSid) : undefined}
+                          className={stableSid ? "cursor-pointer hover:bg-secondary/50" : undefined}
+                        >
                           <td className="px-2.5 py-1.5 font-semibold text-[var(--accent-phi)]">
-                            {s.symbol}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span>{s.symbol}</span>
+                              {isUsde && (
+                                <Badge variant="warn" className="text-[9px]">
+                                  {isId ? "Yield Sintetis" : "Synthetic Yield"}
+                                </Badge>
+                              )}
+                            </div>
                           </td>
                           <td className="px-2 py-1.5 text-right font-semibold">
                             {isNum(s.circulating_usd_b) ? `$${s.circulating_usd_b.toFixed(2)}B` : "—"}
@@ -279,6 +345,11 @@ export function FlowI095CryptoInstCard({
                   </tbody>
                 </table>
               </div>
+              <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                {isId
+                  ? "Catatan USDe: USDe adalah dolar sintetis berbasis funding perp (sensitif ke pembalikan funding) — pisahkan dari Fiat Dry Powder (USDT + USDC)."
+                  : "USDe Note: USDe is a synthetic delta-neutral yield dollar sensitive to negative funding — tracked separately from Fiat Dry Powder (USDT + USDC)."}
+              </div>
             </div>
           )}
 
@@ -291,7 +362,9 @@ export function FlowI095CryptoInstCard({
               </div>
               <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
                 {onchain.map((o) => {
-                  const sid = assetPriceSeriesId(o.asset)
+                  const mvrvSid = onchainSeriesId(o.asset, "MVRV_Z365")
+                  const addrSid = onchainSeriesId(o.asset, "ACT_ADDR")
+                  const netflowSid = onchainSeriesId(o.asset, "EX_NETFLOW_M")
                   const z = o.mvrv_z_365d
                   const zTone = !isNum(z)
                     ? "outline"
@@ -309,9 +382,9 @@ export function FlowI095CryptoInstCard({
                         <button
                           type="button"
                           onClick={() => {
-                            if (sid) openSeriesProvenance(sid)
+                            if (mvrvSid) openSeriesProvenance(mvrvSid)
                           }}
-                          disabled={!sid}
+                          disabled={!mvrvSid}
                           className="font-mono-num cursor-pointer text-sm font-semibold text-[var(--accent-phi)] hover:underline disabled:cursor-default disabled:no-underline"
                         >
                           {o.asset.toUpperCase()} On-Chain
@@ -326,15 +399,25 @@ export function FlowI095CryptoInstCard({
                         </div>
                       </div>
                       <div className="grid grid-cols-3 gap-2">
-                        <div className="rounded-[3px] border border-border/70 bg-card/70 p-2">
+                        <button
+                          type="button"
+                          onClick={() => mvrvSid && openSeriesProvenance(mvrvSid)}
+                          disabled={!mvrvSid}
+                          className="cursor-pointer rounded-[3px] border border-border/70 bg-card/70 p-2 text-left transition-colors hover:border-[var(--accent-phi)] disabled:cursor-default"
+                        >
                           <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
                             MVRV Ratio
                           </div>
                           <div className="font-mono-num text-sm font-semibold text-foreground">
                             {fmt(o.mvrv, 3)}
                           </div>
-                        </div>
-                        <div className="rounded-[3px] border border-border/70 bg-card/70 p-2">
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => addrSid && openSeriesProvenance(addrSid)}
+                          disabled={!addrSid}
+                          className="cursor-pointer rounded-[3px] border border-border/70 bg-card/70 p-2 text-left transition-colors hover:border-[var(--accent-phi)] disabled:cursor-default"
+                        >
                           <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
                             Active Addr (30D)
                           </div>
@@ -347,8 +430,13 @@ export function FlowI095CryptoInstCard({
                           >
                             {fmtSigned(o.adr_act_30d_growth_pct, 1, "%")}
                           </div>
-                        </div>
-                        <div className="rounded-[3px] border border-border/70 bg-card/70 p-2">
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => netflowSid && openSeriesProvenance(netflowSid)}
+                          disabled={!netflowSid}
+                          className="cursor-pointer rounded-[3px] border border-border/70 bg-card/70 p-2 text-left transition-colors hover:border-[var(--accent-phi)] disabled:cursor-default"
+                        >
                           <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
                             Exch Netflow
                           </div>
@@ -361,7 +449,7 @@ export function FlowI095CryptoInstCard({
                           <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
                             ExSply {isNum(o.supply_ex_usd_b) ? `$${o.supply_ex_usd_b.toFixed(1)}B` : "—"}
                           </div>
-                        </div>
+                        </button>
                       </div>
                     </div>
                   )

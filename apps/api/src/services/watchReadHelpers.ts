@@ -45,12 +45,28 @@ export interface WatchCatalogSeriesItem {
   readonly active: boolean
 }
 
+export type WatchCatalogBlockCategory =
+  | "MACRO"
+  | "LIQUIDITY"
+  | "RISK"
+  | "PRICE"
+  | "BREADTH"
+  | "CRYPTO_INST"
+  | "COMMODITIES"
+  | "PLUMBING"
+  | "DERIVATIVES"
+  | "FX_XCCY"
+  | "COT"
+  | "SIGNAL"
+  | "ETF_PRICE"
+  | "OTHER"
+
 export interface WatchCatalogGroup {
   readonly id: string
   readonly block: string
   readonly labelId: string
   readonly labelEn: string
-  readonly category: "MACRO" | "LIQUIDITY" | "RISK" | "PRICE" | "BREADTH" | "OTHER"
+  readonly category: WatchCatalogBlockCategory
   readonly count: number
   readonly activeCount: number
   readonly withDataCount: number

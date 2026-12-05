@@ -20,6 +20,7 @@ import {
   formatOfrRepoValue,
   scaleEiaValue
 } from "./i096Format"
+import { resolveSeriesGlossaryKey } from "../components/funnel/ProvenanceDrawer"
 
 describe("auditReceiptsI095 glass-box builders", () => {
   test("buildRnskReceipt formats Bakshi-Kapadia-Madan RNSK with F_pcp & 25d skew rows", () => {
@@ -106,7 +107,8 @@ describe("auditReceiptsI095 glass-box builders", () => {
             tenor_1y_bp: -8.13,
             slope_1y_3m_bp: 5.6,
             state: "TIGHT",
-            rate_source: "SR3+ESR"
+            rate_source: "SR3+ESR",
+            rate_quality: "ois_exact"
           },
           {
             pair: "USDJPY",
@@ -115,7 +117,8 @@ describe("auditReceiptsI095 glass-box builders", () => {
             tenor_1y_bp: null,
             slope_1y_3m_bp: null,
             state: null,
-            rate_source: null
+            rate_source: null,
+            rate_quality: "secured_repo_curve"
           }
         ]
       },
@@ -126,9 +129,14 @@ describe("auditReceiptsI095 glass-box builders", () => {
     expect(receipt.asOf).toBe("2026-12-03")
     expect(receipt.ledgerKind).toBe("xccy")
     expect(receipt.formula).toContain("F_front / F_far")
+    expect(receipt.formula).toContain("exp(z2*t2 - z1*t1)")
+    expect(receipt.formula).toContain("DF(t1)/DF(t2)")
     expect(receipt.headlineValue).toBe("EURUSD 3M -13.7 bp · 1Y -8.1 bp")
     expect(receipt.steps).toHaveLength(2)
+    expect(receipt.steps[0].transformed).toContain("OIS Exact")
+    expect(receipt.steps[1].transformed).toContain("JSDA GC Repo")
     expect(receipt.steps[1].rawValue).toBe("3M — · 1Y —")
+    expect((receipt.notes ?? []).join(" ")).toContain("RBI_90PCT")
     expect(receipt.pythonSnippet).toContain("/api/quant/v1/ledger?kind=xccy&format=csv")
   })
 
@@ -224,6 +232,34 @@ describe("i096 Recharts v2 zero-Fragment compliance", () => {
     for (const filePath of chartFiles) {
       const content = readFileSync(filePath, "utf8")
       expect(fragmentSeriesRegex.test(content)).toBe(false)
+    }
+  })
+
+  test("resolveSeriesGlossaryKey covers all I-095 and Kasta-2 prefixes", () => {
+    const cases: readonly (readonly [string, string])[] = [
+      ["OFR:FSI_TOTAL", "ofr_stfm_fsi"],
+      ["OFR:REPO_DVP_RATE", "ofr_dvp_repo"],
+      ["CBOE:VVIX", "vvix_cor_vol"],
+      ["PD:UST_COUPONS_M", "primary_dealer_capacity"],
+      ["ECB:BTP_10Y", "btp_bund_spread"],
+      ["ECB:EXCESS_LIQ", "g4_global_liquidity"],
+      ["MOF_BOJ:JP_OUTWARD_BONDS", "mof_jp_weekly_flows"],
+      ["TIC:UST_NET_OFFICIAL", "tic_capital_flows"],
+      ["GLOBAL:BIS_GLI_USD", "bis_credit_gap"],
+      ["GLOBAL:OIS_3M_UK", "fx_xccy_cip_basis"],
+      ["GLOBAL:JSDA_TRR_3M_JP", "fx_xccy_cip_basis"],
+      ["IMF:COFER_USD_SHARE", "imf_cofer_irfcl"],
+      ["DERIBIT:BTC_DVOL", "deribit_dvol_skew"],
+      ["STABLE:FIAT_USD_B", "stablecoin_onchain_mvrv"],
+      ["ONCHAIN:BTC_MVRV_Z365", "stablecoin_onchain_mvrv"],
+      ["COMEX:GC_REG_PCT", "comex_registered_eligible"],
+      ["EIA:CRUDE_COMMERCIAL", "comex_registered_eligible"],
+      ["CME:RNSK_OG", "cme_rnsk_basis_momentum"],
+      ["XCCY:EURUSD_3M", "fx_xccy_cip_basis"],
+      ["COT:ZN_Z3Y", "cot_leveraged_funds"]
+    ]
+    for (const [sid, expected] of cases) {
+      expect(resolveSeriesGlossaryKey(sid)).toBe(expected)
     }
   })
 })

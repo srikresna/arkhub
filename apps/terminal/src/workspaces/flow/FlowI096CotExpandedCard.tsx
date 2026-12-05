@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Warning } from "@phosphor-icons/react"
 import type {
   I096CotAssetGroupKey,
@@ -15,6 +15,8 @@ interface FlowI096CotExpandedCardProps {
   readonly asOfUtc?: string | null
   readonly activeEntity?: string
   readonly onSelectContract?: (code: string) => void
+  readonly cotGroupFilter?: I096CotAssetGroupKey
+  readonly allowedGroups?: readonly I096CotAssetGroupKey[]
 }
 
 type GroupFilter = "all" | I096CotAssetGroupKey
@@ -120,10 +122,23 @@ export function FlowI096CotExpandedCard({
   deepBundles,
   asOfUtc,
   activeEntity,
-  onSelectContract
+  onSelectContract,
+  cotGroupFilter,
+  allowedGroups
 }: FlowI096CotExpandedCardProps) {
-  const [filter, setFilter] = useState<GroupFilter>("all")
+  const [filter, setFilter] = useState<GroupFilter>(cotGroupFilter ?? "all")
+  useEffect(() => {
+    if (cotGroupFilter) setFilter(cotGroupFilter)
+  }, [cotGroupFilter])
   const data = (deepBundles?.i096_cot_matrix_30 ?? null) as I096CotMatrix30Bundle | null
+  const isLockedSingleGroup = Boolean(cotGroupFilter && (!allowedGroups || allowedGroups.length <= 1))
+  const visibleGroupSpecs = useMemo(
+    () =>
+      allowedGroups && allowedGroups.length > 0
+        ? GROUP_SPECS.filter((g) => allowedGroups.includes(g.key))
+        : GROUP_SPECS,
+    [allowedGroups]
+  )
 
   const { allRows, countsByGroup, squeezeRows } = useMemo(() => {
     const groups = data?.groups
@@ -155,9 +170,16 @@ export function FlowI096CotExpandedCard({
   }, [data])
 
   const visibleRows = useMemo(() => {
-    const base = filter === "all" ? allRows : allRows.filter((r) => r.group === filter)
+    const allowedSet =
+      allowedGroups && allowedGroups.length > 0 ? new Set(allowedGroups) : null
+    const base =
+      filter === "all"
+        ? allowedSet
+          ? allRows.filter((r) => allowedSet.has(r.group))
+          : allRows
+        : allRows.filter((r) => r.group === filter)
     return [...base].sort((a, b) => Math.abs(b.z_3y ?? 0) - Math.abs(a.z_3y ?? 0))
-  }, [allRows, filter])
+  }, [allRows, filter, allowedGroups])
 
   const totalCount = data?.total_contracts ?? allRows.length
   const crowdedCount =
@@ -232,35 +254,39 @@ export function FlowI096CotExpandedCard({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setFilter("all")}
-              className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2.5 py-0.5 text-[10px] uppercase transition-colors"
-              style={{
-                background: filter === "all" ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
-                color: filter === "all" ? "var(--accent-phi)" : "var(--ink-secondary)",
-                borderColor: filter === "all" ? "var(--accent-phi)" : "var(--border-subtle)"
-              }}
-            >
-              {isId ? `Semua (${allRows.length})` : `All (${allRows.length})`}
-            </button>
-            {GROUP_SPECS.map((g) => (
-              <button
-                key={g.key}
-                type="button"
-                onClick={() => setFilter(g.key)}
-                className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2.5 py-0.5 text-[10px] uppercase transition-colors"
-                style={{
-                  background: filter === g.key ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
-                  color: filter === g.key ? "var(--accent-phi)" : "var(--ink-secondary)",
-                  borderColor: filter === g.key ? "var(--accent-phi)" : "var(--border-subtle)"
-                }}
-              >
-                {isId ? g.labelId : g.labelEn} ({countsByGroup[g.key]})
-              </button>
-            ))}
-          </div>
+          {!isLockedSingleGroup && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(!allowedGroups || allowedGroups.length > 1) && (
+                <button
+                  type="button"
+                  onClick={() => setFilter("all")}
+                  className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2.5 py-0.5 text-[10px] uppercase transition-colors"
+                  style={{
+                    background: filter === "all" ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
+                    color: filter === "all" ? "var(--accent-phi)" : "var(--ink-secondary)",
+                    borderColor: filter === "all" ? "var(--accent-phi)" : "var(--border-subtle)"
+                  }}
+                >
+                  {isId ? `Semua (${visibleGroupSpecs.reduce((a, g) => a + countsByGroup[g.key], 0)})` : `All (${visibleGroupSpecs.reduce((a, g) => a + countsByGroup[g.key], 0)})`}
+                </button>
+              )}
+              {visibleGroupSpecs.map((g) => (
+                <button
+                  key={g.key}
+                  type="button"
+                  onClick={() => setFilter(g.key)}
+                  className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2.5 py-0.5 text-[10px] uppercase transition-colors"
+                  style={{
+                    background: filter === g.key ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
+                    color: filter === g.key ? "var(--accent-phi)" : "var(--ink-secondary)",
+                    borderColor: filter === g.key ? "var(--accent-phi)" : "var(--border-subtle)"
+                  }}
+                >
+                  {isId ? g.labelId : g.labelEn} ({countsByGroup[g.key]})
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="overflow-x-auto rounded-[4px] border border-border">
             <table className="w-full text-left text-xs">

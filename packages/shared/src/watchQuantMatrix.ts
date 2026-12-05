@@ -32,6 +32,15 @@ export const QUANT_MACRO_FACTORS = [
   "NET_LIQ"
 ] as const
 
+export const QUANT_INST_STRESS_FACTORS = [
+  "OFR_FSI",
+  "VVIX",
+  "COR1M",
+  "MOVE",
+  "BAA_AAA",
+  "BTC_DVOL"
+] as const
+
 export const QUANT_SPILLOVER_HUBS = [
   "ES1",
   "DFII10",
@@ -45,6 +54,8 @@ export const QUANT_SPILLOVER_HUBS = [
 
 export type QuantCoreAsset = (typeof QUANT_CORE_ASSETS)[number]
 export type QuantMacroFactor = (typeof QUANT_MACRO_FACTORS)[number]
+export type QuantInstStressFactor = (typeof QUANT_INST_STRESS_FACTORS)[number]
+export type QuantStressShockFactor = QuantMacroFactor | QuantInstStressFactor
 export type QuantSpilloverHub = (typeof QUANT_SPILLOVER_HUBS)[number]
 
 export interface MacroFactorBetaCell {
@@ -326,6 +337,27 @@ export function alignTwoReturnMaps(
   return { dates: sliced, xs, ys }
 }
 
+export function buildSpreadSeries(
+  a: readonly SeriesPoint[],
+  b: readonly SeriesPoint[]
+): SeriesPoint[] {
+  if (a.length === 0 || b.length === 0) return []
+  const bMap = new Map<string, number>()
+  for (const pt of b) {
+    if (Number.isFinite(pt[1])) bMap.set(pt[0].slice(0, 10), pt[1])
+  }
+  const out: SeriesPoint[] = []
+  const sortedA = [...a].sort((x, y) => x[0].localeCompare(y[0]))
+  for (const pt of sortedA) {
+    const d = pt[0].slice(0, 10)
+    const bv = bMap.get(d)
+    if (bv !== undefined && Number.isFinite(pt[1])) {
+      out.push([d, roundTo(pt[1] - bv, 6)] as const)
+    }
+  }
+  return out
+}
+
 export function buildFactorReturnMaps(seriesMap: SeriesMap): Map<string, Map<string, number>> {
   const out = new Map<string, Map<string, number>>()
   out.set("DXY", toReturnMap(resolveSeries(seriesMap, ["PRICE:DXY", "FRED:DTWEXBGS"]), "pct"))
@@ -342,5 +374,28 @@ export function buildFactorReturnMaps(seriesMap: SeriesMap): Map<string, Map<str
       "pct"
     )
   )
+  return out
+}
+
+export function buildInstStressFactorReturnMaps(
+  seriesMap: SeriesMap
+): Map<string, Map<string, number>> {
+  const out = new Map<string, Map<string, number>>()
+  out.set("OFR_FSI", toReturnMap(resolveSeries(seriesMap, ["OFR:FSI_TOTAL"]), "diff"))
+  out.set("VVIX", toReturnMap(resolveSeries(seriesMap, ["CBOE:VVIX"]), "diff"))
+  out.set("COR1M", toReturnMap(resolveSeries(seriesMap, ["CBOE:COR1M"]), "diff"))
+  out.set("MOVE", toReturnMap(resolveSeries(seriesMap, ["YAHOO:MOVE"]), "diff"))
+  const baaAaaSpread = buildSpreadSeries(
+    resolveSeries(seriesMap, ["FRED:DBAA"]),
+    resolveSeries(seriesMap, ["FRED:DAAA"])
+  )
+  out.set(
+    "BAA_AAA",
+    toReturnMap(
+      baaAaaSpread.length > 0 ? baaAaaSpread : resolveSeries(seriesMap, ["FRED:BAA10Y"]),
+      "diff"
+    )
+  )
+  out.set("BTC_DVOL", toReturnMap(resolveSeries(seriesMap, ["DERIBIT:BTC_DVOL"]), "diff"))
   return out
 }

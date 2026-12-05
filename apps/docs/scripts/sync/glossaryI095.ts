@@ -60,9 +60,27 @@ export const GLOSSARY_I095_LINKS: Readonly<
     watchPage: "flow_cme",
   },
   comex_registered_eligible: {
-    slug: "/models/impact-matrix/",
-    labelEn: "14-Asset IMPACT Matrix & Calibration",
-    labelId: "Matriks 14 Aset IMPACT & Kalibrasi",
-    watchPage: "flow_cme",
+    slug: "/desks/physical-commodities/",
+    labelEn: "Physical Commodities & Energy Desk",
+    labelId: "Meja Komoditas Fisik & Energi",
+    watchPage: "desk_commodities",
+  },
+  fx_xccy_cip_basis: {
+    slug: "/desks/global-dollar-sovereign/",
+    labelEn: "Global Dollar & Sovereign Flows Desk",
+    labelId: "Meja Dolar Global & Arus Kedaulatan",
+    watchPage: "desk_global_fx",
+  },
+  stablecoin_onchain_mvrv: {
+    slug: "/desks/crypto-institutional/",
+    labelEn: "Crypto Institutional Desk",
+    labelId: "Meja Kripto Institusional",
+    watchPage: "desk_crypto_inst",
+  },
+  treasury_basis_trade_squeeze: {
+    slug: "/desks/treasury-plumbing/",
+    labelEn: "Treasury Plumbing & Vol Desk",
+    labelId: "Meja Plumbing Treasury & Volatilitas",
+    watchPage: "desk_plumbing",
   },
 }

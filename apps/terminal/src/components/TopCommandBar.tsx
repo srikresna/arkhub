@@ -14,7 +14,7 @@ import { useQuery } from "@tanstack/react-query"
 import type { WatchTimezone } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi, type WatchAlertHistoryItem } from "@/lib/api"
-import { buildWikiUrl, findNavGroup, findNavItem } from "@/lib/navigation"
+import { buildHubUrl, buildWikiUrl, findNavGroup, findNavItem } from "@/lib/navigation"
 import { formatAgeShort } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -220,8 +220,8 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
             asChild
             className="hidden h-8 gap-1 border-[var(--accent-phi)]/40 px-2.5 text-xs font-semibold text-[var(--accent-phi)] lg:inline-flex"
           >
-            <a href="https://ark.srikresna.tech" target="_blank" rel="noreferrer">
-              <span>ΦARK CRM</span>
+            <a href={buildHubUrl("/app")} target="_blank" rel="noopener noreferrer">
+              <span>ΦARK Hub</span>
               <ArrowSquareOut size={12} aria-hidden="true" />
             </a>
           </Button>
@@ -314,12 +314,12 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
                   <ArrowSquareOut size={11} />
                 </a>
                 <a
-                  href="https://ark.srikresna.tech"
+                  href={buildHubUrl("/app")}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 font-semibold text-[var(--accent-phi)] hover:underline"
                 >
-                  ΦARK CRM
+                  ΦARK Hub
                   <ArrowSquareOut size={11} />
                 </a>
               </div>

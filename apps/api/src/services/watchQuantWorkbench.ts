@@ -438,7 +438,14 @@ export function postWatchQuantPortfolioStress(input: {
         "FRED:WALCL",
         "FISCAL:TGA_DAILY",
         "FRED:RRPONTSYD",
-        "FRED:DTWEXBGS"
+        "FRED:DTWEXBGS",
+        "FRED:DBAA",
+        "FRED:DAAA",
+        "OFR:FSI_TOTAL",
+        "CBOE:VVIX",
+        "CBOE:COR1M",
+        "YAHOO:MOVE",
+        "DERIBIT:BTC_DVOL"
       ])
     )
     const seriesMap = yield* loadRealtimeSeriesMap(neededIds, 1800)

@@ -9,9 +9,9 @@ Sebelum menempatkan risiko di sekitar katalis makroekonomi atau memercayai sinya
 
 [Buka Studi Peristiwa, Audit & Stress Lab di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=quant_events_audit)
 
-## 1. Event-Study CAR Fan (`t−5 → t+10` · Strict PIT)
+## 1. Event-Study CAR Fan v2 (`t−5 → t+10` · Strict PIT)
 
-Mengukur lintasan **Cumulative Abnormal Return (CAR)** setiap aset terpantau sepanjang jendela 16 hari bursa di sekitar katalis makro utama: **CPI AS**, **Non-Farm Payrolls (NFP)**, **Core PCE**, **Keputusan Suku Bunga FOMC**, dan **Lelang US Treasury**.
+Mengukur lintasan **Cumulative Abnormal Return (CAR)** seluruh aset inti ditambah **`TLT`** (ETF Treasury 20Y+) dan **`XLE`** (ETF Sektor Energi) sepanjang jendela 16 hari bursa di sekitar katalis makro utama: **CPI AS**, **Non-Farm Payrolls (NFP)**, **Core PCE**, **Keputusan Suku Bunga FOMC**, **Inventori Minyak Mingguan EIA (`EIA_WEEKLY`)**, dan **Permintaan Lelang US Treasury (`UST_AUCTION_DEMAND`)**.
 
 $$
 \text{CAR}_i(\tau) = \prod_{s=t_0}^{\tau} (1 + r_{i,s}) - 1, \qquad z_{\text{surprise}}(t) = \frac{\text{Aktual}_t - \text{Konsensus}_t}{\sigma_{\text{expanding},\,\le t-1}}
@@ -21,8 +21,8 @@ $$
 
 1. **Z-Score Kejutan Ekspansif Kausal PIT**: Menstandarkan setiap rilis historis murni menggunakan simpangan baku historis yang sudah tersedia *sebelum* tanggal rilis tersebut (`≤ t−1`), menghilangkan kebocoran varians masa depan yang mengacaukan klasifikasi bucket kejutan.
 2. **Hanya Rilis yang Sudah Selesai**: Jadwal kalender mendatang yang angka aktualnya belum rilis dikecualikan secara ketat dari statistik CAR historis.
-3. **Penyelarasan Hari Bursa AS**: Offset return aset (`t−5` hingga `t+10`) bergerak murni pada hari kerja bursa AS sehingga rilis hari Jumat seperti NFP memetakan `t+1` tepat ke hari Senin, bukan baris akhir pekan pada umpan FX atau kripto.
-4. **Kesadaran Polaritas Katalis**: Memisahkan kejutan inflasi/tenaga kerja standar (`Above` / `Inline` / `Below` konsensus untuk CPI, NFP, PCE, FOMC) dari **polaritas permintaan Lelang Treasury** (lelang kuat dengan bid-to-cover tinggi vs lelang lemah/tailing).
+3. **Penyelarasan Hari Bursa AS & Tanggal Rilis Resmi**: Offset return aset (`t−5` hingga `t+10`) bergerak murni pada hari kerja bursa AS. Tanggal survei mingguan EIA (Jumat) diselaraskan ketat ke tanggal rilis resmi hari Rabu (`+5` hari kalender) dengan volume minyak distandarkan ke juta barel (`M bbl`) dan dievaluasi melawan norma musiman 5 tahun (`Penarikan Berat` / `Sesuai Ekspektasi` / `Penambahan Berat`).
+4. **Kesadaran Polaritas Katalis**: Memisahkan kejutan inflasi/tenaga kerja standar (`Above` / `Inline` / `Below`) dari skor permintaan komposit **`UST_AUCTION_DEMAND`** (`0,6 × z_Indirect − 0,4 × z_Dealer`, dikelompokkan ke `Tail Shock` / `Normal` / `Indirect Kuat`) dan polaritas penarikan stok **`EIA_WEEKLY`**.
 5. **Penjagaan Sampel Minimum Pita P25–P75**: Pita antar-kuartil (`P25–P75`) hanya dirender bila bucket kejutan memiliki jumlah episode historis yang memadai, mencegah sampel sangat kecil tampak seolah presisi.
 
 ## 2. Audit Sinyal Walk-Forward Live (Newey–West HAC)
@@ -50,10 +50,11 @@ flowchart LR
   BETA --> OUT
 ```
 
-### Dua Mode Simulasi Stres
+### Dua Mode Simulasi Stres & Diagnostik Stres Institusional
 
-1. **Replay Krisis Historis**: Menerapkan lintasan return multi-aset aktual dari dislokasi sejarah besar — termasuk Krisis Keuangan Global 2008, Taper Tantrum 2013, Guncangan Likuiditas 2020, Guncangan Inflasi & Suku Bunga 2022, serta stres perbankan regional — langsung ke bobot portofolio Anda saat ini.
-2. **Guncangan Makro Parametrik**: Menerjemahkan skenario makro pilihan Anda (misalnya `+50 bps` pada Yield Riil 10Y, `+3%` pada DXY, `+150 bps` pada High-Yield OAS, atau `+15` poin pada VIX) melalui [matriks Beta Faktor Makro 14×8](/id/quant/cross-asset-systemic/) untuk mengestimasi sensitivitas seketika dan mengungkap konsentrasi faktor tunggal yang tersembunyi.
+1. **Replay Krisis Historis (6 Episode)**: Menerapkan lintasan return multi-aset aktual dari dislokasi sejarah besar — termasuk **Lonjakan Pendanaan Repo 2019** (`2019-09-12` s.d. `2019-09-25`), **Dash-for-Cash 2020**, **Guncangan Suku Bunga QT 2022**, **Stres Perbankan SVB 2023**, **Unwind Yen Carry 2024**, dan **Guncangan Tarif & Basis Treasury 2025** (`2025-04-02` s.d. `2025-04-11`) — langsung ke bobot portofolio Anda saat ini.
+2. **Guncangan Makro & Stres Institusional Parametrik (7 Skenario)**: Menerjemahkan skenario makro inti (`EBP +50bp`, `DFII10 +50bp`, `VIX → 35`, `DXY +3%`) ditambah tiga guncangan plumbing dan volatilitas institusional (**`OFR FSI +2,0`**, **`MOVE → 140`**, dan **`COR1M → 70`**) melalui matriks beta Faktor Makro `14×8` dan Faktor Stres Institusional `14×6` (`OFR_FSI`, `VVIX`, `COR1M`, `MOVE`, `BAA_AAA`, `BTC_DVOL`).
+3. **Strip Diagnostik 5-Rezim Stres Institusional**: Merangkum kerentanan struktural live lintas **Plumbing Repo**, **Permukaan Volatilitas**, **Kerentanan Basis-Trade**, **Leverage Kripto**, dan **Kelangkaan Fisik** tepat berdampingan dengan BSADF dan BIS-105.
 
 ## 4. Referensi Terkait & Tautan Terminal
 

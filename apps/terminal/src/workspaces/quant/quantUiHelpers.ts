@@ -55,7 +55,13 @@ export const MACRO_FACTOR_SHORT_LABELS: Readonly<Record<string, string>> = {
   HY_OAS: "HY OAS",
   CL1: "WTI",
   VIX: "VIX",
-  NET_LIQ: "Net Liq"
+  NET_LIQ: "Net Liq",
+  OFR_FSI: "OFR FSI",
+  VVIX: "VVIX",
+  COR1M: "COR1M",
+  MOVE: "MOVE",
+  BAA_AAA: "Baa−Aaa",
+  BTC_DVOL: "BTC DVOL"
 }
 
 export const ASSET_SHORT_NAMES: Readonly<Record<string, string>> = {

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { RESET_TO_DEFAULT } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
-import { watchApi, type WatchCatalogSeriesItem } from "@/lib/api"
+import { watchApi, type WatchCatalogDomainItem, type WatchCatalogSeriesItem } from "@/lib/api"
 import { buildSeriesVerdictInput } from "@/lib/seriesHelper"
 import type { OverlaySeriesOption } from "@/components/RichMetricChart"
 import { getSeriesBeginnerGuide } from "@/components/funnel/seriesEducation"
@@ -20,6 +20,7 @@ import {
   CatalogSeriesDetail,
   type CatalogTableRow
 } from "./catalog/CatalogSeriesDetail"
+import { CatalogDomainDrawer } from "./catalog/CatalogDomainDrawer"
 
 export function CatalogWorkspace() {
   const {
@@ -33,6 +34,7 @@ export function CatalogWorkspace() {
   const [category, setCategory] = useState<CategoryFilter>("ALL")
   const [freqFilter, setFreqFilter] = useState<string>("ALL")
   const [search, setSearch] = useState("")
+  const [inspectedDomain, setInspectedDomain] = useState<WatchCatalogDomainItem | null>(null)
 
   const catalogQuery = useQuery({
     queryKey: ["watch", "catalog"],
@@ -206,9 +208,17 @@ export function CatalogWorkspace() {
         <CatalogDomainsCard
           isId={isId}
           domains={catalog.domains}
+          onInspectDomain={setInspectedDomain}
           onNavigatePage={setPage}
         />
       )}
+
+      <CatalogDomainDrawer
+        domain={inspectedDomain}
+        isId={isId}
+        onClose={() => setInspectedDomain(null)}
+        onNavigatePage={setPage}
+      />
     </div>
   )
 }

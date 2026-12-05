@@ -42,5 +42,5 @@ Struktur posisi kontrak perpetual Bitcoin dan Ethereum memberikan konteks levera
 
 ## 5. Referensi Terkait & Tautan Terminal
 
-- **Tata Kelola**: [Katalog Data Tier 0–2 (268+ Seri)](/id/governance/data-catalog/) · [Keputusan Aktif (I-072 & A-013)](/id/governance/decisions/)
+- **Tata Kelola**: [Katalog Data Tier 0–2 (600+ Seri)](/id/governance/data-catalog/) · [Keputusan Aktif (I-072 & A-013)](/id/governance/decisions/)
 - **Terminal Live**: [Buka Katalog Data di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)

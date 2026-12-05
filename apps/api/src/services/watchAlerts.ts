@@ -29,3 +29,24 @@ export {
   type CountdownHistoryRowLike,
   type PendingCountdownAlert
 } from "./watchAlertsCountdown"
+
+export {
+  buildSeriesThresholdDedupKey,
+  computeCausalZScoreAt,
+  evaluateAndLogSeriesThresholdAlerts,
+  evaluateSeriesThresholdRules,
+  type PendingSeriesAlert,
+  type SeriesHistoryPoint,
+  type SeriesThresholdRuleLike
+} from "./watchAlertsSeriesEvaluator"
+
+export {
+  buildPendingInstitutionalAlerts,
+  detectInstitutionalTriggerTransitions,
+  evaluateAndLogInstitutionalTriggerAlerts,
+  INSTITUTIONAL_ALERT_DEFAULTS,
+  isQuarterEndOrTaxDate,
+  type DetectedInstitutionalTrigger,
+  type InstitutionalAlertRuleLike,
+  type PendingInstitutionalAlert
+} from "./watchAlertsInstitutionalEvaluator"

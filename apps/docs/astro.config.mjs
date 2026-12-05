@@ -196,14 +196,40 @@ export default defineConfig({
           ],
         },
         {
-          label: "5. Complete Glossary",
-          translations: { id: "5. Glosarium Lengkap" },
+          label: "5. Institutional Desks",
+          translations: { id: "5. Meja Institusi" },
+          items: [
+            {
+              slug: "desks/treasury-plumbing",
+              label: "Treasury Plumbing & Vol Surface",
+              translations: { id: "Plumbing Treasury & Permukaan Volatilitas" },
+            },
+            {
+              slug: "desks/global-dollar-sovereign",
+              label: "Global Dollar & Sovereign Flows",
+              translations: { id: "Dolar Global & Arus Kedaulatan" },
+            },
+            {
+              slug: "desks/crypto-institutional",
+              label: "Crypto Institutional (Deribit & On-Chain)",
+              translations: { id: "Kripto Institusional (Deribit & On-Chain)" },
+            },
+            {
+              slug: "desks/physical-commodities",
+              label: "Physical Commodities & Energy",
+              translations: { id: "Komoditas Fisik & Energi" },
+            },
+          ],
+        },
+        {
+          label: "6. Complete Glossary",
+          translations: { id: "6. Glosarium Lengkap" },
           collapsed: true,
           items: [{ autogenerate: { directory: "glossary" } }],
         },
         {
-          label: "6. Governance & Data Catalog",
-          translations: { id: "6. Tata Kelola & Katalog Data" },
+          label: "7. Governance & Data Catalog",
+          translations: { id: "7. Tata Kelola & Katalog Data" },
           items: [
             {
               slug: "governance/decisions",

@@ -89,9 +89,12 @@ describe("beginner glossary catalog", () => {
       "imf_cofer_irfcl",
       "deribit_dvol_skew",
       "cme_rnsk_basis_momentum",
-      "comex_registered_eligible"
+      "comex_registered_eligible",
+      "fx_xccy_cip_basis",
+      "stablecoin_onchain_mvrv",
+      "treasury_basis_trade_squeeze"
     ]
-    expect(Object.keys(WATCH_GLOSSARY_I095)).toHaveLength(10)
+    expect(Object.keys(WATCH_GLOSSARY_I095)).toHaveLength(13)
     for (const key of requiredKeys) {
       const entry = WATCH_GLOSSARY[key]
       expect(entry).toBeDefined()
@@ -409,11 +412,45 @@ describe("rich watch API helpers", () => {
     expect(enrichCorrelationWithDiagnostics2025(base, null).sovereignGbond).toBeNull()
   })
 
-  test("MACRO_BUNDLE_SERIES has zero duplicates and covers I-095 expansion series", () => {
+  test("MACRO_BUNDLE_SERIES has zero duplicates, omits dead series, and covers I-095 + I-097 expansion series", () => {
     const unique = new Set(MACRO_BUNDLE_SERIES)
     expect(unique.size).toBe(MACRO_BUNDLE_SERIES.length)
-    for (const sid of [
+    for (const dead of [
+      "EODHD:POLICY_BOE",
       "CLEVE:NOW_CPI_MOM",
+      "FMP:US_GDP_Q",
+      "FMP:US_POTENTIAL_GDP_Q"
+    ]) {
+      expect(unique.has(dead)).toBe(false)
+    }
+    for (const sid of [
+      "CLEVE:NOWCAST",
+      "CLEVE:RECPROB_F12",
+      "FRED:BUSLOANS",
+      "FRED:CASACBW027SBOG",
+      "FRED:CREACBW027SBOG",
+      "FRED:DPSACBW027SBOG",
+      "FRED:ULCNFB",
+      "FISCAL:DEBT_INTRAGOV",
+      "FISCAL:DEBT_PUBLIC",
+      "MOF_BOJ:JP_INWARD_TOTAL",
+      "TIC:UST_HOLDINGS_BELGIUM",
+      "TIC:UST_HOLDINGS_OFFICIAL_BILLS",
+      "IMF:IRFCL_GOLD_USD_BN_IN",
+      "IMF:IRFCL_RESERVES_USD_BN_SG",
+      "GLOBAL:OIS_1M_UK",
+      "GLOBAL:OIS_3M_UK",
+      "GLOBAL:OIS_6M_UK",
+      "GLOBAL:OIS_9M_UK",
+      "GLOBAL:OIS_1Y_UK",
+      "GLOBAL:OIS_18M_UK",
+      "GLOBAL:OIS_2Y_UK",
+      "GLOBAL:JSDA_TRR_ON_JP",
+      "GLOBAL:JSDA_TRR_1M_JP",
+      "GLOBAL:JSDA_TRR_3M_JP",
+      "GLOBAL:JSDA_TRR_6M_JP",
+      "GLOBAL:JSDA_TRR_1Y_JP",
+      "GLOBAL:YIELD_1Y_JP",
       "FISCAL:AUCTION_30Y_DEALER_PCT",
       "FISCAL:AUCTION_10Y_DIRECT_PCT",
       "FISCAL:AUCTION_30Y_DIRECT_PCT",

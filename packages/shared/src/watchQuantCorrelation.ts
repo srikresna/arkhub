@@ -3,6 +3,7 @@ import {
   alignTwoReturnMaps,
   olsBeta,
   pearsonCorr,
+  QUANT_INST_STRESS_FACTORS,
   QUANT_MACRO_FACTORS,
   resolveSeries,
   roundTo,
@@ -210,22 +211,23 @@ export function computeCorrelationMatrices(
   return { w20, w60, w252, delta20vs252, regimeBreaks }
 }
 
-export function computeMacroBetas(
+export function computeFactorBetas(
   assets: readonly string[],
   assetReturnMaps: ReadonlyMap<string, ReadonlyMap<string, number>>,
   factorReturnMaps: ReadonlyMap<string, ReadonlyMap<string, number>>,
+  factors: readonly string[],
   betaWindow = 60
 ) {
-  const factors = [...QUANT_MACRO_FACTORS]
   const betaCells: MacroFactorBetaCell[][] = []
   const betaMatrix: (number | null)[][] = []
+  const emptyMap = new Map<string, number>()
 
   for (let i = 0; i < assets.length; i += 1) {
     const aMap = assetReturnMaps.get(assets[i]!)!
     const rowCells: MacroFactorBetaCell[] = []
     const rowNums: (number | null)[] = []
     for (let j = 0; j < factors.length; j += 1) {
-      const fMap = factorReturnMaps.get(factors[j]!)!
+      const fMap = factorReturnMaps.get(factors[j]!) ?? emptyMap
       const aligned = alignTwoReturnMaps(aMap, fMap, betaWindow)
       const cell = olsBeta(aligned.xs, aligned.ys)
       rowCells.push(cell)
@@ -236,11 +238,41 @@ export function computeMacroBetas(
   }
 
   return {
-    factors,
+    factors: [...factors],
     windowDays: betaWindow,
     cells: betaCells,
     matrix: betaMatrix
   }
+}
+
+export function computeMacroBetas(
+  assets: readonly string[],
+  assetReturnMaps: ReadonlyMap<string, ReadonlyMap<string, number>>,
+  factorReturnMaps: ReadonlyMap<string, ReadonlyMap<string, number>>,
+  betaWindow = 60
+) {
+  return computeFactorBetas(
+    assets,
+    assetReturnMaps,
+    factorReturnMaps,
+    QUANT_MACRO_FACTORS,
+    betaWindow
+  )
+}
+
+export function computeInstStressBetas(
+  assets: readonly string[],
+  assetReturnMaps: ReadonlyMap<string, ReadonlyMap<string, number>>,
+  instStressReturnMaps: ReadonlyMap<string, ReadonlyMap<string, number>>,
+  betaWindow = 60
+) {
+  return computeFactorBetas(
+    assets,
+    assetReturnMaps,
+    instStressReturnMaps,
+    QUANT_INST_STRESS_FACTORS,
+    betaWindow
+  )
 }
 
 export function computeStockBondBeta(

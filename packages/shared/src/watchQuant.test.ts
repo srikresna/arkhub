@@ -191,12 +191,7 @@ describe("computeRegimeAnalogues", () => {
     }
 
     const target = [1.5, -0.8, 1.1, -0.6, -1.2, -0.9]
-    const rbp = computeRegimeAnalogues(archive, target, {
-      topK: 6,
-      minGapDays: 60,
-      metric: "rbp",
-      assets: ["XAUUSD", "ES1"]
-    })
+    const rbp = computeRegimeAnalogues(archive, target, { topK: 6, minGapDays: 60, metric: "rbp", assets: ["XAUUSD", "ES1"] })
 
     expect(rbp.analogues.length).toBe(6)
     expect(rbp.metric).toBe("rbp")
@@ -219,20 +214,10 @@ describe("computeRegimeAnalogues", () => {
     expect(xauSummary!.fwd20.hitRate).not.toBeNull()
     expect(xauSummary!.fwd20.cvar5).not.toBeNull()
 
-    const maha = computeRegimeAnalogues(archive, target, {
-      topK: 5,
-      minGapDays: 60,
-      metric: "mahalanobis",
-      assets: ["XAUUSD"]
-    })
+    const maha = computeRegimeAnalogues(archive, target, { topK: 5, minGapDays: 60, metric: "mahalanobis", assets: ["XAUUSD"] })
     expect(maha.analogues[0]!.distance).toBeLessThan(0.5)
 
-    const cos = computeRegimeAnalogues(archive, target, {
-      topK: 5,
-      minGapDays: 60,
-      metric: "cosine",
-      assets: ["XAUUSD"]
-    })
+    const cos = computeRegimeAnalogues(archive, target, { topK: 5, minGapDays: 60, metric: "cosine", assets: ["XAUUSD"] })
     expect(cos.analogues[0]!.cosine).toBeGreaterThan(0.95)
   })
 
@@ -273,37 +258,22 @@ describe("computeCrossAssetQuant", () => {
     expect(res.goldSafeHavenParadox.paradoxActive).toBe(false)
     expect(res.goldSafeHavenParadox.severity).toBe("WATCH")
 
-    const explosive = classifyGoldSafeHavenParadox({
-      corr: 0.26,
-      bsadfExplosive: true
-    })
+    const explosive = classifyGoldSafeHavenParadox({ corr: 0.26, bsadfExplosive: true })
     expect(explosive.status).toBe("EXPLOSIVE_PARADOX")
     expect(explosive.paradoxActive).toBe(true)
     expect(explosive.severity).toBe("PARADOX")
 
-    const diverging = classifyGoldSafeHavenParadox({
-      corr: 0.27,
-      bsadfExplosive: false,
-      etfVsCotDiverging: true
-    })
+    const diverging = classifyGoldSafeHavenParadox({ corr: 0.27, bsadfExplosive: false, etfVsCotDiverging: true })
     expect(diverging.status).toBe("EXPLOSIVE_PARADOX")
     expect(diverging.paradoxActive).toBe(true)
     expect(diverging.severity).toBe("PARADOX")
 
-    const coMoving = classifyGoldSafeHavenParadox({
-      corr: 0.35,
-      bsadfExplosive: false,
-      etfVsCotDiverging: false
-    })
+    const coMoving = classifyGoldSafeHavenParadox({ corr: 0.35, bsadfExplosive: false, etfVsCotDiverging: false })
     expect(coMoving.status).toBe("CO_MOVING")
     expect(coMoving.paradoxActive).toBe(false)
     expect(coMoving.severity).toBe("WATCH")
 
-    const normal = classifyGoldSafeHavenParadox({
-      corr: 0.15,
-      bsadfExplosive: true,
-      etfVsCotDiverging: true
-    })
+    const normal = classifyGoldSafeHavenParadox({ corr: 0.15, bsadfExplosive: true, etfVsCotDiverging: true })
     expect(normal.status).toBe("NORMAL")
     expect(normal.paradoxActive).toBe(false)
     expect(normal.severity).toBe("NORMAL")
@@ -334,14 +304,10 @@ describe("computeCrossAssetQuant", () => {
 })
 
 describe("computePortfolioStress", () => {
-  test("computes VaR/ES, macro betas, 4 parametric shocks, and 4 historical episodes", () => {
+  test("computes VaR/ES, macro betas, 7 parametric shocks, and 6 historical episodes", () => {
     const seriesMap = buildQuantSeriesMap()
     const stress = computePortfolioStress(
-      [
-        { symbol: "ES1", weight: 0.5 },
-        { symbol: "XAUUSD", weight: 0.3 },
-        { symbol: "BTCUSD", weight: 0.2 }
-      ],
+      [{ symbol: "ES1", weight: 0.5 }, { symbol: "XAUUSD", weight: 0.3 }, { symbol: "BTCUSD", weight: 0.2 }],
       seriesMap
     )
 
@@ -357,13 +323,18 @@ describe("computePortfolioStress", () => {
       "ebp_plus_50bp",
       "dfii10_plus_50bp",
       "vix_to_35",
-      "dxy_plus_3pct"
+      "dxy_plus_3pct",
+      "ofr_fsi_plus_2",
+      "move_to_140",
+      "cor1m_spike_70"
     ])
     expect(stress.historicalEpisodes.map((e) => e.id)).toEqual([
       "2022_qt",
       "2020_dash_for_cash",
       "2023_svb",
-      "2024_yen_carry"
+      "2024_yen_carry",
+      "2019_repo_spike",
+      "2025_tariff_basis_shock"
     ])
   })
 })

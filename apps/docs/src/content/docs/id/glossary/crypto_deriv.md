@@ -34,7 +34,7 @@ Funding tinggi + lonjakan OI meningkatkan risiko long flush; lonjakan likuidasi 
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
-- **Istilah Glosarium Terkait**: [`deribit_dvol_skew`](/id/glossary/deribit_dvol_skew/)
+- **Istilah Glosarium Terkait**: [`deribit_dvol_skew`](/id/glossary/deribit_dvol_skew/) · [`stablecoin_onchain_mvrv`](/id/glossary/stablecoin_onchain_mvrv/)
 
 ---
 

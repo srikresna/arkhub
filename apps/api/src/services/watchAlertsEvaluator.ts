@@ -5,6 +5,9 @@ import { DbService, watchAlertHistory, watchAlertRules } from "@phark/db"
 import {
   ValidationError,
   type WatchAlertChannel,
+  type WatchAlertDirection,
+  type WatchAlertRuleConfig,
+  type WatchAlertRuleType,
   type WatchAlertSeverity,
   type WatchAlertTestResult
 } from "@phark/shared"
@@ -13,6 +16,23 @@ import {
   getAlertDeliveryStatus,
   type DeliverWatchAlertOptions
 } from "./watchAlertDelivery"
+import { evaluateAndLogInstitutionalTriggerAlerts } from "./watchAlertsInstitutionalEvaluator"
+import { evaluateAndLogSeriesThresholdAlerts } from "./watchAlertsSeriesEvaluator"
+
+export interface AlertRuleRowLike {
+  readonly id: string
+  readonly userId: string
+  readonly name: string
+  readonly ruleType: WatchAlertRuleType
+  readonly symbol: string | null
+  readonly direction: WatchAlertDirection
+  readonly threshold: number | null
+  readonly channel: WatchAlertChannel
+  readonly enabled: boolean
+  readonly configJson?: WatchAlertRuleConfig | null
+  readonly createdAt?: Date
+  readonly updatedAt?: Date
+}
 
 export function asAlertRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null
@@ -109,7 +129,7 @@ export interface PendingAlertInsert {
 export function detectIngestAlertEvents(input: {
   readonly previousSnapshots: Readonly<Record<string, Record<string, unknown> | undefined>>
   readonly nextSnapshots: Readonly<Record<string, Record<string, unknown> | undefined>>
-  readonly activeRules: readonly (typeof watchAlertRules.$inferSelect)[]
+  readonly activeRules: readonly AlertRuleRowLike[]
 }): PendingAlertInsert[] {
   const alerts: PendingAlertInsert[] = []
 
@@ -318,6 +338,7 @@ export function evaluateAndLogIngestAlerts(
   input: {
     readonly previousSnapshots: Readonly<Record<string, Record<string, unknown> | undefined>>
     readonly nextSnapshots: Readonly<Record<string, Record<string, unknown> | undefined>>
+    readonly updatedSeriesIds?: readonly string[]
   },
   deliveryOptions?: DeliverWatchAlertOptions
 ) {
@@ -332,58 +353,88 @@ export function evaluateAndLogIngestAlerts(
       nextSnapshots: input.nextSnapshots,
       activeRules
     })
-    if (pending.length === 0) return 0
 
     const broadcastChannel = resolveConfiguredBroadcastChannel(deliveryOptions?.env)
+    let insertedCount = 0
 
-    const resolvedAlerts = yield* Effect.forEach(
-      pending,
-      (item) =>
-        Effect.gen(function* () {
-          const targetChannel: WatchAlertChannel =
-            item.channel ??
-            (item.userId === null && (item.severity === "critical" || item.severity === "warn")
-              ? broadcastChannel
-              : "in_app")
-          const delivery = yield* dispatchAlertSafely(
-            {
-              channel: targetChannel,
-              title: item.title,
-              detail: item.detail,
+    if (pending.length > 0) {
+      const resolvedAlerts = yield* Effect.forEach(
+        pending,
+        (item) =>
+          Effect.gen(function* () {
+            const targetChannel: WatchAlertChannel =
+              item.channel ??
+              (item.userId === null && (item.severity === "critical" || item.severity === "warn")
+                ? broadcastChannel
+                : "in_app")
+            const delivery = yield* dispatchAlertSafely(
+              {
+                channel: targetChannel,
+                title: item.title,
+                detail: item.detail,
+                severity: item.severity,
+                symbol: item.symbol,
+                eventType: item.eventType
+              },
+              deliveryOptions
+            )
+            return {
+              ...item,
+              deliveredChannels: delivery.deliveredChannels
+            }
+          }),
+        { concurrency: 5 }
+      )
+
+      const now = new Date()
+      yield* dbService.query(
+        (db) =>
+          db.insert(watchAlertHistory).values(
+            resolvedAlerts.map((item) => ({
+              id: randomUUID(),
+              userId: item.userId,
+              eventType: item.eventType,
               severity: item.severity,
               symbol: item.symbol,
-              eventType: item.eventType
-            },
-            deliveryOptions
-          )
-          return {
-            ...item,
-            deliveredChannels: delivery.deliveredChannels
-          }
-        }),
-      { concurrency: 5 }
-    )
+              title: item.title,
+              detail: item.detail,
+              deliveredChannels: [...item.deliveredChannels],
+              readAt: null,
+              createdAt: now
+            }))
+          ),
+        "insertWatchAlertHistory"
+      )
+      insertedCount += resolvedAlerts.length
+    }
 
-    const now = new Date()
-    yield* dbService.query(
-      (db) =>
-        db.insert(watchAlertHistory).values(
-          resolvedAlerts.map((item) => ({
-            id: randomUUID(),
-            userId: item.userId,
-            eventType: item.eventType,
-            severity: item.severity,
-            symbol: item.symbol,
-            title: item.title,
-            detail: item.detail,
-            deliveredChannels: [...item.deliveredChannels],
-            readAt: null,
-            createdAt: now
-          }))
-        ),
-      "insertWatchAlertHistory"
-    )
-    return resolvedAlerts.length
+    const nextDeep = input.nextSnapshots["macro:deep_bundles"] ?? null
+    if (nextDeep) {
+      const instCount = yield* evaluateAndLogInstitutionalTriggerAlerts(
+        {
+          prevDeepBundles: input.previousSnapshots["macro:deep_bundles"] ?? null,
+          nextDeepBundles: nextDeep,
+          activeRules,
+          broadcastChannel
+        },
+        deliveryOptions
+      )
+      insertedCount += instCount
+    }
+
+    const touchedSeriesIds = input.updatedSeriesIds ?? []
+    if (touchedSeriesIds.length > 0) {
+      const seriesCount = yield* evaluateAndLogSeriesThresholdAlerts(
+        {
+          activeRules,
+          touchedSeriesIds
+        },
+        deliveryOptions
+      )
+      insertedCount += seriesCount
+    }
+
+    return insertedCount
   }).pipe(Effect.withSpan("watch.alerts.evaluateIngest"))
 }
 

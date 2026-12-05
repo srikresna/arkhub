@@ -14,23 +14,21 @@ import {
   type WatchAlertChannel,
   type WatchAlertDirection,
   type WatchAlertHistoryItem,
+  type WatchAlertRuleConfig,
   type WatchAlertRuleItem,
   type WatchAlertRuleType
 } from "@phark/shared"
+import {
+  ALLOWED_ALERT_CHANNELS,
+  ALLOWED_ALERT_DIRECTIONS,
+  ALLOWED_ALERT_RULE_TYPES,
+  ALLOWED_SERIES_DIRECTIONS,
+  normalizeAlertRuleSymbol,
+  sanitizeAlertRuleConfig
+} from "./watchAlertsValidation"
 
-export const MAX_ALERT_RULES_PER_USER = 25
+export const MAX_ALERT_RULES_PER_USER = 50
 const EXTERNAL_ALERT_CHANNELS = new Set<WatchAlertChannel>(["telegram", "discord", "all"])
-
-const ALLOWED_RULE_TYPES = new Set<WatchAlertRuleType>([
-  "ASSET_SCORE_CROSS",
-  "REGIME_SHIFT",
-  "RISK_GATE_FLIP",
-  "EVENT_COUNTDOWN",
-  "CUSTOM_THRESHOLD"
-])
-
-const ALLOWED_DIRECTIONS = new Set<WatchAlertDirection>(["above", "below", "change"])
-const ALLOWED_CHANNELS = new Set<WatchAlertChannel>(["in_app", "telegram", "discord", "all"])
 
 export const ensureWatchAlertReadsTable = Effect.gen(function* () {
   const dbService = yield* DbService
@@ -81,6 +79,7 @@ function toRuleDto(row: typeof watchAlertRules.$inferSelect): WatchAlertRuleItem
     threshold: row.threshold ?? null,
     channel: row.channel,
     enabled: row.enabled,
+    configJson: row.configJson ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString()
   }
@@ -293,6 +292,7 @@ export function createWatchAlertRule(
     readonly direction?: string | null
     readonly threshold?: number | null
     readonly channel?: string | null
+    readonly configJson?: WatchAlertRuleConfig | null
   },
   options: { readonly isAdmin?: boolean } = {}
 ) {
@@ -305,21 +305,31 @@ export function createWatchAlertRule(
     }
 
     const ruleType = input.ruleType.trim().toUpperCase() as WatchAlertRuleType
-    if (!ALLOWED_RULE_TYPES.has(ruleType)) {
+    if (!ALLOWED_ALERT_RULE_TYPES.has(ruleType)) {
       return yield* Effect.fail(
         new ValidationError({ message: `Unsupported ruleType: ${input.ruleType}`, field: "ruleType" })
       )
     }
 
-    const direction = (input.direction?.trim().toLowerCase() || "above") as WatchAlertDirection
-    if (!ALLOWED_DIRECTIONS.has(direction)) {
+    const defaultDirection: WatchAlertDirection =
+      ruleType === "INSTITUTIONAL_TRIGGER" ? "change" : ruleType === "SERIES_THRESHOLD" ? "gt" : "above"
+    const direction = (input.direction?.trim().toLowerCase() || defaultDirection) as WatchAlertDirection
+    if (!ALLOWED_ALERT_DIRECTIONS.has(direction)) {
       return yield* Effect.fail(
         new ValidationError({ message: `Unsupported direction: ${input.direction}`, field: "direction" })
       )
     }
+    if (ruleType === "SERIES_THRESHOLD" && !ALLOWED_SERIES_DIRECTIONS.has(direction)) {
+      return yield* Effect.fail(
+        new ValidationError({
+          message: `Unsupported direction for SERIES_THRESHOLD: ${direction}`,
+          field: "direction"
+        })
+      )
+    }
 
     const channel = (input.channel?.trim().toLowerCase() || "in_app") as WatchAlertChannel
-    if (!ALLOWED_CHANNELS.has(channel)) {
+    if (!ALLOWED_ALERT_CHANNELS.has(channel)) {
       return yield* Effect.fail(
         new ValidationError({ message: `Unsupported channel: ${input.channel}`, field: "channel" })
       )
@@ -331,14 +341,17 @@ export function createWatchAlertRule(
       )
     }
 
-    const symbol = input.symbol?.trim() ? input.symbol.trim().toUpperCase() : null
+    const symbol = yield* normalizeAlertRuleSymbol(ruleType, input.symbol)
+    const configJson = yield* sanitizeAlertRuleConfig(input.configJson)
     const threshold =
       typeof input.threshold === "number" && Number.isFinite(input.threshold)
         ? input.threshold
         : null
 
     if (
-      (ruleType === "ASSET_SCORE_CROSS" || ruleType === "CUSTOM_THRESHOLD") &&
+      (ruleType === "ASSET_SCORE_CROSS" ||
+        ruleType === "CUSTOM_THRESHOLD" ||
+        ruleType === "SERIES_THRESHOLD") &&
       threshold === null
     ) {
       return yield* Effect.fail(
@@ -384,6 +397,7 @@ export function createWatchAlertRule(
             threshold,
             channel,
             enabled: true,
+            configJson,
             createdAt: now,
             updatedAt: now
           })
@@ -405,6 +419,7 @@ export function updateWatchAlertRule(
     readonly threshold?: number | null
     readonly channel?: string | null
     readonly enabled?: boolean
+    readonly configJson?: WatchAlertRuleConfig | null
   },
   options: { readonly isAdmin?: boolean } = {}
 ) {
@@ -434,9 +449,17 @@ export function updateWatchAlertRule(
       input.direction !== undefined
         ? ((input.direction?.trim().toLowerCase() || "above") as WatchAlertDirection)
         : existing.direction
-    if (!ALLOWED_DIRECTIONS.has(nextDirection)) {
+    if (!ALLOWED_ALERT_DIRECTIONS.has(nextDirection)) {
       return yield* Effect.fail(
         new ValidationError({ message: `Unsupported direction: ${input.direction}`, field: "direction" })
+      )
+    }
+    if (existing.ruleType === "SERIES_THRESHOLD" && !ALLOWED_SERIES_DIRECTIONS.has(nextDirection)) {
+      return yield* Effect.fail(
+        new ValidationError({
+          message: `Unsupported direction for SERIES_THRESHOLD: ${nextDirection}`,
+          field: "direction"
+        })
       )
     }
 
@@ -444,7 +467,7 @@ export function updateWatchAlertRule(
       input.channel !== undefined
         ? ((input.channel?.trim().toLowerCase() || "in_app") as WatchAlertChannel)
         : existing.channel
-    if (!ALLOWED_CHANNELS.has(nextChannel)) {
+    if (!ALLOWED_ALERT_CHANNELS.has(nextChannel)) {
       return yield* Effect.fail(
         new ValidationError({ message: `Unsupported channel: ${input.channel}`, field: "channel" })
       )
@@ -458,10 +481,13 @@ export function updateWatchAlertRule(
 
     const nextSymbol =
       input.symbol !== undefined
-        ? input.symbol?.trim()
-          ? input.symbol.trim().toUpperCase()
-          : null
+        ? yield* normalizeAlertRuleSymbol(existing.ruleType, input.symbol)
         : existing.symbol
+
+    const nextConfigJson =
+      input.configJson !== undefined
+        ? yield* sanitizeAlertRuleConfig(input.configJson)
+        : (existing.configJson ?? null)
 
     const nextThreshold =
       input.threshold !== undefined
@@ -471,7 +497,9 @@ export function updateWatchAlertRule(
         : existing.threshold
 
     if (
-      (existing.ruleType === "ASSET_SCORE_CROSS" || existing.ruleType === "CUSTOM_THRESHOLD") &&
+      (existing.ruleType === "ASSET_SCORE_CROSS" ||
+        existing.ruleType === "CUSTOM_THRESHOLD" ||
+        existing.ruleType === "SERIES_THRESHOLD") &&
       nextThreshold === null
     ) {
       return yield* Effect.fail(
@@ -515,6 +543,7 @@ export function updateWatchAlertRule(
             threshold: nextThreshold,
             channel: nextChannel,
             enabled: nextEnabled,
+            configJson: nextConfigJson,
             updatedAt: now
           })
           .where(and(eq(watchAlertRules.id, ruleId), eq(watchAlertRules.userId, userId)))

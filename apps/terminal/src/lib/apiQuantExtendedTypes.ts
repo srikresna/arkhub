@@ -105,12 +105,43 @@ export interface QuantSovereignGbond {
   readonly summaryId: string
 }
 
+export interface QuantInstitutionalStressRegime {
+  readonly id?: string
+  readonly key?: string
+  readonly labelEn?: string
+  readonly labelId?: string
+  readonly state: string
+  readonly score?: number | null
+  readonly zScore?: number | null
+  readonly value?: number | null
+  readonly unit?: string | null
+  readonly seriesId?: string | null
+  readonly severity?: string | null
+  readonly summaryEn?: string | null
+  readonly summaryId?: string | null
+  readonly metrics?: Readonly<Record<string, number | string | boolean | null | undefined>> | null
+  readonly asOf?: string | null
+}
+
+export interface QuantInstitutionalStressBundle {
+  readonly asOf?: string | null
+  readonly overallState?: string | null
+  readonly compositeState?: string | null
+  readonly compositeScore?: number | null
+  readonly repoPlumbingStress?: QuantInstitutionalStressRegime | null
+  readonly volSurfaceRegime?: QuantInstitutionalStressRegime | null
+  readonly basisTradeFragility?: QuantInstitutionalStressRegime | null
+  readonly cryptoLeverageStress?: QuantInstitutionalStressRegime | null
+  readonly physicalScarcity?: QuantInstitutionalStressRegime | null
+}
+
 export interface QuantDiagnostics2025Bundle {
   readonly asOf: string | null
   readonly bsadf: Readonly<Record<string, QuantBsadfAssetEntry>>
   readonly goldEquityParadox: Record<string, unknown> | null
   readonly fxHedgeRebalancing: QuantFxHedgeRebalancing | null
   readonly sovereignGbond?: QuantSovereignGbond | null
+  readonly institutionalStress?: QuantInstitutionalStressBundle | null
 }
 
 export interface QuantF13EtfCrowdingEntry {

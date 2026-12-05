@@ -2,7 +2,21 @@ import type { WatchCatalogSeriesItem } from "@/lib/api"
 import type { PageId } from "@/lib/navigation"
 import { getCuratedSeriesGuide } from "@/components/funnel/seriesEducation"
 
-export type CategoryFilter = "ALL" | "MACRO" | "LIQUIDITY" | "RISK" | "PRICE" | "BREADTH" | "OTHER"
+export type CategoryFilter =
+  | "ALL"
+  | "MACRO"
+  | "LIQUIDITY"
+  | "RISK"
+  | "PRICE"
+  | "PLUMBING"
+  | "FX_XCCY"
+  | "CRYPTO_INST"
+  | "COMMODITIES"
+  | "DERIVATIVES"
+  | "COT"
+  | "SIGNAL"
+  | "BREADTH"
+  | "OTHER"
 
 export const CATEGORY_TABS: readonly {
   readonly id: CategoryFilter
@@ -12,8 +26,15 @@ export const CATEGORY_TABS: readonly {
   { id: "ALL", labelId: "Semua", labelEn: "All" },
   { id: "MACRO", labelId: "Makro", labelEn: "Macro" },
   { id: "LIQUIDITY", labelId: "Likuiditas", labelEn: "Liquidity" },
+  { id: "PLUMBING", labelId: "Plumbing", labelEn: "Plumbing" },
   { id: "RISK", labelId: "Kredit & Risiko", labelEn: "Credit & Risk" },
-  { id: "PRICE", labelId: "Harga 14 Aset", labelEn: "14 Asset Prices" },
+  { id: "FX_XCCY", labelId: "Global & XCCY", labelEn: "Global & XCCY" },
+  { id: "CRYPTO_INST", labelId: "Kripto Inst", labelEn: "Crypto Inst" },
+  { id: "COMMODITIES", labelId: "Komoditas", labelEn: "Commodities" },
+  { id: "DERIVATIVES", labelId: "Opsi CME", labelEn: "Derivatives" },
+  { id: "COT", labelId: "COT 30", labelEn: "COT 30" },
+  { id: "PRICE", labelId: "Harga Aset", labelEn: "Asset Prices" },
+  { id: "SIGNAL", labelId: "Sinyal PIT", labelEn: "PIT Signals" },
   { id: "BREADTH", labelId: "Breadth", labelEn: "Breadth" },
   { id: "OTHER", labelId: "Lainnya", labelEn: "Other" }
 ]
@@ -38,7 +59,19 @@ export const DOMAIN_TO_PAGE: Readonly<Record<string, PageId>> = {
   calendar: "events_calendar",
   news: "events_news",
   soma: "liq_global",
-  fiscal: "liq_fiscal"
+  fiscal: "liq_fiscal",
+  fedsurvey: "macro_growth",
+  pd_positions: "desk_plumbing",
+  fx_xccy: "desk_global_fx",
+  crypto_options: "desk_crypto_inst",
+  stablecoins: "desk_crypto_inst",
+  crypto_onchain: "desk_crypto_inst",
+  comex_stocks: "desk_commodities",
+  eia_energy: "desk_commodities",
+  cme_analytics: "desk_commodities",
+  cds_corporate: "risk_credit",
+  sector_rotation: "flow_equity",
+  corporate_macro: "flow_equity"
 }
 
 const SERIES_WHY_IT_MATTERS: Readonly<Record<string, { readonly id: string; readonly en: string }>> = {

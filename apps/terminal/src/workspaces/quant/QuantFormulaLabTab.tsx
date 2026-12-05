@@ -17,70 +17,14 @@ import { watchApi } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { RichMetricChart } from "@/components/RichMetricChart"
+import { SeriesPickerAutocomplete } from "@/components/SeriesPickerAutocomplete"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-
-interface CuratedSpread {
-  readonly id: string
-  readonly labelId: string
-  readonly labelEn: string
-  readonly expression: string
-  readonly targetSymbol: string
-  readonly unitHintId: string
-  readonly unitHintEn: string
-}
-
-const CURATED_SPREADS: readonly CuratedSpread[] = [
-  {
-    id: "gold_copper",
-    labelId: "Gold / Copper",
-    labelEn: "Gold / Copper",
-    expression: "PRICE:XAUUSD / PRICE:HG1",
-    targetSymbol: "ES1",
-    unitHintId: "XAUUSD ($/oz) ÷ HG1 ($/lb) → Rasio siklikal defensif",
-    unitHintEn: "XAUUSD ($/oz) ÷ HG1 ($/lb) → Defensive-to-cyclical ratio"
-  },
-  {
-    id: "gold_silver",
-    labelId: "Gold / Silver",
-    labelEn: "Gold / Silver",
-    expression: "PRICE:XAUUSD / PRICE:XAGUSD",
-    targetSymbol: "XAUUSD",
-    unitHintId: "XAUUSD ($/oz) ÷ XAGUSD ($/oz) → Rasio logam mulia",
-    unitHintEn: "XAUUSD ($/oz) ÷ XAGUSD ($/oz) → Precious metals ratio"
-  },
-  {
-    id: "curve_2s10s",
-    labelId: "Kurva 2s10s",
-    labelEn: "2s10s Curve",
-    expression: "FRED:DGS10 - FRED:DGS2",
-    targetSymbol: "ES1",
-    unitHintId: "DGS10 (%) − DGS2 (%) → Slope kurva dalam persentase poin",
-    unitHintEn: "DGS10 (%) − DGS2 (%) → Yield curve slope in percentage points"
-  },
-  {
-    id: "net_liquidity",
-    labelId: "Net Liquidity Fed",
-    labelEn: "Net Liquidity",
-    expression: "FRED:WALCL - FISCAL:TGA_DAILY - FRED:RRPONTSYD * 1000",
-    targetSymbol: "BTCUSD",
-    unitHintId: "WALCL ($M) − TGA ($M) − RRP ($B × 1000 → $M) = Net Liquidity ($M)",
-    unitHintEn: "WALCL ($M) − TGA ($M) − RRP ($B × 1000 → $M) = Net Liquidity ($M)"
-  },
-  {
-    id: "btc_nq1",
-    labelId: "BTC / Nasdaq (NQ1)",
-    labelEn: "BTC / NQ1",
-    expression: "PRICE:BTCUSD / PRICE:NQ1",
-    targetSymbol: "DXY",
-    unitHintId: "BTCUSD ($) ÷ NQ1 (pts) → Kekuatan relatif kripto terhadap teknologi",
-    unitHintEn: "BTCUSD ($) ÷ NQ1 (pts) → Crypto relative strength vs tech"
-  }
-]
+import { CURATED_SPREADS } from "./quantFormulaPresets"
 
 export interface QuantFormulaLabTabProps {
   readonly isId: boolean
@@ -137,6 +81,15 @@ export function QuantFormulaLabTab({ isId }: QuantFormulaLabTabProps) {
     setSaveFormulaName("")
   }
 
+  const handleInsertToken = (seriesId: string) => {
+    setExprDraft((prev) => {
+      const trimmed = prev.trim()
+      if (!trimmed) return seriesId
+      if (/[+\-*/(,]$/.test(trimmed)) return `${trimmed} ${seriesId}`
+      return `${trimmed} - ${seriesId}`
+    })
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -185,7 +138,7 @@ export function QuantFormulaLabTab({ isId }: QuantFormulaLabTabProps) {
         </div>
 
         <div className="grid gap-2 md:grid-cols-12">
-          <div className="md:col-span-6">
+          <div className="space-y-1.5 md:col-span-6">
             <Input
               value={exprDraft}
               onChange={(e) => setExprDraft(e.target.value)}
@@ -195,11 +148,29 @@ export function QuantFormulaLabTab({ isId }: QuantFormulaLabTabProps) {
               placeholder="PRICE:XAUUSD / PRICE:HG1"
               className="font-mono-num h-9 text-xs"
             />
+            <SeriesPickerAutocomplete
+              mode="insert"
+              compact
+              isId={isId}
+              onSelect={handleInsertToken}
+              placeholder={
+                isId
+                  ? "+ Sisipkan seri katalog ke formula (695+ seri)..."
+                  : "+ Insert any catalog series into formula (695+ series)..."
+              }
+            />
           </div>
-          <div className="md:col-span-3">
+          <div className="space-y-1.5 md:col-span-3">
             <select
-              value={targetSymbolDraft}
-              onChange={(e) => setTargetSymbolDraft(e.target.value)}
+              value={
+                targetSymbolDraft === "NONE" ||
+                (QUANT_CORE_ASSETS as readonly string[]).includes(targetSymbolDraft)
+                  ? targetSymbolDraft
+                  : "CUSTOM"
+              }
+              onChange={(e) => {
+                if (e.target.value !== "CUSTOM") setTargetSymbolDraft(e.target.value)
+              }}
               aria-label={isId ? "Target korelasi aset" : "Target correlation asset"}
               className="font-mono-num h-9 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
             >
@@ -209,9 +180,21 @@ export function QuantFormulaLabTab({ isId }: QuantFormulaLabTabProps) {
                   {isId ? `Korelasi vs ${sym}` : `Correlate vs ${sym}`}
                 </option>
               ))}
+              {targetSymbolDraft !== "NONE" &&
+                !(QUANT_CORE_ASSETS as readonly string[]).includes(targetSymbolDraft) && (
+                  <option value="CUSTOM">{targetSymbolDraft}</option>
+                )}
             </select>
+            <SeriesPickerAutocomplete
+              mode="single"
+              compact
+              isId={isId}
+              value={targetSymbolDraft === "NONE" ? "" : targetSymbolDraft}
+              onSelect={(sid) => setTargetSymbolDraft(sid)}
+              placeholder={isId ? "Atau pilih target seri bebas..." : "Or pick any target series..."}
+            />
           </div>
-          <div className="flex items-center gap-2 md:col-span-3">
+          <div className="flex items-start gap-2 md:col-span-3">
             <select
               value={corrWindow}
               onChange={(e) => setCorrWindow(Number(e.target.value))}

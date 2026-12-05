@@ -64,9 +64,9 @@ export function buildHomePage(bundle: SyncBundle, lang: Locale, glossaryCount: n
           body: "Complete bilingual reference with direct links for every macro metric, pillar, institutional flow signal, quant diagnostic, and data audit stage.",
         },
         {
-          title: "6. Governance & Data Catalog (420+ Series)",
+          title: "6. Governance & Data Catalog (600+ Series)",
           href: `${p}/governance/data-catalog/`,
-          body: "Active model decisions, superseded archive, Tier 0–2 official source hierarchy across 22+ providers (BIS, ECB, BoE, MoF/BoJ, TIC, IMF, OFR, Deribit, Coin Metrics, COMEX, EIA), release lags, data traps, and research queue.",
+          body: "Active model decisions, 4 Institutional Desks, Tier 0–2 official source hierarchy across 23+ providers (BIS, ECB, BoE SONIA OIS, JSDA TRR, MoF/BoJ, TIC, IMF, OFR, Deribit, Coin Metrics, COMEX, EIA), 20 raw domains, release lags, and research queue.",
         },
       ]
     : [
@@ -96,9 +96,9 @@ export function buildHomePage(bundle: SyncBundle, lang: Locale, glossaryCount: n
           body: "Referensi bilingual lengkap dengan tautan langsung per istilah untuk seluruh metrik makro, pilar, aliran institusional, diagnostik kuantitatif, dan audit data.",
         },
         {
-          title: "6. Tata Kelola & Katalog Data (420+ Seri)",
+          title: "6. Tata Kelola & Katalog Data (600+ Seri)",
           href: `${p}/governance/data-catalog/`,
-          body: "Keputusan model aktif, arsip superseded, hierarki sumber resmi Tier 0–2 lintas 22+ penyedia (BIS, ECB, BoE, MoF/BoJ, TIC, IMF, OFR, Deribit, Coin Metrics, COMEX, EIA), jeda publikasi, jebakan data, dan antrean riset.",
+          body: "Keputusan model aktif, 4 Meja Institusi, hierarki sumber resmi Tier 0–2 lintas 23+ penyedia (BIS, ECB, BoE SONIA OIS, JSDA TRR, MoF/BoJ, TIC, IMF, OFR, Deribit, Coin Metrics, COMEX, EIA), 20 domain mentah, jeda publikasi, dan antrean riset.",
         },
       ]
 

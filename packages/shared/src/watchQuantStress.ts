@@ -2,15 +2,17 @@ import type { SeriesMap, SeriesPoint } from "./watchCalcEngine"
 import {
   alignTwoReturnMaps,
   buildFactorReturnMaps,
+  buildInstStressFactorReturnMaps,
   meanOf,
   olsBeta,
   quantileSorted,
+  QUANT_INST_STRESS_FACTORS,
   QUANT_MACRO_FACTORS,
   resolveSeries,
   roundTo,
   stdOf,
   toReturnMap,
-  type QuantMacroFactor
+  type QuantStressShockFactor
 } from "./watchQuantMatrix"
 
 export interface PortfolioPositionInput {
@@ -52,6 +54,7 @@ export interface PortfolioStressResult {
   readonly parametricEs95Pct: number | null
   readonly parametricEs99Pct: number | null
   readonly netMacroBetas: Readonly<Record<string, number>>
+  readonly netInstStressBetas?: Readonly<Record<string, number>>
   readonly parametricShocks: readonly PortfolioShockScenario[]
   readonly historicalEpisodes: readonly PortfolioEpisodeReplay[]
 }
@@ -150,6 +153,50 @@ const EPISODE_SPECS: readonly {
       BTCUSD: -16.8,
       ETHUSD: -28.5
     }
+  },
+  {
+    id: "2019_repo_spike",
+    label: "2019 Repo Funding Spike",
+    startDate: "2019-09-12",
+    endDate: "2019-09-25",
+    proxyReturns: {
+      ES1: -0.8,
+      NQ1: -1.5,
+      YM1: -0.7,
+      XAUUSD: 0.9,
+      XAGUSD: -0.6,
+      HG1: -1.8,
+      CL1: 2.5,
+      BZ1: 3.2,
+      DXY: 0.6,
+      EURUSD: -0.7,
+      GBPUSD: 0.2,
+      USDJPY: -0.4,
+      BTCUSD: -18.5,
+      ETHUSD: -6.5
+    }
+  },
+  {
+    id: "2025_tariff_basis_shock",
+    label: "2025 Tariff & Basis Shock",
+    startDate: "2025-04-02",
+    endDate: "2025-04-11",
+    proxyReturns: {
+      ES1: -5.4,
+      NQ1: -4.8,
+      YM1: -4.9,
+      XAUUSD: 3.2,
+      XAGUSD: -4.6,
+      HG1: -10.5,
+      CL1: -14.2,
+      BZ1: -13.5,
+      DXY: -3.8,
+      EURUSD: 4.8,
+      GBPUSD: 0.9,
+      USDJPY: -3.9,
+      BTCUSD: -2.2,
+      ETHUSD: -14.5
+    }
   }
 ]
 
@@ -241,9 +288,12 @@ export function computePortfolioStress(
     dailyStd !== null && dailyMean !== null ? roundTo(Math.max(0, -(dailyMean - esFactor99 * dailyStd)), 3) : null
 
   const factorMaps = buildFactorReturnMaps(seriesMap)
+  const instStressFactorMaps = buildInstStressFactorReturnMaps(seriesMap)
   const perAssetFactorBeta: Record<string, Record<string, number>> = {}
   const netMacroBetas: Record<string, number> = {}
+  const netInstStressBetas: Record<string, number> = {}
   for (const f of QUANT_MACRO_FACTORS) netMacroBetas[f] = 0
+  for (const f of QUANT_INST_STRESS_FACTORS) netInstStressBetas[f] = 0
 
   for (const p of posList) {
     perAssetFactorBeta[p.symbol] = {}
@@ -259,17 +309,36 @@ export function computePortfolioStress(
       perAssetFactorBeta[p.symbol]![f] = betaVal
       netMacroBetas[f] = roundTo(netMacroBetas[f]! + p.weight * betaVal, 4)
     }
+    for (const f of QUANT_INST_STRESS_FACTORS) {
+      const provided = macroBetasInput?.[p.symbol]?.[f]
+      let betaVal = typeof provided === "number" && Number.isFinite(provided) ? provided : null
+      if (betaVal === null) {
+        const fMap = instStressFactorMaps.get(f) ?? new Map<string, number>()
+        const aligned = alignTwoReturnMaps(aMap, fMap, 120)
+        betaVal = olsBeta(aligned.xs, aligned.ys).beta ?? 0
+      }
+      perAssetFactorBeta[p.symbol]![f] = betaVal
+      netInstStressBetas[f] = roundTo(netInstStressBetas[f]! + p.weight * betaVal, 4)
+    }
   }
 
   const vixSeries = resolveSeries(seriesMap, ["FRED:VIXCLS"])
   const currentVix = vixSeries.length > 0 ? vixSeries[vixSeries.length - 1]![1] : 20
   const vixShockDelta = Math.max(2, 35 - currentVix)
 
+  const moveSeries = resolveSeries(seriesMap, ["YAHOO:MOVE"])
+  const currentMove = moveSeries.length > 0 ? moveSeries[moveSeries.length - 1]![1] : 100
+  const moveShockDelta = Math.max(10, 140 - currentMove)
+
+  const cor1mSeries = resolveSeries(seriesMap, ["CBOE:COR1M"])
+  const currentCor1m = cor1mSeries.length > 0 ? cor1mSeries[cor1mSeries.length - 1]![1] : 25
+  const cor1mShockDelta = Math.max(10, 70 - currentCor1m)
+
   const shockDefs: readonly {
     readonly id: string
     readonly label: string
     readonly shockDesc: string
-    readonly factor: QuantMacroFactor
+    readonly factor: QuantStressShockFactor
     readonly delta: number
   }[] = [
     {
@@ -299,6 +368,27 @@ export function computePortfolioStress(
       shockDesc: "US Dollar Index rallies +3.0%",
       factor: "DXY",
       delta: 3.0
+    },
+    {
+      id: "ofr_fsi_plus_2",
+      label: "OFR FSI +2.0",
+      shockDesc: "OFR Financial Stress Index jumps +2.0 stress units",
+      factor: "OFR_FSI",
+      delta: 2.0
+    },
+    {
+      id: "move_to_140",
+      label: "MOVE -> 140",
+      shockDesc: `Bond implied volatility (MOVE) spikes to 140 (+${roundTo(moveShockDelta, 1)} pts)`,
+      factor: "MOVE",
+      delta: moveShockDelta
+    },
+    {
+      id: "cor1m_spike_70",
+      label: "COR1M -> 70",
+      shockDesc: `S&P 500 1M implied correlation spikes to 70 (+${roundTo(cor1mShockDelta, 1)} pts)`,
+      factor: "COR1M",
+      delta: cor1mShockDelta
     }
   ]
 
@@ -397,6 +487,7 @@ export function computePortfolioStress(
     parametricEs95Pct,
     parametricEs99Pct,
     netMacroBetas,
+    netInstStressBetas,
     parametricShocks,
     historicalEpisodes
   }

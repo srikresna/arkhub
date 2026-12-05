@@ -12,7 +12,12 @@ import {
 } from "recharts"
 import { ArrowSquareOut, Flame, Scales } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
-import type { QuantBsadfAssetEntry, QuantFxHedgeRebalancing, QuantSovereignGbond } from "@/lib/api"
+import type {
+  QuantBsadfAssetEntry,
+  QuantFxHedgeRebalancing,
+  QuantInstitutionalStressBundle,
+  QuantSovereignGbond
+} from "@/lib/api"
 import { buildDiagnostics2025Receipt } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
@@ -22,6 +27,7 @@ import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartToo
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ASSET_SHORT_NAMES } from "./quantUiHelpers"
+import { QuantInstitutionalStressStrip } from "./QuantInstitutionalStressStrip"
 import { QuantSovereignGbondPanel } from "./QuantSovereignGbondPanel"
 
 const BSADF_SYMBOLS = ["XAUUSD", "ES1", "NQ1", "BTCUSD"] as const
@@ -30,14 +36,16 @@ export function QuantDiagnostics2025Section({
   bsadf,
   bsadfSource,
   fxHedgeRebalancing,
-  sovereignGbond
+  sovereignGbond,
+  institutionalStress
 }: {
   readonly bsadf: Readonly<Record<string, QuantBsadfAssetEntry>> | null | undefined
   readonly bsadfSource?: "psy_2015" | "proxy"
   readonly fxHedgeRebalancing: QuantFxHedgeRebalancing | null | undefined
   readonly sovereignGbond?: QuantSovereignGbond | null
+  readonly institutionalStress?: QuantInstitutionalStressBundle | null
 }) {
-  const { locale, theme } = useTerminal()
+  const { locale, theme, setPage } = useTerminal()
   const isId = locale === "id"
   const [selectedBsadfSymbol, setSelectedBsadfSymbol] = useState<string>("XAUUSD")
 
@@ -73,10 +81,17 @@ export function QuantDiagnostics2025Section({
 
   const isPsySource = bsadfSource === undefined ? bsadfCards.length > 0 : bsadfSource === "psy_2015"
 
-  if (bsadfCards.length === 0 && !fxHedgeRebalancing && !sovereignGbond) return null
+  if (bsadfCards.length === 0 && !fxHedgeRebalancing && !sovereignGbond && !institutionalStress) {
+    return null
+  }
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <QuantInstitutionalStressStrip
+        stress={institutionalStress}
+        isId={isId}
+        onNavigatePage={setPage}
+      />
       {bsadfCards.length > 0 && (
         <Card className="xl:col-span-7">
           <CardHeader>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { ArrowRight } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { I095GlobalFxFlowsBundle } from "@/lib/api"
 import {
@@ -16,6 +17,7 @@ interface MacroI095GlobalFxCardProps {
   readonly deepBundles: Record<string, unknown> | null | undefined
   readonly asOfUtc?: string | null
   readonly focus: "rates" | "global"
+  readonly hideDeskLink?: boolean
 }
 
 type GlobalFxTab = "xccy_curves" | "flows_reserves" | "bis_macro"
@@ -77,6 +79,23 @@ function basisVariant(basis: string | null | undefined): "warn" | "secondary" | 
   return "outline"
 }
 
+function basisLabel(basis: string | null | undefined): string {
+  const s = (basis ?? "MTM").toUpperCase()
+  if (s === "RBI_90PCT") return "RBI 90%"
+  if (s === "HIST_COST") return "HIST COST"
+  return s
+}
+
+function rateQualityMeta(
+  quality: string | null | undefined
+): { readonly label: string; readonly variant: "profit" | "secondary" | "warn" } | null {
+  const q = (quality ?? "").trim().toLowerCase()
+  if (q === "ois_exact") return { label: "OIS Exact", variant: "profit" }
+  if (q === "secured_repo_curve") return { label: "JSDA GC Repo", variant: "secondary" }
+  if (q === "sovereign_proxy") return { label: "Sovereign Proxy", variant: "warn" }
+  return null
+}
+
 function stateVariant(state: string | null | undefined): "profit" | "loss" | "warn" | "outline" {
   const s = (state ?? "").toUpperCase()
   if (s.includes("SCARCE") || s.includes("STRESS") || s.includes("CRISIS")) return "loss"
@@ -134,9 +153,10 @@ export function MacroI095GlobalFxCard({
   isId,
   deepBundles,
   asOfUtc,
-  focus
+  focus,
+  hideDeskLink = false
 }: MacroI095GlobalFxCardProps) {
-  const { openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance, setPage } = useTerminal()
   const [tab, setTab] = useState<GlobalFxTab>(
     focus === "global" ? "flows_reserves" : "xccy_curves"
   )
@@ -211,6 +231,16 @@ export function MacroI095GlobalFxCard({
             ))}
           </div>
           {xccyPairs.length > 0 && <AuditMathButton receipt={xccyReceipt} />}
+          {!hideDeskLink && (
+            <button
+              type="button"
+              onClick={() => setPage("desk_global_fx")}
+              className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/35 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+            >
+              <span>{isId ? "Buka Desk Global" : "Open Global Dollar Desk"}</span>
+              <ArrowRight size={10} />
+            </button>
+          )}
         </div>
       }
     >
@@ -248,18 +278,35 @@ export function MacroI095GlobalFxCard({
                         </tr>
                       </thead>
                       <tbody className="font-mono-num divide-y divide-border/60">
-                        {xccyPairs.map((p) => (
-                          <tr key={p.pair}>
-                            <td className="px-2.5 py-1.5 font-semibold text-[var(--accent-phi)]">{p.pair}</td>
-                            <td className="px-2 py-1.5 text-right font-semibold" style={{ color: !isNum(p.front_3m_bp) ? "var(--ink-muted)" : p.front_3m_bp <= -20 ? "var(--semantic-loss)" : "var(--ink-primary)" }}>
-                              {fmtSigned(p.front_3m_bp, 1, " bp")}
-                            </td>
-                            <td className="px-2 py-1.5 text-right">{fmtSigned(p.tenor_1y_bp, 1, " bp")}</td>
-                            <td className="px-2 py-1.5 text-right">{fmtSigned(p.slope_1y_3m_bp, 1, " bp")}</td>
-                            <td className="px-2 py-1.5"><Badge variant={stateVariant(p.state ?? p.status)}>{p.state ?? p.status}</Badge></td>
-                            <td className="px-2 py-1.5 text-[10px] text-[var(--ink-muted)]">{p.rate_source ?? p.status}</td>
-                          </tr>
-                        ))}
+                        {xccyPairs.map((p) => {
+                          const xccySid = `XCCY:${p.pair.trim().toUpperCase()}_3M`
+                          const quality = rateQualityMeta(p.rate_quality)
+                          return (
+                            <tr
+                              key={p.pair}
+                              onClick={() => openSeriesProvenance(xccySid)}
+                              className="cursor-pointer hover:bg-secondary/50"
+                            >
+                              <td className="px-2.5 py-1.5 font-semibold text-[var(--accent-phi)]">{p.pair}</td>
+                              <td className="px-2 py-1.5 text-right font-semibold" style={{ color: !isNum(p.front_3m_bp) ? "var(--ink-muted)" : p.front_3m_bp <= -20 ? "var(--semantic-loss)" : "var(--ink-primary)" }}>
+                                {fmtSigned(p.front_3m_bp, 1, " bp")}
+                              </td>
+                              <td className="px-2 py-1.5 text-right">{fmtSigned(p.tenor_1y_bp, 1, " bp")}</td>
+                              <td className="px-2 py-1.5 text-right">{fmtSigned(p.slope_1y_3m_bp, 1, " bp")}</td>
+                              <td className="px-2 py-1.5"><Badge variant={stateVariant(p.state ?? p.status)}>{p.state ?? p.status}</Badge></td>
+                              <td className="px-2 py-1.5 text-[10px] text-[var(--ink-muted)]">
+                                <div className="flex flex-wrap items-center gap-1">
+                                  {quality && (
+                                    <Badge variant={quality.variant} className="text-[9px]">
+                                      {quality.label}
+                                    </Badge>
+                                  )}
+                                  <span>{p.rate_source ?? p.status}</span>
+                                </div>
+                              </td>
+                            </tr>
+                          )
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -426,7 +473,7 @@ export function MacroI095GlobalFxCard({
                                     )}
                                   </td>
                                   <td className="px-2 py-1">
-                                    <Badge variant={basisVariant(basis)}>{basis}</Badge>
+                                    <Badge variant={basisVariant(basis)}>{basisLabel(basis)}</Badge>
                                   </td>
                                   <td className="px-2 py-1 text-right text-[10px] text-[var(--ink-muted)]">{(g.ts ?? "—").slice(0, 10)}</td>
                                 </tr>
@@ -434,6 +481,11 @@ export function MacroI095GlobalFxCard({
                             })}
                           </tbody>
                         </table>
+                      </div>
+                      <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                        {isId
+                          ? "Valuasi MTM dinormalisasi dengan median harga emas bulan pelaporan IMF yang sama (membedakan RBI 90% India & HIST COST Singapura dari MTM penuh)."
+                          : "Same-month peer-median MTM anchor separates India's RBI 90% valuation rule and Singapore's historical cost from full MTM reporters."}
                       </div>
                     </div>
                   )}

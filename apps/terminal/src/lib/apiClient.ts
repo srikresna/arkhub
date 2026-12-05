@@ -137,7 +137,7 @@ export const watchApi = {
   },
   catalog: (signal?: SignalArg) => getJson<WatchCatalogResponse>("/api/watch/catalog", signal),
   flowDomain: (
-    domain: WatchDomainName,
+    domain: WatchDomainName | string,
     entity?: string,
     limit = 400,
     opts?: { readonly from?: string; readonly to?: string; readonly signal?: AbortSignal }

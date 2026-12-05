@@ -37,7 +37,14 @@ export function QuantEventStudyTables({
               </tr>
             </thead>
             <tbody className="font-mono-num divide-y divide-border/60">
-              {QUANT_CORE_ASSETS.filter((sym) => Boolean(activeSlice.assets?.[sym])).map((sym) => {
+              {[
+                ...QUANT_CORE_ASSETS,
+                ...Object.keys(activeSlice.assets ?? {}).filter(
+                  (s) => !(QUANT_CORE_ASSETS as readonly string[]).includes(s)
+                )
+              ]
+                .filter((sym) => Boolean(activeSlice.assets?.[sym]))
+                .map((sym) => {
                 const row = activeSlice.assets?.[sym]
                 const d5 = row?.["D+5"]
                 const d5Med = typeof d5?.median === "number" && Number.isFinite(d5.median) ? d5.median : null

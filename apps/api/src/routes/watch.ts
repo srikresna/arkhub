@@ -2,7 +2,9 @@ import { Elysia, t } from "elysia"
 import { Effect } from "effect"
 import {
   ValidationError,
+  WATCH_DOMAIN_NAMES,
   type CalcParams,
+  type WatchAlertRuleConfig,
   type WatchDomainName,
   type WatchTimezone,
   type WatchUiMode
@@ -42,18 +44,19 @@ import {
   upsertUserWatchPreferences
 } from "../services/watchRead"
 
-const ALLOWED_DOMAINS = new Set<WatchDomainName>([
-  "cot",
-  "futures_flow",
-  "finra",
-  "etf_flows",
-  "crypto_deriv",
-  "insider",
-  "fedsurvey",
-  "calendar",
-  "soma",
-  "fiscal"
-])
+const ALLOWED_DOMAINS = new Set<WatchDomainName>(WATCH_DOMAIN_NAMES)
+
+const ALERT_CONFIG_SCHEMA = t.Optional(
+  t.Union([
+    t.Object({
+      window: t.Optional(t.Number()),
+      lookback: t.Optional(t.Number()),
+      cooldownHours: t.Optional(t.Number()),
+      severity: t.Optional(t.String())
+    }),
+    t.Null()
+  ])
+)
 
 export const MAX_SSE_CONNECTIONS_PER_USER = 5
 const activeSseConnectionsByUser = new Map<string, number>()
@@ -430,7 +433,8 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
               symbol: body.symbol ?? null,
               direction: body.direction ?? null,
               threshold: body.threshold ?? null,
-              channel: body.channel ?? null
+              channel: body.channel ?? null,
+              configJson: (body.configJson as WatchAlertRuleConfig | null | undefined) ?? null
             },
             { isAdmin: ctx.isAdmin }
           )
@@ -444,7 +448,8 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
         symbol: t.Optional(t.Union([t.String(), t.Null()])),
         direction: t.Optional(t.Union([t.String(), t.Null()])),
         threshold: t.Optional(t.Union([t.Number(), t.Null()])),
-        channel: t.Optional(t.Union([t.String(), t.Null()]))
+        channel: t.Optional(t.Union([t.String(), t.Null()])),
+        configJson: ALERT_CONFIG_SCHEMA
       })
     }
   )
@@ -463,7 +468,8 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
               direction: body.direction,
               threshold: body.threshold,
               channel: body.channel,
-              enabled: body.enabled
+              enabled: body.enabled,
+              configJson: body.configJson as WatchAlertRuleConfig | null | undefined
             },
             { isAdmin: ctx.isAdmin }
           )
@@ -477,7 +483,8 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
         direction: t.Optional(t.Union([t.String(), t.Null()])),
         threshold: t.Optional(t.Union([t.Number(), t.Null()])),
         channel: t.Optional(t.Union([t.String(), t.Null()])),
-        enabled: t.Optional(t.Boolean())
+        enabled: t.Optional(t.Boolean()),
+        configJson: ALERT_CONFIG_SCHEMA
       })
     }
   )

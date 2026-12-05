@@ -1,13 +1,18 @@
 export {
+  buildInstStressFactorReturnMaps,
+  buildSpreadSeries,
   invertMatrix,
   QUANT_CORE_ASSETS,
+  QUANT_INST_STRESS_FACTORS,
   QUANT_MACRO_FACTORS,
   QUANT_SPILLOVER_HUBS,
   symmetricEigenvalues,
   type MacroFactorBetaCell,
   type QuantCoreAsset,
+  type QuantInstStressFactor,
   type QuantMacroFactor,
-  type QuantSpilloverHub
+  type QuantSpilloverHub,
+  type QuantStressShockFactor
 } from "./watchQuantMatrix"
 
 export {
@@ -70,3 +75,15 @@ export {
   MAX_FORMULA_WINDOW_SIZE,
   type FormulaDslResult
 } from "./watchQuantFormula"
+
+export {
+  QUANT_EVENT_STUDY_V2_BUCKET_LABELS,
+  QUANT_EVENT_STUDY_V2_TYPES,
+  type QuantDivergenceV2Extensions,
+  type QuantEventBucketLabelSet,
+  type QuantEventStudyV2Type,
+  type QuantGliV2Bundle,
+  type QuantGliV2SubPillars,
+  type QuantInstitutionalStressDiagnostics,
+  type QuantInstStressRegimeEntry
+} from "./watchQuantWorkbench"

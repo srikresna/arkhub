@@ -25,62 +25,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton"
 import { QuantEventCarFanChart } from "./QuantEventCarFanChart"
 import { QuantEventStudyTables } from "./QuantEventStudyTables"
-
-type EventTypeKey = "CPI" | "NFP" | "CORE_PCE" | "FOMC" | "UST_AUCTION"
-type SurpriseBucketKey = "ALL" | "BELOW_1SIGMA" | "IN_LINE" | "ABOVE_1SIGMA"
-type SliceConditionKey =
-  | "ALL"
-  | "Q:GOLDILOCKS"
-  | "Q:REFLATION"
-  | "Q:STAGFLATION"
-  | "Q:DEFLATION"
-  | "JK:PURE_MONETARY"
-  | "JK:CB_INFO"
-type EventHorizonKey = "D0" | "D+1" | "D+5"
-
-const EVENT_TYPE_OPTIONS: readonly { readonly id: EventTypeKey; readonly labelId: string; readonly labelEn: string }[] = [
-  { id: "CPI", labelId: "CPI (Inflasi)", labelEn: "CPI Inflation" },
-  { id: "NFP", labelId: "NFP (Tenaga Kerja)", labelEn: "NFP Payrolls" },
-  { id: "CORE_PCE", labelId: "Core PCE", labelEn: "Core PCE" },
-  { id: "FOMC", labelId: "Keputusan FOMC", labelEn: "FOMC Decision" },
-  { id: "UST_AUCTION", labelId: "Lelang Obligasi AS", labelEn: "UST Auction" }
-]
-
-const BUCKET_OPTIONS: readonly { readonly id: SurpriseBucketKey; readonly labelId: string; readonly labelEn: string }[] = [
-  { id: "ALL", labelId: "Semua Kejutan", labelEn: "All Prints" },
-  { id: "BELOW_1SIGMA", labelId: "Di Bawah −1σ (Miss)", labelEn: "Below −1σ (Miss)" },
-  { id: "IN_LINE", labelId: "Sesuai Konsensus", labelEn: "In-Line" },
-  { id: "ABOVE_1SIGMA", labelId: "Di Atas +1σ (Beat)", labelEn: "Above +1σ (Beat)" }
-]
-
-const AUCTION_BUCKET_OPTIONS: readonly {
-  readonly id: SurpriseBucketKey
-  readonly labelId: string
-  readonly labelEn: string
-}[] = [
-  { id: "ALL", labelId: "Semua Lelang", labelEn: "All Auctions" },
-  {
-    id: "BELOW_1SIGMA",
-    labelId: "Permintaan Lelang Lemah (Yield Hawkish)",
-    labelEn: "Weak Auction Demand (Hawkish Yield)"
-  },
-  { id: "IN_LINE", labelId: "Permintaan Lelang Normal", labelEn: "In-Line Auction Demand" },
-  {
-    id: "ABOVE_1SIGMA",
-    labelId: "Permintaan Lelang Kuat (Yield Dovish)",
-    labelEn: "Strong Auction Demand (Dovish Yield)"
-  }
-]
-
-const CONDITION_OPTIONS: readonly { readonly id: SliceConditionKey; readonly labelId: string; readonly labelEn: string }[] = [
-  { id: "ALL", labelId: "Semua Rezim / Shock", labelEn: "All Regimes / Shocks" },
-  { id: "Q:GOLDILOCKS", labelId: "Kuadran: Goldilocks", labelEn: "Quadrant: Goldilocks" },
-  { id: "Q:REFLATION", labelId: "Kuadran: Reflation", labelEn: "Quadrant: Reflation" },
-  { id: "Q:STAGFLATION", labelId: "Kuadran: Stagflation", labelEn: "Quadrant: Stagflation" },
-  { id: "Q:DEFLATION", labelId: "Kuadran: Deflation", labelEn: "Quadrant: Deflation" },
-  { id: "JK:PURE_MONETARY", labelId: "JK Shock: Moneter Murni", labelEn: "JK Shock: Pure Monetary" },
-  { id: "JK:CB_INFO", labelId: "JK Shock: Info Bank Sentral", labelEn: "JK Shock: Central Bank Info" }
-]
+import {
+  CONDITION_OPTIONS,
+  EVENT_TYPE_OPTIONS,
+  getEventBucketOptions,
+  type EventHorizonKey,
+  type EventTypeKey,
+  type SliceConditionKey,
+  type SurpriseBucketKey
+} from "./quantEventConfig"
 
 export interface QuantEventStudyCardProps {
   readonly eventStudies: QuantEventStudiesBundle | null
@@ -119,22 +72,26 @@ export function QuantEventStudyCard({
 
   const eventBarData = useMemo(() => {
     if (!activeSlice) return []
-    return QUANT_CORE_ASSETS.map((sym) => {
-      const h = activeSlice.assets?.[sym]?.[eventHorizon]
-      const med = typeof h?.median === "number" && Number.isFinite(h.median) ? h.median : null
-      return {
-        symbol: sym,
-        median: med,
-        hitRate: typeof h?.hitRate === "number" && Number.isFinite(h.hitRate) ? h.hitRate : null,
-        iqr: typeof h?.iqr === "number" && Number.isFinite(h.iqr) ? h.iqr : null,
-        n: h?.n ?? 0
-      }
-    }).filter((r) => r.median !== null)
+    const extraSymbols = Object.keys(activeSlice.assets ?? {}).filter(
+      (s) => !(QUANT_CORE_ASSETS as readonly string[]).includes(s)
+    )
+    const orderedSymbols = [...QUANT_CORE_ASSETS, ...extraSymbols]
+    return orderedSymbols
+      .map((sym) => {
+        const h = activeSlice.assets?.[sym]?.[eventHorizon]
+        const med = typeof h?.median === "number" && Number.isFinite(h.median) ? h.median : null
+        return {
+          symbol: sym,
+          median: med,
+          hitRate: typeof h?.hitRate === "number" && Number.isFinite(h.hitRate) ? h.hitRate : null,
+          iqr: typeof h?.iqr === "number" && Number.isFinite(h.iqr) ? h.iqr : null,
+          n: h?.n ?? 0
+        }
+      })
+      .filter((r) => r.median !== null)
   }, [activeSlice, eventHorizon])
 
-  const isAuctionEvent =
-    eventType === "UST_AUCTION" || activeStudy?.polarity === "DOVISH_ON_BEAT"
-  const activeBucketOptions = isAuctionEvent ? AUCTION_BUCKET_OPTIONS : BUCKET_OPTIONS
+  const activeBucketOptions = getEventBucketOptions(eventType, activeStudy?.polarity)
 
   const recentPrints = useMemo(() => {
     const raw = activeStudy?.recentPrints ?? []

@@ -342,6 +342,16 @@ describe("public research wiki sanitizer", () => {
       expect(idRelFiles.has(`glossary/${key}.md`)).toBe(true)
     }
 
+    for (const deskSlug of [
+      "desks/treasury-plumbing.md",
+      "desks/global-dollar-sovereign.md",
+      "desks/crypto-institutional.md",
+      "desks/physical-commodities.md"
+    ]) {
+      expect(enRelFiles.has(deskSlug)).toBe(true)
+      expect(idRelFiles.has(deskSlug)).toBe(true)
+    }
+
     const validWatchPages = new Set([
       "risk_vol",
       "liq_plumbing",
@@ -349,7 +359,11 @@ describe("public research wiki sanitizer", () => {
       "liq_global",
       "flow_crypto",
       "flow_cme",
-      "flow_etf"
+      "flow_etf",
+      "desk_plumbing",
+      "desk_global_fx",
+      "desk_crypto_inst",
+      "desk_commodities"
     ])
     const expectedI095Keys = [
       "vvix_cor_vol",
@@ -361,7 +375,10 @@ describe("public research wiki sanitizer", () => {
       "imf_cofer_irfcl",
       "deribit_dvol_skew",
       "cme_rnsk_basis_momentum",
-      "comex_registered_eligible"
+      "comex_registered_eligible",
+      "fx_xccy_cip_basis",
+      "stablecoin_onchain_mvrv",
+      "treasury_basis_trade_squeeze"
     ]
     expect(Object.keys(GLOSSARY_I095).sort()).toEqual([...expectedI095Keys].sort())
     for (const key of expectedI095Keys) {
@@ -377,9 +394,15 @@ describe("public research wiki sanitizer", () => {
 
     for (const catalogRel of ["governance/data-catalog.md", "id/governance/data-catalog.md"]) {
       const catalogMd = readFileSync(join(CONTENT_DIR, catalogRel), "utf8")
+      expect(catalogMd).not.toContain("Crude Production")
+      expect(catalogMd).not.toContain("Produksi Minyak Mentah")
+      expect(catalogMd).not.toContain("268+")
       for (const token of [
-        "420+",
-        "22+",
+        "600+",
+        "23+",
+        "WCSSTUS1",
+        "BoE SONIA OIS",
+        "JSDA",
         "BIS SDMX v2",
         "ECB Data Portal",
         "BoE IADB",
@@ -395,7 +418,7 @@ describe("public research wiki sanitizer", () => {
         expect(catalogMd).toContain(token)
       }
     }
-  })
+  }, 15000)
 
   test("contains zero code comments in docs sync scripts, config, and components", () => {
     const syncDir = resolve(import.meta.dir, "sync")

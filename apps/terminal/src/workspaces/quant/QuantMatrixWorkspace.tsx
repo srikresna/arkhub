@@ -42,6 +42,8 @@ export function QuantMatrixWorkspace() {
     corrData?.fxHedgeRebalancing ?? workbenchQuery.data?.diagnostics2025?.fxHedgeRebalancing ?? null
   const sovereignGbondData =
     corrData?.sovereignGbond ?? workbenchQuery.data?.diagnostics2025?.sovereignGbond ?? null
+  const institutionalStressData =
+    corrData?.institutionalStress ?? workbenchQuery.data?.diagnostics2025?.institutionalStress ?? null
 
   return (
     <div className="space-y-5">
@@ -103,6 +105,7 @@ export function QuantMatrixWorkspace() {
             bsadfSource={corrData.goldSafeHavenParadox?.bsadfSource}
             fxHedgeRebalancing={fxHedgeData}
             sovereignGbond={sovereignGbondData}
+            institutionalStress={institutionalStressData}
           />
 
           <QuantCorrelationHeatmap
@@ -116,6 +119,12 @@ export function QuantMatrixWorkspace() {
           <QuantLeadLagInspector
             seriesA={selectedPair.seriesA}
             seriesB={selectedPair.seriesB}
+            onChangeSeriesA={(id) =>
+              setSelectedPair((prev) => ({ ...prev, seriesA: id }))
+            }
+            onChangeSeriesB={(id) =>
+              setSelectedPair((prev) => ({ ...prev, seriesB: id }))
+            }
             onSwap={() =>
               setSelectedPair((prev) => ({
                 seriesA: prev.seriesB,

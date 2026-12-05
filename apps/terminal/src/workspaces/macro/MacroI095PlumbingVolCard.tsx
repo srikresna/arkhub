@@ -1,3 +1,4 @@
+import { ArrowRight } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { I095VolPlumbingBundle } from "@/lib/api"
 import {
@@ -18,6 +19,7 @@ interface MacroI095PlumbingVolCardProps {
   readonly deepBundles: Record<string, unknown> | null | undefined
   readonly asOfUtc?: string | null
   readonly focus: MacroI095PlumbingFocus
+  readonly hideDeskLink?: boolean
 }
 
 function fmt(v: number | null | undefined, digits = 2, suffix = ""): string {
@@ -156,9 +158,10 @@ export function MacroI095PlumbingVolCard({
   isId,
   deepBundles,
   asOfUtc,
-  focus
+  focus,
+  hideDeskLink = false
 }: MacroI095PlumbingVolCardProps) {
-  const { openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance, setPage } = useTerminal()
   const data = (deepBundles?.i095_vol_plumbing ?? null) as I095VolPlumbingBundle | null
   const cboeVol = data?.cboe_vol ?? []
   const ofrRepo = data?.ofr_repo ?? []
@@ -185,6 +188,18 @@ export function MacroI095PlumbingVolCard({
       glossaryKey={spec.glossary}
       asOfUtc={data?.as_of ?? asOfUtc}
       beginnerSummary={isId ? spec.guideId : spec.guideEn}
+      headerRight={
+        !hideDeskLink ? (
+          <button
+            type="button"
+            onClick={() => setPage("desk_plumbing")}
+            className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/35 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+          >
+            <span>{isId ? "Buka Desk Plumbing" : "Open Treasury Plumbing Desk"}</span>
+            <ArrowRight size={10} />
+          </button>
+        ) : undefined
+      }
     >
       {!hasContent ? (
         <div className="hairline-subtle flex h-28 items-center justify-center text-xs text-[var(--ink-muted)]">
@@ -270,12 +285,15 @@ export function MacroI095PlumbingVolCard({
                 <span>{isId ? "Kapasitas Neraca Primary Dealer NY Fed & Gagal Serah (UST · $B)" : "NY Fed Primary Dealer UST Capacity & Settlement Fails ($B)"}</span>
                 <span>{(pd.as_of ?? "—").slice(0, 10)}</span>
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                <SeriesTile label={isId ? "Total Posisi UST" : "UST Net Inventory"} value={fmtUsdBFromM(pd.ust_total_m)} sub={`Bills ${fmtUsdBFromM(pd.ust_bills_m)} · Cpn ${fmtUsdBFromM(pd.ust_coupons_m)}`} onOpen={openSeriesProvenance} />
-                <SeriesTile label="TIPS Inventory" value={fmtUsdBFromM(pd.tips_total_m)} sub="NY Fed SBN2024" onOpen={openSeriesProvenance} />
-                <SeriesTile label="UST FRNs" value={fmtUsdBFromM(pd.ust_frns_m)} sub="PDPOSGS-BFRN" onOpen={openSeriesProvenance} />
-                <SeriesTile label="UST Repo / Rev Repo" value={fmtUsdBFromM(pd.ust_repo_m)} sub={`RevRepo ${fmtUsdBFromM(pd.ust_rev_repo_m)}`} onOpen={openSeriesProvenance} />
-                <SeriesTile label={isId ? "Gagal Serah (Fails)" : "Settlement Fails"} value={fmtUsdBFromM(pd.fails_deliver_m)} sub={`Recv ${fmtUsdBFromM(pd.fails_receive_m)}`} tone={isNum(pd.fails_deliver_m) && pd.fails_deliver_m > 150_000 ? "loss" : "neutral"} onOpen={openSeriesProvenance} />
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <SeriesTile label={isId ? "Total Posisi UST" : "UST Net Inventory"} value={fmtUsdBFromM(pd.ust_total_m)} sub="PD:UST_TOTAL_M" seriesId="PD:UST_TOTAL_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label="UST Bills" value={fmtUsdBFromM(pd.ust_bills_m)} sub="PD:UST_BILLS_M" seriesId="PD:UST_BILLS_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label="UST Coupons" value={fmtUsdBFromM(pd.ust_coupons_m)} sub="PD:UST_COUPONS_M" seriesId="PD:UST_COUPONS_M" tone={isNum(pd.ust_coupons_m) && pd.ust_coupons_m > 250_000 ? "warn" : "neutral"} onOpen={openSeriesProvenance} />
+                <SeriesTile label="TIPS Inventory" value={fmtUsdBFromM(pd.tips_total_m)} sub="PD:UST_TIPS_M" seriesId="PD:UST_TIPS_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label="UST FRNs" value={fmtUsdBFromM(pd.ust_frns_m)} sub="PD:UST_FRNS_M" seriesId="PD:UST_FRNS_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label="UST Repo / Rev Repo" value={fmtUsdBFromM(pd.ust_repo_m)} sub={`RevRepo ${fmtUsdBFromM(pd.ust_rev_repo_m)}`} seriesId="PD:UST_REPO_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Gagal Kirim (Deliver)" : "Fails to Deliver"} value={fmtUsdBFromM(pd.fails_deliver_m)} sub="PD:FAILS_DELIVER_M" seriesId="PD:FAILS_DELIVER_M" tone={isNum(pd.fails_deliver_m) && pd.fails_deliver_m > 150_000 ? "loss" : "neutral"} onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Gagal Terima (Receive)" : "Fails to Receive"} value={fmtUsdBFromM(pd.fails_receive_m)} sub="PD:FAILS_RECEIVE_M" seriesId="PD:FAILS_RECEIVE_M" tone={isNum(pd.fails_receive_m) && pd.fails_receive_m > 150_000 ? "loss" : "neutral"} onOpen={openSeriesProvenance} />
               </div>
             </div>
           )}
@@ -370,7 +388,7 @@ export function MacroI095PlumbingVolCard({
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
               {(
                 [
-                  { label: "CPI MoM Nowcast", val: nowcast.cpi_mom, sid: "CLEVE:NOW_CPI_MOM", ts: nowcast.cpi_ts ?? nowcast.as_of },
+                  { label: "CPI MoM Nowcast", val: nowcast.cpi_mom, sid: "CLEVE:NOWCAST", ts: nowcast.cpi_ts ?? nowcast.as_of },
                   { label: "Core CPI MoM", val: nowcast.core_cpi_mom, sid: "CLEVE:NOW_CORE_CPI_MOM", ts: nowcast.as_of },
                   { label: "PCE MoM Nowcast", val: nowcast.pce_mom, sid: "CLEVE:NOW_PCE_MOM", ts: nowcast.as_of },
                   { label: "Core PCE MoM", val: nowcast.core_pce_mom, sid: "CLEVE:NOW_CORE_PCE_MOM", ts: nowcast.as_of }

@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { AlertRulesPanel, formatEventTypeLabel } from "./AlertRulesPanel"
+import { useAlertRuleForm } from "./useAlertRuleForm"
 
 type TestChannelOption = "telegram" | "discord" | "all"
 
@@ -59,18 +60,12 @@ export function AlertCenterDrawer() {
 
   const [tab, setTab] = useState<"history" | "rules">("history")
   const [typeFilter, setTypeFilter] = useState<string>("ALL")
-  const [ruleName, setRuleName] = useState("")
-  const [ruleType, setRuleType] = useState("ASSET_SCORE_CROSS")
-  const [symbol, setSymbol] = useState("XAUUSD")
-  const [direction, setDirection] = useState("above")
-  const [threshold, setThreshold] = useState("40")
-  const [channel, setChannel] = useState("in_app")
-  const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [pendingTestChannel, setPendingTestChannel] = useState<TestChannelOption | null>(null)
   const [testReceipt, setTestReceipt] = useState<{
     readonly ok: boolean
     readonly message: string
   } | null>(null)
+  const ruleForm = useAlertRuleForm(isId)
 
   const deliveryStatusQuery = useQuery({
     queryKey: ["watch", "alerts", "delivery-status"],
@@ -181,76 +176,11 @@ export function AlertCenterDrawer() {
     }
   })
 
-  const createRuleMutation = useMutation({
-    mutationFn: watchApi.createAlertRule,
-    onSuccess: () => {
-      setRuleName("")
-      setStatusMsg(isId ? "Aturan notifikasi berhasil dibuat." : "Alert rule created.")
-      void queryClient.invalidateQueries({ queryKey: ["watch", "alerts", "rules"] })
-    },
-    onError: (err) => {
-      const isForbidden = err instanceof ApiError && err.status === 403
-      setStatusMsg(
-        isForbidden
-          ? isId
-            ? "Saluran eksternal (Telegram/Discord) khusus admin. Pilih saluran In-App untuk aturan personal."
-            : "External channels (Telegram/Discord) are admin-only. Select In-App for personal alert rules."
-          : err instanceof Error
-            ? err.message
-            : isId
-              ? "Layanan notifikasi sedang tidak tersedia."
-              : "Alert service unavailable."
-      )
-    }
-  })
-
-  const deleteRuleMutation = useMutation({
-    mutationFn: watchApi.deleteAlertRule,
-    onSuccess: () => {
-      setStatusMsg(isId ? "Aturan notifikasi dihapus." : "Alert rule deleted.")
-      void queryClient.invalidateQueries({ queryKey: ["watch", "alerts", "rules"] })
-    },
-    onError: (err) => {
-      setStatusMsg(
-        err instanceof Error
-          ? err.message
-          : isId
-            ? "Gagal menghapus aturan notifikasi."
-            : "Failed to delete alert rule."
-      )
-    }
-  })
-
   const items = historyQuery.data?.items ?? []
   const unreadCount = historyQuery.data?.unreadCount ?? 0
   const rules = rulesQuery.data?.rules ?? []
   const telegramReady = Boolean(deliveryStatusQuery.data?.telegramConfigured)
   const discordReady = Boolean(deliveryStatusQuery.data?.discordConfigured)
-
-  const handleCreateRule = () => {
-    const isDirectionless = ruleType === "REGIME_SHIFT" || ruleType === "RISK_GATE_FLIP"
-    const trimmedThreshold = threshold.trim()
-    const parsedNum = trimmedThreshold === "" ? Number.NaN : Number(trimmedThreshold)
-    const effectiveDirection = isDirectionless ? "change" : direction
-    const effectiveThreshold = isDirectionless
-      ? null
-      : Number.isFinite(parsedNum)
-        ? parsedNum
-        : null
-    const cleanName =
-      ruleName.trim() ||
-      (isDirectionless
-        ? `${ruleType === "RISK_GATE_FLIP" ? `${symbol} ` : ""}${ruleType}`
-        : `${ruleType === "ASSET_SCORE_CROSS" ? symbol : ruleType} ${effectiveDirection}${effectiveThreshold !== null ? ` ${effectiveThreshold}` : ""}`)
-    createRuleMutation.mutate({
-      name: cleanName,
-      ruleType,
-      symbol: ruleType === "ASSET_SCORE_CROSS" || ruleType === "RISK_GATE_FLIP" ? symbol : null,
-      direction: effectiveDirection,
-      threshold: effectiveThreshold,
-      channel
-    })
-  }
 
   return (
     <Sheet open={alertDrawerOpen} onOpenChange={setAlertDrawerOpen}>
@@ -414,6 +344,8 @@ export function AlertCenterDrawer() {
                 {(
                   [
                     ["ALL", isId ? "Semua" : "All"],
+                    ["INSTITUTIONAL_TRIGGER", isId ? "Institusi" : "Institutional"],
+                    ["SERIES_THRESHOLD", isId ? "Seri" : "Series"],
                     ["REGIME_SHIFT", isId ? "Rezim" : "Regime"],
                     ["ASSET_SCORE_CROSS", isId ? "Skor Aset" : "Asset Score"],
                     ["RISK_GATE_FLIP", isId ? "Gerbang Risiko" : "Risk Gate"],
@@ -534,23 +466,26 @@ export function AlertCenterDrawer() {
           ) : (
             <AlertRulesPanel
               isId={isId}
-              ruleName={ruleName}
-              onRuleNameChange={setRuleName}
-              ruleType={ruleType}
-              onRuleTypeChange={setRuleType}
-              channel={channel}
-              onChannelChange={setChannel}
-              symbol={symbol}
-              onSymbolChange={setSymbol}
-              direction={direction}
-              onDirectionChange={setDirection}
-              threshold={threshold}
-              onThresholdChange={setThreshold}
-              statusMsg={statusMsg}
-              isCreating={createRuleMutation.isPending}
-              onCreateRule={handleCreateRule}
+              ruleName={ruleForm.ruleName}
+              onRuleNameChange={ruleForm.setRuleName}
+              ruleType={ruleForm.ruleType}
+              onRuleTypeChange={ruleForm.setRuleType}
+              channel={ruleForm.channel}
+              onChannelChange={ruleForm.setChannel}
+              symbol={ruleForm.symbol}
+              onSymbolChange={ruleForm.setSymbol}
+              direction={ruleForm.direction}
+              onDirectionChange={ruleForm.setDirection}
+              threshold={ruleForm.threshold}
+              onThresholdChange={ruleForm.setThreshold}
+              windowObs={ruleForm.windowObs}
+              onWindowObsChange={ruleForm.setWindowObs}
+              statusMsg={ruleForm.statusMsg}
+              isCreating={ruleForm.isCreating}
+              onCreateRule={ruleForm.handleCreateRule}
+              onCreatePreset={ruleForm.handleCreatePreset}
               rules={rules}
-              onDeleteRule={(id) => deleteRuleMutation.mutate(id)}
+              onDeleteRule={ruleForm.handleDeleteRule}
             />
           )}
         </ScrollArea>

@@ -1,11 +1,12 @@
 {
-  "synced_at_utc": "2026-12-04T19:13:16.493Z",
+  "synced_at_utc": "2026-12-05T04:56:23.231Z",
   "research_decisions_updated_at": "2026-12-02",
   "calibration_audit_date": "2026-12-02",
   "counts": {
-    "glossary_entries": 93,
+    "glossary_entries": 96,
     "explained_guides": 11,
     "quant_workbench_guides": 6,
+    "institutional_desks": 4,
     "pit_studies": 4,
     "publication_lag_series": 68,
     "active_decisions": 15,
@@ -52,6 +53,12 @@
         "/quant/events-audit-stress/",
         "/quant/formula-api-alerts/"
       ],
+      "institutional_desks": [
+        "/desks/treasury-plumbing/",
+        "/desks/global-dollar-sovereign/",
+        "/desks/crypto-institutional/",
+        "/desks/physical-commodities/"
+      ],
       "glossary_index": "/glossary/",
       "glossary_pattern": "/glossary/<key>/",
       "decisions": "/governance/decisions/",
@@ -95,6 +102,12 @@
         "/id/quant/seasonality-gli-divergence/",
         "/id/quant/events-audit-stress/",
         "/id/quant/formula-api-alerts/"
+      ],
+      "institutional_desks": [
+        "/id/desks/treasury-plumbing/",
+        "/id/desks/global-dollar-sovereign/",
+        "/id/desks/crypto-institutional/",
+        "/id/desks/physical-commodities/"
       ],
       "glossary_index": "/id/glossary/",
       "glossary_pattern": "/id/glossary/<key>/",

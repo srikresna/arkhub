@@ -21,7 +21,7 @@ $$
 
 ## Analytical Foundation
 
-Under the theory of storage (Kaldor, 1939; Working, 1949; Gorton, Hayashi & Rouwenhorst, 2013), physical inventory levels govern convenience yields and futures curve backwardation. A falling COMEX Registered share flags physical delivery tightness even when total Eligible bullion appears ample, while weekly EIA week-over-week draws and builds across commercial crude, Cushing, gasoline, distillates, crude production, and natural gas directly reprice energy term structures.
+Under the theory of storage (Kaldor, 1939; Working, 1949; Gorton, Hayashi & Rouwenhorst, 2013), physical inventory levels govern convenience yields and futures curve backwardation. A falling COMEX Registered share flags physical delivery tightness even when total Eligible bullion appears ample, while weekly EIA week-over-week draws and builds across commercial crude, Cushing, gasoline, distillates, Strategic Petroleum Reserve (SPR, WCSSTUS1), and natural gas directly reprice energy term structures.
 
 ## Market Impact
 
@@ -35,9 +35,9 @@ Persistent declines in COMEX Registered stocks tighten metals basis and reinforc
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & Calibration](/models/impact-matrix/)
+- **Model Specification**: [Physical Commodities & Energy Desk](/desks/physical-commodities/)
 - **Related Glossary Terms**: [`futures_flow`](/glossary/futures_flow/) · [`cvol_surface`](/glossary/cvol_surface/) · [`cme_options_walls`](/glossary/cme_options_walls/) · [`cme_rnsk_basis_momentum`](/glossary/cme_rnsk_basis_momentum/)
 
 ---
 
-[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=flow_cme)
+[← Back to Glossary Index](/glossary/) · [Open in ΦARK WATCH Terminal ↗](https://watch.srikresna.tech/?page=desk_commodities)

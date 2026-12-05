@@ -830,6 +830,36 @@
     "formula": "RegShare = Registered / (Registered + Eligible) · Total = Registered + Eligible · ΔInv_{WoW} = Inv_{t} − Inv_{t−1} (1 MBBL = 1000 bbl)"
   },
   {
+    "key": "fx_xccy_cip_basis",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Basis Cross-Currency FX & Paritas Suku Bunga Terlindung (CIP)",
+    "titleEn": "FX Cross-Currency Basis & Covered Interest Parity (CIP)",
+    "plainId": "Deviasi tahunan dalam basis poin antara suku bunga pinjaman dolar sintetis dari forward/futures FX CME dibandingkan suku bunga pasar uang USD tunai (SOFR), menggunakan kurva OIS SONIA Bank of England (bunga majemuk kontinu) untuk GBPUSD, kurva repo GC Tokyo JSDA TRR + JGB MoF 1Y/2Y untuk USDJPY, kurva ESTR/Bund untuk EURUSD, dan proksi kedaulatan untuk AUDUSD.",
+    "plainEn": "Annualized basis-point deviation between synthetic USD funding implied by CME FX futures/forwards and cash USD money-market rates (SOFR), anchored by Bank of England continuous-compounding SONIA OIS curves for GBPUSD, JSDA Tokyo GC Repo + MoF 1Y/2Y JGB curves for USDJPY, ESTR/Bund curves for EURUSD, and sovereign proxies for AUDUSD.",
+    "formula": "Basis_{CIP} = r_{USD,cash} − [ (1 + r_{f}) · (F / S) − 1 ] · (360 / d) · r_{UK,fwd} = (e^{z_2 t_2 − z_1 t_1} − 1) / τ_{FX}"
+  },
+  {
+    "key": "stablecoin_onchain_mvrv",
+    "stage": "local",
+    "domain": "crypto_deriv",
+    "titleId": "Likuiditas Stablecoin (Fiat Dry Powder vs USDe Sintetis) & MVRV On-Chain",
+    "titleEn": "Stablecoin Liquidity (Fiat Dry Powder vs Synthetic USDe) & On-Chain MVRV",
+    "plainId": "Pemantauan likuiditas dan valuasi on-chain kripto yang memisahkan secara ketat cadangan fiat murni (USDT + USDC sebagai dry powder spot) dari stablecoin sintetis berbasis carry derivatif (USDe), dipadukan dengan deviasi peg (basis poin), Z-score 365H MVRV (Market Value to Realized Value), dan arus bersih bursa CoinMetrics untuk BTC dan ETH.",
+    "plainEn": "Crypto on-chain liquidity and valuation telemetry strictly separating fiat-backed dry powder (USDT + USDC) from synthetic delta-neutral yield stablecoins (USDe), combined with peg deviation in basis points, 365D MVRV (Market Value to Realized Value) Z-score, and CoinMetrics exchange netflows for BTC and ETH.",
+    "formula": "FiatDryPowder = Supply_{USDT} + Supply_{USDC} · USDeShare = Supply_{USDe} / Supply_{Total} · MVRV_{Z365} = (MVRV_t − μ_{365}) / σ_{365}"
+  },
+  {
+    "key": "treasury_basis_trade_squeeze",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Tekanan Treasury Cash-Futures Basis Trade Squeeze",
+    "titleEn": "US Treasury Cash-Futures Basis Trade Squeeze",
+    "plainId": "Indikator kerentanan struktural yang memantau risiko unwind paksa strategi arbitrage cash-futures US Treasury oleh hedge fund (posisi short futures CFTC Leveraged Funds sangat padat pada ZT/ZF/ZN/ZB/UB melawan posisi long obligasi kas yang dibiayai lewat repo DVP FICC), yang terpicu oleh lonjakan spread pendanaan DVP − SOFR, kenaikan volatilitas obligasi MOVE, dan kejenuhan neraca Primary Dealer.",
+    "plainEn": "Structural fragility gauge tracking forced-unwind risk in leveraged hedge-fund US Treasury cash-futures basis trades (crowded CFTC Leveraged Funds net shorts across ZT/ZF/ZN/ZB/UB hedged against cash Treasuries financed in FICC DVP repo), triggered by spikes in the DVP − SOFR funding spread, MOVE bond volatility surges, and Primary Dealer balance-sheet congestion.",
+    "formula": "SqueezeRisk = f( z_{COT,LevShort}(ZT..UB), DVP − SOFR, MOVE, NetUST_{Dealer} ) · Flag_{QE} ∈ {0, 1}"
+  },
+  {
     "key": "global_liquidity_cycle",
     "stage": "main",
     "domain": "quant",

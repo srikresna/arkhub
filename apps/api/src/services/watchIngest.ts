@@ -189,10 +189,17 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
     const newsIntel = dedupByKey(batch.newsIntel ?? [], (s) => s.newsId)
     const syncStates = dedupByKey(batch.syncStates ?? [], (s) => s.streamKey)
 
-    const alertSnapshotKeys = ["regime", "assets:impact", "macro:liquidity_pulse"]
+    const alertSnapshotKeys = ["regime", "assets:impact", "macro:liquidity_pulse", "macro:deep_bundles"]
     const incomingAlertKeys = snapshots
       .map((s) => s.key)
       .filter((k) => alertSnapshotKeys.includes(k))
+    const updatedSeriesIds = Array.from(
+      new Set(
+        seriesHistory
+          .filter((s) => (s.vintageTs || "realtime") === "realtime")
+          .map((s) => s.seriesId)
+      )
+    )
     const previousSnapshots: Record<string, Record<string, unknown> | undefined> = {}
     if (incomingAlertKeys.length > 0) {
       const prevRows = yield* dbService.query(
@@ -417,7 +424,7 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
       newsCount: newsIntel.length
     })
 
-    if (incomingAlertKeys.length > 0) {
+    if (incomingAlertKeys.length > 0 || updatedSeriesIds.length > 0) {
       const nextSnapshots: Record<string, Record<string, unknown> | undefined> = {}
       for (const s of snapshots) {
         if (alertSnapshotKeys.includes(s.key)) {
@@ -425,7 +432,7 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
         }
       }
       const alertTask: Promise<void> = Effect.runPromise(
-        evaluateAndLogIngestAlerts({ previousSnapshots, nextSnapshots }).pipe(
+        evaluateAndLogIngestAlerts({ previousSnapshots, nextSnapshots, updatedSeriesIds }).pipe(
           Effect.provideService(DbService, dbService),
           Effect.catchAll((err) =>
             Effect.logWarning("Failed to evaluate watch ingest alerts", { error: String(err) })

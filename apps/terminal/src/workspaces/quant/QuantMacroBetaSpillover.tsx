@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import {
   Bar,
   BarChart,
@@ -34,6 +34,16 @@ export function QuantMacroBetaSpillover({
   isId,
   onSelectPair
 }: QuantMacroBetaSpilloverProps) {
+  const [betaMode, setBetaMode] = useState<"macro" | "inst_stress">("macro")
+
+  const hasInstStressBetas = Boolean(
+    corrData.instStressBetas && corrData.instStressBetas.factors.length > 0
+  )
+  const activeBetaBlock =
+    betaMode === "inst_stress" && corrData.instStressBetas
+      ? corrData.instStressBetas
+      : corrData.macroBetas
+
   const spilloverBars = useMemo(
     () =>
       corrData.spillover.hubs.map((hub) => ({
@@ -53,79 +63,121 @@ export function QuantMacroBetaSpillover({
             <CardTitle className="flex items-center gap-2">
               <ChartBar size={16} className="text-[var(--accent-phi)]" />
               <span>
-                {isId
-                  ? `Tabel Beta Faktor Makro 14×8 (${corrData.macroBetas.windowDays}D)`
-                  : `14×8 Macro-Factor Rolling Beta Matrix (${corrData.macroBetas.windowDays}D)`}
+                {betaMode === "inst_stress"
+                  ? isId
+                    ? `Tabel Beta Stres Institusi 14×${activeBetaBlock.factors.length} (${activeBetaBlock.windowDays}D)`
+                    : `14×${activeBetaBlock.factors.length} Institutional Stress Beta Matrix (${activeBetaBlock.windowDays}D)`
+                  : isId
+                    ? `Tabel Beta Faktor Makro 14×${activeBetaBlock.factors.length} (${activeBetaBlock.windowDays}D)`
+                    : `14×${activeBetaBlock.factors.length} Macro-Factor Rolling Beta Matrix (${activeBetaBlock.windowDays}D)`}
               </span>
             </CardTitle>
             <CardDescription>
-              {isId
-                ? "Sensitivitas OLS harian tiap aset terhadap 8 pendorong makro utama beserta nilai R²."
-                : "Rolling OLS sensitivities of each asset to the 8 macro risk factors with explanatory R²."}
+              {betaMode === "inst_stress"
+                ? isId
+                  ? "Sensitivitas OLS harian terhadap 6 faktor stres institusi (OFR FSI, VVIX, COR1M, MOVE, Baa−Aaa, BTC DVOL)."
+                  : "Rolling OLS sensitivities to the 6 institutional stress factors (OFR FSI, VVIX, COR1M, MOVE, Baa−Aaa, BTC DVOL)."
+                : isId
+                  ? "Sensitivitas OLS harian tiap aset terhadap 8 pendorong makro utama beserta nilai R²."
+                  : "Rolling OLS sensitivities of each asset to the 8 macro risk factors with explanatory R²."}
             </CardDescription>
+          </div>
+          <div className="inline-flex rounded-[4px] border border-border bg-secondary p-0.5">
+            <button
+              type="button"
+              onClick={() => setBetaMode("macro")}
+              className={cn(
+                "font-mono-num cursor-pointer rounded-[3px] px-2 py-1 text-[10px] font-medium transition-colors",
+                betaMode === "macro"
+                  ? "bg-card text-[var(--accent-phi)] shadow-xs"
+                  : "text-[var(--ink-secondary)] hover:text-foreground"
+              )}
+            >
+              {isId ? "Faktor Makro (8)" : "Macro Factors (8)"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setBetaMode("inst_stress")}
+              className={cn(
+                "font-mono-num cursor-pointer rounded-[3px] px-2 py-1 text-[10px] font-medium transition-colors",
+                betaMode === "inst_stress"
+                  ? "bg-card text-[var(--accent-phi)] shadow-xs"
+                  : "text-[var(--ink-secondary)] hover:text-foreground"
+              )}
+            >
+              {isId ? "Stres Institusi (6)" : "Institutional Stress (6)"}
+            </button>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-separate border-spacing-0.5 text-[10px]">
-              <thead>
-                <tr className="font-mono-num text-[var(--ink-muted)]">
-                  <th className="sticky left-0 z-10 bg-card px-2 py-1 text-left font-semibold">
-                    {isId ? "Aset" : "Asset"}
-                  </th>
-                  {corrData.macroBetas.factors.map((fac) => (
-                    <th key={fac} className="px-1.5 py-1 text-center font-semibold">
-                      {MACRO_FACTOR_SHORT_LABELS[fac] ?? fac}
+          {betaMode === "inst_stress" && !hasInstStressBetas ? (
+            <div className="rounded-[6px] border border-dashed border-border bg-secondary/25 px-4 py-10 text-center text-xs text-[var(--ink-muted)]">
+              {isId
+                ? "Matriks beta stres institusi (OFR FSI, VVIX, COR1M, MOVE, Baa−Aaa, BTC DVOL) menunggu sinkronisasi server."
+                : "Institutional stress beta matrix (OFR FSI, VVIX, COR1M, MOVE, Baa−Aaa, BTC DVOL) awaiting server sync."}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[600px] border-separate border-spacing-0.5 text-[10px]">
+                <thead>
+                  <tr className="font-mono-num text-[var(--ink-muted)]">
+                    <th className="sticky left-0 z-10 bg-card px-2 py-1 text-left font-semibold">
+                      {isId ? "Aset" : "Asset"}
                     </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="font-mono-num">
-                {corrData.assets.map((sym, rIdx) => (
-                  <tr key={sym}>
-                    <td className="sticky left-0 z-10 bg-card px-2 py-1 font-semibold text-foreground">
-                      {sym}
-                    </td>
-                    {corrData.macroBetas.factors.map((fac, cIdx) => {
-                      const cell = corrData.macroBetas.cells[rIdx]?.[cIdx]
-                      const beta = cell?.beta ?? null
-                      const r2 = cell?.r2 ?? null
-                      const style = getHeatmapCellStyle(beta, theme, 2.5)
-                      const isSame = sym === fac
-                      const isSelectedMacro =
-                        !isSame &&
-                        ((selectedPair.seriesA === fac && selectedPair.seriesB === sym) ||
-                          (selectedPair.seriesA === sym && selectedPair.seriesB === fac))
-                      return (
-                        <td
-                          key={`${sym}-${fac}`}
-                          title={`${sym} vs ${fac}: β=${beta !== null ? formatSigned(beta, 3) : "—"}, R²=${r2 !== null ? `${(r2 * 100).toFixed(1)}%` : "—"} (n=${cell?.n ?? 0})`}
-                          onClick={() => {
-                            if (!isSame) {
-                              onSelectPair({ seriesA: fac, seriesB: sym })
-                            }
-                          }}
-                          className={cn(
-                            "rounded-[3px] px-1.5 py-1 text-center transition-all",
-                            !isSame && "cursor-pointer hover:ring-1 hover:ring-foreground/70",
-                            isSelectedMacro && "ring-2 ring-[var(--accent-phi)]"
-                          )}
-                          style={style}
-                        >
-                          <div className="font-semibold">
-                            {beta !== null ? formatSigned(beta, 2) : "—"}
-                          </div>
-                          <div className="text-[9px] opacity-75">
-                            {r2 !== null ? `R² ${(r2 * 100).toFixed(0)}%` : ""}
-                          </div>
-                        </td>
-                      )
-                    })}
+                    {activeBetaBlock.factors.map((fac) => (
+                      <th key={fac} className="px-1.5 py-1 text-center font-semibold">
+                        {MACRO_FACTOR_SHORT_LABELS[fac] ?? fac}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="font-mono-num">
+                  {corrData.assets.map((sym, rIdx) => (
+                    <tr key={sym}>
+                      <td className="sticky left-0 z-10 bg-card px-2 py-1 font-semibold text-foreground">
+                        {sym}
+                      </td>
+                      {activeBetaBlock.factors.map((fac, cIdx) => {
+                        const cell = activeBetaBlock.cells[rIdx]?.[cIdx]
+                        const beta = cell?.beta ?? null
+                        const r2 = cell?.r2 ?? null
+                        const style = getHeatmapCellStyle(beta, theme, 2.5)
+                        const isSame = sym === fac
+                        const isSelectedMacro =
+                          !isSame &&
+                          ((selectedPair.seriesA === fac && selectedPair.seriesB === sym) ||
+                            (selectedPair.seriesA === sym && selectedPair.seriesB === fac))
+                        return (
+                          <td
+                            key={`${sym}-${fac}`}
+                            title={`${sym} vs ${fac}: β=${beta !== null ? formatSigned(beta, 3) : "—"}, R²=${r2 !== null ? `${(r2 * 100).toFixed(1)}%` : "—"} (n=${cell?.n ?? 0})`}
+                            onClick={() => {
+                              if (!isSame) {
+                                onSelectPair({ seriesA: fac, seriesB: sym })
+                              }
+                            }}
+                            className={cn(
+                              "rounded-[3px] px-1.5 py-1 text-center transition-all",
+                              !isSame && "cursor-pointer hover:ring-1 hover:ring-foreground/70",
+                              isSelectedMacro && "ring-2 ring-[var(--accent-phi)]"
+                            )}
+                            style={style}
+                          >
+                            <div className="font-semibold">
+                              {beta !== null ? formatSigned(beta, 2) : "—"}
+                            </div>
+                            <div className="text-[9px] opacity-75">
+                              {r2 !== null ? `R² ${(r2 * 100).toFixed(0)}%` : ""}
+                            </div>
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
 

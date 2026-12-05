@@ -14,6 +14,7 @@ import {
   DEFAULT_WATCHLIST,
   type WatchAlertChannel,
   type WatchAlertDirection,
+  type WatchAlertRuleConfig,
   type WatchAlertRuleType,
   type WatchAlertSeverity,
   type WatchDomainName,
@@ -153,6 +154,7 @@ export const watchAlertRules = pgTable(
     threshold: doublePrecision("threshold"),
     channel: text("channel").$type<WatchAlertChannel>().notNull().default("in_app"),
     enabled: boolean("enabled").notNull().default(true),
+    configJson: jsonb("config_json").$type<WatchAlertRuleConfig | null>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
   },

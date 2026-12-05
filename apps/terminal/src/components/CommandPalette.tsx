@@ -44,7 +44,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
     () =>
       ALL_NAV_ITEMS.filter(
         (item) =>
-          (uiMode === "quant" || item.groupId !== "quant_group") &&
+          (uiMode === "quant" || (item.groupId !== "quant_group" && item.groupId !== "desks_group")) &&
           (!q ||
             item.labelId.toLowerCase().includes(q) ||
             item.labelEn.toLowerCase().includes(q) ||

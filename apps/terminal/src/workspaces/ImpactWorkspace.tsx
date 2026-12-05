@@ -36,6 +36,7 @@ import {
 import { ImpactAssetList } from "./impact/ImpactAssetList"
 import { ImpactOverlayCards, ImpactSeasonalAndFxCards } from "./impact/ImpactOverlayCards"
 import { ImpactDriversSection } from "./impact/ImpactDriversSection"
+import { ImpactI095ContextStrip } from "./impact/ImpactI095ContextStrip"
 
 export function ImpactWorkspace() {
   const {
@@ -77,6 +78,12 @@ export function ImpactWorkspace() {
     queryKey: ["watch", "quant", "workbench"],
     queryFn: watchApi.quantWorkbench,
     staleTime: 120_000
+  })
+
+  const macroQuery = useQuery({
+    queryKey: ["watch", "macro"],
+    queryFn: watchApi.macro,
+    staleTime: 60_000
   })
 
   const { activePlans, openTrades } = useCrmSync()
@@ -425,6 +432,15 @@ export function ImpactWorkspace() {
       />
 
       <VolSizingCard asset={selectedAsset} pricePoints={pricePoints} />
+
+      <ImpactI095ContextStrip
+        symbol={selectedAsset.symbol}
+        group={selectedAsset.group}
+        isId={isId}
+        deepBundles={macroQuery.data?.deepBundles}
+        onNavigatePage={setPage}
+        onOpenSeriesProvenance={openSeriesProvenance}
+      />
 
       <ImpactSeasonalAndFxCards
         isId={isId}

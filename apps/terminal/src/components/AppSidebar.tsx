@@ -69,6 +69,10 @@ const PAGE_ICONS: Readonly<Record<PageId, typeof Compass>> = {
   events_calendar: CalendarBlank,
   events_news: Newspaper,
   asset_deepdive: ChartLineUp,
+  desk_plumbing: Bank,
+  desk_global_fx: GlobeHemisphereWest,
+  desk_crypto_inst: CurrencyBtc,
+  desk_commodities: Vault,
   quant_analogues: ClockCounterClockwise,
   quant_matrix: GridFour,
   quant_seasonality: CalendarBlank,
@@ -132,6 +136,7 @@ function SidebarTree({
     flows_group: false,
     events_group: true,
     assets_group: true,
+    desks_group: true,
     quant_group: true
   })
 

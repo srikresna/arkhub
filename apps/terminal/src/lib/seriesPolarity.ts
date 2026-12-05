@@ -51,6 +51,16 @@ const HIGHER_IS_STRESS_SERIES = new Set<string>([
   "FRED:DALLAS_TRIM_12M",
   "CLEVE:EXPINF_1Y",
   "CLEVE:EXPINF_10Y",
+  "CLEVE:NOWCAST",
+  "CLEVE:RECPROB",
+  "CLEVE:RECPROB_F12",
+  "CLEVE:REALRATE_1Y",
+  "CLEVE:REALRATE_10Y",
+  "CLEVE:IRP_10Y_MODEL",
+  "OFR:MMF_REPO_YIELD",
+  "STABLE:USDE_SHARE_PCT",
+  "PD:UST_COUPONS_M",
+  "PD:UST_TOTAL_M",
   "FRED:T10YIE",
   "FRED:T5YIFR",
   "NYFED:GSCPI",
@@ -103,7 +113,15 @@ export function getSeriesPolarity(seriesId: string | undefined): SeriesPolarity 
     seriesId.startsWith("GLOBAL:POLICY_") ||
     seriesId.startsWith("GLOBAL:BIS_DSR_") ||
     seriesId.startsWith("GLOBAL:BIS_CREDIT_GAP_") ||
-    seriesId.startsWith("EODHD:GBOND_")
+    seriesId.startsWith("GLOBAL:OIS_") ||
+    seriesId.startsWith("GLOBAL:JSDA_TRR_") ||
+    seriesId.startsWith("EODHD:GBOND_") ||
+    seriesId.startsWith("PD:FAILS_") ||
+    seriesId.startsWith("CME:IVATM_") ||
+    seriesId.startsWith("EIA:") ||
+    /^DERIBIT:.*(?:_DVOL|_ATM_IV_[A-Z0-9]+|_PCR_OI)$/i.test(seriesId) ||
+    /^STABLE:.*_PEG_DEV_BP$/i.test(seriesId) ||
+    /^ONCHAIN:.*(?:_MVRV|_EX_NETFLOW_M|_EX_SUPPLY_B)/i.test(seriesId)
   ) {
     return "higher_is_stress"
   }

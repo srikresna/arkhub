@@ -21,7 +21,7 @@ $$
 
 ## Landasan Analitik
 
-Berdasarkan teori penyimpanan komoditas (Kaldor, 1939; Working, 1949; Gorton, Hayashi & Rouwenhorst, 2013), tingkat inventori fisik menentukan convenience yield dan kemiringan backwardation kurva berjangka. Penurunan porsi COMEX Registered menandai ketatnya pasokan serah fisik meski total stok Eligible tampak memadai, sedangkan perubahan mingguan (WoW) stok minyak mentah komersial, Cushing, bensin, distilat, produksi minyak mentah, dan gas alam EIA langsung memengaruhi struktur tenor energi.
+Berdasarkan teori penyimpanan komoditas (Kaldor, 1939; Working, 1949; Gorton, Hayashi & Rouwenhorst, 2013), tingkat inventori fisik menentukan convenience yield dan kemiringan backwardation kurva berjangka. Penurunan porsi COMEX Registered menandai ketatnya pasokan serah fisik meski total stok Eligible tampak memadai, sedangkan perubahan mingguan (WoW) stok minyak mentah komersial, Cushing, bensin, distilat, Cadangan Minyak Strategis (SPR, WCSSTUS1), dan gas alam EIA langsung memengaruhi struktur tenor energi.
 
 ## Dampak Pasar
 
@@ -35,9 +35,9 @@ Penurunan persisten stok COMEX Registered memperketat basis logam dan memperkuat
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & Kalibrasi](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Meja Komoditas Fisik & Energi](/id/desks/physical-commodities/)
 - **Istilah Glosarium Terkait**: [`futures_flow`](/id/glossary/futures_flow/) · [`cvol_surface`](/id/glossary/cvol_surface/) · [`cme_options_walls`](/id/glossary/cme_options_walls/) · [`cme_rnsk_basis_momentum`](/id/glossary/cme_rnsk_basis_momentum/)
 
 ---
 
-[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=flow_cme)
+[← Kembali ke Indeks Glosarium](/id/glossary/) · [Buka di Terminal ΦARK WATCH ↗](https://watch.srikresna.tech/?page=desk_commodities)

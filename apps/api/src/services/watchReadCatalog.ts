@@ -72,9 +72,57 @@ const CATALOG_BLOCK_META: Readonly<
   },
   BREADTH: {
     order: 8,
-    labelId: "Breadth Ekuitas S&P 500",
-    labelEn: "S&P 500 Equity Breadth",
+    labelId: "Breadth Ekuitas S&P 500 & NDX 100",
+    labelEn: "S&P 500 & NDX 100 Equity Breadth",
     category: "BREADTH"
+  },
+  PLUMBING: {
+    order: 9,
+    labelId: "Plumbing Treasury & Primary Dealer",
+    labelEn: "Treasury Plumbing & Primary Dealers",
+    category: "PLUMBING"
+  },
+  FX_XCCY: {
+    order: 10,
+    labelId: "Basis Cross-Currency FX (CIP)",
+    labelEn: "FX Cross-Currency Basis (CIP)",
+    category: "FX_XCCY"
+  },
+  CRYPTO_INST: {
+    order: 11,
+    labelId: "Kripto Institusional (Deribit, Stablecoin & On-Chain)",
+    labelEn: "Institutional Crypto (Deribit, Stablecoins & On-Chain)",
+    category: "CRYPTO_INST"
+  },
+  COMMODITIES: {
+    order: 12,
+    labelId: "Komoditas Fisik (Stok COMEX & EIA Energi)",
+    labelEn: "Physical Commodities (COMEX Stocks & EIA Energy)",
+    category: "COMMODITIES"
+  },
+  DERIVATIVES: {
+    order: 13,
+    labelId: "Analitik Derivatif CME (RNSK, Skew & Basis-Mom)",
+    labelEn: "CME Derivatives Analytics (RNSK, Skew & Basis-Mom)",
+    category: "DERIVATIVES"
+  },
+  COT: {
+    order: 14,
+    labelId: "Posisi CFTC COT (30 Kontrak Aktif)",
+    labelEn: "CFTC COT Positioning (30 Active Contracts)",
+    category: "COT"
+  },
+  ETF_PRICE: {
+    order: 15,
+    labelId: "Harga ETF Makro, Sektor & Kripto",
+    labelEn: "Macro, Sector & Crypto ETF Prices",
+    category: "ETF_PRICE"
+  },
+  SIGNAL: {
+    order: 16,
+    labelId: "Sinyal Komposit & Skor Rezim",
+    labelEn: "Composite Signals & Regime Scores",
+    category: "SIGNAL"
   }
 }
 
@@ -154,6 +202,72 @@ const CATALOG_DOMAIN_META: Readonly<
     labelId: "Radar Berita & Analisis Aset",
     labelEn: "News Radar & Asset Intelligence",
     category: "INTEL"
+  },
+  pd_positions: {
+    order: 12,
+    labelId: "Posisi & Settlement Fails Primary Dealer NY Fed",
+    labelEn: "NY Fed Primary Dealer Positions & Fails",
+    category: "MACRO_RAW"
+  },
+  fx_xccy: {
+    order: 13,
+    labelId: "Basis Cross-Currency FX (CME CIP)",
+    labelEn: "FX Cross-Currency Basis (CME CIP)",
+    category: "MACRO_RAW"
+  },
+  crypto_options: {
+    order: 14,
+    labelId: "Permukaan Opsi Kripto (Deribit)",
+    labelEn: "Crypto Options Surface (Deribit)",
+    category: "FLOW"
+  },
+  stablecoins: {
+    order: 15,
+    labelId: "Suplai & Peg Stablecoin (DefiLlama)",
+    labelEn: "Stablecoin Supply & Peg (DefiLlama)",
+    category: "FLOW"
+  },
+  crypto_onchain: {
+    order: 16,
+    labelId: "Metrik On-Chain Kripto (CoinMetrics)",
+    labelEn: "Crypto On-Chain Telemetry (CoinMetrics)",
+    category: "FLOW"
+  },
+  comex_stocks: {
+    order: 17,
+    labelId: "Stok Gudang Logam COMEX (Registered vs Eligible)",
+    labelEn: "COMEX Metal Warehouse Stocks (Reg vs Elig)",
+    category: "FLOW"
+  },
+  eia_energy: {
+    order: 18,
+    labelId: "Inventori Energi Mingguan EIA",
+    labelEn: "EIA Weekly Energy Inventories",
+    category: "MACRO_RAW"
+  },
+  cme_analytics: {
+    order: 19,
+    labelId: "Analitik Opsi & Kurva CME (RNSK / Basis-Mom)",
+    labelEn: "CME Options & Curve Analytics (RNSK / Basis-Mom)",
+    category: "FLOW"
+  },
+  cds_corporate: {
+    order: 20,
+    labelId: "Agregat CDS Korporasi CFTC (IG/HY)",
+    labelEn: "CFTC Corporate CDS Aggregates (IG/HY)",
+    category: "MACRO_RAW"
+  },
+  sector_rotation: {
+    order: 21,
+    labelId: "Rotasi Sektor & Valuasi P/E",
+    labelEn: "Sector Rotation & Valuation P/E",
+    category: "FLOW"
+  },
+  corporate_macro: {
+    order: 22,
+    labelId: "Siklus Laba & Pendapatan Korporasi",
+    labelEn: "Corporate Earnings & Macro Cycle",
+    category: "MACRO_RAW"
   }
 }
 

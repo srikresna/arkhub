@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import {
+  Area,
   Bar,
   CartesianGrid,
   Cell,
@@ -96,6 +97,7 @@ export function FlowI096EnergyChart({
   const { theme } = useTerminal()
   const palette = useChartPalette(theme)
   const [selectedId, setSelectedId] = useState<string>(EIA_SERIES_SPECS[0].id)
+  const [lookbackWeeks, setLookbackWeeks] = useState<26 | 52 | 104>(52)
 
   const data = (deepBundles?.i096_plumbing_energy_charts ??
     null) as I096PlumbingEnergyChartsBundle | null
@@ -104,18 +106,30 @@ export function FlowI096EnergyChart({
   const activeSpec =
     EIA_SERIES_SPECS.find((s) => s.id === selectedId) ?? EIA_SERIES_SPECS[0]
 
-  const { rows, latestRaw } = useMemo(() => {
+  const { rows, latestRaw, hasSeasonalBand, totalPoints } = useMemo(() => {
     const rawList = eiaMap?.[activeSpec.id] ?? []
-    const mapped = rawList.slice(-26).map((pt) => ({
-      ts: pt.ts.slice(0, 10),
-      level: scaleEiaValue(pt.value, activeSpec.rawUnit),
-      wow: scaleEiaValue(pt.wow_change, activeSpec.rawUnit)
-    }))
+    const sliced = rawList.slice(-lookbackWeeks)
+    let seasonalFound = false
+    const mapped = sliced.map((pt) => {
+      const p25 = scaleEiaValue(pt.seasonal_p25, activeSpec.rawUnit)
+      const p75 = scaleEiaValue(pt.seasonal_p75, activeSpec.rawUnit)
+      const med = scaleEiaValue(pt.seasonal_median, activeSpec.rawUnit)
+      if (isNum(p25) && isNum(p75)) seasonalFound = true
+      return {
+        ts: pt.ts.slice(0, 10),
+        level: scaleEiaValue(pt.value, activeSpec.rawUnit),
+        wow: scaleEiaValue(pt.wow_change, activeSpec.rawUnit),
+        seasonalMedian: med,
+        seasonalBand: isNum(p25) && isNum(p75) ? ([p25, p75] as [number, number]) : null
+      }
+    })
     return {
       rows: mapped,
-      latestRaw: rawList[rawList.length - 1] ?? null
+      latestRaw: rawList[rawList.length - 1] ?? null,
+      hasSeasonalBand: seasonalFound,
+      totalPoints: rawList.length
     }
-  }, [eiaMap, activeSpec])
+  }, [eiaMap, activeSpec, lookbackWeeks])
 
   const hasAnySeries = Boolean(
     eiaMap && Object.values(eiaMap).some((arr) => Array.isArray(arr) && arr.length > 0)
@@ -127,16 +141,16 @@ export function FlowI096EnergyChart({
     <FunnelPanel
       title={
         isId
-          ? "EIA Inventaris Energi Mingguan AS & Perubahan WoW (26 Minggu · M bbl / BCF)"
-          : "US EIA 26-Week Energy Inventory & Weekly Build/Draw Chart (M bbl / BCF)"
+          ? `EIA Inventaris Energi Mingguan AS, Pita Musiman 5Y & WoW (M bbl / BCF)`
+          : `US EIA Energy Inventory, 5Y Seasonal Band (P25–P75) & Weekly Build/Draw`
       }
       stage="LOCAL"
       glossaryKey="comex_registered_eligible"
       asOfUtc={latestRaw?.ts ?? data?.as_of ?? asOfUtc}
       beginnerSummary={
         isId
-          ? "Menampilkan tren stok fisik energi AS 26 minggu terakhir (garis = level inventaris dalam Juta Barel atau BCF, batang = perubahan mingguan WoW). Penambahan stok (+ Build, merah) cenderung bearish untuk harga energi; penarikan stok (− Draw, hijau) cenderung bullish."
-          : "Plots 26 weeks of official US EIA physical energy inventories (line = stock level in Million Barrels or BCF, bars = week-over-week change). Inventory builds (+, red) are typically bearish for energy prices while draws (−, green) are bullish."
+          ? "Menampilkan tren stok fisik energi AS dibandingkan pita musiman 5 tahun (P25–P75 & Median) serta batang perubahan mingguan WoW. Penambahan stok (+ Build, merah) cenderung bearish untuk harga energi; penarikan stok (− Draw, hijau) cenderung bullish."
+          : "Plots official US EIA physical energy inventories against 5-year same-week seasonal bands (P25–P75 & Median) and weekly build/draw bars. Inventory builds (+, red) are typically bearish for energy prices while draws (−, green) are bullish."
       }
       headerRight={
         latestRaw ? (
@@ -147,6 +161,11 @@ export function FlowI096EnergyChart({
             <Badge variant={wowTone === "loss" ? "loss" : wowTone === "profit" ? "profit" : "outline"}>
               WoW {formatEiaWowChange(latestRaw.wow_change, activeSpec.rawUnit)}
             </Badge>
+            {isNum(latestRaw.pctile_5y) && (
+              <Badge variant={latestRaw.pctile_5y <= 25 ? "profit" : latestRaw.pctile_5y >= 75 ? "loss" : "secondary"}>
+                5Y P{Math.round(latestRaw.pctile_5y)}
+              </Badge>
+            )}
           </div>
         ) : undefined
       }
@@ -159,27 +178,47 @@ export function FlowI096EnergyChart({
         </div>
       ) : (
         <div className="space-y-3 text-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {EIA_SERIES_SPECS.map((s) => {
-              const count = eiaMap?.[s.id]?.length ?? 0
-              const active = s.id === activeSpec.id
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setSelectedId(s.id)}
-                  className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] uppercase transition-colors"
-                  style={{
-                    background: active ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
-                    color: active ? "var(--accent-phi)" : "var(--ink-secondary)",
-                    borderColor: active ? "var(--accent-phi)" : "var(--border-subtle)"
-                  }}
-                >
-                  {isId ? s.labelId : s.labelEn}
-                  {count > 0 ? ` (${count})` : ""}
-                </button>
-              )
-            })}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {EIA_SERIES_SPECS.map((s) => {
+                const count = eiaMap?.[s.id]?.length ?? 0
+                const active = s.id === activeSpec.id
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setSelectedId(s.id)}
+                    className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] uppercase transition-colors"
+                    style={{
+                      background: active ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
+                      color: active ? "var(--accent-phi)" : "var(--ink-secondary)",
+                      borderColor: active ? "var(--accent-phi)" : "var(--border-subtle)"
+                    }}
+                  >
+                    {isId ? s.labelId : s.labelEn}
+                    {count > 0 ? ` (${count})` : ""}
+                  </button>
+                )
+              })}
+            </div>
+            {totalPoints > 26 && (
+              <div className="inline-flex rounded-[4px] border border-border bg-secondary p-0.5">
+                {([26, 52, 104] as const).map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    onClick={() => setLookbackWeeks(w)}
+                    className="font-mono-num cursor-pointer rounded-[3px] px-2 py-0.5 text-[10px]"
+                    style={{
+                      background: lookbackWeeks === w ? "var(--bg-surface)" : "transparent",
+                      color: lookbackWeeks === w ? "var(--accent-phi)" : "var(--ink-muted)"
+                    }}
+                  >
+                    {w}W
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {rows.length > 1 ? (
@@ -235,6 +274,34 @@ export function FlowI096EnergyChart({
                   />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <ReferenceLine yAxisId="right" y={0} stroke="var(--border-strong)" />
+                  {hasSeasonalBand && (
+                    <Area
+                      yAxisId="left"
+                      type="monotone"
+                      dataKey="seasonalBand"
+                      name={isId ? "Pita 5Y (P25–P75)" : "5Y P25–P75 Band"}
+                      stroke="none"
+                      fill={palette.blue}
+                      fillOpacity={0.14}
+                      tooltipType="none"
+                      connectNulls
+                      isAnimationActive={false}
+                    />
+                  )}
+                  {hasSeasonalBand && (
+                    <Line
+                      yAxisId="left"
+                      type="monotone"
+                      dataKey="seasonalMedian"
+                      name={isId ? "Median Musiman 5Y" : "5Y Seasonal Median"}
+                      stroke={palette.blue}
+                      strokeWidth={1.4}
+                      strokeDasharray="4 3"
+                      dot={false}
+                      connectNulls
+                      isAnimationActive={false}
+                    />
+                  )}
                   <Bar
                     yAxisId="right"
                     dataKey="wow"
