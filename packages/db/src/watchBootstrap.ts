@@ -246,6 +246,68 @@ export const ensureWatchTables = Effect.gen(function* () {
       dbService.query(
         (db) =>
           db.execute(sql`
+            ALTER TABLE IF EXISTS trade_journals
+            ADD COLUMN IF NOT EXISTS position_size double precision
+          `),
+        "bootstrapTradeJournalsPositionSize"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            ALTER TABLE IF EXISTS trade_journals
+            ADD COLUMN IF NOT EXISTS size_unit text
+          `),
+        "bootstrapTradeJournalsSizeUnit"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            ALTER TABLE IF EXISTS trade_journals
+            ADD COLUMN IF NOT EXISTS contract_multiplier double precision
+          `),
+        "bootstrapTradeJournalsContractMultiplier"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            ALTER TABLE IF EXISTS trade_journals
+            ADD COLUMN IF NOT EXISTS notional_value double precision
+          `),
+        "bootstrapTradeJournalsNotionalValue"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            ALTER TABLE IF EXISTS trade_journals
+            ADD COLUMN IF NOT EXISTS risk_percent double precision
+          `),
+        "bootstrapTradeJournalsRiskPercent"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            ALTER TABLE IF EXISTS trade_journals
+            ADD COLUMN IF NOT EXISTS account_equity_at_entry double precision
+          `),
+        "bootstrapTradeJournalsAccountEquityAtEntry"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            ALTER TABLE IF EXISTS trade_journals
+            ADD COLUMN IF NOT EXISTS initial_stop_loss double precision
+          `),
+        "bootstrapTradeJournalsInitialStopLoss"
+      )
+    ],
+    { concurrency: "unbounded" }
+  )
+
+  yield* Effect.all(
+    [
+      dbService.query(
+        (db) =>
+          db.execute(sql`
             CREATE INDEX IF NOT EXISTS watch_snapshots_cat_sym_idx
             ON watch_snapshots (category, symbol)
           `),

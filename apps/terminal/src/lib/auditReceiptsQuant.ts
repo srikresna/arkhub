@@ -1,3 +1,4 @@
+import type { WhatIfShockSimulationResult } from "@phark/shared"
 import type {
   QuantBsadfAssetEntry,
   QuantDivergenceAssetEntry,
@@ -332,6 +333,89 @@ export function buildWalkForwardReceipt(input: {
       title: `Walk-Forward Audit (${input.window}/${input.horizon})`,
       formula,
       ledgerKind: "walkforward"
+    })
+  }
+}
+
+export function buildWhatIfShockReceipt(input: {
+  readonly asOf: string
+  readonly windowDays: number
+  readonly lambda: number
+  readonly weightingMode: string
+  readonly sim: WhatIfShockSimulationResult
+}): CalculationReceiptData {
+  const { sim } = input
+  const formula =
+    "beta_multi = (X'X + lambda*I_p)^(-1) X'y (unstandardized Ridge OLS, lambda=1e-6); SimRet_i = sum_f(beta_multi[i,f] * delta_f); Veto gates: RQ-03, RQ-02, BIS-1380"
+  const steps: CalculationReceiptStep[] = [
+    ...sim.pillars.map((p) => ({
+      label: `[Pillar ${p.id} · ${p.label}] (${p.mappingKind.toUpperCase()})`,
+      rawValue: `Base ${fmtSignedNum(p.baselineZ, 2)}σ`,
+      transformed: `Δ ${fmtSignedNum(p.deltaZ, 2)}σ via ${p.mappedFactors.join(", ")}`,
+      weight: p.mappingKind.toUpperCase(),
+      contribution: `Sim ${fmtSignedNum(p.simulatedZ, 2)}σ`,
+      asOf: input.asOf
+    })),
+    {
+      label: "[Veto] RQ-03 Crypto Veto",
+      rawValue: sim.vetoes.rq03CryptoVeto.conditionDetail,
+      transformed: sim.vetoes.rq03CryptoVeto.affectedSymbols.join(", "),
+      contribution: sim.vetoes.rq03CryptoVeto.active ? "TRIGGERED" : "CLEAR",
+      asOf: input.asOf
+    },
+    {
+      label: "[Veto] RQ-02 Metals Defensive Overlay",
+      rawValue: sim.vetoes.rq02MetalsDefensiveOverlay.conditionDetail,
+      transformed: sim.vetoes.rq02MetalsDefensiveOverlay.affectedSymbols.join(", "),
+      contribution: sim.vetoes.rq02MetalsDefensiveOverlay.active ? "ACTIVE" : "CLEAR",
+      asOf: input.asOf
+    },
+    {
+      label: "[Veto] BIS-1380 Gold Dash-for-Cash",
+      rawValue: sim.vetoes.bis1380GoldDashForCashVeto.conditionDetail,
+      transformed: sim.vetoes.bis1380GoldDashForCashVeto.affectedSymbols.join(", "),
+      contribution: sim.vetoes.bis1380GoldDashForCashVeto.active ? "TRIGGERED" : "CLEAR",
+      asOf: input.asOf
+    },
+    ...sim.assets.slice(0, 14).map((a) => ({
+      label: `[Asset] ${a.symbol}`,
+      rawValue: `Base ${a.baselineVerdict} (${fmtSignedNum(a.baselineScore, 0)})`,
+      transformed: `Sim ${a.simulatedVerdict} (${fmtSignedNum(a.simulatedScore, 0)})${a.activeVetoes.length > 0 ? ` [${a.activeVetoes.join(",")}]` : ""}`,
+      weight: a.portfolioWeight !== 0 ? `${(a.portfolioWeight * 100).toFixed(1)}%` : "—",
+      contribution: `${fmtSignedNum(a.simulatedReturnPct, 2, "%")}`,
+      asOf: input.asOf
+    }))
+  ]
+
+  return {
+    id: "quant-what-if-shock-lab",
+    title: "What-If Macro Shock Lab (14×8 Multivariate Ridge OLS)",
+    subtitle: `SIMULATION MODE · NOT LIVE PIT · ${sim.baselineQuadrantCode} → ${sim.simulatedQuadrantCode}`,
+    headlineValue:
+      sim.grossPortfolioWeight > 0
+        ? `Sim Portfolio ${fmtSignedNum(sim.portfolioSimulatedPnlPct, 2, "%")} · ${sim.flippedCount} Verdict Flips`
+        : `${sim.flippedCount} Verdict Flips · ${sim.simulatedQuadrantCode}`,
+    asOf: input.asOf,
+    formula,
+    params: [
+      { label: "Estimator", value: `Multivariate Ridge OLS (λ=${input.lambda.toExponential(0)})` },
+      { label: "Window", value: `${input.windowDays}D` },
+      { label: "Weighting", value: input.weightingMode },
+      {
+        label: "Shocks",
+        value: `DFII10 ${fmtSignedNum(sim.shocks.dfii10Bp, 0)}bp · OAS ${fmtSignedNum(sim.shocks.hyOasBp, 0)}bp · DXY ${fmtSignedNum(sim.shocks.dxyPct, 1)}% · CL1 ${fmtSignedNum(sim.shocks.oilPct, 1)}% · VIX ${fmtSignedNum(sim.shocks.vixPts, 0)} · Liq ${fmtSignedNum(sim.shocks.netLiqB, 0)}B`
+      }
+    ],
+    steps,
+    notes: [
+      "SIMULATION MODE · NOT LIVE PIT. Local scenario analysis does not mutate global TerminalContext.calcParams or write to CRM.",
+      "Multivariate Ridge OLS jointly regresses each asset against all 8 macro factors simultaneously to eliminate univariate collinearity double-counting."
+    ],
+    exportSeriesIds: ["FRED:DFII10", "FRED:BAMLH0A0HYM2", "PRICE:DXY", "PRICE:CL1", "FRED:VIXCLS", "FRED:WALCL"],
+    pythonSnippet: buildPythonVerifyScript({
+      title: "14x8 Multivariate Ridge OLS Shock Lab",
+      formula,
+      seriesIds: ["FRED:DFII10", "FRED:BAMLH0A0HYM2", "PRICE:DXY", "PRICE:CL1", "FRED:VIXCLS", "FRED:WALCL"]
     })
   }
 }

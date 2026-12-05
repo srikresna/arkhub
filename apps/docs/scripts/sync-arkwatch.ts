@@ -324,25 +324,6 @@ function syncQuantWorkbenchDocs(): { en: string[]; id: string[] } {
   return { en: enSlugs, id: idSlugs }
 }
 
-function syncInstitutionalDeskDocs(): { en: string[]; id: string[] } {
-  const desksEnDir = join(DOCS_ROOT, "src", "translations", "en", "desks")
-  const desksIdDir = join(DOCS_ROOT, "src", "translations", "id", "desks")
-  const enSlugs: string[] = []
-  const idSlugs: string[] = []
-
-  for (const filename of INSTITUTIONAL_DESK_FILES) {
-    const slug = filename.replace(/\.md$/, "")
-    const rawEn = requireFile(join(desksEnDir, filename))
-    const rawId = requireFile(join(desksIdDir, filename))
-    writeOut(join(CONTENT_DIR, "desks", filename), rawEn)
-    writeOut(join(CONTENT_DIR, "id", "desks", filename), rawId)
-    enSlugs.push(`/desks/${slug}/`)
-    idSlugs.push(`/id/desks/${slug}/`)
-  }
-
-  return { en: enSlugs, id: idSlugs }
-}
-
 function syncResearchStudies(): { en: string[]; id: string[] } {
   const researchDir = join(ARKWATCH_ROOT, "docs", "research")
   const studiesEnDir = join(DOCS_ROOT, "src", "translations", "en", "studies")
@@ -375,25 +356,6 @@ function syncResearchStudies(): { en: string[]; id: string[] } {
     })
     writeOut(join(CONTENT_DIR, "backtest", "studies", `${study.slug}.md`), sanitizedEn)
     enSlugs.push(`/backtest/studies/${study.slug}/`)
-  }
-
-  return { en: enSlugs, id: idSlugs }
-}
-
-function syncInstitutionalDeskDocs(): { en: string[]; id: string[] } {
-  const desksEnDir = join(DOCS_ROOT, "src", "translations", "en", "desks")
-  const desksIdDir = join(DOCS_ROOT, "src", "translations", "id", "desks")
-  const enSlugs: string[] = []
-  const idSlugs: string[] = []
-
-  for (const filename of INSTITUTIONAL_DESK_FILES) {
-    const slug = filename.replace(/\.md$/, "")
-    const rawEn = requireFile(join(desksEnDir, filename))
-    const rawId = requireFile(join(desksIdDir, filename))
-    writeOut(join(CONTENT_DIR, "desks", filename), rawEn)
-    writeOut(join(CONTENT_DIR, "id", "desks", filename), rawId)
-    enSlugs.push(`/desks/${slug}/`)
-    idSlugs.push(`/id/desks/${slug}/`)
   }
 
   return { en: enSlugs, id: idSlugs }

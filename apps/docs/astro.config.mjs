@@ -189,6 +189,11 @@ export default defineConfig({
               translations: { id: "Studi Peristiwa, Audit & Stress Lab" },
             },
             {
+              slug: "quant/event-intelligence",
+              label: "Macro Event Intelligence & DJKS Jump",
+              translations: { id: "Intelijen Event Makro & Lompatan DJKS" },
+            },
+            {
               slug: "quant/formula-api-alerts",
               label: "Formula Lab, Revisions, Export & Alerts",
               translations: { id: "Lab Formula, Revisi, Ekspor & Notifikasi" },

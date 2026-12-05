@@ -399,3 +399,23 @@ export function buildInstStressFactorReturnMaps(
   out.set("BTC_DVOL", toReturnMap(resolveSeries(seriesMap, ["DERIBIT:BTC_DVOL"]), "diff"))
   return out
 }
+
+export {
+  computeMultivariateRidgeMacroBetas,
+  simulateWhatIfMacroShock,
+  solveLinearSystem,
+  WHAT_IF_SHOCK_PRESETS,
+  ZERO_WHAT_IF_SHOCKS,
+  type MultivariateMacroBetasResult,
+  type WhatIfAssetBaseline,
+  type WhatIfAssetSimulationRow,
+  type WhatIfBaselineContext,
+  type WhatIfMappingKind,
+  type WhatIfPillarDelta,
+  type WhatIfQuadrantCode,
+  type WhatIfShockPreset,
+  type WhatIfShockSimulationResult,
+  type WhatIfShockVector,
+  type WhatIfVerdict,
+  type WhatIfVetoSwitchState
+} from "./watchQuantShockLab"

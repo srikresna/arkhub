@@ -5,6 +5,11 @@ export type EventTypeKey =
   | "NFP"
   | "CORE_PCE"
   | "FOMC"
+  | "ISM_MFG"
+  | "ISM_SVC"
+  | "RETAIL_SALES"
+  | "JOBLESS_CLAIMS"
+  | "GDP"
   | "UST_AUCTION"
   | "EIA_WEEKLY"
   | "UST_AUCTION_DEMAND"
@@ -31,6 +36,11 @@ export const EVENT_TYPE_OPTIONS: readonly {
   { id: "NFP", labelId: "NFP (Tenaga Kerja)", labelEn: "NFP Payrolls" },
   { id: "CORE_PCE", labelId: "Core PCE", labelEn: "Core PCE" },
   { id: "FOMC", labelId: "Keputusan FOMC", labelEn: "FOMC Decision" },
+  { id: "ISM_MFG", labelId: "ISM Manufaktur", labelEn: "ISM Manufacturing" },
+  { id: "ISM_SVC", labelId: "ISM Jasa", labelEn: "ISM Services" },
+  { id: "RETAIL_SALES", labelId: "Penjualan Ritel AS", labelEn: "US Retail Sales" },
+  { id: "JOBLESS_CLAIMS", labelId: "Klaim Pengangguran", labelEn: "Jobless Claims" },
+  { id: "GDP", labelId: "PDB AS (GDP)", labelEn: "US GDP" },
   { id: "UST_AUCTION", labelId: "Lelang Obligasi AS", labelEn: "UST Auction" },
   { id: "EIA_WEEKLY", labelId: "EIA Mingguan", labelEn: "EIA Weekly" },
   { id: "UST_AUCTION_DEMAND", labelId: "Permintaan Lelang UST", labelEn: "UST Auction Demand" }

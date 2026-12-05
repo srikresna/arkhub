@@ -298,6 +298,7 @@ function loadWatchQuantWorkbenchUncached() {
                 inArray(watchSnapshots.key, [
                   "quant:rolling_shapley",
                   "quant:event_studies",
+                  "quant:event_intelligence",
                   "quant:walkforward_audit",
                   "quant:alfred_revisions",
                   "quant:pit_archive",
@@ -349,6 +350,8 @@ function loadWatchQuantWorkbenchUncached() {
       rollingShapleyAsOfUtc: byKey["quant:rolling_shapley"]?.asOfUtc ?? null,
       eventStudies: byKey["quant:event_studies"]?.payloadJson ?? null,
       eventStudiesAsOfUtc: byKey["quant:event_studies"]?.asOfUtc ?? null,
+      eventIntelligence: byKey["quant:event_intelligence"]?.payloadJson ?? null,
+      eventIntelligenceAsOfUtc: byKey["quant:event_intelligence"]?.asOfUtc ?? null,
       walkforwardAudit: byKey["quant:walkforward_audit"]?.payloadJson ?? null,
       walkforwardAuditAsOfUtc: byKey["quant:walkforward_audit"]?.asOfUtc ?? null,
       alfredRevisions: byKey["quant:alfred_revisions"]?.payloadJson ?? null,
@@ -388,6 +391,18 @@ export function getWatchQuantWorkbench() {
       Effect.map((entry) => entry.value),
       Effect.withSpan("watch.quant.workbench")
     )
+}
+
+export function getWatchQuantEvents() {
+  return getWatchQuantWorkbench().pipe(
+    Effect.map((wb) => ({
+      eventStudies: wb.eventStudies,
+      eventStudiesAsOfUtc: wb.eventStudiesAsOfUtc,
+      eventIntelligence: wb.eventIntelligence,
+      eventIntelligenceAsOfUtc: wb.eventIntelligenceAsOfUtc
+    })),
+    Effect.withSpan("watch.quant.events")
+  )
 }
 
 export function postWatchQuantPortfolioStress(input: {

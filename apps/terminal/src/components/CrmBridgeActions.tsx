@@ -20,12 +20,11 @@ import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle
-} from "@/components/ui/dialog"
+  CrmBridgeModal,
+  EMPTY_CRM_SIZING_DRAFT,
+  parseOptionalNumInput,
+  type CrmBridgeSizingDraft
+} from "./CrmBridgeModal"
 
 export function mapWatchGroupToAssetClass(group: AssetImpactItem["group"]): AssetClass {
   if (group === "FX") return "forex"
@@ -276,6 +275,7 @@ export function CrmBridgeActions({
   const [invalidation, setInvalidation] = useState("")
   const [executionTrigger, setExecutionTrigger] = useState("")
   const [submitForReview, setSubmitForReview] = useState(false)
+  const [sizing, setSizing] = useState<CrmBridgeSizingDraft>(EMPTY_CRM_SIZING_DRAFT)
   const [feedback, setFeedback] = useState<{ readonly kind: "ok" | "err"; readonly msg: string } | null>(null)
 
   const buildMacroNarrative = () => {
@@ -327,6 +327,10 @@ export function CrmBridgeActions({
         ? "Konfirmasi LTF setelah 1–5D Fast Bias searah dengan 20D PIT dan bebas rilis HIGH-Impact."
         : "LTF confirmation once 1–5D Fast Bias aligns with 20D PIT outside HIGH-impact release windows."
     )
+    setSizing({
+      ...EMPTY_CRM_SIZING_DRAFT,
+      entryPrice: asset.price_eod ? String(asset.price_eod.close) : ""
+    })
     setFeedback(null)
     setMode(nextMode)
   }
@@ -388,10 +392,23 @@ export function CrmBridgeActions({
         liveVerdict.toLowerCase(),
         ...(quadrant ? [quadrant.toLowerCase().replace(/\s+/g, "-")] : [])
       ]
+      const entryPrice = parseOptionalNumInput(sizing.entryPrice)
+      const stopLoss = parseOptionalNumInput(sizing.stopLoss)
+      const takeProfit = parseOptionalNumInput(sizing.takeProfit)
+      const riskAmount = parseOptionalNumInput(sizing.riskAmount)
+      const positionSize = parseOptionalNumInput(sizing.positionSize)
+      const accountEquityAtEntry = parseOptionalNumInput(sizing.accountEquityAtEntry)
       journalMutation.mutate({
         assetClass,
         symbol: asset.symbol,
         direction,
+        entryPrice,
+        stopLoss,
+        takeProfit,
+        riskAmount,
+        positionSize,
+        sizeUnit: positionSize !== null ? sizing.sizeUnit || "lots" : null,
+        accountEquityAtEntry,
         setupTags: tags,
         submitForReview,
         metadata: {
@@ -419,197 +436,33 @@ export function CrmBridgeActions({
         </Button>
       </div>
 
-      <Dialog open={mode !== null} onOpenChange={(open) => !open && setMode(null)}>
-        <DialogContent className="max-h-[88vh] max-w-xl overflow-y-auto">
-          <DialogHeader>
-            <div className="flex items-center gap-2">
-              <Badge variant="phi">ΦARK CRM BRIDGE</Badge>
-              <Badge variant="outline">{asset.symbol}</Badge>
-            </div>
-            <DialogTitle className="mt-1">
-              {mode === "plan"
-                ? isId
-                  ? `Simpan ke Trading Plan (${asset.symbol})`
-                  : `Save to Trading Plan (${asset.symbol})`
-                : isId
-                  ? `Log Trade + Konteks Makro (${asset.symbol})`
-                  : `Log Trade + Macro Context (${asset.symbol})`}
-            </DialogTitle>
-            <DialogDescription>
-              {isId
-                ? "Tinjau narasi makro otomatis sebelum mengirim ke akun ΦARK CRM Anda."
-                : "Review the auto-filled macro snapshot before submitting to your ΦARK CRM account."}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="mt-3 space-y-3 text-xs">
-            {mode === "plan" ? (
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                    {isId ? "Periode Plan" : "Plan Period"}
-                  </label>
-                  <select
-                    value={periodType}
-                    onChange={(e) => setPeriodType(e.target.value as PlanPeriodType)}
-                    className="h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
-                  >
-                    <option value="weekly">Weekly Plan</option>
-                    <option value="daily">Daily Plan</option>
-                    <option value="monthly">Monthly Plan</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                    Bias
-                  </label>
-                  <select
-                    value={bias}
-                    onChange={(e) => setBias(e.target.value as PlanBias)}
-                    className="h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
-                  >
-                    <option value="bullish">Bullish</option>
-                    <option value="neutral">Neutral</option>
-                    <option value="bearish">Bearish</option>
-                  </select>
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                    {isId ? "Arah Posisi" : "Direction"}
-                  </label>
-                  <select
-                    value={direction}
-                    onChange={(e) => setDirection(e.target.value as TradeDirection)}
-                    className="h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
-                  >
-                    <option value="long">LONG</option>
-                    <option value="short">SHORT</option>
-                  </select>
-                </div>
-                <div className="flex items-end pb-1">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--ink-secondary)]">
-                    <input
-                      type="checkbox"
-                      checked={submitForReview}
-                      onChange={(e) => setSubmitForReview(e.target.checked)}
-                      className="accent-[var(--accent-phi)]"
-                    />
-                    <span>{isId ? "Kirim untuk Review Mentor" : "Submit for Mentor Review"}</span>
-                  </label>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-1">
-              <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                {isId ? "Narasi & Konteks Makro (Otomatis)" : "Macro Narrative & Snapshot (Auto-Filled)"}
-              </label>
-              <textarea
-                rows={6}
-                value={narrative}
-                onChange={(e) => setNarrative(e.target.value)}
-                className="w-full rounded-[5px] border border-border bg-secondary/50 p-2.5 font-mono-num text-[11px] leading-relaxed text-foreground outline-none focus:border-[var(--accent-phi)]"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                {mode === "plan"
-                  ? isId
-                    ? "Level Kunci (SMA / CME Walls)"
-                    : "Key Levels (SMA / CME Walls)"
-                  : isId
-                    ? "Confluence & Level Kunci"
-                    : "Confluence & Key Levels"}
-              </label>
-              <input
-                type="text"
-                value={keyLevels}
-                onChange={(e) => setKeyLevels(e.target.value)}
-                className="h-8 w-full rounded-[4px] border border-border bg-secondary/50 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
-              />
-            </div>
-
-            {mode === "plan" && (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                    Invalidation
-                  </label>
-                  <input
-                    type="text"
-                    value={invalidation}
-                    onChange={(e) => setInvalidation(e.target.value)}
-                    className="h-8 w-full rounded-[4px] border border-border bg-secondary/50 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                    Execution Trigger
-                  </label>
-                  <input
-                    type="text"
-                    value={executionTrigger}
-                    onChange={(e) => setExecutionTrigger(e.target.value)}
-                    className="h-8 w-full rounded-[4px] border border-border bg-secondary/50 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
-                  />
-                </div>
-              </div>
-            )}
-
-            {feedback && (
-              <div
-                className={cn(
-                  "flex items-center justify-between gap-2 rounded-[5px] border px-3 py-2 text-xs",
-                  feedback.kind === "ok"
-                    ? "border-[var(--semantic-profit)]/45 bg-[var(--semantic-profit-soft)]/50 text-[var(--semantic-profit)]"
-                    : "border-[var(--semantic-loss)]/45 bg-[var(--semantic-loss-soft)]/50 text-[var(--semantic-loss)]"
-                )}
-              >
-                <span>{feedback.msg}</span>
-                {feedback.kind === "ok" && (
-                  <a
-                    href="https://ark.srikresna.tech"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1 underline"
-                  >
-                    <span>CRM</span>
-                    <ArrowSquareOut size={11} />
-                  </a>
-                )}
-              </div>
-            )}
-
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <Button variant="outline" size="xs" onClick={() => setMode(null)}>
-                {isId ? "Tutup" : "Close"}
-              </Button>
-              <Button
-                variant="phi"
-                size="xs"
-                disabled={isSubmitting || narrative.trim().length < 5}
-                onClick={handleSubmit}
-              >
-                {isSubmitting
-                  ? isId
-                    ? "Mengirim..."
-                    : "Submitting..."
-                  : mode === "plan"
-                    ? isId
-                      ? "Kirim ke ΦARK Plan"
-                      : "Save to ΦARK Plan"
-                    : isId
-                      ? "Catat ke Jurnal ΦARK"
-                      : "Log to ΦARK Journal"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <CrmBridgeModal
+        mode={mode}
+        onClose={() => setMode(null)}
+        isId={isId}
+        asset={asset}
+        periodType={periodType}
+        onPeriodTypeChange={setPeriodType}
+        bias={bias}
+        onBiasChange={setBias}
+        direction={direction}
+        onDirectionChange={setDirection}
+        submitForReview={submitForReview}
+        onSubmitForReviewChange={setSubmitForReview}
+        narrative={narrative}
+        onNarrativeChange={setNarrative}
+        keyLevels={keyLevels}
+        onKeyLevelsChange={setKeyLevels}
+        invalidation={invalidation}
+        onInvalidationChange={setInvalidation}
+        executionTrigger={executionTrigger}
+        onExecutionTriggerChange={setExecutionTrigger}
+        sizing={sizing}
+        onSizingChange={(patch) => setSizing((prev) => ({ ...prev, ...patch }))}
+        feedback={feedback}
+        isSubmitting={isSubmitting}
+        onSubmit={handleSubmit}
+      />
     </>
   )
 }

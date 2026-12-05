@@ -7,6 +7,7 @@ import { formatTimestamp } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { QuantEventIntelligenceCard } from "./QuantEventIntelligenceCard"
 import { QuantEventStudyCard } from "./QuantEventStudyCard"
 import { QuantIntradayEventDrawer } from "./QuantIntradayEventDrawer"
 import { QuantWalkForwardCard } from "./QuantWalkForwardCard"
@@ -74,6 +75,14 @@ export function QuantEventsAuditWorkspace() {
           </a>
         </div>
       </div>
+
+      <QuantEventIntelligenceCard
+        eventIntelligence={workbenchQuery.data?.eventIntelligence ?? null}
+        asOfUtc={workbenchQuery.data?.eventIntelligenceAsOfUtc ?? null}
+        isPending={workbenchQuery.isPending}
+        isId={isId}
+        onOpenAssetDeepDive={openAssetDeepDive}
+      />
 
       <QuantEventStudyCard
         eventStudies={workbenchQuery.data?.eventStudies ?? null}

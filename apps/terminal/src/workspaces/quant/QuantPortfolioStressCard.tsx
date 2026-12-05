@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Lightning, ShieldWarning } from "@phosphor-icons/react"
+import { Flask, Lightning, ShieldWarning } from "@phosphor-icons/react"
 import { QUANT_CORE_ASSETS, type PortfolioPositionInput } from "@phark/shared"
-import { watchApi } from "@/lib/api"
+import { watchApi, type WatchQuantCorrelationResponse } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ASSET_SHORT_NAMES, MACRO_FACTOR_SHORT_LABELS } from "./quantUiHelpers"
+import { QuantWhatIfShockLab } from "./QuantWhatIfShockLab"
 
 interface PortfolioPreset {
   readonly id: string
@@ -56,9 +57,11 @@ function toPositions(pctMap: Readonly<Record<string, number>>): PortfolioPositio
 
 export interface QuantPortfolioStressCardProps {
   readonly isId: boolean
+  readonly corrData?: WatchQuantCorrelationResponse | null
 }
 
-export function QuantPortfolioStressCard({ isId }: QuantPortfolioStressCardProps) {
+export function QuantPortfolioStressCard({ isId, corrData }: QuantPortfolioStressCardProps) {
+  const [activeTab, setActiveTab] = useState<"live_stress" | "what_if">("live_stress")
   const [weightsDraft, setWeightsDraft] = useState<Record<string, number>>(() =>
     buildWeightRecord(PORTFOLIO_PRESETS[1]!.weightsPct)
   )
@@ -131,21 +134,57 @@ export function QuantPortfolioStressCard({ isId }: QuantPortfolioStressCardProps
               : "Set long/short portfolio weights (%) across 14 markets to compute ex-ante volatility, VaR/ES, net macro betas, parametric shocks, and historical episode replays."}
           </CardDescription>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {PORTFOLIO_PRESETS.map((preset) => (
-            <Button
-              key={preset.id}
-              size="xs"
-              variant="outline"
-              onClick={() => applyPreset(preset)}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-[5px] border border-border bg-secondary/50 p-0.5">
+            <button
+              type="button"
+              onClick={() => setActiveTab("live_stress")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors",
+                activeTab === "live_stress"
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-[var(--ink-muted)] hover:text-foreground"
+              )}
             >
-              {isId ? preset.labelId : preset.labelEn}
-            </Button>
-          ))}
+              <ShieldWarning size={12} />
+              <span>{isId ? "Live Portfolio Stress" : "Live Portfolio Stress"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("what_if")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors",
+                activeTab === "what_if"
+                  ? "bg-card text-[var(--accent-phi)] shadow-sm"
+                  : "text-[var(--ink-muted)] hover:text-foreground"
+              )}
+            >
+              <Flask size={12} />
+              <span>What-If Shock Lab</span>
+            </button>
+          </div>
+          {activeTab === "live_stress" && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {PORTFOLIO_PRESETS.map((preset) => (
+                <Button
+                  key={preset.id}
+                  size="xs"
+                  variant="outline"
+                  onClick={() => applyPreset(preset)}
+                >
+                  {isId ? preset.labelId : preset.labelEn}
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
       </CardHeader>
 
       <CardContent className="space-y-5">
+        {activeTab === "what_if" ? (
+          <QuantWhatIfShockLab isId={isId} corrData={corrData} />
+        ) : (
+        <>
         <div className="space-y-3 rounded-[6px] border border-border bg-secondary/25 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="font-mono-num flex flex-wrap items-center gap-3 text-xs">
@@ -446,6 +485,8 @@ export function QuantPortfolioStressCard({ isId }: QuantPortfolioStressCardProps
               </div>
             </div>
           </div>
+        )}
+        </>
         )}
       </CardContent>
     </Card>

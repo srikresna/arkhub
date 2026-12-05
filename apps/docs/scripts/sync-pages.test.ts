@@ -331,6 +331,7 @@ describe("public research wiki sanitizer", () => {
       "quant/diagnostics-2025.md",
       "quant/seasonality-gli-divergence.md",
       "quant/events-audit-stress.md",
+      "quant/event-intelligence.md",
       "quant/formula-api-alerts.md"
     ]) {
       expect(enRelFiles.has(quantSlug)).toBe(true)
@@ -394,12 +395,11 @@ describe("public research wiki sanitizer", () => {
 
     for (const catalogRel of ["governance/data-catalog.md", "id/governance/data-catalog.md"]) {
       const catalogMd = readFileSync(join(CONTENT_DIR, catalogRel), "utf8")
-      expect(catalogMd).not.toContain("Crude Production")
-      expect(catalogMd).not.toContain("Produksi Minyak Mentah")
       expect(catalogMd).not.toContain("268+")
       for (const token of [
-        "600+",
-        "23+",
+        "750+",
+        "25",
+        "30+",
         "WCSSTUS1",
         "BoE SONIA OIS",
         "JSDA",
@@ -413,7 +413,7 @@ describe("public research wiki sanitizer", () => {
         "Coin Metrics Community v4",
         "COMEX Daily Stocks",
         "EIA API v2",
-        "30"
+        "31"
       ]) {
         expect(catalogMd).toContain(token)
       }

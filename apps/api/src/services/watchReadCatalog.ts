@@ -123,6 +123,24 @@ const CATALOG_BLOCK_META: Readonly<
     labelId: "Sinyal Komposit & Skor Rezim",
     labelEn: "Composite Signals & Regime Scores",
     category: "SIGNAL"
+  },
+  EQUITY_ALT: {
+    order: 17,
+    labelId: "Struktur Ekuitas Alternatif (FINRA, Shiller, TSMC)",
+    labelEn: "Alternative Equity Structure (FINRA, Shiller, TSMC)",
+    category: "BREADTH"
+  },
+  PREDICTION_MARKETS: {
+    order: 18,
+    labelId: "Pasar Prediksi Makro (Kalshi & Polymarket)",
+    labelEn: "Macro Prediction Markets (Kalshi & Polymarket)",
+    category: "MACRO"
+  },
+  DIY_SIGNALS: {
+    order: 19,
+    labelId: "Sinyal DIY Institusional (DIX, Blackout, Basis, Lease)",
+    labelEn: "Institutional DIY Signals (DIX, Blackout, Basis, Lease)",
+    category: "SIGNAL"
   }
 }
 
@@ -268,6 +286,36 @@ const CATALOG_DOMAIN_META: Readonly<
     labelId: "Siklus Laba & Pendapatan Korporasi",
     labelEn: "Corporate Earnings & Macro Cycle",
     category: "MACRO_RAW"
+  },
+  hyperliquid_perps: {
+    order: 23,
+    labelId: "Funding Multi-Venue Perpetual (Hyperliquid)",
+    labelEn: "Multi-Venue Perpetual Funding (Hyperliquid)",
+    category: "FLOW"
+  },
+  crypto_fundamentals: {
+    order: 24,
+    labelId: "Fundamental On-Chain & DeFi Kripto",
+    labelEn: "Crypto On-Chain & DeFi Fundamentals",
+    category: "FLOW"
+  },
+  prediction_markets: {
+    order: 25,
+    labelId: "Peluang Pasar Prediksi (Kalshi / Polymarket)",
+    labelEn: "Prediction Market Odds (Kalshi / Polymarket)",
+    category: "INTEL"
+  },
+  equity_alt: {
+    order: 26,
+    labelId: "Margin Debt FINRA, Shiller CAPE & TSMC",
+    labelEn: "FINRA Margin Debt, Shiller CAPE & TSMC",
+    category: "MACRO_RAW"
+  },
+  comex_deliveries: {
+    order: 27,
+    labelId: "Notifikasi Pengiriman MTD Logam COMEX",
+    labelEn: "COMEX Metals MTD Delivery Notices",
+    category: "FLOW"
   }
 }
 

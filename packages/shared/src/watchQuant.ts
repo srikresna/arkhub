@@ -1,18 +1,36 @@
 export {
+  buildFactorReturnMaps,
   buildInstStressFactorReturnMaps,
   buildSpreadSeries,
+  computeMultivariateRidgeMacroBetas,
   invertMatrix,
   QUANT_CORE_ASSETS,
   QUANT_INST_STRESS_FACTORS,
   QUANT_MACRO_FACTORS,
   QUANT_SPILLOVER_HUBS,
+  simulateWhatIfMacroShock,
+  solveLinearSystem,
   symmetricEigenvalues,
+  WHAT_IF_SHOCK_PRESETS,
+  ZERO_WHAT_IF_SHOCKS,
   type MacroFactorBetaCell,
+  type MultivariateMacroBetasResult,
   type QuantCoreAsset,
   type QuantInstStressFactor,
   type QuantMacroFactor,
   type QuantSpilloverHub,
-  type QuantStressShockFactor
+  type QuantStressShockFactor,
+  type WhatIfAssetBaseline,
+  type WhatIfAssetSimulationRow,
+  type WhatIfBaselineContext,
+  type WhatIfMappingKind,
+  type WhatIfPillarDelta,
+  type WhatIfQuadrantCode,
+  type WhatIfShockPreset,
+  type WhatIfShockSimulationResult,
+  type WhatIfShockVector,
+  type WhatIfVerdict,
+  type WhatIfVetoSwitchState
 } from "./watchQuantMatrix"
 
 export {

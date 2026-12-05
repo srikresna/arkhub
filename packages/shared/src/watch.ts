@@ -51,7 +51,12 @@ export const WATCH_DOMAIN_NAMES = [
   "fx_xccy",
   "cds_corporate",
   "sector_rotation",
-  "corporate_macro"
+  "corporate_macro",
+  "hyperliquid_perps",
+  "crypto_fundamentals",
+  "prediction_markets",
+  "equity_alt",
+  "comex_deliveries"
 ] as const
 
 export type WatchDomainName = (typeof WATCH_DOMAIN_NAMES)[number]

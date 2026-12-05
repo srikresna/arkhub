@@ -35,7 +35,8 @@ export {
   buildLeadLagReceipt,
   buildSeasonalityReceipt,
   buildSystemicRiskReceipt,
-  buildWalkForwardReceipt
+  buildWalkForwardReceipt,
+  buildWhatIfShockReceipt
 } from "./auditReceiptsQuant"
 
 export {

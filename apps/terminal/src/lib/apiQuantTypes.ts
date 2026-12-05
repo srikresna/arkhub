@@ -12,6 +12,7 @@ import type {
   QuantBsadfAssetEntry,
   QuantDiagnostics2025Bundle,
   QuantDivergenceMarketOverlays,
+  QuantEventIntelligenceBundle,
   QuantFxHedgeRebalancing,
   QuantInstitutionalStressBundle,
   QuantIntradayExtendedBundle,
@@ -512,6 +513,8 @@ export interface WatchQuantWorkbenchResponse {
   readonly rollingShapleyAsOfUtc: string | null
   readonly eventStudies: QuantEventStudiesBundle | null
   readonly eventStudiesAsOfUtc: string | null
+  readonly eventIntelligence?: QuantEventIntelligenceBundle | null
+  readonly eventIntelligenceAsOfUtc?: string | null
   readonly walkforwardAudit: QuantWalkforwardAuditBundle | null
   readonly walkforwardAuditAsOfUtc: string | null
   readonly alfredRevisions: QuantAlfredRevisionsBundle | null

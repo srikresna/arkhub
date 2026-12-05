@@ -10,6 +10,7 @@ import { FlowI095MetalsEnergyCard } from "@/workspaces/flow/FlowI095MetalsEnergy
 import { FlowI096EnergyChart } from "@/workspaces/flow/FlowI096EnergyChart"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
+import { DeskI098CommoditiesPanel } from "./DeskI098CrossAssetPanels"
 
 const COMMODITIES_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "COMEX:GC_REG_PCT", labelId: "COMEX Gold Reg%", labelEn: "COMEX Gold Reg%", unit: "%", decimals: 1 },
@@ -20,7 +21,15 @@ const COMMODITIES_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "CME:RNSK_OG", labelId: "Gold RNSK (OG)", labelEn: "Gold RNSK (OG)", unit: "", decimals: 3, referenceZero: true },
   { id: "EIA:CRUDE_COMMERCIAL", labelId: "EIA US Crude ex-SPR", labelEn: "EIA US Crude ex-SPR", unit: "M bbl", decimals: 2 },
   { id: "EIA:CRUDE_CUSHING", labelId: "EIA Cushing OK", labelEn: "EIA Cushing OK", unit: "M bbl", decimals: 2 },
-  { id: "EIA:NATGAS_STORAGE", labelId: "EIA NatGas Storage", labelEn: "EIA NatGas Storage", unit: "BCF", decimals: 0 }
+  { id: "EIA:NATGAS_STORAGE", labelId: "EIA NatGas Storage", labelEn: "EIA NatGas Storage", unit: "BCF", decimals: 0 },
+  { id: "EIA:CRUDE_PROD_KBD", labelId: "EIA US Crude Output", labelEn: "EIA US Crude Output", unit: "kb/d", decimals: 0 },
+  { id: "EIA:REFINERY_UTIL_PCT", labelId: "EIA Refinery Util%", labelEn: "EIA Refinery Util%", unit: "%", decimals: 1 },
+  { id: "GLOBAL:BIS_CN_PRIVATE_CREDIT_GDP", labelId: "BIS China Credit %GDP", labelEn: "BIS China Credit %GDP", unit: "%", decimals: 1 },
+  { id: "OECD:CLI_CHN", labelId: "OECD CLI China", labelEn: "OECD CLI China", unit: "idx", decimals: 2 },
+  { id: "OECD:CLI_G20", labelId: "OECD CLI G20", labelEn: "OECD CLI G20", unit: "idx", decimals: 2 },
+  { id: "DIY:GSR", labelId: "Gold–Silver Ratio", labelEn: "Gold–Silver Ratio", unit: "x", decimals: 2 },
+  { id: "DIY:GC_IMPLIED_LEASE_PCT", labelId: "DIY Gold Lease Rate", labelEn: "DIY Gold Lease Rate", unit: "%", decimals: 2, referenceZero: true },
+  { id: "COMMOD_ALT:COMEX_GOLD_MTD", labelId: "COMEX Gold MTD Deliv", labelEn: "COMEX Gold MTD Deliv", unit: "lots", decimals: 0 }
 ]
 
 interface DeskCommoditiesPageProps {
@@ -140,6 +149,8 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
         seriesOptions={COMMODITIES_CHART_SERIES}
         wikiSlug="/desks/physical-commodities/"
       />
+
+      <DeskI098CommoditiesPanel isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
 
       <FlowI096EnergyChart isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
 

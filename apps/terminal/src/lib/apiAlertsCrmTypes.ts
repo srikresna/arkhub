@@ -113,6 +113,20 @@ export interface CrmTradeJournalItem {
   readonly assetClass: AssetClass
   readonly symbol: string
   readonly direction: TradeDirection
+  readonly entryPrice?: number | null
+  readonly stopLoss?: number | null
+  readonly takeProfit?: number | null
+  readonly exitPrice?: number | null
+  readonly riskAmount?: number | null
+  readonly fees?: number | null
+  readonly currency?: "USD" | "IDR" | null
+  readonly positionSize?: number | null
+  readonly sizeUnit?: string | null
+  readonly contractMultiplier?: number | null
+  readonly notionalValue?: number | null
+  readonly riskPercent?: number | null
+  readonly accountEquityAtEntry?: number | null
+  readonly initialStopLoss?: number | null
   readonly rMultiple: number | null
   readonly netPnl: number | null
   readonly openedAt: string
@@ -136,6 +150,24 @@ export interface CreateCrmTradePayload {
   readonly assetClass: AssetClass
   readonly symbol: string
   readonly direction: TradeDirection
+  readonly entryPrice?: number | null
+  readonly stopLoss?: number | null
+  readonly takeProfit?: number | null
+  readonly exitPrice?: number | null
+  readonly riskAmount?: number | null
+  readonly fees?: number | null
+  readonly currency?: "USD" | "IDR" | null
+  readonly openedAt?: string | null
+  readonly closedAt?: string | null
+  readonly positionSize?: number | null
+  readonly sizeUnit?: string | null
+  readonly contractMultiplier?: number | null
+  readonly notionalValue?: number | null
+  readonly riskPercent?: number | null
+  readonly accountEquityAtEntry?: number | null
+  readonly initialStopLoss?: number | null
+  readonly rMultiple?: number | null
+  readonly netPnl?: number | null
   readonly setupTags?: readonly string[]
   readonly metadata: {
     readonly market?: "futures"

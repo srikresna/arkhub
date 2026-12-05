@@ -1,0 +1,431 @@
+import { ArrowSquareOut } from "@phosphor-icons/react"
+import type { PlanBias, PlanPeriodType, TradeDirection } from "@phark/shared"
+import type { AssetImpactItem } from "@/lib/api"
+import { formatNumber } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle
+} from "@/components/ui/dialog"
+
+export interface CrmBridgeSizingDraft {
+  readonly entryPrice: string
+  readonly stopLoss: string
+  readonly takeProfit: string
+  readonly riskAmount: string
+  readonly positionSize: string
+  readonly sizeUnit: string
+  readonly accountEquityAtEntry: string
+}
+
+export const EMPTY_CRM_SIZING_DRAFT: CrmBridgeSizingDraft = {
+  entryPrice: "",
+  stopLoss: "",
+  takeProfit: "",
+  riskAmount: "",
+  positionSize: "",
+  sizeUnit: "lots",
+  accountEquityAtEntry: ""
+}
+
+export function parseOptionalNumInput(raw: string): number | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const n = Number(trimmed)
+  return Number.isFinite(n) ? n : null
+}
+
+export interface CrmBridgeModalProps {
+  readonly mode: "plan" | "journal" | null
+  readonly onClose: () => void
+  readonly isId: boolean
+  readonly asset: AssetImpactItem
+  readonly periodType: PlanPeriodType
+  readonly onPeriodTypeChange: (value: PlanPeriodType) => void
+  readonly bias: PlanBias
+  readonly onBiasChange: (value: PlanBias) => void
+  readonly direction: TradeDirection
+  readonly onDirectionChange: (value: TradeDirection) => void
+  readonly submitForReview: boolean
+  readonly onSubmitForReviewChange: (value: boolean) => void
+  readonly narrative: string
+  readonly onNarrativeChange: (value: string) => void
+  readonly keyLevels: string
+  readonly onKeyLevelsChange: (value: string) => void
+  readonly invalidation: string
+  readonly onInvalidationChange: (value: string) => void
+  readonly executionTrigger: string
+  readonly onExecutionTriggerChange: (value: string) => void
+  readonly sizing: CrmBridgeSizingDraft
+  readonly onSizingChange: (patch: Partial<CrmBridgeSizingDraft>) => void
+  readonly feedback: { readonly kind: "ok" | "err"; readonly msg: string } | null
+  readonly isSubmitting: boolean
+  readonly onSubmit: () => void
+}
+
+const SIZE_UNIT_OPTIONS = ["lots", "contracts", "units", "coins", "shares"] as const
+
+export function CrmBridgeModal({
+  mode,
+  onClose,
+  isId,
+  asset,
+  periodType,
+  onPeriodTypeChange,
+  bias,
+  onBiasChange,
+  direction,
+  onDirectionChange,
+  submitForReview,
+  onSubmitForReviewChange,
+  narrative,
+  onNarrativeChange,
+  keyLevels,
+  onKeyLevelsChange,
+  invalidation,
+  onInvalidationChange,
+  executionTrigger,
+  onExecutionTriggerChange,
+  sizing,
+  onSizingChange,
+  feedback,
+  isSubmitting,
+  onSubmit
+}: CrmBridgeModalProps) {
+  const parsedEntry = parseOptionalNumInput(sizing.entryPrice)
+  const parsedSize = parseOptionalNumInput(sizing.positionSize)
+  const parsedRisk = parseOptionalNumInput(sizing.riskAmount)
+  const parsedEquity = parseOptionalNumInput(sizing.accountEquityAtEntry)
+
+  const previewNotional =
+    parsedEntry !== null && parsedEntry > 0 && parsedSize !== null && parsedSize > 0
+      ? parsedEntry * parsedSize
+      : null
+  const previewRiskPct =
+    parsedRisk !== null && parsedRisk > 0 && parsedEquity !== null && parsedEquity > 0
+      ? (parsedRisk / parsedEquity) * 100
+      : null
+
+  return (
+    <Dialog open={mode !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[88vh] max-w-xl overflow-y-auto">
+        <DialogHeader>
+          <div className="flex items-center gap-2">
+            <Badge variant="phi">ΦARK CRM BRIDGE</Badge>
+            <Badge variant="outline">{asset.symbol}</Badge>
+          </div>
+          <DialogTitle className="mt-1">
+            {mode === "plan"
+              ? isId
+                ? `Simpan ke Trading Plan (${asset.symbol})`
+                : `Save to Trading Plan (${asset.symbol})`
+              : isId
+                ? `Log Trade + Konteks Makro (${asset.symbol})`
+                : `Log Trade + Macro Context (${asset.symbol})`}
+          </DialogTitle>
+          <DialogDescription>
+            {isId
+              ? "Tinjau narasi makro otomatis sebelum mengirim ke akun ΦARK CRM Anda."
+              : "Review the auto-filled macro snapshot before submitting to your ΦARK CRM account."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="mt-3 space-y-3 text-xs">
+          {mode === "plan" ? (
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                  {isId ? "Periode Plan" : "Plan Period"}
+                </label>
+                <select
+                  value={periodType}
+                  onChange={(e) => onPeriodTypeChange(e.target.value as PlanPeriodType)}
+                  className="h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
+                >
+                  <option value="weekly">Weekly Plan</option>
+                  <option value="daily">Daily Plan</option>
+                  <option value="monthly">Monthly Plan</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                  Bias
+                </label>
+                <select
+                  value={bias}
+                  onChange={(e) => onBiasChange(e.target.value as PlanBias)}
+                  className="h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
+                >
+                  <option value="bullish">Bullish</option>
+                  <option value="neutral">Neutral</option>
+                  <option value="bearish">Bearish</option>
+                </select>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                    {isId ? "Arah Posisi" : "Direction"}
+                  </label>
+                  <select
+                    value={direction}
+                    onChange={(e) => onDirectionChange(e.target.value as TradeDirection)}
+                    className="h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
+                  >
+                    <option value="long">LONG</option>
+                    <option value="short">SHORT</option>
+                  </select>
+                </div>
+                <div className="flex items-end pb-1">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--ink-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={submitForReview}
+                      onChange={(e) => onSubmitForReviewChange(e.target.checked)}
+                      className="accent-[var(--accent-phi)]"
+                    />
+                    <span>{isId ? "Kirim untuk Review Mentor" : "Submit for Mentor Review"}</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="space-y-2 rounded-[5px] border border-border/80 bg-secondary/25 p-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono-num text-[10px] font-semibold text-[var(--ink-secondary)] uppercase">
+                    {isId
+                      ? "Eksekusi & Position Sizing (Opsional)"
+                      : "Execution & Position Sizing (Optional)"}
+                  </span>
+                  {(previewNotional !== null || previewRiskPct !== null) && (
+                    <div className="font-mono-num flex flex-wrap items-center gap-2 text-[10px] text-[var(--accent-phi)]">
+                      {previewNotional !== null && (
+                        <span>Notional: ${formatNumber(previewNotional, 2)}</span>
+                      )}
+                      {previewRiskPct !== null && (
+                        <span>Risk: {formatNumber(previewRiskPct, 2)}%</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="space-y-1">
+                    <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                      Entry
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder={asset.price_eod ? String(asset.price_eod.close) : "0.00"}
+                      value={sizing.entryPrice}
+                      onChange={(e) => onSizingChange({ entryPrice: e.target.value })}
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                      Stop Loss
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="SL"
+                      value={sizing.stopLoss}
+                      onChange={(e) => onSizingChange({ stopLoss: e.target.value })}
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                      Take Profit
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="TP"
+                      value={sizing.takeProfit}
+                      onChange={(e) => onSizingChange({ takeProfit: e.target.value })}
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="space-y-1">
+                    <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                      {isId ? "Risk ($)" : "Risk ($)"}
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="250"
+                      value={sizing.riskAmount}
+                      onChange={(e) => onSizingChange({ riskAmount: e.target.value })}
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                      {isId ? "Ukuran" : "Size"}
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="1.0"
+                      value={sizing.positionSize}
+                      onChange={(e) => onSizingChange({ positionSize: e.target.value })}
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                      Unit
+                    </label>
+                    <select
+                      value={sizing.sizeUnit}
+                      onChange={(e) => onSizingChange({ sizeUnit: e.target.value })}
+                      className="h-7 w-full rounded-[4px] border border-border bg-secondary px-1.5 text-xs text-foreground"
+                    >
+                      {SIZE_UNIT_OPTIONS.map((unit) => (
+                        <option key={unit} value={unit}>
+                          {unit}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                      {isId ? "Ekuitas ($)" : "Equity ($)"}
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="25000"
+                      value={sizing.accountEquityAtEntry}
+                      onChange={(e) => onSizingChange({ accountEquityAtEntry: e.target.value })}
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-1">
+            <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+              {isId
+                ? "Narasi & Konteks Makro (Otomatis)"
+                : "Macro Narrative & Snapshot (Auto-Filled)"}
+            </label>
+            <textarea
+              rows={6}
+              value={narrative}
+              onChange={(e) => onNarrativeChange(e.target.value)}
+              className="w-full rounded-[5px] border border-border bg-secondary/50 p-2.5 font-mono-num text-[11px] leading-relaxed text-foreground outline-none focus:border-[var(--accent-phi)]"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+              {mode === "plan"
+                ? isId
+                  ? "Level Kunci (SMA / CME Walls)"
+                  : "Key Levels (SMA / CME Walls)"
+                : isId
+                  ? "Confluence & Level Kunci"
+                  : "Confluence & Key Levels"}
+            </label>
+            <input
+              type="text"
+              value={keyLevels}
+              onChange={(e) => onKeyLevelsChange(e.target.value)}
+              className="h-8 w-full rounded-[4px] border border-border bg-secondary/50 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+            />
+          </div>
+
+          {mode === "plan" && (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                  Invalidation
+                </label>
+                <input
+                  type="text"
+                  value={invalidation}
+                  onChange={(e) => onInvalidationChange(e.target.value)}
+                  className="h-8 w-full rounded-[4px] border border-border bg-secondary/50 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                  Execution Trigger
+                </label>
+                <input
+                  type="text"
+                  value={executionTrigger}
+                  onChange={(e) => onExecutionTriggerChange(e.target.value)}
+                  className="h-8 w-full rounded-[4px] border border-border bg-secondary/50 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                />
+              </div>
+            </div>
+          )}
+
+          {feedback && (
+            <div
+              className={cn(
+                "flex items-center justify-between gap-2 rounded-[5px] border px-3 py-2 text-xs",
+                feedback.kind === "ok"
+                  ? "border-[var(--semantic-profit)]/45 bg-[var(--semantic-profit-soft)]/50 text-[var(--semantic-profit)]"
+                  : "border-[var(--semantic-loss)]/45 bg-[var(--semantic-loss-soft)]/50 text-[var(--semantic-loss)]"
+              )}
+            >
+              <span>{feedback.msg}</span>
+              {feedback.kind === "ok" && (
+                <a
+                  href="https://ark.srikresna.tech"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 underline"
+                >
+                  <span>CRM</span>
+                  <ArrowSquareOut size={11} />
+                </a>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Button variant="outline" size="xs" onClick={onClose}>
+              {isId ? "Tutup" : "Close"}
+            </Button>
+            <Button
+              variant="phi"
+              size="xs"
+              disabled={isSubmitting || narrative.trim().length < 5}
+              onClick={onSubmit}
+            >
+              {isSubmitting
+                ? isId
+                  ? "Mengirim..."
+                  : "Submitting..."
+                : mode === "plan"
+                  ? isId
+                    ? "Kirim ke ΦARK Plan"
+                    : "Save to ΦARK Plan"
+                  : isId
+                    ? "Catat ke Jurnal ΦARK"
+                    : "Log to ΦARK Journal"}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

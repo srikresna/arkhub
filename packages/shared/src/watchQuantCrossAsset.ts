@@ -2,11 +2,13 @@ import type { SeriesMap } from "./watchCalcEngine"
 import {
   buildFactorReturnMaps,
   buildInstStressFactorReturnMaps,
+  computeMultivariateRidgeMacroBetas,
   QUANT_CORE_ASSETS,
   QUANT_SPILLOVER_HUBS,
   resolveSeries,
   toReturnMap,
-  type MacroFactorBetaCell
+  type MacroFactorBetaCell,
+  type MultivariateMacroBetasResult
 } from "./watchQuantMatrix"
 import {
   computeCorrelationMatrices,
@@ -57,6 +59,7 @@ export interface CrossAssetQuantResult {
     readonly cells: readonly (readonly MacroFactorBetaCell[])[]
     readonly matrix: readonly (readonly (number | null)[])[]
   }
+  readonly multivariateMacroBetas: MultivariateMacroBetasResult
   readonly instStressBetas?: {
     readonly factors: readonly string[]
     readonly windowDays: number
@@ -90,6 +93,12 @@ export function computeCrossAssetQuant(seriesMap: SeriesMap): CrossAssetQuantRes
   const factorReturnMaps = buildFactorReturnMaps(seriesMap)
   const instStressReturnMaps = buildInstStressFactorReturnMaps(seriesMap)
   const macroBetas = computeMacroBetas(assets, assetReturnMaps, factorReturnMaps, 60)
+  const multivariateMacroBetas = computeMultivariateRidgeMacroBetas(
+    assets,
+    assetReturnMaps,
+    factorReturnMaps,
+    { windowDays: 60, lambda: 1e-6 }
+  )
   const instStressBetas = computeInstStressBetas(assets, assetReturnMaps, instStressReturnMaps, 60)
   const stockBondBeta = computeStockBondBeta(seriesMap, assetReturnMaps.get("ES1")!, factorReturnMaps)
   const goldSafeHavenParadox = computeGoldSafeHavenParadox(
@@ -118,6 +127,7 @@ export function computeCrossAssetQuant(seriesMap: SeriesMap): CrossAssetQuantRes
     assets,
     correlations,
     macroBetas,
+    multivariateMacroBetas,
     instStressBetas,
     stockBondBeta,
     goldSafeHavenParadox,

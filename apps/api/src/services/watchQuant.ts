@@ -2,6 +2,7 @@ import { clearWatchQuantCorrelationCache } from "./watchQuantAnalytics"
 import { clearWatchQuantWorkbenchCache } from "./watchQuantWorkbench"
 
 export {
+  getWatchQuantEvents,
   getWatchQuantRevisions,
   getWatchQuantWorkbench,
   loadRealtimeSeriesMap,

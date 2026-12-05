@@ -75,7 +75,14 @@ const HIGHER_IS_STRESS_SERIES = new Set<string>([
   "GLOBAL:REAL_10Y_UK",
   "GLOBAL:SONIA",
   "MOF_BOJ:BOJ_CALL_RATE",
-  "MOF_BOJ:BOJ_DISCOUNT_RATE"
+  "MOF_BOJ:BOJ_DISCOUNT_RATE",
+  "CBOE:VXD",
+  "CBOE:DSPX",
+  "CBOE:PC_INDEX",
+  "CBOE:PC_VIX",
+  "FRED:SWPT",
+  "ONS:UK_CPI_SERVICES_YOY",
+  "GLOBAL:UK_BEI_10Y"
 ])
 
 const HIGHER_IS_BULLISH_SERIES = new Set<string>([
@@ -119,6 +126,8 @@ export function getSeriesPolarity(seriesId: string | undefined): SeriesPolarity 
     seriesId.startsWith("PD:FAILS_") ||
     seriesId.startsWith("CME:IVATM_") ||
     seriesId.startsWith("EIA:") ||
+    seriesId.startsWith("FINRA_MARGIN:") ||
+    seriesId.startsWith("COMEX_DELIV:") ||
     /^DERIBIT:.*(?:_DVOL|_ATM_IV_[A-Z0-9]+|_PCR_OI)$/i.test(seriesId) ||
     /^STABLE:.*_PEG_DEV_BP$/i.test(seriesId) ||
     /^ONCHAIN:.*(?:_MVRV|_EX_NETFLOW_M|_EX_SUPPLY_B)/i.test(seriesId)

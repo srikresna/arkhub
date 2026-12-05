@@ -10,6 +10,7 @@ import { MacroI095PlumbingVolCard } from "@/workspaces/macro/MacroI095PlumbingVo
 import { MacroI096PlumbingCharts } from "@/workspaces/macro/MacroI096PlumbingCharts"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
+import { DeskI098PlumbingPanel } from "./DeskI098CrossAssetPanels"
 
 const PLUMBING_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "OFR:REPO_DVP_RATE", labelId: "OFR DVP Repo", labelEn: "OFR DVP Repo", unit: "%", decimals: 2 },
@@ -19,7 +20,14 @@ const PLUMBING_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "PD:FAILS_DELIVER_M", labelId: "PD Fails Deliver", labelEn: "PD Fails Deliver", unit: "$M", decimals: 0 },
   { id: "CBOE:VVIX", labelId: "CBOE VVIX", labelEn: "CBOE VVIX", unit: "pts", decimals: 1 },
   { id: "CBOE:COR1M", labelId: "CBOE COR1M", labelEn: "CBOE COR1M", unit: "pts", decimals: 1 },
-  { id: "FRED:DBAA", labelId: "Moody's Baa", labelEn: "Moody's Baa", unit: "%", decimals: 2 }
+  { id: "FRED:DBAA", labelId: "Moody's Baa", labelEn: "Moody's Baa", unit: "%", decimals: 2 },
+  { id: "CBOE:VXD", labelId: "CBOE VXD (Dow Vol)", labelEn: "CBOE VXD (Dow Vol)", unit: "pts", decimals: 1 },
+  { id: "CBOE:DSPX", labelId: "CBOE DSPX Dispersion", labelEn: "CBOE DSPX Dispersion", unit: "pts", decimals: 1 },
+  { id: "CBOE:PC_EQUITY", labelId: "CBOE Equity P/C", labelEn: "CBOE Equity P/C", unit: "x", decimals: 2 },
+  { id: "CBOE:PC_INDEX", labelId: "CBOE Index P/C", labelEn: "CBOE Index P/C", unit: "x", decimals: 2 },
+  { id: "CBOE:PC_VIX", labelId: "CBOE VIX P/C", labelEn: "CBOE VIX P/C", unit: "x", decimals: 2 },
+  { id: "DIY:DIX_SP500_PCT", labelId: "DIY S&P 500 DIX", labelEn: "DIY S&P 500 DIX", unit: "%", decimals: 1 },
+  { id: "DIY:BUYBACK_BLACKOUT_SPY_PCT", labelId: "SPY Buyback Blackout", labelEn: "SPY Buyback Blackout", unit: "%", decimals: 1 }
 ]
 
 interface DeskPlumbingPageProps {
@@ -144,6 +152,8 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
         seriesOptions={PLUMBING_CHART_SERIES}
         wikiSlug="/desks/treasury-plumbing/"
       />
+
+      <DeskI098PlumbingPanel isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
 
       <MacroI096PlumbingCharts isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
 

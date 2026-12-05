@@ -143,7 +143,7 @@ export function QuantMatrixWorkspace() {
         </>
       )}
 
-      <QuantPortfolioStressCard isId={isId} />
+      <QuantPortfolioStressCard isId={isId} corrData={corrData} />
     </div>
   )
 }

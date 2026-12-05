@@ -6,6 +6,7 @@ import { MacroI095GlobalFxCard } from "@/workspaces/macro/MacroI095GlobalFxCard"
 import { MacroI096GlobalCurvesCharts } from "@/workspaces/macro/MacroI096GlobalCurvesCharts"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
+import { DeskI098GlobalFxPanel } from "./DeskI098CrossAssetPanels"
 
 const GLOBAL_FX_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "XCCY:EURUSD_3M", labelId: "EURUSD 3M XCCY", labelEn: "EURUSD 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
@@ -15,7 +16,14 @@ const GLOBAL_FX_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "MOF_BOJ:JP_OUTWARD_BONDS", labelId: "MoF JP Outward Bonds", labelEn: "MoF JP Outward Bonds", unit: "100M JPY", decimals: 0, referenceZero: true },
   { id: "TIC:UST_NET_OFFICIAL", labelId: "TIC Net Official", labelEn: "TIC Net Official", unit: "$M", decimals: 0, referenceZero: true },
   { id: "GLOBAL:BIS_GLI_USD", labelId: "BIS GLI USD", labelEn: "BIS GLI USD", unit: "$T", decimals: 2 },
-  { id: "IMF:COFER_USD_SHARE", labelId: "IMF COFER USD%", labelEn: "IMF COFER USD%", unit: "%", decimals: 2 }
+  { id: "IMF:COFER_USD_SHARE", labelId: "IMF COFER USD%", labelEn: "IMF COFER USD%", unit: "%", decimals: 2 },
+  { id: "FRED:SWPT", labelId: "Fed CB Swaps (SWPT)", labelEn: "Fed CB Swaps (SWPT)", unit: "$M", decimals: 0 },
+  { id: "TIC:EQUITY_NET_TOTAL", labelId: "TIC Foreign Equity Net", labelEn: "TIC Foreign Equity Net", unit: "$M", decimals: 0, referenceZero: true },
+  { id: "TIC:CORP_NET_TOTAL", labelId: "TIC Foreign Corp Bond", labelEn: "TIC Foreign Corp Bond", unit: "$M", decimals: 0, referenceZero: true },
+  { id: "ONS:UK_CPI_SERVICES_YOY", labelId: "UK ONS Services CPI", labelEn: "UK ONS Services CPI", unit: "%", decimals: 1 },
+  { id: "GLOBAL:UK_BEI_10Y", labelId: "BoE UK 10Y BEI", labelEn: "BoE UK 10Y BEI", unit: "%", decimals: 2 },
+  { id: "GLOBAL:BIS_REER_GB", labelId: "BIS UK REER", labelEn: "BIS UK REER", unit: "idx", decimals: 1 },
+  { id: "MOF_BOJ:FX_INTERVENTION_JPY_100M", labelId: "MoF FX Intervention", labelEn: "MoF FX Intervention", unit: "100M JPY", decimals: 0, referenceZero: true }
 ]
 
 interface DeskGlobalFxPageProps {
@@ -128,6 +136,8 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         seriesOptions={GLOBAL_FX_CHART_SERIES}
         wikiSlug="/desks/global-dollar-sovereign/"
       />
+
+      <DeskI098GlobalFxPanel isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
 
       <MacroI096GlobalCurvesCharts isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
 

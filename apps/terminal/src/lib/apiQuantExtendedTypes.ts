@@ -248,3 +248,114 @@ export interface MacroEtfTotalReturnRatiosBundle {
   readonly as_of: string | null
   readonly ratios: readonly MacroEtfTotalReturnRatioEntry[]
 }
+
+export interface QuantEventNowcastSourceValue {
+  readonly source: string
+  readonly label?: string | null
+  readonly value: number | null
+  readonly unit?: string | null
+  readonly asOf?: string | null
+}
+
+export interface QuantUpcomingNowcastItem {
+  readonly eventType?: string
+  readonly event_type?: string
+  readonly indicatorKey?: string | null
+  readonly name?: string | null
+  readonly title?: string | null
+  readonly scheduledUtc?: string | null
+  readonly releaseDate?: string | null
+  readonly release_date?: string | null
+  readonly consensus?: number | null
+  readonly previous?: number | null
+  readonly ensembleNowcast?: number | null
+  readonly ensemble_nowcast?: number | null
+  readonly nowcastSkewZ?: number | null
+  readonly nowcast_skew_z?: number | null
+  readonly sigmaPit?: number | null
+  readonly crossSourceDispersion?: number | null
+  readonly sources?: readonly QuantEventNowcastSourceValue[] | Readonly<Record<string, number | null>> | null
+  readonly predictionMarkets?: Readonly<Record<string, unknown>> | null
+  readonly probabilisticBoundary?: string | null
+  readonly unit?: string | null
+}
+
+export interface QuantDjksPairMetrics {
+  readonly asOf?: string | null
+  readonly status?: string | null
+  readonly sigmaJ?: number | null
+  readonly sigmaJPct?: number | null
+  readonly expectedAbsMovePct?: number | null
+  readonly shortIvPct?: number | null
+  readonly longIvPct?: number | null
+  readonly termInverted?: boolean
+}
+
+export interface QuantImpliedEventMoveItem {
+  readonly symbol?: string
+  readonly asOf?: string | null
+  readonly primaryPair?: string | null
+  readonly sigmaJ?: number | null
+  readonly sigmaJPct?: number | null
+  readonly expectedAbsMovePct?: number | null
+  readonly preEventIvPctl?: number | null
+  readonly uncertaintyFilter?: string | null
+  readonly pairs?: Readonly<Record<string, QuantDjksPairMetrics>> | null
+  readonly shortIv?: number | null
+  readonly longIv?: number | null
+}
+
+export interface QuantImpliedEventMovesBlock {
+  readonly asOf?: string | null
+  readonly estimator?: string | null
+  readonly assets?: Readonly<Record<string, QuantImpliedEventMoveItem>> | null
+}
+
+export interface QuantConditionalRegimeSlice {
+  readonly n?: number | null
+  readonly reactionSlope?: number | null
+  readonly slope?: number | null
+  readonly medianD0Pct?: number | null
+  readonly medianD5Pct?: number | null
+  readonly hitRateD0Pct?: number | null
+  readonly lowSample?: boolean
+}
+
+export interface QuantConditionalAssetEntry {
+  readonly byRegime?: Readonly<Record<string, QuantConditionalRegimeSlice>> | null
+  readonly byCrowding?: Readonly<Record<string, QuantConditionalRegimeSlice>> | null
+  readonly continuationVsFade?: {
+    readonly n?: number | null
+    readonly continuationRatePct?: number | null
+    readonly fadeRatePct?: number | null
+    readonly yieldRetentionN?: number | null
+    readonly yieldRetentionRatePct?: number | null
+  } | null
+  readonly harRvJ?: {
+    readonly nObs?: number | null
+    readonly jumpRatio?: number | null
+    readonly jumpSharePct?: number | null
+    readonly diffusiveSharePct?: number | null
+  } | null
+}
+
+export interface QuantConditionalSurpriseEntry {
+  readonly eventType?: string
+  readonly totalEvents?: number | null
+  readonly assets?: Readonly<Record<string, QuantConditionalAssetEntry>> | null
+}
+
+export interface QuantEventIntelligenceBundle {
+  readonly asOf?: string | null
+  readonly built_at_utc?: string | null
+  readonly currentMacroRegime?: {
+    readonly asOf?: string | null
+    readonly rhoSB60d?: number | null
+    readonly regime?: string | null
+    readonly source?: string | null
+  } | null
+  readonly upcomingNowcasts?: readonly QuantUpcomingNowcastItem[] | null
+  readonly impliedEventMoves?: QuantImpliedEventMovesBlock | readonly QuantImpliedEventMoveItem[] | null
+  readonly conditionalMatrix?: Readonly<Record<string, QuantConditionalSurpriseEntry>> | null
+  readonly methodology?: Readonly<Record<string, unknown>> | null
+}
