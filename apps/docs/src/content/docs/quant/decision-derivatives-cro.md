@@ -44,7 +44,7 @@ $$
 $$
 
 - **Exact Black-76 Charm**: Because futures have zero carry drift under Black-76, Charm has **no `2rT` drift term** and is reported strictly under the convention `dΔ/dt` per calendar day.
-- **Zero-Gamma Flip (`F_flip`)**: Evaluated across a 200-point grid spanning `[0.80·F_0, 1.20·F_0]` and refined by bisection to `10^{-8} · F_0` precision where `\text{NetGEX}(F_{\text{flip}}) = 0`. Above `F_flip` (**Positive Gamma**), dealer re-hedging tends to dampen intraday volatility and pin price near OI Call/Put Walls; below `F_flip` (**Negative Gamma**), directional breakouts tend to accelerate.
+- **Zero-Gamma Flip ($F_{\text{flip}}$)**: Evaluated across a 200-point grid spanning $[0.80 \cdot F_0,\, 1.20 \cdot F_0]$ and refined by bisection to $10^{-8} \cdot F_0$ precision where $\text{NetGEX}(F_{\text{flip}}) = 0$. Above $F_{\text{flip}}$ (**Positive Gamma**), dealer re-hedging tends to dampen intraday volatility and pin price near OI Call/Put Walls; below $F_{\text{flip}}$ (**Negative Gamma**), directional breakouts tend to accelerate.
 
 :::caution[Unsigned Open-Interest Proxy Honesty & Inverse FX Convention]
 1. **Unsigned OI Proxy**: Public CME exchange open interest is unsigned (it does **not** identify customer-tagged OPRA/ISEE dealer inventory). Net GEX applies the institutional sign convention (`s_i = +1` for calls, `s_i = −1` for puts) strictly as a transparent proxy. Treat commodity and FX GEX regimes as contextual liquidity maps rather than audited dealer books, because physical producers frequently sell upside calls and carry desks skew FX option flows.
@@ -57,13 +57,13 @@ $$
 
 ### 4-Horizon Vol-Scaled CTA Composite & Exact Next-Day Pivots
 
-Following Moskowitz, Ooi & Pedersen (2012) and Baltas & Kosowski (2013/2020), the CTA trend engine computes volatility-scaled time-series momentum across four horizons (`h ∈ {20, 50, 100, 200}` trading days) normalized by 60-day EWMA daily volatility (`σ_{d,t}`):
+Following Moskowitz, Ooi & Pedersen (2012) and Baltas & Kosowski (2013/2020), the CTA trend engine computes volatility-scaled time-series momentum across four horizons ($h \in \{20, 50, 100, 200\}$ trading days) normalized by 60-day EWMA daily volatility ($\sigma_{d,t}$):
 
 $$
 s_{h,t} = \operatorname{clip}\!\left(\frac{\ln(P_t / P_{t-h})}{\sigma_{d,t}\sqrt{h}},\; -2,\; +2\right), \qquad S_t = \frac{1}{4}\sum_{h \in \{20,50,100,200\}} s_{h,t} \in [-2, +2]
 $$
 
-Holding end-of-day `σ_{d,t}` fixed, the next-day composite `S_{t+1}(P)` is strictly monotonic in log-price. A 75-iteration bisection solver extracts exact next-day CTA flip levels `P^*(\tau)` for every positioning threshold `τ ∈ {−2, −1, 0, +1, +2}` (Strong Short, Short, Flat, Long, Strong Long).
+Holding end-of-day $\sigma_{d,t}$ fixed, the next-day composite $S_{t+1}(P)$ is strictly monotonic in log-price. A 75-iteration bisection solver extracts exact next-day CTA flip levels $P^*(\tau)$ for every positioning threshold $\tau \in \{-2, -1, 0, +1, +2\}$ (Strong Short, Short, Flat, Long, Strong Long).
 
 ### Vol-Control Mechanical Leverage & Closed-Form 1D Shock Trigger
 
@@ -73,17 +73,17 @@ $$
 L_t = \min\!\left(L_{\max},\; \frac{\sigma_{\text{target}}}{\max(\text{RV}_{10}, \text{RV}_{20}, \text{RV}_{60})}\right), \qquad \bigl|r^*_{t+1}\bigr| = \sqrt{\max\!\left(0,\; \frac{10}{A}\,\sigma_{\text{trig}}^2 - \sum_{i=0}^{8} r_{t-i}^2\right)}
 $$
 
-When `|r^*_{t+1}|` compresses below `1.5%`, a single sharp daily swing pushes 10-day realized volatility above the trigger threshold and unleashes mechanical deleveraging supply.
+When $|r^*_{t+1}|$ compresses below `1.5%`, a single sharp daily swing pushes 10-day realized volatility above the trigger threshold and unleashes mechanical deleveraging supply.
 
 ### 10-Pair Relative Value (RV) Matrix
 
-Complements directional setups with ten beta/volatility-neutral macro spreads (`XAU/XAG`, `XAU/HG`, `ES/NQ`, `SPY/IWM`, `ETH/BTC`, `CL/BZ`, `EUR/GBP`, `AUD/JPY`, `2s10s`, `5s30s`), pairing **252-day spread Z-scores**, **60-day AR(1) Ornstein–Uhlenbeck mean-reversion half-lives** (`\text{HL} = -\ln(2)/\ln(\hat{\phi})`), 20-day momentum, vol-adjusted carry, and Dalio Quadrant affinity.
+Complements directional setups with ten beta/volatility-neutral macro spreads (`XAU/XAG`, `XAU/HG`, `ES/NQ`, `SPY/IWM`, `ETH/BTC`, `CL/BZ`, `EUR/GBP`, `AUD/JPY`, `2s10s`, `5s30s`), pairing **252-day spread Z-scores**, **60-day AR(1) Ornstein–Uhlenbeck mean-reversion half-lives** ($\text{HL} = -\ln(2)/\ln(\hat{\phi})$), 20-day momentum, vol-adjusted carry, and Dalio Quadrant affinity.
 
 ---
 
 ## 4. Meucci (2009) Correlation PCA `N_eff` & CRO Portfolio Risk
 
-Holding five separate tickets that all lose money on a +10 bp real-yield spike is not diversification. The **CRO Portfolio Risk Cockpit** evaluates live open positions directly in **true equity-relative weights** (`w_i = \text{SignedNotional}_i / E`, never normalized to 100%) with inverse CME futures (`6J1!`, `6C1!`, `6S1!`) sign-flipped to canonical spot exposure.
+Holding five separate tickets that all lose money on a +10 bp real-yield spike is not diversification. The **CRO Portfolio Risk Cockpit** evaluates live open positions directly in **true equity-relative weights** ($w_i = \text{SignedNotional}_i / E$, never normalized to 100%) with inverse CME futures (`6J1!`, `6C1!`, `6S1!`) sign-flipped to canonical spot exposure.
 
 ```mermaid
 flowchart TD
@@ -98,13 +98,13 @@ flowchart TD
 
 ### Meucci (2009) Effective Number of Independent Bets
 
-Running eigendecomposition on the **correlation matrix** `R = D^{-1}\Sigma D^{-1} = E\Lambda E^{\top}` with volatility-weighted exposures `w_{\text{vol}} = Dw` preserves exact total portfolio variance (`w^{\top}\Sigma w = w_{\text{vol}}^{\top} R w_{\text{vol}}`) while preventing a single high-volatility asset (such as BTC) from mechanically dominating PC1:
+Running eigendecomposition on the **correlation matrix** $R = D^{-1}\Sigma D^{-1} = E\Lambda E^{\top}$ with volatility-weighted exposures $w_{\text{vol}} = Dw$ preserves exact total portfolio variance ($w^{\top}\Sigma w = w_{\text{vol}}^{\top} R w_{\text{vol}}$) while preventing a single high-volatility asset (such as BTC) from mechanically dominating PC1:
 
 $$
 v_k = \bigl(E^{\top} w_{\text{vol}}\bigr)_k^2 \,\lambda_k, \qquad p_k = \frac{v_k}{\sum_j v_j}, \qquad N_{\text{eff}}^{\text{Shannon}} = \exp\!\left(-\sum_k p_k \ln p_k\right), \qquad N_{\text{eff}}^{\text{HHI}} = \frac{1}{\sum_k p_k^2}
 $$
 
-- **Ledoit–Wolf Diagonal Shrinkage**: Automatically activates when sample depth is narrow (`W < 3N`) or covariance conditioning degrades (`\kappa > 1000`).
+- **Ledoit–Wolf Diagonal Shrinkage**: Automatically activates when sample depth is narrow ($W < 3N$) or covariance conditioning degrades ($\kappa > 1000$).
 - **Deterministic Macro Factor Labeling**: Each principal component is oriented and labeled against five macro anchors (`US500`, `DXY`, `DGS10`, `XAUUSD`, `CL1`).
 - **5D/20D Swing VaR, Euler Component CVaR & 72h Event-VaR**: Computes both rolling-window historical and parametric 95%/99% VaR and Expected Shortfall (CVaR), exact Euler per-position risk shares summing to 100%, and 72-hour upcoming scheduled macro **Event-VaR** combining open weights with DJKS implied jumps (`σ_J`).
 - **Pre-Trade Marginal Risk Simulator**: Evaluates any candidate trade before execution, returning before/after `Δ5D VaR`, `Δ20D CVaR`, `ΔBook Heat`, `ΔN_eff`, `ΔPC1%`, max signed correlation with the open book, and a deterministic `DIVERSIFYING`, `ADDITIVE`, or `CONCENTRATING_WARNING` verdict.
@@ -123,9 +123,9 @@ $$
 Z_{\text{FV},t} = \frac{e_t - \bar{e}_{126}}{s_{e,126}}, \qquad \Delta e_t = \alpha + \gamma e_{t-1} + \varepsilon_t \quad \text{over } [t-252, t-1]
 $$
 
-- **Strict PIT Parameters**: Rolling training window `W = 504` trading days (minimum `126D`), Ridge penalty `\lambda = 15.0` with an unpenalized intercept, predictor standardization estimated strictly on `[t-W, t-1]`, and 126-day trailing residual Z-score (`Z_{\text{FV}}`).
-- **ECM Decoupling Gate (Engle & Granger, 1987)**: A valuation dislocation is only mean-reverting if the error-correction slope `\gamma` is statistically negative and the model retains out-of-sample explanatory power. Whenever `\gamma \ge -0.005` (half-life `> 138` trading days), `t_\gamma > -2.5`, or `R^2_{\text{OOS}} < 0.15`, the engine raises **`REGIME DECOUPLED`** — preventing false rich/cheap calls during structural regime breaks (for example, post-2022 sovereign central-bank gold demand decoupling `XAUUSD` from US 10Y TIPS real yields).
-- **`DGS10` Anti-Tautology Guard**: The 10Y Treasury nominal yield model strictly forbids pairing `FRED:DFII10` and `FRED:T10YIE` jointly, eliminating circular Fisher-identity tautology (`\text{DGS10} \approx \text{DFII10} + \text{T10YIE}`). It is paired with the Cleveland Fed 10Y Inflation Risk Premium (`CLEVE:IRP_10Y_MODEL`) and TIPS liquidity spread (`tipsLiq10yBp`).
+- **Strict PIT Parameters**: Rolling training window $W = 504$ trading days (minimum `126D`), Ridge penalty $\lambda = 15.0$ with an unpenalized intercept, predictor standardization estimated strictly on $[t-W, t-1]$, and 126-day trailing residual Z-score ($Z_{\text{FV}}$).
+- **ECM Decoupling Gate (Engle & Granger, 1987)**: A valuation dislocation is only mean-reverting if the error-correction slope $\gamma$ is statistically negative and the model retains out-of-sample explanatory power. Whenever $\gamma \ge -0.005$ (half-life `> 138` trading days), $t_\gamma > -2.5$, or $R^2_{\text{OOS}} < 0.15$, the engine raises **`REGIME DECOUPLED`** — preventing false rich/cheap calls during structural regime breaks (for example, post-2022 sovereign central-bank gold demand decoupling `XAUUSD` from US 10Y TIPS real yields).
+- **`DGS10` Anti-Tautology Guard**: The 10Y Treasury nominal yield model strictly forbids pairing `FRED:DFII10` and `FRED:T10YIE` jointly, eliminating circular Fisher-identity tautology ($\text{DGS10} \approx \text{DFII10} + \text{T10YIE}$). It is paired with the Cleveland Fed 10Y Inflation Risk Premium (`CLEVE:IRP_10Y_MODEL`) and TIPS liquidity spread (`tipsLiq10yBp`).
 
 ---
 
@@ -137,7 +137,7 @@ $$
 |---|---|---|
 | **Fed (`USD`)** | CME FedWatch 30D Fed Funds Futures vs FOMC SEP Dot Plot | Reports explicit `Market − Dot Plot (bp)` policy divergence |
 | **ECB (`EUR`)** | Eurozone `€STR` OIS & forward strip SVD bootstrap | Meeting-date step alignment across Governing Council dates |
-| **BoE (`GBP`)** | BoE SONIA OIS Spot Curve (`1M–2Y`) in **continuous log-DF SVD space** (`-\ln \text{DF}(T_k)`) | Eliminates the `+8 to +12 bp` annual-effective compounding trap |
+| **BoE (`GBP`)** | BoE SONIA OIS Spot Curve (`1M–2Y`) in **continuous log-DF SVD space** ($-\ln \text{DF}(T_k)$) | Eliminates the `+8 to +12 bp` annual-effective compounding trap |
 | **BoJ (`JPY`)** | JSDA Tokyo GC Repo (`TRR`, ACT/365 simple DF) spliced to short JGBs | Computes GC-repo basis vs BoJ uncollateralized call and flags **GC-Repo Specialness** |
 | **RBA (`AUD`)** | Official RBA Statistical Tables `F1` & `F17` continuous zero-coupon yields | Surfaces explicit AGS-vs-OIS swap-spread caveat |
 | **BoC (`CAD`)** | Official Bank of Canada Valet (`CORRA`, policy target, 2Y GoC) | Tracks `CORRA − Target` basis alongside 12M priced path |
