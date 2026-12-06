@@ -27,27 +27,58 @@ import { MacroI101ChinaPulseTab } from "./MacroI101ChinaPulseTab"
 import { MacroI101RealLeadsTab } from "./MacroI101RealLeadsTab"
 
 type ImpulseTab = "esi" | "china" | "leads"
+type EsiRegionGroup = "all" | "g8" | "asia_em" | "europe"
 
-const ESI_COUNTRIES = ["US", "EU", "GB", "JP", "AU", "CN", "CA", "CH"] as const
-const ESI_SPREAD_KEYS = [
-  "US_MINUS_EU",
-  "US_MINUS_JP",
-  "US_MINUS_GB",
-  "US_MINUS_AU",
-  "US_MINUS_CN",
-  "US_MINUS_CA",
-  "US_MINUS_CH"
+const ESI_COUNTRIES = [
+  "US",
+  "EU",
+  "GB",
+  "JP",
+  "AU",
+  "CN",
+  "CA",
+  "CH",
+  "NZ",
+  "ID",
+  "IN",
+  "KR",
+  "SG",
+  "BR",
+  "MX",
+  "ZA",
+  "TR",
+  "FR",
+  "IT",
+  "ES",
+  "SE",
+  "NO"
 ] as const
 
-const COUNTRY_NAMES: Readonly<Record<string, { readonly en: string; readonly id: string }>> = {
-  US: { en: "United States", id: "Amerika Serikat" },
-  EU: { en: "Euro Area", id: "Zona Euro" },
-  GB: { en: "United Kingdom", id: "Inggris" },
-  JP: { en: "Japan", id: "Jepang" },
-  AU: { en: "Australia", id: "Australia" },
-  CN: { en: "China", id: "Tiongkok" },
-  CA: { en: "Canada", id: "Kanada" },
-  CH: { en: "Switzerland", id: "Swiss" }
+const COUNTRY_META: Readonly<
+  Record<string, { readonly en: string; readonly id: string; readonly group: Exclude<EsiRegionGroup, "all"> }>
+> = {
+  US: { en: "United States", id: "Amerika Serikat", group: "g8" },
+  EU: { en: "Euro Area", id: "Zona Euro", group: "g8" },
+  GB: { en: "United Kingdom", id: "Inggris", group: "g8" },
+  JP: { en: "Japan", id: "Jepang", group: "g8" },
+  AU: { en: "Australia", id: "Australia", group: "g8" },
+  CN: { en: "China", id: "Tiongkok", group: "g8" },
+  CA: { en: "Canada", id: "Kanada", group: "g8" },
+  CH: { en: "Switzerland", id: "Swiss", group: "g8" },
+  NZ: { en: "New Zealand", id: "Selandia Baru", group: "g8" },
+  ID: { en: "Indonesia", id: "Indonesia", group: "asia_em" },
+  IN: { en: "India", id: "India", group: "asia_em" },
+  KR: { en: "South Korea", id: "Korea Selatan", group: "asia_em" },
+  SG: { en: "Singapore", id: "Singapura", group: "asia_em" },
+  BR: { en: "Brazil", id: "Brasil", group: "asia_em" },
+  MX: { en: "Mexico", id: "Meksiko", group: "asia_em" },
+  ZA: { en: "South Africa", id: "Afrika Selatan", group: "asia_em" },
+  TR: { en: "Turkey", id: "Turki", group: "asia_em" },
+  FR: { en: "France", id: "Prancis", group: "europe" },
+  IT: { en: "Italy", id: "Italia", group: "europe" },
+  ES: { en: "Spain", id: "Spanyol", group: "europe" },
+  SE: { en: "Sweden", id: "Swedia", group: "europe" },
+  NO: { en: "Norway", id: "Norwegia", group: "europe" }
 }
 
 function esiToneColor(v: number | null | undefined): string {
@@ -78,6 +109,7 @@ export function MacroI101GlobalImpulseCard({
   const { paid, free, asOfUtc: expAsOf, isLoading } = useMacroExpansionData(deepBundles)
 
   const [tab, setTab] = useState<ImpulseTab>("esi")
+  const [regionGroup, setRegionGroup] = useState<EsiRegionGroup>("all")
   const [selectedCountry, setSelectedCountry] = useState<string>("EU")
 
   const esi = paid?.multiCountryEsi ?? null
@@ -94,6 +126,19 @@ export function MacroI101GlobalImpulseCard({
     const map = esi?.countries ?? {}
     return ESI_COUNTRIES.filter((cc) => map[cc] !== undefined)
   }, [esi?.countries])
+
+  const filteredCountries = useMemo(() => {
+    const list = availableCountries.length > 0 ? availableCountries : [...ESI_COUNTRIES]
+    if (regionGroup === "all") return list
+    return list.filter((cc) => COUNTRY_META[cc]?.group === regionGroup)
+  }, [availableCountries, regionGroup])
+
+  const visibleSpreadKeys = useMemo(() => {
+    const targetSet = new Set<string>(filteredCountries)
+    return ESI_COUNTRIES.filter((cc) => cc !== "US" && (regionGroup === "all" || targetSet.has(cc))).map(
+      (cc) => `US_MINUS_${cc}`
+    )
+  }, [filteredCountries, regionGroup])
 
   const activeCountry =
     availableCountries.includes(selectedCountry as (typeof ESI_COUNTRIES)[number])
@@ -161,8 +206,8 @@ export function MacroI101GlobalImpulseCard({
       }
       beginnerSummary={
         isId
-          ? "Menyatukan indeks kejutan ekonomi 8 kawasan utama (beserta selisih relatif terhadap AS), Credit Impulse Tiongkok eksak Biggs–Mayer–Pick, kurs tengah CFETS CNY, difusi OECD CLI, manufaktur 5-distrik The Fed, sewa Zillow ZORI, dan ECB Wage Tracker dengan pemisahan ketat data terealisasi vs panduan kontrak maju."
-          : "Unifies 8-region Economic Surprise Indices and US relative spreads, exact Biggs–Mayer–Pick China Credit Impulse, CFETS CNY fixings, OECD CLI diffusion, 5-District Regional Fed Manufacturing, Zillow ZORI rents, and strict PIT-split ECB Wage Tracker."
+          ? "Menyatukan indeks kejutan ekonomi 22 ekonomi utama dunia (G8, Tiongkok, Asia & EM termasuk Indonesia, serta Eropa & Nordik) beserta selisih relatif terhadap AS, Credit Impulse Tiongkok eksak Biggs–Mayer–Pick, kurs tengah CFETS CNY, difusi OECD CLI, manufaktur 5-distrik The Fed, sewa Zillow ZORI, dan ECB Wage Tracker dengan pemisahan ketat data terealisasi vs panduan kontrak maju."
+          : "Unifies 22-economy Global Economic Surprise Indices (G8, China, Asia/EM including Indonesia, and Europe/Nordics) with US relative spreads, exact Biggs–Mayer–Pick China Credit Impulse, CFETS CNY fixings, OECD CLI diffusion, 5-District Regional Fed Manufacturing, Zillow ZORI rents, and strict PIT-split ECB Wage Tracker."
       }
     >
       {isLoading ? (
@@ -257,7 +302,9 @@ export function MacroI101GlobalImpulseCard({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                    {isId ? "Relative ESI Spreads (AS vs Rekan Utama)" : "Relative ESI Spreads (US vs Major Peers)"}
+                    {isId
+                      ? `Relative ESI Spreads (AS vs ${availableCountries.filter((c) => c !== "US").length} Rekan Global)`
+                      : `Relative ESI Spreads (US vs ${availableCountries.filter((c) => c !== "US").length} Global Peers)`}
                   </span>
                   <button
                     type="button"
@@ -268,11 +315,42 @@ export function MacroI101GlobalImpulseCard({
                     <BookOpen size={12} aria-hidden="true" />
                   </button>
                 </div>
-                {esi?.asOf && <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">{esi.asOf}</span>}
+                <div className="flex flex-wrap items-center gap-1">
+                  {(
+                    [
+                      { id: "all", en: "All", idLbl: "Semua" },
+                      { id: "g8", en: "G8 + CN", idLbl: "G8 + CN" },
+                      { id: "asia_em", en: "Asia & EM", idLbl: "Asia & EM" },
+                      { id: "europe", en: "Europe", idLbl: "Eropa" }
+                    ] as const
+                  ).map((g) => {
+                    const cnt =
+                      g.id === "all"
+                        ? availableCountries.length
+                        : availableCountries.filter((c) => COUNTRY_META[c]?.group === g.id).length
+                    const isActive = regionGroup === g.id
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => setRegionGroup(g.id)}
+                        className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] transition-colors"
+                        style={{
+                          background: isActive ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
+                          color: isActive ? "var(--accent-phi)" : "var(--ink-secondary)",
+                          borderColor: isActive ? "var(--accent-phi)" : "var(--border-subtle)"
+                        }}
+                      >
+                        {isId ? g.idLbl : g.en} ({cnt})
+                      </button>
+                    )
+                  })}
+                  {esi?.asOf && <span className="font-mono-num ml-1 text-[10px] text-[var(--ink-muted)]">{esi.asOf}</span>}
+                </div>
               </div>
 
               <div className="flex flex-wrap gap-1.5">
-                {ESI_SPREAD_KEYS.map((spKey) => {
+                {visibleSpreadKeys.map((spKey) => {
                   const sp = esi?.spreads?.[spKey]
                   if (!sp) return null
                   const label = spKey.replace("US_MINUS_", "US−")
@@ -294,11 +372,11 @@ export function MacroI101GlobalImpulseCard({
                 })}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {ESI_COUNTRIES.map((cc) => {
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                {filteredCountries.map((cc) => {
                   const row = esi?.countries?.[cc]
                   const active = activeCountry === cc
-                  const nm = COUNTRY_NAMES[cc]
+                  const nm = COUNTRY_META[cc]
                   return (
                     <div
                       key={cc}
@@ -309,9 +387,9 @@ export function MacroI101GlobalImpulseCard({
                         <button
                           type="button"
                           onClick={() => setSelectedCountry(cc)}
-                          className="cursor-pointer font-mono-num text-[11px] font-semibold text-foreground hover:text-[var(--accent-phi)]"
+                          className="cursor-pointer truncate font-mono-num text-[11px] font-semibold text-foreground hover:text-[var(--accent-phi)]"
                         >
-                          {cc} · {isId ? nm.id : nm.en}
+                          {cc} · {nm ? (isId ? nm.id : nm.en) : cc}
                         </button>
                         {row?.state && (
                           <Badge variant={spreadBadgeVariant(row.value)}>
