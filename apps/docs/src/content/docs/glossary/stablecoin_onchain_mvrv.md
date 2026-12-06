@@ -36,7 +36,7 @@ Expanding USDT + USDC supply with moderate MVRV Z-scores supports durable BTC/ET
 ## Related Models & Terms
 
 - **Model Specification**: [Crypto Institutional Desk](/desks/crypto-institutional/)
-- **Related Glossary Terms**: [`crypto_deriv`](/glossary/crypto_deriv/) · [`deribit_dvol_skew`](/glossary/deribit_dvol_skew/)
+- **Related Glossary Terms**: [`crypto_deriv`](/glossary/crypto_deriv/) · [`deribit_dvol_skew`](/glossary/deribit_dvol_skew/) · [`puell_hash_ribbons`](/glossary/puell_hash_ribbons/)
 
 ---
 

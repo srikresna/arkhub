@@ -16,7 +16,7 @@ Termometer harga pendanaan jangka pendek harian (SOFR−IORB beserta Δ1d/Δ5d, 
 ## Formula & Spesifikasi
 
 $$
-Cash\_Drain_Flag = (ON\_RRP < \$150B) \land  Funding\_Tight \land  (Settle\_5BD \ge  \$50B \lor  Net\_Issuance_5D \ge  \$25B)
+Cash\_Drain\_Flag = (ON\_RRP < \$150B) \land  Funding\_Tight \land  (Settle\_5BD \ge  \$50B \lor  Net\_Issuance\_5D \ge  \$25B)
 $$
 
 ## Landasan Analitik

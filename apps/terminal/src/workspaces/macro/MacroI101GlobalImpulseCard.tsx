@@ -1,0 +1,415 @@
+import { useMemo, useState } from "react"
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ReferenceLine
+} from "recharts"
+import { BookOpen } from "@phosphor-icons/react"
+import { useTerminal } from "@/context/TerminalContext"
+import { useChartPalette } from "@/lib/chartPalette"
+import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { Badge } from "@/components/ui/badge"
+import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import {
+  fmtFixed,
+  fmtSigned,
+  humanizeCode,
+  isNum,
+  useMacroExpansionData
+} from "./useMacroExpansionData"
+import { MacroI101ChinaPulseTab } from "./MacroI101ChinaPulseTab"
+import { MacroI101RealLeadsTab } from "./MacroI101RealLeadsTab"
+
+type ImpulseTab = "esi" | "china" | "leads"
+
+const ESI_COUNTRIES = ["US", "EU", "GB", "JP", "AU", "CN", "CA", "CH"] as const
+const ESI_SPREAD_KEYS = [
+  "US_MINUS_EU",
+  "US_MINUS_JP",
+  "US_MINUS_GB",
+  "US_MINUS_AU",
+  "US_MINUS_CN",
+  "US_MINUS_CA",
+  "US_MINUS_CH"
+] as const
+
+const COUNTRY_NAMES: Readonly<Record<string, { readonly en: string; readonly id: string }>> = {
+  US: { en: "United States", id: "Amerika Serikat" },
+  EU: { en: "Euro Area", id: "Zona Euro" },
+  GB: { en: "United Kingdom", id: "Inggris" },
+  JP: { en: "Japan", id: "Jepang" },
+  AU: { en: "Australia", id: "Australia" },
+  CN: { en: "China", id: "Tiongkok" },
+  CA: { en: "Canada", id: "Kanada" },
+  CH: { en: "Switzerland", id: "Swiss" }
+}
+
+function esiToneColor(v: number | null | undefined): string {
+  if (!isNum(v) || Math.abs(v) < 0.05) return "var(--ink-secondary)"
+  return v > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+}
+
+function spreadBadgeVariant(v: number | null | undefined): "profit" | "loss" | "outline" {
+  if (!isNum(v)) return "outline"
+  if (v >= 0.25) return "profit"
+  if (v <= -0.25) return "loss"
+  return "outline"
+}
+
+interface MacroI101GlobalImpulseCardProps {
+  readonly isId: boolean
+  readonly deepBundles: Record<string, unknown> | null | undefined
+  readonly asOfUtc?: string | null
+}
+
+export function MacroI101GlobalImpulseCard({
+  isId,
+  deepBundles,
+  asOfUtc
+}: MacroI101GlobalImpulseCardProps) {
+  const { theme, openSeriesProvenance, openGlossary } = useTerminal()
+  const palette = useChartPalette(theme)
+  const { paid, free, asOfUtc: expAsOf, isLoading } = useMacroExpansionData(deepBundles)
+
+  const [tab, setTab] = useState<ImpulseTab>("esi")
+  const [selectedCountry, setSelectedCountry] = useState<string>("EU")
+
+  const esi = paid?.multiCountryEsi ?? null
+  const chinaPmi = paid?.chinaPmiTsf ?? null
+  const creditImpulse = free?.chinaCreditImpulse ?? null
+  const oecdCli = free?.oecdCliDiffusion ?? null
+  const cfets = free?.cfetsCnyFix ?? null
+  const regionalFed = free?.regionalFedMfg5 ?? null
+  const fredAdd = free?.fredMacroAdditions ?? null
+  const zori = free?.zillowZori ?? null
+  const ecbEwt = free?.ecbWageTracker ?? null
+
+  const availableCountries = useMemo(() => {
+    const map = esi?.countries ?? {}
+    return ESI_COUNTRIES.filter((cc) => map[cc] !== undefined)
+  }, [esi?.countries])
+
+  const activeCountry =
+    availableCountries.includes(selectedCountry as (typeof ESI_COUNTRIES)[number])
+      ? selectedCountry
+      : (availableCountries.find((c) => c !== "US") ?? availableCountries[0] ?? "US")
+
+  const esiChartData = useMemo(() => {
+    const usHist = esi?.countries?.US?.history ?? []
+    const selHist = esi?.countries?.[activeCountry]?.history ?? []
+    const usMap = new Map(usHist.map((p) => [p.ts, p.value]))
+    const selMap = new Map(selHist.map((p) => [p.ts, p.value]))
+    const dates = Array.from(new Set([...usMap.keys(), ...selMap.keys()])).sort().slice(-60)
+    return dates.map((ts) => ({
+      ts,
+      us: usMap.get(ts) ?? null,
+      peer: activeCountry !== "US" ? (selMap.get(ts) ?? null) : null
+    }))
+  }, [esi?.countries, activeCountry])
+
+  const hasAny = Boolean(
+    availableCountries.length > 0 ||
+      creditImpulse?.latest ||
+      oecdCli?.latestDiffusionPct !== undefined ||
+      cfets?.latestFix !== undefined ||
+      regionalFed?.latestComposite !== undefined ||
+      (fredAdd?.series?.length ?? 0) > 0 ||
+      zori?.latestUsd !== undefined ||
+      ecbEwt?.realizedLatest
+  )
+
+  return (
+    <FunnelPanel
+      title={
+        isId
+          ? "Impuls Makro Global · Multi-Negara ESI, Kredit/PMI Tiongkok, CFETS, 5-Fed Mfg, ZORI & ECB EWT"
+          : "Global Macro Impulse · Multi-Country ESI, China Credit/PMI, CFETS, 5-Fed Mfg, ZORI & ECB EWT"
+      }
+      stage="MAIN"
+      glossaryKey={tab === "china" ? "biggs_credit_impulse" : "relative_esi_spread"}
+      asOfUtc={expAsOf ?? asOfUtc}
+      headerRight={
+        <div className="flex flex-wrap items-center gap-1">
+          {(
+            [
+              { id: "esi", en: "Multi-ESI", idLbl: "Multi-ESI" },
+              { id: "china", en: "China & CLI", idLbl: "Tiongkok & CLI" },
+              { id: "leads", en: "US/EU Leads", idLbl: "Lead AS/EU" }
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] uppercase transition-colors"
+              style={{
+                background: tab === item.id ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
+                color: tab === item.id ? "var(--accent-phi)" : "var(--ink-secondary)",
+                borderColor: tab === item.id ? "var(--accent-phi)" : "var(--border-subtle)"
+              }}
+            >
+              {isId ? item.idLbl : item.en}
+            </button>
+          ))}
+        </div>
+      }
+      beginnerSummary={
+        isId
+          ? "Menyatukan indeks kejutan ekonomi 8 kawasan utama (beserta selisih relatif terhadap AS), Credit Impulse Tiongkok eksak Biggs–Mayer–Pick, kurs tengah CFETS CNY, difusi OECD CLI, manufaktur 5-distrik The Fed, sewa Zillow ZORI, dan ECB Wage Tracker dengan pemisahan ketat data terealisasi vs panduan kontrak maju."
+          : "Unifies 8-region Economic Surprise Indices and US relative spreads, exact Biggs–Mayer–Pick China Credit Impulse, CFETS CNY fixings, OECD CLI diffusion, 5-District Regional Fed Manufacturing, Zillow ZORI rents, and strict PIT-split ECB Wage Tracker."
+      }
+    >
+      {isLoading ? (
+        <div className="hairline-subtle flex h-36 items-center justify-center text-xs text-[var(--ink-muted)]">
+          {isId ? "Memuat bundel impuls makro global..." : "Loading global macro impulse bundle..."}
+        </div>
+      ) : !hasAny ? (
+        <div className="hairline-subtle flex h-36 items-center justify-center text-xs text-[var(--ink-muted)]">
+          {isId ? "Menunggu snapshot impuls makro global I-101." : "Awaiting I-101 global macro impulse snapshot."}
+        </div>
+      ) : (
+        <div className="space-y-4 text-xs">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("ESI:US_MINUS_EU")}
+              className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+            >
+              <div className="text-[10px] text-[var(--ink-muted)]">ESI US−EU</div>
+              <div
+                className="font-mono-num mt-0.5 text-sm font-semibold"
+                style={{ color: esiToneColor(esi?.spreads?.US_MINUS_EU?.value) }}
+              >
+                {fmtSigned(esi?.spreads?.US_MINUS_EU?.value, 2, "σ")}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("DIY:CN_CREDIT_IMPULSE_GDP_PCT")}
+              className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+            >
+              <div className="text-[10px] text-[var(--ink-muted)]">CN Credit Imp.</div>
+              <div
+                className="font-mono-num mt-0.5 text-sm font-semibold"
+                style={{ color: esiToneColor(creditImpulse?.latest?.value) }}
+              >
+                {fmtSigned(creditImpulse?.latest?.value, 2, "%")}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("DIY:OECD_CLI_DIFFUSION_PCT")}
+              className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+            >
+              <div className="text-[10px] text-[var(--ink-muted)]">OECD CLI 3M↑</div>
+              <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                {fmtFixed(oecdCli?.latestDiffusionPct, 0, "%")}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("DIY:REGIONAL_FED_MFG_5")}
+              className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+            >
+              <div className="text-[10px] text-[var(--ink-muted)]">5-Fed Mfg</div>
+              <div
+                className="font-mono-num mt-0.5 text-sm font-semibold"
+                style={{ color: esiToneColor(regionalFed?.latestComposite) }}
+              >
+                {fmtSigned(regionalFed?.latestComposite, 1)}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("ZILLOW:US_ZORI_YOY_PCT")}
+              className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+            >
+              <div className="text-[10px] text-[var(--ink-muted)]">Zillow ZORI YoY</div>
+              <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                {fmtFixed(zori?.yoyPct, 2, "%")}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("ECB:EWT_INWS_YOY")}
+              className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+            >
+              <div className="text-[10px] text-[var(--ink-muted)]">ECB EWT Real.</div>
+              <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--accent-phi)]">
+                {fmtFixed(ecbEwt?.realizedLatest?.inws, 2, "%")}
+              </div>
+            </button>
+          </div>
+
+          {tab === "esi" && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                    {isId ? "Relative ESI Spreads (AS vs Rekan Utama)" : "Relative ESI Spreads (US vs Major Peers)"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openGlossary("relative_esi_spread")}
+                    aria-label={isId ? "Buka glosarium Relative ESI Spread" : "Open Relative ESI Spread glossary"}
+                    className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-[4px] text-[var(--accent-phi)] hover:bg-secondary"
+                  >
+                    <BookOpen size={12} aria-hidden="true" />
+                  </button>
+                </div>
+                {esi?.asOf && <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">{esi.asOf}</span>}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {ESI_SPREAD_KEYS.map((spKey) => {
+                  const sp = esi?.spreads?.[spKey]
+                  if (!sp) return null
+                  const label = spKey.replace("US_MINUS_", "US−")
+                  return (
+                    <button
+                      key={spKey}
+                      type="button"
+                      onClick={() => openSeriesProvenance(`ESI:${spKey}`)}
+                      className="cursor-pointer rounded-[4px] border border-border bg-secondary px-2.5 py-1.5 text-left hover:border-[var(--accent-phi)]"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono-num text-[10px] font-semibold text-foreground">{label}</span>
+                        <Badge variant={spreadBadgeVariant(sp.value)}>
+                          {fmtSigned(sp.value, 2, "σ")}
+                        </Badge>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {ESI_COUNTRIES.map((cc) => {
+                  const row = esi?.countries?.[cc]
+                  const active = activeCountry === cc
+                  const nm = COUNTRY_NAMES[cc]
+                  return (
+                    <div
+                      key={cc}
+                      className="rounded-[4px] border bg-secondary p-2.5 transition-colors"
+                      style={{ borderColor: active ? "var(--accent-phi)" : "var(--border-subtle)" }}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCountry(cc)}
+                          className="cursor-pointer font-mono-num text-[11px] font-semibold text-foreground hover:text-[var(--accent-phi)]"
+                        >
+                          {cc} · {isId ? nm.id : nm.en}
+                        </button>
+                        {row?.state && (
+                          <Badge variant={spreadBadgeVariant(row.value)}>
+                            {humanizeCode(row.state)}
+                          </Badge>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openSeriesProvenance(`ESI:${cc}`)}
+                        className="mt-1.5 block w-full cursor-pointer text-left"
+                      >
+                        <div
+                          className="font-mono-num text-lg font-semibold"
+                          style={{ color: esiToneColor(row?.value) }}
+                        >
+                          {fmtSigned(row?.value, 2, "σ")}
+                        </div>
+                        <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+                          ESI:{cc}
+                          {isNum(row?.nReleases) ? ` · n=${row.nReleases}` : ""}
+                          {row?.asOf ? ` · ${row.asOf}` : ""}
+                        </div>
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {esiChartData.length >= 2 && (
+                <div className="rounded-[4px] border border-border bg-secondary/40 p-3">
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+                      {activeCountry === "US"
+                        ? "ESI US (60D)"
+                        : `ESI US vs ${activeCountry} (60D)`}
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {availableCountries
+                        .filter((c) => c !== "US")
+                        .map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => setSelectedCountry(c)}
+                            className="font-mono-num cursor-pointer rounded-[3px] px-1.5 py-0.5 text-[10px]"
+                            style={{
+                              background: activeCountry === c ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
+                              color: activeCountry === c ? "var(--accent-phi)" : "var(--ink-secondary)"
+                            }}
+                          >
+                            {c}
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                  <div className="h-44 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={esiChartData} margin={{ left: 0, right: 10, top: 4, bottom: 0 }}>
+                        <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                        <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
+                        <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
+                        <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                        <Legend wrapperStyle={{ fontSize: 10 }} />
+                        <ReferenceLine y={0} stroke="var(--border-strong)" />
+                        <Line type="monotone" dataKey="us" name="ESI US (σ)" stroke={palette.gold} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                        {activeCountry !== "US" && (
+                          <Line type="monotone" dataKey="peer" name={`ESI ${activeCountry} (σ)`} stroke={palette.blue} strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
+                        )}
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === "china" && (
+            <MacroI101ChinaPulseTab
+              isId={isId}
+              creditImpulse={creditImpulse}
+              chinaPmiTsf={chinaPmi}
+              oecdCli={oecdCli}
+              cfets={cfets}
+            />
+          )}
+
+          {tab === "leads" && (
+            <MacroI101RealLeadsTab
+              isId={isId}
+              regionalFed={regionalFed}
+              fredAdd={fredAdd}
+              zori={zori}
+              ecbEwt={ecbEwt}
+            />
+          )}
+        </div>
+      )}
+    </FunnelPanel>
+  )
+}

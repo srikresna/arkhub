@@ -59,6 +59,59 @@ function sanitizeSizeUnit(raw: string | null | undefined): string | null {
   return trimmed.length > 0 ? trimmed.slice(0, 32) : null
 }
 
+const DEFAULT_CONTRACT_MULTIPLIERS: Readonly<Record<string, number>> = {
+  EURUSD: 100_000,
+  GBPUSD: 100_000,
+  USDJPY: 100_000,
+  AUDUSD: 100_000,
+  USDCAD: 100_000,
+  USDCHF: 100_000,
+  NZDUSD: 100_000,
+  EURGBP: 100_000,
+  AUDJPY: 100_000,
+  XAUUSD: 100,
+  GC1: 100,
+  "GC1!": 100,
+  GOLD: 100,
+  XAGUSD: 5_000,
+  SI1: 5_000,
+  "SI1!": 5_000,
+  SILVER: 5_000,
+  HG1: 25_000,
+  "HG1!": 25_000,
+  CL1: 1_000,
+  "CL1!": 1_000,
+  BZ1: 1_000,
+  "BZ1!": 1_000,
+  ES1: 50,
+  "ES1!": 50,
+  NQ1: 20,
+  "NQ1!": 20,
+  YM1: 5,
+  "YM1!": 5,
+  BTCUSD: 1,
+  BTCUSDT: 1,
+  ETHUSD: 1,
+  ETHUSDT: 1
+}
+
+function sanitizePositiveNum(v: number | null | undefined): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null
+}
+
+export function resolveDefaultContractMultiplier(
+  symbol: string | null | undefined,
+  sizeUnit: string | null | undefined
+): number | null {
+  const unit = (sizeUnit ?? "").trim().toLowerCase()
+  if (unit !== "lots" && unit !== "lot" && unit !== "contracts" && unit !== "contract") {
+    return null
+  }
+  const sym = (symbol ?? "").trim().toUpperCase()
+  if (!sym) return null
+  return DEFAULT_CONTRACT_MULTIPLIERS[sym] ?? null
+}
+
 function resolveNumberField(
   incoming: number | null | undefined,
   existing: number | null | undefined
@@ -111,16 +164,21 @@ export function resolveTradeExecutionFields(
   const riskAmount = resolveNumberField(parsed.riskAmount, existing?.riskAmount)
   const fees = resolveNumberField(parsed.fees, existing?.fees)
   const positionSize = resolveNumberField(parsed.positionSize, existing?.positionSize)
-  const contractMultiplier = resolveNumberField(
-    parsed.contractMultiplier,
-    existing?.contractMultiplier
-  )
+  const sizeUnit =
+    parsed.sizeUnit !== undefined ? sanitizeSizeUnit(parsed.sizeUnit) : (existing?.sizeUnit ?? null)
+  const explicitMultiplier =
+    parsed.contractMultiplier !== undefined
+      ? sanitizePositiveNum(parsed.contractMultiplier)
+      : sanitizePositiveNum(existing?.contractMultiplier)
+  const contractMultiplier =
+    explicitMultiplier ??
+    (parsed.contractMultiplier === null
+      ? null
+      : resolveDefaultContractMultiplier(parsed.symbol, sizeUnit))
   const accountEquityAtEntry = resolveNumberField(
     parsed.accountEquityAtEntry,
     existing?.accountEquityAtEntry
   )
-  const sizeUnit =
-    parsed.sizeUnit !== undefined ? sanitizeSizeUnit(parsed.sizeUnit) : (existing?.sizeUnit ?? null)
   const currency: "USD" | "IDR" =
     parsed.currency === "IDR" || parsed.currency === "USD"
       ? parsed.currency

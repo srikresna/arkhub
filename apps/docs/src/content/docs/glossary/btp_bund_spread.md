@@ -16,7 +16,7 @@ Ten-year yield differential of Italian BTP and French OAT sovereign bonds over G
 ## Formula & Specification
 
 $$
-BTP\_Bund_10Y (bp) = (IT\_10Y - DE\_10Y) \times  100 \quad \cdot \quad OAT\_Bund_10Y (bp) = (FR\_10Y - DE\_10Y) \times  100
+BTP\_Bund\_10Y (bp) = (IT\_10Y - DE\_10Y) \times  100 \quad \cdot \quad OAT\_Bund\_10Y (bp) = (FR\_10Y - DE\_10Y) \times  100
 $$
 
 ## Analytical Foundation

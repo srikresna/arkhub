@@ -70,6 +70,8 @@ $$
 | Fed Balance Sheet Flow 4W (WALCL) | `SYMMETRIC` | `CONDITIONAL_EDGE` | Δ4w WALCL > +$15B → +1; < −$25B → −1 (METALS, INDICES, CRYPTO). |
 | Kompas Makro 6-Pilar (Linear) | `SYMMETRIC` | `REDUCED` | Pita konfirmasi linier (Skor Rezim ≥ +0,40 → +1; ≤ −0,40 → −1; ambang klasifikasi Kompas Utama adalah ≥ +0,30 RISK-ON / ≤ −0,30 RISK-OFF). Dipertahankan hanya untuk ENERGY & HG1; dihapus dari INDICES & CRYPTO pada I-075. |
 | US High-Yield Credit Spread (OAS) | `SYMMETRIC` | `CONFIRMED_EDGE` | Δ20d HY OAS ≤ −15 bp → +1; ≥ +25 bp → −1 (INDICES, CRYPTO). Bobot diselaraskan 14 → 12 pada I-075. |
+| Rasio Total-Return HYG / IEF (Kredit HY vs Treasury) | `SYMMETRIC` | `CONFIRMED_EDGE` | BTCUSD saja (w=12): z-score kausal 252 hari rasio total-return HYG/IEF ≥ +0,75σ → +1; ≤ −0,75σ → −1. Diaktifkan bersama OFR_FSI_TOTAL pada I-099 (RQ-06 + RQ-07). |
+| OFR Financial Stress Index Total (Stres Sistemik Lintas Pasar) | `SYMMETRIC` | `CONFIRMED_EDGE` | BTCUSD saja (w=12): z-score kausal 252 hari OFR:FSI_TOTAL ≤ −0,75σ → +1 (kondusif); ≥ +0,75σ → −1 (stres sistemik). Diaktifkan bersama HYG/IEF pada I-099 (RQ-06 + RQ-07). |
 | VIX Term Structure (VIX9D / VIX) | `VOL_ALERT` | `ASYMMETRIC_GUARD` | INDICES saja: Contango (< 0,85) → +1 (w=10). Backwardation (≥ 1,0) → imp=0, w=0 sebagai '1–5d Vol Alert'. Dicabut dari CRYPTO pada I-075. |
 | Geopolitical Risk Index (GPRD) | `ASYMMETRIC_GUARD` | `CONDITIONAL_EDGE` | GPRD ≥ 140 atau Δ10d ≥ +35 → +1 untuk XAUUSD, CL1, BZ1; normal → 0. |
 | ECB − Fed Policy Rate Spread | `SYMMETRIC` | `REDUCED` | ECBDFR − DFF > 0 → +1; ≤ −1,0% → −1 (EURUSD). Bobot dipangkas 18 → 6 pada I-075. |

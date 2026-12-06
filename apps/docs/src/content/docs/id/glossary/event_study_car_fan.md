@@ -35,7 +35,7 @@ Membantu trader memetakan dinamika pra-rilis (t−5..t0) dan pola drift atau pem
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Studi Peristiwa, Audit & Stress Lab](/id/quant/events-audit-stress/)
-- **Istilah Glosarium Terkait**: [`global_liquidity_cycle`](/id/glossary/global_liquidity_cycle/) · [`inst_retail_divergence`](/id/glossary/inst_retail_divergence/) · [`market_seasonality`](/id/glossary/market_seasonality/) · [`bsadf_explosiveness`](/id/glossary/bsadf_explosiveness/)
+- **Istilah Glosarium Terkait**: [`meucci_pca_neff`](/id/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/id/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/id/glossary/rv_pair_matrix/) · [`global_liquidity_cycle`](/id/glossary/global_liquidity_cycle/)
 
 ---
 

@@ -30,7 +30,7 @@ If L4 flags a release delay, verify the parent pillar before sizing risk.
 ## Related Models & Terms
 
 - **Model Specification**: [Anti Look-Ahead Protocol (Strict PIT)](/backtest/protocol/)
-- **Related Glossary Terms**: [`lineage_l1`](/glossary/lineage_l1/) · [`lineage_l2`](/glossary/lineage_l2/) · [`lineage_l3`](/glossary/lineage_l3/)
+- **Related Glossary Terms**: [`lineage_l1`](/glossary/lineage_l1/) · [`lineage_l2`](/glossary/lineage_l2/) · [`lineage_l3`](/glossary/lineage_l3/) · [`djks_event_jump`](/glossary/djks_event_jump/)
 
 ---
 

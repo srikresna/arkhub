@@ -16,7 +16,7 @@ Imbal hasil nominal obligasi pemerintah AS jatuh tempo konstan 10 tahun (Constan
 ## Formula & Spesifikasi
 
 $$
-DGS10 = Expected\_Short_Rate\_10Y + ACMTP10 \approx  DFII10 + T10YIE
+DGS10 = Expected\_Short\_Rate\_10Y + ACMTP10 \approx  DFII10 + T10YIE
 $$
 
 ## Landasan Analitik

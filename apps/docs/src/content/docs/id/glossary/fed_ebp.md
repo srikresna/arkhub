@@ -16,7 +16,7 @@ Komponen premi risiko murni pada spread obligasi korporasi AS setelah membuang r
 ## Formula & Spesifikasi
 
 $$
-GZ\_Spread = Expected\_Default_Risk + EBP \quad \cdot \quad Recession Warning: EBP \ge  +0.50 pp
+GZ\_Spread = Expected\_Default\_Risk + EBP \quad \cdot \quad Recession Warning: EBP \ge  +0.50 pp
 $$
 
 ## Landasan Analitik

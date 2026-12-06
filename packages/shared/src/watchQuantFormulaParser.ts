@@ -80,8 +80,32 @@ export function tokenizeFormula(expr: string): Token[] {
     }
     if (/[A-Za-z_]/.test(ch)) {
       const start = i
-      while (i < expr.length && /[A-Za-z0-9_.:]/.test(expr[i]!)) {
-        i += 1
+      let seenColon = false
+      while (i < expr.length) {
+        const cur = expr[i]!
+        if (/[A-Za-z0-9_.]/.test(cur)) {
+          i += 1
+          continue
+        }
+        if (cur === ":") {
+          seenColon = true
+          i += 1
+          continue
+        }
+        if (cur === "-" && seenColon && i + 1 < expr.length && /[A-Za-z0-9_]/.test(expr[i + 1]!)) {
+          let j = i + 1
+          while (j < expr.length && /[A-Za-z0-9_.]/.test(expr[j]!)) {
+            j += 1
+          }
+          const segment = expr.slice(i + 1, j)
+          const nextAfter = j < expr.length ? expr[j]! : ""
+          const isNumericLiteral = /^[0-9]+(?:\.[0-9]+)?$/.test(segment)
+          if (nextAfter !== ":" && nextAfter !== "(" && !isNumericLiteral) {
+            i = j
+            continue
+          }
+        }
+        break
       }
       tokens.push({ type: "IDENT", value: expr.slice(start, i), pos: start })
       continue

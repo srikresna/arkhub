@@ -19,6 +19,7 @@ import {
   type WatchAlertTestResponse
 } from "@/lib/api"
 import { formatTimestamp } from "@/lib/format"
+import type { PageId } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -53,8 +54,59 @@ export function useAlertsUnreadCount(): number {
   return query.data?.unreadCount ?? 0
 }
 
+export type AlertSymbolAction =
+  | { readonly kind: "series"; readonly seriesId: string }
+  | { readonly kind: "page"; readonly page: PageId }
+  | { readonly kind: "asset"; readonly symbol: string }
+
+const TRIGGER_TO_DESK_PAGE: Readonly<Record<string, PageId>> = {
+  BASIS_TRADE_SQUEEZE: "desk_plumbing",
+  REPO_SOFR_STRESS: "desk_plumbing",
+  XCCY_SHORTAGE: "desk_global_fx",
+  STABLECOIN_DEPEG: "desk_crypto_inst",
+  DERIBIT_VOL_SHOCK: "desk_crypto_inst",
+  COMEX_REG_DRAIN: "desk_commodities",
+  EIA_CUSHING_SHOCK: "desk_commodities"
+}
+
+export function resolveAlertSymbolAction(
+  eventType: string,
+  symbol: string
+): AlertSymbolAction {
+  const ev = eventType.trim().toUpperCase()
+  const rawSym = symbol.trim()
+  const symUpper = rawSym.toUpperCase()
+  if (ev === "SERIES_THRESHOLD" || rawSym.includes(":")) {
+    return { kind: "series", seriesId: rawSym }
+  }
+  if (ev === "INSTITUTIONAL_TRIGGER" || symUpper in TRIGGER_TO_DESK_PAGE) {
+    return { kind: "page", page: TRIGGER_TO_DESK_PAGE[symUpper] ?? "desk_plumbing" }
+  }
+  if (ev === "REGIME_SHIFT" || symUpper === "REGIME" || symUpper === "MACRO") {
+    return { kind: "page", page: "macro_compass" }
+  }
+  if (ev === "EVENT_COUNTDOWN") {
+    return { kind: "page", page: "events_calendar" }
+  }
+  if (
+    ev === "RISK_GATE_FLIP" &&
+    (symUpper === "EBP" || symUpper === "SOFR" || symUpper === "CASH_DRAIN" || symUpper === "ALL")
+  ) {
+    return { kind: "page", page: symUpper === "EBP" ? "risk_credit" : "liq_plumbing" }
+  }
+  return { kind: "asset", symbol: rawSym }
+}
+
 export function AlertCenterDrawer() {
-  const { alertDrawerOpen, setAlertDrawerOpen, locale, timezone, openAssetDeepDive } = useTerminal()
+  const {
+    alertDrawerOpen,
+    setAlertDrawerOpen,
+    locale,
+    timezone,
+    openAssetDeepDive,
+    openSeriesProvenance,
+    setPage
+  } = useTerminal()
   const isId = locale === "id"
   const queryClient = useQueryClient()
 
@@ -401,7 +453,14 @@ export function AlertCenterDrawer() {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  openAssetDeepDive(item.symbol!)
+                                  const action = resolveAlertSymbolAction(item.eventType, item.symbol!)
+                                  if (action.kind === "series") {
+                                    openSeriesProvenance(action.seriesId)
+                                  } else if (action.kind === "page") {
+                                    setPage(action.page)
+                                  } else {
+                                    openAssetDeepDive(action.symbol)
+                                  }
                                   setAlertDrawerOpen(false)
                                 }}
                                 className="font-mono-num cursor-pointer rounded-[3px] border border-border bg-card px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)]"

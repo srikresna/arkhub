@@ -19,16 +19,99 @@ const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? 
 const fmt = (v: number | null, d = 2, s = ""): string => (v !== null ? `${v.toFixed(d)}${s}` : "—")
 const fmtS = (v: number | null, d = 2, s = ""): string => (v !== null ? `${v > 0 ? "+" : ""}${v.toFixed(d)}${s}` : "—")
 
-function findSeries(rows: readonly Rec[], idOrMatch: string): number | null {
+function extractSeriesKey(r: Rec): string | null {
+  return str(r.seriesId ?? r.series_id ?? r.metricKey ?? r.metric_key)?.toUpperCase() ?? null
+}
+
+export function findSeriesExact(rows: readonly Rec[], ...exactKeys: readonly string[]): number | null {
+  for (const key of exactKeys) {
+    const target = key.toUpperCase()
+    for (const r of rows) {
+      if (extractSeriesKey(r) === target) {
+        const val = num(r.value)
+        if (val !== null) return val
+      }
+    }
+  }
+  return null
+}
+
+export function findSeries(rows: readonly Rec[], idOrMatch: string): number | null {
+  const exact = findSeriesExact(rows, idOrMatch)
+  if (exact !== null) return exact
   const target = idOrMatch.toUpperCase()
   for (const r of rows) {
-    const sid = str(r.seriesId ?? r.series_id ?? r.metricKey ?? r.metric_key)?.toUpperCase()
-    if (sid === target || (sid && sid.includes(target))) {
+    const sid = extractSeriesKey(r)
+    if (sid && sid.includes(target)) {
       const val = num(r.value)
       if (val !== null) return val
     }
   }
   return null
+}
+
+export function findEthBurnMetric(
+  rows: readonly Rec[]
+): { readonly value: number; readonly kind: "pct" | "eth" } | null {
+  const pctKeys = [
+    "ETH_NET_ISSUANCE_ANN_7D_PCT",
+    "ETH_NET_ISSUANCE_ANN_30D_PCT",
+    "ETH_NET_ISSUANCE_ANN_24H_PCT"
+  ]
+  const exactPct = findSeriesExact(rows, ...pctKeys)
+  if (exactPct !== null) return { value: exactPct, kind: "pct" }
+
+  const ethKeys = [
+    "ETH_SUPPLY_NET_CHANGE_7D_ETH",
+    "ETH_SUPPLY_NET_CHANGE_30D_ETH",
+    "ETH_SUPPLY_NET_CHANGE_24H_ETH"
+  ]
+  const exactEth = findSeriesExact(rows, ...ethKeys)
+  if (exactEth !== null) return { value: exactEth, kind: "eth" }
+
+  for (const r of rows) {
+    const sid = extractSeriesKey(r) ?? ""
+    const val = num(r.value)
+    if (val === null) continue
+    if (sid.startsWith("ETH_NET_ISSUANCE_ANN_")) return { value: val, kind: "pct" }
+    if (sid.startsWith("ETH_SUPPLY_NET_CHANGE_")) return { value: val, kind: "eth" }
+  }
+  for (const r of rows) {
+    const src = str(r.source)?.toLowerCase() ?? ""
+    const sid = extractSeriesKey(r) ?? ""
+    const val = num(r.value)
+    if (val !== null && src === "ultrasound" && sid !== "ETH_SUPPLY_TOTAL_ETH") {
+      return { value: val, kind: sid.endsWith("_PCT") ? "pct" : "eth" }
+    }
+  }
+  return null
+}
+
+export function findFinraShortPosition(
+  rows: readonly Rec[]
+): { readonly value: number; readonly symbol: string | null } | null {
+  const candidates: { readonly value: number; readonly symbol: string | null }[] = []
+  for (const r of rows) {
+    const sid = extractSeriesKey(r)
+    if (sid === "FINRA_SHORT_POSITION") {
+      const val = num(r.value)
+      if (val !== null) {
+        candidates.push({ value: val, symbol: str(r.symbol)?.toUpperCase() ?? null })
+      }
+    }
+  }
+  if (candidates.length === 0) return null
+  return candidates.find((c) => c.symbol === "SPY") ?? candidates[0]
+}
+
+export function fmtCompactShares(v: number | null): string {
+  if (v === null) return "—"
+  const abs = Math.abs(v)
+  const sign = v < 0 ? "-" : ""
+  if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(2)}B sh`
+  if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(1)}M sh`
+  if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(1)}K sh`
+  return `${sign}${Math.round(abs).toLocaleString("en-US")} sh`
 }
 
 function fmtCompactUsd(v: number | null): string {
@@ -141,14 +224,31 @@ export function DeskI098CryptoPanel({ isId, deepBundles, asOfUtc }: DeskI098Pane
   const ethBasis = asRec(cmeBasis?.ETH)
   const puell = num(btcOn?.puellMultiple)
   const exSupply = num(btcOn?.exchangeSupplyPct)
-  const ethTvl = findSeries(cfMetrics, "ETH_TVL") ?? findSeries(cfMetrics, "DEFILLAMA_ETH_TVL")
-  const lidoApr = findSeries(cfMetrics, "LIDO_STETH") ?? findSeries(cfMetrics, "STETH_AP")
-  const ethBurn = findSeries(cfMetrics, "ULTRASOUND") ?? findSeries(cfMetrics, "ETH_BURN")
-  const blobVal = findSeries(cfMetrics, "BLOBSCAN") ?? findSeries(cfMetrics, "BLOB")
-  const mempoolFee = findSeries(cfMetrics, "MEMPOOL_FEE") ?? findSeries(cfMetrics, "MEMPOOL")
-  const cryptoFng = findSeries(cfMetrics, "CRYPTO_FNG") ?? findSeries(cfMetrics, "FEAR_GREED")
+  const ethTvl =
+    findSeriesExact(cfMetrics, "TVL_ETHEREUM_USD") ??
+    findSeries(cfMetrics, "ETH_TVL") ??
+    findSeries(cfMetrics, "DEFILLAMA_ETH_TVL")
+  const lidoApr =
+    findSeriesExact(cfMetrics, "LIDO_STETH_APR_PCT") ??
+    findSeries(cfMetrics, "LIDO_STETH") ??
+    findSeries(cfMetrics, "STETH_AP")
+  const ethBurnMetric = findEthBurnMetric(cfMetrics)
+  const blobVal =
+    findSeriesExact(cfMetrics, "ETH_BLOB_ROLLUP_TOTAL_BLOBS") ??
+    findSeries(cfMetrics, "ROLLUP_TOTAL_BLOBS")
+  const mempoolFee =
+    findSeriesExact(cfMetrics, "BTC_MEMPOOL_FEE_FASTEST_SATVB") ??
+    findSeries(cfMetrics, "MEMPOOL_FEE_FASTEST")
+  const cryptoFng =
+    findSeriesExact(cfMetrics, "CRYPTO_FNG") ??
+    findSeries(cfMetrics, "FEAR_GREED")
   const btcB = num(btcBasis?.basis_vs_sofr_pct)
   const ethB = num(ethBasis?.basis_vs_sofr_pct)
+  const ethBurnDisplay = ethBurnMetric
+    ? ethBurnMetric.kind === "pct"
+      ? fmtS(ethBurnMetric.value, 2, "% ann")
+      : fmtS(ethBurnMetric.value, 0, " ETH")
+    : fmt(mempoolFee, 0, " sat/vB")
 
   return (
     <DeskShell
@@ -176,13 +276,13 @@ export function DeskI098CryptoPanel({ isId, deepBundles, asOfUtc }: DeskI098Pane
           label: "DeFiLlama ETH · Lido",
           value: fmtCompactUsd(ethTvl),
           sub: `Lido stETH ${fmt(lidoApr, 2, "%")} APR`,
-          onClick: () => openSeriesProvenance("CRYPTO_FUND:ETH_TVL_USD")
+          onClick: () => openSeriesProvenance("CRYPTO_FUND:TVL_ETHEREUM_USD")
         },
         {
           label: "Burn · Blob · Mempool",
-          value: ethBurn !== null ? fmtS(ethBurn, 2) : fmt(mempoolFee, 0, " sat/vB"),
+          value: ethBurnDisplay,
           sub: `Blob ${fmt(blobVal, 0)} · Mem ${fmt(mempoolFee, 0, " s/vB")}`,
-          onClick: () => openSeriesProvenance("CRYPTO_FUND:MEMPOOL_FASTEST_FEE")
+          onClick: () => openSeriesProvenance("CRYPTO_FUND:BTC_MEMPOOL_FEE_FASTEST_SATVB")
         },
         {
           label: "Crypto Fear & Greed",
@@ -249,7 +349,10 @@ export function DeskI098CommoditiesPanel({ isId, deepBundles, asOfUtc }: DeskI09
   const usProd = findSeries(wpsrRows, "WCRFPUS2")
   const refUtil = findSeries(wpsrRows, "WPULEUS3")
   const opecSpare = num(asRec(eia?.derivedBalances)?.opecSpareCapacityMmbd)
-  const rigsUs = findSeries(rigs, "US_TOTAL") ?? num(rigs[0]?.value)
+  const rigsUs =
+    findSeriesExact(rigs, "BAKER_US_TOTAL_RIGS") ??
+    findSeries(rigs, "US_TOTAL") ??
+    num(rigs[0]?.value)
   const gcMtd = deliveries.find((r) => str(r.metal)?.toUpperCase().includes("GOLD")) ?? deliveries[0] ?? null
 
   return (
@@ -271,7 +374,7 @@ export function DeskI098CommoditiesPanel({ isId, deepBundles, asOfUtc }: DeskI09
           label: "Baker Hughes NA Rigs",
           value: rigsUs !== null ? `${Math.round(rigsUs)} rigs` : "—",
           sub: str(rigs[0]?.ts) ?? "Weekly NA Rig Count",
-          onClick: () => openSeriesProvenance("COMMOD_ALT:BH_US_TOTAL_RIGS")
+          onClick: () => openSeriesProvenance("COMMOD_ALT:BAKER_US_TOTAL_RIGS")
         },
         {
           label: "COMEX MTD Delivery",
@@ -409,15 +512,13 @@ export function DeskI098PlumbingPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
   const spDix = asRec(asRec(diy?.constituentDix)?.SP500)
   const spyBo = asRec(asRec(diy?.buybackBlackout)?.SPY)
   const marginDebt =
-    findSeries(eqMetrics, "FINRA_MARGIN_DEBIT_M") ??
+    findSeriesExact(eqMetrics, "FINRA_MARGIN_DEBIT_M") ??
     findSeries(eqMetrics, "MARGIN_DEBT") ??
     findSeries(eqMetrics, "DEBIT_BALANCES")
-  const shortInt = findSeries(eqMetrics, "FINRA_SHORT_POSITION")
-  const cape = findSeries(eqMetrics, "SHILLER_CAPE") ?? findSeries(eqMetrics, "CAPE")
-  const ecy = findSeries(eqMetrics, "SHILLER_ECY") ?? findSeries(eqMetrics, "ECY")
-  const rawTsmcYoy =
-    findSeries(eqMetrics, "TSMC_MONTHLY_REV_YOY_PCT") ??
-    findSeries(eqMetrics, "TSMC_REV_YOY")
+  const shortInt = findFinraShortPosition(eqMetrics)
+  const cape = findSeriesExact(eqMetrics, "SHILLER_CAPE") ?? findSeries(eqMetrics, "CAPE")
+  const ecy = findSeriesExact(eqMetrics, "SHILLER_ECY") ?? findSeries(eqMetrics, "ECY")
+  const rawTsmcYoy = findSeriesExact(eqMetrics, "TSMC_MONTHLY_REV_YOY_PCT", "TSMC_REV_YOY")
   const tsmcYoy = rawTsmcYoy !== null && Math.abs(rawTsmcYoy) <= 300 ? rawTsmcYoy : null
 
   return (
@@ -444,8 +545,10 @@ export function DeskI098PlumbingPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
         {
           label: "FINRA Margin · SI",
           value: marginDebt !== null ? `$${Math.round(marginDebt / 1000).toLocaleString("en-US")}B` : "—",
-          sub: shortInt !== null ? `SI ${fmtCompactUsd(shortInt)}` : "1997–2026 Margin Debt",
-          onClick: () => openSeriesProvenance("EQUITY_ALT:FINRA_MARGIN_DEBT")
+          sub: shortInt
+            ? `${shortInt.symbol ? `${shortInt.symbol} ` : ""}SI ${fmtCompactShares(shortInt.value)}`
+            : "1997–2026 Margin Debt",
+          onClick: () => openSeriesProvenance("EQUITY_ALT:FINRA_MARGIN_DEBIT_M")
         },
         {
           label: "Shiller CAPE · ECY",
@@ -459,7 +562,7 @@ export function DeskI098PlumbingPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
           value: fmtS(tsmcYoy, 1, "% YoY"),
           sub: isId ? "Bellwether Siklus AI/Semi" : "AI / Semi Cycle Bellwether",
           tone: tsmcYoy !== null && tsmcYoy >= 20 ? "profit" : "neutral",
-          onClick: () => openSeriesProvenance("EQUITY_ALT:TSMC_REV_YOY")
+          onClick: () => openSeriesProvenance("EQUITY_ALT:TSMC_MONTHLY_REV_YOY_PCT")
         },
         {
           label: "DIY DIX · Blackout",

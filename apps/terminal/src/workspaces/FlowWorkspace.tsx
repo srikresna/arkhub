@@ -35,6 +35,7 @@ import { FlowI095MetalsEnergyCard } from "./flow/FlowI095MetalsEnergyCard"
 import { FlowI096CotExpandedCard } from "./flow/FlowI096CotExpandedCard"
 import { FlowI096CryptoCharts } from "./flow/FlowI096CryptoCharts"
 import { FlowI096EnergyChart } from "./flow/FlowI096EnergyChart"
+import { QuantGexCtaRvPanel } from "./quant/QuantGexCtaRvPanel"
 import {
   computeFlowVerdict,
   isSovereignPhysicalEntity,
@@ -281,6 +282,7 @@ export function FlowWorkspace() {
 
       {page === "flow_equity" && equityMode === "finra" && breadthAdvPoints.length > 1 && (
         <RichMetricChart
+          key="flow-equity-breadth-advancing"
           title={isId ? "Ekuitas Breadth · % Saham Naik (Advancing)" : "Equity Breadth · % Advancing"}
           subtitle={
             isId
@@ -309,6 +311,7 @@ export function FlowWorkspace() {
 
       {page === "flow_equity" && equityMode === "finra" && finraRollupPoints.length > 1 && (
         <RichMetricChart
+          key={`flow-finra-short-${effectiveEntity || "all"}`}
           title={
             isId
               ? `FINRA Dark Pool · Rasio Short Volume Teragregasi (${effectiveEntity || "All"})`
@@ -515,6 +518,8 @@ export function FlowWorkspace() {
           )}
         </div>
       )}
+
+      {page === "flow_cme" && <QuantGexCtaRvPanel />}
 
       <CollapsibleDeepDive
         title={

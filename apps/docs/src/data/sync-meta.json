@@ -1,18 +1,18 @@
 {
-  "synced_at_utc": "2026-12-05T04:56:23.231Z",
+  "synced_at_utc": "2026-12-06T05:26:56.257Z",
   "research_decisions_updated_at": "2026-12-02",
   "calibration_audit_date": "2026-12-02",
   "counts": {
-    "glossary_entries": 96,
+    "glossary_entries": 117,
     "explained_guides": 11,
-    "quant_workbench_guides": 6,
+    "quant_workbench_guides": 8,
     "institutional_desks": 4,
     "pit_studies": 4,
-    "publication_lag_series": 68,
+    "publication_lag_series": 69,
     "active_decisions": 15,
     "superseded_decisions": 4,
     "methodologies": 8,
-    "drivers": 36
+    "drivers": 38
   },
   "routes": {
     "base": "https://research.srikresna.tech",
@@ -51,6 +51,8 @@
         "/quant/diagnostics-2025/",
         "/quant/seasonality-gli-divergence/",
         "/quant/events-audit-stress/",
+        "/quant/event-intelligence/",
+        "/quant/decision-derivatives-cro/",
         "/quant/formula-api-alerts/"
       ],
       "institutional_desks": [
@@ -101,6 +103,8 @@
         "/id/quant/diagnostics-2025/",
         "/id/quant/seasonality-gli-divergence/",
         "/id/quant/events-audit-stress/",
+        "/id/quant/event-intelligence/",
+        "/id/quant/decision-derivatives-cro/",
         "/id/quant/formula-api-alerts/"
       ],
       "institutional_desks": [

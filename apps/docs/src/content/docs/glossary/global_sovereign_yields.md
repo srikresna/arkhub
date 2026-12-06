@@ -16,7 +16,7 @@ Tracks 2Y and 10Y sovereign government bond yields across G10 economies (US, Ger
 ## Formula & Specification
 
 $$
-Spread\_bp = (Yield\_A - Yield\_B) \times  100 \quad \cdot \quad z\_60d = (Spread_t - \mu _60d) / \sigma _60d
+Spread\_bp = (Yield\_A - Yield\_B) \times  100 \quad \cdot \quad z\_60d = (Spread_t - \mu_{60d}) / \sigma_{60d}
 $$
 
 ## Analytical Foundation

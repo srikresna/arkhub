@@ -48,6 +48,24 @@ Every operational threshold in ΦARK WATCH is governed centrally rather than hid
 | **ECB Pre-Meeting High-Conviction Window (Days)** | `7` | `DAY1_PLACEHOLDER` | 7-day pre-meeting window for ECB high-conviction rate pricing alerts. | D-006 ESTRWatch |
 | **US Net Liquidity Weekly Impulse Minimum ($B)** | `10` | `OPERATIONAL_GUARD` | Filters routine weekly Fed balance-sheet/TGA settlement noise under $10B so liquidity alerts highlight material cash injections or drains. | US Net Liquidity Plumbing Monitor |
 | **Gold vs Real Yield Divergence Minimum Gold Return (%)** | `0.5` | `OPERATIONAL_GUARD` | Requires at least a 0.50% spot gold move in the same direction as rising real yields before flagging a sovereign/safe-haven decoupling event. | Precious Metals Cross-Asset Divergence Monitor |
+| **Inst Alert Cooldown Hours** | `12` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Basis Lev Z** | `-1.5` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Basis Dvp Sofr Bp** | `8` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Xccy Eur Gbp Bp** | `-25` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Xccy Usdjpy Bp** | `-45` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Xccy Proxy Bp** | `-35` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Repo Dvp Sofr Bp** | `15` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Repo Gcf Tri Bp** | `20` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Repo Fsi Funding** | `1.5` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Stable Peg Warn Bp** | `50` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Stable Peg Crit Bp** | `100` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Deribit Slope Min** | `-5` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Deribit Rr25 Min** | `-10` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Deribit Dvol Max** | `80` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Comex Reg Pct Min** | `15` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Comex Drop 5d Pct** | `-8` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Eia Seasonal Z** | `2` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
+| **Inst Alert Eia Cushing Min Mbbl** | `22` | `OPERATIONAL_GUARD` | Core Signal Calibration | Core Signal Calibration |
 
 ## Inflation Block Thresholds
 

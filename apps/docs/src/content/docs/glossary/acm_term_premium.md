@@ -16,7 +16,7 @@ Extra risk compensation (%) demanded by bond investors to lock capital into long
 ## Formula & Specification
 
 $$
-Yield(n) = Risk\_Neutral_Expected\_Path(n) + ACMTP(n) \quad \cdot \quad n \in  {1Y, 2Y, 5Y, 10Y}
+Yield(n) = Risk\_Neutral\_Expected\_Path(n) + ACMTP(n) \quad \cdot \quad n \in  {1Y, 2Y, 5Y, 10Y}
 $$
 
 ## Analytical Foundation

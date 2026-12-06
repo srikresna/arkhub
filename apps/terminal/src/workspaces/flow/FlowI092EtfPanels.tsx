@@ -14,6 +14,7 @@ import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { humanizeFlowToken } from "./flowLabels"
+import { FlowI101CorpSovEtfCard } from "./FlowI101CorpSovEtfCard"
 
 interface OfacShadowFleetPayload {
   readonly as_of?: string | null
@@ -235,7 +236,8 @@ export function F13EtfCrowdingCard({ isId, deepBundles, asOfUtc }: DeepBundlePan
   const items = data?.items ?? []
 
   return (
-    <FunnelPanel
+    <div className="space-y-4">
+      <FunnelPanel
       title={
         isId
           ? "SEC Form 13F · Kepadatan Opsi Put/Call & Kepemilikan Institusional ETF"
@@ -301,6 +303,14 @@ export function F13EtfCrowdingCard({ isId, deepBundles, asOfUtc }: DeepBundlePan
         </div>
       )}
     </FunnelPanel>
+
+      <FlowI101CorpSovEtfCard
+        variant="etf"
+        isId={isId}
+        deepBundles={deepBundles}
+        asOfUtc={asOfUtc}
+      />
+    </div>
   )
 }
 

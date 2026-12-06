@@ -36,7 +36,7 @@ Skew 25-delta 7H/30H yang sangat negatif bersamaan dengan inversi struktur tenor
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Matriks 14 Aset IMPACT & Kalibrasi](/id/models/impact-matrix/)
-- **Istilah Glosarium Terkait**: [`crypto_deriv`](/id/glossary/crypto_deriv/) · [`stablecoin_onchain_mvrv`](/id/glossary/stablecoin_onchain_mvrv/)
+- **Istilah Glosarium Terkait**: [`crypto_deriv`](/id/glossary/crypto_deriv/) · [`stablecoin_onchain_mvrv`](/id/glossary/stablecoin_onchain_mvrv/) · [`puell_hash_ribbons`](/id/glossary/puell_hash_ribbons/)
 
 ---
 

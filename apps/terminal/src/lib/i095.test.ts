@@ -56,6 +56,8 @@ describe("auditReceiptsI095 glass-box builders", () => {
     expect(receipt.steps[0].contribution).toBe("RNSK +0.046")
     expect(receipt.steps[1].contribution).toBe("RNSK -2.379")
     expect(receipt.pythonSnippet).toContain("cme_options_settlements")
+    expect(receipt.pythonSnippet).toContain("/api/quant/v1/export")
+    expect(receipt.pythonSnippet).not.toContain("/api/watch/flow")
     expect(receiptToCsv(receipt)).toContain("i095-cme-options-rnsk")
     expect(receiptToMarkdown(receipt)).toContain("CME Options Risk-Neutral Skewness")
   })
@@ -87,6 +89,8 @@ describe("auditReceiptsI095 glass-box builders", () => {
     expect(receipt.steps[0].contribution).toContain("BM20 +1.40pp")
     expect(receipt.steps[0].contribution).toContain("BM60 —")
     expect(receipt.pythonSnippet).toContain("cme_settlements")
+    expect(receipt.pythonSnippet).toContain("/api/quant/v1/export")
+    expect(receipt.pythonSnippet).not.toContain("/api/watch/flow")
     expect(receipt.pythonSnippet).not.toContain("LME:CA_STOCKS")
 
     const empty = buildMetalsBasisMomReceipt({ asOf: "2026-12-04", rows: [] })
@@ -172,6 +176,8 @@ describe("auditReceiptsI095 glass-box builders", () => {
     expect(receipt.formula).toContain("VRP_30d = (DVOL ?? ATM_IV_30d) - RV_30d_cal365")
     expect(receipt.steps).toHaveLength(1)
     expect(receipt.steps[0].contribution).toBe("VRP30 +6.20pp")
+    expect(receipt.pythonSnippet).toContain("/api/quant/v1/export")
+    expect(receipt.pythonSnippet).not.toContain("/api/watch/flow")
     expect(receiptToMarkdown(receipt)).toContain("Deribit BTC & ETH Options Surface")
 
     const awaiting = buildDeribitSurfaceReceipt({ asOf: "2026-12-04", rows: [] })
@@ -253,13 +259,23 @@ describe("i096 Recharts v2 zero-Fragment compliance", () => {
       ["STABLE:FIAT_USD_B", "stablecoin_onchain_mvrv"],
       ["ONCHAIN:BTC_MVRV_Z365", "stablecoin_onchain_mvrv"],
       ["COMEX:GC_REG_PCT", "comex_registered_eligible"],
-      ["EIA:CRUDE_COMMERCIAL", "comex_registered_eligible"],
       ["CME:RNSK_OG", "cme_rnsk_basis_momentum"],
       ["XCCY:EURUSD_3M", "fx_xccy_cip_basis"],
-      ["COT:ZN_Z3Y", "cot_leveraged_funds"]
+      ["COT:ZN_Z3Y", "cot_leveraged_funds"],
+      ["CRYPTO_FUND:TVL_ETHEREUM_USD", "puell_hash_ribbons"],
+      ["COMMOD_ALT:BAKER_US_TOTAL_RIGS", "cme_rnsk_basis_momentum"],
+      ["COMMOD_ALT:COMEX_GOLD_MTD", "comex_registered_eligible"],
+      ["EQUITY_ALT:FINRA_MARGIN_DEBIT_M", "equity_breadth"],
+      ["EQUITY_ALT:TSMC_MONTHLY_REV_YOY_PCT", "corporate_macro_cycle"],
+      ["DIY:DIX_SP500_PCT", "constituent_dix"],
+      ["DIY:BUYBACK_BLACKOUT_SPY_PCT", "buyback_blackout"],
+      ["ONS:UK_CPI_SERVICES_YOY", "inflation_pipeline"],
+      ["ONS:UK_PSNB_GBP_M", "global_sovereign_yields"],
+      ["OECD:CLI_CHN", "china_credit_impulse"]
     ]
     for (const [sid, expected] of cases) {
       expect(resolveSeriesGlossaryKey(sid)).toBe(expected)
     }
+    expect(resolveSeriesGlossaryKey("EIA:CRUDE_COMMERCIAL")).toBe("eia_weekly_inventory")
   })
 })

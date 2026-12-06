@@ -11,7 +11,9 @@ import type {
 import {
   formatEiaWowChange,
   formatMofYenBillions,
-  isFiniteNum as isNum
+  isFiniteNum as isNum,
+  resolveEiaSeasonalStats,
+  resolveLatestOfrRepoSpread
 } from "@/lib/i096Format"
 import type { PageId } from "@/lib/navigation"
 import { Card } from "@/components/ui/card"
@@ -164,11 +166,24 @@ export function ImpactI095ContextStrip({
 
     if (grp === "ENERGY" || sym === "CL1" || sym === "BZ1") {
       const metals = (deepBundles.i095_metals_energy ?? null) as I095MetalsEnergyBundle | null
+      const plumbCharts = (deepBundles.i096_plumbing_energy_charts ?? null) as I096PlumbingEnergyChartsBundle | null
       const cot30 = (deepBundles.i096_cot_matrix_30 ?? null) as I096CotMatrix30Bundle | null
       const rows = metals?.eia_weekly?.rows ?? []
       const crude = rows.find((r) => r.series_id === "WCESTUS1")
       const cushing = rows.find((r) => r.series_id === "W_EPC0_SAX_YCUOK_MBBL")
       const dist = rows.find((r) => r.series_id === "WDISTUS1")
+      const crudeSeason = resolveEiaSeasonalStats(crude, "WCESTUS1", plumbCharts)
+      const cushingSeason = resolveEiaSeasonalStats(cushing, "W_EPC0_SAX_YCUOK_MBBL", plumbCharts)
+      const distSeason = resolveEiaSeasonalStats(dist, "WDISTUS1", plumbCharts)
+      const fmtEiaSub = (
+        s: { readonly pctile5y: number | null; readonly zSeasonal5y: number | null },
+        fallback: string
+      ) => {
+        const parts: string[] = []
+        if (isNum(s.pctile5y)) parts.push(`5Y P${Math.round(s.pctile5y)}`)
+        if (isNum(s.zSeasonal5y)) parts.push(`Z ${fmtSigned(s.zSeasonal5y, 1, "σ")}`)
+        return parts.length > 0 ? parts.join(" · ") : fallback
+      }
       const clCot = cot30?.groups?.energy?.find((r) => r.instrument.toUpperCase() === "CL1")
       if (!crude && !cushing && !clCot) return null
       return {
@@ -181,21 +196,21 @@ export function ImpactI095ContextStrip({
           {
             label: "EIA US Crude WoW",
             value: formatEiaWowChange(crude?.wow_change, crude?.unit),
-            sub: isNum(crude?.pctile_5y) ? `5Y P${Math.round(crude.pctile_5y)}` : "WCESTUS1",
+            sub: fmtEiaSub(crudeSeason, "WCESTUS1"),
             seriesId: "EIA:CRUDE_COMMERCIAL",
             tone: isNum(crude?.wow_change) ? (crude.wow_change > 0 ? "loss" : "profit") : "neutral"
           },
           {
             label: "EIA Cushing WoW",
             value: formatEiaWowChange(cushing?.wow_change, cushing?.unit),
-            sub: isNum(cushing?.pctile_5y) ? `5Y P${Math.round(cushing.pctile_5y)}` : "Cushing OK",
+            sub: fmtEiaSub(cushingSeason, "Cushing OK"),
             seriesId: "EIA:CRUDE_CUSHING",
             tone: isNum(cushing?.wow_change) ? (cushing.wow_change > 0 ? "loss" : "profit") : "neutral"
           },
           {
             label: "EIA Distillates WoW",
             value: formatEiaWowChange(dist?.wow_change, dist?.unit),
-            sub: "WDISTUS1",
+            sub: fmtEiaSub(distSeason, "WDISTUS1"),
             seriesId: "EIA:DISTILLATES",
             tone: isNum(dist?.wow_change) ? (dist.wow_change > 0 ? "loss" : "profit") : "neutral"
           },
@@ -262,11 +277,9 @@ export function ImpactI095ContextStrip({
     const vvix = volPlumb?.cboe_vol?.find((c) => c.symbol.toUpperCase() === "VVIX")
     const cor1m = volPlumb?.cboe_vol?.find((c) => c.symbol.toUpperCase() === "COR1M")
     const repoHist = plumbCharts?.ofr_repo_history ?? []
-    const lastRepo = repoHist[repoHist.length - 1]
-    const dvpSofr =
-      isNum(lastRepo?.dvp_rate) && isNum(lastRepo?.sofr_rate)
-        ? (lastRepo.dvp_rate - lastRepo.sofr_rate) * 100
-        : null
+    const dvpSofrRes = resolveLatestOfrRepoSpread(repoHist, "dvp_rate", "sofr_rate")
+    const dvpSofr = dvpSofrRes.spreadBp
+    const dvpDateNote = dvpSofrRes.isStaggered && dvpSofrRes.ts ? ` (${dvpSofrRes.ts.slice(5)})` : ""
     const a10 = volPlumb?.auction_allotments?.find((a) => a.tenor.toUpperCase() === "10Y")
     return {
       titleId: `Telemetri Plumbing & Permukaan Vol Ekuitas (${sym} · Display-Only)`,
@@ -285,7 +298,7 @@ export function ImpactI095ContextStrip({
         {
           label: "OFR FSI · DVP−SOFR",
           value: fmtSigned(volPlumb?.ofr_fsi?.total, 2),
-          sub: `DVP−SOFR ${fmtSigned(dvpSofr, 1, "bp")}`,
+          sub: `DVP−SOFR ${fmtSigned(dvpSofr, 1, "bp")}${dvpDateNote}`,
           seriesId: "OFR:FSI_TOTAL",
           tone: isNum(volPlumb?.ofr_fsi?.total) && volPlumb.ofr_fsi.total >= 1.5 ? "loss" : "neutral"
         },

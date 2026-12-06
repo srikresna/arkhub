@@ -38,6 +38,7 @@ export {
 export {
   assertQuantApiScope,
   createWatchApiToken,
+  DEFAULT_QUANT_API_SCOPES,
   listWatchApiTokens,
   MAX_ACTIVE_API_TOKENS_PER_USER,
   resolveQuantApiAuth,

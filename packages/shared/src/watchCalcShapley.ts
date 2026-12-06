@@ -326,8 +326,17 @@ export function computeExactShapleyFromMatrix(
   }
 }
 
+function isWeekdayTs(ts: string): boolean {
+  const ms = Date.parse(`${ts.slice(0, 10)}T00:00:00Z`)
+  if (!Number.isFinite(ms)) return true
+  const day = new Date(ms).getUTCDay()
+  return day !== 0 && day !== 6
+}
+
 function buildReturnsMap(pts: readonly SeriesPoint[], mode: "pct" | "diff"): Map<string, number> {
   const clean = toCleanPairs(pts)
+    .filter(([ts]) => isWeekdayTs(ts))
+    .sort((a, b) => a[0].localeCompare(b[0]))
   const out = new Map<string, number>()
   for (let i = 1; i < clean.length; i += 1) {
     const p0 = clean[i - 1]![1]

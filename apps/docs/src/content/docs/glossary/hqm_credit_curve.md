@@ -16,7 +16,7 @@ Official US Treasury High Quality Market (HQM) corporate bond par yield curve (A
 ## Formula & Specification
 
 $$
-HQM\_10Y_Spread (bp) = (HQM\_PAR_10Y - DGS10) \times  100 \quad \cdot \quad z\_60d = zscore(HQM\_10Y_Spread)
+HQM\_10Y\_Spread (bp) = (HQM\_PAR\_10Y - DGS10) \times  100 \quad \cdot \quad z\_60d = zscore(HQM\_10Y\_Spread)
 $$
 
 ## Analytical Foundation

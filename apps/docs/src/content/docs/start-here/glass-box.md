@@ -112,5 +112,5 @@ Strictly separated from the calibrated 20D swing score (I-075..I-082). PIT valid
 - [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/): Asset-specific scoring and risk overlays
 - [Institutional Quant Workbench](/quant/analogues-pit/): Historical Regime Analogues, GFEVD Spillover, BSADF, BIS-105 FX, Seasonality, GLI, & Event-Study CAR
 - [Empirical PIT Results (1973–2026)](/backtest/results/): Verified Sharpe, IC, HAC, and BH-FDR evidence
-- [Complete Glossary](/glossary/): Definitions for all 96 system terms
+- [Complete Glossary](/glossary/): Definitions for all 117 system terms
 - [Open Today's Overview in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=overview)

@@ -30,7 +30,7 @@ Positif berarti mendukung aset risiko (RISK-ON), negatif berarti menjadi beban/p
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Protokol Anti Look-Ahead (Strict PIT)](/id/backtest/protocol/)
-- **Istilah Glosarium Terkait**: [`lineage_l2`](/id/glossary/lineage_l2/) · [`lineage_l3`](/id/glossary/lineage_l3/) · [`lineage_l4`](/id/glossary/lineage_l4/)
+- **Istilah Glosarium Terkait**: [`lineage_l2`](/id/glossary/lineage_l2/) · [`lineage_l3`](/id/glossary/lineage_l3/) · [`lineage_l4`](/id/glossary/lineage_l4/) · [`djks_event_jump`](/id/glossary/djks_event_jump/)
 
 ---
 

@@ -4,6 +4,7 @@ import type { I095GlobalFxFlowsBundle } from "@/lib/api"
 import { formatMofYenBillions, isFiniteNum as isNum } from "@/lib/i096Format"
 import { MacroI095GlobalFxCard } from "@/workspaces/macro/MacroI095GlobalFxCard"
 import { MacroI096GlobalCurvesCharts } from "@/workspaces/macro/MacroI096GlobalCurvesCharts"
+import { MacroFairValueCard } from "@/workspaces/macro/MacroFairValueCard"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
 import { DeskI098GlobalFxPanel } from "./DeskI098CrossAssetPanels"
@@ -140,6 +141,8 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
       />
 
       <DeskI098GlobalFxPanel isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
+
+      <MacroFairValueCard isId={isId} defaultAnchor="EURUSD" />
 
       <MacroI096GlobalCurvesCharts isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
 

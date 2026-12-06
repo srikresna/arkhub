@@ -78,11 +78,32 @@ const HIGHER_IS_STRESS_SERIES = new Set<string>([
   "MOF_BOJ:BOJ_DISCOUNT_RATE",
   "CBOE:VXD",
   "CBOE:DSPX",
+  "CBOE:PC_TOTAL",
+  "CBOE:PC_EQUITY",
   "CBOE:PC_INDEX",
+  "CBOE:PC_SPX",
+  "CBOE:PC_DJX",
   "CBOE:PC_VIX",
   "FRED:SWPT",
+  "FRED:DRTSCILM",
+  "FRED:U6RATE",
   "ONS:UK_CPI_SERVICES_YOY",
-  "GLOBAL:UK_BEI_10Y"
+  "ONS:UK_PSNB_GBP_M",
+  "GLOBAL:UK_BEI_10Y",
+  "ONCHAIN:BTC_EX_SUPPLY_PCT",
+  "ONCHAIN:BTC_PUELL",
+  "DIY:HY_CCC_BB_SPREAD",
+  "FRED:BAMLH0A3HYC",
+  "FRED:BAMLH0A1HYBB",
+  "ZILLOW:US_ZORI",
+  "ZILLOW:US_ZORI_YOY_PCT",
+  "ZILLOW:US_ZORI_3M_ANN_PCT",
+  "CAL_JP:TOKYO_CORE_CPI_YOY",
+  "DIY:CNY_FIX_SPOT_DIV_PIPS",
+  "DIY:CNH_CNY_BASIS_PIPS",
+  "CFETS:USDCNY_FIX",
+  "RICHMOND:MFG_PRICES_PAID_NSA",
+  "KCFED:MFG_PRICES_PAID"
 ])
 
 const HIGHER_IS_BULLISH_SERIES = new Set<string>([
@@ -95,6 +116,20 @@ const HIGHER_IS_BULLISH_SERIES = new Set<string>([
   "FRED:T10Y2Y",
   "FRED:JTSQUR",
   "FRED:JTSHIR",
+  "FRED:WEI",
+  "FRED:STLENI",
+  "FRED:BACTSAMFRBDAL",
+  "RICHMOND:MFG_COMPOSITE",
+  "RICHMOND:MFG_NEW_ORDERS",
+  "RICHMOND:MFG_SHIPMENTS",
+  "RICHMOND:MFG_EMPLOYMENT",
+  "KCFED:MFG_COMPOSITE",
+  "KCFED:MFG_NEW_ORDERS",
+  "DIY:REGIONAL_FED_MFG_5",
+  "DIY:CN_CREDIT_IMPULSE_GDP_PCT",
+  "DIY:OECD_CLI_DIFFUSION_PCT",
+  "CAL_CN:TSF",
+  "CAL_CN:NEW_YUAN_LOANS",
   "PHILLY:ADS",
   "ECB:EXCESS_LIQ",
   "FISCAL:AUCTION_10Y_INDIRECT_PCT",
@@ -107,15 +142,28 @@ export function getSeriesPolarity(seriesId: string | undefined): SeriesPolarity 
   if (!seriesId) return "higher_is_bullish"
   if (HIGHER_IS_STRESS_SERIES.has(seriesId)) return "higher_is_stress"
   if (HIGHER_IS_BULLISH_SERIES.has(seriesId)) return "higher_is_bullish"
-  if (seriesId.startsWith("PRICE:")) return "higher_is_bullish"
-  if (seriesId.startsWith("OFR:MMF_")) return "higher_is_bullish"
-  if (/^FISCAL:AUCTION_.*_(?:INDIRECT|DIRECT)_PCT$/i.test(seriesId)) return "higher_is_bullish"
+  if (
+    seriesId.startsWith("PRICE:") ||
+    seriesId.startsWith("OFR:MMF_") ||
+    seriesId.startsWith("ICI:FLOW_") ||
+    seriesId.startsWith("CAL_CN:NBS_") ||
+    seriesId.startsWith("CAL_CN:CAIXIN_") ||
+    seriesId.startsWith("ESI:") ||
+    /^FISCAL:AUCTION_.*_(?:INDIRECT|DIRECT)_PCT$/i.test(seriesId)
+  ) {
+    return "higher_is_bullish"
+  }
   if (
     seriesId.startsWith("OFR:FSI_") ||
     /^OFR:REPO_.*_RATE$/i.test(seriesId) ||
     /^FISCAL:AUCTION_.*_DEALER_PCT$/i.test(seriesId) ||
     seriesId.startsWith("ECB:YC_") ||
     seriesId.startsWith("ECB:HICP_") ||
+    seriesId.startsWith("ECB:EWT_") ||
+    seriesId.startsWith("ZILLOW:") ||
+    seriesId.startsWith("RBA:") ||
+    seriesId.startsWith("BOC:") ||
+    seriesId.startsWith("SNB:") ||
     seriesId.startsWith("GLOBAL:YIELD_") ||
     seriesId.startsWith("GLOBAL:POLICY_") ||
     seriesId.startsWith("GLOBAL:BIS_DSR_") ||
@@ -123,14 +171,18 @@ export function getSeriesPolarity(seriesId: string | undefined): SeriesPolarity 
     seriesId.startsWith("GLOBAL:OIS_") ||
     seriesId.startsWith("GLOBAL:JSDA_TRR_") ||
     seriesId.startsWith("EODHD:GBOND_") ||
+    seriesId.startsWith("EODHD:SOV_CDS_") ||
+    seriesId.startsWith("EODHD:SOV_RISK_PREM_") ||
     seriesId.startsWith("PD:FAILS_") ||
     seriesId.startsWith("CME:IVATM_") ||
     seriesId.startsWith("EIA:") ||
-    seriesId.startsWith("FINRA_MARGIN:") ||
-    seriesId.startsWith("COMEX_DELIV:") ||
+    seriesId.startsWith("EQUITY_ALT:FINRA_MARGIN_") ||
+    seriesId.startsWith("COMMOD_ALT:COMEX_") ||
+    seriesId.startsWith("DIY:BUYBACK_BLACKOUT_") ||
+    /^DIY:.*_IMPLIED_LEASE_PCT$/i.test(seriesId) ||
     /^DERIBIT:.*(?:_DVOL|_ATM_IV_[A-Z0-9]+|_PCR_OI)$/i.test(seriesId) ||
     /^STABLE:.*_PEG_DEV_BP$/i.test(seriesId) ||
-    /^ONCHAIN:.*(?:_MVRV|_EX_NETFLOW_M|_EX_SUPPLY_B)/i.test(seriesId)
+    /^ONCHAIN:.*(?:_MVRV|_EX_NETFLOW_M|_EX_SUPPLY_B|_EX_SUPPLY_PCT|_PUELL)/i.test(seriesId)
   ) {
     return "higher_is_stress"
   }

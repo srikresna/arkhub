@@ -22,6 +22,7 @@ import {
   mergeMonthlyTimelines,
   type BundleMap
 } from "./macroHelpers"
+import { MacroI101GlobalImpulseCard } from "./MacroI101GlobalImpulseCard"
 
 const ACTIVITY_CARDS = [
   { sid: "FRED:CFNAIMA3", label: "Chicago Fed CFNAI (85)", unit: "" },
@@ -347,7 +348,8 @@ export function MacroGrowthSurprisePanel({
   } | null
 
   return (
-    <FunnelPanel
+    <div className="space-y-4">
+      <FunnelPanel
       title={isId ? "Economic Surprise Index (ESI) & Barometer Copper/Gold + Upah" : "Economic Surprise Index (ESI), Copper/Gold Ratio & Wage Pulse"}
       stage="LOCAL"
       glossaryKey="economic_surprise"
@@ -418,5 +420,8 @@ export function MacroGrowthSurprisePanel({
         </div>
       </div>
     </FunnelPanel>
+
+      <MacroI101GlobalImpulseCard isId={isId} deepBundles={deepBundles} />
+    </div>
   )
 }

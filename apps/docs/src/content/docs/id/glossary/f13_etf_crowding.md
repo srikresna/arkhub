@@ -16,7 +16,7 @@ Mengukur rasio nilai posisi Put terhadap Call (Put/Call Value Ratio) dan persent
 ## Formula & Spesifikasi
 
 $$
-PCR\_13F = Total\_Put_Value\_USD / Total\_Call_Value\_USD \quad \cdot \quad Inst\_Own_\% = Inst\_Shares / Shares\_Outstanding \times  100\%
+PCR\_13F = Total\_Put\_Value\_USD / Total\_Call\_Value\_USD \quad \cdot \quad Inst\_Own_\% = Inst\_Shares / Shares\_Outstanding \times  100\%
 $$
 
 ## Landasan Analitik

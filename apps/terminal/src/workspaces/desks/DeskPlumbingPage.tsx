@@ -5,7 +5,11 @@ import type {
   I096CotMatrix30Bundle,
   I096PlumbingEnergyChartsBundle
 } from "@/lib/api"
-import { formatUsdBillions, isFiniteNum as isNum } from "@/lib/i096Format"
+import {
+  formatUsdBillions,
+  isFiniteNum as isNum,
+  resolveLatestOfrRepoSpread
+} from "@/lib/i096Format"
 import { MacroI095PlumbingVolCard } from "@/workspaces/macro/MacroI095PlumbingVolCard"
 import { MacroI096PlumbingCharts } from "@/workspaces/macro/MacroI096PlumbingCharts"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
@@ -49,15 +53,10 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
 
   const kpis = useMemo(() => {
     const repoHist = plumbCharts?.ofr_repo_history ?? []
-    const lastRepo = repoHist[repoHist.length - 1] ?? null
-    const dvpSofr =
-      isNum(lastRepo?.dvp_rate) && isNum(lastRepo?.sofr_rate)
-        ? (lastRepo.dvp_rate - lastRepo.sofr_rate) * 100
-        : null
-    const gcfTri =
-      isNum(lastRepo?.gcf_rate) && isNum(lastRepo?.tri_rate)
-        ? (lastRepo.gcf_rate - lastRepo.tri_rate) * 100
-        : null
+    const dvpSofrRes = resolveLatestOfrRepoSpread(repoHist, "dvp_rate", "sofr_rate")
+    const gcfTriRes = resolveLatestOfrRepoSpread(repoHist, "gcf_rate", "tri_rate")
+    const dvpSofr = dvpSofrRes.spreadBp
+    const gcfTri = gcfTriRes.spreadBp
     const fsiTotal = volPlumb?.ofr_fsi?.total ?? null
     const pd = volPlumb?.primary_dealer ?? null
     const squeeze = Boolean(cot30?.basis_trade_squeeze)
@@ -70,14 +69,23 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
       {
         label: "DVP − SOFR",
         value: fmtBp(dvpSofr),
-        sub: lastRepo?.ts?.slice(0, 10) ?? "OFR STFM",
+        sub: dvpSofrRes.ts
+          ? dvpSofrRes.isStaggered
+            ? `${dvpSofrRes.ts} (${isId ? "selaras" : "aligned"})`
+            : dvpSofrRes.ts
+          : "OFR STFM",
         sid: "OFR:REPO_DVP_RATE",
         tone: isNum(dvpSofr) && dvpSofr >= 15 ? "loss" : isNum(dvpSofr) && dvpSofr >= 8 ? "warn" : "profit"
       },
       {
         label: "GCF − Tri-Party",
         value: fmtBp(gcfTri),
-        sub: isId ? "Premi Antar-Dealer" : "Interdealer Spread",
+        sub:
+          gcfTriRes.isStaggered && gcfTriRes.ts
+            ? `${gcfTriRes.ts} (${isId ? "selaras" : "aligned"})`
+            : isId
+              ? "Premi Antar-Dealer"
+              : "Interdealer Spread",
         sid: "OFR:REPO_GCF_RATE",
         tone: isNum(gcfTri) && gcfTri >= 20 ? "loss" : isNum(gcfTri) && gcfTri >= 10 ? "warn" : "neutral"
       },

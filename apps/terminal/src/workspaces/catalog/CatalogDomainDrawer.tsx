@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowRight, Database, FileCsv, MagnifyingGlass } from "@phosphor-icons/react"
 import { watchApi, type WatchCatalogDomainItem } from "@/lib/api"
@@ -47,6 +47,10 @@ export function CatalogDomainDrawer({
   const [search, setSearch] = useState("")
 
   const domainKey = domain?.domain ?? ""
+  useEffect(() => {
+    setEntityFilter("")
+    setSearch("")
+  }, [domainKey])
   const domainQuery = useQuery({
     queryKey: ["watch", "catalog-domain-raw", domainKey, entityFilter],
     queryFn: ({ signal }) =>
@@ -147,6 +151,8 @@ export function CatalogDomainDrawer({
                   size="xs"
                   variant="phi"
                   onClick={() => {
+                    setEntityFilter("")
+                    setSearch("")
                     onClose()
                     onNavigatePage(targetPage)
                   }}

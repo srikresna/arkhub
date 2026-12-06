@@ -35,7 +35,7 @@ Menjawab faktor makro mana yang benar-benar sedang menggerakkan harga aset hari 
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Lapis 1B & 2B: Daily Pulse & Shapley R²](/id/models/daily-pulse-shapley/)
-- **Istilah Glosarium Terkait**: [`fast_daily_bias`](/id/glossary/fast_daily_bias/) · [`morning_digest`](/id/glossary/morning_digest/)
+- **Istilah Glosarium Terkait**: [`fast_daily_bias`](/id/glossary/fast_daily_bias/) · [`morning_digest`](/id/glossary/morning_digest/) · [`crypto_risk_gate`](/id/glossary/crypto_risk_gate/) · [`metals_defensive_overlay`](/id/glossary/metals_defensive_overlay/)
 
 ---
 

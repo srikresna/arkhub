@@ -16,7 +16,7 @@ Historical macro regime matcher across the 1973–2026 Point-in-Time archive mea
 ## Formula & Specification
 
 $$
-d\_M(x, y) = \sqrt{(x-y}^T \Sigma ^{-1} (x-y)) \quad \cdot \quad cos(x,y) = (x\cdot y)/(\|x\|\|y\|) \quad \cdot \quad r\_ij = sim(x_i, x\_j) + info(x_i)
+d\_M(x, y) = \sqrt{(x-y}^T \Sigma ^{-1} (x-y)) \quad \cdot \quad cos(x,y) = (x\cdot y)/(\|x\|\|y\|) \quad \cdot \quad r\_ij = sim(x_i, x_j) + info(x_i)
 $$
 
 ## Analytical Foundation
@@ -35,7 +35,7 @@ Surfaces empirical P10–P90 forward 20D/60D asset return distributions from the
 ## Related Models & Terms
 
 - **Model Specification**: [Historical Regime Archive & Analogues](/quant/analogues-pit/)
-- **Related Glossary Terms**: [`global_liquidity_cycle`](/glossary/global_liquidity_cycle/) · [`inst_retail_divergence`](/glossary/inst_retail_divergence/) · [`market_seasonality`](/glossary/market_seasonality/) · [`bsadf_explosiveness`](/glossary/bsadf_explosiveness/)
+- **Related Glossary Terms**: [`meucci_pca_neff`](/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/glossary/rv_pair_matrix/) · [`global_liquidity_cycle`](/glossary/global_liquidity_cycle/)
 
 ---
 

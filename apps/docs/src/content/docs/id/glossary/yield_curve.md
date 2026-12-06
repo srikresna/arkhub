@@ -16,7 +16,7 @@ Struktur imbal hasil obligasi pemerintah AS dari tenor sangat pendek (EFFR, 1.5M
 ## Formula & Spesifikasi
 
 $$
-Nominal(t) \approx  Real\_TIPS(t) + Breakeven(t) = Expected\_Rate_Path(t) + ACM\_Term_Premium(t)
+Nominal(t) \approx  Real\_TIPS(t) + Breakeven(t) = Expected\_Rate\_Path(t) + ACM\_Term\_Premium(t)
 $$
 
 ## Landasan Analitik

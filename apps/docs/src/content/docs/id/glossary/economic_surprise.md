@@ -16,7 +16,7 @@ Indeks kejutan data ekonomi AS yang menggabungkan selisih angka aktual vs konsen
 ## Formula & Spesifikasi
 
 $$
-z_i = (Actual_i - Consensus_i) / \sigma _5y(winsor 4\times MAD) \quad \cdot \quad ESI_t = \Sigma  z_i\cdot e^(-\Delta t/90d) / \Sigma  e^(-\Delta t/90d)
+z_i = (Actual_i - Consensus_i) / \sigma_{5y}(winsor 4\times MAD) \quad \cdot \quad ESI_t = \Sigma  z_i\cdot e^(-\Delta t/90d) / \Sigma  e^(-\Delta t/90d)
 $$
 
 ## Landasan Analitik

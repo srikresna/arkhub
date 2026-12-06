@@ -16,7 +16,7 @@ Measures how broadly S&P 500 constituents participate in an index move, comparin
 ## Formula & Specification
 
 $$
-\%Adv = Advances / (Advances + Declines + Unchanged) \quad \cdot \quad Spread\_EW_CW = (Return\_EW - Return\_CW) \times  10,000 bp
+\%Adv = Advances / (Advances + Declines + Unchanged) \quad \cdot \quad Spread\_EW\_CW = (Return\_EW - Return\_CW) \times  10,000 bp
 $$
 
 ## Analytical Foundation

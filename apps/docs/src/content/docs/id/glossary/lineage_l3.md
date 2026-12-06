@@ -34,7 +34,7 @@ Memastikan perubahan skor disebabkan rilis data baru yang riil, bukan revisi ret
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Protokol Anti Look-Ahead (Strict PIT)](/id/backtest/protocol/)
-- **Istilah Glosarium Terkait**: [`lineage_l1`](/id/glossary/lineage_l1/) · [`lineage_l2`](/id/glossary/lineage_l2/) · [`lineage_l4`](/id/glossary/lineage_l4/)
+- **Istilah Glosarium Terkait**: [`lineage_l1`](/id/glossary/lineage_l1/) · [`lineage_l2`](/id/glossary/lineage_l2/) · [`lineage_l4`](/id/glossary/lineage_l4/) · [`djks_event_jump`](/id/glossary/djks_event_jump/)
 
 ---
 

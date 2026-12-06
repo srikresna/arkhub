@@ -18,7 +18,7 @@ import {
   type WatchIngestResult
 } from "@phark/shared"
 import { publishWatchEvent } from "./watchBus"
-import { evaluateAndLogIngestAlerts } from "./watchAlerts"
+import { evaluateAndLogBookAwareAlerts, evaluateAndLogIngestAlerts } from "./watchAlerts"
 
 const CHUNK_SIZE = 400
 export const MAX_INGEST_DECOMPRESSED_BYTES = 32 * 1024 * 1024
@@ -189,7 +189,16 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
     const newsIntel = dedupByKey(batch.newsIntel ?? [], (s) => s.newsId)
     const syncStates = dedupByKey(batch.syncStates ?? [], (s) => s.streamKey)
 
-    const alertSnapshotKeys = ["regime", "assets:impact", "macro:liquidity_pulse", "macro:deep_bundles"]
+    const alertSnapshotKeys = [
+      "regime",
+      "assets:impact",
+      "macro:daily_pulse",
+      "macro:deep_bundles",
+      "macro:liquidity_pulse",
+      "quant:systemic_risk",
+      "quant:cross_asset",
+      "quant:event_intelligence"
+    ]
     const incomingAlertKeys = snapshots
       .map((s) => s.key)
       .filter((k) => alertSnapshotKeys.includes(k))
@@ -432,12 +441,18 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
         }
       }
       const alertTask: Promise<void> = Effect.runPromise(
-        evaluateAndLogIngestAlerts({ previousSnapshots, nextSnapshots, updatedSeriesIds }).pipe(
-          Effect.provideService(DbService, dbService),
-          Effect.catchAll((err) =>
-            Effect.logWarning("Failed to evaluate watch ingest alerts", { error: String(err) })
+        Effect.gen(function* () {
+          yield* evaluateAndLogIngestAlerts({ previousSnapshots, nextSnapshots, updatedSeriesIds }).pipe(
+            Effect.catchAll((err) =>
+              Effect.logWarning("Failed to evaluate watch ingest alerts", { error: String(err) })
+            )
           )
-        )
+          yield* evaluateAndLogBookAwareAlerts({ previousSnapshots, nextSnapshots }).pipe(
+            Effect.catchAll((err) =>
+              Effect.logWarning("Failed to evaluate book-aware risk alerts", { error: String(err) })
+            )
+          )
+        }).pipe(Effect.provideService(DbService, dbService))
       )
         .then(() => undefined)
         .catch((err) => {

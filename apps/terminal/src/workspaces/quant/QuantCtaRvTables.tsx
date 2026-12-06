@@ -1,0 +1,533 @@
+import { useMemo, useState } from "react"
+import { BookOpen, FunnelSimple, Lightning, Scales, TrendUp } from "@phosphor-icons/react"
+import { cn } from "@/lib/utils"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { formatAssetPrice } from "./QuantGexProfileChart"
+import {
+  fmtSigned,
+  humanizeTrendState,
+  normalizeCtaRows,
+  normalizeExecRows,
+  normalizeRvMatrix,
+  trendBadgeVariant
+} from "./quantCtaRvNormalizers"
+import { QuantRvMatrixTable } from "./QuantRvMatrixTable"
+
+type Rec = Record<string, unknown>
+type TableTabKey = "cta" | "execution" | "rv"
+
+export interface QuantCtaRvTablesProps {
+  readonly cta: Rec | null | undefined
+  readonly executionLadder: Rec | null | undefined
+  readonly rvMatrix: Rec | null | undefined
+  readonly assets: Rec | null | undefined
+  readonly isId: boolean
+  readonly activeSymbol?: string
+  readonly defaultTab?: TableTabKey
+  readonly onOpenAssetDeepDive?: (symbol: string) => void
+  readonly openGlossary: (key: string) => void
+}
+
+const GROUPS = ["ALL", "INDICES", "METALS", "ENERGY", "FX", "CRYPTO"] as const
+
+export function QuantCtaRvTables({
+  cta,
+  executionLadder,
+  rvMatrix,
+  assets,
+  isId,
+  activeSymbol,
+  defaultTab = "cta",
+  onOpenAssetDeepDive,
+  openGlossary
+}: QuantCtaRvTablesProps) {
+  const [tab, setTab] = useState<TableTabKey>(defaultTab)
+  const [groupFilter, setGroupFilter] = useState<string>("ALL")
+  const [onlyFlagged, setOnlyFlagged] = useState(false)
+
+  const ctaRows = useMemo(
+    () => normalizeCtaRows(cta, assets, executionLadder),
+    [cta, assets, executionLadder]
+  )
+  const execRows = useMemo(
+    () => normalizeExecRows(executionLadder, assets),
+    [executionLadder, assets]
+  )
+  const rvBundle = useMemo(() => normalizeRvMatrix(rvMatrix), [rvMatrix])
+
+  const filteredCta = useMemo(
+    () =>
+      ctaRows.filter((row) => {
+        if (groupFilter !== "ALL" && row.group !== groupFilter) return false
+        if (onlyFlagged && !row.alreadyDeleveraging && Math.abs(row.compositeScore ?? 0) < 1) {
+          return false
+        }
+        return true
+      }),
+    [ctaRows, groupFilter, onlyFlagged]
+  )
+
+  const filteredExec = useMemo(
+    () =>
+      execRows.filter((row) => {
+        if (groupFilter !== "ALL" && row.group !== groupFilter) return false
+        if (onlyFlagged && !row.squeezeActive && Math.abs(row.stretch20Atr ?? 0) < 2) {
+          return false
+        }
+        return true
+      }),
+    [execRows, groupFilter, onlyFlagged]
+  )
+
+  const activeNorm = (activeSymbol ?? "").toUpperCase()
+
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Badge variant="phi">SYSTEMATIC & RV</Badge>
+          <CardTitle className="line-clamp-2 leading-snug">
+            {isId
+              ? "Pivot Tren CTA, Vol-Control, Tangga Eksekusi & Matriks RV 10-Pasangan"
+              : "CTA Trend Pivots, Vol-Control, Swing Execution Ladder & 10-Pair RV Matrix"}
+          </CardTitle>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {tab === "cta" && (
+            <>
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => openGlossary("cta_trend_pivots")}
+                className="font-mono-num min-h-[36px] sm:min-h-7"
+              >
+                <BookOpen size={13} />
+                <span>CTA</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => openGlossary("vol_control_deleveraging")}
+                className="font-mono-num min-h-[36px] sm:min-h-7"
+              >
+                <BookOpen size={13} />
+                <span>Vol-Ctrl</span>
+              </Button>
+            </>
+          )}
+          {tab === "rv" && (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => openGlossary("rv_pair_matrix")}
+              className="font-mono-num min-h-[36px] sm:min-h-7"
+            >
+              <BookOpen size={13} />
+              <span>RV Matrix</span>
+            </Button>
+          )}
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                {
+                  id: "cta" as const,
+                  icon: TrendUp,
+                  labelId: `CTA & Vol-Control (${ctaRows.length})`,
+                  labelEn: `CTA & Vol-Control (${ctaRows.length})`
+                },
+                {
+                  id: "execution" as const,
+                  icon: Lightning,
+                  labelId: `Tangga Eksekusi (${execRows.length})`,
+                  labelEn: `Execution Ladder (${execRows.length})`
+                },
+                {
+                  id: "rv" as const,
+                  icon: Scales,
+                  labelId: `Matriks RV (${rvBundle.okCount}/${rvBundle.totalPairs})`,
+                  labelEn: `10-Pair RV Matrix (${rvBundle.okCount}/${rvBundle.totalPairs})`
+                }
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon
+              const active = tab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setTab(item.id)
+                    setOnlyFlagged(false)
+                  }}
+                  className={cn(
+                    "font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 text-[11px] transition-colors sm:min-h-7",
+                    active
+                      ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                      : "border-border bg-secondary/50 text-[var(--ink-secondary)] hover:border-[var(--border-strong)]"
+                  )}
+                >
+                  <Icon size={13} />
+                  <span>{isId ? item.labelId : item.labelEn}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          {tab !== "rv" ? (
+            <div className="flex flex-wrap items-center gap-1">
+              {GROUPS.map((grp) => (
+                <button
+                  key={grp}
+                  type="button"
+                  onClick={() => setGroupFilter(grp)}
+                  className={cn(
+                    "font-mono-num min-h-[30px] cursor-pointer rounded-[4px] border px-2 text-[10px] uppercase transition-colors sm:min-h-6",
+                    groupFilter === grp
+                      ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                      : "border-border bg-secondary/40 text-[var(--ink-muted)] hover:text-foreground"
+                  )}
+                >
+                  {grp}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setOnlyFlagged((v) => !v)}
+                className={cn(
+                  "font-mono-num inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-[4px] border px-2 text-[10px] transition-colors sm:min-h-6",
+                  onlyFlagged
+                    ? "border-[var(--semantic-warn)] bg-[var(--semantic-warn-soft)] font-semibold text-[var(--semantic-warn)]"
+                    : "border-border bg-secondary/40 text-[var(--ink-muted)] hover:text-foreground"
+                )}
+              >
+                <FunnelSimple size={11} />
+                <span>
+                  {tab === "cta"
+                    ? isId
+                      ? "Ekstrem/Delev"
+                      : "Extreme/Delev"
+                    : "Stretch/Squeeze"}
+                </span>
+              </button>
+            </div>
+          ) : (
+            <Badge variant="phi">
+              {isId ? "Kuadran Dalio" : "Dalio Quadrant"}: {rvBundle.currentQuadrant}
+            </Badge>
+          )}
+        </div>
+
+        {tab === "cta" && (
+          <div className="overflow-x-auto rounded-[4px] border border-border">
+            <table className="w-full min-w-[980px] text-left text-xs">
+              <thead>
+                <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
+                  <th className="px-2.5 py-2">{isId ? "Aset" : "Asset"}</th>
+                  <th className="px-2 py-2">S_t (20/50/100/200)</th>
+                  <th className="px-2 py-2">{isId ? "Tren" : "State"}</th>
+                  <th className="px-2 py-2 text-right">-2σ Str Short</th>
+                  <th className="px-2 py-2 text-right">-1σ Short</th>
+                  <th className="px-2 py-2 text-right">0 Flat</th>
+                  <th className="px-2 py-2 text-right">+1σ Long</th>
+                  <th className="px-2 py-2 text-right">+2σ Str Long</th>
+                  <th className="px-2 py-2 text-right">RV Max</th>
+                  <th className="px-2 py-2 text-right">Lev L_t</th>
+                  <th className="px-2 py-2 text-right">|r*| 1D</th>
+                  <th className="px-2.5 py-2 text-right">ΔL ±2σ / ±3σ</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono-num divide-y divide-border/60">
+                {filteredCta.map((row) => {
+                  const isAct = row.symbol.toUpperCase() === activeNorm
+                  const sColor =
+                    row.compositeScore === null
+                      ? "var(--ink-muted)"
+                      : row.compositeScore >= 0.25
+                        ? "var(--semantic-profit)"
+                        : row.compositeScore <= -0.25
+                          ? "var(--semantic-loss)"
+                          : "var(--ink-secondary)"
+                  return (
+                    <tr
+                      key={row.symbol}
+                      className={cn(
+                        "transition-colors hover:bg-secondary/35",
+                        isAct && "bg-[var(--accent-phi-soft)]/25"
+                      )}
+                    >
+                      <td className="px-2.5 py-2 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => onOpenAssetDeepDive?.(row.symbol)}
+                          className="cursor-pointer font-semibold text-[var(--accent-phi)] hover:underline"
+                        >
+                          {row.symbol}
+                        </button>
+                        <div className="text-[9px] text-[var(--ink-muted)]">
+                          {row.group} · {formatAssetPrice(row.close, row.close)}
+                        </div>
+                      </td>
+                      <td className="px-2 py-2 whitespace-nowrap">
+                        <div className="font-semibold" style={{ color: sColor }}>
+                          {fmtSigned(row.compositeScore, 2)}
+                        </div>
+                        <div className="text-[9px] text-[var(--ink-muted)]">
+                          {fmtSigned(row.h20, 1)} / {fmtSigned(row.h50, 1)} / {fmtSigned(row.h100, 1)} /{" "}
+                          {fmtSigned(row.h200, 1)}
+                        </div>
+                      </td>
+                      <td className="px-2 py-2 whitespace-nowrap">
+                        <Badge variant={trendBadgeVariant(row.state)}>
+                          {humanizeTrendState(row.state, isId)}
+                        </Badge>
+                      </td>
+                      <td className="px-2 py-2 text-right text-[11px] text-[var(--semantic-loss)]">
+                        {formatAssetPrice(row.pivotStrongShort, row.close)}
+                      </td>
+                      <td className="px-2 py-2 text-right text-[11px] text-[var(--ink-secondary)]">
+                        {formatAssetPrice(row.pivotShort, row.close)}
+                      </td>
+                      <td className="px-2 py-2 text-right whitespace-nowrap">
+                        <div className="font-semibold text-foreground">
+                          {formatAssetPrice(row.pivotFlat, row.close)}
+                        </div>
+                        {row.flatDistancePct !== null && (
+                          <div className="text-[9px] text-[var(--ink-muted)]">
+                            {fmtSigned(row.flatDistancePct, 1, "%")}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-2 py-2 text-right text-[11px] text-[var(--ink-secondary)]">
+                        {formatAssetPrice(row.pivotLong, row.close)}
+                      </td>
+                      <td className="px-2 py-2 text-right text-[11px] text-[var(--semantic-profit)]">
+                        {formatAssetPrice(row.pivotStrongLong, row.close)}
+                      </td>
+                      <td className="px-2 py-2 text-right whitespace-nowrap">
+                        <div className="text-foreground">
+                          {row.rvMaxPct !== null ? `${row.rvMaxPct.toFixed(1)}%` : "—"}
+                        </div>
+                        {row.dominantWindow && (
+                          <div className="text-[9px] text-[var(--ink-muted)]">{row.dominantWindow}</div>
+                        )}
+                      </td>
+                      <td className="px-2 py-2 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
+                          <span className="font-semibold text-foreground">
+                            {row.leverage !== null ? `${row.leverage.toFixed(2)}x` : "—"}
+                          </span>
+                          {row.alreadyDeleveraging && (
+                            <Badge variant="warn" className="px-1 py-0 text-[8px]">
+                              DELEV
+                            </Badge>
+                          )}
+                        </div>
+                        {row.maxLeverage !== null && (
+                          <div className="text-[9px] text-[var(--ink-muted)]">
+                            max {row.maxLeverage.toFixed(1)}x
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-2 py-2 text-right whitespace-nowrap">
+                        <span
+                          className="font-semibold"
+                          style={{
+                            color:
+                              row.triggerMove1dPct !== null && row.triggerMove1dPct <= 1.5
+                                ? "var(--semantic-loss)"
+                                : "var(--ink-primary)"
+                          }}
+                        >
+                          {row.triggerMove1dPct !== null ? `±${row.triggerMove1dPct.toFixed(2)}%` : "—"}
+                        </span>
+                      </td>
+                      <td className="px-2.5 py-2 text-right whitespace-nowrap text-[11px]">
+                        <span className="text-[var(--semantic-warn)]">
+                          {row.deltaLeverage2Sigma !== null ? `${fmtSigned(row.deltaLeverage2Sigma, 2)}x` : "—"}
+                        </span>
+                        <span className="mx-1 text-[var(--ink-muted)]">/</span>
+                        <span className="text-[var(--semantic-loss)]">
+                          {row.deltaLeverage3Sigma !== null ? `${fmtSigned(row.deltaLeverage3Sigma, 2)}x` : "—"}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+                {filteredCta.length === 0 && (
+                  <tr>
+                    <td colSpan={12} className="px-3 py-6 text-center text-xs text-[var(--ink-muted)]">
+                      {isId ? "Tidak ada aset CTA yang cocok dengan filter." : "No CTA assets match the active filter."}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === "execution" && (
+          <div className="overflow-x-auto rounded-[4px] border border-border">
+            <table className="w-full min-w-[960px] text-left text-xs">
+              <thead>
+                <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
+                  <th className="px-2.5 py-2">{isId ? "Aset / Close" : "Asset / Close"}</th>
+                  <th className="px-2 py-2 text-right">Wilder ATR(14)</th>
+                  <th className="px-2 py-2 text-right">Stretch vs 20D</th>
+                  <th className="px-2 py-2 text-right">50D / 200D</th>
+                  <th className="px-2 py-2">{isId ? "Squeeze (BB · RV)" : "Vol Squeeze (BB · RV)"}</th>
+                  <th className="px-2 py-2">PWH / PWL</th>
+                  <th className="px-2 py-2">PMH / PML</th>
+                  <th className="px-2 py-2">Flip · CW / PW</th>
+                  <th className="px-2.5 py-2 text-right">{isId ? "Carry Sharpe" : "Carry/Vol"}</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono-num divide-y divide-border/60">
+                {filteredExec.map((row) => {
+                  const isAct = row.symbol.toUpperCase() === activeNorm
+                  const abs20 = row.stretch20Atr !== null ? Math.abs(row.stretch20Atr) : 0
+                  const stretchSevere = abs20 >= 3.0
+                  const stretchWarn = abs20 >= 2.0 && abs20 < 3.0
+                  return (
+                    <tr
+                      key={row.symbol}
+                      className={cn(
+                        "transition-colors hover:bg-secondary/35",
+                        isAct && "bg-[var(--accent-phi-soft)]/25"
+                      )}
+                    >
+                      <td className="px-2.5 py-2 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => onOpenAssetDeepDive?.(row.symbol)}
+                          className="cursor-pointer font-semibold text-[var(--accent-phi)] hover:underline"
+                        >
+                          {row.symbol}
+                        </button>
+                        <div className="text-[10px] text-foreground">
+                          {formatAssetPrice(row.close, row.close)}
+                        </div>
+                      </td>
+                      <td className="px-2 py-2 text-right whitespace-nowrap">
+                        <div className="font-semibold text-foreground">
+                          {row.atrPct !== null ? `${row.atrPct.toFixed(2)}%` : "—"}
+                        </div>
+                        <div className="flex items-center justify-end gap-1 text-[9px] text-[var(--ink-muted)]">
+                          <span>{formatAssetPrice(row.atr14, row.close)}</span>
+                          <Badge variant={row.isOhlcTrueRange ? "outline" : "warn"} className="px-1 py-0 text-[8px]">
+                            {row.isOhlcTrueRange ? "OHLC" : "CLS"}
+                          </Badge>
+                        </div>
+                      </td>
+                      <td className="px-2 py-2 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <span
+                            className="font-semibold"
+                            style={{
+                              color: stretchSevere
+                                ? "var(--semantic-loss)"
+                                : stretchWarn
+                                  ? "var(--semantic-warn)"
+                                  : "var(--ink-primary)"
+                            }}
+                          >
+                            {fmtSigned(row.stretch20Atr, 2, " ATR")}
+                          </span>
+                          {(stretchSevere || stretchWarn) && (
+                            <Badge variant={stretchSevere ? "loss" : "warn"} className="px-1 py-0 text-[8px]">
+                              {stretchSevere ? "≥3σ" : "≥2σ"}
+                            </Badge>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-2 py-2 text-right whitespace-nowrap text-[11px] text-[var(--ink-secondary)]">
+                        {fmtSigned(row.stretch50Atr, 1)} / {fmtSigned(row.stretch200Atr, 1)}
+                      </td>
+                      <td className="px-2 py-2 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] text-foreground">
+                            BB {row.bbWidth20Pctile !== null ? `P${row.bbWidth20Pctile.toFixed(0)}` : "—"}
+                          </span>
+                          <span className="text-[10px] text-[var(--ink-muted)]">
+                            · RV {row.rv10To60Ratio !== null ? `${row.rv10To60Ratio.toFixed(2)}x` : "—"}
+                          </span>
+                          {row.squeezeActive && (
+                            <Badge variant="phi" className="px-1 py-0 text-[8px]">
+                              SQUEEZE
+                            </Badge>
+                          )}
+                        </div>
+                        {row.bbWidth20Pct !== null && (
+                          <div className="text-[9px] text-[var(--ink-muted)]">
+                            BBW {row.bbWidth20Pct.toFixed(2)}%
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-2 py-2 whitespace-nowrap text-[11px]">
+                        <div className="text-[var(--semantic-profit)]">{formatAssetPrice(row.pwh, row.close)}</div>
+                        <div className="text-[var(--semantic-loss)]">{formatAssetPrice(row.pwl, row.close)}</div>
+                      </td>
+                      <td className="px-2 py-2 whitespace-nowrap text-[11px]">
+                        <div className="text-[var(--ink-primary)]">{formatAssetPrice(row.pmh, row.close)}</div>
+                        <div className="text-[var(--ink-secondary)]">{formatAssetPrice(row.pml, row.close)}</div>
+                      </td>
+                      <td className="px-2 py-2 whitespace-nowrap text-[10px]">
+                        <div className="font-semibold text-[var(--accent-phi)]">
+                          {row.zeroGammaFlip !== null ? `F ${formatAssetPrice(row.zeroGammaFlip, row.close)}` : "F —"}
+                        </div>
+                        <div className="text-[var(--ink-muted)]">
+                          {row.callWall !== null ? `C ${formatAssetPrice(row.callWall, row.close)}` : "C —"} ·{" "}
+                          {row.putWall !== null ? `P ${formatAssetPrice(row.putWall, row.close)}` : "P —"}
+                        </div>
+                      </td>
+                      <td className="px-2.5 py-2 text-right whitespace-nowrap">
+                        <div
+                          className="font-semibold"
+                          style={{
+                            color:
+                              row.carryToVolSharpe === null
+                                ? "var(--ink-muted)"
+                                : row.carryToVolSharpe > 0
+                                  ? "var(--semantic-profit)"
+                                  : row.carryToVolSharpe < 0
+                                    ? "var(--semantic-loss)"
+                                    : "var(--ink-secondary)"
+                          }}
+                        >
+                          {row.carryToVolSharpe !== null ? fmtSigned(row.carryToVolSharpe, 2) : "—"}
+                        </div>
+                        {row.carryAnnPct !== null && (
+                          <div className="text-[9px] text-[var(--ink-muted)]">
+                            {fmtSigned(row.carryAnnPct, 1, "%/y")}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+                {filteredExec.length === 0 && (
+                  <tr>
+                    <td colSpan={9} className="px-3 py-6 text-center text-xs text-[var(--ink-muted)]">
+                      {isId
+                        ? "Tidak ada aset tangga eksekusi yang cocok dengan filter."
+                        : "No execution ladder assets match the active filter."}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === "rv" && <QuantRvMatrixTable pairs={rvBundle.pairs} isId={isId} />}
+      </CardContent>
+    </Card>
+  )
+}

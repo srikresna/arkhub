@@ -46,6 +46,27 @@ export {
   buildRnskReceipt
 } from "./auditReceiptsI095"
 
+export {
+  buildChinaCreditImpulseReceipt,
+  buildCroMeucciPcaReceipt,
+  buildCtaVolControlReceipt,
+  buildG7CbMatrixReceipt,
+  buildGexReceipt,
+  buildMacroFairValueReceipt,
+  type I101CbBankRow,
+  type I101ChinaCreditHistoryRow,
+  type I101ChinaCreditImpulseReceiptInput,
+  type I101ChinaCreditLatest,
+  type I101CroReceiptInput,
+  type I101CtaVolControlReceiptInput,
+  type I101CtaVolControlRow,
+  type I101FairValueModelRow,
+  type I101G7CbMatrixReceiptInput,
+  type I101GexProductRow,
+  type I101GexReceiptInput,
+  type I101MacroFairValueReceiptInput
+} from "./auditReceiptsI101"
+
 export function buildRegimeScoreReceipt(input: {
   readonly asOf: string
   readonly score: number | null

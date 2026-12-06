@@ -273,7 +273,11 @@ export function AlertRulesPanel({
               <label className="text-[10px] text-[var(--ink-muted)]">{isId ? "Aset" : "Symbol"}</label>
               <select
                 value={symbol}
-                disabled={ruleType === "REGIME_SHIFT" || ruleType === "EVENT_COUNTDOWN"}
+                disabled={
+                  ruleType === "REGIME_SHIFT" ||
+                  ruleType === "EVENT_COUNTDOWN" ||
+                  ruleType === "RISK_GATE_FLIP"
+                }
                 onChange={(e) => onSymbolChange(e.target.value)}
                 className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground disabled:opacity-50"
               >

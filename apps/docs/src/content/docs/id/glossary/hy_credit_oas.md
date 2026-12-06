@@ -16,7 +16,7 @@ Selisih imbal hasil (Option-Adjusted Spread, dalam %) obligasi korporasi AS berp
 ## Formula & Spesifikasi
 
 $$
-HY\_OAS = Yield\_HY_Index - Treasury\_Spot_Curve - Call\_Option_Value
+HY\_OAS = Yield\_HY\_Index - Treasury\_Spot\_Curve - Call\_Option\_Value
 $$
 
 ## Landasan Analitik

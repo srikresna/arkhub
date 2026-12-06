@@ -35,7 +35,7 @@ Pergeseran nada ke arah hawkish/tightening mendorong yield 2Y & DXY naik; peluna
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
-- **Istilah Glosarium Terkait**: [`earnings_heavy_week`](/id/glossary/earnings_heavy_week/)
+- **Istilah Glosarium Terkait**: [`earnings_heavy_week`](/id/glossary/earnings_heavy_week/) · [`prediction_market_skew`](/id/glossary/prediction_market_skew/)
 
 ---
 

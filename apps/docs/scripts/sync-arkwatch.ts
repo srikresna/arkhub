@@ -89,6 +89,7 @@ const QUANT_WORKBENCH_FILES: readonly string[] = [
   "seasonality-gli-divergence.md",
   "events-audit-stress.md",
   "event-intelligence.md",
+  "decision-derivatives-cro.md",
   "formula-api-alerts.md",
 ]
 

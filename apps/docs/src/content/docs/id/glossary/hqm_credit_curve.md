@@ -16,7 +16,7 @@ Kurva imbal hasil obligasi korporasi AS berperingkat tinggi (AAA, AA, A) tenor 2
 ## Formula & Spesifikasi
 
 $$
-HQM\_10Y_Spread (bp) = (HQM\_PAR_10Y - DGS10) \times  100 \quad \cdot \quad z\_60d = zscore(HQM\_10Y_Spread)
+HQM\_10Y\_Spread (bp) = (HQM\_PAR\_10Y - DGS10) \times  100 \quad \cdot \quad z\_60d = zscore(HQM\_10Y\_Spread)
 $$
 
 ## Landasan Analitik

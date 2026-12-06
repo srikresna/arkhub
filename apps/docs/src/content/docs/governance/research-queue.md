@@ -10,7 +10,9 @@ description: "Structured queue (RQ-01 through RQ-06) tracking hypotheses, empiri
 | **RQ-03** | `HIGH` | `PASSED_IMPLEMENTED` | BTCUSD, ETHUSD | Crypto Drawdown Control (PIT Risk Layer √252 · 40% Target Vol · Pillar F + G3 Veto) |
 | **RQ-04** | `MEDIUM` | `PASSED_IMPLEMENTED` | YM1 | Dedicated Driver Architecture Review for YM1 (Dow Jones 30) |
 | **RQ-05** | `LOW` | `REJECTED_OOS_FAIL` | ES1, NQ1, XAUUSD, BTCUSD, DXY | Out-of-Sample PIT Benchmark of Experimental HMM Regime Detection |
-| **RQ-06** | `MEDIUM` | `PROMOTE_CANDIDATE_AWAITING_APPROVAL` | AUDUSD, EURUSD, USDJPY, SPX, GOLD, BTC, COPPER | PIT Empirical Study & Drop-One Ablation of I-092 Signals (HYG/IEF Total-Return → BTCUSD) |
+| **RQ-06** | `MEDIUM` | `PASSED_IMPLEMENTED` | AUDUSD, EURUSD, USDJPY, SPX, GOLD, BTC, COPPER | PIT Empirical Study & Drop-One Ablation of I-092 Signals (HYG/IEF Total-Return → BTCUSD) |
+| **RQ-07** | `MEDIUM` | `PASSED_IMPLEMENTED` | ES1, NQ1, YM1, TLT, XAUUSD, HG1, CL1, BZ1, XLE, DXY, EURUSD, USDJPY, BTCUSD, ETHUSD | PIT Empirical Study & Walk-Forward Ablation of I-095 Signals (21 Institutional Signals · 115 Hypotheses → OFR FSI to BTCUSD) |
+| **RQ-08** | `MEDIUM` | `COMPLETED_DISPLAY_ONLY_HOLD` | ES1, NQ1, YM1, XAUUSD, XAGUSD, HG1, CL1, BZ1, DXY, EURUSD, USDJPY, BTCUSD, ETHUSD | PIT Empirical Walk-Forward Study of I-098 & Systematic Signals (31 Signals · 124 Hypotheses · 2000–2026) |
 
 ### RQ-01: Phase 1 Recalibration + DXY & GBPUSD Sign Audit
 
@@ -84,12 +86,36 @@ description: "Structured queue (RQ-01 through RQ-06) tracking hypotheses, empiri
 
 ### RQ-06: PIT Empirical Study & Drop-One Ablation of I-092 Signals (HYG/IEF Total-Return → BTCUSD)
 
-- **Priority**: `MEDIUM` · **Status**: `PROMOTE_CANDIDATE_AWAITING_APPROVAL` · **Assets**: `AUDUSD`, `EURUSD`, `USDJPY`, `SPX`, `GOLD`, `BTC`, `COPPER`
+- **Priority**: `MEDIUM` · **Status**: `PASSED_IMPLEMENTED` · **Assets**: `AUDUSD`, `EURUSD`, `USDJPY`, `SPX`, `GOLD`, `BTC`, `COPPER`
 
 **Hypothesis:** Evaluate causal D+1 predictive power (2005–2026, Newey-West HAC + Stationary Block Bootstrap + BH-FDR q < 0.10 across 22 hypotheses) for AUDUSD 2Y Carry, BTP–Bund 10Y, 40Y HQM IG Spread, HYG/IEF total-return ratio, and Sector Rotation, followed by drop-one ablation on passing candidates.
 
-**Empirical Outcome:** PIT STUDY + ABLATION COMPLETED (PROMOTE_CANDIDATE: ADD_HYG_IEF_W12 on BTCUSD): Across 22 PIT hypotheses (2005–2026), only HYG_IEF_TR_RATIO → BTC passed both horizons (5d t_HAC +4.13 q_BH 0.0008; 20d t_HAC +2.80 q_BH 0.0555). Follow-up drop-one ablation (2011–2026, n=3,991 days, D+1, 25 bps) confirmed low collinearity with credit_oas (r=+0.3491) and ADD_HYG_IEF_W12 beat baseline across every metric: 5d Sh +1.159→+1.311 (Δ+0.152), 20d Sh +0.721→+0.762 (Δ+0.041; +0.730 at 25 bps), MaxDD 85.12%→73.08% (−12.04 pp), Pre-2020 +0.879 & Post-2020 +0.781. Base 6-Pillar Compass model and publishers/impact/ weights remain untouched pending production governance review.
+**Empirical Outcome:** PASSED & IMPLEMENTED in BTCUSD IMPACT (`hyg_ief_ratio`, w=12, jointly with `ofr_fsi_total` w=12 in I-099): Across 22 PIT hypotheses (2005–2026), only HYG_IEF_TR_RATIO → BTC passed both horizons (5d t_HAC +4.13 q_BH 0.0008; 20d t_HAC +2.80 q_BH 0.0555). Joint ablation JOINT_W12_W12 with OFR_FSI_TOTAL (2011–2026, N=3,991, D+1, 25 bps; r_discrete +0.5085 < 0.70) beat baseline and both solo variants across every metric: 5d Sh +1.294→+1.549 (+0.255), 20d Sh +0.778→+0.865 (+0.834 after 25 bps), MaxDD 85.12%→73.64% (−11.48 pp), Hit 59.2%, IC +0.1677, t_HAC +3.34, Pre-2020 +0.939 & Post-2020 +1.088. Approved by owner and synchronized across impact/ and PIT backtest framework (6-Pillar Compass model untouched).
 
-**Re-Evaluation Trigger:** Production governance review to activate ADD_HYG_IEF_W12 on BTCUSD in the IMPACT matrix.
+**Re-Evaluation Trigger:** Live in production BTCUSD IMPACT & PIT backtest framework (I-099, 2026-12-05).
 
 **Pass Criteria:** q_BH < 0.10, |t_HAC| >= 2.0, N >= 120, directional consistency, and non-negative ablation ΔSharpe vs existing credit drivers.
+
+### RQ-07: PIT Empirical Study & Walk-Forward Ablation of I-095 Signals (21 Institutional Signals · 115 Hypotheses → OFR FSI to BTCUSD)
+
+- **Priority**: `MEDIUM` · **Status**: `PASSED_IMPLEMENTED` · **Assets**: `ES1`, `NQ1`, `YM1`, `TLT`, `XAUUSD`, `HG1`, `CL1`, `BZ1`, `XLE`, `DXY`, `EURUSD`, `USDJPY`, `BTCUSD`, `ETHUSD`
+
+**Hypothesis:** Evaluate causal D+1 predictive power (2000–2026, n=6,769 US business days, Newey-West HAC + Stationary Block Bootstrap + BH-FDR q < 0.10 + Pre/Post-2020 stability + 25 bps costs across 21 signals / 115 hypotheses from the I-095 expansion: OFR FSI, DVP–SOFR, CBOE COR1M/VVIX momentum vs level RP, Moody's BAA–AAA, JOLTS Quits, UST 10Y/30Y Auctions, ECB BTP–Bund, BIS GLI +90D, Japan MoF 4W, TIC Official, EIA 5Y seasonal, 20Y COT ZN/UB/SR3/VX/NG, CoinMetrics 7D EMA Netflow, Fiat Stablecoin 30D, and Deribit VRP30).
+
+**Empirical Outcome:** PASSED & IMPLEMENTED in BTCUSD IMPACT (`ofr_fsi_total`, w=12, jointly with `hyg_ief_ratio` w=12 in I-099): Across 21 signals / 115 PIT hypotheses (2000–2026), 113 failed strict FDR/OOS gates (remaining Desk/Alert diagnostics), while OFR_FSI_TOTAL → BTCUSD passed all Stage-1 and Stage-2 gates (r vs credit_oas +0.424, r vs HYG/IEF +0.5085 < 0.70). Joint ablation JOINT_W12_W12 (2011–2026, N=3,991, D+1, 25 bps) lifted 5d Sh +1.294→+1.549, 20d Sh +0.778→+0.865 (+0.834 after 25 bps), MaxDD 85.12%→73.64%, and strengthened both eras (Pre-2020 +0.939, Post-2020 +1.088). Live in impact/ & PIT backtest framework (6-Pillar Compass model untouched).
+
+**Re-Evaluation Trigger:** Live in production BTCUSD IMPACT & PIT backtest framework (I-099, 2026-12-05).
+
+**Pass Criteria:** N >= 120, |t_HAC| >= 2.0, q_BH < 0.10, p_boot < 0.10, economic sign aligned, Pre/Post-2020 positive, |r_collinear| < 0.70, and survives 25 bps transaction costs.
+
+### RQ-08: PIT Empirical Walk-Forward Study of I-098 & Systematic Signals (31 Signals · 124 Hypotheses · 2000–2026)
+
+- **Priority**: `MEDIUM` · **Status**: `COMPLETED_DISPLAY_ONLY_HOLD` · **Assets**: `ES1`, `NQ1`, `YM1`, `XAUUSD`, `XAGUSD`, `HG1`, `CL1`, `BZ1`, `DXY`, `EURUSD`, `USDJPY`, `BTCUSD`, `ETHUSD`
+
+**Hypothesis:** Evaluate strict causal D+1 predictive power using expanding Welford z-scores (2000–2026, n=6,751 US trading days, Newey-West HAC + Stationary Block Bootstrap + BH-FDR q < 0.10 + Pre/Post-2020 stability + 25 bps costs) across 31 new/systematic I-098 signals: Vol-Control Roll-off, CTA Breakout Convexity, GSR, Metals/Energy Basis-Momentum, BIS China Credit Impulse, FINRA Margin Debt YoY, Shiller ECY, CBOE DSPX/VXD/COR1M, DIY Constituent DIX, CoinMetrics Puell/Hash Ribbons/Exchange Supply %, ETH/BTC, Fed CB Swaps SWPT, TIC Equity Net, DTWEX AFE−EM, Regime-Conditional Surprise, and DJKS Event Jump.
+
+**Empirical Outcome:** LIVE PIT STUDY COMPLETED (0 PROMOTE_CANDIDATE · 108 DISPLAY_ONLY · 16 INSUFFICIENT_HISTORY_SHADOW): None of the 124 hypotheses passed all promotion gates simultaneously. Signals with positive raw t-stats (CTA_BREAKOUT_CONV_BTCUSD 5d IC +0.137 Sh0 +0.54 Sh25 +0.25 t_HAC +2.48 p_boot 0.016 but q_BH 0.1045; CBOE_DSPX ES1/NQ1 t_HAC +2.09..+2.39 but q_BH 0.1664 & negative Pre20; BIS_CN_CREDIT_IMPULSE → DXY t_HAC +2.02 but q_BH 0.1381) as well as negatively signed series (CM_EXCHANGE_SUPPLY_PCT BTC/ETH t_HAC −3.25 q_BH 0.0156; VOL_CTRL_ROLLOFF_5D_BTCUSD t_HAC −3.03) are strictly held at displayOnly=true; 16 BASIS_MOM_* & DIY_CONSTITUENT_DIX hypotheses remain guarded in shadow mode (<120 days). All 6-Pillar Compass model and publishers/impact/ weights remain 100% untouched against overfitting.
+
+**Re-Evaluation Trigger:** Re-evaluate once the 16 shadow hypotheses (BASIS_MOM_* & DIY_CONSTITUENT_DIX) accumulate >= 120 business days (~Q3 2027).
+
+**Pass Criteria:** N >= 120, |t_HAC| >= 2.0, q_BH < 0.10, p_boot < 0.10, economic sign aligned, Pre/Post-2020 positive, survives 25 bps costs, and Stage-2 ablation |r| < 0.70 with ΔSh20 > 0.02.

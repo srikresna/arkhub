@@ -34,7 +34,7 @@ Pada pekan HEAVY (≥ 15 pp), hindari over-leverage pada ES1/NQ1 menjelang penut
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
-- **Istilah Glosarium Terkait**: [`fed_communications`](/id/glossary/fed_communications/)
+- **Istilah Glosarium Terkait**: [`fed_communications`](/id/glossary/fed_communications/) · [`prediction_market_skew`](/id/glossary/prediction_market_skew/)
 
 ---
 

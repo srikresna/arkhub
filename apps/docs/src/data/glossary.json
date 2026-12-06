@@ -520,6 +520,16 @@
     "formula": "Spread_SPX_NDX = %Above200DMA(SP500) − %Above200DMA(NDX100) · Net_HL = New_52W_Highs − New_52W_Lows"
   },
   {
+    "key": "eia_weekly_inventory",
+    "stage": "local",
+    "domain": "commodities",
+    "titleId": "Inventaris Energi Mingguan EIA AS, Pita Musiman 5Y & Cushing OK",
+    "titleEn": "US EIA Weekly Energy Inventories, 5Y Seasonal Band & Cushing OK",
+    "plainId": "Data inventaris fisik mingguan resmi dari US Energy Information Administration (EIA API v2) mencakup minyak mentah komersial (WCESTUS1), hub serah fisik WTI Cushing Oklahoma (W_EPC0_SAX_YCUOK_MBBL), Cadangan Minyak Strategis SPR (WCSSTUS1), bensin (WGTSTUS1), distilat (WDISTUS1), dan gas alam (NW2_EPG0_SWO_R48_BCF) beserta perubahan mingguan (WoW), Z-score musiman 5 tahun, dan persentil musiman 5 tahun.",
+    "plainEn": "Official weekly physical energy storage telemetry from the US Energy Information Administration (EIA API v2) covering commercial crude (WCESTUS1), the WTI Cushing Oklahoma delivery hub (W_EPC0_SAX_YCUOK_MBBL), Strategic Petroleum Reserve SPR (WCSSTUS1), gasoline (WGTSTUS1), distillates (WDISTUS1), and natural gas (NW2_EPG0_SWO_R48_BCF) with week-over-week changes, 5-year seasonal Z-scores, and 5-year seasonal percentiles.",
+    "formula": "z_{5Y}(w) = (Stock_t − μ_{5Y,w}) / σ_{5Y,w} · Pctile_{5Y}(w) ∈ [0, 100] · Draw (WoW < 0) ⇒ Tightness"
+  },
+  {
     "key": "lineage_l1",
     "stage": "main",
     "domain": "audit",
@@ -730,6 +740,26 @@
     "formula": "Aligned = (|Score_20D| ≥ 15 ∧ |Fast_1_5D| ≥ 15 ∧ sign(20D) == sign(1–5D)) · Ranked by |Score_20D| + |Fast_1_5D|"
   },
   {
+    "key": "crypto_risk_gate",
+    "stage": "main",
+    "domain": "impact",
+    "titleId": "Gerbang Risiko Kripto RQ-03 (Veto Makro & Target Volatilitas 40%)",
+    "titleEn": "RQ-03 Crypto Risk Gate (Macro Veto & 40% Target-Vol Sizing)",
+    "plainId": "Aturan manajemen risiko khusus BTCUSD dan ETHUSD hasil kalibrasi PIT RQ-03 yang membatasi ukuran posisi berdasarkan volatilitas terealisasi 20 hari (target vol tahunan 40%, maksimum 1,00×) dan mengaktifkan veto keras 0,00× ketika tekanan stres sistemik (Pilar F Z ≤ −0,50) atau kontraksi likuiditas global G3 13 minggu (Δ13W < −$150B) terpicu.",
+    "plainEn": "PIT-calibrated RQ-03 risk guardrail for BTCUSD and ETHUSD that scales exposure to a 40% annualized volatility target using 20-day realized volatility (capped at 1.00×) and enforces a hard 0.00× long veto whenever systemic stress (Pillar F Z ≤ −0.50) or 13-week G3 global liquidity contraction (Δ13W < −$150B) is active.",
+    "formula": "Veto = (PillarF_Z ≤ −0.50) ∨ (G3_Δ13W < −$150B) · Scale = 0 if Veto else min(1.0, 40% / σ_{20D,ann})"
+  },
+  {
+    "key": "metals_defensive_overlay",
+    "stage": "main",
+    "domain": "impact",
+    "titleId": "Overlay Defensif Logam Mulia (RQ-02 · EBP & Kontraksi Deflasi)",
+    "titleEn": "Precious Metals Defensive Overlay (RQ-02 · EBP & Deflationary Contraction)",
+    "plainId": "Mekanisme rezim khusus emas (XAUUSD) dan perak (XAGUSD) hasil studi RQ-02 yang menonaktifkan sinyal short simetris dan mengaktifkan bias long defensif ketika premi risiko kredit Excess Bond Premium (EBP ≥ +0,50 pp) meningkat atau ekonomi memasuki kuadran Kontraksi Deflasi.",
+    "plainEn": "RQ-02 regime overlay for gold (XAUUSD) and silver (XAGUSD) that suppresses symmetric short triggers and activates a defensive long posture when the Federal Reserve Excess Bond Premium signals credit stress (EBP ≥ +0.50 pp) or the macro backdrop enters Deflationary Contraction.",
+    "formula": "Overlay_Active = (EBP ≥ +0.50 pp) ∨ (Quadrant == Deflationary Contraction) ∨ (PillarF_Stress)"
+  },
+  {
     "key": "vvix_cor_vol",
     "stage": "local",
     "domain": "macro",
@@ -858,6 +888,186 @@
     "plainId": "Indikator kerentanan struktural yang memantau risiko unwind paksa strategi arbitrage cash-futures US Treasury oleh hedge fund (posisi short futures CFTC Leveraged Funds sangat padat pada ZT/ZF/ZN/ZB/UB melawan posisi long obligasi kas yang dibiayai lewat repo DVP FICC), yang terpicu oleh lonjakan spread pendanaan DVP − SOFR, kenaikan volatilitas obligasi MOVE, dan kejenuhan neraca Primary Dealer.",
     "plainEn": "Structural fragility gauge tracking forced-unwind risk in leveraged hedge-fund US Treasury cash-futures basis trades (crowded CFTC Leveraged Funds net shorts across ZT/ZF/ZN/ZB/UB hedged against cash Treasuries financed in FICC DVP repo), triggered by spikes in the DVP − SOFR funding spread, MOVE bond volatility surges, and Primary Dealer balance-sheet congestion.",
     "formula": "SqueezeRisk = f( z_{COT,LevShort}(ZT..UB), DVP − SOFR, MOVE, NetUST_{Dealer} ) · Flag_{QE} ∈ {0, 1}"
+  },
+  {
+    "key": "djks_event_jump",
+    "stage": "local",
+    "domain": "audit",
+    "titleId": "Lompatan Event Tersirat Opsi DJKS (σ_J) & Gerak Ekspektasi 0,798σ",
+    "titleEn": "DJKS Options-Implied Event Jump (σ_J) & 0.798σ Expected Move",
+    "plainId": "Estimator selisih varians bebas-model Dubinsky–Johannes–Kaeck–Seeger (DJKS) yang mengekstrak volatilitas lompatan khusus hari rilis makro (σ_J) dari struktur tenor volatilitas tersirat opsi terdekat (CBOE VIX1D/VIX9D terhadap VIX untuk ES1, serta Deribit IV 7H terhadap IV 30H untuk BTCUSD dan ETHUSD), lalu mengonversinya menjadi gerak absolut ekspektasi harian √(2/π)·σ_J ≈ 0,798·σ_J bersama persentil IV pra-rilis 252 hari.",
+    "plainEn": "Model-free Dubinsky–Johannes–Kaeck–Seeger (DJKS) variance-difference estimator isolating scheduled macro release jump volatility (σ_J) from adjacent implied-volatility tenors (CBOE VIX1D/VIX9D versus VIX for ES1, and Deribit 7D versus 30D ATM IV for BTCUSD and ETHUSD), converted into an expected absolute event move √(2/π)·σ_J ≈ 0.798·σ_J alongside the 252-day pre-event IV percentile.",
+    "formula": "σ_J = √(max(0, (σ_1^2 − σ_2^2) / (1/T_1 − 1/T_2))) · E[|r_J|] = √(2/π) · σ_J ≈ 0.798 · σ_J"
+  },
+  {
+    "key": "regime_conditional_surprise",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Matriks Kejutan Makro Bersyarat Rezim (ρ_SB × COT_Z × JK × HAR-RV-J)",
+    "titleEn": "Regime-Conditional Macro Surprise Matrix (ρ_SB × COT_Z × JK × HAR-RV-J)",
+    "plainId": "Kerangka evaluasi reaksi kejutan makro kausal PIT di 10 keluarga rilis utama (CPI, Core CPI, NFP, Core PCE, FOMC, ISM Manufaktur, ISM Jasa, Penjualan Ritel, Klaim Pengangguran, dan PDB) yang mengondisikan sensitivitas harga terhadap korelasi Saham–Obligasi bergulir 60 hari (ρ_SB), kepadatan posisi CFTC COT (|z| ≥ 1,5), tingkat kelanjutan vs pembalikan yield D0 Jarociński–Karadi, serta rasio peluruhan lompatan HAR-RV-J.",
+    "plainEn": "Strictly causal PIT macro surprise evaluation across 10 major release families (CPI, Core CPI, NFP, Core PCE, FOMC, ISM Manufacturing, ISM Services, Retail Sales, Jobless Claims, and GDP) conditioning return sensitivity on the 60-day rolling Stock–Bond correlation (ρ_SB), pre-event CFTC COT crowding (|z| ≥ 1.5), Jarociński–Karadi D0 yield-retention continuation versus fade rates, and HAR-RV-J jump decay ratios.",
+    "formula": "S_k(t) = (Actual_t − Consensus_t) / σ_{k, ≤t−1} · Regime(ρ_{SB}) = {INFLATION_RATES if ρ_{SB} > 0.1; GROWTH if ρ_{SB} < −0.1}"
+  },
+  {
+    "key": "constituent_dix",
+    "stage": "local",
+    "domain": "finra",
+    "titleId": "DIY Indeks Dark Pool Konstituen (DIX · Reg SHO FINRA)",
+    "titleEn": "DIY Constituent Dark Pool Index (DIX · FINRA Reg SHO)",
+    "plainId": "Indeks akumulasi dark-pool berbobot nilai dolar konstituen S&P 500 dan Nasdaq-100 yang dihitung dari volume short harian FINRA Reg SHO dikalikan harga penutupan saham konstituen: Σ(short_vol · close) / Σ(total_vol · close), dilengkapi Z-score bergulir 20 hari dan 60 hari.",
+    "plainEn": "Dollar-weighted S&P 500 and Nasdaq-100 constituent dark-pool accumulation index computed from daily FINRA Reg SHO short volume weighted by constituent closing prices: Σ(short_vol · close) / Σ(total_vol · close), paired with 20-day and 60-day rolling Z-scores.",
+    "formula": "DIX_t = Σ_{i ∈ Index} (ShortVol_{i,t} · Close_{i,t}) / Σ_{i ∈ Index} (TotalVol_{i,t} · Close_{i,t}) · z_{60d} = (DIX_t − μ_{60}) / σ_{60}"
+  },
+  {
+    "key": "buyback_blackout",
+    "stage": "local",
+    "domain": "finra",
+    "titleId": "Persentase Bobot Buyback Blackout Korporasi (Rule 10b-18)",
+    "titleEn": "Corporate Buyback Blackout Weight Percentage (Rule 10b-18)",
+    "plainId": "Persentase bobot kapitalisasi konstituen SPY (S&P 500) dan QQQ (Nasdaq-100) yang sedang berada di dalam jendela larangan pembelian kembali saham sukarela menjelang rilis laporan keuangan kuartalan, diaproksimasi secara standar sebagai rentang [tanggal_rilis − 30 hari, tanggal_rilis + 2 hari].",
+    "plainEn": "Percentage of SPY (S&P 500) and QQQ (Nasdaq-100) index weight currently inside the voluntary pre-earnings corporate share-repurchase blackout window, standardized as [report_date − 30 days, report_date + 2 days].",
+    "formula": "BlackoutPct_t = Σ_{i: t ∈ [E_i − 30d, E_i + 2d]} w_i · PeakBlackout ⇔ BlackoutPct_t ≥ 50%"
+  },
+  {
+    "key": "puell_hash_ribbons",
+    "stage": "local",
+    "domain": "crypto_deriv",
+    "titleId": "Bitcoin Puell Multiple, Hash Ribbons & % Suplai di Bursa",
+    "titleEn": "Bitcoin Puell Multiple, Hash Ribbons & % Supply on Exchanges",
+    "plainId": "Rangkaian metrik siklus penambang dan pasokan on-chain Bitcoin dari CoinMetrics Community: Puell Multiple (nilai penerbitan harian BTC dalam USD dibagi rata-rata bergulir kausal 365 hari), Hash Ribbons (persilangan MA 30H vs MA 60H hashrate jaringan untuk mendeteksi kapitulasi dan pemulihan penambang), serta persentase suplai beredar yang tersimpan di alamat bursa.",
+    "plainEn": "Bitcoin miner-economics and on-chain supply cycle telemetry from CoinMetrics Community: the Puell Multiple (daily USD issuance divided by its causal 365-day moving average), Hash Ribbons (30D versus 60D network hashrate moving-average crossover tracking miner capitulation and recovery), and percentage of circulating supply held on exchange addresses.",
+    "formula": "Puell_t = IssUSD_t / MA_{365}(IssUSD)_t · ExSupplyPct_t = (SplyExNtv_t / SplyCur_t) × 100%"
+  },
+  {
+    "key": "china_credit_impulse",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Impuls Kredit Tiongkok BIS (WS_TC) & Indikator Utama OECD alat inspeksi terminal",
+    "titleEn": "BIS China Credit Impulse (WS_TC) & OECD Composite Leading Indicators (terminal inspection tool)",
+    "plainId": "Indikator siklus manufaktur dan permintaan komoditas global yang menggabungkan rasio kredit sektor swasta non-keuangan terhadap PDB Tiongkok dari BIS (WS_TC v2.0, dengan turunan kedua Δ² sebagai impuls kredit berjeda publikasi PIT +90 hari) bersama Composite Leading Indicators (alat inspeksi terminal) bulanan OECD untuk AS, Tiongkok, Inggris, Jepang, G20, dan Zona Euro (G4E).",
+    "plainEn": "Global industrial-cycle and commodity-demand indicators pairing Bank for International Settlements China private non-financial credit-to-GDP (WS_TC v2.0, whose second difference Δ² defines the credit impulse under a strict +90-day PIT lag) with monthly OECD Composite Leading Indicators (terminal inspection tool) across the US, China, UK, Japan, G20, and Eurozone (G4E).",
+    "formula": "CreditImpulse_{CN,t} = Δ_4(CreditGDP_t) − Δ_4(CreditGDP_{t−1}) · CLI_{100} = Trend-Restored Amplitude-Adjusted Cycle"
+  },
+  {
+    "key": "shiller_ecy",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Yale Shiller CAPE & Excess CAPE Yield (ECY)",
+    "titleEn": "Yale Shiller CAPE & Excess CAPE Yield (ECY)",
+    "plainId": "Pengukur valuasi ekuitas AS jangka panjang dan premi risiko ekuitas relatif terhadap imbal hasil obligasi riil dari seri historis Robert Shiller (1871–sekarang): Cyclically Adjusted P/E (CAPE, harga riil dibagi rata-rata laba riil 10 tahun) serta Excess CAPE Yield (ECY = 1/CAPE − imbal hasil riil 10Y US Treasury).",
+    "plainEn": "Long-horizon US equity valuation and relative equity-risk-premium gauge from Robert Shiller's historical series (1871–present): the Cyclically Adjusted Price-to-Earnings ratio (CAPE, real price divided by 10-year average real earnings) and Excess CAPE Yield (ECY = 1/CAPE − 10-year real US Treasury yield).",
+    "formula": "CAPE_t = P^{real}_t / ((1/10) Σ_{k=0}^{9} E^{real}_{t−k}) · ECY_t = (1 / CAPE_t) − r^{real}_{10Y,t}"
+  },
+  {
+    "key": "prediction_market_skew",
+    "stage": "local",
+    "domain": "intel",
+    "titleId": "Skew Nowcast Pra-Rilis & Probabilitas Pasar Prediksi (Kalshi / Polymarket)",
+    "titleEn": "Pre-Release Nowcast Skew & Prediction Market Odds (Kalshi / Polymarket)",
+    "plainId": "Pengukuran asimetri ekspektasi pra-rilis yang menyandingkan model nowcast resmi real-time (Cleveland Fed Inflation Nowcasting, Atlanta Fed GDPNow, Philadelphia Fed SPF) serta probabilitas kontrak biner pasar prediksi teregulasi dan terdesentralisasi (Kalshi dan Polymarket) terhadap konsensus ekonom, distandarkan secara kausal PIT menjadi nowcastSkewZ.",
+    "plainEn": "Pre-release expectation-asymmetry metric aligning live official nowcasts (Cleveland Fed Inflation Nowcasting, Atlanta Fed GDPNow, Philadelphia Fed SPF) and binary event-contract probabilities from regulated and decentralized prediction markets (Kalshi and Polymarket) against economist consensus, causally standardized into PIT nowcastSkewZ.",
+    "formula": "nowcastSkewZ = (EnsembleNowcast_t − Consensus_t) / σ_{PIT, ≤t−1} · Dispersion = Std(Sources_t)"
+  },
+  {
+    "key": "dealer_gex_zero_gamma",
+    "stage": "main",
+    "domain": "derivatives",
+    "titleId": "Dealer GEX & Zero-Gamma Flip (Black-76)",
+    "titleEn": "Dealer GEX & Zero-Gamma Flip (Black-76)",
+    "plainId": "Estimasi eksposur gamma dolar dealer per pergerakan 1% futures menggunakan model Black-76 pada open interest opsi CME, beserta titik harga Zero-Gamma Flip di mana rezim hedging dealer berubah dari meredam volatilitas (Positive Gamma) menjadi memperbesar pergerakan (Negative Gamma).",
+    "plainEn": "Estimated dealer dollar gamma exposure per 1% futures move using Black-76 on CME options open interest, together with the Zero-Gamma Flip level where dealer hedging transitions from volatility-dampening (Positive Gamma) to volatility-amplifying (Negative Gamma).",
+    "formula": "GEX_i(F) = s_i · Γ_B76(F,K_i,T_i,r,σ_i) · OI_i · M · F² · 0.01 · NetGEX(F_flip) = 0"
+  },
+  {
+    "key": "cta_trend_pivots",
+    "stage": "main",
+    "domain": "derivatives",
+    "titleId": "CTA Trend-Following Pivots (Multi-Horizon TSMOM)",
+    "titleEn": "CTA Trend-Following Pivots (Multi-Horizon TSMOM)",
+    "plainId": "Komposit sinyal tren time-series momentum (20/50/100/200 hari) yang dinormalisasi volatilitas EWMA 60 hari beserta level harga pivot eksak hari berikutnya P*(τ) yang memicu perubahan posisi dana sistematis CTA (Flat, +1, +2, −1, −2).",
+    "plainEn": "Multi-horizon time-series momentum trend composite (20/50/100/200D) scaled by 60D EWMA volatility, paired with exact next-day pivot prices P*(τ) where systematic CTA models shift positioning (Flat, +1, +2, −1, −2).",
+    "formula": "s_{h,t} = clip(ln(P_t/P_{t-h}) / (σ_{d,t}√h), −2, +2) · S_t = ¼Σ s_{h,t} · f(P*(τ)) = τ"
+  },
+  {
+    "key": "vol_control_deleveraging",
+    "stage": "main",
+    "domain": "derivatives",
+    "titleId": "Vol-Control Mechanical Leverage & Deleveraging Trigger",
+    "titleEn": "Vol-Control Mechanical Leverage & Deleveraging Trigger",
+    "plainId": "Model leverage mekanis dana target-volatilitas (seperti S&P Risk Control) yang menyesuaikan eksposur berdasarkan maksimum volatilitas terealisasi 10/20/60 hari, beserta ambang kejutan harian eksak |r*_{t+1}| yang memaksa penjualan otomatis.",
+    "plainEn": "Mechanical target-volatility fund leverage model (S&P Risk Control convention) scaling exposure by max(RV10, RV20, RV60), plus the exact closed-form 1-day shock |r*_{t+1}| that forces mechanical deleveraging.",
+    "formula": "L_t = min(L_max, σ_target / max(RV10, RV20, RV60)) · |r*_{t+1}| = √max(0, (10/A)σ_trig² − Σ_{i=0..8} r_{t-i}²)"
+  },
+  {
+    "key": "meucci_pca_neff",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "Meucci (2009) Correlation PCA & Effective Number of Bets (N_eff)",
+    "titleEn": "Meucci (2009) Correlation PCA & Effective Number of Bets (N_eff)",
+    "plainId": "Ukuran jumlah taruhan independen sejati (N_eff Shannon & HHI) dalam portofolio aktif menggunakan dekomposisi PCA matriks korelasi dengan bobot terekspansi volatilitas, sehingga beberapa posisi yang tampak berbeda namun didorong satu faktor makro langsung terdeteksi.",
+    "plainEn": "True independent bet count (Shannon & Herfindahl N_eff) across an active book via Correlation-matrix PCA with vol-scaled weights, revealing hidden single-factor crowding across nominally distinct positions.",
+    "formula": "R = D⁻¹ΣD⁻¹ = EΛEᵀ · w_vol = Dw · v_k = (Eᵀw_vol)_k² λ_k · p_k = v_k/Σv · N_eff = exp(−Σ p_k ln p_k)"
+  },
+  {
+    "key": "macro_fair_value_z",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "Cross-Asset Macro Fair-Value Residual Z (PIT Ridge + ECM Gate)",
+    "titleEn": "Cross-Asset Macro Fair-Value Residual Z (PIT Ridge + ECM Gate)",
+    "plainId": "Skor valuasi relatif aset terhadap fundamental makronya menggunakan regresi Ridge bergulir 504 hari bebas lookahead (strict PIT), dilengkapi gerbang Error-Correction Model (ECM) untuk mendeteksi apakah aset benar-benar mean-reverting atau sedang mengalami regime decoupling struktural.",
+    "plainEn": "Strict point-in-time 504D rolling Ridge valuation residual Z-score against orthogonal macro drivers, guarded by an Error-Correction Model (ECM) half-life and OOS R² gate that flags structural regime decoupling.",
+    "formula": "e_t = y_t − (β̂₀ + z_tᵀβ̂_{t-1}) · Z_FV = (e_t − ē_{126}) / s_{e,126} · Δe = α + γe_{t-1}"
+  },
+  {
+    "key": "g7_cb_pricing_matrix",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "G7+AU/CH Central Bank Pricing Matrix & Divergensi Kebijakan",
+    "titleEn": "G7+AU/CH Central Bank Pricing Matrix & Policy Divergence",
+    "plainId": "Matriks terpadu harga pasar ekspektasi suku bunga 7 bank sentral utama (Fed, ECB, BoE, BoJ, RBA, BoC, SNB) yang membandingkan rapat berikutnya, total bps terharga 12 bulan, suku bunga terminal, dan selisih divergensi kebijakan terhadap The Fed.",
+    "plainEn": "Unified short-end rate pricing matrix across 7 major central banks (Fed, ECB, BoE, BoJ, RBA, BoC, SNB), comparing next-meeting implied bps, 12-month priced path, terminal rate, and policy divergence versus the Fed.",
+    "formula": "−ln DF(T_k) = Σ_j (n_{k,j}/B) · f_j · Policy_Div_vs_Fed_bp = Priced_12M_CB − Priced_12M_Fed"
+  },
+  {
+    "key": "biggs_credit_impulse",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "Biggs–Mayer–Pick (2010) Credit Impulse Tiongkok",
+    "titleEn": "Biggs–Mayer–Pick (2010) China Credit Impulse",
+    "plainId": "Turunan kedua aliran kredit baru sektor swasta Tiongkok terhadap PDB nominal 4 kuartal (diukur dalam % PDB), membedakan percepatan kredit baru dari sekadar level stok utang/PDB.",
+    "plainEn": "Second derivative of China private-sector credit flow scaled by 4-quarter nominal GDP (% of GDP), isolating credit acceleration rather than static debt-to-GDP levels.",
+    "formula": "CI_4Q,t = (C_t − C_{t-4})/Y_t − (C_{t-4} − C_{t-8})/Y_{t-4} · Y_t = 100 · C_XDC,t / R_770,t"
+  },
+  {
+    "key": "ici_weekly_flows",
+    "stage": "raw",
+    "domain": "flow",
+    "titleId": "ICI Weekly Combined Mutual Fund & ETF Flows",
+    "titleEn": "ICI Weekly Combined Mutual Fund & ETF Flows",
+    "plainId": "Estimasi arus dana bersih mingguan gabungan reksa dana dan ETF AS resmi dari Investment Company Institute ($M) yang dipecah ke ekuitas domestik, ekuitas global, obligasi kena pajak, obligasi daerah, hybrid, dan komoditas.",
+    "plainEn": "Official Investment Company Institute weekly estimated combined US mutual fund and ETF net flows ($M), broken down across domestic equity, world equity, taxable bond, municipal bond, hybrid, and commodity funds.",
+    "formula": "Net_Flow_Weekly($M) = Est_Weekly_MF_Flow + Est_Weekly_ETF_Issuance"
+  },
+  {
+    "key": "relative_esi_spread",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "Relative Economic Surprise Spread (ESI_US − ESI_G7/CN)",
+    "titleEn": "Relative Economic Surprise Spread (ESI_US − ESI_G7/CN)",
+    "plainId": "Selisih Indeks Kejutan Ekonomi (actual vs konsensus terstandar) Amerika Serikat dibanding kawasan utama lain (EU, JP, GB, AU, CN, CA, CH) untuk mengukur keunggulan momentum data makro relatif.",
+    "plainEn": "Spread between the US Economic Surprise Index (standardized actual-minus-consensus surprises) and major peer economies (EU, JP, GB, AU, CN, CA, CH), quantifying relative macro data momentum.",
+    "formula": "Rel_ESI(US, X) = ESI_US − ESI_X · ESI_c = Σ w_k · ((Actual_k − Cons_k) / σ_k)"
+  },
+  {
+    "key": "rv_pair_matrix",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "10-Pair Beta/Vol-Neutral Relative Value (RV) Matrix",
+    "titleEn": "10-Pair Beta/Vol-Neutral Relative Value (RV) Matrix",
+    "plainId": "Matriks 10 pasangan nilai relatif lintas aset (XAU/XAG, XAU/HG, ES/NQ, SPY/IWM, ETH/BTC, CL/BZ, EUR/GBP, AUD/JPY, 2s10s, 5s30s) yang menyajikan Z-score 252 hari, kecepatan mean-reversion half-life Ornstein-Uhlenbeck (AR(1)), momentum 20D, carry, dan keselarasan kuadran Dalio.",
+    "plainEn": "Cross-asset 10-pair relative value matrix (XAU/XAG, XAU/HG, ES/NQ, SPY/IWM, ETH/BTC, CL/BZ, EUR/GBP, AUD/JPY, 2s10s, 5s30s) combining 252D Z-scores, 60D AR(1) Ornstein-Uhlenbeck half-life, 20D momentum, carry, and Dalio quadrant affinity.",
+    "formula": "Spread_t = ln(A_t/B_t) · Z_252 = (S_t − μ_252)/σ_252 · HL = −ln(2)/ln(φ̂_AR1)"
   },
   {
     "key": "global_liquidity_cycle",

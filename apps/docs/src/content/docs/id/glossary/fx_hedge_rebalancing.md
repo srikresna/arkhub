@@ -16,7 +16,7 @@ Diagnostik aliran valuta asing institusional berbasis BIS Bulletin 105 yang memi
 ## Formula & Spesifikasi
 
 $$
-Spread\_2Y_ICE = 0.693\cdot (US2Y-DE2Y) + 0.164\cdot (US2Y-JP2Y) + 0.143\cdot (US2Y-UK2Y) \quad \cdot \quad b\_CIP = ((((1 + r\_US\cdot \tau )\cdot S / F) - 1)/\tau  - r\_EU)\cdot 10000
+Spread\_2Y\_ICE = 0.693\cdot (US2Y-DE2Y) + 0.164\cdot (US2Y-JP2Y) + 0.143\cdot (US2Y-UK2Y) \quad \cdot \quad b\_CIP = ((((1 + r\_US\cdot \tau )\cdot S / F) - 1)/\tau  - r\_EU)\cdot 10000
 $$
 
 ## Landasan Analitik
@@ -35,7 +35,7 @@ Status HEDGE_REBALANCING memperingatkan bahwa pelemahan DXY dapat berlanjut mela
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Diagnostik Struktural (BSADF & BIS-105)](/id/quant/diagnostics-2025/)
-- **Istilah Glosarium Terkait**: [`global_liquidity_cycle`](/id/glossary/global_liquidity_cycle/) · [`inst_retail_divergence`](/id/glossary/inst_retail_divergence/) · [`market_seasonality`](/id/glossary/market_seasonality/) · [`bsadf_explosiveness`](/id/glossary/bsadf_explosiveness/)
+- **Istilah Glosarium Terkait**: [`meucci_pca_neff`](/id/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/id/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/id/glossary/rv_pair_matrix/) · [`global_liquidity_cycle`](/id/glossary/global_liquidity_cycle/)
 
 ---
 

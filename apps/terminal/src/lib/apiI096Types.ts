@@ -106,6 +106,13 @@ export interface I096OfrRepoHistoryPoint {
   readonly gcf_rate: Num
   readonly tri_rate: Num
   readonly sofr_rate: Num
+  readonly dvp_minus_sofr_bp?: Num
+}
+
+export interface I096EiaSeasonalSummaryItem {
+  readonly ts?: Str
+  readonly seasonal_5y_z?: Num
+  readonly seasonal_5y_pctile?: Num
 }
 
 export interface I096AuctionHistoryPoint {
@@ -134,4 +141,5 @@ export interface I096PlumbingEnergyChartsBundle {
   readonly ofr_repo_history?: readonly I096OfrRepoHistoryPoint[]
   readonly auction_allotments_history?: readonly I096AuctionHistoryPoint[]
   readonly eia_weekly_history?: Readonly<Record<string, readonly I096EiaWeeklyPoint[]>>
+  readonly eia_seasonal_summary?: Readonly<Record<string, I096EiaSeasonalSummaryItem>>
 }

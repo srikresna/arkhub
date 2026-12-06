@@ -35,7 +35,7 @@ Fase Rebound dan Calm mendukung eksposur aset berdurasi panjang (ekuitas growth,
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Musiman, Siklus GLI & Divergensi](/id/quant/seasonality-gli-divergence/)
-- **Istilah Glosarium Terkait**: [`inst_retail_divergence`](/id/glossary/inst_retail_divergence/) · [`market_seasonality`](/id/glossary/market_seasonality/) · [`bsadf_explosiveness`](/id/glossary/bsadf_explosiveness/) · [`fx_hedge_rebalancing`](/id/glossary/fx_hedge_rebalancing/)
+- **Istilah Glosarium Terkait**: [`meucci_pca_neff`](/id/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/id/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/id/glossary/rv_pair_matrix/) · [`inst_retail_divergence`](/id/glossary/inst_retail_divergence/)
 
 ---
 

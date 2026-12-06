@@ -1,5 +1,19 @@
-import type { AssetClass, TradeDirection } from "./schemas"
+import type { AssetClass, TradeDirection, TradeWatchSnapshot } from "./schemas"
 import { getKillzoneSessionAndWeekday } from "./killzones"
+import {
+  computeWatchSignalAttribution,
+  type WatchAttributionTradeSample,
+  type WatchSignalAttribution
+} from "./tradingWatchAttribution"
+
+export {
+  classifyWatchAlignmentTier,
+  computeWatchSignalAttribution,
+  type WatchAlignmentTier,
+  type WatchAlphaDecomposition,
+  type WatchAttributionBucketRow,
+  type WatchSignalAttribution
+} from "./tradingWatchAttribution"
 
 export interface JournalRecordForAnalytics {
   id: string
@@ -18,6 +32,7 @@ export interface JournalRecordForAnalytics {
   dailyPlanId?: string | null
   mistakeTags?: readonly string[]
   setupTags?: readonly string[]
+  watchSnapshot?: TradeWatchSnapshot | null
 }
 
 export interface EquityPoint {
@@ -100,6 +115,7 @@ export interface JournalAnalyticsSummary {
   planAdherence: PlanAdherenceAnalytics
   mistakeBreakdown: MistakeBreakdownRow[]
   insights: EdgeInsightItem[]
+  watchAttribution: WatchSignalAttribution
 }
 
 function roundTo(value: number, decimals: number): number {
@@ -277,6 +293,7 @@ export function computeJournalAnalytics(
   const onPlanBucket = createBucket("on_plan", "On-Plan")
   const offPlanBucket = createBucket("off_plan", "Off-Plan")
   const mistakeMap = new Map<string, { count: number; totalR: number }>()
+  const watchSamples: WatchAttributionTradeSample[] = []
 
   for (const item of ordered) {
     const t = item.trade
@@ -400,6 +417,16 @@ export function computeJournalAnalytics(
       addTradeToBucket(offPlanBucket, r, pnl, hasOutcome)
     }
 
+    watchSamples.push({
+      symbol: t.symbol,
+      direction: t.direction,
+      r,
+      pnl,
+      hasOutcome,
+      isOnPlan,
+      watchSnapshot: t.watchSnapshot ?? null
+    })
+
     if (t.mistakeTags && t.mistakeTags.length > 0) {
       for (const rawTag of t.mistakeTags) {
         const tag = rawTag.trim()
@@ -513,6 +540,8 @@ export function computeJournalAnalytics(
     })
   }
 
+  const watchAttribution = computeWatchSignalAttribution(watchSamples, averageR)
+
   return {
     totalTrades: ordered.length,
     closedTrades,
@@ -538,6 +567,7 @@ export function computeJournalAnalytics(
       costOfIndisciplineR
     },
     mistakeBreakdown,
-    insights
+    insights,
+    watchAttribution
   }
 }

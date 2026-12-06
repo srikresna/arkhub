@@ -16,7 +16,7 @@ Tujuh rasio kekuatan relatif berbasis harga adjusted total-return (mencakup divi
 ## Formula & Spesifikasi
 
 $$
-R_t = AdjClose(Num)_t / AdjClose(Den)_t \quad \cdot \quad z\_252d = (R_t - \mu _252d) / \sigma _252d \quad \cdot \quad Pct\_252d = rank(R_t, 252d)
+R_t = AdjClose(Num)_t / AdjClose(Den)_t \quad \cdot \quad z\_252d = (R_t - \mu_{252d}) / \sigma_{252d} \quad \cdot \quad Pct\_252d = rank(R_t, 252d)
 $$
 
 ## Landasan Analitik

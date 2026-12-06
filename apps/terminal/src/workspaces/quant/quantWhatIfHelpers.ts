@@ -3,38 +3,93 @@ import {
   type PillarId,
   type WhatIfShockVector
 } from "@phark/shared"
-import type { CrmTradeJournalItem } from "@/lib/api"
+import type { CrmTradeJournalItem, WatchMacroResponse } from "@/lib/api"
 
-const CRM_SYMBOL_ALIASES: Readonly<Record<string, string>> = {
-  "GC1!": "XAUUSD",
-  GC1: "XAUUSD",
-  GOLD: "XAUUSD",
-  "SI1!": "XAGUSD",
-  SI1: "XAGUSD",
-  SILVER: "XAGUSD",
-  "HG1!": "HG1",
-  "CL1!": "CL1",
-  "BZ1!": "BZ1",
-  "ES1!": "ES1",
-  "NQ1!": "NQ1",
-  NAS100: "NQ1",
-  "YM1!": "YM1",
-  "6E1!": "EURUSD",
-  "6B1!": "GBPUSD",
-  "6J1!": "USDJPY",
-  "BTCUSDT.P": "BTCUSD",
-  BTCUSDT: "BTCUSD",
-  "ETHUSDT.P": "ETHUSD",
-  ETHUSDT: "ETHUSD"
+export interface CrmSymbolAlias {
+  readonly asset: string
+  readonly sign: 1 | -1
+}
+
+export const CRM_SYMBOL_ALIASES: Readonly<Record<string, CrmSymbolAlias>> = {
+  "GC1!": { asset: "XAUUSD", sign: 1 },
+  GC1: { asset: "XAUUSD", sign: 1 },
+  "MGC1!": { asset: "XAUUSD", sign: 1 },
+  GOLD: { asset: "XAUUSD", sign: 1 },
+  XAU: { asset: "XAUUSD", sign: 1 },
+  "SI1!": { asset: "XAGUSD", sign: 1 },
+  SI1: { asset: "XAGUSD", sign: 1 },
+  SILVER: { asset: "XAGUSD", sign: 1 },
+  "HG1!": { asset: "HG1", sign: 1 },
+  COPPER: { asset: "HG1", sign: 1 },
+  "CL1!": { asset: "CL1", sign: 1 },
+  WTI: { asset: "CL1", sign: 1 },
+  USOIL: { asset: "CL1", sign: 1 },
+  "BZ1!": { asset: "BZ1", sign: 1 },
+  BRENT: { asset: "BZ1", sign: 1 },
+  UKOIL: { asset: "BZ1", sign: 1 },
+  "ES1!": { asset: "ES1", sign: 1 },
+  "MES1!": { asset: "ES1", sign: 1 },
+  SPX: { asset: "ES1", sign: 1 },
+  SPY: { asset: "ES1", sign: 1 },
+  US500: { asset: "ES1", sign: 1 },
+  "NQ1!": { asset: "NQ1", sign: 1 },
+  "MNQ1!": { asset: "NQ1", sign: 1 },
+  NAS100: { asset: "NQ1", sign: 1 },
+  NDX: { asset: "NQ1", sign: 1 },
+  QQQ: { asset: "NQ1", sign: 1 },
+  "YM1!": { asset: "YM1", sign: 1 },
+  "MYM1!": { asset: "YM1", sign: 1 },
+  US30: { asset: "YM1", sign: 1 },
+  DJIA: { asset: "YM1", sign: 1 },
+  "DX1!": { asset: "DXY", sign: 1 },
+  DX1: { asset: "DXY", sign: 1 },
+  "6E1!": { asset: "EURUSD", sign: 1 },
+  "6E1": { asset: "EURUSD", sign: 1 },
+  "6B1!": { asset: "GBPUSD", sign: 1 },
+  "6B1": { asset: "GBPUSD", sign: 1 },
+  "6A1!": { asset: "AUDUSD", sign: 1 },
+  "6A1": { asset: "AUDUSD", sign: 1 },
+  "6J1!": { asset: "USDJPY", sign: -1 },
+  "6J1": { asset: "USDJPY", sign: -1 },
+  JPYUSD: { asset: "USDJPY", sign: -1 },
+  "6C1!": { asset: "USDCAD", sign: -1 },
+  "6C1": { asset: "USDCAD", sign: -1 },
+  CADUSD: { asset: "USDCAD", sign: -1 },
+  "6S1!": { asset: "USDCHF", sign: -1 },
+  "6S1": { asset: "USDCHF", sign: -1 },
+  CHFUSD: { asset: "USDCHF", sign: -1 },
+  "BTCUSDT.P": { asset: "BTCUSD", sign: 1 },
+  BTCUSDT: { asset: "BTCUSD", sign: 1 },
+  "BTC/USDT": { asset: "BTCUSD", sign: 1 },
+  "BTCUSD.P": { asset: "BTCUSD", sign: 1 },
+  "BTC1!": { asset: "BTCUSD", sign: 1 },
+  "MBT1!": { asset: "BTCUSD", sign: 1 },
+  "ETHUSDT.P": { asset: "ETHUSD", sign: 1 },
+  ETHUSDT: { asset: "ETHUSD", sign: 1 },
+  "ETH/USDT": { asset: "ETHUSD", sign: 1 },
+  "ETHUSD.P": { asset: "ETHUSD", sign: 1 },
+  "ETH1!": { asset: "ETHUSD", sign: 1 },
+  "MET1!": { asset: "ETHUSD", sign: 1 }
 }
 
 const CORE_SET = new Set<string>(QUANT_CORE_ASSETS)
 
-export function normalizeCoreSymbol(raw: string): string | null {
+export function resolveCrmSymbolMapping(raw: string): CrmSymbolAlias {
   const upper = raw.trim().toUpperCase()
-  if (CORE_SET.has(upper)) return upper
   const mapped = CRM_SYMBOL_ALIASES[upper]
-  return mapped && CORE_SET.has(mapped) ? mapped : null
+  if (mapped) return mapped
+  return { asset: upper, sign: 1 }
+}
+
+export function normalizeCoreSymbolWithSign(raw: string): CrmSymbolAlias | null {
+  const upper = raw.trim().toUpperCase()
+  if (CORE_SET.has(upper)) return { asset: upper, sign: 1 }
+  const mapped = CRM_SYMBOL_ALIASES[upper]
+  return mapped && CORE_SET.has(mapped.asset) ? mapped : null
+}
+
+export function normalizeCoreSymbol(raw: string): string | null {
+  return normalizeCoreSymbolWithSign(raw)?.asset ?? null
 }
 
 export interface CrmWeightResolution {
@@ -42,67 +97,139 @@ export interface CrmWeightResolution {
   readonly mode: "none" | "notional" | "risk" | "equal_1r"
   readonly matchedCount: number
   readonly totalOpenCount: number
+  readonly fallbackCount: number
+  readonly droppedCount: number
+}
+
+function medianPositive(values: readonly number[]): number | null {
+  const sorted = values.filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => a - b)
+  if (sorted.length === 0) return null
+  const mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
 }
 
 export function resolveWeightsFromCrmTrades(
   openTrades: readonly CrmTradeJournalItem[]
 ): CrmWeightResolution {
   const matched = openTrades
-    .map((tr) => ({ tr, sym: normalizeCoreSymbol(tr.symbol) }))
+    .map((tr) => {
+      const mapping = normalizeCoreSymbolWithSign(tr.symbol)
+      if (!mapping) return null
+      const tradeDirSign: 1 | -1 = tr.direction === "short" ? -1 : 1
+      const effectiveSign: 1 | -1 = (tradeDirSign * mapping.sign) as 1 | -1
+      return { tr, sym: mapping.asset, sign: effectiveSign }
+    })
     .filter(
-      (item): item is { readonly tr: CrmTradeJournalItem; readonly sym: string } =>
-        item.sym !== null
+      (item): item is { readonly tr: CrmTradeJournalItem; readonly sym: string; readonly sign: 1 | -1 } =>
+        item !== null
     )
 
   if (matched.length === 0) {
-    return { weights: {}, mode: "none", matchedCount: 0, totalOpenCount: openTrades.length }
+    return {
+      weights: {},
+      mode: "none",
+      matchedCount: 0,
+      totalOpenCount: openTrades.length,
+      fallbackCount: 0,
+      droppedCount: 0
+    }
   }
 
-  const notionals = matched.map(({ tr, sym }) => {
-    const sign = tr.direction === "short" ? -1 : 1
+  const rows = matched.map(({ tr, sym, sign }) => {
     const explicit =
-      typeof tr.notionalValue === "number" && tr.notionalValue > 0 ? tr.notionalValue : null
+      typeof tr.notionalValue === "number" && Number.isFinite(tr.notionalValue) && tr.notionalValue > 0
+        ? tr.notionalValue
+        : null
     const derived =
       explicit ??
       (typeof tr.entryPrice === "number" &&
+      Number.isFinite(tr.entryPrice) &&
       tr.entryPrice > 0 &&
       typeof tr.positionSize === "number" &&
+      Number.isFinite(tr.positionSize) &&
       tr.positionSize > 0
         ? tr.entryPrice *
           tr.positionSize *
-          (tr.contractMultiplier && tr.contractMultiplier > 0 ? tr.contractMultiplier : 1)
+          (typeof tr.contractMultiplier === "number" &&
+          Number.isFinite(tr.contractMultiplier) &&
+          tr.contractMultiplier > 0
+            ? tr.contractMultiplier
+            : 1)
         : null)
-    return { sym, sign, val: derived }
+    const risk =
+      typeof tr.riskAmount === "number" && Number.isFinite(tr.riskAmount) && tr.riskAmount > 0
+        ? tr.riskAmount
+        : null
+    return { sym, sign, notional: derived, risk }
   })
 
-  if (notionals.some((n) => n.val !== null)) {
-    const gross = notionals.reduce((acc, n) => acc + (n.val ?? 0), 0)
+  const knownNotionals = rows
+    .map((r) => r.notional)
+    .filter((v): v is number => v !== null)
+
+  if (knownNotionals.length > 0) {
+    const ratios = rows
+      .filter((r): r is typeof r & { readonly notional: number; readonly risk: number } =>
+        r.notional !== null && r.risk !== null
+      )
+      .map((r) => r.notional / r.risk)
+    const medianNotionalPerRisk = medianPositive(ratios)
+    const fallbackNotionalUnit = medianPositive(knownNotionals) ?? knownNotionals[0]
+    let fallbackCount = 0
+    let droppedCount = 0
+
+    const resolved = rows.map((r) => {
+      if (r.notional !== null) return { ...r, val: r.notional }
+      if (r.risk !== null && medianNotionalPerRisk !== null) {
+        fallbackCount += 1
+        return { ...r, val: r.risk * medianNotionalPerRisk }
+      }
+      if (fallbackNotionalUnit > 0) {
+        fallbackCount += 1
+        return { ...r, val: fallbackNotionalUnit }
+      }
+      droppedCount += 1
+      return { ...r, val: null as number | null }
+    })
+
+    const gross = resolved.reduce((acc, r) => acc + (r.val ?? 0), 0)
     if (gross > 0) {
       const weights: Record<string, number> = {}
-      for (const n of notionals) {
-        if (n.val === null) continue
-        weights[n.sym] = Number(((weights[n.sym] ?? 0) + (n.sign * n.val) / gross).toFixed(4))
+      for (const r of resolved) {
+        if (r.val === null) continue
+        weights[r.sym] = Number(((weights[r.sym] ?? 0) + (r.sign * r.val) / gross).toFixed(4))
       }
       return {
         weights,
         mode: "notional",
         matchedCount: matched.length,
-        totalOpenCount: openTrades.length
+        totalOpenCount: openTrades.length,
+        fallbackCount,
+        droppedCount
       }
     }
   }
 
-  const risks = matched.map(({ tr, sym }) => ({
-    sym,
-    sign: tr.direction === "short" ? -1 : 1,
-    val: typeof tr.riskAmount === "number" && tr.riskAmount > 0 ? tr.riskAmount : null
-  }))
+  const knownRisks = rows.map((r) => r.risk).filter((v): v is number => v !== null)
+  if (knownRisks.length > 0) {
+    const fallbackRiskUnit = medianPositive(knownRisks) ?? knownRisks[0]
+    let fallbackCount = 0
+    let droppedCount = 0
 
-  if (risks.some((r) => r.val !== null)) {
-    const grossRisk = risks.reduce((acc, r) => acc + (r.val ?? 0), 0)
+    const resolved = rows.map((r) => {
+      if (r.risk !== null) return { ...r, val: r.risk }
+      if (fallbackRiskUnit > 0) {
+        fallbackCount += 1
+        return { ...r, val: fallbackRiskUnit }
+      }
+      droppedCount += 1
+      return { ...r, val: null as number | null }
+    })
+
+    const grossRisk = resolved.reduce((acc, r) => acc + (r.val ?? 0), 0)
     if (grossRisk > 0) {
       const weights: Record<string, number> = {}
-      for (const r of risks) {
+      for (const r of resolved) {
         if (r.val === null) continue
         weights[r.sym] = Number(((weights[r.sym] ?? 0) + (r.sign * r.val) / grossRisk).toFixed(4))
       }
@@ -110,22 +237,25 @@ export function resolveWeightsFromCrmTrades(
         weights,
         mode: "risk",
         matchedCount: matched.length,
-        totalOpenCount: openTrades.length
+        totalOpenCount: openTrades.length,
+        fallbackCount,
+        droppedCount
       }
     }
   }
 
   const unit = 1 / matched.length
   const weights: Record<string, number> = {}
-  for (const { tr, sym } of matched) {
-    const sign = tr.direction === "short" ? -1 : 1
+  for (const { sym, sign } of matched) {
     weights[sym] = Number(((weights[sym] ?? 0) + sign * unit).toFixed(4))
   }
   return {
     weights,
     mode: "equal_1r",
     matchedCount: matched.length,
-    totalOpenCount: openTrades.length
+    totalOpenCount: openTrades.length,
+    fallbackCount: matched.length,
+    droppedCount: 0
   }
 }
 
@@ -160,6 +290,85 @@ export function extractBaselinePillars(
     }
   }
   return out
+}
+
+export function extractLivePillarCHeatZ(
+  regime: Record<string, unknown> | null | undefined
+): number | null {
+  if (!regime) return null
+  const quad = regime.quadrant as Record<string, unknown> | undefined
+  if (quad) {
+    if (typeof quad.heat_z === "number" && Number.isFinite(quad.heat_z)) return quad.heat_z
+    if (typeof quad.inflation_heat === "number" && Number.isFinite(quad.inflation_heat)) {
+      return quad.inflation_heat
+    }
+  }
+  const rawPillars = (regime.pillars ??
+    (regime.regime as Record<string, unknown> | undefined)?.pillars) as unknown
+  if (Array.isArray(rawPillars)) {
+    const pC = rawPillars.find((p) => {
+      if (!p || typeof p !== "object") return false
+      const rec = p as Record<string, unknown>
+      const id = String(rec.id ?? rec.block ?? "")
+        .replace(/^PILLAR_/i, "")
+        .toUpperCase()
+      return id === "C"
+    }) as Record<string, unknown> | undefined
+    if (pC) {
+      if (typeof pC.heat_z === "number" && Number.isFinite(pC.heat_z)) return pC.heat_z
+      const inp = pC.inputs as Record<string, unknown> | undefined
+      if (typeof inp?.heat_z === "number" && Number.isFinite(inp.heat_z)) return inp.heat_z
+    }
+  } else if (rawPillars && typeof rawPillars === "object") {
+    const pC = (rawPillars as Record<string, unknown>).C as Record<string, unknown> | undefined
+    if (pC && typeof pC === "object") {
+      if (typeof pC.heat_z === "number" && Number.isFinite(pC.heat_z)) return pC.heat_z
+      const inp = pC.inputs as Record<string, unknown> | undefined
+      if (typeof inp?.heat_z === "number" && Number.isFinite(inp.heat_z)) return inp.heat_z
+    }
+  }
+  const pillars = extractBaselinePillars(regime)
+  if (typeof pillars.C === "number" && Number.isFinite(pillars.C)) {
+    return Number((-pillars.C).toFixed(4))
+  }
+  return null
+}
+
+export function extractLiveNetLiqLevelB(
+  macroData: WatchMacroResponse | null | undefined
+): number | null {
+  const normalizeB = (v: unknown): number | null => {
+    if (typeof v !== "number" || !Number.isFinite(v) || v <= 0) return null
+    return v >= 1e5 ? v / 1000 : v
+  }
+  const liq = (macroData?.liquidity ?? null) as {
+    readonly latest?: { readonly net_liquidity_b?: number | null; readonly net_liquidity?: number | null } | null
+    readonly net_liquidity_b?: number | null
+    readonly net_liquidity?: number | null
+    readonly history?: readonly {
+      readonly net_liquidity_b?: number | null
+      readonly net_liquidity?: number | null
+    }[]
+  } | null
+
+  const fromLatest = normalizeB(liq?.latest?.net_liquidity_b ?? liq?.latest?.net_liquidity)
+  if (fromLatest !== null) return fromLatest
+
+  const hist = liq?.history ?? []
+  for (let i = hist.length - 1; i >= 0; i -= 1) {
+    const val = normalizeB(hist[i]?.net_liquidity_b ?? hist[i]?.net_liquidity)
+    if (val !== null) return val
+  }
+
+  const fromRoot = normalizeB(liq?.net_liquidity_b ?? liq?.net_liquidity)
+  if (fromRoot !== null) return fromRoot
+
+  const walclPts = macroData?.seriesBundles?.["FRED:WALCL"]?.points ?? []
+  for (let i = walclPts.length - 1; i >= 0; i -= 1) {
+    const val = normalizeB(walclPts[i]?.[1])
+    if (val !== null) return val
+  }
+  return null
 }
 
 export interface WhatIfSliderSpec {

@@ -16,7 +16,7 @@ Mengukur seberapa luas saham anggota S&P 500 ikut naik atau turun dalam satu ses
 ## Formula & Spesifikasi
 
 $$
-\%Adv = Advances / (Advances + Declines + Unchanged) \quad \cdot \quad Spread\_EW_CW = (Return\_EW - Return\_CW) \times  10,000 bp
+\%Adv = Advances / (Advances + Declines + Unchanged) \quad \cdot \quad Spread\_EW\_CW = (Return\_EW - Return\_CW) \times  10,000 bp
 $$
 
 ## Landasan Analitik

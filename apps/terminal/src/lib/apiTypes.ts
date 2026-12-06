@@ -139,7 +139,17 @@ export interface AssetImpactItem {
     readonly chg_1d_pct: number | null
     readonly chg_5d_pct: number | null
     readonly chg_20d_pct: number | null
-    readonly range_52w_pos_pct: number
+    readonly chg_60d_pct?: number | null
+    readonly range_52w_pos_pct: number | null
+    readonly atr_14?: number | null
+    readonly atr_14_pct?: number | null
+    readonly ohlc_30d?: readonly {
+      readonly ts: string
+      readonly open?: number | null
+      readonly high: number
+      readonly low: number
+      readonly close: number
+    }[]
     readonly sparkline_30d: readonly (readonly [string, number])[]
   } | null
   readonly crypto_risk_context?: CryptoRiskContext | null

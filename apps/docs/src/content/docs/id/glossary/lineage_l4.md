@@ -30,7 +30,7 @@ Jika L4 menunjukkan keterlambatan rilis, verifikasi ulang pilar terkait sebelum 
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Protokol Anti Look-Ahead (Strict PIT)](/id/backtest/protocol/)
-- **Istilah Glosarium Terkait**: [`lineage_l1`](/id/glossary/lineage_l1/) · [`lineage_l2`](/id/glossary/lineage_l2/) · [`lineage_l3`](/id/glossary/lineage_l3/)
+- **Istilah Glosarium Terkait**: [`lineage_l1`](/id/glossary/lineage_l1/) · [`lineage_l2`](/id/glossary/lineage_l2/) · [`lineage_l3`](/id/glossary/lineage_l3/) · [`djks_event_jump`](/id/glossary/djks_event_jump/)
 
 ---
 

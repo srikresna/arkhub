@@ -4,6 +4,7 @@ import { DbService, watchSnapshots } from "@phark/db"
 import {
   computeLiveExactShapleyR2,
   DatabaseError,
+  isModifiedFromDefault,
   recomputeAssetImpact,
   recomputeMacroPillars,
   sanitizeCalcParams,
@@ -199,8 +200,9 @@ export function buildWatchComputeResponse(input: {
   const cleanParams = sanitizeCalcParams(input.params ?? {})
   const symbol = normalizeComputeSymbol(input.symbol)
   const macro = recomputeMacroPillars(input.seriesMap, cleanParams)
+  const effectiveMacro = isModifiedFromDefault(cleanParams) ? macro : null
   const assets = input.canonicalAssets.map((asset) =>
-    recomputeAssetImpact(asset, input.seriesMap, cleanParams, macro)
+    recomputeAssetImpact(asset, input.seriesMap, cleanParams, effectiveMacro)
   )
 
   let shapley: WatchComputeResponse["shapley"] = null

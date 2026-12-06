@@ -12,12 +12,6 @@ import {
   type CalculationReceiptStep
 } from "./auditReceiptsCore"
 
-function resolveOrigin(): string {
-  return typeof window !== "undefined" && window.location?.origin
-    ? window.location.origin
-    : "https://watch.srikresna.tech"
-}
-
 export function buildRnskReceipt(input: {
   readonly asOf: string
   readonly rows: readonly I095OptionsRnskRow[]
@@ -37,21 +31,15 @@ export function buildRnskReceipt(input: {
   const headline = lead
     ? `${lead.symbol} RNSK ${fmtSignedNum(lead.rnsk, 3)} (${active.length}/${input.rows.length} active)`
     : `${input.rows.length} contracts awaiting surface`
-  const origin = resolveOrigin()
-  const pythonSnippet = [
-    "import math, os, requests",
-    `TITLE = ${JSON.stringify("CME Options RNSK & 25d Skew")}`,
-    `FORMULA = ${JSON.stringify(formula)}`,
-    `URL = ${JSON.stringify(`${origin}/api/watch/flow`)}`,
-    'TOKEN = os.environ.get("ARKWATCH_API_TOKEN", "")',
-    'resp = requests.get(URL, headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30)',
-    "resp.raise_for_status()",
-    'rows = (resp.json().get("i095MetalsEnergy") or {}).get("options_rnsk") or []',
-    'print(TITLE, "| source: cme_options_settlements | rows:", len(rows))',
-    'print("Formula:", FORMULA)',
-    'for r in rows:',
-    '    print(r.get("symbol"), "ATM_IV=", r.get("iv_atm"), "Skew25d=", r.get("skew_25d"), "RNSK=", r.get("rnsk"))'
-  ].join("\n")
+  const exportSeriesIds =
+    input.rows.length > 0
+      ? Array.from(new Set(input.rows.map((r) => `CME:RNSK_${r.symbol.trim().toUpperCase()}`)))
+      : ["CME:RNSK_OG", "CME:RNSK_SO", "CME:RNSK_HXE"]
+  const pythonSnippet = buildPythonVerifyScript({
+    title: "CME Options RNSK & 25d Skew (cme_options_settlements)",
+    formula,
+    seriesIds: exportSeriesIds
+  })
   return {
     id: "i095-cme-options-rnsk",
     title: "CME Options Risk-Neutral Skewness (RNSK) & 25d Skew",
@@ -70,8 +58,10 @@ export function buildRnskReceipt(input: {
     notes: [
       "Underlying forward is anchored to ATM Put-Call Parity F_pcp = K + e^{rT}(C - P) with product-specific CME expiry rules so serial COMEX options align with their active futures contract.",
       "Positive RNSK / positive 25d skew signals upside call tail pricing (squeeze or physical shortage risk).",
-      "Negative RNSK / negative 25d skew signals downside put crash-protection demand."
+      "Negative RNSK / negative 25d skew signals downside put crash-protection demand.",
+      "Verify programmatically with a Quant API Bearer token (scopes: quant:read, quant:export) via /api/quant/v1/export, or inspect deepBundles.i095_metals_energy on /api/watch/macro with an authenticated browser cookie session."
     ],
+    exportSeriesIds,
     pythonSnippet
   }
 }
@@ -100,21 +90,15 @@ export function buildMetalsBasisMomReceipt(input: {
   const headline = lead
     ? `${lead.symbol} ${fmtSignedNum(lead.ann_basis_pct, 2, "%")} (${lead.regime ?? "ACTIVE"})`
     : `${input.rows.length} metals awaiting strip`
-  const origin = resolveOrigin()
-  const pythonSnippet = [
-    "import os, requests",
-    `TITLE = ${JSON.stringify("Metals Futures Basis-Momentum (cme_settlements)")}`,
-    `FORMULA = ${JSON.stringify(formula)}`,
-    `URL = ${JSON.stringify(`${origin}/api/watch/flow`)}`,
-    'TOKEN = os.environ.get("ARKWATCH_API_TOKEN", "")',
-    'resp = requests.get(URL, headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30)',
-    "resp.raise_for_status()",
-    'rows = (resp.json().get("i095MetalsEnergy") or {}).get("basis_momentum") or []',
-    'print(TITLE, "| source: cme_settlements (OI >= 500, vol >= 50, dte >= 10) | rows:", len(rows))',
-    'print("Formula:", FORMULA)',
-    'for r in rows:',
-    '    print(r.get("symbol"), "F1=", r.get("front_price"), "F2=", r.get("next_price"), "AnnBasis%=", r.get("ann_basis_pct"), "BM20=", r.get("basis_mom_20d"), "BM60=", r.get("basis_mom_60d"))'
-  ].join("\n")
+  const exportSeriesIds =
+    input.rows.length > 0
+      ? Array.from(new Set(input.rows.map((r) => `CME:BM20_${r.symbol.trim().toUpperCase()}`)))
+      : ["CME:BM20_GC", "CME:BM20_SI", "CME:BM20_HG"]
+  const pythonSnippet = buildPythonVerifyScript({
+    title: "Metals Futures Basis-Momentum (cme_settlements)",
+    formula,
+    seriesIds: exportSeriesIds
+  })
   return {
     id: "i095-metals-basis-momentum",
     title: "Metals Futures Basis & Basis-Momentum (20D / 60D)",
@@ -132,8 +116,10 @@ export function buildMetalsBasisMomReceipt(input: {
     notes: [
       "Follows Boons & Prado (2019, Journal of Finance): BasisMom_w compounds daily front vs back contract returns over trailing 20D/60D windows on liquid contracts (OI >= 500, vol >= 50, dte >= 10), excluding post-FND illiquid delivery months.",
       "Positive annualized basis (F1 > F2) reflects backwardation / physical tightness; negative reflects contango.",
-      "EIA weekly energy inventory series (WCESTUS1, Cushing, SPR WCSSTUS1, Gasoline, Distillates) convert MBBL / 1000 to Million Barrels (M bbl) and compare against 5-year same-week seasonal bands (P25–P75 & median) aligned to Wednesday release dates."
+      "EIA weekly energy inventory series (WCESTUS1, Cushing, SPR WCSSTUS1, Gasoline, Distillates) convert MBBL / 1000 to Million Barrels (M bbl) and compare against 5-year same-week seasonal bands (P25–P75 & median) aligned to Wednesday release dates.",
+      "Verify programmatically with a Quant API Bearer token (scopes: quant:read, quant:export) via /api/quant/v1/export, or inspect deepBundles.i095_metals_energy on /api/watch/macro with an authenticated browser cookie session."
     ],
+    exportSeriesIds,
     pythonSnippet
   }
 }
@@ -234,21 +220,20 @@ export function buildDeribitSurfaceReceipt(input: {
   const headline = lead
     ? `${lead.currency} DVOL ${fmtNum(lead.dvol_close, 1)} · RR25 ${fmtSignedNum(lead.rr25_30d, 2, "pp")}`
     : `${input.rows.length} surfaces awaiting Deribit feed`
-  const origin = resolveOrigin()
-  const pythonSnippet = [
-    "import os, requests",
-    `TITLE = ${JSON.stringify("Deribit Options Surface & Linear 30D VRP")}`,
-    `FORMULA = ${JSON.stringify(formula)}`,
-    `URL = ${JSON.stringify(`${origin}/api/watch/flow`)}`,
-    'TOKEN = os.environ.get("ARKWATCH_API_TOKEN", "")',
-    'resp = requests.get(URL, headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30)',
-    "resp.raise_for_status()",
-    'rows = (resp.json().get("i095CryptoInst") or {}).get("deribit") or []',
-    'print(TITLE, "| source: crypto_options_surface (Deribit Public v2) + 30D cal-365 RV | rows:", len(rows))',
-    'print("Formula:", FORMULA)',
-    'for r in rows:',
-    '    print(r.get("currency"), "DVOL=", r.get("dvol_close"), "ATM30=", r.get("atm_iv_30d"), "RR25_30d=", r.get("rr25_30d"), "VRP30=", r.get("vrp_30d"))'
-  ].join("\n")
+  const currencies =
+    input.rows.length > 0
+      ? Array.from(new Set(input.rows.map((r) => r.currency.trim().toUpperCase())))
+      : ["BTC", "ETH"]
+  const exportSeriesIds = currencies.flatMap((c) => [
+    `DERIBIT:${c}_DVOL`,
+    `DERIBIT:${c}_VRP30`,
+    `DERIBIT:${c}_RR25_30D`
+  ])
+  const pythonSnippet = buildPythonVerifyScript({
+    title: "Deribit Options Surface & Linear 30D VRP",
+    formula,
+    seriesIds: exportSeriesIds
+  })
   return {
     id: "i095-deribit-surface",
     title: "Deribit BTC & ETH Options Surface (DVOL, 25d Skew, VRP)",
@@ -265,8 +250,10 @@ export function buildDeribitSurfaceReceipt(input: {
     steps,
     notes: [
       "VRP_30d is computed in linear annualized volatility percentage points: (DVOL ?? ATM_IV_30d) minus 30-day calendar-365 spot log-return realized volatility (priority EODHD > FMP > Yahoo).",
-      "Positive VRP indicates option sellers demand risk compensation above realized moves; inverted term slope (ATM 7D > ATM 30D) signals near-term event panic or liquidation stress."
+      "Positive VRP indicates option sellers demand risk compensation above realized moves; inverted term slope (ATM 7D > ATM 30D) signals near-term event panic or liquidation stress.",
+      "Verify programmatically with a Quant API Bearer token (scopes: quant:read, quant:export) via /api/quant/v1/export, or inspect deepBundles.i095_crypto_inst on /api/watch/macro with an authenticated browser cookie session."
     ],
+    exportSeriesIds,
     pythonSnippet
   }
 }

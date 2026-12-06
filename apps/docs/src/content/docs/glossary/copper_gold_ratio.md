@@ -16,7 +16,7 @@ Ratio of industrial Copper (HG1) to safe-haven Gold (XAUUSD): a real-time global
 ## Formula & Specification
 
 $$
-Copper\_Gold_Ratio = (HG1\_USD_per\_lb \times  1000) / XAUUSD\_USD_per\_oz
+Copper\_Gold\_Ratio = (HG1\_USD\_per\_lb \times  1000) / XAUUSD\_USD\_per\_oz
 $$
 
 ## Analytical Foundation

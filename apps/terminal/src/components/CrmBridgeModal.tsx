@@ -1,7 +1,12 @@
-import { ArrowSquareOut } from "@phosphor-icons/react"
-import type { PlanBias, PlanPeriodType, TradeDirection } from "@phark/shared"
+import { ArrowSquareOut, ShieldWarning } from "@phosphor-icons/react"
+import type {
+  PlanBias,
+  PlanPeriodType,
+  TradeDirection,
+  TradeWatchSnapshot
+} from "@phark/shared"
 import type { AssetImpactItem } from "@/lib/api"
-import { formatNumber } from "@/lib/format"
+import { formatNumber, formatSigned, humanizeStatusToken } from "@/lib/format"
 import { buildHubUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
@@ -96,6 +101,8 @@ export interface CrmBridgeModalProps {
   readonly onExecutionTriggerChange: (value: string) => void
   readonly sizing: CrmBridgeSizingDraft
   readonly onSizingChange: (patch: Partial<CrmBridgeSizingDraft>) => void
+  readonly watchSnapshot?: TradeWatchSnapshot | null
+  readonly stopLossHint?: string | null
   readonly feedback: { readonly kind: "ok" | "err"; readonly msg: string } | null
   readonly isSubmitting: boolean
   readonly onSubmit: () => void
@@ -126,6 +133,8 @@ export function CrmBridgeModal({
   onExecutionTriggerChange,
   sizing,
   onSizingChange,
+  watchSnapshot,
+  stopLossHint,
   feedback,
   isSubmitting,
   onSubmit
@@ -276,6 +285,11 @@ export function CrmBridgeModal({
                       onChange={(e) => onSizingChange({ stopLoss: e.target.value })}
                       className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
                     />
+                    {stopLossHint && (
+                      <div className="font-mono-num truncate text-[9px] text-[var(--ink-muted)]">
+                        {stopLossHint}
+                      </div>
+                    )}
                   </div>
                   <div className="space-y-1">
                     <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
@@ -364,6 +378,104 @@ export function CrmBridgeModal({
                   </div>
                 </div>
               </div>
+
+              {watchSnapshot && (
+                <div className="space-y-1.5 rounded-[5px] border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/15 p-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
+                      {isId
+                        ? "watchSnapshot Terlampir (Atribusi Jurnal)"
+                        : "Attached watchSnapshot (Journal Attribution)"}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1">
+                      {watchSnapshot.alignmentStatus && (
+                        <Badge
+                          variant={
+                            watchSnapshot.alignmentStatus === "ALIGNED"
+                              ? "profit"
+                              : watchSnapshot.alignmentStatus === "PULLBACK"
+                                ? "warn"
+                                : "loss"
+                          }
+                        >
+                          {humanizeStatusToken(watchSnapshot.alignmentStatus)}
+                        </Badge>
+                      )}
+                      {watchSnapshot.vetoActive && (
+                        <Badge variant="loss" className="gap-0.5">
+                          <ShieldWarning size={10} />
+                          <span>VETO</span>
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                  <div className="font-mono-num grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[var(--ink-secondary)] sm:grid-cols-4">
+                    <div>
+                      20D:{" "}
+                      <strong className="text-foreground">
+                        {watchSnapshot.score20d !== null && watchSnapshot.score20d !== undefined
+                          ? formatSigned(watchSnapshot.score20d, 0)
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div>
+                      1–5D:{" "}
+                      <strong className="text-foreground">
+                        {watchSnapshot.score1_5d !== null && watchSnapshot.score1_5d !== undefined
+                          ? formatSigned(watchSnapshot.score1_5d, 0)
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div>
+                      Scale:{" "}
+                      <strong className="text-foreground">
+                        {watchSnapshot.recommendedScale !== null &&
+                        watchSnapshot.recommendedScale !== undefined
+                          ? `${watchSnapshot.recommendedScale.toFixed(2)}×`
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div>
+                      Quad:{" "}
+                      <strong className="text-foreground">
+                        {watchSnapshot.quadrant ? humanizeStatusToken(watchSnapshot.quadrant) : "—"}
+                      </strong>
+                    </div>
+                    <div>
+                      FV Z:{" "}
+                      <strong className="text-foreground">
+                        {watchSnapshot.fairValueZ !== null && watchSnapshot.fairValueZ !== undefined
+                          ? formatSigned(watchSnapshot.fairValueZ, 2)
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div>
+                      Stretch:{" "}
+                      <strong className="text-foreground">
+                        {watchSnapshot.stretch20Atr !== null && watchSnapshot.stretch20Atr !== undefined
+                          ? `${formatSigned(watchSnapshot.stretch20Atr, 2)} ATR`
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div>
+                      WF:{" "}
+                      <strong className="text-foreground">
+                        {watchSnapshot.walkforwardStatus
+                          ? humanizeStatusToken(watchSnapshot.walkforwardStatus)
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div>
+                      Div:{" "}
+                      <strong className="text-foreground">
+                        {watchSnapshot.divergenceClass
+                          ? humanizeStatusToken(watchSnapshot.divergenceClass)
+                          : "—"}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

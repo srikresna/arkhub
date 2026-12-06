@@ -47,6 +47,16 @@ export {
 
 export { assembleWatchCatalog, getWatchCatalog } from "./watchReadCatalog"
 
+export {
+  getWatchDecisionSheet,
+  getWatchFairValue,
+  getWatchGexCta,
+  getWatchMacroExpansion,
+  postWatchCroPortfolioRisk,
+  type OpenCrmTradeLike,
+  type PostCroPortfolioRiskRequest
+} from "./watchQuantCro"
+
 export function clearWatchReadCache(): void {
   clearWatchMacroCache()
   clearWatchCatalogCache()

@@ -16,7 +16,7 @@ Pengukur kerentanan sistemik pasar lintas 14 aset: Absorption Ratio mengukur por
 ## Formula & Spesifikasi
 
 $$
-AR = (\Sigma _{i=1..n} \sigma ^2_{E_i}) / (\Sigma _{j=1..N} \sigma ^2_{A\_j}) \quad \cdot \quad Turb_t = (r_t - \mu )^T \Sigma ^{-1} (r_t - \mu )
+AR = (\Sigma _{i=1..n} \sigma ^2_{E_i}) / (\Sigma _{j=1..N} \sigma ^2_{A_j}) \quad \cdot \quad Turb_t = (r_t - \mu )^T \Sigma ^{-1} (r_t - \mu )
 $$
 
 ## Landasan Analitik
@@ -35,7 +35,7 @@ Lonjakan perubahan terstandar AR (AR Shift > +1σ) atau lonjakan persentil Turbu
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Korelasi Lintas Aset & Risiko Sistemik](/id/quant/cross-asset-systemic/)
-- **Istilah Glosarium Terkait**: [`global_liquidity_cycle`](/id/glossary/global_liquidity_cycle/) · [`inst_retail_divergence`](/id/glossary/inst_retail_divergence/) · [`market_seasonality`](/id/glossary/market_seasonality/) · [`bsadf_explosiveness`](/id/glossary/bsadf_explosiveness/)
+- **Istilah Glosarium Terkait**: [`meucci_pca_neff`](/id/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/id/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/id/glossary/rv_pair_matrix/) · [`global_liquidity_cycle`](/id/glossary/global_liquidity_cycle/)
 
 ---
 

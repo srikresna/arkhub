@@ -15,6 +15,7 @@ import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { humanizeFlowToken } from "./flowLabels"
+import { FlowI101CorpSovEtfCard } from "./FlowI101CorpSovEtfCard"
 
 interface SectorRotationPayload {
   readonly as_of?: string | null
@@ -477,6 +478,13 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
           </div>
         )}
       </FunnelPanel>
+
+      <FlowI101CorpSovEtfCard
+        variant="equity"
+        isId={isId}
+        deepBundles={deepBundles}
+        asOfUtc={asOfUtc}
+      />
     </div>
   )
 }

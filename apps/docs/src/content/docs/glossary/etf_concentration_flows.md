@@ -16,7 +16,7 @@ Monitors AUM, NAV, daily and 5-day creation/redemption flows across 30 major cro
 ## Formula & Specification
 
 $$
-Flow\_1d_USD \approx  \Delta Shares\_Outstanding \times  NAV \quad \cdot \quad Top10\_Share = \Sigma _{i=1..10} Weight_i(\%)
+Flow\_1d\_USD \approx  \Delta Shares\_Outstanding \times  NAV \quad \cdot \quad Top10\_Share = \Sigma _{i=1..10} Weight_i(\%)
 $$
 
 ## Analytical Foundation

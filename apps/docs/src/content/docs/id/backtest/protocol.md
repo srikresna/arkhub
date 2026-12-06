@@ -143,6 +143,7 @@ Untuk seri makro tanpa vintage first-print ALFRED, evaluasi point-in-time menera
 | `GLOBAL:YIELD_2Y_DE` | 1 hari |
 | `GLOBAL:YIELD_2Y_UK` | 1 hari |
 | `NYFED:ACMTP10` | 1 hari |
+| `OFR:FSI_TOTAL` | 1 hari |
 | `CBOE:SKEW` | 0 hari |
 | `CBOE:VIX6M` | 0 hari |
 | `CBOE:VIX9D` | 0 hari |

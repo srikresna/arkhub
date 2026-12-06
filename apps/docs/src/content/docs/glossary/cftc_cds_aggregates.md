@@ -16,7 +16,7 @@ Weekly gross and net notional exposure ($B) across High Yield (CDX HY) and Inves
 ## Formula & Specification
 
 $$
-Total\_Gross_CDS (\$B) = HY\_Gross_Notional + IG\_Gross_Notional \quad \cdot \quad Net\_Risk_Ratio = Total\_Net / Total\_Gross
+Total\_Gross\_CDS (\$B) = HY\_Gross\_Notional + IG\_Gross\_Notional \quad \cdot \quad Net\_Risk\_Ratio = Total\_Net / Total\_Gross
 $$
 
 ## Analytical Foundation

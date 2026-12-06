@@ -3,6 +3,7 @@ import { eq, inArray } from "drizzle-orm"
 import { DbService, watchSnapshots } from "@phark/db"
 import {
   buildNetLiquiditySeries,
+  buildSpreadSeries,
   classifyGoldSafeHavenParadox,
   computeCrossAssetQuant,
   computeLeadLagCrossCorrelation,
@@ -322,7 +323,7 @@ const LEAD_LAG_SERIES_ALIASES: Readonly<Record<string, readonly string[]>> = {
   move: ["YAHOO:MOVE"],
   dbaa: ["FRED:DBAA"],
   daaa: ["FRED:DAAA"],
-  baa_aaa: ["FRED:DBAA"],
+  baa_aaa: ["BAA_AAA"],
   btp_10y: ["ECB:BTP_10Y"],
   bund_10y: ["ECB:BUND_10Y"],
   btc_dvol: ["DERIBIT:BTC_DVOL"],
@@ -381,23 +382,38 @@ export function getWatchQuantLeadLag(input: {
     const candA = resolveLeadLagSeriesCandidates(rawA)
     const candB = resolveLeadLagSeriesCandidates(rawB)
     const needNetLiq = candA.includes("NET_LIQ") || candB.includes("NET_LIQ")
+    const needBaaAaa = candA.includes("BAA_AAA") || candB.includes("BAA_AAA")
     const idsToLoad = new Set<string>()
     for (const id of [...candA, ...candB]) {
-      if (id !== "NET_LIQ") idsToLoad.add(id)
+      if (id !== "NET_LIQ" && id !== "BAA_AAA") idsToLoad.add(id)
     }
     if (needNetLiq) {
       idsToLoad.add("FRED:WALCL")
       idsToLoad.add("FISCAL:TGA_DAILY")
       idsToLoad.add("FRED:RRPONTSYD")
     }
+    if (needBaaAaa) {
+      idsToLoad.add("FRED:DBAA")
+      idsToLoad.add("FRED:DAAA")
+      idsToLoad.add("FRED:BAA10Y")
+    }
 
-    const seriesMap = yield* loadRealtimeSeriesMap(Array.from(idsToLoad), 1800)
+    const seriesMap = yield* loadRealtimeSeriesMap(Array.from(idsToLoad), 3000)
     const netLiqPoints = needNetLiq ? buildNetLiquiditySeries(seriesMap) : []
+    const baaAaaSpread = needBaaAaa
+      ? buildSpreadSeries(seriesMap["FRED:DBAA"] ?? [], seriesMap["FRED:DAAA"] ?? [])
+      : []
+    const baaAaaPoints =
+      baaAaaSpread.length > 0 ? baaAaaSpread : (seriesMap["FRED:BAA10Y"] ?? [])
 
     const pickSeries = (cands: readonly string[], fallback: string) => {
       for (const id of cands) {
         if (id === "NET_LIQ") {
           if (netLiqPoints.length > 0) return { id: "NET_LIQ", points: netLiqPoints }
+          continue
+        }
+        if (id === "BAA_AAA") {
+          if (baaAaaPoints.length > 0) return { id: "BAA_AAA", points: baaAaaPoints }
           continue
         }
         const pts = seriesMap[id]

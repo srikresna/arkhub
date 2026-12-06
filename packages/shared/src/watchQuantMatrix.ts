@@ -297,9 +297,22 @@ export function resolveSeries(seriesMap: SeriesMap, keys: readonly string[]): re
   return []
 }
 
-export function toReturnMap(points: readonly SeriesPoint[], mode: "pct" | "diff"): Map<string, number> {
+export function isWeekdayIsoDate(dateIso: string): boolean {
+  const ms = Date.parse(`${dateIso.slice(0, 10)}T00:00:00Z`)
+  if (!Number.isFinite(ms)) return true
+  const day = new Date(ms).getUTCDay()
+  return day !== 0 && day !== 6
+}
+
+export function toReturnMap(
+  points: readonly SeriesPoint[],
+  mode: "pct" | "diff",
+  options?: { readonly weekdaysOnly?: boolean }
+): Map<string, number> {
   const out = new Map<string, number>()
-  const sorted = [...points].sort((a, b) => a[0].localeCompare(b[0]))
+  const weekdaysOnly = options?.weekdaysOnly === true
+  const filtered = weekdaysOnly ? points.filter((pt) => isWeekdayIsoDate(pt[0])) : points
+  const sorted = [...filtered].sort((a, b) => a[0].localeCompare(b[0]))
   for (let i = 1; i < sorted.length; i += 1) {
     const prev = sorted[i - 1]![1]
     const curr = sorted[i]![1]
@@ -359,19 +372,21 @@ export function buildSpreadSeries(
 }
 
 export function buildFactorReturnMaps(seriesMap: SeriesMap): Map<string, Map<string, number>> {
+  const opts = { weekdaysOnly: true } as const
   const out = new Map<string, Map<string, number>>()
-  out.set("DXY", toReturnMap(resolveSeries(seriesMap, ["PRICE:DXY", "FRED:DTWEXBGS"]), "pct"))
-  out.set("DFII10", toReturnMap(resolveSeries(seriesMap, ["FRED:DFII10"]), "diff"))
-  out.set("DGS2", toReturnMap(resolveSeries(seriesMap, ["FRED:DGS2"]), "diff"))
-  out.set("T10YIE", toReturnMap(resolveSeries(seriesMap, ["FRED:T10YIE"]), "diff"))
-  out.set("HY_OAS", toReturnMap(resolveSeries(seriesMap, ["FRED:BAMLH0A0HYM2"]), "diff"))
-  out.set("CL1", toReturnMap(resolveSeries(seriesMap, ["PRICE:CL1", "FRED:DCOILWTICO"]), "pct"))
-  out.set("VIX", toReturnMap(resolveSeries(seriesMap, ["FRED:VIXCLS"]), "diff"))
+  out.set("DXY", toReturnMap(resolveSeries(seriesMap, ["PRICE:DXY", "FRED:DTWEXBGS"]), "pct", opts))
+  out.set("DFII10", toReturnMap(resolveSeries(seriesMap, ["FRED:DFII10"]), "diff", opts))
+  out.set("DGS2", toReturnMap(resolveSeries(seriesMap, ["FRED:DGS2"]), "diff", opts))
+  out.set("T10YIE", toReturnMap(resolveSeries(seriesMap, ["FRED:T10YIE"]), "diff", opts))
+  out.set("HY_OAS", toReturnMap(resolveSeries(seriesMap, ["FRED:BAMLH0A0HYM2"]), "diff", opts))
+  out.set("CL1", toReturnMap(resolveSeries(seriesMap, ["PRICE:CL1", "FRED:DCOILWTICO"]), "pct", opts))
+  out.set("VIX", toReturnMap(resolveSeries(seriesMap, ["FRED:VIXCLS"]), "diff", opts))
   out.set(
     "NET_LIQ",
     toReturnMap(
       buildNetLiquiditySeries(seriesMap, { align: "union", requireRrp: true, fallbackToWalcl: true }),
-      "pct"
+      "pct",
+      opts
     )
   )
   return out
@@ -380,11 +395,12 @@ export function buildFactorReturnMaps(seriesMap: SeriesMap): Map<string, Map<str
 export function buildInstStressFactorReturnMaps(
   seriesMap: SeriesMap
 ): Map<string, Map<string, number>> {
+  const opts = { weekdaysOnly: true } as const
   const out = new Map<string, Map<string, number>>()
-  out.set("OFR_FSI", toReturnMap(resolveSeries(seriesMap, ["OFR:FSI_TOTAL"]), "diff"))
-  out.set("VVIX", toReturnMap(resolveSeries(seriesMap, ["CBOE:VVIX"]), "diff"))
-  out.set("COR1M", toReturnMap(resolveSeries(seriesMap, ["CBOE:COR1M"]), "diff"))
-  out.set("MOVE", toReturnMap(resolveSeries(seriesMap, ["YAHOO:MOVE"]), "diff"))
+  out.set("OFR_FSI", toReturnMap(resolveSeries(seriesMap, ["OFR:FSI_TOTAL"]), "diff", opts))
+  out.set("VVIX", toReturnMap(resolveSeries(seriesMap, ["CBOE:VVIX"]), "diff", opts))
+  out.set("COR1M", toReturnMap(resolveSeries(seriesMap, ["CBOE:COR1M"]), "diff", opts))
+  out.set("MOVE", toReturnMap(resolveSeries(seriesMap, ["YAHOO:MOVE"]), "diff", opts))
   const baaAaaSpread = buildSpreadSeries(
     resolveSeries(seriesMap, ["FRED:DBAA"]),
     resolveSeries(seriesMap, ["FRED:DAAA"])
@@ -393,10 +409,11 @@ export function buildInstStressFactorReturnMaps(
     "BAA_AAA",
     toReturnMap(
       baaAaaSpread.length > 0 ? baaAaaSpread : resolveSeries(seriesMap, ["FRED:BAA10Y"]),
-      "diff"
+      "diff",
+      opts
     )
   )
-  out.set("BTC_DVOL", toReturnMap(resolveSeries(seriesMap, ["DERIBIT:BTC_DVOL"]), "diff"))
+  out.set("BTC_DVOL", toReturnMap(resolveSeries(seriesMap, ["DERIBIT:BTC_DVOL"]), "diff", opts))
   return out
 }
 

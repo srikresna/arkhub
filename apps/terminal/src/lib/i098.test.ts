@@ -10,18 +10,29 @@ describe("I-098 series polarity classifications", () => {
     const stressSeries = [
       "CBOE:VXD",
       "CBOE:DSPX",
+      "CBOE:PC_TOTAL",
+      "CBOE:PC_EQUITY",
       "CBOE:PC_INDEX",
+      "CBOE:PC_SPX",
+      "CBOE:PC_DJX",
       "CBOE:PC_VIX",
       "FRED:SWPT",
+      "FRED:DRTSCILM",
+      "FRED:U6RATE",
       "ONS:UK_CPI_SERVICES_YOY",
+      "ONS:UK_PSNB_GBP_M",
       "GLOBAL:UK_BEI_10Y",
-      "FINRA_MARGIN:DEBIT_BALANCES",
-      "COMEX_DELIV:GOLD_MTD"
+      "EQUITY_ALT:FINRA_MARGIN_DEBIT_M",
+      "COMMOD_ALT:COMEX_GOLD_MTD",
+      "ONCHAIN:BTC_EX_SUPPLY_PCT",
+      "ONCHAIN:BTC_PUELL",
+      "DIY:BUYBACK_BLACKOUT_SPY_PCT",
+      "DIY:GC_IMPLIED_LEASE_PCT"
     ]
     for (const sid of stressSeries) {
       expect(getSeriesPolarity(sid)).toBe("higher_is_stress")
     }
-    expect(getSeriesPolarity("CBOE:PC_EQUITY")).toBe("higher_is_bullish")
+    expect(getSeriesPolarity("DIY:DIX_SP500_PCT")).toBe("higher_is_bullish")
   })
 })
 

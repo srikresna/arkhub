@@ -48,6 +48,24 @@ Seluruh ambang operasional ΦARK WATCH dikelola secara terpusat dan terdokumenta
 | **Jendela Pra-Rapat Keyakinan Tinggi ECB (Hari)** | `7` | `DAY1_PLACEHOLDER` | Jendela 7 hari menjelang rapat kebijakan ECB untuk memicu alert keyakinan tinggi. | D-006 ESTRWatch |
 | **Impuls Mingguan Minimum Likuiditas Bersih AS ($B)** | `10` | `OPERATIONAL_GUARD` | Menyaring fluktuasi rutin neraca Fed/TGA di bawah $10B agar peringatan likuiditas hanya menyorot injeksi atau penarikan kas yang material. | US Net Liquidity Plumbing Monitor |
 | **Return Harian Minimum Emas untuk Divergensi Yield Riil (%)** | `0.5` | `OPERATIONAL_GUARD` | Mewajibkan pergerakan emas spot minimal 0,50% searah kenaikan yield riil sebelum menandai peristiwa pelepasan korelasi safe-haven/bank sentral. | Precious Metals Cross-Asset Divergence Monitor |
+| **Inst Alert Cooldown Hours** | `12` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Basis Lev Z** | `-1.5` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Basis Dvp Sofr Bp** | `8` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Xccy Eur Gbp Bp** | `-25` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Xccy Usdjpy Bp** | `-45` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Xccy Proxy Bp** | `-35` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Repo Dvp Sofr Bp** | `15` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Repo Gcf Tri Bp** | `20` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Repo Fsi Funding** | `1.5` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Stable Peg Warn Bp** | `50` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Stable Peg Crit Bp** | `100` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Deribit Slope Min** | `-5` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Deribit Rr25 Min** | `-10` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Deribit Dvol Max** | `80` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Comex Reg Pct Min** | `15` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Comex Drop 5d Pct** | `-8` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Eia Seasonal Z** | `2` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
+| **Inst Alert Eia Cushing Min Mbbl** | `22` | `OPERATIONAL_GUARD` | Kalibrasi Sinyal Utama | Kalibrasi Sinyal Utama |
 
 ## Ambang Blok Inflasi
 

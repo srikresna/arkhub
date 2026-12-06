@@ -16,7 +16,7 @@ Selisih imbal hasil obligasi pemerintah 10 tahun Italia (BTP) dan Prancis (OAT) 
 ## Formula & Spesifikasi
 
 $$
-BTP\_Bund_10Y (bp) = (IT\_10Y - DE\_10Y) \times  100 \quad \cdot \quad OAT\_Bund_10Y (bp) = (FR\_10Y - DE\_10Y) \times  100
+BTP\_Bund\_10Y (bp) = (IT\_10Y - DE\_10Y) \times  100 \quad \cdot \quad OAT\_Bund\_10Y (bp) = (FR\_10Y - DE\_10Y) \times  100
 $$
 
 ## Landasan Analitik

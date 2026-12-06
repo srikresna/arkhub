@@ -28,6 +28,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   extractBaselinePillars,
+  extractLiveNetLiqLevelB,
+  extractLivePillarCHeatZ,
   resolveWeightsFromCrmTrades,
   WHAT_IF_SLIDER_SPECS,
   type CrmWeightResolution
@@ -101,6 +103,12 @@ export function QuantWhatIfShockLab({
     staleTime: 60_000
   })
 
+  const macroQuery = useQuery({
+    queryKey: ["watch", "macro"],
+    queryFn: watchApi.macro,
+    staleTime: 60_000
+  })
+
   const corrData = corrProp ?? corrQuery.data ?? null
   const resolvedCorrMulti = corrData?.multivariateMacroBetas ?? corrQuery.data?.multivariateMacroBetas ?? null
   const fallbackUnivariateBetas = useMemo(
@@ -112,7 +120,7 @@ export function QuantWhatIfShockLab({
 
   const baselineContext = useMemo<WhatIfBaselineContext>(() => {
     const impact = impactQuery.data?.impact
-    const regime = impactQuery.data?.regime ?? null
+    const regime = macroQuery.data?.regime ?? impactQuery.data?.regime ?? null
     const assetBaselines: Record<string, WhatIfAssetBaseline> = {}
     let ebpLevel: number | null = null
     let g3Delta13wB: number | null = null
@@ -129,13 +137,15 @@ export function QuantWhatIfShockLab({
 
     return {
       pillars: extractBaselinePillars(regime),
+      pillarCHeatZ: extractLivePillarCHeatZ(regime),
+      netLiqLevelB: extractLiveNetLiqLevelB(macroQuery.data),
       quadrant: impact?.macro_backdrop?.quadrant ?? null,
       hyOasLevel: impact?.macro_backdrop?.hy_oas ?? 3.3,
       ebpLevel,
       g3Delta13wB,
       assetBaselines
     }
-  }, [impactQuery.data])
+  }, [impactQuery.data, macroQuery.data])
 
   const simulation = useMemo(() => {
     if (!multiBetas) return null
@@ -168,9 +178,9 @@ export function QuantWhatIfShockLab({
 
   const weightingModeLabel =
     crmSynced?.mode === "notional"
-      ? "CRM Notional Weights"
+      ? "Hub Notional Weights"
       : crmSynced?.mode === "risk"
-        ? "CRM Risk Weights"
+        ? "Hub Risk Weights"
         : crmSynced?.mode === "equal_1r"
           ? "Equal 1R Fallback"
           : "Unweighted (14 Assets)"
@@ -239,7 +249,7 @@ export function QuantWhatIfShockLab({
             </Badge>
           )}
           <span className="hidden text-[11px] text-amber-200/85 sm:inline">
-            {isId ? "State lokal saja — tidak mengubah parameter global atau menulis ke ΦARK CRM." : "Local state only — never mutates live PIT parameters or writes to ΦARK CRM."}
+            {isId ? "State lokal saja · tidak mengubah parameter global atau menulis ke ΦARK Hub." : "Local state only · never mutates live PIT parameters or writes to ΦARK Hub."}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -279,7 +289,7 @@ export function QuantWhatIfShockLab({
             className="gap-1.5"
           >
             <ArrowsClockwise size={12} />
-            <span>Sync Open CRM Trades ({openTrades.length})</span>
+            <span>{isId ? `Sinkron Trade Aktif (${openTrades.length})` : `Sync Open Trades (${openTrades.length})`}</span>
           </Button>
           {crmSynced && (
             <Badge
@@ -295,7 +305,9 @@ export function QuantWhatIfShockLab({
                 ? isId
                   ? "0 trade cocok"
                   : "0 matched trades"
-                : `${weightingModeLabel} (${crmSynced.matchedCount})`}
+                : `${weightingModeLabel} (${crmSynced.matchedCount}${
+                    crmSynced.fallbackCount > 0 ? ` · ${crmSynced.fallbackCount} fallback` : ""
+                  }${crmSynced.droppedCount > 0 ? ` · ${crmSynced.droppedCount} dropped` : ""})`}
             </Badge>
           )}
         </div>
@@ -410,7 +422,7 @@ export function QuantWhatIfShockLab({
                       : "var(--semantic-loss)"
                 }}
               >
-                CRM P&L {formatSigned(simulation.portfolioSimulatedPnlPct, 2)}%
+                Hub P&L {formatSigned(simulation.portfolioSimulatedPnlPct, 2)}%
               </span>
             )}
           </div>
@@ -452,7 +464,7 @@ export function QuantWhatIfShockLab({
               <th className="px-3 py-2 text-right">{isId ? "Sim Return" : "Sim Return"}</th>
               <th className="px-3 py-2 text-right">R²</th>
               {simulation.grossPortfolioWeight > 0 && (
-                <th className="px-3 py-2 text-right">CRM Wt / P&L</th>
+                <th className="px-3 py-2 text-right">Hub Wt / P&L</th>
               )}
               <th className="px-3 py-2">Baseline → Sim Verdict</th>
               <th className="px-3 py-2">{isId ? "Veto / Status" : "Vetoes / Flip"}</th>

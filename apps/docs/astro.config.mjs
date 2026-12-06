@@ -194,6 +194,11 @@ export default defineConfig({
               translations: { id: "Intelijen Event Makro & Lompatan DJKS" },
             },
             {
+              slug: "quant/decision-derivatives-cro",
+              label: "Decision Architecture, GEX/CTA, Fair-Value & CRO Risk",
+              translations: { id: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO" },
+            },
+            {
               slug: "quant/formula-api-alerts",
               label: "Formula Lab, Revisions, Export & Alerts",
               translations: { id: "Lab Formula, Revisi, Ekspor & Notifikasi" },

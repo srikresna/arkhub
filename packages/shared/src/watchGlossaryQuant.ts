@@ -334,5 +334,42 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     ],
     marketImpactId: "Aset dengan 20D dan 1–5D searah memberi prioritas pemantauan tertinggi; aset yang divergen menandakan potensi pullback sementara atau konsolidasi; sementara jadwal rilis WIB dan settlement lelang besar menandai jendela risiko volatilitas dan pengetatan likuiditas.",
     marketImpactEn: "Aligned 20D + 1–5D assets warrant highest monitoring priority; divergent assets signal counter-trend pullbacks or consolidation; scheduled WIB releases and large Treasury settlements flag volatility and liquidity-drain windows."
+  },
+  crypto_risk_gate: {
+    key: "crypto_risk_gate",
+    stage: "main",
+    domain: "impact",
+    titleId: "Gerbang Risiko Kripto RQ-03 (Veto Makro & Target Volatilitas 40%)",
+    titleEn: "RQ-03 Crypto Risk Gate (Macro Veto & 40% Target-Vol Sizing)",
+    plainId: "Aturan manajemen risiko khusus BTCUSD dan ETHUSD hasil kalibrasi PIT RQ-03 yang membatasi ukuran posisi berdasarkan volatilitas terealisasi 20 hari (target vol tahunan 40%, maksimum 1,00×) dan mengaktifkan veto keras 0,00× ketika tekanan stres sistemik (Pilar F Z ≤ −0,50) atau kontraksi likuiditas global G3 13 minggu (Δ13W < −$150B) terpicu.",
+    plainEn: "PIT-calibrated RQ-03 risk guardrail for BTCUSD and ETHUSD that scales exposure to a 40% annualized volatility target using 20-day realized volatility (capped at 1.00×) and enforces a hard 0.00× long veto whenever systemic stress (Pillar F Z ≤ −0.50) or 13-week G3 global liquidity contraction (Δ13W < −$150B) is active.",
+    formula: "Veto = (PillarF_Z ≤ −0.50) ∨ (G3_Δ13W < −$150B) · Scale = 0 if Veto else min(1.0, 40% / σ_{20D,ann})",
+    foundationId: "Studi ablasi historis RQ-03 pada BTCUSD dan ETHUSD menunjukkan bahwa mayoritas drawdown ekstrem kripto terkonsentrasi pada episode stres kondisi finansial (Pilar F ketat) dan kontraksi neraca bank sentral G3. Memisahkan veto makro keras (0×) dari penskalaan volatilitas terkalibrasi (target vol 40%, dibatasi ≤ 0,25× saat rezim HEADWIND) memangkas kerugian ekor secara signifikan dibanding pendekatan long/short simetris.",
+    foundationEn: "RQ-03 historical ablation across BTCUSD and ETHUSD shows that severe crypto drawdowns cluster during tight financial conditions (Pillar F stress) and G3 central-bank balance-sheet contractions. Pairing a hard 0× macro veto with 40% target-volatility scaling (further capped at ≤ 0.25× under HEADWIND scores) materially reduces left-tail drawdowns relative to symmetric long/short rules.",
+    references: [
+      "ΦARK WATCH RQ-03 Crypto Risk Guardrail & Volatility Targeting Audit",
+      "Moreira & Muir (2017), Volatility-Managed Portfolios, Journal of Finance 72(4)"
+    ],
+    marketImpactId: "Saat veto RQ-03 aktif, eksposur long agresif pada BTCUSD/ETHUSD ditahan (0×) hingga Pilar F Z pulih > −0,50 DAN G3 Δ13W ≥ −$150B; saat bebas veto, ukuran posisi mengikuti skala vol 40%.",
+    marketImpactEn: "When the RQ-03 veto triggers, aggressive BTCUSD/ETHUSD long exposure is suspended (0×) until Pillar F Z recovers > −0.50 AND G3 Δ13W ≥ −$150B; outside veto periods, sizing tracks the 40% volatility-target scalar."
+  },
+  metals_defensive_overlay: {
+    key: "metals_defensive_overlay",
+    stage: "main",
+    domain: "impact",
+    titleId: "Overlay Defensif Logam Mulia (RQ-02 · EBP & Kontraksi Deflasi)",
+    titleEn: "Precious Metals Defensive Overlay (RQ-02 · EBP & Deflationary Contraction)",
+    plainId: "Mekanisme rezim khusus emas (XAUUSD) dan perak (XAGUSD) hasil studi RQ-02 yang menonaktifkan sinyal short simetris dan mengaktifkan bias long defensif ketika premi risiko kredit Excess Bond Premium (EBP ≥ +0,50 pp) meningkat atau ekonomi memasuki kuadran Kontraksi Deflasi.",
+    plainEn: "RQ-02 regime overlay for gold (XAUUSD) and silver (XAGUSD) that suppresses symmetric short triggers and activates a defensive long posture when the Federal Reserve Excess Bond Premium signals credit stress (EBP ≥ +0.50 pp) or the macro backdrop enters Deflationary Contraction.",
+    formula: "Overlay_Active = (EBP ≥ +0.50 pp) ∨ (Quadrant == Deflationary Contraction) ∨ (PillarF_Stress)",
+    foundationId: "Berbeda dari aset siklikal, emas menunjukkan asimetri positif dalam rezim stres kredit dan kontraksi pertumbuhan karena fungsi lindung nilai terhadap risiko gagal bayar serta ekspektasi pelonggaran kebijakan moneter (Gilchrist & Zakrajšek, 2012; Baur & Lucey, 2010). Kalibrasi PIT RQ-02 membuktikan bahwa mempertahankan bias defensif pada fase ini menghindari sinyal jual palsu saat terjadi rotasi safe-haven.",
+    foundationEn: "Unlike cyclical risk assets, gold exhibits positive convexity during credit stress and growth contractions via default-hedging demand and anticipated policy easing (Gilchrist & Zakrajšek, 2012; Baur & Lucey, 2010). RQ-02 PIT calibration confirms that a defensive long overlay prevents whipsaw short signals during safe-haven rotations.",
+    references: [
+      "Gilchrist & Zakrajšek (2012), Credit Spreads and Business Cycle Fluctuations, AER",
+      "Baur & Lucey (2010), Is Gold a Hedge or a Safe Haven?, Financial Review 45(2)",
+      "ΦARK WATCH RQ-02 Metals Regime Overlay Calibration"
+    ],
+    marketImpactId: "Saat overlay defensif aktif, posisi short pada XAUUSD/XAGUSD dibatasi dan bias long defensif diprioritaskan hingga tekanan EBP mereda atau kuadran makro keluar dari kontraksi deflasi.",
+    marketImpactEn: "While the defensive overlay is active, symmetric short signals on XAUUSD/XAGUSD are suppressed in favor of defensive long positioning until EBP stress subsides or the macro quadrant exits deflationary contraction."
   }
 }

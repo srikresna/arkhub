@@ -36,7 +36,7 @@ Ekspansi USDT + USDC dengan MVRV Z-score moderat menopang tren naik BTC/ETH yang
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Meja Kripto Institusional](/id/desks/crypto-institutional/)
-- **Istilah Glosarium Terkait**: [`crypto_deriv`](/id/glossary/crypto_deriv/) · [`deribit_dvol_skew`](/id/glossary/deribit_dvol_skew/)
+- **Istilah Glosarium Terkait**: [`crypto_deriv`](/id/glossary/crypto_deriv/) · [`deribit_dvol_skew`](/id/glossary/deribit_dvol_skew/) · [`puell_hash_ribbons`](/id/glossary/puell_hash_ribbons/)
 
 ---
 

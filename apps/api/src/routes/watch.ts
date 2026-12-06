@@ -25,6 +25,7 @@ import {
   updateWatchAlertRule
 } from "../services/watchAlerts"
 import { getAlertDeliveryStatus } from "../services/watchAlertDelivery"
+import { watchCroRoutes } from "./watchCroRoutes"
 import {
   getWatchAudit,
   getWatchBootstrap,
@@ -85,6 +86,7 @@ export function getActiveUserSseCount(userId: string): number {
 }
 
 export const watchRoutes = new Elysia({ prefix: "/api/watch" })
+  .use(watchCroRoutes)
   .get("/bootstrap", ({ request, set }) =>
     runEffect(
       Effect.gen(function* () {

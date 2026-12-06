@@ -22,7 +22,7 @@ const CRYPTO_INST_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "ONCHAIN:BTC_PUELL", labelId: "BTC Puell Multiple", labelEn: "BTC Puell Multiple", unit: "x", decimals: 2 },
   { id: "ONCHAIN:BTC_EX_SUPPLY_PCT", labelId: "BTC Exch Supply %", labelEn: "BTC Exch Supply %", unit: "%", decimals: 2 },
   { id: "HL:BTC_COMP_FUND8H_BP", labelId: "HL BTC Funding 8h", labelEn: "HL BTC Funding 8h", unit: "bp", decimals: 2, referenceZero: true },
-  { id: "CRYPTO_FUND:ETH_TVL_USD", labelId: "ETH DeFiLlama TVL", labelEn: "ETH DeFiLlama TVL", unit: "$", decimals: 0 },
+  { id: "CRYPTO_FUND:TVL_ETHEREUM_USD", labelId: "ETH DeFiLlama TVL", labelEn: "ETH DeFiLlama TVL", unit: "$", decimals: 0 },
   { id: "CRYPTO_FUND:CRYPTO_FNG", labelId: "Crypto Fear & Greed", labelEn: "Crypto Fear & Greed", unit: "idx", decimals: 0 },
   { id: "DIY:CME_BTC_BASIS_VS_SOFR_PCT", labelId: "CME BTC Basis − SOFR", labelEn: "CME BTC Basis − SOFR", unit: "%", decimals: 2, referenceZero: true }
 ]

@@ -1,4 +1,4 @@
-import { rollingBands, rollingCorrelation } from "@phark/shared"
+import { rollingBands } from "@phark/shared"
 
 export type ChartRangeKey = "1M" | "3M" | "6M" | "YTD" | "1Y" | "5Y" | "MAX"
 export type ChartBandMode = "none" | "p20_p80" | "sigma1"
@@ -358,10 +358,108 @@ export function buildChartData(input: BuildChartDataInput): ChartDataRow[] {
   })
 }
 
+function isRateOrSpreadUnit(unit?: string): boolean {
+  const u = (unit ?? "").trim().toLowerCase()
+  if (!u) return false
+  return (
+    u === "%" ||
+    u === "pct" ||
+    u === "pp" ||
+    u === "bp" ||
+    u === "bps" ||
+    u === "σ" ||
+    u === "z" ||
+    u === "score" ||
+    u === "ratio" ||
+    u === "x"
+  )
+}
+
+function dedupeSortedDaily(
+  points: readonly (readonly [string, number])[]
+): readonly (readonly [string, number])[] {
+  const byDay = new Map<string, number>()
+  for (const [ts, val] of points) {
+    if (!Number.isFinite(val)) continue
+    byDay.set(ts.slice(0, 10), val)
+  }
+  return Array.from(byDay.entries()).sort((a, b) => a[0].localeCompare(b[0]))
+}
+
+export function computeStationaryRollingCorrelation(
+  seriesA: readonly (readonly [string, number])[],
+  seriesB: readonly (readonly [string, number])[],
+  window = 60,
+  unitA?: string,
+  unitB?: string
+): readonly (readonly [string, number])[] {
+  const cleanA = dedupeSortedDaily(seriesA)
+  const cleanB = dedupeSortedDaily(seriesB)
+  if (cleanA.length < 4 || cleanB.length < 4) return []
+
+  const mapB = new Map<string, number>()
+  for (const [ts, v] of cleanB) mapB.set(ts, v)
+
+  const aligned: (readonly [string, number, number])[] = []
+  for (const [ts, va] of cleanA) {
+    const vb = mapB.get(ts)
+    if (vb !== undefined) aligned.push([ts, va, vb])
+  }
+  const w = Math.max(3, Math.round(window))
+  if (aligned.length < w + 1) return []
+
+  const allPositiveA = aligned.every((p) => p[1] > 0)
+  const allPositiveB = aligned.every((p) => p[2] > 0)
+  const usePctA = allPositiveA && !isRateOrSpreadUnit(unitA)
+  const usePctB = allPositiveB && !isRateOrSpreadUnit(unitB)
+
+  const changes: (readonly [string, number, number])[] = []
+  for (let i = 1; i < aligned.length; i += 1) {
+    const [ts, curA, curB] = aligned[i]
+    const prevA = aligned[i - 1][1]
+    const prevB = aligned[i - 1][2]
+    const dA = usePctA ? (curA - prevA) / prevA : curA - prevA
+    const dB = usePctB ? (curB - prevB) / prevB : curB - prevB
+    if (Number.isFinite(dA) && Number.isFinite(dB)) {
+      changes.push([ts, dA, dB])
+    }
+  }
+  if (changes.length < w) return []
+
+  const out: (readonly [string, number])[] = []
+  for (let i = w - 1; i < changes.length; i += 1) {
+    let sumX = 0
+    let sumY = 0
+    for (let k = i - w + 1; k <= i; k += 1) {
+      sumX += changes[k][1]
+      sumY += changes[k][2]
+    }
+    const meanX = sumX / w
+    const meanY = sumY / w
+    let cov = 0
+    let varX = 0
+    let varY = 0
+    for (let k = i - w + 1; k <= i; k += 1) {
+      const dx = changes[k][1] - meanX
+      const dy = changes[k][2] - meanY
+      cov += dx * dy
+      varX += dx * dx
+      varY += dy * dy
+    }
+    const denom = Math.sqrt(varX * varY)
+    if (denom > 1e-12) {
+      const r = Math.max(-1, Math.min(1, cov / denom))
+      if (Number.isFinite(r)) out.push([changes[i][0], r])
+    }
+  }
+  return out
+}
+
 export function computeCorrPaneData(
   cleanPoints: readonly (readonly [string, number])[],
   visiblePoints: readonly (readonly [string, number])[],
-  activeOverlays: readonly OverlaySeriesOption[]
+  activeOverlays: readonly OverlaySeriesOption[],
+  primaryUnit?: string
 ) {
   if (activeOverlays.length === 0 || visiblePoints.length < 2) {
     return {
@@ -371,7 +469,7 @@ export function computeCorrPaneData(
     }
   }
   const corrMaps = activeOverlays.map((ov) => {
-    const pts = rollingCorrelation(cleanPoints, ov.points, 60)
+    const pts = computeStationaryRollingCorrelation(cleanPoints, ov.points, 60, primaryUnit, ov.unit)
     const map = new Map<string, number>()
     for (const [ts, v] of pts) {
       if (Number.isFinite(v)) map.set(ts.slice(0, 10), Number(v.toFixed(3)))

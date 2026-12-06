@@ -13,7 +13,6 @@ import {
   ForbiddenError,
   NotFoundError,
   ValidationError,
-  computeJournalAnalytics,
   type AssetClass,
   type ReviewStatus,
   type TradeShareConfig
@@ -25,6 +24,7 @@ import { syncUserMilestonesEffect } from "../services/gamification"
 import {
   escapeLikePattern,
   generateShareSlug,
+  loadUserJournalAnalytics,
   resolveValidatedPlanMetadata
 } from "./journalHelpers"
 import { resolveTradeExecutionFields } from "./journalSizing"
@@ -127,91 +127,7 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
       runEffect(
         Effect.gen(function* () {
           const ctx = yield* resolveAuthContext(request.headers)
-          const dbService = yield* DbService
-
-          const conditions = [eq(tradeJournals.userId, ctx.user.id)]
-          if (query.assetClass) {
-            conditions.push(eq(tradeJournals.assetClass, query.assetClass as AssetClass))
-          }
-
-          const [rows, reviewRows] = yield* Effect.all(
-            [
-              dbService.query(
-                (db) =>
-                  db
-                    .select({
-                      id: tradeJournals.id,
-                      assetClass: tradeJournals.assetClass,
-                      symbol: tradeJournals.symbol,
-                      direction: tradeJournals.direction,
-                      entryPrice: tradeJournals.entryPrice,
-                      stopLoss: tradeJournals.stopLoss,
-                      exitPrice: tradeJournals.exitPrice,
-                      riskAmount: tradeJournals.riskAmount,
-                      netPnl: tradeJournals.netPnl,
-                      rMultiple: tradeJournals.rMultiple,
-                      openedAt: tradeJournals.openedAt,
-                      closedAt: tradeJournals.closedAt,
-                      setupTags: tradeJournals.setupTags,
-                      planAdherence: sql<string | null>`${tradeJournals.metadata}->>'planAdherence'`,
-                      dailyPlanId: sql<string | null>`${tradeJournals.metadata}->>'dailyPlanId'`
-                    })
-                    .from(tradeJournals)
-                    .where(and(...conditions)),
-                "analyticsJournals"
-              ),
-              dbService.query(
-                (db) =>
-                  db
-                    .select({
-                      journalId: tradeReviews.journalId,
-                      mistakeTags: tradeReviews.mistakeTags
-                    })
-                    .from(tradeReviews)
-                    .innerJoin(tradeJournals, eq(tradeReviews.journalId, tradeJournals.id))
-                    .where(
-                      and(
-                        ...conditions,
-                        sql`coalesce(array_length(${tradeReviews.mistakeTags}, 1), 0) > 0`
-                      )
-                    ),
-                "analyticsReviews"
-              )
-            ],
-            { concurrency: "unbounded" }
-          )
-
-          const mistakeMap = new Map<string, string[]>()
-          for (const rev of reviewRows) {
-            if (!rev.mistakeTags || rev.mistakeTags.length === 0) continue
-            const prev = mistakeMap.get(rev.journalId) ?? []
-            for (const tag of rev.mistakeTags) {
-              if (!prev.includes(tag)) prev.push(tag)
-            }
-            mistakeMap.set(rev.journalId, prev)
-          }
-
-          const summary = computeJournalAnalytics(
-            rows.map((r) => ({
-              id: r.id,
-              assetClass: r.assetClass,
-              symbol: r.symbol,
-              direction: r.direction,
-              entryPrice: r.entryPrice,
-              stopLoss: r.stopLoss,
-              exitPrice: r.exitPrice,
-              riskAmount: r.riskAmount,
-              netPnl: r.netPnl,
-              rMultiple: r.rMultiple,
-              openedAt: r.openedAt.toISOString(),
-              closedAt: r.closedAt ? r.closedAt.toISOString() : null,
-              planAdherence: r.planAdherence ?? null,
-              dailyPlanId: r.dailyPlanId ?? null,
-              mistakeTags: mistakeMap.get(r.id) ?? [],
-              setupTags: r.setupTags
-            }))
-          )
-
+          const summary = yield* loadUserJournalAnalytics(ctx.user.id, query.assetClass)
           return { analytics: summary }
         }),
         set
@@ -453,6 +369,10 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
                   metadata: {
                     market: "futures",
                     ...(existing.metadata?.share ? { share: existing.metadata.share } : {}),
+                    ...(existing.metadata?.watchSnapshot &&
+                    validatedMetadata.watchSnapshot === undefined
+                      ? { watchSnapshot: existing.metadata.watchSnapshot }
+                      : {}),
                     ...validatedMetadata
                   },
                   updatedAt: now

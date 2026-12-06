@@ -332,10 +332,27 @@ describe("public research wiki sanitizer", () => {
       "quant/seasonality-gli-divergence.md",
       "quant/events-audit-stress.md",
       "quant/event-intelligence.md",
+      "quant/decision-derivatives-cro.md",
       "quant/formula-api-alerts.md"
     ]) {
       expect(enRelFiles.has(quantSlug)).toBe(true)
       expect(idRelFiles.has(quantSlug)).toBe(true)
+    }
+
+    for (const i101Key of [
+      "dealer_gex_zero_gamma",
+      "cta_trend_pivots",
+      "vol_control_deleveraging",
+      "meucci_pca_neff",
+      "macro_fair_value_z",
+      "g7_cb_pricing_matrix",
+      "biggs_credit_impulse",
+      "ici_weekly_flows",
+      "relative_esi_spread",
+      "rv_pair_matrix"
+    ]) {
+      expect(enRelFiles.has(`glossary/${i101Key}.md`)).toBe(true)
+      expect(idRelFiles.has(`glossary/${i101Key}.md`)).toBe(true)
     }
 
     for (const key of Object.keys(QUANT_GLOSSARY)) {
@@ -415,7 +432,15 @@ describe("public research wiki sanitizer", () => {
         "Coin Metrics Community v4",
         "COMEX Daily Stocks",
         "EIA API v2",
-        "31"
+        "31",
+        "CFETS",
+        "ZILLOW:US_ZORI",
+        "ICI:FLOW_TOTAL_M",
+        "DIY:REGIONAL_FED_MFG_5",
+        "FRED:WEI",
+        "EODHD:SOV_CDS_",
+        "EUU/6E",
+        "Biggs"
       ]) {
         expect(catalogMd).toContain(token)
       }

@@ -16,7 +16,7 @@ Short-horizon 1–5 business day directional bias score (−100 to +100) strictl
 ## Formula & Specification
 
 $$
-Fast\_Bias_1\_5D = round((\Sigma (impact_i \quad \cdot \quad w_i) / \Sigma w_i) \quad \cdot \quad 100) \quad \cdot \quad \ge  +20 BULLISH\_1_5D \quad \cdot \quad \le  -20 BEARISH\_1_5D
+Fast\_Bias\_1\_5D = round((\Sigma (impact_i \quad \cdot \quad w_i) / \Sigma w_i) \quad \cdot \quad 100) \quad \cdot \quad \ge  +20 BULLISH\_1\_5D \quad \cdot \quad \le  -20 BEARISH\_1\_5D
 $$
 
 ## Analytical Foundation
@@ -36,7 +36,7 @@ Provides 1–5D tactical alignment alongside the structural 20D swing score; div
 ## Related Models & Terms
 
 - **Model Specification**: [Layers 1B & 2B: Daily Pulse & Shapley R²](/models/daily-pulse-shapley/)
-- **Related Glossary Terms**: [`active_drivers_shapley`](/glossary/active_drivers_shapley/) · [`morning_digest`](/glossary/morning_digest/)
+- **Related Glossary Terms**: [`active_drivers_shapley`](/glossary/active_drivers_shapley/) · [`morning_digest`](/glossary/morning_digest/) · [`crypto_risk_gate`](/glossary/crypto_risk_gate/) · [`metals_defensive_overlay`](/glossary/metals_defensive_overlay/)
 
 ---
 

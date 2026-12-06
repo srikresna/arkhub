@@ -70,6 +70,8 @@ $$
 | Fed Balance Sheet Flow 4W (WALCL) | `SYMMETRIC` | `CONDITIONAL_EDGE` | 4w ΔWALCL > +$15B → +1; < −$25B → −1 (METALS, INDICES, CRYPTO). |
 | 6-Pillar Macro Regime (Linear) | `SYMMETRIC` | `REDUCED` | Linear confirmation band (Regime Score ≥ +0.40 → +1; ≤ −0.40 → −1; Master Compass classification bands are ≥ +0.30 RISK-ON / ≤ −0.30 RISK-OFF). Retained only for ENERGY & HG1; dropped from INDICES & CRYPTO in I-075. |
 | US High-Yield Credit Spread (OAS) | `SYMMETRIC` | `CONFIRMED_EDGE` | 20d ΔHY OAS ≤ −15 bp → +1; ≥ +25 bp → −1 (INDICES, CRYPTO). Weight aligned 14 → 12 in I-075. |
+| HYG / IEF Total-Return Ratio (HY Credit vs Treasuries) | `SYMMETRIC` | `CONFIRMED_EDGE` | BTCUSD only (w=12): 252d causal z-score of dividend-adjusted HYG/IEF total-return ratio ≥ +0.75σ → +1; ≤ −0.75σ → −1. Activated jointly with OFR_FSI_TOTAL in I-099 (RQ-06 + RQ-07). |
+| OFR Financial Stress Index Total (Cross-Market Systemic Stress) | `SYMMETRIC` | `CONFIRMED_EDGE` | BTCUSD only (w=12): 252d causal z-score of OFR:FSI_TOTAL ≤ −0.75σ → +1 (benign); ≥ +0.75σ → −1 (systemic stress). Activated jointly with HYG/IEF in I-099 (RQ-06 + RQ-07). |
 | VIX Term Structure (VIX9D / VIX) | `VOL_ALERT` | `ASYMMETRIC_GUARD` | INDICES only: Contango (< 0.85) → +1 (w=10). Backwardation (≥ 1.0) → imp=0, w=0 as '1–5d Vol Alert'. Dropped from CRYPTO in I-075. |
 | Geopolitical Risk Index (GPRD) | `ASYMMETRIC_GUARD` | `CONDITIONAL_EDGE` | GPRD ≥ 140 or 10d Δ ≥ +35 → +1 for XAUUSD, CL1, BZ1; normal → 0. |
 | ECB − Fed Policy Rate Spread | `SYMMETRIC` | `REDUCED` | ECBDFR − DFF > 0 → +1; ≤ −1.0% → −1 (EURUSD). Weight cut 18 → 6 in I-075. |

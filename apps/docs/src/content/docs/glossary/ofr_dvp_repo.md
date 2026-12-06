@@ -16,7 +16,7 @@ Overnight cleared bilateral US Treasury repo rate (REPO-DVP_AR_OO-P) and total d
 ## Formula & Specification
 
 $$
-OFR\_DVP_Spread\_bp = (OFR:REPO\_DVP_RATE - FRED:IORB) \times  100 \quad \cdot \quad Volume = OFR:REPO\_DVP_VOL / 10^9 (\$B)
+OFR\_DVP\_Spread\_bp = (OFR:REPO\_DVP\_RATE - FRED:IORB) \times  100 \quad \cdot \quad Volume = OFR:REPO\_DVP\_VOL / 10^9 (\$B)
 $$
 
 ## Analytical Foundation

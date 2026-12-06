@@ -206,7 +206,7 @@ describe("core math parity with transforms/core.py", () => {
     assert.equal(rebased[0]![1], 100)
 
     const corr = rollingCorrelation(ptsA, ptsB, 30)
-    assert.equal(corr.length, 51)
+    assert.equal(corr.length, 50)
     assert.ok(corr[corr.length - 1]![1] > 0.99)
   })
 })
@@ -337,7 +337,7 @@ describe("recomputeMacroPillars and recomputeAssetImpact", () => {
     assert.equal(loosened.baselineVerdict, "MIXED")
   })
 
-  it("recomputes fed_liquidity from Net Liquidity (WALCL - TGA - 1000*RRP) and falls back to WALCL when TGA/RRP missing", () => {
+  it("recomputes fed_liquidity from canonical FRED:WALCL matching Python macro_drivers.py", () => {
     const asset: CanonicalAssetInput = {
       symbol: "XAUUSD",
       name: "Gold Spot",
@@ -357,31 +357,31 @@ describe("recomputeMacroPillars and recomputeAssetImpact", () => {
         }
       ]
     }
-    const walcl = makeWeeklySeries(20, () => 7_000_000, 2025)
+    const walclFlat = makeWeeklySeries(20, () => 7_000_000, 2025)
     const tga = makeWeeklySeries(20, (i) => (i >= 16 ? 500_000 : 600_000), 2025)
     const rrp = makeWeeklySeries(20, (i) => (i >= 16 ? 150 : 200), 2025)
 
-    const netLiqRes = recomputeAssetImpact(
+    const flatWalclRes = recomputeAssetImpact(
       asset,
       {
-        "FRED:WALCL": walcl,
+        "FRED:WALCL": walclFlat,
         "FISCAL:TGA_DAILY": tga,
         "FRED:RRPONTSYD": rrp
       },
       { ...getPresetParams("custom"), deltaLookbackDays: 25 }
     )
-    const nlDrv = netLiqRes.drivers[0]!
+    const nlDrv = flatWalclRes.drivers[0]!
     assert.equal(nlDrv.recomputedFromRaw, true)
-    assert.equal(nlDrv.impact, 1)
-    assert.match(nlDrv.reading, /^NetLiq \$6\.35T \(\+150\.0B\/5w\)$/)
+    assert.equal(nlDrv.impact, 0)
+    assert.match(nlDrv.reading, /^\$7\.00T \(\+0\.0B\/5w\)$/)
 
-    const walclOnly = makeWeeklySeries(20, (i) => 7_000_000 - i * 10_000, 2025)
-    const fallbackRes = recomputeAssetImpact(
+    const walclFalling = makeWeeklySeries(20, (i) => 7_000_000 - i * 10_000, 2025)
+    const fallingRes = recomputeAssetImpact(
       asset,
-      { "FRED:WALCL": walclOnly },
+      { "FRED:WALCL": walclFalling },
       { ...getPresetParams("custom"), deltaLookbackDays: 25 }
     )
-    const fbDrv = fallbackRes.drivers[0]!
+    const fbDrv = fallingRes.drivers[0]!
     assert.equal(fbDrv.recomputedFromRaw, true)
     assert.equal(fbDrv.impact, -1)
     assert.match(fbDrv.reading, /^\$6\.81T \(-50\.0B\/5w\)$/)
@@ -565,11 +565,12 @@ describe("recomputeMacroPillars and recomputeAssetImpact", () => {
         }
       ]
     }
-    const macroCtx = recomputeMacroPillars({}, RESET_TO_DEFAULT)
+    const customParams = { ...getPresetParams("custom"), zBaselineDays: 756 }
+    const macroCtx = recomputeMacroPillars({}, customParams)
     const res = recomputeAssetImpact(
       asset,
       { "PRICE:HG1": hgPts, "PRICE:XAUUSD": xauPts },
-      RESET_TO_DEFAULT,
+      customParams,
       macroCtx
     )
     const cg = res.drivers[0]!

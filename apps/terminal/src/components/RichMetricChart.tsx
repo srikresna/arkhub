@@ -207,8 +207,8 @@ export function RichMetricChart({
   )
 
   const corrPaneData = useMemo(
-    () => computeCorrPaneData(cleanPoints, visiblePoints, activeOverlays),
-    [activeOverlays, cleanPoints, visiblePoints]
+    () => computeCorrPaneData(cleanPoints, visiblePoints, activeOverlays, unit),
+    [activeOverlays, cleanPoints, visiblePoints, unit]
   )
 
   const applyOverlayUpdate = (nextIds: string[]) => {

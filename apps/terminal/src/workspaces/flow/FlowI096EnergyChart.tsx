@@ -13,6 +13,7 @@ import {
   XAxis,
   YAxis
 } from "recharts"
+import { WATCH_GLOSSARY } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import type { I096PlumbingEnergyChartsBundle } from "@/lib/api"
 import { useChartPalette } from "@/lib/chartPalette"
@@ -145,7 +146,11 @@ export function FlowI096EnergyChart({
           : `US EIA Energy Inventory, 5Y Seasonal Band (P25–P75) & Weekly Build/Draw`
       }
       stage="LOCAL"
-      glossaryKey="comex_registered_eligible"
+      glossaryKey={
+        (WATCH_GLOSSARY as Readonly<Record<string, unknown>>).eia_weekly_inventory
+          ? "eia_weekly_inventory"
+          : "cme_rnsk_basis_momentum"
+      }
       asOfUtc={latestRaw?.ts ?? data?.as_of ?? asOfUtc}
       beginnerSummary={
         isId
@@ -203,7 +208,7 @@ export function FlowI096EnergyChart({
             </div>
             {totalPoints > 26 && (
               <div className="inline-flex rounded-[4px] border border-border bg-secondary p-0.5">
-                {([26, 52, 104] as const).map((w) => (
+                {([26, 52, ...(totalPoints > 52 ? ([104] as const) : [])] as readonly (26 | 52 | 104)[]).map((w) => (
                   <button
                     key={w}
                     type="button"

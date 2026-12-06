@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { X, GitBranch, ArrowRight, ArrowSquareOut, Info, BookOpen, Copy, Check, FileCsv } from "@phosphor-icons/react"
+import { WATCH_GLOSSARY } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { downloadTextFile, rowsToCsv } from "@/lib/auditReceipts"
@@ -31,6 +32,16 @@ const SERIES_GLOSSARY_MAP: Readonly<Record<string, string>> = {
   "FRED:WRESBAL": "pillar_e",
   "FRED:BAMLH0A0HYM2": "hy_credit_oas",
   "FRED:BAMLC0A0CM": "hy_credit_oas",
+  "FRED:BAMLH0A3HYC": "hy_credit_oas",
+  "FRED:BAMLH0A1HYBB": "hy_credit_oas",
+  "FRED:WEI": "pillar_d",
+  "FRED:STLENI": "pillar_d",
+  "FRED:BACTSAMFRBDAL": "pillar_d",
+  "FRED:DGS1MO": "yield_curve",
+  "FRED:DGS3MO": "yield_curve",
+  "FRED:DGS6MO": "yield_curve",
+  "FRED:DGS1": "yield_curve",
+  "GLOBAL:BIS_CN_PRIVATE_CREDIT_XDC": "biggs_credit_impulse",
   "EODHD:CMDI": "cmdi_distress",
   "EODHD:CMDI_IG": "cmdi_distress",
   "EODHD:CMDI_HY": "cmdi_distress",
@@ -54,15 +65,39 @@ const SERIES_GLOSSARY_MAP: Readonly<Record<string, string>> = {
   "GLOBAL:REAL_10Y_UK": "global_sovereign_yields"
 }
 
+function resolveEiaGlossaryKey(): string {
+  const g = WATCH_GLOSSARY as Readonly<Record<string, unknown>>
+  if (g.eia_weekly_inventory) return "eia_weekly_inventory"
+  if (g.eia_energy_inventories) return "eia_energy_inventories"
+  return "cme_rnsk_basis_momentum"
+}
+
 const SERIES_PREFIX_GLOSSARY_MAP: readonly (readonly [string, string])[] = [
   ["OFR:", "ofr_stfm_fsi"],
   ["CBOE:", "vvix_cor_vol"],
   ["PD:", "primary_dealer_capacity"],
   ["FISCAL:AUCTION_", "fiscal_mts_allotments"],
   ["FISCAL:MTS_", "fiscal_mts_allotments"],
+  ["ECB:EWT_", "inflation_pipeline"],
   ["ECB:", "global_sovereign_yields"],
+  ["CFETS:", "fx_xccy_cip_basis"],
+  ["ICI:", "ici_weekly_flows"],
+  ["ZILLOW:", "inflation_pipeline"],
+  ["RICHMOND:", "pillar_d"],
+  ["KCFED:", "pillar_d"],
+  ["RBA:", "g7_cb_pricing_matrix"],
+  ["BOC:", "g7_cb_pricing_matrix"],
+  ["SNB:", "g7_cb_pricing_matrix"],
+  ["CBWATCH:", "g7_cb_pricing_matrix"],
+  ["CAL_CN:", "biggs_credit_impulse"],
+  ["CAL_JP:", "inflation_pipeline"],
+  ["ESI:", "relative_esi_spread"],
+  ["EODHD:SOV_CDS_", "cftc_cds_aggregates"],
+  ["EODHD:SOV_RISK_PREM_", "global_sovereign_yields"],
+  ["EODHD:GBOND_", "global_sovereign_yields"],
   ["MOF_BOJ:", "mof_jp_weekly_flows"],
   ["TIC:", "tic_capital_flows"],
+  ["GLOBAL:BIS_CN_", "china_credit_impulse"],
   ["GLOBAL:BIS_", "bis_credit_gap"],
   ["GLOBAL:OIS_", "fx_xccy_cip_basis"],
   ["GLOBAL:JSDA_", "fx_xccy_cip_basis"],
@@ -70,9 +105,33 @@ const SERIES_PREFIX_GLOSSARY_MAP: readonly (readonly [string, string])[] = [
   ["IMF:", "imf_cofer_irfcl"],
   ["DERIBIT:", "deribit_dvol_skew"],
   ["STABLE:", "stablecoin_onchain_mvrv"],
+  ["ONCHAIN:BTC_PUELL", "puell_hash_ribbons"],
+  ["ONCHAIN:BTC_EX_SUPPLY", "puell_hash_ribbons"],
   ["ONCHAIN:", "stablecoin_onchain_mvrv"],
+  ["CRYPTO_FUND:", "puell_hash_ribbons"],
+  ["HL:", "crypto_deriv"],
   ["COMEX:", "comex_registered_eligible"],
-  ["EIA:", "comex_registered_eligible"],
+  ["COMMOD_ALT:COMEX_", "comex_registered_eligible"],
+  ["COMMOD_ALT:", "cme_rnsk_basis_momentum"],
+  ["EQUITY_ALT:SHILLER_", "shiller_ecy"],
+  ["EQUITY_ALT:FINRA_SHORT_", "finra_short"],
+  ["EQUITY_ALT:FINRA_MARGIN_", "equity_breadth"],
+  ["EQUITY_ALT:", "corporate_macro_cycle"],
+  ["DIY:DIX_", "constituent_dix"],
+  ["DIY:BUYBACK_BLACKOUT_", "buyback_blackout"],
+  ["DIY:CN_CREDIT_IMPULSE_", "biggs_credit_impulse"],
+  ["DIY:OECD_CLI_DIFFUSION_", "china_credit_impulse"],
+  ["DIY:HY_CCC_BB_", "hy_credit_oas"],
+  ["DIY:REGIONAL_FED_MFG_", "pillar_d"],
+  ["DIY:CNY_FIX_", "fx_xccy_cip_basis"],
+  ["DIY:CNH_CNY_", "fx_xccy_cip_basis"],
+  ["DIY:CME_", "deribit_dvol_skew"],
+  ["DIY:GSR", "copper_gold_ratio"],
+  ["DIY:", "cme_rnsk_basis_momentum"],
+  ["ONS:UK_CPI_", "inflation_pipeline"],
+  ["ONS:UK_AWE_", "inflation_pipeline"],
+  ["ONS:", "global_sovereign_yields"],
+  ["OECD:", "china_credit_impulse"],
   ["CME:", "cme_rnsk_basis_momentum"],
   ["XCCY:", "fx_xccy_cip_basis"],
   ["COT:", "cot_leveraged_funds"]
@@ -81,6 +140,7 @@ const SERIES_PREFIX_GLOSSARY_MAP: readonly (readonly [string, string])[] = [
 export function resolveSeriesGlossaryKey(seriesId: string): string | null {
   const exact = SERIES_GLOSSARY_MAP[seriesId]
   if (exact) return exact
+  if (seriesId.startsWith("EIA:")) return resolveEiaGlossaryKey()
   for (const [prefix, key] of SERIES_PREFIX_GLOSSARY_MAP) {
     if (seriesId.startsWith(prefix)) return key
   }
@@ -139,15 +199,7 @@ interface GapItem {
   readonly detail?: string
 }
 
-function LayerBeginnerBox({
-  badge,
-  title,
-  text
-}: {
-  readonly badge: string
-  readonly title: string
-  readonly text: string
-}) {
+function LayerBeginnerBox({ badge, title, text }: { readonly badge: string; readonly title: string; readonly text: string }) {
   return (
     <div
       className="flex items-start gap-2 rounded-[4px] px-2.5 py-2 text-[11px] leading-relaxed"
@@ -190,13 +242,7 @@ export function ProvenanceDrawer() {
   if (!provenance) return null
 
   const isId = locale === "id"
-  const lineageEnvelope = pillarQuery.data?.lineage as
-    | {
-        readonly nodes?: readonly LineageNode[]
-        readonly gaps?: readonly GapItem[]
-      }
-    | null
-    | undefined
+  const lineageEnvelope = pillarQuery.data?.lineage as { readonly nodes?: readonly LineageNode[]; readonly gaps?: readonly GapItem[] } | null | undefined
 
   const l1Node = lineageEnvelope?.nodes?.find((n) => n.level === 1 || n.kind === "signal")
   const l1Lineage = l1Node?.attrs?.inputs_json?.lineage
@@ -228,22 +274,12 @@ export function ProvenanceDrawer() {
 
   const handleDownloadPillarCsv = () => {
     const parts = l1Lineage?.parts_detail ?? []
+    const blockName = provenance.kind === "pillar" ? provenance.block : ""
     const csv = rowsToCsv(
       ["block", "series_id", "role", "sign", "weight", "raw_z", "window", "n_obs", "ts"],
-      parts.map((p) => [
-        provenance.kind === "pillar" ? provenance.block : "",
-        p.series_id,
-        p.role,
-        p.sign,
-        p.weight ?? "",
-        p.z ?? "",
-        p.window ?? "",
-        p.n_obs ?? "",
-        p.ts ?? ""
-      ])
+      parts.map((p) => [blockName, p.series_id, p.role, p.sign, p.weight ?? "", p.z ?? "", p.window ?? "", p.n_obs ?? "", p.ts ?? ""])
     )
-    const blockName = provenance.kind === "pillar" ? provenance.block : "pillar"
-    downloadTextFile(`arkwatch-pillar-${blockName.toLowerCase()}-lineage.csv`, csv, "text/csv;charset=utf-8")
+    downloadTextFile(`arkwatch-pillar-${(blockName || "pillar").toLowerCase()}-lineage.csv`, csv, "text/csv;charset=utf-8")
   }
 
   return (
@@ -260,10 +296,7 @@ export function ProvenanceDrawer() {
         style={{ borderRadius: 0, borderLeft: "1px solid var(--border-strong)" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 pb-3"
-          style={{ borderBottom: "1px solid var(--border-subtle)" }}
-        >
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
           <div className="flex min-w-0 items-center gap-2">
             <GitBranch size={18} className="shrink-0" style={{ color: "var(--accent-phi)" }} />
             <div className="min-w-0">
@@ -293,11 +326,7 @@ export function ProvenanceDrawer() {
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] font-medium hover:opacity-85"
-              style={{
-                background: "var(--bg-subtle)",
-                border: "1px solid var(--border-subtle)",
-                color: "var(--accent-phi)"
-              }}
+              style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", color: "var(--accent-phi)" }}
             >
               <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
               <ArrowSquareOut size={11} aria-hidden="true" />
@@ -307,11 +336,7 @@ export function ProvenanceDrawer() {
                 type="button"
                 onClick={() => openGlossary(linkedGlossaryKey)}
                 className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] font-medium hover:opacity-85"
-                style={{
-                  background: "var(--accent-phi-soft)",
-                  border: "1px solid var(--border-strong)",
-                  color: "var(--accent-phi)"
-                }}
+                style={{ background: "var(--accent-phi-soft)", border: "1px solid var(--border-strong)", color: "var(--accent-phi)" }}
               >
                 <BookOpen size={12} />
                 <span>{isId ? "Konsep & Rumus" : "Glossary"}</span>
@@ -370,11 +395,7 @@ export function ProvenanceDrawer() {
                         type="button"
                         onClick={handleCopyPillarJson}
                         className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] px-2 py-0.5 text-[10px] font-medium hover:opacity-85"
-                        style={{
-                          background: "var(--bg-subtle)",
-                          border: "1px solid var(--border-subtle)",
-                          color: "var(--ink-primary)"
-                        }}
+                        style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", color: "var(--ink-primary)" }}
                       >
                         {copiedPillarJson ? <Check size={11} style={{ color: "var(--semantic-profit)" }} /> : <Copy size={11} />}
                         <span>{copiedPillarJson ? (isId ? "Disalin" : "Copied") : "Copy JSON"}</span>
@@ -383,11 +404,7 @@ export function ProvenanceDrawer() {
                         type="button"
                         onClick={handleDownloadPillarCsv}
                         className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] px-2 py-0.5 text-[10px] font-medium hover:opacity-85"
-                        style={{
-                          background: "var(--bg-subtle)",
-                          border: "1px solid var(--border-subtle)",
-                          color: "var(--ink-primary)"
-                        }}
+                        style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", color: "var(--ink-primary)" }}
                       >
                         <FileCsv size={11} />
                         <span>Download CSV</span>
@@ -397,11 +414,7 @@ export function ProvenanceDrawer() {
                   {l1Lineage?.z_formula && (
                     <div
                       className="font-mono-num rounded-[4px] px-2.5 py-1.5 text-xs"
-                      style={{
-                        background: "var(--bg-surface)",
-                        border: "1px solid var(--border-subtle)",
-                        color: "var(--accent-phi)"
-                      }}
+                      style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", color: "var(--accent-phi)" }}
                     >
                       {l1Lineage.z_formula}
                     </div>
@@ -533,10 +546,7 @@ export function ProvenanceDrawer() {
                         <div className="text-right">
                           <span
                             className="rounded-[2px] px-1.5 py-0.5 text-[10px] font-semibold"
-                            style={{
-                              background: "var(--bg-surface)",
-                              color: st === "OK" ? "var(--semantic-profit)" : "var(--semantic-loss)"
-                            }}
+                            style={{ background: "var(--bg-surface)", color: st === "OK" ? "var(--semantic-profit)" : "var(--semantic-loss)" }}
                           >
                             {st}
                           </span>

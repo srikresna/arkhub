@@ -18,6 +18,7 @@ import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { bundleLatest, type BundleMap } from "./macroHelpers"
+import { MacroI101G7CbMatrixCard } from "./MacroI101G7CbMatrixCard"
 
 export interface FedWatchMeetingInput {
   readonly meeting: string
@@ -291,10 +292,12 @@ export function MacroGlobalDiffsCommsRow({ isId, deepBundles }: MacroGlobalDiffs
       : []
   }, [deepBundles])
 
-  if (globalYieldDiffs.length === 0 && fedComms.length === 0) return null
-
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <div className="space-y-4">
+      <MacroI101G7CbMatrixCard isId={isId} deepBundles={deepBundles} />
+
+      {(globalYieldDiffs.length > 0 || fedComms.length > 0) && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <div className="lg:col-span-6">
         <FunnelPanel
           title={isId ? "Selisih Yield Obligasi 2Y Global (US–DE · US–JP · US–UK · Penggerak FX)" : "Global 2Y Sovereign Yield Differentials (US–DE · US–JP · US–UK)"}
@@ -381,6 +384,8 @@ export function MacroGlobalDiffsCommsRow({ isId, deepBundles }: MacroGlobalDiffs
           )}
         </FunnelPanel>
       </div>
+        </div>
+      )}
     </div>
   )
 }

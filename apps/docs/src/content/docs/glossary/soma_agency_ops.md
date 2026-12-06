@@ -16,7 +16,7 @@ Tracks the non-Treasury side of the Fed balance sheet (Agency MBS/CMBS), NY Fed 
 ## Formula & Specification
 
 $$
-Net\_Issuance_7D = \Sigma  Marketable\_Issues_7D - \Sigma  Marketable\_Redemptions_7D (\$B)
+Net\_Issuance\_7D = \Sigma  Marketable\_Issues\_7D - \Sigma  Marketable\_Redemptions\_7D (\$B)
 $$
 
 ## Analytical Foundation

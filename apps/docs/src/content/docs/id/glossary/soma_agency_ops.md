@@ -16,7 +16,7 @@ Memecah sisi non-Treasury neraca The Fed (Agency MBS, CMBS, Agency Debt), transa
 ## Formula & Spesifikasi
 
 $$
-Net\_Issuance_7D = \Sigma  Marketable\_Issues_7D - \Sigma  Marketable\_Redemptions_7D (\$B)
+Net\_Issuance\_7D = \Sigma  Marketable\_Issues\_7D - \Sigma  Marketable\_Redemptions\_7D (\$B)
 $$
 
 ## Landasan Analitik

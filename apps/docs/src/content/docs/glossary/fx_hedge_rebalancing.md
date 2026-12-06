@@ -16,7 +16,7 @@ Institutional FX flow diagnostic modeled on BIS Bulletin 105 distinguishing trad
 ## Formula & Specification
 
 $$
-Spread\_2Y_ICE = 0.693\cdot (US2Y-DE2Y) + 0.164\cdot (US2Y-JP2Y) + 0.143\cdot (US2Y-UK2Y) \quad \cdot \quad b\_CIP = ((((1 + r\_US\cdot \tau )\cdot S / F) - 1)/\tau  - r\_EU)\cdot 10000
+Spread\_2Y\_ICE = 0.693\cdot (US2Y-DE2Y) + 0.164\cdot (US2Y-JP2Y) + 0.143\cdot (US2Y-UK2Y) \quad \cdot \quad b\_CIP = ((((1 + r\_US\cdot \tau )\cdot S / F) - 1)/\tau  - r\_EU)\cdot 10000
 $$
 
 ## Analytical Foundation
@@ -35,7 +35,7 @@ A HEDGE_REBALANCING flag warns that USD weakness can persist beyond what 2Y rate
 ## Related Models & Terms
 
 - **Model Specification**: [Structural Diagnostics (BSADF & BIS-105)](/quant/diagnostics-2025/)
-- **Related Glossary Terms**: [`global_liquidity_cycle`](/glossary/global_liquidity_cycle/) · [`inst_retail_divergence`](/glossary/inst_retail_divergence/) · [`market_seasonality`](/glossary/market_seasonality/) · [`bsadf_explosiveness`](/glossary/bsadf_explosiveness/)
+- **Related Glossary Terms**: [`meucci_pca_neff`](/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/glossary/rv_pair_matrix/) · [`global_liquidity_cycle`](/glossary/global_liquidity_cycle/)
 
 ---
 

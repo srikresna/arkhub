@@ -16,7 +16,7 @@ Membandingkan partisipasi internal S&P 500 terhadap Nasdaq-100 secara langsung: 
 ## Formula & Spesifikasi
 
 $$
-Spread\_SPX_NDX = \%Above200DMA(SP500) - \%Above200DMA(NDX100) \quad \cdot \quad Net\_HL = New\_52W_Highs - New\_52W_Lows
+Spread\_SPX\_NDX = \%Above200DMA(SP500) - \%Above200DMA(NDX100) \quad \cdot \quad Net\_HL = New\_52W\_Highs - New\_52W\_Lows
 $$
 
 ## Landasan Analitik
@@ -35,7 +35,7 @@ Persentase >200 DMA di atas 60% dan 52W Highs dominan mendukung kelanjutan tren 
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
-- **Istilah Glosarium Terkait**: [`finra_short`](/id/glossary/finra_short/) · [`sector_rotation_pe`](/id/glossary/sector_rotation_pe/)
+- **Istilah Glosarium Terkait**: [`finra_short`](/id/glossary/finra_short/) · [`sector_rotation_pe`](/id/glossary/sector_rotation_pe/) · [`constituent_dix`](/id/glossary/constituent_dix/) · [`buyback_blackout`](/id/glossary/buyback_blackout/)
 
 ---
 

@@ -16,7 +16,7 @@ Agregat total neraca bank sentral utama dunia (The Fed, European Central Bank, d
 ## Formula & Spesifikasi
 
 $$
-Global\_Liq_USD(\$B) = WALCL/1000 + (ECBASSETSW \times  DEXUSEU)/1000 + (JPNASSETS \times  100 / DEXJPUS)/1000
+Global\_Liq\_USD(\$B) = WALCL/1000 + (ECBASSETSW \times  DEXUSEU)/1000 + (JPNASSETS \times  100 / DEXJPUS)/1000
 $$
 
 ## Landasan Analitik

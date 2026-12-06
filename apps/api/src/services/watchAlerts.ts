@@ -17,6 +17,7 @@ export {
   dispatchAlertSafely,
   evaluateAndLogIngestAlerts,
   evaluateWatchIngestAlerts,
+  extractRegimeState,
   sendTestWatchAlert,
   type PendingAlertInsert
 } from "./watchAlertsEvaluator"
@@ -35,6 +36,7 @@ export {
   computeCausalZScoreAt,
   evaluateAndLogSeriesThresholdAlerts,
   evaluateSeriesThresholdRules,
+  extractRuleIdFromSeriesDedupKey,
   type PendingSeriesAlert,
   type SeriesHistoryPoint,
   type SeriesThresholdRuleLike
@@ -50,3 +52,15 @@ export {
   type InstitutionalAlertRuleLike,
   type PendingInstitutionalAlert
 } from "./watchAlertsInstitutionalEvaluator"
+
+export {
+  buildBookAwareDedupKey,
+  detectBookAwareAlerts,
+  evaluateAndLogBookAwareAlerts,
+  extractSystemicDeltaArZ,
+  matchesRecentBookAlertCooldown,
+  type BookAwareAlertReason,
+  type BookAwareOpenTradeRow,
+  type PendingBookAwareAlert,
+  type RecentBookAlertHistoryRow
+} from "./watchAlertsBookAware"

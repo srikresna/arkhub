@@ -1,10 +1,11 @@
 import { useMemo } from "react"
 import { useTerminal } from "@/context/TerminalContext"
-import type { I095MetalsEnergyBundle } from "@/lib/api"
+import type { I095MetalsEnergyBundle, I096PlumbingEnergyChartsBundle } from "@/lib/api"
 import {
   formatEiaInventoryValue,
   formatEiaWowChange,
-  isFiniteNum as isNum
+  isFiniteNum as isNum,
+  resolveEiaSeasonalStats
 } from "@/lib/i096Format"
 import { FlowI095MetalsEnergyCard } from "@/workspaces/flow/FlowI095MetalsEnergyCard"
 import { FlowI096EnergyChart } from "@/workspaces/flow/FlowI096EnergyChart"
@@ -47,6 +48,7 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
   const { openSeriesProvenance } = useTerminal()
   const sanitizedBundles = useMemo(() => sanitizeCommoditiesBundles(deepBundles), [deepBundles])
   const data = (deepBundles?.i095_metals_energy ?? null) as I095MetalsEnergyBundle | null
+  const plumbCharts = (deepBundles?.i096_plumbing_energy_charts ?? null) as I096PlumbingEnergyChartsBundle | null
 
   const kpis = useMemo(() => {
     const comex = data?.comex_stocks ?? []
@@ -59,6 +61,15 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
     const crude = eiaRows.find((r) => r.series_id === "WCESTUS1")
     const cushing = eiaRows.find((r) => r.series_id === "W_EPC0_SAX_YCUOK_MBBL")
     const natgas = eiaRows.find((r) => r.series_id === "NW2_EPG0_SWO_R48_BCF")
+    const crudeSeason = resolveEiaSeasonalStats(crude, "WCESTUS1", plumbCharts)
+    const cushingSeason = resolveEiaSeasonalStats(cushing, "W_EPC0_SAX_YCUOK_MBBL", plumbCharts)
+    const natgasSeason = resolveEiaSeasonalStats(natgas, "NW2_EPG0_SWO_R48_BCF", plumbCharts)
+    const fmtSeasonTag = (s: { readonly pctile5y: number | null; readonly zSeasonal5y: number | null }) => {
+      const parts: string[] = []
+      if (isNum(s.pctile5y)) parts.push(`5Y P${Math.round(s.pctile5y)}`)
+      if (isNum(s.zSeasonal5y)) parts.push(`Z ${fmtSigned(s.zSeasonal5y, 1, "σ")}`)
+      return parts.length > 0 ? ` · ${parts.join(" ")}` : ""
+    }
 
     return [
       {
@@ -90,26 +101,26 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
       {
         label: "EIA US Crude ex-SPR",
         value: formatEiaInventoryValue(crude?.value, crude?.unit),
-        sub: `WoW ${formatEiaWowChange(crude?.wow_change, crude?.unit)}${isNum(crude?.pctile_5y) ? ` · P${Math.round(crude.pctile_5y)}` : ""}`,
+        sub: `WoW ${formatEiaWowChange(crude?.wow_change, crude?.unit)}${fmtSeasonTag(crudeSeason)}`,
         sid: "EIA:CRUDE_COMMERCIAL",
         tone: isNum(crude?.wow_change) ? (crude.wow_change > 0 ? "loss" : "profit") : "neutral"
       },
       {
         label: "EIA Cushing OK",
         value: formatEiaInventoryValue(cushing?.value, cushing?.unit),
-        sub: `WoW ${formatEiaWowChange(cushing?.wow_change, cushing?.unit)}${isNum(cushing?.pctile_5y) ? ` · P${Math.round(cushing.pctile_5y)}` : ""}`,
+        sub: `WoW ${formatEiaWowChange(cushing?.wow_change, cushing?.unit)}${fmtSeasonTag(cushingSeason)}`,
         sid: "EIA:CRUDE_CUSHING",
         tone: isNum(cushing?.value) && cushing.value < 22_000 ? "warn" : isNum(cushing?.wow_change) ? (cushing.wow_change > 0 ? "loss" : "profit") : "neutral"
       },
       {
         label: "EIA Lower-48 NatGas",
         value: formatEiaInventoryValue(natgas?.value, natgas?.unit),
-        sub: `WoW ${formatEiaWowChange(natgas?.wow_change, natgas?.unit)}`,
+        sub: `WoW ${formatEiaWowChange(natgas?.wow_change, natgas?.unit)}${fmtSeasonTag(natgasSeason)}`,
         sid: "EIA:NATGAS_STORAGE",
         tone: isNum(natgas?.wow_change) ? (natgas.wow_change > 0 ? "loss" : "profit") : "neutral"
       }
     ] as const
-  }, [data])
+  }, [data, plumbCharts])
 
   return (
     <div className="space-y-4">

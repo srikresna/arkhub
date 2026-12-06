@@ -38,13 +38,37 @@ export function asAlertRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null
 }
 
-function extractRegimeState(payload: Record<string, unknown> | null): {
+function asOptionalBool(...vals: readonly unknown[]): boolean | null {
+  for (const v of vals) {
+    if (typeof v === "boolean") return v
+  }
+  return null
+}
+
+function asOptionalNum(...vals: readonly unknown[]): number | null {
+  for (const v of vals) {
+    if (typeof v === "number" && Number.isFinite(v)) return v
+  }
+  return null
+}
+
+function asOptionalStr(...vals: readonly unknown[]): string | null {
+  for (const v of vals) {
+    if (typeof v === "string" && v.trim()) return v.trim()
+  }
+  return null
+}
+
+export function extractRegimeState(payload: Record<string, unknown> | null): {
   readonly label: string | null
   readonly quadrant: string | null
   readonly score: number | null
   readonly cashDrain: boolean
   readonly ebpGuard: boolean
   readonly sofrGate: boolean
+  readonly cashDrainExplicit: boolean | null
+  readonly ebpGuardExplicit: boolean | null
+  readonly sofrGateExplicit: boolean | null
 } {
   if (!payload) {
     return {
@@ -53,40 +77,118 @@ function extractRegimeState(payload: Record<string, unknown> | null): {
       score: null,
       cashDrain: false,
       ebpGuard: false,
-      sofrGate: false
+      sofrGate: false,
+      cashDrainExplicit: null,
+      ebpGuardExplicit: null,
+      sofrGateExplicit: null
     }
   }
+  const regimeObj = asAlertRecord(payload.regime)
+  const quadObj = asAlertRecord(payload.quadrant)
   const dalio = asAlertRecord(payload.dalio)
-  const plumbing = asAlertRecord(payload.liquidity_plumbing) ?? asAlertRecord(payload.daily_liquidity_pulse)
-  const riskGates = asAlertRecord(payload.risk_gates)
-  const labelRaw = payload.regime_label ?? payload.label ?? payload.regime
-  const quadRaw = dalio?.quadrant ?? payload.quadrant
-  const scoreRaw = payload.regime_score ?? payload.score
-  const cashDrain = Boolean(
-    plumbing?.cash_drain_alert ??
-      plumbing?.cash_drain_active ??
-      payload.cash_drain_alert ??
-      riskGates?.cash_drain_active
+  const plumbing =
+    asAlertRecord(payload.liquidity_plumbing) ?? asAlertRecord(payload.daily_liquidity_pulse)
+  const cashDrainObj = asAlertRecord(plumbing?.cash_drain) ?? asAlertRecord(payload.cash_drain)
+  const riskGates = asAlertRecord(payload.risk_gates) ?? asAlertRecord(regimeObj?.risk_gates)
+
+  const label = asOptionalStr(
+    payload.regime_label,
+    payload.label,
+    typeof payload.regime === "string" ? payload.regime : null,
+    regimeObj?.state,
+    regimeObj?.label
   )
-  const ebpGuard = Boolean(
-    riskGates?.ebp_tail_risk_guard ??
-      riskGates?.ebp_guard_active ??
-      payload.ebp_tail_risk_guard
+  const quadrant = asOptionalStr(
+    payload.dalio_quadrant,
+    dalio?.quadrant,
+    typeof payload.quadrant === "string" ? payload.quadrant : null,
+    quadObj?.current,
+    quadObj?.quadrant
   )
-  const sofrGate = Boolean(
-    riskGates?.sofr_scarcity_risk_gate ??
-      riskGates?.sofr_gate_active ??
-      payload.sofr_scarcity_risk_gate
+  const score = asOptionalNum(
+    payload.regime_score,
+    payload.score,
+    regimeObj?.value,
+    regimeObj?.score
+  )
+  const cashDrainExplicit = asOptionalBool(
+    cashDrainObj?.flag,
+    plumbing?.cash_drain_alert,
+    plumbing?.cash_drain_active,
+    payload.cash_drain_alert,
+    riskGates?.cash_drain_active,
+    riskGates?.cash_drain_alert
+  )
+  const ebpGuardExplicit = asOptionalBool(
+    riskGates?.ebp_tail_risk_guard,
+    riskGates?.ebp_guard_active,
+    payload.ebp_tail_risk_guard
+  )
+  const sofrGateExplicit = asOptionalBool(
+    riskGates?.sofr_scarcity_risk_gate,
+    riskGates?.sofr_gate_active,
+    payload.sofr_scarcity_risk_gate
   )
 
   return {
-    label: typeof labelRaw === "string" && labelRaw.trim() ? labelRaw.trim() : null,
-    quadrant: typeof quadRaw === "string" && quadRaw.trim() ? quadRaw.trim() : null,
-    score: typeof scoreRaw === "number" && Number.isFinite(scoreRaw) ? scoreRaw : null,
-    cashDrain,
-    ebpGuard,
-    sofrGate
+    label,
+    quadrant,
+    score,
+    cashDrain: cashDrainExplicit ?? false,
+    ebpGuard: ebpGuardExplicit ?? false,
+    sofrGate: sofrGateExplicit ?? false,
+    cashDrainExplicit,
+    ebpGuardExplicit,
+    sofrGateExplicit
   }
+}
+
+function extractPulseRiskGates(payload: Record<string, unknown> | null): {
+  readonly cashDrain: boolean | null
+  readonly sofrGate: boolean | null
+  readonly ebpGuard: boolean | null
+} {
+  if (!payload) {
+    return { cashDrain: null, sofrGate: null, ebpGuard: null }
+  }
+  const pulse =
+    asAlertRecord(payload.daily_liquidity_pulse) ??
+    asAlertRecord(payload.liquidity_plumbing) ??
+    payload
+  const cashDrainObj = asAlertRecord(pulse.cash_drain) ?? asAlertRecord(payload.cash_drain)
+  const cashDrain = asOptionalBool(
+    cashDrainObj?.flag,
+    pulse.cash_drain_alert,
+    pulse.cash_drain_active,
+    payload.cash_drain_alert
+  )
+  const therm = asAlertRecord(pulse.thermometer)
+  const statusStr = asOptionalStr(pulse.status)?.toUpperCase() ?? null
+  const sofrIorbBp = asOptionalNum(therm?.sofr_iorb_bp)
+  const sofrGate =
+    statusStr !== null || sofrIorbBp !== null
+      ? statusStr === "TIGHTENING" ||
+        statusStr === "ACUTE_SCARCITY" ||
+        (sofrIorbBp !== null && sofrIorbBp >= 8.0)
+      : null
+  const bankCredit = asAlertRecord(payload.bank_credit)
+  const ebpLatest = asAlertRecord(bankCredit?.ebp_latest)
+  const ebpVal = asOptionalNum(ebpLatest?.value)
+  const ebpGuard = ebpVal !== null ? ebpVal >= 0.5 : null
+
+  return { cashDrain, sofrGate, ebpGuard }
+}
+
+function resolvePairedGateFlip(
+  candidates: readonly { readonly prev: boolean | null; readonly next: boolean | null; readonly paired: boolean }[]
+): { readonly comparable: boolean; readonly prev: boolean; readonly next: boolean } {
+  for (const c of candidates) {
+    if (!c.paired) continue
+    if (c.prev !== null || c.next !== null) {
+      return { comparable: true, prev: c.prev ?? false, next: c.next ?? false }
+    }
+  }
+  return { comparable: false, prev: false, next: false }
 }
 
 function extractAssetMap(
@@ -135,10 +237,41 @@ export function detectIngestAlertEvents(input: {
 
   const prevRegime = extractRegimeState(input.previousSnapshots["regime"] ?? null)
   const nextRegime = extractRegimeState(input.nextSnapshots["regime"] ?? null)
-  const prevLiq = asAlertRecord(input.previousSnapshots["macro:liquidity_pulse"])
-  const nextLiq = asAlertRecord(input.nextSnapshots["macro:liquidity_pulse"])
-  const prevCashDrain = prevRegime.cashDrain || Boolean(prevLiq?.cash_drain_alert)
-  const nextCashDrain = nextRegime.cashDrain || Boolean(nextLiq?.cash_drain_alert)
+  const hasRegimePair = Boolean(input.previousSnapshots["regime"] && input.nextSnapshots["regime"])
+
+  const prevDailyPulse = extractPulseRiskGates(input.previousSnapshots["macro:daily_pulse"] ?? null)
+  const nextDailyPulse = extractPulseRiskGates(input.nextSnapshots["macro:daily_pulse"] ?? null)
+  const hasDailyPulsePair = Boolean(
+    input.previousSnapshots["macro:daily_pulse"] && input.nextSnapshots["macro:daily_pulse"]
+  )
+
+  const prevDeepPulse = extractPulseRiskGates(input.previousSnapshots["macro:deep_bundles"] ?? null)
+  const nextDeepPulse = extractPulseRiskGates(input.nextSnapshots["macro:deep_bundles"] ?? null)
+  const hasDeepPair = Boolean(
+    input.previousSnapshots["macro:deep_bundles"] && input.nextSnapshots["macro:deep_bundles"]
+  )
+
+  const prevLiqPulse = extractPulseRiskGates(input.previousSnapshots["macro:liquidity_pulse"] ?? null)
+  const nextLiqPulse = extractPulseRiskGates(input.nextSnapshots["macro:liquidity_pulse"] ?? null)
+  const hasLiqPair = Boolean(
+    input.previousSnapshots["macro:liquidity_pulse"] && input.nextSnapshots["macro:liquidity_pulse"]
+  )
+
+  const ebpTransition = resolvePairedGateFlip([
+    { prev: prevRegime.ebpGuardExplicit, next: nextRegime.ebpGuardExplicit, paired: hasRegimePair },
+    { prev: prevDeepPulse.ebpGuard, next: nextDeepPulse.ebpGuard, paired: hasDeepPair }
+  ])
+  const sofrTransition = resolvePairedGateFlip([
+    { prev: prevRegime.sofrGateExplicit, next: nextRegime.sofrGateExplicit, paired: hasRegimePair },
+    { prev: prevDailyPulse.sofrGate, next: nextDailyPulse.sofrGate, paired: hasDailyPulsePair },
+    { prev: prevDeepPulse.sofrGate, next: nextDeepPulse.sofrGate, paired: hasDeepPair }
+  ])
+  const cashDrainTransition = resolvePairedGateFlip([
+    { prev: prevRegime.cashDrainExplicit, next: nextRegime.cashDrainExplicit, paired: hasRegimePair },
+    { prev: prevDailyPulse.cashDrain, next: nextDailyPulse.cashDrain, paired: hasDailyPulsePair },
+    { prev: prevDeepPulse.cashDrain, next: nextDeepPulse.cashDrain, paired: hasDeepPair },
+    { prev: prevLiqPulse.cashDrain, next: nextLiqPulse.cashDrain, paired: hasLiqPair }
+  ])
 
   const prevAssets = extractAssetMap(input.previousSnapshots["assets:impact"] ?? null)
   const nextAssets = extractAssetMap(input.nextSnapshots["assets:impact"] ?? null)
@@ -163,45 +296,45 @@ export function detectIngestAlertEvents(input: {
 
   let anyRiskGateFlipped = false
 
-  if (input.previousSnapshots["regime"] && prevRegime.ebpGuard !== nextRegime.ebpGuard) {
+  if (ebpTransition.comparable && ebpTransition.prev !== ebpTransition.next) {
     anyRiskGateFlipped = true
     alerts.push({
       userId: null,
       eventType: "RISK_GATE_FLIP",
-      severity: nextRegime.ebpGuard ? "critical" : "info",
+      severity: ebpTransition.next ? "critical" : "info",
       symbol: null,
-      title: nextRegime.ebpGuard ? "EBP Tail Risk Guard ACTIVATED" : "EBP Tail Risk Guard Cleared",
-      detail: nextRegime.ebpGuard
+      title: ebpTransition.next ? "EBP Tail Risk Guard ACTIVATED" : "EBP Tail Risk Guard Cleared",
+      detail: ebpTransition.next
         ? "Credit Excess Bond Premium crossed tail-risk threshold; defensive sizing posture enforced."
         : "Credit Excess Bond Premium normalized below tail-risk guard level.",
       deliveredChannels: ["in_app"]
     })
   }
 
-  if (input.previousSnapshots["regime"] && prevRegime.sofrGate !== nextRegime.sofrGate) {
+  if (sofrTransition.comparable && sofrTransition.prev !== sofrTransition.next) {
     anyRiskGateFlipped = true
     alerts.push({
       userId: null,
       eventType: "RISK_GATE_FLIP",
-      severity: nextRegime.sofrGate ? "critical" : "info",
+      severity: sofrTransition.next ? "critical" : "info",
       symbol: null,
-      title: nextRegime.sofrGate ? "SOFR Scarcity Risk Gate ACTIVATED" : "SOFR Scarcity Risk Gate Cleared",
-      detail: nextRegime.sofrGate
+      title: sofrTransition.next ? "SOFR Scarcity Risk Gate ACTIVATED" : "SOFR Scarcity Risk Gate Cleared",
+      detail: sofrTransition.next
         ? "Repo plumbing funding spread signaled reserve scarcity stress."
         : "SOFR–IORB funding spread normalized.",
       deliveredChannels: ["in_app"]
     })
   }
 
-  if ((input.previousSnapshots["regime"] || prevLiq) && prevCashDrain !== nextCashDrain) {
+  if (cashDrainTransition.comparable && cashDrainTransition.prev !== cashDrainTransition.next) {
     anyRiskGateFlipped = true
     alerts.push({
       userId: null,
       eventType: "RISK_GATE_FLIP",
-      severity: nextCashDrain ? "critical" : "info",
+      severity: cashDrainTransition.next ? "critical" : "info",
       symbol: null,
-      title: nextCashDrain ? "Treasury Cash-Drain Alert ACTIVE" : "Treasury Cash-Drain Alert Cleared",
-      detail: nextCashDrain
+      title: cashDrainTransition.next ? "Treasury Cash-Drain Alert ACTIVE" : "Treasury Cash-Drain Alert Cleared",
+      detail: cashDrainTransition.next
         ? "Elevated TGA rebuild / net liquidity withdrawal detected across Fed plumbing."
         : "Net liquidity cash-drain pressure subsided.",
       deliveredChannels: ["in_app"]

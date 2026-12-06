@@ -227,6 +227,7 @@ describe("I-097 SERIES_THRESHOLD alert evaluator & rule validation", () => {
         {
           userId: "u1",
           symbol: "DERIBIT:BTC_DVOL",
+          dedupKey: buildSeriesThresholdDedupKey("r-pct", "DERIBIT:BTC_DVOL", "2025-01-03", "pct_change_gt", 20),
           createdAt: new Date(nowMs - 2 * 3_600_000)
         }
       ],

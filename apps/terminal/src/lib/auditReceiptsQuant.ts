@@ -291,7 +291,7 @@ export function buildWalkForwardReceipt(input: {
   readonly assets: Readonly<Record<string, QuantWalkforwardAssetEntry>>
 }): CalculationReceiptData {
   const formula =
-    "NetSharpe = (mean(r_net) / SE_NW_HAC(r_net)) * sqrt(252 / H); EffectiveBets = N / H"
+    "NetSharpe = (mean(r_net) / sqrt(LRV_NW_Bartlett(r_net, lag=H-1))) * sqrt(252); EffectiveBets = N / H"
   const steps: CalculationReceiptStep[] = []
   for (const [k, row] of Object.entries(input.regime ?? {})) {
     const m = row?.windows?.[input.window]?.[input.horizon]
@@ -408,7 +408,7 @@ export function buildWhatIfShockReceipt(input: {
     ],
     steps,
     notes: [
-      "SIMULATION MODE · NOT LIVE PIT. Local scenario analysis does not mutate global TerminalContext.calcParams or write to CRM.",
+      "SIMULATION MODE · NOT LIVE PIT. Local scenario analysis does not mutate global TerminalContext.calcParams or write to ΦARK Hub.",
       "Multivariate Ridge OLS jointly regresses each asset against all 8 macro factors simultaneously to eliminate univariate collinearity double-counting."
     ],
     exportSeriesIds: ["FRED:DFII10", "FRED:BAMLH0A0HYM2", "PRICE:DXY", "PRICE:CL1", "FRED:VIXCLS", "FRED:WALCL"],

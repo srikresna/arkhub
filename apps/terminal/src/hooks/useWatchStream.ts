@@ -67,6 +67,12 @@ export function useWatchStream(enabled: boolean) {
             void queryClient.invalidateQueries({ queryKey: ["watch", "quant"] })
             void queryClient.invalidateQueries({ queryKey: ["watch", "alerts"] })
             void queryClient.invalidateQueries({ queryKey: ["watch", "catalog"] })
+            void queryClient.invalidateQueries({ queryKey: ["watch", "series-batch"] })
+            void queryClient.invalidateQueries({ queryKey: ["watch", "series"] })
+            void queryClient.invalidateQueries({ queryKey: ["watch", "audit"] })
+            void queryClient.invalidateQueries({ queryKey: ["watch", "catalog-domain-raw"] })
+            void queryClient.invalidateQueries({ queryKey: ["watch", "story-news"] })
+            void queryClient.invalidateQueries({ queryKey: ["watch", "i101"] })
             if (payload.scope === "macro") {
               void queryClient.invalidateQueries({ queryKey: ["watch", "macro"] })
               void queryClient.invalidateQueries({ queryKey: ["watch", "lineage"] })

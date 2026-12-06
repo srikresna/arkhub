@@ -41,6 +41,8 @@ export function QuantApiExportTab({
   const queryClient = useQueryClient()
 
   const [tokenName, setTokenName] = useState("")
+  const [scopeRead, setScopeRead] = useState(true)
+  const [scopeExport, setScopeExport] = useState(true)
   const [newlyCreatedToken, setNewlyCreatedToken] = useState<string | null>(null)
   const [tokenError, setTokenError] = useState<string | null>(null)
 
@@ -65,8 +67,19 @@ export function QuantApiExportTab({
     staleTime: 30_000
   })
 
+  const selectedScopes = useMemo(() => {
+    const out: string[] = []
+    if (scopeRead) out.push("quant:read")
+    if (scopeExport) out.push("quant:export")
+    return out
+  }, [scopeRead, scopeExport])
+
   const createTokenMut = useMutation({
-    mutationFn: (name: string) => watchApi.createQuantToken({ name, scopes: ["quant:read"] }),
+    mutationFn: (payload: { readonly name: string; readonly scopes: readonly string[] }) =>
+      watchApi.createQuantToken({
+        name: payload.name,
+        scopes: payload.scopes.length > 0 ? payload.scopes : ["quant:read", "quant:export"]
+      }),
     onSuccess: (res) => {
       setTokenError(null)
       setNewlyCreatedToken(res.token)
@@ -217,12 +230,37 @@ print("PIT as_of:", pit["asOf"], list(pit["series"].keys()))`
               <Button
                 variant="phi"
                 className="h-9"
-                disabled={!tokenName.trim() || createTokenMut.isPending}
-                onClick={() => createTokenMut.mutate(tokenName.trim())}
+                disabled={!tokenName.trim() || selectedScopes.length === 0 || createTokenMut.isPending}
+                onClick={() =>
+                  createTokenMut.mutate({ name: tokenName.trim(), scopes: selectedScopes })
+                }
               >
                 <Plus size={13} />
                 <span>{isId ? "Buat Token" : "Create"}</span>
               </Button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 text-[11px] text-[var(--ink-secondary)]">
+              <label className="inline-flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={scopeRead}
+                  onChange={(e) => setScopeRead(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--accent-phi)]"
+                />
+                <code className="font-mono-num text-[10px] text-foreground">quant:read</code>
+                <span className="text-[10px] text-[var(--ink-muted)]">(/series, /pit)</span>
+              </label>
+              <label className="inline-flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={scopeExport}
+                  onChange={(e) => setScopeExport(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--accent-phi)]"
+                />
+                <code className="font-mono-num text-[10px] text-foreground">quant:export</code>
+                <span className="text-[10px] text-[var(--ink-muted)]">(/export, /ledger)</span>
+              </label>
             </div>
 
             {tokenError && (
@@ -279,6 +317,11 @@ print("PIT as_of:", pit["asOf"], list(pit["series"].keys()))`
                             <Badge variant={isRevoked ? "loss" : "profit"}>
                               {isRevoked ? (isId ? "Dicabut" : "Revoked") : "Active"}
                             </Badge>
+                            {(tok.scopes ?? []).map((sc) => (
+                              <Badge key={sc} variant="outline" className="font-mono-num text-[9px]">
+                                {sc}
+                              </Badge>
+                            ))}
                           </div>
                           <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)]">
                             {isId ? "Dibuat" : "Created"}: {formatTimestamp(tok.createdAt, timezone)}

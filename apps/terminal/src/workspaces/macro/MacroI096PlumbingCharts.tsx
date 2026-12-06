@@ -14,7 +14,10 @@ import {
 import { useTerminal } from "@/context/TerminalContext"
 import type { I096PlumbingEnergyChartsBundle } from "@/lib/api"
 import { useChartPalette } from "@/lib/chartPalette"
-import { isFiniteNum as isNum } from "@/lib/i096Format"
+import {
+  isFiniteNum as isNum,
+  resolveLatestOfrRepoSpread
+} from "@/lib/i096Format"
 import {
   ChartTooltip,
   RECHARTS_BAR_CURSOR,
@@ -34,9 +37,8 @@ interface MacroI096PlumbingChartsProps {
 
 type AuctionTenorFilter = "10Y" | "30Y"
 
-function fmtSpreadBp(rate: number | null | undefined, sofr: number | null | undefined): string {
-  if (!isNum(rate) || !isNum(sofr)) return "—"
-  const bp = (rate - sofr) * 100
+function fmtBpValue(bp: number | null | undefined): string {
+  if (!isNum(bp)) return "—"
   return `${bp > 0 ? "+" : ""}${bp.toFixed(1)} bp`
 }
 
@@ -56,7 +58,27 @@ export function MacroI096PlumbingCharts({
   const repoHistory = data?.ofr_repo_history ?? []
   const auctionHistory = data?.auction_allotments_history ?? []
 
-  const latestRepo = repoHistory[repoHistory.length - 1] ?? null
+  const dvpSpread = useMemo(
+    () => resolveLatestOfrRepoSpread(repoHistory, "dvp_rate", "sofr_rate"),
+    [repoHistory]
+  )
+  const gcfSpread = useMemo(
+    () => resolveLatestOfrRepoSpread(repoHistory, "gcf_rate", "sofr_rate"),
+    [repoHistory]
+  )
+  const triSpread = useMemo(
+    () => resolveLatestOfrRepoSpread(repoHistory, "tri_rate", "sofr_rate"),
+    [repoHistory]
+  )
+  const hasRepoSpreads =
+    dvpSpread.spreadBp !== null || gcfSpread.spreadBp !== null || triSpread.spreadBp !== null
+  const staggeredSpreadTs = dvpSpread.isStaggered
+    ? dvpSpread.ts
+    : gcfSpread.isStaggered
+      ? gcfSpread.ts
+      : triSpread.isStaggered
+        ? triSpread.ts
+        : null
 
   const filteredAuctions = useMemo(() => {
     const matched = auctionHistory.filter((a) => a.tenor.toUpperCase() === tenor)
@@ -124,35 +146,36 @@ export function MacroI096PlumbingCharts({
                     ? "90 Hari Kerja OFR Repo Trio (DVP / GCF / Tri-Party) vs SOFR (% · 2 Desimal)"
                     : "90D OFR Repo Trio (DVP / GCF / Tri-Party) vs SOFR (% · 2 Decimals)"}
                 </span>
-                {latestRepo && (
+                {hasRepoSpreads && (
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge
                       variant={
-                        isNum(latestRepo.dvp_rate) &&
-                        isNum(latestRepo.sofr_rate) &&
-                        (latestRepo.dvp_rate - latestRepo.sofr_rate) * 100 >= 10
+                        isNum(dvpSpread.spreadBp) && dvpSpread.spreadBp >= 10
                           ? "loss"
                           : "secondary"
                       }
                     >
-                      DVP−SOFR {fmtSpreadBp(latestRepo.dvp_rate, latestRepo.sofr_rate)}
+                      DVP−SOFR {fmtBpValue(dvpSpread.spreadBp)}
                     </Badge>
                     <span className="sr-only">, </span>
                     <Badge
                       variant={
-                        isNum(latestRepo.gcf_rate) &&
-                        isNum(latestRepo.sofr_rate) &&
-                        (latestRepo.gcf_rate - latestRepo.sofr_rate) * 100 >= 10
+                        isNum(gcfSpread.spreadBp) && gcfSpread.spreadBp >= 10
                           ? "loss"
                           : "secondary"
                       }
                     >
-                      GCF−SOFR {fmtSpreadBp(latestRepo.gcf_rate, latestRepo.sofr_rate)}
+                      GCF−SOFR {fmtBpValue(gcfSpread.spreadBp)}
                     </Badge>
                     <span className="sr-only">, </span>
                     <Badge variant="outline">
-                      Tri−SOFR {fmtSpreadBp(latestRepo.tri_rate, latestRepo.sofr_rate)}
+                      Tri−SOFR {fmtBpValue(triSpread.spreadBp)}
                     </Badge>
+                    {staggeredSpreadTs && (
+                      <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                        ({isId ? "selaras" : "aligned"} {staggeredSpreadTs})
+                      </span>
+                    )}
                   </div>
                 )}
               </div>

@@ -327,13 +327,31 @@ export function rebaseBase100(points: readonly SeriesPoint[]): SeriesPoint[] {
   return clean.map(([ts, v]) => [ts, roundN((v / denom) * 100.0, 4)] as const)
 }
 
+export interface RollingCorrelationOptions {
+  readonly stationary?: boolean
+  readonly modeA?: "pct" | "diff"
+  readonly modeB?: "pct" | "diff"
+}
+
+function inferAutoChangeMode(values: readonly number[]): "pct" | "diff" {
+  let minVal = Infinity
+  let hasFinite = false
+  for (const v of values) {
+    if (!Number.isFinite(v)) continue
+    hasFinite = true
+    if (v < minVal) minVal = v
+  }
+  return hasFinite && minVal > 0 ? "pct" : "diff"
+}
+
 export function rollingCorrelation(
   a: readonly SeriesPoint[],
   b: readonly SeriesPoint[],
-  window = 60
+  window = 60,
+  options?: RollingCorrelationOptions
 ): SeriesPoint[] {
-  const cleanA = toCleanPairs(a)
-  const cleanB = toCleanPairs(b)
+  const cleanA = toCleanPairs(a).sort((x, y) => x[0].localeCompare(y[0]))
+  const cleanB = toCleanPairs(b).sort((x, y) => x[0].localeCompare(y[0]))
   if (cleanA.length === 0 || cleanB.length === 0) return []
   const w = Math.max(3, Math.round(window))
   const mapB = new Map<string, number>()
@@ -348,14 +366,46 @@ export function rollingCorrelation(
       aligned.push([key, va, vb])
     }
   }
-  if (aligned.length < w) return []
+
+  const stationary = options?.stationary ?? true
+  let working: Array<readonly [string, number, number]> = aligned
+  if (stationary) {
+    if (aligned.length < w + 1) return []
+    const modeA = options?.modeA ?? inferAutoChangeMode(aligned.map((row) => row[1]))
+    const modeB = options?.modeB ?? inferAutoChangeMode(aligned.map((row) => row[2]))
+    const transformed: Array<readonly [string, number, number]> = []
+    for (let i = 1; i < aligned.length; i += 1) {
+      const prevA = aligned[i - 1]![1]
+      const currA = aligned[i]![1]
+      const prevB = aligned[i - 1]![2]
+      const currB = aligned[i]![2]
+      const da =
+        modeA === "pct"
+          ? Math.abs(prevA) > 1e-12
+            ? (currA - prevA) / Math.abs(prevA)
+            : Number.NaN
+          : currA - prevA
+      const db =
+        modeB === "pct"
+          ? Math.abs(prevB) > 1e-12
+            ? (currB - prevB) / Math.abs(prevB)
+            : Number.NaN
+          : currB - prevB
+      if (Number.isFinite(da) && Number.isFinite(db)) {
+        transformed.push([aligned[i]![0], da, db])
+      }
+    }
+    working = transformed
+  }
+
+  if (working.length < w) return []
   const out: SeriesPoint[] = []
-  for (let i = w - 1; i < aligned.length; i += 1) {
+  for (let i = w - 1; i < working.length; i += 1) {
     let sumX = 0
     let sumY = 0
     for (let k = i - w + 1; k <= i; k += 1) {
-      sumX += aligned[k]![1]
-      sumY += aligned[k]![2]
+      sumX += working[k]![1]
+      sumY += working[k]![2]
     }
     const meanX = sumX / w
     const meanY = sumY / w
@@ -363,15 +413,15 @@ export function rollingCorrelation(
     let varX = 0
     let varY = 0
     for (let k = i - w + 1; k <= i; k += 1) {
-      const dx = aligned[k]![1] - meanX
-      const dy = aligned[k]![2] - meanY
+      const dx = working[k]![1] - meanX
+      const dy = working[k]![2] - meanY
       cov += dx * dy
       varX += dx * dx
       varY += dy * dy
     }
     const denom = Math.sqrt(varX * varY)
     const corr = denom > 1e-12 ? clamp(cov / denom, -1, 1) : 0
-    out.push([aligned[i]![0], roundN(corr, 4)] as const)
+    out.push([working[i]![0], roundN(corr, 4)] as const)
   }
   return out
 }

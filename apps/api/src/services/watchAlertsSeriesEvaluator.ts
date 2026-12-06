@@ -48,6 +48,8 @@ export interface PendingSeriesAlert {
 export interface RecentSeriesAlertRow {
   readonly userId: string | null
   readonly symbol: string | null
+  readonly dedupKey?: string | null
+  readonly ruleId?: string | null
   readonly createdAt: Date
 }
 
@@ -62,6 +64,16 @@ export function buildSeriesThresholdDedupKey(
   threshold: number
 ): string {
   return `series_threshold:${ruleId}:${seriesId}:${latestTs}:${direction}:${threshold}`
+}
+
+export function extractRuleIdFromSeriesDedupKey(
+  dedupKey: string | null | undefined
+): string | null {
+  if (!dedupKey || !dedupKey.startsWith("series_threshold:")) return null
+  const rest = dedupKey.slice("series_threshold:".length)
+  const sep = rest.indexOf(":")
+  if (sep <= 0) return null
+  return rest.slice(0, sep)
 }
 
 export function computeCausalZScoreAt(
@@ -149,12 +161,12 @@ export function evaluateSeriesThresholdRules(input: {
 
     if (cooldownHours > 0 && input.recentHistory && input.recentHistory.length > 0) {
       const cutoff = nowMs - cooldownHours * 3_600_000
-      const inCooldown = input.recentHistory.some(
-        (h) =>
-          h.userId === rule.userId &&
-          h.symbol === seriesId &&
-          h.createdAt.getTime() >= cutoff
-      )
+      const inCooldown = input.recentHistory.some((h) => {
+        if (h.userId !== rule.userId || h.symbol !== seriesId) return false
+        if (h.createdAt.getTime() < cutoff) return false
+        const histRuleId = h.ruleId ?? extractRuleIdFromSeriesDedupKey(h.dedupKey)
+        return histRuleId === rule.id
+      })
       if (inCooldown) continue
     }
 
@@ -284,6 +296,7 @@ export function evaluateAndLogSeriesThresholdAlerts(
                   .select({
                     userId: watchAlertHistory.userId,
                     symbol: watchAlertHistory.symbol,
+                    dedupKey: watchAlertHistory.dedupKey,
                     createdAt: watchAlertHistory.createdAt
                   })
                   .from(watchAlertHistory)

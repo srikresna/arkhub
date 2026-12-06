@@ -16,7 +16,7 @@ Mesin pencari analog rezim makro sepanjang arsip Point-in-Time 1973–2026 yang 
 ## Formula & Spesifikasi
 
 $$
-d\_M(x, y) = \sqrt{(x-y}^T \Sigma ^{-1} (x-y)) \quad \cdot \quad cos(x,y) = (x\cdot y)/(\|x\|\|y\|) \quad \cdot \quad r\_ij = sim(x_i, x\_j) + info(x_i)
+d\_M(x, y) = \sqrt{(x-y}^T \Sigma ^{-1} (x-y)) \quad \cdot \quad cos(x,y) = (x\cdot y)/(\|x\|\|y\|) \quad \cdot \quad r\_ij = sim(x_i, x_j) + info(x_i)
 $$
 
 ## Landasan Analitik
@@ -35,7 +35,7 @@ Menyajikan distribusi empiris P10–P90 return 20D/60D lintas aset dari episode 
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Arsip Rezim Historis & Analog](/id/quant/analogues-pit/)
-- **Istilah Glosarium Terkait**: [`global_liquidity_cycle`](/id/glossary/global_liquidity_cycle/) · [`inst_retail_divergence`](/id/glossary/inst_retail_divergence/) · [`market_seasonality`](/id/glossary/market_seasonality/) · [`bsadf_explosiveness`](/id/glossary/bsadf_explosiveness/)
+- **Istilah Glosarium Terkait**: [`meucci_pca_neff`](/id/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/id/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/id/glossary/rv_pair_matrix/) · [`global_liquidity_cycle`](/id/glossary/global_liquidity_cycle/)
 
 ---
 

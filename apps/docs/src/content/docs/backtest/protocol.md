@@ -143,6 +143,7 @@ For macro series without ALFRED first-print vintages, the point-in-time evaluati
 | `GLOBAL:YIELD_2Y_DE` | 1 day |
 | `GLOBAL:YIELD_2Y_UK` | 1 day |
 | `NYFED:ACMTP10` | 1 day |
+| `OFR:FSI_TOTAL` | 1 day |
 | `CBOE:SKEW` | 0 days |
 | `CBOE:VIX6M` | 0 days |
 | `CBOE:VIX9D` | 0 days |

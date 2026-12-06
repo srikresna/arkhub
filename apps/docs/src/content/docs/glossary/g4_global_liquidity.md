@@ -16,7 +16,7 @@ USD-normalized aggregate balance sheet of major central banks (Fed, ECB, and Ban
 ## Formula & Specification
 
 $$
-Global\_Liq_USD(\$B) = WALCL/1000 + (ECBASSETSW \times  DEXUSEU)/1000 + (JPNASSETS \times  100 / DEXJPUS)/1000
+Global\_Liq\_USD(\$B) = WALCL/1000 + (ECBASSETSW \times  DEXUSEU)/1000 + (JPNASSETS \times  100 / DEXJPUS)/1000
 $$
 
 ## Analytical Foundation

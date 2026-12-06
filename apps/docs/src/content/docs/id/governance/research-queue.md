@@ -10,7 +10,9 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-06) yang melacak hipote
 | **RQ-03** | `HIGH` | `PASSED_IMPLEMENTED` | BTCUSD, ETHUSD | Kontrol Drawdown Kripto (Layer Risiko PIT √252 · Target Vol 40% · Veto Pilar F + G3) |
 | **RQ-04** | `MEDIUM` | `PASSED_IMPLEMENTED` | YM1 | Evaluasi Struktur Driver Khusus YM1 (Dow Jones 30) |
 | **RQ-05** | `LOW` | `REJECTED_OOS_FAIL` | ES1, NQ1, XAUUSD, BTCUSD, DXY | Uji Out-of-Sample PIT Sinyal Pembanding HMM (Markov-Switching) |
-| **RQ-06** | `MEDIUM` | `PROMOTE_CANDIDATE_AWAITING_APPROVAL` | AUDUSD, EURUSD, USDJPY, SPX, GOLD, BTC, COPPER | Uji Empiris PIT & Ablasi Drop-One I-092 (HYG/IEF Total-Return → BTCUSD) |
+| **RQ-06** | `MEDIUM` | `PASSED_IMPLEMENTED` | AUDUSD, EURUSD, USDJPY, SPX, GOLD, BTC, COPPER | Uji Empiris PIT & Ablasi Drop-One I-092 (HYG/IEF Total-Return → BTCUSD) |
+| **RQ-07** | `MEDIUM` | `PASSED_IMPLEMENTED` | ES1, NQ1, YM1, TLT, XAUUSD, HG1, CL1, BZ1, XLE, DXY, EURUSD, USDJPY, BTCUSD, ETHUSD | Uji Empiris PIT & Ablasi Walk-Forward I-095 (21 Sinyal Institusional · 115 Hipotesis → OFR FSI ke BTCUSD) |
+| **RQ-08** | `MEDIUM` | `COMPLETED_DISPLAY_ONLY_HOLD` | ES1, NQ1, YM1, XAUUSD, XAGUSD, HG1, CL1, BZ1, DXY, EURUSD, USDJPY, BTCUSD, ETHUSD | Uji Empiris PIT Walk-Forward I-098 (31 Sinyal Baru & Sistematis · 124 Hipotesis · 2000–2026) |
 
 ### RQ-01: Re-kalibrasi Fase 1 + Audit Tanda DXY & GBPUSD
 
@@ -84,12 +86,36 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-06) yang melacak hipote
 
 ### RQ-06: Uji Empiris PIT & Ablasi Drop-One I-092 (HYG/IEF Total-Return → BTCUSD)
 
-- **Prioritas**: `MEDIUM` · **Status**: `PROMOTE_CANDIDATE_AWAITING_APPROVAL` · **Aset**: `AUDUSD`, `EURUSD`, `USDJPY`, `SPX`, `GOLD`, `BTC`, `COPPER`
+- **Prioritas**: `MEDIUM` · **Status**: `PASSED_IMPLEMENTED` · **Aset**: `AUDUSD`, `EURUSD`, `USDJPY`, `SPX`, `GOLD`, `BTC`, `COPPER`
 
 **Hipotesis:** Menguji daya prediksi D+1 kausal (2005–2026, Newey-West HAC + Stationary Block Bootstrap + BH-FDR q < 0,10 atas 22 hipotesis) pada AUDUSD 2Y Carry, BTP–Bund 10Y, HQM 40Y IG Spread, rasio total-return HYG/IEF, dan Rotasi Sektor, dilanjutkan uji ablasi drop-one pada kandidat yang lolos.
 
-**Hasil Empiris:** STUDI PIT + ABLASI SELESAI (PROMOTE_CANDIDATE: ADD_HYG_IEF_W12 pada BTCUSD): Dari 22 hipotesis PIT (2005–2026), hanya HYG_IEF_TR_RATIO → BTC lulus kedua horizon (5d t_HAC +4,13 q_BH 0,0008; 20d t_HAC +2,80 q_BH 0,0555). Uji ablasi drop-one lanjutan (2011–2026, n=3.991 hari, D+1, 25 bps) membuktikan kolinearitas rendah terhadap credit_oas (r=+0,3491) dan ADD_HYG_IEF_W12 mengungguli baseline di semua metrik: 5d Sh +1,159→+1,311 (Δ+0,152), 20d Sh +0,721→+0,762 (Δ+0,041; +0,730 pasca 25 bps), MaxDD 85,12%→73,08% (−12,04 pp), Pre-2020 +0,879 & Post-2020 +0,781. Bobot model Kompas 6-Pilar & publishers/impact/ tetap utuh sambil menunggu tinjauan tata kelola rilis produksi.
+**Hasil Empiris:** PASSED & IMPLEMENTED di IMPACT BTCUSD (`hyg_ief_ratio`, w=12, bersama `ofr_fsi_total` w=12 pada I-099): Dari 22 hipotesis PIT (2005–2026), hanya HYG_IEF_TR_RATIO → BTC lulus kedua horizon (5d t_HAC +4,13 q_BH 0,0008; 20d t_HAC +2,80 q_BH 0,0555). Uji ablasi gabungan JOINT_W12_W12 bersama OFR_FSI_TOTAL (2011–2026, N=3.991, D+1, 25 bps; r_diskret +0,5085 < 0,70) mengungguli baseline & tiap varian solo di semua metrik: 5d Sh +1,294→+1,549 (+0,255), 20d Sh +0,778→+0,865 (+0,834 pasca 25 bps), MaxDD 85,12%→73,64% (−11,48 pp), Hit 59,2%, IC +0,1677, t_HAC +3,34, Pre-2020 +0,939 & Post-2020 +1,088. Disetujui owner & disinkronkan penuh pada impact/ serta kerangka backtest PIT (model Kompas 6-Pilar tetap utuh).
 
-**Pemicu Evaluasi:** Tinjauan tata kelola rilis untuk mengaktifkan ADD_HYG_IEF_W12 pada BTCUSD di matriks IMPACT.
+**Pemicu Evaluasi:** Aktif di produksi BTCUSD IMPACT & kerangka backtest PIT (I-099, 2026-12-05).
 
 **Kriteria Kelulusan:** q_BH < 0,10, |t_HAC| >= 2,0, N >= 120, konsisten arah, dan ΔSharpe ablasi >= 0 terhadap driver kredit eksisting.
+
+### RQ-07: Uji Empiris PIT & Ablasi Walk-Forward I-095 (21 Sinyal Institusional · 115 Hipotesis → OFR FSI ke BTCUSD)
+
+- **Prioritas**: `MEDIUM` · **Status**: `PASSED_IMPLEMENTED` · **Aset**: `ES1`, `NQ1`, `YM1`, `TLT`, `XAUUSD`, `HG1`, `CL1`, `BZ1`, `XLE`, `DXY`, `EURUSD`, `USDJPY`, `BTCUSD`, `ETHUSD`
+
+**Hipotesis:** Menguji daya prediksi D+1 kausal (2000–2026, n=6.769 hari kerja AS, Newey-West HAC + Stationary Block Bootstrap + BH-FDR q < 0,10 + stabilitas Pre/Post-2020 + biaya 25 bps atas 21 sinyal / 115 hipotesis dari ekspansi I-095: OFR FSI, DVP–SOFR, CBOE COR1M/VVIX momentum vs level RP, Moody's BAA–AAA, JOLTS Quits, Lelang UST 10Y/30Y, ECB BTP–Bund, BIS GLI +90D, MoF JP 4W, TIC Official, EIA 5Y seasonal, 20T COT ZN/UB/SR3/VX/NG, CoinMetrics 7D EMA Netflow, Fiat Stablecoin 30D, dan Deribit VRP30).
+
+**Hasil Empiris:** PASSED & IMPLEMENTED di IMPACT BTCUSD (`ofr_fsi_total`, w=12, bersama `hyg_ief_ratio` w=12 pada I-099): Dari 21 sinyal / 115 hipotesis PIT (2000–2026), 113 gagal gerbang FDR/OOS (tetap diagnostik Desk/Alert), sedangkan OFR_FSI_TOTAL → BTCUSD lolos seluruh gerbang Tahap 1 & Tahap 2 (r vs credit_oas +0,424, r vs HYG/IEF +0,5085 < 0,70). Uji gabungan JOINT_W12_W12 (2011–2026, N=3.991, D+1, 25 bps) mengangkat 5d Sh +1,294→+1,549, 20d Sh +0,778→+0,865 (+0,834 pasca 25 bps), MaxDD 85,12%→73,64%, dan memperkuat kedua era (Pre-2020 +0,939, Post-2020 +1,088). Aktif penuh di impact/ & kerangka backtest PIT (model Kompas 6-Pilar tetap utuh).
+
+**Pemicu Evaluasi:** Aktif di produksi BTCUSD IMPACT & kerangka backtest PIT (I-099, 2026-12-05).
+
+**Kriteria Kelulusan:** N >= 120, |t_HAC| >= 2,0, q_BH < 0,10, p_boot < 0,10, arah ekonomi konsisten, Pre/Post-2020 positif, |r_collinear| < 0,70, dan tahan biaya 25 bps.
+
+### RQ-08: Uji Empiris PIT Walk-Forward I-098 (31 Sinyal Baru & Sistematis · 124 Hipotesis · 2000–2026)
+
+- **Prioritas**: `MEDIUM` · **Status**: `COMPLETED_DISPLAY_ONLY_HOLD` · **Aset**: `ES1`, `NQ1`, `YM1`, `XAUUSD`, `XAGUSD`, `HG1`, `CL1`, `BZ1`, `DXY`, `EURUSD`, `USDJPY`, `BTCUSD`, `ETHUSD`
+
+**Hipotesis:** Menguji daya prediksi kausal D+1 dengan z-score ekspansi Welford ketat (2000–2026, n=6.751 hari bursa AS, Newey-West HAC + Stationary Block Bootstrap + BH-FDR q < 0,10 + stabilitas Pre/Post-2020 + biaya 25 bps) atas 31 sinyal baru/sistematis I-098: Vol-Control Roll-off, CTA Breakout Convexity, GSR, Metals/Energy Basis-Momentum, BIS China Credit Impulse, FINRA Margin Debt YoY, Shiller ECY, CBOE DSPX/VXD/COR1M, DIY Constituent DIX, CoinMetrics Puell/Hash Ribbons/Exchange Supply %, ETH/BTC, Fed CB Swaps SWPT, TIC Equity Net, DTWEX AFE−EM, Regime-Conditional Surprise, dan DJKS Event Jump.
+
+**Hasil Empiris:** STUDI PIT LIVE SELESAI (0 PROMOTE_CANDIDATE · 108 DISPLAY_ONLY · 16 INSUFFICIENT_HISTORY_SHADOW): Tidak ada satu pun dari 124 hipotesis yang lulus seluruh gerbang promosi sekaligus. Sinyal dengan t-stat mentah positif (CTA_BREAKOUT_CONV_BTCUSD 5d IC +0,137 Sh0 +0,54 Sh25 +0,25 t_HAC +2,48 p_boot 0,016 namun q_BH 0,1045; CBOE_DSPX ES1/NQ1 t_HAC +2,09..+2,39 namun q_BH 0,1664 & Pre20 negatif; BIS_CN_CREDIT_IMPULSE → DXY t_HAC +2,02 namun q_BH 0,1381) maupun arah negatif tajam (CM_EXCHANGE_SUPPLY_PCT BTC/ETH t_HAC −3,25 q_BH 0,0156; VOL_CTRL_ROLLOFF_5D_BTCUSD t_HAC −3,03) ditahan ketat pada displayOnly=true; 16 hipotesis BASIS_MOM_* & DIY_CONSTITUENT_DIX otomatis masuk mode shadow (<120 hari). Seluruh bobot model Kompas 6-Pilar dan publishers/impact/ tetap 100% utuh bebas overfitting.
+
+**Pemicu Evaluasi:** Re-evaluasi otomatis setelah 16 hipotesis shadow (BASIS_MOM_* & DIY_CONSTITUENT_DIX) mengumpulkan >= 120 hari bursa (~Q3 2027).
+
+**Kriteria Kelulusan:** N >= 120, |t_HAC| >= 2,0, q_BH < 0,10, p_boot < 0,10, arah ekonomi konsisten, Pre/Post-2020 positif, tahan biaya 25 bps, dan ablasi Stage-2 |r| < 0,70 dengan ΔSh20 > 0,02.

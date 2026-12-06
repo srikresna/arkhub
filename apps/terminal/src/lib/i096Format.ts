@@ -130,3 +130,101 @@ export function eiaWowPolarityTone(wow: number | null | undefined): SemanticTone
   if (!isFiniteNum(wow) || wow === 0) return "neutral"
   return wow > 0 ? "loss" : "profit"
 }
+
+export interface EiaSeasonalStats {
+  readonly zSeasonal5y: number | null
+  readonly pctile5y: number | null
+}
+
+export function resolveEiaSeasonalStats(
+  row: { readonly z_seasonal_5y?: number | null; readonly pctile_5y?: number | null } | null | undefined,
+  seriesId: string,
+  plumbingBundle: {
+    readonly eia_seasonal_summary?: Readonly<
+      Record<
+        string,
+        { readonly seasonal_5y_z?: number | null; readonly seasonal_5y_pctile?: number | null }
+      >
+    >
+    readonly eia_weekly_history?: Readonly<
+      Record<
+        string,
+        readonly { readonly z_seasonal_5y?: number | null; readonly pctile_5y?: number | null }[]
+      >
+    >
+  } | null | undefined
+): EiaSeasonalStats {
+  const summary = plumbingBundle?.eia_seasonal_summary?.[seriesId]
+  const hist = plumbingBundle?.eia_weekly_history?.[seriesId]
+  const histLast = hist && hist.length > 0 ? hist[hist.length - 1] : null
+
+  const zSeasonal5y = isFiniteNum(row?.z_seasonal_5y)
+    ? row.z_seasonal_5y
+    : isFiniteNum(summary?.seasonal_5y_z)
+      ? summary.seasonal_5y_z
+      : isFiniteNum(histLast?.z_seasonal_5y)
+        ? histLast.z_seasonal_5y
+        : null
+
+  const pctile5y = isFiniteNum(row?.pctile_5y)
+    ? row.pctile_5y
+    : isFiniteNum(summary?.seasonal_5y_pctile)
+      ? summary.seasonal_5y_pctile
+      : isFiniteNum(histLast?.pctile_5y)
+        ? histLast.pctile_5y
+        : null
+
+  return { zSeasonal5y, pctile5y }
+}
+
+export type OfrRepoRateKey = "dvp_rate" | "gcf_rate" | "tri_rate" | "sofr_rate"
+
+export interface OfrRepoSpreadResolution {
+  readonly spreadBp: number | null
+  readonly ts: string | null
+  readonly latestTs: string | null
+  readonly isStaggered: boolean
+}
+
+export function resolveLatestOfrRepoSpread(
+  history: readonly {
+    readonly ts?: string | null
+    readonly dvp_rate?: number | null
+    readonly gcf_rate?: number | null
+    readonly tri_rate?: number | null
+    readonly sofr_rate?: number | null
+    readonly dvp_minus_sofr_bp?: number | null
+  }[] | null | undefined,
+  legKey: OfrRepoRateKey = "dvp_rate",
+  baseKey: OfrRepoRateKey = "sofr_rate"
+): OfrRepoSpreadResolution {
+  if (!history || history.length === 0) {
+    return { spreadBp: null, ts: null, latestTs: null, isStaggered: false }
+  }
+  const lastIdx = history.length - 1
+  const latestTs = history[lastIdx]?.ts?.slice(0, 10) ?? null
+
+  for (let i = lastIdx; i >= 0; i -= 1) {
+    const row = history[i]
+    const leg = row?.[legKey]
+    const base = row?.[baseKey]
+    if (isFiniteNum(leg) && isFiniteNum(base)) {
+      return {
+        spreadBp: (leg - base) * 100,
+        ts: row.ts?.slice(0, 10) ?? null,
+        latestTs,
+        isStaggered: i < lastIdx
+      }
+    }
+    if (legKey === "dvp_rate" && baseKey === "sofr_rate" && isFiniteNum(row?.dvp_minus_sofr_bp)) {
+      return {
+        spreadBp: row.dvp_minus_sofr_bp,
+        ts: row.ts?.slice(0, 10) ?? null,
+        latestTs,
+        isStaggered: i < lastIdx
+      }
+    }
+  }
+
+  return { spreadBp: null, ts: null, latestTs, isStaggered: false }
+}

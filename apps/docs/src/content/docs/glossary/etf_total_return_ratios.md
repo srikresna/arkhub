@@ -16,7 +16,7 @@ Seven relative-strength ratios computed on dividend- and coupon-adjusted total-r
 ## Formula & Specification
 
 $$
-R_t = AdjClose(Num)_t / AdjClose(Den)_t \quad \cdot \quad z\_252d = (R_t - \mu _252d) / \sigma _252d \quad \cdot \quad Pct\_252d = rank(R_t, 252d)
+R_t = AdjClose(Num)_t / AdjClose(Den)_t \quad \cdot \quad z\_252d = (R_t - \mu_{252d}) / \sigma_{252d} \quad \cdot \quad Pct\_252d = rank(R_t, 252d)
 $$
 
 ## Analytical Foundation

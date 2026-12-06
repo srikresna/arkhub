@@ -16,7 +16,7 @@ Pure risk-appetite component of US corporate bond spreads after stripping out ex
 ## Formula & Specification
 
 $$
-GZ\_Spread = Expected\_Default_Risk + EBP \quad \cdot \quad Recession Warning: EBP \ge  +0.50 pp
+GZ\_Spread = Expected\_Default\_Risk + EBP \quad \cdot \quad Recession Warning: EBP \ge  +0.50 pp
 $$
 
 ## Analytical Foundation

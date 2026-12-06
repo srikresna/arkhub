@@ -7,17 +7,31 @@ import {
   Notebook,
   WarningCircle
 } from "@phosphor-icons/react"
-import type { AssetClass, PlanBias, PlanPeriodType, TradeDirection } from "@phark/shared"
+import type {
+  AssetClass,
+  PlanBias,
+  PlanPeriodType,
+  TradeDirection,
+  TradeWatchSnapshot
+} from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import {
   crmApi,
+  watchI101Api,
   type AssetImpactItem,
+  type CreateCrmTradePayload,
   type CrmTradeJournalItem,
   type CrmTradingPlanItem
 } from "@/lib/api"
 import { formatPrice, formatSigned, humanizeStatusToken } from "@/lib/format"
 import { buildHubUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import {
+  buildWatchSnapshotPayload,
+  normalizeDecisionSheetResponse,
+  resolveBridgeStopPrefill,
+  type NormalizedActionSheetRow
+} from "@/workspaces/overview/dailyActionSheetHelpers"
 import { resolveCrmSymbolMapping } from "@/workspaces/quant/quantWhatIfHelpers"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -263,6 +277,10 @@ export function CrmReverseSyncPill({
   )
 }
 
+type CrmTradeMetadataWithWatch = CreateCrmTradePayload["metadata"] & {
+  readonly watchSnapshot?: TradeWatchSnapshot | null
+}
+
 interface CrmBridgeActionsProps {
   readonly asset: AssetImpactItem
   readonly liveScore: number
@@ -270,6 +288,8 @@ interface CrmBridgeActionsProps {
   readonly regimeScore: number | null
   readonly quadrant: string | null
   readonly keyLevelsHint?: string | null
+  readonly actionRow?: NormalizedActionSheetRow | null
+  readonly compactJournalOnly?: boolean
 }
 
 export function CrmBridgeActions({
@@ -278,11 +298,31 @@ export function CrmBridgeActions({
   liveVerdict,
   regimeScore,
   quadrant,
-  keyLevelsHint
+  keyLevelsHint,
+  actionRow: explicitActionRow,
+  compactJournalOnly = false
 }: CrmBridgeActionsProps) {
   const { locale } = useTerminal()
   const isId = locale === "id"
   const queryClient = useQueryClient()
+
+  const decisionSheetQuery = useQuery({
+    queryKey: ["watch", "i101", "decision-sheet"],
+    queryFn: () => watchI101Api.decisionSheet(),
+    staleTime: 60_000,
+    retry: false,
+    enabled: !explicitActionRow
+  })
+
+  const resolvedActionRow = useMemo(() => {
+    if (explicitActionRow) return explicitActionRow
+    if (!decisionSheetQuery.data) return null
+    const sheet = normalizeDecisionSheetResponse(decisionSheetQuery.data, {
+      regimeScore,
+      quadrant
+    })
+    return sheet.items.find((row) => row.symbol === asset.symbol) ?? null
+  }, [explicitActionRow, decisionSheetQuery.data, regimeScore, quadrant, asset.symbol])
 
   const [mode, setMode] = useState<"plan" | "journal" | null>(null)
   const [periodType, setPeriodType] = useState<PlanPeriodType>("weekly")
@@ -294,7 +334,23 @@ export function CrmBridgeActions({
   const [executionTrigger, setExecutionTrigger] = useState("")
   const [submitForReview, setSubmitForReview] = useState(false)
   const [sizing, setSizing] = useState<CrmBridgeSizingDraft>(EMPTY_CRM_SIZING_DRAFT)
+  const [stopLossHint, setStopLossHint] = useState<string | null>(null)
+  const [capturedAt, setCapturedAt] = useState<string>(() => new Date().toISOString())
   const [feedback, setFeedback] = useState<{ readonly kind: "ok" | "err"; readonly msg: string } | null>(null)
+
+  const liveWatchSnapshot = useMemo(
+    () =>
+      buildWatchSnapshotPayload({
+        asset,
+        direction,
+        liveScore,
+        regimeScore,
+        quadrant,
+        actionRow: resolvedActionRow,
+        capturedAt
+      }),
+    [asset, direction, liveScore, regimeScore, quadrant, resolvedActionRow, capturedAt]
+  )
 
   const buildMacroNarrative = () => {
     const topDrivers = asset.drivers.slice(0, 3).map((d) => `${d.label} (${d.reading})`)
@@ -330,11 +386,28 @@ export function CrmBridgeActions({
   }
 
   const openModal = (nextMode: "plan" | "journal") => {
+    const row = resolvedActionRow
     const defaultBias: PlanBias =
-      liveVerdict === "TAILWIND" ? "bullish" : liveVerdict === "HEADWIND" ? "bearish" : "neutral"
-    const defaultDir: TradeDirection = liveVerdict === "HEADWIND" ? "short" : "long"
+      row?.direction === "LONG"
+        ? "bullish"
+        : row?.direction === "SHORT"
+          ? "bearish"
+          : liveVerdict === "TAILWIND"
+            ? "bullish"
+            : liveVerdict === "HEADWIND"
+              ? "bearish"
+              : "neutral"
+    const defaultDir: TradeDirection =
+      row?.direction === "SHORT"
+        ? "short"
+        : row?.direction === "LONG"
+          ? "long"
+          : liveVerdict === "HEADWIND"
+            ? "short"
+            : "long"
     setBias(defaultBias)
     setDirection(defaultDir)
+    setCapturedAt(new Date().toISOString())
     setNarrative(buildMacroNarrative())
     const range52wText =
       typeof asset.price_eod?.range_52w_pos_pct === "number" &&
@@ -345,28 +418,58 @@ export function CrmBridgeActions({
       keyLevelsHint ||
         (asset.price_eod ? `EOD Close ${formatPrice(asset.price_eod.close)} · 52W Pos ${range52wText}` : "")
     )
+    const entryRef = row?.entryTrigger ?? asset.price_eod?.close ?? null
+    const stopPrefill = resolveBridgeStopPrefill({
+      asset,
+      direction: defaultDir,
+      entryPrice: entryRef,
+      liveVerdict,
+      actionRow: row
+    })
+    setStopLossHint(stopPrefill.hint)
     setInvalidation(
-      liveVerdict === "TAILWIND"
-        ? isId
-          ? "Batal jika skor 20D turun ke HEADWIND atau struktur swing low ditembus."
-          : "Invalidated if 20D score flips to HEADWIND or swing low breaks."
-        : isId
-          ? "Batal jika skor 20D berbalik TAILWIND atau swing high ditembus."
-          : "Invalidated if 20D score flips to TAILWIND or swing high breaks."
+      stopPrefill.stopLoss !== null
+        ? `${formatPrice(stopPrefill.stopLoss, entryRef ?? undefined)}${row?.invalidationReason ? ` (${row.invalidationReason})` : ""}`
+        : liveVerdict === "TAILWIND"
+          ? isId
+            ? "Batal jika skor 20D turun ke HEADWIND atau struktur swing low ditembus."
+            : "Invalidated if 20D score flips to HEADWIND or swing low breaks."
+          : isId
+            ? "Batal jika skor 20D berbalik TAILWIND atau swing high ditembus."
+            : "Invalidated if 20D score flips to TAILWIND or swing high breaks."
     )
     setExecutionTrigger(
-      isId
-        ? "Konfirmasi LTF setelah 1–5D Fast Bias searah dengan 20D PIT dan bebas rilis HIGH-Impact."
-        : "LTF confirmation once 1–5D Fast Bias aligns with 20D PIT outside HIGH-impact release windows."
+      row?.entryTrigger !== null && row?.entryTrigger !== undefined
+        ? `${formatPrice(row.entryTrigger)} · ${row.horizon} (${row.maxRiskScalar.toFixed(2)}×)`
+        : isId
+          ? "Konfirmasi LTF setelah 1–5D Fast Bias searah dengan 20D PIT dan bebas rilis HIGH-Impact."
+          : "LTF confirmation once 1–5D Fast Bias aligns with 20D PIT outside HIGH-impact release windows."
     )
     setSizing({
       ...EMPTY_CRM_SIZING_DRAFT,
-      entryPrice: asset.price_eod ? String(asset.price_eod.close) : "",
+      entryPrice: entryRef !== null ? String(entryRef) : "",
+      stopLoss: stopPrefill.stopLoss !== null ? String(stopPrefill.stopLoss) : "",
       sizeUnit: getDefaultSizeUnit(asset.group),
       contractMultiplier: String(getDefaultContractMultiplier(asset.symbol))
     })
     setFeedback(null)
     setMode(nextMode)
+  }
+
+  const handleDirectionChange = (nextDir: TradeDirection) => {
+    setDirection(nextDir)
+    const currentEntry = parseOptionalNumInput(sizing.entryPrice) ?? asset.price_eod?.close ?? null
+    const stopPrefill = resolveBridgeStopPrefill({
+      asset,
+      direction: nextDir,
+      entryPrice: currentEntry,
+      liveVerdict,
+      actionRow: resolvedActionRow
+    })
+    setStopLossHint(stopPrefill.hint)
+    if (stopPrefill.stopLoss !== null) {
+      setSizing((prev) => ({ ...prev, stopLoss: String(stopPrefill.stopLoss) }))
+    }
   }
 
   const planMutation = useMutation({
@@ -392,6 +495,8 @@ export function CrmBridgeActions({
     mutationFn: crmApi.createTrade,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["crm", "journal"] })
+      void queryClient.invalidateQueries({ queryKey: ["watch", "i101", "decision-sheet"] })
+      void queryClient.invalidateQueries({ queryKey: ["watch", "i101", "cro-portfolio-risk"] })
       setFeedback({
         kind: "ok",
         msg: isId
@@ -441,6 +546,13 @@ export function CrmBridgeActions({
           ? Number((entryPrice * positionSize * contractMultiplier).toFixed(2))
           : null
       const accountEquityAtEntry = parseOptionalNumInput(sizing.accountEquityAtEntry)
+      const metadata: CrmTradeMetadataWithWatch = {
+        market: "futures",
+        bias: `${liveVerdict} (${formatSigned(liveScore, 0)}) · ${quadrant ?? "Macro"}`,
+        narrative: narrative.trim(),
+        confluence: keyLevels.trim() || undefined,
+        watchSnapshot: liveWatchSnapshot
+      }
       journalMutation.mutate({
         assetClass,
         symbol: asset.symbol,
@@ -456,12 +568,7 @@ export function CrmBridgeActions({
         accountEquityAtEntry,
         setupTags: tags,
         submitForReview,
-        metadata: {
-          market: "futures",
-          bias: `${liveVerdict} (${formatSigned(liveScore, 0)}) · ${quadrant ?? "Macro"}`,
-          narrative: narrative.trim(),
-          confluence: keyLevels.trim() || undefined
-        }
+        metadata
       })
     }
   }
@@ -470,16 +577,28 @@ export function CrmBridgeActions({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Button variant="phi" size="xs" onClick={() => openModal("plan")} className="gap-1.5">
-          <ClipboardText size={13} />
-          <span>{isId ? "Simpan ke Weekly Plan" : "Save to Weekly Plan"}</span>
+      {compactJournalOnly ? (
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={() => openModal("journal")}
+          className="min-h-[32px] gap-1 whitespace-nowrap sm:min-h-7"
+        >
+          <Notebook size={12} />
+          <span>{isId ? "Log CRM" : "Log to CRM"}</span>
         </Button>
-        <Button variant="outline" size="xs" onClick={() => openModal("journal")} className="gap-1.5">
-          <Notebook size={13} />
-          <span>{isId ? "Log Trade + Konteks Makro" : "Log Trade + Macro Context"}</span>
-        </Button>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button variant="phi" size="xs" onClick={() => openModal("plan")} className="gap-1.5">
+            <ClipboardText size={13} />
+            <span>{isId ? "Simpan ke Weekly Plan" : "Save to Weekly Plan"}</span>
+          </Button>
+          <Button variant="outline" size="xs" onClick={() => openModal("journal")} className="gap-1.5">
+            <Notebook size={13} />
+            <span>{isId ? "Log Trade + Konteks Makro" : "Log Trade + Macro Context"}</span>
+          </Button>
+        </div>
+      )}
 
       <CrmBridgeModal
         mode={mode}
@@ -491,7 +610,7 @@ export function CrmBridgeActions({
         bias={bias}
         onBiasChange={setBias}
         direction={direction}
-        onDirectionChange={setDirection}
+        onDirectionChange={handleDirectionChange}
         submitForReview={submitForReview}
         onSubmitForReviewChange={setSubmitForReview}
         narrative={narrative}
@@ -504,6 +623,8 @@ export function CrmBridgeActions({
         onExecutionTriggerChange={setExecutionTrigger}
         sizing={sizing}
         onSizingChange={(patch) => setSizing((prev) => ({ ...prev, ...patch }))}
+        watchSnapshot={liveWatchSnapshot}
+        stopLossHint={stopLossHint}
         feedback={feedback}
         isSubmitting={isSubmitting}
         onSubmit={handleSubmit}

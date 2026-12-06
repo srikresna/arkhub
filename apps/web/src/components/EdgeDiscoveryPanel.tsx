@@ -2,6 +2,7 @@ import { memo, useMemo, useState } from "react"
 import { ArrowDownRight, ArrowUpRight, Scales, WarningCircle } from "@phosphor-icons/react"
 import { MENTOR_MISTAKE_TAGS, type JournalAnalyticsSummary } from "@phark/shared"
 import { SegmentedTabs } from "./ui/Primitives"
+import { WatchAttributionCard } from "./analytics/WatchAttributionCard"
 import { cn } from "../lib/cn"
 
 type MatrixMode = "session" | "weekday" | "symbol"
@@ -41,7 +42,8 @@ export const EdgeDiscoveryPanel = memo(function EdgeDiscoveryPanel({
   const { onPlan, offPlan, adherencePct, costOfIndisciplineR } = analytics.planAdherence
 
   return (
-    <section className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+    <div className="space-y-6">
+      <section className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6">
         <div>
           <p className="font-mono-num text-[10px] font-medium tracking-[0.18em] text-[var(--accent-phi)] uppercase">
@@ -327,5 +329,7 @@ export const EdgeDiscoveryPanel = memo(function EdgeDiscoveryPanel({
         </div>
       </div>
     </section>
+      <WatchAttributionCard attribution={analytics.watchAttribution} locale={locale} />
+    </div>
   )
 })

@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { and, asc, eq, gte, inArray, lte } from "drizzle-orm"
+import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm"
 import {
   DbService,
   watchSeriesHistory,
@@ -7,7 +7,7 @@ import {
 } from "@phark/db"
 import { ValidationError } from "@phark/shared"
 import { writeSeriesParquet, type ParquetSeriesRow } from "./parquetWriter"
-import { parseSeriesIds } from "./watchSql"
+import { extractSqlRows, parseSeriesIds } from "./watchSql"
 
 const MAX_QUANT_V1_IDS = 50
 export const MAX_EXPORT_ROWS = 50_000
@@ -152,6 +152,9 @@ export function getQuantV1Pit(input: {
     }
 
     const dbService = yield* DbService
+    const perSeriesLimit = Math.max(1, Math.floor(MAX_EXPORT_ROWS / input.ids.length))
+    const idParams = input.ids.map((id) => sql`${id}`)
+    const asOfUpper = `${input.asOf}T23:59:59Z`
     const [metaRows, historyRowsRaw] = yield* Effect.all(
       [
         dbService.query(
@@ -164,33 +167,81 @@ export function getQuantV1Pit(input: {
         ),
         dbService.query(
           (db) =>
-            db
-              .select({
-                seriesId: watchSeriesHistory.seriesId,
-                ts: watchSeriesHistory.ts,
-                vintageTs: watchSeriesHistory.vintageTs,
-                value: watchSeriesHistory.value,
-                source: watchSeriesHistory.source,
-                releaseTs: watchSeriesHistory.releaseTs
-              })
-              .from(watchSeriesHistory)
-              .where(
-                and(
-                  inArray(watchSeriesHistory.seriesId, [...input.ids]),
-                  inArray(watchSeriesHistory.vintageTs, ["first", "realtime"]),
-                  lte(watchSeriesHistory.ts, `${input.asOf}T23:59:59Z`)
-                )
+            db.execute(sql`
+              WITH dedup AS (
+                SELECT DISTINCT ON (series_id, ts)
+                  series_id,
+                  ts,
+                  vintage_ts,
+                  value,
+                  source,
+                  release_ts
+                FROM watch_series_history
+                WHERE series_id IN (${sql.join(idParams, sql`, `)})
+                  AND vintage_ts IN ('first', 'realtime')
+                  AND ts <= ${asOfUpper}
+                ORDER BY
+                  series_id ASC,
+                  ts ASC,
+                  CASE WHEN vintage_ts = 'first' THEN 0 ELSE 1 END ASC
+              ),
+              ranked AS (
+                SELECT
+                  series_id,
+                  ts,
+                  vintage_ts,
+                  value,
+                  source,
+                  release_ts,
+                  ROW_NUMBER() OVER (PARTITION BY series_id ORDER BY ts DESC) AS rn
+                FROM dedup
               )
-              .orderBy(asc(watchSeriesHistory.seriesId), asc(watchSeriesHistory.ts))
-              .limit(MAX_EXPORT_ROWS + 1),
+              SELECT series_id, ts, vintage_ts, value, source, release_ts, rn
+              FROM ranked
+              WHERE rn <= ${perSeriesLimit + 1}
+              ORDER BY series_id ASC, ts ASC
+            `),
           "quantV1PitHistory"
         )
       ],
       { concurrency: "unbounded" }
     )
 
-    const truncated = historyRowsRaw.length > MAX_EXPORT_ROWS
-    const historyRows = truncated ? historyRowsRaw.slice(0, MAX_EXPORT_ROWS) : historyRowsRaw
+    const rawList = extractSqlRows<Record<string, unknown>>(historyRowsRaw)
+    const normalizedRows: {
+      readonly seriesId: string
+      readonly ts: string
+      readonly vintageTs: string
+      readonly value: number
+      readonly source: string
+      readonly releaseTs: string | null
+      readonly rn: number | null
+    }[] = []
+    let truncated = false
+    for (const raw of rawList) {
+      const seriesId = String(raw.series_id ?? raw.seriesId ?? "")
+      const ts = String(raw.ts ?? "")
+      const vintageTs = String(raw.vintage_ts ?? raw.vintageTs ?? "realtime")
+      const value = Number(raw.value)
+      const source = String(raw.source ?? "")
+      const releaseVal = raw.release_ts ?? raw.releaseTs
+      const releaseTs = typeof releaseVal === "string" && releaseVal.length > 0 ? releaseVal : null
+      const rnRaw = raw.rn !== undefined && raw.rn !== null ? Number(raw.rn) : null
+      const rn = rnRaw !== null && Number.isFinite(rnRaw) ? rnRaw : null
+      if (!seriesId || !ts || !Number.isFinite(value)) continue
+      if (rn !== null && rn > perSeriesLimit) {
+        truncated = true
+        continue
+      }
+      normalizedRows.push({ seriesId, ts, vintageTs, value, source, releaseTs, rn })
+    }
+    if (!truncated && normalizedRows.length > MAX_EXPORT_ROWS) {
+      truncated = true
+    }
+    const historyRows =
+      normalizedRows.length > MAX_EXPORT_ROWS
+        ? normalizedRows.slice(0, MAX_EXPORT_ROWS)
+        : normalizedRows
 
     const metaById = new Map(metaRows.map((m) => [m.seriesId, m]))
     const perSeriesByTs = new Map<

@@ -16,7 +16,7 @@ Memantau dana kelolaan (AUM), NAB, arus kas harian dan 5-harian pada 30 ETF makr
 ## Formula & Spesifikasi
 
 $$
-Flow\_1d_USD \approx  \Delta Shares\_Outstanding \times  NAV \quad \cdot \quad Top10\_Share = \Sigma _{i=1..10} Weight_i(\%)
+Flow\_1d\_USD \approx  \Delta Shares\_Outstanding \times  NAV \quad \cdot \quad Top10\_Share = \Sigma _{i=1..10} Weight_i(\%)
 $$
 
 ## Landasan Analitik

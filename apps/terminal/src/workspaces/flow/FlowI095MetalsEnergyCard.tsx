@@ -1,12 +1,13 @@
 import { useMemo } from "react"
 import { ArrowRight } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
-import type { I095MetalsEnergyBundle } from "@/lib/api"
+import type { I095MetalsEnergyBundle, I096PlumbingEnergyChartsBundle } from "@/lib/api"
 import {
   eiaWowPolarityTone,
   formatEiaInventoryValue,
   formatEiaWowChange,
-  isFiniteNum as isNum
+  isFiniteNum as isNum,
+  resolveEiaSeasonalStats
 } from "@/lib/i096Format"
 import { buildMetalsBasisMomReceipt, buildRnskReceipt } from "@/lib/auditReceipts"
 import { AuditMathButton } from "@/components/AuditExportMenu"
@@ -101,6 +102,7 @@ export function FlowI095MetalsEnergyCard({
 }: FlowI095MetalsEnergyCardProps) {
   const { openSeriesProvenance, setPage } = useTerminal()
   const data = (deepBundles?.i095_metals_energy ?? null) as I095MetalsEnergyBundle | null
+  const plumbCharts = (deepBundles?.i096_plumbing_energy_charts ?? null) as I096PlumbingEnergyChartsBundle | null
   const rnskRows = data?.options_rnsk ?? []
   const basisRows = data?.basis_momentum ?? []
   const comexRows = data?.comex_stocks ?? []
@@ -407,6 +409,7 @@ export function FlowI095MetalsEnergyCard({
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                     {eiaRows.map((r) => {
                       const sid = eiaSeriesToCanonical(r.series_id)
+                      const seasonal = resolveEiaSeasonalStats(r, r.series_id, plumbCharts)
                       return (
                         <button
                           key={r.series_id}
@@ -419,9 +422,9 @@ export function FlowI095MetalsEnergyCard({
                             <span className="truncate font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
                               {r.name ?? r.series_id}
                             </span>
-                            {isNum(r.pctile_5y) && (
+                            {isNum(seasonal.pctile5y) && (
                               <span className="font-mono-num shrink-0 rounded-[2px] border border-border bg-card px-1 text-[8px] text-[var(--ink-secondary)]">
-                                5Y P{Math.round(r.pctile_5y)}
+                                5Y P{Math.round(seasonal.pctile5y)}
                               </span>
                             )}
                           </div>
@@ -432,7 +435,10 @@ export function FlowI095MetalsEnergyCard({
                             className="font-mono-num text-[9px]"
                             style={{ color: toneColor(eiaWowPolarityTone(r.wow_change)) }}
                           >
-                            WoW {formatEiaWowChange(r.wow_change, r.unit)} · {(r.ts ?? "—").slice(0, 10)}
+                            WoW {formatEiaWowChange(r.wow_change, r.unit)}
+                            {isNum(seasonal.zSeasonal5y)
+                              ? ` · 5Y Z ${fmtSigned(seasonal.zSeasonal5y, 1, "σ")}`
+                              : ` · ${(r.ts ?? "—").slice(0, 10)}`}
                           </div>
                         </button>
                       )

@@ -3,6 +3,7 @@ import {
   alignTwoReturnMaps,
   buildFactorReturnMaps,
   buildInstStressFactorReturnMaps,
+  isWeekdayIsoDate,
   meanOf,
   olsBeta,
   quantileSorted,
@@ -14,6 +15,22 @@ import {
   toReturnMap,
   type QuantStressShockFactor
 } from "./watchQuantMatrix"
+
+const SEVEN_DAY_CRYPTO_SYMBOLS = new Set<string>([
+  "BTC",
+  "ETH",
+  "SOL",
+  "BTCUSD",
+  "ETHUSD",
+  "SOLUSD",
+  "BTCUSDT",
+  "ETHUSDT",
+  "SOLUSDT",
+  "XRPUSD",
+  "BNBUSD",
+  "ADAUSD",
+  "DOGEUSD"
+])
 
 export interface PortfolioPositionInput {
   readonly symbol: string
@@ -228,16 +245,30 @@ export function computePortfolioStress(
     4
   )
 
-  const assetRetMaps = new Map<string, Map<string, number>>()
   const assetPriceMaps = new Map<string, readonly SeriesPoint[]>()
   for (const p of posList) {
     const pts = resolveSeries(seriesMap, [`PRICE:${p.symbol}`, p.symbol])
     assetPriceMaps.set(p.symbol, pts)
-    assetRetMaps.set(p.symbol, toReturnMap(pts, "pct"))
+  }
+
+  const allPositionsCrypto =
+    posList.length > 0 && posList.every((p) => SEVEN_DAY_CRYPTO_SYMBOLS.has(p.symbol))
+  const hasWeekendCryptoBars =
+    allPositionsCrypto &&
+    posList.some((p) => (assetPriceMaps.get(p.symbol) ?? []).some((pt) => !isWeekdayIsoDate(pt[0])))
+  const isSevenDayCryptoPortfolio = allPositionsCrypto && hasWeekendCryptoBars
+
+  const portRetMaps = new Map<string, Map<string, number>>()
+  const weekdayAssetRetMaps = new Map<string, Map<string, number>>()
+  for (const p of posList) {
+    const pts = assetPriceMaps.get(p.symbol) ?? []
+    const wdMap = toReturnMap(pts, "pct", { weekdaysOnly: true })
+    weekdayAssetRetMaps.set(p.symbol, wdMap)
+    portRetMaps.set(p.symbol, isSevenDayCryptoPortfolio ? toReturnMap(pts, "pct") : wdMap)
   }
 
   const allDates = new Set<string>()
-  for (const rMap of assetRetMaps.values()) {
+  for (const rMap of portRetMaps.values()) {
     for (const d of rMap.keys()) allDates.add(d)
   }
   const sortedDates = Array.from(allDates).sort()
@@ -247,7 +278,7 @@ export function computePortfolioStress(
     let dayRet = 0
     let matchedWeight = 0
     for (const p of posList) {
-      const r = assetRetMaps.get(p.symbol)?.get(d)
+      const r = portRetMaps.get(p.symbol)?.get(d)
       if (r !== undefined) {
         dayRet += p.weight * r
         matchedWeight += Math.abs(p.weight)
@@ -258,10 +289,12 @@ export function computePortfolioStress(
     }
   }
 
-  const recentPort = portReturns.slice(-252)
+  const annualizationDays = isSevenDayCryptoPortfolio ? 365 : 252
+  const recentPort = portReturns.slice(-annualizationDays)
   const dailyStd = recentPort.length >= 10 ? stdOf(recentPort, true) : null
   const dailyMean = recentPort.length >= 10 ? meanOf(recentPort) : null
-  const annualizedVolPct = dailyStd !== null ? roundTo(dailyStd * Math.sqrt(252), 2) : null
+  const annualizedVolPct =
+    dailyStd !== null ? roundTo(dailyStd * Math.sqrt(annualizationDays), 2) : null
 
   const sortedRet = [...recentPort].sort((a, b) => a - b)
   const q05 = quantileSorted(sortedRet, 0.05)
@@ -297,7 +330,7 @@ export function computePortfolioStress(
 
   for (const p of posList) {
     perAssetFactorBeta[p.symbol] = {}
-    const aMap = assetRetMaps.get(p.symbol)!
+    const aMap = weekdayAssetRetMaps.get(p.symbol)!
     for (const f of QUANT_MACRO_FACTORS) {
       const provided = macroBetasInput?.[p.symbol]?.[f]
       let betaVal = typeof provided === "number" && Number.isFinite(provided) ? provided : null
@@ -428,7 +461,7 @@ export function computePortfolioStress(
         usedHistoricalCount += 1
         const retPct = ((pts[pts.length - 1]![1] - pts[0]![1]) / Math.abs(pts[0]![1])) * 100
         assetReturns[p.symbol] = roundTo(retPct, 2)
-        const rMap = toReturnMap(pts, "pct")
+        const rMap = toReturnMap(pts, "pct", { weekdaysOnly: !isSevenDayCryptoPortfolio })
         epDailyRets.set(p.symbol, rMap)
         for (const d of rMap.keys()) epDailyDates.add(d)
       } else {
@@ -451,13 +484,14 @@ export function computePortfolioStress(
         for (const p of posList) {
           dr += p.weight * (epDailyRets.get(p.symbol)?.get(d) ?? 0)
         }
-        equity *= 1 + dr / 100
+        equity = Math.max(0, equity * (1 + dr / 100))
         if (equity > peak) peak = equity
-        const dd = ((equity - peak) / peak) * 100
+        const dd = peak > 0 ? ((equity - peak) / peak) * 100 : -100
         if (dd < maxDd) maxDd = dd
+        if (equity <= 0) break
       }
     } else {
-      maxDd = Math.min(0, portRet * 1.15)
+      maxDd = Math.max(-100, Math.min(0, portRet * 1.15))
     }
 
     return {

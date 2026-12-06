@@ -16,6 +16,7 @@ import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import { FlowI101CorpSovEtfCard } from "../flow/FlowI101CorpSovEtfCard"
 
 interface HqmCreditCdsPayload {
   readonly as_of?: string | null
@@ -391,6 +392,13 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
           </div>
         )}
       </FunnelPanel>
+
+      <FlowI101CorpSovEtfCard
+        variant="sovereign"
+        isId={isId}
+        deepBundles={deepBundles}
+        asOfUtc={asOfUtc}
+      />
     </div>
   )
 }

@@ -14,6 +14,7 @@ import {
 import { resolveAuthContext } from "../middleware/session"
 
 export const MAX_ACTIVE_API_TOKENS_PER_USER = 10
+export const DEFAULT_QUANT_API_SCOPES: readonly QuantApiScope[] = ["quant:read", "quant:export"]
 const ALLOWED_QUANT_SCOPE_SET = new Set<string>(QUANT_API_ALLOWED_SCOPES)
 
 function hashApiToken(raw: string): string {
@@ -60,12 +61,25 @@ export function validateQuantApiScopes(
   rawScopes?: readonly string[]
 ): Effect.Effect<QuantApiScope[], ValidationError> {
   return Effect.suspend(() => {
-    if (!Array.isArray(rawScopes) || rawScopes.length === 0) {
-      return Effect.succeed(["quant:read"] as QuantApiScope[])
+    if (rawScopes === undefined || (Array.isArray(rawScopes) && rawScopes.length === 0)) {
+      return Effect.succeed([...DEFAULT_QUANT_API_SCOPES])
+    }
+    if (!Array.isArray(rawScopes)) {
+      return Effect.fail(
+        new ValidationError({
+          message: "Field 'scopes' must be an array of scope strings",
+          field: "scopes"
+        })
+      )
     }
     const cleaned = Array.from(new Set(rawScopes.map((s) => s.trim()).filter(Boolean)))
     if (cleaned.length === 0) {
-      return Effect.succeed(["quant:read"] as QuantApiScope[])
+      return Effect.fail(
+        new ValidationError({
+          message: `At least one valid scope is required. Allowed scopes: ${QUANT_API_ALLOWED_SCOPES.join(", ")}`,
+          field: "scopes"
+        })
+      )
     }
     for (const scope of cleaned) {
       if (!ALLOWED_QUANT_SCOPE_SET.has(scope)) {

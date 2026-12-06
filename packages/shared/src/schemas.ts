@@ -100,6 +100,22 @@ export const TradeShareConfigSchema = Schema.Struct({
 })
 export type TradeShareConfig = typeof TradeShareConfigSchema.Type
 
+export const TradeWatchSnapshotSchema = Schema.Struct({
+  score20d: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  score1_5d: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  regimeScore: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  quadrant: Schema.optional(Schema.NullOr(Schema.String)),
+  alignmentStatus: Schema.optional(Schema.NullOr(Schema.String)),
+  divergenceClass: Schema.optional(Schema.NullOr(Schema.String)),
+  walkforwardStatus: Schema.optional(Schema.NullOr(Schema.String)),
+  vetoActive: Schema.optional(Schema.NullOr(Schema.Boolean)),
+  recommendedScale: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  fairValueZ: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  stretch20Atr: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.finite()))),
+  capturedAt: Schema.optional(Schema.NullOr(Schema.String))
+})
+export type TradeWatchSnapshot = typeof TradeWatchSnapshotSchema.Type
+
 export const TradeMetadataSchema = Schema.Struct({
   market: Schema.optional(Schema.Literal("futures")),
   bias: Schema.optional(Schema.String),
@@ -110,7 +126,8 @@ export const TradeMetadataSchema = Schema.Struct({
   dailyPlanId: Schema.optional(Schema.String),
   planAdherence: Schema.optional(PlanAdherenceSchema),
   planAdherenceNote: Schema.optional(Schema.String),
-  share: Schema.optional(TradeShareConfigSchema)
+  share: Schema.optional(TradeShareConfigSchema),
+  watchSnapshot: Schema.optional(Schema.NullOr(TradeWatchSnapshotSchema))
 }).pipe(
   Schema.filter((meta) => {
     const hasDailyPlan = Boolean(meta.dailyPlanId?.trim())

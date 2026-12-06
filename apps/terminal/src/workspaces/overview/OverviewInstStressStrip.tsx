@@ -8,7 +8,11 @@ import type {
   I096CotMatrix30Bundle,
   I096PlumbingEnergyChartsBundle
 } from "@/lib/api"
-import { formatEiaWowChange, isFiniteNum as isNum } from "@/lib/i096Format"
+import {
+  formatEiaWowChange,
+  isFiniteNum as isNum,
+  resolveLatestOfrRepoSpread
+} from "@/lib/i096Format"
 import type { PageId } from "@/lib/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
@@ -47,18 +51,18 @@ export function OverviewInstStressStrip({
 
     const fsi = volPlumb?.ofr_fsi?.total ?? null
     const repoHist = plumbCharts?.ofr_repo_history ?? []
-    const lastRepo = repoHist[repoHist.length - 1] ?? null
-    const dvpSofrBp =
-      isNum(lastRepo?.dvp_rate) && isNum(lastRepo?.sofr_rate)
-        ? (lastRepo.dvp_rate - lastRepo.sofr_rate) * 100
-        : null
+    const dvpSofrRes = resolveLatestOfrRepoSpread(repoHist, "dvp_rate", "sofr_rate")
+    const dvpSofrBp = dvpSofrRes.spreadBp
+    const dvpDateNote = dvpSofrRes.isStaggered && dvpSofrRes.ts ? ` (${dvpSofrRes.ts.slice(5)})` : ""
 
     if (isNum(fsi) || isNum(dvpSofrBp)) {
       out.push({
         id: "ofr_fsi",
         label: "OFR FSI · DVP−SOFR",
         value: isNum(fsi) ? `${fsi > 0 ? "+" : ""}${fsi.toFixed(2)}` : "—",
-        sub: isNum(dvpSofrBp) ? `DVP−SOFR ${dvpSofrBp > 0 ? "+" : ""}${dvpSofrBp.toFixed(1)}bp` : "OFR STFM",
+        sub: isNum(dvpSofrBp)
+          ? `DVP−SOFR ${dvpSofrBp > 0 ? "+" : ""}${dvpSofrBp.toFixed(1)}bp${dvpDateNote}`
+          : "OFR STFM",
         badge:
           (isNum(fsi) && fsi >= 1.5) || (isNum(dvpSofrBp) && dvpSofrBp >= 15)
             ? "STRESS"

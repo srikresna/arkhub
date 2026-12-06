@@ -16,7 +16,7 @@ Compares internal market participation between S&P 500 and Nasdaq-100: percentag
 ## Formula & Specification
 
 $$
-Spread\_SPX_NDX = \%Above200DMA(SP500) - \%Above200DMA(NDX100) \quad \cdot \quad Net\_HL = New\_52W_Highs - New\_52W_Lows
+Spread\_SPX\_NDX = \%Above200DMA(SP500) - \%Above200DMA(NDX100) \quad \cdot \quad Net\_HL = New\_52W\_Highs - New\_52W\_Lows
 $$
 
 ## Analytical Foundation
@@ -35,7 +35,7 @@ Readings above 60% over the 200 DMA with positive net 52W highs sustain ES1/NQ1 
 ## Related Models & Terms
 
 - **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
-- **Related Glossary Terms**: [`finra_short`](/glossary/finra_short/) · [`sector_rotation_pe`](/glossary/sector_rotation_pe/)
+- **Related Glossary Terms**: [`finra_short`](/glossary/finra_short/) · [`sector_rotation_pe`](/glossary/sector_rotation_pe/) · [`constituent_dix`](/glossary/constituent_dix/) · [`buyback_blackout`](/glossary/buyback_blackout/)
 
 ---
 

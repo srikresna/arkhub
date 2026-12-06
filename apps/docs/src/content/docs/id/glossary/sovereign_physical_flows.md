@@ -16,7 +16,7 @@ Memantau kepemilikan obligasi US Treasury oleh investor asing (US Treasury TIC: 
 ## Formula & Spesifikasi
 
 $$
-Physical Tightness = \Delta Vault\_Stocks (LBMA/LME) \quad \cdot \quad Sovereign Demand = \Delta PBoC\_Gold_Tonnes \& \Delta TIC\_UST (\$B)
+Physical Tightness = \Delta Vault\_Stocks (LBMA/LME) \quad \cdot \quad Sovereign Demand = \Delta PBoC\_Gold\_Tonnes \& \Delta TIC\_UST (\$B)
 $$
 
 ## Landasan Analitik

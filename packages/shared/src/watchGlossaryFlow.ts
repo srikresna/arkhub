@@ -409,5 +409,23 @@ export const WATCH_GLOSSARY_FLOW: Readonly<Record<string, WatchGlossaryEntry>> =
     ],
     marketImpactId: "Persentase >200 DMA di atas 60% dan 52W Highs dominan mendukung kelanjutan tren ES1/NQ1; divergensi negatif antara NDX100 dan breadth S&P 500 menandakan rotasi sektor atau risiko koreksi jangka pendek.",
     marketImpactEn: "Readings above 60% over the 200 DMA with positive net 52W highs sustain ES1/NQ1 trends; negative divergence between NDX100 leadership and broad S&P 500 breadth signals rotation or short-term pullback risk."
+  },
+  eia_weekly_inventory: {
+    key: "eia_weekly_inventory",
+    stage: "local",
+    domain: "commodities",
+    titleId: "Inventaris Energi Mingguan EIA AS, Pita Musiman 5Y & Cushing OK",
+    titleEn: "US EIA Weekly Energy Inventories, 5Y Seasonal Band & Cushing OK",
+    plainId: "Data inventaris fisik mingguan resmi dari US Energy Information Administration (EIA API v2) mencakup minyak mentah komersial (WCESTUS1), hub serah fisik WTI Cushing Oklahoma (W_EPC0_SAX_YCUOK_MBBL), Cadangan Minyak Strategis SPR (WCSSTUS1), bensin (WGTSTUS1), distilat (WDISTUS1), dan gas alam (NW2_EPG0_SWO_R48_BCF) beserta perubahan mingguan (WoW), Z-score musiman 5 tahun, dan persentil musiman 5 tahun.",
+    plainEn: "Official weekly physical energy storage telemetry from the US Energy Information Administration (EIA API v2) covering commercial crude (WCESTUS1), the WTI Cushing Oklahoma delivery hub (W_EPC0_SAX_YCUOK_MBBL), Strategic Petroleum Reserve SPR (WCSSTUS1), gasoline (WGTSTUS1), distillates (WDISTUS1), and natural gas (NW2_EPG0_SWO_R48_BCF) with week-over-week changes, 5-year seasonal Z-scores, and 5-year seasonal percentiles.",
+    formula: "z_{5Y}(w) = (Stock_t − μ_{5Y,w}) / σ_{5Y,w} · Pctile_{5Y}(w) ∈ [0, 100] · Draw (WoW < 0) ⇒ Tightness",
+    foundationId: "Berdasarkan teori penyimpanan komoditas (Working, 1949; Gorton, Hayashi & Rouwenhorst, 2013), stok fisik pada titik serah WTI di Cushing dan inventaris komersial AS langsung menentukan convenience yield dan struktur backwardation/contango kurva berjangka energi. Membandingkan stok terhadap minggu kalender yang sama selama 5 tahun terakhir menghilangkan distorsi musiman (turnaround kilang dan musim berkendara) sehingga kejutan pasokan sejati terisolasi.",
+    foundationEn: "Under the theory of storage (Working, 1949; Gorton, Hayashi & Rouwenhorst, 2013), physical stocks at the WTI Cushing delivery hub and US commercial tanks directly govern convenience yields and energy futures backwardation or contango. Benchmarking against the prior 5 years of same-week seasonal readings removes refinery turnaround and driving-season seasonality to isolate genuine supply shocks.",
+    references: [
+      "US Energy Information Administration (EIA API v2), Weekly Petroleum Status Report & Weekly Natural Gas Storage Report",
+      "Gorton, Hayashi & Rouwenhorst (2013), The Fundamentals of Commodity Futures Returns, Review of Finance 17(1)"
+    ],
+    marketImpactId: "Penarikan stok besar (WoW negatif), level Cushing mendekati batas operasional tanki (≤ 22M bbl), atau z musiman 5Y ≤ −2,0σ menopang backwardation dan reli WTI (CL1)/Brent (BZ1); penumpukan stok persisten menekan harga energi.",
+    marketImpactEn: "Large inventory draws (negative WoW), Cushing stocks nearing operational tank bottoms (≤ 22M bbl), or 5Y seasonal Z ≤ −2.0σ reinforce backwardation and upside in WTI (CL1)/Brent (BZ1); persistent builds weigh on energy prices."
   }
 }

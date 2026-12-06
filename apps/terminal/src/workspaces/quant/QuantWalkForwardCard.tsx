@@ -190,7 +190,7 @@ export function QuantWalkForwardCard({
           )}
           <AuditExportMenu
             title={`Walk-Forward Audit (${auditWindow} · ${auditHorizon})`}
-            formula="NetSharpe = (mean(r_net) / SE_NW_HAC(r_net)) * sqrt(252 / H)"
+            formula="NetSharpe = (mean(r_net) / sqrt(LRV_NW_Bartlett(r_net, lag=H-1))) * sqrt(252)"
             csvFilename={`arkwatch-walkforward-${auditWindow}-${auditHorizon}.csv`}
             csvHeaders={["symbol", "window", "horizon", "n_signals", "ic", "hit_rate", "gross_sharpe", "net_5bp", "net_10bp", "net_25bp"]}
             csvRows={assetAuditRows.map((r) => [

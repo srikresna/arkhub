@@ -16,7 +16,7 @@ Memantau kinerja 1D/5D/20D dan valuasi rasio P/E lintas 11 sektor GICS AS, sprea
 ## Formula & Spesifikasi
 
 $$
-Cyc\_Def_20d = Mean(Cyclicals\_20d) - Mean(Defensives\_20d) \quad \cdot \quad SPX\_ERP = (100 / SPX\_PE) - DFII10
+Cyc\_Def\_20d = Mean(Cyclicals\_20d) - Mean(Defensives\_20d) \quad \cdot \quad SPX\_ERP = (100 / SPX\_PE) - DFII10
 $$
 
 ## Landasan Analitik
@@ -35,7 +35,7 @@ Z-score Siklikal vs Defensif positif kuat mengonfirmasi ekspansi risk-on pada ES
 ## Model & Istilah Terkait
 
 - **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
-- **Istilah Glosarium Terkait**: [`finra_short`](/id/glossary/finra_short/) · [`ndx100_breadth`](/id/glossary/ndx100_breadth/)
+- **Istilah Glosarium Terkait**: [`finra_short`](/id/glossary/finra_short/) · [`ndx100_breadth`](/id/glossary/ndx100_breadth/) · [`constituent_dix`](/id/glossary/constituent_dix/) · [`buyback_blackout`](/id/glossary/buyback_blackout/)
 
 ---
 

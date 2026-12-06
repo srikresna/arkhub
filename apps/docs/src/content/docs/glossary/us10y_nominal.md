@@ -16,7 +16,7 @@ Daily 10-year US Constant Maturity Treasury nominal yield published by the US Tr
 ## Formula & Specification
 
 $$
-DGS10 = Expected\_Short_Rate\_10Y + ACMTP10 \approx  DFII10 + T10YIE
+DGS10 = Expected\_Short\_Rate\_10Y + ACMTP10 \approx  DFII10 + T10YIE
 $$
 
 ## Analytical Foundation

@@ -34,7 +34,7 @@ Verifies whether score shifts stem from fresh data surprises or retroactive revi
 ## Related Models & Terms
 
 - **Model Specification**: [Anti Look-Ahead Protocol (Strict PIT)](/backtest/protocol/)
-- **Related Glossary Terms**: [`lineage_l1`](/glossary/lineage_l1/) · [`lineage_l2`](/glossary/lineage_l2/) · [`lineage_l4`](/glossary/lineage_l4/)
+- **Related Glossary Terms**: [`lineage_l1`](/glossary/lineage_l1/) · [`lineage_l2`](/glossary/lineage_l2/) · [`lineage_l4`](/glossary/lineage_l4/) · [`djks_event_jump`](/glossary/djks_event_jump/)
 
 ---
 

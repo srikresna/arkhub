@@ -69,25 +69,86 @@ function normalizeDjksRows(raw: QuantEventIntelligenceBundle["impliedEventMoves"
   })
 }
 
-function pickNowcastSources(item: QuantUpcomingNowcastItem): readonly { readonly label: string; readonly value: number }[] {
-  const out: { label: string; value: number }[] = []
+export interface NowcastSourceBadge {
+  readonly label: string
+  readonly formatted: string
+}
+
+function formatPmUnit(rawUnit: unknown, fallbackUnit: unknown): string {
+  const u = typeof rawUnit === "string" && rawUnit.trim()
+    ? rawUnit.trim()
+    : typeof fallbackUnit === "string" && fallbackUnit.trim()
+      ? fallbackUnit.trim()
+      : ""
+  if (!u) return ""
+  const lower = u.toLowerCase()
+  if (lower === "pct" || lower === "%" || lower === "percent") return "%"
+  if (lower === "k" || lower === "thousands") return "K"
+  if (lower === "bp" || lower === "bps") return "bp"
+  return ` ${u}`
+}
+
+export function pickNowcastSources(item: QuantUpcomingNowcastItem): readonly NowcastSourceBadge[] {
+  const out: NowcastSourceBadge[] = []
+  const itemUnit = formatPmUnit(item.unit, null)
   if (Array.isArray(item.sources)) {
     for (const s of item.sources) {
       const val = num(s?.value)
-      if (val !== null) out.push({ label: s.label || s.source, value: val })
+      if (val !== null) {
+        out.push({ label: s.label || s.source, formatted: `${fmt(val, 2)}${itemUnit}` })
+      }
     }
   } else if (item.sources && typeof item.sources === "object") {
     for (const [k, v] of Object.entries(item.sources)) {
       const val = num(v)
-      if (val !== null) out.push({ label: k, value: val })
+      if (val !== null) {
+        out.push({ label: k, formatted: `${fmt(val, 2)}${itemUnit}` })
+      }
     }
   }
   const pm = item.predictionMarkets
   if (pm && typeof pm === "object") {
-    const topProb = num(pm.topProb ?? pm.probYes ?? pm.impliedMean)
-    if (topProb !== null) out.push({ label: "Kalshi/Poly", value: topProb <= 1 ? topProb * 100 : topProb })
+    const pmUnit = formatPmUnit(pm.unit, item.unit)
+    const impliedMean = num(pm.impliedMean ?? pm.implied_mean)
+    if (impliedMean !== null) {
+      out.push({ label: "Kalshi/Poly Mean", formatted: `${fmt(impliedMean, 2)}${pmUnit}` })
+    }
+    const topContracts = Array.isArray(pm.topContracts)
+      ? pm.topContracts
+      : Array.isArray(pm.contracts)
+        ? pm.contracts
+        : []
+    const firstContract =
+      topContracts[0] && typeof topContracts[0] === "object"
+        ? (topContracts[0] as Record<string, unknown>)
+        : null
+    const rawProb = num(
+      pm.topProb ??
+        pm.top_prob ??
+        pm.probYes ??
+        pm.prob_yes ??
+        firstContract?.probYes ??
+        firstContract?.prob_yes
+    )
+    if (rawProb !== null) {
+      const probPct = rawProb <= 1 ? rawProb * 100 : rawProb
+      out.push({ label: "PM Odds", formatted: `${probPct.toFixed(0)}%` })
+    }
   }
   return out
+}
+
+export function formatRegimeSensitivityCell(
+  entry: { readonly reactionSlope?: number | null; readonly medianD0Pct?: number | null; readonly n?: number | null } | null | undefined
+): string {
+  if (!entry) return "—"
+  const slope = num(entry.reactionSlope)
+  const med = num(entry.medianD0Pct)
+  const parts: string[] = []
+  if (slope !== null) parts.push(`β ${fmtS(slope, 2, "%/σ")}`)
+  if (med !== null) parts.push(`Med ${fmtS(med, 2, "%")}`)
+  if (parts.length === 0) return `— (n=${entry.n ?? 0})`
+  return `${parts.join(" · ")} (n=${entry.n ?? 0})`
 }
 
 function buildEventIntelReceipt(
@@ -305,7 +366,7 @@ export function QuantEventIntelligenceCard({
                     <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                       {srcs.map((s) => (
                         <span key={s.label} className="font-mono-num rounded border border-border/80 bg-card px-1.5 py-0.5 text-[var(--ink-secondary)]">
-                          {s.label}: {fmt(s.value, 2)}
+                          {s.label}: {s.formatted}
                         </span>
                       ))}
                       {disp !== null && <span className="font-mono-num text-[var(--ink-muted)]">{isId ? "Dispersi" : "Disp"} {fmt(disp, 2)}</span>}
@@ -372,8 +433,12 @@ export function QuantEventIntelligenceCard({
                         {isId ? "Keluarga Event" : "Event Family"}
                       </button>
                     </th>
-                    <th className="py-1.5 pr-3 font-medium">{isId ? "Rezim Inflasi (ρ_SB > +0.1)" : "Inflation (ρ_SB > +0.1)"}</th>
-                    <th className="py-1.5 pr-3 font-medium">{isId ? "Rezim Pertumbuhan (ρ_SB < −0.1)" : "Growth (ρ_SB < −0.1)"}</th>
+                    <th className="py-1.5 pr-3 font-medium">
+                      {isId ? "Inflasi (ρ_SB > +0.1 · β %/σ · Med %)" : "Inflation (ρ_SB > +0.1 · β %/σ · Med %)"}
+                    </th>
+                    <th className="py-1.5 pr-3 font-medium">
+                      {isId ? "Pertumbuhan (ρ_SB < −0.1 · β %/σ · Med %)" : "Growth (ρ_SB < −0.1 · β %/σ · Med %)"}
+                    </th>
                     <th className="py-1.5 pr-3 font-medium">COT Crowded vs Uncr</th>
                     <th className="py-1.5 pr-3 font-medium">JK D0 Cont / Fade</th>
                     <th className="py-1.5 text-right font-medium">HAR-RV-J Jump%</th>
@@ -394,10 +459,10 @@ export function QuantEventIntelligenceCard({
                           <span className="ml-1.5 text-[10px] font-normal text-[var(--ink-muted)]">n={entry.totalEvents ?? 0}</span>
                         </td>
                         <td className="py-1.5 pr-3 text-[var(--ink-secondary)]">
-                          {inf ? `${fmtS(num(inf.reactionSlope ?? inf.medianD0Pct), 2, "%")} (n=${inf.n ?? 0})` : "—"}
+                          {formatRegimeSensitivityCell(inf)}
                         </td>
                         <td className="py-1.5 pr-3 text-[var(--ink-secondary)]">
-                          {gro ? `${fmtS(num(gro.reactionSlope ?? gro.medianD0Pct), 2, "%")} (n=${gro.n ?? 0})` : "—"}
+                          {formatRegimeSensitivityCell(gro)}
                         </td>
                         <td className="py-1.5 pr-3 text-[var(--ink-secondary)]">
                           {crd || unc ? `${fmtS(num(crd?.medianD0Pct), 2, "%")} / ${fmtS(num(unc?.medianD0Pct), 2, "%")}` : "—"}

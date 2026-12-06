@@ -16,7 +16,7 @@ Tracks institutional Put-to-Call dollar value ratios, aggregate institutional ow
 ## Formula & Specification
 
 $$
-PCR\_13F = Total\_Put_Value\_USD / Total\_Call_Value\_USD \quad \cdot \quad Inst\_Own_\% = Inst\_Shares / Shares\_Outstanding \times  100\%
+PCR\_13F = Total\_Put\_Value\_USD / Total\_Call\_Value\_USD \quad \cdot \quad Inst\_Own_\% = Inst\_Shares / Shares\_Outstanding \times  100\%
 $$
 
 ## Analytical Foundation

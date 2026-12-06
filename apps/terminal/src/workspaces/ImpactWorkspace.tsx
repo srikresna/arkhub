@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { isModifiedFromDefault, WATCH_PRESETS } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { useWatchCompute } from "@/hooks/useWatchCompute"
-import { watchApi } from "@/lib/api"
+import { watchApi, watchI101Api } from "@/lib/api"
 import { formatNumber, formatPrice, formatSigned } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
 import { isDeltaFavorable } from "@/lib/seriesPolarity"
@@ -22,6 +22,7 @@ import {
   useCrmSync
 } from "@/components/CrmBridgeActions"
 import { VolSizingCard } from "@/components/VolSizingCard"
+import { resolveHorizonDelta } from "@/components/volSizingMath"
 import { getNextHighImpactEvent } from "@/components/SwingChecklistAndCountdown"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -38,6 +39,8 @@ import { ImpactAssetList } from "./impact/ImpactAssetList"
 import { ImpactOverlayCards, ImpactSeasonalAndFxCards } from "./impact/ImpactOverlayCards"
 import { ImpactDriversSection } from "./impact/ImpactDriversSection"
 import { ImpactI095ContextStrip } from "./impact/ImpactI095ContextStrip"
+import { ImpactConditionalExpectancyStrip } from "./impact/ImpactConditionalExpectancyStrip"
+import { normalizeDecisionSheetResponse } from "./overview/dailyActionSheetHelpers"
 
 export function ImpactWorkspace() {
   const {
@@ -85,6 +88,20 @@ export function ImpactWorkspace() {
     queryKey: ["watch", "macro"],
     queryFn: watchApi.macro,
     staleTime: 60_000
+  })
+
+  const decisionSheetQuery = useQuery({
+    queryKey: ["watch", "i101", "decision-sheet"],
+    queryFn: () => watchI101Api.decisionSheet(),
+    staleTime: 60_000,
+    retry: false
+  })
+
+  const croBookQuery = useQuery({
+    queryKey: ["watch", "i101", "cro-portfolio-risk", "book-context"],
+    queryFn: () => watchI101Api.croPortfolioRisk({ windowDays: 252 }),
+    staleTime: 120_000,
+    retry: false
   })
 
   const { activePlans, openTrades } = useCrmSync()
@@ -306,6 +323,63 @@ export function ImpactWorkspace() {
     return out
   }, [selectedAsset, futuresFlowQuery.data?.summary])
 
+  const horizonDelta = useMemo(
+    () =>
+      resolveHorizonDelta(
+        calcParams.deltaLookbackDays,
+        selectedAsset?.price_eod,
+        pricePoints,
+        isId
+      ),
+    [calcParams.deltaLookbackDays, selectedAsset?.price_eod, pricePoints, isId]
+  )
+
+  const range52wText =
+    typeof selectedAsset?.price_eod?.range_52w_pos_pct === "number" &&
+    Number.isFinite(selectedAsset.price_eod.range_52w_pos_pct)
+      ? `${selectedAsset.price_eod.range_52w_pos_pct.toFixed(0)}%`
+      : "—"
+
+  const normalizedSheet = useMemo(
+    () =>
+      decisionSheetQuery.data
+        ? normalizeDecisionSheetResponse(decisionSheetQuery.data, {
+            regimeScore: impactQuery.data?.impact?.macro_backdrop?.regime_score ?? null,
+            quadrant: impactQuery.data?.impact?.macro_backdrop?.quadrant ?? null
+          })
+        : null,
+    [decisionSheetQuery.data, impactQuery.data?.impact?.macro_backdrop]
+  )
+
+  const selectedActionRow = useMemo(
+    () =>
+      selectedAsset && normalizedSheet
+        ? (normalizedSheet.items.find((row) => row.symbol === selectedAsset.symbol) ?? null)
+        : null,
+    [selectedAsset, normalizedSheet]
+  )
+
+  const selectedOpenBookMaxCorr = useMemo(() => {
+    const cro = croBookQuery.data
+    if (!cro || !selectedAsset || cro.positions.length === 0) return null
+    const idx = cro.pca.symbols.indexOf(selectedAsset.symbol)
+    if (idx < 0) return null
+    const candSign =
+      (selectedActionRow?.direction === "SHORT" || recomputed?.verdict === "HEADWIND") ? -1 : 1
+    let maxRho: number | null = null
+    for (const pos of cro.positions) {
+      if (pos.symbol === selectedAsset.symbol) continue
+      const pIdx = cro.pca.symbols.indexOf(pos.symbol)
+      if (pIdx < 0) continue
+      const rho = cro.pca.correlationMatrix[idx]?.[pIdx]
+      if (typeof rho === "number" && Number.isFinite(rho)) {
+        const signed = candSign * (pos.signedNotionalUsd < 0 ? -1 : 1) * rho
+        if (maxRho === null || signed > maxRho) maxRho = signed
+      }
+    }
+    return maxRho
+  }, [croBookQuery.data, selectedAsset, selectedActionRow?.direction, recomputed?.verdict])
+
   const nextHighImpact = useMemo(
     () => getNextHighImpactEvent(impactQuery.data?.morningDigest?.today_events_wib?.events ?? []),
     [impactQuery.data?.morningDigest?.today_events_wib?.events]
@@ -413,7 +487,7 @@ export function ImpactWorkspace() {
         title={`${selectedAsset.symbol} · ${selectedAsset.name}`}
         subtitle={
           selectedAsset.price_eod
-            ? `EOD Close ${formatPrice(selectedAsset.price_eod.close)} · 1D ${formatSigned(selectedAsset.price_eod.chg_1d_pct, 2)}% · 5D ${formatSigned(selectedAsset.price_eod.chg_5d_pct, 2)}% · 20D ${formatSigned(selectedAsset.price_eod.chg_20d_pct, 2)}% · 52W Pos ${selectedAsset.price_eod.range_52w_pos_pct.toFixed(0)}%`
+            ? `EOD Close ${formatPrice(selectedAsset.price_eod.close)} · 1D ${formatSigned(selectedAsset.price_eod.chg_1d_pct, 2)}% · 5D ${formatSigned(selectedAsset.price_eod.chg_5d_pct, 2)}% · 20D ${formatSigned(selectedAsset.price_eod.chg_20d_pct, 2)}% · 52W Pos ${range52wText}`
             : undefined
         }
         seriesId={priceSeriesId}
@@ -432,7 +506,25 @@ export function ImpactWorkspace() {
         height={320}
       />
 
-      <VolSizingCard asset={selectedAsset} pricePoints={pricePoints} />
+      <ImpactConditionalExpectancyStrip
+        symbol={selectedAsset.symbol}
+        isId={isId}
+        actionRow={selectedActionRow}
+        dalioQuadrant={normalizedSheet?.dalioQuadrant ?? macroBackdrop?.quadrant ?? null}
+        isFallbackSynthesis={normalizedSheet?.isFallbackSynthesis ?? false}
+        onOpenGlossary={openGlossary}
+      />
+
+      <VolSizingCard
+        asset={selectedAsset}
+        pricePoints={pricePoints}
+        liveVerdict={recomputed.verdict}
+        riskGateOverridden={recomputed.riskGateOverridden}
+        actionRow={selectedActionRow}
+        currentBookHeatPct={croBookQuery.data?.totalBookHeatPct ?? null}
+        maxCorrWithOpenBook={selectedOpenBookMaxCorr}
+        defaultEquityUsd={croBookQuery.data?.accountEquityUsd ?? null}
+      />
 
       <ImpactI095ContextStrip
         symbol={selectedAsset.symbol}
@@ -471,15 +563,33 @@ export function ImpactWorkspace() {
           unit: "score",
           asOf: selectedAsset.price_eod?.as_of ?? null,
           freq: "D",
-          delta: selectedAsset.price_eod?.chg_20d_pct ?? null,
-          deltaWindowLabel: `${calcParams.deltaLookbackDays}${isId ? "h" : "d"}`,
+          delta: horizonDelta.delta,
+          deltaWindowLabel: horizonDelta.windowLabel,
           state: recomputed.verdict,
           extra: {
             symbol: selectedAsset.symbol,
+            price: selectedAsset.price_eod?.close ?? null,
+            fastScore: selectedAsset.fast_daily_bias?.score ?? null,
+            topDriverLabel:
+              shapleyView?.factors[0]?.label ??
+              posDrivers[0]?.label ??
+              negDrivers[0]?.label ??
+              null,
+            topDriverSharePct:
+              typeof shapleyView?.factors[0]?.shapleyR2Pct === "number" &&
+              Number.isFinite(shapleyView.factors[0].shapleyR2Pct)
+                ? shapleyView.factors[0].shapleyR2Pct
+                : null,
+            vetoActive: Boolean(
+              selectedAsset.crypto_risk_context?.veto_active && !recomputed.riskGateOverridden
+            ),
+            defensiveOverlayActive: Boolean(
+              selectedAsset.metals_regime_context?.defensive_long_overlay_active &&
+                !recomputed.riskGateOverridden
+            ),
             verdict: recomputed.verdict,
             tailwindCount: recomputed.tailwindCount,
-            headwindCount: recomputed.headwindCount,
-            topDriver: posDrivers[0]?.label ?? negDrivers[0]?.label ?? null
+            headwindCount: recomputed.headwindCount
           },
           simulationMeta:
             modified || recomputed.riskGateOverridden

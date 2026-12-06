@@ -82,7 +82,7 @@ export function computeCrossAssetQuant(seriesMap: SeriesMap): CrossAssetQuantRes
 
   for (const sym of assets) {
     const pts = resolveSeries(seriesMap, [`PRICE:${sym}`, sym])
-    const rMap = toReturnMap(pts, "pct")
+    const rMap = toReturnMap(pts, "pct", { weekdaysOnly: true })
     assetReturnMaps.set(sym, rMap)
     for (const d of rMap.keys()) {
       if (!latestAsOf || d > latestAsOf) latestAsOf = d

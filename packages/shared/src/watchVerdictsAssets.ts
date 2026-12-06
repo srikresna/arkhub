@@ -58,9 +58,9 @@ export const WATCH_VERDICT_ASSET_RULES: Readonly<Record<string, TierARule>> = {
         ? "Gerbang veto risiko aktif sehingga eksposur long agresif ditahan (0×) sampai tekanan stres mereda."
         : "Active risk veto suspends aggressive long exposure (0×) until stress conditions normalize."
       watchNextId =
-        "Pantau penonaktifan gerbang veto risiko (EBP < +0,50 pp atau pemulihan drawdown 60H) sebelum menambah eksposur long."
+        "Pantau penonaktifan gerbang veto risiko RQ-03 (Pilar F Z > −0,50 DAN Likuiditas G3 Δ13W ≥ −$150B) sebelum menambah eksposur long."
       watchNextEn =
-        "Watch for the risk veto gate clearing (EBP < +0.50 pp or 60D drawdown recovery) before restoring long exposure."
+        "Watch for the RQ-03 risk veto gate clearing (Pillar F Z > −0.50 AND G3 Liquidity Δ13W ≥ −$150B) before restoring long exposure."
     } else if (defensiveOverlay) {
       severity = "opportunity"
       implication = isId

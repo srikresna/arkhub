@@ -35,7 +35,7 @@ Identifies which macro factors are actively driving an asset today (attribution,
 ## Related Models & Terms
 
 - **Model Specification**: [Layers 1B & 2B: Daily Pulse & Shapley R²](/models/daily-pulse-shapley/)
-- **Related Glossary Terms**: [`fast_daily_bias`](/glossary/fast_daily_bias/) · [`morning_digest`](/glossary/morning_digest/)
+- **Related Glossary Terms**: [`fast_daily_bias`](/glossary/fast_daily_bias/) · [`morning_digest`](/glossary/morning_digest/) · [`crypto_risk_gate`](/glossary/crypto_risk_gate/) · [`metals_defensive_overlay`](/glossary/metals_defensive_overlay/)
 
 ---
 

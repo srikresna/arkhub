@@ -11,6 +11,7 @@ import { QuantEventIntelligenceCard } from "./QuantEventIntelligenceCard"
 import { QuantEventStudyCard } from "./QuantEventStudyCard"
 import { QuantIntradayEventDrawer } from "./QuantIntradayEventDrawer"
 import { QuantWalkForwardCard } from "./QuantWalkForwardCard"
+import { QuantGexCtaRvPanel } from "./QuantGexCtaRvPanel"
 
 export function QuantEventsAuditWorkspace() {
   const { locale, timezone, theme, openAssetDeepDive } = useTerminal()
@@ -98,6 +99,8 @@ export function QuantEventsAuditWorkspace() {
         isId={isId}
         onOpenAssetDeepDive={openAssetDeepDive}
       />
+
+      <QuantGexCtaRvPanel />
 
       <QuantIntradayEventDrawer
         open={intradayOpen}

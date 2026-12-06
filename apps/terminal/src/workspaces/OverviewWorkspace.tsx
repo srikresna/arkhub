@@ -34,6 +34,7 @@ import {
   OverviewDailyDigestSection
 } from "./overview/OverviewBeginnerFlow"
 import { OverviewInstStressStrip } from "./overview/OverviewInstStressStrip"
+import { DailyActionSheetCard } from "./overview/DailyActionSheetCard"
 
 export function OverviewWorkspace() {
   const {
@@ -84,6 +85,7 @@ export function OverviewWorkspace() {
       readonly value?: number
       readonly state?: string
       readonly ts?: string
+      readonly delta_60d?: number | null
       readonly delta_20d?: number | null
       readonly delta_5d?: number | null
       readonly prior_value?: number | null
@@ -107,28 +109,54 @@ export function OverviewWorkspace() {
         liveMacro?.quadrant ??
         null)
 
-  const regimeDelta = useMemo(() => {
+  const regimeDeltaInfo = useMemo(() => {
+    const unit = isId ? "h" : "d"
     if (modified && liveMacro && activeRegimeScore !== null) {
       const base =
         typeof canonicalRegime?.regime?.value === "number"
           ? canonicalRegime.regime.value
           : liveMacro.ghostBaseline.regimeScore
-      return Number((activeRegimeScore - base).toFixed(2))
+      return {
+        delta: Number((activeRegimeScore - base).toFixed(2)),
+        windowLabel: "vs Baseline"
+      }
+    }
+    const lookback = calcParams.deltaLookbackDays
+    if (lookback === 5 && typeof canonicalRegime?.regime?.delta_5d === "number") {
+      return {
+        delta: Number(canonicalRegime.regime.delta_5d.toFixed(2)),
+        windowLabel: `5${unit}`
+      }
+    }
+    if (lookback === 60 && typeof canonicalRegime?.regime?.delta_60d === "number") {
+      return {
+        delta: Number(canonicalRegime.regime.delta_60d.toFixed(2)),
+        windowLabel: `60${unit}`
+      }
     }
     if (typeof canonicalRegime?.regime?.delta_20d === "number") {
-      return Number(canonicalRegime.regime.delta_20d.toFixed(2))
+      return {
+        delta: Number(canonicalRegime.regime.delta_20d.toFixed(2)),
+        windowLabel: `20${unit}`
+      }
     }
     if (typeof canonicalRegime?.regime?.delta_5d === "number") {
-      return Number(canonicalRegime.regime.delta_5d.toFixed(2))
+      return {
+        delta: Number(canonicalRegime.regime.delta_5d.toFixed(2)),
+        windowLabel: `5${unit}`
+      }
     }
     if (
       typeof canonicalRegime?.regime?.value === "number" &&
       typeof canonicalRegime?.regime?.prior_value === "number"
     ) {
-      return Number((canonicalRegime.regime.value - canonicalRegime.regime.prior_value).toFixed(2))
+      return {
+        delta: Number((canonicalRegime.regime.value - canonicalRegime.regime.prior_value).toFixed(2)),
+        windowLabel: isId ? "vs Sebelumnya" : "vs Prior"
+      }
     }
-    return null
-  }, [modified, liveMacro, activeRegimeScore, canonicalRegime])
+    return { delta: null, windowLabel: `${lookback}${unit}` }
+  }, [modified, liveMacro, activeRegimeScore, canonicalRegime, calcParams.deltaLookbackDays, isId])
 
   const heroKpis = useMemo<HeroKpiItem[]>(() => {
     const bundles = macroQuery.data?.seriesBundles
@@ -385,6 +413,42 @@ export function OverviewWorkspace() {
     ? `${catalogQuery.data.totalSeries}`
     : "900+"
 
+  const pillarExtremes = useMemo(() => {
+    const pillarsObj = liveMacro?.pillars
+    if (!pillarsObj) return { strongest: null as string | null, weakest: null as string | null }
+    const entries = Object.values(pillarsObj).filter(
+      (p): p is typeof p & { readonly z: number } => typeof p?.z === "number" && Number.isFinite(p.z)
+    )
+    if (entries.length < 2) return { strongest: null, weakest: null }
+    const sorted = [...entries].sort((a, b) => b.z - a.z)
+    return {
+      strongest: `${sorted[0].label} (${formatSigned(sorted[0].z, 2)})`,
+      weakest: `${sorted[sorted.length - 1].label} (${formatSigned(sorted[sorted.length - 1].z, 2)})`
+    }
+  }, [liveMacro?.pillars])
+
+  const riskGateSummary = useMemo(() => {
+    const parts: string[] = []
+    if (activeVetoes.cryptoVetoAssets.length > 0) {
+      parts.push(
+        isId
+          ? `Veto Kripto aktif (${activeVetoes.cryptoVetoAssets.join(", ")})`
+          : `Crypto Veto active (${activeVetoes.cryptoVetoAssets.join(", ")})`
+      )
+    }
+    if (activeVetoes.ebpGuardAssets.length > 0) {
+      parts.push(
+        isId
+          ? `Overlay Logam aktif (${activeVetoes.ebpGuardAssets.join(", ")})`
+          : `Metals Overlay active (${activeVetoes.ebpGuardAssets.join(", ")})`
+      )
+    }
+    if (cashDrainFlag) {
+      parts.push(isId ? "Peringatan Cash-Drain aktif" : "Cash-Drain alert active")
+    }
+    return parts.length > 0 ? `${parts.join(" · ")}.` : null
+  }, [activeVetoes, cashDrainFlag, isId])
+
   const isLoading = impactQuery.isPending && macroQuery.isPending
   const isError = impactQuery.isError && macroQuery.isError
 
@@ -431,6 +495,14 @@ export function OverviewWorkspace() {
         ebpGuardAssets={activeVetoes.ebpGuardAssets}
       />
 
+      <DailyActionSheetCard
+        isId={isId}
+        impactAssets={impactQuery.data?.impact?.assets ?? []}
+        activeRegimeScore={activeRegimeScore}
+        activeQuadrant={activeQuadrant}
+        onOpenAssetDeepDive={openAssetDeepDive}
+      />
+
       <SwingChecklistAndCountdown events={todayEvents} />
 
       <OverviewPinnedWatchlist
@@ -475,12 +547,15 @@ export function OverviewWorkspace() {
           unit: "score",
           asOf: canonicalRegime?.regime?.ts ?? null,
           freq: "D",
-          delta: regimeDelta,
-          deltaWindowLabel: `${calcParams.deltaLookbackDays}${isId ? "h" : "d"}`,
+          delta: regimeDeltaInfo.delta,
+          deltaWindowLabel: regimeDeltaInfo.windowLabel,
           state: activeRegimeState,
           extra: {
             quadrant: activeQuadrant,
-            regimeLabel: activeRegimeState
+            regimeLabel: activeRegimeState,
+            strongestPillar: pillarExtremes.strongest,
+            weakestPillar: pillarExtremes.weakest,
+            riskGateStatus: riskGateSummary
           },
           simulationMeta: modified
             ? {

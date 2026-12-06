@@ -18,6 +18,7 @@ import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { bundleLatest, type BundleMap } from "./macroHelpers"
+import { MacroFairValueCard } from "./MacroFairValueCard"
 
 export interface NominalCurveInput {
   readonly seriesId: string
@@ -409,6 +410,8 @@ export function MacroYieldCurveSection({
           </FunnelPanel>
         </div>
       </div>
+
+      <MacroFairValueCard isId={isId} defaultAnchor="DGS10" />
     </>
   )
 }

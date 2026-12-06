@@ -69,6 +69,66 @@ const QUANT_GLOSSARY_MODEL_LINKS: Readonly<
     labelId: "Studi Peristiwa, Audit & Stress Lab",
     watchPage: "quant_events_audit",
   },
+  dealer_gex_zero_gamma: {
+    slug: "/quant/decision-derivatives-cro/",
+    labelEn: "Decision Architecture, GEX/CTA, Fair-Value & CRO Risk",
+    labelId: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO",
+    watchPage: "flow_cme",
+  },
+  cta_trend_pivots: {
+    slug: "/quant/decision-derivatives-cro/",
+    labelEn: "Decision Architecture, GEX/CTA, Fair-Value & CRO Risk",
+    labelId: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO",
+    watchPage: "flow_cme",
+  },
+  vol_control_deleveraging: {
+    slug: "/quant/decision-derivatives-cro/",
+    labelEn: "Decision Architecture, GEX/CTA, Fair-Value & CRO Risk",
+    labelId: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO",
+    watchPage: "flow_cme",
+  },
+  meucci_pca_neff: {
+    slug: "/quant/decision-derivatives-cro/",
+    labelEn: "Decision Architecture, GEX/CTA, Fair-Value & CRO Risk",
+    labelId: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO",
+    watchPage: "quant_matrix",
+  },
+  macro_fair_value_z: {
+    slug: "/quant/decision-derivatives-cro/",
+    labelEn: "Decision Architecture, GEX/CTA, Fair-Value & CRO Risk",
+    labelId: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO",
+    watchPage: "desk_global_fx",
+  },
+  g7_cb_pricing_matrix: {
+    slug: "/quant/decision-derivatives-cro/",
+    labelEn: "Decision Architecture, GEX/CTA, Fair-Value & CRO Risk",
+    labelId: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO",
+    watchPage: "macro_rates",
+  },
+  biggs_credit_impulse: {
+    slug: "/quant/decision-derivatives-cro/",
+    labelEn: "Decision Architecture, GEX/CTA, Fair-Value & CRO Risk",
+    labelId: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO",
+    watchPage: "macro_growth",
+  },
+  ici_weekly_flows: {
+    slug: "/quant/decision-derivatives-cro/",
+    labelEn: "Decision Architecture, GEX/CTA, Fair-Value & CRO Risk",
+    labelId: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO",
+    watchPage: "flow_etf",
+  },
+  relative_esi_spread: {
+    slug: "/quant/decision-derivatives-cro/",
+    labelEn: "Decision Architecture, GEX/CTA, Fair-Value & CRO Risk",
+    labelId: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO",
+    watchPage: "events_calendar",
+  },
+  rv_pair_matrix: {
+    slug: "/quant/decision-derivatives-cro/",
+    labelEn: "Decision Architecture, GEX/CTA, Fair-Value & CRO Risk",
+    labelId: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO",
+    watchPage: "flow_cme",
+  },
 }
 
 function getWatchPageForGlossary(entry: WatchGlossaryEntry): string {

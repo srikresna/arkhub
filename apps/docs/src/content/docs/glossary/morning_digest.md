@@ -16,7 +16,7 @@ Single-screen morning briefing synthesizing three actionable blocks: (1) materia
 ## Formula & Specification
 
 $$
-Aligned = (|Score\_20D| \ge  15 \land  |Fast\_1_5D| \ge  15 \land  sign(20D) == sign(1-5D)) \quad \cdot \quad Ranked by |Score\_20D| + |Fast\_1_5D|
+Aligned = (|Score\_20D| \ge  15 \land  |Fast\_1\_5D| \ge  15 \land  sign(20D) == sign(1-5D)) \quad \cdot \quad Ranked by |Score\_20D| + |Fast\_1\_5D|
 $$
 
 ## Analytical Foundation
@@ -36,7 +36,7 @@ Aligned 20D + 1–5D assets warrant highest monitoring priority; divergent asset
 ## Related Models & Terms
 
 - **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
-- **Related Glossary Terms**: [`active_drivers_shapley`](/glossary/active_drivers_shapley/) · [`fast_daily_bias`](/glossary/fast_daily_bias/)
+- **Related Glossary Terms**: [`active_drivers_shapley`](/glossary/active_drivers_shapley/) · [`fast_daily_bias`](/glossary/fast_daily_bias/) · [`crypto_risk_gate`](/glossary/crypto_risk_gate/) · [`metals_defensive_overlay`](/glossary/metals_defensive_overlay/)
 
 ---
 

@@ -16,7 +16,7 @@ Perbandingan harga Tembaga industri (HG1, sensitif manufaktur & siklus Tiongkok)
 ## Formula & Spesifikasi
 
 $$
-Copper\_Gold_Ratio = (HG1\_USD_per\_lb \times  1000) / XAUUSD\_USD_per\_oz
+Copper\_Gold\_Ratio = (HG1\_USD\_per\_lb \times  1000) / XAUUSD\_USD\_per\_oz
 $$
 
 ## Landasan Analitik

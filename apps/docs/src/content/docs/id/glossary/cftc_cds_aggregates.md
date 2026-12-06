@@ -16,7 +16,7 @@ Total nilai notional bruto dan bersih (dalam miliar USD) kontrak derivatif prote
 ## Formula & Spesifikasi
 
 $$
-Total\_Gross_CDS (\$B) = HY\_Gross_Notional + IG\_Gross_Notional \quad \cdot \quad Net\_Risk_Ratio = Total\_Net / Total\_Gross
+Total\_Gross\_CDS (\$B) = HY\_Gross\_Notional + IG\_Gross\_Notional \quad \cdot \quad Net\_Risk\_Ratio = Total\_Net / Total\_Gross
 $$
 
 ## Landasan Analitik

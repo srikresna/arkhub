@@ -34,7 +34,7 @@ During HEAVY weeks (≥ 15 pp), manage leverage carefully on ES1/NQ1 around US c
 ## Related Models & Terms
 
 - **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
-- **Related Glossary Terms**: [`fed_communications`](/glossary/fed_communications/)
+- **Related Glossary Terms**: [`fed_communications`](/glossary/fed_communications/) · [`prediction_market_skew`](/glossary/prediction_market_skew/)
 
 ---
 

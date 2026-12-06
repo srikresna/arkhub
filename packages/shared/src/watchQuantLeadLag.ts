@@ -135,22 +135,79 @@ export function inverseNormalCdf(p: number): number {
   )
 }
 
-export function computeRollingCorrelation(
+export interface PairCorrelationOptions {
+  readonly stationary?: boolean
+  readonly modeA?: SeriesChangeMode
+  readonly modeB?: SeriesChangeMode
+  readonly seriesIdA?: string
+  readonly seriesIdB?: string
+}
+
+function buildAlignedPairArrays(
   seriesA: readonly SeriesPoint[],
   seriesB: readonly SeriesPoint[],
-  window = 60
-): RollingCorrPoint[] {
-  const w = Math.max(5, Math.min(504, Math.floor(window)))
+  options?: PairCorrelationOptions
+): { readonly dates: string[]; readonly xs: number[]; readonly ys: number[] } {
   const mapA = new Map<string, number>()
   for (const [ts, v] of seriesA) if (Number.isFinite(v)) mapA.set(ts.slice(0, 10), v)
   const mapB = new Map<string, number>()
   for (const [ts, v] of seriesB) if (Number.isFinite(v)) mapB.set(ts.slice(0, 10), v)
+  const commonDates: string[] = []
+  for (const d of mapA.keys()) if (mapB.has(d)) commonDates.push(d)
+  commonDates.sort()
+
+  const stationary = options?.stationary ?? true
+  if (!stationary) {
+    return {
+      dates: commonDates,
+      xs: commonDates.map((d) => mapA.get(d)!),
+      ys: commonDates.map((d) => mapB.get(d)!)
+    }
+  }
+
+  const modeA: SeriesChangeMode = options?.modeA ?? detectSeriesChangeMode(seriesA, options?.seriesIdA)
+  const modeB: SeriesChangeMode = options?.modeB ?? detectSeriesChangeMode(seriesB, options?.seriesIdB)
   const dates: string[] = []
-  for (const d of mapA.keys()) if (mapB.has(d)) dates.push(d)
-  dates.sort()
+  const xs: number[] = []
+  const ys: number[] = []
+
+  for (let i = 1; i < commonDates.length; i += 1) {
+    const prevDate = commonDates[i - 1]!
+    const currDate = commonDates[i]!
+    const prevA = mapA.get(prevDate)!
+    const currA = mapA.get(currDate)!
+    const prevB = mapB.get(prevDate)!
+    const currB = mapB.get(currDate)!
+    const da =
+      modeA === "pct"
+        ? Math.abs(prevA) > 1e-12
+          ? ((currA - prevA) / Math.abs(prevA)) * 100
+          : Number.NaN
+        : currA - prevA
+    const db =
+      modeB === "pct"
+        ? Math.abs(prevB) > 1e-12
+          ? ((currB - prevB) / Math.abs(prevB)) * 100
+          : Number.NaN
+        : currB - prevB
+    if (Number.isFinite(da) && Number.isFinite(db)) {
+      dates.push(currDate)
+      xs.push(da)
+      ys.push(db)
+    }
+  }
+  return { dates, xs, ys }
+}
+
+export function computeRollingCorrelation(
+  seriesA: readonly SeriesPoint[],
+  seriesB: readonly SeriesPoint[],
+  window = 60,
+  options?: PairCorrelationOptions
+): RollingCorrPoint[] {
+  const w = Math.max(5, Math.min(504, Math.floor(window)))
+  const { dates, xs, ys } = buildAlignedPairArrays(seriesA, seriesB, options)
   if (dates.length < w) return []
-  const xs = dates.map((d) => mapA.get(d)!)
-  const ys = dates.map((d) => mapB.get(d)!)
   const out: RollingCorrPoint[] = []
   for (let i = w - 1; i < dates.length; i += 1) {
     const r = pearsonCorr(xs.slice(i - w + 1, i + 1), ys.slice(i - w + 1, i + 1))
@@ -162,18 +219,11 @@ export function computeRollingCorrelation(
 export function computeBestLagCorrelation(
   seriesA: readonly SeriesPoint[],
   seriesB: readonly SeriesPoint[],
-  maxLag = 20
+  maxLag = 20,
+  options?: PairCorrelationOptions
 ): BestLagResult {
   const m = Math.max(1, Math.min(60, Math.floor(maxLag)))
-  const mapA = new Map<string, number>()
-  for (const [ts, v] of seriesA) if (Number.isFinite(v)) mapA.set(ts.slice(0, 10), v)
-  const mapB = new Map<string, number>()
-  for (const [ts, v] of seriesB) if (Number.isFinite(v)) mapB.set(ts.slice(0, 10), v)
-  const dates: string[] = []
-  for (const d of mapA.keys()) if (mapB.has(d)) dates.push(d)
-  dates.sort()
-  const xs = dates.map((d) => mapA.get(d)!)
-  const ys = dates.map((d) => mapB.get(d)!)
+  const { dates, xs, ys } = buildAlignedPairArrays(seriesA, seriesB, options)
 
   const lags: { readonly lag: number; readonly corr: number | null; readonly n: number }[] = []
   let bestLag = 0
@@ -285,12 +335,20 @@ function detectStepUnit(dates: readonly string[], bothCrypto: boolean): LeadLagS
   return "trading_days"
 }
 
+const LEAD_LAG_DIFF_SERIES_IDS = new Set<string>([
+  "BAA_AAA",
+  "FRED:DBAA",
+  "FRED:DAAA",
+  "FRED:BAA10Y"
+])
+
 export function detectSeriesChangeMode(
   points: readonly SeriesPoint[],
   seriesId?: string
 ): SeriesChangeMode {
   if (seriesId) {
     const trimmed = seriesId.trim().toUpperCase()
+    if (LEAD_LAG_DIFF_SERIES_IDS.has(trimmed)) return "diff"
     if (trimmed.startsWith("PRICE:")) return "pct"
     if (LEAD_LAG_PCT_SERIES_IDS.has(trimmed)) return "pct"
     if ((QUANT_CORE_ASSETS as readonly string[]).includes(trimmed)) return "pct"

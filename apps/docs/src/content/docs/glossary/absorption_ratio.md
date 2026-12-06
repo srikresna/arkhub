@@ -16,7 +16,7 @@ Cross-asset systemic fragility gauges across all 14 core instruments: the Absorp
 ## Formula & Specification
 
 $$
-AR = (\Sigma _{i=1..n} \sigma ^2_{E_i}) / (\Sigma _{j=1..N} \sigma ^2_{A\_j}) \quad \cdot \quad Turb_t = (r_t - \mu )^T \Sigma ^{-1} (r_t - \mu )
+AR = (\Sigma _{i=1..n} \sigma ^2_{E_i}) / (\Sigma _{j=1..N} \sigma ^2_{A_j}) \quad \cdot \quad Turb_t = (r_t - \mu )^T \Sigma ^{-1} (r_t - \mu )
 $$
 
 ## Analytical Foundation
@@ -35,7 +35,7 @@ Spikes in standardized AR shift (> +1σ) or Turbulence above the 90th percentile
 ## Related Models & Terms
 
 - **Model Specification**: [Cross-Asset Correlation & Systemic Risk](/quant/cross-asset-systemic/)
-- **Related Glossary Terms**: [`global_liquidity_cycle`](/glossary/global_liquidity_cycle/) · [`inst_retail_divergence`](/glossary/inst_retail_divergence/) · [`market_seasonality`](/glossary/market_seasonality/) · [`bsadf_explosiveness`](/glossary/bsadf_explosiveness/)
+- **Related Glossary Terms**: [`meucci_pca_neff`](/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/glossary/rv_pair_matrix/) · [`global_liquidity_cycle`](/glossary/global_liquidity_cycle/)
 
 ---
 

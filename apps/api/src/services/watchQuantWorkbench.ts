@@ -15,6 +15,7 @@ import {
   evaluateFormulaDsl,
   extractFormulaSeriesIds,
   QUANT_CORE_ASSETS,
+  toReturnMap,
   ValidationError,
   type PortfolioPositionInput,
   type SeriesMap,
@@ -142,11 +143,19 @@ export function postWatchQuantFormula(input: {
 
     if (targetSeriesId && seriesMap[targetSeriesId] && evaluated.points.length >= 10) {
       const w = Math.max(10, Math.min(252, Math.floor(input.corrWindow ?? 60)))
+      const corrOpts = {
+        stationary: true,
+        seriesIdA:
+          evaluated.referencedSeries.length === 1 && expr === evaluated.referencedSeries[0]
+            ? expr
+            : undefined,
+        seriesIdB: targetSeriesId
+      }
       targetCorrelation = {
         targetSeriesId,
         window: w,
-        rolling: computeRollingCorrelation(evaluated.points, seriesMap[targetSeriesId]!, w),
-        bestLag: computeBestLagCorrelation(evaluated.points, seriesMap[targetSeriesId]!, 20)
+        rolling: computeRollingCorrelation(evaluated.points, seriesMap[targetSeriesId]!, w, corrOpts),
+        bestLag: computeBestLagCorrelation(evaluated.points, seriesMap[targetSeriesId]!, 20, corrOpts)
       }
     }
 
@@ -316,14 +325,7 @@ function buildAssetPctReturnMaps(
   const out = new Map<string, Map<string, number>>()
   for (const sym of assets) {
     const pts = seriesMap[`PRICE:${sym}`] ?? seriesMap[sym] ?? []
-    const rMap = new Map<string, number>()
-    for (let i = 1; i < pts.length; i += 1) {
-      const prev = pts[i - 1]![1]
-      const curr = pts[i]![1]
-      if (Math.abs(prev) <= 1e-12 || !Number.isFinite(curr) || !Number.isFinite(prev)) continue
-      rMap.set(pts[i]![0].slice(0, 10), ((curr - prev) / Math.abs(prev)) * 100)
-    }
-    out.set(sym, rMap)
+    out.set(sym, toReturnMap(pts, "pct", { weekdaysOnly: true }))
   }
   return out
 }
@@ -508,7 +510,7 @@ export function postWatchQuantPortfolioStress(input: {
         "DERIBIT:BTC_DVOL"
       ])
     )
-    const seriesMap = yield* loadRealtimeSeriesMap(neededIds, 1800)
+    const seriesMap = yield* loadRealtimeSeriesMap(neededIds, 3000)
     const stressResult = computePortfolioStress(cleaned, seriesMap)
     const assetReturnMaps = buildAssetPctReturnMaps(seriesMap, QUANT_CORE_ASSETS)
     const factorReturnMaps = buildFactorReturnMaps(seriesMap)

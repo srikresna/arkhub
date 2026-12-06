@@ -16,7 +16,7 @@ Tracks 1D/5D/20D performance and P/E multiples across all 11 US GICS sectors, th
 ## Formula & Specification
 
 $$
-Cyc\_Def_20d = Mean(Cyclicals\_20d) - Mean(Defensives\_20d) \quad \cdot \quad SPX\_ERP = (100 / SPX\_PE) - DFII10
+Cyc\_Def\_20d = Mean(Cyclicals\_20d) - Mean(Defensives\_20d) \quad \cdot \quad SPX\_ERP = (100 / SPX\_PE) - DFII10
 $$
 
 ## Analytical Foundation
@@ -35,7 +35,7 @@ Strong positive Cyclical-vs-Defensive z-scores confirm risk-on expansion across 
 ## Related Models & Terms
 
 - **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
-- **Related Glossary Terms**: [`finra_short`](/glossary/finra_short/) · [`ndx100_breadth`](/glossary/ndx100_breadth/)
+- **Related Glossary Terms**: [`finra_short`](/glossary/finra_short/) · [`ndx100_breadth`](/glossary/ndx100_breadth/) · [`constituent_dix`](/glossary/constituent_dix/) · [`buyback_blackout`](/glossary/buyback_blackout/)
 
 ---
 

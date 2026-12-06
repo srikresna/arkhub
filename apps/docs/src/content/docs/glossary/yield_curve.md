@@ -16,7 +16,7 @@ Full US Treasury term structure from overnight/bills (EFFR, 1.5M, 3M) through be
 ## Formula & Specification
 
 $$
-Nominal(t) \approx  Real\_TIPS(t) + Breakeven(t) = Expected\_Rate_Path(t) + ACM\_Term_Premium(t)
+Nominal(t) \approx  Real\_TIPS(t) + Breakeven(t) = Expected\_Rate\_Path(t) + ACM\_Term\_Premium(t)
 $$
 
 ## Analytical Foundation

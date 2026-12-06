@@ -8,7 +8,6 @@ import {
 } from "./watchPresets"
 import {
   alignFfill,
-  buildNetLiquidityPairs,
   fmtSigned,
   roundN,
   toCleanPairs
@@ -115,16 +114,13 @@ function recomputeMacroDriverFromSeries(
 
   if (driver.id === "fed_liquidity") {
     const wkStep = Math.max(1, Math.round((4 * lookback) / 20.0))
-    const netliqPairs = buildNetLiquidityPairs(seriesMap)
-    const useNetLiq = netliqPairs.length >= 2
-    const d = deltaFromPairs(useNetLiq ? netliqPairs : toCleanPairs(seriesMap["FRED:WALCL"]), wkStep)
+    const d = deltaFromPairs(toCleanPairs(seriesMap["FRED:WALCL"]), wkStep)
     if (!d) return null
     const chgB = roundN(d.chg / 1000.0, 1)
     const imp: -1 | 0 | 1 = chgB > 15 ? 1 : chgB < -25 ? -1 : 0
-    const prefixLabel = useNetLiq ? "NetLiq " : ""
     return {
       impact: imp,
-      reading: `${prefixLabel}$${(d.latest / 1e6).toFixed(2)}T (${fmtSigned(chgB, 1)}B/${wkStep}w)`
+      reading: `$${(d.latest / 1e6).toFixed(2)}T (${fmtSigned(chgB, 1)}B/${wkStep}w)`
     }
   }
 
@@ -383,7 +379,7 @@ export function recomputeAssetImpact(
   } else {
     const shouldRecomputeFromSeries =
       cleanParams.deltaLookbackDays !== RESET_TO_DEFAULT.deltaLookbackDays ||
-      macroContext != null
+      Boolean(macroContext?.isModified)
 
     for (const drv of canonicalAsset.drivers) {
       const origImpact = clampImpact(drv.impact)

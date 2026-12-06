@@ -12,6 +12,7 @@ import { QuantCorrelationHeatmap } from "./QuantCorrelationHeatmap"
 import { QuantDiagnostics2025Section } from "./QuantDiagnostics2025Section"
 import { QuantLeadLagInspector } from "./QuantLeadLagInspector"
 import { QuantMacroBetaSpillover } from "./QuantMacroBetaSpillover"
+import { QuantCroPortfolioCockpit } from "./QuantCroPortfolioCockpit"
 import { QuantPortfolioStressCard } from "./QuantPortfolioStressCard"
 import { QuantSystemicRiskCards } from "./QuantSystemicRiskCards"
 
@@ -142,6 +143,8 @@ export function QuantMatrixWorkspace() {
           />
         </>
       )}
+
+      <QuantCroPortfolioCockpit isId={isId} />
 
       <QuantPortfolioStressCard isId={isId} corrData={corrData} />
     </div>

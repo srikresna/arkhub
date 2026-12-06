@@ -1,0 +1,397 @@
+import { useMemo, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { CaretDown, CaretUp, Warning } from "@phosphor-icons/react"
+import { useTerminal } from "@/context/TerminalContext"
+import { watchI101Api } from "@/lib/apiI101"
+import { useChartPalette } from "@/lib/chartPalette"
+import { cn } from "@/lib/utils"
+import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import {
+  MacroFairValueDetail,
+  extractCatalogSeriesId,
+  formatAnchorLevel,
+  fvAsNum,
+  fvAsRec,
+  fvAsStr,
+  normalizeAnchorModel,
+  type NormalizedAnchorModel
+} from "./MacroFairValueDetail"
+
+const ANCHOR_ORDER: readonly string[] = [
+  "DXY",
+  "EURUSD",
+  "USDJPY",
+  "GBPUSD",
+  "AUDUSD",
+  "XAUUSD",
+  "DGS10",
+  "US500"
+]
+
+export interface MacroFairValueCardProps {
+  readonly isId?: boolean
+  readonly defaultAnchor?: string
+}
+
+export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairValueCardProps) {
+  const { locale, theme, openSeriesProvenance, openAssetDeepDive } = useTerminal()
+  const isId = isIdProp ?? locale === "id"
+  const palette = useChartPalette(theme)
+
+  const query = useQuery({
+    queryKey: ["watch", "i101", "fair-value"],
+    queryFn: ({ signal }) => watchI101Api.fairValue(signal),
+    staleTime: 120_000,
+    retry: 1
+  })
+
+  const fvRoot = fvAsRec(query.data?.fairValue)
+  const rawModels = fvAsRec(query.data?.models ?? fvRoot?.models)
+  const irpBlock = fvAsRec(fvRoot?.inflationRiskPremium)
+
+  const models = useMemo<readonly NormalizedAnchorModel[]>(() => {
+    if (!rawModels) return []
+    const seen = new Set<string>()
+    const list: NormalizedAnchorModel[] = []
+    for (const key of [...ANCHOR_ORDER, ...Object.keys(rawModels)]) {
+      if (seen.has(key) || !Object.prototype.hasOwnProperty.call(rawModels, key)) continue
+      seen.add(key)
+      const parsed = normalizeAnchorModel(key, rawModels[key])
+      if (parsed) list.push(parsed)
+    }
+    return list
+  }, [rawModels])
+
+  const [expandedAnchor, setExpandedAnchor] = useState<string | null>(defaultAnchor ?? null)
+
+  const activeExpandedModel = useMemo(() => {
+    if (!expandedAnchor) return null
+    return models.find((m) => m.anchor === expandedAnchor) ?? null
+  }, [expandedAnchor, models])
+
+  const irp10y = fvAsNum(query.data?.irp10y ?? irpBlock?.irp10y)
+  const irpModelBp =
+    fvAsNum(irpBlock?.irpModel10yBp) ?? (irp10y !== null ? Number((irp10y * 100).toFixed(1)) : null)
+  const tipsLiq10yBp = fvAsNum(query.data?.tipsLiq10yBp ?? irpBlock?.tipsLiq10yBp)
+  const irpMktMinusModelBp = fvAsNum(irpBlock?.irpMarketMinusModelBp)
+  const t10yiePct = fvAsNum(irpBlock?.t10yiePct)
+  const expinf10yPct = fvAsNum(irpBlock?.expinf10yPct)
+  const okCount = fvAsNum(fvRoot?.okCount) ?? models.filter((m) => m.status === "ok").length
+  const decoupledCount = models.filter((m) => m.status === "ok" && m.regimeDecoupled).length
+  const asOfDisplay = query.data?.asOfUtc ?? fvAsStr(fvRoot?.asOf)
+
+  if (query.isLoading) {
+    return <Skeleton className="h-80 w-full rounded-[6px]" />
+  }
+
+  if (query.isError) {
+    return (
+      <div className="hairline-panel flex flex-wrap items-center justify-between gap-2 p-4 text-xs text-[var(--semantic-loss)]">
+        <span>
+          {isId
+            ? "Gagal memuat model Cross-Asset Macro Fair-Value Residual Z."
+            : "Failed to load Cross-Asset Macro Fair-Value Residual Z models."}
+        </span>
+        <Button size="xs" variant="secondary" onClick={() => query.refetch()}>
+          {isId ? "Coba lagi" : "Retry"}
+        </Button>
+      </div>
+    )
+  }
+
+  const handleOpenAnchorTarget = (m: NormalizedAnchorModel) => {
+    if (m.isYield || (m.targetSource && !m.targetSource.startsWith("PRICE:"))) {
+      const sid = extractCatalogSeriesId(m.targetSource) ?? "FRED:DGS10"
+      openSeriesProvenance(sid)
+      return
+    }
+    openAssetDeepDive(m.anchor)
+  }
+
+  const handleOpenFactorRef = (seriesRef: string | null) => {
+    if (!seriesRef) return
+    const sid = extractCatalogSeriesId(seriesRef)
+    if (!sid) return
+    if (sid.startsWith("PRICE:")) {
+      openAssetDeepDive(sid.replace("PRICE:", ""))
+      return
+    }
+    openSeriesProvenance(sid)
+  }
+
+  return (
+    <FunnelPanel
+      title={
+        isId
+          ? "Cross-Asset Macro Fair-Value Residual Z (Strict PIT Ridge 504D + Gerbang ECM)"
+          : "Cross-Asset Macro Fair-Value Residual Z (Strict PIT 504D Ridge + ECM Gate)"
+      }
+      stage="MAIN"
+      glossaryKey="macro_fair_value_z"
+      asOfUtc={asOfDisplay}
+      beginnerSummary={
+        isId
+          ? "Mengukur seberapa mahal/murah 8 jangkar makro utama terhadap fundamentalnya dengan regresi Ridge bergulir bebas lookahead. Gerbang ECM menandai REGIME DECOUPLED saat aset mengalami break struktural (mis. Emas pasca-2022) agar trader tidak melawan tren struktural."
+          : "Measures valuation dislocation across 8 macro anchors using strict lookahead-free 504D rolling Ridge models. The ECM cointegration gate flags REGIME DECOUPLED during structural breaks (such as post-2022 Gold vs TIPS) to prevent blind mean-reversion fades."
+      }
+      headerRight={
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant="secondary">{okCount}/8 OK</Badge>
+          {decoupledCount > 0 && (
+            <Badge variant="warn">
+              {decoupledCount} Decoupled
+            </Badge>
+          )}
+        </div>
+      }
+    >
+      {!query.data?.available || models.length === 0 ? (
+        <div className="hairline-subtle flex h-36 items-center justify-center rounded-[4px] px-4 text-center text-xs text-[var(--ink-muted)]">
+          {isId
+            ? "Menunggu snapshot quant:macro_fair_value dari pipeline EOD."
+            : "Awaiting quant:macro_fair_value snapshot from the EOD quant pipeline."}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("CLEVE:IRP_10Y_MODEL")}
+              className="cursor-pointer rounded-[5px] border border-border bg-secondary/45 p-2.5 text-left transition-colors hover:border-[var(--accent-phi)]"
+            >
+              <div className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+                CLEVE:IRP_10Y_MODEL
+              </div>
+              <div className="font-mono-num mt-1 text-base font-semibold text-[var(--accent-phi)]">
+                {irp10y !== null ? `${irp10y >= 0 ? "+" : ""}${irp10y.toFixed(2)}%` : "—"}
+                {irpModelBp !== null && (
+                  <span className="ml-1.5 text-xs text-[var(--ink-secondary)]">
+                    ({irpModelBp >= 0 ? "+" : ""}
+                    {irpModelBp.toFixed(1)} bp)
+                  </span>
+                )}
+              </div>
+              <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)]">
+                {isId ? "Premi Risiko Inflasi 10Y · Klik audit" : "10Y Inflation Risk Premium · Audit"}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("FRED:DFII10")}
+              className="cursor-pointer rounded-[5px] border border-border bg-secondary/45 p-2.5 text-left transition-colors hover:border-[var(--accent-phi)]"
+            >
+              <div className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+                {isId ? "Likuiditas TIPS 10Y" : "10Y TIPS Liquidity"}
+              </div>
+              <div
+                className="font-mono-num mt-1 text-base font-semibold"
+                style={{
+                  color:
+                    tipsLiq10yBp === null
+                      ? "var(--ink-muted)"
+                      : tipsLiq10yBp >= 40
+                        ? "var(--semantic-warn)"
+                        : "var(--ink-primary)"
+                }}
+              >
+                {tipsLiq10yBp !== null
+                  ? `${tipsLiq10yBp >= 0 ? "+" : ""}${tipsLiq10yBp.toFixed(1)} bp`
+                  : "—"}
+              </div>
+              <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)]">
+                DFII10 − CLEVE:REALRATE_10Y
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("FRED:T10YIE")}
+              className="cursor-pointer rounded-[5px] border border-border bg-secondary/45 p-2.5 text-left transition-colors hover:border-[var(--accent-phi)]"
+            >
+              <div className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+                {isId ? "BEI vs Ekspektasi Model" : "BEI vs Model ExpInf"}
+              </div>
+              <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
+                {irpMktMinusModelBp !== null
+                  ? `${irpMktMinusModelBp >= 0 ? "+" : ""}${irpMktMinusModelBp.toFixed(1)} bp`
+                  : "—"}
+              </div>
+              <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)]">
+                T10YIE {t10yiePct !== null ? `${t10yiePct.toFixed(2)}%` : "—"} vs{" "}
+                {expinf10yPct !== null ? `${expinf10yPct.toFixed(2)}%` : "—"}
+              </div>
+            </button>
+
+            <div className="rounded-[5px] border border-border bg-secondary/45 p-2.5">
+              <div className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+                {isId ? "Integritas Gerbang ECM" : "ECM Gate Integrity"}
+              </div>
+              <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
+                {okCount - decoupledCount} / {okCount}{" "}
+                <span className="text-xs font-normal text-[var(--ink-secondary)]">
+                  {isId ? "terkointegrasi" : "cointegrated"}
+                </span>
+              </div>
+              <div className="font-mono-num mt-0.5 truncate text-[10px] text-[var(--semantic-warn)]">
+                {decoupledCount > 0
+                  ? `Decoupled: ${models
+                      .filter((m) => m.regimeDecoupled)
+                      .map((m) => m.anchor)
+                      .join(", ")}`
+                  : isId
+                    ? "Semua jangkar stabil"
+                    : "All anchors cointegrated"}
+              </div>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-[4px] border border-border">
+            <table className="w-full min-w-[780px] text-left text-xs">
+              <thead>
+                <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
+                  <th className="px-2.5 py-2">{isId ? "Jangkar" : "Anchor"}</th>
+                  <th className="px-2 py-2 text-right">{isId ? "Aktual" : "Actual"}</th>
+                  <th className="px-2 py-2 text-right">{isId ? "Nilai Wajar" : "Fair Value"}</th>
+                  <th className="px-2 py-2 text-right">{isId ? "Salah Harga" : "Mispricing"}</th>
+                  <th className="px-2 py-2">Residual Z (126D)</th>
+                  <th className="px-2 py-2">{isId ? "Status & ECM Half-Life" : "State & ECM Half-Life"}</th>
+                  <th className="px-2.5 py-2 text-right">{isId ? "Faktor" : "Detail"}</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono-num divide-y divide-border/60">
+                {models.map((m) => {
+                  const isOpen = expandedAnchor === m.anchor
+                  const z = m.fairValueZ
+                  const clamped = z !== null ? Math.max(-3, Math.min(3, z)) : 0
+                  const widthPct = (Math.abs(clamped) / 3) * 50
+                  const leftPct = clamped >= 0 ? 50 : 50 - widthPct
+                  const barColor = m.regimeDecoupled
+                    ? "var(--semantic-warn)"
+                    : z !== null && z >= 1.5
+                      ? "var(--semantic-loss)"
+                      : z !== null && z <= -1.5
+                        ? "var(--semantic-profit)"
+                        : "var(--accent-phi)"
+                  const mispText = m.isYield
+                    ? m.mispricingBp !== null
+                      ? `${m.mispricingBp >= 0 ? "+" : ""}${m.mispricingBp.toFixed(1)} bp`
+                      : "—"
+                    : m.mispricingPct !== null
+                      ? `${m.mispricingPct >= 0 ? "+" : ""}${m.mispricingPct.toFixed(2)}%`
+                      : "—"
+                  const valBadge = m.regimeDecoupled
+                    ? { text: "REGIME DECOUPLED", variant: "warn" as const }
+                    : m.valuationState === "RICH"
+                      ? { text: isId ? "MAHAL (RICH)" : "RICH", variant: "loss" as const }
+                      : m.valuationState === "CHEAP"
+                        ? { text: isId ? "MURAH (CHEAP)" : "CHEAP", variant: "profit" as const }
+                        : m.valuationState === "FAIR"
+                          ? { text: isId ? "WAJAR (FAIR)" : "FAIR", variant: "secondary" as const }
+                          : { text: m.valuationState, variant: "outline" as const }
+
+                  return (
+                    <tr
+                      key={m.anchor}
+                      onClick={() => setExpandedAnchor((prev) => (prev === m.anchor ? null : m.anchor))}
+                      className={cn(
+                        "cursor-pointer transition-colors hover:bg-secondary/35",
+                        isOpen && "bg-[var(--accent-phi-soft)]/20"
+                      )}
+                    >
+                      <td className="px-2.5 py-2 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleOpenAnchorTarget(m)
+                          }}
+                          className="cursor-pointer font-semibold text-[var(--accent-phi)] hover:underline"
+                        >
+                          {m.anchor}
+                          {m.alias !== m.anchor ? ` (${m.alias})` : ""}
+                        </button>
+                        <div className="text-[9px] text-[var(--ink-muted)]">{m.asOf ?? "—"}</div>
+                      </td>
+                      <td className="px-2 py-2 text-right font-semibold text-foreground whitespace-nowrap">
+                        {formatAnchorLevel(m.actual, m.isYield, m.actual)}
+                      </td>
+                      <td className="px-2 py-2 text-right text-[var(--ink-secondary)] whitespace-nowrap">
+                        {formatAnchorLevel(m.fairValue, m.isYield, m.actual)}
+                      </td>
+                      <td
+                        className="px-2 py-2 text-right font-semibold whitespace-nowrap"
+                        style={{
+                          color: m.regimeDecoupled
+                            ? "var(--semantic-warn)"
+                            : (m.isYield ? m.mispricingBp : m.mispricingPct) !== null &&
+                                ((m.isYield ? m.mispricingBp : m.mispricingPct) as number) > 0
+                              ? "var(--semantic-loss)"
+                              : "var(--semantic-profit)"
+                        }}
+                      >
+                        {mispText}
+                      </td>
+                      <td className="px-2 py-2 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className="w-12 font-semibold" style={{ color: barColor }}>
+                            {z !== null ? `${z >= 0 ? "+" : ""}${z.toFixed(2)}σ` : "—"}
+                          </span>
+                          <div className="relative h-2.5 w-24 overflow-hidden rounded-[2px] border border-border bg-secondary">
+                            <div className="absolute top-0 bottom-0 left-1/2 w-px bg-[var(--border-strong)]" />
+                            {z !== null && (
+                              <div
+                                className="absolute top-0.5 bottom-0.5 rounded-[1px]"
+                                style={{
+                                  left: `${leftPct}%`,
+                                  width: `${Math.max(widthPct, 2)}%`,
+                                  background: barColor,
+                                  opacity: m.regimeDecoupled ? 0.55 : 0.9
+                                }}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-2 py-2 whitespace-nowrap">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={valBadge.variant}>
+                            {m.regimeDecoupled && <Warning size={10} />}
+                            <span>{valBadge.text}</span>
+                          </Badge>
+                          <span className="text-[10px] text-[var(--ink-muted)]">
+                            HL {m.ecmHalfLifeDays !== null ? `${m.ecmHalfLifeDays.toFixed(1)}d` : "∞"} · R²{" "}
+                            {m.ecmR2Oos !== null ? m.ecmR2Oos.toFixed(2) : "—"}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-2.5 py-2 text-right whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 text-[10px] text-[var(--accent-phi)]">
+                          <span>{m.factorContributions.length}F</span>
+                          {isOpen ? <CaretUp size={12} /> : <CaretDown size={12} />}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {activeExpandedModel && (
+            <MacroFairValueDetail
+              model={activeExpandedModel}
+              palette={palette}
+              isId={isId}
+              onOpenTarget={handleOpenAnchorTarget}
+              onOpenFactorRef={handleOpenFactorRef}
+            />
+          )}
+        </div>
+      )}
+    </FunnelPanel>
+  )
+}

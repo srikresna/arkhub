@@ -30,7 +30,7 @@ Positive scores support risk assets (RISK-ON); negative scores act as headwinds 
 ## Related Models & Terms
 
 - **Model Specification**: [Anti Look-Ahead Protocol (Strict PIT)](/backtest/protocol/)
-- **Related Glossary Terms**: [`lineage_l2`](/glossary/lineage_l2/) · [`lineage_l3`](/glossary/lineage_l3/) · [`lineage_l4`](/glossary/lineage_l4/)
+- **Related Glossary Terms**: [`lineage_l2`](/glossary/lineage_l2/) · [`lineage_l3`](/glossary/lineage_l3/) · [`lineage_l4`](/glossary/lineage_l4/) · [`djks_event_jump`](/glossary/djks_event_jump/)
 
 ---
 

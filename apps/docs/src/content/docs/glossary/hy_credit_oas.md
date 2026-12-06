@@ -16,7 +16,7 @@ ICE BofA US High-Yield Option-Adjusted Spread (%) measuring the extra yield inve
 ## Formula & Specification
 
 $$
-HY\_OAS = Yield\_HY_Index - Treasury\_Spot_Curve - Call\_Option_Value
+HY\_OAS = Yield\_HY\_Index - Treasury\_Spot\_Curve - Call\_Option\_Value
 $$
 
 ## Analytical Foundation

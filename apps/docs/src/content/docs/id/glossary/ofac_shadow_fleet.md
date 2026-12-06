@@ -16,7 +16,7 @@ Pelacakan resmi kapal dan kapal tanker yang masuk daftar sanksi SDN Departemen K
 ## Formula & Spesifikasi
 
 $$
-\Delta Vessels\_4w = Total\_Vessels_t - Total\_Vessels_{t-28d} \quad \cdot \quad Tanker\_GT_M = \Sigma (GrossTonnage\_Tankers) / 10^6
+\Delta Vessels\_4w = Total\_Vessels_t - Total\_Vessels_{t-28d} \quad \cdot \quad Tanker\_GT\_M = \Sigma (GrossTonnage\_Tankers) / 10^6
 $$
 
 ## Landasan Analitik
