@@ -192,7 +192,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
                 ? "Meja Institusi FX G8, Bank Sentral & Arus Sovereign"
                 : "G8 FX Institutional, Central Banks & Sovereign Flows Desk"}
             </h1>
-            <Badge variant="phi">I-102 · 8 CB · 28 Pairs</Badge>
+            <Badge variant="phi">G8 · 8 CB · 28 Pairs</Badge>
           </div>
           <p className="text-xs text-[var(--ink-secondary)]">
             {isId
@@ -264,8 +264,8 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
                 className={cn(
                   "font-mono-num min-h-[36px] shrink-0 cursor-pointer rounded-[4px] px-3 text-[11px] font-semibold transition-colors",
                   active
-                    ? "bg-[var(--accent-phi)] text-background shadow-xs"
-                    : "text-[var(--ink-secondary)] hover:bg-card/70 hover:text-foreground"
+                    ? "bg-[var(--accent-phi)] text-[#0B0F17] shadow-xs"
+                    : "bg-transparent text-[var(--ink-primary)]/80 hover:bg-card hover:text-[var(--ink-primary)]"
                 )}
               >
                 {isId ? tab.labelId : tab.labelEn}
