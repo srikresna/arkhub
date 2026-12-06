@@ -14,6 +14,10 @@ import {
   extractComexDrains,
   extractDeribitShocks,
   extractEiaCushingShock,
+  extractFxCarryCrashGate,
+  extractFxCbVerbalIntervention,
+  extractFxMofJpyIntervention,
+  extractFxSnbSightDepSurge,
   extractRepoSpread,
   extractStableDepegs,
   extractXccyShortages,
@@ -199,6 +203,63 @@ export function detectInstitutionalTriggerTransitions(
       severity: sev,
       title: `EIA Cushing Inventory Shock (${nextCushing.valMbbl !== null ? `${nextCushing.valMbbl.toFixed(2)}M bbl` : "ALERT"})`,
       detail: `Cushing stock=${nextCushing.valMbbl !== null ? `${nextCushing.valMbbl.toFixed(2)}M bbl` : "N/A"}, WoW=${nextCushing.wowMbbl !== null ? `${nextCushing.wowMbbl > 0 ? "+" : ""}${nextCushing.wowMbbl.toFixed(2)}M bbl` : "N/A"}, 5Y seasonal Z=${nextCushing.z5y !== null ? nextCushing.z5y.toFixed(2) : "N/A"}.`
+    })
+  }
+
+  const prevSnb = extractFxSnbSightDepSurge(prevDeepBundles)
+  const nextSnb = extractFxSnbSightDepSurge(nextDeepBundles)
+  if (!prevSnb.active && nextSnb.active) {
+    detected.push({
+      triggerKey: "fx_snb_sight_dep_surge",
+      entityTag: "SNB_SIGHT",
+      symbol: "SNB:SIGHT_DEPOSITS_TOTAL",
+      asOf: nextSnb.asOf,
+      severity: nextSnb.z4w !== null && nextSnb.z4w >= 2.5 ? "critical" : "warn",
+      title: `SNB Sight Deposits Surge (${nextSnb.z4w !== null ? `Z +${nextSnb.z4w.toFixed(2)}σ` : "ALERT"})`,
+      detail: `SNB 4W sight-deposit change=${nextSnb.delta4wChfM !== null ? `${nextSnb.delta4wChfM > 0 ? "+" : ""}${nextSnb.delta4wChfM.toFixed(1)}M CHF` : "N/A"}, total=${nextSnb.latestChfM !== null ? `${nextSnb.latestChfM.toFixed(1)}M CHF` : "N/A"}.`
+    })
+  }
+
+  const prevMof = extractFxMofJpyIntervention(prevDeepBundles)
+  const nextMof = extractFxMofJpyIntervention(nextDeepBundles)
+  if (!prevMof.active && nextMof.active) {
+    detected.push({
+      triggerKey: "fx_mof_jpy_intervention",
+      entityTag: "MOF_JPY",
+      symbol: "MOF_BOJ:FX_INTERVENTION_JPY_100M",
+      asOf: nextMof.asOf,
+      severity: "critical",
+      title: `MoF Japan Official JPY Intervention Detected`,
+      detail: `Latest MoF FX intervention=${nextMof.amountJpy100m !== null ? `${nextMof.amountJpy100m.toFixed(1)} × 100M JPY` : "ACTIVE"} (${nextMof.eventCount} recent events).`
+    })
+  }
+
+  const prevCarry = extractFxCarryCrashGate(prevDeepBundles)
+  const nextCarry = extractFxCarryCrashGate(nextDeepBundles)
+  if (!prevCarry.active && nextCarry.active) {
+    detected.push({
+      triggerKey: "fx_carry_crash_gate",
+      entityTag: "FX_CARRY_VETO",
+      symbol: "OFR:FSI_TOTAL",
+      asOf: nextCarry.asOf,
+      severity: nextCarry.reasons.length >= 2 ? "critical" : "warn",
+      title: `FX Carry-Crash Gate ACTIVATED (RQ-09b)`,
+      detail: `Global funding/vol stress gate triggered: ${nextCarry.reasons.join(", ")}.`
+    })
+  }
+
+  const prevVerbal = extractFxCbVerbalIntervention(prevDeepBundles)
+  const nextVerbal = extractFxCbVerbalIntervention(nextDeepBundles)
+  for (const [bankCode, item] of nextVerbal.entries()) {
+    if (prevVerbal.has(bankCode)) continue
+    detected.push({
+      triggerKey: "fx_cb_verbal_intervention",
+      entityTag: bankCode,
+      symbol: `CB_WIRE:${bankCode}`,
+      asOf: item.publishedAtUtc,
+      severity: "warn",
+      title: `${bankCode} FX Verbal Intervention Flagged`,
+      detail: `${item.title} (tone ${item.toneScore !== null ? item.toneScore.toFixed(2) : "N/A"}).`
     })
   }
 

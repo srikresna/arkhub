@@ -220,6 +220,11 @@ export default defineConfig({
               translations: { id: "Dolar Global & Arus Kedaulatan" },
             },
             {
+              slug: "desks/g8-fx-central-banks",
+              label: "G8 FX & Central Banks Desk (I-102)",
+              translations: { id: "Meja FX G8 & Bank Sentral (I-102)" },
+            },
+            {
               slug: "desks/crypto-institutional",
               label: "Crypto Institutional (Deribit & On-Chain)",
               translations: { id: "Kripto Institusional (Deribit & On-Chain)" },

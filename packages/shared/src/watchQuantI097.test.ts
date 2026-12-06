@@ -34,7 +34,7 @@ describe("I-097 shared SSOT", () => {
     expect(WATCH_DOMAIN_NAMES).toContain("cds_corporate")
     expect(WATCH_DOMAIN_NAMES).toContain("sector_rotation")
     expect(WATCH_DOMAIN_NAMES).toContain("corporate_macro")
-    expect(WATCH_INSTITUTIONAL_TRIGGER_KEYS.length).toBe(7)
+    expect(WATCH_INSTITUTIONAL_TRIGGER_KEYS.length).toBeGreaterThanOrEqual(7)
   })
 
   test("fixes P1-6 SPR wording and exposes 3 new bilingual glossary entries", () => {

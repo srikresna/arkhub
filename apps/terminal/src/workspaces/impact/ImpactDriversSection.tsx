@@ -84,6 +84,11 @@ function ImpactDriverCard({
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="font-semibold text-foreground">{driver.label}</span>
           {showHyOasPill && <HyOas3yWindowPill tooltip={hyOasTooltip} />}
+          {driver.calibrationStatus && (
+            <Badge variant="outline" className="font-mono-num text-[9px]">
+              {driver.calibrationStatus}
+            </Badge>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <Badge variant={isPos ? "profit" : "loss"}>{humanizeImpactToken(driver.domain)}</Badge>

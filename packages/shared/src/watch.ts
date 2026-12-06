@@ -254,7 +254,11 @@ export const WATCH_INSTITUTIONAL_TRIGGER_KEYS = [
   "stablecoin_depeg",
   "deribit_vol_shock",
   "comex_reg_drain",
-  "eia_cushing_shock"
+  "eia_cushing_shock",
+  "fx_snb_sight_dep_surge",
+  "fx_mof_jpy_intervention",
+  "fx_carry_crash_gate",
+  "fx_cb_verbal_intervention"
 ] as const
 
 export type WatchInstitutionalTriggerKey = (typeof WATCH_INSTITUTIONAL_TRIGGER_KEYS)[number]

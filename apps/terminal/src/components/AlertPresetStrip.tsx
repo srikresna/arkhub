@@ -59,6 +59,34 @@ export const INSTITUTIONAL_TRIGGER_OPTIONS: readonly InstitutionalTriggerOption[
     labelEn: "EIA Cushing / Crude Shock",
     descId: "Stok Cushing/Crude |Z musiman 5Y| ≥ 2.0σ atau Cushing < 22M bbl",
     descEn: "Cushing/Crude |5Y seasonal Z| ≥ 2.0σ or Cushing < 22M bbl"
+  },
+  {
+    key: "fx_snb_sight_dep_surge",
+    labelId: "Lonjakan SNB Sight Deposits (Z ≥ 2.0σ)",
+    labelEn: "SNB Sight Deposits Surge (Z ≥ 2.0σ)",
+    descId: "Perubahan 4-pekan SNB Sight Deposits ≥ +2.0σ (proksi intervensi CHF)",
+    descEn: "SNB 4-week Sight Deposits change ≥ +2.0σ (CHF FX intervention proxy)"
+  },
+  {
+    key: "fx_mof_jpy_intervention",
+    labelId: "Intervensi Resmi JPY MoF Jepang",
+    labelEn: "MoF Japan Official JPY Intervention",
+    descId: "Terdeteksi aksi intervensi valuta asing resmi MoF Jepang dalam 14 hari terakhir",
+    descEn: "Official Japan MoF FX intervention detected within trailing 14 days"
+  },
+  {
+    key: "fx_carry_crash_gate",
+    labelId: "Gerbang FX Carry-Crash (RQ-09b)",
+    labelEn: "FX Carry-Crash Stress Gate (RQ-09b)",
+    descId: "OFR FSI ≥ 2.0, VIX ≥ 28, MOVE ≥ 120, atau XCCY USD Shortage aktif",
+    descEn: "OFR FSI ≥ 2.0, VIX ≥ 28, MOVE ≥ 120, or XCCY USD Shortage active"
+  },
+  {
+    key: "fx_cb_verbal_intervention",
+    labelId: "Intervensi Verbal Bank Sentral G8",
+    labelEn: "G8 Central Bank Verbal Intervention",
+    descId: "Rilis resmi/pidato bank sentral G8 bertanda verbal_intervention_flag aktif",
+    descEn: "G8 central bank release or speech flagged for FX verbal intervention"
   }
 ]
 

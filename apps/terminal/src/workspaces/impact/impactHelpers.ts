@@ -60,7 +60,8 @@ export function canonicalAssetToRecomputed(asset: AssetImpactItem): RecomputedAs
     riskGateOverridden: false,
     baselineRiskGateActive: Boolean(
       asset.crypto_risk_context?.veto_active ||
-        asset.metals_regime_context?.defensive_long_overlay_active
+        asset.metals_regime_context?.defensive_long_overlay_active ||
+        asset.fx_risk_context?.carry_veto_active
     ),
     overriddenGates: [],
     drivers: asset.drivers.map((d) => ({
@@ -77,7 +78,8 @@ export function canonicalAssetToRecomputed(asset: AssetImpactItem): RecomputedAs
       reasonId: d.reason_id,
       reasonEn: d.reason_en,
       linkSeries: d.link_series ?? null,
-      linkWorkspace: d.link_workspace ?? null
+      linkWorkspace: d.link_workspace ?? null,
+      calibrationStatus: d.calibration_status ?? null
     }))
   }
 }
@@ -94,6 +96,15 @@ export function resolveDriverPage(
   domain: string
 ): PageId | null {
   const sid = (linkSeries ?? "").toUpperCase()
+  if (
+    sid.startsWith("XCCY:") ||
+    sid.startsWith("SNB:") ||
+    sid.startsWith("RBA:") ||
+    sid.startsWith("BOC:") ||
+    sid.startsWith("RBNZ:") ||
+    sid.startsWith("MOF_BOJ:")
+  )
+    return "desk_global_fx"
   if (sid.includes("DFII") || sid.includes("T10Y") || sid.includes("ACMTP")) return "macro_curve"
   if (sid.includes("DGS2") || sid.includes("DFF") || sid.includes("FEDWATCH")) return "macro_rates"
   if (sid.includes("CPI") || sid.includes("PCE") || sid.includes("GSCPI") || sid.includes("COPPER"))

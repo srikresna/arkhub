@@ -70,6 +70,7 @@ export interface CanonicalAssetDriver {
   readonly reason_en: string
   readonly link_series?: string | null
   readonly link_workspace?: "MACRO" | "FLOW" | "INTEL" | null
+  readonly calibration_status?: string | null
 }
 
 export interface CanonicalFastDailyDriver {
@@ -110,7 +111,7 @@ export interface CanonicalMetalsRegimeContext {
 export interface CanonicalAssetInput {
   readonly symbol: string
   readonly name: string
-  readonly group: "METALS" | "ENERGY" | "INDICES" | "FX" | "CRYPTO"
+  readonly group: "METALS" | "ENERGY" | "INDICES" | "FX" | "FX_CROSS" | "CRYPTO"
   readonly score: number
   readonly verdict: "TAILWIND" | "MIXED" | "HEADWIND"
   readonly tailwind_count?: number
@@ -136,12 +137,13 @@ export interface RecomputedAssetDriver {
   readonly reasonEn: string
   readonly linkSeries: string | null
   readonly linkWorkspace: "MACRO" | "FLOW" | "INTEL" | null
+  readonly calibrationStatus?: string | null
 }
 
 export interface RecomputedAssetImpact {
   readonly symbol: string
   readonly name: string
-  readonly group: "METALS" | "ENERGY" | "INDICES" | "FX" | "CRYPTO"
+  readonly group: "METALS" | "ENERGY" | "INDICES" | "FX" | "FX_CROSS" | "CRYPTO"
   readonly presetId: PresetId
   readonly isModified: boolean
   readonly modifiedCount: number

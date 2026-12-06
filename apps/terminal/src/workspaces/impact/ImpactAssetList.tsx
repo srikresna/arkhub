@@ -4,6 +4,7 @@ import type { AssetImpactItem, AssetImpactPayload } from "@/lib/api"
 import { ASSET_GROUPS_ORDER } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { CrmBridgeActions } from "@/components/CrmBridgeActions"
+import { CurrencyPairFlag } from "@/components/CurrencyFlagBadge"
 import { MicroGlossaryTerm } from "@/components/MicroGlossaryTerm"
 import {
   PreEventExposureBadge,
@@ -14,6 +15,7 @@ import { Card } from "@/components/ui/card"
 
 interface ImpactAssetListProps {
   readonly isId: boolean
+  readonly totalAssetCount?: number
   readonly groupFilter: string
   readonly onGroupFilterChange: (group: string) => void
   readonly visiblePickerAssets: readonly AssetImpactItem[]
@@ -29,6 +31,7 @@ interface ImpactAssetListProps {
 
 export function ImpactAssetList({
   isId,
+  totalAssetCount,
   groupFilter,
   onGroupFilterChange,
   visiblePickerAssets,
@@ -57,7 +60,9 @@ export function ImpactAssetList({
                 : "border-border bg-secondary/40 text-[var(--ink-secondary)]"
             )}
           >
-            {isId ? "Semua (14)" : "All (14)"}
+            {isId
+              ? `Semua (${totalAssetCount ?? visiblePickerAssets.length})`
+              : `All (${totalAssetCount ?? visiblePickerAssets.length})`}
           </button>
           {ASSET_GROUPS_ORDER.map((g) => (
             <button
@@ -77,8 +82,11 @@ export function ImpactAssetList({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
-            {selectedAsset.name} · EOD {selectedAsset.price_eod?.as_of ?? "—"}
+          <span className="font-mono-num inline-flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)]">
+            <CurrencyPairFlag symbol={selectedAsset.symbol} size="xs" />
+            <span>
+              {selectedAsset.name} · EOD {selectedAsset.price_eod?.as_of ?? "—"}
+            </span>
           </span>
           <PreEventExposureBadge symbol={selectedAsset.symbol} nextEvent={nextHighImpact} />
           <Button
@@ -114,7 +122,10 @@ export function ImpactAssetList({
                   : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"
               )}
             >
-              <span>{a.symbol}</span>
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <CurrencyPairFlag symbol={a.symbol} size="xs" />
+                <span className="truncate">{a.symbol}</span>
+              </span>
               <span
                 className={cn(
                   "size-1.5 rounded-full",

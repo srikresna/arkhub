@@ -28,6 +28,9 @@ import {
   humanizeImpactToken,
   type ShapleyViewData
 } from "./impactHelpers"
+import { FxRiskOverlayCard } from "./FxRiskOverlayCard"
+
+export { FxRiskOverlayCard, evaluateFxRiskOverlayStatus } from "./FxRiskOverlayCard"
 
 interface ImpactSeasonalAndFxCardsProps {
   readonly isId: boolean
@@ -230,8 +233,17 @@ export function ImpactOverlayCards({
         </div>
       )}
 
-      {(selectedAsset.crypto_risk_context || selectedAsset.metals_regime_context) && (
+      {(selectedAsset.crypto_risk_context ||
+        selectedAsset.metals_regime_context ||
+        selectedAsset.fx_risk_context) && (
         <div className="grid grid-cols-1 gap-3">
+          {selectedAsset.fx_risk_context && (
+            <FxRiskOverlayCard
+              isId={isId}
+              fxRiskContext={selectedAsset.fx_risk_context}
+              openGlossary={openGlossary}
+            />
+          )}
           {selectedAsset.crypto_risk_context && (
             <Card className="space-y-2 p-3.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">

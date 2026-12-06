@@ -316,10 +316,10 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         id: "asset_deepdive",
         groupId: "assets_group",
-        labelId: "Bedah 14 Aset",
-        labelEn: "14-Asset Deep Dive",
-        subtitleId: "Harga EOD + overlay makro, Shapley R², 1–5D bias & preset kustom",
-        subtitleEn: "EOD price + macro overlays, Shapley R², 1–5D bias & presets",
+        labelId: "Bedah 39 Aset",
+        labelEn: "39-Asset Deep Dive",
+        subtitleId: "Harga EOD + overlay makro, Shapley R², 1–5D bias & 28 pasangan FX G8",
+        subtitleEn: "EOD price + macro overlays, Shapley R², 1–5D bias & 28 G8 FX pairs",
         wikiSlug: "/models/impact-matrix/"
       }
     ]
@@ -342,11 +342,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         id: "desk_global_fx",
         groupId: "desks_group",
-        labelId: "Dolar & Arus Sovereign",
-        labelEn: "Dollar & Sovereign Flows",
-        subtitleId: "Basis XCCY OIS/JSDA, kurva G4, MoF Jepang, TIC AS, BIS GLI & emas IMF",
-        subtitleEn: "OIS/JSDA XCCY basis, G4 curves, Japan MoF, US TIC, BIS GLI & IMF gold",
-        wikiSlug: "/desks/global-dollar-sovereign/",
+        labelId: "G8 FX, Bank Sentral & Sovereign",
+        labelEn: "G8 FX, Central Banks & Sovereign",
+        subtitleId: "Skor 8 CB, heatmap 8×8, 7-pair XCCY, SNB/MoF, ToT & arus sovereign",
+        subtitleEn: "8-CB scorecard, 8×8 heatmap, 7-pair XCCY, SNB/MoF, ToT & sovereign flows",
+        wikiSlug: "/desks/g8-fx-central-banks/",
         badge: "DESK"
       },
       {
@@ -447,14 +447,47 @@ export function legacyWorkspaceToPage(ws: WorkspaceId): PageId {
 }
 
 export const ASSET_GROUPS_ORDER: readonly {
-  readonly group: "METALS" | "ENERGY" | "INDICES" | "FX" | "CRYPTO"
+  readonly group: "INDICES" | "CRYPTO" | "METALS" | "ENERGY" | "FX" | "FX_CROSS"
   readonly labelId: string
   readonly labelEn: string
   readonly symbols: readonly string[]
 }[] = [
-  { group: "METALS", labelId: "Logam", labelEn: "Metals", symbols: ["XAUUSD", "XAGUSD", "HG1"] },
-  { group: "ENERGY", labelId: "Energi", labelEn: "Energy", symbols: ["CL1", "BZ1"] },
-  { group: "INDICES", labelId: "Indeks AS", labelEn: "US Indices", symbols: ["ES1", "NQ1", "YM1"] },
-  { group: "FX", labelId: "FX & USD", labelEn: "FX & USD", symbols: ["DXY", "EURUSD", "GBPUSD", "USDJPY"] },
-  { group: "CRYPTO", labelId: "Kripto", labelEn: "Crypto", symbols: ["BTCUSD", "ETHUSD"] }
+  { group: "INDICES", labelId: "Indeks AS (3)", labelEn: "US Indices (3)", symbols: ["ES1", "NQ1", "YM1"] },
+  { group: "CRYPTO", labelId: "Kripto (2)", labelEn: "Crypto (2)", symbols: ["BTCUSD", "ETHUSD"] },
+  { group: "METALS", labelId: "Logam (3)", labelEn: "Metals (3)", symbols: ["XAUUSD", "XAGUSD", "HG1"] },
+  { group: "ENERGY", labelId: "Energi (2)", labelEn: "Energy (2)", symbols: ["CL1", "BZ1"] },
+  {
+    group: "FX",
+    labelId: "FX Majors (8)",
+    labelEn: "FX Majors (8)",
+    symbols: ["DXY", "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD"]
+  },
+  {
+    group: "FX_CROSS",
+    labelId: "FX Crosses (21)",
+    labelEn: "FX Crosses (21)",
+    symbols: [
+      "EURGBP",
+      "EURJPY",
+      "EURAUD",
+      "EURCAD",
+      "EURCHF",
+      "EURNZD",
+      "GBPJPY",
+      "GBPAUD",
+      "GBPCAD",
+      "GBPCHF",
+      "GBPNZD",
+      "AUDJPY",
+      "AUDCAD",
+      "AUDCHF",
+      "AUDNZD",
+      "NZDJPY",
+      "NZDCAD",
+      "NZDCHF",
+      "CADJPY",
+      "CADCHF",
+      "CHFJPY"
+    ]
+  }
 ]

@@ -224,12 +224,13 @@ export function ImpactI095ContextStrip({
       }
     }
 
-    if (grp === "FX" || sym === "DXY") {
+    if (grp === "FX" || grp === "FX_CROSS" || sym === "DXY") {
       const globalFx = (deepBundles.i095_global_fx_flows ?? null) as I095GlobalFxFlowsBundle | null
       if (!globalFx) return null
       const pairKey = sym === "DXY" ? "EURUSD" : sym
       const xccyRow =
         globalFx.fx_xccy_term_structure?.pairs?.find((p) => p.pair === pairKey) ??
+        globalFx.fx_xccy_term_structure?.pairs?.find((p) => p.pair.includes(sym.slice(0, 3))) ??
         globalFx.fx_xccy_term_structure?.pairs?.[0]
       return {
         titleId: `Telemetri Dolar Global & Arus Sovereign (${sym} · Display-Only)`,

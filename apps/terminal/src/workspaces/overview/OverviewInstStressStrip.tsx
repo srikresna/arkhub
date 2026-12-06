@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { ArrowRight, ShieldWarning } from "@phosphor-icons/react"
 import type {
+  FxG8InstitutionalBundle,
   I095CryptoInstBundle,
   I095GlobalFxFlowsBundle,
   I095MetalsEnergyBundle,
@@ -38,8 +39,11 @@ export function OverviewInstStressStrip({
   deepBundles,
   onNavigatePage
 }: OverviewInstStressStripProps) {
-  const tiles = useMemo<readonly StressTile[]>(() => {
-    if (!deepBundles) return []
+  const tiles = useMemo<{
+    readonly tiles: readonly StressTile[]
+    readonly g8FxPill: { readonly active: boolean; readonly label: string; readonly variant: "loss" | "warn" | "profit" } | null
+  }>(() => {
+    if (!deepBundles) return { tiles: [], g8FxPill: null }
     const volPlumb = (deepBundles.i095_vol_plumbing ?? null) as I095VolPlumbingBundle | null
     const globalFx = (deepBundles.i095_global_fx_flows ?? null) as I095GlobalFxFlowsBundle | null
     const crypto = (deepBundles.i095_crypto_inst ?? null) as I095CryptoInstBundle | null
@@ -177,26 +181,75 @@ export function OverviewInstStressStrip({
       })
     }
 
-    return out
+    const fxG8 = (deepBundles.fx_g8_institutional ?? null) as FxG8InstitutionalBundle | null
+    const snbSurge = Boolean(fxG8?.intervention_tot_radar?.snb_sight_deposits?.surge_active)
+    const mofActive = Boolean(
+      fxG8?.intervention_tot_radar?.mof_intervention?.active ??
+        fxG8?.intervention_tot_radar?.mof_intervention?.recent_active
+    )
+    const verbalCount = (fxG8?.cb_tone_wire?.recent_items ?? []).filter(
+      (it) => it.verbal_intervention_flag
+    ).length
+    const carryStress =
+      (isNum(fsi) && fsi >= 2.0) ||
+      (cboe.some((c) => ["VIX", "VIXCLS"].includes(c.symbol.toUpperCase()) && isNum(c.value) && c.value >= 28)) ||
+      (cboe.some((c) => c.symbol.toUpperCase() === "MOVE" && isNum(c.value) && c.value >= 120))
+    const fxAlertParts: string[] = []
+    if (snbSurge) fxAlertParts.push("SNB Surge")
+    if (mofActive) fxAlertParts.push("MoF JPY")
+    if (carryStress) fxAlertParts.push("Carry Veto")
+    if (verbalCount > 0) fxAlertParts.push(`VI×${verbalCount}`)
+    const g8FxPill = fxG8
+      ? {
+          active: fxAlertParts.length > 0,
+          label:
+            fxAlertParts.length > 0
+              ? `G8 FX: ${fxAlertParts.join(" · ")}`
+              : isId
+                ? `G8 FX Normal · Difusi ${fxG8.policy_diffusion.net_diffusion_pct > 0 ? "+" : ""}${fxG8.policy_diffusion.net_diffusion_pct.toFixed(0)}%`
+                : `G8 FX Normal · Diffusion ${fxG8.policy_diffusion.net_diffusion_pct > 0 ? "+" : ""}${fxG8.policy_diffusion.net_diffusion_pct.toFixed(0)}%`,
+          variant: (snbSurge || mofActive || carryStress
+            ? "loss"
+            : verbalCount > 0
+              ? "warn"
+              : "profit") as "loss" | "warn" | "profit"
+        }
+      : null
+
+    return { tiles: out, g8FxPill }
   }, [deepBundles, isId])
 
-  if (tiles.length === 0) return null
+  if (tiles.tiles.length === 0 && !tiles.g8FxPill) return null
 
   return (
     <Card className="space-y-2.5 border-border/80 bg-card/80 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <ShieldWarning size={14} className="text-[var(--accent-phi)]" />
-          <span className="font-mono-num text-[10px] font-semibold tracking-wider text-foreground uppercase">
-            {isId ? "Radar Stres Institusi Live · 4 Meja Khusus" : "Live Institutional Stress Strip · 4 Dedicated Desks"}
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <ShieldWarning size={14} className="text-[var(--accent-phi)]" />
+            <span className="font-mono-num text-[10px] font-semibold tracking-wider text-foreground uppercase">
+              {isId ? "Radar Stres Institusi Live · 4 Meja Khusus" : "Live Institutional Stress Strip · 4 Dedicated Desks"}
+            </span>
+          </div>
+          {tiles.g8FxPill && (
+            <button
+              type="button"
+              onClick={() => onNavigatePage("desk_global_fx")}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full transition-opacity hover:opacity-85"
+            >
+              <Badge variant={tiles.g8FxPill.variant} className="font-mono-num gap-1 text-[9px]">
+                <span>{tiles.g8FxPill.label}</span>
+                <ArrowRight size={9} />
+              </Badge>
+            </button>
+          )}
         </div>
         <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
           {isId ? "Klik ubin untuk membuka Meja Institusi lengkap" : "Click any tile to jump into its Institutional Desk"}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
-        {tiles.map((t) => (
+        {tiles.tiles.map((t) => (
           <button
             key={t.id}
             type="button"

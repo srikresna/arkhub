@@ -103,7 +103,10 @@ const HIGHER_IS_STRESS_SERIES = new Set<string>([
   "DIY:CNH_CNY_BASIS_PIPS",
   "CFETS:USDCNY_FIX",
   "RICHMOND:MFG_PRICES_PAID_NSA",
-  "KCFED:MFG_PRICES_PAID"
+  "KCFED:MFG_PRICES_PAID",
+  "SNB:SIGHT_DEPOSITS_TOTAL",
+  "MOF_BOJ:FX_INTERVENTION_JPY_100M",
+  "DIY:FX_CARRY_CRASH_STRESS"
 ])
 
 const HIGHER_IS_BULLISH_SERIES = new Set<string>([
@@ -135,7 +138,20 @@ const HIGHER_IS_BULLISH_SERIES = new Set<string>([
   "FISCAL:AUCTION_10Y_INDIRECT_PCT",
   "FISCAL:AUCTION_30Y_INDIRECT_PCT",
   "FISCAL:AUCTION_10Y_DIRECT_PCT",
-  "FISCAL:AUCTION_30Y_DIRECT_PCT"
+  "FISCAL:AUCTION_30Y_DIRECT_PCT",
+  "RBA:ICP_BULK_USD",
+  "RBA:ICP_TOTAL_USD",
+  "BOC:BCPI_TOTAL",
+  "BOC:BCPI_ENERGY",
+  "RBNZ:COMMODITY_TOT_IDX",
+  "MOF_BOJ:TANKAN_LARGE_MFG_DI",
+  "XCCY:EURUSD_3M",
+  "XCCY:GBPUSD_3M",
+  "XCCY:USDJPY_3M",
+  "XCCY:AUDUSD_3M",
+  "XCCY:USDCAD_3M",
+  "XCCY:USDCHF_3M",
+  "XCCY:NZDUSD_3M"
 ])
 
 export function getSeriesPolarity(seriesId: string | undefined): SeriesPolarity {
@@ -149,6 +165,7 @@ export function getSeriesPolarity(seriesId: string | undefined): SeriesPolarity 
     seriesId.startsWith("CAL_CN:NBS_") ||
     seriesId.startsWith("CAL_CN:CAIXIN_") ||
     seriesId.startsWith("ESI:") ||
+    seriesId.startsWith("XCCY:") ||
     /^FISCAL:AUCTION_.*_(?:INDIRECT|DIRECT)_PCT$/i.test(seriesId)
   ) {
     return "higher_is_bullish"
@@ -164,6 +181,7 @@ export function getSeriesPolarity(seriesId: string | undefined): SeriesPolarity 
     seriesId.startsWith("RBA:") ||
     seriesId.startsWith("BOC:") ||
     seriesId.startsWith("SNB:") ||
+    seriesId.startsWith("RBNZ:") ||
     seriesId.startsWith("GLOBAL:YIELD_") ||
     seriesId.startsWith("GLOBAL:POLICY_") ||
     seriesId.startsWith("GLOBAL:BIS_DSR_") ||

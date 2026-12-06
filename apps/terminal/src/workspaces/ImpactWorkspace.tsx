@@ -40,6 +40,8 @@ import { ImpactOverlayCards, ImpactSeasonalAndFxCards } from "./impact/ImpactOve
 import { ImpactDriversSection } from "./impact/ImpactDriversSection"
 import { ImpactI095ContextStrip } from "./impact/ImpactI095ContextStrip"
 import { ImpactConditionalExpectancyStrip } from "./impact/ImpactConditionalExpectancyStrip"
+import { PairDualCurrencyEventStrip } from "./impact/PairDualCurrencyEventStrip"
+import type { CalendarEventRow } from "./events/intelHelpers"
 import { normalizeDecisionSheetResponse } from "./overview/dailyActionSheetHelpers"
 
 export function ImpactWorkspace() {
@@ -445,14 +447,17 @@ export function ImpactWorkspace() {
   const seasonalCurrentMonth =
     seasonal15y?.months.find((m) => m.month === seasonal15y.currentMonth) ?? null
   const fxHedgeData =
-    selectedAsset.symbol === "DXY" || selectedAsset.group === "FX"
+    selectedAsset.symbol === "DXY" || selectedAsset.group === "FX" || selectedAsset.group === "FX_CROSS"
       ? (workbenchQuery.data?.diagnostics2025?.fxHedgeRebalancing ?? null)
       : null
+  const calendarEvents = ((macroQuery.data?.calendar as { readonly events?: readonly CalendarEventRow[] } | null)
+    ?.events ?? [])
 
   return (
     <div className="space-y-4">
       <ImpactAssetList
         isId={isId}
+        totalAssetCount={assets.length}
         groupFilter={groupFilter}
         onGroupFilterChange={setGroupFilter}
         visiblePickerAssets={visiblePickerAssets}
@@ -464,6 +469,12 @@ export function ImpactWorkspace() {
         watchlist={watchlist}
         onSelectSymbol={setActiveSymbol}
         onToggleWatchlist={toggleWatchlistSymbol}
+      />
+
+      <PairDualCurrencyEventStrip
+        symbol={selectedAsset.symbol}
+        isId={isId}
+        events={calendarEvents}
       />
 
       <CrmReverseSyncPill status={crmSyncStatus} />

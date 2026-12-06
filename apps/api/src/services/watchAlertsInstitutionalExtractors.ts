@@ -16,7 +16,11 @@ export const INSTITUTIONAL_ALERT_DEFAULTS = {
   comexDailyDrainPct: 5,
   cushingTankFloorMbbl: 22,
   cushingWowShockMbbl: 3,
-  cushingZThreshold: 2.0
+  cushingZThreshold: 2.0,
+  snbSightZThreshold: 2.0,
+  carryCrashFsiMin: 2.0,
+  carryCrashVixMin: 28,
+  carryCrashMoveMin: 120
 } as const
 
 function toNum(v: unknown): number | null {
@@ -357,4 +361,119 @@ export function extractEiaCushingShock(bundle: Record<string, unknown> | null): 
     return { active, valMbbl: null, wowMbbl: null, z5y, pctile5y, ts: toStr(summaryOnly.ts) ?? fallbackTs }
   }
   return { active: false, valMbbl: null, wowMbbl: null, z5y: null, pctile5y: null, ts: fallbackTs }
+}
+
+export function extractFxSnbSightDepSurge(bundle: Record<string, unknown> | null): {
+  readonly active: boolean
+  readonly z4w: number | null
+  readonly delta4wChfM: number | null
+  readonly latestChfM: number | null
+  readonly asOf: string
+} {
+  const fx = asAlertRecord(bundle?.fx_g8_institutional)
+  const radar = asAlertRecord(fx?.intervention_tot_radar)
+  const snb = asAlertRecord(radar?.snb_sight_deposits)
+  const z4w = toNum(snb?.z_4w)
+  const delta4wChfM = toNum(snb?.delta_4w_chf_m)
+  const latestChfM = toNum(snb?.latest_chf_m)
+  const asOf = toStr(snb?.as_of) ?? toStr(fx?.as_of) ?? "unknown"
+  const active =
+    snb?.surge_active === true ||
+    (z4w !== null && z4w >= INSTITUTIONAL_ALERT_DEFAULTS.snbSightZThreshold)
+  return { active, z4w, delta4wChfM, latestChfM, asOf }
+}
+
+export function extractFxMofJpyIntervention(bundle: Record<string, unknown> | null): {
+  readonly active: boolean
+  readonly amountJpy100m: number | null
+  readonly eventCount: number
+  readonly asOf: string
+} {
+  const fx = asAlertRecord(bundle?.fx_g8_institutional)
+  const radar = asAlertRecord(fx?.intervention_tot_radar)
+  const mof = asAlertRecord(radar?.mof_intervention)
+  const events = Array.isArray(mof?.recent_events) ? mof.recent_events : []
+  const amountJpy100m = toNum(mof?.latest_amount_jpy_100m)
+  const asOf = toStr(mof?.as_of) ?? toStr(fx?.as_of) ?? "unknown"
+  const active = mof?.active === true || mof?.recent_active === true
+  return { active, amountJpy100m, eventCount: events.length, asOf }
+}
+
+export function extractFxCarryCrashGate(bundle: Record<string, unknown> | null): {
+  readonly active: boolean
+  readonly reasons: readonly string[]
+  readonly fsi: number | null
+  readonly vix: number | null
+  readonly move: number | null
+  readonly asOf: string
+} {
+  const vol = asAlertRecord(bundle?.i095_vol_plumbing)
+  const fx = asAlertRecord(bundle?.fx_g8_institutional)
+  const ofrFsi = asAlertRecord(vol?.ofr_fsi)
+  const fsi = toNum(ofrFsi?.total) ?? toNum(asAlertRecord(fx?.carry_crash_gate)?.ofr_fsi)
+  const cboeRows = Array.isArray(vol?.cboe_vol) ? vol.cboe_vol : []
+  let vix = toNum(asAlertRecord(fx?.carry_crash_gate)?.vix)
+  let move = toNum(asAlertRecord(fx?.carry_crash_gate)?.move)
+  for (const row of cboeRows) {
+    const rec = asAlertRecord(row)
+    if (!rec) continue
+    const sym = (toStr(rec.symbol) ?? "").toUpperCase()
+    const val = toNum(rec.value)
+    if (val === null) continue
+    if (sym === "VIX" || sym === "VIXCLS") vix = val
+    else if (sym === "MOVE") move = val
+  }
+  const reasons: string[] = []
+  if (fsi !== null && fsi >= INSTITUTIONAL_ALERT_DEFAULTS.carryCrashFsiMin) {
+    reasons.push(`OFR_FSI=${fsi >= 0 ? "+" : ""}${fsi.toFixed(2)}`)
+  }
+  if (vix !== null && vix >= INSTITUTIONAL_ALERT_DEFAULTS.carryCrashVixMin) {
+    reasons.push(`VIX=${vix.toFixed(1)}`)
+  }
+  if (move !== null && move >= INSTITUTIONAL_ALERT_DEFAULTS.carryCrashMoveMin) {
+    reasons.push(`MOVE=${move.toFixed(1)}`)
+  }
+  const xccyShortages = extractXccyShortages(bundle)
+  if (xccyShortages.size > 0) {
+    reasons.push(`XCCY_SHORTAGE(${Array.from(xccyShortages.keys()).join(",")})`)
+  }
+  const asOf = toStr(vol?.as_of) ?? toStr(fx?.as_of) ?? "unknown"
+  return { active: reasons.length > 0, reasons, fsi, vix, move, asOf }
+}
+
+export function extractFxCbVerbalIntervention(bundle: Record<string, unknown> | null): Map<
+  string,
+  {
+    readonly bankCode: string
+    readonly title: string
+    readonly publishedAtUtc: string
+    readonly toneScore: number | null
+  }
+> {
+  const out = new Map<
+    string,
+    {
+      readonly bankCode: string
+      readonly title: string
+      readonly publishedAtUtc: string
+      readonly toneScore: number | null
+    }
+  >()
+  const fx = asAlertRecord(bundle?.fx_g8_institutional)
+  const wire = asAlertRecord(fx?.cb_tone_wire)
+  const items = Array.isArray(wire?.recent_items) ? wire.recent_items : []
+  const fallbackTs = toStr(fx?.as_of) ?? "unknown"
+  for (const raw of items) {
+    const rec = asAlertRecord(raw)
+    if (!rec || rec.verbal_intervention_flag !== true) continue
+    const bankCode = (toStr(rec.bank_code) ?? "").toUpperCase()
+    if (!bankCode || out.has(bankCode)) continue
+    out.set(bankCode, {
+      bankCode,
+      title: toStr(rec.title) ?? `${bankCode} verbal intervention`,
+      publishedAtUtc: toStr(rec.published_at_utc) ?? fallbackTs,
+      toneScore: toNum(rec.tone_score)
+    })
+  }
+  return out
 }

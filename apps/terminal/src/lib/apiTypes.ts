@@ -7,6 +7,7 @@ import type {
   WatchGlossaryEntry,
   WatchUserPreferencesDto
 } from "@phark/shared"
+import type { FxRiskContext } from "./apiFxG8Types"
 export * from "./apiAlertsCrmTypes"
 
 export interface WatchDataDisclosures {
@@ -36,6 +37,7 @@ export interface AssetImpactDriver {
   readonly link_series?: string | null
   readonly link_workspace?: "MACRO" | "FLOW" | "INTEL" | null
   readonly disclosures?: WatchDataDisclosures | null
+  readonly calibration_status?: string | null
 }
 
 export interface CryptoRiskContext {
@@ -125,7 +127,7 @@ export interface FastDailyBias {
 export interface AssetImpactItem {
   readonly symbol: string
   readonly name: string
-  readonly group: "METALS" | "ENERGY" | "INDICES" | "FX" | "CRYPTO"
+  readonly group: "METALS" | "ENERGY" | "INDICES" | "FX" | "FX_CROSS" | "CRYPTO"
   readonly score: number
   readonly verdict: "TAILWIND" | "MIXED" | "HEADWIND"
   readonly tailwind_count: number
@@ -154,6 +156,7 @@ export interface AssetImpactItem {
   } | null
   readonly crypto_risk_context?: CryptoRiskContext | null
   readonly metals_regime_context?: MetalsRegimeContext | null
+  readonly fx_risk_context?: FxRiskContext | null
   readonly active_drivers_now?: ActiveDriversNow | null
   readonly fast_daily_bias?: FastDailyBias | null
   readonly drivers: readonly AssetImpactDriver[]

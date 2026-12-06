@@ -67,6 +67,13 @@ export {
   type I101MacroFairValueReceiptInput
 } from "./auditReceiptsI101"
 
+export {
+  buildFxCarryCrashRegimeShiftReceipt,
+  buildG8HeatmapCorrReceipt,
+  buildG8ImpliedRatePathReceipt,
+  buildSnbSightDepositsReceipt
+} from "./auditReceiptsFxG8"
+
 export function buildRegimeScoreReceipt(input: {
   readonly asOf: string
   readonly score: number | null
