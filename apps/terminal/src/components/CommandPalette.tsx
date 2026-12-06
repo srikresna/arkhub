@@ -37,7 +37,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
   const q = query.trim().toLowerCase()
 
   const filteredAssets = useMemo(
-    () => assets.filter((a) => !q || a.symbol.toLowerCase().includes(q)).slice(0, 14),
+    () => assets.filter((a) => !q || a.symbol.toLowerCase().includes(q)),
     [assets, q]
   )
   const filteredPages = useMemo(
@@ -49,6 +49,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
             item.labelId.toLowerCase().includes(q) ||
             item.labelEn.toLowerCase().includes(q) ||
             item.subtitleId.toLowerCase().includes(q) ||
+            item.subtitleEn.toLowerCase().includes(q) ||
             item.id.toLowerCase().includes(q))
       ).slice(0, 10),
     [q, uiMode]
@@ -141,8 +142,8 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
               }}
               placeholder={
                 isId
-                  ? "Cari 14 aset (XAUUSD, BTCUSD), 900+ seri katalog, halaman data (COT, Kurva, Likuiditas), atau glosarium..."
-                  : "Search 14 assets (XAUUSD, BTCUSD), 900+ catalog series, data pages (COT, Curve, Liquidity), or glossary..."
+                  ? `Cari ${assets.length || 39} aset (XAUUSD, EURJPY, BTCUSD), halaman data (COT, Kurva, Likuiditas), atau glosarium...`
+                  : `Search ${assets.length || 39} assets (XAUUSD, EURJPY, BTCUSD), data pages (COT, Curve, Liquidity), or glossary...`
               }
               className="border-0 bg-transparent px-1.5 focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-0"
             />
@@ -168,7 +169,9 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
             {filteredAssets.length > 0 && (
               <div>
                 <div className="font-mono-num mb-1.5 text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
-                  {isId ? "Bedah Aset (14 Aset)" : "Asset Deep Dive (14 Assets)"}
+                  {isId
+                    ? `Bedah Aset (${filteredAssets.length} Aset)`
+                    : `Asset Deep Dive (${filteredAssets.length} Assets)`}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                   {filteredAssets.map((a) => {

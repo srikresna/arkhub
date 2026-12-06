@@ -37,8 +37,8 @@ export function QuantSeasonalityHeatmap({
             <GridFour size={16} className="text-[var(--accent-phi)]" />
             <span>
               {isId
-                ? `Peta Panas Musiman 12 Bulan × 14 Aset (${windowKey})`
-                : `12-Month × 14-Asset Seasonality Heatmap (${windowKey})`}
+                ? `Peta Panas Musiman 12 Bulan × ${assetSymbols.length} Aset (${windowKey})`
+                : `12-Month × ${assetSymbols.length}-Asset Seasonality Heatmap (${windowKey})`}
             </span>
           </CardTitle>
           <CardDescription>

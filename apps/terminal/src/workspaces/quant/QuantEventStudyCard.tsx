@@ -235,67 +235,72 @@ export function QuantEventStudyCard({
         ) : (
           <>
             <div className="grid gap-4 xl:grid-cols-12">
-              <div className="space-y-2 rounded-[6px] border border-border bg-card p-3.5 xl:col-span-7">
+              <div className="min-w-0 space-y-2 rounded-[6px] border border-border bg-card p-3.5 xl:col-span-7">
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-foreground">
                     {isId
-                      ? `Return Median Lintas 14 Aset (${eventType} · ${eventHorizon})`
-                      : `14-Asset Median Reaction (${eventType} · ${eventHorizon})`}
+                      ? `Return Median Lintas ${eventBarData.length} Aset (${eventType} · ${eventHorizon})`
+                      : `${eventBarData.length}-Asset Median Reaction (${eventType} · ${eventHorizon})`}
                   </div>
                   <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                     {isId ? "Satuan: %" : "Unit: %"}
                   </span>
                 </div>
                 {eventBarData.length > 0 ? (
-                  <div className="h-64 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={eventBarData} margin={{ top: 8, right: 8, left: -8, bottom: 24 }}>
-                        <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                        <XAxis
-                          dataKey="symbol"
-                          interval={0}
-                          angle={-35}
-                          textAnchor="end"
-                          height={48}
-                          tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
-                        />
-                        <YAxis
-                          tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
-                          tickFormatter={(v) => `${v}%`}
-                        />
-                        <Tooltip
-                          content={
-                            <ChartTooltip
-                              valueFormatter={(v, name) =>
-                                typeof v === "number"
-                                  ? name.includes("Hit")
-                                    ? `${v.toFixed(1)}%`
-                                    : `${formatSigned(v, 2)}%`
-                                  : String(v)
-                              }
-                            />
-                          }
-                          cursor={RECHARTS_BAR_CURSOR}
-                        />
-                        <ReferenceLine y={0} stroke="var(--border-strong)" />
-                        <Bar
-                          dataKey="median"
-                          name={isId ? `Median ${eventHorizon} (%)` : `Median ${eventHorizon} (%)`}
-                          isAnimationActive={false}
-                        >
-                          {eventBarData.map((row) => (
-                            <Cell
-                              key={row.symbol}
-                              fill={
-                                (row.median ?? 0) >= 0
-                                  ? "var(--semantic-profit)"
-                                  : "var(--semantic-loss)"
-                              }
-                            />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
+                  <div className="w-full max-w-full overflow-x-auto pb-1">
+                    <div
+                      className="h-64"
+                      style={{ minWidth: Math.max(520, eventBarData.length * 30) }}
+                    >
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={eventBarData} margin={{ top: 8, right: 8, left: -8, bottom: 28 }}>
+                          <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                          <XAxis
+                            dataKey="symbol"
+                            interval={0}
+                            angle={-35}
+                            textAnchor="end"
+                            height={52}
+                            tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                          />
+                          <YAxis
+                            tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                            tickFormatter={(v) => `${v}%`}
+                          />
+                          <Tooltip
+                            content={
+                              <ChartTooltip
+                                valueFormatter={(v, name) =>
+                                  typeof v === "number"
+                                    ? name.includes("Hit")
+                                      ? `${v.toFixed(1)}%`
+                                      : `${formatSigned(v, 2)}%`
+                                    : String(v)
+                                }
+                              />
+                            }
+                            cursor={RECHARTS_BAR_CURSOR}
+                          />
+                          <ReferenceLine y={0} stroke="var(--border-strong)" />
+                          <Bar
+                            dataKey="median"
+                            name={isId ? `Median ${eventHorizon} (%)` : `Median ${eventHorizon} (%)`}
+                            isAnimationActive={false}
+                          >
+                            {eventBarData.map((row) => (
+                              <Cell
+                                key={row.symbol}
+                                fill={
+                                  (row.median ?? 0) >= 0
+                                    ? "var(--semantic-profit)"
+                                    : "var(--semantic-loss)"
+                                }
+                              />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
                   </div>
                 ) : (
                   <div className="flex h-60 items-center justify-center rounded-[4px] border border-dashed border-border bg-secondary/25 text-xs text-[var(--ink-muted)]">

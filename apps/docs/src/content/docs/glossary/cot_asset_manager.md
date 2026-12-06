@@ -33,7 +33,7 @@ Sustained Asset Manager positioning shifts confirm medium-term swing trends with
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 - **Related Glossary Terms**: [`cot_leveraged_funds`](/glossary/cot_leveraged_funds/) · [`cot_managed_money`](/glossary/cot_managed_money/) · [`cot_producer_commercial`](/glossary/cot_producer_commercial/) · [`cot_swap_dealer`](/glossary/cot_swap_dealer/)
 
 ---

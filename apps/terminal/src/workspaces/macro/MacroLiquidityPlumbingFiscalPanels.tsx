@@ -98,6 +98,7 @@ export function MacroFinancialConditionsPanel({
               <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
               <Line type="monotone" dataKey="p99" name="SOFR P99 (%)" stroke={palette.rose} strokeWidth={1.6} dot={false} isAnimationActive={false} />
               <Line type="monotone" dataKey="p75" name="SOFR P75 (%)" stroke={palette.gold} strokeWidth={1.3} dot={false} isAnimationActive={false} />
+              <Line type="monotone" dataKey="p25" name="SOFR P25 (%)" stroke={palette.cyan} strokeWidth={1.3} dot={false} isAnimationActive={false} />
               <Line type="monotone" dataKey="p1" name="SOFR P1 (%)" stroke={palette.blue} strokeWidth={1.3} dot={false} isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>

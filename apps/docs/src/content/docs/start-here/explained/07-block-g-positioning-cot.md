@@ -6,7 +6,7 @@ sidebar:
 ---
 
 :::note[Curriculum Note]
-This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 39-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
 :::
 
 > Part of the macro foundations curriculum series. Written for non-finance learners who want a thorough understanding

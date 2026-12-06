@@ -1,6 +1,6 @@
 ---
-title: "14-Asset IMPACT Matrix & Calibration Changelog"
-description: "Cross-asset IMPACT scoring equation, 14-symbol driver coverage, RQ-02/RQ-03 risk overlays, driver catalog, and I-075 calibration summary."
+title: "39-Asset IMPACT Matrix & Calibration Changelog"
+description: "Cross-asset IMPACT scoring equation covering 39 instruments (14 core PIT-calibrated assets + 25 G8 FX pairs), RQ-02/RQ-03 risk overlays, driver catalog, and I-075 calibration summary."
 ---
 
 ## IMPACT Context Score Equation
@@ -24,7 +24,9 @@ flowchart TD
   BAND --> OV2["RQ-02 Metals Overlay<br/>Dalio DEFLATION or EBP >= 0.50"]
 ```
 
-## 14-Asset Coverage Matrix
+## 39-Asset Coverage Matrix (14 Core Calibrated + 25 G8 FX Pairs)
+
+The production IMPACT matrix covers **39 live instruments**: the **14 core PIT-calibrated macro assets** tabulated below plus **25 additional G8 FX majors and crosses** (`AUDUSD`, `USDCAD`, `USDCHF`, `NZDUSD`, and all 21 G8 crosses) scored via the [G8 FX & Central Banks Desk](/desks/g8-fx-central-banks/) (`DISPLAY_ONLY_PENDING_RQ09` pending full walk-forward calibration in `RQ-09a`).
 
 | Symbol | Group | Instrument | Active Drivers & Overlays |
 |---|---|---|---|
@@ -123,4 +125,4 @@ First empirical calibration of IMPACT driver weights and rules based on the 1973
 | `ASYMMETRIC` | `vix_term` | INDICES (dropped from CRYPTO) | Backwardation → −1 (w=14); active on CRYPTO | Backwardation → 0/w0 (1–5d Vol Alert); Contango < 0.85 → +1 (w10); dropped from CRYPTO | 20d bearish signals on backwardation had significant negative IC (−0.082, FDR 0.0009) from selling capitulation lows. |
 | `DROP` | `macro_regime / real_yield / vix_term` | macro_regime (INDICES & CRYPTO); real_yield & vix_term (CRYPTO) | Active linear on INDICES & CRYPTO | Dropped from IMPACT score (Master Compass shown separately) | Dropping these lifted historical ablation Sharpe: macro_regime INDICES (+0.112), CRYPTO (+0.073), real_yield CRYPTO (+0.066), vix_term CRYPTO (+0.101). |
 
-Post-I-075 follow-up calibrations completed via PIT studies: [RQ-01a (DXY D7 & GBPUSD G6)](/backtest/studies/rq01a-fx-long-history/) and [RQ-04 (YM1 V3 Cyclical+Parity)](/backtest/studies/rq04-ym1-cyclical/). See full Before/After statistics in [Backtest Results](/backtest/results/) or open the live [14-Asset Overview ↗](https://watch.srikresna.tech/?page=overview) & [Asset Deep-Dive ↗](https://watch.srikresna.tech/?page=asset_deepdive).
+Post-I-075 follow-up calibrations completed via PIT studies: [RQ-01a (DXY D7 & GBPUSD G6)](/backtest/studies/rq01a-fx-long-history/) and [RQ-04 (YM1 V3 Cyclical+Parity)](/backtest/studies/rq04-ym1-cyclical/). See full Before/After statistics in [Backtest Results](/backtest/results/) or open the live [39-Asset Overview ↗](https://watch.srikresna.tech/?page=overview) & [Asset Deep-Dive ↗](https://watch.srikresna.tech/?page=asset_deepdive).

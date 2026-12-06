@@ -2,6 +2,7 @@ import type { LiveVerdict, VerdictInput } from "@phark/shared"
 import type { WatchDomainRawRow } from "@/lib/api"
 import { formatContractLabel } from "./CotFunnelSection"
 import { formatCmeProductLabel } from "./FuturesFlowSection"
+import { CME_ID_TO_ROOT, CME_ROOT_TO_ID } from "./futuresFlowTypes"
 
 export type FlowSubView =
   | "cot"
@@ -17,14 +18,18 @@ export const SYMBOL_TO_COT_CODE: Readonly<Record<string, string>> = {
   XAGUSD: "084691",
   HG1: "085692",
   CL1: "067651",
-  BZ1: "067651",
+  BZ1: "06765T",
   ES1: "13874+",
   NQ1: "209742",
-  YM1: "13874+",
+  YM1: "12460+",
   DXY: "098662",
   EURUSD: "099741",
   GBPUSD: "096742",
   USDJPY: "097741",
+  AUDUSD: "232741",
+  USDCAD: "090741",
+  USDCHF: "092741",
+  NZDUSD: "112741",
   BTCUSD: "133741",
   ETHUSD: "146021"
 }
@@ -33,12 +38,21 @@ export const SYMBOL_TO_CME_CODE: Readonly<Record<string, string>> = {
   XAUUSD: "437",
   XAGUSD: "458",
   HG1: "438",
+  PL1: "446",
+  CL1: "425",
+  BZ1: "424",
   ES1: "133",
   NQ1: "146",
   YM1: "318",
   EURUSD: "58",
   GBPUSD: "42",
-  BTCUSD: "8478"
+  USDJPY: "69",
+  AUDUSD: "37",
+  USDCAD: "48",
+  USDCHF: "86",
+  NZDUSD: "39",
+  BTCUSD: "8478",
+  ETHUSD: "8995"
 }
 
 export const SYMBOL_TO_CRYPTO_ENTITY: Readonly<Record<string, string>> = {
@@ -49,6 +63,7 @@ export const SYMBOL_TO_CRYPTO_ENTITY: Readonly<Record<string, string>> = {
 export function isSovereignPhysicalEntity(entity: string): boolean {
   const low = entity.toLowerCase()
   return (
+    low === "flows_periodic" ||
     low.startsWith("tic_") ||
     low.startsWith("pboc") ||
     low.startsWith("lbma") ||
@@ -109,7 +124,13 @@ export function computeFlowVerdict({
     const entityRows = rawRows.filter((r) => r.entityKey === target)
     const combinedRows = entityRows.filter((r) => String(r.payloadJson.report_type ?? "").endsWith("_c"))
     const scopedRows = combinedRows.length > 0 ? combinedRows : entityRows
-    const primaryReportType = String(scopedRows[0]?.payloadJson.report_type ?? "")
+    const reportTypes = Array.from(
+      new Set(scopedRows.map((r) => String(r.payloadJson.report_type ?? "")).filter(Boolean))
+    )
+    const primaryReportType =
+      reportTypes.find((rt) => rt.startsWith("tff") || rt.startsWith("disagg")) ??
+      reportTypes[0] ??
+      ""
     const rows = primaryReportType
       ? scopedRows.filter((r) => String(r.payloadJson.report_type ?? "") === primaryReportType)
       : scopedRows
@@ -186,8 +207,17 @@ export function computeFlowVerdict({
     const rootList = rawSum?.roots
       ? Object.entries(rawSum.roots).map(([root, info]) => ({ root, ...info }))
       : (rawSum?.futures_roots ?? [])
+    const entityTrim = effectiveEntity.trim()
+    const entityUpper = entityTrim.toUpperCase()
+    const bridgedRoot = (CME_ID_TO_ROOT[entityTrim] ?? CME_ID_TO_ROOT[entityUpper] ?? entityUpper).toUpperCase()
+    const bridgedId = (CME_ROOT_TO_ID[entityUpper] ?? entityTrim).toUpperCase()
     const chosen =
-      (effectiveEntity ? rootList.find((r) => r.root === effectiveEntity) : undefined) ??
+      (entityTrim
+        ? rootList.find((r) => {
+            const rk = r.root.trim().toUpperCase()
+            return rk === entityUpper || rk === bridgedRoot || rk === bridgedId
+          })
+        : undefined) ??
       rootList[0] ??
       null
     if (chosen) {

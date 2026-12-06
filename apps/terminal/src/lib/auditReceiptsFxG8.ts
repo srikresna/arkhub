@@ -154,20 +154,29 @@ export function buildSnbSightDepositsReceipt(
     {
       label: "RBA I2 Bulk Commodity ToT",
       seriesId: "RBA:ICP_BULK_USD",
-      rawValue: fmtNum(radar.rba_i2_bulk.latest, 2),
-      transformed: `3M ${fmtSignedNum(radar.rba_i2_bulk.chg_3m_pct, 1, "%")}`,
+      rawValue: fmtNum(radar.rba_i2_bulk?.latest, 2),
+      transformed: `3M ${fmtSignedNum(radar.rba_i2_bulk?.chg_3m_pct, 1, "%")}`,
       weight: "AUD ToT",
-      contribution: `12M ${fmtSignedNum(radar.rba_i2_bulk.chg_12m_pct, 1, "%")}`,
-      asOf: radar.rba_i2_bulk.as_of ?? asOf
+      contribution: `12M ${fmtSignedNum(radar.rba_i2_bulk?.chg_12m_pct, 1, "%")}`,
+      asOf: radar.rba_i2_bulk?.as_of ?? asOf
     },
     {
       label: "BoC BCPI Total Commodity ToT",
       seriesId: "BOC:BCPI_TOTAL",
-      rawValue: fmtNum(radar.boc_bcpi_total.latest, 2),
-      transformed: `3M ${fmtSignedNum(radar.boc_bcpi_total.chg_3m_pct, 1, "%")}`,
+      rawValue: fmtNum(radar.boc_bcpi_total?.latest, 2),
+      transformed: `3M ${fmtSignedNum(radar.boc_bcpi_total?.chg_3m_pct, 1, "%")}`,
       weight: "CAD ToT",
-      contribution: `12M ${fmtSignedNum(radar.boc_bcpi_total.chg_12m_pct, 1, "%")}`,
-      asOf: radar.boc_bcpi_total.as_of ?? asOf
+      contribution: `12M ${fmtSignedNum(radar.boc_bcpi_total?.chg_12m_pct, 1, "%")}`,
+      asOf: radar.boc_bcpi_total?.as_of ?? asOf
+    },
+    {
+      label: "RBNZ Commodity Terms of Trade",
+      seriesId: "RBNZ:COMMODITY_TOT_IDX",
+      rawValue: fmtNum(radar.rbnz_commodity_tot?.latest, 2),
+      transformed: `3M ${fmtSignedNum(radar.rbnz_commodity_tot?.chg_3m_pct, 1, "%")}`,
+      weight: "NZD ToT",
+      contribution: `12M ${fmtSignedNum(radar.rbnz_commodity_tot?.chg_12m_pct, 1, "%")}`,
+      asOf: radar.rbnz_commodity_tot?.as_of ?? asOf
     }
   ]
   return {
@@ -202,6 +211,7 @@ export function buildFxCarryCrashRegimeShiftReceipt(
     readonly fsiTotal?: number | null
     readonly vix?: number | null
     readonly move?: number | null
+    readonly xccyShortageActive?: boolean
   }
 ): CalculationReceiptData {
   const formula =
@@ -211,13 +221,14 @@ export function buildFxCarryCrashRegimeShiftReceipt(
     {
       label: "RQ-09b Stress Gate Inputs",
       seriesId: "OFR:FSI_TOTAL",
-      rawValue: `FSI ${fmtSignedNum(opts?.fsiTotal, 2)} · VIX ${fmtNum(opts?.vix, 1)} · MOVE ${fmtNum(opts?.move, 1)}`,
-      transformed: "Thresholds: FSI≥2.0 | VIX≥28 | MOVE≥120",
+      rawValue: `FSI ${fmtSignedNum(opts?.fsiTotal, 2)} · VIX ${fmtNum(opts?.vix, 1)} · MOVE ${fmtNum(opts?.move, 1)} · XCCY ${opts?.xccyShortageActive ? "USD_SHORTAGE" : "OK"}`,
+      transformed: "Thresholds: FSI≥2.0 | VIX≥28 | MOVE≥120 | XCCY_SHORTAGE",
       weight: "Carry Gate",
       contribution:
         (typeof opts?.fsiTotal === "number" && opts.fsiTotal >= 2.0) ||
         (typeof opts?.vix === "number" && opts.vix >= 28) ||
-        (typeof opts?.move === "number" && opts.move >= 120)
+        (typeof opts?.move === "number" && opts.move >= 120) ||
+        Boolean(opts?.xccyShortageActive)
           ? "VETO ACTIVE"
           : "CLEAR",
       asOf: spillover.as_of

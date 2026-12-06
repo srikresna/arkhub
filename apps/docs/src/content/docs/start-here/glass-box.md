@@ -18,7 +18,7 @@ flowchart LR
   T2["Tier-2 Secondary Feeds<br/>Options, ETF Flows, Sentiment"] --> STORE
   STORE --> L1["Layer 1: Master Compass v2<br/>Pillars A-F + Dalio v2"]
   STORE --> L1B["Layer 1B: Daily Pulse<br/>JK Shock + Repo Plumbing"]
-  STORE --> L2["Layer 2: IMPACT 14 Assets<br/>20D Calibrated Context"]
+  STORE --> L2["Layer 2: IMPACT 39 Assets<br/>14 Core + 25 G8 FX Pairs"]
   STORE --> L2B["Layer 2B: Shapley R2 D=0<br/>+ Fast Daily Bias 1-5D"]
   L1 --> UI["watch.srikresna.tech<br/>Interactive Terminal"]
   L1B --> UI
@@ -109,8 +109,9 @@ Strictly separated from the calibrated 20D swing score (I-075..I-082). PIT valid
 
 - [Master Compass v2 & Dalio Quadrant](/models/master-compass/): Pillar A–F equations and weights
 - [Macro Foundations Curriculum](/start-here/explained/00-overview/): Zero-to-one educational guide covering Blocks A–I and EOD provenance
-- [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/): Asset-specific scoring and risk overlays
+- [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/): Asset-specific scoring (14 core + 25 G8 FX pairs) and risk overlays
 - [Institutional Quant Workbench](/quant/analogues-pit/): Historical Regime Analogues, GFEVD Spillover, BSADF, BIS-105 FX, Seasonality, GLI, & Event-Study CAR
+- [Institutional Desks (5 Desks)](/desks/treasury-plumbing/): Treasury Plumbing, Global Dollar, G8 FX & Central Banks, Crypto Institutional, & Physical Commodities
 - [Empirical PIT Results (1973–2026)](/backtest/results/): Verified Sharpe, IC, HAC, and BH-FDR evidence
-- [Complete Glossary](/glossary/): Definitions for all 117 system terms
+- [Complete Glossary](/glossary/): Definitions for all 128 system terms
 - [Open Today's Overview in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=overview)

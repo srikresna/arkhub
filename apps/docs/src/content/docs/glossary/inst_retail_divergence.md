@@ -35,7 +35,7 @@ Strong positive divergence (institutional accumulation alongside extreme specula
 ## Related Models & Terms
 
 - **Model Specification**: [Seasonality, GLI Cycle & Divergence](/quant/seasonality-gli-divergence/)
-- **Related Glossary Terms**: [`meucci_pca_neff`](/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/glossary/rv_pair_matrix/) · [`global_liquidity_cycle`](/glossary/global_liquidity_cycle/)
+- **Related Glossary Terms**: [`meucci_pca_neff`](/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/glossary/rv_pair_matrix/) · [`nelson_siegel_fx_curve`](/glossary/nelson_siegel_fx_curve/)
 
 ---
 

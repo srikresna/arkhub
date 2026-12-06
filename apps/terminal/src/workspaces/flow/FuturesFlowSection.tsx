@@ -25,6 +25,9 @@ import {
   RECHARTS_LINE_CURSOR
 } from "@/components/charts/ChartTooltip"
 import {
+  CME_ENTITY_TO_CVOL_SYM,
+  CME_ENTITY_TO_OPT_CODE,
+  CME_ROOT_TO_ID,
   expirySortKey,
   formatCmeProductLabel,
   SYMBOL_TO_CVOL_SYM,
@@ -43,7 +46,14 @@ import { humanizeFlowToken } from "./flowLabels"
 
 export { formatCmeProductLabel }
 
-export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, isId }: FuturesFlowSectionProps) {
+export function FuturesFlowSection({
+  summary,
+  rawRows,
+  activeSymbol,
+  activeEntity,
+  asOfUtc,
+  isId
+}: FuturesFlowSectionProps) {
   const { theme } = useTerminal()
   const palette = useChartPalette(theme)
   const parsed = summary as {
@@ -71,16 +81,28 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
   }, [parsed?.term_structure, rawRows])
 
   const symKey = (activeSymbol ?? "").toUpperCase()
+  const entityTrim = (activeEntity ?? "").trim()
+  const entityUpper = entityTrim.toUpperCase()
   const mappedTermRoot = SYMBOL_TO_TERM_ROOT[symKey] ?? ""
   const mappedOptCode = SYMBOL_TO_OPT_CODE[symKey] ?? ""
   const mappedCvolSym = SYMBOL_TO_CVOL_SYM[symKey] ?? "GCVL"
 
-  const [selectedTermKey, setSelectedTermKey] = useState<string>("")
-  const activeTermKey =
-    selectedTermKey ||
+  const preferredTermKey =
+    (entityTrim && termKeys.includes(entityTrim) ? entityTrim : "") ||
+    (entityUpper && CME_ROOT_TO_ID[entityUpper] && termKeys.includes(CME_ROOT_TO_ID[entityUpper])
+      ? CME_ROOT_TO_ID[entityUpper]
+      : "") ||
     (mappedTermRoot && termKeys.includes(mappedTermRoot) ? mappedTermRoot : "") ||
     termKeys[0] ||
     ""
+
+  const [selectedTermKey, setSelectedTermKey] = useState<string>("")
+  useEffect(() => {
+    setSelectedTermKey("")
+  }, [entityTrim, symKey])
+  const activeTermKey =
+    (selectedTermKey && termKeys.includes(selectedTermKey) ? selectedTermKey : "") ||
+    preferredTermKey
 
   const termPoints = useMemo<TermPoint[]>(() => {
     const fromSummary = parsed?.term_structure?.[activeTermKey]
@@ -110,10 +132,18 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
   const optionsHistoryMap = parsed?.options_history ?? {}
   const cvolList = parsed?.cvol_surface ?? []
   const cvolHistoryMap = parsed?.cvol_history ?? {}
+  const preferredOptCode =
+    (entityUpper && optionsList.some((o) => o.product_code === entityUpper) ? entityUpper : "") ||
+    CME_ENTITY_TO_OPT_CODE[entityTrim] ||
+    CME_ENTITY_TO_OPT_CODE[entityUpper] ||
+    mappedOptCode
   const [selectedOpt, setSelectedOpt] = useState<string>("")
+  useEffect(() => {
+    setSelectedOpt("")
+  }, [entityTrim, symKey])
   const activeOpt =
     optionsList.find((o) => o.product_code === selectedOpt) ??
-    optionsList.find((o) => o.product_code === mappedOptCode) ??
+    optionsList.find((o) => o.product_code === preferredOptCode) ??
     optionsList[0] ??
     null
   const activeOptHistory = useMemo(
@@ -125,15 +155,20 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
     if (cvolList.length > 0) return cvolList.map((c) => c.symbol)
     return Object.keys(cvolHistoryMap)
   }, [cvolList, cvolHistoryMap])
-  const [selectedCvolSym, setSelectedCvolSym] = useState<string>(mappedCvolSym)
+  const preferredCvolSym =
+    (entityUpper && cvolSymbols.includes(entityUpper) ? entityUpper : "") ||
+    CME_ENTITY_TO_CVOL_SYM[entityTrim] ||
+    CME_ENTITY_TO_CVOL_SYM[entityUpper] ||
+    mappedCvolSym
+  const [selectedCvolSym, setSelectedCvolSym] = useState<string>(preferredCvolSym)
   useEffect(() => {
-    setSelectedCvolSym(mappedCvolSym)
-  }, [mappedCvolSym])
+    setSelectedCvolSym(preferredCvolSym)
+  }, [preferredCvolSym])
   const activeCvolSym =
     cvolSymbols.includes(selectedCvolSym)
       ? selectedCvolSym
-      : cvolSymbols.includes(mappedCvolSym)
-        ? mappedCvolSym
+      : cvolSymbols.includes(preferredCvolSym)
+        ? preferredCvolSym
         : (cvolSymbols[0] ?? "")
   const activeCvolHistory = useMemo(() => {
     const fromSum = cvolHistoryMap[activeCvolSym]
@@ -313,8 +348,16 @@ export function FuturesFlowSection({ summary, rawRows, activeSymbol, asOfUtc, is
       {roots.length > 0 && (
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {roots.map((item) => {
-            const bull = item.quadrant === "NEW_LONGS" || item.quadrant === "SHORT_COVERING"
-            const qColor = bull ? "var(--semantic-profit)" : "var(--semantic-loss)"
+            const qColor =
+              item.quadrant === "NEW_LONGS"
+                ? "var(--semantic-profit)"
+                : item.quadrant === "SHORT_COVERING"
+                  ? palette.gold
+                  : item.quadrant === "NEW_SHORTS"
+                    ? "var(--semantic-loss)"
+                    : item.quadrant === "LONG_LIQUIDATION"
+                      ? palette.violet
+                      : "var(--ink-muted)"
             return (
               <div key={item.root} className="hairline-subtle space-y-1.5 p-3 text-xs">
                 <div className="flex items-center justify-between">

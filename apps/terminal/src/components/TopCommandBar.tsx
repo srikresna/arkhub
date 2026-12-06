@@ -26,6 +26,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 interface TopCommandBarProps {
   readonly sseConnected: boolean
   readonly lastSyncUtc: string | null
+  readonly authenticated?: boolean
 }
 
 const TIMEZONES: readonly { readonly value: WatchTimezone; readonly label: string }[] = [
@@ -34,7 +35,11 @@ const TIMEZONES: readonly { readonly value: WatchTimezone; readonly label: strin
   { value: "UTC", label: "UTC (GMT+0)" }
 ]
 
-export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps) {
+export function TopCommandBar({
+  sseConnected,
+  lastSyncUtc,
+  authenticated = false
+}: TopCommandBarProps) {
   const {
     page,
     activeSymbol,
@@ -66,6 +71,7 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
         return { items: [] as readonly WatchAlertHistoryItem[], unreadCount: 0 }
       }
     },
+    enabled: authenticated,
     staleTime: 60_000,
     retry: false
   })

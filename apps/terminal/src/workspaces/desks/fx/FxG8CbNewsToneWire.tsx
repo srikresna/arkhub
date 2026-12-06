@@ -17,6 +17,14 @@ function stanceVariant(stance: string): "loss" | "profit" | "secondary" {
   return "secondary"
 }
 
+function localizeStance(stance: string, isId: boolean): string {
+  const up = stance.toUpperCase()
+  if (up === "HAWKISH") return isId ? "KETAT (HAWKISH)" : "HAWKISH"
+  if (up === "DOVISH") return isId ? "LONGGAR (DOVISH)" : "DOVISH"
+  if (up === "NEUTRAL") return isId ? "NETRAL" : "NEUTRAL"
+  return stance
+}
+
 interface FxG8CbNewsToneWireProps {
   readonly isId: boolean
   readonly wire: FxG8CbToneWire | null | undefined
@@ -48,11 +56,13 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
                 ? "Kawat Komunikasi & Nada 8 Bank Sentral G8"
                 : "8-Central-Bank Live Press Release & Speech Tone Wire"}
             </h2>
-            <Badge variant="outline">{wire?.item_count ?? 0} items</Badge>
+            <Badge variant="outline">
+              {wire?.item_count ?? 0} {isId ? "item" : "items"}
+            </Badge>
             {verbalCount > 0 && (
               <Badge variant="loss" className="gap-1">
                 <Warning size={10} />
-                {verbalCount} VERBAL INTERVENTION
+                {verbalCount} {isId ? "INTERVENSI VERBAL" : "VERBAL INTERVENTION"}
               </Badge>
             )}
           </div>
@@ -81,7 +91,7 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
               )}
             >
               {ccy && <CurrencyFlagBadge currency={ccy} size="xs" />}
-              <span>{code}</span>
+              <span>{code === "ALL" && isId ? "SEMUA" : code}</span>
             </button>
           )
         })}
@@ -112,13 +122,13 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
                       {item.bank_code}
                     </span>
                     <Badge variant={stanceVariant(item.stance)} className="text-[9px]">
-                      {item.stance}
+                      {localizeStance(item.stance, isId)}
                       {isQuant ? ` (${item.tone_score > 0 ? "+" : ""}${item.tone_score.toFixed(2)})` : ""}
                     </Badge>
                     {item.verbal_intervention_flag && (
                       <Badge variant="loss" className="gap-1 text-[9px] font-bold">
                         <Warning size={10} />
-                        VERBAL INTERVENTION
+                        {isId ? "INTERVENSI VERBAL" : "VERBAL INTERVENTION"}
                       </Badge>
                     )}
                     <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">

@@ -34,7 +34,7 @@ S&P 500/NDX100 constituent DIX rising above 45% during pullbacks signals institu
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 - **Related Glossary Terms**: [`finra_short`](/glossary/finra_short/) · [`sector_rotation_pe`](/glossary/sector_rotation_pe/) · [`ndx100_breadth`](/glossary/ndx100_breadth/) · [`buyback_blackout`](/glossary/buyback_blackout/)
 
 ---

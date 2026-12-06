@@ -132,6 +132,21 @@ export function DeskRichChartSelector({
 
       {deskBatchQuery.isPending ? (
         <Skeleton className="h-72 w-full" />
+      ) : deskBatchQuery.isError ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/15 px-3.5 py-3 text-xs text-[var(--semantic-loss)]">
+          <span>
+            {isId
+              ? "Gagal memuat data grafik historis desk. Periksa koneksi atau coba muat ulang."
+              : "Failed to load desk historical chart series. Please try again."}
+          </span>
+          <button
+            type="button"
+            onClick={() => void deskBatchQuery.refetch()}
+            className="font-mono-num min-h-[32px] cursor-pointer rounded-[4px] border border-[var(--semantic-loss)]/50 bg-card px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-[var(--accent-phi)]"
+          >
+            {isId ? "Coba Lagi" : "Retry"}
+          </button>
+        </div>
       ) : (
         <RichMetricChart
           key={activeSpec.id}

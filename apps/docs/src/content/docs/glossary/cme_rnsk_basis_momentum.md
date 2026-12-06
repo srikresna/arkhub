@@ -35,7 +35,7 @@ Positive 20D/60D Basis-Momentum paired with tightening front-curve spreads signa
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & Calibration](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & Calibration](/models/impact-matrix/)
 - **Related Glossary Terms**: [`futures_flow`](/glossary/futures_flow/) · [`cvol_surface`](/glossary/cvol_surface/) · [`cme_options_walls`](/glossary/cme_options_walls/) · [`comex_registered_eligible`](/glossary/comex_registered_eligible/)
 
 ---

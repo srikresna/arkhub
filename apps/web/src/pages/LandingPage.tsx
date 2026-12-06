@@ -7,6 +7,7 @@ import { gsap, ScrollTrigger } from "../lib/motion"
 import { LandingHeader } from "../components/landing/LandingHeader"
 import { HeroSacredBackdrop } from "../components/landing/SacredGeometry"
 import { HeroPreviewConsole } from "../components/landing/HeroPreviewConsole"
+import { useToast } from "../components/ui/Toast"
 
 const CurriculumAtlasSection = lazy(() =>
   import("../components/landing/CurriculumAtlasSection").then((m) => ({
@@ -44,8 +45,27 @@ function DeferredMountSignal({ onReady }: { onReady: () => void }) {
 
 export function LandingPage() {
   const { t, me, locale } = useApp()
+  const { notify } = useToast()
   const rootRef = useRef<HTMLDivElement>(null)
   const [belowFoldReady, setBelowFoldReady] = useState(false)
+  const [discordPending, setDiscordPending] = useState(false)
+
+  const handleDiscordSignIn = useCallback(async () => {
+    if (discordPending) return
+    setDiscordPending(true)
+    try {
+      await api.auth.signInDiscord()
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : locale === "id"
+            ? "Gagal memulai login Discord. Silakan coba lagi."
+            : "Failed to start Discord sign-in. Please try again."
+      notify(msg, "error")
+      setDiscordPending(false)
+    }
+  }, [discordPending, locale, notify])
 
   const handleBelowFoldReady = useCallback(() => {
     setBelowFoldReady(true)
@@ -397,8 +417,9 @@ export function LandingPage() {
                   {!me ? (
                     <button
                       type="button"
-                      onClick={() => api.auth.signInDiscord().catch(() => undefined)}
-                      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 text-sm font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] sm:w-auto"
+                      disabled={discordPending}
+                      onClick={() => void handleDiscordSignIn()}
+                      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 text-sm font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                     >
                       <DiscordLogo size={17} aria-hidden="true" />
                       <span>{t.landing.heroSecondaryCta}</span>

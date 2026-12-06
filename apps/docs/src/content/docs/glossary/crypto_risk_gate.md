@@ -34,7 +34,7 @@ When the RQ-03 veto triggers, aggressive BTCUSD/ETHUSD long exposure is suspende
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 - **Related Glossary Terms**: [`active_drivers_shapley`](/glossary/active_drivers_shapley/) · [`fast_daily_bias`](/glossary/fast_daily_bias/) · [`morning_digest`](/glossary/morning_digest/) · [`metals_defensive_overlay`](/glossary/metals_defensive_overlay/)
 
 ---

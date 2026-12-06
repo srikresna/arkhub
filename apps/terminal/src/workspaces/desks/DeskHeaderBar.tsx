@@ -1,5 +1,6 @@
 import { ArrowSquareOut } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
+import { formatTimestamp } from "@/lib/format"
 import { buildWikiUrl, findNavItem } from "@/lib/navigation"
 import { Badge } from "@/components/ui/badge"
 
@@ -16,7 +17,7 @@ interface DeskHeaderBarProps {
 }
 
 export function DeskHeaderBar({ deskPage, asOfUtc, statusBadge }: DeskHeaderBarProps) {
-  const { locale } = useTerminal()
+  const { locale, timezone } = useTerminal()
   const isId = locale === "id"
   const navItem = findNavItem(deskPage)
 
@@ -41,7 +42,7 @@ export function DeskHeaderBar({ deskPage, asOfUtc, statusBadge }: DeskHeaderBarP
         <div className="flex flex-wrap items-center gap-2">
           {asOfUtc && (
             <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-              {isId ? "Per" : "As of"} {asOfUtc.slice(0, 16).replace("T", " ")} UTC
+              {isId ? "Per" : "As of"} {formatTimestamp(asOfUtc, timezone)}
             </span>
           )}
           <a

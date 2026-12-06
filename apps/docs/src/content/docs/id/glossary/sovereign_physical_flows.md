@@ -35,7 +35,7 @@ Kenaikan konsisten cadangan emas PBoC dan penyusutan stok brankas LBMA/LME bersi
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`etf_flows`](/id/glossary/etf_flows/) · [`etf_issuers_legend`](/id/glossary/etf_issuers_legend/) · [`ofac_shadow_fleet`](/id/glossary/ofac_shadow_fleet/) · [`f13_etf_crowding`](/id/glossary/f13_etf_crowding/)
 
 ---

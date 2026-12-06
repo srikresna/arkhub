@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query"
 import { ArrowsLeftRight, Info, Warning } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchI101Api } from "@/lib/apiI101"
+import { buildGexReceipt } from "@/lib/auditReceipts"
 import { cn } from "@/lib/utils"
+import { AuditMathButton } from "@/components/AuditExportMenu"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -43,6 +45,8 @@ const CME_FX_PRODUCT_ORDER: readonly string[] = [
   "USDCAD",
   "USDCHF"
 ]
+
+const NON_IMPACT_GEX_SYMBOLS = new Set<string>(["ZN1", "ZN", "PL1"])
 
 const PRODUCT_PILL_LABELS: Readonly<Record<string, string>> = {
   ES1: "ES1",
@@ -206,6 +210,23 @@ export function QuantGexCtaRvPanel({
 
   const asOfDisplay = query.data?.asOfUtc ?? asStr(gexBundle?.asOf) ?? asStr(gexCtaRoot?.asOf)
 
+  const handleOpenAssetDeepDive = (sym: string) => {
+    if (NON_IMPACT_GEX_SYMBOLS.has(sym.trim().toUpperCase())) return
+    openAssetDeepDive(sym)
+  }
+
+  const gexReceipt = useMemo(() => {
+    if (productsBySymbol.size === 0) return null
+    return buildGexReceipt({
+      asOf: (asOfDisplay ?? "").slice(0, 10) || "—",
+      riskFreeRatePct: riskFreePct,
+      charmSignConvention: selectedProduct?.charmSignConvention,
+      proxyDisclaimer: disclaimerText,
+      selectedSymbol: resolvedSelectedSymbol,
+      products: Array.from(productsBySymbol.values())
+    })
+  }, [productsBySymbol, asOfDisplay, riskFreePct, selectedProduct, disclaimerText, resolvedSelectedSymbol])
+
   if (query.isLoading) {
     return (
       <div className="space-y-4">
@@ -287,7 +308,7 @@ export function QuantGexCtaRvPanel({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 max-w-full space-y-4">
       <FunnelPanel
         title={
           isId
@@ -310,6 +331,7 @@ export function QuantGexCtaRvPanel({
             {riskFreePct !== null && (
               <Badge variant="outline">r = {riskFreePct.toFixed(2)}%</Badge>
             )}
+            {gexReceipt && <AuditMathButton receipt={gexReceipt} />}
           </div>
         }
       >
@@ -353,13 +375,19 @@ export function QuantGexCtaRvPanel({
             <div className="space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-[5px] border border-border bg-secondary/35 px-3 py-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openAssetDeepDive(selectedProduct.symbol)}
-                    className="font-mono-num cursor-pointer text-sm font-semibold text-[var(--accent-phi)] hover:underline"
-                  >
-                    {PRODUCT_PILL_LABELS[selectedProduct.symbol] ?? selectedProduct.symbol}
-                  </button>
+                  {NON_IMPACT_GEX_SYMBOLS.has(selectedProduct.symbol.toUpperCase()) ? (
+                    <span className="font-mono-num text-sm font-semibold text-foreground">
+                      {PRODUCT_PILL_LABELS[selectedProduct.symbol] ?? selectedProduct.symbol}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenAssetDeepDive(selectedProduct.symbol)}
+                      className="font-mono-num cursor-pointer text-sm font-semibold text-[var(--accent-phi)] hover:underline"
+                    >
+                      {PRODUCT_PILL_LABELS[selectedProduct.symbol] ?? selectedProduct.symbol}
+                    </button>
+                  )}
                   <Badge variant="outline">
                     {selectedProduct.productCode} → {selectedProduct.underlyingCode}
                   </Badge>
@@ -522,10 +550,11 @@ export function QuantGexCtaRvPanel({
         executionLadder={query.data.executionLadder}
         rvMatrix={query.data.rvMatrix}
         assets={asRec(gexCtaRoot?.assets)}
+        asOfUtc={asOfDisplay}
         isId={isId}
         activeSymbol={activeSymbol}
         defaultTab={defaultTableTab}
-        onOpenAssetDeepDive={openAssetDeepDive}
+        onOpenAssetDeepDive={handleOpenAssetDeepDive}
         openGlossary={openGlossary}
       />
     </div>

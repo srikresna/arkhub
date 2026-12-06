@@ -62,6 +62,8 @@ export const CANONICAL_CRM_SYMBOL_ALIASES: Readonly<Record<string, CrmSymbolAlia
   "6S1!": { asset: "USDCHF", sign: -1 },
   "6S1": { asset: "USDCHF", sign: -1 },
   CHFUSD: { asset: "USDCHF", sign: -1 },
+  "6N1!": { asset: "NZDUSD", sign: 1 },
+  "6N1": { asset: "NZDUSD", sign: 1 },
   "BTCUSDT.P": { asset: "BTCUSD", sign: 1 },
   BTCUSDT: { asset: "BTCUSD", sign: 1 },
   "BTC/USDT": { asset: "BTCUSD", sign: 1 },
@@ -76,16 +78,17 @@ export const CANONICAL_CRM_SYMBOL_ALIASES: Readonly<Record<string, CrmSymbolAlia
   "MET1!": { asset: "ETHUSD", sign: 1 }
 }
 
+const G8_FX_STANDARD_LOT_PAIRS = [
+  "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD",
+  "EURGBP", "EURJPY", "EURCHF", "EURAUD", "EURCAD", "EURNZD",
+  "GBPJPY", "GBPCHF", "GBPAUD", "GBPCAD", "GBPNZD",
+  "AUDJPY", "AUDCAD", "AUDCHF", "AUDNZD",
+  "NZDJPY", "NZDCAD", "NZDCHF",
+  "CADJPY", "CADCHF", "CHFJPY"
+] as const
+
 export const CANONICAL_CONTRACT_MULTIPLIERS: Readonly<Record<string, number>> = {
-  EURUSD: 100_000,
-  GBPUSD: 100_000,
-  USDJPY: 100_000,
-  AUDUSD: 100_000,
-  USDCAD: 100_000,
-  USDCHF: 100_000,
-  NZDUSD: 100_000,
-  EURGBP: 100_000,
-  AUDJPY: 100_000,
+  ...Object.fromEntries(G8_FX_STANDARD_LOT_PAIRS.map((pair) => [pair, 100_000])),
   XAUUSD: 100,
   XAGUSD: 5_000,
   HG1: 25_000,

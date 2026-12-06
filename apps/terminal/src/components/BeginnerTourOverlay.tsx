@@ -6,13 +6,19 @@ import {
   Compass,
   Path,
   ShieldWarning,
-  Star,
-  X
+  Star
 } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle
+} from "@/components/ui/dialog"
 
 interface TourStep {
   readonly id: string
@@ -61,8 +67,8 @@ const TOUR_STEPS: readonly TourStep[] = [
     icon: ShieldWarning,
     titleId: "3. Selaraskan Horizon 20D vs 1–5D & Hormati Veto",
     titleEn: "3. Align 20D vs 1–5D Horizons & Respect Vetoes",
-    subtitleId: "Matriks 14 Aset · Proteksi Risiko Kripto & Cash-Drain",
-    subtitleEn: "14-Asset Matrix · Crypto Risk Guardrail & Cash-Drain",
+    subtitleId: "Matriks 39 Aset · Proteksi Risiko Kripto & Cash-Drain",
+    subtitleEn: "39-Asset Matrix · Crypto Risk Guardrail & Cash-Drain",
     bodyId:
       "Fokus pada status HIGH CONVICTION ALIGNED ketika rezim 20D searah dengan momentum 1–5D. Saat Proteksi Risiko Kripto, EBP Tail Guard, atau Cash-Drain aktif, prioritaskan proteksi modal dan hindari posisi melawan veto.",
     bodyEn:
@@ -78,11 +84,11 @@ const TOUR_STEPS: readonly TourStep[] = [
     subtitleId: "Watchlist Fokus · ΦARK Watch (Terminal) ↔ ΦARK Hub (Desk)",
     subtitleEn: "Focus Watchlist · ΦARK Watch (Terminal) ↔ ΦARK Hub (Desk)",
     bodyId:
-      "ΦARK Watch dan ΦARK Hub bekerja sebagai satu sistem utuh: riset makro di sini, eksekusi plan dan jurnal di desk. Tandai aset fokusmu di Watchlist, lalu teruskan snapshot 20D/1–5D dari Bedah 14 Aset langsung ke Weekly Plan atau Trade Journal di ΦARK Hub.",
+      "ΦARK Watch dan ΦARK Hub bekerja sebagai satu sistem utuh: riset makro di sini, eksekusi plan dan jurnal di desk. Tandai aset fokusmu di Watchlist, lalu teruskan snapshot 20D/1–5D dari Bedah 39 Aset langsung ke Weekly Plan atau Trade Journal di ΦARK Hub.",
     bodyEn:
-      "ΦARK Watch and ΦARK Hub operate as two halves of one trading system: macro and flow here, execution plans and journal on the desk. Pin your focus assets to Watchlist, then carry the 20D/1–5D snapshot from 14-Asset Deep Dive straight into your ΦARK Hub Plan or Journal.",
-    tipId: "Beralih ke Mode Pro di bilah atas atau sidebar kapan saja untuk membuka seluruh 20 ruang kerja kuantitatif.",
-    tipEn: "Switch to Pro Mode in the top bar or sidebar anytime to open all 20 quantitative workspaces."
+      "ΦARK Watch and ΦARK Hub operate as two halves of one trading system: macro and flow here, execution plans and journal on the desk. Pin your focus assets to Watchlist, then carry the 20D/1–5D snapshot from 39-Asset Deep Dive straight into your ΦARK Hub Plan or Journal.",
+    tipId: "Beralih ke Mode Pro di bilah atas atau sidebar kapan saja untuk membuka seluruh 30 halaman kuantitatif.",
+    tipEn: "Switch to Pro Mode in the top bar or sidebar anytime to open all 30 quantitative workspaces."
   }
 ]
 
@@ -109,18 +115,14 @@ export function BeginnerTourOverlay() {
 
   const handleClose = () => {
     setAutoPromptDismissed(true)
+    setTourOpen(false)
     completeTour()
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={isId ? "Panduan Mulai dalam 60 Detik" : "Start in 60 Seconds Guide"}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
-    >
-      <div className="w-full max-w-lg overflow-hidden rounded-[8px] border border-[var(--accent-phi)]/45 bg-card shadow-[var(--shadow-float)]">
-        <div className="flex items-center justify-between gap-2 border-b border-border bg-[var(--accent-phi-soft)]/35 px-4 py-3">
+    <Dialog open={shouldShow} onOpenChange={(open) => !open && handleClose()}>
+      <DialogContent className="max-w-lg overflow-hidden border-[var(--accent-phi)]/45 p-0">
+        <DialogHeader className="border-b border-border bg-[var(--accent-phi-soft)]/35 px-4 py-3 pr-12">
           <div className="flex items-center gap-2">
             <Badge variant="phi" className="text-[10px]">
               {isId ? "Mulai dalam 60 Detik" : "Start in 60 Seconds"}
@@ -129,15 +131,13 @@ export function BeginnerTourOverlay() {
               {stepIdx + 1} / {TOUR_STEPS.length}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label={isId ? "Tutup panduan" : "Close guide"}
-            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[4px] border border-border bg-secondary text-[var(--ink-secondary)] hover:text-foreground"
-          >
-            <X size={14} />
-          </button>
-        </div>
+          <DialogTitle className="sr-only">
+            {isId ? "Panduan Mulai dalam 60 Detik" : "Start in 60 Seconds Guide"}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            {isId ? step.subtitleId : step.subtitleEn}
+          </DialogDescription>
+        </DialogHeader>
 
         <div className="h-1 w-full bg-secondary">
           <div
@@ -200,14 +200,7 @@ export function BeginnerTourOverlay() {
               </Button>
             )}
             {isLast ? (
-              <Button
-                variant="phi"
-                size="xs"
-                onClick={() => {
-                  setTourOpen(false)
-                  handleClose()
-                }}
-              >
+              <Button variant="phi" size="xs" onClick={handleClose}>
                 <CheckCircle size={13} weight="fill" />
                 <span>{isId ? "Mulai Eksplorasi" : "Start Exploring"}</span>
               </Button>
@@ -219,7 +212,7 @@ export function BeginnerTourOverlay() {
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

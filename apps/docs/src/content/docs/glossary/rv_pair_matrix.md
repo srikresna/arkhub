@@ -34,7 +34,7 @@ Pairs combining |Z| ≥ 2.0, short mean-reversion half-life (<20D), and Dalio qu
 ## Related Models & Terms
 
 - **Model Specification**: [Decision Architecture, GEX/CTA, Fair-Value & CRO Risk](/quant/decision-derivatives-cro/)
-- **Related Glossary Terms**: [`meucci_pca_neff`](/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/glossary/macro_fair_value_z/) · [`global_liquidity_cycle`](/glossary/global_liquidity_cycle/) · [`inst_retail_divergence`](/glossary/inst_retail_divergence/)
+- **Related Glossary Terms**: [`meucci_pca_neff`](/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/glossary/macro_fair_value_z/) · [`nelson_siegel_fx_curve`](/glossary/nelson_siegel_fx_curve/) · [`lustig_verdelhan_dol_carry`](/glossary/lustig_verdelhan_dol_carry/)
 
 ---
 

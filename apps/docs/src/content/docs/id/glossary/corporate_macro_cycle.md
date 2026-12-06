@@ -34,7 +34,7 @@ Difusi revisi EPS positif dengan buyback dan AI CapEx kuat menopang tren bullish
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`sec_insider`](/id/glossary/sec_insider/)
 
 ---

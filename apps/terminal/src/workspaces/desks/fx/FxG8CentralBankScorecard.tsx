@@ -90,7 +90,7 @@ export function FxG8CentralBankScorecard({
       banks.map((b) => ({
         bank: b.bank_code,
         currency: b.currency,
-        impliedBp: isNum(b.implied_rate_path_bp) ? Number(b.implied_rate_path_bp.toFixed(1)) : 0
+        impliedBp: isNum(b.implied_rate_path_bp) ? Number(b.implied_rate_path_bp.toFixed(1)) : null
       })),
     [banks]
   )
@@ -133,7 +133,9 @@ export function FxG8CentralBankScorecard({
                 ? "Skor Bank Sentral G8 + PBoC & Jalur Suku Bunga Tersirat"
                 : "G8 + PBoC Central Bank Scorecard & Implied Rate Path"}
             </h2>
-            <Badge variant="phi">8 CB · {scorecard.as_of}</Badge>
+            <Badge variant="phi">
+              {banks.length} CB · {scorecard.as_of}
+            </Badge>
           </div>
           {takeaway && (
             <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">{takeaway}</p>
@@ -259,11 +261,13 @@ export function FxG8CentralBankScorecard({
                   <Cell
                     key={entry.bank}
                     fill={
-                      entry.impliedBp >= 15
-                        ? "var(--semantic-loss)"
-                        : entry.impliedBp <= -15
-                          ? "var(--semantic-profit)"
-                          : "var(--accent-phi)"
+                      isNum(entry.impliedBp)
+                        ? entry.impliedBp >= 15
+                          ? "var(--semantic-loss)"
+                          : entry.impliedBp <= -15
+                            ? "var(--semantic-profit)"
+                            : "var(--accent-phi)"
+                        : "var(--ink-muted)"
                     }
                   />
                 ))}

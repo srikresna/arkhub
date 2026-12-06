@@ -10,14 +10,29 @@ import {
   XAxis,
   YAxis
 } from "recharts"
-import { QUANT_CORE_ASSETS, type RegimeAnalogueMetric } from "@phark/shared"
+import type { RegimeAnalogueMetric } from "@phark/shared"
 import type { WatchQuantAnaloguesResponse } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getQuadrantBadgeVariant, PILLAR_META } from "./quantUiHelpers"
+import { getQuadrantBadgeVariant, orderQuantAssets, PILLAR_META } from "./quantUiHelpers"
+
+function hasAnyForwardReturn(match: {
+  readonly fwd5?: Readonly<Record<string, number | null>>
+  readonly fwd20?: Readonly<Record<string, number | null>>
+  readonly fwd60?: Readonly<Record<string, number | null>>
+}): boolean {
+  const buckets = [match.fwd5, match.fwd20, match.fwd60]
+  for (const b of buckets) {
+    if (!b) continue
+    for (const v of Object.values(b)) {
+      if (typeof v === "number" && Number.isFinite(v)) return true
+    }
+  }
+  return false
+}
 
 export interface QuantAnaloguesResultsProps {
   readonly data: WatchQuantAnaloguesResponse | undefined
@@ -58,11 +73,17 @@ export function QuantAnaloguesResults({
     }))
   }, [data, analogueAsset])
 
+  const validAnalogues = useMemo(
+    () => (data?.analogues ?? []).filter((m) => hasAnyForwardReturn(m)),
+    [data?.analogues]
+  )
+
   const forwardRows = useMemo(() => {
     const summary = data?.forwardSummary ?? {}
+    const orderedAll = orderQuantAssets(Object.keys(summary))
     const orderedSyms = [
       analogueAsset,
-      ...QUANT_CORE_ASSETS.filter((s) => s !== analogueAsset)
+      ...orderedAll.filter((s) => s !== analogueAsset)
     ]
     return orderedSyms
       .filter((sym) => Boolean(summary[sym]))
@@ -91,7 +112,7 @@ export function QuantAnaloguesResults({
     )
   }
 
-  if (!data?.archiveAvailable || data.analogues.length === 0) {
+  if (!data?.archiveAvailable || validAnalogues.length === 0) {
     return (
       <div className="rounded-[6px] border border-dashed border-border bg-secondary/35 px-4 py-10 text-center text-xs text-[var(--ink-muted)]">
         {isId
@@ -113,7 +134,7 @@ export function QuantAnaloguesResults({
                   : `Forward Return Fan (t=0 Rebased) · ${analogueAsset}`}
               </div>
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                P10–P90 · IQR (P25–P75) · Median · Mean ({data.analogues.length}{" "}
+                P10–P90 · IQR (P25–P75) · Median · Mean ({validAnalogues.length}{" "}
                 {isId ? "episode" : "episodes"})
               </div>
             </div>
@@ -321,8 +342,8 @@ export function QuantAnaloguesResults({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs font-semibold text-foreground">
             {isId
-              ? `Top-${data.analogues.length} Episode Historis Non-Overlapping`
-              : `Top-${data.analogues.length} Non-Overlapping Historical Episodes`}
+              ? `Top-${validAnalogues.length} Episode Historis Non-Overlapping`
+              : `Top-${validAnalogues.length} Non-Overlapping Historical Episodes`}
           </div>
           <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
             {isId ? "Metrik" : "Metric"}: {metric.toUpperCase()} ·{" "}
@@ -333,7 +354,7 @@ export function QuantAnaloguesResults({
         </div>
 
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {data.analogues.map((match, rankIdx) => {
+          {validAnalogues.map((match, rankIdx) => {
             const r5 = match.fwd5[analogueAsset]
             const r20 = match.fwd20[analogueAsset]
             const r60 = match.fwd60[analogueAsset]

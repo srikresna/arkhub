@@ -206,7 +206,9 @@ export function deriveCurveTables(
   pushNom("TREASURY:PAR_6M", "6M", "Treasury Par", null)
   pushNom("TREASURY:PAR_1Y", "1Y", "Treasury Par", null)
   pushNom("FRED:DGS2", "2Y", "FRED CMT", pillarALabel)
+  pushNom("TREASURY:PAR_3Y", "3Y", "Treasury Par", null)
   pushNom("TREASURY:PAR_5Y", "5Y", "Treasury Par", "Belly")
+  pushNom("TREASURY:PAR_7Y", "7Y", "Treasury Par", null)
   pushNom("FRED:DGS10", "10Y", "FRED CMT", "Benchmark")
   pushNom("TREASURY:PAR_20Y", "20Y", "Treasury Par", null)
   pushNom("FRED:DGS30", "30Y", "FRED CMT", "Long End")
@@ -250,6 +252,21 @@ export function deriveCurveTables(
       })
     }
   }
+  if (dgs30 && dgs2) {
+    const m = buildMatchedDiffPoints(dgs30.points, dgs2.points)
+    const last = m[m.length - 1]
+    if (last) {
+      real.push({
+        seriesId: "FRED:DGS30",
+        label: "2s30s (30Y−2Y)",
+        kind: "Spread",
+        value: last[1],
+        ts: last[0],
+        sourceTag: "DGS30−DGS2",
+        derived: true
+      })
+    }
+  }
   if (dgs30 && dgs10) {
     const m = buildMatchedDiffPoints(dgs30.points, dgs10.points)
     const last = m[m.length - 1]
@@ -270,10 +287,20 @@ export function deriveCurveTables(
 
 export function deriveFedWatchData(rawFedwatch: Record<string, unknown> | null | undefined): {
   readonly fedwatchMeetings: readonly FedWatchMeetingRow[]
+  readonly ecbMeetings: readonly FedWatchMeetingRow[]
+  readonly ecbAsOfDate: string | null
   readonly fedwatchHistory: Readonly<Record<string, readonly FedWatchHistoryPoint[]>>
 } {
   const fw = (rawFedwatch ?? null) as {
     readonly meetings?: readonly {
+      readonly meeting_date: string
+      readonly prob_ease: number
+      readonly prob_hold: number
+      readonly prob_hike: number
+      readonly implied_rate?: number | null
+    }[]
+    readonly ecb_as_of_date?: string | null
+    readonly ecb_meetings?: readonly {
       readonly meeting_date: string
       readonly prob_ease: number
       readonly prob_hold: number
@@ -291,13 +318,21 @@ export function deriveFedWatchData(rawFedwatch: Record<string, unknown> | null |
       }[]
     >
   } | null
-  const meetings = (fw?.meetings ?? []).slice(0, 8).map((m) => ({
+  const mapMeeting = (m: {
+    readonly meeting_date: string
+    readonly prob_ease: number
+    readonly prob_hold: number
+    readonly prob_hike: number
+    readonly implied_rate?: number | null
+  }): FedWatchMeetingRow => ({
     meeting: m.meeting_date.slice(0, 10),
     ease: Number((m.prob_ease > 1 ? m.prob_ease : m.prob_ease * 100).toFixed(1)),
     hold: Number((m.prob_hold > 1 ? m.prob_hold : m.prob_hold * 100).toFixed(1)),
     hike: Number((m.prob_hike > 1 ? m.prob_hike : m.prob_hike * 100).toFixed(1)),
     impliedRate: m.implied_rate
-  }))
+  })
+  const meetings = (fw?.meetings ?? []).slice(0, 8).map(mapMeeting)
+  const ecbMeetings = (fw?.ecb_meetings ?? []).map(mapMeeting)
   const history: Record<string, readonly FedWatchHistoryPoint[]> = {}
   for (const [md, rows] of Object.entries(fw?.history_by_meeting ?? {})) {
     history[md.slice(0, 10)] = rows.map((r) => ({
@@ -308,7 +343,12 @@ export function deriveFedWatchData(rawFedwatch: Record<string, unknown> | null |
       impliedRate: r.implied_rate ?? null
     }))
   }
-  return { fedwatchMeetings: meetings, fedwatchHistory: history }
+  return {
+    fedwatchMeetings: meetings,
+    ecbMeetings,
+    ecbAsOfDate: fw?.ecb_as_of_date ?? null,
+    fedwatchHistory: history
+  }
 }
 
 export function deriveVolTermData(

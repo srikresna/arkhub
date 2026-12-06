@@ -54,7 +54,11 @@ export interface NormalizedCtaRow {
   readonly pivotLong: number | null
   readonly pivotStrongLong: number | null
   readonly flatDistancePct: number | null
+  readonly rv10Pct: number | null
+  readonly rv20Pct: number | null
+  readonly rv60Pct: number | null
   readonly rvMaxPct: number | null
+  readonly targetVolPct: number | null
   readonly dominantWindow: string | null
   readonly leverage: number | null
   readonly maxLeverage: number | null
@@ -211,7 +215,11 @@ export function normalizeCtaRows(
       pivotLong: asNum(piv?.halfLong ?? piv?.long),
       pivotStrongLong: asNum(piv?.fullLong ?? piv?.strongLong),
       flatDistancePct: asNum(cNode?.flatDistancePct),
+      rv10Pct: asNum(vNode?.rv10Pct),
+      rv20Pct: asNum(vNode?.rv20Pct),
+      rv60Pct: asNum(vNode?.rv60Pct),
       rvMaxPct: asNum(vNode?.rvMaxPct ?? vNode?.activeRvPct),
+      targetVolPct: asNum(vNode?.targetVolPct),
       dominantWindow: asStr(vNode?.dominantWindow),
       leverage: asNum(vNode?.leverage),
       maxLeverage: asNum(vNode?.maxLeverage),

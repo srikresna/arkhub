@@ -34,7 +34,7 @@ Extreme Managed Money net longs warn of sharp air-pocket pullbacks even inside b
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 - **Related Glossary Terms**: [`cot_asset_manager`](/glossary/cot_asset_manager/) · [`cot_leveraged_funds`](/glossary/cot_leveraged_funds/) · [`cot_producer_commercial`](/glossary/cot_producer_commercial/) · [`cot_swap_dealer`](/glossary/cot_swap_dealer/)
 
 ---

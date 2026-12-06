@@ -88,25 +88,25 @@ export function FlowI101EtfIntradaySection({
       <FunnelPanel
         title={
           isId
-            ? "Arus Harian 14 ETF Global/FX/EM (FX · Tiongkok · EM · Developed ex-US)"
-            : "14 Global, FX & EM ETF Daily Flows (FX · China · EM · Developed ex-US)"
+            ? `Arus Harian ${etfs.length > 0 ? `${etfs.length} ` : ""}ETF Global/FX/EM (FX · Tiongkok · EM · Developed ex-US)`
+            : `${etfs.length > 0 ? `${etfs.length} ` : ""}Global, FX & EM ETF Daily Flows (FX · China · EM · Developed ex-US)`
         }
         stage="LOCAL"
         glossaryKey="etf_concentration_flows"
         asOfUtc={globalEtf?.asOf ?? asOfUtc}
         beginnerSummary={
           isId
-            ? "Memantau arus modal harian dan 5-hari lintas 14 ETF mata uang (FXE/FXY/FXB/FXA), Tiongkok (FXI/KWEB/MCHI), Emerging Markets (EEM), serta pasar maju di luar AS (EZU/EWJ/EWG/EWU/EWA/EWC)."
-            : "Tracks daily and 5-day creation/redemption flows across 14 global FX (FXE/FXY/FXB/FXA), China (FXI/KWEB/MCHI), EM (EEM), and Developed ex-US (EZU/EWJ/EWG/EWU/EWA/EWC) ETFs."
+            ? `Memantau arus modal harian dan 5-hari lintas ${etfs.length > 0 ? etfs.length : "sejumlah"} ETF mata uang (FXE/FXY/FXB/FXA), Tiongkok (FXI/KWEB/MCHI), Emerging Markets (EEM), serta pasar maju di luar AS (EZU/EWJ/EWG/EWU/EWA/EWC).`
+            : `Tracks daily and 5-day creation/redemption flows across ${etfs.length > 0 ? etfs.length : "tracked"} global FX (FXE/FXY/FXB/FXA), China (FXI/KWEB/MCHI), EM (EEM), and Developed ex-US (EZU/EWJ/EWG/EWU/EWA/EWC) ETFs.`
         }
       >
         {isLoading ? (
           <div className="hairline-subtle flex h-28 items-center justify-center text-xs text-[var(--ink-muted)]">
-            {isId ? "Memuat arus 14 ETF Global/FX/EM..." : "Loading 14 Global/FX/EM ETF flows..."}
+            {isId ? "Memuat arus ETF Global/FX/EM..." : "Loading Global/FX/EM ETF flows..."}
           </div>
         ) : etfs.length === 0 ? (
           <div className="hairline-subtle flex h-28 items-center justify-center text-xs text-[var(--ink-muted)]">
-            {isId ? "Menunggu snapshot arus 14 ETF Global/FX/EM." : "Awaiting 14 Global/FX/EM ETF flows snapshot."}
+            {isId ? "Menunggu snapshot arus ETF Global/FX/EM." : "Awaiting Global/FX/EM ETF flows snapshot."}
           </div>
         ) : (
           <div className="space-y-3 text-xs">
@@ -154,7 +154,7 @@ export function FlowI101EtfIntradaySection({
                     color: selectedCat === cat ? "var(--accent-phi)" : "var(--ink-secondary)"
                   }}
                 >
-                  {cat === "ALL" ? (isId ? "Semua (14)" : "All (14)") : cat}
+                  {cat === "ALL" ? (isId ? `Semua (${etfs.length})` : `All (${etfs.length})`) : cat}
                 </button>
               ))}
             </div>

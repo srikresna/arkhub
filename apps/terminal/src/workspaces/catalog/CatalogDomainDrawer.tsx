@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowRight, Database, FileCsv, MagnifyingGlass } from "@phosphor-icons/react"
-import { watchApi, type WatchCatalogDomainItem } from "@/lib/api"
+import { watchApi, type WatchCatalogDomainItem, type WatchDomainRawRow } from "@/lib/api"
 import { downloadTextFile, rowsToCsv } from "@/lib/auditReceipts"
 import { humanizeStatusToken } from "@/lib/format"
 import type { PageId } from "@/lib/navigation"
@@ -53,8 +53,44 @@ export function CatalogDomainDrawer({
   }, [domainKey])
   const domainQuery = useQuery({
     queryKey: ["watch", "catalog-domain-raw", domainKey, entityFilter],
-    queryFn: ({ signal }) =>
-      watchApi.flowDomain(domainKey, entityFilter || undefined, 500, { signal }),
+    queryFn: async ({ signal }) => {
+      if (domainKey === "news_intel") {
+        const res = await watchApi.news(entityFilter || undefined, 200, signal)
+        const entitiesSet = new Set<string>()
+        const rows: WatchDomainRawRow[] = res.articles.map((art) => {
+          const primaryAsset = art.assetsJson[0] ?? art.source
+          for (const sym of art.assetsJson) {
+            if (sym) entitiesSet.add(sym)
+          }
+          return {
+            domain: "news_intel",
+            entityKey: primaryAsset,
+            recordTs: art.publishedAt,
+            subKey: art.impactLevel ?? "NEWS",
+            source: art.source,
+            fetchedAt: res.asOfUtc,
+            payloadJson: {
+              title: art.title,
+              source: art.source,
+              sentiment: art.sentimentScore,
+              impact: art.impactLevel,
+              assets: art.assetsJson.join(", "),
+              summary: art.summary
+            }
+          }
+        })
+        return {
+          domain: "news_intel",
+          entityKey: entityFilter || null,
+          availableEntities: Array.from(entitiesSet).sort(),
+          summary: res.velocity,
+          summaryAsOfUtc: res.asOfUtc,
+          rawCount: rows.length,
+          rawRows: rows
+        }
+      }
+      return watchApi.flowDomain(domainKey, entityFilter || undefined, 500, { signal })
+    },
     enabled: Boolean(domainKey),
     staleTime: 60_000
   })
@@ -206,15 +242,20 @@ export function CatalogDomainDrawer({
           </Badge>
         </div>
 
-        <div className="h-[calc(100vh-170px)] overflow-auto p-4">
+        <div className="min-h-0 flex-1 overflow-auto p-4">
           {domainQuery.isPending ? (
             <div className="space-y-2">
               <Skeleton className="h-8 w-full" />
               <Skeleton className="h-64 w-full" />
             </div>
           ) : domainQuery.isError ? (
-            <div className="rounded-[6px] border border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)] p-4 text-xs text-[var(--semantic-loss)]">
-              {isId ? "Gagal memuat baris mentah domain." : "Failed to load raw domain rows."}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)] p-4 text-xs text-[var(--semantic-loss)]">
+              <span>
+                {isId ? "Gagal memuat baris mentah domain." : "Failed to load raw domain rows."}
+              </span>
+              <Button variant="outline" size="xs" onClick={() => void domainQuery.refetch()}>
+                {isId ? "Coba Lagi" : "Retry"}
+              </Button>
             </div>
           ) : filteredRows.length === 0 ? (
             <div className="rounded-[6px] border border-dashed border-border p-8 text-center text-xs text-[var(--ink-muted)]">

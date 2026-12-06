@@ -25,9 +25,11 @@ import {
   revokeWatchApiToken
 } from "../services/watchQuant"
 
-function buildLedgerErrorResponse(
+export function buildQuantErrorResponse(
   cause: Cause.Cause<unknown>,
-  set: { status?: number | string }
+  set: { status?: number | string },
+  fallbackDefectMessage = "Unexpected ledger export error",
+  nodeEnv = process.env.NODE_ENV
 ) {
   const failure = Cause.failureOption(cause)
   if (failure._tag === "Some") {
@@ -45,10 +47,14 @@ function buildLedgerErrorResponse(
       return { error: err.message ?? "Validation error", code: err._tag }
     }
     set.status = 500
-    return { error: err.message ?? "Internal error", code: err._tag ?? "InternalError" }
+    const isProd = nodeEnv === "production"
+    return {
+      error: isProd ? "Internal server error" : (err.message ?? "Internal error"),
+      code: err._tag ?? "InternalError"
+    }
   }
   set.status = 500
-  return { error: "Unexpected ledger export error", code: "InternalDefect" }
+  return { error: fallbackDefectMessage, code: "InternalDefect" }
 }
 
 export const quantRoutes = new Elysia()
@@ -210,7 +216,7 @@ export const quantRoutes = new Elysia()
               }
             })
           }
-          return buildLedgerErrorResponse(exit.cause, set)
+          return buildQuantErrorResponse(exit.cause, set)
         },
         {
           query: t.Object({
@@ -397,26 +403,7 @@ export const quantRoutes = new Elysia()
             })
           }
 
-          const failure = Cause.failureOption(exit.cause)
-          if (failure._tag === "Some") {
-            const err = failure.value
-            if (err._tag === "UnauthorizedError") {
-              set.status = 401
-              return { error: err.message, code: err._tag }
-            }
-            if (err._tag === "ForbiddenError") {
-              set.status = 403
-              return { error: err.message, code: err._tag }
-            }
-            if (err._tag === "ValidationError") {
-              set.status = 400
-              return { error: err.message, code: err._tag }
-            }
-            set.status = 500
-            return { error: err.message, code: err._tag }
-          }
-          set.status = 500
-          return { error: "Unexpected export error", code: "InternalDefect" }
+          return buildQuantErrorResponse(exit.cause, set, "Unexpected export error")
         },
         {
           query: t.Object({
@@ -453,7 +440,7 @@ export const quantRoutes = new Elysia()
               }
             })
           }
-          return buildLedgerErrorResponse(exit.cause, set)
+          return buildQuantErrorResponse(exit.cause, set)
         },
         {
           query: t.Object({

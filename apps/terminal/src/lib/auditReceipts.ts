@@ -282,23 +282,33 @@ export function buildDailyPulseReceipt(input: {
   readonly asOf: string
   readonly status: string
   readonly jkRegime: string
-  readonly mpBp: number | null
-  readonly cbiBp: number | null
+  readonly dgs2Chg1dBp: number | null
+  readonly dgs2Chg5dBp: number | null
   readonly dgs2Pct: number | null
   readonly acmtp02Pct: number | null
   readonly pure2yPct: number | null
   readonly par1yPct: number | null
-  readonly effrPct: number | null
-  readonly sofrPct: number | null
+  readonly par3mPct: number | null
+  readonly frontEndSpreadBp?: number | null
+  readonly iorbPct: number | null
   readonly dvpPct: number | null
-  readonly dvpSofrBp: number | null
+  readonly dvpIorbBp: number | null
+  readonly sofrIorbBp?: number | null
   readonly tgaDrainB: number | null
   readonly upcomingSettlementsCount: number
   readonly upcomingSettlementsTotalB: number | null
 }): CalculationReceiptData {
+  const hasDvpSpread = input.dvpIorbBp !== null
+  const repoSpreadLabel = hasDvpSpread ? "DVP−IORB" : "SOFR−IORB"
+  const repoSpreadBp = input.dvpIorbBp ?? input.sofrIorbBp ?? null
+  const frontEndBp =
+    input.frontEndSpreadBp ??
+    (input.par1yPct !== null && input.par3mPct !== null
+      ? (input.par1yPct - input.par3mPct) * 100
+      : null)
   const formula =
-    "Pure2Y = DGS2 - ACMTP02; DVP_Spread = (OFR_DVP - SOFR) * 100 bp; CashDrain = sum(upcoming Treasury settlements)"
-  const exportSeriesIds = ["FRED:DGS2", "NYFED:ACMTP02", "FRED:SOFR", "FRED:EFFR", "FISCAL:TGA_DAILY"]
+    "Pure2Y = DGS2 - ACMTP02; FrontEnd = (PAR_1Y - PAR_3M) * 100 bp; DVP_Spread = (OFR_DVP - IORB) * 100 bp; CashDrain = sum(upcoming Treasury settlements)"
+  const exportSeriesIds = ["FRED:DGS2", "NYFED:ACMTP02", "FRED:SOFR", "FRED:DFF", "FISCAL:TGA_DAILY"]
   return {
     id: "layer-1b-daily-pulse",
     title: "Layer 1B Daily Pulse (JK, Pure 2Y, DVP, Cash-Drain)",
@@ -308,16 +318,16 @@ export function buildDailyPulseReceipt(input: {
     formula,
     params: [
       { label: "JK Regime", value: input.jkRegime },
-      { label: "DVP−SOFR", value: fmtSignedNum(input.dvpSofrBp, 1, " bp") },
+      { label: repoSpreadLabel, value: fmtSignedNum(repoSpreadBp, 1, " bp") },
       { label: "Settlements", value: `${input.upcomingSettlementsCount} ($${fmtNum(input.upcomingSettlementsTotalB, 1)}B)` }
     ],
     steps: [
       { label: "US 2Y Nominal Yield (DGS2)", seriesId: "FRED:DGS2", rawValue: fmtNum(input.dgs2Pct, 3, "%"), transformed: "Pure 2Y input", contribution: fmtNum(input.dgs2Pct, 3, "%"), asOf: input.asOf },
       { label: "ACM 2Y Term Premium (ACMTP02)", seriesId: "NYFED:ACMTP02", rawValue: fmtNum(input.acmtp02Pct, 3, "%"), transformed: "Subtracted from DGS2", contribution: fmtSignedNum(input.acmtp02Pct !== null ? -input.acmtp02Pct : null, 3, "%"), asOf: input.asOf },
       { label: "Pure 2Y Expected Policy Path", rawValue: fmtNum(input.pure2yPct, 3, "%"), transformed: "DGS2 − ACMTP02", contribution: fmtNum(input.pure2yPct, 3, "%"), asOf: input.asOf },
-      { label: "US 1Y Par Yield vs Front-End", seriesId: "FRED:EFFR", rawValue: `1Y ${fmtNum(input.par1yPct, 2, "%")} · Ref ${fmtNum(input.effrPct, 2, "%")}`, transformed: input.par1yPct !== null && input.effrPct !== null ? fmtSignedNum((input.par1yPct - input.effrPct) * 100, 0, " bp") : "—", contribution: `JK ${input.jkRegime}`, asOf: input.asOf },
-      { label: "JK Shocks (MP / CBI)", rawValue: `Δ1D ${fmtSignedNum(input.mpBp, 1, " bp")} · Δ5D ${fmtSignedNum(input.cbiBp, 1, " bp")}`, transformed: input.jkRegime, contribution: fmtSignedNum(input.mpBp, 1, " bp"), asOf: input.asOf },
-      { label: "OFR DVP Repo vs SOFR/IORB", seriesId: "FRED:SOFR", rawValue: `DVP ${fmtNum(input.dvpPct, 3, "%")} · Ref ${fmtNum(input.sofrPct, 3, "%")}`, transformed: "Repo funding spread", contribution: fmtSignedNum(input.dvpSofrBp, 1, " bp"), asOf: input.asOf },
+      { label: "US Front-End Path (1Y − 3M Par)", seriesId: "FRED:DFF", rawValue: `1Y ${fmtNum(input.par1yPct, 2, "%")} · 3M ${fmtNum(input.par3mPct, 2, "%")}`, transformed: fmtSignedNum(frontEndBp, 0, " bp"), contribution: `JK ${input.jkRegime}`, asOf: input.asOf },
+      { label: "DGS2 Move (JK 1D / 5D)", rawValue: `Δ1D ${fmtSignedNum(input.dgs2Chg1dBp, 1, " bp")} · Δ5D ${fmtSignedNum(input.dgs2Chg5dBp, 1, " bp")}`, transformed: input.jkRegime, contribution: fmtSignedNum(input.dgs2Chg1dBp, 1, " bp"), asOf: input.asOf },
+      { label: hasDvpSpread ? "OFR DVP Repo vs IORB" : "SOFR vs IORB Spread", seriesId: "FRED:SOFR", rawValue: hasDvpSpread ? `DVP ${fmtNum(input.dvpPct, 3, "%")} · IORB ${fmtNum(input.iorbPct, 3, "%")}` : `SOFR−IORB ${fmtSignedNum(input.sofrIorbBp ?? null, 1, " bp")}`, transformed: "Repo funding spread", contribution: fmtSignedNum(repoSpreadBp, 1, " bp"), asOf: input.asOf },
       { label: "Treasury Settlement Cash-Drain", seriesId: "FISCAL:TGA_DAILY", rawValue: `${input.upcomingSettlementsCount} upcoming settlements`, transformed: `Total $${fmtNum(input.upcomingSettlementsTotalB, 1)}B`, contribution: fmtSignedNum(input.tgaDrainB, 1, "B"), asOf: input.asOf }
     ],
     exportSeriesIds,

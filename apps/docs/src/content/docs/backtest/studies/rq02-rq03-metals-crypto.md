@@ -32,7 +32,7 @@ This point-in-time study report presents verified historical evaluation results 
 ### 1.1 Data Coverage & PIT Parameters
 - **`BTCUSD`:** `2010-07-13.. 2026-12-01` (`n=4,106` US business days; median 20d annualized realized vol `56.6%`, p75 `84.3%`, p90 `127.7%`; stress days `Pillar F <= -0.5`: `223`; days `G3 < -$150B`: `1,120`).
 - **`ETHUSD`:** `2015-08-07.. 2026-12-01` (`n=2,833` US business days; median 20d annualized realized vol `75.0%`, p75 `102.8%`, p90 `145.0%`; stress days `Pillar F <= -0.5`: `223`; days `G3 < -$150B`: `980`).
-- **20d Realized Volatility (strictly PIT):** $\sigma_{20d}(t) = \text{std}(r_{t-19..t}, \text{ddof}=1)\cdot\sqrt{365}$ computed strictly from price bars $\le t$. Exposure scale $s_t = \text{clip}(\text{TV} / \max(\sigma_{20d}(t), 0.10), 0, 1.0)$ (no leverage $> 1.0\times$).
+- **20d Realized Volatility (strictly PIT):** `σ_20d(t) = std(r_(t−19..t), ddof=1) · √365` computed strictly from price bars `≤ t`. Exposure scale `s_t = clip(TV / max(σ_20d(t), 0.10), 0, 1.0)` (no leverage `> 1.0×`).
 - **Anti-Spurious-Deleveraging Control (`cMDD`):** Each strategy is compared against a *constant exposure* benchmark holding fixed exposure equal to the strategy's exact average active exposure (`avg_active_exp`).
 
 ### 1.2 Root-Cause Forensics of the 82%–87% Drawdowns
@@ -91,7 +91,7 @@ Largest drawdown episodes on the post-`I-075` Long/Short `IMPACT` baseline:
 | `ETHUSD` Post-2021 | `baseline_ls` | +0.904 | 74.6% | +0.678 | 82.1% |
 | `ETHUSD` Post-2021 | `lo_plus_v40_fg3_veto` | **+1.459** | **28.6%** | **+1.192** | **24.0%** |
 
-**RQ-03 Operational Conclusion:** The defensive gate `Pillar F <= -0.5` or `G3 < -$150B` + *20d vol-targeting* (`TV = 40%`, cap `1.0x`) works **only if** crypto `HEADWIND` is treated as a defensive context (flat/cash or capped short $\le 0.25\times$), rather than a symmetric 1:1 short. Adding the `F/G3` veto specifically raises post-2021 20d Sharpe from `+0.403 → +0.690` on BTC (MDD `32.2% → 28.6%`) and `+1.057 → +1.192` on ETH (MDD `27.3% → 24.0%`).
+**RQ-03 Operational Conclusion:** The defensive gate `Pillar F <= -0.5` or `G3 < -$150B` + *20d vol-targeting* (`TV = 40%`, cap `1.0x`) works **only if** crypto `HEADWIND` is treated as a defensive context (flat/cash or capped short `≤ 0.25×`), rather than a symmetric 1:1 short. Adding the `F/G3` veto specifically raises post-2021 20d Sharpe from `+0.403 → +0.690` on BTC (MDD `32.2% → 28.6%`) and `+1.057 → +1.192` on ETH (MDD `27.3% → 24.0%`).
 
 ---
 
@@ -145,7 +145,7 @@ Largest drawdown episodes on the post-`I-075` Long/Short `IMPACT` baseline:
 Independent re-verification directly on the production database (verified historical audit) added three strict tests not covered in the initial pass:
 
 ### 3.1 RQ-03: `sqrt(252)` vs. `sqrt(365)` Annualization Consistency, Transaction Costs, & `ETHUSD` `cMDD` Control
-- **Annualization inconsistency in the initial pass:** Daily crypto returns in the backtest grid are computed on **US business days (`~252` bars/year)**, so multiplying $\text{std}(r_{20d})$ by $\sqrt{365}$ overstated annualized volatility by $+20.3\%$ and artificially shrank active exposure.
+- **Annualization inconsistency in the initial pass:** Daily crypto returns in the backtest grid are computed on **US business days (`~252` bars/year)**, so multiplying `std(r_20d)` by `√365` overstated annualized volatility by `+20.3%` and artificially shrank active exposure.
 - **Results of `sqrt(252)` + *transaction-cost stress test* (`0 / 10 / 25 bps` per unit of daily *tranche* portfolio turnover):**
   - `BTCUSD` (`lo_v40_fg3`, `sqrt(252)`, `avgExp=0.61`): 5d Sh `+1.999`, MDD **`36.2%`** (beats `cMDD 50.1%` by **`−13.9 pp`**), turnover `5.8×/yr`, daily Sharpe **`+1.43 → +1.41 (10 bps) → +1.39 (25 bps)`**; 20d Sh `+1.340`, MDD **`30.1%`** (beats `cMDD 49.6%` by **`−19.5 pp`**), turnover `2.8×/yr`, daily Sharpe **`+1.62 → +1.61 → +1.60`**.
   - `BTCUSD` (`asym_L1_S025_v40_fg3`, `sqrt(252)`, `avgExp=0.43`): 5d Sh `+1.451`, MDD **`45.2%`** (beats `cMDD 55.7%`), turnover `7.3×/yr`, daily Sharpe `+1.39 → +1.37 → +1.33`; 20d Sh `+0.966`, MDD **`38.9%`** (beats `cMDD 53.8%`), daily Sharpe `+1.57 → +1.56 → +1.54`.
@@ -167,10 +167,10 @@ Because `FRED:WALCL` only starts `2002-12-18`, splitting `1980–2021` into pre-
 | `2022–2026` (post-2022) | `M7` (`G3 > +$150B`) | 19.8% (`239`) | `+1.032` (`0.1301`) | `+0.906` (`0.0022`) | 20d `p>0.05`, 60d < B&H, absent 80% of days |
 | `2022–2026` (post-2022) | `M8` (`G3 > 0`) | 25.6% (`308`) | `+0.928` (`0.1625`) | `+0.764` (`0.0245`) | Below B&H on 20d & 60d, absent 74% of days |
 
-- **RQ-02 Conclusion Correction:** The full-sample outperformance of `M7`/`M8` over Buy-and-Hold (`+0.496`/`+0.607` vs. `+0.295`) comes almost entirely from the **`DEFLATION ∨ EBP ≥ +0.50` filter during the `1980–2002` era** (avoiding the 22-year gold bear market). In both `2003–2021` and `2022–2026`, adding the `G3` branch does not beat Buy-and-Hold. Therefore, `RQ-02` remains **CONDITIONAL PASS (only as a defensive context / Long-biased regime overlay, NOT an active timer replacing `IMPACT XAUUSD`)** until `pboc_gold` and `etf_flow` reach $\ge 12$ months of maturity.
+- **RQ-02 Conclusion Correction:** The full-sample outperformance of `M7`/`M8` over Buy-and-Hold (`+0.496`/`+0.607` vs. `+0.295`) comes almost entirely from the **`DEFLATION ∨ EBP ≥ +0.50` filter during the `1980–2002` era** (avoiding the 22-year gold bear market). In both `2003–2021` and `2022–2026`, adding the `G3` branch does not beat Buy-and-Hold. Therefore, `RQ-02` remains **CONDITIONAL PASS (only as a defensive context / Long-biased regime overlay, NOT an active timer replacing `IMPACT XAUUSD`)** until `pboc_gold` and `etf_flow` reach `≥ 12` months of maturity.
 
 ---
 
 ## Follow-Up Recommendations (Pending Review)
-1. **RQ-03 (Ready to Implement as Risk Context Layer):** Add the PIT contextual metric `crypto_risk_context` (20d realized vol with `sqrt(252)` annualization consistent with the business-day grid + `vol_scale` target 40% + defensive flag `Pillar F <= -0.5` / `G3 < -$150B` + asymmetric label stating that crypto `HEADWIND` = defensive/cash regime or capped short $\le 0.25\times$, not an automatic 1:1 short) without altering the pillar scoring formula.
+1. **RQ-03 (Ready to Implement as Risk Context Layer):** Add the PIT contextual metric `crypto_risk_context` (20d realized vol with `sqrt(252)` annualization consistent with the business-day grid + `vol_scale` target 40% + defensive flag `Pillar F <= -0.5` / `G3 < -$150B` + asymmetric label stating that crypto `HEADWIND` = defensive/cash regime or capped short `≤ 0.25×`, not an automatic 1:1 short) without altering the pillar scoring formula.
 2. **RQ-02 (Keep as Long-Biased Regime Context Overlay: Do Not Make G3 an Active Timer):** Display the defensive metals regime indicator (`DEFLATION ∨ EBP ≥ +0.50`) as additional context in `IMPACT XAUUSD/XAGUSD`, while keeping `etf_flow` & `pboc_gold` in the data accumulation queue until at least 12 months.

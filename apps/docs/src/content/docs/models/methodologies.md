@@ -57,7 +57,7 @@ GZ_Spread_t = Expected_Default_Risk_t + EBP_t | Active Guard if EBP_t ≥ +0.50 
 **Problem Addressed:** Traditional PCA financial conditions indices do not weight variables by actual macroeconomic GDP transmission elasticities or realistic transmission lags.
 
 ```text
-FCI-G_t = Σ_{j=1..7} w_j(FRB/US) · Δ_3yr(X_{j,t}) [>0 tight / GDP headwind, <0 accommodative] | CRYPTO Signal: Δ3m(FCIG_3YR) ≤ −0.20 pp → +1; ≥ +0.20 pp → −1
+FCI-G_t = Σ(j=1..7) w_j(FRB/US) · Δ_3yr(X_j,t) [>0 tight / GDP headwind, <0 accommodative] | CRYPTO Signal: Δ3m(FCIG_3YR) ≤ −0.20 pp → +1; ≥ +0.20 pp → −1
 ```
 
 **Empirical Evidence:** Ajello et al. (2023, Fed Board) weights 7 financial variables by FRB/US macroeconomic multipliers (3-year and 1-year lookbacks). Our I-075 PIT audit uncovered that raw FCI-G level < 0 produced inverted −0.155 IC in crypto because cumulative 3-year tightening peaked at the 2022–2023 cycle trough; using 3-month impulse restores causality with positive IC in BTCUSD (+0.051) and ETHUSD (+0.091).
@@ -172,10 +172,10 @@ COT Z = (Net_t − μ_156w) / σ_156w | VOI 4-Quadrant = sign(ΔPrice) × sign(�
 **Problem Addressed:** Macro news and central bank communications (FOMC, Beige Book, SLOOS) arrive as unstructured prose; meanwhile, latent statistical regime models (HMM) raised the question of whether unsupervised states add OOS lift over Master Compass v2.
 
 ```text
-NLP Decay = Σ (sign(stance) · magnitude · confidence · exp(−ln(2) · Δt / T_half)) | HMM (Rejected RQ-05): K=3 DiagGaussianHMM, filtered P(S_t | x_{1:t}), expanding PIT 2010–2026
+NLP Decay = Σ (sign(stance) · magnitude · confidence · exp(−ln(2) · Δt / T_half)) | HMM (Rejected RQ-05): K=3 DiagGaussianHMM, filtered P(S_t | x_1:t), expanding PIT 2010–2026
 ```
 
-**Empirical Evidence:** NLP News Sentiment runs live in production (FX overlap IC +0.3989, FDR 0.0060) under strict L1/L2 separation. Our RQ-05 OOS PIT study (2010–2026, n=4,238 days, 204 monthly refits, strictly filtered P(S_t|x_{1:t}) across 3 feature sets) proved 3-state GaussianHMM FAILS production gates (0/12 combinations reached ≥3/5 assets): standalone HMM scored negative Sharpe on ES1 (−0.28 to −0.73, p=0.030) and NQ1 (−0.26 to −0.67), overlays degraded equity Sharpe, and Compass agreement was only 44–61%. Production stays on Chauvet–Piger (FMP:RECESSION_PROB) and transparent EBP/Pillar F/G3 gates.
+**Empirical Evidence:** NLP News Sentiment runs live in production (FX overlap IC +0.3989, FDR 0.0060) under strict L1/L2 separation. Our RQ-05 OOS PIT study (2010–2026, n=4,238 days, 204 monthly refits, strictly filtered P(S_t|x_1:t) across 3 feature sets) proved 3-state GaussianHMM FAILS production gates (0/12 combinations reached ≥3/5 assets): standalone HMM scored negative Sharpe on ES1 (−0.28 to −0.73, p=0.030) and NQ1 (−0.26 to −0.67), overlays degraded equity Sharpe, and Compass agreement was only 44–61%. Production stays on Chauvet–Piger (FMP:RECESSION_PROB) and transparent EBP/Pillar F/G3 gates.
 
 **Model Application:** AI News Sentiment model enforces exact ln(2) half-life decay (I-069) + 6 Fed communications tone series. The RQ-05 HMM evaluation is archived strictly as negative empirical evidence and is NOT deployed to production.
 

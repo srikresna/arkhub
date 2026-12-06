@@ -1,8 +1,7 @@
-import { QUANT_CORE_ASSETS } from "@phark/shared"
 import type { QuantEventBucketSlice, QuantEventRecentPrint } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
-import { getQuadrantBadgeVariant } from "./quantUiHelpers"
+import { getQuadrantBadgeVariant, orderQuantAssets } from "./quantUiHelpers"
 
 export interface QuantEventStudyTablesProps {
   readonly eventType: string
@@ -37,12 +36,7 @@ export function QuantEventStudyTables({
               </tr>
             </thead>
             <tbody className="font-mono-num divide-y divide-border/60">
-              {[
-                ...QUANT_CORE_ASSETS,
-                ...Object.keys(activeSlice.assets ?? {}).filter(
-                  (s) => !(QUANT_CORE_ASSETS as readonly string[]).includes(s)
-                )
-              ]
+              {orderQuantAssets(Object.keys(activeSlice.assets ?? {}))
                 .filter((sym) => Boolean(activeSlice.assets?.[sym]))
                 .map((sym) => {
                 const row = activeSlice.assets?.[sym]

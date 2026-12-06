@@ -1023,10 +1023,10 @@
     "key": "g7_cb_pricing_matrix",
     "stage": "main",
     "domain": "macro",
-    "titleId": "G7+AU/CH Central Bank Pricing Matrix & Divergensi Kebijakan",
-    "titleEn": "G7+AU/CH Central Bank Pricing Matrix & Policy Divergence",
-    "plainId": "Matriks terpadu harga pasar ekspektasi suku bunga 7 bank sentral utama (Fed, ECB, BoE, BoJ, RBA, BoC, SNB) yang membandingkan rapat berikutnya, total bps terharga 12 bulan, suku bunga terminal, dan selisih divergensi kebijakan terhadap The Fed.",
-    "plainEn": "Unified short-end rate pricing matrix across 7 major central banks (Fed, ECB, BoE, BoJ, RBA, BoC, SNB), comparing next-meeting implied bps, 12-month priced path, terminal rate, and policy divergence versus the Fed.",
+    "titleId": "G8 Central Bank Pricing Matrix & Divergensi Kebijakan (8 Bank Sentral)",
+    "titleEn": "G8 Central Bank Pricing Matrix & Policy Divergence (8 Central Banks)",
+    "plainId": "Matriks terpadu harga pasar ekspektasi suku bunga 8 bank sentral G8 (Fed, ECB, BoE, BoJ, RBA, BoC, SNB, RBNZ) yang membandingkan rapat berikutnya, total bps terharga 12 bulan, suku bunga terminal, dan selisih divergensi kebijakan terhadap The Fed.",
+    "plainEn": "Unified short-end rate pricing matrix across all 8 G8 central banks (Fed, ECB, BoE, BoJ, RBA, BoC, SNB, RBNZ), comparing next-meeting implied bps, 12-month priced path, terminal rate, and policy divergence versus the Fed.",
     "formula": "−ln DF(T_k) = Σ_j (n_{k,j}/B) · f_j · Policy_Div_vs_Fed_bp = Priced_12M_CB − Priced_12M_Fed"
   },
   {
@@ -1053,11 +1053,11 @@
     "key": "relative_esi_spread",
     "stage": "main",
     "domain": "macro",
-    "titleId": "Relative Economic Surprise Spread (ESI_US − ESI_G7/CN)",
-    "titleEn": "Relative Economic Surprise Spread (ESI_US − ESI_G7/CN)",
-    "plainId": "Selisih Indeks Kejutan Ekonomi (actual vs konsensus terstandar) Amerika Serikat dibanding kawasan utama lain (EU, JP, GB, AU, CN, CA, CH) untuk mengukur keunggulan momentum data makro relatif.",
-    "plainEn": "Spread between the US Economic Surprise Index (standardized actual-minus-consensus surprises) and major peer economies (EU, JP, GB, AU, CN, CA, CH), quantifying relative macro data momentum.",
-    "formula": "Rel_ESI(US, X) = ESI_US − ESI_X · ESI_c = Σ w_k · ((Actual_k − Cons_k) / σ_k)"
+    "titleId": "Relative Economic Surprise Spread (22 Ekonomi Global · 21 Spread vs US)",
+    "titleEn": "Relative Economic Surprise Spread (22 Global Economies · 21 Spreads vs US)",
+    "plainId": "Selisih Indeks Kejutan Ekonomi (actual vs konsensus terstandar) Amerika Serikat terhadap 21 ekonomi global lain—mencakup seluruh 22 ekonomi (G8: US, EU, GB, JP, AU, CA, CH, NZ; Asia & EM: CN, ID, IN, KR, SG, BR, MX, ZA, TR; Eropa: FR, IT, ES, SE, NO)—untuk mengukur keunggulan momentum data makro relatif.",
+    "plainEn": "Spread between the US Economic Surprise Index (standardized actual-minus-consensus surprises) and 21 global peer economies—spanning 22 economies in total (G8: US, EU, GB, JP, AU, CA, CH, NZ; Asia & EM: CN, ID, IN, KR, SG, BR, MX, ZA, TR; Europe: FR, IT, ES, SE, NO)—quantifying relative macro data momentum.",
+    "formula": "Rel_ESI(US, X) = ESI:US − ESI:X · ESI_c = Σ w_k · ((Actual_k − Cons_k) / σ_k)"
   },
   {
     "key": "rv_pair_matrix",
@@ -1068,6 +1068,116 @@
     "plainId": "Matriks 10 pasangan nilai relatif lintas aset (XAU/XAG, XAU/HG, ES/NQ, SPY/IWM, ETH/BTC, CL/BZ, EUR/GBP, AUD/JPY, 2s10s, 5s30s) yang menyajikan Z-score 252 hari, kecepatan mean-reversion half-life Ornstein-Uhlenbeck (AR(1)), momentum 20D, carry, dan keselarasan kuadran Dalio.",
     "plainEn": "Cross-asset 10-pair relative value matrix (XAU/XAG, XAU/HG, ES/NQ, SPY/IWM, ETH/BTC, CL/BZ, EUR/GBP, AUD/JPY, 2s10s, 5s30s) combining 252D Z-scores, 60D AR(1) Ornstein-Uhlenbeck half-life, 20D momentum, carry, and Dalio quadrant affinity.",
     "formula": "Spread_t = ln(A_t/B_t) · Z_252 = (S_t − μ_252)/σ_252 · HL = −ln(2)/ln(φ̂_AR1)"
+  },
+  {
+    "key": "corra_canada",
+    "stage": "raw",
+    "domain": "macro",
+    "titleId": "CORRA (Canadian Overnight Repo Rate Average · Bank of Canada)",
+    "titleEn": "CORRA (Canadian Overnight Repo Rate Average · Bank of Canada)",
+    "plainId": "Suku bunga acuan repo semalam bebas-risiko Kanada yang dihitung Bank of Canada dari transaksi repo Government of Canada (GoC) bertenor satu malam dan menggantikan CDOR sebagai jangkar kurva OIS CAD serta basis XCCY USDCAD.",
+    "plainEn": "Canada's overnight risk-free repo benchmark administered by the Bank of Canada from general-collateral Government of Canada repo transactions, replacing CDOR as the canonical anchor for CAD OIS pricing and USDCAD XCCY basis.",
+    "formula": "Basis_CORRA = (CORRA_t − BoC_Target_t) × 100 bp"
+  },
+  {
+    "key": "saron_switzerland",
+    "stage": "raw",
+    "domain": "macro",
+    "titleId": "SARON (Swiss Average Rate Overnight · SNB)",
+    "titleEn": "SARON (Swiss Average Rate Overnight · SNB)",
+    "plainId": "Suku bunga repo semalam terselenggara SIX yang menjadi target operasional resmi Swiss National Bank (SNB) serta dasar kurva forward SARON 1M/3M untuk harga kebijakan moneter Swiss dan basis XCCY USDCHF.",
+    "plainEn": "SIX-administered Swiss secured overnight repo rate serving as the Swiss National Bank's official operational policy anchor and the foundation for 1M/3M forward SARON pricing and USDCHF XCCY basis.",
+    "formula": "Implied_SNB_Path_bp = (Confed_2Y_t − SARON_ON_t) × 100 bp"
+  },
+  {
+    "key": "aonia_rba",
+    "stage": "raw",
+    "domain": "macro",
+    "titleId": "AONIA / RBA Interbank Overnight Cash Rate",
+    "titleEn": "AONIA / RBA Interbank Overnight Cash Rate",
+    "plainId": "Suku bunga kas antarbank semalam Australia (Cash Rate · RBA Statistical Table F1) yang menjadi acuan resmi Reserve Bank of Australia untuk menentukan posisi kebijakan moneter AUD dan selisih carry terhadap G8.",
+    "plainEn": "Australia's interbank overnight cash rate (RBA Statistical Table F1) serving as the Reserve Bank of Australia's operational policy benchmark for AUD monetary stance and G8 carry differentials.",
+    "formula": "Implied_RBA_Path_bp = (ACGB_2Y_t − RBA_CashTarget_t) × 100 bp"
+  },
+  {
+    "key": "snb_sight_deposits",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "SNB Weekly Sight Deposits & Z-Score Intervensi 4-Pekan",
+    "titleEn": "SNB Weekly Sight Deposits & 4-Week Intervention Z-Score",
+    "plainId": "Saldo giro mingguan bank domestik dan luar negeri di Swiss National Bank (SNB:SIGHT_DEPOSITS_TOTAL) yang dihitung perubahan 4 pekannya terhadap distribusi 52 pekan sebagai proksi frekuensi tinggi intervensi penjualan CHF oleh SNB.",
+    "plainEn": "Weekly domestic and foreign bank sight deposits held at the Swiss National Bank (SNB:SIGHT_DEPOSITS_TOTAL), tracked via its 4-week rolling change Z-score over a 52-week lookback as a high-frequency proxy for SNB FX intervention.",
+    "formula": "Δ4W = Sight(t) − Sight(t−4) · Z_4W = (Δ4W − μ_52W) / σ_52W · Surge ⇔ Z_4W ≥ +2.0"
+  },
+  {
+    "key": "fx_terms_of_trade_icp_bcpi",
+    "stage": "local",
+    "domain": "macro",
+    "titleId": "Terms of Trade FX Komoditas (RBA I2 · BoC BCPI · RBNZ ToT)",
+    "titleEn": "Commodity FX Terms of Trade (RBA I2 · BoC BCPI · RBNZ ToT)",
+    "plainId": "Indeks resmi nilai tukar perdagangan komoditas ekspor untuk mata uang komoditas G8: RBA Index of Commodity Prices (I2 Bulk & Total USD untuk AUD), Bank of Canada Commodity Price Index (BCPI Total & Energy untuk CAD), dan RBNZ Commodity Terms of Trade (untuk NZD).",
+    "plainEn": "Official export-weighted commodity terms-of-trade indices for G8 commodity currencies: RBA Index of Commodity Prices (I2 Bulk & Total USD for AUD), Bank of Canada Commodity Price Index (BCPI Total & Energy for CAD), and RBNZ Commodity Terms of Trade (for NZD).",
+    "formula": "ToT_Score = clip(PctChg_90D(ToT) × 6.0, −100, +100)"
+  },
+  {
+    "key": "nelson_siegel_fx_curve",
+    "stage": "local",
+    "domain": "quant",
+    "titleId": "Kemiringan Kurva & Faktor Nelson–Siegel FX (2s10s & Level Relatif)",
+    "titleEn": "FX Yield Curve Slope & Nelson–Siegel Factors (2s10s & Relative Level)",
+    "plainId": "Representasi struktur tenor obligasi pemerintah G8 melalui level pendek (2Y) dan kemiringan kurva (10Y − 2Y) relatif lintas negara untuk memisahkan ekspektasi kebijakan jangka dekat dari siklus pertumbuhan makro.",
+    "plainEn": "Cross-country G8 sovereign yield-curve representation combining relative short-end level (2Y) and curve slope (10Y − 2Y) to separate near-term policy pricing from medium-term macro growth cycles.",
+    "formula": "Slope_2s10s = (Y_10Y − Y_2Y) × 100 bp · Diff_2Y(B/Q) = (Y_2Y,B − Y_2Y,Q) × 100 bp"
+  },
+  {
+    "key": "lustig_verdelhan_dol_carry",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "Faktor Risiko FX Lustig–Roussanov–Verdelhan (DOL & HML_FX Carry)",
+    "titleEn": "Lustig–Roussanov–Verdelhan FX Risk Factors (DOL & HML_FX Carry)",
+    "plainId": "Dekomposisi dua faktor utama pasar valuta asing global: faktor Dollar (DOL, rata-rata return USD terhadap seluruh 7 mayor G8) dan faktor Carry (HML_FX, selisih return keranjang mata uang berbunga tertinggi dikurangi mata uang pendanaan berbunga terendah), distandarkan menjadi Z-score bergulir 20 hari.",
+    "plainEn": "Two-factor canonical decomposition of global FX returns: the Dollar factor (DOL, equal-weighted USD return across all 7 G8 majors) and the Carry factor (HML_FX, high-yielding minus low-yielding funding currencies), standardized as rolling 20-day Z-scores.",
+    "formula": "DOL = (1/7) Σ r(USD,i) · HML_FX = mean(r_High2) − mean(r_Low2)"
+  },
+  {
+    "key": "fx_carry_crash_gate",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "Gerbang Proteksi FX Carry-Crash (RQ-09b · Menkhoff–Brunnermeier)",
+    "titleEn": "FX Carry-Crash Veto Gate (RQ-09b · Menkhoff–Brunnermeier)",
+    "plainId": "Lapisan proteksi risiko ekor khusus pasangan carry G8 (AUD/NZD/CAD vs JPY/CHF/USD serta USDJPY/USDCHF) yang menyalakan bendera peringatan saat stres finansial global melonjak (OFR FSI ≥ +2,0, VIX ≥ 28, MOVE ≥ 120, atau XCCY USD_SHORTAGE).",
+    "plainEn": "Tail-risk protection overlay for G8 carry pairs (AUD/NZD/CAD against JPY/CHF/USD plus USDJPY/USDCHF) that triggers a veto warning whenever global volatility or funding stress spikes (OFR FSI ≥ +2.0, VIX ≥ 28, MOVE ≥ 120, or XCCY USD_SHORTAGE).",
+    "formula": "CarryVeto = IsCarryPair(sym) ∧ (OFR_FSI ≥ 2.0 ∨ VIX ≥ 28 ∨ MOVE ≥ 120 ∨ XCCY_SHORTAGE)"
+  },
+  {
+    "key": "boj_tankan_di",
+    "stage": "raw",
+    "domain": "macro",
+    "titleId": "BoJ Tankan Large Manufacturing Diffusion Index (DI)",
+    "titleEn": "BoJ Tankan Large Manufacturing Diffusion Index (DI)",
+    "plainId": "Indeks difusi survei bisnis triwulanan resmi Bank of Japan untuk korporasi manufaktur besar Jepang (% responden menyatakan kondisi 'Menguntungkan' dikurangi 'Tidak Menguntungkan'), menjadi jangkar utama kesiapan BoJ menormalisasi suku bunga.",
+    "plainEn": "Bank of Japan's flagship quarterly corporate sentiment diffusion index for large Japanese manufacturers (% 'Favorable' minus % 'Unfavorable' business conditions), serving as a key BoJ benchmark for policy normalization capacity.",
+    "formula": "Tankan_DI = %Favorable − %Unfavorable (skala −100 s.d. +100)"
+  },
+  {
+    "key": "fx_cross_asset_regime_shift",
+    "stage": "main",
+    "domain": "quant",
+    "titleId": "Pergeseran Rezim Korelasi FX ↔ Lintas Aset (20D vs 60D · Anti-Epps)",
+    "titleEn": "FX ↔ Cross-Asset Correlation Regime Shift (20D vs 60D · Anti-Epps)",
+    "plainId": "Detektor anomali keterkaitan 10 simbol FX G8 terhadap 11 aset non-FX (ekuitas AS, logam, energi, kripto, obligasi TLT) menggunakan log-return harian EOD selaras untuk menandai patahan korelasi |r_20D − r_60D| ≥ 0,35.",
+    "plainEn": "Cross-asset linkage anomaly detector tracking 10 G8 FX symbols against 11 non-FX assets (US equities, metals, energy, crypto, TLT) on aligned daily EOD log-returns to flag correlation breaks where |r_20D − r_60D| ≥ 0.35.",
+    "formula": "Δr = r_20D − r_60D · RegimeShift ⇔ |Δr| ≥ 0.35 (daily EOD log-returns)"
+  },
+  {
+    "key": "global_39_cb_matrix",
+    "stage": "main",
+    "domain": "macro",
+    "titleId": "Matriks 39 Bank Sentral Global & Indeks Difusi Siklus Suku Bunga (BIS WS_CBPOL)",
+    "titleEn": "Global 39-Central-Bank Policy Matrix & Rate-Cycle Diffusion Index (BIS WS_CBPOL)",
+    "plainId": "Pelacak terpadu suku bunga kebijakan resmi 39 bank sentral global—mencakup seluruh 8 bank sentral G8 ditambah 31 bank sentral Asia/ASEAN (termasuk BI, PBOC, RBI, BoK), Eropa non-Euro, Amerika Latin, dan Timur Tengah/Afrika dari dataset BIS WS_CBPOL—lengkap dengan perubahan 3 bulan/12 bulan serta indeks difusi kenaikan vs pemangkasan bersih.",
+    "plainEn": "Unified policy-rate tracker spanning 39 global central banks—all 8 G8 central banks plus 31 Asia/ASEAN (incl. BI, PBOC, RBI, BoK), non-Euro Europe, Latin America, and MEA central banks from BIS WS_CBPOL—tracking 3M/12M rate changes and the net hiking-versus-cutting diffusion index.",
+    "formula": "Diffusion_3M = ((N_Hiking − N_Cutting) / N_Active) × 100%"
   },
   {
     "key": "global_liquidity_cycle",

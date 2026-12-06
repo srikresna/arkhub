@@ -334,11 +334,11 @@ export function MacroI096GlobalCurvesCharts({
                 </span>
                 {latestTic && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant={isNum(latestTic.net_official_b) && latestTic.net_official_b < 0 ? "loss" : "profit"}>
-                      Official {isNum(latestTic.net_official_b) ? `${latestTic.net_official_b > 0 ? "+" : "-"}$${Math.abs(latestTic.net_official_b).toFixed(1)}B` : "—"}
+                    <Badge variant={!isNum(latestTic.net_official_b) ? "outline" : latestTic.net_official_b < 0 ? "loss" : "profit"}>
+                      Official {isNum(latestTic.net_official_b) ? `${latestTic.net_official_b >= 0 ? "+" : "-"}$${Math.abs(latestTic.net_official_b).toFixed(1)}B` : "—"}
                     </Badge>
-                    <Badge variant={isNum(latestTic.net_private_b) && latestTic.net_private_b < 0 ? "loss" : "profit"}>
-                      Private {isNum(latestTic.net_private_b) ? `${latestTic.net_private_b > 0 ? "+" : "-"}$${Math.abs(latestTic.net_private_b).toFixed(1)}B` : "—"}
+                    <Badge variant={!isNum(latestTic.net_private_b) ? "outline" : latestTic.net_private_b < 0 ? "loss" : "profit"}>
+                      Private {isNum(latestTic.net_private_b) ? `${latestTic.net_private_b >= 0 ? "+" : "-"}$${Math.abs(latestTic.net_private_b).toFixed(1)}B` : "—"}
                     </Badge>
                   </div>
                 )}

@@ -9,7 +9,7 @@ Fondasi ini merekam bukti pasar akhir hari (End-of-Day), katalis berita, keluasa
 
 ## 1. Provenance Harga Akhir Hari (EOD) & Validasi Silang
 
-Harga penutupan harian untuk seluruh 14 instrumen utama (logam, energi, indeks saham AS, mata uang utama, dan kripto) dikumpulkan dari beberapa penyedia data pasar independen Tier-1 dan Tier-2 untuk validasi silang dan cadangan (failover):
+Harga penutupan harian untuk seluruh **39 instrumen IMPACT** (14 instrumen inti logam, energi, indeks saham AS, mata uang utama, dan kripto + 25 pasangan FX G8) dikumpulkan dari beberapa penyedia data pasar independen Tier-1 dan Tier-2 untuk validasi silang dan cadangan (failover):
 
 - **Identitas Instrumen Ketat**: Penyedia cadangan hanya diterima bila simbol mewakili kontrak atau acuan spot yang persis sama; indeks tunai tidak pernah diam-diam menggantikan seri futures.
 - **Deduplikasi Deterministik**: Saat beberapa penyedia melaporkan tanggal perdagangan yang sama, lapis analitik memilih satu harga penutupan secara deterministik sesuai urutan prioritas penyedia sambil mempertahankan catatan pembanding untuk audit anomali.
@@ -42,5 +42,5 @@ Struktur posisi kontrak perpetual Bitcoin dan Ethereum memberikan konteks levera
 
 ## 5. Referensi Terkait & Tautan Terminal
 
-- **Tata Kelola**: [Katalog Data Tier 0–2 (900+ Seri)](/id/governance/data-catalog/) · [Keputusan Aktif (I-072 & A-013)](/id/governance/decisions/)
+- **Tata Kelola**: [Katalog Data Tier 0–2 (1.200+ Seri)](/id/governance/data-catalog/) · [Keputusan Aktif (I-072 & A-013)](/id/governance/decisions/)
 - **Terminal Live**: [Buka Katalog Data di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)

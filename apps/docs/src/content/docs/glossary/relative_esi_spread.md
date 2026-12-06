@@ -1,6 +1,6 @@
 ---
-title: "Relative Economic Surprise Spread (ESI_US − ESI_G7/CN)"
-description: "Spread between the US Economic Surprise Index (standardized actual-minus-consensus surprises) and major peer economies (EU, JP, GB, AU, CN, CA, CH), quantifying relative macro data momentum."
+title: "Relative Economic Surprise Spread (22 Global Economies · 21 Spreads vs US)"
+description: "Spread between the US Economic Surprise Index (standardized actual-minus-consensus surprises) and 21 global peer economies—spanning 22 economies in total (G8: US, EU, GB, JP, AU, CA, CH, NZ; Asia & EM: CN, ID, IN, KR, SG, BR, MX, ZA, TR; Europe: FR, IT, ES, SE, NO)—quantifying relative macro data momentum."
 sidebar:
   label: "relative_esi_spread"
 ---
@@ -11,21 +11,21 @@ sidebar:
 
 ## Definition
 
-Spread between the US Economic Surprise Index (standardized actual-minus-consensus surprises) and major peer economies (EU, JP, GB, AU, CN, CA, CH), quantifying relative macro data momentum.
+Spread between the US Economic Surprise Index (standardized actual-minus-consensus surprises) and 21 global peer economies—spanning 22 economies in total (G8: US, EU, GB, JP, AU, CA, CH, NZ; Asia & EM: CN, ID, IN, KR, SG, BR, MX, ZA, TR; Europe: FR, IT, ES, SE, NO)—quantifying relative macro data momentum.
 
 ## Formula & Specification
 
 $$
-Rel\_ESI(US, X) = ESI\_US - ESI\_X \quad \cdot \quad ESI\_c = \Sigma  w_k \quad \cdot \quad ((Actual_k - Cons_k) / \sigma _k)
+Rel\_ESI(US, X) = ESI:US - ESI:X \quad \cdot \quad ESI\_c = \Sigma  w_k \quad \cdot \quad ((Actual_k - Cons_k) / \sigma _k)
 $$
 
 ## Analytical Foundation
 
-FX pairs and sovereign rate differentials reprice on relative data surprises against consensus rather than absolute levels alone. Partitioning surprise statistics strictly by country preserves clean cross-country comparability.
+FX pairs and sovereign rate differentials reprice on relative data surprises against consensus rather than absolute levels alone. Partitioning surprise statistics strictly by country across all 22 economies preserves clean comparability across all 21 relative spread series (ESI:US_MINUS_<CC>).
 
 ## Market Impact
 
-Widening ESI_US − ESI_EU supports DXY strength and weighs on EURUSD via 2Y yield spread repricing; sharp narrowing often precedes USD reversals.
+Widening ESI:US − ESI:X supports DXY strength and weighs on foreign currency pairs via 2Y yield spread repricing; sharp narrowing often precedes USD reversals and G8/EM FX rotations.
 
 ## References
 

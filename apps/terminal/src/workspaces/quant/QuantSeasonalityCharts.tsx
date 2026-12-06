@@ -106,7 +106,7 @@ export function QuantSeasonalityCharts({
                     dataKey="day"
                     tick={{ fill: palette.slate, fontSize: 10 }}
                     tickFormatter={(d) => {
-                      const idx = Math.max(0, Math.min(11, Math.floor((Number(d) - 1) / 30.4)))
+                      const idx = Math.max(0, Math.min(11, Math.floor(((Number(d) - 1) * 12) / 252)))
                       return monthHeaders[idx] ?? `D${d}`
                     }}
                     minTickGap={24}

@@ -25,12 +25,12 @@ import {
 } from "./macroHelpers"
 
 const ENERGY_CARDS = [
-  { sid: "FRED:DCOILWTICO", label: "WTI Crude ($/bbl)" },
-  { sid: "FRED:DCOILBRENTEU", label: "Brent Crude ($/bbl)" },
-  { sid: "FRED:DHHNGSP", label: "Henry Hub NatGas" },
-  { sid: "FRED:GASREGW", label: "US Retail Gasoline" },
-  { sid: "FRED:MICH", label: "UMich Infl Exp (%)" },
-  { sid: "FRED:CORESTICKM159SFRBATL", label: "Atlanta Sticky Core CPI (YoY %)" }
+  { sid: "FRED:DCOILWTICO", label: "WTI Crude ($/bbl)", unit: "" },
+  { sid: "FRED:DCOILBRENTEU", label: "Brent Crude ($/bbl)", unit: "" },
+  { sid: "FRED:DHHNGSP", label: "Henry Hub NatGas", unit: "" },
+  { sid: "FRED:GASREGW", label: "US Retail Gasoline", unit: "" },
+  { sid: "FRED:MICH", label: "UMich Infl Exp (%)", unit: "%" },
+  { sid: "FRED:CORESTICKM159SFRBATL", label: "Atlanta Sticky Core CPI (YoY %)", unit: "%" }
 ] as const
 
 const PIPELINE_CARDS = [
@@ -158,7 +158,7 @@ export function MacroInflationSuiteRow({
                 >
                   <div className="truncate text-[10px] text-[var(--ink-muted)]">{c.label}</div>
                   <div className="font-mono-num mt-0.5 text-sm font-semibold">
-                    {l ? l.value.toFixed(2) : "—"}
+                    {l ? `${l.value.toFixed(2)}${c.unit}` : "—"}
                   </div>
                   <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{l?.ts ?? "—"}</div>
                 </button>

@@ -1,14 +1,14 @@
 {
-  "synced_at_utc": "2026-12-06T07:22:17.561Z",
-  "research_decisions_updated_at": "2026-12-02",
+  "synced_at_utc": "2026-12-06T18:23:05.664Z",
+  "research_decisions_updated_at": "2026-12-06",
   "calibration_audit_date": "2026-12-02",
   "counts": {
-    "glossary_entries": 117,
+    "glossary_entries": 128,
     "explained_guides": 11,
     "quant_workbench_guides": 8,
-    "institutional_desks": 4,
+    "institutional_desks": 5,
     "pit_studies": 4,
-    "publication_lag_series": 69,
+    "publication_lag_series": 156,
     "active_decisions": 15,
     "superseded_decisions": 4,
     "methodologies": 8,
@@ -58,6 +58,7 @@
       "institutional_desks": [
         "/desks/treasury-plumbing/",
         "/desks/global-dollar-sovereign/",
+        "/desks/g8-fx-central-banks/",
         "/desks/crypto-institutional/",
         "/desks/physical-commodities/"
       ],
@@ -110,6 +111,7 @@
       "institutional_desks": [
         "/id/desks/treasury-plumbing/",
         "/id/desks/global-dollar-sovereign/",
+        "/id/desks/g8-fx-central-banks/",
         "/id/desks/crypto-institutional/",
         "/id/desks/physical-commodities/"
       ],

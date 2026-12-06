@@ -15,6 +15,7 @@ import {
 import { BookOpen } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { useChartPalette } from "@/lib/chartPalette"
+import { getDeltaToneColor } from "@/lib/seriesPolarity"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import {
@@ -301,7 +302,13 @@ export function MacroI101ChinaPulseTab({
                   </div>
                   <div className="mt-0.5 flex items-center justify-between font-mono-num text-[9px] text-[var(--ink-muted)]">
                     <span className="truncate">{ind.seriesId}</span>
-                    <span style={{ color: deltaToneColor(ind.surprise) }}>
+                    <span
+                      style={{
+                        color: isNum(ind.surprise)
+                          ? getDeltaToneColor(ind.seriesId, ind.surprise)
+                          : "var(--ink-secondary)"
+                      }}
+                    >
                       {isNum(ind.surprise) ? `Surp ${fmtSigned(ind.surprise, 2)}` : ind.releaseDate ?? "—"}
                     </span>
                   </div>

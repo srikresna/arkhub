@@ -34,7 +34,7 @@ Cluster buying lintas eksekutif memperkuat keyakinan fundamental; rasio beli/jua
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`corporate_macro_cycle`](/id/glossary/corporate_macro_cycle/)
 
 ---

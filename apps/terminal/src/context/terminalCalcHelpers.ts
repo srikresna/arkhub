@@ -7,7 +7,7 @@ import {
   type CalcParams,
   type PresetId
 } from "@phark/shared"
-import { ALL_NAV_ITEMS, type PageId, type WorkspaceId } from "@/lib/navigation"
+import { ALL_NAV_ITEMS, LEGACY_PAGE_ALIASES, type PageId, type WorkspaceId } from "@/lib/navigation"
 
 export const VALID_PAGE_IDS = new Set<string>(ALL_NAV_ITEMS.map((item) => item.id))
 
@@ -20,8 +20,12 @@ export function pageToLegacyWorkspace(page: PageId): WorkspaceId {
 
 export function parsePageFromSearch(search: string): PageId {
   const raw = new URLSearchParams(search).get("page")?.trim()
-  if (raw && VALID_PAGE_IDS.has(raw)) {
-    return raw as PageId
+  if (raw) {
+    const aliased = LEGACY_PAGE_ALIASES[raw] ?? LEGACY_PAGE_ALIASES[raw.toLowerCase()]
+    if (aliased) return aliased
+    if (VALID_PAGE_IDS.has(raw)) {
+      return raw as PageId
+    }
   }
   return "overview"
 }

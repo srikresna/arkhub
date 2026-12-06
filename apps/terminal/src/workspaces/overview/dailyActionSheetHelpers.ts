@@ -122,7 +122,14 @@ function asBool(v: unknown): boolean {
 
 function normalizeGroup(raw: unknown): AssetImpactItem["group"] {
   const up = String(raw ?? "").trim().toUpperCase()
-  if (up === "METALS" || up === "ENERGY" || up === "INDICES" || up === "FX" || up === "CRYPTO") {
+  if (
+    up === "METALS" ||
+    up === "ENERGY" ||
+    up === "INDICES" ||
+    up === "FX" ||
+    up === "FX_CROSS" ||
+    up === "CRYPTO"
+  ) {
     return up
   }
   return "FX"

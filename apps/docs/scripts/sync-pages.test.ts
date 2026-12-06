@@ -11,6 +11,7 @@ import {
   sanitizeSyncedMarkdown,
   scrubPublicResearchText
 } from "./sync-pages"
+import { toKatexLatex } from "./sync/katex"
 import { QUANT_GLOSSARY } from "./quant-glossary"
 import type { SyncBundle } from "./sync-types"
 
@@ -162,7 +163,16 @@ describe("public research wiki sanitizer", () => {
     expect(page).toContain("https://watch.srikresna.tech/?page=liq_plumbing")
   })
 
-  test("renders production JK shock regimes, non-duplicate home titles, 6 balanced cards, and ID dot separators", () => {
+  test("converts theta-tilde and set-difference braces cleanly for KaTeX", () => {
+    const shapley = toKatexLatex("φ_i = Σ_{S⊆F\\{i}} [|S|!(K−|S|−1)!/K!] · (R²_w(S∪{i}) − R²_w(S))")
+    expect(shapley).toContain("\\setminus \\{i\\}")
+    expect(shapley).not.toContain("\\setminus \\{i}}")
+    const gfevd = toKatexLatex("TCI = (1/N) Σ_{i≠j} θ̃_{ij}^g(H)")
+    expect(gfevd).toContain("\\tilde{\\theta}_{ij}^g(H)")
+    expect(gfevd).not.toContain("\u0303")
+  })
+
+  test("renders production JK shock regimes, non-duplicate home titles, 7 balanced cards, and ID dot separators", () => {
     const mockBundle = {
       decisions: {
         architecture: {
@@ -201,8 +211,10 @@ describe("public research wiki sanitizer", () => {
     expect(homeEn).toContain("13,535 business days")
     expect(homeEn).toContain("52,835 ALFRED")
     expect(homeEn).toContain("4. Institutional Quant Workbench")
-    expect(homeEn).toContain("72 Terms")
-    expect(homeEn.match(/<LinkCard /g)?.length).toBe(6)
+    expect(homeEn).toContain("5. Institutional Desks (5 Desks)")
+    expect(homeEn).toContain("6. Complete Glossary (72 Terms)")
+    expect(homeEn).toContain("7. Governance & Data Catalog (1,200+ Series)")
+    expect(homeEn.match(/<LinkCard /g)?.length).toBe(7)
 
     const homeId = buildHomePage(mockBundle, "id", 72)
     expect(homeId).toContain('title: "Dokumentasi Kuantitatif Glass-Box"')
@@ -211,8 +223,10 @@ describe("public research wiki sanitizer", () => {
     expect(homeId).toContain("13.535 hari bursa")
     expect(homeId).toContain("52.835 observasi first-print ALFRED")
     expect(homeId).toContain("4. Workbench Kuantitatif Institusional")
-    expect(homeId).toContain("72 Istilah")
-    expect(homeId.match(/<LinkCard /g)?.length).toBe(6)
+    expect(homeId).toContain("5. Meja Institusi (5 Meja)")
+    expect(homeId).toContain("6. Glosarium Lengkap (72 Istilah)")
+    expect(homeId).toContain("7. Tata Kelola & Katalog Data (1.200+ Seri)")
+    expect(homeId.match(/<LinkCard /g)?.length).toBe(7)
 
     for (const lang of ["en", "id"] as const) {
       const dailyPage = buildDailyPulseShapleyPage(mockBundle, lang)
@@ -363,6 +377,7 @@ describe("public research wiki sanitizer", () => {
     for (const deskSlug of [
       "desks/treasury-plumbing.md",
       "desks/global-dollar-sovereign.md",
+      "desks/g8-fx-central-banks.md",
       "desks/crypto-institutional.md",
       "desks/physical-commodities.md"
     ]) {
@@ -412,13 +427,20 @@ describe("public research wiki sanitizer", () => {
 
     for (const catalogRel of ["governance/data-catalog.md", "id/governance/data-catalog.md"]) {
       const catalogMd = readFileSync(join(CONTENT_DIR, catalogRel), "utf8")
+      const isId = catalogRel.startsWith("id/")
       expect(catalogMd).not.toContain("268+")
       expect(catalogMd).not.toContain("600+")
       expect(catalogMd).not.toContain("750+")
+      expect(catalogMd).not.toContain("900+")
       for (const token of [
-        "900+",
-        "25",
+        isId ? "1.200+" : "1,200+",
+        isId ? "1.271" : "1,271",
+        "28",
         "30+",
+        "39",
+        "22",
+        "13/13",
+        "RBNZ",
         "WCSSTUS1",
         "BoE SONIA OIS",
         "JSDA",

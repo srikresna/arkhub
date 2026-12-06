@@ -280,7 +280,25 @@ const LEAD_LAG_PCT_SERIES_IDS = new Set<string>([
   "FISCAL:DEBT_TOTAL",
   "NET_LIQ",
   "DXY_DAILY",
-  "OIL_CL1"
+  "OIL_CL1",
+  "BOC:BALANCE_SHEET_TOTAL",
+  "RBA:BALANCE_SHEET_TOTAL",
+  "SNB:BALANCE_SHEET_TOTAL",
+  "RBNZ:BALANCE_SHEET_TOTAL",
+  "RBA:ES_BALANCES",
+  "SNB:SIGHT_DEPOSITS_TOTAL",
+  "SNB:SIGHT_DEPOSITS_DOMESTIC",
+  "BOC:BCPI_TOTAL",
+  "BOC:BCPI_ENERGY",
+  "BOC:BCPI_EX_ENERGY",
+  "RBA:ICP_TOTAL_USD",
+  "RBA:ICP_BULK_USD",
+  "RBA:ICP_BASE_USD",
+  "RBA:ICP_RURAL_USD",
+  "RBA:TWI",
+  "RBNZ:COMMODITY_TOT_IDX",
+  "RBNZ:FX_RESERVES_NZD",
+  "SNB:FX_RESERVES_CHF"
 ])
 
 const CRYPTO_SYMBOL_SET = new Set<string>([
@@ -351,6 +369,14 @@ export function detectSeriesChangeMode(
     if (LEAD_LAG_DIFF_SERIES_IDS.has(trimmed)) return "diff"
     if (trimmed.startsWith("PRICE:")) return "pct"
     if (LEAD_LAG_PCT_SERIES_IDS.has(trimmed)) return "pct"
+    if (
+      trimmed.endsWith(":BALANCE_SHEET_TOTAL") ||
+      trimmed.startsWith("BOC:BCPI_") ||
+      trimmed.startsWith("RBA:ICP_") ||
+      trimmed.includes("FX_RESERVES")
+    ) {
+      return "pct"
+    }
     if ((QUANT_CORE_ASSETS as readonly string[]).includes(trimmed)) return "pct"
     if (trimmed.includes(":")) return "diff"
   }

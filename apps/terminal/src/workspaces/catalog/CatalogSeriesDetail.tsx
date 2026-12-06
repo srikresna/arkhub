@@ -11,6 +11,7 @@ import type { getSeriesBeginnerGuide } from "@/components/funnel/seriesEducation
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   cleanSeriesDisplayName,
   DOMAIN_TO_PAGE,
@@ -30,6 +31,9 @@ interface CatalogSeriesDetailProps {
   readonly selectedSeriesId: string
   readonly selectedItem: WatchCatalogSeriesItem | null
   readonly selectedPoints: readonly (readonly [string, number])[]
+  readonly isSeriesLoading?: boolean
+  readonly isSeriesError?: boolean
+  readonly onRetrySeries?: () => void
   readonly selectedGuide: ReturnType<typeof getSeriesBeginnerGuide>
   readonly overlayOptions: readonly OverlaySeriesOption[]
   readonly verdictInput: ReturnType<typeof buildSeriesVerdictInput>
@@ -43,6 +47,9 @@ export function CatalogSeriesDetail({
   selectedSeriesId,
   selectedItem,
   selectedPoints,
+  isSeriesLoading = false,
+  isSeriesError = false,
+  onRetrySeries,
   selectedGuide,
   overlayOptions,
   verdictInput,
@@ -51,22 +58,39 @@ export function CatalogSeriesDetail({
 }: CatalogSeriesDetailProps) {
   return (
     <div className="space-y-3 lg:col-span-8">
-      <RichMetricChart
-        key={selectedSeriesId}
-        title={selectedItem ? cleanSeriesDisplayName(selectedItem.name) : selectedSeriesId}
-        subtitle={
-          selectedItem
-            ? `${selectedItem.block} · ${selectedItem.primarySource} · ${selectedItem.freq} · ${selectedItem.obsCount.toLocaleString("en-US")} obs`
-            : undefined
-        }
-        seriesId={selectedSeriesId}
-        unit={selectedItem?.unit ?? ""}
-        points={selectedPoints}
-        defaultRange="1Y"
-        overlayOptions={overlayOptions}
-        wikiHref={buildWikiUrl("/governance/data-catalog/", locale)}
-        height={320}
-      />
+      {isSeriesLoading ? (
+        <Skeleton className="h-[400px] w-full" />
+      ) : isSeriesError ? (
+        <Card className="flex flex-wrap items-center justify-between gap-2 border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/25 p-4 text-xs text-[var(--semantic-loss)]">
+          <span>
+            {isId
+              ? `Gagal memuat riwayat seri ${selectedSeriesId}.`
+              : `Failed to load history for ${selectedSeriesId}.`}
+          </span>
+          {onRetrySeries && (
+            <Button variant="outline" size="xs" onClick={onRetrySeries}>
+              {isId ? "Coba Lagi" : "Retry"}
+            </Button>
+          )}
+        </Card>
+      ) : (
+        <RichMetricChart
+          key={selectedSeriesId}
+          title={selectedItem ? cleanSeriesDisplayName(selectedItem.name) : selectedSeriesId}
+          subtitle={
+            selectedItem
+              ? `${selectedItem.block} · ${selectedItem.primarySource} · ${selectedItem.freq} · ${selectedItem.obsCount.toLocaleString("en-US")} obs`
+              : undefined
+          }
+          seriesId={selectedSeriesId}
+          unit={selectedItem?.unit ?? ""}
+          points={selectedPoints}
+          defaultRange="1Y"
+          overlayOptions={overlayOptions}
+          wikiHref={buildWikiUrl("/governance/data-catalog/", locale)}
+          height={320}
+        />
+      )}
 
       <Card className="grid grid-cols-1 gap-3 border-[var(--accent-phi)]/25 bg-[var(--accent-phi-soft)]/20 p-3.5 text-xs md:grid-cols-2">
         <div className="space-y-1">

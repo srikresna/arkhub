@@ -211,8 +211,18 @@ export function computeCotData(
     const isComb = rt.endsWith("_c")
     return preferCombined ? isComb : !isComb
   })
-  const usable = filtered.length > 0 ? filtered : entityRows
-  const sampleRt = String(usable[0]?.payloadJson.report_type ?? "")
+  const scoped = filtered.length > 0 ? filtered : entityRows
+  const reportTypes = Array.from(
+    new Set(scoped.map((r) => String(r.payloadJson.report_type ?? "")).filter(Boolean))
+  )
+  const primaryReportType =
+    reportTypes.find((rt) => rt.startsWith("tff") || rt.startsWith("disagg")) ??
+    reportTypes[0] ??
+    ""
+  const usable = primaryReportType
+    ? scoped.filter((r) => String(r.payloadJson.report_type ?? "") === primaryReportType)
+    : scoped
+  const sampleRt = primaryReportType || String(usable[0]?.payloadJson.report_type ?? "")
   const financial = sampleRt.startsWith("tff")
   const legacy = sampleRt.startsWith("legacy")
 

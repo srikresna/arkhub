@@ -34,8 +34,8 @@ Laporan studi point-in-time ini menyajikan hasil evaluasi historis terverifikasi
 2. **Protokol PIT & Anti-Leakage:**
    - Seluruh fitur ditarik via kerangka point-in-time (menghormati vintage `first-print` ALFRED dan jadwal jeda publikasi resmi: `CFNAI +60d`, `CMDI +21d`, `ICSA +5d`, `T10Y3M/VIXCLS 0d`).
    - Standardisasi rolling 5 tahun (`window=1260`, `min_periods=252`, `ddof=0`, clip `±5σ`) strictly causal.
-   - Setiap bulan (`204/204` konvergen), `DiagGaussianHMM` (`K=3`, kovarians diagonal, ordering-by-variance `0=CALM`, `1=MID`, `2=STRESS`) di-fit ulang hanya pada $X[t \le t_m]$ (multi-seed `(1, 7, 42)` pada awal dan tiap 12 bulan, warm-start bulanan).
-   - Probabilitas harian $P(S_t \mid x_{1:t})$ dihitung menggunakan *exact forward filter* dengan parameter beku dari $t_m \le t$ (terverifikasi tanpa kebocoran masa depan).
+   - Setiap bulan (`204/204` konvergen), `DiagGaussianHMM` (`K=3`, kovarians diagonal, ordering-by-variance `0=CALM`, `1=MID`, `2=STRESS`) di-fit ulang hanya pada `X[t ≤ t_m]` (multi-seed `(1, 7, 42)` pada awal dan tiap 12 bulan, warm-start bulanan).
+   - Probabilitas harian `P(S_t | x_1:t)` dihitung menggunakan *exact forward filter* dengan parameter beku dari `t_m ≤ t` (terverifikasi tanpa kebocoran masa depan).
 
 ---
 

@@ -34,7 +34,7 @@ Penarikan stok besar (WoW negatif), level Cushing mendekati batas operasional ta
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 
 ---
 

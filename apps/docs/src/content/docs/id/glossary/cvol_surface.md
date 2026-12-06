@@ -33,7 +33,7 @@ Call skew kuat pada GCVL/CLVL mengonfirmasi permintaan lindung nilai kenaikan ha
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`futures_flow`](/id/glossary/futures_flow/) · [`cme_options_walls`](/id/glossary/cme_options_walls/) · [`cme_rnsk_basis_momentum`](/id/glossary/cme_rnsk_basis_momentum/) · [`comex_registered_eligible`](/id/glossary/comex_registered_eligible/)
 
 ---

@@ -19,6 +19,8 @@ export interface PolicyRatesChapterProps {
   readonly nominalCurve: readonly NominalCurveInput[]
   readonly realAndSpreads: readonly RealSpreadInput[]
   readonly fedwatchMeetings: readonly FedWatchMeetingInput[]
+  readonly ecbMeetings?: readonly FedWatchMeetingInput[]
+  readonly ecbAsOfDate?: string | null
   readonly fedwatchHistory?: Readonly<Record<string, readonly FedWatchHistoryInput[]>>
   readonly bundles: BundleMap | undefined
   readonly deepBundles: Record<string, unknown> | null | undefined
@@ -31,6 +33,8 @@ export function MacroPolicyRatesChapter({
   nominalCurve,
   realAndSpreads,
   fedwatchMeetings,
+  ecbMeetings = [],
+  ecbAsOfDate = null,
   fedwatchHistory = {},
   bundles,
   deepBundles,
@@ -43,6 +47,8 @@ export function MacroPolicyRatesChapter({
           isId={isId}
           asOfUtc={asOfUtc}
           fedwatchMeetings={fedwatchMeetings}
+          ecbMeetings={ecbMeetings}
+          ecbAsOfDate={ecbAsOfDate}
           fedwatchHistory={fedwatchHistory}
           bundles={bundles}
         />

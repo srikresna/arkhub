@@ -46,10 +46,14 @@ export interface I101GexReceiptInput {
 }
 
 interface I101CtaPivots {
+  readonly fullShort?: NumOpt
   readonly strongShort?: NumOpt
+  readonly halfShort?: NumOpt
   readonly short?: NumOpt
   readonly flat?: NumOpt
+  readonly halfLong?: NumOpt
   readonly long?: NumOpt
+  readonly fullLong?: NumOpt
   readonly strongLong?: NumOpt
 }
 
@@ -61,7 +65,7 @@ interface I101CtaBlock {
   readonly annVolPct?: NumOpt
   readonly ewmaAnnVolPct?: NumOpt
   readonly nextDayPivots?: I101CtaPivots | null
-  readonly pivots?: Readonly<Record<string, NumOpt>> | null
+  readonly pivots?: (I101CtaPivots & Readonly<Record<string, NumOpt>>) | null
 }
 
 interface I101VolControlBlock {
@@ -69,10 +73,12 @@ interface I101VolControlBlock {
   readonly rv10Pct?: NumOpt
   readonly rv20Pct?: NumOpt
   readonly rv60Pct?: NumOpt
+  readonly rvMaxPct?: NumOpt
   readonly activeRvPct?: NumOpt
   readonly leverage?: NumOpt
   readonly maxLeverage?: NumOpt
   readonly targetVolPct?: NumOpt
+  readonly triggerMove1dPct?: NumOpt
   readonly deleverTrigger1dAbsPct?: NumOpt
   readonly deltaLeverage2Sigma?: NumOpt
   readonly deltaLeverage3Sigma?: NumOpt
@@ -271,17 +277,19 @@ export function buildCtaVolControlReceipt(input: I101CtaVolControlReceiptInput):
   const steps: CalculationReceiptStep[] = ordered.map(({ sym, row }) => {
     const c = row.cta ?? row
     const v = row.volControl ?? row
-    const piv = c.nextDayPivots ?? null
-    const flatPx = piv?.flat ?? c.pivots?.["0"] ?? null
-    const longPx = piv?.long ?? c.pivots?.["1"] ?? null
-    const shortPx = piv?.short ?? c.pivots?.["-1"] ?? null
+    const piv = c.pivots ?? c.nextDayPivots ?? null
+    const flatPx = piv?.flat ?? c.nextDayPivots?.flat ?? c.pivots?.["0"] ?? null
+    const longPx = piv?.halfLong ?? piv?.long ?? c.nextDayPivots?.long ?? c.pivots?.["1"] ?? null
+    const shortPx = piv?.halfShort ?? piv?.short ?? c.nextDayPivots?.short ?? c.pivots?.["-1"] ?? null
+    const rvMax = v.rvMaxPct ?? v.activeRvPct ?? v.rv20Pct ?? null
+    const trig1d = v.triggerMove1dPct ?? v.deleverTrigger1dAbsPct ?? null
     return {
       label: `${sym} (${c.trendState ?? c.state ?? c.status ?? "—"})`,
       seriesId: `PRICE:${sym.trim().toUpperCase()}`,
       rawValue: `S_t ${fmtSignedNum(c.compositeScore, 2)} · Flat ${fmtPriceAdaptive(flatPx)} (L ${fmtPriceAdaptive(longPx)} / S ${fmtPriceAdaptive(shortPx)})`,
-      transformed: `RV max ${fmtNum(v.activeRvPct ?? v.rv20Pct, 1, "%")} (10/20/60: ${fmtNum(v.rv10Pct, 1)}/${fmtNum(v.rv20Pct, 1)}/${fmtNum(v.rv60Pct, 1)}%)`,
+      transformed: `RV max ${fmtNum(rvMax, 1, "%")} (10/20/60: ${fmtNum(v.rv10Pct, 1)}/${fmtNum(v.rv20Pct, 1)}/${fmtNum(v.rv60Pct, 1)}%)`,
       weight: `Lev ${fmtNum(v.leverage, 2, "x")} / ${fmtNum(v.maxLeverage ?? input.maxLeverage, 1, "x")}`,
-      contribution: `|r*| ${fmtNum(v.deleverTrigger1dAbsPct, 2, "%")} · ΔL2σ ${fmtSignedNum(v.deltaLeverage2Sigma, 2, "x")}`,
+      contribution: `|r*| ${fmtNum(trig1d, 2, "%")} · ΔL2σ ${fmtSignedNum(v.deltaLeverage2Sigma, 2, "x")}`,
       asOf: row.asOf ?? input.asOf
     }
   })
@@ -290,6 +298,8 @@ export function buildCtaVolControlReceipt(input: I101CtaVolControlReceiptInput):
     return typeof sc === "number" && Number.isFinite(sc)
   })
   const lead = active[0]
+  const leadVc = lead ? (lead.row.volControl ?? lead.row) : null
+  const leadTrig = leadVc ? (leadVc.triggerMove1dPct ?? leadVc.deleverTrigger1dAbsPct) : null
   const exportSeriesIds = Array.from(
     new Set(ordered.length > 0 ? ordered.slice(0, 8).map((e) => `PRICE:${e.sym.trim().toUpperCase()}`) : ["PRICE:ES1", "PRICE:XAUUSD", "PRICE:DXY", "PRICE:BTCUSD"])
   )
@@ -298,7 +308,7 @@ export function buildCtaVolControlReceipt(input: I101CtaVolControlReceiptInput):
     title: "Systematic CTA Trend Pivots & Vol-Control Deleveraging",
     subtitle: "4-horizon (20/50/100/200D) EWMA-60D vol-scaled TSMOM with monotonic bisection next-day pivots and closed-form 1D Vol-Control trigger",
     headlineValue: lead
-      ? `${lead.sym} CTA ${fmtSignedNum((lead.row.cta ?? lead.row).compositeScore, 2)} · VolCtrl |r*| ${fmtNum((lead.row.volControl ?? lead.row).deleverTrigger1dAbsPct, 2, "%")}`
+      ? `${lead.sym} CTA ${fmtSignedNum((lead.row.cta ?? lead.row).compositeScore, 2)} · VolCtrl |r*| ${fmtNum(leadTrig, 2, "%")}`
       : `${ordered.length} assets awaiting CTA & Vol-Control solve`,
     asOf: input.asOf,
     formula,
@@ -422,6 +432,12 @@ export function buildMacroFairValueReceipt(input: I101MacroFairValueReceiptInput
   const decoupled = rows.filter((m) => m.regimeDecoupled || m.ecm?.regimeDecoupled)
   const formula =
     "Strict PIT Rolling Ridge (W=504D, min=126D, lambda=15, unpenalized b0, causal [t-W,t-1] z-scale); e_t = y_t - (b0 + z_t' b_{t-1}); Z_FV = (e_t - mean_126(e)) / std_126(e); ECM Gate: Delta(e_t) = alpha + gamma * e_{t-1} on [t-252,t-1] (decoupled if gamma >= -0.005 [HL>138D] or t_gamma > -2.5 or R2_OOS < 0.15)"
+  const mapAnchorSeriesId = (anchor: string): string => {
+    const norm = anchor.trim().toUpperCase()
+    if (norm === "DGS10") return "FRED:DGS10"
+    if (norm === "US500") return "PRICE:ES1"
+    return `PRICE:${norm}`
+  }
   const steps: CalculationReceiptStep[] = rows.map((m) => {
     const isDec = Boolean(m.regimeDecoupled || m.ecm?.regimeDecoupled)
     const misp = typeof m.mispricingBp === "number" && Number.isFinite(m.mispricingBp)
@@ -429,7 +445,7 @@ export function buildMacroFairValueReceipt(input: I101MacroFairValueReceiptInput
       : fmtSignedNum(m.mispricingPct, 2, "%")
     return {
       label: `${m.anchor} (${isDec ? "REGIME DECOUPLED" : m.valuationState ?? m.status ?? "OK"})`,
-      seriesId: m.anchor === "DGS10" ? "FRED:DGS10" : `PRICE:${m.anchor.trim().toUpperCase()}`,
+      seriesId: mapAnchorSeriesId(m.anchor),
       rawValue: `Act ${fmtPriceAdaptive(m.actual)} vs FV ${fmtPriceAdaptive(m.fairValue)} (${misp})`,
       transformed: `γ ${fmtSignedNum(m.ecm?.gamma, 4)} · t ${fmtSignedNum(m.ecm?.tGamma, 2)} · HL ${fmtNum(m.ecm?.halfLifeDays, 0, "D")} · R² ${fmtNum(m.ecm?.r2Oos, 2)}`,
       weight: `${m.activeFactors?.length ?? 0} factors`,
@@ -449,11 +465,20 @@ export function buildMacroFairValueReceipt(input: I101MacroFairValueReceiptInput
     })
   }
   const lead = active[0]
-  const exportSeriesIds = ["PRICE:DXY", "PRICE:EURUSD", "PRICE:USDJPY", "PRICE:XAUUSD", "FRED:DGS10", "FRED:DFII10", "FRED:T10YIE", "CLEVE:IRP_10Y_MODEL"]
+  const anchorCount = rows.length || 16
+  const dynamicSeries = rows.slice(0, 16).map((m) => mapAnchorSeriesId(m.anchor))
+  const exportSeriesIds = Array.from(
+    new Set([
+      ...(dynamicSeries.length > 0 ? dynamicSeries : ["PRICE:DXY", "PRICE:EURUSD", "PRICE:USDJPY", "PRICE:XAUUSD", "PRICE:ES1", "FRED:DGS10"]),
+      "FRED:DFII10",
+      "FRED:T10YIE",
+      "CLEVE:IRP_10Y_MODEL"
+    ])
+  )
   return {
     id: "i101-macro-fair-value-ridge",
     title: "Cross-Asset Macro Fair-Value Residual Z (PIT Ridge + ECM Gate)",
-    subtitle: "8-anchor strict point-in-time 504D Rolling Ridge valuation residuals guarded by 252D ECM cointegration & decoupling tests",
+    subtitle: `${anchorCount}-anchor strict point-in-time 504D Rolling Ridge valuation residuals guarded by 252D ECM cointegration & decoupling tests`,
     headlineValue: lead
       ? `${lead.anchor} Z_FV ${fmtSignedNum(lead.fairValueZ, 2)}σ · ${decoupled.length}/${rows.length} Decoupled`
       : `${rows.length} macro fair-value anchors awaiting solve`,
@@ -482,7 +507,7 @@ export function buildG7CbMatrixReceipt(input: I101G7CbMatrixReceiptInput): Calcu
   const rows = toList(input.banks)
   const active = rows.filter((b) => typeof b.pricedBp12m === "number" && Number.isFinite(b.pricedBp12m))
   const formula =
-    "-ln DF(T_k) = sum_j (n_{k,j}/B) * f_j; PolicyDivVsFed_bp = Priced12M_CB - Priced12M_Fed; BoE continuous log-DF SVD bootstrap; BoJ JSDA TRR ACT/365 + GC-repo basis; RBA F17 cont zero; BoC Valet CORRA/2Y GoC; SNB SARON forward H2..H5 (ex H6..H8)"
+    "-ln DF(T_k) = sum_j (n_{k,j}/B) * f_j; PolicyDivVsFed_bp = Priced12M_CB - Priced12M_Fed; BoE continuous log-DF SVD bootstrap; BoJ JSDA TRR ACT/365 + GC-repo basis; RBA F17 cont zero; BoC Valet CORRA/2Y GoC; SNB SARON forward H2..H5 (ex H6..H8); RBNZ OCR/BKBM 3M + NZGB/Swap short-end"
   const steps: CalculationReceiptStep[] = rows.map((b) => {
     const extra: string[] = []
     if (typeof b.marketMinusDotPlotBp === "number" && Number.isFinite(b.marketMinusDotPlotBp)) {
@@ -510,16 +535,19 @@ export function buildG7CbMatrixReceipt(input: I101G7CbMatrixReceiptInput): Calcu
     "CBWATCH:FED_PRICED_12M_BP",
     "CBWATCH:ECB_PRICED_12M_BP",
     "CBWATCH:BOE_PRICED_12M_BP",
+    "CBWATCH:RBNZ_PRICED_12M_BP",
     "GLOBAL:OIS_1Y_UK",
     "GLOBAL:JSDA_TRR_3M_JP",
     "RBA:FZCY100D",
     "BOC:CORRA",
-    "SNB:SAR3M"
+    "SNB:SAR3M",
+    "RBNZ:OCR",
+    "RBNZ:BKBM_90D"
   ]
   return {
     id: "i101-g7-cb-pricing-matrix",
-    title: "G7+AU/CH Central Bank Pricing Matrix & Policy Divergence",
-    subtitle: "Unified native money-market short-end bootstrap across Fed, ECB, BoE, BoJ, RBA, BoC & SNB",
+    title: "G8 Central Bank Pricing Matrix & Policy Divergence (8 CBs)",
+    subtitle: "Unified native money-market short-end bootstrap across Fed, ECB, BoE, BoJ, RBA, BoC, SNB & RBNZ",
     headlineValue: fed
       ? `FED 12M ${fmtSignedNum(fed.pricedBp12m, 0, " bp")} · Term ${fmtNum(fed.terminalRate, 2, "%")} (${active.length}/${rows.length} CBs)`
       : `${rows.length} central banks awaiting short-end curve`,
@@ -537,7 +565,7 @@ export function buildG7CbMatrixReceipt(input: I101G7CbMatrixReceiptInput): Calcu
       "BoE SONIA OIS: bootstrapped in continuous log-discount-factor space (-ln DF(T_k)) via minimum-norm SVD, avoiding the +8 to +12 bp annual-effective compounding trap.",
       "BoJ: uses JSDA Tokyo GC Repo (TRR) ACT/365 simple discount factors spliced to JGB short tenors and explicitly flags GC-repo specialness distortions vs BoJ uncollateralized call.",
       "RBA & BoC: RBA uses Statistical Tables F1 cash/BAB and F17 continuous zero-coupon AGS yields (with explicit AGS-OIS swap-spread caveat); BoC uses Valet CORRA, policy target, and 2Y GoC.",
-      "SNB: uses H0 overnight plus forward SARON quotes H2..H5 (ACT/360), strictly excluding backward-looking compounded indices H6..H8; Fed pairs CME FedWatch against FOMC SEP Dot Plot (Market - Dot Plot bp).",
+      "SNB & RBNZ: SNB uses H0 overnight plus forward SARON quotes H2..H5 (ACT/360), strictly excluding backward-looking compounded indices H6..H8; RBNZ uses Official Cash Rate (OCR), BKBM 30/60/90D bank bills, and NZGB/NZD swap short-end; Fed pairs CME FedWatch against FOMC SEP Dot Plot (Market - Dot Plot bp).",
       "Verify series inputs via /api/quant/v1/export (Bearer ARKWATCH_API_TOKEN) or inspect meeting-by-meeting probabilities on GET /api/watch/macro-expansion with an authenticated browser cookie session."
     ],
     exportSeriesIds,

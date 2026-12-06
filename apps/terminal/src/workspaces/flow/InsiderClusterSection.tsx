@@ -16,7 +16,7 @@ import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTooltip"
 import type { DomainSectionProps } from "./types"
 
-export function SecInsiderSection({ summary, rawRows, asOfUtc, isId }: DomainSectionProps) {
+export function SecInsiderSection({ summary, rawRows, activeEntity, asOfUtc, isId }: DomainSectionProps) {
   const { theme } = useTerminal()
   const palette = useChartPalette(theme)
   const ins = summary as {
@@ -42,11 +42,21 @@ export function SecInsiderSection({ summary, rawRows, asOfUtc, isId }: DomainSec
     }[]
   } | null
 
+  const targetTicker = (activeEntity ?? "").trim().toUpperCase()
+  const isFiltered = targetTicker.length > 0
+
+  const scopedRows = useMemo(() => {
+    if (!isFiltered) return rawRows
+    return rawRows.filter((r) => String(r.entityKey ?? "").trim().toUpperCase() === targetTicker)
+  }, [rawRows, isFiltered, targetTicker])
+
   const timeline = useMemo(() => {
-    if (ins?.daily_timeline && ins.daily_timeline.length > 0) return [...ins.daily_timeline]
+    if (!isFiltered && ins?.daily_timeline && ins.daily_timeline.length > 0) {
+      return [...ins.daily_timeline]
+    }
     const todayPlusOne = new Date(Date.now() + 86400_000).toISOString().slice(0, 10)
     const byDt = new Map<string, { buy_cnt: number; sell_cnt: number; buy_musd: number; sell_musd: number }>()
-    for (const r of rawRows) {
+    for (const r of scopedRows) {
       const dateKey = String(r.recordTs ?? "").slice(0, 10)
       if (!dateKey || dateKey > todayPlusOne) continue
       const payload = r.payloadJson ?? {}
@@ -67,27 +77,59 @@ export function SecInsiderSection({ summary, rawRows, asOfUtc, isId }: DomainSec
       .sort((a, b) => a[0].localeCompare(b[0]))
       .slice(-20)
       .map(([date, v]) => ({ date, ...v }))
-  }, [ins, rawRows])
+  }, [ins, scopedRows, isFiltered])
 
-  const clusterBars = useMemo(
-    () =>
-      (ins?.clusters ?? []).slice(0, 12).map((c) => {
-        const rawVal = Number(c.total_value_usd ?? 0)
-        return {
-          ticker: String(c.ticker ?? "—"),
-          officers: c.officer_count ?? c.officers?.length ?? 0,
-          boughtM: Number.isFinite(rawVal) ? Number((rawVal / 1_000_000).toFixed(2)) : 0
-        }
-      }),
-    [ins?.clusters]
-  )
+  const clusterBars = useMemo(() => {
+    const base = ins?.clusters ?? []
+    const matched = isFiltered
+      ? base.filter((c) => String(c.ticker ?? "").trim().toUpperCase() === targetTicker)
+      : base
+    return matched.slice(0, 12).map((c) => {
+      const rawVal = Number(c.total_value_usd ?? 0)
+      return {
+        ticker: String(c.ticker ?? "—"),
+        officers: c.officer_count ?? c.officers?.length ?? 0,
+        boughtM: Number.isFinite(rawVal) ? Number((rawVal / 1_000_000).toFixed(2)) : 0
+      }
+    })
+  }, [ins?.clusters, isFiltered, targetTicker])
+
+  const effectiveBreadth = useMemo(() => {
+    if (!isFiltered) return ins?.breadth ?? null
+    if (scopedRows.length === 0) return null
+    let buyers = 0
+    let sellers = 0
+    let boughtUsd = 0
+    let soldUsd = 0
+    for (const r of scopedRows) {
+      const payload = r.payloadJson ?? {}
+      const code = String(payload.transaction_code ?? "").toUpperCase()
+      const rawUsd = Number(payload.total_value_usd ?? 0)
+      const val = Number.isFinite(rawUsd) ? rawUsd : 0
+      if (code === "P") {
+        buyers += 1
+        boughtUsd += val
+      } else if (code === "S") {
+        sellers += 1
+        soldUsd += val
+      }
+    }
+    const ratio = sellers > 0 ? buyers / sellers : buyers > 0 ? buyers : 0
+    return {
+      buyers_count: buyers,
+      sellers_count: sellers,
+      buy_sell_ratio: ratio,
+      total_bought_usd: boughtUsd,
+      total_sold_usd: soldUsd
+    }
+  }, [ins?.breadth, isFiltered, scopedRows])
 
   const hasBreadth = Boolean(
-    ins?.breadth &&
-      (typeof ins.breadth.buyers_count === "number" ||
-        typeof ins.breadth.sellers_count === "number" ||
-        typeof ins.breadth.buy_sell_ratio === "number" ||
-        typeof ins.breadth.total_bought_usd === "number")
+    effectiveBreadth &&
+      (typeof effectiveBreadth.buyers_count === "number" ||
+        typeof effectiveBreadth.sellers_count === "number" ||
+        typeof effectiveBreadth.buy_sell_ratio === "number" ||
+        typeof effectiveBreadth.total_bought_usd === "number")
   )
   const hasAnyData = hasBreadth || timeline.length > 0 || clusterBars.length > 0
 
@@ -116,30 +158,34 @@ export function SecInsiderSection({ summary, rawRows, asOfUtc, isId }: DomainSec
   }
 
   const totalBoughtUsd =
-    typeof ins?.breadth?.total_bought_usd === "number" && Number.isFinite(ins.breadth.total_bought_usd)
-      ? ins.breadth.total_bought_usd
+    typeof effectiveBreadth?.total_bought_usd === "number" && Number.isFinite(effectiveBreadth.total_bought_usd)
+      ? effectiveBreadth.total_bought_usd
       : null
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="hairline-panel p-3">
-          <div className="text-[10px]" style={{ color: "var(--ink-muted)" }}>Form 4 Buyers (7d)</div>
+          <div className="text-[10px]" style={{ color: "var(--ink-muted)" }}>
+            {isFiltered ? `${targetTicker} Form 4 Buyers` : "Form 4 Buyers (7d)"}
+          </div>
           <div className="font-mono-num mt-1 text-lg font-semibold" style={{ color: "var(--semantic-profit)" }}>
-            {ins?.breadth?.buyers_count ?? "—"}
+            {effectiveBreadth?.buyers_count ?? "—"}
           </div>
         </div>
         <div className="hairline-panel p-3">
-          <div className="text-[10px]" style={{ color: "var(--ink-muted)" }}>Form 4 Sellers (7d)</div>
+          <div className="text-[10px]" style={{ color: "var(--ink-muted)" }}>
+            {isFiltered ? `${targetTicker} Form 4 Sellers` : "Form 4 Sellers (7d)"}
+          </div>
           <div className="font-mono-num mt-1 text-lg font-semibold" style={{ color: "var(--semantic-loss)" }}>
-            {ins?.breadth?.sellers_count ?? "—"}
+            {effectiveBreadth?.sellers_count ?? "—"}
           </div>
         </div>
         <div className="hairline-panel p-3">
           <div className="text-[10px]" style={{ color: "var(--ink-muted)" }}>Buy / Sell Ratio</div>
           <div className="font-mono-num mt-1 text-lg font-semibold" style={{ color: "var(--accent-phi)" }}>
-            {typeof ins?.breadth?.buy_sell_ratio === "number" && Number.isFinite(ins.breadth.buy_sell_ratio)
-              ? ins.breadth.buy_sell_ratio.toFixed(2)
+            {typeof effectiveBreadth?.buy_sell_ratio === "number" && Number.isFinite(effectiveBreadth.buy_sell_ratio)
+              ? effectiveBreadth.buy_sell_ratio.toFixed(2)
               : "—"}
           </div>
         </div>
@@ -154,14 +200,18 @@ export function SecInsiderSection({ summary, rawRows, asOfUtc, isId }: DomainSec
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <FunnelPanel
-            title={isId ? "Chart 1 · Aktivitas Beli (P) vs Jual (S) Orang Dalam Harian (SEC Form 4)" : "Chart 1 · Daily SEC Form 4 Open-Market Buys vs Sells"}
+            title={
+              isId
+                ? `Chart 1 · Aktivitas Beli (P) vs Jual (S) Orang Dalam Harian${isFiltered ? ` (${targetTicker})` : " (SEC Form 4)"}`
+                : `Chart 1 · Daily SEC Form 4 Open-Market Buys vs Sells${isFiltered ? ` (${targetTicker})` : ""}`
+            }
             stage="LOCAL"
             glossaryKey="sec_insider"
             asOfUtc={asOfUtc}
             beginnerSummary={
               isId
-                ? "Fokus utama adalah batang hijau (pembelian pasar terbuka dengan uang pribadi eksekutif). Catatan: saat ini aktif untuk SEC Form 4; Form 13F & 8-K belum termasuk cakupan."
-                : "Focus on green open-market insider purchases with personal cash. Scope note: active for SEC Form 4; Form 13F & 8-K are not yet included."
+                ? "Fokus utama adalah batang hijau (pembelian pasar terbuka dengan uang pribadi eksekutif) dari laporan SEC Form 4. Kepemilikan institusional SEC Form 13F tersedia pada tab Arus Spot ETF & Divergensi."
+                : "Focus on green open-market insider purchases with personal cash from SEC Form 4 filings. Institutional SEC Form 13F holdings are tracked in Spot ETF Flows and Divergence."
             }
           >
             {timeline.length > 0 ? (

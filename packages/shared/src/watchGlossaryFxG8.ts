@@ -239,5 +239,29 @@ export const WATCH_GLOSSARY_FX_G8: Readonly<Record<string, WatchGlossaryEntry>> 
       "Patahan korelasi |Δr| ≥ 0,35 memperingatkan bahwa hubungan lindung nilai atau konfirmasi makro lama sedang berubah sehingga asumsi diversifikasi portofolio harus segera ditinjau ulang.",
     marketImpactEn:
       "A correlation break of |Δr| ≥ 0.35 warns that established macro confirmation or hedging links are shifting, requiring immediate re-verification of portfolio diversification assumptions."
+  },
+  global_39_cb_matrix: {
+    key: "global_39_cb_matrix",
+    stage: "main",
+    domain: "macro",
+    titleId: "Matriks 39 Bank Sentral Global & Indeks Difusi Siklus Suku Bunga (BIS WS_CBPOL)",
+    titleEn: "Global 39-Central-Bank Policy Matrix & Rate-Cycle Diffusion Index (BIS WS_CBPOL)",
+    plainId:
+      "Pelacak terpadu suku bunga kebijakan resmi 39 bank sentral global—mencakup seluruh 8 bank sentral G8 ditambah 31 bank sentral Asia/ASEAN (termasuk BI, PBOC, RBI, BoK), Eropa non-Euro, Amerika Latin, dan Timur Tengah/Afrika dari dataset BIS WS_CBPOL—lengkap dengan perubahan 3 bulan/12 bulan serta indeks difusi kenaikan vs pemangkasan bersih.",
+    plainEn:
+      "Unified policy-rate tracker spanning 39 global central banks—all 8 G8 central banks plus 31 Asia/ASEAN (incl. BI, PBOC, RBI, BoK), non-Euro Europe, Latin America, and MEA central banks from BIS WS_CBPOL—tracking 3M/12M rate changes and the net hiking-versus-cutting diffusion index.",
+    formula: "Diffusion_3M = ((N_Hiking − N_Cutting) / N_Active) × 100%",
+    foundationId:
+      "Dataset Bank for International Settlements (BIS WS_CBPOL) menyediakan deret waktu suku bunga kebijakan terstandarisasi untuk 39 otoritas moneter dunia. Menggabungkan sinyal frekuensi harian bank sentral G8 dengan seri bulanan BIS memungkinkan pemantauan sinkronisasi siklus pelonggaran atau pengetatan global—konvensi tanda positif (+) menandakan pengetatan/kenaikan bersih sedangkan negatif (−) menandakan pelonggaran/pemangkasan bersih.",
+    foundationEn:
+      "The Bank for International Settlements policy-rate dataset (BIS WS_CBPOL) provides standardized policy rates across 39 monetary authorities worldwide. Merging daily G8 central-bank feeds with BIS monthly series tracks global monetary synchronization—where positive (+) diffusion marks net tightening/hikes and negative (−) diffusion marks net easing/cuts.",
+    references: [
+      "Bank for International Settlements (BIS), Central Bank Policy Rates Statistics (WS_CBPOL)",
+      "Rey (2015), Dilemma Not Trilemma: The Global Financial Cycle and Monetary Policy Independence, NBER WP 21162"
+    ],
+    marketImpactId:
+      "Peralihan difusi global ke zona negatif dalam (siklus pemangkasan tersinkronisasi lintas G8 dan EM) mendorong ekspansi likuiditas global yang konstruktif bagi emas, ekuitas siklikal, dan aset berisiko; sebaliknya lonjakan difusi positif menekan valuasi lintas aset.",
+    marketImpactEn:
+      "Deep negative global diffusion (synchronized rate-cutting cycles across G8 and EM) expands global liquidity tailwinds for gold, cyclical equities, and risk assets; sharp positive diffusion spikes tighten global financial conditions."
   }
 }

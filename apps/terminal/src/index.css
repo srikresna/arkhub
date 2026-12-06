@@ -32,7 +32,8 @@
   }
 }
 
-:root {
+:root,
+.light {
   --bg-canvas: #f8f7f4;
   --bg-surface: #ffffff;
   --bg-subtle: #efece6;

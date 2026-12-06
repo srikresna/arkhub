@@ -1,3 +1,4 @@
+import { useTerminal } from "@/context/TerminalContext"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { humanizeFlowToken } from "./flowLabels"
@@ -48,9 +49,18 @@ interface ExtendedBreadthCardProps {
   readonly asOfUtc?: string | null
 }
 
+interface IndexSeriesIds {
+  readonly dma50?: string
+  readonly dma200?: string
+  readonly adv?: string
+}
+
 export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBreadthCardProps) {
+  const { openSeriesProvenance } = useTerminal()
   const eq = (deepBundles?.equity_breadth ?? null) as Record<string, unknown> | null
-  const sp500 = (eq?.sp500_extended ?? eq?.latest ?? null) as Record<string, unknown> | null
+  const rawLatest = (eq?.latest ?? null) as Record<string, unknown> | null
+  const rawSpExt = (eq?.sp500_extended ?? null) as Record<string, unknown> | null
+  const sp500 = rawLatest || rawSpExt ? { ...(rawLatest ?? {}), ...(rawSpExt ?? {}) } : null
   const ndx100 = (eq?.ndx100 ?? null) as Record<string, unknown> | null
   const bulk = (eq?.us_exchange_bulk ?? null) as Record<string, unknown> | null
   const rawSpread = eq?.sp500_vs_ndx100_spread
@@ -58,6 +68,9 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
   const spreadVal = isFiniteNum(rawSpread)
     ? rawSpread
     : pickNum(rawSpread as Record<string, unknown> | null, [
+        "pct_above_200dma_diff",
+        "pct_above_50dma_diff",
+        "pct_advancing_diff",
         "spread_200dma_pp",
         "spread_50dma_pp",
         "pct_advancing_spread_pp",
@@ -69,9 +82,45 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
       ? pickStr(rawSpread as Record<string, unknown>, ["state", "label", "regime"])
       : null
 
+  const bulkScreener =
+    bulk && typeof bulk.screener === "object" && bulk.screener !== null
+      ? (bulk.screener as Record<string, unknown>)
+      : null
+  const bulkUpVol = pickNum(bulk, ["up_volume_share_pct"])
+  const bulkAdRatio = pickNum(bulk, ["ad_ratio"])
+  const bulkNhNl200 = pickNum(bulk, ["nh_nl_200d"])
+  const bulkHi200 = pickNum(bulkScreener, ["200d_new_hi"]) ?? pickNum(bulk, ["new_52w_highs", "highs_52w"])
+  const bulkLo200 = pickNum(bulkScreener, ["200d_new_lo"]) ?? pickNum(bulk, ["new_52w_lows", "lows_52w"])
+
   const hasExtended = Boolean(sp500 || ndx100 || bulk || spreadVal !== null)
 
-  const renderIndexBox = (label: string, obj: Record<string, unknown> | null) => {
+  const renderMetricTile = (label: string, value: string, seriesId?: string) => {
+    if (!seriesId) {
+      return (
+        <div>
+          <div className="text-[10px] text-[var(--ink-muted)]">{label}</div>
+          <div className="font-mono-num text-sm font-semibold text-foreground">{value}</div>
+        </div>
+      )
+    }
+    return (
+      <button
+        type="button"
+        onClick={() => openSeriesProvenance(seriesId)}
+        title={seriesId}
+        className="cursor-pointer rounded-[4px] border border-transparent px-1 py-0.5 text-left transition-colors hover:border-[var(--accent-phi)] hover:bg-background/40"
+      >
+        <div className="text-[10px] text-[var(--ink-muted)]">{label}</div>
+        <div className="font-mono-num text-sm font-semibold text-foreground">{value}</div>
+      </button>
+    )
+  }
+
+  const renderIndexBox = (
+    label: string,
+    obj: Record<string, unknown> | null,
+    seriesIds: IndexSeriesIds
+  ) => {
     if (!obj) {
       return (
         <div className="rounded-[4px] border border-border bg-secondary/50 p-3 text-xs text-[var(--ink-muted)]">
@@ -99,14 +148,8 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
           {state && <Badge variant={stateVariant(state)}>{humanizeFlowToken(state)}</Badge>}
         </div>
         <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div>
-            <div className="text-[10px] text-[var(--ink-muted)]">% &gt; 50 DMA</div>
-            <div className="font-mono-num text-sm font-semibold text-foreground">{fmtPct(gt50, 1)}</div>
-          </div>
-          <div>
-            <div className="text-[10px] text-[var(--ink-muted)]">% &gt; 200 DMA</div>
-            <div className="font-mono-num text-sm font-semibold text-foreground">{fmtPct(gt200, 1)}</div>
-          </div>
+          {renderMetricTile("% > 50 DMA", fmtPct(gt50, 1), seriesIds.dma50)}
+          {renderMetricTile("% > 200 DMA", fmtPct(gt200, 1), seriesIds.dma200)}
           <div>
             <div className="text-[10px] text-[var(--ink-muted)]">
               {useNearPct ? "Near 52W H/L" : "52W H / L"}
@@ -121,14 +164,9 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
               </span>
             </div>
           </div>
-          <div>
-            <div className="text-[10px] text-[var(--ink-muted)]">
-              {top10 !== null ? "Top-10 Cap" : "% Advancing"}
-            </div>
-            <div className="font-mono-num text-sm font-semibold text-foreground">
-              {top10 !== null ? fmtPct(top10, 1) : fmtPct(adv, 1)}
-            </div>
-          </div>
+          {top10 !== null
+            ? renderMetricTile("Top-10 Cap", fmtPct(top10, 1))
+            : renderMetricTile("% Advancing", fmtPct(adv, 1), seriesIds.adv)}
         </div>
       </div>
     )
@@ -143,7 +181,7 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
       }
       stage="LOCAL"
       glossaryKey="ndx100_breadth"
-      asOfUtc={pickStr(eq, ["as_of", "ts_utc"]) ?? asOfUtc}
+      asOfUtc={pickStr(eq, ["as_of", "ts_utc"]) ?? pickStr(sp500, ["ts_utc"]) ?? asOfUtc}
       headerRight={
         spreadVal !== null || spreadState ? (
           <Badge variant={stateVariant(spreadState)}>
@@ -167,8 +205,15 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
       ) : (
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {renderIndexBox("S&P 500 Extended", sp500)}
-            {renderIndexBox("Nasdaq-100 (NDX100)", ndx100)}
+            {renderIndexBox("S&P 500 Extended", sp500, {
+              dma50: "BREADTH:SP500_ABOVE_50DMA",
+              dma200: "BREADTH:SP500_ABOVE_200DMA",
+              adv: "BREADTH:PCT_ADVANCING"
+            })}
+            {renderIndexBox("Nasdaq-100 (NDX100)", ndx100, {
+              dma50: "BREADTH:NDX100_ABOVE_50DMA",
+              adv: "BREADTH:NDX100_PCT_ADV"
+            })}
           </div>
 
           {bulk && (
@@ -196,17 +241,28 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
                   </strong>
                 </span>
                 <span>
-                  &gt;200D:{" "}
+                  UpVol:{" "}
                   <strong className="text-foreground">
-                    {fmtPct(pickNum(bulk, ["pct_above_200dma", "above_200dma_pct"]), 1)}
+                    {fmtPct(bulkUpVol, 1)}
                   </strong>
                 </span>
                 <span>
-                  52W H/L:{" "}
+                  A/D:{" "}
                   <strong className="text-foreground">
-                    {pickNum(bulk, ["new_52w_highs", "highs_52w"]) ?? "—"} /{" "}
-                    {pickNum(bulk, ["new_52w_lows", "lows_52w"]) ?? "—"}
+                    {isFiniteNum(bulkAdRatio) ? `${bulkAdRatio.toFixed(2)}x` : "—"}
                   </strong>
+                </span>
+                <span>
+                  200D H/L:{" "}
+                  <strong className="text-foreground">
+                    {bulkHi200 !== null ? bulkHi200.toLocaleString("en-US") : "—"} /{" "}
+                    {bulkLo200 !== null ? bulkLo200.toLocaleString("en-US") : "—"}
+                  </strong>
+                  {isFiniteNum(bulkNhNl200) && (
+                    <span className="ml-1 text-[var(--ink-muted)]">
+                      ({fmtSigned(bulkNhNl200, 0)})
+                    </span>
+                  )}
                 </span>
               </div>
             </div>

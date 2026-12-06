@@ -177,7 +177,13 @@ export function MacroI101GlobalImpulseCard({
           : "Global Macro Impulse · Multi-Country ESI, China Credit/PMI, CFETS, 5-Fed Mfg, ZORI & ECB EWT"
       }
       stage="MAIN"
-      glossaryKey={tab === "china" ? "biggs_credit_impulse" : "relative_esi_spread"}
+      glossaryKey={
+        tab === "china"
+          ? "biggs_credit_impulse"
+          : tab === "leads"
+            ? "inflation_pipeline"
+            : "relative_esi_spread"
+      }
       asOfUtc={expAsOf ?? asOfUtc}
       headerRight={
         <div className="flex flex-wrap items-center gap-1">

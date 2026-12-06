@@ -1,6 +1,6 @@
 ---
-title: "Relative Economic Surprise Spread (ESI_US − ESI_G7/CN)"
-description: "Selisih Indeks Kejutan Ekonomi (actual vs konsensus terstandar) Amerika Serikat dibanding kawasan utama lain (EU, JP, GB, AU, CN, CA, CH) untuk mengukur keunggulan momentum data makro relatif."
+title: "Relative Economic Surprise Spread (22 Ekonomi Global · 21 Spread vs US)"
+description: "Selisih Indeks Kejutan Ekonomi (actual vs konsensus terstandar) Amerika Serikat terhadap 21 ekonomi global lain—mencakup seluruh 22 ekonomi (G8: US, EU, GB, JP, AU, CA, CH, NZ; Asia & EM: CN, ID, IN, KR, SG, BR, MX, ZA, TR; Eropa: FR, IT, ES, SE, NO)—untuk mengukur keunggulan momentum data makro relatif."
 sidebar:
   label: "relative_esi_spread"
 ---
@@ -11,21 +11,21 @@ sidebar:
 
 ## Definisi
 
-Selisih Indeks Kejutan Ekonomi (actual vs konsensus terstandar) Amerika Serikat dibanding kawasan utama lain (EU, JP, GB, AU, CN, CA, CH) untuk mengukur keunggulan momentum data makro relatif.
+Selisih Indeks Kejutan Ekonomi (actual vs konsensus terstandar) Amerika Serikat terhadap 21 ekonomi global lain—mencakup seluruh 22 ekonomi (G8: US, EU, GB, JP, AU, CA, CH, NZ; Asia & EM: CN, ID, IN, KR, SG, BR, MX, ZA, TR; Eropa: FR, IT, ES, SE, NO)—untuk mengukur keunggulan momentum data makro relatif.
 
 ## Formula & Spesifikasi
 
 $$
-Rel\_ESI(US, X) = ESI\_US - ESI\_X \quad \cdot \quad ESI\_c = \Sigma  w_k \quad \cdot \quad ((Actual_k - Cons_k) / \sigma _k)
+Rel\_ESI(US, X) = ESI:US - ESI:X \quad \cdot \quad ESI\_c = \Sigma  w_k \quad \cdot \quad ((Actual_k - Cons_k) / \sigma _k)
 $$
 
 ## Landasan Analitik
 
-Pasar mata uang dan spread yield lintas negara bereaksi terhadap kejutan data relatif terhadap ekspektasi konsensus, bukan sekadar level makro absolut. Mempartisi kalender ekonomi per negara menghindari pencampuran standar deviasi lintas ekonomi.
+Pasar mata uang dan spread yield lintas negara bereaksi terhadap kejutan data relatif terhadap ekspektasi konsensus, bukan sekadar level makro absolut. Mempartisi kalender ekonomi dan standar deviasi kejutan secara ketat per negara pada seluruh 22 ekonomi menjaga kebersihan 21 seri spread ESI:US_MINUS_<CC> tanpa pencampuran skala lintas negara.
 
 ## Dampak Pasar
 
-Melebarnya ESI_US − ESI_EU mendukung penguatan DXY dan tekanan pada EURUSD melalui repricing diferensial yield 2Y; penyempitan tajam sering memicu pembalikan USD.
+Melebarnya ESI:US − ESI:X mendukung penguatan DXY dan tekanan pada pasangan lawan USD melalui repricing diferensial yield 2Y; penyempitan tajam sering memicu pembalikan USD serta rotasi lintas FX G8 dan EM.
 
 ## Referensi
 

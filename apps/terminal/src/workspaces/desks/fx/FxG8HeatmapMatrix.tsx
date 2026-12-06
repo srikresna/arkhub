@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { ArrowRight, BookOpen, CaretDown, CaretUp, ShieldWarning } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { FxG8HeatmapMatrix } from "@/lib/api"
@@ -56,6 +56,24 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
   const [momentumWindow, setMomentumWindow] = useState<MomentumSubWindow>("today")
   const [showAdvancedModes, setShowAdvancedModes] = useState(false)
   const [selectedPair, setSelectedPair] = useState<string>("EURUSD")
+
+  useEffect(() => {
+    if (!isQuant) {
+      setShowAdvancedModes(false)
+    }
+  }, [isQuant])
+
+  useEffect(() => {
+    const isAdv = Boolean(MODE_OPTIONS.find((m) => m.id === mode)?.advanced)
+    if (!isQuant && !showAdvancedModes && isAdv) {
+      setMode("macro")
+    }
+  }, [isQuant, showAdvancedModes, mode])
+
+  const activeMode: HeatmapLayerMode =
+    !isQuant && !showAdvancedModes && MODE_OPTIONS.find((m) => m.id === mode)?.advanced
+      ? "macro"
+      : mode
 
   const effectiveSelectedPair = useMemo(() => {
     if (heatmap?.matrix_28_pairs?.[selectedPair]) return selectedPair
@@ -135,7 +153,9 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
                   : "Plain-language summary of the pairs with the widest macro backdrop divergence."}
               </p>
             </div>
-            <Badge variant="outline">DISPLAY_ONLY_PENDING_RQ09</Badge>
+            <Badge variant="outline">
+              {isId ? "Tampilan Saja (RQ-09)" : "Display Only (RQ-09)"}
+            </Badge>
           </div>
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
             {heatmap.top_divergences.slice(0, 3).map((item) => (
@@ -228,7 +248,7 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
                 onClick={() => setMode(m.id)}
                 className={cn(
                   "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] transition-colors sm:min-h-7",
-                  mode === m.id
+                  activeMode === m.id
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                     : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:text-foreground"
                 )}
@@ -248,7 +268,7 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
             )}
           </div>
 
-          {mode === "momentum" && (
+          {activeMode === "momentum" && (
             <div className="flex flex-wrap items-center gap-1">
               {MOMENTUM_SUBS.map((sw) => (
                 <button
@@ -268,7 +288,7 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
             </div>
           )}
 
-          {mode === "corr60d" && (
+          {activeMode === "corr60d" && (
             <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
               {isId ? `Jangkar 60H: ${effectiveSelectedPair}` : `60D Anchor: ${effectiveSelectedPair}`}
             </span>
@@ -333,7 +353,7 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
                       heatmap,
                       rowCcy,
                       colCcy,
-                      mode,
+                      activeMode,
                       momentumWindow,
                       effectiveSelectedPair
                     )
@@ -352,7 +372,7 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
                           title={`${rowCcy}/${colCcy} (${cell.canonicalPair})`}
                         >
                           <span>{cell.displayText}</span>
-                          {mode === "corr60d" && cell.hasHighCorrOverlap && (
+                          {activeMode === "corr60d" && !isSelected && cell.hasHighCorrOverlap && (
                             <span className="text-[8px] font-bold text-[var(--semantic-warn)]">
                               ≥0.75
                             </span>
@@ -386,7 +406,9 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
                 >
                   {isId ? "Skor" : "Score"} {fmtSigned(selectedEntry.macro_score, 1)}
                 </Badge>
-                <Badge variant="outline">DISPLAY_ONLY_PENDING_RQ09</Badge>
+                <Badge variant="outline">
+              {isId ? "Tampilan Saja (RQ-09)" : "Display Only (RQ-09)"}
+            </Badge>
               </div>
               <Button
                 variant="phi"

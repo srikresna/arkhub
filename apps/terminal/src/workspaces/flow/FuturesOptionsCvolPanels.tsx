@@ -74,7 +74,11 @@ export function FuturesOptionsCvolPanels({
           headerRight={
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono-num text-[11px]" style={{ color: "var(--accent-phi)" }}>
-                PCR {activeOpt.pcr_oi ?? "—"} · Call Wall {activeOpt.call_wall ?? "—"} · Put Wall {activeOpt.put_wall ?? "—"}
+                PCR{" "}
+                {typeof activeOpt.pcr_oi === "number" && Number.isFinite(activeOpt.pcr_oi)
+                  ? activeOpt.pcr_oi.toFixed(2)
+                  : "—"}{" "}
+                · Call Wall {activeOpt.call_wall ?? "—"} · Put Wall {activeOpt.put_wall ?? "—"}
                 {activeOpt.max_pain !== null && activeOpt.max_pain !== undefined ? ` · MaxPain ${activeOpt.max_pain}` : ""}
               </span>
               {optionsList.length > 1 && (

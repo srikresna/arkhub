@@ -123,7 +123,8 @@ export const EdgeDiscoveryPanel = memo(function EdgeDiscoveryPanel({
       ) : null}
 
       <div className="grid divide-y divide-[var(--border-subtle)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-        <div className="lg:col-span-7">
+        <div className="overflow-x-auto lg:col-span-7">
+          <div className="min-w-[380px]">
           <div className="grid grid-cols-[128px_1fr_64px_64px_76px] items-center border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/40 px-5 py-2.5 font-mono-num text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase sm:px-6">
             <span>
               {matrixMode === "session"
@@ -218,6 +219,7 @@ export const EdgeDiscoveryPanel = memo(function EdgeDiscoveryPanel({
               })}
             </div>
           )}
+          </div>
         </div>
 
         <div className="flex flex-col divide-y divide-[var(--border-subtle)] lg:col-span-5">

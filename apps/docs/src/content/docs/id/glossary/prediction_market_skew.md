@@ -34,7 +34,7 @@ Deviasi |nowcastSkewZ| ≥ 1,0σ disertai dispersi antar-sumber rendah memberi p
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`earnings_heavy_week`](/id/glossary/earnings_heavy_week/) · [`fed_communications`](/id/glossary/fed_communications/)
 
 ---

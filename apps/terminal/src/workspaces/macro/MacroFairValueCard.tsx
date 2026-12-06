@@ -336,13 +336,17 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
                   const clamped = z !== null ? Math.max(-3, Math.min(3, z)) : 0
                   const widthPct = (Math.abs(clamped) / 3) * 50
                   const leftPct = clamped >= 0 ? 50 : 50 - widthPct
-                  const barColor = m.regimeDecoupled
-                    ? "var(--semantic-warn)"
-                    : z !== null && z >= 1.5
-                      ? "var(--semantic-loss)"
-                      : z !== null && z <= -1.5
-                        ? "var(--semantic-profit)"
-                        : "var(--accent-phi)"
+                  const barColor =
+                    z === null
+                      ? "var(--ink-muted)"
+                      : m.regimeDecoupled
+                        ? "var(--semantic-warn)"
+                        : z >= 1.5
+                          ? "var(--semantic-loss)"
+                          : z <= -1.5
+                            ? "var(--semantic-profit)"
+                            : "var(--accent-phi)"
+                  const mispVal = m.isYield ? m.mispricingBp : m.mispricingPct
                   const mispText = m.isYield
                     ? m.mispricingBp !== null
                       ? `${m.mispricingBp >= 0 ? "+" : ""}${m.mispricingBp.toFixed(1)} bp`
@@ -392,12 +396,16 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
                       <td
                         className="px-2 py-2 text-right font-semibold whitespace-nowrap"
                         style={{
-                          color: m.regimeDecoupled
-                            ? "var(--semantic-warn)"
-                            : (m.isYield ? m.mispricingBp : m.mispricingPct) !== null &&
-                                ((m.isYield ? m.mispricingBp : m.mispricingPct) as number) > 0
-                              ? "var(--semantic-loss)"
-                              : "var(--semantic-profit)"
+                          color:
+                            mispVal === null
+                              ? "var(--ink-muted)"
+                              : m.regimeDecoupled
+                                ? "var(--semantic-warn)"
+                                : mispVal > 0
+                                  ? "var(--semantic-loss)"
+                                  : mispVal < 0
+                                    ? "var(--semantic-profit)"
+                                    : "var(--ink-secondary)"
                         }}
                       >
                         {mispText}

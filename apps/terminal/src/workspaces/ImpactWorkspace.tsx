@@ -314,13 +314,13 @@ export function ImpactWorkspace() {
     if (!row) return []
     const out: ChartReferenceLevel[] = []
     if (typeof row.call_wall === "number" && Number.isFinite(row.call_wall)) {
-      out.push({ id: "cme_call_wall", label: "CME Call Wall", value: row.call_wall, color: "#34d399" })
+      out.push({ id: "cme_call_wall", label: "CME Call Wall", value: row.call_wall, color: "var(--semantic-profit)" })
     }
     if (typeof row.put_wall === "number" && Number.isFinite(row.put_wall)) {
-      out.push({ id: "cme_put_wall", label: "CME Put Wall", value: row.put_wall, color: "#f87171" })
+      out.push({ id: "cme_put_wall", label: "CME Put Wall", value: row.put_wall, color: "var(--semantic-loss)" })
     }
     if (typeof row.max_pain === "number" && Number.isFinite(row.max_pain)) {
-      out.push({ id: "cme_max_pain", label: "CME Max Pain", value: row.max_pain, color: "#d4b26a" })
+      out.push({ id: "cme_max_pain", label: "CME Max Pain", value: row.max_pain, color: "var(--accent-phi)" })
     }
     return out
   }, [selectedAsset, futuresFlowQuery.data?.summary])
@@ -401,7 +401,7 @@ export function ImpactWorkspace() {
       <Card className="flex flex-wrap items-center justify-between gap-3 border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/25 p-5 text-xs">
         <div className="space-y-1">
           <div className="font-semibold text-[var(--semantic-loss)]">
-            {isId ? "Gagal memuat data 14 aset" : "Failed to load 14-asset impact data"}
+            {isId ? "Gagal memuat data 39 aset" : "Failed to load 39-asset impact data"}
           </div>
           <div className="text-[var(--ink-secondary)]">
             {isId
@@ -419,7 +419,7 @@ export function ImpactWorkspace() {
   if (!selectedAsset || !recomputed) {
     return (
       <Card className="p-8 text-center text-xs text-[var(--ink-muted)]">
-        {isId ? "Data 14 aset belum tersedia." : "14-asset data is not available yet."}
+        {isId ? "Data 39 aset belum tersedia." : "39-asset data is not available yet."}
       </Card>
     )
   }
@@ -464,6 +464,7 @@ export function ImpactWorkspace() {
         selectedAsset={selectedAsset}
         recomputed={recomputed}
         macroBackdrop={macroBackdrop}
+        actionRow={selectedActionRow}
         keyLevelsHint={keyLevelsHint}
         nextHighImpact={nextHighImpact}
         watchlist={watchlist}

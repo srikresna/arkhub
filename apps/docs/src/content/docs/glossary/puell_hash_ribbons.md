@@ -34,7 +34,7 @@ Depressed Puell Multiples (< 0.6x) paired with Hash Ribbons recovery and falling
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 - **Related Glossary Terms**: [`crypto_deriv`](/glossary/crypto_deriv/) · [`deribit_dvol_skew`](/glossary/deribit_dvol_skew/) · [`stablecoin_onchain_mvrv`](/glossary/stablecoin_onchain_mvrv/)
 
 ---

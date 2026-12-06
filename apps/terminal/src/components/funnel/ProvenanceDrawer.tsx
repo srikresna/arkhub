@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { X, GitBranch, ArrowRight, ArrowSquareOut, Info, BookOpen, Copy, Check, FileCsv } from "@phosphor-icons/react"
+import { GitBranch, ArrowRight, ArrowSquareOut, Info, BookOpen, Copy, Check, FileCsv } from "@phosphor-icons/react"
 import { WATCH_GLOSSARY } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { downloadTextFile, rowsToCsv } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned, formatTimestamp } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { explainRole, explainWindow, getSeriesBeginnerGuide } from "./seriesEducation"
 import { CalculationReceiptView } from "./CalculationReceiptView"
 import { ProvenanceSeriesView } from "./ProvenanceSeriesView"
@@ -62,7 +63,8 @@ const SERIES_GLOSSARY_MAP: Readonly<Record<string, string>> = {
   "ECB:BTP_10Y": "btp_bund_spread",
   "ECB:BUND_10Y": "btp_bund_spread",
   "GLOBAL:SONIA": "global_sovereign_yields",
-  "GLOBAL:REAL_10Y_UK": "global_sovereign_yields"
+  "GLOBAL:REAL_10Y_UK": "global_sovereign_yields",
+  "SNB:SIGHT_DEPOSITS_TOTAL": "snb_sight_deposits"
 }
 
 function resolveEiaGlossaryKey(): string {
@@ -85,8 +87,13 @@ const SERIES_PREFIX_GLOSSARY_MAP: readonly (readonly [string, string])[] = [
   ["ZILLOW:", "inflation_pipeline"],
   ["RICHMOND:", "pillar_d"],
   ["KCFED:", "pillar_d"],
+  ["RBA:ICP_", "fx_terms_of_trade_icp_bcpi"],
   ["RBA:", "g7_cb_pricing_matrix"],
+  ["BOC:BCPI_", "fx_terms_of_trade_icp_bcpi"],
   ["BOC:", "g7_cb_pricing_matrix"],
+  ["RBNZ:COMMODITY_TOT_", "fx_terms_of_trade_icp_bcpi"],
+  ["RBNZ:", "g7_cb_pricing_matrix"],
+  ["FXG8:", "nelson_siegel_fx_curve"],
   ["SNB:", "g7_cb_pricing_matrix"],
   ["CBWATCH:", "g7_cb_pricing_matrix"],
   ["CAL_CN:", "biggs_credit_impulse"],
@@ -95,6 +102,7 @@ const SERIES_PREFIX_GLOSSARY_MAP: readonly (readonly [string, string])[] = [
   ["EODHD:SOV_CDS_", "cftc_cds_aggregates"],
   ["EODHD:SOV_RISK_PREM_", "global_sovereign_yields"],
   ["EODHD:GBOND_", "global_sovereign_yields"],
+  ["MOF_BOJ:TANKAN_", "boj_tankan_di"],
   ["MOF_BOJ:", "mof_jp_weekly_flows"],
   ["TIC:", "tic_capital_flows"],
   ["GLOBAL:BIS_CN_", "china_credit_impulse"],
@@ -201,15 +209,10 @@ interface GapItem {
 
 function LayerBeginnerBox({ badge, title, text }: { readonly badge: string; readonly title: string; readonly text: string }) {
   return (
-    <div
-      className="flex items-start gap-2 rounded-[4px] px-2.5 py-2 text-[11px] leading-relaxed"
-      style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}
-    >
+    <div className="flex items-start gap-2 rounded-[4px] px-2.5 py-2 text-[11px] leading-relaxed" style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}>
       <Info size={13} className="mt-0.5 shrink-0" style={{ color: "var(--accent-phi)" }} />
       <div>
-        <span className="font-mono-num mr-1.5 font-semibold" style={{ color: "var(--accent-phi)" }}>
-          [{badge}]
-        </span>
+        <span className="font-mono-num mr-1.5 font-semibold" style={{ color: "var(--accent-phi)" }}>[{badge}]</span>
         <strong style={{ color: "var(--ink-primary)" }}>{title}: </strong>
         <span style={{ color: "var(--ink-secondary)" }}>{text}</span>
       </div>
@@ -217,8 +220,21 @@ function LayerBeginnerBox({ badge, title, text }: { readonly badge: string; read
   )
 }
 
+function DrawerNotice({ isError, message, retryLabel, onRetry }: { readonly isError?: boolean; readonly message: string; readonly retryLabel?: string; readonly onRetry?: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] px-3 py-2.5 text-xs" style={{ background: "var(--bg-subtle)", border: `1px solid ${isError ? "var(--semantic-loss)" : "var(--border-subtle)"}`, color: isError ? "var(--semantic-loss)" : "var(--ink-secondary)" }}>
+      <span>{message}</span>
+      {onRetry && retryLabel && (
+        <button type="button" onClick={onRetry} className="font-mono-num cursor-pointer rounded-[4px] px-2.5 py-1 text-[11px] font-semibold hover:opacity-85" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-strong)", color: "var(--ink-primary)" }}>
+          {retryLabel}
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function ProvenanceDrawer() {
-  const { provenance, closeProvenance, openSeriesProvenance, openGlossary, locale, timezone } = useTerminal()
+  const { provenance, glossaryKey, closeProvenance, openSeriesProvenance, openGlossary, locale, timezone } = useTerminal()
   const [vintage, setVintage] = useState("realtime")
   const [copiedPillarJson, setCopiedPillarJson] = useState(false)
 
@@ -239,26 +255,23 @@ export function ProvenanceDrawer() {
     enabled: provenance?.kind === "series"
   })
 
-  if (!provenance) return null
-
   const isId = locale === "id"
   const lineageEnvelope = pillarQuery.data?.lineage as { readonly nodes?: readonly LineageNode[]; readonly gaps?: readonly GapItem[] } | null | undefined
-
   const l1Node = lineageEnvelope?.nodes?.find((n) => n.level === 1 || n.kind === "signal")
   const l1Lineage = l1Node?.attrs?.inputs_json?.lineage
   const l3Nodes = (lineageEnvelope?.nodes ?? []).filter((n) => n.level === 3 || n.kind === "observation")
   const l4Nodes = (lineageEnvelope?.nodes ?? []).filter((n) => n.level === 4 || n.kind === "fetch")
 
   const linkedGlossaryKey =
-    provenance.kind === "pillar"
+    provenance?.kind === "pillar"
       ? `pillar_${provenance.block.toLowerCase()}`
-      : provenance.kind === "series"
+      : provenance?.kind === "series"
         ? resolveSeriesGlossaryKey(provenance.seriesId)
         : null
 
   const handleCopyPillarJson = () => {
     const payload = {
-      block: provenance.kind === "pillar" ? provenance.block : null,
+      block: provenance?.kind === "pillar" ? provenance.block : null,
       asOf: l1Node?.ts ?? null,
       state: l1Node?.state ?? null,
       z: l1Node?.value ?? null,
@@ -274,7 +287,7 @@ export function ProvenanceDrawer() {
 
   const handleDownloadPillarCsv = () => {
     const parts = l1Lineage?.parts_detail ?? []
-    const blockName = provenance.kind === "pillar" ? provenance.block : ""
+    const blockName = provenance?.kind === "pillar" ? provenance.block : ""
     const csv = rowsToCsv(
       ["block", "series_id", "role", "sign", "weight", "raw_z", "window", "n_obs", "ts"],
       parts.map((p) => [blockName, p.series_id, p.role, p.sign, p.weight ?? "", p.z ?? "", p.window ?? "", p.n_obs ?? "", p.ts ?? ""])
@@ -282,77 +295,67 @@ export function ProvenanceDrawer() {
     downloadTextFile(`arkwatch-pillar-${(blockName || "pillar").toLowerCase()}-lineage.csv`, csv, "text/csv;charset=utf-8")
   }
 
+  const blockSheetDismiss = (e: Event) => {
+    if (glossaryKey) e.preventDefault()
+  }
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end"
-      style={{ background: "rgba(0, 0, 0, 0.55)" }}
-      onClick={closeProvenance}
-    >
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="provenance-drawer-title"
-        className="floating-layer flex h-full w-full max-w-[calc(100vw-0.5rem)] flex-col overflow-y-auto p-4 sm:max-w-2xl sm:p-5"
-        style={{ borderRadius: 0, borderLeft: "1px solid var(--border-strong)" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-          <div className="flex min-w-0 items-center gap-2">
-            <GitBranch size={18} className="shrink-0" style={{ color: "var(--accent-phi)" }} />
-            <div className="min-w-0">
-              <div className="font-mono-num text-[10px] uppercase tracking-wider" style={{ color: "var(--accent-phi)" }}>
-                {provenance.kind === "receipt"
-                  ? isId
-                    ? "RESI PERHITUNGAN GLASS-BOX"
-                    : "GLASS-BOX CALCULATION RECEIPT"
-                  : isId
-                    ? "AUDIT TRANSPARANSI DATA"
-                    : "DATA PROVENANCE AUDIT"}
+    <Sheet open={Boolean(provenance)} onOpenChange={(open) => !open && closeProvenance()}>
+      {provenance && (
+        <SheetContent
+          side="right"
+          aria-labelledby="provenance-drawer-title"
+          onPointerDownOutside={blockSheetDismiss}
+          onInteractOutside={blockSheetDismiss}
+          onEscapeKeyDown={blockSheetDismiss}
+          className="floating-layer flex h-full w-full max-w-[calc(100vw-0.5rem)] flex-col overflow-y-auto p-4 sm:max-w-2xl sm:p-5"
+          style={{ borderRadius: 0, borderLeft: "1px solid var(--border-strong)" }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-10 pb-3" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+            <div className="flex min-w-0 items-center gap-2">
+              <GitBranch size={18} className="shrink-0" style={{ color: "var(--accent-phi)" }} />
+              <div className="min-w-0">
+                <div className="font-mono-num text-[10px] uppercase tracking-wider" style={{ color: "var(--accent-phi)" }}>
+                  {provenance.kind === "receipt"
+                    ? isId ? "RESI PERHITUNGAN GLASS-BOX" : "GLASS-BOX CALCULATION RECEIPT"
+                    : isId ? "AUDIT TRANSPARANSI DATA" : "DATA PROVENANCE AUDIT"}
+                </div>
+                <SheetTitle id="provenance-drawer-title" className="truncate text-base font-semibold">
+                  {provenance.kind === "pillar"
+                    ? isId ? `Audit Sumber Data Pilar ${provenance.block}` : `Pillar ${provenance.block} Data Lineage`
+                    : provenance.kind === "receipt"
+                      ? provenance.receipt.title
+                      : provenance.seriesId}
+                </SheetTitle>
+                <SheetDescription className="sr-only">
+                  {isId ? "Panel audit transparansi dan sumber data Ark-Watch." : "Ark-Watch data provenance and glass-box audit drawer."}
+                </SheetDescription>
               </div>
-              <h3 id="provenance-drawer-title" className="truncate text-base font-semibold">
-                {provenance.kind === "pillar"
-                  ? isId
-                    ? `Audit Sumber Data Pilar ${provenance.block}`
-                    : `Pillar ${provenance.block} Data Lineage`
-                  : provenance.kind === "receipt"
-                    ? provenance.receipt.title
-                    : provenance.seriesId}
-              </h3>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <a
+                href={buildWikiUrl("/glossary/lineage_l1/", locale)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] font-medium hover:opacity-85"
+                style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", color: "var(--accent-phi)" }}
+              >
+                <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
+                <ArrowSquareOut size={11} aria-hidden="true" />
+              </a>
+              {linkedGlossaryKey && (
+                <button
+                  type="button"
+                  onClick={() => openGlossary(linkedGlossaryKey)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] font-medium hover:opacity-85"
+                  style={{ background: "var(--accent-phi-soft)", border: "1px solid var(--border-strong)", color: "var(--accent-phi)" }}
+                >
+                  <BookOpen size={12} />
+                  <span>{isId ? "Konsep & Rumus" : "Glossary"}</span>
+                </button>
+              )}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <a
-              href={buildWikiUrl("/glossary/lineage_l1/", locale)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] font-medium hover:opacity-85"
-              style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", color: "var(--accent-phi)" }}
-            >
-              <span>{isId ? "Pelajari di Wiki" : "Learn Methodology"}</span>
-              <ArrowSquareOut size={11} aria-hidden="true" />
-            </a>
-            {linkedGlossaryKey && (
-              <button
-                type="button"
-                onClick={() => openGlossary(linkedGlossaryKey)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] font-medium hover:opacity-85"
-                style={{ background: "var(--accent-phi-soft)", border: "1px solid var(--border-strong)", color: "var(--accent-phi)" }}
-              >
-                <BookOpen size={12} />
-                <span>{isId ? "Konsep & Rumus" : "Glossary"}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={closeProvenance}
-              className="inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-[4px] p-1 hover:opacity-75 sm:min-h-7 sm:min-w-7"
-              style={{ border: "1px solid var(--border-subtle)", color: "var(--ink-secondary)" }}
-            >
-              <X size={16} />
-            </button>
-          </div>
-        </div>
 
         {provenance.kind === "receipt" && (
           <CalculationReceiptView
@@ -368,6 +371,21 @@ export function ProvenanceDrawer() {
               <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
                 {isId ? "Memuat audit sumber data..." : "Loading data provenance..."}
               </div>
+            )}
+
+            {pillarQuery.isError && (
+              <DrawerNotice
+                isError
+                message={isId ? "Gagal memuat data lineage pilar. Coba muat ulang." : "Failed to load pillar lineage data. Please retry."}
+                retryLabel={isId ? "Coba Lagi" : "Retry"}
+                onRetry={() => void pillarQuery.refetch()}
+              />
+            )}
+
+            {!pillarQuery.isLoading && !pillarQuery.isError && !l1Node && l3Nodes.length === 0 && l4Nodes.length === 0 && (
+              <DrawerNotice
+                message={isId ? "Data lineage pilar belum tersedia untuk blok ini." : "No pillar lineage records are available for this block yet."}
+              />
             )}
 
             {l1Node && (
@@ -398,7 +416,7 @@ export function ProvenanceDrawer() {
                         style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", color: "var(--ink-primary)" }}
                       >
                         {copiedPillarJson ? <Check size={11} style={{ color: "var(--semantic-profit)" }} /> : <Copy size={11} />}
-                        <span>{copiedPillarJson ? (isId ? "Disalin" : "Copied") : "Copy JSON"}</span>
+                        <span>{copiedPillarJson ? (isId ? "Disalin" : "Copied") : isId ? "Salin JSON" : "Copy JSON"}</span>
                       </button>
                       <button
                         type="button"
@@ -407,7 +425,7 @@ export function ProvenanceDrawer() {
                         style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", color: "var(--ink-primary)" }}
                       >
                         <FileCsv size={11} />
-                        <span>Download CSV</span>
+                        <span>{isId ? "Unduh CSV" : "Download CSV"}</span>
                       </button>
                     </div>
                   </div>
@@ -454,17 +472,9 @@ export function ProvenanceDrawer() {
                       {l1Lineage.parts_detail.map((part) => {
                         const g = getSeriesBeginnerGuide(part.series_id)
                         return (
-                          <tr
-                            key={part.series_id}
-                            style={{ borderBottom: "1px solid var(--border-subtle)" }}
-                          >
+                          <tr key={part.series_id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
                             <td className="py-2 pr-2">
-                              <button
-                                type="button"
-                                onClick={() => openSeriesProvenance(part.series_id)}
-                                className="inline-flex cursor-pointer items-center gap-1 underline hover:opacity-80"
-                                style={{ color: "var(--accent-phi)" }}
-                              >
+                              <button type="button" onClick={() => openSeriesProvenance(part.series_id)} className="inline-flex cursor-pointer items-center gap-1 underline hover:opacity-80" style={{ color: "var(--accent-phi)" }}>
                                 {part.series_id}
                                 <ArrowRight size={11} />
                               </button>
@@ -473,15 +483,10 @@ export function ProvenanceDrawer() {
                               </div>
                             </td>
                             <td className="py-2 pr-2 font-sans text-[11px]">{explainRole(part.role, isId)}</td>
-                            <td
-                              className="py-2 pr-2 font-semibold"
-                              style={{ color: part.sign > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)" }}
-                            >
+                            <td className="py-2 pr-2 font-semibold" style={{ color: part.sign > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)" }}>
                               {part.sign > 0 ? "+1" : "−1"}
                             </td>
-                            <td className="py-2 pr-2 whitespace-nowrap">
-                              {typeof part.weight === "number" ? `${(part.weight * 100).toFixed(0)}%` : "—"}
-                            </td>
+                            <td className="py-2 pr-2 whitespace-nowrap">{typeof part.weight === "number" ? `${(part.weight * 100).toFixed(0)}%` : "—"}</td>
                             <td className="py-2 pr-2">{formatSigned(part.z, 3)}</td>
                             <td className="py-2 pr-2 whitespace-nowrap">{explainWindow(part.window, isId)}</td>
                             <td className="py-2 whitespace-nowrap">{part.ts ?? "—"}</td>
@@ -544,15 +549,10 @@ export function ProvenanceDrawer() {
                           </div>
                         </div>
                         <div className="text-right">
-                          <span
-                            className="rounded-[2px] px-1.5 py-0.5 text-[10px] font-semibold"
-                            style={{ background: "var(--bg-surface)", color: st === "OK" ? "var(--semantic-profit)" : "var(--semantic-loss)" }}
-                          >
+                          <span className="rounded-[2px] px-1.5 py-0.5 text-[10px] font-semibold" style={{ background: "var(--bg-surface)", color: st === "OK" ? "var(--semantic-profit)" : "var(--semantic-loss)" }}>
                             {st}
                           </span>
-                          <div className="mt-0.5 text-[10px]" style={{ color: "var(--ink-muted)" }}>
-                            {formatTimestamp(n.fetched_at ?? n.ts, timezone)}
-                          </div>
+                          <div className="mt-0.5 text-[10px]" style={{ color: "var(--ink-muted)" }}>{formatTimestamp(n.fetched_at ?? n.ts, timezone)}</div>
                         </div>
                       </div>
                     )
@@ -568,23 +568,12 @@ export function ProvenanceDrawer() {
                 </h4>
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {pillarQuery.data.blockSeries.map((s) => (
-                    <button
-                      key={s.seriesId}
-                      type="button"
-                      onClick={() => openSeriesProvenance(s.seriesId)}
-                      className="hairline-subtle flex cursor-pointer items-center justify-between p-2 text-left text-xs transition-opacity hover:opacity-85"
-                    >
+                    <button key={s.seriesId} type="button" onClick={() => openSeriesProvenance(s.seriesId)} className="hairline-subtle flex cursor-pointer items-center justify-between p-2 text-left text-xs transition-opacity hover:opacity-85">
                       <div className="min-w-0">
-                        <div className="font-mono-num truncate font-semibold" style={{ color: "var(--accent-phi)" }}>
-                          {s.seriesId}
-                        </div>
-                        <div className="truncate text-[11px]" style={{ color: "var(--ink-secondary)" }}>
-                          {s.name}
-                        </div>
+                        <div className="font-mono-num truncate font-semibold" style={{ color: "var(--accent-phi)" }}>{s.seriesId}</div>
+                        <div className="truncate text-[11px]" style={{ color: "var(--ink-secondary)" }}>{s.name}</div>
                       </div>
-                      <span className="font-mono-num ml-2 text-[10px]" style={{ color: "var(--ink-muted)" }}>
-                        {s.freq} · {s.primarySource}
-                      </span>
+                      <span className="font-mono-num ml-2 text-[10px]" style={{ color: "var(--ink-muted)" }}>{s.freq} · {s.primarySource}</span>
                     </button>
                   ))}
                 </div>
@@ -597,14 +586,8 @@ export function ProvenanceDrawer() {
                   {isId ? "Catatan Audit & Kesenjangan Data (L4)" : "L4 Audit Notes & Data Gaps"}
                 </h4>
                 {lineageEnvelope.gaps.map((g, idx) => (
-                  <div
-                    key={`${g.code}-${idx}`}
-                    className="hairline-subtle p-2.5 text-xs"
-                    style={{ color: "var(--ink-secondary)" }}
-                  >
-                    <span className="font-mono-num mr-2 font-semibold" style={{ color: "var(--semantic-warn)" }}>
-                      [{g.code}]
-                    </span>
+                  <div key={`${g.code}-${idx}`} className="hairline-subtle p-2.5 text-xs" style={{ color: "var(--ink-secondary)" }}>
+                    <span className="font-mono-num mr-2 font-semibold" style={{ color: "var(--semantic-warn)" }}>[{g.code}]</span>
                     {isId ? (g.message_id ?? g.message_en ?? g.detail) : (g.message_en ?? g.message_id ?? g.detail)}
                   </div>
                 ))}
@@ -614,17 +597,35 @@ export function ProvenanceDrawer() {
         )}
 
         {provenance.kind === "series" && (
-          <ProvenanceSeriesView
-            seriesId={provenance.seriesId}
-            isId={isId}
-            timezone={timezone}
-            vintage={vintage}
-            onChangeVintage={setVintage}
-            isLoading={seriesQuery.isLoading}
-            data={seriesQuery.data}
-          />
+          <div className="space-y-3">
+            {seriesQuery.isError && (
+              <div className="mt-4">
+                <DrawerNotice
+                  isError
+                  message={isId ? `Gagal memuat histori seri ${provenance.seriesId}.` : `Failed to load history for series ${provenance.seriesId}.`}
+                  retryLabel={isId ? "Coba Lagi" : "Retry"}
+                  onRetry={() => void seriesQuery.refetch()}
+                />
+              </div>
+            )}
+            <ProvenanceSeriesView
+              seriesId={provenance.seriesId}
+              isId={isId}
+              timezone={timezone}
+              vintage={vintage}
+              onChangeVintage={setVintage}
+              isLoading={seriesQuery.isLoading}
+              data={seriesQuery.data}
+            />
+            {!seriesQuery.isLoading && !seriesQuery.isError && (!seriesQuery.data || seriesQuery.data.points.length === 0) && (
+              <DrawerNotice
+                message={isId ? `Belum ada observasi historis tersimpan untuk ${provenance.seriesId}.` : `No historical observations are stored for ${provenance.seriesId} yet.`}
+              />
+            )}
+          </div>
         )}
-      </aside>
-    </div>
+        </SheetContent>
+      )}
+    </Sheet>
   )
 }

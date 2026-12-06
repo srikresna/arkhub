@@ -67,6 +67,29 @@ async function syncDiscordIdentity(
   } catch {}
 }
 
+const LOCAL_DEV_TRUSTED_ORIGINS = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5174"
+] as const
+
+export function buildAuthTrustedOrigins(
+  config: Pick<AppConfigService["Type"], "webUrl" | "terminalUrl">,
+  nodeEnv = process.env.NODE_ENV
+): string[] {
+  const origins = [
+    config.webUrl,
+    config.terminalUrl,
+    "https://ark.srikresna.tech",
+    "https://watch.srikresna.tech"
+  ]
+  if (nodeEnv !== "production") {
+    origins.push(...LOCAL_DEV_TRUSTED_ORIGINS)
+  }
+  return Array.from(new Set(origins))
+}
+
 function buildAuthInstance(
   db: DbService["Type"]["db"],
   config: AppConfigService["Type"]
@@ -96,16 +119,7 @@ function buildAuthInstance(
   return betterAuth({
     baseURL: config.betterAuthUrl,
     secret: Redacted.value(config.betterAuthSecret),
-    trustedOrigins: [
-      config.webUrl,
-      config.terminalUrl,
-      "https://ark.srikresna.tech",
-      "https://watch.srikresna.tech",
-      "http://localhost:5173",
-      "http://127.0.0.1:5173",
-      "http://localhost:5174",
-      "http://127.0.0.1:5174"
-    ],
+    trustedOrigins: buildAuthTrustedOrigins(config),
     ...(cookieDomain
       ? {
           advanced: {

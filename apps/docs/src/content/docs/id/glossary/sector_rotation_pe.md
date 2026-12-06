@@ -34,7 +34,7 @@ Z-score Siklikal vs Defensif positif kuat mengonfirmasi ekspansi risk-on pada ES
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`finra_short`](/id/glossary/finra_short/) · [`ndx100_breadth`](/id/glossary/ndx100_breadth/) · [`constituent_dix`](/id/glossary/constituent_dix/) · [`buyback_blackout`](/id/glossary/buyback_blackout/)
 
 ---

@@ -317,7 +317,11 @@ function TerminalShell() {
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <TopCommandBar sseConnected={connected} lastSyncUtc={latestSync} />
+          <TopCommandBar
+            sseConnected={connected}
+            lastSyncUtc={latestSync}
+            authenticated={bootstrapQuery.isSuccess}
+          />
 
           <main className="mx-auto w-full max-w-[1520px] flex-1 p-3 sm:p-5">
             {bootstrapQuery.isPending ? (

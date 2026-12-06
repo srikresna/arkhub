@@ -10,14 +10,21 @@ import type {
   FxG8HeatmapMatrix,
   FxRiskContext
 } from "@/lib/apiFxG8Types"
+import { WATCH_GLOSSARY } from "@phark/shared"
+import { resolveSeriesGlossaryKey } from "@/components/funnel/ProvenanceDrawer"
 import { ASSET_GROUPS_ORDER } from "@/lib/navigation"
-import { buildG8ImpliedRatePathReceipt } from "@/lib/auditReceipts"
+import {
+  buildFxCarryCrashRegimeShiftReceipt,
+  buildG8ImpliedRatePathReceipt,
+  buildSnbSightDepositsReceipt
+} from "@/lib/auditReceipts"
 import { getSeriesPolarity } from "@/lib/seriesPolarity"
 import { evaluateFxRiskOverlayStatus } from "@/workspaces/impact/FxRiskOverlayCard"
 import { filterDualCurrencyEvents } from "@/workspaces/impact/PairDualCurrencyEventStrip"
 import {
   filterCrossAssetRegimeShifts,
   filterHighCorrOverlaps,
+  heatmapToneStyle,
   resolveHeatmapCellValue
 } from "./fxG8Helpers"
 
@@ -279,5 +286,73 @@ describe("I-102 Cross-Asset regime-shift filter, dual-currency calendar, risk ov
     })
     expect(receipt.exportSeriesIds).toContain("GLOBAL:POLICY_RBA")
     expect(receipt.exportSeriesIds).not.toContain("RBA:CASH_TARGET")
+  })
+
+  test("caps heatmapToneStyle alpha <= 0.24, omits diagonal corr60d overlap, threads xccyShortageActive & RBNZ step, and maps FXG8 glossary keys", () => {
+    const peak = heatmapToneStyle(1)
+    const match = peak.backgroundColor.match(/rgba\([^,]+,\s*[^,]+,\s*[^,]+,\s*([0-9.]+)\)/)
+    expect(match).not.toBeNull()
+    expect(Number(match?.[1])).toBeLessThanOrEqual(0.24)
+
+    const diagCorr = resolveHeatmapCellValue(SAMPLE_HEATMAP, "EUR", "USD", "corr60d", "today", "EURUSD")
+    expect(diagCorr.hasHighCorrOverlap).toBe(false)
+
+    const carryReceipt = buildFxCarryCrashRegimeShiftReceipt(
+      {
+        as_of: "2026-04-17",
+        fx_symbols: ["USDJPY"],
+        non_fx_symbols: ["NQ1"],
+        regime_shift_threshold: 0.35,
+        return_basis: "daily_eod_log_returns",
+        matrix: {},
+        regime_shifts: []
+      },
+      { fsiTotal: 0.5, vix: 18, move: 95, xccyShortageActive: true }
+    )
+    expect(carryReceipt.steps[0]?.contribution).toBe("VETO ACTIVE")
+    expect(carryReceipt.steps[0]?.rawValue).toContain("USD_SHORTAGE")
+
+    const snbReceipt = buildSnbSightDepositsReceipt(
+      {
+        snb_sight_deposits: {
+          as_of: "2026-04-17",
+          latest_chf_m: 450000,
+          delta_4w_chf_m: 2000,
+          z_4w: 0.5,
+          surge_active: false,
+          series_id: "SNB:SIGHT_DEPOSITS_TOTAL",
+          history: []
+        },
+        mof_intervention: {
+          active: false,
+          as_of: "2026-04-17",
+          latest_amount_jpy_100m: 0,
+          recent_events: [],
+          series_id: "MOF_BOJ:FX_INTERVENTION_JPY_100M",
+          history: []
+        },
+        rba_i2_bulk: { series_id: "RBA:ICP_BULK_USD", as_of: "2026-04-01", latest: 110, chg_3m_pct: 2, chg_12m_pct: 5, history: [] },
+        rba_i2_total: { series_id: "RBA:ICP_TOTAL_USD", as_of: "2026-04-01", latest: 105, chg_3m_pct: 1, chg_12m_pct: 3, history: [] },
+        boc_bcpi_total: { series_id: "BOC:BCPI_TOTAL", as_of: "2026-04-01", latest: 520, chg_3m_pct: 1.5, chg_12m_pct: 4, history: [] },
+        boc_bcpi_energy: { series_id: "BOC:BCPI_ENERGY", as_of: "2026-04-01", latest: 410, chg_3m_pct: 3, chg_12m_pct: 6, history: [] },
+        rbnz_commodity_tot: { series_id: "RBNZ:COMMODITY_TOT_IDX", as_of: "2026-04-01", latest: 104.2, chg_3m_pct: 2.1, chg_12m_pct: 7.4, history: [] }
+      },
+      "2026-04-17"
+    )
+    expect(snbReceipt.steps.some((s) => s.seriesId === "RBNZ:COMMODITY_TOT_IDX")).toBe(true)
+
+    const glossaryCases: readonly (readonly [string, string])[] = [
+      ["RBNZ:OCR", "g7_cb_pricing_matrix"],
+      ["RBNZ:COMMODITY_TOT_IDX", "fx_terms_of_trade_icp_bcpi"],
+      ["FXG8:POLICY_DIFFUSION_PCT", "nelson_siegel_fx_curve"],
+      ["SNB:SIGHT_DEPOSITS_TOTAL", "snb_sight_deposits"],
+      ["RBA:ICP_BULK_USD", "fx_terms_of_trade_icp_bcpi"],
+      ["BOC:BCPI_TOTAL", "fx_terms_of_trade_icp_bcpi"],
+      ["MOF_BOJ:TANKAN_LARGE_MFG_DI", "boj_tankan_di"]
+    ]
+    for (const [sid, expectedKey] of glossaryCases) {
+      expect(resolveSeriesGlossaryKey(sid)).toBe(expectedKey)
+      expect(WATCH_GLOSSARY[expectedKey]).toBeDefined()
+    }
   })
 })

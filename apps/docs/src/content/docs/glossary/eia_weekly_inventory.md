@@ -34,7 +34,7 @@ Large inventory draws (negative WoW), Cushing stocks nearing operational tank bo
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 
 ---
 

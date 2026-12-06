@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react"
 import { BookOpen, FunnelSimple, Lightning, Scales, TrendUp } from "@phosphor-icons/react"
+import { buildCtaVolControlReceipt } from "@/lib/auditReceipts"
 import { cn } from "@/lib/utils"
+import { AuditMathButton } from "@/components/AuditExportMenu"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -23,6 +25,7 @@ export interface QuantCtaRvTablesProps {
   readonly executionLadder: Rec | null | undefined
   readonly rvMatrix: Rec | null | undefined
   readonly assets: Rec | null | undefined
+  readonly asOfUtc?: string | null
   readonly isId: boolean
   readonly activeSymbol?: string
   readonly defaultTab?: TableTabKey
@@ -37,6 +40,7 @@ export function QuantCtaRvTables({
   executionLadder,
   rvMatrix,
   assets,
+  asOfUtc,
   isId,
   activeSymbol,
   defaultTab = "cta",
@@ -83,8 +87,45 @@ export function QuantCtaRvTables({
 
   const activeNorm = (activeSymbol ?? "").toUpperCase()
 
+  const ctaReceipt = useMemo(() => {
+    if (ctaRows.length === 0) return null
+    const leadRow = ctaRows.find((r) => r.targetVolPct !== null) ?? ctaRows[0]
+    return buildCtaVolControlReceipt({
+      asOf: (asOfUtc ?? "").slice(0, 10) || "—",
+      selectedSymbol: activeSymbol,
+      targetVolPct: leadRow?.targetVolPct ?? 10,
+      maxLeverage: leadRow?.maxLeverage ?? 1.5,
+      rows: ctaRows.map((row) => ({
+        symbol: row.symbol,
+        cta: {
+          compositeScore: row.compositeScore,
+          state: row.state,
+          pivots: {
+            fullShort: row.pivotStrongShort,
+            halfShort: row.pivotShort,
+            flat: row.pivotFlat,
+            halfLong: row.pivotLong,
+            fullLong: row.pivotStrongLong
+          }
+        },
+        volControl: {
+          rv10Pct: row.rv10Pct,
+          rv20Pct: row.rv20Pct,
+          rv60Pct: row.rv60Pct,
+          rvMaxPct: row.rvMaxPct,
+          leverage: row.leverage,
+          maxLeverage: row.maxLeverage,
+          targetVolPct: row.targetVolPct,
+          triggerMove1dPct: row.triggerMove1dPct,
+          deltaLeverage2Sigma: row.deltaLeverage2Sigma,
+          deltaLeverage3Sigma: row.deltaLeverage3Sigma
+        }
+      }))
+    })
+  }, [ctaRows, asOfUtc, activeSymbol])
+
   return (
-    <Card className="overflow-hidden">
+    <Card className="min-w-0 max-w-full overflow-hidden">
       <CardHeader>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Badge variant="phi">SYSTEMATIC & RV</Badge>
@@ -96,6 +137,7 @@ export function QuantCtaRvTables({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {ctaReceipt && <AuditMathButton receipt={ctaReceipt} />}
           {tab === "cta" && (
             <>
               <Button
@@ -132,7 +174,7 @@ export function QuantCtaRvTables({
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-3">
+      <CardContent className="min-w-0 max-w-full space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {(
@@ -226,22 +268,22 @@ export function QuantCtaRvTables({
         </div>
 
         {tab === "cta" && (
-          <div className="overflow-x-auto rounded-[4px] border border-border">
-            <table className="w-full min-w-[980px] text-left text-xs">
+          <div className="w-full max-w-full overflow-x-auto rounded-[4px] border border-border">
+            <table className="w-full min-w-[860px] text-left text-xs">
               <thead>
                 <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
-                  <th className="px-2.5 py-2">{isId ? "Aset" : "Asset"}</th>
-                  <th className="px-2 py-2">S_t (20/50/100/200)</th>
-                  <th className="px-2 py-2">{isId ? "Tren" : "State"}</th>
-                  <th className="px-2 py-2 text-right">-2σ Str Short</th>
-                  <th className="px-2 py-2 text-right">-1σ Short</th>
-                  <th className="px-2 py-2 text-right">0 Flat</th>
-                  <th className="px-2 py-2 text-right">+1σ Long</th>
-                  <th className="px-2 py-2 text-right">+2σ Str Long</th>
-                  <th className="px-2 py-2 text-right">RV Max</th>
-                  <th className="px-2 py-2 text-right">Lev L_t</th>
-                  <th className="px-2 py-2 text-right">|r*| 1D</th>
-                  <th className="px-2.5 py-2 text-right">ΔL ±2σ / ±3σ</th>
+                  <th className="px-2 py-2">{isId ? "Aset" : "Asset"}</th>
+                  <th className="px-1.5 py-2">S_t (20/50/100/200)</th>
+                  <th className="px-1.5 py-2">{isId ? "Tren" : "State"}</th>
+                  <th className="px-1.5 py-2 text-right">-2σ Str Short</th>
+                  <th className="px-1.5 py-2 text-right">-1σ Short</th>
+                  <th className="px-1.5 py-2 text-right">0 Flat</th>
+                  <th className="px-1.5 py-2 text-right">+1σ Long</th>
+                  <th className="px-1.5 py-2 text-right">+2σ Str Long</th>
+                  <th className="px-1.5 py-2 text-right">RV Max</th>
+                  <th className="px-1.5 py-2 text-right">Lev L_t</th>
+                  <th className="px-1.5 py-2 text-right">|r*| 1D</th>
+                  <th className="px-2 py-2 text-right">ΔL ±2σ / ±3σ</th>
                 </tr>
               </thead>
               <tbody className="font-mono-num divide-y divide-border/60">
@@ -374,8 +416,8 @@ export function QuantCtaRvTables({
         )}
 
         {tab === "execution" && (
-          <div className="overflow-x-auto rounded-[4px] border border-border">
-            <table className="w-full min-w-[960px] text-left text-xs">
+          <div className="w-full max-w-full overflow-x-auto rounded-[4px] border border-border">
+            <table className="w-full min-w-[840px] text-left text-xs">
               <thead>
                 <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
                   <th className="px-2.5 py-2">{isId ? "Aset / Close" : "Asset / Close"}</th>
@@ -442,7 +484,7 @@ export function QuantCtaRvTables({
                           </span>
                           {(stretchSevere || stretchWarn) && (
                             <Badge variant={stretchSevere ? "loss" : "warn"} className="px-1 py-0 text-[8px]">
-                              {stretchSevere ? "≥3σ" : "≥2σ"}
+                              {stretchSevere ? "≥3 ATR" : "≥2 ATR"}
                             </Badge>
                           )}
                         </div>

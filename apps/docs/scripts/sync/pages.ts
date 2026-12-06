@@ -46,7 +46,7 @@ export function buildHomePage(bundle: SyncBundle, lang: Locale, glossaryCount: n
         {
           title: "2. Swing Models & Active Formulas",
           href: `${p}/models/master-compass/`,
-          body: "Master Compass v2 (Pillars A–F), Dalio Quadrant v2, 14-Asset IMPACT matrix with I-075/RQ-01a/RQ-04 calibration, Daily Pulse (Layer 1B), and Exact Shapley R² (Layer 2B).",
+          body: "Master Compass v2 (Pillars A–F), Dalio Quadrant v2, 39-Asset IMPACT matrix (14 core + 25 G8 FX pairs) with I-075/RQ-01a/RQ-04 calibration, Daily Pulse (Layer 1B), and Exact Shapley R² (Layer 2B).",
         },
         {
           title: "3. Empirical Evidence & PIT Backtests",
@@ -56,17 +56,22 @@ export function buildHomePage(bundle: SyncBundle, lang: Locale, glossaryCount: n
         {
           title: "4. Institutional Quant Workbench",
           href: `${p}/quant/analogues-pit/`,
-          body: "1973–2026 Regime Analogues (Mahalanobis/RBP), 14×14 Correlation & GFEVD Spillover, PSY BSADF & BIS-105 FX, Seasonality, GLI 0–100, Positioning Divergence, Event-Study CAR, Stress Lab, & Formula Lab.",
+          body: "1973–2026 Regime Analogues (Mahalanobis/RBP), Cross-Asset Correlation & GFEVD Spillover, PSY BSADF & BIS-105 FX, Seasonality, GLI 0–100, Positioning Divergence, Event-Study CAR, 16-Anchor Macro Fair-Value, CRO Risk, & Formula Lab.",
         },
         {
-          title: `5. Complete Glossary (${glossaryCount} Terms)`,
+          title: "5. Institutional Desks (5 Desks)",
+          href: `${p}/desks/treasury-plumbing/`,
+          body: "Five specialized desks: Treasury Plumbing & Vol, Global Dollar & 7-Pair XCCY CIP, G8 FX & Central Banks (8 G8 / 39 Global CBs, 13/13 official CB RSS feeds), Crypto Institutional (Deribit & On-Chain), and Physical Commodities & Energy.",
+        },
+        {
+          title: `6. Complete Glossary (${glossaryCount} Terms)`,
           href: `${p}/glossary/`,
-          body: "Complete bilingual reference with direct links for every macro metric, pillar, institutional flow signal, quant diagnostic, and data audit stage.",
+          body: "Complete bilingual reference with direct links for every macro metric, pillar, institutional flow signal, G8 FX & central-bank term, quant diagnostic, and data audit stage.",
         },
         {
-          title: "6. Governance & Data Catalog (900+ Series)",
+          title: "7. Governance & Data Catalog (1,200+ Series)",
           href: `${p}/governance/data-catalog/`,
-          body: "Active model decisions, 4 Institutional Desks, Tier 0–2 official source hierarchy across 30+ providers (BIS, ECB, BoE SONIA OIS, JSDA TRR, MoF/BoJ, TIC, IMF, OFR, Deribit, Coin Metrics, COMEX, EIA), 25 raw domains, release lags, and research queue.",
+          body: "Active model decisions, 1,271 live active series across 28 raw domains and 30+ Tier 0–2 official providers (8 G8 / 39 Global CBs, 22 Multi-Country ESI economies, 31 CFTC COT contracts, BIS, IMF, OFR, Deribit, COMEX, EIA), release lags, and research queue.",
         },
       ]
     : [
@@ -78,7 +83,7 @@ export function buildHomePage(bundle: SyncBundle, lang: Locale, glossaryCount: n
         {
           title: "2. Model Swing & Formula Aktif",
           href: `${p}/models/master-compass/`,
-          body: "Kompas Utama v2 (Pilar A–F), Kuadran Dalio v2, Matriks 14 Aset IMPACT beserta kalibrasi I-075/RQ-01a/RQ-04, Lapis 1B Daily Pulse, dan Lapis 2B Exact Shapley R².",
+          body: "Kompas Utama v2 (Pilar A–F), Kuadran Dalio v2, Matriks 39 Aset IMPACT (14 inti + 25 pasangan FX G8) beserta kalibrasi I-075/RQ-01a/RQ-04, Lapis 1B Daily Pulse, dan Lapis 2B Exact Shapley R².",
         },
         {
           title: "3. Bukti Empiris & Backtest PIT",
@@ -88,17 +93,22 @@ export function buildHomePage(bundle: SyncBundle, lang: Locale, glossaryCount: n
         {
           title: "4. Workbench Kuantitatif Institusional",
           href: `${p}/quant/analogues-pit/`,
-          body: "Analog Rezim 1973–2026 (Mahalanobis/RBP), Korelasi 14×14 & Spillover GFEVD, PSY BSADF & FX BIS-105, Musiman, Siklus GLI 0–100, Divergensi Posisi, Event-Study CAR, Stress Lab, & Lab Formula.",
+          body: "Analog Rezim 1973–2026 (Mahalanobis/RBP), Korelasi Lintas Aset & Spillover GFEVD, PSY BSADF & FX BIS-105, Musiman, Siklus GLI 0–100, Divergensi Posisi, Event-Study CAR, Macro Fair-Value 16 Jangkar, Risiko CRO, & Lab Formula.",
         },
         {
-          title: `5. Glosarium Lengkap (${glossaryCount} Istilah)`,
+          title: "5. Meja Institusi (5 Meja)",
+          href: `${p}/desks/treasury-plumbing/`,
+          body: "Lima meja spesialis: Plumbing Treasury & Volatilitas, Dolar Global & Basis XCCY CIP 7-Pasangan, FX G8 & Bank Sentral (8 CB G8 / 39 CB Global, 13/13 umpan RSS resmi CB), Kripto Institusional (Deribit & On-Chain), serta Komoditas Fisik & Energi.",
+        },
+        {
+          title: `6. Glosarium Lengkap (${glossaryCount} Istilah)`,
           href: `${p}/glossary/`,
-          body: "Referensi bilingual lengkap dengan tautan langsung per istilah untuk seluruh metrik makro, pilar, aliran institusional, diagnostik kuantitatif, dan audit data.",
+          body: "Referensi bilingual lengkap dengan tautan langsung per istilah untuk seluruh metrik makro, pilar, aliran institusional, istilah FX G8 & bank sentral, diagnostik kuantitatif, dan audit data.",
         },
         {
-          title: "6. Tata Kelola & Katalog Data (900+ Seri)",
+          title: "7. Tata Kelola & Katalog Data (1.200+ Seri)",
           href: `${p}/governance/data-catalog/`,
-          body: "Keputusan model aktif, 4 Meja Institusi, hierarki sumber resmi Tier 0–2 lintas 30+ penyedia (BIS, ECB, BoE SONIA OIS, JSDA TRR, MoF/BoJ, TIC, IMF, OFR, Deribit, Coin Metrics, COMEX, EIA), 25 domain mentah, jeda publikasi, dan antrean riset.",
+          body: "Keputusan model aktif, 1.271 seri aktif live lintas 28 domain mentah dan 30+ penyedia resmi Tier 0–2 (8 CB G8 / 39 CB Global, 22 ekonomi ESI multi-negara, 31 kontrak CFTC COT, BIS, IMF, OFR, Deribit, COMEX, EIA), jeda publikasi, dan antrean riset.",
         },
       ]
 
@@ -172,7 +182,7 @@ export function buildGlassBoxPage(bundle: SyncBundle, lang: Locale, glossaryCoun
     '  T2["Tier-2 Secondary Feeds<br/>Options, ETF Flows, Sentiment"] --> STORE',
     '  STORE --> L1["Layer 1: Master Compass v2<br/>Pillars A-F + Dalio v2"]',
     '  STORE --> L1B["Layer 1B: Daily Pulse<br/>JK Shock + Repo Plumbing"]',
-    '  STORE --> L2["Layer 2: IMPACT 14 Assets<br/>20D Calibrated Context"]',
+    '  STORE --> L2["Layer 2: IMPACT 39 Assets<br/>14 Core + 25 G8 FX Pairs"]',
     '  STORE --> L2B["Layer 2B: Shapley R2 D=0<br/>+ Fast Daily Bias 1-5D"]',
     '  L1 --> UI["watch.srikresna.tech<br/>Interactive Terminal"]',
     '  L1B --> UI',
@@ -201,8 +211,8 @@ export function buildGlassBoxPage(bundle: SyncBundle, lang: Locale, glossaryCoun
     `## ${isEn ? "Next Reading Paths" : "Langkah Baca Berikutnya"}`,
     "",
     isEn
-      ? `- [Master Compass v2 & Dalio Quadrant](${p}/models/master-compass/): Pillar A–F equations and weights\n- [Macro Foundations Curriculum](${p}/start-here/explained/00-overview/): Zero-to-one educational guide covering Blocks A–I and EOD provenance\n- [14-Asset IMPACT Matrix & I-075](${p}/models/impact-matrix/): Asset-specific scoring and risk overlays\n- [Institutional Quant Workbench](${p}/quant/analogues-pit/): Historical Regime Analogues, GFEVD Spillover, BSADF, BIS-105 FX, Seasonality, GLI, & Event-Study CAR\n- [Empirical PIT Results (1973–2026)](${p}/backtest/results/): Verified Sharpe, IC, HAC, and BH-FDR evidence\n- [Complete Glossary](${p}/glossary/): Definitions for all ${glossaryCount} system terms\n- [Open Today's Overview in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=overview)`
-      : `- [Kompas Utama v2 & Kuadran Dalio](${p}/models/master-compass/): Rumus dan bobot Pilar A–F\n- [Matriks 14 Aset IMPACT & I-075](${p}/models/impact-matrix/): Skor per aset dan layer risiko\n- [Workbench Kuantitatif Institusional](${p}/quant/analogues-pit/): Analog Rezim Historis, Spillover GFEVD, BSADF, FX BIS-105, Musiman, GLI, & Event-Study CAR\n- [Hasil Empiris PIT (1973–2026)](${p}/backtest/results/): Bukti Sharpe, IC, HAC, dan BH-FDR\n- [Panduan Belajar Dari Nol](${p}/start-here/explained/00-overview/): Kurikulum dasar Blok A–I dan provenance EOD\n- [Glosarium Lengkap](${p}/glossary/): Definisi lengkap ${glossaryCount} istilah sistem\n- [Buka Overview Hari Ini di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=overview)`,
+      ? `- [Master Compass v2 & Dalio Quadrant](${p}/models/master-compass/): Pillar A–F equations and weights\n- [Macro Foundations Curriculum](${p}/start-here/explained/00-overview/): Zero-to-one educational guide covering Blocks A–I and EOD provenance\n- [39-Asset IMPACT Matrix & I-075](${p}/models/impact-matrix/): Asset-specific scoring (14 core + 25 G8 FX pairs) and risk overlays\n- [Institutional Quant Workbench](${p}/quant/analogues-pit/): Historical Regime Analogues, GFEVD Spillover, BSADF, BIS-105 FX, Seasonality, GLI, & Event-Study CAR\n- [Institutional Desks (5 Desks)](${p}/desks/treasury-plumbing/): Treasury Plumbing, Global Dollar, G8 FX & Central Banks, Crypto Institutional, & Physical Commodities\n- [Empirical PIT Results (1973–2026)](${p}/backtest/results/): Verified Sharpe, IC, HAC, and BH-FDR evidence\n- [Complete Glossary](${p}/glossary/): Definitions for all ${glossaryCount} system terms\n- [Open Today's Overview in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=overview)`
+      : `- [Kompas Utama v2 & Kuadran Dalio](${p}/models/master-compass/): Rumus dan bobot Pilar A–F\n- [Matriks 39 Aset IMPACT & I-075](${p}/models/impact-matrix/): Skor per aset (14 inti + 25 pasangan FX G8) dan layer risiko\n- [Workbench Kuantitatif Institusional](${p}/quant/analogues-pit/): Analog Rezim Historis, Spillover GFEVD, BSADF, FX BIS-105, Musiman, GLI, & Event-Study CAR\n- [Meja Institusi (5 Meja)](${p}/desks/treasury-plumbing/): Plumbing Treasury, Dolar Global, FX G8 & Bank Sentral, Kripto Institusional, & Komoditas Fisik\n- [Hasil Empiris PIT (1973–2026)](${p}/backtest/results/): Bukti Sharpe, IC, HAC, dan BH-FDR\n- [Panduan Belajar Dari Nol](${p}/start-here/explained/00-overview/): Kurikulum dasar Blok A–I dan provenance EOD\n- [Glosarium Lengkap](${p}/glossary/): Definisi lengkap ${glossaryCount} istilah sistem\n- [Buka Overview Hari Ini di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=overview)`,
     "",
   ].join("\n")
 }

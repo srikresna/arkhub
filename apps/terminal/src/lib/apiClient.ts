@@ -11,6 +11,7 @@ import type {
   CreateCrmPlanPayload,
   CreateCrmTradePayload,
   CreateWatchAlertRulePayload,
+  UpdateWatchAlertRulePayload,
   CrmJournalListResponse,
   CrmPlansMineResponse,
   CrmTradeJournalItem,
@@ -186,6 +187,14 @@ export const watchApi = {
   alertRules: (signal?: SignalArg) => getJson<WatchAlertRulesResponse>("/api/watch/alerts/rules", signal),
   createAlertRule: (payload: CreateWatchAlertRulePayload) =>
     postJson<{ readonly rule: WatchAlertRuleItem }>("/api/watch/alerts/rules", payload),
+  updateAlertRule: (id: string, payload: UpdateWatchAlertRulePayload) =>
+    fetchJson<{ readonly rule: WatchAlertRuleItem }>(
+      `/api/watch/alerts/rules/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload)
+      }
+    ),
   deleteAlertRule: (id: string) =>
     fetchJson<{ readonly ok: boolean }>(`/api/watch/alerts/rules/${encodeURIComponent(id)}`, {
       method: "DELETE"

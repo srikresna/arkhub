@@ -34,7 +34,7 @@ Deviations of |nowcastSkewZ| ≥ 1.0σ with low cross-source dispersion provide 
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 - **Related Glossary Terms**: [`earnings_heavy_week`](/glossary/earnings_heavy_week/) · [`fed_communications`](/glossary/fed_communications/)
 
 ---

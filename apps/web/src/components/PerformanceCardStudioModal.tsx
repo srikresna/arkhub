@@ -1,7 +1,8 @@
 import { memo, useEffect, useRef, useState } from "react"
-import { Check, Copy, DownloadSimple, ShareNetwork } from "@phosphor-icons/react"
+import { ArrowsClockwise, Check, Copy, DownloadSimple, ShareNetwork, WarningCircle } from "@phosphor-icons/react"
 import { Button, Modal, SegmentedTabs } from "./ui/Primitives"
 import { useToast } from "./ui/Toast"
+import { cn } from "../lib/cn"
 
 export const PerformanceCardStudioModal = memo(function PerformanceCardStudioModal({
   open,
@@ -20,7 +21,15 @@ export const PerformanceCardStudioModal = memo(function PerformanceCardStudioMod
   const { notify } = useToast()
   const [period, setPeriod] = useState<"weekly" | "monthly">("weekly")
   const [copied, setCopied] = useState(false)
+  const [imgStatus, setImgStatus] = useState<"loading" | "loaded" | "error">("loading")
+  const [retryTick, setRetryTick] = useState(0)
   const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (open) {
+      setImgStatus("loading")
+    }
+  }, [open, period, userId, retryTick])
 
   useEffect(() => {
     return () => {
@@ -28,7 +37,7 @@ export const PerformanceCardStudioModal = memo(function PerformanceCardStudioMod
     }
   }, [])
 
-  const imageUrl = `/api/og/performance/${encodeURIComponent(userId)}.png?period=${period}`
+  const imageUrl = `/api/og/performance/${encodeURIComponent(userId)}.png?period=${period}${retryTick > 0 ? `&r=${retryTick}` : ""}`
   const shareUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/p/${encodeURIComponent(userId)}?period=${period}`
@@ -72,16 +81,53 @@ export const PerformanceCardStudioModal = memo(function PerformanceCardStudioMod
           />
         </div>
 
-        <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[#0B0B0D]">
+        <div className="relative overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[#0B0B0D]">
           {open ? (
-            <img
-              key={`${userId}-${period}`}
-              src={imageUrl}
-              alt={`ΦARK ${period} performance card for ${handle}`}
-              loading="lazy"
-              decoding="async"
-              className="aspect-[1200/630] w-full object-cover"
-            />
+            <>
+              {imgStatus === "loading" ? (
+                <div
+                  aria-busy="true"
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--bg-subtle)]/90 animate-pulse"
+                >
+                  <div className="h-3 w-32 rounded-sm bg-[var(--border-strong)]/60" />
+                  <div className="h-2.5 w-48 rounded-sm bg-[var(--border-subtle)]" />
+                </div>
+              ) : null}
+              {imgStatus === "error" ? (
+                <div className="flex aspect-[1200/630] w-full flex-col items-center justify-center gap-3 bg-[var(--bg-canvas)] px-4 text-center">
+                  <WarningCircle size={26} className="text-[var(--semantic-loss)]" aria-hidden="true" />
+                  <p className="text-xs text-[var(--ink-secondary)]">
+                    {isId
+                      ? "Gagal memuat pratinjau Performance Card."
+                      : "Failed to load Performance Card preview."}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() => setRetryTick((n) => n + 1)}
+                  >
+                    <ArrowsClockwise size={13} aria-hidden="true" />
+                    <span>{isId ? "Coba Lagi" : "Retry"}</span>
+                  </Button>
+                </div>
+              ) : (
+                <img
+                  key={`${userId}-${period}-${retryTick}`}
+                  src={imageUrl}
+                  alt={`ΦARK ${period} performance card for ${handle}`}
+                  loading="lazy"
+                  decoding="async"
+                  onLoad={() => setImgStatus("loaded")}
+                  onError={() => setImgStatus("error")}
+                  className={cn(
+                    "aspect-[1200/630] w-full object-cover transition-opacity duration-200",
+                    imgStatus === "loaded" ? "opacity-100" : "opacity-0"
+                  )}
+                />
+              )}
+            </>
           ) : (
             <div className="aspect-[1200/630] w-full" />
           )}

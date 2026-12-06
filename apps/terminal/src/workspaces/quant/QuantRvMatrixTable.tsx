@@ -14,8 +14,8 @@ interface QuantRvMatrixTableProps {
 
 export function QuantRvMatrixTable({ pairs, isId }: QuantRvMatrixTableProps) {
   return (
-    <div className="overflow-x-auto rounded-[4px] border border-border">
-      <table className="w-full min-w-[900px] text-left text-xs">
+    <div className="w-full max-w-full overflow-x-auto rounded-[4px] border border-border">
+      <table className="w-full min-w-[820px] text-left text-xs">
         <thead>
           <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
             <th className="px-2.5 py-2">{isId ? "Pasangan RV" : "RV Pair"}</th>

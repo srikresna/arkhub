@@ -170,7 +170,7 @@ export function MacroI101RealLeadsTab({
               <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{ccc?.asOf ?? "—"}</div>
             </button>
 
-            {(fredAdd?.series ?? []).slice(0, 8).map((item) => (
+            {(fredAdd?.series ?? []).map((item) => (
               <button
                 key={item.seriesId}
                 type="button"
@@ -356,11 +356,12 @@ export function MacroI101RealLeadsTab({
                         <th className="px-2 py-1">{isId ? "Bulan" : "Month"}</th>
                         <th className="px-1.5 py-1 text-right">INWS</th>
                         <th className="px-1.5 py-1 text-right">INWX</th>
+                        <th className="px-1.5 py-1 text-right">INWR</th>
                         <th className="px-1.5 py-1 text-right">Cov%</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/50">
-                      {ewtForward.slice(0, 12).map((fw) => (
+                      {ewtForward.map((fw) => (
                         <tr key={fw.ts}>
                           <td className="px-2 py-1 text-foreground">{fw.ts.slice(0, 7)}</td>
                           <td className="px-1.5 py-1 text-right font-semibold text-[var(--accent-phi)]">
@@ -368,6 +369,9 @@ export function MacroI101RealLeadsTab({
                           </td>
                           <td className="px-1.5 py-1 text-right text-[var(--ink-secondary)]">
                             {fmtFixed(fw.inwx, 2, "%")}
+                          </td>
+                          <td className="px-1.5 py-1 text-right text-[var(--ink-secondary)]">
+                            {fmtFixed(fw.inwr, 2, "%")}
                           </td>
                           <td className="px-1.5 py-1 text-right text-[var(--ink-muted)]">
                             {fmtFixed(fw.coveragePct, 0, "%")}

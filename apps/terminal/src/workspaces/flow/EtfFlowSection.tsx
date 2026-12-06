@@ -21,6 +21,15 @@ import { FmpEtfTrackerCard, type FmpEtfTrackerPayload } from "./FlowI092Panels"
 import { padAxisMax, padAxisMin } from "./flowLabels"
 import type { DomainSectionProps } from "./types"
 
+function formatCompactShares(value: number): string {
+  if (!Number.isFinite(value)) return "—"
+  const abs = Math.abs(value)
+  const sign = value < 0 ? "-" : ""
+  if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(abs >= 1e8 ? 0 : 2)}M`
+  if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(0)}k`
+  return `${sign}${abs.toFixed(0)}`
+}
+
 export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSectionProps) {
   const { theme } = useTerminal()
   const palette = useChartPalette(theme)
@@ -45,50 +54,70 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
   } | null
 
   const dailySeries = useMemo(() => {
+    const isStockMetric = assetMetric === "gld" || assetMetric === "slv"
     if (etfSummary?.daily && etfSummary.daily.length > 0) {
-      return etfSummary.daily.map((d) => ({
-        date: d.date,
-        flow:
-          assetMetric === "btc"
-            ? d.btc_etf_musd ?? 0
-            : assetMetric === "eth"
-              ? d.eth_etf_musd ?? 0
-              : assetMetric === "gld"
-                ? d.gld_tonnes ?? 0
-                : d.slv_shares ?? 0,
-        cum:
-          assetMetric === "btc"
-            ? d.cum_btc_musd ?? null
-            : assetMetric === "eth"
-              ? d.cum_eth_musd ?? null
-              : null
-      }))
+      if (!isStockMetric) {
+        return etfSummary.daily.map((d) => ({
+          date: d.date,
+          flow: assetMetric === "btc" ? (d.btc_etf_musd ?? 0) : (d.eth_etf_musd ?? 0),
+          cum: assetMetric === "btc" ? (d.cum_btc_musd ?? null) : (d.cum_eth_musd ?? null)
+        }))
+      }
+      let prevStock: number | null = null
+      const out: { date: string; flow: number; cum: number | null }[] = []
+      for (const d of etfSummary.daily) {
+        const raw = assetMetric === "gld" ? d.gld_tonnes : d.slv_shares
+        if (typeof raw !== "number" || !Number.isFinite(raw)) continue
+        const delta = prevStock !== null ? Number((raw - prevStock).toFixed(2)) : 0
+        prevStock = raw
+        out.push({
+          date: d.date,
+          flow: delta,
+          cum: Number(raw.toFixed(2))
+        })
+      }
+      return out
     }
     const fdRows = rawRows
       .filter((r) => r.source === "flows_daily" || r.subKey === "flows_daily")
       .sort((a, b) => a.recordTs.localeCompare(b.recordTs))
       .slice(-90)
-    let cum = 0
-    return fdRows.map((r) => {
+    if (!isStockMetric) {
+      let cum = 0
+      return fdRows.map((r) => {
+        const p = r.payloadJson
+        const val = assetMetric === "btc" ? Number(p.btc_etf_musd ?? 0) : Number(p.eth_etf_musd ?? 0)
+        cum = Number((cum + val).toFixed(2))
+        return {
+          date: r.recordTs,
+          flow: Number(val.toFixed(2)),
+          cum
+        }
+      })
+    }
+    let prevStock: number | null = null
+    const out: { date: string; flow: number; cum: number | null }[] = []
+    for (const r of fdRows) {
       const p = r.payloadJson
-      const val =
-        assetMetric === "btc"
-          ? Number(p.btc_etf_musd ?? 0)
-          : assetMetric === "eth"
-            ? Number(p.eth_etf_musd ?? 0)
-            : assetMetric === "gld"
-              ? Number(p.gld_tonnes ?? 0)
-              : Number(p.slv_shares ?? 0)
-      cum = Number((cum + val).toFixed(2))
-      return {
+      const raw = assetMetric === "gld" ? p.gld_tonnes : p.slv_shares
+      const stock = typeof raw === "number" && Number.isFinite(raw) ? raw : null
+      if (stock === null) continue
+      const delta = prevStock !== null ? Number((stock - prevStock).toFixed(2)) : 0
+      prevStock = stock
+      out.push({
         date: r.recordTs,
-        flow: Number(val.toFixed(2)),
-        cum: assetMetric === "btc" || assetMetric === "eth" ? cum : null
-      }
-    })
+        flow: delta,
+        cum: Number(stock.toFixed(2))
+      })
+    }
+    return out
   }, [etfSummary, rawRows, assetMetric])
 
   const isCryptoEtf = assetMetric === "btc" || assetMetric === "eth"
+  const slvTooltipFormatter = (value: number | string) => {
+    const n = typeof value === "number" ? value : Number(value)
+    return Number.isFinite(n) ? formatCompactShares(n) : String(value)
+  }
 
   const issuerBars = useMemo(() => {
     if (!isCryptoEtf) return []
@@ -165,29 +194,70 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
                   <YAxis
                     yAxisId="flow"
                     tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
-                    width={52}
+                    width={56}
+                    tickFormatter={assetMetric === "slv" ? formatCompactShares : undefined}
                     domain={[padAxisMin, padAxisMax]}
                   />
-                  {(assetMetric === "btc" || assetMetric === "eth") && (
-                    <YAxis
-                      yAxisId="cum"
-                      orientation="right"
-                      tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
-                      width={56}
-                      domain={["auto", padAxisMax]}
-                    />
-                  )}
-                  <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
+                  <YAxis
+                    yAxisId="cum"
+                    orientation="right"
+                    tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                    width={60}
+                    tickFormatter={assetMetric === "slv" ? formatCompactShares : undefined}
+                    domain={isCryptoEtf ? ["auto", padAxisMax] : ["auto", "auto"]}
+                  />
+                  <Tooltip
+                    content={
+                      <ChartTooltip
+                        valueFormatter={assetMetric === "slv" ? slvTooltipFormatter : undefined}
+                      />
+                    }
+                    cursor={RECHARTS_BAR_CURSOR}
+                  />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <ReferenceLine yAxisId="flow" y={0} stroke="var(--border-strong)" />
-                  <Bar yAxisId="flow" dataKey="flow" name={assetMetric === "gld" ? "GLD Tonnes" : assetMetric === "slv" ? "SLV Shares" : "Daily Flow ($M)"} isAnimationActive={false}>
+                  <Bar
+                    yAxisId="flow"
+                    dataKey="flow"
+                    name={
+                      assetMetric === "gld"
+                        ? "Daily Δ GLD (Tonnes)"
+                        : assetMetric === "slv"
+                          ? "Daily Δ SLV (Shares)"
+                          : "Daily Flow ($M)"
+                    }
+                    isAnimationActive={false}
+                  >
                     {dailySeries.map((entry) => (
-                      <Cell key={entry.date} fill={entry.flow >= 0 ? palette.emerald : palette.rose} />
+                      <Cell
+                        key={entry.date}
+                        fill={
+                          entry.flow > 0
+                            ? palette.emerald
+                            : entry.flow < 0
+                              ? palette.rose
+                              : "var(--ink-muted)"
+                        }
+                      />
                     ))}
                   </Bar>
-                  {(assetMetric === "btc" || assetMetric === "eth") && (
-                    <Line yAxisId="cum" type="monotone" dataKey="cum" name="Cumulative ($M)" stroke={palette.gold} strokeWidth={2} dot={false} isAnimationActive={false} />
-                  )}
+                  <Line
+                    yAxisId="cum"
+                    type="monotone"
+                    dataKey="cum"
+                    name={
+                      assetMetric === "gld"
+                        ? "Total Holdings (Tonnes)"
+                        : assetMetric === "slv"
+                          ? "Total Holdings (Shares)"
+                          : "Cumulative ($M)"
+                    }
+                    stroke={palette.gold}
+                    strokeWidth={2}
+                    dot={false}
+                    connectNulls
+                    isAnimationActive={false}
+                  />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -257,19 +327,36 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
                   <XAxis dataKey="date" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
                   <YAxis
                     tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
-                    width={52}
+                    width={56}
+                    tickFormatter={assetMetric === "slv" ? formatCompactShares : undefined}
                     domain={[padAxisMin, padAxisMax]}
                   />
-                  <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
+                  <Tooltip
+                    content={
+                      <ChartTooltip
+                        valueFormatter={assetMetric === "slv" ? slvTooltipFormatter : undefined}
+                      />
+                    }
+                    cursor={RECHARTS_BAR_CURSOR}
+                  />
                   <ReferenceLine y={0} stroke="var(--border-strong)" />
                   <Bar
                     dataKey="flow"
-                    name={assetMetric === "gld" ? "GLD Tonnes" : "SLV Shares"}
+                    name={assetMetric === "gld" ? "Daily Δ GLD (Tonnes)" : "Daily Δ SLV (Shares)"}
                     radius={[2, 2, 0, 0]}
                     isAnimationActive={false}
                   >
                     {commodityRecentBars.map((entry) => (
-                      <Cell key={entry.date} fill={entry.flow >= 0 ? palette.emerald : palette.rose} />
+                      <Cell
+                        key={entry.date}
+                        fill={
+                          entry.flow > 0
+                            ? palette.emerald
+                            : entry.flow < 0
+                              ? palette.rose
+                              : "var(--ink-muted)"
+                        }
+                      />
                     ))}
                   </Bar>
                 </BarChart>

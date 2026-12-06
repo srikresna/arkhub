@@ -16,7 +16,7 @@ Persentase bobot kapitalisasi konstituen SPY (S&P 500) dan QQQ (Nasdaq-100) yang
 ## Formula & Spesifikasi
 
 $$
-BlackoutPct_t = \Sigma _{i: t \in  [E_i - 30d, E_i + 2d]} w_i \quad \cdot \quad PeakBlackout ⇔ BlackoutPct_t \ge  50\%
+BlackoutPct_t = \Sigma _{i: t \in  [E_i - 30d, E_i + 2d]} w_i \quad \cdot \quad PeakBlackout \iff  BlackoutPct_t \ge  50\%
 $$
 
 ## Landasan Analitik
@@ -34,7 +34,7 @@ Saat bobot blackout menembus ≥ 50% (PEAK_BLACKOUT), kedalaman bid korporasi me
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`finra_short`](/id/glossary/finra_short/) · [`sector_rotation_pe`](/id/glossary/sector_rotation_pe/) · [`ndx100_breadth`](/id/glossary/ndx100_breadth/) · [`constituent_dix`](/id/glossary/constituent_dix/)
 
 ---

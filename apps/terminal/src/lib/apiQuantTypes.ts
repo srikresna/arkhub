@@ -505,6 +505,7 @@ export interface QuantInstRetailDivergenceBundle {
     readonly neutral: readonly string[]
   }
   readonly assets: Readonly<Record<string, QuantDivergenceAssetEntry>>
+  readonly extendedAssets?: Readonly<Record<string, QuantDivergenceAssetEntry>>
   readonly marketOverlays?: QuantDivergenceMarketOverlays | null
 }
 

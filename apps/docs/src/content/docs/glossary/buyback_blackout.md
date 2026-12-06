@@ -16,7 +16,7 @@ Percentage of SPY (S&P 500) and QQQ (Nasdaq-100) index weight currently inside t
 ## Formula & Specification
 
 $$
-BlackoutPct_t = \Sigma _{i: t \in  [E_i - 30d, E_i + 2d]} w_i \quad \cdot \quad PeakBlackout ⇔ BlackoutPct_t \ge  50\%
+BlackoutPct_t = \Sigma _{i: t \in  [E_i - 30d, E_i + 2d]} w_i \quad \cdot \quad PeakBlackout \iff  BlackoutPct_t \ge  50\%
 $$
 
 ## Analytical Foundation
@@ -34,7 +34,7 @@ When blackout weight reaches ≥ 50% (PEAK_BLACKOUT), corporate bid depth thins,
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 - **Related Glossary Terms**: [`finra_short`](/glossary/finra_short/) · [`sector_rotation_pe`](/glossary/sector_rotation_pe/) · [`ndx100_breadth`](/glossary/ndx100_breadth/) · [`constituent_dix`](/glossary/constituent_dix/)
 
 ---

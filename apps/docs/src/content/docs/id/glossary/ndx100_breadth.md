@@ -34,7 +34,7 @@ Persentase >200 DMA di atas 60% dan 52W Highs dominan mendukung kelanjutan tren 
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`finra_short`](/id/glossary/finra_short/) · [`sector_rotation_pe`](/id/glossary/sector_rotation_pe/) · [`constituent_dix`](/id/glossary/constituent_dix/) · [`buyback_blackout`](/id/glossary/buyback_blackout/)
 
 ---

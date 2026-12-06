@@ -396,6 +396,7 @@ export function FlowWorkspace() {
                 summary={summary}
                 rawRows={rawRows}
                 activeSymbol={activeSymbol}
+                activeEntity={effectiveEntity}
                 asOfUtc={asOfUtc}
                 isId={isId}
               />
@@ -525,7 +526,7 @@ export function FlowWorkspace() {
         title={
           isId
             ? `Tabel Data Mentah & Rincian Audit (${rawRows.length} baris)`
-            : `Raw Domain Table & Audit Details (${rawRows.length} rows)`
+            : `Raw Domain Table & Audit Details (${rawRows.length} ${rawRows.length === 1 ? "row" : "rows"})`
         }
         badge={humanizeDomainBadge(apiDomain)}
         csvFilename={`flow_${subView}`}
@@ -547,7 +548,7 @@ export function FlowWorkspace() {
             <tbody className="font-mono-num">
               {rawRows.slice(0, 100).map((row) => (
                 <tr
-                  key={`${row.domain}-${row.entityKey}-${row.recordTs}-${row.subKey}`}
+                  key={`${row.domain}-${row.entityKey}-${row.recordTs}-${row.subKey}-${row.source}`}
                   className="border-b border-border/60"
                 >
                   <td className="py-1.5 pr-3 whitespace-nowrap">{row.recordTs}</td>

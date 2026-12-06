@@ -80,4 +80,4 @@ Seluruh ambang operasional ΦARK WATCH dikelola secara terpusat dan terdokumenta
 | **Jendela Puncak Historis Episode Inflasi (Bulan)** | `24` | `LITERATURE_PRIOR` | Jendela trailing 24 bulan untuk mendeteksi puncak episode inflasi (mengikuti durasi episode paper 7–48 bulan). | Neville et al. (2021, JPM 47(8)) |
 | **Rasio Keluar Rezim Inflasi Tinggi vs Puncak** | `0.5` | `LITERATURE_PRIOR` | Episode REACCEL(high) baru berakhir setelah inflasi jatuh di bawah 50% dari puncak 24 bulannya, mencegah keluar terlalu cepat saat volatil di level tinggi. | Neville et al. (2021, JPM 47(8)) |
 
-[Telusuri Seluruh 420+ Seri Live di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)
+[Telusuri Seluruh 1.271 Seri Live (1.200+) di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)

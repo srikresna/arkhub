@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-02  
 **Database:** Production database (strictly read-only)  
-**PIT Engine:** HMM PIT study & calibration backtest engine (`AsOfMarketStore`, strictly filtered forward probability $P(S_t \mid x_{1:t})$, monthly expanding PIT refit, without *smoothed look-ahead*)  
+**PIT Engine:** HMM PIT study & calibration backtest engine (`AsOfMarketStore`, strictly filtered forward probability `P(S_t | x_1:t)`, monthly expanding PIT refit, without *smoothed look-ahead*)  
 **Production Code Status:** **NOT ACTIVATED (REJECTED FOR PRODUCTION)** — the pillar signal module remains intact.
 
 ---
@@ -28,8 +28,8 @@
 2. **PIT & Anti-Leakage Protocol:**
    - All features were pulled via `AsOfMarketStore` (respecting ALFRED `first-print` vintages and `PUBLICATION_LAG_DAYS`: `CFNAI +60d`, `CMDI +21d`, `ICSA +5d`, `T10Y3M/VIXCLS 0d`).
    - Strictly causal 5-year rolling standardization (`window=1260`, `min_periods=252`, `ddof=0`, clip `±5σ`).
-   - Each month (`204/204` converged), `DiagGaussianHMM` (`K=3`, diagonal covariance, variance-ordered `0=CALM`, `1=MID`, `2=STRESS`) was refit strictly on $X[t \le t_m]$ (multi-seed `(1, 7, 42)` at start and every 12 months, monthly warm-start).
-   - Daily probabilities $P(S_t \mid x_{1:t})$ were computed using an *exact forward filter* with frozen parameters from $t_m \le t$ (verified by unit tests: mutating future data produces `0.0` bit-exact change).
+   - Each month (`204/204` converged), `DiagGaussianHMM` (`K=3`, diagonal covariance, variance-ordered `0=CALM`, `1=MID`, `2=STRESS`) was refit strictly on `X[t ≤ t_m]` (multi-seed `(1, 7, 42)` at start and every 12 months, monthly warm-start).
+   - Daily probabilities `P(S_t | x_1:t)` were computed using an *exact forward filter* with frozen parameters from `t_m ≤ t` (verified by unit tests: mutating future data produces `0.0` bit-exact change).
 
 ---
 

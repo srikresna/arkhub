@@ -77,6 +77,8 @@ export function useWatchStream(enabled: boolean) {
               void queryClient.invalidateQueries({ queryKey: ["watch", "macro"] })
               void queryClient.invalidateQueries({ queryKey: ["watch", "lineage"] })
               void queryClient.invalidateQueries({ queryKey: ["watch", "research"] })
+            } else if (payload.scope === "market") {
+              void queryClient.invalidateQueries({ queryKey: ["watch", "macro"] })
             } else if (payload.scope === "flow") {
               void queryClient.invalidateQueries({ queryKey: ["watch", "flow"] })
             } else if (payload.scope === "intel") {

@@ -30,7 +30,7 @@ Laporan studi point-in-time ini menyajikan hasil evaluasi historis terverifikasi
 ### 1.1 Cakupan Data & Parameter PIT
 - **`BTCUSD`:** `2010-07-13.. 2026-12-01` (`n=4.106` hari kerja US; median 20d realized vol tahunan `56,6%`, p75 `84,3%`, p90 `127,7%`; hari stres `Pillar F <= -0,5`: `223`; hari `G3 < -$150B`: `1.120`).
 - **`ETHUSD`:** `2015-08-07.. 2026-12-01` (`n=2.833` hari kerja US; median 20d realized vol tahunan `75,0%`, p75 `102,8%`, p90 `145,0%`; hari stres `Pillar F <= -0,5`: `223`; hari `G3 < -$150B`: `980`).
-- **Volatilitas Terealisasi 20d (strictly PIT):** $\sigma_{20d}(t) = \text{std}(r_{t-19..t}, \text{ddof}=1)\cdot\sqrt{365}$ dihitung murni dari bar harga $\le t$. Skala eksposur $s_t = \text{clip}(\text{TV} / \max(\sigma_{20d}(t), 0.10), 0, 1.0)$ (tanpa leverage $> 1.0\times$).
+- **Volatilitas Terealisasi 20d (strictly PIT):** `σ_20d(t) = std(r_(t−19..t), ddof=1) · √365` dihitung murni dari bar harga `≤ t`. Skala eksposur `s_t = clip(TV / max(σ_20d(t), 0.10), 0, 1.0)` (tanpa leverage `> 1.0×`).
 - **Kontrol Anti-Deleveraging Palsu (`cMDD`):** Setiap strategi dibandingkan dengan benchmark *constant exposure* yang memegang eksposur tetap sama persis dengan rata-rata eksposur aktif strategi (`avg_active_exp`).
 
 ### 1.2 Forensik Akar Masalah Drawdown 82%–87%
@@ -89,7 +89,7 @@ Episode drawdown terbesar pada baseline `IMPACT` Long/Short pasca-`I-075`:
 | `ETHUSD` Post-2021 | `baseline_ls` | +0,904 | 74,6% | +0,678 | 82,1% |
 | `ETHUSD` Post-2021 | `lo_plus_v40_fg3_veto` | **+1,459** | **28,6%** | **+1,192** | **24,0%** |
 
-**Kesimpulan Operasional RQ-03:** Gerbang defensif `Pillar F <= -0,5` atau `G3 < -$150B` + *20d vol-targeting* (`TV = 40%`, cap `1.0x`) bekerja **hanya jika** `HEADWIND` kripto diperlakukan sebagai konteks defensif (flat/kas atau short terbatas $\le 0.25\times$), bukan short 1:1 simetris. Penambahan veto `F/G3` secara spesifik menaikkan Sharpe 20d pasca-2021 dari `+0,403 → +0,690` di BTC (MDD `32,2% → 28,6%`) dan `+1,057 → +1,192` di ETH (MDD `27,3% → 24,0%`).
+**Kesimpulan Operasional RQ-03:** Gerbang defensif `Pillar F <= -0,5` atau `G3 < -$150B` + *20d vol-targeting* (`TV = 40%`, cap `1.0x`) bekerja **hanya jika** `HEADWIND` kripto diperlakukan sebagai konteks defensif (flat/kas atau short terbatas `≤ 0.25×`), bukan short 1:1 simetris. Penambahan veto `F/G3` secara spesifik menaikkan Sharpe 20d pasca-2021 dari `+0,403 → +0,690` di BTC (MDD `32,2% → 28,6%`) dan `+1,057 → +1,192` di ETH (MDD `27,3% → 24,0%`).
 
 ---
 
@@ -143,7 +143,7 @@ Episode drawdown terbesar pada baseline `IMPACT` Long/Short pasca-`I-075`:
 Re-verifikasi independen langsung pada arsip historis terverifikasi (mode audit historis) menambahkan tiga uji ketat yang belum tercakup pada lintasan awal:
 
 ### 3.1 RQ-03: Konsistensi Annualisasi `sqrt(252)` vs `sqrt(365)`, Biaya Transaksi, & Kontrol `cMDD` `ETHUSD`
-- **Ketidakkonsistenan annualisasi pada lintasan awal:** Return harian kripto di grid backtest dihitung pada **hari kerja AS (`~252` bar/tahun)**, sehingga mengalikan $\text{std}(r_{20d})$ dengan $\sqrt{365}$ melebih-lebihkan volatilitas tahunan sebesar $+20{,}3\%$ dan mengecilkan eksposur aktif secara artifisial.
+- **Ketidakkonsistenan annualisasi pada lintasan awal:** Return harian kripto di grid backtest dihitung pada **hari kerja AS (`~252` bar/tahun)**, sehingga mengalikan `std(r_20d)` dengan `√365` melebih-lebihkan volatilitas tahunan sebesar `+20,3%` dan mengecilkan eksposur aktif secara artifisial.
 - **Hasil uji `sqrt(252)` + *transaction-cost stress test* (`0 / 10 / 25 bps` per unit turnover portofolio harian *tranche*):**
   - `BTCUSD` (`lo_v40_fg3`, `sqrt(252)`, `avgExp=0,61`): 5d Sh `+1,999`, MDD **`36,2%`** (kalahkan `cMDD 50,1%` sebesar **`−13,9 pp`**), turnover `5,8×/thn`, daily Sharpe **`+1,43 → +1,41 (10 bps) → +1,39 (25 bps)`**; 20d Sh `+1,340`, MDD **`30,1%`** (kalahkan `cMDD 49,6%` sebesar **`−19,5 pp`**), turnover `2,8×/thn`, daily Sharpe **`+1,62 → +1,61 → +1,60`**.
   - `BTCUSD` (`asym_L1_S025_v40_fg3`, `sqrt(252)`, `avgExp=0,43`): 5d Sh `+1,451`, MDD **`45,2%`** (kalahkan `cMDD 55,7%`), turnover `7,3×/thn`, daily Sharpe `+1,39 → +1,37 → +1,33`; 20d Sh `+0,966`, MDD **`38,9%`** (kalahkan `cMDD 53,8%`), daily Sharpe `+1,57 → +1,56 → +1,54`.
@@ -165,10 +165,10 @@ Karena `FRED:WALCL` baru dimulai `2002-12-18`, membelah `1980–2021` menjadi pr
 | `2022–2026` (pasca-2022) | `M7` (`G3 > +$150B`) | 19,8% (`239`) | `+1,032` (`0,1301`) | `+0,906` (`0,0022`) | 20d `p>0,05`, 60d < B&H, absen 80% hari |
 | `2022–2026` (pasca-2022) | `M8` (`G3 > 0`) | 25,6% (`308`) | `+0,928` (`0,1625`) | `+0,764` (`0,0245`) | Di bawah B&H di 20d & 60d, absen 74% hari |
 
-- **Koreksi Kesimpulan RQ-02:** Keunggulan full-sample `M7`/`M8` di atas Buy-and-Hold (`+0,496`/`+0,607` vs `+0,295`) berasal hampir seluruhnya dari filter **`DEFLATION ∨ EBP ≥ +0,50` pada era `1980–2002`** (menghindari pasar bear emas 22 tahun). Pada era `2003–2021` maupun `2022–2026`, penambahan cabang `G3` tidak mengalahkan Buy-and-Hold. Oleh karena itu, `RQ-02` tetap **CONDITIONAL PASS (hanya sebagai overlay konteks defensif/rezim Long-biased, BUKAN timer aktif pengganti `IMPACT XAUUSD`)** hingga seri `pboc_gold` dan `etf_flow` mencapai kematangan $\ge 12$ bulan.
+- **Koreksi Kesimpulan RQ-02:** Keunggulan full-sample `M7`/`M8` di atas Buy-and-Hold (`+0,496`/`+0,607` vs `+0,295`) berasal hampir seluruhnya dari filter **`DEFLATION ∨ EBP ≥ +0,50` pada era `1980–2002`** (menghindari pasar bear emas 22 tahun). Pada era `2003–2021` maupun `2022–2026`, penambahan cabang `G3` tidak mengalahkan Buy-and-Hold. Oleh karena itu, `RQ-02` tetap **CONDITIONAL PASS (hanya sebagai overlay konteks defensif/rezim Long-biased, BUKAN timer aktif pengganti `IMPACT XAUUSD`)** hingga seri `pboc_gold` dan `etf_flow` mencapai kematangan `≥ 12` bulan.
 
 ---
 
 ## Rekomendasi Tindak Lanjut
-1. **RQ-03 (Siap Implementasi Sebagai Risk Context Layer):** Tambahkan metrik kontekstual PIT `crypto_risk_context` (20d realized vol dengan annualisasi `sqrt(252)` yang konsisten dengan grid hari kerja + `vol_scale` target 40% + flag defensif `Pillar F <= -0,5` / `G3 < -$150B` + label asimetris bahwa `HEADWIND` kripto = rezim defensif/kas atau short terbatas $\le 0,25\times$, bukan auto-short 1:1) tanpa mengubah rumus skor model Kompas 6-Pilar.
+1. **RQ-03 (Siap Implementasi Sebagai Risk Context Layer):** Tambahkan metrik kontekstual PIT `crypto_risk_context` (20d realized vol dengan annualisasi `sqrt(252)` yang konsisten dengan grid hari kerja + `vol_scale` target 40% + flag defensif `Pillar F <= -0,5` / `G3 < -$150B` + label asimetris bahwa `HEADWIND` kripto = rezim defensif/kas atau short terbatas `≤ 0,25×`, bukan auto-short 1:1) tanpa mengubah rumus skor model Kompas 6-Pilar.
 2. **RQ-02 (Pertahankan Sebagai Overlay Konteks Rezim Long-Biased: Jangan Jadikan Timer G3 Aktif):** Tampilkan indikator rezim defensif logam (`DEFLATION ∨ EBP ≥ +0,50`) sebagai konteks tambahan di `IMPACT XAUUSD/XAGUSD`, sambil mempertahankan `etf_flow` & `pboc_gold` di antrean akumulasi data hingga minimal 12 bulan.

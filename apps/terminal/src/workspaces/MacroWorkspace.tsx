@@ -164,7 +164,7 @@ export function MacroWorkspace() {
     [macroQuery.data?.curve, bundles, isId]
   )
 
-  const { fedwatchMeetings, fedwatchHistory } = useMemo(
+  const { fedwatchMeetings, ecbMeetings, ecbAsOfDate, fedwatchHistory } = useMemo(
     () => deriveFedWatchData(macroQuery.data?.fedwatch),
     [macroQuery.data?.fedwatch]
   )
@@ -396,6 +396,8 @@ export function MacroWorkspace() {
           nominalCurve={nominalCurve}
           realAndSpreads={realAndSpreads}
           fedwatchMeetings={fedwatchMeetings}
+          ecbMeetings={ecbMeetings}
+          ecbAsOfDate={ecbAsOfDate}
           fedwatchHistory={fedwatchHistory}
           bundles={bundles}
           deepBundles={deepBundles}

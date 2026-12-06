@@ -5,6 +5,7 @@ import { DbService, tradeJournals, watchAlertHistory } from "@phark/db"
 import {
   extractUpcoming72hEvents,
   normalizeCrmSymbolWithSign,
+  WATCH_RISK_ON_ASSETS,
   type WatchAlertChannel,
   type WatchAlertSeverity
 } from "@phark/shared"
@@ -47,17 +48,7 @@ export interface PendingBookAwareAlert {
 }
 
 const DEFAULT_BOOK_ALERT_COOLDOWN_HOURS = 12
-const RISK_ON_ASSETS = new Set([
-  "ES1",
-  "NQ1",
-  "YM1",
-  "BTCUSD",
-  "ETHUSD",
-  "HG1",
-  "CL1",
-  "BZ1",
-  "AUDUSD"
-])
+const RISK_ON_ASSETS = WATCH_RISK_ON_ASSETS
 const METALS_ASSETS = new Set(["XAUUSD", "XAGUSD"])
 const CRYPTO_ASSETS = new Set(["BTCUSD", "ETHUSD", "SOLUSD"])
 

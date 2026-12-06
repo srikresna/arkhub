@@ -6,7 +6,7 @@ sidebar:
 ---
 
 :::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 39 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
 :::
 
 > Dokumen edukasi (Bahasa Indonesia, untuk non-finance). Pendamping resmi: [Spesifikasi Model & Kompas Utama](/id/models/master-compass/) §3 (tabel blok C) + §18.3 (Dallas trimmed PCE), dan [Metodologi Kuantitatif Inti](/id/models/methodologies/) §3 (transform-spec blok C).

@@ -266,7 +266,7 @@ export function CotFunnelSection({
                     <Area
                       type="monotone"
                       dataKey="specZ"
-                      name={isFinancial ? "Lev Funds Z" : "Managed Money Z"}
+                      name={isFinancial ? "Lev Funds Z" : isLegacy ? "Non-Commercial Z" : "Managed Money Z"}
                       stroke={palette.gold}
                       fill={palette.goldFill}
                       strokeWidth={2}
@@ -276,7 +276,7 @@ export function CotFunnelSection({
                     <Line
                       type="monotone"
                       dataKey="secondZ"
-                      name={isFinancial ? "Asset Manager Z" : "Producer Z"}
+                      name={isFinancial ? "Asset Manager Z" : isLegacy ? "Commercial Z" : "Producer Z"}
                       stroke={palette.blue}
                       strokeWidth={1.6}
                       dot={false}

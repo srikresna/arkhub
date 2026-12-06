@@ -35,7 +35,7 @@ Steeply negative 7D/30D 25-delta skew paired with inverted front-end term struct
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & Calibration](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & Calibration](/models/impact-matrix/)
 - **Related Glossary Terms**: [`crypto_deriv`](/glossary/crypto_deriv/) · [`stablecoin_onchain_mvrv`](/glossary/stablecoin_onchain_mvrv/) · [`puell_hash_ribbons`](/glossary/puell_hash_ribbons/)
 
 ---

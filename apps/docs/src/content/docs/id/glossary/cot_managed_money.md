@@ -34,7 +34,7 @@ Net long ekstrem di Managed Money memperingatkan potensi pullback tajam meski fu
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`cot_asset_manager`](/id/glossary/cot_asset_manager/) · [`cot_leveraged_funds`](/id/glossary/cot_leveraged_funds/) · [`cot_producer_commercial`](/id/glossary/cot_producer_commercial/) · [`cot_swap_dealer`](/id/glossary/cot_swap_dealer/)
 
 ---

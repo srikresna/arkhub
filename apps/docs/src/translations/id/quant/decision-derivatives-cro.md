@@ -1,6 +1,6 @@
 ---
 title: "Arsitektur Keputusan, Dealer GEX, Pivot CTA, Macro Fair-Value & Risiko Portofolio CRO"
-description: "Aturan resolusi konflik Daily Action Sheet, Black-76 Dealer GEX dan Zero-Gamma Flip dengan transparansi proksi OI unsigned, pivot CTA 4-horizon dan Vol-Control, PCA Korelasi Meucci (2009) N_eff dan risiko portofolio CRO, Macro Fair-Value Rolling Ridge PIT ketat dengan gerbang ECM, matriks bank sentral G7+AU/CH, serta Impuls Kredit Tiongkok Biggs-Mayer-Pick (2010) eksak."
+description: "Aturan resolusi konflik Daily Action Sheet, Black-76 Dealer GEX dan Zero-Gamma Flip dengan transparansi proksi OI unsigned, pivot CTA 4-horizon dan Vol-Control, PCA Korelasi Meucci (2009) N_eff dan risiko portofolio CRO, Macro Fair-Value Rolling Ridge PIT ketat lintas 16 jangkar dengan gerbang ECM, matriks bank sentral G8 (8 CB termasuk RBNZ) + 39 CB global, serta Impuls Kredit Tiongkok Biggs-Mayer-Pick (2010) eksak."
 sidebar:
   order: 7
 ---
@@ -40,11 +40,15 @@ flowchart TD
 Lintas **16 permukaan opsi CME** (indeks ekuitas `ES`/`NQ`, logam `OG`/`SO`/`HXE`/`PO`, energi `LO`, obligasi `ZN`, kripto `BTC`/`ETH`, ditambah **6 opsi FX CME**: `EUU`/`6E`, `JPU`/`6J`, `GBU`/`6B`, `ADU`/`6A`, `CAU`/`6C`, `CHU`/`6S`), mesin menyelesaikan volatilitas tersirat dan Greek **Black-76** opsi futures secara eksak per strike:
 
 $$
-\Gamma_{\text{B76}} = \frac{e^{-rT}\,\phi(d_1)}{F\,\sigma\sqrt{T}}, \qquad \text{Vanna}_{\text{B76}} = -\frac{e^{-rT}\,\phi(d_1)\,d_2}{\sigma}, \qquad \text{GEX}_i(F) = s_i \cdot \Gamma_{\text{B76}} \cdot \text{OI}_i \cdot M \cdot F^2 \cdot 0.01
+\begin{aligned}
+\Gamma_{\text{B76}} &= \frac{e^{-rT}\,\phi(d_1)}{F\,\sigma\sqrt{T}} \\
+\text{Vanna}_{\text{B76}} &= -\frac{e^{-rT}\,\phi(d_1)\,d_2}{\sigma} \\
+\text{GEX}_i(F) &= s_i \cdot \Gamma_{\text{B76}} \cdot \text{OI}_i \cdot M \cdot F^2 \cdot 0.01
+\end{aligned}
 $$
 
 - **Charm Black-76 Eksak**: Karena kontrak futures memiliki drift carry nol di bawah model Black-76, Charm **tidak memiliki suku drift `2rT`** dan dilaporkan ketat dalam konvensi `dΔ/dt` per hari kalender.
-- **Zero-Gamma Flip ($F_{\text{flip}}$)**: Dievaluasi pada grid 200 titik rentang $[0.80 \cdot F_0,\, 1.20 \cdot F_0]$ lalu diperhalus dengan bisection hingga presisi $10^{-8} \cdot F_0$ pada titik $\text{NetGEX}(F_{\text{flip}}) = 0$. Di atas $F_{\text{flip}}$ (**Positive Gamma**), hedging dealer cenderung meredam volatilitas intraday dan menahan harga di dekat Call/Put Wall; di bawah $F_{\text{flip}}$ (**Negative Gamma**), penembusan arah cenderung mengalami akselerasi.
+- **Zero-Gamma Flip (`F_flip`)**: Dievaluasi pada grid 200 titik rentang `[0.80 · F₀, 1.20 · F₀]` lalu diperhalus dengan bisection hingga presisi `10⁻⁸ · F₀` pada titik `NetGEX(F_flip) = 0`. Di atas `F_flip` (**Positive Gamma**), hedging dealer cenderung meredam volatilitas intraday dan menahan harga di dekat Call/Put Wall; di bawah `F_flip` (**Negative Gamma**), penembusan arah cenderung mengalami akselerasi.
 
 :::caution[Kejujuran Proksi Open Interest Unsigned & Konvensi FX Terbalik]
 1. **Proksi OI Unsigned**: Open interest bursa CME publik bersifat unsigned (bukan inventori dealer berlabel pelanggan seperti OPRA/ISEE). Net GEX memakai konvensi tanda institusional (`s_i = +1` untuk call, `s_i = −1` untuk put) murni sebagai proksi transparan. Baca rezim GEX komoditas dan FX sebagai peta likuiditas kontekstual, bukan pembukuan dealer teraudit, karena produsen fisik sering menjual call sisi atas dan desk carry membentuk arus opsi FX yang asimetris.
@@ -57,13 +61,13 @@ $$
 
 ### Komposit CTA 4-Horizon Berbobot Volatilitas & Pivot Eksak Hari Berikutnya
 
-Mengikuti Moskowitz, Ooi & Pedersen (2012) dan Baltas & Kosowski (2013/2020), mesin tren CTA menghitung time-series momentum lintas empat horizon ($h \in \{20, 50, 100, 200\}$ hari bursa) yang dinormalisasi oleh volatilitas harian EWMA 60 hari ($\sigma_{d,t}$):
+Mengikuti Moskowitz, Ooi & Pedersen (2012) dan Baltas & Kosowski (2013/2020), mesin tren CTA menghitung time-series momentum lintas empat horizon (`h ∈ {20, 50, 100, 200}` hari bursa) yang dinormalisasi oleh volatilitas harian EWMA 60 hari (`σ_d,t`):
 
 $$
 s_{h,t} = \operatorname{clip}\!\left(\frac{\ln(P_t / P_{t-h})}{\sigma_{d,t}\sqrt{h}},\; -2,\; +2\right), \qquad S_t = \frac{1}{4}\sum_{h \in \{20,50,100,200\}} s_{h,t} \in [-2, +2]
 $$
 
-Dengan menahan $\sigma_{d,t}$ penutupan EOD tetap konstan, fungsi komposit hari berikutnya $S_{t+1}(P)$ bersifat monoton ketat dalam log-harga. Solver bisection 75 iterasi mengekstrak level harga pivot CTA eksak $P^*(\tau)$ untuk setiap ambang posisi $\tau \in \{-2, -1, 0, +1, +2\}$ (Strong Short, Short, Flat, Long, Strong Long).
+Dengan menahan `σ_d,t` penutupan EOD tetap konstan, fungsi komposit hari berikutnya `S_(t+1)(P)` bersifat monoton ketat dalam log-harga. Solver bisection 75 iterasi mengekstrak level harga pivot CTA eksak `P*(τ)` untuk setiap ambang posisi `τ ∈ {−2, −1, 0, +1, +2}` (Strong Short, Short, Flat, Long, Strong Long).
 
 ### Leverage Mekanis Vol-Control & Pemicu Kejutan 1 Hari Tertutup
 
@@ -73,17 +77,17 @@ $$
 L_t = \min\!\left(L_{\max},\; \frac{\sigma_{\text{target}}}{\max(\text{RV}_{10}, \text{RV}_{20}, \text{RV}_{60})}\right), \qquad \bigl|r^*_{t+1}\bigr| = \sqrt{\max\!\left(0,\; \frac{10}{A}\,\sigma_{\text{trig}}^2 - \sum_{i=0}^{8} r_{t-i}^2\right)}
 $$
 
-Ketika $|r^*_{t+1}|$ menyempit di bawah `1,5%`, satu hari koreksi tajam cukup mendorong volatilitas terealisasi 10 hari melampaui ambang pemicu dan memicu aksi jual deleveraging mekanis.
+Ketika `|r*_(t+1)|` menyempit di bawah `1,5%`, satu hari koreksi tajam cukup mendorong volatilitas terealisasi 10 hari melampaui ambang pemicu dan memicu aksi jual deleveraging mekanis.
 
 ### Matriks Nilai Relatif (RV) 10 Pasangan
 
-Melengkapi posisi arah dengan sepuluh spread makro netral-beta/volatilitas (`XAU/XAG`, `XAU/HG`, `ES/NQ`, `SPY/IWM`, `ETH/BTC`, `CL/BZ`, `EUR/GBP`, `AUD/JPY`, `2s10s`, `5s30s`), memadukan **Z-score spread 252 hari**, **waktu paruh mean-reversion Ornstein–Uhlenbeck AR(1) 60 hari** ($\text{HL} = -\ln(2)/\ln(\hat{\phi})$), momentum 20 hari, carry disesuaikan volatilitas, dan kesesuaian Kuadran Dalio.
+Melengkapi posisi arah dengan sepuluh spread makro netral-beta/volatilitas (`XAU/XAG`, `XAU/HG`, `ES/NQ`, `SPY/IWM`, `ETH/BTC`, `CL/BZ`, `EUR/GBP`, `AUD/JPY`, `2s10s`, `5s30s`), memadukan **Z-score spread 252 hari**, **waktu paruh mean-reversion Ornstein–Uhlenbeck AR(1) 60 hari** (`HL = −ln(2) / ln(φ̂)`), momentum 20 hari, carry disesuaikan volatilitas, dan kesesuaian Kuadran Dalio.
 
 ---
 
 ## 4. PCA Korelasi Meucci (2009) `N_eff` & Risiko Portofolio CRO
 
-Memegang lima posisi terpisah yang semuanya merugi saat yield riil naik +10 bp bukanlah diversifikasi. **Kokpit Risiko Portofolio CRO** mengevaluasi buku posisi terbuka secara langsung dalam **bobot relatif terhadap ekuitas sejati** ($w_i = \text{SignedNotional}_i / E$, tidak pernah dinormalisasi ke 100%) dengan kontrak FX terbalik (`6J1!`, `6C1!`, `6S1!`) dibalik tandanya ke arah spot kanonik.
+Memegang lima posisi terpisah yang semuanya merugi saat yield riil naik +10 bp bukanlah diversifikasi. **Kokpit Risiko Portofolio CRO** mengevaluasi buku posisi terbuka secara langsung dalam **bobot relatif terhadap ekuitas sejati** (`w_i = SignedNotional_i / E`, tidak pernah dinormalisasi ke 100%) dengan kontrak FX terbalik (`6J1!`, `6C1!`, `6S1!`) dibalik tandanya ke arah spot kanonik.
 
 ```mermaid
 flowchart TD
@@ -98,13 +102,16 @@ flowchart TD
 
 ### Jumlah Taruhan Independen Sejati Meucci (2009)
 
-Menjalankan dekomposisi nilai eigen pada **matriks korelasi** $R = D^{-1}\Sigma D^{-1} = E\Lambda E^{\top}$ dengan eksposur berbobot volatilitas $w_{\text{vol}} = Dw$ menjaga total varians portofolio tetap eksak ($w^{\top}\Sigma w = w_{\text{vol}}^{\top} R w_{\text{vol}}$) sekaligus mencegah satu aset bervolatilitas ekstrem (seperti BTC) membajak PC1 secara mekanis:
+Menjalankan dekomposisi nilai eigen pada **matriks korelasi** `R = D⁻¹ΣD⁻¹ = EΛEᵀ` dengan eksposur berbobot volatilitas `w_vol = Dw` menjaga total varians portofolio tetap eksak (`wᵀΣw = w_volᵀ R w_vol`) sekaligus mencegah satu aset bervolatilitas ekstrem (seperti BTC) membajak PC1 secara mekanis:
 
 $$
-v_k = \bigl(E^{\top} w_{\text{vol}}\bigr)_k^2 \,\lambda_k, \qquad p_k = \frac{v_k}{\sum_j v_j}, \qquad N_{\text{eff}}^{\text{Shannon}} = \exp\!\left(-\sum_k p_k \ln p_k\right), \qquad N_{\text{eff}}^{\text{HHI}} = \frac{1}{\sum_k p_k^2}
+\begin{aligned}
+v_k &= \bigl(E^{\top} w_{\text{vol}}\bigr)_k^2 \,\lambda_k, \qquad p_k = \frac{v_k}{\sum_j v_j} \\
+N_{\text{eff}}^{\text{Shannon}} &= \exp\!\left(-\sum_k p_k \ln p_k\right), \qquad N_{\text{eff}}^{\text{HHI}} = \frac{1}{\sum_k p_k^2}
+\end{aligned}
 $$
 
-- **Penyusutan Diagonal Ledoit–Wolf**: Aktif otomatis ketika jendela observasi sempit ($W < 3N$) atau bilangan kondisi matriks kovarians memburuk ($\kappa > 1000$).
+- **Penyusutan Diagonal Ledoit–Wolf**: Aktif otomatis ketika jendela observasi sempit (`W < 3N`) atau bilangan kondisi matriks kovarians memburuk (`κ > 1000`).
 - **Pelabelan Faktor Makro Deterministik**: Setiap komponen utama diorientasikan dan diberi label terhadap lima jangkar makro (`US500`, `DXY`, `DGS10`, `XAUUSD`, `CL1`).
 - **VaR Swing 5H/20H, Component CVaR Euler & Event-VaR 72 Jam**: Menghitung VaR dan Expected Shortfall (CVaR) 95%/99% secara historis maupun parametrik, porsi risiko per posisi Euler yang tepat berjumlah 100%, serta **Event-VaR 72 jam** yang menyilangkan bobot buku terbuka dengan lompatan tersirat DJKS (`σ_J`) rilis mendatang.
 - **Simulator Risiko Marjinal Pra-Transaksi**: Mengevaluasi kandidat transaksi sebelum dieksekusi, menampilkan selisih sebelum/sesudah (`ΔVaR 5H`, `ΔCVaR 20H`, `ΔBook Heat`, `ΔN_eff`, `ΔPC1%`), korelasi bertanda maksimum dengan buku aktif, serta status `DIVERSIFYING`, `ADDITIVE`, atau `CONCENTRATING_WARNING`.
@@ -113,35 +120,39 @@ $$
 
 ## 5. Macro Fair-Value Residual Z Lintas Aset (Ridge PIT Ketat + Gerbang ECM)
 
-Lintas **8 jangkar lintas aset** (`DXY`, `EURUSD`, `USDJPY`, `GBPUSD`, `AUDUSD`, `XAUUSD`, `DGS10`, `US500`), mesin fair-value mengestimasi residual valuasi makro out-of-sample bebas look-ahead bias (Clark & MacDonald, 1998; Hoerl & Kennard, 1970):
+Lintas **16 jangkar lintas aset** (8 inti: `DXY`, `EURUSD`, `USDJPY`, `GBPUSD`, `AUDUSD`, `XAUUSD`, `DGS10`, `US500`; ditambah 8 perluasan: `USDCAD`, `USDCHF`, `NZDUSD`, `XAGUSD`, `CL1`, `HG1`, `NQ1`, `BTCUSD`), mesin fair-value mengestimasi residual valuasi makro out-of-sample bebas look-ahead bias (Clark & MacDonald, 1998; Hoerl & Kennard, 1970):
 
 $$
-\hat{\beta}_{t-1} = \arg\min_{\beta}\; \bigl\|y_{[t-W,t-1]} - \beta_0 - Z_{[t-W,t-1]}\beta\bigr\|_2^2 + \lambda\|\beta\|_2^2, \qquad e_t = y_t - \bigl(\hat{\beta}_0 + z_t^{\top}\hat{\beta}_{t-1}\bigr)
+\begin{aligned}
+\hat{\beta}_{t-1} &= \arg\min_{\beta}\; \bigl\|y_{[t-W,t-1]} - \beta_0 - Z_{[t-W,t-1]}\beta\bigr\|_2^2 + \lambda\|\beta\|_2^2 \\
+e_t &= y_t - \bigl(\hat{\beta}_0 + z_t^{\top}\hat{\beta}_{t-1}\bigr)
+\end{aligned}
 $$
 
 $$
 Z_{\text{FV},t} = \frac{e_t - \bar{e}_{126}}{s_{e,126}}, \qquad \Delta e_t = \alpha + \gamma e_{t-1} + \varepsilon_t \quad \text{pada } [t-252, t-1]
 $$
 
-- **Parameter PIT Ketat**: Jendela latih bergulir $W = 504$ hari bursa (minimum `126H`), penalti Ridge $\lambda = 15.0$ dengan intersep tanpa penalti, standarisasi prediktor ketat pada $[t-W, t-1]$, dan Z-score residual 126 hari ($Z_{\text{FV}}$).
-- **Gerbang Decoupling ECM (Engle & Granger, 1987)**: Dislokasi valuasi hanya bersifat mean-reverting apabila kemiringan error-correction $\gamma$ negatif signifikan dan daya jelas out-of-sample terjaga. Ketika $\gamma \ge -0.005$ (half-life `> 138` hari bursa), $t_\gamma > -2.5$, atau $R^2_{\text{OOS}} < 0.15$, mesin menyalakan bendera **`REGIME DECOUPLED`** agar trader tidak keliru melawan perubahan rezim struktural (seperti pembelian emas bank sentral pasca-2022 yang memutus korelasi lama `XAUUSD` terhadap TIPS 10Y).
-- **Penjaga Anti-Tautologi `DGS10`**: Model yield nominal 10Y AS secara ketat melarang penyertaan `FRED:DFII10` dan `FRED:T10YIE` secara bersamaan guna mencegah tautologi identitas Fisher ($\text{DGS10} \approx \text{DFII10} + \text{T10YIE}$), serta disandingkan dengan Premi Risiko Inflasi 10Y Cleveland Fed (`CLEVE:IRP_10Y_MODEL`) dan likuiditas TIPS (`tipsLiq10yBp`).
+- **Parameter PIT Ketat**: Jendela latih bergulir `W = 504` hari bursa (minimum `126H`), penalti Ridge `λ = 15.0` dengan intersep tanpa penalti, standarisasi prediktor ketat pada `[t−W, t−1]`, dan Z-score residual 126 hari (`Z_FV`).
+- **Gerbang Decoupling ECM (Engle & Granger, 1987)**: Dislokasi valuasi hanya bersifat mean-reverting apabila kemiringan error-correction `γ` negatif signifikan dan daya jelas out-of-sample terjaga. Ketika `γ ≥ −0.005` (half-life `> 138` hari bursa), `t_γ > −2.5`, atau `R²_OOS < 0.15`, mesin menyalakan bendera **`REGIME DECOUPLED`** agar trader tidak keliru melawan perubahan rezim struktural (seperti pembelian emas bank sentral pasca-2022 yang memutus korelasi lama `XAUUSD` terhadap TIPS 10Y).
+- **Penjaga Anti-Tautologi `DGS10`**: Model yield nominal 10Y AS secara ketat melarang penyertaan `FRED:DFII10` dan `FRED:T10YIE` secara bersamaan guna mencegah tautologi identitas Fisher (`DGS10 ≈ DFII10 + T10YIE`), serta disandingkan dengan Premi Risiko Inflasi 10Y Cleveland Fed (`CLEVE:IRP_10Y_MODEL`) dan likuiditas TIPS (`tipsLiq10yBp`).
 
 ---
 
-## 6. Matriks Bank Sentral G7+AU/CH & Impuls Kredit Tiongkok Biggs–Mayer–Pick
+## 6. Matriks Bank Sentral G8 (8 CB · 39 CB Global) & Impuls Kredit Tiongkok Biggs–Mayer–Pick
 
-### Matriks Harga Suku Bunga Jangka Pendek 7 Bank Sentral Terpadu
+### Matriks Harga Suku Bunga Jangka Pendek 8 Bank Sentral G8 (+ Matriks 39 Bank Sentral Global)
 
 | Bank Sentral | Kurva Pasar Uang Asli & Konvensi Bootstrap | Pengaman Metodologis Eksplisit |
 |---|---|---|
 | **Fed (`USD`)** | CME FedWatch Futures Fed Funds 30H vs Dot Plot SEP FOMC | Menampilkan selisih eksplisit `Market − Dot Plot (bp)` |
 | **ECB (`EUR`)** | Kurva OIS `€STR` Zona Euro & bootstrap SVD | Penyelarasan langkah antar-rapat Dewan Gubernur ECB |
-| **BoE (`GBP`)** | Kurva Spot BoE SONIA OIS (`1B–2T`) dalam **ruang log-DF SVD kontinu** ($-\ln \text{DF}(T_k)$) | Menghindari jebakan bias `+8 hingga +12 bp` majemuk tahunan efektif |
+| **BoE (`GBP`)** | Kurva Spot BoE SONIA OIS (`1B–2T`) dalam **ruang log-DF SVD kontinu** (`−ln DF(T_k)`) | Menghindari jebakan bias `+8 hingga +12 bp` majemuk tahunan efektif |
 | **BoJ (`JPY`)** | JSDA Tokyo GC Repo (`TRR`, DF sederhana ACT/365) disambung ke JGB pendek | Menghitung basis GC-repo terhadap BoJ call dan menandai **GC-Repo Specialness** |
 | **RBA (`AUD`)** | Tabel Statistik Resmi RBA `F1` & `F17` yield zero-coupon kontinu | Menampilkan catatan eksplisit swap-spread AGS terhadap OIS |
 | **BoC (`CAD`)** | Bank of Canada Valet resmi (`CORRA`, target kebijakan, GoC 2Y) | Melacak basis `CORRA − Target` bersama jalur harga 12B |
 | **SNB (`CHF`)** | SNB `zirepo` resmi overnight (`H0`) + **forward SARON `H2–H5`** (ACT/360) | Mengecualikan indeks compound historis `H6–H8` secara ketat |
+| **RBNZ (`NZD`)** | RBNZ OCR, BKBM & kurva pendek NZGB resmi (`rbnz_bkbm_swap_continuous_df`) | Bootstrap faktor diskonto kontinu berdampingan dengan 13/13 umpan RSS komunikasi resmi CB |
 
 ### Impuls Kredit Tiongkok Biggs–Mayer–Pick (2010) Eksak
 
@@ -151,12 +162,12 @@ $$
 Y_t = \frac{100 \cdot C_{\text{XDC},t}}{R_{770,t}}, \qquad \text{CI}_{4Q,t} = \frac{C_t - C_{t-4}}{Y_t} - \frac{C_{t-4} - C_{t-8}}{Y_{t-4}} \quad (\%\text{ PDB})
 $$
 
-Pendekatan ini menghilangkan bias pertumbuhan PDB nominal yang muncul pada selisih kedua rasio sederhana (dengan selisih rasio hanya dipakai sebagai fallback berlabel saat seri `XDC` absen). Dengan jeda publikasi PIT BIS ketat `+90` hari, pembalikan `DIY:CN_CREDIT_IMPULSE_GDP_PCT` secara historis mendahului tembaga (`HG1`), `AUDUSD`, dan aset siklikal EM 6–9 bulan lebih awal, dilengkapi **Difusi OECD CLI** (`DIY:OECD_CLI_DIFFUSION_PCT`) dan **Spread Kejutan Ekonomi Relatif 9 Negara** (`ESI_US − ESI_X`).
+Pendekatan ini menghilangkan bias pertumbuhan PDB nominal yang muncul pada selisih kedua rasio sederhana (dengan selisih rasio hanya dipakai sebagai fallback berlabel saat seri `XDC` absen). Dengan jeda publikasi PIT BIS ketat `+90` hari, pembalikan `DIY:CN_CREDIT_IMPULSE_GDP_PCT` secara historis mendahului tembaga (`HG1`), `AUDUSD`, dan aset siklikal EM 6–9 bulan lebih awal, dilengkapi **Difusi OECD CLI** (`DIY:OECD_CLI_DIFFUSION_PCT`) dan **Spread Kejutan Ekonomi Relatif 22 Ekonomi** (`ESI_US − ESI_X`).
 
 ---
 
 ## 7. Istilah Glosarium Terkait & Tautan Terminal Live
 
 - **Glosarium**: [`dealer_gex_zero_gamma`](/id/glossary/dealer_gex_zero_gamma/) · [`cta_trend_pivots`](/id/glossary/cta_trend_pivots/) · [`vol_control_deleveraging`](/id/glossary/vol_control_deleveraging/) · [`meucci_pca_neff`](/id/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/id/glossary/macro_fair_value_z/) · [`g7_cb_pricing_matrix`](/id/glossary/g7_cb_pricing_matrix/) · [`biggs_credit_impulse`](/id/glossary/biggs_credit_impulse/) · [`ici_weekly_flows`](/id/glossary/ici_weekly_flows/) · [`relative_esi_spread`](/id/glossary/relative_esi_spread/) · [`rv_pair_matrix`](/id/glossary/rv_pair_matrix/)
-- **Dokumentasi Pendamping**: [Korelasi Lintas Aset & Risiko Sistemik](/id/quant/cross-asset-systemic/) · [Intelijen Event Makro & Lompatan DJKS](/id/quant/event-intelligence/) · [Hierarki Sumber Tier 0–2 & Katalog Data](/id/governance/data-catalog/)
-- **Workspace Live**: [Daily Action Sheet ↗](https://watch.srikresna.tech/?page=overview) · [Kokpit Risiko CRO ↗](https://watch.srikresna.tech/?page=quant_matrix) · [Meja GEX, CTA & Matriks RV ↗](https://watch.srikresna.tech/?page=flow_cme) · [Matriks Bank Sentral G7+AU/CH ↗](https://watch.srikresna.tech/?page=macro_rates)
+- **Dokumentasi Pendamping**: [Korelasi Lintas Aset & Risiko Sistemik](/id/quant/cross-asset-systemic/) · [Intelijen Event Makro & Lompatan DJKS](/id/quant/event-intelligence/) · [Meja FX G8 & Bank Sentral](/id/desks/g8-fx-central-banks/) · [Hierarki Sumber Tier 0–2 & Katalog Data](/id/governance/data-catalog/)
+- **Workspace Live**: [Daily Action Sheet ↗](https://watch.srikresna.tech/?page=overview) · [Kokpit Risiko CRO ↗](https://watch.srikresna.tech/?page=quant_matrix) · [Meja GEX, CTA & Matriks RV ↗](https://watch.srikresna.tech/?page=flow_cme) · [Matriks Bank Sentral G8 & 39 CB ↗](https://watch.srikresna.tech/?page=macro_rates)

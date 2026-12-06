@@ -1,6 +1,6 @@
 ---
-title: "Matriks 14 Aset IMPACT & Riwayat Kalibrasi"
-description: "Persamaan skor konteks IMPACT lintas kelas aset, matriks 14 instrumen, layer risiko RQ-02/RQ-03, katalog driver, dan ringkasan kalibrasi I-075."
+title: "Matriks 39 Aset IMPACT & Riwayat Kalibrasi"
+description: "Persamaan skor konteks IMPACT lintas kelas aset untuk 39 instrumen (14 aset inti terkalibrasi PIT + 25 pasangan FX G8), layer risiko RQ-02/RQ-03, katalog driver, dan ringkasan kalibrasi I-075."
 ---
 
 ## Persamaan Skor Konteks IMPACT
@@ -24,7 +24,9 @@ flowchart TD
   BAND --> OV2["RQ-02 Metals Overlay<br/>Dalio DEFLATION or EBP >= 0.50"]
 ```
 
-## Matriks Cakupan 14 Aset
+## Matriks Cakupan 39 Aset (14 Inti Terkalibrasi + 25 Pasangan FX G8)
+
+Matriks IMPACT produksi mencakup **39 instrumen aktif**: **14 aset makro inti terkalibrasi PIT** pada tabel di bawah ditambah **25 pasangan FX G8 tambahan** (`AUDUSD`, `USDCAD`, `USDCHF`, `NZDUSD`, serta 21 pasangan silang G8) yang dinilai melalui [Meja FX G8 & Bank Sentral](/id/desks/g8-fx-central-banks/) (`DISPLAY_ONLY_PENDING_RQ09` menunggu kalibrasi walk-forward penuh pada `RQ-09a`).
 
 | Simbol | Grup | Instrumen | Driver Aktif & Overlay |
 |---|---|---|---|
@@ -123,4 +125,4 @@ Kalibrasi empiris pertama pada bobot & aturan IMPACT berdasarkan backtest PIT an
 | `ASYMMETRIC` | `vix_term` | INDICES (dicabut dari CRYPTO) | Backwardation → −1 (w=14); aktif di CRYPTO | Backwardation → 0/w0 (1–5d Vol Alert); Contango < 0,85 → +1 (w10); dicabut dari CRYPTO | Sinyal bearish 20d saat backwardation memiliki IC negatif signifikan (−0,082, FDR 0,0009) karena menjual di titik pantulan kapitulasi. |
 | `DROP` | `macro_regime / real_yield / vix_term` | macro_regime (INDICES & CRYPTO); real_yield & vix_term (CRYPTO) | Aktif linear di INDICES & CRYPTO | Dicabut dari skor IMPACT (Kompas Utama tetap tampil terpisah) | Menghapus ketiganya menaikkan Sharpe ablasi historis: macro_regime INDICES (+0,112), CRYPTO (+0,073), real_yield CRYPTO (+0,066), vix_term CRYPTO (+0,101). |
 
-Kalibrasi lanjutan pasca-I-075 yang telah selesai diverifikasi PIT: [RQ-01a (DXY D7 & GBPUSD G6)](/id/backtest/studies/rq01a-fx-long-history/) dan [RQ-04 (YM1 V3 Siklikal+Paritas)](/id/backtest/studies/rq04-ym1-cyclical/). Lihat statistik lengkap Sebelum/Sesudah di [Hasil Backtest PIT](/id/backtest/results/) atau buka langsung [Overview 14 Aset ↗](https://watch.srikresna.tech/?page=overview) & [Bedah Aset Mendalam ↗](https://watch.srikresna.tech/?page=asset_deepdive).
+Kalibrasi lanjutan pasca-I-075 yang telah selesai diverifikasi PIT: [RQ-01a (DXY D7 & GBPUSD G6)](/id/backtest/studies/rq01a-fx-long-history/) dan [RQ-04 (YM1 V3 Siklikal+Paritas)](/id/backtest/studies/rq04-ym1-cyclical/). Lihat statistik lengkap Sebelum/Sesudah di [Hasil Backtest PIT](/id/backtest/results/) atau buka langsung [Overview 39 Aset ↗](https://watch.srikresna.tech/?page=overview) & [Bedah Aset Mendalam ↗](https://watch.srikresna.tech/?page=asset_deepdive).

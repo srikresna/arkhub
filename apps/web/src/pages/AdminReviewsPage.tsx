@@ -65,6 +65,17 @@ const QUICK_TEMPLATES = [
   }
 ]
 
+function formatSignedUsd(value: number): string {
+  const abs = Math.abs(value).toFixed(2)
+  if (value < 0) return `-$${abs}`
+  return `${value > 0 ? "+" : ""}$${abs}`
+}
+
+function formatPriceMetric(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "-"
+  return value.toLocaleString(undefined, { maximumFractionDigits: 5 })
+}
+
 export function AdminReviewsPage() {
   const { t, locale } = useApp()
   const isId = locale === "id"
@@ -268,11 +279,88 @@ export function AdminReviewsPage() {
                     ? `${activeItem.rMultiple > 0 ? "+" : ""}${activeItem.rMultiple.toFixed(2)}R`
                     : "-"}{" "}
                   ·{" "}
-                  {activeItem.netPnl !== null
-                    ? `${activeItem.netPnl > 0 ? "+" : ""}$${activeItem.netPnl.toFixed(2)}`
-                    : "-"}
+                  {activeItem.netPnl !== null ? formatSignedUsd(activeItem.netPnl) : "-"}
                 </div>
               </div>
+
+              <div className="grid gap-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5 sm:grid-cols-4">
+                <div>
+                  <p className="font-mono-num text-[9.5px] text-[var(--ink-muted)] uppercase">
+                    {isId ? "Entry / Exit" : "Entry / Exit"}
+                  </p>
+                  <p className="mt-0.5 font-mono-num text-xs font-medium text-[var(--ink-primary)]">
+                    {formatPriceMetric(activeItem.entryPrice)} → {formatPriceMetric(activeItem.exitPrice)}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono-num text-[9.5px] text-[var(--ink-muted)] uppercase">SL / TP</p>
+                  <p className="mt-0.5 font-mono-num text-xs font-medium text-[var(--ink-primary)]">
+                    {formatPriceMetric(activeItem.stopLoss)} / {formatPriceMetric(activeItem.takeProfit)}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono-num text-[9.5px] text-[var(--ink-muted)] uppercase">
+                    {isId ? "Ukuran / Notional" : "Size / Notional"}
+                  </p>
+                  <p className="mt-0.5 font-mono-num text-xs font-medium text-[var(--ink-primary)]">
+                    {activeItem.positionSize !== null && activeItem.positionSize !== undefined
+                      ? `${activeItem.positionSize}${activeItem.sizeUnit ? ` ${activeItem.sizeUnit}` : ""}`
+                      : "-"}
+                    {activeItem.notionalValue !== null && activeItem.notionalValue !== undefined
+                      ? ` · $${Math.abs(activeItem.notionalValue).toLocaleString(undefined, { maximumFractionDigits: 0 })}`
+                      : ""}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono-num text-[9.5px] text-[var(--ink-muted)] uppercase">
+                    {isId ? "Risiko" : "Risk"}
+                  </p>
+                  <p className="mt-0.5 font-mono-num text-xs font-medium text-[var(--ink-primary)]">
+                    {activeItem.riskPercent !== null && activeItem.riskPercent !== undefined
+                      ? `${activeItem.riskPercent.toFixed(2)}%`
+                      : "-"}
+                    {activeItem.riskAmount !== null && activeItem.riskAmount !== undefined
+                      ? ` · $${Math.abs(activeItem.riskAmount).toFixed(2)}`
+                      : ""}
+                  </p>
+                </div>
+              </div>
+
+              {activeItem.metadata?.watchSnapshot ? (
+                <div className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 px-3.5 py-2.5">
+                  <span className="font-mono-num text-[10px] font-semibold tracking-[0.14em] text-[var(--accent-phi)] uppercase">
+                    ΦARK WATCH SNAPSHOT
+                  </span>
+                  {activeItem.metadata.watchSnapshot.alignmentStatus ? (
+                    <Badge
+                      tone={
+                        activeItem.metadata.watchSnapshot.alignmentStatus === "ALIGNED"
+                          ? "profit"
+                          : activeItem.metadata.watchSnapshot.alignmentStatus === "OFF_SIGNAL"
+                            ? "loss"
+                            : "phi"
+                      }
+                      className="font-mono-num"
+                    >
+                      {activeItem.metadata.watchSnapshot.alignmentStatus}
+                    </Badge>
+                  ) : null}
+                  {typeof activeItem.metadata.watchSnapshot.score20d === "number" ? (
+                    <Badge tone="neutral" className="font-mono-num">
+                      20D {activeItem.metadata.watchSnapshot.score20d > 0 ? "+" : ""}
+                      {activeItem.metadata.watchSnapshot.score20d}
+                    </Badge>
+                  ) : null}
+                  {activeItem.metadata.watchSnapshot.quadrant ? (
+                    <Badge tone="neutral">{activeItem.metadata.watchSnapshot.quadrant}</Badge>
+                  ) : null}
+                  {activeItem.metadata.watchSnapshot.vetoActive ? (
+                    <Badge tone="loss" className="font-mono-num">
+                      VETO ACTIVE
+                    </Badge>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">

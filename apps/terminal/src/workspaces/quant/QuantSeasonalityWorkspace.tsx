@@ -144,8 +144,8 @@ export function QuantSeasonalityWorkspace() {
           </div>
           <p className="text-xs text-[var(--ink-secondary)]">
             {isId
-              ? "Bandingkan pola musiman bulanan & kuartalan lintas 14 aset serta pantau posisi YTD tahun berjalan terhadap median musiman dan rentang P25–P75."
-              : "Compare historical monthly and quarterly seasonality across all 14 markets and track current-year YTD trajectory against seasonal medians and P25–P75 bands."}
+              ? `Bandingkan pola musiman bulanan & kuartalan lintas ${assetSymbols.length} aset serta pantau posisi YTD tahun berjalan terhadap median musiman dan rentang P25–P75.`
+              : `Compare historical monthly and quarterly seasonality across all ${assetSymbols.length} markets and track current-year YTD trajectory against seasonal medians and P25–P75 bands.`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">

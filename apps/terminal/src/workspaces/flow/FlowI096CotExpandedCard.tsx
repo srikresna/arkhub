@@ -187,22 +187,29 @@ export function FlowI096CotExpandedCard({
   const crowdedCount =
     data?.crowded_count ??
     allRows.filter((r) => crowdDirection(r) !== "neutral").length
-  const showSqueezeAlert = Boolean(data?.basis_trade_squeeze) || squeezeRows.length > 0
+  const hasRatesVisible = isLockedSingleGroup
+    ? cotGroupFilter === "rates"
+    : visibleGroupSpecs.some((g) => g.key === "rates")
+  const showRedSqueezeAlert = Boolean(data?.basis_trade_squeeze) && hasRatesVisible
+  const showAmberCrowdedUst =
+    !data?.basis_trade_squeeze && squeezeRows.length > 0 && hasRatesVisible
+  const countTagId = totalCount > 0 ? `${totalCount}-Kontrak` : "Multi-Kontrak"
+  const countTagEn = totalCount > 0 ? `${totalCount}-Contract` : "Multi-Contract"
 
   return (
     <FunnelPanel
       title={
         isId
-          ? `Matriks COT Multi-Aset 30-Kontrak (Z-Score 3Y & Deteksi Basis-Trade Squeeze)`
-          : `30-Contract Multi-Asset COT Matrix (3Y Z-Score & Basis-Trade Squeeze Monitor)`
+          ? `Matriks COT Multi-Aset ${countTagId} (Z-Score 3Y & Deteksi Basis-Trade Squeeze)`
+          : `${countTagEn} Multi-Asset COT Matrix (3Y Z-Score & Basis-Trade Squeeze Monitor)`
       }
       stage="LOCAL"
       glossaryKey="cot_leveraged_funds"
       asOfUtc={data?.as_of ?? asOfUtc}
       beginnerSummary={
         isId
-          ? "Menampilkan posisi spekulan CFTC untuk seluruh 30 kontrak lintas Suku Bunga, Ekuitas, FX, Logam, Energi, dan Kripto secara serentak. Z-score >= +1.5σ menandakan Crowded Long (rawan pullback), sedangkan <= -1.5σ menandakan Crowded Short (rawan short-squeeze). Peringatan Basis-Trade aktif jika kontrak UST (ZN/ZB/UB) mencapai short ekstrem."
-          : "Displays CFTC speculator positioning across all 30 contracts spanning Rates, Equities & Vol, FX, Metals, Energy, and Crypto. Z-scores >= +1.5σ flag Crowded Long (shakeout risk) while <= -1.5σ flag Crowded Short (squeeze asymmetry). The Basis-Trade Squeeze banner triggers when Treasury futures (ZN/ZB/UB) hit extreme shorts."
+          ? `Menampilkan posisi spekulan CFTC untuk ${totalCount > 0 ? `seluruh ${totalCount}` : "seluruh"} kontrak lintas Suku Bunga, Ekuitas, FX, Logam, Energi, dan Kripto secara serentak. Z-score >= +1.5σ menandakan Crowded Long (rawan pullback), sedangkan <= -1.5σ menandakan Crowded Short (rawan short-squeeze). Peringatan Basis-Trade merah aktif saat short ekstrem UST (ZN/ZB/UB) dibarengi stres pendanaan repo.`
+          : `Displays CFTC speculator positioning across all ${totalCount > 0 ? totalCount : "tracked"} contracts spanning Rates, Equities & Vol, FX, Metals, Energy, and Crypto. Z-scores >= +1.5σ flag Crowded Long (shakeout risk) while <= -1.5σ flag Crowded Short (squeeze asymmetry). The red Basis-Trade Squeeze alert triggers when extreme Treasury shorts (ZN/ZB/UB) coincide with repo funding stress.`
       }
       headerRight={
         <div className="flex flex-wrap items-center gap-1.5">
@@ -218,12 +225,12 @@ export function FlowI096CotExpandedCard({
       {allRows.length === 0 ? (
         <div className="hairline-subtle flex h-28 items-center justify-center text-xs text-[var(--ink-muted)]">
           {isId
-            ? "Menunggu sinkronisasi matriks COT 30-kontrak dari pipeline server."
-            : "Awaiting 30-contract COT matrix synchronization from server pipeline."}
+            ? `Menunggu sinkronisasi matriks COT ${countTagId} dari pipeline server.`
+            : `Awaiting ${countTagEn} COT matrix synchronization from server pipeline.`}
         </div>
       ) : (
         <div className="space-y-3 text-xs">
-          {showSqueezeAlert && (
+          {showRedSqueezeAlert && (
             <div className="flex flex-wrap items-start justify-between gap-2 rounded-[4px] border border-[var(--semantic-loss)]/45 bg-[var(--semantic-loss-soft)]/35 px-3 py-2">
               <div className="flex items-start gap-2">
                 <Warning
@@ -239,8 +246,8 @@ export function FlowI096CotExpandedCard({
                   </div>
                   <div className="text-[11px] text-[var(--ink-secondary)]">
                     {isId
-                      ? "Leveraged funds berada pada posisi short ekstrem di futures US Treasury (ZN/ZB/UB <= -1.5σ). Lonjakan repo rate atau reli mendadak obligasi dapat memicu deleveraging paksa."
-                      : "Leveraged funds are at extreme shorts in US Treasury futures (ZN/ZB/UB <= -1.5σ). Repo funding spikes or bond rallies can trigger forced basis-trade unwinds."}
+                      ? "Leveraged funds berada pada posisi short ekstrem di futures US Treasury (ZN/ZB/UB <= -1.5σ) disertai stres pendanaan repo. Reli obligasi mendadak dapat memicu deleveraging paksa."
+                      : "Leveraged funds are at extreme shorts in US Treasury futures (ZN/ZB/UB <= -1.5σ) alongside repo funding stress. Bond rallies can trigger forced basis-trade unwinds."}
                   </div>
                 </div>
               </div>
@@ -253,6 +260,37 @@ export function FlowI096CotExpandedCard({
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {showAmberCrowdedUst && (
+            <div className="flex flex-wrap items-start justify-between gap-2 rounded-[4px] border border-[var(--semantic-warn)]/45 bg-[var(--semantic-warn-soft)]/30 px-3 py-2">
+              <div className="flex items-start gap-2">
+                <Warning
+                  size={16}
+                  weight="fill"
+                  className="mt-0.5 shrink-0 text-[var(--semantic-warn)]"
+                />
+                <div className="space-y-0.5">
+                  <div className="font-mono-num text-[11px] font-semibold text-[var(--semantic-warn)] uppercase">
+                    {isId
+                      ? "Crowded UST Shorts (Repo Calm) · Waspada Basis-Trade"
+                      : "Crowded UST Shorts (Repo Calm)"}
+                  </div>
+                  <div className="text-[11px] text-[var(--ink-secondary)]">
+                    {isId
+                      ? "Leveraged funds padat di sisi short US Treasury (ZN/ZB/UB <= -1.5σ), namun pasar repo masih tenang. Pantau spread repo sebelum mengonfirmasi squeeze aktif."
+                      : "Leveraged funds hold crowded shorts in US Treasury futures (ZN/ZB/UB <= -1.5σ), while repo funding remains calm. Monitor repo spreads for active squeeze confirmation."}
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                {squeezeRows.map((r) => (
+                  <Badge key={r.code} variant="warn">
+                    {r.instrument} {fmtSigned(r.z_3y, 2, "σ")}
+                  </Badge>
+                ))}
+              </div>
             </div>
           )}
 

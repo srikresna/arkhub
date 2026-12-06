@@ -34,7 +34,7 @@ Positive EPS revision diffusion paired with strong buybacks and AI CapEx sustain
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 - **Related Glossary Terms**: [`sec_insider`](/glossary/sec_insider/)
 
 ---

@@ -13,6 +13,7 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-06) yang melacak hipote
 | **RQ-06** | `MEDIUM` | `PASSED_IMPLEMENTED` | AUDUSD, EURUSD, USDJPY, SPX, GOLD, BTC, COPPER | Uji Empiris PIT & Ablasi Drop-One I-092 (HYG/IEF Total-Return → BTCUSD) |
 | **RQ-07** | `MEDIUM` | `PASSED_IMPLEMENTED` | ES1, NQ1, YM1, TLT, XAUUSD, HG1, CL1, BZ1, XLE, DXY, EURUSD, USDJPY, BTCUSD, ETHUSD | Uji Empiris PIT & Ablasi Walk-Forward I-095 (21 Sinyal Institusional · 115 Hipotesis → OFR FSI ke BTCUSD) |
 | **RQ-08** | `MEDIUM` | `COMPLETED_DISPLAY_ONLY_HOLD` | ES1, NQ1, YM1, XAUUSD, XAGUSD, HG1, CL1, BZ1, DXY, EURUSD, USDJPY, BTCUSD, ETHUSD | Uji Empiris PIT Walk-Forward I-098 (31 Sinyal Baru & Sistematis · 124 Hipotesis · 2000–2026) |
+| **RQ-09** | `HIGH` | `COMPLETED_DISPLAY_ONLY_HOLD` | DXY, EURUSD, USDJPY, GBPUSD, AUDUSD, USDCAD, USDCHF, NZDUSD, EURGBP, EURJPY, EURCHF, EURAUD, EURCAD, EURNZD, GBPJPY, GBPCHF, GBPAUD, GBPCAD, GBPNZD, AUDJPY, AUDCHF, AUDCAD, AUDNZD, CADJPY, CADCHF, CHFJPY, NZDJPY, NZDCHF, NZDCAD | Studi Empiris PIT Walk-Forward G8 FX 29 Instrumen (7 Faktor · 406 Hipotesis · 2000–2026) |
 
 ### RQ-01: Re-kalibrasi Fase 1 + Audit Tanda DXY & GBPUSD
 
@@ -76,7 +77,7 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-06) yang melacak hipote
 
 **Hipotesis:** Menguji apakah GaussianHMM 3-state (5 fitur makro ADS, CFNAI, T10Y3M, VIX, CMDI, jendela expanding 2005+, probabilitas filtered) menambah nilai prediktif atau konfirmasi di atas Kompas Utama v2 + Kuadran Dalio v2.
 
-**Hasil Empiris:** REJECTED (FAIL OOS PIT 2010–2026): Audit kedalaman menemukan PHILLY:ADS baru memiliki 16 baris (2026-08-22..2026-11-21). Pengujian 3 varian penuh 2005–2026 (spec_4f_no_ads, surrogate_5f_icsa, tier2_6f_usd; 204 refit bulanan, n=4.238 hari OOS, strictly filtered P(S_t|x_{1:t})) membuktikan 0/12 kombinasi lolos gerbang ≥3/5 aset (maks 2/5): HMM standalone ber-Sharpe negatif di ES1 (−0,28 s.d. −0,73, p=0,030) & NQ1 (−0,26 s.d. −0,67, MDD 58–70%), seluruh overlay menurunkan Sharpe Kompas di indeks AS, agreement hanya 44,3%–61,2% (<70%), dan stabilitas refit >0,80 hanya 71,7%–77,0% bulan. Tetap ditolak untuk produksi.
+**Hasil Empiris:** REJECTED (FAIL OOS PIT 2010–2026): Audit kedalaman menemukan PHILLY:ADS baru memiliki 16 baris (2026-08-22..2026-11-21). Pengujian 3 varian penuh 2005–2026 (spec_4f_no_ads, surrogate_5f_icsa, tier2_6f_usd; 204 refit bulanan, n=4.238 hari OOS, strictly filtered P(S_t|x_1:t)) membuktikan 0/12 kombinasi lolos gerbang ≥3/5 aset (maks 2/5): HMM standalone ber-Sharpe negatif di ES1 (−0,28 s.d. −0,73, p=0,030) & NQ1 (−0,26 s.d. −0,67, MDD 58–70%), seluruh overlay menurunkan Sharpe Kompas di indeks AS, agreement hanya 44,3%–61,2% (<70%), dan stabilitas refit >0,80 hanya 71,7%–77,0% bulan. Tetap ditolak untuk produksi.
 
 **Pemicu Evaluasi:** Selesai diuji PIT (2010–2026); hanya dibuka ulang jika PHILLY:ADS di-cakupan historis 1960+ dengan rancangan rezim baru.
 
@@ -119,3 +120,15 @@ description: "Antrean riset terstruktur (RQ-01 hingga RQ-06) yang melacak hipote
 **Pemicu Evaluasi:** Re-evaluasi otomatis setelah 16 hipotesis shadow (BASIS_MOM_* & DIY_CONSTITUENT_DIX) mengumpulkan >= 120 hari bursa (~Q3 2027).
 
 **Kriteria Kelulusan:** N >= 120, |t_HAC| >= 2,0, q_BH < 0,10, p_boot < 0,10, arah ekonomi konsisten, Pre/Post-2020 positif, tahan biaya 25 bps, dan ablasi Stage-2 |r| < 0,70 dengan ΔSh20 > 0,02.
+
+### RQ-09: Studi Empiris PIT Walk-Forward G8 FX 29 Instrumen (7 Faktor · 406 Hipotesis · 2000–2026)
+
+- **Prioritas**: `HIGH` · **Status**: `COMPLETED_DISPLAY_ONLY_HOLD` · **Aset**: `DXY`, `EURUSD`, `USDJPY`, `GBPUSD`, `AUDUSD`, `USDCAD`, `USDCHF`, `NZDUSD`, `EURGBP`, `EURJPY`, `EURCHF`, `EURAUD`, `EURCAD`, `EURNZD`, `GBPJPY`, `GBPCHF`, `GBPAUD`, `GBPCAD`, `GBPNZD`, `AUDJPY`, `AUDCHF`, `AUDCAD`, `AUDNZD`, `CADJPY`, `CADCHF`, `CHFJPY`, `NZDJPY`, `NZDCHF`, `NZDCAD`
+
+**Hipotesis:** Menguji daya prediksi kausal D+1 dengan z-score ekspansi Welford ketat (2000–2026, n=6.751 hari kerja AS, Newey-West HAC, Circular Block Bootstrap 500×, BH-FDR q < 0,05, biaya 25 bps, dan stabilitas Pre/Post-2015) atas 7 faktor G8 FX (yield_2y_diff, slope_2s10s_diff, tot_commodity, reer_ppp, cot_spec_z, xccy_basis, carry_crash_gate) lintas DXY + 7 FX Major + 21 G8 Cross-Pair pada horizon 5H dan 20H.
+
+**Hasil Empiris:** STUDI PIT LIVE SELESAI (0 PROMOTE_CANDIDATE · 14 DISPLAY_ONLY · 210 INSUFFICIENT_HISTORY_SHADOW · 182 REJECTED): Di bawah biaya 25 bps dan koreksi BH-FDR q < 0,05 atas 406 hipotesis faktor tunggal, 0 faktor tunggal lulus promosi bobot otomatis. Performa gross D0 tertinggi pada 20H (NZDCHF reer_ppp Sh D0 +0,468 / D1 net +0,177 / t_HAC +1,04 / Era True; AUDCAD reer_ppp +0,278; GBPUSD yield_2y_diff +0,258; EURAUD slope_2s10s_diff +0,248) seluruhnya ditandai transparan sebagai DISPLAY_ONLY_PENDING_RQ09. Sebanyak 210 hipotesis dengan jendela pendek (terutama xccy_basis & sebagian yield/COT cross baru) ditahan dalam mode shadow (<252 hari), dan seluruh bobot terkalibrasi model Kompas 6-Pilar serta 14 aset IMPACT lama dijaga 100% utuh bebas overfitting.
+
+**Pemicu Evaluasi:** Re-evaluasi gabungan multi-faktor (komposit scorecard + RQ-09b carry veto) serta re-uji seri shadow setelah >= 252 hari bursa terkumpul (~Q4 2027).
+
+**Kriteria Kelulusan:** N >= 252, Sharpe D1 pasca biaya 25 bps > +0,25, t_HAC >= 2,0, q_BH < 0,05, p_boot < 0,05, dan konsisten Pre/Post-2015.

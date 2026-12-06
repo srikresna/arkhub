@@ -127,18 +127,21 @@ export function MacroDailyPulsePanel({
     asOf: policy?.as_of ?? liquidity?.as_of ?? "—",
     status: liquidity?.status ?? "—",
     jkRegime: jk?.regime ?? "—",
-    mpBp: jk?.dgs2_chg_1d_bp ?? null,
-    cbiBp: jk?.dgs2_chg_5d_bp ?? null,
+    dgs2Chg1dBp: jk?.dgs2_chg_1d_bp ?? null,
+    dgs2Chg5dBp: jk?.dgs2_chg_5d_bp ?? null,
     dgs2Pct: p2?.dgs2_pct ?? null,
     acmtp02Pct: p2?.acmtp02_pct ?? null,
     pure2yPct: p2?.value_pct ?? null,
     par1yPct: fe?.par_1y_pct ?? null,
-    effrPct: fe?.par_3m_pct ?? null,
-    sofrPct: typeof th?.ofr_dvp_rate_pct === "number" && typeof th?.ofr_dvp_iorb_bp === "number"
-      ? Number((th.ofr_dvp_rate_pct - th.ofr_dvp_iorb_bp / 100).toFixed(3))
-      : null,
+    par3mPct: fe?.par_3m_pct ?? null,
+    frontEndSpreadBp: fe?.spread_bp ?? null,
+    iorbPct:
+      typeof th?.ofr_dvp_rate_pct === "number" && typeof th?.ofr_dvp_iorb_bp === "number"
+        ? Number((th.ofr_dvp_rate_pct - th.ofr_dvp_iorb_bp / 100).toFixed(3))
+        : null,
     dvpPct: th?.ofr_dvp_rate_pct ?? null,
-    dvpSofrBp: th?.ofr_dvp_iorb_bp ?? th?.sofr_iorb_bp ?? null,
+    dvpIorbBp: th?.ofr_dvp_iorb_bp ?? null,
+    sofrIorbBp: th?.sofr_iorb_bp ?? null,
     tgaDrainB: cd?.tga_d5_b ?? null,
     upcomingSettlementsCount: cd?.upcoming_settlements?.length ?? 0,
     upcomingSettlementsTotalB: cd?.upcoming_5bd_total_b ?? null

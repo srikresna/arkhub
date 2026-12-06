@@ -215,6 +215,10 @@ export function OverviewInstStressStrip({
     if (mofActive) fxAlertParts.push("MoF JPY")
     if (carryStress) fxAlertParts.push("Carry Veto")
     if (verbalCount > 0) fxAlertParts.push(`VI×${verbalCount}`)
+    const diffPct = fxG8?.policy_diffusion?.net_diffusion_pct
+    const diffLabel = isNum(diffPct)
+      ? `${diffPct > 0 ? "+" : ""}${diffPct.toFixed(0)}%`
+      : "—"
     const g8FxPill = fxG8
       ? {
           active: fxAlertParts.length > 0,
@@ -222,8 +226,8 @@ export function OverviewInstStressStrip({
             fxAlertParts.length > 0
               ? `G8 FX: ${fxAlertParts.join(" · ")}`
               : isId
-                ? `G8 FX Normal · Difusi ${fxG8.policy_diffusion.net_diffusion_pct > 0 ? "+" : ""}${fxG8.policy_diffusion.net_diffusion_pct.toFixed(0)}%`
-                : `G8 FX Normal · Diffusion ${fxG8.policy_diffusion.net_diffusion_pct > 0 ? "+" : ""}${fxG8.policy_diffusion.net_diffusion_pct.toFixed(0)}%`,
+                ? `G8 FX Normal · Difusi ${diffLabel}`
+                : `G8 FX Normal · Diffusion ${diffLabel}`,
           variant: (snbSurge || mofActive || carryStress
             ? "loss"
             : verbalCount > 0

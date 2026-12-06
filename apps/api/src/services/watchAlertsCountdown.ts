@@ -40,6 +40,71 @@ export interface PendingCountdownAlert {
 
 const COUNTDOWN_DEDUP_WINDOW_MS = 18 * 3_600_000
 
+const SUPPORTED_G8_COUNTRIES = new Set([
+  "US", "EU", "DE", "GB", "JP", "AU", "CA", "CH", "NZ", "CN"
+])
+
+const COUNTRY_TOKEN_MAP: Readonly<Record<string, readonly string[]>> = {
+  US: ["US"],
+  USD: ["US"],
+  USA: ["US"],
+  EU: ["EU", "DE"],
+  EUR: ["EU", "DE"],
+  XM: ["EU", "DE"],
+  EZ: ["EU", "DE"],
+  EMU: ["EU", "DE"],
+  EUROZONE: ["EU", "DE"],
+  DE: ["DE"],
+  GER: ["DE"],
+  GB: ["GB"],
+  GBP: ["GB"],
+  UK: ["GB"],
+  JP: ["JP"],
+  JPY: ["JP"],
+  AU: ["AU"],
+  AUD: ["AU"],
+  CA: ["CA"],
+  CAD: ["CA"],
+  CH: ["CH"],
+  CHF: ["CH"],
+  NZ: ["NZ"],
+  NZD: ["NZ"],
+  CN: ["CN"],
+  CNY: ["CN"],
+  CNH: ["CN"]
+}
+
+function normalizeCountdownCountry(raw: unknown): string | null {
+  const token = String(raw ?? "").trim().toUpperCase()
+  if (!token) return "US"
+  const mapped = COUNTRY_TOKEN_MAP[token]
+  if (mapped && mapped.length > 0) return mapped[0]!
+  return SUPPORTED_G8_COUNTRIES.has(token) ? token : null
+}
+
+export function resolveCountdownAllowedCountries(ruleSymbol: string | null | undefined): Set<string> {
+  const trimmed = (ruleSymbol ?? "").trim().toUpperCase()
+  if (!trimmed) return new Set(["US"])
+  if (trimmed === "G8" || trimmed === "ALL" || trimmed === "GLOBAL") {
+    return new Set(SUPPORTED_G8_COUNTRIES)
+  }
+  const out = new Set<string>()
+  for (const part of trimmed.split(/[\s,/]+/).filter(Boolean)) {
+    const direct = COUNTRY_TOKEN_MAP[part]
+    if (direct) {
+      for (const cc of direct) out.add(cc)
+      continue
+    }
+    if (/^[A-Z]{6}$/.test(part)) {
+      const base = COUNTRY_TOKEN_MAP[part.slice(0, 3)]
+      const quote = COUNTRY_TOKEN_MAP[part.slice(3, 6)]
+      if (base) for (const cc of base) out.add(cc)
+      if (quote) for (const cc of quote) out.add(cc)
+    }
+  }
+  return out.size > 0 ? out : new Set(["US"])
+}
+
 export function buildCountdownDedupKey(
   userId: string,
   eventKey: string,
@@ -48,9 +113,10 @@ export function buildCountdownDedupKey(
   return `event_countdown:${userId}:${eventKey}:${dayBucket}`
 }
 
-function parseUpcomingHighImpactUsEvent(row: CalendarDomainRowLike): {
+function parseUpcomingHighImpactEvent(row: CalendarDomainRowLike): {
   readonly eventKey: string
   readonly name: string
+  readonly country: string
   readonly tsUtc: string
   readonly tsMs: number
   readonly consensus: string | null
@@ -72,10 +138,8 @@ function parseUpcomingHighImpactUsEvent(row: CalendarDomainRowLike): {
   const impRaw = String(payload.importance ?? payload.impact ?? "").trim().toUpperCase()
   if (impRaw !== "HIGH" && impRaw !== "3") return null
 
-  const countryRaw = String(payload.country ?? "").trim().toUpperCase()
-  if (countryRaw && countryRaw !== "US" && countryRaw !== "USD" && countryRaw !== "USA") {
-    return null
-  }
+  const country = normalizeCountdownCountry(payload.country)
+  if (!country) return null
 
   const tsCandidate =
     typeof payload.ts_utc === "string" && payload.ts_utc.trim()
@@ -111,6 +175,7 @@ function parseUpcomingHighImpactUsEvent(row: CalendarDomainRowLike): {
   return {
     eventKey,
     name,
+    country,
     tsUtc: new Date(tsMs).toISOString(),
     tsMs,
     consensus,
@@ -143,10 +208,10 @@ export function selectCountdownAlertsToFire(input: {
 
   const dedupedEvents = new Map<
     string,
-    NonNullable<ReturnType<typeof parseUpcomingHighImpactUsEvent>>
+    NonNullable<ReturnType<typeof parseUpcomingHighImpactEvent>>
   >()
   for (const row of input.calendarRows) {
-    const parsed = parseUpcomingHighImpactUsEvent(row)
+    const parsed = parseUpcomingHighImpactEvent(row)
     if (!parsed) continue
     if (parsed.tsMs <= nowMs) continue
     if (!dedupedEvents.has(parsed.eventKey)) {
@@ -177,8 +242,10 @@ export function selectCountdownAlertsToFire(input: {
         : 2
     const windowMs = thresholdHours * 3_600_000
     const userHistoryDetails = recentByUser.get(rule.userId) ?? []
+    const allowedCountries = resolveCountdownAllowedCountries(rule.symbol)
 
     for (const ev of upcomingEvents) {
+      if (!allowedCountries.has(ev.country)) continue
       const msUntil = ev.tsMs - nowMs
       if (msUntil <= 0 || msUntil > windowMs) continue
 
@@ -209,7 +276,7 @@ export function selectCountdownAlertsToFire(input: {
         channel: rule.channel,
         severity: msUntil <= 3_600_000 ? "critical" : "warn",
         title: `${rule.name}: ${ev.name} in ${etaLabel}`,
-        detail: `Upcoming HIGH-impact US event "${ev.name}" scheduled at ${ev.tsUtc}${statsSuffix}. ${dedupToken}`
+        detail: `Upcoming HIGH-impact ${ev.country} event "${ev.name}" scheduled at ${ev.tsUtc}${statsSuffix}. ${dedupToken}`
       })
     }
   }

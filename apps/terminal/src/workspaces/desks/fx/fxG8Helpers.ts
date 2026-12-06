@@ -66,6 +66,11 @@ export function resolveHeatmapCellValue(
   let displayText = "—"
   let normalizedTone = 0
 
+  const corrAnchor =
+    corrAnchorPair && heatmap?.corr_60d_matrix?.[corrAnchorPair]
+      ? corrAnchorPair
+      : "EURUSD"
+
   if (entry) {
     if (mode === "macro") {
       value = Math.round(entry.macro_score * sign * 10) / 10
@@ -101,10 +106,7 @@ export function resolveHeatmapCellValue(
         normalizedTone = Math.max(-1, Math.min(1, value / 0.6))
       }
     } else if (mode === "corr60d") {
-      const anchor = corrAnchorPair && heatmap?.corr_60d_matrix?.[corrAnchorPair]
-        ? corrAnchorPair
-        : "EURUSD"
-      const rawCorr = heatmap?.corr_60d_matrix?.[anchor]?.[canonicalPair]
+      const rawCorr = heatmap?.corr_60d_matrix?.[corrAnchor]?.[canonicalPair]
       if (typeof rawCorr === "number" && Number.isFinite(rawCorr)) {
         value = Math.round(rawCorr * sign * 100) / 100
         displayText = `${value > 0 ? "+" : ""}${value.toFixed(2)}`
@@ -115,7 +117,7 @@ export function resolveHeatmapCellValue(
 
   const hasHighCorrOverlap =
     mode === "corr60d"
-      ? value !== null && Math.abs(value) >= 0.75
+      ? canonicalPair !== corrAnchor && value !== null && Math.abs(value) >= 0.75
       : (entry?.high_corr_peers?.length ?? 0) > 0
 
   return {
@@ -141,7 +143,7 @@ export function heatmapToneStyle(normalizedTone: number): {
       color: "var(--ink-secondary)"
     }
   }
-  const alpha = Math.min(0.45, 0.08 + Math.abs(normalizedTone) * 0.34)
+  const alpha = Math.min(0.24, 0.06 + Math.abs(normalizedTone) * 0.18)
   if (normalizedTone > 0) {
     return {
       backgroundColor: `rgba(16, 185, 129, ${alpha.toFixed(2)})`,

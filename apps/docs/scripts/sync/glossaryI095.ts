@@ -49,14 +49,14 @@ export const GLOSSARY_I095_LINKS: Readonly<
   },
   deribit_dvol_skew: {
     slug: "/models/impact-matrix/",
-    labelEn: "14-Asset IMPACT Matrix & Calibration",
-    labelId: "Matriks 14 Aset IMPACT & Kalibrasi",
+    labelEn: "39-Asset IMPACT Matrix & Calibration",
+    labelId: "Matriks 39 Aset IMPACT & Kalibrasi",
     watchPage: "flow_crypto",
   },
   cme_rnsk_basis_momentum: {
     slug: "/models/impact-matrix/",
-    labelEn: "14-Asset IMPACT Matrix & Calibration",
-    labelId: "Matriks 14 Aset IMPACT & Kalibrasi",
+    labelEn: "39-Asset IMPACT Matrix & Calibration",
+    labelId: "Matriks 39 Aset IMPACT & Kalibrasi",
     watchPage: "flow_cme",
   },
   comex_registered_eligible: {

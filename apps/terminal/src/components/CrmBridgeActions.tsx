@@ -45,7 +45,7 @@ import {
 } from "./CrmBridgeModal"
 
 export function mapWatchGroupToAssetClass(group: AssetImpactItem["group"]): AssetClass {
-  if (group === "FX") return "forex"
+  if (group === "FX" || group === "FX_CROSS") return "forex"
   if (group === "INDICES") return "indices"
   if (group === "CRYPTO") return "crypto"
   return "commodities"

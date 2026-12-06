@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { Cause } from "effect"
 import { detectInstitutionalTriggerTransitions } from "./watchAlertsInstitutionalEvaluator"
 import {
   extractFxCarryCrashGate,
@@ -7,6 +8,10 @@ import {
   extractFxSnbSightDepSurge,
   extractXccyShortages
 } from "./watchAlertsInstitutionalExtractors"
+import { resolveCountdownAllowedCountries, selectCountdownAlertsToFire } from "./watchAlertsCountdown"
+import { detectBookAwareAlerts } from "./watchAlertsBookAware"
+import { buildAuthTrustedOrigins } from "./auth"
+import { buildQuantErrorResponse } from "../routes/quant"
 
 describe("I-102 FX institutional alert extractors & transitions", () => {
   test("detects all 4 FX institutional triggers cleanly on false -> true transition using cross_asset_vol.items", () => {
@@ -151,5 +156,116 @@ describe("I-102 FX institutional alert extractors & transitions", () => {
     const carry = extractFxCarryCrashGate(bundle)
     expect(carry.active).toBe(true)
     expect(carry.reasons.some((r) => r.includes("USDCAD") && r.includes("NZDUSD"))).toBe(true)
+  })
+
+  test("supports non-US G8 countries in event countdown, expanded RISK_ON book alerts, and production security guards", () => {
+    expect(Array.from(resolveCountdownAllowedCountries(null))).toEqual(["US"])
+    expect(Array.from(resolveCountdownAllowedCountries("AUDJPY")).sort()).toEqual(["AU", "JP"])
+    expect(resolveCountdownAllowedCountries("G8").has("NZ")).toBe(true)
+
+    const nowMs = Date.parse("2026-05-01T10:00:00Z")
+    const alerts = selectCountdownAlertsToFire({
+      calendarRows: [
+        {
+          entityKey: "BOJ_RATE",
+          recordTs: "2026-05-01T11:30:00Z",
+          subKey: "jp",
+          payloadJson: {
+            event_uid: "ev_boj_rate",
+            name: "BoJ Policy Rate Decision",
+            country: "JP",
+            importance: "HIGH",
+            ts_utc: "2026-05-01T11:30:00Z"
+          }
+        },
+        {
+          entityKey: "RBA_RATE",
+          recordTs: "2026-05-01T11:45:00Z",
+          subKey: "au",
+          payloadJson: {
+            event_uid: "ev_rba_rate",
+            name: "RBA Cash Rate Decision",
+            country: "AU",
+            importance: "HIGH",
+            ts_utc: "2026-05-01T11:45:00Z"
+          }
+        }
+      ],
+      rules: [
+        {
+          id: "r-audjpy",
+          userId: "u-fx",
+          name: "AUDJPY Macro",
+          ruleType: "EVENT_COUNTDOWN",
+          symbol: "AUDJPY",
+          direction: "above",
+          threshold: 4,
+          channel: "in_app",
+          enabled: true
+        },
+        {
+          id: "r-us-default",
+          userId: "u-us",
+          name: "US Default",
+          ruleType: "EVENT_COUNTDOWN",
+          symbol: null,
+          direction: "above",
+          threshold: 4,
+          channel: "in_app",
+          enabled: true
+        }
+      ],
+      recentHistory: [],
+      nowMs
+    })
+    expect(alerts.filter((a) => a.userId === "u-fx").map((a) => a.eventKey)).toEqual([
+      "ev_boj_rate",
+      "ev_rba_rate"
+    ])
+    expect(alerts.some((a) => a.userId === "u-us")).toBe(false)
+
+    const bookAlerts = detectBookAwareAlerts({
+      openTrades: [
+        { id: "t-carry", userId: "u1", symbol: "AUDJPY", direction: "long", notionalValue: 100_000, riskAmount: 500 },
+        { id: "t-sol", userId: "u1", symbol: "SOLUSD", direction: "long", notionalValue: 10_000, riskAmount: 300 }
+      ],
+      nextSnapshots: {
+        regime: { risk_gates: { ebp_tail_risk_guard: true } }
+      },
+      nowMs
+    })
+    expect(bookAlerts.filter((a) => a.eventType === "BOOK_HARD_VETO")).toHaveLength(2)
+
+    const prodSet: { status?: number | string } = {}
+    const prodRes = buildQuantErrorResponse(
+      Cause.fail({ _tag: "DatabaseError", message: "FATAL: pg password leaked" }),
+      prodSet,
+      "Unexpected export error",
+      "production"
+    )
+    expect(prodSet.status).toBe(500)
+    expect(prodRes.error).toBe("Internal server error")
+
+    const devSet: { status?: number | string } = {}
+    const devRes = buildQuantErrorResponse(
+      Cause.fail({ _tag: "DatabaseError", message: "db connection refused" }),
+      devSet,
+      "Unexpected export error",
+      "development"
+    )
+    expect(devRes.error).toBe("db connection refused")
+
+    const prodOrigins = buildAuthTrustedOrigins(
+      { webUrl: "https://ark.srikresna.tech", terminalUrl: "https://watch.srikresna.tech" },
+      "production"
+    )
+    expect(prodOrigins).not.toContain("http://localhost:5173")
+    expect(prodOrigins).not.toContain("http://127.0.0.1:5174")
+    const devOrigins = buildAuthTrustedOrigins(
+      { webUrl: "http://localhost:5173", terminalUrl: "http://localhost:5174" },
+      "development"
+    )
+    expect(devOrigins).toContain("http://localhost:5173")
+    expect(devOrigins).toContain("http://127.0.0.1:5174")
   })
 })

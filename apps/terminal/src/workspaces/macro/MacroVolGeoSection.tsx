@@ -110,7 +110,7 @@ export function MacroVolDollarGeoRow({
             ) : undefined
           }
         >
-          {volCurve.length > 0 ? (
+          {volCurve.length >= 2 ? (
             <div className="h-48 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={[...volCurve]} margin={{ left: 2, right: 14 }}>
@@ -124,10 +124,10 @@ export function MacroVolDollarGeoRow({
             </div>
           ) : (
             <div className="hairline-subtle flex h-48 items-center justify-center text-xs text-[var(--ink-muted)]">
-              Awaiting VIX curve
+              {isId ? "Membutuhkan minimal 2 tenor VIX untuk kurva." : "Awaiting at least 2 VIX tenors for curve."}
             </div>
           )}
-          <div className={volCurve.length === 2 ? "mt-2 grid grid-cols-2 gap-2" : "mt-2 grid grid-cols-3 gap-2"}>
+          <div className={volCurve.length === 1 ? "mt-2 grid grid-cols-1 gap-2" : volCurve.length === 2 ? "mt-2 grid grid-cols-2 gap-2" : "mt-2 grid grid-cols-3 gap-2"}>
             {volCurve.map((v) => (
               <button
                 key={v.seriesId}
@@ -323,12 +323,12 @@ export function MacroCrossVolBreadthPanel({
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono-num text-[10px]">
                 {(eqBreadth.leaders ?? []).slice(0, 4).map((l) => (
                   <span key={l.symbol} className="rounded-[2px] bg-background/60 px-1.5 py-0.5 text-[var(--semantic-profit)]">
-                    {l.symbol} +{l.change_pct.toFixed(1)}%
+                    {l.symbol} {l.change_pct >= 0 ? "+" : ""}{l.change_pct.toFixed(1)}%
                   </span>
                 ))}
                 {(eqBreadth.laggards ?? []).slice(0, 4).map((l) => (
                   <span key={l.symbol} className="rounded-[2px] bg-background/60 px-1.5 py-0.5 text-[var(--semantic-loss)]">
-                    {l.symbol} {l.change_pct.toFixed(1)}%
+                    {l.symbol} {l.change_pct > 0 ? "+" : ""}{l.change_pct.toFixed(1)}%
                   </span>
                 ))}
               </div>

@@ -210,8 +210,9 @@ export function OverviewWorkspace() {
     const dfii10 = (bundles?.["FRED:DFII10"]?.points ?? []).filter((p) => Number.isFinite(p[1]))
     const dxyPrimary = (bundles?.["FRED:DTWEXBGS"]?.points ?? []).filter((p) => Number.isFinite(p[1]))
     const dxyFallback = (bundles?.["PRICE:DXY"]?.points ?? []).filter((p) => Number.isFinite(p[1]))
+    const usingDxySpotFallback = dxyPrimary.length === 0 && dxyFallback.length > 0
     const dxy = dxyPrimary.length > 0 ? dxyPrimary : dxyFallback
-    const dxySeriesId = dxyPrimary.length > 0 ? "FRED:DTWEXBGS" : "PRICE:DXY"
+    const dxySeriesId = usingDxySpotFallback ? "PRICE:DXY" : "FRED:DTWEXBGS"
     const hyOas = (bundles?.["FRED:BAMLH0A0HYM2"]?.points ?? []).filter((p) => Number.isFinite(p[1]))
     const liqDeltaRaw = buildDelta(liqHistory)
     const liqDeltaB =
@@ -244,8 +245,8 @@ export function OverviewWorkspace() {
           "10Y US real yield after inflation. Rising TIPS tightens financial conditions and pressures gold & growth stocks."
       },
       {
-        id: "FRED:DTWEXBGS",
-        label: "Broad USD Index",
+        id: dxySeriesId,
+        label: usingDxySpotFallback ? "US Dollar Index (DXY)" : "Broad USD Index",
         value:
           dxy.length > 0
             ? formatNumber(dxy[dxy.length - 1][1], 2)
@@ -457,7 +458,7 @@ export function OverviewWorkspace() {
       <Card className="flex flex-wrap items-center justify-between gap-3 border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/25 p-5 text-xs">
         <div className="space-y-1">
           <div className="font-semibold text-[var(--semantic-loss)]">
-            {isId ? "Gagal memuat ringkasan makro & 14 aset" : "Failed to load macro & 14-asset overview"}
+            {isId ? "Gagal memuat ringkasan makro & 39 aset" : "Failed to load macro & 39-asset overview"}
           </div>
           <div className="text-[var(--ink-secondary)]">
             {isId

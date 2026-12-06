@@ -10,6 +10,7 @@ export interface QuantAnaloguesHeaderControlsProps {
   readonly isId: boolean
   readonly metric: RegimeAnalogueMetric
   readonly analogueAsset: string
+  readonly assetOptions?: readonly string[]
   readonly topK: number
   readonly minGapDays: number
   readonly onChangeMetric: (metric: RegimeAnalogueMetric) => void
@@ -22,6 +23,7 @@ export function QuantAnaloguesHeaderControls({
   isId,
   metric,
   analogueAsset,
+  assetOptions,
   topK,
   minGapDays,
   onChangeMetric,
@@ -29,6 +31,7 @@ export function QuantAnaloguesHeaderControls({
   onChangeTopK,
   onChangeMinGapDays
 }: QuantAnaloguesHeaderControlsProps) {
+  const selectableAssets = assetOptions && assetOptions.length > 0 ? assetOptions : QUANT_CORE_ASSETS
   return (
     <CardHeader>
       <div className="space-y-0.5">
@@ -77,7 +80,7 @@ export function QuantAnaloguesHeaderControls({
           aria-label={isId ? "Aset fokus analog" : "Analogue focus asset"}
           className="font-mono-num h-8 rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
         >
-          {QUANT_CORE_ASSETS.map((sym) => (
+          {selectableAssets.map((sym) => (
             <option key={sym} value={sym}>
               {sym}
             </option>

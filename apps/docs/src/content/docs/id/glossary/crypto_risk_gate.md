@@ -34,7 +34,7 @@ Saat veto RQ-03 aktif, eksposur long agresif pada BTCUSD/ETHUSD ditahan (0×) hi
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`active_drivers_shapley`](/id/glossary/active_drivers_shapley/) · [`fast_daily_bias`](/id/glossary/fast_daily_bias/) · [`morning_digest`](/id/glossary/morning_digest/) · [`metals_defensive_overlay`](/id/glossary/metals_defensive_overlay/)
 
 ---

@@ -107,17 +107,28 @@ export interface DailyActionSheetSnapshot {
 }
 
 const CRYPTO_SET = new Set(["BTCUSD", "ETHUSD", "SOLUSD", "BTC", "ETH"])
-const RISK_ON_SET = new Set([
+export const WATCH_RISK_ON_ASSETS = new Set<string>([
   "ES1",
   "NQ1",
   "YM1",
   "BTCUSD",
   "ETHUSD",
+  "SOLUSD",
   "HG1",
   "CL1",
   "BZ1",
-  "AUDUSD"
+  "AUDUSD",
+  "NZDUSD",
+  "AUDJPY",
+  "NZDJPY",
+  "CADJPY",
+  "EURJPY",
+  "GBPJPY",
+  "AUDCHF",
+  "NZDCHF",
+  "CADCHF"
 ])
+const RISK_ON_SET = WATCH_RISK_ON_ASSETS
 const PRECIOUS_METALS_SET = new Set(["XAUUSD", "XAGUSD"])
 const SAFE_HAVEN_USD_SET = new Set(["DXY"])
 

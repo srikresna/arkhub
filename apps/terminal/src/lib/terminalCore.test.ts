@@ -7,10 +7,18 @@ import {
   humanizeStatusToken
 } from "./format"
 import {
+  CATEGORY_TABS,
+  DOMAIN_TO_PAGE,
   cleanSeriesDisplayName,
   formatDomainEntityLabel,
   getHumanDomainLabel
 } from "../workspaces/catalog/catalogMetadata"
+import { resolveAlertSymbolAction } from "../components/AlertCenterDrawer"
+import { getDefaultContractMultiplier } from "../components/CrmBridgeModal"
+import {
+  normalizeCalendarImportance,
+  parseNewsVelocityTopics
+} from "../workspaces/events/intelHelpers"
 import {
   ALL_NAV_ITEMS,
   NAV_GROUPS,
@@ -575,5 +583,48 @@ describe("I-100 compact formatting, humanizer, receipt dedupe, and catalog metad
       )
     ).toBe("COMEX Metals MTD Delivery Notices")
     expect(findNavItem("catalog").badge).toBe("900+")
+  })
+
+  test("legacy page aliases, FX alert routing, catalog tabs, FX multipliers, and intel helpers work", () => {
+    expect(parsePageFromSearch("?page=macro_liquidity")).toBe("liq_global")
+    expect(parsePageFromSearch("?page=macro_credit")).toBe("risk_credit")
+    expect(parsePageFromSearch("?page=flow_futures")).toBe("flow_cme")
+    expect(parsePageFromSearch("?page=impact")).toBe("asset_deepdive")
+    expect(parsePageFromSearch("?page=intel")).toBe("events_calendar")
+
+    for (const key of [
+      "fx_snb_sight_dep_surge",
+      "fx_mof_jpy_intervention",
+      "fx_carry_crash_gate",
+      "fx_cb_verbal_intervention"
+    ]) {
+      expect(resolveAlertSymbolAction("INSTITUTIONAL_TRIGGER", key)).toEqual({
+        kind: "page",
+        page: "desk_global_fx"
+      })
+    }
+
+    expect(CATEGORY_TABS.some((t) => t.id === "ETF_PRICE")).toBe(true)
+    expect(DOMAIN_TO_PAGE.news_intel).toBe("events_news")
+    expect(DOMAIN_TO_PAGE.fx_cb_comms).toBe("desk_global_fx")
+    expect(DOMAIN_TO_PAGE.g7_cb_watch).toBe("macro_rates")
+    expect(DOMAIN_TO_PAGE.multi_country_esi).toBe("macro_growth")
+
+    expect(getDefaultContractMultiplier("NZDUSD")).toBe(100_000)
+    expect(getDefaultContractMultiplier("EURJPY")).toBe(100_000)
+    expect(getDefaultContractMultiplier("CHFJPY")).toBe(100_000)
+    expect(getDefaultContractMultiplier("GBPNZD")).toBe(100_000)
+    expect(getDefaultContractMultiplier("XAUUSD")).toBe(100)
+
+    const topics = parseNewsVelocityTopics({
+      topics: {
+        GOLD: { topic: "XAUUSD", recent_article_count: 5, velocity_ratio: 3.4, state: "NEWS_SPIKE" },
+        ALL: { topic: "ALL", recent_article_count: 12, velocity_ratio: 1.2, state: "NORMAL" }
+      }
+    })
+    expect(topics[0]?.topic).toBe("ALL")
+    expect(topics[1]?.state).toBe("NEWS_SPIKE")
+    expect(normalizeCalendarImportance("3")).toBe("HIGH")
+    expect(normalizeCalendarImportance("2")).toBe("MEDIUM")
   })
 })

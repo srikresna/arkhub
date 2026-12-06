@@ -105,3 +105,56 @@ export function isCalendarEventRecord(
 ): ev is CalendarEventRow & Record<string, unknown> {
   return typeof ev === "object" && ev !== null && !Array.isArray(ev)
 }
+
+export interface NewsVelocityTopicItem {
+  readonly topic: string
+  readonly recentCount: number
+  readonly velocityRatio: number
+  readonly state: "NEWS_SPIKE" | "ELEVATED" | "NORMAL" | "QUIET"
+}
+
+export function parseNewsVelocityTopics(
+  raw: Record<string, unknown> | null | undefined
+): readonly NewsVelocityTopicItem[] {
+  if (!raw || typeof raw !== "object") return []
+  const topicsRec = raw.topics
+  if (!topicsRec || typeof topicsRec !== "object" || Array.isArray(topicsRec)) return []
+  const rank: Record<NewsVelocityTopicItem["state"], number> = {
+    NEWS_SPIKE: 0,
+    ELEVATED: 1,
+    NORMAL: 2,
+    QUIET: 3
+  }
+  const out: NewsVelocityTopicItem[] = []
+  for (const [key, val] of Object.entries(topicsRec as Record<string, unknown>)) {
+    if (!val || typeof val !== "object" || Array.isArray(val)) continue
+    const rec = val as Record<string, unknown>
+    const ratio = typeof rec.velocity_ratio === "number" && Number.isFinite(rec.velocity_ratio) ? rec.velocity_ratio : 0
+    const count = typeof rec.recent_article_count === "number" && Number.isFinite(rec.recent_article_count) ? rec.recent_article_count : 0
+    const stateRaw = String(rec.state ?? "NORMAL").toUpperCase()
+    const state: NewsVelocityTopicItem["state"] =
+      stateRaw === "NEWS_SPIKE" || stateRaw === "ELEVATED" || stateRaw === "QUIET"
+        ? stateRaw
+        : "NORMAL"
+    out.push({
+      topic: String(rec.topic ?? key).toUpperCase(),
+      recentCount: count,
+      velocityRatio: ratio,
+      state
+    })
+  }
+  return out.sort((a, b) => {
+    if (a.topic === "ALL" && b.topic !== "ALL") return -1
+    if (b.topic === "ALL" && a.topic !== "ALL") return 1
+    if (rank[a.state] !== rank[b.state]) return rank[a.state] - rank[b.state]
+    return b.velocityRatio - a.velocityRatio || b.recentCount - a.recentCount
+  })
+}
+
+export function normalizeCalendarImportance(raw: string | null | undefined): "HIGH" | "MEDIUM" | "LOW" | "INFO" {
+  const up = String(raw ?? "").trim().toUpperCase()
+  if (up === "HIGH" || up === "3") return "HIGH"
+  if (up === "MEDIUM" || up === "MED" || up === "2") return "MEDIUM"
+  if (up === "LOW" || up === "1") return "LOW"
+  return "INFO"
+}

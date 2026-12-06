@@ -12,6 +12,7 @@ import {
 } from "@/components/SwingChecklistAndCountdown"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import type { NormalizedActionSheetRow } from "@/workspaces/overview/dailyActionSheetHelpers"
 
 interface ImpactAssetListProps {
   readonly isId: boolean
@@ -22,6 +23,7 @@ interface ImpactAssetListProps {
   readonly selectedAsset: AssetImpactItem
   readonly recomputed: RecomputedAssetImpact
   readonly macroBackdrop: AssetImpactPayload["macro_backdrop"] | null
+  readonly actionRow?: NormalizedActionSheetRow | null
   readonly keyLevelsHint: string | null
   readonly nextHighImpact: NextHighImpactInfo | null
   readonly watchlist: readonly string[]
@@ -38,6 +40,7 @@ export function ImpactAssetList({
   selectedAsset,
   recomputed,
   macroBackdrop,
+  actionRow,
   keyLevelsHint,
   nextHighImpact,
   watchlist,
@@ -155,6 +158,7 @@ export function ImpactAssetList({
           liveVerdict={recomputed.verdict}
           regimeScore={macroBackdrop?.regime_score ?? null}
           quadrant={macroBackdrop?.quadrant ?? null}
+          actionRow={actionRow}
           keyLevelsHint={keyLevelsHint}
         />
       </div>

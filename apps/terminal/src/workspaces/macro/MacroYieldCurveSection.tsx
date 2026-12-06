@@ -115,8 +115,8 @@ export function MacroYieldCurveSection({
             asOfUtc={asOfUtc}
             beginnerSummary={
               isId
-                ? "Menampilkan seluruh tenor yang tersedia (EFFR, 1.5M, 3M*, 2Y, 7Y, 10Y, 20Y, 30Y). Klik baris tenor mana saja di bawah grafik untuk audit sumber data."
-                : "Displays every available maturity (EFFR, 1.5M, 3M*, 2Y, 7Y, 10Y, 20Y, 30Y). Click any tenor below to audit source provenance."
+                ? "Menampilkan seluruh tenor yang tersedia (O/N, 1M, 3M, 6M, 1Y, 2Y, 3Y, 5Y, 7Y, 10Y, 20Y, 30Y). Klik baris tenor mana saja di bawah grafik untuk audit sumber data."
+                : "Displays every available maturity (O/N, 1M, 3M, 6M, 1Y, 2Y, 3Y, 5Y, 7Y, 10Y, 20Y, 30Y). Click any tenor below to audit source provenance."
             }
           >
             {nominalCurve.length > 0 ? (

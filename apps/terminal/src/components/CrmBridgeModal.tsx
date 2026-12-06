@@ -1,9 +1,11 @@
 import { ArrowSquareOut, ShieldWarning } from "@phosphor-icons/react"
-import type {
-  PlanBias,
-  PlanPeriodType,
-  TradeDirection,
-  TradeWatchSnapshot
+import {
+  CANONICAL_CONTRACT_MULTIPLIERS,
+  resolveCanonicalContractMultiplier,
+  type PlanBias,
+  type PlanPeriodType,
+  type TradeDirection,
+  type TradeWatchSnapshot
 } from "@phark/shared"
 import type { AssetImpactItem } from "@/lib/api"
 import { formatNumber, formatSigned, humanizeStatusToken } from "@/lib/format"
@@ -30,28 +32,24 @@ export interface CrmBridgeSizingDraft {
   readonly accountEquityAtEntry: string
 }
 
-export const DEFAULT_CONTRACT_MULTIPLIERS: Readonly<Record<string, number>> = {
-  EURUSD: 100000,
-  GBPUSD: 100000,
-  USDJPY: 100000,
-  AUDUSD: 100000,
-  USDCAD: 100000,
-  USDCHF: 100000,
-  XAUUSD: 100,
-  XAGUSD: 5000,
-  CL1: 1000,
-  BZ1: 1000,
-  HG1: 25000,
-  ES1: 50,
-  NQ1: 20,
-  YM1: 5,
-  BTCUSD: 1,
-  ETHUSD: 1
-}
+export const DEFAULT_CONTRACT_MULTIPLIERS: Readonly<Record<string, number>> =
+  CANONICAL_CONTRACT_MULTIPLIERS
+
+const G8_CURRENCIES = new Set(["USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "NZD"])
 
 export function getDefaultContractMultiplier(symbol: string): number {
   const key = symbol.trim().toUpperCase()
-  return DEFAULT_CONTRACT_MULTIPLIERS[key] ?? 1
+  const resolved = resolveCanonicalContractMultiplier(key)
+  if (resolved !== 1) return resolved
+  if (key in CANONICAL_CONTRACT_MULTIPLIERS) return CANONICAL_CONTRACT_MULTIPLIERS[key]
+  if (
+    key.length === 6 &&
+    G8_CURRENCIES.has(key.slice(0, 3)) &&
+    G8_CURRENCIES.has(key.slice(3, 6))
+  ) {
+    return 100_000
+  }
+  return 1
 }
 
 export function getDefaultSizeUnit(group: AssetImpactItem["group"]): string {

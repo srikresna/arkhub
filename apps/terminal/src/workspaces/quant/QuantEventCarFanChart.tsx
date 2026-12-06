@@ -11,11 +11,11 @@ import {
   YAxis
 } from "recharts"
 import { ChartLineUp } from "@phosphor-icons/react"
-import { QUANT_CORE_ASSETS } from "@phark/shared"
 import type { QuantEventBucketSlice } from "@/lib/api"
 import { formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import { orderQuantAssets } from "./quantUiHelpers"
 
 export interface QuantEventCarFanChartProps {
   readonly activeSlice: QuantEventBucketSlice | null
@@ -29,6 +29,11 @@ export function QuantEventCarFanChart({
   isId
 }: QuantEventCarFanChartProps) {
   const [carAsset, setCarAsset] = useState<string>("XAUUSD")
+
+  const selectableAssets = useMemo(
+    () => orderQuantAssets(Object.keys(activeSlice?.assets ?? {})),
+    [activeSlice?.assets]
+  )
 
   const carLowSample = useMemo(() => {
     const rawCurve = activeSlice?.assets?.[carAsset]?.carCurve ?? []
@@ -123,7 +128,7 @@ export function QuantEventCarFanChart({
             aria-label={isId ? "Pilih aset untuk kurva CAR" : "Select asset for CAR fan"}
             className="font-mono-num h-7 rounded-[4px] border border-border bg-secondary px-2 text-[11px] text-foreground"
           >
-            {QUANT_CORE_ASSETS.map((sym) => (
+            {selectableAssets.map((sym) => (
               <option key={sym} value={sym}>
                 {sym}
               </option>

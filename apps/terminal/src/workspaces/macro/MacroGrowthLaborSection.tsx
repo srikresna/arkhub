@@ -124,8 +124,8 @@ export function MacroGrowthRecessionBlocks({
           >
             <div className="flex items-center justify-between">
               <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">1 · Yield-Curve Model</span>
-              <Badge variant={modelPct !== null && modelPct >= 30 ? "loss" : "profit"}>
-                {modelPct !== null && modelPct >= 30 ? "ELEVATED" : "CALM"}
+              <Badge variant={modelPct === null ? "outline" : modelPct >= 30 ? "loss" : "profit"}>
+                {modelPct === null ? "—" : modelPct >= 30 ? "ELEVATED" : "CALM"}
               </Badge>
             </div>
             <div className="font-mono-num mt-2 text-2xl font-semibold">
@@ -146,8 +146,8 @@ export function MacroGrowthRecessionBlocks({
           >
             <div className="flex items-center justify-between">
               <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">2 · Forecaster Survey</span>
-              <Badge variant={anxiousPct !== null && anxiousPct >= 30 ? "loss" : "profit"}>
-                {anxiousPct !== null && anxiousPct >= 30 ? "ELEVATED" : "CALM"}
+              <Badge variant={anxiousPct === null ? "outline" : anxiousPct >= 30 ? "loss" : "profit"}>
+                {anxiousPct === null ? "—" : anxiousPct >= 30 ? "ELEVATED" : "CALM"}
               </Badge>
             </div>
             <div className="font-mono-num mt-2 text-2xl font-semibold">
@@ -165,8 +165,8 @@ export function MacroGrowthRecessionBlocks({
             <div className="flex items-center justify-between gap-1">
               <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">3 · Sahm Labor Rule</span>
               <div className="flex items-center gap-1">
-                <Badge variant={sahmVal !== null && sahmVal >= 0.5 ? "loss" : "profit"}>
-                  {sahmVal !== null && sahmVal >= 0.5 ? "TRIGGERED" : "SAFE"}
+                <Badge variant={sahmVal === null ? "outline" : sahmVal >= 0.5 ? "loss" : "profit"}>
+                  {sahmVal === null ? "—" : sahmVal >= 0.5 ? "TRIGGERED" : "SAFE"}
                 </Badge>
                 <button
                   type="button"
@@ -202,8 +202,8 @@ export function MacroGrowthRecessionBlocks({
           >
             <div className="flex items-center justify-between">
               <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">4 · Fed EBP Credit</span>
-              <Badge variant={ebpRecProb && ebpRecProb.value >= 30 ? "loss" : "profit"}>
-                {ebpRecProb && ebpRecProb.value >= 30 ? "ELEVATED" : "CALM"}
+              <Badge variant={!ebpRecProb ? "outline" : ebpRecProb.value >= 30 ? "loss" : "profit"}>
+                {!ebpRecProb ? "—" : ebpRecProb.value >= 30 ? "ELEVATED" : "CALM"}
               </Badge>
             </div>
             <div className="font-mono-num mt-2 text-2xl font-semibold">

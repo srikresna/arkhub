@@ -43,16 +43,17 @@ const GLOBAL_FX_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "XCCY:GBPUSD_3M", labelId: "GBPUSD 3M XCCY", labelEn: "GBPUSD 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
   { id: "XCCY:USDCAD_3M", labelId: "USDCAD 3M XCCY", labelEn: "USDCAD 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
   { id: "XCCY:USDCHF_3M", labelId: "USDCHF 3M XCCY", labelEn: "USDCHF 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
+  { id: "XCCY:AUDUSD_3M", labelId: "AUDUSD 3M XCCY", labelEn: "AUDUSD 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
   { id: "XCCY:NZDUSD_3M", labelId: "NZDUSD 3M XCCY", labelEn: "NZDUSD 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
   { id: "SNB:SIGHT_DEPOSITS_TOTAL", labelId: "SNB Sight Deposits", labelEn: "SNB Sight Deposits", unit: "CHF M", decimals: 0 },
   { id: "RBA:ICP_BULK_USD", labelId: "RBA I2 Bulk ToT", labelEn: "RBA I2 Bulk ToT", unit: "idx", decimals: 1 },
   { id: "BOC:BCPI_TOTAL", labelId: "BoC BCPI Total ToT", labelEn: "BoC BCPI Total ToT", unit: "idx", decimals: 1 },
   { id: "RBNZ:COMMODITY_TOT_IDX", labelId: "RBNZ Commodity ToT", labelEn: "RBNZ Commodity ToT", unit: "idx", decimals: 1 },
   { id: "MOF_BOJ:TANKAN_LARGE_MFG_DI", labelId: "BoJ Tankan Large Mfg DI", labelEn: "BoJ Tankan Large Mfg DI", unit: "DI", decimals: 0, referenceZero: true },
-  { id: "ECB:EXCESS_LIQ", labelId: "ECB Excess Liq", labelEn: "ECB Excess Liq", unit: "EUR B", decimals: 0 },
+  { id: "ECB:EXCESS_LIQ", labelId: "ECB Excess Liq", labelEn: "ECB Excess Liq", unit: "EUR M", decimals: 0 },
   { id: "MOF_BOJ:JP_OUTWARD_BONDS", labelId: "MoF JP Outward Bonds", labelEn: "MoF JP Outward Bonds", unit: "100M JPY", decimals: 0, referenceZero: true },
   { id: "TIC:UST_NET_OFFICIAL", labelId: "TIC Net Official", labelEn: "TIC Net Official", unit: "$M", decimals: 0, referenceZero: true },
-  { id: "GLOBAL:BIS_GLI_USD", labelId: "BIS GLI USD", labelEn: "BIS GLI USD", unit: "$T", decimals: 2 },
+  { id: "GLOBAL:BIS_GLI_USD", labelId: "BIS GLI USD", labelEn: "BIS GLI USD", unit: "$M", decimals: 2 },
   { id: "IMF:COFER_USD_SHARE", labelId: "IMF COFER USD%", labelEn: "IMF COFER USD%", unit: "%", decimals: 2 },
   { id: "FRED:SWPT", labelId: "Fed CB Swaps (SWPT)", labelEn: "Fed CB Swaps (SWPT)", unit: "$M", decimals: 0 },
   { id: "ONS:UK_CPI_SERVICES_YOY", labelId: "UK ONS Services CPI", labelEn: "UK ONS Services CPI", unit: "%", decimals: 1 },
@@ -88,12 +89,17 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
     const xccyPairs = data?.fx_xccy_term_structure?.pairs ?? []
     const xccy7Entries = Object.values(fxG8?.xccy_7pairs ?? {})
     const xccyShortageActive =
-      xccyPairs.some((p) => String(p.state ?? "").toUpperCase().includes("SHORTAGE")) ||
-      xccy7Entries.some(
-        (p) =>
+      xccyPairs.some((p) => {
+        const s = String(p.state ?? "").toUpperCase()
+        return s === "USD_SHORTAGE" || s === "SHORTAGE"
+      }) ||
+      xccy7Entries.some((p) => {
+        const s = String(p?.state ?? "").toUpperCase()
+        return (
           String(p?.status ?? "").toLowerCase() === "ok" &&
-          String(p?.state ?? "").toUpperCase() === "USD_SHORTAGE"
-      )
+          (s === "USD_SHORTAGE" || s === "SHORTAGE")
+        )
+      })
     return {
       fsiTotal,
       vix: isNum(vixRow?.value) ? vixRow.value : null,
@@ -145,7 +151,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         flagPair: null as string | null,
         flagCcy: "CHF",
         value: isNum(snb?.z_4w) ? `${snb.z_4w > 0 ? "+" : ""}${snb.z_4w.toFixed(2)}σ` : "—",
-        sub: snb?.surge_active ? "SURGE ALERT" : snb?.as_of ?? "SNB Weekly",
+        sub: snb?.surge_active ? (isId ? "LONJAKAN AKTIF" : "SURGE ALERT") : snb?.as_of ?? "SNB Weekly",
         sid: "SNB:SIGHT_DEPOSITS_TOTAL",
         tone: snb?.surge_active ? "loss" : "neutral"
       },
@@ -161,7 +167,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
       {
         label: diff ? "G8 CB Diffusion" : "ECB Excess Liq",
         flagPair: null as string | null,
-        flagCcy: diff ? "USD" : "EUR",
+        flagCcy: diff ? null : "EUR",
         value: diff
           ? `${diff.net_diffusion_pct > 0 ? "+" : ""}${diff.net_diffusion_pct.toFixed(0)}%`
           : isNum(ecb?.excess_liq_eur_b)
@@ -172,11 +178,11 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
           : isNum(ecb?.btp_bund_bp)
             ? `BTP−Bund +${ecb.btp_bund_bp.toFixed(0)}bp`
             : "ECB Data Portal",
-        sid: diff ? "FRED:DFF" : "ECB:EXCESS_LIQ",
+        sid: diff ? "FXG8:POLICY_DIFFUSION_PCT" : "ECB:EXCESS_LIQ",
         tone: diff && diff.net_diffusion_pct >= 25 ? "warn" : "neutral"
       }
     ] as const
-  }, [data, fxG8])
+  }, [data, fxG8, isId])
 
   return (
     <div className="space-y-4">
@@ -268,6 +274,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
             fsiTotal={stressInputs.fsiTotal}
             vix={stressInputs.vix}
             move={stressInputs.move}
+            xccyShortageActive={stressInputs.xccyShortageActive}
           />
           <DeskRichChartSelector
             deskKey="global_fx"

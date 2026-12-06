@@ -6,7 +6,7 @@ sidebar:
 ---
 
 :::note[Curriculum Note]
-This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
+This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 39-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.
 :::
 
 > Part of the foundations curriculum educational series. Written for the system owner: a retail swing trader (days–weeks) across `XAU`/`XAG`/`HG1`, `BTC`/`ETH`, `US100`/`500`/`30`, `EURUSD` & majors, `DXY`.

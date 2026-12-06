@@ -18,7 +18,7 @@ flowchart LR
   T2["Tier-2 Secondary Feeds<br/>Options, ETF Flows, Sentiment"] --> STORE
   STORE --> L1["Layer 1: Master Compass v2<br/>Pillars A-F + Dalio v2"]
   STORE --> L1B["Layer 1B: Daily Pulse<br/>JK Shock + Repo Plumbing"]
-  STORE --> L2["Layer 2: IMPACT 14 Assets<br/>20D Calibrated Context"]
+  STORE --> L2["Layer 2: IMPACT 39 Assets<br/>14 Core + 25 G8 FX Pairs"]
   STORE --> L2B["Layer 2B: Shapley R2 D=0<br/>+ Fast Daily Bias 1-5D"]
   L1 --> UI["watch.srikresna.tech<br/>Interactive Terminal"]
   L1B --> UI
@@ -108,9 +108,10 @@ Terpisah penuh dari skor swing 20D terkalibrasi (I-075..I-082). Validasi empiris
 ## Langkah Baca Berikutnya
 
 - [Kompas Utama v2 & Kuadran Dalio](/id/models/master-compass/): Rumus dan bobot Pilar A–F
-- [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/): Skor per aset dan layer risiko
+- [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/): Skor per aset (14 inti + 25 pasangan FX G8) dan layer risiko
 - [Workbench Kuantitatif Institusional](/id/quant/analogues-pit/): Analog Rezim Historis, Spillover GFEVD, BSADF, FX BIS-105, Musiman, GLI, & Event-Study CAR
+- [Meja Institusi (5 Meja)](/id/desks/treasury-plumbing/): Plumbing Treasury, Dolar Global, FX G8 & Bank Sentral, Kripto Institusional, & Komoditas Fisik
 - [Hasil Empiris PIT (1973–2026)](/id/backtest/results/): Bukti Sharpe, IC, HAC, dan BH-FDR
 - [Panduan Belajar Dari Nol](/id/start-here/explained/00-overview/): Kurikulum dasar Blok A–I dan provenance EOD
-- [Glosarium Lengkap](/id/glossary/): Definisi lengkap 117 istilah sistem
+- [Glosarium Lengkap](/id/glossary/): Definisi lengkap 128 istilah sistem
 - [Buka Overview Hari Ini di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=overview)

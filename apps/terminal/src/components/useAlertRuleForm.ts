@@ -12,6 +12,7 @@ export function useAlertRuleForm(isId: boolean) {
   const [windowObs, setWindowObs] = useState("252")
   const [channel, setChannel] = useState("in_app")
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
+  const [togglingRuleId, setTogglingRuleId] = useState<string | null>(null)
 
   const setRuleType = (nextType: string) => {
     setRuleTypeState(nextType)
@@ -29,12 +30,14 @@ export function useAlertRuleForm(isId: boolean) {
       setDirection("above")
       setThreshold("40")
     } else if (nextType === "RISK_GATE_FLIP") {
-      if (symbol.includes(":") || symbol.includes("_")) setSymbol("XAUUSD")
       setDirection("change")
       setThreshold("")
     } else if (nextType === "REGIME_SHIFT") {
       setDirection("change")
       setThreshold("")
+    } else if (nextType === "EVENT_COUNTDOWN") {
+      setDirection("below")
+      setThreshold("2")
     }
   }
 
@@ -58,6 +61,38 @@ export function useAlertRuleForm(isId: boolean) {
               ? "Layanan notifikasi sedang tidak tersedia."
               : "Alert service unavailable."
       )
+    }
+  })
+
+  const toggleRuleMutation = useMutation({
+    mutationFn: ({ id, enabled }: { readonly id: string; readonly enabled: boolean }) =>
+      watchApi.updateAlertRule(id, { enabled }),
+    onMutate: ({ id }) => {
+      setTogglingRuleId(id)
+    },
+    onSuccess: (_res, vars) => {
+      setStatusMsg(
+        vars.enabled
+          ? isId
+            ? "Aturan notifikasi diaktifkan kembali."
+            : "Alert rule resumed."
+          : isId
+            ? "Aturan notifikasi dijeda."
+            : "Alert rule paused."
+      )
+      void queryClient.invalidateQueries({ queryKey: ["watch", "alerts", "rules"] })
+    },
+    onError: (err) => {
+      setStatusMsg(
+        err instanceof Error
+          ? err.message
+          : isId
+            ? "Gagal memperbarui status aturan."
+            : "Failed to update alert rule status."
+      )
+    },
+    onSettled: () => {
+      setTogglingRuleId(null)
     }
   })
 
@@ -104,7 +139,6 @@ export function useAlertRuleForm(isId: boolean) {
 
     const needsSymbol =
       ruleType === "ASSET_SCORE_CROSS" ||
-      ruleType === "RISK_GATE_FLIP" ||
       ruleType === "SERIES_THRESHOLD" ||
       ruleType === "INSTITUTIONAL_TRIGGER"
 
@@ -149,8 +183,10 @@ export function useAlertRuleForm(isId: boolean) {
     setChannel,
     statusMsg,
     isCreating: createRuleMutation.isPending,
+    togglingRuleId,
     handleCreateRule,
     handleCreatePreset,
+    handleToggleRule: (id: string, enabled: boolean) => toggleRuleMutation.mutate({ id, enabled }),
     handleDeleteRule: (id: string) => deleteRuleMutation.mutate(id)
   }
 }

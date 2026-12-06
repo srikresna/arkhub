@@ -66,8 +66,8 @@ const CATALOG_BLOCK_META: Readonly<
   },
   PRICE: {
     order: 7,
-    labelId: "Harga EOD 14 Aset Utama",
-    labelEn: "14 Core Asset EOD Prices",
+    labelId: "Harga EOD 39+ Aset Utama & FX G8",
+    labelEn: "39+ Asset EOD Prices",
     category: "PRICE"
   },
   BREADTH: {
@@ -316,7 +316,10 @@ const CATALOG_DOMAIN_META: Readonly<
     labelId: "Notifikasi Pengiriman MTD Logam COMEX",
     labelEn: "COMEX Metals MTD Delivery Notices",
     category: "FLOW"
-  }
+  },
+  fx_cb_comms: { order: 28, labelId: "Komunikasi & Pidato Bank Sentral G8", labelEn: "G8 Central Bank Comms & Speeches", category: "INTEL" },
+  g7_cb_watch: { order: 29, labelId: "Matriks Harga Suku Bunga 8 Bank Sentral G8", labelEn: "G8 8-Central-Bank Rate Pricing Matrix", category: "MACRO_RAW" },
+  multi_country_esi: { order: 30, labelId: "Indeks Kejutan Ekonomi 22 Negara (ESI)", labelEn: "22-Economy Multi-Country ESI & Spreads", category: "MACRO_RAW" }
 }
 
 export function assembleWatchCatalog(input: {

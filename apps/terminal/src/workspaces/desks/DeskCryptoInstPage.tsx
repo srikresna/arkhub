@@ -87,7 +87,7 @@ export function DeskCryptoInstPage({ isId, deepBundles, asOfUtc }: DeskCryptoIns
         value: isNum(fiatB) ? `$${fiatB.toFixed(1)}B` : "—",
         sub: "USDT + USDC (ex-USDe)",
         sid: "STABLE:FIAT_USD_B",
-        tone: "profit"
+        tone: isNum(fiatB) ? "profit" : "neutral"
       },
       {
         label: isId ? "USDe Sintetis %" : "USDe Synthetic Share",
@@ -100,8 +100,8 @@ export function DeskCryptoInstPage({ isId, deepBundles, asOfUtc }: DeskCryptoIns
         label: isId ? "Deviasi Peg Terbesar" : "Max Stable Peg Dev",
         value: worstPeg ? `${worstPeg.sym} ${fmtSigned(worstPeg.bp, 1, "bp")}` : "—",
         sub: isId ? "Batas peringatan ±50bp" : "Warn gate ±50bp",
-        sid: "STABLE:USDT_PEG_DEV_BP",
-        tone: worstPeg && Math.abs(worstPeg.bp) >= 50 ? "loss" : "profit"
+        sid: worstPeg ? `STABLE:${worstPeg.sym.toUpperCase()}_PEG_DEV_BP` : "STABLE:USDT_PEG_DEV_BP",
+        tone: worstPeg ? (Math.abs(worstPeg.bp) >= 50 ? "loss" : "profit") : "neutral"
       },
       {
         label: "BTC MVRV Z · Netflow",

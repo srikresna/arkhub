@@ -6,7 +6,7 @@ sidebar:
 ---
 
 :::note[Catatan Kurikulum]
-Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
+Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 39 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.
 :::
 
 > Bagian dari seri dokumen edukasi kurikulum dasar makro. Dituju untuk pemilik sistem: trader ritel swing (hari–minggu) di `XAU`/`XAG`/`HG1`, BTC/ETH, US100/500/30, EURUSD & majors, DXY.

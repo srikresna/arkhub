@@ -240,7 +240,19 @@ export function DataHealthDrawer({
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                   {isId ? "Sumber Aktif" : "Active Feeds"}
                 </div>
-                <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--semantic-profit)]">
+                <div
+                  className="font-mono-num mt-1 text-lg font-semibold"
+                  style={{
+                    color:
+                      syncStates.length === 0
+                        ? "var(--ink-muted)"
+                        : okStreams === syncStates.length
+                          ? "var(--semantic-profit)"
+                          : okStreams > 0
+                            ? "var(--semantic-warn)"
+                            : "var(--semantic-loss)"
+                  }}
+                >
                   {okStreams}/{syncStates.length || "—"}
                 </div>
               </div>

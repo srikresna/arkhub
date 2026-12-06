@@ -40,6 +40,8 @@ interface MacroFedWatchRatesRowProps {
   readonly isId: boolean
   readonly asOfUtc: string | null | undefined
   readonly fedwatchMeetings: readonly FedWatchMeetingInput[]
+  readonly ecbMeetings?: readonly FedWatchMeetingInput[]
+  readonly ecbAsOfDate?: string | null
   readonly fedwatchHistory: Readonly<Record<string, readonly FedWatchHistoryInput[]>>
   readonly bundles: BundleMap | undefined
 }
@@ -48,11 +50,16 @@ export function MacroFedWatchRatesRow({
   isId,
   asOfUtc,
   fedwatchMeetings,
+  ecbMeetings = [],
+  ecbAsOfDate = null,
   fedwatchHistory,
   bundles
 }: MacroFedWatchRatesRowProps) {
   const { theme } = useTerminal()
   const palette = useChartPalette(theme)
+  const [watchBank, setWatchBank] = useState<"fomc" | "ecb">("fomc")
+  const activeBank = watchBank === "ecb" && ecbMeetings.length > 0 ? "ecb" : "fomc"
+  const activeMeetings = activeBank === "ecb" ? ecbMeetings : fedwatchMeetings
 
   const historyMeetings = useMemo(
     () => Object.keys(fedwatchHistory).filter((k) => (fedwatchHistory[k]?.length ?? 0) >= 2).sort(),
@@ -104,20 +111,58 @@ export function MacroFedWatchRatesRow({
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <div className="lg:col-span-6">
         <FunnelPanel
-          title={isId ? "CME FedWatch · Probabilitas Rapat FOMC (%)" : "CME FedWatch · FOMC Rate Probabilities (%)"}
+          title={
+            activeBank === "ecb"
+              ? isId
+                ? "ECB €STR Watch · Probabilitas Rapat ECB (%)"
+                : "ECB €STR Watch · ECB Meeting Probabilities (%)"
+              : isId
+                ? "CME FedWatch · Probabilitas Rapat FOMC (%)"
+                : "CME FedWatch · FOMC Rate Probabilities (%)"
+          }
           stage="LOCAL"
           glossaryKey="fedwatch"
-          asOfUtc={asOfUtc}
+          asOfUtc={activeBank === "ecb" ? (ecbAsOfDate ?? asOfUtc) : asOfUtc}
+          headerRight={
+            ecbMeetings.length > 0 ? (
+              <div className="flex items-center gap-1">
+                {(
+                  [
+                    { id: "fomc", label: `FOMC (${fedwatchMeetings.length})` },
+                    { id: "ecb", label: `ECB (${ecbMeetings.length})` }
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setWatchBank(t.id)}
+                    className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] uppercase transition-colors"
+                    style={{
+                      background: activeBank === t.id ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
+                      color: activeBank === t.id ? "var(--accent-phi)" : "var(--ink-secondary)",
+                      borderColor: activeBank === t.id ? "var(--accent-phi)" : "var(--border-subtle)"
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            ) : undefined
+          }
           beginnerSummary={
-            isId
-              ? "Pasar kontrak futures mematok peluang The Fed memangkas bunga (hijau), menahan (biru), atau menaikkan (merah) pada rapat-rapat FOMC mendatang."
-              : "Implied probabilities of Fed cuts (green), holds (blue), or hikes (red) priced by Fed Funds Futures."
+            activeBank === "ecb"
+              ? isId
+                ? "Pasar kontrak €STR mematok peluang ECB memangkas bunga (hijau), menahan (biru), atau menaikkan (merah) pada rapat Dewan Gubernur ECB mendatang."
+                : "Implied probabilities of ECB cuts (green), holds (blue), or hikes (red) priced by €STR futures."
+              : isId
+                ? "Pasar kontrak futures mematok peluang The Fed memangkas bunga (hijau), menahan (biru), atau menaikkan (merah) pada rapat-rapat FOMC mendatang."
+                : "Implied probabilities of Fed cuts (green), holds (blue), or hikes (red) priced by Fed Funds Futures."
           }
         >
-          {fedwatchMeetings.length > 0 ? (
+          {activeMeetings.length > 0 ? (
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={[...fedwatchMeetings]} margin={{ left: 2, right: 10 }}>
+                <BarChart data={[...activeMeetings]} margin={{ left: 2, right: 10 }}>
                   <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                   <XAxis dataKey="meeting" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
                   <YAxis domain={[0, 100]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} />
@@ -134,7 +179,35 @@ export function MacroFedWatchRatesRow({
               {isId ? "Menunggu snapshot FedWatch terbaru." : "Awaiting FedWatch snapshot."}
             </div>
           )}
-          {activeFwSeries.length >= 2 && (
+          {activeBank === "ecb" && ecbMeetings.length > 0 && (
+            <div className="mt-3 max-h-44 overflow-auto rounded-[4px] border border-border">
+              <table className="w-full text-left font-mono-num text-[11px]">
+                <thead className="sticky top-0 bg-secondary">
+                  <tr className="border-b border-border text-[9px] text-[var(--ink-muted)] uppercase">
+                    <th className="px-2 py-1">{isId ? "Rapat ECB" : "ECB Meeting"}</th>
+                    <th className="px-2 py-1 text-right">{isId ? "Implisit" : "Implied"}</th>
+                    <th className="px-2 py-1 text-right text-[var(--semantic-profit)]">Ease</th>
+                    <th className="px-2 py-1 text-right text-[var(--ink-secondary)]">Hold</th>
+                    <th className="px-2 py-1 text-right text-[var(--semantic-loss)]">Hike</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/50">
+                  {ecbMeetings.map((m) => (
+                    <tr key={m.meeting}>
+                      <td className="px-2 py-1 text-foreground">{m.meeting}</td>
+                      <td className="px-2 py-1 text-right font-semibold text-foreground">
+                        {typeof m.impliedRate === "number" && Number.isFinite(m.impliedRate) ? `${m.impliedRate.toFixed(2)}%` : "—"}
+                      </td>
+                      <td className="px-2 py-1 text-right text-[var(--semantic-profit)]">{m.ease.toFixed(1)}%</td>
+                      <td className="px-2 py-1 text-right text-[var(--ink-secondary)]">{m.hold.toFixed(1)}%</td>
+                      <td className="px-2 py-1 text-right text-[var(--semantic-loss)]">{m.hike.toFixed(1)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {activeBank === "fomc" && activeFwSeries.length >= 2 && (
             <div className="mt-4 border-t border-border/70 pt-3">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">

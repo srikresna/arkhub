@@ -21,6 +21,7 @@ interface FxG8CrossAssetSpilloverPanelProps {
   readonly fsiTotal?: number | null
   readonly vix?: number | null
   readonly move?: number | null
+  readonly xccyShortageActive?: boolean
 }
 
 export function FxG8CrossAssetSpilloverPanel({
@@ -28,7 +29,8 @@ export function FxG8CrossAssetSpilloverPanel({
   spillover,
   fsiTotal,
   vix,
-  move
+  move,
+  xccyShortageActive
 }: FxG8CrossAssetSpilloverPanelProps) {
   const { uiMode, openAssetDeepDive, openGlossary } = useTerminal()
   const isQuant = uiMode === "quant"
@@ -89,7 +91,12 @@ export function FxG8CrossAssetSpilloverPanel({
           </div>
           {isQuant && (
             <AuditMathButton
-              receipt={buildFxCarryCrashRegimeShiftReceipt(spillover, { fsiTotal, vix, move })}
+              receipt={buildFxCarryCrashRegimeShiftReceipt(spillover, {
+                fsiTotal,
+                vix,
+                move,
+                xccyShortageActive
+              })}
             />
           )}
           <button

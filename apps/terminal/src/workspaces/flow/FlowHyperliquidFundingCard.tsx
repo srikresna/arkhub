@@ -70,10 +70,10 @@ export function FlowHyperliquidFundingCard({
           : "Compares 8-hour funding bps, annualized rates, and USD Open Interest across Hyperliquid, Binance Perp, and Bybit Perp to surface venue-level leverage crowding."
       }
     >
-      <div className="overflow-x-auto rounded-[4px] border border-border">
+      <div className="max-h-72 overflow-auto rounded-[4px] border border-border">
         <table className="w-full text-left text-xs">
-          <thead>
-            <tr className="border-b border-border bg-secondary/70 text-[10px] text-[var(--ink-muted)] uppercase">
+          <thead className="sticky top-0 bg-secondary">
+            <tr className="border-b border-border text-[10px] text-[var(--ink-muted)] uppercase">
               <th className="px-2.5 py-1.5">{isId ? "Aset" : "Coin"}</th>
               <th className="px-2.5 py-1.5">{isId ? "Bursa" : "Venue"}</th>
               <th className="px-2.5 py-1.5 text-right">8h Funding</th>
@@ -82,7 +82,7 @@ export function FlowHyperliquidFundingCard({
             </tr>
           </thead>
           <tbody className="font-mono-num divide-y divide-border/60">
-            {rows.slice(0, 12).map((r, idx) => {
+            {rows.map((r, idx) => {
               const coin = str(r.coin) ?? "—"
               const venue = formatCryptoVenueLabel(str(r.venue))
               const f8h = num(r.funding8hBps)

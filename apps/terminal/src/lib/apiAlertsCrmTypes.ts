@@ -71,6 +71,16 @@ export interface CreateWatchAlertRulePayload {
   readonly configJson?: WatchAlertRuleConfig | null
 }
 
+export interface UpdateWatchAlertRulePayload {
+  readonly name?: string
+  readonly symbol?: string | null
+  readonly direction?: string | null
+  readonly threshold?: number | null
+  readonly channel?: string
+  readonly enabled?: boolean
+  readonly configJson?: WatchAlertRuleConfig | null
+}
+
 export interface CrmTradingPlanItem {
   readonly id: string
   readonly periodType: PlanPeriodType

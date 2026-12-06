@@ -35,7 +35,7 @@ When N_eff falls below max(1.5, 0.45·N) or PC1 absorbs ≥65% of variance, the 
 ## Related Models & Terms
 
 - **Model Specification**: [Decision Architecture, GEX/CTA, Fair-Value & CRO Risk](/quant/decision-derivatives-cro/)
-- **Related Glossary Terms**: [`macro_fair_value_z`](/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/glossary/rv_pair_matrix/) · [`global_liquidity_cycle`](/glossary/global_liquidity_cycle/) · [`inst_retail_divergence`](/glossary/inst_retail_divergence/)
+- **Related Glossary Terms**: [`macro_fair_value_z`](/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/glossary/rv_pair_matrix/) · [`nelson_siegel_fx_curve`](/glossary/nelson_siegel_fx_curve/) · [`lustig_verdelhan_dol_carry`](/glossary/lustig_verdelhan_dol_carry/)
 
 ---
 

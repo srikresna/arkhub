@@ -80,4 +80,4 @@ Every operational threshold in ΦARK WATCH is governed centrally rather than hid
 | **Inflation Episode Trailing Peak Window (Months)** | `24` | `LITERATURE_PRIOR` | 24-month trailing peak window for inflation episode dating (mirroring paper episode lengths of 7–48 months). | Neville et al. (2021, JPM 47(8)) |
 | **High-Inflation Regime Exit Ratio vs Peak** | `0.5` | `LITERATURE_PRIOR` | REACCEL(high) ends only after inflation drops below 50% of its trailing 24-month peak, preventing premature exit during high-level volatility. | Neville et al. (2021, JPM 47(8)) |
 
-[Explore All 420+ Live Series in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)
+[Explore All 1,271 Live Series (1,200+) in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)

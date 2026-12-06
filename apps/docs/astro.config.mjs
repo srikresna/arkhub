@@ -117,8 +117,8 @@ export default defineConfig({
             },
             {
               slug: "models/impact-matrix",
-              label: "14-Asset IMPACT Matrix & I-075",
-              translations: { id: "Matriks 14 Aset IMPACT & I-075" },
+              label: "39-Asset IMPACT Matrix & I-075",
+              translations: { id: "Matriks 39 Aset IMPACT & I-075" },
             },
             {
               slug: "models/daily-pulse-shapley",

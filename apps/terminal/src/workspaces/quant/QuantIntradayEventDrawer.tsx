@@ -118,8 +118,8 @@ export function QuantIntradayEventDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="max-h-dvh w-full max-w-full overflow-hidden p-0 sm:max-w-3xl">
-        <SheetHeader className="sticky top-0 z-20 shrink-0 border-b border-border bg-card px-4 py-3.5 pr-14 sm:px-5 sm:py-4">
+      <SheetContent side="right" className="h-dvh max-h-dvh w-full max-w-full overflow-hidden p-0 sm:max-w-3xl">
+        <SheetHeader className="sticky top-0 shrink-0 border-b border-border bg-card px-4 py-3.5 pr-14 sm:px-5 sm:py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="font-mono-num flex items-center gap-1.5 text-[10px] tracking-wider text-[var(--accent-phi)] uppercase">

@@ -6,6 +6,8 @@ import { watchApi, type WatchCatalogDomainItem, type WatchCatalogSeriesItem } fr
 import { buildSeriesVerdictInput } from "@/lib/seriesHelper"
 import type { OverlaySeriesOption } from "@/components/RichMetricChart"
 import { getSeriesBeginnerGuide } from "@/components/funnel/seriesEducation"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   BENCHMARK_OVERLAY_IDS,
@@ -99,6 +101,7 @@ export function CatalogWorkspace() {
     staleTime: 10 * 60_000
   })
 
+  const activeSeriesQuery = isBenchmarkSelected ? benchmarksQuery : selectedSeriesQuery
   const selectedPoints =
     (isBenchmarkSelected
       ? benchmarksQuery.data?.series[selectedSeriesId]?.points
@@ -182,6 +185,22 @@ export function CatalogWorkspace() {
           <Skeleton className="h-[540px] lg:col-span-4" />
           <Skeleton className="h-[540px] lg:col-span-8" />
         </div>
+      ) : catalogQuery.isError ? (
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/25 p-5 text-xs">
+          <div className="space-y-1">
+            <div className="font-semibold text-[var(--semantic-loss)]">
+              {isId ? "Gagal memuat katalog seri data" : "Failed to load data catalog"}
+            </div>
+            <div className="text-[var(--ink-secondary)]">
+              {isId
+                ? "Periksa koneksi API terminal lalu coba muat ulang."
+                : "Check terminal API connectivity and retry."}
+            </div>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => void catalogQuery.refetch()}>
+            {isId ? "Coba Lagi" : "Retry"}
+          </Button>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <CatalogSeriesList
@@ -197,6 +216,9 @@ export function CatalogWorkspace() {
             selectedSeriesId={selectedSeriesId}
             selectedItem={selectedItem}
             selectedPoints={selectedPoints}
+            isSeriesLoading={activeSeriesQuery.isPending}
+            isSeriesError={activeSeriesQuery.isError}
+            onRetrySeries={() => void activeSeriesQuery.refetch()}
             selectedGuide={selectedGuide}
             overlayOptions={overlayOptions}
             verdictInput={verdictInput}

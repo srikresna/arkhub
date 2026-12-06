@@ -35,7 +35,7 @@ Aset dengan 20D dan 1–5D searah memberi prioritas pemantauan tertinggi; aset y
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`active_drivers_shapley`](/id/glossary/active_drivers_shapley/) · [`fast_daily_bias`](/id/glossary/fast_daily_bias/) · [`crypto_risk_gate`](/id/glossary/crypto_risk_gate/) · [`metals_defensive_overlay`](/id/glossary/metals_defensive_overlay/)
 
 ---

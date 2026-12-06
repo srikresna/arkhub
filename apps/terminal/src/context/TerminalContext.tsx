@@ -101,7 +101,12 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
   calcParamsRef.current = calcParams
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark")
+    const isDark = theme === "dark"
+    document.documentElement.classList.toggle("dark", isDark)
+    document.documentElement.classList.toggle("light", !isDark)
+    document.documentElement.style.colorScheme = theme
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) meta.setAttribute("content", isDark ? "#0B0B0C" : "#F8F7F4")
     writeStorage(STORAGE_KEYS.theme, theme)
   }, [theme])
 

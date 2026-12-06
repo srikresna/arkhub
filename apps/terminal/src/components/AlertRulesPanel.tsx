@@ -1,9 +1,11 @@
 import { useState } from "react"
-import { Plus, Trash } from "@phosphor-icons/react"
+import { Pause, Play, Plus, Trash, WarningCircle } from "@phosphor-icons/react"
 import type { CreateWatchAlertRulePayload, WatchAlertRuleItem } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
 import { ASSET_GROUPS_ORDER } from "@/lib/navigation"
+import { cn } from "@/lib/utils"
 import { SeriesPickerAutocomplete, type CatalogPickerItem } from "@/components/SeriesPickerAutocomplete"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { AlertPresetStrip, INSTITUTIONAL_TRIGGER_OPTIONS } from "./AlertPresetStrip"
 
@@ -51,6 +53,10 @@ interface AlertRulesPanelProps {
   readonly onCreateRule: () => void
   readonly onCreatePreset: (payload: Omit<CreateWatchAlertRulePayload, "channel">) => void
   readonly rules: readonly WatchAlertRuleItem[]
+  readonly isRulesError?: boolean
+  readonly onRetryRules?: () => void
+  readonly togglingRuleId?: string | null
+  readonly onToggleRule: (id: string, enabled: boolean) => void
   readonly onDeleteRule: (id: string) => void
 }
 
@@ -75,6 +81,10 @@ export function AlertRulesPanel({
   onCreateRule,
   onCreatePreset,
   rules,
+  isRulesError = false,
+  onRetryRules,
+  togglingRuleId = null,
+  onToggleRule,
   onDeleteRule
 }: AlertRulesPanelProps) {
   const [selectedSeriesMeta, setSelectedSeriesMeta] = useState<CatalogPickerItem | null>(null)
@@ -135,7 +145,7 @@ export function AlertRulesPanel({
                 {isId ? "Ambang Seri Katalog (900+)" : "Catalog Series Threshold (900+)"}
               </option>
               <option value="INSTITUTIONAL_TRIGGER">
-                {isId ? "Pemicu Stres Institusi (7)" : "Institutional Stress Trigger (7)"}
+                {isId ? "Pemicu Stres Institusi (11)" : "Institutional Stress Trigger (11)"}
               </option>
               <option value="ASSET_SCORE_CROSS">
                 {isId ? "Skor Aset Melintas" : "Asset Score Cross"}
@@ -338,37 +348,96 @@ export function AlertRulesPanel({
         <div className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
           {isId ? `Aturan Aktif (${rules.length} / 50)` : `Active Rules (${rules.length} / 50)`}
         </div>
-        {rules.length === 0 ? (
+        {isRulesError ? (
+          <div className="flex items-center justify-between gap-2 rounded-[5px] border border-[var(--semantic-loss)]/45 bg-[var(--semantic-loss-soft)]/30 p-3 text-xs text-[var(--semantic-loss)]">
+            <span className="inline-flex items-center gap-1.5">
+              <WarningCircle size={14} className="shrink-0" />
+              <span>{isId ? "Gagal memuat daftar aturan alert." : "Failed to load alert rules."}</span>
+            </span>
+            {onRetryRules && (
+              <Button variant="outline" size="xs" onClick={onRetryRules}>
+                {isId ? "Coba Lagi" : "Retry"}
+              </Button>
+            )}
+          </div>
+        ) : rules.length === 0 ? (
           <div className="rounded-[5px] border border-dashed border-border p-4 text-center text-xs text-[var(--ink-muted)]">
             {isId ? "Belum ada aturan alert tersimpan." : "No alert rules configured yet."}
           </div>
         ) : (
-          rules.map((r) => (
-            <div
-              key={r.id}
-              className="flex items-center justify-between gap-2 rounded-[5px] border border-border bg-secondary/35 px-3 py-2 text-xs"
-            >
-              <div className="min-w-0">
-                <div className="truncate font-semibold text-foreground">{r.name}</div>
-                <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  {formatEventTypeLabel(r.ruleType, isId)}
-                  {r.symbol ? ` · ${r.symbol}` : ""}
-                  {r.direction ? ` · ${formatDirectionChip(r.direction)}` : ""}
-                  {typeof r.threshold === "number" ? ` ${r.threshold}` : ""}
-                  {r.configJson?.window ? ` (w=${r.configJson.window})` : ""}
-                  {r.configJson?.lookback ? ` (lb=${r.configJson.lookback})` : ""} · {r.channel}
+          rules.map((r) => {
+            const isEnabled = r.enabled !== false
+            const isToggling = togglingRuleId === r.id
+            return (
+              <div
+                key={r.id}
+                className={cn(
+                  "flex items-center justify-between gap-2 rounded-[5px] border border-border bg-secondary/35 px-3 py-2 text-xs",
+                  !isEnabled && "opacity-65"
+                )}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate font-semibold text-foreground">{r.name}</span>
+                    {!isEnabled && (
+                      <Badge variant="outline" className="shrink-0 text-[9px]">
+                        {isId ? "Dijeda" : "Paused"}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                    {formatEventTypeLabel(r.ruleType, isId)}
+                    {r.symbol ? ` · ${r.symbol}` : ""}
+                    {r.direction ? ` · ${formatDirectionChip(r.direction)}` : ""}
+                    {typeof r.threshold === "number" ? ` ${r.threshold}` : ""}
+                    {r.configJson?.window ? ` (w=${r.configJson.window})` : ""}
+                    {r.configJson?.lookback ? ` (lb=${r.configJson.lookback})` : ""} · {r.channel}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={isToggling}
+                    onClick={() => onToggleRule(r.id, !isEnabled)}
+                    aria-label={
+                      isEnabled
+                        ? isId
+                          ? `Jeda aturan ${r.name}`
+                          : `Pause rule ${r.name}`
+                        : isId
+                          ? `Aktifkan aturan ${r.name}`
+                          : `Resume rule ${r.name}`
+                    }
+                    title={
+                      isEnabled
+                        ? isId
+                          ? "Jeda aturan"
+                          : "Pause rule"
+                        : isId
+                          ? "Aktifkan kembali"
+                          : "Resume rule"
+                    }
+                    className={cn(
+                      "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-border transition-colors disabled:opacity-45",
+                      isEnabled
+                        ? "text-[var(--ink-muted)] hover:border-[var(--semantic-warn)] hover:text-[var(--semantic-warn)]"
+                        : "border-[var(--semantic-profit)]/40 text-[var(--semantic-profit)] hover:border-[var(--semantic-profit)]"
+                    )}
+                  >
+                    {isEnabled ? <Pause size={13} /> : <Play size={13} />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteRule(r.id)}
+                    aria-label={`Delete rule ${r.name}`}
+                    className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-border text-[var(--ink-muted)] hover:border-[var(--semantic-loss)] hover:text-[var(--semantic-loss)]"
+                  >
+                    <Trash size={13} />
+                  </button>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => onDeleteRule(r.id)}
-                aria-label={`Delete rule ${r.name}`}
-                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-border text-[var(--ink-muted)] hover:border-[var(--semantic-loss)] hover:text-[var(--semantic-loss)]"
-              >
-                <Trash size={13} />
-              </button>
-            </div>
-          ))
+            )
+          })
         )}
       </div>
     </div>

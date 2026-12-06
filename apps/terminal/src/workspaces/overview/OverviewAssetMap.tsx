@@ -238,7 +238,9 @@ export function OverviewAssetMap({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
-              {isId ? "Peta 14 Aset Utama" : "14-Asset Market Map"}
+              {isId
+                ? `Peta ${visibleAssets.length || 39} Aset Utama`
+                : `${visibleAssets.length || 39}-Asset Market Map`}
             </h2>
             <Badge variant="profit">▲ {counts.tailwind} Tailwind</Badge>
             <Badge variant="warn">● {counts.mixed} Mixed</Badge>

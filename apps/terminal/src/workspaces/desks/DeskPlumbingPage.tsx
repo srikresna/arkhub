@@ -19,7 +19,7 @@ import { DeskI098PlumbingPanel } from "./DeskI098CrossAssetPanels"
 const PLUMBING_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "OFR:REPO_DVP_RATE", labelId: "OFR DVP Repo", labelEn: "OFR DVP Repo", unit: "%", decimals: 2 },
   { id: "OFR:FSI_TOTAL", labelId: "OFR FSI Total", labelEn: "OFR FSI Total", unit: "idx", decimals: 2, referenceZero: true },
-  { id: "OFR:MMF_REPO_FICC", labelId: "MMF FICC Repo", labelEn: "MMF FICC Repo", unit: "$B", decimals: 1 },
+  { id: "OFR:MMF_REPO_FICC", labelId: "MMF FICC Repo", labelEn: "MMF FICC Repo", unit: "$", decimals: 1 },
   { id: "PD:UST_COUPONS_M", labelId: "PD UST Coupons", labelEn: "PD UST Coupons", unit: "$M", decimals: 0 },
   { id: "PD:FAILS_DELIVER_M", labelId: "PD Fails Deliver", labelEn: "PD Fails Deliver", unit: "$M", decimals: 0 },
   { id: "CBOE:VVIX", labelId: "CBOE VVIX", labelEn: "CBOE VVIX", unit: "pts", decimals: 1 },

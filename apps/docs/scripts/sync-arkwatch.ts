@@ -96,6 +96,7 @@ const QUANT_WORKBENCH_FILES: readonly string[] = [
 const INSTITUTIONAL_DESK_FILES: readonly string[] = [
   "treasury-plumbing.md",
   "global-dollar-sovereign.md",
+  "g8-fx-central-banks.md",
   "crypto-institutional.md",
   "physical-commodities.md",
 ]
@@ -255,7 +256,7 @@ function syncExplainedDocs(): { en: string[]; id: string[] } {
       order: idx + 1,
       calloutTitle: "Catatan Kurikulum",
       calloutNote:
-        "Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 14 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.",
+        "Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot aktif terkini (Kompas Utama v2, Matriks 39 Aset IMPACT, serta Lapis 1B & 2B), rujuk bagian Model Swing & Formula Aktif.",
       lang: "id",
       explained: true,
     })
@@ -269,7 +270,7 @@ function syncExplainedDocs(): { en: string[]; id: string[] } {
       order: idx + 1,
       calloutTitle: "Curriculum Note",
       calloutNote:
-        "This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 14-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.",
+        "This curriculum guide explains macro concepts from first principles. For active production weights (Master Compass v2, 39-Asset IMPACT Matrix, and Layers 1B & 2B), see the Swing Models & Active Formulas section.",
       lang: "en",
       explained: true,
     })

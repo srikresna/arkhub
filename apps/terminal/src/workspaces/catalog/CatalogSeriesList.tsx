@@ -60,7 +60,7 @@ export function CatalogFilterHeader({
             {isId ? "Aset EOD Tersinkron" : "Synced EOD Assets"}
           </div>
           <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--accent-phi)]">
-            {catalog?.totalAssets ?? 14}
+            {catalog?.totalAssets ?? 39}
           </div>
           <div className="text-[10px] text-[var(--ink-secondary)]">
             PRICE:* · FMP / EODHD / Yahoo
@@ -167,9 +167,14 @@ export function CatalogSeriesList({
   const [extraCount, setExtraCount] = useState(0)
 
   useEffect(() => {
-    setPage(1)
+    const idx = items.findIndex((item) => item.seriesId === selectedSeriesId)
+    if (idx >= 0) {
+      setPage(Math.floor(idx / PAGE_SIZE) + 1)
+    } else {
+      setPage(1)
+    }
     setExtraCount(0)
-  }, [items])
+  }, [items, selectedSeriesId])
 
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
@@ -264,7 +269,7 @@ export function CatalogSeriesList({
               className="min-h-[36px] gap-1 px-2 sm:min-h-7"
             >
               <CaretLeft size={12} />
-              <span>{isId ? "Prev" : "Prev"}</span>
+              <span>{isId ? "Sebelumnya" : "Prev"}</span>
             </Button>
             <span className="font-mono-num px-1.5 text-[10px] whitespace-nowrap text-[var(--ink-secondary)]">
               {safePage} / {totalPages}
@@ -281,7 +286,7 @@ export function CatalogSeriesList({
               aria-label={isId ? "Halaman berikutnya" : "Next page"}
               className="min-h-[36px] gap-1 px-2 sm:min-h-7"
             >
-              <span>{isId ? "Next" : "Next"}</span>
+              <span>{isId ? "Berikutnya" : "Next"}</span>
               <CaretRight size={12} />
             </Button>
           </div>

@@ -126,10 +126,12 @@ function stateVariant(state: string | null | undefined): "profit" | "loss" | "wa
   if (s.includes("RISK_ON") || s.includes("CYCLICAL") || s.includes("HEALTHY") || s.includes("UPGRADE") || s.includes("BULL") || s.includes("LOW")) {
     return "profit"
   }
+  if (s.includes("ELEVATED") || s.includes("WATCH") || s.includes("MIXED") || s.includes("CAUTIOUS")) {
+    return "warn"
+  }
   if (s.includes("STRESS") || s.includes("DEFENSIVE") || s.includes("DISTRESS") || s.includes("DOWNGRADE") || s.includes("BEAR") || s.includes("HIGH")) {
     return "loss"
   }
-  if (s.includes("WATCH") || s.includes("MIXED") || s.includes("CAUTIOUS")) return "warn"
   return "outline"
 }
 
@@ -347,9 +349,17 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
                 </div>
                 <div
                   className="font-mono-num mt-1 text-lg font-semibold"
-                  style={{ color: deltaColor(corp.eps_revision?.diffusion_pct) }}
+                  style={{
+                    color: !isFiniteNum(corp.eps_revision?.diffusion_pct)
+                      ? "var(--ink-primary)"
+                      : corp.eps_revision.diffusion_pct >= 60
+                        ? "var(--semantic-profit)"
+                        : corp.eps_revision.diffusion_pct <= 40
+                          ? "var(--semantic-loss)"
+                          : "var(--ink-primary)"
+                  }}
                 >
-                  {fmtSigned(corp.eps_revision?.diffusion_pct, 1, "%")}
+                  {fmtPct(corp.eps_revision?.diffusion_pct, 1)}
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                   ↑{corp.eps_revision?.up_count ?? "—"} / ↓{corp.eps_revision?.down_count ?? "—"} ({corp.eps_revision?.total_count ?? "—"})
@@ -410,7 +420,15 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
                           : `Bellwether Transcripts NLP (${corp.transcripts_nlp.count ?? 0} Calls · ${corp.transcripts_nlp.latest_quarter ?? "—"})`}
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant={isFiniteNum(corp.transcripts_nlp.avg_sentiment) && corp.transcripts_nlp.avg_sentiment >= 0 ? "profit" : "loss"}>
+                        <Badge
+                          variant={
+                            !isFiniteNum(corp.transcripts_nlp.avg_sentiment)
+                              ? "outline"
+                              : corp.transcripts_nlp.avg_sentiment >= 0
+                                ? "profit"
+                                : "loss"
+                          }
+                        >
                           Sent {fmtSigned(corp.transcripts_nlp.avg_sentiment, 2)}
                         </Badge>
                         {isFiniteNum(corp.transcripts_nlp.hawks_vs_doves_ratio) && (

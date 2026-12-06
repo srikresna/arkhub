@@ -35,7 +35,7 @@ While the defensive overlay is active, symmetric short signals on XAUUSD/XAGUSD 
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 - **Related Glossary Terms**: [`active_drivers_shapley`](/glossary/active_drivers_shapley/) · [`fast_daily_bias`](/glossary/fast_daily_bias/) · [`morning_digest`](/glossary/morning_digest/) · [`crypto_risk_gate`](/glossary/crypto_risk_gate/)
 
 ---

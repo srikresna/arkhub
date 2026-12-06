@@ -13,6 +13,7 @@ description: "Structured queue (RQ-01 through RQ-06) tracking hypotheses, empiri
 | **RQ-06** | `MEDIUM` | `PASSED_IMPLEMENTED` | AUDUSD, EURUSD, USDJPY, SPX, GOLD, BTC, COPPER | PIT Empirical Study & Drop-One Ablation of I-092 Signals (HYG/IEF Total-Return → BTCUSD) |
 | **RQ-07** | `MEDIUM` | `PASSED_IMPLEMENTED` | ES1, NQ1, YM1, TLT, XAUUSD, HG1, CL1, BZ1, XLE, DXY, EURUSD, USDJPY, BTCUSD, ETHUSD | PIT Empirical Study & Walk-Forward Ablation of I-095 Signals (21 Institutional Signals · 115 Hypotheses → OFR FSI to BTCUSD) |
 | **RQ-08** | `MEDIUM` | `COMPLETED_DISPLAY_ONLY_HOLD` | ES1, NQ1, YM1, XAUUSD, XAGUSD, HG1, CL1, BZ1, DXY, EURUSD, USDJPY, BTCUSD, ETHUSD | PIT Empirical Walk-Forward Study of I-098 & Systematic Signals (31 Signals · 124 Hypotheses · 2000–2026) |
+| **RQ-09** | `HIGH` | `COMPLETED_DISPLAY_ONLY_HOLD` | DXY, EURUSD, USDJPY, GBPUSD, AUDUSD, USDCAD, USDCHF, NZDUSD, EURGBP, EURJPY, EURCHF, EURAUD, EURCAD, EURNZD, GBPJPY, GBPCHF, GBPAUD, GBPCAD, GBPNZD, AUDJPY, AUDCHF, AUDCAD, AUDNZD, CADJPY, CADCHF, CHFJPY, NZDJPY, NZDCHF, NZDCAD | G8 FX 29-Instrument Walk-Forward PIT Empirical Study (7 Factors · 406 Hypotheses · 2000–2026) |
 
 ### RQ-01: Phase 1 Recalibration + DXY & GBPUSD Sign Audit
 
@@ -76,7 +77,7 @@ description: "Structured queue (RQ-01 through RQ-06) tracking hypotheses, empiri
 
 **Hypothesis:** Test whether a 3-state GaussianHMM (ADS, CFNAI, T10Y3M, VIX, CMDI on expanding 2005+ window using strictly filtered probabilities) adds measurable confirmation over Master Compass v2 + Dalio v2.
 
-**Empirical Outcome:** REJECTED (FAIL OOS PIT 2010–2026): Depth audit found PHILLY:ADS has only 16 rows (2026-08-22..2026-11-21). Testing 3 full 2005–2026 variants (spec_4f_no_ads, surrogate_5f_icsa, tier2_6f_usd; 204 monthly refits, n=4,238 OOS days, strictly filtered P(S_t|x_{1:t})) proved 0/12 combinations met the ≥3/5 asset gate (max 2/5): standalone HMM delivered negative Sharpe on ES1 (−0.28 to −0.73, p=0.030) & NQ1 (−0.26 to −0.67, MDD 58–70%), all overlays hurt US equity Sharpe, Compass agreement was 44.3%–61.2% (<70%), and refit stability >0.80 held on only 71.7%–77.0% of months. Remains rejected for production.
+**Empirical Outcome:** REJECTED (FAIL OOS PIT 2010–2026): Depth audit found PHILLY:ADS has only 16 rows (2026-08-22..2026-11-21). Testing 3 full 2005–2026 variants (spec_4f_no_ads, surrogate_5f_icsa, tier2_6f_usd; 204 monthly refits, n=4,238 OOS days, strictly filtered P(S_t|x_1:t)) proved 0/12 combinations met the ≥3/5 asset gate (max 2/5): standalone HMM delivered negative Sharpe on ES1 (−0.28 to −0.73, p=0.030) & NQ1 (−0.26 to −0.67, MDD 58–70%), all overlays hurt US equity Sharpe, Compass agreement was 44.3%–61.2% (<70%), and refit stability >0.80 held on only 71.7%–77.0% of months. Remains rejected for production.
 
 **Re-Evaluation Trigger:** PIT benchmark completed (2010–2026); reopen only if PHILLY:ADS is populated historically 1960+ with a redesigned regime architecture.
 
@@ -119,3 +120,15 @@ description: "Structured queue (RQ-01 through RQ-06) tracking hypotheses, empiri
 **Re-Evaluation Trigger:** Re-evaluate once the 16 shadow hypotheses (BASIS_MOM_* & DIY_CONSTITUENT_DIX) accumulate >= 120 business days (~Q3 2027).
 
 **Pass Criteria:** N >= 120, |t_HAC| >= 2.0, q_BH < 0.10, p_boot < 0.10, economic sign aligned, Pre/Post-2020 positive, survives 25 bps costs, and Stage-2 ablation |r| < 0.70 with ΔSh20 > 0.02.
+
+### RQ-09: G8 FX 29-Instrument Walk-Forward PIT Empirical Study (7 Factors · 406 Hypotheses · 2000–2026)
+
+- **Priority**: `HIGH` · **Status**: `COMPLETED_DISPLAY_ONLY_HOLD` · **Assets**: `DXY`, `EURUSD`, `USDJPY`, `GBPUSD`, `AUDUSD`, `USDCAD`, `USDCHF`, `NZDUSD`, `EURGBP`, `EURJPY`, `EURCHF`, `EURAUD`, `EURCAD`, `EURNZD`, `GBPJPY`, `GBPCHF`, `GBPAUD`, `GBPCAD`, `GBPNZD`, `AUDJPY`, `AUDCHF`, `AUDCAD`, `AUDNZD`, `CADJPY`, `CADCHF`, `CHFJPY`, `NZDJPY`, `NZDCHF`, `NZDCAD`
+
+**Hypothesis:** Evaluate strict causal D+1 predictive power using expanding Welford z-scores (2000–2026, n=6,751 US business days, Newey-West HAC, 500x Circular Block Bootstrap, BH-FDR q < 0.05, 25 bps round-trip costs, and Pre/Post-2015 stability) across 7 G8 FX factors (yield_2y_diff, slope_2s10s_diff, tot_commodity, reer_ppp, cot_spec_z, xccy_basis, carry_crash_gate) over DXY + 7 FX Majors + 21 G8 Cross-Pairs at 5D and 20D horizons.
+
+**Empirical Outcome:** LIVE PIT STUDY COMPLETED (0 PROMOTE_CANDIDATE · 14 DISPLAY_ONLY · 210 INSUFFICIENT_HISTORY_SHADOW · 182 REJECTED): Under 25 bps costs and BH-FDR q < 0.05 across 406 single-factor hypotheses, 0 standalone factors passed automatic weight promotion. Top 20D gross D0 performers (NZDCHF reer_ppp Sh D0 +0.468 / D1 net +0.177 / t_HAC +1.04 / Era True; AUDCAD reer_ppp +0.278; GBPUSD yield_2y_diff +0.258; EURAUD slope_2s10s_diff +0.248) remain transparently labeled DISPLAY_ONLY_PENDING_RQ09. 210 short-window hypotheses (chiefly xccy_basis and newer cross series) stay guarded in shadow mode (<252 days), and all calibrated 6-Pillar Compass model and original 14-asset IMPACT weights remain 100% untouched.
+
+**Re-Evaluation Trigger:** Re-evaluate multi-factor composites (scorecard + RQ-09b carry veto) and shadow series once >= 252 business days accumulate (~Q4 2027).
+
+**Pass Criteria:** N >= 252, post-25bps D1 Sharpe > +0.25, t_HAC >= 2.0, q_BH < 0.05, p_boot < 0.05, and Pre/Post-2015 sign consistency.

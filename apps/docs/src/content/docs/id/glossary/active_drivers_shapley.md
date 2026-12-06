@@ -16,7 +16,7 @@ Dekomposisi eksak proporsi variasi return harian aset yang dijelaskan oleh fakto
 ## Formula & Spesifikasi
 
 $$
-\phi _i = \Sigma _{S\subseteq F\setminus \{i}} [|S|!(K-|S|-1)!/K!] \quad \cdot \quad (R^2\_w(S\cup {i}) - R^2\_w(S)) \quad \cdot \quad \Sigma \phi _i = R^2\_total \quad \cdot \quad w_t = 0.5^{(T-1-t)/18}
+\phi _i = \Sigma _{S\subseteq F\setminus \{i\}} [|S|!(K-|S|-1)!/K!] \quad \cdot \quad (R^2\_w(S\cup {i}) - R^2\_w(S)) \quad \cdot \quad \Sigma \phi _i = R^2\_total \quad \cdot \quad w_t = 0.5^{(T-1-t)/18}
 $$
 
 ## Landasan Analitik

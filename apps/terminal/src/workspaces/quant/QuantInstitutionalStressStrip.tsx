@@ -51,6 +51,22 @@ function stateBadgeVariant(
   return "secondary"
 }
 
+function compositeBadgeVariant(
+  label: string
+): "profit" | "loss" | "warn" | "phi" {
+  const s = label.trim().toUpperCase()
+  if (s.includes("CRITICAL") || s.includes("STRESS") || s.includes("CRISIS") || s.includes("PANIC")) {
+    return "loss"
+  }
+  if (s.includes("ELEVATED") || s.includes("WATCH") || s.includes("FRAGILE") || s.includes("WARN")) {
+    return "warn"
+  }
+  if (s.includes("NORMAL") || s.includes("CALM") || s.includes("BENIGN")) {
+    return "profit"
+  }
+  return "phi"
+}
+
 export function QuantInstitutionalStressStrip({
   stress,
   isId,
@@ -89,7 +105,7 @@ export function QuantInstitutionalStressStrip({
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {compositeLabel && (
-            <Badge variant={compositeLabel.toUpperCase().includes("STRESS") ? "loss" : "phi"}>
+            <Badge variant={compositeBadgeVariant(compositeLabel)}>
               {humanizeQuantBadge(compositeLabel, isId)}
             </Badge>
           )}

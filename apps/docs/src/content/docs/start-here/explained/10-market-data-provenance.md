@@ -9,7 +9,7 @@ This foundation records verified end-of-day market evidence, news catalysts, equ
 
 ## 1. End-of-Day Price Provenance & Cross-Validation
 
-Daily closing prices across all 14 core instruments (metals, energy, US equity indices, FX majors, and crypto) are collected from multiple independent Tier-1 and Tier-2 market feeds for cross-validation and failover:
+Daily closing prices across all **39 IMPACT instruments** (14 core metals, energy, US equity indices, FX majors, and crypto + 25 G8 FX pairs) are collected from multiple independent Tier-1 and Tier-2 market feeds for cross-validation and failover:
 
 - **Strict Instrument Identity**: Fallback providers are accepted only when the symbol represents the exact same underlying contract or spot benchmark; cash indices never silently overwrite futures series.
 - **Deterministic Deduplication**: When multiple sources report the same trading date, the analytical layer selects a single deterministic closing value according to provider priority while keeping parallel source records for anomaly auditing.
@@ -42,5 +42,5 @@ Perpetual swap positioning for Bitcoin and Ethereum provides real-time leverage 
 
 ## 5. Related References & Terminal Links
 
-- **Governance**: [Tier 0–2 Data Catalog (900+ Series)](/governance/data-catalog/) · [Active Decisions (I-072 & A-013)](/governance/decisions/)
+- **Governance**: [Tier 0–2 Data Catalog (1,200+ Series)](/governance/data-catalog/) · [Active Decisions (I-072 & A-013)](/governance/decisions/)
 - **Live Terminal**: [Open Data Catalog in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)

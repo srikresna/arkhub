@@ -20,30 +20,16 @@ import {
   formatCalVal,
   humanizeIntelToken,
   isCalendarEventRecord,
+  normalizeCalendarImportance,
+  parseNewsVelocityTopics,
   type CalendarEventRow
 } from "./events/intelHelpers"
+import { IntelNewsToolbar } from "./events/IntelNewsToolbar"
 
-const ASSET_FILTERS = [
-  "ALL",
-  "XAUUSD",
-  "XAGUSD",
-  "HG1",
-  "CL1",
-  "BZ1",
-  "ES1",
-  "NQ1",
-  "YM1",
-  "DXY",
-  "EURUSD",
-  "GBPUSD",
-  "USDJPY",
-  "BTCUSD",
-  "ETHUSD"
-]
 const CALENDAR_FILTERS = ["HIGH", "MED", "US", "ALL"] as const
 
 export function IntelWorkspace() {
-  const { page, locale, timezone, watchlist } = useTerminal()
+  const { page, locale, timezone, watchlist, openAssetDeepDive } = useTerminal()
   const isId = locale === "id"
   const [assetFilter, setAssetFilter] = useState("ALL")
   const [watchlistNewsOnly, setWatchlistNewsOnly] = useState(false)
@@ -128,50 +114,26 @@ export function IntelWorkspace() {
       ? dedupedArticles.filter((art) => art.assetsJson.some((sym) => watchlistSet.has(sym.toUpperCase())))
       : dedupedArticles
     const fedComms = deep?.fed_communications ?? []
+    const velocityTopics = parseNewsVelocityTopics(newsQuery.data?.velocity)
 
     return (
       <div className="space-y-4">
-        <Card className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
-          <div className="flex flex-wrap items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setWatchlistNewsOnly((prev) => !prev)
-                setAssetFilter("ALL")
-              }}
-              className={cn(
-                "font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-[4px] border px-2.5 text-[11px] sm:min-h-7 sm:px-2",
-                watchlistNewsOnly
-                  ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
-                  : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:text-foreground"
-              )}
-            >
-              <Star size={11} weight={watchlistNewsOnly ? "fill" : "regular"} />
-              <span>{isId ? `Watchlist Saya (${watchlist.length})` : `My Watchlist (${watchlist.length})`}</span>
-            </button>
-            {ASSET_FILTERS.map((a) => (
-              <button
-                key={a}
-                type="button"
-                onClick={() => {
-                  setWatchlistNewsOnly(false)
-                  setAssetFilter(a)
-                }}
-                className={cn(
-                  "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] sm:min-h-7 sm:px-2",
-                  !watchlistNewsOnly && assetFilter === a
-                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
-                    : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:text-foreground"
-                )}
-              >
-                {a}
-              </button>
-            ))}
-          </div>
-          <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
-            {articles.length} {isId ? "artikel · klik baris untuk detail" : "articles · click row to expand"}
-          </span>
-        </Card>
+        <IntelNewsToolbar
+          isId={isId}
+          assetFilter={assetFilter}
+          watchlistNewsOnly={watchlistNewsOnly}
+          watchlistCount={watchlist.length}
+          articleCount={articles.length}
+          velocityTopics={velocityTopics}
+          onToggleWatchlistOnly={() => {
+            setWatchlistNewsOnly((prev) => !prev)
+            setAssetFilter("ALL")
+          }}
+          onSelectAsset={(sym) => {
+            setWatchlistNewsOnly(false)
+            setAssetFilter(sym)
+          }}
+        />
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <Card className="overflow-hidden xl:col-span-8">
@@ -202,12 +164,12 @@ export function IntelWorkspace() {
                   const expanded = expandedNewsId === art.newsId
                   return (
                     <div key={art.newsId} className="text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedNewsId(expanded ? null : art.newsId)}
-                        className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-secondary/45"
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <div className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 transition-colors hover:bg-secondary/45">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedNewsId(expanded ? null : art.newsId)}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+                        >
                           {expanded ? (
                             <CaretDown size={13} className="shrink-0 text-[var(--accent-phi)]" />
                           ) : (
@@ -219,12 +181,20 @@ export function IntelWorkspace() {
                           <span className="truncate font-medium text-foreground" title={cleanIntelText(art.title)}>
                             {cleanIntelText(art.title)}
                           </span>
-                        </div>
+                        </button>
                         <div className="flex shrink-0 items-center gap-1.5">
                           {art.assetsJson.slice(0, 2).map((sym) => (
-                            <Badge key={sym} variant="outline" className="hidden text-[9px] sm:inline-flex">
-                              {sym}
-                            </Badge>
+                            <button
+                              key={sym}
+                              type="button"
+                              onClick={() => openAssetDeepDive(sym)}
+                              className="hidden cursor-pointer sm:inline-flex"
+                              aria-label={`${isId ? "Buka bedah aset" : "Open asset deep dive"} ${sym}`}
+                            >
+                              <Badge variant="outline" className="text-[9px] hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]">
+                                {sym}
+                              </Badge>
+                            </button>
                           ))}
                           <Badge
                             variant={score > 0.1 ? "profit" : score < -0.1 ? "loss" : "secondary"}
@@ -232,7 +202,7 @@ export function IntelWorkspace() {
                             {formatSigned(score, 2)}
                           </Badge>
                         </div>
-                      </button>
+                      </div>
 
                       {expanded && (
                         <div className="space-y-2 border-t border-border/60 bg-secondary/25 px-4 py-3">
@@ -241,9 +211,16 @@ export function IntelWorkspace() {
                             <span>·</span>
                             <span>{formatTimestamp(art.publishedAt, timezone)}</span>
                             {art.assetsJson.map((sym) => (
-                              <Badge key={sym} variant="phi" className="text-[9px]">
-                                {sym}
-                              </Badge>
+                              <button
+                                key={sym}
+                                type="button"
+                                onClick={() => openAssetDeepDive(sym)}
+                                className="cursor-pointer transition-opacity hover:opacity-80"
+                              >
+                                <Badge variant="phi" className="text-[9px]">
+                                  {sym}
+                                </Badge>
+                              </button>
                             ))}
                           </div>
                           {art.summary && (
@@ -255,9 +232,13 @@ export function IntelWorkspace() {
                             <div className="space-y-1 border-t border-border/60 pt-2">
                               {art.dimensionsJson.perAsset.map((d, idx) => (
                                 <div key={`${d.asset}-${idx}`} className="text-[11px] text-[var(--ink-secondary)]">
-                                  <strong className="font-mono-num text-foreground">
+                                  <button
+                                    type="button"
+                                    onClick={() => openAssetDeepDive(d.asset)}
+                                    className="font-mono-num mr-1 cursor-pointer font-semibold text-[var(--accent-phi)] hover:underline"
+                                  >
                                     [{d.asset} · {humanizeIntelToken(d.stance, isId)} · {humanizeIntelToken(d.macroChannel, isId)}]
-                                  </strong>{" "}
+                                  </button>
                                   {cleanIntelText(d.rationale)}{" "}
                                   <span className="text-[var(--ink-muted)]">
                                     (“{cleanIntelText(d.evidenceQuote)}”)
@@ -298,6 +279,15 @@ export function IntelWorkspace() {
                 <Skeleton className="h-16" />
                 <Skeleton className="h-16" />
                 <Skeleton className="h-16" />
+              </div>
+            ) : macroQuery.isError ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[5px] border border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/30 p-3 text-[var(--semantic-loss)]">
+                <span>
+                  {isId ? "Gagal memuat komunikasi The Fed." : "Failed to load Fed communications."}
+                </span>
+                <Button variant="outline" size="xs" onClick={() => void macroQuery.refetch()}>
+                  {isId ? "Coba Lagi" : "Retry"}
+                </Button>
               </div>
             ) : fedComms.length === 0 ? (
               <div className="text-[var(--ink-muted)]">
@@ -368,7 +358,11 @@ export function IntelWorkspace() {
                 className="font-mono-num mt-1 text-2xl font-semibold"
                 style={{
                   color:
-                    esi && esi.value >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+                    esi === null
+                      ? "var(--ink-muted)"
+                      : esi.value >= 0
+                        ? "var(--semantic-profit)"
+                        : "var(--semantic-loss)"
                 }}
               >
                 {esi ? `${formatSigned(esi.value, 2)}σ` : "—"}
@@ -524,7 +518,7 @@ export function IntelWorkspace() {
                 filteredEvents.slice(0, 60).map((ev, idx) => {
                   const label = ev.name ?? ev.title ?? ev.indicator_key ?? "Macro Release"
                   const ts = ev.ts_utc ?? ev.release_ts ?? ev.event_ts
-                  const rawImp = String(ev.importance ?? ev.impact ?? "").toUpperCase()
+                  const rawImp = normalizeCalendarImportance(ev.importance ?? ev.impact)
                   const forecast = ev.consensus ?? ev.forecast
                   const surprise =
                     typeof ev.surprise_z === "number" && Number.isFinite(ev.surprise_z)
@@ -542,12 +536,12 @@ export function IntelWorkspace() {
                           variant={
                             rawImp === "HIGH"
                               ? "loss"
-                              : rawImp === "MEDIUM" || rawImp === "MED"
+                              : rawImp === "MEDIUM"
                                 ? "warn"
                                 : "outline"
                           }
                         >
-                          {rawImp || "INFO"}
+                          {rawImp}
                         </Badge>
                       </td>
                       <td className="font-mono-num px-3 py-2 text-right font-semibold text-foreground">

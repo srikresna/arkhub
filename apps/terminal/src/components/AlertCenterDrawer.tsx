@@ -14,8 +14,6 @@ import {
   getWatchAlertDeliveryStatus,
   testWatchAlertDelivery,
   watchApi,
-  type WatchAlertHistoryItem,
-  type WatchAlertRuleItem,
   type WatchAlertTestResponse
 } from "@/lib/api"
 import { formatTimestamp } from "@/lib/format"
@@ -38,22 +36,6 @@ function formatChannelPill(raw: string): { readonly label: string; readonly exte
   return { label: raw, external: false }
 }
 
-export function useAlertsUnreadCount(): number {
-  const query = useQuery({
-    queryKey: ["watch", "alerts", "history", "ALL"],
-    queryFn: async () => {
-      try {
-        return await watchApi.alertsHistory({ limit: 50 })
-      } catch {
-        return { items: [] as readonly WatchAlertHistoryItem[], unreadCount: 0 }
-      }
-    },
-    staleTime: 60_000,
-    retry: false
-  })
-  return query.data?.unreadCount ?? 0
-}
-
 export type AlertSymbolAction =
   | { readonly kind: "series"; readonly seriesId: string }
   | { readonly kind: "page"; readonly page: PageId }
@@ -66,7 +48,11 @@ const TRIGGER_TO_DESK_PAGE: Readonly<Record<string, PageId>> = {
   STABLECOIN_DEPEG: "desk_crypto_inst",
   DERIBIT_VOL_SHOCK: "desk_crypto_inst",
   COMEX_REG_DRAIN: "desk_commodities",
-  EIA_CUSHING_SHOCK: "desk_commodities"
+  EIA_CUSHING_SHOCK: "desk_commodities",
+  FX_SNB_SIGHT_DEP_SURGE: "desk_global_fx",
+  FX_MOF_JPY_INTERVENTION: "desk_global_fx",
+  FX_CARRY_CRASH_GATE: "desk_global_fx",
+  FX_CB_VERBAL_INTERVENTION: "desk_global_fx"
 }
 
 export function resolveAlertSymbolAction(
@@ -135,26 +121,14 @@ export function AlertCenterDrawer() {
 
   const historyQuery = useQuery({
     queryKey: ["watch", "alerts", "history", typeFilter],
-    queryFn: async () => {
-      try {
-        return await watchApi.alertsHistory({ limit: 50, type: typeFilter })
-      } catch {
-        return { items: [] as readonly WatchAlertHistoryItem[], unreadCount: 0 }
-      }
-    },
+    queryFn: () => watchApi.alertsHistory({ limit: 50, type: typeFilter }),
     enabled: alertDrawerOpen,
     retry: false
   })
 
   const rulesQuery = useQuery({
     queryKey: ["watch", "alerts", "rules"],
-    queryFn: async () => {
-      try {
-        return await watchApi.alertRules()
-      } catch {
-        return { rules: [] as readonly WatchAlertRuleItem[] }
-      }
-    },
+    queryFn: () => watchApi.alertRules(),
     enabled: alertDrawerOpen,
     retry: false
   })
@@ -392,7 +366,7 @@ export function AlertCenterDrawer() {
           )}
         </div>
 
-        <ScrollArea className="flex-1 px-3.5 py-3.5 sm:px-5">
+        <ScrollArea className="min-h-0 flex-1 px-3.5 py-3.5 sm:px-5">
           {tab === "history" ? (
             <div className="space-y-3">
               <div className="flex flex-wrap gap-1">
@@ -423,7 +397,17 @@ export function AlertCenterDrawer() {
                 ))}
               </div>
 
-              {items.length === 0 ? (
+              {historyQuery.isError ? (
+                <div className="flex items-center justify-between gap-2 rounded-[6px] border border-[var(--semantic-loss)]/45 bg-[var(--semantic-loss-soft)]/30 p-3 text-xs text-[var(--semantic-loss)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <WarningCircle size={14} className="shrink-0" />
+                    <span>{isId ? "Gagal memuat riwayat alert." : "Failed to load alert history."}</span>
+                  </span>
+                  <Button variant="outline" size="xs" onClick={() => void historyQuery.refetch()}>
+                    {isId ? "Coba Lagi" : "Retry"}
+                  </Button>
+                </div>
+              ) : items.length === 0 ? (
                 <div className="rounded-[6px] border border-dashed border-border p-6 text-center text-xs text-[var(--ink-muted)]">
                   {isId
                     ? "Belum ada alert rezim masuk. Tambahkan aturan di tab Aturan untuk mulai menerima notifikasi."
@@ -547,6 +531,10 @@ export function AlertCenterDrawer() {
               onCreateRule={ruleForm.handleCreateRule}
               onCreatePreset={ruleForm.handleCreatePreset}
               rules={rules}
+              isRulesError={rulesQuery.isError}
+              onRetryRules={() => void rulesQuery.refetch()}
+              togglingRuleId={ruleForm.togglingRuleId}
+              onToggleRule={ruleForm.handleToggleRule}
               onDeleteRule={ruleForm.handleDeleteRule}
             />
           )}

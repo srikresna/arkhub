@@ -10,7 +10,6 @@ import {
   YAxis
 } from "recharts"
 import { ChartBar, Pulse, Target } from "@phosphor-icons/react"
-import { QUANT_CORE_ASSETS } from "@phark/shared"
 import type { QuantWalkforwardAuditBundle, QuantWalkforwardHorizonMetrics } from "@/lib/api"
 import { buildWalkForwardReceipt } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned } from "@/lib/format"
@@ -20,6 +19,7 @@ import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTool
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { orderQuantAssets } from "./quantUiHelpers"
 
 type AuditWindowKey = "30D" | "90D" | "252D"
 type AuditHorizonKey = "5D" | "20D"
@@ -131,17 +131,20 @@ export function QuantWalkForwardCard({
 
   const assetAuditRows = useMemo(() => {
     if (!audit?.assets) return []
-    return QUANT_CORE_ASSETS.map((sym) => {
-      const entry = audit.assets[sym]
-      if (!entry) return null
-      return {
-        symbol: sym,
-        group: entry.group,
-        metrics: entry.windows?.[auditWindow]?.[auditHorizon],
-        baseline: entry.baseline1973_2026,
-        vsBaseline: entry.vsBaseline
-      }
-    }).filter((x): x is NonNullable<typeof x> => Boolean(x))
+    const ordered = orderQuantAssets(Object.keys(audit.assets))
+    return ordered
+      .map((sym) => {
+        const entry = audit.assets[sym]
+        if (!entry) return null
+        return {
+          symbol: sym,
+          group: entry.group,
+          metrics: entry.windows?.[auditWindow]?.[auditHorizon],
+          baseline: entry.baseline1973_2026,
+          vsBaseline: entry.vsBaseline
+        }
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x))
   }, [audit, auditWindow, auditHorizon])
 
   const sharpeCompareData = useMemo(
@@ -408,49 +411,54 @@ export function QuantWalkForwardCard({
                 <ChartBar size={14} className="text-[var(--accent-phi)]" />
                 <span>
                   {isId
-                    ? `Perbandingan Sharpe Hidup (${costTier.toUpperCase()}) vs Baseline PIT 1973–2026 (14 Aset)`
-                    : `Live Sharpe (${costTier.toUpperCase()}) vs 1973–2026 PIT Baseline Across 14 Assets`}
+                    ? `Perbandingan Sharpe Hidup (${costTier.toUpperCase()}) vs Baseline PIT 1973–2026 (${assetAuditRows.length} Aset)`
+                    : `Live Sharpe (${costTier.toUpperCase()}) vs 1973–2026 PIT Baseline Across ${assetAuditRows.length} Assets`}
                 </span>
               </div>
-              <div className="h-64 w-full rounded-[6px] border border-border bg-card p-2">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={sharpeCompareData} margin={{ top: 8, right: 10, left: -12, bottom: 24 }}>
-                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis
-                      dataKey="symbol"
-                      interval={0}
-                      angle={-35}
-                      textAnchor="end"
-                      height={48}
-                      tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
-                    />
-                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                    <Tooltip
-                      content={
-                        <ChartTooltip
-                          valueFormatter={(v) =>
-                            typeof v === "number" ? formatSigned(v, 2) : String(v)
-                          }
-                        />
-                      }
-                      cursor={RECHARTS_BAR_CURSOR}
-                    />
-                    <ReferenceLine y={0} stroke="var(--border-strong)" />
-                    <Bar
-                      dataKey="liveSharpe"
-                      name={isId ? `Hidup (${costTier})` : `Live (${costTier})`}
-                      fill="var(--accent-phi)"
-                      isAnimationActive={false}
-                    />
-                    <Bar
-                      dataKey="baselineSharpe"
-                      name="PIT 1973–2026"
-                      fill="var(--ink-muted)"
-                      fillOpacity={0.45}
-                      isAnimationActive={false}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+              <div className="w-full max-w-full overflow-x-auto rounded-[6px] border border-border bg-card p-2">
+                <div
+                  className="h-64"
+                  style={{ minWidth: Math.max(640, sharpeCompareData.length * 32) }}
+                >
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={sharpeCompareData} margin={{ top: 8, right: 10, left: -12, bottom: 24 }}>
+                      <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                      <XAxis
+                        dataKey="symbol"
+                        interval={0}
+                        angle={-35}
+                        textAnchor="end"
+                        height={48}
+                        tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                      />
+                      <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                      <Tooltip
+                        content={
+                          <ChartTooltip
+                            valueFormatter={(v) =>
+                              typeof v === "number" ? formatSigned(v, 2) : String(v)
+                            }
+                          />
+                        }
+                        cursor={RECHARTS_BAR_CURSOR}
+                      />
+                      <ReferenceLine y={0} stroke="var(--border-strong)" />
+                      <Bar
+                        dataKey="liveSharpe"
+                        name={isId ? `Hidup (${costTier})` : `Live (${costTier})`}
+                        fill="var(--accent-phi)"
+                        isAnimationActive={false}
+                      />
+                      <Bar
+                        dataKey="baselineSharpe"
+                        name="PIT 1973–2026"
+                        fill="var(--ink-muted)"
+                        fillOpacity={0.45}
+                        isAnimationActive={false}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
 
               <div className="overflow-x-auto rounded-[6px] border border-border">

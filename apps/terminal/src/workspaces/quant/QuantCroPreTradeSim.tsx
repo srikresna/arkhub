@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Flask, Play, ShieldCheck, ShieldWarning, WarningCircle } from "@phosphor-icons/react"
 import { QUANT_CORE_ASSETS, type CroPreTradeMarginalResult } from "@phark/shared"
@@ -17,10 +17,40 @@ interface QuantCroPreTradeSimProps {
 const SIM_SYMBOLS = [
   ...QUANT_CORE_ASSETS,
   "AUDUSD",
+  "USDCAD",
+  "USDCHF",
+  "NZDUSD",
+  "EURGBP",
+  "EURJPY",
+  "EURAUD",
+  "EURCAD",
+  "EURCHF",
+  "EURNZD",
+  "GBPJPY",
+  "GBPAUD",
+  "GBPCAD",
+  "GBPCHF",
+  "GBPNZD",
+  "AUDJPY",
+  "AUDCAD",
+  "AUDCHF",
+  "AUDNZD",
+  "NZDJPY",
+  "NZDCAD",
+  "NZDCHF",
+  "CADJPY",
+  "CADCHF",
+  "CHFJPY",
   "6J1!",
   "6C1!",
   "6S1!"
 ] as const
+
+function formatSignedUsd(val: number, digits = 0): string {
+  if (!Number.isFinite(val)) return "—"
+  const sign = val > 0 ? "+" : val < 0 ? "-" : ""
+  return `${sign}$${formatNumber(Math.abs(val), digits)}`
+}
 
 function verdictBadgeMeta(
   verdict: CroPreTradeMarginalResult["verdict"],
@@ -55,6 +85,11 @@ export function QuantCroPreTradeSim({
   const [notionalOverride, setNotionalOverride] = useState<string>("")
   const [simResult, setSimResult] = useState<CroPreTradeMarginalResult | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    setSimResult(null)
+    setErrorMsg(null)
+  }, [accountEquityUsd, windowDays])
 
   const simMutation = useMutation({
     mutationFn: () => {
@@ -268,7 +303,7 @@ export function QuantCroPreTradeSim({
                 {formatSigned(simResult.deltaVar5dPct, 2)}%
               </div>
               <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
-                {formatNumber(simResult.before.var5dPct, 2)}% → {formatNumber(simResult.after.var5dPct, 2)}% ({formatSigned(simResult.deltaVar5dUsd, 0)}$)
+                {formatNumber(simResult.before.var5dPct, 2)}% → {formatNumber(simResult.after.var5dPct, 2)}% ({formatSignedUsd(simResult.deltaVar5dUsd, 0)})
               </div>
             </div>
 
@@ -288,7 +323,7 @@ export function QuantCroPreTradeSim({
                 {formatSigned(simResult.deltaCvar20dPct, 2)}%
               </div>
               <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
-                {formatNumber(simResult.before.cvar20dPct, 2)}% → {formatNumber(simResult.after.cvar20dPct, 2)}% ({formatSigned(simResult.deltaCvar20dUsd, 0)}$)
+                {formatNumber(simResult.before.cvar20dPct, 2)}% → {formatNumber(simResult.after.cvar20dPct, 2)}% ({formatSignedUsd(simResult.deltaCvar20dUsd, 0)})
               </div>
             </div>
 

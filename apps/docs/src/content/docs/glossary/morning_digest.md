@@ -35,7 +35,7 @@ Aligned 20D + 1–5D assets warrant highest monitoring priority; divergent asset
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 - **Related Glossary Terms**: [`active_drivers_shapley`](/glossary/active_drivers_shapley/) · [`fast_daily_bias`](/glossary/fast_daily_bias/) · [`crypto_risk_gate`](/glossary/crypto_risk_gate/) · [`metals_defensive_overlay`](/glossary/metals_defensive_overlay/)
 
 ---

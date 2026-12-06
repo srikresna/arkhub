@@ -94,8 +94,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "overview_group",
         labelId: "Overview Hari Ini",
         labelEn: "Today's Overview",
-        subtitleId: "Cuaca makro 20 detik, peta 14 aset & agenda WIB",
-        subtitleEn: "20-second macro snapshot, 14-asset map & WIB schedule",
+        subtitleId: "Cuaca makro 20 detik, peta 39 aset & agenda WIB",
+        subtitleEn: "20-second macro snapshot, 39-asset map & WIB schedule",
         wikiSlug: "/start-here/glass-box/"
       },
       {
@@ -436,6 +436,14 @@ export function findNavItem(page: PageId): NavLeafItem {
 export function findNavGroup(page: PageId): NavGroup {
   const item = findNavItem(page)
   return NAV_GROUPS.find((g) => g.id === item.groupId) ?? NAV_GROUPS[0]
+}
+
+export const LEGACY_PAGE_ALIASES: Readonly<Record<string, PageId>> = {
+  macro_liquidity: "liq_global",
+  macro_credit: "risk_credit",
+  flow_futures: "flow_cme",
+  impact: "asset_deepdive",
+  intel: "events_calendar"
 }
 
 export function legacyWorkspaceToPage(ws: WorkspaceId): PageId {

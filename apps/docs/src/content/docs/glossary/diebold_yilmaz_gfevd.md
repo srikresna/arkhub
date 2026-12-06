@@ -16,7 +16,7 @@ Directional shock-transmission network built on Generalized Forecast Error Varia
 ## Formula & Specification
 
 $$
-\theta _{ij}^g(H) = [\sigma _{jj}^{-1} \Sigma _{h=0}^{H-1} (e_i^T A\_h \Sigma  e_j)^2] / [\Sigma _{h=0}^{H-1} (e_i^T A\_h \Sigma  A\_h^T e_i)] \quad \cdot \quad TCI = (1/N) \Sigma _{i\neq j} \theta ̃_{ij}^g(H)
+\theta _{ij}^g(H) = [\sigma _{jj}^{-1} \Sigma _{h=0}^{H-1} (e_i^T A\_h \Sigma  e_j)^2] / [\Sigma _{h=0}^{H-1} (e_i^T A\_h \Sigma  A\_h^T e_i)] \quad \cdot \quad TCI = (1/N) \Sigma _{i\neq j} \tilde{\theta}_{ij}^g(H)
 $$
 
 ## Analytical Foundation
@@ -35,7 +35,7 @@ Pinpoints today's dominant shock transmitter (such as real yields DFII10 or high
 ## Related Models & Terms
 
 - **Model Specification**: [Cross-Asset Correlation & Systemic Risk](/quant/cross-asset-systemic/)
-- **Related Glossary Terms**: [`meucci_pca_neff`](/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/glossary/rv_pair_matrix/) · [`global_liquidity_cycle`](/glossary/global_liquidity_cycle/)
+- **Related Glossary Terms**: [`meucci_pca_neff`](/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/glossary/macro_fair_value_z/) · [`rv_pair_matrix`](/glossary/rv_pair_matrix/) · [`nelson_siegel_fx_curve`](/glossary/nelson_siegel_fx_curve/)
 
 ---
 

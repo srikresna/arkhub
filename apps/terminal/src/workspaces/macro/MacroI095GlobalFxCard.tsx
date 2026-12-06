@@ -87,11 +87,22 @@ function basisLabel(basis: string | null | undefined): string {
 }
 
 function rateQualityMeta(
-  quality: string | null | undefined
+  quality: string | null | undefined,
+  rateSource?: string | null | undefined
 ): { readonly label: string; readonly variant: "profit" | "secondary" | "warn" } | null {
   const q = (quality ?? "").trim().toLowerCase()
+  const src = (rateSource ?? "").trim().toLowerCase()
   if (q === "ois_exact") return { label: "OIS Exact", variant: "profit" }
-  if (q === "secured_repo_curve") return { label: "JSDA GC Repo", variant: "secondary" }
+  if (q === "money_market_curve") {
+    if (src.includes("rbnz") || src.includes("bkbm")) return { label: "BKBM / Swap Curve", variant: "secondary" }
+    if (src.includes("rba") || src.includes("aonia") || src.includes("bab")) return { label: "OIS / BAB Curve", variant: "secondary" }
+    return { label: "OIS / BKBM Curve", variant: "secondary" }
+  }
+  if (q === "secured_repo_curve") {
+    if (src.includes("snb") || src.includes("saron")) return { label: "SNB SARON Curve", variant: "secondary" }
+    if (src.includes("jsda") || src.includes("jpy")) return { label: "JSDA GC Repo", variant: "secondary" }
+    return { label: "Secured Repo Curve", variant: "secondary" }
+  }
   if (q === "sovereign_proxy") return { label: "Sovereign Proxy", variant: "warn" }
   return null
 }
@@ -103,9 +114,15 @@ function humanizeMethodOrSource(raw: string | null | undefined): string {
     forward_to_forward_imm_cip: "Fwd-to-Fwd IMM CIP",
     cme_ois_strip: "CME OIS Strip",
     jsda_trr_gc_repo: "JSDA GC Repo",
+    snb_saron_curve: "SNB SARON Curve",
+    rba_aonia_bab_curve: "RBA AONIA/BAB",
+    rbnz_bkbm_swap_curve: "RBNZ BKBM/Swap",
     boe_sonia_ois: "BoE SONIA OIS",
     policy_2y_interp: "Policy 2Y Interp",
-    usd_shortage: "USD Shortage"
+    usd_shortage: "USD Shortage",
+    mild_usd_shortage: "Mild USD Shortage",
+    mild_stress: "Mild Stress",
+    usd_abundant: "USD Abundant"
   }
   if (known[key]) return known[key]
   return raw
@@ -117,10 +134,19 @@ function humanizeMethodOrSource(raw: string | null | undefined): string {
 }
 
 function stateVariant(state: string | null | undefined): "profit" | "loss" | "warn" | "outline" {
-  const s = (state ?? "").toUpperCase()
-  if (s.includes("SCARCE") || s.includes("STRESS") || s.includes("CRISIS")) return "loss"
-  if (s.includes("TIGHT") || s.includes("WATCH") || s.includes("DEGRADED")) return "warn"
-  if (s.includes("NORMAL") || s.includes("ABUNDANT") || s.includes("OK")) return "profit"
+  const s = (state ?? "").trim().toUpperCase()
+  if (s === "USD_SHORTAGE" || s.includes("SCARCE") || s.includes("CRISIS")) return "loss"
+  if (
+    s === "MILD_USD_SHORTAGE" ||
+    s === "MILD_STRESS" ||
+    s.includes("TIGHT") ||
+    s.includes("WATCH") ||
+    s.includes("DEGRADED")
+  ) {
+    return "warn"
+  }
+  if (s.includes("STRESS")) return "loss"
+  if (s === "NORMAL" || s === "USD_ABUNDANT" || s.includes("ABUNDANT") || s === "OK") return "profit"
   return "outline"
 }
 
@@ -217,10 +243,26 @@ export function MacroI095GlobalFxCard({
   }, [fxG8?.xccy_7pairs, xccy?.pairs])
   const cbByBank = fxG8?.cb_scorecard?.by_bank ?? null
 
-  const xccyReceipt = useMemo(
-    () => buildMultiFxXccyReceipt(xccy, data?.as_of ?? asOfUtc ?? "—"),
-    [xccy, data?.as_of, asOfUtc]
-  )
+  const xccyReceipt = useMemo(() => {
+    const merged =
+      xccyPairs.length > 0
+        ? {
+            as_of: xccy?.as_of ?? fxG8?.as_of ?? data?.as_of ?? asOfUtc ?? null,
+            method: xccy?.method ?? "forward_to_forward_imm_cip",
+            pairs: xccyPairs.map((p) => ({
+              pair: p.pair,
+              status: p.status ?? "ok",
+              front_3m_bp: p.front_3m_bp,
+              tenor_1y_bp: p.tenor_1y_bp,
+              slope_1y_3m_bp: p.slope_1y_3m_bp,
+              state: p.state,
+              rate_source: p.rate_source,
+              rate_quality: p.rate_quality
+            }))
+          }
+        : xccy
+    return buildMultiFxXccyReceipt(merged, data?.as_of ?? asOfUtc ?? "—")
+  }, [xccy, xccyPairs, fxG8?.as_of, data?.as_of, asOfUtc])
 
   const hasCurves = Boolean(ecb || boe || jgb || boj || cbByBank || xccyPairs.length > 0)
   const hasFlows = Boolean(mofFlows || tic || cofer || goldReserves.length > 0)
@@ -323,7 +365,7 @@ export function MacroI095GlobalFxCard({
                       <tbody className="font-mono-num divide-y divide-border/60">
                         {xccyPairs.map((p) => {
                           const xccySid = `XCCY:${p.pair.trim().toUpperCase()}_3M`
-                          const quality = rateQualityMeta(p.rate_quality)
+                          const quality = rateQualityMeta(p.rate_quality, p.rate_source)
                           return (
                             <tr
                               key={p.pair}

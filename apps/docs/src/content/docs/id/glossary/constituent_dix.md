@@ -34,7 +34,7 @@ Lonjakan DIX konstituen S&P 500/NDX100 di atas 45% saat indeks mengalami koreksi
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & I-075](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & I-075](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`finra_short`](/id/glossary/finra_short/) · [`sector_rotation_pe`](/id/glossary/sector_rotation_pe/) · [`ndx100_breadth`](/id/glossary/ndx100_breadth/) · [`buyback_blackout`](/id/glossary/buyback_blackout/)
 
 ---

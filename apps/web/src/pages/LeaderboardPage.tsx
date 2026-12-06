@@ -306,7 +306,7 @@ export function LeaderboardPage() {
                             className={cn(
                               "font-mono-num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-sm font-bold",
                               idx === 0
-                                ? "border-[var(--accent-phi)] bg-[var(--accent-phi)] text-white"
+                                ? "border-[var(--accent-phi)] bg-[var(--accent-phi)] text-[var(--bg-surface)]"
                                 : "border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                             )}
                           >

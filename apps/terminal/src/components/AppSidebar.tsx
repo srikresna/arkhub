@@ -393,7 +393,7 @@ function SidebarTree({
                             className="font-mono-num flex w-full cursor-pointer items-center justify-between rounded-[4px] px-2 py-1 text-[10px] text-[var(--ink-muted)] hover:bg-secondary hover:text-foreground"
                           >
                             <span className="truncate">
-                              {isId ? "Pilih Cepat 14 Aset" : "Quick Pick 14 Assets"}
+                              {isId ? "Pilih Cepat 39 Aset" : "Quick Pick 39 Assets"}
                             </span>
                             {assetsExpanded ? (
                               <CaretDown size={11} className="shrink-0" />
@@ -495,7 +495,10 @@ function SidebarTree({
           <TooltipTrigger asChild>
             <button
               type="button"
-              onClick={() => setHealthDrawerOpen(true)}
+              onClick={() => {
+                onNavigate?.()
+                setHealthDrawerOpen(true)
+              }}
               className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] text-[var(--ink-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
             >
               <span className="flex min-w-0 items-center gap-1.5">

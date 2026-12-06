@@ -1,5 +1,6 @@
 import {
   QUANT_CORE_ASSETS,
+  resolveCanonicalContractMultiplier,
   type PillarId,
   type WhatIfShockVector
 } from "@phark/shared"
@@ -150,11 +151,7 @@ export function resolveWeightsFromCrmTrades(
       tr.positionSize > 0
         ? tr.entryPrice *
           tr.positionSize *
-          (typeof tr.contractMultiplier === "number" &&
-          Number.isFinite(tr.contractMultiplier) &&
-          tr.contractMultiplier > 0
-            ? tr.contractMultiplier
-            : 1)
+          resolveCanonicalContractMultiplier(tr.symbol, tr.contractMultiplier)
         : null)
     const risk =
       typeof tr.riskAmount === "number" && Number.isFinite(tr.riskAmount) && tr.riskAmount > 0

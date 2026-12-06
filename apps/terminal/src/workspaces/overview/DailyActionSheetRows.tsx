@@ -188,18 +188,18 @@ export function DailyActionSheetRows({
   return (
     <>
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[1040px] border-collapse text-left text-[11px]">
+        <table className="w-full min-w-[840px] border-collapse text-left text-[11px]">
           <thead>
             <tr className="font-mono-num border-b border-border text-[10px] text-[var(--ink-muted)] uppercase">
-              <th className="py-2 pr-2">#</th>
-              <th className="px-2 py-2">{isId ? "Aset" : "Asset"}</th>
-              <th className="px-2 py-2">{isId ? "Arah & Horizon" : "Dir & Horizon"}</th>
-              <th className="px-2 py-2">20D / 1–5D / Div / WF</th>
-              <th className="px-2 py-2">{isId ? "Skala & Aturan" : "Scalar & Rule"}</th>
-              <th className="px-2 py-2">{isId ? "Trigger / Invalidasi" : "Trigger / Invalidation"}</th>
-              <th className="px-2 py-2">FV Z · Stretch · σ_J</th>
-              <th className="px-2 py-2">{isId ? "Ekspektansi PIT" : "PIT Expectancy"}</th>
-              <th className="py-2 pl-2 text-right">CRM</th>
+              <th className="py-2 pr-1.5">#</th>
+              <th className="px-1.5 py-2">{isId ? "Aset" : "Asset"}</th>
+              <th className="px-1.5 py-2">{isId ? "Arah" : "Direction"}</th>
+              <th className="px-1.5 py-2">20D / 1–5D / Div</th>
+              <th className="px-1.5 py-2">{isId ? "Skala & Aturan" : "Scalar & Rule"}</th>
+              <th className="px-1.5 py-2">{isId ? "Trigger / SL" : "Trigger / SL"}</th>
+              <th className="px-1.5 py-2">FV · ATR · σ_J</th>
+              <th className="px-1.5 py-2">{isId ? "Ekspektansi" : "Expectancy"}</th>
+              <th className="py-2 pl-1.5 text-right">CRM</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/70">
@@ -212,10 +212,10 @@ export function DailyActionSheetRows({
                 row.walkforwardStatus?.toUpperCase() === "DECAYING"
               return (
                 <tr key={row.symbol} className="hover:bg-secondary/30">
-                  <td className="font-mono-num py-2.5 pr-2 font-semibold text-[var(--ink-muted)]">
+                  <td className="font-mono-num py-2 pr-1.5 font-semibold text-[var(--ink-muted)]">
                     #{row.rank}
                   </td>
-                  <td className="px-2 py-2.5">
+                  <td className="px-1.5 py-2">
                     <button
                       type="button"
                       onClick={() => onOpenAssetDeepDive(row.symbol)}
@@ -224,18 +224,18 @@ export function DailyActionSheetRows({
                       <div className="font-mono-num font-semibold text-[var(--accent-phi)]">
                         {row.symbol}
                       </div>
-                      <div className="max-w-[120px] truncate text-[10px] text-[var(--ink-muted)]">
+                      <div className="max-w-[92px] truncate text-[10px] text-[var(--ink-muted)]">
                         {row.name}
                       </div>
                     </button>
                   </td>
-                  <td className="px-2 py-2.5">
+                  <td className="px-1.5 py-2">
                     <div className="flex flex-col items-start gap-1">
                       {renderDirectionBadge(row)}
                       {renderCrmConflictPill(row, isId)}
                     </div>
                   </td>
-                  <td className="px-2 py-2.5">
+                  <td className="px-1.5 py-2">
                     <div className="font-mono-num flex flex-wrap items-center gap-1">
                       <Badge
                         variant={
@@ -265,20 +265,20 @@ export function DailyActionSheetRows({
                       )}
                     </div>
                   </td>
-                  <td className="px-2 py-2.5">
+                  <td className="px-1.5 py-2">
                     <div className="flex flex-col items-start gap-1">
                       <Badge variant={scalarTone(row.maxRiskScalar, row.vetoActive)}>
                         {row.maxRiskScalar.toFixed(2)}×
                       </Badge>
                       <span
-                        className="font-mono-num max-w-[140px] truncate text-[10px] text-[var(--ink-secondary)]"
+                        className="font-mono-num max-w-[110px] truncate text-[10px] text-[var(--ink-secondary)]"
                         title={row.rulesApplied.join(" | ")}
                       >
                         {formatRuleToken(row.ruleFired, isId)}
                       </span>
                     </div>
                   </td>
-                  <td className="font-mono-num px-2 py-2.5">
+                  <td className="font-mono-num px-1.5 py-2 whitespace-nowrap">
                     <div className="text-foreground">
                       <span className="text-[10px] text-[var(--ink-muted)]">E: </span>
                       {row.entryTrigger !== null ? formatPrice(row.entryTrigger, refPx) : "—"}
@@ -291,14 +291,14 @@ export function DailyActionSheetRows({
                     </div>
                     {row.invalidationReason && (
                       <div
-                        className="max-w-[145px] truncate text-[9px] text-[var(--ink-muted)]"
+                        className="max-w-[115px] truncate text-[9px] text-[var(--ink-muted)]"
                         title={row.invalidationReason}
                       >
                         {row.invalidationReason}
                       </div>
                     )}
                   </td>
-                  <td className="font-mono-num px-2 py-2.5 text-[10px]">
+                  <td className="font-mono-num px-1.5 py-2 text-[10px] whitespace-nowrap">
                     <div className="flex items-center gap-1">
                       <span className="text-[var(--ink-muted)]">FV:</span>
                       <span className="text-foreground">
@@ -330,8 +330,8 @@ export function DailyActionSheetRows({
                       </span>
                     </div>
                   </td>
-                  <td className="px-2 py-2.5">{renderExpectancyCell(row)}</td>
-                  <td className="py-2.5 pl-2 text-right">
+                  <td className="px-1.5 py-2">{renderExpectancyCell(row)}</td>
+                  <td className="py-2 pl-1.5 text-right whitespace-nowrap">
                     <CrmBridgeActions
                       asset={assetItem}
                       liveScore={row.score20d}

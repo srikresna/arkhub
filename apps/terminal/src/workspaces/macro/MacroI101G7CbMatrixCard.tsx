@@ -23,7 +23,7 @@ import {
   type G7CbBankRow
 } from "./useMacroExpansionData"
 
-const BANK_ORDER = ["FED", "ECB", "BOE", "BOJ", "RBA", "BOC", "SNB"] as const
+const BANK_ORDER = ["FED", "ECB", "BOE", "BOJ", "RBA", "BOC", "SNB", "RBNZ"] as const
 
 const BANK_LABELS: Readonly<Record<string, { readonly en: string; readonly id: string; readonly anchorSid: string }>> = {
   FED: { en: "Federal Reserve", id: "Federal Reserve", anchorSid: "FRED:DFF" },
@@ -32,7 +32,8 @@ const BANK_LABELS: Readonly<Record<string, { readonly en: string; readonly id: s
   BOJ: { en: "Bank of Japan", id: "Bank of Japan", anchorSid: "GLOBAL:POLICY_BOJ" },
   RBA: { en: "Reserve Bank of Australia", id: "Reserve Bank of Australia", anchorSid: "RBA:FIRMMCRTD" },
   BOC: { en: "Bank of Canada", id: "Bank of Canada", anchorSid: "BOC:TARGET_RATE" },
-  SNB: { en: "Swiss National Bank", id: "Swiss National Bank", anchorSid: "SNB:SARON_ON" }
+  SNB: { en: "Swiss National Bank", id: "Swiss National Bank", anchorSid: "SNB:SARON_ON" },
+  RBNZ: { en: "Reserve Bank of New Zealand", id: "Reserve Bank of New Zealand", anchorSid: "RBNZ:OCR" }
 }
 
 const METHOD_SHORT: Readonly<Record<string, string>> = {
@@ -42,7 +43,8 @@ const METHOD_SHORT: Readonly<Record<string, string>> = {
   boj_jsda_trr_jgb_df: "JSDA TRR",
   rba_f17_ags_zero_coupon_proxy: "RBA F1/F17",
   boc_valet_goc2y_terminal_proxy: "Valet CORRA/2Y",
-  snb_saron_forward_h2_h5_ch2y: "SARON H2–H5"
+  snb_saron_forward_h2_h5_ch2y: "SARON H2–H5",
+  rbnz_bkbm_swap_continuous_df: "BKBM/Swap DF"
 }
 
 function bpColor(v: number | null | undefined): string {
@@ -93,8 +95,8 @@ export function MacroI101G7CbMatrixCard({
     <FunnelPanel
       title={
         isId
-          ? "Matriks Harga Suku Bunga Bank Sentral G7+AU/CH & Suku Bunga Terminal"
-          : "G7+AU/CH Central Bank Rate Pricing & Terminal Rate Matrix"
+          ? "Matriks Harga Suku Bunga G8 CB Matrix (8 CB) & Suku Bunga Terminal"
+          : "G8 CB Matrix (8 CB) · Central Bank Rate Pricing & Terminal Rate"
       }
       stage="MAIN"
       glossaryKey="g7_cb_pricing_matrix"
@@ -115,26 +117,26 @@ export function MacroI101G7CbMatrixCard({
           )}
           {isNum(matrix?.populatedCount) && (
             <Badge variant="outline">
-              {matrix.populatedCount}/{matrix.bankCount ?? 7} CB
+              {matrix.populatedCount}/{matrix.bankCount ?? 8} CB
             </Badge>
           )}
         </div>
       }
       beginnerSummary={
         isId
-          ? "Membandingkan suku bunga acuan saat ini, proyeksi rapat berikutnya, total kenaikan/pemangkasan terharga 12 bulan, suku bunga terminal, dan divergensi kebijakan terhadap The Fed pada 7 bank sentral utama. Klik baris mana pun untuk membuka jalur per rapat & catatan metodologi."
-          : "Compares current policy rates, next-meeting implied moves, 12-month priced hikes/cuts, terminal rates, and policy divergence vs the Fed across 7 major central banks. Click any row to expand the meeting-by-meeting path and methodology notes."
+          ? "Membandingkan suku bunga acuan saat ini, proyeksi rapat berikutnya, total kenaikan/pemangkasan terharga 12 bulan, suku bunga terminal, dan divergensi kebijakan terhadap The Fed pada 8 bank sentral utama (G8). Klik baris mana pun untuk membuka jalur per rapat & catatan metodologi."
+          : "Compares current policy rates, next-meeting implied moves, 12-month priced hikes/cuts, terminal rates, and policy divergence vs the Fed across 8 major central banks (G8). Click any row to expand the meeting-by-meeting path and methodology notes."
       }
     >
       {isLoading ? (
         <div className="hairline-subtle flex h-32 items-center justify-center text-xs text-[var(--ink-muted)]">
-          {isId ? "Memuat matriks harga bank sentral G7+AU/CH..." : "Loading G7+AU/CH central bank pricing matrix..."}
+          {isId ? "Memuat matriks harga bank sentral G8 CB Matrix (8 CB)..." : "Loading G8 CB Matrix (8 CB) central bank pricing..."}
         </div>
       ) : rows.length === 0 ? (
         <div className="hairline-subtle flex h-32 items-center justify-center text-xs text-[var(--ink-muted)]">
           {isId
-            ? "Menunggu snapshot matriks harga bank sentral G7+AU/CH."
-            : "Awaiting G7+AU/CH central bank pricing matrix snapshot."}
+            ? "Menunggu snapshot matriks harga bank sentral G8 CB Matrix (8 CB)."
+            : "Awaiting G8 CB Matrix (8 CB) central bank pricing snapshot."}
         </div>
       ) : (
         <div className="space-y-3 text-xs">

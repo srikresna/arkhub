@@ -1,28 +1,10 @@
 import { memo, useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import {
-  ArrowUpRight,
-  Broadcast,
-  CalendarBlank,
-  CalendarPlus,
-  CaretLeft,
-  CaretRight,
-  Clock,
-  DownloadSimple,
-  LockSimple,
-  VideoCamera
-} from "@phosphor-icons/react"
+import { ArrowUpRight, Broadcast, CalendarBlank, CalendarPlus, CaretLeft, CaretRight, Clock, DownloadSimple, LockSimple, VideoCamera } from "@phosphor-icons/react"
 import { api, type LiveSessionItem } from "../lib/api"
 import { useApp } from "../lib/context"
 import { BlurFade, MagicPageHeader } from "../components/magic/MagicPrimitives"
-import {
-  Badge,
-  Button,
-  EmptyState,
-  ErrorState,
-  SegmentedTabs,
-  SkeletonRows
-} from "../components/ui/Primitives"
+import { Badge, Button, EmptyState, ErrorState, SegmentedTabs, SkeletonRows } from "../components/ui/Primitives"
 import { cn } from "../lib/cn"
 
 const WEEKDAYS_ID = ["SEN", "SEL", "RAB", "KAM", "JUM", "SAB", "MIN"]
@@ -36,38 +18,38 @@ function toDayKey(date: Date): string {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
 }
 
+function getTzSuffix(date: Date): string {
+  if (date.getTimezoneOffset() === -420) return "WIB"
+  const part = new Intl.DateTimeFormat("en-US", { timeZoneName: "short" })
+    .formatToParts(date)
+    .find((p) => p.type === "timeZoneName")?.value
+  return part || "WIB"
+}
+
 function formatTime24(iso: string): string {
   const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return "-"
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
-const DATE_FULL_ID = new Intl.DateTimeFormat("id-ID", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric"
-})
+function formatTimeWithTz(startsAt: string, endsAt?: string | null): string {
+  const start = new Date(startsAt)
+  if (Number.isNaN(start.getTime())) return "-"
+  const tz = getTzSuffix(start)
+  const startLabel = `${pad2(start.getHours())}:${pad2(start.getMinutes())}`
+  if (endsAt) {
+    const end = new Date(endsAt)
+    if (Number.isFinite(end.getTime()) && end.getTime() > start.getTime()) {
+      return `${startLabel}–${pad2(end.getHours())}:${pad2(end.getMinutes())} ${tz}`
+    }
+  }
+  return `${startLabel} ${tz}`
+}
 
-const DATE_FULL_EN = new Intl.DateTimeFormat("en-US", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric"
-})
-
-const DATE_SHORT_ID = new Intl.DateTimeFormat("id-ID", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric"
-})
-
-const DATE_SHORT_EN = new Intl.DateTimeFormat("en-US", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric"
-})
+const DATE_FULL_ID = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+const DATE_FULL_EN = new Intl.DateTimeFormat("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+const DATE_SHORT_ID = new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+const DATE_SHORT_EN = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
 
 function formatDateFull(date: Date, locale: "id" | "en"): string {
   return (locale === "id" ? DATE_FULL_ID : DATE_FULL_EN).format(date)
@@ -90,7 +72,11 @@ function formatPlatform(platform: LiveSessionItem["platform"]): string {
 function buildGoogleCalendarUrl(session: LiveSessionItem): string {
   const toGcalUtc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z")
   const start = new Date(session.startsAt)
-  const end = new Date(start.getTime() + 60 * 60 * 1000)
+  const parsedEnd = session.endsAt ? new Date(session.endsAt) : null
+  const end =
+    parsedEnd && Number.isFinite(parsedEnd.getTime()) && parsedEnd.getTime() > start.getTime()
+      ? parsedEnd
+      : new Date(start.getTime() + 60 * 60 * 1000)
   const details = [
     `Mentor: ${session.mentorName}`,
     `Platform: ${formatPlatform(session.platform)}`,
@@ -134,12 +120,10 @@ const SessionCountdown = memo(function SessionCountdown({
   locale: "id" | "en"
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now())
-
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 30_000)
     return () => window.clearInterval(timer)
   }, [])
-
   return <>{formatCountdown(targetIso, nowMs, locale)}</>
 })
 
@@ -149,11 +133,7 @@ function buildCalendarCells(year: number, month: number): { date: Date; key: str
   const start = new Date(year, month, 1 - mondayStart)
   return Array.from({ length: 42 }, (_, idx) => {
     const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + idx)
-    return {
-      date,
-      key: toDayKey(date),
-      inMonth: date.getMonth() === month
-    }
+    return { date, key: toDayKey(date), inMonth: date.getMonth() === month }
   })
 }
 
@@ -164,6 +144,7 @@ export function SchedulePage() {
 
   const today = useMemo(() => new Date(), [])
   const todayKey = useMemo(() => toDayKey(today), [today])
+  const localTz = useMemo(() => getTzSuffix(today), [today])
 
   const [viewYear, setViewYear] = useState(() => today.getFullYear())
   const [viewMonth, setViewMonth] = useState(() => today.getMonth())
@@ -181,9 +162,7 @@ export function SchedulePage() {
   const allSessions = useMemo<LiveSessionItem[]>(() => {
     if (scheduleQuery.data?.sessions) return scheduleQuery.data.sessions
     const map = new Map<string, LiveSessionItem>()
-    for (const s of [...upcoming, ...recordings]) {
-      map.set(s.id, s)
-    }
+    for (const s of [...upcoming, ...recordings]) map.set(s.id, s)
     return Array.from(map.values()).sort(
       (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
     )
@@ -215,19 +194,23 @@ export function SchedulePage() {
 
   const cells = useMemo(() => buildCalendarCells(viewYear, viewMonth), [viewYear, viewMonth])
 
-  const monthHeading = useMemo(() => {
-    return new Date(viewYear, viewMonth, 1).toLocaleDateString(isId ? "id-ID" : "en-US", {
-      month: "long",
-      year: "numeric"
-    })
-  }, [viewYear, viewMonth, isId])
+  const monthHeading = useMemo(
+    () =>
+      new Date(viewYear, viewMonth, 1).toLocaleDateString(isId ? "id-ID" : "en-US", {
+        month: "long",
+        year: "numeric"
+      }),
+    [viewYear, viewMonth, isId]
+  )
 
-  const monthSessionCount = useMemo(() => {
-    return allSessions.filter((s) => {
-      const d = new Date(s.startsAt)
-      return d.getFullYear() === viewYear && d.getMonth() === viewMonth
-    }).length
-  }, [allSessions, viewYear, viewMonth])
+  const monthSessionCount = useMemo(
+    () =>
+      allSessions.filter((s) => {
+        const d = new Date(s.startsAt)
+        return d.getFullYear() === viewYear && d.getMonth() === viewMonth
+      }).length,
+    [allSessions, viewYear, viewMonth]
+  )
 
   const selectedDateObj = useMemo(() => {
     const [y, m, d] = selectedDayKey.split("-").map(Number)
@@ -245,21 +228,11 @@ export function SchedulePage() {
   }
 
   const handlePrevMonth = () => {
-    if (viewMonth === 0) {
-      setViewMonth(11)
-      setViewYear((y) => y - 1)
-    } else {
-      setViewMonth((m) => m - 1)
-    }
+    if (viewMonth === 0) { setViewMonth(11); setViewYear((y) => y - 1) } else { setViewMonth((m) => m - 1) }
   }
 
   const handleNextMonth = () => {
-    if (viewMonth === 11) {
-      setViewMonth(0)
-      setViewYear((y) => y + 1)
-    } else {
-      setViewMonth((m) => m + 1)
-    }
+    if (viewMonth === 11) { setViewMonth(0); setViewYear((y) => y + 1) } else { setViewMonth((m) => m + 1) }
   }
 
   const handleToday = () => {
@@ -278,8 +251,8 @@ export function SchedulePage() {
         title={t.schedule.title}
         description={
           isId
-            ? "Agenda bedah pasar live bersama mentor dan arsip rekaman sesi."
-            : "Live mentor sessions and recorded desk reviews."
+            ? `Agenda bedah pasar live bersama mentor dan arsip rekaman sesi (zona waktu ${localTz}).`
+            : `Live mentor sessions and recorded desk reviews (${localTz} time).`
         }
         actions={
           <SegmentedTabs<"calendar" | "recordings">
@@ -287,16 +260,8 @@ export function SchedulePage() {
             onChange={setTab}
             ariaLabel="Schedule view"
             options={[
-              {
-                value: "calendar",
-                label: isId
-                  ? `Kalender (${upcoming.length})`
-                  : `Calendar (${upcoming.length})`
-              },
-              {
-                value: "recordings",
-                label: `${t.schedule.recordingsTab} (${recordings.length})`
-              }
+              { value: "calendar", label: isId ? `Kalender (${upcoming.length})` : `Calendar (${upcoming.length})` },
+              { value: "recordings", label: `${t.schedule.recordingsTab} (${recordings.length})` }
             ]}
           />
         }
@@ -305,11 +270,7 @@ export function SchedulePage() {
       {scheduleQuery.isLoading ? (
         <SkeletonRows rows={5} label={t.common.loading} />
       ) : scheduleQuery.isError ? (
-        <ErrorState
-          message={t.common.errorGeneric}
-          onRetry={() => scheduleQuery.refetch()}
-          retryLabel={t.common.retry}
-        />
+        <ErrorState message={t.common.errorGeneric} onRetry={() => scheduleQuery.refetch()} retryLabel={t.common.retry} />
       ) : tab === "calendar" ? (
         <div className="space-y-5">
           {featured ? (
@@ -323,18 +284,14 @@ export function SchedulePage() {
                     </span>
                   ) : (
                     <span className="font-mono-num text-[10px] font-semibold tracking-[0.16em] text-[var(--accent-phi)] uppercase">
-                      {isId ? "SESI BERIKUTNYA" : "NEXT LIVE"} ·{" "}
-                      <SessionCountdown targetIso={featured.startsAt} locale={locale} />
+                      {isId ? "SESI BERIKUTNYA" : "NEXT LIVE"} · <SessionCountdown targetIso={featured.startsAt} locale={locale} />
                     </span>
                   )}
                   <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
-                    {formatDateShort(featured.startsAt, locale)} ·{" "}
-                    {isId ? "Mulai" : "Starts"} {formatTime24(featured.startsAt)}
+                    {formatDateShort(featured.startsAt, locale)} · {formatTimeWithTz(featured.startsAt, featured.endsAt)}
                   </span>
                 </div>
-                <h2 className="font-editorial text-2xl font-normal text-[var(--ink-primary)]">
-                  {featured.title}
-                </h2>
+                <h2 className="font-editorial text-2xl font-normal text-[var(--ink-primary)]">{featured.title}</h2>
                 <p className="text-xs text-[var(--ink-muted)]">
                   {featured.mentorName} · {formatPlatform(featured.platform)}
                 </p>
@@ -367,36 +324,20 @@ export function SchedulePage() {
               <div className="lg:col-span-8">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6">
                   <div className="flex items-baseline gap-3">
-                    <h2 className="font-editorial text-2xl font-normal capitalize text-[var(--ink-primary)]">
-                      {monthHeading}
-                    </h2>
+                    <h2 className="font-editorial text-2xl font-normal capitalize text-[var(--ink-primary)]">{monthHeading}</h2>
                     <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
-                      {monthSessionCount} {isId ? "sesi" : "sessions"}
+                      {monthSessionCount} {isId ? "sesi" : "sessions"} · {localTz}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handleToday}
-                      className="h-8 cursor-pointer rounded-sm border border-[var(--border-subtle)] px-2.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
-                    >
+                    <button type="button" onClick={handleToday} className="h-8 cursor-pointer rounded-sm border border-[var(--border-subtle)] px-2.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]">
                       {isId ? "Hari Ini" : "Today"}
                     </button>
-                    <button
-                      type="button"
-                      aria-label="Previous month"
-                      onClick={handlePrevMonth}
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border border-[var(--border-subtle)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
-                    >
+                    <button type="button" aria-label="Previous month" onClick={handlePrevMonth} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border border-[var(--border-subtle)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]">
                       <CaretLeft size={15} />
                     </button>
-                    <button
-                      type="button"
-                      aria-label="Next month"
-                      onClick={handleNextMonth}
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border border-[var(--border-subtle)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
-                    >
+                    <button type="button" aria-label="Next month" onClick={handleNextMonth} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border border-[var(--border-subtle)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]">
                       <CaretRight size={15} />
                     </button>
                   </div>
@@ -404,10 +345,7 @@ export function SchedulePage() {
 
                 <div className="grid grid-cols-7 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70">
                   {weekdays.map((wd) => (
-                    <div
-                      key={wd}
-                      className="px-2 py-2.5 text-center font-mono-num text-[10px] font-medium tracking-[0.14em] text-[var(--ink-muted)]"
-                    >
+                    <div key={wd} className="px-2 py-2.5 text-center font-mono-num text-[10px] font-medium tracking-[0.14em] text-[var(--ink-muted)]">
                       {wd}
                     </div>
                   ))}
@@ -441,7 +379,6 @@ export function SchedulePage() {
                         {isSelected ? (
                           <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-[var(--ink-primary)]" />
                         ) : null}
-
                         <div className="flex items-center justify-between gap-1">
                           <span
                             className={cn(
@@ -458,9 +395,7 @@ export function SchedulePage() {
                             {cell.date.getDate()}
                           </span>
                           {daySessions.length > 0 ? (
-                            <span className="font-mono-num text-[9px] text-[var(--ink-muted)] sm:hidden">
-                              {daySessions.length}
-                            </span>
+                            <span className="font-mono-num text-[9px] text-[var(--ink-muted)] sm:hidden">{daySessions.length}</span>
                           ) : null}
                         </div>
 
@@ -477,9 +412,7 @@ export function SchedulePage() {
                                     : "border-[var(--border-strong)] bg-[var(--bg-subtle)]/80 text-[var(--ink-secondary)]"
                               )}
                             >
-                              <span className="font-mono-num mr-1 text-[9.5px] opacity-80">
-                                {formatTime24(s.startsAt)}
-                              </span>
+                              <span className="font-mono-num mr-1 text-[9.5px] opacity-80">{formatTime24(s.startsAt)}</span>
                               <span>{s.title}</span>
                             </div>
                           ))}
@@ -517,12 +450,8 @@ export function SchedulePage() {
                 <div className="border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6">
                   <p className="font-mono-num text-[10px] tracking-[0.16em] text-[var(--accent-phi)] uppercase">
                     {selectedDayKey === todayKey
-                      ? isId
-                        ? "AGENDA HARI INI"
-                        : "TODAY'S SCHEDULE"
-                      : isId
-                        ? "DETAIL TANGGAL"
-                        : "SELECTED DATE"}
+                      ? isId ? "AGENDA HARI INI" : "TODAY'S SCHEDULE"
+                      : isId ? "DETAIL TANGGAL" : "SELECTED DATE"}
                   </p>
                   <h3 className="font-editorial mt-1 text-xl font-normal capitalize text-[var(--ink-primary)]">
                     {formatDateFull(selectedDateObj, locale)}
@@ -536,9 +465,7 @@ export function SchedulePage() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 font-mono-num text-xs font-semibold text-[var(--ink-primary)]">
                             <Clock size={13} className="text-[var(--accent-phi)]" />
-                            <span>
-                              {isId ? "Mulai" : "Starts"} {formatTime24(session.startsAt)}
-                            </span>
+                            <span>{formatTimeWithTz(session.startsAt, session.endsAt)}</span>
                           </span>
                           {session.status === "live" ? (
                             <Badge tone="loss" className="font-mono-num gap-1">
@@ -557,25 +484,19 @@ export function SchedulePage() {
                         </div>
 
                         <div>
-                          <h4 className="text-base font-semibold text-[var(--ink-primary)]">
-                            {session.title}
-                          </h4>
+                          <h4 className="text-base font-semibold text-[var(--ink-primary)]">{session.title}</h4>
                           <p className="mt-1 text-xs text-[var(--ink-muted)]">
                             {session.mentorName} · {formatPlatform(session.platform)}
                           </p>
                           {session.description ? (
-                            <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                              {session.description}
-                            </p>
+                            <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)]">{session.description}</p>
                           ) : null}
                         </div>
 
                         {session.allowedRoles.length > 0 ? (
                           <div className="flex flex-wrap gap-1.5">
                             {session.allowedRoles.map((r) => (
-                              <Badge key={r.id} tone="neutral">
-                                {r.name}
-                              </Badge>
+                              <Badge key={r.id} tone="neutral">{r.name}</Badge>
                             ))}
                           </div>
                         ) : null}
@@ -592,9 +513,7 @@ export function SchedulePage() {
                             ) : (
                               <p className="text-xs text-[var(--ink-muted)]">
                                 {session.hasAccess
-                                  ? isId
-                                    ? "Rekaman belum diunggah."
-                                    : "Recording not uploaded yet."
+                                  ? isId ? "Rekaman belum diunggah." : "Recording not uploaded yet."
                                   : t.schedule.lockedRole}
                               </p>
                             )
@@ -602,11 +521,7 @@ export function SchedulePage() {
                             <>
                               {session.hasAccess && session.joinUrl ? (
                                 <a href={session.joinUrl} target="_blank" rel="noreferrer">
-                                  <Button
-                                    variant={session.status === "live" ? "primary" : "secondary"}
-                                    size="sm"
-                                    className="w-full gap-1.5"
-                                  >
+                                  <Button variant={session.status === "live" ? "primary" : "secondary"} size="sm" className="w-full gap-1.5">
                                     <span>{t.schedule.joinNow}</span>
                                     <ArrowUpRight size={14} aria-hidden="true" />
                                   </Button>
@@ -618,20 +533,11 @@ export function SchedulePage() {
                                 </Badge>
                               )}
                               <div className="grid grid-cols-2 gap-1.5">
-                                <a
-                                  href={buildGoogleCalendarUrl(session)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex h-8 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
-                                >
+                                <a href={buildGoogleCalendarUrl(session)} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]">
                                   <CalendarPlus size={13} aria-hidden="true" />
                                   <span>Google Cal</span>
                                 </a>
-                                <a
-                                  href={`/api/schedule/${encodeURIComponent(session.id)}/ics`}
-                                  download
-                                  className="inline-flex h-8 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
-                                >
+                                <a href={`/api/schedule/${encodeURIComponent(session.id)}/ics`} download className="inline-flex h-8 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]">
                                   <DownloadSimple size={13} aria-hidden="true" />
                                   <span>.ICS</span>
                                 </a>
@@ -669,11 +575,9 @@ export function SchedulePage() {
                               className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-3 py-2 text-left transition-colors hover:border-[var(--border-strong)]"
                             >
                               <div className="min-w-0">
-                                <p className="truncate text-xs font-medium text-[var(--ink-primary)]">
-                                  {s.title}
-                                </p>
+                                <p className="truncate text-xs font-medium text-[var(--ink-primary)]">{s.title}</p>
                                 <p className="font-mono-num mt-0.5 text-[10.5px] text-[var(--ink-muted)]">
-                                  {formatDateShort(s.startsAt, locale)} · {formatTime24(s.startsAt)}
+                                  {formatDateShort(s.startsAt, locale)} · {formatTimeWithTz(s.startsAt, s.endsAt)}
                                 </p>
                               </div>
                               <CaretRight size={13} className="shrink-0 text-[var(--ink-muted)]" />
@@ -693,18 +597,13 @@ export function SchedulePage() {
       ) : (
         <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
           {recordings.map((session) => (
-            <div
-              key={session.id}
-              className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6"
-            >
+            <div key={session.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
               <div className="min-w-0">
                 <p className="font-mono-num text-xs text-[var(--ink-muted)]">
-                  {formatDateShort(session.startsAt, locale)} · {formatTime24(session.startsAt)} ·{" "}
+                  {formatDateShort(session.startsAt, locale)} · {formatTimeWithTz(session.startsAt, session.endsAt)} ·{" "}
                   {session.mentorName} · {formatPlatform(session.platform)}
                 </p>
-                <h3 className="mt-1 text-base font-medium text-[var(--ink-primary)]">
-                  {session.title}
-                </h3>
+                <h3 className="mt-1 text-base font-medium text-[var(--ink-primary)]">{session.title}</h3>
               </div>
               <div className="shrink-0">
                 {session.hasAccess && session.recordingUrl ? (
@@ -719,9 +618,7 @@ export function SchedulePage() {
                     <LockSimple size={12} aria-hidden="true" />
                     <span>
                       {session.hasAccess
-                        ? isId
-                          ? "Rekaman belum diunggah"
-                          : "Recording pending"
+                        ? isId ? "Rekaman belum diunggah" : "Recording pending"
                         : t.schedule.lockedRole}
                     </span>
                   </Badge>

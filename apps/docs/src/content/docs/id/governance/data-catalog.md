@@ -1,9 +1,9 @@
 ---
 title: "Hierarki Sumber Tier 0–2 & Jeda Publikasi"
-description: "Sumber resmi primer Tier-0 lintas 30+ penyedia, validasi silang Tier-1, telemetri pasar sekunder Tier-2, 900+ seri aktif live lintas 25 domain mentah, dan jeda publikasi."
+description: "Sumber resmi primer Tier-0 lintas 30+ penyedia, validasi silang Tier-1, telemetri pasar sekunder Tier-2, 1.271 seri aktif live (1.200+) lintas 28 domain mentah, dan jeda publikasi."
 ---
 
-ΦARK WATCH memantau **900+ seri aktif live makroekonomi, likuiditas, bank sentral global, arus modal, positioning, GEX opsi, derivatif kripto, komoditas fisik, struktur ekuitas, dan siklus korporasi** lintas **25 domain mentah institusional** dan **30+ penyedia resmi dan institusional**, diatur dalam hierarki sumber Tier 0–2 secara ketat. [Telusuri seluruh 900+ seri live pada Katalog Data ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)
+ΦARK WATCH memantau **1.271 seri aktif live makroekonomi, likuiditas, bank sentral global (8 CB G8 / 39 CB Global + 13/13 umpan RSS resmi CB), arus modal, positioning, GEX opsi, derivatif kripto, komoditas fisik, struktur ekuitas, dan siklus korporasi (1.200+)** lintas **28 domain mentah institusional** dan **30+ penyedia resmi dan institusional**, diatur dalam hierarki sumber Tier 0–2 secara ketat. [Telusuri seluruh 1.271 seri live pada Katalog Data ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)
 
 ## Tier-0 · Resmi Bank Sentral, Regulator & Lembaga Statistik
 
@@ -21,7 +21,7 @@ Sumber kebenaran primer untuk seluruh angka makro, kurva obligasi, neraca bank s
 | **Investment Company Institute (ICI Weekly Flows)** | Estimasi Arus Dana Gabungan Mingguan Reksa Dana & ETF AS Resmi ($M, diparsing ketat pada blok mingguan): ICI:FLOW_TOTAL_M, EQ_DOM_M, EQ_WORLD_M, BOND_TAXABLE_M, BOND_MUNI_M, HYBRID_M & COMMOD_M |
 | **ECB Data Portal (European Central Bank)** | Likuiditas Berlebih Eurosystem penuh, Kurva Yield AAA & Sovereign (Bund, BTP), Agregat Moneter M3 YoY, HICP Utama & Inti YoY, €STR, serta ECB Wage Tracker (EWT: INWS, INWX, INWR) dengan pemisahan Point-in-Time ketat antara histori terealisasi (ts <= hari ini) dan panduan kontrak ke depan (ts > hari ini) |
 | **BoE IADB, UK ONS, JSDA & Japan MoF / Bank of Japan** | SONIA, Kurva Spot BoE SONIA OIS (1B–2T bootstrap SVD log-DF kontinu), Kurva Gilt, UK_BEI_10Y, Persetujuan KPR & M4; UK ONS Inflasi Jasa, Upah Reguler & PSNB; JSDA Tokyo GC Repo Rate (TRR ON–1T + basis specialness); Kurva JGB MoF 1Y–30Y, Arus Mingguan MoF Jepang & Histori Intervensi FX, Suku Bunga Call & Basis Moneter BoJ YoY |
-| **RBA (Australia), Bank of Canada (Valet) & Swiss National Bank (SNB)** | Umpan resmi suku bunga jangka pendek G7+AU/CH: Tabel Statistik RBA F1 & F17 (RBA:FIRMM*, RBA:FZCY* yield zero-coupon kontinu dengan catatan swap-spread AGS-OIS), BoC Valet (BOC:CORRA, BOC:TARGET_RATE, BOC:GOC_2Y), dan SNB SARON overnight (H0) serta kuotasi forward SARON H2–H5 (SNB:SAR1W..SAR3M, mengecualikan compound historis H6–H8) untuk Matriks Harga 7 Bank Sentral CBWATCH:* |
+| **RBA (Australia), Bank of Canada (Valet), Swiss National Bank (SNB) & RBNZ (New Zealand)** | Umpan resmi suku bunga pendek, kurva, Terms of Trade & intervensi G8: Tabel Statistik RBA F1/F17/I2 (RBA:FIRMM*, RBA:FZCY*, RBA:ICP_*), BoC Valet (BOC:CORRA, BOC:TARGET_RATE, BOC:GOC_2Y, BOC:BCPI_*), SNB SARON overnight (H0), forward SARON H2–H5 & Sight Deposits Mingguan (SNB:SIGHT_DEPOSITS_TOTAL), serta RBNZ OCR, BKBM & ToT Komoditas untuk Matriks Kebijakan 8 CB G8 & 39 CB Global plus 13/13 umpan RSS resmi bank sentral |
 | **BIS SDMX v2 & OECD SDMX (alat inspeksi terminal)** | BIS Global Liquidity Indicators (GLI USD/EUR/JPY), Real Effective Exchange Rates (REER US/EU/JP/CN/GB), Credit-to-GDP Gaps, Debt Service Ratios (DSR), Impuls Kredit Tiongkok Biggs–Mayer–Pick (2010) eksak yang memadukan stok WS_TC XDC (GLOBAL:BIS_CN_PRIVATE_CREDIT_XDC) & rasio % PDB (770) ke DIY:CN_CREDIT_IMPULSE_GDP_PCT, serta OECD Composite Leading Indicators (alat inspeksi terminal) Bulanan & Difusi Global (DIY:OECD_CLI_DIFFUSION_PCT) |
 | **IMF SDMX 3.0 (International Monetary Fund)** | Porsi Cadangan Devisa Global COFER Kuartalan (USD, EUR, JPY, GBP, CNY) dan Cadangan Emas Fisik Bank Sentral Resmi IRFCL Bulanan (Metrik Ton) |
 | **US Energy Information Administration (EIA API v2)** | 15 seri aktif mingguan minyak bumi, gas alam & neraca global: Minyak Mentah Komersial, Cushing, Cadangan Minyak Strategis (WCSSTUS1), Bensin, Distilat, Penyimpanan Gas Alam, Output AS/Utilisasi Kilang/Ekspor/Permintaan WPSR, serta Neraca Minyak Global & Kapasitas Cadangan OPEC STEO (batas PIT ketat) |
@@ -32,7 +32,7 @@ Digunakan untuk validasi silang harga/yield, failover redundan, dan sumber data 
 
 | Penyedia | Cakupan Dataset |
 |---|---|
-| **EODHD** | Corporate Market Distress Index (CMDI 2005+), Spread Stres Pendanaan, Baltic Dry Index, Harga EOD Logam/FX/Kripto, CDS & Premi Risiko Sovereign 10 Negara (EODHD:SOV_CDS_*, SOV_RISK_PREM_*), 8 Kurva.GBOND 2Y/30Y Diperluas (CN2Y, CN30Y, CH2Y, DE2Y, IT2Y, FR2Y, UK2Y, JP2Y), 6 Cross FX (USDCNY, USDCNH, EURGBP, AUDJPY, USDCAD, USDCHF), Kalender Kejutan Ekonomi 9 Negara (ESI:* + PMI/TSF Tiongkok CAL_CN:* + Tokyo Core CPI CAL_JP:TOKYO_CORE_CPI_YOY), serta Breadth & Momentum Revisi EPS NTM 11 Sektor |
+| **EODHD** | Corporate Market Distress Index (CMDI 2005+), Spread Stres Pendanaan, Baltic Dry Index, Harga EOD Logam/FX/Kripto, CDS & Premi Risiko Sovereign 10 Negara (EODHD:SOV_CDS_*, SOV_RISK_PREM_*), 8 Kurva.GBOND 2Y/30Y Diperluas (CN2Y, CN30Y, CH2Y, DE2Y, IT2Y, FR2Y, UK2Y, JP2Y), 28 Pasangan FX G8 & Cross CNY, Kalender Kejutan Ekonomi Multi-Negara 22 Ekonomi (ESI:* + PMI/TSF Tiongkok CAL_CN:* + Tokyo Core CPI CAL_JP:TOKYO_CORE_CPI_YOY), serta Breadth & Momentum Revisi EPS NTM 11 Sektor |
 | **Financial Modeling Prep (FMP)** | Kalender Ekonomi & Earnings, Validasi Silang COT, Probabilitas Resesi (Chauvet–Piger), Harga EOD Ekuitas/Indeks, Forward NTM P/E & Forward ERP Top-50 S&P 500 Berbobot Kapitalisasi (vs 10Y & DFII10), Difusi Upgrade Konsensus Sell-Side & Implied Upside, Arus 44 ETF Lintas Aset & Global/FX/EM (termasuk 14 ETF Global/EM: FXE, FXY, FXB, FXA, FXI, KWEB, MCHI, EEM, EZU, EWJ, EWG, EWU, EWA, EWC), serta Dekomposisi Lompatan Event Intraday 08:30 / 14:00 ET |
 
 ## Tier-2 · Gray-Zone & Sekunder (Wajib Degradable: Tidak Pernah Jadi Basis Tunggal)
@@ -53,16 +53,17 @@ Dapat berhenti sementara akibat proteksi bot atau perubahan markup; seluruh pipe
 | **OKX Public Derivatives Feed** | Funding Rate Perpetual BTC & ETH, Open Interest, Basis Mark-Index, Ketidakseimbangan Order-Book & Likuidasi Publik |
 | **GDELT 2.0 Global Event & Knowledge Graph** | Telemetri Peristiwa Geopolitik Global 15-Menit, Frekuensi Sebutan & Nada Media (Konteks Naratif Degradable) |
 
-## Perluasan Makro Global, Arus Modal & Derivatif Institusional (900+ Seri · 25 Domain Mentah · 30+ Penyedia)
+## Perluasan Makro Global, Arus Modal & Derivatif Institusional (1.271 Seri Aktif · 1.200+ · 28 Domain Mentah · 30+ Penyedia)
 
-Arsitektur data institusional mencakup **900+ seri aktif live** lintas **25 domain mentah institusional** dan **30+ bank sentral resmi, badan statistik, serta umpan pasar institusional** — termasuk perluasan penuh **I-101 Fase 2 & Fase 3** lintas kurva bank sentral G7+AU/CH, GEX opsi FX CME, indeks kejutan multi-negara, valuasi forward korporasi, dan arus ETF global:
+Arsitektur data institusional mencakup **1.271 seri aktif live (1.200+)** lintas **28 domain mentah institusional**, **5 Meja Institusi**, **39 aset IMPACT**, dan **30+ bank sentral resmi, badan statistik, serta umpan pasar institusional** — termasuk perluasan penuh **I-101 & I-102** lintas 8 bank sentral G8 / 39 CB global, 13/13 umpan RSS resmi CB, 16 jangkar Macro Fair-Value, kurva XCCY CIP 7-pasangan, GEX opsi FX CME, indeks kejutan multi-negara 22 ekonomi, valuasi forward korporasi, dan arus ETF global:
 
 | Meja Institusi | Cakupan Analitik & Seri Kanonik Tercermin | Penyedia Resmi / Institusional Utama |
 |---|---|---|
 | **1. Treasury Plumbing, Volatilitas & Struktur Ekuitas** | CBOE `VVIX`, `COR1M`, `COR3M`, `RVX`, `VIX1D`, `VXD`, `DSPX` & Rasio Put/Call Harian; Trio Repo OFR STFM, `MMF` & `FSI`; Primary Dealer NY Fed (`PD:*`); FiscalData `MTS` & alokasi lelang 10Y/30Y; FRED `WEI`, `STLENI`, `BACTSAMFRBDAL`, `HY CCC−BB` (`BAMLH0A3HYC`/`BAMLH0A1HYBB`); **Manufaktur Regional Fed 5 Distrik** (`RICHMOND:*`, `KCFED:*`, `DIY:REGIONAL_FED_MFG_5`); **Zillow ZORI** (`ZILLOW:US_ZORI*`); **Arus Mingguan ICI** (`ICI:FLOW_*`); Margin Debt FINRA, DIY `DIX` & Buyback Blackout; Yale Shiller CAPE/ECY; Pendapatan TSMC | CBOE, OFR, NY Fed, Richmond Fed, KC Fed, US Treasury FiscalData, ICI, Zillow, FINRA, Yale Shiller, FRED |
-| **2. Dolar Global, Bank Sentral G7+AU/CH & Arus Sovereign** | **Matriks Harga Bank Sentral G7+AU/CH** (`CBWATCH:*`: FedWatch vs Dot Plot, ECB €STR, BoE SONIA OIS SVD log-DF kontinu, BoJ JSDA TRR + basis GC-repo, **RBA F1/F17**, **BoC Valet CORRA/2Y**, **SNB forward SARON H2–H5**); **ECB Wage Tracker EWT** pemisahan PIT ketat (`ECB:EWT_*`); **6 permukaan GEX Opsi FX CME** (`EUU`, `JPU`, `GBU`, `ADU`, `CAU`, `CHU`); **CFETS CNY Fix** (`CFETS:USDCNY_FIX`, `DIY:CNY_FIX_SPOT_DIV_PIPS`); **ESI 9 Negara & Spread Relatif** (`ESI:*`, `CAL_CN:*`, `CAL_JP:TOKYO_CORE_CPI_YOY`); **CDS Sovereign 10 Negara** & **8 `.GBOND` 2Y/30Y Diperluas**; UK ONS, Japan MoF, TIC, BIS SDMX v2, IMF `COFER`/`IRFCL`, `XCCY:*` | Fed, ECB, BoE IADB, BoJ/JSDA/MoF, RBA, BoC, SNB, CME Group, CFETS, BIS SDMX v2, IMF SDMX 3.0, EODHD |
-| **3. Kripto Institusional (Deribit, Hyperliquid & On-Chain)** | Seri `DERIBIT:*` BTC/ETH `DVOL`, skew 25-delta, kemiringan tenor, Max Pain OI & VRP 30H; Funding multi-venue Hyperliquid (`BinPerp`/`BybitPerp`/`HlPerp`); Seri `STABLE:*` Fiat Dry Powder vs `USDe`; Coin Metrics `MVRV`, `Puell Multiple`, `Hash Ribbons` & `% Suplai di Bursa`; DeFiLlama ETH/L2 TVL/Biaya/DEX/APR Lido stETH; Ultrasound Burn, Blobscan, Mempool, Alternative.me F&G & DIY CME Crypto Basis vs SOFR | Deribit Public v2, Hyperliquid, DeFiLlama, Coin Metrics Community v4, Ultrasound, Blobscan, Mempool, CME, OKX |
-| **4. Komoditas Fisik, Positioning & Derivatif** | Seri `COT:*` lintas **31 kontrak CFTC COT aktif** (termasuk Brent `06765T`); Seri `CME:*` `RNSK`, Basis-Momentum `20H`/`60H` & Black-76 Dealer GEX (`OG`, `SO`, `HXE`, `LO`, `ES`, `NQ`, `ZN`, `BTC`, `ETH`); `COMEX:*` stok Registered/Eligible & Pengiriman MTD; **15 seri EIA API v2** WPSR & STEO (`WCSSTUS1`, Output AS, Utilisasi Kilang, Kapasitas Cadangan OPEC); Rig Baker Hughes; **Impuls Kredit Tiongkok Biggs–Mayer–Pick Eksak** (`GLOBAL:BIS_CN_PRIVATE_CREDIT_XDC` + `770` -> `DIY:CN_CREDIT_IMPULSE_GDP_PCT`) & **Difusi OECD CLI** (`DIY:OECD_CLI_DIFFUSION_PCT`) | CFTC Socrata, CME Group, COMEX Daily Stocks, EIA API v2, Baker Hughes, BIS SDMX v2, OECD |
+| **2. Dolar Global, Basis XCCY CIP 7-Pasangan & Arus Sovereign** | **Basis XCCY CIP 7-Pasangan** (`XCCY:EURUSD_3M`, `GBPUSD_3M`, `USDJPY_3M`, `AUDUSD_3M`, `USDCAD_3M`, `USDCHF_3M`, `NZDUSD_3M`); **ECB Wage Tracker EWT** pemisahan PIT ketat (`ECB:EWT_*`); **6 permukaan GEX Opsi FX CME** (`EUU`, `JPU`, `GBU`, `ADU`, `CAU`, `CHU`); **CFETS CNY Fix** (`CFETS:USDCNY_FIX`, `DIY:CNY_FIX_SPOT_DIV_PIPS`); **ESI Multi-Negara 22 Ekonomi & Spread Relatif** (`ESI:*`, `CAL_CN:*`, `CAL_JP:TOKYO_CORE_CPI_YOY`); **CDS Sovereign 10 Negara** & **8 `.GBOND` 2Y/30Y Diperluas**; UK ONS, Japan MoF, TIC, BIS SDMX v2, IMF `COFER`/`IRFCL` | Fed, ECB, BoE IADB, BoJ/JSDA/MoF, CME Group, CFETS, BIS SDMX v2, IMF SDMX 3.0, EODHD |
+| **3. Meja FX G8 & Bank Sentral (I-102)** | **Matriks Harga 8 Bank Sentral G8** (`CBWATCH:*`: Fed, ECB, BoE SONIA OIS SVD log-DF, BoJ JSDA TRR, RBA F1/F17, BoC Valet CORRA/2Y, SNB forward SARON H2–H5, **RBNZ OCR/BKBM**) + **Matriks 39 Bank Sentral Global** + **13/13 umpan RSS resmi CB**; **16 jangkar Macro Fair-Value**; heatmap 8×8 5-mode lintas **28 pasangan FX G8** (`DOL`/`HML_FX` carry Z); SNB Weekly Sight Deposits (`SNB:SIGHT_DEPOSITS_TOTAL`); Terms of Trade komoditas (`RBA I2`, `BoC BCPI`, `RBNZ ToT`); spillover anti-Epps 10×11 & gerbang `RQ-09b` Carry-Crash | Fed, ECB, BoE, BoJ/MoF, RBA, BoC Valet, SNB, RBNZ, BIS SDMX v2 |
+| **4. Kripto Institusional (Deribit, Hyperliquid & On-Chain)** | Seri `DERIBIT:*` BTC/ETH `DVOL`, skew 25-delta, kemiringan tenor, Max Pain OI & VRP 30H; Funding multi-venue Hyperliquid (`BinPerp`/`BybitPerp`/`HlPerp`); Seri `STABLE:*` Fiat Dry Powder vs `USDe`; Coin Metrics `MVRV`, `Puell Multiple`, `Hash Ribbons` & `% Suplai di Bursa`; DeFiLlama ETH/L2 TVL/Biaya/DEX/APR Lido stETH; Ultrasound Burn, Blobscan, Mempool, Alternative.me F&G & DIY CME Crypto Basis vs SOFR | Deribit Public v2, Hyperliquid, DeFiLlama, Coin Metrics Community v4, Ultrasound, Blobscan, Mempool, CME, OKX |
+| **5. Komoditas Fisik, Positioning & Derivatif** | Seri `COT:*` lintas **31 kontrak CFTC COT aktif** (termasuk Brent `06765T`); Seri `CME:*` `RNSK`, Basis-Momentum `20H`/`60H` & Black-76 Dealer GEX (`OG`, `SO`, `HXE`, `LO`, `ES`, `NQ`, `ZN`, `BTC`, `ETH`); `COMEX:*` stok Registered/Eligible & Pengiriman MTD; **15 seri EIA API v2** WPSR & STEO (`WCSSTUS1`, Output AS, Utilisasi Kilang, Kapasitas Cadangan OPEC); Rig Baker Hughes; **Impuls Kredit Tiongkok Biggs–Mayer–Pick Eksak** (`GLOBAL:BIS_CN_PRIVATE_CREDIT_XDC` + `770` -> `DIY:CN_CREDIT_IMPULSE_GDP_PCT`) & **Difusi OECD CLI** (`DIY:OECD_CLI_DIFFUSION_PCT`) | CFTC Socrata, CME Group, COMEX Daily Stocks, EIA API v2, Baker Hughes, BIS SDMX v2, OECD |
 
 ## Dataset Terstruktur Sovereign, Kredit, Korporasi & Arus Global (14 Dataset)
 
@@ -81,7 +82,7 @@ Dataset analitik terstruktur pelengkap lintas obligasi pemerintah G10/Tiongkok, 
 | 9 | **Solvabilitas Korporasi, Buyback & AI CapEx** | Porsi stres non-keuangan Altman Z-Score, buyback TTM S&P 500, belanja modal AI hyperscaler TTM & YoY, serta eksposur pendapatan geografis Tiongkok Raya | FMP |
 | 10 | **NLP Transkrip Earnings Bellwether** | Skor nada manajemen kuartalan, rasio hawkish/dovish, dan frekuensi tema makro (tarif, AI CapEx, margin, resesi, pricing power) | FMP |
 | 11 | **Breadth Ekuitas Diperluas (SPX vs NDX100 & Bursa AS)** | `% >50/200 DMA` S&P 500 vs Nasdaq-100, 52W Highs/Lows, porsi kapitalisasi Top-10, dan agregat breadth bursa AS | FMP |
-| 12 | **ESI Multi-Negara (9 Ekonomi) & Cermin Tiongkok/Tokyo** | Indeks Kejutan Ekonomi terpartisi per negara (`ESI:US`, `EU`, `GB`, `JP`, `AU`, `CN`, `CA`, `CH`), spread relatif (`ESI_US − ESI_X`), PMI NBS/Caixin & TSF Tiongkok (`CAL_CN:*`), Tokyo Core CPI (`CAL_JP:TOKYO_CORE_CPI_YOY`), serta statistik lompatan intraday `08:30/14:00 ET` | EODHD / FMP |
+| 12 | **ESI Multi-Negara (22 Ekonomi) & Cermin Tiongkok/Tokyo** | Indeks Kejutan Ekonomi terpartisi per negara lintas **22 ekonomi** (`ESI:US`, `EU`, `GB`, `JP`, `AU`, `CN`, `CA`, `CH`, `NZ`, serta kalender utama DM/EM), spread relatif (`ESI_US − ESI_X`), PMI NBS/Caixin & TSF Tiongkok (`CAL_CN:*`), Tokyo Core CPI (`CAL_JP:TOKYO_CORE_CPI_YOY`), serta statistik lompatan intraday `08:30/14:00 ET` | EODHD / FMP |
 | 13 | **Pelacak 44 ETF Global/EM & Arus Mingguan ICI** | 30 ETF inti lintas aset + **14 ETF Global/FX/EM** (`FXE`, `FXY`, `FXB`, `FXA`, `FXI`, `KWEB`, `MCHI`, `EEM`, `EZU`, `EWJ`, `EWG`, `EWU`, `EWA`, `EWC`) dipadukan dengan Arus Gabungan Mingguan Reksa Dana & ETF Resmi ICI (`ICI:FLOW_*`) | FMP / ICI |
 | 14 | **Form 13F Crowding, Kalibrasi SLV & Armada Sanksi OFAC** | Konsentrasi Top-10 SPY/QQQ, kalibrasi bayangan SLV 14-hari, kepadatan Put/Call SEC Form 13F, kapal tanker sanksi OFAC SDN, kuota & jam bursa | FMP / SEC / OFAC / EODHD |
 
@@ -95,24 +96,65 @@ Dataset analitik terstruktur pelengkap lintas obligasi pemerintah G10/Tiongkok, 
 | ID Seri | Jeda |
 |---|---:|
 | `GLOBAL:BIS_CREDIT_GAP_US` | 240 hari |
+| `GLOBAL:BIS_CREDIT_GAP_AU` | 180 hari |
+| `GLOBAL:BIS_CREDIT_GAP_CA` | 180 hari |
+| `GLOBAL:BIS_CREDIT_GAP_CH` | 180 hari |
+| `GLOBAL:BIS_CREDIT_GAP_GB` | 180 hari |
 | `NYFED:HLW_RSTAR` | 150 hari |
 | `FRED:DRTSCILM` | 135 hari |
 | `FRED:GDPNOW` | 120 hari |
+| `BOC:BOS_INDICATOR` | 90 hari |
+| `SNB:FX_INTERVENTION_QTR_CHF` | 90 hari |
 | `FRED:CFNAIMA3` | 60 hari |
 | `FRED:DALLAS_TRIM_12M` | 60 hari |
 | `FRED:PCEPILFE` | 60 hari |
 | `FRED:NEWORDER` | 56 hari |
+| `ECB:BLS_CORP_TIGHTENING` | 45 hari |
 | `FEDBOARD:EBP` | 45 hari |
 | `FEDBOARD:EBP_RECPROB` | 45 hari |
 | `FEDBOARD:GZ_SPREAD` | 45 hari |
 | `FRED:CPIAUCSL` | 45 hari |
+| `RBNZ:COMMODITY_TOT_IDX` | 45 hari |
 | `FRED:SAHMREALTIME` | 37 hari |
 | `CLEVE:EXPINF_1Y` | 35 hari |
 | `FRED:JPNASSETS` | 35 hari |
 | `NYFED:MCT` | 35 hari |
+| `RBA:CPI_TRIMMED_MEAN_YOY` | 35 hari |
+| `RBA:CPI_WEIGHTED_MEDIAN_YOY` | 35 hari |
+| `RBA:CPI_YOY` | 35 hari |
+| `RBA:WPI_YOY` | 35 hari |
+| `RBNZ:CPI_NONTRADABLE_YOY` | 35 hari |
+| `RBNZ:CPI_YOY` | 35 hari |
+| `RBNZ:INFL_EXP_2Y` | 35 hari |
+| `ECB:EUROSTAT_UNEMP` | 32 hari |
+| `ECB:CES_INFL_1Y` | 30 hari |
+| `ECB:CES_INFL_3Y` | 30 hari |
+| `GLOBAL:BIS_REER_AU` | 30 hari |
+| `GLOBAL:BIS_REER_CA` | 30 hari |
+| `GLOBAL:BIS_REER_CH` | 30 hari |
+| `GLOBAL:BIS_REER_NZ` | 30 hari |
+| `RBNZ:BALANCE_SHEET_TOTAL` | 25 hari |
+| `RBNZ:FX_RESERVES_NZD` | 25 hari |
+| `SNB:BALANCE_SHEET_TOTAL` | 25 hari |
+| `SNB:FX_RESERVES_CHF` | 25 hari |
+| `BOC:BCPI_ENERGY` | 21 hari |
+| `BOC:BCPI_EX_ENERGY` | 21 hari |
+| `BOC:BCPI_TOTAL` | 21 hari |
+| `BOC:CPI_COMMON` | 21 hari |
+| `BOC:CPI_HEADLINE` | 21 hari |
+| `BOC:CPI_MEDIAN` | 21 hari |
+| `BOC:CPI_TRIM` | 21 hari |
 | `EODHD:CMDI` | 21 hari |
+| `ABS:AU_UNEMP_RATE` | 20 hari |
 | `FEDBOARD:FCIG_1YR` | 20 hari |
 | `FEDBOARD:FCIG_3YR` | 20 hari |
+| `MOF_BOJ:BOJ_JGB_HOLDINGS` | 15 hari |
+| `MOF_BOJ:TANKAN_LARGE_MFG_DI` | 15 hari |
+| `MOF_BOJ:TANKAN_LARGE_NONMFG_DI` | 15 hari |
+| `RBA:ICP_BASE_USD` | 15 hari |
+| `RBA:ICP_BULK_USD` | 15 hari |
+| `RBA:ICP_RURAL_USD` | 15 hari |
+| `RBA:ICP_TOTAL_USD` | 15 hari |
 | `FRED:CCSA` | 12 hari |
 | `FRED:TOTBKCR` | 8 hari |
 | `FRED:TOTLL` | 8 hari |
@@ -122,7 +164,19 @@ Dataset analitik terstruktur pelengkap lintas obligasi pemerintah G10/Tiongkok, 
 | `FRED:ANFCI` | 5 hari |
 | `FRED:ICSA` | 5 hari |
 | `FRED:ECBASSETSW` | 4 hari |
+| `BOC:BALANCE_SHEET_TOTAL` | 3 hari |
 | `FRED:DEXCHUS` | 3 hari |
+| `GLOBAL:BOE_APF_GILTS` | 3 hari |
+| `RBA:BALANCE_SHEET_TOTAL` | 3 hari |
+| `RBA:ES_BALANCES` | 3 hari |
+| `SNB:SIGHT_DEPOSITS_DOMESTIC` | 3 hari |
+| `SNB:SIGHT_DEPOSITS_TOTAL` | 3 hari |
+| `BOC:GOC_10Y` | 1 hari |
+| `BOC:GOC_2Y` | 1 hari |
+| `BOC:GOC_3Y` | 1 hari |
+| `BOC:GOC_5Y` | 1 hari |
+| `BOC:GOC_7Y` | 1 hari |
+| `BOC:GOC_LONG` | 1 hari |
 | `EODHD:FS_EFFR_SOFR` | 1 hari |
 | `EODHD:FS_EFFR_TARGET_MID` | 1 hari |
 | `EODHD:FS_OBFR_EFFR` | 1 hari |
@@ -133,17 +187,51 @@ Dataset analitik terstruktur pelengkap lintas obligasi pemerintah G10/Tiongkok, 
 | `FRED:BAMLH0A0HYM2` | 1 hari |
 | `FRED:COMPOUT` | 1 hari |
 | `FRED:DCPF3M` | 1 hari |
+| `FRED:DEXCAUS` | 1 hari |
+| `FRED:DEXSZUS` | 1 hari |
+| `FRED:DEXUSAL` | 1 hari |
+| `FRED:DEXUSNZ` | 1 hari |
 | `FRED:DFF` | 1 hari |
 | `FRED:DTWEXBGS` | 1 hari |
 | `FRED:RRPONTSYD` | 1 hari |
 | `FRED:SOFR` | 1 hari |
 | `FRED:WALCL` | 1 hari |
 | `FRED:WRESBAL` | 1 hari |
+| `GLOBAL:POLICY_BOC` | 1 hari |
 | `GLOBAL:POLICY_BOJ` | 1 hari |
+| `GLOBAL:POLICY_RBA` | 1 hari |
+| `GLOBAL:POLICY_RBNZ` | 1 hari |
+| `GLOBAL:POLICY_SNB` | 1 hari |
+| `GLOBAL:UK_BEI_5Y` | 1 hari |
 | `GLOBAL:YIELD_2Y_DE` | 1 hari |
 | `GLOBAL:YIELD_2Y_UK` | 1 hari |
 | `NYFED:ACMTP10` | 1 hari |
 | `OFR:FSI_TOTAL` | 1 hari |
+| `RBA:ACGB_10Y` | 1 hari |
+| `RBA:ACGB_2Y` | 1 hari |
+| `RBA:ACGB_3Y` | 1 hari |
+| `RBA:ACGB_5Y` | 1 hari |
+| `RBA:INDEXED_10Y` | 1 hari |
+| `RBA:TWI` | 1 hari |
+| `RBNZ:BKBM_30D` | 1 hari |
+| `RBNZ:BKBM_60D` | 1 hari |
+| `RBNZ:BKBM_90D` | 1 hari |
+| `RBNZ:NZGB_10Y` | 1 hari |
+| `RBNZ:NZGB_1Y` | 1 hari |
+| `RBNZ:NZGB_2Y` | 1 hari |
+| `RBNZ:NZGB_5Y` | 1 hari |
+| `RBNZ:OCR` | 1 hari |
+| `RBNZ:ON_CASH_RATE` | 1 hari |
+| `RBNZ:SWAP_10Y` | 1 hari |
+| `RBNZ:SWAP_1Y` | 1 hari |
+| `RBNZ:SWAP_2Y` | 1 hari |
+| `RBNZ:SWAP_5Y` | 1 hari |
+| `SNB:CONFED_10Y` | 1 hari |
+| `SNB:CONFED_1Y` | 1 hari |
+| `SNB:CONFED_20Y` | 1 hari |
+| `SNB:CONFED_2Y` | 1 hari |
+| `SNB:CONFED_30Y` | 1 hari |
+| `SNB:CONFED_5Y` | 1 hari |
 | `CBOE:SKEW` | 0 hari |
 | `CBOE:VIX6M` | 0 hari |
 | `CBOE:VIX9D` | 0 hari |

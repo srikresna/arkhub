@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import { ArrowSquareOut, BookOpen } from "@phosphor-icons/react"
 import { WATCH_GLOSSARY } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
@@ -16,6 +17,12 @@ export function GlossaryModal() {
   const { glossaryKey, closeGlossary, locale } = useTerminal()
   const entry = glossaryKey ? WATCH_GLOSSARY[glossaryKey] : null
   const isId = locale === "id"
+
+  useEffect(() => {
+    if (glossaryKey && !entry) {
+      closeGlossary()
+    }
+  }, [glossaryKey, entry, closeGlossary])
 
   return (
     <Dialog open={Boolean(entry)} onOpenChange={(open) => !open && closeGlossary()}>

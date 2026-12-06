@@ -121,7 +121,7 @@ export function MacroGlobal39CbMatrixCard({
           : `Global ${matrix?.total_banks ?? 39} Central Banks Policy Radar (BIS WS_CBPOL · G8 + ASEAN + EM)`
       }
       stage="LOCAL"
-      glossaryKey="global_sovereign_yields"
+      glossaryKey="global_39_cb_matrix"
       asOfUtc={matrix?.as_of ?? asOfUtc}
       beginnerSummary={
         isId

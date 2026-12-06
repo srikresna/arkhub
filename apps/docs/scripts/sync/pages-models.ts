@@ -17,10 +17,10 @@ export function buildImpactMatrixPage(bundle: SyncBundle, lang: Locale): string 
   const changelog = bundle.decisions.i075_changelog
 
   const header = fm({
-    title: isEn ? "14-Asset IMPACT Matrix & Calibration Changelog" : "Matriks 14 Aset IMPACT & Riwayat Kalibrasi",
+    title: isEn ? "39-Asset IMPACT Matrix & Calibration Changelog" : "Matriks 39 Aset IMPACT & Riwayat Kalibrasi",
     description: isEn
-      ? "Cross-asset IMPACT scoring equation, 14-symbol driver coverage, RQ-02/RQ-03 risk overlays, driver catalog, and I-075 calibration summary."
-      : "Persamaan skor konteks IMPACT lintas kelas aset, matriks 14 instrumen, layer risiko RQ-02/RQ-03, katalog driver, dan ringkasan kalibrasi I-075.",
+      ? "Cross-asset IMPACT scoring equation covering 39 instruments (14 core PIT-calibrated assets + 25 G8 FX pairs), RQ-02/RQ-03 risk overlays, driver catalog, and I-075 calibration summary."
+      : "Persamaan skor konteks IMPACT lintas kelas aset untuk 39 instrumen (14 aset inti terkalibrasi PIT + 25 pasangan FX G8), layer risiko RQ-02/RQ-03, katalog driver, dan ringkasan kalibrasi I-075.",
   })
 
   const assetRows = IMPACT_ASSET_MATRIX.map(
@@ -72,7 +72,11 @@ export function buildImpactMatrixPage(bundle: SyncBundle, lang: Locale): string 
     '  BAND --> OV2["RQ-02 Metals Overlay<br/>Dalio DEFLATION or EBP >= 0.50"]',
     "```",
     "",
-    `## ${isEn ? "14-Asset Coverage Matrix" : "Matriks Cakupan 14 Aset"}`,
+    `## ${isEn ? "39-Asset Coverage Matrix (14 Core Calibrated + 25 G8 FX Pairs)" : "Matriks Cakupan 39 Aset (14 Inti Terkalibrasi + 25 Pasangan FX G8)"}`,
+    "",
+    isEn
+      ? `The production IMPACT matrix covers **39 live instruments**: the **14 core PIT-calibrated macro assets** tabulated below plus **25 additional G8 FX majors and crosses** (\`AUDUSD\`, \`USDCAD\`, \`USDCHF\`, \`NZDUSD\`, and all 21 G8 crosses) scored via the [G8 FX & Central Banks Desk](${p}/desks/g8-fx-central-banks/) (\`DISPLAY_ONLY_PENDING_RQ09\` pending full walk-forward calibration in \`RQ-09a\`).`
+      : `Matriks IMPACT produksi mencakup **39 instrumen aktif**: **14 aset makro inti terkalibrasi PIT** pada tabel di bawah ditambah **25 pasangan FX G8 tambahan** (\`AUDUSD\`, \`USDCAD\`, \`USDCHF\`, \`NZDUSD\`, serta 21 pasangan silang G8) yang dinilai melalui [Meja FX G8 & Bank Sentral](${p}/desks/g8-fx-central-banks/) (\`DISPLAY_ONLY_PENDING_RQ09\` menunggu kalibrasi walk-forward penuh pada \`RQ-09a\`).`,
     "",
     `| ${isEn ? "Symbol" : "Simbol"} | ${isEn ? "Group" : "Grup"} | ${isEn ? "Instrument" : "Instrumen"} | ${isEn ? "Active Drivers & Overlays" : "Driver Aktif & Overlay"} |`,
     "|---|---|---|---|",
@@ -111,8 +115,8 @@ export function buildImpactMatrixPage(bundle: SyncBundle, lang: Locale): string 
     changeRows,
     "",
     isEn
-      ? `Post-I-075 follow-up calibrations completed via PIT studies: [RQ-01a (DXY D7 & GBPUSD G6)](${p}/backtest/studies/rq01a-fx-long-history/) and [RQ-04 (YM1 V3 Cyclical+Parity)](${p}/backtest/studies/rq04-ym1-cyclical/). See full Before/After statistics in [Backtest Results](${p}/backtest/results/) or open the live [14-Asset Overview ↗](https://watch.srikresna.tech/?page=overview) & [Asset Deep-Dive ↗](https://watch.srikresna.tech/?page=asset_deepdive).`
-      : `Kalibrasi lanjutan pasca-I-075 yang telah selesai diverifikasi PIT: [RQ-01a (DXY D7 & GBPUSD G6)](${p}/backtest/studies/rq01a-fx-long-history/) dan [RQ-04 (YM1 V3 Siklikal+Paritas)](${p}/backtest/studies/rq04-ym1-cyclical/). Lihat statistik lengkap Sebelum/Sesudah di [Hasil Backtest PIT](${p}/backtest/results/) atau buka langsung [Overview 14 Aset ↗](https://watch.srikresna.tech/?page=overview) & [Bedah Aset Mendalam ↗](https://watch.srikresna.tech/?page=asset_deepdive).`,
+      ? `Post-I-075 follow-up calibrations completed via PIT studies: [RQ-01a (DXY D7 & GBPUSD G6)](${p}/backtest/studies/rq01a-fx-long-history/) and [RQ-04 (YM1 V3 Cyclical+Parity)](${p}/backtest/studies/rq04-ym1-cyclical/). See full Before/After statistics in [Backtest Results](${p}/backtest/results/) or open the live [39-Asset Overview ↗](https://watch.srikresna.tech/?page=overview) & [Asset Deep-Dive ↗](https://watch.srikresna.tech/?page=asset_deepdive).`
+      : `Kalibrasi lanjutan pasca-I-075 yang telah selesai diverifikasi PIT: [RQ-01a (DXY D7 & GBPUSD G6)](${p}/backtest/studies/rq01a-fx-long-history/) dan [RQ-04 (YM1 V3 Siklikal+Paritas)](${p}/backtest/studies/rq04-ym1-cyclical/). Lihat statistik lengkap Sebelum/Sesudah di [Hasil Backtest PIT](${p}/backtest/results/) atau buka langsung [Overview 39 Aset ↗](https://watch.srikresna.tech/?page=overview) & [Bedah Aset Mendalam ↗](https://watch.srikresna.tech/?page=asset_deepdive).`,
     "",
   ].join("\n")
 }
@@ -320,8 +324,8 @@ export function buildParametersPage(bundle: SyncBundle, lang: Locale): string {
     makeRows(isEn ? "Inflation Block Calibration" : "Kalibrasi Blok Inflasi", bundle.paramsBlockC),
     "",
     isEn
-      ? `[Explore All 420+ Live Series in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)`
-      : `[Telusuri Seluruh 420+ Seri Live di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)`,
+      ? `[Explore All 1,271 Live Series (1,200+) in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)`
+      : `[Telusuri Seluruh 1.271 Seri Live (1.200+) di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=catalog)`,
     "",
   ].join("\n")
 }

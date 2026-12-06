@@ -11,7 +11,6 @@ import {
   YAxis
 } from "recharts"
 import { SlidersHorizontal } from "@phosphor-icons/react"
-import { QUANT_CORE_ASSETS } from "@phark/shared"
 import type { QuantRollingShapleyBundle } from "@/lib/api"
 import { formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -22,7 +21,8 @@ import {
   ASSET_SHORT_NAMES,
   DEFAULT_FACTOR_LABELS,
   FACTOR_PALETTE_DARK,
-  FACTOR_PALETTE_LIGHT
+  FACTOR_PALETTE_LIGHT,
+  orderQuantAssets
 } from "./quantUiHelpers"
 
 export type ShapleyHorizon = "1Y" | "3Y" | "5Y"
@@ -60,6 +60,10 @@ export function QuantAnaloguesShapleyCard({
   onChangeMode
 }: QuantAnaloguesShapleyCardProps) {
   const factorPalette = theme === "light" ? FACTOR_PALETTE_LIGHT : FACTOR_PALETTE_DARK
+  const selectableAssets = useMemo(
+    () => orderQuantAssets(Object.keys(rollingShapley?.assets ?? {})),
+    [rollingShapley?.assets]
+  )
   const shapleyEntry = rollingShapley?.assets[shapleyAsset] ?? null
 
   const shapleyChart = useMemo(() => {
@@ -125,9 +129,9 @@ export function QuantAnaloguesShapleyCard({
             aria-label={isId ? "Pilih aset Shapley" : "Select Shapley asset"}
             className="font-mono-num h-8 rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
           >
-            {QUANT_CORE_ASSETS.map((sym) => (
+            {selectableAssets.map((sym) => (
               <option key={sym} value={sym}>
-                {sym} · {ASSET_SHORT_NAMES[sym] ?? sym}
+                {ASSET_SHORT_NAMES[sym] ? `${sym} · ${ASSET_SHORT_NAMES[sym]}` : sym}
               </option>
             ))}
           </select>

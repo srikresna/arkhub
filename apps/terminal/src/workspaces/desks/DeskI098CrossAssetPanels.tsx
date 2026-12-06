@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { ArrowSquareOut, Compass, Cube, CurrencyBtc, GlobeHemisphereWest, ShieldCheck } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
+import { formatMofYenBillions } from "@/lib/i096Format"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatHashRateTh, formatVenueName, humanizeDeskToken, joinDeskSub } from "./deskFormat"
 
@@ -50,41 +51,45 @@ export function findSeries(rows: readonly Rec[], idOrMatch: string): number | nu
   return null
 }
 
-export function findEthBurnMetric(
-  rows: readonly Rec[]
-): { readonly value: number; readonly kind: "pct" | "eth" } | null {
-  const pctKeys = [
-    "ETH_NET_ISSUANCE_ANN_7D_PCT",
-    "ETH_NET_ISSUANCE_ANN_30D_PCT",
-    "ETH_NET_ISSUANCE_ANN_24H_PCT"
-  ]
-  const exactPct = findSeriesExact(rows, ...pctKeys)
-  if (exactPct !== null) return { value: exactPct, kind: "pct" }
+const ETH_BURN_PCT_KEYS = ["ETH_NET_ISSUANCE_ANN_7D_PCT", "ETH_NET_ISSUANCE_ANN_30D_PCT", "ETH_NET_ISSUANCE_ANN_24H_PCT"] as const
+const ETH_BURN_ETH_KEYS = ["ETH_SUPPLY_NET_CHANGE_7D_ETH", "ETH_SUPPLY_NET_CHANGE_30D_ETH", "ETH_SUPPLY_NET_CHANGE_24H_ETH"] as const
 
-  const ethKeys = [
-    "ETH_SUPPLY_NET_CHANGE_7D_ETH",
-    "ETH_SUPPLY_NET_CHANGE_30D_ETH",
-    "ETH_SUPPLY_NET_CHANGE_24H_ETH"
-  ]
-  const exactEth = findSeriesExact(rows, ...ethKeys)
-  if (exactEth !== null) return { value: exactEth, kind: "eth" }
-
+function resolveEthBurnEntry(rows: readonly Rec[]): { readonly value: number; readonly kind: "pct" | "eth"; readonly sid: string } | null {
+  for (const key of ETH_BURN_PCT_KEYS) {
+    const v = findSeriesExact(rows, key)
+    if (v !== null) return { value: v, kind: "pct", sid: `CRYPTO_FUND:${key}` }
+  }
+  for (const key of ETH_BURN_ETH_KEYS) {
+    const v = findSeriesExact(rows, key)
+    if (v !== null) return { value: v, kind: "eth", sid: `CRYPTO_FUND:${key}` }
+  }
   for (const r of rows) {
     const sid = extractSeriesKey(r) ?? ""
     const val = num(r.value)
     if (val === null) continue
-    if (sid.startsWith("ETH_NET_ISSUANCE_ANN_")) return { value: val, kind: "pct" }
-    if (sid.startsWith("ETH_SUPPLY_NET_CHANGE_")) return { value: val, kind: "eth" }
+    if (sid.startsWith("ETH_NET_ISSUANCE_ANN_")) return { value: val, kind: "pct", sid: `CRYPTO_FUND:${sid}` }
+    if (sid.startsWith("ETH_SUPPLY_NET_CHANGE_")) return { value: val, kind: "eth", sid: `CRYPTO_FUND:${sid}` }
   }
   for (const r of rows) {
     const src = str(r.source)?.toLowerCase() ?? ""
     const sid = extractSeriesKey(r) ?? ""
     const val = num(r.value)
     if (val !== null && src === "ultrasound" && sid !== "ETH_SUPPLY_TOTAL_ETH") {
-      return { value: val, kind: sid.endsWith("_PCT") ? "pct" : "eth" }
+      return { value: val, kind: sid.endsWith("_PCT") ? "pct" : "eth", sid: `CRYPTO_FUND:${sid}` }
     }
   }
   return null
+}
+
+function fmtSignedUsdB(vM: number | null, d = 1): string {
+  if (vM === null) return "—"
+  const b = vM / 1000
+  return `${b > 0 ? "+" : b < 0 ? "-" : ""}$${Math.abs(b).toFixed(d)}B`
+}
+
+export function findEthBurnMetric(rows: readonly Rec[]): { readonly value: number; readonly kind: "pct" | "eth" } | null {
+  const hit = resolveEthBurnEntry(rows)
+  return hit ? { value: hit.value, kind: hit.kind } : null
 }
 
 export function findFinraShortPosition(
@@ -228,26 +233,19 @@ export function DeskI098CryptoPanel({ isId, deepBundles, asOfUtc }: DeskI098Pane
     findSeriesExact(cfMetrics, "TVL_ETHEREUM_USD") ??
     findSeries(cfMetrics, "ETH_TVL") ??
     findSeries(cfMetrics, "DEFILLAMA_ETH_TVL")
-  const lidoApr =
-    findSeriesExact(cfMetrics, "LIDO_STETH_APR_PCT") ??
-    findSeries(cfMetrics, "LIDO_STETH") ??
-    findSeries(cfMetrics, "STETH_AP")
-  const ethBurnMetric = findEthBurnMetric(cfMetrics)
-  const blobVal =
-    findSeriesExact(cfMetrics, "ETH_BLOB_ROLLUP_TOTAL_BLOBS") ??
-    findSeries(cfMetrics, "ROLLUP_TOTAL_BLOBS")
-  const mempoolFee =
-    findSeriesExact(cfMetrics, "BTC_MEMPOOL_FEE_FASTEST_SATVB") ??
-    findSeries(cfMetrics, "MEMPOOL_FEE_FASTEST")
-  const cryptoFng =
-    findSeriesExact(cfMetrics, "CRYPTO_FNG") ??
-    findSeries(cfMetrics, "FEAR_GREED")
+  const lidoApr = findSeriesExact(cfMetrics, "ETH_LIDO_STETH_APR_PCT", "ETH_LIDO_STETH_APY_30D_PCT", "LIDO_STETH_APR_PCT")
+  const l2L1Ratio = findSeriesExact(cfMetrics, "TVL_L2_L1_RATIO")
+  const ethBurnEntry = resolveEthBurnEntry(cfMetrics)
+  const ethBurnSid = ethBurnEntry?.sid ?? "CRYPTO_FUND:BTC_MEMPOOL_FEE_FASTEST_SATVB"
+  const blobVal = findSeriesExact(cfMetrics, "ETH_BLOB_ROLLUP_TOTAL_BLOBS") ?? findSeries(cfMetrics, "ROLLUP_TOTAL_BLOBS")
+  const mempoolFee = findSeriesExact(cfMetrics, "BTC_MEMPOOL_FEE_FASTEST_SATVB") ?? findSeries(cfMetrics, "MEMPOOL_FEE_FASTEST")
+  const cryptoFng = findSeriesExact(cfMetrics, "CRYPTO_FNG") ?? findSeries(cfMetrics, "FEAR_GREED")
   const btcB = num(btcBasis?.basis_vs_sofr_pct)
   const ethB = num(ethBasis?.basis_vs_sofr_pct)
-  const ethBurnDisplay = ethBurnMetric
-    ? ethBurnMetric.kind === "pct"
-      ? fmtS(ethBurnMetric.value, 2, "% ann")
-      : fmtS(ethBurnMetric.value, 0, " ETH")
+  const ethBurnDisplay = ethBurnEntry
+    ? ethBurnEntry.kind === "pct"
+      ? fmtS(ethBurnEntry.value, 2, "% ann")
+      : fmtS(ethBurnEntry.value, 0, " ETH")
     : fmt(mempoolFee, 0, " sat/vB")
 
   return (
@@ -275,14 +273,17 @@ export function DeskI098CryptoPanel({ isId, deepBundles, asOfUtc }: DeskI098Pane
         {
           label: "DeFiLlama ETH · Lido",
           value: fmtCompactUsd(ethTvl),
-          sub: `Lido stETH ${fmt(lidoApr, 2, "%")} APR`,
+          sub: joinDeskSub(
+            `Lido ${fmt(lidoApr, 2, "%")} APR`,
+            l2L1Ratio !== null ? `L2/L1 ${(l2L1Ratio * 100).toFixed(1)}%` : null
+          ),
           onClick: () => openSeriesProvenance("CRYPTO_FUND:TVL_ETHEREUM_USD")
         },
         {
           label: "Burn · Blob · Mempool",
           value: ethBurnDisplay,
           sub: `Blob ${fmt(blobVal, 0)} · Mem ${fmt(mempoolFee, 0, " s/vB")}`,
-          onClick: () => openSeriesProvenance("CRYPTO_FUND:BTC_MEMPOOL_FEE_FASTEST_SATVB")
+          onClick: () => openSeriesProvenance(ethBurnSid)
         },
         {
           label: "Crypto Fear & Greed",
@@ -295,7 +296,7 @@ export function DeskI098CryptoPanel({ isId, deepBundles, asOfUtc }: DeskI098Pane
           label: "CME Basis vs SOFR",
           value: `BTC ${fmtS(btcB, 2, "%")}`,
           sub: joinDeskSub(`ETH ${fmtS(ethB, 2, "%")}`, humanizeDeskToken(str(btcBasis?.state), "CME")),
-          tone: btcB !== null && btcB >= 8 ? "warn" : btcB !== null && btcB < 0 ? "loss" : "profit",
+          tone: btcB === null ? "neutral" : btcB >= 8 ? "warn" : btcB < 0 ? "loss" : "profit",
           onClick: () => openSeriesProvenance("DIY:CME_BTC_BASIS_VS_SOFR_PCT")
         }
       ]}
@@ -313,7 +314,7 @@ export function DeskI098CryptoPanel({ isId, deepBundles, asOfUtc }: DeskI098Pane
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
-                {hlRows.slice(0, 8).map((r, idx) => (
+                {hlRows.map((r, idx) => (
                   <tr key={`${str(r.coin) ?? "C"}-${str(r.venue) ?? idx}`}>
                     <td className="px-2.5 py-1 font-semibold text-foreground">{str(r.coin) ?? "—"}</td>
                     <td className="px-2.5 py-1 text-[var(--ink-secondary)]">{formatVenueName(str(r.venue), "Composite")}</td>
@@ -339,6 +340,9 @@ export function DeskI098CommoditiesPanel({ isId, deepBundles, asOfUtc }: DeskI09
   const comm = asRec(root?.commoditiesAlt)
   const rigs = asArr(comm?.bakerHughesRigs)
   const deliveries = asArr(comm?.comexDeliveries)
+  const energyBm = asArr(comm?.energyBasisMomentum).filter(
+    (e) => num(e.annBasisPct) !== null || num(e.bm20dPct) !== null
+  )
   const leaseGsr = asRec(asRec(root?.diySignals)?.metalsImpliedLeaseAndGsr)
   const gsr = asRec(leaseGsr?.gsr)
   const gcLease = asRec(asRec(leaseGsr?.implied_lease)?.GC)
@@ -353,7 +357,13 @@ export function DeskI098CommoditiesPanel({ isId, deepBundles, asOfUtc }: DeskI09
     findSeriesExact(rigs, "BAKER_US_TOTAL_RIGS") ??
     findSeries(rigs, "US_TOTAL") ??
     num(rigs[0]?.value)
-  const gcMtd = deliveries.find((r) => str(r.metal)?.toUpperCase().includes("GOLD")) ?? deliveries[0] ?? null
+  const goldDeliveries = deliveries.filter(
+    (r) => str(r.metal)?.toUpperCase().includes("GOLD") && num(r.mtdCumulative) !== null
+  )
+  const gcMtdTotal =
+    goldDeliveries.length > 0
+      ? goldDeliveries.reduce((acc, r) => acc + (num(r.mtdCumulative) ?? 0), 0)
+      : null
 
   return (
     <DeskShell
@@ -367,7 +377,7 @@ export function DeskI098CommoditiesPanel({ isId, deepBundles, asOfUtc }: DeskI09
         {
           label: "EIA WPSR · STEO OPEC",
           value: usProd !== null ? `${(usProd / 1000).toFixed(2)} Mb/d` : fmt(refUtil, 1, "%"),
-          sub: `Ref ${fmt(refUtil, 1, "%")} · OPEC Spare ${fmt(opecSpare, 2)}`,
+          sub: `Ref ${fmt(refUtil, 1, "%")} · OPEC Spare ${fmt(opecSpare, 2, " Mb/d")}`,
           onClick: () => openSeriesProvenance("EIA:CRUDE_PROD_KBD")
         },
         {
@@ -378,8 +388,14 @@ export function DeskI098CommoditiesPanel({ isId, deepBundles, asOfUtc }: DeskI09
         },
         {
           label: "COMEX MTD Delivery",
-          value: gcMtd ? `${Math.round(num(gcMtd.mtdCumulative) ?? 0)} lots` : "—",
-          sub: gcMtd ? joinDeskSub(humanizeDeskToken(str(gcMtd.metal), "Gold"), str(gcMtd.contract) ?? "MTD") : "Issues & Stops PDF",
+          value: gcMtdTotal !== null ? `${Math.round(gcMtdTotal).toLocaleString("en-US")} lots` : "—",
+          sub:
+            goldDeliveries.length > 0
+              ? joinDeskSub(
+                  isId ? "Emas COMEX" : "COMEX Gold",
+                  `${goldDeliveries.length} ${isId ? "kontrak" : goldDeliveries.length === 1 ? "contract" : "contracts"}`
+                )
+              : "Issues & Stops PDF",
           onClick: () => openSeriesProvenance("COMMOD_ALT:COMEX_GOLD_MTD")
         },
         {
@@ -403,6 +419,21 @@ export function DeskI098CommoditiesPanel({ isId, deepBundles, asOfUtc }: DeskI09
           onClick: () => openGlossary("china_credit_impulse")
         }
       ]}
+      extra={
+        energyBm.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-[6px] border border-border/70 bg-secondary/20 px-3 py-2">
+            <span className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
+              {isId ? "Basis-Momentum Energi" : "Energy Basis-Momentum"}
+            </span>
+            {energyBm.map((e, idx) => (
+              <span key={str(e.symbol) ?? idx} className="font-mono-num rounded border border-border bg-card px-2 py-0.5 text-[10px] text-foreground">
+                <strong>{str(e.symbol) ?? "—"}</strong> · Basis {fmtS(num(e.annBasisPct), 1, "%")} · BM20 {fmtS(num(e.bm20dPct), 2, "pp")}
+                {str(e.regime) ? ` · ${humanizeDeskToken(str(e.regime), "")}` : ""}
+              </span>
+            ))}
+          </div>
+        ) : null
+      }
     />
   )
 }
@@ -420,8 +451,9 @@ export function DeskI098GlobalFxPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
   const pmContracts: Rec[] = []
   if (pmThemes) {
     for (const [theme, block] of Object.entries(pmThemes)) {
-      const top = asArr(asRec(block)?.contracts)[0]
-      if (top) pmContracts.push({ ...top, theme })
+      const rec = asRec(block)
+      const top = asArr(rec?.contracts)[0]
+      if (top) pmContracts.push({ ...top, theme, impliedMean: rec?.impliedMean ?? null })
     }
   }
   const ticEq = findSeries(ticRows, "TIC:EQUITY_NET_TOTAL")
@@ -441,15 +473,15 @@ export function DeskI098GlobalFxPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
       tiles={[
         {
           label: "TIC Equity · Corp",
-          value: ticEq !== null ? `${ticEq > 0 ? "+" : ""}$${(ticEq / 1000).toFixed(1)}B` : "—",
-          sub: `Corp ${ticCorp !== null ? `${ticCorp > 0 ? "+" : ""}$${(ticCorp / 1000).toFixed(1)}B` : "—"}`,
+          value: fmtSignedUsdB(ticEq, 1),
+          sub: `Corp ${fmtSignedUsdB(ticCorp, 1)}`,
           onClick: () => openSeriesProvenance("TIC:EQUITY_NET_TOTAL")
         },
         {
           label: "Fed CB Swaps (SWPT)",
-          value: swpt !== null ? `$${(swpt / 1000).toFixed(2)}B` : "—",
+          value: swpt !== null ? `${swpt < 0 ? "-" : ""}$${(Math.abs(swpt) / 1000).toFixed(2)}B` : "—",
           sub: isId ? "Likuiditas Dolar CB" : "Fed CB Liquidity Swaps",
-          tone: swpt !== null && swpt >= 5000 ? "loss" : "profit",
+          tone: swpt === null ? "neutral" : swpt >= 5000 ? "loss" : "profit",
           onClick: () => openSeriesProvenance("FRED:SWPT")
         },
         {
@@ -467,7 +499,7 @@ export function DeskI098GlobalFxPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
         },
         {
           label: "MoF FX Intervention",
-          value: mofInt !== null ? `${mofInt > 0 ? "+" : ""}¥${(mofInt / 10).toFixed(0)}B` : "—",
+          value: formatMofYenBillions(mofInt),
           sub: "Japan MoF History",
           onClick: () => openSeriesProvenance("MOF_BOJ:FX_INTERVENTION_JPY_100M")
         },
@@ -489,10 +521,16 @@ export function DeskI098GlobalFxPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
             {pmContracts.slice(0, 6).map((p, idx) => {
               const prob = num(p.probYes)
               const pct = prob !== null ? (prob <= 1 ? prob * 100 : prob) : null
+              const impMean = num(p.impliedMean)
+              const rawTitle = str(p.title) ?? humanizeDeskToken(str(p.theme ?? p.ticker), "Event")
+              const shortTitle = rawTitle.length > 34 ? `${rawTitle.slice(0, 33).trimEnd()}…` : rawTitle
+              const stat = joinDeskSub(
+                impMean !== null ? `μ ${impMean.toFixed(2)}` : null,
+                pct !== null ? `${pct.toFixed(0)}%` : null
+              )
               return (
-                <span key={`${str(p.ticker) ?? idx}`} className="font-mono-num rounded border border-border bg-card px-2 py-0.5 text-[10px] text-foreground">
-                  {formatVenueName(str(p.venue), "PM")} · {humanizeDeskToken(str(p.theme ?? p.title ?? p.ticker), "Event")}:{" "}
-                  <strong>{pct !== null ? `${pct.toFixed(0)}%` : "—"}</strong>
+                <span key={`${str(p.ticker) ?? idx}`} title={rawTitle} className="font-mono-num rounded border border-border bg-card px-2 py-0.5 text-[10px] text-foreground">
+                  {formatVenueName(str(p.venue), "PM")} · {shortTitle}: <strong>{stat}</strong>
                 </span>
               )
             })}
@@ -507,7 +545,9 @@ export function DeskI098PlumbingPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
   const { openSeriesProvenance, openGlossary } = useTerminal()
   const root = asRec(deepBundles?.i098_cross_asset)
   const cboeRows = asArr(asRec(root?.cboePutCall)?.rows)
-  const eqMetrics = asArr(asRec(root?.equityAlt)?.metrics)
+  const eqBlock = asRec(root?.equityAlt)
+  const eqMetrics = asArr(eqBlock?.metrics)
+  const realEconRows = asArr(eqBlock?.realEconomySeries)
   const diy = asRec(root?.diySignals)
   const spDix = asRec(asRec(diy?.constituentDix)?.SP500)
   const spyBo = asRec(asRec(diy?.buybackBlackout)?.SPY)
@@ -544,7 +584,7 @@ export function DeskI098PlumbingPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
         },
         {
           label: "FINRA Margin · SI",
-          value: marginDebt !== null ? `$${Math.round(marginDebt / 1000).toLocaleString("en-US")}B` : "—",
+          value: marginDebt !== null ? `${marginDebt < 0 ? "-" : ""}$${Math.round(Math.abs(marginDebt) / 1000).toLocaleString("en-US")}B` : "—",
           sub: shortInt
             ? `${shortInt.symbol ? `${shortInt.symbol} ` : ""}SI ${fmtCompactShares(shortInt.value)}`
             : "1997–2026 Margin Debt",
@@ -554,7 +594,7 @@ export function DeskI098PlumbingPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
           label: "Shiller CAPE · ECY",
           value: `${fmt(cape, 1)}x · ${fmt(ecy, 2, "%")}`,
           sub: "Yale Excess CAPE Yield",
-          tone: ecy !== null && ecy <= 1.5 ? "warn" : "profit",
+          tone: ecy === null ? "neutral" : ecy <= 1.5 ? "warn" : "profit",
           onClick: () => openGlossary("shiller_ecy")
         },
         {
@@ -572,6 +612,31 @@ export function DeskI098PlumbingPanel({ isId, deepBundles, asOfUtc }: DeskI098Pa
           onClick: () => openGlossary("constituent_dix")
         }
       ]}
+      extra={
+        realEconRows.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-[6px] border border-border/70 bg-secondary/20 px-3 py-2">
+            <span className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
+              {isId ? "Ekonomi Riil & Kargo" : "Real Economy & Freight"}
+            </span>
+            {realEconRows.slice(0, 6).map((r, idx) => {
+              const sid = str(r.seriesId)
+              const val = num(r.value)
+              const unit = str(r.unit) ?? ""
+              const label = (str(r.label) ?? sid ?? "Series").replace(/^US\s+/i, "")
+              return (
+                <button
+                  key={sid ?? idx}
+                  type="button"
+                  onClick={() => { if (sid) openSeriesProvenance(sid) }}
+                  className="font-mono-num cursor-pointer rounded border border-border bg-card px-2 py-0.5 text-[10px] text-foreground hover:border-[var(--accent-phi)]"
+                >
+                  {label}: <strong>{val !== null ? `${val.toLocaleString("en-US", { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ""}` : "—"}</strong>
+                </button>
+              )
+            })}
+          </div>
+        ) : null
+      }
     />
   )
 }

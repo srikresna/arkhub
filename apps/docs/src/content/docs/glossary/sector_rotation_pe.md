@@ -34,7 +34,7 @@ Strong positive Cyclical-vs-Defensive z-scores confirm risk-on expansion across 
 
 ## Related Models & Terms
 
-- **Model Specification**: [14-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
+- **Model Specification**: [39-Asset IMPACT Matrix & I-075](/models/impact-matrix/)
 - **Related Glossary Terms**: [`finra_short`](/glossary/finra_short/) · [`ndx100_breadth`](/glossary/ndx100_breadth/) · [`constituent_dix`](/glossary/constituent_dix/) · [`buyback_blackout`](/glossary/buyback_blackout/)
 
 ---

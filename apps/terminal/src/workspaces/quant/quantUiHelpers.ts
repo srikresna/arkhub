@@ -260,3 +260,20 @@ export function getSignalOptions(discoveredIds: readonly string[], isId: boolean
     .map((id) => ({ id, label: id.replace(/^SIGNAL:/, "") }))
   return [...defaults, ...extras]
 }
+
+export function orderQuantAssets(availableKeys: readonly string[]): string[] {
+  const core = QUANT_CORE_ASSETS as readonly string[]
+  if (availableKeys.length === 0) return [...core]
+  const seen = new Set<string>()
+  const unique: string[] = []
+  for (const key of availableKeys) {
+    if (key && !seen.has(key)) {
+      seen.add(key)
+      unique.push(key)
+    }
+  }
+  const orderedCore = core.filter((s) => seen.has(s))
+  const coreSet = new Set(core)
+  const extras = unique.filter((s) => !coreSet.has(s))
+  return [...orderedCore, ...extras]
+}

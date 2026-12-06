@@ -157,9 +157,18 @@ export function FxG8InterventionTotPanel({
 
   const snb = radar.snb_sight_deposits
   const mof = radar.mof_intervention
+  if (!snb || !mof) {
+    return (
+      <Card className="p-5 text-center text-xs text-[var(--ink-muted)]">
+        {isId
+          ? "Menunggu data Radar Intervensi SNB/MoF & Terms of Trade Komoditas."
+          : "Awaiting SNB/MoF Intervention & Commodity Terms-of-Trade radar."}
+      </Card>
+    )
+  }
   const mofActive = Boolean(mof.active ?? mof.recent_active)
-  const snbChart = snb.history.map((pt) => ({
-    ts: pt.ts.slice(5, 10),
+  const snbChart = (snb.history ?? []).map((pt) => ({
+    ts: String(pt.ts ?? "").slice(5, 10),
     value: pt.value
   }))
   const rules = rulesQuery.data?.rules ?? []
@@ -201,7 +210,8 @@ export function FxG8InterventionTotPanel({
                     {isId ? "SNB Weekly Sight Deposits" : "SNB Weekly Sight Deposits"}
                   </h3>
                   <Badge variant={snb.surge_active ? "loss" : "profit"}>
-                    {snb.surge_active ? "SURGE ACTIVE" : "NORMAL"} · Z {fmtSigned(snb.z_4w, 2, "σ")}
+                    {snb.surge_active ? (isId ? "LONJAKAN AKTIF" : "SURGE ACTIVE") : "NORMAL"} · Z{" "}
+                    {fmtSigned(snb.z_4w, 2, "σ")}
                   </Badge>
                 </div>
                 <p className="text-[11px] text-[var(--ink-secondary)]">
@@ -318,7 +328,13 @@ export function FxG8InterventionTotPanel({
               </div>
               <div className="flex items-center gap-1">
                 <Badge variant={stressReasons.length > 0 ? "loss" : "profit"}>
-                  {stressReasons.length > 0 ? "VETO ACTIVE" : "CLEAR"}
+                  {stressReasons.length > 0
+                    ? isId
+                      ? "VETO AKTIF"
+                      : "VETO ACTIVE"
+                    : isId
+                      ? "AMAN"
+                      : "CLEAR"}
                 </Badge>
                 <button
                   type="button"
@@ -355,10 +371,13 @@ export function FxG8InterventionTotPanel({
               </div>
               <button
                 type="button"
-                onClick={() => openSeriesProvenance(c.block.series_id)}
-                className="font-mono-num cursor-pointer text-[10px] text-[var(--accent-phi)] hover:underline"
+                disabled={!c.block?.series_id}
+                onClick={() => {
+                  if (c.block?.series_id) openSeriesProvenance(c.block.series_id)
+                }}
+                className="font-mono-num cursor-pointer text-[10px] text-[var(--accent-phi)] hover:underline disabled:cursor-default disabled:no-underline"
               >
-                {c.block.latest !== null ? c.block.latest.toFixed(1) : "—"}
+                {isNum(c.block?.latest) ? c.block.latest.toFixed(1) : "—"}
               </button>
             </div>
             <div className="font-mono-num grid grid-cols-2 gap-2">
@@ -367,14 +386,14 @@ export function FxG8InterventionTotPanel({
                 <div
                   className="font-semibold"
                   style={{
-                    color: isNum(c.block.chg_3m_pct)
+                    color: isNum(c.block?.chg_3m_pct)
                       ? c.block.chg_3m_pct >= 0
                         ? "var(--semantic-profit)"
                         : "var(--semantic-loss)"
                       : "var(--ink-secondary)"
                   }}
                 >
-                  {fmtSigned(c.block.chg_3m_pct, 1, "%")}
+                  {fmtSigned(c.block?.chg_3m_pct, 1, "%")}
                 </div>
               </div>
               <div className="rounded-[4px] border border-border bg-secondary/35 px-2 py-1.5">
@@ -382,14 +401,14 @@ export function FxG8InterventionTotPanel({
                 <div
                   className="font-semibold"
                   style={{
-                    color: isNum(c.block.chg_12m_pct)
+                    color: isNum(c.block?.chg_12m_pct)
                       ? c.block.chg_12m_pct >= 0
                         ? "var(--semantic-profit)"
                         : "var(--semantic-loss)"
                       : "var(--ink-secondary)"
                   }}
                 >
-                  {fmtSigned(c.block.chg_12m_pct, 1, "%")}
+                  {fmtSigned(c.block?.chg_12m_pct, 1, "%")}
                 </div>
               </div>
             </div>
@@ -397,7 +416,7 @@ export function FxG8InterventionTotPanel({
               <div className="font-mono-num flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
                 <span>{c.subLabel}</span>
                 <span>
-                  {c.subBlock.latest !== null ? c.subBlock.latest.toFixed(1) : "—"} (3M{" "}
+                  {isNum(c.subBlock.latest) ? c.subBlock.latest.toFixed(1) : "—"} (3M{" "}
                   {fmtSigned(c.subBlock.chg_3m_pct, 1, "%")})
                 </span>
               </div>
@@ -426,6 +445,14 @@ export function FxG8InterventionTotPanel({
             <span>{isId ? "Pusat Alert" : "Alert Center"}</span>
           </Button>
         </div>
+
+        {createMutation.isError && (
+          <div className="rounded-[5px] border border-[var(--semantic-loss)]/45 bg-[var(--semantic-loss-soft)]/20 px-3 py-2 text-[11px] text-[var(--semantic-loss)]">
+            {isId
+              ? `Gagal mengaktifkan preset alert: ${createMutation.error instanceof Error ? createMutation.error.message : "Terjadi kesalahan"}`
+              : `Failed to enable alert preset: ${createMutation.error instanceof Error ? createMutation.error.message : "Request failed"}`}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {FX_ALERT_PRESETS.map((pr) => {

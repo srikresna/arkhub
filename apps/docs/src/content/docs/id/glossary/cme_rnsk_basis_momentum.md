@@ -35,7 +35,7 @@ Basis-Momentum 20H/60H positif disertai pengetatan spread kurva depan menandakan
 
 ## Model & Istilah Terkait
 
-- **Spesifikasi Model**: [Matriks 14 Aset IMPACT & Kalibrasi](/id/models/impact-matrix/)
+- **Spesifikasi Model**: [Matriks 39 Aset IMPACT & Kalibrasi](/id/models/impact-matrix/)
 - **Istilah Glosarium Terkait**: [`futures_flow`](/id/glossary/futures_flow/) · [`cvol_surface`](/id/glossary/cvol_surface/) · [`cme_options_walls`](/id/glossary/cme_options_walls/) · [`comex_registered_eligible`](/id/glossary/comex_registered_eligible/)
 
 ---

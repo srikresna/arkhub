@@ -1,6 +1,6 @@
 ---
-title: "G7+AU/CH Central Bank Pricing Matrix & Policy Divergence"
-description: "Unified short-end rate pricing matrix across 7 major central banks (Fed, ECB, BoE, BoJ, RBA, BoC, SNB), comparing next-meeting implied bps, 12-month priced path, terminal rate, and policy divergence versus the Fed."
+title: "G8 Central Bank Pricing Matrix & Policy Divergence (8 Central Banks)"
+description: "Unified short-end rate pricing matrix across all 8 G8 central banks (Fed, ECB, BoE, BoJ, RBA, BoC, SNB, RBNZ), comparing next-meeting implied bps, 12-month priced path, terminal rate, and policy divergence versus the Fed."
 sidebar:
   label: "g7_cb_pricing_matrix"
 ---
@@ -11,7 +11,7 @@ sidebar:
 
 ## Definition
 
-Unified short-end rate pricing matrix across 7 major central banks (Fed, ECB, BoE, BoJ, RBA, BoC, SNB), comparing next-meeting implied bps, 12-month priced path, terminal rate, and policy divergence versus the Fed.
+Unified short-end rate pricing matrix across all 8 G8 central banks (Fed, ECB, BoE, BoJ, RBA, BoC, SNB, RBNZ), comparing next-meeting implied bps, 12-month priced path, terminal rate, and policy divergence versus the Fed.
 
 ## Formula & Specification
 
@@ -21,17 +21,18 @@ $$
 
 ## Analytical Foundation
 
-Each central bank is bootstrapped in its native money-market convention: FedWatch and ECB €STR OIS, BoE SONIA OIS in continuous log-DF space (avoiding the +8–12bp compounding trap), BoJ JSDA TRR ACT/365 with GC-repo specialness flagging, RBA F1/F17 zero-coupon with swap-spread caveat, BoC Valet CORRA/2Y GoC, and SNB forward SARON H2–H5 (excluding backward compound H6–H8).
+Each central bank is bootstrapped in its native money-market convention: FedWatch and ECB €STR OIS, BoE SONIA OIS in continuous log-DF space (avoiding the +8–12bp compounding trap), BoJ JSDA TRR ACT/365 with GC-repo specialness flagging, RBA F1/F17 zero-coupon with swap-spread caveat, BoC Valet CORRA/2Y GoC, SNB forward SARON H2–H5 (excluding backward compound H6–H8), and RBNZ OCR/BKBM & NZD Swap curves in continuous log-DF space.
 
 ## Market Impact
 
-Shifts in 12M priced policy divergence across central banks are the primary structural driver of major G10 FX trends.
+Shifts in 12M priced policy divergence across the 8 G8 central banks are the primary structural driver of major FX trends (EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF, NZDUSD) and all G8 crosses.
 
 ## References
 
 - Bank of England Yield Curve & OIS Methodology
 - ECB €STR Forward Curve Bootstrapping
 - Reserve Bank of Australia Statistical Tables F1 & F17
+- Reserve Bank of New Zealand (RBNZ) OCR, BKBM & NZD Swap Curve Statistics
 
 ## Related Models & Terms
 

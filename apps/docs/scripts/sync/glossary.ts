@@ -129,6 +129,72 @@ const QUANT_GLOSSARY_MODEL_LINKS: Readonly<
     labelId: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO",
     watchPage: "flow_cme",
   },
+  global_39_cb_matrix: {
+    slug: "/desks/g8-fx-central-banks/",
+    labelEn: "G8 FX & Central Banks Desk (I-102)",
+    labelId: "Meja FX G8 & Bank Sentral (I-102)",
+    watchPage: "macro_rates",
+  },
+  corra_canada: {
+    slug: "/desks/g8-fx-central-banks/",
+    labelEn: "G8 FX & Central Banks Desk (I-102)",
+    labelId: "Meja FX G8 & Bank Sentral (I-102)",
+    watchPage: "desk_global_fx",
+  },
+  saron_switzerland: {
+    slug: "/desks/g8-fx-central-banks/",
+    labelEn: "G8 FX & Central Banks Desk (I-102)",
+    labelId: "Meja FX G8 & Bank Sentral (I-102)",
+    watchPage: "desk_global_fx",
+  },
+  aonia_rba: {
+    slug: "/desks/g8-fx-central-banks/",
+    labelEn: "G8 FX & Central Banks Desk (I-102)",
+    labelId: "Meja FX G8 & Bank Sentral (I-102)",
+    watchPage: "desk_global_fx",
+  },
+  snb_sight_deposits: {
+    slug: "/desks/g8-fx-central-banks/",
+    labelEn: "G8 FX & Central Banks Desk (I-102)",
+    labelId: "Meja FX G8 & Bank Sentral (I-102)",
+    watchPage: "desk_global_fx",
+  },
+  fx_terms_of_trade_icp_bcpi: {
+    slug: "/desks/g8-fx-central-banks/",
+    labelEn: "G8 FX & Central Banks Desk (I-102)",
+    labelId: "Meja FX G8 & Bank Sentral (I-102)",
+    watchPage: "desk_global_fx",
+  },
+  nelson_siegel_fx_curve: {
+    slug: "/desks/g8-fx-central-banks/",
+    labelEn: "G8 FX & Central Banks Desk (I-102)",
+    labelId: "Meja FX G8 & Bank Sentral (I-102)",
+    watchPage: "desk_global_fx",
+  },
+  lustig_verdelhan_dol_carry: {
+    slug: "/desks/g8-fx-central-banks/",
+    labelEn: "G8 FX & Central Banks Desk (I-102)",
+    labelId: "Meja FX G8 & Bank Sentral (I-102)",
+    watchPage: "desk_global_fx",
+  },
+  fx_carry_crash_gate: {
+    slug: "/desks/g8-fx-central-banks/",
+    labelEn: "G8 FX & Central Banks Desk (I-102)",
+    labelId: "Meja FX G8 & Bank Sentral (I-102)",
+    watchPage: "desk_global_fx",
+  },
+  boj_tankan_di: {
+    slug: "/desks/g8-fx-central-banks/",
+    labelEn: "G8 FX & Central Banks Desk (I-102)",
+    labelId: "Meja FX G8 & Bank Sentral (I-102)",
+    watchPage: "desk_global_fx",
+  },
+  fx_cross_asset_regime_shift: {
+    slug: "/desks/g8-fx-central-banks/",
+    labelEn: "G8 FX & Central Banks Desk (I-102)",
+    labelId: "Meja FX G8 & Bank Sentral (I-102)",
+    watchPage: "desk_global_fx",
+  },
 }
 
 function getWatchPageForGlossary(entry: WatchGlossaryEntry): string {
@@ -208,7 +274,7 @@ function getRelatedModelLink(entry: WatchGlossaryEntry, lang: Locale): { label: 
     }
   }
   return {
-    label: isEn ? "14-Asset IMPACT Matrix & I-075" : "Matriks 14 Aset IMPACT & I-075",
+    label: isEn ? "39-Asset IMPACT Matrix & I-075" : "Matriks 39 Aset IMPACT & I-075",
     href: `${p}/models/impact-matrix/`,
   }
 }

@@ -144,7 +144,7 @@ export function DailyActionSheetCard({
           </div>
           <p className="text-[11px] text-[var(--ink-secondary)]">
             {isId
-              ? "Urutan aksi 14+ aset dengan resolusi konflik multi-horizon, batas skala risiko, trigger & invalidasi numerik, serta ekspektansi kondisional PIT."
+              ? "Urutan aksi lintas aset dengan resolusi konflik multi-horizon, batas skala risiko, trigger & invalidasi numerik, serta ekspektansi kondisional PIT."
               : "Ranked execution queue with conflict rulebook resolution, max risk scalars, numeric entry/invalidation levels, and PIT conditional expectancy."}
           </p>
         </div>
@@ -206,7 +206,12 @@ export function DailyActionSheetCard({
           <div
             className="font-mono-num mt-0.5 text-sm font-semibold"
             style={{
-              color: normalized.systemicElevated ? "var(--semantic-loss)" : "var(--semantic-profit)"
+              color:
+                normalized.deltaArZ === null
+                  ? "var(--ink-muted)"
+                  : normalized.systemicElevated
+                    ? "var(--semantic-loss)"
+                    : "var(--semantic-profit)"
             }}
           >
             {normalized.deltaArZ !== null ? `${formatSigned(normalized.deltaArZ, 2)}σ` : "—"}

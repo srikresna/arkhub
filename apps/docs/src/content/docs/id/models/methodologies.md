@@ -57,7 +57,7 @@ GZ_Spread_t = Expected_Default_Risk_t + EBP_t | Guard Aktif jika EBP_t ≥ +0.50
 **Masalah yang Diselesaikan:** Indeks kondisi finansial tradisional berbasis PCA tidak menimbang seberapa besar tiap variabel (saham, dolar, bunga KPR, spread korporasi, yield 10Y) benar-benar menggerakkan PDB AS dan berapa lama jeda transmisinya.
 
 ```text
-FCI-G_t = Σ_{j=1..7} w_j(FRB/US) · Δ_3yr(X_{j,t}) [>0 ketat / headwind PDB, <0 longgar] | Sinyal CRYPTO: Δ3m(FCIG_3YR) ≤ −0.20 pp → +1; ≥ +0.20 pp → −1
+FCI-G_t = Σ(j=1..7) w_j(FRB/US) · Δ_3yr(X_j,t) [>0 ketat / headwind PDB, <0 longgar] | Sinyal CRYPTO: Δ3m(FCIG_3YR) ≤ −0.20 pp → +1; ≥ +0.20 pp → −1
 ```
 
 **Bukti Empiris:** Ajello et al. (2023, Federal Reserve Board) menimbang 7 variabel finansial menggunakan pengali model makro FRB/US (jendela lookback 3 tahun & 1 tahun). Audit PIT I-075 menemukan bahwa memakai level mentah FCI-G < 0 di kripto justru ber-IC negatif (−0,155) karena puncak pengetatan kumulatif 3 tahun terjadi di dasar siklus 2022–2023; memakai impuls 3-bulanan (Δ3m) memulihkan kausalitas ekonomi dengan IC positif di BTCUSD (+0,051) dan ETHUSD (+0,091).
@@ -172,10 +172,10 @@ COT Z = (Net_t − μ_156w) / σ_156w | VOI 4-Quadrant = sign(ΔPrice) × sign(�
 **Masalah yang Diselesaikan:** Berita makro dan komunikasi bank sentral (FOMC, Beige Book, SLOOS) tidak berbentuk angka terstruktur; sementara pada sisi rezim makro, muncul pertanyaan apakah model statistik laten (HMM) dapat menambah nilai prediktif di atas Kompas Utama v2.
 
 ```text
-NLP Decay = Σ (sign(stance) · magnitude · confidence · exp(−ln(2) · Δt / T_half)) | HMM (Ditolak RQ-05): K=3 DiagGaussianHMM, filtered P(S_t | x_{1:t}), expanding PIT 2010–2026
+NLP Decay = Σ (sign(stance) · magnitude · confidence · exp(−ln(2) · Δt / T_half)) | HMM (Ditolak RQ-05): K=3 DiagGaussianHMM, filtered P(S_t | x_1:t), expanding PIT 2010–2026
 ```
 
-**Bukti Empiris:** Lapisan NLP News Sentiment berjalan aktif di produksi (IC overlap FX +0,3989, FDR 0,0060) dengan pemisahan ketat L1/L2 (evidence_quote wajib). Uji PIT OOS RQ-05 (2010–2026, n=4.238 hari, 204 refit bulanan, strictly filtered P(S_t|x_{1:t}) lintas 3 set fitur) membuktikan 3-state GaussianHMM GAGAL gerbang produksi (0/12 kombinasi mencapai ≥3/5 aset): HMM standalone ber-Sharpe negatif di ES1 (−0,28 s.d. −0,73, p=0,030) & NQ1 (−0,26 s.d. −0,67), overlay menurunkan Sharpe indeks AS, dan agreement vs Kompas hanya 44–61%. Sistem tetap memakai Chauvet–Piger resmi (FMP:RECESSION_PROB) dan gerbang transparan EBP/Pilar F/G3.
+**Bukti Empiris:** Lapisan NLP News Sentiment berjalan aktif di produksi (IC overlap FX +0,3989, FDR 0,0060) dengan pemisahan ketat L1/L2 (evidence_quote wajib). Uji PIT OOS RQ-05 (2010–2026, n=4.238 hari, 204 refit bulanan, strictly filtered P(S_t|x_1:t) lintas 3 set fitur) membuktikan 3-state GaussianHMM GAGAL gerbang produksi (0/12 kombinasi mencapai ≥3/5 aset): HMM standalone ber-Sharpe negatif di ES1 (−0,28 s.d. −0,73, p=0,030) & NQ1 (−0,26 s.d. −0,67), overlay menurunkan Sharpe indeks AS, dan agreement vs Kompas hanya 44–61%. Sistem tetap memakai Chauvet–Piger resmi (FMP:RECESSION_PROB) dan gerbang transparan EBP/Pilar F/G3.
 
 **Penerapan Model:** model Sentimen Berita AI memakai half-life ln(2) eksak (I-069) + 6 seri Fed communications tone. Evaluasi HMM RQ-05 diarsipkan murni sebagai bukti empiris negatif dan TIDAK diterapkan ke produksi.
 

@@ -9,6 +9,7 @@ export type CategoryFilter =
   | "LIQUIDITY"
   | "RISK"
   | "PRICE"
+  | "ETF_PRICE"
   | "PLUMBING"
   | "FX_XCCY"
   | "CRYPTO_INST"
@@ -35,6 +36,7 @@ export const CATEGORY_TABS: readonly {
   { id: "DERIVATIVES", labelId: "Opsi CME", labelEn: "Derivatives" },
   { id: "COT", labelId: "COT 30", labelEn: "COT 30" },
   { id: "PRICE", labelId: "Harga Aset", labelEn: "Asset Prices" },
+  { id: "ETF_PRICE", labelId: "Harga ETF", labelEn: "ETF Prices" },
   { id: "SIGNAL", labelId: "Sinyal PIT", labelEn: "PIT Signals" },
   { id: "BREADTH", labelId: "Breadth", labelEn: "Breadth" },
   { id: "OTHER", labelId: "Lainnya", labelEn: "Other" }
@@ -59,6 +61,10 @@ export const DOMAIN_TO_PAGE: Readonly<Record<string, PageId>> = {
   crypto_deriv: "flow_crypto",
   calendar: "events_calendar",
   news: "events_news",
+  news_intel: "events_news",
+  fx_cb_comms: "desk_global_fx",
+  g7_cb_watch: "macro_rates",
+  multi_country_esi: "macro_growth",
   soma: "liq_global",
   fiscal: "liq_fiscal",
   fedsurvey: "macro_growth",
@@ -108,7 +114,10 @@ const HUMAN_DOMAIN_LABELS: Readonly<Record<string, { readonly id: string; readon
   crypto_fundamentals: { id: "Fundamental On-Chain & DeFi Kripto", en: "Crypto On-Chain & DeFi Fundamentals" },
   prediction_markets: { id: "Peluang Pasar Prediksi (Kalshi / Polymarket)", en: "Prediction Market Odds (Kalshi / Polymarket)" },
   equity_alt: { id: "Margin Debt FINRA, Shiller CAPE & TSMC", en: "FINRA Margin Debt, Shiller CAPE & TSMC" },
-  comex_deliveries: { id: "Notifikasi Pengiriman MTD Logam COMEX", en: "COMEX Metals MTD Delivery Notices" }
+  comex_deliveries: { id: "Notifikasi Pengiriman MTD Logam COMEX", en: "COMEX Metals MTD Delivery Notices" },
+  fx_cb_comms: { id: "Komunikasi Bank Sentral G8 (RSS)", en: "G8 Central Bank Communications (RSS)" },
+  g7_cb_watch: { id: "Kurva & Pricing Bank Sentral G8", en: "G8 Central Bank Curves & Pricing" },
+  multi_country_esi: { id: "Indeks Kejutan Ekonomi 22 Negara (ESI)", en: "22-Country Economic Surprise Index (ESI)" }
 }
 
 export function getHumanDomainLabel(dom: WatchCatalogDomainItem, isId: boolean): string {

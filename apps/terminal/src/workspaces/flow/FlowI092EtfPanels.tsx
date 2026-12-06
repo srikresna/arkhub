@@ -95,9 +95,18 @@ function fmtSigned(v: number | null | undefined, digits = 1, suffix = ""): strin
 
 function crowdVariant(state: string | null | undefined): "profit" | "loss" | "warn" | "outline" {
   const s = (state ?? "").toUpperCase()
-  if (s.includes("PUT") || s.includes("BEAR") || s.includes("CROWDED") || s.includes("EXTREME")) return "loss"
+  if (
+    s.includes("HEAVY_HEDGING") ||
+    s.includes("HEDGING") ||
+    s.includes("PUT") ||
+    s.includes("BEAR") ||
+    s.includes("CROWDED") ||
+    s.includes("EXTREME")
+  ) {
+    return "loss"
+  }
   if (s.includes("CALL") || s.includes("BULL") || s.includes("ACCUM")) return "profit"
-  if (s.includes("ELEVATED") || s.includes("WATCH")) return "warn"
+  if (s.includes("HIGH_INST_OWNERSHIP") || s.includes("ELEVATED") || s.includes("WATCH")) return "warn"
   return "outline"
 }
 
@@ -511,9 +520,11 @@ export function FmpEtfTrackerCard({ isId, tracker, asOfUtc }: FmpEtfTrackerCardP
                           className="px-2 py-1.5 text-right"
                           style={{
                             color: isFiniteNum(e.flow_1d_musd)
-                              ? e.flow_1d_musd >= 0
-                                ? "var(--semantic-profit)"
-                                : "var(--semantic-loss)"
+                              ? e.flow_1d_musd === 0
+                                ? "var(--ink-secondary)"
+                                : e.flow_1d_musd > 0
+                                  ? "var(--semantic-profit)"
+                                  : "var(--semantic-loss)"
                               : "var(--ink-muted)"
                           }}
                         >
@@ -523,9 +534,11 @@ export function FmpEtfTrackerCard({ isId, tracker, asOfUtc }: FmpEtfTrackerCardP
                           className="px-2 py-1.5 text-right font-semibold"
                           style={{
                             color: isFiniteNum(e.flow_5d_musd)
-                              ? e.flow_5d_musd >= 0
-                                ? "var(--semantic-profit)"
-                                : "var(--semantic-loss)"
+                              ? e.flow_5d_musd === 0
+                                ? "var(--ink-secondary)"
+                                : e.flow_5d_musd > 0
+                                  ? "var(--semantic-profit)"
+                                  : "var(--semantic-loss)"
                               : "var(--ink-muted)"
                           }}
                         >

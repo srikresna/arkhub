@@ -29,7 +29,10 @@ export function FlowDivergenceView() {
 
   const allEntries = useMemo<readonly QuantDivergenceAssetEntry[]>(() => {
     if (!bundle) return []
-    const assetsMap = bundle.assets ?? {}
+    const assetsMap: Readonly<Record<string, QuantDivergenceAssetEntry>> = {
+      ...(bundle.extendedAssets ?? {}),
+      ...(bundle.assets ?? {})
+    }
     const baseSyms = Array.isArray(bundle.symbols) ? bundle.symbols : []
     const extSyms = Array.isArray(bundle.extendedSymbols) ? bundle.extendedSymbols : []
     const merged = Array.from(new Set([...baseSyms, ...extSyms]))

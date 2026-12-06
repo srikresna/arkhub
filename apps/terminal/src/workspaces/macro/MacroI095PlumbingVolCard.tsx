@@ -265,14 +265,15 @@ export function MacroI095PlumbingVolCard({
               <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 {allotments.map((a) => {
                   const tenorKey = a.tenor.toUpperCase()
-                  const dealerHigh = isNum(a.dealer_pct) && a.dealer_pct >= 18
+                  const hasDealer = isNum(a.dealer_pct)
+                  const dealerHigh = hasDealer && a.dealer_pct >= 18
                   return (
                     <div key={a.tenor} className="rounded-[4px] border border-border bg-secondary/70 p-2.5">
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <span className="font-mono-num font-semibold text-foreground">UST {tenorKey} {isId ? "Lelang" : "Auction"}</span>
                         <div className="flex items-center gap-1.5">
-                          <Badge variant={dealerHigh ? "loss" : "profit"}>
-                            {dealerHigh ? (isId ? "Penyerapan Dealer" : "Dealer Absorption") : (isId ? "Permintaan Solid" : "Healthy Demand")}
+                          <Badge variant={!hasDealer ? "outline" : dealerHigh ? "loss" : "profit"}>
+                            {!hasDealer ? "—" : dealerHigh ? (isId ? "Penyerapan Dealer" : "Dealer Absorption") : (isId ? "Permintaan Solid" : "Healthy Demand")}
                           </Badge>
                           <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">{(a.ts ?? "—").slice(0, 10)}</span>
                         </div>
@@ -359,7 +360,7 @@ export function MacroI095PlumbingVolCard({
                     {isId ? "Kredit 30Y (Moody's Baa−Aaa), Stres Fed & Dinamika JOLTS" : "30Y Credit (Moody's Baa−Aaa), Fed Plumbing & JOLTS Turnover"}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                    <SeriesTile label="Baa − Aaa Spread" value={isNum(fred.baa_aaa_spread) ? `${(fred.baa_aaa_spread * 100).toFixed(0)} bp` : "—"} sub={`Baa ${fmt(fred.dbaa, 2, "%")} · Aaa ${fmt(fred.daaa, 2, "%")}`} seriesId="FRED:DBAA" tone={isNum(fred.baa_aaa_spread) && fred.baa_aaa_spread >= 1.2 ? "loss" : "profit"} onOpen={openSeriesProvenance} />
+                    <SeriesTile label="Baa − Aaa Spread" value={isNum(fred.baa_aaa_spread) ? `${(fred.baa_aaa_spread * 100).toFixed(0)} bp` : "—"} sub={`Baa ${fmt(fred.dbaa, 2, "%")} · Aaa ${fmt(fred.daaa, 2, "%")}`} seriesId="FRED:DBAA" tone={!isNum(fred.baa_aaa_spread) ? "neutral" : fred.baa_aaa_spread >= 1.2 ? "loss" : "profit"} onOpen={openSeriesProvenance} />
                     <SeriesTile label="St. Louis FSI4" value={fmtSigned(fred.stlfsi4, 2)} sub="FRED:STLFSI4" seriesId="FRED:STLFSI4" tone={fsiTone(fred.stlfsi4)} onOpen={openSeriesProvenance} />
                     <SeriesTile label="JOLTS Quits / Hires" value={`${fmt(fred.jtsqur, 1, "%")} / ${fmt(fred.jtshir, 1, "%")}`} sub={`Layoffs ${fmt(fred.jtsldr, 1, "%")}`} seriesId="FRED:JTSQUR" onOpen={openSeriesProvenance} />
                     <SeriesTile label="ECI Wages" value={fmt(fred.eciwag, 1, " idx")} sub="FRED:ECIWAG" seriesId="FRED:ECIWAG" onOpen={openSeriesProvenance} />

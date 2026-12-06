@@ -1,10 +1,17 @@
 import { describe, expect, test } from "bun:test"
 import {
+  CANONICAL_CONTRACT_MULTIPLIERS,
+  detectSeriesChangeMode,
+  normalizeCrmSymbolWithSign,
   recomputeAssetImpact,
   resetCalcParams,
+  resolveCanonicalContractMultiplier,
+  resolveWatchDecisionConflict,
+  WATCH_DOMAIN_NAMES,
   WATCH_GLOSSARY,
   WATCH_GLOSSARY_FX_G8,
-  WATCH_INSTITUTIONAL_TRIGGER_KEYS
+  WATCH_INSTITUTIONAL_TRIGGER_KEYS,
+  WATCH_RISK_ON_ASSETS
 } from "./index"
 
 const EXPECTED_FX_G8_KEYS = [
@@ -17,12 +24,13 @@ const EXPECTED_FX_G8_KEYS = [
   "lustig_verdelhan_dol_carry",
   "fx_carry_crash_gate",
   "boj_tankan_di",
-  "fx_cross_asset_regime_shift"
+  "fx_cross_asset_regime_shift",
+  "global_39_cb_matrix"
 ] as const
 
 describe("I-102 WATCH_GLOSSARY_FX_G8 bilingual parity & exports", () => {
-  test("contains all 10 institutional FX entries registered in WATCH_GLOSSARY", () => {
-    expect(Object.keys(WATCH_GLOSSARY_FX_G8)).toHaveLength(10)
+  test("contains all 11 institutional FX & Global 39-CB entries registered in WATCH_GLOSSARY", () => {
+    expect(Object.keys(WATCH_GLOSSARY_FX_G8)).toHaveLength(11)
     for (const key of EXPECTED_FX_G8_KEYS) {
       const entry = WATCH_GLOSSARY_FX_G8[key]
       expect(entry).toBeDefined()
@@ -83,5 +91,64 @@ describe("I-102 WATCH_GLOSSARY_FX_G8 bilingual parity & exports", () => {
     expect(res.group).toBe("FX_CROSS")
     expect(res.drivers[0]?.effectiveWeight).toBe(28)
     expect(res.drivers[0]?.calibrationStatus).toBe("DISPLAY_ONLY_PENDING_RQ09")
+  })
+
+  test("covers all 28 G8 FX multipliers, 6N1 alias, G8 domains, risk-on carry crosses, lead-lag pct modes, and updated glossaries", () => {
+    const domains = new Set<string>(WATCH_DOMAIN_NAMES)
+    expect(domains.has("fx_cb_comms")).toBe(true)
+    expect(domains.has("g7_cb_watch")).toBe(true)
+    expect(domains.has("multi_country_esi")).toBe(true)
+
+    const g8Crosses = [
+      "EURJPY", "EURCHF", "EURAUD", "EURCAD", "EURNZD",
+      "GBPJPY", "GBPCHF", "GBPAUD", "GBPCAD", "GBPNZD",
+      "AUDCAD", "AUDCHF", "AUDNZD", "NZDJPY", "NZDCAD",
+      "NZDCHF", "CADJPY", "CADCHF", "CHFJPY"
+    ]
+    for (const pair of g8Crosses) {
+      expect(CANONICAL_CONTRACT_MULTIPLIERS[pair]).toBe(100_000)
+      expect(resolveCanonicalContractMultiplier(pair)).toBe(100_000)
+    }
+    expect(normalizeCrmSymbolWithSign("6N1!")).toEqual({ asset: "NZDUSD", sign: 1 })
+    expect(normalizeCrmSymbolWithSign("6N1")).toEqual({ asset: "NZDUSD", sign: 1 })
+    expect(resolveCanonicalContractMultiplier("6N1!")).toBe(100_000)
+
+    for (const sym of [
+      "SOLUSD", "NZDUSD", "AUDJPY", "NZDJPY", "CADJPY",
+      "EURJPY", "GBPJPY", "AUDCHF", "NZDCHF", "CADCHF"
+    ]) {
+      expect(WATCH_RISK_ON_ASSETS.has(sym)).toBe(true)
+    }
+    const carryGate = resolveWatchDecisionConflict({
+      symbol: "AUDJPY",
+      score20d: 45,
+      hardVetos: { ebpTailGuard: true }
+    })
+    expect(carryGate.primaryRuleId).toBe("RISK_GATE_SINGLE_CAP")
+    expect(carryGate.scalar).toBe(0.25)
+
+    for (const sid of [
+      "BOC:BALANCE_SHEET_TOTAL",
+      "RBA:BALANCE_SHEET_TOTAL",
+      "SNB:BALANCE_SHEET_TOTAL",
+      "RBNZ:BALANCE_SHEET_TOTAL",
+      "RBA:ES_BALANCES",
+      "SNB:SIGHT_DEPOSITS_TOTAL",
+      "BOC:BCPI_TOTAL",
+      "BOC:BCPI_ENERGY",
+      "RBA:ICP_BULK_USD",
+      "RBA:TWI",
+      "RBNZ:COMMODITY_TOT_IDX",
+      "RBNZ:FX_RESERVES_NZD",
+      "SNB:FX_RESERVES_CHF"
+    ]) {
+      expect(detectSeriesChangeMode([["2026-01-01", 100]], sid)).toBe("pct")
+    }
+
+    expect(WATCH_GLOSSARY["g7_cb_pricing_matrix"]?.plainEn).toContain("RBNZ")
+    expect(WATCH_GLOSSARY["g7_cb_pricing_matrix"]?.plainId).toContain("RBNZ")
+    expect(WATCH_GLOSSARY["relative_esi_spread"]?.plainEn).toContain("22")
+    expect(WATCH_GLOSSARY["relative_esi_spread"]?.plainId).toContain("22")
+    expect(WATCH_GLOSSARY["global_39_cb_matrix"]?.plainEn).toContain("39")
   })
 })

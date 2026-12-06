@@ -9,8 +9,10 @@ import {
 } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchI101Api } from "@/lib/api"
+import { buildCroMeucciPcaReceipt } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { AuditMathButton } from "@/components/AuditExportMenu"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -20,6 +22,11 @@ import { QuantCroPreTradeSim } from "./QuantCroPreTradeSim"
 
 interface QuantCroPortfolioCockpitProps {
   readonly isId: boolean
+}
+
+function formatUsd(val: number | null | undefined, digits = 0): string {
+  if (typeof val !== "number" || !Number.isFinite(val)) return "—"
+  return val < 0 ? `-$${formatNumber(Math.abs(val), digits)}` : `$${formatNumber(val, digits)}`
 }
 
 export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps) {
@@ -72,7 +79,7 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
               )}
               {data?.equitySource && (
                 <Badge variant="secondary">
-                  {isId ? "Ekuitas:" : "Equity:"} ${formatNumber(data.accountEquityUsd, 0)} (
+                  {isId ? "Ekuitas:" : "Equity:"} {formatUsd(data.accountEquityUsd, 0)} (
                   {data.equitySource.replace(/_/g, " ")})
                 </Badge>
               )}
@@ -120,6 +127,18 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                 {isId ? "Set $" : "Apply"}
               </Button>
             </div>
+
+            {data && (
+              <AuditMathButton
+                receipt={buildCroMeucciPcaReceipt({
+                  asOf: data.asOfUtc?.slice(0, 10) ?? undefined,
+                  equitySource: data.equitySource,
+                  sourceMode: data.sourceMode,
+                  openTradeCount: data.openTradeCount,
+                  portfolio: data
+                })}
+              />
+            )}
 
             <button
               type="button"
@@ -198,7 +217,7 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                   {formatNumber(data.grossLeverageRatio, 2)}× / {formatSigned(data.netLeverageRatio, 2)}×
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  ${formatNumber(data.grossNotionalUsd, 0)} gross
+                  {formatUsd(data.grossNotionalUsd, 0)} gross
                 </div>
               </div>
 
@@ -220,7 +239,7 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                   {formatNumber(data.totalBookHeatPct, 2)}%
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  ${formatNumber(data.totalBookHeatUsd, 0)} {isId ? "berisiko" : "at stop"}
+                  {formatUsd(data.totalBookHeatUsd, 0)} {isId ? "berisiko" : "at stop"}
                 </div>
               </div>
 
@@ -255,7 +274,7 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                   {formatNumber(data.var5d.parametricEs95Pct, 2)}%
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  ${formatNumber(data.var5d.parametricVar95Usd, 0)} · 99%:{" "}
+                  {formatUsd(data.var5d.parametricVar95Usd, 0)} VaR · 99% VaR:{" "}
                   {formatNumber(data.var5d.parametricVar99Pct, 2)}%
                 </div>
               </div>
@@ -269,7 +288,7 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                   {formatNumber(data.var20d.parametricEs95Pct, 2)}%
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  ${formatNumber(data.var20d.parametricEs95Usd, 0)} ES · 99%:{" "}
+                  {formatUsd(data.var20d.parametricEs95Usd, 0)} ES · 99% ES:{" "}
                   {formatNumber(data.var20d.parametricEs99Pct, 2)}%
                 </div>
               </div>
@@ -292,7 +311,7 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                   {formatNumber(data.eventVar.totalEventVarPct, 2)}%
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  ${formatNumber(data.eventVar.totalEventVarUsd, 0)} · {data.eventVar.eventCount} ev
+                  {formatUsd(data.eventVar.totalEventVarUsd, 0)} · {data.eventVar.eventCount} ev
                 </div>
               </div>
             </div>
@@ -348,21 +367,21 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                             {formatSigned(pos.equityWeight * 100, 1)}%
                           </td>
                           <td className="px-2 py-2 text-right">
-                            ${formatNumber(pos.absNotionalUsd, 0)}
+                            {formatUsd(pos.absNotionalUsd, 0)}
                           </td>
                           <td className="px-2 py-2 text-right">
-                            ${formatNumber(pos.riskUsd, 0)} ({formatNumber(pos.riskPct, 2)}%)
+                            {formatUsd(pos.riskUsd, 0)} ({formatNumber(pos.riskPct, 2)}%)
                           </td>
                           <td className="px-2 py-2 text-right">
                             {formatNumber(pos.standaloneVolAnnPct, 1)}%
                           </td>
                           <td className="px-2 py-2 text-right text-[var(--semantic-warn)]">
-                            {formatNumber(pos.componentVar95_5dPct, 2)}% ($
-                            {formatNumber(pos.componentVar95_5dUsd, 0)})
+                            {formatNumber(pos.componentVar95_5dPct, 2)}% (
+                            {formatUsd(pos.componentVar95_5dUsd, 0)})
                           </td>
                           <td className="px-2 py-2 text-right text-[var(--semantic-loss)]">
-                            {formatNumber(pos.componentVar95_20dPct, 2)}% ($
-                            {formatNumber(pos.componentVar95_20dUsd, 0)})
+                            {formatNumber(pos.componentVar95_20dPct, 2)}% (
+                            {formatUsd(pos.componentVar95_20dUsd, 0)})
                           </td>
                           <td className="py-2 pl-2 text-right font-semibold text-[var(--accent-phi)]">
                             {formatNumber(pos.componentVarPct, 1)}%
@@ -387,8 +406,8 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                     </span>
                   </div>
                   <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                    Worst-Case: {formatNumber(data.eventVar.worstCaseEventVarPct, 2)}% ($
-                    {formatNumber(data.eventVar.worstCaseEventVarUsd, 0)})
+                    Worst-Case: {formatNumber(data.eventVar.worstCaseEventVarPct, 2)}% (
+                    {formatUsd(data.eventVar.worstCaseEventVarUsd, 0)})
                   </span>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -404,8 +423,8 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                       <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
                         Corr-Adj:{" "}
                         <strong className="text-[var(--semantic-warn)]">
-                          {formatNumber(ev.corrAdjustedRiskPct, 2)}% ($
-                          {formatNumber(ev.corrAdjustedRiskUsd, 0)})
+                          {formatNumber(ev.corrAdjustedRiskPct, 2)}% (
+                          {formatUsd(ev.corrAdjustedRiskUsd, 0)})
                         </strong>
                       </div>
                       <div className="flex flex-wrap gap-1 pt-0.5">

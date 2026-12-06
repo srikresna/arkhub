@@ -141,7 +141,7 @@ export function MicroGlossaryTerm({
   )
 }
 
-const TERM_PATTERN = /\b(Shapley R²|TIPS|OAS|COT|Hawkish|Contango)\b/gi
+const TERM_PATTERN = /(?<!\w)(Shapley R²|TIPS|OAS|COT|Hawkish|Contango)(?!\w)/gi
 
 function normalizeTermMatch(raw: string): MicroGlossaryKey | null {
   const low = raw.toLowerCase()

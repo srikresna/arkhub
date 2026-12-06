@@ -23,7 +23,8 @@ import {
 import {
   ASSET_SHORT_NAMES,
   extractBootstrapPillarVector,
-  getSignalOptions
+  getSignalOptions,
+  orderQuantAssets
 } from "./quantUiHelpers"
 
 export function QuantAnaloguesWorkspace() {
@@ -79,13 +80,18 @@ export function QuantAnaloguesWorkspace() {
     [workbenchQuery.data?.signalSeriesIds, isId]
   )
 
-  const batchIds = useMemo(
-    () => [selectedSignal, ...QUANT_CORE_ASSETS.map((s) => `PRICE:${s}`)],
-    [selectedSignal]
-  )
+  const extraCompareAsset = (QUANT_CORE_ASSETS as readonly string[]).includes(signalCompareAsset)
+    ? null
+    : signalCompareAsset
+
+  const batchIds = useMemo(() => {
+    const ids = [selectedSignal, ...QUANT_CORE_ASSETS.map((s) => `PRICE:${s}`)]
+    if (extraCompareAsset) ids.push(`PRICE:${extraCompareAsset}`)
+    return ids
+  }, [selectedSignal, extraCompareAsset])
 
   const signalBatchQuery = useQuery({
-    queryKey: ["watch", "quant", "signal-batch", selectedSignal],
+    queryKey: ["watch", "quant", "signal-batch", selectedSignal, extraCompareAsset],
     queryFn: ({ signal }) => watchApi.seriesBatch(batchIds, "5Y", { signal }),
     staleTime: 180_000
   })
@@ -139,17 +145,50 @@ export function QuantAnaloguesWorkspace() {
   const signalLabel =
     signalOptions.find((o) => o.id === selectedSignal)?.label ?? selectedSignal.replace(/^SIGNAL:/, "")
 
+  const analogueAssetOptions = useMemo(
+    () =>
+      orderQuantAssets([
+        ...Object.keys(analoguesQuery.data?.forwardSummary ?? {}),
+        ...Object.keys(workbenchQuery.data?.rollingShapley?.assets ?? {}),
+        ...Object.keys(workbenchQuery.data?.seasonality?.assets ?? {})
+      ]),
+    [
+      analoguesQuery.data?.forwardSummary,
+      workbenchQuery.data?.rollingShapley?.assets,
+      workbenchQuery.data?.seasonality?.assets
+    ]
+  )
+
+  const signalCompareAssets = useMemo(
+    () =>
+      orderQuantAssets([
+        ...Object.keys(workbenchQuery.data?.seasonality?.assets ?? {}),
+        ...Object.keys(workbenchQuery.data?.rollingShapley?.assets ?? {}),
+        ...Object.keys(analoguesQuery.data?.forwardSummary ?? {})
+      ]),
+    [
+      workbenchQuery.data?.seasonality?.assets,
+      workbenchQuery.data?.rollingShapley?.assets,
+      analoguesQuery.data?.forwardSummary
+    ]
+  )
+
   const priceOverlayOptions = useMemo<OverlaySeriesOption[]>(() => {
     const map = signalBatchQuery.data?.series ?? {}
-    return QUANT_CORE_ASSETS.map((sym) => {
-      const key = `PRICE:${sym}`
-      return {
-        id: key,
-        label: `${sym} (${ASSET_SHORT_NAMES[sym] ?? sym})`,
-        points: map[key]?.points ?? []
-      }
-    }).filter((o) => o.points.length > 0)
-  }, [signalBatchQuery.data?.series])
+    const syms = extraCompareAsset
+      ? [...QUANT_CORE_ASSETS, extraCompareAsset]
+      : [...QUANT_CORE_ASSETS]
+    return syms
+      .map((sym) => {
+        const key = `PRICE:${sym}`
+        return {
+          id: key,
+          label: ASSET_SHORT_NAMES[sym] ? `${sym} (${ASSET_SHORT_NAMES[sym]})` : sym,
+          points: map[key]?.points ?? []
+        }
+      })
+      .filter((o) => o.points.length > 0)
+  }, [signalBatchQuery.data?.series, extraCompareAsset])
 
   const isDraftDirty = vectorDraft.some((v, idx) => Math.abs(v - (activeVector[idx] ?? 0)) > 0.001)
 
@@ -231,8 +270,8 @@ export function QuantAnaloguesWorkspace() {
             </CardTitle>
             <CardDescription>
               {isId
-                ? "Bandingkan lintasan skor komposit atau pilar makro terhadap 14 aset utama lengkap dengan pita kausal dan korelasi bergulir 60 hari."
-                : "Compare historical composite or pillar scores against any of the 14 core markets with causal rolling bands and synced 60D correlation."}
+                ? `Bandingkan lintasan skor komposit atau pilar makro terhadap ${signalCompareAssets.length} aset lengkap dengan pita kausal dan korelasi bergulir 60 hari.`
+                : `Compare historical composite or pillar scores against any of the ${signalCompareAssets.length} markets with causal rolling bands and synced 60D correlation.`}
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -254,9 +293,9 @@ export function QuantAnaloguesWorkspace() {
               aria-label={isId ? "Pilih aset pembanding" : "Select comparison asset"}
               className="font-mono-num h-8 rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
             >
-              {QUANT_CORE_ASSETS.map((sym) => (
+              {signalCompareAssets.map((sym) => (
                 <option key={sym} value={sym}>
-                  {sym} · {ASSET_SHORT_NAMES[sym] ?? sym}
+                  {ASSET_SHORT_NAMES[sym] ? `${sym} · ${ASSET_SHORT_NAMES[sym]}` : sym}
                 </option>
               ))}
             </select>
@@ -317,6 +356,7 @@ export function QuantAnaloguesWorkspace() {
           isId={isId}
           metric={metric}
           analogueAsset={analogueAsset}
+          assetOptions={analogueAssetOptions}
           topK={topK}
           minGapDays={minGapDays}
           onChangeMetric={setMetric}

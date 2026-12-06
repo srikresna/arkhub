@@ -96,20 +96,21 @@ export const WATCH_GLOSSARY_I101: Readonly<Record<string, WatchGlossaryEntry>> =
     key: "g7_cb_pricing_matrix",
     stage: "main",
     domain: "macro",
-    titleId: "G7+AU/CH Central Bank Pricing Matrix & Divergensi Kebijakan",
-    titleEn: "G7+AU/CH Central Bank Pricing Matrix & Policy Divergence",
-    plainId: "Matriks terpadu harga pasar ekspektasi suku bunga 7 bank sentral utama (Fed, ECB, BoE, BoJ, RBA, BoC, SNB) yang membandingkan rapat berikutnya, total bps terharga 12 bulan, suku bunga terminal, dan selisih divergensi kebijakan terhadap The Fed.",
-    plainEn: "Unified short-end rate pricing matrix across 7 major central banks (Fed, ECB, BoE, BoJ, RBA, BoC, SNB), comparing next-meeting implied bps, 12-month priced path, terminal rate, and policy divergence versus the Fed.",
+    titleId: "G8 Central Bank Pricing Matrix & Divergensi Kebijakan (8 Bank Sentral)",
+    titleEn: "G8 Central Bank Pricing Matrix & Policy Divergence (8 Central Banks)",
+    plainId: "Matriks terpadu harga pasar ekspektasi suku bunga 8 bank sentral G8 (Fed, ECB, BoE, BoJ, RBA, BoC, SNB, RBNZ) yang membandingkan rapat berikutnya, total bps terharga 12 bulan, suku bunga terminal, dan selisih divergensi kebijakan terhadap The Fed.",
+    plainEn: "Unified short-end rate pricing matrix across all 8 G8 central banks (Fed, ECB, BoE, BoJ, RBA, BoC, SNB, RBNZ), comparing next-meeting implied bps, 12-month priced path, terminal rate, and policy divergence versus the Fed.",
     formula: "−ln DF(T_k) = Σ_j (n_{k,j}/B) · f_j · Policy_Div_vs_Fed_bp = Priced_12M_CB − Priced_12M_Fed",
-    foundationId: "Setiap bank sentral dibootstrap sesuai konvensi kurva pasar uang aslinya: FedWatch & ECB €STR OIS, BoE SONIA OIS dalam ruang log-DF kontinu (menghindari bias +8–12 bp), BoJ JSDA TRR ACT/365 dengan penanda specialness repo, RBA F1/F17 zero-coupon dengan catatan swap-spread, BoC Valet CORRA/2Y GoC, dan SNB SARON forward H2–H5 (bukan H6–H8 backward compound).",
-    foundationEn: "Each central bank is bootstrapped in its native money-market convention: FedWatch and ECB €STR OIS, BoE SONIA OIS in continuous log-DF space (avoiding the +8–12bp compounding trap), BoJ JSDA TRR ACT/365 with GC-repo specialness flagging, RBA F1/F17 zero-coupon with swap-spread caveat, BoC Valet CORRA/2Y GoC, and SNB forward SARON H2–H5 (excluding backward compound H6–H8).",
+    foundationId: "Setiap bank sentral dibootstrap sesuai konvensi kurva pasar uang aslinya: FedWatch & ECB €STR OIS, BoE SONIA OIS dalam ruang log-DF kontinu (menghindari bias +8–12 bp), BoJ JSDA TRR ACT/365 dengan penanda specialness repo, RBA F1/F17 zero-coupon dengan catatan swap-spread, BoC Valet CORRA/2Y GoC, SNB SARON forward H2–H5 (bukan H6–H8 backward compound), serta RBNZ OCR/BKBM & NZD Swap dalam ruang log-DF kontinu.",
+    foundationEn: "Each central bank is bootstrapped in its native money-market convention: FedWatch and ECB €STR OIS, BoE SONIA OIS in continuous log-DF space (avoiding the +8–12bp compounding trap), BoJ JSDA TRR ACT/365 with GC-repo specialness flagging, RBA F1/F17 zero-coupon with swap-spread caveat, BoC Valet CORRA/2Y GoC, SNB forward SARON H2–H5 (excluding backward compound H6–H8), and RBNZ OCR/BKBM & NZD Swap curves in continuous log-DF space.",
     references: [
       "Bank of England Yield Curve & OIS Methodology",
       "ECB €STR Forward Curve Bootstrapping",
-      "Reserve Bank of Australia Statistical Tables F1 & F17"
+      "Reserve Bank of Australia Statistical Tables F1 & F17",
+      "Reserve Bank of New Zealand (RBNZ) OCR, BKBM & NZD Swap Curve Statistics"
     ],
-    marketImpactId: "Pergeseran divergensi ekspektasi 12M antar bank sentral merupakan pendorong primer tren kurs FX mayor (EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF).",
-    marketImpactEn: "Shifts in 12M priced policy divergence across central banks are the primary structural driver of major G10 FX trends."
+    marketImpactId: "Pergeseran divergensi ekspektasi 12M antar 8 bank sentral G8 merupakan pendorong primer tren kurs FX mayor (EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF, NZDUSD) beserta seluruh pasangan silang G8.",
+    marketImpactEn: "Shifts in 12M priced policy divergence across the 8 G8 central banks are the primary structural driver of major FX trends (EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF, NZDUSD) and all G8 crosses."
   },
   biggs_credit_impulse: {
     key: "biggs_credit_impulse",
@@ -150,18 +151,18 @@ export const WATCH_GLOSSARY_I101: Readonly<Record<string, WatchGlossaryEntry>> =
     key: "relative_esi_spread",
     stage: "main",
     domain: "macro",
-    titleId: "Relative Economic Surprise Spread (ESI_US − ESI_G7/CN)",
-    titleEn: "Relative Economic Surprise Spread (ESI_US − ESI_G7/CN)",
-    plainId: "Selisih Indeks Kejutan Ekonomi (actual vs konsensus terstandar) Amerika Serikat dibanding kawasan utama lain (EU, JP, GB, AU, CN, CA, CH) untuk mengukur keunggulan momentum data makro relatif.",
-    plainEn: "Spread between the US Economic Surprise Index (standardized actual-minus-consensus surprises) and major peer economies (EU, JP, GB, AU, CN, CA, CH), quantifying relative macro data momentum.",
-    formula: "Rel_ESI(US, X) = ESI_US − ESI_X · ESI_c = Σ w_k · ((Actual_k − Cons_k) / σ_k)",
-    foundationId: "Pasar mata uang dan spread yield lintas negara bereaksi terhadap kejutan data relatif terhadap ekspektasi konsensus, bukan sekadar level makro absolut. Mempartisi kalender ekonomi per negara menghindari pencampuran standar deviasi lintas ekonomi.",
-    foundationEn: "FX pairs and sovereign rate differentials reprice on relative data surprises against consensus rather than absolute levels alone. Partitioning surprise statistics strictly by country preserves clean cross-country comparability.",
+    titleId: "Relative Economic Surprise Spread (22 Ekonomi Global · 21 Spread vs US)",
+    titleEn: "Relative Economic Surprise Spread (22 Global Economies · 21 Spreads vs US)",
+    plainId: "Selisih Indeks Kejutan Ekonomi (actual vs konsensus terstandar) Amerika Serikat terhadap 21 ekonomi global lain—mencakup seluruh 22 ekonomi (G8: US, EU, GB, JP, AU, CA, CH, NZ; Asia & EM: CN, ID, IN, KR, SG, BR, MX, ZA, TR; Eropa: FR, IT, ES, SE, NO)—untuk mengukur keunggulan momentum data makro relatif.",
+    plainEn: "Spread between the US Economic Surprise Index (standardized actual-minus-consensus surprises) and 21 global peer economies—spanning 22 economies in total (G8: US, EU, GB, JP, AU, CA, CH, NZ; Asia & EM: CN, ID, IN, KR, SG, BR, MX, ZA, TR; Europe: FR, IT, ES, SE, NO)—quantifying relative macro data momentum.",
+    formula: "Rel_ESI(US, X) = ESI:US − ESI:X · ESI_c = Σ w_k · ((Actual_k − Cons_k) / σ_k)",
+    foundationId: "Pasar mata uang dan spread yield lintas negara bereaksi terhadap kejutan data relatif terhadap ekspektasi konsensus, bukan sekadar level makro absolut. Mempartisi kalender ekonomi dan standar deviasi kejutan secara ketat per negara pada seluruh 22 ekonomi menjaga kebersihan 21 seri spread ESI:US_MINUS_<CC> tanpa pencampuran skala lintas negara.",
+    foundationEn: "FX pairs and sovereign rate differentials reprice on relative data surprises against consensus rather than absolute levels alone. Partitioning surprise statistics strictly by country across all 22 economies preserves clean comparability across all 21 relative spread series (ESI:US_MINUS_<CC>).",
     references: [
       "Scotti (2016), Surprise and Uncertainty Indexes, Journal of Monetary Economics"
     ],
-    marketImpactId: "Melebarnya ESI_US − ESI_EU mendukung penguatan DXY dan tekanan pada EURUSD melalui repricing diferensial yield 2Y; penyempitan tajam sering memicu pembalikan USD.",
-    marketImpactEn: "Widening ESI_US − ESI_EU supports DXY strength and weighs on EURUSD via 2Y yield spread repricing; sharp narrowing often precedes USD reversals."
+    marketImpactId: "Melebarnya ESI:US − ESI:X mendukung penguatan DXY dan tekanan pada pasangan lawan USD melalui repricing diferensial yield 2Y; penyempitan tajam sering memicu pembalikan USD serta rotasi lintas FX G8 dan EM.",
+    marketImpactEn: "Widening ESI:US − ESI:X supports DXY strength and weighs on foreign currency pairs via 2Y yield spread repricing; sharp narrowing often precedes USD reversals and G8/EM FX rotations."
   },
   rv_pair_matrix: {
     key: "rv_pair_matrix",

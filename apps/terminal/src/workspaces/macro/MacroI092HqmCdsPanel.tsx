@@ -146,15 +146,12 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
           >
             {hqm ? (
               <div className="space-y-3 text-xs">
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
                   {[
                     { label: "HQM 2Y", val: hqm.y2, sid: "EODHD:HQM_PAR_2Y" },
-                    {
-                      label: isFiniteNum(hqm.y5) ? "HQM 5Y" : "HQM 20Y",
-                      val: isFiniteNum(hqm.y5) ? hqm.y5 : hqm.y20,
-                      sid: isFiniteNum(hqm.y5) ? "EODHD:HQM_PAR_5Y" : null
-                    },
+                    { label: "HQM 5Y", val: hqm.y5, sid: "EODHD:HQM_PAR_5Y" },
                     { label: "HQM 10Y", val: hqm.y10, sid: "EODHD:HQM_PAR_10Y" },
+                    { label: "HQM 20Y", val: hqm.y20, sid: "EODHD:HQM_PAR_20Y" },
                     { label: "HQM 30Y", val: hqm.y30, sid: "EODHD:HQM_PAR_30Y" }
                   ].map((t) => {
                     const sid = t.sid
@@ -278,7 +275,7 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
                         </tr>
                       </thead>
                       <tbody className="font-mono-num divide-y divide-border/60">
-                        {topEntities.slice(0, 5).map((e) => (
+                        {topEntities.slice(0, 10).map((e) => (
                           <tr key={`${e.name}-${e.date ?? ""}`}>
                             <td className="max-w-[160px] truncate px-2 py-1 font-sans font-medium text-foreground">
                               {e.name}
@@ -359,7 +356,7 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
 
             <button
               type="button"
-              onClick={() => openSeriesProvenance("FMP:US_GDP_Q")}
+              onClick={() => openSeriesProvenance("FMP:NOMINAL_GDP")}
               className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--accent-phi)]"
             >
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">

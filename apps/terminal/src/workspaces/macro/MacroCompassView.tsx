@@ -209,7 +209,7 @@ export function MacroCompassView({
               />
               <AuditExportMenu
                 title="Master Macro Regime Score (A–F)"
-                formula="RegimeScore = clamp(sum(w_i * (z_i / 3) * 100), -100, +100)"
+                formula="RegimeScore = sum(w_i * z_i) / sum(w_i) (±3.0σ)"
                 csvFilename="arkwatch-regime-pillars.csv"
                 csvHeaders={["pillar", "weight_pct", "z_score", "pit_z", "contribution", "state", "formula"]}
                 csvRows={pillarBars.map((p) => [p.block, p.weightPct, p.z, p.pitZ, p.contrib, p.state, p.formula])}

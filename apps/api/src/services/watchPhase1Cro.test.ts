@@ -524,7 +524,20 @@ describe("Phase 1 API: Book-Aware Portfolio Risk Alerts, Journal Attribution & I
       "RBA:CASH_TARGET",
       "BOC:CORRA",
       "SNB:SARON_ON",
-      "ESI_US_MINUS_EU"
+      "ESI:US_MINUS_EU",
+      "ESI:ID",
+      "ESI:US_MINUS_NZ",
+      "KCFED:MFG_COMPOSITE",
+      "KCFED:MFG_PRICES_PAID",
+      "RICHMOND:MFG_PRICES_PAID_NSA",
+      "GLOBAL:POLICY_BIS_ID",
+      "GLOBAL:POLICY_BIS_BR",
+      "BOC:BOS_INDICATOR",
+      "BOC:BALANCE_SHEET_TOTAL",
+      "RBA:ES_BALANCES",
+      "RBA:TWI",
+      "RBNZ:FX_RESERVES_NZD",
+      "SNB:FX_RESERVES_CHF"
     ]
     for (const sid of expectedSeries) {
       expect(MACRO_BUNDLE_SERIES).toContain(sid)
