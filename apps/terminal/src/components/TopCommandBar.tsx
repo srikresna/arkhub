@@ -72,7 +72,14 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
   const unreadAlerts = alertsQuery.data?.unreadCount ?? 0
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 text-[var(--ink-primary)] backdrop-blur-sm">
+    <>
+      <div aria-hidden="true" className="h-12 shrink-0" />
+      <header
+        className={cn(
+          "fixed top-0 right-0 left-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 text-[var(--ink-primary)] backdrop-blur-sm transition-[left] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
+          sidebarCollapsed ? "lg:left-0" : "lg:left-64"
+        )}
+      >
       <div className="flex h-12 items-center justify-between gap-2 px-2.5 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
           <Button
@@ -335,6 +342,7 @@ export function TopCommandBar({ sseConnected, lastSyncUtc }: TopCommandBarProps)
           </Popover>
         </div>
       </div>
-    </header>
+      </header>
+    </>
   )
 }

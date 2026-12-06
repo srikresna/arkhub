@@ -533,10 +533,18 @@ export function AppSidebar({
 
   return (
     <>
+      <div
+        aria-hidden="true"
+        className={cn(
+          "hidden shrink-0 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] lg:block",
+          sidebarCollapsed ? "w-0" : "w-64"
+        )}
+      />
+
       <aside
         aria-hidden={sidebarCollapsed}
         className={cn(
-          "sticky top-0 hidden h-screen shrink-0 overflow-hidden transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] lg:block",
+          "fixed inset-y-0 left-0 z-30 hidden h-dvh overflow-hidden transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] lg:block",
           sidebarCollapsed ? "w-0 border-r-0" : "w-64 border-r border-border"
         )}
       >

@@ -83,7 +83,7 @@ export const WATCH_GLOSSARY_FX_G8: Readonly<Record<string, WatchGlossaryEntry>> 
       "Saldo giro mingguan bank domestik dan luar negeri di Swiss National Bank (SNB:SIGHT_DEPOSITS_TOTAL) yang dihitung perubahan 4 pekannya terhadap distribusi 52 pekan sebagai proksi frekuensi tinggi intervensi penjualan CHF oleh SNB.",
     plainEn:
       "Weekly domestic and foreign bank sight deposits held at the Swiss National Bank (SNB:SIGHT_DEPOSITS_TOTAL), tracked via its 4-week rolling change Z-score over a 52-week lookback as a high-frequency proxy for SNB FX intervention.",
-    formula: "Δ4W_t = Sight_t − Sight_{t−4} · Z_{4W} = (Δ4W_t − μ_{52W}) / σ_{52W} · Surge ⇔ Z_{4W} ≥ +2.0",
+    formula: "Δ4W = Sight(t) − Sight(t−4) · Z_4W = (Δ4W − μ_52W) / σ_52W · Surge ⇔ Z_4W ≥ +2.0",
     foundationId:
       "Ketika SNB menjual franc Swiss untuk membeli valuta asing demi meredam penguatan CHF berlebihan, bank sentral menciptakan likuiditas CHF baru yang langsung muncul sebagai lonjakan saldo sight deposits setiap Senin pagi waktu Zurich. Meski operasi repo/SNB Bills dapat memengaruhi level agregat, lonjakan Z_4W ≥ +2,0σ tetap menjadi alarm institusional tercepat sebelum laporan kuartalan intervensi resmi dirilis.",
     foundationEn:
@@ -107,7 +107,7 @@ export const WATCH_GLOSSARY_FX_G8: Readonly<Record<string, WatchGlossaryEntry>> 
       "Indeks resmi nilai tukar perdagangan komoditas ekspor untuk mata uang komoditas G8: RBA Index of Commodity Prices (I2 Bulk & Total USD untuk AUD), Bank of Canada Commodity Price Index (BCPI Total & Energy untuk CAD), dan RBNZ Commodity Terms of Trade (untuk NZD).",
     plainEn:
       "Official export-weighted commodity terms-of-trade indices for G8 commodity currencies: RBA Index of Commodity Prices (I2 Bulk & Total USD for AUD), Bank of Canada Commodity Price Index (BCPI Total & Energy for CAD), and RBNZ Commodity Terms of Trade (for NZD).",
-    formula: "ToT_Score_c = clip(PctChg_{90D}(ToT_c) × 6.0, −100, +100)",
+    formula: "ToT_Score = clip(PctChg_90D(ToT) × 6.0, −100, +100)",
     foundationId:
       "Chen, Rogoff & Rossi (2010) menunjukkan hubungan struktural kuat antara harga komoditas ekspor spesifik negara dengan nilai tukar riil mata uang komoditas (AUD, CAD, NZD). Mengukur perubahan 3 bulan dan 12 bulan indeks resmi bank sentral menghindari bias proksi minyak atau emas tunggal yang tidak mewakili komposisi ekspor bijih besi Australia maupun susu Selandia Baru.",
     foundationEn:
@@ -131,7 +131,7 @@ export const WATCH_GLOSSARY_FX_G8: Readonly<Record<string, WatchGlossaryEntry>> 
       "Representasi struktur tenor obligasi pemerintah G8 melalui level pendek (2Y) dan kemiringan kurva (10Y − 2Y) relatif lintas negara untuk memisahkan ekspektasi kebijakan jangka dekat dari siklus pertumbuhan makro.",
     plainEn:
       "Cross-country G8 sovereign yield-curve representation combining relative short-end level (2Y) and curve slope (10Y − 2Y) to separate near-term policy pricing from medium-term macro growth cycles.",
-    formula: "Slope_{2s10s,c} = (Y_{10Y,c} − Y_{2Y,c}) × 100 bp · Diff_{2Y}(B/Q) = (Y_{2Y,B} − Y_{2Y,Q}) × 100 bp",
+    formula: "Slope_2s10s = (Y_10Y − Y_2Y) × 100 bp · Diff_2Y(B/Q) = (Y_2Y,B − Y_2Y,Q) × 100 bp",
     foundationId:
       "Chen & Tsang (2013) membuktikan bahwa faktor Nelson–Siegel relatif (level, slope, curvature) antar kurva imbal hasil dua negara memiliki daya prediksi signifikan terhadap return kurs FX berhorizon 1 hingga 12 bulan karena merangkum arah suku bunga kebijakan sekaligus risiko pertumbuhan masa depan.",
     foundationEn:
@@ -155,7 +155,7 @@ export const WATCH_GLOSSARY_FX_G8: Readonly<Record<string, WatchGlossaryEntry>> 
       "Dekomposisi dua faktor utama pasar valuta asing global: faktor Dollar (DOL, rata-rata return USD terhadap seluruh 7 mayor G8) dan faktor Carry (HML_FX, selisih return keranjang mata uang berbunga tertinggi dikurangi mata uang pendanaan berbunga terendah), distandarkan menjadi Z-score bergulir 20 hari.",
     plainEn:
       "Two-factor canonical decomposition of global FX returns: the Dollar factor (DOL, equal-weighted USD return across all 7 G8 majors) and the Carry factor (HML_FX, high-yielding minus low-yielding funding currencies), standardized as rolling 20-day Z-scores.",
-    formula: "DOL_t = (1/7) Σ r_{USD,i,t} · HML_{FX,t} = mean(r_{High2,t}) − mean(r_{Low2,t})",
+    formula: "DOL = (1/7) Σ r(USD,i) · HML_FX = mean(r_High2) − mean(r_Low2)",
     foundationId:
       "Lustig, Roussanov & Verdelhan (2011, Review of Financial Studies) menunjukkan bahwa lebih dari 80% variasi cross-sectional return mata uang global dijelaskan oleh dua faktor risiko sistematis: risiko Dolar agregat (DOL) dan risiko Carry (HML_FX). Memantau kedua Z-score ini membedakan reli USD luas dari rotasi risk-on carry murni.",
     foundationEn:
@@ -226,7 +226,7 @@ export const WATCH_GLOSSARY_FX_G8: Readonly<Record<string, WatchGlossaryEntry>> 
       "Detektor anomali keterkaitan 10 simbol FX G8 terhadap 11 aset non-FX (ekuitas AS, logam, energi, kripto, obligasi TLT) menggunakan log-return harian EOD selaras untuk menandai patahan korelasi |r_20D − r_60D| ≥ 0,35.",
     plainEn:
       "Cross-asset linkage anomaly detector tracking 10 G8 FX symbols against 11 non-FX assets (US equities, metals, energy, crypto, TLT) on aligned daily EOD log-returns to flag correlation breaks where |r_20D − r_60D| ≥ 0.35.",
-    formula: "Δr = r_{20D} − r_{60D} · RegimeShift ⇔ |Δr| ≥ 0.35 (daily EOD log-returns)",
+    formula: "Δr = r_20D − r_60D · RegimeShift ⇔ |Δr| ≥ 0.35 (daily EOD log-returns)",
     foundationId:
       "Menghitung korelasi lintas zona waktu dari bar intraday memicu bias Epps (Epps, 1979) akibat perdagangan tidak sinkron antara Tokyo, London, dan New York. Menggunakan log-return penutupan harian (EOD) selaras ditambah EWMA 15 hari mendeteksi perubahan transmisi makro secara akurat—misalnya ketika USDJPY tiba-tiba berbalik berkorelasi negatif terhadap NQ1 atau XAUUSD lepas dari DXY.",
     foundationEn:
