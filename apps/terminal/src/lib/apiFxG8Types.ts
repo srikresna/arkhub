@@ -232,10 +232,47 @@ export interface FxG8XccyPairEntry {
   readonly state?: string | null
 }
 
+export interface GlobalCbPolicyRow {
+  readonly iso2: string
+  readonly country_en: string
+  readonly country_id: string
+  readonly bank_code: string
+  readonly bank_name: string
+  readonly currency: string
+  readonly region: "g8" | "asia_asean" | "europe_non_euro" | "latam" | "mea" | string
+  readonly series_id: string
+  readonly rate_pct: number | null
+  readonly as_of: string | null
+  readonly chg_3m_bp: number | null
+  readonly chg_12m_bp: number | null
+  readonly stance: "HIKING" | "CUTTING" | "HOLDING" | string
+}
+
+export interface Global39CbDiffusion {
+  readonly hiking_3m: number
+  readonly holding_3m: number
+  readonly cutting_3m: number
+  readonly net_diffusion_3m_pct: number
+  readonly hiking_12m: number
+  readonly holding_12m: number
+  readonly cutting_12m: number
+  readonly net_diffusion_12m_pct: number
+  readonly avg_chg_12m_bp: number | null
+  readonly cycle_regime: string
+}
+
+export interface Global39CbMatrixPayload {
+  readonly as_of: string
+  readonly total_banks: number
+  readonly diffusion: Global39CbDiffusion
+  readonly banks: readonly GlobalCbPolicyRow[]
+}
+
 export interface FxG8InstitutionalBundle {
   readonly as_of: string
   readonly cb_scorecard: FxG8CbScorecard
   readonly policy_diffusion: FxG8PolicyDiffusion
+  readonly global_39_cb_matrix?: Global39CbMatrixPayload
   readonly heatmap_matrix: FxG8HeatmapMatrix
   readonly cross_asset_spillover: FxG8CrossAssetSpillover
   readonly xccy_7pairs: Readonly<Record<string, FxG8XccyPairEntry>>
@@ -247,6 +284,7 @@ export interface FxG8InstitutionalBundle {
     readonly corr_return_basis: string
     readonly live_quote_source: string
     readonly g8_cb_count: number
+    readonly global_cb_count?: number
     readonly fx_pair_count: number
   }
 }

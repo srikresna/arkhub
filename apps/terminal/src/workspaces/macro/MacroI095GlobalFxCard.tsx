@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { ArrowRight } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
-import type { I095GlobalFxFlowsBundle } from "@/lib/api"
+import type { FxG8InstitutionalBundle, I095GlobalFxFlowsBundle } from "@/lib/api"
 import {
   formatMofYenBillions,
   formatUsdBillions,
@@ -182,6 +182,7 @@ export function MacroI095GlobalFxCard({
   )
 
   const data = (deepBundles?.i095_global_fx_flows ?? null) as I095GlobalFxFlowsBundle | null
+  const fxG8 = (deepBundles?.fx_g8_institutional ?? null) as FxG8InstitutionalBundle | null
   const ecb = data?.ecb ?? null
   const boe = data?.boe_gilt ?? null
   const jgb = data?.mof_jgb ?? null
@@ -192,14 +193,36 @@ export function MacroI095GlobalFxCard({
   const cofer = data?.imf_cofer ?? null
   const goldReserves = data?.imf_gold_reserves ?? []
   const xccy = data?.fx_xccy_term_structure ?? null
-  const xccyPairs = xccy?.pairs ?? []
+  const xccyPairs = useMemo(() => {
+    const basePairs = xccy?.pairs ?? []
+    const g8Xccy = fxG8?.xccy_7pairs
+    if (!g8Xccy || Object.keys(g8Xccy).length === 0) return basePairs
+    const order = ["EURUSD", "USDJPY", "GBPUSD", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD"]
+    return order
+      .map((pair) => {
+        const entry = g8Xccy[pair]
+        if (!entry) return null
+        return {
+          pair,
+          status: entry.status ?? null,
+          front_3m_bp: entry.front_3m_bp ?? null,
+          tenor_1y_bp: entry.tenor_1y_bp ?? null,
+          slope_1y_3m_bp: entry.slope_1y_3m_bp ?? null,
+          state: entry.state ?? null,
+          rate_source: entry.rate_source ?? null,
+          rate_quality: entry.rate_quality ?? null
+        }
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+  }, [fxG8?.xccy_7pairs, xccy?.pairs])
+  const cbByBank = fxG8?.cb_scorecard?.by_bank ?? null
 
   const xccyReceipt = useMemo(
     () => buildMultiFxXccyReceipt(xccy, data?.as_of ?? asOfUtc ?? "—"),
     [xccy, data?.as_of, asOfUtc]
   )
 
-  const hasCurves = Boolean(ecb || boe || jgb || boj || xccyPairs.length > 0)
+  const hasCurves = Boolean(ecb || boe || jgb || boj || cbByBank || xccyPairs.length > 0)
   const hasFlows = Boolean(mofFlows || tic || cofer || goldReserves.length > 0)
   const hasContent = hasCurves || hasFlows || Boolean(bis)
 
@@ -207,8 +230,8 @@ export function MacroI095GlobalFxCard({
     <FunnelPanel
       title={
         isId
-          ? "Arus Modal Global, Kurva ECB/BoE/JGB, XCCY Multi-FX, TIC & Cadangan IMF"
-          : "Global Capital Flows, ECB/BoE/JGB Curves, Multi-FX XCCY, TIC & IMF Reserves"
+          ? "Arus Modal Global, Kurva 8 CB G8 + PBoC, 7-Pair XCCY, TIC & Cadangan IMF"
+          : "Global Capital Flows, 8 G8 CBs + PBoC Curves, 7-Pair XCCY, TIC & IMF Reserves"
       }
       stage="LOCAL"
       glossaryKey={
@@ -223,8 +246,8 @@ export function MacroI095GlobalFxCard({
       asOfUtc={data?.as_of ?? asOfUtc}
       beginnerSummary={
         isId
-          ? "Menggabungkan kurva resmi ECB/BoE/MoF JGB, struktur term basis XCCY 3M vs 1Y lintas G4, arus obligasi mingguan Jepang (MoF), pembelian US Treasury asing (TIC), serta cadangan devisa COFER & emas bank sentral IMF."
-          : "Combines official ECB/BoE/MoF JGB yield curves, multi-FX 3M vs 1Y CIP cross-currency basis term structure, Japan MoF weekly cross-border bond flows, US Treasury TIC official vs private flows, and IMF COFER/IRFCL central bank gold reserves."
+          ? "Menggabungkan kurva resmi seluruh 8 bank sentral G8 + PBoC (Fed, ECB, BoE, BoJ, BoC, RBA, SNB, RBNZ), struktur term basis XCCY 3M vs 1Y untuk 7 FX Major, arus obligasi mingguan Jepang (MoF), pembelian US Treasury asing (TIC), serta cadangan devisa COFER & emas bank sentral IMF."
+          : "Combines official yield curves across all 8 G8 central banks plus PBoC, 7-major multi-FX 3M vs 1Y CIP cross-currency basis term structure, Japan MoF weekly cross-border bond flows, US Treasury TIC official vs private flows, and IMF COFER/IRFCL central bank gold reserves."
       }
       headerRight={
         <div className="flex flex-wrap items-center gap-1.5">
@@ -382,6 +405,49 @@ export function MacroI095GlobalFxCard({
                       <ClickTile label="BoJ Mon. Base" value={isNum(boj?.monetary_base_tril_jpy) ? `¥${boj?.monetary_base_tril_jpy.toFixed(1)}T` : "—"} sub={`YoY ${fmtSigned(boj?.monetary_base_yoy, 1, "%")}`} seriesId="MOF_BOJ:BOJ_MONETARY_BASE_YOY" tone={isNum(boj?.monetary_base_yoy) && boj.monetary_base_yoy < 0 ? "warn" : "neutral"} onOpen={openSeriesProvenance} />
                       <ClickTile label="JGB 5Y / 10Y" value={`${fmt(jgb?.y5, 2, "%")} / ${fmt(jgb?.y10, 2, "%")}`} seriesId="GLOBAL:YIELD_10Y_JP" onOpen={openSeriesProvenance} />
                       <ClickTile label="JGB 20Y / 30Y" value={`${fmt(jgb?.y20, 2, "%")} / ${fmt(jgb?.y30, 2, "%")}`} seriesId="GLOBAL:YIELD_30Y_JP" onOpen={openSeriesProvenance} />
+                    </div>
+                  </div>
+                )}
+
+                {cbByBank &&
+                  (
+                    [
+                      { code: "FED", title: "US Federal Reserve", polSid: "FRED:DFF", y2Sid: "FRED:DGS2", y10Sid: "FRED:DGS10" },
+                      { code: "BOC", title: "Bank of Canada (GoC)", polSid: "BOC:TARGET_RATE", y2Sid: "BOC:GOC_2Y", y10Sid: "BOC:GOC_10Y" },
+                      { code: "RBA", title: "Reserve Bank of Australia", polSid: "RBA:FIRMMCRTD", y2Sid: "RBA:ACGB_2Y", y10Sid: "RBA:ACGB_10Y" },
+                      { code: "SNB", title: "Swiss National Bank", polSid: "SNB:SARON_ON", y2Sid: "SNB:CONFED_2Y", y10Sid: "SNB:CONFED_10Y" },
+                      { code: "RBNZ", title: "Reserve Bank of NZ", polSid: "RBNZ:OCR", y2Sid: "RBNZ:NZGB_2Y", y10Sid: "RBNZ:NZGB_10Y" }
+                    ] as const
+                  ).map((cfg) => {
+                    const row = cbByBank[cfg.code]
+                    if (!row) return null
+                    return (
+                      <div key={cfg.code} className="space-y-1.5 rounded-[4px] border border-border bg-secondary/40 p-2.5">
+                        <div className="font-mono-num flex items-center justify-between text-[10px] font-semibold text-foreground uppercase">
+                          <span>{cfg.title}</span>
+                          <span className="text-[var(--ink-muted)]">{row.currency}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <ClickTile label="Policy Rate" value={fmt(row.policy_rate, 2, "%")} sub={`Real ${fmtSigned(row.real_policy_rate, 1, "%")}`} seriesId={cfg.polSid} onOpen={openSeriesProvenance} />
+                          <ClickTile label="Implied Path" value={fmtSigned(row.implied_rate_path_bp, 0, " bp")} sub={humanizeMethodOrSource(row.pricing_stance)} seriesId={cfg.y2Sid} onOpen={openSeriesProvenance} />
+                          <ClickTile label="2Y / 10Y Yield" value={`${fmt(row.y2_yield, 2, "%")} / ${fmt(row.y10_yield, 2, "%")}`} seriesId={cfg.y10Sid} onOpen={openSeriesProvenance} />
+                          <ClickTile label="2s10s / Core CPI" value={`${fmtSigned(row.slope_2s10s_bp, 0, " bp")} · ${fmt(row.core_inflation_yoy, 1, "%")}`} seriesId={cfg.y10Sid} onOpen={openSeriesProvenance} />
+                        </div>
+                      </div>
+                    )
+                  })}
+
+                {bis && isNum(bis.policy_pboc) && (
+                  <div className="space-y-1.5 rounded-[4px] border border-border bg-secondary/40 p-2.5">
+                    <div className="font-mono-num flex items-center justify-between text-[10px] font-semibold text-foreground uppercase">
+                      <span>People&apos;s Bank of China (PBoC)</span>
+                      <span className="text-[var(--ink-muted)]">CNY</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <ClickTile label="PBoC Policy Rate" value={fmt(bis.policy_pboc, 2, "%")} seriesId="GLOBAL:POLICY_PBOC" onOpen={openSeriesProvenance} />
+                      <ClickTile label="CN 10Y Bond" value={isId ? "Klik Audit" : "Inspect"} sub="EODHD:GBOND_CN10Y" seriesId="EODHD:GBOND_CN10Y" onOpen={openSeriesProvenance} />
+                      <ClickTile label="BIS REER China" value={fmt(bis.reer_cn, 1)} seriesId="GLOBAL:BIS_REER_CN" onOpen={openSeriesProvenance} />
+                      <ClickTile label="CN Credit Gap" value={fmtSigned(bis.credit_gap_cn, 1, " pp")} seriesId="GLOBAL:BIS_CREDIT_GAP_CN" onOpen={openSeriesProvenance} />
                     </div>
                   </div>
                 )}

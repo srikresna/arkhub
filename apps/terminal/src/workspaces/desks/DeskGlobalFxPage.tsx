@@ -11,6 +11,7 @@ import { CurrencyFlagBadge, CurrencyPairFlag } from "@/components/CurrencyFlagBa
 import { MacroI095GlobalFxCard } from "@/workspaces/macro/MacroI095GlobalFxCard"
 import { MacroI096GlobalCurvesCharts } from "@/workspaces/macro/MacroI096GlobalCurvesCharts"
 import { MacroI101G7CbMatrixCard } from "@/workspaces/macro/MacroI101G7CbMatrixCard"
+import { MacroGlobal39CbMatrixCard } from "@/workspaces/macro/MacroGlobal39CbMatrixCard"
 import { MacroFairValueCard } from "@/workspaces/macro/MacroFairValueCard"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
@@ -251,6 +252,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
             pbocPolicyRate={data?.bis?.policy_pboc ?? null}
           />
           <MacroI101G7CbMatrixCard isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
+          <MacroGlobal39CbMatrixCard isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
         </div>
       )}
 

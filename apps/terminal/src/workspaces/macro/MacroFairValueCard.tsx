@@ -26,10 +26,29 @@ const ANCHOR_ORDER: readonly string[] = [
   "USDJPY",
   "GBPUSD",
   "AUDUSD",
+  "USDCAD",
+  "USDCHF",
+  "NZDUSD",
   "XAUUSD",
+  "XAGUSD",
+  "CL1",
+  "HG1",
   "DGS10",
-  "US500"
+  "US500",
+  "NQ1",
+  "BTCUSD"
 ]
+
+type FvCategory = "all" | "fx" | "commodities" | "equities_rates_crypto"
+
+const FV_FX_SET = new Set(["DXY", "EURUSD", "USDJPY", "GBPUSD", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD"])
+const FV_COMMOD_SET = new Set(["XAUUSD", "XAGUSD", "CL1", "HG1"])
+
+function anchorCategory(anchor: string): Exclude<FvCategory, "all"> {
+  if (FV_FX_SET.has(anchor)) return "fx"
+  if (FV_COMMOD_SET.has(anchor)) return "commodities"
+  return "equities_rates_crypto"
+}
 
 export interface MacroFairValueCardProps {
   readonly isId?: boolean
@@ -66,6 +85,12 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
   }, [rawModels])
 
   const [expandedAnchor, setExpandedAnchor] = useState<string | null>(defaultAnchor ?? null)
+  const [category, setCategory] = useState<FvCategory>("all")
+
+  const filteredModels = useMemo<readonly NormalizedAnchorModel[]>(
+    () => (category === "all" ? models : models.filter((m) => anchorCategory(m.anchor) === category)),
+    [category, models]
+  )
 
   const activeExpandedModel = useMemo(() => {
     if (!expandedAnchor) return null
@@ -134,12 +159,14 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
       asOfUtc={asOfDisplay}
       beginnerSummary={
         isId
-          ? "Mengukur seberapa mahal/murah 8 jangkar makro utama terhadap fundamentalnya dengan regresi Ridge bergulir bebas lookahead. Gerbang ECM menandai REGIME DECOUPLED saat aset mengalami break struktural (mis. Emas pasca-2022) agar trader tidak melawan tren struktural."
-          : "Measures valuation dislocation across 8 macro anchors using strict lookahead-free 504D rolling Ridge models. The ECM cointegration gate flags REGIME DECOUPLED during structural breaks (such as post-2022 Gold vs TIPS) to prevent blind mean-reversion fades."
+          ? `Mengukur seberapa mahal/murah ${models.length || 16} jangkar lintas aset (8 FX Major/DXY, Emas/Perak/WTI/Tembaga, SPX/NQ1, US10Y, BTC) terhadap fundamentalnya dengan regresi Ridge bergulir 504H bebas lookahead. Gerbang ECM menandai REGIME DECOUPLED saat terjadi break struktural.`
+          : `Measures valuation dislocation across ${models.length || 16} cross-asset anchors (8 FX/DXY, Gold/Silver/WTI/Copper, SPX/NQ1, US10Y, BTC) using strict lookahead-free 504D rolling Ridge models. The ECM cointegration gate flags REGIME DECOUPLED during structural breaks.`
       }
       headerRight={
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="secondary">{okCount}/8 OK</Badge>
+          <Badge variant="secondary">
+            {okCount}/{models.length || 16} OK
+          </Badge>
           {decoupledCount > 0 && (
             <Badge variant="warn">
               {decoupledCount} Decoupled
@@ -249,6 +276,46 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "all", labelId: `Semua (${models.length})`, labelEn: `All (${models.length})` },
+                {
+                  id: "fx",
+                  labelId: `FX & DXY (${models.filter((m) => anchorCategory(m.anchor) === "fx").length})`,
+                  labelEn: `FX & DXY (${models.filter((m) => anchorCategory(m.anchor) === "fx").length})`
+                },
+                {
+                  id: "commodities",
+                  labelId: `Logam & Energi (${models.filter((m) => anchorCategory(m.anchor) === "commodities").length})`,
+                  labelEn: `Metals & Energy (${models.filter((m) => anchorCategory(m.anchor) === "commodities").length})`
+                },
+                {
+                  id: "equities_rates_crypto",
+                  labelId: `Indeks, Rates & Kripto (${models.filter((m) => anchorCategory(m.anchor) === "equities_rates_crypto").length})`,
+                  labelEn: `Equities, Rates & Crypto (${models.filter((m) => anchorCategory(m.anchor) === "equities_rates_crypto").length})`
+                }
+              ] as const
+            ).map((tab) => {
+              const active = category === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setCategory(tab.id)}
+                  className={cn(
+                    "font-mono-num min-h-[28px] cursor-pointer rounded-[4px] border px-2.5 py-1 text-[10px] font-semibold transition-colors",
+                    active
+                      ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
+                      : "border-border bg-secondary/40 text-[var(--ink-secondary)] hover:text-foreground"
+                  )}
+                >
+                  {isId ? tab.labelId : tab.labelEn}
+                </button>
+              )
+            })}
+          </div>
+
           <div className="overflow-x-auto rounded-[4px] border border-border">
             <table className="w-full min-w-[780px] text-left text-xs">
               <thead>
@@ -263,7 +330,7 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
                 </tr>
               </thead>
               <tbody className="font-mono-num divide-y divide-border/60">
-                {models.map((m) => {
+                {filteredModels.map((m) => {
                   const isOpen = expandedAnchor === m.anchor
                   const z = m.fairValueZ
                   const clamped = z !== null ? Math.max(-3, Math.min(3, z)) : 0
