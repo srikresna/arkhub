@@ -1,4 +1,4 @@
-import { ChartBar, Stack, UsersThree } from "@phosphor-icons/react"
+import { ChartBar, Info, Stack, UsersThree } from "@phosphor-icons/react"
 import type {
   QuantBreadthDivergenceSignal,
   QuantDivergenceMarketOverlays,
@@ -8,6 +8,7 @@ import type {
 import { formatNumber, formatSigned } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { formatCompactNumber } from "./divergenceHelpers"
 
 const F13_ETF_ORDER = ["SPY", "QQQ", "GLD", "TLT", "HYG"] as const
@@ -302,7 +303,21 @@ export function DivergenceMarketOverlaysCard({
                   <tr className="border-b border-border bg-secondary/60 text-[10px] text-[var(--ink-muted)] uppercase">
                     <th className="px-3 py-2">ETF</th>
                     <th className="px-3 py-2 text-right">Put/Call</th>
-                    <th className="px-3 py-2 text-right">Δ P/C</th>
+                    <th className="px-3 py-2 text-right">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="inline-flex cursor-help items-center justify-end gap-1 underline decoration-dotted underline-offset-2">
+                            <span>Δ P/C (%)</span>
+                            <Info size={11} aria-hidden="true" />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-[260px] text-[11px] normal-case">
+                          {isId
+                            ? "Perubahan rasio Put/Call 13F. Naik (+) berwarna merah karena proteksi Put (hedge bearish) bertambah; turun (−) berwarna hijau karena tekanan hedge mereda."
+                            : "Quarterly change in 13F Put/Call ratio. Positive (+) is red because bearish Put hedging increased; negative (−) is green because hedging pressure eased."}
+                        </TooltipContent>
+                      </Tooltip>
+                    </th>
                     <th className="px-3 py-2 text-right">Z-PCR</th>
                     <th className="px-3 py-2 text-right">{isId ? "Pemegang 13F" : "13F Holders"}</th>
                     <th className="px-3 py-2 text-right">{isId ? "Nilai 13F" : "13F Value"}</th>
