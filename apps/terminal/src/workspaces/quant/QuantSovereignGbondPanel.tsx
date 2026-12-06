@@ -35,7 +35,9 @@ const G10_META: readonly {
   { code: "JP", nameEn: "Japan", nameId: "Jepang", series10y: "EODHD:GBOND_JP10Y" },
   { code: "AU", nameEn: "Australia", nameId: "Australia", series10y: "EODHD:GBOND_AU10Y" },
   { code: "CA", nameEn: "Canada", nameId: "Kanada", series10y: "EODHD:GBOND_CA10Y" },
-  { code: "CH", nameEn: "Switzerland", nameId: "Swiss", series10y: "EODHD:GBOND_CH10Y" }
+  { code: "CH", nameEn: "Switzerland", nameId: "Swiss", series10y: "EODHD:GBOND_CH10Y" },
+  { code: "CN", nameEn: "China", nameId: "Tiongkok", series10y: "EODHD:GBOND_CN10Y" },
+  { code: "ID", nameEn: "Indonesia", nameId: "Indonesia", series10y: "EODHD:GBOND_ID10Y" }
 ]
 
 function isFiniteNum(v: unknown): v is number {

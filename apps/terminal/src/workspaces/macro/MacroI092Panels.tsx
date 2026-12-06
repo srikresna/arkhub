@@ -94,6 +94,8 @@ const COUNTRY_10Y_SERIES: Readonly<Record<string, string>> = {
   CH: "EODHD:GBOND_CH10Y",
   IT: "EODHD:GBOND_IT10Y",
   FR: "EODHD:GBOND_FR10Y",
+  CN: "EODHD:GBOND_CN10Y",
+  ID: "EODHD:GBOND_ID10Y",
   US: "FRED:DGS10"
 }
 
