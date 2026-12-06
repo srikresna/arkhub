@@ -24,7 +24,7 @@ export function LandingHeader() {
   ]
 
   return (
-    <header className="sticky top-3 z-30 mx-auto max-w-6xl px-4 md:px-8">
+    <header className="sticky top-3 z-30 mx-auto max-w-[1240px] px-4 md:px-8">
       <div className="flex h-14 items-center justify-between gap-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/88 px-4 backdrop-blur-md shadow-[0_8px_28px_rgba(11,11,12,0.06)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.48)] sm:px-5">
         <Link
           to="/"
@@ -36,13 +36,13 @@ export function LandingHeader() {
 
         <nav
           aria-label={t.landing.navPrimaryAria}
-          className="hidden min-w-0 items-center gap-3.5 lg:flex xl:gap-5"
+          className="hidden min-w-0 items-center gap-4 xl:flex 2xl:gap-6"
         >
           {navLinks.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="editorial-link inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap text-[12.5px] font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)] xl:text-[13px]"
+              className="editorial-link inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap text-[13px] font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)]"
             >
               {item.label}
             </a>
@@ -77,11 +77,11 @@ export function LandingHeader() {
                 href={watchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                title={t.nav.watchHint}
-                className="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#785616]/80 bg-[#f6efe0] px-3 text-xs font-semibold text-[#5c3f0c] transition-colors hover:border-[#5c3f0c] hover:bg-[#efe3c8] dark:border-[var(--accent-phi)]/45 dark:bg-[var(--accent-phi-soft)]/45 dark:text-[var(--accent-phi)] dark:hover:border-[var(--accent-phi)] dark:hover:bg-[var(--accent-phi-soft)] sm:inline-flex xl:px-3.5"
+                title={`${t.nav.watch} · ${t.nav.watchHint}`}
+                className="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#785616]/80 bg-[#f6efe0] px-3 text-xs font-semibold text-[#5c3f0c] transition-colors hover:border-[#5c3f0c] hover:bg-[#efe3c8] dark:border-[var(--accent-phi)]/45 dark:bg-[var(--accent-phi-soft)]/45 dark:text-[var(--accent-phi)] dark:hover:border-[var(--accent-phi)] dark:hover:bg-[var(--accent-phi-soft)] sm:inline-flex"
               >
                 <TerminalWindow size={14} aria-hidden="true" />
-                <span>{t.nav.watch}</span>
+                <span>Watch</span>
                 <ArrowSquareOut size={12} aria-hidden="true" />
               </a>
               <Link
@@ -106,7 +106,7 @@ export function LandingHeader() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? t.landing.menuCloseAria : t.landing.menuOpenAria}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] lg:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] xl:hidden"
           >
             {mobileOpen ? (
               <X size={16} aria-hidden="true" />
@@ -124,7 +124,7 @@ export function LandingHeader() {
             animate={{ opacity: 1, y: 0 }}
             exit={reduced ? undefined : { opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: PHARK_EASE }}
-            className="mt-2 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-[var(--shadow-float)] lg:hidden"
+            className="mt-2 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-[var(--shadow-float)] xl:hidden"
           >
             <nav aria-label={t.landing.navMobileAria} className="flex flex-col px-4 py-3">
               {navLinks.map((item) => (
