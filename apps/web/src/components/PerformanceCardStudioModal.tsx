@@ -57,8 +57,8 @@ export const PerformanceCardStudioModal = memo(function PerformanceCardStudioMod
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-[var(--ink-secondary)]">
             {isId
-              ? "Unduh PNG 1200×630 atau bagikan link ke WhatsApp/Telegram/X untuk menampilkan preview kartu otomatis."
-              : "Download the 1200×630 PNG or copy the share link for rich Open Graph previews on WhatsApp, Telegram, or X."}
+              ? "Kartu performa terverifikasi ΦARK (1200×630) dalam format PNG atau tautan publik."
+              : "Verified ΦARK performance dossier (1200×630) as PNG or public share link."}
           </p>
           <SegmentedTabs<"weekly" | "monthly">
             compact

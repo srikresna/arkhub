@@ -219,7 +219,7 @@ export function HeroPreviewConsole() {
                   entry: t.landing.previewJournalEntryLabel,
                   stop: t.landing.previewJournalStopLabel,
                   target: t.landing.previewJournalTargetLabel,
-                  draftTag: locale === "id" ? "◇ DRAFT · PO3 · 1:2.4R" : "◇ DRAFT · PO3 · 1:2.4R",
+                  draftTag: "◇ DRAFT · PO3 · 1:2.4R",
                   queueTag: locale === "id" ? "◈ ANTREAN #04 · LOCKED" : "◈ QUEUE #04 · LOCKED",
                   gradedTag: locale === "id" ? "◆ SKOR MENTOR · 4/5" : "◆ MENTOR GRADE · 4/5",
                   pinSweep: locale === "id" ? "Sabar Tunggu Sweep" : "Patient Sweep",
@@ -360,7 +360,7 @@ export function HeroPreviewConsole() {
                       {t.landing.previewCalendarCountdown}
                     </span>
                   </div>
-                  <h3 className="font-editorial mt-2 text-xl font-semibold text-[var(--ink-primary)]">
+                  <h3 className="font-editorial mt-2 text-xl leading-snug font-semibold text-[var(--ink-primary)]">
                     {t.landing.previewCalendarSessionTitle}
                   </h3>
                   <p className="mt-1 font-mono-num text-xs text-[var(--ink-muted)]">
@@ -399,7 +399,7 @@ export function HeroPreviewConsole() {
               className="space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[var(--ink-secondary)]">
+                <span className="font-mono-num text-[11px] font-medium tracking-[0.06em] text-[var(--ink-secondary)] uppercase">
                   {t.landing.previewLibraryTag}
                 </span>
                 <SegmentedTabs

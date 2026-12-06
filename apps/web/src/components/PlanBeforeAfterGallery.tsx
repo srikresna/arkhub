@@ -631,8 +631,8 @@ export function PlanChartLightbox({
             </div>
             <p className="font-mono-num text-[11px] text-white/65">
               {isId
-                ? "Geser garis pemisah ke kiri atau kanan untuk membandingkan Before vs After."
-                : "Drag the divider left or right to compare Before vs After."}
+                ? "Geser pemisah kiri/kanan untuk membandingkan Before dan After."
+                : "Drag divider left or right to compare Before and After."}
             </p>
           </div>
         ) : activeSingle ? (

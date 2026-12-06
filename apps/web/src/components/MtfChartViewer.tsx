@@ -87,8 +87,8 @@ export const MtfChartViewer = memo(function MtfChartViewer({
     return (
       <div className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 text-sm text-[var(--ink-muted)]">
         {locale === "id"
-          ? "Belum ada lampiran chart HTF, MTF, atau LTF pada jurnal ini."
-          : "No HTF, MTF, or LTF chart screenshots attached to this trade yet."}
+          ? "Belum ada chart HTF, MTF, atau LTF terlampir."
+          : "No HTF, MTF, or LTF charts attached."}
       </div>
     )
   }

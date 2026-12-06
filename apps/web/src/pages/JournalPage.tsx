@@ -190,12 +190,12 @@ export function JournalPage() {
   return (
     <BlurFade className="space-y-6">
       <MagicPageHeader
-        eyebrow="FUTURES TRADING LEDGER"
+        eyebrow="ΦARK · EXECUTION LEDGER"
         title={t.journal.title}
         description={
           locale === "id"
-            ? "Catatan eksekusi Forex, Commodities, Indices, dan Crypto Futures lengkap dengan HTF/MTF/LTF."
-            : "Forex, Commodities, Indices, and Crypto Futures execution ledger with HTF/MTF/LTF charts."
+            ? "Buku eksekusi futures lintas instrumen beserta kurva R dan audit chart."
+            : "Cross-asset futures execution ledger, R curve, and multi-timeframe chart archive."
         }
         actions={
           <>
@@ -463,7 +463,7 @@ export function JournalPage() {
                     </span>
                   </div>
                   <div className="mt-2 flex items-center justify-between text-xs text-[var(--ink-muted)]">
-                    <span>
+                    <span className="font-mono-num">
                       {formatAssetClassLabel(trade.assetClass, locale)} ·{" "}
                       {trade.netPnl !== null
                         ? `${trade.netPnl > 0 ? "+" : ""}$${trade.netPnl.toFixed(0)}`
@@ -703,7 +703,7 @@ export function JournalPage() {
                       <p className="font-medium text-[var(--ink-primary)]">
                         {formatAssetClassLabel(row.assetClass, locale)}
                       </p>
-                      <p className="text-xs text-[var(--ink-muted)]">
+                      <p className="font-mono-num text-xs text-[var(--ink-muted)]">
                         {row.trades} trades · Winrate {row.winrate}%
                       </p>
                     </div>

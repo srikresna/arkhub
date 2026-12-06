@@ -94,7 +94,7 @@ export function formatTradeConfirmation(params: {
       `🔥 Daily Streak: <b>${summary.dailyStreak.current} hari</b>`
     )
     if (rankedUp) {
-      lines.push("", `🎉 <b>RANK UP!</b> Kamu naik ke <b>Rank ${summary.rank.roman} — ${summary.rank.name}</b>!`)
+      lines.push("", `🎉 <b>RANK UP!</b> Kamu naik ke <b>Rank ${summary.rank.roman} · ${summary.rank.name}</b>.`)
     }
     if (newBadges.length > 0) {
       lines.push("", `🏅 <b>Badge Baru:</b> ${escapeHtml(newBadges.join(", "))}`)
@@ -108,7 +108,7 @@ export function formatTradeConfirmation(params: {
     )
   }
 
-  lines.push("", `<a href="${escapeHtml(webUrl)}/app/journal/${escapeHtml(trade.id)}">Buka di ΦARK Web</a>`)
+  lines.push("", `<a href="${escapeHtml(webUrl)}/app/journal/${escapeHtml(trade.id)}">Buka di ΦARK Desk</a>`)
   return lines.join("\n")
 }
 
@@ -144,7 +144,7 @@ export function formatStatsMessage(params: {
   }
 
   const lines: string[] = [
-    `📊 <b>Stats — @${escapeHtml(handle)}</b> (${escapeHtml(scopeLabel)})`,
+    `📊 <b>Stats · @${escapeHtml(handle)}</b> (${escapeHtml(scopeLabel)})`,
     "",
     `Total Trades: <b>${analytics.totalTrades}</b>${openCount > 0 ? ` (${openCount} open)` : ""}`,
     `Win / Loss / BE: <b>${analytics.wins}</b> / ${analytics.losses} / ${analytics.breakeven}`,
@@ -241,7 +241,7 @@ export function formatHistoryPageView(
     const revIcon =
       t.reviewStatus === "reviewed" ? " ⭐" : t.reviewStatus === "submitted" ? " 📤" : ""
     lines.push(
-      `<b>#${num}</b> · ${formatWibDate(t.openedAt)} · <b>${escapeHtml(t.symbol)}</b> ${t.direction.toUpperCase()} — ${out.label}${revIcon}`
+      `<b>#${num}</b> · ${formatWibDate(t.openedAt)} · <b>${escapeHtml(t.symbol)}</b> ${t.direction.toUpperCase()} · ${out.label}${revIcon}`
     )
     if (t.metadata?.confluence) {
       lines.push(`   <i>${escapeHtml(t.metadata.confluence.slice(0, 72))}</i>`)
@@ -301,11 +301,11 @@ export function formatProfileMessage(
 ): string {
   const bar = renderProgressBar(summary.progressPercent, 14)
   const nextLine = summary.nextRank
-    ? `Next: <b>Rank ${summary.nextRank.roman} (${summary.nextRank.name})</b> — kurang ${summary.pointsToNextRank.toLocaleString("en-US")} ΦP`
+    ? `Next: <b>Rank ${summary.nextRank.roman} (${summary.nextRank.name})</b> · kurang ${summary.pointsToNextRank.toLocaleString("en-US")} ΦP`
     : "🏆 <b>MAX RANK TERCAPAI!</b>"
 
   return [
-    `🏛 <b>ΦARK Profile — @${escapeHtml(handle)}</b>`,
+    `🏛 <b>ΦARK Profile · @${escapeHtml(handle)}</b>`,
     `Role: <code>${escapeHtml(roleNames)}</code>`,
     "",
     `Rank: <b>${summary.rank.roman} · ${summary.rank.name}</b>`,
@@ -377,7 +377,7 @@ export function formatBadgesMessage(summary: GamificationSummary): string {
         ? `Tier ${b.currentTierRoman} (${b.currentTierName})`
         : "🔒 Locked"
     lines.push(
-      `• <b>${escapeHtml(b.titleId)}</b> — ${tierBadge} (${b.progress}/${b.target})`
+      `• <b>${escapeHtml(b.titleId)}</b> · ${tierBadge} (${b.progress}/${b.target})`
     )
   }
 
@@ -421,7 +421,7 @@ export function formatKillzoneMessage(snapshot: KillzoneSnapshot): string {
     lines.push("📋 <b>Jadwal Terdekat:</b>")
     for (const ev of upcomingList) {
       lines.push(
-        `• <code>${ev.wibRangeLabel}</code> WIB — ${escapeHtml(ev.title)} (in ${formatMinutesDuration(ev.minutesUntilStart, "id")})`
+        `• <code>${ev.wibRangeLabel}</code> WIB · ${escapeHtml(ev.title)} (dalam ${formatMinutesDuration(ev.minutesUntilStart, "id")})`
       )
     }
   }
@@ -436,7 +436,7 @@ export function formatNewsMessage(params: {
 }): string {
   const { events, scopeLabel, stale } = params
   const lines: string[] = [
-    `📰 <b>Forex Factory News — ${escapeHtml(scopeLabel)}</b>`,
+    `📰 <b>Forex Factory News · ${escapeHtml(scopeLabel)}</b>`,
     ""
   ]
 
@@ -459,7 +459,7 @@ export function formatNewsMessage(params: {
     const timeStr = `${formatWibDate(evDate)} ${formatWibTime(evDate)}`
     const mins = Math.round((ev.timestampMs - nowMs) / 60_000)
     const countdown =
-      mins > 0 && mins <= 720 ? ` <i>(in ${formatMinutesDuration(mins, "id")})</i>` : ""
+      mins > 0 && mins <= 720 ? ` <i>(dalam ${formatMinutesDuration(mins, "id")})</i>` : ""
     const fp = [
       ev.forecast ? `Fcst: ${escapeHtml(ev.forecast)}` : null,
       ev.previous ? `Prev: ${escapeHtml(ev.previous)}` : null
@@ -510,7 +510,7 @@ export function formatLeaderboardView(
         stat = `🔥 ${r.dailyStreak} hari (${r.phiPoints} ΦP)`
       }
       lines.push(
-        `${prefix} <b>@${escapeHtml(r.handle)}</b> [${r.rankRoman}] — <b>${stat}</b>`
+        `${prefix} <b>@${escapeHtml(r.handle)}</b> [${r.rankRoman}] · <b>${stat}</b>`
       )
     })
   }
@@ -530,7 +530,7 @@ export function formatLeaderboardView(
 export function formatWeeklyReportMessage(report: WeeklyCommunitySummary): string {
   const lines: string[] = [
     "📈 <b>ΦARK Weekly Community Report</b>",
-    `📅 ${formatWibDate(report.weekStart)} — ${formatWibDate(new Date(report.weekEnd.getTime() - 1000))}`,
+    `📅 ${formatWibDate(report.weekStart)} - ${formatWibDate(new Date(report.weekEnd.getTime() - 1000))}`,
     "",
     `Active Traders: <b>${report.activeTraders}</b>`,
     `Total Trades: <b>${report.totalTrades}</b> (Closed: ${report.closedTrades})`,
@@ -549,7 +549,7 @@ export function formatWeeklyReportMessage(report: WeeklyCommunitySummary): strin
     report.topPerformers.forEach((p, idx) => {
       const m = idx < 3 ? medals[idx] : `${idx + 1}.`
       lines.push(
-        `${m} <b>@${escapeHtml(p.handle)}</b> — ${formatR(p.totalR)} (${p.winrate}% WR · ${p.trades}x)`
+        `${m} <b>@${escapeHtml(p.handle)}</b> · ${formatR(p.totalR)} (${p.winrate}% WR · ${p.trades}x)`
       )
     })
   } else {
@@ -584,7 +584,7 @@ export function formatPlansSummary(
             ? "🧘 No Trade"
             : "⏳ Pending"
     lines.push(
-      `${biasIcon} <b>${escapeHtml(p.symbol)}</b> (${p.periodType.toUpperCase()} · ${p.bias.toUpperCase()}) — ${revIcon}`
+      `${biasIcon} <b>${escapeHtml(p.symbol)}</b> (${p.periodType.toUpperCase()} · ${p.bias.toUpperCase()}) · ${revIcon}`
     )
     lines.push(`   <i>${escapeHtml(p.narrative.slice(0, 90))}</i>`)
   }
@@ -600,7 +600,7 @@ export function formatPlansSummary(
     lines.push("")
   }
   if (todayPlans.length === 0 && weekPlans.length === 0) {
-    lines.push("Belum ada plan untuk hari/minggu ini. Buat sekarang biar streak &amp; quest jalan!")
+    lines.push("Belum ada plan aktif untuk periode ini. Kunci bias kamu lewat tombol di bawah.")
   }
 
   const kb = new InlineKeyboard()
@@ -624,13 +624,13 @@ export function formatSchedulerPanel(
     settings.newsAlertCurrencies.length > 0 ? settings.newsAlertCurrencies.join(", ") : "ALL"
 
   const lines = [
-    "⚙️ <b>ΦARK Auto-Scheduler Control (Admin)</b>",
+    "⚙️ <b>ΦARK Auto-Scheduler · Desk Ops</b>",
     "",
     `📍 Target Chat: ${targetDesc}`,
     "",
-    `1. <b>Weekly Report:</b> ${settings.weeklyReportEnabled ? "✅ ON" : "⛔️ OFF"} — Setiap <b>${getDayNameId(settings.weeklyReportDay)} ${String(settings.weeklyReportHourWib).padStart(2, "0")}:00 WIB</b>`,
-    `2. <b>Weekly Challenge:</b> ${settings.challengeAnnounceEnabled ? "✅ ON" : "⛔️ OFF"} — Setiap <b>Senin ${String(settings.challengeAnnounceHourWib).padStart(2, "0")}:00 WIB</b>`,
-    `3. <b>High-Impact News Alert:</b> ${settings.newsAlertEnabled ? "✅ ON" : "⛔️ OFF"} — <b>H-${settings.newsAlertMinutesBefore} menit</b> (${escapeHtml(currencies)})`,
+    `1. <b>Weekly Report:</b> ${settings.weeklyReportEnabled ? "✅ ON" : "⛔️ OFF"} · Setiap <b>${getDayNameId(settings.weeklyReportDay)} ${String(settings.weeklyReportHourWib).padStart(2, "0")}:00 WIB</b>`,
+    `2. <b>Weekly Challenge:</b> ${settings.challengeAnnounceEnabled ? "✅ ON" : "⛔️ OFF"} · Setiap <b>Senin ${String(settings.challengeAnnounceHourWib).padStart(2, "0")}:00 WIB</b>`,
+    `3. <b>High-Impact News Alert:</b> ${settings.newsAlertEnabled ? "✅ ON" : "⛔️ OFF"} · <b>H-${settings.newsAlertMinutesBefore} menit</b> (${escapeHtml(currencies)})`,
     `4. <b>Daily Reminders (/reminder):</b> ${settings.dailyReminderEnabled ? "✅ ON" : "⛔️ OFF"}`,
     "",
     "<b>Perintah detail:</b>",

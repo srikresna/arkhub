@@ -160,8 +160,8 @@ export function AdminReviewsPage() {
         title={t.admin.reviewsTitle}
         description={
           isId
-            ? "Evaluasi struktur HTF/MTF/LTF berdampingan dengan Daily Plan, tag kesalahan terstruktur, dan kirim ulasan ke member."
-            : "Evaluate HTF/MTF/LTF structure alongside the trader's Daily Plan, apply mistake tags, and send structured feedback."
+            ? "Antrean evaluasi eksekusi terhadap Daily Plan dan skor disiplin."
+            : "Execution review queue against each trader's Daily Plan and discipline score."
         }
         actions={
           <SegmentedTabs
@@ -194,8 +194,8 @@ export function AdminReviewsPage() {
           title={isId ? "Antrean review kosong" : "Review queue is clear"}
           description={
             isId
-              ? "Jurnal member yang diajukan beserta lampiran chart HTF/MTF/LTF akan tampil di sini untuk dievaluasi mentor."
-              : "Submitted member trades with HTF/MTF/LTF charts will appear here for mentor evaluation."
+              ? "Eksekusi yang diajukan untuk evaluasi mentor akan masuk ke antrean ini."
+              : "Trades submitted for mentor evaluation appear in this queue."
           }
         />
       ) : (
@@ -348,8 +348,8 @@ export function AdminReviewsPage() {
                 ) : (
                   <p className="mt-2 text-xs text-[var(--ink-muted)]">
                     {isId
-                      ? "Member tidak melampirkan atau tidak membuat Daily Plan untuk simbol dan tanggal trade ini."
-                      : "No Daily Plan was linked or created for this symbol on the trade date."}
+                      ? "Tidak ada Daily Plan tertaut untuk simbol dan tanggal eksekusi ini."
+                      : "No Daily Plan linked for this symbol on the trade date."}
                   </p>
                 )}
               </div>
@@ -451,9 +451,7 @@ export function AdminReviewsPage() {
 
                 <div className="space-y-2">
                   <span className="block text-xs font-medium text-[var(--ink-secondary)]">
-                    {isId
-                      ? "Tag Kesalahan Terstruktur (opsional, masuk otomatis ke Leak Detector member)"
-                      : "Structured Mistake Tags (optional, feeds member Leak Detector)"}
+                    {isId ? "Tag Kesalahan (opsional)" : "Mistake Tags (optional)"}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {MENTOR_MISTAKE_TAGS.map((tag) => {
@@ -514,8 +512,8 @@ export function AdminReviewsPage() {
                       onChange={(e) => setFeedback(e.target.value)}
                       placeholder={
                         isId
-                          ? "Tulis evaluasi struktur HTF/MTF/LTF, kualitas entry, dan saran perbaikan..."
-                          : "Write HTF/MTF/LTF structure evaluation, entry quality, and actionable feedback..."
+                          ? "Evaluasi struktur, kualitas entry, dan catatan perbaikan..."
+                          : "Structure evaluation, entry quality, and corrective notes..."
                       }
                       className="min-h-[120px]"
                     />
@@ -526,11 +524,7 @@ export function AdminReviewsPage() {
                   <Switch
                     checked={notifyMember}
                     onChange={setNotifyMember}
-                    label={
-                      isId
-                        ? "Kirim notifikasi DM Telegram / Discord ke member"
-                        : "Send Telegram / Discord DM notification to member"
-                    }
+                    label={isId ? "Kirim notifikasi DM ke member" : "Notify member via DM"}
                   />
                   <ShimmerButton
                     type="submit"

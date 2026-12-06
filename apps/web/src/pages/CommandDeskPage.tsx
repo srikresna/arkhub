@@ -154,8 +154,8 @@ export function CommandDeskPage() {
           }
           description={
             locale === "id"
-              ? "Ringkasan performa Futures, kurva ekuitas R-Multiple, dan sesi bedah chart komunitas."
-              : "Futures performance overview, R-Multiple equity curve, and live community breakdowns."
+              ? "Ritme eksekusi, kurva R, dan agenda desk hari ini."
+              : "Execution rhythm, R curve, and today's desk agenda."
           }
           actions={
             <div className="flex flex-wrap items-center gap-2">
@@ -265,7 +265,7 @@ export function CommandDeskPage() {
             label={t.desk.loggedTrades}
             value={<NumberTicker value={totalTrades} decimals={0} />}
             sublabel={
-              locale === "id" ? "Total entri jurnal futures" : "Total futures journal entries"
+              locale === "id" ? "Total eksekusi tercatat" : "Total logged executions"
             }
           />
         </section>
@@ -349,7 +349,10 @@ export function CommandDeskPage() {
                     <Badge tone="phi" className="font-mono-num">
                       <NumberTicker value={gamification.phiPoints} decimals={0} suffix=" ΦP" />
                     </Badge>
-                    <Badge tone={gamification.dailyStreak.activeToday ? "profit" : "neutral"}>
+                    <Badge
+                      tone={gamification.dailyStreak.activeToday ? "profit" : "neutral"}
+                      className="font-mono-num"
+                    >
                       <Flame size={12} weight="fill" aria-hidden="true" />
                       <span>
                         {gamification.dailyStreak.current}{" "}

@@ -556,14 +556,14 @@ export function JournalSharePage() {
             <h1 className="phark-heading-sans text-xl font-semibold text-[var(--ink-primary)] sm:text-2xl">
               {locale === "id" ? "Studio Share Jurnal" : "Shareable Journal Studio"}
             </h1>
-            <p className="text-xs text-[var(--ink-muted)]">
+            <p className="font-mono-num text-xs text-[var(--ink-muted)]">
               {trade.symbol} ·{" "}
               {allSlides.length > 1
                 ? locale === "id"
-                  ? `${allSlides.length} halaman carousel siap ekspor`
-                  : `${allSlides.length} carousel slides ready to export`
+                  ? `${allSlides.length} slide siap ekspor`
+                  : `${allSlides.length} slides ready to export`
                 : locale === "id"
-                  ? "Geser & zoom chart langsung pada kanvas"
+                  ? "Geser & zoom chart langsung di kanvas"
                   : "Drag & zoom chart directly on canvas"}
             </p>
           </div>
@@ -1242,8 +1242,8 @@ export function JournalSharePage() {
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
                     {locale === "id"
-                      ? "Bagikan halaman web interaktif (chart HTF/MTF/LTF + setup thesis) tanpa perlu login."
-                      : "Share an interactive web dossier (HTF/MTF/LTF charts + thesis) anyone can view without signing in."}
+                      ? "Tautan publik untuk dossier chart top-down dan tesis eksekusi tanpa login."
+                      : "Public link for this top-down chart and thesis dossier without sign-in."}
                   </p>
                 </div>
                 <Badge tone={publicShare?.enabled ? "profit" : "neutral"}>
@@ -1617,11 +1617,11 @@ export function JournalSharePage() {
                   description={
                     trade.netPnl === null
                       ? locale === "id"
-                        ? "Net P&L belum diisi pada jurnal ini (RR tetap tampil)."
-                        : "Net P&L not recorded on this entry (RR is always shown)."
+                        ? "Net P&L belum tercatat (RR tetap tampil)."
+                        : "Net P&L not recorded (RR stays visible)."
                       : locale === "id"
-                        ? "Opsional. RR, kelas aset, simbol, dan ikon arah selalu tampil."
-                        : "Optional. RR, asset class, symbol, and direction icon always stay visible."
+                        ? "Opsional. RR, aset, simbol, dan arah tetap tampil."
+                        : "Optional. RR, asset, symbol, and direction stay visible."
                   }
                 />
                 <Checkbox

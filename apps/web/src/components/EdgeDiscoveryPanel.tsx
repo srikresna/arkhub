@@ -288,8 +288,8 @@ export const EdgeDiscoveryPanel = memo(function EdgeDiscoveryPanel({
             {analytics.mistakeBreakdown.length === 0 ? (
               <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
                 {isId
-                  ? "Belum ada tag kesalahan dari mentor. Ajukan jurnal untuk review agar pola kebocoran tercatat otomatis di sini."
-                  : "No mentor mistake tags recorded yet. Submit trades for review to surface recurring leak patterns here."}
+                  ? "Belum ada tag kesalahan mentor. Pola kebocoran muncul otomatis setelah jurnal direview."
+                  : "No mentor mistake tags yet. Leak patterns surface automatically after review."}
               </p>
             ) : (
               <div className="space-y-2">

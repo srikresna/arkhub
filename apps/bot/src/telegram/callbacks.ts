@@ -146,7 +146,7 @@ export async function sendReviewList(
 
   if (pending.length === 0) {
     await ctx.reply(
-      "✅ Semua Trading Plan kamu sudah di-review! Buat plan baru dengan /plan.",
+      "✅ Semua Trading Plan kamu sudah di-review. Ketik /plan untuk menyusun plan baru.",
       { parse_mode: "HTML" }
     )
     return
@@ -325,7 +325,7 @@ async function finalizePlanSession(
         charts.length > 0 ? "🖼 Chart analisa tersimpan &amp; sinkron ke web" : null,
         extra,
         "",
-        `<a href="${escapeHtml(deps.webUrl)}/app/plans">Buka Plans di ΦARK Web</a>`
+        `<a href="${escapeHtml(deps.webUrl)}/app/plans">Buka di ΦARK Desk</a>`
       ]
         .filter((x): x is string => x !== null && x !== "")
         .join("\n"),
@@ -389,7 +389,7 @@ async function finalizeReviewSession(
 
     await ctx.reply(
       [
-        `📝 <b>After-Day Review Selesai — ${escapeHtml(session.symbol)}</b>`,
+        `📝 <b>After-Day Review Selesai · ${escapeHtml(session.symbol)}</b>`,
         `Hasil: <b>${label}</b>`,
         session.notes ? `Catatan: ${escapeHtml(session.notes)}` : null,
         afterCharts.length > 0 ? "🖼 Chart after-market tersimpan" : null,
@@ -690,9 +690,9 @@ export async function handleCallbackQuery(ctx: Context, deps: CallbackDeps): Pro
         .onConflictDoNothing()
         .returning({ challengeId: weeklyChallengeParticipants.challengeId })
       if (inserted.length > 0) {
-        await ctx.reply("✅ Kamu resmi bergabung ke Weekly Challenge ini! Gunakan /challenge untuk cek progress.")
+        await ctx.reply("✅ Kamu terdaftar di Weekly Challenge ini. Cek progres lewat /challenge.")
       } else {
-        await ctx.reply("ℹ️ Kamu sudah terdaftar di Weekly Challenge ini. Gunakan /challenge untuk cek progress.")
+        await ctx.reply("ℹ️ Kamu sudah terdaftar di Weekly Challenge ini. Cek progres lewat /challenge.")
       }
       return
     }
@@ -1075,7 +1075,7 @@ export async function handleCallbackQuery(ctx: Context, deps: CallbackDeps): Pro
           .where(eq(tradeJournals.id, trade.id))
         await syncUserGamificationFromBot(deps.db, member.user.id)
         await ctx.reply(
-          `📤 Trade <b>${escapeHtml(trade.symbol)}</b> berhasil dikirim ke antrian Review Mentor!`,
+          `📤 Trade <b>${escapeHtml(trade.symbol)}</b> masuk antrean Review Mentor.`,
           { parse_mode: "HTML" }
         )
         return

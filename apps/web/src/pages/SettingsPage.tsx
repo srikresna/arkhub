@@ -131,12 +131,12 @@ export function SettingsPage() {
   return (
     <BlurFade className="mx-auto max-w-3xl space-y-6">
       <MagicPageHeader
-        eyebrow="PROFILE · BOT CONNECTIONS"
+        eyebrow="ΦARK · ACCOUNT & SYNC"
         title={t.settings.title}
         description={
           locale === "id"
-            ? "Kelola identitas member, sinkronisasi Discord & Telegram, serta preferensi tampilan."
-            : "Manage member identity, Discord & Telegram sync, and workspace display preferences."
+            ? "Identitas member, koneksi Discord & Telegram, dan preferensi ruang kerja."
+            : "Member identity, Discord & Telegram sync, and workspace preferences."
         }
       />
 
@@ -153,7 +153,9 @@ export function SettingsPage() {
             ))}
           </div>
           <p className="mt-2.5 font-mono-num text-xs text-[var(--ink-muted)]">
-            Mapped Access: {totalDcRoles} Discord Role(s) · {totalTgChats} Telegram Group(s)
+            {locale === "id"
+              ? `Akses Terpetakan: ${totalDcRoles} Role Discord · ${totalTgChats} Grup Telegram`
+              : `Mapped Access: ${totalDcRoles} Discord Role(s) · ${totalTgChats} Telegram Group(s)`}
           </p>
 
           <form

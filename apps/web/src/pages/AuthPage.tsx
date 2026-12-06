@@ -66,14 +66,14 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const editorialPoints =
     locale === "id"
       ? [
-          { label: "Jurnal", detail: "Catat setup Futures dengan struktur Bias, Narrative, Confluence, dan chart HTF/MTF/LTF." },
-          { label: "Komunitas", detail: "Terhubung langsung ke Discord & grup Telegram bersama pengingat sesi otomatis." },
-          { label: "Riset", detail: "Bedah chart live di Telegram, Discord, & Google Meet plus arsip rekaman." }
+          { label: "Rencana", detail: "Peta bias bulanan, mingguan, dan harian terkunci sebelum Killzone dibuka." },
+          { label: "Eksekusi", detail: "Buku eksekusi privat dengan konteks Time & Price, chart HTF/MTF/LTF, dan evaluasi mentor." },
+          { label: "Ritme", detail: "Bedah chart live di Discord, Telegram, dan Google Meet dalam satu jadwal kolektif." }
         ]
       : [
-          { label: "Journal", detail: "Log Futures setups with Bias, Narrative, Confluence, and HTF/MTF/LTF charts." },
-          { label: "Community", detail: "Connected directly to Discord and Telegram groups with automated alerts." },
-          { label: "Research", detail: "Live chart breakdowns on Telegram, Discord, & Google Meet plus archives." }
+          { label: "Plan", detail: "Monthly, weekly, and daily bias locked before the Killzone opens." },
+          { label: "Execution", detail: "Private execution ledger with Time & Price context, HTF/MTF/LTF charts, and mentor review." },
+          { label: "Rhythm", detail: "Live chart breakdowns across Discord, Telegram, and Google Meet on one collective schedule." }
         ]
 
   return (
@@ -114,10 +114,10 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
         </div>
 
         <div className="relative z-10 flex items-center justify-between">
-          <Link to="/" aria-label="ΦARK Home">
+          <Link to="/" aria-label={t.landing.homeAria}>
             <BrandMark variant="wordmark" className="h-6 w-auto" />
           </Link>
-          <span className="font-mono-num text-[11px] text-[var(--ink-muted)] dark:text-[#b8b8c0]">
+          <span className="font-mono-num text-[11px] tracking-[0.12em] text-[var(--ink-muted)] uppercase dark:text-[#b8b8c0]">
             FX · COMMODITIES · INDICES · CRYPTO
           </span>
         </div>
@@ -143,7 +143,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                 data-auth-left-item
                 className="grid grid-cols-12 gap-3 py-3.5 text-xs"
               >
-                <h2 className="col-span-3 font-mono-num font-semibold text-[var(--ink-primary)] dark:text-[#faf9f6]">
+                <h2 className="col-span-3 font-mono-num text-[11px] font-semibold tracking-[0.08em] text-[var(--ink-primary)] uppercase dark:text-[#faf9f6]">
                   {item.label}
                   <span className="sr-only">: </span>
                 </h2>
@@ -171,13 +171,13 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
           className="opacity-45 [mask-image:radial-gradient(ellipse_at_center,black_25%,transparent_76%)]"
         />
         <div className="relative z-10 flex items-center justify-between gap-2">
-          <Link to="/" className="shrink-0 lg:hidden" aria-label="ΦARK Home">
+          <Link to="/" className="shrink-0 lg:hidden" aria-label={t.landing.homeAria}>
             <BrandMark variant="wordmark" className="h-6 w-auto" />
           </Link>
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <SegmentedTabs
               layoutId="auth-lang"
-              ariaLabel="Language switcher"
+              ariaLabel={t.landing.langSwitcherAria}
               compact
               value={locale}
               onChange={setLocale}
@@ -200,10 +200,13 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
               exit={reduced ? undefined : { opacity: 0, y: -4 }}
               transition={{ duration: 0.15, ease: PHARK_EASE }}
             >
-              <h1 className="font-editorial text-4xl font-semibold text-[var(--ink-primary)]">
+              <p className="font-mono-num mb-2 text-[11px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                {locale === "id" ? "ΦARK · AKSES DESK" : "ΦARK · DESK ACCESS"}
+              </p>
+              <h1 className="font-editorial text-4xl leading-[1.06] font-semibold text-balance text-[var(--ink-primary)]">
                 {mode === "register" ? t.auth.registerTitle : t.auth.loginTitle}
               </h1>
-              <p className="mt-2 text-sm text-[var(--ink-secondary)]">
+              <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
                 {mode === "register" ? t.auth.registerSubtitle : t.auth.loginSubtitle}
               </p>
             </motion.div>
@@ -221,16 +224,16 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                   if (rawMsg.toLowerCase().includes("provider not found")) {
                     setError(
                       locale === "id"
-                        ? "Login Discord belum dikonfigurasi di server ini. Silakan masuk menggunakan Email & Kata Sandi."
-                        : "Discord OAuth is not configured on this server yet. Please sign in with Email & Password."
+                        ? "Login Discord belum tersedia di server ini. Masuk menggunakan Email & Kata Sandi."
+                        : "Discord OAuth is not available on this server yet. Sign in with Email & Password."
                     )
                     return
                   }
                   setError(
                     rawMsg ||
                       (locale === "id"
-                        ? "Login Discord belum dikonfigurasi di server ini."
-                        : "Discord OAuth is not configured on this server yet.")
+                        ? "Login Discord belum tersedia di server ini."
+                        : "Discord OAuth is not available on this server yet.")
                   )
                 })
               }
@@ -277,7 +280,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                         type="text"
                         required
                         autoComplete="name"
-                        placeholder="Your Name"
+                        placeholder={locale === "id" ? "Nama lengkapmu" : "Your full name"}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                       />
@@ -292,7 +295,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                   type="email"
                   required
                   autoComplete="email"
-                  placeholder="email@example.com"
+                  placeholder={locale === "id" ? "nama@domain.com" : "name@domain.com"}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -305,7 +308,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                   required
                   minLength={8}
                   autoComplete={mode === "register" ? "new-password" : "current-password"}
-                  placeholder="Min. 8 characters"
+                  placeholder={locale === "id" ? "Min. 8 karakter" : "Min. 8 characters"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />

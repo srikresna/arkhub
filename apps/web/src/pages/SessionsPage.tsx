@@ -316,8 +316,8 @@ export function SessionsPage() {
           title={isId ? "Killzones, Macros & News" : "Killzones, Macros & News"}
           description={
             isId
-              ? "Kronometer Romawi 12 jam (AM/PM) dan kronogram sesi untuk memantau posisi waktu Asian, London, NY AM, dan NY PM (auto-DST NY/WIB) serta rilis berita Forex Factory."
-              : "12-hour Roman horological dial (AM/PM) and session chronogram tracking Asian, London, NY AM, and NY PM windows (auto-DST NY/WIB) alongside Forex Factory releases."
+              ? "Jendela waktu Asian, London, dan New York (WIB/NY) beserta jadwal rilis makro."
+              : "Asian, London, and New York session windows (WIB/NY) alongside macro release times."
           }
           actions={
             <>
@@ -463,7 +463,7 @@ export function SessionsPage() {
           </div>
 
           {newsQuery.isLoading ? (
-            <SkeletonRows rows={5} label="Loading Forex Factory calendar" />
+            <SkeletonRows rows={5} label={isId ? "Memuat kalender makro" : "Loading macro calendar"} />
           ) : newsQuery.isError ? (
             <ErrorState
               message={(newsQuery.error as Error).message}
@@ -472,11 +472,11 @@ export function SessionsPage() {
             />
           ) : groupedNews.length === 0 ? (
             <EmptyState
-              title={isId ? "Tidak ada jadwal news untuk filter ini" : "No events match these filters"}
+              title={isId ? "Tidak ada rilis pada filter ini" : "No releases match these filters"}
               description={
                 isId
-                  ? "Pilih 'High + Medium' atau 'Semua Mata Uang' untuk melihat jadwal berita ekonomi lainnya."
-                  : "Try selecting 'High + Medium' or 'All Currencies' to view additional economic releases."
+                  ? "Ubah filter dampak atau mata uang untuk menampilkan jadwal makro lainnya."
+                  : "Adjust impact or currency filters to view other macro releases."
               }
             />
           ) : (

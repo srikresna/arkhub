@@ -46,7 +46,7 @@ function renderPrimaryMetric(
     return (
       <div>
         <span className="font-mono-num text-sm font-semibold text-[var(--semantic-profit)]">
-          {entry.planAccuracyPct !== null ? `${entry.planAccuracyPct}%` : "—"}
+          {entry.planAccuracyPct !== null ? `${entry.planAccuracyPct}%` : "-"}
         </span>
         <span className="ml-1.5 font-mono-num text-[11px] text-[var(--ink-muted)]">
           ({entry.validPlans}/{entry.reviewedPlans})
@@ -68,7 +68,7 @@ function renderPrimaryMetric(
       >
         {entry.bestRMultiple !== null
           ? `${entry.bestRMultiple > 0 ? "+" : ""}${entry.bestRMultiple.toFixed(2)}R`
-          : "—"}
+          : "-"}
       </span>
     )
   }
@@ -131,18 +131,18 @@ export function LeaderboardPage() {
     <div className="space-y-6">
       <BlurFade delay={0.02}>
         <MagicPageHeader
-          eyebrow="HALL OF DISCIPLINE & PRECISION"
+          eyebrow="ΦARK · HALL OF DISCIPLINE"
           title={isId ? "Leaderboard Komunitas" : "Community Leaderboard"}
           description={
             isId
-              ? "Peringkat transparan berbasis proses disiplin ΦP, akurasi Trading Plan, Best RR Sniper, dan konsistensi Daily Streak. Klik nama member untuk melihat profil lengkap."
-              : "Transparent rankings by ΦP discipline, Trading Plan accuracy, Best RR Sniper, and Daily Streak consistency. Click any trader to inspect their profile."
+              ? "Peringkat desk berbasis disiplin ΦP, akurasi plan, Best RR, dan konsistensi streak."
+              : "Desk standings by ΦP discipline, plan accuracy, Best RR, and daily streak."
           }
           actions={
             <Link to="/app/profile">
               <Button variant="secondary" size="sm" className="gap-1.5">
                 <User className="h-3.5 w-3.5" />
-                {isId ? "Profil & Rank Saya" : "My Profile & Rank"}
+                {isId ? "Profil & Rank" : "My Profile"}
               </Button>
             </Link>
           }
@@ -192,7 +192,7 @@ export function LeaderboardPage() {
                 <Sparkles className="h-4 w-4 text-[var(--accent-phi)]" />
                 <div>
                   <p className="font-mono-num text-[10px] font-semibold tracking-[0.12em] text-[var(--accent-phi)] uppercase">
-                    LIVE COMMUNITY COLLECTIVE QUESTS
+                    COLLECTIVE DESK QUESTS
                   </p>
                   <h2 className="phark-heading-sans text-lg font-semibold text-[var(--ink-primary)]">
                     {isId ? "Misi Bersama Desk ΦARK" : "ΦARK Collective Desk Quests"}
@@ -266,8 +266,8 @@ export function LeaderboardPage() {
             title={isId ? "Belum ada member yang tampil di leaderboard" : "No members on leaderboard yet"}
             description={
               isId
-                ? "Aktifkan opsi Tampilkan di Leaderboard di bawah untuk ikut berpartisipasi."
-                : "Enable Leaderboard visibility below to participate."
+                ? "Aktifkan visibilitas profil di bawah agar masuk dalam papan peringkat desk."
+                : "Enable profile visibility below to appear on the desk standings."
             }
           />
           <MagicCard className="p-4 sm:px-6">
@@ -282,8 +282,8 @@ export function LeaderboardPage() {
               }
               description={
                 isId
-                  ? "Hanya menampilkan handle, Φ Rank, akurasi plan, Best RR, dan streak. Nominal $ P&L tidak pernah dibagikan."
-                  : "Only shows handle, Φ Rank, plan accuracy, Best RR, and streak. Dollar P&L is never exposed."
+                  ? "Menampilkan handle, rank Φ, akurasi plan, Best RR, dan streak. Nominal $ P&L tetap privat."
+                  : "Shows handle, Φ rank, plan accuracy, Best RR, and streak. Dollar P&L stays private."
               }
             />
           </MagicCard>
@@ -445,7 +445,7 @@ export function LeaderboardPage() {
                               {entry.planAccuracyPct}%
                             </span>
                           ) : (
-                            <span className="text-[var(--ink-muted)]">—</span>
+                            <span className="text-[var(--ink-muted)]">-</span>
                           )}
                         </TableCell>
                         <TableCell className="px-4 py-3.5 text-right font-mono-num text-xs">
@@ -464,7 +464,7 @@ export function LeaderboardPage() {
                               {entry.bestRMultiple.toFixed(2)}R
                             </span>
                           ) : (
-                            <span className="text-[var(--ink-muted)]">—</span>
+                            <span className="text-[var(--ink-muted)]">-</span>
                           )}
                         </TableCell>
                         <TableCell className="px-4 py-3.5 text-right font-mono-num text-xs font-medium text-[var(--ink-primary)]">
@@ -492,8 +492,8 @@ export function LeaderboardPage() {
                   }
                   description={
                     isId
-                      ? "Hanya menampilkan handle, Φ Rank, akurasi plan, Best RR, dan streak. Nominal $ P&L tidak pernah dibagikan."
-                      : "Only shows handle, Φ Rank, plan accuracy, Best RR, and streak. Dollar P&L is never exposed."
+                      ? "Menampilkan handle, rank Φ, akurasi plan, Best RR, dan streak. Nominal $ P&L tetap privat."
+                      : "Shows handle, Φ rank, plan accuracy, Best RR, and streak. Dollar P&L stays private."
                   }
                 />
               </div>

@@ -138,7 +138,7 @@ function PhiGeometryContent({ dataAttr }: { dataAttr: "hero" | "crop" }) {
         fontSize="82"
         fontWeight="400"
         opacity="0.22"
-        fontFamily="EB Garamond, Cormorant Garamond, Georgia, serif"
+        fontFamily="EB Garamond, Georgia, serif"
       >
         Φ
       </text>
@@ -261,7 +261,7 @@ export function SacredSectionDivider({
           <span className="font-editorial text-sm font-semibold tracking-[0.14em] text-[var(--ink-primary)] uppercase">
             {roman}
           </span>
-          <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+          <span className="font-mono-num text-[11px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
             · {label}
           </span>
         </div>
@@ -385,7 +385,7 @@ export function LiveCycleTimelineSvg({ labels }: LiveCycleTimelineSvgProps) {
             fill={node.active ? "var(--accent-phi)" : "var(--ink-primary)"}
             fontSize="8.5"
             fontWeight="600"
-            fontFamily="Cormorant Garamond, Georgia, serif"
+            fontFamily="EB Garamond, Georgia, serif"
           >
             {node.roman}
           </text>

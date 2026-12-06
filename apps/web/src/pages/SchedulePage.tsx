@@ -274,12 +274,12 @@ export function SchedulePage() {
   return (
     <BlurFade className="space-y-6">
       <MagicPageHeader
-        eyebrow="LIVE ROOMS · SCHEDULE & ARCHIVE"
+        eyebrow="ΦARK · LIVE ROOMS"
         title={t.schedule.title}
         description={
           isId
-            ? "Kalender jadwal sesi live bersama mentor berdasarkan jam mulai serta arsip rekaman."
-            : "Monthly live session calendar by start time with mentor rooms and recording archives."
+            ? "Agenda bedah pasar live bersama mentor dan arsip rekaman sesi."
+            : "Live mentor sessions and recorded desk reviews."
         }
         actions={
           <SegmentedTabs<"calendar" | "recordings">
@@ -650,8 +650,8 @@ export function SchedulePage() {
                       </p>
                       <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
                         {isId
-                          ? "Pilih tanggal bertanda pada kalender untuk melihat jam mulai dan tautan ruang live."
-                          : "Select any marked date on the calendar to inspect start time and room access."}
+                          ? "Pilih tanggal bertanda pada kalender untuk melihat jam mulai dan ruang live."
+                          : "Select a marked date to view start time and room access."}
                       </p>
                     </div>
 

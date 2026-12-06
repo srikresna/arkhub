@@ -339,12 +339,12 @@ export function AdminContentPage() {
   return (
     <BlurFade className="space-y-6">
       <MagicPageHeader
-        eyebrow="ADMIN CRM · CONTENT MANAGER"
+        eyebrow="DESK OPS · CONTENT MANAGER"
         title={t.admin.contentTitle}
         description={
           locale === "id"
-            ? "Kelola jadwal live Telegram, Discord, & Google Meet serta katalog materi pembelajaran."
-            : "Manage Telegram, Discord, & Google Meet live sessions and the member learning catalog."
+            ? "Jadwal sesi live dan katalog playbook desk."
+            : "Live session schedule and desk playbook catalog."
         }
         actions={
           <>
@@ -379,8 +379,8 @@ export function AdminContentPage() {
             title={locale === "id" ? "Belum ada jadwal sesi live" : "No live sessions created yet"}
             description={
               locale === "id"
-                ? "Tambahkan jadwal sesi Telegram, Discord, atau Google Meet agar member menerima pengingat otomatis."
-                : "Create a Telegram, Discord, or Google Meet session schedule so members receive automatic reminders."
+                ? "Sesi live yang dijadwalkan tampil di kalender desk beserta pengingat otomatis."
+                : "Scheduled live sessions appear on the desk calendar with automated reminders."
             }
             action={
               <Button onClick={handleOpenCreate}>
@@ -436,8 +436,8 @@ export function AdminContentPage() {
           title={locale === "id" ? "Belum ada materi dipublikasikan" : "No trading resources published yet"}
           description={
             locale === "id"
-              ? "Publikasikan playbook Markdown, rekaman video, atau PDF terproteksi untuk diakses oleh member."
-              : "Publish Markdown playbooks, video links, or protected PDFs for your members."
+              ? "Publikasikan playbook, rekaman, atau dokumen PDF untuk pustaka desk."
+              : "Publish playbooks, recordings, or PDFs to the desk library."
           }
           action={
             <Button onClick={handleOpenCreate}>
@@ -543,7 +543,7 @@ export function AdminContentPage() {
                   onChange={(e) => setJoinUrl(e.target.value)}
                 />
               </Field>
-              <Field label="Recording URL (optional, add after session ends)" htmlFor="l-rec">
+              <Field label="Recording URL (optional)" htmlFor="l-rec">
                 <Input
                   id="l-rec"
                   type="url"
@@ -647,7 +647,7 @@ export function AdminContentPage() {
 
           <div className="space-y-2">
             <span className="block text-xs font-medium text-[var(--ink-secondary)]">
-              Allowed Roles (empty = accessible to all members)
+              Allowed Roles (empty = all members)
             </span>
             <div className="flex flex-wrap gap-2">
               {roles.map((r) => (

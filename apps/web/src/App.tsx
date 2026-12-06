@@ -157,7 +157,7 @@ function RouteTitleSync() {
     const matched = titleMap.find(([prefix]) =>
       prefix === "/app" ? pathname === "/app" : pathname.startsWith(prefix)
     )
-    document.title = matched ? `${matched[1]} | ΦARK` : "ΦARK | Trading Community CRM & Journal"
+    document.title = matched ? `${matched[1]} | ΦARK` : "ΦARK | Time & Price Trading Desk"
   }, [pathname, t])
 
   return null

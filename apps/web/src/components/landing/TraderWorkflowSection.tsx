@@ -117,20 +117,20 @@ export function TraderWorkflowSection() {
         />
 
         <div className="max-w-2xl" data-scroll-reveal>
-          <h2 className="phark-heading-sans text-3xl leading-[1.1] font-semibold text-[var(--ink-primary)] sm:text-4xl">
+          <h2 className="phark-heading-sans text-3xl leading-[1.1] font-semibold text-balance text-[var(--ink-primary)] sm:text-4xl">
             {locale === "id" ? (
               <>
-                Jurnal Eksekusi Jujur untuk{" "}
-                <em className="phark-editorial-italic font-normal">Tumbuh &amp; Disiplin</em> Bareng.
+                Buku Eksekusi Jujur dalam{" "}
+                <em className="phark-editorial-italic font-normal">Satu Siklus</em> Evaluasi.
               </>
             ) : (
               <>
-                Honest Execution Logs to{" "}
-                <em className="phark-editorial-italic font-normal">Grow &amp; Build</em> Discipline Together.
+                Honest Execution Logs in{" "}
+                <em className="phark-editorial-italic font-normal">One Review</em> Cycle.
               </>
             )}
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-[var(--ink-secondary)]">
+          <p className="mt-4 max-w-[58ch] text-base leading-relaxed text-[var(--ink-secondary)]">
             {t.landing.workflowSectionDesc}
           </p>
         </div>
@@ -228,10 +228,10 @@ export function TraderWorkflowSection() {
           </div>
 
           <div className="min-w-0 lg:col-span-5">
-            <h3 className="font-editorial text-2xl font-semibold text-[var(--ink-primary)] sm:text-3xl">
+            <h3 className="font-editorial text-2xl leading-[1.15] font-semibold text-balance text-[var(--ink-primary)] sm:text-3xl">
               {t.landing.moduleJournalTitle}
             </h3>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)] sm:text-base">
+            <p className="mt-3 max-w-[56ch] text-sm leading-relaxed text-[var(--ink-secondary)] sm:text-base">
               {t.landing.moduleJournalDesc}
             </p>
             <ul className="mt-6 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
@@ -269,10 +269,10 @@ export function TraderWorkflowSection() {
 
           <div className="grid gap-12 lg:grid-cols-12">
             <div className="min-w-0 lg:col-span-5">
-              <h3 className="font-editorial text-2xl font-semibold text-[var(--ink-primary)] sm:text-3xl">
+              <h3 className="font-editorial text-2xl leading-[1.15] font-semibold text-balance text-[var(--ink-primary)] sm:text-3xl">
                 {t.landing.moduleScheduleTitle}
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
+              <p className="mt-3 max-w-[56ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
                 {t.landing.moduleScheduleDesc}
               </p>
 
@@ -408,16 +408,16 @@ export function TraderWorkflowSection() {
             </div>
 
             <div className="min-w-0 lg:col-span-7" data-scroll-reveal>
-              <h3 className="phark-heading-sans text-2xl font-semibold text-[var(--ink-primary)] sm:text-3xl">
+              <h3 className="font-editorial text-2xl leading-[1.15] font-semibold text-balance text-[var(--ink-primary)] sm:text-3xl">
                 {t.landing.moduleLibraryTitle}
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
+              <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
                 {t.landing.moduleLibraryDesc}
               </p>
 
               <div className="phark-crosshair-card mt-5 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3.5">
-                  <span className="text-xs font-medium text-[var(--ink-secondary)]">
+                  <span className="font-mono-num text-[11px] font-medium tracking-[0.06em] text-[var(--ink-secondary)] uppercase">
                     {t.landing.previewLibraryTag}
                   </span>
                   <SegmentedTabs

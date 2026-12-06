@@ -63,12 +63,12 @@ export function LibraryPage() {
   return (
     <BlurFade className="space-y-6">
       <MagicPageHeader
-        eyebrow="PLAYBOOKS · VIDEOS · ARCHIVES"
+        eyebrow="ΦARK · ARCHIVE & PLAYBOOKS"
         title={t.library.title}
         description={
           locale === "id"
-            ? "Kumpulan playbook Time & Price, studi kasus video, dan dokumen riset komunitas."
-            : "Curated Time & Price playbooks, video studies, and community research documents."
+            ? "Playbook Time & Price, rekaman bedah chart, dan riset desk."
+            : "Time & Price playbooks, chart studies, and desk research."
         }
         actions={
           <Input

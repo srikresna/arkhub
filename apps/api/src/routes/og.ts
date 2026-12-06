@@ -402,8 +402,8 @@ async function renderFallbackOgPng(): Promise<Buffer> {
       <rect width="1200" height="630" fill="url(#grid)"/>
       <rect x="28" y="28" width="1144" height="574" rx="22" fill="none" stroke="#C8A862" stroke-opacity="0.28" stroke-width="1.2"/>
       <text x="80" y="275" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="600" letter-spacing="3.2" fill="#C8A862">VERIFIED TRADE DOSSIER</text>
-      <text x="80" y="346" font-family="DejaVu Serif, Georgia, serif" font-size="56" font-weight="600" fill="#F5F3EE">Trading Journal &amp; CRM</text>
-      <text x="80" y="400" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" fill="#B5B1A7">Top-Down Plans, Multi-Timeframe Analysis &amp; Discipline Arena.</text>
+      <text x="80" y="346" font-family="DejaVu Serif, Georgia, serif" font-size="56" font-weight="600" fill="#F5F3EE">Time &amp; Price Trading Desk</text>
+      <text x="80" y="400" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" fill="#B5B1A7">Top-Down Plans, Multi-Timeframe Journal &amp; Discipline Ledger.</text>
       <text x="80" y="558" font-family="DejaVu Sans Mono, monospace" font-size="16" letter-spacing="2.2" fill="#E5DFD2">ARK.SRIKRESNA.TECH</text>
     </svg>
   `)
@@ -620,11 +620,11 @@ export const ogRoutes = new Elysia({ name: "phark.routes.og", prefix: "/api/og" 
 <html lang="id">
 <head>
 <meta charset="UTF-8" />
-<title>ΦARK | Trading Community CRM &amp; Journal</title>
+<title>ΦARK | Time &amp; Price Trading Desk</title>
 <meta name="description" content="Top-Down Trading Plans, Multi-Timeframe Journal (HTF/MTF/LTF), Live Killzones &amp; Forex Factory News." />
 <meta property="og:site_name" content="ΦARK" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="ΦARK | Trading Community CRM &amp; Journal" />
+<meta property="og:title" content="ΦARK | Time &amp; Price Trading Desk" />
 <meta property="og:description" content="Top-Down Trading Plans, Multi-Timeframe Journal (HTF/MTF/LTF), Live Killzones &amp; Forex Factory News." />
 <meta property="og:image" content="${origin}/brand/og-banner.png" />
 <meta property="og:image:width" content="1200" />
@@ -635,7 +635,7 @@ export const ogRoutes = new Elysia({ name: "phark.routes.og", prefix: "/api/og" 
 <meta name="twitter:image" content="${origin}/brand/og-banner.png" />
 <link rel="icon" type="image/png" href="${origin}/brand/favicon-32.png" />
 </head>
-<body>ΦARK Trading Journal</body>
+<body>ΦARK Trading Desk</body>
 </html>`
       return new Response(html, {
         headers: {
@@ -647,14 +647,14 @@ export const ogRoutes = new Elysia({ name: "phark.routes.og", prefix: "/api/og" 
 
     const rBadge = formatRBadge(data.trade.rMultiple)
     const dirLabel = data.trade.direction === "long" ? "LONG" : "SHORT"
-    const title = `${data.trade.symbol} ${dirLabel} (${rBadge.text}) — @${data.handle} | ΦARK Journal`
+    const title = `${data.trade.symbol} ${dirLabel} (${rBadge.text}) · @${data.handle} | ΦARK`
     const meta = data.trade.metadata ?? {}
     const snippet =
       meta.bias?.trim() ||
       meta.confluence?.trim() ||
       meta.narrative?.trim() ||
       data.trade.notes?.trim() ||
-      `Studi kasus eksekusi ${formatAssetClassLabel(data.trade.assetClass, "en")} di ΦARK.`
+      `Eksekusi ${formatAssetClassLabel(data.trade.assetClass, "en")} tercatat di ΦARK.`
     const descText = `${snippet.replace(/\s+/g, " ").slice(0, 150)}${data.chartsCount > 0 ? ` · ${data.chartsCount} chart HTF/MTF/LTF` : ""}`
     const rawOrigin = data.webUrl.replace(/\/$/, "")
     const encodedSlug = encodeURIComponent(data.slug)
@@ -1036,7 +1036,7 @@ async function renderPerformanceOgPng(
       ${polylinePoints ? `<polyline fill="none" stroke="#D4B26A" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="${polylinePoints}"/>` : ""}
       ${lastPt ? `<circle cx="${lastPt.x}" cy="${lastPt.y}" r="5" fill="#D4B26A" stroke="#0B0B0D" stroke-width="2"/>` : ""}
 
-      <text x="622" y="496" font-family="DejaVu Sans Mono, monospace" font-size="12" letter-spacing="1.8" fill="#8E8B82">VERIFIED BY ΦARK TRADING COMMUNITY CRM</text>
+      <text x="622" y="496" font-family="DejaVu Sans Mono, monospace" font-size="12" letter-spacing="1.8" fill="#8E8B82">VERIFIED BY ΦARK DESK</text>
       <text x="622" y="522" font-family="DejaVu Sans Mono, monospace" font-size="15" font-weight="600" letter-spacing="2.2" fill="#E5DFD2">ARK.SRIKRESNA.TECH</text>
     </svg>
   `)

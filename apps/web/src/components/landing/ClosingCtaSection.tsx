@@ -45,16 +45,17 @@ export function ClosingCtaSection() {
               <h2 className="phark-heading-sans text-3xl leading-[1.1] font-semibold text-balance text-[var(--ink-primary)] sm:text-4xl">
                 {locale === "id" ? (
                   <>
-                    Mari{" "}
-                    <em className="phark-editorial-italic font-normal">Belajar &amp; Tumbuh</em> Bareng, Membaca Chart Lebih Jernih.
+                    Masuk ke{" "}
+                    <em className="phark-editorial-italic font-normal">Satu Meja Kerja</em>. Baca Chart Lebih Jernih.
                   </>
                 ) : (
                   <>
-                    <em className="phark-editorial-italic font-normal">Learn &amp; Grow</em> Together, and Read the Chart With Clarity.
+                    Step Into{" "}
+                    <em className="phark-editorial-italic font-normal">One Unified Desk</em>. Read the Chart With Clarity.
                   </>
                 )}
               </h2>
-              <p className="mt-4 text-base leading-relaxed text-[var(--ink-secondary)]">
+              <p className="mt-4 max-w-[56ch] text-base leading-relaxed text-[var(--ink-secondary)]">
                 {t.landing.ctaDesc}
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -136,7 +137,7 @@ export function ClosingCtaSection() {
                 strokeWidth="1.25"
                 fontSize="220"
                 letterSpacing="18"
-                fontFamily="EB Garamond, Cormorant Garamond, Georgia, serif"
+                fontFamily="EB Garamond, Georgia, serif"
               >
                 ΦARK
               </text>

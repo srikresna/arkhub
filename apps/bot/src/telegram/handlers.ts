@@ -234,7 +234,7 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
     await syncTelegramCommandMenus(bot, db)
 
     await ctx.reply(
-      "✅ <b>Akun Telegram berhasil terhubung ke ΦARK!</b>\nGunakan /help untuk melihat semua kontrol yang tersedia.",
+      "✅ <b>Akun Telegram terhubung ke ΦARK.</b>\nKetik /help untuk daftar perintah.",
       { parse_mode: "HTML" }
     )
   })
@@ -272,7 +272,7 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
 
     await ctx.reply(
       [
-        `🏛 <b>ΦARK Status — ${escapeHtml(member.user.name)}</b>`,
+        `🏛 <b>ΦARK Status · ${escapeHtml(member.user.name)}</b>`,
         `Role: <code>${escapeHtml(roleNames)}</code>`,
         `Rank: <b>${escapeHtml(rankStr)}</b>`,
         `Journal: <b>${stats.totalTrades}</b> trades · Winrate <b>${stats.winrate}%</b> · Total <b>${stats.totalR >= 0 ? "+" : ""}${stats.totalR}R</b>`,
@@ -473,7 +473,7 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
     const userHasOwnPlan = allToday.some((p) => p.userId === member.user.id)
     if (!userHasOwnPlan && !member.isAdmin && !member.isMentor) {
       await ctx.reply(
-        `🔒 <b>Anti-Bias Lock:</b> Submit Daily Plan kamu dulu untuk hari ini (<code>${todayKey}</code>) menggunakan /plan agar bisa melihat Community Plans.`,
+        `🔒 <b>Anti-Bias Lock:</b> Kunci Daily Plan kamu untuk <code>${todayKey}</code> lewat /plan agar bias desk terbuka.`,
         { parse_mode: "HTML" }
       )
       return
@@ -506,7 +506,7 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
     }
 
     const lines = [
-      `🌐 <b>Community Daily Plans — ${todayKey}</b>`,
+      `🌐 <b>Community Daily Plans · ${todayKey}</b>`,
       `Total Plan: <b>${allToday.length}</b>`,
       "",
       "<b>Konsensus Bias:</b>"
@@ -519,7 +519,7 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
       const handle = userMap.get(p.userId) ?? "Trader"
       const icon = p.bias === "bullish" ? "🟢" : p.bias === "bearish" ? "🔴" : "⚪️"
       lines.push(
-        `${icon} <b>@${escapeHtml(handle)}</b> — <b>${escapeHtml(p.symbol)}</b> (${p.bias.toUpperCase()})\n   <i>${escapeHtml(p.narrative.slice(0, 85))}</i>`
+        `${icon} <b>@${escapeHtml(handle)}</b> · <b>${escapeHtml(p.symbol)}</b> (${p.bias.toUpperCase()})\n   <i>${escapeHtml(p.narrative.slice(0, 85))}</i>`
       )
     }
     await ctx.reply(lines.join("\n"), { parse_mode: "HTML" })
@@ -779,7 +779,7 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
         planInputs
       )
       const statusStr = ev.completed
-        ? "✅ Selesai!"
+        ? "✅ Selesai"
         : joined
           ? `🔥 Joined (${ev.progress}/${ev.target})`
           : "▫️ Belum join"
@@ -1021,7 +1021,7 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
       .limit(12)
 
     if (pendingRows.length === 0) {
-      await ctx.reply("✅ Antrian Mentor Review bersih — tidak ada trade yang menunggu.")
+      await ctx.reply("✅ Antrean Mentor Review bersih. Tidak ada eksekusi menunggu.")
       return
     }
 
@@ -1036,14 +1036,14 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
 
     const userMap = new Map(pendingUsers.map((u) => [u.id, u.tg || u.name]))
     const lines = [
-      `📥 <b>Antrian Mentor Review (${pendingRows.length})</b>`,
+      `📥 <b>Antrean Mentor Review (${pendingRows.length})</b>`,
       ""
     ]
     pendingRows.forEach((tr, idx) => {
       const handle = userMap.get(tr.userId) ?? "Trader"
       const rr = tr.rMultiple !== null ? ` (${tr.rMultiple >= 0 ? "+" : ""}${tr.rMultiple}R)` : ""
       lines.push(
-        `${idx + 1}. <b>@${escapeHtml(handle)}</b> — <b>${escapeHtml(tr.symbol)}</b> ${tr.direction.toUpperCase()}${rr}\n   <a href="${webUrl}/admin/reviews">Review di Web ΦARK</a>`
+        `${idx + 1}. <b>@${escapeHtml(handle)}</b> · <b>${escapeHtml(tr.symbol)}</b> ${tr.direction.toUpperCase()}${rr}\n   <a href="${webUrl}/admin/reviews">Buka di ΦARK Desk</a>`
       )
     })
 
@@ -1101,7 +1101,7 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
       } else if (sub === "challenge" && args.length >= 2) {
         const hour = Number(args[1])
         if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
-          await ctx.reply("❌ Jam harus 0–23 WIB. Contoh: <code>/scheduler challenge 8</code>", {
+          await ctx.reply("❌ Jam harus 0-23 WIB. Contoh: <code>/scheduler challenge 8</code>", {
             parse_mode: "HTML"
           })
           return
@@ -1118,7 +1118,7 @@ export function registerTelegramHandlers(opts: TelegramHandlersOptions): { stop:
         const mins = Number(args[1])
         if (!Number.isInteger(mins) || mins < 5 || mins > 180) {
           await ctx.reply(
-            "❌ Menit harus 5–180. Contoh: <code>/scheduler news 30 USD,EUR,GBP</code> atau <code>/scheduler news 30 ALL</code>.",
+            "❌ Menit harus 5-180. Contoh: <code>/scheduler news 30 USD,EUR,GBP</code> atau <code>/scheduler news 30 ALL</code>.",
             { parse_mode: "HTML" }
           )
           return

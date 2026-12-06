@@ -47,7 +47,7 @@ export function MentorReviewChatCard() {
       className="mt-8 grid items-center gap-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 lg:grid-cols-12"
     >
       <div className="min-w-0 lg:col-span-4">
-        <h3 className="phark-heading-sans text-xl font-semibold text-[var(--ink-primary)] sm:text-2xl">
+        <h3 className="font-editorial text-2xl leading-[1.15] font-semibold text-balance text-[var(--ink-primary)] sm:text-[1.75rem]">
           {t.landing.mentorChatTitle}
         </h3>
         <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">

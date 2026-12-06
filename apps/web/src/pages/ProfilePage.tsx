@@ -252,13 +252,13 @@ export function ProfilePage() {
     <div className="space-y-6">
       <BlurFade delay={0.02}>
         <MagicPageHeader
-          eyebrow={profile.isOwnProfile ? "TRADER PROFILE & RANK" : "COMMUNITY MEMBER DOSSIER"}
+          eyebrow={profile.isOwnProfile ? "ΦARK · TRADER PROFILE" : "ΦARK · MEMBER DOSSIER"}
           title={`φ ${profile.handle}`}
           description={
             profile.bio ||
             (isId
-              ? "Catatan progres disiplin, rank ΦARK, akurasi plan, dan koleksi medali proses."
-              : "Discipline progression, ΦARK rank, plan accuracy, and process badge showcase.")
+              ? "Rekam jejak disiplin, rank Φ, akurasi plan, dan medali proses."
+              : "Discipline record, Φ rank, plan accuracy, and process medals.")
           }
           actions={
             <>
@@ -418,7 +418,7 @@ export function ProfilePage() {
               gamification.stats.planAccuracyPct !== null ? (
                 <NumberTicker value={gamification.stats.planAccuracyPct} decimals={0} suffix="%" />
               ) : (
-                <span className="font-mono-num text-[var(--ink-muted)]">—</span>
+                <span className="font-mono-num text-[var(--ink-muted)]">-</span>
               )
             }
             sublabel={`${gamification.stats.validPlans} Valid · ${gamification.stats.noTradeDays} No Trade`}
@@ -436,7 +436,7 @@ export function ProfilePage() {
                   suffix="R"
                 />
               ) : (
-                <span className="font-mono-num text-[var(--ink-muted)]">—</span>
+                <span className="font-mono-num text-[var(--ink-muted)]">-</span>
               )
             }
             sublabel={
@@ -448,7 +448,7 @@ export function ProfilePage() {
           <MagicStatCard
             tone="ink"
             icon={<Award className="h-4 w-4" />}
-            label={isId ? "Tier Medali Terbuka" : "Badge Tiers Unlocked"}
+            label={isId ? "Tier Medali Diraih" : "Badge Tiers Earned"}
             value={
               <span className="font-mono-num">
                 {gamification.stats.totalBadgeTiersUnlocked}/{gamification.stats.maxTotalBadgeTiers}
@@ -457,7 +457,7 @@ export function ProfilePage() {
             sublabel={`${gamification.stats.unlockedBadges}/${gamification.stats.totalBadges} ${isId ? "medali aktif" : "active badges"} · ${
               gamification.stats.avgDisciplineScore !== null
                 ? `${gamification.stats.avgDisciplineScore}/5`
-                : "—"
+                : "-"
             }`}
           />
         </div>
@@ -476,8 +476,8 @@ export function ProfilePage() {
                 </h3>
                 <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
                   {isId
-                    ? "Weekend-Safe: libur market Sabtu & Minggu tidak memutus streak harianmu."
-                    : "Weekend-Safe: Saturday & Sunday market closures never break your daily streak."}
+                    ? "Weekend-Safe: libur akhir pekan tidak memutus streak harianmu."
+                    : "Weekend-Safe: Saturday and Sunday closures preserve your streak."}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[10px] text-[var(--ink-muted)]">
@@ -540,7 +540,7 @@ export function ProfilePage() {
                     {gamification.stats.onPlanStats.trades} trades · WR{" "}
                     {gamification.stats.onPlanStats.winrate !== null
                       ? `${gamification.stats.onPlanStats.winrate}%`
-                      : "—"}
+                      : "-"}
                   </span>
                 </div>
                 <p className="font-mono-num mt-1 text-xl font-semibold text-[var(--semantic-profit)]">
@@ -557,7 +557,7 @@ export function ProfilePage() {
                     {gamification.stats.offPlanStats.trades} trades · WR{" "}
                     {gamification.stats.offPlanStats.winrate !== null
                       ? `${gamification.stats.offPlanStats.winrate}%`
-                      : "—"}
+                      : "-"}
                   </span>
                 </div>
                 <p className="font-mono-num mt-1 text-xl font-semibold text-[var(--semantic-loss)]">
@@ -644,11 +644,11 @@ export function ProfilePage() {
                       <p className="px-1 text-[11px] text-[var(--ink-muted)]">
                         {q.userParticipated
                           ? isId
-                            ? "✓ Kamu sudah ikut berkontribusi pada misi komunitas ini."
-                            : "✓ You have contributed to this community goal."
+                            ? "Tercatat berkontribusi pada misi kolektif ini."
+                            : "Recorded as a contributor on this collective goal."
                           : isId
-                            ? "Belum berkontribusi — buat plan/review untuk mengklaim bonus saat target tercapai."
-                            : "Not yet contributed — log a plan/review to earn the reward when target hits."}
+                            ? "Belum berkontribusi. Terbitkan plan atau review agar bonus masuk saat target tercapai."
+                            : "Not yet contributed. Log a plan or review to qualify when the desk hits target."}
                       </p>
                     </div>
                   ))}
@@ -664,7 +664,7 @@ export function ProfilePage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
             <div>
               <p className="font-mono-num text-[10px] font-semibold tracking-[0.12em] text-[var(--accent-phi)] uppercase">
-                PROGRESSIVE TIERED MEDALS · I–V
+                PROGRESSIVE TIERED MEDALS · I-V
               </p>
               <h3 className="phark-heading-sans mt-0.5 text-lg font-semibold text-[var(--ink-primary)]">
                 {isId
@@ -673,8 +673,8 @@ export function ProfilePage() {
               </h3>
               <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
                 {isId
-                  ? "Setiap medali dapat ditingkatkan dari Tier I (Bronze) hingga Tier V (Sovereign Φ). Klik kartu medali untuk melihat detail semua tier."
-                  : "Every medal scales from Tier I (Bronze) to Tier V (Sovereign Φ). Click any medal to inspect all 5 tier milestones."}
+                  ? "Lima jenjang progres dari Tier I (Bronze) hingga Tier V (Sovereign Φ)."
+                  : "Five progression tiers from Tier I (Bronze) to Tier V (Sovereign Φ)."}
               </p>
             </div>
             <FilterPillGroup<"all" | BadgeCategory>
@@ -814,8 +814,8 @@ export function ProfilePage() {
                   title={isId ? "Belum ada Trading Plan terbuka" : "No visible trading plans yet"}
                   description={
                     isId
-                      ? "Plan periode aktif member lain baru tampil setelah kamu mempublikasikan plan periode yang sama."
-                      : "Active-period plans from other members unlock after you publish yours."
+                      ? "Plan periode aktif member lain terbuka setelah plan milikmu terbit."
+                      : "Active-period member plans open once yours is published."
                   }
                 />
               </div>
@@ -913,7 +913,7 @@ export function ProfilePage() {
                     >
                       {d.rMultiple !== null
                         ? `${d.rMultiple > 0 ? "+" : ""}${d.rMultiple.toFixed(2)}R`
-                        : "—"}
+                        : "-"}
                     </span>
                   </a>
                 ))}
@@ -929,8 +929,8 @@ export function ProfilePage() {
                   label={isId ? "Tampilkan di Leaderboard Komunitas" : "Show on Community Leaderboard"}
                   description={
                     isId
-                      ? "Hanya menampilkan handle, rank, akurasi plan, & RR (bukan nominal $ P&L)."
-                      : "Only shows handle, rank, plan accuracy, and RR (never $ P&L)."
+                      ? "Menampilkan handle, rank, akurasi plan, dan RR. Nominal $ P&L tetap privat."
+                      : "Shows handle, rank, plan accuracy, and RR. Dollar P&L stays private."
                   }
                 />
               </div>

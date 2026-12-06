@@ -36,53 +36,53 @@ const TOUR_STEPS: readonly TourStep[] = [
     subtitleId: "Regime Score (−2 s.d. +2) · Kuadran Dalio · 4 KPI Utama",
     subtitleEn: "Regime Score (−2 to +2) · Dalio Quadrant · 4 Core KPIs",
     bodyId:
-      "Mulai setiap pagi dari bagian atas Overview. Regime Score positif berarti angin makro mendukung aset risiko; negatif berarti pasar sedang defensif. Empat kartu KPI (Real Yield TIPS, Dolar, Likuiditas Fed, HY OAS) memberi konteks cepat arah uang global.",
+      "Awali sesi dari bagian atas Overview. Regime Score positif menandakan angin makro mendukung aset risiko; negatif menandakan mode defensif. Empat KPI utama (Real Yield TIPS, Dolar, Likuiditas Fed, HY OAS) memetakan arah arus modal global.",
     bodyEn:
-      "Start every morning at the top of Overview. A positive Regime Score signals macro tailwinds for risk assets; negative favors defensive positioning. The 4 KPI cards (TIPS Real Yield, Broad USD, Fed Net Liquidity, HY OAS) show global capital flow at a glance.",
-    tipId: "Arahkan kursor ke istilah bergaris putus-putus (seperti TIPS atau OAS) untuk membaca arti singkatnya kapan saja.",
-    tipEn: "Hover or tap dotted-underline terms (like TIPS or OAS) anytime for an instant plain-language definition."
+      "Start every session at the top of Overview. A positive Regime Score signals macro tailwinds for risk assets; negative favors defense. Four core KPIs (TIPS Real Yield, Broad USD, Fed Net Liquidity, HY OAS) map global capital flow.",
+    tipId: "Istilah bergaris putus-putus seperti TIPS dan OAS menampilkan definisi ringkas saat kamu sorot atau ketuk.",
+    tipEn: "Dotted-underline terms like TIPS and OAS show plain definitions on hover or tap."
   },
   {
     id: "domino",
     icon: Path,
-    titleId: "2. Pahami Sebab-Akibat & Cerita Aset",
-    titleEn: "2. Understand Cause-Effect & Asset Stories",
+    titleId: "2. Baca Transmisi Makro & Cerita Aset",
+    titleEn: "2. Trace Macro Transmission & Asset Stories",
     subtitleId: "Peta Domino Makro · Cerita Harian XAUUSD / NQ1 / BTCUSD",
     subtitleEn: "Macro Domino Map · Daily Story for XAUUSD / NQ1 / BTCUSD",
     bodyId:
-      "Lihat Peta Domino untuk melihat bagaimana kebijakan The Fed mengalir ke Real Yield, Dolar, hingga Emas, Indeks, dan Kripto. Klik panah di antara kotak untuk membaca mekanismenya dalam 2 kalimat sederhana, lalu cek Kartu Cerita Harian.",
+      "Peta Domino melacak transmisi kebijakan The Fed melalui Real Yield dan Dolar ke Emas, Indeks AS, serta Kripto. Pilih panah transmisi untuk membaca mekanismenya secara ringkas, lalu tinjau Kartu Cerita Harian.",
     bodyEn:
-      "Follow the live Domino Map to see how Fed policy transmits through Real Yields and USD into Gold, US Indices, and Crypto. Click any connecting arrow for a 2-sentence plain explanation, then read the Daily Asset Story Card.",
-    tipId: "Mode Pemula menyembunyikan slider simulasi agar Anda fokus pada narasi utama yang paling penting.",
-    tipEn: "Beginner Mode hides simulation sliders so you stay focused on the core narrative that moves prices."
+      "The Domino Map traces how Fed policy transmits through Real Yields and USD into Gold, US Indices, and Crypto. Select any arrow for the two-line mechanism, then review the Daily Asset Story.",
+    tipId: "Mode Pemula merapikan kontrol simulasi agar kamu fokus pada narasi utama penggerak harga.",
+    tipEn: "Beginner Mode keeps simulation sliders tucked away so you focus on the primary price drivers."
   },
   {
     id: "alignment",
     icon: ShieldWarning,
-    titleId: "3. Cocokkan Horizon 20D vs 1–5D & Cek Veto",
+    titleId: "3. Selaraskan Horizon 20D vs 1–5D & Hormati Veto",
     titleEn: "3. Align 20D vs 1–5D Horizons & Respect Vetoes",
-    subtitleId: "Matriks Keselarasan 14 Aset · Proteksi Risiko Kripto & Cash-Drain",
-    subtitleEn: "14-Asset Alignment Matrix · Crypto Risk Guardrail & Cash-Drain",
+    subtitleId: "Matriks 14 Aset · Proteksi Risiko Kripto & Cash-Drain",
+    subtitleEn: "14-Asset Matrix · Crypto Risk Guardrail & Cash-Drain",
     bodyId:
-      "Cari status HIGH CONVICTION ALIGNED saat tren makro 20D searah dengan momentum 1–5D. Jika muncul peringatan Proteksi Risiko Kripto, EBP Tail Guard, atau Cash-Drain, prioritaskan proteksi modal dan hindari agresif melawan arah.",
+      "Fokus pada status HIGH CONVICTION ALIGNED ketika rezim 20D searah dengan momentum 1–5D. Saat Proteksi Risiko Kripto, EBP Tail Guard, atau Cash-Drain aktif, prioritaskan proteksi modal dan hindari posisi melawan veto.",
     bodyEn:
-      "Look for HIGH CONVICTION ALIGNED when the 20D macro backdrop agrees with 1–5D momentum. Whenever Crypto Risk Guardrail, EBP Tail Guard, or Cash-Drain triggers appear, prioritize capital protection and avoid fighting the veto.",
-    tipId: "Semua Risk Veto tetap tampil menonjol baik di Mode Pemula maupun Mode Pro — tidak pernah disembunyikan.",
-    tipEn: "All Risk Vetoes remain prominently visible in both Beginner and Pro modes — never hidden."
+      "Focus on HIGH CONVICTION ALIGNED when the 20D macro regime agrees with 1–5D momentum. Whenever Crypto Risk Guardrail, EBP Tail Guard, or Cash-Drain triggers, prioritize capital protection and do not fight the veto.",
+    tipId: "Seluruh Risk Veto selalu tampil penuh di Mode Pemula maupun Mode Pro, tanpa pernah disembunyikan.",
+    tipEn: "All Risk Vetoes stay visible in both Beginner and Pro modes, never hidden."
   },
   {
     id: "workflow",
     icon: Star,
-    titleId: "4. Simpan Watchlist & Kirim 1-Klik ke ΦARK CRM",
-    titleEn: "4. Pin Your Watchlist & 1-Click Sync to ΦARK CRM",
-    subtitleId: "Watchlist Fokus Saya · Checklist 5 Langkah · Weekly Plan & Jurnal",
-    subtitleEn: "My Focus Watchlist · 5-Step Checklist · Weekly Plan & Journal",
+    titleId: "4. Teruskan Konteks Makro ke ΦARK Hub",
+    titleEn: "4. Carry Macro Context into ΦARK Hub",
+    subtitleId: "Watchlist Fokus · ΦARK Watch (Terminal) ↔ ΦARK Hub (Desk)",
+    subtitleEn: "Focus Watchlist · ΦARK Watch (Terminal) ↔ ΦARK Hub (Desk)",
     bodyId:
-      "Klik ikon bintang pada aset favorit Anda agar selalu muncul di strip Watchlist teratas & sidebar. Saat siap mengeksekusi swing trade di halaman Bedah 14 Aset, gunakan tombol 'Simpan ke Weekly Plan' atau 'Log Trade + Konteks Makro' untuk menyalin seluruh konteks otomatis ke ΦARK CRM.",
+      "ΦARK Watch dan ΦARK Hub bekerja sebagai satu sistem utuh: riset makro di sini, eksekusi plan dan jurnal di desk. Tandai aset fokusmu di Watchlist, lalu teruskan snapshot 20D/1–5D dari Bedah 14 Aset langsung ke Weekly Plan atau Trade Journal di ΦARK Hub.",
     bodyEn:
-      "Star your favorite instruments to pin them to the top Watchlist strip and sidebar. When planning a swing setup on 14-Asset Deep Dive, click 'Save to Weekly Plan' or 'Log Trade + Macro Context' to pre-fill your thesis straight into ΦARK CRM.",
-    tipId: "Siap naik level? Klik tombol 'Mode Pro' di bilah atas atau sidebar kapan saja untuk membuka 20 halaman penuh.",
-    tipEn: "Ready for deeper quant tools? Switch to 'Pro Mode' in the top bar or sidebar anytime to unlock all 20 pages."
+      "ΦARK Watch and ΦARK Hub operate as two halves of one trading system: macro and flow here, execution plans and journal on the desk. Pin your focus assets to Watchlist, then carry the 20D/1–5D snapshot from 14-Asset Deep Dive straight into your ΦARK Hub Plan or Journal.",
+    tipId: "Beralih ke Mode Pro di bilah atas atau sidebar kapan saja untuk membuka seluruh 20 ruang kerja kuantitatif.",
+    tipEn: "Switch to Pro Mode in the top bar or sidebar anytime to open all 20 quantitative workspaces."
   }
 ]
 

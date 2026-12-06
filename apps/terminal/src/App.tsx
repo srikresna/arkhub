@@ -310,13 +310,13 @@ function TerminalShell() {
               </div>
               <p className="mt-2 text-sm text-[var(--ink-secondary)]">
                 {locale === "id"
-                  ? "Masuk terlebih dahulu dengan akun komunitas ΦARK untuk mengakses Institutional Macro & Flow Terminal."
-                  : "Sign in with your ΦARK community account to access the Institutional Macro & Flow Terminal."}
+                  ? "Masuk dengan akun ΦARK milikmu untuk membuka Macro & Flow Terminal."
+                  : "Sign in with your ΦARK account to access the Macro & Flow Terminal."}
               </p>
             </div>
             <Button variant="phi" size="lg" asChild>
               <a href={buildHubUrl("/auth/login")}>
-                {locale === "id" ? "Login via ΦARK SSO" : "Sign in via ΦARK SSO"}
+                {locale === "id" ? "Masuk via ΦARK SSO" : "Sign in via ΦARK SSO"}
                 <ArrowSquareOut size={15} />
               </a>
             </Button>
@@ -406,7 +406,7 @@ function TerminalShell() {
 
           <footer className="mx-auto mt-4 flex w-full max-w-[1520px] flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-[11px] text-[var(--ink-muted)]">
             <span>
-              ΦARK WATCH · Glass-Box Macro &amp; Institutional Flow Platform · EOD-First · Educational &amp; analytical tool only.
+              ΦARK WATCH · Glass-Box Macro &amp; Flow Terminal · EOD-First · Analytical &amp; educational reference.
             </span>
             <a
               href={buildWikiUrl("/", locale)}

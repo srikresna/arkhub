@@ -2,6 +2,7 @@ import { ArrowSquareOut } from "@phosphor-icons/react"
 import type { PlanBias, PlanPeriodType, TradeDirection } from "@phark/shared"
 import type { AssetImpactItem } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
+import { buildHubUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -20,7 +21,38 @@ export interface CrmBridgeSizingDraft {
   readonly riskAmount: string
   readonly positionSize: string
   readonly sizeUnit: string
+  readonly contractMultiplier: string
   readonly accountEquityAtEntry: string
+}
+
+export const DEFAULT_CONTRACT_MULTIPLIERS: Readonly<Record<string, number>> = {
+  EURUSD: 100000,
+  GBPUSD: 100000,
+  USDJPY: 100000,
+  AUDUSD: 100000,
+  USDCAD: 100000,
+  USDCHF: 100000,
+  XAUUSD: 100,
+  XAGUSD: 5000,
+  CL1: 1000,
+  BZ1: 1000,
+  HG1: 25000,
+  ES1: 50,
+  NQ1: 20,
+  YM1: 5,
+  BTCUSD: 1,
+  ETHUSD: 1
+}
+
+export function getDefaultContractMultiplier(symbol: string): number {
+  const key = symbol.trim().toUpperCase()
+  return DEFAULT_CONTRACT_MULTIPLIERS[key] ?? 1
+}
+
+export function getDefaultSizeUnit(group: AssetImpactItem["group"]): string {
+  if (group === "CRYPTO") return "coins"
+  if (group === "INDICES" || group === "ENERGY") return "contracts"
+  return "lots"
 }
 
 export const EMPTY_CRM_SIZING_DRAFT: CrmBridgeSizingDraft = {
@@ -30,6 +62,7 @@ export const EMPTY_CRM_SIZING_DRAFT: CrmBridgeSizingDraft = {
   riskAmount: "",
   positionSize: "",
   sizeUnit: "lots",
+  contractMultiplier: "1",
   accountEquityAtEntry: ""
 }
 
@@ -99,12 +132,14 @@ export function CrmBridgeModal({
 }: CrmBridgeModalProps) {
   const parsedEntry = parseOptionalNumInput(sizing.entryPrice)
   const parsedSize = parseOptionalNumInput(sizing.positionSize)
+  const parsedMultiplier = parseOptionalNumInput(sizing.contractMultiplier)
+  const effectiveMultiplier = parsedMultiplier !== null && parsedMultiplier > 0 ? parsedMultiplier : 1
   const parsedRisk = parseOptionalNumInput(sizing.riskAmount)
   const parsedEquity = parseOptionalNumInput(sizing.accountEquityAtEntry)
 
   const previewNotional =
     parsedEntry !== null && parsedEntry > 0 && parsedSize !== null && parsedSize > 0
-      ? parsedEntry * parsedSize
+      ? parsedEntry * parsedSize * effectiveMultiplier
       : null
   const previewRiskPct =
     parsedRisk !== null && parsedRisk > 0 && parsedEquity !== null && parsedEquity > 0
@@ -116,7 +151,7 @@ export function CrmBridgeModal({
       <DialogContent className="max-h-[88vh] max-w-xl overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <Badge variant="phi">ΦARK CRM BRIDGE</Badge>
+            <Badge variant="phi">ΦARK HUB BRIDGE</Badge>
             <Badge variant="outline">{asset.symbol}</Badge>
           </div>
           <DialogTitle className="mt-1">
@@ -130,8 +165,8 @@ export function CrmBridgeModal({
           </DialogTitle>
           <DialogDescription>
             {isId
-              ? "Tinjau narasi makro otomatis sebelum mengirim ke akun ΦARK CRM Anda."
-              : "Review the auto-filled macro snapshot before submitting to your ΦARK CRM account."}
+              ? "Tinjau snapshot makro dari Watch sebelum meneruskannya ke meja eksekusi ΦARK Hub milikmu."
+              : "Review the Watch macro snapshot before sending it to your ΦARK Hub execution desk."}
           </DialogDescription>
         </DialogHeader>
 
@@ -257,7 +292,7 @@ export function CrmBridgeModal({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                   <div className="space-y-1">
                     <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                       {isId ? "Risk ($)" : "Risk ($)"}
@@ -299,6 +334,20 @@ export function CrmBridgeModal({
                         </option>
                       ))}
                     </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+                      {isId ? "Pengali" : "Multiplier"}
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      placeholder={String(getDefaultContractMultiplier(asset.symbol))}
+                      value={sizing.contractMultiplier}
+                      onChange={(e) => onSizingChange({ contractMultiplier: e.target.value })}
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                    />
                   </div>
                   <div className="space-y-1">
                     <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
@@ -389,12 +438,12 @@ export function CrmBridgeModal({
               <span>{feedback.msg}</span>
               {feedback.kind === "ok" && (
                 <a
-                  href="https://ark.srikresna.tech"
+                  href={buildHubUrl()}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex shrink-0 items-center gap-1 underline"
                 >
-                  <span>CRM</span>
+                  <span>ΦARK Hub</span>
                   <ArrowSquareOut size={11} />
                 </a>
               )}

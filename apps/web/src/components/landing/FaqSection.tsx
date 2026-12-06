@@ -83,7 +83,7 @@ export function FaqSection() {
                       {item.q}
                     </span>
                     <div className="flex shrink-0 items-center gap-2.5">
-                      <span className="font-mono-num hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[10px] text-[var(--ink-muted)] sm:inline-flex">
+                      <span className="font-mono-num hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[10px] tracking-[0.06em] text-[var(--ink-muted)] uppercase sm:inline-flex">
                         {item.tag}
                       </span>
                       <CaretDown

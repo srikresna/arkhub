@@ -1052,11 +1052,11 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
                   <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
                     {snap.isWeekendClosed
                       ? isId
-                        ? "Futures dan Forex sedang tutup. Waktu ideal untuk evaluasi jurnal dan menyusun Weekly Plan."
-                        : "Futures and Forex markets are closed. Ideal window for journal review and Weekly Plan preparation."
+                        ? "Pasar Futures dan Forex tutup. Jendela evaluasi jurnal dan penyusunan Weekly Plan."
+                        : "Futures and Forex markets closed. Window for journal review and Weekly Plan prep."
                       : isId
-                        ? "Menunggu pembukaan macro atau Silver Bullet berikutnya di bawah."
-                        : "Awaiting the next scheduled macro or Silver Bullet trigger below."}
+                        ? "Menunggu pembukaan macro atau Silver Bullet berikutnya."
+                        : "Awaiting the next macro or Silver Bullet window."}
                   </p>
                 </div>
               )}
@@ -1435,8 +1435,8 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 px-5 py-3 text-[11px] text-[var(--ink-muted)] sm:px-6">
           <span>
             {isId
-              ? "Arahkan kursor atau klik baris waktu untuk menyinkronkan inspeksi pada dial Romawi."
-              : "Hover or click any row to inspect its exact position on the Roman dial above."}
+              ? "Pilih baris jendela waktu untuk melihat posisinya pada dial."
+              : "Select any time window row to highlight its position on the dial."}
           </span>
           <span className="font-mono-num">
             {sessionEvents.length} {isId ? "penanda sesi" : "session markers"}

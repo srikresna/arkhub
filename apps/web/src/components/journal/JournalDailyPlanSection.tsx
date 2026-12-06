@@ -69,8 +69,8 @@ export function JournalDailyPlanSection({
         }
         description={
           locale === "id"
-            ? "Tautkan trade ini ke Daily Plan harianmu untuk mengukur performa On-Plan vs Off-Plan secara jujur."
-            : "Link this trade to your Daily Plan to measure honest On-Plan vs Off-Plan performance."
+            ? "Hubungkan eksekusi ke Daily Plan aktif untuk mencatat kepatuhan sistem."
+            : "Link this execution to an active Daily Plan to track system adherence."
         }
         action={
           <Link to="/app/plans">
@@ -103,8 +103,8 @@ export function JournalDailyPlanSection({
               </div>
               <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
                 {locale === "id"
-                  ? "Penilaian kesesuaian plan baru aktif setelah kamu membuat dan menautkan Daily Plan. Trade ini otomatis dicatat sebagai Tanpa Plan."
-                  : "Plan adherence checks only unlock after you create and link a Daily Plan. This trade will automatically be logged as No Plan."}
+                  ? "Penilaian kepatuhan plan aktif setelah Daily Plan ditautkan. Trade ini otomatis dicatat sebagai Tanpa Plan."
+                  : "Plan adherence activates once a Daily Plan is linked. This trade logs as No Plan."}
               </p>
             </div>
             <Link to="/app/plans" className="shrink-0">
@@ -282,8 +282,8 @@ export function JournalDailyPlanSection({
                   <ClipboardText size={14} className="shrink-0" aria-hidden="true" />
                   <span>
                     {locale === "id"
-                      ? "Pilih Daily Plan di atas untuk menilai kesesuaian eksekusi. Tanpa tautan, trade dicatat sebagai Tanpa Plan."
-                      : "Select a Daily Plan above to evaluate execution adherence. Without a linked plan, this trade is recorded as No Plan."}
+                      ? "Pilih Daily Plan di atas untuk mencatat kepatuhan eksekusi. Tanpa tautan, trade tercatat sebagai Tanpa Plan."
+                      : "Select a Daily Plan above to record execution adherence. Unlinked trades log as No Plan."}
                   </span>
                 </div>
                 <Badge tone="neutral">{locale === "id" ? "Tanpa Plan" : "No Plan"}</Badge>

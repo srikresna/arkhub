@@ -211,8 +211,8 @@ export function JournalChartsSection({
                 <Images size={15} aria-hidden="true" />
                 <span>
                   {locale === "id"
-                    ? `Seret gambar ke sini atau klik area ini lalu tekan Ctrl+V untuk lampirkan ke ${cfg.code} (jumlah bebas)`
-                    : `Drop screenshots here or click this box and press Ctrl+V to attach to ${cfg.code} (unlimited)`}
+                    ? `Tarik gambar ke sini atau klik lalu Ctrl+V untuk ${cfg.code}`
+                    : `Drop screenshots here or click and press Ctrl+V for ${cfg.code}`}
                 </span>
               </div>
 

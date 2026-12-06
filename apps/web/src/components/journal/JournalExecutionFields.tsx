@@ -78,8 +78,8 @@ export function JournalExecutionFields({
           </p>
           <p className="text-xs text-[var(--ink-muted)]">
             {locale === "id"
-              ? "Isi harga eksekusi, ukuran posisi, dan ekuitas untuk menghitung nilai notional & % risiko secara otomatis."
-              : "Enter execution prices, position size, and account equity to auto-compute notional exposure and % risk."}
+              ? "Harga eksekusi, ukuran posisi, dan ekuitas untuk perhitungan notional serta % risiko."
+              : "Execution prices, sizing, and equity for notional exposure and % risk."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">

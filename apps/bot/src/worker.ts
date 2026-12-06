@@ -215,7 +215,7 @@ function handleBroadcastResource(payload: Record<string, unknown>) {
           )
         : yield* dbService.query((db) => db.select().from(roles), "workerAllRoles")
 
-    const text = `ΦARK New Resource (${item.type.toUpperCase()}): ${item.title}\nCategory: ${item.category}\nOpen: ${config.webUrl}/app/library/${item.id}`
+    const text = `ΦARK Library · ${item.type.toUpperCase()}\n${item.title} (${item.category})\n${config.webUrl}/app/library/${item.id}`
 
     const dcChannels = Array.from(
       new Set(targetRoles.map((r) => r.broadcastDiscordChannelId).filter(Boolean) as string[])
@@ -309,8 +309,8 @@ function handleRemindLive(payload: Record<string, unknown>) {
       stage === "live_now"
         ? "ΦARK LIVE NOW"
         : stage === "15m_before"
-          ? "ΦARK Live Reminder (15 Menit Lagi)"
-          : "ΦARK Live Reminder (1 Hour)"
+          ? "ΦARK Live · 15 Menit Lagi"
+          : "ΦARK Live · 1 Jam Lagi"
     const text = `${prefix}: ${session.title}\nHost: ${session.mentorName}\nJoin: ${session.joinUrl}`
 
     const dcChannels = Array.from(
@@ -381,7 +381,7 @@ function handleNotifyReview(payload: Record<string, unknown>) {
     )
     if (!user) return
 
-    const text = `ΦARK Mentor Review Ready: ${symbol} reviewed by ${mentorName} (Discipline ${score}/5).\nRead feedback: ${config.webUrl}/app/journal/${journalId}`
+    const text = `ΦARK Mentor Review · ${symbol}\nMentor: ${mentorName} · Skor Disiplin: ${score}/5\n${config.webUrl}/app/journal/${journalId}`
 
     yield* Effect.all(
       [
@@ -439,14 +439,14 @@ function handleNotifyMilestone(payload: Record<string, unknown>) {
     )
     if (!user) return
 
-    const lines: string[] = ["ΦARK Discipline Milestone Unlocked"]
+    const lines: string[] = ["ΦARK Discipline Milestone"]
     if (rankName && rankRoman) {
       lines.push(`Rank Up: ${rankRoman} · ${rankName} (${phiPoints} ΦP)`)
     }
     if (newBadges.length > 0) {
-      lines.push(`Badge(s): ${newBadges.join(", ")}`)
+      lines.push(`Medali: ${newBadges.join(", ")}`)
     }
-    lines.push(`View progress: ${config.webUrl}/app/profile`)
+    lines.push(`${config.webUrl}/app/profile`)
     const text = lines.join("\n")
 
     yield* Effect.all(

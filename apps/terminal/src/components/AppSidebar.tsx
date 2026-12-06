@@ -34,6 +34,7 @@ import { readStoredSidebarGroups, STORAGE_KEYS, writeStorage } from "@/context/t
 import {
   ALL_NAV_ITEMS,
   ASSET_GROUPS_ORDER,
+  buildHubUrl,
   buildWikiUrl,
   findNavGroup,
   NAV_GROUPS,
@@ -309,7 +310,7 @@ function SidebarTree({
                   className="w-full justify-center gap-1.5 border-[var(--accent-phi)]/40 text-[11px] text-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]/50"
                 >
                   <LockOpen size={12} />
-                  <span>{isId ? "Buka Semua Menu (Mode Pro)" : "Unlock All Menus (Pro Mode)"}</span>
+                  <span>{isId ? "Buka Semua Menu (Mode Pro)" : "Open All Menus (Pro Mode)"}</span>
                 </Button>
               </div>
             </div>
@@ -455,20 +456,20 @@ function SidebarTree({
         <Tooltip>
           <TooltipTrigger asChild>
             <a
-              href="https://ark.srikresna.tech"
+              href={buildHubUrl()}
               target="_blank"
               rel="noreferrer"
               className="flex w-full items-center justify-between gap-2 rounded-[5px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)] px-2.5 py-2 text-xs font-semibold text-[var(--accent-phi)] transition-colors duration-150 hover:border-[var(--accent-phi)]"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Compass size={14} aria-hidden="true" className="shrink-0" />
-                <span className="truncate">ΦARK CRM</span>
+                <span className="truncate">ΦARK Hub</span>
               </span>
               <ArrowSquareOut size={12} aria-hidden="true" className="shrink-0" />
             </a>
           </TooltipTrigger>
           <TooltipContent side="top">
-            ΦARK CRM · Weekly Plan &amp; Trade Journal (ark.srikresna.tech)
+            ΦARK Hub · Execution Desk, Plan &amp; Journal (ark.srikresna.tech)
           </TooltipContent>
         </Tooltip>
 

@@ -134,10 +134,10 @@ const SWING_STEPS: readonly {
   },
   {
     id: "step_5_sizing_crm",
-    titleId: "5. Hitung Ukuran Vol-Adjusted & Simpan ke ΦARK CRM",
-    titleEn: "5. Calculate Vol-Adjusted Size & Save to ΦARK CRM",
-    descId: "Gunakan pengali volatilitas 20D/ATR(14) dan kirim Weekly Plan sebelum eksekusi.",
-    descEn: "Apply the 20D vol / ATR(14) size multiplier and log your Weekly Plan before execution."
+    titleId: "5. Hitung Ukuran Vol-Adjusted & Teruskan ke ΦARK Hub",
+    titleEn: "5. Calculate Vol-Adjusted Size & Send to ΦARK Hub",
+    descId: "Terapkan pengali volatilitas 20D/ATR(14) dan kunci Weekly Plan di desk sebelum eksekusi.",
+    descEn: "Apply the 20D vol / ATR(14) size multiplier and lock your Weekly Plan on the desk before execution."
   }
 ]
 

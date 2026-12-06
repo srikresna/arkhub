@@ -54,8 +54,8 @@ export function JournalThesisSection({
         }
         description={
           locale === "id"
-            ? "Tulis logika trade secara runtut agar mudah dievaluasi sendiri maupun bersama mentor."
-            : "Document your thesis cleanly across all five stages for honest review."
+            ? "Lima tahap tesis dari bias hingga evaluasi pasca-eksekusi."
+            : "Five thesis stages from directional bias to post-execution review."
         }
       />
 

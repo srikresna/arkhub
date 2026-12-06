@@ -322,8 +322,8 @@ export function PublicJournalPage() {
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
               {locale === "id"
-                ? "Link jurnal publik ini tidak ditemukan atau akses publik telah dinonaktifkan oleh pemiliknya."
-                : "This public journal link does not exist or public sharing has been turned off by its author."}
+                ? "Tautan jurnal ini tidak ditemukan atau akses publiknya dinonaktifkan."
+                : "This public journal link does not exist or sharing has been turned off."}
             </p>
             <div className="mt-6 flex items-center gap-2">
               <Link to="/">
@@ -817,8 +817,8 @@ export function PublicJournalPage() {
                   </p>
                   <p className="text-xs text-[var(--ink-muted)]">
                     {locale === "id"
-                      ? "Catat jurnal futures, bedah HTF/MTF/LTF, dan dapatkan ulasan mentor."
-                      : "Log futures trades, inspect HTF/MTF/LTF charts, and receive mentor feedback."}
+                      ? "Sistem disiplin Time & Price: peta bias, buku eksekusi, dan evaluasi mentor."
+                      : "Time & Price discipline system: directional plans, execution ledger, and mentor review."}
                   </p>
                 </div>
               </div>

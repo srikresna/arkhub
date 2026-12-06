@@ -256,7 +256,7 @@ export function JournalDetailPage() {
           <p className="text-xs text-[var(--ink-muted)]">R-Multiple (RR)</p>
           <p
             className={cn(
-              "mt-1 text-xl font-semibold",
+              "font-mono-num mt-1 text-xl font-semibold",
               trade.rMultiple === null
                 ? "text-[var(--ink-muted)]"
                 : trade.rMultiple >= 0
@@ -282,7 +282,7 @@ export function JournalDetailPage() {
           <p className="text-xs text-[var(--ink-muted)]">Net P&L</p>
           <p
             className={cn(
-              "mt-1 text-xl font-semibold",
+              "font-mono-num mt-1 text-xl font-semibold",
               trade.netPnl === null
                 ? "text-[var(--ink-muted)]"
                 : trade.netPnl >= 0

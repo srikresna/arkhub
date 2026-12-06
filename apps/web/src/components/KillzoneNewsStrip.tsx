@@ -118,8 +118,8 @@ export const KillzoneNewsStrip = memo(function KillzoneNewsStrip() {
             ) : (
               <span className="text-xs text-[var(--ink-muted)]">
                 {isId
-                  ? "Tidak ada High-Impact News hari ini (Forex Factory)"
-                  : "No High-Impact News today (Forex Factory)"}
+                  ? "Tidak ada rilis High-Impact hari ini"
+                  : "No High-Impact releases today"}
               </span>
             )}
           </div>

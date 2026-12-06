@@ -51,7 +51,7 @@ import { cn } from "../lib/cn"
 
 function formatCountdown(targetIso: string, isId: boolean): string {
   const targetMs = new Date(targetIso).getTime()
-  if (!Number.isFinite(targetMs)) return "—"
+  if (!Number.isFinite(targetMs)) return "-"
   const diff = targetMs - Date.now()
   if (diff <= 0) return isId ? "Minggu berakhir" : "Week ended"
   const totalMinutes = Math.floor(diff / 60_000)
@@ -204,12 +204,12 @@ export function ChallengesPage() {
     <div className="space-y-6">
       <BlurFade delay={0.02}>
         <MagicPageHeader
-          eyebrow="WEEKLY ARENA · AUTO-VERIFIED CHALLENGES"
+          eyebrow="ΦARK · WEEKLY ARENA"
           title={isId ? "Tantangan Mingguan" : "Weekly Challenges"}
           description={
             isId
-              ? "Ambil tantangan mingguan bertingkat (Standard, Hard, Sovereign Φ) yang terverifikasi otomatis dari Trading Plan, After-Day Review, dan Jurnalmu."
-              : "Commit to tiered weekly challenges (Standard, Hard, Sovereign Φ) auto-verified directly from your Trading Plans, After-Day Reviews, and Journal."
+              ? "Standar disiplin mingguan yang diverifikasi langsung dari plan, review, dan eksekusimu."
+              : "Weekly discipline standards verified directly from your plans, reviews, and executions."
           }
           actions={
             <>
@@ -248,7 +248,7 @@ export function ChallengesPage() {
                 {data?.isCurrentWeek && data?.weekEndsAtIso ? (
                   <WeekCountdown targetIso={data.weekEndsAtIso} isId={isId} />
                 ) : data?.isCurrentWeek ? (
-                  "—"
+                  "-"
                 ) : isId ? (
                   "Arsip"
                 ) : (
@@ -267,7 +267,7 @@ export function ChallengesPage() {
                 {summary.joinedCount}/{summary.total}
               </span>
             }
-            sublabel={isId ? "Ambil tantangan untuk klaim ΦP" : "Join challenges to earn ΦP"}
+            sublabel={isId ? "Terkunci untuk akumulasi ΦP" : "Locked for ΦP accrual"}
           />
           <MagicStatCard
             tone="profit"
@@ -320,8 +320,8 @@ export function ChallengesPage() {
           title={isId ? "Belum ada tantangan untuk minggu ini" : "No challenges for this week"}
           description={
             isId
-              ? "Tantangan mingguan otomatis dirotasi setiap minggu baru."
-              : "Weekly challenges automatically rotate every new week."
+              ? "Rotasi tantangan berjalan setiap awal minggu."
+              : "Challenges rotate automatically at the start of each week."
           }
         />
       ) : (
@@ -456,8 +456,8 @@ export function ChallengesPage() {
                     {!ch.joined && data?.isCurrentWeek ? (
                       <p className="text-[11px] text-[var(--ink-muted)]">
                         {isId
-                          ? "Klik 'Ambil Tantangan' agar bonus ΦP masuk otomatis ke Rank saat syarat terpenuhi."
-                          : "Click 'Join Challenge' to lock in the ΦP bonus automatically when completed."}
+                          ? "Ambil tantangan agar bonus ΦP tercatat otomatis saat target tercapai."
+                          : "Join to credit the ΦP bonus automatically upon completion."}
                       </p>
                     ) : null}
                   </div>
@@ -475,8 +475,8 @@ export function ChallengesPage() {
                     {ch.participants.length === 0 ? (
                       <p className="mt-2 text-xs text-[var(--ink-muted)]">
                         {isId
-                          ? "Jadilah yang pertama mengambil tantangan ini!"
-                          : "Be the first member to join this challenge!"}
+                          ? "Belum ada peserta pada tantangan ini."
+                          : "No participants on this challenge yet."}
                       </p>
                     ) : (
                       <div className="mt-2.5 flex flex-wrap gap-1.5">

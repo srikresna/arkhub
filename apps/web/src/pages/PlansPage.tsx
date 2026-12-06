@@ -212,8 +212,8 @@ function PlanChartUploader({
                   ? "Maksimal 4 chart tercapai"
                   : "Maximum 4 charts reached"
                 : isId
-                  ? "Tekan Ctrl+V untuk paste screenshot, drag & drop, atau klik pilih file"
-                  : "Press Ctrl+V to paste screenshot, drag & drop, or click to browse"}
+                  ? "Paste dengan Ctrl+V, tarik file, atau klik untuk memilih"
+                  : "Paste with Ctrl+V, drag & drop, or click to select"}
           </span>
         </div>
         <div className="flex items-center gap-2 text-[11px] text-[var(--ink-muted)]">
@@ -591,12 +591,12 @@ export function PlansPage() {
     <div className="space-y-6">
       <BlurFade delay={0.02}>
         <MagicPageHeader
-          eyebrow={isId ? "Top-Down Blueprint" : "Top-Down Blueprint"}
+          eyebrow="ΦARK · TOP-DOWN BLUEPRINT"
           title={isId ? "Trading Plan" : "Trading Plans"}
           description={
             isId
-              ? "Susun Monthly, Weekly, dan Daily Plan sebelum market dibuka. Revisi dengan alasan objektif, lalu evaluasi di akhir hari — termasuk disiplin No Trade."
-              : "Build Monthly, Weekly, and Daily Plans before the session opens. Log objective revisions and run after-day reviews, including disciplined No-Trade days."
+              ? "Peta bias bulanan, mingguan, dan harian sebelum pasar terbuka."
+              : "Monthly, weekly, and daily directional bias mapped before the session opens."
           }
           actions={
             <>
@@ -641,7 +641,7 @@ export function PlansPage() {
               stats.accuracyPct !== null ? (
                 <NumberTicker value={stats.accuracyPct} decimals={0} suffix="%" />
               ) : (
-                <span className="font-mono-num text-[var(--ink-muted)]">—</span>
+                <span className="font-mono-num text-[var(--ink-muted)]">-</span>
               )
             }
             sublabel={`${stats.valid} Valid · ${stats.invalidated} Invalidated`}
@@ -651,14 +651,14 @@ export function PlansPage() {
           <MagicStatCard
             label={isId ? "Hari No Trade Disiplin" : "Disciplined No-Trade Days"}
             value={<NumberTicker value={stats.noTrade} decimals={0} />}
-            sublabel={isId ? "Menjaga Daily Streak & modal" : "Keeps Daily Streak & capital safe"}
+            sublabel={isId ? "Streak dan modal terjaga" : "Streak and capital intact"}
             icon={<PauseCircle className="h-4 w-4 text-[var(--accent-phi)]" />}
             tone="phi"
           />
           <MagicStatCard
             label={isId ? "Revisi Terdokumentasi" : "Documented Revisions"}
             value={<NumberTicker value={stats.revisions} decimals={0} />}
-            sublabel={isId ? "Changelog adaptasi market" : "Market adaptation changelog"}
+            sublabel={isId ? "Jejak adaptasi struktur" : "Structure adaptation log"}
             icon={<History className="h-4 w-4" />}
             tone="ink"
           />
@@ -745,8 +745,8 @@ export function PlansPage() {
             }
             description={
               isId
-                ? "Tentukan bias, key levels, invalidation, dan trigger entri sebelum market berjalan. Membuat plan juga membuka akses Konsensus Plan Komunitas periode ini!"
-                : "Define your bias, key levels, invalidation, and execution trigger before price moves. Publishing also unlocks Community Consensus for this period!"
+                ? "Tetapkan bias, key levels, invalidation, dan trigger sebelum sesi dimulai. Plan yang terbit membuka pandangan kolektif desk periode ini."
+                : "Map bias, key levels, invalidation, and trigger before price moves. Publishing opens this period's collective desk bias."
             }
             action={
               <ShimmerButton
@@ -783,7 +783,7 @@ export function PlansPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="phark-heading-sans text-xl font-semibold text-[var(--ink-primary)]">
+                        <span className="font-mono-num text-xl font-semibold text-[var(--ink-primary)]">
                           {plan.symbol}
                         </span>
                         <Badge tone="neutral">{plan.assetClass.toUpperCase()}</Badge>
@@ -878,7 +878,7 @@ export function PlansPage() {
                             Key Levels / POI
                           </p>
                           <p className="mt-1 text-xs leading-relaxed text-[var(--ink-primary)]">
-                            {plan.keyLevels || "—"}
+                            {plan.keyLevels || "-"}
                           </p>
                         </div>
                         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
@@ -886,7 +886,7 @@ export function PlansPage() {
                             Invalidation
                           </p>
                           <p className="mt-1 text-xs leading-relaxed text-[var(--ink-primary)]">
-                            {plan.invalidation || "—"}
+                            {plan.invalidation || "-"}
                           </p>
                         </div>
                         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
@@ -894,7 +894,7 @@ export function PlansPage() {
                             Execution Trigger
                           </p>
                           <p className="mt-1 text-xs leading-relaxed text-[var(--ink-primary)]">
-                            {plan.executionTrigger || "—"}
+                            {plan.executionTrigger || "-"}
                           </p>
                         </div>
                       </div>
@@ -936,8 +936,8 @@ export function PlansPage() {
                         {plan.reviewNotes ||
                           (plan.reviewOutcome === "no_trade"
                             ? isId
-                              ? "Harga tidak memberikan konfirmasi sesuai plan — disiplin tidak memaksakan entry."
-                              : "Price did not confirm the plan — stayed disciplined with no forced trades."
+                              ? "Harga tidak memberi konfirmasi sesuai plan. Disiplin menjaga tidak ada entry paksaan."
+                              : "Price did not confirm the plan. Stayed disciplined with no forced trades."
                             : isId
                               ? "Review diselesaikan tanpa catatan tambahan."
                               : "Review completed without additional notes.")}
@@ -999,8 +999,8 @@ export function PlansPage() {
                               </p>
                               {rev.previousKeyLevels !== rev.nextKeyLevels ? (
                                 <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
-                                  Key Levels: {rev.previousKeyLevels || "—"} →{" "}
-                                  {rev.nextKeyLevels || "—"}
+                                  Key Levels: {rev.previousKeyLevels || "-"} →{" "}
+                                  {rev.nextKeyLevels || "-"}
                                 </p>
                               ) : null}
                               {rev.previousTrigger !== rev.nextTrigger ? (
@@ -1158,7 +1158,7 @@ export function PlansPage() {
                 value={newParentId}
                 onChange={setNewParentId}
                 options={[
-                  { value: "", label: isId ? "Auto-link otomatis jika simbol cocok" : "Auto-link by symbol" },
+                  { value: "", label: isId ? "Tautkan otomatis sesuai simbol" : "Auto-link by symbol" },
                   ...matchingParentOptions
                 ]}
               />
@@ -1206,8 +1206,8 @@ export function PlansPage() {
             label={isId ? "Chart Pre-Plan (Opsional)" : "Pre-Plan Charts (Optional)"}
             hint={
               isId
-                ? "Langsung tekan Ctrl+V di mana saja pada form ini untuk menempel screenshot TradingView."
-                : "Press Ctrl+V anywhere in this form to paste TradingView screenshots instantly."
+                ? "Tekan Ctrl+V di form ini untuk menempel tangkapan layar chart."
+                : "Press Ctrl+V anywhere in this form to paste chart screenshots."
             }
           >
             <PlanChartUploader
@@ -1282,7 +1282,7 @@ export function PlansPage() {
             />
           </Field>
 
-          <Field label="Bias Terbaru" required>
+          <Field label={isId ? "Bias Terbaru" : "Updated Bias"} required>
             <Select
               value={reviseBias}
               onChange={(val) => setReviseBias(val as PlanBias)}
@@ -1440,7 +1440,7 @@ export function PlansPage() {
                       }`}
                     >
                       {reviewPasteSlot === "before"
-                        ? "Ctrl+V -> BEFORE"
+                        ? "Ctrl+V → BEFORE"
                         : isId
                           ? "Arahkan Ctrl+V ke Before"
                           : "Target Ctrl+V here"}

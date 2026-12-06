@@ -53,7 +53,7 @@ export async function buildChallengeAnnouncementHtml(db: PharkDatabase): Promise
     .where(eq(weeklyChallenges.weekKey, weekKey))
 
   const lines = [
-    "⚔️ <b>New Weekly Challenges Active!</b>",
+    "⚔️ <b>ΦARK Weekly Challenges</b>",
     `📅 Minggu <code>${weekKey}</code>`,
     ""
   ]
@@ -62,7 +62,7 @@ export async function buildChallengeAnnouncementHtml(db: PharkDatabase): Promise
       `• <b>${escapeHtml(ch.titleId)}</b> (+${ch.rewardPoints} ΦP)\n  <i>${escapeHtml(ch.descriptionId)}</i>`
     )
   }
-  lines.push("", "Gunakan /challenge untuk join &amp; cek klasemen minggu ini!")
+  lines.push("", "Ketik /challenge untuk ikut dan pantau klasemen minggu ini.")
   return lines.join("\n")
 }
 
@@ -128,7 +128,7 @@ const schedulerTick = Effect.gen(function* () {
     const skippedActiveIds: string[] = []
     for (const rem of dueReminders) {
       let text =
-        "📝 <b>Community Reminder: Jangan lupa Trading Plan &amp; Jurnal hari ini!</b>\n\nSudah catat setup, eksekusi, atau After-Day Review hari ini?\nGunakan /plan, /journal, atau <code>#journal</code> untuk jaga disiplin bersama."
+        "📝 <b>ΦARK Daily Check-In</b>\n\nKunci bias lewat /plan, catat eksekusi via /journal atau <code>#journal</code>, dan tutup hari dengan /review."
 
       if (!rem.isCommunity && rem.userId) {
         const gam = yield* Effect.promise(() => syncUserGamificationFromBot(db, rem.userId!)).pipe(
@@ -141,13 +141,13 @@ const schedulerTick = Effect.gen(function* () {
           continue
         }
         text = [
-          "📝 <b>Reminder ΦARK: Jangan lupa Plan / Jurnal hari ini!</b>",
+          "📝 <b>ΦARK Daily Check-In</b>",
           "",
           streak > 0
-            ? `🔥 Daily Discipline Streak kamu: <b>${streak} hari</b>. Jangan sampai putus!`
+            ? `🔥 Daily Discipline Streak kamu: <b>${streak} hari</b>. Jaga ritme hari ini.`
             : "Mulai Daily Discipline Streak kamu hari ini.",
           "",
-          "Gunakan /plan, /journal, atau /review (No-Trade juga menjaga streak!)."
+          "Gunakan /plan, /journal, atau /review (No-Trade tetap menjaga streak)."
         ].join("\n")
       }
 

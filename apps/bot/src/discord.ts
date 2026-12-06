@@ -82,13 +82,13 @@ function truncateDiscordContent(content: string): string {
 const slashDefinitions = [
   new SlashCommandBuilder()
     .setName("status")
-    .setDescription("Check your ΦARK role tier and trading journal performance"),
+    .setDescription("Check your ΦARK role tier and desk performance"),
   new SlashCommandBuilder()
     .setName("schedule")
-    .setDescription("View upcoming ΦARK live trading sessions for your role"),
+    .setDescription("View upcoming ΦARK live sessions for your role"),
   new SlashCommandBuilder()
     .setName("log")
-    .setDescription("Quick-log a trade directly to your ΦARK journal")
+    .setDescription("Quick-log an execution to your ΦARK journal")
     .addStringOption((opt) =>
       opt.setName("symbol").setDescription("Futures ticker, e.g. NQ1!, XAUUSD, BTCUSDT.P").setRequired(true)
     )
@@ -126,7 +126,7 @@ async function handleSlashCommand(db: PharkDatabase, interaction: ChatInputComma
   if (!user) {
     await interaction.editReply({
       content:
-        "Akun Discord kamu belum terhubung ke ΦARK. Login dulu lewat portal web menggunakan Discord."
+        "Akun Discord kamu belum terhubung ke ΦARK. Hubungkan lewat ΦARK Desk terlebih dahulu."
     })
     return
   }
@@ -173,7 +173,7 @@ async function handleSlashCommand(db: PharkDatabase, interaction: ChatInputComma
     })
 
     await interaction.editReply({
-      content: `Trade **${symbol} ${side.toUpperCase()}** (${rr !== null ? `${rr > 0 ? "+" : ""}${rr}R` : "Draft"}) tersimpan ke ΦARK Journal. Buka web untuk melengkapi setup & chart HTF/MTF/LTF.`
+      content: `Eksekusi **${symbol} ${side.toUpperCase()}** (${rr !== null ? `${rr > 0 ? "+" : ""}${rr}R` : "Draft"}) tercatat di ΦARK. Lengkapi chart HTF/MTF/LTF di ΦARK Desk.`
     })
     return
   }
@@ -225,11 +225,11 @@ async function handleSlashCommand(db: PharkDatabase, interaction: ChatInputComma
     await interaction.editReply({
       content: truncateDiscordContent(
         [
-          `**ΦARK Member Status**`,
+          `**ΦARK Desk Status**`,
           `Member: ${user.name}`,
           `Roles: ${roleNames}`,
           `Telegram: ${user.telegramUserId ? `@${user.telegramUsername ?? user.telegramUserId}` : "Not linked"}`,
-          `Journal: ${stats.totalTrades} trades | Winrate ${stats.winrate}% | Total ${stats.totalR >= 0 ? "+" : ""}${stats.totalR}R`
+          `Journal: ${stats.totalTrades} trades · Winrate ${stats.winrate}% · Total ${stats.totalR >= 0 ? "+" : ""}${stats.totalR}R`
         ].join("\n")
       )
     })
@@ -278,7 +278,7 @@ async function handleSlashCommand(db: PharkDatabase, interaction: ChatInputComma
 
     const lines = visible.map(
       (s) =>
-        `• **${s.title}** (${s.mentorName}) | ${s.startsAt.toISOString().replace("T", " ").slice(0, 16)} UTC\n  Join: ${s.joinUrl}`
+        `• **${s.title}** (${s.mentorName}) · ${s.startsAt.toISOString().replace("T", " ").slice(0, 16)} UTC\n  Join: ${s.joinUrl}`
     )
     await interaction.editReply({
       content: truncateDiscordContent(`**ΦARK Upcoming Live Sessions**\n${lines.join("\n")}`)

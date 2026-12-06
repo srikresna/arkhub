@@ -4,14 +4,14 @@ export const dictionaries = {
   id: {
     brand: {
       name: "ΦARK",
-      tagline: "Komunitas belajar Time & Price, jurnal eksekusi privat, bedah chart live, dan sinkronisasi Discord serta Telegram."
+      tagline: "Satu sistem disiplin Time & Price: peta sesi, eksekusi terukur, tinjauan mentor, dan ritme kolektif."
     },
     nav: {
       memberHub: "Member Hub",
       tradingDeskGroup: "Trading Desk",
       communityArenaGroup: "Komunitas & Arena",
       educationLiveGroup: "Edukasi & Live",
-      adminCrm: "Admin CRM",
+      adminCrm: "Operasi Desk",
       desk: "Command Desk",
       watch: "ΦARK Watch",
       watchHint: "Terminal Makro & Flow",
@@ -54,13 +54,13 @@ export const dictionaries = {
       signIn: "Masuk",
       continueDiscord: "Masuk dengan Discord",
       openCommandDesk: "Buka Command Desk",
-      headline: "Bongkar Apa yang Tersembunyi di Balik Chart. Belajar, Tumbuh, dan Disiplin Bareng.",
+      headline: "Bongkar Struktur di Balik Chart. Bangun Disiplin dalam Satu Sistem.",
       subheadline:
-        "Ruang belajar kolektif untuk membedah Time & Price, siklus candle, jurnal eksekusi privat dengan evaluasi mentor, serta bedah live rutin bersama di Telegram, Discord, dan Google Meet.",
+        "Satu meja kerja Time & Price dari peta rencana sebelum Killzone hingga catatan eksekusi privat, tinjauan mentor, dan bedah chart kolektif.",
       heroPrimaryCta: "Mulai Belajar Gratis",
       heroSecondaryCta: "Masuk dengan Discord",
       heroFootnote:
-        "Langsung terbuka untuk mencatat jurnal privat dan membaca materi fondasi. Semakin konsisten kamu bertumbuh di komunitas, semakin banyak ruang studi dan arsip yang ikut terbuka.",
+        "Buku eksekusi privat dan fondasi Time & Price terbuka sejak hari pertama. Arsip riset lanjutan terbuka mengikuti konsistensimu di desk.",
       previewDeskTitle: "Meja Observasi ΦARK",
       previewTabsAria: "Mode pratinjau ruang kerja",
       previewStatusLabel: "Sinkron Aktif",
@@ -79,11 +79,11 @@ export const dictionaries = {
       previewJournalStepAria: "Ubah tahap tinjauan eksekusi",
       previewJournalAdvanceCta: "Tahap Berikut",
       previewJournalNotePrivate:
-        "Tersimpan privat di buku eksekusimu. Simpan rapi catatan Time & Price sebelum mengajukan evaluasi ke mentor.",
+        "Tersimpan privat di buku eksekusimu. Rapikan tesis Time & Price sebelum mengajukan tinjauan mentor.",
       previewJournalNoteSubmitted:
-        "Masuk ke antrean tinjauan mentor. Menunggu evaluasi disiplin eksekusi dan catatan tertulis.",
+        "Terkunci di antrean mentor. Menunggu penilaian disiplin eksekusi dan catatan struktur.",
       previewJournalNoteReviewed:
-        "Sabar menunggu sweep likuiditas sesi di bawah Open sebelum masuk pada konfirmasi ekspansi.",
+        "Sabar menunggu sweep likuiditas di bawah Open sebelum masuk pada konfirmasi ekspansi.",
       previewJournalMentorScore: "Skor Disiplin: 4 dari 5",
       previewJournalDmCue: "Notifikasi DM terkirim ke Discord & Telegram",
       previewCalendarLiveBadge: "SESI LIVE",
@@ -92,22 +92,22 @@ export const dictionaries = {
       previewCalendarCountdown: "Mulai dalam 01j 24m",
       previewCalendarTimelineNodes: ["Briefing", "Bedah Live", "Q&A Chart", "Link GDrive"] as const,
       previewCalendarReminder:
-        "Pengingat otomatis dikirim 1 jam sebelum sesi dan saat ruang Telegram, Discord, atau Google Meet dibuka.",
+        "Pengingat dikirim 1 jam sebelum sesi dan saat ruang Telegram, Discord, atau Google Meet dibuka.",
       previewCalendarArchiveLabel: "Rekaman Sesi via Google Drive",
       previewCalendarArchiveCue: "Link GDrive",
-      previewLibraryTag: "Progres Belajar Komunitas",
-      previewLibraryRoleAria: "Pratinjau tahap perjalanan belajar",
+      previewLibraryTag: "Progres Studi Desk",
+      previewLibraryRoleAria: "Pratinjau tahap studi desk",
       previewLibraryRoleFree: "Tahap Fondasi",
       previewLibraryRoleMember: "Tahap Mendalam",
       previewLibraryItemPlaybook: "Fondasi: Time & Price, OLHC/OHLC, dan PO3",
       previewLibraryItemVideo: "Bedah Rekaman: Quarterly Theory & CRT di GDrive",
       previewLibraryItemPdf: "Catatan Riset: Market Maker X Model & Time Liquidity",
       previewLibraryAccessOpen: "Terbuka",
-      previewLibraryAccessLocked: "Terbuka Seiring Progres",
-      currChapterLabel: "ARSITEKTUR TIME & PRICE",
-      currSectionTitle: "Pelajari Bahasa Waktu, Likuiditas, dan Pembentukan Candle.",
+      previewLibraryAccessLocked: "Terbuka Sesuai Progres",
+      currChapterLabel: "TIME & PRICE · ARSITEKTUR",
+      currSectionTitle: "Bahasa Waktu, Likuiditas, dan Pembentukan Candle.",
       currSectionDesc:
-        "Di ΦARK kita tidak sekadar menebak arah. Kita belajar bersama membaca ritme waktu, siklus kuartalan, dan mekanisme harga yang sering terlewat di balik setiap candle.",
+        "Bukan menebak arah harga. Setiap sesi dibaca lewat jendela waktu, siklus kuartalan, dan likuiditas di balik pembentukan candle.",
       currTabsAria: "Pilih materi kurikulum trading",
       currPlay: "Putar",
       currPause: "Jeda",
@@ -168,17 +168,17 @@ export const dictionaries = {
       currLblSmr: "SMR · REVERSAL",
       currLblReacc: "RE-AKUMULASI",
       currLblTarget: "TARGET LRLR",
-      workflowChapterLabel: "DISIPLIN & EVALUASI",
-      workflowSectionTitle: "Jurnal Eksekusi Jujur untuk Tumbuh dan Disiplin Bareng.",
+      workflowChapterLabel: "DISIPLIN · EVALUASI",
+      workflowSectionTitle: "Buku Eksekusi Jujur dalam Satu Siklus Evaluasi.",
       workflowSectionDesc:
-        "Setiap catatan trade di ΦARK membantu kamu melihat pola keputusan sendiri secara jernih, lalu membedahnya bersama mentor dan rekan komunitas.",
-      moduleJournalTitle: "Jurnal Privat & Bedah Eksekusi Bersama Mentor",
+        "Setiap catatan eksekusi memisahkan rencana dari impuls, lalu diuji ulang bersama mentor dan rekan desk.",
+      moduleJournalTitle: "Buku Eksekusi Privat & Tinjauan Mentor",
       moduleJournalDesc:
-        "Catat entry, stop, target, net P&L, konteks waktu, dan tangkapan layar WebP secara privat. Ajukan entri kapan saja ke mentor untuk mendapatkan skor disiplin 1 sampai 5, catatan tertulis, kurva ekuitas R, dan kalender P&L harian.",
+        "Entry, stop, target, konteks sesi, dan tangkapan chart tersimpan privat di bukumu. Saat siap dievaluasi, satu entri langsung masuk ke antrean mentor untuk dinilai disiplinnya.",
       moduleJournalPoints: [
-        "Privat secara default: catatan hanya kamu lihat sampai siap dibedah bersama mentor",
-        "Perhitungan R-multiple otomatis, kurva ekuitas kumulatif, kalender P&L, dan ekspor CSV",
-        "Ulasan mentor terstruktur lengkap dengan notifikasi langsung ke Discord dan Telegram"
+        "Privat secara default sampai kamu mengajukannya ke antrean mentor",
+        "Kurva R-multiple, ekspektasi sesi, dan kalender P&L terbentuk otomatis dari buku eksekusi",
+        "Skor disiplin dan catatan tertulis mentor terkirim langsung ke Discord dan Telegram"
       ],
       journalSchematicAria: "Grafik candlestick nyata untuk inspeksi entry, stop, dan target",
       journalPinAria: "Pilih titik evaluasi pada grafik candlestick",
@@ -191,9 +191,9 @@ export const dictionaries = {
       journalPin3Label: "Target",
       journalPin3Title: "Titik III · Ekspansi Target",
       journalPin3Detail: "Realisasi profit bertahap di area likuiditas sisi lawan sesuai rencana awal.",
-      mentorChatTitle: "Diskusi & Review Langsung Mentor",
+      mentorChatTitle: "Diskusi & Tinjauan Mentor",
       mentorChatDesc:
-        "Ajukan catatan eksekusi dari jurnal privat kapan saja. Bedah titik entry, waktu sesi, dan batas stop secara langsung bersama mentor tanpa perlu keluar dari ruang kerja.",
+        "Setiap entri dari buku eksekusi bisa diajukan ke mentor untuk membedah waktu masuk, sapuan likuiditas, dan batas invalidation dalam satu alur.",
       mentorChatMessages: [
         {
           sender: "trader",
@@ -212,10 +212,10 @@ export const dictionaries = {
           text: "rapi. stop di bawah sweep sudah pas, skor disiplin 4/5 terkirim ke DM"
         }
       ],
-      liveChapterLabel: "RUANG LIVE & PERTUMBUHAN",
-      moduleScheduleTitle: "Sesi Live Rutin & Arsip Rekaman Google Drive",
+      liveChapterLabel: "RUANG LIVE · PERTUMBUHAN",
+      moduleScheduleTitle: "Sesi Live Rutin & Arsip Rekaman",
       moduleScheduleDesc:
-        "Ikuti bedah market langsung di Telegram, Discord, atau Google Meet. Tidak sempat hadir? Rekaman sesi biasa dibagikan rapi melalui tautan Google Drive agar bisa kamu ulang kapan saja.",
+        "Bedah pasar berlangsung rutin di Telegram, Discord, dan Google Meet. Rekaman setiap sesi tersimpan rapi di arsip Google Drive.",
       scheduleTabsAria: "Mode jadwal sesi",
       scheduleTabUpcoming: "Jadwal Live",
       scheduleTabRecordings: "Arsip Google Drive",
@@ -231,21 +231,21 @@ export const dictionaries = {
       scheduleRec2Title: "Rekaman: Bedah Kasus MMXM & Candle Range Theory",
       scheduleRec2Meta: "58 menit · Tautan Google Drive",
       scheduleDriveCue: "GDrive",
-      moduleLibraryTitle: "Ruang Belajar Bersama yang Terbuka Seiring Progresmu",
+      moduleLibraryTitle: "Arsip Studi yang Terbuka Sesuai Progresmu",
       moduleLibraryDesc:
-        "Mulai dari fondasi Time & Price yang langsung bisa dipelajari hari pertama. Seiring konsistensi jurnal, kehadiran sesi, dan pertumbuhan belajarmu di komunitas, arsip studi lanjutan dan bedah kasus ikut terbuka secara bertahap.",
+        "Materi fondasi Time & Price terbuka sejak hari pertama. Arsip riset lanjutan dan bedah kasus terbuka bertahap mengikuti konsistensi jurnal dan kehadiranmu di desk.",
       libraryFormatPlaybook: "Playbook",
       libraryFormatVideo: "Rekaman GDrive",
       libraryFormatPdf: "Catatan Riset",
       libraryItem4Title: "Fondasi: Mengenal Time Cycle & Jendela Sesi Harian",
-      syncChapterLabel: "SINKRONISASI KOMUNITAS",
-      syncSectionTitle: "Terhubung Langsung ke Discord dan Telegram Komunitas.",
+      syncChapterLabel: "SINKRON · KOMUNITAS",
+      syncSectionTitle: "Terhubung Langsung ke Discord dan Telegram Desk.",
       syncSectionDesc:
-        "Masuk dengan Discord OAuth dan tautkan Telegram melalui kode verifikasi sekali pakai. Akses kanal diskusi, pengingat sesi live, dan notifikasi ulasan mentor berjalan otomatis tanpa ribet.",
+        "Akun web, kanal Discord, dan grup Telegram bergerak dalam satu sinkronisasi. Pengingat sesi, akses ruang diskusi, dan catatan mentor hadir di tempat kamu beraktivitas.",
       syncFlowAria: "Diagram alur sinkronisasi akun ke Discord dan Telegram",
       syncNodeWebLabel: "Akun Web ΦARK",
-      syncNodeWebMeta: "Jurnal & Progres Belajar",
-      syncNodeHubLabel: "Sinkron Komunitas",
+      syncNodeWebMeta: "Jurnal & Progres Studi",
+      syncNodeHubLabel: "Sinkron Desk",
       syncNodeHubMeta: "Kanal & Notifikasi Otomatis",
       syncDiscordMobileTitle: "Bot Discord",
       syncTelegramMobileTitle: "Bot Telegram",
@@ -253,51 +253,51 @@ export const dictionaries = {
       syncTelegramMobileMeta: "/verify · 24 jam",
       syncDiscordTitle: "Koneksi & Kanal Discord",
       syncDiscordDesc:
-        "Masuk cepat dengan Discord OAuth. Akses kanal diskusi tersinkron otomatis dan setiap ulasan mentor langsung terkirim lewat DM.",
+        "Masuk lewat Discord OAuth. Akses kanal diskusi tersinkron otomatis dan catatan evaluasi mentor terkirim lewat DM.",
       syncTelegramTitle: "Verifikasi & Grup Telegram",
       syncTelegramDesc:
-        "Buat kode PHK di menu Akun & Koneksi lalu kirim /verify ke Bot Telegram ΦARK. Bot mengirim tautan undangan grup sekali pakai yang berlaku 24 jam.",
+        "Buat kode verifikasi di Akun & Koneksi lalu kirim /verify ke Bot Telegram ΦARK untuk menerima tautan grup sekali pakai (24 jam).",
       syncCommandsLabel: "Perintah Bot Dua Arah",
       syncCommandTabsAria: "Pilih perintah bot untuk pratinjau",
-      syncCmdStatusDesc: "Cek status koneksi akun, progres belajar, dan ringkasan jurnal terbaru",
+      syncCmdStatusDesc: "Cek status koneksi akun, progres studi, dan ringkasan buku eksekusi terbaru",
       syncCmdScheduleDesc: "Lihat jadwal sesi live Telegram, Discord, dan Google Meet terdekat",
-      syncCmdLogDesc: "Catat eksekusi cepat langsung dari chat Discord atau Telegram ke jurnal web",
+      syncCmdLogDesc: "Catat eksekusi cepat langsung dari chat Discord atau Telegram ke buku eksekusi web",
       syncCmdVerifyDesc: "Tautkan akun Telegram ke profil ΦARK menggunakan kode verifikasi 10 menit",
-      syncCmdStatusOutput: "Akun Terhubung · Discord & Telegram Aktif · Jurnal Privat Siap Dievaluasi",
+      syncCmdStatusOutput: "Akun Terhubung · Discord & Telegram Aktif · Buku Eksekusi Siap",
       syncCmdScheduleOutput: "Berikutnya: Bedah Time Liquidity Sesi London (19:30 WIB · Discord & GMeet)",
-      syncCmdLogOutput: "Draft eksekusi tersimpan ke Jurnal Web sebagai status Privat. Buka detail untuk lampiran chart.",
+      syncCmdLogOutput: "Draft eksekusi tersimpan ke Buku Eksekusi sebagai Privat. Buka detail untuk lampiran chart.",
       syncCmdVerifyOutput: "Kode verifikasi terkonfirmasi. Tautan undangan grup sekali pakai (24 jam) telah dikirim.",
-      ctaChapterLabel: "BERGABUNG DI ΦARK",
-      ctaHeadline: "Mari Belajar Bareng, Tumbuh Bareng, dan Membaca Chart Lebih Jernih.",
+      ctaChapterLabel: "AKSES · GABUNG ΦARK",
+      ctaHeadline: "Masuk ke Satu Meja Kerja. Baca Chart Lebih Jernih.",
       ctaDesc:
-        "Buat akun gratis untuk langsung mencatat jurnal privat dan mempelajari materi fondasi Time & Price, atau masuk dengan Discord bila kamu sudah menjadi bagian dari komunitas.",
+        "Mulai dengan buku eksekusi privat dan materi fondasi Time & Price, atau masuk lewat Discord bila kamu sudah tergabung di desk.",
       ctaPrimary: "Mulai Belajar Gratis",
-      ctaSecondary: "Masuk ke Workspace",
-      faqChapterLabel: "PERTANYAAN UMUM",
+      ctaSecondary: "Masuk ke Desk",
+      faqChapterLabel: "INFO · PERTANYAAN",
       faqTitleLead: "Pertanyaan,",
       faqTitleItalic: "terjawab.",
       faqDesc:
-        "Hal-hal yang paling sering ditanyakan sebelum bergabung, mulai dari cara belajar bersama, alur jurnal privat, hingga jadwal sesi live.",
+        "Jawaban ringkas mengenai sistem studi Time & Price, privasi buku eksekusi, dan jadwal bedah live.",
       faqItems: [
         {
           tag: "Kurikulum",
-          q: "Apa saja yang dipelajari di dalam komunitas ΦARK?",
+          q: "Apa saja yang dipelajari di dalam sistem ΦARK?",
           a: "Fokus utama kita adalah membaca bahasa Time & Price di balik chart: OLHC/OHLC Time, Power of Three (PO3), Time Range, Time Cycle, Time Liquidity, Quarterly Theory sebagai pembagian 4 rentang waktu, Candle Range Theory (CRT), hingga Market Maker X Model (MMXM)."
         },
         {
           tag: "Sesi Live",
           q: "Di mana sesi live diadakan dan bagaimana akses rekamannya?",
-          a: "Sesi live rutin diadakan bersama di Telegram, Discord, atau Google Meet dengan pengingat otomatis 1 jam sebelum mulai. Jika berhalangan hadir, rekaman sesi biasa dibagikan rapi lewat tautan Google Drive agar bisa dipelajari ulang kapan saja."
+          a: "Sesi live rutin berjalan di Telegram, Discord, dan Google Meet dengan pengingat 1 jam sebelum mulai. Jika berhalangan hadir, rekaman sesi tersimpan rapi melalui tautan Google Drive agar bisa kamu pelajari ulang kapan saja."
         },
         {
           tag: "Jurnal",
           q: "Apakah catatan jurnal trading saya terlihat oleh member lain?",
-          a: "Tidak. Setiap catatan eksekusi bersifat privat secara default dan hanya kamu yang bisa melihatnya. Kamu yang menentukan sendiri kapan sebuah trade ingin diajukan ke antrean mentor untuk mendapatkan skor disiplin dan catatan evaluasi."
+          a: "Tidak. Setiap catatan eksekusi bersifat privat secara default dan hanya kamu yang bisa melihatnya. Kamu yang menentukan kapan sebuah trade diajukan ke antrean mentor untuk mendapatkan skor disiplin dan catatan evaluasi."
         },
         {
-          tag: "Komunitas",
+          tag: "Desk",
           q: "Bagaimana cara mengakses materi dan ruang studi lanjutan?",
-          a: "Begitu mendaftar gratis, jurnal privat dan materi fondasi Time & Price langsung terbuka. Seiring kamu konsisten mencatat, hadir di sesi diskusi, dan bertumbuh bersama komunitas, ruang studi serta arsip materi yang lebih mendalam akan ikut terbuka secara bertahap."
+          a: "Akun gratis langsung membuka buku eksekusi privat dan materi fondasi Time & Price. Seiring konsistensi mencatat, hadir di sesi live, dan bertumbuh bersama desk, ruang studi serta arsip riset lanjutan terbuka secara bertahap."
         }
       ],
       navFaq: "FAQ",
@@ -308,24 +308,24 @@ export const dictionaries = {
     },
     auth: {
       loginTitle: "Masuk ke ΦARK",
-      loginSubtitle: "Akses jurnal trading pribadi, jadwal live, dan materi komunitas.",
-      registerTitle: "Daftar Akun Free Tier",
-      registerSubtitle: "Langsung aktif untuk mencatat jurnal pribadi dan membaca materi dasar.",
+      loginSubtitle: "Masuk ke meja kerja Time & Price, buku eksekusi, dan jadwal sesi live.",
+      registerTitle: "Daftar Akun Gratis",
+      registerSubtitle: "Langsung aktif untuk buku eksekusi privat dan materi fondasi Time & Price.",
       email: "Email",
       password: "Kata Sandi",
       fullName: "Nama Lengkap",
-      submitLogin: "Masuk ke Workspace",
-      submitRegister: "Buat Akun Free",
+      submitLogin: "Masuk ke Desk",
+      submitRegister: "Buat Akun Gratis",
       orEmail: "atau gunakan email",
       noAccount: "Belum punya akun?",
       haveAccount: "Sudah punya akun?",
-      switchToRegister: "Daftar Free Tier",
+      switchToRegister: "Daftar Gratis",
       switchToLogin: "Masuk sekarang",
-      colophon: "Tier gratis mencakup jurnal multi-aset pribadi dan pustaka materi dasar. Upgrade role dikelola admin komunitas."
+      colophon: "Akses awal mencakup buku eksekusi privat dan pustaka fondasi Time & Price. Pembaruan role dikelola tim Operasi Desk."
     },
     desk: {
       title: "Command Desk",
-      linkBannerTitle: "Tautkan akun Telegram untuk menerima pengingat sesi live dan akses grup otomatis.",
+      linkBannerTitle: "Tautkan Telegram untuk pengingat sesi live dan undangan grup otomatis.",
       linkBannerAction: "Buat Kode /verify",
       nextLive: "Sesi Live Terdekat",
       liveNow: "Sedang Live",
@@ -341,7 +341,7 @@ export const dictionaries = {
       recentTradesTitle: "Eksekusi Terbaru",
       openLedger: "Buka Jurnal Lengkap",
       emptyTradesTitle: "Belum ada eksekusi tercatat",
-      emptyTradesDesc: "Catat trade pertamamu lengkap dengan screenshot multi-timeframe untuk mulai membaca kurva performa."
+      emptyTradesDesc: "Catat eksekusi pertamamu beserta chart multi-timeframe untuk mulai membentuk kurva R."
     },
     journal: {
       title: "Jurnal Trading",
@@ -372,13 +372,13 @@ export const dictionaries = {
       saveAndSubmit: "Simpan & Ajukan Review Mentor",
       submitForReview: "Ajukan Review Mentor",
       chartsTitle: "Lampiran Chart (HTF · MTF · LTF)",
-      uploadPrompt: "Pilih, seret, atau tempel (Ctrl+V) screenshot chart sebanyak yang dibutuhkan.",
-      uploadHint: "Otomatis diproses server ke WebP tajam maks 2560px agar hemat penyimpanan.",
+      uploadPrompt: "Pilih, seret, atau tempel (Ctrl+V) tangkapan chart untuk HTF, MTF, dan LTF.",
+      uploadHint: "Tangkapan chart dikompres otomatis ke WebP tajam (maks. 2560px).",
       grid2: "Grid 2 Kolom",
       grid3: "Grid 3 Kolom",
       singleView: "Fokus Tunggal",
       mentorReviewTitle: "Ulasan Mentor",
-      noReviewYet: "Jurnal ini masih bersifat privat. Ajukan ke mentor bila ingin evaluasi setup.",
+      noReviewYet: "Entri ini masih privat. Ajukan ke antrean mentor bila siap dievaluasi.",
       submittedWaiting: "Sudah masuk antrean review mentor. Notifikasi akan dikirim saat ulasan selesai.",
       disciplineScore: "Skor Disiplin Eksekusi",
       calendarTitle: "Kalender P&L Harian",
@@ -403,7 +403,7 @@ export const dictionaries = {
       pdf: "PDF",
       openResource: "Buka Materi",
       downloadPdf: "Unduh PDF",
-      lockedHint: "Materi ini khusus untuk role tingkat lanjut. Hubungi admin untuk perubahan akses.",
+      lockedHint: "Materi ini terbuka pada tahap role lanjutan. Hubungi Operasi Desk untuk pembaruan akses.",
       emptyLibrary: "Belum ada materi yang cocok dengan filter pencarianmu."
     },
     settings: {
@@ -421,7 +421,7 @@ export const dictionaries = {
       theme: "Tema Warna"
     },
     admin: {
-      membersTitle: "Direktori Member CRM",
+      membersTitle: "Direktori Member",
       searchMembers: "Cari nama, email, handle Discord atau Telegram...",
       assignRole: "Ubah Role",
       forceResync: "Sinkron Ulang Bot",
@@ -456,14 +456,14 @@ export const dictionaries = {
   en: {
     brand: {
       name: "ΦARK",
-      tagline: "Time & Price trading collective, private execution journal, live chart breakdowns, and Discord plus Telegram sync."
+      tagline: "One Time & Price discipline system: session plans, measured execution, mentor review, and collective rhythm."
     },
     nav: {
       memberHub: "Member Hub",
       tradingDeskGroup: "Trading Desk",
       communityArenaGroup: "Community & Arena",
       educationLiveGroup: "Education & Live",
-      adminCrm: "Admin CRM",
+      adminCrm: "Desk Ops",
       desk: "Command Desk",
       watch: "ΦARK Watch",
       watchHint: "Macro & Flow Terminal",
@@ -506,13 +506,13 @@ export const dictionaries = {
       signIn: "Sign In",
       continueDiscord: "Continue with Discord",
       openCommandDesk: "Open Command Desk",
-      headline: "Uncover What Is Hidden Inside the Chart. Learn, Grow, and Build Discipline Together.",
+      headline: "Read the Structure Behind the Chart. Build Discipline in One System.",
       subheadline:
-        "A collective study desk built to decode Time & Price, candle anatomy, private execution journals with mentor review, and live chart breakdowns on Telegram, Discord, and Google Meet.",
+        "One Time & Price desk connecting pre-session plans, Killzone timing, private execution logs, mentor review, and live collective breakdowns.",
       heroPrimaryCta: "Start Learning Free",
       heroSecondaryCta: "Continue with Discord",
       heroFootnote:
-        "Open immediately for private journaling and foundational studies. As your discipline and consistency grow within the community, deeper archives and rooms open along your path.",
+        "Private execution logs and Time & Price foundations open on day one. Deeper study archives open as your discipline compounds across sessions.",
       previewDeskTitle: "ΦARK Observation Desk",
       previewTabsAria: "Workspace preview modes",
       previewStatusLabel: "Live Sync Active",
@@ -531,11 +531,11 @@ export const dictionaries = {
       previewJournalStepAria: "Cycle execution review stage",
       previewJournalAdvanceCta: "Next Stage",
       previewJournalNotePrivate:
-        "Saved privately in your execution ledger. Document your Time & Price thesis cleanly before requesting mentor feedback.",
+        "Stored privately in your ledger. Lock your Time & Price thesis before queuing mentor review.",
       previewJournalNoteSubmitted:
-        "Queued for mentor evaluation. Waiting for execution discipline grading and written structure notes.",
+        "Locked in the mentor queue. Awaiting discipline grading and structure notes.",
       previewJournalNoteReviewed:
-        "Patient wait for session liquidity sweep beneath Open before entering on expansion confirmation.",
+        "Waited for the liquidity sweep below Open before entering on expansion confirmation.",
       previewJournalMentorScore: "Discipline Score: 4 of 5",
       previewJournalDmCue: "DM alert dispatched to Discord & Telegram",
       previewCalendarLiveBadge: "LIVE SESSION",
@@ -544,11 +544,11 @@ export const dictionaries = {
       previewCalendarCountdown: "Starts in 01h 24m",
       previewCalendarTimelineNodes: ["Briefing", "Live Chart", "Chart Q&A", "GDrive Link"] as const,
       previewCalendarReminder:
-        "Automated reminders dispatch 1 hour before start and the moment the Telegram, Discord, or Google Meet room opens.",
+        "Reminders dispatch 1 hour prior and the moment the Telegram, Discord, or Google Meet room opens.",
       previewCalendarArchiveLabel: "Session Recordings via Google Drive",
       previewCalendarArchiveCue: "GDrive Link",
-      previewLibraryTag: "Community Study Progression",
-      previewLibraryRoleAria: "Preview community study stage",
+      previewLibraryTag: "Desk Study Progression",
+      previewLibraryRoleAria: "Preview desk study stage",
       previewLibraryRoleFree: "Foundations",
       previewLibraryRoleMember: "Deep Study",
       previewLibraryItemPlaybook: "Foundations: Time & Price, OLHC/OHLC, and PO3",
@@ -556,10 +556,10 @@ export const dictionaries = {
       previewLibraryItemPdf: "Research Notes: Market Maker X Model & Time Liquidity",
       previewLibraryAccessOpen: "Open Now",
       previewLibraryAccessLocked: "Opens With Progress",
-      currChapterLabel: "TIME & PRICE ARCHITECTURE",
-      currSectionTitle: "Study the Language of Time, Liquidity, and Candle Formation.",
+      currChapterLabel: "TIME & PRICE · ARCHITECTURE",
+      currSectionTitle: "The Language of Time, Liquidity, and Candle Formation.",
       currSectionDesc:
-        "At ΦARK we do not guess direction. We learn together how time windows, quarterly cycles, and liquidity engineering unfold behind every single candle.",
+        "Direction is never guessed. Every session is read through time windows, quarterly cycles, and liquidity engineering inside each candle.",
       currTabsAria: "Select trading curriculum module",
       currPlay: "Play",
       currPause: "Pause",
@@ -620,17 +620,17 @@ export const dictionaries = {
       currLblSmr: "SMR · REVERSAL",
       currLblReacc: "RE-ACCUMULATION",
       currLblTarget: "LRLR TARGET",
-      workflowChapterLabel: "DISCIPLINE & REVIEW",
-      workflowSectionTitle: "Honest Execution Logs to Grow and Build Discipline Together.",
+      workflowChapterLabel: "DISCIPLINE · REVIEW",
+      workflowSectionTitle: "Honest Execution Logs in One Review Cycle.",
       workflowSectionDesc:
-        "Every trade record in ΦARK helps you see your own decision patterns clearly and dissect them alongside mentors and peers.",
-      moduleJournalTitle: "Private Journal & Mentor Execution Review",
+        "Every execution record separates plan from impulse, then gets stress-tested with mentors and desk peers.",
+      moduleJournalTitle: "Private Execution Ledger & Mentor Review",
       moduleJournalDesc:
-        "Record entries, stops, targets, net P&L, time context, and optimized WebP chart captures privately. Submit any trade to a mentor for a 1 to 5 discipline score, written Markdown feedback, R-multiple equity curve, and daily P&L calendar.",
+        "Your execution ledger holds entries, stops, targets, session context, and chart captures in private. When ready for critique, queue any trade for structured mentor grading.",
       moduleJournalPoints: [
-        "Private by default: notes remain strictly yours until you are ready to submit for review",
-        "Automatic R-multiple calculation, cumulative equity curve, daily P&L calendar, and CSV export",
-        "Structured mentor reviews delivered with instant Discord and Telegram notifications"
+        "Private by default until you queue an execution for mentor review",
+        "R-multiple curves, session expectancy, and daily P&L roll up straight from the ledger",
+        "Discipline scores and written mentor notes dispatch directly to Discord and Telegram"
       ],
       journalSchematicAria: "Real candlestick chart inspecting entry, stop, and target checkpoints",
       journalPinAria: "Select evaluation checkpoint on candlestick chart",
@@ -645,7 +645,7 @@ export const dictionaries = {
       journalPin3Detail: "Staged profit realization at opposing liquidity aligned with the pre-session plan.",
       mentorChatTitle: "Direct Mentor Review",
       mentorChatDesc:
-        "Submit any private execution log whenever you want a second pair of eyes. Walk through session timing, sweeps, and invalidation directly with a mentor.",
+        "Queue any private execution log for direct mentor review of session timing, liquidity sweeps, and invalidation.",
       mentorChatMessages: [
         {
           sender: "trader",
@@ -664,10 +664,10 @@ export const dictionaries = {
           text: "clean execution. stop below the sweep is solid, 4/5 discipline score sent to DM"
         }
       ],
-      liveChapterLabel: "LIVE ROOMS & GROWTH",
-      moduleScheduleTitle: "Live Sessions & Google Drive Recording Archive",
+      liveChapterLabel: "LIVE DESK · PROGRESSION",
+      moduleScheduleTitle: "Live Sessions & Recording Archive",
       moduleScheduleDesc:
-        "Join live market breakdowns across Telegram, Discord, or Google Meet. Missed a session? Regular session recordings are shared neatly via Google Drive links so you can revisit them anytime.",
+        "Live market breakdowns run on Telegram, Discord, and Google Meet. Every session recording lands cleanly in the Google Drive archive.",
       scheduleTabsAria: "Session schedule view",
       scheduleTabUpcoming: "Live Schedule",
       scheduleTabRecordings: "Google Drive Archive",
@@ -685,71 +685,71 @@ export const dictionaries = {
       scheduleDriveCue: "GDrive",
       moduleLibraryTitle: "Shared Study Archive That Opens As You Grow",
       moduleLibraryDesc:
-        "Begin immediately with foundational Time & Price notes on day one. As you stay consistent with journaling, live discussions, and community practice, deeper research archives and breakdowns unlock progressively along your journey.",
+        "Foundational Time & Price notes open on day one. Deeper research archives and case breakdowns open progressively as your journaling and session attendance stay consistent.",
       libraryFormatPlaybook: "Playbook",
       libraryFormatVideo: "GDrive Recording",
       libraryFormatPdf: "Research Notes",
       libraryItem4Title: "Foundations: Mapping Time Cycles & Daily Session Windows",
-      syncChapterLabel: "COMMUNITY SYNC",
-      syncSectionTitle: "Connected Directly to Community Discord and Telegram.",
+      syncChapterLabel: "SYNC · COMMUNITY",
+      syncSectionTitle: "Synced Directly With Desk Discord and Telegram.",
       syncSectionDesc:
-        "Sign in with Discord OAuth and link Telegram via a single-use verification code. Discussion channels, live session reminders, and mentor review alerts stay synced automatically.",
+        "Web workspace, Discord channels, and Telegram groups move in one sync loop. Session reminders, room access, and mentor notes arrive where you already operate.",
       syncFlowAria: "Account synchronization flow diagram to Discord and Telegram",
       syncNodeWebLabel: "ΦARK Web Account",
-      syncNodeWebMeta: "Journal & Study Progress",
-      syncNodeHubLabel: "Community Sync",
+      syncNodeWebMeta: "Ledger & Study Progress",
+      syncNodeHubLabel: "Desk Sync",
       syncNodeHubMeta: "Automated Rooms & Alerts",
       syncDiscordMobileTitle: "Discord Bot",
       syncTelegramMobileTitle: "Telegram Bot",
       syncTelegramSvgMeta: "/verify · 24h invite · DM",
       syncTelegramMobileMeta: "/verify · 24h",
-      syncDiscordTitle: "Discord Connection & Channels",
+      syncDiscordTitle: "Discord Channels & Alerts",
       syncDiscordDesc:
-        "Sign in effortlessly with Discord OAuth. Community channels stay synchronized automatically and mentor review notes arrive via DM.",
-      syncTelegramTitle: "Telegram Verification & Groups",
+        "Sign in with Discord OAuth. Community channels stay synced and mentor review notes arrive by DM.",
+      syncTelegramTitle: "Telegram Verification",
       syncTelegramDesc:
-        "Generate a PHK code under Account & Links and send /verify to the ΦARK Telegram Bot. The bot sends a single-use 24-hour group invite link.",
+        "Generate a code in Account & Links and send /verify to the ΦARK Telegram Bot for a single-use 24-hour group invite.",
       syncCommandsLabel: "Two-Way Bot Commands",
       syncCommandTabsAria: "Select bot command to preview",
-      syncCmdStatusDesc: "Check account link status, study progress, and latest journal summary",
+      syncCmdStatusDesc: "Check account link status, study progress, and latest ledger summary",
       syncCmdScheduleDesc: "View upcoming live sessions on Telegram, Discord, and Google Meet",
-      syncCmdLogDesc: "Quick-log a trade directly from Discord or Telegram into your web journal",
+      syncCmdLogDesc: "Quick-log an execution from Discord or Telegram straight into your web ledger",
       syncCmdVerifyDesc: "Link your Telegram account to ΦARK with a 10-minute verification code",
-      syncCmdStatusOutput: "Account Linked · Discord & Telegram Active · Private Ledger Ready for Review",
+      syncCmdStatusOutput: "Account Linked · Discord & Telegram Active · Ledger Ready",
       syncCmdScheduleOutput: "Next: London Time Liquidity Breakdown (19:30 WIB · Discord & GMeet)",
-      syncCmdLogOutput: "Execution draft saved to Web Journal as Private. Open detail view to attach charts.",
+      syncCmdLogOutput: "Execution draft saved to Web Ledger as Private. Open detail view to attach charts.",
       syncCmdVerifyOutput: "Verification code confirmed. Single-use 24-hour group invite link dispatched.",
-      ctaChapterLabel: "JOIN ΦARK",
-      ctaHeadline: "Learn Together, Grow Together, and Read the Chart With Clarity.",
+      ctaChapterLabel: "ACCESS · JOIN ΦARK",
+      ctaHeadline: "Step Into One Unified Desk. Read the Chart With Clarity.",
       ctaDesc:
-        "Create a free account to start private journaling and foundational Time & Price studies, or sign in with Discord if you are already part of the community.",
+        "Start with a private execution ledger and Time & Price foundations, or sign in with Discord if you are already on the desk.",
       ctaPrimary: "Start Learning Free",
-      ctaSecondary: "Enter Workspace",
-      faqChapterLabel: "COMMON QUESTIONS",
+      ctaSecondary: "Enter Desk",
+      faqChapterLabel: "INFO · FAQ",
       faqTitleLead: "Questions,",
       faqTitleItalic: "answered.",
       faqDesc:
-        "Straightforward answers on how we study Time & Price together, how private execution reviews work, and where live sessions take place.",
+        "Direct answers on the Time & Price curriculum, private execution records, and live breakdown rooms.",
       faqItems: [
         {
           tag: "Curriculum",
           q: "What core concepts are studied inside ΦARK?",
-          a: "Our collective focus is uncovering what happens behind price action through Time & Price: OLHC/OHLC Time, Power of Three (PO3), Time Range, Time Cycle, Time Liquidity, Quarterly Theory as a 4-quarter time division, Candle Range Theory (CRT), and the Market Maker X Model (MMXM)."
+          a: "Our collective focus is reading the Time & Price mechanics behind price action: OLHC/OHLC Time, Power of Three (PO3), Time Range, Time Cycle, Time Liquidity, Quarterly Theory as a 4-quarter time division, Candle Range Theory (CRT), and the Market Maker X Model (MMXM)."
         },
         {
           tag: "Live Rooms",
           q: "Where are live sessions hosted and how are recordings shared?",
-          a: "Live chart breakdowns run across Telegram, Discord, and Google Meet with automated reminders 1 hour before start. Missed a session? Regular session recordings are shared neatly via Google Drive links so you can review them anytime."
+          a: "Live chart breakdowns run across Telegram, Discord, and Google Meet with reminders 1 hour before start. Every session recording is archived via Google Drive links so you can review them anytime."
         },
         {
           tag: "Journal",
           q: "Can other members see my private trade journal entries?",
-          a: "No. Every execution log stays private by default and visible only to you. You choose when to submit a specific trade to the mentor queue for discipline scoring and structured written feedback."
+          a: "No. Every execution log stays private by default and visible only to you. You choose when to queue a trade for mentor review, discipline scoring, and written feedback."
         },
         {
-          tag: "Community",
+          tag: "Desk",
           q: "How do deeper study archives open up over time?",
-          a: "Signing up free immediately unlocks your private journal and foundational Time & Price material. As you stay consistent with journaling, live discussions, and learning alongside the community, deeper research archives open progressively along your path."
+          a: "A free account opens your private ledger and foundational Time & Price material right away. As you stay consistent with journaling and live sessions, deeper research archives open progressively."
         }
       ],
       navFaq: "FAQ",
@@ -760,24 +760,24 @@ export const dictionaries = {
     },
     auth: {
       loginTitle: "Sign in to ΦARK",
-      loginSubtitle: "Access your trading journal, live schedule, and community resources.",
-      registerTitle: "Create Free Tier Account",
-      registerSubtitle: "Start logging private trades and reading foundational playbooks right away.",
+      loginSubtitle: "Enter your Time & Price desk, execution ledger, and live session schedule.",
+      registerTitle: "Create Free Account",
+      registerSubtitle: "Open immediately for private execution logging and Time & Price foundations.",
       email: "Email",
       password: "Password",
       fullName: "Full Name",
-      submitLogin: "Enter Workspace",
+      submitLogin: "Enter Desk",
       submitRegister: "Create Free Account",
       orEmail: "or continue with email",
       noAccount: "New to ΦARK?",
       haveAccount: "Already have an account?",
-      switchToRegister: "Create Free Tier",
+      switchToRegister: "Join Free",
       switchToLogin: "Sign in",
-      colophon: "Free tier includes private multi-asset journaling and starter resources. Community role upgrades are managed by administrators."
+      colophon: "Starter access includes a private multi-asset ledger and foundational studies. Role progression is managed by Desk Ops."
     },
     desk: {
       title: "Command Desk",
-      linkBannerTitle: "Link your Telegram account to receive live session alerts and automated group invites.",
+      linkBannerTitle: "Link Telegram for live session reminders and automated group invites.",
       linkBannerAction: "Generate /verify Code",
       nextLive: "Next Live Session",
       liveNow: "Live Now",
@@ -793,7 +793,7 @@ export const dictionaries = {
       recentTradesTitle: "Recent Executions",
       openLedger: "Open Full Ledger",
       emptyTradesTitle: "No trades logged yet",
-      emptyTradesDesc: "Record your first execution with multi-timeframe screenshots to populate your performance metrics."
+      emptyTradesDesc: "Log your first execution with multi-timeframe charts to start building your R-curve."
     },
     journal: {
       title: "Trading Journal",
@@ -824,13 +824,13 @@ export const dictionaries = {
       saveAndSubmit: "Save & Submit for Mentor Review",
       submitForReview: "Submit for Mentor Review",
       chartsTitle: "Chart Attachments (HTF · MTF · LTF)",
-      uploadPrompt: "Select, drag & drop, or paste (Ctrl+V) as many chart screenshots as needed.",
-      uploadHint: "Automatically optimized server-side to crisp WebP (max 2560px) for fast loading.",
+      uploadPrompt: "Select, drag, or paste (Ctrl+V) chart captures across HTF, MTF, and LTF.",
+      uploadHint: "Chart captures compress automatically to crisp WebP (max 2560px).",
       grid2: "2-Col Grid",
       grid3: "3-Col Grid",
       singleView: "Single Focus",
       mentorReviewTitle: "Mentor Review",
-      noReviewYet: "This journal entry is private. Submit it to a mentor if you want setup feedback.",
+      noReviewYet: "This entry is private. Queue it for mentor review when ready.",
       submittedWaiting: "In the mentor review queue. You will be notified once feedback is published.",
       disciplineScore: "Execution Discipline Score",
       calendarTitle: "Daily P&L Calendar",
@@ -855,7 +855,7 @@ export const dictionaries = {
       pdf: "PDF",
       openResource: "Open Resource",
       downloadPdf: "Download PDF",
-      lockedHint: "This resource requires a higher community role. Contact an admin to update your access.",
+      lockedHint: "This study opens at a higher desk role. Contact Desk Ops to update access.",
       emptyLibrary: "No resources match your current filters."
     },
     settings: {
@@ -873,7 +873,7 @@ export const dictionaries = {
       theme: "Color Theme"
     },
     admin: {
-      membersTitle: "Member Directory CRM",
+      membersTitle: "Member Directory",
       searchMembers: "Search name, email, Discord or Telegram handle...",
       assignRole: "Assign Role",
       forceResync: "Force Bot Sync",

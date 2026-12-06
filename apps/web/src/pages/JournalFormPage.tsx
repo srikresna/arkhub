@@ -364,7 +364,7 @@ export function JournalFormPage() {
   return (
     <BlurFade className="mx-auto max-w-4xl space-y-6 pb-10">
       <MagicPageHeader
-        eyebrow="FUTURES EXECUTION ENTRY"
+        eyebrow="ΦARK · EXECUTION ENTRY"
         title={
           isEdit
             ? locale === "id"
@@ -374,8 +374,8 @@ export function JournalFormPage() {
         }
         description={
           locale === "id"
-            ? "Isi instrumen, hasil RR/P&L, eksekusi & sizing, tesis setup, serta lampiran chart HTF, MTF, dan LTF."
-            : "Record your instrument, RR/P&L outcome, execution sizing, setup thesis, and HTF, MTF, and LTF charts."
+            ? "Rekam hasil eksekusi, kepatuhan Daily Plan, tesis setup, dan jejak chart top-down."
+            : "Log execution metrics, Daily Plan adherence, setup thesis, and top-down charts."
         }
         actions={
           <Link
@@ -404,8 +404,8 @@ export function JournalFormPage() {
             title={locale === "id" ? "Instrumen Futures & Hasil Trade" : "Futures Instrument & Outcome"}
             description={
               locale === "id"
-                ? "Pilih kelas aset futures, simbol, arah eksekusi, hasil RR, Net P&L, serta sizing."
-                : "Select your futures asset class, symbol, execution direction, RR result, Net P&L, and sizing."
+                ? "Instrumen futures, arah posisi, realisasi R, dan struktur risiko."
+                : "Futures instrument, direction, realized R, and position risk."
             }
           />
 

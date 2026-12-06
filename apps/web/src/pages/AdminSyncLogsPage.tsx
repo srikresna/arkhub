@@ -57,9 +57,9 @@ const DAY_OPTIONS = [
 ]
 
 function formatAuditMetadata(meta: Record<string, unknown> | null): string {
-  if (!meta) return "—"
+  if (!meta) return "-"
   const entries = Object.entries(meta).filter(([, value]) => value !== null && value !== undefined && value !== "")
-  if (entries.length === 0) return "—"
+  if (entries.length === 0) return "-"
   return entries
     .slice(0, 3)
     .map(([key, value]) => {
@@ -202,12 +202,12 @@ export function AdminSyncLogsPage() {
   return (
     <BlurFade className="space-y-6">
       <MagicPageHeader
-        eyebrow="BOT TELEMETRY · DISCORD & TELEGRAM"
+        eyebrow="DESK OPS · BOT TELEMETRY"
         title={t.admin.syncLogsTitle}
         description={
           locale === "id"
-            ? "Pantau status worker bot, atur Auto-Scheduler Telegram, dan lihat log sinkronisasi real-time."
-            : "Monitor bot worker health, configure Telegram Auto-Scheduler, and inspect real-time automation logs."
+            ? "Status worker bot, jadwal otomatis Telegram, dan jejak sinkronisasi."
+            : "Bot worker health, Telegram scheduler rules, and sync event stream."
         }
         actions={
           <Button
@@ -249,7 +249,7 @@ export function AdminSyncLogsPage() {
           }
           sublabel={
             telegramConfigured
-              ? "Full Control Center + Auto-Scheduler"
+              ? "Bot Commands · Auto-Scheduler"
               : "Set TELEGRAM_BOT_TOKEN"
           }
         />
@@ -275,8 +275,8 @@ export function AdminSyncLogsPage() {
                 </div>
                 <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
                   {locale === "id"
-                    ? "Sinkron dua arah dengan perintah /scheduler di Telegram. Perubahan aktif otomatis dalam 60 detik."
-                    : "Two-way synced with /scheduler in Telegram. Changes take effect within 60 seconds."}
+                    ? "Tersinkron dengan perintah /scheduler di Telegram. Perubahan berlaku dalam 60 detik."
+                    : "Synced with /scheduler on Telegram. Updates take effect within 60 seconds."}
                 </p>
               </div>
               <Button
@@ -321,7 +321,9 @@ export function AdminSyncLogsPage() {
                       Weekly Community Report
                     </p>
                     <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-                      Ringkasan trade, winrate &amp; top performer mingguan
+                      {locale === "id"
+                        ? "Ringkasan eksekusi, winrate, dan top performer mingguan."
+                        : "Weekly execution, winrate, and top performer recap."}
                     </p>
                   </div>
                   <Switch
@@ -346,7 +348,7 @@ export function AdminSyncLogsPage() {
                   </div>
                   <div className="space-y-1">
                     <span className="block text-[11px] font-medium text-[var(--ink-muted)]">
-                      Jam (0–23)
+                      Jam (0-23)
                     </span>
                     <Input
                       type="number"
@@ -368,7 +370,9 @@ export function AdminSyncLogsPage() {
                       New Weekly Challenge (Senin)
                     </p>
                     <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-                      Auto-seed &amp; umumkan challenge mingguan tiap Senin
+                      {locale === "id"
+                        ? "Pengumuman challenge mingguan otomatis setiap Senin."
+                        : "Automated weekly challenge announcement every Monday."}
                     </p>
                   </div>
                   <Switch
@@ -379,7 +383,7 @@ export function AdminSyncLogsPage() {
                 </div>
                 <div className="space-y-1">
                   <span className="block text-[11px] font-medium text-[var(--ink-muted)]">
-                    Jam Pengumuman Senin (WIB, 0–23)
+                    Jam Pengumuman Senin (WIB, 0-23)
                   </span>
                   <Input
                     type="number"
@@ -401,7 +405,9 @@ export function AdminSyncLogsPage() {
                       High-Impact News Alert
                     </p>
                     <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-                      Peringatan otomatis sebelum berita Red Folder Forex Factory
+                      {locale === "id"
+                        ? "Peringatan sebelum rilis berita Red Folder."
+                        : "Alert ahead of Red Folder macro releases."}
                     </p>
                   </div>
                   <Switch
@@ -444,7 +450,9 @@ export function AdminSyncLogsPage() {
                     Daily Reminders (/reminder)
                   </p>
                   <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-                    Master switch untuk pengingat harian personal DM &amp; grup komunitas. Member tetap bisa atur jam masing-masing lewat /reminder.
+                    {locale === "id"
+                      ? "Aktifkan pengingat harian DM dan grup (jam personal diatur via /reminder)."
+                      : "Master switch for daily DM and group reminders (personal hours via /reminder)."}
                   </p>
                 </div>
                 <Switch
@@ -538,8 +546,8 @@ export function AdminSyncLogsPage() {
               title={locale === "id" ? "Belum ada event bot tercatat" : "No bot events recorded yet"}
               description={
                 locale === "id"
-                  ? "Pembaruan role, undangan Telegram, dan pengingat sesi live akan tampil di sini secara otomatis."
-                  : "Role updates, Telegram invites, and live session reminders will stream here once triggered."
+                  ? "Sinkronisasi role, undangan Telegram, dan pengingat sesi tercatat di sini."
+                  : "Role syncs, Telegram invites, and session reminders stream here."
               }
             />
           ) : (
@@ -600,8 +608,8 @@ export function AdminSyncLogsPage() {
             title={locale === "id" ? "Belum ada log audit admin" : "No admin audit entries yet"}
             description={
               locale === "id"
-                ? "Perubahan role member, konfigurasi, dan tindakan administratif sensitif akan tercatat di sini."
-                : "Member role changes, configuration edits, and sensitive admin actions will appear here."
+                ? "Perubahan role, konfigurasi, dan aksi admin tercatat di sini."
+                : "Role updates, configuration changes, and admin actions appear here."
             }
           />
         ) : (

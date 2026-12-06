@@ -167,12 +167,12 @@ export function AdminRolesPage() {
   return (
     <BlurFade className="space-y-6">
       <MagicPageHeader
-        eyebrow="ADMIN CRM · ACCESS MAPPING"
+        eyebrow="DESK OPS · ACCESS MAPPING"
         title={t.admin.rolesTitle}
         description={
           locale === "id"
-            ? "Pemetaan tier komunitas ke role Discord, grup Telegram, dan saluran broadcast otomatis."
-            : "Map community tiers to Discord roles, Telegram groups, and automated broadcast channels."
+            ? "Pemetaan tier desk ke role Discord, grup Telegram, dan kanal broadcast."
+            : "Tier mapping for Discord roles, Telegram groups, and broadcast channels."
         }
         actions={
           <ShimmerButton onClick={openCreate}>
@@ -192,11 +192,11 @@ export function AdminRolesPage() {
         />
       ) : roles.length === 0 ? (
         <EmptyState
-          title={locale === "id" ? "Belum ada role komunitas" : "No community roles yet"}
+          title={locale === "id" ? "Belum ada role desk" : "No desk roles yet"}
           description={
             locale === "id"
-              ? "Buat tier role untuk memetakan akses Discord, Telegram, dan materi belajar."
-              : "Create a role tier to map Discord roles, Telegram groups, and learning access."
+              ? "Buat tier role untuk mengatur akses Discord, Telegram, dan pustaka."
+              : "Create a role tier to configure Discord, Telegram, and library access."
           }
           action={
             <Button onClick={openCreate}>
@@ -327,14 +327,14 @@ export function AdminRolesPage() {
               id="role-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="What this community tier unlocks..."
+              placeholder="Access scope for this tier..."
             />
           </Field>
 
           <Field
             label="Discord Role IDs (comma separated)"
             htmlFor="role-dc-ids"
-            hint="Automatically assigned/revoked by the Discord bot when admin updates member roles."
+            hint="Synced automatically with Discord when member roles change."
           >
             <Input
               id="role-dc-ids"
@@ -348,7 +348,7 @@ export function AdminRolesPage() {
           <Field
             label="Telegram Group/Channel Chat IDs (comma separated)"
             htmlFor="role-tg-ids"
-            hint="Bot sends single-use invite links on upgrade and kicks on downgrade."
+            hint="Sends single-use invites on grant and revokes access on removal."
           >
             <Input
               id="role-tg-ids"
@@ -383,7 +383,11 @@ export function AdminRolesPage() {
           <div className="flex flex-wrap gap-5 pt-2">
             <Checkbox checked={isDefault} onChange={setIsDefault} label="Default Free Tier" />
             <Checkbox checked={isMentor} onChange={setIsMentor} label="Mentor Queue Access" />
-            <Checkbox checked={isAdmin} onChange={setIsAdmin} label="Admin CRM Access" />
+            <Checkbox
+              checked={isAdmin}
+              onChange={setIsAdmin}
+              label={locale === "id" ? "Akses Admin Desk" : "Desk Admin Access"}
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-4">

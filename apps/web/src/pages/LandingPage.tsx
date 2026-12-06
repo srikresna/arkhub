@@ -354,7 +354,7 @@ export function LandingPage() {
                   className="font-mono-num mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3.5 py-1 text-[11px] tracking-[0.14em] text-[var(--ink-secondary)] uppercase backdrop-blur-xs"
                 >
                   <span className="font-editorial text-sm font-semibold text-[var(--accent-phi)]">Φ</span>
-                  <span>1.618 · TIME &amp; PRICE COLLECTIVE</span>
+                  <span>1.618 · TIME &amp; PRICE DESK</span>
                 </p>
 
                 <h1
@@ -363,15 +363,15 @@ export function LandingPage() {
                 >
                   {locale === "id" ? (
                     <>
-                      Bongkar Apa yang{" "}
-                      <em className="phark-editorial-italic font-normal">Tersembunyi</em> di Balik Chart. Belajar &amp;{" "}
-                      <em className="phark-editorial-italic font-normal">Disiplin</em> Bareng.
+                      Bongkar Struktur di Balik{" "}
+                      <em className="phark-editorial-italic font-normal">Chart</em>. Bangun{" "}
+                      <em className="phark-editorial-italic font-normal">Disiplin</em> dalam Satu Sistem.
                     </>
                   ) : (
                     <>
-                      Uncover What Is{" "}
-                      <em className="phark-editorial-italic font-normal">Hidden</em> Inside the Chart. Learn &amp;{" "}
-                      <em className="phark-editorial-italic font-normal">Grow</em> Together.
+                      Read the Structure Behind the{" "}
+                      <em className="phark-editorial-italic font-normal">Chart</em>. Build{" "}
+                      <em className="phark-editorial-italic font-normal">Discipline</em> in One System.
                     </>
                   )}
                 </h1>

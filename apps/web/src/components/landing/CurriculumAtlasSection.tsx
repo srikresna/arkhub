@@ -121,20 +121,20 @@ export function CurriculumAtlasSection() {
         />
 
         <div className="max-w-3xl" data-scroll-reveal>
-          <h2 className="phark-heading-sans text-3xl leading-[1.08] font-semibold text-[var(--ink-primary)] sm:text-4xl lg:text-[2.75rem]">
+          <h2 className="phark-heading-sans text-3xl leading-[1.08] font-semibold text-balance text-[var(--ink-primary)] sm:text-4xl lg:text-[2.75rem]">
             {locale === "id" ? (
               <>
-                Pelajari Bahasa{" "}
+                Bahasa{" "}
                 <em className="phark-editorial-italic font-normal">Waktu, Likuiditas</em>, dan Pembentukan Candle.
               </>
             ) : (
               <>
-                Study the Language of{" "}
+                The Language of{" "}
                 <em className="phark-editorial-italic font-normal">Time, Liquidity</em>, and Candle Formation.
               </>
             )}
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-[var(--ink-secondary)]">
+          <p className="mt-4 max-w-[60ch] text-base leading-relaxed text-[var(--ink-secondary)]">
             {t.landing.currSectionDesc}
           </p>
         </div>
@@ -279,7 +279,15 @@ export function CurriculumAtlasSection() {
                               : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                           )}
                         >
-                          {item === "m90" ? "90m" : item.slice(0, 1).toUpperCase() + item.slice(1, 3)}
+                          {item === "yearly"
+                            ? "1Y"
+                            : item === "monthly"
+                              ? "1M"
+                              : item === "weekly"
+                                ? "1W"
+                                : item === "daily"
+                                  ? "1D"
+                                  : "90M"}
                         </button>
                       ))}
                     </div>
@@ -422,7 +430,7 @@ export function CurriculumAtlasSection() {
                 })}
               </div>
 
-              <p className="mt-4 border-t border-[var(--border-subtle)] pt-4 text-sm leading-relaxed text-[var(--ink-secondary)]">
+              <p className="mt-4 max-w-[68ch] border-t border-[var(--border-subtle)] pt-4 text-sm leading-relaxed text-[var(--ink-secondary)]">
                 {current.summary}
               </p>
             </div>

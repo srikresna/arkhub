@@ -16,12 +16,16 @@ import {
   type CrmTradingPlanItem
 } from "@/lib/api"
 import { formatPrice, formatSigned, humanizeStatusToken } from "@/lib/format"
+import { buildHubUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import { resolveCrmSymbolMapping } from "@/workspaces/quant/quantWhatIfHelpers"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   CrmBridgeModal,
   EMPTY_CRM_SIZING_DRAFT,
+  getDefaultContractMultiplier,
+  getDefaultSizeUnit,
   parseOptionalNumInput,
   type CrmBridgeSizingDraft
 } from "./CrmBridgeModal"
@@ -104,9 +108,15 @@ export function evaluateCrmSyncForAsset(
   activePlans: readonly CrmTradingPlanItem[],
   openTrades: readonly CrmTradeJournalItem[]
 ): CrmAssetSyncStatus {
-  const sym = symbol.toUpperCase()
-  const matchedPlans = activePlans.filter((p) => p.symbol.toUpperCase() === sym)
-  const matchedTrades = openTrades.filter((t) => t.symbol.toUpperCase() === sym)
+  const sym = resolveCrmSymbolMapping(symbol).asset
+  const matchedPlanEntries = activePlans
+    .map((plan) => ({ plan, mapped: resolveCrmSymbolMapping(plan.symbol) }))
+    .filter((entry) => entry.mapped.asset === sym)
+  const matchedTradeEntries = openTrades
+    .map((trade) => ({ trade, mapped: resolveCrmSymbolMapping(trade.symbol) }))
+    .filter((entry) => entry.mapped.asset === sym)
+  const matchedPlans = matchedPlanEntries.map((entry) => entry.plan)
+  const matchedTrades = matchedTradeEntries.map((entry) => entry.trade)
   const hasActive = matchedPlans.length > 0 || matchedTrades.length > 0
 
   if (!hasActive) {
@@ -122,11 +132,19 @@ export function evaluateCrmSyncForAsset(
   }
 
   const hasLongExposure =
-    matchedTrades.some((t) => t.direction === "long") ||
-    matchedPlans.some((p) => p.bias === "bullish")
+    matchedTradeEntries.some(({ trade, mapped }) =>
+      mapped.sign === -1 ? trade.direction === "short" : trade.direction === "long"
+    ) ||
+    matchedPlanEntries.some(({ plan, mapped }) =>
+      mapped.sign === -1 ? plan.bias === "bearish" : plan.bias === "bullish"
+    )
   const hasShortExposure =
-    matchedTrades.some((t) => t.direction === "short") ||
-    matchedPlans.some((p) => p.bias === "bearish")
+    matchedTradeEntries.some(({ trade, mapped }) =>
+      mapped.sign === -1 ? trade.direction === "long" : trade.direction === "short"
+    ) ||
+    matchedPlanEntries.some(({ plan, mapped }) =>
+      mapped.sign === -1 ? plan.bias === "bullish" : plan.bias === "bearish"
+    )
 
   const fightsVeto = hasVeto && hasLongExposure
   const fightsHeadwind = verdict === "HEADWIND" && hasLongExposure
@@ -198,11 +216,11 @@ export function CrmReverseSyncPill({
         <span>
           {status.hasConflict
             ? isId
-              ? "Konflik CRM"
-              : "CRM Conflict"
+              ? "Konflik Plan"
+              : "Plan Conflict"
             : isId
-              ? "Plan/Trade Aktif"
-              : "Active CRM"}
+              ? "Plan Aktif"
+              : "Active Plan"}
         </span>
       </Badge>
     )
@@ -233,12 +251,12 @@ export function CrmReverseSyncPill({
         </div>
       </div>
       <a
-        href="https://ark.srikresna.tech"
+        href={buildHubUrl()}
         target="_blank"
         rel="noreferrer"
         className="font-mono-num inline-flex items-center gap-1 text-[11px] underline"
       >
-        <span>ΦARK CRM</span>
+        <span>ΦARK Hub</span>
         <ArrowSquareOut size={11} />
       </a>
     </div>
@@ -281,25 +299,31 @@ export function CrmBridgeActions({
   const buildMacroNarrative = () => {
     const topDrivers = asset.drivers.slice(0, 3).map((d) => `${d.label} (${d.reading})`)
     const topShapley = [...(asset.active_drivers_now?.factors ?? [])]
+      .filter((f) => typeof f.shapley_r2_pct === "number" && Number.isFinite(f.shapley_r2_pct))
       .sort((a, b) => b.shapley_r2_pct - a.shapley_r2_pct)
       .slice(0, 2)
       .map((f) => `${f.label} ${f.shapley_r2_pct.toFixed(1)}% R²`)
     const fast = asset.fast_daily_bias
     const verdictLabel = humanizeStatusToken(liveVerdict)
     const fastLabel = fast ? `${humanizeStatusToken(fast.verdict)} (${formatSigned(fast.score, 0)})` : "N/A"
-    const quadrantLabel = quadrant ? humanizeStatusToken(quadrant) : "—"
+    const quadrantLabel = quadrant ? humanizeStatusToken(quadrant) : "N/A"
     const gateNote = asset.crypto_risk_context
       ? `Crypto Risk Guardrail: ${humanizeStatusToken(asset.crypto_risk_context.posture)}${asset.crypto_risk_context.veto_active ? " (Veto Active)" : ""}`
       : asset.metals_regime_context
         ? `Metals Defensive Overlay: ${asset.metals_regime_context.defensive_long_overlay_active ? "Active" : "Baseline"}`
         : "Risk Gates: Clear"
+    const totalR2Text =
+      typeof asset.active_drivers_now?.total_r2_pct === "number" &&
+      Number.isFinite(asset.active_drivers_now.total_r2_pct)
+        ? `${asset.active_drivers_now.total_r2_pct.toFixed(1)}% total${topShapley.length > 0 ? ` (${topShapley.join(", ")})` : ""}`
+        : "N/A"
 
     const lines = [
       `[ΦARK WATCH Snapshot · ${asset.symbol} · EOD ${asset.price_eod?.as_of ?? "latest"}]`,
-      `Macro Backdrop: Regime ${regimeScore !== null ? formatSigned(regimeScore, 2) : "—"} · Dalio Quadrant ${quadrantLabel}`,
+      `Macro Backdrop: Regime ${regimeScore !== null ? formatSigned(regimeScore, 2) : "N/A"} · Dalio Quadrant ${quadrantLabel}`,
       `Horizon Verdict: 20D PIT ${verdictLabel} (${formatSigned(liveScore, 0)}) vs 1–5D Fast ${fastLabel}`,
-      `Top Drivers: ${topDrivers.join(" | ") || "—"}`,
-      `Exact Shapley R²: ${asset.active_drivers_now ? `${asset.active_drivers_now.total_r2_pct.toFixed(1)}% total (${topShapley.join(", ")})` : "—"}`,
+      `Top Drivers: ${topDrivers.join(" | ") || "N/A"}`,
+      `Exact Shapley R²: ${totalR2Text}`,
       gateNote
     ]
     return lines.join("\n")
@@ -312,9 +336,14 @@ export function CrmBridgeActions({
     setBias(defaultBias)
     setDirection(defaultDir)
     setNarrative(buildMacroNarrative())
+    const range52wText =
+      typeof asset.price_eod?.range_52w_pos_pct === "number" &&
+      Number.isFinite(asset.price_eod.range_52w_pos_pct)
+        ? `${asset.price_eod.range_52w_pos_pct.toFixed(0)}%`
+        : "N/A"
     setKeyLevels(
       keyLevelsHint ||
-        (asset.price_eod ? `EOD Close ${formatPrice(asset.price_eod.close)} · 52W Pos ${asset.price_eod.range_52w_pos_pct.toFixed(0)}%` : "")
+        (asset.price_eod ? `EOD Close ${formatPrice(asset.price_eod.close)} · 52W Pos ${range52wText}` : "")
     )
     setInvalidation(
       liveVerdict === "TAILWIND"
@@ -332,7 +361,9 @@ export function CrmBridgeActions({
     )
     setSizing({
       ...EMPTY_CRM_SIZING_DRAFT,
-      entryPrice: asset.price_eod ? String(asset.price_eod.close) : ""
+      entryPrice: asset.price_eod ? String(asset.price_eod.close) : "",
+      sizeUnit: getDefaultSizeUnit(asset.group),
+      contractMultiplier: String(getDefaultContractMultiplier(asset.symbol))
     })
     setFeedback(null)
     setMode(nextMode)
@@ -345,8 +376,8 @@ export function CrmBridgeActions({
       setFeedback({
         kind: "ok",
         msg: isId
-          ? `Berhasil tersimpan ke ${periodType.toUpperCase()} Plan ΦARK CRM untuk ${asset.symbol}!`
-          : `Saved to ΦARK CRM ${periodType.toUpperCase()} Plan for ${asset.symbol}!`
+          ? `Tersimpan ke ${periodType.toUpperCase()} Plan ΦARK Hub untuk ${asset.symbol}.`
+          : `Saved to ΦARK Hub ${periodType.toUpperCase()} Plan for ${asset.symbol}.`
       })
     },
     onError: (err) => {
@@ -364,8 +395,8 @@ export function CrmBridgeActions({
       setFeedback({
         kind: "ok",
         msg: isId
-          ? `Trade + konteks makro ${asset.symbol} tercatat di Jurnal ΦARK CRM!`
-          : `Trade + macro context for ${asset.symbol} logged to ΦARK CRM Journal!`
+          ? `Trade dan konteks makro ${asset.symbol} tercatat di Jurnal ΦARK Hub.`
+          : `Trade and macro context for ${asset.symbol} logged to ΦARK Hub Journal.`
       })
     },
     onError: (err) => {
@@ -400,6 +431,15 @@ export function CrmBridgeActions({
       const takeProfit = parseOptionalNumInput(sizing.takeProfit)
       const riskAmount = parseOptionalNumInput(sizing.riskAmount)
       const positionSize = parseOptionalNumInput(sizing.positionSize)
+      const parsedMultiplier = parseOptionalNumInput(sizing.contractMultiplier)
+      const contractMultiplier =
+        parsedMultiplier !== null && parsedMultiplier > 0
+          ? parsedMultiplier
+          : getDefaultContractMultiplier(asset.symbol)
+      const notionalValue =
+        entryPrice !== null && entryPrice > 0 && positionSize !== null && positionSize > 0
+          ? Number((entryPrice * positionSize * contractMultiplier).toFixed(2))
+          : null
       const accountEquityAtEntry = parseOptionalNumInput(sizing.accountEquityAtEntry)
       journalMutation.mutate({
         assetClass,
@@ -410,7 +450,9 @@ export function CrmBridgeActions({
         takeProfit,
         riskAmount,
         positionSize,
-        sizeUnit: positionSize !== null ? sizing.sizeUnit || "lots" : null,
+        sizeUnit: positionSize !== null ? sizing.sizeUnit || getDefaultSizeUnit(asset.group) : null,
+        contractMultiplier: positionSize !== null ? contractMultiplier : null,
+        notionalValue,
         accountEquityAtEntry,
         setupTags: tags,
         submitForReview,

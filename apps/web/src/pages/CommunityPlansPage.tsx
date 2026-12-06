@@ -162,18 +162,18 @@ export function CommunityPlansPage() {
     <div className="space-y-6">
       <BlurFade delay={0.02}>
         <MagicPageHeader
-          eyebrow={isId ? "Collective Desk Intelligence" : "Collective Desk Intelligence"}
+          eyebrow="ΦARK · COLLECTIVE DESK"
           title={isId ? "Plan Komunitas" : "Community Plans"}
           description={
             isId
-              ? "Lihat konsensus bias komulatif per instrumen serta plan personal seluruh member ΦARK. Publikasikan plan milikmu terlebih dahulu untuk membuka periode aktif tanpa bias ikut-ikutan."
-              : "Explore cumulative bias consensus per instrument and personal member plans across ΦARK. Publish your own plan first to unlock the active period bias-free."
+              ? "Bias kolektif desk terbuka setelah plan pribadimu terkunci."
+              : "Collective desk bias opens once your own plan is locked."
           }
           actions={
             <Link to="/app/plans">
               <ShimmerButton type="button" size="sm">
                 <Plus className="h-3.5 w-3.5" />
-                {isId ? "Kelola Plan Saya" : "My Plans"}
+                {isId ? "Plan Saya" : "My Plans"}
               </ShimmerButton>
             </Link>
           }
@@ -211,7 +211,7 @@ export function CommunityPlansPage() {
                   value={activeTab}
                   onChange={setActiveTab}
                   options={[
-                    { value: "consensus", label: isId ? "Konsensus Komulatif" : "Consensus" },
+                    { value: "consensus", label: isId ? "Konsensus Kumulatif" : "Consensus" },
                     { value: "feed", label: isId ? "Plan Personal Member" : "Member Feed" }
                   ]}
                 />
@@ -237,17 +237,17 @@ export function CommunityPlansPage() {
                 <Lock className="h-5 w-5" />
               </div>
               <p className="font-mono-num mt-4 text-[11px] font-semibold tracking-[0.14em] text-[var(--accent-phi)] uppercase">
-                Publish-to-Unlock · Anti-Herd Bias
+                BLIND LOCK · ANTI-HERD BIAS
               </p>
               <h2 className="phark-heading-sans mt-2 text-2xl font-semibold text-[var(--ink-primary)]">
                 {isId
-                  ? `Publikasikan ${periodType === "daily" ? "Daily" : periodType === "weekly" ? "Weekly" : "Monthly"} Plan-mu untuk Membuka Konsensus`
-                  : `Publish Your ${periodType} Plan to Unlock Consensus`}
+                  ? `Kunci ${periodType === "daily" ? "Daily" : periodType === "weekly" ? "Weekly" : "Monthly"} Plan-mu Terlebih Dahulu`
+                  : `Publish Your ${periodType === "daily" ? "Daily" : periodType === "weekly" ? "Weekly" : "Monthly"} Plan First`}
               </h2>
               <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
                 {isId
-                  ? "Agar analisismu tetap objektif dan tidak terpengaruh bias orang lain, buat minimal 1 Trading Plan untuk periode aktif ini. Setelah terbit, seluruh Konsensus Komulatif & Plan Personal Member langsung terbuka."
-                  : "To keep your thesis independent and free from crowd bias, publish at least 1 Trading Plan for this active period. Once submitted, full Community Consensus and Member Plans unlock instantly."}
+                  ? "Tesis pribadimu berdiri sendiri sebelum melihat arah desk. Terbitkan minimal 1 plan pada periode aktif ini agar konsensus dan catatan member lain terbuka."
+                  : "Your thesis stands independent before reading the room. Publish at least 1 plan for this active period to view desk consensus and member plans."}
               </p>
 
               <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -287,8 +287,8 @@ export function CommunityPlansPage() {
               </div>
               <p className="mt-4 text-xs text-[var(--ink-muted)]">
                 {isId
-                  ? "Catatan: Periode arsip (hari/minggu/bulan sebelumnya) tetap terbuka bebas untuk studi kasus."
-                  : "Note: Past archived periods remain open anytime for post-session study."}
+                  ? "Periode arsip sebelumnya tetap terbuka untuk bahan evaluasi."
+                  : "Past archived periods remain open for post-session review."}
               </p>
             </div>
           </ShineBorder>
@@ -315,14 +315,14 @@ export function CommunityPlansPage() {
                 label={isId ? "Status Akses Periode" : "Period Access Status"}
                 value={
                   <span className="text-lg text-[var(--semantic-profit)]">
-                    {isId ? "Terbuka" : "Unlocked"}
+                    {isId ? "Terbuka" : "Open"}
                   </span>
                 }
                 sublabel={
                   data.isCurrentPeriod
                     ? isId
-                      ? "Plan pribadimu sudah terpublikasi"
-                      : "Your plan is published"
+                      ? "Plan pribadimu sudah terkunci"
+                      : "Your plan is locked"
                     : isId
                       ? "Mode arsip historis"
                       : "Historical archive mode"
@@ -339,8 +339,8 @@ export function CommunityPlansPage() {
                 title={isId ? "Belum ada konsensus pada periode ini" : "No consensus for this period"}
                 description={
                   isId
-                    ? "Jadilah yang pertama mempublikasikan plan atau pilih periode lain di filter atas."
-                    : "Be the first to publish a plan or select another period above."
+                    ? "Terbitkan plan pertama untuk periode ini atau pilih periode arsip di atas."
+                    : "Publish the first plan for this period or switch to an archived period above."
                 }
               />
             ) : (
@@ -363,7 +363,7 @@ export function CommunityPlansPage() {
                               </h3>
                               <Badge tone="neutral">{item.assetClass.toUpperCase()}</Badge>
                             </div>
-                            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                            <p className="font-mono-num mt-1 text-xs text-[var(--ink-muted)]">
                               {item.totalPlans} plan · {item.participantCount}{" "}
                               {isId ? "member" : "members"}
                             </p>
@@ -426,7 +426,7 @@ export function CommunityPlansPage() {
                         </div>
 
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--ink-muted)]">
+                          <div className="font-mono-num flex flex-wrap items-center gap-2 text-[11px] text-[var(--ink-muted)]">
                             <span>Valid: {item.validCount}</span>
                             <span>·</span>
                             <span>Invalid: {item.invalidatedCount}</span>
@@ -576,7 +576,7 @@ export function CommunityPlansPage() {
                               Key Levels
                             </span>
                             <p className="mt-0.5 truncate text-[var(--ink-primary)]">
-                              {plan.keyLevels || "—"}
+                              {plan.keyLevels || "-"}
                             </p>
                           </div>
                           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2">
@@ -584,13 +584,13 @@ export function CommunityPlansPage() {
                               Trigger
                             </span>
                             <p className="mt-0.5 truncate text-[var(--ink-primary)]">
-                              {plan.executionTrigger || "—"}
+                              {plan.executionTrigger || "-"}
                             </p>
                           </div>
                         </div>
 
                         <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
-                          <div className="flex items-center gap-2 text-[11px] text-[var(--ink-muted)]">
+                          <div className="font-mono-num flex items-center gap-2 text-[11px] text-[var(--ink-muted)]">
                             <Badge tone={plan.version > 1 ? "phi" : "neutral"} className="font-mono-num">
                               v{plan.version}
                             </Badge>
@@ -666,7 +666,7 @@ export function CommunityPlansPage() {
                   Key Levels
                 </p>
                 <p className="mt-1 text-xs text-[var(--ink-primary)]">
-                  {inspectPlan.keyLevels || "—"}
+                  {inspectPlan.keyLevels || "-"}
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
@@ -674,7 +674,7 @@ export function CommunityPlansPage() {
                   Invalidation
                 </p>
                 <p className="mt-1 text-xs text-[var(--ink-primary)]">
-                  {inspectPlan.invalidation || "—"}
+                  {inspectPlan.invalidation || "-"}
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
@@ -682,7 +682,7 @@ export function CommunityPlansPage() {
                   Trigger
                 </p>
                 <p className="mt-1 text-xs text-[var(--ink-primary)]">
-                  {inspectPlan.executionTrigger || "—"}
+                  {inspectPlan.executionTrigger || "-"}
                 </p>
               </div>
             </div>
@@ -707,7 +707,7 @@ export function CommunityPlansPage() {
                   {isId ? "Hasil After-Period Review" : "After-Period Review"}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--ink-primary)]">
-                  {inspectPlan.reviewNotes || "—"}
+                  {inspectPlan.reviewNotes || "-"}
                 </p>
               </div>
             ) : null}
@@ -716,7 +716,7 @@ export function CommunityPlansPage() {
               <div className="space-y-2">
                 <p className="inline-flex items-center gap-1.5 font-mono-num text-[10px] font-semibold tracking-[0.12em] text-[var(--accent-phi)] uppercase">
                   <History className="h-3.5 w-3.5" />
-                  Changelog Revisi ({inspectPlan.revisions.length})
+                  {isId ? "Changelog Revisi" : "Revision Changelog"} ({inspectPlan.revisions.length})
                 </p>
                 <div className="space-y-2 border-l-2 border-[var(--accent-phi)]/40 pl-3.5">
                   {inspectPlan.revisions.map((rev) => (

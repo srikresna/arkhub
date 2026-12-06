@@ -117,12 +117,12 @@ export function AdminMembersPage() {
   return (
     <BlurFade className="space-y-6">
       <MagicPageHeader
-        eyebrow="ADMIN CRM · DIRECTORY"
+        eyebrow="DESK OPS · DIRECTORY"
         title={t.admin.membersTitle}
         description={
           locale === "id"
-            ? "Kelola tier member, peran Discord & grup Telegram, serta riwayat sinkronisasi bot."
-            : "Manage member tiers, Discord roles & Telegram group access, and bot sync history."
+            ? "Direktori member, penugasan role, dan status sinkronisasi Discord/Telegram."
+            : "Member directory, role assignments, and Discord/Telegram sync status."
         }
         actions={
           membersQuery.data ? (
@@ -182,8 +182,12 @@ export function AdminMembersPage() {
         />
       ) : members.length === 0 ? (
         <EmptyState
-          title="No members found"
-          description="Members who register via email or Discord will appear in this directory."
+          title={locale === "id" ? "Member tidak ditemukan" : "No members found"}
+          description={
+            locale === "id"
+              ? "Member yang terdaftar tampil di direktori ini."
+              : "Registered members appear in this directory."
+          }
         />
       ) : (
         <MagicCard className="overflow-hidden p-0">
@@ -326,7 +330,7 @@ export function AdminMembersPage() {
 
             <div className="space-y-2.5">
               <p className="text-xs font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                Assign Roles (Auto-syncs Discord &amp; Telegram)
+                Assign Roles · Discord &amp; Telegram Sync
               </p>
               <div className="space-y-2">
                 {allRoles.map((role) => (
@@ -351,7 +355,7 @@ export function AdminMembersPage() {
                 id="member-admin-note"
                 value={draftNote}
                 onChange={(e) => setDraftNote(e.target.value)}
-                placeholder="Notes on membership verification, mentor assignment, or onboarding..."
+                placeholder="Verification, mentor, or desk access notes..."
               />
             </Field>
 

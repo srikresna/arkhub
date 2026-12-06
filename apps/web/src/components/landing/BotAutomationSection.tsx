@@ -49,20 +49,20 @@ export function BotAutomationSection() {
         formula="DISCORD OAUTH · TELEGRAM /verify · ⇄"
       />
       <div className="max-w-2xl" data-scroll-reveal>
-        <h2 className="phark-heading-sans text-3xl leading-[1.1] font-semibold text-[var(--ink-primary)] sm:text-4xl">
+        <h2 className="phark-heading-sans text-3xl leading-[1.1] font-semibold text-balance text-[var(--ink-primary)] sm:text-4xl">
           {locale === "id" ? (
             <>
               Terhubung Langsung ke{" "}
-              <em className="phark-editorial-italic font-normal">Discord &amp; Telegram</em> Komunitas.
+              <em className="phark-editorial-italic font-normal">Discord &amp; Telegram</em> Desk.
             </>
           ) : (
             <>
-              Connected Directly to Community{" "}
+              Synced Directly With Desk{" "}
               <em className="phark-editorial-italic font-normal">Discord &amp; Telegram</em>.
             </>
           )}
         </h2>
-        <p className="mt-4 text-base leading-relaxed text-[var(--ink-secondary)]">
+        <p className="mt-4 max-w-[58ch] text-base leading-relaxed text-[var(--ink-secondary)]">
           {t.landing.syncSectionDesc}
         </p>
       </div>
@@ -161,7 +161,7 @@ export function BotAutomationSection() {
             fill="var(--accent-phi)"
             fontSize="24"
             fontWeight="600"
-            fontFamily="Cormorant Garamond, Georgia, serif"
+            fontFamily="EB Garamond, Georgia, serif"
           >
             Φ
           </text>
@@ -338,7 +338,7 @@ export function BotAutomationSection() {
             fill="var(--accent-phi)"
             fontSize="14"
             fontWeight="600"
-            fontFamily="Cormorant Garamond, Georgia, serif"
+            fontFamily="EB Garamond, Georgia, serif"
           >
             Φ · {t.landing.syncNodeHubLabel}
           </text>
