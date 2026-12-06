@@ -182,6 +182,20 @@ export function OverviewInstStressStrip({
     }
 
     const fxG8 = (deepBundles.fx_g8_institutional ?? null) as FxG8InstitutionalBundle | null
+    const crossVol = (deepBundles.cross_asset_vol ?? null) as {
+      readonly items?: readonly { readonly series_id?: string; readonly value?: number | null }[]
+    } | null
+    const crossItems = crossVol?.items ?? []
+    const vixVal = crossItems.find((it) => (it.series_id ?? "").toUpperCase() === "FRED:VIXCLS")?.value
+    const moveVal = crossItems.find((it) => (it.series_id ?? "").toUpperCase() === "YAHOO:MOVE")?.value
+    const xccy7Shortage = Object.values(fxG8?.xccy_7pairs ?? {}).some(
+      (p) =>
+        String(p?.status ?? "").toLowerCase() === "ok" &&
+        String(p?.state ?? "").toUpperCase() === "USD_SHORTAGE"
+    )
+    const xccy4Shortage = xccyPairs.some((p) =>
+      String(p.state ?? "").toUpperCase().includes("SHORTAGE")
+    )
     const snbSurge = Boolean(fxG8?.intervention_tot_radar?.snb_sight_deposits?.surge_active)
     const mofActive = Boolean(
       fxG8?.intervention_tot_radar?.mof_intervention?.active ??
@@ -192,8 +206,10 @@ export function OverviewInstStressStrip({
     ).length
     const carryStress =
       (isNum(fsi) && fsi >= 2.0) ||
-      (cboe.some((c) => ["VIX", "VIXCLS"].includes(c.symbol.toUpperCase()) && isNum(c.value) && c.value >= 28)) ||
-      (cboe.some((c) => c.symbol.toUpperCase() === "MOVE" && isNum(c.value) && c.value >= 120))
+      (isNum(vixVal) && vixVal >= 28) ||
+      (isNum(moveVal) && moveVal >= 120) ||
+      xccy7Shortage ||
+      xccy4Shortage
     const fxAlertParts: string[] = []
     if (snbSurge) fxAlertParts.push("SNB Surge")
     if (mofActive) fxAlertParts.push("MoF JPY")

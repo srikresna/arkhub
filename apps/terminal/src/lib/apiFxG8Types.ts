@@ -220,13 +220,25 @@ export interface FxG8CbToneWire {
   readonly item_count: number
 }
 
+export interface FxG8XccyPairEntry {
+  readonly pair?: string
+  readonly status?: string | null
+  readonly trade_date?: string | null
+  readonly rate_source?: string | null
+  readonly rate_quality?: string | null
+  readonly front_3m_bp?: number | null
+  readonly tenor_1y_bp?: number | null
+  readonly slope_1y_3m_bp?: number | null
+  readonly state?: string | null
+}
+
 export interface FxG8InstitutionalBundle {
   readonly as_of: string
   readonly cb_scorecard: FxG8CbScorecard
   readonly policy_diffusion: FxG8PolicyDiffusion
   readonly heatmap_matrix: FxG8HeatmapMatrix
   readonly cross_asset_spillover: FxG8CrossAssetSpillover
-  readonly xccy_7pairs: Readonly<Record<string, unknown>>
+  readonly xccy_7pairs: Readonly<Record<string, FxG8XccyPairEntry>>
   readonly intervention_tot_radar: FxG8InterventionTotRadar
   readonly cb_tone_wire: FxG8CbToneWire
   readonly provenance: {

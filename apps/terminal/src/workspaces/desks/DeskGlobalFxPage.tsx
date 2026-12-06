@@ -81,20 +81,28 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
 
   const stressInputs = useMemo(() => {
     const fsiTotal = volPlumb?.ofr_fsi?.total ?? null
-    const cboe = volPlumb?.cboe_vol ?? []
-    const vixRow = cboe.find((r) => ["VIX", "VIXCLS"].includes(r.symbol.toUpperCase()))
-    const moveRow = cboe.find((r) => r.symbol.toUpperCase() === "MOVE")
+    const crossVol = (deepBundles?.cross_asset_vol ?? null) as {
+      readonly items?: readonly { readonly series_id?: string; readonly value?: number | null }[]
+    } | null
+    const crossItems = crossVol?.items ?? []
+    const vixRow = crossItems.find((r) => (r.series_id ?? "").toUpperCase() === "FRED:VIXCLS")
+    const moveRow = crossItems.find((r) => (r.series_id ?? "").toUpperCase() === "YAHOO:MOVE")
     const xccyPairs = data?.fx_xccy_term_structure?.pairs ?? []
-    const xccyShortageActive = xccyPairs.some((p) =>
-      String(p.state ?? "").toUpperCase().includes("SHORTAGE")
-    )
+    const xccy7Entries = Object.values(fxG8?.xccy_7pairs ?? {})
+    const xccyShortageActive =
+      xccyPairs.some((p) => String(p.state ?? "").toUpperCase().includes("SHORTAGE")) ||
+      xccy7Entries.some(
+        (p) =>
+          String(p?.status ?? "").toLowerCase() === "ok" &&
+          String(p?.state ?? "").toUpperCase() === "USD_SHORTAGE"
+      )
     return {
       fsiTotal,
-      vix: vixRow?.value ?? null,
-      move: moveRow?.value ?? null,
+      vix: isNum(vixRow?.value) ? vixRow.value : null,
+      move: isNum(moveRow?.value) ? moveRow.value : null,
       xccyShortageActive
     }
-  }, [data?.fx_xccy_term_structure?.pairs, volPlumb])
+  }, [data?.fx_xccy_term_structure?.pairs, deepBundles?.cross_asset_vol, fxG8?.xccy_7pairs, volPlumb])
 
   const kpis = useMemo(() => {
     const pairs = data?.fx_xccy_term_structure?.pairs ?? []
@@ -269,7 +277,11 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
 
       {activeTab === "scorecard" && (
         <div className="space-y-4">
-          <FxG8CentralBankScorecard isId={isId} scorecard={fxG8?.cb_scorecard} />
+          <FxG8CentralBankScorecard
+            isId={isId}
+            scorecard={fxG8?.cb_scorecard}
+            pbocPolicyRate={data?.bis?.policy_pboc ?? null}
+          />
           <MacroI101G7CbMatrixCard isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
         </div>
       )}

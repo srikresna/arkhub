@@ -26,7 +26,7 @@ export function buildG8ImpliedRatePathReceipt(
     "GLOBAL:YIELD_2Y_UK",
     "GLOBAL:POLICY_BOJ",
     "GLOBAL:YIELD_2Y_JP",
-    "RBA:CASH_TARGET",
+    "GLOBAL:POLICY_RBA",
     "RBA:ACGB_2Y",
     "BOC:TARGET_RATE",
     "BOC:GOC_2Y",

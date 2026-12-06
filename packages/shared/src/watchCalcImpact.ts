@@ -440,7 +440,8 @@ export function recomputeAssetImpact(
         reasonId,
         reasonEn,
         linkSeries: drv.link_series ?? null,
-        linkWorkspace: drv.link_workspace ?? null
+        linkWorkspace: drv.link_workspace ?? null,
+        calibrationStatus: drv.calibration_status ?? null
       })
     }
   }

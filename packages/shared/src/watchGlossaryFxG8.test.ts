@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import {
+  recomputeAssetImpact,
+  resetCalcParams,
   WATCH_GLOSSARY,
   WATCH_GLOSSARY_FX_G8,
   WATCH_INSTITUTIONAL_TRIGGER_KEYS
@@ -45,5 +47,41 @@ describe("I-102 WATCH_GLOSSARY_FX_G8 bilingual parity & exports", () => {
     expect(keys.has("fx_mof_jpy_intervention")).toBe(true)
     expect(keys.has("fx_carry_crash_gate")).toBe(true)
     expect(keys.has("fx_cb_verbal_intervention")).toBe(true)
+  })
+
+  test("preserves driver calibrationStatus through recomputeAssetImpact under custom weights", () => {
+    const res = recomputeAssetImpact(
+      {
+        symbol: "AUDJPY",
+        name: "Australian Dollar / Japanese Yen",
+        group: "FX_CROSS",
+        score: 40,
+        verdict: "TAILWIND",
+        drivers: [
+          {
+            id: "fx_rate_diff_2y",
+            domain: "MACRO",
+            label: "2Y Rate Differential",
+            reading: "+340 bp",
+            impact: 1,
+            weight: 20,
+            reason_id: "Spread 2Y mendukung AUDJPY",
+            reason_en: "2Y spread supports AUDJPY",
+            link_series: "RBA:ACGB_2Y",
+            link_workspace: "MACRO",
+            calibration_status: "DISPLAY_ONLY_PENDING_RQ09"
+          }
+        ]
+      },
+      {},
+      {
+        ...resetCalcParams(),
+        presetId: "custom",
+        driverWeightOverrides: { fx_rate_diff_2y: 28 }
+      }
+    )
+    expect(res.group).toBe("FX_CROSS")
+    expect(res.drivers[0]?.effectiveWeight).toBe(28)
+    expect(res.drivers[0]?.calibrationStatus).toBe("DISPLAY_ONLY_PENDING_RQ09")
   })
 })

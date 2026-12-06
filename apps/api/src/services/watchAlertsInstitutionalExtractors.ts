@@ -198,6 +198,40 @@ export function extractXccyShortages(bundle: Record<string, unknown> | null): Ma
       out.set(pair, { pair, frontBp, rateQuality, asOf })
     }
   }
+  const fxG8 = asAlertRecord(bundle?.fx_g8_institutional)
+  const xccy7 = asAlertRecord(fxG8?.xccy_7pairs)
+  if (xccy7) {
+    const fxAsOf = toStr(fxG8?.as_of) ?? asOf
+    for (const [key, rawRow] of Object.entries(xccy7)) {
+      const rec = asAlertRecord(rawRow)
+      if (!rec) continue
+      const status = (toStr(rec.status) ?? "").toLowerCase()
+      if (status !== "ok") continue
+      const pair = (toStr(rec.pair) ?? key).toUpperCase()
+      if (!pair || out.has(pair)) continue
+      const frontBp = toNum(rec.front_3m_bp)
+      const state = (toStr(rec.state) ?? "").toUpperCase()
+      const rateQuality = toStr(rec.rate_quality) ?? "unknown"
+      const isProxy = rateQuality === "sovereign_proxy" || pair === "AUDUSD"
+      const thresh = isProxy
+        ? INSTITUTIONAL_ALERT_DEFAULTS.xccyProxyShortageBp
+        : pair === "USDJPY"
+          ? INSTITUTIONAL_ALERT_DEFAULTS.xccyJpyShortageBp
+          : INSTITUTIONAL_ALERT_DEFAULTS.xccyEurGbpShortageBp
+      const triggered =
+        state === "USD_SHORTAGE" ||
+        state === "SHORTAGE" ||
+        (frontBp !== null && frontBp <= thresh)
+      if (triggered) {
+        out.set(pair, {
+          pair,
+          frontBp: frontBp ?? thresh,
+          rateQuality,
+          asOf: toStr(rec.trade_date) ?? fxAsOf
+        })
+      }
+    }
+  }
   return out
 }
 
@@ -408,20 +442,27 @@ export function extractFxCarryCrashGate(bundle: Record<string, unknown> | null):
   readonly asOf: string
 } {
   const vol = asAlertRecord(bundle?.i095_vol_plumbing)
+  const crossVol = asAlertRecord(bundle?.cross_asset_vol)
   const fx = asAlertRecord(bundle?.fx_g8_institutional)
   const ofrFsi = asAlertRecord(vol?.ofr_fsi)
   const fsi = toNum(ofrFsi?.total) ?? toNum(asAlertRecord(fx?.carry_crash_gate)?.ofr_fsi)
-  const cboeRows = Array.isArray(vol?.cboe_vol) ? vol.cboe_vol : []
   let vix = toNum(asAlertRecord(fx?.carry_crash_gate)?.vix)
   let move = toNum(asAlertRecord(fx?.carry_crash_gate)?.move)
-  for (const row of cboeRows) {
+  let volTs: string | null = null
+  const crossItems = Array.isArray(crossVol?.items) ? crossVol.items : []
+  for (const row of crossItems) {
     const rec = asAlertRecord(row)
     if (!rec) continue
-    const sym = (toStr(rec.symbol) ?? "").toUpperCase()
+    const sid = (toStr(rec.series_id) ?? "").toUpperCase()
     const val = toNum(rec.value)
     if (val === null) continue
-    if (sym === "VIX" || sym === "VIXCLS") vix = val
-    else if (sym === "MOVE") move = val
+    if (sid === "FRED:VIXCLS") {
+      vix = val
+      volTs = toStr(rec.ts) ?? volTs
+    } else if (sid === "YAHOO:MOVE") {
+      move = val
+      volTs = toStr(rec.ts) ?? volTs
+    }
   }
   const reasons: string[] = []
   if (fsi !== null && fsi >= INSTITUTIONAL_ALERT_DEFAULTS.carryCrashFsiMin) {
@@ -437,7 +478,7 @@ export function extractFxCarryCrashGate(bundle: Record<string, unknown> | null):
   if (xccyShortages.size > 0) {
     reasons.push(`XCCY_SHORTAGE(${Array.from(xccyShortages.keys()).join(",")})`)
   }
-  const asOf = toStr(vol?.as_of) ?? toStr(fx?.as_of) ?? "unknown"
+  const asOf = toStr(vol?.as_of) ?? volTs ?? toStr(fx?.as_of) ?? "unknown"
   return { active: reasons.length > 0, reasons, fsi, vix, move, asOf }
 }
 

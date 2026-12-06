@@ -4,16 +4,26 @@ import {
   extractFxCarryCrashGate,
   extractFxCbVerbalIntervention,
   extractFxMofJpyIntervention,
-  extractFxSnbSightDepSurge
+  extractFxSnbSightDepSurge,
+  extractXccyShortages
 } from "./watchAlertsInstitutionalExtractors"
 
 describe("I-102 FX institutional alert extractors & transitions", () => {
-  test("detects all 4 FX institutional triggers cleanly on false -> true transition", () => {
+  test("detects all 4 FX institutional triggers cleanly on false -> true transition using cross_asset_vol.items", () => {
     const prevBundle = {
       i095_vol_plumbing: {
         as_of: "2026-04-16",
         ofr_fsi: { total: 0.4 },
-        cboe_vol: [{ symbol: "VIX", value: 18.2 }, { symbol: "MOVE", value: 92.0 }]
+        cboe_vol: [
+          { series_id: "CBOE:VVIX", symbol: "VVIX", value: 94.0, ts: "2026-04-16" },
+          { series_id: "CBOE:COR1M", symbol: "COR1M", value: 21.0, ts: "2026-04-16" }
+        ]
+      },
+      cross_asset_vol: {
+        items: [
+          { series_id: "FRED:VIXCLS", label: "VIX (SPX 30D)", group: "EQUITY", ts: "2026-04-16", value: 18.2 },
+          { series_id: "YAHOO:MOVE", label: "ICE BofA MOVE (Rates)", group: "RATES", ts: "2026-04-16", value: 92.0 }
+        ]
       },
       fx_g8_institutional: {
         as_of: "2026-04-16",
@@ -32,8 +42,16 @@ describe("I-102 FX institutional alert extractors & transitions", () => {
     const nextBundle = {
       i095_vol_plumbing: {
         as_of: "2026-04-17",
-        ofr_fsi: { total: 2.35 },
-        cboe_vol: [{ symbol: "VIX", value: 30.4 }, { symbol: "MOVE", value: 124.5 }]
+        ofr_fsi: { total: 0.9 },
+        cboe_vol: [
+          { series_id: "CBOE:VVIX", symbol: "VVIX", value: 112.0, ts: "2026-04-17" }
+        ]
+      },
+      cross_asset_vol: {
+        items: [
+          { series_id: "FRED:VIXCLS", label: "VIX (SPX 30D)", group: "EQUITY", ts: "2026-04-17", value: 30.4 },
+          { series_id: "YAHOO:MOVE", label: "ICE BofA MOVE (Rates)", group: "RATES", ts: "2026-04-17", value: 124.5 }
+        ]
       },
       fx_g8_institutional: {
         as_of: "2026-04-17",
@@ -56,7 +74,12 @@ describe("I-102 FX institutional alert extractors & transitions", () => {
 
     expect(extractFxSnbSightDepSurge(nextBundle).active).toBe(true)
     expect(extractFxMofJpyIntervention(nextBundle).active).toBe(true)
-    expect(extractFxCarryCrashGate(nextBundle).active).toBe(true)
+    const carry = extractFxCarryCrashGate(nextBundle)
+    expect(carry.active).toBe(true)
+    expect(carry.vix).toBe(30.4)
+    expect(carry.move).toBe(124.5)
+    expect(carry.reasons).toContain("VIX=30.4")
+    expect(carry.reasons).toContain("MOVE=124.5")
     expect(extractFxCbVerbalIntervention(nextBundle).has("BOJ")).toBe(true)
 
     const transitions = detectInstitutionalTriggerTransitions(prevBundle, nextBundle)
@@ -68,5 +91,65 @@ describe("I-102 FX institutional alert extractors & transitions", () => {
 
     const duplicate = detectInstitutionalTriggerTransitions(nextBundle, nextBundle)
     expect(duplicate).toHaveLength(0)
+  })
+
+  test("detects USDCAD and NZDUSD shortages from fx_g8_institutional.xccy_7pairs and ignores unavailable rows", () => {
+    const bundle = {
+      i095_vol_plumbing: { as_of: "2026-04-17", ofr_fsi: { total: 0.2 } },
+      cross_asset_vol: {
+        items: [
+          { series_id: "FRED:VIXCLS", value: 16.5, ts: "2026-04-17" },
+          { series_id: "YAHOO:MOVE", value: 88.0, ts: "2026-04-17" }
+        ]
+      },
+      i095_global_fx_flows: {
+        as_of: "2026-04-17",
+        fx_xccy_term_structure: {
+          as_of: "2026-04-17",
+          pairs: [
+            { pair: "EURUSD", front_3m_bp: -6.0, state: "NORMAL", rate_quality: "ois_exact" }
+          ]
+        }
+      },
+      fx_g8_institutional: {
+        as_of: "2026-04-17",
+        xccy_7pairs: {
+          USDCAD: {
+            pair: "USDCAD",
+            status: "ok",
+            trade_date: "2026-04-17",
+            front_3m_bp: -31.5,
+            state: "USD_SHORTAGE",
+            rate_quality: "ois_exact"
+          },
+          NZDUSD: {
+            pair: "NZDUSD",
+            status: "ok",
+            trade_date: "2026-04-17",
+            front_3m_bp: -43.0,
+            state: "USD_SHORTAGE",
+            rate_quality: "sovereign_proxy"
+          },
+          USDCHF: {
+            pair: "USDCHF",
+            status: "unavailable",
+            trade_date: "2026-04-17",
+            front_3m_bp: -55.0,
+            state: "USD_SHORTAGE",
+            rate_quality: "ois_exact"
+          }
+        }
+      }
+    }
+
+    const shortages = extractXccyShortages(bundle)
+    expect(shortages.has("USDCAD")).toBe(true)
+    expect(shortages.has("NZDUSD")).toBe(true)
+    expect(shortages.has("USDCHF")).toBe(false)
+    expect(shortages.get("USDCAD")?.frontBp).toBe(-31.5)
+
+    const carry = extractFxCarryCrashGate(bundle)
+    expect(carry.active).toBe(true)
+    expect(carry.reasons.some((r) => r.includes("USDCAD") && r.includes("NZDUSD"))).toBe(true)
   })
 })

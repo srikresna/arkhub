@@ -11,6 +11,7 @@ import type {
   FxRiskContext
 } from "@/lib/apiFxG8Types"
 import { ASSET_GROUPS_ORDER } from "@/lib/navigation"
+import { buildG8ImpliedRatePathReceipt } from "@/lib/auditReceipts"
 import { getSeriesPolarity } from "@/lib/seriesPolarity"
 import { evaluateFxRiskOverlayStatus } from "@/workspaces/impact/FxRiskOverlayCard"
 import { filterDualCurrencyEvents } from "@/workspaces/impact/PairDualCurrencyEventStrip"
@@ -267,5 +268,16 @@ describe("I-102 Cross-Asset regime-shift filter, dual-currency calendar, risk ov
     expect(getSeriesPolarity("XCCY:USDCAD_3M")).toBe("higher_is_bullish")
     expect(getSeriesPolarity("RBA:ICP_BULK_USD")).toBe("higher_is_bullish")
     expect(getSeriesPolarity("RBNZ:OCR")).toBe("higher_is_stress")
+
+    const receipt = buildG8ImpliedRatePathReceipt({
+      as_of: "2026-04-17",
+      banks: [],
+      by_bank: {},
+      policy_diffusion: { hiking_count: 1, holding_count: 5, cutting_count: 2, net_diffusion_pct: -12.5 },
+      g8_liquidity_impulse_13w_pct: 0.4,
+      g8_liquidity_banks_included: 8
+    })
+    expect(receipt.exportSeriesIds).toContain("GLOBAL:POLICY_RBA")
+    expect(receipt.exportSeriesIds).not.toContain("RBA:CASH_TARGET")
   })
 })
