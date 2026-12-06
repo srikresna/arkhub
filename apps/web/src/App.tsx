@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { AppProvider, useApp } from "./lib/context"
 import { ToastProvider } from "./components/ui/Toast"
+import { PhiLoadingScreen } from "./components/PhiLoadingScreen"
 
 const LandingPage = lazy(() =>
   import("./pages/LandingPage").then((m) => ({ default: m.LandingPage }))
@@ -90,37 +91,29 @@ function createDefaultQueryClient() {
   })
 }
 
+function readStoredLocale(): "id" | "en" {
+  try {
+    return localStorage.getItem("phark_locale") === "en" ? "en" : "id"
+  } catch {
+    return "id"
+  }
+}
+
 function RouteFallback({
-  label = "Loading...",
-  fullPage = false
+  label,
+  fullPage = false,
+  locale
 }: {
   label?: string
   fullPage?: boolean
+  locale?: "id" | "en"
 }) {
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={
-        fullPage
-          ? "flex min-h-dvh items-center justify-center bg-[var(--bg-canvas)] px-6 py-12 text-[var(--ink-primary)]"
-          : "mx-auto w-full max-w-3xl py-8"
-      }
-    >
-      <div className="w-full max-w-md space-y-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-        <div className="flex items-center justify-between">
-          <span className="font-mono-num text-[11px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-            ΦARK · {label}
-          </span>
-          <span className="font-editorial text-sm text-[var(--accent-phi)]">Φ</span>
-        </div>
-        <div className="space-y-2">
-          <div className="h-3 w-3/4 animate-pulse rounded-xs bg-[var(--bg-subtle)]" />
-          <div className="h-3 w-full animate-pulse rounded-xs bg-[var(--bg-subtle)]" />
-          <div className="h-3 w-5/6 animate-pulse rounded-xs bg-[var(--bg-subtle)]" />
-        </div>
-      </div>
-    </div>
+    <PhiLoadingScreen
+      variant={fullPage ? "full" : "inline"}
+      label={label}
+      locale={locale ?? readStoredLocale()}
+    />
   )
 }
 
@@ -164,10 +157,10 @@ function RouteTitleSync() {
 }
 
 function ProtectedLayout() {
-  const { me, meLoading, t } = useApp()
+  const { me, meLoading, t, locale } = useApp()
 
   if (meLoading) {
-    return <RouteFallback label={t.common.loading} fullPage />
+    return <RouteFallback label={t.common.loading} locale={locale} fullPage />
   }
 
   if (!me) {
@@ -175,9 +168,9 @@ function ProtectedLayout() {
   }
 
   return (
-    <Suspense fallback={<RouteFallback label={t.common.loading} fullPage />}>
+    <Suspense fallback={<RouteFallback label={t.common.loading} locale={locale} fullPage />}>
       <AppShell>
-        <Suspense fallback={<RouteFallback label={t.common.loading} />}>
+        <Suspense fallback={<RouteFallback label={t.common.loading} locale={locale} />}>
           <Outlet />
         </Suspense>
       </AppShell>

@@ -442,7 +442,7 @@ export const dictionaries = {
       recentStream: "Riwayat Sinkronisasi Terbaru"
     },
     common: {
-      loading: "Memuat data...",
+      loading: "Menyelaraskan ritme desk",
       retry: "Coba Lagi",
       save: "Simpan",
       cancel: "Batal",
@@ -894,7 +894,7 @@ export const dictionaries = {
       recentStream: "Recent Sync Events"
     },
     common: {
-      loading: "Loading data...",
+      loading: "Aligning desk rhythm",
       retry: "Retry",
       save: "Save",
       cancel: "Cancel",

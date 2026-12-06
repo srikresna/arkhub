@@ -257,6 +257,97 @@ button:disabled,
   animation: ark-compute-sweep 1.2s var(--ease-standard) infinite;
 }
 
+@keyframes phi-grid-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes phi-spiral-trace {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.72;
+  }
+  58% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  82% {
+    stroke-dashoffset: 0;
+    opacity: 0.88;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0.72;
+  }
+}
+
+@keyframes phi-eye-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.32);
+  }
+}
+
+@keyframes phi-eye-ring {
+  0%,
+  100% {
+    opacity: 0.34;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes phi-rule-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+.phi-grid-fade {
+  animation: phi-grid-fade 420ms var(--ease-standard) both;
+}
+
+.phi-spiral-trace {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: phi-spiral-trace 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  will-change: stroke-dashoffset, opacity;
+}
+
+.phi-eye-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: phi-eye-breathe 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.phi-eye-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: phi-eye-ring 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.phi-rule-sweep {
+  animation: phi-rule-sweep 1.8s var(--ease-standard) infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -269,6 +360,20 @@ button:disabled,
   .ark-interactive-card:hover,
   .ark-interactive-card:active {
     transform: none;
+  }
+
+  .phi-spiral-trace {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+  }
+
+  .phi-eye-breathe,
+  .phi-eye-ring,
+  .phi-rule-sweep,
+  .phi-grid-fade {
+    animation: none !important;
+    transform: none !important;
   }
 }
 
