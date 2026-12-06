@@ -1,7 +1,6 @@
-import { ArrowSquareOut, Bank, CurrencyBtc, GlobeHemisphereWest, Vault } from "@phosphor-icons/react"
+import { ArrowSquareOut } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
-import { buildWikiUrl, findNavItem, type PageId } from "@/lib/navigation"
-import { cn } from "@/lib/utils"
+import { buildWikiUrl, findNavItem } from "@/lib/navigation"
 import { Badge } from "@/components/ui/badge"
 
 export type DeskPageId =
@@ -10,18 +9,6 @@ export type DeskPageId =
   | "desk_crypto_inst"
   | "desk_commodities"
 
-const DESK_TABS: readonly {
-  readonly id: DeskPageId
-  readonly shortId: string
-  readonly shortEn: string
-  readonly icon: typeof Bank
-}[] = [
-  { id: "desk_plumbing", shortId: "Treasury Plumbing", shortEn: "Treasury Plumbing", icon: Bank },
-  { id: "desk_global_fx", shortId: "Global Dollar & FX", shortEn: "Global Dollar & FX", icon: GlobeHemisphereWest },
-  { id: "desk_crypto_inst", shortId: "Crypto Institutional", shortEn: "Crypto Institutional", icon: CurrencyBtc },
-  { id: "desk_commodities", shortId: "Physical Commodities", shortEn: "Physical Commodities", icon: Vault }
-]
-
 interface DeskHeaderBarProps {
   readonly deskPage: DeskPageId
   readonly asOfUtc?: string | null
@@ -29,12 +16,12 @@ interface DeskHeaderBarProps {
 }
 
 export function DeskHeaderBar({ deskPage, asOfUtc, statusBadge }: DeskHeaderBarProps) {
-  const { locale, setPage } = useTerminal()
+  const { locale } = useTerminal()
   const isId = locale === "id"
   const navItem = findNavItem(deskPage)
 
   return (
-    <div className="space-y-2.5 rounded-[6px] border border-border bg-card p-3.5">
+    <div className="rounded-[6px] border border-border bg-card p-3.5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -67,29 +54,6 @@ export function DeskHeaderBar({ deskPage, asOfUtc, statusBadge }: DeskHeaderBarP
             <ArrowSquareOut size={12} aria-hidden="true" />
           </a>
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2.5">
-        {DESK_TABS.map((t) => {
-          const Icon = t.icon
-          const active = deskPage === t.id
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setPage(t.id as PageId)}
-              className={cn(
-                "font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 py-1.5 text-[11px] font-medium transition-colors",
-                active
-                  ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
-                  : "border-border bg-secondary/45 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"
-              )}
-            >
-              <Icon size={13} weight={active ? "fill" : "regular"} />
-              <span>{isId ? t.shortId : t.shortEn}</span>
-            </button>
-          )
-        })}
       </div>
     </div>
   )

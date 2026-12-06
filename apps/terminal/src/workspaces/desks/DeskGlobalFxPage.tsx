@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react"
-import { BookOpen } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type {
   FxG8InstitutionalBundle,
@@ -7,10 +6,8 @@ import type {
   I095VolPlumbingBundle
 } from "@/lib/api"
 import { formatMofYenBillions, isFiniteNum as isNum } from "@/lib/i096Format"
-import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { CurrencyFlagBadge, CurrencyPairFlag } from "@/components/CurrencyFlagBadge"
-import { Badge } from "@/components/ui/badge"
 import { MacroI095GlobalFxCard } from "@/workspaces/macro/MacroI095GlobalFxCard"
 import { MacroI096GlobalCurvesCharts } from "@/workspaces/macro/MacroI096GlobalCurvesCharts"
 import { MacroI101G7CbMatrixCard } from "@/workspaces/macro/MacroI101G7CbMatrixCard"
@@ -72,7 +69,7 @@ function fmtSignedBp(v: number | null | undefined): string {
 }
 
 export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPageProps) {
-  const { locale, openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance } = useTerminal()
   const [activeTab, setActiveTab] = useState<FxDeskTabId>("scorecard")
   const sanitizedBundles = useMemo(() => sanitizeGlobalFxBundles(deepBundles), [deepBundles])
   const data = (deepBundles?.i095_global_fx_flows ?? null) as I095GlobalFxFlowsBundle | null
@@ -180,37 +177,8 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
     ] as const
   }, [data, fxG8])
 
-  const wikiHref = buildWikiUrl("/desks/g8-fx-central-banks/", locale)
-
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-border bg-card/90 px-4 py-3">
-        <div className="space-y-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-mono-num text-sm font-semibold tracking-wide text-foreground uppercase">
-              {isId
-                ? "Meja Institusi FX G8, Bank Sentral & Arus Sovereign"
-                : "G8 FX Institutional, Central Banks & Sovereign Flows Desk"}
-            </h1>
-            <Badge variant="phi">G8 · 8 CB · 28 Pairs</Badge>
-          </div>
-          <p className="text-xs text-[var(--ink-secondary)]">
-            {isId
-              ? "Jalur suku bunga 8 bank sentral, heatmap 8×8, spillover lintas aset anti-Epps, 7-pair XCCY CIP, radar intervensi SNB/MoF & kawat nada resmi."
-              : "8 central bank implied rate paths, 8×8 heatmap, anti-Epps cross-asset spillover, 7-pair XCCY CIP, SNB/MoF intervention radar & official tone wire."}
-          </p>
-        </div>
-        <a
-          href={wikiHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-mono-num inline-flex min-h-[36px] items-center gap-1.5 rounded-[4px] border border-border bg-secondary/40 px-2.5 text-[11px] text-[var(--accent-phi)] hover:border-[var(--accent-phi)] sm:min-h-8"
-        >
-          <BookOpen size={13} />
-          <span>{isId ? "Wiki G8 FX" : "G8 FX Wiki"}</span>
-        </a>
-      </div>
-
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {kpis.map((k) => {
           const color =
@@ -262,10 +230,10 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "font-mono-num min-h-[36px] shrink-0 cursor-pointer rounded-[4px] px-3 text-[11px] font-semibold transition-colors",
+                  "font-mono-num min-h-[36px] shrink-0 cursor-pointer rounded-[4px] border px-3 text-[11px] font-semibold transition-colors",
                   active
-                    ? "bg-[var(--accent-phi)] text-[#0B0F17] shadow-xs"
-                    : "bg-transparent text-[var(--ink-primary)]/80 hover:bg-card hover:text-[var(--ink-primary)]"
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)] shadow-xs"
+                    : "border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-card hover:text-foreground"
                 )}
               >
                 {isId ? tab.labelId : tab.labelEn}

@@ -77,10 +77,10 @@ export function FxG8CrossAssetSpilloverPanel({
                 type="button"
                 onClick={() => setWindowMode(w)}
                 className={cn(
-                  "font-mono-num min-h-[30px] cursor-pointer rounded-[3px] px-2 text-[10px] uppercase sm:min-h-6",
+                  "font-mono-num min-h-[30px] cursor-pointer rounded-[3px] border px-2 text-[10px] uppercase sm:min-h-6",
                   windowMode === w
-                    ? "bg-[var(--accent-phi)] font-semibold text-background"
-                    : "text-[var(--ink-secondary)] hover:text-foreground"
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                    : "border-transparent text-[var(--ink-secondary)] hover:text-foreground"
                 )}
               >
                 {w.toUpperCase()}
