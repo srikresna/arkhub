@@ -1,12 +1,13 @@
 import { Elysia, t } from "elysia"
 import { Effect } from "effect"
-import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm"
+import { and, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm"
 import { DbService, roleSyncLogs, roles, userRoles, users } from "@phark/db"
-import { NotFoundError } from "@phark/shared"
+import { NotFoundError, ValidationError } from "@phark/shared"
 import { extractClientIp } from "../../middleware/rateLimit"
 import { invalidateAuthContextCache, requireAdmin } from "../../middleware/session"
 import { runEffect } from "../../runtime"
 import { insertAdminAuditLog } from "../../services/adminAudit"
+import { invalidateGamificationCaches } from "../../services/gamification"
 import { JobQueueService } from "../../services/jobs"
 
 function escapeLikePattern(raw: string): string {
@@ -348,5 +349,97 @@ export const adminMembersRoutes = new Elysia({ name: "phark.routes.admin.members
       }),
       set
     ),
+    { params: memberIdParamSchema }
+  )
+  .delete(
+    "/members/:id",
+    ({ request, params, set }) =>
+      runEffect(
+        Effect.gen(function* () {
+          const adminCtx = yield* requireAdmin(request.headers)
+          if (params.id === adminCtx.user.id) {
+            return yield* Effect.fail(
+              new ValidationError({
+                message: "Cannot delete your own admin account"
+              })
+            )
+          }
+
+          const dbService = yield* DbService
+          const ipAddress = extractClientIp(request)
+
+          const outcome = yield* dbService.query(
+            async (db) =>
+              db.transaction(async (tx) => {
+                const [target] = await tx
+                  .select({
+                    id: users.id,
+                    name: users.name,
+                    email: users.email
+                  })
+                  .from(users)
+                  .where(eq(users.id, params.id))
+                  .limit(1)
+
+                if (!target) {
+                  return { status: "not_found" as const }
+                }
+
+                const [targetAdminRow] = await tx
+                  .select({ id: roles.id })
+                  .from(userRoles)
+                  .innerJoin(roles, eq(userRoles.roleId, roles.id))
+                  .where(and(eq(userRoles.userId, target.id), eq(roles.isAdmin, true)))
+                  .limit(1)
+
+                if (targetAdminRow) {
+                  const [otherAdminCount] = await tx
+                    .select({ total: sql<number>`count(distinct ${userRoles.userId})::int` })
+                    .from(userRoles)
+                    .innerJoin(roles, eq(userRoles.roleId, roles.id))
+                    .where(and(eq(roles.isAdmin, true), ne(userRoles.userId, target.id)))
+
+                  if ((otherAdminCount?.total ?? 0) === 0) {
+                    return { status: "last_admin" as const }
+                  }
+                }
+
+                await tx.delete(users).where(eq(users.id, target.id))
+
+                await insertAdminAuditLog(tx, {
+                  actorUserId: adminCtx.user.id,
+                  action: "member.delete",
+                  targetType: "user",
+                  targetId: target.id,
+                  metadata: {
+                    name: target.name,
+                    email: target.email
+                  },
+                  ipAddress
+                })
+
+                return { status: "deleted" as const, target }
+              }),
+            "deleteMemberTx"
+          )
+
+          if (outcome.status === "not_found") {
+            return yield* Effect.fail(new NotFoundError({ resource: "Member", id: params.id }))
+          }
+          if (outcome.status === "last_admin") {
+            return yield* Effect.fail(
+              new ValidationError({
+                message: "Cannot delete the last remaining admin"
+              })
+            )
+          }
+
+          invalidateAuthContextCache(params.id)
+          invalidateGamificationCaches()
+
+          return { deleted: true, id: params.id }
+        }),
+        set
+      ),
     { params: memberIdParamSchema }
   )

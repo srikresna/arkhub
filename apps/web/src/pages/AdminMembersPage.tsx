@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowsClockwise, CheckCircle, MagnifyingGlass, WarningCircle } from "@phosphor-icons/react"
-import { api, type AdminMemberItem } from "../lib/api"
+import { ArrowsClockwise, CheckCircle, MagnifyingGlass, Trash, WarningCircle } from "@phosphor-icons/react"
+import { ApiError, api, type AdminMemberItem } from "../lib/api"
 import { useApp } from "../lib/context"
 import { BlurFade, MagicCard, MagicPageHeader, NumberTicker } from "../components/magic/MagicPrimitives"
 import {
   Badge,
   Button,
   Checkbox,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   Field,
@@ -26,7 +27,7 @@ import {
 import { useToast } from "../components/ui/Toast"
 
 export function AdminMembersPage() {
-  const { t, locale } = useApp()
+  const { me, t, locale } = useApp()
   const { notify } = useToast()
   const queryClient = useQueryClient()
   const [search, setSearch] = useState("")
@@ -34,6 +35,7 @@ export function AdminMembersPage() {
   const [roleFilter, setRoleFilter] = useState("")
   const [syncFilter, setSyncFilter] = useState("")
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string; email: string } | null>(null)
   const [draftRoleIds, setDraftRoleIds] = useState<string[]>([])
   const [draftNote, setDraftNote] = useState("")
 
@@ -97,6 +99,26 @@ export function AdminMembersPage() {
       )
     },
     onError: () => notify(t.common.errorGeneric, "error")
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.admin.deleteMember(id),
+    onSuccess: (_res, id) => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "members"] })
+      queryClient.invalidateQueries({ queryKey: ["admin", "audit-logs"] })
+      if (selectedId === id) {
+        setSelectedId(null)
+      }
+      setDeleteTarget(null)
+      notify(
+        locale === "id" ? "Akun member berhasil dihapus." : "Member account deleted.",
+        "success"
+      )
+    },
+    onError: (err) => {
+      const msg = err instanceof ApiError ? err.message : t.common.errorGeneric
+      notify(msg, "error")
+    }
   })
 
   const openMember = (m: AdminMemberItem) => {
@@ -254,6 +276,18 @@ export function AdminMembersPage() {
                         <Button variant="secondary" size="sm" onClick={() => openMember(m)}>
                           {t.admin.assignRole}
                         </Button>
+                        {m.id !== me?.user.id ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={deleteMutation.isPending}
+                            onClick={() => setDeleteTarget({ id: m.id, name: m.name, email: m.email })}
+                            aria-label={`${locale === "id" ? "Hapus" : "Delete"} ${m.name}`}
+                            className="text-[var(--ink-muted)] hover:text-[var(--semantic-loss)]"
+                          >
+                            <Trash size={15} aria-hidden="true" />
+                          </Button>
+                        ) : null}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -302,6 +336,19 @@ export function AdminMembersPage() {
                     <ArrowsClockwise size={14} aria-hidden="true" />
                     <span>Sync</span>
                   </Button>
+                  {m.id !== me?.user.id ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => setDeleteTarget({ id: m.id, name: m.name, email: m.email })}
+                      aria-label={`${locale === "id" ? "Hapus" : "Delete"} ${m.name}`}
+                      className="text-[var(--semantic-loss)]"
+                    >
+                      <Trash size={14} aria-hidden="true" />
+                      <span>{t.common.delete}</span>
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             ))}
@@ -380,6 +427,23 @@ export function AdminMembersPage() {
               >
                 {t.admin.forceResync}
               </Button>
+              {detailQuery.data.member.id !== me?.user.id ? (
+                <Button
+                  variant="ghost"
+                  disabled={deleteMutation.isPending}
+                  onClick={() =>
+                    setDeleteTarget({
+                      id: detailQuery.data.member.id,
+                      name: detailQuery.data.member.name,
+                      email: detailQuery.data.member.email
+                    })
+                  }
+                  className="text-[var(--semantic-loss)] hover:bg-[var(--semantic-loss-soft)]"
+                >
+                  <Trash size={14} aria-hidden="true" />
+                  <span>{locale === "id" ? "Hapus Member" : "Delete Member"}</span>
+                </Button>
+              ) : null}
             </div>
 
             <div className="border-t border-[var(--border-subtle)] pt-5">
@@ -423,6 +487,29 @@ export function AdminMembersPage() {
           </div>
         ) : null}
       </SlideOver>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={
+          deleteTarget
+            ? locale === "id"
+              ? `Hapus akun "${deleteTarget.name}"?`
+              : `Delete account "${deleteTarget.name}"?`
+            : ""
+        }
+        description={
+          deleteTarget
+            ? locale === "id"
+              ? `Akun ${deleteTarget.email} beserta seluruh sesi, plan, jurnal, dan data terkait akan dihapus permanen.`
+              : `Account ${deleteTarget.email} and all linked sessions, plans, journals, and related records will be permanently removed.`
+            : ""
+        }
+        confirmLabel={t.common.delete}
+        cancelLabel={t.common.cancel}
+        loading={deleteMutation.isPending}
+        onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </BlurFade>
   )
 }

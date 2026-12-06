@@ -40,6 +40,10 @@ export const adminApi = {
       body: JSON.stringify(payload)
     }),
   resyncMember: (id: string) => request(`/api/admin/members/${id}/resync`, { method: "POST" }),
+  deleteMember: (id: string) =>
+    request<{ deleted: boolean; id: string }>(`/api/admin/members/${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    }),
   listRoles: () => request<{ roles: RoleRecord[] }>("/api/admin/roles"),
   createRole: (payload: CreateRoleInput) =>
     request<{ role: RoleRecord }>("/api/admin/roles", {
