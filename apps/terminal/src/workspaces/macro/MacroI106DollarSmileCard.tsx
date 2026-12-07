@@ -423,9 +423,13 @@ export function MacroI106DollarSmileCard({
       ) : (
         <div className="min-w-0 max-w-full space-y-3.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant={regimeVariant(smile.regime)}>{regimeLabel}</Badge>
-              <Badge variant={usdBias.variant}>{usdBias.label}</Badge>
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+              <Badge variant={regimeVariant(smile.regime)} className="max-w-full whitespace-normal text-left leading-snug">
+                {regimeLabel}
+              </Badge>
+              <Badge variant={usdBias.variant} className="max-w-full whitespace-normal text-left leading-snug">
+                {usdBias.label}
+              </Badge>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--ink-secondary)]">
               <GlossaryTerm termKey="dollar_smile_theory" label={isId ? "Teori Dollar Smile" : "Dollar Smile Theory"} className="text-[11px]" />

@@ -294,9 +294,9 @@ export const WATCH_GLOSSARY_QUANT_EXTRA: Readonly<Record<string, WatchGlossaryEn
     titleId: "Market Seasonality Engine (10Y / 15Y / ALL & YTD)",
     titleEn: "Market Seasonality Engine (10Y / 15Y / ALL & YTD)",
     plainId:
-      "Peta musiman lintas 14 aset makro menggunakan seri harga tersambung rasio 1973-2026 untuk mengukur tingkat kemenangan bulanan dan kuartalan serta return median historis. Lintasan Year-to-Date (YTD) aktif dibandingkan terhadap pita antar-kuartil P25-P75 untuk menilai apakah pergerakan tahun berjalan sejalan dengan pola musiman.",
+      "Peta musiman lintas 39 aset makro menggunakan seri harga tersambung rasio 1973-2026 untuk mengukur tingkat kemenangan bulanan dan kuartalan serta return median historis. Lintasan Year-to-Date (YTD) aktif dibandingkan terhadap pita antar-kuartil P25-P75 untuk menilai apakah pergerakan tahun berjalan sejalan dengan pola musiman.",
     plainEn:
-      "Cross-asset seasonality map across 14 macro assets built on ratio-stitched 1973-2026 history to report monthly and quarterly win rates and historical median returns. The live Year-to-Date (YTD) trajectory is tracked against the P25-P75 interquartile envelope to evaluate seasonal alignment.",
+      "Cross-asset seasonality map across 39 macro assets built on ratio-stitched 1973-2026 history to report monthly and quarterly win rates and historical median returns. The live Year-to-Date (YTD) trajectory is tracked against the P25-P75 interquartile envelope to evaluate seasonal alignment.",
     formula: "WinRate_m = (1/N) * Σ I(r_{y,m} > 0) · YTD_Path(d) vs Median & [P25, P75]",
     foundationId:
       "Seluruh transisi dari seri proksi historis ke kontrak berjangka atau spot aktif disambungkan secara rasio agar tanggal sambungan tidak menciptakan lonjakan return buatan. Evaluasi memakai median dan pita P25-P75 supaya satu tahun krisis ekstrem tidak mendistorsi norma musiman.",
