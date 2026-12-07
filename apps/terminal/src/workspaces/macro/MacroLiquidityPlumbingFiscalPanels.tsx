@@ -27,6 +27,7 @@ import {
   parseFiscalFallback,
   type BundleMap
 } from "./macroHelpers"
+import { MacroI106FiscalDivergenceCard } from "./MacroI106FiscalDivergenceCard"
 
 interface MacroFinancialConditionsPanelProps {
   readonly isId: boolean
@@ -207,8 +208,9 @@ export function MacroTreasuryFiscalPanel({
   const deficitPctGdp = bundleLatest(bundles, "FRED:FYFSGDA188S")
 
   return (
-    <FunnelPanel
-      title={isId ? "Lelang Obligasi Treasury AS, Beban Bunga & Inventori Primary Dealer" : "US Treasury Auctions, Debt Cost & Primary Dealer Inventory"}
+    <div className="space-y-4">
+      <FunnelPanel
+        title={isId ? "Lelang Obligasi Treasury AS, Beban Bunga & Inventori Primary Dealer" : "US Treasury Auctions, Debt Cost & Primary Dealer Inventory"}
       stage="LOCAL"
       beginnerSummary={
         isId
@@ -341,7 +343,9 @@ export function MacroTreasuryFiscalPanel({
           )}
         </div>
       </div>
-    </FunnelPanel>
+      </FunnelPanel>
+      <MacroI106FiscalDivergenceCard isId={isId} deepBundles={deepBundles} />
+    </div>
   )
 }
 

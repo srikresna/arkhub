@@ -3,6 +3,7 @@ import {
   checkMetricStaleness,
   fmtBandClause,
   fmtDeltaClause,
+  fmtNum,
   fmtUnitValue,
   isMinObsInsufficient,
   joinParens,
@@ -11,6 +12,7 @@ import {
   type MetricPolarity,
   type TierARule,
   type VerdictInput,
+  type VerdictLang,
   type VerdictSeverity
 } from "./watchVerdictsTypes"
 import { WATCH_VERDICT_MACRO_RULES } from "./watchVerdictsMacro"
@@ -65,6 +67,7 @@ export function inferMetricPolarity(input: VerdictInput): MetricPolarity {
   if (
     id.includes("VIX") ||
     id.includes("OAS") ||
+    id.includes("CDS") ||
     id.includes("GPR") ||
     id.includes("UNRATE") ||
     id.includes("ICSA") ||
@@ -100,6 +103,25 @@ export function inferMetricPolarity(input: VerdictInput): MetricPolarity {
   return "neutral"
 }
 
+function isFractionBpsMetric(metricId: string, unit: string): boolean {
+  const u = (unit || "").trim().toLowerCase()
+  if (!u.startsWith("fraction")) return false
+  const id = metricId.trim().toUpperCase()
+  return id.includes("CDS") || id.includes("SPREAD") || u.includes("bps")
+}
+
+function formatVerdictVal(
+  value: number,
+  unit: string,
+  metricId: string,
+  lang: VerdictLang
+): string {
+  if (isFractionBpsMetric(metricId, unit)) {
+    return `${fmtNum(value * 10_000, 1, lang)} bps`
+  }
+  return fmtUnitValue(value, unit, lang)
+}
+
 function buildTierBFallback(
   inp: VerdictInput,
   allowStats: boolean
@@ -122,9 +144,15 @@ function buildTierBFallback(
     }
   }
 
-  const valStr = fmtUnitValue(inp.value, inp.unit, inp.lang)
+  const fractionBps = isFractionBpsMetric(inp.metricId, inp.unit)
+  const valStr = formatVerdictVal(inp.value, inp.unit, inp.metricId, inp.lang)
   const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
-  const dir = fmtDeltaClause(inp.delta, inp.unit, inp.deltaWindowLabel, inp.lang)
+  const dir = fmtDeltaClause(
+    fractionBps && inp.delta !== null ? inp.delta * 10_000 : inp.delta,
+    fractionBps ? "bps" : inp.unit,
+    inp.deltaWindowLabel,
+    inp.lang
+  )
   const polarity = inferMetricPolarity(inp)
 
   const highZone =

@@ -18,12 +18,17 @@ const REQUIRED_NEW_GLOSSARY_KEYS = [
   "granger_lead_lag",
   "event_study_car",
   "walk_forward_ic_sharpe",
-  "alfred_vintage_revisions"
+  "alfred_vintage_revisions",
+  "market_seasonality",
+  "sector_rotation_clock",
+  "imf_fiscal_impulse_capb",
+  "twin_deficits_g8",
+  "dollar_smile_theory"
 ] as const
 
 describe("Wave A/B/C shared glossary, presets, and decision rules audit", () => {
-  test("exports all 12 new bilingual glossary entries and references on lineage L1/L2/L4", () => {
-    expect(Object.keys(WATCH_GLOSSARY_QUANT_EXTRA)).toHaveLength(12)
+  test("exports all 17 new bilingual glossary entries and references on lineage L1/L2/L4", () => {
+    expect(Object.keys(WATCH_GLOSSARY_QUANT_EXTRA)).toHaveLength(17)
     for (const key of REQUIRED_NEW_GLOSSARY_KEYS) {
       const entry = WATCH_GLOSSARY[key]
       expect(entry).toBeDefined()

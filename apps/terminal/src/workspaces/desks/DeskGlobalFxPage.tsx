@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { ArrowRight } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type {
   FxG8InstitutionalBundle,
@@ -8,9 +9,12 @@ import type {
 import { formatMofYenBillions, isFiniteNum as isNum } from "@/lib/i096Format"
 import { cn } from "@/lib/utils"
 import { CurrencyFlagBadge, CurrencyPairFlag } from "@/components/CurrencyFlagBadge"
+import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { Badge } from "@/components/ui/badge"
 import { MacroI095GlobalFxCard } from "@/workspaces/macro/MacroI095GlobalFxCard"
 import { MacroI096GlobalCurvesCharts } from "@/workspaces/macro/MacroI096GlobalCurvesCharts"
 import { MacroI101G7CbMatrixCard } from "@/workspaces/macro/MacroI101G7CbMatrixCard"
+import { MacroI106DollarSmileCard } from "@/workspaces/macro/MacroI106DollarSmileCard"
 import { MacroGlobal39CbMatrixCard } from "@/workspaces/macro/MacroGlobal39CbMatrixCard"
 import { MacroFairValueCard } from "@/workspaces/macro/MacroFairValueCard"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
@@ -48,7 +52,10 @@ const FX_DESK_GLOSSARY_TERMS: readonly { readonly termKey: string; readonly labe
   { termKey: "boj_tankan_di", label: "Tankan" },
   { termKey: "imf_cofer_irfcl", label: "COFER" },
   { termKey: "tic_capital_flows", label: "TIC" },
-  { termKey: "fx_carry_crash_gate", label: "RQ-09" }
+  { termKey: "fx_carry_crash_gate", label: "RQ-09" },
+  { termKey: "dollar_smile_theory", label: "Dollar Smile" },
+  { termKey: "imf_fiscal_impulse_capb", label: "CAPB Impulse" },
+  { termKey: "twin_deficits_g8", label: "Twin Deficits" }
 ]
 
 export const GLOBAL_FX_CHART_SERIES: readonly DeskSeriesOption[] = [
@@ -88,13 +95,59 @@ export function formatBtpBundSpread(bp: number | null | undefined): string {
   return `BTP−Bund ${bp > 0 ? "+" : ""}${bp.toFixed(0)}bp`
 }
 
+interface CompactFiscalCountry {
+  readonly iso3?: string | null
+  readonly code?: string | null
+  readonly currency?: string | null
+  readonly name_en?: string | null
+  readonly name_id?: string | null
+  readonly fiscal_balance_pct?: number | null
+  readonly fiscal_impulse_pp?: number | null
+  readonly twin_balance_pct?: number | null
+  readonly stance?: string | null
+}
+
+interface CompactFiscalPayload {
+  readonly as_of?: string | null
+  readonly actual_year?: number | string | null
+  readonly summary?: {
+    readonly us_minus_g7_balance_pp?: number | null
+    readonly us_minus_g7_impulse_pp?: number | null
+    readonly expansionary_count?: number | null
+    readonly consolidation_count?: number | null
+    readonly neutral_count?: number | null
+  } | null
+  readonly countries?: readonly CompactFiscalCountry[] | null
+}
+
+function fmtSignedPp(v: number | null | undefined, suffix = "pp"): string {
+  if (!isNum(v)) return "—"
+  const r = Math.abs(v) < 0.05 ? 0 : v
+  return `${r > 0 ? "+" : ""}${r.toFixed(1)}${suffix}`
+}
+
+function localizeFiscalStance(
+  stance: string | null | undefined,
+  isId: boolean
+): { readonly label: string; readonly variant: "warn" | "profit" | "secondary" } {
+  const up = (stance ?? "").toUpperCase()
+  if (up === "EXPANSIONARY") return { label: isId ? "Ekspansi" : "Expansion", variant: "warn" }
+  if (up === "CONSOLIDATION") return { label: isId ? "Konsolidasi" : "Consolidation", variant: "profit" }
+  return { label: isId ? "Netral" : "Neutral", variant: "secondary" }
+}
+
 export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPageProps) {
-  const { openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance, setPage } = useTerminal()
   const [activeTab, setActiveTab] = useState<FxDeskTabId>("scorecard")
   const sanitizedBundles = useMemo(() => sanitizeGlobalFxBundles(deepBundles), [deepBundles])
   const data = (deepBundles?.i095_global_fx_flows ?? null) as I095GlobalFxFlowsBundle | null
   const fxG8 = (deepBundles?.fx_g8_institutional ?? null) as FxG8InstitutionalBundle | null
   const volPlumb = (deepBundles?.i095_vol_plumbing ?? null) as I095VolPlumbingBundle | null
+  const fiscal = (deepBundles?.g8_fiscal_divergence ?? null) as CompactFiscalPayload | null
+  const fiscalCountries = useMemo(
+    () => (Array.isArray(fiscal?.countries) ? fiscal.countries.slice(0, 8) : []),
+    [fiscal?.countries]
+  )
 
   const stressInputs = useMemo(() => {
     const fsiTotal = volPlumb?.ofr_fsi?.total ?? null
@@ -316,6 +369,174 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
             scorecard={fxG8?.cb_scorecard}
             pbocPolicyRate={data?.bis?.policy_pboc ?? null}
           />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <div className="min-w-0 xl:col-span-7">
+              <MacroI106DollarSmileCard
+                isId={isId}
+                deepBundles={deepBundles}
+                asOfUtc={asOfUtc}
+                compact
+              />
+            </div>
+            <div className="min-w-0 xl:col-span-5">
+              <FunnelPanel
+                className="min-w-0 max-w-full"
+                title={
+                  isId
+                    ? "Divergensi Fiskal G8 · IMF CAPB & Twin Deficits"
+                    : "G8 Fiscal Divergence · IMF CAPB & Twin Deficits"
+                }
+                stage="LOCAL"
+                glossaryKey="imf_fiscal_impulse_capb"
+                asOfUtc={fiscal?.as_of ?? asOfUtc}
+                headerRight={
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="outline">DISPLAY ONLY</Badge>
+                    <button
+                      type="button"
+                      onClick={() => setPage("liq_fiscal")}
+                      className="font-mono-num inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/60 bg-[var(--accent-phi-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] transition-opacity hover:opacity-85"
+                    >
+                      <span>{isId ? "Fiskal G8 Lengkap" : "Full G8 Fiscal"}</span>
+                      <ArrowRight size={11} />
+                    </button>
+                  </div>
+                }
+                beginnerSummary={
+                  isId
+                    ? "Membandingkan defisit anggaran, impuls fiskal (-ΔCAPB), dan saldo kembar antar ekonomi G8. Divergensi stimulus fiskal antar negara memengaruhi arah suku bunga riil dan nilai tukar."
+                    : "Compares headline budget balances, fiscal impulse (-ΔCAPB), and twin balances across G8 economies. Cross-country fiscal stimulus divergence drives real rate spreads and medium-term FX trends."
+                }
+              >
+                {!fiscal || fiscalCountries.length === 0 ? (
+                  <div className="hairline-subtle flex h-44 flex-col items-center justify-center gap-2 p-4 text-center text-xs text-[var(--ink-muted)]">
+                    <span>
+                      {isId
+                        ? "Menunggu snapshot IMF WEO G8 Fiscal Divergence."
+                        : "Awaiting IMF WEO G8 Fiscal Divergence snapshot."}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPage("liq_fiscal")}
+                      className="font-mono-num inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-[4px] border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
+                    >
+                      <span>{isId ? "Buka Halaman Fiskal & Lelang" : "Open Fiscal & Auctions Page"}</span>
+                      <ArrowRight size={12} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3 text-xs">
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="rounded-[5px] border border-border bg-secondary/40 p-2">
+                        <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
+                          {isId ? "Defisit US vs G7" : "US vs G7 Bal"}
+                        </div>
+                        <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                          {fmtSignedPp(fiscal.summary?.us_minus_g7_balance_pp)}
+                        </div>
+                      </div>
+                      <div className="rounded-[5px] border border-border bg-secondary/40 p-2">
+                        <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
+                          {isId ? "Impuls US vs G7" : "US vs G7 Imp"}
+                        </div>
+                        <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--accent-phi)]">
+                          {fmtSignedPp(fiscal.summary?.us_minus_g7_impulse_pp)}
+                        </div>
+                      </div>
+                      <div className="rounded-[5px] border border-border bg-secondary/40 p-2">
+                        <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
+                          {isId ? "Sikap Fiskal" : "Stance Mix"}
+                        </div>
+                        <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                          {`${fiscal.summary?.expansionary_count ?? 0}E · ${fiscal.summary?.neutral_count ?? 0}N · ${fiscal.summary?.consolidation_count ?? 0}C`}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="max-w-full overflow-x-auto rounded-[5px] border border-border">
+                      <table className="w-full min-w-[320px] text-left font-mono-num text-[11px]">
+                        <thead className="bg-secondary/60 text-[9px] text-[var(--ink-muted)] uppercase">
+                          <tr className="border-b border-border">
+                            <th className="px-2 py-1.5">{isId ? "Ekonomi" : "Economy"}</th>
+                            <th className="px-2 py-1.5 text-right">{isId ? "Defisit" : "Balance"}</th>
+                            <th className="px-2 py-1.5 text-right">{isId ? "Impuls" : "Impulse"}</th>
+                            <th className="px-2 py-1.5 text-right">
+                              <GlossaryTerm termKey="twin_deficits_g8" label="Twin" className="text-[9px]" />
+                            </th>
+                            <th className="px-2 py-1.5 text-right">{isId ? "Sikap" : "Stance"}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/50">
+                          {fiscalCountries.map((c, idx) => {
+                            const iso3 = (c.iso3 ?? c.code ?? `G${idx}`).toUpperCase()
+                            const stanceBadge = localizeFiscalStance(c.stance, isId)
+                            return (
+                              <tr
+                                key={iso3}
+                                tabIndex={0}
+                                onClick={() => openSeriesProvenance(`IMF_FISCAL:${iso3}_BALANCE_GDP`)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault()
+                                    openSeriesProvenance(`IMF_FISCAL:${iso3}_BALANCE_GDP`)
+                                  }
+                                }}
+                                className="cursor-pointer transition-colors hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-phi)]"
+                              >
+                                <td className="px-2 py-1.5">
+                                  <div className="flex items-center gap-1.5">
+                                    {c.currency && <CurrencyFlagBadge currency={c.currency} size="xs" />}
+                                    <span className="font-semibold text-foreground">{iso3}</span>
+                                  </div>
+                                </td>
+                                <td className="px-2 py-1.5 text-right text-foreground">
+                                  {isNum(c.fiscal_balance_pct) ? `${c.fiscal_balance_pct.toFixed(1)}%` : "—"}
+                                </td>
+                                <td
+                                  className="px-2 py-1.5 text-right font-semibold"
+                                  style={{
+                                    color: !isNum(c.fiscal_impulse_pp) || Math.abs(c.fiscal_impulse_pp) < 0.05
+                                      ? "var(--ink-secondary)"
+                                      : c.fiscal_impulse_pp > 0
+                                        ? "var(--semantic-warn)"
+                                        : "var(--semantic-profit)"
+                                  }}
+                                >
+                                  {fmtSignedPp(c.fiscal_impulse_pp)}
+                                </td>
+                                <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                                  {isNum(c.twin_balance_pct) ? `${c.twin_balance_pct > 0 ? "+" : ""}${c.twin_balance_pct.toFixed(1)}%` : "—"}
+                                </td>
+                                <td className="px-2 py-1.5 text-right">
+                                  <Badge variant={stanceBadge.variant} className="text-[9px]">
+                                    {stanceBadge.label}
+                                  </Badge>
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
+                      <span className="font-mono-num">
+                        IMF WEO {fiscal.actual_year ?? ""}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPage("liq_fiscal")}
+                        className="font-mono-num inline-flex cursor-pointer items-center gap-1 text-[10px] font-medium text-[var(--accent-phi)] hover:underline"
+                      >
+                        <span>{isId ? "Lihat grafik 10Y & matriks penuh" : "View 10Y chart & full matrix"}</span>
+                        <ArrowRight size={10} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </FunnelPanel>
+            </div>
+          </div>
           <MacroI101G7CbMatrixCard isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
           <MacroGlobal39CbMatrixCard isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
         </div>

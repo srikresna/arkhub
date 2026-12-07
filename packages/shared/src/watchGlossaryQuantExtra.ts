@@ -286,5 +286,130 @@ export const WATCH_GLOSSARY_QUANT_EXTRA: Readonly<Record<string, WatchGlossaryEn
       "Revisi turun berturut-turut pada data tenaga kerja atau PDB (meski angka headline terbaru tampak stabil) sering memicu repricing dovish pada yield 2Y karena pasar menyadari perlambatan telah berlangsung lebih awal.",
     marketImpactEn:
       "Consecutive downward revisions to payrolls or GDP, even alongside a steady headline print, often trigger dovish 2Y yield repricing as markets recognize earlier economic softening."
+  },
+  market_seasonality: {
+    key: "market_seasonality",
+    stage: "local",
+    domain: "quant",
+    titleId: "Market Seasonality Engine (10Y / 15Y / ALL & YTD)",
+    titleEn: "Market Seasonality Engine (10Y / 15Y / ALL & YTD)",
+    plainId:
+      "Peta musiman lintas 14 aset makro menggunakan seri harga tersambung rasio 1973-2026 untuk mengukur tingkat kemenangan bulanan dan kuartalan serta return median historis. Lintasan Year-to-Date (YTD) aktif dibandingkan terhadap pita antar-kuartil P25-P75 untuk menilai apakah pergerakan tahun berjalan sejalan dengan pola musiman.",
+    plainEn:
+      "Cross-asset seasonality map across 14 macro assets built on ratio-stitched 1973-2026 history to report monthly and quarterly win rates and historical median returns. The live Year-to-Date (YTD) trajectory is tracked against the P25-P75 interquartile envelope to evaluate seasonal alignment.",
+    formula: "WinRate_m = (1/N) * Σ I(r_{y,m} > 0) · YTD_Path(d) vs Median & [P25, P75]",
+    foundationId:
+      "Seluruh transisi dari seri proksi historis ke kontrak berjangka atau spot aktif disambungkan secara rasio agar tanggal sambungan tidak menciptakan lonjakan return buatan. Evaluasi memakai median dan pita P25-P75 supaya satu tahun krisis ekstrem tidak mendistorsi norma musiman.",
+    foundationEn:
+      "Historical proxy-to-live transitions are ratio-stitched so splice dates never inject artificial return jumps. Using median returns alongside the P25-P75 interquartile envelope prevents single crisis outliers from distorting seasonal norms.",
+    references: [
+      "Bouman & Jacobsen (2002), The Halloween Indicator, American Economic Review 92(5)",
+      "Keloharju, Linnainmaa & Nyberg (2016), Return Seasonalities, Journal of Finance 71(4)"
+    ],
+    marketImpactId:
+      "Berfungsi sebagai konteks waktu dan penentuan ukuran posisi daripada sinyal berdiri sendiri; keselarasan antara arah makro aktif dan jendela musiman positif memperkuat keyakinan swing.",
+    marketImpactEn:
+      "Serves as timing and sizing context rather than a standalone trigger; alignment between active macro direction and favorable seasonal windows strengthens swing conviction."
+  },
+  sector_rotation_clock: {
+    key: "sector_rotation_clock",
+    stage: "main",
+    domain: "macro",
+    titleId: "Rotasi Sektor & Investment Clock (11 Sektor GICS)",
+    titleEn: "Sector Rotation & Investment Clock (11 GICS Sectors)",
+    plainId:
+      "Kerangka ini memetakan kinerja relatif 11 sektor ekuitas GICS terhadap rezim pertumbuhan dan inflasi (kuadran Dalio) menggunakan skor kekuatan relatif bergaya RRG serta rasio sektor siklikal terhadap defensif. Ketika sektor yang diunggulkan rezim aktif memimpin di kuadran Leading atau Improving, pasar saham mengonfirmasi fase siklus ekonomi yang sedang berjalan.",
+    plainEn:
+      "This framework maps the relative performance of all 11 GICS equity sectors against the active growth and inflation regime (Dalio quadrant) using RRG-style relative strength scores and a cyclical-to-defensive basket ratio. When sectors favored by the active regime lead in the Leading or Improving quadrants, equity markets confirm the prevailing economic phase.",
+    formula:
+      "RS_Ratio = clamp(100 + 2 * z_60d(Sector / SPY), 90, 110) · RS_Mom = clamp(100 + 2 * z_20d(Δ_20d(RS_Ratio)), 90, 110) · Cyc/Def = mean(XLY,XLI,XLF,XLK,XLB,XLE) / mean(XLP,XLU,XLV)",
+    foundationId:
+      "Model Investment Clock diperkenalkan Greetham (2004, Merrill Lynch) untuk mengaitkan fase siklus bisnis dengan kepemimpinan sektor saham, obligasi, dan komoditas. Studi empiris Stangl, Jacobsen & Visaltanachoti (2009) menunjukkan rotasi sektor murni hanya menghasilkan kelebihan return 1,1% hingga 2,3% per tahun bahkan dengan informasi sempurna, sehingga tampilan ini bersifat Display Only dan sebaiknya dipadukan dengan momentum relatif aktual serta rasio siklikal terhadap defensif.",
+    foundationEn:
+      "The Investment Clock was introduced by Greetham (2004, Merrill Lynch) to link business-cycle phases with leadership across equity sectors, bonds, and commodities. Empirical evidence from Stangl, Jacobsen & Visaltanachoti (2009) finds that pure sector-rotation rules add only 1.1% to 2.3% per year even with perfect foresight, so this view is Display Only and should be paired with live relative momentum and the cyclical-to-defensive ratio.",
+    references: [
+      "Greetham (2004), The Investment Clock, Merrill Lynch Global Asset Allocation",
+      "Stangl, Jacobsen & Visaltanachoti (2009), Sector Rotation over Business-Cycles, Managerial Finance 35(11)"
+    ],
+    marketImpactId:
+      "Penguatan rasio siklikal terhadap defensif di kuadran Goldilocks atau Reflation mendukung konfirmasi tren naik indeks luas, sedangkan rotasi kuat ke XLU, XLP, dan XLV menandakan pasar mulai menghargai perlambatan pertumbuhan.",
+    marketImpactEn:
+      "A rising cyclical-to-defensive ratio during Goldilocks or Reflation confirms broad equity upside, while persistent leadership in XLU, XLP, and XLV signals markets are pricing slower real growth."
+  },
+  imf_fiscal_impulse_capb: {
+    key: "imf_fiscal_impulse_capb",
+    stage: "main",
+    domain: "macro",
+    titleId: "Impuls Fiskal IMF & Saldo Primer Disesuaikan Siklus (CAPB)",
+    titleEn: "IMF Fiscal Impulse & Cyclically Adjusted Primary Balance (CAPB)",
+    plainId:
+      "Saldo Primer Disesuaikan Siklus (CAPB) mengukur defisit atau surplus anggaran pemerintah di luar pembayaran bunga utang setelah menyaring pengaruh otomatis dari naik turunnya siklus ekonomi. Impuls fiskal adalah kebalikan perubahan tahunan CAPB: nilai positif menandakan pemerintah menambah stimulus belanja atau pemangkasan pajak baru, sedangkan nilai negatif menandakan pengetatan anggaran.",
+    plainEn:
+      "The Cyclically Adjusted Primary Balance (CAPB) measures a government budget balance excluding interest payments after stripping out automatic tax and spending swings caused by the business cycle. Fiscal impulse is the negative annual change in CAPB: positive values indicate fresh discretionary fiscal stimulus, while negative values indicate fiscal consolidation.",
+    formula:
+      "FiscalImpulse_t = −(CAPB_t − CAPB_{t−1}) [pp potential GDP] · Expansionary ≥ +0.35 pp · Consolidation ≤ −0.35 pp",
+    foundationId:
+      "Blanchard (1990, OECD) dan kerangka IMF Fiscal Monitor memisahkan komponen siklus otomatis dari keputusan fiskal diskresioner agar analis dapat mengukur dorongan permintaan riil pemerintah secara akurat. Sistem ini memisahkan data aktual historis (hingga tahun berjalan) dari proyeksi IMF WEO tahun depan secara point-in-time sehingga grafik historis tidak tercampur estimasi masa depan.",
+    foundationEn:
+      "Blanchard (1990, OECD) and the IMF Fiscal Monitor framework separate automatic cyclical budget swings from discretionary fiscal policy so analysts can isolate true government demand stimulus. This terminal strictly separates historical actuals through the current year from next-year IMF WEO projections to preserve point-in-time integrity.",
+    references: [
+      "Blanchard (1990), Suggestions for a New Set of Fiscal Indicators, OECD Economics Department Working Paper 79",
+      "International Monetary Fund (IMF), Fiscal Monitor & World Economic Outlook DataMapper (GGCBP_G01_PGDP_PT)"
+    ],
+    marketImpactId:
+      "Impuls fiskal positif yang besar mendorong permintaan domestik serta pasokan penerbitan obligasi pemerintah, cenderung menaikkan yield riil jangka panjang dan mendukung mata uang terkait selama kredibilitas utang tetap terjaga.",
+    marketImpactEn:
+      "A large positive fiscal impulse lifts domestic demand and sovereign bond supply, tending to raise long-term real yields and support the domestic currency while debt sustainability remains credible."
+  },
+  twin_deficits_g8: {
+    key: "twin_deficits_g8",
+    stage: "main",
+    domain: "macro",
+    titleId: "Defisit Kembar & Divergensi Fiskal G8",
+    titleEn: "G8 Twin Deficits & Fiscal Divergence",
+    plainId:
+      "Saldo kembar menjumlahkan saldo anggaran fiskal pemerintah dan saldo transaksi berjalan (current account) sebagai persentase PDB untuk menilai ketergantungan suatu negara pada pendanaan modal asing. Perbandingan lintas ekonomi G8 menunjukkan negara mana yang sedang menjalankan ekspansi fiskal agresif dibanding negara yang melakukan konsolidasi anggaran.",
+    plainEn:
+      "The twin balance sums a country's government fiscal balance and its current account balance as shares of GDP to measure reliance on external capital funding. Comparing G8 economies highlights which countries are running aggressive fiscal expansion versus those tightening public budgets.",
+    formula:
+      "TwinBalance_i = FiscalBalance_i + CurrentAccount_i (% GDP) · Spread_{US−G7} = Metric_{US} − mean(Metric_{G7 ex-US})",
+    foundationId:
+      "Corsetti & Muller (2006) membuktikan bahwa transmisi defisit fiskal ke defisit transaksi berjalan bergantung pada keterbukaan perdagangan dan persistensi belanja publik, sementara Auerbach & Gorodnichenko (2012) menunjukkan pengganda fiskal jauh lebih kuat ketika ekonomi memiliki kapasitas menganggur. Divergensi impuls fiskal AS dibanding G7 ex-US menjadi penggerak struktural penting bagi selisih suku bunga jangka menengah dan pasokan obligasi kedaulatan.",
+    foundationEn:
+      "Corsetti & Muller (2006) show that transmission from fiscal deficits to external current account deficits depends on trade openness and fiscal persistence, while Auerbach & Gorodnichenko (2012) demonstrate that fiscal multipliers vary sharply across economic slack regimes. Divergence between US and G7 ex-US fiscal impulses acts as a medium-term driver of sovereign bond supply and cross-country rate differentials.",
+    references: [
+      "Corsetti & Muller (2006), Twin Deficits: Squaring Theory, Evidence and Common Sense, Economic Policy 21(48)",
+      "Auerbach & Gorodnichenko (2012), Measuring the Output Responses to Fiscal Policy, American Economic Journal: Economic Policy 4(2)"
+    ],
+    marketImpactId:
+      "Ekonomi dengan defisit kembar yang dalam lebih rentan terhadap kenaikan premi risiko obligasi dan pelemahan mata uang saat likuiditas global mengetat, kecuali ditopang selisih suku bunga riil yang tinggi atau status mata uang cadangan.",
+    marketImpactEn:
+      "Economies with deep twin deficits face greater vulnerability to rising term premia and currency weakness when global liquidity tightens, unless offset by high real rate differentials or reserve-currency status."
+  },
+  dollar_smile_theory: {
+    key: "dollar_smile_theory",
+    stage: "main",
+    domain: "macro",
+    titleId: "Teori Dollar Smile & Faktor Risiko Global USD",
+    titleEn: "Dollar Smile Theory & USD Global Risk Factor",
+    plainId:
+      "Teori Dollar Smile menjelaskan mengapa dolar AS cenderung menguat di dua kondisi ekstrem yang berlawanan: saat krisis pasar global memicu perburuan aset aman (sayap kiri), dan saat pertumbuhan serta suku bunga AS jauh melampaui negara maju lain (sayap kanan). Dolar AS biasanya melemah di bagian tengah kurva ketika pemulihan ekonomi global berlangsung merata tanpa tekanan pendanaan.",
+    plainEn:
+      "The Dollar Smile theory explains why the US dollar tends to strengthen in two opposite regimes: during global risk-off stress that triggers safe-haven and dollar funding demand (left wing), and during strong US growth and rate outperformance (right wing). The dollar typically weakens in the middle trough when global economic recovery broadens without funding stress.",
+    formula:
+      "X = mean_Z252(US_2Y_Spread, ESI_Spread, Policy_Spread, CLI_Spread) · Y = mean_Z252(OFR_FSI, VIX, MOVE, HY_OAS, −XCCY_Basis)",
+    foundationId:
+      "Stephen Jen (2001, 2005) merumuskan pola kurva U dolar AS untuk membedakan penguatan USD akibat kepanikan likuiditas dari penguatan akibat keunggulan pertumbuhan AS. Penelitian Bank for International Settlements oleh Avdjiev, Du, Koch & Shin (2016, 2019, BIS WP 592 & 695) mengonfirmasi peran ganda USD sebagai barometer risiko global melalui penyimpangan Covered Interest Parity (basis XCCY) dan kontraksi kredit lintas batas.",
+    foundationEn:
+      "Stephen Jen (2001, 2005) formulated the U-shaped dollar curve to distinguish liquidity-stress rallies from growth-exceptionalism rallies. Bank for International Settlements research by Avdjiev, Du, Koch & Shin (2016, 2019, BIS WP 592 & 695) established the dollar as a global risk factor transmitted through Covered Interest Parity deviations (XCCY basis) and cross-border bank credit.",
+    references: [
+      "Jen (2001, 2005), The Dollar Smile, Morgan Stanley Global Currency Research",
+      "Avdjiev, Du, Koch & Shin (2016/2019), The Dollar, Bank Leverage, and Deviations from Covered Interest Parity, BIS Working Paper 592",
+      "Avdjiev, Bruno, Koch & Shin (2019), The Dollar Exchange Rate as a Global Risk Factor, BIS Working Paper 695"
+    ],
+    marketImpactId:
+      "Penguatan USD di sayap kiri menekan ekuitas, kripto, dan mata uang komoditas sekaligus meningkatkan volatilitas lintas aset; penguatan USD di sayap kanan masih dapat berjalan bersamaan dengan ketahanan saham AS, sedangkan posisi di dasar kurva (trough) paling kondusif bagi emas, komoditas, dan mata uang non-USD.",
+    marketImpactEn:
+      "Left-wing USD strength pressures equities, crypto, and commodity FX alongside rising volatility; right-wing USD strength can coexist with resilient US equities, while the middle trough offers the most supportive backdrop for gold, commodities, and non-USD currencies."
   }
 }

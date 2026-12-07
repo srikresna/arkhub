@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { bundleLatest, type BundleMap } from "./macroHelpers"
 import { MacroI101G7CbMatrixCard } from "./MacroI101G7CbMatrixCard"
+import { MacroI106DollarSmileCard } from "./MacroI106DollarSmileCard"
 
 export interface FedWatchMeetingInput {
   readonly meeting: string
@@ -375,6 +376,7 @@ export function MacroGlobalDiffsCommsRow({ isId, deepBundles }: MacroGlobalDiffs
   return (
     <div className="space-y-4">
       <MacroI101G7CbMatrixCard isId={isId} deepBundles={deepBundles} />
+      <MacroI106DollarSmileCard isId={isId} deepBundles={deepBundles} />
 
       {(globalYieldDiffs.length > 0 || fedComms.length > 0) && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

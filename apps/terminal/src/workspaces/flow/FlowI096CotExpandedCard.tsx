@@ -276,7 +276,10 @@ export function FlowI096CotExpandedCard({
                   {squeezeRows.length > 0
                     ? squeezeRows.map((r) => (
                         <Badge key={r.code} variant="loss">
-                          {r.instrument} {fmtSigned(r.z_3y, 2, "σ")}
+                          <span>
+                            {r.instrument} {fmtSigned(r.z_3y, 2)}
+                            <span className="normal-case">σ</span>
+                          </span>
                         </Badge>
                       ))
                     : crowdedUstInstruments.map((inst) => (
@@ -314,7 +317,10 @@ export function FlowI096CotExpandedCard({
                 {squeezeRows.length > 0
                   ? squeezeRows.map((r) => (
                       <Badge key={r.code} variant="warn">
-                        {r.instrument} {fmtSigned(r.z_3y, 2, "σ")}
+                        <span>
+                          {r.instrument} {fmtSigned(r.z_3y, 2)}
+                          <span className="normal-case">σ</span>
+                        </span>
                       </Badge>
                     ))
                   : crowdedUstInstruments.map((inst) => (

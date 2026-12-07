@@ -2,6 +2,7 @@ import { useTerminal } from "@/context/TerminalContext"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { humanizeFlowToken } from "./flowLabels"
+import { FlowI106SectorClockCard } from "./FlowI106SectorClockCard"
 
 function isFiniteNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v)
@@ -197,7 +198,8 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
   }
 
   return (
-    <FunnelPanel
+    <div className="space-y-4">
+      <FunnelPanel
       title={
         isId
           ? "Breadth Ekuitas Diperluas · S&P 500 vs Nasdaq-100 & Bursa AS"
@@ -338,6 +340,8 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
           )}
         </div>
       )}
-    </FunnelPanel>
+      </FunnelPanel>
+      <FlowI106SectorClockCard isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
+    </div>
   )
 }

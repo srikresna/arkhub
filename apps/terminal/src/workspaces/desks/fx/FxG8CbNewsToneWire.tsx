@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { ArrowSquareOut, Warning } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
-import type { FxG8CbToneWire } from "@/lib/api"
+import type { FxG8CbToneWire, FxG8CbToneWireItem } from "@/lib/api"
 import { formatTimestamp } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { BANK_TO_CURRENCY, CurrencyFlagBadge } from "@/components/CurrencyFlagBadge"
@@ -36,30 +36,59 @@ function localizeStance(stance: string, isId: boolean): string {
   return stance
 }
 
+type ExtendedCbToneWireItem = FxG8CbToneWireItem & {
+  readonly policy_relevant?: boolean | null
+}
+
+type ExtendedCbToneWire = FxG8CbToneWire & {
+  readonly recent_items: readonly ExtendedCbToneWireItem[]
+  readonly policy_highlights?: readonly ExtendedCbToneWireItem[] | null
+}
+
 interface FxG8CbNewsToneWireProps {
   readonly isId: boolean
-  readonly wire: FxG8CbToneWire | null | undefined
+  readonly wire: ExtendedCbToneWire | null | undefined
 }
 
 export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
   const { timezone, uiMode } = useTerminal()
   const isQuant = uiMode === "quant"
   const [bankFilter, setBankFilter] = useState<string>("ALL")
+  const [scopeOverride, setScopeOverride] = useState<"policy" | "all" | null>(null)
 
-  const filterCodes = useMemo(
-    () => buildCbFilterCodes(wire?.recent_items ?? []),
+  const allItems = useMemo<readonly ExtendedCbToneWireItem[]>(
+    () => (Array.isArray(wire?.recent_items) ? wire.recent_items : []),
     [wire?.recent_items]
   )
 
+  const policyHighlights = useMemo<readonly ExtendedCbToneWireItem[]>(
+    () => (Array.isArray(wire?.policy_highlights) ? wire.policy_highlights : []),
+    [wire?.policy_highlights]
+  )
+
+  const policyItems = useMemo<readonly ExtendedCbToneWireItem[]>(() => {
+    if (policyHighlights.length > 0) return policyHighlights
+    return allItems.filter((it) => it.policy_relevant === true)
+  }, [allItems, policyHighlights])
+
+  const defaultScope: "policy" | "all" = policyHighlights.length > 0 ? "policy" : "all"
+  const activeScope = scopeOverride ?? defaultScope
+
+  const filterCodes = useMemo(
+    () => buildCbFilterCodes([...allItems, ...policyHighlights]),
+    [allItems, policyHighlights]
+  )
+
+  const activeSourceItems = activeScope === "policy" ? policyItems : allItems
+
   const items = useMemo(() => {
-    const raw = wire?.recent_items ?? []
-    if (bankFilter === "ALL") return raw
-    return raw.filter((it) => it.bank_code.toUpperCase() === bankFilter)
-  }, [bankFilter, wire?.recent_items])
+    if (bankFilter === "ALL") return activeSourceItems
+    return activeSourceItems.filter((it) => it.bank_code.toUpperCase() === bankFilter)
+  }, [activeSourceItems, bankFilter])
 
   const verbalCount = useMemo(
-    () => (wire?.recent_items ?? []).filter((it) => it.verbal_intervention_flag).length,
-    [wire?.recent_items]
+    () => activeSourceItems.filter((it) => it.verbal_intervention_flag).length,
+    [activeSourceItems]
   )
 
   return (
@@ -73,7 +102,7 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
                 : "8-Central-Bank Live Press Releases & Speech Tone"}
             </h2>
             <Badge variant="outline">
-              {wire?.item_count ?? 0} {isId ? "item" : "items"}
+              {activeSourceItems.length} {isId ? "item" : "items"}
             </Badge>
             {verbalCount > 0 && (
               <Badge variant="loss" className="gap-1">
@@ -88,6 +117,47 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
               : "Official G8 central bank press releases and speeches scored for hawkish (currency-supportive) vs dovish tone and verbal FX intervention."}
           </p>
         </div>
+
+        <div
+          role="group"
+          aria-label={isId ? "Filter cakupan rilis bank sentral" : "Central bank release scope filter"}
+          className="inline-flex flex-wrap items-center gap-1 rounded-[5px] border border-border bg-secondary/40 p-0.5"
+        >
+          {(
+            [
+              {
+                id: "policy" as const,
+                label: isId
+                  ? `Kebijakan Saja (${policyItems.length})`
+                  : `Policy Only (${policyItems.length})`
+              },
+              {
+                id: "all" as const,
+                label: isId
+                  ? `Semua Rilis (${allItems.length})`
+                  : `All Releases (${allItems.length})`
+              }
+            ] as const
+          ).map((opt) => {
+            const active = activeScope === opt.id
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setScopeOverride(opt.id)}
+                className={cn(
+                  "font-mono-num min-h-[34px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] transition-colors sm:min-h-7",
+                  active
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                    : "border-transparent bg-transparent text-[var(--ink-secondary)] hover:text-foreground"
+                )}
+              >
+                {opt.label}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -98,6 +168,7 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
             <button
               key={code}
               type="button"
+              aria-pressed={active}
               onClick={() => setBankFilter(code)}
               className={cn(
                 "font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 text-[11px] transition-colors sm:min-h-7",
@@ -114,10 +185,25 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-[5px] border border-border bg-secondary/25 p-5 text-center text-xs text-[var(--ink-muted)]">
-          {isId
-            ? "Belum ada rilis komunikasi bank sentral untuk filter ini."
-            : "No central bank communications available for this filter yet."}
+        <div className="flex flex-col items-center justify-center gap-2 rounded-[5px] border border-border bg-secondary/25 p-5 text-center text-xs text-[var(--ink-muted)]">
+          <span>
+            {activeScope === "policy"
+              ? isId
+                ? "Belum ada sorotan kebijakan moneter untuk filter bank ini."
+                : "No monetary policy highlights available for this bank filter."
+              : isId
+                ? "Belum ada rilis komunikasi bank sentral untuk filter ini."
+                : "No central bank communications available for this filter yet."}
+          </span>
+          {activeScope === "policy" && allItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setScopeOverride("all")}
+              className="font-mono-num min-h-7 cursor-pointer rounded-[4px] border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
+            >
+              {isId ? "Tampilkan Semua Rilis" : "Show All Releases"}
+            </button>
+          )}
         </div>
       ) : (
         <div className="divide-y divide-border/60 rounded-[5px] border border-border">
@@ -151,6 +237,11 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
                       {localizeStance(item.stance, isId)}
                       {isQuant ? ` (${item.tone_score > 0 ? "+" : ""}${item.tone_score.toFixed(2)})` : ""}
                     </Badge>
+                    {activeScope === "all" && item.policy_relevant === true && (
+                      <Badge variant="phi" className="text-[9px]">
+                        {isId ? "Kebijakan" : "Policy"}
+                      </Badge>
+                    )}
                     {item.verbal_intervention_flag && (
                       <Badge variant="loss" className="gap-1 text-[9px] font-bold">
                         <Warning size={10} />

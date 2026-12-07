@@ -542,4 +542,74 @@ describe("watchVerdicts Tier A flagship rules bilingual output", () => {
     assert.equal(cvol.headline.includes("CALL_SKEW"), false)
     assert.equal(cvol.watchNextEn.includes("PUT_SKEW"), false)
   })
+
+  it("formats fraction-unit CDS and spread series as basis points without leaking raw fraction unit text", () => {
+    const rawUnit = "fraction (0.0044 = 44 bps; ×10^4 → bps in the view/unit-registry)"
+    const cdsId = generateLiveVerdict({
+      metricId: "EODHD:CDS_US",
+      label: "US Sovereign 5Y CDS",
+      block: "F",
+      lang: "id",
+      value: 0.0044,
+      unit: rawUnit,
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "D",
+      delta: 0.0005,
+      deltaWindowLabel: "20h",
+      percentile: 72
+    })
+    assert.equal(cdsId.tier, "B")
+    assert.ok(cdsId.headline.includes("44,0 bps"))
+    assert.ok(cdsId.headline.includes("+5,0 bp"))
+    assert.equal(cdsId.headline.toLowerCase().includes("fraction"), false)
+
+    const cdsEn = generateLiveVerdict({
+      metricId: "EODHD:CDS_US",
+      label: "US Sovereign 5Y CDS",
+      block: "F",
+      lang: "en",
+      value: 0.0044,
+      unit: rawUnit,
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "D",
+      delta: 0.0005,
+      deltaWindowLabel: "20d",
+      percentile: 72
+    })
+    assert.equal(cdsEn.tier, "B")
+    assert.ok(cdsEn.headline.includes("44.0 bps"))
+    assert.ok(cdsEn.headline.includes("+5.0 bp"))
+    assert.equal(cdsEn.headline.toLowerCase().includes("fraction"), false)
+
+    assert.equal(
+      inferMetricPolarity({
+        metricId: "EODHD:CDS_US",
+        lang: "en",
+        value: 0.0044,
+        unit: rawUnit,
+        asOf: "2026-12-02",
+        freq: "D",
+        delta: null,
+        deltaWindowLabel: "20d"
+      }),
+      "higher_tighter"
+    )
+
+    const spreadEn = generateLiveVerdict({
+      metricId: "CUSTOM:CREDIT_SPREAD",
+      label: "Credit Spread",
+      lang: "en",
+      value: 0.0125,
+      unit: "fraction",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "D",
+      delta: null,
+      deltaWindowLabel: "20d"
+    })
+    assert.ok(spreadEn.headline.includes("125.0 bps"))
+    assert.equal(spreadEn.headline.toLowerCase().includes("fraction"), false)
+  })
 })

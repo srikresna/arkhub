@@ -13,6 +13,7 @@ import { buildSeasonalityReceipt } from "@/lib/auditReceipts"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -149,11 +150,28 @@ export function QuantSeasonalityWorkspace() {
               {isId ? "Mesin Musiman Pasar (10–30 Tahun)" : "Market Seasonality Engine (10Y / 15Y / ALL)"}
             </h2>
             <Badge variant="phi">{windowKey}</Badge>
+            <GlossaryTerm
+              termKey="market_seasonality"
+              label={isId ? "Definisi Musiman" : "Seasonality Guide"}
+              className="text-xs"
+            />
           </div>
           <p className="text-xs text-[var(--ink-secondary)]">
-            {isId
-              ? `Bandingkan pola musiman bulanan & kuartalan lintas ${assetSymbols.length} aset serta pantau posisi YTD tahun berjalan terhadap median musiman dan rentang P25–P75.`
-              : `Compare historical monthly and quarterly seasonality across all ${assetSymbols.length} markets and track current-year YTD trajectory against seasonal medians and P25–P75 bands.`}
+            {isId ? (
+              <>
+                Bandingkan pola{" "}
+                <GlossaryTerm termKey="market_seasonality" label="musiman bulanan & kuartalan" />{" "}
+                lintas {assetSymbols.length} aset serta pantau posisi YTD tahun berjalan terhadap
+                median musiman dan rentang P25–P75.
+              </>
+            ) : (
+              <>
+                Compare historical{" "}
+                <GlossaryTerm termKey="market_seasonality" label="monthly and quarterly seasonality" />{" "}
+                across all {assetSymbols.length} markets and track current-year YTD trajectory
+                against seasonal medians and P25–P75 bands.
+              </>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">

@@ -126,6 +126,11 @@ export default defineConfig({
               translations: { id: "Lapis 1B & 2B: Daily Pulse & Shapley R²" },
             },
             {
+              slug: "models/macro-frameworks-i106",
+              label: "Macro Frameworks (I-106): Clock, Fiscal & Smile",
+              translations: { id: "Kerangka Makro (I-106): Sektor, Fiskal & Smile" },
+            },
+            {
               slug: "models/methodologies",
               label: "Core Quantitative Methodologies",
               translations: { id: "Metodologi Kuantitatif Inti" },
