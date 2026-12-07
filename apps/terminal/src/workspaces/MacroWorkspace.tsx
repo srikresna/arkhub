@@ -213,7 +213,7 @@ export function MacroWorkspace() {
           label: isPceYoy ? "Core PCE YoY" : o.label.split("(")[0].trim(),
           valueText: formatMetricValue(latest[1], { unit: displayUnit, seriesId: o.id }),
           deltaText: deltaInfo
-            ? `${deltaInfo.label} ${formatMetricDelta(deltaInfo.diff, { unit: deltaUnit, seriesId: o.id })}${isPceYoy ? " pp" : ""}`
+            ? `${deltaInfo.label} ${formatMetricDelta(deltaInfo.diff, { unit: deltaUnit, seriesId: o.id })}`
             : null,
           deltaPositive:
             deltaInfo && deltaInfo.diff !== 0 ? isDeltaFavorable(o.id, deltaInfo.diff) : null,

@@ -372,7 +372,8 @@ export function MacroGrowthSurprisePanel({
       headerRight={
         esiBundle?.latest ? (
           <Badge variant={esiBundle.latest.value >= 0.25 ? "profit" : esiBundle.latest.value <= -0.25 ? "loss" : "outline"}>
-            ESI {esiBundle.latest.value > 0 ? `+${esiBundle.latest.value.toFixed(2)}` : esiBundle.latest.value.toFixed(2)}σ · {humanizeEsiState(esiBundle.latest.state)}
+            ESI {esiBundle.latest.value > 0 ? `+${esiBundle.latest.value.toFixed(2)}` : esiBundle.latest.value.toFixed(2)}
+            <span className="normal-case">σ</span> · {humanizeEsiState(esiBundle.latest.state)}
           </Badge>
         ) : undefined
       }

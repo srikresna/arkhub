@@ -332,7 +332,11 @@ export function MacroI101ChinaPulseTab({
                       }
                     >
                       {ind.country}
-                      {isNum(ind.surpriseZ) ? ` ${fmtSigned(ind.surpriseZ, 1, "σ")}` : ""}
+                      {isNum(ind.surpriseZ) ? (
+                        <span className="normal-case">{` ${fmtSigned(ind.surpriseZ, 1, "σ")}`}</span>
+                      ) : (
+                        ""
+                      )}
                     </Badge>
                   </div>
                   <div className="mt-1 flex items-baseline justify-between gap-2 font-mono-num">

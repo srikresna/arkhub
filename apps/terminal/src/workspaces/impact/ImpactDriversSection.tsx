@@ -88,7 +88,11 @@ function ImpactDriverCard({
           {showHyOasPill && <HyOas3yWindowPill tooltip={hyOasTooltip} />}
           {driver.calibrationStatus && (
             <Badge variant="outline" className="font-mono-num text-[9px]">
-              {driver.calibrationStatus}
+              {driver.calibrationStatus === "DISPLAY_ONLY_PENDING_RQ09"
+                ? isId
+                  ? "Tampilan Saja (RQ-09)"
+                  : "Display Only (RQ-09)"
+                : humanizeImpactToken(driver.calibrationStatus)}
             </Badge>
           )}
         </div>

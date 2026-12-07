@@ -7,7 +7,7 @@ sidebar:
 
 Sinyal makro saja belum cukup untuk menghasilkan eksekusi swing yang disiplin. Trader sering menghadapi konflik struktural berulang: latar makro 20 hari yang bullish bertabrakan dengan pullback taktis 1–5 hari yang bearish, harga yang sudah terlalu jauh dari rata-rata di dekat dinding gamma opsi, atau tiga posisi yang tampak berbeda namun sejatinya memegang taruhan USD atau yield riil yang sama. Workbench ini menyatukan **resolusi keputusan**, **telemetri derivatif & arus sistematis**, **valuasi lintas aset**, **dekomposisi risiko Chief Risk Officer (CRO)**, dan **impuls kebijakan/kredit global** dalam satu kerangka Glass-Box.
 
-[Buka Daily Action Sheet di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=overview) · [Buka Kokpit Risiko CRO ↗](https://watch.srikresna.tech/?page=quant_matrix) · [Buka Meja GEX & CTA ↗](https://watch.srikresna.tech/?page=flow_cme)
+[Buka Daily Action Sheet di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=overview) · [Buka Panel Risiko CRO ↗](https://watch.srikresna.tech/?page=quant_matrix) · [Buka Meja GEX & CTA ↗](https://watch.srikresna.tech/?page=flow_cme)
 
 ---
 
@@ -93,7 +93,7 @@ Melengkapi posisi arah dengan sepuluh spread makro netral-beta/volatilitas (`XAU
 
 ## 4. PCA Korelasi Meucci (2009) `N_eff` & Risiko Portofolio CRO
 
-Memegang lima posisi terpisah yang semuanya merugi saat yield riil naik +10 bp bukanlah diversifikasi. **Kokpit Risiko Portofolio CRO** mengevaluasi buku posisi terbuka secara langsung dalam **bobot relatif terhadap ekuitas sejati** (`w_i = SignedNotional_i / E`, tidak pernah dinormalisasi ke 100%) dengan kontrak FX terbalik (`6J1!`, `6C1!`, `6S1!`) dibalik tandanya ke arah spot kanonik.
+Memegang lima posisi terpisah yang semuanya merugi saat yield riil naik +10 bp bukanlah diversifikasi. **Panel Risiko Portofolio CRO** mengevaluasi buku posisi terbuka secara langsung dalam **bobot relatif terhadap ekuitas sejati** (`w_i = SignedNotional_i / E`, tidak pernah dinormalisasi ke 100%) dengan kontrak FX terbalik (`6J1!`, `6C1!`, `6S1!`) dibalik tandanya ke arah spot kanonik.
 
 ```mermaid
 flowchart TD
@@ -182,4 +182,4 @@ Pendekatan ini menghilangkan bias pertumbuhan PDB nominal yang muncul pada selis
 
 - **Glosarium**: [`dealer_gex_zero_gamma`](/id/glossary/dealer_gex_zero_gamma/) · [`cta_trend_pivots`](/id/glossary/cta_trend_pivots/) · [`vol_control_deleveraging`](/id/glossary/vol_control_deleveraging/) · [`meucci_pca_neff`](/id/glossary/meucci_pca_neff/) · [`macro_fair_value_z`](/id/glossary/macro_fair_value_z/) · [`g7_cb_pricing_matrix`](/id/glossary/g7_cb_pricing_matrix/) · [`biggs_credit_impulse`](/id/glossary/biggs_credit_impulse/) · [`ici_weekly_flows`](/id/glossary/ici_weekly_flows/) · [`relative_esi_spread`](/id/glossary/relative_esi_spread/) · [`rv_pair_matrix`](/id/glossary/rv_pair_matrix/)
 - **Dokumentasi Pendamping**: [Korelasi Lintas Aset & Risiko Sistemik](/id/quant/cross-asset-systemic/) · [Intelijen Event Makro & Lompatan DJKS](/id/quant/event-intelligence/) · [Meja FX G8 & Bank Sentral](/id/desks/g8-fx-central-banks/) · [Hierarki Sumber Tier 0–2 & Katalog Data](/id/governance/data-catalog/)
-- **Workspace Live**: [Daily Action Sheet ↗](https://watch.srikresna.tech/?page=overview) · [Kokpit Risiko CRO ↗](https://watch.srikresna.tech/?page=quant_matrix) · [Meja GEX, CTA & Matriks RV ↗](https://watch.srikresna.tech/?page=flow_cme) · [Matriks Bank Sentral G8 & 39 CB ↗](https://watch.srikresna.tech/?page=macro_rates)
+- **Workspace Live**: [Daily Action Sheet ↗](https://watch.srikresna.tech/?page=overview) · [Panel Risiko CRO ↗](https://watch.srikresna.tech/?page=quant_matrix) · [Meja GEX, CTA & Matriks RV ↗](https://watch.srikresna.tech/?page=flow_cme) · [Matriks Bank Sentral G8 & 39 CB ↗](https://watch.srikresna.tech/?page=macro_rates)

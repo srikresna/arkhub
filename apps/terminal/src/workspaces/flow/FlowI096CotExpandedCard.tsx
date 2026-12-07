@@ -369,7 +369,9 @@ export function FlowI096CotExpandedCard({
                   <th className="px-2 py-1.5">{isId ? "Laporan" : "Report"}</th>
                   <th className="px-2 py-1.5 text-right">Net</th>
                   <th className="px-2 py-1.5 text-right">% OI</th>
-                  <th className="px-2 py-1.5">3Y Futures-Only Z (−3σ · +3σ)</th>
+                  <th className="px-2 py-1.5">
+                    3Y Futures-Only Z (<span className="normal-case">−3σ · +3σ</span>)
+                  </th>
                   <th className="px-2 py-1.5">{isId ? "Status" : "Crowding"}</th>
                   <th className="px-2 py-1.5 text-right">Top4</th>
                   <th className="px-2 py-1.5 text-right">{isId ? "Tgl Selasa" : "As-Of"}</th>

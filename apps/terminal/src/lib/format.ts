@@ -133,7 +133,7 @@ function isPctUnit(unit?: string): boolean {
 
 function isFractionCdsUnit(unit?: string, seriesId?: string): boolean {
   const low = (unit ?? "").trim().toLowerCase()
-  if (low !== "fraction") return false
+  if (!low.startsWith("fraction")) return false
   if (!seriesId) return true
   return /CDS|SPREAD/i.test(seriesId)
 }
