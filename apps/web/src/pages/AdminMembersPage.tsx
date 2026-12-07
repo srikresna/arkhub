@@ -157,14 +157,14 @@ export function AdminMembersPage() {
       />
 
       <MagicCard className="p-3.5">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <Input
             aria-label="Search members"
             placeholder={t.admin.searchMembers}
             prefix={<MagnifyingGlass size={14} aria-hidden="true" />}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-9 flex-1 sm:min-w-[240px]"
+            className="h-9 w-full min-w-0 sm:min-w-[240px] sm:flex-1"
           />
           <Select
             size="sm"
@@ -173,7 +173,7 @@ export function AdminMembersPage() {
             onChange={setRoleFilter}
             className="w-full sm:w-44"
             options={[
-              { value: "", label: "All Roles" },
+              { value: "", label: locale === "id" ? "Semua Role" : "All Roles" },
               ...allRoles.map((r) => ({ value: r.id, label: r.name }))
             ]}
           />
@@ -184,11 +184,11 @@ export function AdminMembersPage() {
             onChange={setSyncFilter}
             className="w-full sm:w-40"
             options={[
-              { value: "", label: "All Sync" },
-              { value: "synced", label: "Synced" },
+              { value: "", label: locale === "id" ? "Semua Sync" : "All Sync" },
+              { value: "synced", label: locale === "id" ? "Tersinkron" : "Synced" },
               { value: "pending", label: "Pending" },
-              { value: "failed", label: "Failed" },
-              { value: "unlinked", label: "Unlinked" }
+              { value: "failed", label: locale === "id" ? "Gagal" : "Failed" },
+              { value: "unlinked", label: locale === "id" ? "Belum Taut" : "Unlinked" }
             ]}
           />
         </div>
@@ -219,9 +219,15 @@ export function AdminMembersPage() {
                 <TableRow className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 hover:bg-[var(--bg-subtle)]/70">
                   <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Member</TableHead>
                   <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Discord / Telegram</TableHead>
-                  <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Assigned Roles</TableHead>
-                  <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Sync Status</TableHead>
-                  <TableHead className="px-4 py-3 text-right text-xs font-semibold text-[var(--ink-secondary)]">Actions</TableHead>
+                  <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">
+                    {locale === "id" ? "Role Tertaut" : "Assigned Roles"}
+                  </TableHead>
+                  <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">
+                    {locale === "id" ? "Status Sync" : "Sync Status"}
+                  </TableHead>
+                  <TableHead className="px-4 py-3 text-right text-xs font-semibold text-[var(--ink-secondary)]">
+                    {locale === "id" ? "Aksi" : "Actions"}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -287,7 +293,9 @@ export function AdminMembersPage() {
                           >
                             <Trash size={15} aria-hidden="true" />
                           </Button>
-                        ) : null}
+                        ) : (
+                          <span className="inline-block w-8" aria-hidden="true" />
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -323,7 +331,7 @@ export function AdminMembersPage() {
                     </Badge>
                   ))}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button variant="secondary" size="sm" onClick={() => openMember(m)}>
                     {t.admin.assignRole}
                   </Button>

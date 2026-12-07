@@ -42,7 +42,6 @@ import {
   MagicPageHeader,
   MagicStatCard,
   NumberTicker,
-  ShimmerButton,
   ShineBorder
 } from "../components/magic/MagicPrimitives"
 import {
@@ -170,12 +169,12 @@ export function CommunityPlansPage() {
               : "Collective desk bias opens once your own plan is locked."
           }
           actions={
-            <Link to="/app/plans">
-              <ShimmerButton type="button" size="sm">
+            <Button asChild variant="primary" size="sm" className="gap-1.5">
+              <Link to="/app/plans">
                 <Plus className="h-3.5 w-3.5" />
-                {isId ? "Plan Saya" : "My Plans"}
-              </ShimmerButton>
-            </Link>
+                <span>{isId ? "Plan Saya" : "My Plans"}</span>
+              </Link>
+            </Button>
           }
         />
       </BlurFade>
@@ -278,12 +277,12 @@ export function CommunityPlansPage() {
               </div>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                <Link to="/app/plans">
-                  <ShimmerButton type="button" size="md">
+                <Button asChild variant="primary" size="md" className="gap-2">
+                  <Link to="/app/plans">
                     <Plus className="h-4 w-4" />
-                    {isId ? "Buat Plan Periode Ini" : "Create Plan Now"}
-                  </ShimmerButton>
-                </Link>
+                    <span>{isId ? "Buat Plan Periode Ini" : "Create Plan Now"}</span>
+                  </Link>
+                </Button>
               </div>
               <p className="mt-4 text-xs text-[var(--ink-muted)]">
                 {isId
@@ -458,8 +457,8 @@ export function CommunityPlansPage() {
                   <Input
                     value={symbolFilter}
                     onChange={(e) => setSymbolFilter(e.target.value)}
-                    placeholder={isId ? "Filter simbol (mis. NQ1!)..." : "Filter symbol..."}
-                    className="h-9 w-44 text-xs"
+                    placeholder={isId ? "Filter simbol (NQ1!)" : "Filter symbol (NQ1!)"}
+                    className="h-9 w-full text-xs sm:w-52"
                   />
                   <div className="w-36">
                     <Select

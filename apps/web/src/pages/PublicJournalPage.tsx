@@ -256,10 +256,10 @@ export function PublicJournalPage() {
   return (
     <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Link to="/" aria-label="ΦARK Home" className="flex items-center gap-2">
-              <BrandMark variant="wordmark" className="h-5 w-auto sm:h-6" />
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+            <Link to="/" aria-label="ΦARK Home" className="flex shrink-0 items-center gap-2">
+              <BrandMark variant="wordmark" className="h-4.5 w-auto shrink-0 sm:h-6" />
             </Link>
             <span className="hidden h-4 w-px bg-[var(--border-subtle)] sm:inline-block" />
             <span
@@ -270,7 +270,7 @@ export function PublicJournalPage() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <SegmentedTabs
               layoutId="public-journal-lang"
               ariaLabel="Language switcher"
@@ -282,11 +282,11 @@ export function PublicJournalPage() {
                 { value: "en", label: "EN" }
               ]}
             />
-            <AnimatedThemeToggler theme={theme} onToggle={toggleTheme} />
+            <AnimatedThemeToggler theme={theme} onToggle={toggleTheme} className="h-8 w-8 sm:h-9 sm:w-9" />
             {data ? (
-              <Button variant="secondary" size="sm" onClick={handleCopyLink}>
+              <Button variant="secondary" size="sm" onClick={handleCopyLink} className="hidden sm:inline-flex">
                 {copied ? <Check size={14} aria-hidden="true" /> : <CopySimple size={14} aria-hidden="true" />}
-                <span className="hidden sm:inline">
+                <span>
                   {copied
                     ? locale === "id"
                       ? "Tersalin"
@@ -297,12 +297,15 @@ export function PublicJournalPage() {
                 </span>
               </Button>
             ) : null}
-            <Link to="/">
-              <Button size="sm">
-                <span>{locale === "id" ? "Gabung ΦARK" : "Join ΦARK"}</span>
+            <Button asChild size="sm" className="shrink-0 px-2.5 sm:px-3">
+              <Link to="/">
+                <span className="whitespace-nowrap">
+                  {locale === "id" ? "Gabung" : "Join"}
+                  <span className="hidden sm:inline"> ΦARK</span>
+                </span>
                 <ArrowRight size={13} aria-hidden="true" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         </div>
       </header>
@@ -326,9 +329,9 @@ export function PublicJournalPage() {
                 : "This public journal link does not exist or sharing has been turned off."}
             </p>
             <div className="mt-6 flex items-center gap-2">
-              <Link to="/">
-                <Button>{locale === "id" ? "Kembali ke Beranda" : "Back to Home"}</Button>
-              </Link>
+              <Button asChild>
+                <Link to="/">{locale === "id" ? "Kembali ke Beranda" : "Back to Home"}</Link>
+              </Button>
             </div>
           </div>
         ) : (
@@ -344,11 +347,11 @@ export function PublicJournalPage() {
 
               <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-[var(--ink-muted)]">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--ink-muted)]">
                     <span className="font-mono-num tracking-[0.14em] uppercase">
                       ΦARK · PUBLIC TRADE DOSSIER
                     </span>
-                    <span aria-hidden="true">·</span>
+                    <span aria-hidden="true" className="hidden sm:inline">·</span>
                     <span className="font-mono-num">
                       {new Date(data.trade.openedAt).toLocaleDateString(
                         locale === "id" ? "id-ID" : "en-US",
@@ -441,11 +444,11 @@ export function PublicJournalPage() {
                     ) : null}
                   </div>
 
-                  <div className="flex items-center gap-2 border-t border-[var(--border-subtle)] pt-3">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3">
                     <Button
                       variant="secondary"
                       size="sm"
-                      className="flex-1"
+                      className="min-w-[110px] flex-1"
                       onClick={handleCopyLink}
                     >
                       {copied ? (
@@ -466,7 +469,7 @@ export function PublicJournalPage() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      className="flex-1"
+                      className="min-w-[110px] flex-1"
                       disabled={downloadingCard}
                       onClick={handleDownloadCard}
                     >
@@ -823,17 +826,15 @@ export function PublicJournalPage() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Link to="/">
-                  <Button variant="secondary" size="sm">
-                    {locale === "id" ? "Pelajari ΦARK" : "Explore ΦARK"}
-                  </Button>
-                </Link>
-                <Link to="/auth/register">
-                  <Button size="sm">
+                <Button asChild variant="secondary" size="sm">
+                  <Link to="/">{locale === "id" ? "Pelajari ΦARK" : "Explore ΦARK"}</Link>
+                </Button>
+                <Button asChild size="sm">
+                  <Link to="/auth/register">
                     <span>{locale === "id" ? "Mulai Jurnal Gratis" : "Start Free Journal"}</span>
                     <ArrowRight size={13} aria-hidden="true" />
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               </div>
             </footer>
           </BlurFade>

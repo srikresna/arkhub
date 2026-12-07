@@ -138,7 +138,7 @@ export function JournalSharePage() {
     baseOffsetX: number
     baseOffsetY: number
   } | null>(null)
-  const [stageWidth, setStageWidth] = useState(460)
+  const [stageWidth, setStageWidth] = useState(300)
 
   useEffect(() => {
     isMountedRef.current = true
@@ -239,19 +239,25 @@ export function JournalSharePage() {
     const el = stageWrapRef.current
     if (!el) return
     const measure = () => {
-      const rect = el.getBoundingClientRect()
+      const padX = window.innerWidth < 640 ? 24 : 48
+      const viewportCap = Math.max(200, window.innerWidth - 56)
+      const containerW = Math.max(200, el.clientWidth - padX)
       const maxH = format === "tiktok" ? 660 : 610
-      const availW = Math.max(260, rect.width - 24)
+      const availW = Math.min(containerW, viewportCap)
       const byWidth = availW / layout.width
       const byHeight = maxH / layout.height
       const scale = Math.min(byWidth, byHeight, 0.56)
-      setStageWidth(Math.round(layout.width * scale))
+      setStageWidth(Math.max(200, Math.round(layout.width * scale)))
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
-    return () => ro.disconnect()
-  }, [layout.width, layout.height, format])
+    window.addEventListener("resize", measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener("resize", measure)
+    }
+  }, [layout.width, layout.height, format, trade?.id])
 
   const stageScale = stageWidth / layout.width
   const stageHeight = Math.round(layout.height * stageScale)
@@ -620,11 +626,11 @@ export function JournalSharePage() {
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-12">
-        <div className="space-y-4 xl:col-span-7">
+      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="min-w-0 space-y-4 xl:col-span-7">
           <div
             ref={stageWrapRef}
-            className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 p-4 sm:p-6"
+            className="flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 p-3 sm:p-6"
           >
             <div
               className="relative overflow-hidden rounded-xl border border-[var(--border-subtle)] shadow-xl transition-[width,height] duration-200"
@@ -1225,7 +1231,7 @@ export function JournalSharePage() {
           </div>
         </div>
 
-        <div className="space-y-4 xl:col-span-5">
+        <div className="min-w-0 space-y-4 xl:col-span-5">
           {isOwner ? (
             <ShineBorder active={Boolean(publicShare?.enabled)} tone="phi" innerClassName="space-y-4 p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3">
@@ -1423,7 +1429,7 @@ export function JournalSharePage() {
                       type="button"
                       onClick={() => setFormat(preset.key)}
                       className={cn(
-                        "rounded-xl border p-3 text-left transition-all duration-150",
+                        "min-w-0 rounded-xl border p-2.5 text-left transition-all duration-150 sm:p-3",
                         active
                           ? "border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
                           : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"

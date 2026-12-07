@@ -5,7 +5,7 @@ import { ArrowRight, Clock, Flame, Newspaper } from "lucide-react"
 import { formatMinutesDuration, getKillzoneSnapshot } from "@phark/shared"
 import { api } from "../lib/api"
 import { useApp } from "../lib/context"
-import { Badge, Button } from "./ui/Primitives"
+import { Badge } from "./ui/Primitives"
 import { MagicCard } from "./magic/MagicPrimitives"
 
 const NEWS_WIB_FMT = new Intl.DateTimeFormat("id-ID", {
@@ -125,11 +125,12 @@ export const KillzoneNewsStrip = memo(function KillzoneNewsStrip() {
           </div>
         </div>
 
-        <Link to="/app/sessions">
-          <Button variant="secondary" size="sm" className="gap-1.5">
-            <span>{isId ? "Killzone & News" : "Killzones & News"}</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Button>
+        <Link
+          to="/app/sessions"
+          className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/70"
+        >
+          <span>{isId ? "Killzone & News" : "Killzones & News"}</span>
+          <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
     </MagicCard>

@@ -260,7 +260,7 @@ export function SchedulePage() {
             onChange={setTab}
             ariaLabel="Schedule view"
             options={[
-              { value: "calendar", label: isId ? `Kalender (${upcoming.length})` : `Calendar (${upcoming.length})` },
+              { value: "calendar", label: isId ? `Kalender (${allSessions.length})` : `Calendar (${allSessions.length})` },
               { value: "recordings", label: `${t.schedule.recordingsTab} (${recordings.length})` }
             ]}
           />
@@ -303,12 +303,12 @@ export function SchedulePage() {
                   <span>{isId ? "Lihat Tanggal" : "Jump to Date"}</span>
                 </Button>
                 {featured.hasAccess && featured.joinUrl ? (
-                  <a href={featured.joinUrl} target="_blank" rel="noreferrer">
-                    <Button variant="primary" size="sm" className="gap-1.5">
+                  <Button asChild variant="primary" size="sm" className="gap-1.5">
+                    <a href={featured.joinUrl} target="_blank" rel="noreferrer">
                       <span>{t.schedule.joinNow}</span>
                       <ArrowUpRight size={14} aria-hidden="true" />
-                    </Button>
-                  </a>
+                    </a>
+                  </Button>
                 ) : (
                   <Badge tone="neutral">
                     <LockSimple size={12} aria-hidden="true" />
@@ -368,17 +368,14 @@ export function SchedulePage() {
                           }
                         }}
                         className={cn(
-                          "group relative flex min-h-[82px] cursor-pointer flex-col items-stretch p-1.5 text-left transition-colors sm:min-h-[104px] sm:p-2",
+                          "group relative flex min-h-[82px] cursor-pointer flex-col items-stretch p-1.5 text-left transition-colors sm:min-h-[108px] sm:p-2",
                           isSelected
-                            ? "bg-[var(--bg-canvas)]"
+                            ? "bg-[var(--accent-phi-soft)]/35 ring-1 ring-inset ring-[var(--accent-phi)]/75"
                             : cell.inMonth
                               ? "bg-[var(--bg-surface)] hover:bg-[var(--bg-canvas)]/55"
                               : "bg-[var(--bg-canvas)]/35 hover:bg-[var(--bg-canvas)]/60"
                         )}
                       >
-                        {isSelected ? (
-                          <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-[var(--ink-primary)]" />
-                        ) : null}
                         <div className="flex items-center justify-between gap-1">
                           <span
                             className={cn(
@@ -403,8 +400,9 @@ export function SchedulePage() {
                           {daySessions.slice(0, 2).map((s) => (
                             <div
                               key={s.id}
+                              title={`${formatTime24(s.startsAt)} ${s.title}`}
                               className={cn(
-                                "truncate rounded-[2px] border-l-2 px-1.5 py-0.5 text-[10.5px] leading-tight",
+                                "rounded-[2px] border-l-2 px-1.5 py-0.5 leading-tight",
                                 s.status === "live"
                                   ? "border-[var(--semantic-loss)] bg-[var(--semantic-loss-soft)]/70 font-medium text-[var(--semantic-loss)]"
                                   : s.status === "upcoming"
@@ -412,8 +410,8 @@ export function SchedulePage() {
                                     : "border-[var(--border-strong)] bg-[var(--bg-subtle)]/80 text-[var(--ink-secondary)]"
                               )}
                             >
-                              <span className="font-mono-num mr-1 text-[9.5px] opacity-80">{formatTime24(s.startsAt)}</span>
-                              <span>{s.title}</span>
+                              <p className="font-mono-num text-[9px] opacity-75">{formatTime24(s.startsAt)}</p>
+                              <p className="truncate text-[10.5px]">{s.title}</p>
                             </div>
                           ))}
                           {daySessions.length > 2 ? (
@@ -504,12 +502,12 @@ export function SchedulePage() {
                         <div className="space-y-2 pt-1">
                           {session.status === "past" ? (
                             session.hasAccess && session.recordingUrl ? (
-                              <a href={session.recordingUrl} target="_blank" rel="noreferrer">
-                                <Button variant="secondary" size="sm" className="w-full gap-1.5">
+                              <Button asChild variant="secondary" size="sm" className="w-full gap-1.5">
+                                <a href={session.recordingUrl} target="_blank" rel="noreferrer">
                                   <VideoCamera size={14} aria-hidden="true" />
                                   <span>{t.schedule.watchRecording}</span>
-                                </Button>
-                              </a>
+                                </a>
+                              </Button>
                             ) : (
                               <p className="text-xs text-[var(--ink-muted)]">
                                 {session.hasAccess
@@ -520,12 +518,17 @@ export function SchedulePage() {
                           ) : (
                             <>
                               {session.hasAccess && session.joinUrl ? (
-                                <a href={session.joinUrl} target="_blank" rel="noreferrer">
-                                  <Button variant={session.status === "live" ? "primary" : "secondary"} size="sm" className="w-full gap-1.5">
+                                <Button
+                                  asChild
+                                  variant={session.status === "live" ? "primary" : "secondary"}
+                                  size="sm"
+                                  className="w-full gap-1.5"
+                                >
+                                  <a href={session.joinUrl} target="_blank" rel="noreferrer">
                                     <span>{t.schedule.joinNow}</span>
                                     <ArrowUpRight size={14} aria-hidden="true" />
-                                  </Button>
-                                </a>
+                                  </a>
+                                </Button>
                               ) : (
                                 <Badge tone="neutral">
                                   <LockSimple size={12} aria-hidden="true" />
@@ -607,12 +610,12 @@ export function SchedulePage() {
               </div>
               <div className="shrink-0">
                 {session.hasAccess && session.recordingUrl ? (
-                  <a href={session.recordingUrl} target="_blank" rel="noreferrer">
-                    <Button variant="secondary" size="sm" className="gap-1.5">
+                  <Button asChild variant="secondary" size="sm" className="gap-1.5">
+                    <a href={session.recordingUrl} target="_blank" rel="noreferrer">
                       <VideoCamera size={15} aria-hidden="true" />
                       <span>{t.schedule.watchRecording}</span>
-                    </Button>
-                  </a>
+                    </a>
+                  </Button>
                 ) : (
                   <Badge tone="neutral">
                     <LockSimple size={12} aria-hidden="true" />

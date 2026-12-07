@@ -303,12 +303,16 @@ export function AdminReviewsPage() {
                     {isId ? "Ukuran / Notional" : "Size / Notional"}
                   </p>
                   <p className="mt-0.5 font-mono-num text-xs font-medium text-[var(--ink-primary)]">
-                    {activeItem.positionSize !== null && activeItem.positionSize !== undefined
-                      ? `${activeItem.positionSize}${activeItem.sizeUnit ? ` ${activeItem.sizeUnit}` : ""}`
-                      : "-"}
-                    {activeItem.notionalValue !== null && activeItem.notionalValue !== undefined
-                      ? ` · $${Math.abs(activeItem.notionalValue).toLocaleString(undefined, { maximumFractionDigits: 0 })}`
-                      : ""}
+                    {[
+                      activeItem.positionSize !== null && activeItem.positionSize !== undefined
+                        ? `${activeItem.positionSize}${activeItem.sizeUnit ? ` ${activeItem.sizeUnit}` : ""}`
+                        : null,
+                      activeItem.notionalValue !== null && activeItem.notionalValue !== undefined
+                        ? `$${Math.abs(activeItem.notionalValue).toLocaleString(undefined, { maximumFractionDigits: 0 })}`
+                        : null
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "-"}
                   </p>
                 </div>
                 <div>
@@ -316,12 +320,16 @@ export function AdminReviewsPage() {
                     {isId ? "Risiko" : "Risk"}
                   </p>
                   <p className="mt-0.5 font-mono-num text-xs font-medium text-[var(--ink-primary)]">
-                    {activeItem.riskPercent !== null && activeItem.riskPercent !== undefined
-                      ? `${activeItem.riskPercent.toFixed(2)}%`
-                      : "-"}
-                    {activeItem.riskAmount !== null && activeItem.riskAmount !== undefined
-                      ? ` · $${Math.abs(activeItem.riskAmount).toFixed(2)}`
-                      : ""}
+                    {[
+                      activeItem.riskPercent !== null && activeItem.riskPercent !== undefined
+                        ? `${activeItem.riskPercent.toFixed(2)}%`
+                        : null,
+                      activeItem.riskAmount !== null && activeItem.riskAmount !== undefined
+                        ? `$${Math.abs(activeItem.riskAmount).toFixed(2)}`
+                        : null
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "-"}
                   </p>
                 </div>
               </div>

@@ -21,7 +21,7 @@ import { api } from "../lib/api"
 import { useApp } from "../lib/context"
 import { BrandMark } from "../components/BrandMark"
 import { Badge, Button, EmptyState, SkeletonRows } from "../components/ui/Primitives"
-import { BlurFade, NumberTicker } from "../components/magic/MagicPrimitives"
+import { AnimatedThemeToggler, BlurFade, NumberTicker } from "../components/magic/MagicPrimitives"
 import { useToast } from "../components/ui/Toast"
 import { cn } from "../lib/cn"
 
@@ -48,7 +48,7 @@ const RULE_CATEGORY_LABELS: Record<string, { id: string; en: string }> = {
 
 export function PublicProfilePage() {
   const { handle = "" } = useParams<{ handle: string }>()
-  const { locale, me } = useApp()
+  const { locale, me, theme, toggleTheme } = useApp()
   const { notify } = useToast()
   const isId = locale === "id"
   const [copied, setCopied] = useState(false)
@@ -92,6 +92,7 @@ export function PublicProfilePage() {
             <BrandMark variant="wordmark" className="h-5 w-auto sm:h-6" />
           </Link>
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <AnimatedThemeToggler theme={theme} onToggle={toggleTheme} className="h-8 w-8" />
             {query.data ? (
               <Button variant="secondary" size="sm" onClick={copyShareUrl} className="gap-1.5">
                 <Copy size={14} aria-hidden="true" />
@@ -100,12 +101,12 @@ export function PublicProfilePage() {
                 </span>
               </Button>
             ) : null}
-            <Link to={me ? "/app" : "/auth/login"}>
-              <Button variant="primary" size="sm" className="gap-1.5">
+            <Button asChild variant="primary" size="sm" className="gap-1.5">
+              <Link to={me ? "/app" : "/auth/login"}>
                 <span>{me ? (isId ? "Buka Desk" : "Open Desk") : isId ? "Masuk ΦARK" : "Sign In"}</span>
                 <ArrowUpRight size={14} aria-hidden="true" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         </div>
       </header>
@@ -123,11 +124,9 @@ export function PublicProfilePage() {
                   : "This trader profile is private or the handle is not registered on ΦARK."
               }
               action={
-                <Link to="/">
-                  <Button variant="secondary" size="sm">
-                    {isId ? "Kembali ke Beranda" : "Back to Home"}
-                  </Button>
-                </Link>
+                <Button asChild variant="secondary" size="sm">
+                  <Link to="/">{isId ? "Kembali ke Beranda" : "Back to Home"}</Link>
+                </Button>
               }
             />
           </div>
@@ -136,23 +135,23 @@ export function PublicProfilePage() {
             <BlurFade delay={0.02}>
               <section className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="flex items-start gap-4 sm:gap-5">
+                  <div className="flex flex-col items-start gap-4 sm:flex-row sm:gap-5">
                     {query.data.profile.image && !avatarError ? (
                       <img
                         src={query.data.profile.image}
                         alt={`@${query.data.profile.handle}`}
                         onError={() => setAvatarError(true)}
-                        className="h-18 w-18 shrink-0 rounded-md border border-[var(--border-strong)] object-cover sm:h-20 sm:w-20"
+                        className="h-16 w-16 shrink-0 rounded-md border border-[var(--border-strong)] object-cover sm:h-20 sm:w-20"
                       />
                     ) : (
-                      <div className="font-editorial flex h-18 w-18 shrink-0 items-center justify-center rounded-md border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)] text-3xl font-semibold text-[var(--accent-phi)] sm:h-20 sm:w-20">
+                      <div className="font-editorial flex h-16 w-16 shrink-0 items-center justify-center rounded-md border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)] text-3xl font-semibold text-[var(--accent-phi)] sm:h-20 sm:w-20">
                         {query.data.summary.rank.roman}
                       </div>
                     )}
 
                     <div className="min-w-0 space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h1 className="font-editorial break-all text-3xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-4xl">
+                        <h1 className="font-editorial break-words text-2xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-4xl">
                           @{query.data.profile.handle}
                         </h1>
                         <Badge tone={query.data.profile.roleBadgeTone}>
@@ -266,7 +265,9 @@ export function PublicProfilePage() {
                     </p>
                     <p className="font-mono-num mt-1 text-[11px] text-[var(--ink-muted)]">
                       {query.data.summary.stats.validPlans} Valid ·{" "}
-                      {query.data.summary.stats.noTradeDays} No-Trade
+                      <span className="whitespace-nowrap">
+                        {query.data.summary.stats.noTradeDays} No-Trade
+                      </span>
                     </p>
                   </div>
 
@@ -351,18 +352,18 @@ export function PublicProfilePage() {
                           to={`/j/${item.slug}`}
                           className="flex items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 transition-colors hover:border-[var(--border-strong)]"
                         >
-                          <div className="flex items-center gap-3">
+                          <div className="flex min-w-0 items-center gap-3">
                             {item.direction === "long" ? (
-                              <TrendUp size={16} className="text-[var(--semantic-profit)]" />
+                              <TrendUp size={16} className="shrink-0 text-[var(--semantic-profit)]" />
                             ) : (
-                              <TrendDown size={16} className="text-[var(--semantic-loss)]" />
+                              <TrendDown size={16} className="shrink-0 text-[var(--semantic-loss)]" />
                             )}
-                            <div>
-                              <div className="flex items-center gap-2">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                 <span className="font-mono-num text-xs font-semibold text-[var(--ink-primary)]">
                                   {item.symbol}
                                 </span>
-                                <span className="text-[11px] text-[var(--ink-muted)]">
+                                <span className="truncate text-[11px] text-[var(--ink-muted)]">
                                   {formatAssetClassLabel(item.assetClass, locale)}
                                 </span>
                               </div>

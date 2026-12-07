@@ -212,20 +212,20 @@ export function JournalDetailPage() {
             </a>
           ) : null}
 
-          <Link to={`/app/journal/${trade.id}/share`}>
-            <Button variant="secondary" size="sm">
+          <Button asChild variant="secondary" size="sm">
+            <Link to={`/app/journal/${trade.id}/share`}>
               <ShareNetwork size={14} aria-hidden="true" />
               <span>{locale === "id" ? "Share & Link" : "Share & Link"}</span>
-            </Button>
-          </Link>
+            </Link>
+          </Button>
 
           {isOwner ? (
-            <Link to={`/app/journal/${trade.id}/edit`}>
-              <Button variant="secondary" size="sm">
+            <Button asChild variant="secondary" size="sm">
+              <Link to={`/app/journal/${trade.id}/edit`}>
                 <PencilSimple size={14} aria-hidden="true" />
                 <span>{t.common.edit}</span>
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           ) : null}
 
           {isOwner && trade.reviewStatus === "private" ? (

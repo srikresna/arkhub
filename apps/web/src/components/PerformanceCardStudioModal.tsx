@@ -151,15 +151,15 @@ export const PerformanceCardStudioModal = memo(function PerformanceCardStudioMod
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>
             {isId ? "Tutup" : "Close"}
           </Button>
-          <a
-            href={imageUrl}
-            download={`phark-${period}-performance-${handle.toLowerCase().replace(/[^a-z0-9]/g, "") || "trader"}.png`}
-          >
-            <Button type="button" variant="primary" size="sm" className="gap-1.5">
+          <Button asChild variant="primary" size="sm" className="gap-1.5">
+            <a
+              href={imageUrl}
+              download={`phark-${period}-performance-${handle.toLowerCase().replace(/[^a-z0-9]/g, "") || "trader"}.png`}
+            >
               <DownloadSimple size={14} />
               <span>{isId ? "Unduh PNG (1200×630)" : "Download PNG (1200×630)"}</span>
-            </Button>
-          </a>
+            </a>
+          </Button>
         </div>
       </div>
     </Modal>

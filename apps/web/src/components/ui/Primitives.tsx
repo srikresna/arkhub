@@ -118,11 +118,13 @@ export function CardHeader({
 export function Button({
   variant = "primary",
   size = "md",
+  asChild = false,
   className,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost" | "danger"
   size?: "sm" | "md" | "lg"
+  asChild?: boolean
 }) {
   const variantMap = {
     primary: "default",
@@ -140,6 +142,7 @@ export function Button({
   return (
     <ShadcnButton
       variant={variantMap[variant]}
+      asChild={asChild}
       className={cn(
         "rounded-lg font-medium active:scale-[0.985]",
         variant === "secondary" &&
@@ -215,7 +218,7 @@ export function SegmentedTabs<T extends string>({
       ref={listRef}
       role="tablist"
       aria-label={ariaLabel}
-      className="relative inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5"
+      className="relative inline-flex max-w-full items-center overflow-x-auto overflow-y-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {indicator ? (
         <span
@@ -227,7 +230,7 @@ export function SegmentedTabs<T extends string>({
           className={cn(
             "pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-[6px] bg-[var(--ink-primary)]",
             indicator.animate
-              ? "transition-[transform,width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              ? "transition-[transform,width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
               : "transition-none"
           )}
         />
@@ -245,8 +248,8 @@ export function SegmentedTabs<T extends string>({
             aria-selected={active}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "relative z-10 whitespace-nowrap rounded-[6px] font-medium transition-colors duration-150",
-              compact ? "h-7 px-2.5 text-xs" : "h-8.5 px-3.5 text-xs",
+              "relative z-10 shrink-0 whitespace-nowrap rounded-[6px] font-medium transition-colors duration-100",
+              compact ? "h-7 px-2.5 text-xs" : "h-8.5 px-3 text-xs sm:px-3.5",
               tabClassName,
               active
                 ? "text-[var(--bg-canvas)]"
@@ -274,7 +277,7 @@ export function Input({
     return (
       <div
         className={cn(
-          "flex h-10 w-full items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 transition-all duration-150 hover:border-[var(--border-strong)] focus-within:border-[var(--ink-primary)] focus-within:bg-[var(--bg-surface)] focus-within:ring-2 focus-within:ring-[var(--ink-primary)]/12",
+          "flex h-10 w-full min-w-0 items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 transition-all duration-150 hover:border-[var(--border-strong)] focus-within:border-[var(--ink-primary)] focus-within:bg-[var(--bg-surface)] focus-within:ring-2 focus-within:ring-[var(--ink-primary)]/12",
           className
         )}
       >
@@ -300,7 +303,7 @@ export function Input({
     <ShadcnInput
       {...props}
       className={cn(
-        "h-10 w-full rounded-lg border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 text-base text-[var(--ink-primary)] shadow-none placeholder:text-[var(--ink-muted)]/75 hover:border-[var(--border-strong)] focus-visible:border-[var(--ink-primary)] focus-visible:bg-[var(--bg-surface)] focus-visible:ring-2 focus-visible:ring-[var(--ink-primary)]/12 sm:text-sm dark:bg-[var(--bg-canvas)]",
+        "h-10 w-full min-w-0 rounded-lg border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 text-base text-[var(--ink-primary)] shadow-none placeholder:text-[var(--ink-muted)]/75 hover:border-[var(--border-strong)] focus-visible:border-[var(--ink-primary)] focus-visible:bg-[var(--bg-surface)] focus-visible:ring-2 focus-visible:ring-[var(--ink-primary)]/12 sm:text-sm dark:bg-[var(--bg-canvas)]",
         className
       )}
     />
@@ -374,7 +377,7 @@ export function Select({
       </SelectTrigger>
       <SelectContent
         position="popper"
-        className="z-[90] rounded-xl border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xl"
+        className="z-[95] rounded-xl border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xl"
       >
         {options.map((opt) => (
           <SelectItem
@@ -741,16 +744,18 @@ export function Modal({
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
       <DialogContent
         className={cn(
-          "max-h-[90dvh] w-full overflow-y-auto rounded-2xl border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-[var(--ink-primary)] sm:max-w-xl",
+          "flex max-h-[min(86dvh,calc(100dvh-2rem))] w-full flex-col gap-0 overflow-hidden rounded-2xl border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--ink-primary)] sm:max-w-xl",
           maxWidth
         )}
       >
-        <DialogHeader className="border-b border-[var(--border-subtle)] pb-3.5 text-left">
-          <DialogTitle className="phark-heading-sans text-xl font-semibold text-[var(--ink-primary)]">
+        <DialogHeader className="shrink-0 border-b border-[var(--border-subtle)] px-5 py-4 pr-12 text-left sm:px-6">
+          <DialogTitle className="phark-heading-sans text-lg font-semibold text-[var(--ink-primary)] sm:text-xl">
             {title}
           </DialogTitle>
         </DialogHeader>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5">
+          {children}
+        </div>
       </DialogContent>
     </Dialog>
   )

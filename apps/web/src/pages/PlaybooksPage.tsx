@@ -560,12 +560,12 @@ export function PlaybooksPage() {
                             ? "Lihat Detail"
                             : "Inspect"}
                       </Button>
-                      <Link to={`/app/journal/new?playbookId=${encodeURIComponent(pb.id)}`}>
-                        <Button type="button" variant="secondary" size="sm" className="gap-1">
+                      <Button asChild variant="secondary" size="sm" className="gap-1">
+                        <Link to={`/app/journal/new?playbookId=${encodeURIComponent(pb.id)}`}>
                           <span>{isId ? "Catat Trade" : "Log Trade"}</span>
                           <ArrowRight size={13} aria-hidden="true" />
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     </div>
                   </div>
                 </MagicCard>

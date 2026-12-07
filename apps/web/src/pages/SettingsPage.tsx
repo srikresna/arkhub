@@ -802,16 +802,16 @@ export function SettingsPage() {
                     <Copy size={14} aria-hidden="true" />
                     <span>{copied ? "Copied" : "Copy"}</span>
                   </Button>
-                  <a
-                    href={`https://t.me/${tgCode.botUsername}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Button variant="primary" size="sm">
+                  <Button asChild variant="primary" size="sm">
+                    <a
+                      href={`https://t.me/${tgCode.botUsername}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       <ArrowSquareOut size={14} aria-hidden="true" />
                       <span>Open Bot</span>
-                    </Button>
-                  </a>
+                    </a>
+                  </Button>
                 </div>
               </div>
             </div>

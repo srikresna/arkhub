@@ -32,8 +32,7 @@ import {
   MagicCard,
   MagicPageHeader,
   MagicStatCard,
-  NumberTicker,
-  ShimmerButton
+  NumberTicker
 } from "../components/magic/MagicPrimitives"
 import {
   Badge,
@@ -155,7 +154,7 @@ export function JournalPage() {
             : "Cross-asset futures execution ledger, R curve, and multi-timeframe chart archive."
         }
         actions={
-          <>
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
             <div className="max-w-full overflow-x-auto">
               <SegmentedTabs
                 layoutId="journal-view-tab"
@@ -186,13 +185,13 @@ export function JournalPage() {
                 <span>CSV</span>
               </Button>
             ) : null}
-            <Link to="/app/journal/new">
-              <ShimmerButton>
+            <Button asChild variant="primary" size="md" className="shrink-0 gap-2">
+              <Link to="/app/journal/new">
                 <Plus size={16} aria-hidden="true" />
                 <span>{t.journal.logTrade}</span>
-              </ShimmerButton>
-            </Link>
-          </>
+              </Link>
+            </Button>
+          </div>
         }
       />
 
@@ -253,9 +252,9 @@ export function JournalPage() {
             title={t.desk.emptyTradesTitle}
             description={t.desk.emptyTradesDesc}
             action={
-              <Link to="/app/journal/new">
-                <Button>{t.desk.logNewTrade}</Button>
-              </Link>
+              <Button asChild>
+                <Link to="/app/journal/new">{t.desk.logNewTrade}</Link>
+              </Button>
             }
           />
         ) : (
@@ -457,9 +456,9 @@ export function JournalPage() {
           title={t.desk.emptyTradesTitle}
           description={t.desk.emptyTradesDesc}
           action={
-            <Link to="/app/journal/new">
-              <Button>{t.desk.logNewTrade}</Button>
-            </Link>
+            <Button asChild>
+              <Link to="/app/journal/new">{t.desk.logNewTrade}</Link>
+            </Button>
           }
         />
       ) : (

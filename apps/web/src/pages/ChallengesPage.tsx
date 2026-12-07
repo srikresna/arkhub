@@ -213,12 +213,12 @@ export function ChallengesPage() {
           }
           actions={
             <>
-              <Link to="/app/profile">
-                <Button variant="secondary" size="sm" className="gap-1.5">
+              <Button asChild variant="secondary" size="sm" className="gap-1.5">
+                <Link to="/app/profile">
                   <Trophy className="h-3.5 w-3.5" />
-                  {isId ? "Profil & Medali" : "Profile & Badges"}
-                </Button>
-              </Link>
+                  <span>{isId ? "Profil & Medali" : "Profile & Badges"}</span>
+                </Link>
+              </Button>
               {canManage ? (
                 <ShimmerButton
                   type="button"
@@ -398,12 +398,12 @@ export function ChallengesPage() {
                         {isId ? "Ambil Tantangan" : "Join Challenge"}
                       </ShimmerButton>
                     ) : ch.joined && !ev.completed && !ev.disqualified && data?.isCurrentWeek ? (
-                      <Link to={getActionPath(ch.ruleType)}>
-                        <Button variant="secondary" size="sm" className="gap-1.5">
+                      <Button asChild variant="secondary" size="sm" className="gap-1.5">
+                        <Link to={getActionPath(ch.ruleType)}>
                           <span>{isId ? "Kejar Progres" : "Push Progress"}</span>
                           <ArrowRight className="h-3.5 w-3.5" />
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     ) : null}
 
                     {canManage && !ch.isSystem ? (

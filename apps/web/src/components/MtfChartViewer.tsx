@@ -5,6 +5,7 @@ import {
   ArrowsOutSimple,
   CaretLeft,
   CaretRight,
+  Image as ImageIcon,
   X
 } from "@phosphor-icons/react"
 import type { TradeChartRecord } from "../lib/api"
@@ -32,10 +33,12 @@ export const MtfChartViewer = memo(function MtfChartViewer({
   const [activeTier, setActiveTier] = useState<"ALL" | "HTF" | "MTF" | "LTF">("ALL")
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
   const [slideDir, setSlideDir] = useState<1 | -1>(1)
+  const [failedChartIds, setFailedChartIds] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     setLightboxIdx(null)
     setActiveTier("ALL")
+    setFailedChartIds({})
   }, [charts])
 
   const counts = useMemo(
@@ -172,15 +175,27 @@ export const MtfChartViewer = memo(function MtfChartViewer({
                   onClick={() => setLightboxIdx(idx)}
                   className="block w-full overflow-hidden bg-[var(--bg-canvas)] text-left"
                 >
-                  <img
-                    src={layout === "single" ? chart.imageUrl : chart.thumbUrl}
-                    alt={chart.caption ?? `${tier} ${tf} trading chart`}
-                    width={chart.width}
-                    height={chart.height}
-                    loading="lazy"
-                    decoding="async"
-                    className="aspect-[16/10] w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
-                  />
+                  {failedChartIds[chart.id] ? (
+                    <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-1.5 text-[var(--ink-muted)]">
+                      <ImageIcon size={22} aria-hidden="true" />
+                      <span className="text-xs">
+                        {locale === "id" ? "Chart tidak tersedia" : "Chart unavailable"}
+                      </span>
+                    </div>
+                  ) : (
+                    <img
+                      src={layout === "single" ? chart.imageUrl : chart.thumbUrl}
+                      alt={chart.caption ?? `${tier} ${tf} trading chart`}
+                      width={chart.width}
+                      height={chart.height}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() =>
+                        setFailedChartIds((prev) => ({ ...prev, [chart.id]: true }))
+                      }
+                      className="aspect-[16/10] w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+                    />
+                  )}
                 </button>
                 {chart.caption ? (
                   <figcaption className="border-t border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--ink-secondary)]">

@@ -679,11 +679,12 @@ export function PlansPage() {
           }
           actions={
             <>
-              <Link to="/app/community-plans">
-                <Button variant="secondary" size="sm" className="gap-1.5">
-                  <Globe className="h-3.5 w-3.5" />
-                  {isId ? "Plan Komunitas" : "Community Plans"}
-                </Button>
+              <Link
+                to="/app/community-plans"
+                className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/70"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                <span>{isId ? "Plan Komunitas" : "Community Plans"}</span>
               </Link>
               <ShimmerButton
                 type="button"
@@ -921,11 +922,10 @@ export function PlansPage() {
                       </Button>
                       <Link
                         to={`/app/journal/new?symbol=${encodeURIComponent(plan.symbol)}&planId=${encodeURIComponent(plan.id)}`}
+                        className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
                       >
-                        <Button type="button" variant="ghost" size="sm" className="gap-1.5">
-                          <BookOpen className="h-3.5 w-3.5" />
-                          {isId ? "Catat Jurnal" : "Log Trade"}
-                        </Button>
+                        <BookOpen className="h-3.5 w-3.5" />
+                        <span>{isId ? "Catat Jurnal" : "Log Trade"}</span>
                       </Link>
                       <Button
                         type="button"

@@ -58,10 +58,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (meData?.user) {
-      if (meData.user.theme !== theme) {
+      const savedTheme = localStorage.getItem("phark_theme")
+      if (!savedTheme && meData.user.theme !== theme) {
         setThemeState(meData.user.theme)
       }
-      if (meData.user.locale !== locale) {
+      const savedLocale = localStorage.getItem("phark_locale")
+      if (!savedLocale && meData.user.locale !== locale) {
         setLocaleState(meData.user.locale)
       }
     }
@@ -69,7 +71,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setTheme = (next: ThemeMode) => {
     setThemeState(next)
+    localStorage.setItem("phark_theme", next)
     if (meData?.user) {
+      queryClient.setQueryData<MeResponse | null>(["me"], (prev) =>
+        prev ? { ...prev, user: { ...prev.user, theme: next } } : prev
+      )
       api.me.updatePreferences({ theme: next }).catch(() => undefined)
     }
   }
@@ -80,7 +86,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setLocale = (next: Locale) => {
     setLocaleState(next)
+    localStorage.setItem("phark_locale", next)
     if (meData?.user) {
+      queryClient.setQueryData<MeResponse | null>(["me"], (prev) =>
+        prev ? { ...prev, user: { ...prev.user, locale: next } } : prev
+      )
       api.me.updatePreferences({ locale: next }).catch(() => undefined)
     }
   }

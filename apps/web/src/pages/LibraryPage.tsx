@@ -15,7 +15,7 @@ import {
 import { api } from "../lib/api"
 import { useApp } from "../lib/context"
 import { getEmbedVideoUrl } from "../lib/mediaHelpers"
-import { BlurFade, MagicCard, MagicPageHeader, ShimmerButton } from "../components/magic/MagicPrimitives"
+import { BlurFade, MagicCard, MagicPageHeader } from "../components/magic/MagicPrimitives"
 import { MarkdownView } from "../components/MarkdownView"
 import {
   Badge,
@@ -100,7 +100,7 @@ export function LibraryPage() {
             value={assetClass}
             onChange={setAssetClass}
             options={[
-              { value: "", label: t.journal.allAssets },
+              { value: "", label: locale === "id" ? "Semua" : "All" },
               { value: "forex", label: t.journal.forexAsset },
               { value: "commodities", label: t.journal.commoditiesAsset },
               { value: "indices", label: t.journal.indicesAsset },
@@ -188,11 +188,12 @@ export function LibraryPage() {
                       {new Date(item.createdAt).toLocaleDateString()}
                     </span>
                     {item.hasAccess ? (
-                      <Link to={`/app/library/${item.id}`}>
-                        <Button variant="secondary" size="sm">
-                          <span>{t.library.openResource}</span>
-                          <ArrowRight size={13} aria-hidden="true" />
-                        </Button>
+                      <Link
+                        to={`/app/library/${item.id}`}
+                        className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/70"
+                      >
+                        <span>{t.library.openResource}</span>
+                        <ArrowRight size={13} aria-hidden="true" />
                       </Link>
                     ) : (
                       <Badge tone="neutral">
@@ -291,23 +292,23 @@ export function LibraryDetailPage() {
                 />
               </div>
             ) : null}
-            <a href={resource.externalUrl} target="_blank" rel="noreferrer">
-              <Button variant={embedUrl ? "secondary" : "primary"} size="sm">
+            <Button asChild variant={embedUrl ? "secondary" : "primary"} size="sm">
+              <a href={resource.externalUrl} target="_blank" rel="noreferrer">
                 <ArrowSquareOut size={16} aria-hidden="true" />
                 <span>{locale === "id" ? "Buka Video di Tab Baru" : "Open Video in New Tab"}</span>
-              </Button>
-            </a>
+              </a>
+            </Button>
           </div>
         ) : null}
 
         {resource.type === "pdf" && resource.pdfEndpoint ? (
           <div className="mt-6 space-y-4">
-            <a href={resource.pdfEndpoint} target="_blank" rel="noreferrer">
-              <ShimmerButton size="sm">
+            <Button asChild variant="primary" size="sm">
+              <a href={resource.pdfEndpoint} target="_blank" rel="noreferrer">
                 <FilePdf size={16} aria-hidden="true" />
                 <span>{t.library.downloadPdf}</span>
-              </ShimmerButton>
-            </a>
+              </a>
+            </Button>
             <iframe
               title={resource.title}
               src={resource.pdfEndpoint}

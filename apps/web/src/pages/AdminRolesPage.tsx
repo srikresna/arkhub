@@ -207,65 +207,128 @@ export function AdminRolesPage() {
         />
       ) : (
         <MagicCard className="overflow-hidden p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 hover:bg-[var(--bg-subtle)]/70">
-                <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Priority</TableHead>
-                <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Role</TableHead>
-                <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Discord Role IDs</TableHead>
-                <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Telegram Chat IDs</TableHead>
-                <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Flags</TableHead>
-                <TableHead className="px-4 py-3 text-right text-xs font-semibold text-[var(--ink-secondary)]">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {roles.map((role) => (
-                <TableRow key={role.id} className="border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)]/40">
-                  <TableCell className="px-4 py-3.5 font-mono-num text-xs text-[var(--ink-muted)]">
-                    {role.priority}
-                  </TableCell>
-                  <TableCell className="px-4 py-3.5">
-                    <div className="flex items-center gap-2">
-                      <Badge tone={role.badgeTone}>{role.name}</Badge>
-                      <span className="font-mono-num text-xs text-[var(--ink-muted)]">
-                        {role.slug}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-3.5 font-mono-num text-xs text-[var(--ink-secondary)]">
-                    {role.discordRoleIds.length > 0 ? role.discordRoleIds.join(", ") : "-"}
-                  </TableCell>
-                  <TableCell className="px-4 py-3.5 font-mono-num text-xs text-[var(--ink-secondary)]">
-                    {role.telegramChatIds.length > 0 ? role.telegramChatIds.join(", ") : "-"}
-                  </TableCell>
-                  <TableCell className="px-4 py-3.5">
-                    <div className="flex flex-wrap gap-1">
-                      {role.isDefault ? <Badge tone="neutral">Default Free</Badge> : null}
-                      {role.isMentor ? <Badge tone="phi">Mentor</Badge> : null}
-                      {role.isAdmin ? <Badge tone="ink">Admin</Badge> : null}
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-3.5 text-right">
-                    <div className="inline-flex items-center gap-2">
-                      <Button variant="secondary" size="sm" onClick={() => openEdit(role)}>
-                        {t.common.edit}
-                      </Button>
-                      {!role.isSystem ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Delete ${role.name}`}
-                          onClick={() => setDeleteTarget(role)}
-                        >
-                          <Trash size={15} aria-hidden="true" />
-                        </Button>
-                      ) : null}
-                    </div>
-                  </TableCell>
+          <div className="hidden overflow-x-auto md:block">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 hover:bg-[var(--bg-subtle)]/70">
+                  <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">
+                    {locale === "id" ? "Prioritas" : "Priority"}
+                  </TableHead>
+                  <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Role</TableHead>
+                  <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Discord Role IDs</TableHead>
+                  <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Telegram Chat IDs</TableHead>
+                  <TableHead className="px-4 py-3 text-xs font-semibold text-[var(--ink-secondary)]">Flags</TableHead>
+                  <TableHead className="px-4 py-3 text-right text-xs font-semibold text-[var(--ink-secondary)]">
+                    {locale === "id" ? "Aksi" : "Actions"}
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {roles.map((role) => (
+                  <TableRow key={role.id} className="border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)]/40">
+                    <TableCell className="px-4 py-3.5 font-mono-num text-xs text-[var(--ink-muted)]">
+                      {role.priority}
+                    </TableCell>
+                    <TableCell className="px-4 py-3.5">
+                      <div className="flex items-center gap-2">
+                        <Badge tone={role.badgeTone}>{role.name}</Badge>
+                        <span className="font-mono-num text-xs text-[var(--ink-muted)]">
+                          {role.slug}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-3.5 font-mono-num text-xs text-[var(--ink-secondary)]">
+                      {role.discordRoleIds.length > 0 ? role.discordRoleIds.join(", ") : "-"}
+                    </TableCell>
+                    <TableCell className="px-4 py-3.5 font-mono-num text-xs text-[var(--ink-secondary)]">
+                      {role.telegramChatIds.length > 0 ? role.telegramChatIds.join(", ") : "-"}
+                    </TableCell>
+                    <TableCell className="px-4 py-3.5">
+                      <div className="flex flex-wrap gap-1">
+                        {role.isDefault ? <Badge tone="neutral">Default Free</Badge> : null}
+                        {role.isMentor ? <Badge tone="phi">Mentor</Badge> : null}
+                        {role.isAdmin ? <Badge tone="ink">Admin</Badge> : null}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <Button variant="secondary" size="sm" onClick={() => openEdit(role)}>
+                          {t.common.edit}
+                        </Button>
+                        {!role.isSystem ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Delete ${role.name}`}
+                            onClick={() => setDeleteTarget(role)}
+                          >
+                            <Trash size={15} aria-hidden="true" />
+                          </Button>
+                        ) : (
+                          <span className="inline-block w-8" aria-hidden="true" />
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          <div className="divide-y divide-[var(--border-subtle)] md:hidden">
+            {roles.map((role) => (
+              <div key={role.id} className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <Badge tone={role.badgeTone}>{role.name}</Badge>
+                    <span className="font-mono-num truncate text-xs text-[var(--ink-muted)]">
+                      {role.slug}
+                    </span>
+                  </div>
+                  <span className="font-mono-num shrink-0 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] text-[var(--ink-secondary)]">
+                    P{role.priority}
+                  </span>
+                </div>
+
+                {role.isDefault || role.isMentor || role.isAdmin ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {role.isDefault ? <Badge tone="neutral">Default Free</Badge> : null}
+                    {role.isMentor ? <Badge tone="phi">Mentor</Badge> : null}
+                    {role.isAdmin ? <Badge tone="ink">Admin</Badge> : null}
+                  </div>
+                ) : null}
+
+                <div className="space-y-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-2.5 font-mono-num text-[11px] text-[var(--ink-secondary)]">
+                  <div className="break-all">
+                    <span className="text-[var(--ink-muted)]">DC: </span>
+                    {role.discordRoleIds.length > 0 ? role.discordRoleIds.join(", ") : "-"}
+                  </div>
+                  <div className="break-all">
+                    <span className="text-[var(--ink-muted)]">TG: </span>
+                    {role.telegramChatIds.length > 0 ? role.telegramChatIds.join(", ") : "-"}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => openEdit(role)}>
+                    {t.common.edit}
+                  </Button>
+                  {!role.isSystem ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Delete ${role.name}`}
+                      onClick={() => setDeleteTarget(role)}
+                      className="text-[var(--semantic-loss)]"
+                    >
+                      <Trash size={14} aria-hidden="true" />
+                      <span>{t.common.delete}</span>
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
         </MagicCard>
       )}
 

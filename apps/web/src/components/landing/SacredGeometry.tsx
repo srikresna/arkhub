@@ -258,7 +258,7 @@ export function SacredSectionDivider({
               opacity="0.72"
             />
           </svg>
-          <span className="font-editorial text-sm font-semibold tracking-[0.14em] text-[var(--ink-primary)] uppercase">
+          <span className="font-editorial text-sm font-semibold tracking-[0.14em] text-[var(--ink-primary)] uppercase [word-spacing:0.25em]">
             {roman}
           </span>
           <span className="font-mono-num text-[11px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">

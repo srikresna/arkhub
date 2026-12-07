@@ -605,10 +605,10 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
     : null
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <section className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="grid lg:grid-cols-12 lg:divide-x lg:divide-[var(--border-subtle)]">
-          <div className="flex flex-col items-center justify-between gap-4 p-6 sm:p-8 lg:col-span-6">
+        <div className="grid min-w-0 lg:grid-cols-12 lg:divide-x lg:divide-[var(--border-subtle)]">
+          <div className="flex min-w-0 flex-col items-center justify-between gap-4 p-4 sm:p-8 lg:col-span-6">
             <div className="flex w-full max-w-[420px] items-center justify-between gap-2">
               <span className="font-mono-num text-[10px] font-medium tracking-[0.16em] text-[var(--ink-muted)] uppercase">
                 {tzMode === "ny" ? `DIAL · NY (${snap.nyTzShort})` : "DIAL · WIB"}
@@ -643,8 +643,8 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
 
             <div className="w-full max-w-[420px]">
               <svg
-                viewBox="0 0 460 460"
-                className="h-auto w-full select-none overflow-visible"
+                viewBox="-8 -8 476 476"
+                className="h-auto w-full select-none"
                 role="img"
                 aria-label="ΦARK 12-Hour Classical Roman Horological Chronometer"
               >
@@ -958,8 +958,8 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
             </div>
           </div>
 
-          <div className="flex flex-col divide-y divide-[var(--border-subtle)] lg:col-span-6">
-            <div className="space-y-4 p-6 sm:p-8">
+          <div className="flex min-w-0 flex-col divide-y divide-[var(--border-subtle)] lg:col-span-6">
+            <div className="space-y-4 p-4 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <span className="font-mono-num font-medium tracking-[0.18em] text-[var(--accent-phi)] uppercase">
                   {snap.isWeekendClosed
@@ -1226,9 +1226,9 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6">
-          <div className="space-y-1">
+      <section className="min-w-0 overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div className="flex min-w-0 flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] px-4 py-4 sm:px-6">
+          <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2.5">
               <span className="font-mono-num text-[10px] font-medium tracking-[0.18em] text-[var(--accent-phi)] uppercase">
                 CHRONOGRAM · WATCH {selectedSessionMeta.roman}

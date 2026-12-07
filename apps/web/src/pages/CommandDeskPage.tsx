@@ -35,10 +35,9 @@ import {
   MagicPageHeader,
   MagicStatCard,
   NumberTicker,
-  ShimmerButton,
   ShineBorder
 } from "../components/magic/MagicPrimitives"
-import { Badge, Button, EmptyState, ErrorState, SkeletonRows } from "../components/ui/Primitives"
+import { Badge, EmptyState, ErrorState, SkeletonRows } from "../components/ui/Primitives"
 import { KillzoneNewsStrip } from "../components/KillzoneNewsStrip"
 import {
   PerformanceCardStudioModal,
@@ -64,9 +63,9 @@ const DeskEquityCurveChart = memo(function DeskEquityCurveChart({
   data: { date: string; cumulativeR: number }[]
 }) {
   return (
-    <div className="mt-5 h-64 w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data}>
+    <div className="mt-5 h-64 w-full min-w-0">
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+        <AreaChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
           <defs>
             <linearGradient id="deskEquityGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--ink-primary)" stopOpacity={0.2} />
@@ -75,7 +74,7 @@ const DeskEquityCurveChart = memo(function DeskEquityCurveChart({
           </defs>
           <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" vertical={false} />
           <XAxis dataKey="date" tick={CHART_TICK_STYLE} />
-          <YAxis tick={CHART_TICK_STYLE} unit="R" />
+          <YAxis tick={CHART_TICK_STYLE} unit="R" width={48} />
           <Tooltip
             cursor={CHART_CURSOR_STYLE}
             contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
@@ -87,6 +86,7 @@ const DeskEquityCurveChart = memo(function DeskEquityCurveChart({
             dataKey="cumulativeR"
             stroke="var(--ink-primary)"
             strokeWidth={2}
+            dot={data.length <= 3 ? { r: 4, fill: "var(--accent-phi)", strokeWidth: 0 } : false}
             fill="url(#deskEquityGrad)"
           />
         </AreaChart>
@@ -165,11 +165,12 @@ export function CommandDeskPage() {
                   onClick={() => setPerfCardOpen(true)}
                 />
               ) : null}
-              <Link to="/app/journal/new">
-                <ShimmerButton>
-                  <Plus size={16} aria-hidden="true" />
-                  <span>{t.desk.logNewTrade}</span>
-                </ShimmerButton>
+              <Link
+                to="/app/journal/new"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[var(--ink-primary)] px-4 text-sm font-medium text-[var(--bg-canvas)] shadow-xs transition-all duration-150 hover:opacity-92 active:scale-[0.985]"
+              >
+                <Plus size={16} aria-hidden="true" />
+                <span>{t.desk.logNewTrade}</span>
               </Link>
             </div>
           }
@@ -188,11 +189,12 @@ export function CommandDeskPage() {
                   {t.desk.linkBannerTitle}
                 </p>
               </div>
-              <Link to="/app/settings">
-                <Button variant="secondary" size="sm">
-                  <span>{t.desk.linkBannerAction}</span>
-                  <ArrowRight size={13} aria-hidden="true" />
-                </Button>
+              <Link
+                to="/app/settings"
+                className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/70"
+              >
+                <span>{t.desk.linkBannerAction}</span>
+                <ArrowRight size={13} aria-hidden="true" />
               </Link>
             </div>
           </ShineBorder>
@@ -383,27 +385,31 @@ export function CommandDeskPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Link to="/app/plans">
-                  <Button variant="secondary" size="sm">
-                    <span>{locale === "id" ? "Daily Plan" : "Daily Plan"}</span>
-                  </Button>
+                <Link
+                  to="/app/plans"
+                  className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/70"
+                >
+                  <span>{locale === "id" ? "Daily Plan" : "Daily Plan"}</span>
                 </Link>
-                <Link to="/app/challenges">
-                  <Button variant="secondary" size="sm">
-                    <span>{locale === "id" ? "Tantangan" : "Challenges"}</span>
-                  </Button>
+                <Link
+                  to="/app/challenges"
+                  className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/70"
+                >
+                  <span>{locale === "id" ? "Tantangan" : "Challenges"}</span>
                 </Link>
-                <Link to="/app/leaderboard">
-                  <Button variant="secondary" size="sm">
-                    <Trophy size={14} aria-hidden="true" />
-                    <span>Leaderboard</span>
-                  </Button>
+                <Link
+                  to="/app/leaderboard"
+                  className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/70"
+                >
+                  <Trophy size={14} aria-hidden="true" />
+                  <span>Leaderboard</span>
                 </Link>
-                <Link to="/app/profile">
-                  <Button variant="secondary" size="sm">
-                    <span>{locale === "id" ? "Profil & Rank" : "Profile & Rank"}</span>
-                    <ArrowRight size={13} aria-hidden="true" />
-                  </Button>
+                <Link
+                  to="/app/profile"
+                  className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/70"
+                >
+                  <span>{locale === "id" ? "Profil & Rank" : "Profile & Rank"}</span>
+                  <ArrowRight size={13} aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -435,16 +441,22 @@ export function CommandDeskPage() {
                   </p>
                   <div className="mt-5 flex flex-wrap items-center gap-3">
                     {nextLive.hasAccess && nextLive.joinUrl ? (
-                      <a href={nextLive.joinUrl} target="_blank" rel="noreferrer">
-                        <ShimmerButton size="sm">{t.desk.joinSession}</ShimmerButton>
+                      <a
+                        href={nextLive.joinUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-lg bg-[var(--ink-primary)] px-3 text-xs font-medium text-[var(--bg-canvas)] shadow-xs transition-all duration-150 hover:opacity-92"
+                      >
+                        {t.desk.joinSession}
                       </a>
                     ) : (
                       <Badge tone="neutral">{t.schedule.lockedRole}</Badge>
                     )}
-                    <Link to="/app/schedule">
-                      <Button variant="secondary" size="sm">
-                        {t.desk.viewSchedule}
-                      </Button>
+                    <Link
+                      to="/app/schedule"
+                      className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/70"
+                    >
+                      {t.desk.viewSchedule}
                     </Link>
                   </div>
                 </div>
@@ -487,8 +499,13 @@ export function CommandDeskPage() {
                       </p>
                       <div className="mt-5 flex flex-wrap items-center gap-2.5">
                         {nextLive.hasAccess && nextLive.joinUrl ? (
-                          <a href={nextLive.joinUrl} target="_blank" rel="noreferrer">
-                            <Button size="sm">{t.desk.joinSession}</Button>
+                          <a
+                            href={nextLive.joinUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-lg bg-[var(--ink-primary)] px-3 text-xs font-medium text-[var(--bg-canvas)] shadow-xs transition-all duration-150 hover:opacity-92"
+                          >
+                            {t.desk.joinSession}
                           </a>
                         ) : (
                           <Badge tone="neutral">{t.schedule.lockedRole}</Badge>
@@ -538,8 +555,11 @@ export function CommandDeskPage() {
                     title={t.desk.emptyTradesTitle}
                     description={t.desk.emptyTradesDesc}
                     action={
-                      <Link to="/app/journal/new">
-                        <ShimmerButton size="sm">{t.desk.logNewTrade}</ShimmerButton>
+                      <Link
+                        to="/app/journal/new"
+                        className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-lg bg-[var(--ink-primary)] px-3 text-xs font-medium text-[var(--bg-canvas)] shadow-xs transition-all duration-150 hover:opacity-92"
+                      >
+                        {t.desk.logNewTrade}
                       </Link>
                     }
                   />

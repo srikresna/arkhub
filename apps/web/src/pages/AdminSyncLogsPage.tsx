@@ -223,7 +223,7 @@ export function AdminSyncLogsPage() {
       ) : schedulerQuery.isLoading ? (
         <SkeletonRows rows={3} label={t.common.loading} />
       ) : form ? (
-        <MagicCard className="p-6">
+        <MagicCard className="p-4 sm:p-6">
           <div className="space-y-6">
             <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1">
@@ -251,7 +251,7 @@ export function AdminSyncLogsPage() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <label className="block text-xs font-medium text-[var(--ink-secondary)]">
                   {isId ? "Chat ID Grup / Channel Target" : "Target Group / Channel Chat ID"}
                 </label>
@@ -265,7 +265,7 @@ export function AdminSyncLogsPage() {
                   }
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <label className="block text-xs font-medium text-[var(--ink-secondary)]">
                   {isId ? "Forum Topic Thread ID (Opsional)" : "Forum Topic Thread ID (Optional)"}
                 </label>
@@ -282,9 +282,9 @@ export function AdminSyncLogsPage() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+              <div className="flex min-w-0 flex-col justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
                 <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1">
                     <p className="text-sm font-semibold text-[var(--ink-primary)]">
                       {isId ? "Laporan Mingguan Komunitas" : "Weekly Community Report"}
                     </p>
@@ -300,8 +300,8 @@ export function AdminSyncLogsPage() {
                     onCheckedChange={(v) => setForm({ ...form, weeklyReportEnabled: v })}
                   />
                 </div>
-                <div className="grid grid-cols-[1fr_110px] gap-3">
-                  <div className="space-y-1">
+                <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-3">
+                  <div className="min-w-0 space-y-1">
                     <span className="block text-[11px] font-medium text-[var(--ink-muted)]">
                       {isId ? "Hari (WIB)" : "Day (WIB)"}
                     </span>
@@ -314,7 +314,7 @@ export function AdminSyncLogsPage() {
                       }))}
                     />
                   </div>
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1">
                     <span className="block text-[11px] font-medium text-[var(--ink-muted)]">
                       {isId ? "Jam (0-23)" : "Hour (0-23)"}
                     </span>
@@ -329,9 +329,9 @@ export function AdminSyncLogsPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+              <div className="flex min-w-0 flex-col justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
                 <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1">
                     <p className="text-sm font-semibold text-[var(--ink-primary)]">
                       {isId ? "Challenge Mingguan Baru (Senin)" : "New Weekly Challenge (Monday)"}
                     </p>
@@ -347,7 +347,7 @@ export function AdminSyncLogsPage() {
                     onCheckedChange={(v) => setForm({ ...form, challengeAnnounceEnabled: v })}
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <span className="block text-[11px] font-medium text-[var(--ink-muted)]">
                     {isId ? "Jam Pengumuman Senin (WIB, 0-23)" : "Monday Announcement Hour (WIB, 0-23)"}
                   </span>
@@ -362,9 +362,9 @@ export function AdminSyncLogsPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+              <div className="flex min-w-0 flex-col justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
                 <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1">
                     <p className="text-sm font-semibold text-[var(--ink-primary)]">
                       {isId ? "Peringatan Berita High-Impact" : "High-Impact News Alert"}
                     </p>
@@ -380,8 +380,8 @@ export function AdminSyncLogsPage() {
                     onCheckedChange={(v) => setForm({ ...form, newsAlertEnabled: v })}
                   />
                 </div>
-                <div className="grid grid-cols-[110px_1fr] gap-3">
-                  <div className="space-y-1">
+                <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3">
+                  <div className="min-w-0 space-y-1">
                     <span className="block text-[11px] font-medium text-[var(--ink-muted)]">
                       {isId ? "H-Menit" : "Minutes Before"}
                     </span>
@@ -393,7 +393,7 @@ export function AdminSyncLogsPage() {
                       onChange={(e) => setForm({ ...form, newsAlertMinutesBefore: Number(e.target.value) })}
                     />
                   </div>
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1">
                     <span className="block text-[11px] font-medium text-[var(--ink-muted)]">
                       {isId ? "Mata Uang (kosong = ALL)" : "Currencies (blank = ALL)"}
                     </span>
@@ -406,7 +406,7 @@ export function AdminSyncLogsPage() {
                 </div>
               </div>
 
-              <div className="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+              <div className="flex min-w-0 items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-[var(--ink-primary)]">
                     {isId ? "Pengingat Harian (/reminder)" : "Daily Reminders (/reminder)"}
@@ -531,16 +531,16 @@ export function AdminSyncLogsPage() {
               items={logs}
               renderItem={(log: SyncLogItem) => (
                 <MagicCard className="px-4 py-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
                       {log.status === "synced" ? (
                         <CheckCircle size={16} className="shrink-0 text-[var(--semantic-profit)]" aria-hidden="true" />
                       ) : log.status === "failed" ? (
                         <WarningCircle size={16} className="shrink-0 text-[var(--semantic-loss)]" aria-hidden="true" />
                       ) : null}
-                      <div>
-                        <p className="text-sm text-[var(--ink-primary)]">{log.message}</p>
-                        <p className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                      <div className="min-w-0">
+                        <p className="break-words text-sm text-[var(--ink-primary)]">{log.message}</p>
+                        <p className="break-words font-mono-num text-[11px] text-[var(--ink-muted)]">
                           {new Date(log.createdAt).toLocaleString()} · {log.platform.toUpperCase()} · {log.action}
                           {log.userName ? ` · ${log.userName}` : ""}
                         </p>

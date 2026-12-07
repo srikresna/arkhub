@@ -73,12 +73,12 @@ export function JournalDailyPlanSection({
             : "Link this execution to an active Daily Plan to track system adherence."
         }
         action={
-          <Link to="/app/plans">
-            <Button type="button" variant="secondary" size="sm" className="gap-1.5">
+          <Button asChild variant="secondary" size="sm" className="gap-1.5">
+            <Link to="/app/plans">
               <Compass size={14} aria-hidden="true" />
               <span>{locale === "id" ? "Buka Trading Plan" : "Open Plans"}</span>
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
 
@@ -107,12 +107,12 @@ export function JournalDailyPlanSection({
                   : "Plan adherence activates once a Daily Plan is linked. This trade logs as No Plan."}
               </p>
             </div>
-            <Link to="/app/plans" className="shrink-0">
-              <Button type="button" variant="secondary" size="sm" className="gap-1.5">
+            <Button asChild variant="secondary" size="sm" className="shrink-0 gap-1.5">
+              <Link to="/app/plans">
                 <Compass size={14} aria-hidden="true" />
                 <span>{locale === "id" ? "Buat Daily Plan" : "Create Daily Plan"}</span>
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         ) : (
           <>

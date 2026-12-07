@@ -34,6 +34,55 @@ export function extractSnapshotCharts(snapshot: Record<string, unknown> | null |
   )
 }
 
+function ChartThumbImage({
+  src,
+  alt,
+  className,
+  isId,
+  mini = false
+}: {
+  src: string
+  alt: string
+  className: string
+  isId: boolean
+  mini?: boolean
+}) {
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    setFailed(false)
+  }, [src])
+
+  if (failed || !src) {
+    return (
+      <div
+        className={cn(
+          "flex w-full flex-col items-center justify-center gap-1.5 bg-[var(--bg-canvas)] text-center text-[var(--ink-muted)]",
+          className
+        )}
+      >
+        <ImageIcon size={mini ? 14 : 20} aria-hidden="true" />
+        {!mini ? (
+          <span className="px-2 text-[11px]">
+            {isId ? "Chart tidak tersedia" : "Chart unavailable"}
+          </span>
+        ) : null}
+      </div>
+    )
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+      className={className}
+    />
+  )
+}
+
 export function PlanBeforeAfterGallery({
   symbol,
   beforeCharts,
@@ -107,11 +156,10 @@ export function PlanBeforeAfterGallery({
                 beforeCharts.length === 3 && idx === 2 && "sm:col-span-2"
               )}
             >
-              <img
+              <ChartThumbImage
                 src={c.thumbUrl || c.imageUrl}
                 alt={`${symbol} before chart ${idx + 1}`}
-                loading="lazy"
-                decoding="async"
+                isId={isId}
                 className={cn(
                   "w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]",
                   isSingle ? (compact ? "h-48" : "h-52") : "h-36"
@@ -190,11 +238,10 @@ export function PlanBeforeAfterGallery({
                 }
                 className="group relative block w-full cursor-pointer overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-left"
               >
-                <img
+                <ChartThumbImage
                   src={beforeCharts[0].thumbUrl || beforeCharts[0].imageUrl}
                   alt={`${symbol} before chart`}
-                  loading="lazy"
-                  decoding="async"
+                  isId={isId}
                   className={cn(
                     "w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]",
                     compact ? "h-40" : "h-44"
@@ -222,11 +269,11 @@ export function PlanBeforeAfterGallery({
                       }
                       className="overflow-hidden rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
                     >
-                      <img
+                      <ChartThumbImage
                         src={c.thumbUrl || c.imageUrl}
                         alt={`${symbol} before chart ${extraIdx + 2}`}
-                        loading="lazy"
-                        decoding="async"
+                        isId={isId}
+                        mini
                         className="h-12 w-full cursor-pointer object-cover transition-opacity hover:opacity-85"
                       />
                     </button>
@@ -278,11 +325,10 @@ export function PlanBeforeAfterGallery({
                 }
                 className="group relative block w-full cursor-pointer overflow-hidden rounded-md border border-[var(--accent-phi)]/55 bg-[var(--bg-canvas)] text-left"
               >
-                <img
+                <ChartThumbImage
                   src={afterCharts[0].thumbUrl || afterCharts[0].imageUrl}
                   alt={`${symbol} after review chart`}
-                  loading="lazy"
-                  decoding="async"
+                  isId={isId}
                   className={cn(
                     "w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]",
                     compact ? "h-40" : "h-44"
@@ -310,11 +356,11 @@ export function PlanBeforeAfterGallery({
                       }
                       className="overflow-hidden rounded-sm border border-[var(--accent-phi)]/45 bg-[var(--bg-canvas)]"
                     >
-                      <img
+                      <ChartThumbImage
                         src={c.thumbUrl || c.imageUrl}
                         alt={`${symbol} after chart ${extraIdx + 2}`}
-                        loading="lazy"
-                        decoding="async"
+                        isId={isId}
+                        mini
                         className="h-12 w-full cursor-pointer object-cover transition-opacity hover:opacity-85"
                       />
                     </button>

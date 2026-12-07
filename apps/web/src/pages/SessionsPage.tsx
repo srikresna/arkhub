@@ -336,29 +336,34 @@ export function SessionsPage() {
                   { value: "ny", label: "NY" }
                 ]}
               />
-              <Link to="/app/settings">
-                <Button variant="secondary" size="sm" className="gap-1.5">
+              <Button asChild variant="secondary" size="sm" className="gap-1.5">
+                <Link to="/app/settings">
                   <Bell size={14} aria-hidden="true" />
                   <span>{isId ? "Pengingat 30m" : "30m Alerts"}</span>
-                </Button>
-              </Link>
-              <Link to="/app/plans">
-                <Button variant="secondary" size="sm" className="gap-1.5">
+                </Link>
+              </Button>
+              <Button asChild variant="secondary" size="sm" className="gap-1.5">
+                <Link to="/app/plans">
                   <Notebook className="h-3.5 w-3.5" />
-                  {isId ? "Daily Plan" : "Daily Plan"}
-                </Button>
-              </Link>
-              <a
-                href={getWatchUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
+                  <span>{isId ? "Daily Plan" : "Daily Plan"}</span>
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="secondary"
+                size="sm"
+                className="gap-1.5 border-[var(--accent-phi)]/40 text-[var(--accent-phi)] hover:border-[var(--accent-phi)]"
               >
-                <Button variant="secondary" size="sm" className="gap-1.5 border-[var(--accent-phi)]/40 text-[var(--accent-phi)] hover:border-[var(--accent-phi)]">
+                <a
+                  href={getWatchUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <TerminalWindow size={14} aria-hidden="true" />
                   <span>ΦARK Watch</span>
                   <ArrowSquareOut size={12} aria-hidden="true" />
-                </Button>
-              </a>
+                </a>
+              </Button>
             </>
           }
         />

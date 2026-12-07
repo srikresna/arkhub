@@ -232,7 +232,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
 
-          <nav className="flex-1 space-y-4 overflow-y-auto px-2.5 py-4">
+          <nav className="min-h-0 flex-1 space-y-4 overflow-y-auto px-2.5 py-4 pb-6">
             {memberGroups.map((group, idx) => (
               <div key={group.id}>
                 {!collapsed ? (
@@ -444,7 +444,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <main
             id="main-content"
-            className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-12"
+            className="mx-auto w-full min-w-0 max-w-[1320px] flex-1 px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-12"
           >
             {children}
           </main>
@@ -527,7 +527,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <X size={20} aria-hidden="true" />
                 </button>
               </div>
-              <div className="flex-1 space-y-4 overflow-y-auto">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
                 {memberGroups.map((group) => (
                   <div key={group.id}>
                     <p className="mb-1.5 text-[10px] font-semibold tracking-[0.12em] text-[var(--ink-muted)] uppercase">

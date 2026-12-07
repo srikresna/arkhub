@@ -130,7 +130,7 @@ export const dictionaries = {
         "Harga tanpa waktu hanyalah kebisingan. Kita memetakan Time Range sesi, proyeksi harmonik Time Cycle, dan titik Time Liquidity tempat pasar menjemput order sebelum berbalik arah.",
       currTimePriceSteps: ["Time Range", "Time Cycle", "Time Liquidity", "Konvergensi"] as const,
       currQuarterlyTitle: "Quarterly Theory",
-      currQuarterlySub: "Pembagian 4 Rentang Waktu · Q1 · Q2 · Q3 · Q4",
+      currQuarterlySub: "Pembagian 4 Rentang Waktu · Q1–Q4",
       currQuarterlyDesc:
         "Pembagian setiap rentang waktu menjadi 4 kuartal fraktal yang sama besar dari tahunan, bulanan, mingguan, harian hingga 90 menit. Tidak terpaku pada pola tunggal seperti AMDX atau XAMD, melainkan membaca transisi waktu dan perilaku harga di tiap kuartal.",
       currQuarterlySteps: ["Q1 · Kuartal Pertama", "Q2 · Kuartal Kedua", "Q3 · Kuartal Ketiga", "Q4 · Kuartal Keempat"] as const,
@@ -347,7 +347,7 @@ export const dictionaries = {
     journal: {
       title: "Jurnal Trading",
       ledgerTab: "Buku Eksekusi",
-      analyticsTab: "Analitik & Kalender",
+      analyticsTab: "Analitik",
       logTrade: "Catat Trade",
       allAssets: "Semua Futures",
       forexAsset: "Forex",
@@ -397,7 +397,7 @@ export const dictionaries = {
     },
     library: {
       title: "Materi Trading",
-      searchPlaceholder: "Cari playbook, topik, atau instrumen...",
+      searchPlaceholder: "Cari materi atau topik...",
       allFormats: "Semua Format",
       article: "Playbook",
       video: "Video",
@@ -583,7 +583,7 @@ export const dictionaries = {
         "Price without time is noise. We map session Time Ranges, harmonic Time Cycles, and Time Liquidity pools where the market hunts orders before reversing.",
       currTimePriceSteps: ["Time Range", "Time Cycle", "Time Liquidity", "Convergence"] as const,
       currQuarterlyTitle: "Quarterly Theory",
-      currQuarterlySub: "4-Quarter Time Division · Q1 · Q2 · Q3 · Q4",
+      currQuarterlySub: "4-Quarter Time Division · Q1–Q4",
       currQuarterlyDesc:
         "The fractal division of any time range into 4 equal quarters from yearly, monthly, weekly, and daily down to 90-minute intervals. It is not rigidly confined to AMDX or XAMD, focusing instead on time transitions and how price unfolds across each quarter.",
       currQuarterlySteps: ["Q1 · First Quarter", "Q2 · Second Quarter", "Q3 · Third Quarter", "Q4 · Fourth Quarter"] as const,
@@ -800,7 +800,7 @@ export const dictionaries = {
     journal: {
       title: "Trading Journal",
       ledgerTab: "Trade Ledger",
-      analyticsTab: "Analytics & Calendar",
+      analyticsTab: "Analytics",
       logTrade: "Log Trade",
       allAssets: "All Futures",
       forexAsset: "Forex",
@@ -850,7 +850,7 @@ export const dictionaries = {
     },
     library: {
       title: "Resource Library",
-      searchPlaceholder: "Search playbooks, topics, or tickers...",
+      searchPlaceholder: "Search playbooks or topics...",
       allFormats: "All Formats",
       article: "Playbook",
       video: "Video",

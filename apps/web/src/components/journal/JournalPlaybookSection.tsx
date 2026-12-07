@@ -44,12 +44,12 @@ export function JournalPlaybookSection({
             : "Link this execution to a Playbook model to track setup winrate and expectancy automatically."
         }
         action={
-          <Link to="/app/playbooks">
-            <Button type="button" variant="secondary" size="sm" className="gap-1.5">
+          <Button asChild variant="secondary" size="sm" className="gap-1.5">
+            <Link to="/app/playbooks">
               <BookOpen size={14} aria-hidden="true" />
               <span>{isId ? "Kelola Playbook" : "Manage Playbooks"}</span>
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
 
@@ -61,11 +61,9 @@ export function JournalPlaybookSection({
                 ? "Belum ada Playbook Setup. Buat model setup seperti Q2 Sweep + M5 CISD agar performa tiap model terukur."
                 : "No Playbooks created yet. Define setup models like Q2 Sweep + M5 CISD to track model expectancy."}
             </span>
-            <Link to="/app/playbooks">
-              <Button type="button" variant="secondary" size="sm">
-                {isId ? "Buat Playbook" : "Create Playbook"}
-              </Button>
-            </Link>
+            <Button asChild variant="secondary" size="sm">
+              <Link to="/app/playbooks">{isId ? "Buat Playbook" : "Create Playbook"}</Link>
+            </Button>
           </div>
         ) : (
           <Field

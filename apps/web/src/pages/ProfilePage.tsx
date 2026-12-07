@@ -326,12 +326,12 @@ export function ProfilePage() {
           actions={
             <>
               {!profile.isOwnProfile ? (
-                <Link to="/app/leaderboard">
-                  <Button variant="secondary" size="sm" className="gap-1.5">
+                <Button asChild variant="secondary" size="sm" className="gap-1.5">
+                  <Link to="/app/leaderboard">
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    {isId ? "Kembali ke Leaderboard" : "Back to Leaderboard"}
-                  </Button>
-                </Link>
+                    <span>{isId ? "Kembali ke Leaderboard" : "Back to Leaderboard"}</span>
+                  </Link>
+                </Button>
               ) : (
                 <>
                   <Button
@@ -347,18 +347,18 @@ export function ProfilePage() {
                     <Edit3 className="h-3.5 w-3.5" />
                     {isId ? "Edit Bio" : "Edit Bio"}
                   </Button>
-                  <Link to="/app/challenges">
-                    <Button variant="secondary" size="sm" className="gap-1.5">
+                  <Button asChild variant="secondary" size="sm" className="gap-1.5">
+                    <Link to="/app/challenges">
                       <Swords className="h-3.5 w-3.5" />
-                      {isId ? "Tantangan" : "Challenges"}
-                    </Button>
-                  </Link>
-                  <Link to="/app/leaderboard">
-                    <Button variant="secondary" size="sm" className="gap-1.5">
+                      <span>{isId ? "Tantangan" : "Challenges"}</span>
+                    </Link>
+                  </Button>
+                  <Button asChild variant="secondary" size="sm" className="gap-1.5">
+                    <Link to="/app/leaderboard">
                       <Trophy className="h-3.5 w-3.5" />
-                      Leaderboard
-                    </Button>
-                  </Link>
+                      <span>Leaderboard</span>
+                    </Link>
+                  </Button>
                 </>
               )}
             </>
@@ -563,23 +563,23 @@ export function ProfilePage() {
                     <Copy className="h-3.5 w-3.5" />
                     <span>{isId ? "Salin" : "Copy"}</span>
                   </Button>
-                  <Link
-                    to={`/p/${encodeURIComponent(profile.publicHandle ?? profile.userId)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Button type="button" variant="secondary" size="sm" className="gap-1.5">
+                  <Button asChild variant="secondary" size="sm" className="gap-1.5">
+                    <Link
+                      to={`/p/${encodeURIComponent(profile.publicHandle ?? profile.userId)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       <ExternalLink className="h-3.5 w-3.5" />
                       <span>{isId ? "Buka" : "Open"}</span>
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </>
               ) : null}
-              <Link to="/app/settings">
-                <Button type="button" variant="ghost" size="sm">
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/app/settings">
                   {isId ? "Atur @handle & Identitas" : "Edit @handle & Identity"}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </MagicCard>
         </BlurFade>
@@ -656,11 +656,11 @@ export function ProfilePage() {
                 {gamification.stats.totalBadgeTiersUnlocked}/{gamification.stats.maxTotalBadgeTiers}
               </span>
             }
-            sublabel={`${gamification.stats.unlockedBadges}/${gamification.stats.totalBadges} ${isId ? "medali aktif" : "active badges"} · ${
+            sublabel={
               gamification.stats.avgDisciplineScore !== null
-                ? `${gamification.stats.avgDisciplineScore}/5`
-                : "-"
-            }`}
+                ? `${gamification.stats.unlockedBadges}/${gamification.stats.totalBadges} ${isId ? "medali aktif" : "active badges"} · ${gamification.stats.avgDisciplineScore}/5`
+                : `${gamification.stats.unlockedBadges}/${gamification.stats.totalBadges} ${isId ? "medali aktif" : "active badges"}`
+            }
           />
         </div>
       </BlurFade>
@@ -833,11 +833,11 @@ export function ProfilePage() {
                       </h3>
                     </div>
                   </div>
-                  <Link to="/app/community-plans">
-                    <Button variant="secondary" size="sm">
+                  <Button asChild variant="secondary" size="sm">
+                    <Link to="/app/community-plans">
                       {isId ? "Ikut Berkontribusi →" : "Contribute Now →"}
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </div>
                 <div className="mt-4 grid gap-3.5 md:grid-cols-2">
                   {gamification.communityQuests.map((q) => (

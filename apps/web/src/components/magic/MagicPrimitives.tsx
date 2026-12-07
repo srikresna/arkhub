@@ -371,7 +371,7 @@ export function MagicPageHeader({
             </p>
           ) : null}
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2.5">{actions}</div> : null}
+        {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">{actions}</div> : null}
       </div>
     </div>
   )
