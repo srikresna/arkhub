@@ -10,6 +10,7 @@ import {
   tradeJournals,
   tradeReviews,
   tradingPlans,
+  userGamificationProfiles,
   userRoles,
   users
 } from "@phark/db"
@@ -36,6 +37,18 @@ const ogMissingCache = new Map<string, number>()
 const ogInFlight = new Map<string, Promise<OgPngCacheEntry | null>>()
 const wordmarkCache = new Map<number, Promise<Buffer | null>>()
 let fallbackOgEntryPromise: Promise<OgPngCacheEntry> | null = null
+
+export function invalidatePerformanceOgCache(identifiers: readonly (string | null | undefined)[]): void {
+  for (const raw of identifiers) {
+    const clean = raw?.trim().replace(/^@/, "").toLowerCase()
+    if (!clean) continue
+    for (const period of ["weekly", "monthly"] as const) {
+      const key = `p:${clean}:${period}`
+      ogPngCache.delete(key)
+      ogMissingCache.delete(key)
+    }
+  }
+}
 
 let activeOgRenders = 0
 const ogRenderWaiters: (() => void)[] = []
@@ -707,8 +720,9 @@ export const ogRoutes = new Elysia({ name: "phark.routes.og", prefix: "/api/og" 
     "/performance/:userId",
     async ({ request, params, query }) => {
       const cleanId = params.userId.replace(/\.png$/i, "").trim()
+      const normalizedCacheId = cleanId.replace(/^@/, "").toLowerCase()
       const period: "weekly" | "monthly" = query.period === "monthly" ? "monthly" : "weekly"
-      const entry = await getOrRenderOgEntry(`p:${cleanId}:${period}`, async () => {
+      const entry = await getOrRenderOgEntry(`p:${normalizedCacheId}:${period}`, async () => {
         const data = await loadPerformanceForOg(cleanId, period)
         if (!data.found) return null
         return withOgRenderSlot(() => renderPerformanceOgPng(data))
@@ -785,15 +799,53 @@ export const ogRoutes = new Elysia({ name: "phark.routes.og", prefix: "/api/og" 
     { params: ogUserIdParamSchema }
   )
 
-async function loadPerformanceForOg(userId: string, period: "weekly" | "monthly") {
+async function loadPerformanceForOg(rawIdentifier: string, period: "weekly" | "monthly") {
   return appRuntime.runPromise(
     Effect.gen(function* () {
       const config = yield* AppConfigService
-      if (!userId || userId.length > 128) {
+      const identifier = rawIdentifier.trim().replace(/^@/, "")
+      if (!identifier || identifier.length > 128) {
         return { found: false as const, webUrl: config.webUrl }
       }
 
       const dbService = yield* DbService
+      const [profileMatch] = yield* dbService.query(
+        (db) =>
+          db
+            .select({
+              userId: userGamificationProfiles.userId,
+              publicProfileOptIn: userGamificationProfiles.publicProfileOptIn,
+              publicHandle: userGamificationProfiles.publicHandle
+            })
+            .from(userGamificationProfiles)
+            .where(sql`lower(${userGamificationProfiles.publicHandle}) = ${identifier.toLowerCase()}`)
+            .limit(1),
+        "ogPerfResolveHandle"
+      )
+
+      const resolvedProfile =
+        profileMatch ??
+        (
+          yield* dbService.query(
+            (db) =>
+              db
+                .select({
+                  userId: userGamificationProfiles.userId,
+                  publicProfileOptIn: userGamificationProfiles.publicProfileOptIn,
+                  publicHandle: userGamificationProfiles.publicHandle
+                })
+                .from(userGamificationProfiles)
+                .where(eq(userGamificationProfiles.userId, identifier))
+                .limit(1),
+            "ogPerfResolveUserId"
+          )
+        )[0]
+
+      if (!resolvedProfile || !resolvedProfile.publicProfileOptIn) {
+        return { found: false as const, webUrl: config.webUrl }
+      }
+
+      const userId = resolvedProfile.userId
       const [userRow] = yield* dbService.query(
         (db) =>
           db

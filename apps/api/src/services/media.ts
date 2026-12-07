@@ -1,13 +1,20 @@
 import { Context, Effect, Layer } from "effect"
 import sharp from "sharp"
-import { mkdir, writeFile } from "node:fs/promises"
-import { join, resolve } from "node:path"
+import { mkdir, unlink, writeFile } from "node:fs/promises"
+import { basename, join, resolve } from "node:path"
 import { MediaProcessingError } from "@phark/shared"
 import { AppConfigService } from "./config"
 
 export interface ProcessedChart {
   readonly imageUrl: string
   readonly thumbUrl: string
+  readonly width: number
+  readonly height: number
+  readonly sizeBytes: number
+}
+
+export interface ProcessedAvatar {
+  readonly avatarUrl: string
   readonly width: number
   readonly height: number
   readonly sizeBytes: number
@@ -20,7 +27,9 @@ export interface SavedPdf {
 }
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024
+const MAX_AVATAR_BYTES = 8 * 1024 * 1024
 const MAX_PDF_BYTES = 25 * 1024 * 1024
+const MAX_INPUT_PIXELS = 40_000_000
 
 function isSupportedImageMagic(buf: Uint8Array): boolean {
   if (buf.length < 12) return false
@@ -48,6 +57,8 @@ export class MediaService extends Context.Tag("@phark/MediaService")<
   {
     readonly storageDir: string
     readonly processChartImage: (file: File) => Effect.Effect<ProcessedChart, MediaProcessingError>
+    readonly processAvatarImage: (file: File) => Effect.Effect<ProcessedAvatar, MediaProcessingError>
+    readonly deleteLocalAvatar: (avatarUrl: string | null | undefined) => Effect.Effect<void>
     readonly savePdfDocument: (file: File) => Effect.Effect<SavedPdf, MediaProcessingError>
     readonly resolveChartPath: (filename: string) => string
     readonly resolvePdfPath: (filename: string) => string
@@ -60,18 +71,32 @@ export const MediaServiceLive = Layer.effect(
     const config = yield* AppConfigService
     const storageDir = resolve(config.mediaStorageDir)
     const chartsDir = join(storageDir, "charts")
+    const avatarsDir = join(storageDir, "avatars")
     const pdfsDir = join(storageDir, "pdfs")
 
     return {
       storageDir,
       resolveChartPath: (filename: string) => {
-        const safe = filename.replace(/[^a-zA-Z0-9._-]/g, "")
+        const safe = basename(filename).replace(/[^a-zA-Z0-9._-]/g, "")
         return join(chartsDir, safe)
       },
       resolvePdfPath: (filename: string) => {
-        const safe = filename.replace(/[^a-zA-Z0-9._-]/g, "")
+        const safe = basename(filename).replace(/[^a-zA-Z0-9._-]/g, "")
         return join(pdfsDir, safe)
       },
+      deleteLocalAvatar: (avatarUrl: string | null | undefined) =>
+        Effect.sync(() => {
+          if (!avatarUrl || !avatarUrl.startsWith("/media/avatars/")) return null
+          const rawName = avatarUrl.slice("/media/avatars/".length)
+          if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}\.webp$/.test(rawName)) return null
+          return join(avatarsDir, rawName)
+        }).pipe(
+          Effect.flatMap((targetPath) =>
+            targetPath
+              ? Effect.tryPromise(() => unlink(targetPath)).pipe(Effect.catchAll(() => Effect.void))
+              : Effect.void
+          )
+        ),
       processChartImage: (file: File) =>
         Effect.gen(function* () {
           if (file.size === 0 || file.size > MAX_IMAGE_BYTES) {
@@ -138,6 +163,60 @@ export const MediaServiceLive = Layer.effect(
 
           return result
         }).pipe(Effect.withSpan("media.processChartImage")),
+      processAvatarImage: (file: File) =>
+        Effect.gen(function* () {
+          if (file.size === 0 || file.size > MAX_AVATAR_BYTES) {
+            return yield* Effect.fail(
+              new MediaProcessingError({
+                message: "Avatar size must be between 1 byte and 8 MB."
+              })
+            )
+          }
+
+          const rawBuffer = yield* Effect.tryPromise({
+            try: async () => new Uint8Array(await file.arrayBuffer()),
+            catch: (cause) =>
+              new MediaProcessingError({ message: "Failed to read uploaded avatar.", cause })
+          })
+
+          if (!isSupportedImageMagic(rawBuffer)) {
+            return yield* Effect.fail(
+              new MediaProcessingError({
+                message: "Unsupported avatar format. Upload PNG, JPG, GIF, or WebP."
+              })
+            )
+          }
+
+          const filename = `${crypto.randomUUID()}.webp`
+          const result = yield* Effect.tryPromise({
+            try: async () => {
+              await mkdir(avatarsDir, { recursive: true })
+              const rendered = await sharp(rawBuffer, {
+                limitInputPixels: MAX_INPUT_PIXELS,
+                sequentialRead: true
+              })
+                .rotate()
+                .resize({ width: 512, height: 512, fit: "cover", position: "attention" })
+                .webp({ quality: 84, effort: 4 })
+                .toBuffer({ resolveWithObject: true })
+
+              await writeFile(join(avatarsDir, filename), rendered.data)
+              return {
+                avatarUrl: `/media/avatars/${filename}`,
+                width: rendered.info.width,
+                height: rendered.info.height,
+                sizeBytes: rendered.info.size
+              }
+            },
+            catch: (cause) =>
+              new MediaProcessingError({
+                message: "Failed to process avatar image.",
+                cause
+              })
+          })
+
+          return result
+        }).pipe(Effect.withSpan("media.processAvatarImage")),
       savePdfDocument: (file: File) =>
         Effect.gen(function* () {
           if (file.size === 0 || file.size > MAX_PDF_BYTES) {

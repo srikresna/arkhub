@@ -6,6 +6,8 @@ import {
   tradeJournalCharts,
   tradeJournals,
   tradeReviews,
+  tradingPlans,
+  tradingPlaybooks,
   users
 } from "@phark/db"
 import {
@@ -157,7 +159,10 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
           return yield* Effect.fail(new ForbiddenError({ message: "Trade journal is private" }))
         }
 
-        const [charts, reviews] = yield* Effect.all(
+        const linkedPlanId = trade.metadata?.dailyPlanId?.trim() || null
+        const linkedPlaybookId = trade.metadata?.playbookId?.trim() || null
+
+        const [charts, reviews, linkedPlanRows, linkedPlaybookRows] = yield* Effect.all(
           [
             dbService.query(
               (db) =>
@@ -183,12 +188,65 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
                   .where(eq(tradeReviews.journalId, trade.id))
                   .orderBy(desc(tradeReviews.createdAt)),
               "getTradeReviews"
-            )
+            ),
+            linkedPlanId
+              ? dbService.query(
+                  (db) =>
+                    db
+                      .select({
+                        id: tradingPlans.id,
+                        periodKey: tradingPlans.periodKey,
+                        symbol: tradingPlans.symbol,
+                        bias: tradingPlans.bias,
+                        version: tradingPlans.version,
+                        narrative: tradingPlans.narrative,
+                        charts: tradingPlans.charts,
+                        afterCharts: tradingPlans.afterCharts
+                      })
+                      .from(tradingPlans)
+                      .where(
+                        and(
+                          eq(tradingPlans.id, linkedPlanId),
+                          eq(tradingPlans.userId, trade.userId)
+                        )
+                      )
+                      .limit(1),
+                  "getTradeLinkedPlan"
+                )
+              : Effect.succeed([]),
+            linkedPlaybookId
+              ? dbService.query(
+                  (db) =>
+                    db
+                      .select({
+                        id: tradingPlaybooks.id,
+                        name: tradingPlaybooks.name,
+                        setupType: tradingPlaybooks.setupType,
+                        entryCriteria: tradingPlaybooks.entryCriteria,
+                        checklistItems: tradingPlaybooks.checklistItems
+                      })
+                      .from(tradingPlaybooks)
+                      .where(
+                        and(
+                          eq(tradingPlaybooks.id, linkedPlaybookId),
+                          eq(tradingPlaybooks.userId, trade.userId)
+                        )
+                      )
+                      .limit(1),
+                  "getTradeLinkedPlaybook"
+                )
+              : Effect.succeed([])
           ],
           { concurrency: "unbounded" }
         )
 
-        return { trade, charts, reviews }
+        return {
+          trade,
+          charts,
+          reviews,
+          linkedPlan: linkedPlanRows[0] ?? null,
+          linkedPlaybook: linkedPlaybookRows[0] ?? null
+        }
       }),
       set
     ),

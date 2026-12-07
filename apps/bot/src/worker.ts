@@ -485,6 +485,79 @@ function handleNotifyMilestone(payload: Record<string, unknown>) {
   }).pipe(Effect.withSpan("worker.notifyMilestone"))
 }
 
+export function handleRemindPersonal(payload: Record<string, unknown>) {
+  return Effect.gen(function* () {
+    const dbService = yield* DbService
+    const discord = yield* DiscordBotService
+    const telegram = yield* TelegramBotService
+    const userId = String(payload.userId ?? "")
+    const title = String(payload.title ?? "ΦARK Reminder")
+    const body = String(payload.body ?? "")
+    const sendDiscord = payload.sendDiscord !== false
+    const sendTelegram = payload.sendTelegram !== false
+
+    const [user] = yield* dbService.query(
+      (db) => db.select().from(users).where(eq(users.id, userId)),
+      "workerGetUserPersonalReminder"
+    )
+    if (!user) return
+
+    const messageText = `ΦARK · ${title}\n\n${body}`
+
+    yield* Effect.all(
+      [
+        sendDiscord && user.discordUserId
+          ? discord.sendDm(user.id, user.discordUserId, messageText).pipe(
+              Effect.tap(() =>
+                recordLog({
+                  userId: user.id,
+                  platform: "discord",
+                  action: "dm_notify",
+                  status: "synced",
+                  message: `Sent Discord personal reminder (${title}) to ${user.name}`
+                })
+              ),
+              Effect.catchAll((err) =>
+                recordLog({
+                  userId: user.id,
+                  platform: "discord",
+                  action: "dm_notify",
+                  status: "failed",
+                  message: `Discord personal reminder (${title}) failed for ${user.name}`,
+                  errorDetail: err instanceof Error ? err.message : String(err)
+                }).pipe(Effect.catchAll(() => Effect.void))
+              )
+            )
+          : Effect.void,
+        sendTelegram && user.telegramUserId
+          ? telegram.sendMessage(user.telegramUserId, messageText, user.id).pipe(
+              Effect.tap(() =>
+                recordLog({
+                  userId: user.id,
+                  platform: "telegram",
+                  action: "dm_notify",
+                  status: "synced",
+                  message: `Sent Telegram personal reminder (${title}) to ${user.name}`
+                })
+              ),
+              Effect.catchAll((err) =>
+                recordLog({
+                  userId: user.id,
+                  platform: "telegram",
+                  action: "dm_notify",
+                  status: "failed",
+                  message: `Telegram personal reminder (${title}) failed for ${user.name}`,
+                  errorDetail: err instanceof Error ? err.message : String(err)
+                }).pipe(Effect.catchAll(() => Effect.void))
+              )
+            )
+          : Effect.void
+      ],
+      { concurrency: "unbounded" }
+    )
+  }).pipe(Effect.withSpan("worker.remindPersonal"))
+}
+
 function processJob(job: typeof botJobs.$inferSelect) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
@@ -510,7 +583,9 @@ function processJob(job: typeof botJobs.$inferSelect) {
               ? handleNotifyMilestone(job.payload)
               : job.type === "notify_review"
                 ? handleNotifyReview(job.payload)
-                : Effect.logWarning("Unknown bot job type", { jobId: job.id, type: job.type })
+                : job.type === "remind_personal"
+                  ? handleRemindPersonal(job.payload)
+                  : Effect.logWarning("Unknown bot job type", { jobId: job.id, type: job.type })
 
     yield* runner.pipe(
       Effect.tap(() =>

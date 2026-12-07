@@ -1,6 +1,6 @@
 import { Effect } from "effect"
 import { and, eq, sql } from "drizzle-orm"
-import { DbService, tradeJournals, tradeReviews, tradingPlans } from "@phark/db"
+import { DbService, tradeJournals, tradeReviews, tradingPlans, tradingPlaybooks } from "@phark/db"
 import {
   computeJournalAnalytics,
   ValidationError,
@@ -119,17 +119,54 @@ export function loadUserJournalAnalytics(userId: string, assetClass?: string) {
 
 export function resolveValidatedPlanMetadata(userId: string, metadata: TradeMetadata) {
   return Effect.gen(function* () {
+    const dbService = yield* DbService
+    const linkedPlaybookId = metadata.playbookId?.trim() || ""
+    if (linkedPlaybookId) {
+      const [playbook] = yield* dbService.query(
+        (db) =>
+          db
+            .select({ id: tradingPlaybooks.id })
+            .from(tradingPlaybooks)
+            .where(
+              and(
+                eq(tradingPlaybooks.id, linkedPlaybookId),
+                eq(tradingPlaybooks.userId, userId)
+              )
+            )
+            .limit(1),
+        "verifyLinkedPlaybook"
+      )
+      if (!playbook) {
+        return yield* Effect.fail(
+          new ValidationError({
+            message: "Linked Playbook was not found or does not belong to you.",
+            field: "playbookId"
+          })
+        )
+      }
+    }
+
+    const sanitizedPlaybook = linkedPlaybookId
+      ? {
+          playbookId: linkedPlaybookId,
+          playbookChecklistChecked: metadata.playbookChecklistChecked
+        }
+      : {
+          playbookId: undefined,
+          playbookChecklistChecked: undefined
+        }
+
     const linkedPlanId = metadata.dailyPlanId?.trim() || ""
     if (!linkedPlanId) {
       return {
         ...metadata,
+        ...sanitizedPlaybook,
         dailyPlanId: undefined,
         planAdherenceNote: undefined,
         planAdherence: metadata.planAdherence
       }
     }
 
-    const dbService = yield* DbService
     const [plan] = yield* dbService.query(
       (db) =>
         db
@@ -141,14 +178,16 @@ export function resolveValidatedPlanMetadata(userId: string, metadata: TradeMeta
               eq(tradingPlans.userId, userId),
               eq(tradingPlans.periodType, "daily")
             )
-          ),
+          )
+          .limit(1),
       "verifyLinkedDailyPlan"
     )
 
     if (!plan) {
       return yield* Effect.fail(
         new ValidationError({
-          message: "Linked Daily Plan was not found or does not belong to you."
+          message: "Linked Daily Plan was not found or does not belong to you.",
+          field: "dailyPlanId"
         })
       )
     }
@@ -162,6 +201,7 @@ export function resolveValidatedPlanMetadata(userId: string, metadata: TradeMeta
 
     return {
       ...metadata,
+      ...sanitizedPlaybook,
       dailyPlanId: linkedPlanId,
       planAdherence: adherence
     }

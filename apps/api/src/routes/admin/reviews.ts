@@ -7,9 +7,11 @@ import {
   tradeJournals,
   tradeReviews,
   tradingPlans,
+  userGamificationProfiles,
+  userNotifications,
   users
 } from "@phark/db"
-import { CreateReviewSchema, NotFoundError } from "@phark/shared"
+import { CreateReviewSchema, NotFoundError, resolveReminderPrefs } from "@phark/shared"
 import { JobQueueService } from "../../services/jobs"
 import {
   invalidateGamificationCaches,
@@ -301,9 +303,46 @@ export const adminReviewsRoutes = new Elysia({ name: "phark.routes.admin.reviews
                   .pipe(Effect.catchAll(() => Effect.void))
               : Effect.void
 
+          const [targetPrefRow] = yield* dbService
+            .query(
+              (db) =>
+                db
+                  .select({
+                    reminderPreferences: userGamificationProfiles.reminderPreferences
+                  })
+                  .from(userGamificationProfiles)
+                  .where(eq(userGamificationProfiles.userId, txResult.journal.userId))
+                  .limit(1),
+              "getReviewTargetPrefs"
+            )
+            .pipe(Effect.catchAll(() => Effect.succeed([])))
+
+          const targetPrefs = resolveReminderPrefs(targetPrefRow?.reminderPreferences)
+          const shouldInsertInApp = targetPrefs.mentorReview && targetPrefs.channels.inApp
+
           yield* Effect.all(
             [
               notifyEffect,
+              shouldInsertInApp
+                ? dbService
+                    .query(
+                      (db) =>
+                        db
+                          .insert(userNotifications)
+                          .values({
+                            id: crypto.randomUUID(),
+                            userId: txResult.journal.userId,
+                            category: "mentor_review",
+                            title: `Review mentor untuk ${txResult.journal.symbol}`,
+                            body: `${mentorCtx.user.name} memberi skor disiplin ${parsed.disciplineScore}/5 pada jurnal trade kamu.`,
+                            actionPath: `/app/journal/${txResult.journal.id}`,
+                            dedupeKey: `mentor_review:${txResult.review.id}`
+                          })
+                          .onConflictDoNothing(),
+                      "insertReviewNotification"
+                    )
+                    .pipe(Effect.catchAll(() => Effect.void))
+                : Effect.void,
               syncUserMilestonesEffect(txResult.journal.userId).pipe(Effect.catchAll(() => Effect.void))
             ],
             { concurrency: "unbounded" }

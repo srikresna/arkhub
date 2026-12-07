@@ -2,7 +2,7 @@ import { resolve, sep } from "node:path"
 import { Elysia, t } from "elysia"
 import { Effect } from "effect"
 import { eq } from "drizzle-orm"
-import { DbService, resources } from "@phark/db"
+import { DbService, resources, users } from "@phark/db"
 import {
   ForbiddenError,
   MediaProcessingError,
@@ -10,7 +10,7 @@ import {
   ValidationError
 } from "@phark/shared"
 import { MediaService } from "../services/media"
-import { requireAdmin, resolveAuthContext } from "../middleware/session"
+import { invalidateAuthContextCache, requireAdmin, resolveAuthContext } from "../middleware/session"
 import { appRuntime, runEffect } from "../runtime"
 
 const MAX_CHART_FILES_PER_REQUEST = 10
@@ -57,12 +57,20 @@ const releaseChartJobSlot = Effect.sync(() => {
 })
 
 let cachedChartsDir: string | null = null
+let cachedAvatarsDir: string | null = null
 
 async function getChartsBaseDir(): Promise<string> {
   if (cachedChartsDir) return cachedChartsDir
   const storageDir = await appRuntime.runPromise(Effect.map(MediaService, (m) => m.storageDir))
   cachedChartsDir = resolve(storageDir, "charts")
   return cachedChartsDir
+}
+
+async function getAvatarsBaseDir(): Promise<string> {
+  if (cachedAvatarsDir) return cachedAvatarsDir
+  const storageDir = await appRuntime.runPromise(Effect.map(MediaService, (m) => m.storageDir))
+  cachedAvatarsDir = resolve(storageDir, "avatars")
+  return cachedAvatarsDir
 }
 
 function resolveContainedPath(baseDir: string, filename: string): string | null {
@@ -182,6 +190,88 @@ export const mediaRoutes = new Elysia({ name: "phark.routes.media" })
         file: t.File()
       })
     }
+  )
+  .post(
+    "/api/media/avatar",
+    ({ request, body, set }) =>
+      runEffect(
+        Effect.gen(function* () {
+          const ctx = yield* resolveAuthContext(request.headers)
+          if (!ALLOWED_IMAGE_MIMES.has(normalizeMime(body.file.type))) {
+            return yield* Effect.fail(
+              new MediaProcessingError({
+                message: "Unsupported image MIME type. Upload PNG, JPG, GIF, or WebP."
+              })
+            )
+          }
+          const media = yield* MediaService
+          const dbService = yield* DbService
+          const previousAvatarUrl = ctx.user.image
+          const processed = yield* Effect.acquireUseRelease(
+            acquireChartJobSlot,
+            () => media.processAvatarImage(body.file),
+            () => releaseChartJobSlot
+          )
+
+          yield* dbService.query(
+            (db) =>
+              db
+                .update(users)
+                .set({
+                  image: processed.avatarUrl,
+                  updatedAt: new Date()
+                })
+                .where(eq(users.id, ctx.user.id)),
+            "updateUserAvatar"
+          )
+          invalidateAuthContextCache(ctx.user.id)
+          if (previousAvatarUrl && previousAvatarUrl !== processed.avatarUrl) {
+            yield* media.deleteLocalAvatar(previousAvatarUrl)
+          }
+
+          return processed
+        }),
+        set
+      ),
+    {
+      body: t.Object({
+        file: t.File()
+      })
+    }
+  )
+  .get(
+    "/media/avatars/:filename",
+    async ({ request, params, set }) => {
+      const filename = params.filename
+      if (!SAFE_CHART_FILENAME_RE.test(filename)) {
+        set.status = 400
+        return { error: "Invalid avatar filename" }
+      }
+      const avatarsDir = await getAvatarsBaseDir()
+      const filePath = resolveContainedPath(avatarsDir, filename)
+      if (!filePath) {
+        set.status = 400
+        return { error: "Invalid avatar path" }
+      }
+      const file = Bun.file(filePath)
+      if (!(await file.exists())) {
+        set.status = 404
+        return { error: "Avatar image not found" }
+      }
+      const stat = await file.stat()
+      const etag = `"avatar-${filename}-${stat.size}-${Math.trunc(stat.mtimeMs)}"`
+      const headers = {
+        "Content-Type": "image/webp",
+        "Cache-Control": "public, max-age=31536000, immutable",
+        ETag: etag,
+        "X-Content-Type-Options": "nosniff"
+      }
+      if (etagMatches(request.headers.get("if-none-match"), etag)) {
+        return new Response(null, { status: 304, headers })
+      }
+      return new Response(file, { headers })
+    },
+    { params: chartFilenameParamSchema }
   )
   .get(
     "/media/charts/:filename",

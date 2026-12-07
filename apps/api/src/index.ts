@@ -21,6 +21,10 @@ import { adminRoutes } from "./routes/admin"
 import { gamificationRoutes } from "./routes/gamification"
 import { planRoutes } from "./routes/plans"
 import { challengeRoutes } from "./routes/challenges"
+import { playbookRoutes } from "./routes/playbooks"
+import { reviewsRitualRoutes } from "./routes/reviewsRitual"
+import { notificationRoutes } from "./routes/notifications"
+import { publicProfileRoutes } from "./routes/publicProfile"
 import { marketRoutes } from "./routes/market"
 import { watchRoutes } from "./routes/watch"
 import { watchInternalRoutes } from "./routes/watchInternal"
@@ -55,6 +59,8 @@ const watchQuantLimiter = new SlidingWindowRateLimiter(180, WATCH_RATE_LIMIT_WIN
 const watchAlertsLimiter = new SlidingWindowRateLimiter(120, WATCH_RATE_LIMIT_WINDOW_MS)
 const quantV1Limiter = new SlidingWindowRateLimiter(120, WATCH_RATE_LIMIT_WINDOW_MS)
 const ogLimiter = new SlidingWindowRateLimiter(60, WATCH_RATE_LIMIT_WINDOW_MS)
+const publicApiLimiter = new SlidingWindowRateLimiter(60, WATCH_RATE_LIMIT_WINDOW_MS)
+const profilePrefLimiter = new SlidingWindowRateLimiter(15, WATCH_RATE_LIMIT_WINDOW_MS)
 
 export function buildCorsOrigins(
   config: { readonly webUrl: string; readonly terminalUrl: string },
@@ -158,13 +164,15 @@ function isFrameSameOriginPath(pathname: string): boolean {
 }
 
 function isNoStorePath(pathname: string): boolean {
-  return (
-    pathname.startsWith("/api/auth/") ||
-    pathname === "/api/me" ||
-    pathname.startsWith("/api/me/") ||
-    pathname === "/api/admin" ||
-    pathname.startsWith("/api/admin/")
-  )
+  if (!pathname.startsWith("/api/")) return false
+  if (
+    pathname.startsWith("/api/og/") ||
+    pathname.startsWith("/api/public/") ||
+    pathname === "/api/health"
+  ) {
+    return false
+  }
+  return true
 }
 
 function applyBaselineSecurityHeaders(
@@ -176,6 +184,9 @@ function applyBaselineSecurityHeaders(
   headers["x-content-type-options"] = "nosniff"
   headers["referrer-policy"] = "strict-origin-when-cross-origin"
   headers["x-frame-options"] = isFrameSameOriginPath(pathname) ? "SAMEORIGIN" : "DENY"
+  if (process.env.NODE_ENV === "production") {
+    headers["strict-transport-security"] = "max-age=31536000; includeSubDomains"
+  }
   if (isNoStorePath(pathname)) {
     headers["cache-control"] = "no-store"
   }
@@ -334,6 +345,24 @@ export const app = new Elysia({ name: "phark.api", aot: true, normalize: true })
         "Too many OG image requests"
       )
     }
+    if (pathname.startsWith("/api/public/")) {
+      return checkRateLimitInOnRequest(
+        publicApiLimiter,
+        request,
+        pathname,
+        set,
+        "Too many public profile or journal requests"
+      )
+    }
+    if (pathname === "/api/gamification/preferences" && method === "PATCH") {
+      return checkRateLimitInOnRequest(
+        profilePrefLimiter,
+        request,
+        pathname,
+        set,
+        "Too many profile preference updates"
+      )
+    }
   })
   .onError(({ request, path, set, error, code }) => {
     const state = requestTraceMap.get(request)
@@ -444,6 +473,10 @@ export const app = new Elysia({ name: "phark.api", aot: true, normalize: true })
   .use(libraryRoutes)
   .use(planRoutes)
   .use(challengeRoutes)
+  .use(playbookRoutes)
+  .use(reviewsRitualRoutes)
+  .use(notificationRoutes)
+  .use(publicProfileRoutes)
   .use(marketRoutes)
   .use(watchRoutes)
   .use(watchInternalRoutes)

@@ -354,12 +354,14 @@ export function buildCommunityActivity(
 
 export function syncUserMilestonesEffect(
   userId: string,
-  options?: { markResourceId?: string; enqueueNotification?: boolean }
+  options?: { markResourceId?: string; enqueueNotification?: boolean; readOnly?: boolean }
 ) {
   return Effect.gen(function* () {
     const dbService = yield* DbService
     const jobs = yield* JobQueueService
-    const isMutationPath = options?.enqueueNotification !== false && !options?.markResourceId
+    const isReadOnly = options?.readOnly === true
+    const isMutationPath =
+      !isReadOnly && options?.enqueueNotification !== false && !options?.markResourceId
     if (isMutationPath) {
       invalidateGamificationCaches()
     }
@@ -467,7 +469,7 @@ export function syncUserMilestonesEffect(
     let profile = existingProfiles[0]
     const nowIso = now.toISOString()
 
-    if (!profile) {
+    if (!profile && !isReadOnly) {
       const initialReadDates = options?.markResourceId
         ? { [options.markResourceId]: nowIso }
         : {}
@@ -679,7 +681,7 @@ export function syncUserMilestonesEffect(
       now
     })
 
-    if (profile) {
+    if (profile && !isReadOnly) {
       const earnedTierKeys: string[] = []
       const newlyEarnedLabels: string[] = []
       const prevNotifiedSet = new Set(profile.notifiedBadgeIds)

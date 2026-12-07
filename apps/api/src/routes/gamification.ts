@@ -1,6 +1,6 @@
 import { Elysia, t } from "elysia"
 import { Effect } from "effect"
-import { and, desc, eq, inArray } from "drizzle-orm"
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm"
 import {
   DbService,
   roles,
@@ -15,16 +15,28 @@ import {
   weeklyChallenges
 } from "@phark/db"
 import {
+  DEFAULT_REMINDER_PREFERENCES,
+  DatabaseError,
+  ForbiddenError,
+  MAX_BIO_LENGTH,
   NotFoundError,
+  PUBLIC_HANDLE_RE,
+  RESERVED_PUBLIC_HANDLES,
+  UpdateTraderProfileSchema,
+  ValidationError,
   computeUserGamification,
   evaluateWeeklyChallenge,
   getCurrentPeriodKey,
+  resolveReminderPrefs,
   toDayKey,
   toMonthKey,
   toWeekKey,
   type WeeklyChallengeRuleType
 } from "@phark/shared"
 import { resolveAuthContext } from "../middleware/session"
+import { decodeBody, runEffect } from "../runtime"
+import { invalidatePerformanceOgCache } from "./og"
+import { invalidatePublicProfileCache } from "./publicProfile"
 import {
   getCommunityActivityForUser,
   getCommunityActivitySnapshotEffect,
@@ -36,7 +48,6 @@ import {
   tradeMetaFlagsSelection,
   type CommunityActivitySnapshot
 } from "../services/gamification"
-import { runEffect } from "../runtime"
 
 const LEADERBOARD_CACHE_TTL_MS = 30_000
 
@@ -515,10 +526,11 @@ export const gamificationRoutes = new Elysia({
         const currentWeekly = getCurrentPeriodKey("weekly")
         const currentMonthly = getCurrentPeriodKey("monthly")
 
-        const [result, topRoleRows, viewerTodayPlans] = yield* Effect.all(
+        const [result, topRoleRows, viewerTodayPlans, identityRows] = yield* Effect.all(
           [
             syncUserMilestonesEffect(targetUserId, {
-              enqueueNotification: false
+              enqueueNotification: false,
+              readOnly: !isOwnProfile
             }),
             dbService.query(
               (db) =>
@@ -556,7 +568,25 @@ export const gamificationRoutes = new Elysia({
                         )
                       ),
                   "profileViewerPlans"
-                )
+                ),
+            dbService.query(
+              (db) =>
+                db
+                  .select({
+                    publicProfileOptIn: userGamificationProfiles.publicProfileOptIn,
+                    publicHandle: userGamificationProfiles.publicHandle,
+                    tradingStyle: userGamificationProfiles.tradingStyle,
+                    primarySymbols: userGamificationProfiles.primarySymbols,
+                    favoriteSession: userGamificationProfiles.favoriteSession,
+                    timezone: userGamificationProfiles.timezone,
+                    tradingRules: userGamificationProfiles.tradingRules,
+                    reminderPreferences: userGamificationProfiles.reminderPreferences
+                  })
+                  .from(userGamificationProfiles)
+                  .where(eq(userGamificationProfiles.userId, targetUserId))
+                  .limit(1),
+              "profileIdentityRow"
+            )
           ],
           { concurrency: "unbounded" }
         )
@@ -627,12 +657,36 @@ export const gamificationRoutes = new Elysia({
             slug: tr.shareSlug!
           }))
 
+        const identity = identityRows[0]
+        const canViewProfile =
+          isOwnProfile ||
+          ctx.isMentor ||
+          ctx.isAdmin ||
+          result.leaderboardOptIn ||
+          Boolean(identity?.publicProfileOptIn)
+
+        if (!canViewProfile) {
+          return yield* Effect.fail(
+            new ForbiddenError({ message: "This member profile is private." })
+          )
+        }
+
         return {
           profile: {
             userId: targetUserId,
             handle: result.handle,
+            publicHandle: identity?.publicHandle ?? null,
+            publicProfileOptIn: identity?.publicProfileOptIn ?? false,
             bio: result.bio,
             image: result.user.image,
+            tradingStyle: identity?.tradingStyle ?? null,
+            primarySymbols: identity?.primarySymbols ?? [],
+            favoriteSession: identity?.favoriteSession ?? null,
+            timezone: identity?.timezone ?? "Asia/Jakarta",
+            tradingRules: identity?.tradingRules ?? [],
+            reminderPreferences: isOwnProfile
+              ? resolveReminderPrefs(identity?.reminderPreferences)
+              : undefined,
             roleName: topRole?.name ?? "Member",
             roleBadgeTone: topRole?.badgeTone ?? ("neutral" as const),
             memberSince: result.user.createdAt,
@@ -760,66 +814,203 @@ export const gamificationRoutes = new Elysia({
       })
     }
   )
-  .patch(
-    "/preferences",
-    ({ request, body, set }) =>
-      runEffect(
-        Effect.gen(function* () {
-          const ctx = yield* resolveAuthContext(request.headers)
-          const dbService = yield* DbService
+  .patch("/preferences", ({ request, body, set }) =>
+    runEffect(
+      Effect.gen(function* () {
+        const ctx = yield* resolveAuthContext(request.headers)
+        const parsed = yield* decodeBody(UpdateTraderProfileSchema, body)
+        const dbService = yield* DbService
 
-          const [existing] = yield* dbService.query(
-            (db) =>
-              db
-                .select({
-                  leaderboardOptIn: userGamificationProfiles.leaderboardOptIn,
-                  bio: userGamificationProfiles.bio
+        const [existing] = yield* dbService.query(
+          (db) =>
+            db
+              .select({
+                leaderboardOptIn: userGamificationProfiles.leaderboardOptIn,
+                publicProfileOptIn: userGamificationProfiles.publicProfileOptIn,
+                publicHandle: userGamificationProfiles.publicHandle,
+                bio: userGamificationProfiles.bio,
+                tradingStyle: userGamificationProfiles.tradingStyle,
+                primarySymbols: userGamificationProfiles.primarySymbols,
+                favoriteSession: userGamificationProfiles.favoriteSession,
+                timezone: userGamificationProfiles.timezone,
+                tradingRules: userGamificationProfiles.tradingRules,
+                reminderPreferences: userGamificationProfiles.reminderPreferences
+              })
+              .from(userGamificationProfiles)
+              .where(eq(userGamificationProfiles.userId, ctx.user.id))
+              .limit(1),
+          "gamificationPrefExisting"
+        )
+
+        let nextHandle = existing?.publicHandle ?? null
+        if (parsed.publicHandle !== undefined) {
+          const cleaned = parsed.publicHandle?.trim().replace(/^@/, "").toLowerCase() || null
+          if (cleaned !== null) {
+            if (!PUBLIC_HANDLE_RE.test(cleaned)) {
+              return yield* Effect.fail(
+                new ValidationError({
+                  message:
+                    "Handle must be 3-24 characters using lowercase letters, numbers, underscores, or hyphens.",
+                  field: "publicHandle"
                 })
-                .from(userGamificationProfiles)
-                .where(eq(userGamificationProfiles.userId, ctx.user.id))
-                .limit(1),
-            "gamificationPrefExisting"
-          )
+              )
+            }
+            if (RESERVED_PUBLIC_HANDLES.has(cleaned)) {
+              return yield* Effect.fail(
+                new ValidationError({
+                  message: "That @handle is reserved. Choose another handle.",
+                  field: "publicHandle"
+                })
+              )
+            }
+            const [taken] = yield* dbService.query(
+              (db) =>
+                db
+                  .select({ userId: userGamificationProfiles.userId })
+                  .from(userGamificationProfiles)
+                  .where(
+                    and(
+                      sql`lower(${userGamificationProfiles.publicHandle}) = ${cleaned}`,
+                      ne(userGamificationProfiles.userId, ctx.user.id)
+                    )
+                  )
+                  .limit(1),
+              "gamificationCheckHandle"
+            )
+            if (taken) {
+              return yield* Effect.fail(
+                new ValidationError({
+                  message: "That @handle is already taken. Choose another handle.",
+                  field: "publicHandle"
+                })
+              )
+            }
+          }
+          nextHandle = cleaned
+        }
 
-          const nextOptIn =
-            body.leaderboardOptIn !== undefined
-              ? body.leaderboardOptIn
-              : existing?.leaderboardOptIn ?? true
-          const nextBio =
-            body.bio !== undefined ? body.bio?.trim().slice(0, 240) || null : existing?.bio ?? null
+        const nextOptIn =
+          parsed.leaderboardOptIn !== undefined
+            ? parsed.leaderboardOptIn
+            : existing?.leaderboardOptIn ?? true
+        const nextPublicOptIn =
+          parsed.publicProfileOptIn !== undefined
+            ? parsed.publicProfileOptIn
+            : existing?.publicProfileOptIn ?? false
+        const nextBio =
+          parsed.bio !== undefined
+            ? parsed.bio?.trim().slice(0, MAX_BIO_LENGTH) || null
+            : existing?.bio ?? null
+        const nextStyle =
+          parsed.tradingStyle !== undefined
+            ? parsed.tradingStyle
+            : existing?.tradingStyle ?? null
+        const nextSymbols =
+          parsed.primarySymbols !== undefined
+            ? Array.from(
+                new Set(
+                  parsed.primarySymbols
+                    .map((s) => s.trim().toUpperCase())
+                    .filter((s) => s.length > 0)
+                )
+              ).slice(0, 10)
+            : existing?.primarySymbols ?? []
+        const nextSession =
+          parsed.favoriteSession !== undefined
+            ? parsed.favoriteSession
+            : existing?.favoriteSession ?? null
+        const nextTimezone =
+          parsed.timezone !== undefined
+            ? parsed.timezone.trim() || "Asia/Jakarta"
+            : existing?.timezone ?? "Asia/Jakarta"
+        const nextRules =
+          parsed.tradingRules !== undefined
+            ? parsed.tradingRules
+                .map((r) => ({
+                  id: r.id.trim(),
+                  text: r.text.trim(),
+                  category: r.category
+                }))
+                .filter((r) => r.text.length >= 2)
+                .slice(0, 20)
+            : existing?.tradingRules ?? []
+        const nextReminders =
+          parsed.reminderPreferences !== undefined
+            ? parsed.reminderPreferences
+            : existing?.reminderPreferences ?? DEFAULT_REMINDER_PREFERENCES
 
-          yield* dbService.query(
+        yield* dbService
+          .query(
             (db) =>
               db
                 .insert(userGamificationProfiles)
                 .values({
                   userId: ctx.user.id,
                   leaderboardOptIn: nextOptIn,
-                  bio: nextBio
+                  publicProfileOptIn: nextPublicOptIn,
+                  publicHandle: nextHandle,
+                  bio: nextBio,
+                  tradingStyle: nextStyle,
+                  primarySymbols: nextSymbols,
+                  favoriteSession: nextSession,
+                  timezone: nextTimezone,
+                  tradingRules: nextRules,
+                  reminderPreferences: nextReminders
                 })
                 .onConflictDoUpdate({
                   target: userGamificationProfiles.userId,
                   set: {
                     leaderboardOptIn: nextOptIn,
+                    publicProfileOptIn: nextPublicOptIn,
+                    publicHandle: nextHandle,
                     bio: nextBio,
+                    tradingStyle: nextStyle,
+                    primarySymbols: nextSymbols,
+                    favoriteSession: nextSession,
+                    timezone: nextTimezone,
+                    tradingRules: nextRules,
+                    reminderPreferences: nextReminders,
                     updatedAt: new Date()
                   }
                 }),
             "gamificationUpdatePreferences"
           )
+          .pipe(
+            Effect.mapError((err: DatabaseError): ValidationError | DatabaseError => {
+              const cause = (err as { cause?: { code?: string } }).cause
+              if (cause?.code === "23505" || String(err.message).includes("23505")) {
+                return new ValidationError({
+                  message: "That @handle is already taken. Choose another handle.",
+                  field: "publicHandle"
+                })
+              }
+              return err
+            })
+          )
 
+        if (nextOptIn !== (existing?.leaderboardOptIn ?? true)) {
           invalidateGamificationCaches()
           cachedLeaderboardSnapshot = null
           inFlightLeaderboardSnapshot = null
+        }
 
-          return { leaderboardOptIn: nextOptIn, bio: nextBio }
-        }),
-        set
-      ),
-    {
-      body: t.Object({
-        leaderboardOptIn: t.Optional(t.Boolean()),
-        bio: t.Optional(t.Nullable(t.String()))
-      })
-    }
+        const cacheIds = [ctx.user.id, existing?.publicHandle, nextHandle]
+        invalidatePerformanceOgCache(cacheIds)
+        invalidatePublicProfileCache(cacheIds)
+
+        return {
+          leaderboardOptIn: nextOptIn,
+          publicProfileOptIn: nextPublicOptIn,
+          publicHandle: nextHandle,
+          bio: nextBio,
+          tradingStyle: nextStyle,
+          primarySymbols: nextSymbols,
+          favoriteSession: nextSession,
+          timezone: nextTimezone,
+          tradingRules: nextRules,
+          reminderPreferences: nextReminders
+        }
+      }),
+      set
+    )
   )
