@@ -347,7 +347,7 @@ export function buildOverviewInstStressModel(
 function renderTileLabel(tile: StressTile) {
   if (tile.id === "ofr_fsi") {
     return (
-      <span className="font-mono-num inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+      <span className="font-mono-num inline-flex flex-wrap items-center gap-1 text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
         <GlossaryTerm termKey="ofr_stfm_fsi" label="OFR FSI" className="text-[9px]" />
         <span>·</span>
         <GlossaryTerm termKey="ofr_dvp_repo" label="DVP−SOFR" className="text-[9px]" />
@@ -356,42 +356,42 @@ function renderTileLabel(tile: StressTile) {
   }
   if (tile.id === "vol_surface") {
     return (
-      <span className="font-mono-num inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+      <span className="font-mono-num inline-flex flex-wrap items-center gap-1 text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
         <GlossaryTerm termKey="vvix_cor_vol" label="VVIX/COR1M" className="text-[9px]" />
       </span>
     )
   }
   if (tile.id === "basis_trade") {
     return (
-      <span className="font-mono-num inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+      <span className="font-mono-num inline-flex flex-wrap items-center gap-1 text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
         <GlossaryTerm termKey="treasury_basis_trade_squeeze" label="UST Basis" className="text-[9px]" />
       </span>
     )
   }
   if (tile.id === "worst_xccy") {
     return (
-      <span className="font-mono-num inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+      <span className="font-mono-num inline-flex flex-wrap items-center gap-1 text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
         <GlossaryTerm termKey="fx_xccy_cip_basis" label="XCCY 3M" className="text-[9px]" />
       </span>
     )
   }
   if (tile.id === "crypto_inst") {
     return (
-      <span className="font-mono-num inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+      <span className="font-mono-num inline-flex flex-wrap items-center gap-1 text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
         <GlossaryTerm termKey="deribit_dvol_skew" label="BTC DVOL" className="text-[9px]" />
       </span>
     )
   }
   if (tile.id === "phys_comm") {
     return (
-      <span className="font-mono-num inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+      <span className="font-mono-num inline-flex flex-wrap items-center gap-1 text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
         <GlossaryTerm termKey="comex_registered_eligible" label="COMEX" className="text-[9px]" />
         <span>· EIA</span>
       </span>
     )
   }
   return (
-    <span className="truncate font-mono-num text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+    <span className="font-mono-num text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
       {tile.label}
     </span>
   )
@@ -442,13 +442,13 @@ export function OverviewInstStressStrip({
             : "Click any panel to open its full Institutional Desk"}
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 2xl:grid-cols-6">
         {tiles.tiles.map((t) => (
           <div
             key={t.id}
             className="flex flex-col justify-between gap-1 rounded-[5px] border border-border bg-secondary/40 p-2.5 text-left transition-colors hover:border-[var(--accent-phi)]"
           >
-            <div className="flex items-center justify-between gap-1">
+            <div className="flex flex-wrap items-center justify-between gap-1">
               {renderTileLabel(t)}
               <Badge variant={t.variant} className="shrink-0 text-[8px]">
                 {t.badge}

@@ -123,9 +123,13 @@ export function CatalogSeriesDetail({
                 />
                 {onOpenGlossary && (
                   <Button
+                    type="button"
                     variant="outline"
                     size="xs"
-                    onClick={() => onOpenGlossary(glossaryKey)}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onOpenGlossary(glossaryKey)
+                    }}
                     className="gap-1 text-[10px]"
                   >
                     <BookOpen size={11} aria-hidden="true" />

@@ -28,6 +28,7 @@ export function GlossaryTerm({ termKey, label, className, children }: GlossaryTe
   const { locale, openGlossary } = useTerminal()
   const [open, setOpen] = useState(false)
   const closeTimerRef = useRef<number | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
   const lastPointerTypeRef = useRef<string>("mouse")
   const isId = locale === "id"
   const entry = WATCH_GLOSSARY[termKey] ?? null
@@ -80,17 +81,19 @@ export function GlossaryTerm({ termKey, label, className, children }: GlossaryTe
     >
       <PopoverAnchor asChild>
         <button
+          ref={triggerRef}
           type="button"
           aria-expanded={open}
           aria-haspopup="dialog"
           onPointerDown={(e) => {
-            lastPointerTypeRef.current = e.pointerType
+            lastPointerTypeRef.current = e.pointerType || "mouse"
           }}
           onMouseEnter={openPreview}
           onMouseLeave={scheduleClose}
           onFocus={openPreview}
           onBlur={scheduleClose}
           onClick={(e) => {
+            e.preventDefault()
             e.stopPropagation()
             cancelClose()
             if (lastPointerTypeRef.current === "touch" && !open) {
@@ -112,6 +115,12 @@ export function GlossaryTerm({ termKey, label, className, children }: GlossaryTe
         align="start"
         className="w-72 space-y-2 p-3 text-xs"
         onOpenAutoFocus={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => {
+          const target = e.target as Node | null
+          if (target && triggerRef.current?.contains(target)) {
+            e.preventDefault()
+          }
+        }}
         onMouseEnter={openPreview}
         onMouseLeave={scheduleClose}
         onFocusCapture={cancelClose}
