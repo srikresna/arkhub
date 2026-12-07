@@ -590,18 +590,21 @@ export function Switch({
   onChange,
   label,
   description,
-  disabled = false
+  disabled = false,
+  inline = false
 }: {
   checked: boolean
   onChange: (next: boolean) => void
   label: string
   description?: string
   disabled?: boolean
+  inline?: boolean
 }) {
   return (
     <label
       className={cn(
-        "flex w-full items-center justify-between gap-4 text-left select-none",
+        "flex items-center justify-between text-left select-none",
+        inline ? "w-fit gap-2.5" : "w-full gap-4",
         disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer"
       )}
     >

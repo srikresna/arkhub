@@ -34,7 +34,7 @@ import {
   type PlanPeriodType,
   type PlanReviewOutcome
 } from "@phark/shared"
-import { api, type TradingPlanRecord } from "../lib/api"
+import { api, ApiError, type TradingPlanRecord } from "../lib/api"
 import { useApp } from "../lib/context"
 import {
   Badge,
@@ -65,6 +65,7 @@ import {
   extractSnapshotCharts,
   type PlanLightboxState
 } from "../components/PlanBeforeAfterGallery"
+import { ChartAnnotatorModal } from "../components/journal/ChartAnnotatorModal"
 import { useToast } from "../components/ui/Toast"
 
 const SYMBOL_PRESETS: Record<AssetClass, string[]> = {
@@ -135,6 +136,7 @@ function OutcomeBadge({ outcome, isId }: { outcome: PlanReviewOutcome; isId: boo
 function PlanChartUploader({
   charts,
   onRemove,
+  onAnnotate,
   onFiles,
   uploading,
   isId,
@@ -143,6 +145,7 @@ function PlanChartUploader({
 }: {
   charts: PlanChartItem[]
   onRemove: (idx: number) => void
+  onAnnotate?: (idx: number) => void
   onFiles: (files: File[]) => void
   uploading: boolean
   isId: boolean
@@ -236,12 +239,30 @@ function PlanChartUploader({
                 alt="Uploaded chart"
                 loading="lazy"
                 decoding="async"
-                className="h-16 w-24 rounded-lg border border-[var(--border-subtle)] object-cover"
+                className="h-18 w-28 rounded-lg border border-[var(--border-subtle)] object-cover"
               />
+              {onAnnotate ? (
+                <button
+                  type="button"
+                  aria-label="Markup chart"
+                  title={isId ? "Markup panah Entry / SL / TP / Zona" : "Markup Entry / SL / TP / Zone"}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onAnnotate(idx)
+                  }}
+                  className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded bg-[#0b0b0d]/85 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs transition-colors hover:bg-[var(--accent-phi)] hover:text-[#0b0b0d]"
+                >
+                  <Edit3 className="h-2.5 w-2.5" aria-hidden="true" />
+                  <span>Markup</span>
+                </button>
+              ) : null}
               <button
                 type="button"
                 aria-label="Remove chart"
-                onClick={() => onRemove(idx)}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onRemove(idx)
+                }}
                 className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
               >
                 <X className="h-3 w-3" />
@@ -298,6 +319,12 @@ export function PlansPage() {
 
   const [deleteTarget, setDeleteTarget] = useState<TradingPlanRecord | null>(null)
   const [uploadingCharts, setUploadingCharts] = useState(false)
+  const [annotatingChart, setAnnotatingChart] = useState<{
+    slot: "create" | "revise" | "reviewBefore" | "reviewAfter"
+    index: number
+    imageUrl: string
+  } | null>(null)
+  const [savingAnnotation, setSavingAnnotation] = useState(false)
 
   const createFileRef = useRef<HTMLInputElement | null>(null)
   const reviseFileRef = useRef<HTMLInputElement | null>(null)
@@ -503,9 +530,60 @@ export function PlansPage() {
     [isId, notify]
   )
 
+  const handleSaveAnnotation = useCallback(
+    async (file: File) => {
+      const target = annotatingChart
+      if (!target) return
+      setSavingAnnotation(true)
+      try {
+        const res = await api.media.uploadCharts([file])
+        const uploaded = res.charts[0]
+        if (!uploaded) {
+          throw new Error(
+            isId ? "Server tidak mengembalikan chart anotasi." : "Annotated chart upload failed."
+          )
+        }
+        const applyUpdate = (prev: PlanChartItem[]) =>
+          prev.map((item, idx) =>
+            idx === target.index
+              ? {
+                  ...item,
+                  imageUrl: uploaded.imageUrl,
+                  thumbUrl: uploaded.thumbUrl,
+                  width: uploaded.width,
+                  height: uploaded.height
+                }
+              : item
+          )
+        if (target.slot === "create") setNewCharts(applyUpdate)
+        else if (target.slot === "revise") setReviseCharts(applyUpdate)
+        else if (target.slot === "reviewBefore") setReviewBeforeCharts(applyUpdate)
+        else setReviewCharts(applyUpdate)
+
+        setAnnotatingChart(null)
+        notify(
+          isId ? "Markup chart berhasil disimpan." : "Chart markup saved.",
+          "success"
+        )
+      } catch (err) {
+        const msg =
+          err instanceof ApiError
+            ? err.message
+            : isId
+              ? "Gagal menyimpan markup chart."
+              : "Failed to save chart markup."
+        notify(msg, "error")
+        throw err
+      } finally {
+        setSavingAnnotation(false)
+      }
+    },
+    [annotatingChart, isId, notify]
+  )
+
   useEffect(() => {
     const hasOpenModal = createOpen || Boolean(reviseTarget) || Boolean(reviewTarget)
-    if (!hasOpenModal) return
+    if (!hasOpenModal || annotatingChart) return
 
     const onWindowPaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items
@@ -544,6 +622,7 @@ export function PlansPage() {
     reviseCharts.length,
     reviewBeforeCharts.length,
     reviewCharts.length,
+    annotatingChart,
     uploadChartFiles
   ])
 
@@ -1213,6 +1292,10 @@ export function PlansPage() {
             <PlanChartUploader
               charts={newCharts}
               onRemove={(idx) => setNewCharts((prev) => prev.filter((_, i) => i !== idx))}
+              onAnnotate={(idx) => {
+                const target = newCharts[idx]
+                if (target) setAnnotatingChart({ slot: "create", index: idx, imageUrl: target.imageUrl })
+              }}
               onFiles={(files) => void uploadChartFiles(files, setNewCharts, newCharts.length)}
               uploading={uploadingCharts}
               isId={isId}
@@ -1327,6 +1410,10 @@ export function PlansPage() {
             <PlanChartUploader
               charts={reviseCharts}
               onRemove={(idx) => setReviseCharts((prev) => prev.filter((_, i) => i !== idx))}
+              onAnnotate={(idx) => {
+                const target = reviseCharts[idx]
+                if (target) setAnnotatingChart({ slot: "revise", index: idx, imageUrl: target.imageUrl })
+              }}
               onFiles={(files) =>
                 void uploadChartFiles(files, setReviseCharts, reviseCharts.length)
               }
@@ -1451,6 +1538,16 @@ export function PlansPage() {
                     onRemove={(idx) =>
                       setReviewBeforeCharts((prev) => prev.filter((_, i) => i !== idx))
                     }
+                    onAnnotate={(idx) => {
+                      const target = reviewBeforeCharts[idx]
+                      if (target) {
+                        setAnnotatingChart({
+                          slot: "reviewBefore",
+                          index: idx,
+                          imageUrl: target.imageUrl
+                        })
+                      }
+                    }}
                     onFiles={(files) =>
                       void uploadChartFiles(
                         files,
@@ -1534,6 +1631,16 @@ export function PlansPage() {
               <PlanChartUploader
                 charts={reviewCharts}
                 onRemove={(idx) => setReviewCharts((prev) => prev.filter((_, i) => i !== idx))}
+                onAnnotate={(idx) => {
+                  const target = reviewCharts[idx]
+                  if (target) {
+                    setAnnotatingChart({
+                      slot: "reviewAfter",
+                      index: idx,
+                      imageUrl: target.imageUrl
+                    })
+                  }
+                }}
                 onFiles={(files) =>
                   void uploadChartFiles(files, setReviewCharts, reviewCharts.length)
                 }
@@ -1583,6 +1690,15 @@ export function PlansPage() {
         state={lightboxState}
         isId={isId}
         onClose={() => setLightboxState(null)}
+      />
+
+      <ChartAnnotatorModal
+        open={Boolean(annotatingChart)}
+        imageUrl={annotatingChart?.imageUrl ?? null}
+        locale={locale}
+        saving={savingAnnotation}
+        onClose={() => setAnnotatingChart(null)}
+        onSaveBlob={handleSaveAnnotation}
       />
     </div>
   )

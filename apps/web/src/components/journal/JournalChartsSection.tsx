@@ -1,15 +1,19 @@
-import type { DragEvent } from "react"
+import { useState, type DragEvent } from "react"
 import {
   ArrowDown,
   ArrowUp,
   ClipboardText,
   Images,
+  PencilSimple,
   Trash,
   UploadSimple
 } from "@phosphor-icons/react"
 import type { ChartPhase, ChartTimeframe, Locale, TradeChartInput } from "@phark/shared"
+import { api, ApiError } from "../../lib/api"
 import { cn } from "../../lib/cn"
 import { Badge, Card, CardHeader, Input, Select, type SelectOption } from "../ui/Primitives"
+import { useToast } from "../ui/Toast"
+import { ChartAnnotatorModal } from "./ChartAnnotatorModal"
 
 export interface JournalTierConfig {
   readonly tier: ChartPhase
@@ -87,6 +91,54 @@ export function JournalChartsSection({
   onMoveChart,
   onRemoveChart
 }: JournalChartsSectionProps) {
+  const { notify } = useToast()
+  const [annotatingIdx, setAnnotatingIdx] = useState<number | null>(null)
+  const [savingAnnotation, setSavingAnnotation] = useState(false)
+
+  const annotatingChart = annotatingIdx !== null ? charts[annotatingIdx] ?? null : null
+
+  const handleSaveAnnotation = async (file: File) => {
+    const targetIdx = annotatingIdx
+    if (targetIdx === null) return
+    setSavingAnnotation(true)
+    try {
+      const res = await api.media.uploadCharts([file])
+      const updated = res.charts[0]
+      if (!updated) {
+        throw new Error(
+          locale === "id"
+            ? "Server tidak mengembalikan gambar anotasi."
+            : "Server did not return an annotated chart."
+        )
+      }
+      onUpdateChart(targetIdx, {
+        imageUrl: updated.imageUrl,
+        thumbUrl: updated.thumbUrl,
+        width: updated.width,
+        height: updated.height,
+        sizeBytes: updated.sizeBytes
+      })
+      setAnnotatingIdx(null)
+      notify(
+        locale === "id" ? "Chart anotasi tersimpan." : "Annotated chart saved.",
+        "success"
+      )
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : locale === "id"
+              ? "Gagal menyimpan chart anotasi."
+              : "Failed to save annotated chart."
+      notify(msg, "error")
+      throw err
+    } finally {
+      setSavingAnnotation(false)
+    }
+  }
+
   const tierDescriptions: Record<ChartPhase, { title: string; subtitle: string }> = {
     htf: {
       title: "HTF · Higher Timeframe",
@@ -230,7 +282,7 @@ export function JournalChartsSection({
                         height={100}
                         className="aspect-[16/10] w-full rounded-lg border border-[var(--border-subtle)] object-cover sm:col-span-3"
                       />
-                      <div className="grid gap-2.5 sm:col-span-7 sm:grid-cols-2">
+                      <div className="grid gap-2.5 sm:col-span-6 sm:grid-cols-2">
                         <Select
                           size="sm"
                           ariaLabel={`Timeframe for ${cfg.code} chart ${localIdx + 1}`}
@@ -266,7 +318,16 @@ export function JournalChartsSection({
                           WebP · {chart.width}x{chart.height} · {Math.round(chart.sizeBytes / 1024)} KB
                         </p>
                       </div>
-                      <div className="flex items-center justify-end gap-1 sm:col-span-2">
+                      <div className="flex flex-wrap items-center justify-end gap-1 sm:col-span-3">
+                        <button
+                          type="button"
+                          onClick={() => setAnnotatingIdx(globalIdx)}
+                          aria-label={locale === "id" ? "Markup chart" : "Annotate chart"}
+                          title={locale === "id" ? "Quick Markup (Entry/SL/TP/Zona)" : "Quick Markup (Entry/SL/TP/Zone)"}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]/50"
+                        >
+                          <PencilSimple size={13} aria-hidden="true" />
+                        </button>
                         <button
                           type="button"
                           disabled={localIdx === 0}
@@ -302,6 +363,15 @@ export function JournalChartsSection({
           )
         })}
       </div>
+
+      <ChartAnnotatorModal
+        open={annotatingIdx !== null}
+        imageUrl={annotatingChart?.imageUrl ?? null}
+        locale={locale}
+        saving={savingAnnotation}
+        onClose={() => setAnnotatingIdx(null)}
+        onSaveBlob={handleSaveAnnotation}
+      />
     </Card>
   )
 }

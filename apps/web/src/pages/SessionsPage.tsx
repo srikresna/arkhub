@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import {
   ArrowSquareOut,
+  Bell,
   Clock,
   GlobeHemisphereWest,
   Newspaper,
@@ -88,13 +89,16 @@ const DAY_HEADING_FMT_EN = new Intl.DateTimeFormat("en-US", {
 })
 
 function formatEventTime(dateIso: string, timeZone: "Asia/Jakarta" | "America/New_York"): string {
+  const d = new Date(dateIso)
+  if (Number.isNaN(d.getTime())) return "--:--"
   const fmt = timeZone === "America/New_York" ? NY_HM_FMT : WIB_HM_FMT
-  const raw = fmt.format(new Date(dateIso))
+  const raw = fmt.format(d)
   return raw.startsWith("24:") ? `00:${raw.slice(3)}` : raw
 }
 
 function formatDayHeading(dayKey: string, locale: "id" | "en"): string {
   const d = new Date(`${dayKey}T12:00:00Z`)
+  if (Number.isNaN(d.getTime())) return dayKey
   return (locale === "id" ? DAY_HEADING_FMT_ID : DAY_HEADING_FMT_EN).format(d)
 }
 
@@ -332,6 +336,12 @@ export function SessionsPage() {
                   { value: "ny", label: "NY" }
                 ]}
               />
+              <Link to="/app/settings">
+                <Button variant="secondary" size="sm" className="gap-1.5">
+                  <Bell size={14} aria-hidden="true" />
+                  <span>{isId ? "Pengingat 30m" : "30m Alerts"}</span>
+                </Button>
+              </Link>
               <Link to="/app/plans">
                 <Button variant="secondary" size="sm" className="gap-1.5">
                   <Notebook className="h-3.5 w-3.5" />
@@ -356,23 +366,25 @@ export function SessionsPage() {
 
       <BlurFade delay={0.04}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
-          <SegmentedTabs<"killzones" | "news">
-            value={mainTab}
-            onChange={setMainTab}
-            ariaLabel="Killzone or News tab"
-            options={[
-              {
-                value: "killzones",
-                label: isId ? "Kronometer & Sesi" : "Chronometer & Sessions"
-              },
-              {
-                value: "news",
-                label: isId
-                  ? `Kalender News${newsData?.highImpactTodayCount ? ` (${newsData.highImpactTodayCount} Red)` : ""}`
-                  : `News Calendar${newsData?.highImpactTodayCount ? ` (${newsData.highImpactTodayCount} Red)` : ""}`
-              }
-            ]}
-          />
+          <div className="max-w-full overflow-x-auto">
+            <SegmentedTabs<"killzones" | "news">
+              value={mainTab}
+              onChange={setMainTab}
+              ariaLabel="Killzone or News tab"
+              options={[
+                {
+                  value: "killzones",
+                  label: isId ? "Kronometer & Sesi" : "Chronometer & Sessions"
+                },
+                {
+                  value: "news",
+                  label: isId
+                    ? `Kalender News${newsData?.highImpactTodayCount ? ` (${newsData.highImpactTodayCount} Red)` : ""}`
+                    : `News Calendar${newsData?.highImpactTodayCount ? ` (${newsData.highImpactTodayCount} Red)` : ""}`
+                }
+              ]}
+            />
+          </div>
           <LiveDualClock />
         </div>
       </BlurFade>

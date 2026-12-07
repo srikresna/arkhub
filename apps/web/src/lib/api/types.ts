@@ -1,19 +1,27 @@
 import type {
   AssetClass,
+  BadgeCategory,
+  BadgeIconKey,
   ChartPhase,
   ChartTimeframe,
+  FavoriteSession,
   GamificationSummary,
   LivePlatform,
   Locale,
+  NotificationCategory,
   PlanBias,
   PlanChartItem,
   PlanPeriodType,
   PlanReviewOutcome,
+  ReminderPreferences,
   ResourceType,
+  ReviewRitualPeriodType,
   ReviewStatus,
   ThemeMode,
   TradeDirection,
   TradeMetadata,
+  TradingRuleItem,
+  TradingStyle,
   WeeklyChallengeDifficulty,
   WeeklyChallengeEvaluation,
   WeeklyChallengeRuleType
@@ -288,8 +296,16 @@ export interface MemberProfileResponse {
   profile: {
     userId: string
     handle: string
+    publicHandle: string | null
+    publicProfileOptIn: boolean
     bio: string | null
     image: string | null
+    tradingStyle: TradingStyle | null
+    primarySymbols: string[]
+    favoriteSession: FavoriteSession | null
+    timezone: string
+    tradingRules: TradingRuleItem[]
+    reminderPreferences?: ReminderPreferences
     roleName: string
     roleBadgeTone: "neutral" | "ink" | "phi" | "profit"
     memberSince: string
@@ -320,6 +336,252 @@ export interface MemberProfileResponse {
     openedAt: string
     slug: string
   }[]
+}
+
+export interface PublicProfileResponse {
+  profile: {
+    handle: string
+    displayHandle: string
+    bio: string | null
+    image: string | null
+    roleName: string
+    roleBadgeTone: "neutral" | "ink" | "phi" | "profit"
+    memberSince: string
+    tradingStyle: TradingStyle | null
+    primarySymbols: string[]
+    favoriteSession: FavoriteSession | null
+    timezone: string
+    tradingRules: TradingRuleItem[]
+  }
+  summary: {
+    phiPoints: number
+    monthlyPhiPoints: number
+    rank: {
+      level: number
+      roman: string
+      key: string
+      name: string
+      minPoints: number
+      taglineId: string
+      taglineEn: string
+    }
+    progressPercent: number
+    dailyStreak: {
+      current: number
+      longest: number
+      activeToday: boolean
+    }
+    weeklyStreak: {
+      current: number
+      longest: number
+    }
+    stats: {
+      totalTrades: number
+      reviewedTrades: number
+      avgDisciplineScore: number | null
+      bestRMultiple: number | null
+      planAccuracyPct: number | null
+      planAdherencePct: number | null
+      validPlans: number
+      noTradeDays: number
+      unlockedBadges: number
+      totalBadges: number
+    }
+  }
+  unlockedBadges: {
+    id: string
+    titleId: string
+    titleEn: string
+    icon: BadgeIconKey
+    category: BadgeCategory
+    currentTier: number
+    currentTierName: string | null
+    currentTierRoman: string | null
+  }[]
+  publicDossiers: {
+    id: string
+    symbol: string
+    assetClass: AssetClass
+    direction: TradeDirection
+    rMultiple: number | null
+    openedAt: string
+    slug: string
+  }[]
+}
+
+export interface PlaybookStats {
+  totalTrades: number
+  wins: number
+  losses: number
+  winrate: number | null
+  totalR: number
+  avgR: number | null
+  expectancy: number | null
+  onPlanPct: number | null
+}
+
+export interface PlaybookRecord {
+  id: string
+  userId: string
+  name: string
+  slug: string
+  summary: string | null
+  assetClass: AssetClass | null
+  setupType: string | null
+  entryCriteria: string
+  invalidationRules: string | null
+  checklistItems: string[]
+  exampleCharts: PlanChartItem[]
+  isArchived: boolean
+  createdAt: string
+  updatedAt: string
+  stats: PlaybookStats
+}
+
+export interface JournalLinkedPlan {
+  id: string
+  periodKey: string
+  symbol: string
+  bias: PlanBias
+  version: number
+  narrative: string
+  charts: PlanChartItem[]
+  afterCharts: PlanChartItem[]
+}
+
+export interface JournalLinkedPlaybook {
+  id: string
+  name: string
+  setupType: string | null
+  entryCriteria: string
+  checklistItems: string[]
+}
+
+export interface CalendarDayBucket {
+  dayKey: string
+  tradeCount: number
+  wins: number
+  losses: number
+  netR: number
+  netPnl: number
+  onPlanCount: number
+  offPlanCount: number
+  noTradePlanCount: number
+  trades: {
+    id: string
+    symbol: string
+    direction: string
+    rMultiple: number | null
+    netPnl: number | null
+    planAdherence: string | null
+  }[]
+}
+
+export interface CalendarResponse {
+  monthKey: string
+  days: CalendarDayBucket[]
+  summary: {
+    totalTrades: number
+    wins: number
+    losses: number
+    winrate: number
+    netR: number
+    netPnl: number
+    noTradeDays: number
+    activeDays: number
+    onPlanPct: number | null
+  }
+}
+
+export interface PeriodReviewSummary {
+  totalTrades: number
+  wins: number
+  losses: number
+  winrate: number
+  netR: number
+  netPnl: number
+  planAdherencePct: number | null
+  planAccuracyPct: number | null
+  noTradeDays: number
+  onPlanStats: {
+    trades: number
+    winrate: number | null
+    totalR: number
+  }
+  offPlanStats: {
+    trades: number
+    winrate: number | null
+    totalR: number
+  }
+  bestTrade: {
+    id: string
+    symbol: string
+    direction: string
+    rMultiple: number
+    netPnl: number | null
+    openedAt: string
+  } | null
+  worstTrade: {
+    id: string
+    symbol: string
+    direction: string
+    rMultiple: number
+    netPnl: number | null
+    openedAt: string
+  } | null
+  biggestOffPlan: {
+    id: string
+    symbol: string
+    direction: string
+    rMultiple: number | null
+    netPnl: number | null
+    note: string | null
+    openedAt: string
+  } | null
+  playbookBreakdown: {
+    id: string
+    name: string
+    trades: number
+    wins: number
+    winrate: number
+    totalR: number
+  }[]
+}
+
+export interface PeriodReviewRecord {
+  id: string
+  userId: string
+  periodType: ReviewRitualPeriodType
+  periodKey: string
+  summaryJson: PeriodReviewSummary
+  bestTradeId: string | null
+  worstTradeId: string | null
+  biggestLesson: string
+  keepDoing: string | null
+  stopDoing: string | null
+  nextFocus: string | null
+  submittedToMentor: boolean
+  mentorFeedback: string | null
+  mentorReviewedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface NotificationItem {
+  id: string
+  category: NotificationCategory
+  title: string
+  body: string
+  actionPath: string | null
+  readAt: string | null
+  createdAt: string
+  ephemeral: boolean
+}
+
+export interface NotificationsResponse {
+  items: NotificationItem[]
+  unreadCount: number
+  preferences: ReminderPreferences
 }
 
 export interface EconomicNewsEvent {

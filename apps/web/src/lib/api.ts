@@ -1,6 +1,13 @@
 import { authApi, meApi, mediaApi } from "./api/auth"
 import { journalApi, libraryApi } from "./api/journal"
-import { challengesApi, gamificationApi, plansApi } from "./api/plans"
+import {
+  challengesApi,
+  gamificationApi,
+  notificationsApi,
+  plansApi,
+  playbooksApi,
+  reviewsRitualApi
+} from "./api/plans"
 import { marketApi } from "./api/market"
 import { adminApi } from "./api/admin"
 import { request } from "./api/http"
@@ -39,6 +46,9 @@ export const api = {
       libraryApi.listResources(params) as Promise<{ resources: ResourceListItem[] }>
   },
   plans: plansApi,
+  playbooks: playbooksApi,
+  reviewsRitual: reviewsRitualApi,
+  notifications: notificationsApi,
   challenges: challengesApi,
   market: marketApi,
   gamification: gamificationApi,

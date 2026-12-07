@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from "react"
+import { memo, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -7,11 +7,14 @@ import {
   Award,
   BookOpen,
   Brain,
+  Camera,
   CheckCircle2,
   Compass,
+  Copy,
   Crosshair,
   Crown,
   Edit3,
+  ExternalLink,
   Eye,
   Flame,
   Globe,
@@ -27,14 +30,18 @@ import {
   Users
 } from "lucide-react"
 import {
+  MAX_BIO_LENGTH,
   PHI_RANKS,
   type BadgeCategory,
   type BadgeIconKey,
   type GamificationBadgeResult,
-  type GamificationQuestResult
+  type GamificationQuestResult,
+  type TradingRuleItem,
+  type UpdateTraderProfileInput
 } from "@phark/shared"
-import { api } from "../lib/api"
+import { api, ApiError } from "../lib/api"
 import { useApp } from "../lib/context"
+import { TradingRulesCard } from "../components/profile/TradingRulesCard"
 import {
   Badge,
   Button,
@@ -168,15 +175,17 @@ const QuestRow = memo(function QuestRow({
 export function ProfilePage() {
   const { userId } = useParams<{ userId?: string }>()
   const targetId = userId ?? "me"
-  const { locale, t } = useApp()
+  const { locale, t, refreshMe } = useApp()
   const isId = locale === "id"
   const { notify } = useToast()
   const queryClient = useQueryClient()
+  const avatarInputRef = useRef<HTMLInputElement | null>(null)
 
   const [badgeCategory, setBadgeCategory] = useState<"all" | BadgeCategory>("all")
   const [inspectBadge, setInspectBadge] = useState<GamificationBadgeResult | null>(null)
   const [editBioOpen, setEditBioOpen] = useState(false)
   const [bioDraft, setBioDraft] = useState("")
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
 
   useEffect(() => {
     setInspectBadge(null)
@@ -190,13 +199,26 @@ export function ProfilePage() {
   })
 
   const prefMutation = useMutation({
-    mutationFn: (payload: { leaderboardOptIn?: boolean; bio?: string | null }) =>
+    mutationFn: (payload: UpdateTraderProfileInput) =>
       api.gamification.updatePreferences(payload),
     onSuccess: (_res, vars) => {
       queryClient.invalidateQueries({ queryKey: ["gamification"] })
       if (vars.bio !== undefined) {
         setEditBioOpen(false)
         notify(isId ? "Bio profil diperbarui." : "Profile bio updated.", "success")
+      } else if (vars.tradingRules !== undefined) {
+        notify(isId ? "Aturan trading pribadi diperbarui." : "Personal trading rules updated.", "success")
+      } else if (vars.publicProfileOptIn !== undefined) {
+        notify(
+          vars.publicProfileOptIn
+            ? isId
+              ? "Profil publik diaktifkan."
+              : "Public profile enabled."
+            : isId
+              ? "Profil publik dinonaktifkan."
+              : "Public profile disabled.",
+          "info"
+        )
       } else if (vars.leaderboardOptIn !== undefined) {
         notify(
           vars.leaderboardOptIn
@@ -210,8 +232,49 @@ export function ProfilePage() {
         )
       }
     },
-    onError: () => notify(t.common.errorGeneric, "error")
+    onError: (err) => {
+      const msg = err instanceof ApiError ? err.message : t.common.errorGeneric
+      notify(msg, "error")
+    }
   })
+
+  const handleAvatarUpload = async (file: File | undefined) => {
+    if (!file) return
+    const allowed = ["image/png", "image/jpeg", "image/webp", "image/gif"]
+    if (!allowed.includes(file.type)) {
+      notify(
+        isId ? "Format gambar harus PNG, JPG, WebP, atau GIF." : "Avatar must be PNG, JPG, WebP, or GIF.",
+        "error"
+      )
+      if (avatarInputRef.current) avatarInputRef.current.value = ""
+      return
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      notify(isId ? "Ukuran avatar maksimal 8 MB." : "Avatar file must be 8 MB or smaller.", "error")
+      if (avatarInputRef.current) avatarInputRef.current.value = ""
+      return
+    }
+    setUploadingAvatar(true)
+    try {
+      await api.media.uploadAvatar(file)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["gamification"] }),
+        refreshMe()
+      ])
+      notify(isId ? "Foto profil diperbarui." : "Profile avatar updated.", "success")
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : isId
+            ? "Gagal mengunggah avatar."
+            : "Failed to upload avatar."
+      notify(msg, "error")
+    } finally {
+      setUploadingAvatar(false)
+      if (avatarInputRef.current) avatarInputRef.current.value = ""
+    }
+  }
 
   const gamificationData = profileQuery.data?.gamification
 
@@ -307,11 +370,41 @@ export function ProfilePage() {
         <ShineBorder tone="phi" innerClassName="p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-6">
             <div className="flex flex-wrap items-center gap-4">
-              <div
-                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[var(--accent-phi)]/50 bg-[var(--accent-phi-soft)] text-3xl font-semibold text-[var(--accent-phi)]"
-                style={{ fontFamily: '"Times New Roman", Times, Georgia, serif' }}
-              >
-                {gamification.rank.roman}
+              <div className="relative">
+                {profile.image ? (
+                  <img
+                    src={profile.image}
+                    alt={profile.handle}
+                    className="h-16 w-16 shrink-0 rounded-2xl border border-[var(--accent-phi)]/50 object-cover"
+                  />
+                ) : (
+                  <div
+                    className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[var(--accent-phi)]/50 bg-[var(--accent-phi-soft)] text-3xl font-semibold text-[var(--accent-phi)]"
+                    style={{ fontFamily: '"Times New Roman", Times, Georgia, serif' }}
+                  >
+                    {gamification.rank.roman}
+                  </div>
+                )}
+                {profile.isOwnProfile ? (
+                  <>
+                    <input
+                      ref={avatarInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      className="hidden"
+                      onChange={(e) => handleAvatarUpload(e.target.files?.[0])}
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingAvatar}
+                      onClick={() => avatarInputRef.current?.click()}
+                      aria-label={isId ? "Ubah foto profil" : "Change profile avatar"}
+                      className="absolute -right-1.5 -bottom-1.5 flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-sm transition-colors hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
+                    >
+                      <Camera className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                ) : null}
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -319,9 +412,31 @@ export function ProfilePage() {
                     Rank {gamification.rank.roman} · {gamification.rank.name}
                   </h2>
                   <Badge tone={profile.roleBadgeTone}>{profile.roleName}</Badge>
+                  {profile.tradingStyle ? (
+                    <Badge tone="neutral" className="uppercase">
+                      {profile.tradingStyle}
+                    </Badge>
+                  ) : null}
+                  {profile.favoriteSession ? (
+                    <Badge tone="neutral" className="font-mono-num uppercase">
+                      {profile.favoriteSession.replace("_", " ")}
+                    </Badge>
+                  ) : null}
                   {profile.hasDiscord ? <Badge tone="neutral">Discord</Badge> : null}
                   {profile.hasTelegram ? <Badge tone="neutral">Telegram</Badge> : null}
                 </div>
+                {profile.primarySymbols.length > 0 ? (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    {profile.primarySymbols.map((sym) => (
+                      <span
+                        key={sym}
+                        className="font-mono-num rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-secondary)]"
+                      >
+                        {sym}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
                 <p className="mt-1 max-w-xl text-xs leading-relaxed text-[var(--ink-secondary)]">
                   {isId ? gamification.rank.taglineId : gamification.rank.taglineEn}
                 </p>
@@ -393,6 +508,93 @@ export function ProfilePage() {
             })}
           </div>
         </ShineBorder>
+      </BlurFade>
+
+      {profile.isOwnProfile ? (
+        <BlurFade delay={0.06}>
+          <MagicCard className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-[var(--ink-primary)]">
+                  {isId ? "True Public Trader Profile" : "True Public Trader Profile"}
+                </span>
+                <Badge tone={profile.publicProfileOptIn ? "profit" : "neutral"}>
+                  {profile.publicProfileOptIn
+                    ? isId
+                      ? "Publik Aktif"
+                      : "Public Live"
+                    : isId
+                      ? "Privat"
+                      : "Private"}
+                </Badge>
+              </div>
+              <p className="font-mono-num truncate text-[11px] text-[var(--ink-muted)]">
+                {`${window.location.origin}/p/${encodeURIComponent(profile.publicHandle ?? profile.userId)}`}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Switch
+                inline
+                checked={profile.publicProfileOptIn}
+                disabled={prefMutation.isPending}
+                onChange={(next) => prefMutation.mutate({ publicProfileOptIn: next })}
+                label={isId ? "Publik" : "Public"}
+              />
+              {profile.publicProfileOptIn ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() => {
+                      const slug = profile.publicHandle ?? profile.userId
+                      navigator.clipboard
+                        .writeText(`${window.location.origin}/p/${encodeURIComponent(slug)}`)
+                        .then(() =>
+                          notify(
+                            isId ? "Link profil publik disalin." : "Public profile link copied.",
+                            "success"
+                          )
+                        )
+                        .catch(() => undefined)
+                    }}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>{isId ? "Salin" : "Copy"}</span>
+                  </Button>
+                  <Link
+                    to={`/p/${encodeURIComponent(profile.publicHandle ?? profile.userId)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Button type="button" variant="secondary" size="sm" className="gap-1.5">
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>{isId ? "Buka" : "Open"}</span>
+                    </Button>
+                  </Link>
+                </>
+              ) : null}
+              <Link to="/app/settings">
+                <Button type="button" variant="ghost" size="sm">
+                  {isId ? "Atur @handle & Identitas" : "Edit @handle & Identity"}
+                </Button>
+              </Link>
+            </div>
+          </MagicCard>
+        </BlurFade>
+      ) : null}
+
+      <BlurFade delay={0.07}>
+        <TradingRulesCard
+          rules={profile.tradingRules}
+          isOwnProfile={profile.isOwnProfile}
+          isId={isId}
+          saving={prefMutation.isPending}
+          onSaveRules={(next: TradingRuleItem[]) =>
+            prefMutation.mutateAsync({ tradingRules: next }).then(() => undefined)
+          }
+        />
       </BlurFade>
 
       <BlurFade delay={0.08}>
@@ -682,7 +884,12 @@ export function ProfilePage() {
               value={badgeCategory}
               onChange={setBadgeCategory}
               options={[
-                { value: "all", label: isId ? "Semua (16)" : "All (16)" },
+                {
+                  value: "all",
+                  label: isId
+                    ? `Semua (${gamification.stats.totalBadges})`
+                    : `All (${gamification.stats.totalBadges})`
+                },
                 { value: "process", label: isId ? "Proses & Risiko" : "Process" },
                 { value: "plan", label: "Trading Plan" },
                 { value: "sniper", label: "Sniper RR" },
@@ -719,7 +926,7 @@ export function ProfilePage() {
                         className={cn(
                           "flex h-9 w-9 items-center justify-center rounded-xl border",
                           badge.unlocked
-                            ? "border-[var(--accent-phi)]/50 bg-[var(--accent-phi)] text-white"
+                            ? "border-[var(--accent-phi)]/50 bg-[var(--accent-phi)] text-[var(--bg-canvas)]"
                             : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-muted)]"
                         )}
                       >
@@ -753,7 +960,7 @@ export function ProfilePage() {
                           className={cn(
                             "font-mono-num flex h-5 items-center justify-center rounded border text-[9px] font-semibold",
                             tier.completed
-                              ? "border-[var(--accent-phi)] bg-[var(--accent-phi)] text-white"
+                              ? "border-[var(--accent-phi)] bg-[var(--accent-phi)] text-[var(--bg-canvas)]"
                               : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-muted)]"
                           )}
                         >
@@ -990,9 +1197,9 @@ export function ProfilePage() {
                         className={cn(
                           "font-mono-num flex h-7 w-7 items-center justify-center rounded-lg border text-xs font-bold",
                           tier.completed
-                            ? "border-[var(--semantic-profit)] bg-[var(--semantic-profit)] text-white"
+                            ? "border-[var(--semantic-profit)] bg-[var(--semantic-profit)] text-[var(--bg-canvas)]"
                             : isNext
-                              ? "border-[var(--accent-phi)] bg-[var(--accent-phi)] text-white"
+                              ? "border-[var(--accent-phi)] bg-[var(--accent-phi)] text-[var(--bg-canvas)]"
                               : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-muted)]"
                         )}
                       >
@@ -1041,11 +1248,15 @@ export function ProfilePage() {
         >
           <Field
             label={isId ? "Bio Singkat & Gaya Trading" : "Short Bio & Trading Style"}
-            hint={isId ? "Maksimal 240 karakter. Terlihat di profil komunitas." : "Max 240 characters. Visible on your community profile."}
+            hint={
+              isId
+                ? `Maksimal ${MAX_BIO_LENGTH} karakter. Terlihat di profil komunitas.`
+                : `Max ${MAX_BIO_LENGTH} characters. Visible on your community profile.`
+            }
           >
             <Textarea
               value={bioDraft}
-              maxLength={240}
+              maxLength={MAX_BIO_LENGTH}
               onChange={(e) => setBioDraft(e.target.value)}
               placeholder={
                 isId

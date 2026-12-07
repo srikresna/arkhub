@@ -1,4 +1,4 @@
-import { useEffect, useState, type ClipboardEvent, type FormEvent } from "react"
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft, TrendDown, TrendUp } from "@phosphor-icons/react"
@@ -16,6 +16,7 @@ import {
   Button,
   Card,
   CardHeader,
+  ErrorState,
   Field,
   Input,
   SkeletonRows
@@ -29,6 +30,7 @@ import {
   type JournalExecutionDraft
 } from "../components/journal/JournalExecutionFields"
 import { JournalDailyPlanSection } from "../components/journal/JournalDailyPlanSection"
+import { JournalPlaybookSection } from "../components/journal/JournalPlaybookSection"
 import { JournalThesisSection } from "../components/journal/JournalThesisSection"
 import {
   JOURNAL_TIER_CONFIG,
@@ -75,7 +77,7 @@ export function JournalFormPage() {
     enabled: isEdit
   })
 
-  const [hydrated, setHydrated] = useState(!isEdit)
+  const hydratedIdRef = useRef<string | null>(isEdit ? null : "__new__")
   const [assetClass, setAssetClass] = useState<AssetClass>("indices")
   const [symbol, setSymbol] = useState(() => (isEdit ? "" : searchParams.get("symbol") ?? ""))
   const [direction, setDirection] = useState<TradeDirection>("long")
@@ -89,6 +91,11 @@ export function JournalFormPage() {
   )
   const [planAdherenceNote, setPlanAdherenceNote] = useState("")
   const [planAutoLinkDismissed, setPlanAutoLinkDismissed] = useState(false)
+  const [playbookId, setPlaybookId] = useState(() =>
+    isEdit ? "" : searchParams.get("playbookId") ?? ""
+  )
+  const [playbookChecklistChecked, setPlaybookChecklistChecked] = useState<string[]>([])
+  const [tradingRulesChecked, setTradingRulesChecked] = useState<string[]>([])
 
   const [bias, setBias] = useState("")
   const [narrative, setNarrative] = useState("")
@@ -99,6 +106,18 @@ export function JournalFormPage() {
   const activeDailyQuery = useQuery({
     queryKey: ["plans", "active-daily", symbol.trim().toUpperCase()],
     queryFn: () => api.plans.activeDaily(symbol.trim() || undefined)
+  })
+
+  const playbooksQuery = useQuery({
+    queryKey: ["playbooks"],
+    queryFn: () => api.playbooks.list(),
+    staleTime: 60_000
+  })
+
+  const myProfileQuery = useQuery({
+    queryKey: ["gamification", "profile", "me"],
+    queryFn: () => api.gamification.profile("me"),
+    staleTime: 60_000
   })
 
   const activePlanMatch = activeDailyQuery.data?.matched ?? null
@@ -126,7 +145,41 @@ export function JournalFormPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!isEdit || hydrated || !existingQuery.data) return
+    const targetKey = id ?? "__new__"
+    if (hydratedIdRef.current === targetKey) return
+    if (!id) {
+      hydratedIdRef.current = "__new__"
+      setAssetClass("indices")
+      setSymbol(searchParams.get("symbol") ?? "")
+      setDirection("long")
+      setRMultiple("")
+      setNetPnl("")
+      setExecution(EMPTY_JOURNAL_EXECUTION_DRAFT)
+      const nextPlanId = searchParams.get("planId") ?? ""
+      setDailyPlanId(nextPlanId)
+      setPlanAdherence(nextPlanId ? "aligned" : "no_plan")
+      setPlanAdherenceNote("")
+      setPlanAutoLinkDismissed(false)
+      setPlaybookId(searchParams.get("playbookId") ?? "")
+      setPlaybookChecklistChecked([])
+      setTradingRulesChecked([])
+      setBias("")
+      setNarrative("")
+      setConfluence("")
+      setExecutionPsychology("")
+      setPostExecutionNotes("")
+      setCharts([])
+      setError(null)
+      return
+    }
+    hydratedIdRef.current = null
+    setError(null)
+  }, [id, searchParams])
+
+  useEffect(() => {
+    if (!isEdit || !id || !existingQuery.data) return
+    if (existingQuery.data.trade.id !== id) return
+    if (hydratedIdRef.current === id) return
     const { trade, charts: existingCharts } = existingQuery.data
     setAssetClass(normalizeAssetClass(trade.assetClass))
     setSymbol(trade.symbol)
@@ -156,6 +209,9 @@ export function JournalFormPage() {
         : "no_plan"
     )
     setPlanAdherenceNote(linkedPlanId ? meta.planAdherenceNote ?? "" : "")
+    setPlaybookId(meta.playbookId ?? "")
+    setPlaybookChecklistChecked(meta.playbookChecklistChecked ? [...meta.playbookChecklistChecked] : [])
+    setTradingRulesChecked(meta.tradingRulesChecked ? [...meta.tradingRulesChecked] : [])
     setBias(meta.bias ?? "")
     setNarrative(meta.narrative ?? "")
     setConfluence(meta.confluence ?? "")
@@ -177,12 +233,22 @@ export function JournalFormPage() {
         sortOrder: idx
       }))
     )
-    setHydrated(true)
-  }, [isEdit, hydrated, existingQuery.data])
+    hydratedIdRef.current = id
+  }, [isEdit, id, existingQuery.data])
 
   const handleFilesForTier = async (tier: ChartPhase, fileList: FileList | File[]) => {
-    const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"))
-    if (files.length === 0) return
+    const rawFiles = Array.from(fileList)
+    if (rawFiles.length === 0) return
+    const files = rawFiles.filter((f) => f.type.startsWith("image/"))
+    if (files.length === 0) {
+      notify(
+        locale === "id"
+          ? "Hanya file gambar (PNG, JPG, WebP) yang didukung untuk chart."
+          : "Only image files (PNG, JPG, WebP) are supported for charts.",
+        "error"
+      )
+      return
+    }
     setUploadingTier(tier)
     setActivePasteTier(tier)
     setError(null)
@@ -308,6 +374,9 @@ export function JournalFormPage() {
           dailyPlanId: hasLinkedPlan ? dailyPlanId : undefined,
           planAdherence: resolvedAdherence,
           planAdherenceNote: hasLinkedPlan ? planAdherenceNote.trim() || undefined : undefined,
+          playbookId: playbookId || undefined,
+          playbookChecklistChecked: playbookId ? playbookChecklistChecked : undefined,
+          tradingRulesChecked: tradingRulesChecked.length > 0 ? tradingRulesChecked : undefined,
           bias: bias.trim() || undefined,
           narrative: narrative.trim() || undefined,
           confluence: confluence.trim() || undefined,
@@ -325,6 +394,8 @@ export function JournalFormPage() {
       await queryClient.invalidateQueries({ queryKey: ["journal"] })
       await queryClient.invalidateQueries({ queryKey: ["gamification"] })
       await queryClient.invalidateQueries({ queryKey: ["plans"] })
+      await queryClient.invalidateQueries({ queryKey: ["playbooks"] })
+      await queryClient.invalidateQueries({ queryKey: ["reviews-ritual"] })
       notify(
         isEdit
           ? locale === "id" ? "Perubahan jurnal tersimpan." : "Trade changes saved."
@@ -350,6 +421,16 @@ export function JournalFormPage() {
 
   if (isEdit && existingQuery.isLoading) {
     return <SkeletonRows rows={5} label={t.common.loading} />
+  }
+
+  if (isEdit && existingQuery.isError) {
+    return (
+      <ErrorState
+        message={t.common.errorGeneric}
+        onRetry={() => existingQuery.refetch()}
+        retryLabel={t.common.retry}
+      />
+    )
   }
 
   const assetOptions: { value: AssetClass; label: string }[] = [
@@ -569,10 +650,34 @@ export function JournalFormPage() {
             } else {
               setPlanAutoLinkDismissed(true)
               setPlanAdherence("no_plan")
+              setPlanAdherenceNote("")
             }
           }}
           onChangeAdherence={setPlanAdherence}
           onChangeAdherenceNote={setPlanAdherenceNote}
+        />
+
+        <JournalPlaybookSection
+          locale={locale}
+          playbooks={playbooksQuery.data?.playbooks ?? []}
+          playbookId={playbookId}
+          playbookChecklistChecked={playbookChecklistChecked}
+          tradingRules={myProfileQuery.data?.profile.tradingRules ?? []}
+          tradingRulesChecked={tradingRulesChecked}
+          onSelectPlaybook={(nextId) => {
+            setPlaybookId(nextId)
+            setPlaybookChecklistChecked([])
+          }}
+          onTogglePlaybookItem={(item) =>
+            setPlaybookChecklistChecked((prev) =>
+              prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item]
+            )
+          }
+          onToggleTradingRule={(ruleId) =>
+            setTradingRulesChecked((prev) =>
+              prev.includes(ruleId) ? prev.filter((x) => x !== ruleId) : [...prev, ruleId]
+            )
+          }
         />
 
         <JournalThesisSection

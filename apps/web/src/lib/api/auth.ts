@@ -59,5 +59,16 @@ export const mediaApi = {
       method: "POST",
       body: form
     })
+  },
+  uploadAvatar: (file: File) => {
+    const form = new FormData()
+    form.append("file", file)
+    return request<{ avatarUrl: string; width: number; height: number; sizeBytes: number }>(
+      "/api/media/avatar",
+      {
+        method: "POST",
+        body: form
+      }
+    )
   }
 }

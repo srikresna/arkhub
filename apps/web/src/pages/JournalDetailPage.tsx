@@ -5,6 +5,8 @@ import {
   ArrowDownRight,
   ArrowLeft,
   ArrowUpRight,
+  BookOpen,
+  CheckCircle,
   GlobeHemisphereWest,
   PaperPlaneTilt,
   PencilSimple,
@@ -23,6 +25,7 @@ import {
   ShineBorder
 } from "../components/magic/MagicPrimitives"
 import { MtfChartViewer } from "../components/MtfChartViewer"
+import { BeforeAfterSlider } from "../components/journal/BeforeAfterSlider"
 import { MarkdownView } from "../components/MarkdownView"
 import {
   Badge,
@@ -55,6 +58,7 @@ export function JournalDetailPage() {
     mutationFn: () => api.journal.submitReview(id!),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["journal"] })
+      queryClient.invalidateQueries({ queryKey: ["gamification"] })
       notify(
         locale === "id"
           ? "Jurnal dikirim ke antrean review mentor."
@@ -69,6 +73,9 @@ export function JournalDetailPage() {
     mutationFn: () => api.journal.delete(id!),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["journal"] })
+      queryClient.invalidateQueries({ queryKey: ["gamification"] })
+      queryClient.invalidateQueries({ queryKey: ["playbooks"] })
+      queryClient.invalidateQueries({ queryKey: ["reviews-ritual"] })
       notify(locale === "id" ? "Jurnal dihapus." : "Trade deleted.", "info")
       navigate("/app/journal")
     },
@@ -112,9 +119,17 @@ export function JournalDetailPage() {
     )
   }
 
-  const { charts, reviews } = detailQuery.data
+  const { charts, reviews, linkedPlan, linkedPlaybook } = detailQuery.data
   const isOwner = me?.user.id === trade.userId
   const meta = trade.metadata ?? {}
+  const beforeSliderCharts = (linkedPlan?.charts ?? []).map((c, idx) => ({
+    url: c.imageUrl,
+    label: c.timeframe || `Plan #${idx + 1}`
+  }))
+  const afterSliderCharts = charts.map((c, idx) => ({
+    url: c.imageUrl,
+    label: `${c.phase.toUpperCase()} ${c.timeframe === "custom" ? c.customTimeframe ?? "TF" : c.timeframe}` || `After #${idx + 1}`
+  }))
 
   return (
     <BlurFade className="space-y-6">
@@ -312,6 +327,30 @@ export function JournalDetailPage() {
         </MagicCard>
       </div>
 
+      {beforeSliderCharts.length > 0 && afterSliderCharts.length > 0 ? (
+        <Card magic>
+          <CardHeader
+            eyebrow="BEFORE VS AFTER · PLAN TO EXECUTION"
+            title={
+              locale === "id"
+                ? "Perbandingan Chart Daily Plan vs Eksekusi"
+                : "Daily Plan vs Execution Comparison Slider"
+            }
+            description={
+              locale === "id"
+                ? "Geser handle untuk membandingkan skenario sebelum sesi (Daily Plan) dengan hasil eksekusi aktual."
+                : "Drag the divider to compare your pre-session Daily Plan projection against actual execution."
+            }
+            className="mb-4"
+          />
+          <BeforeAfterSlider
+            locale={locale}
+            beforeCharts={beforeSliderCharts}
+            afterCharts={afterSliderCharts}
+          />
+        </Card>
+      ) : null}
+
       <Card magic>
         <CardHeader title={t.journal.chartsTitle} className="mb-4" />
         <MtfChartViewer charts={charts} defaultLayout={charts.length >= 3 ? "grid3" : "grid2"} />
@@ -354,6 +393,52 @@ export function JournalDetailPage() {
               >
                 {locale === "id" ? "Lihat Trading Plan →" : "View Plans →"}
               </Link>
+            </div>
+          ) : null}
+          {linkedPlaybook ? (
+            <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <BookOpen size={14} className="text-[var(--accent-phi)]" aria-hidden="true" />
+                  <span className="font-semibold text-[var(--ink-primary)]">
+                    {linkedPlaybook.name}
+                  </span>
+                  {linkedPlaybook.setupType ? (
+                    <Badge tone="phi" className="font-mono-num">
+                      {linkedPlaybook.setupType}
+                    </Badge>
+                  ) : null}
+                </div>
+                {linkedPlaybook.checklistItems.length > 0 ? (
+                  <Badge tone="profit" className="font-mono-num">
+                    {
+                      linkedPlaybook.checklistItems.filter((item) =>
+                        (meta.playbookChecklistChecked ?? []).includes(item)
+                      ).length
+                    }
+                    /{linkedPlaybook.checklistItems.length} Checklist
+                  </Badge>
+                ) : null}
+              </div>
+              {linkedPlaybook.checklistItems.length > 0 ? (
+                <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                  {linkedPlaybook.checklistItems.map((item) => {
+                    const checked = (meta.playbookChecklistChecked ?? []).includes(item)
+                    return (
+                      <li
+                        key={item}
+                        className={cn(
+                          "flex items-center gap-1.5 text-[11px]",
+                          checked ? "text-[var(--semantic-profit)]" : "text-[var(--ink-muted)]"
+                        )}
+                      >
+                        <CheckCircle size={12} weight={checked ? "fill" : "regular"} />
+                        <span>{item}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : null}
             </div>
           ) : null}
           <div className="mt-4 space-y-4">

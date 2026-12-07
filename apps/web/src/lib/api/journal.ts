@@ -7,6 +7,8 @@ import type {
 } from "@phark/shared"
 import { request } from "./http"
 import type {
+  JournalLinkedPlan,
+  JournalLinkedPlaybook,
   LiveSessionItem,
   PublicJournalResponse,
   ResourceListItem,
@@ -29,9 +31,13 @@ export const journalApi = {
     return request<{ analytics: JournalAnalyticsSummary }>(`/api/journal/analytics${suffix}`)
   },
   get: (id: string) =>
-    request<{ trade: TradeRecord; charts: TradeChartRecord[]; reviews: TradeReviewRecord[] }>(
-      `/api/journal/${id}`
-    ),
+    request<{
+      trade: TradeRecord
+      charts: TradeChartRecord[]
+      reviews: TradeReviewRecord[]
+      linkedPlan: JournalLinkedPlan | null
+      linkedPlaybook: JournalLinkedPlaybook | null
+    }>(`/api/journal/${id}`),
   create: (payload: CreateTradeInput) =>
     request<{ trade: TradeRecord }>("/api/journal", {
       method: "POST",

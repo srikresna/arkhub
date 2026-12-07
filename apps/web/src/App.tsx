@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, type ReactNode } from "react"
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom"
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { AppProvider, useApp } from "./lib/context"
 import { ToastProvider } from "./components/ui/Toast"
@@ -43,6 +43,12 @@ const ChallengesPage = lazy(() =>
 )
 const ProfilePage = lazy(() =>
   import("./pages/ProfilePage").then((m) => ({ default: m.ProfilePage }))
+)
+const PublicProfilePage = lazy(() =>
+  import("./pages/PublicProfilePage").then((m) => ({ default: m.PublicProfilePage }))
+)
+const PlaybooksPage = lazy(() =>
+  import("./pages/PlaybooksPage").then((m) => ({ default: m.PlaybooksPage }))
 )
 const LeaderboardPage = lazy(() =>
   import("./pages/LeaderboardPage").then((m) => ({ default: m.LeaderboardPage }))
@@ -133,6 +139,7 @@ function RouteTitleSync() {
       ["/app/journal", t.nav.journal],
       ["/app/sessions", t.nav.sessions],
       ["/app/plans", t.nav.plans],
+      ["/app/playbooks", t.nav.playbooks],
       ["/app/community-plans", t.nav.communityPlans],
       ["/app/challenges", t.nav.challenges],
       ["/app/leaderboard", t.nav.leaderboard],
@@ -200,11 +207,6 @@ function RoleGuard({
   return <>{children}</>
 }
 
-function PublicPerformanceRedirect() {
-  const { userId } = useParams<{ userId: string }>()
-  return <Navigate to={userId ? `/app/profile/${encodeURIComponent(userId)}` : "/app/profile"} replace />
-}
-
 export function App({ queryClient }: { queryClient?: QueryClient } = {}) {
   const resolvedQueryClient = useMemo(
     () => queryClient ?? createDefaultQueryClient(),
@@ -224,7 +226,7 @@ export function App({ queryClient }: { queryClient?: QueryClient } = {}) {
                 <Route path="/auth/register" element={<AuthPage mode="register" />} />
                 <Route path="/j/:slug" element={<PublicJournalPage />} />
 
-                <Route path="/p/:userId" element={<PublicPerformanceRedirect />} />
+                <Route path="/p/:handle" element={<PublicProfilePage />} />
 
                 <Route element={<ProtectedLayout />}>
                   <Route path="/app" element={<CommandDeskPage />} />
@@ -235,6 +237,7 @@ export function App({ queryClient }: { queryClient?: QueryClient } = {}) {
                   <Route path="/app/journal/:id" element={<JournalDetailPage />} />
                   <Route path="/app/sessions" element={<SessionsPage />} />
                   <Route path="/app/plans" element={<PlansPage />} />
+                  <Route path="/app/playbooks" element={<PlaybooksPage />} />
                   <Route path="/app/community-plans" element={<CommunityPlansPage />} />
                   <Route path="/app/challenges" element={<ChallengesPage />} />
                   <Route path="/app/leaderboard" element={<LeaderboardPage />} />

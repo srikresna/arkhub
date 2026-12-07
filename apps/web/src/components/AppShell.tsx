@@ -16,6 +16,7 @@ import {
   GlobeHemisphereWest,
   Key,
   List,
+  ListChecks,
   Notebook,
   Pulse,
   SidebarSimple,
@@ -34,6 +35,7 @@ import { getWatchUrl } from "../lib/watchUrl"
 import { AnimatedThemeToggler } from "./magic/MagicPrimitives"
 import { Badge, SegmentedTabs } from "./ui/Primitives"
 import { BrandMark } from "./BrandMark"
+import { NotificationBell } from "./NotificationBell"
 import { cn } from "../lib/cn"
 
 interface NavItem {
@@ -93,6 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         { to: "/app", label: t.nav.desk, icon: Compass },
         { to: "/app/sessions", label: t.nav.sessions, icon: Clock },
         { to: "/app/plans", label: t.nav.plans, icon: Notebook },
+        { to: "/app/playbooks", label: t.nav.playbooks, icon: ListChecks },
         { to: "/app/journal", label: t.nav.journal, icon: ChartLineUp },
         {
           to: watchUrl,
@@ -395,11 +398,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-4 backdrop-blur-xs md:h-16 md:px-8">
-            <div className="flex items-center gap-3 md:hidden">
-              <Link to="/app" aria-label="ΦARK Home">
+            <div className="flex min-w-0 items-center gap-2 md:hidden">
+              <Link to="/app" aria-label="ΦARK Home" className="shrink-0">
                 <BrandMark variant="wordmark" className="h-5 w-auto" />
               </Link>
-              {primaryRole ? <Badge tone={primaryRole.badgeTone}>{primaryRole.name}</Badge> : null}
+              {primaryRole ? (
+                <Badge tone={primaryRole.badgeTone} className="hidden sm:inline-flex">
+                  {primaryRole.name}
+                </Badge>
+              ) : null}
             </div>
 
             <div className="hidden items-center gap-2 md:flex">
@@ -415,7 +422,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {me?.user.telegramUserId ? <Badge tone="neutral">Telegram Linked</Badge> : null}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <a
                 href={watchUrl}
                 target="_blank"
@@ -428,6 +435,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className="sm:hidden">Watch</span>
                 <ArrowSquareOut size={12} aria-hidden="true" />
               </a>
+              <NotificationBell />
               <SegmentedTabs
                 layoutId="shell-lang"
                 ariaLabel="Language switcher"

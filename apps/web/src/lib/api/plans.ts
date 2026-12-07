@@ -1,22 +1,33 @@
 import type {
   AssetClass,
+  CreatePeriodReviewInput,
+  CreatePlaybookInput,
   GamificationQuestResult,
   GamificationSummary,
   PlanBias,
   PlanChartItem,
   PlanPeriodType,
   PlanReviewOutcome,
+  ReminderPreferences,
+  ReviewRitualPeriodType,
+  UpdateTraderProfileInput,
   WeeklyChallengeDifficulty,
   WeeklyChallengeEvaluation,
   WeeklyChallengeRuleType
 } from "@phark/shared"
 import { request } from "./http"
 import type {
+  CalendarResponse,
   CommunityConsensusItem,
   CommunityPlanItem,
   LeaderboardCategory,
   LeaderboardEntry,
   MemberProfileResponse,
+  NotificationsResponse,
+  PeriodReviewRecord,
+  PeriodReviewSummary,
+  PlaybookRecord,
+  PublicProfileResponse,
   TradingPlanRecord,
   TradingPlanRevisionRecord,
   WeeklyChallengeRecord
@@ -219,8 +230,67 @@ export const gamificationApi = {
       communityQuests: GamificationQuestResult[]
     }>(`/api/gamification/leaderboard?period=${period}&category=${category}`)
   },
-  updatePreferences: (payload: { leaderboardOptIn?: boolean; bio?: string | null }) =>
-    request<{ leaderboardOptIn: boolean; bio: string | null }>("/api/gamification/preferences", {
+  updatePreferences: (payload: UpdateTraderProfileInput) =>
+    request<UpdateTraderProfileInput>("/api/gamification/preferences", {
+      method: "PATCH",
+      body: JSON.stringify(payload)
+    }),
+  publicProfile: (handle: string) =>
+    request<PublicProfileResponse>(`/api/public/profile/${encodeURIComponent(handle)}`)
+}
+
+export const playbooksApi = {
+  list: () => request<{ playbooks: PlaybookRecord[] }>("/api/playbooks"),
+  create: (payload: CreatePlaybookInput) =>
+    request<{ playbook: PlaybookRecord }>("/api/playbooks", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  update: (id: string, payload: CreatePlaybookInput) =>
+    request<{ playbook: PlaybookRecord }>(`/api/playbooks/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload)
+    }),
+  delete: (id: string) =>
+    request<{ deleted: boolean }>(`/api/playbooks/${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    })
+}
+
+export const reviewsRitualApi = {
+  calendar: (month?: string) => {
+    const suffix = month ? `?month=${encodeURIComponent(month)}` : ""
+    return request<CalendarResponse>(`/api/reviews-ritual/calendar${suffix}`)
+  },
+  preview: (params?: { periodType?: ReviewRitualPeriodType; periodKey?: string }) => {
+    const qs = new URLSearchParams()
+    if (params?.periodType) qs.set("periodType", params.periodType)
+    if (params?.periodKey) qs.set("periodKey", params.periodKey)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ""
+    return request<{
+      periodType: ReviewRitualPeriodType
+      periodKey: string
+      summary: PeriodReviewSummary
+      existingReview: PeriodReviewRecord | null
+    }>(`/api/reviews-ritual/preview${suffix}`)
+  },
+  list: () => request<{ reviews: PeriodReviewRecord[] }>("/api/reviews-ritual"),
+  save: (payload: CreatePeriodReviewInput) =>
+    request<{ review: PeriodReviewRecord }>("/api/reviews-ritual", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    })
+}
+
+export const notificationsApi = {
+  list: () => request<NotificationsResponse>("/api/notifications"),
+  markRead: (id: string) =>
+    request<{ read: boolean }>(`/api/notifications/${encodeURIComponent(id)}/read`, {
+      method: "PATCH"
+    }),
+  markAllRead: () => request<{ readAll: boolean }>("/api/notifications/read-all", { method: "POST" }),
+  updatePreferences: (payload: ReminderPreferences) =>
+    request<{ preferences: ReminderPreferences }>("/api/notifications/preferences", {
       method: "PATCH",
       body: JSON.stringify(payload)
     })

@@ -13,8 +13,6 @@ import {
 import {
   ArrowDownRight,
   ArrowUpRight,
-  CaretLeft,
-  CaretRight,
   ChartLineUp,
   CurrencyDollar,
   DownloadSimple,
@@ -55,6 +53,8 @@ import {
   TableRow
 } from "../components/ui/Primitives"
 import { EdgeDiscoveryPanel } from "../components/EdgeDiscoveryPanel"
+import { TradingCalendarHeatmap } from "../components/journal/TradingCalendarHeatmap"
+import { PeriodReviewRitualPanel } from "../components/journal/PeriodReviewRitualPanel"
 import {
   PerformanceCardStudioModal,
   PerformanceCardTriggerButton
@@ -78,8 +78,11 @@ function exportTradesCsv(trades: TradeRecord[]) {
     "Charts"
   ]
   const escape = (val: unknown) => {
-    const s = String(val ?? "")
-    return s.includes(",") || s.includes('"') || s.includes("\n") ? `"${s.replace(/"/g, '""')}"` : s
+    const raw = String(val ?? "")
+    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+    return safe.includes(",") || safe.includes('"') || safe.includes("\n") || safe.includes("\r")
+      ? `"${safe.replace(/"/g, '""')}"`
+      : safe
   }
   const rows = trades.map((t) => {
     const meta = t.metadata ?? {}
@@ -114,15 +117,11 @@ function exportTradesCsv(trades: TradeRecord[]) {
 export function JournalPage() {
   const { me, t, locale } = useApp()
   const navigate = useNavigate()
-  const [tab, setTab] = useState<"ledger" | "analytics">("ledger")
+  const [tab, setTab] = useState<"ledger" | "calendar" | "reviews" | "analytics">("ledger")
   const [perfCardOpen, setPerfCardOpen] = useState(false)
   const [assetClass, setAssetClass] = useState<string>("")
   const [reviewStatus, setReviewStatus] = useState<string>("")
   const [search, setSearch] = useState("")
-  const [calMonth, setCalMonth] = useState(() => {
-    const now = new Date()
-    return new Date(now.getFullYear(), now.getMonth(), 1)
-  })
 
   const ledgerQuery = useQuery({
     queryKey: ["journal", assetClass, reviewStatus, search],
@@ -145,48 +144,6 @@ export function JournalPage() {
   const trades = useMemo(() => ledgerQuery.data?.trades ?? [], [ledgerQuery.data?.trades])
   const analytics = analyticsQuery.data?.analytics
 
-  const calendarCells = useMemo(() => {
-    if (tab !== "analytics") return []
-    const year = calMonth.getFullYear()
-    const month = calMonth.getMonth()
-    const firstDay = new Date(year, month, 1)
-    const startOffset = (firstDay.getDay() + 6) % 7
-    const daysInMonth = new Date(year, month + 1, 0).getDate()
-    const dayMap = new Map((analytics?.calendarDays ?? []).map((d) => [d.date, d]))
-
-    const cells: {
-      key: string
-      dayNum: number | null
-      stat: { tradeCount: number; netPnl: number; totalR: number } | null
-    }[] = []
-
-    for (let i = 0; i < startOffset; i++) {
-      cells.push({ key: `pad-${i}`, dayNum: null, stat: null })
-    }
-    for (let d = 1; d <= daysInMonth; d++) {
-      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`
-      cells.push({ key: iso, dayNum: d, stat: dayMap.get(iso) ?? null })
-    }
-    return cells
-  }, [tab, calMonth, analytics?.calendarDays])
-
-  const monthLabel = useMemo(
-    () =>
-      calMonth.toLocaleDateString(locale === "id" ? "id-ID" : "en-US", {
-        month: "long",
-        year: "numeric"
-      }),
-    [calMonth, locale]
-  )
-
-  const weekdayHeaders = useMemo(
-    () =>
-      locale === "id"
-        ? ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
-        : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-    [locale]
-  )
-
   return (
     <BlurFade className="space-y-6">
       <MagicPageHeader
@@ -199,15 +156,19 @@ export function JournalPage() {
         }
         actions={
           <>
-            <SegmentedTabs
-              layoutId="journal-view-tab"
-              value={tab}
-              onChange={setTab}
-              options={[
-                { value: "ledger", label: t.journal.ledgerTab },
-                { value: "analytics", label: t.journal.analyticsTab }
-              ]}
-            />
+            <div className="max-w-full overflow-x-auto">
+              <SegmentedTabs
+                layoutId="journal-view-tab"
+                value={tab}
+                onChange={setTab}
+                options={[
+                  { value: "ledger", label: t.journal.ledgerTab },
+                  { value: "calendar", label: locale === "id" ? "Kalender" : "Calendar" },
+                  { value: "reviews", label: locale === "id" ? "Evaluasi" : "Review Ritual" },
+                  { value: "analytics", label: t.journal.analyticsTab }
+                ]}
+              />
+            </div>
             {me?.user.id ? (
               <PerformanceCardTriggerButton
                 locale={locale}
@@ -378,7 +339,8 @@ export function JournalPage() {
                                 : "text-[var(--semantic-loss)]"
                             }
                           >
-                            {trade.netPnl > 0 ? "+" : ""}${trade.netPnl.toFixed(2)}
+                            {trade.netPnl > 0 ? "+$" : trade.netPnl < 0 ? "-$" : "$"}
+                            {Math.abs(trade.netPnl).toFixed(2)}
                           </span>
                         ) : (
                           <span className="text-[var(--ink-muted)]">-</span>
@@ -466,7 +428,7 @@ export function JournalPage() {
                     <span className="font-mono-num">
                       {formatAssetClassLabel(trade.assetClass, locale)} ·{" "}
                       {trade.netPnl !== null
-                        ? `${trade.netPnl > 0 ? "+" : ""}$${trade.netPnl.toFixed(0)}`
+                        ? `${trade.netPnl > 0 ? "+$" : trade.netPnl < 0 ? "-$" : "$"}${Math.abs(trade.netPnl).toFixed(0)}`
                         : "0 P&L"}
                     </span>
                     <Badge tone={trade.reviewStatus === "reviewed" ? "profit" : "neutral"}>
@@ -478,8 +440,18 @@ export function JournalPage() {
             </div>
           </MagicCard>
         )
+      ) : tab === "calendar" ? (
+        <TradingCalendarHeatmap locale={locale} />
+      ) : tab === "reviews" ? (
+        <PeriodReviewRitualPanel locale={locale} />
       ) : analyticsQuery.isLoading ? (
         <SkeletonRows rows={4} label={t.common.loading} />
+      ) : analyticsQuery.isError ? (
+        <ErrorState
+          message={t.common.errorGeneric}
+          onRetry={() => analyticsQuery.refetch()}
+          retryLabel={t.common.retry}
+        />
       ) : !analytics || analytics.totalTrades === 0 ? (
         <EmptyState
           title={t.desk.emptyTradesTitle}
@@ -552,8 +524,8 @@ export function JournalPage() {
                   )}
                 >
                   <NumberTicker
-                    value={analytics.netPnl}
-                    prefix={analytics.netPnl > 0 ? "+$" : "$"}
+                    value={Math.abs(analytics.netPnl)}
+                    prefix={analytics.netPnl > 0 ? "+$" : analytics.netPnl < 0 ? "-$" : "$"}
                   />
                 </span>
               }
@@ -602,127 +574,36 @@ export function JournalPage() {
             </div>
           </MagicCard>
 
-          <div className="grid gap-6 lg:grid-cols-12">
-            <MagicCard className="p-6 lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="phark-heading-sans text-xl font-semibold text-[var(--ink-primary)]">
-                  {t.journal.calendarTitle}
-                </h2>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    aria-label="Previous month"
-                    onClick={() =>
-                      setCalMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
-                    }
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)]"
+          <MagicCard className="p-6">
+            <h2 className="phark-heading-sans text-xl font-semibold text-[var(--ink-primary)]">
+              {t.journal.assetBreakdownTitle}
+            </h2>
+            <div className="mt-4 divide-y divide-[var(--border-subtle)]">
+              {analytics.assetBreakdown.map((row) => (
+                <div key={row.assetClass} className="flex items-center justify-between py-3.5 text-sm">
+                  <div>
+                    <p className="font-medium text-[var(--ink-primary)]">
+                      {formatAssetClassLabel(row.assetClass, locale)}
+                    </p>
+                    <p className="font-mono-num text-xs text-[var(--ink-muted)]">
+                      {row.trades} trades · Winrate {row.winrate}%
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "font-mono-num font-semibold",
+                      row.totalR >= 0
+                        ? "text-[var(--semantic-profit)]"
+                        : "text-[var(--semantic-loss)]"
+                    )}
                   >
-                    <CaretLeft size={14} aria-hidden="true" />
-                  </button>
-                  <span className="min-w-[130px] text-center font-mono-num text-xs font-medium">
-                    {monthLabel}
+                    {row.totalR > 0 ? "+" : ""}
+                    {row.totalR.toFixed(2)}R
                   </span>
-                  <button
-                    type="button"
-                    aria-label="Next month"
-                    onClick={() =>
-                      setCalMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))
-                    }
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)]"
-                  >
-                    <CaretRight size={14} aria-hidden="true" />
-                  </button>
                 </div>
-              </div>
-
-              <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-[var(--ink-muted)]">
-                {weekdayHeaders.map((d) => (
-                  <div key={d} className="py-1">
-                    {d}
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-1 grid grid-cols-7 gap-1.5">
-                {calendarCells.map((cell) => {
-                  if (cell.dayNum === null) {
-                    return <div key={cell.key} className="h-16 rounded-lg" />
-                  }
-                  const s = cell.stat
-                  return (
-                    <div
-                      key={cell.key}
-                      className={cn(
-                        "flex h-16 flex-col justify-between rounded-lg border p-1.5 text-left",
-                        !s
-                          ? "border-[var(--border-subtle)]/70 bg-[var(--bg-canvas)]/50"
-                          : s.totalR > 0
-                            ? "border-[var(--semantic-profit)]/55 bg-[var(--semantic-profit-soft)]"
-                            : s.totalR < 0
-                              ? "border-[var(--semantic-loss)]/55 bg-[var(--semantic-loss-soft)]"
-                              : "border-[var(--border-strong)] bg-[var(--bg-subtle)]"
-                      )}
-                    >
-                      <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                        {cell.dayNum}
-                      </span>
-                      {s ? (
-                        <div>
-                          <p
-                            className={cn(
-                              "font-mono-num text-[11px] leading-tight font-semibold",
-                              s.totalR > 0
-                                ? "text-[var(--semantic-profit)]"
-                                : s.totalR < 0
-                                  ? "text-[var(--semantic-loss)]"
-                                  : "text-[var(--ink-primary)]"
-                            )}
-                          >
-                            {s.totalR > 0 ? "+" : ""}
-                            {s.totalR.toFixed(1)}R
-                          </p>
-                          <p className="font-mono-num text-[9px] text-[var(--ink-muted)]">
-                            {s.tradeCount}T
-                          </p>
-                        </div>
-                      ) : null}
-                    </div>
-                  )
-                })}
-              </div>
-            </MagicCard>
-
-            <MagicCard className="p-6 lg:col-span-5">
-              <h2 className="phark-heading-sans text-xl font-semibold text-[var(--ink-primary)]">
-                {t.journal.assetBreakdownTitle}
-              </h2>
-              <div className="mt-4 divide-y divide-[var(--border-subtle)]">
-                {analytics.assetBreakdown.map((row) => (
-                  <div key={row.assetClass} className="flex items-center justify-between py-3.5 text-sm">
-                    <div>
-                      <p className="font-medium text-[var(--ink-primary)]">
-                        {formatAssetClassLabel(row.assetClass, locale)}
-                      </p>
-                      <p className="font-mono-num text-xs text-[var(--ink-muted)]">
-                        {row.trades} trades · Winrate {row.winrate}%
-                      </p>
-                    </div>
-                    <span
-                      className={cn(
-                        "font-mono-num font-semibold",
-                        row.totalR >= 0
-                          ? "text-[var(--semantic-profit)]"
-                          : "text-[var(--semantic-loss)]"
-                      )}
-                    >
-                      {row.totalR > 0 ? "+" : ""}
-                      {row.totalR.toFixed(2)}R
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </MagicCard>
-          </div>
+              ))}
+            </div>
+          </MagicCard>
         </div>
       )}
       {me?.user.id ? (
