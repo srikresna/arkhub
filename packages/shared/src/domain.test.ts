@@ -4,10 +4,21 @@ import { Effect, Exit, Schema } from "effect"
 import { computeJournalAnalytics, computeRMultiple } from "./trading.ts"
 import { resolvePhiRank, toDayKey, toMonthKey } from "./gamification.ts"
 import {
+  CreatePeriodReviewSchema,
+  CreatePlaybookSchema,
   CreateTradeSchema,
   CreateTradingPlanSchema,
   CreateWeeklyChallengeSchema,
-  UpdatePreferencesSchema
+  DEFAULT_REMINDER_PREFERENCES,
+  PUBLIC_HANDLE_RE,
+  PlanChartItemSchema,
+  RESERVED_PUBLIC_HANDLES,
+  ReminderPreferencesSchema,
+  SAFE_CHART_URL_RE,
+  TradeChartInputSchema,
+  UpdatePreferencesSchema,
+  UpdateTraderProfileSchema,
+  resolveReminderPrefs
 } from "./schemas.ts"
 
 describe("trading analytics", () => {
@@ -184,5 +195,114 @@ describe("Effect schemas", () => {
       })
     )
     assert.equal(Exit.isSuccess(validAlignedWithPlan), true)
+  })
+
+  it("validates trader profile, playbook, period review, and reminder schemas", () => {
+    const profileOk = Effect.runSyncExit(
+      Schema.decodeUnknown(UpdateTraderProfileSchema)({
+        publicProfileOptIn: true,
+        publicHandle: "srikresna",
+        tradingStyle: "intraday",
+        primarySymbols: ["NQ1!", "ES1!"],
+        favoriteSession: "ny_am",
+        timezone: "Asia/Jakarta",
+        tradingRules: [{ id: "r1", text: "Max 2 trades per day", category: "risk" }]
+      })
+    )
+    assert.equal(Exit.isSuccess(profileOk), true)
+
+    const playbookOk = Effect.runSyncExit(
+      Schema.decodeUnknown(CreatePlaybookSchema)({
+        name: "Q2 Sweep + M5 CISD",
+        assetClass: "indices",
+        entryCriteria: "Wait for London Low sweep followed by M5 CISD.",
+        checklistItems: ["HTF bias aligned", "No red news in 15m"]
+      })
+    )
+    assert.equal(Exit.isSuccess(playbookOk), true)
+
+    const reviewOk = Effect.runSyncExit(
+      Schema.decodeUnknown(CreatePeriodReviewSchema)({
+        periodType: "weekly",
+        periodKey: "2026-W49",
+        biggestLesson: "Patience during Q2 manipulation saved 2R.",
+        submittedToMentor: true
+      })
+    )
+    assert.equal(Exit.isSuccess(reviewOk), true)
+
+    const reminderOk = Effect.runSyncExit(
+      Schema.decodeUnknown(ReminderPreferencesSchema)(DEFAULT_REMINDER_PREFERENCES)
+    )
+    assert.equal(Exit.isSuccess(reminderOk), true)
+
+    const badReminderHour = Effect.runSyncExit(
+      Schema.decodeUnknown(ReminderPreferencesSchema)({
+        ...DEFAULT_REMINDER_PREFERENCES,
+        dailyCheckInHourWib: 25
+      })
+    )
+    assert.equal(Exit.isFailure(badReminderHour), true)
+  })
+
+  it("rejects unsafe chart URLs and path traversal in chart schemas", () => {
+    const safeUrl = "/media/charts/abc123_chart.webp"
+    assert.equal(SAFE_CHART_URL_RE.test(safeUrl), true)
+
+    const validPlanChart = Effect.runSyncExit(
+      Schema.decodeUnknown(PlanChartItemSchema)({
+        imageUrl: safeUrl,
+        thumbUrl: "/media/charts/abc123_thumb.webp",
+        timeframe: "M15"
+      })
+    )
+    assert.equal(Exit.isSuccess(validPlanChart), true)
+
+    const unsafeUrls = [
+      "javascript:alert(1)",
+      "data:image/svg+xml,<svg onload=alert(1)>",
+      "https://evil.example/tracker.png",
+      "/media/charts/../../etc/passwd",
+      "//evil.example/a.webp"
+    ]
+    for (const bad of unsafeUrls) {
+      assert.equal(SAFE_CHART_URL_RE.test(bad), false)
+      const planRes = Effect.runSyncExit(
+        Schema.decodeUnknown(PlanChartItemSchema)({ imageUrl: bad })
+      )
+      assert.equal(Exit.isFailure(planRes), true)
+
+      const tradeRes = Effect.runSyncExit(
+        Schema.decodeUnknown(TradeChartInputSchema)({
+          timeframe: "M15",
+          phase: "htf",
+          imageUrl: bad,
+          thumbUrl: safeUrl
+        })
+      )
+      assert.equal(Exit.isFailure(tradeRes), true)
+    }
+  })
+
+  it("enforces public handle format, reserved handles, and reminder defaults", () => {
+    assert.equal(PUBLIC_HANDLE_RE.test("srikresna_01"), true)
+    assert.equal(PUBLIC_HANDLE_RE.test("ab"), false)
+    assert.equal(PUBLIC_HANDLE_RE.test("BadHandle"), false)
+    assert.equal(PUBLIC_HANDLE_RE.test("has space"), false)
+    assert.equal(RESERVED_PUBLIC_HANDLES.has("admin"), true)
+    assert.equal(RESERVED_PUBLIC_HANDLES.has("me"), true)
+
+    const defaults = resolveReminderPrefs(null)
+    assert.deepEqual(defaults, DEFAULT_REMINDER_PREFERENCES)
+
+    const partial = resolveReminderPrefs({
+      killzone30m: false,
+      channels: { telegram: true }
+    })
+    assert.equal(partial.killzone30m, false)
+    assert.equal(partial.redNews30m, DEFAULT_REMINDER_PREFERENCES.redNews30m)
+    assert.equal(partial.channels.telegram, true)
+    assert.equal(partial.channels.inApp, DEFAULT_REMINDER_PREFERENCES.channels.inApp)
+    assert.equal(partial.channels.discord, DEFAULT_REMINDER_PREFERENCES.channels.discord)
   })
 })

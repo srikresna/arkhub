@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm"
 import {
   pgTable,
   text,
@@ -7,23 +8,31 @@ import {
   doublePrecision,
   jsonb,
   primaryKey,
-  index
+  index,
+  uniqueIndex
 } from "drizzle-orm/pg-core"
 import type {
   AssetClass,
   ChartPhase,
   ChartTimeframe,
+  FavoriteSession,
   LivePlatform,
   Locale,
+  NotificationCategory,
+  PeriodReviewSummary,
   PlanBias,
   PlanChartItem,
   PlanPeriodType,
   PlanReviewOutcome,
+  ReminderPreferences,
   ResourceType,
+  ReviewRitualPeriodType,
   ReviewStatus,
   ThemeMode,
   TradeDirection,
-  TradeMetadata
+  TradeMetadata,
+  TradingRuleItem,
+  TradingStyle
 } from "@phark/shared"
 
 export const users = pgTable(
@@ -188,6 +197,7 @@ export const botJobs = pgTable(
         | "remind_live"
         | "notify_review"
         | "notify_milestone"
+        | "remind_personal"
       >()
       .notNull(),
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
@@ -205,21 +215,119 @@ export const botJobs = pgTable(
   (table) => [index("bot_jobs_queue_idx").on(table.status, table.runAt)]
 )
 
-export const userGamificationProfiles = pgTable("user_gamification_profiles", {
-  userId: text("user_id")
-    .primaryKey()
-    .references(() => users.id, { onDelete: "cascade" }),
-  leaderboardOptIn: boolean("leaderboard_opt_in").notNull().default(true),
-  bio: text("bio"),
-  lastNotifiedRankLevel: integer("last_notified_rank_level").notNull().default(1),
-  notifiedBadgeIds: text("notified_badge_ids").array().notNull().default([]),
-  readResourceIds: text("read_resource_ids").array().notNull().default([]),
-  resourceReadDates: jsonb("resource_read_dates")
-    .$type<Record<string, string>>()
-    .notNull()
-    .default({}),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
-})
+export const userGamificationProfiles = pgTable(
+  "user_gamification_profiles",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    leaderboardOptIn: boolean("leaderboard_opt_in").notNull().default(true),
+    publicProfileOptIn: boolean("public_profile_opt_in").notNull().default(false),
+    publicHandle: text("public_handle"),
+    bio: text("bio"),
+    tradingStyle: text("trading_style").$type<TradingStyle>(),
+    primarySymbols: text("primary_symbols").array().notNull().default([]),
+    favoriteSession: text("favorite_session").$type<FavoriteSession>(),
+    timezone: text("timezone").notNull().default("Asia/Jakarta"),
+    tradingRules: jsonb("trading_rules").$type<TradingRuleItem[]>().notNull().default([]),
+    reminderPreferences: jsonb("reminder_preferences").$type<ReminderPreferences>(),
+    lastNotifiedRankLevel: integer("last_notified_rank_level").notNull().default(1),
+    notifiedBadgeIds: text("notified_badge_ids").array().notNull().default([]),
+    readResourceIds: text("read_resource_ids").array().notNull().default([]),
+    resourceReadDates: jsonb("resource_read_dates")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default({}),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex("user_gamification_profiles_handle_uidx")
+      .on(sql`lower(${table.publicHandle})`)
+      .where(sql`${table.publicHandle} IS NOT NULL`)
+  ]
+)
+
+export const tradingPlaybooks = pgTable(
+  "trading_playbooks",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    summary: text("summary"),
+    assetClass: text("asset_class").$type<AssetClass>(),
+    setupType: text("setup_type"),
+    entryCriteria: text("entry_criteria").notNull(),
+    invalidationRules: text("invalidation_rules"),
+    checklistItems: jsonb("checklist_items").$type<string[]>().notNull().default([]),
+    exampleCharts: jsonb("example_charts").$type<PlanChartItem[]>().notNull().default([]),
+    isArchived: boolean("is_archived").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    index("trading_playbooks_user_idx").on(table.userId, table.updatedAt.desc())
+  ]
+)
+
+export const periodReviews = pgTable(
+  "period_reviews",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    periodType: text("period_type").$type<ReviewRitualPeriodType>().notNull(),
+    periodKey: text("period_key").notNull(),
+    summaryJson: jsonb("summary_json").$type<PeriodReviewSummary>().notNull(),
+    bestTradeId: text("best_trade_id"),
+    worstTradeId: text("worst_trade_id"),
+    biggestLesson: text("biggest_lesson").notNull(),
+    keepDoing: text("keep_doing"),
+    stopDoing: text("stop_doing"),
+    nextFocus: text("next_focus"),
+    submittedToMentor: boolean("submitted_to_mentor").notNull().default(false),
+    mentorFeedback: text("mentor_feedback"),
+    mentorReviewedAt: timestamp("mentor_reviewed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex("period_reviews_user_period_uidx").on(
+      table.userId,
+      table.periodType,
+      table.periodKey
+    )
+  ]
+)
+
+export const userNotifications = pgTable(
+  "user_notifications",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    category: text("category").$type<NotificationCategory>().notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    actionPath: text("action_path"),
+    dedupeKey: text("dedupe_key"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    index("user_notifications_user_created_idx").on(table.userId, table.createdAt.desc()),
+    uniqueIndex("user_notifications_dedupe_uidx")
+      .on(table.userId, table.dedupeKey)
+      .where(sql`${table.dedupeKey} IS NOT NULL`),
+    index("user_notifications_unread_idx")
+      .on(table.userId)
+      .where(sql`${table.readAt} IS NULL`)
+  ]
+)
 
 export const tradingPlans = pgTable(
   "trading_plans",

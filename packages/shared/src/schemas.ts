@@ -80,11 +80,198 @@ export type PlanReviewOutcome = typeof PlanReviewOutcomeSchema.Type
 export const PlanAdherenceSchema = Schema.Literal("aligned", "revised_plan", "off_plan", "no_plan")
 export type PlanAdherence = typeof PlanAdherenceSchema.Type
 
+export const TradingStyleSchema = Schema.Literal("scalper", "intraday", "swing", "position")
+export type TradingStyle = typeof TradingStyleSchema.Type
+
+export const FavoriteSessionSchema = Schema.Literal("asia", "london", "ny_am", "ny_pm")
+export type FavoriteSession = typeof FavoriteSessionSchema.Type
+
+export const TradingRuleItemSchema = Schema.Struct({
+  id: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(64)),
+  text: Schema.String.pipe(Schema.minLength(2), Schema.maxLength(240)),
+  category: Schema.optional(Schema.Literal("risk", "execution", "news", "psychology"))
+})
+export type TradingRuleItem = typeof TradingRuleItemSchema.Type
+
+export const ReminderPreferencesSchema = Schema.Struct({
+  killzone30m: Schema.Boolean,
+  redNews30m: Schema.Boolean,
+  liveSession30m: Schema.Boolean,
+  mentorReview: Schema.Boolean,
+  dailyPlanStreak: Schema.Boolean,
+  channels: Schema.Struct({
+    inApp: Schema.Boolean,
+    telegram: Schema.Boolean,
+    discord: Schema.Boolean
+  }),
+  dailyCheckInHourWib: Schema.Number.pipe(Schema.int(), Schema.between(0, 23))
+})
+export type ReminderPreferences = typeof ReminderPreferencesSchema.Type
+
+export const DEFAULT_REMINDER_PREFERENCES: ReminderPreferences = {
+  killzone30m: true,
+  redNews30m: true,
+  liveSession30m: true,
+  mentorReview: true,
+  dailyPlanStreak: true,
+  channels: {
+    inApp: true,
+    telegram: true,
+    discord: true
+  },
+  dailyCheckInHourWib: 19
+}
+
+export const PUBLIC_HANDLE_RE = /^[a-z0-9][a-z0-9_-]{2,23}$/
+export const MAX_BIO_LENGTH = 280
+export const SAFE_CHART_URL_RE = /^\/media\/charts\/[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}\.webp$/
+
+export const RESERVED_PUBLIC_HANDLES: ReadonlySet<string> = new Set([
+  "admin",
+  "administrator",
+  "api",
+  "app",
+  "ark",
+  "auth",
+  "bot",
+  "chart",
+  "community",
+  "desk",
+  "docs",
+  "help",
+  "journal",
+  "leaderboard",
+  "login",
+  "logout",
+  "me",
+  "mentor",
+  "mentors",
+  "mod",
+  "moderator",
+  "notifications",
+  "official",
+  "phark",
+  "plan",
+  "plans",
+  "playbook",
+  "playbooks",
+  "profile",
+  "public",
+  "register",
+  "root",
+  "schedule",
+  "sessions",
+  "settings",
+  "signin",
+  "signup",
+  "staff",
+  "support",
+  "system",
+  "team",
+  "watch"
+])
+
+export function resolveReminderPrefs(
+  raw:
+    | (Partial<Omit<ReminderPreferences, "channels">> & {
+        readonly channels?: Partial<ReminderPreferences["channels"]>
+      })
+    | null
+    | undefined
+): ReminderPreferences {
+  if (!raw) return DEFAULT_REMINDER_PREFERENCES
+  return {
+    killzone30m: raw.killzone30m ?? DEFAULT_REMINDER_PREFERENCES.killzone30m,
+    redNews30m: raw.redNews30m ?? DEFAULT_REMINDER_PREFERENCES.redNews30m,
+    liveSession30m: raw.liveSession30m ?? DEFAULT_REMINDER_PREFERENCES.liveSession30m,
+    mentorReview: raw.mentorReview ?? DEFAULT_REMINDER_PREFERENCES.mentorReview,
+    dailyPlanStreak: raw.dailyPlanStreak ?? DEFAULT_REMINDER_PREFERENCES.dailyPlanStreak,
+    channels: {
+      inApp: raw.channels?.inApp ?? DEFAULT_REMINDER_PREFERENCES.channels.inApp,
+      telegram: raw.channels?.telegram ?? DEFAULT_REMINDER_PREFERENCES.channels.telegram,
+      discord: raw.channels?.discord ?? DEFAULT_REMINDER_PREFERENCES.channels.discord
+    },
+    dailyCheckInHourWib:
+      typeof raw.dailyCheckInHourWib === "number" && Number.isFinite(raw.dailyCheckInHourWib)
+        ? Math.max(0, Math.min(23, Math.trunc(raw.dailyCheckInHourWib)))
+        : DEFAULT_REMINDER_PREFERENCES.dailyCheckInHourWib
+  }
+}
+
+export interface PeriodReviewSummary {
+  totalTrades: number
+  wins: number
+  losses: number
+  winrate: number
+  netR: number
+  netPnl: number
+  planAdherencePct: number | null
+  planAccuracyPct: number | null
+  noTradeDays: number
+  onPlanStats: {
+    trades: number
+    winrate: number | null
+    totalR: number
+  }
+  offPlanStats: {
+    trades: number
+    winrate: number | null
+    totalR: number
+  }
+  bestTrade: {
+    id: string
+    symbol: string
+    direction: string
+    rMultiple: number
+    netPnl: number | null
+    openedAt: string
+  } | null
+  worstTrade: {
+    id: string
+    symbol: string
+    direction: string
+    rMultiple: number
+    netPnl: number | null
+    openedAt: string
+  } | null
+  biggestOffPlan: {
+    id: string
+    symbol: string
+    direction: string
+    rMultiple: number | null
+    netPnl: number | null
+    note: string | null
+    openedAt: string
+  } | null
+  playbookBreakdown: {
+    id: string
+    name: string
+    trades: number
+    wins: number
+    winrate: number
+    totalR: number
+  }[]
+}
+
+export const NotificationCategorySchema = Schema.Literal(
+  "mentor_review",
+  "killzone",
+  "news",
+  "live_session",
+  "daily_plan",
+  "streak",
+  "system"
+)
+export type NotificationCategory = typeof NotificationCategorySchema.Type
+
+export const ReviewRitualPeriodTypeSchema = Schema.Literal("weekly", "monthly")
+export type ReviewRitualPeriodType = typeof ReviewRitualPeriodTypeSchema.Type
+
 export const PlanChartItemSchema = Schema.Struct({
-  imageUrl: Schema.String,
-  thumbUrl: Schema.String,
-  timeframe: Schema.optional(Schema.String),
-  caption: Schema.optional(Schema.NullOr(Schema.String)),
+  imageUrl: Schema.String.pipe(Schema.pattern(SAFE_CHART_URL_RE)),
+  thumbUrl: Schema.String.pipe(Schema.pattern(SAFE_CHART_URL_RE)),
+  timeframe: Schema.optional(Schema.String.pipe(Schema.maxLength(32))),
+  caption: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.maxLength(240)))),
   width: Schema.optional(Schema.Number.pipe(Schema.finite())),
   height: Schema.optional(Schema.Number.pipe(Schema.finite()))
 })
@@ -126,6 +313,9 @@ export const TradeMetadataSchema = Schema.Struct({
   dailyPlanId: Schema.optional(Schema.String),
   planAdherence: Schema.optional(PlanAdherenceSchema),
   planAdherenceNote: Schema.optional(Schema.String),
+  playbookId: Schema.optional(Schema.String),
+  playbookChecklistChecked: Schema.optional(Schema.Array(Schema.String)),
+  tradingRulesChecked: Schema.optional(Schema.Array(Schema.String)),
   share: Schema.optional(TradeShareConfigSchema),
   watchSnapshot: Schema.optional(Schema.NullOr(TradeWatchSnapshotSchema))
 }).pipe(
@@ -150,14 +340,14 @@ export type TradeMetadata = typeof TradeMetadataSchema.Type
 export const TradeChartInputSchema = Schema.Struct({
   id: Schema.optional(Schema.String),
   timeframe: ChartTimeframeSchema,
-  customTimeframe: Schema.optional(Schema.String),
+  customTimeframe: Schema.optional(Schema.String.pipe(Schema.maxLength(32))),
   phase: ChartPhaseSchema,
-  imageUrl: Schema.String,
-  thumbUrl: Schema.String,
+  imageUrl: Schema.String.pipe(Schema.pattern(SAFE_CHART_URL_RE)),
+  thumbUrl: Schema.String.pipe(Schema.pattern(SAFE_CHART_URL_RE)),
   width: Schema.Number.pipe(Schema.finite()),
   height: Schema.Number.pipe(Schema.finite()),
   sizeBytes: Schema.Number.pipe(Schema.finite()),
-  caption: Schema.optional(Schema.String),
+  caption: Schema.optional(Schema.String.pipe(Schema.maxLength(240))),
   sortOrder: Schema.Number.pipe(Schema.finite())
 })
 export type TradeChartInput = typeof TradeChartInputSchema.Type
@@ -323,3 +513,47 @@ export const CreateWeeklyChallengeSchema = Schema.Struct({
   rewardPoints: Schema.Number.pipe(Schema.finite())
 })
 export type CreateWeeklyChallengeInput = typeof CreateWeeklyChallengeSchema.Type
+
+export const UpdateTraderProfileSchema = Schema.Struct({
+  leaderboardOptIn: Schema.optional(Schema.Boolean),
+  publicProfileOptIn: Schema.optional(Schema.Boolean),
+  publicHandle: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.maxLength(32)))),
+  bio: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.maxLength(280)))),
+  tradingStyle: Schema.optional(Schema.NullOr(TradingStyleSchema)),
+  primarySymbols: Schema.optional(
+    Schema.Array(Schema.String.pipe(Schema.minLength(1), Schema.maxLength(24)))
+  ),
+  favoriteSession: Schema.optional(Schema.NullOr(FavoriteSessionSchema)),
+  timezone: Schema.optional(Schema.String.pipe(Schema.minLength(2), Schema.maxLength(64))),
+  tradingRules: Schema.optional(Schema.Array(TradingRuleItemSchema)),
+  reminderPreferences: Schema.optional(ReminderPreferencesSchema)
+})
+export type UpdateTraderProfileInput = typeof UpdateTraderProfileSchema.Type
+
+export const CreatePlaybookSchema = Schema.Struct({
+  name: Schema.String.pipe(Schema.minLength(2), Schema.maxLength(120)),
+  summary: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.maxLength(500)))),
+  assetClass: Schema.optional(Schema.NullOr(AssetClassSchema)),
+  setupType: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.maxLength(64)))),
+  entryCriteria: Schema.String.pipe(Schema.minLength(3), Schema.maxLength(2000)),
+  invalidationRules: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.maxLength(1200)))),
+  checklistItems: Schema.optional(
+    Schema.Array(Schema.String.pipe(Schema.minLength(1), Schema.maxLength(220)))
+  ),
+  exampleCharts: Schema.optional(Schema.Array(PlanChartItemSchema)),
+  isArchived: Schema.optional(Schema.Boolean)
+})
+export type CreatePlaybookInput = typeof CreatePlaybookSchema.Type
+
+export const CreatePeriodReviewSchema = Schema.Struct({
+  periodType: ReviewRitualPeriodTypeSchema,
+  periodKey: Schema.String.pipe(Schema.minLength(6), Schema.maxLength(20)),
+  bestTradeId: Schema.optional(Schema.NullOr(Schema.String)),
+  worstTradeId: Schema.optional(Schema.NullOr(Schema.String)),
+  biggestLesson: Schema.String.pipe(Schema.minLength(3), Schema.maxLength(2000)),
+  keepDoing: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.maxLength(1500)))),
+  stopDoing: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.maxLength(1500)))),
+  nextFocus: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.maxLength(1500)))),
+  submittedToMentor: Schema.optional(Schema.Boolean)
+})
+export type CreatePeriodReviewInput = typeof CreatePeriodReviewSchema.Type

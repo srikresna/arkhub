@@ -488,6 +488,150 @@ export const ensureCoreExtensionTables = Effect.gen(function* () {
             ON admin_audit_logs (actor_user_id)
           `),
         "bootstrapAdminAuditLogsActorIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            ALTER TABLE user_gamification_profiles
+            ADD COLUMN IF NOT EXISTS public_profile_opt_in boolean NOT NULL DEFAULT false,
+            ADD COLUMN IF NOT EXISTS public_handle text,
+            ADD COLUMN IF NOT EXISTS trading_style text,
+            ADD COLUMN IF NOT EXISTS primary_symbols text[] NOT NULL DEFAULT '{}'::text[],
+            ADD COLUMN IF NOT EXISTS favorite_session text,
+            ADD COLUMN IF NOT EXISTS timezone text NOT NULL DEFAULT 'Asia/Jakarta',
+            ADD COLUMN IF NOT EXISTS trading_rules jsonb NOT NULL DEFAULT '[]'::jsonb,
+            ADD COLUMN IF NOT EXISTS reminder_preferences jsonb
+          `),
+        "bootstrapProfileIdentityColumns"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE TABLE IF NOT EXISTS trading_playbooks (
+              id text PRIMARY KEY,
+              user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+              name text NOT NULL,
+              slug text NOT NULL,
+              summary text,
+              asset_class text,
+              setup_type text,
+              entry_criteria text NOT NULL,
+              invalidation_rules text,
+              checklist_items jsonb NOT NULL DEFAULT '[]'::jsonb,
+              example_charts jsonb NOT NULL DEFAULT '[]'::jsonb,
+              is_archived boolean NOT NULL DEFAULT false,
+              created_at timestamptz NOT NULL DEFAULT now(),
+              updated_at timestamptz NOT NULL DEFAULT now()
+            )
+          `),
+        "bootstrapTradingPlaybooks"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE TABLE IF NOT EXISTS period_reviews (
+              id text PRIMARY KEY,
+              user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+              period_type text NOT NULL,
+              period_key text NOT NULL,
+              summary_json jsonb NOT NULL DEFAULT '{}'::jsonb,
+              best_trade_id text,
+              worst_trade_id text,
+              biggest_lesson text NOT NULL,
+              keep_doing text,
+              stop_doing text,
+              next_focus text,
+              submitted_to_mentor boolean NOT NULL DEFAULT false,
+              mentor_feedback text,
+              mentor_reviewed_at timestamptz,
+              created_at timestamptz NOT NULL DEFAULT now(),
+              updated_at timestamptz NOT NULL DEFAULT now()
+            )
+          `),
+        "bootstrapPeriodReviews"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE TABLE IF NOT EXISTS user_notifications (
+              id text PRIMARY KEY,
+              user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+              category text NOT NULL,
+              title text NOT NULL,
+              body text NOT NULL,
+              action_path text,
+              dedupe_key text,
+              read_at timestamptz,
+              created_at timestamptz NOT NULL DEFAULT now()
+            )
+          `),
+        "bootstrapUserNotifications"
+      )
+    ],
+    { concurrency: "unbounded" }
+  )
+
+  yield* Effect.all(
+    [
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE UNIQUE INDEX IF NOT EXISTS user_gamification_profiles_handle_uidx
+            ON user_gamification_profiles (lower(public_handle))
+            WHERE public_handle IS NOT NULL
+          `),
+        "bootstrapProfileHandleUidx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trading_playbooks_user_idx
+            ON trading_playbooks (user_id, updated_at DESC)
+          `),
+        "bootstrapTradingPlaybooksIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE UNIQUE INDEX IF NOT EXISTS period_reviews_user_period_uidx
+            ON period_reviews (user_id, period_type, period_key)
+          `),
+        "bootstrapPeriodReviewsUidx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS user_notifications_user_created_idx
+            ON user_notifications (user_id, created_at DESC)
+          `),
+        "bootstrapUserNotificationsIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE UNIQUE INDEX IF NOT EXISTS user_notifications_dedupe_uidx
+            ON user_notifications (user_id, dedupe_key)
+            WHERE dedupe_key IS NOT NULL
+          `),
+        "bootstrapUserNotificationsDedupeUidx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS user_notifications_unread_idx
+            ON user_notifications (user_id)
+            WHERE read_at IS NULL
+          `),
+        "bootstrapUserNotificationsUnreadIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS trade_journals_user_playbook_idx
+            ON trade_journals (user_id, (metadata->>'playbookId'))
+            WHERE (metadata->>'playbookId') IS NOT NULL
+          `),
+        "bootstrapTradeJournalsPlaybookIdx"
       )
     ],
     { concurrency: "unbounded" }
