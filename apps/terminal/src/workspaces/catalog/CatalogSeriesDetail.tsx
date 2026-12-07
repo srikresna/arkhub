@@ -9,7 +9,11 @@ import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
 import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { resolveSeriesGlossaryKey } from "@/components/funnel/ProvenanceDrawer"
-import type { getSeriesBeginnerGuide } from "@/components/funnel/seriesEducation"
+import {
+  humanizeUnitText,
+  isFractionBpsUnit,
+  type getSeriesBeginnerGuide
+} from "@/components/funnel/seriesEducation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -20,8 +24,19 @@ import {
   getHumanDomainLabel
 } from "./catalogMetadata"
 
-export function formatRawObservationValue(val: number): string {
+export function formatRawObservationValue(
+  val: number,
+  unit?: string,
+  seriesId?: string
+): string {
   if (typeof val !== "number" || !Number.isFinite(val)) return "—"
+  if (isFractionBpsUnit(unit, seriesId)) {
+    const bps = val * 10_000
+    return bps.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })
+  }
   if (Number.isInteger(val)) return val.toLocaleString("en-US")
   const abs = Math.abs(val)
   const digits = abs < 0.1 ? 4 : abs < 20 ? 4 : 2
@@ -204,9 +219,11 @@ export function CatalogSeriesDetail({
                   <tr key={r.date} className="border-b border-border/60">
                     <td className="py-1.5 pr-3 whitespace-nowrap">{r.date}</td>
                     <td className="py-1.5 pr-3 font-semibold whitespace-nowrap">
-                      {formatRawObservationValue(r.value)}
+                      {formatRawObservationValue(r.value, r.unit, r.series_id)}
                     </td>
-                    <td className="py-1.5 text-[var(--ink-muted)]">{r.unit || "—"}</td>
+                    <td className="py-1.5 text-[var(--ink-muted)]">
+                      {humanizeUnitText(r.unit, r.series_id) || "—"}
+                    </td>
                   </tr>
                 ))}
               </tbody>

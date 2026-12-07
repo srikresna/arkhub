@@ -217,7 +217,7 @@ export function App({ queryClient }: { queryClient?: QueryClient } = {}) {
     <QueryClientProvider client={resolvedQueryClient}>
       <AppProvider>
         <ToastProvider>
-          <BrowserRouter>
+          <BrowserRouter useTransitions={false}>
             <RouteTitleSync />
             <Suspense fallback={<RouteFallback fullPage />}>
               <Routes>

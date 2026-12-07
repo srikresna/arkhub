@@ -24,6 +24,7 @@ import {
   computeFrequencyAwareDeltas,
   computeKeyHighLow,
   computeSmaMaps,
+  countLeadingBandWarmup,
   exportCsv,
   filterByRange,
   getOverlayLatestAsOf,
@@ -182,6 +183,11 @@ export function RichMetricChart({
     }
     return null
   }, [bandMode, causalBandData, visiblePoints])
+
+  const warmupSkippedCount = useMemo(
+    () => (bandMode === "none" ? 0 : countLeadingBandWarmup(visiblePoints, causalBandData.byTs)),
+    [bandMode, visiblePoints, causalBandData.byTs]
+  )
 
   const smaMaps = useMemo(
     () => computeSmaMaps(cleanPoints, enableTechnicalLevels),
@@ -590,13 +596,23 @@ export function RichMetricChart({
 
       {latestBand && (
         <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
-          <span>
-            {isId ? "Rentang Kausal" : "Causal Band"} ({latestBand.label} · {latestBand.windowLabel}):{" "}
-            <strong className="text-foreground">
-              {isRebasedActive
-                ? `${formatNumber(latestBand.lo, decimals)} – ${formatNumber(latestBand.hi, decimals)}`
-                : `${formatMetricValue(latestBand.lo, { unit, decimals, seriesId })} – ${formatMetricValue(latestBand.hi, { unit, decimals, seriesId })}`}
-            </strong>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span>
+              {isId ? "Rentang Kausal" : "Causal Band"} ({latestBand.label} · {latestBand.windowLabel}):{" "}
+              <strong className="text-foreground">
+                {isRebasedActive
+                  ? `${formatNumber(latestBand.lo, decimals)} – ${formatNumber(latestBand.hi, decimals)}`
+                  : `${formatMetricValue(latestBand.lo, { unit, decimals, seriesId })} – ${formatMetricValue(latestBand.hi, { unit, decimals, seriesId })}`}
+              </strong>
+            </span>
+            {warmupSkippedCount > 0 && (
+              <span className="text-[var(--ink-muted)]/85">
+                ·{" "}
+                {isId
+                  ? `warmup kausal ${warmupSkippedCount} obs awal`
+                  : `${warmupSkippedCount} initial causal warmup obs`}
+              </span>
+            )}
           </span>
           <span>
             {chartData.length} {isId ? "observasi ditampilkan" : "observations shown"}

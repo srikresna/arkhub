@@ -292,7 +292,14 @@ export function computeCausalBands(
       : cleanPoints.length >= 60
         ? 60
         : Math.max(4, Math.floor(cleanPoints.length * 0.6))
-  const adaptiveMinFrac = cleanPoints.length >= 252 ? 0.25 : 0.4
+  const shortMinObs = Math.min(
+    adaptiveWindow,
+    Math.max(4, Math.min(8, Math.floor(cleanPoints.length * 0.12)))
+  )
+  const adaptiveMinFrac =
+    cleanPoints.length >= 252
+      ? 0.25
+      : Math.min(1, Math.max(0.01, (shortMinObs + 1e-6) / adaptiveWindow))
   let raw = rollingBands(cleanPoints, adaptiveWindow, adaptiveMinFrac)
   const hasAny = raw.some((pt) =>
     bandMode === "p20_p80"
@@ -331,6 +338,19 @@ export function computeCausalBands(
     }
   }
   return { byTs, window: usedWindow, windowLabel: formatObsWindowLabel(usedWindow, freq), freq, label }
+}
+
+export function countLeadingBandWarmup(
+  visiblePoints: readonly (readonly [string, number])[],
+  causalBandByTs: ReadonlyMap<string, CausalBandEntry>
+): number {
+  if (causalBandByTs.size === 0 || visiblePoints.length === 0) return 0
+  let skipped = 0
+  for (const [ts] of visiblePoints) {
+    if (causalBandByTs.has(ts.slice(0, 10))) return skipped
+    skipped += 1
+  }
+  return 0
 }
 
 export function computeSmaMaps(

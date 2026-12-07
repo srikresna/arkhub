@@ -5,7 +5,7 @@ import type { WatchSeriesHistoryResponse } from "@/lib/api"
 import { downloadTextFile, rowsToCsv } from "@/lib/auditReceipts"
 import { formatCompactTick, formatMetricValue, formatTimestamp } from "@/lib/format"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
-import { getSeriesBeginnerGuide } from "./seriesEducation"
+import { getSeriesBeginnerGuide, humanizeUnitText } from "./seriesEducation"
 
 interface ProvenanceSeriesViewProps {
   readonly seriesId: string
@@ -116,7 +116,7 @@ export function ProvenanceSeriesView({
             <div style={{ color: "var(--ink-muted)" }}>{isId ? "Sumber / Frek / Unit" : "Source / Freq / Unit"}</div>
             <div className="font-mono-num break-words">{data.meta.primarySource}</div>
             <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
-              {data.meta.freq} · {data.meta.unit || "—"}
+              {data.meta.freq} · {humanizeUnitText(data.meta.unit, seriesId) || "—"}
             </div>
           </div>
           <div>

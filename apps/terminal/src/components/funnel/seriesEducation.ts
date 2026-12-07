@@ -276,6 +276,12 @@ const SERIES_GUIDES: Readonly<Record<string, SeriesBeginnerGuide>> = {
     readId: "Sign −1: negatif (< 0) = kondisi finansial longgar/mendukung; positif (> 0) = kondisi ketat/stres.",
     readEn: "Sign −1: negative (< 0) = looser than average financial conditions; positive (> 0) = tight/stressed."
   },
+  "EODHD:CDS_US": {
+    explainsId: "Premi asuransi risiko gagal bayar obligasi pemerintah AS tenor 5 tahun (US 5Y Sovereign Credit Default Swap) dalam satuan basis poin (bps).",
+    explainsEn: "5-year US Sovereign Credit Default Swap (CDS) spread in basis points (bps), pricing insurance against US government default risk.",
+    readId: "Sign −1: spread rendah (~25–45 bps) menandakan kepercayaan fiskal stabil; lonjakan cepat di atas 55–70 bps menandai stres plafon utang atau risiko fiskal AS.",
+    readEn: "Sign −1: low spreads (~25–45 bps) reflect stable fiscal confidence; rapid spikes above 55–70 bps flag US debt-ceiling or sovereign fiscal stress."
+  },
   "EODHD:CMDI": {
     explainsId: "NY Fed Corporate Market Distress Index (Headline Market, skala 0–1 sejak 2005), bobot 35% Pilar F.",
     explainsEn: "NY Fed Corporate Market Distress Index (Headline Market, 0–1 scale since 2005), 35% weight in Pillar F.",
@@ -320,6 +326,26 @@ const SERIES_GUIDES: Readonly<Record<string, SeriesBeginnerGuide>> = {
   }
 }
 
+export function isFractionBpsUnit(unit?: string, seriesId?: string): boolean {
+  const low = (unit ?? "").trim().toLowerCase()
+  if (!low.startsWith("fraction")) return false
+  if (low.includes("bps") || low.includes("bp")) return true
+  const idUp = (seriesId ?? "").trim().toUpperCase()
+  return idUp.includes("CDS") || idUp.includes("SPREAD")
+}
+
+export function humanizeUnitText(unit?: string, seriesId?: string): string {
+  const raw = (unit ?? "").trim()
+  if (!raw) return ""
+  if (isFractionBpsUnit(raw, seriesId)) return "bps"
+  return raw
+    .replace(/\s*\([^)]*(?:unit-registry|in the view|view\/|×10\^|x10\^|→)[^)]*\)/gi, "")
+    .replace(/;[^)]*(?:unit-registry|in the view|view\/|×10\^|x10\^|→).*$/gi, "")
+    .replace(/\s*\(\s*\)/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+}
+
 export function getCuratedSeriesGuide(seriesId: string): SeriesBeginnerGuide | null {
   return SERIES_GUIDES[seriesId] ?? null
 }
@@ -331,7 +357,8 @@ export function getSeriesBeginnerGuide(
   const exact = SERIES_GUIDES[seriesId]
   if (exact) return exact
   const label = meta?.name || seriesId
-  const unitTxt = meta?.unit ? ` (${meta.unit})` : ""
+  const cleanUnit = humanizeUnitText(meta?.unit, seriesId)
+  const unitTxt = cleanUnit ? ` (${cleanUnit})` : ""
   const blockTxt = meta?.block ? ` Blok ${meta.block}` : ""
   return {
     explainsId: `Indikator makro resmi "${label}"${unitTxt} yang tercatat pada${blockTxt || " registri makro"} untuk mengukur kondisi ekonomi riil tanpa revisi tersembunyi.`,
