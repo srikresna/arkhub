@@ -11,6 +11,7 @@ import {
 } from "recharts"
 import { useChartPalette } from "@/lib/chartPalette"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 
 type Rec = Record<string, unknown>
@@ -503,8 +504,22 @@ export function DeribitSurfaceStrip({ items, isId, onOpenAssetDeepDive }: Deribi
 
       <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
         {items.map((item) => {
-          const slopePos = item.ivTermSlope30_7 !== null && item.ivTermSlope30_7 >= 0
-          const rrPos = item.rr25_30d !== null && item.rr25_30d >= 0
+          const slopeColor =
+            item.ivTermSlope30_7 === null
+              ? "var(--ink-muted)"
+              : item.ivTermSlope30_7 > 0
+                ? "var(--semantic-profit)"
+                : item.ivTermSlope30_7 < 0
+                  ? "var(--semantic-loss)"
+                  : "var(--ink-secondary)"
+          const rrColor =
+            item.rr25_30d === null
+              ? "var(--ink-muted)"
+              : item.rr25_30d > 0
+                ? "var(--semantic-profit)"
+                : item.rr25_30d < 0
+                  ? "var(--semantic-loss)"
+                  : "var(--ink-secondary)"
           return (
             <div
               key={item.symbol}
@@ -537,7 +552,9 @@ export function DeribitSurfaceStrip({ items, isId, onOpenAssetDeepDive }: Deribi
                   <div className="font-semibold text-foreground">
                     {item.dvolClose !== null ? `${item.dvolClose.toFixed(1)}%` : "—"}
                     <span className="ml-1 text-[10px] text-[var(--ink-secondary)]">
-                      {item.vrp30d !== null ? `(${item.vrp30d >= 0 ? "+" : ""}${item.vrp30d.toFixed(1)})` : ""}
+                      {item.vrp30d !== null
+                        ? `(${item.vrp30d > 0 ? "+" : ""}${item.vrp30d.toFixed(1)} pp)`
+                        : ""}
                     </span>
                   </div>
                 </div>
@@ -550,17 +567,19 @@ export function DeribitSurfaceStrip({ items, isId, onOpenAssetDeepDive }: Deribi
                   </div>
                 </div>
                 <div>
-                  <div className="text-[9px] text-[var(--ink-muted)] uppercase">Slope / 25Δ RR</div>
+                  <div className="text-[9px] text-[var(--ink-muted)] uppercase">
+                    Slope / <GlossaryTerm termKey="rr25_risk_reversal" label="RR25" />
+                  </div>
                   <div className="font-semibold">
-                    <span style={{ color: slopePos ? "var(--semantic-profit)" : "var(--semantic-loss)" }}>
+                    <span style={{ color: slopeColor }}>
                       {item.ivTermSlope30_7 !== null
-                        ? `${item.ivTermSlope30_7 >= 0 ? "+" : ""}${item.ivTermSlope30_7.toFixed(1)}`
+                        ? `${item.ivTermSlope30_7 > 0 ? "+" : ""}${item.ivTermSlope30_7.toFixed(1)} pp`
                         : "—"}
                     </span>
                     <span className="mx-1 text-[var(--ink-muted)]">·</span>
-                    <span style={{ color: rrPos ? "var(--semantic-profit)" : "var(--semantic-loss)" }}>
+                    <span style={{ color: rrColor }}>
                       {item.rr25_30d !== null
-                        ? `${item.rr25_30d >= 0 ? "+" : ""}${item.rr25_30d.toFixed(1)}`
+                        ? `${item.rr25_30d > 0 ? "+" : ""}${item.rr25_30d.toFixed(1)} pp`
                         : "—"}
                     </span>
                   </div>

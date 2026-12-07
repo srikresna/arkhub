@@ -30,6 +30,20 @@ function isFiniteNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v)
 }
 
+function inferEventUnit(eventType: string | null | undefined, sampleVal: number | null | undefined): string {
+  const up = (eventType ?? "").toUpperCase()
+  if (up.includes("CPI") || up.includes("PCE") || up.includes("GDP") || up.includes("RETAIL") || up.includes("UNEMP")) {
+    return "%"
+  }
+  if (up.includes("NFP") || up.includes("PAYROLL") || up.includes("CLAIMS")) {
+    return typeof sampleVal === "number" && Math.abs(sampleVal) >= 10 ? "K" : "K"
+  }
+  if (up.includes("FOMC") || up.includes("RATE") || up.includes("YIELD")) {
+    return "bp"
+  }
+  return ""
+}
+
 function formatPctSigned(v: number | null | undefined, digits = 2): string {
   if (!isFiniteNum(v)) return "—"
   return `${formatSigned(v, digits)}%`
@@ -115,6 +129,10 @@ export function QuantIntradayEventDrawer({
   }, [orderedAssets])
 
   const bundleStatus = intradayExtended?.status ?? "UNAVAILABLE"
+  const releaseUnit = inferEventUnit(
+    activeEvent?.event_type,
+    activeEvent?.actual ?? activeEvent?.consensus
+  )
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -154,8 +172,8 @@ export function QuantIntradayEventDrawer({
               </div>
               <p className="max-w-md text-[11px] leading-relaxed text-[var(--ink-secondary)]">
                 {isId
-                  ? "Panel ini menampilkan kumulatif abnormal return 5m, 15m, 30m, dan 60m serta rentang Max Up / Max Down untuk SPY, QQQ, GLD, dan TLT pada rilis CPI dan NFP pukul 08:30 ET segera setelah arsip bar intraday tersedia."
-                  : "This drawer displays 5m, 15m, 30m, and 60m cumulative reactions plus Max Up / Max Down excursions across SPY, QQQ, GLD, and TLT around 08:30 ET CPI and NFP releases once extended-hours intraday bars are populated."}
+                  ? "Penyebab: arsip bar intraday 5m/15m/30m/60m sesi pra-pasar (08:30 ET) untuk SPY, QQQ, GLD, dan TLT belum terisi pada sinkronisasi terbaru. Langkah lanjut: gunakan grafik CAR harian (D0/D+1/D+5) pada panel Studi Event Makro untuk analisis reaksi CPI & NFP."
+                  : "Cause: 08:30 ET extended-hours 5m/15m/30m/60m intraday bars for SPY, QQQ, GLD, and TLT are not populated in the latest sync. Next step: use the daily CAR chart (D0/D+1/D+5) in the Macro Event-Study panel to evaluate CPI & NFP reactions."}
               </p>
               <Badge variant="outline" className="font-mono-num text-[10px]">
                 {isId ? "Status" : "Status"}: {bundleStatus}
@@ -242,7 +260,9 @@ export function QuantIntradayEventDrawer({
                         {isId ? "Aktual" : "Actual"}
                       </div>
                       <div className="mt-0.5 text-sm font-semibold text-foreground">
-                        {isFiniteNum(activeEvent.actual) ? formatNumber(activeEvent.actual, 2) : "—"}
+                        {isFiniteNum(activeEvent.actual)
+                          ? `${formatNumber(activeEvent.actual, 2)}${releaseUnit}`
+                          : "—"}
                       </div>
                     </div>
                     <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">
@@ -251,7 +271,7 @@ export function QuantIntradayEventDrawer({
                       </div>
                       <div className="mt-0.5 text-sm font-semibold text-foreground">
                         {isFiniteNum(activeEvent.consensus)
-                          ? formatNumber(activeEvent.consensus, 2)
+                          ? `${formatNumber(activeEvent.consensus, 2)}${releaseUnit}`
                           : "—"}
                       </div>
                     </div>
@@ -263,17 +283,18 @@ export function QuantIntradayEventDrawer({
                         className="mt-0.5 text-sm font-semibold"
                         style={{
                           color: isFiniteNum(activeEvent.surprise)
-                            ? activeEvent.surprise > 0
-                              ? "var(--semantic-warn)"
-                              : activeEvent.surprise < 0
-                                ? "var(--semantic-profit)"
-                                : "var(--ink-primary)"
+                            ? activeEvent.surprise !== 0
+                              ? "var(--accent-phi)"
+                              : "var(--ink-secondary)"
                             : "var(--ink-muted)"
                         }}
                       >
                         {isFiniteNum(activeEvent.surprise)
-                          ? formatSigned(activeEvent.surprise, 2)
+                          ? `${formatSigned(activeEvent.surprise, 2)}${releaseUnit}`
                           : "—"}
+                      </div>
+                      <div className="text-[9px] text-[var(--ink-muted)]">
+                        {isId ? "+ = di atas konsensus" : "+ = above consensus"}
                       </div>
                     </div>
                   </div>
@@ -372,14 +393,14 @@ export function QuantIntradayEventDrawer({
                           <tr className="border-b border-border bg-secondary/60 text-[10px] text-[var(--ink-muted)] uppercase">
                             <th className="px-2.5 py-2">{isId ? "Aset" : "Asset"}</th>
                             <th className="px-2.5 py-2 text-right">
-                              {isId ? "Pra-Rilis" : "Pre-Price"}
+                              {isId ? "Pra-Rilis ($)" : "Pre-Price ($)"}
                             </th>
-                            <th className="px-2.5 py-2 text-right">5m</th>
-                            <th className="px-2.5 py-2 text-right">15m</th>
-                            <th className="px-2.5 py-2 text-right">30m</th>
-                            <th className="px-2.5 py-2 text-right">60m</th>
-                            <th className="px-2.5 py-2 text-right">Max Up</th>
-                            <th className="px-2.5 py-2 text-right">Max Down</th>
+                            <th className="px-2.5 py-2 text-right">5m (%)</th>
+                            <th className="px-2.5 py-2 text-right">15m (%)</th>
+                            <th className="px-2.5 py-2 text-right">30m (%)</th>
+                            <th className="px-2.5 py-2 text-right">60m (%)</th>
+                            <th className="px-2.5 py-2 text-right">Max Up (%)</th>
+                            <th className="px-2.5 py-2 text-right">Max Down (%)</th>
                             <th className="px-2.5 py-2 text-right">Bars</th>
                           </tr>
                         </thead>
@@ -397,15 +418,17 @@ export function QuantIntradayEventDrawer({
                                 </div>
                               </td>
                               <td className="px-2.5 py-2 text-right text-foreground">
-                                {isFiniteNum(asset.pre_price) ? formatNumber(asset.pre_price, 2) : "—"}
+                                {isFiniteNum(asset.pre_price) ? `$${formatNumber(asset.pre_price, 2)}` : "—"}
                               </td>
                               <td
                                 className="px-2.5 py-2 text-right"
                                 style={{
                                   color: isFiniteNum(asset.car_5m_pct)
-                                    ? asset.car_5m_pct >= 0
+                                    ? asset.car_5m_pct > 0
                                       ? "var(--semantic-profit)"
-                                      : "var(--semantic-loss)"
+                                      : asset.car_5m_pct < 0
+                                        ? "var(--semantic-loss)"
+                                        : "var(--ink-secondary)"
                                     : "var(--ink-muted)"
                                 }}
                               >
@@ -415,9 +438,11 @@ export function QuantIntradayEventDrawer({
                                 className="px-2.5 py-2 text-right"
                                 style={{
                                   color: isFiniteNum(asset.car_15m_pct)
-                                    ? asset.car_15m_pct >= 0
+                                    ? asset.car_15m_pct > 0
                                       ? "var(--semantic-profit)"
-                                      : "var(--semantic-loss)"
+                                      : asset.car_15m_pct < 0
+                                        ? "var(--semantic-loss)"
+                                        : "var(--ink-secondary)"
                                     : "var(--ink-muted)"
                                 }}
                               >
@@ -427,9 +452,11 @@ export function QuantIntradayEventDrawer({
                                 className="px-2.5 py-2 text-right"
                                 style={{
                                   color: isFiniteNum(asset.car_30m_pct)
-                                    ? asset.car_30m_pct >= 0
+                                    ? asset.car_30m_pct > 0
                                       ? "var(--semantic-profit)"
-                                      : "var(--semantic-loss)"
+                                      : asset.car_30m_pct < 0
+                                        ? "var(--semantic-loss)"
+                                        : "var(--ink-secondary)"
                                     : "var(--ink-muted)"
                                 }}
                               >
@@ -439,18 +466,38 @@ export function QuantIntradayEventDrawer({
                                 className="px-2.5 py-2 text-right font-semibold"
                                 style={{
                                   color: isFiniteNum(asset.car_60m_pct)
-                                    ? asset.car_60m_pct >= 0
+                                    ? asset.car_60m_pct > 0
                                       ? "var(--semantic-profit)"
-                                      : "var(--semantic-loss)"
+                                      : asset.car_60m_pct < 0
+                                        ? "var(--semantic-loss)"
+                                        : "var(--ink-secondary)"
                                     : "var(--ink-muted)"
                                 }}
                               >
                                 {formatPctSigned(asset.car_60m_pct)}
                               </td>
-                              <td className="px-2.5 py-2 text-right font-semibold text-[var(--semantic-profit)]">
+                              <td
+                                className="px-2.5 py-2 text-right font-semibold"
+                                style={{
+                                  color: isFiniteNum(asset.max_up_pct)
+                                    ? asset.max_up_pct > 0
+                                      ? "var(--semantic-profit)"
+                                      : "var(--ink-secondary)"
+                                    : "var(--ink-muted)"
+                                }}
+                              >
                                 {formatPctSigned(asset.max_up_pct)}
                               </td>
-                              <td className="px-2.5 py-2 text-right font-semibold text-[var(--semantic-loss)]">
+                              <td
+                                className="px-2.5 py-2 text-right font-semibold"
+                                style={{
+                                  color: isFiniteNum(asset.max_down_pct)
+                                    ? asset.max_down_pct < 0
+                                      ? "var(--semantic-loss)"
+                                      : "var(--ink-secondary)"
+                                    : "var(--ink-muted)"
+                                }}
+                              >
                                 {formatPctSigned(asset.max_down_pct)}
                               </td>
                               <td className="px-2.5 py-2 text-right text-[var(--ink-secondary)]">

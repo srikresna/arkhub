@@ -19,18 +19,33 @@ interface AlignmentRow {
   readonly verdict20d: AssetImpactItem["verdict"]
   readonly scoreFast: number
   readonly verdictFast: "BULLISH_1_5D" | "BEARISH_1_5D" | "NEUTRAL_1_5D"
-  readonly cycle60d: "BULL" | "BEAR" | "NEUTRAL"
-  readonly cycle60dNote: string
+  readonly structureDir: "BULL" | "BEAR" | "NEUTRAL"
+  readonly structurePos52w: number
   readonly status: AlignmentStatus
   readonly explainerId: string
   readonly explainerEn: string
   readonly hasVeto: boolean
+  readonly isDisplayOnly: boolean
 }
 
-function evaluate60dCycle(
+function isDisplayOnlyAsset(asset: AssetImpactItem): boolean {
+  if (asset.fx_risk_context?.empirical_status === "DISPLAY_ONLY_PENDING_RQ09") return true
+  return asset.drivers.some((d) => d.calibration_status === "DISPLAY_ONLY_PENDING_RQ09")
+}
+
+function hasActiveVeto(asset: AssetImpactItem): boolean {
+  const cryptoCtx = asset.crypto_risk_context
+  if (cryptoCtx?.veto_active) return true
+  const posture = (cryptoCtx?.posture ?? "").toUpperCase()
+  if (posture.includes("VETO")) return true
+  if (asset.fx_risk_context?.carry_veto_active) return true
+  return false
+}
+
+function evaluateStructure(
   asset: AssetImpactItem,
   quadrant: string | null | undefined
-): { readonly dir: "BULL" | "BEAR" | "NEUTRAL"; readonly label: string } {
+): { readonly dir: "BULL" | "BEAR" | "NEUTRAL"; readonly pos52w: number } {
   const pos52w = asset.price_eod?.range_52w_pos_pct ?? 50
   const chg20d = asset.price_eod?.chg_20d_pct ?? 0
   const qLow = (quadrant ?? "").toLowerCase()
@@ -55,9 +70,9 @@ function evaluate60dCycle(
     if (asset.group === "ENERGY" || asset.symbol === "HG1") bias -= 1
   }
 
-  if (bias >= 1) return { dir: "BULL", label: `BULL · 52W ${pos52w.toFixed(0)}%` }
-  if (bias <= -1) return { dir: "BEAR", label: `BEAR · 52W ${pos52w.toFixed(0)}%` }
-  return { dir: "NEUTRAL", label: `RANGE · 52W ${pos52w.toFixed(0)}%` }
+  if (bias >= 1) return { dir: "BULL", pos52w }
+  if (bias <= -1) return { dir: "BEAR", pos52w }
+  return { dir: "NEUTRAL", pos52w }
 }
 
 function classifyRow(
@@ -69,57 +84,62 @@ function classifyRow(
   const fast = asset.fast_daily_bias
   const scoreFast = fast?.score ?? 0
   const verdictFast = fast?.verdict ?? "NEUTRAL_1_5D"
-  const cycle = evaluate60dCycle(asset, quadrant)
-  const hasVeto = Boolean(asset.crypto_risk_context?.veto_active)
+  const structure = evaluateStructure(asset, quadrant)
+  const hasVeto = hasActiveVeto(asset)
+  const isDisplayOnly = isDisplayOnlyAsset(asset)
 
   const dir20 = verdict20d === "TAILWIND" ? 1 : verdict20d === "HEADWIND" ? -1 : 0
   const dirFast = verdictFast === "BULLISH_1_5D" ? 1 : verdictFast === "BEARISH_1_5D" ? -1 : 0
-  const dir60 = cycle.dir === "BULL" ? 1 : cycle.dir === "BEAR" ? -1 : 0
+  const dirStruct = structure.dir === "BULL" ? 1 : structure.dir === "BEAR" ? -1 : 0
 
   let status: AlignmentStatus = "CHOP"
   let explainerId =
-    "Sinyal 20D, 1–5D, dan siklus 60D belum sepakat — hindari overtrade, tunggu breakout terkonfirmasi."
+    "Sinyal 20D, 1–5D, dan struktur 52W/20D belum sepakat. Hindari overtrade dan tunggu breakout terkonfirmasi."
   let explainerEn =
-    "20D, 1–5D, and 60D signals lack consensus — stay selective and wait for a confirmed directional break."
+    "20D, 1–5D, and 52W/20D structure signals lack consensus. Stay selective and wait for a confirmed directional break."
 
-  if (hasVeto && (dir20 > 0 || dirFast > 0)) {
+  if (hasVeto) {
     status = "REVERSAL WARNING"
     explainerId =
-      "Proteksi Risiko Kripto aktif meski ada pantulan jangka pendek — risiko bull-trap tinggi, batasi ukuran 0×."
+      dir20 > 0 || dirFast > 0
+        ? "Veto risiko aktif meski ada pantulan jangka pendek. Risiko bull-trap tinggi, batasi ukuran posisi long pada 0×."
+        : "Veto risiko aktif sejalan dengan tekanan turun. Pertahankan posisi datar atau defensif dan batasi ukuran long pada 0×."
     explainerEn =
-      "Crypto Risk Guardrail is active despite short-term bounce — elevated bull-trap risk, cap long size at 0×."
-  } else if (dir20 !== 0 && dirFast === dir20 && (dir60 === dir20 || dir60 === 0)) {
+      dir20 > 0 || dirFast > 0
+        ? "Risk veto is active despite short-term bounce. Elevated bull-trap risk; cap long size at 0×."
+        : "Risk veto is active alongside downside pressure. Stay flat or defensive and cap long size at 0×."
+  } else if (dir20 !== 0 && dirFast === dir20 && (dirStruct === dir20 || dirStruct === 0)) {
     status = "HIGH CONVICTION ALIGNED"
     explainerId =
       dir20 > 0
-        ? "Makro 20D Tailwind, momentum 1–5D Bullish, dan struktur 60D mendukung — prioritas utama untuk swing long."
-        : "Makro 20D Headwind dan momentum 1–5D Bearish searah — tekanan turun terkonfirmasi lintas horizon."
+        ? "Makro 20D mendukung, momentum 1–5D bullish, dan struktur 52W/20D searah. Fokus utama untuk swing long."
+        : "Makro 20D menekan dan momentum 1–5D bearish searah. Tekanan turun terkonfirmasi lintas horizon."
     explainerEn =
       dir20 > 0
-        ? "20D macro tailwind, 1–5D bullish momentum, and 60D structure agree — highest-conviction swing long focus."
-        : "20D macro headwind and 1–5D bearish momentum align — downside pressure confirmed across horizons."
-  } else if (dir20 !== 0 && dir60 === dir20 && dirFast === -dir20) {
+        ? "20D macro tailwind, 1–5D bullish momentum, and 52W/20D structure agree. Highest-conviction swing long focus."
+        : "20D macro headwind and 1–5D bearish momentum align. Downside pressure is confirmed across horizons."
+  } else if (dir20 !== 0 && dirStruct === dir20 && dirFast === -dir20) {
     status = "PULLBACK WINDOW"
     explainerId =
       dir20 > 0
-        ? "Tren makro 20D & siklus 60D masih naik, sementara 1–5D terkoreksi — pantau area support untuk entry pullback."
-        : "Tren makro 20D & 60D masih turun, sementara 1–5D memantul sementara — pantau resisten untuk fade."
+        ? "Tren makro 20D dan struktur 52W/20D masih naik, sementara 1–5D terkoreksi. Pantau area support untuk entry pullback."
+        : "Tren makro 20D dan struktur 52W/20D masih turun, sementara 1–5D memantul sementara. Pantau resisten untuk fade."
     explainerEn =
       dir20 > 0
-        ? "20D macro and 60D cycle remain constructive while 1–5D pulls back — watch key support for swing entry."
-        : "20D macro and 60D cycle remain bearish while 1–5D bounces — watch resistance for rally-fade setups."
-  } else if (dir60 !== 0 && dir20 === -dir60 && (dirFast === -dir60 || dirFast === 0)) {
+        ? "20D macro and 52W/20D structure remain constructive while 1–5D pulls back. Watch key support for swing entry."
+        : "20D macro and 52W/20D structure remain bearish while 1–5D bounces. Watch resistance for rally-fade setups."
+  } else if (dirStruct !== 0 && dir20 === -dirStruct && (dirFast === -dirStruct || dirFast === 0)) {
     status = "REVERSAL WARNING"
     explainerId =
-      "Angin makro 20D berbalik melawan siklus 60D — rawan perubahan tren besar, perketat trailing stop."
+      "Sinyal makro 20D berbalik melawan struktur 52W/20D. Risiko perubahan tren meningkat, perketat trailing stop."
     explainerEn =
-      "20D macro regime has flipped against the 60D trend — elevated structural reversal risk, tighten trailing stops."
+      "20D macro regime has flipped against the 52W/20D structure. Structural reversal risk is elevated; tighten trailing stops."
   } else if (dir20 !== 0 && dirFast === -dir20) {
     status = "PULLBACK WINDOW"
     explainerId =
-      "Momentum 1–5D berlawanan dengan skor makro 20D — tunggu 1–5D kembali searah sebelum menambah risiko."
+      "Momentum 1–5D berlawanan dengan skor makro 20D. Tunggu 1–5D kembali searah sebelum menambah risiko."
     explainerEn =
-      "1–5D fast bias counters the 20D macro score — wait for short-term tape to realign before scaling risk."
+      "1–5D fast bias counters the 20D macro score. Wait for short-term price action to realign before scaling risk."
   }
 
   return {
@@ -128,20 +148,63 @@ function classifyRow(
     verdict20d,
     scoreFast,
     verdictFast,
-    cycle60d: cycle.dir,
-    cycle60dNote: cycle.label,
+    structureDir: structure.dir,
+    structurePos52w: structure.pos52w,
     status,
     explainerId,
     explainerEn,
-    hasVeto
+    hasVeto,
+    isDisplayOnly
   }
 }
 
-function statusBadgeVariant(status: AlignmentStatus): "profit" | "loss" | "warn" | "phi" | "secondary" {
-  if (status === "HIGH CONVICTION ALIGNED") return "profit"
-  if (status === "PULLBACK WINDOW") return "phi"
-  if (status === "REVERSAL WARNING") return "loss"
+function statusBadgeVariant(row: AlignmentRow): "profit" | "loss" | "warn" | "phi" | "secondary" {
+  if (row.hasVeto) return "loss"
+  if (row.status === "HIGH CONVICTION ALIGNED") {
+    if (row.verdict20d === "TAILWIND") return "profit"
+    if (row.verdict20d === "HEADWIND") return "loss"
+    return "secondary"
+  }
+  if (row.status === "PULLBACK WINDOW") return "phi"
+  if (row.status === "REVERSAL WARNING") return "loss"
   return "secondary"
+}
+
+function formatStatusLabel(row: AlignmentRow, isId: boolean): string {
+  if (row.hasVeto) return isId ? "Veto Risiko Aktif" : "Risk Veto Active"
+  if (row.status === "HIGH CONVICTION ALIGNED") {
+    if (row.verdict20d === "HEADWIND") {
+      return isId ? "Selaras Bearish" : "Bearish Aligned"
+    }
+    return isId ? "Selaras Bullish" : "Bullish Aligned"
+  }
+  if (row.status === "PULLBACK WINDOW") return isId ? "Area Pullback" : "Pullback Window"
+  if (row.status === "REVERSAL WARNING") return isId ? "Waspada Reversal" : "Reversal Warning"
+  return isId ? "Belum Sepakat" : "Chop"
+}
+
+function formatVerdict20dLabel(verdict: AssetImpactItem["verdict"], isId: boolean): string {
+  if (verdict === "TAILWIND") return isId ? "Mendukung" : "Tailwind"
+  if (verdict === "HEADWIND") return isId ? "Menekan" : "Headwind"
+  return isId ? "Campuran" : "Mixed"
+}
+
+function formatFastLabel(verdict: AlignmentRow["verdictFast"], isId: boolean): string {
+  if (verdict === "BULLISH_1_5D") return "Bullish"
+  if (verdict === "BEARISH_1_5D") return "Bearish"
+  return isId ? "Netral" : "Neutral"
+}
+
+function formatStructureNote(row: AlignmentRow, isId: boolean): string {
+  const dirLabel =
+    row.structureDir === "BULL"
+      ? "Bullish"
+      : row.structureDir === "BEAR"
+        ? "Bearish"
+        : isId
+          ? "Rentang"
+          : "Range"
+  return `${dirLabel} · 52W ${row.structurePos52w.toFixed(0)}%`
 }
 
 export function HorizonAlignmentMatrix({
@@ -184,8 +247,12 @@ export function HorizonAlignmentMatrix({
       "REVERSAL WARNING": 0,
       CHOP: 0
     }
-    for (const r of rows) map[r.status] += 1
-    return map
+    let displayOnly = 0
+    for (const r of rows) {
+      map[r.status] += 1
+      if (r.isDisplayOnly) displayOnly += 1
+    }
+    return { ...map, displayOnly, pit: rows.length - displayOnly }
   }, [rows])
 
   if (rows.length === 0) return null
@@ -198,13 +265,13 @@ export function HorizonAlignmentMatrix({
           <div>
             <h3 className="text-xs font-semibold text-foreground sm:text-sm">
               {isId
-                ? "Matriks Keselarasan Horizon (20D PIT vs 1–5D Fast vs 60D Cycle)"
-                : "Horizon Alignment Matrix (20D PIT vs 1–5D Fast vs 60D Cycle)"}
+                ? "Matriks Keselarasan Horizon (20D vs 1–5D vs Struktur 52W/20D)"
+                : "Horizon Alignment Matrix (20D vs 1–5D vs 52W/20D Structure)"}
             </h3>
             <p className="text-[11px] text-[var(--ink-muted)]">
               {isId
                 ? `Pisahkan peluang paling searah dari fase pullback atau potensi reversal lintas ${rows.length} instrumen.`
-                : `Separate high-conviction aligned trends from pullback windows and reversal warnings across all ${rows.length} instruments.`}
+                : `Separate aligned trends from pullback windows and reversal warnings across all ${rows.length} instruments.`}
             </p>
           </div>
         </div>
@@ -213,10 +280,10 @@ export function HorizonAlignmentMatrix({
           {(
             [
               ["ALL", isId ? `Semua (${rows.length})` : `All (${rows.length})`],
-              ["HIGH CONVICTION ALIGNED", `Aligned (${counts["HIGH CONVICTION ALIGNED"]})`],
+              ["HIGH CONVICTION ALIGNED", `${isId ? "Selaras" : "Aligned"} (${counts["HIGH CONVICTION ALIGNED"]})`],
               ["PULLBACK WINDOW", `Pullback (${counts["PULLBACK WINDOW"]})`],
-              ["REVERSAL WARNING", `Reversal (${counts["REVERSAL WARNING"]})`],
-              ["CHOP", `Chop (${counts.CHOP})`]
+              ["REVERSAL WARNING", `${isId ? "Reversal / Veto" : "Reversal / Veto"} (${counts["REVERSAL WARNING"]})`],
+              ["CHOP", `${isId ? "Campuran" : "Chop"} (${counts.CHOP})`]
             ] as const
           ).map(([key, label]) => (
             <button
@@ -241,13 +308,19 @@ export function HorizonAlignmentMatrix({
       </div>
 
       <div className="max-w-full overflow-x-auto">
-        <table className="w-full min-w-[680px] text-left text-xs">
+        <table className="w-full min-w-[720px] text-left text-xs">
           <thead>
             <tr className="border-b border-border bg-secondary/40 text-[10px] text-[var(--ink-muted)] uppercase">
               <th className="px-3 py-2">{isId ? "Aset" : "Asset"}</th>
-              <th className="px-3 py-2">20D PIT</th>
-              <th className="px-3 py-2">1–5D Fast</th>
-              <th className="px-3 py-2">60D Cycle</th>
+              <th className="px-3 py-2">
+                {counts.displayOnly > 0
+                  ? `20D Signal (${counts.pit} PIT / ${counts.displayOnly} Display)`
+                  : isId
+                    ? "Sinyal 20D PIT"
+                    : "20D PIT Signal"}
+              </th>
+              <th className="px-3 py-2">{isId ? "1–5D Cepat" : "1–5D Fast"}</th>
+              <th className="px-3 py-2">{isId ? "Struktur 52W/20D" : "52W/20D Structure"}</th>
               <th className="px-3 py-2">Status</th>
               <th className="px-3 py-2">{isId ? "Penjelasan Konflik / Aksi" : "Conflict / Action Explainer"}</th>
             </tr>
@@ -258,8 +331,15 @@ export function HorizonAlignmentMatrix({
               return (
                 <tr
                   key={row.asset.symbol}
+                  tabIndex={0}
                   onClick={() => openAssetDeepDive(row.asset.symbol)}
-                  className="cursor-pointer transition-colors hover:bg-secondary/45"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault()
+                      openAssetDeepDive(row.asset.symbol)
+                    }
+                  }}
+                  className="cursor-pointer transition-colors hover:bg-secondary/45 focus-visible:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-phi)]"
                 >
                   <td className="px-3 py-2 whitespace-nowrap">
                     <div className="flex items-center gap-1.5">
@@ -283,6 +363,11 @@ export function HorizonAlignmentMatrix({
                       {row.hasVeto && (
                         <ShieldWarning size={12} className="text-[var(--semantic-loss)]" />
                       )}
+                      {row.isDisplayOnly && (
+                        <Badge variant="warn" className="text-[9px]">
+                          DISPLAY ONLY (RQ-09)
+                        </Badge>
+                      )}
                     </div>
                   </td>
                   <td className="font-mono-num px-3 py-2 whitespace-nowrap">
@@ -296,7 +381,7 @@ export function HorizonAlignmentMatrix({
                       }
                       className="text-[10px]"
                     >
-                      {row.verdict20d} {formatSigned(row.score20d, 0)}
+                      {formatVerdict20dLabel(row.verdict20d, isId)} {formatSigned(row.score20d, 0)}
                     </Badge>
                   </td>
                   <td className="font-mono-num px-3 py-2 whitespace-nowrap">
@@ -310,26 +395,26 @@ export function HorizonAlignmentMatrix({
                       }
                       className="text-[10px]"
                     >
-                      {row.verdictFast.replace("_1_5D", "")} {formatSigned(row.scoreFast, 0)}
+                      {formatFastLabel(row.verdictFast, isId)} {formatSigned(row.scoreFast, 0)}
                     </Badge>
                   </td>
                   <td className="font-mono-num px-3 py-2 whitespace-nowrap text-[11px]">
                     <span
                       className={cn(
                         "font-semibold",
-                        row.cycle60d === "BULL"
+                        row.structureDir === "BULL"
                           ? "text-[var(--semantic-profit)]"
-                          : row.cycle60d === "BEAR"
+                          : row.structureDir === "BEAR"
                             ? "text-[var(--semantic-loss)]"
                             : "text-[var(--ink-secondary)]"
                       )}
                     >
-                      {row.cycle60dNote}
+                      {formatStructureNote(row, isId)}
                     </span>
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">
-                    <Badge variant={statusBadgeVariant(row.status)} className="text-[10px]">
-                      {row.status}
+                    <Badge variant={statusBadgeVariant(row)} className="text-[10px]">
+                      {formatStatusLabel(row, isId)}
                     </Badge>
                   </td>
                   <td className="min-w-[260px] px-3 py-2 text-[11px] text-[var(--ink-secondary)]">

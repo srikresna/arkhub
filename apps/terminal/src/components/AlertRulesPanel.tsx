@@ -127,11 +127,11 @@ export function AlertRulesPanel({
                     ? "Contoh: XAUUSD Tailwind Kuat > +40"
                     : "e.g. XAUUSD Strong Tailwind > +40"
             }
-            className="h-8 w-full rounded-[4px] border border-border bg-card px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+            className="h-8 w-full rounded-[4px] border border-border bg-card px-2.5 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="space-y-1">
             <label className="text-[10px] text-[var(--ink-muted)]">
               {isId ? "Tipe Pemicu" : "Trigger Type"}
@@ -139,7 +139,7 @@ export function AlertRulesPanel({
             <select
               value={ruleType}
               onChange={(e) => onRuleTypeChange(e.target.value)}
-              className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
+              className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
             >
               <option value="SERIES_THRESHOLD">
                 {isId ? "Ambang Seri Katalog (900+)" : "Catalog Series Threshold (900+)"}
@@ -167,7 +167,7 @@ export function AlertRulesPanel({
             <select
               value={channel}
               onChange={(e) => onChannelChange(e.target.value)}
-              className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
+              className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
             >
               <option value="in_app">In-App</option>
               <option value="telegram">Telegram</option>
@@ -205,7 +205,7 @@ export function AlertRulesPanel({
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <div className="space-y-1">
                 <label className="text-[10px] text-[var(--ink-muted)]">
                   {isId ? "Operator" : "Operator"}
@@ -217,7 +217,7 @@ export function AlertRulesPanel({
                     if (e.target.value === "pct_change_gt") onWindowObsChange("5")
                     else if (e.target.value === "z_gt" || e.target.value === "z_lt") onWindowObsChange("252")
                   }}
-                  className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
+                  className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                 >
                   <option value="gt">&gt; ({isId ? "Di atas" : "Above"})</option>
                   <option value="lt">&lt; ({isId ? "Di bawah" : "Below"})</option>
@@ -235,7 +235,7 @@ export function AlertRulesPanel({
                   step="any"
                   value={threshold}
                   onChange={(e) => onThresholdChange(e.target.value)}
-                  className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                  className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                 />
               </div>
               <div className="space-y-1">
@@ -250,7 +250,7 @@ export function AlertRulesPanel({
                   value={needsWindow ? windowObs : ""}
                   placeholder={direction === "pct_change_gt" ? "5" : "252"}
                   onChange={(e) => onWindowObsChange(e.target.value)}
-                  className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)] disabled:opacity-45"
+                  className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)] disabled:opacity-45"
                 />
               </div>
             </div>
@@ -263,7 +263,7 @@ export function AlertRulesPanel({
             <select
               value={symbol}
               onChange={(e) => onSymbolChange(e.target.value)}
-              className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
+              className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
             >
               {INSTITUTIONAL_TRIGGER_OPTIONS.map((opt) => (
                 <option key={opt.key} value={opt.key}>
@@ -278,7 +278,7 @@ export function AlertRulesPanel({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <div className="space-y-1">
               <label className="text-[10px] text-[var(--ink-muted)]">{isId ? "Aset" : "Symbol"}</label>
               <select
@@ -289,7 +289,7 @@ export function AlertRulesPanel({
                   ruleType === "RISK_GATE_FLIP"
                 }
                 onChange={(e) => onSymbolChange(e.target.value)}
-                className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground disabled:opacity-50"
+                className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)] disabled:opacity-50"
               >
                 {ALL_SYMBOLS.map((sym) => (
                   <option key={sym} value={sym}>
@@ -307,7 +307,7 @@ export function AlertRulesPanel({
                 value={isDirectionless ? "change" : direction}
                 disabled={isDirectionless}
                 onChange={(e) => onDirectionChange(e.target.value)}
-                className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground disabled:opacity-50"
+                className="h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)] disabled:opacity-50"
               >
                 <option value="above">{isId ? "Di atas (>)" : "Above (>)"}</option>
                 <option value="below">{isId ? "Di bawah (<)" : "Below (<)"}</option>
@@ -324,7 +324,7 @@ export function AlertRulesPanel({
                 value={isDirectionless ? "" : threshold}
                 disabled={isDirectionless}
                 onChange={(e) => onThresholdChange(e.target.value)}
-                className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)] disabled:opacity-50"
+                className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-card px-2 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)] disabled:opacity-50"
               />
             </div>
           </div>

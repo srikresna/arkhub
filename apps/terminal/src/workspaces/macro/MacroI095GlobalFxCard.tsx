@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type KeyboardEvent } from "react"
 import { ArrowRight } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { FxG8InstitutionalBundle, I095GlobalFxFlowsBundle } from "@/lib/api"
@@ -21,6 +21,13 @@ interface MacroI095GlobalFxCardProps {
 }
 
 type GlobalFxTab = "xccy_curves" | "flows_reserves" | "bis_macro"
+
+function onRowKey(e: KeyboardEvent, fn: () => void) {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault()
+    fn()
+  }
+}
 
 function fmt(v: number | null | undefined, digits = 2, suffix = ""): string {
   return isNum(v) ? `${v.toFixed(digits)}${suffix}` : "—"
@@ -150,47 +157,21 @@ function stateVariant(state: string | null | undefined): "profit" | "loss" | "wa
   return "outline"
 }
 
-function ClickTile({
-  label,
-  value,
-  sub,
-  seriesId,
-  tone,
-  onOpen
-}: {
-  readonly label: string
-  readonly value: string
-  readonly sub?: string | null
-  readonly seriesId?: string
-  readonly tone?: "profit" | "loss" | "warn" | "neutral"
-  readonly onOpen: (sid: string) => void
+function ClickTile({ label, value, sub, seriesId, tone, onOpen }: {
+  readonly label: string; readonly value: string; readonly sub?: string | null
+  readonly seriesId?: string; readonly tone?: "profit" | "loss" | "warn" | "neutral"; readonly onOpen: (sid: string) => void
 }) {
-  const color =
-    tone === "profit"
-      ? "var(--semantic-profit)"
-      : tone === "loss"
-        ? "var(--semantic-loss)"
-        : tone === "warn"
-          ? "var(--semantic-warn)"
-          : "var(--ink-primary)"
+  const color = tone === "profit" ? "var(--semantic-profit)" : tone === "loss" ? "var(--semantic-loss)" : tone === "warn" ? "var(--semantic-warn)" : "var(--ink-primary)"
   return (
     <button
       type="button"
-      onClick={() => {
-        if (seriesId) onOpen(seriesId)
-      }}
+      onClick={() => { if (seriesId) onOpen(seriesId) }}
       disabled={!seriesId}
       className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left transition-colors hover:border-[var(--accent-phi)] disabled:cursor-default disabled:hover:border-border"
     >
-      <div className="truncate font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
-        {label}
-      </div>
-      <div className="font-mono-num mt-0.5 text-sm font-semibold" style={{ color }}>
-        {value}
-      </div>
-      <div className="font-mono-num truncate text-[9px] text-[var(--ink-muted)]">
-        {sub ?? seriesId ?? "—"}
-      </div>
+      <div className="truncate font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">{label}</div>
+      <div className="font-mono-num mt-0.5 text-sm font-semibold" style={{ color }}>{value}</div>
+      <div className="font-mono-num truncate text-[9px] text-[var(--ink-muted)]">{sub ?? seriesId ?? "—"}</div>
     </button>
   )
 }
@@ -269,6 +250,14 @@ export function MacroI095GlobalFxCard({
   const hasCurves = Boolean(ecb || boe || jgb || boj || cbByBank || xccyPairs.length > 0)
   const hasFlows = Boolean(mofFlows || tic || cofer || goldReserves.length > 0)
   const hasContent = hasCurves || hasFlows || Boolean(bis)
+  const rootDate = (data?.as_of ?? asOfUtc ?? "—").slice(0, 10)
+  const ecbDate = (ecb?.ts ?? rootDate).slice(0, 10)
+  const boeDate = (boe?.ts ?? rootDate).slice(0, 10)
+  const jpDate = (jgb?.ts ?? boj?.ts ?? rootDate).slice(0, 10)
+  const mofDate = (mofFlows?.ts ?? rootDate).slice(0, 10)
+  const ticDate = (tic?.as_of ?? rootDate).slice(0, 10)
+  const coferDate = (cofer?.as_of ?? rootDate).slice(0, 10)
+  const cbDate = (fxG8?.as_of ?? rootDate).slice(0, 10)
 
   return (
     <FunnelPanel
@@ -371,8 +360,10 @@ export function MacroI095GlobalFxCard({
                           return (
                             <tr
                               key={p.pair}
+                              tabIndex={0}
                               onClick={() => openSeriesProvenance(xccySid)}
-                              className="cursor-pointer hover:bg-secondary/50"
+                              onKeyDown={(e) => onRowKey(e, () => openSeriesProvenance(xccySid))}
+                              className="cursor-pointer hover:bg-secondary/50 focus-visible:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-phi)]"
                             >
                               <td className="px-2.5 py-1.5 font-semibold text-[var(--accent-phi)]">{p.pair}</td>
                               <td className="px-2 py-1.5 text-right font-semibold" style={{ color: !isNum(p.front_3m_bp) ? "var(--ink-muted)" : p.front_3m_bp <= -20 ? "var(--semantic-loss)" : "var(--ink-primary)" }}>
@@ -408,17 +399,10 @@ export function MacroI095GlobalFxCard({
                       <span className="text-[var(--ink-muted)]">{(ecb.ts ?? "—").slice(0, 10)}</span>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
-                      <ClickTile label="Excess Liq" value={isNum(ecb.excess_liq_eur_b) ? `€${(ecb.excess_liq_eur_b / 1000).toFixed(2)}T` : "—"} seriesId="ECB:EXCESS_LIQ" onOpen={openSeriesProvenance} />
-                      <ClickTile
-                        label={`BTP−Bund (IRS Monthly · ${(ecb.btp_bund_ts ?? ecb.ts ?? "—").slice(0, 10)})`}
-                        value={fmtSigned(ecb.btp_bund_bp, 0, " bp")}
-                        sub={`BTP ${fmt(ecb.btp_10y, 2, "%")} · Bund ${fmt(ecb.bund_10y, 2, "%")}`}
-                        seriesId="ECB:BTP_10Y"
-                        tone={btpBundTone(ecb.btp_bund_bp)}
-                        onOpen={openSeriesProvenance}
-                      />
-                      <ClickTile label="AAA 2Y / 10Y" value={`${fmt(ecb.yc_2y_aaa, 2, "%")} / ${fmt(ecb.yc_10y_aaa, 2, "%")}`} seriesId="ECB:YC_10Y_AAA" onOpen={openSeriesProvenance} />
-                      <ClickTile label="M3 / HICP Core" value={`${fmt(ecb.m3_yoy, 1, "%")} / ${fmt(ecb.hicp_core_yoy, 1, "%")}`} sub={`HICP ${fmt(ecb.hicp_yoy, 1, "%")}`} seriesId="ECB:HICP_CORE_YOY" onOpen={openSeriesProvenance} />
+                      <ClickTile label="Excess Liq" value={isNum(ecb.excess_liq_eur_b) ? `€${(ecb.excess_liq_eur_b / 1000).toFixed(2)}T` : "—"} sub={ecbDate} seriesId="ECB:EXCESS_LIQ" onOpen={openSeriesProvenance} />
+                      <ClickTile label={`BTP−Bund (IRS · ${(ecb.btp_bund_ts ?? ecbDate).slice(0, 10)})`} value={fmtSigned(ecb.btp_bund_bp, 0, " bp")} sub={`BTP ${fmt(ecb.btp_10y, 2, "%")} · Bund ${fmt(ecb.bund_10y, 2, "%")}`} seriesId="ECB:BTP_10Y" tone={btpBundTone(ecb.btp_bund_bp)} onOpen={openSeriesProvenance} />
+                      <ClickTile label="AAA 2Y / 10Y" value={`${fmt(ecb.yc_2y_aaa, 2, "%")} / ${fmt(ecb.yc_10y_aaa, 2, "%")}`} sub={ecbDate} seriesId="ECB:YC_10Y_AAA" onOpen={openSeriesProvenance} />
+                      <ClickTile label="M3 / HICP Core" value={`${fmt(ecb.m3_yoy, 1, "%")} / ${fmt(ecb.hicp_core_yoy, 1, "%")}`} sub={`HICP ${fmt(ecb.hicp_yoy, 1, "%")} · ${ecbDate}`} seriesId="ECB:HICP_CORE_YOY" onOpen={openSeriesProvenance} />
                     </div>
                   </div>
                 )}
@@ -427,13 +411,13 @@ export function MacroI095GlobalFxCard({
                   <div className="space-y-1.5 rounded-[4px] border border-border bg-secondary/40 p-2.5">
                     <div className="font-mono-num flex items-center justify-between text-[10px] font-semibold text-foreground uppercase">
                       <span>BoE IADB Gilt Curve</span>
-                      <span className="text-[var(--ink-muted)]">{(boe.ts ?? "—").slice(0, 10)}</span>
+                      <span className="text-[var(--ink-muted)]">{boeDate}</span>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
-                      <ClickTile label="SONIA" value={fmt(boe.sonia, 2, "%")} seriesId="GLOBAL:SONIA" onOpen={openSeriesProvenance} />
-                      <ClickTile label="UK 10Y Real" value={fmt(boe.real_10y, 2, "%")} seriesId="GLOBAL:REAL_10Y_UK" onOpen={openSeriesProvenance} />
-                      <ClickTile label="Gilt 5Y / 10Y" value={`${fmt(boe.y5, 2, "%")} / ${fmt(boe.y10, 2, "%")}`} seriesId="GLOBAL:YIELD_10Y_UK" onOpen={openSeriesProvenance} />
-                      <ClickTile label="Gilt 20Y" value={fmt(boe.y20, 2, "%")} seriesId="GLOBAL:YIELD_20Y_UK" onOpen={openSeriesProvenance} />
+                      <ClickTile label="SONIA" value={fmt(boe.sonia, 2, "%")} sub={boeDate} seriesId="GLOBAL:SONIA" onOpen={openSeriesProvenance} />
+                      <ClickTile label="UK 10Y Real" value={fmt(boe.real_10y, 2, "%")} sub={boeDate} seriesId="GLOBAL:REAL_10Y_UK" onOpen={openSeriesProvenance} />
+                      <ClickTile label="Gilt 5Y / 10Y" value={`${fmt(boe.y5, 2, "%")} / ${fmt(boe.y10, 2, "%")}`} sub={boeDate} seriesId="GLOBAL:YIELD_10Y_UK" onOpen={openSeriesProvenance} />
+                      <ClickTile label="Gilt 20Y" value={fmt(boe.y20, 2, "%")} sub={boeDate} seriesId="GLOBAL:YIELD_20Y_UK" onOpen={openSeriesProvenance} />
                     </div>
                   </div>
                 )}
@@ -442,13 +426,13 @@ export function MacroI095GlobalFxCard({
                   <div className="space-y-1.5 rounded-[4px] border border-border bg-secondary/40 p-2.5">
                     <div className="font-mono-num flex items-center justify-between text-[10px] font-semibold text-foreground uppercase">
                       <span>Japan MoF JGB & BoJ</span>
-                      <span className="text-[var(--ink-muted)]">{(jgb?.ts ?? boj?.ts ?? "—").slice(0, 10)}</span>
+                      <span className="text-[var(--ink-muted)]">{jpDate}</span>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
-                      <ClickTile label="BoJ Call / Disc" value={`${fmt(boj?.call_rate, 2, "%")} / ${fmt(boj?.discount_rate, 2, "%")}`} seriesId="MOF_BOJ:BOJ_CALL_RATE" onOpen={openSeriesProvenance} />
-                      <ClickTile label="BoJ Mon. Base" value={isNum(boj?.monetary_base_tril_jpy) ? `¥${boj?.monetary_base_tril_jpy.toFixed(1)}T` : "—"} sub={`YoY ${fmtSigned(boj?.monetary_base_yoy, 1, "%")}`} seriesId="MOF_BOJ:BOJ_MONETARY_BASE_YOY" tone={isNum(boj?.monetary_base_yoy) && boj.monetary_base_yoy < 0 ? "warn" : "neutral"} onOpen={openSeriesProvenance} />
-                      <ClickTile label="JGB 5Y / 10Y" value={`${fmt(jgb?.y5, 2, "%")} / ${fmt(jgb?.y10, 2, "%")}`} seriesId="GLOBAL:YIELD_10Y_JP" onOpen={openSeriesProvenance} />
-                      <ClickTile label="JGB 20Y / 30Y" value={`${fmt(jgb?.y20, 2, "%")} / ${fmt(jgb?.y30, 2, "%")}`} seriesId="GLOBAL:YIELD_30Y_JP" onOpen={openSeriesProvenance} />
+                      <ClickTile label="BoJ Call / Disc" value={`${fmt(boj?.call_rate, 2, "%")} / ${fmt(boj?.discount_rate, 2, "%")}`} sub={(boj?.ts ?? jpDate).slice(0, 10)} seriesId="MOF_BOJ:BOJ_CALL_RATE" onOpen={openSeriesProvenance} />
+                      <ClickTile label="BoJ Mon. Base" value={isNum(boj?.monetary_base_tril_jpy) ? `¥${boj?.monetary_base_tril_jpy.toFixed(1)}T` : "—"} sub={`YoY ${fmtSigned(boj?.monetary_base_yoy, 1, "%")} · ${(boj?.ts ?? jpDate).slice(0, 10)}`} seriesId="MOF_BOJ:BOJ_MONETARY_BASE_YOY" tone={isNum(boj?.monetary_base_yoy) && boj.monetary_base_yoy < 0 ? "warn" : "neutral"} onOpen={openSeriesProvenance} />
+                      <ClickTile label="JGB 5Y / 10Y" value={`${fmt(jgb?.y5, 2, "%")} / ${fmt(jgb?.y10, 2, "%")}`} sub={(jgb?.ts ?? jpDate).slice(0, 10)} seriesId="GLOBAL:YIELD_10Y_JP" onOpen={openSeriesProvenance} />
+                      <ClickTile label="JGB 20Y / 30Y" value={`${fmt(jgb?.y20, 2, "%")} / ${fmt(jgb?.y30, 2, "%")}`} sub={(jgb?.ts ?? jpDate).slice(0, 10)} seriesId="GLOBAL:YIELD_30Y_JP" onOpen={openSeriesProvenance} />
                     </div>
                   </div>
                 )}
@@ -469,13 +453,13 @@ export function MacroI095GlobalFxCard({
                       <div key={cfg.code} className="space-y-1.5 rounded-[4px] border border-border bg-secondary/40 p-2.5">
                         <div className="font-mono-num flex items-center justify-between text-[10px] font-semibold text-foreground uppercase">
                           <span>{cfg.title}</span>
-                          <span className="text-[var(--ink-muted)]">{row.currency}</span>
+                          <span className="text-[var(--ink-muted)]">{row.currency} · {cbDate}</span>
                         </div>
                         <div className="grid grid-cols-2 gap-1.5">
-                          <ClickTile label="Policy Rate" value={fmt(row.policy_rate, 2, "%")} sub={`Real ${fmtSigned(row.real_policy_rate, 1, "%")}`} seriesId={cfg.polSid} onOpen={openSeriesProvenance} />
-                          <ClickTile label="Implied Path" value={fmtSigned(row.implied_rate_path_bp, 0, " bp")} sub={humanizeMethodOrSource(row.pricing_stance)} seriesId={cfg.y2Sid} onOpen={openSeriesProvenance} />
-                          <ClickTile label="2Y / 10Y Yield" value={`${fmt(row.y2_yield, 2, "%")} / ${fmt(row.y10_yield, 2, "%")}`} seriesId={cfg.y10Sid} onOpen={openSeriesProvenance} />
-                          <ClickTile label="2s10s / Core CPI" value={`${fmtSigned(row.slope_2s10s_bp, 0, " bp")} · ${fmt(row.core_inflation_yoy, 1, "%")}`} seriesId={cfg.y10Sid} onOpen={openSeriesProvenance} />
+                          <ClickTile label="Policy Rate" value={fmt(row.policy_rate, 2, "%")} sub={`Real ${fmtSigned(row.real_policy_rate, 1, "%")} · ${cbDate}`} seriesId={cfg.polSid} onOpen={openSeriesProvenance} />
+                          <ClickTile label="Implied Path" value={fmtSigned(row.implied_rate_path_bp, 0, " bp")} sub={`${humanizeMethodOrSource(row.pricing_stance)} · ${cbDate}`} seriesId={cfg.y2Sid} onOpen={openSeriesProvenance} />
+                          <ClickTile label="2Y / 10Y Yield" value={`${fmt(row.y2_yield, 2, "%")} / ${fmt(row.y10_yield, 2, "%")}`} sub={cbDate} seriesId={cfg.y10Sid} onOpen={openSeriesProvenance} />
+                          <ClickTile label="2s10s / Core CPI" value={`${fmtSigned(row.slope_2s10s_bp, 0, " bp")} · ${fmt(row.core_inflation_yoy, 1, "%")}`} sub={cbDate} seriesId={cfg.y10Sid} onOpen={openSeriesProvenance} />
                         </div>
                       </div>
                     )
@@ -485,13 +469,13 @@ export function MacroI095GlobalFxCard({
                   <div className="space-y-1.5 rounded-[4px] border border-border bg-secondary/40 p-2.5">
                     <div className="font-mono-num flex items-center justify-between text-[10px] font-semibold text-foreground uppercase">
                       <span>People&apos;s Bank of China (PBoC)</span>
-                      <span className="text-[var(--ink-muted)]">CNY</span>
+                      <span className="text-[var(--ink-muted)]">CNY · {rootDate}</span>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
-                      <ClickTile label="PBoC Policy Rate" value={fmt(bis.policy_pboc, 2, "%")} seriesId="GLOBAL:POLICY_PBOC" onOpen={openSeriesProvenance} />
-                      <ClickTile label="CN 10Y Bond" value={isNum(cn10y) ? fmt(cn10y, 3, "%") : isId ? "Klik Audit" : "Inspect"} sub="EODHD:GBOND_CN10Y" seriesId="EODHD:GBOND_CN10Y" onOpen={openSeriesProvenance} />
-                      <ClickTile label="BIS REER China" value={fmt(bis.reer_cn, 1)} seriesId="GLOBAL:BIS_REER_CN" onOpen={openSeriesProvenance} />
-                      <ClickTile label="CN Credit Gap" value={fmtSigned(bis.credit_gap_cn, 1, " pp")} seriesId="GLOBAL:BIS_CREDIT_GAP_CN" onOpen={openSeriesProvenance} />
+                      <ClickTile label="PBoC Policy Rate" value={fmt(bis.policy_pboc, 2, "%")} sub={rootDate} seriesId="GLOBAL:POLICY_PBOC" onOpen={openSeriesProvenance} />
+                      <ClickTile label="CN 10Y Bond" value={isNum(cn10y) ? fmt(cn10y, 3, "%") : isId ? "Klik Audit" : "Inspect"} sub={`EODHD:GBOND_CN10Y · ${rootDate}`} seriesId="EODHD:GBOND_CN10Y" onOpen={openSeriesProvenance} />
+                      <ClickTile label="BIS REER China" value={fmt(bis.reer_cn, 1)} sub={rootDate} seriesId="GLOBAL:BIS_REER_CN" onOpen={openSeriesProvenance} />
+                      <ClickTile label="CN Credit Gap" value={fmtSigned(bis.credit_gap_cn, 1, " pp")} sub={rootDate} seriesId="GLOBAL:BIS_CREDIT_GAP_CN" onOpen={openSeriesProvenance} />
                     </div>
                   </div>
                 )}
@@ -512,11 +496,11 @@ export function MacroI095GlobalFxCard({
                     <span>{(mofFlows.ts ?? "—").slice(0, 10)}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    <ClickTile label="JP Outward Bonds" value={formatMofYenBillions(mofFlows.outward_bonds_100m_jpy)} sub="MOF_BOJ:JP_OUTWARD_BONDS" seriesId="MOF_BOJ:JP_OUTWARD_BONDS" tone={mofOutwardTone(mofFlows.outward_bonds_100m_jpy)} onOpen={openSeriesProvenance} />
-                    <ClickTile label="JP Outward Equities" value={formatMofYenBillions(mofFlows.outward_equities_100m_jpy)} sub="MOF_BOJ:JP_OUTWARD_EQUITIES" seriesId="MOF_BOJ:JP_OUTWARD_EQUITIES" tone={mofOutwardTone(mofFlows.outward_equities_100m_jpy)} onOpen={openSeriesProvenance} />
-                    <ClickTile label="JP Outward Total" value={formatMofYenBillions(mofFlows.outward_total_100m_jpy)} sub="MOF_BOJ:JP_OUTWARD_TOTAL" seriesId="MOF_BOJ:JP_OUTWARD_TOTAL" tone={mofOutwardTone(mofFlows.outward_total_100m_jpy)} onOpen={openSeriesProvenance} />
-                    <ClickTile label="Foreign -> JP Bonds" value={formatMofYenBillions(mofFlows.inward_bonds_100m_jpy)} sub="MOF_BOJ:JP_INWARD_BONDS" seriesId="MOF_BOJ:JP_INWARD_BONDS" tone={mofInwardTone(mofFlows.inward_bonds_100m_jpy)} onOpen={openSeriesProvenance} />
-                    <ClickTile label="Foreign -> JP Equities" value={formatMofYenBillions(mofFlows.inward_equities_100m_jpy)} sub="MOF_BOJ:JP_INWARD_EQUITIES" seriesId="MOF_BOJ:JP_INWARD_EQUITIES" tone={mofInwardTone(mofFlows.inward_equities_100m_jpy)} onOpen={openSeriesProvenance} />
+                    <ClickTile label="JP Outward Bonds" value={formatMofYenBillions(mofFlows.outward_bonds_100m_jpy)} sub={mofDate} seriesId="MOF_BOJ:JP_OUTWARD_BONDS" tone={mofOutwardTone(mofFlows.outward_bonds_100m_jpy)} onOpen={openSeriesProvenance} />
+                    <ClickTile label="JP Outward Equities" value={formatMofYenBillions(mofFlows.outward_equities_100m_jpy)} sub={mofDate} seriesId="MOF_BOJ:JP_OUTWARD_EQUITIES" tone={mofOutwardTone(mofFlows.outward_equities_100m_jpy)} onOpen={openSeriesProvenance} />
+                    <ClickTile label="JP Outward Total" value={formatMofYenBillions(mofFlows.outward_total_100m_jpy)} sub={mofDate} seriesId="MOF_BOJ:JP_OUTWARD_TOTAL" tone={mofOutwardTone(mofFlows.outward_total_100m_jpy)} onOpen={openSeriesProvenance} />
+                    <ClickTile label="Foreign -> JP Bonds" value={formatMofYenBillions(mofFlows.inward_bonds_100m_jpy)} sub={mofDate} seriesId="MOF_BOJ:JP_INWARD_BONDS" tone={mofInwardTone(mofFlows.inward_bonds_100m_jpy)} onOpen={openSeriesProvenance} />
+                    <ClickTile label="Foreign -> JP Equities" value={formatMofYenBillions(mofFlows.inward_equities_100m_jpy)} sub={mofDate} seriesId="MOF_BOJ:JP_INWARD_EQUITIES" tone={mofInwardTone(mofFlows.inward_equities_100m_jpy)} onOpen={openSeriesProvenance} />
                   </div>
                   <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                     {isId
@@ -533,12 +517,12 @@ export function MacroI095GlobalFxCard({
                     <span>{(tic.as_of ?? "—").slice(0, 10)}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                    <ClickTile label="Total Foreign UST" value={formatUsdBillions(tic.holdings_total_b, 0)} seriesId="TIC:UST_HOLDINGS_TOTAL" onOpen={openSeriesProvenance} />
-                    <ClickTile label="Japan Holdings" value={formatUsdBillions(tic.holdings_japan_b, 1)} seriesId="TIC:UST_HOLDINGS_JAPAN" onOpen={openSeriesProvenance} />
-                    <ClickTile label="China Holdings" value={formatUsdBillions(tic.holdings_china_b, 1)} seriesId="TIC:UST_HOLDINGS_CHINA" onOpen={openSeriesProvenance} />
-                    <ClickTile label="UK Holdings" value={formatUsdBillions(tic.holdings_uk_b, 1)} seriesId="TIC:UST_HOLDINGS_UK" onOpen={openSeriesProvenance} />
-                    <ClickTile label="Net Official Flow" value={fmtSignedUsdBFromM(tic.net_official_m)} seriesId="TIC:UST_NET_OFFICIAL" tone={isNum(tic.net_official_m) && tic.net_official_m !== 0 ? (tic.net_official_m > 0 ? "profit" : "loss") : "neutral"} onOpen={openSeriesProvenance} />
-                    <ClickTile label="Net Private Flow" value={fmtSignedUsdBFromM(tic.net_private_m)} seriesId="TIC:UST_NET_PRIVATE" tone={isNum(tic.net_private_m) && tic.net_private_m !== 0 ? (tic.net_private_m > 0 ? "profit" : "loss") : "neutral"} onOpen={openSeriesProvenance} />
+                    <ClickTile label="Total Foreign UST" value={formatUsdBillions(tic.holdings_total_b, 0)} sub={ticDate} seriesId="TIC:UST_HOLDINGS_TOTAL" onOpen={openSeriesProvenance} />
+                    <ClickTile label="Japan Holdings" value={formatUsdBillions(tic.holdings_japan_b, 1)} sub={ticDate} seriesId="TIC:UST_HOLDINGS_JAPAN" onOpen={openSeriesProvenance} />
+                    <ClickTile label="China Holdings" value={formatUsdBillions(tic.holdings_china_b, 1)} sub={ticDate} seriesId="TIC:UST_HOLDINGS_CHINA" onOpen={openSeriesProvenance} />
+                    <ClickTile label="UK Holdings" value={formatUsdBillions(tic.holdings_uk_b, 1)} sub={ticDate} seriesId="TIC:UST_HOLDINGS_UK" onOpen={openSeriesProvenance} />
+                    <ClickTile label="Net Official Flow" value={fmtSignedUsdBFromM(tic.net_official_m)} sub={ticDate} seriesId="TIC:UST_NET_OFFICIAL" tone={isNum(tic.net_official_m) && tic.net_official_m !== 0 ? (tic.net_official_m > 0 ? "profit" : "loss") : "neutral"} onOpen={openSeriesProvenance} />
+                    <ClickTile label="Net Private Flow" value={fmtSignedUsdBFromM(tic.net_private_m)} sub={ticDate} seriesId="TIC:UST_NET_PRIVATE" tone={isNum(tic.net_private_m) && tic.net_private_m !== 0 ? (tic.net_private_m > 0 ? "profit" : "loss") : "neutral"} onOpen={openSeriesProvenance} />
                   </div>
                 </div>
               )}
@@ -551,11 +535,11 @@ export function MacroI095GlobalFxCard({
                         IMF COFER FX Reserve Shares ({(cofer.as_of ?? "—").slice(0, 10)})
                       </div>
                       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                        <ClickTile label="USD Share" value={fmt(cofer.usd_pct, 2, "%")} seriesId="IMF:COFER_USD_SHARE" onOpen={openSeriesProvenance} />
-                        <ClickTile label="EUR Share" value={fmt(cofer.eur_pct, 2, "%")} seriesId="IMF:COFER_EUR_SHARE" onOpen={openSeriesProvenance} />
-                        <ClickTile label="JPY Share" value={fmt(cofer.jpy_pct, 2, "%")} seriesId="IMF:COFER_JPY_SHARE" onOpen={openSeriesProvenance} />
-                        <ClickTile label="GBP Share" value={fmt(cofer.gbp_pct, 2, "%")} seriesId="IMF:COFER_GBP_SHARE" onOpen={openSeriesProvenance} />
-                        <ClickTile label="CNY Share" value={fmt(cofer.cny_pct, 2, "%")} seriesId="IMF:COFER_CNY_SHARE" onOpen={openSeriesProvenance} />
+                        <ClickTile label="USD Share" value={fmt(cofer.usd_pct, 2, "%")} sub={coferDate} seriesId="IMF:COFER_USD_SHARE" onOpen={openSeriesProvenance} />
+                        <ClickTile label="EUR Share" value={fmt(cofer.eur_pct, 2, "%")} sub={coferDate} seriesId="IMF:COFER_EUR_SHARE" onOpen={openSeriesProvenance} />
+                        <ClickTile label="JPY Share" value={fmt(cofer.jpy_pct, 2, "%")} sub={coferDate} seriesId="IMF:COFER_JPY_SHARE" onOpen={openSeriesProvenance} />
+                        <ClickTile label="GBP Share" value={fmt(cofer.gbp_pct, 2, "%")} sub={coferDate} seriesId="IMF:COFER_GBP_SHARE" onOpen={openSeriesProvenance} />
+                        <ClickTile label="CNY Share" value={fmt(cofer.cny_pct, 2, "%")} sub={coferDate} seriesId="IMF:COFER_CNY_SHARE" onOpen={openSeriesProvenance} />
                       </div>
                       {cofer.imputation_note && (
                         <div className="rounded-[3px] border border-border/70 bg-secondary/40 px-2 py-1 text-[10px] text-[var(--ink-muted)]">
@@ -590,7 +574,14 @@ export function MacroI095GlobalFxCard({
                                 ? `Implied $${Math.round(g.implied_usd_per_oz).toLocaleString("en-US")}/oz`
                                 : undefined
                               return (
-                                <tr key={g.country} title={tip} onClick={() => openSeriesProvenance(`IMF:IRFCL_GOLD_TONNES_${g.country.toUpperCase()}`)} className="cursor-pointer hover:bg-secondary/50">
+                                <tr
+                                  key={g.country}
+                                  tabIndex={0}
+                                  title={tip}
+                                  onClick={() => openSeriesProvenance(`IMF:IRFCL_GOLD_TONNES_${g.country.toUpperCase()}`)}
+                                  onKeyDown={(e) => onRowKey(e, () => openSeriesProvenance(`IMF:IRFCL_GOLD_TONNES_${g.country.toUpperCase()}`))}
+                                  className="cursor-pointer hover:bg-secondary/50 focus-visible:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-phi)]"
+                                >
                                   <td className="px-2 py-1 font-semibold text-[var(--accent-phi)]">{g.country}</td>
                                   <td className="px-2 py-1 text-right">{fmt(g.gold_tonnes, 1, "t")}</td>
                                   <td className="px-2 py-1 text-right">{formatUsdBillions(g.gold_usd_bn, 1)}</td>
@@ -630,15 +621,15 @@ export function MacroI095GlobalFxCard({
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-              <ClickTile label="BIS GLI USD" value={isNum(bis.gli_usd_tril) ? `$${bis.gli_usd_tril.toFixed(2)}T` : "—"} seriesId="GLOBAL:BIS_GLI_USD" onOpen={openSeriesProvenance} />
-              <ClickTile label="REER US / EU" value={`${fmt(bis.reer_us, 1)} / ${fmt(bis.reer_eu, 1)}`} seriesId="GLOBAL:BIS_REER_US" onOpen={openSeriesProvenance} />
-              <ClickTile label="REER JP / CN" value={`${fmt(bis.reer_jp, 1)} / ${fmt(bis.reer_cn, 1)}`} seriesId="GLOBAL:BIS_REER_JP" onOpen={openSeriesProvenance} />
-              <ClickTile label="Credit Gap CN / EU" value={`${fmtSigned(bis.credit_gap_cn, 1)} / ${fmtSigned(bis.credit_gap_eu, 1)}`} sub={`JP ${fmtSigned(bis.credit_gap_jp, 1)}`} seriesId="GLOBAL:BIS_CREDIT_GAP_CN" tone={bisStressTone(bis.credit_gap_cn, bis.credit_gap_eu, bis.credit_gap_jp, 10, 5)} onOpen={openSeriesProvenance} />
-              <ClickTile label="BIS DSR US / CN" value={`${fmt(bis.dsr_us, 1, "%")} / ${fmt(bis.dsr_cn, 1, "%")}`} seriesId="GLOBAL:BIS_DSR_US" tone={bisStressTone(bis.dsr_us, bis.dsr_cn, null, 15, 12)} onOpen={openSeriesProvenance} />
-              <ClickTile label="RBA Policy" value={fmt(bis.policy_rba, 2, "%")} seriesId="GLOBAL:POLICY_RBA" onOpen={openSeriesProvenance} />
-              <ClickTile label="BoC Policy" value={fmt(bis.policy_boc, 2, "%")} seriesId="GLOBAL:POLICY_BOC" onOpen={openSeriesProvenance} />
-              <ClickTile label="SNB Policy" value={fmt(bis.policy_snb, 2, "%")} seriesId="GLOBAL:POLICY_SNB" onOpen={openSeriesProvenance} />
-              <ClickTile label="PBoC Policy" value={fmt(bis.policy_pboc, 2, "%")} seriesId="GLOBAL:POLICY_PBOC" onOpen={openSeriesProvenance} />
+              <ClickTile label="BIS GLI USD" value={isNum(bis.gli_usd_tril) ? `$${bis.gli_usd_tril.toFixed(2)}T` : "—"} sub={rootDate} seriesId="GLOBAL:BIS_GLI_USD" onOpen={openSeriesProvenance} />
+              <ClickTile label="REER US / EU" value={`${fmt(bis.reer_us, 1)} / ${fmt(bis.reer_eu, 1)}`} sub={rootDate} seriesId="GLOBAL:BIS_REER_US" onOpen={openSeriesProvenance} />
+              <ClickTile label="REER JP / CN" value={`${fmt(bis.reer_jp, 1)} / ${fmt(bis.reer_cn, 1)}`} sub={rootDate} seriesId="GLOBAL:BIS_REER_JP" onOpen={openSeriesProvenance} />
+              <ClickTile label="Credit Gap CN / EU" value={`${fmtSigned(bis.credit_gap_cn, 1)} / ${fmtSigned(bis.credit_gap_eu, 1)}`} sub={`JP ${fmtSigned(bis.credit_gap_jp, 1)} · ${rootDate}`} seriesId="GLOBAL:BIS_CREDIT_GAP_CN" tone={bisStressTone(bis.credit_gap_cn, bis.credit_gap_eu, bis.credit_gap_jp, 10, 5)} onOpen={openSeriesProvenance} />
+              <ClickTile label="BIS DSR US / CN" value={`${fmt(bis.dsr_us, 1, "%")} / ${fmt(bis.dsr_cn, 1, "%")}`} sub={rootDate} seriesId="GLOBAL:BIS_DSR_US" tone={bisStressTone(bis.dsr_us, bis.dsr_cn, null, 15, 12)} onOpen={openSeriesProvenance} />
+              <ClickTile label="RBA Policy" value={fmt(bis.policy_rba, 2, "%")} sub={rootDate} seriesId="GLOBAL:POLICY_RBA" onOpen={openSeriesProvenance} />
+              <ClickTile label="BoC Policy" value={fmt(bis.policy_boc, 2, "%")} sub={rootDate} seriesId="GLOBAL:POLICY_BOC" onOpen={openSeriesProvenance} />
+              <ClickTile label="SNB Policy" value={fmt(bis.policy_snb, 2, "%")} sub={rootDate} seriesId="GLOBAL:POLICY_SNB" onOpen={openSeriesProvenance} />
+              <ClickTile label="PBoC Policy" value={fmt(bis.policy_pboc, 2, "%")} sub={rootDate} seriesId="GLOBAL:POLICY_PBOC" onOpen={openSeriesProvenance} />
             </div>
           ))}
         </div>

@@ -11,7 +11,7 @@ import { formatPrice, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
-import { MicroGlossaryTerm } from "@/components/MicroGlossaryTerm"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 
 const DEFAULT_STORY_SYMBOLS = ["XAUUSD", "NQ1", "BTCUSD"] as const
 
@@ -21,6 +21,18 @@ interface DailyAssetStoryCardProps {
   readonly materialChanges?: readonly MorningDigestMaterialChange[]
   readonly cashDrainFlag?: boolean
   readonly compact?: boolean
+}
+
+function formatVerdictText(verdict: AssetImpactItem["verdict"], isId: boolean): string {
+  if (verdict === "TAILWIND") return isId ? "Mendukung" : "Tailwind"
+  if (verdict === "HEADWIND") return isId ? "Menekan" : "Headwind"
+  return isId ? "Campuran" : "Mixed"
+}
+
+function formatFastText(verdict: "BULLISH_1_5D" | "BEARISH_1_5D" | "NEUTRAL_1_5D", isId: boolean): string {
+  if (verdict === "BULLISH_1_5D") return "Bullish"
+  if (verdict === "BEARISH_1_5D") return "Bearish"
+  return isId ? "Netral" : "Neutral"
 }
 
 export function DailyAssetStoryCard({
@@ -68,6 +80,7 @@ export function DailyAssetStoryCard({
 
   const hasCryptoVeto = Boolean(asset.crypto_risk_context?.veto_active)
   const hasMetalsDefensive = Boolean(asset.metals_regime_context?.defensive_long_overlay_active)
+  const verdictLabel = formatVerdictText(asset.verdict, isId)
 
   const bullet1 = (() => {
     if (topFactors.length > 0) {
@@ -87,8 +100,8 @@ export function DailyAssetStoryCard({
     const topDrv = asset.drivers[0]
     if (topDrv) {
       return isId
-        ? `Faktor utama ${asset.symbol}: ${topDrv.label} (${topDrv.reading}) — ${topDrv.reason_id}`
-        : `Primary driver for ${asset.symbol}: ${topDrv.label} (${topDrv.reading}) — ${topDrv.reason_en}`
+        ? `Faktor utama ${asset.symbol}: ${topDrv.label} (${topDrv.reading}). ${topDrv.reason_id}`
+        : `Primary driver for ${asset.symbol}: ${topDrv.label} (${topDrv.reading}). ${topDrv.reason_en}`
     }
     return isId ? asset.verdict_id : asset.verdict_en
   })()
@@ -96,6 +109,7 @@ export function DailyAssetStoryCard({
   const bullet2 = (() => {
     const fastVerdict = fastBias?.verdict ?? "NEUTRAL_1_5D"
     const fastScore = fastBias?.score ?? 0
+    const fastLabel = formatFastText(fastVerdict, isId)
     const alignedBull = asset.verdict === "TAILWIND" && fastVerdict === "BULLISH_1_5D"
     const alignedBear = asset.verdict === "HEADWIND" && fastVerdict === "BEARISH_1_5D"
     const changeNote = topChange
@@ -106,32 +120,32 @@ export function DailyAssetStoryCard({
 
     if (alignedBull) {
       return isId
-        ? `Sinyal menengah 20D (${formatSigned(asset.score, 0)} TAILWIND) SEARAH dengan momentum cepat 1–5D (${formatSigned(fastScore, 0)} Bullish) — kondisi sehat untuk mencari peluang buy saat pullback.${changeNote}`
-        : `20D macro backdrop (${formatSigned(asset.score, 0)} TAILWIND) ALIGNS with 1–5D momentum (${formatSigned(fastScore, 0)} Bullish) — constructive setup for pullback longs.${changeNote}`
+        ? `Sinyal menengah 20D (${formatSigned(asset.score, 0)} ${verdictLabel}) searah dengan momentum cepat 1–5D (${formatSigned(fastScore, 0)} ${fastLabel}). Kondisi konstruktif untuk mencari peluang beli saat koreksi.${changeNote}`
+        : `20D macro backdrop (${formatSigned(asset.score, 0)} ${verdictLabel}) aligns with 1–5D momentum (${formatSigned(fastScore, 0)} ${fastLabel}). Constructive setup for pullback longs.${changeNote}`
     }
     if (alignedBear) {
       return isId
-        ? `Sinyal menengah 20D (${formatSigned(asset.score, 0)} HEADWIND) dan 1–5D (${formatSigned(fastScore, 0)} Bearish) sama-sama menekan — hindari tangkap pisau jatuh.${changeNote}`
-        : `Both 20D macro (${formatSigned(asset.score, 0)} HEADWIND) and 1–5D fast bias (${formatSigned(fastScore, 0)} Bearish) point lower — avoid catching falling knives.${changeNote}`
+        ? `Sinyal menengah 20D (${formatSigned(asset.score, 0)} ${verdictLabel}) dan 1–5D (${formatSigned(fastScore, 0)} ${fastLabel}) sama-sama menekan. Hindari membuka posisi beli melawan tren turun.${changeNote}`
+        : `Both 20D macro (${formatSigned(asset.score, 0)} ${verdictLabel}) and 1–5D fast bias (${formatSigned(fastScore, 0)} ${fastLabel}) point lower. Avoid opening counter-trend long positions.${changeNote}`
     }
     return isId
-      ? `Terjadi perbedaan ritme antara makro 20D (${asset.verdict} ${formatSigned(asset.score, 0)}) vs jangka pendek 1–5D (${fastVerdict.replace("_1_5D", "")} ${formatSigned(fastScore, 0)}) — tunggu konfirmasi struktur harga sebelum agresif.${changeNote}`
-      : `Pace divergence between 20D macro (${asset.verdict} ${formatSigned(asset.score, 0)}) and 1–5D fast bias (${fastVerdict.replace("_1_5D", "")} ${formatSigned(fastScore, 0)}) — wait for price confirmation before sizing up.${changeNote}`
+      ? `Terjadi perbedaan arah antara makro 20D (${verdictLabel} ${formatSigned(asset.score, 0)}) dan jangka pendek 1–5D (${fastLabel} ${formatSigned(fastScore, 0)}). Tunggu konfirmasi struktur harga sebelum menambah risiko.${changeNote}`
+      : `Pace divergence between 20D macro (${verdictLabel} ${formatSigned(asset.score, 0)}) and 1–5D fast bias (${fastLabel} ${formatSigned(fastScore, 0)}). Wait for price confirmation before sizing up.${changeNote}`
   })()
 
   const bullet3 = (() => {
     const vetoPrefix = hasCryptoVeto
       ? isId
-        ? "PERINGATAN PROTEKSI RISIKO KRIPTO AKTIF: ukuran posisi long dibatasi 0.00× karena stres kredit/likuiditas. "
-        : "CRYPTO RISK GUARDRAIL ACTIVE: long sizing capped at 0.00× due to credit/liquidity stress. "
+        ? "Proteksi Risiko Kripto aktif: ukuran posisi long dibatasi 0.00× karena stres kredit atau likuiditas. "
+        : "Crypto Risk Guardrail active: long sizing is capped at 0.00× due to credit or liquidity stress. "
       : hasMetalsDefensive
         ? isId
-          ? "OVERLAY DEFENSIF LOGAM AKTIF: emas tetap didukung sebagai lindung nilai stres makro. "
-          : "METALS DEFENSIVE OVERLAY ACTIVE: gold retains safe-haven support amid macro stress. "
+          ? "Overlay defensif logam aktif: emas tetap didukung sebagai lindung nilai stres makro. "
+          : "Metals defensive overlay active: gold retains safe-haven support amid macro stress. "
         : cashDrainFlag
           ? isId
-            ? "WASPADA CASH-DRAIN: penyedotan likuiditas dolar aktif — kurangi leverage. "
-            : "CASH-DRAIN ALERT: dollar liquidity drain is active — keep leverage light. "
+            ? "Penyusutan likuiditas dolar aktif: kurangi leverage dan jaga margin. "
+            : "Dollar liquidity drain active: keep leverage light and protect margin. "
           : ""
 
     if (topNews) {
@@ -180,7 +194,7 @@ export function DailyAssetStoryCard({
                   : "warn"
             }
           >
-            {asset.verdict} {formatSigned(asset.score, 0)}
+            {verdictLabel} {formatSigned(asset.score, 0)}
           </Badge>
           {hasCryptoVeto && (
             <Badge variant="loss" className="gap-1">
@@ -213,7 +227,7 @@ export function DailyAssetStoryCard({
               onClick={() => openAssetDeepDive(asset.symbol)}
               className="font-mono-num inline-flex cursor-pointer items-center gap-1 text-[11px] text-[var(--accent-phi)] hover:underline"
             >
-              <span>{isId ? "Bedah Penuh" : "Deep Dive"}</span>
+              <span>{isId ? "Analisis Lengkap" : "Deep Dive"}</span>
               <ArrowRight size={11} />
             </button>
           )}
@@ -226,7 +240,7 @@ export function DailyAssetStoryCard({
           <div className="text-[var(--ink-secondary)]">
             <span className="mr-1 font-semibold text-foreground">
               {isId ? "Penggerak " : "Drivers "}
-              <MicroGlossaryTerm term="Shapley R²" />:
+              <GlossaryTerm termKey="active_drivers_shapley" label="Shapley R²" />:
             </span>
             {bullet1}
           </div>
@@ -235,7 +249,8 @@ export function DailyAssetStoryCard({
           <ArrowRight size={14} className="mt-0.5 shrink-0 text-[var(--semantic-profit)]" />
           <div className="text-[var(--ink-secondary)]">
             <span className="mr-1 font-semibold text-foreground">
-              {isId ? "Arah 20D vs 1–5D:" : "20D vs 1–5D Pace:"}
+              {isId ? "Arah 20D vs " : "20D vs "}
+              <GlossaryTerm termKey="fast_daily_bias" label="1–5D" />:
             </span>
             {bullet2}
           </div>

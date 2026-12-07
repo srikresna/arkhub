@@ -51,6 +51,7 @@ export function FlowWorkspace() {
   const isDivergencePage = page === "flow_divergence"
 
   const [etfMode, setEtfMode] = useState<"etf_flows" | "sovereign_physical">("etf_flows")
+  const [etfAssetMetric, setEtfAssetMetric] = useState<"btc" | "eth" | "gld" | "slv">("btc")
   const [equityMode, setEquityMode] = useState<"finra" | "insider">("finra")
   const [entityByPage, setEntityByPage] = useState<Record<string, string>>({})
 
@@ -163,13 +164,14 @@ export function FlowWorkspace() {
         subView,
         finraRollupPoints,
         effectiveEntity,
+        etfAssetMetric,
         locale,
         isId,
         rawRows,
         summary,
         asOfUtc
       }),
-    [subView, finraRollupPoints, effectiveEntity, locale, isId, rawRows, summary, asOfUtc]
+    [subView, finraRollupPoints, effectiveEntity, etfAssetMetric, locale, isId, rawRows, summary, asOfUtc]
   )
 
   const csvRows = useMemo(
@@ -441,6 +443,8 @@ export function FlowWorkspace() {
                 activeEntity={effectiveEntity}
                 asOfUtc={asOfUtc}
                 isId={isId}
+                assetMetric={etfAssetMetric}
+                onAssetMetricChange={setEtfAssetMetric}
               />
               <F13EtfCrowdingCard
                 isId={isId}

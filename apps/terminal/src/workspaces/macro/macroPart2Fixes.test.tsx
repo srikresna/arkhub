@@ -228,7 +228,8 @@ describe("V-19 MacroMoneyMarketPlumbingPanel XCCY header badge polarity", () => 
     expect(resolveXccyBadgeVariant(" MILD_USD_SHORTAGE ")).toBe("warn")
     expect(resolveXccyBadgeVariant("TIGHT")).toBe("warn")
     expect(resolveXccyBadgeVariant("USD_SHORTAGE")).toBe("loss")
-    expect(resolveXccyBadgeVariant(null)).toBe("profit")
+    expect(resolveXccyBadgeVariant("NORMAL")).toBe("profit")
+    expect(resolveXccyBadgeVariant(null)).toBe("outline")
   })
 })
 
@@ -356,7 +357,7 @@ describe("V-17 HqmCreditCdsCard HQM 20Y click guard and CFTC CDS gross-only resi
     expect(htmlId).toContain("Ringkasan mingguan CFTC hanya menyediakan Gross Notional.")
   })
 
-  test("keeps HQM 20Y clickable when y20 is populated and shows Total Net + table when CDS entities exist", () => {
+  test("keeps HQM 20Y non-clickable (no dead EODHD:HQM_PAR_20Y trigger) even when y20 is populated and shows Total Net + table when CDS entities exist", () => {
     const deepBundles = {
       hqm_credit_cds: {
         as_of: "2026-12-03",
@@ -392,7 +393,8 @@ describe("V-17 HqmCreditCdsCard HQM 20Y click guard and CFTC CDS gross-only resi
 
     const hqm20Btn = html.match(/<button[^>]*><div[^>]*>HQM 20Y<\/div>[\s\S]*?<\/button>/)
     expect(hqm20Btn).not.toBeNull()
-    expect(hqm20Btn?.[0]).not.toMatch(/disabled=""|disabled(?=\s|>)/)
+    expect(hqm20Btn?.[0]).toMatch(/disabled=""|disabled(?=\s|>)/)
+    expect(hqm20Btn?.[0]).toContain("5.41%")
     expect(html).toContain(">Total Net<")
     expect(html).toContain("CDX NA IG")
     expect(html).not.toContain("CFTC weekly summary provides Gross Notional only")

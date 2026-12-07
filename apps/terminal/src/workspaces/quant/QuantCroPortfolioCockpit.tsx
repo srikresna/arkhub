@@ -68,8 +68,8 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="text-sm sm:text-base">
                 {isId
-                  ? "Kokpit Risiko Portofolio CRO & Meucci (2009) PCA N_eff"
-                  : "CRO Portfolio Risk & Meucci (2009) PCA Cockpit"}
+                  ? "Panel Risiko Portofolio CRO & Meucci (2009) PCA N_eff"
+                  : "CRO Portfolio Risk & Meucci (2009) PCA Panel"}
               </CardTitle>
               <Badge variant="phi">Meucci PCA</Badge>
               {data && (
@@ -121,7 +121,7 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                 onKeyDown={(e) => {
                   if (e.key === "Enter") handleApplyEquity()
                 }}
-                className="font-mono-num h-7 w-28 rounded-[4px] border border-border bg-secondary/60 px-2 text-[11px] text-foreground outline-none focus:border-[var(--accent-phi)]"
+                className="font-mono-num h-7 w-28 rounded-[4px] border border-border bg-secondary/60 px-2 text-[11px] text-foreground outline-none focus:border-[var(--accent-phi)] focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]/50"
               />
               <Button variant="outline" size="xs" onClick={handleApplyEquity}>
                 {isId ? "Set $" : "Apply"}
@@ -229,11 +229,13 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                   className="font-mono-num mt-0.5 text-sm font-semibold"
                   style={{
                     color:
-                      data.totalBookHeatPct >= 6
-                        ? "var(--semantic-loss)"
-                        : data.totalBookHeatPct >= 4
-                          ? "var(--semantic-warn)"
-                          : "var(--semantic-profit)"
+                      data.positionCount === 0
+                        ? "var(--ink-muted)"
+                        : data.totalBookHeatPct >= 6
+                          ? "var(--semantic-loss)"
+                          : data.totalBookHeatPct >= 4
+                            ? "var(--semantic-warn)"
+                            : "var(--semantic-profit)"
                   }}
                 >
                   {formatNumber(data.totalBookHeatPct, 2)}%
@@ -250,9 +252,12 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                 <div
                   className="font-mono-num mt-0.5 text-sm font-semibold"
                   style={{
-                    color: data.pca.concentrationAlert
-                      ? "var(--semantic-loss)"
-                      : "var(--semantic-profit)"
+                    color:
+                      data.positionCount === 0
+                        ? "var(--ink-muted)"
+                        : data.pca.concentrationAlert
+                          ? "var(--semantic-loss)"
+                          : "var(--semantic-profit)"
                   }}
                 >
                   {formatNumber(data.pca.nEffShannon, 2)}{" "}
@@ -301,11 +306,13 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                   className="font-mono-num mt-0.5 text-sm font-semibold"
                   style={{
                     color:
-                      data.eventVar.totalEventVarPct >= 2
-                        ? "var(--semantic-loss)"
-                        : data.eventVar.eventCount > 0
-                          ? "var(--semantic-warn)"
-                          : "var(--semantic-profit)"
+                      data.positionCount === 0
+                        ? "var(--ink-muted)"
+                        : data.eventVar.totalEventVarPct >= 2
+                          ? "var(--semantic-loss)"
+                          : data.eventVar.eventCount > 0
+                            ? "var(--semantic-warn)"
+                            : "var(--semantic-profit)"
                   }}
                 >
                   {formatNumber(data.eventVar.totalEventVarPct, 2)}%
@@ -375,15 +382,45 @@ export function QuantCroPortfolioCockpit({ isId }: QuantCroPortfolioCockpitProps
                           <td className="px-2 py-2 text-right">
                             {formatNumber(pos.standaloneVolAnnPct, 1)}%
                           </td>
-                          <td className="px-2 py-2 text-right text-[var(--semantic-warn)]">
+                          <td
+                            className="px-2 py-2 text-right"
+                            style={{
+                              color:
+                                pos.componentVar95_5dPct < 0
+                                  ? "var(--semantic-profit)"
+                                  : pos.componentVar95_5dPct === 0
+                                    ? "var(--ink-muted)"
+                                    : "var(--semantic-warn)"
+                            }}
+                          >
                             {formatNumber(pos.componentVar95_5dPct, 2)}% (
                             {formatUsd(pos.componentVar95_5dUsd, 0)})
                           </td>
-                          <td className="px-2 py-2 text-right text-[var(--semantic-loss)]">
+                          <td
+                            className="px-2 py-2 text-right"
+                            style={{
+                              color:
+                                pos.componentVar95_20dPct < 0
+                                  ? "var(--semantic-profit)"
+                                  : pos.componentVar95_20dPct === 0
+                                    ? "var(--ink-muted)"
+                                    : "var(--semantic-loss)"
+                            }}
+                          >
                             {formatNumber(pos.componentVar95_20dPct, 2)}% (
                             {formatUsd(pos.componentVar95_20dUsd, 0)})
                           </td>
-                          <td className="py-2 pl-2 text-right font-semibold text-[var(--accent-phi)]">
+                          <td
+                            className="py-2 pl-2 text-right font-semibold"
+                            style={{
+                              color:
+                                pos.componentVarPct < 0
+                                  ? "var(--semantic-profit)"
+                                  : pos.componentVarPct === 0
+                                    ? "var(--ink-muted)"
+                                    : "var(--accent-phi)"
+                            }}
+                          >
                             {formatNumber(pos.componentVarPct, 1)}%
                           </td>
                         </tr>

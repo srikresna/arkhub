@@ -135,9 +135,12 @@ export function IntelNewsToolbar({
                 ((vt.topic === "ALL" && topicFilter === "ALL" && assetFilter === "ALL") ||
                   topicFilter === vt.topic ||
                   (ALL_KNOWN_ASSETS.has(vt.topic) && assetFilter === vt.topic))
+              const isSmallSample = vt.recentCount > 0 && vt.recentCount < 5
               const variant =
                 vt.state === "NEWS_SPIKE"
-                  ? "loss"
+                  ? isSmallSample
+                    ? "warn"
+                    : "loss"
                   : vt.state === "ELEVATED"
                     ? "warn"
                     : vt.state === "QUIET"
@@ -147,6 +150,13 @@ export function IntelNewsToolbar({
                 <button
                   key={vt.topic}
                   type="button"
+                  title={
+                    isSmallSample
+                      ? isId
+                        ? `Sampel kecil (n=${vt.recentCount} < 5): rasio kecepatan sensitif terhadap tambahan 1–2 artikel.`
+                        : `Small sample (n=${vt.recentCount} < 5): velocity ratio is sensitive to 1–2 extra articles.`
+                      : undefined
+                  }
                   onClick={() => {
                     if (onSelectTopic) {
                       onSelectTopic(vt.topic)
@@ -162,12 +172,27 @@ export function IntelNewsToolbar({
                   <Badge variant={variant} className="font-mono-num gap-1 text-[10px]">
                     <span>{vt.topic}</span>
                     <span>{vt.velocityRatio.toFixed(1)}×</span>
-                    <span className="opacity-75">({vt.recentCount})</span>
+                    <span className="opacity-75">
+                      ({vt.recentCount}
+                      {isSmallSample ? " · n<5" : ""})
+                    </span>
                   </Badge>
                 </button>
               )
             })}
           </div>
+          {velocityTopics.some(
+            (vt) =>
+              vt.recentCount > 0 &&
+              vt.recentCount < 5 &&
+              (vt.state === "NEWS_SPIKE" || vt.state === "ELEVATED")
+          ) && (
+            <div className="mt-1.5 font-mono-num text-[10px] text-[var(--ink-muted)]">
+              {isId
+                ? "Catatan sampel kecil (n<5): rasio kecepatan berita pada topik dengan kurang dari 5 artikel sensitif terhadap tambahan 1–2 berita baru."
+                : "Small-sample caveat (n<5): velocity ratios on topics with fewer than 5 articles are sensitive to 1–2 extra headlines."}
+            </div>
+          )}
         </Card>
       )}
     </>

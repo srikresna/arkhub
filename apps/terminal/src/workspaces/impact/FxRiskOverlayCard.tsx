@@ -3,6 +3,7 @@ import type { FxRiskContext } from "@/lib/api"
 import { formatMofYenBillions, isFiniteNum as isNum } from "@/lib/i096Format"
 import { cn } from "@/lib/utils"
 import { CurrencyPairFlag } from "@/components/CurrencyFlagBadge"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 
@@ -103,7 +104,11 @@ export function FxRiskOverlayCard({
             </Badge>
           )}
           <Badge variant="outline">
-            {formatFxEmpiricalStatus(fxRiskContext.empirical_status, isId)}
+            <GlossaryTerm
+              termKey="fx_carry_crash_gate"
+              label={formatFxEmpiricalStatus(fxRiskContext.empirical_status, isId)}
+              className="border-none text-[10px]"
+            />
           </Badge>
           <button
             type="button"
@@ -137,7 +142,7 @@ export function FxRiskOverlayCard({
 
         <div className="rounded-[4px] border border-border bg-secondary/40 p-2">
           <div className="text-[9px] text-[var(--ink-muted)] uppercase">
-            {isId ? "Radar Intervensi SNB / MoF" : "SNB / MoF Intervention"}
+            {isId ? "Monitor Intervensi SNB / MoF" : "SNB / MoF Intervention"}
           </div>
           <div className="mt-0.5 font-semibold text-foreground">
             {fxRiskContext.snb_intervention_alert

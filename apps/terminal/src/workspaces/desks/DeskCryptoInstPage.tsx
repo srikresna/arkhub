@@ -1,10 +1,13 @@
 import { useMemo } from "react"
+import type { LiveVerdict } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import type { I095CryptoInstBundle } from "@/lib/api"
 import { isFiniteNum as isNum } from "@/lib/i096Format"
+import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { FlowI095CryptoInstCard } from "@/workspaces/flow/FlowI095CryptoInstCard"
 import { FlowI096CryptoCharts } from "@/workspaces/flow/FlowI096CryptoCharts"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
+import { DeskContextBar, type DeskAlertTriggerPreset, type DeskGlossaryChip } from "./DeskActionBar"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
 import { DeskI098CryptoPanel } from "./DeskI098CrossAssetPanels"
 
@@ -27,6 +30,20 @@ const CRYPTO_INST_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "DIY:CME_BTC_BASIS_VS_SOFR_PCT", labelId: "CME BTC Basis − SOFR", labelEn: "CME BTC Basis − SOFR", unit: "%", decimals: 2, referenceZero: true }
 ]
 
+const CRYPTO_GLOSSARY: readonly DeskGlossaryChip[] = [
+  { termKey: "deribit_dvol_skew", label: "DVOL" },
+  { termKey: "deribit_dvol_skew", label: "VRP30" },
+  { termKey: "rr25_risk_reversal", label: "RR25" },
+  { termKey: "stablecoin_onchain_mvrv", label: "USDe" },
+  { termKey: "stablecoin_onchain_mvrv", label: "MVRV" },
+  { termKey: "puell_hash_ribbons", label: "Puell" }
+]
+
+const CRYPTO_ALERTS: readonly DeskAlertTriggerPreset[] = [
+  { key: "deribit_vol_shock", labelId: "Alert Vol Deribit", labelEn: "Deribit Vol Alert" },
+  { key: "stablecoin_depeg", labelId: "Alert Depeg Stable", labelEn: "Stablecoin Depeg Alert" }
+]
+
 interface DeskCryptoInstPageProps {
   readonly isId: boolean
   readonly deepBundles: Record<string, unknown> | null | undefined
@@ -37,11 +54,18 @@ function fmtSigned(v: number | null | undefined, digits = 1, suffix = ""): strin
   return isNum(v) ? `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}` : "—"
 }
 
+export function formatNetflowMillions(v: number | null | undefined): string {
+  if (!isNum(v)) return "Coin Metrics"
+  const roundedAbs = Math.round(Math.abs(v))
+  if (roundedAbs === 0) return "Netflow $0M"
+  return `Netflow ${v > 0 ? "+" : "-"}$${roundedAbs}M`
+}
+
 export function DeskCryptoInstPage({ isId, deepBundles, asOfUtc }: DeskCryptoInstPageProps) {
   const { openSeriesProvenance } = useTerminal()
   const data = (deepBundles?.i095_crypto_inst ?? null) as I095CryptoInstBundle | null
 
-  const kpis = useMemo(() => {
+  const snapshot = useMemo(() => {
     const btcOpt = data?.deribit?.find((d) => d.currency.toUpperCase() === "BTC")
     const ethOpt = data?.deribit?.find((d) => d.currency.toUpperCase() === "ETH")
     const stables = data?.stablecoins ?? []
@@ -61,6 +85,11 @@ export function DeskCryptoInstPage({ isId, deepBundles, asOfUtc }: DeskCryptoIns
       return acc
     }, null)
     const btcOnchain = data?.onchain?.find((o) => o.asset.toUpperCase() === "BTC")
+    return { btcOpt, ethOpt, usde, fiatB, usdeSharePct, worstPeg, btcOnchain }
+  }, [data])
+
+  const kpis = useMemo(() => {
+    const { btcOpt, ethOpt, usde, fiatB, usdeSharePct, worstPeg, btcOnchain } = snapshot
 
     return [
       {
@@ -83,11 +112,11 @@ export function DeskCryptoInstPage({ isId, deepBundles, asOfUtc }: DeskCryptoIns
               : "neutral"
       },
       {
-        label: isId ? "Fiat Dry Powder" : "Fiat Dry Powder",
+        label: "Fiat Dry Powder",
         value: isNum(fiatB) ? `$${fiatB.toFixed(1)}B` : "—",
         sub: "USDT + USDC (ex-USDe)",
         sid: "STABLE:FIAT_USD_B",
-        tone: isNum(fiatB) ? "profit" : "neutral"
+        tone: "neutral"
       },
       {
         label: isId ? "USDe Sintetis %" : "USDe Synthetic Share",
@@ -99,16 +128,20 @@ export function DeskCryptoInstPage({ isId, deepBundles, asOfUtc }: DeskCryptoIns
       {
         label: isId ? "Deviasi Peg Terbesar" : "Max Stable Peg Dev",
         value: worstPeg ? `${worstPeg.sym} ${fmtSigned(worstPeg.bp, 1, "bp")}` : "—",
-        sub: isId ? "Batas peringatan ±50bp" : "Warn gate ±50bp",
+        sub: isId ? "Waspada ≥15bp · Kritis ≥50bp" : "Warn ≥15bp · Stress ≥50bp",
         sid: worstPeg ? `STABLE:${worstPeg.sym.toUpperCase()}_PEG_DEV_BP` : "STABLE:USDT_PEG_DEV_BP",
-        tone: worstPeg ? (Math.abs(worstPeg.bp) >= 50 ? "loss" : "profit") : "neutral"
+        tone: !worstPeg
+          ? "neutral"
+          : Math.abs(worstPeg.bp) >= 50
+            ? "loss"
+            : Math.abs(worstPeg.bp) >= 15
+              ? "warn"
+              : "neutral"
       },
       {
         label: "BTC MVRV Z · Netflow",
         value: fmtSigned(btcOnchain?.mvrv_z_365d, 2, "σ"),
-        sub: isNum(btcOnchain?.exchange_netflow_usd_m)
-          ? `Netflow ${btcOnchain.exchange_netflow_usd_m > 0 ? "+" : "-"}$${Math.round(Math.abs(btcOnchain.exchange_netflow_usd_m))}M`
-          : "Coin Metrics",
+        sub: formatNetflowMillions(btcOnchain?.exchange_netflow_usd_m),
         sid: "ONCHAIN:BTC_MVRV_Z365",
         tone:
           isNum(btcOnchain?.mvrv_z_365d) && btcOnchain.mvrv_z_365d >= 1.5
@@ -118,10 +151,60 @@ export function DeskCryptoInstPage({ isId, deepBundles, asOfUtc }: DeskCryptoIns
               : "neutral"
       }
     ] as const
-  }, [data, isId])
+  }, [snapshot, isId])
+
+  const deskVerdict = useMemo<LiveVerdict>(() => {
+    const { btcOpt, usdeSharePct, worstPeg, btcOnchain } = snapshot
+    const dvol = btcOpt?.dvol_close ?? null
+    const slope = btcOpt?.iv_term_slope_30_7 ?? null
+    const mvrv = btcOnchain?.mvrv_z_365d ?? null
+    const hasStress =
+      (isNum(dvol) && dvol >= 80) ||
+      (isNum(slope) && slope < -5) ||
+      (worstPeg !== null && Math.abs(worstPeg.bp) >= 50)
+    const hasWatch =
+      !hasStress &&
+      ((worstPeg !== null && Math.abs(worstPeg.bp) >= 15) ||
+        (isNum(usdeSharePct) && usdeSharePct >= 8) ||
+        (isNum(mvrv) && mvrv >= 1.5))
+    const hasAny = isNum(dvol) || worstPeg !== null || isNum(mvrv)
+
+    const severity = hasStress ? "stress" : hasWatch ? "watch" : "calm"
+    const headline = !hasAny
+      ? isId
+        ? "Data struktur opsi Deribit, stablecoin, dan on-chain menunggu pembaruan berikutnya."
+        : "Deribit options surface, stablecoin peg, and on-chain telemetry is awaiting the next refresh."
+      : hasStress
+        ? isId
+          ? `Tekanan struktur kripto aktif: BTC DVOL ${isNum(dvol) ? dvol.toFixed(1) : "—"}, Slope 30−7 ${fmtSigned(slope, 1, "pp")}, deviasi peg maks ${worstPeg ? `${worstPeg.sym} ${fmtSigned(worstPeg.bp, 1, "bp")}` : "—"}.`
+          : `Crypto structure stress active: BTC DVOL at ${isNum(dvol) ? dvol.toFixed(1) : "—"}, 30−7 slope ${fmtSigned(slope, 1, "pp")}, max peg deviation ${worstPeg ? `${worstPeg.sym} ${fmtSigned(worstPeg.bp, 1, "bp")}` : "—"}.`
+        : hasWatch
+          ? isId
+            ? `Pantau risiko mikrostruktur kripto: deviasi peg ${worstPeg ? `${worstPeg.sym} ${fmtSigned(worstPeg.bp, 1, "bp")}` : "—"}, porsi USDe ${isNum(usdeSharePct) ? `${usdeSharePct.toFixed(1)}%` : "—"}, BTC MVRV Z ${fmtSigned(mvrv, 2, "σ")}.`
+            : `Monitor crypto microstructure risk: max peg dev ${worstPeg ? `${worstPeg.sym} ${fmtSigned(worstPeg.bp, 1, "bp")}` : "—"}, USDe share ${isNum(usdeSharePct) ? `${usdeSharePct.toFixed(1)}%` : "—"}, BTC MVRV Z ${fmtSigned(mvrv, 2, "σ")}.`
+          : isId
+            ? `Struktur derivatif & stablecoin kripto terukur: BTC DVOL ${isNum(dvol) ? dvol.toFixed(1) : "—"} dan peg stablecoin berada dalam rentang normal.`
+            : `Crypto derivatives and stablecoin structure is orderly: BTC DVOL at ${isNum(dvol) ? dvol.toFixed(1) : "—"} and stablecoin pegs remain within normal tolerance.`
+
+    return {
+      headline,
+      severity,
+      staleWarning: null,
+      simulationNote: null,
+      minObsNote: null,
+      tier: "A",
+      watchNextId: "Pantau inversi kurva IV (Slope 30−7 < −5pp), pelemahan RR25, atau pelebaran deviasi peg di atas 15 bp.",
+      watchNextEn: "Watch for IV term inversion (30−7 slope < −5pp), deepening negative RR25, or stablecoin peg drift above 15 bp."
+    }
+  }, [snapshot, isId])
 
   return (
     <div className="space-y-4">
+      <LiveVerdictBanner
+        verdict={deskVerdict}
+        label={isId ? "Ringkasan Desk Kripto Institusional" : "Crypto Institutional Desk Summary"}
+      />
+
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {kpis.map((k) => {
           const color =
@@ -152,6 +235,14 @@ export function DeskCryptoInstPage({ isId, deepBundles, asOfUtc }: DeskCryptoIns
           )
         })}
       </div>
+
+      <DeskContextBar
+        isId={isId}
+        glossaryTerms={CRYPTO_GLOSSARY}
+        alertPresets={CRYPTO_ALERTS}
+        alertCtaId="Pusat Alert"
+        alertCtaEn="Alert Center"
+      />
 
       <DeskRichChartSelector
         deskKey="crypto_inst"

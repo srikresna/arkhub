@@ -66,8 +66,8 @@ export function FlowHyperliquidFundingCard({
       }
       beginnerSummary={
         isId
-          ? "Membandingkan funding rate 8-jam, laju tahunan, dan Open Interest perpetual lintas bursa utama (Hyperliquid, Binance Perp, Bybit Perp) untuk mendeteksi divergensi leverage."
-          : "Compares 8-hour funding bps, annualized rates, and USD Open Interest across Hyperliquid, Binance Perp, and Bybit Perp to surface venue-level leverage crowding."
+          ? "Membandingkan funding rate per-8 jam (bp/8h), laju tahunan (Ann %), dan Open Interest perpetual lintas bursa (Hyperliquid, Binance, Bybit). Ambang crowding: >= +30%/thn (≈ +2.74 bp/8h)."
+          : "Compares per-8h funding (bp/8h), annualized rates (Ann %), and USD Open Interest across Hyperliquid, Binance Perp, and Bybit Perp. Crowding threshold: >= +30%/yr (≈ +2.74 bp/8h)."
       }
     >
       <div className="max-h-72 overflow-auto rounded-[4px] border border-border">
@@ -76,7 +76,7 @@ export function FlowHyperliquidFundingCard({
             <tr className="border-b border-border text-[10px] text-[var(--ink-muted)] uppercase">
               <th className="px-2.5 py-1.5">{isId ? "Aset" : "Coin"}</th>
               <th className="px-2.5 py-1.5">{isId ? "Bursa" : "Venue"}</th>
-              <th className="px-2.5 py-1.5 text-right">8h Funding</th>
+              <th className="px-2.5 py-1.5 text-right">Funding /8h</th>
               <th className="px-2.5 py-1.5 text-right">Ann %</th>
               <th className="px-2.5 py-1.5 text-right">OI USD</th>
             </tr>

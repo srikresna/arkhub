@@ -176,14 +176,14 @@ export const WATCH_GLOSSARY_FX_G8: Readonly<Record<string, WatchGlossaryEntry>> 
     titleId: "Gerbang Proteksi FX Carry-Crash (RQ-09b · Menkhoff–Brunnermeier)",
     titleEn: "FX Carry-Crash Veto Gate (RQ-09b · Menkhoff–Brunnermeier)",
     plainId:
-      "Lapisan proteksi risiko ekor khusus pasangan carry G8 (AUD/NZD/CAD vs JPY/CHF/USD serta USDJPY/USDCHF) yang menyalakan bendera peringatan saat stres finansial global melonjak (OFR FSI ≥ +2,0, VIX ≥ 28, MOVE ≥ 120, atau XCCY USD_SHORTAGE).",
+      "Lapisan proteksi risiko ekor khusus pasangan carry G8 (AUD/NZD/CAD vs JPY/CHF/USD serta USDJPY/USDCHF) yang menyalakan bendera peringatan saat stres finansial global melonjak (OFR FSI ≥ +2,0, VIX ≥ 28, MOVE ≥ 120, atau kelangkaan pendanaan USD lintas mata uang).",
     plainEn:
-      "Tail-risk protection overlay for G8 carry pairs (AUD/NZD/CAD against JPY/CHF/USD plus USDJPY/USDCHF) that triggers a veto warning whenever global volatility or funding stress spikes (OFR FSI ≥ +2.0, VIX ≥ 28, MOVE ≥ 120, or XCCY USD_SHORTAGE).",
+      "Tail-risk protection overlay for G8 carry pairs (AUD/NZD/CAD against JPY/CHF/USD plus USDJPY/USDCHF) that triggers a veto warning whenever global volatility or funding stress spikes (OFR FSI ≥ +2.0, VIX ≥ 28, MOVE ≥ 120, or cross-currency USD funding shortage).",
     formula: "CarryVeto = IsCarryPair(sym) ∧ (OFR_FSI ≥ 2.0 ∨ VIX ≥ 28 ∨ MOVE ≥ 120 ∨ XCCY_SHORTAGE)",
     foundationId:
-      "Brunnermeier, Nagel & Pedersen (2008) serta Menkhoff et al. (2012) membuktikan bahwa strategi carry FX memiliki kemiringan negatif ekstrem ('naik tangga, jatuh lewat lift'): saat volatilitas lintas aset dan stres pendanaan dolar melonjak, keuntungan carry berbulan-bulan dapat terhapus dalam beberapa hari. Status saat ini DISPLAY_ONLY_PENDING_RQ09 menunggu kalibrasi penuh studi PIT RQ-09b.",
+      "Brunnermeier, Nagel & Pedersen (2008) serta Menkhoff et al. (2012) membuktikan bahwa strategi carry FX memiliki kemiringan negatif ekstrem: saat volatilitas lintas aset dan stres pendanaan dolar melonjak, keuntungan carry berbulan-bulan dapat terhapus dalam beberapa hari. Status saat ini masih mode tampilan informasi (display-only) sambil menunggu kalibrasi penuh studi PIT RQ-09b.",
     foundationEn:
-      "Brunnermeier, Nagel & Pedersen (2008) and Menkhoff et al. (2012) establish that FX carry returns exhibit severe negative crash skewness ('up the stairs, down the elevator'): surging global volatility and dollar funding stress wipe out months of interest-rate carry within days. Currently flagged DISPLAY_ONLY_PENDING_RQ09 pending full PIT calibration in RQ-09b.",
+      "Brunnermeier, Nagel & Pedersen (2008) and Menkhoff et al. (2012) establish that FX carry returns exhibit severe negative crash skewness: surging global volatility and dollar funding stress wipe out months of interest-rate carry within days. Currently marked display-only pending full PIT calibration in RQ-09b.",
     references: [
       "Brunnermeier, Nagel & Pedersen (2008), Carry Trades and Currency Crashes, NBER Macroeconomics Annual 23",
       "Menkhoff, Sarno, Schmeling & Schrimpf (2012), Journal of Finance 67(2)"
@@ -228,9 +228,9 @@ export const WATCH_GLOSSARY_FX_G8: Readonly<Record<string, WatchGlossaryEntry>> 
       "Cross-asset linkage anomaly detector tracking 10 G8 FX symbols against 11 non-FX assets (US equities, metals, energy, crypto, TLT) on aligned daily EOD log-returns to flag correlation breaks where |r_20D − r_60D| ≥ 0.35.",
     formula: "Δr = r_20D − r_60D · RegimeShift ⇔ |Δr| ≥ 0.35 (daily EOD log-returns)",
     foundationId:
-      "Menghitung korelasi lintas zona waktu dari bar intraday memicu bias Epps (Epps, 1979) akibat perdagangan tidak sinkron antara Tokyo, London, dan New York. Menggunakan log-return penutupan harian (EOD) selaras ditambah EWMA 15 hari mendeteksi perubahan transmisi makro secara akurat—misalnya ketika USDJPY tiba-tiba berbalik berkorelasi negatif terhadap NQ1 atau XAUUSD lepas dari DXY.",
+      "Menghitung korelasi lintas zona waktu dari bar intraday memicu bias Epps (Epps, 1979) akibat perdagangan tidak sinkron antara Tokyo, London, dan New York. Menggunakan log-return penutupan harian (EOD) selaras ditambah EWMA 15 hari mendeteksi perubahan transmisi makro secara akurat, misalnya ketika USDJPY tiba-tiba berbalik berkorelasi negatif terhadap NQ1 atau XAUUSD lepas dari DXY.",
     foundationEn:
-      "Computing cross-timezone correlations from intraday bars introduces severe Epps-effect downward bias (Epps, 1979) from non-synchronous Tokyo, London, and New York sessions. Using aligned daily EOD log-returns paired with a 15-day EWMA cleanly detects structural transmission shifts—such as USDJPY decoupling from NQ1 or gold breaking its inverse DXY link.",
+      "Computing cross-timezone correlations from intraday bars introduces severe Epps-effect downward bias (Epps, 1979) from non-synchronous Tokyo, London, and New York sessions. Using aligned daily EOD log-returns paired with a 15-day EWMA cleanly detects structural transmission shifts, such as USDJPY decoupling from NQ1 or gold breaking its inverse DXY link.",
     references: [
       "Epps (1979), Comovements in Stock Prices in the Very Short Run, Journal of the American Statistical Association 74(366)",
       "Forbes & Rigobon (2002), No Contagion, Only Interdependence, Journal of Finance 57(5)"
@@ -247,14 +247,14 @@ export const WATCH_GLOSSARY_FX_G8: Readonly<Record<string, WatchGlossaryEntry>> 
     titleId: "Matriks 39 Bank Sentral Global & Indeks Difusi Siklus Suku Bunga (BIS WS_CBPOL)",
     titleEn: "Global 39-Central-Bank Policy Matrix & Rate-Cycle Diffusion Index (BIS WS_CBPOL)",
     plainId:
-      "Pelacak terpadu suku bunga kebijakan resmi 39 bank sentral global—mencakup seluruh 8 bank sentral G8 ditambah 31 bank sentral Asia/ASEAN (termasuk BI, PBOC, RBI, BoK), Eropa non-Euro, Amerika Latin, dan Timur Tengah/Afrika dari dataset BIS WS_CBPOL—lengkap dengan perubahan 3 bulan/12 bulan serta indeks difusi kenaikan vs pemangkasan bersih.",
+      "Pelacak terpadu suku bunga kebijakan resmi 39 bank sentral global (8 bank sentral G8 ditambah 31 bank sentral Asia/ASEAN, Eropa non-Euro, Amerika Latin, dan Timur Tengah/Afrika dari BIS WS_CBPOL) beserta perubahan 3 bulan/12 bulan dan indeks difusi kenaikan vs pemangkasan bersih.",
     plainEn:
-      "Unified policy-rate tracker spanning 39 global central banks—all 8 G8 central banks plus 31 Asia/ASEAN (incl. BI, PBOC, RBI, BoK), non-Euro Europe, Latin America, and MEA central banks from BIS WS_CBPOL—tracking 3M/12M rate changes and the net hiking-versus-cutting diffusion index.",
+      "Unified policy-rate tracker spanning 39 global central banks (all 8 G8 central banks plus 31 Asia/ASEAN, non-Euro Europe, Latin America, and MEA central banks from BIS WS_CBPOL), tracking 3M/12M rate changes and the net hiking-versus-cutting diffusion index.",
     formula: "Diffusion_3M = ((N_Hiking − N_Cutting) / N_Active) × 100%",
     foundationId:
-      "Dataset Bank for International Settlements (BIS WS_CBPOL) menyediakan deret waktu suku bunga kebijakan terstandarisasi untuk 39 otoritas moneter dunia. Menggabungkan sinyal frekuensi harian bank sentral G8 dengan seri bulanan BIS memungkinkan pemantauan sinkronisasi siklus pelonggaran atau pengetatan global—konvensi tanda positif (+) menandakan pengetatan/kenaikan bersih sedangkan negatif (−) menandakan pelonggaran/pemangkasan bersih.",
+      "Dataset Bank for International Settlements (BIS WS_CBPOL) menyediakan deret waktu suku bunga kebijakan terstandarisasi untuk 39 otoritas moneter dunia. Menggabungkan sinyal frekuensi harian bank sentral G8 dengan seri bulanan BIS memungkinkan pemantauan sinkronisasi siklus pelonggaran atau pengetatan global: tanda positif (+) menandakan pengetatan bersih sedangkan negatif (−) menandakan pelonggaran bersih.",
     foundationEn:
-      "The Bank for International Settlements policy-rate dataset (BIS WS_CBPOL) provides standardized policy rates across 39 monetary authorities worldwide. Merging daily G8 central-bank feeds with BIS monthly series tracks global monetary synchronization—where positive (+) diffusion marks net tightening/hikes and negative (−) diffusion marks net easing/cuts.",
+      "The Bank for International Settlements policy-rate dataset (BIS WS_CBPOL) provides standardized policy rates across 39 monetary authorities worldwide. Merging daily G8 central-bank feeds with BIS monthly series tracks global monetary synchronization, where positive (+) diffusion marks net tightening and negative (−) diffusion marks net easing.",
     references: [
       "Bank for International Settlements (BIS), Central Bank Policy Rates Statistics (WS_CBPOL)",
       "Rey (2015), Dilemma Not Trilemma: The Global Financial Cycle and Monetary Policy Independence, NBER WP 21162"

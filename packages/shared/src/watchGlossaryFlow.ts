@@ -88,7 +88,7 @@ export const WATCH_GLOSSARY_FLOW: Readonly<Record<string, WatchGlossaryEntry>> =
     foundationId: "Data Final VOI (bukan Preliminary) dipakai setelah kliring CME mencocokkan posisi bersih lintas kontrak aktif kronologis. Penambahan OI membuktikan masuknya kontrak/modal baru (convictional build), sedangkan penurunan OI membuktikan penutupan posisi lama (de-risking/covering).",
     foundationEn: "CME Final VOI (post-clearing) across chronological active maturities separates fresh capital creation (rising OI) from position liquidation/covering (falling OI).",
     references: ["CME Group Daily Volume & Open Interest (VOI) Clearing Standard"],
-    marketImpactId: "Tren paling sehat terjadi saat harga dan Final OI naik bersamaan; reli dengan OI turun (Short Covering) rawan cepat kehabisan tenaga.",
+    marketImpactId: "Tren paling sehat terjadi saat harga dan Final OI naik bersamaan; reli dengan OI turun (Short Covering) rentan cepat kehilangan momentum.",
     marketImpactEn: "Trends backed by rising Final OI are durable; rallies on falling OI (short covering) fade faster."
   },
   finra_short: {
@@ -241,8 +241,8 @@ export const WATCH_GLOSSARY_FLOW: Readonly<Record<string, WatchGlossaryEntry>> =
     foundationId: "Sepuluh emiten terbesar menyumbang ~39% bobot SPX dan ~54% bobot NDX. Ketika emiten-emiten ini melaporkan laba dalam pekan yang sama (≥ 15 pp bobot indeks), volatilitas tersirat indeks dan risiko gap pasca-penutupan meningkat secara struktural walau kalender makro sedang sepi.",
     foundationEn: "The top 10 stocks represent ~39% of SPX and ~54% of NDX. Weeks where ≥15 pp of index weight reports create concentrated scheduled event-gap volatility independent of macro releases.",
     references: ["S&P 500 & Nasdaq-100 Constituent Weighting Methodology"],
-    marketImpactId: "Pada pekan HEAVY (≥ 15 pp), hindari over-leverage pada ES1/NQ1 menjelang penutupan sesi AS karena laporan mega-cap dapat memicu gap lintas-indeks dan menyeret sentimen kripto/FX.",
-    marketImpactEn: "During HEAVY weeks (≥ 15 pp), manage leverage carefully on ES1/NQ1 around US close due to post-market mega-cap gap risk."
+    marketImpactId: "Pada pekan padat laporan laba (≥ 15 pp), hindari over-leverage pada ES1/NQ1 menjelang penutupan sesi AS karena laporan mega-cap dapat memicu gap lintas-indeks dan menyeret sentimen kripto/FX.",
+    marketImpactEn: "During heavy-earnings weeks (≥ 15 pp), manage leverage carefully on ES1/NQ1 around US close due to post-market mega-cap gap risk."
   },
   soma_agency_ops: {
     key: "soma_agency_ops",

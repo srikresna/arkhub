@@ -20,6 +20,7 @@ import { formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -56,6 +57,13 @@ export function QuantEventStudyCard({
   const [bucket, setBucket] = useState<SurpriseBucketKey>("ALL")
   const [condition, setCondition] = useState<SliceConditionKey>("ALL")
   const [eventHorizon, setEventHorizon] = useState<EventHorizonKey>("D+1")
+  const [carAsset, setCarAsset] = useState<string>("XAUUSD")
+
+  const mpPosColor = theme === "light" ? "#b42318" : "#f87171"
+  const mpNegColor = theme === "light" ? "#146c43" : "#34d399"
+  const cbiPosColor = theme === "light" ? "#0369a1" : "#38bdf8"
+  const cbiNegColor = theme === "light" ? "#b45309" : "#fbbf24"
+  const fomcBarOpacity = theme === "light" ? 0.78 : 0.68
 
   const activeStudy = eventStudies?.studies?.[eventType] ?? null
 
@@ -114,7 +122,9 @@ export function QuantEventStudyCard({
           <CardTitle className="flex items-center gap-2">
             <CalendarCheck size={16} className="text-[var(--accent-phi)]" />
             <span>
-              {isId ? "Studi Kejutan Event Makro & Dekomposisi FOMC" : "Macro Surprise Event-Study Viewer"}
+              {isId ? "Studi Kejutan Event Makro (" : "Macro Surprise "}
+              <GlossaryTerm termKey="event_study_car" label="Event-Study CAR" />
+              {isId ? ") & Dekomposisi FOMC" : " Viewer"}
             </span>
           </CardTitle>
           <CardDescription>
@@ -129,7 +139,7 @@ export function QuantEventStudyCard({
               receipt={buildEventStudyReceipt({
                 eventType,
                 bucket,
-                symbol: "XAUUSD",
+                symbol: carAsset,
                 study: activeStudy,
                 slice: activeSlice ?? undefined
               })}
@@ -293,9 +303,13 @@ export function QuantEventStudyCard({
                               <Cell
                                 key={row.symbol}
                                 fill={
-                                  (row.median ?? 0) >= 0
-                                    ? "var(--semantic-profit)"
-                                    : "var(--semantic-loss)"
+                                  row.median === null
+                                    ? "var(--ink-muted)"
+                                    : row.median > 0
+                                      ? "var(--semantic-profit)"
+                                      : row.median < 0
+                                        ? "var(--semantic-loss)"
+                                        : "var(--ink-secondary)"
                                 }
                               />
                             ))}
@@ -353,22 +367,48 @@ export function QuantEventStudyCard({
                         <Bar
                           dataKey="mpPmBp"
                           name="MP (Meeting bp)"
-                          fill="#f87171"
-                          fillOpacity={0.35}
+                          fill={mpPosColor}
+                          fillOpacity={fomcBarOpacity}
                           isAnimationActive={false}
-                        />
+                        >
+                          {eventStudies.jkCumulativeFomc.map((pt, idx) => (
+                            <Cell
+                              key={`mp-${pt.ts ?? idx}`}
+                              fill={
+                                typeof pt.mpPmBp !== "number" || pt.mpPmBp === 0
+                                  ? "var(--ink-muted)"
+                                  : pt.mpPmBp > 0
+                                    ? mpPosColor
+                                    : mpNegColor
+                              }
+                            />
+                          ))}
+                        </Bar>
                         <Bar
                           dataKey="cbiPmBp"
                           name="CBI (Meeting bp)"
-                          fill="#34d399"
-                          fillOpacity={0.35}
+                          fill={cbiPosColor}
+                          fillOpacity={fomcBarOpacity}
                           isAnimationActive={false}
-                        />
+                        >
+                          {eventStudies.jkCumulativeFomc.map((pt, idx) => (
+                            <Cell
+                              key={`cbi-${pt.ts ?? idx}`}
+                              fill={
+                                typeof pt.cbiPmBp !== "number" || pt.cbiPmBp === 0
+                                  ? "var(--ink-muted)"
+                                  : pt.cbiPmBp > 0
+                                    ? cbiPosColor
+                                    : cbiNegColor
+                              }
+                            />
+                          ))}
+                        </Bar>
                         <Line
                           type="monotone"
                           dataKey="cumMpPmBp"
                           name={isId ? "Kumulatif MP (bp)" : "Cumulative MP (bp)"}
-                          stroke="var(--semantic-loss)"
+                          stroke={mpPosColor}
                           strokeWidth={2}
                           dot={false}
                           isAnimationActive={false}
@@ -377,7 +417,7 @@ export function QuantEventStudyCard({
                           type="monotone"
                           dataKey="cumCbiPmBp"
                           name={isId ? "Kumulatif CBI (bp)" : "Cumulative CBI (bp)"}
-                          stroke="var(--semantic-profit)"
+                          stroke={cbiPosColor}
                           strokeWidth={2}
                           dot={false}
                           isAnimationActive={false}
@@ -393,7 +433,13 @@ export function QuantEventStudyCard({
               </div>
             </div>
 
-            <QuantEventCarFanChart activeSlice={activeSlice} theme={theme} isId={isId} />
+            <QuantEventCarFanChart
+              activeSlice={activeSlice}
+              theme={theme}
+              isId={isId}
+              carAsset={carAsset}
+              onChangeCarAsset={setCarAsset}
+            />
 
             <QuantEventStudyTables
               eventType={eventType}

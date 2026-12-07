@@ -59,6 +59,7 @@ export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: 
   }, [finraSummary, rawRows])
 
   const targetSym = activeEntity || topRanked[0]?.symbol || rawRows[0]?.entityKey
+  const isFallbackTopTicker = !activeEntity && Boolean(targetSym)
 
   const dailyTimeline = useMemo(() => {
     const filtered = targetSym ? rawRows.filter((r) => r.entityKey === targetSym) : rawRows
@@ -88,16 +89,16 @@ export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: 
         <FunnelPanel
           title={
             isId
-              ? `Chart 1 · Volume Dark Pool & Rasio Short (${targetSym || "Top"})`
-              : `Chart 1 · Off-Exchange Volume & Short Ratio % (${targetSym || "Top"})`
+              ? `Chart 1 · Volume Dark Pool & Rasio Short (${targetSym || "Top"}${isFallbackTopTicker ? " · Top Volume" : ""})`
+              : `Chart 1 · Off-Exchange Volume & Short Ratio % (${targetSym || "Top"}${isFallbackTopTicker ? " · Top Volume" : ""})`
           }
           stage="LOCAL"
           glossaryKey="finra_short"
           asOfUtc={asOfUtc}
           beginnerSummary={
             isId
-              ? "Garis emas menunjukkan persentase volume short di luar bursa (dark pool). Nilai normal ~35–45%; lonjakan di atas 55% berhari-hari menandakan distribusi/hedging institusi."
-              : "Gold line tracks daily off-exchange short ratio %. Baseline sits near 35–45%; sustained readings above 55% flag heavy hedging or distribution."
+              ? `${isFallbackTopTicker ? `Saat filter 'Semua Entitas' aktif, grafik harian ini menampilkan emiten bervolume terbesar (${targetSym}). ` : ""}Garis emas menunjukkan persentase volume short di luar bursa (dark pool). Nilai ≤ 44% tergolong rendah, kisaran 44–55% netral, dan lonjakan ≥ 55% menandakan tekanan short/hedging institusi tinggi.`
+              : `${isFallbackTopTicker ? `When 'All Entities' is active, this timeline displays the highest-volume ticker (${targetSym}). ` : ""}The gold line tracks daily off-exchange short ratio %. Readings <= 44% are low, 44–55% neutral, and >= 55% elevated hedging or distribution.`
           }
         >
           {dailyTimeline.length > 0 ? (
@@ -113,7 +114,8 @@ export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: 
                     wrapperStyle={{ fontSize: 11, color: "var(--ink-secondary)" }}
                     formatter={(value) => <span style={{ color: "var(--ink-secondary)" }}>{value}</span>}
                   />
-                  <ReferenceLine yAxisId="pct" y={50} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
+                  <ReferenceLine yAxisId="pct" y={55} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
+                  <ReferenceLine yAxisId="pct" y={44} stroke="var(--semantic-profit)" strokeDasharray="3 3" />
                   <Bar yAxisId="vol" dataKey="shortVolK" name="Short Vol (k)" stackId="a" fill={palette.rose} isAnimationActive={false} />
                   <Bar yAxisId="vol" dataKey="longVolK" name="Other Vol (k)" stackId="a" fill={palette.emerald} fillOpacity={0.35} isAnimationActive={false} />
                   <Line yAxisId="pct" type="monotone" dataKey="shortRatioPct" name="Short Ratio %" stroke={palette.gold} strokeWidth={2} isAnimationActive={false} />
@@ -135,8 +137,8 @@ export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: 
           glossaryKey="finra_short"
           beginnerSummary={
             isId
-              ? "Perbandingan rasio short harian pada 15 saham/ETF bervolume paling besar. Batang merah berarti lebih dari 50% transaksi dark pool berada di sisi short."
-              : "Short volume ratio across the 15 most actively traded tickers; red bars exceed 50%."
+              ? "Perbandingan rasio short harian pada 15 saham/ETF bervolume paling besar. Batang merah berarti ≥ 55% (tinggi), kuning 44–55% (netral), dan hijau ≤ 44% (rendah)."
+              : "Short volume ratio across the 15 most actively traded tickers; red bars >= 55% (elevated), gold 44–55% (neutral), and green <= 44% (low)."
           }
         >
           {topRanked.length > 0 ? (
@@ -147,10 +149,20 @@ export function FinraSection({ summary, rawRows, activeEntity, asOfUtc, isId }: 
                   <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
                   <YAxis type="category" dataKey="symbol" width={54} tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
                   <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                  <ReferenceLine x={50} stroke="var(--border-strong)" strokeDasharray="3 3" />
+                  <ReferenceLine x={55} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
+                  <ReferenceLine x={44} stroke="var(--semantic-profit)" strokeDasharray="3 3" />
                   <Bar dataKey="shortRatioPct" name="Short Ratio %" radius={[0, 2, 2, 0]} isAnimationActive={false}>
                     {topRanked.map((entry) => (
-                      <Cell key={entry.symbol} fill={entry.shortRatioPct >= 50 ? palette.rose : palette.emerald} />
+                      <Cell
+                        key={entry.symbol}
+                        fill={
+                          entry.shortRatioPct >= 55
+                            ? palette.rose
+                            : entry.shortRatioPct <= 44
+                              ? palette.emerald
+                              : palette.gold
+                        }
+                      />
                     ))}
                   </Bar>
                 </BarChart>

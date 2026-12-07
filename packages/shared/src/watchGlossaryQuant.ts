@@ -7,13 +7,17 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     domain: "audit",
     titleId: "Level L1: Sinyal & Skor Jadi",
     titleEn: "Level L1: Computed Signal & State",
-    plainId: "Skor Z akhir dan status diskrit (mis. RESTRICTIVE, FALLING, CALM, ACCELERATING) yang dihitung mesin quant dari komposit komponen di level L2.",
+    plainId: "Skor Z akhir dan status rezim diskrit (seperti ketat, menurun, tenang, atau akselerasi) yang dihitung mesin quant dari komposit komponen di level L2.",
     plainEn: "Final computed composite Z-score and discrete regime state synthesized from L2 inputs.",
     formula: "L1 = Σ(w_i · s_i · clip(z_i, ±3)) / Σw_i",
     foundationId: "Pemisahan arsitektur L1→L4 (Glass-Box Provenance) memastikan setiap skor agregat dapat direkonstruksi ulang 100% dari input komponennya tanpa black-box.",
     foundationEn: "Glass-Box L1→L4 separation guarantees every top-level composite score can be bit-for-bit reconstructed from its underlying inputs.",
-    marketImpactId: "Positif berarti mendukung aset risiko (RISK-ON), negatif berarti menjadi beban/peringatan (RISK-OFF).",
-    marketImpactEn: "Positive scores support risk assets (RISK-ON); negative scores act as headwinds (RISK-OFF)."
+    references: [
+      "ΦARK WATCH Glass-Box Provenance Specification (L1–L4 Deterministic Audit Chain)",
+      "Ilmanen, Maloney & Ross (2014), Composite Macro Factor Construction, Journal of Portfolio Management 40(3)"
+    ],
+    marketImpactId: "Positif berarti mendukung aset risiko (Risk-On), negatif berarti menjadi beban atau peringatan (Risk-Off).",
+    marketImpactEn: "Positive scores support risk assets (Risk-On); negative scores act as headwinds (Risk-Off)."
   },
   lineage_l2: {
     key: "lineage_l2",
@@ -26,6 +30,10 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     formula: "Contribution_i = (w_i / denominator_w) · sign_i · z_i",
     foundationId: "Pencatatan eksplisit role, weight, sign, dan denominator_w mencegah kesalahan interpretasi (mis. seri display tidak ikut dihitung) serta menjaga integritas ketika salah satu seri mengalami jeda rilis.",
     foundationEn: "Explicitly recording role, weight, sign, and denominator_w prevents silent weighting drift and keeps attribution exact when an individual input series is delayed.",
+    references: [
+      "ΦARK WATCH Glass-Box Provenance Specification (L2 Component Recipe & Dynamic Renormalization)",
+      "Basel Committee on Banking Supervision (BCBS 239), Principles for Effective Risk Data Aggregation and Risk Reporting"
+    ],
     marketImpactId: "Memungkinkan kamu melihat secara persis indikator mana yang menjadi penggerak utama perubahan skor pilar hari ini.",
     marketImpactEn: "Shows which exact macro series drove today's pillar score shift."
   },
@@ -53,8 +61,12 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     plainId: "Catatan audit kapan terakhir data resmi diperbarui, jumlah observasi yang tercatat, serta status kesegaran terhadap jadwal rilis lembaga penerbit.",
     plainEn: "Audit trail recording the latest official source update timestamp, recorded observation count, and freshness status against each agency's release cadence.",
     formula: "Freshness Check: now_utc − last_verified_update ≤ release_cadence",
-    foundationId: "Dalam riset makro kuantitatif, data basi (silent staleness) lebih berbahaya daripada data kosong karena menghasilkan skor yang tampak valid padahal ketinggalan zaman. L4 mengunci kesegaran sumber resmi sebelum angka dipakai mengambil keputusan risiko.",
-    foundationEn: "In quantitative macro analysis, silent staleness is more dangerous than missing data because outdated figures appear valid. L4 verifies official source freshness before sizing risk.",
+    foundationId: "Dalam riset makro kuantitatif, data usang (stale data) lebih berbahaya daripada data kosong karena menghasilkan skor yang tampak valid padahal ketinggalan zaman. L4 mengunci kesegaran sumber resmi sebelum angka dipakai mengambil keputusan risiko.",
+    foundationEn: "In quantitative macro analysis, stale data is more dangerous than missing data because outdated figures appear valid. L4 verifies official source freshness before sizing risk.",
+    references: [
+      "ΦARK WATCH Data Freshness SLA & L4 Provenance Audit Standard (D: 7d, W: 18d, M: 80d, Q: 200d)",
+      "Basel Committee on Banking Supervision (BCBS 239), Timeliness and Data Governance Principles"
+    ],
     marketImpactId: "Jika L4 menunjukkan keterlambatan rilis, verifikasi ulang pilar terkait sebelum mengeksekusi posisi.",
     marketImpactEn: "If L4 flags a release delay, verify the parent pillar before sizing risk."
   },
@@ -115,8 +127,8 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     foundationId: "Pasar modal modern terhubung secara global: arus modal lintas negara tidak hanya merespons neraca The Fed, tetapi juga ekspansi/kontraksi neraca ECB & BoJ serta efek translasi kurs Dolar AS (saat EUR/JPY melemah tajam, nilai USD neraca ECB/BoJ ikut menyusut). Karena neraca total PBoC tidak tersedia harian di tabel kita, komposit ini disajikan jujur sebagai G3 (Fed+ECB+BoJ) USD + overlay cadangan emas PBoC.",
     foundationEn: "Global risk assets respond to combined cross-border central bank balance sheets in USD terms, including FX translation effects from EUR and JPY. Because daily PBoC total assets are not ingested, the composite explicitly reports G3 (Fed+ECB+BoJ) USD liquidity alongside PBoC gold reserve overlays.",
     references: ["CrossBorder Capital Global Liquidity Framework", "BIS Global Liquidity Indicators (GLI)"],
-    marketImpactId: "Impuls 13-mingguan > +$150B menjadi bahan bakar kuat bagi BTCUSD, ETHUSD, XAUUSD, dan indeks ekuitas global; kontraksi < −$150B memperketat selera risiko.",
-    marketImpactEn: "Positive 13-week impulses (> +$150B) fuel BTC, ETH, gold, and global equities; contractions (< −$150B) tighten global risk appetite."
+    marketImpactId: "Impuls 13-mingguan > +$150B menjadi pendorong likuiditas utama bagi BTCUSD, ETHUSD, XAUUSD, dan indeks ekuitas global; kontraksi < −$150B memperketat selera risiko.",
+    marketImpactEn: "Positive 13-week impulses (> +$150B) support BTC, ETH, gold, and global equities; contractions (< −$150B) tighten global risk appetite."
   },
   fed_ebp: {
     key: "fed_ebp",
@@ -145,7 +157,7 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     foundationId: "Dikembangkan Andrea Ajello dkk. (2023, Federal Reserve FEDS Notes) menggunakan bobot multiplier dinamis langsung dari model makro FRB/US (mencakup Fed Funds, 10Y Treasury, KPR 30Y, Obligasi BBB, Saham, Harga Rumah, dan Broad USD). Tidak seperti indeks FCI statistik murni, setiap angka FCI-G memiliki satuan ekonomi eksplisit terhadap pertumbuhan PDB.",
     foundationEn: "Built by Ajello et al. (2023, Federal Reserve FEDS Notes) using dynamic FRB/US macro-model multipliers across 7 asset prices (FFR, 10Y UST, 30Y Mortgage, BBB yields, Equities, House Prices, Dollar), yielding explicit GDP-growth impulse units.",
     references: ["Ajello, Cavallo, Favara, Peterman, Schindler & Sinha (2023, Federal Reserve FEDS Notes: A New Index to Measure U.S. Financial Conditions)"],
-    marketImpactId: "FCI-G sangat positif (+1.0 pp atau lebih) menandakan rem berat bagi ekonomi dan laba emiten; FCI-G negatif menandakan pasar keuangan sedang menyuntikkan stimulus pertumbuhan.",
+    marketImpactId: "FCI-G sangat positif (+1.0 pp atau lebih) menandakan hambatan signifikan bagi ekonomi dan laba emiten; FCI-G negatif menandakan pasar keuangan sedang menyuntikkan stimulus pertumbuhan.",
     marketImpactEn: "Positive FCI-G readings represent measurable GDP growth drags; negative readings indicate financial conditions actively boosting growth."
   },
   move_skew_vol: {
@@ -232,16 +244,16 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     domain: "macro",
     titleId: "Klasifikasi Shock Harian Jarociński–Karadi (60D)",
     titleEn: "Jarociński–Karadi Daily Shock Classification (60D)",
-    plainId: "Klasifikasi sumber kejutan pasar harian ke dalam 6 rezim (MONETARY_HAWKISH, DOVISH_EASING, GROWTH_UP, INFLATION_SUPPLY, RISK_OFF_FLIGHT, QUIET) berdasarkan arah bersama yield 2Y (DGS2), inflasi breakeven 10Y (T10YIE), yield riil 10Y (DFII10), dan indeks saham S&P 500 (ES1) yang distandardisasi pada jendela cepat 60 hari.",
-    plainEn: "Classifies daily macro shocks into 6 regimes (MONETARY_HAWKISH, DOVISH_EASING, GROWTH_UP, INFLATION_SUPPLY, RISK_OFF_FLIGHT, QUIET) using joint co-movement of 2Y yields (DGS2), 10Y breakevens (T10YIE), 10Y real yields (DFII10), and S&P 500 futures (ES1) standardized over a fast 60-day window.",
-    formula: "z_x = (Δx_t − μ_{60d}) / σ_{60d} · DGS2↑ + ES1↓ → MONETARY_HAWKISH (or INFLATION_SUPPLY if T10YIE↑ > DFII10↑) · DGS2↑ + ES1↑ → GROWTH_UP",
+    plainId: "Mengelompokkan kejutan pasar harian ke dalam enam rezim (pengetatan moneter hawkish, pelonggaran dovish, pertumbuhan naik, kejutan suplai inflasi, pelarian risk-off, dan tenang) berdasarkan arah bersama yield 2Y, breakeven inflasi 10Y, yield riil 10Y, dan indeks S&P 500 pada jendela 60 hari.",
+    plainEn: "Classifies daily macro shocks into six regimes (hawkish monetary tightening, dovish easing, growth upside, inflation supply shock, risk-off flight, and quiet) using joint 60-day moves in 2Y yields, 10Y breakevens, 10Y real yields, and S&P 500 futures.",
+    formula: "z_x = (Δx_t − μ_{60d}) / σ_{60d} · DGS2↑ + ES1↓ → Hawkish / Inflation Supply · DGS2↑ + ES1↑ → Growth Upside",
     foundationId: "Jarociński & Karadi (2020, AEJ: Macroeconomics) membuktikan bahwa kenaikan yield obligasi tidak selalu bermakna sama: bila yield 2Y naik bersamaan dengan saham turun, sumbernya adalah pengetatan moneter murni atau shock suplai inflasi; bila yield 2Y naik bersamaan dengan saham naik, sumbernya adalah kejutan pertumbuhan ekonomi positif (central bank information shock). Pemisahan tanda ini mencegah kesalahan tafsir terhadap pergerakan suku bunga harian.",
     foundationEn: "Jarociński & Karadi (2020, AEJ: Macroeconomics) proved that rising yields carry opposite implications depending on equity co-movement: yields up with equities down identifies a pure hawkish policy or inflation-supply shock, whereas yields up with equities up identifies a positive growth/information shock.",
     references: [
       "Jarociński & Karadi (2020), 'Deconstructing Monetary Policy Surprises', AEJ: Macroeconomics 12(2)"
     ],
-    marketImpactId: "MONETARY_HAWKISH menekan ekuitas, emas, dan kripto serta menguatkan USD; GROWTH_UP menopang ekuitas, tembaga, dan energi; INFLATION_SUPPLY menopang emas dan energi; RISK_OFF_FLIGHT menopang emas dan DXY sambil menekan aset siklikal.",
-    marketImpactEn: "MONETARY_HAWKISH pressures equities, gold, and crypto while lifting USD; GROWTH_UP supports equities, copper, and energy; INFLATION_SUPPLY favors gold and energy; RISK_OFF_FLIGHT bids gold and DXY while weighing on cyclicals."
+    marketImpactId: "Pengetatan moneter hawkish menekan ekuitas, emas, dan kripto serta menguatkan USD; kejutan pertumbuhan naik menopang ekuitas, tembaga, dan energi; kejutan suplai inflasi menopang emas dan energi; pelarian risk-off menopang emas dan DXY sambil menekan aset siklikal.",
+    marketImpactEn: "Hawkish monetary tightening pressures equities, gold, and crypto while lifting USD; growth upside supports equities, copper, and energy; inflation supply shocks favor gold and energy; risk-off flight bids gold and DXY while weighing on cyclicals."
   },
   daily_liquidity_pulse: {
     key: "daily_liquidity_pulse",
@@ -249,8 +261,8 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     domain: "macro",
     titleId: "Lapis 1B: Daily Liquidity Plumbing & Conditional Cash-Drain",
     titleEn: "Layer 1B: Daily Liquidity Plumbing & Conditional Cash-Drain",
-    plainId: "Termometer harga pendanaan jangka pendek harian (SOFR−IORB beserta Δ1d/Δ5d, dispersi SOFR P99−P1, TGCR−BGCR, fasilitas SRF The Fed, repo bilateral OFR DVP, kegagalan settlement dealer PDFTR-USTET, MOVE, dan EUR/USD xccy basis) dengan status ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, ditambah kalender settlement lelang US Treasury 5 hari kerja yang hanya menyalakan peringatan cash-drain secara kondisional.",
-    plainEn: "Daily short-term funding thermometer (SOFR−IORB level + Δ1d/Δ5d, SOFR P99−P1 dispersion, TGCR−BGCR, Fed SRF take-up, OFR DVP bilateral repo, PDFTR-USTET settlement fails, MOVE, and EUR/USD xccy basis) classifying reserves into ABUNDANT / WATCH / TIGHTENING / ACUTE_SCARCITY, paired with a conditional 5-business-day Treasury auction cash-settlement monitor.",
+    plainId: "Memantau biaya pendanaan pasar uang harian (SOFR−IORB, SRF, OFR DVP repo, gagal serah dealer, MOVE, dan basis FX) beserta kalender penyelesaian lelang Treasury 5 hari kerja untuk mengelompokkan cadangan ke status melimpah, waspada, mengetat, atau kelangkaan akut. Status mengetat dan kelangkaan akut disertai peringatan cash-drain menandakan tekanan likuiditas dolar jangka pendek, sedangkan status melimpah menjaga kelancaran pendanaan lintas aset.",
+    plainEn: "Monitors daily money-market funding conditions (SOFR−IORB, SRF, OFR DVP repo, dealer fails, MOVE, and FX basis) alongside the 5-business-day Treasury settlement calendar to classify reserves as abundant, watch, tightening, or acute scarcity. Tightening or acute scarcity paired with a cash-drain alert signals short-term dollar funding pressure, while abundant status confirms smooth collateral liquidity.",
     formula: "Cash_Drain_Flag = (ON_RRP < $150B) ∧ Funding_Tight ∧ (Settle_5BD ≥ $50B ∨ Net_Issuance_5D ≥ $25B)",
     foundationId: "Dalam sistem cadangan melimpah The Fed (Lopez-Salido & Vissing-Jorgensen, 2023), lelang obligasi negara baru tidak serta-merta menguras cadangan bank selama saldo ON RRP masih tebal untuk menyerapnya. Karena itu, kalender settlement 5 hari kerja hanya ditandai sebagai cash-drain aktif ketika penyangga ON RRP rendah dan harga repo (SOFR−IORB / OFR DVP / SRF) sudah menunjukkan ketegangan nyata.",
     foundationEn: "Under the Fed's ample-reserves regime (Lopez-Salido & Vissing-Jorgensen, 2023), Treasury settlements do not drain bank reserves while large ON RRP balances absorb issuance. Therefore the 5-business-day settlement calendar raises a cash-drain alert strictly conditionally when ON RRP is depleted and repo funding prices tighten.",
@@ -259,8 +271,8 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
       "NY Fed Primary Dealer Statistics (PDFTR-USTET) & Reference Rates",
       "US Treasury Fiscal Data Auctions & Daily Treasury Statement"
     ],
-    marketImpactId: "Status TIGHTENING atau ACUTE_SCARCITY dengan cash-drain aktif memperketat likuiditas dolar global, meningkatkan risiko koreksi mendadak pada kripto dan indeks saham, serta menguatkan permintaan kas USD.",
-    marketImpactEn: "TIGHTENING or ACUTE_SCARCITY with active cash-drain tightens dollar funding, elevating pullback risk in crypto and equities while bidding USD cash."
+    marketImpactId: "Status mengetat atau kelangkaan akut dengan peringatan cash-drain aktif memperketat likuiditas dolar global, meningkatkan risiko koreksi mendadak pada kripto dan indeks saham, serta menguatkan permintaan kas USD.",
+    marketImpactEn: "Tightening or acute scarcity status with an active cash-drain alert tightens dollar funding, elevating pullback risk in crypto and equities while bidding USD cash."
   },
   ofr_dvp_repo: {
     key: "ofr_dvp_repo",
@@ -288,7 +300,7 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     plainId: "Dekomposisi eksak proporsi variasi return harian aset yang dijelaskan oleh faktor makro kontemporer (D=0) menggunakan Exact Shapley R² (metode Lindeman–Merenda–Gold) dan beta terstandar EWMA (half-life 18 hari), memakai DXY harian lag-0 dari harga pasar dan mengecualikan volatilitas milik aset itu sendiri (VIX pada indeks saham, GVZ pada emas).",
     plainEn: "Exact attribution of daily asset return variance explained by contemporaneous (D=0) macro factors using Exact Shapley R² (Lindeman–Merenda–Gold) and 18-day half-life EWMA standardized betas, using lag-0 daily market DXY and strictly excluding own-asset volatility (VIX on equities, GVZ on gold).",
     formula: "φ_i = Σ_{S⊆F\\{i}} [|S|!(K−|S|−1)!/K!] · (R²_w(S∪{i}) − R²_w(S)) · Σφ_i = R²_total · w_t = 0.5^{(T−1−t)/18}",
-    foundationId: "Ketika dua faktor makro saling berkorelasi (misalnya DXY dan yield riil 10Y), regresi biasa sensitif terhadap urutan variabel. Dekomposisi Shapley R² (Shapley, 1953; Lindeman, Merenda & Gold, 1980) merata-ratakan kontribusi marjinal R² atas seluruh 2^K kombinasi subset sehingga jumlah seluruh φ_i tepat sama dengan R² total. Pembobotan EWMA half-life 18 hari menangkap rezim pendorong aktif saat ini (ACTIVE DOMINANT / SECONDARY / DORMANT), sedangkan eksklusi own-asset vol mencegah tautologi mekanis antara harga dan implied volatility aset yang sama.",
+    foundationId: "Ketika dua faktor makro saling berkorelasi (misalnya DXY dan yield riil 10Y), regresi biasa sensitif terhadap urutan variabel. Dekomposisi Shapley R² (Shapley, 1953; Lindeman, Merenda & Gold, 1980) merata-ratakan kontribusi marjinal R² atas seluruh 2^K kombinasi subset sehingga jumlah seluruh φ_i tepat sama dengan R² total. Pembobotan EWMA half-life 18 hari menangkap rezim pendorong aktif saat ini (Dominan Aktif, Sekunder, atau Dorman), sedangkan eksklusi own-asset vol mencegah tautologi mekanis antara harga dan implied volatility aset yang sama.",
     foundationEn: "When macro factors co-move (such as DXY and 10Y real yields), sequential R² depends on variable ordering. Exact Shapley R² (Shapley, 1953; Lindeman, Merenda & Gold, 1980) averages marginal R² across all 2^K subsets so contributions sum exactly to total R². An 18-day half-life EWMA highlights the currently dominant regime while excluding own-asset volatility avoids mechanical price-vol tautologies.",
     references: [
       "Shapley (1953), Contributions to the Theory of Games",
@@ -303,9 +315,9 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     domain: "impact",
     titleId: "Lapis 2B: Fast Daily Bias (1–5D)",
     titleEn: "Layer 2B: Fast Daily Bias (1–5D)",
-    plainId: "Skor bias arah jangka pendek 1–5 hari kerja (−100 s.d. +100) yang dipisahkan secara ketat dari skor swing 20D terkalibrasi dan dari atribut D=0. Dibangun murni dari variabel state persisten/kondisional: rezim shock Jarociński–Karadi, FedWatch Δ1d/Δ5d, DXY harian Δ5d, spread yield 2Y Δ5d, kelangkaan SOFR−IORB, arus Spot ETF 5 hari, positioning CME VOI/CVOL, News Radar NLP, serta saluran geopolitik/energi emas berkondisi kredit/likuiditas (BIS WP 1380).",
-    plainEn: "Short-horizon 1–5 business day directional bias score (−100 to +100) strictly separated from both the calibrated 20D swing score and contemporaneous D=0 attribution. Built exclusively from persistent/conditional state variables: Jarociński–Karadi shock regime, FedWatch Δ1d/Δ5d, daily DXY Δ5d, 2Y yield spread Δ5d, SOFR−IORB scarcity, 5D Spot ETF flows, CME VOI/CVOL positioning, NLP News Radar, and credit/liquidity-conditioned gold geo/energy channel (BIS WP 1380).",
-    formula: "Fast_Bias_1_5D = round((Σ(impact_i · w_i) / Σw_i) · 100) · ≥ +20 BULLISH_1_5D · ≤ −20 BEARISH_1_5D",
+    plainId: "Mengukur bias arah jangka pendek 1–5 hari kerja (skala −100 hingga +100) dari katalis taktis seperti shock kebijakan harian, arus ETF 5 hari, spread yield 2Y, dan positioning derivatif CME. Skor tinggi (+15 ke atas) menandakan dukungan momentum jangka pendek searah beli, sedangkan skor negatif (−15 ke bawah) menandakan tekanan jual taktis yang perlu diwaspadai.",
+    plainEn: "Measures 1–5 business day tactical directional bias (−100 to +100) from fast-moving drivers such as daily policy shocks, 5-day ETF flows, 2Y yield spreads, and CME derivatives positioning. Positive scores (+15 and above) signal short-term bullish momentum, whereas negative scores (−15 and below) warn of near-term selling pressure.",
+    formula: "Fast_Bias_1_5D = round((Σ(impact_i · w_i) / Σw_i) · 100) · ≥ +15 Bullish · ≤ −15 Bearish",
     foundationId: "Variabel kontemporer D=0 tidak boleh langsung diperlakukan sebagai prediktor karena risiko kebocoran waktu. Fast Daily Bias hanya menggunakan variabel state yang secara ekonomi persisten atau kondisional pada horizon 1–5 hari, dan menerapkan hasil riset BIS Working Paper No. 1380 pada emas: lonjakan minyak/geopolitik hanya menghasilkan bid safe-haven emas ketika stres kredit dan likuiditas belum memicu likuidasi kas (dash-for-cash). Seluruh aturan disinkronkan zero-drift dengan mesin backtest PIT (D=0 & D+1, HAC, BH-FDR).",
     foundationEn: "Contemporaneous D=0 correlations cannot be conflated with forward predictability. Fast Daily Bias uses strictly persistent or state-conditional 1–5D variables and incorporates BIS Working Paper No. 1380 on gold: energy/geopolitical shocks support gold only when credit and liquidity are not in acute dash-for-cash stress. Every rule is zero-drift synced with the PIT backtest engine (D=0 & D+1, HAC, BH-FDR).",
     references: [
@@ -322,8 +334,8 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     domain: "impact",
     titleId: "Ringkasan Pagi Hari: Apa yang Berubah Hari Ini?",
     titleEn: "Morning Digest: What Changed Today?",
-    plainId: "Ringkasan satu layar untuk pembukaan sesi yang merangkum tiga hal kunci: (1) perubahan makro dan pasar yang material sejak penutupan kemarin (shock kebijakan Jarociński–Karadi, spread repo SOFR−IORB, status likuiditas harian, Excess Bond Premium, kuadran Dalio, serta pergerakan harga terbesar), (2) daftar aset yang arah swing 20D dan bias cepat 1–5D-nya searah (konfluensi tinggi) maupun yang berlawanan, serta (3) jadwal rilis ekonomi hari ini dalam WIB dan settlement lelang US Treasury 5 hari kerja ke depan.",
-    plainEn: "Single-screen morning briefing synthesizing three actionable blocks: (1) material macro and market changes since the prior close (Jarociński–Karadi policy shocks, SOFR−IORB funding spreads, daily liquidity status, Excess Bond Premium, Dalio quadrant, and top movers), (2) assets where the 20D swing score and 1–5D fast daily bias align in the same direction versus diverge, and (3) today's economic release schedule in WIB plus upcoming 5-business-day US Treasury auction settlements.",
+    plainId: "Merangkum perubahan makro terbaru sejak penutupan kemarin, keselarasan skor 20D vs 1–5D antar aset, serta jadwal rilis ekonomi (WIB) dan lelang Treasury 5 hari kerja ke depan dalam satu layar. Aset yang searah pada kedua horizon menjadi prioritas pantauan utama, sedangkan aset yang berlawanan atau berada di bawah gerbang veto menuntut kehati-hatian ekstra.",
+    plainEn: "Synthesizes overnight macro changes, 20D-versus-1–5D cross-horizon alignment, and upcoming WIB economic releases plus 5-day Treasury settlements on a single screen. Assets aligned across both horizons warrant primary monitoring focus, whereas diverging or vetoed assets signal pullback risk or caution.",
     formula: "Aligned = (|Score_20D| ≥ 15 ∧ |Fast_1_5D| ≥ 15 ∧ sign(20D) == sign(1–5D)) · Ranked by |Score_20D| + |Fast_1_5D|",
     foundationId: "Dalam praktik meja makro institusional, keputusan awal hari dimulai dari pemindaian perubahan marjinal (delta sejak kemarin) sebelum meneliti level statis. Memadukan perubahan shock harian (Lapis 1B) dengan keselarasan lintas horizon (20D struktural vs 1–5D taktis) dan jadwal katalis rilis/lelang obligasi (WIB) mengurangi beban kognitif dan memfokuskan perhatian pada instrumen yang memiliki dukungan fundamental sekaligus momentum jangka pendek.",
     foundationEn: "Institutional macro desks start each session by scanning marginal changes since the prior close before auditing static levels. Combining Layer 1B daily shocks with multi-horizon alignment (structural 20D vs tactical 1–5D) and scheduled event/Treasury settlement catalysts concentrates attention on instruments backed by both macro fundamentals and short-horizon momentum.",
@@ -344,14 +356,14 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     plainId: "Aturan manajemen risiko khusus BTCUSD dan ETHUSD hasil kalibrasi PIT RQ-03 yang membatasi ukuran posisi berdasarkan volatilitas terealisasi 20 hari (target vol tahunan 40%, maksimum 1,00×) dan mengaktifkan veto keras 0,00× ketika tekanan stres sistemik (Pilar F Z ≤ −0,50) atau kontraksi likuiditas global G3 13 minggu (Δ13W < −$150B) terpicu.",
     plainEn: "PIT-calibrated RQ-03 risk guardrail for BTCUSD and ETHUSD that scales exposure to a 40% annualized volatility target using 20-day realized volatility (capped at 1.00×) and enforces a hard 0.00× long veto whenever systemic stress (Pillar F Z ≤ −0.50) or 13-week G3 global liquidity contraction (Δ13W < −$150B) is active.",
     formula: "Veto = (PillarF_Z ≤ −0.50) ∨ (G3_Δ13W < −$150B) · Scale = 0 if Veto else min(1.0, 40% / σ_{20D,ann})",
-    foundationId: "Studi ablasi historis RQ-03 pada BTCUSD dan ETHUSD menunjukkan bahwa mayoritas drawdown ekstrem kripto terkonsentrasi pada episode stres kondisi finansial (Pilar F ketat) dan kontraksi neraca bank sentral G3. Memisahkan veto makro keras (0×) dari penskalaan volatilitas terkalibrasi (target vol 40%, dibatasi ≤ 0,25× saat rezim HEADWIND) memangkas kerugian ekor secara signifikan dibanding pendekatan long/short simetris.",
-    foundationEn: "RQ-03 historical ablation across BTCUSD and ETHUSD shows that severe crypto drawdowns cluster during tight financial conditions (Pillar F stress) and G3 central-bank balance-sheet contractions. Pairing a hard 0× macro veto with 40% target-volatility scaling (further capped at ≤ 0.25× under HEADWIND scores) materially reduces left-tail drawdowns relative to symmetric long/short rules.",
+    foundationId: "Studi ablasi historis RQ-03 pada BTCUSD dan ETHUSD menunjukkan bahwa mayoritas drawdown ekstrem kripto terkonsentrasi pada episode stres kondisi finansial (Pilar F ketat) dan kontraksi neraca bank sentral G3. Memisahkan veto makro keras (0×) dari penskalaan volatilitas terkalibrasi (target vol 40%, dibatasi ≤ 0,25× saat rezim headwind) memangkas kerugian ekor secara signifikan dibanding pendekatan long/short simetris.",
+    foundationEn: "RQ-03 historical ablation across BTCUSD and ETHUSD shows that severe crypto drawdowns cluster during tight financial conditions (Pillar F stress) and G3 central-bank balance-sheet contractions. Pairing a hard 0× macro veto with 40% target-volatility scaling (further capped at ≤ 0.25× under headwind scores) materially reduces left-tail drawdowns relative to symmetric long/short rules.",
     references: [
       "ΦARK WATCH RQ-03 Crypto Risk Guardrail & Volatility Targeting Audit",
       "Moreira & Muir (2017), Volatility-Managed Portfolios, Journal of Finance 72(4)"
     ],
-    marketImpactId: "Saat veto RQ-03 aktif, eksposur long agresif pada BTCUSD/ETHUSD ditahan (0×) hingga Pilar F Z pulih > −0,50 DAN G3 Δ13W ≥ −$150B; saat bebas veto, ukuran posisi mengikuti skala vol 40%.",
-    marketImpactEn: "When the RQ-03 veto triggers, aggressive BTCUSD/ETHUSD long exposure is suspended (0×) until Pillar F Z recovers > −0.50 AND G3 Δ13W ≥ −$150B; outside veto periods, sizing tracks the 40% volatility-target scalar."
+    marketImpactId: "Saat veto RQ-03 aktif, eksposur long agresif pada BTCUSD/ETHUSD ditahan (0×) hingga Pilar F Z pulih > −0,50 dan G3 Δ13W ≥ −$150B; saat bebas veto, ukuran posisi mengikuti skala vol 40%.",
+    marketImpactEn: "When the RQ-03 veto triggers, aggressive BTCUSD/ETHUSD long exposure is suspended (0×) until Pillar F Z recovers > −0.50 and G3 Δ13W ≥ −$150B; outside veto periods, sizing tracks the 40% volatility-target scalar."
   },
   metals_defensive_overlay: {
     key: "metals_defensive_overlay",

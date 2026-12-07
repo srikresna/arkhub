@@ -8,9 +8,9 @@ export const WATCH_GLOSSARY_I098: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Lompatan Event Tersirat Opsi DJKS (σ_J) & Gerak Ekspektasi 0,798σ",
     titleEn: "DJKS Options-Implied Event Jump (σ_J) & 0.798σ Expected Move",
     plainId:
-      "Estimator selisih varians bebas-model Dubinsky–Johannes–Kaeck–Seeger (DJKS) yang mengekstrak volatilitas lompatan khusus hari rilis makro (σ_J) dari struktur tenor volatilitas tersirat opsi terdekat (CBOE VIX1D/VIX9D terhadap VIX untuk ES1, serta Deribit IV 7H terhadap IV 30H untuk BTCUSD dan ETHUSD), lalu mengonversinya menjadi gerak absolut ekspektasi harian √(2/π)·σ_J ≈ 0,798·σ_J bersama persentil IV pra-rilis 252 hari.",
+      "Mengukur besarnya lonjakan harga yang sudah diperhitungkan pasar opsi khusus untuk hari rilis data makro (CPI, NFP, FOMC) berdasarkan selisih volatilitas tersirat tenor pendek vs menengah pada S&P 500, BTC, dan ETH. Nilai gerak ekspektasi tinggi berarti pasar sudah membayar mahal proteksi kejutan (rawan pembalikan pasca rilis), sedangkan nilai rendah berarti risiko kejutan belum banyak dihargai.",
     plainEn:
-      "Model-free Dubinsky–Johannes–Kaeck–Seeger (DJKS) variance-difference estimator isolating scheduled macro release jump volatility (σ_J) from adjacent implied-volatility tenors (CBOE VIX1D/VIX9D versus VIX for ES1, and Deribit 7D versus 30D ATM IV for BTCUSD and ETHUSD), converted into an expected absolute event move √(2/π)·σ_J ≈ 0.798·σ_J alongside the 252-day pre-event IV percentile.",
+      "Estimates the options-implied price jump priced specifically for scheduled macro release days (CPI, NFP, FOMC) from short- versus medium-tenor implied volatility across S&P 500, BTC, and ETH. High expected moves mean event risk is heavily priced (raising post-release vol-crush odds), whereas low readings mean markets are pricing little gap risk.",
     formula:
       "σ_J = √(max(0, (σ_1^2 − σ_2^2) / (1/T_1 − 1/T_2))) · E[|r_J|] = √(2/π) · σ_J ≈ 0.798 · σ_J",
     foundationId:
@@ -33,9 +33,9 @@ export const WATCH_GLOSSARY_I098: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Matriks Kejutan Makro Bersyarat Rezim (ρ_SB × COT_Z × JK × HAR-RV-J)",
     titleEn: "Regime-Conditional Macro Surprise Matrix (ρ_SB × COT_Z × JK × HAR-RV-J)",
     plainId:
-      "Kerangka evaluasi reaksi kejutan makro kausal PIT di 10 keluarga rilis utama (CPI, Core CPI, NFP, Core PCE, FOMC, ISM Manufaktur, ISM Jasa, Penjualan Ritel, Klaim Pengangguran, dan PDB) yang mengondisikan sensitivitas harga terhadap korelasi Saham–Obligasi bergulir 60 hari (ρ_SB), kepadatan posisi CFTC COT (|z| ≥ 1,5), tingkat kelanjutan vs pembalikan yield D0 Jarociński–Karadi, serta rasio peluruhan lompatan HAR-RV-J.",
+      "Memetakan bagaimana reaksi historis aset terhadap 10 keluarga kejutan data makro utama (CPI, NFP, FOMC, PDB, dll.) berubah sesuai rezim korelasi Saham–Obligasi dan kepadatan posisi COT. Kejutan yang searah rezim aktif cenderung berlanjut beberapa hari, sedangkan kejutan yang menabrak posisi COT padat lebih sering berbalik cepat.",
     plainEn:
-      "Strictly causal PIT macro surprise evaluation across 10 major release families (CPI, Core CPI, NFP, Core PCE, FOMC, ISM Manufacturing, ISM Services, Retail Sales, Jobless Claims, and GDP) conditioning return sensitivity on the 60-day rolling Stock–Bond correlation (ρ_SB), pre-event CFTC COT crowding (|z| ≥ 1.5), Jarociński–Karadi D0 yield-retention continuation versus fade rates, and HAR-RV-J jump decay ratios.",
+      "Maps how asset reactions across 10 major macro surprise families (CPI, NFP, FOMC, GDP, etc.) depend on the active Stock–Bond correlation regime and pre-event COT crowding. Regime-aligned surprises tend to follow through over multiple sessions, whereas surprises colliding with crowded COT positioning fade more often.",
     formula:
       "S_k(t) = (Actual_t − Consensus_t) / σ_{k, ≤t−1} · Regime(ρ_{SB}) = {INFLATION_RATES if ρ_{SB} > 0.1; GROWTH if ρ_{SB} < −0.1}",
     foundationId:
@@ -59,9 +59,9 @@ export const WATCH_GLOSSARY_I098: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "DIY Indeks Dark Pool Konstituen (DIX · Reg SHO FINRA)",
     titleEn: "DIY Constituent Dark Pool Index (DIX · FINRA Reg SHO)",
     plainId:
-      "Indeks akumulasi dark-pool berbobot nilai dolar konstituen S&P 500 dan Nasdaq-100 yang dihitung dari volume short harian FINRA Reg SHO dikalikan harga penutupan saham konstituen: Σ(short_vol · close) / Σ(total_vol · close), dilengkapi Z-score bergulir 20 hari dan 60 hari.",
+      "Mengukur akumulasi beli institusional di luar bursa utama (dark pool) pada saham konstituen S&P 500 dan Nasdaq-100 menggunakan volume short berbobot nilai dolar FINRA Reg SHO. Nilai DIX tinggi (≥ 45%) menandakan penyerapan saham aktif oleh institusi besar, sedangkan nilai rendah (< 40%) menandakan minat beli institusional yang tipis.",
     plainEn:
-      "Dollar-weighted S&P 500 and Nasdaq-100 constituent dark-pool accumulation index computed from daily FINRA Reg SHO short volume weighted by constituent closing prices: Σ(short_vol · close) / Σ(total_vol · close), paired with 20-day and 60-day rolling Z-scores.",
+      "Measures institutional off-exchange (dark-pool) buying across S&P 500 and Nasdaq-100 constituents using dollar-weighted FINRA Reg SHO short-sale volume. High DIX readings (≥ 45%) signal active institutional accumulation, whereas low readings (< 40%) point to thin institutional sponsorship.",
     formula:
       "DIX_t = Σ_{i ∈ Index} (ShortVol_{i,t} · Close_{i,t}) / Σ_{i ∈ Index} (TotalVol_{i,t} · Close_{i,t}) · z_{60d} = (DIX_t − μ_{60}) / σ_{60}",
     foundationId:
@@ -84,9 +84,9 @@ export const WATCH_GLOSSARY_I098: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Persentase Bobot Buyback Blackout Korporasi (Rule 10b-18)",
     titleEn: "Corporate Buyback Blackout Weight Percentage (Rule 10b-18)",
     plainId:
-      "Persentase bobot kapitalisasi konstituen SPY (S&P 500) dan QQQ (Nasdaq-100) yang sedang berada di dalam jendela larangan pembelian kembali saham sukarela menjelang rilis laporan keuangan kuartalan, diaproksimasi secara standar sebagai rentang [tanggal_rilis − 30 hari, tanggal_rilis + 2 hari].",
+      "Mengukur persentase bobot indeks S&P 500 dan Nasdaq-100 yang sedang terlarang melakukan pembelian kembali saham (buyback) sukarela menjelang rilis laporan keuangan kuartalan. Persentase blackout tinggi (≥ 50%) menipiskan bantalan beli korporasi sehingga indeks lebih rentan koreksi, sedangkan persentase rendah berarti dukungan beli korporasi kembali aktif.",
     plainEn:
-      "Percentage of SPY (S&P 500) and QQQ (Nasdaq-100) index weight currently inside the voluntary pre-earnings corporate share-repurchase blackout window, standardized as [report_date − 30 days, report_date + 2 days].",
+      "Measures the capitalization weight of S&P 500 and Nasdaq-100 companies currently inside their voluntary pre-earnings share-repurchase blackout window. High blackout percentages (≥ 50%) thin corporate bid support and raise drawdown sensitivity, whereas low levels signal active corporate buyback liquidity.",
     formula:
       "BlackoutPct_t = Σ_{i : t ∈ [E_i − 30d, E_i + 2d]} w_i · PeakBlackout ⇔ BlackoutPct_t ≥ 50%",
     foundationId:
@@ -98,9 +98,9 @@ export const WATCH_GLOSSARY_I098: Readonly<Record<string, WatchGlossaryEntry>> =
       "Busch & Obernberger (2017), Actual Share Repurchases, Price Efficiency, and the Information Content of Stock Prices, Review of Financial Studies 30(1)"
     ],
     marketImpactId:
-      "Saat bobot blackout menembus ≥ 50% (PEAK_BLACKOUT), kedalaman bid korporasi menipis sehingga ekuitas AS (ES1/NQ1) lebih rentan terhadap air-pocket drawdown ketika kejutan makro atau kenaikan volatilitas VIX terjadi.",
+      "Saat bobot blackout menembus ≥ 50% (puncak blackout), kedalaman bid korporasi menipis sehingga ekuitas AS (ES1/NQ1) lebih rentan terhadap penurunan cepat ketika kejutan makro atau kenaikan volatilitas VIX terjadi.",
     marketImpactEn:
-      "When blackout weight reaches ≥ 50% (PEAK_BLACKOUT), corporate bid depth thins, leaving US equity indices (ES1/NQ1) more vulnerable to air-pocket drawdowns during macro shocks or VIX spikes."
+      "When blackout weight reaches ≥ 50% (peak blackout), corporate bid depth thins, leaving US equity indices (ES1/NQ1) more vulnerable to sharp liquidity-gap drawdowns during macro shocks or VIX spikes."
   },
   puell_hash_ribbons: {
     key: "puell_hash_ribbons",
@@ -109,9 +109,9 @@ export const WATCH_GLOSSARY_I098: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Bitcoin Puell Multiple, Hash Ribbons & % Suplai di Bursa",
     titleEn: "Bitcoin Puell Multiple, Hash Ribbons & % Supply on Exchanges",
     plainId:
-      "Rangkaian metrik siklus penambang dan pasokan on-chain Bitcoin dari CoinMetrics Community: Puell Multiple (nilai penerbitan harian BTC dalam USD dibagi rata-rata bergulir kausal 365 hari), Hash Ribbons (persilangan MA 30H vs MA 60H hashrate jaringan untuk mendeteksi kapitulasi dan pemulihan penambang), serta persentase suplai beredar yang tersimpan di alamat bursa.",
+      "Melacak kesehatan ekonomi penambang Bitcoin (Puell Multiple dan Hash Ribbons) serta porsi suplai BTC yang parkir di bursa dari data on-chain CoinMetrics. Nilai Puell rendah bersama pemulihan hashrate dan turunnya suplai bursa menandakan fase akumulasi nilai, sedangkan Puell tinggi dengan arus masuk bursa menandakan fase distribusi.",
     plainEn:
-      "Bitcoin miner-economics and on-chain supply cycle telemetry from CoinMetrics Community: the Puell Multiple (daily USD issuance divided by its causal 365-day moving average), Hash Ribbons (30D versus 60D network hashrate moving-average crossover tracking miner capitulation and recovery), and percentage of circulating supply held on exchange addresses.",
+      "Tracks Bitcoin miner profitability and capitulation cycles (Puell Multiple and Hash Ribbons) alongside the share of BTC supply sitting on exchanges. Low Puell readings with recovering hashrate and falling exchange supply flag accumulation zones, whereas high Puell readings with rising exchange balances indicate late-cycle distribution.",
     formula:
       "Puell_t = IssUSD_t / MA_{365}(IssUSD)_t · ExSupplyPct_t = (SplyExNtv_t / SplyCur_t) × 100%",
     foundationId:
@@ -134,9 +134,9 @@ export const WATCH_GLOSSARY_I098: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Impuls Kredit Tiongkok BIS (WS_TC) & Indikator Utama OECD CLI",
     titleEn: "BIS China Credit Impulse (WS_TC) & OECD Composite Leading Indicators (CLI)",
     plainId:
-      "Indikator siklus manufaktur dan permintaan komoditas global yang menggabungkan rasio kredit sektor swasta non-keuangan terhadap PDB Tiongkok dari BIS (WS_TC v2.0, dengan turunan kedua Δ² sebagai impuls kredit berjeda publikasi PIT +90 hari) bersama Composite Leading Indicators (CLI) bulanan OECD untuk AS, Tiongkok, Inggris, Jepang, G20, dan Zona Euro (G4E).",
+      "Mengukur percepatan aliran kredit baru Tiongkok terhadap PDB (data BIS) bersamaan dengan indikator pendahulu siklus manufaktur OECD CLI untuk ekonomi utama dunia. Kenaikan impuls kredit dan CLI di atas 100 menandakan ekspansi permintaan komoditas industri, sedangkan penurunan keduanya memperingatkan perlambatan siklus manufaktur global.",
     plainEn:
-      "Global industrial-cycle and commodity-demand indicators pairing Bank for International Settlements China private non-financial credit-to-GDP (WS_TC v2.0, whose second difference Δ² defines the credit impulse under a strict +90-day PIT lag) with monthly OECD Composite Leading Indicators (CLI) across the US, China, UK, Japan, G20, and Eurozone (G4E).",
+      "Measures the acceleration of new Chinese private credit relative to GDP (BIS data) alongside OECD Composite Leading Indicators across major global economies. Rising credit impulse and CLI readings above 100 point to industrial commodity expansion, while falling readings signal global manufacturing deceleration.",
     formula:
       "CreditImpulse_{CN,t} = Δ_4(CreditGDP_t) − Δ_4(CreditGDP_{t−1}) · CLI_{100} = Trend-Restored Amplitude-Adjusted Cycle",
     foundationId:
@@ -160,15 +160,15 @@ export const WATCH_GLOSSARY_I098: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Yale Shiller CAPE & Excess CAPE Yield (ECY)",
     titleEn: "Yale Shiller CAPE & Excess CAPE Yield (ECY)",
     plainId:
-      "Pengukur valuasi ekuitas AS jangka panjang dan premi risiko ekuitas relatif terhadap imbal hasil obligasi riil dari seri historis Robert Shiller (1871–sekarang): Cyclically Adjusted P/E (CAPE, harga riil dibagi rata-rata laba riil 10 tahun) serta Excess CAPE Yield (ECY = 1/CAPE − imbal hasil riil 10Y US Treasury).",
+      "Mengukur valuasi saham AS jangka panjang (rasio CAPE 10 tahun Robert Shiller) serta keunggulannya dibandingkan imbal hasil obligasi riil 10 tahun (Excess CAPE Yield / ECY). Nilai ECY tinggi berarti saham menawarkan imbal hasil relatif menarik terhadap obligasi, sedangkan ECY rendah menandakan valuasi mahal dengan bantalan tipis saat yield naik.",
     plainEn:
-      "Long-horizon US equity valuation and relative equity-risk-premium gauge from Robert Shiller's historical series (1871–present): the Cyclically Adjusted Price-to-Earnings ratio (CAPE, real price divided by 10-year average real earnings) and Excess CAPE Yield (ECY = 1/CAPE − 10-year real US Treasury yield).",
+      "Measures long-term US equity valuation (Robert Shiller's 10-year CAPE ratio) and its yield advantage over 10-year real Treasury bonds (Excess CAPE Yield / ECY). High ECY signals attractive relative equity compensation, whereas compressed ECY indicates rich valuations with little cushion against rising real yields.",
     formula:
       "CAPE_t = P^{real}_t / ((1/10) Σ_{k=0}^{9} E^{real}_{t−k}) · ECY_t = (1 / CAPE_t) − r^{real}_{10Y,t}",
     foundationId:
       "Campbell & Shiller (1998) dan Shiller, Black & Jivraj (2020) menunjukkan bahwa meskipun CAPE absolut tidak efektif untuk timing jangka pendek, Excess CAPE Yield (ECY) yang membandingkan imbal hasil laba siklikal dengan imbal hasil obligasi riil 10 tahun secara konsisten menjelaskan perbedaan imbal hasil ekses saham terhadap obligasi dalam horizon multi-tahun.",
     foundationEn:
-      "Campbell & Shiller (1998) and Shiller, Black & Jivraj (2020) show that while raw CAPE is a poor short-term timing tool, Excess CAPE Yield (ECY) comparing cyclically adjusted earnings yield against 10-year real bond yields robustly frames long-term excess returns of equities over Treasuries.",
+      "Campbell & Shiller (1998) and Shiller, Black & Jivraj (2020) show that while raw CAPE is a poor short-term timing tool, Excess CAPE Yield (ECY) comparing cyclically adjusted earnings yield against 10-year real bond yields consistently frames long-term excess returns of equities over Treasuries.",
     references: [
       "Campbell & Shiller (1998), Valuation Ratios and the Long-Run Stock Market Outlook, Journal of Portfolio Management 24(2)",
       "Shiller, Black & Jivraj (2020), Making Sense of Sky-High Stock Prices (Excess CAPE Yield), Yale Economics / Barclays"
@@ -185,9 +185,9 @@ export const WATCH_GLOSSARY_I098: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Skew Nowcast Pra-Rilis & Probabilitas Pasar Prediksi (Kalshi / Polymarket)",
     titleEn: "Pre-Release Nowcast Skew & Prediction Market Odds (Kalshi / Polymarket)",
     plainId:
-      "Pengukuran asimetri ekspektasi pra-rilis yang menyandingkan model nowcast resmi real-time (Cleveland Fed Inflation Nowcasting, Atlanta Fed GDPNow, Philadelphia Fed SPF) serta probabilitas kontrak biner pasar prediksi teregulasi dan terdesentralisasi (Kalshi dan Polymarket) terhadap konsensus ekonom, distandarkan secara kausal PIT menjadi nowcastSkewZ.",
+      "Membandingkan proyeksi real-time resmi (Cleveland Fed Inflation Nowcast, Atlanta Fed GDPNow) dan probabilitas pasar prediksi (Kalshi, Polymarket) terhadap konsensus ekonom menjelang rilis data makro. Deviasi besar dari konsensus memberi peringatan dini potensi kejutan satu arah, sedangkan pembacaan mendekati nol berarti ekspektasi pasar dan ekonom selaras.",
     plainEn:
-      "Pre-release expectation-asymmetry metric aligning live official nowcasts (Cleveland Fed Inflation Nowcasting, Atlanta Fed GDPNow, Philadelphia Fed SPF) and binary event-contract probabilities from regulated and decentralized prediction markets (Kalshi and Polymarket) against economist consensus, causally standardized into PIT nowcastSkewZ.",
+      "Compares real-time official nowcasts (Cleveland Fed Inflation, Atlanta Fed GDPNow) and prediction-market odds (Kalshi, Polymarket) against economist consensus before macro releases. Large deviations warn of asymmetric surprise risk, while readings near zero show market pricing and consensus agree.",
     formula:
       "nowcastSkewZ = (EnsembleNowcast_t − Consensus_t) / σ_{PIT, ≤t−1} · Dispersion = Std(Sources_t)",
     foundationId:

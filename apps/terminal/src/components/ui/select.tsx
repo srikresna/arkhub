@@ -20,7 +20,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        "font-mono-num inline-flex h-7 cursor-pointer items-center justify-between gap-1.5 rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground transition-colors outline-none hover:border-[var(--border-strong)] focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+        "font-mono-num inline-flex h-7 cursor-pointer items-center justify-between gap-1.5 rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)] disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
@@ -46,7 +46,7 @@ function SelectContent({
         position={position}
         sideOffset={4}
         className={cn(
-          "z-50 max-h-72 min-w-[6rem] overflow-hidden rounded-[6px] border border-[var(--border-strong)] bg-popover p-1 text-popover-foreground shadow-[var(--shadow-float)]",
+          "z-[75] max-h-72 min-w-[6rem] overflow-hidden rounded-[6px] border border-[var(--border-strong)] bg-popover p-1 text-popover-foreground shadow-[var(--shadow-float)]",
           className
         )}
         {...props}
@@ -66,7 +66,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "font-mono-num relative flex w-full cursor-pointer items-center rounded-[3px] py-1.5 pr-7 pl-2 text-xs outline-none select-none data-[highlighted]:bg-secondary data-[highlighted]:text-[var(--accent-phi)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "font-mono-num relative flex w-full cursor-pointer items-center rounded-[3px] py-1.5 pr-7 pl-2 text-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)] data-[highlighted]:bg-secondary data-[highlighted]:text-[var(--accent-phi)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
       {...props}

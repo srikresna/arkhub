@@ -136,7 +136,10 @@ export function FlowI096EnergyChart({
     eiaMap && Object.values(eiaMap).some((arr) => Array.isArray(arr) && arr.length > 0)
   )
 
-  const wowTone = eiaWowPolarityTone(latestRaw?.wow_change)
+  const isSpr = activeSpec.id === "WCSSTUS1"
+  const wowTone = eiaWowPolarityTone(
+    isSpr && isNum(latestRaw?.wow_change) ? -latestRaw.wow_change : latestRaw?.wow_change
+  )
 
   return (
     <FunnelPanel
@@ -154,8 +157,12 @@ export function FlowI096EnergyChart({
       asOfUtc={latestRaw?.ts ?? data?.as_of ?? asOfUtc}
       beginnerSummary={
         isId
-          ? "Menampilkan tren stok fisik energi AS dibandingkan pita musiman 5 tahun (P25–P75 & Median) serta batang perubahan mingguan WoW. Penambahan stok (+ Build, merah) cenderung bearish untuk harga energi; penarikan stok (− Draw, hijau) cenderung bullish."
-          : "Plots official US EIA physical energy inventories against 5-year same-week seasonal bands (P25–P75 & Median) and weekly build/draw bars. Inventory builds (+, red) are typically bearish for energy prices while draws (−, green) are bullish."
+          ? isSpr
+            ? "Cadangan Strategis AS (SPR / WCSSTUS1) memiliki polaritas terbalik terhadap stok komersial: pelepasan SPR (−, merah) menambah pasokan minyak ke pasar (bearish), sedangkan pengisian ulang SPR (+, hijau) menyerap pasokan pasar (bullish)."
+            : "Menampilkan tren stok fisik energi AS dibandingkan pita musiman 5 tahun (P25–P75 & Median) serta batang perubahan mingguan WoW. Penambahan stok komersial (+ Build, merah) cenderung bearish untuk harga energi; penarikan stok (− Draw, hijau) cenderung bullish."
+          : isSpr
+            ? "US Strategic Petroleum Reserve (SPR / WCSSTUS1) carries inverted market polarity vs commercial stocks: SPR release (−, red) adds market supply (bearish), while SPR refill (+, green) absorbs open-market supply (bullish)."
+            : "Plots official US EIA physical energy inventories against 5-year same-week seasonal bands (P25–P75 & Median) and weekly build/draw bars. Commercial inventory builds (+, red) are typically bearish for energy prices while draws (−, green) are bullish."
       }
       headerRight={
         latestRaw ? (
@@ -167,7 +174,17 @@ export function FlowI096EnergyChart({
               WoW {formatEiaWowChange(latestRaw.wow_change, activeSpec.rawUnit)}
             </Badge>
             {isNum(latestRaw.pctile_5y) && (
-              <Badge variant={latestRaw.pctile_5y <= 25 ? "profit" : latestRaw.pctile_5y >= 75 ? "loss" : "secondary"}>
+              <Badge
+                variant={
+                  isSpr
+                    ? "secondary"
+                    : latestRaw.pctile_5y <= 25
+                      ? "profit"
+                      : latestRaw.pctile_5y >= 75
+                        ? "loss"
+                        : "secondary"
+                }
+              >
                 5Y P{Math.round(latestRaw.pctile_5y)}
               </Badge>
             )}
@@ -320,9 +337,13 @@ export function FlowI096EnergyChart({
                         fill={
                           !isNum(entry.wow) || entry.wow === 0
                             ? palette.slate
-                            : entry.wow > 0
-                              ? palette.rose
-                              : palette.emerald
+                            : isSpr
+                              ? entry.wow > 0
+                                ? palette.emerald
+                                : palette.rose
+                              : entry.wow > 0
+                                ? palette.rose
+                                : palette.emerald
                         }
                       />
                     ))}
@@ -350,9 +371,13 @@ export function FlowI096EnergyChart({
           )}
 
           <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-            {isId
-              ? "1 MBBL = 1.000 bbl (dikonversi ke Million Barrels · BCF untuk NatGas) · Batang Merah (+) = Build (Bearish) · Batang Hijau (−) = Draw (Bullish)"
-              : "1 MBBL = 1,000 bbl (converted to Million Barrels · BCF for NatGas) · Red Bar (+) = Build (Bearish) · Green Bar (−) = Draw (Bullish)"}
+            {isSpr
+              ? isId
+                ? "SPR (WCSSTUS1 · Polaritas Terbalik): Batang Merah (−) = SPR Release menambah pasokan pasar (Bearish) · Batang Hijau (+) = SPR Refill menyerap pasokan (Bullish)"
+                : "SPR (WCSSTUS1 · Inverted Polarity): Red Bar (−) = SPR release adds market supply (Bearish) · Green Bar (+) = SPR refill absorbs market supply (Bullish)"
+              : isId
+                ? "1 MBBL = 1.000 bbl (dikonversi ke Million Barrels · BCF untuk NatGas) · Batang Merah (+) = Build (Bearish) · Batang Hijau (−) = Draw (Bullish)"
+                : "1 MBBL = 1,000 bbl (converted to Million Barrels · BCF for NatGas) · Red Bar (+) = Build (Bearish) · Green Bar (−) = Draw (Bullish)"}
           </div>
         </div>
       )}

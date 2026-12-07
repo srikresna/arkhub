@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { ArrowRight, BookOpen, CaretDown, CaretUp, ShieldWarning } from "@phosphor-icons/react"
+import { ArrowRight, BookOpen, CaretDown, CaretUp, Info, ShieldWarning } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { FxG8HeatmapMatrix } from "@/lib/api"
 import { buildG8HeatmapCorrReceipt } from "@/lib/auditReceipts"
@@ -10,10 +10,13 @@ import { CurrencyFlagBadge, CurrencyPairFlag } from "@/components/CurrencyFlagBa
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { GlossaryTerm } from "../../../components/MicroGlossaryTerm"
 import {
   filterHighCorrOverlaps,
   G8_HEATMAP_CURRENCIES,
+  heatmapCorrelationStyle,
   heatmapToneStyle,
+  PIT_CALIBRATED_FX_PAIRS,
   resolveHeatmapCellValue,
   type HeatmapLayerMode,
   type MomentumSubWindow
@@ -50,7 +53,7 @@ interface FxG8HeatmapMatrixProps {
 }
 
 export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
-  const { uiMode, openAssetDeepDive, openGlossary } = useTerminal()
+  const { theme, uiMode, openAssetDeepDive, openGlossary } = useTerminal()
   const isQuant = uiMode === "quant"
   const [mode, setMode] = useState<HeatmapLayerMode>("macro")
   const [momentumWindow, setMomentumWindow] = useState<MomentumSubWindow>("today")
@@ -81,6 +84,7 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
   }, [heatmap, selectedPair])
 
   const selectedEntry = heatmap?.matrix_28_pairs?.[effectiveSelectedPair] ?? null
+  const selectedIsCalibrated = selectedEntry ? PIT_CALIBRATED_FX_PAIRS.has(selectedEntry.pair) : false
   const baseCcy = selectedEntry ? heatmap?.currencies?.[selectedEntry.base] : null
   const quoteCcy = selectedEntry ? heatmap?.currencies?.[selectedEntry.quote] : null
   const overlaps = useMemo(() => filterHighCorrOverlaps(heatmap, 0.75), [heatmap])
@@ -138,6 +142,24 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)]/20 px-3.5 py-2.5 text-xs">
+        <div className="flex items-start gap-2">
+          <Info size={14} className="mt-0.5 shrink-0 text-[var(--semantic-warn)]" aria-hidden="true" />
+          <p className="leading-snug text-[var(--ink-secondary)]">
+            <strong className="font-semibold text-foreground">
+              {isId ? "Status Kalibrasi " : "Calibration Status "}
+              <GlossaryTerm termKey="fx_carry_crash_gate" label="RQ-09" />:
+            </strong>{" "}
+            {isId
+              ? "Hanya 3 major (EURUSD, USDJPY, GBPUSD) yang terkalibrasi PIT; 25 pasangan G8 lainnya berstatus Tampilan Saja (Display Only) hingga riset RQ-09 selesai."
+              : "Only 3 majors (EURUSD, USDJPY, GBPUSD) are PIT-calibrated; the other 25 G8 pairs are Display Only pending RQ-09 empirical validation."}
+          </p>
+        </div>
+        <Badge variant="warn">
+          {isId ? "RQ-09 Display Only (25/28)" : "RQ-09 Display Only (25/28)"}
+        </Badge>
+      </div>
+
       {!isQuant && heatmap.top_divergences.length > 0 && (
         <Card className="space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -197,7 +219,7 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
                     onClick={() => openAssetDeepDive(item.pair)}
                     className="min-h-[36px] gap-1 sm:min-h-7"
                   >
-                    <span>{isId ? "Analisa Pair" : "Analyze Pair"}</span>
+                    <span>{isId ? "Analisis Pair" : "Analyze Pair"}</span>
                     <ArrowRight size={11} />
                   </Button>
                 </div>
@@ -219,11 +241,20 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
               <Badge variant="phi">
                 DOL {fmtSigned(heatmap.dol_factor_z, 2, "σ")} · Carry {fmtSigned(heatmap.carry_factor_z, 2, "σ")}
               </Badge>
+              {heatmap.as_of && (
+                <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                  {isId ? "Per" : "As of"} {heatmap.as_of}
+                </span>
+              )}
             </div>
             <p className="text-[11px] text-[var(--ink-muted)]">
-              {isId
-                ? "Baris = Mata Uang Dasar, Kolom = Mata Uang Kuotasi. Klik sel mana pun untuk membuka inspektor faktor & tombol IMPACT."
-                : "Row = Base Currency, Column = Quote Currency. Click any cell to inspect factor decomposition and open IMPACT."}
+              {activeMode === "corr60d"
+                ? isId
+                  ? "Mode korelasi 60H menggunakan palet non-PnL (biru = korelasi searah, ungu = korelasi berlawanan). Klik sel untuk mengganti jangkar."
+                  : "60D Correlation mode uses a non-PnL scale (blue = positive correlation, violet = inverse correlation). Click any cell to change anchor."
+                : isId
+                  ? "Baris = Mata Uang Dasar, Kolom = Mata Uang Kuotasi. Klik sel mana pun untuk membuka inspektor faktor & tombol IMPACT."
+                  : "Row = Base Currency, Column = Quote Currency. Click any cell to inspect factor decomposition and open IMPACT."}
             </p>
           </div>
           <div className="flex items-center gap-1.5">
@@ -357,7 +388,10 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
                       momentumWindow,
                       effectiveSelectedPair
                     )
-                    const tone = heatmapToneStyle(cell.normalizedTone)
+                    const tone =
+                      activeMode === "corr60d"
+                        ? heatmapCorrelationStyle(cell.normalizedTone, theme)
+                        : heatmapToneStyle(cell.normalizedTone)
                     const isSelected = cell.canonicalPair === effectiveSelectedPair
                     return (
                       <td key={`${rowCcy}-${colCcy}`} className="p-0.5">
@@ -406,9 +440,15 @@ export function FxG8HeatmapMatrix({ isId, heatmap }: FxG8HeatmapMatrixProps) {
                 >
                   {isId ? "Skor" : "Score"} {fmtSigned(selectedEntry.macro_score, 1)}
                 </Badge>
-                <Badge variant="outline">
-              {isId ? "Tampilan Saja (RQ-09)" : "Display Only (RQ-09)"}
-            </Badge>
+                <Badge variant={selectedIsCalibrated ? "phi" : "warn"}>
+                  {selectedIsCalibrated
+                    ? isId
+                      ? "Terkalibrasi PIT"
+                      : "PIT Calibrated"
+                    : isId
+                      ? "Tampilan Saja (RQ-09)"
+                      : "Display Only (RQ-09)"}
+                </Badge>
               </div>
               <Button
                 variant="phi"

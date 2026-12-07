@@ -124,7 +124,7 @@ export function LandingHeader() {
             animate={{ opacity: 1, y: 0 }}
             exit={reduced ? undefined : { opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: PHARK_EASE }}
-            className="mt-2 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-[var(--shadow-float)] xl:hidden"
+            className="mt-2 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-float)] xl:hidden"
           >
             <nav aria-label={t.landing.navMobileAria} className="flex flex-col px-4 py-3">
               {navLinks.map((item) => (

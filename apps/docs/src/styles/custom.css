@@ -15,7 +15,7 @@
   --sl-color-gray-1: #e4e3de;
   --sl-color-gray-2: #b8b8c0;
   --sl-color-gray-3: #9898a2;
-  --sl-color-gray-4: #52525c;
+  --sl-color-gray-4: #8b8b96;
   --sl-color-gray-5: #27272c;
   --sl-color-gray-6: #121214;
   --sl-color-gray-7: #0b0b0d;
@@ -38,7 +38,7 @@
   --sl-color-gray-1: #1f1f24;
   --sl-color-gray-2: #4a4a4f;
   --sl-color-gray-3: #595960;
-  --sl-color-gray-4: #8a8984;
+  --sl-color-gray-4: #686762;
   --sl-color-gray-5: #dfddd7;
   --sl-color-gray-6: #efece6;
   --sl-color-gray-7: #f8f7f4;
@@ -50,6 +50,28 @@
   --ark-subtle: #efece6;
   --ark-border: #dfddd7;
   --ark-card-shadow: 0 10px 24px -12px rgba(11, 11, 12, 0.14);
+}
+
+@layer base {
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="switch"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
 
 html {
@@ -104,7 +126,7 @@ a {
   font-family: var(--sl-font-mono);
   font-size: 0.65rem;
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.08em;
   color: var(--sl-color-gray-2);
   text-transform: uppercase;
   padding-top: 0.1rem;
@@ -353,6 +375,55 @@ a {
 
 .ark-table-scroll tr:last-child td {
   border-bottom: none;
+}
+
+.ark-th-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: none;
+  border-bottom: 1px dashed var(--sl-color-gray-4);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ark-th-help:hover,
+.ark-th-help:focus-visible {
+  color: var(--ark-accent);
+  border-bottom-color: var(--ark-accent);
+}
+
+.ark-table-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--sl-color-gray-2);
+}
+
+.ark-table-legend-item {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: baseline;
+}
+
+.ark-table-legend-term {
+  font-family: var(--sl-font-mono);
+  font-weight: 600;
+  color: var(--sl-color-white);
+}
+
+.ark-table-legend-item[data-active="true"] {
+  color: var(--sl-color-white);
+}
+
+.ark-table-legend-item[data-active="true"] .ark-table-legend-term {
+  color: var(--ark-accent);
 }
 
 starlight-theme-select label,

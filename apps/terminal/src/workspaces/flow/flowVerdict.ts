@@ -82,6 +82,7 @@ interface ComputeFlowVerdictParams {
   readonly subView: FlowSubView
   readonly finraRollupPoints: readonly (readonly [string, number])[]
   readonly effectiveEntity: string
+  readonly etfAssetMetric?: "btc" | "eth" | "gld" | "slv"
   readonly locale: VerdictInput["lang"]
   readonly isId: boolean
   readonly rawRows: readonly WatchDomainRawRow[]
@@ -89,10 +90,52 @@ interface ComputeFlowVerdictParams {
   readonly asOfUtc: string | null | undefined
 }
 
+function resolveEtfMetric(
+  etfAssetMetric: "btc" | "eth" | "gld" | "slv" | undefined,
+  effectiveEntity: string
+): "btc" | "eth" | "gld" | "slv" {
+  if (etfAssetMetric) return etfAssetMetric
+  const low = effectiveEntity.toLowerCase()
+  if (low.includes("eth")) return "eth"
+  if (low.includes("gld") || low.includes("gold")) return "gld"
+  if (low.includes("slv") || low.includes("silver")) return "slv"
+  return "btc"
+}
+
+function computeSovereignStaleWarning(
+  periods: readonly (string | null | undefined)[],
+  asOfUtc: string | null | undefined,
+  isId: boolean
+): string | null {
+  const candidates = [...periods, asOfUtc]
+    .filter((p): p is string => typeof p === "string" && p.trim().length >= 7)
+    .map((p) => {
+      const clean = p.trim().slice(0, 10)
+      const normalized = clean.length === 7 ? `${clean}-01` : clean
+      const ts = Date.parse(normalized)
+      return Number.isFinite(ts) ? { raw: clean, ts } : null
+    })
+    .filter((x): x is { raw: string; ts: number } => x !== null)
+  if (candidates.length === 0) {
+    return isId
+      ? "Tanggal rilis terakhir cadangan fisik belum tersedia."
+      : "Latest physical reserve release date is unavailable."
+  }
+  const latest = candidates.reduce((a, b) => (b.ts > a.ts ? b : a))
+  const ageDays = Math.floor((Date.now() - latest.ts) / 86_400_000)
+  if (ageDays > 45) {
+    return isId
+      ? `Data bulanan terbaru bertanggal ${latest.raw} (${ageDays} hari lalu). Rilis cadangan bank sentral dan brankas fisik memiliki jeda pelaporan 1 bulan.`
+      : `Latest monthly print is dated ${latest.raw} (${ageDays}d old). Central bank and physical vault reports carry a 1-month publication lag.`
+  }
+  return null
+}
+
 export function computeFlowVerdict({
   subView,
   finraRollupPoints,
   effectiveEntity,
+  etfAssetMetric,
   locale,
   isId,
   rawRows,
@@ -165,7 +208,7 @@ export function computeFlowVerdict({
               return ps > 1e-9 ? (prevSlice[prevSlice.length - 1] - pm) / ps : 0
             })()
           : null
-      const label = target ? formatContractLabel(target) : "COT"
+      const label = target ? `${formatContractLabel(target)} (52W Net)` : "COT (52W Net)"
       return {
         verdictInput: {
           metricId: "COT_Z",
@@ -245,28 +288,81 @@ export function computeFlowVerdict({
   if (subView === "etf_flows") {
     const daily = (
       summary as {
-        readonly daily?: readonly { readonly date: string; readonly btc_etf_musd?: number | null }[]
+        readonly daily?: readonly {
+          readonly date: string
+          readonly btc_etf_musd?: number | null
+          readonly eth_etf_musd?: number | null
+          readonly gld_tonnes?: number | null
+          readonly slv_shares?: number | null
+        }[]
       } | null
     )?.daily
-    const recent = (daily ?? [])
-      .filter((r) => typeof r.btc_etf_musd === "number" && Number.isFinite(r.btc_etf_musd))
-      .slice(-5)
-    if (recent.length > 0) {
-      const net5d = recent.reduce((acc, r) => acc + Number(r.btc_etf_musd ?? 0), 0)
+    const activeMetric = resolveEtfMetric(etfAssetMetric, effectiveEntity)
+    if (activeMetric === "btc" || activeMetric === "eth") {
+      const label = activeMetric === "eth" ? "ETH Spot ETF" : "BTC Spot ETF"
+      const recent = (daily ?? [])
+        .map((r) => ({
+          date: r.date,
+          val: activeMetric === "eth" ? r.eth_etf_musd : r.btc_etf_musd
+        }))
+        .filter((r): r is { date: string; val: number } => typeof r.val === "number" && Number.isFinite(r.val))
+        .slice(-5)
+      if (recent.length > 0) {
+        const net5d = recent.reduce((acc, r) => acc + r.val, 0)
+        return {
+          verdictInput: {
+            metricId: "ETF_FLOW",
+            label,
+            lang: locale,
+            value: Number(net5d.toFixed(1)),
+            unit: "$M",
+            asOf: recent[recent.length - 1].date,
+            freq: "D",
+            delta: null,
+            deltaWindowLabel: isId ? "5h" : "5d",
+            extra: { symbol: label }
+          },
+          directVerdict: null
+        }
+      }
+      return { verdictInput: null, directVerdict: null }
+    }
+
+    const isGld = activeMetric === "gld"
+    const label = isGld ? "GLD Gold ETF" : "SLV Silver ETF"
+    const stockSeries = (daily ?? [])
+      .map((r) => ({
+        date: r.date,
+        val: isGld ? r.gld_tonnes : r.slv_shares
+      }))
+      .filter((r): r is { date: string; val: number } => typeof r.val === "number" && Number.isFinite(r.val))
+    if (stockSeries.length >= 2) {
+      const latest = stockSeries[stockSeries.length - 1]
+      const base = stockSeries[Math.max(0, stockSeries.length - 6)]
+      const delta = latest.val - base.val
+      const unitLabel = isGld ? "t" : "shares"
+      const formattedDelta = isGld
+        ? `${delta > 0 ? "+" : ""}${delta.toFixed(2)} ${unitLabel}`
+        : `${delta > 0 ? "+" : ""}${Math.round(delta).toLocaleString("en-US")} ${unitLabel}`
+      const formattedLevel = isGld
+        ? `${latest.val.toFixed(1)} ${unitLabel}`
+        : `${Math.round(latest.val).toLocaleString("en-US")} ${unitLabel}`
+      const severity = delta > 0 ? "opportunity" : delta < 0 ? "watch" : "calm"
+      const headline = isId
+        ? `${label} (${latest.date}): kepemilikan fisik ${formattedLevel} dengan perubahan 5 hari ${formattedDelta}. ${delta > 0 ? "Penambahan stok fisik mendukung permintaan logam." : delta < 0 ? "Pengurangan stok fisik menandakan arus keluar sementara." : "Kepemilikan fisik stabil tanpa perubahan bersih."}`
+        : `${label} (${latest.date}): physical holdings at ${formattedLevel} with 5-day change of ${formattedDelta}. ${delta > 0 ? "Physical accumulation supports metal demand." : delta < 0 ? "Net physical redemptions signal near-term outflow pressure." : "Physical holdings are flat over the 5-day window."}`
       return {
-        verdictInput: {
-          metricId: "ETF_FLOW",
-          label: "BTC Spot ETF",
-          lang: locale,
-          value: Number(net5d.toFixed(1)),
-          unit: "$M",
-          asOf: recent[recent.length - 1].date,
-          freq: "D",
-          delta: null,
-          deltaWindowLabel: isId ? "5h" : "5d",
-          extra: { symbol: "BTC Spot ETF" }
-        },
-        directVerdict: null
+        verdictInput: null,
+        directVerdict: {
+          headline,
+          watchNextId: `Pantau arus harian ${label} berikutnya untuk melihat apakah akumulasi atau penarikan fisik berlanjut.`,
+          watchNextEn: `Watch subsequent daily ${label} holdings prints to confirm whether physical creations or redemptions persist.`,
+          severity,
+          staleWarning: null,
+          simulationNote: null,
+          minObsNote: null,
+          tier: "A"
+        }
       }
     }
     return { verdictInput: null, directVerdict: null }
@@ -295,6 +391,11 @@ export function computeFlowVerdict({
       const headline = isId
         ? `Cadangan fisik sovereign: PBoC Gold ${pboc ? `${pboc.value.toFixed(1)} ${pboc.unit}` : "—"}${pbocDelta !== null ? ` (Δ ${pbocDelta >= 0 ? "+" : ""}${pbocDelta.toFixed(2)})` : ""}, LBMA Gold ${lbmaGold ? `${lbmaGold.value.toFixed(0)} ${lbmaGold.unit}` : "—"}. ${accum ? "Akumulasi emas bank sentral tetap menjadi penopang struktural logam mulia." : "Perubahan cadangan fisik bergerak stabil tanpa lonjakan akumulasi baru."}`
         : `Sovereign physical reserves: PBoC Gold ${pboc ? `${pboc.value.toFixed(1)} ${pboc.unit}` : "—"}${pbocDelta !== null ? ` (Δ ${pbocDelta >= 0 ? "+" : ""}${pbocDelta.toFixed(2)})` : ""}, LBMA Gold ${lbmaGold ? `${lbmaGold.value.toFixed(0)} ${lbmaGold.unit}` : "—"}. ${accum ? "Continued central-bank gold accumulation provides structural support for precious metals." : "Physical reserve levels are steady without an acute accumulation spike."}`
+      const staleWarning = computeSovereignStaleWarning(
+        [pboc?.period, lbmaGold?.period],
+        asOfUtc,
+        isId
+      )
       return {
         verdictInput: null,
         directVerdict: {
@@ -304,7 +405,7 @@ export function computeFlowVerdict({
           watchNextEn:
             "Watch next monthly PBoC gold reserve updates and LBMA/LME physical inventory prints at month-turn to confirm sustained structural accumulation.",
           severity: accum ? "opportunity" : "calm",
-          staleWarning: null,
+          staleWarning,
           simulationNote: null,
           minObsNote: null,
           tier: "A"

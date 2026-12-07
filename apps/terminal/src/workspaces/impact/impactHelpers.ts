@@ -22,6 +22,14 @@ export const CANONICAL_SYMBOL_ALIASES: Readonly<Record<string, string>> = {
   BRENT: "BZ1"
 }
 
+export function isAssetDisplayOnlyPendingRq09(asset: AssetImpactItem): boolean {
+  const topStatus = (asset as { readonly calibration_status?: string | null }).calibration_status
+  if (String(topStatus ?? "").trim().toUpperCase() === "DISPLAY_ONLY_PENDING_RQ09") return true
+  return asset.drivers.some(
+    (d) => String(d.calibration_status ?? "").trim().toUpperCase() === "DISPLAY_ONLY_PENDING_RQ09"
+  )
+}
+
 export function resolveImpactSelectedAsset(
   assets: readonly AssetImpactItem[],
   activeSymbol: string

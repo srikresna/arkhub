@@ -318,30 +318,48 @@ export function deriveFedWatchData(rawFedwatch: Record<string, unknown> | null |
       }[]
     >
   } | null
+  const scaleProbRow = (ease: number, hold: number, hike: number) => {
+    const e = Number.isFinite(ease) ? ease : 0
+    const h = Number.isFinite(hold) ? hold : 0
+    const k = Number.isFinite(hike) ? hike : 0
+    const rowSum = e + h + k
+    const mult = rowSum > 0 && rowSum <= 1.5 ? 100 : 1
+    return {
+      ease: Number((e * mult).toFixed(1)),
+      hold: Number((h * mult).toFixed(1)),
+      hike: Number((k * mult).toFixed(1))
+    }
+  }
   const mapMeeting = (m: {
     readonly meeting_date: string
     readonly prob_ease: number
     readonly prob_hold: number
     readonly prob_hike: number
     readonly implied_rate?: number | null
-  }): FedWatchMeetingRow => ({
-    meeting: m.meeting_date.slice(0, 10),
-    ease: Number((m.prob_ease > 1 ? m.prob_ease : m.prob_ease * 100).toFixed(1)),
-    hold: Number((m.prob_hold > 1 ? m.prob_hold : m.prob_hold * 100).toFixed(1)),
-    hike: Number((m.prob_hike > 1 ? m.prob_hike : m.prob_hike * 100).toFixed(1)),
-    impliedRate: m.implied_rate
-  })
+  }): FedWatchMeetingRow => {
+    const scaled = scaleProbRow(m.prob_ease, m.prob_hold, m.prob_hike)
+    return {
+      meeting: m.meeting_date.slice(0, 10),
+      ease: scaled.ease,
+      hold: scaled.hold,
+      hike: scaled.hike,
+      impliedRate: m.implied_rate
+    }
+  }
   const meetings = (fw?.meetings ?? []).slice(0, 8).map(mapMeeting)
   const ecbMeetings = (fw?.ecb_meetings ?? []).map(mapMeeting)
   const history: Record<string, readonly FedWatchHistoryPoint[]> = {}
   for (const [md, rows] of Object.entries(fw?.history_by_meeting ?? {})) {
-    history[md.slice(0, 10)] = rows.map((r) => ({
-      date: r.date.slice(0, 10),
-      ease: Number((r.prob_ease > 1 ? r.prob_ease : r.prob_ease * 100).toFixed(1)),
-      hold: Number((r.prob_hold > 1 ? r.prob_hold : r.prob_hold * 100).toFixed(1)),
-      hike: Number((r.prob_hike > 1 ? r.prob_hike : r.prob_hike * 100).toFixed(1)),
-      impliedRate: r.implied_rate ?? null
-    }))
+    history[md.slice(0, 10)] = rows.map((r) => {
+      const scaled = scaleProbRow(r.prob_ease, r.prob_hold, r.prob_hike)
+      return {
+        date: r.date.slice(0, 10),
+        ease: scaled.ease,
+        hold: scaled.hold,
+        hike: scaled.hike,
+        impliedRate: r.implied_rate ?? null
+      }
+    })
   }
   return {
     fedwatchMeetings: meetings,
@@ -357,10 +375,12 @@ export function deriveVolTermData(
 ): {
   readonly volCurve: readonly VolCurveRow[]
   readonly volRatio: { readonly ratio: number | null; readonly state: string | null }
+  readonly vixVix3mRatio: number | null
 } {
   const vt = (rawVolterm ?? null) as {
     readonly series?: readonly CurveSeriesItem[]
     readonly ratio_9d_vix?: number | null
+    readonly vix_vix3m_ratio?: number | null
     readonly state?: string | null
     readonly ratio?: {
       readonly ratio?: number | null
@@ -452,9 +472,21 @@ export function deriveVolTermData(
   const rawRatio = nestedRatio?.ratio ?? vt?.ratio_9d_vix ?? null
   const ratioVal = typeof rawRatio === "number" && Number.isFinite(rawRatio) ? rawRatio : null
   const stateVal = nestedRatio?.state ?? vt?.state ?? null
+  const vixRow = out.find((r) => r.tenor === "30D (VIX)")
+  const vix3mRow = out.find((r) => r.tenor === "3M (VIX3M)")
+  const computedVix3mRatio =
+    vixRow && vix3mRow && vix3mRow.value > 0
+      ? Number((vixRow.value / vix3mRow.value).toFixed(3))
+      : null
+  const rawVix3mRatio = vt?.vix_vix3m_ratio
+  const vixVix3mRatio =
+    typeof rawVix3mRatio === "number" && Number.isFinite(rawVix3mRatio)
+      ? rawVix3mRatio
+      : computedVix3mRatio
 
   return {
     volCurve: out,
-    volRatio: { ratio: ratioVal, state: stateVal }
+    volRatio: { ratio: ratioVal, state: stateVal },
+    vixVix3mRatio
   }
 }

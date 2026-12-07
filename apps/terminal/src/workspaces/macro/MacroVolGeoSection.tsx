@@ -39,9 +39,27 @@ interface MacroVolDollarGeoRowProps {
   readonly isId: boolean
   readonly volCurve: readonly VolCurveInput[]
   readonly volRatio: { readonly ratio: number | null; readonly state: string | null }
+  readonly vixVix3mRatio?: number | null
   readonly dollarHistory: readonly { readonly ts: string; readonly value: number }[]
   readonly dollarLatest: number | null | undefined
   readonly bundles: BundleMap | undefined
+}
+
+function volStateBadgeVariant(state: string | null | undefined): "loss" | "warn" | "profit" | "outline" {
+  const s = (state ?? "").trim().toUpperCase()
+  if (s === "BACKWARDATION" || s === "STRESS" || s === "INVERTED") return "loss"
+  if (s === "ELEVATED" || s === "WATCH" || s === "FLAT") return "warn"
+  if (s === "CONTANGO" || s === "STEEP_CONTANGO" || s === "NORMAL" || s === "CALM") return "profit"
+  return "outline"
+}
+
+function breadthStateBadgeVariant(state: string | null | undefined): "loss" | "profit" | "outline" {
+  const s = (state ?? "").trim().toUpperCase()
+  if (s === "BROAD_RALLY" || s === "RISK_ON" || s === "STRONG_ADVANCE") return "profit"
+  if (s === "BROAD_SELLOFF" || s === "RISK_OFF" || s === "NARROW_SELLOFF" || s === "WEAK" || s === "DECLINING") {
+    return "loss"
+  }
+  return "outline"
 }
 
 function humanizeVolState(raw: string | null | undefined): string {
@@ -64,6 +82,7 @@ export function MacroVolDollarGeoRow({
   isId,
   volCurve,
   volRatio,
+  vixVix3mRatio,
   dollarHistory,
   dollarLatest,
   bundles
@@ -103,11 +122,26 @@ export function MacroVolDollarGeoRow({
               : "Upward Contango reflects calm markets; Backwardation (ratio ≥ 1.0) signals acute hedging panic."
           }
           headerRight={
-            volRatio.state ? (
-              <Badge variant={volRatio.state === "BACKWARDATION" ? "loss" : "profit"}>
-                {humanizeVolState(volRatio.state)}
-              </Badge>
-            ) : undefined
+            <div className="flex flex-wrap items-center gap-1.5">
+              {typeof vixVix3mRatio === "number" && Number.isFinite(vixVix3mRatio) && (
+                <Badge
+                  variant={
+                    vixVix3mRatio >= 1.0
+                      ? "loss"
+                      : vixVix3mRatio >= 0.92
+                        ? "warn"
+                        : "outline"
+                  }
+                >
+                  VIX/VIX3M {vixVix3mRatio.toFixed(3)}
+                </Badge>
+              )}
+              {volRatio.state && (
+                <Badge variant={volStateBadgeVariant(volRatio.state)}>
+                  {humanizeVolState(volRatio.state)}
+                </Badge>
+              )}
+            </div>
           }
         >
           {volCurve.length >= 2 ? (
@@ -127,7 +161,7 @@ export function MacroVolDollarGeoRow({
               {isId ? "Membutuhkan minimal 2 tenor VIX untuk kurva." : "Awaiting at least 2 VIX tenors for curve."}
             </div>
           )}
-          <div className={volCurve.length === 1 ? "mt-2 grid grid-cols-1 gap-2" : volCurve.length === 2 ? "mt-2 grid grid-cols-2 gap-2" : "mt-2 grid grid-cols-3 gap-2"}>
+          <div className={volCurve.length === 1 ? "mt-2 grid grid-cols-1 gap-2" : volCurve.length === 2 ? "mt-2 grid grid-cols-2 gap-2" : "mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"}>
             {volCurve.map((v) => (
               <button
                 key={v.seriesId}
@@ -277,7 +311,7 @@ export function MacroCrossVolBreadthPanel({
       glossaryKey="move_skew_vol"
       headerRight={
         eqBreadth?.latest ? (
-          <Badge variant={eqBreadth.latest.state === "BROAD_RALLY" ? "profit" : eqBreadth.latest.state === "MIXED" ? "outline" : "loss"}>
+          <Badge variant={breadthStateBadgeVariant(eqBreadth.latest.state)}>
             S&P Breadth {eqBreadth.latest.pct_advancing.toFixed(1)}% · {humanizeVolState(eqBreadth.latest.state)}
           </Badge>
         ) : undefined
@@ -303,7 +337,7 @@ export function MacroCrossVolBreadthPanel({
                 <div className="font-mono-num mt-0.5 text-sm font-semibold">{v.value.toFixed(2)}</div>
                 <div className="font-mono-num flex items-center justify-between text-[9px] text-[var(--ink-muted)]">
                   <span>{v.ts}</span>
-                  <span>{v.chg_20d >= 0 ? `+${v.chg_20d}` : v.chg_20d}</span>
+                  <span>20D {v.chg_20d > 0 ? `+${v.chg_20d}` : v.chg_20d}</span>
                 </div>
               </button>
             ))}

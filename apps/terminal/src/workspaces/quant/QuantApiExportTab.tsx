@@ -273,8 +273,8 @@ print("PIT as_of:", pit["asOf"], list(pit["series"].keys()))`
               <div className="space-y-2 rounded-[6px] border border-[var(--accent-phi)] bg-[var(--accent-phi-soft)]/35 p-3">
                 <div className="text-xs font-semibold text-[var(--accent-phi)]">
                   {isId
-                    ? "Salin token ini sekarang — hanya ditampilkan sekali!"
-                    : "Copy this token now — it will only be displayed once!"}
+                    ? "Salin token ini sekarang. Token hanya ditampilkan satu kali."
+                    : "Copy this token now. It will only be displayed once."}
                 </div>
                 <div className="flex items-center gap-2">
                   <code className="font-mono-num flex-1 overflow-x-auto rounded-[4px] border border-border bg-card px-2 py-1.5 text-[11px] text-foreground">

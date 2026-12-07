@@ -105,7 +105,7 @@ export function MacroFinancialConditionsPanel({
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-1.5 text-xs">
+      <div className="grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-3">
         <button
           type="button"
           onClick={() => openSeriesProvenance("FRED:WRESBAL")}
@@ -345,13 +345,23 @@ export function MacroTreasuryFiscalPanel({
   )
 }
 
-export function resolveXccyBadgeVariant(state: string | null | undefined): "loss" | "warn" | "profit" {
+export function resolveXccyBadgeVariant(
+  state: string | null | undefined
+): "loss" | "warn" | "profit" | "outline" {
   const normalized = (state ?? "").trim().toUpperCase()
   if (normalized === "USD_SHORTAGE") return "loss"
   if (normalized === "MILD_STRESS" || normalized === "MILD_USD_SHORTAGE" || normalized === "TIGHT") {
     return "warn"
   }
-  return "profit"
+  if (
+    normalized === "NORMAL" ||
+    normalized === "CALM" ||
+    normalized === "USD_ABUNDANT" ||
+    normalized === "ABUNDANT"
+  ) {
+    return "profit"
+  }
+  return "outline"
 }
 
 interface MacroMoneyMarketPlumbingPanelProps {
@@ -398,7 +408,7 @@ export function MacroMoneyMarketPlumbingPanel({
       headerRight={
         xccy ? (
           <Badge variant={resolveXccyBadgeVariant(xccy.state)}>
-            xccy {xccy.front_contract}: {xccy.basis_bps >= 0 ? `+${xccy.basis_bps}` : xccy.basis_bps} bp
+            xccy {xccy.front_contract}: {xccy.basis_bps > 0 ? `+${xccy.basis_bps}` : xccy.basis_bps} bp
           </Badge>
         ) : undefined
       }
@@ -413,7 +423,7 @@ export function MacroMoneyMarketPlumbingPanel({
           {plumbing?.sofr_iorb_bp !== null && plumbing?.sofr_iorb_bp !== undefined && (
             <button type="button" onClick={() => openSeriesProvenance("FRED:SOFR")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
               <div className="text-[10px] text-[var(--ink-muted)]">SOFR − IORB</div>
-              <div className="font-mono-num font-semibold">{plumbing.sofr_iorb_bp >= 0 ? `+${plumbing.sofr_iorb_bp}` : plumbing.sofr_iorb_bp} bp</div>
+              <div className="font-mono-num font-semibold">{plumbing.sofr_iorb_bp > 0 ? `+${plumbing.sofr_iorb_bp}` : plumbing.sofr_iorb_bp} bp</div>
             </button>
           )}
           {plumbing?.commercial_paper_b && (
@@ -440,7 +450,7 @@ export function MacroMoneyMarketPlumbingPanel({
           {(plumbing?.spreads ?? []).slice(0, 6).map((sp) => (
             <button key={sp.series_id} type="button" onClick={() => openSeriesProvenance(sp.series_id)} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
               <div className="truncate text-[10px] text-[var(--ink-muted)]">{sp.label}</div>
-              <div className="font-mono-num font-semibold">{sp.value_bp >= 0 ? `+${sp.value_bp}` : sp.value_bp} bp</div>
+              <div className="font-mono-num font-semibold">{sp.value_bp > 0 ? `+${sp.value_bp}` : sp.value_bp} bp</div>
               <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{sp.ts}</div>
             </button>
           ))}
@@ -452,7 +462,7 @@ export function MacroMoneyMarketPlumbingPanel({
                 EUR/USD CIP Basis · {xccy.front_contract} (IMM {xccy.imm_date})
               </span>
               <span className="font-mono-num text-xs font-semibold">
-                {xccy.basis_bps >= 0 ? `+${xccy.basis_bps}` : xccy.basis_bps} bp · r_US {xccy.r_us}% / r_EU {xccy.r_eu}%
+                {xccy.basis_bps > 0 ? `+${xccy.basis_bps}` : xccy.basis_bps} bp · r_US {xccy.r_us}% / r_EU {xccy.r_eu}%
               </span>
             </div>
           </div>

@@ -17,6 +17,7 @@ import type { WatchDataDisclosures } from "@/lib/api"
 import { useTerminal } from "@/context/TerminalContext"
 import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import {
   bundleLatest,
@@ -109,7 +110,7 @@ export function MacroCorporateCreditRow({
               No credit spread timeline
             </div>
           )}
-          <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-xs">
+          <div className="mt-2.5 grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-3">
             {[
               { sid: "EODHD:CMDI", label: "NY Fed CMDI (Mkt)", item: cmdiMarket },
               { sid: "EODHD:CMDI_IG", label: "CMDI Inv. Grade", item: cmdiIg },
@@ -191,13 +192,24 @@ export function MacroFedCreditPanel({ isId, deepBundles }: MacroFedCreditPanelPr
     readonly fcig_1y_latest?: { readonly ts: string; readonly value: number } | null
     readonly fcig_history?: readonly { readonly ts: string; readonly fcig_3y: number }[]
     readonly bis_credit_gap?: { readonly ts: string; readonly value: number } | null
+    readonly bis_credit_gap_history?: readonly { readonly ts: string; readonly value: number }[]
   } | null
+  const bisGapHistory = useMemo(
+    () => [...(bankCredit?.bis_credit_gap_history ?? [])],
+    [bankCredit?.bis_credit_gap_history]
+  )
 
   return (
     <FunnelPanel
       title={isId ? "Fed Excess Bond Premium (EBP), FCI-G, Kredit Bank (SLOOS & H.8) & BIS Gap" : "Fed EBP, FCI-G GDP Impulse, Bank Credit (SLOOS & H.8) & BIS Credit Gap"}
       stage="LOCAL"
       glossaryKey="fed_ebp"
+      headerRight={
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <GlossaryTerm termKey="fed_fcig" label="FCI-G" />
+          <GlossaryTerm termKey="bank_credit_sloos" label="SLOOS / H.8" />
+        </div>
+      }
       beginnerSummary={
         isId
           ? "EBP (Gilchrist–Zakrajšek, sejak 1973) mengukur premi risiko kredit korporasi murni; FCI-G mengukur rem/dorongan pasar keuangan ke PDB (pp); SLOOS & H.8 memantau pengetatan kredit bank; BIS Credit Gap memantau leverage makroprudensial Basel III."
@@ -263,6 +275,31 @@ export function MacroFedCreditPanel({ isId, deepBundles }: MacroFedCreditPanelPr
           <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{bankCredit?.bis_credit_gap?.ts ?? "—"}</div>
         </button>
       </div>
+      {bisGapHistory.length > 1 && (
+        <div className="mt-3 rounded-[4px] border border-border bg-secondary/35 p-2.5">
+          <div className="mb-1.5 flex items-center justify-between gap-2 text-[10px]">
+            <span className="font-mono-num font-semibold text-[var(--ink-muted)] uppercase">
+              {isId ? "Histori BIS Credit-to-GDP Gap AS (24 Kuartal · pp)" : "US BIS Credit-to-GDP Gap History (24Q · pp)"}
+            </span>
+            <span className="font-mono-num text-[var(--ink-muted)]">
+              {bisGapHistory[0]?.ts ?? "—"} → {bisGapHistory[bisGapHistory.length - 1]?.ts ?? "—"}
+            </span>
+          </div>
+          <div className="h-32 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={bisGapHistory} margin={{ left: 0, right: 10 }}>
+                <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 9 }} minTickGap={22} />
+                <YAxis unit="pp" tick={{ fill: "var(--ink-muted)", fontSize: 9 }} width={38} />
+                <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                <ReferenceLine y={0} stroke="var(--border-strong)" />
+                <ReferenceLine y={2} stroke={palette.amber} strokeDasharray="3 3" />
+                <Area type="monotone" dataKey="value" name="BIS Credit Gap (pp)" stroke={palette.blue} fill={palette.blueFill} strokeWidth={1.8} isAnimationActive={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
     </FunnelPanel>
   )
 }

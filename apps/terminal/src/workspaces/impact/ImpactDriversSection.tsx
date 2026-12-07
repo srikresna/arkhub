@@ -16,7 +16,7 @@ import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   buildHyOas3yTooltip,
   humanizeImpactText,
@@ -31,12 +31,14 @@ function HyOas3yWindowPill({ tooltip }: { readonly tooltip: string }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span
-          title={tooltip}
-          className="font-mono-num inline-flex cursor-help items-center rounded-[3px] border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)]/50 px-1.5 py-0.5 text-[9px] font-medium text-[var(--semantic-warn)]"
+        <button
+          type="button"
+          tabIndex={0}
+          aria-label="3Y Window disclosure"
+          className="font-mono-num inline-flex cursor-help items-center rounded-[3px] border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)]/50 px-1.5 py-0.5 text-[9px] font-medium text-[var(--semantic-warn)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
         >
           3Y Window
-        </span>
+        </button>
       </TooltipTrigger>
       <TooltipContent>{tooltip}</TooltipContent>
     </Tooltip>
@@ -189,9 +191,8 @@ export function ImpactDriversSection({
   const hyOasTooltip = buildHyOas3yTooltip(isId, disclosures?.d032HyOas3yWindow)
 
   return (
-    <TooltipProvider>
-      <CollapsibleDeepDive
-        key={`drivers-${symbol}-${uiMode}`}
+    <CollapsibleDeepDive
+      key={`drivers-${symbol}-${uiMode}`}
         title={
           isQuant
             ? isId
@@ -420,8 +421,7 @@ export function ImpactDriversSection({
               </div>
             </div>
           )}
-        </div>
-      </CollapsibleDeepDive>
-    </TooltipProvider>
+      </div>
+    </CollapsibleDeepDive>
   )
 }

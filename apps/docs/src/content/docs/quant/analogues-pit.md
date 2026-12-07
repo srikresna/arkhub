@@ -27,7 +27,7 @@ flowchart LR
 
 ## 2. Three Complementary Similarity Metrics
 
-No single distance measure captures every dimension of macro similarity. The workbench provides three institutional metrics so analysts can verify whether historical matches remain robust across methods.
+No single distance measure captures every dimension of macro similarity. The workbench provides three institutional metrics so analysts can verify whether historical matches remain consistent across methods.
 
 ### Mahalanobis Distance (Covariance-Adjusted Proximity)
 
@@ -67,7 +67,7 @@ Adjacent trading days inside the same historical month share nearly identical ma
 
 - **Episode Separation**: Top analogues enforce a minimum calendar separation between selected episodes so each match represents an independent historical regime.
 - **Forward Return Fan (`20D` and `60D`)**: For every matched episode, the workbench compiles subsequent business-day asset returns across metals, energy, US equity indices, FX majors, and crypto, displaying the **median path**, **P25–P75 interquartile band**, **P10–P90 tail envelope**, and **directional hit rate**.
-- **Risk Calibration**: When the P10–P90 fan is wide despite a positive median, historical precedent signals high outcome dispersion — favoring smaller position sizes or tighter risk budgets rather than aggressive directional bets.
+- **Risk Calibration**: When the P10–P90 fan is wide despite a positive median, historical precedent signals high outcome dispersion, favoring smaller position sizes or tighter risk budgets rather than aggressive directional bets.
 
 ## 4. Related References & Terminal Links
 

@@ -62,8 +62,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "ACCOMMODATIVE" || norm === "FALLING") {
         return {
           block,
-          verdictId: `Sikap kebijakan moneter longgar (${state}): rem suku bunga The Fed mereda dan mendukung ekspansi.`,
-          verdictEn: `Monetary policy stance is accommodative (${state}): easing rate brakes support risk expansion.`,
+          verdictId: `Sikap kebijakan moneter longgar (${state}): tekanan suku bunga The Fed mereda dan mendukung ekspansi.`,
+          verdictEn: `Monetary policy stance is accommodative (${state}): lower policy rates support risk expansion.`,
           impactId: "Positif bagi saham siklikal, obligasi, emas, dan kripto.",
           impactEn: "Supportive for cyclicals, duration, gold, and crypto."
         }
@@ -122,7 +122,7 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
             : `10Y TIPS real yields are falling (${state}): lower opportunity cost supports duration and non-yielding assets.`,
           impactId: z <= -0.5
             ? "Relaksasi taktis bagi XAUUSD, XAGUSD, dan saham pertumbuhan."
-            : "Angin pendorong utama bagi XAUUSD, XAGUSD, BTC, dan Nasdaq.",
+            : "Pendorong utama bagi XAUUSD, XAGUSD, BTC, dan Nasdaq.",
           impactEn: z <= -0.5
             ? "Tactical relief for Gold, Silver, and high-duration equities."
             : "Primary tailwind for Gold, Silver, BTC, and Nasdaq."
@@ -208,7 +208,7 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
               ? `Inflation is stable near the 2% Fed target (${state}) with no new acceleration.`
               : `Inflation momentum is stable (${state}), without triggering an abrupt policy shift.`,
           impactId: z <= -0.5
-            ? "Inflasi lengket menjaga suku bunga bertahan tinggi lebih lama."
+            ? "Inflasi persisten menjaga suku bunga bertahan tinggi lebih lama."
             : z >= 0.5
               ? "Kondusif bagi obligasi dan aset berisiko."
               : "Tidak menjadi penghalang utama tren saat ini.",
@@ -250,7 +250,7 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
         return {
           block,
           verdictId: `Pertumbuhan ekonomi & tenaga kerja AS sedang melambat (${state}): momentum aktivitas riil melemah.`,
-          verdictEn: `US growth and labor momentum are decelerating (${state}): real-economy pulse is losing steam.`,
+          verdictEn: `US growth and labor momentum are decelerating (${state}): real-economy momentum is slowing.`,
           impactId: "Waspada komoditas industri & siklikal; obligasi & emas diuntungkan jika pelambatan berlanjut.",
           impactEn: "Headwind for industrial cyclicals; favors defensive duration and gold if slowdown deepens."
         }
@@ -285,8 +285,8 @@ export function buildPillarConclusion(block: string, z: number, state: string): 
       if (norm === "CONTRACTING") {
         return {
           block,
-          verdictId: `Likuiditas bersih sedang menyusut (${state}): penarikan neraca (QT) atau kenaikan TGA menipiskan bahan bakar reli.`,
-          verdictEn: `System net liquidity is contracting (${state}): QT or TGA rebuild drains high-beta fuel.`,
+          verdictId: `Likuiditas bersih sedang menyusut (${state}): penarikan neraca (QT) atau kenaikan TGA mengurangi dukungan likuiditas pasar.`,
+          verdictEn: `System net liquidity is contracting (${state}): QT or TGA rebuild drains liquidity support for high-beta assets.`,
           impactId: "Hati-hati breakout palsu pada kripto & aset beta tinggi.",
           impactEn: "Higher false-breakout risk in crypto and high-beta assets."
         }

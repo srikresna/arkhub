@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import type { LiveVerdict } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import type {
   I095VolPlumbingBundle,
@@ -6,13 +7,19 @@ import type {
   I096PlumbingEnergyChartsBundle
 } from "@/lib/api"
 import {
+  buildPythonVerifyScript,
+  type CalculationReceiptData
+} from "@/lib/auditReceipts"
+import {
   formatUsdBillions,
   isFiniteNum as isNum,
   resolveLatestOfrRepoSpread
 } from "@/lib/i096Format"
+import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { MacroI095PlumbingVolCard } from "@/workspaces/macro/MacroI095PlumbingVolCard"
 import { MacroI096PlumbingCharts } from "@/workspaces/macro/MacroI096PlumbingCharts"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
+import { DeskContextBar, type DeskAlertTriggerPreset, type DeskGlossaryChip } from "./DeskActionBar"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
 import { DeskI098PlumbingPanel } from "./DeskI098CrossAssetPanels"
 
@@ -34,6 +41,20 @@ const PLUMBING_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "DIY:BUYBACK_BLACKOUT_SPY_PCT", labelId: "SPY Buyback Blackout", labelEn: "SPY Buyback Blackout", unit: "%", decimals: 1 }
 ]
 
+const PLUMBING_GLOSSARY: readonly DeskGlossaryChip[] = [
+  { termKey: "treasury_basis_trade_squeeze", label: "Basis-Trade Squeeze" },
+  { termKey: "ofr_stfm_fsi", label: "OFR FSI" },
+  { termKey: "ofr_dvp_repo", label: "DVP−SOFR" },
+  { termKey: "vvix_cor_vol", label: "VVIX" },
+  { termKey: "vvix_cor_vol", label: "COR1M" },
+  { termKey: "constituent_dix", label: "DIX" }
+]
+
+const PLUMBING_ALERTS: readonly DeskAlertTriggerPreset[] = [
+  { key: "basis_trade_squeeze", labelId: "Alert Basis-Trade", labelEn: "Basis-Trade Alert" },
+  { key: "repo_sofr_stress", labelId: "Alert Stres Repo", labelEn: "Repo Stress Alert" }
+]
+
 interface DeskPlumbingPageProps {
   readonly isId: boolean
   readonly deepBundles: Record<string, unknown> | null | undefined
@@ -47,9 +68,10 @@ function fmtBp(v: number | null): string {
 export function resolveBasisTradeKpiState(
   squeeze: boolean,
   minUstZ: number | null
-): { readonly value: string; readonly tone: "loss" | "warn" | "profit" } {
+): { readonly value: string; readonly tone: "loss" | "warn" | "profit" | "neutral" } {
   if (squeeze) return { value: "SQUEEZE", tone: "loss" }
-  if (isNum(minUstZ) && minUstZ <= -1.5) {
+  if (!isNum(minUstZ)) return { value: "—", tone: "neutral" }
+  if (minUstZ <= -1.5) {
     return { value: "CROWDED (REPO CALM)", tone: "warn" }
   }
   return { value: "NORMAL", tone: "profit" }
@@ -62,7 +84,7 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
   const plumbCharts = (deepBundles?.i096_plumbing_energy_charts ?? null) as I096PlumbingEnergyChartsBundle | null
   const cot30 = (deepBundles?.i096_cot_matrix_30 ?? null) as I096CotMatrix30Bundle | null
 
-  const kpis = useMemo(() => {
+  const snapshot = useMemo(() => {
     const repoHist = plumbCharts?.ofr_repo_history ?? []
     const dvpSofrRes = resolveLatestOfrRepoSpread(repoHist, "dvp_rate", "sofr_rate")
     const gcfTriRes = resolveLatestOfrRepoSpread(repoHist, "gcf_rate", "tri_rate")
@@ -76,6 +98,11 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
       .filter((r) => ["ZN", "ZB", "UB"].includes(r.instrument.toUpperCase()) && isNum(r.z_3y))
       .reduce<number | null>((acc, r) => (acc === null || (r.z_3y as number) < acc ? (r.z_3y as number) : acc), null)
     const basisState = resolveBasisTradeKpiState(squeeze, minUstZ)
+    return { dvpSofrRes, gcfTriRes, dvpSofr, gcfTri, fsiTotal, pd, squeeze, minUstZ, basisState }
+  }, [plumbCharts, volPlumb, cot30])
+
+  const kpis = useMemo(() => {
+    const { dvpSofrRes, gcfTriRes, dvpSofr, gcfTri, fsiTotal, pd, minUstZ, basisState } = snapshot
 
     return [
       {
@@ -87,7 +114,7 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
             : dvpSofrRes.ts
           : "OFR STFM",
         sid: "OFR:REPO_DVP_RATE",
-        tone: isNum(dvpSofr) && dvpSofr >= 15 ? "loss" : isNum(dvpSofr) && dvpSofr >= 8 ? "warn" : "profit"
+        tone: !isNum(dvpSofr) ? "neutral" : dvpSofr >= 15 ? "loss" : dvpSofr >= 8 ? "warn" : "profit"
       },
       {
         label: "GCF − Tri-Party",
@@ -99,14 +126,14 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
               ? "Premi Antar-Dealer"
               : "Interdealer Spread",
         sid: "OFR:REPO_GCF_RATE",
-        tone: isNum(gcfTri) && gcfTri >= 20 ? "loss" : isNum(gcfTri) && gcfTri >= 10 ? "warn" : "neutral"
+        tone: !isNum(gcfTri) ? "neutral" : gcfTri >= 20 ? "loss" : gcfTri >= 10 ? "warn" : "neutral"
       },
       {
         label: "OFR FSI Total",
         value: isNum(fsiTotal) ? `${fsiTotal > 0 ? "+" : ""}${fsiTotal.toFixed(2)}` : "—",
         sub: `Funding ${isNum(volPlumb?.ofr_fsi?.funding) ? volPlumb.ofr_fsi.funding.toFixed(2) : "—"}`,
         sid: "OFR:FSI_TOTAL",
-        tone: isNum(fsiTotal) && fsiTotal >= 1.5 ? "loss" : isNum(fsiTotal) && fsiTotal > 0 ? "warn" : "profit"
+        tone: !isNum(fsiTotal) ? "neutral" : fsiTotal >= 1.5 ? "loss" : fsiTotal > 0 ? "warn" : "profit"
       },
       {
         label: "PD UST Coupons",
@@ -130,10 +157,100 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
         tone: basisState.tone
       }
     ] as const
-  }, [plumbCharts, volPlumb, cot30, isId])
+  }, [snapshot, volPlumb, isId])
+
+  const auditReceipt = useMemo<CalculationReceiptData>(() => {
+    const asOf = snapshot.dvpSofrRes.ts ?? asOfUtc?.slice(0, 10) ?? "—"
+    const formula =
+      "DVP_SOFR_bp = (OFR_DVP - SOFR) * 100; GCF_TRI_bp = (OFR_GCF - OFR_TRI) * 100; Squeeze = (min(ZN,ZB,UB z_3y) <= -1.5 AND DVP_SOFR_bp >= 15)"
+    const exportSeriesIds = [
+      "OFR:REPO_DVP_RATE",
+      "OFR:REPO_GCF_RATE",
+      "OFR:FSI_TOTAL",
+      "PD:UST_COUPONS_M",
+      "PD:FAILS_DELIVER_M",
+      "COT:ZN_Z3Y"
+    ]
+    return {
+      id: "desk-plumbing-repo-audit",
+      title: isId ? "Audit Likuiditas & Pasar Repo Treasury" : "Treasury Liquidity & Repo Plumbing Audit",
+      subtitle: isId
+        ? "Spread repo OFR STFM, indeks stres OFR FSI, kapasitas Primary Dealer & posisi Basis-Trade"
+        : "OFR STFM repo spreads, OFR FSI stress index, Primary Dealer capacity & Basis-Trade positioning",
+      headlineValue: `DVP−SOFR ${fmtBp(snapshot.dvpSofr)} · ${snapshot.basisState.value}`,
+      asOf,
+      formula,
+      params: [
+        { label: "DVP−SOFR Warn / Stress", value: "≥ 8 bp / ≥ 15 bp" },
+        { label: "OFR FSI Stress", value: "≥ +1.50" },
+        { label: "UST COT Crowding", value: "z_3y ≤ -1.50σ" }
+      ],
+      steps: kpis.map((k) => ({
+        label: k.label,
+        seriesId: k.sid,
+        rawValue: k.value,
+        transformed: k.sub,
+        contribution: k.tone.toUpperCase(),
+        asOf
+      })),
+      exportSeriesIds,
+      pythonSnippet: buildPythonVerifyScript({
+        title: "Treasury Liquidity & Repo Plumbing Snapshot",
+        formula,
+        seriesIds: exportSeriesIds
+      })
+    }
+  }, [snapshot, kpis, asOfUtc, isId])
+
+  const deskVerdict = useMemo<LiveVerdict>(() => {
+    const { dvpSofr, fsiTotal, squeeze, minUstZ } = snapshot
+    const hasStress =
+      squeeze ||
+      (isNum(dvpSofr) && dvpSofr >= 15) ||
+      (isNum(fsiTotal) && fsiTotal >= 1.5)
+    const hasWatch =
+      !hasStress &&
+      ((isNum(dvpSofr) && dvpSofr >= 8) ||
+        (isNum(fsiTotal) && fsiTotal > 0) ||
+        (isNum(minUstZ) && minUstZ <= -1.5))
+    const hasAny = isNum(dvpSofr) || isNum(fsiTotal) || isNum(minUstZ)
+
+    const severity = hasStress ? "stress" : hasWatch ? "watch" : "calm"
+    const headline = !hasAny
+      ? isId
+        ? "Data likuiditas & pasar repo sedang menunggu sinkronisasi terbaru dari OFR STFM dan CFTC."
+        : "Treasury liquidity and repo telemetry is awaiting the latest OFR STFM and CFTC update."
+      : hasStress
+        ? isId
+          ? `Tekanan pendanaan repo terdeteksi: DVP−SOFR ${fmtBp(dvpSofr)}, OFR FSI ${isNum(fsiTotal) ? fsiTotal.toFixed(2) : "—"}, status Basis-Trade ${snapshot.basisState.value}.`
+          : `Repo funding pressure active: DVP−SOFR at ${fmtBp(dvpSofr)}, OFR FSI at ${isNum(fsiTotal) ? fsiTotal.toFixed(2) : "—"}, Basis-Trade status ${snapshot.basisState.value}.`
+        : hasWatch
+          ? isId
+            ? `Pantau likuiditas & pasar repo: DVP−SOFR ${fmtBp(dvpSofr)}, OFR FSI ${isNum(fsiTotal) ? fsiTotal.toFixed(2) : "—"}, posisi UST COT ${isNum(minUstZ) ? `${minUstZ.toFixed(2)}σ` : "—"}.`
+            : `Monitor Treasury repo plumbing: DVP−SOFR at ${fmtBp(dvpSofr)}, OFR FSI at ${isNum(fsiTotal) ? fsiTotal.toFixed(2) : "—"}, UST COT crowding at ${isNum(minUstZ) ? `${minUstZ.toFixed(2)}σ` : "—"}.`
+          : isId
+            ? `Likuiditas & pasar repo stabil: DVP−SOFR ${fmtBp(dvpSofr)} dan OFR FSI ${isNum(fsiTotal) ? fsiTotal.toFixed(2) : "—"} berada di bawah ambang tekanan.`
+            : `Treasury repo plumbing is orderly: DVP−SOFR at ${fmtBp(dvpSofr)} and OFR FSI at ${isNum(fsiTotal) ? fsiTotal.toFixed(2) : "—"} remain below stress thresholds.`
+
+    return {
+      headline,
+      severity,
+      staleWarning: null,
+      simulationNote: null,
+      minObsNote: null,
+      tier: "A",
+      watchNextId: "Pantau lonjakan DVP−SOFR di atas 15 bp saat akhir kuartal atau pelebaran gagal kirim Primary Dealer.",
+      watchNextEn: "Watch for DVP−SOFR spiking above 15 bp around quarter-end or rising Primary Dealer delivery fails."
+    }
+  }, [snapshot, isId])
 
   return (
     <div className="space-y-4">
+      <LiveVerdictBanner
+        verdict={deskVerdict}
+        label={isId ? "Ringkasan Likuiditas & Pasar Repo" : "Treasury Plumbing & Repo Summary"}
+      />
+
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {kpis.map((k) => {
           const color =
@@ -165,9 +282,26 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
         })}
       </div>
 
+      <DeskContextBar
+        isId={isId}
+        glossaryTerms={PLUMBING_GLOSSARY}
+        alertPresets={PLUMBING_ALERTS}
+        alertCtaId="Pusat Alert"
+        alertCtaEn="Alert Center"
+        auditReceipt={auditReceipt}
+        exportConfig={{
+          title: auditReceipt.title,
+          formula: auditReceipt.formula,
+          csvFilename: "desk-plumbing-snapshot.csv",
+          csvHeaders: ["metric", "value", "context", "series_id"],
+          csvRows: kpis.map((k) => [k.label, k.value, k.sub, k.sid]),
+          seriesIds: auditReceipt.exportSeriesIds
+        }}
+      />
+
       <DeskRichChartSelector
         deskKey="plumbing"
-        titleId="Grafik Historis Interaktif · Treasury Plumbing, Primary Dealer & Vol"
+        titleId="Grafik Historis Interaktif · Likuiditas & Pasar Repo, Primary Dealer & Vol"
         titleEn="Interactive Historical Hub · Treasury Plumbing, Primary Dealer & Vol"
         seriesOptions={PLUMBING_CHART_SERIES}
         wikiSlug="/desks/treasury-plumbing/"

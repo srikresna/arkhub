@@ -14,15 +14,47 @@ export type CalendarEventRow = {
   readonly actual?: number | string | null
   readonly previous?: number | string | null
   readonly surprise_z?: number | null
+  readonly unit?: string | null
+  readonly units?: string | null
 }
 
-export function formatCalVal(v: number | string | null | undefined): string {
+export function inferCalendarUnit(ev: CalendarEventRow): string {
+  const explicit = (ev.unit ?? ev.units ?? "").trim()
+  if (explicit) return explicit
+  const text = `${ev.name ?? ""} ${ev.title ?? ""} ${ev.indicator_key ?? ""}`.toLowerCase()
+  if (
+    /\b(yoy|mom|qoq|rate|cpi|ppi|pce|gdp|retail sales|industrial production|inflation|unemployment|earnings|wage|yield|interest)\b/.test(
+      text
+    )
+  ) {
+    return "%"
+  }
+  if (/\b(payroll|nonfarm|nfp|jobless claims|initial claims|continuing claims|adp|employment change)\b/.test(text)) {
+    return "K"
+  }
+  if (/\b(pmi|ism|confidence|sentiment|nahb|empire state|philly fed|index)\b/.test(text)) {
+    return "pts"
+  }
+  if (/\b(trade balance|budget|current account|tic|inventories)\b/.test(text)) {
+    return "$B"
+  }
+  return ""
+}
+
+export function formatCalVal(v: number | string | null | undefined, unit = ""): string {
   if (v === null || v === undefined || v === "") return "—"
+  const suffix = unit.trim()
   if (typeof v === "number") {
     if (!Number.isFinite(v)) return "—"
-    return Number.isInteger(v) ? String(v) : v.toFixed(2)
+    const base = Number.isInteger(v) ? String(v) : v.toFixed(2)
+    if (!suffix) return base
+    if (suffix === "%" || suffix === "K" || suffix === "M" || suffix === "B") return `${base}${suffix}`
+    return `${base} ${suffix}`
   }
-  return String(v)
+  const str = String(v).trim()
+  if (!suffix || /[%kmb$]|pts|bp/i.test(str)) return str
+  if (suffix === "%" || suffix === "K" || suffix === "M" || suffix === "B") return `${str}${suffix}`
+  return `${str} ${suffix}`
 }
 
 export function humanizeIntelToken(raw: string | null | undefined, isId = false): string {

@@ -172,7 +172,16 @@ export const WATCH_VERDICT_MACRO_RULES: Readonly<Record<string, TierARule>> = {
         watchNextEn: "Watch yield curve spreads against the 0.00% inversion line and ≥ +15 bp steepening moves."
       }
     }
-    const label = inp.label ?? (inp.metricId.toUpperCase().includes("2S10S") ? "Kurva 2s10s" : "Kurva 10Y−3M")
+    const is2s10s = inp.metricId.toUpperCase().includes("2S10S")
+    const label =
+      inp.label ??
+      (isId
+        ? is2s10s
+          ? "Kurva 2s10s"
+          : "Kurva 10Y−3M"
+        : is2s10s
+          ? "2s10s Yield Curve"
+          : "10Y−3M Yield Curve")
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
     const dir = fmtDeltaClause(inp.delta, "bp", inp.deltaWindowLabel, inp.lang, true)
     const inverted = v < 0
@@ -217,37 +226,57 @@ export const WATCH_VERDICT_MACRO_RULES: Readonly<Record<string, TierARule>> = {
       }
     }
     const name = inp.label ?? inp.metricId
+    const idUpper = inp.metricId.toUpperCase()
+    const isCpiBreakeven =
+      idUpper.includes("T10YIE") || idUpper.includes("T5YIE") || idUpper.includes("T5YIFR")
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
     const dir = fmtDeltaClause(inp.delta, "%", inp.deltaWindowLabel, inp.lang)
+    const targetCutoff = isCpiBreakeven ? 2.5 : 2.3
     const hot = v >= 3.0
-    const aboveTarget = v > 2.3
-    const cooling = v <= 2.3
+    const aboveTarget = v > targetCutoff
+    const cooling = v <= targetCutoff
     const severity: VerdictSeverity = hot ? "stress" : aboveTarget ? "watch" : "calm"
-    const condImpl = hot
-      ? isId
-        ? "Tekanan harga jauh di atas target 2% The Fed, membatasi ruang pemangkasan suku bunga dan menjaga tekanan yield naik pada obligasi serta saham."
-        : "Price pressures remain well above the 2% Fed target, constraining rate-cut room and keeping upward yield pressure on bonds and equities."
-      : cooling
+    const condImpl = isCpiBreakeven
+      ? hot
         ? isId
-          ? "Inflasi mendekati target 2% The Fed, membuka ruang kebijakan lebih akomodatif bagi obligasi durasi panjang dan aset risiko."
-          : "Inflation is converging toward the 2% Fed target, giving policymakers room to stay accommodative for duration and risk assets."
-        : isId
-          ? "Inflasi masih bertahan sedikit di atas target 2%, membuat The Fed cenderung berhati-hati dan menjaga volatilitas data makro."
-          : "Inflation remains moderately above the 2% target, keeping the Fed cautious and markets sensitive to upcoming inflation prints."
+          ? "Ekspektasi inflasi breakeven berbasis CPI berada jauh di atas jangkar 2,50% (setara target PCE 2%), menaikkan risiko de-anchoring dan tekanan naik pada yield nominal."
+          : "CPI-linked breakeven inflation sits well above the 2.50% anchor (roughly 2% PCE equivalent), raising de-anchoring risk and upward pressure on nominal yields."
+        : cooling
+          ? isId
+            ? "Ekspektasi inflasi breakeven berbasis CPI terjaga dalam rentang jangkar (≤ 2,50%, setara target PCE ~2%), menjaga kredibilitas inflasi jangka panjang."
+            : "CPI-linked breakeven inflation remains anchored (≤ 2.50%, roughly consistent with the 2% PCE target), preserving long-term inflation credibility."
+          : isId
+            ? "Ekspektasi inflasi breakeven berbasis CPI sedikit di atas jangkar 2,50%, menandakan premi risiko inflasi yang perlu dipantau."
+            : "CPI-linked breakeven inflation sits moderately above the 2.50% anchor, signaling mild inflation-risk pricing that warrants monitoring."
+      : hot
+        ? isId
+          ? "Tekanan harga jauh di atas target 2% The Fed, membatasi ruang pemangkasan suku bunga dan menjaga tekanan yield naik pada obligasi serta saham."
+          : "Price pressures remain well above the 2% Fed target, constraining rate-cut room and keeping upward yield pressure on bonds and equities."
+        : cooling
+          ? isId
+            ? "Inflasi mendekati target 2% The Fed, membuka ruang kebijakan lebih akomodatif bagi obligasi durasi panjang dan aset risiko."
+            : "Inflation is converging toward the 2% Fed target, giving policymakers room to stay accommodative for duration and risk assets."
+          : isId
+            ? "Inflasi masih bertahan sedikit di atas target 2%, membuat The Fed cenderung berhati-hati dan menjaga volatilitas data makro."
+            : "Inflation remains moderately above the 2% target, keeping the Fed cautious and markets sensitive to upcoming inflation prints."
 
     const headline = isId
       ? `${name} berada di ${fmtNum(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`
       : `${name} stands at ${fmtNum(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`
+    const cutoffId = isCpiBreakeven ? "2,50%" : "2,30%"
+    const cutoffEn = isCpiBreakeven ? "2.50%" : "2.30%"
+    const reboundId = isCpiBreakeven ? "2,70%" : "2,50%"
+    const reboundEn = isCpiBreakeven ? "2.70%" : "2.50%"
     const watchNextId = hot
-      ? "Pantau penurunan beruntun di bawah 3,00% menuju 2,30% sebelum pasar obligasi dapat menghargai pelonggaran Fed."
+      ? `Pantau penurunan beruntun di bawah 3,00% menuju ${cutoffId} sebelum pasar obligasi dapat menghargai pelonggaran Fed.`
       : cooling
-        ? "Pantau kestabilan inflasi di ≤ 2,30% dan waspadai pantulan kembali di atas 2,50%."
-        : "Pantau penembusan di bawah 2,30% (konvergensi target) atau kenaikan ≥ 3,00% (re-akselerasi harga)."
+        ? `Pantau kestabilan pembacaan di ≤ ${cutoffId} dan waspadai pantulan kembali di atas ${reboundId}.`
+        : `Pantau penembusan di bawah ${cutoffId} (terjangkar) atau kenaikan ≥ 3,00% (re-akselerasi harga).`
     const watchNextEn = hot
-      ? "Watch for consecutive prints below 3.00% toward 2.30% before bond markets price sustained Fed easing."
+      ? `Watch for consecutive prints below 3.00% toward ${cutoffEn} before bond markets price sustained Fed easing.`
       : cooling
-        ? "Watch for inflation holding at ≤ 2.30% and guard against any rebound back above 2.50%."
-        : "Watch for a break below 2.30% (target convergence) or a move ≥ 3.00% (price re-acceleration)."
+        ? `Watch for readings holding at ≤ ${cutoffEn} and guard against any rebound back above ${reboundEn}.`
+        : `Watch for a break below ${cutoffEn} (anchored) or a move ≥ 3.00% (price re-acceleration).`
     return { headline, severity, watchNextId, watchNextEn }
   },
   CFNAI: (inp, { allowStats }) => {
@@ -347,8 +376,9 @@ export const WATCH_VERDICT_MACRO_RULES: Readonly<Record<string, TierARule>> = {
       }
     }
     const isCont = inp.metricId.toUpperCase().includes("CCSA")
-    const valK = v > 5000 ? v / 1000 : v
-    const deltaK = inp.delta !== null ? (Math.abs(inp.delta) > 500 ? inp.delta / 1000 : inp.delta) : null
+    const isRawPersons = v > 5000
+    const valK = isRawPersons ? v / 1000 : v
+    const deltaK = inp.delta !== null ? (isRawPersons ? inp.delta / 1000 : inp.delta) : null
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
     const dir = fmtDeltaClause(deltaK, "k", inp.deltaWindowLabel, inp.lang)
     const stress = isCont ? valK >= 2000 : valK >= 260

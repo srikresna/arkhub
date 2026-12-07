@@ -1,6 +1,6 @@
 ---
 title: "Open Research Queue & Empirical Study Tracker"
-description: "Structured queue (RQ-01 through RQ-06) tracking hypotheses, empirical outcomes, activation triggers, and statistical pass criteria."
+description: "Structured queue (RQ-01 through RQ-09) tracking hypotheses, empirical outcomes, activation triggers, and statistical pass criteria."
 ---
 
 | ID | Priority | Status | Assets | Title |

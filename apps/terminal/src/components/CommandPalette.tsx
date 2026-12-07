@@ -103,9 +103,11 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
             !q ||
             g.titleId.toLowerCase().includes(q) ||
             g.titleEn.toLowerCase().includes(q) ||
+            (g.plainId ?? "").toLowerCase().includes(q) ||
+            (g.plainEn ?? "").toLowerCase().includes(q) ||
             g.key.toLowerCase().includes(q)
         )
-        .slice(0, 6),
+        .slice(0, 12),
     [glossary, q]
   )
 
@@ -211,8 +213,8 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
               <div>
                 <div className="font-mono-num mb-1.5 text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
                   {isId
-                    ? `Bedah Aset (${filteredAssets.length} Aset)`
-                    : `Asset Deep Dive (${filteredAssets.length} Assets)`}
+                    ? `Analisis Lengkap (${filteredAssets.length} Aset)`
+                    : `Asset Analysis (${filteredAssets.length} Assets)`}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                   {filteredAssets.map((a) => {

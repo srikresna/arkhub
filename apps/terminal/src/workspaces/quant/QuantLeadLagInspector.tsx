@@ -19,6 +19,7 @@ import { getWatchQuantLeadLag } from "@/lib/api"
 import { buildLeadLagReceipt } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { SeriesPickerAutocomplete } from "@/components/SeriesPickerAutocomplete"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
@@ -63,6 +64,8 @@ function formatPValue(p: number | null | undefined): string {
   return p.toFixed(3)
 }
 
+const WEEKLY_SERIES_PATTERN = /^(MOF_BOJ:|STABLE:|CFTC:|COT:|FRED:WALCL|FRED:WDTGAL)/i
+
 const MAX_LAG_OPTIONS = [10, 20, 40, 60] as const
 
 const INSTITUTIONAL_PAIR_PRESETS: readonly {
@@ -101,7 +104,16 @@ export function QuantLeadLagInspector({
   })
 
   const data = leadLagQuery.data
-  const stepMeta = formatStepUnitBadge(data?.stepUnit, isId)
+  const isWeeklyPair =
+    data?.stepUnit === "weeks" ||
+    WEEKLY_SERIES_PATTERN.test(seriesA) ||
+    WEEKLY_SERIES_PATTERN.test(seriesB)
+  const stepMeta = formatStepUnitBadge(
+    data?.stepUnit ?? (isWeeklyPair ? "weeks" : undefined),
+    isId
+  )
+  const rollShortTag = isWeeklyPair ? "60W" : isId ? "60H" : "60D"
+  const rollLongTag = isWeeklyPair ? "252W" : isId ? "252H" : "252D"
 
   const crit95 = data?.crit95 ?? data?.bestLag?.crit95 ?? null
   const critBonf95 = data?.critBonf95 ?? data?.bestLag?.critBonf95 ?? null
@@ -181,9 +193,11 @@ export function QuantLeadLagInspector({
           <CardTitle className="flex flex-wrap items-center gap-2 text-sm">
             <ChartLineUp size={16} className="text-[var(--accent-phi)]" />
             <span>
+              {isId ? "Inspektor " : "Pair "}
+              <GlossaryTerm termKey="granger_lead_lag" label="Lead–Lag" />
               {isId
-                ? `Inspektor Lead–Lag (±${data?.maxLag ?? 20} ${stepMeta.badge}) & Korelasi Bergulir`
-                : `Pair Lead–Lag (±${data?.maxLag ?? 20} ${stepMeta.badge}) & Rolling Correlation Inspector`}
+                ? ` (±${data?.maxLag ?? 20} ${stepMeta.badge}) & Korelasi Bergulir`
+                : ` (±${data?.maxLag ?? 20} ${stepMeta.badge}) & Rolling Correlation Inspector`}
             </span>
             <Badge variant="outline" className="font-mono-num text-[10px]">
               {stepMeta.badge}
@@ -443,11 +457,19 @@ export function QuantLeadLagInspector({
                             <Cell
                               key={entry.k}
                               fill={
-                                entry.isBest
-                                  ? "var(--accent-phi)"
-                                  : (entry.corr ?? 0) >= 0
-                                    ? "var(--semantic-profit)"
-                                    : "var(--semantic-loss)"
+                                entry.corr === null
+                                  ? "var(--ink-muted)"
+                                  : entry.isBest
+                                    ? "var(--accent-phi)"
+                                    : entry.corr > 0
+                                      ? theme === "dark"
+                                        ? "#38bdf8"
+                                        : "#0284c7"
+                                      : entry.corr < 0
+                                        ? theme === "dark"
+                                          ? "#c084fc"
+                                          : "#7e22ce"
+                                        : "var(--ink-muted)"
                               }
                               fillOpacity={entry.isBest ? 1 : entry.significant ? 0.85 : 0.45}
                               stroke={entry.isBest ? "var(--ink-primary)" : "none"}
@@ -468,17 +490,19 @@ export function QuantLeadLagInspector({
               <div className="space-y-1.5 rounded-[6px] border border-border bg-card p-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-foreground">
-                    {isId ? "Korelasi Bergulir (60H & 252H)" : "Rolling Correlation (60D & 252D)"}
+                    {isId
+                      ? `Korelasi Bergulir (${rollShortTag} & ${rollLongTag})`
+                      : `Rolling Correlation (${rollShortTag} & ${rollLongTag})`}
                   </div>
                   <div className="font-mono-num flex items-center gap-2 text-[10px]">
                     <span
                       className="inline-flex items-center gap-1"
                       style={{ color: theme === "dark" ? "#60a5fa" : "#1d4ed8" }}
                     >
-                      ● 60D
+                      ● {rollShortTag}
                     </span>
                     <span className="inline-flex items-center gap-1 text-[var(--accent-phi)]">
-                      ● 252D
+                      ● {rollLongTag}
                     </span>
                   </div>
                 </div>
@@ -515,7 +539,7 @@ export function QuantLeadLagInspector({
                         <Line
                           type="monotone"
                           dataKey="r60"
-                          name={isId ? "Korelasi 60H" : "60D Correlation"}
+                          name={isId ? `Korelasi ${rollShortTag}` : `${rollShortTag} Correlation`}
                           stroke={theme === "dark" ? "#60a5fa" : "#1d4ed8"}
                           strokeWidth={1.8}
                           dot={false}
@@ -525,7 +549,7 @@ export function QuantLeadLagInspector({
                         <Line
                           type="monotone"
                           dataKey="r252"
-                          name={isId ? "Korelasi 252H" : "252D Correlation"}
+                          name={isId ? `Korelasi ${rollLongTag}` : `${rollLongTag} Correlation`}
                           stroke="var(--accent-phi)"
                           strokeWidth={2}
                           dot={false}

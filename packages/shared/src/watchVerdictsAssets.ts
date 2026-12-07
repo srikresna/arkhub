@@ -31,15 +31,25 @@ export const WATCH_VERDICT_ASSET_RULES: Readonly<Record<string, TierARule>> = {
         : inp.delta !== null
           ? fmtDeltaClause(inp.delta, "%", inp.deltaWindowLabel, inp.lang)
           : ""
+    const fastAligned =
+      fastScore !== null &&
+      ((score >= 15 && fastScore >= 15) || (score <= -15 && fastScore <= -15))
+    const fastOpposing =
+      fastScore !== null &&
+      ((score >= 15 && fastScore <= -15) || (score <= -15 && fastScore >= 15))
     const alignPart =
       fastScore !== null
-        ? (score >= 20 && fastScore >= 20) || (score <= -20 && fastScore <= -20)
+        ? fastAligned
           ? isId
             ? ` searah bias cepat 1–5h (${fmtSigned(fastScore, 0, inp.lang)})`
             : ` aligned with 1–5D fast bias (${fmtSigned(fastScore, 0, inp.lang)})`
-          : isId
-            ? ` berbeda arah dari bias cepat 1–5h (${fmtSigned(fastScore, 0, inp.lang)})`
-            : ` diverging from 1–5D fast bias (${fmtSigned(fastScore, 0, inp.lang)})`
+          : fastOpposing
+            ? isId
+              ? ` berbeda arah dari bias cepat 1–5h (${fmtSigned(fastScore, 0, inp.lang)})`
+              : ` diverging from 1–5D fast bias (${fmtSigned(fastScore, 0, inp.lang)})`
+            : isId
+              ? ` dengan bias cepat 1–5h netral (${fmtSigned(fastScore, 0, inp.lang)})`
+              : ` with neutral 1–5D fast bias (${fmtSigned(fastScore, 0, inp.lang)})`
         : ""
     const shapleyPart =
       topDriver && topShare !== null
@@ -58,18 +68,23 @@ export const WATCH_VERDICT_ASSET_RULES: Readonly<Record<string, TierARule>> = {
         ? "Gerbang veto risiko aktif sehingga eksposur long agresif ditahan (0×) sampai tekanan stres mereda."
         : "Active risk veto suspends aggressive long exposure (0×) until stress conditions normalize."
       watchNextId =
-        "Pantau penonaktifan gerbang veto risiko RQ-03 (Pilar F Z > −0,50 DAN Likuiditas G3 Δ13W ≥ −$150B) sebelum menambah eksposur long."
+        "Pantau penonaktifan gerbang veto risiko RQ-03 (Pilar F Z > −0,50 dan Likuiditas G3 Δ13W ≥ −$150B) sebelum menambah eksposur long."
       watchNextEn =
-        "Watch for the RQ-03 risk veto gate clearing (Pillar F Z > −0.50 AND G3 Liquidity Δ13W ≥ −$150B) before restoring long exposure."
+        "Watch for the RQ-03 risk veto gate clearing (Pillar F Z > −0.50 and G3 Liquidity Δ13W ≥ −$150B) before restoring long exposure."
     } else if (defensiveOverlay) {
-      severity = "opportunity"
-      implication = isId
-        ? "Overlay defensif logam aktif; secara historis kondisi ini mendukung bias long defensif dibandingkan posisi short simetris."
-        : "Defensive metals overlay is active, historically favoring defensive long positioning over symmetric shorting."
+      const headwindScore = verdict === "HEADWIND" || score <= -20
+      severity = headwindScore ? "watch" : "opportunity"
+      implication = headwindScore
+        ? isId
+          ? "Overlay defensif logam aktif sehingga sinyal short simetris ditahan, namun skor makro headwind menuntut sikap berhati-hati dan menunggu konfirmasi sebelum menambah posisi long."
+          : "Defensive metals overlay suppresses symmetric shorting, while the macro headwind score calls for caution before adding long exposure."
+        : isId
+          ? "Overlay defensif logam aktif; secara historis kondisi ini mendukung bias long defensif dibandingkan posisi short simetris."
+          : "Defensive metals overlay is active, historically favoring defensive long positioning over symmetric shorting."
       watchNextId =
-        "Pantau berakhirnya rezim overlay defensif atau penurunan skor di bawah −20 sebelum melepas bias long defensif."
+        "Pantau berakhirnya rezim overlay defensif atau pemulihan skor di atas −20 sebelum mengambil bias arah penuh."
       watchNextEn =
-        "Watch for defensive overlay deactivation or score dropping below −20 before unwinding defensive long bias."
+        "Watch for defensive overlay deactivation or score recovery above −20 before taking full directional sizing."
     } else if (verdict === "TAILWIND") {
       severity = "opportunity"
       implication = isId
@@ -321,12 +336,24 @@ export const WATCH_VERDICT_ASSET_RULES: Readonly<Record<string, TierARule>> = {
       return {
         headline: isId ? "Data CME CVOL Skew belum tersedia." : "CME CVOL skew data is unavailable.",
         severity: "watch",
-        watchNextId: "Pantau CME CVOL Skew terhadap ambang CALL_SKEW (≥ +1,50) dan PUT_SKEW (≤ −1,50).",
-        watchNextEn: "Watch CME CVOL Skew against the CALL_SKEW (≥ +1.50) and PUT_SKEW (≤ −1.50) thresholds."
+        watchNextId: "Pantau CME CVOL Skew terhadap ambang bias opsi beli (≥ +1,50) dan bias opsi jual (≤ −1,50).",
+        watchNextEn: "Watch CME CVOL Skew against the call-skew (≥ +1.50) and put-skew (≤ −1.50) thresholds."
       }
     }
     const asset = strExtra(inp.extra, "symbol") ?? inp.label ?? "CME"
     const regime = (inp.state ?? (v >= 1.5 ? "CALL_SKEW" : v <= -1.5 ? "PUT_SKEW" : "BALANCED")).toUpperCase()
+    const regimeLabel =
+      regime === "CALL_SKEW"
+        ? isId
+          ? "bias opsi beli"
+          : "call skew"
+        : regime === "PUT_SKEW"
+          ? isId
+            ? "bias opsi jual"
+            : "put skew"
+          : isId
+            ? "seimbang"
+            : "balanced"
     const severity: VerdictSeverity =
       regime === "CALL_SKEW" ? "opportunity" : regime === "PUT_SKEW" ? "watch" : "calm"
     const condImpl =
@@ -343,20 +370,20 @@ export const WATCH_VERDICT_ASSET_RULES: Readonly<Record<string, TierARule>> = {
             : "Upside and downside option volatility pricing remains balanced."
 
     const headline = isId
-      ? `CME CVOL Skew ${asset} berada di ${fmtSigned(v, 2, inp.lang)} (${regime}). ${condImpl}`
-      : `CME CVOL Skew for ${asset} sits at ${fmtSigned(v, 2, inp.lang)} (${regime}). ${condImpl}`
+      ? `CME CVOL Skew ${asset} berada di ${fmtSigned(v, 2, inp.lang)} (${regimeLabel}). ${condImpl}`
+      : `CME CVOL Skew for ${asset} sits at ${fmtSigned(v, 2, inp.lang)} (${regimeLabel}). ${condImpl}`
     const watchNextId =
       regime === "CALL_SKEW"
         ? "Pantau apakah skew bertahan ≥ +1,50 tanpa memicu jenuh beli atau berbalik di bawah +0,50."
         : regime === "PUT_SKEW"
           ? "Pantau pemulihan skew di atas −1,50 untuk mengonfirmasi meredanya permintaan proteksi penurunan."
-          : "Pantau pergeseran skew menembus +1,50 (CALL_SKEW) atau −1,50 (PUT_SKEW)."
+          : "Pantau pergeseran skew menembus +1,50 (bias opsi beli) atau −1,50 (bias opsi jual)."
     const watchNextEn =
       regime === "CALL_SKEW"
         ? "Watch whether skew holds ≥ +1.50 or fades back below +0.50 as upside call demand cools."
         : regime === "PUT_SKEW"
           ? "Watch for skew recovering above −1.50 to confirm easing downside protection demand."
-          : "Watch for skew breaking above +1.50 (CALL_SKEW) or below −1.50 (PUT_SKEW)."
+          : "Watch for skew breaking above +1.50 (call skew) or below −1.50 (put skew)."
     return { headline, severity, watchNextId, watchNextEn }
   },
   YIELD_DIFF_2Y: (inp) => {

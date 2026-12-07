@@ -126,8 +126,16 @@ export function formatEiaWowChange(
   return `${sign}${wow.toFixed(2)}${unit ? ` ${unit}` : ""}`
 }
 
-export function eiaWowPolarityTone(wow: number | null | undefined): SemanticTone {
+const EIA_SPR_RE = /(?:^|:)(?:WCSSTUS1|CRUDE_SPR(?:_WOW)?|SPR)$/i
+
+export function eiaWowPolarityTone(
+  wow: number | null | undefined,
+  seriesId?: string | null
+): SemanticTone {
   if (!isFiniteNum(wow) || wow === 0) return "neutral"
+  if (seriesId && EIA_SPR_RE.test(seriesId.trim())) {
+    return wow < 0 ? "loss" : "profit"
+  }
   return wow > 0 ? "loss" : "profit"
 }
 

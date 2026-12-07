@@ -49,13 +49,13 @@ export function classificationMeta(
   }
   if (cls === "ALIGNED_BULLISH") {
     return {
-      label: isId ? "Kompak Bullish" : "Aligned Bullish",
+      label: isId ? "Searah Bullish" : "Aligned Bullish",
       variant: "phi"
     }
   }
   if (cls === "ALIGNED_BEARISH") {
     return {
-      label: isId ? "Kompak Bearish" : "Aligned Bearish",
+      label: isId ? "Searah Bearish" : "Aligned Bearish",
       variant: "warn"
     }
   }
@@ -93,8 +93,16 @@ const COMPONENT_SHORT_LABELS: Readonly<Record<string, string>> = {
   okxLiqImbalance: "OKX Liq",
   spotEtfFlow: "Spot ETF",
   cnnFearGreed: "CNN F&G",
+  cryptoFearGreed: "Crypto F&G",
   cmeOptionsSkew: "CME Options",
+  cmeRnsk: "CME RNSK",
+  deribitSurface: "Deribit Surface",
+  onchainNetflow: "On-Chain Netflow",
+  f13EtfCrowding: "13F ETF Crowding",
+  insiderBuySellRatio: "Form 4 Insider",
+  breadthDivergence: "Breadth Divergence",
   cotSmartMoney: "COT Smart Money",
+  cotManagedMoney: "COT Managed Money",
   cotLeveragedSpeculators: "COT Leveraged",
   cotRetailCrowding: "COT Non-Rep"
 }
@@ -107,24 +115,24 @@ export function formatStaleExcludedPill(
   const validHours = typeof ageHours === "number" && Number.isFinite(ageHours) ? ageHours : null
   if (key === "okxFunding") {
     const label = isId
-      ? "OKX Basi (>48j · dikecualikan dari skor)"
-      : "OKX Stale (>48h · excluded from score)"
+      ? "OKX Tertunda (>48j · dikecualikan)"
+      : "OKX Delayed (>48h · excluded)"
     const title =
       validHours !== null
         ? isId
-          ? `OKX Funding basi (${validHours.toFixed(1)} jam > 48j) · dikecualikan dari skor`
+          ? `OKX Funding tertunda (${validHours.toFixed(1)} jam > 48j) · dikecualikan dari skor`
           : `OKX Funding stale (${validHours.toFixed(1)}h > 48h) · excluded from score`
         : label
     return { key, label, title }
   }
   const shortName = COMPONENT_SHORT_LABELS[key] ?? key
   const label = isId
-    ? `${shortName} Basi (dikecualikan dari skor)`
-    : `${shortName} Stale (excluded from score)`
+    ? `${shortName} Tertunda (dikecualikan)`
+    : `${shortName} Stale (excluded)`
   const title =
     validHours !== null
       ? isId
-        ? `${shortName} basi (${validHours.toFixed(1)} jam) · dikecualikan dari skor`
+        ? `${shortName} tertunda (${validHours.toFixed(1)} jam) · dikecualikan dari skor`
         : `${shortName} stale (${validHours.toFixed(1)}h) · excluded from score`
       : label
   return { key, label, title }

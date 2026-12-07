@@ -62,6 +62,22 @@ export function FlowI096CryptoCharts({
   const hasAny =
     dvolHistory.length > 0 || mvrvHistory.length > 0 || stableHistory.length > 0
 
+  const mvrvDomain: [number, number] = (() => {
+    let lo = -3
+    let hi = 3
+    for (const pt of mvrvHistory) {
+      if (isNum(pt.btc_z365)) {
+        if (pt.btc_z365 < lo) lo = Math.floor(pt.btc_z365 - 0.5)
+        if (pt.btc_z365 > hi) hi = Math.ceil(pt.btc_z365 + 0.5)
+      }
+      if (isNum(pt.eth_z365)) {
+        if (pt.eth_z365 < lo) lo = Math.floor(pt.eth_z365 - 0.5)
+        if (pt.eth_z365 > hi) hi = Math.ceil(pt.eth_z365 + 0.5)
+      }
+    }
+    return [lo, hi]
+  })()
+
   return (
     <FunnelPanel
       title={
@@ -74,8 +90,8 @@ export function FlowI096CryptoCharts({
       asOfUtc={data?.as_of ?? asOfUtc}
       beginnerSummary={
         isId
-          ? "Melacak rezim volatilitas tersirat 30-hari BTC/ETH (DVOL), siklus valuasi on-chain MVRV 365D z-score (±1.5σ menandakan zona overheating atau kapitulasi), serta aliran pasokan 90-hari per-stablecoin (USDT/USDC/USDe/DAI)."
-          : "Tracks BTC/ETH 30-day implied volatility regimes (DVOL), Coin Metrics 365D rolling MVRV z-score valuation cycles (±1.5σ marks euphoria or capitulation), and 90-day per-stablecoin supply expansion across USDT, USDC, USDe, and DAI."
+          ? "Melacak rezim volatilitas tersirat 30-hari BTC/ETH (DVOL), siklus valuasi on-chain MVRV 365D z-score (+1.5σ menandakan zona overheating, −1.0σ menandakan zona diskon/kapitulasi), serta aliran pasokan 90-hari per-stablecoin (USDT/USDC/USDe/DAI)."
+          : "Tracks BTC/ETH 30-day implied volatility regimes (DVOL), Coin Metrics 365D rolling MVRV z-score valuation cycles (+1.5σ marks euphoria, −1.0σ marks undervaluation/capitulation), and 90-day per-stablecoin supply expansion across USDT, USDC, USDe, and DAI."
       }
       headerRight={
         <div className="flex flex-wrap items-center gap-1">
@@ -192,8 +208,8 @@ export function FlowI096CryptoCharts({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
                   {isId
-                    ? "Coin Metrics 365D MVRV Rolling Z-Score (±1.5σ Rezim Valuasi)"
-                    : "Coin Metrics 365D MVRV Rolling Z-Score Regime (±1.5σ Bands)"}
+                    ? "Coin Metrics 365D MVRV Rolling Z-Score (+1.5σ / −1.0σ Rezim Valuasi)"
+                    : "Coin Metrics 365D MVRV Rolling Z-Score Regime (+1.5σ / −1.0σ Bands)"}
                 </span>
                 {latestMvrv && (
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -202,7 +218,7 @@ export function FlowI096CryptoCharts({
                         isNum(latestMvrv.btc_z365)
                           ? latestMvrv.btc_z365 >= 1.5
                             ? "loss"
-                            : latestMvrv.btc_z365 <= -1.5
+                            : latestMvrv.btc_z365 <= -1.0
                               ? "profit"
                               : "secondary"
                           : "outline"
@@ -215,7 +231,7 @@ export function FlowI096CryptoCharts({
                         isNum(latestMvrv.eth_z365)
                           ? latestMvrv.eth_z365 >= 1.5
                             ? "loss"
-                            : latestMvrv.eth_z365 <= -1.5
+                            : latestMvrv.eth_z365 <= -1.0
                               ? "profit"
                               : "secondary"
                           : "outline"
@@ -243,7 +259,7 @@ export function FlowI096CryptoCharts({
                       <YAxis
                         tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
                         width={42}
-                        domain={[-3, 3]}
+                        domain={mvrvDomain}
                       />
                       <Tooltip
                         content={
@@ -269,11 +285,11 @@ export function FlowI096CryptoCharts({
                       />
                       <ReferenceLine y={0} stroke="var(--border-strong)" />
                       <ReferenceLine
-                        y={-1.5}
+                        y={-1.0}
                         stroke="var(--semantic-profit)"
                         strokeDasharray="4 3"
                         label={{
-                          value: "−1.5σ",
+                          value: "−1.0σ",
                           position: "insideBottomRight",
                           fill: "var(--semantic-profit)",
                           fontSize: 9

@@ -16,6 +16,7 @@ import { formatNumber, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTooltip"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -75,6 +76,36 @@ function renderSharpeCell(
     return renderLowSampleBadge(isId, isExplicitLowSample)
   }
   return formatSigned(val, 2)
+}
+
+function renderHitRateCell(
+  val: number | null | undefined,
+  lowSample: boolean,
+  isExplicitLowSample: boolean,
+  isId: boolean
+) {
+  if (isExplicitLowSample || lowSample) {
+    return renderLowSampleBadge(isId, isExplicitLowSample)
+  }
+  return val !== null && val !== undefined ? `${formatNumber(val, 1)}%` : "—"
+}
+
+function resolveSliceStatus(
+  liveSharpe: number | null,
+  baseSharpe: number | null | undefined,
+  lowSample: boolean,
+  isExplicitLowSample: boolean
+): "OUTPERFORMING" | "UNDERPERFORMING" | "IN_LINE" | "LOW_SAMPLE" {
+  if (isExplicitLowSample || lowSample || liveSharpe === null) return "LOW_SAMPLE"
+  if (typeof baseSharpe === "number" && Number.isFinite(baseSharpe)) {
+    const delta = liveSharpe - baseSharpe
+    if (delta >= 0.25) return "OUTPERFORMING"
+    if (delta <= -0.25) return "UNDERPERFORMING"
+    return "IN_LINE"
+  }
+  if (liveSharpe >= 0.35) return "OUTPERFORMING"
+  if (liveSharpe <= -0.15) return "UNDERPERFORMING"
+  return "IN_LINE"
 }
 
 function renderIcCell(
@@ -167,9 +198,9 @@ export function QuantWalkForwardCard({
           <CardTitle className="flex items-center gap-2">
             <Target size={16} className="text-[var(--accent-phi)]" />
             <span>
-              {isId
-                ? "Audit Sinyal Walk-Forward & Pelacak Peluruhan (Decay)"
-                : "Live Walk-Forward Signal Audit & Decay Tracker"}
+              {isId ? "Audit Sinyal Live " : "Live "}
+              <GlossaryTerm termKey="walk_forward_ic_sharpe" label="Walk-Forward" />
+              {isId ? " & Pelacak Peluruhan (Decay)" : " Signal Audit & Decay Tracker"}
             </span>
           </CardTitle>
           <CardDescription>
@@ -282,7 +313,7 @@ export function QuantWalkForwardCard({
               </div>
               <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                  {isId ? "Emisi Hidup vs Replay Historis" : "Live Emit vs Historical Replay"}
+                  {isId ? "Sinyal Live vs Replay Historis" : "Live Emit vs Historical Replay"}
                 </div>
                 <div className="font-mono-num mt-1 text-sm font-semibold text-foreground">
                   {(audit.ledger?.liveEmitRows ?? 0).toLocaleString("en-US")} /{" "}
@@ -347,6 +378,12 @@ export function QuantWalkForwardCard({
                       const explicitLow = m?.lowSample === true
                       const lowN = isLowSampleAudit(m)
                       const effBets = formatEffectiveBets(m, isId)
+                      const bSh =
+                        auditHorizon === "5D"
+                          ? (row.baseline?.sharpe5d ?? row.baseline?.sharpe20d)
+                          : row.baseline?.sharpe20d
+                      const chosenLive = m ? pickSharpeByTier(m, costTier) : null
+                      const effectiveStatus = resolveSliceStatus(chosenLive, bSh, lowN, explicitLow)
                       return (
                         <tr key={row.symbol} className="hover:bg-secondary/35">
                           <td className="px-3 py-1.5 font-semibold text-foreground">{row.symbol}</td>
@@ -360,9 +397,7 @@ export function QuantWalkForwardCard({
                             {renderIcCell(m?.ic, explicitLow, isId)}
                           </td>
                           <td className="px-2 py-1.5 text-right text-foreground">
-                            {m?.hitRate !== null && m?.hitRate !== undefined
-                              ? `${formatNumber(m.hitRate, 1)}%`
-                              : "—"}
+                            {renderHitRateCell(m?.hitRate, lowN, explicitLow, isId)}
                           </td>
                           <td className="px-2 py-1.5 text-right font-semibold text-foreground">
                             {renderSharpeCell(m?.grossSharpe ?? m?.sharpe, lowN, explicitLow, isId)}
@@ -377,26 +412,12 @@ export function QuantWalkForwardCard({
                             {renderSharpeCell(m?.netSharpe25bp, lowN, explicitLow, isId)}
                           </td>
                           <td className="px-2 py-1.5 text-right text-[var(--accent-phi)]">
-                            {(() => {
-                              const bSh =
-                                auditHorizon === "5D"
-                                  ? (row.baseline?.sharpe5d ?? row.baseline?.sharpe20d)
-                                  : row.baseline?.sharpe20d
-                              return typeof bSh === "number" ? formatSigned(bSh, 2) : "—"
-                            })()}
+                            {typeof bSh === "number" ? formatSigned(bSh, 2) : "—"}
                           </td>
                           <td className="px-3 py-1.5 text-right">
-                            {(() => {
-                              const effectiveStatus =
-                                explicitLow || lowN
-                                  ? "LOW_SAMPLE"
-                                  : (row.vsBaseline?.status ?? "LOW_SAMPLE")
-                              return (
-                                <Badge variant={statusBadgeVariant(effectiveStatus)}>
-                                  {formatAuditStatus(effectiveStatus, isId)}
-                                </Badge>
-                              )
-                            })()}
+                            <Badge variant={statusBadgeVariant(effectiveStatus)}>
+                              {formatAuditStatus(effectiveStatus, isId)}
+                            </Badge>
                           </td>
                         </tr>
                       )
@@ -411,7 +432,7 @@ export function QuantWalkForwardCard({
                 <ChartBar size={14} className="text-[var(--accent-phi)]" />
                 <span>
                   {isId
-                    ? `Perbandingan Sharpe Hidup (${costTier.toUpperCase()}) vs Baseline PIT 1973–2026 (${assetAuditRows.length} Aset)`
+                    ? `Perbandingan Sharpe Live (${costTier.toUpperCase()}) vs Baseline PIT 1973–2026 (${assetAuditRows.length} Aset)`
                     : `Live Sharpe (${costTier.toUpperCase()}) vs 1973–2026 PIT Baseline Across ${assetAuditRows.length} Assets`}
                 </span>
               </div>
@@ -445,7 +466,7 @@ export function QuantWalkForwardCard({
                       <ReferenceLine y={0} stroke="var(--border-strong)" />
                       <Bar
                         dataKey="liveSharpe"
-                        name={isId ? `Hidup (${costTier})` : `Live (${costTier})`}
+                        name={isId ? `Live (${costTier})` : `Live (${costTier})`}
                         fill="var(--accent-phi)"
                         isAnimationActive={false}
                       />
@@ -490,11 +511,10 @@ export function QuantWalkForwardCard({
                           : row.baseline?.sharpe20d
                       const chosenLive = m ? pickSharpeByTier(m, costTier) : null
                       const delta =
-                        chosenLive !== null && typeof baseSh === "number"
+                        !explicitLow && !lowN && chosenLive !== null && typeof baseSh === "number"
                           ? chosenLive - baseSh
-                          : lowN
-                            ? null
-                            : (row.vsBaseline?.deltaSharpe20d ?? null)
+                          : null
+                      const effectiveStatus = resolveSliceStatus(chosenLive, baseSh, lowN, explicitLow)
                       return (
                         <tr key={row.symbol} className="hover:bg-secondary/35">
                           <td className="px-3 py-1.5 font-semibold text-foreground">
@@ -517,18 +537,18 @@ export function QuantWalkForwardCard({
                             style={{
                               color:
                                 !explicitLow && m?.ic !== null && m?.ic !== undefined
-                                  ? m.ic >= 0
+                                  ? m.ic > 0
                                     ? "var(--semantic-profit)"
-                                    : "var(--semantic-loss)"
+                                    : m.ic < 0
+                                      ? "var(--semantic-loss)"
+                                      : "var(--ink-secondary)"
                                   : "var(--ink-muted)"
                             }}
                           >
                             {renderIcCell(m?.ic, explicitLow, isId)}
                           </td>
                           <td className="px-2 py-1.5 text-right text-foreground">
-                            {m?.hitRate !== null && m?.hitRate !== undefined
-                              ? `${formatNumber(m.hitRate, 1)}%`
-                              : "—"}
+                            {renderHitRateCell(m?.hitRate, lowN, explicitLow, isId)}
                           </td>
                           <td className="px-2 py-1.5 text-right font-semibold text-foreground">
                             {renderSharpeCell(m?.grossSharpe ?? m?.sharpe, lowN, explicitLow, isId)}
@@ -549,27 +569,21 @@ export function QuantWalkForwardCard({
                             className="px-2 py-1.5 text-right font-semibold"
                             style={{
                               color:
-                                delta !== null && delta !== undefined
-                                  ? delta >= 0
+                                delta !== null
+                                  ? delta > 0
                                     ? "var(--semantic-profit)"
-                                    : "var(--semantic-loss)"
+                                    : delta < 0
+                                      ? "var(--semantic-loss)"
+                                      : "var(--ink-secondary)"
                                   : "var(--ink-muted)"
                             }}
                           >
-                            {delta !== null && delta !== undefined ? formatSigned(delta, 2) : "—"}
+                            {delta !== null ? formatSigned(delta, 2) : "—"}
                           </td>
                           <td className="px-3 py-1.5 text-right">
-                            {(() => {
-                              const effectiveStatus =
-                                explicitLow || lowN
-                                  ? "LOW_SAMPLE"
-                                  : (row.vsBaseline?.status ?? "LOW_SAMPLE")
-                              return (
-                                <Badge variant={statusBadgeVariant(effectiveStatus)}>
-                                  {formatAuditStatus(effectiveStatus, isId)}
-                                </Badge>
-                              )
-                            })()}
+                            <Badge variant={statusBadgeVariant(effectiveStatus)}>
+                              {formatAuditStatus(effectiveStatus, isId)}
+                            </Badge>
                           </td>
                         </tr>
                       )

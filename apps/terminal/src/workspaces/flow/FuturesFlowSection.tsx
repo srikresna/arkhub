@@ -192,13 +192,21 @@ export function FuturesFlowSection({
 
   const scatterData = useMemo(
     () =>
-      roots.map((r) => ({
-        name: r.root,
-        x: Number((r.delta_price_pct ?? 0).toFixed(2)),
-        y: Number((r.delta_oi_pct ?? 0).toFixed(2)),
-        oi: Math.max(1000, r.open_interest ?? 1000),
-        quadrant: r.quadrant ?? "UNKNOWN"
-      })),
+      roots
+        .filter(
+          (r) =>
+            typeof r.delta_price_pct === "number" &&
+            Number.isFinite(r.delta_price_pct) &&
+            typeof r.delta_oi_pct === "number" &&
+            Number.isFinite(r.delta_oi_pct)
+        )
+        .map((r) => ({
+          name: r.root,
+          x: Number((r.delta_price_pct as number).toFixed(2)),
+          y: Number((r.delta_oi_pct as number).toFixed(2)),
+          oi: Math.max(1000, r.open_interest ?? 1000),
+          quadrant: r.quadrant ?? "UNKNOWN"
+        })),
     [roots]
   )
 
@@ -217,7 +225,7 @@ export function FuturesFlowSection({
             asOfUtc={asOfUtc}
             beginnerSummary={
               isId
-                ? "Kanan-Atas = New Longs (reli sehat uang baru). Kanan-Bawah = Short Covering (reli rapuh). Kiri-Atas = New Shorts (tekanan jual kuat). Kiri-Bawah = Long Liquidation (aksi cuci posisi)."
+                ? "Kanan-Atas = New Longs (reli sehat uang baru). Kanan-Bawah = Short Covering (reli rapuh). Kiri-Atas = New Shorts (tekanan jual kuat). Kiri-Bawah = Long Liquidation (penutupan paksa posisi long)."
                 : "Top-Right = New Longs (fresh conviction). Bottom-Right = Short Covering (fragile bounce). Top-Left = New Shorts. Bottom-Left = Long Liquidation."
             }
           >
@@ -337,8 +345,10 @@ export function FuturesFlowSection({
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="hairline-subtle flex h-64 items-center justify-center text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Belum ada data kurva expiry untuk produk ini." : "No expiry term structure rows for this product yet."}
+              <div className="hairline-subtle flex h-64 items-center justify-center px-4 text-center text-xs" style={{ color: "var(--ink-muted)" }}>
+                {isId
+                  ? "Belum ada data kurva jatuh tempo untuk kontrak ini. Pilih produk futures lain pada pemilih kanan atas atau tunggu rilis settle CME harian berikutnya."
+                  : "No expiry term structure rows available for this contract yet. Select another futures root in the top-right selector or await the next daily CME settlement sync."}
               </div>
             )}
           </FunnelPanel>
@@ -369,9 +379,18 @@ export function FuturesFlowSection({
                   </span>
                 </div>
                 <div className="font-mono-num text-[11px]" style={{ color: "var(--ink-secondary)" }}>
-                  Settle {formatNumber(item.settle, 2)} ({(item.delta_price_pct ?? 0) >= 0 ? "+" : ""}
-                  {formatNumber(item.delta_price_pct, 2)}%) · ΔOI {(item.delta_oi ?? 0) >= 0 ? "+" : ""}
-                  {formatNumber(item.delta_oi, 0)}
+                  Settle{" "}
+                  {typeof item.settle === "number"
+                    ? formatNumber(item.settle, Math.abs(item.settle) < 1 || item.root.toUpperCase() === "6J" ? 4 : 2)
+                    : "—"}{" "}
+                  (
+                  {typeof item.delta_price_pct === "number"
+                    ? `${item.delta_price_pct > 0 ? "+" : ""}${formatNumber(item.delta_price_pct, 2)}%`
+                    : "—"}
+                  ) · ΔOI{" "}
+                  {typeof item.delta_oi === "number"
+                    ? `${item.delta_oi > 0 ? "+" : ""}${formatNumber(item.delta_oi, 0)}`
+                    : "—"}
                 </div>
                 <p className="text-[11px] leading-snug" style={{ color: "var(--ink-muted)" }}>
                   {item.interpretation ?? (item.signal ? humanizeFlowToken(item.signal) : "—")}

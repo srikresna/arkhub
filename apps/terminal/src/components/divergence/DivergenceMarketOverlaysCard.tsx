@@ -19,13 +19,14 @@ function isFiniteNum(v: unknown): v is number {
 
 function f13StateMeta(
   state: string,
-  isId: boolean
-): { readonly label: string; readonly variant: "profit" | "loss" | "secondary" } {
+  isId: boolean,
+  pcr?: number | null
+): { readonly label: string; readonly variant: "profit" | "loss" | "warn" | "secondary" } {
   if (state === "BEARISH_HEDGED") {
     return { label: isId ? "Hedge Bearish" : "Bearish Hedged", variant: "loss" }
   }
-  if (state === "BULLISH_CROWDED") {
-    return { label: isId ? "Padat Bullish" : "Bullish Crowded", variant: "profit" }
+  if (state === "BULLISH_CROWDED" || (isFiniteNum(pcr) && pcr <= 0.65)) {
+    return { label: isId ? "Call Padat (Waspada)" : "Crowded Calls (Cautious)", variant: "warn" }
   }
   return { label: isId ? "Seimbang" : "Balanced", variant: "secondary" }
 }
@@ -311,10 +312,14 @@ export function DivergenceMarketOverlaysCard({
                     <th className="px-3 py-2 text-right">
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span className="inline-flex cursor-help items-center justify-end gap-1 underline decoration-dotted underline-offset-2">
+                          <button
+                            type="button"
+                            tabIndex={0}
+                            className="inline-flex cursor-help items-center justify-end gap-1 underline decoration-dotted underline-offset-2 focus-visible:rounded-[2px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-phi)]"
+                          >
                             <span>Δ P/C (%)</span>
                             <Info size={11} aria-hidden="true" />
-                          </span>
+                          </button>
                         </TooltipTrigger>
                         <TooltipContent side="top" className="max-w-[260px] text-[11px] normal-case">
                           {isId
@@ -332,7 +337,7 @@ export function DivergenceMarketOverlaysCard({
                 </thead>
                 <tbody className="font-mono-num divide-y divide-border/60">
                   {f13Rows.map((row) => {
-                    const meta = f13StateMeta(row.state, isId)
+                    const meta = f13StateMeta(row.state, isId, row.putCallRatio)
                     return (
                       <tr key={row.symbol} className="hover:bg-secondary/20">
                         <td className="px-3 py-2">

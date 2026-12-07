@@ -11,7 +11,7 @@ Dokumentasi ini membahas tiga mesin konteks berkeyakinan tinggi yang mencakup po
 
 ## 1. Mesin Musiman Pasar (10T / 15T / ALL & Lintasan YTD)
 
-Memetakan kecenderungan return bulanan dan kuartalan berulang pada seluruh 14 aset inti memakai seri harga `1973–2026` yang **tersambung rasio secara mulus (ratio-stitched)**.
+Memetakan kecenderungan return bulanan dan kuartalan berulang pada seluruh 14 aset inti memakai seri harga `1973–2026` yang **tersambung secara rasio (ratio-stitched)**.
 
 - **Penyambungan Proksi Bersih**: Transisi dari seri proksi historis ke kontrak berjangka atau spot aktif menerapkan faktor rasio harga eksak pada tanggal sambung sehingga tidak pernah memunculkan lompatan return palsu.
 - **Tiga Horizon Jendela**: Bandingkan `10T`, `15T`, dan `ALL` (seluruh histori tersedia) secara berdampingan untuk menguji apakah pola musiman bertahan lintas dekade atau sekadar artefak satu dekade terakhir.
@@ -46,10 +46,10 @@ flowchart LR
   P4 --> P1
 ```
 
-- **Rebound**: Likuiditas berbalik naik dari level tertekan — secara historis menjadi jendela masuk asimetris terkuat untuk kripto, ekuitas growth, dan logam siklikal.
+- **Rebound**: Likuiditas berbalik naik dari level tertekan, secara historis menjadi jendela masuk asimetris terkuat untuk kripto, ekuitas growth, dan logam siklikal.
 - **Calm**: Likuiditas melimpah dan stabil yang menopang keberlanjutan tren serta meredam volatilitas terealisasi.
-- **Speculation**: Level likuiditas masih tinggi, tetapi momentum 13 pekan mulai melandai — aset risiko sering mencetak puncak parabolik terakhir saat breadth mulai menyempit.
-- **Turbulence**: Likuiditas menyusut dan pipa kolateral mengetat — secara historis mendahului pelebaran spread kredit serta drawdown lintas aset yang lebih dalam.
+- **Speculation**: Level likuiditas masih tinggi, tetapi momentum 13 pekan mulai melandai; aset risiko sering mencetak puncak parabolik terakhir saat breadth mulai menyempit.
+- **Turbulence**: Likuiditas menyusut dan pipa kolateral mengetat, kondisi yang secara historis mendahului pelebaran spread kredit serta drawdown lintas aset yang lebih dalam.
 
 ## 3. Divergensi Institusi vs Spekulator/Ritel (Cakupan Diperluas v2)
 
@@ -60,7 +60,7 @@ Mempertentangkan posisi struktural institusi melawan kepadatan spekulator berday
 | Sisi | Sinyal Inti | Penjagaan Anti-Bias & Pelabelan |
 |---|---|---|
 | **Kaki Institusi / Smart-Money** | Z-score CME Options OI Skew, CFTC Commercial Hedgers (`Producer + Swap Dealer` pada logam) & Asset Managers (`TFF`), Aliran Bersih ETF Spot (BTC, ETH, Emas, Perak), Aktivitas Dark-Pool FINRA | **CME Options OI Skew dinormalisasi Z-score terhadap distribusi historis 60–252H masing-masing kontrak** agar bias lindung nilai put pada ekuitas atau call pada emas tidak menimbulkan bias arah permanen. Logam menggabungkan akun Producer dan Swap Dealer serta membedakan *short-covering* dari akumulasi baru. |
-| **Kaki Spekulator Berdaya Ungkit / Ritel** | CFTC Leveraged Funds / Managed Money (`TFF` / `Disaggregated`), CNN Fear & Greed Index, Crowding Funding & Likuidasi Perpetual Kripto | Pada kontrak keuangan (`TFF`), dana leverage diberi label jujur sebagai **Spekulator Berdaya Ungkit (Hedge Funds / CTA)** — tidak pernah keliru dilabeli "ritel". |
+| **Kaki Spekulator Berdaya Ungkit / Ritel** | CFTC Leveraged Funds / Managed Money (`TFF` / `Disaggregated`), CNN Fear & Greed Index, Crowding Funding & Likuidasi Perpetual Kripto | Pada kontrak keuangan (`TFF`), dana leverage diberi label jujur sebagai **Spekulator Berdaya Ungkit (Hedge Funds / CTA)** dan tidak pernah keliru dilabeli "ritel". |
 
 ### Membaca Sinyal Divergensi
 

@@ -27,19 +27,19 @@ import {
 const ENERGY_CARDS = [
   { sid: "FRED:DCOILWTICO", label: "WTI Crude ($/bbl)", unit: "" },
   { sid: "FRED:DCOILBRENTEU", label: "Brent Crude ($/bbl)", unit: "" },
-  { sid: "FRED:DHHNGSP", label: "Henry Hub NatGas", unit: "" },
-  { sid: "FRED:GASREGW", label: "US Retail Gasoline", unit: "" },
+  { sid: "FRED:DHHNGSP", label: "Henry Hub NatGas ($/MMBtu)", unit: "" },
+  { sid: "FRED:GASREGW", label: "US Retail Gasoline ($/gal)", unit: "" },
   { sid: "FRED:MICH", label: "UMich Infl Exp (%)", unit: "%" },
   { sid: "FRED:CORESTICKM159SFRBATL", label: "Atlanta Sticky Core CPI (YoY %)", unit: "%" }
 ] as const
 
 const PIPELINE_CARDS = [
-  { sid: "FRED:MEDCPIM158SFRBCLE", label: "Cleveland Median CPI", unit: "%" },
+  { sid: "FRED:MEDCPIM158SFRBCLE", label: "Cleveland Median CPI (1M Ann.)", unit: "%" },
   { sid: "FRED:STICKCPIM158SFRBATL", label: "Atlanta Sticky CPI (1M Ann.)", unit: "%" },
-  { sid: "FRED:FLEXCPIM158SFRBATL", label: "Atlanta Flexible CPI", unit: "%" },
-  { sid: "FRED:PPIFIS", label: "PPI Final Demand", unit: "" },
-  { sid: "FRED:WPSFD49507", label: "PPI Core Goods/Svc", unit: "" },
-  { sid: "FRED:PPCDFSA066MSFRBPHI", label: "Philly Prices Paid", unit: "" },
+  { sid: "FRED:FLEXCPIM158SFRBATL", label: "Atlanta Flexible CPI (1M Ann.)", unit: "%" },
+  { sid: "FRED:PPIFIS", label: "PPI Final Demand (Idx)", unit: "" },
+  { sid: "FRED:WPSFD49507", label: "PPI Core Goods/Svc (Idx)", unit: "" },
+  { sid: "FRED:PPCDFSA066MSFRBPHI", label: "Philly Prices Paid (Idx)", unit: "" },
   { sid: "FRED:PMAIZMTUSDM", label: "Global Corn ($/mt)", unit: "" },
   { sid: "FRED:PWHEAMTUSDM", label: "Global Wheat ($/mt)", unit: "" }
 ] as const
@@ -216,8 +216,8 @@ export function MacroInflationPipelinePanel({
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <ReferenceLine y={2} stroke="var(--semantic-profit)" strokeDasharray="4 3" />
               <Line type="monotone" dataKey="sticky" name="Sticky CPI (1M Ann. %)" stroke={palette.rose} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
-              <Line type="monotone" dataKey="median" name="Median CPI (%)" stroke={palette.gold} strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
-              <Line type="monotone" dataKey="flex" name="Flexible CPI (%)" stroke={palette.blue} strokeWidth={1.4} dot={false} connectNulls isAnimationActive={false} />
+              <Line type="monotone" dataKey="median" name="Median CPI (1M Ann. %)" stroke={palette.gold} strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
+              <Line type="monotone" dataKey="flex" name="Flexible CPI (1M Ann. %)" stroke={palette.blue} strokeWidth={1.4} dot={false} connectNulls isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>

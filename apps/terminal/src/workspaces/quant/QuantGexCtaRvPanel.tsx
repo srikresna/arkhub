@@ -6,6 +6,7 @@ import { watchI101Api } from "@/lib/apiI101"
 import { buildGexReceipt } from "@/lib/auditReceipts"
 import { cn } from "@/lib/utils"
 import { AuditMathButton } from "@/components/AuditExportMenu"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -47,6 +48,7 @@ const CME_FX_PRODUCT_ORDER: readonly string[] = [
 ]
 
 const NON_IMPACT_GEX_SYMBOLS = new Set<string>(["ZN1", "ZN", "PL1"])
+const INVERSE_FX_SYMBOLS = new Set<string>(["USDJPY", "USDCAD", "USDCHF"])
 
 const PRODUCT_PILL_LABELS: Readonly<Record<string, string>> = {
   ES1: "ES1",
@@ -68,10 +70,10 @@ const PRODUCT_PILL_LABELS: Readonly<Record<string, string>> = {
 }
 
 const DEFAULT_PROXY_DISCLAIMER_EN =
-  "Unsigned CME open-interest dealer proxy (+1 Call / -1 Put assumption); NOT customer-tagged OPRA/ISEE dealer inventory. Especially noisy in commodities and FX where producers hedge upside or carry books skew flows."
+  "Unsigned CME open-interest dealer proxy (+1 Call / -1 Put assumption); not customer-tagged OPRA/ISEE dealer inventory. Especially noisy in commodities and FX where producers hedge upside or carry books skew flows."
 
 const DEFAULT_PROXY_DISCLAIMER_ID =
-  "Proksi dealer berbasis open-interest CME tanpa tanda pelaku (+1 Call / -1 Put); BUKAN inventaris dealer berlabel pelanggan (OPRA/ISEE). Lebih bising pada komoditas dan FX karena lindung nilai produsen atau aliran carry."
+  "Proksi dealer berbasis open-interest CME tanpa tanda pelaku (+1 Call / -1 Put); bukan inventaris dealer berlabel pelanggan (OPRA/ISEE). Lebih bising pada komoditas dan FX karena lindung nilai produsen atau aliran carry."
 
 export interface QuantGexCtaRvPanelProps {
   readonly defaultProduct?: string
@@ -89,34 +91,34 @@ function regimeMeta(
   const up = regime.toUpperCase()
   if (up === "POS_GAMMA") {
     return {
-      badge: "POS_GAMMA",
+      badge: isId ? "Gamma Positif" : "Positive Gamma",
       desc: isId ? "Mean-Reversion · Peredam Vol" : "Mean-Reversion · Vol Dampening",
       variant: "profit"
     }
   }
   if (up === "NEG_GAMMA") {
     return {
-      badge: "NEG_GAMMA",
+      badge: isId ? "Gamma Negatif" : "Negative Gamma",
       desc: isId ? "Akselerasi Tren · Vol Mengembang" : "Trend Acceleration · Vol Amplifying",
       variant: "loss"
     }
   }
   if (up === "ALL_POS_GEX") {
     return {
-      badge: "ALL_POS_GEX",
+      badge: isId ? "Semua Gamma Positif" : "All Positive Gamma",
       desc: isId ? "Seluruh Kurva Gamma Positif" : "Full-Curve Positive Gamma",
       variant: "profit"
     }
   }
   if (up === "ALL_NEG_GEX") {
     return {
-      badge: "ALL_NEG_GEX",
+      badge: isId ? "Semua Gamma Negatif" : "All Negative Gamma",
       desc: isId ? "Seluruh Kurva Gamma Negatif" : "Full-Curve Negative Gamma",
       variant: "loss"
     }
   }
   return {
-    badge: "UNAVAILABLE",
+    badge: isId ? "Tidak Tersedia" : "Unavailable",
     desc: isId ? "Opsi CME tidak tersedia" : "CME options unavailable",
     variant: "secondary"
   }
@@ -273,6 +275,18 @@ export function QuantGexCtaRvPanel({
   }
 
   const reg = selectedProduct ? regimeMeta(selectedProduct.regime, isId) : null
+  const isSelectedInverse = selectedProduct
+    ? selectedProduct.isInverseQuoted || INVERSE_FX_SYMBOLS.has(selectedProduct.symbol.toUpperCase())
+    : false
+  const selectedRegimeUpper = selectedProduct?.regime.toUpperCase() ?? ""
+  const flipColor =
+    !selectedProduct || selectedProduct.flipDistancePct === null
+      ? "var(--ink-muted)"
+      : selectedRegimeUpper === "POS_GAMMA" || selectedRegimeUpper === "ALL_POS_GEX"
+        ? "var(--semantic-profit)"
+        : selectedRegimeUpper === "NEG_GAMMA" || selectedRegimeUpper === "ALL_NEG_GEX"
+          ? "var(--semantic-loss)"
+          : "var(--ink-secondary)"
 
   const renderPill = (sym: string) => {
     const prod = productsBySymbol.get(sym)
@@ -320,8 +334,8 @@ export function QuantGexCtaRvPanel({
         asOfUtc={asOfDisplay}
         beginnerSummary={
           isId
-            ? "Menghitung eksposur gamma dolar dealer ($ per pergerakan 1%) dari open interest opsi CME menggunakan model Black-76. Di atas Zero-Gamma Flip (POS_GAMMA), hedging dealer meredam volatilitas; di bawahnya (NEG_GAMMA), pergerakan harga mudah terakselerasi."
-            : "Computes Black-76 dealer dollar gamma exposure ($ per 1% move) across CME options OI. Above Zero-Gamma Flip (POS_GAMMA), dealer hedging dampens volatility; below it (NEG_GAMMA), directional breakouts accelerate."
+            ? "Menghitung eksposur gamma dolar dealer ($ per pergerakan 1%) dari open interest opsi CME menggunakan model Black-76. Di atas Zero-Gamma Flip = Gamma Positif (terbalik untuk pasangan USD/CCY seperti USDJPY, USDCAD, USDCHF) yang meredam volatilitas; di sisi sebaliknya, Gamma Negatif mempercepat tren."
+            : "Computes Black-76 dealer dollar gamma exposure ($ per 1% move) across CME options OI. Above Flip = Positive Gamma (inverted for USD/CCY pairs such as USDJPY, USDCAD, USDCHF), dampening volatility; on the opposite side, Negative Gamma accelerates directional moves."
         }
         headerRight={
           <div className="flex flex-wrap items-center gap-1.5">
@@ -392,14 +406,10 @@ export function QuantGexCtaRvPanel({
                     {selectedProduct.productCode} → {selectedProduct.underlyingCode}
                   </Badge>
                   {reg && <Badge variant={reg.variant}>{reg.badge}</Badge>}
-                  {selectedProduct.isInverseQuoted && (
+                  {isSelectedInverse && (
                     <Badge variant="phi">
                       <ArrowsLeftRight size={11} />
-                      <span>
-                        {isId
-                          ? `Spot-Inverted 1/F (${selectedProduct.underlyingCode})`
-                          : `Spot-Inverted 1/F (${selectedProduct.underlyingCode})`}
-                      </span>
+                      <span>Inverse 1/F ({selectedProduct.underlyingCode})</span>
                     </Badge>
                   )}
                 </div>
@@ -429,8 +439,8 @@ export function QuantGexCtaRvPanel({
                 <div className="rounded-[5px] border border-border bg-secondary/45 p-2.5">
                   <div className="font-mono-num flex items-center justify-between gap-1 text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
                     <span>Zero-Gamma Flip</span>
-                    {selectedProduct.isInverseQuoted && (
-                      <span className="text-[9px] text-[var(--accent-phi)]">1/F</span>
+                    {isSelectedInverse && (
+                      <span className="text-[9px] text-[var(--accent-phi)]">Inverse 1/F</span>
                     )}
                   </div>
                   <div className="font-mono-num mt-1 text-base font-semibold text-[var(--accent-phi)]">
@@ -438,24 +448,22 @@ export function QuantGexCtaRvPanel({
                   </div>
                   <div
                     className="font-mono-num mt-0.5 text-[10px] font-medium"
-                    style={{
-                      color:
-                        selectedProduct.flipDistancePct === null
-                          ? "var(--ink-muted)"
-                          : selectedProduct.flipDistancePct >= 0
-                            ? "var(--semantic-profit)"
-                            : "var(--semantic-loss)"
-                    }}
+                    style={{ color: flipColor }}
                   >
                     {selectedProduct.flipDistancePct !== null
-                      ? `${selectedProduct.flipDistancePct >= 0 ? "+" : ""}${selectedProduct.flipDistancePct.toFixed(2)}% ${isId ? "vs Flip" : "vs Flip"}`
-                      : selectedProduct.isInverseQuoted
+                      ? `${selectedProduct.flipDistancePct > 0 ? "+" : ""}${selectedProduct.flipDistancePct.toFixed(2)}% vs Flip`
+                      : isSelectedInverse
                         ? isId
-                          ? "Spot-inverted · tanpa flip ±20%"
-                          : "Spot-inverted · no flip ±20%"
+                          ? "Inverse 1/F · tanpa flip ±20%"
+                          : "Inverse 1/F · no flip ±20%"
                         : isId
                           ? "Tanpa flip dalam ±20%"
                           : "No flip within ±20%"}
+                  </div>
+                  <div className="mt-0.5 text-[9px] leading-tight text-[var(--ink-muted)]">
+                    {isId
+                      ? "Di atas Flip = Gamma Positif (terbalik untuk USD/CCY)"
+                      : "Above Flip = Positive Gamma (inverted for USD/CCY)"}
                   </div>
                 </div>
 
@@ -491,7 +499,7 @@ export function QuantGexCtaRvPanel({
 
                 <div className="rounded-[5px] border border-border bg-secondary/45 p-2.5">
                   <div className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
-                    Net GEX ($ / 1%)
+                    Net <GlossaryTerm termKey="dealer_gex_zero_gamma" label="GEX" /> ($ / 1%)
                   </div>
                   <div
                     className="font-mono-num mt-1 text-base font-semibold"
@@ -499,9 +507,11 @@ export function QuantGexCtaRvPanel({
                       color:
                         selectedProduct.netGexUsd1Pct === null
                           ? "var(--ink-muted)"
-                          : selectedProduct.netGexUsd1Pct >= 0
+                          : selectedProduct.netGexUsd1Pct > 0
                             ? "var(--semantic-profit)"
-                            : "var(--semantic-loss)"
+                            : selectedProduct.netGexUsd1Pct < 0
+                              ? "var(--semantic-loss)"
+                              : "var(--ink-secondary)"
                     }}
                   >
                     {formatCompactUsdSigned(selectedProduct.netGexUsd1Pct)}
@@ -516,7 +526,7 @@ export function QuantGexCtaRvPanel({
 
                 <div className="rounded-[5px] border border-border bg-secondary/45 p-2.5">
                   <div className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
-                    Vanna / Charm
+                    <GlossaryTerm termKey="vanna_charm_greeks" label="Vanna & Charm" />
                   </div>
                   <div className="font-mono-num mt-1 text-xs font-semibold text-foreground">
                     Vanna: {formatCompactUsdSigned(selectedProduct.netVannaUsd1Vol)}

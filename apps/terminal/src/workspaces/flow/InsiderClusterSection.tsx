@@ -169,7 +169,15 @@ export function SecInsiderSection({ summary, rawRows, activeEntity, asOfUtc, isI
           <div className="text-[10px]" style={{ color: "var(--ink-muted)" }}>
             {isFiltered ? `${targetTicker} Form 4 Buyers` : "Form 4 Buyers (7d)"}
           </div>
-          <div className="font-mono-num mt-1 text-lg font-semibold" style={{ color: "var(--semantic-profit)" }}>
+          <div
+            className="font-mono-num mt-1 text-lg font-semibold"
+            style={{
+              color:
+                typeof effectiveBreadth?.buyers_count === "number" && effectiveBreadth.buyers_count > 0
+                  ? "var(--semantic-profit)"
+                  : "var(--ink-muted)"
+            }}
+          >
             {effectiveBreadth?.buyers_count ?? "—"}
           </div>
         </div>
@@ -177,7 +185,15 @@ export function SecInsiderSection({ summary, rawRows, activeEntity, asOfUtc, isI
           <div className="text-[10px]" style={{ color: "var(--ink-muted)" }}>
             {isFiltered ? `${targetTicker} Form 4 Sellers` : "Form 4 Sellers (7d)"}
           </div>
-          <div className="font-mono-num mt-1 text-lg font-semibold" style={{ color: "var(--semantic-loss)" }}>
+          <div
+            className="font-mono-num mt-1 text-lg font-semibold"
+            style={{
+              color:
+                typeof effectiveBreadth?.sellers_count === "number" && effectiveBreadth.sellers_count > 0
+                  ? "var(--semantic-loss)"
+                  : "var(--ink-muted)"
+            }}
+          >
             {effectiveBreadth?.sellers_count ?? "—"}
           </div>
         </div>
@@ -243,7 +259,7 @@ export function SecInsiderSection({ summary, rawRows, activeEntity, asOfUtc, isI
             glossaryKey="sec_insider"
             beginnerSummary={
               isId
-                ? "Cluster Buying terjadi saat beberapa eksekutif/direktur di satu perusahaan yang sama kompak membeli sahamnya secara bersamaan."
+                ? "Cluster Buying terjadi saat beberapa eksekutif atau direktur di satu perusahaan yang sama membeli saham secara serentak di pasar terbuka."
                 : "Cluster buying highlights tickers where multiple executives simultaneously bought shares on the open market."
             }
           >

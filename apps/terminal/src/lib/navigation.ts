@@ -94,7 +94,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "overview_group",
         labelId: "Overview Hari Ini",
         labelEn: "Today's Overview",
-        subtitleId: "Cuaca makro 20 detik, peta 39 aset & agenda WIB",
+        subtitleId: "Ringkasan makro 20 detik, peta 39 aset & agenda WIB",
         subtitleEn: "20-second macro snapshot, 39-asset map & WIB schedule",
         wikiSlug: "/start-here/glass-box/"
       },
@@ -276,8 +276,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "flows_group",
         labelId: "Institusi vs Ritel",
         labelEn: "Institutional vs Retail",
-        subtitleId: "Radar divergensi smart money vs crowding spekulan & sinyal contrarian",
-        subtitleEn: "Smart-money vs speculator crowding divergence radar & contrarian setups",
+        subtitleId: "Divergensi posisi institusi vs crowding spekulan & sinyal contrarian",
+        subtitleEn: "Institutional vs speculator crowding divergence & contrarian setups",
         wikiSlug: "/quant/seasonality-gli-divergence/",
         badge: "NEW"
       }
@@ -300,8 +300,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         id: "events_news",
         groupId: "events_group",
-        labelId: "Radar Berita & The Fed",
-        labelEn: "News Radar & Fed Comms",
+        labelId: "Arus Berita & The Fed",
+        labelEn: "News Feed & Fed Comms",
         subtitleId: "Berita makro 1-baris, sentimen per aset & nada komunikasi The Fed",
         subtitleEn: "1-line scannable macro news, asset stances & Fed communications",
         wikiSlug: "/start-here/explained/09-block-i-calendar-surprise/"
@@ -316,7 +316,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         id: "asset_deepdive",
         groupId: "assets_group",
-        labelId: "Bedah 39 Aset",
+        labelId: "Analisis 39 Aset",
         labelEn: "39-Asset Deep Dive",
         subtitleId: "Harga EOD + overlay makro, Shapley R², 1–5D bias & 28 pasangan FX G8",
         subtitleEn: "EOD price + macro overlays, Shapley R², 1–5D bias & 28 G8 FX pairs",
@@ -399,7 +399,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "quant_group",
         labelId: "Musiman 10–30 Tahun",
         labelEn: "Market Seasonality",
-        subtitleId: "Peta panas bulanan lintas aset, kinerja kuartalan & jalur YTD vs musiman",
+        subtitleId: "Heatmap bulanan lintas aset, kinerja kuartalan & jalur YTD vs musiman",
         subtitleEn: "Cross-asset monthly heatmap, quarterly stats & YTD vs seasonal path",
         wikiSlug: "/quant/seasonality-gli-divergence/",
         badge: "10–30Y"
@@ -409,7 +409,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "quant_group",
         labelId: "Studi Event & Audit Sinyal",
         labelEn: "Event Studies & Live Signal Audit",
-        subtitleId: "Reaksi CPI/NFP/PCE/FOMC/Lelang, dekomposisi JK & audit IC/Sharpe hidup",
+        subtitleId: "Reaksi CPI/NFP/PCE/FOMC/Lelang, dekomposisi JK & audit IC/Sharpe live",
         subtitleEn: "Macro surprise event studies, FOMC JK shocks & live walk-forward audit",
         wikiSlug: "/quant/events-audit-stress/"
       },

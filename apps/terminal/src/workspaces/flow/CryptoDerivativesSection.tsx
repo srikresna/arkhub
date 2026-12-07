@@ -252,6 +252,25 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
 
   const fmtTick = (v: unknown) => formatShortChartDate(String(v ?? ""), horizon === "hourly")
 
+  const { fundingDomain, basisDomain } = useMemo(() => {
+    let maxF = 10
+    let maxB = 0.05
+    for (const d of derivSeries) {
+      if (typeof d.funding_ann_pct === "number" && Number.isFinite(d.funding_ann_pct)) {
+        maxF = Math.max(maxF, Math.abs(d.funding_ann_pct))
+      }
+      if (typeof d.basis_pct === "number" && Number.isFinite(d.basis_pct)) {
+        maxB = Math.max(maxB, Math.abs(d.basis_pct))
+      }
+    }
+    const fLim = Math.ceil(maxF * 1.15)
+    const bLim = Number((maxB * 1.15).toFixed(3))
+    return {
+      fundingDomain: [-fLim, fLim] as [number, number],
+      basisDomain: [-bLim, bLim] as [number, number]
+    }
+  }, [derivSeries])
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -294,8 +313,8 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
             asOfUtc={asOfUtc}
             beginnerSummary={
               isId
-                ? "Funding Rate > +30%/thn menandakan leverage long terlalu panas (rawan flush); Funding negatif berarti short membayar long (rawan short-squeeze)."
-                : "Annualized Funding > +30% warns of overheated long leverage; negative funding signals crowded shorts."
+                ? "Funding Rate tahunan > +30%/thn (≈ +0.027%/8h) menandakan leverage long terlalu padat (rawan likuidasi); Funding negatif berarti short membayar long (rawan short-squeeze). Sumbu nol Funding dan Basis disejajarkan."
+                : "Annualized Funding > +30%/yr (≈ +0.027%/8h) signals crowded long leverage; negative funding signals crowded shorts. Zero baselines for Funding and Basis are aligned."
             }
           >
             {derivSeries.length > 0 ? (
@@ -304,8 +323,8 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
                   <LineChart data={derivSeries} margin={{ top: 8, left: 4, right: 20, bottom: 4 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                     <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} tickFormatter={fmtTick} />
-                    <YAxis yAxisId="f" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={46} unit="%" />
-                    <YAxis yAxisId="b" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={58} unit="%" />
+                    <YAxis yAxisId="f" domain={fundingDomain} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={46} unit="%" />
+                    <YAxis yAxisId="b" orientation="right" domain={basisDomain} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={58} unit="%" />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <ReferenceLine yAxisId="f" y={0} stroke="var(--border-strong)" />
@@ -336,7 +355,7 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                     <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} tickFormatter={fmtTick} />
                     <YAxis yAxisId="liq" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} unit="k" />
-                    <YAxis yAxisId="oi" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={56} domain={["auto", "auto"]} />
+                    <YAxis yAxisId="oi" orientation="right" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={56} domain={[0, "auto"]} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Bar yAxisId="liq" dataKey="long_liq_k" name="Long Liquidated ($k)" fill={palette.rose} isAnimationActive={false} />
@@ -365,7 +384,7 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
                   <AreaChart data={derivSeries} margin={{ top: 8, left: 4, right: 18, bottom: 4 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                     <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} tickFormatter={fmtTick} />
-                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={56} domain={["auto", "auto"]} />
+                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={56} domain={[0, "auto"]} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Area type="monotone" dataKey="oi_usd_m" name="Open Interest ($M)" stroke={palette.emerald} fill={palette.emeraldFill} strokeWidth={2} connectNulls isAnimationActive={false} />
                   </AreaChart>
@@ -416,8 +435,17 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
                     <div key={ob.instrument} className="hairline-subtle space-y-1 p-2.5">
                       <div className="flex items-center justify-between font-mono-num">
                         <span className="font-semibold">{ob.instrument}</span>
-                        <span style={{ color: pct >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)" }}>
-                          {pct >= 0 ? "+" : ""}
+                        <span
+                          style={{
+                            color:
+                              pct > 0
+                                ? "var(--semantic-profit)"
+                                : pct < 0
+                                  ? "var(--semantic-loss)"
+                                  : "var(--ink-muted)"
+                          }}
+                        >
+                          {pct > 0 ? "+" : ""}
                           {pct}%
                         </span>
                       </div>

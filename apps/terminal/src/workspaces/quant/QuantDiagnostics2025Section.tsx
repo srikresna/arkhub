@@ -23,6 +23,7 @@ import { formatNumber, formatSigned } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -99,9 +100,9 @@ export function QuantDiagnostics2025Section({
               <CardTitle className="flex flex-wrap items-center gap-2 text-sm">
                 <Flame size={16} className="text-[var(--accent-phi)]" />
                 <span>
-                  {isId
-                    ? "Monitor Eksplosivitas Harga BSADF + GSADF (Phillips–Shi–Yu 2015)"
-                    : "Phillips–Shi–Yu (2015) BSADF + GSADF Explosiveness Monitor"}
+                  {isId ? "Monitor Eksplosivitas Harga " : "Phillips–Shi–Yu (2015) "}
+                  <GlossaryTerm termKey="bsadf_bubble_monitor" label="BSADF + GSADF" />
+                  {isId ? " (Phillips–Shi–Yu 2015)" : " Explosiveness Monitor"}
                 </span>
               </CardTitle>
               <CardDescription>
@@ -179,10 +180,22 @@ export function QuantDiagnostics2025Section({
                         {entry.symbol}
                       </span>
                       <Badge
-                        variant={entry.explosive ? "loss" : "profit"}
+                        variant={
+                          entry.bsadfStat === null
+                            ? "secondary"
+                            : entry.explosive
+                              ? "loss"
+                              : "profit"
+                        }
                         className="text-[9px]"
                       >
-                        {entry.explosive ? "EXPLOSIVE" : "NORMAL"}
+                        {entry.bsadfStat === null
+                          ? "—"
+                          : entry.explosive
+                            ? isId
+                              ? "Eksplosif"
+                              : "Explosive"
+                            : "Normal"}
                       </Badge>
                     </div>
                     <div className="font-mono-num text-lg font-semibold text-foreground">
@@ -273,6 +286,12 @@ export function QuantDiagnostics2025Section({
                             stroke={theme === "dark" ? "#fbbf24" : "#b45309"}
                             strokeWidth={1.3}
                             strokeDasharray="2 3"
+                            label={{
+                              value: "GSADF 95% CV",
+                              position: "insideTopRight",
+                              fill: theme === "dark" ? "#fbbf24" : "#b45309",
+                              fontSize: 9
+                            }}
                           />
                         )}
                         <Area
@@ -351,9 +370,13 @@ export function QuantDiagnostics2025Section({
                   <span
                     style={{
                       color:
-                        (fxHedgeRebalancing.dxyRet20dPct ?? 0) >= 0
-                          ? "var(--semantic-profit)"
-                          : "var(--semantic-loss)"
+                        fxHedgeRebalancing.dxyRet20dPct === null
+                          ? "var(--ink-muted)"
+                          : fxHedgeRebalancing.dxyRet20dPct > 0
+                            ? "var(--semantic-profit)"
+                            : fxHedgeRebalancing.dxyRet20dPct < 0
+                              ? "var(--semantic-loss)"
+                              : "var(--ink-secondary)"
                     }}
                   >
                     {fxHedgeRebalancing.dxyRet20dPct !== null

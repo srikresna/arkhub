@@ -1,4 +1,5 @@
-import { ArrowRight, ShieldWarning } from "@phosphor-icons/react"
+import { ArrowRight, Database, ShieldWarning } from "@phosphor-icons/react"
+import { useTerminal } from "@/context/TerminalContext"
 import type {
   QuantInstitutionalStressBundle,
   QuantInstitutionalStressRegime
@@ -27,12 +28,43 @@ const REGIME_SPECS: readonly {
   readonly labelId: string
   readonly labelEn: string
   readonly deskPage: PageId
+  readonly seriesId: string
 }[] = [
-  { key: "repoPlumbingStress", labelId: "Repo Plumbing", labelEn: "Repo Plumbing", deskPage: "desk_plumbing" },
-  { key: "volSurfaceRegime", labelId: "Permukaan Vol", labelEn: "Vol Surface", deskPage: "desk_plumbing" },
-  { key: "basisTradeFragility", labelId: "Basis-Trade Fragility", labelEn: "Basis-Trade Fragility", deskPage: "desk_plumbing" },
-  { key: "cryptoLeverageStress", labelId: "Leverage Kripto", labelEn: "Crypto Leverage", deskPage: "desk_crypto_inst" },
-  { key: "physicalScarcity", labelId: "Kelangkaan Fisik", labelEn: "Physical Scarcity", deskPage: "desk_commodities" }
+  {
+    key: "repoPlumbingStress",
+    labelId: "Repo Plumbing",
+    labelEn: "Repo Plumbing",
+    deskPage: "desk_plumbing",
+    seriesId: "OFR:REPO_DVP_RATE"
+  },
+  {
+    key: "volSurfaceRegime",
+    labelId: "Permukaan Vol",
+    labelEn: "Vol Surface",
+    deskPage: "desk_plumbing",
+    seriesId: "CBOE:VVIX"
+  },
+  {
+    key: "basisTradeFragility",
+    labelId: "Basis-Trade Fragility",
+    labelEn: "Basis-Trade Fragility",
+    deskPage: "desk_plumbing",
+    seriesId: "COT:ZN_Z3Y"
+  },
+  {
+    key: "cryptoLeverageStress",
+    labelId: "Leverage Kripto",
+    labelEn: "Crypto Leverage",
+    deskPage: "desk_crypto_inst",
+    seriesId: "DERIBIT:BTC_DVOL"
+  },
+  {
+    key: "physicalScarcity",
+    labelId: "Kelangkaan Fisik",
+    labelEn: "Physical Scarcity",
+    deskPage: "desk_commodities",
+    seriesId: "COMEX:GC_REG_PCT"
+  }
 ]
 
 function stateBadgeVariant(
@@ -72,6 +104,7 @@ export function QuantInstitutionalStressStrip({
   isId,
   onNavigatePage
 }: QuantInstitutionalStressStripProps) {
+  const { openSeriesProvenance } = useTerminal()
   if (!stress) return null
 
   const cards = REGIME_SPECS.map((spec) => ({
@@ -123,50 +156,63 @@ export function QuantInstitutionalStressStrip({
               .filter(([, v]) => v !== null && v !== undefined)
               .slice(0, 2)
             return (
-              <button
+              <div
                 key={c.key}
-                type="button"
-                onClick={() => onNavigatePage(c.deskPage)}
-                className="flex min-w-0 max-w-full cursor-pointer flex-col justify-between gap-2 overflow-hidden rounded-[6px] border border-border bg-secondary/35 p-3 text-left transition-colors hover:border-[var(--accent-phi)]"
+                className="flex min-w-0 max-w-full flex-col justify-between gap-2 overflow-hidden rounded-[6px] border border-border bg-secondary/35 p-3 text-left transition-colors hover:border-[var(--accent-phi)]"
               >
-                <div className="flex min-w-0 max-w-full flex-wrap items-start justify-between gap-1.5">
-                  <span className="font-mono-num min-w-0 text-[10px] font-semibold text-foreground uppercase">
-                    {isId ? (c.entry.labelId ?? c.labelId) : (c.entry.labelEn ?? c.labelEn)}
-                  </span>
-                  <Badge
-                    variant={stateBadgeVariant(c.entry)}
-                    className="max-w-full shrink-0 truncate text-[9px]"
-                  >
-                    {humanizeQuantBadge(c.entry.state, isId)}
-                  </Badge>
-                </div>
-
-                {typeof c.entry.score === "number" && Number.isFinite(c.entry.score) ? (
-                  <div className="font-mono-num text-base font-semibold text-foreground">
-                    {formatNumber(c.entry.score, 2)}
+                <button
+                  type="button"
+                  onClick={() => openSeriesProvenance(c.seriesId)}
+                  className="flex w-full min-w-0 cursor-pointer flex-col gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
+                >
+                  <div className="flex min-w-0 max-w-full flex-wrap items-start justify-between gap-1.5">
+                    <span className="font-mono-num min-w-0 text-[10px] font-semibold text-foreground uppercase">
+                      {isId ? (c.entry.labelId ?? c.labelId) : (c.entry.labelEn ?? c.labelEn)}
+                    </span>
+                    <Badge
+                      variant={stateBadgeVariant(c.entry)}
+                      className="max-w-full shrink-0 truncate text-[9px]"
+                    >
+                      {humanizeQuantBadge(c.entry.state, isId)}
+                    </Badge>
                   </div>
-                ) : metricEntries.length > 0 ? (
-                  <div className="font-mono-num space-y-0.5 text-[11px] text-foreground">
-                    {metricEntries.map(([k, v]) => (
-                      <div key={k} className="flex items-center justify-between gap-1">
-                        <span className="truncate text-[10px] text-[var(--ink-muted)]">{k}</span>
-                        <span className="font-semibold">
-                          {typeof v === "number" ? formatNumber(v, 2) : String(v)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
 
-                <div className="flex items-center justify-between gap-1 text-[10px] text-[var(--ink-secondary)]">
+                  {typeof c.entry.score === "number" && Number.isFinite(c.entry.score) ? (
+                    <div className="font-mono-num text-base font-semibold text-foreground">
+                      {formatNumber(c.entry.score, 2)}
+                    </div>
+                  ) : metricEntries.length > 0 ? (
+                    <div className="font-mono-num space-y-0.5 text-[11px] text-foreground">
+                      {metricEntries.map(([k, v]) => (
+                        <div key={k} className="flex items-center justify-between gap-1">
+                          <span className="truncate text-[10px] text-[var(--ink-muted)]">{k}</span>
+                          <span className="font-semibold">
+                            {typeof v === "number" ? formatNumber(v, 2) : String(v)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  <div className="font-mono-num flex items-center gap-1 text-[9px] text-[var(--accent-phi)]">
+                    <Database size={10} className="shrink-0" />
+                    <span className="truncate">{c.seriesId}</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigatePage(c.deskPage)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-1 border-t border-border/60 pt-1.5 text-left text-[10px] text-[var(--ink-secondary)] transition-colors hover:text-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
+                >
                   <span className="line-clamp-2">
                     {isId
                       ? (c.entry.summaryId ?? c.entry.summaryEn ?? "Buka Meja Institusi")
                       : (c.entry.summaryEn ?? c.entry.summaryId ?? "Open Institutional Desk")}
                   </span>
                   <ArrowRight size={11} className="shrink-0 text-[var(--accent-phi)]" />
-                </div>
-              </button>
+                </button>
+              </div>
             )
           })}
         </div>

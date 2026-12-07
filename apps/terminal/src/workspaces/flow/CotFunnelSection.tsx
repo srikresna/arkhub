@@ -28,7 +28,8 @@ import {
 import {
   computeCotData,
   COT_CONTRACT_LABELS,
-  formatContractLabel
+  formatContractLabel,
+  INVERSE_COT_CONTRACTS
 } from "./cotHelpers"
 import { humanizeFlowToken } from "./flowLabels"
 
@@ -73,8 +74,24 @@ export function CotFunnelSection({
   } | null
 
   const activeContractZ = cotSummary?.contracts?.find((c) => c.contract_code === targetEntity)
+  const inverseInfo = INVERSE_COT_CONTRACTS[targetEntity] ?? null
   const latestHist = historySeries[historySeries.length - 1]
   const latestZ = zScoreSeries[zScoreSeries.length - 1]
+  const zDomain = useMemo<[number, number]>(() => {
+    let minVal = -3
+    let maxVal = 3
+    for (const pt of zScoreSeries) {
+      if (pt.specZ !== null) {
+        if (pt.specZ < minVal) minVal = Math.floor(pt.specZ - 0.5)
+        if (pt.specZ > maxVal) maxVal = Math.ceil(pt.specZ + 0.5)
+      }
+      if (pt.secondZ !== null) {
+        if (pt.secondZ < minVal) minVal = Math.floor(pt.secondZ - 0.5)
+        if (pt.secondZ > maxVal) maxVal = Math.ceil(pt.secondZ + 0.5)
+      }
+    }
+    return [minVal, maxVal]
+  }, [zScoreSeries])
 
   const localConclusion = useMemo(() => {
     if (!latestHist) return null
@@ -133,7 +150,7 @@ export function CotFunnelSection({
                 className="font-mono-num rounded-[3px] px-2 py-0.5 text-[10px] font-semibold"
                 style={{ background: "var(--accent-phi-soft)", color: "var(--accent-phi)" }}
               >
-                COT Z: {formatSigned(activeContractZ.z, 2)} · {humanizeFlowToken(activeContractZ.state)}
+                COT Z (3Y Net): {formatSigned(activeContractZ.z, 2)} · {humanizeFlowToken(activeContractZ.state)}
               </span>
             )}
           </div>
@@ -170,6 +187,29 @@ export function CotFunnelSection({
         </div>
       </div>
 
+      {inverseInfo && (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-[6px] border px-3.5 py-2 text-xs"
+          style={{
+            borderColor: "var(--semantic-warn)",
+            background: "var(--semantic-warn-soft)",
+            color: "var(--ink-primary)"
+          }}
+        >
+          <span
+            className="font-mono-num rounded-[3px] px-1.5 py-0.5 text-[10px] font-semibold uppercase"
+            style={{ background: "var(--bg-surface)", color: "var(--semantic-warn)" }}
+          >
+            INVERSE QUOTE (USD/{inverseInfo.ccy})
+          </span>
+          <span style={{ color: "var(--ink-secondary)" }}>
+            {isId
+              ? `Kontrak CME ${inverseInfo.futures} mengutip ${inverseInfo.ccy} per USD (kebalikan dari spot ${inverseInfo.spot}). Net Long pada ${inverseInfo.futures} berarti bullish ${inverseInfo.ccy} atau bearish spot ${inverseInfo.spot}; Net Short berarti bearish ${inverseInfo.ccy} atau bullish spot ${inverseInfo.spot}.`
+              : `CME ${inverseInfo.futures} quotes ${inverseInfo.ccy} per USD (inverse of spot ${inverseInfo.spot}). Net Long on ${inverseInfo.futures} is bullish ${inverseInfo.ccy} / bearish spot ${inverseInfo.spot}; Net Short is bearish ${inverseInfo.ccy} / bullish spot ${inverseInfo.spot}.`}
+          </span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <FunnelPanel
@@ -191,7 +231,7 @@ export function CotFunnelSection({
             asOfUtc={asOfUtc}
             beginnerSummary={
               isId
-                ? "Net % Open Interest menormalkan jumlah kontrak terhadap ukuran pasar agar lintas tahun bisa dibandingkan adil. Perhatikan kapan Asset Manager/Commercial berbeda arah dengan Hedge Fund/Managed Money!"
+                ? "Net % Open Interest menormalkan jumlah kontrak terhadap ukuran pasar agar lintas tahun bisa dibandingkan adil. Perhatikan saat Asset Manager atau Commercial berbeda arah dengan Hedge Fund atau Managed Money."
                 : "Net % of Open Interest normalizes positions by market size across years. Watch divergences between structural players and tactical leveraged funds."
             }
           >
@@ -242,13 +282,13 @@ export function CotFunnelSection({
 
         <div className="lg:col-span-5">
           <FunnelPanel
-            title={isId ? "Chart 2 · Osilator Crowding 52-Minggu (Z-Score ±2σ)" : "Chart 2 · 52-Week Crowding Z-Score Oscillator (±2σ)"}
+            title={isId ? "Chart 2 · Osilator Crowding 52W %OI (Z-Score ±2σ)" : "Chart 2 · 52W %OI Crowding Z-Score Oscillator (±2σ)"}
             stage="LOCAL"
             glossaryKey="cot_leveraged_funds"
             beginnerSummary={
               isId
-                ? "Z-Score di atas +2.0 (garis merah atas) berarti posisi long sudah kelewat penuh/panas; di bawah −2.0 (garis hijau bawah) berarti short terlalu padat dan rawan short-squeeze."
-                : "Z-Scores above +2.0 flag crowded longs; below −2.0 flag crowded shorts vulnerable to violent squeezes."
+                ? "Z-Score 52W berbasis % Open Interest di atas +2.0 (garis merah atas) menandakan posisi long sudah terlalu padat (crowded long); di bawah −2.0 (garis hijau bawah) menandakan posisi short terlalu padat dan rawan short-squeeze."
+                : "52-week %OI Z-Scores above +2.0 flag crowded longs; below −2.0 flag crowded shorts vulnerable to short-squeeze rebounds."
             }
           >
             {zScoreSeries.some((z) => z.specZ !== null) ? (
@@ -257,7 +297,7 @@ export function CotFunnelSection({
                   <ComposedChart data={[...zScoreSeries]} margin={{ left: 0, right: 10, top: 6, bottom: 4 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                     <XAxis dataKey="date" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={30} />
-                    <YAxis domain={[-3, 3]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={34} />
+                    <YAxis domain={zDomain} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={34} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <ReferenceLine y={2} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
@@ -266,7 +306,7 @@ export function CotFunnelSection({
                     <Area
                       type="monotone"
                       dataKey="specZ"
-                      name={isFinancial ? "Lev Funds Z" : isLegacy ? "Non-Commercial Z" : "Managed Money Z"}
+                      name={isFinancial ? "Lev Funds Z (52W %OI)" : isLegacy ? "Non-Commercial Z (52W %OI)" : "Managed Money Z (52W %OI)"}
                       stroke={palette.gold}
                       fill={palette.goldFill}
                       strokeWidth={2}
@@ -276,7 +316,7 @@ export function CotFunnelSection({
                     <Line
                       type="monotone"
                       dataKey="secondZ"
-                      name={isFinancial ? "Asset Manager Z" : isLegacy ? "Commercial Z" : "Producer Z"}
+                      name={isFinancial ? "Asset Manager Z (52W %OI)" : isLegacy ? "Commercial Z (52W %OI)" : "Producer Z (52W %OI)"}
                       stroke={palette.blue}
                       strokeWidth={1.6}
                       dot={false}
@@ -295,6 +335,29 @@ export function CotFunnelSection({
         </div>
       </div>
 
+      {inverseInfo && (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-[6px] border px-3.5 py-2 text-xs"
+          style={{
+            borderColor: "var(--semantic-warn)",
+            background: "var(--semantic-warn-soft)",
+            color: "var(--ink-primary)"
+          }}
+        >
+          <span
+            className="font-mono-num rounded-[3px] px-1.5 py-0.5 text-[10px] font-semibold uppercase"
+            style={{ background: "var(--bg-surface)", color: "var(--semantic-warn)" }}
+          >
+            INVERSE QUOTE (USD/{inverseInfo.ccy})
+          </span>
+          <span style={{ color: "var(--ink-secondary)" }}>
+            {isId
+              ? `Kontrak CME ${inverseInfo.futures} mengutip ${inverseInfo.ccy} per USD (kebalikan dari spot ${inverseInfo.spot}). Net Long pada ${inverseInfo.futures} berarti bullish ${inverseInfo.ccy} atau bearish spot ${inverseInfo.spot}; Net Short berarti bearish ${inverseInfo.ccy} atau bullish spot ${inverseInfo.spot}.`
+              : `CME ${inverseInfo.futures} quotes ${inverseInfo.ccy} per USD (inverse of spot ${inverseInfo.spot}). Net Long on ${inverseInfo.futures} is bullish ${inverseInfo.ccy} / bearish spot ${inverseInfo.spot}; Net Short is bearish ${inverseInfo.ccy} / bullish spot ${inverseInfo.spot}.`}
+          </span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <FunnelPanel
@@ -307,7 +370,7 @@ export function CotFunnelSection({
             glossaryKey="cot_producer_commercial"
             beginnerSummary={
               isId
-                ? "Bukan cuma angka Net! Di sini terlihat jelas porsi beli (Long), jual (Short), dan Spread setiap kelompok pelaku asli CFTC supaya faktor X tidak tersembunyi."
+                ? "Menampilkan rincian jumlah kontrak beli (Long), jual (Short), dan Spread untuk setiap kelompok pelaku CFTC secara terpisah agar perubahan posisi di balik angka bersih (Net) terlihat jelas."
                 : "Full Long, Short, and Spread contract counts for every CFTC participant group before netting."
             }
           >
@@ -366,16 +429,23 @@ export function CotFunnelSection({
                     )}
                     <div className="mt-1 font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
                       L {formatNumber(row.long, 0)} · S {formatNumber(row.short, 0)} · Spr {formatNumber(row.spread, 0)}
-                      {row.changeNet !== null ? ` · ΔNet ${row.changeNet >= 0 ? "+" : ""}${formatNumber(row.changeNet, 0)}` : ""}
+                      {row.changeNet !== null ? ` · ΔNet ${row.changeNet > 0 ? "+" : ""}${formatNumber(row.changeNet, 0)}` : ""}
                       {row.top4Long !== null ? ` · Top4 L/S ${row.top4Long}%/${row.top4Short ?? "—"}%` : ""}
                     </div>
                   </div>
                   <div className="font-mono-num shrink-0 text-right">
                     <div
                       className="font-semibold"
-                      style={{ color: row.net >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)" }}
+                      style={{
+                        color:
+                          row.net > 0
+                            ? "var(--semantic-profit)"
+                            : row.net < 0
+                              ? "var(--semantic-loss)"
+                              : "var(--ink-muted)"
+                      }}
                     >
-                      {row.net >= 0 ? "+" : ""}
+                      {row.net > 0 ? "+" : ""}
                       {formatNumber(row.net, 0)}
                     </div>
                     <div className="text-[10px]" style={{ color: "var(--ink-muted)" }}>

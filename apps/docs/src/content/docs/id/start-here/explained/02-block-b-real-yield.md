@@ -219,7 +219,7 @@ Trik membaca pasangan RY+BE: dua kabar "RY turun" dengan makna berbeda:
 - **Flag menyala bila keduanya terpenuhi:** (1) korelasi ≥ **+0.3** padahal normal historisnya **negatif**, **dan** (2) pembelian bank sentral sedang aktif menurut Blok H.
 - Ambang +0.3 sengaja ditulis sebagai **parameter terkalibrasi** (bukan kata kabur "signifikan"): bisa direvisi lewat re-kalibrasi kuartalan.
 
-**Kenapa penting.** Ini alarm "aturan main driver #1 sedang tidak berlaku penuh". Kalau emas naik *bersama* RY naik dan bank sentral sedang rakus membeli → harga ditopang **bid struktural**, bukan sekadar sentimen. Konsekuensi praktis di brief: tailwind/headwind RY dibaca dengan bobot lebih rendah, dan sinyal crowded positioning (Blok G) menjadi penentu timing yang lebih penting.
+**Kenapa penting.** Ini alarm "aturan main driver #1 sedang tidak berlaku penuh". Kalau emas naik *bersama* RY naik dan bank sentral sedang aktif membeli → harga ditopang **bid struktural**, bukan dipicu sentimen jangka pendek. Konsekuensi praktis di brief: tailwind/headwind RY dibaca dengan bobot lebih rendah, dan sinyal crowded positioning (Blok G) menjadi penentu timing yang lebih penting.
 
 **Bahan baku & jadwal.** Harga XAU (matriks instrumen §10: EODHD primer untuk spot) + DFII10 + status CB Blok H: **WGC kuartalan** (kriteria historis: >100 ton/kuartal bertahan = "aktif") dan **PBoC bulanan** via SAFE: contoh data nyata dari spec: cadangan PBoC 2.286 → 2.366 tonne sepanjang Jan–Jul 2026, artinya **beli 7 bulan berturut-turut** (contoh nilai Agt-2026). Output baris anomali: *"gold naik meski RY naik = bid struktural"*.
 
@@ -276,7 +276,7 @@ raw FRED (append-only, UTC)
 | H+15 | 2.37% | −12bps | **FALLING** (ambang terlampaui) | "DFII10 2.37% FALLING (−12bps/20d)" |
 | H+20 | 2.34% | −15bps | FALLING | "DFII10 2.34% FALLING (−15bps/20d) → tailwind gold" |
 
-Perhatikan dua hal: (1) level turun mulus, tapi **state tidak berganti sebelum momentum menembus ambang**: mencegah brief "berubah pikiran" karena noise kecil; (2) tailwind gold baru dicetak saat state berganti, bukan sejak hari pertama turun. Keterlambatan seperti ini disengaja: swing trading butuh arah yang terkonfirmasi, bukan reaksi kilat.
+Perhatikan dua hal: (1) level turun bertahap, tapi **state tidak berganti sebelum momentum menembus ambang**: mencegah brief "berubah pikiran" karena noise kecil; (2) tailwind gold baru dicetak saat state berganti, bukan sejak hari pertama turun. Keterlambatan seperti ini disengaja: swing trading butuh arah yang terkonfirmasi, bukan reaksi kilat.
 
 ### 4.4 Verifikasi bawaan: kenapa angka blok ini bisa dipercaya
 

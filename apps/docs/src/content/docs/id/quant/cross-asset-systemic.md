@@ -15,7 +15,7 @@ Melacak korelasi return bergulir berpasangan di seluruh semesta 14 aset (`XAUUSD
 
 - **Perbandingan Jendela Pendek vs Panjang**: Menyandingkan korelasi bergulir cepat `60 hari` dengan norma struktural `252 hari` (1 tahun) untuk mendeteksi patahan rezim korelasi secara langsung.
 - **Penandaan Regime-Break**: Menyorot pasangan yang korelasi jangka pendeknya menyimpang tajam dari norma tahunannya (misalnya ketika emas mulai bergerak searah secara positif dengan indeks saham atau minyak mentah lepas dari Dolar AS).
-- **Manfaat Penyusunan Portofolio**: Mencegah konsentrasi risiko terselubung — memegang dua posisi yang korelasi 60 harinya melonjak di atas `+0,75` pada hakikatnya sama dengan memasang satu taruhan makro berlipat ganda.
+- **Manfaat Penyusunan Portofolio**: Mencegah konsentrasi risiko terselubung: memegang dua posisi yang korelasi 60 harinya melonjak di atas `+0,75` pada hakikatnya sama dengan memasang satu taruhan makro berlipat ganda.
 
 ## 2. Beta Faktor Makro 14×8 & Beta Rezim Saham–Obligasi
 
@@ -54,11 +54,11 @@ $$
 \text{Turbulence}_t = (r_t - \mu)^{\top} \Sigma^{-1} (r_t - \mu)
 $$
 
-- **Mengapa Penting**: Turbulence melonjak bukan hanya saat volatilitas besar, tetapi setiap kali *hubungan relatif antar-aset pecah* (misalnya aset safe-haven jatuh bersamaan dengan aset berisiko). Bacaan di atas persentil ke-90 historis menandakan stres rezim akut.
+- **Mengapa Penting**: Turbulence melonjak saat volatilitas membesar maupun setiap kali *hubungan relatif antar-aset pecah* (misalnya aset safe-haven jatuh bersamaan dengan aset berisiko). Bacaan di atas persentil ke-90 historis menandakan stres rezim akut.
 
 ## 4. Jaringan Spillover Diebold–Yilmaz 8-Hub GFEVD (TCI)
 
-Sementara korelasi bersifat simetris tanpa arah, penularan guncangan pasar bersifat terarah. Workbench mengestimasi Vector Autoregression (VAR) pada delapan simpul makro utama — `ES1`, `DFII10`, `DXY`, `XAUUSD`, `CL1`, `HY_OAS`, `BTCUSD`, dan `VIX` — lalu menerapkan **Generalized Forecast Error Variance Decomposition (GFEVD)** yang bebas urutan variabel mengikuti Diebold & Yilmaz (2012).
+Sementara korelasi bersifat simetris tanpa arah, penularan guncangan pasar bersifat terarah. Workbench mengestimasi Vector Autoregression (VAR) pada delapan simpul makro utama (`ES1`, `DFII10`, `DXY`, `XAUUSD`, `CL1`, `HY_OAS`, `BTCUSD`, dan `VIX`), lalu menerapkan **Generalized Forecast Error Variance Decomposition (GFEVD)** yang bebas urutan variabel mengikuti Diebold & Yilmaz (2012).
 
 $$
 \theta_{ij}^{g}(H) = \frac{\sigma_{jj}^{-1}\sum_{h=0}^{H-1}\bigl(e_i^{\top} A_h \Sigma e_j\bigr)^2}{\sum_{h=0}^{H-1} e_i^{\top} A_h \Sigma A_h^{\top} e_i}, \qquad \text{TCI} = \frac{1}{N}\sum_{i \ne j}\tilde{\theta}_{ij}^{g}(H)

@@ -22,7 +22,6 @@ import {
   useCrmSync
 } from "@/components/CrmBridgeActions"
 import { VolSizingCard } from "@/components/VolSizingCard"
-import { resolveHorizonDelta } from "@/components/volSizingMath"
 import { getNextHighImpactEvent } from "@/components/SwingChecklistAndCountdown"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -32,6 +31,7 @@ import {
   SYMBOL_TO_CME_OPT_CODE,
   canonicalAssetToRecomputed,
   humanizeImpactToken,
+  isAssetDisplayOnlyPendingRq09,
   resolveImpactSelectedAsset,
   verdictVariant,
   type ShapleyViewData
@@ -326,17 +326,6 @@ export function ImpactWorkspace() {
     return out
   }, [selectedAsset, futuresFlowQuery.data?.summary])
 
-  const horizonDelta = useMemo(
-    () =>
-      resolveHorizonDelta(
-        calcParams.deltaLookbackDays,
-        selectedAsset?.price_eod,
-        pricePoints,
-        isId
-      ),
-    [calcParams.deltaLookbackDays, selectedAsset?.price_eod, pricePoints, isId]
-  )
-
   const range52wText =
     typeof selectedAsset?.price_eod?.range_52w_pos_pct === "number" &&
     Number.isFinite(selectedAsset.price_eod.range_52w_pos_pct)
@@ -454,11 +443,15 @@ export function ImpactWorkspace() {
   const calendarEvents = ((macroQuery.data?.calendar as { readonly events?: readonly CalendarEventRow[] } | null)
     ?.events ?? [])
 
+  const isDisplayOnlyRq09 = isAssetDisplayOnlyPendingRq09(selectedAsset)
+  const scoreDelta = modified && recomputed.deltaFromBaseline !== 0 ? recomputed.deltaFromBaseline : null
+
   return (
     <div className="space-y-4">
       <ImpactAssetList
         isId={isId}
         totalAssetCount={assets.length}
+        isDisplayOnlyRq09={isDisplayOnlyRq09}
         groupFilter={groupFilter}
         onGroupFilterChange={setGroupFilter}
         visiblePickerAssets={visiblePickerAssets}
@@ -512,7 +505,7 @@ export function ImpactWorkspace() {
         enableTechnicalLevels
         referenceLevels={cmeReferenceLevels}
         headerBadge={{
-          label: `${humanizeImpactToken(recomputed.verdict)} (${formatSigned(recomputed.score, 0)})`,
+          label: `${humanizeImpactToken(recomputed.verdict)} (${formatSigned(recomputed.score, 0)})${isDisplayOnlyRq09 ? " · DISPLAY ONLY (RQ-09)" : ""}`,
           variant: verdictVariant(recomputed.verdict)
         }}
         wikiHref={buildWikiUrl("/models/impact-matrix/", locale)}
@@ -565,8 +558,8 @@ export function ImpactWorkspace() {
       <LiveVerdictBanner
         label={
           isId
-            ? `Kesimpulan Live · ${selectedAsset.symbol} (Skor ${formatSigned(recomputed.score, 0)} · ▲${recomputed.tailwindCount} / ▼${recomputed.headwindCount})`
-            : `Live Verdict · ${selectedAsset.symbol} (Score ${formatSigned(recomputed.score, 0)} · ▲${recomputed.tailwindCount} / ▼${recomputed.headwindCount})`
+            ? `Kesimpulan Live · ${selectedAsset.symbol} (Skor ${formatSigned(recomputed.score, 0)} · ▲${recomputed.tailwindCount} / ▼${recomputed.headwindCount})${isDisplayOnlyRq09 ? " · DISPLAY ONLY (RQ-09)" : ""}`
+            : `Live Verdict · ${selectedAsset.symbol} (Score ${formatSigned(recomputed.score, 0)} · ▲${recomputed.tailwindCount} / ▼${recomputed.headwindCount})${isDisplayOnlyRq09 ? " · DISPLAY ONLY (RQ-09)" : ""}`
         }
         input={{
           metricId: "ASSET_IMPACT",
@@ -576,8 +569,8 @@ export function ImpactWorkspace() {
           unit: "score",
           asOf: selectedAsset.price_eod?.as_of ?? null,
           freq: "D",
-          delta: horizonDelta.delta,
-          deltaWindowLabel: horizonDelta.windowLabel,
+          delta: scoreDelta,
+          deltaWindowLabel: "vs Baseline",
           state: recomputed.verdict,
           extra: {
             symbol: selectedAsset.symbol,

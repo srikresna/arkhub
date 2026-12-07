@@ -5,6 +5,7 @@ import { QUANT_CORE_ASSETS, type CroPreTradeMarginalResult } from "@phark/shared
 import { watchI101Api } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
@@ -59,18 +60,18 @@ function verdictBadgeMeta(
   if (verdict === "DIVERSIFYING") {
     return {
       variant: "profit",
-      label: isId ? "DIVERSIFYING (Meredam Risiko)" : "DIVERSIFYING"
+      label: isId ? "Diversifying (Meredam Risiko)" : "Diversifying"
     }
   }
   if (verdict === "CONCENTRATING_WARNING") {
     return {
       variant: "loss",
-      label: isId ? "CONCENTRATING WARNING" : "CONCENTRATING WARNING"
+      label: isId ? "Peringatan Konsentrasi" : "Concentrating Warning"
     }
   }
   return {
     variant: "phi",
-    label: isId ? "ADDITIVE (Netral)" : "ADDITIVE"
+    label: isId ? "Additive (Netral)" : "Additive"
   }
 }
 
@@ -163,7 +164,7 @@ export function QuantCroPreTradeSim({
             id="cro-sim-symbol"
             value={symbol}
             onChange={(e) => setSymbol(e.target.value)}
-            className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
+            className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)] focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]/50"
           >
             {SIM_SYMBOLS.map((sym) => (
               <option key={sym} value={sym}>
@@ -213,7 +214,7 @@ export function QuantCroPreTradeSim({
             step="0.25"
             value={riskPct}
             onChange={(e) => setRiskPct(e.target.value)}
-            className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+            className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)] focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]/50"
           />
         </div>
 
@@ -232,7 +233,7 @@ export function QuantCroPreTradeSim({
             placeholder="Auto"
             value={notionalOverride}
             onChange={(e) => setNotionalOverride(e.target.value)}
-            className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+            className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)] focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]/50"
           />
         </div>
 
@@ -295,9 +296,11 @@ export function QuantCroPreTradeSim({
                 className="font-mono-num mt-0.5 text-sm font-semibold"
                 style={{
                   color:
-                    simResult.deltaVar5dPct <= 0
+                    simResult.deltaVar5dPct < 0
                       ? "var(--semantic-profit)"
-                      : "var(--semantic-loss)"
+                      : simResult.deltaVar5dPct > 0
+                        ? "var(--semantic-loss)"
+                        : "var(--ink-secondary)"
                 }}
               >
                 {formatSigned(simResult.deltaVar5dPct, 2)}%
@@ -309,15 +312,17 @@ export function QuantCroPreTradeSim({
 
             <div className="rounded-[4px] border border-border bg-secondary/45 p-2">
               <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
-                Δ 20D CVaR 95%
+                Δ 20D <GlossaryTerm termKey="cvar_expected_shortfall" label="CVaR" /> 95%
               </div>
               <div
                 className="font-mono-num mt-0.5 text-sm font-semibold"
                 style={{
                   color:
-                    simResult.deltaCvar20dPct <= 0
+                    simResult.deltaCvar20dPct < 0
                       ? "var(--semantic-profit)"
-                      : "var(--semantic-loss)"
+                      : simResult.deltaCvar20dPct > 0
+                        ? "var(--semantic-loss)"
+                        : "var(--ink-secondary)"
                 }}
               >
                 {formatSigned(simResult.deltaCvar20dPct, 2)}%

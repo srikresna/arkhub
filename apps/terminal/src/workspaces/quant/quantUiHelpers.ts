@@ -216,6 +216,43 @@ export function formatSignedPct(val: number | null | undefined, digits = 1): str
   return `${prefix}${clean.toFixed(digits)}%`
 }
 
+export function getNeutralDivergingCellStyle(
+  value: number | null,
+  theme: "dark" | "light",
+  scaleMax = 1
+): { readonly backgroundColor: string; readonly color: string } {
+  if (value === null || !Number.isFinite(value)) {
+    return {
+      backgroundColor: "transparent",
+      color: "var(--ink-muted)"
+    }
+  }
+  const norm = Math.max(-1, Math.min(1, value / Math.max(scaleMax, 1e-6)))
+  const mag = Math.abs(norm)
+  if (mag < 0.05) {
+    return {
+      backgroundColor: theme === "dark" ? "rgba(255,255,255,0.03)" : "rgba(15,23,42,0.03)",
+      color: "var(--ink-secondary)"
+    }
+  }
+  if (norm > 0) {
+    const alpha = theme === "dark" ? 0.16 + mag * 0.52 : 0.1 + mag * 0.42
+    return {
+      backgroundColor: theme === "dark"
+        ? `rgba(56, 189, 248, ${alpha.toFixed(2)})`
+        : `rgba(2, 132, 199, ${alpha.toFixed(2)})`,
+      color: mag > 0.55 ? (theme === "dark" ? "#f8fafc" : "#082f49") : "var(--ink-primary)"
+    }
+  }
+  const alpha = theme === "dark" ? 0.16 + mag * 0.52 : 0.1 + mag * 0.42
+  return {
+    backgroundColor: theme === "dark"
+      ? `rgba(192, 132, 252, ${alpha.toFixed(2)})`
+      : `rgba(126, 34, 206, ${alpha.toFixed(2)})`,
+    color: mag > 0.55 ? (theme === "dark" ? "#faf5ff" : "#3b0764") : "var(--ink-primary)"
+  }
+}
+
 export function getHeatmapCellStyle(
   value: number | null,
   theme: "dark" | "light",

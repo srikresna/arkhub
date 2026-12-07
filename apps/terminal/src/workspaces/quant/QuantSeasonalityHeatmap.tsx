@@ -37,8 +37,8 @@ export function QuantSeasonalityHeatmap({
             <GridFour size={16} className="text-[var(--accent-phi)]" />
             <span>
               {isId
-                ? `Peta Panas Musiman 12 Bulan × ${assetSymbols.length} Aset (${windowKey})`
-                : `12-Month × ${assetSymbols.length}-Asset Seasonality Heatmap (${windowKey})`}
+                ? `Heatmap Bulanan 12 Bulan × ${assetSymbols.length} Aset (${windowKey})`
+                : `12-Month × ${assetSymbols.length}-Asset Monthly Heatmap (${windowKey})`}
             </span>
           </CardTitle>
           <CardDescription>
@@ -59,6 +59,7 @@ export function QuantSeasonalityHeatmap({
                 <th className="sticky left-0 z-10 bg-card px-2 py-1.5 text-left font-semibold">
                   {isId ? "Aset" : "Asset"}
                 </th>
+                <th className="px-1.5 py-1.5 text-right font-semibold">nY</th>
                 {monthHeaders.map((mLabel, idx) => {
                   const isCurr = idx + 1 === currentMonthIdx
                   return (
@@ -85,9 +86,17 @@ export function QuantSeasonalityHeatmap({
                 return (
                   <tr
                     key={sym}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => onSelectAsset(sym)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault()
+                        onSelectAsset(sym)
+                      }
+                    }}
                     className={cn(
-                      "cursor-pointer transition-colors",
+                      "cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-phi)]",
                       isActiveRow && "bg-[var(--accent-phi-soft)]/25"
                     )}
                   >
@@ -103,6 +112,9 @@ export function QuantSeasonalityHeatmap({
                       <div className="text-[9px] font-normal text-[var(--ink-muted)]">
                         {ASSET_SHORT_NAMES[sym] ?? entry.name}
                       </div>
+                    </td>
+                    <td className="px-1.5 py-1.5 text-right text-[10px] whitespace-nowrap text-[var(--ink-muted)]">
+                      {slice?.nYears ?? 0}Y
                     </td>
                     {monthHeaders.map((mLabel, idx) => {
                       const mObj = slice?.months.find((m) => m.month === idx + 1)
@@ -135,9 +147,11 @@ export function QuantSeasonalityHeatmap({
                         color:
                           entry.ytdCurrentPct === null
                             ? "var(--ink-muted)"
-                            : entry.ytdCurrentPct >= 0
+                            : entry.ytdCurrentPct > 0
                               ? "var(--semantic-profit)"
-                              : "var(--semantic-loss)"
+                              : entry.ytdCurrentPct < 0
+                                ? "var(--semantic-loss)"
+                                : "var(--ink-secondary)"
                       }}
                     >
                       {formatSignedPct(entry.ytdCurrentPct, 1)}

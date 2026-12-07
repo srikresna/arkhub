@@ -14,6 +14,8 @@ interface ProvenanceSeriesViewProps {
   readonly vintage: string
   readonly onChangeVintage: (v: string) => void
   readonly isLoading: boolean
+  readonly isError?: boolean
+  readonly onRetry?: () => void
   readonly data: WatchSeriesHistoryResponse | undefined
 }
 
@@ -24,6 +26,8 @@ export function ProvenanceSeriesView({
   vintage,
   onChangeVintage,
   isLoading,
+  isError = false,
+  onRetry,
   data
 }: ProvenanceSeriesViewProps) {
   const seriesGuide = getSeriesBeginnerGuide(seriesId, data?.meta)
@@ -133,6 +137,50 @@ export function ProvenanceSeriesView({
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+      )}
+
+      {!isLoading && !isError && (!data || data.points.length === 0) && (
+        <div
+          className="space-y-2 rounded-[5px] p-3 text-xs leading-relaxed"
+          style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}
+        >
+          <div className="font-semibold" style={{ color: "var(--ink-primary)" }}>
+            {isId
+              ? `Observasi historis untuk ${seriesId} belum tersedia pada vintage "${vintage}".`
+              : `No historical observations available for ${seriesId} under vintage "${vintage}".`}
+          </div>
+          <p className="text-[11px]" style={{ color: "var(--ink-secondary)" }}>
+            {vintage !== "realtime"
+              ? isId
+                ? "Penyebab: arsip revisi (vintage) yang dipilih belum memiliki snapshot tersimpan. Langkah berikutnya: alihkan pemilih Vintage kembali ke realtime atau pilih tanggal vintage lain."
+                : "Cause: the selected historical vintage has no stored snapshot for this series. Next step: switch the Vintage selector back to realtime or choose another vintage date."
+              : isId
+                ? "Penyebab: sumber data belum merilis histori untuk seri ini atau jadwal sinkronisasi berikutnya belum berjalan. Langkah berikutnya: muat ulang data atau periksa status fetcher di panel Kesehatan Data."
+                : "Cause: the upstream provider has not released history for this series yet or the next ingestion cycle is still pending. Next step: reload this series or inspect fetcher status in the Data Health drawer."}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            {vintage !== "realtime" && (
+              <button
+                type="button"
+                onClick={() => onChangeVintage("realtime")}
+                className="font-mono-num cursor-pointer rounded-[4px] px-2.5 py-1 text-[11px] font-semibold hover:opacity-85"
+                style={{ background: "var(--accent-phi-soft)", border: "1px solid var(--accent-phi)", color: "var(--accent-phi)" }}
+              >
+                {isId ? "Gunakan Vintage Realtime" : "Switch to Realtime Vintage"}
+              </button>
+            )}
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="font-mono-num cursor-pointer rounded-[4px] px-2.5 py-1 text-[11px] font-semibold hover:opacity-85"
+                style={{ background: "var(--bg-surface)", border: "1px solid var(--border-strong)", color: "var(--ink-primary)" }}
+              >
+                {isId ? "Muat Ulang Seri" : "Reload Series"}
+              </button>
+            )}
           </div>
         </div>
       )}

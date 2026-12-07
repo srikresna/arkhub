@@ -154,6 +154,7 @@ function SidebarTree({
     setUiMode,
     watchlist,
     setHealthDrawerOpen,
+    sidebarCollapsed,
     toggleSidebarCollapsed
   } = useTerminal()
   const isId = locale === "id"
@@ -204,7 +205,7 @@ function SidebarTree({
           className="flex cursor-pointer items-center gap-1.5 rounded-[4px] py-0.5 transition-opacity duration-150 hover:opacity-85"
         >
           <BrandMark variant="wordmark" className="h-5 w-auto" />
-          <span className="font-mono-num text-[10px] font-semibold tracking-[0.2em] text-[var(--ink-secondary)] uppercase">
+          <span className="font-mono-num text-[10px] font-semibold tracking-[0.12em] text-[var(--ink-secondary)] uppercase">
             WATCH
           </span>
         </button>
@@ -214,6 +215,7 @@ function SidebarTree({
             <TooltipTrigger asChild>
               <button
                 type="button"
+                aria-expanded={!sidebarCollapsed}
                 onClick={toggleSidebarCollapsed}
                 className="hidden size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] transition-colors hover:bg-secondary hover:text-foreground lg:inline-flex"
                 aria-label={isId ? "Sembunyikan sidebar (Ctrl+B)" : "Hide sidebar (⌘B)"}
@@ -233,15 +235,15 @@ function SidebarTree({
           {watchlist.length > 0 && (
             <div className="mb-2 space-y-1.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/75 p-2">
               <div className="flex items-center justify-between px-0.5">
-                <span className="font-mono-num inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-phi)]">
                   <Star size={11} weight="fill" />
                   {isId ? "Watchlist Saya" : "My Watchlist"}
                 </span>
-                <span className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+                <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                   {watchlist.length}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1.5 sm:gap-1">
                 {watchlist.map((sym) => {
                   const isSel = page === "asset_deepdive" && activeSymbol === sym
                   const verdict = verdictBySymbol.get(sym)
@@ -257,7 +259,7 @@ function SidebarTree({
                       type="button"
                       onClick={() => handleSelectAsset(sym)}
                       className={cn(
-                        "font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[10px] transition-colors",
+                        "font-mono-num inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-[4px] border px-2 py-1 text-[11px] transition-colors sm:min-h-0 sm:px-1.5 sm:py-0.5 sm:text-[10px]",
                         isSel
                           ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                           : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
@@ -274,7 +276,7 @@ function SidebarTree({
 
           {uiMode === "beginner" ? (
             <div className="space-y-1.5">
-              <div className="font-mono-num px-2 py-1 text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+              <div className="px-2 py-1 text-[11px] font-semibold text-[var(--ink-muted)]">
                 {isId ? "5 Menu Harian (Mode Pemula)" : "5 Daily Core Pages (Beginner)"}
               </div>
               <div className="space-y-0.5">
@@ -332,7 +334,7 @@ function SidebarTree({
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span
                         className={cn(
-                          "font-mono-num truncate text-[10px] font-semibold tracking-wider uppercase",
+                          "truncate text-[11px] font-semibold",
                           hasActiveChild ? "text-[var(--accent-phi)]" : "text-[var(--ink-muted)]"
                         )}
                       >
@@ -406,10 +408,10 @@ function SidebarTree({
                             <div className="mt-1 space-y-2 border-l border-border pl-2">
                               {ASSET_GROUPS_ORDER.map((ag) => (
                                 <div key={ag.group} className="space-y-0.5">
-                                  <div className="font-mono-num px-1 text-[9px] text-[var(--ink-muted)] uppercase">
+                                  <div className="px-1 text-[10px] font-medium text-[var(--ink-muted)]">
                                     {isId ? ag.labelId : ag.labelEn}
                                   </div>
-                                  <div className="flex flex-wrap gap-1">
+                                  <div className="flex flex-wrap gap-1.5 sm:gap-1">
                                     {ag.symbols.map((sym) => {
                                       const isSel = page === "asset_deepdive" && activeSymbol === sym
                                       const verdict = verdictBySymbol.get(sym)
@@ -425,7 +427,7 @@ function SidebarTree({
                                           type="button"
                                           onClick={() => handleSelectAsset(sym)}
                                           className={cn(
-                                            "font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[3px] border px-1.5 py-0.5 text-[10px] transition-colors",
+                                            "font-mono-num inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-[3px] border px-2 py-1 text-[11px] transition-colors sm:min-h-0 sm:px-1.5 sm:py-0.5 sm:text-[10px]",
                                             isSel
                                               ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
                                               : "border-border bg-secondary/60 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"

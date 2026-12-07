@@ -14,6 +14,7 @@ import { MacroI101G7CbMatrixCard } from "@/workspaces/macro/MacroI101G7CbMatrixC
 import { MacroGlobal39CbMatrixCard } from "@/workspaces/macro/MacroGlobal39CbMatrixCard"
 import { MacroFairValueCard } from "@/workspaces/macro/MacroFairValueCard"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
+import { GlossaryTerm } from "../../components/MicroGlossaryTerm"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
 import { DeskI098GlobalFxPanel } from "./DeskI098CrossAssetPanels"
 import { humanizeDeskToken, sanitizeGlobalFxBundles } from "./deskFormat"
@@ -32,19 +33,31 @@ const FX_DESK_TABS: readonly {
 }[] = [
   { id: "scorecard", labelId: "Skor CB & Jalur Rate", labelEn: "CB Scorecard & Rate Path" },
   { id: "heatmap", labelId: "Heatmap 8×8 (28 Pair)", labelEn: "8×8 Heatmap (28 Pairs)" },
-  { id: "xccy", labelId: "7-Pair XCCY, Kurva & Spillover", labelEn: "7-Pair XCCY, Curves & Spillover" },
-  { id: "intervention", labelId: "Intervensi, ToT & Alert", labelEn: "Intervention, ToT & Alerts" },
-  { id: "wire", labelId: "COT / CVOL & Kawat CB", labelEn: "COT / CVOL & CB Wire" }
+  { id: "xccy", labelId: "6-Pair XCCY, Kurva & Spillover", labelEn: "6-Pair XCCY, Curves & Spillover" },
+  { id: "intervention", labelId: "Monitor Intervensi SNB / MoF & ToT", labelEn: "SNB / MoF Intervention & ToT" },
+  { id: "wire", labelId: "COT / CVOL & Arus Berita & Pidato CB", labelEn: "COT / CVOL & CB Comms" }
 ]
 
-const GLOBAL_FX_CHART_SERIES: readonly DeskSeriesOption[] = [
+const FX_DESK_GLOSSARY_TERMS: readonly { readonly termKey: string; readonly label: string }[] = [
+  { termKey: "corra_canada", label: "CORRA" },
+  { termKey: "saron_switzerland", label: "SARON" },
+  { termKey: "aonia_rba", label: "AONIA" },
+  { termKey: "fx_xccy_cip_basis", label: "XCCY" },
+  { termKey: "fx_xccy_cip_basis", label: "CIP" },
+  { termKey: "cvol_surface", label: "CVOL" },
+  { termKey: "boj_tankan_di", label: "Tankan" },
+  { termKey: "imf_cofer_irfcl", label: "COFER" },
+  { termKey: "tic_capital_flows", label: "TIC" },
+  { termKey: "fx_carry_crash_gate", label: "RQ-09" }
+]
+
+export const GLOBAL_FX_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "XCCY:EURUSD_3M", labelId: "EURUSD 3M XCCY", labelEn: "EURUSD 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
   { id: "XCCY:USDJPY_3M", labelId: "USDJPY 3M XCCY", labelEn: "USDJPY 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
   { id: "XCCY:GBPUSD_3M", labelId: "GBPUSD 3M XCCY", labelEn: "GBPUSD 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
   { id: "XCCY:USDCAD_3M", labelId: "USDCAD 3M XCCY", labelEn: "USDCAD 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
   { id: "XCCY:USDCHF_3M", labelId: "USDCHF 3M XCCY", labelEn: "USDCHF 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
   { id: "XCCY:AUDUSD_3M", labelId: "AUDUSD 3M XCCY", labelEn: "AUDUSD 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
-  { id: "XCCY:NZDUSD_3M", labelId: "NZDUSD 3M XCCY", labelEn: "NZDUSD 3M XCCY", unit: "bp", decimals: 1, referenceZero: true },
   { id: "SNB:SIGHT_DEPOSITS_TOTAL", labelId: "SNB Sight Deposits", labelEn: "SNB Sight Deposits", unit: "CHF M", decimals: 0 },
   { id: "RBA:ICP_BULK_USD", labelId: "RBA I2 Bulk ToT", labelEn: "RBA I2 Bulk ToT", unit: "idx", decimals: 1 },
   { id: "BOC:BCPI_TOTAL", labelId: "BoC BCPI Total ToT", labelEn: "BoC BCPI Total ToT", unit: "idx", decimals: 1 },
@@ -68,6 +81,11 @@ interface DeskGlobalFxPageProps {
 
 function fmtSignedBp(v: number | null | undefined): string {
   return isNum(v) ? `${v > 0 ? "+" : ""}${v.toFixed(1)} bp` : "—"
+}
+
+export function formatBtpBundSpread(bp: number | null | undefined): string {
+  if (!isNum(bp)) return "ECB Data Portal"
+  return `BTP−Bund ${bp > 0 ? "+" : ""}${bp.toFixed(0)}bp`
 }
 
 export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPageProps) {
@@ -117,6 +135,19 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
     const mof = data?.mof_weekly_flows ?? null
     const snb = fxG8?.intervention_tot_radar?.snb_sight_deposits ?? null
     const diff = fxG8?.policy_diffusion ?? null
+    const mofVal = mof?.outward_bonds_100m_jpy
+    const mofFlowTag = isNum(mofVal)
+      ? mofVal < 0
+        ? isId
+          ? "Repatriasi (JPY+)"
+          : "Repatriation (JPY+)"
+        : mofVal > 0
+          ? isId
+            ? "Outflow (JPY−)"
+            : "Outflow (JPY−)"
+          : null
+      : null
+    const mofDate = mof?.ts?.slice(0, 10) ?? "Japan MoF Weekly"
 
     return [
       {
@@ -126,7 +157,13 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         value: fmtSignedBp(eur?.front_3m_bp),
         sub: eur?.rate_quality === "ois_exact" ? "OIS Exact" : humanizeDeskToken(eur?.state, "IMM CIP"),
         sid: "XCCY:EURUSD_3M",
-        tone: isNum(eur?.front_3m_bp) && eur.front_3m_bp <= -25 ? "loss" : isNum(eur?.front_3m_bp) && eur.front_3m_bp <= -15 ? "warn" : "profit"
+        tone: !isNum(eur?.front_3m_bp)
+          ? "neutral"
+          : eur.front_3m_bp <= -25
+            ? "loss"
+            : eur.front_3m_bp <= -15
+              ? "warn"
+              : "profit"
       },
       {
         label: "USDJPY 3M XCCY",
@@ -135,7 +172,13 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         value: fmtSignedBp(jpy?.front_3m_bp),
         sub: jpy?.rate_quality === "secured_repo_curve" ? "JSDA GC Repo" : humanizeDeskToken(jpy?.state, "IMM CIP"),
         sid: "XCCY:USDJPY_3M",
-        tone: isNum(jpy?.front_3m_bp) && jpy.front_3m_bp <= -45 ? "loss" : isNum(jpy?.front_3m_bp) && jpy.front_3m_bp <= -30 ? "warn" : "profit"
+        tone: !isNum(jpy?.front_3m_bp)
+          ? "neutral"
+          : jpy.front_3m_bp <= -45
+            ? "loss"
+            : jpy.front_3m_bp <= -30
+              ? "warn"
+              : "profit"
       },
       {
         label: "GBPUSD 3M XCCY",
@@ -144,14 +187,18 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         value: fmtSignedBp(gbp?.front_3m_bp),
         sub: gbp?.rate_quality === "ois_exact" ? "BoE SONIA OIS" : humanizeDeskToken(gbp?.state, "IMM CIP"),
         sid: "XCCY:GBPUSD_3M",
-        tone: isNum(gbp?.front_3m_bp) && gbp.front_3m_bp <= -25 ? "loss" : "profit"
+        tone: !isNum(gbp?.front_3m_bp)
+          ? "neutral"
+          : gbp.front_3m_bp <= -25
+            ? "loss"
+            : "profit"
       },
       {
         label: "SNB Sight 4W Z",
         flagPair: null as string | null,
         flagCcy: "CHF",
         value: isNum(snb?.z_4w) ? `${snb.z_4w > 0 ? "+" : ""}${snb.z_4w.toFixed(2)}σ` : "—",
-        sub: snb?.surge_active ? (isId ? "LONJAKAN AKTIF" : "SURGE ALERT") : snb?.as_of ?? "SNB Weekly",
+        sub: snb?.surge_active ? (isId ? "Lonjakan Aktif" : "Surge Active") : snb?.as_of ?? "SNB Weekly",
         sid: "SNB:SIGHT_DEPOSITS_TOTAL",
         tone: snb?.surge_active ? "loss" : "neutral"
       },
@@ -159,10 +206,10 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         label: "MoF JP Outward",
         flagPair: null as string | null,
         flagCcy: "JPY",
-        value: formatMofYenBillions(mof?.outward_bonds_100m_jpy),
-        sub: mof?.ts?.slice(0, 10) ?? "Japan MoF Weekly",
+        value: formatMofYenBillions(mofVal),
+        sub: mofFlowTag ? `${mofFlowTag} · ${mofDate}` : mofDate,
         sid: "MOF_BOJ:JP_OUTWARD_BONDS",
-        tone: isNum(mof?.outward_bonds_100m_jpy) ? (mof.outward_bonds_100m_jpy < 0 ? "profit" : "warn") : "neutral"
+        tone: !isNum(mofVal) || mofVal === 0 ? "neutral" : mofVal < 0 ? "profit" : "warn"
       },
       {
         label: diff ? "G8 CB Diffusion" : "ECB Excess Liq",
@@ -175,9 +222,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
             : "—",
         sub: diff
           ? `${diff.hiking_count}H · ${diff.holding_count}N · ${diff.cutting_count}C`
-          : isNum(ecb?.btp_bund_bp)
-            ? `BTP−Bund +${ecb.btp_bund_bp.toFixed(0)}bp`
-            : "ECB Data Portal",
+          : formatBtpBundSpread(ecb?.btp_bund_bp),
         sid: diff ? "FXG8:POLICY_DIFFUSION_PCT" : "ECB:EXCESS_LIQ",
         tone: diff && diff.net_diffusion_pct >= 25 ? "warn" : "neutral"
       }
@@ -219,6 +264,20 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
             </button>
           )
         })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[6px] border border-border bg-card px-3 py-2 text-xs">
+        <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+          {isId ? "Istilah Kunci FX G8:" : "G8 FX Key Terms:"}
+        </span>
+        {FX_DESK_GLOSSARY_TERMS.map((item) => (
+          <GlossaryTerm
+            key={`${item.termKey}-${item.label}`}
+            termKey={item.termKey}
+            label={item.label}
+            className="font-mono-num text-[11px]"
+          />
+        ))}
       </div>
 
       <div className="overflow-x-auto pb-1">
@@ -278,8 +337,8 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
           />
           <DeskRichChartSelector
             deskKey="global_fx"
-            titleId="Grafik Historis Interaktif · 7-Pair XCCY, SNB/ToT, Arus MoF/TIC, BIS GLI & COFER"
-            titleEn="Interactive Historical Hub · 7-Pair XCCY, SNB/ToT, MoF/TIC Flows, BIS GLI & COFER"
+            titleId="Grafik Historis Interaktif · 6-Pair XCCY, SNB/ToT, Arus MoF/TIC, BIS GLI & COFER"
+            titleEn="Interactive Historical Hub · 6-Pair XCCY, SNB/ToT, MoF/TIC Flows, BIS GLI & COFER"
             seriesOptions={GLOBAL_FX_CHART_SERIES}
             wikiSlug="/desks/g8-fx-central-banks/"
           />

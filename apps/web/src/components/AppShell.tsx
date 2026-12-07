@@ -3,30 +3,9 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import {
-  ArrowSquareOut,
-  BookOpenText,
-  CalendarBlank,
-  CaretDown,
-  ChartLineUp,
-  Clock,
-  Compass,
-  Flame,
-  FolderSimpleUser,
-  GearSix,
-  GlobeHemisphereWest,
-  Key,
-  List,
-  ListChecks,
-  Notebook,
-  Pulse,
-  SidebarSimple,
-  SignOut,
-  SlidersHorizontal,
-  TerminalWindow,
-  Tray,
-  Trophy,
-  UserCircle,
-  X
+  ArrowSquareOut, BookOpenText, Books, CalendarBlank, CaretDown, ChartLineUp, Clock, Compass, Flame,
+  FolderSimpleUser, GearSix, GlobeHemisphereWest, Key, List, ListChecks, Notebook, Pulse,
+  SidebarSimple, SignOut, SlidersHorizontal, TerminalWindow, Tray, Trophy, UserCircle, X
 } from "@phosphor-icons/react"
 import { api } from "../lib/api"
 import { useApp } from "../lib/context"
@@ -86,6 +65,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [mobileMenuOpen])
 
   const watchUrl = getWatchUrl()
+  const researchWikiUrl = "https://research.srikresna.tech"
+  const researchWikiLabel = locale === "id" ? "Wiki Riset" : "Research Wiki"
+  const researchWikiHint =
+    locale === "id"
+      ? "Dokumentasi model, backtest PIT, dan kurikulum makro"
+      : "Model specs, PIT backtests, and macro curriculum"
 
   const memberGroups: NavGroup[] = [
     {
@@ -97,13 +82,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         { to: "/app/plans", label: t.nav.plans, icon: Notebook },
         { to: "/app/playbooks", label: t.nav.playbooks, icon: ListChecks },
         { to: "/app/journal", label: t.nav.journal, icon: ChartLineUp },
-        {
-          to: watchUrl,
-          label: t.nav.watch,
-          icon: TerminalWindow,
-          external: true,
-          hint: t.nav.watchHint
-        }
+        { to: watchUrl, label: t.nav.watch, icon: TerminalWindow, external: true, hint: t.nav.watchHint },
+        { to: researchWikiUrl, label: researchWikiLabel, icon: Books, external: true, hint: researchWikiHint }
       ]
     },
     {
@@ -435,6 +415,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className="sm:hidden">Watch</span>
                 <ArrowSquareOut size={12} aria-hidden="true" />
               </a>
+              <a
+                href={researchWikiUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={researchWikiHint}
+                className="hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] lg:inline-flex"
+              >
+                <Books size={14} weight="regular" aria-hidden="true" />
+                <span>{researchWikiLabel}</span>
+                <ArrowSquareOut size={12} aria-hidden="true" />
+              </a>
               <NotificationBell />
               <SegmentedTabs
                 layoutId="shell-lang"
@@ -514,7 +505,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             animate={{ opacity: 1 }}
             exit={reduced ? undefined : { opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px] md:hidden"
+            className="fixed inset-0 z-50 flex justify-end bg-black/55 md:hidden"
             onClick={() => setMobileMenuOpen(false)}
           >
             <motion.div

@@ -4,7 +4,8 @@ import {
   FREQ_STALENESS_SLA_DAYS,
   TIER_A_METRIC_KEYS,
   checkMetricStaleness,
-  generateLiveVerdict
+  generateLiveVerdict,
+  inferMetricPolarity
 } from "./watchVerdicts.ts"
 import { normalizeMetricKey } from "./watchVerdictsTypes.ts"
 
@@ -341,5 +342,204 @@ describe("watchVerdicts Tier A flagship rules bilingual output", () => {
     })
     assert.equal(drainMillions.severity, "stress")
     assert.ok(drainMillions.headline.includes("−40B"))
+  })
+
+  it("enforces Wave A/B/C polarity, scaling, cutoffs, and humanized copy across verdicts", () => {
+    const stressIds = [
+      "SAHMREALTIME",
+      "U6RATE",
+      "JTSLDR",
+      "DEBT_TOTAL",
+      "TGA_DAILY",
+      "RRPONTSYD",
+      "SRF_TOTAL",
+      "REPO_DVP_RATE",
+      "AUCTION_10Y_DEALER_PCT",
+      "FCIG_3YR",
+      "HHDC_DQ90",
+      "ANXIOUS",
+      "VXNCLS",
+      "GVZCLS",
+      "OVXCLS",
+      "MORTGAGE30US"
+    ]
+    for (const metricId of stressIds) {
+      assert.equal(
+        inferMetricPolarity({
+          metricId,
+          block: "D",
+          lang: "en",
+          value: 10,
+          unit: "%",
+          asOf: "2026-12-02",
+          freq: "D",
+          delta: 1,
+          deltaWindowLabel: "20d"
+        }),
+        "higher_tighter",
+        `Expected higher_tighter polarity for ${metricId}`
+      )
+    }
+
+    const u6Spike = generateLiveVerdict({
+      metricId: "FRED:U6RATE",
+      label: "U-6 Unemployment",
+      block: "D",
+      lang: "en",
+      value: 8.5,
+      unit: "%",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "M",
+      delta: 0.4,
+      deltaWindowLabel: "1m",
+      percentile: 90
+    })
+    assert.equal(u6Spike.severity, "stress")
+
+    const icsaSmallDelta = generateLiveVerdict({
+      metricId: "FRED:ICSA",
+      lang: "en",
+      value: 215_000,
+      unit: "k",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "W",
+      delta: 400,
+      deltaWindowLabel: "1w"
+    })
+    assert.equal(icsaSmallDelta.severity, "calm")
+    assert.ok(icsaSmallDelta.headline.includes("215K"))
+    assert.equal(icsaSmallDelta.headline.includes("+400K"), false)
+
+    const ycEn = generateLiveVerdict({
+      metricId: "YC:2S10S",
+      lang: "en",
+      value: 0.35,
+      unit: "%",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "D",
+      delta: 0.02,
+      deltaWindowLabel: "20d"
+    })
+    assert.ok(ycEn.headline.includes("2s10s Yield Curve"))
+    assert.equal(ycEn.headline.includes("Kurva"), false)
+
+    const t10yie = generateLiveVerdict({
+      metricId: "FRED:T10YIE",
+      label: "10Y Breakeven Inflation",
+      lang: "en",
+      value: 2.42,
+      unit: "%",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "D",
+      delta: 0.01,
+      deltaWindowLabel: "20d"
+    })
+    assert.equal(t10yie.severity, "calm")
+
+    const srfRawUsdSmall = generateLiveVerdict({
+      metricId: "NYFED:SRF_TOTAL",
+      lang: "en",
+      value: 500_000_000,
+      unit: "usd",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "D",
+      delta: 100_000_000,
+      deltaWindowLabel: "5d"
+    })
+    assert.equal(srfRawUsdSmall.severity, "calm")
+    assert.ok(srfRawUsdSmall.headline.includes("$0.5B"))
+
+    const tbillWeak = generateLiveVerdict({
+      metricId: "TREASURY_AUCTION",
+      lang: "en",
+      value: 2.7,
+      unit: "ratio",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "W",
+      delta: null,
+      deltaWindowLabel: "1w",
+      percentile: 15,
+      extra: { tenor: "4-Week Bill" }
+    })
+    assert.equal(tbillWeak.severity, "stress")
+
+    const fundingCrowded = generateLiveVerdict({
+      metricId: "CRYPTO_FUNDING",
+      lang: "en",
+      value: 0.028,
+      unit: "%",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "D",
+      delta: null,
+      deltaWindowLabel: "1d"
+    })
+    assert.equal(fundingCrowded.severity, "watch")
+    assert.ok(fundingCrowded.headline.includes("%/8h"))
+
+    const cmeVoi = generateLiveVerdict({
+      metricId: "CME_VOI",
+      lang: "en",
+      value: -2.1,
+      unit: "%",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "D",
+      delta: null,
+      deltaWindowLabel: "1d",
+      state: "SHORT_COVERING"
+    })
+    assert.equal(cmeVoi.headline.includes("SHORT_COVERING"), false)
+    assert.equal(cmeVoi.watchNextEn.includes("NEW_LONGS"), false)
+
+    const assetAligned15 = generateLiveVerdict({
+      metricId: "ASSET_IMPACT",
+      lang: "en",
+      value: 22,
+      unit: "score",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "D",
+      delta: 1,
+      deltaWindowLabel: "5d",
+      state: "TAILWIND",
+      extra: { symbol: "XAUUSD", fastScore: 16 }
+    })
+    assert.ok(assetAligned15.headline.includes("aligned with 1–5D fast bias"))
+
+    const defHeadwind = generateLiveVerdict({
+      metricId: "ASSET_IMPACT",
+      lang: "en",
+      value: -30,
+      unit: "score",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "D",
+      delta: -2,
+      deltaWindowLabel: "5d",
+      state: "HEADWIND",
+      extra: { symbol: "XAUUSD", defensiveOverlayActive: true }
+    })
+    assert.equal(defHeadwind.severity, "watch")
+
+    const cvol = generateLiveVerdict({
+      metricId: "CVOL_SKEW",
+      lang: "en",
+      value: 2.0,
+      unit: "index",
+      asOf: "2026-12-02",
+      nowUtc: "2026-12-03T10:00:00Z",
+      freq: "D",
+      delta: 0.2,
+      deltaWindowLabel: "5d"
+    })
+    assert.equal(cvol.headline.includes("CALL_SKEW"), false)
+    assert.equal(cvol.watchNextEn.includes("PUT_SKEW"), false)
   })
 })

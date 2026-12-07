@@ -371,7 +371,7 @@ export function LandingPage() {
                 />
                 <p
                   data-hero-stagger
-                  className="font-mono-num mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3.5 py-1 text-[11px] tracking-[0.14em] text-[var(--ink-secondary)] uppercase backdrop-blur-xs"
+                  className="font-mono-num mb-5 inline-flex items-center gap-2 text-[11px] font-medium tracking-[0.12em] text-[var(--ink-secondary)] uppercase"
                 >
                   <span className="font-editorial text-sm font-semibold text-[var(--accent-phi)]">Φ</span>
                   <span>1.618 · TIME &amp; PRICE DESK</span>

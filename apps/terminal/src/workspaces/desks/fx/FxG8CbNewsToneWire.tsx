@@ -21,18 +21,18 @@ export function buildCbFilterCodes(
   return hasBis ? [...CB_FILTER_CODES, "BIS"] : CB_FILTER_CODES
 }
 
-function stanceVariant(stance: string): "loss" | "profit" | "secondary" {
+function stanceVariant(stance: string): "phi" | "outline" | "secondary" {
   const up = stance.toUpperCase()
-  if (up === "HAWKISH") return "loss"
-  if (up === "DOVISH") return "profit"
+  if (up === "HAWKISH") return "phi"
+  if (up === "DOVISH") return "outline"
   return "secondary"
 }
 
 function localizeStance(stance: string, isId: boolean): string {
   const up = stance.toUpperCase()
-  if (up === "HAWKISH") return isId ? "KETAT (HAWKISH)" : "HAWKISH"
-  if (up === "DOVISH") return isId ? "LONGGAR (DOVISH)" : "DOVISH"
-  if (up === "NEUTRAL") return isId ? "NETRAL" : "NEUTRAL"
+  if (up === "HAWKISH") return isId ? "Hawkish (CCY+)" : "Hawkish (CCY+)"
+  if (up === "DOVISH") return isId ? "Dovish (CCY−)" : "Dovish (CCY−)"
+  if (up === "NEUTRAL") return isId ? "Netral" : "Neutral"
   return stance
 }
 
@@ -69,8 +69,8 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-mono-num text-xs font-semibold tracking-wider text-foreground uppercase">
               {isId
-                ? "Kawat Komunikasi & Nada 8 Bank Sentral G8"
-                : "8-Central-Bank Live Press Release & Speech Tone Wire"}
+                ? "Rilis Resmi & Nada 8 Bank Sentral G8"
+                : "8-Central-Bank Live Press Releases & Speech Tone"}
             </h2>
             <Badge variant="outline">
               {wire?.item_count ?? 0} {isId ? "item" : "items"}
@@ -78,14 +78,14 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
             {verbalCount > 0 && (
               <Badge variant="loss" className="gap-1">
                 <Warning size={10} />
-                {verbalCount} {isId ? "INTERVENSI VERBAL" : "VERBAL INTERVENTION"}
+                {verbalCount} {isId ? "Intervensi Verbal" : "Verbal Intervention"}
               </Badge>
             )}
           </div>
           <p className="text-[11px] text-[var(--ink-secondary)]">
             {isId
-              ? "Feed RSS resmi & pidato bank sentral G8 dengan skor nada hawkish/dovish dan penanda intervensi verbal."
-              : "Official G8 central bank press releases and speeches scored for hawkish/dovish tone and verbal FX intervention."}
+              ? "Feed RSS resmi & pidato bank sentral G8 dengan skor nada hawkish (mendukung mata uang) atau dovish, serta penanda intervensi verbal."
+              : "Official G8 central bank press releases and speeches scored for hawkish (currency-supportive) vs dovish tone and verbal FX intervention."}
           </p>
         </div>
       </div>
@@ -154,7 +154,7 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
                     {item.verbal_intervention_flag && (
                       <Badge variant="loss" className="gap-1 text-[9px] font-bold">
                         <Warning size={10} />
-                        {isId ? "INTERVENSI VERBAL" : "VERBAL INTERVENTION"}
+                        {isId ? "Intervensi Verbal" : "Verbal Intervention"}
                       </Badge>
                     )}
                     <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">

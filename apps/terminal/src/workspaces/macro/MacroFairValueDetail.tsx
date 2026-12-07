@@ -11,6 +11,7 @@ import {
 } from "recharts"
 import type { ChartPalette } from "@/lib/chartPalette"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 
 type Rec = Record<string, unknown>
@@ -222,6 +223,7 @@ export function MacroFairValueDetail({
           )}
         </div>
         <div className="font-mono-num flex flex-wrap items-center gap-2.5 text-[10px] text-[var(--ink-muted)]">
+          <GlossaryTerm termKey="macro_fair_value_z" label="ECM" className="text-[10px]" />
           <span>γ = {model.ecmGamma !== null ? model.ecmGamma.toFixed(4) : "—"}</span>
           <span>t_γ = {model.ecmTGamma !== null ? model.ecmTGamma.toFixed(2) : "—"}</span>
           <span>
@@ -237,14 +239,28 @@ export function MacroFairValueDetail({
           <ShieldWarning size={15} className="mt-0.5 shrink-0 text-[var(--semantic-warn)]" />
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="font-mono-num text-[10px] font-semibold text-[var(--semantic-warn)] uppercase">
-              {isId
-                ? "Peringatan Regime Decoupling Struktural (Gerbang ECM)"
-                : "Structural Regime Decoupling Alert (ECM Gate)"}
+              {isId ? (
+                <>
+                  Peringatan Regime Decoupling Struktural (<GlossaryTerm termKey="macro_fair_value_z" label="Gerbang ECM" className="text-[10px] text-[var(--semantic-warn)]" />)
+                </>
+              ) : (
+                <>
+                  Structural Regime Decoupling Alert (<GlossaryTerm termKey="macro_fair_value_z" label="ECM Gate" className="text-[10px] text-[var(--semantic-warn)]" />)
+                </>
+              )}
             </div>
             <p className="text-[var(--ink-secondary)]">
-              {isId
-                ? "Residual model tidak lolos uji kointegrasi mean-reversion (misalnya pergeseran struktural seperti pembelian emas bank sentral pasca-2022 terhadap TIPS). Jangan gunakan Z-score ini untuk melawan tren struktural."
-                : "Model residuals fail mean-reversion cointegration checks (e.g., structural breaks like post-2022 central-bank Gold demand vs TIPS). Do not fade this Z-score against structural trends."}
+              {isId ? (
+                <>
+                  Residual model tidak lolos uji kointegrasi mean-reversion (misalnya pergeseran struktural seperti pembelian emas bank sentral pasca-2022 terhadap{" "}
+                  <GlossaryTerm termKey="us10y_real" label="TIPS" />). Jangan gunakan Z-score ini untuk melawan tren struktural.
+                </>
+              ) : (
+                <>
+                  Model residuals fail mean-reversion cointegration checks (e.g. structural breaks like post-2022 central-bank Gold demand vs{" "}
+                  <GlossaryTerm termKey="us10y_real" label="TIPS" />). Do not fade this Z-score against structural trends.
+                </>
+              )}
             </p>
             {model.decoupleReasons.length > 0 && (
               <div className="font-mono-num flex flex-wrap gap-1 pt-1">
@@ -270,7 +286,12 @@ export function MacroFairValueDetail({
             {model.factorContributions.map((fc) => {
               const val = model.isYield ? fc.contributionBp : fc.contributionPct
               const barPct = val !== null ? Math.min(100, (Math.abs(val) / maxAbs) * 100) : 0
-              const pos = (val ?? 0) >= 0
+              const valColor =
+                val === null || val === 0
+                  ? "var(--ink-muted)"
+                  : val > 0
+                    ? "var(--semantic-profit)"
+                    : "var(--semantic-loss)"
               return (
                 <div
                   key={fc.factorKey}
@@ -291,10 +312,10 @@ export function MacroFairValueDetail({
                     </div>
                     <span
                       className="font-mono-num font-semibold"
-                      style={{ color: pos ? "var(--semantic-profit)" : "var(--semantic-loss)" }}
+                      style={{ color: valColor }}
                     >
                       {val !== null
-                        ? `${val >= 0 ? "+" : ""}${val.toFixed(model.isYield ? 1 : 2)}${model.isYield ? " bp" : "%"}`
+                        ? `${val > 0 ? "+" : ""}${val.toFixed(model.isYield ? 1 : 2)}${model.isYield ? " bp" : "%"}`
                         : "—"}
                     </span>
                   </div>
@@ -304,7 +325,7 @@ export function MacroFairValueDetail({
                         className="h-full rounded-[2px]"
                         style={{
                           width: `${Math.max(barPct, 3)}%`,
-                          background: pos ? "var(--semantic-profit)" : "var(--semantic-loss)"
+                          background: valColor
                         }}
                       />
                     </div>

@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowSquareOut } from "@phosphor-icons/react"
+import { ArrowSquareOut, Info } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatTimestamp } from "@/lib/format"
@@ -17,7 +17,7 @@ import { QuantPortfolioStressCard } from "./QuantPortfolioStressCard"
 import { QuantSystemicRiskCards } from "./QuantSystemicRiskCards"
 
 export function QuantMatrixWorkspace() {
-  const { locale, timezone, theme } = useTerminal()
+  const { locale, timezone, theme, uiMode } = useTerminal()
   const isId = locale === "id"
 
   const [selectedPair, setSelectedPair] = useState<{
@@ -81,6 +81,22 @@ export function QuantMatrixWorkspace() {
           </a>
         </div>
       </div>
+
+      {uiMode === "beginner" && (
+        <div className="flex items-start gap-2.5 rounded-[6px] border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/35 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+          <Info size={16} className="mt-0.5 shrink-0 text-[var(--accent-phi)]" />
+          <div className="space-y-0.5">
+            <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+              {isId ? "Panduan Mode Pemula · Matriks Lintas Aset" : "Beginner Guide · Cross-Asset Matrix"}
+            </div>
+            <p>
+              {isId
+                ? "Mulai dari 4 kartu risiko sistemik di atas: Rasio Absorpsi tinggi berarti banyak aset bergerak serempak sehingga diversifikasi melemah. Klik sel mana saja pada Heatmap Korelasi 14×14 untuk mengecek aset mana yang memimpin di Inspektor Lead-Lag, lalu gunakan Panel CRO dan Lab What-If di bawah untuk mengukur risiko portofolio sebelum masuk posisi."
+                : "Start with the 4 systemic risk cards above: high Absorption Ratio means markets are moving tightly together and diversification is thinner. Click any cell in the 14×14 Correlation Heatmap to test timing in the Lead-Lag Inspector, then use the CRO Panel and What-If Lab below to size portfolio risk before entering a trade."}
+            </p>
+          </div>
+        </div>
+      )}
 
       {corrQuery.isPending ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">

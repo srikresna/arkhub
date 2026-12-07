@@ -27,7 +27,21 @@ function pickStr(obj: Record<string, unknown> | null | undefined, keys: readonly
 
 function fmtSigned(v: number | null | undefined, digits = 1, suffix = ""): string {
   if (!isFiniteNum(v)) return "—"
-  return `${v >= 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
+  return `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
+}
+
+const GICS_SECTOR_NAMES: Readonly<Record<string, { readonly id: string; readonly en: string }>> = {
+  XLB: { id: "Material", en: "Materials" },
+  XLC: { id: "Komunikasi", en: "Comm. Svcs" },
+  XLE: { id: "Energi", en: "Energy" },
+  XLF: { id: "Keuangan", en: "Financials" },
+  XLI: { id: "Industri", en: "Industrials" },
+  XLK: { id: "Teknologi", en: "Technology" },
+  XLP: { id: "Konsumer Pokok", en: "Staples" },
+  XLRE: { id: "Properti", en: "Real Estate" },
+  XLU: { id: "Utilitas", en: "Utilities" },
+  XLV: { id: "Kesehatan", en: "Health Care" },
+  XLY: { id: "Konsumer Diskresioner", en: "Discretionary" }
 }
 
 function fmtPct(v: number | null | undefined, digits = 1): string {
@@ -92,7 +106,17 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
   const bulkHi200 = pickNum(bulkScreener, ["200d_new_hi"]) ?? pickNum(bulk, ["new_52w_highs", "highs_52w"])
   const bulkLo200 = pickNum(bulkScreener, ["200d_new_lo"]) ?? pickNum(bulk, ["new_52w_lows", "lows_52w"])
 
-  const hasExtended = Boolean(sp500 || ndx100 || bulk || spreadVal !== null)
+  const rawSectorReturns =
+    eq?.sector_returns && typeof eq.sector_returns === "object"
+      ? (eq.sector_returns as Record<string, unknown>)
+      : null
+  const sectorReturnEntries = rawSectorReturns
+    ? Object.entries(rawSectorReturns)
+        .filter((entry): entry is [string, number] => isFiniteNum(entry[1]))
+        .sort((a, b) => b[1] - a[1])
+    : []
+
+  const hasExtended = Boolean(sp500 || ndx100 || bulk || spreadVal !== null || sectorReturnEntries.length > 0)
 
   const renderMetricTile = (label: string, value: string, seriesId?: string) => {
     if (!seriesId) {
@@ -264,6 +288,51 @@ export function ExtendedBreadthCard({ isId, deepBundles, asOfUtc }: ExtendedBrea
                     </span>
                   )}
                 </span>
+              </div>
+            </div>
+          )}
+
+          {sectorReturnEntries.length > 0 && (
+            <div className="space-y-2 rounded-[4px] border border-border bg-secondary/40 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+                  {isId
+                    ? `Kinerja Harian 11 Sektor GICS ETF (${sectorReturnEntries.length})`
+                    : `11 GICS Sector ETF Daily Returns (${sectorReturnEntries.length})`}
+                </span>
+                <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                  {sectorReturnEntries.filter(([, v]) => v > 0).length} ↑ /{" "}
+                  {sectorReturnEntries.filter(([, v]) => v < 0).length} ↓
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-6">
+                {sectorReturnEntries.map(([ticker, pct]) => {
+                  const meta = GICS_SECTOR_NAMES[ticker.toUpperCase()]
+                  const tone =
+                    pct > 0
+                      ? "var(--semantic-profit)"
+                      : pct < 0
+                        ? "var(--semantic-loss)"
+                        : "var(--ink-muted)"
+                  return (
+                    <div
+                      key={ticker}
+                      className="rounded-[4px] border border-border bg-secondary px-2 py-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-1 font-mono-num text-[10px]">
+                        <span className="font-semibold text-foreground">{ticker}</span>
+                        <span className="font-semibold" style={{ color: tone }}>
+                          {fmtSigned(pct, 2, "%")}
+                        </span>
+                      </div>
+                      {meta && (
+                        <div className="truncate text-[9px] text-[var(--ink-muted)]">
+                          {isId ? meta.id : meta.en}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
             </div>
           )}

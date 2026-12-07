@@ -15,9 +15,14 @@ import type { WatchQuantCorrelationResponse } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTooltip"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { getHeatmapCellStyle, humanizeMacroLabel, MACRO_FACTOR_SHORT_LABELS } from "./quantUiHelpers"
+import {
+  getNeutralDivergingCellStyle,
+  humanizeMacroLabel,
+  MACRO_FACTOR_SHORT_LABELS
+} from "./quantUiHelpers"
 
 export interface QuantMacroBetaSpilloverProps {
   readonly corrData: WatchQuantCorrelationResponse
@@ -43,6 +48,9 @@ export function QuantMacroBetaSpillover({
     betaMode === "inst_stress" && corrData.instStressBetas
       ? corrData.instStressBetas
       : corrData.macroBetas
+
+  const transmitterColor = theme === "light" ? "#0369a1" : "#38bdf8"
+  const receiverColor = theme === "light" ? "#7e22ce" : "#c084fc"
 
   const spilloverBars = useMemo(
     () =>
@@ -142,7 +150,7 @@ export function QuantMacroBetaSpillover({
                         const cell = activeBetaBlock.cells[rIdx]?.[cIdx]
                         const beta = cell?.beta ?? null
                         const r2 = cell?.r2 ?? null
-                        const style = getHeatmapCellStyle(beta, theme, 2.5)
+                        const style = getNeutralDivergingCellStyle(beta, theme, 2.5)
                         const isSame = sym === fac
                         const isSelectedMacro =
                           !isSame &&
@@ -151,15 +159,24 @@ export function QuantMacroBetaSpillover({
                         return (
                           <td
                             key={`${sym}-${fac}`}
+                            role={!isSame ? "button" : undefined}
+                            tabIndex={!isSame ? 0 : undefined}
                             title={`${sym} vs ${fac}: β=${beta !== null ? formatSigned(beta, 3) : "—"}, R²=${r2 !== null ? `${(r2 * 100).toFixed(1)}%` : "—"} (n=${cell?.n ?? 0})`}
                             onClick={() => {
                               if (!isSame) {
                                 onSelectPair({ seriesA: fac, seriesB: sym })
                               }
                             }}
+                            onKeyDown={(e) => {
+                              if (!isSame && (e.key === "Enter" || e.key === " ")) {
+                                e.preventDefault()
+                                onSelectPair({ seriesA: fac, seriesB: sym })
+                              }
+                            }}
                             className={cn(
                               "rounded-[3px] px-1.5 py-1 text-center transition-all",
-                              !isSame && "cursor-pointer hover:ring-1 hover:ring-foreground/70",
+                              !isSame &&
+                                "cursor-pointer hover:ring-1 hover:ring-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]",
                               isSelectedMacro && "ring-2 ring-[var(--accent-phi)]"
                             )}
                             style={style}
@@ -188,9 +205,9 @@ export function QuantMacroBetaSpillover({
             <CardTitle className="flex items-center gap-2">
               <ArrowsLeftRight size={16} className="text-[var(--accent-phi)]" />
               <span>
-                {isId
-                  ? "Penularan Terarah 8 Hub (Diebold–Yilmaz)"
-                  : "Diebold–Yilmaz 8-Hub Directional Spillover"}
+                {isId ? "Penularan Terarah 8 Hub (" : ""}
+                <GlossaryTerm termKey="diebold_yilmaz_spillover" label="Diebold–Yilmaz" />
+                {isId ? ")" : " 8-Hub Directional Spillover"}
               </span>
             </CardTitle>
             <CardDescription>
@@ -209,7 +226,12 @@ export function QuantMacroBetaSpillover({
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                 {isId ? "Pemancar Terbesar" : "Top Transmitter"}
               </div>
-              <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--semantic-profit)]">
+              <div
+                className="font-mono-num mt-0.5 text-sm font-semibold"
+                style={{
+                  color: corrData.spillover.topTransmitter ? transmitterColor : "var(--ink-muted)"
+                }}
+              >
                 {corrData.spillover.topTransmitter
                   ? `${humanizeMacroLabel(corrData.spillover.topTransmitter.hub)} (${formatSigned(corrData.spillover.topTransmitter.net, 1)}%)`
                   : "—"}
@@ -219,7 +241,12 @@ export function QuantMacroBetaSpillover({
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                 {isId ? "Penerima Terbesar" : "Top Receiver"}
               </div>
-              <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--semantic-loss)]">
+              <div
+                className="font-mono-num mt-0.5 text-sm font-semibold"
+                style={{
+                  color: corrData.spillover.topReceiver ? receiverColor : "var(--ink-muted)"
+                }}
+              >
                 {corrData.spillover.topReceiver
                   ? `${humanizeMacroLabel(corrData.spillover.topReceiver.hub)} (${formatSigned(corrData.spillover.topReceiver.net, 1)}%)`
                   : "—"}
@@ -259,7 +286,13 @@ export function QuantMacroBetaSpillover({
                     {spilloverBars.map((entry) => (
                       <Cell
                         key={entry.hub}
-                        fill={entry.net >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"}
+                        fill={
+                          entry.net > 0
+                            ? transmitterColor
+                            : entry.net < 0
+                              ? receiverColor
+                              : "var(--ink-muted)"
+                        }
                       />
                     ))}
                   </Bar>
@@ -291,7 +324,12 @@ export function QuantMacroBetaSpillover({
                     <td
                       className="py-1 text-right font-semibold"
                       style={{
-                        color: row.net >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+                        color:
+                          row.net > 0
+                            ? transmitterColor
+                            : row.net < 0
+                              ? receiverColor
+                              : "var(--ink-muted)"
                       }}
                     >
                       {formatSigned(row.net, 1)}%

@@ -76,14 +76,22 @@ export function VolSizingCard({
   const { locale } = useTerminal()
   const isId = locale === "id"
 
+  const actionRowHardFlat = Boolean(
+    actionRow &&
+      !riskGateOverridden &&
+      (actionRow.direction === "FLAT" || actionRow.maxRiskScalar <= 0 || actionRow.vetoActive)
+  )
+
   const resolvedDefaultDir: "LONG" | "SHORT" =
-    actionRow?.direction === "SHORT"
-      ? "SHORT"
-      : actionRow?.direction === "LONG"
-        ? "LONG"
-        : (liveVerdict ?? asset.verdict) === "HEADWIND"
-          ? "SHORT"
-          : "LONG"
+    actionRowHardFlat
+      ? "LONG"
+      : actionRow?.direction === "SHORT"
+        ? "SHORT"
+        : actionRow?.direction === "LONG"
+          ? "LONG"
+          : (liveVerdict ?? asset.verdict) === "HEADWIND"
+            ? "SHORT"
+            : "LONG"
 
   const [direction, setDirection] = useState<"LONG" | "SHORT">(resolvedDefaultDir)
   const [equityInput, setEquityInput] = useState<string>(() =>
@@ -138,7 +146,9 @@ export function VolSizingCard({
   }, [pricePoints, asset.price_eod?.close])
 
   const effectiveConflictScalar = useMemo(() => {
-    if (!actionRow || actionRow.maxRiskScalar >= 1) return null
+    if (!actionRow) return null
+    if (actionRowHardFlat) return 0
+    if (actionRow.maxRiskScalar >= 1) return null
     const rule = actionRow.ruleFired.toUpperCase()
     if (
       rule.startsWith("HARD_VETO_RQ03") ||
@@ -149,7 +159,7 @@ export function VolSizingCard({
       return null
     }
     return actionRow.maxRiskScalar
-  }, [actionRow])
+  }, [actionRow, actionRowHardFlat])
 
   const sizing = useMemo(() => {
     if (latestClose <= 0) return null
@@ -250,8 +260,13 @@ export function VolSizingCard({
 
       <div className="grid grid-cols-1 gap-2 rounded-[5px] border border-border/80 bg-secondary/25 p-2.5 sm:grid-cols-12">
         <div className="space-y-1 sm:col-span-3">
-          <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-            {isId ? "Arah Posisi" : "Direction"}
+          <div className="font-mono-num flex items-center justify-between gap-1 text-[10px] text-[var(--ink-muted)] uppercase">
+            <span>{isId ? "Arah Posisi" : "Direction"}</span>
+            {actionRowHardFlat && (
+              <Badge variant="loss" className="px-1 py-0 text-[9px]">
+                FLAT · 0.00×
+              </Badge>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-1">
             {(["LONG", "SHORT"] as const).map((dir) => (
@@ -260,12 +275,14 @@ export function VolSizingCard({
                 type="button"
                 onClick={() => setDirection(dir)}
                 className={cn(
-                  "font-mono-num min-h-[32px] cursor-pointer rounded-[4px] border px-2 text-[11px] font-semibold transition-colors",
-                  direction === dir
-                    ? dir === "LONG"
-                      ? "border-[var(--semantic-profit)] bg-[var(--semantic-profit-soft)] text-[var(--semantic-profit)]"
-                      : "border-[var(--semantic-loss)] bg-[var(--semantic-loss-soft)] text-[var(--semantic-loss)]"
-                    : "border-border bg-secondary/50 text-[var(--ink-secondary)] hover:text-foreground"
+                  "font-mono-num min-h-[32px] cursor-pointer rounded-[4px] border px-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]",
+                  actionRowHardFlat
+                    ? "border-border bg-secondary/40 text-[var(--ink-muted)]"
+                    : direction === dir
+                      ? dir === "LONG"
+                        ? "border-[var(--semantic-profit)] bg-[var(--semantic-profit-soft)] text-[var(--semantic-profit)]"
+                        : "border-[var(--semantic-loss)] bg-[var(--semantic-loss-soft)] text-[var(--semantic-loss)]"
+                      : "border-border bg-secondary/50 text-[var(--ink-secondary)] hover:text-foreground"
                 )}
               >
                 {dir}
@@ -288,7 +305,7 @@ export function VolSizingCard({
             step="500"
             value={equityInput}
             onChange={(e) => handleEquityChange(e.target.value)}
-            className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-secondary/60 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+            className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-secondary/60 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)] focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
           />
         </div>
 
@@ -326,7 +343,7 @@ export function VolSizingCard({
             step="0.25"
             value={riskPctInput}
             onChange={(e) => handleRiskChange(e.target.value)}
-            className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-secondary/60 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+            className="font-mono-num h-8 w-full rounded-[4px] border border-border bg-secondary/60 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)] focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
           />
         </div>
       </div>

@@ -67,9 +67,25 @@ export function MacroGrowthRecessionBlocks({
   const recProbEntry = bundleLatest(bundles, "CLEVE:RECPROB")
   const anxiousEntry = bundleLatest(bundles, "PHILLY:ANXIOUS")
   const sahmEntry = bundleLatest(bundles, "FRED:SAHMREALTIME")
-  const modelPct = recSnap?.model_pct ?? recProbEntry?.value ?? null
-  const anxiousPct = recSnap?.anxious_pct ?? anxiousEntry?.value ?? null
-  const sahmVal = recSnap?.sahm ?? sahmEntry?.value ?? null
+  const hasRecSnap = recSnap !== null
+  const modelPct = hasRecSnap
+    ? typeof recSnap.model_pct === "number" && Number.isFinite(recSnap.model_pct)
+      ? recSnap.model_pct
+      : null
+    : (recProbEntry?.value ?? null)
+  const anxiousPct = hasRecSnap
+    ? typeof recSnap.anxious_pct === "number" && Number.isFinite(recSnap.anxious_pct)
+      ? recSnap.anxious_pct
+      : null
+    : (anxiousEntry?.value ?? null)
+  const sahmVal = hasRecSnap
+    ? typeof recSnap.sahm === "number" && Number.isFinite(recSnap.sahm)
+      ? recSnap.sahm
+      : null
+    : (sahmEntry?.value ?? null)
+  const modelStale = hasRecSnap && modelPct === null && Boolean(recProbEntry)
+  const anxiousStale = hasRecSnap && anxiousPct === null && Boolean(anxiousEntry)
+  const sahmStale = hasRecSnap && sahmVal === null && Boolean(sahmEntry)
 
   const ebpRecProb =
     (
@@ -124,8 +140,8 @@ export function MacroGrowthRecessionBlocks({
           >
             <div className="flex items-center justify-between">
               <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">1 · Yield-Curve Model</span>
-              <Badge variant={modelPct === null ? "outline" : modelPct >= 30 ? "loss" : "profit"}>
-                {modelPct === null ? "—" : modelPct >= 30 ? "ELEVATED" : "CALM"}
+              <Badge variant={modelStale ? "warn" : modelPct === null ? "outline" : modelPct >= 30 ? "loss" : "profit"}>
+                {modelStale ? (isId ? "USANG" : "STALE") : modelPct === null ? "—" : modelPct >= 30 ? "ELEVATED" : "CALM"}
               </Badge>
             </div>
             <div className="font-mono-num mt-2 text-2xl font-semibold">
@@ -146,8 +162,8 @@ export function MacroGrowthRecessionBlocks({
           >
             <div className="flex items-center justify-between">
               <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">2 · Forecaster Survey</span>
-              <Badge variant={anxiousPct === null ? "outline" : anxiousPct >= 30 ? "loss" : "profit"}>
-                {anxiousPct === null ? "—" : anxiousPct >= 30 ? "ELEVATED" : "CALM"}
+              <Badge variant={anxiousStale ? "warn" : anxiousPct === null ? "outline" : anxiousPct >= 30 ? "loss" : "profit"}>
+                {anxiousStale ? (isId ? "USANG" : "STALE") : anxiousPct === null ? "—" : anxiousPct >= 30 ? "ELEVATED" : "CALM"}
               </Badge>
             </div>
             <div className="font-mono-num mt-2 text-2xl font-semibold">
@@ -157,7 +173,7 @@ export function MacroGrowthRecessionBlocks({
               Philly Fed Anxious Index Next-Q GDP Contraction
             </div>
             <div className="font-mono-num mt-1 text-[10px] text-[var(--ink-muted)]">
-              PHILLY:ANXIOUS · {anxiousEntry?.ts ?? "—"}
+              PHILLY:ANXIOUS · {anxiousEntry?.ts ? `${isId ? "Target kuartal" : "Target quarter"} ${anxiousEntry.ts}` : "—"}
             </div>
           </button>
 
@@ -165,8 +181,8 @@ export function MacroGrowthRecessionBlocks({
             <div className="flex items-center justify-between gap-1">
               <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">3 · Sahm Labor Rule</span>
               <div className="flex items-center gap-1">
-                <Badge variant={sahmVal === null ? "outline" : sahmVal >= 0.5 ? "loss" : "profit"}>
-                  {sahmVal === null ? "—" : sahmVal >= 0.5 ? "TRIGGERED" : "SAFE"}
+                <Badge variant={sahmStale ? "warn" : sahmVal === null ? "outline" : sahmVal >= 0.5 ? "loss" : "profit"}>
+                  {sahmStale ? (isId ? "USANG" : "STALE") : sahmVal === null ? "—" : sahmVal >= 0.5 ? "TRIGGERED" : "SAFE"}
                 </Badge>
                 <button
                   type="button"
@@ -355,8 +371,8 @@ export function MacroGrowthSurprisePanel({
       glossaryKey="economic_surprise"
       headerRight={
         esiBundle?.latest ? (
-          <Badge variant={esiBundle.latest.value >= 0.35 ? "profit" : esiBundle.latest.value <= -0.35 ? "loss" : "outline"}>
-            ESI {esiBundle.latest.value >= 0 ? `+${esiBundle.latest.value.toFixed(2)}` : esiBundle.latest.value.toFixed(2)}σ · {humanizeEsiState(esiBundle.latest.state)}
+          <Badge variant={esiBundle.latest.value >= 0.25 ? "profit" : esiBundle.latest.value <= -0.25 ? "loss" : "outline"}>
+            ESI {esiBundle.latest.value > 0 ? `+${esiBundle.latest.value.toFixed(2)}` : esiBundle.latest.value.toFixed(2)}σ · {humanizeEsiState(esiBundle.latest.state)}
           </Badge>
         ) : undefined
       }
@@ -377,7 +393,7 @@ export function MacroGrowthSurprisePanel({
                 type="button"
                 onClick={() => openGlossary("copper_gold_ratio")}
                 aria-label={isId ? "Buka glosarium Rasio Copper/Gold" : "Open Copper/Gold Ratio glossary"}
-                className="inline-flex min-h-[28px] min-w-[28px] cursor-pointer items-center justify-center rounded-[4px] text-[var(--accent-phi)] hover:bg-secondary/60"
+                className="inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-[4px] text-[var(--accent-phi)] hover:bg-secondary/60"
               >
                 <BookOpen size={12} aria-hidden="true" />
               </button>

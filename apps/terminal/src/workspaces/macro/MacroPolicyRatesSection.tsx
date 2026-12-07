@@ -385,13 +385,34 @@ export function MacroGlobalDiffsCommsRow({ isId, deepBundles }: MacroGlobalDiffs
           glossaryKey="global_2y_spreads"
           beginnerSummary={
             isId
-              ? "Selisih imbal hasil obligasi pemerintah 2Y AS vs Jerman (Bund), Jepang (JGB), dan Inggris (Gilt) adalah penggerak fundamental utama tren EURUSD, USDJPY, dan GBPUSD."
-              : "Two-year sovereign yield spreads (US vs Bund, JGB, Gilt) are the primary institutional driver of G10 FX trends."
+              ? "Selisih imbal hasil obligasi pemerintah 2Y AS dikurangi negara mitra (Jerman, Jepang, Inggris). Melebarnya spread US−Mitra mendukung USD (bullish USDJPY, menekan EURUSD dan GBPUSD)."
+              : "Two-year US minus foreign sovereign yield spreads (Bund, JGB, Gilt). Widening US spreads support USD (bullish USDJPY, bearish EURUSD and GBPUSD)."
           }
         >
           {globalYieldDiffs.length > 0 ? (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {globalYieldDiffs.map((s) => (
+              {globalYieldDiffs.map((s) => {
+                const isUsdQuote = s.fx_pair.toUpperCase().endsWith("USD")
+                const pairBias = isUsdQuote ? -s.chg_20d_bp : s.chg_20d_bp
+                const biasColor =
+                  pairBias > 0
+                    ? "var(--semantic-profit)"
+                    : pairBias < 0
+                      ? "var(--semantic-loss)"
+                      : "var(--ink-muted)"
+                const pairHint =
+                  pairBias > 0
+                    ? isId
+                      ? `Dukung ${s.fx_pair}`
+                      : `${s.fx_pair} +`
+                    : pairBias < 0
+                      ? isId
+                        ? `Tekan ${s.fx_pair}`
+                        : `${s.fx_pair} -`
+                      : isId
+                        ? "Netral"
+                        : "Flat"
+                return (
                 <button
                   key={s.id}
                   type="button"
@@ -400,19 +421,20 @@ export function MacroGlobalDiffsCommsRow({ isId, deepBundles }: MacroGlobalDiffs
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="font-mono-num text-[10px] text-[var(--accent-phi)]">{s.fx_pair}</span>
-                    <span className="font-mono-num text-[10px]" style={{ color: s.chg_20d_bp > 0 ? "var(--semantic-profit)" : s.chg_20d_bp < 0 ? "var(--semantic-loss)" : "var(--ink-muted)" }}>
-                      {s.chg_20d_bp >= 0 ? `+${s.chg_20d_bp}` : s.chg_20d_bp}bp/20d
+                    <span className="font-mono-num text-[10px]" style={{ color: biasColor }}>
+                      {s.chg_20d_bp > 0 ? `+${s.chg_20d_bp}` : s.chg_20d_bp}bp/20d ({pairHint})
                     </span>
                   </div>
                   <div className="mt-1 text-[11px] font-medium text-[var(--ink-secondary)]">{s.label}</div>
                   <div className="font-mono-num mt-1 text-lg font-semibold text-foreground">
-                    {s.spread_bp >= 0 ? `+${s.spread_bp}` : s.spread_bp} bp
+                    {s.spread_bp > 0 ? `+${s.spread_bp}` : s.spread_bp} bp
                   </div>
                   <div className="font-mono-num mt-1 text-[9px] text-[var(--ink-muted)]">
                     US {s.us_2y.toFixed(2)}% vs {s.foreign_2y.toFixed(2)}% · {s.ts}
                   </div>
                 </button>
-              ))}
+                )
+              })}
             </div>
           ) : (
             <div className="hairline-subtle flex h-28 items-center justify-center text-xs text-[var(--ink-muted)]">

@@ -29,9 +29,9 @@ export function DeskHeaderBar({ deskPage, asOfUtc, statusBadge }: DeskHeaderBarP
             <Badge variant="phi" className="text-[9px]">
               {isId ? "MEJA INSTITUSI" : "INSTITUTIONAL DESK"}
             </Badge>
-            <h1 className="text-base font-semibold text-foreground sm:text-lg">
+            <h2 className="text-base font-semibold text-foreground sm:text-lg">
               {isId ? navItem.labelId : navItem.labelEn}
-            </h1>
+            </h2>
             {statusBadge && <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>}
           </div>
           <p className="text-xs text-[var(--ink-secondary)]">

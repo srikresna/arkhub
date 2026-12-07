@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type KeyboardEvent } from "react"
 import { Info, Path } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { AssetImpactItem, WatchSeriesBundleEntry } from "@/lib/api"
@@ -46,18 +46,18 @@ const DOMINO_LINKS: Readonly<Record<DominoLinkId, DominoLinkCopy>> = {
     labelId: "TIPS & Broad USD → Emas (XAUUSD)",
     labelEn: "TIPS & Broad USD → Gold (XAUUSD)",
     explainId:
-      "Emas tidak membayar kupon bunga, sehingga lonjakan Real Yield (TIPS) dan Dolar kuat meningkatkan opportunity cost memegang XAUUSD. Saat TIPS & Broad USD melemah, atau saat stres kredit memicu permintaan safe-haven, emas mendapat angin segar.",
+      "Emas tidak membayar kupon bunga, sehingga lonjakan Real Yield (TIPS) dan Dolar kuat meningkatkan opportunity cost memegang XAUUSD. Saat TIPS dan Broad USD melemah, atau saat stres kredit memicu permintaan safe-haven, dukungan terhadap emas cenderung menguat.",
     explainEn:
-      "Gold pays no coupon, so rising TIPS real yields and a firmer dollar raise the opportunity cost of holding XAUUSD. Falling real yields, softer Broad USD, or credit-stress hedging typically fuel gold rallies."
+      "Gold pays no coupon, so rising TIPS real yields and a firmer dollar raise the opportunity cost of holding XAUUSD. Falling real yields, softer Broad USD, or credit-stress hedging typically support gold upside."
   },
   tips_es1: {
     id: "tips_es1",
     labelId: "Real Yield (TIPS) → Indeks Saham AS (ES1)",
     labelEn: "Real Yield (TIPS) → US Equities (ES1)",
     explainId:
-      "Valuasi saham AS (terutama teknologi berdurasi panjang) didiskontokan menggunakan suku bunga riil; lonjakan TIPS cepat menekan kelipatan P/E. Jika TIPS stabil atau turun disertai pertumbuhan sehat, indeks saham cenderung reli.",
+      "Valuasi saham AS, terutama teknologi berdurasi panjang, didiskontokan menggunakan suku bunga riil sehingga lonjakan TIPS cepat menekan kelipatan P/E. Jika TIPS stabil atau turun disertai pertumbuhan sehat, indeks saham cenderung menguat.",
     explainEn:
-      "US equity valuations—especially long-duration tech—are discounted by real yields, so sharp TIPS spikes compress multiples. Stable or declining real yields paired with steady growth support index uptrends."
+      "US equity valuations, especially long-duration tech, are discounted by real yields, so sharp TIPS spikes compress multiples. Stable or declining real yields paired with steady growth support index uptrends."
   },
   dxy_btc: {
     id: "dxy_btc",
@@ -79,6 +79,12 @@ function getSeriesDelta20d(pts?: readonly (readonly [string, number])[]): {
   if (pts.length < 2) return { latest, delta: null }
   const prev = pts[Math.max(0, pts.length - 21)][1]
   return { latest, delta: latest - prev }
+}
+
+function classifyTightening(delta: number | null, eps: number): boolean | null {
+  if (delta === null || !Number.isFinite(delta)) return null
+  if (Math.abs(delta) < eps) return null
+  return delta > 0
 }
 
 function nodeTone(isTightening: boolean | null): {
@@ -133,6 +139,22 @@ function assetTone(verdict?: string): {
   }
 }
 
+function makeSvgInteractiveProps(ariaLabel: string, onActivate: () => void) {
+  return {
+    role: "button" as const,
+    tabIndex: 0,
+    "aria-label": ariaLabel,
+    className: "cursor-pointer outline-none focus-visible:opacity-85",
+    onClick: onActivate,
+    onKeyDown: (e: KeyboardEvent<SVGGElement>) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault()
+        onActivate()
+      }
+    }
+  }
+}
+
 export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
   const { locale, openAssetDeepDive } = useTerminal()
   const isId = locale === "id"
@@ -146,9 +168,9 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
   const es1 = useMemo(() => assets.find((a) => a.symbol === "ES1") ?? null, [assets])
   const btc = useMemo(() => assets.find((a) => a.symbol === "BTCUSD") ?? null, [assets])
 
-  const tFed = nodeTone(dgs2.delta !== null ? dgs2.delta > 0.03 : null)
-  const tTips = nodeTone(tips.delta !== null ? tips.delta > 0.03 : null)
-  const tDxy = nodeTone(dxy.delta !== null ? dxy.delta > 0.2 : null)
+  const tFed = nodeTone(classifyTightening(dgs2.delta, 0.03))
+  const tTips = nodeTone(classifyTightening(tips.delta, 0.03))
+  const tDxy = nodeTone(classifyTightening(dxy.delta, 0.2))
   const tXau = assetTone(xau?.verdict)
   const tEs1 = assetTone(es1?.verdict)
   const tBtc = assetTone(btc?.verdict)
@@ -162,7 +184,7 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
           <Path size={16} className="text-[var(--accent-phi)]" />
           <div>
             <h3 className="text-xs font-semibold text-foreground sm:text-sm">
-              {isId ? "Peta Domino Makro Live (Sebab → Akibat)" : "Live Macro Domino Map (Cause → Effect)"}
+              {isId ? "Peta Transmisi Makro Live (Sebab → Akibat)" : "Live Macro Transmission Map (Cause → Effect)"}
             </h3>
             <p className="text-[11px] text-[var(--ink-muted)]">
               {isId
@@ -173,6 +195,7 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
           <Badge variant="profit">{isId ? "Hijau: Longgar / Tailwind" : "Green: Easing / Tailwind"}</Badge>
+          <Badge variant="phi">{isId ? "Netral: Datar" : "Neutral: Flat"}</Badge>
           <Badge variant="loss">{isId ? "Merah: Ketat / Headwind" : "Red: Tightening / Headwind"}</Badge>
         </div>
       </div>
@@ -186,7 +209,7 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
           viewBox="0 0 860 220"
           className="h-auto min-w-[680px] w-full select-none"
           role="img"
-          aria-label={isId ? "Diagram Domino Makro" : "Macro Domino Diagram"}
+          aria-label={isId ? "Diagram Transmisi Makro" : "Macro Transmission Diagram"}
         >
           <defs>
             <marker id="domino-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -198,10 +221,10 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
           </defs>
 
           <g
-            className="cursor-pointer"
-            onClick={() => setActiveLink("fed_tips")}
-            role="button"
-            tabIndex={0}
+            {...makeSvgInteractiveProps(
+              isId ? DOMINO_LINKS.fed_tips.labelId : DOMINO_LINKS.fed_tips.labelEn,
+              () => setActiveLink("fed_tips")
+            )}
           >
             <line
               x1="176"
@@ -227,10 +250,10 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
           </g>
 
           <g
-            className="cursor-pointer"
-            onClick={() => setActiveLink("tips_dxy")}
-            role="button"
-            tabIndex={0}
+            {...makeSvgInteractiveProps(
+              isId ? DOMINO_LINKS.tips_dxy.labelId : DOMINO_LINKS.tips_dxy.labelEn,
+              () => setActiveLink("tips_dxy")
+            )}
           >
             <line
               x1="406"
@@ -256,10 +279,10 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
           </g>
 
           <g
-            className="cursor-pointer"
-            onClick={() => setActiveLink("dxy_gold")}
-            role="button"
-            tabIndex={0}
+            {...makeSvgInteractiveProps(
+              isId ? DOMINO_LINKS.dxy_gold.labelId : DOMINO_LINKS.dxy_gold.labelEn,
+              () => setActiveLink("dxy_gold")
+            )}
           >
             <path
               d="M 636 92 C 668 92, 668 42, 698 42"
@@ -271,10 +294,10 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
           </g>
 
           <g
-            className="cursor-pointer"
-            onClick={() => setActiveLink("tips_es1")}
-            role="button"
-            tabIndex={0}
+            {...makeSvgInteractiveProps(
+              isId ? DOMINO_LINKS.tips_es1.labelId : DOMINO_LINKS.tips_es1.labelEn,
+              () => setActiveLink("tips_es1")
+            )}
           >
             <line
               x1="636"
@@ -288,10 +311,10 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
           </g>
 
           <g
-            className="cursor-pointer"
-            onClick={() => setActiveLink("dxy_btc")}
-            role="button"
-            tabIndex={0}
+            {...makeSvgInteractiveProps(
+              isId ? DOMINO_LINKS.dxy_btc.labelId : DOMINO_LINKS.dxy_btc.labelEn,
+              () => setActiveLink("dxy_btc")
+            )}
           >
             <path
               d="M 636 128 C 668 128, 668 178, 698 178"
@@ -302,7 +325,12 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
             />
           </g>
 
-          <g onClick={() => setActiveLink("fed_tips")} className="cursor-pointer">
+          <g
+            {...makeSvgInteractiveProps(
+              isId ? "1. Kebijakan Fed (2Y): tampilkan transmisi ke TIPS" : "1. Fed Policy (2Y): inspect transmission to TIPS",
+              () => setActiveLink("fed_tips")
+            )}
+          >
             <rect x="12" y="68" width="164" height="84" rx="8" fill={tFed.fill} stroke={tFed.stroke} strokeWidth="1.5" />
             <text x="24" y="88" fontSize="10" fill="var(--ink-muted)" fontWeight="600">
               {isId ? "1. KEBIJAKAN FED (2Y)" : "1. FED POLICY (2Y)"}
@@ -315,10 +343,15 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
             </text>
           </g>
 
-          <g onClick={() => setActiveLink("tips_dxy")} className="cursor-pointer">
+          <g
+            {...makeSvgInteractiveProps(
+              isId ? "2. Real Yield (TIPS): tampilkan transmisi ke Broad USD" : "2. Real Yield (TIPS): inspect transmission to Broad USD",
+              () => setActiveLink("tips_dxy")
+            )}
+          >
             <rect x="242" y="68" width="164" height="84" rx="8" fill={tTips.fill} stroke={tTips.stroke} strokeWidth="1.5" />
             <text x="254" y="88" fontSize="10" fill="var(--ink-muted)" fontWeight="600">
-              {isId ? "2. REAL YIELD (TIPS)" : "2. REAL YIELD (TIPS)"}
+              2. REAL YIELD (TIPS)
             </text>
             <text x="254" y="114" fontSize="20" fill="var(--ink-primary)" fontWeight="700" fontFamily="monospace">
               {tips.latest !== null ? `${formatNumber(tips.latest, 2)}%` : "—"}
@@ -328,7 +361,12 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
             </text>
           </g>
 
-          <g onClick={() => setActiveLink("dxy_gold")} className="cursor-pointer">
+          <g
+            {...makeSvgInteractiveProps(
+              isId ? "3. Broad USD (DTWEXBGS): tampilkan transmisi ke Emas" : "3. Broad USD (DTWEXBGS): inspect transmission to Gold",
+              () => setActiveLink("dxy_gold")
+            )}
+          >
             <rect x="472" y="68" width="164" height="84" rx="8" fill={tDxy.fill} stroke={tDxy.stroke} strokeWidth="1.5" />
             <text x="484" y="88" fontSize="9.5" fill="var(--ink-muted)" fontWeight="600">
               3. BROAD USD (DTWEXBGS)
@@ -341,7 +379,12 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
             </text>
           </g>
 
-          <g onClick={() => openAssetDeepDive("XAUUSD")} className="cursor-pointer">
+          <g
+            {...makeSvgInteractiveProps(
+              isId ? "Buka analisis lengkap XAUUSD" : "Open XAUUSD deep dive",
+              () => openAssetDeepDive("XAUUSD")
+            )}
+          >
             <rect x="706" y="14" width="142" height="56" rx="7" fill={tXau.fill} stroke={tXau.stroke} strokeWidth="1.5" />
             <text x="718" y="34" fontSize="12" fill="var(--ink-primary)" fontWeight="700" fontFamily="monospace">
               XAUUSD
@@ -351,7 +394,12 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
             </text>
           </g>
 
-          <g onClick={() => openAssetDeepDive("ES1")} className="cursor-pointer">
+          <g
+            {...makeSvgInteractiveProps(
+              isId ? "Buka analisis lengkap ES1 (S&P 500)" : "Open ES1 (S&P 500) deep dive",
+              () => openAssetDeepDive("ES1")
+            )}
+          >
             <rect x="706" y="82" width="142" height="56" rx="7" fill={tEs1.fill} stroke={tEs1.stroke} strokeWidth="1.5" />
             <text x="718" y="102" fontSize="12" fill="var(--ink-primary)" fontWeight="700" fontFamily="monospace">
               ES1 (S&amp;P 500)
@@ -361,7 +409,12 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
             </text>
           </g>
 
-          <g onClick={() => openAssetDeepDive("BTCUSD")} className="cursor-pointer">
+          <g
+            {...makeSvgInteractiveProps(
+              isId ? "Buka analisis lengkap BTCUSD" : "Open BTCUSD deep dive",
+              () => openAssetDeepDive("BTCUSD")
+            )}
+          >
             <rect x="706" y="150" width="142" height="56" rx="7" fill={tBtc.fill} stroke={tBtc.stroke} strokeWidth="1.5" />
             <text x="718" y="170" fontSize="12" fill="var(--ink-primary)" fontWeight="700" fontFamily="monospace">
               BTCUSD

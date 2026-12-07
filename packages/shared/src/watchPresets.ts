@@ -124,7 +124,7 @@ export const WATCH_PRESETS: Readonly<Record<PresetId, WatchPresetMeta>> = {
     id: "swing_20d_default",
     labelId: "Swing Terkalibrasi (20H · Default)",
     labelEn: "Swing Calibrated (20D · Default)",
-    shortLabel: "Swing 20D ★",
+    shortLabel: "Swing 20D",
     badgeId: "Calibrated Default · PIT Baseline",
     badgeEn: "Calibrated Default · PIT Baseline",
     descriptionId:

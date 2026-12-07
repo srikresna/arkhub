@@ -9,7 +9,7 @@ import { AuditMathButton } from "@/components/AuditExportMenu"
 import { CurrencyPairFlag } from "@/components/CurrencyFlagBadge"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
-import { filterCrossAssetRegimeShifts, heatmapToneStyle } from "./fxG8Helpers"
+import { filterCrossAssetRegimeShifts, heatmapCorrelationStyle } from "./fxG8Helpers"
 
 function fmtSigned(v: number | null | undefined, digits = 2): string {
   return isNum(v) ? `${v > 0 ? "+" : ""}${v.toFixed(digits)}` : "—"
@@ -32,7 +32,7 @@ export function FxG8CrossAssetSpilloverPanel({
   move,
   xccyShortageActive
 }: FxG8CrossAssetSpilloverPanelProps) {
-  const { uiMode, openAssetDeepDive, openGlossary } = useTerminal()
+  const { theme, uiMode, openAssetDeepDive, openGlossary } = useTerminal()
   const isQuant = uiMode === "quant"
   const [windowMode, setWindowMode] = useState<"20d" | "60d">("20d")
 
@@ -64,11 +64,16 @@ export function FxG8CrossAssetSpilloverPanel({
             <Badge variant={shifts.length > 0 ? "warn" : "secondary"}>
               {shifts.length} {isId ? "Pergeseran Rezim" : "Regime Shifts"}
             </Badge>
+            {spillover.as_of && (
+              <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                {isId ? "Per" : "As of"} {spillover.as_of}
+              </span>
+            )}
           </div>
           <p className="text-[11px] text-[var(--ink-secondary)]">
             {isId
-              ? "Log-return harian EOD selaras antar 10 simbol FX dan 11 aset ekuitas/logam/energi/kripto/TLT. Patahan rezim ditandai saat |r_20D − r_60D| ≥ 0.35."
-              : "Aligned daily EOD log-returns across 10 FX symbols and 11 equity/metal/energy/crypto/TLT assets. Regime shifts fire when |r_20D − r_60D| ≥ 0.35."}
+              ? "Log-return harian EOD selaras antar 10 simbol FX dan 11 aset non-FX. Skala warna non-PnL: biru = korelasi positif, ungu = korelasi negatif. Patahan rezim ditandai saat |r_20D − r_60D| ≥ 0.35."
+              : "Aligned daily EOD log-returns across 10 FX symbols and 11 non-FX assets. Non-PnL scale: blue = positive correlation, violet = negative correlation. Regime shifts fire when |r_20D − r_60D| ≥ 0.35."}
           </p>
         </div>
         <div className="flex items-center gap-1.5">
@@ -185,7 +190,7 @@ export function FxG8CrossAssetSpilloverPanel({
                 {spillover.non_fx_symbols.map((assetSym) => {
                   const cell = spillover.matrix?.[fxSym]?.[assetSym]
                   const rVal = windowMode === "20d" ? cell?.r_20d : cell?.r_60d
-                  const tone = heatmapToneStyle(isNum(rVal) ? rVal : 0)
+                  const tone = heatmapCorrelationStyle(isNum(rVal) ? rVal : 0, theme)
                   const shifted = Boolean(cell?.regime_shift)
                   return (
                     <td

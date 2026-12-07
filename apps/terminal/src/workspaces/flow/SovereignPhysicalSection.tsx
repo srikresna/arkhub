@@ -75,7 +75,9 @@ export function SovereignPhysicalSection({ summary, asOfUtc, isId }: DomainSecti
               </div>
               <div className="font-mono-num text-[9px]" style={{ color: "var(--ink-muted)" }}>
                 {sovPhys.pboc_gold.latest.period}
-                {sovPhys.pboc_gold.delta != null ? ` · ${sovPhys.pboc_gold.delta >= 0 ? "+" : ""}${sovPhys.pboc_gold.delta.toFixed(1)}t` : ""}
+                {sovPhys.pboc_gold.delta != null
+                  ? ` · ${sovPhys.pboc_gold.delta > 0 ? "+" : ""}${sovPhys.pboc_gold.delta.toFixed(1)} ${sovPhys.pboc_gold.latest.unit || "t"}`
+                  : ""}
                 {sovPhys.pboc_gold.share_latest ? ` · Share ${sovPhys.pboc_gold.share_latest.value.toFixed(1)}%` : ""}
               </div>
             </div>
@@ -88,7 +90,9 @@ export function SovereignPhysicalSection({ summary, asOfUtc, isId }: DomainSecti
               </div>
               <div className="font-mono-num text-[9px]" style={{ color: "var(--ink-muted)" }}>
                 {sovPhys.lbma_vaults.gold_latest.period}
-                {sovPhys.lbma_vaults.gold_delta != null ? ` · ${sovPhys.lbma_vaults.gold_delta >= 0 ? "+" : ""}${sovPhys.lbma_vaults.gold_delta.toFixed(1)}t` : ""}
+                {sovPhys.lbma_vaults.gold_delta != null
+                  ? ` · ${sovPhys.lbma_vaults.gold_delta > 0 ? "+" : ""}${sovPhys.lbma_vaults.gold_delta.toFixed(1)} ${sovPhys.lbma_vaults.gold_latest.unit || "t"}`
+                  : ""}
               </div>
             </div>
           )}
@@ -100,7 +104,9 @@ export function SovereignPhysicalSection({ summary, asOfUtc, isId }: DomainSecti
               </div>
               <div className="font-mono-num text-[9px]" style={{ color: "var(--ink-muted)" }}>
                 {sovPhys.lbma_vaults.silver_latest.period}
-                {sovPhys.lbma_vaults.silver_delta != null ? ` · ${sovPhys.lbma_vaults.silver_delta >= 0 ? "+" : ""}${sovPhys.lbma_vaults.silver_delta.toFixed(0)}t` : ""}
+                {sovPhys.lbma_vaults.silver_delta != null
+                  ? ` · ${sovPhys.lbma_vaults.silver_delta > 0 ? "+" : ""}${sovPhys.lbma_vaults.silver_delta.toFixed(0)} ${sovPhys.lbma_vaults.silver_latest.unit || "t"}`
+                  : ""}
               </div>
             </div>
           )}

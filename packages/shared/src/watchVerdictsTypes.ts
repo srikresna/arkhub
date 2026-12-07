@@ -200,7 +200,7 @@ export function fmtDeltaClause(
   } else if (u === "usd_m" || u === "$m" || u === "musd") {
     formatted = `${fmtSigned(delta, 1, lang)}M`
   } else if (u === "k" || u === "thousands") {
-    formatted = `${fmtSigned(delta, 0, lang)}K`
+    formatted = `${fmtSigned(delta, absD > 0 && absD < 1 ? 1 : 0, lang)}K`
   } else {
     formatted = fmtSigned(delta, absD >= 10 ? 1 : 2, lang)
   }

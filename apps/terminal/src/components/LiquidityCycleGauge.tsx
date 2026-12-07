@@ -24,6 +24,7 @@ import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -37,18 +38,21 @@ interface PhaseVisualMeta {
   readonly strokeColor: string
 }
 
-export function getLiquidityPhaseMeta(phase: string | null | undefined): PhaseVisualMeta {
+export function getLiquidityPhaseMeta(
+  phase: string | null | undefined,
+  theme: "dark" | "light" = "dark"
+): PhaseVisualMeta {
   const up = (phase ?? "").toUpperCase() as QuantLiquidityCyclePhase
   if (up === "REBOUND") {
     return {
       labelId: "REBOUND · Pemulihan Awal",
       labelEn: "REBOUND · Early Recovery",
       descId:
-        "Likuiditas global masih rendah namun berbalik naik tajam dalam 13 minggu terakhir — secara historis fase awal yang konstruktif untuk obligasi, emas, dan kripto.",
+        "Likuiditas global masih rendah namun berbalik naik tajam dalam 13 minggu terakhir. Secara historis, fase awal ini konstruktif untuk obligasi, emas, dan kripto.",
       descEn:
-        "Global liquidity remains below midpoint but momentum is inflecting sharply higher over 13 weeks — historically a constructive early-cycle window for bonds, gold, and crypto.",
+        "Global liquidity remains below midpoint while 13-week momentum inflects higher. Historically, this early-cycle window is constructive for bonds, gold, and crypto.",
       badgeVariant: "phi",
-      strokeColor: "#06b6d4"
+      strokeColor: theme === "light" ? "#0e7490" : "#06b6d4"
     }
   }
   if (up === "CALM") {
@@ -56,9 +60,9 @@ export function getLiquidityPhaseMeta(phase: string | null | undefined): PhaseVi
       labelId: "CALM · Ekspansi Sehat",
       labelEn: "CALM · Healthy Expansion",
       descId:
-        "Likuiditas global berada di atas ambang ekspansi (> 50) dan terus mengalir naik — kondisi paling mendukung untuk aset berisiko, saham, dan komoditas siklikal.",
+        "Likuiditas global berada di atas ambang ekspansi (> 50) dan terus mengalir naik. Kondisi ini paling mendukung untuk aset berisiko, saham, dan komoditas siklikal.",
       descEn:
-        "Global liquidity sits above the expansion threshold (> 50) with rising momentum — the most supportive backdrop for risk assets, equities, and cyclicals.",
+        "Global liquidity sits above the expansion threshold (> 50) with rising momentum. This backdrop is the most supportive for risk assets, equities, and cyclicals.",
       badgeVariant: "profit",
       strokeColor: "var(--semantic-profit)"
     }
@@ -68,9 +72,9 @@ export function getLiquidityPhaseMeta(phase: string | null | undefined): PhaseVi
       labelId: "SPECULATION · Puncak Siklus",
       labelEn: "SPECULATION · Late Cycle",
       descId:
-        "Likuiditas masih cukup tinggi (> 50) namun momentum 13 minggu mulai melambat — pasar rawan rotasi tajam sehingga disiplin manajemen risiko penting dijaga.",
+        "Likuiditas masih cukup tinggi (> 50) namun momentum 13 minggu mulai melambat. Pasar rawan rotasi tajam sehingga disiplin manajemen risiko perlu diperketat.",
       descEn:
-        "Liquidity levels remain elevated (> 50) while 13-week momentum rolls over — markets are vulnerable to late-cycle rotations and tighter risk control is warranted.",
+        "Liquidity levels remain elevated (> 50) while 13-week momentum rolls over. Markets become vulnerable to late-cycle rotations, warranting tighter risk control.",
       badgeVariant: "warn",
       strokeColor: "var(--semantic-warn)"
     }
@@ -79,9 +83,9 @@ export function getLiquidityPhaseMeta(phase: string | null | undefined): PhaseVi
     labelId: "TURBULENCE · Kontraksi Likuiditas",
     labelEn: "TURBULENCE · Liquidity Contraction",
     descId:
-      "Likuiditas global berada di bawah ambang 50 dengan momentum melemah — risiko pelebaran spread kredit dan volatilitas tinggi meningkat; utamakan pertahanan kas & lindung nilai.",
+      "Likuiditas global berada di bawah ambang 50 dengan momentum melemah. Risiko pelebaran spread kredit dan volatilitas meningkat, sehingga prioritas bergeser ke kas dan lindung nilai.",
     descEn:
-      "Global liquidity sits below 50 with weakening momentum — credit spread widening and volatility stress risks are elevated; favor defensive liquidity and hedges.",
+      "Global liquidity sits below 50 with weakening momentum. Credit spread widening and volatility stress risks are elevated, favoring defensive liquidity and hedges.",
     badgeVariant: "loss",
     strokeColor: "var(--semantic-loss)"
   }
@@ -106,20 +110,25 @@ function RadialLiquidityDial({
   value,
   phase,
   momentum13w,
-  isId
+  isId,
+  theme
 }: {
   readonly value: number | null
   readonly phase: string
   readonly momentum13w: number | null
   readonly isId: boolean
+  readonly theme: "dark" | "light"
 }) {
   const clamped = value !== null && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 50
   const needleAngle = 180 + (clamped / 100) * 180
+  const activeArcEnd = Math.min(359.8, Math.max(180.5, needleAngle))
   const cx = 120
   const cy = 108
   const r = 82
   const tip = polarToCartesian(cx, cy, r - 12, needleAngle)
-  const meta = getLiquidityPhaseMeta(phase)
+  const meta = getLiquidityPhaseMeta(phase, theme)
+  const trackContraction = theme === "light" ? "#cbd5e1" : "#334155"
+  const trackExpansion = theme === "light" ? "#94a3b8" : "#475569"
 
   return (
     <div className="flex flex-col items-center">
@@ -130,37 +139,31 @@ function RadialLiquidityDial({
         aria-label={`Global Liquidity Cycle Index ${value !== null ? value.toFixed(1) : "N/A"}`}
       >
         <path
-          d={describeArc(cx, cy, r, 180, 225)}
+          d={describeArc(cx, cy, r, 180, 269.4)}
           fill="none"
-          stroke="var(--semantic-loss)"
+          stroke={trackContraction}
           strokeWidth={14}
           strokeLinecap="butt"
-          opacity={0.82}
+          opacity={0.55}
         />
         <path
-          d={describeArc(cx, cy, r, 226, 270)}
+          d={describeArc(cx, cy, r, 270.6, 359.8)}
           fill="none"
-          stroke="#06b6d4"
+          stroke={trackExpansion}
           strokeWidth={14}
           strokeLinecap="butt"
-          opacity={0.82}
+          opacity={0.55}
         />
-        <path
-          d={describeArc(cx, cy, r, 271, 315)}
-          fill="none"
-          stroke="var(--semantic-warn)"
-          strokeWidth={14}
-          strokeLinecap="butt"
-          opacity={0.82}
-        />
-        <path
-          d={describeArc(cx, cy, r, 316, 360)}
-          fill="none"
-          stroke="var(--semantic-profit)"
-          strokeWidth={14}
-          strokeLinecap="butt"
-          opacity={0.82}
-        />
+        {clamped > 0 && (
+          <path
+            d={describeArc(cx, cy, r, 180, activeArcEnd)}
+            fill="none"
+            stroke={meta.strokeColor}
+            strokeWidth={14}
+            strokeLinecap="butt"
+            opacity={0.9}
+          />
+        )}
 
         <line
           x1={cx}
@@ -177,7 +180,7 @@ function RadialLiquidityDial({
           y1={cy}
           x2={tip.x}
           y2={tip.y}
-          stroke="var(--ink-primary)"
+          stroke={meta.strokeColor}
           strokeWidth={2.75}
           strokeLinecap="round"
         />
@@ -220,9 +223,9 @@ function RadialLiquidityDial({
           <Badge variant={meta.badgeVariant}>{phase}</Badge>
           <Badge
             variant={
-              momentum13w === null
+              momentum13w === null || momentum13w === 0
                 ? "secondary"
-                : momentum13w >= 0
+                : momentum13w > 0
                   ? "profit"
                   : "loss"
             }
@@ -311,7 +314,7 @@ export function LiquidityCycleGauge({
     )
   }
 
-  const phaseMeta = getLiquidityPhaseMeta(cycle.phase)
+  const phaseMeta = getLiquidityPhaseMeta(cycle.phase, theme)
 
   return (
     <Card>
@@ -320,9 +323,11 @@ export function LiquidityCycleGauge({
           <CardTitle className="flex items-center gap-2 text-sm">
             <Drop size={16} className="text-[var(--accent-phi)]" />
             <span>
-              {isId
-                ? "Indeks Siklus Likuiditas Global (0–100 · 4 Fase)"
-                : "Global Liquidity Cycle Gauge (0–100 · 4 Phases)"}
+              <GlossaryTerm
+                termKey="gli_liquidity_cycle"
+                label={isId ? "Indeks Siklus Likuiditas Global" : "Global Liquidity Cycle"}
+              />{" "}
+              (0–100 · 4 {isId ? "Fase" : "Phases"})
             </span>
           </CardTitle>
           <CardDescription>
@@ -379,6 +384,7 @@ export function LiquidityCycleGauge({
               phase={cycle.phase}
               momentum13w={cycle.momentum13w}
               isId={isId}
+              theme={theme}
             />
 
             <p className="text-[11px] leading-relaxed text-[var(--ink-secondary)]">
@@ -550,7 +556,7 @@ export function LiquidityCycleGauge({
             <div className="grid grid-cols-2 gap-1.5 text-[10px] sm:grid-cols-4">
               {(["REBOUND", "CALM", "SPECULATION", "TURBULENCE"] as const).map((ph) => {
                 const active = cycle.phase === ph
-                const pMeta = getLiquidityPhaseMeta(ph)
+                const pMeta = getLiquidityPhaseMeta(ph, theme)
                 return (
                   <div
                     key={ph}
@@ -593,7 +599,7 @@ export function GliCyclePhasePill({
 }: {
   readonly onOpenGlobalLiquidity: () => void
 }) {
-  const { locale } = useTerminal()
+  const { locale, theme } = useTerminal()
   const isId = locale === "id"
   const workbenchQuery = useQuery({
     queryKey: ["watch", "quant", "workbench"],
@@ -604,7 +610,7 @@ export function GliCyclePhasePill({
   const cycle = workbenchQuery.data?.liquidityCycle
   if (!cycle || cycle.index === null) return null
 
-  const meta = getLiquidityPhaseMeta(cycle.phase)
+  const meta = getLiquidityPhaseMeta(cycle.phase, theme)
 
   return (
     <button
@@ -623,7 +629,12 @@ export function GliCyclePhasePill({
         <span
           className="font-mono-num hidden text-[10px] sm:inline"
           style={{
-            color: cycle.momentum13w >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+            color:
+              cycle.momentum13w > 0
+                ? "var(--semantic-profit)"
+                : cycle.momentum13w < 0
+                  ? "var(--semantic-loss)"
+                  : "var(--ink-secondary)"
           }}
         >
           {formatSigned(cycle.momentum13w, 1)}

@@ -23,7 +23,16 @@ export const WATCH_VERDICT_FLOW_RULES: Readonly<Record<string, TierARule>> = {
         watchNextEn: "Watch net liquidity changes against the expansion (> +$15B) and drain (< −$25B) thresholds."
       }
     }
-    const name = inp.label ?? (inp.metricId.toUpperCase().includes("G3") ? "Likuiditas Bank Sentral G3" : "Likuiditas Bersih The Fed")
+    const isG3 = inp.metricId.toUpperCase().includes("G3")
+    const name =
+      inp.label ??
+      (isId
+        ? isG3
+          ? "Likuiditas Bank Sentral G3"
+          : "Likuiditas Bersih The Fed"
+        : isG3
+          ? "G3 Central Bank Liquidity"
+          : "Fed Net Liquidity")
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
     const rawUnit = (inp.unit || "").trim().toLowerCase()
     const isMillionsUnit = rawUnit === "usd_m" || rawUnit === "$m" || rawUnit === "musd"
@@ -94,12 +103,12 @@ export const WATCH_VERDICT_FLOW_RULES: Readonly<Record<string, TierARule>> = {
       ? `Spread pendanaan SOFR−IORB berada di ${fmtSigned(v, 1, inp.lang)} bp${joinParens([dir])}. ${condImpl}`
       : `SOFR−IORB funding spread stands at ${fmtSigned(v, 1, inp.lang)} bp${joinParens([dir])}. ${condImpl}`
     const watchNextId = acute
-      ? "Pantau penyempitan spread kembali di bawah +8 bp dan lonjakan penggunaan SRF sebagai katup pengaman repo."
+      ? "Pantau penyempitan spread kembali di bawah +8 bp dan lonjakan penggunaan SRF sebagai fasilitas penyangga repo."
       : tight
         ? "Pantau apakah spread meluas melewati +15 bp (stres akut) atau kembali normal di bawah +5 bp."
         : "Pantau pelebaran spread SOFR−IORB ≥ +8 bp saat tanggal penyelesaian Treasury atau akhir kuartal."
     const watchNextEn = acute
-      ? "Watch for the spread compressing back below +8 bp alongside SRF usage as a repo pressure valve."
+      ? "Watch for the spread compressing back below +8 bp alongside SRF usage as a repo liquidity backstop."
       : tight
         ? "Watch whether the spread widens past +15 bp (acute stress) or normalizes back below +5 bp."
         : "Watch for SOFR−IORB widening ≥ +8 bp around Treasury settlement dates or quarter-ends."
@@ -117,8 +126,16 @@ export const WATCH_VERDICT_FLOW_RULES: Readonly<Record<string, TierARule>> = {
       }
     }
     const isSrf = inp.metricId.toUpperCase().includes("SRF")
-    const dir = fmtDeltaClause(inp.delta, inp.unit, inp.deltaWindowLabel, inp.lang)
-    const elevated = isSrf ? v >= 10 : (inp.zScore ?? 0) >= 1.2
+    const srfRawUsd = isSrf && Math.abs(v) > 1e6
+    const srfValueB = srfRawUsd ? v / 1e9 : v
+    const displayValue = isSrf ? srfValueB : v
+    const displayUnit = srfRawUsd ? "usd_b" : inp.unit
+    const deltaRawUsd = isSrf && inp.delta !== null && (srfRawUsd || Math.abs(inp.delta) > 1e6)
+    const normalizedDelta =
+      inp.delta !== null ? (deltaRawUsd ? inp.delta / 1e9 : inp.delta) : null
+    const deltaUnit = deltaRawUsd ? "usd_b" : displayUnit
+    const dir = fmtDeltaClause(normalizedDelta, deltaUnit, inp.deltaWindowLabel, inp.lang)
+    const elevated = isSrf ? srfValueB >= 10 : (inp.zScore ?? 0) >= 1.2
     const severity: VerdictSeverity = elevated ? "stress" : "calm"
     const name = isSrf
       ? isId
@@ -136,8 +153,8 @@ export const WATCH_VERDICT_FLOW_RULES: Readonly<Record<string, TierARule>> = {
         : "Repo market activity remains within normal bounds without daily funding stress."
 
     const headline = isId
-      ? `${name} berada di ${fmtUnitValue(v, inp.unit, inp.lang)}${joinParens([dir])}. ${condImpl}`
-      : `${name} stands at ${fmtUnitValue(v, inp.unit, inp.lang)}${joinParens([dir])}. ${condImpl}`
+      ? `${name} berada di ${fmtUnitValue(displayValue, displayUnit, inp.lang)}${joinParens([dir])}. ${condImpl}`
+      : `${name} stands at ${fmtUnitValue(displayValue, displayUnit, inp.lang)}${joinParens([dir])}. ${condImpl}`
     const watchNextId = elevated
       ? `Pantau meredanya permintaan repo (${isSrf ? "SRF < $10B" : "z < +1,20σ"}) untuk mengonfirmasi normalisasi kolateral dealer.`
       : `Pantau lonjakan mendadak melewati ${isSrf ? "$10B pada SRF" : "+1,20σ pada OFR DVP"} sebagai sinyal awal kelangkaan likuiditas.`
@@ -247,48 +264,54 @@ export const WATCH_VERDICT_FLOW_RULES: Readonly<Record<string, TierARule>> = {
     const asset = strExtra(inp.extra, "symbol") ?? inp.label ?? "CME Futures"
     const oiTxt = inp.value !== null ? ` (ΔOI ${fmtSigned(inp.value, 1, inp.lang)}%)` : ""
     let severity: VerdictSeverity = "calm"
+    let quadLabel: string
     let condImpl: string
     let watchNextId: string
     let watchNextEn: string
     if (quad === "NEW_LONGS" || quad === "LONG_BUILD") {
       severity = "opportunity"
+      quadLabel = isId ? "Penambahan Long Baru" : "New Longs"
       condImpl = isId
         ? "Harga naik diikuti penambahan Open Interest, mengonfirmasi masuknya posisi beli baru institusi."
         : "Rising price paired with expanding Open Interest confirms fresh institutional long accumulation."
-      watchNextId = "Pantau apakah penambahan Open Interest (ΔOI > 0%) berlanjut tanpa lonjakan funding/crowding ekstrem."
+      watchNextId = "Pantau apakah penambahan Open Interest (ΔOI > 0%) berlanjut tanpa lonjakan funding atau kepadatan posisi ekstrem."
       watchNextEn = "Watch whether Open Interest expansion (ΔOI > 0%) persists without triggering extreme crowding."
     } else if (quad === "NEW_SHORTS" || quad === "SHORT_BUILD") {
       severity = "stress"
+      quadLabel = isId ? "Penambahan Short Baru" : "New Shorts"
       condImpl = isId
         ? "Harga turun diikuti penambahan Open Interest, menandakan pembangunan posisi jual baru yang aktif."
         : "Falling price paired with rising Open Interest signals active new short buildup."
-      watchNextId = "Pantau penurunan ΔOI atau pembalikan harga naik untuk mendeteksi potensi short covering."
+      watchNextId = "Pantau penurunan ΔOI atau pembalikan harga naik untuk mendeteksi potensi penutupan short."
       watchNextEn = "Watch for ΔOI slowing or price reclaiming resistance to detect potential short covering."
     } else if (quad === "SHORT_COVERING") {
       severity = "watch"
+      quadLabel = isId ? "Penutupan Short" : "Short Covering"
       condImpl = isId
-        ? "Kenaikan harga disertai penurunan Open Interest, menandakan reli digerakkan penutupan posisi short sehingga rawan kehabisan tenaga."
+        ? "Kenaikan harga disertai penurunan Open Interest, menandakan reli digerakkan penutupan posisi short tanpa konfirmasi masuknya modal beli baru."
         : "Rising price alongside declining Open Interest indicates a short-covering rally that lacks fresh long conviction."
-      watchNextId = "Pantau apakah kenaikan harga mulai menarik ΔOI positif (NEW_LONGS) atau kehabisan tenaga."
-      watchNextEn = "Watch whether rising prices begin attracting positive ΔOI (NEW_LONGS) or stall out."
+      watchNextId = "Pantau apakah kenaikan harga mulai menarik penambahan Open Interest positif (long baru) atau momentum mulai tertahan."
+      watchNextEn = "Watch whether rising prices begin attracting positive ΔOI (new longs) or stall out."
     } else if (quad === "LONG_LIQUIDATION") {
       severity = "watch"
+      quadLabel = isId ? "Likuidasi Long" : "Long Liquidation"
       condImpl = isId
-        ? "Penurunan harga disertai penurunan Open Interest menandakan likuidasi posisi beli lama; tekanan jual berpotensi mereda setelah leverage bersih."
+        ? "Penurunan harga disertai penurunan Open Interest menandakan likuidasi posisi beli lama; tekanan jual berpotensi mereda setelah leverage berkurang."
         : "Falling price alongside declining Open Interest signals long liquidation; selling pressure tends to ease once leverage clears."
-      watchNextId = "Pantau stabilisasi ΔOI mendekati 0% sebagai tanda leverage beli berlebih telah tersapu bersih."
+      watchNextId = "Pantau stabilisasi ΔOI mendekati 0% sebagai tanda leverage beli berlebih telah selesai berkurang."
       watchNextEn = "Watch for ΔOI stabilizing near 0% to confirm excess long leverage has cleared."
     } else {
+      quadLabel = isId ? "Netral" : "Neutral"
       condImpl = isId
         ? "Aliran volume dan Open Interest kontrak berjangka CME bergerak seimbang."
         : "CME futures volume and Open Interest flows remain balanced."
-      watchNextId = "Pantau pergeseran kuadran menuju NEW_LONGS atau NEW_SHORTS dengan perubahan OI signifikan."
-      watchNextEn = "Watch for a quadrant shift into NEW_LONGS or NEW_SHORTS backed by decisive OI changes."
+      watchNextId = "Pantau pergeseran kuadran menuju penambahan long baru atau penambahan short baru dengan perubahan OI signifikan."
+      watchNextEn = "Watch for a quadrant shift into new longs or new shorts backed by decisive OI changes."
     }
 
     const headline = isId
-      ? `Aliran CME Futures ${asset} berada di kuadran ${quad}${oiTxt}. ${condImpl}`
-      : `CME Futures flow for ${asset} sits in the ${quad} quadrant${oiTxt}. ${condImpl}`
+      ? `Aliran CME Futures ${asset} berada di kuadran ${quadLabel}${oiTxt}. ${condImpl}`
+      : `CME Futures flow for ${asset} sits in the ${quadLabel} quadrant${oiTxt}. ${condImpl}`
     return { headline, severity, watchNextId, watchNextEn }
   },
   OPTIONS_PCR: (inp) => {
@@ -342,39 +365,39 @@ export const WATCH_VERDICT_FLOW_RULES: Readonly<Record<string, TierARule>> = {
       return {
         headline: isId ? "Data funding perpetual kripto belum tersedia." : "Crypto perpetual funding data is unavailable.",
         severity: "watch",
-        watchNextId: "Pantau funding rate perpetual terhadap ambang panas ≥ +0,050% dan negatif ≤ −0,020%.",
-        watchNextEn: "Watch perpetual funding rates against the ≥ +0.050% crowded-long and ≤ −0.020% negative thresholds."
+        watchNextId: "Pantau funding rate perpetual terhadap ambang panas ≥ +0,027%/8h (≈ 30% tahunan) dan negatif ≤ −0,020%/8h.",
+        watchNextEn: "Watch perpetual funding rates against the ≥ +0.027%/8h (≈ 30% ann.) crowded-long and ≤ −0.020%/8h negative thresholds."
       }
     }
     const asset = strExtra(inp.extra, "symbol") ?? inp.label ?? "Crypto Perp"
-    const crowdedLong = v >= 0.05
+    const crowdedLong = v >= 0.027
     const negative = v <= -0.02
     const severity: VerdictSeverity = crowdedLong ? "watch" : negative ? "opportunity" : "calm"
     const condImpl = crowdedLong
       ? isId
-        ? "Biaya funding positif tinggi menandakan leverage beli padat dan meningkatkan risiko likuidasi long jika momentum melambat."
-        : "Elevated positive funding signals crowded long leverage and heightens long-squeeze risk if momentum stalls."
+        ? "Biaya funding positif tinggi (≥ +0,027%/8h ≈ 30% tahunan) menandakan leverage beli padat dan meningkatkan risiko likuidasi long jika momentum melambat."
+        : "Elevated positive funding (≥ +0.027%/8h ≈ 30% ann.) signals crowded long leverage and heightens long-squeeze risk if momentum stalls."
       : negative
         ? isId
           ? "Funding negatif menandakan posisi short mendominasi derivatif, membuka risiko short squeeze bila arus spot masuk."
           : "Negative funding indicates short-heavy derivatives positioning, creating short-squeeze risk if spot demand returns."
         : isId
-          ? "Leverage pasar derivatif kripto berada pada tingkat sehat tanpa crowding ekstrem."
+          ? "Leverage pasar derivatif kripto berada pada tingkat sehat tanpa kepadatan ekstrem."
           : "Crypto derivatives leverage remains healthy without extreme crowding."
 
     const headline = isId
-      ? `Funding rate perpetual ${asset} berada di ${fmtSigned(v, 3, inp.lang)}%. ${condImpl}`
-      : `Perpetual funding rate for ${asset} sits at ${fmtSigned(v, 3, inp.lang)}%. ${condImpl}`
+      ? `Funding rate perpetual ${asset} berada di ${fmtSigned(v, 3, inp.lang)}%/8h. ${condImpl}`
+      : `Perpetual funding rate for ${asset} sits at ${fmtSigned(v, 3, inp.lang)}%/8h. ${condImpl}`
     const watchNextId = crowdedLong
-      ? "Pantau pendinginan funding di bawah +0,030% atau kenaikan likuidasi long jika harga gagal menembus resistensi."
+      ? "Pantau pendinginan funding di bawah +0,015%/8h atau kenaikan likuidasi long jika harga gagal menembus resistensi."
       : negative
-        ? "Pantau pembalikan arus ETF spot positif yang dapat memicu short squeeze saat funding ≤ −0,020%."
-        : "Pantau lonjakan funding ≥ +0,050% (leverage padat) atau penurunan ≤ −0,020% (bias short)."
+        ? "Pantau pembalikan arus ETF spot positif yang dapat memicu short squeeze saat funding ≤ −0,020%/8h."
+        : "Pantau lonjakan funding ≥ +0,027%/8h (≈ 30% tahunan) atau penurunan ≤ −0,020%/8h (bias short)."
     const watchNextEn = crowdedLong
-      ? "Watch for funding cooling below +0.030% or rising long liquidations if spot stalls at resistance."
+      ? "Watch for funding cooling below +0.015%/8h or rising long liquidations if spot stalls at resistance."
       : negative
-        ? "Watch for positive spot ETF inflows that can trigger a short squeeze while funding is ≤ −0.020%."
-        : "Watch for funding spiking ≥ +0.050% (crowded longs) or dropping ≤ −0.020% (short skew)."
+        ? "Watch for positive spot ETF inflows that can trigger a short squeeze while funding is ≤ −0.020%/8h."
+        : "Watch for funding spiking ≥ +0.027%/8h (≈ 30% ann.) or dropping ≤ −0.020%/8h (short skew)."
     return { headline, severity, watchNextId, watchNextEn }
   },
   FINRA_SHORT: (inp) => {
@@ -420,46 +443,75 @@ export const WATCH_VERDICT_FLOW_RULES: Readonly<Record<string, TierARule>> = {
         : "Watch for the ratio breaking ≥ 58% (distribution) or ≤ 44% (subdued sell pressure)."
     return { headline, severity, watchNextId, watchNextEn }
   },
-  TREASURY_AUCTION: (inp) => {
+  TREASURY_AUCTION: (inp, { allowStats }) => {
     const isId = inp.lang === "id"
     const v = inp.value
     if (v === null) {
       return {
         headline: isId ? "Data lelang Treasury AS belum tersedia." : "US Treasury auction data is unavailable.",
         severity: "watch",
-        watchNextId: "Pantau Bid-to-Cover lelang Treasury terhadap ambang lemah < 2,25× dan solid ≥ 2,60×.",
-        watchNextEn: "Watch Treasury auction Bid-to-Cover against the < 2.25× weak and ≥ 2.60× strong thresholds."
+        watchNextId: "Pantau Bid-to-Cover lelang Treasury terhadap persentil historis tenor terkait (≤ 20 lemah, ≥ 80 kuat).",
+        watchNextEn: "Watch Treasury auction Bid-to-Cover against tenor-specific historical percentiles (≤ 20th weak, ≥ 80th strong)."
       }
     }
     const tenor = strExtra(inp.extra, "tenor") ?? inp.label ?? "Treasury"
-    const weak = v < 2.25
-    const strong = v >= 2.6
+    const hasPct =
+      allowStats &&
+      inp.percentile !== null &&
+      inp.percentile !== undefined &&
+      Number.isFinite(inp.percentile)
+    const pct = hasPct ? Math.round(inp.percentile!) : null
+    const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
+    const weak = pct !== null ? pct <= 20 : v < 2.25
+    const strong = pct !== null ? pct >= 80 : v >= 2.6
     const severity: VerdictSeverity = weak ? "stress" : strong ? "opportunity" : "calm"
     const condImpl = weak
       ? isId
-        ? "Permintaan lelang lemah (< 2,25×) memaksa dealer menyerap pasokan tambahan, mendorong yield obligasi naik dan menekan aset durasi panjang."
-        : "Weak auction demand (< 2.25×) leaves dealers absorbing excess supply, pushing yields higher and pressuring long-duration assets."
+        ? pct !== null
+          ? "Permintaan lelang berada di kuartil bawah historis tenor ini, memaksa dealer menyerap pasokan tambahan dan mendorong yield obligasi naik."
+          : "Permintaan lelang lemah (< 2,25×) memaksa dealer menyerap pasokan tambahan, mendorong yield obligasi naik dan menekan aset durasi panjang."
+        : pct !== null
+          ? "Auction demand sits in the bottom historical quintile for this tenor, leaving dealers absorbing excess supply and lifting yields."
+          : "Weak auction demand (< 2.25×) leaves dealers absorbing excess supply, pushing yields higher and pressuring long-duration assets."
       : strong
         ? isId
-          ? "Permintaan lelang solid (≥ 2,60×) menandakan serapan investor tinggi terhadap obligasi AS dan meredam tekanan kenaikan yield."
-          : "Solid auction demand (≥ 2.60×) confirms strong investor absorption and eases upward yield pressure."
+          ? pct !== null
+            ? "Permintaan lelang berada di kuartil atas historis tenor ini, menandakan serapan investor tinggi dan meredam tekanan kenaikan yield."
+            : "Permintaan lelang solid (≥ 2,60×) menandakan serapan investor tinggi terhadap obligasi AS dan meredam tekanan kenaikan yield."
+          : pct !== null
+            ? "Auction demand sits in the top historical quintile for this tenor, confirming strong investor absorption and easing upward yield pressure."
+            : "Solid auction demand (≥ 2.60×) confirms strong investor absorption and eases upward yield pressure."
         : isId
-          ? "Serapan lelang Treasury berada di kisaran historis wajar tanpa tekanan pasokan."
-          : "Treasury auction absorption sits near historical norms without supply indigestion."
+          ? "Serapan lelang Treasury berada di kisaran historis wajar tanpa tekanan pasokan berlebih."
+          : "Treasury auction absorption sits near historical norms without excess supply pressure."
 
     const headline = isId
-      ? `Bid-to-Cover lelang ${tenor} tercatat ${fmtNum(v, 2, inp.lang)}×. ${condImpl}`
-      : `${tenor} auction Bid-to-Cover came in at ${fmtNum(v, 2, inp.lang)}×. ${condImpl}`
-    const watchNextId = weak
-      ? "Pantau lelang tenor berikutnya kembali ≥ 2,40× untuk meredakan tekanan kenaikan yield."
-      : strong
-        ? "Pantau konsistensi Bid-to-Cover ≥ 2,50× pada lelang berdurasi panjang (10Y/30Y)."
-        : "Pantau jika Bid-to-Cover turun < 2,25× (stres pasokan) atau naik ≥ 2,60× (serapan kuat)."
-    const watchNextEn = weak
-      ? "Watch for the next tenor auction recovering ≥ 2.40× to ease upward yield pressure."
-      : strong
-        ? "Watch for Bid-to-Cover holding ≥ 2.50× across upcoming long-duration (10Y/30Y) auctions."
-        : "Watch for Bid-to-Cover slipping < 2.25× (supply indigestion) or rising ≥ 2.60× (strong absorption)."
+      ? `Bid-to-Cover lelang ${tenor} tercatat ${fmtNum(v, 2, inp.lang)}×${joinParens([band])}. ${condImpl}`
+      : `${tenor} auction Bid-to-Cover came in at ${fmtNum(v, 2, inp.lang)}×${joinParens([band])}. ${condImpl}`
+    const watchNextId =
+      pct !== null
+        ? weak
+          ? "Pantau pemulihan Bid-to-Cover lelang tenor berikutnya kembali di atas persentil ke-40 untuk meredakan tekanan yield."
+          : strong
+            ? "Pantau apakah serapan investor bertahan di atas median historis pada jadwal lelang tenor panjang berikutnya."
+            : "Pantau penurunan Bid-to-Cover ke persentil ≤ 20 (tekanan pasokan) atau lonjakan ≥ 80 (serapan kuat)."
+        : weak
+          ? "Pantau lelang tenor berikutnya kembali ≥ 2,40× untuk meredakan tekanan kenaikan yield."
+          : strong
+            ? "Pantau konsistensi Bid-to-Cover ≥ 2,50× pada lelang berdurasi panjang (10Y/30Y)."
+            : "Pantau jika Bid-to-Cover turun < 2,25× (tekanan pasokan) atau naik ≥ 2,60× (serapan kuat)."
+    const watchNextEn =
+      pct !== null
+        ? weak
+          ? "Watch for the next auction in this tenor recovering above the 40th historical percentile to ease yield pressure."
+          : strong
+            ? "Watch whether investor absorption holds above the historical median across upcoming long-duration auctions."
+            : "Watch for Bid-to-Cover slipping to ≤ 20th percentile (weak absorption) or rising ≥ 80th percentile (strong demand)."
+        : weak
+          ? "Watch for the next tenor auction recovering ≥ 2.40× to ease upward yield pressure."
+          : strong
+            ? "Watch for Bid-to-Cover holding ≥ 2.50× across upcoming long-duration (10Y/30Y) auctions."
+            : "Watch for Bid-to-Cover slipping < 2.25× (weak absorption) or rising ≥ 2.60× (strong absorption)."
     return { headline, severity, watchNextId, watchNextEn }
   }
 }

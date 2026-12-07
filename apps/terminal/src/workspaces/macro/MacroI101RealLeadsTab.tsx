@@ -35,8 +35,15 @@ const DISTRICT_META: readonly { readonly key: string; readonly label: string; re
 ]
 
 function deltaToneColor(v: number | null | undefined): string {
-  if (!isNum(v) || v === 0) return "var(--ink-secondary)"
+  if (!isNum(v) || Math.abs(v) < 0.5) return "var(--ink-secondary)"
   return v > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+}
+
+function formatUnitSuffix(unit: string | null | undefined): string {
+  const u = (unit ?? "").trim()
+  if (!u) return ""
+  if (u === "%" || u.toLowerCase() === "pct") return "%"
+  return ` ${u}`
 }
 
 interface RealLeadsTabProps {
@@ -79,13 +86,15 @@ export function MacroI101RealLeadsTab({
             <Badge
               variant={
                 isNum(regionalFed?.latestComposite)
-                  ? regionalFed.latestComposite >= 0
+                  ? regionalFed.latestComposite >= 0.5
                     ? "profit"
-                    : "loss"
+                    : regionalFed.latestComposite <= -0.5
+                      ? "loss"
+                      : "outline"
                   : "outline"
               }
             >
-              {fmtSigned(regionalFed?.latestComposite, 1)} ({regionalFed?.districtCount ?? 0}/5)
+              {fmtSigned(regionalFed?.latestComposite, 1)} idx ({regionalFed?.districtCount ?? 0}/5)
             </Badge>
           </div>
 
@@ -181,7 +190,7 @@ export function MacroI101RealLeadsTab({
                   {item.label}
                 </div>
                 <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
-                  {fmtFixed(item.value, 2, item.unit === "%" ? "%" : "")}
+                  {fmtFixed(item.value, 2, formatUnitSuffix(item.unit))}
                 </div>
                 <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{item.ts}</div>
               </button>
@@ -223,7 +232,7 @@ export function MacroI101RealLeadsTab({
             {zori?.asOf && <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">{zori.asOf}</span>}
           </div>
 
-          <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+          <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
             <button
               type="button"
               onClick={() => openSeriesProvenance("ZILLOW:US_ZORI")}
@@ -305,7 +314,7 @@ export function MacroI101RealLeadsTab({
                   {ecbEwt?.realizedLatest?.ts ?? "—"}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
                 {[
                   { sid: "ECB:EWT_INWS_YOY", lbl: "INWS", val: ecbEwt?.realizedLatest?.inws },
                   { sid: "ECB:EWT_INWX_YOY", lbl: "INWX", val: ecbEwt?.realizedLatest?.inwx },

@@ -11,6 +11,7 @@ import type {
 import { buildPythonVerifyScript, type CalculationReceiptData, type CalculationReceiptStep } from "@/lib/auditReceipts"
 import { buildWikiUrl } from "@/lib/navigation"
 import { AuditMathButton } from "@/components/AuditExportMenu"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -313,8 +314,8 @@ export function QuantEventIntelligenceCard({
           </div>
           <span className="text-[var(--ink-secondary)]">
             {isId
-              ? "Skew nowcast & pasar prediksi mengukur asimetri risiko ekor, bukan jaminan angka rilis."
-              : "Nowcast skew & prediction-market odds frame tail asymmetry, never guaranteed release prints."}
+              ? "Skew nowcast & pasar prediksi mengukur asimetri risiko ekor (+σ = di atas konsensus, arah dampak bergantung jenis rilis)."
+              : "Nowcast skew & prediction-market odds frame tail asymmetry (+σ = above consensus, direction is release-dependent)."}
           </span>
         </div>
 
@@ -369,7 +370,12 @@ export function QuantEventIntelligenceCard({
                 const disp = num(item.crossSourceDispersion)
                 const itemUnit = resolveNowcastItemUnit(item)
                 const srcs = pickNowcastSources(item)
-                const skewColor = skewZ !== null && Math.abs(skewZ) >= 1 ? (skewZ > 0 ? "var(--semantic-warn)" : "var(--semantic-profit)") : "var(--ink-primary)"
+                const skewColor =
+                  skewZ === null || skewZ === 0
+                    ? "var(--ink-muted)"
+                    : Math.abs(skewZ) >= 1
+                      ? "var(--accent-phi)"
+                      : "var(--ink-secondary)"
                 return (
                   <div key={`${ev}-${relDate}-${idx}`} className="rounded-[6px] border border-border bg-secondary/25 p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
@@ -402,7 +408,14 @@ export function QuantEventIntelligenceCard({
           ) : (
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
               {djksMoves.map((d) => {
-                const pctlColor = d.preEventIvPctl !== null && d.preEventIvPctl >= 75 ? "var(--semantic-loss)" : d.preEventIvPctl !== null && d.preEventIvPctl <= 25 ? "var(--semantic-profit)" : "var(--semantic-warn)"
+                const pctlColor =
+                  d.preEventIvPctl === null
+                    ? "var(--ink-muted)"
+                    : d.preEventIvPctl >= 75
+                      ? "var(--semantic-loss)"
+                      : d.preEventIvPctl <= 25
+                        ? "var(--semantic-profit)"
+                        : "var(--semantic-warn)"
                 return (
                   <div key={d.symbol} className="rounded-[6px] border border-border bg-secondary/25 p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
@@ -460,9 +473,10 @@ export function QuantEventIntelligenceCard({
                 <thead>
                   <tr className="border-b border-border text-[10px] text-[var(--ink-muted)] uppercase">
                     <th className="py-1.5 pr-3 font-medium">
-                      <button type="button" onClick={() => openGlossary("regime_conditional_surprise")} className="cursor-pointer hover:text-[var(--accent-phi)]">
-                        {isId ? "Keluarga Event" : "Event Family"}
-                      </button>
+                      <GlossaryTerm
+                        termKey="event_study_car"
+                        label={isId ? "Keluarga Event" : "Event Family"}
+                      />
                     </th>
                     <th className="py-1.5 pr-3 font-medium">
                       {isId ? "Inflasi (ρ_SB > +0.1 · β %/σ · Med %)" : "Inflation (ρ_SB > +0.1 · β %/σ · Med %)"}
@@ -496,7 +510,9 @@ export function QuantEventIntelligenceCard({
                           {formatRegimeSensitivityCell(gro)}
                         </td>
                         <td className="py-1.5 pr-3 text-[var(--ink-secondary)]">
-                          {crd || unc ? `${fmtS(num(crd?.medianD0Pct), 2, "%")} / ${fmtS(num(unc?.medianD0Pct), 2, "%")}` : "—"}
+                          {crd || unc
+                            ? `${fmtS(num(crd?.medianD0Pct), 2, "%")} (n=${crd?.n ?? 0}) / ${fmtS(num(unc?.medianD0Pct), 2, "%")} (n=${unc?.n ?? 0})`
+                            : "—"}
                         </td>
                         <td className="py-1.5 pr-3 text-[var(--ink-secondary)]">
                           {cf

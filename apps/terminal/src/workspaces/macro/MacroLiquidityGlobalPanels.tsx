@@ -18,6 +18,7 @@ import type { WatchDataDisclosures, WatchDomainRawRow } from "@/lib/api"
 import { useTerminal } from "@/context/TerminalContext"
 import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { parseSomaSummary } from "./macroHelpers"
@@ -69,7 +70,7 @@ export function MacroNetLiquidityPanel({
       }
       beginnerSummary={
         isId
-          ? "Uang bersih yang benar-benar mengalir ke pasar modal = Neraca The Fed dikurangi kas Departemen Keuangan (TGA) dan dana parkir bank (RRP). Jika naik, biasanya menjadi bahan bakar saham, emas & kripto."
+          ? "Uang bersih yang beredar di pasar modal = Neraca The Fed dikurangi kas Departemen Keuangan (TGA) dan dana parkir bank (RRP). Kenaikan likuiditas bersih cenderung mendukung saham, emas, dan kripto."
           : "Effective market liquidity equals Fed Assets minus Treasury General Account minus Reverse Repo take-up."
       }
     >
@@ -154,6 +155,11 @@ export function MacroSomaHoldingsPanel({
       readonly total_b: number
       readonly delta_wk_b?: number | null
     } | null
+    readonly agency_issuers?: readonly {
+      readonly issuer: string
+      readonly n_cusips: number
+      readonly face_b: number
+    }[]
     readonly fed_operations?: readonly {
       readonly date: string
       readonly family: string
@@ -166,6 +172,14 @@ export function MacroSomaHoldingsPanel({
     <FunnelPanel
       title={isId ? "Portofolio SOMA The Fed & Tren Jatuh Tempo (WAM)" : "Fed SOMA Holdings & Weighted Average Maturity (WAM)"}
       stage="LOCAL"
+      glossaryKey="soma_agency_ops"
+      headerRight={
+        <GlossaryTerm
+          termKey="soma_wam"
+          label="WAM"
+          className="text-[11px]"
+        />
+      }
       beginnerSummary={
         isId
           ? "Menunjukkan isi obligasi milik The Fed (Bills, Notes/Bonds, TIPS, MBS) dan berapa banyak yang akan jatuh tempo dalam 30–90 hari ke depan (kecepatan QT)."
@@ -189,7 +203,9 @@ export function MacroSomaHoldingsPanel({
               <div className="font-mono-num font-semibold text-[var(--semantic-loss)]">${somaParsed.totals.roll90B.toLocaleString("en-US")}B</div>
             </div>
             <div className="rounded-[4px] border border-border bg-secondary p-2">
-              <div className="text-[10px] text-[var(--ink-muted)]">WAM / CUSIPs</div>
+              <div className="text-[10px] text-[var(--ink-muted)]">
+                <GlossaryTerm termKey="soma_wam" label="WAM" className="text-[10px]" /> / CUSIPs
+              </div>
               <div className="font-mono-num font-semibold">
                 {somaParsed.totals.avgMaturityYears !== null ? `${somaParsed.totals.avgMaturityYears}y` : "—"}
               </div>
@@ -234,7 +250,7 @@ export function MacroSomaHoldingsPanel({
         )}
 
         {somaAgencyOps?.agency_summary && (
-          <div className="grid grid-cols-3 gap-1.5 text-xs">
+          <div className="grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-3">
             <div className="rounded-[4px] border border-border bg-secondary p-2">
               <div className="text-[10px] text-[var(--ink-muted)]">Agency MBS</div>
               <div className="font-mono-num font-semibold">${somaAgencyOps.agency_summary.mbs_b.toLocaleString("en-US")}B</div>
@@ -245,7 +261,7 @@ export function MacroSomaHoldingsPanel({
               <div className="font-mono-num font-semibold">${somaAgencyOps.agency_summary.total_b.toLocaleString("en-US")}B</div>
               {somaAgencyOps.agency_summary.delta_wk_b !== null && somaAgencyOps.agency_summary.delta_wk_b !== undefined && (
                 <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
-                  Δ1w {somaAgencyOps.agency_summary.delta_wk_b >= 0 ? `+${somaAgencyOps.agency_summary.delta_wk_b}` : somaAgencyOps.agency_summary.delta_wk_b}B
+                  Δ1w {somaAgencyOps.agency_summary.delta_wk_b > 0 ? `+${somaAgencyOps.agency_summary.delta_wk_b}` : somaAgencyOps.agency_summary.delta_wk_b}B
                 </div>
               )}
             </div>
@@ -259,6 +275,29 @@ export function MacroSomaHoldingsPanel({
               <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
                 {somaAgencyOps.fed_operations?.[0]?.date ?? "—"}
               </div>
+            </div>
+          </div>
+        )}
+
+        {somaAgencyOps?.agency_issuers && somaAgencyOps.agency_issuers.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+              {isId ? "Komposisi Penerbit Agency SOMA (FNMA / FHLMC / MBS / CMBS)" : "SOMA Agency Issuers Breakdown (FNMA / FHLMC / MBS / CMBS)"}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-4">
+              {somaAgencyOps.agency_issuers.map((iss) => (
+                <div key={iss.issuer} className="rounded-[4px] border border-border bg-secondary p-2">
+                  <div className="font-mono-num truncate text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
+                    {iss.issuer}
+                  </div>
+                  <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                    ${iss.face_b.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}B
+                  </div>
+                  <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+                    {iss.n_cusips.toLocaleString("en-US")} CUSIPs
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -315,7 +354,7 @@ export function MacroG3GlobalLiquidityPanel({
           />
           {g4Liq?.latest && (
             <Badge variant={g4Liq.latest.delta_13w_b > 150 ? "profit" : g4Liq.latest.delta_13w_b < -150 ? "loss" : "outline"}>
-              ${g4Liq.latest.g3_total_usd_t.toFixed(2)}T · Δ13w {g4Liq.latest.delta_13w_b >= 0 ? `+${g4Liq.latest.delta_13w_b}` : g4Liq.latest.delta_13w_b}B
+              ${g4Liq.latest.g3_total_usd_t.toFixed(2)}T · Δ13w {g4Liq.latest.delta_13w_b > 0 ? `+${g4Liq.latest.delta_13w_b}` : g4Liq.latest.delta_13w_b}B
             </Badge>
           )}
         </div>
@@ -340,7 +379,7 @@ export function MacroG3GlobalLiquidityPanel({
             </ResponsiveContainer>
           </div>
           {g4Liq.latest && (
-            <div className="grid grid-cols-3 gap-1.5 text-xs">
+            <div className="grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-3">
               <button type="button" onClick={() => openSeriesProvenance("FRED:WALCL")} className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]">
                 <div className="text-[10px] text-[var(--ink-muted)]">Fed (USD)</div>
                 <div className="font-mono-num font-semibold">${g4Liq.latest.fed_usd_t.toFixed(2)}T</div>

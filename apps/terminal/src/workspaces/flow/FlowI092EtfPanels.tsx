@@ -94,23 +94,37 @@ function isFiniteNum(v: unknown): v is number {
 
 function fmtSigned(v: number | null | undefined, digits = 1, suffix = ""): string {
   if (!isFiniteNum(v)) return "—"
-  return `${v >= 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
+  return `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
 }
 
-function crowdVariant(state: string | null | undefined): "profit" | "loss" | "warn" | "outline" {
+function crowdVariant(
+  state: string | null | undefined,
+  pcr?: number | null
+): "profit" | "loss" | "warn" | "outline" {
   const s = (state ?? "").toUpperCase()
+  if (isFiniteNum(pcr) && pcr <= 0.65) {
+    return "warn"
+  }
+  if (
+    s.includes("CALL_CROWDED") ||
+    s.includes("COMPLACENT") ||
+    s.includes("CROWDED") ||
+    s.includes("HIGH_INST_OWNERSHIP") ||
+    s.includes("ELEVATED") ||
+    s.includes("WATCH")
+  ) {
+    return "warn"
+  }
   if (
     s.includes("HEAVY_HEDGING") ||
     s.includes("HEDGING") ||
     s.includes("PUT") ||
     s.includes("BEAR") ||
-    s.includes("CROWDED") ||
     s.includes("EXTREME")
   ) {
     return "loss"
   }
-  if (s.includes("CALL") || s.includes("BULL") || s.includes("ACCUM")) return "profit"
-  if (s.includes("HIGH_INST_OWNERSHIP") || s.includes("ELEVATED") || s.includes("WATCH")) return "warn"
+  if (s.includes("ACCUM")) return "profit"
   return "outline"
 }
 
@@ -279,8 +293,8 @@ export function F13EtfCrowdingCard({ isId, deepBundles, asOfUtc }: DeepBundlePan
       asOfUtc={data?.as_of ?? asOfUtc}
       beginnerSummary={
         isId
-          ? "Mengukur rasio nilai posisi opsi Put terhadap Call dan persentase kepemilikan manajer institusional (> $100M AUM) pada ETF utama lintas aset."
-          : "Tracks institutional Put/Call dollar value ratios and institutional ownership percentages across flagship ETFs from quarterly SEC Form 13F filings."
+          ? "Mengukur rasio nilai posisi opsi Put terhadap Call dan persentase kepemilikan manajer institusional (> $100M AUM) pada ETF utama. Rasio P/C ≤ 0.65 menandakan posisi Call padat (crowded/waspada, searah dengan Divergence)."
+          : "Tracks institutional Put/Call dollar value ratios and ownership percentages across flagship ETFs from quarterly SEC Form 13F filings. P/C <= 0.65 flags crowded call positioning (cautious, aligned with Flow Divergence)."
       }
     >
       {items.length === 0 ? (
@@ -338,7 +352,15 @@ export function F13EtfCrowdingCard({ isId, deepBundles, asOfUtc }: DeepBundlePan
                       {isFiniteNum(item.holders_count) ? item.holders_count.toLocaleString("en-US") : "—"}
                     </td>
                     <td className="px-2 py-1.5">
-                      {item.state ? <Badge variant={crowdVariant(item.state)}>{humanizeFlowToken(item.state)}</Badge> : "—"}
+                      {item.state ? (
+                        <Badge variant={crowdVariant(item.state, item.put_call_ratio)}>
+                          {humanizeFlowToken(item.state)}
+                        </Badge>
+                      ) : isFiniteNum(item.put_call_ratio) && item.put_call_ratio <= 0.65 ? (
+                        <Badge variant="warn">{isId ? "Call Padat" : "Crowded Calls"}</Badge>
+                      ) : (
+                        "—"
+                      )}
                     </td>
                     <td className="px-2 py-1.5 text-right text-[10px] text-[var(--ink-muted)]">
                       {item.report_date ?? "—"}
@@ -433,7 +455,8 @@ export function FmpEtfTrackerCard({ isId, tracker, asOfUtc }: FmpEtfTrackerCardP
                   {isId ? "Kalibrasi Bayangan SLV 14-Hari" : "14-Day SLV Shadow Calibration"}
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  Status: {humanizeFlowToken(shadow.status ?? "COLLECTING")} · Target: {shadow.target_date ?? "2026-12-18"}
+                  Status: {humanizeFlowToken(shadow.status ?? "COLLECTING")}
+                  {shadow.target_date ? ` · Target: ${shadow.target_date}` : ""}
                   {isFiniteNum(shadow.slv_divergence_pct)
                     ? ` · Divergence ${shadow.slv_divergence_pct.toFixed(2)}%`
                     : ""}

@@ -46,7 +46,7 @@ export function QuantRvMatrixTable({ pairs, isId }: QuantRvMatrixTableProps) {
                 ? "—"
                 : row.spreadType === "rate_spread_bp"
                   ? `${row.latestValue >= 0 ? "+" : ""}${row.latestValue.toFixed(1)} bp`
-                  : row.latestValue.toFixed(row.latestValue < 10 ? 4 : 2)
+                  : row.latestValue.toFixed(Math.abs(row.latestValue) < 10 ? 4 : 2)
             return (
               <tr
                 key={row.pairId}

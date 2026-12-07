@@ -15,7 +15,9 @@ import {
 import { BookOpen } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { useChartPalette } from "@/lib/chartPalette"
+import { buildChinaCreditImpulseReceipt } from "@/lib/auditReceipts"
 import { getDeltaToneColor } from "@/lib/seriesPolarity"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import {
@@ -43,6 +45,14 @@ function deltaToneColor(v: number | null | undefined): string {
   return v > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
 }
 
+function resolveChinaPrintUnit(seriesId: string, label: string): string {
+  const txt = `${seriesId} ${label}`
+  if (/CPI|YOY|MOM|PCT|RATE|%/i.test(txt)) return "%"
+  if (/TSF|LOAN|FINANCING|YUAN/i.test(txt)) return " RMB B"
+  if (/PMI/i.test(txt)) return " idx"
+  return ""
+}
+
 interface ChinaPulseTabProps {
   readonly isId: boolean
   readonly creditImpulse: ChinaCreditImpulsePayload | null | undefined
@@ -66,6 +76,19 @@ export function MacroI101ChinaPulseTab({
   const cfetsHist = useMemo(() => [...(cfets?.history ?? [])], [cfets?.history])
   const pmiList = chinaPmiTsf?.indicators ?? []
   const ciLatest = creditImpulse?.latest ?? null
+  const creditReceipt = useMemo(
+    () =>
+      ciLatest
+        ? buildChinaCreditImpulseReceipt({
+            asOf: ciLatest.ts ?? creditImpulse?.asOf ?? "—",
+            unit: creditImpulse?.unit,
+            method: creditImpulse?.method,
+            latest: ciLatest,
+            history: creditImpulse?.history
+          })
+        : null,
+    [ciLatest, creditImpulse?.asOf, creditImpulse?.unit, creditImpulse?.method, creditImpulse?.history]
+  )
 
   return (
     <div className="space-y-4">
@@ -85,11 +108,28 @@ export function MacroI101ChinaPulseTab({
                 <BookOpen size={12} aria-hidden="true" />
               </button>
             </div>
-            <Badge variant={creditImpulse?.method === "exact_biggs_mayer_pick" ? "phi" : "outline"}>
-              {creditImpulse?.method === "exact_biggs_mayer_pick"
-                ? "Exact BIS XDC"
-                : humanizeCode(creditImpulse?.method ?? "Pending")}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {creditReceipt && <AuditMathButton receipt={creditReceipt} />}
+              {ciLatest && (
+                <AuditExportMenu
+                  title="China Credit Impulse (Biggs-Mayer-Pick 2010)"
+                  formula="CI_4Q,t = (C_t - C_{t-4})/Y_t - (C_{t-4} - C_{t-8})/Y_{t-4} (% GDP)"
+                  csvFilename="arkwatch-china-credit-impulse.csv"
+                  csvHeaders={["ts", "exact_impulse_pct_gdp", "ratio_proxy_pp"]}
+                  csvRows={ciHist.map((h) => [h.ts, h.exactImpulsePctGdp ?? h.value, h.ratioProxyPp])}
+                  seriesIds={[
+                    "GLOBAL:BIS_CN_PRIVATE_CREDIT_XDC",
+                    "GLOBAL:BIS_CN_PRIVATE_CREDIT_GDP",
+                    "DIY:CN_CREDIT_IMPULSE_GDP_PCT"
+                  ]}
+                />
+              )}
+              <Badge variant={creditImpulse?.method === "exact_biggs_mayer_pick" ? "phi" : "outline"}>
+                {creditImpulse?.method === "exact_biggs_mayer_pick"
+                  ? "Exact BIS XDC"
+                  : humanizeCode(creditImpulse?.method ?? "Pending")}
+              </Badge>
+            </div>
           </div>
 
           <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -266,7 +306,10 @@ export function MacroI101ChinaPulseTab({
           </div>
           {pmiList.length > 0 ? (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {pmiList.map((ind) => (
+              {pmiList.map((ind) => {
+                const unitSuffix = resolveChinaPrintUnit(ind.seriesId, ind.label)
+                const dec = ind.actual !== null && ind.actual !== undefined && Math.abs(ind.actual) >= 100 ? 0 : 2
+                return (
                 <button
                   key={ind.seriesId}
                   type="button"
@@ -294,26 +337,27 @@ export function MacroI101ChinaPulseTab({
                   </div>
                   <div className="mt-1 flex items-baseline justify-between gap-2 font-mono-num">
                     <span className="text-base font-semibold text-foreground">
-                      {fmtFixed(ind.actual, ind.actual !== null && ind.actual !== undefined && Math.abs(ind.actual) >= 100 ? 0 : 2)}
+                      {fmtFixed(ind.actual, dec, unitSuffix)}
                     </span>
                     <span className="text-[10px] text-[var(--ink-muted)]">
-                      Cons {fmtFixed(ind.consensus, 1)} · Prev {fmtFixed(ind.previous, 1)}
+                      Cons {fmtFixed(ind.consensus, dec === 0 ? 0 : 1, unitSuffix)} · Prev {fmtFixed(ind.previous, dec === 0 ? 0 : 1, unitSuffix)}
                     </span>
                   </div>
-                  <div className="mt-0.5 flex items-center justify-between font-mono-num text-[9px] text-[var(--ink-muted)]">
-                    <span className="truncate">{ind.seriesId}</span>
+                  <div className="mt-0.5 flex items-center justify-between gap-2 font-mono-num text-[9px] text-[var(--ink-muted)]">
+                    <span className="truncate">{ind.seriesId} · {ind.releaseDate ?? "—"}</span>
                     <span
                       style={{
-                        color: isNum(ind.surprise)
+                        color: isNum(ind.surprise) && ind.surprise !== 0
                           ? getDeltaToneColor(ind.seriesId, ind.surprise)
                           : "var(--ink-secondary)"
                       }}
                     >
-                      {isNum(ind.surprise) ? `Surp ${fmtSigned(ind.surprise, 2)}` : ind.releaseDate ?? "—"}
+                      {isNum(ind.surprise) ? `Surp ${fmtSigned(ind.surprise, dec === 0 ? 0 : 2, unitSuffix)}` : "—"}
                     </span>
                   </div>
                 </button>
-              ))}
+                )
+              })}
             </div>
           ) : (
             <div className="hairline-subtle flex h-28 items-center justify-center text-[11px] text-[var(--ink-muted)]">
@@ -359,7 +403,7 @@ export function MacroI101ChinaPulseTab({
                 >
                   <span className="font-semibold text-foreground">{OECD_SHORT[sid] ?? sid}</span>{" "}
                   <span className="text-[var(--ink-secondary)]">{ec.value.toFixed(1)}</span>{" "}
-                  <span style={{ color: ec.rising3m ? "var(--semantic-profit)" : "var(--semantic-loss)" }}>
+                  <span style={{ color: deltaToneColor(ec.chg3m) }}>
                     {fmtSigned(ec.chg3m, 2)}
                   </span>
                 </button>

@@ -14,12 +14,15 @@ import { BookOpen, Warning } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { FxG8CbScorecard } from "@/lib/api"
 import { buildG8ImpliedRatePathReceipt } from "@/lib/auditReceipts"
+import { useChartPalette } from "@/lib/chartPalette"
 import { isFiniteNum as isNum } from "@/lib/i096Format"
 import { AuditMathButton } from "@/components/AuditExportMenu"
 import { ChartTooltip } from "@/components/charts/ChartTooltip"
 import { CurrencyFlagBadge } from "@/components/CurrencyFlagBadge"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
+import { GlossaryTerm } from "../../../components/MicroGlossaryTerm"
+import { resolveFxPolicyDirectionColor } from "./fxG8Helpers"
 
 const BANK_PRIMARY_SERIES: Readonly<Record<string, string>> = {
   FED: "FRED:DFF",
@@ -51,20 +54,20 @@ function fmtSigned(v: number | null | undefined, digits = 1, suffix = ""): strin
   return isNum(v) ? `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}` : "—"
 }
 
-function stanceBadgeVariant(stance: string): "loss" | "profit" | "secondary" {
+function stanceBadgeVariant(stance: string): "phi" | "outline" | "secondary" {
   const up = stance.toUpperCase()
-  if (up.includes("HIKE") || up === "HAWKISH") return "loss"
-  if (up.includes("CUT") || up === "DOVISH") return "profit"
+  if (up.includes("HIKE") || up === "HAWKISH") return "phi"
+  if (up.includes("CUT") || up === "DOVISH") return "outline"
   return "secondary"
 }
 
 function humanizeStance(stance: string, isId: boolean): string {
   const up = stance.toUpperCase()
-  if (up === "HIKES_PRICED") return isId ? "Harga Naik" : "Hikes Priced"
-  if (up === "CUTS_PRICED") return isId ? "Harga Turun" : "Cuts Priced"
+  if (up === "HIKES_PRICED") return isId ? "Harga Naik (CCY+)" : "Hikes Priced (CCY+)"
+  if (up === "CUTS_PRICED") return isId ? "Harga Turun (CCY−)" : "Cuts Priced (CCY−)"
   if (up === "HOLD_PRICED") return isId ? "Harga Tahan" : "Hold Priced"
-  if (up === "HAWKISH") return "Hawkish"
-  if (up === "DOVISH") return "Dovish"
+  if (up === "HAWKISH") return "Hawkish (CCY+)"
+  if (up === "DOVISH") return "Dovish (CCY−)"
   return isId ? "Netral" : "Neutral"
 }
 
@@ -79,8 +82,9 @@ export function FxG8CentralBankScorecard({
   scorecard,
   pbocPolicyRate
 }: FxG8CentralBankScorecardProps) {
-  const { uiMode, openSeriesProvenance, openGlossary } = useTerminal()
+  const { theme, uiMode, openSeriesProvenance, openGlossary } = useTerminal()
   const isQuant = uiMode === "quant"
+  const palette = useChartPalette(theme)
 
   const banks = scorecard?.banks ?? []
   const diff = scorecard?.policy_diffusion
@@ -122,6 +126,7 @@ export function FxG8CentralBankScorecard({
   const hikePct = Math.round(((diff?.hiking_count ?? 0) / totalCb) * 100)
   const holdPct = Math.round(((diff?.holding_count ?? 0) / totalCb) * 100)
   const cutPct = Math.round(((diff?.cutting_count ?? 0) / totalCb) * 100)
+  const liq13w = scorecard.g8_liquidity_impulse_13w_pct
 
   return (
     <Card className="space-y-4 p-4">
@@ -140,6 +145,11 @@ export function FxG8CentralBankScorecard({
           {takeaway && (
             <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">{takeaway}</p>
           )}
+          <p className="text-[11px] text-[var(--ink-muted)]">
+            {isId
+              ? "Polaritas FX: Hawkish / kenaikan suku bunga mendukung mata uang (CCY+, biru), berbeda dari risk-off ekuitas; Dovish / pemangkasan melemahkan mata uang (CCY−, ungu)."
+              : "FX Polarity: Hawkish / hikes priced support the currency (CCY+, blue), unlike equity risk-off; Dovish / cuts priced weigh on the currency (CCY−, violet)."}
+          </p>
         </div>
         <div className="flex items-center gap-1.5">
           {isQuant && <AuditMathButton receipt={buildG8ImpliedRatePathReceipt(scorecard)} />}
@@ -160,11 +170,11 @@ export function FxG8CentralBankScorecard({
             {isId ? "Difusi Kebijakan G8" : "G8 Policy Diffusion"}
           </div>
           <div className="font-mono-num mt-1 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-            <span className="text-[var(--semantic-loss)]">{hikePct}% Hike</span>
+            <span style={{ color: palette.blue }}>{hikePct}% Hike</span>
             <span className="text-[var(--ink-muted)]">·</span>
             <span className="text-foreground">{holdPct}% Hold</span>
             <span className="text-[var(--ink-muted)]">·</span>
-            <span className="text-[var(--semantic-profit)]">{cutPct}% Cut</span>
+            <span style={{ color: palette.violet }}>{cutPct}% Cut</span>
           </div>
           <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-secondary)]">
             Net {fmtSigned(diff?.net_diffusion_pct, 0, "%")}
@@ -178,17 +188,18 @@ export function FxG8CentralBankScorecard({
           <div
             className="font-mono-num mt-1 text-sm font-semibold"
             style={{
-              color: isNum(scorecard.g8_liquidity_impulse_13w_pct)
-                ? scorecard.g8_liquidity_impulse_13w_pct >= 0
-                  ? "var(--semantic-profit)"
-                  : "var(--semantic-loss)"
-                : "var(--ink-primary)"
+              color: !isNum(liq13w) || liq13w === 0
+                ? "var(--ink-primary)"
+                : liq13w > 0
+                  ? palette.violet
+                  : palette.blue
             }}
           >
-            {fmtSigned(scorecard.g8_liquidity_impulse_13w_pct, 2, "%")}
+            {fmtSigned(liq13w, 2, "%")}
           </div>
           <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-secondary)]">
-            {scorecard.g8_liquidity_banks_included} {isId ? "neraca USD" : "CB balance sheets"}
+            {scorecard.g8_liquidity_banks_included}{" "}
+            {isId ? "neraca (ekspansi = dilusi FX)" : "CB sheets (expansion = FX dilution)"}
           </div>
         </div>
 
@@ -245,7 +256,8 @@ export function FxG8CentralBankScorecard({
               : "Market-Implied Rate Path (2Y − Policy Rate, bp)"}
           </span>
           <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-            +bp = {isId ? "Kenaikan Terharga" : "Hikes Priced"} · −bp = {isId ? "Pemangkasan Terharga" : "Cuts Priced"}
+            +bp = {isId ? "Hawkish / CCY+" : "Hikes Priced / CCY+"} · −bp ={" "}
+            {isId ? "Dovish / CCY−" : "Cuts Priced / CCY−"}
           </span>
         </div>
         <div className="h-44 w-full">
@@ -263,11 +275,11 @@ export function FxG8CentralBankScorecard({
                     fill={
                       isNum(entry.impliedBp)
                         ? entry.impliedBp >= 15
-                          ? "var(--semantic-loss)"
+                          ? palette.blue
                           : entry.impliedBp <= -15
-                            ? "var(--semantic-profit)"
-                            : "var(--accent-phi)"
-                        : "var(--ink-muted)"
+                            ? palette.violet
+                            : palette.gold
+                        : palette.slate
                     }
                   />
                 ))}
@@ -295,11 +307,21 @@ export function FxG8CentralBankScorecard({
           <tbody className="font-mono-num divide-y divide-border/60">
             {banks.map((b) => {
               const sid = BANK_PRIMARY_SERIES[b.bank_code] ?? "FRED:DFF"
+              const bsDelta = b.balance_sheet_delta_13w_pct
               return (
                 <tr
                   key={b.bank_code}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${b.bank_code} ${BANK_NAMES[b.bank_code] ?? b.bank_code}`}
                   onClick={() => openSeriesProvenance(sid)}
-                  className="cursor-pointer transition-colors hover:bg-secondary/45"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault()
+                      openSeriesProvenance(sid)
+                    }
+                  }}
+                  className="cursor-pointer transition-colors hover:bg-secondary/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-phi)]"
                 >
                   <td className="px-2.5 py-2">
                     <div className="flex items-center gap-2">
@@ -325,15 +347,7 @@ export function FxG8CentralBankScorecard({
                   </td>
                   <td
                     className="px-2 py-2 text-right font-semibold"
-                    style={{
-                      color: isNum(b.implied_rate_path_bp)
-                        ? b.implied_rate_path_bp >= 15
-                          ? "var(--semantic-loss)"
-                          : b.implied_rate_path_bp <= -15
-                            ? "var(--semantic-profit)"
-                            : "var(--ink-primary)"
-                        : "var(--ink-muted)"
-                    }}
+                    style={{ color: resolveFxPolicyDirectionColor(b.implied_rate_path_bp, theme) }}
                   >
                     {fmtSigned(b.implied_rate_path_bp, 0, " bp")}
                   </td>
@@ -361,14 +375,14 @@ export function FxG8CentralBankScorecard({
                     <td
                       className="px-2 py-2 text-right"
                       style={{
-                        color: isNum(b.balance_sheet_delta_13w_pct)
-                          ? b.balance_sheet_delta_13w_pct >= 0
-                            ? "var(--semantic-profit)"
-                            : "var(--semantic-loss)"
-                          : "var(--ink-muted)"
+                        color: !isNum(bsDelta) || bsDelta === 0
+                          ? "var(--ink-muted)"
+                          : bsDelta > 0
+                            ? palette.violet
+                            : palette.blue
                       }}
                     >
-                      {fmtSigned(b.balance_sheet_delta_13w_pct, 1, "%")}
+                      {fmtSigned(bsDelta, 1, "%")}
                     </td>
                   )}
                   <td className="px-2.5 py-2 text-right">
@@ -387,6 +401,15 @@ export function FxG8CentralBankScorecard({
             })}
           </tbody>
         </table>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[5px] border border-border bg-secondary/25 px-3 py-2 text-[11px]">
+        <span className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+          {isId ? "Acuan Overnight G8:" : "G8 Overnight Benchmarks:"}
+        </span>
+        <GlossaryTerm termKey="corra_canada" label="CORRA (BoC)" className="font-mono-num text-[11px]" />
+        <GlossaryTerm termKey="saron_switzerland" label="SARON (SNB)" className="font-mono-num text-[11px]" />
+        <GlossaryTerm termKey="aonia_rba" label="AONIA (RBA)" className="font-mono-num text-[11px]" />
       </div>
     </Card>
   )

@@ -41,6 +41,14 @@ export const COT_CONTRACT_LABELS: Record<string, string> = {
   "239747": "Micro Russell 2000 (M2K)"
 }
 
+export const INVERSE_COT_CONTRACTS: Readonly<
+  Record<string, { readonly futures: string; readonly ccy: string; readonly spot: string }>
+> = {
+  "097741": { futures: "6J", ccy: "JPY", spot: "USDJPY" },
+  "090741": { futures: "6C", ccy: "CAD", spot: "USDCAD" },
+  "092741": { futures: "6S", ccy: "CHF", spot: "USDCHF" }
+}
+
 export function formatContractLabel(code: string): string {
   const clean = code.trim()
   const name = COT_CONTRACT_LABELS[clean] ?? COT_CONTRACT_LABELS[clean.toUpperCase()]
@@ -96,8 +104,8 @@ export const COT_CATEGORY_META: Record<
     label: "Swap Dealer (Disagg)",
     glossary: "cot_swap_dealer",
     bucket: "COMM",
-    meaningId: "Bank dealer OTC/ETF (faktor X bila bergeser tajam saat MM diam).",
-    meaningEn: "OTC/ETF swap dealers (X-factor when shifting while funds sit flat)."
+    meaningId: "Bank dealer OTC/ETF (sinyal penting bila bergeser tajam saat Managed Money diam).",
+    meaningEn: "OTC/ETF swap dealers (key signal when shifting while Managed Money sits flat)."
   },
   noncomm: {
     label: "Non-Commercial / Speculators (Legacy)",

@@ -16,6 +16,7 @@ import {
 import { useTerminal } from "@/context/TerminalContext"
 import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { ChartTooltip, RECHARTS_BAR_CURSOR, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { bundleLatest, type BundleMap } from "./macroHelpers"
 import { MacroFairValueCard } from "./MacroFairValueCard"
@@ -133,6 +134,13 @@ export function MacroYieldCurveSection({
             stage="LOCAL"
             glossaryKey="yield_curve"
             asOfUtc={asOfUtc}
+            headerRight={
+              <GlossaryTerm
+                termKey="curve_factors"
+                label={isId ? "Faktor Kurva" : "Curve Factors"}
+                className="text-[11px]"
+              />
+            }
             beginnerSummary={
               isId
                 ? "Menampilkan seluruh tenor yang tersedia (O/N, 1M, 3M, 6M, 1Y, 2Y, 3Y, 5Y, 7Y, 10Y, 20Y, 30Y). Klik baris tenor mana saja di bawah grafik untuk audit sumber data."
@@ -202,6 +210,13 @@ export function MacroYieldCurveSection({
             title={isId ? "Real Yield (TIPS), Breakeven Inflasi & Spread Kurva Penuh" : "Real Yields (TIPS), Breakevens & Full Curve Spreads"}
             stage="LOCAL"
             glossaryKey="pillar_b"
+            headerRight={
+              <GlossaryTerm
+                termKey="curve_factors"
+                label={isId ? "Level / Slope / Curvature" : "Level / Slope / Curvature"}
+                className="text-[11px]"
+              />
+            }
             beginnerSummary={
               isId
                 ? "Menampilkan TIPS 5Y & 10Y, Breakeven 5Y/10Y/5Y5Y, serta spread 10Y−3M, 2s10s, 2s30s, dan 10s30s. Klik kartu di bawah grafik untuk melihat histori dan sumber data."

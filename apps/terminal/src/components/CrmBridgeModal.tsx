@@ -187,7 +187,7 @@ export function CrmBridgeModal({
                 <select
                   value={periodType}
                   onChange={(e) => onPeriodTypeChange(e.target.value as PlanPeriodType)}
-                  className="h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
+                  className="h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                 >
                   <option value="weekly">Weekly Plan</option>
                   <option value="daily">Daily Plan</option>
@@ -201,7 +201,7 @@ export function CrmBridgeModal({
                 <select
                   value={bias}
                   onChange={(e) => onBiasChange(e.target.value as PlanBias)}
-                  className="h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
+                  className="h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                 >
                   <option value="bullish">Bullish</option>
                   <option value="neutral">Neutral</option>
@@ -219,7 +219,7 @@ export function CrmBridgeModal({
                   <select
                     value={direction}
                     onChange={(e) => onDirectionChange(e.target.value as TradeDirection)}
-                    className="h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
+                    className="h-8 w-full rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                   >
                     <option value="long">LONG</option>
                     <option value="short">SHORT</option>
@@ -231,7 +231,7 @@ export function CrmBridgeModal({
                       type="checkbox"
                       checked={submitForReview}
                       onChange={(e) => onSubmitForReviewChange(e.target.checked)}
-                      className="accent-[var(--accent-phi)]"
+                      className="accent-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                     />
                     <span>{isId ? "Kirim untuk Review Mentor" : "Submit for Mentor Review"}</span>
                   </label>
@@ -257,7 +257,7 @@ export function CrmBridgeModal({
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <div className="space-y-1">
                     <label className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                       Entry
@@ -268,7 +268,7 @@ export function CrmBridgeModal({
                       placeholder={asset.price_eod ? String(asset.price_eod.close) : "0.00"}
                       value={sizing.entryPrice}
                       onChange={(e) => onSizingChange({ entryPrice: e.target.value })}
-                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                     />
                   </div>
                   <div className="space-y-1">
@@ -281,7 +281,7 @@ export function CrmBridgeModal({
                       placeholder="SL"
                       value={sizing.stopLoss}
                       onChange={(e) => onSizingChange({ stopLoss: e.target.value })}
-                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                     />
                     {stopLossHint && (
                       <div className="font-mono-num truncate text-[9px] text-[var(--ink-muted)]">
@@ -299,7 +299,7 @@ export function CrmBridgeModal({
                       placeholder="TP"
                       value={sizing.takeProfit}
                       onChange={(e) => onSizingChange({ takeProfit: e.target.value })}
-                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                     />
                   </div>
                 </div>
@@ -315,7 +315,7 @@ export function CrmBridgeModal({
                       placeholder="250"
                       value={sizing.riskAmount}
                       onChange={(e) => onSizingChange({ riskAmount: e.target.value })}
-                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                     />
                   </div>
                   <div className="space-y-1">
@@ -328,7 +328,7 @@ export function CrmBridgeModal({
                       placeholder="1.0"
                       value={sizing.positionSize}
                       onChange={(e) => onSizingChange({ positionSize: e.target.value })}
-                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                     />
                   </div>
                   <div className="space-y-1">
@@ -338,7 +338,7 @@ export function CrmBridgeModal({
                     <select
                       value={sizing.sizeUnit}
                       onChange={(e) => onSizingChange({ sizeUnit: e.target.value })}
-                      className="h-7 w-full rounded-[4px] border border-border bg-secondary px-1.5 text-xs text-foreground"
+                      className="h-7 w-full rounded-[4px] border border-border bg-secondary px-1.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                     >
                       {SIZE_UNIT_OPTIONS.map((unit) => (
                         <option key={unit} value={unit}>
@@ -358,7 +358,7 @@ export function CrmBridgeModal({
                       placeholder={String(getDefaultContractMultiplier(asset.symbol))}
                       value={sizing.contractMultiplier}
                       onChange={(e) => onSizingChange({ contractMultiplier: e.target.value })}
-                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                     />
                   </div>
                   <div className="space-y-1">
@@ -371,7 +371,7 @@ export function CrmBridgeModal({
                       placeholder="25000"
                       value={sizing.accountEquityAtEntry}
                       onChange={(e) => onSizingChange({ accountEquityAtEntry: e.target.value })}
-                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                      className="font-mono-num h-7 w-full rounded-[4px] border border-border bg-secondary/60 px-2 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                     />
                   </div>
                 </div>
@@ -487,7 +487,7 @@ export function CrmBridgeModal({
               rows={6}
               value={narrative}
               onChange={(e) => onNarrativeChange(e.target.value)}
-              className="w-full rounded-[5px] border border-border bg-secondary/50 p-2.5 font-mono-num text-[11px] leading-relaxed text-foreground outline-none focus:border-[var(--accent-phi)]"
+              className="w-full rounded-[5px] border border-border bg-secondary/50 p-2.5 font-mono-num text-[11px] leading-relaxed text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
             />
           </div>
 
@@ -505,7 +505,7 @@ export function CrmBridgeModal({
               type="text"
               value={keyLevels}
               onChange={(e) => onKeyLevelsChange(e.target.value)}
-              className="h-8 w-full rounded-[4px] border border-border bg-secondary/50 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+              className="h-8 w-full rounded-[4px] border border-border bg-secondary/50 px-2.5 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
             />
           </div>
 
@@ -519,7 +519,7 @@ export function CrmBridgeModal({
                   type="text"
                   value={invalidation}
                   onChange={(e) => onInvalidationChange(e.target.value)}
-                  className="h-8 w-full rounded-[4px] border border-border bg-secondary/50 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                  className="h-8 w-full rounded-[4px] border border-border bg-secondary/50 px-2.5 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                 />
               </div>
               <div className="space-y-1">
@@ -530,7 +530,7 @@ export function CrmBridgeModal({
                   type="text"
                   value={executionTrigger}
                   onChange={(e) => onExecutionTriggerChange(e.target.value)}
-                  className="h-8 w-full rounded-[4px] border border-border bg-secondary/50 px-2.5 text-xs text-foreground outline-none focus:border-[var(--accent-phi)]"
+                  className="h-8 w-full rounded-[4px] border border-border bg-secondary/50 px-2.5 text-xs text-foreground focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                 />
               </div>
             </div>

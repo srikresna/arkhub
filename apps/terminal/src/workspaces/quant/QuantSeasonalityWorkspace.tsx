@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowSquareOut, TrendDown, TrendUp } from "@phosphor-icons/react"
+import { ArrowSquareOut, Info, TrendDown, TrendUp } from "@phosphor-icons/react"
 import { QUANT_CORE_ASSETS } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import {
@@ -60,8 +60,16 @@ const MONTH_LABELS_EN = [
   "Dec"
 ] as const
 
+function formatSignedPp(val: number | null | undefined, digits = 2): string {
+  if (typeof val !== "number" || !Number.isFinite(val)) return "—"
+  const clean = Math.abs(val) < 0.005 ? 0 : val
+  if (clean === 0) return `${(0).toFixed(digits)} pp`
+  return `${clean > 0 ? "+" : ""}${clean.toFixed(digits)} pp`
+}
+
 export function QuantSeasonalityWorkspace() {
-  const { locale, timezone, theme, activeSymbol, setActiveSymbol } = useTerminal()
+  const { locale, timezone, theme, uiMode, activeSymbol, setActiveSymbol, openSeriesProvenance } =
+    useTerminal()
   const isId = locale === "id"
 
   const [selectedSymbol, setSelectedSymbol] = useState<string>(activeSymbol || "XAUUSD")
@@ -189,6 +197,22 @@ export function QuantSeasonalityWorkspace() {
         </div>
       </div>
 
+      {uiMode === "beginner" && (
+        <div className="flex items-start gap-2.5 rounded-[6px] border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/35 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+          <Info size={16} className="mt-0.5 shrink-0 text-[var(--accent-phi)]" />
+          <div className="space-y-0.5">
+            <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+              {isId ? "Panduan Mode Pemula · Musiman Pasar" : "Beginner Guide · Market Seasonality"}
+            </div>
+            <p>
+              {isId
+                ? "Musiman menunjukkan kecenderungan historis pergerakan aset pada bulan dan kuartal tertentu, bukan jaminan arah. Bandingkan garis YTD aktual terhadap pita median musiman (P25–P75), cek jumlah tahun sampel (nY) per aset, dan klik kartu KPI untuk melihat sumber seri harga."
+                : "Seasonality summarizes recurring calendar tendencies by month and quarter, not guaranteed outcomes. Compare the live YTD path against the historical median and P25–P75 band, check sample depth (nY) per asset, and click any KPI card to inspect the underlying price series provenance."}
+            </p>
+          </div>
+        </div>
+      )}
+
       <Card className="space-y-3 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -270,7 +294,11 @@ export function QuantSeasonalityWorkspace() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <Card className="p-3">
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance(`PRICE:${activeAsset.symbol}`)}
+              className="cursor-pointer rounded-[6px] border border-border bg-card p-3 text-left transition-colors hover:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
+            >
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                 {isId ? `YTD ${activeSlice.currentYear}` : `${activeSlice.currentYear} YTD`}
               </div>
@@ -280,19 +308,25 @@ export function QuantSeasonalityWorkspace() {
                   color:
                     activeSlice.ytdCurrentPct === null
                       ? "var(--ink-muted)"
-                      : activeSlice.ytdCurrentPct >= 0
+                      : activeSlice.ytdCurrentPct > 0
                         ? "var(--semantic-profit)"
-                        : "var(--semantic-loss)"
+                        : activeSlice.ytdCurrentPct < 0
+                          ? "var(--semantic-loss)"
+                          : "var(--ink-secondary)"
                 }}
               >
                 {formatSignedPct(activeSlice.ytdCurrentPct, 2)}
               </div>
               <div className="mt-0.5 text-[10px] text-[var(--ink-muted)]">
-                {activeAsset.symbol}
+                {activeAsset.symbol} · {activeSlice.nYears}Y
               </div>
-            </Card>
+            </button>
 
-            <Card className="p-3">
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance(`PRICE:${activeAsset.symbol}`)}
+              className="cursor-pointer rounded-[6px] border border-border bg-card p-3 text-left transition-colors hover:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
+            >
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                 {isId ? `Median Musiman (${windowKey})` : `Seasonal Median (${windowKey})`}
               </div>
@@ -302,9 +336,11 @@ export function QuantSeasonalityWorkspace() {
                   color:
                     activeSlice.seasonalYtdMedianPct === null
                       ? "var(--ink-muted)"
-                      : activeSlice.seasonalYtdMedianPct >= 0
+                      : activeSlice.seasonalYtdMedianPct > 0
                         ? "var(--semantic-profit)"
-                        : "var(--semantic-loss)"
+                        : activeSlice.seasonalYtdMedianPct < 0
+                          ? "var(--semantic-loss)"
+                          : "var(--ink-secondary)"
                 }}
               >
                 {formatSignedPct(activeSlice.seasonalYtdMedianPct, 2)}
@@ -312,9 +348,13 @@ export function QuantSeasonalityWorkspace() {
               <div className="mt-0.5 text-[10px] text-[var(--ink-muted)]">
                 {isId ? "Posisi tanggal YTD setara" : "Matched YTD calendar point"}
               </div>
-            </Card>
+            </button>
 
-            <Card className="p-3">
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance(`PRICE:${activeAsset.symbol}`)}
+              className="cursor-pointer rounded-[6px] border border-border bg-card p-3 text-left transition-colors hover:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
+            >
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                 {isId ? "Selisih vs Musiman" : "Delta vs Seasonal"}
               </div>
@@ -325,33 +365,49 @@ export function QuantSeasonalityWorkspace() {
                     color:
                       kpiStats.deltaVsSeasonal === null
                         ? "var(--ink-muted)"
-                        : kpiStats.deltaVsSeasonal >= 0
-                          ? "var(--semantic-profit)"
-                          : "var(--semantic-loss)"
+                        : Math.abs(kpiStats.deltaVsSeasonal) < 0.005
+                          ? "var(--ink-secondary)"
+                          : kpiStats.deltaVsSeasonal > 0
+                            ? "var(--semantic-profit)"
+                            : "var(--semantic-loss)"
                   }}
                 >
-                  {formatSignedPct(kpiStats.deltaVsSeasonal, 2)}
+                  {formatSignedPp(kpiStats.deltaVsSeasonal, 2)}
                 </span>
               </div>
               <div className="mt-0.5">
                 {kpiStats.deltaVsSeasonal !== null && (
                   <Badge
-                    variant={kpiStats.deltaVsSeasonal >= 0 ? "profit" : "loss"}
+                    variant={
+                      Math.abs(kpiStats.deltaVsSeasonal) < 0.005
+                        ? "secondary"
+                        : kpiStats.deltaVsSeasonal > 0
+                          ? "profit"
+                          : "loss"
+                    }
                     className="text-[9px]"
                   >
-                    {kpiStats.deltaVsSeasonal >= 0
+                    {Math.abs(kpiStats.deltaVsSeasonal) < 0.005
                       ? isId
-                        ? "Unggul Musiman"
-                        : "Ahead of Seasonal"
-                      : isId
-                        ? "Tertinggal Musiman"
-                        : "Behind Seasonal"}
+                        ? "Sejalan Musiman"
+                        : "In-Line with Seasonal"
+                      : kpiStats.deltaVsSeasonal > 0
+                        ? isId
+                          ? "Unggul Musiman"
+                          : "Ahead of Seasonal"
+                        : isId
+                          ? "Tertinggal Musiman"
+                          : "Behind Seasonal"}
                   </Badge>
                 )}
               </div>
-            </Card>
+            </button>
 
-            <Card className="p-3">
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance(`PRICE:${activeAsset.symbol}`)}
+              className="cursor-pointer rounded-[6px] border border-border bg-card p-3 text-left transition-colors hover:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
+            >
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                 {isId ? "Bulan Terbaik / Terlemah" : "Best / Worst Month"}
               </div>
@@ -383,9 +439,13 @@ export function QuantSeasonalityWorkspace() {
                   </span>
                 </div>
               </div>
-            </Card>
+            </button>
 
-            <Card className="col-span-2 p-3 lg:col-span-1">
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance(`PRICE:${activeAsset.symbol}`)}
+              className="col-span-2 cursor-pointer rounded-[6px] border border-border bg-card p-3 text-left transition-colors hover:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)] lg:col-span-1"
+            >
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                 {isId
                   ? `Bulan Berjalan (${monthHeaders[currentMonthIdx - 1] ?? "—"})`
@@ -402,9 +462,14 @@ export function QuantSeasonalityWorkspace() {
                   className="text-xs font-semibold"
                   style={{
                     color:
-                      (kpiStats.currentMonthObj?.medianPct ?? 0) >= 0
-                        ? "var(--semantic-profit)"
-                        : "var(--semantic-loss)"
+                      kpiStats.currentMonthObj?.medianPct === null ||
+                      kpiStats.currentMonthObj?.medianPct === undefined
+                        ? "var(--ink-muted)"
+                        : kpiStats.currentMonthObj.medianPct > 0
+                          ? "var(--semantic-profit)"
+                          : kpiStats.currentMonthObj.medianPct < 0
+                            ? "var(--semantic-loss)"
+                            : "var(--ink-secondary)"
                   }}
                 >
                   {formatSignedPct(kpiStats.currentMonthObj?.medianPct, 2)}
@@ -413,7 +478,7 @@ export function QuantSeasonalityWorkspace() {
               <div className="mt-0.5 text-[10px] text-[var(--ink-muted)]">
                 {isId ? "Win Rate · Median Historis" : "Win Rate · Historical Median"}
               </div>
-            </Card>
+            </button>
           </div>
 
           <QuantSeasonalityCharts

@@ -1,5 +1,6 @@
 import { useMemo } from "react"
-import { ArrowRight, ShieldWarning } from "@phosphor-icons/react"
+import { ArrowRight, GitBranch, ShieldWarning } from "@phosphor-icons/react"
+import { useTerminal } from "@/context/TerminalContext"
 import type {
   FxG8InstitutionalBundle,
   I095CryptoInstBundle,
@@ -15,6 +16,7 @@ import {
   resolveLatestOfrRepoSpread
 } from "@/lib/i096Format"
 import type { PageId } from "@/lib/navigation"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 
@@ -22,6 +24,7 @@ interface OverviewInstStressStripProps {
   readonly isId: boolean
   readonly deepBundles: Record<string, unknown> | null | undefined
   readonly onNavigatePage: (page: PageId) => void
+  readonly onOpenSeriesProvenance?: (seriesId: string) => void
 }
 
 interface StressTile {
@@ -32,6 +35,24 @@ interface StressTile {
   readonly badge: string
   readonly variant: "profit" | "loss" | "warn" | "secondary" | "phi"
   readonly targetPage: PageId
+  readonly asOf: string | null
+  readonly seriesId?: string
+}
+
+function xccySeverityRank(state: string | null | undefined, bp: number): number {
+  const up = String(state ?? "").trim().toUpperCase()
+  if (up === "USD_SHORTAGE" || up === "SEVERE_STRESS" || up === "STRESS") return 3
+  if (up === "MILD_USD_SHORTAGE" || up === "TIGHT" || up === "ELEVATED") return 2
+  if (up === "NORMAL" || up === "CALM") return 0
+  if (bp <= -40) return 3
+  if (bp <= -15) return 2
+  return 0
+}
+
+function formatAsOfDate(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  return trimmed.length >= 10 ? trimmed.slice(0, 10) : trimmed
 }
 
 export interface OverviewInstStressModel {
@@ -64,6 +85,8 @@ export function buildOverviewInstStressModel(
     const dvpDateNote = dvpSofrRes.isStaggered && dvpSofrRes.ts ? ` (${dvpSofrRes.ts.slice(5)})` : ""
 
     if (isNum(fsi) || isNum(dvpSofrBp)) {
+      const fsiStress = (isNum(fsi) && fsi >= 1.5) || (isNum(dvpSofrBp) && dvpSofrBp >= 15)
+      const fsiElevated = isNum(fsi) && fsi > 0
       out.push({
         id: "ofr_fsi",
         label: "OFR FSI · DVP−SOFR",
@@ -71,19 +94,21 @@ export function buildOverviewInstStressModel(
         sub: isNum(dvpSofrBp)
           ? `DVP−SOFR ${dvpSofrBp > 0 ? "+" : ""}${dvpSofrBp.toFixed(1)}bp${dvpDateNote}`
           : "OFR STFM",
-        badge:
-          (isNum(fsi) && fsi >= 1.5) || (isNum(dvpSofrBp) && dvpSofrBp >= 15)
-            ? "STRESS"
-            : isNum(fsi) && fsi > 0
-              ? "ELEVATED"
+        badge: fsiStress
+          ? isId
+            ? "STRES"
+            : "STRESS"
+          : fsiElevated
+            ? isId
+              ? "MENINGKAT"
+              : "ELEVATED"
+            : isId
+              ? "TENANG"
               : "CALM",
-        variant:
-          (isNum(fsi) && fsi >= 1.5) || (isNum(dvpSofrBp) && dvpSofrBp >= 15)
-            ? "loss"
-            : isNum(fsi) && fsi > 0
-              ? "warn"
-              : "profit",
-        targetPage: "desk_plumbing"
+        variant: fsiStress ? "loss" : fsiElevated ? "warn" : "profit",
+        targetPage: "desk_plumbing",
+        asOf: formatAsOfDate(volPlumb?.ofr_fsi?.as_of ?? dvpSofrRes.ts ?? volPlumb?.as_of),
+        seriesId: "OFR:FSI_TOTAL"
       })
     }
 
@@ -91,6 +116,7 @@ export function buildOverviewInstStressModel(
     const vvix = cboe.find((c) => c.symbol.toUpperCase() === "VVIX")
     const cor1m = cboe.find((c) => c.symbol.toUpperCase() === "COR1M")
     if (vvix || cor1m) {
+      const hasVolNum = isNum(vvix?.value) || isNum(cor1m?.value)
       const stressed =
         (isNum(vvix?.value) && vvix.value >= 110) || (isNum(cor1m?.value) && cor1m.value >= 45)
       out.push({
@@ -98,9 +124,21 @@ export function buildOverviewInstStressModel(
         label: "VVIX / COR1M",
         value: `${isNum(vvix?.value) ? vvix.value.toFixed(1) : "—"} / ${isNum(cor1m?.value) ? cor1m.value.toFixed(1) : "—"}`,
         sub: isId ? "Permukaan Vol & Korelasi" : "Vol-of-Vol & Implied Corr",
-        badge: stressed ? "HEDGED" : "CONTAINED",
-        variant: stressed ? "loss" : "profit",
-        targetPage: "desk_plumbing"
+        badge: !hasVolNum
+          ? isId
+            ? "MENUNGGU"
+            : "PENDING"
+          : stressed
+            ? isId
+              ? "LINDUNG NILAI"
+              : "HEDGED"
+            : isId
+              ? "TERKENDALI"
+              : "CONTAINED",
+        variant: !hasVolNum ? "secondary" : stressed ? "loss" : "profit",
+        targetPage: "desk_plumbing",
+        asOf: formatAsOfDate(vvix?.ts ?? cor1m?.ts ?? volPlumb?.as_of),
+        seriesId: "CBOE:VVIX"
       })
     }
 
@@ -119,16 +157,27 @@ export function buildOverviewInstStressModel(
         label: "UST Basis-Trade",
         value: worstBasis && isNum(worstBasis.z_3y) ? `${worstBasis.instrument} ${worstBasis.z_3y.toFixed(2)}σ` : "—",
         sub: `${cot30.crowded_count ?? 0}/${cot30.total_contracts ?? 30} COT crowded`,
-        badge: squeeze ? "SQUEEZE" : crowdedCalm ? "CROWDED (REPO CALM)" : "NORMAL",
+        badge: squeeze
+          ? "SQUEEZE"
+          : crowdedCalm
+            ? isId
+              ? "PADAT (REPO TENANG)"
+              : "CROWDED (REPO CALM)"
+            : "NORMAL",
         variant: squeeze ? "loss" : crowdedCalm ? "warn" : "secondary",
-        targetPage: "desk_plumbing"
+        targetPage: "desk_plumbing",
+        asOf: formatAsOfDate(cot30.as_of),
+        seriesId: worstBasis ? `COT:${worstBasis.instrument}_Z3Y` : "COT:ZN_Z3Y"
       })
     }
 
     const xccyPairs = (globalFx?.fx_xccy_term_structure?.pairs ?? []).filter((p) => isNum(p.front_3m_bp))
     const worstXccy = xccyPairs.reduce<(typeof xccyPairs)[number] | null>((acc, p) => {
-      if (!acc || (p.front_3m_bp ?? 0) < (acc.front_3m_bp ?? 0)) return p
-      return acc
+      if (!acc) return p
+      const pRank = xccySeverityRank(p.state, p.front_3m_bp ?? 0)
+      const accRank = xccySeverityRank(acc.state, acc.front_3m_bp ?? 0)
+      if (pRank !== accRank) return pRank > accRank ? p : acc
+      return (p.front_3m_bp ?? 0) < (acc.front_3m_bp ?? 0) ? p : acc
     }, null)
     if (worstXccy && isNum(worstXccy.front_3m_bp)) {
       const stateUp = String(worstXccy.state ?? "").trim().toUpperCase()
@@ -139,9 +188,13 @@ export function buildOverviewInstStressModel(
         stateUp === "ELEVATED" ||
         (!stateUp && worstXccy.front_3m_bp <= -15)
       const xccyBadge = severeShortage
-        ? "SHORTAGE"
+        ? isId
+          ? "DEFISIT USD"
+          : "SHORTAGE"
         : stateUp === "MILD_USD_SHORTAGE"
-          ? "MILD SHORTAGE"
+          ? isId
+            ? "DEFISIT RINGAN"
+            : "MILD SHORTAGE"
           : stateUp || "NORMAL"
       const xccyVariant: StressTile["variant"] = severeShortage
         ? "loss"
@@ -155,16 +208,23 @@ export function buildOverviewInstStressModel(
         sub: worstXccy.rate_quality === "ois_exact" ? "OIS Exact" : worstXccy.rate_quality === "secured_repo_curve" ? "JSDA GC Repo" : worstXccy.rate_source ?? "IMM CIP",
         badge: xccyBadge,
         variant: xccyVariant,
-        targetPage: "desk_global_fx"
+        targetPage: "desk_global_fx",
+        asOf: formatAsOfDate(globalFx?.fx_xccy_term_structure?.as_of ?? globalFx?.as_of),
+        seriesId: `XCCY:${worstXccy.pair}_3M`
       })
     }
 
     const btcOpt = crypto?.deribit?.find((d) => d.currency.toUpperCase() === "BTC") ?? crypto?.deribit?.[0]
-    const worstPeg = (crypto?.stablecoins ?? []).reduce<{ sym: string; bp: number } | null>((acc, s) => {
-      if (!isNum(s.peg_dev_bp)) return acc
-      if (!acc || Math.abs(s.peg_dev_bp) > Math.abs(acc.bp)) return { sym: s.symbol, bp: s.peg_dev_bp }
-      return acc
-    }, null)
+    const worstPeg = (crypto?.stablecoins ?? []).reduce<{ sym: string; bp: number; ts: string | null } | null>(
+      (acc, s) => {
+        if (!isNum(s.peg_dev_bp)) return acc
+        if (!acc || Math.abs(s.peg_dev_bp) > Math.abs(acc.bp)) {
+          return { sym: s.symbol, bp: s.peg_dev_bp, ts: s.ts ?? null }
+        }
+        return acc
+      },
+      null
+    )
     if (btcOpt || worstPeg) {
       const cryptoStress =
         (isNum(btcOpt?.dvol_close) && btcOpt.dvol_close >= 80) ||
@@ -174,16 +234,26 @@ export function buildOverviewInstStressModel(
         label: "BTC DVOL · Peg",
         value: isNum(btcOpt?.dvol_close) ? `DVOL ${btcOpt.dvol_close.toFixed(1)}` : "—",
         sub: worstPeg ? `${worstPeg.sym} ${worstPeg.bp > 0 ? "+" : ""}${worstPeg.bp.toFixed(1)}bp` : "Deribit / Stables",
-        badge: cryptoStress ? "STRESS" : "BALANCED",
+        badge: cryptoStress
+          ? isId
+            ? "STRES"
+            : "STRESS"
+          : isId
+            ? "SEIMBANG"
+            : "BALANCED",
         variant: cryptoStress ? "loss" : "phi",
-        targetPage: "desk_crypto_inst"
+        targetPage: "desk_crypto_inst",
+        asOf: formatAsOfDate(btcOpt?.ts ?? worstPeg?.ts ?? crypto?.as_of),
+        seriesId: "DERIBIT:BTC_DVOL"
       })
     }
 
-    const tightestComex = (metals?.comex_stocks ?? []).reduce<{ metal: string; pct: number } | null>(
+    const tightestComex = (metals?.comex_stocks ?? []).reduce<{ metal: string; pct: number; ts: string | null } | null>(
       (acc, c) => {
         if (!isNum(c.registered_pct)) return acc
-        if (!acc || c.registered_pct < acc.pct) return { metal: c.metal, pct: c.registered_pct }
+        if (!acc || c.registered_pct < acc.pct) {
+          return { metal: c.metal, pct: c.registered_pct, ts: c.ts ?? null }
+        }
         return acc
       },
       null
@@ -191,14 +261,28 @@ export function buildOverviewInstStressModel(
     const crudeEia = metals?.eia_weekly?.rows?.find((r) => r.series_id === "WCESTUS1")
     if (tightestComex || crudeEia) {
       const tight = tightestComex !== null && tightestComex.pct <= 20
+      const comexCode =
+        tightestComex?.metal.toUpperCase() === "SILVER"
+          ? "SI"
+          : tightestComex?.metal.toUpperCase() === "COPPER"
+            ? "HG"
+            : "GC"
       out.push({
         id: "phys_comm",
         label: "COMEX · EIA",
         value: tightestComex ? `${tightestComex.metal} ${tightestComex.pct.toFixed(1)}%` : "—",
         sub: crudeEia ? `Crude ${formatEiaWowChange(crudeEia.wow_change, crudeEia.unit)}` : "Physical Supply",
-        badge: tight ? "TIGHT" : "SUPPLY OK",
+        badge: tight
+          ? isId
+            ? "KETAT"
+            : "TIGHT"
+          : isId
+            ? "PASOKAN AMAN"
+            : "SUPPLY OK",
         variant: tight ? "warn" : "secondary",
-        targetPage: "desk_commodities"
+        targetPage: "desk_commodities",
+        asOf: formatAsOfDate(tightestComex?.ts ?? crudeEia?.ts ?? metals?.as_of),
+        seriesId: tightestComex ? `COMEX:${comexCode}_REG_PCT` : "EIA:CRUDE_COMMERCIAL"
       })
     }
 
@@ -260,11 +344,67 @@ export function buildOverviewInstStressModel(
     return { tiles: out, g8FxPill }
 }
 
+function renderTileLabel(tile: StressTile) {
+  if (tile.id === "ofr_fsi") {
+    return (
+      <span className="font-mono-num inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+        <GlossaryTerm termKey="ofr_stfm_fsi" label="OFR FSI" className="text-[9px]" />
+        <span>·</span>
+        <GlossaryTerm termKey="ofr_dvp_repo" label="DVP−SOFR" className="text-[9px]" />
+      </span>
+    )
+  }
+  if (tile.id === "vol_surface") {
+    return (
+      <span className="font-mono-num inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+        <GlossaryTerm termKey="vvix_cor_vol" label="VVIX/COR1M" className="text-[9px]" />
+      </span>
+    )
+  }
+  if (tile.id === "basis_trade") {
+    return (
+      <span className="font-mono-num inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+        <GlossaryTerm termKey="treasury_basis_trade_squeeze" label="UST Basis" className="text-[9px]" />
+      </span>
+    )
+  }
+  if (tile.id === "worst_xccy") {
+    return (
+      <span className="font-mono-num inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+        <GlossaryTerm termKey="fx_xccy_cip_basis" label="XCCY 3M" className="text-[9px]" />
+      </span>
+    )
+  }
+  if (tile.id === "crypto_inst") {
+    return (
+      <span className="font-mono-num inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+        <GlossaryTerm termKey="deribit_dvol_skew" label="BTC DVOL" className="text-[9px]" />
+      </span>
+    )
+  }
+  if (tile.id === "phys_comm") {
+    return (
+      <span className="font-mono-num inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+        <GlossaryTerm termKey="comex_registered_eligible" label="COMEX" className="text-[9px]" />
+        <span>· EIA</span>
+      </span>
+    )
+  }
+  return (
+    <span className="truncate font-mono-num text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
+      {tile.label}
+    </span>
+  )
+}
+
 export function OverviewInstStressStrip({
   isId,
   deepBundles,
-  onNavigatePage
+  onNavigatePage,
+  onOpenSeriesProvenance
 }: OverviewInstStressStripProps) {
+  const { openSeriesProvenance } = useTerminal()
+  const handleProvenance = onOpenSeriesProvenance ?? openSeriesProvenance
   const tiles = useMemo(
     () => buildOverviewInstStressModel(deepBundles, isId),
     [deepBundles, isId]
@@ -279,7 +419,7 @@ export function OverviewInstStressStrip({
           <div className="flex items-center gap-1.5">
             <ShieldWarning size={14} className="text-[var(--accent-phi)]" />
             <span className="font-mono-num text-[10px] font-semibold tracking-wider text-foreground uppercase">
-              {isId ? "Radar Stres Institusi Live · 4 Meja Khusus" : "Live Institutional Stress Strip · 4 Dedicated Desks"}
+              {isId ? "Monitor Stres Institusi Live · 4 Meja Khusus" : "Live Institutional Stress Strip · 4 Dedicated Desks"}
             </span>
           </div>
           {tiles.g8FxPill && (
@@ -294,37 +434,56 @@ export function OverviewInstStressStrip({
               </Badge>
             </button>
           )}
+          <GlossaryTerm termKey="move_skew_vol" label="MOVE" className="font-mono-num text-[10px]" />
         </div>
         <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-          {isId ? "Klik ubin untuk membuka Meja Institusi lengkap" : "Click any tile to jump into its Institutional Desk"}
+          {isId
+            ? "Klik panel mana saja untuk membuka Meja Institusi lengkap"
+            : "Click any panel to open its full Institutional Desk"}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
         {tiles.tiles.map((t) => (
-          <button
+          <div
             key={t.id}
-            type="button"
-            onClick={() => onNavigatePage(t.targetPage)}
-            className="flex cursor-pointer flex-col justify-between gap-1 rounded-[5px] border border-border bg-secondary/40 p-2.5 text-left transition-colors hover:border-[var(--accent-phi)]"
+            className="flex flex-col justify-between gap-1 rounded-[5px] border border-border bg-secondary/40 p-2.5 text-left transition-colors hover:border-[var(--accent-phi)]"
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="truncate font-mono-num text-[9px] font-semibold text-[var(--ink-muted)] uppercase">
-                {t.label}
-              </span>
+              {renderTileLabel(t)}
               <Badge variant={t.variant} className="shrink-0 text-[8px]">
                 {t.badge}
               </Badge>
             </div>
-            <div className="font-mono-num truncate text-xs font-semibold text-foreground">
-              {t.value}
+            <button
+              type="button"
+              onClick={() => onNavigatePage(t.targetPage)}
+              className="w-full cursor-pointer text-left"
+            >
+              <div className="font-mono-num truncate text-xs font-semibold text-foreground">
+                {t.value}
+              </div>
+              <div className="mt-0.5 flex items-center justify-between gap-1">
+                <span className="font-mono-num truncate text-[9px] text-[var(--ink-secondary)]">
+                  {t.sub}
+                </span>
+                <ArrowRight size={10} className="shrink-0 text-[var(--accent-phi)]" />
+              </div>
+            </button>
+            <div className="font-mono-num flex items-center justify-between gap-1 border-t border-border/50 pt-1 text-[9px] text-[var(--ink-muted)]">
+              <span className="truncate">{t.asOf ?? "—"}</span>
+              {t.seriesId && (
+                <button
+                  type="button"
+                  onClick={() => handleProvenance(t.seriesId!)}
+                  aria-label={isId ? `Audit seri ${t.seriesId}` : `Inspect provenance ${t.seriesId}`}
+                  className="inline-flex cursor-pointer items-center gap-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-phi)]"
+                >
+                  <GitBranch size={10} aria-hidden="true" />
+                  <span>{isId ? "Audit" : "Audit"}</span>
+                </button>
+              )}
             </div>
-            <div className="flex items-center justify-between gap-1">
-              <span className="font-mono-num truncate text-[9px] text-[var(--ink-secondary)]">
-                {t.sub}
-              </span>
-              <ArrowRight size={10} className="shrink-0 text-[var(--accent-phi)]" />
-            </div>
-          </button>
+          </div>
         ))}
       </div>
     </Card>

@@ -56,7 +56,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[3px] px-2.5 py-1 text-xs font-medium whitespace-nowrap text-[var(--ink-secondary)] transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-45",
+        "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[3px] px-2.5 py-1 text-xs font-medium whitespace-nowrap text-[var(--ink-secondary)] transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)] disabled:pointer-events-none disabled:opacity-45",
         "data-[state=active]:bg-card data-[state=active]:text-[var(--accent-phi)] data-[state=active]:shadow-xs",
         "[[data-variant=line]_&]:rounded-none [[data-variant=line]_&]:border-b-2 [[data-variant=line]_&]:border-transparent [[data-variant=line]_&]:bg-transparent [[data-variant=line]_&]:pb-2 [[data-variant=line]_&]:shadow-none [[data-variant=line]_&]:data-[state=active]:border-[var(--accent-phi)] [[data-variant=line]_&]:data-[state=active]:bg-transparent",
         className
@@ -73,7 +73,7 @@ function TabsContent({
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
-      className={cn("outline-none", className)}
+      className={cn("focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]", className)}
       {...props}
     />
   )

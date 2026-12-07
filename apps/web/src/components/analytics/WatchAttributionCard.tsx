@@ -1,9 +1,12 @@
 import { memo, useMemo } from "react"
 import {
+  ArrowSquareOut,
+  Books,
   Compass,
   Scales,
   ShieldCheck,
   ShieldWarning,
+  TerminalWindow,
   TrendDown,
   TrendUp
 } from "@phosphor-icons/react"
@@ -12,6 +15,7 @@ import type {
   WatchSignalAttribution
 } from "@phark/shared"
 import { cn } from "../../lib/cn"
+import { getWatchUrl } from "../../lib/watchUrl"
 
 interface WatchAttributionCardProps {
   readonly attribution?: WatchSignalAttribution | null
@@ -165,6 +169,8 @@ export const WatchAttributionCard = memo(function WatchAttributionCard({
   const { alphaDecomposition: alpha } = attribution
   const totalTrades = attribution.taggedTrades + attribution.untaggedTrades
   const badge = verdictPill(alpha.verdict, isId)
+  const watchUrl = getWatchUrl()
+  const researchWikiUrl = "https://research.srikresna.tech"
 
   return (
     <section className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
@@ -182,6 +188,26 @@ export const WatchAttributionCard = memo(function WatchAttributionCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={watchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-mono-num inline-flex items-center gap-1 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[10.5px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
+          >
+            <TerminalWindow size={12} aria-hidden="true" />
+            <span>Watch</span>
+            <ArrowSquareOut size={11} aria-hidden="true" />
+          </a>
+          <a
+            href={researchWikiUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-mono-num inline-flex items-center gap-1 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[10.5px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+          >
+            <Books size={12} aria-hidden="true" />
+            <span>{isId ? "Wiki Riset" : "Research Wiki"}</span>
+            <ArrowSquareOut size={11} aria-hidden="true" />
+          </a>
           <span className="font-mono-num rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[10.5px] text-[var(--ink-secondary)]">
             {isId ? "Cakupan:" : "Coverage:"}{" "}
             <strong className="text-[var(--ink-primary)]">

@@ -30,6 +30,19 @@ export interface OverviewRecomputedAsset {
   }
 }
 
+export function isAssetDisplayOnlyPendingRq09(asset: AssetImpactItem): boolean {
+  const topStatus = (asset as { readonly calibration_status?: string | null }).calibration_status
+  if (String(topStatus ?? "").trim().toUpperCase() === "DISPLAY_ONLY_PENDING_RQ09") return true
+  return asset.drivers.some(
+    (d) => String(d.calibration_status ?? "").trim().toUpperCase() === "DISPLAY_ONLY_PENDING_RQ09"
+  )
+}
+
+function signedChangeColor(val: number | null | undefined): string {
+  if (typeof val !== "number" || !Number.isFinite(val) || val === 0) return "var(--ink-secondary)"
+  return val > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+}
+
 function verdictVariant(verdict: AssetImpactItem["verdict"]): "profit" | "loss" | "warn" {
   if (verdict === "TAILWIND") return "profit"
   if (verdict === "HEADWIND") return "loss"
@@ -39,6 +52,7 @@ function verdictVariant(verdict: AssetImpactItem["verdict"]): "profit" | "loss" 
 interface OverviewPinnedWatchlistProps {
   readonly isId: boolean
   readonly pinnedWatchlistItems: readonly OverviewRecomputedAsset[]
+  readonly vetoedSymbols?: ReadonlySet<string>
   readonly activePlans: readonly CrmTradingPlanItem[]
   readonly openTrades: readonly CrmTradeJournalItem[]
   readonly nextHighImpact: NextHighImpactInfo | null
@@ -48,6 +62,7 @@ interface OverviewPinnedWatchlistProps {
 export function OverviewPinnedWatchlist({
   isId,
   pinnedWatchlistItems,
+  vetoedSymbols,
   activePlans,
   openTrades,
   nextHighImpact,
@@ -77,13 +92,16 @@ export function OverviewPinnedWatchlist({
           const eod = canonical.price_eod
           const fast = canonical.fast_daily_bias
           const hasCryptoVeto = Boolean(canonical.crypto_risk_context?.veto_active)
+          const hasFxCarryVeto = Boolean(canonical.fx_risk_context?.carry_veto_active)
+          const isVetoedBySheet = Boolean(vetoedSymbols?.has(canonical.symbol.toUpperCase()))
+          const isDisplayOnly = isAssetDisplayOnlyPendingRq09(canonical)
           const hasMetalsOverlay = Boolean(
             canonical.metals_regime_context?.defensive_long_overlay_active
           )
           const crmStatus = evaluateCrmSyncForAsset(
             canonical.symbol,
             live.verdict,
-            hasCryptoVeto,
+            hasCryptoVeto || hasFxCarryVeto || isVetoedBySheet,
             activePlans,
             openTrades
           )
@@ -125,14 +143,7 @@ export function OverviewPinnedWatchlist({
               <div className="font-mono-num flex flex-wrap items-center gap-2 text-[10px] text-[var(--ink-secondary)]">
                 <span>
                   1D{" "}
-                  <strong
-                    style={{
-                      color:
-                        (eod?.chg_1d_pct ?? 0) >= 0
-                          ? "var(--semantic-profit)"
-                          : "var(--semantic-loss)"
-                    }}
-                  >
+                  <strong style={{ color: signedChangeColor(eod?.chg_1d_pct) }}>
                     {eod?.chg_1d_pct !== null && eod?.chg_1d_pct !== undefined
                       ? `${formatSigned(eod.chg_1d_pct, 2)}%`
                       : "—"}
@@ -140,14 +151,7 @@ export function OverviewPinnedWatchlist({
                 </span>
                 <span>
                   5D{" "}
-                  <strong
-                    style={{
-                      color:
-                        (eod?.chg_5d_pct ?? 0) >= 0
-                          ? "var(--semantic-profit)"
-                          : "var(--semantic-loss)"
-                    }}
-                  >
+                  <strong style={{ color: signedChangeColor(eod?.chg_5d_pct) }}>
                     {eod?.chg_5d_pct !== null && eod?.chg_5d_pct !== undefined
                       ? `${formatSigned(eod.chg_5d_pct, 2)}%`
                       : "—"}
@@ -155,14 +159,7 @@ export function OverviewPinnedWatchlist({
                 </span>
                 <span>
                   20D{" "}
-                  <strong
-                    style={{
-                      color:
-                        (eod?.chg_20d_pct ?? 0) >= 0
-                          ? "var(--semantic-profit)"
-                          : "var(--semantic-loss)"
-                    }}
-                  >
+                  <strong style={{ color: signedChangeColor(eod?.chg_20d_pct) }}>
                     {eod?.chg_20d_pct !== null && eod?.chg_20d_pct !== undefined
                       ? `${formatSigned(eod.chg_20d_pct, 2)}%`
                       : "—"}
@@ -171,9 +168,24 @@ export function OverviewPinnedWatchlist({
               </div>
 
               <div className="flex flex-wrap items-center gap-1">
+                {isDisplayOnly && (
+                  <Badge variant="warn" className="text-[9px]">
+                    DISPLAY ONLY (RQ-09)
+                  </Badge>
+                )}
                 {hasCryptoVeto && (
                   <Badge variant="loss" className="text-[9px]">
                     {isId ? "Proteksi Risiko Kripto" : "Crypto Risk Guardrail"}
+                  </Badge>
+                )}
+                {hasFxCarryVeto && (
+                  <Badge variant="loss" className="text-[9px]">
+                    {isId ? "Veto Carry FX" : "FX Carry Veto"}
+                  </Badge>
+                )}
+                {!hasCryptoVeto && !hasFxCarryVeto && isVetoedBySheet && (
+                  <Badge variant="loss" className="text-[9px]">
+                    {isId ? "VETO / FLAT (0.00×)" : "VETO / FLAT (0.00×)"}
                   </Badge>
                 )}
                 {hasMetalsOverlay && (
@@ -181,9 +193,9 @@ export function OverviewPinnedWatchlist({
                     {isId ? "Overlay Defensif Logam" : "Metals Defensive Overlay"}
                   </Badge>
                 )}
-                {!hasCryptoVeto && !hasMetalsOverlay && (
+                {!hasCryptoVeto && !hasFxCarryVeto && !isVetoedBySheet && !hasMetalsOverlay && (
                   <Badge variant="outline" className="text-[9px]">
-                    GATE CLEAR
+                    {isId ? "GERBANG BERSIH" : "GATE CLEAR"}
                   </Badge>
                 )}
                 <PreEventExposureBadge symbol={canonical.symbol} nextEvent={nextHighImpact} />
@@ -197,6 +209,13 @@ export function OverviewPinnedWatchlist({
   )
 }
 
+export interface VerdictCounts {
+  readonly total: number
+  readonly tailwind: number
+  readonly mixed: number
+  readonly headwind: number
+}
+
 interface OverviewAssetMapProps {
   readonly isId: boolean
   readonly modified: boolean
@@ -206,6 +225,8 @@ interface OverviewAssetMapProps {
   readonly watchlistSet: ReadonlySet<string>
   readonly catalogCountLabel: string
   readonly counts: { readonly tailwind: number; readonly mixed: number; readonly headwind: number }
+  readonly pitCounts?: VerdictCounts
+  readonly displayOnlyCounts?: VerdictCounts
   readonly visibleAssets: readonly OverviewRecomputedAsset[]
   readonly activePlans: readonly CrmTradingPlanItem[]
   readonly openTrades: readonly CrmTradeJournalItem[]
@@ -224,6 +245,8 @@ export function OverviewAssetMap({
   watchlistSet,
   catalogCountLabel,
   counts,
+  pitCounts,
+  displayOnlyCounts,
   visibleAssets,
   activePlans,
   openTrades,
@@ -232,6 +255,14 @@ export function OverviewAssetMap({
   onToggleWatchlistSymbol,
   onNavigatePage
 }: OverviewAssetMapProps) {
+  const headlineCounts = pitCounts ?? {
+    total: visibleAssets.length,
+    tailwind: counts.tailwind,
+    mixed: counts.mixed,
+    headwind: counts.headwind
+  }
+  const hasDisplaySplit = Boolean(displayOnlyCounts && displayOnlyCounts.total > 0)
+
   return (
     <Card className="p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -242,9 +273,20 @@ export function OverviewAssetMap({
                 ? `Peta ${visibleAssets.length || 39} Aset Utama`
                 : `${visibleAssets.length || 39}-Asset Market Map`}
             </h2>
-            <Badge variant="profit">▲ {counts.tailwind} Tailwind</Badge>
-            <Badge variant="warn">● {counts.mixed} Mixed</Badge>
-            <Badge variant="loss">▼ {counts.headwind} Headwind</Badge>
+            {hasDisplaySplit && (
+              <Badge variant="phi" className="text-[10px]">
+                {isId ? `${headlineCounts.total} PIT Terkalibrasi:` : `${headlineCounts.total} PIT-Calibrated:`}
+              </Badge>
+            )}
+            <Badge variant="profit">▲ {headlineCounts.tailwind} Tailwind</Badge>
+            <Badge variant="warn">● {headlineCounts.mixed} Mixed</Badge>
+            <Badge variant="loss">▼ {headlineCounts.headwind} Headwind</Badge>
+            {hasDisplaySplit && displayOnlyCounts && (
+              <Badge variant="outline" className="font-mono-num text-[10px]">
+                {displayOnlyCounts.total} DISPLAY ONLY (RQ-09): ▲{displayOnlyCounts.tailwind} · ●
+                {displayOnlyCounts.mixed} · ▼{displayOnlyCounts.headwind}
+              </Badge>
+            )}
           </div>
           <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
             {isId
@@ -302,6 +344,7 @@ export function OverviewAssetMap({
                     const eod = canonical.price_eod
                     const scoreChanged = modified && live.score !== live.baselineScore
                     const isWatched = watchlistSet.has(canonical.symbol)
+                    const isDisplayOnly = isAssetDisplayOnlyPendingRq09(canonical)
                     const cardCrmSync = evaluateCrmSyncForAsset(
                       canonical.symbol,
                       live.verdict,
@@ -331,10 +374,16 @@ export function OverviewAssetMap({
                             <div className="truncate text-[11px] text-[var(--ink-muted)]">
                               {canonical.name}
                             </div>
-                            {(cardCrmSync.hasActive ||
+                            {(isDisplayOnly ||
+                              cardCrmSync.hasActive ||
                               Boolean(canonical.crypto_risk_context?.veto_active) ||
                               Boolean(nextHighImpact?.affectedSymbols.includes(canonical.symbol))) && (
                               <div className="mt-1 flex flex-wrap items-center gap-1">
+                                {isDisplayOnly && (
+                                  <Badge variant="warn" className="text-[9px]">
+                                    DISPLAY ONLY (RQ-09)
+                                  </Badge>
+                                )}
                                 {canonical.crypto_risk_context?.veto_active && (
                                   <Badge variant="loss" className="text-[9px]">
                                     {isId ? "Proteksi Risiko Kripto" : "Crypto Risk Guardrail"}
@@ -387,12 +436,7 @@ export function OverviewAssetMap({
                             {eod && eod.chg_1d_pct !== null && (
                               <span
                                 className="ml-1.5 text-[10px]"
-                                style={{
-                                  color:
-                                    eod.chg_1d_pct >= 0
-                                      ? "var(--semantic-profit)"
-                                      : "var(--semantic-loss)"
-                                }}
+                                style={{ color: signedChangeColor(eod.chg_1d_pct) }}
                               >
                                 {formatSigned(eod.chg_1d_pct, 2)}%
                               </span>
@@ -404,11 +448,13 @@ export function OverviewAssetMap({
                               className="font-semibold"
                               style={{
                                 color:
-                                  live.verdict === "TAILWIND"
-                                    ? "var(--semantic-profit)"
-                                    : live.verdict === "HEADWIND"
-                                      ? "var(--semantic-loss)"
-                                      : "var(--semantic-warn)"
+                                  live.score === 0
+                                    ? "var(--ink-secondary)"
+                                    : live.verdict === "TAILWIND"
+                                      ? "var(--semantic-profit)"
+                                      : live.verdict === "HEADWIND"
+                                        ? "var(--semantic-loss)"
+                                        : "var(--semantic-warn)"
                               }}
                             >
                               {formatSigned(live.score, 0)}

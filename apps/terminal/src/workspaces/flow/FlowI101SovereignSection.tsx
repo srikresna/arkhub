@@ -244,7 +244,16 @@ export function FlowI101SovereignSection({
                         className="font-mono-num inline-flex items-center gap-1 rounded-[3px] border border-border bg-secondary/60 px-2 py-0.5 text-[10px]"
                       >
                         <span className="text-[var(--ink-muted)]">{sl.label}</span>
-                        <strong style={{ color: val < 0 ? "var(--semantic-loss)" : "var(--semantic-profit)" }}>
+                        <strong
+                          style={{
+                            color:
+                              val < 0
+                                ? "var(--semantic-loss)"
+                                : val > 0
+                                  ? "var(--semantic-profit)"
+                                  : "var(--ink-muted)"
+                          }}
+                        >
                           {fmtSigned(val, 0, "bp")}
                         </strong>
                       </span>

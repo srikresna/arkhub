@@ -263,8 +263,8 @@ export default defineConfig({
             },
             {
               slug: "governance/research-queue",
-              label: "Open Research Queue (RQ-01–RQ-06)",
-              translations: { id: "Antrean Riset Terbuka (RQ-01–RQ-06)" },
+              label: "Open Research Queue (RQ-01–RQ-09)",
+              translations: { id: "Antrean Riset Terbuka (RQ-01–RQ-09)" },
             },
             {
               label: "ΦARK WATCH Terminal ↗",

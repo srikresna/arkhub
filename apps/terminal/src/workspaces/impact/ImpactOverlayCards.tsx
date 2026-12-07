@@ -60,7 +60,11 @@ export function ImpactSeasonalAndFxCards({
           <div className="flex flex-wrap items-center gap-3">
             <div className="font-mono-num inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
               <CalendarBlank size={13} />
-              <span>{isId ? "Konteks Musiman (15Y)" : "Seasonal Context (15Y)"}</span>
+              <span>
+                {isId
+                  ? `Konteks Musiman (15Y · n=${seasonal15y.nYears}Y)`
+                  : `Seasonal Context (15Y · n=${seasonal15y.nYears}Y)`}
+              </span>
             </div>
             <div className="font-mono-num flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
               <span className="text-[var(--ink-secondary)]">
@@ -77,9 +81,11 @@ export function ImpactSeasonalAndFxCards({
                       className="ml-1 font-semibold"
                       style={{
                         color:
-                          seasonalCurrentMonth.medianPct >= 0
+                          seasonalCurrentMonth.medianPct > 0
                             ? "var(--semantic-profit)"
-                            : "var(--semantic-loss)"
+                            : seasonalCurrentMonth.medianPct < 0
+                              ? "var(--semantic-loss)"
+                              : "var(--ink-secondary)"
                       }}
                     >
                       ({formatSigned(seasonalCurrentMonth.medianPct, 2)}%)
@@ -91,9 +97,11 @@ export function ImpactSeasonalAndFxCards({
                 <strong
                   style={{
                     color:
-                      (seasonal15y.ytdCurrentPct ?? 0) >= 0
-                        ? "var(--semantic-profit)"
-                        : "var(--semantic-loss)"
+                      seasonal15y.ytdCurrentPct === null || seasonal15y.ytdCurrentPct === 0
+                        ? "var(--ink-secondary)"
+                        : seasonal15y.ytdCurrentPct > 0
+                          ? "var(--semantic-profit)"
+                          : "var(--semantic-loss)"
                   }}
                 >
                   {seasonal15y.ytdCurrentPct !== null

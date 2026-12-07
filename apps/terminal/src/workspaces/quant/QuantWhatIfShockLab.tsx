@@ -42,9 +42,26 @@ export interface QuantWhatIfShockLabProps {
   readonly onRetryStress?: () => void
 }
 
+type WhatIfBetaMatrix = Omit<MultivariateMacroBetasResult, "method"> & {
+  readonly method: "multivariate_ridge_ols" | "univariate_beta_fallback"
+}
+
+const STRESS_TIGHTENING_KEYS = new Set<keyof WhatIfShockVector>(["dfii10Bp", "hyOasBp", "vixPts"])
+
+function getShockSliderColor(key: keyof WhatIfShockVector, val: number): string {
+  if (val === 0) return "var(--ink-muted)"
+  if (STRESS_TIGHTENING_KEYS.has(key)) {
+    return val < 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+  }
+  if (key === "netLiqB") {
+    return val > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+  }
+  return "var(--accent-phi)"
+}
+
 function buildFallbackMultiBetas(
   corrData: WatchQuantCorrelationResponse | null
-): MultivariateMacroBetasResult | null {
+): WhatIfBetaMatrix | null {
   const mb = corrData?.macroBetas
   if (!mb || !Array.isArray(mb.matrix) || mb.matrix.length === 0) return null
   const assets = corrData?.assets ?? []
@@ -65,8 +82,8 @@ function buildFallbackMultiBetas(
     nByAsset[sym] = maxN
   }
   return {
-    method: "multivariate_ridge_ols",
-    lambda: 1e-6,
+    method: "univariate_beta_fallback",
+    lambda: 0,
     windowDays: mb.windowDays ?? 60,
     assets,
     factors: mb.factors,
@@ -115,8 +132,8 @@ export function QuantWhatIfShockLab({
     () => buildFallbackMultiBetas(corrData ?? corrQuery.data ?? null),
     [corrData, corrQuery.data]
   )
-  const multiBetas = resolvedCorrMulti ?? stressMultiBetas ?? fallbackUnivariateBetas
-  const isUnivariateFallback = !resolvedCorrMulti && !stressMultiBetas && Boolean(fallbackUnivariateBetas)
+  const multiBetas: WhatIfBetaMatrix | null = resolvedCorrMulti ?? stressMultiBetas ?? fallbackUnivariateBetas
+  const isUnivariateFallback = multiBetas?.method === "univariate_beta_fallback"
 
   const baselineContext = useMemo<WhatIfBaselineContext>(() => {
     const impact = impactQuery.data?.impact
@@ -151,7 +168,7 @@ export function QuantWhatIfShockLab({
     if (!multiBetas) return null
     return simulateWhatIfMacroShock({
       shocks,
-      multivariateMacroBetas: multiBetas,
+      multivariateMacroBetas: multiBetas as MultivariateMacroBetasResult,
       baseline: baselineContext,
       portfolioWeights: crmSynced?.weights
     })
@@ -187,15 +204,32 @@ export function QuantWhatIfShockLab({
 
   const handleOpenAudit = () => {
     if (!simulation || !multiBetas) return
-    openCalculationReceipt(
-      buildWhatIfShockReceipt({
-        asOf: corrData?.asOf ?? "latest",
-        windowDays: multiBetas.windowDays,
-        lambda: multiBetas.lambda,
-        weightingMode: weightingModeLabel,
-        sim: simulation
+    const baseReceipt = buildWhatIfShockReceipt({
+      asOf: corrData?.asOf ?? "latest",
+      windowDays: multiBetas.windowDays,
+      lambda: multiBetas.lambda,
+      weightingMode: weightingModeLabel,
+      sim: simulation
+    })
+    if (multiBetas.method === "univariate_beta_fallback") {
+      openCalculationReceipt({
+        ...baseReceipt,
+        title: "What-If Macro Shock Lab (Univariate Beta Fallback)",
+        formula:
+          "method = univariate_beta_fallback (pairwise OLS beta_i,f; no Ridge joint inversion); SimRet_i = sum_f(beta_uni[i,f] * delta_f); Veto gates: RQ-03, RQ-02, BIS-1380",
+        params: baseReceipt.params.map((p) =>
+          p.label === "Estimator"
+            ? { label: "Estimator", value: "univariate_beta_fallback (Pairwise OLS)" }
+            : p
+        ),
+        notes: [
+          "Simulation Mode (not live PIT). Local scenario analysis does not mutate global TerminalContext.calcParams or write to ΦARK Hub.",
+          "Fallback estimator active (method: univariate_beta_fallback): multivariate Ridge OLS beta matrix was unavailable, so pairwise univariate OLS betas are summed across factors and may double-count correlated macro shocks."
+        ]
       })
-    )
+      return
+    }
+    openCalculationReceipt(baseReceipt)
   }
 
   if (!multiBetas || !simulation) {
@@ -239,17 +273,21 @@ export function QuantWhatIfShockLab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-amber-500/50 bg-amber-500/12 px-3.5 py-2 text-xs text-amber-300">
-        <div className="flex items-center gap-2">
-          <Warning size={15} weight="fill" className="shrink-0 text-amber-400" />
-          <span className="font-mono-num font-bold tracking-wider uppercase text-amber-300">SIMULATION MODE · NOT LIVE PIT</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)] px-3.5 py-2 text-xs text-[var(--semantic-warn)]">
+        <div className="flex flex-wrap items-center gap-2">
+          <Warning size={15} weight="fill" className="shrink-0 text-[var(--semantic-warn)]" />
+          <span className="font-mono-num font-bold tracking-wider uppercase text-[var(--semantic-warn)]">
+            {isId ? "Mode Simulasi · Bukan Live PIT" : "Simulation Mode · Not Live PIT"}
+          </span>
           {isUnivariateFallback && (
             <Badge variant="outline" className="font-mono-num text-[9px]">
-              {isId ? "Beta OLS Fallback" : "OLS Beta Fallback"}
+              {isId ? "Univariate Beta Fallback" : "Univariate Beta Fallback"}
             </Badge>
           )}
-          <span className="hidden text-[11px] text-amber-200/85 sm:inline">
-            {isId ? "State lokal saja · tidak mengubah parameter global atau menulis ke ΦARK Hub." : "Local state only · never mutates live PIT parameters or writes to ΦARK Hub."}
+          <span className="hidden text-[11px] text-[var(--ink-secondary)] sm:inline">
+            {isId
+              ? "State lokal saja · tidak mengubah parameter global atau menulis ke ΦARK Hub."
+              : "Local state only · never mutates live PIT parameters or writes to ΦARK Hub."}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -322,14 +360,7 @@ export function QuantWhatIfShockLab({
                 <span className="font-medium text-foreground">{spec.label}</span>
                 <span
                   className="font-mono-num font-semibold"
-                  style={{
-                    color:
-                      val > 0
-                        ? "var(--accent-phi)"
-                        : val < 0
-                          ? "var(--semantic-loss)"
-                          : "var(--ink-muted)"
-                  }}
+                  style={{ color: getShockSliderColor(spec.key, val) }}
                 >
                   {val > 0 ? "+" : ""}
                   {val} {spec.unit}
@@ -417,9 +448,11 @@ export function QuantWhatIfShockLab({
                 className="font-mono-num text-xs font-bold"
                 style={{
                   color:
-                    simulation.portfolioSimulatedPnlPct >= 0
+                    simulation.portfolioSimulatedPnlPct > 0
                       ? "var(--semantic-profit)"
-                      : "var(--semantic-loss)"
+                      : simulation.portfolioSimulatedPnlPct < 0
+                        ? "var(--semantic-loss)"
+                        : "var(--ink-secondary)"
                 }}
               >
                 Hub P&L {formatSigned(simulation.portfolioSimulatedPnlPct, 2)}%
@@ -476,7 +509,7 @@ export function QuantWhatIfShockLab({
                 key={row.symbol}
                 className={cn(
                   "hover:bg-secondary/20",
-                  row.verdictFlipped && "bg-amber-500/5"
+                  row.verdictFlipped && "bg-[var(--semantic-warn-soft)]/45"
                 )}
               >
                 <td className="px-3 py-1.5">
@@ -507,9 +540,11 @@ export function QuantWhatIfShockLab({
                         <strong
                           style={{
                             color:
-                              row.portfolioContributionPct >= 0
+                              row.portfolioContributionPct > 0
                                 ? "var(--semantic-profit)"
-                                : "var(--semantic-loss)"
+                                : row.portfolioContributionPct < 0
+                                  ? "var(--semantic-loss)"
+                                  : "var(--ink-secondary)"
                           }}
                         >
                           {formatSigned(row.portfolioContributionPct, 2)}%

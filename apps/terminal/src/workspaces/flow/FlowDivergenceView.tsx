@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
+import type { LiveVerdict } from "@phark/shared"
 import { ArrowSquareOut, Scales } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi, type QuantDivergenceAssetEntry } from "@/lib/api"
@@ -7,6 +8,8 @@ import { buildDivergenceReceipt } from "@/lib/auditReceipts"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
+import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DivergenceAssetCard } from "@/components/divergence/DivergenceAssetCard"
@@ -36,7 +39,8 @@ export function summarizeDivergenceEntries(entries: readonly QuantDivergenceAsse
 }
 
 export function FlowDivergenceView() {
-  const { locale, openAssetDeepDive } = useTerminal()
+  const { locale, uiMode, openAssetDeepDive } = useTerminal()
+  const beginnerMode = uiMode === "beginner"
   const isId = locale === "id"
   const [filter, setFilter] = useState<DivergenceFilter>("ALL")
   const [expandedSymbol, setExpandedSymbol] = useState<string | null>(null)
@@ -122,7 +126,7 @@ export function FlowDivergenceView() {
     },
     {
       id: "ALIGNED_BULLISH",
-      labelId: "Kompak Bullish",
+      labelId: "Searah Bullish",
       labelEn: "Aligned Bullish",
       count: alignedBullish.length,
       symbols: alignedBullish,
@@ -130,13 +134,33 @@ export function FlowDivergenceView() {
     },
     {
       id: "ALIGNED_BEARISH",
-      labelId: "Kompak Bearish",
+      labelId: "Searah Bearish",
       labelEn: "Aligned Bearish",
       count: alignedBearish.length,
       symbols: alignedBearish,
       accent: "var(--semantic-warn)"
     }
   ]
+
+  const divergenceVerdict: LiveVerdict = {
+    headline: isId
+      ? `Pemindaian ${allEntries.length} aset: ${contrarianBullish.length} Contrarian Bullish${contrarianBullish.length > 0 ? ` (${contrarianBullish.slice(0, 4).join(", ")})` : ""}, ${contrarianBearish.length} Contrarian Bearish${contrarianBearish.length > 0 ? ` (${contrarianBearish.slice(0, 4).join(", ")})` : ""}, ${alignedBullish.length} Searah Bullish, ${alignedBearish.length} Searah Bearish.`
+      : `Scanning ${allEntries.length} assets: ${contrarianBullish.length} Contrarian Bullish${contrarianBullish.length > 0 ? ` (${contrarianBullish.slice(0, 4).join(", ")})` : ""}, ${contrarianBearish.length} Contrarian Bearish${contrarianBearish.length > 0 ? ` (${contrarianBearish.slice(0, 4).join(", ")})` : ""}, ${alignedBullish.length} Aligned Bullish, ${alignedBearish.length} Aligned Bearish.`,
+    watchNextId:
+      "Fokus pada aset dengan label Contrarian Bullish/Bearish saat posisi institusi berlawanan tajam dengan kepadatan spekulan/ritel, lalu konfirmasi dengan arah makro 20D.",
+    watchNextEn:
+      "Focus on Contrarian Bullish/Bearish assets where institutional positioning sharply opposes speculator/retail crowding, then cross-check with the 20D macro score.",
+    severity:
+      contrarianBearish.length > contrarianBullish.length
+        ? "watch"
+        : contrarianBullish.length > 0
+          ? "opportunity"
+          : "calm",
+    staleWarning: null,
+    simulationNote: null,
+    minObsNote: null,
+    tier: "A"
+  }
 
   const receiptTarget =
     (expandedSymbol ? allEntries.find((a) => a.symbol === expandedSymbol) : null) ??
@@ -146,6 +170,11 @@ export function FlowDivergenceView() {
 
   return (
     <div className="space-y-4">
+      <LiveVerdictBanner
+        verdict={divergenceVerdict}
+        label={isId ? "Kesimpulan Live · Divergensi Posisi" : "Live Verdict · Positioning Divergence"}
+      />
+
       <Card>
         <CardHeader className="pb-3">
           <div className="space-y-0.5">
@@ -157,10 +186,26 @@ export function FlowDivergenceView() {
                   : "Institutional vs Retail Positioning Divergence"}
               </span>
             </CardTitle>
-            <CardDescription>
-              {isId
-                ? "Bandingkan posisi modal besar (CFTC COT & Dinding Opsi CME) melawan kepadatan ritel/spekulan (Non-Rep, Fear & Greed, Spot ETF, Funding & Likuidasi OKX)."
-                : "Compare institutional positioning (CFTC COT & CME Options OI Walls) against retail/speculator crowding (Non-Rep, Fear & Greed, Spot ETFs, OKX Funding & Liquidations)."}
+            <CardDescription className="leading-relaxed">
+              {isId ? (
+                <>
+                  Bandingkan posisi modal besar (CFTC <GlossaryTerm termKey="cot_leveraged_funds" label="COT" />,{" "}
+                  <GlossaryTerm termKey="f13_etf_crowding" label="13F" />,{" "}
+                  <GlossaryTerm termKey="sec_insider" label="Form 4" />,{" "}
+                  <GlossaryTerm termKey="cme_options_walls" label="PCR" /> &{" "}
+                  <GlossaryTerm termKey="cme_rnsk_basis_momentum" label="SKEW" />) melawan kepadatan ritel dan dana{" "}
+                  <GlossaryTerm termKey="cta_trend_pivots" label="CTA" />.
+                </>
+              ) : (
+                <>
+                  Compare institutional positioning (CFTC <GlossaryTerm termKey="cot_leveraged_funds" label="COT" />,{" "}
+                  <GlossaryTerm termKey="f13_etf_crowding" label="13F" />,{" "}
+                  <GlossaryTerm termKey="sec_insider" label="Form 4" />,{" "}
+                  <GlossaryTerm termKey="cme_options_walls" label="PCR" /> &{" "}
+                  <GlossaryTerm termKey="cme_rnsk_basis_momentum" label="SKEW" />) against retail and{" "}
+                  <GlossaryTerm termKey="cta_trend_pivots" label="CTA" /> crowding.
+                </>
+              )}
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -209,6 +254,17 @@ export function FlowDivergenceView() {
         </CardHeader>
 
         <CardContent className="space-y-3">
+          {beginnerMode && (
+            <div className="rounded-[6px] border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/30 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+              <strong className="text-foreground">
+                {isId ? "Panduan Pemula: " : "Beginner Guide: "}
+              </strong>
+              {isId
+                ? "Panel ini mengukur selisih arah antara pemain institusi besar (COT, opsi CME, 13F, insider Form 4) dengan spekulan berleverage atau ritel. Sinyal Contrarian muncul saat keduanya berlawanan arah, yang sering menandai potensi pembalikan tren."
+                : "This view compares large institutional positioning (COT, CME options, 13F, Form 4 insiders) against leveraged speculators or retail crowding. Contrarian signals appear when both sides strongly disagree, often flagging reversal asymmetry."}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {summaryPills.map((pill) => {
               const active = filter === pill.id

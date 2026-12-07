@@ -15,11 +15,11 @@ Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot akti
 
 ---
 
-## 1. Kenapa blok ini ada: "harga naik, TAPI siapa yang beli?"
+## 1. Kenapa blok ini ada: "harga naik, tetapi siapa yang beli?"
 
-Semua blok A–G memperlakukan pasar seperti seorang dokter memeriksa tekanan darah: rate, inflasi, growth, likuiditas, vol, positioning. Blok H menanyakan hal yang lebih mendasar dan sering diabaikan ritel: **siapa yang sebenarnya keluar-masuk pintu?**
+Semua blok A–G memantau kondisi makro dan pasar seperti suku bunga, inflasi, pertumbuhan, likuiditas, volatilitas, dan positioning. Blok H menjawab pertanyaan yang lebih mendasar dan sering terlewat oleh trader ritel: **siapa yang benar-benar memindahkan modal masuk atau keluar dari instrumen?**
 
-Analogi: bayangkan warung kelontong. Harga di papan naik 2%. Pertanyaan naif: "warung laris!" Pertanyaan Blok H: "kasir-nya sepi atau ramai?" Kalau harga naik tapi kasir sepi: tidak ada pembeli baru: kenaikan itu kemungkinan besar bukan *demand* sungguhan, melainkan penjual yang menarik barangnya dari etalase (supply menipis), atau pelaku short yang panik membeli kembali (short-covering). Kenaikan tanpa pembeli baru itu **rapuh**: atau sebaliknya, justru bisa jadi tanda pembeli besarnya diam-diam belanja di warung lain. Harga memberitahu *berapa*; flows memberitahu *siapa dan seberapa sungguhan*.
+Ketika harga naik 2%, data harga saja belum menjelaskan siapa penggerak di baliknya. Blok H memeriksa arus dana dan kepemilikan nyata: apakah ada permintaan baru yang masuk ke ETF atau pasar spot, atau kenaikan hanya terjadi karena pasokan menipis dan pelaku posisi short menutup posisi (short-covering). Kenaikan harga tanpa dukungan arus dana baru cenderung rapuh dan mudah berbalik, atau menandakan akumulasi berlangsung melalui saluran lain di luar instrumen ritel. Harga menunjukkan perubahan nilai; flows menunjukkan sumber dan kualitas permintaannya.
 
 Blok H menjawab tiga pertanyaan besar:
 
@@ -265,9 +265,9 @@ Membacanya berlapis: (1) apa kata macro (blok A–F) → (2) apa kata harga → 
 
 **Jebakan salah-baca umum:**
 
-1. **"Flows masuk regime score": TIDAK.** Skor hanya A–F. Baris Flows = konteks & alert.
-2. **"ETF flow negatif = bearish gold": terlalu cepat.** GLD hanya demand *Barat*. Justru kombinasi `gold naik + GLD flat/turun + CB aktif beli` = ciri era decoupling (bid struktural yang tidak terlihat di data ETF). Divergensi = informasi, bukan selalu kontradiksi yang harus "dimenangkan" salah satu.
-3. **"Funding tinggi = bullish": KEBALIKAN.** Funding tinggi positif = long crowded = posisi naik sudah penuh penumpang = rapuh terhadap cascade. Funding sehat kecil-positif yang dicari.
+1. **"Flows masuk regime score": tidak.** Skor hanya memakai pilar A–F. Baris Flows berfungsi sebagai konteks dan alert.
+2. **"ETF flow negatif = bearish gold": terlalu cepat.** GLD hanya mencatat demand *Barat*. Kombinasi `gold naik + GLD flat/turun + CB aktif beli` justru merupakan ciri era decoupling (bid struktural yang tidak terlihat di data ETF). Divergensi adalah informasi, bukan kontradiksi yang harus selalu disederhanakan.
+3. **"Funding tinggi = bullish": kebalikannya.** Funding tinggi positif menandakan posisi long sudah padat dan rentan terhadap liquidation cascade. Kondisi yang lebih sehat adalah funding positif kecil.
 4. **"OI naik bagus": netral.** OI = bensin, bukan arah. Harga+OI naik bersama yang baru informatif.
 5. **"Stablecoin naik pasti BTC naik": likuiditas ≠ pembelian.** Itu uang *siap* beli, bukan janji beli. Yang bermakna adalah tren + kesepakatannya dengan net-liquidity tradfi.
 6. **Baca level, bukan Δ.** "GLD 1.100 ton" sendiri tak berkata apa-apa; "GLD +12t dalam seminggu sementara harga +1,2%" yang berarti.

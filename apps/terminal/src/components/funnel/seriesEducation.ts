@@ -9,14 +9,14 @@ const SERIES_GUIDES: Readonly<Record<string, SeriesBeginnerGuide>> = {
   "FRED:DFF": {
     explainsId: "Suku bunga acuan harian The Fed (Effective Federal Funds Rate).",
     explainsEn: "Daily Federal Reserve policy interest rate (Effective Fed Funds Rate).",
-    readId: "Naik = uang makin mahal (rem ekonomi); turun = pelonggaran yang mendorong aset berisiko.",
-    readEn: "Rising = tighter monetary brakes; falling = easing that supports risk assets."
+    readId: "Naik = biaya pendanaan makin ketat; turun = pelonggaran moneter yang mendukung aset berisiko.",
+    readEn: "Rising = tighter monetary conditions; falling = easing that supports risk assets."
   },
   "FRED:T10Y3M": {
     explainsId: "Selisih imbal hasil obligasi AS 10 tahun dikurangi 3 bulan (indikator kurva yield paling akurat untuk resesi).",
     explainsEn: "10-year minus 3-month US Treasury spread (classic recession/policy-curve gauge).",
-    readId: "Positif (>0) = kurva normal sehat; negatif (<0) = kurva terbalik (rem moneter ketat).",
-    readEn: "Positive = normal upward curve; negative = inverted warning of tight brakes."
+    readId: "Positif (>0) = kurva normal; negatif (<0) = kurva terbalik (kebijakan moneter ketat).",
+    readEn: "Positive = normal upward curve; negative = inverted curve signaling tight policy."
   },
   "FRED:T10Y2Y": {
     explainsId: "Selisih yield obligasi AS 10 tahun dikurangi 2 tahun (2s10s spread).",
@@ -45,7 +45,7 @@ const SERIES_GUIDES: Readonly<Record<string, SeriesBeginnerGuide>> = {
   "FRED:DFII10": {
     explainsId: "Bunga riil (TIPS 10 Tahun): imbal hasil obligasi AS setelah dikurangi ekspektasi inflasi.",
     explainsEn: "10-year US TIPS real yield: Treasury return after subtracting expected inflation.",
-    readId: "Sign −1: naik = musuh utama Emas (XAUUSD) & BTC; turun = bahan bakar terkuat reli Emas.",
+    readId: "Sign −1: naik = tekanan utama bagi Emas (XAUUSD) & BTC; turun = pendorong utama penguatan Emas.",
     readEn: "Sign −1: rising = primary headwind for Gold & BTC; falling = strongest tailwind for Gold."
   },
   "FRED:DFII5": {
@@ -70,7 +70,7 @@ const SERIES_GUIDES: Readonly<Record<string, SeriesBeginnerGuide>> = {
     explainsId: "Core PCE: ukuran inflasi inti favorit resmi The Fed (tanpa pangan & energi yang bergejolak).",
     explainsEn: "Core PCE Price Index: the Federal Reserve's preferred core inflation metric.",
     readId: "Menurun stabil menuju 2% membuka pintu pemangkasan suku bunga The Fed.",
-    readEn: "Cooling steadily toward 2% unlocks Fed rate cuts."
+    readEn: "Cooling steadily toward 2% creates room for Fed rate cuts."
   },
   "FRED:ICSA": {
     explainsId: "Klaim pengangguran awal mingguan AS (Initial Jobless Claims): detektor dini PHK.",
@@ -87,7 +87,7 @@ const SERIES_GUIDES: Readonly<Record<string, SeriesBeginnerGuide>> = {
   "FRED:WALCL": {
     explainsId: "Total aset pada neraca The Fed (dalam juta USD): sumber utama likuiditas dolar global.",
     explainsEn: "Total Federal Reserve Balance Sheet assets ($M): core base of USD liquidity.",
-    readId: "Naik (QE/injeksi) = air pasang bagi BTC & saham; turun (QT) = likuiditas menyusut.",
+    readId: "Naik (QE/ekspansi neraca) = tambahan likuiditas bagi BTC & saham; turun (QT) = likuiditas menyusut.",
     readEn: "Expanding (QE) = tailwind for BTC & equities; shrinking (QT) = liquidity drag."
   },
   "FISCAL:TGA_DAILY": {
@@ -157,10 +157,10 @@ const SERIES_GUIDES: Readonly<Record<string, SeriesBeginnerGuide>> = {
     readEn: "Tracks immediate 1–2 meeting FOMC policy expectations."
   },
   "TREASURY:PAR_7Y": {
-    explainsId: "Imbal hasil resmi US Treasury Par Curve tenor 7 Tahun (perut kurva antara 5Y dan 10Y).",
-    explainsEn: "Official US Treasury Par Yield Curve 7-Year tenor (belly of the curve).",
-    readId: "Mengukur tekanan durasi perut kurva dan menjadi referensi pembiayaan korporasi jangka menengah.",
-    readEn: "Measures belly-of-curve duration pressure and medium-term corporate borrowing costs."
+    explainsId: "Imbal hasil resmi US Treasury Par Curve tenor 7 Tahun (tenor menengah kurva 5Y–10Y).",
+    explainsEn: "Official US Treasury Par Yield Curve 7-Year tenor (mid-curve 5Y–10Y).",
+    readId: "Mengukur tekanan durasi tenor menengah kurva (5Y–10Y) dan menjadi referensi pembiayaan korporasi jangka menengah.",
+    readEn: "Measures mid-curve (5Y–10Y) duration pressure and medium-term corporate borrowing costs."
   },
   "TREASURY:PAR_20Y": {
     explainsId: "Imbal hasil resmi US Treasury Par Curve tenor 20 Tahun, ujung panjang yang sensitif terhadap pasokan lelang fiskal.",
@@ -199,8 +199,8 @@ const SERIES_GUIDES: Readonly<Record<string, SeriesBeginnerGuide>> = {
     readEn: "Separates DGS2 repricing into FOMC expectations versus volatility premia."
   },
   "NYFED:ACMTP05": {
-    explainsId: "NY Fed ACM 5-Year Term Premium: premi durasi perut kurva 5 tahun.",
-    explainsEn: "NY Fed ACM 5-Year Term Premium: belly-of-curve duration risk compensation.",
+    explainsId: "NY Fed ACM 5-Year Term Premium: premi durasi tenor menengah kurva (5Y–10Y).",
+    explainsEn: "NY Fed ACM 5-Year Term Premium: mid-curve (5Y–10Y) duration risk compensation.",
     readId: "Kenaikan konsisten menekan saham durasi menengah dan memperketat kondisi finansial.",
     readEn: "Persistent rises tighten medium-term financial conditions."
   },

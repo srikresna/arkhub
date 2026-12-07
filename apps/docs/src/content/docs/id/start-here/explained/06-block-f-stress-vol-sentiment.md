@@ -196,7 +196,7 @@ Cara membaca contoh di atas: stress kredit tenang (HY hanya persentil 8 → risk
 
 ### 6.1 Vol → sizing: hubungan paling praktis di seluruh blok ini
 
-Prinsip: **risiko posisi ≈ ukuran × volatilitas**. Kalau target risiko per posisi konstan, maka `ukuran ∝ 1/vol`. Analogi: jalanan berlubang = pelankan mobil; jalanan mulus = boleh gas. Vol tersirat adalah "peta lubang" versi pasar opsi: dan pasar opsi menang taruhan uang sungguhan, jadi peta mereka layak diikuti.
+Prinsip: **risiko posisi ≈ ukuran × volatilitas**. Jika target risiko per posisi konstan, maka `ukuran ∝ 1/vol`. Saat rentang ayunan harian melebar, ukuran posisi harus diperkecil agar eksposur risiko tetap sama; saat volatilitas menyempit, ukuran posisi dapat disesuaikan kembali sesuai batas risiko. Volatilitas tersirat mencerminkan ekspektasi rentang gerak dari pasar opsi yang diperdagangkan dengan modal nyata, sehingga berguna sebagai dasar penentuan ukuran posisi.
 
 Contoh konkret dari angka spec **(contoh nilai Agt-2026)**:
 

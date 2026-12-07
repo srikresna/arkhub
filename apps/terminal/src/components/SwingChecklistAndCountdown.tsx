@@ -106,10 +106,10 @@ const SWING_STEPS: readonly {
 }[] = [
   {
     id: "step_1_regime",
-    titleId: "1. Cek Cuaca Makro & Kuadran Dalio",
-    titleEn: "1. Check Macro Weather & Dalio Quadrant",
-    descId: "Pastikan arah Regime Score, Lapis 1B Pulse (JK Shock + Plumbing), dan musim Dalio aktif.",
-    descEn: "Confirm Regime Score direction, Layer 1B Pulse (JK Shock + Plumbing), and active Dalio season."
+    titleId: "1. Cek Kondisi Makro & Kuadran Dalio",
+    titleEn: "1. Check Macro Conditions & Dalio Quadrant",
+    descId: "Pastikan arah Regime Score, Lapis 1B Pulse (JK Shock + Plumbing), dan rezim Kuadran Dalio aktif.",
+    descEn: "Confirm Regime Score direction, Layer 1B Pulse (JK Shock + Plumbing), and active Dalio Quadrant."
   },
   {
     id: "step_2_vetoes",
@@ -122,8 +122,8 @@ const SWING_STEPS: readonly {
     id: "step_3_align",
     titleId: "3. Filter Watchlist pada Matriks 20D vs 1–5D",
     titleEn: "3. Filter Watchlist on 20D vs 1–5D Matrix",
-    descId: "Prioritaskan aset berstatus HIGH CONVICTION ALIGNED atau PULLBACK WINDOW.",
-    descEn: "Prioritize instruments marked HIGH CONVICTION ALIGNED or PULLBACK WINDOW."
+    descId: "Prioritaskan aset berstatus Selaras atau Area Pullback.",
+    descEn: "Prioritize instruments marked Aligned or Pullback Window."
   },
   {
     id: "step_4_event_levels",
@@ -165,37 +165,37 @@ export function SwingChecklistAndCountdown({
       <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           {nextHigh ? (
-            <button
-              type="button"
-              onClick={() => setPage("events_calendar")}
-              className="inline-flex cursor-pointer flex-wrap items-center gap-1.5 rounded-[5px] border border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/35 px-2.5 py-1 text-left transition-colors hover:border-[var(--semantic-loss)]"
-            >
-              <Alarm size={13} weight="fill" className="shrink-0 text-[var(--semantic-loss)]" />
-              <span className="font-semibold text-foreground">{nextHigh.name}</span>
-              <span className="font-mono-num font-semibold text-[var(--semantic-loss)]">
-                · {isId ? nextHigh.countdownId : nextHigh.countdownEn}
-              </span>
-              <span className="hidden text-[10px] text-[var(--ink-secondary)] sm:inline">
-                ({nextHigh.timeWib} WIB)
-              </span>
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-[5px] border border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/35 px-2.5 py-1 text-left transition-colors hover:border-[var(--semantic-loss)]">
+              <button
+                type="button"
+                onClick={() => setPage("events_calendar")}
+                className="inline-flex cursor-pointer flex-wrap items-center gap-1.5 text-left hover:underline focus-visible:rounded-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
+              >
+                <Alarm size={13} weight="fill" className="shrink-0 text-[var(--semantic-loss)]" />
+                <span className="font-semibold text-foreground">{nextHigh.name}</span>
+                <span className="font-mono-num font-semibold text-[var(--semantic-loss)]">
+                  · {isId ? nextHigh.countdownId : nextHigh.countdownEn}
+                </span>
+                <span className="hidden text-[10px] text-[var(--ink-secondary)] sm:inline">
+                  ({nextHigh.timeWib} WIB)
+                </span>
+              </button>
               <span className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
                 · {isId ? "Aset Terdampak:" : "Exposed:"}
               </span>
               <span className="inline-flex flex-wrap items-center gap-1">
                 {nextHigh.affectedSymbols.map((sym) => (
-                  <span
+                  <button
                     key={sym}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      openAssetDeepDive(sym)
-                    }}
-                    className="font-mono-num rounded-[3px] border border-[var(--semantic-loss)]/35 bg-card/85 px-1 py-0.2 text-[9px] font-semibold text-foreground hover:text-[var(--accent-phi)]"
+                    type="button"
+                    onClick={() => openAssetDeepDive(sym)}
+                    className="font-mono-num cursor-pointer rounded-[3px] border border-[var(--semantic-loss)]/35 bg-card/85 px-1.5 py-0.5 text-[9px] font-semibold text-foreground transition-colors hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
                   >
                     {sym}
-                  </span>
+                  </button>
                 ))}
               </span>
-            </button>
+            </div>
           ) : (
             <div className="inline-flex items-center gap-1.5 rounded-[5px] border border-border bg-secondary/45 px-2.5 py-1 text-[11px] text-[var(--ink-secondary)]">
               <Alarm size={13} className="text-[var(--ink-muted)]" />

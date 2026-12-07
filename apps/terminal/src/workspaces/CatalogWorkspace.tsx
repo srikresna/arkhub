@@ -32,6 +32,7 @@ export function CatalogWorkspace() {
     activeCatalogSeries,
     setActiveCatalogSeries,
     openSeriesProvenance,
+    openGlossary,
     setPage
   } = useTerminal()
   const isId = locale === "id"
@@ -225,6 +226,7 @@ export function CatalogWorkspace() {
             verdictInput={verdictInput}
             tableRows={tableRows}
             onOpenSeriesProvenance={openSeriesProvenance}
+            onOpenGlossary={openGlossary}
           />
         </div>
       )}

@@ -1,7 +1,8 @@
-import { CalendarBlank, Clock, Pulse, TrendDown, TrendUp } from "@phosphor-icons/react"
+import { CalendarBlank, Clock, Pulse, ShieldWarning, TrendDown, TrendUp } from "@phosphor-icons/react"
 import type { LocaleCode } from "@/context/TerminalContext"
 import type {
   AssetImpactItem,
+  MorningDigestAssetItem,
   MorningDigestAuctionItem,
   MorningDigestCalendarEvent,
   MorningDigestMaterialChange,
@@ -14,9 +15,14 @@ import { cn } from "@/lib/utils"
 import { DailyAssetStoryCard } from "@/components/DailyAssetStoryCard"
 import { HorizonAlignmentMatrix } from "@/components/HorizonAlignmentMatrix"
 import { MacroDominoMap } from "@/components/MacroDominoMap"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { RegimeTimelineRibbon } from "@/components/RegimeTimelineRibbon"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
+
+interface MorningDigestWithVetoes extends MorningDigestPayload {
+  readonly vetoed_assets?: readonly MorningDigestAssetItem[]
+}
 
 function formatEventNumber(val: number | null | undefined): string {
   if (typeof val !== "number" || !Number.isFinite(val)) return "—"
@@ -73,6 +79,7 @@ interface OverviewDailyDigestSectionProps {
   readonly locale: LocaleCode
   readonly isId: boolean
   readonly digest: MorningDigestPayload | null
+  readonly vetoedSymbols?: ReadonlySet<string>
   readonly changes: readonly MorningDigestMaterialChange[]
   readonly todayEvents: readonly MorningDigestCalendarEvent[]
   readonly upcomingAuctions: readonly MorningDigestAuctionItem[]
@@ -85,6 +92,7 @@ export function OverviewDailyDigestSection({
   locale,
   isId,
   digest,
+  vetoedSymbols,
   changes,
   todayEvents,
   upcomingAuctions,
@@ -92,12 +100,32 @@ export function OverviewDailyDigestSection({
   onNavigatePage,
   onOpenAssetDeepDive
 }: OverviewDailyDigestSectionProps) {
+  const digestExt = digest as MorningDigestWithVetoes | null
+  const rawAligned = Array.isArray(digestExt?.aligned_assets) ? digestExt.aligned_assets : []
+  const rawVetoed = Array.isArray(digestExt?.vetoed_assets) ? digestExt.vetoed_assets : []
+  const vetoedSet = new Set<string>(vetoedSymbols ?? [])
+  for (const v of rawVetoed) {
+    if (v.symbol) vetoedSet.add(v.symbol.toUpperCase())
+  }
+  const alignedFiltered = rawAligned.filter((a) => !vetoedSet.has(a.symbol.toUpperCase()))
+  const mergedVetoedMap = new Map<string, MorningDigestAssetItem>()
+  for (const v of rawVetoed) {
+    mergedVetoedMap.set(v.symbol.toUpperCase(), v)
+  }
+  for (const a of rawAligned) {
+    const symUp = a.symbol.toUpperCase()
+    if (vetoedSet.has(symUp) && !mergedVetoedMap.has(symUp)) {
+      mergedVetoedMap.set(symUp, { ...a, direction: "FLAT_VETOED" })
+    }
+  }
+  const vetoedList = Array.from(mergedVetoedMap.values())
+
   return (
     <>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-4">
           <div className="mb-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Pulse size={14} aria-hidden="true" className="text-[var(--accent-phi)]" />
               <h3 className="text-xs font-semibold text-foreground uppercase">
                 {isId ? "Perubahan Material Hari Ini" : "Material Changes Today"}
@@ -105,13 +133,18 @@ export function OverviewDailyDigestSection({
               <Badge variant={(digest?.summary?.high_severity_count ?? 0) > 0 ? "loss" : "secondary"}>
                 {changes.length}
               </Badge>
+              <GlossaryTerm
+                termKey="morning_digest"
+                label={isId ? "Ringkasan Pagi" : "Morning Digest"}
+                className="font-mono-num text-[10px]"
+              />
             </div>
             <button
               type="button"
               onClick={() => onNavigatePage("events_news")}
               className="font-mono-num cursor-pointer text-[11px] text-[var(--accent-phi)] hover:underline"
             >
-              {isId ? "Radar Berita →" : "News Radar →"}
+              {isId ? "Arus Berita →" : "News Feed →"}
             </button>
           </div>
 
@@ -276,17 +309,61 @@ export function OverviewDailyDigestSection({
         </Card>
       </div>
 
-      {Array.isArray(digest?.aligned_assets) && digest.aligned_assets.length > 0 && (
+      {vetoedList.length > 0 && (
+        <Card className="space-y-2 border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/15 p-4 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <ShieldWarning size={14} className="text-[var(--semantic-loss)]" />
+              <span className="font-mono-num text-[10px] font-semibold text-[var(--semantic-loss)] uppercase">
+                {isId ? "Aset Ditahan Veto Risiko (FLAT 0.00×)" : "Risk-Vetoed Assets (FLAT 0.00×)"}
+              </span>
+            </div>
+            <Badge variant="loss">{vetoedList.length}</Badge>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {vetoedList.map((a) => (
+              <button
+                key={a.symbol}
+                type="button"
+                onClick={() => onOpenAssetDeepDive(a.symbol)}
+                className="flex cursor-pointer flex-col rounded-[5px] border border-[var(--semantic-loss)]/40 bg-card/85 px-3 py-2 text-left transition-colors hover:border-[var(--semantic-loss)]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <ShieldWarning size={12} className="text-[var(--semantic-loss)]" />
+                    <span className="font-mono-num font-semibold text-foreground">{a.symbol}</span>
+                    <Badge variant="loss" className="text-[9px]">
+                      VETO
+                    </Badge>
+                  </div>
+                  <div className="font-mono-num flex items-center gap-1.5 text-[10px] text-[var(--semantic-loss)]">
+                    <span>20D {formatSigned(a.score_20d, 0)}</span>
+                    <span className="text-[var(--ink-muted)]">·</span>
+                    <span>1–5D {formatSigned(a.score_1_5d, 0)}</span>
+                  </div>
+                </div>
+                {(a.top_fast_trigger || a.top_driver_label) && (
+                  <div className="mt-1 truncate text-[10px] text-[var(--ink-secondary)]">
+                    {a.top_fast_trigger ?? a.top_driver_label}
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {alignedFiltered.length > 0 && (
         <Card className="space-y-2 p-4 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
               {isId ? "Aset Paling Searah (20D + 1–5D)" : "Most Aligned Assets (20D + 1–5D)"}
             </span>
-            <Badge variant="profit">{digest.aligned_assets.length}</Badge>
+            <Badge variant="phi">{alignedFiltered.length}</Badge>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {digest.aligned_assets.slice(0, 6).map((a) => {
-              const bull = a.direction === "BULLISH_ALIGNED"
+            {alignedFiltered.slice(0, 6).map((a) => {
+              const bull = a.direction === "BULLISH_ALIGNED" && a.score_20d > 0 && a.score_1_5d > 0
               return (
                 <button
                   key={a.symbol}

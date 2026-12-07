@@ -4,7 +4,9 @@ import { CaretDown, CaretUp, Warning } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchI101Api } from "@/lib/apiI101"
 import { useChartPalette } from "@/lib/chartPalette"
+import { buildMacroFairValueReceipt } from "@/lib/auditReceipts"
 import { cn } from "@/lib/utils"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -115,8 +117,48 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
   const t10yiePct = fvAsNum(irpBlock?.t10yiePct)
   const expinf10yPct = fvAsNum(irpBlock?.expinf10yPct)
   const okCount = fvAsNum(fvRoot?.okCount) ?? models.filter((m) => m.status === "ok").length
-  const decoupledCount = models.filter((m) => m.status === "ok" && m.regimeDecoupled).length
+  const decoupledAnchors = useMemo<readonly string[]>(() => {
+    const raw = fvRoot?.decoupledAnchors
+    if (Array.isArray(raw)) {
+      const cleaned = raw.map((x) => String(x).trim()).filter(Boolean)
+      if (cleaned.length > 0) return cleaned
+    }
+    return models.filter((m) => m.status === "ok" && m.regimeDecoupled).map((m) => m.anchor)
+  }, [fvRoot?.decoupledAnchors, models])
+  const decoupledCount = decoupledAnchors.length
   const asOfDisplay = query.data?.asOfUtc ?? fvAsStr(fvRoot?.asOf)
+  const fairValueReceipt = useMemo(
+    () =>
+      models.length > 0
+        ? buildMacroFairValueReceipt({
+            asOf: asOfDisplay ?? "—",
+            selectedAnchor: expandedAnchor,
+            irp10y,
+            tipsLiq10yBp,
+            models: models.map((m) => ({
+              anchor: m.anchor,
+              status: m.status,
+              asOf: m.asOf,
+              actual: m.actual,
+              fairValue: m.fairValue,
+              mispricingPct: m.mispricingPct,
+              mispricingBp: m.mispricingBp,
+              fairValueZ: m.fairValueZ,
+              valuationState: m.valuationState,
+              regimeDecoupled: m.regimeDecoupled,
+              activeFactors: m.factorContributions.map((f) => f.factorKey),
+              ecm: {
+                gamma: m.ecmGamma,
+                tGamma: m.ecmTGamma,
+                halfLifeDays: m.ecmHalfLifeDays,
+                r2Oos: m.ecmR2Oos,
+                regimeDecoupled: m.regimeDecoupled
+              }
+            }))
+          })
+        : null,
+    [models, asOfDisplay, expandedAnchor, irp10y, tipsLiq10yBp]
+  )
 
   if (query.isLoading) {
     return <Skeleton className="h-80 w-full rounded-[6px]" />
@@ -170,11 +212,44 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
       asOfUtc={asOfDisplay}
       beginnerSummary={
         isId
-          ? `Mengukur seberapa mahal/murah ${models.length || 16} jangkar lintas aset (8 FX Major/DXY, Emas/Perak/WTI/Tembaga, SPX/NQ1, US10Y, BTC) terhadap fundamentalnya dengan regresi Ridge bergulir 504H bebas lookahead. Gerbang ECM menandai REGIME DECOUPLED saat terjadi break struktural.`
-          : `Measures valuation dislocation across ${models.length || 16} cross-asset anchors (8 FX/DXY, Gold/Silver/WTI/Copper, SPX/NQ1, US10Y, BTC) using strict lookahead-free 504D rolling Ridge models. The ECM cointegration gate flags REGIME DECOUPLED during structural breaks.`
+          ? `Skor +2σ berarti harga aset diperdagangkan di atas nilai wajar fundamental makronya (mahal), sedangkan -2σ berarti di bawah fundamentalnya (murah). Jika status Regime Decoupled aktif, hubungan makro historis sedang berubah struktural sehingga sinyal rata-rata balik tidak valid.`
+          : `A +2σ reading means the asset trades above macro fundamentals (rich), while -2σ means it trades below fundamentals (cheap). When Regime Decoupled is flagged, historical macro linkage has broken structurally and mean-reversion signals should not be faded.`
       }
       headerRight={
         <div className="flex flex-wrap items-center gap-1.5">
+          {fairValueReceipt && <AuditMathButton receipt={fairValueReceipt} />}
+          {models.length > 0 && (
+            <AuditExportMenu
+              title="Cross-Asset Macro Fair-Value Residual Z"
+              formula="Z_FV = (e_t - mean_126(e)) / std_126(e); PIT 504D Rolling Ridge + 252D ECM Gate"
+              csvFilename="arkwatch-macro-fair-value.csv"
+              csvHeaders={[
+                "anchor",
+                "actual",
+                "fair_value",
+                "mispricing",
+                "fair_value_z",
+                "valuation_state",
+                "regime_decoupled",
+                "ecm_half_life_days",
+                "ecm_r2_oos",
+                "as_of"
+              ]}
+              csvRows={models.map((m) => [
+                m.anchor,
+                m.actual,
+                m.fairValue,
+                m.isYield ? m.mispricingBp : m.mispricingPct,
+                m.fairValueZ,
+                m.valuationState,
+                m.regimeDecoupled ? "true" : "false",
+                m.ecmHalfLifeDays,
+                m.ecmR2Oos,
+                m.asOf
+              ])}
+              seriesIds={["FRED:DGS10", "FRED:DFII10", "FRED:T10YIE", "CLEVE:IRP_10Y_MODEL"]}
+            />
+          )}
           <Badge variant="secondary">
             {okCount}/{models.length || 16} OK
           </Badge>
@@ -276,16 +351,31 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
               </div>
               <div className="font-mono-num mt-0.5 truncate text-[10px] text-[var(--semantic-warn)]">
                 {decoupledCount > 0
-                  ? `Decoupled: ${models
-                      .filter((m) => m.regimeDecoupled)
-                      .map((m) => m.anchor)
-                      .join(", ")}`
+                  ? `${isId ? "Terlepas" : "Decoupled"} (${decoupledCount}): ${decoupledAnchors.join(", ")}`
                   : isId
                     ? "Semua jangkar stabil"
                     : "All anchors cointegrated"}
               </div>
             </div>
           </div>
+
+          {decoupledAnchors.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-[4px] border border-[var(--semantic-warn)]/35 bg-[var(--semantic-warn-soft)]/30 px-2.5 py-1.5 text-[11px]">
+              <span className="font-mono-num text-[10px] font-semibold text-[var(--semantic-warn)] uppercase">
+                {isId ? "Jangkar Regime Decoupled:" : "Decoupled Anchors:"}
+              </span>
+              {decoupledAnchors.map((anchor) => (
+                <button
+                  key={anchor}
+                  type="button"
+                  onClick={() => setExpandedAnchor(anchor)}
+                  className="font-mono-num cursor-pointer rounded-[3px] border border-[var(--semantic-warn)]/45 bg-card px-1.5 py-0.5 text-[10px] font-semibold text-foreground transition-colors hover:border-[var(--accent-phi)]"
+                >
+                  {anchor}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-1.5">
             {(
@@ -378,9 +468,17 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
                   return (
                     <tr
                       key={m.anchor}
+                      tabIndex={0}
                       onClick={() => setExpandedAnchor((prev) => (prev === m.anchor ? null : m.anchor))}
+                      onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget) return
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault()
+                          setExpandedAnchor((prev) => (prev === m.anchor ? null : m.anchor))
+                        }
+                      }}
                       className={cn(
-                        "cursor-pointer transition-colors hover:bg-secondary/35",
+                        "cursor-pointer transition-colors hover:bg-secondary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-phi)]",
                         isOpen && "bg-[var(--accent-phi-soft)]/20"
                       )}
                     >

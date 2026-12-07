@@ -13,6 +13,8 @@ import {
 import { BookOpen } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { useChartPalette } from "@/lib/chartPalette"
+import { buildChinaCreditImpulseReceipt } from "@/lib/auditReceipts"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
@@ -81,9 +83,23 @@ const COUNTRY_META: Readonly<
   NO: { en: "Norway", id: "Norwegia", group: "europe" }
 }
 
-function esiToneColor(v: number | null | undefined): string {
-  if (!isNum(v) || Math.abs(v) < 0.05) return "var(--ink-secondary)"
+function esiToneColor(v: number | null | undefined, muted = false): string {
+  if (muted || !isNum(v) || Math.abs(v) < 0.05) return "var(--ink-secondary)"
   return v > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+}
+
+function mfgToneColor(v: number | null | undefined): string {
+  if (!isNum(v) || Math.abs(v) < 0.5) return "var(--ink-secondary)"
+  return v > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+}
+
+function isLowConfidenceRow(
+  row: { readonly confidence?: string | null; readonly nReleases?: number | null } | null | undefined
+): boolean {
+  if (!row) return false
+  if (typeof row.confidence === "string" && /low|thin/i.test(row.confidence)) return true
+  if (isNum(row.nReleases) && row.nReleases <= 2) return true
+  return false
 }
 
 function spreadBadgeVariant(v: number | null | undefined): "profit" | "loss" | "outline" {
@@ -121,6 +137,19 @@ export function MacroI101GlobalImpulseCard({
   const fredAdd = free?.fredMacroAdditions ?? null
   const zori = free?.zillowZori ?? null
   const ecbEwt = free?.ecbWageTracker ?? null
+  const chinaCreditReceipt = useMemo(
+    () =>
+      creditImpulse?.latest
+        ? buildChinaCreditImpulseReceipt({
+            asOf: creditImpulse.latest.ts ?? creditImpulse.asOf ?? expAsOf ?? asOfUtc ?? "—",
+            unit: creditImpulse.unit,
+            method: creditImpulse.method,
+            latest: creditImpulse.latest,
+            history: creditImpulse.history
+          })
+        : null,
+    [creditImpulse, expAsOf, asOfUtc]
+  )
 
   const availableCountries = useMemo(() => {
     const map = esi?.countries ?? {}
@@ -187,6 +216,25 @@ export function MacroI101GlobalImpulseCard({
       asOfUtc={expAsOf ?? asOfUtc}
       headerRight={
         <div className="flex flex-wrap items-center gap-1">
+          {chinaCreditReceipt && <AuditMathButton receipt={chinaCreditReceipt} />}
+          {creditImpulse?.latest && (
+            <AuditExportMenu
+              title="China Credit Impulse (Biggs-Mayer-Pick 2010)"
+              formula="CI_4Q,t = (C_t - C_{t-4})/Y_t - (C_{t-4} - C_{t-8})/Y_{t-4} (% GDP)"
+              csvFilename="arkwatch-china-credit-impulse.csv"
+              csvHeaders={["ts", "exact_impulse_pct_gdp", "ratio_proxy_pp"]}
+              csvRows={(creditImpulse.history ?? []).map((h) => [
+                h.ts,
+                h.exactImpulsePctGdp ?? h.value,
+                h.ratioProxyPp
+              ])}
+              seriesIds={[
+                "GLOBAL:BIS_CN_PRIVATE_CREDIT_XDC",
+                "GLOBAL:BIS_CN_PRIVATE_CREDIT_GDP",
+                "DIY:CN_CREDIT_IMPULSE_GDP_PCT"
+              ]}
+            />
+          )}
           {(
             [
               { id: "esi", en: "Multi-ESI", idLbl: "Multi-ESI" },
@@ -212,8 +260,8 @@ export function MacroI101GlobalImpulseCard({
       }
       beginnerSummary={
         isId
-          ? "Menyatukan indeks kejutan ekonomi 22 ekonomi utama dunia (G8, Tiongkok, Asia & EM termasuk Indonesia, serta Eropa & Nordik) beserta selisih relatif terhadap AS, Credit Impulse Tiongkok eksak Biggs–Mayer–Pick, kurs tengah CFETS CNY, difusi OECD CLI, manufaktur 5-distrik The Fed, sewa Zillow ZORI, dan ECB Wage Tracker dengan pemisahan ketat data terealisasi vs panduan kontrak maju."
-          : "Unifies 22-economy Global Economic Surprise Indices (G8, China, Asia/EM including Indonesia, and Europe/Nordics) with US relative spreads, exact Biggs–Mayer–Pick China Credit Impulse, CFETS CNY fixings, OECD CLI diffusion, 5-District Regional Fed Manufacturing, Zillow ZORI rents, and strict PIT-split ECB Wage Tracker."
+          ? "Memantau kejutan data ekonomi lintas 22 negara (ESI), impuls kredit Tiongkok, dan indikator pendahulu manufaktur/sewa/upah. Nilai positif berarti data aktual mengalahkan konsensus ekonom; negara dengan sampel rilis kecil (≤2) ditandai netral."
+          : "Tracks economic surprises across 22 economies (ESI), China credit impulse, and regional manufacturing, rent, and wage leads. Positive readings beat consensus; low-confidence countries (≤2 releases) are muted to avoid noisy signals."
       }
     >
       {isLoading ? (
@@ -239,6 +287,9 @@ export function MacroI101GlobalImpulseCard({
               >
                 {fmtSigned(esi?.spreads?.US_MINUS_EU?.value, 2, "σ")}
               </div>
+              <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+                {esi?.asOf ?? "—"}
+              </div>
             </button>
 
             <button
@@ -253,6 +304,9 @@ export function MacroI101GlobalImpulseCard({
               >
                 {fmtSigned(creditImpulse?.latest?.value, 2, "%")}
               </div>
+              <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+                {creditImpulse?.latest?.ts ?? creditImpulse?.asOf ?? "—"}
+              </div>
             </button>
 
             <button
@@ -264,6 +318,9 @@ export function MacroI101GlobalImpulseCard({
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
                 {fmtFixed(oecdCli?.latestDiffusionPct, 0, "%")}
               </div>
+              <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+                {oecdCli?.asOf ?? "—"}
+              </div>
             </button>
 
             <button
@@ -271,12 +328,15 @@ export function MacroI101GlobalImpulseCard({
               onClick={() => openSeriesProvenance("DIY:REGIONAL_FED_MFG_5")}
               className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
             >
-              <div className="text-[10px] text-[var(--ink-muted)]">5-Fed Mfg</div>
+              <div className="text-[10px] text-[var(--ink-muted)]">5-Fed Mfg (Idx)</div>
               <div
                 className="font-mono-num mt-0.5 text-sm font-semibold"
-                style={{ color: esiToneColor(regionalFed?.latestComposite) }}
+                style={{ color: mfgToneColor(regionalFed?.latestComposite) }}
               >
                 {fmtSigned(regionalFed?.latestComposite, 1)}
+              </div>
+              <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+                {regionalFed?.asOf ?? "—"}
               </div>
             </button>
 
@@ -289,6 +349,9 @@ export function MacroI101GlobalImpulseCard({
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
                 {fmtFixed(zori?.yoyPct, 2, "%")}
               </div>
+              <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+                {zori?.asOf ?? "—"}
+              </div>
             </button>
 
             <button
@@ -299,6 +362,9 @@ export function MacroI101GlobalImpulseCard({
               <div className="text-[10px] text-[var(--ink-muted)]">ECB EWT Real.</div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--accent-phi)]">
                 {fmtFixed(ecbEwt?.realizedLatest?.inws, 2, "%")}
+              </div>
+              <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+                {ecbEwt?.realizedLatest?.ts ?? ecbEwt?.asOf ?? "—"}
               </div>
             </button>
           </div>
@@ -383,11 +449,15 @@ export function MacroI101GlobalImpulseCard({
                   const row = esi?.countries?.[cc]
                   const active = activeCountry === cc
                   const nm = COUNTRY_META[cc]
+                  const lowConf = isLowConfidenceRow(row)
                   return (
                     <div
                       key={cc}
                       className="rounded-[4px] border bg-secondary p-2.5 transition-colors"
-                      style={{ borderColor: active ? "var(--accent-phi)" : "var(--border-subtle)" }}
+                      style={{
+                        borderColor: active ? "var(--accent-phi)" : "var(--border-subtle)",
+                        opacity: lowConf ? 0.78 : 1
+                      }}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <button
@@ -397,11 +467,15 @@ export function MacroI101GlobalImpulseCard({
                         >
                           {cc} · {nm ? (isId ? nm.id : nm.en) : cc}
                         </button>
-                        {row?.state && (
+                        {lowConf ? (
+                          <Badge variant="outline">
+                            {isId ? "Sampel Kecil" : "Low Conf"}
+                          </Badge>
+                        ) : row?.state ? (
                           <Badge variant={spreadBadgeVariant(row.value)}>
                             {humanizeCode(row.state)}
                           </Badge>
-                        )}
+                        ) : null}
                       </div>
                       <button
                         type="button"
@@ -410,7 +484,7 @@ export function MacroI101GlobalImpulseCard({
                       >
                         <div
                           className="font-mono-num text-lg font-semibold"
-                          style={{ color: esiToneColor(row?.value) }}
+                          style={{ color: esiToneColor(row?.value, lowConf) }}
                         >
                           {fmtSigned(row?.value, 2, "σ")}
                         </div>

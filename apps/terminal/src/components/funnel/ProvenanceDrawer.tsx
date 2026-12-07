@@ -14,136 +14,59 @@ import { CalculationReceiptView } from "./CalculationReceiptView"
 import { ProvenanceSeriesView } from "./ProvenanceSeriesView"
 
 const SERIES_GLOSSARY_MAP: Readonly<Record<string, string>> = {
-  "FRED:DGS10": "us10y_nominal",
-  "FRED:DFII10": "us10y_real",
-  "FRED:DFII5": "us10y_real",
-  "FRED:T10YIE": "fisher_identity",
-  "FRED:T5YIE": "yield_curve",
-  "FRED:T5YIFR": "yield_curve",
-  "FRED:DGS2": "curve_slope",
-  "FRED:DGS30": "yield_curve",
-  "FRED:T10Y3M": "curve_slope",
-  "TREASURY:PAR_1_5Y": "yield_curve",
-  "TREASURY:PAR_7Y": "yield_curve",
-  "TREASURY:PAR_20Y": "yield_curve",
-  "FRED:SAHMREALTIME": "sahm_rule",
-  "FRED:UNRATE": "sahm_rule",
-  "FRED:WALCL": "net_liquidity",
-  "FISCAL:TGA_DAILY": "net_liquidity",
-  "FRED:RRPONTSYD": "net_liquidity",
-  "FRED:WRESBAL": "pillar_e",
-  "FRED:BAMLH0A0HYM2": "hy_credit_oas",
-  "FRED:BAMLC0A0CM": "hy_credit_oas",
-  "FRED:BAMLH0A3HYC": "hy_credit_oas",
-  "FRED:BAMLH0A1HYBB": "hy_credit_oas",
-  "FRED:WEI": "pillar_d",
-  "FRED:STLENI": "pillar_d",
-  "FRED:BACTSAMFRBDAL": "pillar_d",
-  "FRED:DGS1MO": "yield_curve",
-  "FRED:DGS3MO": "yield_curve",
-  "FRED:DGS6MO": "yield_curve",
-  "FRED:DGS1": "yield_curve",
-  "GLOBAL:BIS_CN_PRIVATE_CREDIT_XDC": "biggs_credit_impulse",
-  "EODHD:CMDI": "cmdi_distress",
-  "EODHD:CMDI_IG": "cmdi_distress",
-  "EODHD:CMDI_HY": "cmdi_distress",
-  "NYFED:ACMTP01": "acm_term_premium",
-  "NYFED:ACMTP02": "acm_term_premium",
-  "NYFED:ACMTP05": "acm_term_premium",
-  "NYFED:ACMTP10": "acm_term_premium",
-  "FRED:THREEFYTP10": "acm_term_premium",
-  "NYFED:HLW_RSTAR": "r_star",
-  "NYFED:LW_RSTAR": "r_star",
-  "FRED:ANFCI": "pillar_f",
-  "FRED:CFNAIMA3": "pillar_d",
-  "FRED:PCEPILFE": "pillar_c",
-  "NYFED:MCT": "pillar_c",
-  "FRED:DALLAS_TRIM_12M": "pillar_c",
-  "OFR:REPO_DVP_RATE": "ofr_dvp_repo",
-  "ECB:EXCESS_LIQ": "g4_global_liquidity",
-  "ECB:BTP_10Y": "btp_bund_spread",
-  "ECB:BUND_10Y": "btp_bund_spread",
-  "GLOBAL:SONIA": "global_sovereign_yields",
-  "GLOBAL:REAL_10Y_UK": "global_sovereign_yields",
+  "FRED:DGS10": "us10y_nominal", "FRED:DFII10": "us10y_real", "FRED:DFII5": "us10y_real",
+  "FRED:T10YIE": "fisher_identity", "FRED:T5YIE": "yield_curve", "FRED:T5YIFR": "yield_curve",
+  "FRED:DGS2": "curve_slope", "FRED:DGS30": "yield_curve", "FRED:T10Y3M": "curve_slope",
+  "TREASURY:PAR_1_5Y": "yield_curve", "TREASURY:PAR_7Y": "yield_curve", "TREASURY:PAR_20Y": "yield_curve",
+  "FRED:SAHMREALTIME": "sahm_rule", "FRED:UNRATE": "sahm_rule", "FRED:WALCL": "net_liquidity",
+  "FISCAL:TGA_DAILY": "net_liquidity", "FRED:RRPONTSYD": "net_liquidity", "FRED:WRESBAL": "pillar_e",
+  "FRED:BAMLH0A0HYM2": "hy_credit_oas", "FRED:BAMLC0A0CM": "hy_credit_oas", "FRED:BAMLH0A3HYC": "hy_credit_oas",
+  "FRED:BAMLH0A1HYBB": "hy_credit_oas", "FRED:WEI": "pillar_d", "FRED:STLENI": "pillar_d",
+  "FRED:BACTSAMFRBDAL": "pillar_d", "FRED:DGS1MO": "yield_curve", "FRED:DGS3MO": "yield_curve",
+  "FRED:DGS6MO": "yield_curve", "FRED:DGS1": "yield_curve", "GLOBAL:BIS_CN_PRIVATE_CREDIT_XDC": "biggs_credit_impulse",
+  "EODHD:CMDI": "cmdi_distress", "EODHD:CMDI_IG": "cmdi_distress", "EODHD:CMDI_HY": "cmdi_distress",
+  "NYFED:ACMTP01": "acm_term_premium", "NYFED:ACMTP02": "acm_term_premium", "NYFED:ACMTP05": "acm_term_premium",
+  "NYFED:ACMTP10": "acm_term_premium", "FRED:THREEFYTP10": "acm_term_premium", "NYFED:HLW_RSTAR": "r_star",
+  "NYFED:LW_RSTAR": "r_star", "FRED:ANFCI": "pillar_f", "FRED:CFNAIMA3": "pillar_d",
+  "FRED:PCEPILFE": "pillar_c", "NYFED:MCT": "pillar_c", "FRED:DALLAS_TRIM_12M": "pillar_c",
+  "OFR:REPO_DVP_RATE": "ofr_dvp_repo", "ECB:EXCESS_LIQ": "g4_global_liquidity", "ECB:BTP_10Y": "btp_bund_spread",
+  "ECB:BUND_10Y": "btp_bund_spread", "GLOBAL:SONIA": "global_sovereign_yields", "GLOBAL:REAL_10Y_UK": "global_sovereign_yields",
   "SNB:SIGHT_DEPOSITS_TOTAL": "snb_sight_deposits"
 }
 
 function resolveEiaGlossaryKey(): string {
   const g = WATCH_GLOSSARY as Readonly<Record<string, unknown>>
-  if (g.eia_weekly_inventory) return "eia_weekly_inventory"
-  if (g.eia_energy_inventories) return "eia_energy_inventories"
-  return "cme_rnsk_basis_momentum"
+  return g.eia_weekly_inventory ? "eia_weekly_inventory" : "cme_rnsk_basis_momentum"
 }
 
 const SERIES_PREFIX_GLOSSARY_MAP: readonly (readonly [string, string])[] = [
-  ["OFR:", "ofr_stfm_fsi"],
-  ["CBOE:", "vvix_cor_vol"],
-  ["PD:", "primary_dealer_capacity"],
-  ["FISCAL:AUCTION_", "fiscal_mts_allotments"],
-  ["FISCAL:MTS_", "fiscal_mts_allotments"],
-  ["ECB:EWT_", "inflation_pipeline"],
-  ["ECB:", "global_sovereign_yields"],
-  ["CFETS:", "fx_xccy_cip_basis"],
-  ["ICI:", "ici_weekly_flows"],
-  ["ZILLOW:", "inflation_pipeline"],
-  ["RICHMOND:", "pillar_d"],
-  ["KCFED:", "pillar_d"],
-  ["RBA:ICP_", "fx_terms_of_trade_icp_bcpi"],
-  ["RBA:", "g7_cb_pricing_matrix"],
-  ["BOC:BCPI_", "fx_terms_of_trade_icp_bcpi"],
-  ["BOC:", "g7_cb_pricing_matrix"],
-  ["RBNZ:COMMODITY_TOT_", "fx_terms_of_trade_icp_bcpi"],
-  ["RBNZ:", "g7_cb_pricing_matrix"],
-  ["FXG8:", "nelson_siegel_fx_curve"],
-  ["SNB:", "g7_cb_pricing_matrix"],
-  ["CBWATCH:", "g7_cb_pricing_matrix"],
-  ["CAL_CN:", "biggs_credit_impulse"],
-  ["CAL_JP:", "inflation_pipeline"],
-  ["ESI:", "relative_esi_spread"],
-  ["EODHD:SOV_CDS_", "cftc_cds_aggregates"],
-  ["EODHD:SOV_RISK_PREM_", "global_sovereign_yields"],
-  ["EODHD:GBOND_", "global_sovereign_yields"],
-  ["MOF_BOJ:TANKAN_", "boj_tankan_di"],
-  ["MOF_BOJ:", "mof_jp_weekly_flows"],
-  ["TIC:", "tic_capital_flows"],
-  ["GLOBAL:BIS_CN_", "china_credit_impulse"],
-  ["GLOBAL:BIS_", "bis_credit_gap"],
-  ["GLOBAL:OIS_", "fx_xccy_cip_basis"],
-  ["GLOBAL:JSDA_", "fx_xccy_cip_basis"],
-  ["GLOBAL:YIELD_", "global_sovereign_yields"],
-  ["IMF:", "imf_cofer_irfcl"],
-  ["DERIBIT:", "deribit_dvol_skew"],
-  ["STABLE:", "stablecoin_onchain_mvrv"],
-  ["ONCHAIN:BTC_PUELL", "puell_hash_ribbons"],
-  ["ONCHAIN:BTC_EX_SUPPLY", "puell_hash_ribbons"],
-  ["ONCHAIN:", "stablecoin_onchain_mvrv"],
-  ["CRYPTO_FUND:", "puell_hash_ribbons"],
-  ["HL:", "crypto_deriv"],
-  ["COMEX:", "comex_registered_eligible"],
-  ["COMMOD_ALT:COMEX_", "comex_registered_eligible"],
-  ["COMMOD_ALT:", "cme_rnsk_basis_momentum"],
-  ["EQUITY_ALT:SHILLER_", "shiller_ecy"],
-  ["EQUITY_ALT:FINRA_SHORT_", "finra_short"],
-  ["EQUITY_ALT:FINRA_MARGIN_", "equity_breadth"],
-  ["EQUITY_ALT:", "corporate_macro_cycle"],
-  ["DIY:DIX_", "constituent_dix"],
-  ["DIY:BUYBACK_BLACKOUT_", "buyback_blackout"],
-  ["DIY:CN_CREDIT_IMPULSE_", "biggs_credit_impulse"],
-  ["DIY:OECD_CLI_DIFFUSION_", "china_credit_impulse"],
-  ["DIY:HY_CCC_BB_", "hy_credit_oas"],
-  ["DIY:REGIONAL_FED_MFG_", "pillar_d"],
-  ["DIY:CNY_FIX_", "fx_xccy_cip_basis"],
-  ["DIY:CNH_CNY_", "fx_xccy_cip_basis"],
-  ["DIY:CME_", "deribit_dvol_skew"],
-  ["DIY:GSR", "copper_gold_ratio"],
-  ["DIY:", "cme_rnsk_basis_momentum"],
-  ["ONS:UK_CPI_", "inflation_pipeline"],
-  ["ONS:UK_AWE_", "inflation_pipeline"],
-  ["ONS:", "global_sovereign_yields"],
-  ["OECD:", "china_credit_impulse"],
-  ["CME:", "cme_rnsk_basis_momentum"],
-  ["XCCY:", "fx_xccy_cip_basis"],
-  ["COT:", "cot_leveraged_funds"]
+  ["OFR:", "ofr_stfm_fsi"], ["CBOE:", "vvix_cor_vol"], ["PD:", "primary_dealer_capacity"],
+  ["FISCAL:AUCTION_", "fiscal_mts_allotments"], ["FISCAL:MTS_", "fiscal_mts_allotments"],
+  ["ECB:EWT_", "inflation_pipeline"], ["ECB:", "global_sovereign_yields"], ["CFETS:", "fx_xccy_cip_basis"],
+  ["ICI:", "ici_weekly_flows"], ["ZILLOW:", "inflation_pipeline"], ["RICHMOND:", "pillar_d"],
+  ["KCFED:", "pillar_d"], ["RBA:ICP_", "fx_terms_of_trade_icp_bcpi"], ["RBA:", "g7_cb_pricing_matrix"],
+  ["BOC:BCPI_", "fx_terms_of_trade_icp_bcpi"], ["BOC:", "g7_cb_pricing_matrix"],
+  ["RBNZ:COMMODITY_TOT_", "fx_terms_of_trade_icp_bcpi"], ["RBNZ:", "g7_cb_pricing_matrix"],
+  ["FXG8:", "nelson_siegel_fx_curve"], ["SNB:", "g7_cb_pricing_matrix"], ["CBWATCH:", "g7_cb_pricing_matrix"],
+  ["CAL_CN:", "biggs_credit_impulse"], ["CAL_JP:", "inflation_pipeline"], ["ESI:", "relative_esi_spread"],
+  ["EODHD:SOV_CDS_", "cftc_cds_aggregates"], ["EODHD:SOV_RISK_PREM_", "global_sovereign_yields"],
+  ["EODHD:GBOND_", "global_sovereign_yields"], ["MOF_BOJ:TANKAN_", "boj_tankan_di"],
+  ["MOF_BOJ:", "mof_jp_weekly_flows"], ["TIC:", "tic_capital_flows"], ["GLOBAL:BIS_CN_", "china_credit_impulse"],
+  ["GLOBAL:BIS_", "bis_credit_gap"], ["GLOBAL:OIS_", "fx_xccy_cip_basis"], ["GLOBAL:JSDA_", "fx_xccy_cip_basis"],
+  ["GLOBAL:YIELD_", "global_sovereign_yields"], ["IMF:", "imf_cofer_irfcl"], ["DERIBIT:", "deribit_dvol_skew"],
+  ["STABLE:", "stablecoin_onchain_mvrv"], ["ONCHAIN:BTC_PUELL", "puell_hash_ribbons"],
+  ["ONCHAIN:BTC_EX_SUPPLY", "puell_hash_ribbons"], ["ONCHAIN:", "stablecoin_onchain_mvrv"],
+  ["CRYPTO_FUND:", "puell_hash_ribbons"], ["HL:", "crypto_deriv"], ["COMEX:", "comex_registered_eligible"],
+  ["COMMOD_ALT:COMEX_", "comex_registered_eligible"], ["COMMOD_ALT:", "cme_rnsk_basis_momentum"],
+  ["EQUITY_ALT:SHILLER_", "shiller_ecy"], ["EQUITY_ALT:FINRA_SHORT_", "finra_short"],
+  ["EQUITY_ALT:FINRA_MARGIN_", "equity_breadth"], ["EQUITY_ALT:", "corporate_macro_cycle"],
+  ["DIY:DIX_", "constituent_dix"], ["DIY:BUYBACK_BLACKOUT_", "buyback_blackout"],
+  ["DIY:CN_CREDIT_IMPULSE_", "biggs_credit_impulse"], ["DIY:OECD_CLI_DIFFUSION_", "china_credit_impulse"],
+  ["DIY:HY_CCC_BB_", "hy_credit_oas"], ["DIY:REGIONAL_FED_MFG_", "pillar_d"],
+  ["DIY:CNY_FIX_", "fx_xccy_cip_basis"], ["DIY:CNH_CNY_", "fx_xccy_cip_basis"], ["DIY:CME_", "deribit_dvol_skew"],
+  ["DIY:GSR", "copper_gold_ratio"], ["DIY:", "cme_rnsk_basis_momentum"], ["ONS:UK_CPI_", "inflation_pipeline"],
+  ["ONS:UK_AWE_", "inflation_pipeline"], ["ONS:", "global_sovereign_yields"], ["OECD:", "china_credit_impulse"],
+  ["CME:", "cme_rnsk_basis_momentum"], ["XCCY:", "fx_xccy_cip_basis"], ["COT:", "cot_leveraged_funds"]
 ]
 
 export function resolveSeriesGlossaryKey(seriesId: string): string | null {
@@ -208,12 +131,35 @@ interface GapItem {
   readonly detail?: string
 }
 
-function LayerBeginnerBox({ badge, title, text }: { readonly badge: string; readonly title: string; readonly text: string }) {
+function LayerBeginnerBox({
+  badge,
+  title,
+  text,
+  glossaryKey,
+  onOpenGlossary
+}: {
+  readonly badge: string
+  readonly title: string
+  readonly text: string
+  readonly glossaryKey?: string
+  readonly onOpenGlossary?: (key: string) => void
+}) {
   return (
     <div className="flex items-start gap-2 rounded-[4px] px-2.5 py-2 text-[11px] leading-relaxed" style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}>
       <Info size={13} className="mt-0.5 shrink-0" style={{ color: "var(--accent-phi)" }} />
       <div>
-        <span className="font-mono-num mr-1.5 font-semibold" style={{ color: "var(--accent-phi)" }}>[{badge}]</span>
+        {glossaryKey && onOpenGlossary ? (
+          <button
+            type="button"
+            onClick={() => onOpenGlossary(glossaryKey)}
+            className="font-mono-num mr-1.5 cursor-pointer rounded-[3px] border border-[var(--accent-phi)]/40 bg-[var(--accent-phi-soft)]/40 px-1.5 py-0.2 font-semibold transition-opacity hover:opacity-85"
+            style={{ color: "var(--accent-phi)" }}
+          >
+            {badge}
+          </button>
+        ) : (
+          <span className="font-mono-num mr-1.5 font-semibold" style={{ color: "var(--accent-phi)" }}>[{badge}]</span>
+        )}
         <strong style={{ color: "var(--ink-primary)" }}>{title}: </strong>
         <span style={{ color: "var(--ink-secondary)" }}>{text}</span>
       </div>
@@ -395,7 +341,9 @@ export function ProvenanceDrawer() {
             {l1Node && (
               <div className="space-y-2">
                 <LayerBeginnerBox
-                  badge={isId ? "Tahap 1" : "Stage 1"}
+                  badge={isId ? "Tahap 1 · L1" : "Stage 1 · L1"}
+                  glossaryKey="lineage_l1"
+                  onOpenGlossary={openGlossary}
                   title={isId ? "Skor & Status Pilar" : "Pillar Score & State"}
                   text={
                     isId
@@ -451,7 +399,9 @@ export function ProvenanceDrawer() {
                   {isId ? "Tahap 2 · Komponen Seri Data & Arah Tanda" : "Stage 2 · Component Series & Polarity"}
                 </h4>
                 <LayerBeginnerBox
-                  badge={isId ? "Tahap 2" : "Stage 2"}
+                  badge={isId ? "Tahap 2 · L2" : "Stage 2 · L2"}
+                  glossaryKey="lineage_l2"
+                  onOpenGlossary={openGlossary}
                   title={isId ? "Cara Membaca Komponen" : "How to Read Components"}
                   text={
                     isId
@@ -505,9 +455,18 @@ export function ProvenanceDrawer() {
 
             {l3Nodes.length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
-                  {isId ? `Tahap 3 · Observasi Resmi Terverifikasi (${l3Nodes.length})` : `Stage 3 · Verified Official Observations (${l3Nodes.length})`}
-                </h4>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openGlossary("lineage_l3")}
+                    className="font-mono-num cursor-pointer rounded-[3px] border border-[var(--accent-phi)]/40 bg-[var(--accent-phi-soft)]/40 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] hover:opacity-85"
+                  >
+                    L3
+                  </button>
+                  <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
+                    {isId ? `Tahap 3 · Observasi Resmi Terverifikasi (${l3Nodes.length})` : `Stage 3 · Verified Official Observations (${l3Nodes.length})`}
+                  </h4>
+                </div>
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {l3Nodes.slice(0, 10).map((n, idx) => {
                     const sid = String(n.id ?? "").replace(/^obs:/, "").split("@")[0]
@@ -535,9 +494,18 @@ export function ProvenanceDrawer() {
 
             {l4Nodes.length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
-                  {isId ? `Tahap 4 · Riwayat Pembaruan Sumber (${l4Nodes.length})` : `Stage 4 · Source Update Verification (${l4Nodes.length})`}
-                </h4>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openGlossary("lineage_l4")}
+                    className="font-mono-num cursor-pointer rounded-[3px] border border-[var(--accent-phi)]/40 bg-[var(--accent-phi-soft)]/40 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] hover:opacity-85"
+                  >
+                    L4
+                  </button>
+                  <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
+                    {isId ? `Tahap 4 · Riwayat Pembaruan Sumber (${l4Nodes.length})` : `Stage 4 · Source Update Verification (${l4Nodes.length})`}
+                  </h4>
+                </div>
                 <div className="space-y-1.5 text-[11px]">
                   {l4Nodes.slice(0, 6).map((n, idx) => {
                     const st = n.attrs?.status ?? n.state ?? "OK"
@@ -586,9 +554,18 @@ export function ProvenanceDrawer() {
 
             {lineageEnvelope?.gaps && lineageEnvelope.gaps.length > 0 && (
               <div className="space-y-1.5">
-                <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
-                  {isId ? "Catatan Audit & Kesenjangan Data (L4)" : "L4 Audit Notes & Data Gaps"}
-                </h4>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openGlossary("lineage_l4")}
+                    className="font-mono-num cursor-pointer rounded-[3px] border border-[var(--accent-phi)]/40 bg-[var(--accent-phi-soft)]/40 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] hover:opacity-85"
+                  >
+                    L4
+                  </button>
+                  <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-muted)" }}>
+                    {isId ? "Catatan Audit & Kesenjangan Data" : "Audit Notes & Data Gaps"}
+                  </h4>
+                </div>
                 {lineageEnvelope.gaps.map((g, idx) => (
                   <div key={`${g.code}-${idx}`} className="hairline-subtle p-2.5 text-xs" style={{ color: "var(--ink-secondary)" }}>
                     <span className="font-mono-num mr-2 font-semibold" style={{ color: "var(--semantic-warn)" }}>[{g.code}]</span>
@@ -619,13 +596,10 @@ export function ProvenanceDrawer() {
               vintage={vintage}
               onChangeVintage={setVintage}
               isLoading={seriesQuery.isLoading}
+              isError={seriesQuery.isError}
+              onRetry={() => void seriesQuery.refetch()}
               data={seriesQuery.data}
             />
-            {!seriesQuery.isLoading && !seriesQuery.isError && (!seriesQuery.data || seriesQuery.data.points.length === 0) && (
-              <DrawerNotice
-                message={isId ? `Belum ada observasi historis tersimpan untuk ${provenance.seriesId}.` : `No historical observations are stored for ${provenance.seriesId} yet.`}
-              />
-            )}
           </div>
         )}
         <SheetPrimitive.Close

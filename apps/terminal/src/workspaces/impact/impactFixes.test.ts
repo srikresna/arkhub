@@ -2,8 +2,12 @@ import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import type { AssetImpactItem } from "@/lib/api"
-import { resolveImpactSelectedAsset } from "./impactHelpers"
+import {
+  isAssetDisplayOnlyPendingRq09,
+  resolveImpactSelectedAsset
+} from "./impactHelpers"
 import { formatFxEmpiricalStatus } from "./FxRiskOverlayCard"
+import { resolveImpactXccyTone } from "./ImpactI095ContextStrip"
 
 function makeAsset(symbol: string, name: string): AssetImpactItem {
   return {
@@ -55,5 +59,36 @@ describe("V-15c & V-25 ImpactWorkspace symbol aliases and FxRiskOverlayCard badg
     )
     expect(src).toContain("exp.usedFallback")
     expect(src).toMatch(/exp\.usedFallback\s*\?\s*"ALL"/)
+    expect(src).toContain("quadrant slice N<15")
+    expect(src).not.toContain("Teregang ≥2 ATR")
+  })
+
+  test("resolveImpactXccyTone unifies XCCY color with backend state so USDJPY NORMAL -26.46bp is never red", () => {
+    expect(resolveImpactXccyTone("NORMAL", -26.46)).toBe("neutral")
+    expect(resolveImpactXccyTone("MILD_USD_SHORTAGE", -18.5)).toBe("warn")
+    expect(resolveImpactXccyTone("USD_SHORTAGE", -48.0)).toBe("loss")
+    expect(resolveImpactXccyTone(null, null)).toBe("neutral")
+  })
+
+  test("isAssetDisplayOnlyPendingRq09 flags uncalibrated pairs without flagging PIT majors", () => {
+    expect(isAssetDisplayOnlyPendingRq09(makeAsset("EURUSD", "Euro"))).toBe(false)
+    expect(
+      isAssetDisplayOnlyPendingRq09({
+        ...makeAsset("EURJPY", "EUR/JPY"),
+        drivers: [
+          {
+            id: "fx_carry",
+            domain: "MACRO",
+            label: "Carry",
+            reading: "+20bp",
+            impact: 1,
+            weight: 10,
+            reason_id: "",
+            reason_en: "",
+            calibration_status: "DISPLAY_ONLY_PENDING_RQ09"
+          }
+        ]
+      })
+    ).toBe(true)
   })
 })

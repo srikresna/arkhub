@@ -17,6 +17,12 @@ export const G8_HEATMAP_CURRENCIES: readonly FlagCurrencyCode[] = [
   "NZD"
 ]
 
+export const PIT_CALIBRATED_FX_PAIRS: ReadonlySet<string> = new Set([
+  "EURUSD",
+  "USDJPY",
+  "GBPUSD"
+])
+
 export type HeatmapLayerMode = "macro" | "yield2y" | "momentum" | "carryVol" | "corr60d"
 export type MomentumSubWindow = "today" | "4h" | "1d" | "5d" | "20d"
 
@@ -154,6 +160,89 @@ export function heatmapToneStyle(normalizedTone: number): {
     backgroundColor: `rgba(239, 68, 68, ${alpha.toFixed(2)})`,
     color: "var(--semantic-loss)"
   }
+}
+
+export function heatmapCorrelationStyle(
+  normalizedTone: number,
+  theme: "dark" | "light" = "dark"
+): {
+  readonly backgroundColor: string
+  readonly color: string
+} {
+  if (!Number.isFinite(normalizedTone) || Math.abs(normalizedTone) < 0.05) {
+    return {
+      backgroundColor: "transparent",
+      color: "var(--ink-secondary)"
+    }
+  }
+  const alpha = Math.min(0.22, 0.05 + Math.abs(normalizedTone) * 0.17)
+  const isLight = theme === "light"
+  if (normalizedTone > 0) {
+    return {
+      backgroundColor: `rgba(59, 130, 246, ${alpha.toFixed(2)})`,
+      color: isLight ? "#1d4ed8" : "#93c5fd"
+    }
+  }
+  return {
+    backgroundColor: `rgba(139, 92, 246, ${alpha.toFixed(2)})`,
+    color: isLight ? "#6d28d9" : "#c4b5fd"
+  }
+}
+
+export function resolveFxPolicyDirectionColor(
+  impliedBp: number | null | undefined,
+  theme: "dark" | "light" = "dark"
+): string {
+  if (typeof impliedBp !== "number" || !Number.isFinite(impliedBp)) {
+    return "var(--ink-muted)"
+  }
+  const isLight = theme === "light"
+  if (impliedBp >= 15) return isLight ? "#1d4ed8" : "#60a5fa"
+  if (impliedBp <= -15) return isLight ? "#6d28d9" : "#a78bfa"
+  return "var(--ink-primary)"
+}
+
+export interface CarryCrashGateStatus {
+  readonly status: "VETO_ACTIVE" | "DATA_PENDING" | "PARTIAL" | "CLEAR"
+  readonly observedCount: number
+  readonly reasons: readonly string[]
+}
+
+export function evaluateCarryCrashGate(input: {
+  readonly fsiTotal?: number | null
+  readonly vix?: number | null
+  readonly move?: number | null
+  readonly xccyShortageActive?: boolean
+}): CarryCrashGateStatus {
+  const isFin = (v: number | null | undefined): v is number =>
+    typeof v === "number" && Number.isFinite(v)
+  const reasons: string[] = []
+  let observedCount = 0
+  if (isFin(input.fsiTotal)) {
+    observedCount += 1
+    if (input.fsiTotal >= 2.0) {
+      reasons.push(`OFR FSI ${input.fsiTotal > 0 ? "+" : ""}${input.fsiTotal.toFixed(2)}`)
+    }
+  }
+  if (isFin(input.vix)) {
+    observedCount += 1
+    if (input.vix >= 28) reasons.push(`VIX ${input.vix.toFixed(1)}`)
+  }
+  if (isFin(input.move)) {
+    observedCount += 1
+    if (input.move >= 120) reasons.push(`MOVE ${input.move.toFixed(1)}`)
+  }
+  if (input.xccyShortageActive) reasons.push("XCCY USD Shortage")
+  if (reasons.length > 0) {
+    return { status: "VETO_ACTIVE", observedCount, reasons }
+  }
+  if (observedCount === 0) {
+    return { status: "DATA_PENDING", observedCount, reasons }
+  }
+  if (observedCount < 3) {
+    return { status: "PARTIAL", observedCount, reasons }
+  }
+  return { status: "CLEAR", observedCount, reasons }
 }
 
 export function filterHighCorrOverlaps(

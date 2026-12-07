@@ -33,10 +33,18 @@ function flowColor(v: number | null | undefined): string {
   return v > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
 }
 
-function behaviorBadge(raw: string | null | undefined): "profit" | "loss" | "warn" | "outline" {
+function behaviorBadge(
+  raw: string | null | undefined,
+  movePct: number | null | undefined
+): "profit" | "loss" | "warn" | "outline" {
   const s = (raw ?? "").toUpperCase()
-  if (s === "FOLLOW_THROUGH") return "profit"
-  if (s === "FADE") return "loss"
+  if (s === "FOLLOW_THROUGH" || s === "FADE") {
+    if (isNum(movePct)) {
+      if (movePct > 0) return "profit"
+      if (movePct < 0) return "loss"
+    }
+    return "outline"
+  }
   if (s === "CONSOLIDATION") return "warn"
   return "outline"
 }
@@ -322,13 +330,13 @@ export function FlowI101EtfIntradaySection({
               </div>
               <div className="rounded-[4px] border border-border bg-secondary p-2">
                 <div className="text-[10px] text-[var(--ink-muted)]">Follow-Through</div>
-                <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--semantic-profit)]">
+                <div className="font-mono-num mt-0.5 text-base font-semibold text-foreground">
                   {fmtFixed(jumpSummary?.follow_through_pct, 1, "%")}
                 </div>
               </div>
               <div className="col-span-2 rounded-[4px] border border-border bg-secondary p-2 sm:col-span-1">
                 <div className="text-[10px] text-[var(--ink-muted)]">Post Fade</div>
-                <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--semantic-loss)]">
+                <div className="font-mono-num mt-0.5 text-base font-semibold text-foreground">
                   {fmtFixed(jumpSummary?.fade_pct, 1, "%")}
                 </div>
               </div>
@@ -389,7 +397,7 @@ export function FlowI101EtfIntradaySection({
                             </td>
                             <td className="px-2.5 py-1.5">
                               {a.post_behavior ? (
-                                <Badge variant={behaviorBadge(a.post_behavior)}>
+                                <Badge variant={behaviorBadge(a.post_behavior, a.post_move_pct ?? a.jump_15m_pct)}>
                                   {humanizeCode(a.post_behavior)}
                                 </Badge>
                               ) : (

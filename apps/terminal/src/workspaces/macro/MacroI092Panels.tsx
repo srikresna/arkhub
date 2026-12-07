@@ -73,7 +73,7 @@ function fmtNum(v: number | null | undefined, digits = 2, suffix = ""): string {
 
 function fmtSigned(v: number | null | undefined, digits = 1, suffix = ""): string {
   if (!isFiniteNum(v)) return "—"
-  return `${v >= 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
+  return `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
 }
 
 function spreadBadgeVariant(state: string | null | undefined): "profit" | "loss" | "warn" | "outline" {
@@ -237,8 +237,23 @@ export function GlobalSovereignYieldsCard({ isId, deepBundles, asOfUtc }: MacroI
                         return (
                           <tr
                             key={row.country}
+                            tabIndex={sid ? 0 : undefined}
                             onClick={sid ? () => openSeriesProvenance(sid) : undefined}
-                            className={sid ? "cursor-pointer hover:bg-secondary/50" : undefined}
+                            onKeyDown={
+                              sid
+                                ? (e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault()
+                                      openSeriesProvenance(sid)
+                                    }
+                                  }
+                                : undefined
+                            }
+                            className={
+                              sid
+                                ? "cursor-pointer hover:bg-secondary/50 focus-visible:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-phi)]"
+                                : undefined
+                            }
                           >
                             <td className="px-2.5 py-1.5 font-sans">
                               <span className="font-mono-num mr-1.5 font-semibold text-[var(--accent-phi)]">
@@ -258,7 +273,9 @@ export function GlobalSovereignYieldsCard({ isId, deepBundles, asOfUtc }: MacroI
                                     ? "var(--ink-muted)"
                                     : slope < 0
                                       ? "var(--semantic-loss)"
-                                      : "var(--semantic-profit)"
+                                      : slope > 0
+                                        ? "var(--semantic-profit)"
+                                        : "var(--ink-secondary)"
                               }}
                             >
                               {slope !== null ? fmtSigned(slope, 0, "bp") : "—"}
@@ -360,9 +377,11 @@ export function GlobalSovereignYieldsCard({ isId, deepBundles, asOfUtc }: MacroI
                         className="font-mono-num mt-0.5 text-sm font-semibold"
                         style={{
                           color: isFiniteNum(re.value_pct)
-                            ? re.value_pct >= 0
+                            ? re.value_pct > 0
                               ? "var(--semantic-profit)"
-                              : "var(--semantic-loss)"
+                              : re.value_pct < 0
+                                ? "var(--semantic-loss)"
+                                : "var(--ink-secondary)"
                             : "var(--ink-muted)"
                         }}
                       >

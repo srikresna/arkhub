@@ -9,6 +9,7 @@ import { formatNumber, formatSigned } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { formatCompactNumber } from "@/components/divergence/divergenceHelpers"
 
 const F13_ETF_ORDER = ["SPY", "QQQ", "GLD", "TLT", "HYG"] as const
@@ -19,13 +20,14 @@ function isFiniteNum(v: unknown): v is number {
 
 function f13StateMeta(
   state: string,
-  isId: boolean
-): { readonly label: string; readonly variant: "profit" | "loss" | "secondary" } {
+  isId: boolean,
+  pcr?: number | null
+): { readonly label: string; readonly variant: "profit" | "loss" | "warn" | "secondary" } {
   if (state === "BEARISH_HEDGED") {
     return { label: isId ? "Hedge Bearish" : "Bearish Hedged", variant: "loss" }
   }
-  if (state === "BULLISH_CROWDED") {
-    return { label: isId ? "Padat Bullish" : "Bullish Crowded", variant: "profit" }
+  if (state === "BULLISH_CROWDED" || (isFiniteNum(pcr) && pcr <= 0.65)) {
+    return { label: isId ? "Call Padat (Waspada)" : "Crowded Calls (Cautious)", variant: "warn" }
   }
   return { label: isId ? "Seimbang" : "Balanced", variant: "secondary" }
 }
@@ -74,7 +76,7 @@ function InsiderBuySellCard({
               {isId ? "Rasio Beli/Jual Insider Pasar Terbuka" : "Open-Market Insider Buy/Sell Ratio"}
             </div>
             <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-              SEC Form 4 (P/S) · {signal.asOf}
+              SEC <GlossaryTerm termKey="sec_insider" label="Form 4" /> (P/S) · {signal.asOf}
             </div>
           </div>
         </div>
@@ -293,9 +295,9 @@ export function FlowDivergenceOverlaysCard({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                {isId
-                  ? `Kepadatan 13F ETF Utama (${symbolStrip})`
-                  : `13F Institutional ETF Crowding (${symbolStrip})`}
+                {isId ? "Kepadatan " : ""}
+                <GlossaryTerm termKey="f13_etf_crowding" label="13F" />{" "}
+                {isId ? `ETF Utama (${symbolStrip})` : `Institutional ETF Crowding (${symbolStrip})`}
               </div>
               <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                 {etfCountLabel}
@@ -307,14 +309,20 @@ export function FlowDivergenceOverlaysCard({
                 <thead>
                   <tr className="border-b border-border bg-secondary/60 text-[10px] text-[var(--ink-muted)] uppercase">
                     <th className="px-3 py-2">ETF</th>
-                    <th className="px-3 py-2 text-right">Put/Call</th>
+                    <th className="px-3 py-2 text-right">
+                      <GlossaryTerm termKey="f13_etf_crowding" label="PCR" />
+                    </th>
                     <th className="px-3 py-2 text-right">
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span className="inline-flex cursor-help items-center justify-end gap-1 underline decoration-dotted underline-offset-2">
+                          <button
+                            type="button"
+                            tabIndex={0}
+                            className="inline-flex cursor-help items-center justify-end gap-1 underline decoration-dotted underline-offset-2 focus-visible:rounded-[2px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-phi)]"
+                          >
                             <span>Δ P/C (%)</span>
                             <Info size={11} aria-hidden="true" />
-                          </span>
+                          </button>
                         </TooltipTrigger>
                         <TooltipContent side="top" className="max-w-[260px] text-[11px] normal-case">
                           {isId
@@ -332,7 +340,7 @@ export function FlowDivergenceOverlaysCard({
                 </thead>
                 <tbody className="font-mono-num divide-y divide-border/60">
                   {f13Rows.map((row) => {
-                    const meta = f13StateMeta(row.state, isId)
+                    const meta = f13StateMeta(row.state, isId, row.putCallRatio)
                     return (
                       <tr key={row.symbol} className="hover:bg-secondary/20">
                         <td className="px-3 py-2">

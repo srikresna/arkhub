@@ -144,7 +144,7 @@ export function PresetControlBar({
         <div className="flex flex-wrap items-center gap-1.5">
           {isComputing && (
             <Badge variant="phi" className="gap-1.5">
-              <span className="size-1.5 rounded-full bg-[var(--accent-phi)] animate-pulse" aria-hidden="true" />
+              <span className="size-1.5 rounded-full bg-[var(--accent-phi)]" aria-hidden="true" />
               <span>{isId ? "Menghitung..." : "Computing..."}</span>
             </Badge>
           )}

@@ -21,15 +21,17 @@ import {
   cleanAndSortPoints,
   computeCausalBands,
   computeCorrPaneData,
+  computeFrequencyAwareDeltas,
   computeKeyHighLow,
   computeSmaMaps,
   exportCsv,
   filterByRange,
-  findDelta,
+  getOverlayLatestAsOf,
   haveMismatchedOverlayScales,
   type ChartBandMode,
   type ChartRangeKey,
   type ChartReferenceLevel,
+  type InferredSeriesFreq,
   type MetricSeriesPoint,
   type OverlaySeriesOption,
   type RawFoundationCardItem
@@ -49,6 +51,14 @@ export type {
   OverlaySeriesOption,
   RawFoundationCardItem,
   ChartReferenceLevel
+}
+
+const OBS_UNIT_BY_FREQ: Readonly<Record<InferredSeriesFreq, { readonly id: string; readonly en: string }>> = {
+  D: { id: "hari", en: "daily" },
+  W: { id: "minggu", en: "weekly" },
+  M: { id: "bulan", en: "monthly" },
+  Q: { id: "kuartal", en: "quarterly" },
+  A: { id: "tahun", en: "annual" }
 }
 
 interface RichMetricChartProps {
@@ -148,8 +158,10 @@ export function RichMetricChart({
   const isRebasedActive = Boolean(rebased && activeOverlays.length > 0 && canRebase)
 
   const latestPoint = cleanPoints.length > 0 ? cleanPoints[cleanPoints.length - 1] : null
-  const delta5d = useMemo(() => findDelta(cleanPoints, 7), [cleanPoints])
-  const delta20d = useMemo(() => findDelta(cleanPoints, 28), [cleanPoints])
+  const freqDeltas = useMemo(() => computeFrequencyAwareDeltas(cleanPoints), [cleanPoints])
+  const delta5d = freqDeltas.short
+  const delta20d = freqDeltas.long
+  const obsUnit = OBS_UNIT_BY_FREQ[freqDeltas.freq]
 
   const causalBandData = useMemo(
     () => computeCausalBands(cleanPoints, bandMode, isRebasedActive, basePrimary, decimals),
@@ -160,7 +172,13 @@ export function RichMetricChart({
     if (bandMode === "none" || causalBandData.byTs.size === 0) return null
     for (let i = visiblePoints.length - 1; i >= 0; i -= 1) {
       const hit = causalBandData.byTs.get(visiblePoints[i][0])
-      if (hit) return { ...hit, label: causalBandData.label, window: causalBandData.window }
+      if (hit) {
+        return {
+          ...hit,
+          label: causalBandData.label,
+          windowLabel: causalBandData.windowLabel
+        }
+      }
     }
     return null
   }, [bandMode, causalBandData, visiblePoints])
@@ -177,39 +195,46 @@ export function RichMetricChart({
   const chartData = useMemo(
     () =>
       buildChartData({
-        visiblePoints,
-        activeOverlays,
-        isRebasedActive,
-        basePrimary,
-        decimals,
-        enableTechnicalLevels,
-        showSma20,
-        showSma50,
-        showSma200,
-        smaMaps,
-        bandMode,
+        visiblePoints, activeOverlays, isRebasedActive, basePrimary, decimals,
+        enableTechnicalLevels, showSma20, showSma50, showSma200, smaMaps, bandMode,
         causalBandByTs: causalBandData.byTs
       }),
-    [
-      visiblePoints,
-      activeOverlays,
-      isRebasedActive,
-      basePrimary,
-      decimals,
-      enableTechnicalLevels,
-      showSma20,
-      showSma50,
-      showSma200,
-      smaMaps,
-      bandMode,
-      causalBandData
-    ]
+    [visiblePoints, activeOverlays, isRebasedActive, basePrimary, decimals, enableTechnicalLevels, showSma20, showSma50, showSma200, smaMaps, bandMode, causalBandData]
   )
 
   const corrPaneData = useMemo(
     () => computeCorrPaneData(cleanPoints, visiblePoints, activeOverlays, unit),
     [activeOverlays, cleanPoints, visiblePoints, unit]
   )
+  const corrWindowLabel = corrPaneData.windowLabel
+
+  const overlayAsOfInfo = useMemo(() => {
+    const asOfById = new Map<string, string>()
+    const latestByLabel = new Map<string, string>()
+    const obsDateByTs = new Map<string, Record<string, string>>()
+    for (const ov of activeOverlays) {
+      const latestTs = getOverlayLatestAsOf(ov)
+      if (latestTs) {
+        asOfById.set(ov.id, latestTs)
+        latestByLabel.set(ov.label, latestTs)
+        latestByLabel.set(`${ov.label} (Base 100)`, latestTs)
+      }
+    }
+    for (const row of chartData) {
+      const ts = typeof row.ts === "string" ? row.ts : null
+      if (!ts) continue
+      const rowMap: Record<string, string> = {}
+      activeOverlays.forEach((ov, idx) => {
+        const obsTs = row[`overlay${idx}AsOf`]
+        if (typeof obsTs === "string") {
+          rowMap[ov.label] = obsTs
+          rowMap[`${ov.label} (Base 100)`] = obsTs
+        }
+      })
+      if (Object.keys(rowMap).length > 0) obsDateByTs.set(ts, rowMap)
+    }
+    return { asOfById, latestByLabel, obsDateByTs }
+  }, [activeOverlays, chartData])
 
   const applyOverlayUpdate = (nextIds: string[]) => {
     setActiveOverlayIds(nextIds)
@@ -272,6 +297,9 @@ export function RichMetricChart({
   const lo20Color = theme === "light" ? "#b42318" : "#f87171"
   const hi52Color = theme === "light" ? "#785616" : "#d4b26a"
   const lo52Color = theme === "light" ? "#6d28d9" : "#a78bfa"
+  const sma20Color = theme === "light" ? "#0284c7" : "#38bdf8"
+  const sma50Color = theme === "light" ? "#b45309" : "#f59e0b"
+  const sma200Color = theme === "light" ? "#7e22ce" : "#c084fc"
 
   return (
     <div className={cn("space-y-3 rounded-[6px] border border-border bg-card p-4", className)}>
@@ -288,6 +316,8 @@ export function RichMetricChart({
         latestPoint={latestPoint}
         delta5d={delta5d}
         delta20d={delta20d}
+        deltaShortLabel={delta5d?.label}
+        deltaLongLabel={delta20d?.label}
         onOpenSeriesProvenance={openSeriesProvenance}
       />
 
@@ -316,6 +346,8 @@ export function RichMetricChart({
         overlayOptions={overlayOptions}
         activeOverlays={activeOverlays}
         availableOverlayOptions={availableOverlayOptions}
+        overlayAsOfById={overlayAsOfInfo.asOfById}
+        corrWindowLabel={corrWindowLabel}
         getOverlayColor={getOverlayColor}
         onAddOverlay={addOverlayById}
         onRemoveOverlay={removeOverlayById}
@@ -336,7 +368,9 @@ export function RichMetricChart({
 
       {isMobile && activeOverlays.length > 0 && (
         <RichChartMobileOverlayLegend
+          isId={isId}
           activeOverlays={activeOverlays}
+          overlayAsOfById={overlayAsOfInfo.asOfById}
           latestRow={latestRow}
           isRebasedActive={isRebasedActive}
           getOverlayColor={getOverlayColor}
@@ -380,7 +414,14 @@ export function RichMetricChart({
                   />
                 )}
                 <Tooltip
-                  content={<RichChartTooltip valueFormatter={formatTooltipValue} />}
+                  content={
+                    <RichChartTooltip
+                      valueFormatter={formatTooltipValue}
+                      isId={isId}
+                      overlayObsDateByTs={overlayAsOfInfo.obsDateByTs}
+                      overlayLatestAsOfByLabel={overlayAsOfInfo.latestByLabel}
+                    />
+                  }
                   cursor={RECHARTS_LINE_CURSOR}
                 />
                 {bandMode !== "none" && latestBand && (
@@ -495,13 +536,13 @@ export function RichMetricChart({
                   isAnimationActive={false}
                 />
                 {enableTechnicalLevels && showSma20 && (
-                  <Line yAxisId="left" type="monotone" dataKey="sma20" name="SMA 20" stroke="#38bdf8" strokeWidth={1.4} dot={false} connectNulls isAnimationActive={false} />
+                  <Line yAxisId="left" type="monotone" dataKey="sma20" name="SMA 20" stroke={sma20Color} strokeWidth={1.4} dot={false} connectNulls isAnimationActive={false} />
                 )}
                 {enableTechnicalLevels && showSma50 && (
-                  <Line yAxisId="left" type="monotone" dataKey="sma50" name="SMA 50" stroke="#f59e0b" strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} />
+                  <Line yAxisId="left" type="monotone" dataKey="sma50" name="SMA 50" stroke={sma50Color} strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} />
                 )}
                 {enableTechnicalLevels && showSma200 && (
-                  <Line yAxisId="left" type="monotone" dataKey="sma200" name="SMA 200" stroke="#c084fc" strokeWidth={1.6} dot={false} connectNulls isAnimationActive={false} />
+                  <Line yAxisId="left" type="monotone" dataKey="sma200" name="SMA 200" stroke={sma200Color} strokeWidth={1.6} dot={false} connectNulls isAnimationActive={false} />
                 )}
                 {activeOverlays.map((ov, idx) => (
                   <Line
@@ -527,6 +568,10 @@ export function RichMetricChart({
               isMobile={isMobile}
               isRebasedActive={isRebasedActive}
               activeOverlays={activeOverlays}
+              corrWindowLabel={corrWindowLabel}
+              corrWindowCount={corrPaneData.window}
+              corrObsUnitId={obsUnit.id}
+              corrObsUnitEn={obsUnit.en}
               corrPaneData={corrPaneData}
               getOverlayColor={getOverlayColor}
             />
@@ -546,7 +591,7 @@ export function RichMetricChart({
       {latestBand && (
         <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
           <span>
-            {isId ? "Rentang Kausal" : "Causal Band"} ({latestBand.label} · {latestBand.window}D):{" "}
+            {isId ? "Rentang Kausal" : "Causal Band"} ({latestBand.label} · {latestBand.windowLabel}):{" "}
             <strong className="text-foreground">
               {isRebasedActive
                 ? `${formatNumber(latestBand.lo, decimals)} – ${formatNumber(latestBand.hi, decimals)}`

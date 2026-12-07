@@ -23,6 +23,7 @@ interface CustomLabCompareTabProps {
 }
 
 function getVerdictColor(verdict: string | undefined): string {
+  if (!verdict) return "var(--ink-muted)"
   if (verdict === "TAILWIND") return "var(--semantic-profit)"
   if (verdict === "HEADWIND") return "var(--semantic-loss)"
   return "var(--semantic-warn)"
@@ -188,8 +189,16 @@ export function CustomLabCompareTab({
                     return (
                       <tr
                         key={asset.symbol}
+                        role="button"
+                        tabIndex={0}
                         onClick={() => onSelectAsset(asset.symbol)}
-                        className="cursor-pointer hover:bg-secondary/45"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault()
+                            onSelectAsset(asset.symbol)
+                          }
+                        }}
+                        className="cursor-pointer hover:bg-secondary/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-phi)]"
                       >
                         <td className="px-2.5 py-1.5 font-semibold text-foreground">
                           {asset.symbol}

@@ -113,7 +113,7 @@ function isFiniteNum(v: unknown): v is number {
 
 function fmtSigned(v: number | null | undefined, digits = 2, suffix = ""): string {
   if (!isFiniteNum(v)) return "—"
-  return `${v >= 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
+  return `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
 }
 
 function fmtPct(v: number | null | undefined, digits = 1): string {
@@ -335,6 +335,7 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
                     ? `${corp.altman_z.non_fin_count} non-fin`
                     : "—"}
                   {isFiniteNum(corp.altman_z?.sample_size) ? ` / ${corp.altman_z.sample_size}` : ""}
+                  {corp.altman_z?.as_of ? ` · ${corp.altman_z.as_of.slice(0, 10)}` : ""}
                 </div>
               </div>
 
@@ -363,6 +364,7 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                   ↑{corp.eps_revision?.up_count ?? "—"} / ↓{corp.eps_revision?.down_count ?? "—"} ({corp.eps_revision?.total_count ?? "—"})
+                  {corp.eps_revision?.as_of ? ` · ${corp.eps_revision.as_of.slice(0, 10)}` : ""}
                 </div>
               </div>
 
@@ -372,7 +374,8 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
                   {isFiniteNum(corp.buybacks?.spx_ttm_b) ? `$${corp.buybacks.spx_ttm_b.toFixed(0)}B` : "—"}
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  {isFiniteNum(corp.buybacks?.sample_size) ? `n=${corp.buybacks.sample_size}` : corp.buybacks?.as_of ?? "—"}
+                  {isFiniteNum(corp.buybacks?.sample_size) ? `n=${corp.buybacks.sample_size}` : "—"}
+                  {corp.buybacks?.as_of ? ` · ${corp.buybacks.as_of.slice(0, 10)}` : ""}
                 </div>
               </div>
 
@@ -393,6 +396,7 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
                     .slice(0, 4)
                     .map((c) => `${c.symbol} $${isFiniteNum(c.ttm_b) ? c.ttm_b.toFixed(0) : "—"}B`)
                     .join(" · ") || "—"}
+                  {corp.ai_capex?.as_of ? ` · ${corp.ai_capex.as_of.slice(0, 10)}` : ""}
                 </div>
               </div>
 
@@ -405,6 +409,7 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                   Foreign med {fmtPct(corp.china_rev_exposure?.median_foreign_pct, 1)}
+                  {corp.china_rev_exposure?.as_of ? ` · ${corp.china_rev_exposure.as_of.slice(0, 10)}` : ""}
                 </div>
               </div>
             </div>
@@ -422,9 +427,10 @@ export function SectorRotationCorporateCard({ isId, deepBundles, asOfUtc }: Deep
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge
                           variant={
-                            !isFiniteNum(corp.transcripts_nlp.avg_sentiment)
+                            !isFiniteNum(corp.transcripts_nlp.avg_sentiment) ||
+                            corp.transcripts_nlp.avg_sentiment === 0
                               ? "outline"
-                              : corp.transcripts_nlp.avg_sentiment >= 0
+                              : corp.transcripts_nlp.avg_sentiment > 0
                                 ? "profit"
                                 : "loss"
                           }

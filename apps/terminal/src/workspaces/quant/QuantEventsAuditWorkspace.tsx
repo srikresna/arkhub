@@ -30,13 +30,13 @@ export function QuantEventsAuditWorkspace() {
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold text-foreground sm:text-lg">
-              {isId ? "Studi Event Makro & Audit Sinyal Hidup" : "Macro Event Studies & Live Signal Audit"}
+              {isId ? "Studi Event Makro & Audit Sinyal Live" : "Macro Event Studies & Live Signal Audit"}
             </h2>
             <Badge variant="phi">JK + Walk-Forward</Badge>
           </div>
           <p className="text-xs text-[var(--ink-secondary)]">
             {isId
-              ? "Analisis reaksi pasar pasca rilis CPI, NFP, Core PCE, FOMC, dan lelang Treasury, serta pantau stabilitas performa sinyal hidup terhadap baseline historis."
+              ? "Analisis reaksi pasar pasca rilis CPI, NFP, Core PCE, FOMC, dan lelang Treasury, serta pantau stabilitas performa sinyal live terhadap baseline historis."
               : "Analyze post-release market reactions across CPI, NFP, Core PCE, FOMC, and Treasury auctions, and audit live signal IC/Sharpe against 1973–2026 baselines."}
           </p>
         </div>

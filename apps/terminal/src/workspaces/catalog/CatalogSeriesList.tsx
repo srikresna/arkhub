@@ -15,6 +15,33 @@ import {
 } from "./catalogMetadata"
 
 const PAGE_SIZE = 48
+const NON_FX_SIX_CHAR_RE = /^PRICE:(BTCUSD|ETHUSD|XAUUSD|XAGUSD)$/i
+const FX_PAIR_PRICE_RE = /^PRICE:[A-Z]{6}$/i
+
+export function formatCatalogSeriesValue(
+  val: number,
+  unit: string | null | undefined,
+  seriesId: string
+): string {
+  if (!Number.isFinite(val)) return "—"
+  const u = (unit ?? "").trim()
+  if (/\bfraction\b/i.test(u) || (/^EODHD:CDS_/i.test(seriesId) && Math.abs(val) < 1)) {
+    return `${(val * 10_000).toFixed(1)} bp`
+  }
+  if (FX_PAIR_PRICE_RE.test(seriesId) && !NON_FX_SIX_CHAR_RE.test(seriesId)) {
+    const digits = Math.abs(val) < 20 ? 4 : 2
+    return val.toLocaleString("en-US", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    })
+  }
+  const decimals = Math.abs(val) > 0 && Math.abs(val) < 0.05 ? 4 : 2
+  return formatMetricValue(val, {
+    unit: u,
+    decimals,
+    seriesId
+  })
+}
 
 interface CatalogFilterHeaderProps {
   readonly isId: boolean
@@ -226,11 +253,7 @@ export function CatalogSeriesList({
                     </span>
                     <span className="font-mono-num shrink-0 whitespace-nowrap text-[11px] font-semibold text-foreground">
                       {item.latestValue !== null
-                        ? formatMetricValue(item.latestValue, {
-                            unit: item.unit,
-                            decimals: 2,
-                            seriesId: item.seriesId
-                          })
+                        ? formatCatalogSeriesValue(item.latestValue, item.unit, item.seriesId)
                         : "—"}
                     </span>
                   </div>

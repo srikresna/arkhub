@@ -15,6 +15,7 @@ import type { QuantRollingShapleyBundle } from "@/lib/api"
 import { formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -111,9 +112,9 @@ export function QuantAnaloguesShapleyCard({
           <CardTitle className="flex items-center gap-2">
             <SlidersHorizontal size={16} className="text-[var(--accent-phi)]" />
             <span>
-              {isId
-                ? "Tren Pendorong Makro (Shapley R² & Sensitivitas β)"
-                : "Rolling Macro Attribution (Shapley R² & EWMA β)"}
+              {isId ? "Tren Pendorong Makro (" : "Rolling Macro Attribution ("}
+              <GlossaryTerm termKey="shapley_r2" label="Shapley R²" />
+              {isId ? " & Sensitivitas β)" : " & EWMA β)"}
             </span>
           </CardTitle>
           <CardDescription>

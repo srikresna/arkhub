@@ -173,6 +173,7 @@ export function MacroI095PlumbingVolCard({
   const nowcast = data?.cleveland_nowcast ?? null
   const fred = data?.fred_credit_labor ?? null
   const spec = META_BY_FOCUS[focus]
+  const rootDate = (data?.as_of ?? asOfUtc ?? "—").slice(0, 10)
 
   const hasContent =
     (focus === "vol" && (cboeVol.length > 0 || isNum(ofrFsi?.volatility))) ||
@@ -249,10 +250,10 @@ export function MacroI095PlumbingVolCard({
                 Monthly Treasury Statement (MTS · $B)
               </div>
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                <SeriesTile label={isId ? "Penerimaan (Receipts)" : "Monthly Receipts"} value={formatUsdBillions(mts.receipts_b, 1)} sub={(mts.as_of ?? "—").slice(0, 10)} seriesId="FISCAL:MTS_RECEIPTS_M" onOpen={openSeriesProvenance} />
-                <SeriesTile label={isId ? "Belanja (Outlays)" : "Monthly Outlays"} value={formatUsdBillions(mts.outlays_b, 1)} sub={(mts.as_of ?? "—").slice(0, 10)} seriesId="FISCAL:MTS_OUTLAYS_M" onOpen={openSeriesProvenance} />
-                <SeriesTile label={isId ? "Saldo Bulanan" : "Monthly Balance"} value={fmtSignedUsdB(mts.balance_b)} sub="FISCAL:MTS_BALANCE_M" seriesId="FISCAL:MTS_BALANCE_M" tone={isNum(mts.balance_b) && mts.balance_b !== 0 ? (mts.balance_b < 0 ? "loss" : "profit") : "neutral"} onOpen={openSeriesProvenance} />
-                <SeriesTile label={isId ? "Saldo FYTD" : "FYTD Fiscal Balance"} value={fmtSignedUsdB(mts.fytd_balance_b)} sub="FISCAL:MTS_BALANCE_FYTD" seriesId="FISCAL:MTS_BALANCE_FYTD" tone={isNum(mts.fytd_balance_b) && mts.fytd_balance_b !== 0 ? (mts.fytd_balance_b < 0 ? "warn" : "profit") : "neutral"} onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Penerimaan (Receipts)" : "Monthly Receipts"} value={formatUsdBillions(mts.receipts_b, 1)} sub={(mts.as_of ?? rootDate).slice(0, 10)} seriesId="FISCAL:MTS_RECEIPTS_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Belanja (Outlays)" : "Monthly Outlays"} value={formatUsdBillions(mts.outlays_b, 1)} sub={(mts.as_of ?? rootDate).slice(0, 10)} seriesId="FISCAL:MTS_OUTLAYS_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Saldo Bulanan" : "Monthly Balance"} value={fmtSignedUsdB(mts.balance_b)} sub={`FISCAL:MTS_BALANCE_M · ${(mts.as_of ?? rootDate).slice(0, 10)}`} seriesId="FISCAL:MTS_BALANCE_M" tone={isNum(mts.balance_b) && mts.balance_b !== 0 ? (mts.balance_b < 0 ? "loss" : "profit") : "neutral"} onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Saldo FYTD" : "FYTD Fiscal Balance"} value={fmtSignedUsdB(mts.fytd_balance_b)} sub={`FISCAL:MTS_BALANCE_FYTD · ${(mts.as_of ?? rootDate).slice(0, 10)}`} seriesId="FISCAL:MTS_BALANCE_FYTD" tone={isNum(mts.fytd_balance_b) && mts.fytd_balance_b !== 0 ? (mts.fytd_balance_b < 0 ? "warn" : "profit") : "neutral"} onOpen={openSeriesProvenance} />
               </div>
             </div>
           )}
@@ -278,10 +279,10 @@ export function MacroI095PlumbingVolCard({
                           <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">{(a.ts ?? "—").slice(0, 10)}</span>
                         </div>
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        <SeriesTile label="Indirect (Foreign)" value={fmt(a.indirect_pct, 1, "%")} seriesId={`FISCAL:AUCTION_${tenorKey}_INDIRECT_PCT`} tone={isNum(a.indirect_pct) && a.indirect_pct >= 60 ? "profit" : "neutral"} onOpen={openSeriesProvenance} />
-                        <SeriesTile label="Direct (Domestic)" value={fmt(a.direct_pct, 1, "%")} seriesId={`FISCAL:AUCTION_${tenorKey}_DIRECT_PCT`} onOpen={openSeriesProvenance} />
-                        <SeriesTile label="Primary Dealer" value={fmt(a.dealer_pct, 1, "%")} seriesId={`FISCAL:AUCTION_${tenorKey}_DEALER_PCT`} tone={dealerHigh ? "loss" : "neutral"} onOpen={openSeriesProvenance} />
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <SeriesTile label="Indirect (Foreign)" value={fmt(a.indirect_pct, 1, "%")} sub={(a.ts ?? rootDate).slice(0, 10)} seriesId={`FISCAL:AUCTION_${tenorKey}_INDIRECT_PCT`} tone={isNum(a.indirect_pct) && a.indirect_pct >= 60 ? "profit" : "neutral"} onOpen={openSeriesProvenance} />
+                        <SeriesTile label="Direct (Domestic)" value={fmt(a.direct_pct, 1, "%")} sub={(a.ts ?? rootDate).slice(0, 10)} seriesId={`FISCAL:AUCTION_${tenorKey}_DIRECT_PCT`} onOpen={openSeriesProvenance} />
+                        <SeriesTile label="Primary Dealer" value={fmt(a.dealer_pct, 1, "%")} sub={(a.ts ?? rootDate).slice(0, 10)} seriesId={`FISCAL:AUCTION_${tenorKey}_DEALER_PCT`} tone={dealerHigh ? "loss" : "neutral"} onOpen={openSeriesProvenance} />
                       </div>
                     </div>
                   )
@@ -297,14 +298,14 @@ export function MacroI095PlumbingVolCard({
                 <span>{(pd.as_of ?? "—").slice(0, 10)}</span>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <SeriesTile label={isId ? "Total Posisi UST" : "UST Net Inventory"} value={fmtUsdBFromM(pd.ust_total_m)} sub="PD:UST_TOTAL_M" seriesId="PD:UST_TOTAL_M" onOpen={openSeriesProvenance} />
-                <SeriesTile label="UST Bills" value={fmtUsdBFromM(pd.ust_bills_m)} sub="PD:UST_BILLS_M" seriesId="PD:UST_BILLS_M" onOpen={openSeriesProvenance} />
-                <SeriesTile label="UST Coupons" value={fmtUsdBFromM(pd.ust_coupons_m)} sub="PD:UST_COUPONS_M" seriesId="PD:UST_COUPONS_M" tone={isNum(pd.ust_coupons_m) && pd.ust_coupons_m > 250_000 ? "warn" : "neutral"} onOpen={openSeriesProvenance} />
-                <SeriesTile label="TIPS Inventory" value={fmtUsdBFromM(pd.tips_total_m)} sub="PD:UST_TIPS_M" seriesId="PD:UST_TIPS_M" onOpen={openSeriesProvenance} />
-                <SeriesTile label="UST FRNs" value={fmtUsdBFromM(pd.ust_frns_m)} sub="PD:UST_FRNS_M" seriesId="PD:UST_FRNS_M" onOpen={openSeriesProvenance} />
-                <SeriesTile label="UST Repo / Rev Repo" value={fmtUsdBFromM(pd.ust_repo_m)} sub={`RevRepo ${fmtUsdBFromM(pd.ust_rev_repo_m)}`} seriesId="PD:UST_REPO_M" onOpen={openSeriesProvenance} />
-                <SeriesTile label={isId ? "Gagal Kirim (Deliver)" : "Fails to Deliver"} value={fmtUsdBFromM(pd.fails_deliver_m)} sub="PD:FAILS_DELIVER_M" seriesId="PD:FAILS_DELIVER_M" tone={isNum(pd.fails_deliver_m) && pd.fails_deliver_m > 150_000 ? "loss" : "neutral"} onOpen={openSeriesProvenance} />
-                <SeriesTile label={isId ? "Gagal Terima (Receive)" : "Fails to Receive"} value={fmtUsdBFromM(pd.fails_receive_m)} sub="PD:FAILS_RECEIVE_M" seriesId="PD:FAILS_RECEIVE_M" tone={isNum(pd.fails_receive_m) && pd.fails_receive_m > 150_000 ? "loss" : "neutral"} onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Total Posisi UST" : "UST Net Inventory"} value={fmtUsdBFromM(pd.ust_total_m)} sub={`PD:UST_TOTAL_M · ${(pd.as_of ?? rootDate).slice(0, 10)}`} seriesId="PD:UST_TOTAL_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label="UST Bills" value={fmtUsdBFromM(pd.ust_bills_m)} sub={`PD:UST_BILLS_M · ${(pd.as_of ?? rootDate).slice(0, 10)}`} seriesId="PD:UST_BILLS_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label="UST Coupons" value={fmtUsdBFromM(pd.ust_coupons_m)} sub={`PD:UST_COUPONS_M · ${(pd.as_of ?? rootDate).slice(0, 10)}`} seriesId="PD:UST_COUPONS_M" tone={isNum(pd.ust_coupons_m) && pd.ust_coupons_m > 250_000 ? "warn" : "neutral"} onOpen={openSeriesProvenance} />
+                <SeriesTile label="TIPS Inventory" value={fmtUsdBFromM(pd.tips_total_m)} sub={`PD:UST_TIPS_M · ${(pd.as_of ?? rootDate).slice(0, 10)}`} seriesId="PD:UST_TIPS_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label="UST FRNs" value={fmtUsdBFromM(pd.ust_frns_m)} sub={`PD:UST_FRNS_M · ${(pd.as_of ?? rootDate).slice(0, 10)}`} seriesId="PD:UST_FRNS_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label="UST Repo / Rev Repo" value={fmtUsdBFromM(pd.ust_repo_m)} sub={`RevRepo ${fmtUsdBFromM(pd.ust_rev_repo_m)} · ${(pd.as_of ?? rootDate).slice(0, 10)}`} seriesId="PD:UST_REPO_M" onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Gagal Kirim (Deliver)" : "Fails to Deliver"} value={fmtUsdBFromM(pd.fails_deliver_m)} sub={`PD:FAILS_DELIVER_M · ${(pd.as_of ?? rootDate).slice(0, 10)}`} seriesId="PD:FAILS_DELIVER_M" tone={isNum(pd.fails_deliver_m) && pd.fails_deliver_m > 150_000 ? "loss" : "neutral"} onOpen={openSeriesProvenance} />
+                <SeriesTile label={isId ? "Gagal Terima (Receive)" : "Fails to Receive"} value={fmtUsdBFromM(pd.fails_receive_m)} sub={`PD:FAILS_RECEIVE_M · ${(pd.as_of ?? rootDate).slice(0, 10)}`} seriesId="PD:FAILS_RECEIVE_M" tone={isNum(pd.fails_receive_m) && pd.fails_receive_m > 150_000 ? "loss" : "neutral"} onOpen={openSeriesProvenance} />
               </div>
             </div>
           )}
@@ -360,11 +361,11 @@ export function MacroI095PlumbingVolCard({
                     {isId ? "Kredit 30Y (Moody's Baa−Aaa), Stres Fed & Dinamika JOLTS" : "30Y Credit (Moody's Baa−Aaa), Fed Plumbing & JOLTS Turnover"}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                    <SeriesTile label="Baa − Aaa Spread" value={isNum(fred.baa_aaa_spread) ? `${(fred.baa_aaa_spread * 100).toFixed(0)} bp` : "—"} sub={`Baa ${fmt(fred.dbaa, 2, "%")} · Aaa ${fmt(fred.daaa, 2, "%")}`} seriesId="FRED:DBAA" tone={!isNum(fred.baa_aaa_spread) ? "neutral" : fred.baa_aaa_spread >= 1.2 ? "loss" : "profit"} onOpen={openSeriesProvenance} />
-                    <SeriesTile label="St. Louis FSI4" value={fmtSigned(fred.stlfsi4, 2)} sub="FRED:STLFSI4" seriesId="FRED:STLFSI4" tone={fsiTone(fred.stlfsi4)} onOpen={openSeriesProvenance} />
-                    <SeriesTile label="JOLTS Quits / Hires" value={`${fmt(fred.jtsqur, 1, "%")} / ${fmt(fred.jtshir, 1, "%")}`} sub={`Layoffs ${fmt(fred.jtsldr, 1, "%")}`} seriesId="FRED:JTSQUR" onOpen={openSeriesProvenance} />
-                    <SeriesTile label="ECI Wages" value={fmt(fred.eciwag, 1, " idx")} sub="FRED:ECIWAG" seriesId="FRED:ECIWAG" onOpen={openSeriesProvenance} />
-                    <SeriesTile label="Fed Repo / Loans" value={formatUsdBillions(fred.wlrral_b, 1)} sub={`Loans ${formatUsdBillions(fred.wlcflpcl_b, 1)}`} seriesId="FRED:WLRRAL" onOpen={openSeriesProvenance} />
+                    <SeriesTile label="Baa − Aaa Spread" value={isNum(fred.baa_aaa_spread) ? `${(fred.baa_aaa_spread * 100).toFixed(0)} bp` : "—"} sub={`Baa ${fmt(fred.dbaa, 2, "%")} · Aaa ${fmt(fred.daaa, 2, "%")} · ${rootDate}`} seriesId="FRED:DBAA" tone={!isNum(fred.baa_aaa_spread) || fred.baa_aaa_spread === 0 ? "neutral" : fred.baa_aaa_spread >= 1.2 ? "loss" : "profit"} onOpen={openSeriesProvenance} />
+                    <SeriesTile label="St. Louis FSI4" value={fmtSigned(fred.stlfsi4, 2)} sub={`FRED:STLFSI4 · ${rootDate}`} seriesId="FRED:STLFSI4" tone={fsiTone(fred.stlfsi4)} onOpen={openSeriesProvenance} />
+                    <SeriesTile label="JOLTS Quits / Hires" value={`${fmt(fred.jtsqur, 1, "%")} / ${fmt(fred.jtshir, 1, "%")}`} sub={`Layoffs ${fmt(fred.jtsldr, 1, "%")} · ${rootDate}`} seriesId="FRED:JTSQUR" onOpen={openSeriesProvenance} />
+                    <SeriesTile label="ECI Wages" value={fmt(fred.eciwag, 1, " idx")} sub={`FRED:ECIWAG · ${rootDate}`} seriesId="FRED:ECIWAG" onOpen={openSeriesProvenance} />
+                    <SeriesTile label="Fed Repo / Loans" value={formatUsdBillions(fred.wlrral_b, 1)} sub={`Loans ${formatUsdBillions(fred.wlcflpcl_b, 1)} · ${rootDate}`} seriesId="FRED:WLRRAL" onOpen={openSeriesProvenance} />
                   </div>
                 </div>
               )}
@@ -387,7 +388,7 @@ export function MacroI095PlumbingVolCard({
                         { label: "Volatility", val: ofrFsi.volatility, sid: "OFR:FSI_VOLATILITY" }
                       ] as const
                     ).map((c) => (
-                      <SeriesTile key={c.sid} label={c.label} value={fmtSigned(c.val, 2)} seriesId={c.sid} tone={fsiTone(c.val)} onOpen={openSeriesProvenance} />
+                      <SeriesTile key={c.sid} label={c.label} value={fmtSigned(c.val, 2)} sub={(ofrFsi.as_of ?? rootDate).slice(0, 10)} seriesId={c.sid} tone={fsiTone(c.val)} onOpen={openSeriesProvenance} />
                     ))}
                   </div>
                 </div>

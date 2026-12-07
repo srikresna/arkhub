@@ -32,6 +32,7 @@ export function QuantEventStudyTables({
             <thead>
               <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
                 <th className="px-3 py-2 text-left">{isId ? "Aset" : "Asset"}</th>
+                <th className="px-2 py-2 text-right">n (D0/D+5)</th>
                 <th className="px-2 py-2 text-right">D0 Med</th>
                 <th className="px-2 py-2 text-right">D0 Hit%</th>
                 <th className="px-2 py-2 text-right">D+1 Med</th>
@@ -46,7 +47,10 @@ export function QuantEventStudyTables({
                 .filter((sym) => Boolean(activeSlice.assets?.[sym]))
                 .map((sym) => {
                 const row = activeSlice.assets?.[sym]
+                const d0N = row?.["D0"]?.n ?? 0
                 const d5 = row?.["D+5"]
+                const d5N = d5?.n ?? 0
+                const lowCellN = d0N < 5 || d5N < 5
                 const d5Med = typeof d5?.median === "number" && Number.isFinite(d5.median) ? d5.median : null
                 const d5Iqr = typeof d5?.iqr === "number" && Number.isFinite(d5.iqr) ? d5.iqr : null
                 const d5Hit = typeof d5?.hitRate === "number" && Number.isFinite(d5.hitRate) ? d5.hitRate : null
@@ -86,20 +90,35 @@ export function QuantEventStudyTables({
                         </span>
                       )}
                     </td>
+                    <td
+                      className="px-2 py-1.5 text-right text-[10px] whitespace-nowrap"
+                      style={{
+                        color: lowCellN ? "var(--semantic-warn)" : "var(--ink-secondary)"
+                      }}
+                    >
+                      {d0N}/{d5N}
+                    </td>
                     {(["D0", "D+1"] as const)
                       .map((h) => {
                         const st = row?.[h]
                         const med = typeof st?.median === "number" && Number.isFinite(st.median) ? st.median : null
                         return (
-                          <td key={`${sym}-${h}-med`} className="px-2 py-1.5 text-right" colSpan={1}>
+                          <td
+                            key={`${sym}-${h}-med`}
+                            className="px-2 py-1.5 text-right"
+                            title={`${sym} ${h}: n=${st?.n ?? 0}`}
+                            colSpan={1}
+                          >
                             <span
                               style={{
                                 color:
-                                  med !== null
-                                    ? med >= 0
+                                  med === null
+                                    ? "var(--ink-muted)"
+                                    : med > 0
                                       ? "var(--semantic-profit)"
-                                      : "var(--semantic-loss)"
-                                    : "var(--ink-muted)"
+                                      : med < 0
+                                        ? "var(--semantic-loss)"
+                                        : "var(--ink-secondary)"
                               }}
                             >
                               {med !== null ? `${formatSigned(med, 2)}%` : "—"}
@@ -125,11 +144,13 @@ export function QuantEventStudyTables({
                       className="px-2 py-1.5 text-right font-semibold"
                       style={{
                         color:
-                          d5Med !== null
-                            ? d5Med >= 0
+                          d5Med === null
+                            ? "var(--ink-muted)"
+                            : d5Med > 0
                               ? "var(--semantic-profit)"
-                              : "var(--semantic-loss)"
-                            : "var(--ink-muted)"
+                              : d5Med < 0
+                                ? "var(--semantic-loss)"
+                                : "var(--ink-secondary)"
                       }}
                     >
                       {d5Med !== null ? `${formatSigned(d5Med, 2)}%` : "—"}
@@ -149,8 +170,15 @@ export function QuantEventStudyTables({
       )}
 
       <div className="space-y-2">
-        <div className="text-xs font-semibold text-foreground">
-          {isId ? `Rilis Terbaru (${eventType})` : `Recent Releases (${eventType})`}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-foreground">
+            {isId ? `Rilis Terbaru (${eventType})` : `Recent Releases (${eventType})`}
+          </div>
+          <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+            {isId
+              ? "+σ = di atas konsensus (dampak bergantung jenis rilis)"
+              : "+σ = above consensus (direction is release-dependent)"}
+          </span>
         </div>
         {recentPrints.length === 0 ? (
           <div className="rounded-[4px] border border-dashed border-border bg-secondary/25 px-3 py-4 text-center text-xs text-[var(--ink-muted)]">
@@ -190,16 +218,21 @@ export function QuantEventStudyTables({
                       </td>
                       <td
                         className="px-2 py-1.5 text-right font-semibold"
+                        title={
+                          isId
+                            ? "+σ berarti aktual di atas konsensus; −σ berarti di bawah konsensus"
+                            : "+σ means actual printed above consensus; −σ means below consensus"
+                        }
                         style={{
                           color:
-                            pr.surpriseZ > 1
-                              ? "var(--semantic-profit)"
-                              : pr.surpriseZ < -1
-                                ? "var(--semantic-loss)"
+                            !Number.isFinite(pr.surpriseZ) || pr.surpriseZ === 0
+                              ? "var(--ink-muted)"
+                              : Math.abs(pr.surpriseZ) >= 1
+                                ? "var(--accent-phi)"
                                 : "var(--ink-secondary)"
                         }}
                       >
-                        {formatSigned(pr.surpriseZ, 2)}σ
+                        {Number.isFinite(pr.surpriseZ) ? `${formatSigned(pr.surpriseZ, 2)}σ` : "—"}
                       </td>
                       <td className="px-2 py-1.5">
                         <Badge variant={getQuadrantBadgeVariant(pr.quadrant)}>{pr.quadrant}</Badge>
@@ -227,11 +260,13 @@ export function QuantEventStudyTables({
                           className="px-2 py-1.5 text-right"
                           style={{
                             color:
-                              val !== null
-                                ? val >= 0
+                              val === null
+                                ? "var(--ink-muted)"
+                                : val > 0
                                   ? "var(--semantic-profit)"
-                                  : "var(--semantic-loss)"
-                                : "var(--ink-muted)"
+                                  : val < 0
+                                    ? "var(--semantic-loss)"
+                                    : "var(--ink-secondary)"
                           }}
                         >
                           {val !== null ? `${formatSigned(val, 2)}%` : "—"}

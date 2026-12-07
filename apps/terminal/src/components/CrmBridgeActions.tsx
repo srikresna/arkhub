@@ -171,8 +171,8 @@ export function evaluateCrmSyncForAsset(
       hasActive: true,
       hasConflict: true,
       severity: "danger",
-      summaryId: `Open Trade / Plan Long ${sym} melawan Proteksi Risiko Kripto aktif!`,
-      summaryEn: `Active Long Trade / Plan on ${sym} conflicts with live Crypto Risk Guardrail!`
+      summaryId: `Open Trade / Plan Long ${sym} melawan Proteksi Risiko Kripto aktif.`,
+      summaryEn: `Active Long Trade / Plan on ${sym} conflicts with live Crypto Risk Guardrail.`
     }
   }
 

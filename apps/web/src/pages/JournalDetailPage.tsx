@@ -4,9 +4,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowDownRight,
   ArrowLeft,
+  ArrowSquareOut,
   ArrowUpRight,
   BookOpen,
   CheckCircle,
+  Compass,
   GlobeHemisphereWest,
   PaperPlaneTilt,
   PencilSimple,
@@ -38,6 +40,7 @@ import {
 } from "../components/ui/Primitives"
 import { useToast } from "../components/ui/Toast"
 import { cn } from "../lib/cn"
+import { getWatchUrl } from "../lib/watchUrl"
 
 export function JournalDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -122,6 +125,8 @@ export function JournalDetailPage() {
   const { charts, reviews, linkedPlan, linkedPlaybook } = detailQuery.data
   const isOwner = me?.user.id === trade.userId
   const meta = trade.metadata ?? {}
+  const watchSnapshot = meta.watchSnapshot ?? null
+  const watchUrl = getWatchUrl()
   const beforeSliderCharts = (linkedPlan?.charts ?? []).map((c, idx) => ({
     url: c.imageUrl,
     label: c.timeframe || `Plan #${idx + 1}`
@@ -326,6 +331,110 @@ export function JournalDetailPage() {
           </p>
         </MagicCard>
       </div>
+
+      {watchSnapshot ? (
+        <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Compass size={15} className="text-[var(--accent-phi)]" aria-hidden="true" />
+              <span className="font-mono-num text-[10.5px] font-semibold tracking-[0.14em] text-[var(--accent-phi)] uppercase">
+                ΦARK WATCH MACRO SNAPSHOT
+              </span>
+              {watchSnapshot.alignmentStatus ? (
+                <Badge
+                  tone={
+                    watchSnapshot.alignmentStatus === "ALIGNED"
+                      ? "profit"
+                      : watchSnapshot.alignmentStatus === "OFF_SIGNAL"
+                        ? "loss"
+                        : "phi"
+                  }
+                  className="font-mono-num"
+                >
+                  {watchSnapshot.alignmentStatus}
+                </Badge>
+              ) : null}
+              {watchSnapshot.quadrant ? (
+                <Badge tone="neutral">{watchSnapshot.quadrant}</Badge>
+              ) : null}
+              {watchSnapshot.vetoActive ? (
+                <Badge tone="loss" className="font-mono-num">
+                  VETO ACTIVE
+                </Badge>
+              ) : null}
+            </div>
+            <div className="flex items-center gap-3">
+              {watchSnapshot.capturedAt ? (
+                <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                  {new Date(watchSnapshot.capturedAt).toLocaleString(locale === "id" ? "id-ID" : "en-US", {
+                    day: "2-digit",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit"
+                  })}
+                </span>
+              ) : null}
+              <a
+                href={watchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono-num inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent-phi)] hover:underline"
+              >
+                <span>Watch</span>
+                <ArrowSquareOut size={12} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            <div>
+              <p className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">20D Score</p>
+              <p className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--ink-primary)]">
+                {typeof watchSnapshot.score20d === "number"
+                  ? `${watchSnapshot.score20d > 0 ? "+" : ""}${watchSnapshot.score20d}`
+                  : "-"}
+              </p>
+            </div>
+            <div>
+              <p className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">1–5D Bias</p>
+              <p className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--ink-primary)]">
+                {typeof watchSnapshot.score1_5d === "number"
+                  ? `${watchSnapshot.score1_5d > 0 ? "+" : ""}${watchSnapshot.score1_5d}`
+                  : "-"}
+              </p>
+            </div>
+            <div>
+              <p className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Regime</p>
+              <p className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--ink-primary)]">
+                {typeof watchSnapshot.regimeScore === "number"
+                  ? `${watchSnapshot.regimeScore > 0 ? "+" : ""}${watchSnapshot.regimeScore.toFixed(2)}`
+                  : "-"}
+              </p>
+            </div>
+            <div>
+              <p className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Risk Scale</p>
+              <p className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--ink-primary)]">
+                {typeof watchSnapshot.recommendedScale === "number"
+                  ? `${watchSnapshot.recommendedScale.toFixed(2)}x`
+                  : "-"}
+              </p>
+            </div>
+            <div>
+              <p className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Fair Value Z</p>
+              <p className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--ink-primary)]">
+                {typeof watchSnapshot.fairValueZ === "number"
+                  ? `${watchSnapshot.fairValueZ > 0 ? "+" : ""}${watchSnapshot.fairValueZ.toFixed(2)}`
+                  : "-"}
+              </p>
+            </div>
+            <div>
+              <p className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Walk-Forward</p>
+              <p className="font-mono-num mt-0.5 truncate text-xs font-medium text-[var(--ink-primary)]">
+                {watchSnapshot.walkforwardStatus || watchSnapshot.divergenceClass || "-"}
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {beforeSliderCharts.length > 0 && afterSliderCharts.length > 0 ? (
         <Card magic>

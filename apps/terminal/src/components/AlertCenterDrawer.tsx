@@ -28,12 +28,16 @@ import { useAlertRuleForm } from "./useAlertRuleForm"
 
 type TestChannelOption = "telegram" | "discord" | "all"
 
-function formatChannelPill(raw: string): { readonly label: string; readonly external: boolean } {
+function formatChannelPill(raw: string): {
+  readonly label: string
+  readonly external: boolean
+  readonly delivered: boolean
+} {
   const low = raw.trim().toLowerCase()
-  if (low === "telegram") return { label: "Telegram ✓", external: true }
-  if (low === "discord") return { label: "Discord ✓", external: true }
-  if (low === "in_app" || low === "in-app") return { label: "In-App", external: false }
-  return { label: raw, external: false }
+  if (low === "telegram") return { label: "Telegram", external: true, delivered: true }
+  if (low === "discord") return { label: "Discord", external: true, delivered: true }
+  if (low === "in_app" || low === "in-app") return { label: "In-App", external: false, delivered: false }
+  return { label: raw, external: false, delivered: false }
 }
 
 export type AlertSymbolAction =
@@ -481,13 +485,14 @@ export function AlertCenterDrawer() {
                                 <span
                                   key={`${item.id}-${ch}`}
                                   className={cn(
-                                    "font-mono-num rounded-[3px] border px-1.5 py-0.5 text-[9px] font-medium",
+                                    "font-mono-num inline-flex items-center gap-0.5 rounded-[3px] border px-1.5 py-0.5 text-[9px] font-medium",
                                     pill.external
                                       ? "border-[var(--semantic-profit)]/40 bg-[var(--semantic-profit-soft)] text-[var(--semantic-profit)]"
                                       : "border-border bg-card text-[var(--ink-muted)]"
                                   )}
                                 >
-                                  {pill.label}
+                                  <span>{pill.label}</span>
+                                  {pill.delivered && <Check size={9} aria-hidden="true" />}
                                 </span>
                               )
                             })}

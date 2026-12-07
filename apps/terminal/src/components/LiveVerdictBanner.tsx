@@ -17,7 +17,10 @@ interface LiveVerdictBannerProps {
   readonly className?: string
 }
 
-function severityStyles(severity: VerdictSeverity): {
+function severityStyles(
+  severity: VerdictSeverity,
+  isId: boolean
+): {
   readonly border: string
   readonly bg: string
   readonly accent: string
@@ -31,7 +34,7 @@ function severityStyles(severity: VerdictSeverity): {
       bg: "bg-[var(--semantic-profit-soft)]/30",
       accent: "text-[var(--semantic-profit)]",
       badgeVariant: "profit",
-      badgeText: "SUPPORTIVE",
+      badgeText: isId ? "MENDUKUNG" : "SUPPORTIVE",
       Icon: CheckCircle
     }
   }
@@ -41,7 +44,7 @@ function severityStyles(severity: VerdictSeverity): {
       bg: "bg-[var(--semantic-loss-soft)]/30",
       accent: "text-[var(--semantic-loss)]",
       badgeVariant: "loss",
-      badgeText: "STRESS",
+      badgeText: isId ? "STRES" : "STRESS",
       Icon: ShieldWarning
     }
   }
@@ -51,7 +54,7 @@ function severityStyles(severity: VerdictSeverity): {
       bg: "bg-[var(--semantic-warn-soft)]/30",
       accent: "text-[var(--semantic-warn)]",
       badgeVariant: "warn",
-      badgeText: "WATCH",
+      badgeText: isId ? "PANTAU" : "WATCH",
       Icon: WarningCircle
     }
   }
@@ -60,7 +63,7 @@ function severityStyles(severity: VerdictSeverity): {
     bg: "bg-[var(--accent-phi-soft)]/25",
     accent: "text-[var(--accent-phi)]",
     badgeVariant: "phi",
-    badgeText: "NEUTRAL",
+    badgeText: isId ? "NETRAL" : "NEUTRAL",
     Icon: Compass
   }
 }
@@ -76,7 +79,7 @@ export function LiveVerdictBanner({
   const verdict = directVerdict ?? (input ? generateLiveVerdict(input) : null)
   if (!verdict) return null
 
-  const st = severityStyles(verdict.severity)
+  const st = severityStyles(verdict.severity, isId)
   const SeverityIcon = st.Icon
   const watchNextText = isId ? verdict.watchNextId : verdict.watchNextEn
 

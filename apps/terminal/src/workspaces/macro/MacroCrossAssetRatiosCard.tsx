@@ -217,9 +217,11 @@ export function MacroCrossAssetRatiosCard({
                       <strong
                         style={{
                           color: isFiniteNum(item.change_5d_pct)
-                            ? item.change_5d_pct >= 0
+                            ? item.change_5d_pct > 0
                               ? "var(--semantic-profit)"
-                              : "var(--semantic-loss)"
+                              : item.change_5d_pct < 0
+                                ? "var(--semantic-loss)"
+                                : "var(--ink-secondary)"
                             : "var(--ink-secondary)"
                         }}
                       >
@@ -233,9 +235,11 @@ export function MacroCrossAssetRatiosCard({
                       <strong
                         style={{
                           color: isFiniteNum(item.change_20d_pct)
-                            ? item.change_20d_pct >= 0
+                            ? item.change_20d_pct > 0
                               ? "var(--semantic-profit)"
-                              : "var(--semantic-loss)"
+                              : item.change_20d_pct < 0
+                                ? "var(--semantic-loss)"
+                                : "var(--ink-secondary)"
                             : "var(--ink-secondary)"
                         }}
                       >

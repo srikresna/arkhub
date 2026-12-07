@@ -25,10 +25,10 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --animate-shine: shine var(--duration) infinite linear;
-  --animate-shimmer-slide: shimmer-slide var(--speed) ease-in-out infinite alternate;
-  --animate-spin-around: spin-around calc(var(--speed) * 2) infinite linear;
-  --animate-shiny-text: shiny-text 8s infinite;
+  --animate-shine: shine var(--duration) 1 linear forwards;
+  --animate-shimmer-slide: shimmer-slide var(--speed) ease-in-out 1 forwards;
+  --animate-spin-around: spin-around calc(var(--speed) * 2) 1 linear forwards;
+  --animate-shiny-text: shiny-text 8s 1 forwards;
   @keyframes shine {
   0% {
     background-position: 0% 0%;
@@ -103,7 +103,7 @@
   --destructive: var(--semantic-loss);
   --destructive-foreground: #ffffff;
   --border: var(--border-subtle);
-  --input: var(--border-subtle);
+  --input: var(--border-strong);
   --ring: var(--ink-primary);
   color-scheme: light;
 }
@@ -139,9 +139,9 @@
   --accent: var(--bg-subtle);
   --accent-foreground: var(--ink-primary);
   --destructive: var(--semantic-loss);
-  --destructive-foreground: #ffffff;
+  --destructive-foreground: #0a0a0b;
   --border: var(--border-subtle);
-  --input: var(--border-subtle);
+  --input: var(--border-strong);
   --ring: var(--ink-primary);
   color-scheme: dark;
 }
@@ -341,25 +341,25 @@
 }
 
 .phark-beam-ring {
-  animation: border-beam-spin 7s linear infinite;
+  animation: border-beam-spin 7s linear 1 forwards;
 }
 
 .phark-signal-line {
   stroke-dasharray: 8 24;
-  animation: signal-flow 2.4s linear infinite;
+  animation: signal-flow 2.4s linear 1 forwards;
 }
 
 .phark-shimmer-bar {
-  animation: phark-shimmer-sweep 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: phark-shimmer-sweep 3.4s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
 }
 
 .phark-shiny-text {
-  animation: phark-shiny-text 6s infinite;
+  animation: phark-shiny-text 6s 1 forwards;
 }
 
 .phark-shine-border {
   background-size: 240% 240%;
-  animation: phark-shine-border 8s ease infinite;
+  animation: phark-shine-border 8s ease 1 forwards;
 }
 
 .editorial-link {
@@ -392,7 +392,7 @@
 
 .phark-signal-line-phi {
   stroke-dasharray: 6 22;
-  animation: signal-flow 2.8s linear infinite;
+  animation: signal-flow 2.8s linear 1 forwards;
 }
 
 @keyframes phi-spiral-trace {

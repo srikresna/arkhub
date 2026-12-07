@@ -357,11 +357,14 @@ export function normalizeDecisionSheetResponse(
       vetoActive = synthesized.vetoActive
     }
 
+    const isFlatOrVetoed = direction === "FLAT" || vetoActive || maxRiskScalar <= 0
     const atr14Fallback = asNum(priceEod?.atr_14)
     const fallbackInvalidation =
-      spotPrice !== null && atr14Fallback !== null && atr14Fallback > 0 && direction !== "FLAT"
+      spotPrice !== null && atr14Fallback !== null && atr14Fallback > 0 && !isFlatOrVetoed
         ? Number((direction === "LONG" ? spotPrice - atr14Fallback * 1.5 : spotPrice + atr14Fallback * 1.5).toFixed(4))
         : null
+    const rawEntryTrigger = asNum(rec.entryTrigger ?? rec.entry_trigger)
+    const rawInvalidationLevel = asNum(rec.invalidationLevel ?? rec.invalidation_level)
 
     rows.push({
       rank: Math.max(1, Math.round(asNum(rec.rank) ?? i + 1)),
@@ -383,11 +386,12 @@ export function normalizeDecisionSheetResponse(
       divergenceClass,
       walkforwardStatus,
       spotPrice,
-      entryTrigger: asNum(rec.entryTrigger ?? rec.entry_trigger) ?? spotPrice,
-      invalidationLevel: asNum(rec.invalidationLevel ?? rec.invalidation_level) ?? fallbackInvalidation,
-      invalidationReason:
-        asStr(rec.invalidationReason ?? rec.invalidation_reason) ??
-        (fallbackInvalidation !== null ? "1.5x ATR(14)" : null),
+      entryTrigger: isFlatOrVetoed ? null : (rawEntryTrigger ?? spotPrice),
+      invalidationLevel: isFlatOrVetoed ? null : (rawInvalidationLevel ?? fallbackInvalidation),
+      invalidationReason: isFlatOrVetoed
+        ? null
+        : (asStr(rec.invalidationReason ?? rec.invalidation_reason) ??
+          (fallbackInvalidation !== null ? "1.5x ATR(14)" : null)),
       fairValueZ,
       fairValueRegimeDecoupled,
       stretch20Atr,
@@ -458,23 +462,36 @@ export function formatRuleToken(ruleId: string, isId: boolean): string {
   const norm = ruleId.trim().toUpperCase()
   const map: Readonly<Record<string, readonly [string, string]>> = {
     FULL_CONFLUENCE_ALIGNED: ["Konfluensi Penuh", "Full Confluence"],
+    FULL_ALIGNMENT_COMPASS_IMPACT_FAST: ["Konfluensi Penuh", "Full Alignment"],
     NEUTRAL_20D_BAND: ["Zona Netral 20D", "Neutral 20D Band"],
     HARD_VETO_RQ03_CRYPTO: ["Veto RQ-03 Kripto", "RQ-03 Crypto Veto"],
     HARD_VETO_BIS1380_DASH_FOR_CASH: ["Veto BIS-1380 Cash", "BIS-1380 Cash Veto"],
     HARD_VETO_RQ02_METALS_DEFENSIVE: ["Veto RQ-02 Logam", "RQ-02 Metals Veto"],
-    HARD_VETO_COMPOUND_PLUMBING_CREDIT: ["Veto Kredit+Plumbing", "Compound Risk Veto"],
+    HARD_VETO_EBP_TAIL_RISK: ["Veto Risiko EBP", "EBP Tail Veto"],
+    HARD_VETO_COMPOUND_PLUMBING_CREDIT: ["Veto Kredit+Repo", "Compound Risk Veto"],
     RISK_GATE_SINGLE_CAP: ["Cap Gerbang Risiko", "Risk Gate 0.25x"],
     COMPASS_VS_IMPACT_CONFLICT: ["Konflik Kompas", "Compass Conflict"],
+    COMPASS_REGIME_CONFLICT_CAP_0_50: ["Kompas 0.5×", "Compass 0.5×"],
+    FAST_1_5D_CONFLICT_CAP_0_50: ["1–5D 0.5×", "1–5D 0.5×"],
+    DUAL_COMPASS_FAST_CONFLICT_CAP_0_25: ["Kompas+1–5D 0.25×", "Dual Conflict 0.25×"],
+    INST_DIVERGENCE_CONFLICT_CAP_0_50: ["Div. Inst 0.5×", "Inst Div 0.5×"],
     HORIZON_20D_VS_FAST_1_5D_DIVERGENCE: ["Divergensi 1–5D", "1–5D Divergence"],
     FAST_1_5D_NEUTRAL_CONFIRMATION: ["1–5D Netral", "1–5D Neutral"],
     INST_RETAIL_DIVERGENCE_PENALTY: ["Divergensi Inst/Ritel", "Inst/Retail Div"],
     SYSTEMIC_ABSORPTION_SPIKE: ["Lonjakan ΔAR Z", "Systemic ΔAR Z"],
+    SYSTEMIC_DELTA_AR_SEVERE_0_5X: ["ΔAR 0.5×", "Systemic ΔAR 0.5×"],
     SYSTEMIC_DELTA_AR_ELEVATED_0_75X: ["ΔAR Sistemik 0.75×", "Systemic ΔAR 0.75×"],
-    WALKFORWARD_DECAY_HAIRCUT: ["Decay Walk-Forward", "WF Decay 0.5x"],
-    EXECUTION_STRETCH_WAIT_PULLBACK: ["Stretched ≥2 ATR", "Stretched ≥2 ATR"],
+    WALKFORWARD_DECAY_HAIRCUT: ["Decay WF 0.5×", "WF Decay 0.5×"],
+    WALKFORWARD_DECAY_0_5X: ["WF 0.5×", "WF 0.5×"],
+    EXECUTION_STRETCH_WAIT_PULLBACK: ["Overextended ≥2 ATR", "Overextended ≥2 ATR"],
     STRETCH_20DMA_GE_2ATR_WAIT_PULLBACK: ["Tunggu Pullback ≥2 ATR", "Wait Pullback ≥2 ATR"],
     IMPACT_20D_MIXED_NO_EDGE: ["20D Campuran (Tanpa Edge)", "20D Mixed (No Edge)"],
     HIGH_SIGMA_EVENT_48H_CAP: ["Event <48j σ_J", "<48h Event Cap"],
+    UPCOMING_48H_HIGH_SIGMA_J_EVENT: ["Event <48j 0.5×", "<48h Event 0.5×"],
+    EBP_TAIL_RISK_CAP_0_50: ["EBP 0.5×", "EBP Tail 0.5×"],
+    LIQUIDITY_GATE_CAUTION_CAP_0_50: ["Likuiditas 0.5×", "Liquidity 0.5×"],
+    RQ03_CRYPTO_HEADWIND_SHORT_CAP_0_25: ["Short Kripto 0.25×", "Crypto Short 0.25×"],
+    RQ02_METALS_DEFENSIVE_SHORT_CAP_0_25: ["Short Logam 0.25×", "Metals Short 0.25×"],
     RQ03_CRYPTO_SHORT_MAX_0_25X: ["Cap Short Kripto", "Crypto Short 0.25x"],
     "RQ03_CRYPTO_SHORT_MAX_0.25X": ["Cap Short Kripto", "Crypto Short 0.25x"]
   }
@@ -485,6 +502,23 @@ export function formatRuleToken(ruleId: string, isId: boolean): string {
     .filter(Boolean)
     .map((p) => `${p.charAt(0)}${p.slice(1).toLowerCase()}`)
     .join(" ")
+}
+
+const ALIGNMENT_RULE_IDS = new Set([
+  "FULL_CONFLUENCE_ALIGNED",
+  "FULL_ALIGNMENT_COMPASS_IMPACT_FAST"
+])
+
+export function formatActionRuleSummary(
+  row: Pick<NormalizedActionSheetRow, "maxRiskScalar" | "vetoActive" | "ruleFired" | "rulesApplied">,
+  isId: boolean
+): string {
+  const haircutRules = row.rulesApplied.filter((r) => !ALIGNMENT_RULE_IDS.has(r.trim().toUpperCase()))
+  if (row.maxRiskScalar <= 0 && !row.vetoActive && haircutRules.length >= 2) {
+    const chain = haircutRules.map((r) => formatRuleToken(r, isId)).join(" × ")
+    return `${chain} < 0.25× → 0`
+  }
+  return formatRuleToken(row.ruleFired, isId)
 }
 
 export function mapBucketToAlignmentStatus(bucket: DecisionActionBucket): string {

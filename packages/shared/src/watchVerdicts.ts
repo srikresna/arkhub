@@ -36,10 +36,32 @@ const TIER_A_RULES: Readonly<Record<string, TierARule>> = {
   ...WATCH_VERDICT_FLOW_RULES
 }
 
-function inferPolarity(input: VerdictInput): MetricPolarity {
+const EXPLICIT_HIGHER_TIGHTER_TOKENS: readonly string[] = [
+  "SAHMREALTIME",
+  "U6RATE",
+  "JTSLDR",
+  "DEBT_TOTAL",
+  "TGA_DAILY",
+  "RRPONTSYD",
+  "SRF_TOTAL",
+  "REPO_DVP_RATE",
+  "AUCTION_10Y_DEALER_PCT",
+  "FCIG_3YR",
+  "HHDC_DQ90",
+  "ANXIOUS",
+  "VXNCLS",
+  "GVZCLS",
+  "OVXCLS",
+  "MORTGAGE30US"
+]
+
+export function inferMetricPolarity(input: VerdictInput): MetricPolarity {
   if (input.polarity) return input.polarity
   const id = input.metricId.toUpperCase()
   const block = (input.block ?? "").toUpperCase()
+  if (EXPLICIT_HIGHER_TIGHTER_TOKENS.some((token) => id.includes(token))) {
+    return "higher_tighter"
+  }
   if (
     id.includes("VIX") ||
     id.includes("OAS") ||
@@ -103,7 +125,7 @@ function buildTierBFallback(
   const valStr = fmtUnitValue(inp.value, inp.unit, inp.lang)
   const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
   const dir = fmtDeltaClause(inp.delta, inp.unit, inp.deltaWindowLabel, inp.lang)
-  const polarity = inferPolarity(inp)
+  const polarity = inferMetricPolarity(inp)
 
   const highZone =
     allowStats &&

@@ -113,7 +113,7 @@ export function humanizeStatusToken(raw: string): string {
     .join(" ")
 }
 
-const INTEGER_SERIES_RE = /(?:^|:)(ICSA|CCSA|PAYEMS|USPRIV|JTSJOL|JTSQUR|HOUST|PERMIT|TOTALSA|ALTSALES|FAILS_COUNT)$/i
+const INTEGER_SERIES_RE = /(?:^|:)(ICSA|CCSA|PAYEMS|USPRIV|JTSJOL|HOUST|PERMIT|ALTSALES|FAILS_COUNT)$/i
 const INTEGER_UNIT_RE = /\b(claims?|persons?|people|contracts?|count|notices?|filings?|articles?|events?|jobs|thousands?\s+of\s+persons)\b/i
 
 export function isIntegerSeries(seriesId?: string, unit?: string): boolean {
@@ -126,25 +126,79 @@ type CurrencyUnitScale = "none" | "raw" | "thousands" | "millions" | "billions" 
 
 const MILLION_USD_SERIES_RE = /(?:^|:)(WALCL|WRESBAL|TGA_DAILY|WDTGAL|WTREGEN|TREAST|WSHOMCB|RESPPANWW)$/i
 
+function isPctUnit(unit?: string): boolean {
+  const low = (unit ?? "").trim().toLowerCase()
+  return low === "%" || low === "pct" || low === "percent"
+}
+
+function isFractionCdsUnit(unit?: string, seriesId?: string): boolean {
+  const low = (unit ?? "").trim().toLowerCase()
+  if (low !== "fraction") return false
+  if (!seriesId) return true
+  return /CDS|SPREAD/i.test(seriesId)
+}
+
 function detectCurrencyScale(unit?: string, seriesId?: string): CurrencyUnitScale {
   const u = (unit ?? "").trim()
   const low = u.toLowerCase()
-  if (low === "$t" || low === "usd_t" || low === "t_usd" || /\btrillions?\b.*\b(usd|\$|dollars?)\b|\b(usd|\$|dollars?)\b.*\btrillions?\b/i.test(u)) {
+  if (
+    low === "$t" ||
+    low === "usd_t" ||
+    low === "t_usd" ||
+    low === "usd_tn" ||
+    low === "tn_usd" ||
+    /\btrillions?\b.*\b(usd|\$|dollars?)\b|\b(usd|\$|dollars?)\b.*\btrillions?\b/i.test(u)
+  ) {
     return "trillions"
   }
-  if (low === "$b" || low === "usd_b" || low === "b_usd" || low === "usd b" || low === "b usd" || /\bbillions?\b.*\b(usd|\$|dollars?)\b|\b(usd|\$|dollars?)\b.*\bbillions?\b/i.test(u)) {
+  if (
+    low === "$b" ||
+    low === "usd_b" ||
+    low === "b_usd" ||
+    low === "usd_bn" ||
+    low === "bn_usd" ||
+    low === "usd bn" ||
+    low === "bn usd" ||
+    low === "usd b" ||
+    low === "b usd" ||
+    /\bbillions?\b.*\b(usd|\$|dollars?)\b|\b(usd|\$|dollars?)\b.*\bbillions?\b/i.test(u)
+  ) {
     return "billions"
   }
-  if (low === "$m" || low === "usd_m" || low === "m_usd" || low === "usd m" || low === "m usd" || /\bmillions?\b.*\b(usd|\$|dollars?)\b|\b(usd|\$|dollars?)\b.*\bmillions?\b/i.test(u)) {
+  if (
+    low === "$m" ||
+    low === "usd_m" ||
+    low === "m_usd" ||
+    low === "usd_mn" ||
+    low === "mn_usd" ||
+    low === "usd m" ||
+    low === "m usd" ||
+    /\bmillions?\b.*\b(usd|\$|dollars?)\b|\b(usd|\$|dollars?)\b.*\bmillions?\b/i.test(u)
+  ) {
     return "millions"
   }
-  if (low === "$k" || low === "usd_k" || low === "k_usd" || /\bthousands?\b.*\b(usd|\$|dollars?)\b|\b(usd|\$|dollars?)\b.*\bthousands?\b/i.test(u)) {
+  if (
+    low === "$k" ||
+    low === "usd_k" ||
+    low === "k_usd" ||
+    /\bthousands?\b.*\b(usd|\$|dollars?)\b|\b(usd|\$|dollars?)\b.*\bthousands?\b/i.test(u)
+  ) {
     return "thousands"
   }
   if (seriesId && MILLION_USD_SERIES_RE.test(seriesId.trim()) && (!u || low === "millions" || low === "m" || low === "usd" || low === "$")) {
     return "millions"
   }
-  if (low === "$" || low === "usd" || low === "us$" || low === "dollars" || low === "dollar" || low === "us dollars") {
+  if (
+    low === "$" ||
+    low === "usd" ||
+    low === "usd (raw)" ||
+    low === "usd_raw" ||
+    low === "raw_usd" ||
+    low === "us$" ||
+    low === "dollars" ||
+    low === "dollar" ||
+    low === "us dollars"
+  ) {
     return "raw"
   }
   return "none"
@@ -171,6 +225,12 @@ export function formatCompactTick(val: number, unit?: string, seriesId?: string)
   if (typeof val !== "number" || !Number.isFinite(val)) return ""
   const sign = val < 0 ? "-" : ""
   const absVal = Math.abs(val)
+  if (isFractionCdsUnit(unit, seriesId)) {
+    const bps = absVal * 10_000
+    const bpDecimals = bps < 10 ? 2 : bps < 100 ? 1 : 0
+    const bpText = bps.toFixed(bpDecimals).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1")
+    return `${sign}${bpText} bps`
+  }
   const currScale = detectCurrencyScale(unit, seriesId)
   if (currScale !== "none") {
     const dollars = absVal * currencyMultiplier(currScale)
@@ -181,14 +241,14 @@ export function formatCompactTick(val: number, unit?: string, seriesId?: string)
   if (absVal >= 1e3) {
     return formatScaledCompact(absVal, sign, "", 2)
   }
-  const u = (unit ?? "").trim()
   const isInt = isIntegerSeries(seriesId, unit)
   if (isInt || (Number.isInteger(val) && absVal >= 10)) {
-    return `${sign}${Math.round(absVal).toLocaleString("en-US")}`
+    const intText = `${sign}${Math.round(absVal).toLocaleString("en-US")}`
+    return isPctUnit(unit) ? `${intText}%` : intText
   }
   const decimals = absVal < 1 ? 3 : absVal < 100 ? 2 : 1
   const numText = absVal.toFixed(decimals).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1")
-  if (u === "%") return `${sign}${numText}%`
+  if (isPctUnit(unit)) return `${sign}${numText}%`
   return `${sign}${numText}`
 }
 
@@ -207,6 +267,17 @@ export function formatMetricValue(
   const compactLarge = opts?.compactLarge ?? true
   const sign = val < 0 ? "-" : ""
   const absVal = Math.abs(val)
+
+  if (isFractionCdsUnit(unit, seriesId)) {
+    const bps = val * 10_000
+    const digits = opts?.decimals ?? 1
+    const formattedBps = bps.toLocaleString("en-US", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    })
+    return `${formattedBps} bps`
+  }
+
   const currScale = detectCurrencyScale(unit, seriesId)
 
   if (currScale !== "none") {
@@ -239,8 +310,8 @@ export function formatMetricValue(
     maximumFractionDigits: digits
   })
   if (!unit) return formatted
-  if (unit === "%") return `${formatted}%`
-  if (unit === "bp" || unit === "bps") return `${formatted} ${unit}`
+  if (isPctUnit(unit)) return `${formatted}%`
+  if (unit.toLowerCase() === "bp" || unit.toLowerCase() === "bps") return `${formatted} ${unit.toLowerCase()}`
   return `${formatted} ${unit}`
 }
 
@@ -255,7 +326,19 @@ export function formatMetricDelta(
   if (typeof val !== "number" || !Number.isFinite(val)) return "—"
   const sign = val > 0 ? "+" : val < 0 ? "-" : ""
   const absVal = Math.abs(val)
-  const currScale = detectCurrencyScale(opts?.unit, opts?.seriesId)
+  const rawUnit = (opts?.unit ?? "").trim()
+  const lowUnit = rawUnit.toLowerCase()
+
+  if (isFractionCdsUnit(rawUnit, opts?.seriesId)) {
+    const bps = absVal * 10_000
+    const digits = opts?.decimals ?? 1
+    return `${sign}${bps.toLocaleString("en-US", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    })} bps`
+  }
+
+  const currScale = detectCurrencyScale(rawUnit, opts?.seriesId)
   if (currScale !== "none") {
     const dollars = absVal * currencyMultiplier(currScale)
     if (dollars >= 1e6) return formatScaledCompact(dollars, sign, "$", 2)
@@ -265,17 +348,21 @@ export function formatMetricDelta(
       maximumFractionDigits: digits
     })}`
   }
-  if (isIntegerSeries(opts?.seriesId, opts?.unit)) {
+  if (isIntegerSeries(opts?.seriesId, rawUnit)) {
     return `${sign}${Math.round(absVal).toLocaleString("en-US")}`
   }
   if (absVal >= 1e6) {
     return formatScaledCompact(absVal, sign, "", 2)
   }
   const digits = opts?.decimals ?? 2
-  return `${sign}${absVal.toLocaleString("en-US", {
+  const formatted = `${sign}${absVal.toLocaleString("en-US", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits
   })}`
+  if (isPctUnit(rawUnit)) return `${formatted}%`
+  if (lowUnit === "pp") return `${formatted} pp`
+  if (lowUnit === "bp" || lowUnit === "bps") return `${formatted} ${lowUnit}`
+  return formatted
 }
 
 export function formatTimestamp(iso: string | null | undefined, tz: WatchTimezone): string {

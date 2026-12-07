@@ -12,6 +12,8 @@ import {
 import { CaretDown, CaretRight, Warning } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { useChartPalette } from "@/lib/chartPalette"
+import { buildG7CbMatrixReceipt } from "@/lib/auditReceipts"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
@@ -57,10 +59,18 @@ function divColor(v: number | null | undefined): string {
   return v > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
 }
 
-function fmtProbPct(v: number | null | undefined): string {
-  if (!isNum(v)) return "—"
-  const scaled = v <= 1.001 ? v * 100 : v
-  return `${scaled.toFixed(0)}%`
+function fmtProbRow(
+  ease: number | null | undefined,
+  hold: number | null | undefined,
+  hike: number | null | undefined
+): { readonly ease: string; readonly hold: string; readonly hike: string } {
+  const e = isNum(ease) ? ease : null
+  const h = isNum(hold) ? hold : null
+  const k = isNum(hike) ? hike : null
+  const rowSum = (e ?? 0) + (h ?? 0) + (k ?? 0)
+  const mult = rowSum > 0 && rowSum <= 1.5 ? 100 : 1
+  const fmt = (v: number | null) => (v === null ? "—" : `${(v * mult).toFixed(0)}%`)
+  return { ease: fmt(e), hold: fmt(h), hike: fmt(k) }
 }
 
 interface MacroI101G7CbMatrixCardProps {
@@ -90,6 +100,17 @@ export function MacroI101G7CbMatrixCard({
 
   const fedRow = useMemo(() => rows.find((r) => r.bank === "FED") ?? null, [rows])
   const bojRow = useMemo(() => rows.find((r) => r.bank === "BOJ") ?? null, [rows])
+  const resolvedAsOf = matrix?.asOf ?? expAsOf ?? asOfUtc ?? "—"
+  const matrixReceipt = useMemo(
+    () =>
+      rows.length > 0
+        ? buildG7CbMatrixReceipt({
+            asOf: resolvedAsOf,
+            banks: rows
+          })
+        : null,
+    [rows, resolvedAsOf]
+  )
 
   return (
     <FunnelPanel
@@ -104,6 +125,37 @@ export function MacroI101G7CbMatrixCard({
       asOfUtc={matrix?.asOf ?? expAsOf ?? asOfUtc}
       headerRight={
         <div className="flex flex-wrap items-center gap-1.5">
+          {matrixReceipt && <AuditMathButton receipt={matrixReceipt} />}
+          {rows.length > 0 && (
+            <AuditExportMenu
+              title="G8 Central Bank Rate Pricing Matrix"
+              formula="PolicyDivVsFed_bp = Priced12M_CB - Priced12M_Fed"
+              csvFilename="arkwatch-g8-cb-matrix.csv"
+              csvHeaders={[
+                "bank",
+                "currency",
+                "current_rate_pct",
+                "next_meeting_date",
+                "next_meeting_bp",
+                "priced_12m_bp",
+                "terminal_rate_pct",
+                "terminal_date",
+                "div_vs_fed_bp"
+              ]}
+              csvRows={rows.map((r) => [
+                r.bank,
+                r.currency,
+                r.currentRate,
+                r.nextMeetingDate,
+                r.nextMeetingImpliedBp,
+                r.pricedBp12m,
+                r.terminalRate,
+                r.terminalDate,
+                r.policyDivergenceVsFedBp
+              ])}
+              seriesIds={rows.map((r) => `CBWATCH:${r.bank}_PRICED_12M_BP`)}
+            />
+          )}
           {isNum(fedRow?.marketMinusDotPlotBp) && (
             <Badge variant={Math.abs(fedRow.marketMinusDotPlotBp) >= 25 ? "warn" : "phi"}>
               {isId ? "Pasar−Dot" : "Mkt−Dot"} {fmtSigned(fedRow.marketMinusDotPlotBp, 0, "bp")}
@@ -148,9 +200,19 @@ export function MacroI101G7CbMatrixCard({
                   <th className="px-2.5 py-2">{isId ? "Bank Sentral" : "Central Bank"}</th>
                   <th className="px-2 py-2 text-right">{isId ? "Rate Saat Ini" : "Current"}</th>
                   <th className="px-2 py-2 text-right">{isId ? "Rapat Berikutnya" : "Next Meeting"}</th>
-                  <th className="px-2 py-2 text-right">{isId ? "Terharga 12B" : "12M Priced"}</th>
+                  <th className="px-2 py-2 text-right">
+                    <div>{isId ? "Terharga 12B" : "12M Priced"}</div>
+                    <div className="text-[8px] font-normal normal-case text-[var(--ink-muted)]">
+                      {isId ? "hijau=pangkas · merah=naik" : "green=cut · red=hike"}
+                    </div>
+                  </th>
                   <th className="px-2 py-2 text-right">{isId ? "Terminal" : "Terminal"}</th>
-                  <th className="px-2.5 py-2 text-right">{isId ? "Div vs Fed" : "Div vs Fed"}</th>
+                  <th className="px-2.5 py-2 text-right">
+                    <div>{isId ? "Div vs Fed" : "Div vs Fed"}</div>
+                    <div className="text-[8px] font-normal normal-case text-[var(--ink-muted)]">
+                      {isId ? "hijau=lebih hawkish dr Fed" : "green=hawkish vs Fed"}
+                    </div>
+                  </th>
                 </tr>
               </thead>
               <tbody className="font-mono-num divide-y divide-border/60">
@@ -169,8 +231,16 @@ export function MacroI101G7CbMatrixCard({
                   return (
                     <Fragment key={row.bank}>
                       <tr
+                        tabIndex={0}
                         onClick={() => setExpandedBank(isOpen ? null : row.bank)}
-                        className="cursor-pointer transition-colors hover:bg-secondary/50"
+                        onKeyDown={(e) => {
+                          if (e.target !== e.currentTarget) return
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault()
+                            setExpandedBank(isOpen ? null : row.bank)
+                          }
+                        }}
+                        className="cursor-pointer transition-colors hover:bg-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-phi)]"
                         style={isOpen ? { background: "var(--accent-phi-soft)" } : undefined}
                       >
                         <td className="px-2.5 py-2">
@@ -321,7 +391,9 @@ export function MacroI101G7CbMatrixCard({
                                           </tr>
                                         </thead>
                                         <tbody className="divide-y divide-border/50">
-                                          {meetings.slice(0, 12).map((m) => (
+                                          {meetings.slice(0, 12).map((m) => {
+                                            const probs = fmtProbRow(m.probEase, m.probHold, m.probHike)
+                                            return (
                                             <tr key={`${row.bank}-${m.meetingDate}`}>
                                               <td className="px-2 py-1 text-foreground">{m.meetingDate}</td>
                                               <td className="px-2 py-1 text-right font-semibold text-foreground">
@@ -339,16 +411,17 @@ export function MacroI101G7CbMatrixCard({
                                                 {fmtSigned(m.cumulativeBp, 1, "bp")}
                                               </td>
                                               <td className="px-2 py-1 text-right text-[var(--semantic-profit)]">
-                                                {fmtProbPct(m.probEase)}
+                                                {probs.ease}
                                               </td>
                                               <td className="px-2 py-1 text-right text-[var(--ink-secondary)]">
-                                                {fmtProbPct(m.probHold)}
+                                                {probs.hold}
                                               </td>
                                               <td className="px-2 py-1 text-right text-[var(--semantic-loss)]">
-                                                {fmtProbPct(m.probHike)}
+                                                {probs.hike}
                                               </td>
                                             </tr>
-                                          ))}
+                                            )
+                                          })}
                                         </tbody>
                                       </table>
                                     </div>
@@ -418,7 +491,9 @@ export function MacroI101G7CbMatrixCard({
                 : "Click any central bank row to inspect meeting-by-meeting probabilities, implied path chart, and curve caveats."}
             </span>
             <span className="font-mono-num">
-              {isId ? "Div vs Fed = Terharga 12B CB − Terharga 12B Fed" : "Div vs Fed = 12M CB Priced − 12M Fed Priced"}
+              {isId
+                ? "Polaritas warna: Terharga 12B (hijau = pelonggaran) · Div vs Fed = 12B CB − 12B Fed (hijau = relatif lebih hawkish, mendukung mata uang lokal)"
+                : "Color polarity: 12M Priced (green = easing) · Div vs Fed = 12M CB − 12M Fed (green = relatively hawkish vs Fed, supportive for local FX)"}
             </span>
           </div>
         </div>

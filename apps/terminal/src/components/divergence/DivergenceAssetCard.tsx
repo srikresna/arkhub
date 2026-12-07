@@ -25,7 +25,8 @@ function CenteredScoreBar({
 }) {
   const clamped = score !== null ? Math.max(-100, Math.min(100, score)) : 0
   const halfWidthPct = Math.abs(clamped) / 2
-  const isPos = clamped >= 0
+  const isPos = clamped > 0
+  const isNeg = clamped < 0
 
   return (
     <div className="space-y-1">
@@ -35,7 +36,7 @@ function CenteredScoreBar({
           className="font-mono-num font-semibold"
           style={{
             color:
-              score === null
+              score === null || (!isPos && !isNeg)
                 ? "var(--ink-muted)"
                 : isPos
                   ? positiveColor

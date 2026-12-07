@@ -10,6 +10,7 @@ import {
   PreEventExposureBadge,
   type NextHighImpactInfo
 } from "@/components/SwingChecklistAndCountdown"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import type { NormalizedActionSheetRow } from "@/workspaces/overview/dailyActionSheetHelpers"
@@ -17,6 +18,7 @@ import type { NormalizedActionSheetRow } from "@/workspaces/overview/dailyAction
 interface ImpactAssetListProps {
   readonly isId: boolean
   readonly totalAssetCount?: number
+  readonly isDisplayOnlyRq09?: boolean
   readonly groupFilter: string
   readonly onGroupFilterChange: (group: string) => void
   readonly visiblePickerAssets: readonly AssetImpactItem[]
@@ -34,6 +36,7 @@ interface ImpactAssetListProps {
 export function ImpactAssetList({
   isId,
   totalAssetCount,
+  isDisplayOnlyRq09 = false,
   groupFilter,
   onGroupFilterChange,
   visiblePickerAssets,
@@ -91,6 +94,11 @@ export function ImpactAssetList({
               {selectedAsset.name} · EOD {selectedAsset.price_eod?.as_of ?? "—"}
             </span>
           </span>
+          {isDisplayOnlyRq09 && (
+            <Badge variant="warn" className="text-[10px]">
+              DISPLAY ONLY (RQ-09)
+            </Badge>
+          )}
           <PreEventExposureBadge symbol={selectedAsset.symbol} nextEvent={nextHighImpact} />
           <Button
             variant={isWatched ? "phi" : "outline"}

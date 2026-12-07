@@ -15,22 +15,22 @@ Materi kurikulum ini menjelaskan konsep makro dari nol. Untuk formula bobot akti
 
 ---
 
-## 1. Kenapa blok ini ada: kolam renang dan pompa airnya
+## 1. Kenapa blok ini ada: pasokan dolar dan mekanisme likuiditas
 
 ### 1.1 Satu kalimat dulu
 
-Blok A–D menjawab "bagaimana kondisi ekonominya dan berapa mahal bunganya". Blok E menjawab pertanyaan yang lebih fisik lagi: **ada berapa uang yang benar-benar beredar dan bisa dipakai membeli aset: dan jumlah itu sedang ditambah atau disedot?** Harga aset adalah pertemuan dua sisi: aset di satu tangan, uang mengejarnya di tangan lain. Blok E mengukur sisi uangnya langsung.
+Blok A–D menjawab "bagaimana kondisi ekonominya dan berapa mahal bunganya". Blok E menjawab pertanyaan yang lebih langsung: **berapa besar pasokan dolar yang benar-benar beredar dan tersedia untuk membeli aset, serta apakah jumlah tersebut sedang bertambah atau menyusut?** Harga aset adalah pertemuan dua sisi: pasokan aset di satu sisi, dan dana yang mengejarnya di sisi lain. Blok E mengukur sisi pasokan dana secara langsung.
 
-### 1.2 Analogi kolam renang (kerangka utama blok ini)
+### 1.2 Mekanisme likuiditas dolar (kerangka utama blok ini)
 
-Bayangkan pasar keuangan sebagai **kolam renang**, dan semua instrumen yang Anda pegang: BTC, emas, silver, indeks: sebagai **perahu-perahu di dalamnya**.
+Di pasar keuangan, seluruh instrumen seperti BTC, emas, perak, dan indeks saham dipengaruhi oleh ketersediaan dolar di sistem keuangan swasta:
 
-- **Air kolam = likuiditas**: dolar yang benar-benar mengalir dan bisa dipakai membeli aset. Bukan uang yang "secara teori ada", tapi uang yang siap pakai di tangan bank, dana pasar uang, dan pelaku pasar.
-- **QE (quantitative easing) = pompa air masuk.** Saat krisis, Fed membeli obligasi dari pasar dan membayarnya dengan uang yang baru diciptakan: air dipompa masuk kolam. Neraca Fed (balance sheet) membengkak, air naik, semua perahu terangkat.
-- **QT (quantitative tightening) = pompa air keluar.** Fed berhenti mengganti obligasi yang jatuh tempo: air tersedot sedikit demi sedikit (istilah teknisnya *roll-off*, lihat glosarium). Permukaan turun; perahu yang paling "mengapung tipis" kandas duluan.
-- **Laci Fed = RRP dan TGA.** Sebagian "air" tidak berada di kolam, melainkan menginap di laci Fed (detail §4.1): uang dana pasar uang yang diparkir semalam di Fed (RRP), dan saldo rekening giro pemerintah AS (TGA). Air di laci **tidak bisa menopang perahu**: karena itu dalam perhitungan net liquidity keduanya **dikurangkan**.
+- **Likuiditas bersih (net liquidity)**: dolar yang benar-benar beredar di tangan bank komersial, dana pasar uang, dan pelaku pasar swasta, siap digunakan untuk transaksi dan pembelian aset.
+- **QE (quantitative easing)**: Fed membeli obligasi dari pasar dengan menciptakan cadangan baru. Neraca Fed (`WALCL`) membesar dan pasokan likuiditas di sistem swasta meningkat.
+- **QT (quantitative tightening)**: Fed tidak mengganti obligasi yang jatuh tempo (*roll-off*, lihat glosarium). Neraca Fed menyusut bertahap sehingga likuiditas beredar ikut berkurang; aset berisiko tinggi paling cepat tertekan.
+- **Saldo non-beredar di neraca Fed (ON RRP dan TGA)**: sebagian liabilitas Fed tidak beredar di pasar swasta, yakni dana pasar uang yang diparkir semalam di Fed (ON RRP) dan saldo rekening giro pemerintah AS (TGA). Dana yang tertahan di ON RRP dan TGA **tidak beredar di pasar swasta dan tidak tersedia untuk membiayai pembelian aset**: karena itu dalam perhitungan net liquidity keduanya **dikurangkan**.
 
-Kenapa ini menggerakkan BTC & risk asset secara khusus? Saat air melimpah, uang mencari tempat parkir sampai ke aset paling spekulatif: BTC dan saham growth adalah penerima terakhir sekaligus paling rakus dari kelebihan air. Saat air disedot, aset tanpa arus kas (tanpa dividen, tanpa kupon: BTC) tidak punya "jangkar nilai" lain, jadi paling cepat diturunkan harganya. Itulah alasan spec menulis net liquidity sebagai **"driver BTC & risk"**.
+Kenapa ini menggerakkan BTC & risk asset secara khusus? Saat pasokan likuiditas melimpah, arus modal mengalir hingga ke aset berisiko tinggi seperti BTC dan saham growth. Saat likuiditas menyusut, aset tanpa arus kas (tanpa dividen atau kupon seperti BTC) tidak punya penyangga valuasi lain sehingga paling cepat terkoreksi. Itulah alasan spec menulis net liquidity sebagai **"driver BTC & risk"**.
 
 ### 1.3 Fiskal: cerita kepercayaan pada utang AS
 
@@ -139,9 +139,9 @@ Yang **tidak** dipakai: OIS-on-FRED (tidak ada: digantikan proksi `sofrai30−SO
 
 ---
 
-## 4. Logika hilir-ke-hulu: dari laci Fed sampai regime score
+## 4. Logika hilir-ke-hulu: dari neraca Fed sampai regime score
 
-### 4.1 Kenapa RRP dan TGA DIKURANGKAN: neraca sebagai persamaan
+### 4.1 Kenapa RRP dan TGA dikurangkan: neraca sebagai persamaan
 
 Neraca apa pun punya dua sisi yang selalu sama: **Aset = Liabilitas**. Di Fed:
 
@@ -152,10 +152,10 @@ Aset (WALCL)  =  Reserves (WRESBAL)  +  RRP  +  TGA  +  uang kartal  +  liabilit
 Pindahkan dua suku ke kiri:
 
 ```
-WALCL − RRP − TGA  ≈  Reserves + uang kartal + liabilitas kecil   ← inilah "air kolam"
+WALCL − RRP − TGA  ≈  Reserves + uang kartal + liabilitas kecil   ← likuiditas beredar di pasar
 ```
 
-Intuisinya dengan analogi laci: uang yang menginap di laci Fed: baik parkiran semalam dana pasar uang (RRP) maupun giro pemerintah (TGA): **secara teknis berada di dalam neraca Fed, tapi tidak beredar di pasar**; ia tidak bisa dipakai siapa pun membeli BTC, emas, atau saham. Net liquidity sengaja membuangnya supaya yang tersisa benar-benar "air yang menopang perahu".
+Secara akuntansi neraca, dana yang diparkir semalam di ON RRP maupun saldo rekening giro pemerintah (TGA) memang tercatat di liabilitas Fed, **tetapi tidak beredar di pasar swasta** dan tidak tersedia untuk membiayai pembelian BTC, emas, atau saham. Net liquidity mengurangkan keduanya agar tersisa pasokan dana yang benar-benar aktif beredar di sistem keuangan.
 
 **Cek angka nyata (semua contoh nilai Agt-2026):** BS $6.73T − RRP $0.0002T − TGA $0.9508T ≈ **$5.78T ≈ "Net liq $5.8T"**: persis baris spec. Perhatikan juga: net liq $5.78T **lebih besar** dari reserves $2.92T. Selisihnya bukan anomali: itu persis identitas di atas (uang kartal + liabilitas kecil). Karena itulah `WRESBAL` dipasang sebagai **kaki identitas**: kalau `net liq` dan `WRESBAL + uang kartal` berpisah, ada komponen yang salah baca: gerbang uji resmi *"identitas net-liq vs WRESBAL+"* (spesifikasi model §3 E). Dan kenapa reserves disebut spec "variabel constraint sesungguhnya"? Karena air kolam yang paling bergerak dan paling bisa "habis" untuk transaksi adalah reserves: uang kartal itu pasif di dompet masyarakat. Saat reserves menipis, `SOFR−IORB` naik dan SRF mulai dipakai: tiga seri itu saling mengunci sebagai satu cerita.
 
@@ -179,10 +179,10 @@ Dua cara mengukur sedotan QT: (a) dari hasil: `ΔWALCL` mingguan; (b) dari prose
 
 Urutan logika yang membuat seluruh blok ini saling mengunci:
 
-1. QT menyedot air kolam tiap minggu (§4.4): tak terhindarkan selama roll-off jalan.
-2. Selama laci RRP masih penuh, sedotan itu **didahulukan menguras laci dulu**: dana pasar uang menarik parkirannya dari Fed → uang kembali ke kolam → reserves relatif terlindungi. RRP turun justru berarti net liq **naik** (dikuranginya berkurang).
-3. Sekarang RRP ±nol: **"exhausted ($0.2B)" (contoh nilai Agt-2026)**: penyangga itu habis.
-4. Konsekuensi: setiap sedotan berikutnya (QT terus, ditambah penarikan TGA untuk belanja pemerintah) **langsung memakan reserves**: di sinilah `WRESBAL $2.92T, "menipis?"` menjadi pertanyaan headline, bukan formalitas.
+1. QT mengurangi neraca Fed tiap minggu (§4.4) selama proses roll-off berjalan.
+2. Selama saldo ON RRP masih besar, pengetatan tersebut **lebih dulu menyerap saldo RRP**: dana pasar uang menarik parkirannya dari Fed sehingga uang kembali ke sistem swasta dan cadangan bank relatif terlindungi. RRP yang turun justru membuat net liquidity **naik** karena komponen pengurangnya berkurang.
+3. Sekarang RRP hampir nol: **"exhausted ($0.2B)" (contoh nilai Agt-2026)**: penyangga itu habis.
+4. Konsekuensi: setiap pengurangan neraca berikutnya (QT yang berlanjut ditambah kenaikan saldo TGA dari penerimaan pajak) **langsung mengurangi cadangan bank (reserves)**: di sinilah `WRESBAL $2.92T, "menipis?"` menjadi pertanyaan headline, bukan formalitas.
 5. Alarm lanjutannya bertingkat: `SOFR−IORB` melebar → `SOFR_TARGET_LOWER` menekan ke atas range → sebaran persentil repo (p75−p25) lebar → lonjakan SRF. Jika rantai ini menyala serentak, itulah **"alarm akhir-QT"** yang oleh spec dijadikan alasan SRF dipantau harian.
 
 ### 4.6 Xccy basis untuk awam + contoh hitung
@@ -222,7 +222,7 @@ Pilar  : ... Likuiditas=EXPANDING (+$45B/w) ...
 • BTC    : likuiditas ↑ + flow ↑, funding sehat
 ```
 
-Diikuti baris-baris khas blok ini dari spec §5: `BS $6.73T` · `RRP exhausted ($0.2B)` · `reserve $2.92T, menipis?` · `M2 YoY +3.8%` · `xccy Dec26 −4.0bp → funding normal` · `%GDP −5.8%` · `bunga $1.25T/thn, naik`. Cara membaca ceritanya: air kolam masih ditambah (+$45B/mgg) meski pompa QT menyala: karena penyumbangnya bukan QE, melainkan laci yang sedang dikosongkan (RRP) dan setoran TGA; sementara funding global tenang (xccy ≤4bp) dan TGA dalam mode netral. Untuk book: ramah BTC & risk asset, netral-positif metals.
+Diikuti baris-baris khas blok ini dari spec §5: `BS $6.73T` · `RRP exhausted ($0.2B)` · `reserve $2.92T, menipis?` · `M2 YoY +3.8%` · `xccy Dec26 −4.0bp → funding normal` · `%GDP −5.8%` · `bunga $1.25T/thn, naik`. Cara membaca ceritanya: net liquidity masih bertambah (+$45B/mgg) meski pengurangan neraca QT tetap berjalan, karena penyumbangnya bukan QE, melainkan penarikan dana dari saldo ON RRP dan pengeluaran dari rekening TGA; sementara funding global tenang (xccy ≤4bp) dan TGA dalam mode netral. Untuk book: ramah BTC & risk asset, netral-positif metals.
 
 **Jebakan salah-baca umum:**
 

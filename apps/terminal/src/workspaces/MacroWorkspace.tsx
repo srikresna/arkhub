@@ -5,7 +5,7 @@ import { isModifiedFromDefault, RESET_TO_DEFAULT } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { useWatchCompute } from "@/hooks/useWatchCompute"
 import { watchApi } from "@/lib/api"
-import { formatNumber, formatSigned } from "@/lib/format"
+import { formatMetricDelta, formatMetricValue } from "@/lib/format"
 import { buildWikiUrl, findNavItem } from "@/lib/navigation"
 import { buildSeriesVerdictInput } from "@/lib/seriesHelper"
 import { isDeltaFavorable } from "@/lib/seriesPolarity"
@@ -39,6 +39,7 @@ import { MacroI095GlobalFxCard } from "./macro/MacroI095GlobalFxCard"
 import { MacroI096GlobalCurvesCharts } from "./macro/MacroI096GlobalCurvesCharts"
 import { MacroI096PlumbingCharts } from "./macro/MacroI096PlumbingCharts"
 import { MACRO_PAGE_SPECS } from "./macro/macroWorkspaceConfig"
+import { computeYoYSeries } from "./macro/macroHelpers"
 import {
   deriveCurveTables,
   deriveFedWatchData,
@@ -169,7 +170,7 @@ export function MacroWorkspace() {
     [macroQuery.data?.fedwatch]
   )
 
-  const { volCurve, volRatio } = useMemo(
+  const { volCurve, volRatio, vixVix3mRatio } = useMemo(
     () => deriveVolTermData(macroQuery.data?.volterm, bundles),
     [macroQuery.data?.volterm, bundles]
   )
@@ -185,7 +186,8 @@ export function MacroWorkspace() {
     if (!heroSpec) return []
     const out: OverlaySeriesOption[] = []
     for (const o of heroSpec.overlays) {
-      const pts = heroBatchQuery.data?.series[o.id]?.points ?? bundles?.[o.id]?.points ?? []
+      const rawPts = heroBatchQuery.data?.series[o.id]?.points ?? bundles?.[o.id]?.points ?? []
+      const pts = o.id === "FRED:PCEPILFE" ? computeYoYSeries(rawPts) : rawPts
       if (pts.length < 2) continue
       out.push({ id: o.id, label: o.label, unit: o.unit, points: pts })
     }
@@ -196,18 +198,25 @@ export function MacroWorkspace() {
     if (!heroSpec) return []
     return heroSpec.overlays
       .map((o) => {
-        const pts = heroBatchQuery.data?.series[o.id]?.points ?? bundles?.[o.id]?.points ?? []
+        const rawPts = heroBatchQuery.data?.series[o.id]?.points ?? bundles?.[o.id]?.points ?? []
+        const isPceYoy = o.id === "FRED:PCEPILFE"
+        const pts = isPceYoy ? computeYoYSeries(rawPts) : rawPts
         if (pts.length === 0) return null
         const latest = pts[pts.length - 1]
         const deltaInfo = computeAdaptiveDelta(pts)
+        const displayUnit = isPceYoy ? "%" : o.unit
+        const deltaUnit = isPceYoy ? "pp" : o.unit
         return {
           id: o.id,
           seriesId: o.id,
           overlayId: o.id,
-          label: o.label.split("(")[0].trim(),
-          valueText: `${formatNumber(latest[1], 2)}${o.unit ? ` ${o.unit}` : ""}`,
-          deltaText: deltaInfo ? `${deltaInfo.label} ${formatSigned(deltaInfo.diff, 2)}` : null,
-          deltaPositive: deltaInfo ? isDeltaFavorable(o.id, deltaInfo.diff) : null,
+          label: isPceYoy ? "Core PCE YoY" : o.label.split("(")[0].trim(),
+          valueText: formatMetricValue(latest[1], { unit: displayUnit, seriesId: o.id }),
+          deltaText: deltaInfo
+            ? `${deltaInfo.label} ${formatMetricDelta(deltaInfo.diff, { unit: deltaUnit, seriesId: o.id })}${isPceYoy ? " pp" : ""}`
+            : null,
+          deltaPositive:
+            deltaInfo && deltaInfo.diff !== 0 ? isDeltaFavorable(o.id, deltaInfo.diff) : null,
           ts: latest[0]
         }
       })
@@ -223,12 +232,24 @@ export function MacroWorkspace() {
             readonly term?: string
             readonly issue_date?: string
             readonly bid_to_cover?: number | null
+            readonly percentile?: number | null
+            readonly state?: string | null
           }[])
         : []
-      const valid = auctions.find(
-        (a) => typeof a.bid_to_cover === "number" && Number.isFinite(a.bid_to_cover)
-      )
+      const hasValidBtc = (a: { readonly bid_to_cover?: number | null }) =>
+        typeof a.bid_to_cover === "number" && Number.isFinite(a.bid_to_cover)
+      const headlineTerms = ["10-Year", "5-Year"] as const
+      const valid =
+        headlineTerms
+          .map((t) => auctions.find((a) => a.term === t && hasValidBtc(a)))
+          .find((a): a is NonNullable<typeof a> => Boolean(a)) ??
+        auctions.find((a) => !/(week|bill)/i.test(a.term ?? "") && hasValidBtc(a)) ??
+        auctions.find(hasValidBtc)
       if (!valid || typeof valid.bid_to_cover !== "number") return null
+      const pct =
+        typeof valid.percentile === "number" && Number.isFinite(valid.percentile)
+          ? valid.percentile
+          : null
       return {
         metricId: "TREASURY_AUCTION",
         label: isId
@@ -240,7 +261,10 @@ export function MacroWorkspace() {
         asOf: valid.issue_date ?? asOfUtc?.slice(0, 10) ?? null,
         freq: "M" as const,
         delta: null,
-        deltaWindowLabel: "1M"
+        deltaWindowLabel: "1M",
+        percentile: pct,
+        state: valid.state ?? undefined,
+        extra: { tenor: valid.term ?? "10-Year" }
       }
     }
     if (page === "risk_vol") {
@@ -269,15 +293,22 @@ export function MacroWorkspace() {
       })
     }
     if (page === "liq_global") {
-      const netLiqPoints: readonly (readonly [string, number])[] =
-        liquidityData?.history && liquidityData.history.length >= 2
-          ? liquidityData.history
-              .filter((h) => typeof h.net_liquidity_b === "number" && Number.isFinite(h.net_liquidity_b))
-              .map((h) => [h.ts.slice(0, 10), h.net_liquidity_b] as const)
-          : heroPoints.map(([ts, v]) => [ts, v / 1000] as const)
+      const validNetLiqHistory = (liquidityData?.history ?? []).filter(
+        (h) => typeof h.net_liquidity_b === "number" && Number.isFinite(h.net_liquidity_b)
+      )
+      const hasNetLiq = validNetLiqHistory.length >= 2
+      const netLiqPoints: readonly (readonly [string, number])[] = hasNetLiq
+        ? validNetLiqHistory.map((h) => [h.ts.slice(0, 10), h.net_liquidity_b] as const)
+        : heroPoints.map(([ts, v]) => [ts, v / 1000] as const)
       return buildSeriesVerdictInput({
-        metricId: "NET_LIQUIDITY",
-        label: isId ? "Net Liquidity AS ($B)" : "US Net Liquidity ($B)",
+        metricId: hasNetLiq ? "NET_LIQUIDITY" : "FRED:WALCL",
+        label: hasNetLiq
+          ? isId
+            ? "Net Liquidity AS ($B)"
+            : "US Net Liquidity ($B)"
+          : isId
+            ? "Neraca The Fed (WALCL, $B)"
+            : "Fed Balance Sheet (WALCL, $B)",
         unit: "$B",
         freq: "W",
         points: netLiqPoints,
@@ -508,6 +539,7 @@ export function MacroWorkspace() {
           asOfUtc={asOfUtc}
           volCurve={volCurve}
           volRatio={volRatio}
+          vixVix3mRatio={vixVix3mRatio}
           dollarHistory={regime?.dollar_smile?.history ?? []}
           dollarLatest={regime?.dollar_smile?.latest ?? null}
           bundles={bundles}

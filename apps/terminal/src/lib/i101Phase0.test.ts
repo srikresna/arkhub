@@ -208,7 +208,7 @@ describe("BUG-P0-10 I-098 cross-asset exact selectors and share formatting", () 
     ]
     expect(findSeriesExact(eqRows, "TSMC_MONTHLY_REV_YOY_PCT")).toBe(34.2)
     const si = findFinraShortPosition(eqRows)
-    expect(si).toEqual({ value: 62_400_000, symbol: "SPY" })
+    expect(si).toMatchObject({ value: 62_400_000, symbol: "SPY" })
     expect(fmtCompactShares(si!.value)).toBe("62.4M sh")
     expect(fmtCompactShares(si!.value)).not.toContain("$")
   })

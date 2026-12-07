@@ -271,7 +271,7 @@ describe("I-102 Cross-Asset regime-shift filter, dual-currency calendar, risk ov
     const total = ASSET_GROUPS_ORDER.reduce((acc, g) => acc + g.symbols.length, 0)
     expect(total).toBe(39)
 
-    expect(getSeriesPolarity("SNB:SIGHT_DEPOSITS_TOTAL")).toBe("higher_is_stress")
+    expect(getSeriesPolarity("SNB:SIGHT_DEPOSITS_TOTAL")).toBe("higher_is_bullish")
     expect(getSeriesPolarity("XCCY:USDCAD_3M")).toBe("higher_is_bullish")
     expect(getSeriesPolarity("RBA:ICP_BULK_USD")).toBe("higher_is_bullish")
     expect(getSeriesPolarity("RBNZ:OCR")).toBe("higher_is_stress")

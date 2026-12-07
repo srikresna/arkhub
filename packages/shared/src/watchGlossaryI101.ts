@@ -82,15 +82,15 @@ export const WATCH_GLOSSARY_I101: Readonly<Record<string, WatchGlossaryEntry>> =
     plainId: "Skor valuasi relatif aset terhadap fundamental makronya menggunakan regresi Ridge bergulir 504 hari bebas lookahead (strict PIT), dilengkapi gerbang Error-Correction Model (ECM) untuk mendeteksi apakah aset benar-benar mean-reverting atau sedang mengalami regime decoupling struktural.",
     plainEn: "Strict point-in-time 504D rolling Ridge valuation residual Z-score against orthogonal macro drivers, guarded by an Error-Correction Model (ECM) half-life and OOS R² gate that flags structural regime decoupling.",
     formula: "e_t = y_t − (β̂₀ + z_tᵀβ̂_{t-1}) · Z_FV = (e_t − ē_{126}) / s_{e,126} · Δe = α + γe_{t-1}",
-    foundationId: "Mengikuti kerangka BEER Clark & MacDonald (1998) dan uji kointegrasi Engle–Granger (1987), standarisasi prediktor dan penalti Ridge dilakukan ketat pada jendela [t−W, t−1] agar residual e_t murni out-of-sample. Gerbang ECM menandai regime_decoupled bila γ ≥ −0.005 (half-life > 138 hari), t_γ > −2.5, atau R²_OOS < 0.15—krusial untuk mencegah pelabelan keliru saat break struktural seperti pembelian emas bank sentral pasca-2022.",
-    foundationEn: "Building on Clark & MacDonald (1998) BEER models and Engle & Granger (1987), predictors are standardized and Ridge-fitted strictly on [t−W, t−1] so e_t is pure out-of-sample. The ECM gate flags regime_decoupled whenever γ ≥ −0.005 (half-life > 138D), t_γ > −2.5, or OOS R² < 0.15, avoiding false rich/cheap calls during structural breaks such as post-2022 central-bank gold demand.",
+    foundationId: "Mengikuti kerangka BEER Clark & MacDonald (1998) dan uji kointegrasi Engle–Granger (1987), standarisasi prediktor dan penalti Ridge dilakukan ketat pada jendela [t−W, t−1] agar residual e_t murni out-of-sample. Gerbang ECM menandai kondisi terlepas dari rezim (regime decoupled) bila γ ≥ −0.005 (half-life > 138 hari), t_γ > −2.5, atau R²_OOS < 0.15, yang krusial untuk mencegah pelabelan keliru saat break struktural seperti pembelian emas bank sentral pasca-2022.",
+    foundationEn: "Building on Clark & MacDonald (1998) BEER models and Engle & Granger (1987), predictors are standardized and Ridge-fitted strictly on [t−W, t−1] so e_t is pure out-of-sample. The ECM gate flags a regime-decoupled state whenever γ ≥ −0.005 (half-life > 138D), t_γ > −2.5, or OOS R² < 0.15, avoiding false rich/cheap calls during structural breaks such as post-2022 central-bank gold demand.",
     references: [
       "Clark & MacDonald (1998), Exchange Rates and Economic Fundamentals (IMF WP 98/67)",
       "Hoerl & Kennard (1970), Ridge Regression, Technometrics",
       "Engle & Granger (1987), Co-Integration and Error Correction, Econometrica"
     ],
-    marketImpactId: "Saat tidak decoupled, |Z_FV| ≥ 2.0 menandakan dislokasi valuasi makro yang rawan mean-reversion; saat regime_decoupled aktif, sinyal valuasi tidak boleh dipakai melawan tren struktural.",
-    marketImpactEn: "When cointegrated, |Z_FV| ≥ 2.0 highlights macro valuation dislocations prone to mean-reversion; when regime_decoupled fires, valuation Z should not be faded against structural trends."
+    marketImpactId: "Saat masih terkointegrasi, |Z_FV| ≥ 2.0 menandakan dislokasi valuasi makro yang rawan kembali ke rata-rata; saat kondisi regime decoupled aktif, sinyal valuasi tidak boleh dipakai melawan tren struktural.",
+    marketImpactEn: "When cointegrated, |Z_FV| ≥ 2.0 highlights macro valuation dislocations prone to mean-reversion; when regime decoupling fires, valuation Z should not be faded against structural trends."
   },
   g7_cb_pricing_matrix: {
     key: "g7_cb_pricing_matrix",
@@ -153,10 +153,10 @@ export const WATCH_GLOSSARY_I101: Readonly<Record<string, WatchGlossaryEntry>> =
     domain: "macro",
     titleId: "Relative Economic Surprise Spread (22 Ekonomi Global · 21 Spread vs US)",
     titleEn: "Relative Economic Surprise Spread (22 Global Economies · 21 Spreads vs US)",
-    plainId: "Selisih Indeks Kejutan Ekonomi (actual vs konsensus terstandar) Amerika Serikat terhadap 21 ekonomi global lain—mencakup seluruh 22 ekonomi (G8: US, EU, GB, JP, AU, CA, CH, NZ; Asia & EM: CN, ID, IN, KR, SG, BR, MX, ZA, TR; Eropa: FR, IT, ES, SE, NO)—untuk mengukur keunggulan momentum data makro relatif.",
-    plainEn: "Spread between the US Economic Surprise Index (standardized actual-minus-consensus surprises) and 21 global peer economies—spanning 22 economies in total (G8: US, EU, GB, JP, AU, CA, CH, NZ; Asia & EM: CN, ID, IN, KR, SG, BR, MX, ZA, TR; Europe: FR, IT, ES, SE, NO)—quantifying relative macro data momentum.",
+    plainId: "Selisih Indeks Kejutan Ekonomi (actual vs konsensus terstandar) Amerika Serikat terhadap 21 ekonomi global lain, mencakup 22 ekonomi (G8, Asia & EM, serta Eropa), untuk mengukur keunggulan momentum data makro relatif. Nilai positif berarti data makro AS lebih kuat dari negara pembanding, sedangkan nilai negatif berarti kejutan data luar negeri lebih unggul.",
+    plainEn: "Spread between the US Economic Surprise Index (standardized actual-minus-consensus surprises) and 21 global peer economies across 22 economies in total (G8, Asia/EM, and Europe) to quantify relative macro momentum. Positive values mean US data surprises outperform peers, while negative values indicate stronger foreign data momentum.",
     formula: "Rel_ESI(US, X) = ESI:US − ESI:X · ESI_c = Σ w_k · ((Actual_k − Cons_k) / σ_k)",
-    foundationId: "Pasar mata uang dan spread yield lintas negara bereaksi terhadap kejutan data relatif terhadap ekspektasi konsensus, bukan sekadar level makro absolut. Mempartisi kalender ekonomi dan standar deviasi kejutan secara ketat per negara pada seluruh 22 ekonomi menjaga kebersihan 21 seri spread ESI:US_MINUS_<CC> tanpa pencampuran skala lintas negara.",
+    foundationId: "Pasar mata uang dan spread yield lintas negara bereaksi terhadap kejutan data relatif terhadap ekspektasi konsensus, bukan hanya level makro absolut. Mempartisi kalender ekonomi dan standar deviasi kejutan secara ketat per negara pada seluruh 22 ekonomi menjaga kebersihan 21 seri spread ESI:US_MINUS_<CC> tanpa pencampuran skala lintas negara.",
     foundationEn: "FX pairs and sovereign rate differentials reprice on relative data surprises against consensus rather than absolute levels alone. Partitioning surprise statistics strictly by country across all 22 economies preserves clean comparability across all 21 relative spread series (ESI:US_MINUS_<CC>).",
     references: [
       "Scotti (2016), Surprise and Uncertainty Indexes, Journal of Monetary Economics"

@@ -2,15 +2,10 @@ import { rollingBands } from "@phark/shared"
 
 export type ChartRangeKey = "1M" | "3M" | "6M" | "YTD" | "1Y" | "5Y" | "MAX"
 export type ChartBandMode = "none" | "p20_p80" | "sigma1"
+export type InferredSeriesFreq = "D" | "W" | "M" | "Q" | "A"
 
 export const RANGE_DAYS: Readonly<Record<ChartRangeKey, number | null>> = {
-  "1M": 32,
-  "3M": 95,
-  "6M": 185,
-  YTD: null,
-  "1Y": 370,
-  "5Y": 1830,
-  MAX: null
+  "1M": 32, "3M": 95, "6M": 185, YTD: null, "1Y": 370, "5Y": 1830, MAX: null
 }
 
 export const RANGE_KEYS: readonly ChartRangeKey[] = ["1M", "3M", "6M", "YTD", "1Y", "5Y", "MAX"]
@@ -26,6 +21,7 @@ export interface OverlaySeriesOption {
   readonly id: string
   readonly label: string
   readonly unit?: string
+  readonly freq?: string
   readonly color?: string
   readonly points: readonly (readonly [string, number])[]
 }
@@ -58,7 +54,17 @@ export interface CausalBandEntry {
 export interface CausalBandResult {
   readonly byTs: ReadonlyMap<string, CausalBandEntry>
   readonly window: number
+  readonly windowLabel: string
+  readonly freq: InferredSeriesFreq
   readonly label: string
+}
+
+export interface DeltaResult {
+  readonly abs: number
+  readonly pct: number | null
+  readonly label: string
+  readonly actualDays: number
+  readonly fromTs: string
 }
 
 export interface SmaMaps {
@@ -124,31 +130,115 @@ export function filterByRange(
   return filtered.length >= 2 ? filtered : pts.slice(-Math.min(pts.length, 30))
 }
 
+export function inferSeriesFrequency(
+  pts: readonly (readonly [string, number])[],
+  explicitFreq?: string
+): InferredSeriesFreq {
+  const norm = (explicitFreq ?? "").trim().toUpperCase()
+  if (norm === "D" || norm === "W" || norm === "M" || norm === "Q" || norm === "A") return norm
+  if (norm === "Y" || norm === "ANNUAL") return "A"
+  if (pts.length < 2) return "D"
+  const start = Math.max(1, pts.length - 24)
+  const diffs: number[] = []
+  for (let i = start; i < pts.length; i += 1) {
+    const prevMs = Date.parse(pts[i - 1][0].slice(0, 10))
+    const curMs = Date.parse(pts[i][0].slice(0, 10))
+    if (!Number.isNaN(prevMs) && !Number.isNaN(curMs) && curMs > prevMs) {
+      diffs.push((curMs - prevMs) / 86_400_000)
+    }
+  }
+  if (diffs.length === 0) return "D"
+  diffs.sort((a, b) => a - b)
+  const mid = diffs[Math.floor(diffs.length / 2)]
+  if (mid <= 4) return "D"
+  if (mid <= 14) return "W"
+  if (mid <= 45) return "M"
+  if (mid <= 140) return "Q"
+  return "A"
+}
+
+const CARRY_DAYS_BY_FREQ: Readonly<Record<InferredSeriesFreq, number>> = {
+  D: 45, W: 45, M: 120, Q: 210, A: 420
+}
+
+const DELTA_SPECS_BY_FREQ: Readonly<Record<InferredSeriesFreq, readonly [number, number, number, number]>> = {
+  D: [7, 5, 28, 10], W: [7, 5, 28, 10], M: [30, 18, 91, 25], Q: [91, 35, 365, 45], A: [365, 60, 1095, 90]
+}
+
+const CORR_WINDOW_BY_FREQ: Readonly<Record<InferredSeriesFreq, number>> = {
+  D: 60, W: 26, M: 12, Q: 8, A: 5
+}
+
+const RATE_SPREAD_UNITS = new Set(["%", "pct", "pp", "bp", "bps", "σ", "z", "score", "ratio", "x"])
+
+export function formatObsWindowLabel(window: number, freq: InferredSeriesFreq): string {
+  return `${window}${freq === "A" ? "Y" : freq}`
+}
+
+export function maxCarryForwardDays(freq: InferredSeriesFreq): number {
+  return CARRY_DAYS_BY_FREQ[freq]
+}
+
+export function getOverlayLatestAsOf(overlay: OverlaySeriesOption): string | null {
+  const sorted = cleanAndSortPoints(overlay.points)
+  return sorted.length > 0 ? sorted[sorted.length - 1][0] : null
+}
+
+function formatDeltaNativeLabel(daysBack: number, actualDays: number, freq: InferredSeriesFreq): string {
+  if (freq === "D") return daysBack <= 10 ? "5D" : daysBack <= 35 ? "20D" : `${Math.max(1, Math.round(daysBack))}D`
+  if (freq === "W") return daysBack <= 10 ? "1W" : daysBack <= 35 ? "4W" : `${Math.max(1, Math.round(actualDays / 7))}W`
+  if (freq === "M") return daysBack <= 45 ? "1M" : daysBack <= 110 ? "3M" : `${Math.max(1, Math.round(actualDays / 30))}M`
+  if (freq === "Q") return daysBack <= 120 ? "1Q" : `${Math.max(1, Math.round(actualDays / 91))}Q`
+  return `${Math.max(1, Math.round(actualDays / 365))}Y`
+}
+
 export function findDelta(
   pts: readonly (readonly [string, number])[],
-  daysBack: number
-): { readonly abs: number; readonly pct: number | null } | null {
+  daysBack: number,
+  opts?: { readonly freq?: string; readonly maxGapDays?: number }
+): DeltaResult | null {
   if (pts.length < 2) return null
   const last = pts[pts.length - 1]
   const lastMs = Date.parse(last[0].slice(0, 10))
   if (Number.isNaN(lastMs)) return null
   const targetMs = lastMs - daysBack * 86_400_000
+  const maxGapDays = opts?.maxGapDays ?? Math.max(5, Math.round(daysBack * 0.6))
   let bestVal: number | null = null
+  let bestMs = 0
+  let bestTs = ""
   let bestDiff = Number.POSITIVE_INFINITY
   for (let i = pts.length - 2; i >= 0; i -= 1) {
-    const ms = Date.parse(pts[i][0].slice(0, 10))
+    const ts = pts[i][0].slice(0, 10)
+    const ms = Date.parse(ts)
     if (Number.isNaN(ms)) continue
     const diff = Math.abs(ms - targetMs)
     if (diff < bestDiff) {
       bestDiff = diff
       bestVal = pts[i][1]
+      bestMs = ms
+      bestTs = ts
     }
-    if (ms < targetMs - 30 * 86_400_000) break
+    if (ms < targetMs - Math.max(30, maxGapDays) * 86_400_000) break
   }
-  if (bestVal === null || !Number.isFinite(bestVal)) return null
+  if (bestVal === null || !Number.isFinite(bestVal) || bestDiff > maxGapDays * 86_400_000) return null
   const abs = last[1] - bestVal
   const pct = Math.abs(bestVal) > 1e-9 ? (abs / Math.abs(bestVal)) * 100 : null
-  return { abs, pct }
+  const actualDays = Math.max(1, Math.round((lastMs - bestMs) / 86_400_000))
+  const freq = inferSeriesFrequency(pts, opts?.freq)
+  return { abs, pct, label: formatDeltaNativeLabel(daysBack, actualDays, freq), actualDays, fromTs: bestTs }
+}
+
+export function computeFrequencyAwareDeltas(
+  pts: readonly (readonly [string, number])[],
+  explicitFreq?: string
+): { readonly freq: InferredSeriesFreq; readonly short: DeltaResult | null; readonly long: DeltaResult | null } {
+  const freq = inferSeriesFrequency(pts, explicitFreq)
+  const [shortDays, shortGap, longDays, longGap] = DELTA_SPECS_BY_FREQ[freq]
+  return {
+    freq,
+    short: findDelta(pts, shortDays, { freq, maxGapDays: shortGap }),
+    long: findDelta(pts, longDays, { freq, maxGapDays: longGap })
+  }
 }
 
 export function haveMismatchedOverlayScales(a: OverlaySeriesOption, b: OverlaySeriesOption): boolean {
@@ -182,11 +272,19 @@ export function computeCausalBands(
   bandMode: ChartBandMode,
   isRebasedActive: boolean,
   basePrimary: number | null,
-  decimals: number
+  decimals: number,
+  explicitFreq?: string
 ): CausalBandResult {
   const label = bandMode === "sigma1" ? "±1σ" : "P20–P80"
+  const freq = inferSeriesFrequency(cleanPoints, explicitFreq)
   if (bandMode === "none" || cleanPoints.length < 4) {
-    return { byTs: new Map<string, CausalBandEntry>(), window: 0, label }
+    return {
+      byTs: new Map<string, CausalBandEntry>(),
+      window: 0,
+      windowLabel: formatObsWindowLabel(0, freq),
+      freq,
+      label
+    }
   }
   const adaptiveWindow =
     cleanPoints.length >= 252
@@ -232,7 +330,7 @@ export function computeCausalBands(
       })
     }
   }
-  return { byTs, window: usedWindow, label }
+  return { byTs, window: usedWindow, windowLabel: formatObsWindowLabel(usedWindow, freq), freq, label }
 }
 
 export function computeSmaMaps(
@@ -253,11 +351,7 @@ export function computeSmaMaps(
     }
     return map
   }
-  return {
-    sma20: computeSma(20),
-    sma50: computeSma(50),
-    sma200: computeSma(200)
-  }
+  return { sma20: computeSma(20), sma50: computeSma(50), sma200: computeSma(200) }
 }
 
 export function computeKeyHighLow(
@@ -267,63 +361,60 @@ export function computeKeyHighLow(
   if (!enabled || cleanPoints.length < 5) return null
   const tail20 = cleanPoints.slice(-20).map((p) => p[1])
   const tail252 = cleanPoints.slice(-252).map((p) => p[1])
-  return {
-    hi20: Math.max(...tail20),
-    lo20: Math.min(...tail20),
-    hi52w: Math.max(...tail252),
-    lo52w: Math.min(...tail252)
-  }
+  return { hi20: Math.max(...tail20), lo20: Math.min(...tail20), hi52w: Math.max(...tail252), lo52w: Math.min(...tail252) }
+}
+
+function isWithinCarryLimit(tsMs: number, carryMs: number | undefined, maxCarryMs: number): boolean {
+  return carryMs !== undefined && !Number.isNaN(tsMs) && !Number.isNaN(carryMs) && tsMs - carryMs <= maxCarryMs
 }
 
 export function buildChartData(input: BuildChartDataInput): ChartDataRow[] {
   const {
-    visiblePoints,
-    activeOverlays,
-    isRebasedActive,
-    basePrimary,
-    decimals,
-    enableTechnicalLevels = false,
-    showSma20 = false,
-    showSma50 = false,
-    showSma200 = false,
-    smaMaps,
-    bandMode = "none",
-    causalBandByTs
+    visiblePoints, activeOverlays, isRebasedActive, basePrimary, decimals,
+    enableTechnicalLevels = false, showSma20 = false, showSma50 = false, showSma200 = false,
+    smaMaps, bandMode = "none", causalBandByTs
   } = input
 
   const overlayMeta = activeOverlays.map((ov) => {
     const sorted = cleanAndSortPoints(ov.points)
+    const maxCarryMs = maxCarryForwardDays(inferSeriesFrequency(sorted, ov.freq)) * 86_400_000
     let baseOv: number | null = null
     let scanIdx = 0
     let carry: number | undefined
+    let carryMs: number | undefined
     for (const [ts] of visiblePoints) {
+      const tsMs = Date.parse(ts)
       while (scanIdx < sorted.length && sorted[scanIdx][0] <= ts) {
         carry = sorted[scanIdx][1]
+        carryMs = Date.parse(sorted[scanIdx][0])
         scanIdx += 1
       }
-      if (carry !== undefined && Math.abs(carry) > 1e-9) {
+      if (carry !== undefined && isWithinCarryLimit(tsMs, carryMs, maxCarryMs) && Math.abs(carry) > 1e-9) {
         baseOv = carry
         break
       }
     }
-    return { sorted, ptr: 0, baseOv, lastOv: undefined as number | undefined }
+    return {
+      sorted, ptr: 0, baseOv, maxCarryMs,
+      lastOv: undefined as number | undefined,
+      lastOvTs: undefined as string | undefined,
+      lastOvMs: undefined as number | undefined
+    }
   })
 
   const prec = Math.max(decimals, 2)
   const mapSmaVal = (raw: number | undefined) => {
     if (raw === undefined) return undefined
-    if (isRebasedActive && basePrimary !== null && Math.abs(basePrimary) > 1e-9) {
-      return rebaseTo100(raw, basePrimary)
-    }
+    if (isRebasedActive && basePrimary !== null && Math.abs(basePrimary) > 1e-9) return rebaseTo100(raw, basePrimary)
     return Number(raw.toFixed(prec))
   }
 
   return visiblePoints.map(([ts, val]) => {
+    const tsMs = Date.parse(ts)
     const primaryVal =
       isRebasedActive && basePrimary !== null && Math.abs(basePrimary) > 1e-9
         ? rebaseTo100(val, basePrimary)
         : Number(val.toFixed(prec))
-
     const row: ChartDataRow = { ts, primary: primaryVal }
 
     if (bandMode !== "none" && causalBandByTs) {
@@ -334,7 +425,6 @@ export function buildChartData(input: BuildChartDataInput): ChartDataRow[] {
         row.bandRange = [b.lo, b.hi] as const
       }
     }
-
     if (enableTechnicalLevels && smaMaps) {
       if (showSma20) row.sma20 = mapSmaVal(smaMaps.sma20.get(ts))
       if (showSma50) row.sma50 = mapSmaVal(smaMaps.sma50.get(ts))
@@ -344,35 +434,24 @@ export function buildChartData(input: BuildChartDataInput): ChartDataRow[] {
     overlayMeta.forEach((meta, idx) => {
       while (meta.ptr < meta.sorted.length && meta.sorted[meta.ptr][0] <= ts) {
         meta.lastOv = meta.sorted[meta.ptr][1]
+        meta.lastOvTs = meta.sorted[meta.ptr][0]
+        meta.lastOvMs = Date.parse(meta.lastOvTs)
         meta.ptr += 1
       }
-      if (meta.lastOv !== undefined) {
+      if (meta.lastOv !== undefined && meta.lastOvTs !== undefined && isWithinCarryLimit(tsMs, meta.lastOvMs, meta.maxCarryMs)) {
         row[`overlay${idx}`] =
           isRebasedActive && meta.baseOv !== null
             ? rebaseTo100(meta.lastOv, meta.baseOv)
             : Number(meta.lastOv.toFixed(3))
+        row[`overlay${idx}AsOf`] = meta.lastOvTs
       }
     })
-
     return row
   })
 }
 
 function isRateOrSpreadUnit(unit?: string): boolean {
-  const u = (unit ?? "").trim().toLowerCase()
-  if (!u) return false
-  return (
-    u === "%" ||
-    u === "pct" ||
-    u === "pp" ||
-    u === "bp" ||
-    u === "bps" ||
-    u === "σ" ||
-    u === "z" ||
-    u === "score" ||
-    u === "ratio" ||
-    u === "x"
-  )
+  return RATE_SPREAD_UNITS.has((unit ?? "").trim().toLowerCase())
 }
 
 function dedupeSortedDaily(
@@ -459,17 +538,24 @@ export function computeCorrPaneData(
   cleanPoints: readonly (readonly [string, number])[],
   visiblePoints: readonly (readonly [string, number])[],
   activeOverlays: readonly OverlaySeriesOption[],
-  primaryUnit?: string
+  primaryUnit?: string,
+  explicitFreq?: string
 ) {
+  const freq = inferSeriesFrequency(cleanPoints, explicitFreq)
+  const window = CORR_WINDOW_BY_FREQ[freq]
+  const windowLabel = formatObsWindowLabel(window, freq)
   if (activeOverlays.length === 0 || visiblePoints.length < 2) {
     return {
       rows: [] as Record<string, string | number | undefined>[],
       latest: [] as (number | null)[],
-      hasAny: false
+      hasAny: false,
+      window,
+      windowLabel,
+      freq
     }
   }
   const corrMaps = activeOverlays.map((ov) => {
-    const pts = computeStationaryRollingCorrelation(cleanPoints, ov.points, 60, primaryUnit, ov.unit)
+    const pts = computeStationaryRollingCorrelation(cleanPoints, ov.points, window, primaryUnit, ov.unit)
     const map = new Map<string, number>()
     for (const [ts, v] of pts) {
       if (Number.isFinite(v)) map.set(ts.slice(0, 10), Number(v.toFixed(3)))
@@ -490,7 +576,7 @@ export function computeCorrPaneData(
     })
     return row
   })
-  return { rows, latest, hasAny }
+  return { rows, latest, hasAny, window, windowLabel, freq }
 }
 
 export function formatCsvLines(rows: readonly ChartDataRow[]): string {
@@ -498,7 +584,7 @@ export function formatCsvLines(rows: readonly ChartDataRow[]): string {
   const keys = Array.from(
     rows.reduce((acc, r) => {
       for (const k of Object.keys(r)) {
-        if (k !== "bandRange") acc.add(k)
+        if (k !== "bandRange" && !/^overlay\d+AsOf$/.test(k)) acc.add(k)
       }
       return acc
     }, new Set<string>())

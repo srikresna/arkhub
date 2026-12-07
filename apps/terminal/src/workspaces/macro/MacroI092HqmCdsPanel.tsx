@@ -79,7 +79,7 @@ function fmtNum(v: number | null | undefined, digits = 2, suffix = ""): string {
 
 function fmtSigned(v: number | null | undefined, digits = 1, suffix = ""): string {
   if (!isFiniteNum(v)) return "—"
-  return `${v >= 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
+  return `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
 }
 
 function fmtUsdB(v: number | null | undefined, digits = 1): string {
@@ -153,7 +153,7 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
                     { label: "HQM 2Y", val: hqm.y2, sid: "EODHD:HQM_PAR_2Y" },
                     { label: "HQM 5Y", val: hqm.y5, sid: "EODHD:HQM_PAR_5Y" },
                     { label: "HQM 10Y", val: hqm.y10, sid: "EODHD:HQM_PAR_10Y" },
-                    { label: "HQM 20Y", val: hqm.y20, sid: "EODHD:HQM_PAR_20Y" },
+                    { label: "HQM 20Y", val: hqm.y20, sid: null },
                     { label: "HQM 30Y", val: hqm.y30, sid: "EODHD:HQM_PAR_30Y" }
                   ].map((t) => {
                     const clickableSid = isFiniteNum(t.val) ? t.sid : null
@@ -320,16 +320,16 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
       <FunnelPanel
         title={
           isId
-            ? "Pipa Likuiditas Ritel AS, Bunga Kartu Kredit & Output Gap PDB"
-            : "US Retail Money Funds, Credit Card APR & GDP Output Gap"
+            ? "Pipa Likuiditas Ritel AS, Bunga Kartu Kredit & Output Gap PDB Nominal"
+            : "US Retail Money Funds, Credit Card APR & Nominal GDP Output Gap"
         }
         stage="LOCAL"
         glossaryKey="money_market_plumbing"
         asOfUtc={retail?.retail_mmf_ts ?? data?.as_of ?? asOfUtc}
         beginnerSummary={
           isId
-            ? "Memantau cadangan dana ritel di reksa dana pasar uang (Retail MMF), beban suku bunga kartu kredit bank komersial, serta selisih PDB aktual terhadap kapasitas potensial (Output Gap)."
-            : "Monitors US retail money-market cash balances, commercial bank credit-card APRs, and the US real GDP output gap versus CBO potential output."
+            ? "Memantau cadangan dana ritel di reksa dana pasar uang (Retail MMF), beban suku bunga kartu kredit bank komersial, serta selisih PDB nominal aktual terhadap PDB potensial nominal CBO (Output Gap)."
+            : "Monitors US retail money-market cash balances, commercial bank credit-card APRs, and the US Nominal GDP Output Gap versus CBO nominal potential output."
         }
       >
         {retail ? (
@@ -372,15 +372,17 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
               className="cursor-pointer rounded-[4px] border border-border bg-secondary p-3 text-left hover:border-[var(--accent-phi)]"
             >
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-                {isId ? "US Output Gap (PDB vs Potensial)" : "US Output Gap (GDP vs Potential)"}
+                {isId ? "US Nominal GDP Output Gap" : "US Nominal GDP Output Gap"}
               </div>
               <div
                 className="font-mono-num mt-1 text-lg font-semibold"
                 style={{
                   color: isFiniteNum(retail.output_gap_pct)
-                    ? retail.output_gap_pct >= 0
+                    ? retail.output_gap_pct > 0
                       ? "var(--semantic-profit)"
-                      : "var(--semantic-loss)"
+                      : retail.output_gap_pct < 0
+                        ? "var(--semantic-loss)"
+                        : "var(--ink-secondary)"
                     : "var(--ink-muted)"
                 }}
               >
@@ -388,7 +390,7 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
               </div>
               <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)]">
                 {isFiniteNum(retail.gdp_b) && isFiniteNum(retail.potential_gdp_b)
-                  ? `GDP ${fmtUsdB(retail.gdp_b, 0)} / Pot ${fmtUsdB(retail.potential_gdp_b, 0)}`
+                  ? `GDP ${fmtUsdB(retail.gdp_b, 0)} / Pot ${fmtUsdB(retail.potential_gdp_b, 0)} · ${retail.output_gap_ts ?? "—"}`
                   : retail.output_gap_ts ?? "—"}
               </div>
             </button>

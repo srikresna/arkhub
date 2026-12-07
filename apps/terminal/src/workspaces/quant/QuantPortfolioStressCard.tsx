@@ -52,6 +52,13 @@ function buildWeightRecord(pctMap: Readonly<Record<string, number>>): Record<str
   return out
 }
 
+function formatLossMagnitudePct(val: number | null | undefined): string {
+  if (typeof val !== "number" || !Number.isFinite(val)) return "—"
+  const abs = Math.abs(val)
+  if (abs < 0.005) return "0.00%"
+  return `-${formatNumber(abs, 2)}%`
+}
+
 function toPositions(pctMap: Readonly<Record<string, number>>): PortfolioPositionInput[] {
   return QUANT_CORE_ASSETS.map((sym) => ({
     symbol: sym,
@@ -315,52 +322,76 @@ export function QuantPortfolioStressCard({ isId, corrData }: QuantPortfolioStres
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                   Hist VaR 95% (1D)
                 </div>
-                <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--semantic-loss)]">
-                  {stressQuery.data.historicalVar95Pct !== null
-                    ? `${formatSigned(stressQuery.data.historicalVar95Pct, 2)}%`
-                    : "—"}
+                <div
+                  className="font-mono-num mt-1 text-lg font-semibold"
+                  style={{
+                    color:
+                      stressQuery.data.historicalVar95Pct === null
+                        ? "var(--ink-muted)"
+                        : "var(--semantic-loss)"
+                  }}
+                >
+                  {formatLossMagnitudePct(stressQuery.data.historicalVar95Pct)}
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  Param: {formatSigned(stressQuery.data.parametricVar95Pct, 2)}%
+                  Param: {formatLossMagnitudePct(stressQuery.data.parametricVar95Pct)}
                 </div>
               </div>
               <div className="rounded-[5px] border border-border bg-secondary/35 p-3">
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                   Hist ES 95% (1D)
                 </div>
-                <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--semantic-loss)]">
-                  {stressQuery.data.historicalEs95Pct !== null
-                    ? `${formatSigned(stressQuery.data.historicalEs95Pct, 2)}%`
-                    : "—"}
+                <div
+                  className="font-mono-num mt-1 text-lg font-semibold"
+                  style={{
+                    color:
+                      stressQuery.data.historicalEs95Pct === null
+                        ? "var(--ink-muted)"
+                        : "var(--semantic-loss)"
+                  }}
+                >
+                  {formatLossMagnitudePct(stressQuery.data.historicalEs95Pct)}
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  Param: {formatSigned(stressQuery.data.parametricEs95Pct, 2)}%
+                  Param: {formatLossMagnitudePct(stressQuery.data.parametricEs95Pct)}
                 </div>
               </div>
               <div className="rounded-[5px] border border-border bg-secondary/35 p-3">
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                   Hist VaR 99% (1D)
                 </div>
-                <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--semantic-loss)]">
-                  {stressQuery.data.historicalVar99Pct !== null
-                    ? `${formatSigned(stressQuery.data.historicalVar99Pct, 2)}%`
-                    : "—"}
+                <div
+                  className="font-mono-num mt-1 text-lg font-semibold"
+                  style={{
+                    color:
+                      stressQuery.data.historicalVar99Pct === null
+                        ? "var(--ink-muted)"
+                        : "var(--semantic-loss)"
+                  }}
+                >
+                  {formatLossMagnitudePct(stressQuery.data.historicalVar99Pct)}
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  Param: {formatSigned(stressQuery.data.parametricVar99Pct, 2)}%
+                  Param: {formatLossMagnitudePct(stressQuery.data.parametricVar99Pct)}
                 </div>
               </div>
               <div className="rounded-[5px] border border-border bg-secondary/35 p-3">
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                   Hist ES 99% (1D)
                 </div>
-                <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--semantic-loss)]">
-                  {stressQuery.data.historicalEs99Pct !== null
-                    ? `${formatSigned(stressQuery.data.historicalEs99Pct, 2)}%`
-                    : "—"}
+                <div
+                  className="font-mono-num mt-1 text-lg font-semibold"
+                  style={{
+                    color:
+                      stressQuery.data.historicalEs99Pct === null
+                        ? "var(--ink-muted)"
+                        : "var(--semantic-loss)"
+                  }}
+                >
+                  {formatLossMagnitudePct(stressQuery.data.historicalEs99Pct)}
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                  Param: {formatSigned(stressQuery.data.parametricEs99Pct, 2)}%
+                  Param: {formatLossMagnitudePct(stressQuery.data.parametricEs99Pct)}
                 </div>
               </div>
             </div>
@@ -418,9 +449,11 @@ export function QuantPortfolioStressCard({ isId, corrData }: QuantPortfolioStres
                             className="font-mono-num text-sm font-bold"
                             style={{
                               color:
-                                shock.portfolioPnlPct >= 0
+                                shock.portfolioPnlPct > 0
                                   ? "var(--semantic-profit)"
-                                  : "var(--semantic-loss)"
+                                  : shock.portfolioPnlPct < 0
+                                    ? "var(--semantic-loss)"
+                                    : "var(--ink-secondary)"
                             }}
                           >
                             {formatSigned(shock.portfolioPnlPct, 2)}%
@@ -437,7 +470,11 @@ export function QuantPortfolioStressCard({ isId, corrData }: QuantPortfolioStres
                                 <strong
                                   style={{
                                     color:
-                                      pnl >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+                                      pnl > 0
+                                        ? "var(--semantic-profit)"
+                                        : pnl < 0
+                                          ? "var(--semantic-loss)"
+                                          : "var(--ink-secondary)"
                                   }}
                                 >
                                   {formatSigned(pnl, 2)}%
@@ -483,9 +520,11 @@ export function QuantPortfolioStressCard({ isId, corrData }: QuantPortfolioStres
                             className="text-sm font-bold"
                             style={{
                               color:
-                                ep.portfolioReturnPct >= 0
+                                ep.portfolioReturnPct > 0
                                   ? "var(--semantic-profit)"
-                                  : "var(--semantic-loss)"
+                                  : ep.portfolioReturnPct < 0
+                                    ? "var(--semantic-loss)"
+                                    : "var(--ink-secondary)"
                             }}
                           >
                             {formatSigned(ep.portfolioReturnPct, 2)}%

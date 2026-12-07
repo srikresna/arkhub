@@ -8,9 +8,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "CBOE VVIX Vol-of-Vol & Korelasi Tersirat (COR1M / COR3M)",
     titleEn: "CBOE VVIX Vol-of-Vol & Implied Correlation (COR1M / COR3M)",
     plainId:
-      "Diagnostik permukaan volatilitas ekuitas institusional yang menggabungkan indeks CBOE VVIX (volatilitas tersirat 30 hari pada opsi VIX untuk mengukur permintaan konveksitas proteksi risiko ekor) dengan indeks Korelasi Tersirat CBOE 1 bulan dan 3 bulan (COR1M, COR3M) yang mengekstrak korelasi berpasangan rata-rata antar konstituen S&P 500 bersama RVX dan VIX1D.",
+      "Mengukur seberapa mahal proteksi lonjakan volatilitas (CBOE VVIX) sekaligus seberapa serentak saham-saham S&P 500 bergerak bersama (korelasi tersirat COR1M dan COR3M). Nilai tinggi menandakan institusi sedang bersiap menghadapi gejolak makro sistemik, sedangkan nilai rendah menandakan pasar ekuitas tenang dengan ruang rotasi antar-sektor yang sehat.",
     plainEn:
-      "Institutional equity volatility-surface diagnostics combining the CBOE VVIX index (30-day implied volatility of VIX options measuring tail-hedge convexity demand) with CBOE 1-month and 3-month Implied Correlation indices (COR1M, COR3M) extracting option-implied pairwise correlation across S&P 500 constituents alongside RVX and VIX1D.",
+      "Measures both the cost of hedging volatility spikes (CBOE VVIX) and how tightly S&P 500 stocks are priced to move together (COR1M and COR3M implied correlation). High readings flag institutional preparation for systemic macro stress, while low readings reflect calm markets with healthy stock-level dispersion.",
     formula:
       "VVIX / VIX · COR_{1M} = (σ_{SPX}^2 − Σ w_{i}^2 σ_{i}^2) / (Σ_{i≠j} w_{i} w_{j} σ_{i} σ_{j}) · ΔCOR = COR_{1M} − COR_{3M}",
     foundationId:
@@ -34,9 +34,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "OFR Short-Term Funding Monitor (Trio Repo, MMF & FSI 5 Kategori)",
     titleEn: "OFR Short-Term Funding Monitor (Repo Trio, MMF & 5-Category FSI)",
     plainId:
-      "Rangkaian pemantauan pendanaan grosir dan stres sistemik dari Office of Financial Research (OFR) Departemen Keuangan AS yang mencakup tiga segmen repo tersentralisasi AS (Cleared Bilateral DVP, General Collateral Finance GCF, dan Tri-Party), alokasi aset Money Market Fund (MMF) AS beserta repo tersponsor FICC, dan indeks harian OFR Financial Stress Index (FSI) yang tersusun dari 5 kategori aditif (kredit, valuasi ekuitas, aset aman, pendanaan, dan volatilitas).",
+      "Memantau biaya pinjaman uang jangka sangat pendek AS (repo DVP, GCF, dan Tri-Party), posisi dana pasar uang (MMF), serta indeks stres keuangan harian 5 kategori dari OFR Departemen Keuangan AS. Spread repo yang melebar dan FSI di atas nol menandakan tekanan likuiditas sistem keuangan, sedangkan angka rendah menandakan pendanaan pasar uang berjalan lancar.",
     plainEn:
-      "US Treasury Office of Financial Research (OFR) wholesale funding and systemic stress suite spanning the three cleared US repo segments (Cleared Bilateral DVP, General Collateral Finance GCF, and Tri-Party rates and volumes), US Money Market Fund (MMF) asset allocations and FICC sponsored repo usage, and the daily OFR Financial Stress Index (FSI) decomposed into 5 additive categories (credit, equity valuation, safe assets, funding, and volatility).",
+      "Monitors US short-term wholesale funding costs (DVP, GCF, and Tri-Party repo), Money Market Fund allocations, and the 5-category daily OFR Financial Stress Index. Widening repo spreads and positive FSI readings signal tightening systemic liquidity, whereas low readings indicate smooth money-market funding.",
     formula:
       "Spread_{GCF−Tri} = r_{GCF} − r_{TriParty} · Spread_{DVP−SOFR} = r_{DVP} − SOFR · FSI_{Total} = Σ_{k=1}^{5} FSI_{k}",
     foundationId:
@@ -60,9 +60,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Kapasitas Neraca UST Primary Dealer NY Fed & Settlement Fails",
     titleEn: "NY Fed Primary Dealer UST Capacity & Settlement Fails",
     plainId:
-      "Telemetri mingguan FR 2004 Federal Reserve Bank of New York yang melacak posisi bersih outright US Treasury Primary Dealer (kupon, T-bill, TIPS, dan FRN), volume pembiayaan Treasury bruto, serta kegagalan penyelesaian pengiriman Treasury (settlement fails) untuk mendiagnosis kemacetan intermediasi broker-dealer di bawah batasan neraca Supplementary Leverage Ratio (SLR).",
+      "Melacak stok obligasi US Treasury yang menumpuk di neraca Primary Dealer (bank perantara utama The Fed) beserta insiden gagal serah pengiriman obligasi (settlement fails) setiap pekan. Inventori dealer yang terlalu penuh atau gagal serah yang melonjak menandakan kemacetan pasar obligasi, sedangkan level rendah menandakan intermediasi pasar Treasury berjalan normal.",
     plainEn:
-      "Weekly Federal Reserve Bank of New York FR 2004 telemetry tracking Primary Dealer net outright US Treasury positions (coupons, bills, TIPS, and FRNs), gross Treasury financing volumes, and Treasury delivery settlement fails to diagnose broker-dealer intermediation bottlenecks under Supplementary Leverage Ratio (SLR) balance-sheet constraints.",
+      "Tracks weekly US Treasury inventory held on Primary Dealer balance sheets alongside Treasury delivery settlement fails reported by the NY Fed. Saturated dealer inventories or surging settlement fails signal Treasury market bottlenecks, while contained readings confirm healthy dealer intermediation.",
     formula:
       "z_{Dealer} = (NetUST_{t} − μ_{156w}) / σ_{156w} · FailsRatio = Fails_{UST} / (Financing_{UST} + \\varepsilon)",
     foundationId:
@@ -86,9 +86,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Monthly Treasury Statement (MTS) & Alokasi Investor Lelang Treasury",
     titleEn: "Monthly Treasury Statement (MTS) & Auction Investor Allotments",
     plainId:
-      "Pemantauan denyut fiskal US Treasury FiscalData yang menggabungkan penerimaan federal, belanja, defisit anggaran kumulatif, dan beban bunga bersih dari Monthly Treasury Statement (MTS) dengan Alokasi Kelas Investor Lelang Treasury yang memisahkan serapan Asing & Internasional (Indirect), Dana Investasi Domestik (Direct), dan Primary Dealer pada lelang acuan 10Y dan 30Y.",
+      "Memantau pemasukan, belanja, dan defisit anggaran bulanan AS (MTS) sekaligus siapa pembeli utama pada lelang US Treasury (investor asing Indirect, domestik Direct, atau Primary Dealer). Defisit lebar yang dibarengi porsi dealer tinggi menandakan permintaan investor akhir lemah, sedangkan serapan Indirect dan Direct yang kuat menjaga stabilitas yield.",
     plainEn:
-      "US Treasury FiscalData fiscal-pulse monitoring combining Monthly Treasury Statement (MTS) federal receipts, outlays, cumulative budget deficit, and net interest expense with Treasury Auction Investor Class Allotments separating Foreign & International (Indirect), Domestic Investment Funds (Direct), and Primary Dealer absorption across 10Y and 30Y benchmark auctions.",
+      "Tracks US federal receipts, outlays, and budget deficits (MTS) alongside who absorbs benchmark Treasury auctions (foreign Indirects, domestic Directs, or Primary Dealers). Wide deficits paired with heavy dealer takedown signal weak end-user demand, while strong Indirect and Direct participation stabilizes yields.",
     formula:
       "Deficit_{12M} = Σ_{m=t−11}^{t} (Receipts_{m} − Outlays_{m}) · Share_{Indirect} + Share_{Direct} + Share_{Dealer} = 100%",
     foundationId:
@@ -111,9 +111,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Arus Lintas Batas Mingguan MoF Jepang & Basis Moneter BoJ",
     titleEn: "Japan MoF Weekly Cross-Border Flows & BoJ Monetary Base",
     plainId:
-      "Indikator neraca modal dan kebijakan moneter Jepang berfrekuensi tinggi dari laporan Weekly International Transactions in Securities Kementerian Keuangan Jepang (MoF) yang mencatat pembelian bersih atau repatriasi obligasi dan ekuitas luar negeri oleh institusi Jepang (dalam ¥100 juta / ¥B), dipadukan dengan suku bunga call overnight tanpa agunan serta pertumbuhan tahunan Basis Moneter Bank of Japan (BoJ).",
+      "Melacak pembelian atau penjualan bersih obligasi dan saham luar negeri oleh institusi Jepang setiap pekan (laporan MoF) bersama laju basis moneter dan suku bunga call Bank of Japan. Penjualan bersih obligasi asing yang berlanjut menandakan repatriasi modal kembali ke Yen, sedangkan pembelian bersih asing menopang aliran carry keluar Jepang.",
     plainEn:
-      "High-frequency Japanese capital-account and monetary-policy indicators from the Ministry of Finance (MoF) Weekly International Transactions in Securities report (net Japanese institutional purchases or repatriation of foreign bonds and equities in ¥100M / ¥B) paired with Bank of Japan (BoJ) uncollateralized overnight call rates and Monetary Base year-over-year growth.",
+      "Tracks weekly net foreign bond and equity purchases by Japanese institutions (MoF report) alongside Bank of Japan overnight call rates and Monetary Base growth. Sustained net sales of foreign bonds signal capital repatriation into JPY, whereas steady outward buying supports global carry flows.",
     formula:
       "NetOutflow_{4w} = Σ_{w=t−3}^{t} (Bonds_{Out,w} + Equities_{Out,w}) · ΔMB_{YoY} = (MB_{t} / MB_{t−12}) − 1",
     foundationId:
@@ -137,9 +137,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Arus Modal Asing Resmi vs Swasta US Treasury TIC",
     titleEn: "US Treasury TIC Foreign Official vs Private Capital Flows",
     plainId:
-      "Dataset bulanan US Treasury International Capital (TIC) yang melacak total kepemilikan asing atas surat utang US Treasury (termasuk pemegang utama seperti Jepang dan Tiongkok) serta memisahkan pembelian bersih sekuritas AS lintas batas antara Institusi Resmi Asing (bank sentral dan dana kekayaan negara) melawan Investor Swasta Asing (manajer aset, bank, dan hedge fund).",
+      "Melacak total kepemilikan asing atas US Treasury setiap bulan (data TIC) dan memisahkan pembelian bersih oleh bank sentral asing (resmi) dari investor swasta global. Arus masuk bersih menopang Dolar AS dan menahan kenaikan yield obligasi, sedangkan penjualan bersih serentak oleh investor resmi dan swasta meningkatkan tekanan pada Treasury jangka panjang.",
     plainEn:
-      "Monthly US Treasury International Capital (TIC) dataset tracking total foreign holdings of US Treasury securities (including major holders such as Japan and China) and decomposing net cross-border US securities purchases into Foreign Official Institutions (central banks and sovereign wealth funds) versus Foreign Private Investors (asset managers, banks, and hedge funds).",
+      "Tracks monthly foreign holdings of US Treasuries (TIC data) and splits net cross-border flows into foreign official institutions versus private global investors. Net inflows support the US dollar and anchor yields, whereas simultaneous official and private outflows lift long-end term premia.",
     formula:
       "NetUST_{Foreign} = NetUST_{Official} + NetUST_{Private} · Ratio_{Priv/Off} = NetUST_{Private,12M} / |NetUST_{Official,12M}|",
     foundationId:
@@ -163,9 +163,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Porsi Cadangan Devisa IMF COFER & Emas Bank Sentral IRFCL",
     titleEn: "IMF COFER FX Reserve Shares & IRFCL Central Bank Gold",
     plainId:
-      "Dataset alokasi cadangan devisa kedaulatan International Monetary Fund (IMF) yang menggabungkan laporan kuartalan Currency Composition of Official Foreign Exchange Reserves (COFER, melacak porsi cadangan teralokasi USD, EUR, JPY, GBP, dan CNY) dengan data bulanan International Reserves and Foreign Currency Liquidity (IRFCL) atas kepemilikan emas fisik bank sentral dalam metrik ton di berbagai negara pembeli utama.",
+      "Mengukur porsi mata uang utama (USD, EUR, JPY, GBP, CNY) dalam cadangan devisa global (IMF COFER) serta total tonase emas fisik milik bank sentral dunia (IRFCL). Penurunan porsi USD disertai pembelian emas bank sentral yang konsisten mencerminkan diversifikasi cadangan struktural ke emas, sedangkan porsi USD yang stabil menandakan dominasi dolar tetap terjaga.",
     plainEn:
-      "International Monetary Fund (IMF) sovereign reserve-allocation datasets combining quarterly Currency Composition of Official Foreign Exchange Reserves (COFER, tracking allocated USD, EUR, JPY, GBP, and CNY reserve shares) with monthly International Reserves and Foreign Currency Liquidity (IRFCL) physical central bank gold holdings in metric tonnes across major sovereign buyers.",
+      "Measures global official FX reserve currency shares (IMF COFER) alongside physical central bank gold holdings in metric tonnes (IRFCL). Declining USD reserve shares paired with steady sovereign gold accumulation reflect structural diversification into gold, while stable USD shares indicate steady dollar reserve demand.",
     formula:
       "Share_{USD} = Reserves_{USD} / Reserves_{Allocated} · ΔGold_{12M} = Σ_{c} (Gold_{c,t} − Gold_{c,t−12})",
     foundationId:
@@ -189,9 +189,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Deribit DVOL, Skew 25-Delta & Premi Risiko Volatilitas Kripto (VRP)",
     titleEn: "Deribit DVOL, 25-Delta Skew & Crypto Volatility Risk Premium (VRP)",
     plainId:
-      "Diagnostik permukaan opsi kripto institusional dari Deribit Public v2 untuk BTC dan ETH: indeks volatilitas tersirat 30 hari ke depan (DVOL), skew risk-reversal 25-delta pada tenor 7H, 30H, dan 90H, kemiringan struktur tenor (30H − 7H dan 90H − 30H), titik max pain open interest opsi, serta 30D Volatility/Variance Risk Premium linier (VRP) yang membandingkan DVOL (atau ATM IV 30H) terhadap volatilitas realisasi spot 30 hari (kalendar 365 hari).",
+      "Mengukur ekspektasi volatilitas 30 hari opsi kripto BTC dan ETH (Deribit DVOL), arah skew call-vs-put 25-delta, struktur tenor volatilitas, dan premi risiko volatilitas (VRP). Skew negatif dalam dan struktur tenor terbalik menandakan kepanikan lindung nilai penurunan, sedangkan VRP positif moderat dengan struktur normal menandakan pasar derivatif yang stabil.",
     plainEn:
-      "Institutional crypto options-surface diagnostics sourced from Deribit Public v2 for BTC and ETH: the 30-day forward-looking implied volatility index (DVOL), 25-delta risk-reversal skew across 7D, 30D, and 90D maturities, volatility term-structure slopes (30D − 7D and 90D − 30D), options open-interest max pain, and the linear 30D Volatility/Variance Risk Premium (VRP) comparing DVOL (or 30D ATM IV) against 30-day calendar-365 spot realized volatility.",
+      "Measures 30-day forward implied volatility for BTC and ETH options (Deribit DVOL), 25-delta call-versus-put skew, volatility term slopes, and the volatility risk premium (VRP). Deeply negative skew and inverted term slopes signal acute downside hedging stress, whereas moderate positive VRP with upward-sloping term structure indicates calm carry conditions.",
     formula:
       "RR_{25Δ}(T) = IV_{25C}(T) − IV_{25P}(T) · VRP_{30d} = DVOL − RV_{30d} · TermSlope_{30−7} = IV_{30d} − IV_{7d} · TermSlope_{90−30} = IV_{90d} − IV_{30d}",
     foundationId:
@@ -215,9 +215,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Risk-Neutral Skewness Opsi Komoditas (RNSK) & Basis-Momentum (20H / 60H)",
     titleEn: "Commodity Options Risk-Neutral Skewness (RNSK) & Basis-Momentum (20D / 60D)",
     plainId:
-      "Sinyal derivatif komoditas lintas-seksi dan deret waktu yang menggabungkan Risk-Neutral Skewness bebas-model (RNSK) dari kurva opsi out-of-the-money CME (Bakshi, Kapadia & Madan, 2003) dengan forward tersirat ATM Put-Call Parity serta Futures Basis-Momentum 20 hari dan 60 hari (Boons & Prado, 2019) yang mengukur selisih return majemuk antara kontrak futures likuid bulan depan dan kontrak berikutnya pada emas, perak, tembaga, dan platinum.",
+      "Menggabungkan kemiringan distribusi opsi komoditas bebas-model (RNSK CME) dengan Basis-Momentum 20H/60H yang membandingkan kinerja kontrak futures dekat dan kontrak berikutnya pada logam utama. Basis-Momentum positif menandakan kelangkaan pasokan fisik yang mendukung harga, sedangkan RNSK negatif dalam mencerminkan permintaan proteksi penurunan ekstrem.",
     plainEn:
-      "Cross-sectional and time-series commodity derivatives signals combining model-free Risk-Neutral Skewness (RNSK) extracted from out-of-the-money CME options curves (Bakshi, Kapadia & Madan, 2003) anchored to ATM Put-Call Parity forwards with 20-day and 60-day Futures Basis-Momentum (Boons & Prado, 2019), measuring trailing compound return differentials between liquid front and next-active futures contracts across gold, silver, copper, and platinum.",
+      "Combines model-free commodity options skewness (CME RNSK) with 20D/60D Basis-Momentum comparing liquid front-month versus next-contract futures returns across major metals. Positive Basis-Momentum signals physical tightness supporting prices, while deeply negative RNSK reflects heavy downside crash hedging.",
     formula:
       "RNSK = (e^{rT} W − 3 μ e^{rT} V + 2 μ^3) / (e^{rT} V − μ^2)^{3/2} · F_{pcp} = K + e^{rT}(C − P) · BM_{w} = (Π_{s=t−w+1}^{t} (1 + R_{1,s}) − Π_{s=t−w+1}^{t} (1 + R_{2,s})) × 100 (w = 20, 60)",
     foundationId:
@@ -241,9 +241,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Stok Gudang COMEX Registered vs Eligible & Inventori Energi Mingguan EIA",
     titleEn: "COMEX Registered vs Eligible Stocks & EIA Weekly Energy Inventories",
     plainId:
-      "Indikator ketatnya pasokan fisik komoditas yang memadukan laporan harian stok gudang logam COMEX CME Group (membedakan logam Registered yang memiliki waran siap serah untuk kontrak futures dari logam Eligible yang memenuhi spesifikasi bursa tanpa waran serah aktif pada Emas, Perak, dan Tembaga) dengan 6 seri neraca persediaan mingguan minyak bumi dan gas alam dari US Energy Information Administration (EIA API v2, dengan satuan MBBL = ribu barel untuk minyak bumi dan BCF untuk gas alam).",
+      "Memantau persediaan fisik logam siap serah di gudang COMEX (Registered vs Eligible untuk Emas, Perak, Tembaga) serta stok mingguan minyak dan gas alam AS dari EIA. Penurunan stok Registered atau penarikan persediaan minyak EIA menandakan ketatnya pasokan fisik yang mendukung harga, sedangkan penumpukan stok menekan harga spot.",
     plainEn:
-      "Physical commodity supply-tightness indicators pairing CME Group COMEX daily warehouse metal stocks (distinguishing Registered metal warranted for immediate futures delivery from Eligible metal meeting exchange specifications without active delivery warrants across Gold, Silver, and Copper) with 6 live US Energy Information Administration (EIA API v2) weekly petroleum and natural gas storage series (reported in MBBL = thousand barrels for petroleum and BCF for natural gas).",
+      "Tracks deliverable physical metal inventories in COMEX warehouses (Registered versus Eligible for Gold, Silver, and Copper) alongside weekly US EIA oil and natural gas storage. Falling Registered metal stocks or EIA oil draws signal physical tightness supporting prices, whereas inventory builds weigh on spot markets.",
     formula:
       "RegShare = Registered / (Registered + Eligible) · Total = Registered + Eligible · ΔInv_{WoW} = Inv_{t} − Inv_{t−1} (1 MBBL = 1000 bbl)",
     foundationId:
@@ -267,9 +267,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Basis Cross-Currency FX & Paritas Suku Bunga Terlindung (CIP)",
     titleEn: "FX Cross-Currency Basis & Covered Interest Parity (CIP)",
     plainId:
-      "Deviasi tahunan dalam basis poin antara suku bunga pinjaman dolar sintetis dari forward/futures FX CME dibandingkan suku bunga pasar uang USD tunai (SOFR), menggunakan kurva OIS SONIA Bank of England (bunga majemuk kontinu) untuk GBPUSD, kurva repo GC Tokyo JSDA TRR + JGB MoF 1Y/2Y untuk USDJPY, kurva ESTR/Bund untuk EURUSD, dan proksi kedaulatan untuk AUDUSD.",
+      "Mengukur selisih biaya pinjaman dolar sintetis lewat pasar forward FX (GBPUSD, USDJPY, EURUSD, AUDUSD) dibandingkan suku bunga dolar tunai (SOFR) dalam basis poin. Basis negatif dalam menandakan kelangkaan pendanaan dolar di luar AS, sedangkan basis mendekati nol menandakan likuiditas dolar global berjalan normal.",
     plainEn:
-      "Annualized basis-point deviation between synthetic USD funding implied by CME FX futures/forwards and cash USD money-market rates (SOFR), anchored by Bank of England continuous-compounding SONIA OIS curves for GBPUSD, JSDA Tokyo GC Repo + MoF 1Y/2Y JGB curves for USDJPY, ESTR/Bund curves for EURUSD, and sovereign proxies for AUDUSD.",
+      "Measures the basis-point gap between synthetic USD funding implied by FX forwards (GBPUSD, USDJPY, EURUSD, AUDUSD) and cash USD rates (SOFR). Deeply negative readings flag offshore dollar funding scarcity, while readings near zero indicate normal global dollar liquidity.",
     formula:
       "Basis_{CIP} = r_{USD,cash} − [ (1 + r_{f}) · (F / S) − 1 ] · (360 / d) · r_{UK,fwd} = (e^{z_2 t_2 − z_1 t_1} − 1) / τ_{FX}",
     foundationId:
@@ -278,7 +278,7 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
       "Under post-Basel III dealer leverage constraints, CIP arbitrage is balance-sheet constrained rather than frictionless (Du, Tepper & Verdelhan, 2018). Anchoring short-end foreign rates to continuous-compounding BoE SONIA OIS and JSDA Tokyo GC Repo eliminates sovereign coupon distortion so deeply negative XCCY bases cleanly isolate offshore USD funding scarcity.",
     references: [
       "Du, Tepper & Verdelhan (2018), Deviations from Covered Interest Rate Parity, Journal of Finance 73(3)",
-      "Bank of England, Yield Curves — SONIA Overnight Index Swap (OIS) Spot Curve",
+      "Bank of England, Yield Curves: SONIA Overnight Index Swap (OIS) Spot Curve",
       "Japan Securities Dealers Association (JSDA), Tokyo Repo Rate (TRR) Statistics"
     ],
     marketImpactId:
@@ -293,9 +293,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Likuiditas Stablecoin (Fiat Dry Powder vs USDe Sintetis) & MVRV On-Chain",
     titleEn: "Stablecoin Liquidity (Fiat Dry Powder vs Synthetic USDe) & On-Chain MVRV",
     plainId:
-      "Pemantauan likuiditas dan valuasi on-chain kripto yang memisahkan secara ketat cadangan fiat murni (USDT + USDC sebagai dry powder spot) dari stablecoin sintetis berbasis carry derivatif (USDe), dipadukan dengan deviasi peg (basis poin), Z-score 365H MVRV (Market Value to Realized Value), dan arus bersih bursa CoinMetrics untuk BTC dan ETH.",
+      "Memantau pasokan stablecoin fiat murni (USDT dan USDC) terpisah dari stablecoin sintetis (USDe), serta rasio valuasi MVRV dan arus bersih bursa on-chain untuk BTC dan ETH. Ekspansi pasokan fiat dengan MVRV moderat menopang tren naik kripto, sedangkan deviasi peg atau MVRV Z ekstrem memperingatkan risiko koreksi tajam.",
     plainEn:
-      "Crypto on-chain liquidity and valuation telemetry strictly separating fiat-backed dry powder (USDT + USDC) from synthetic delta-neutral yield stablecoins (USDe), combined with peg deviation in basis points, 365D MVRV (Market Value to Realized Value) Z-score, and CoinMetrics exchange netflows for BTC and ETH.",
+      "Monitors fiat-backed stablecoin supply (USDT and USDC) separately from synthetic yield stablecoins (USDe), paired with on-chain MVRV valuation and exchange netflows for BTC and ETH. Growing fiat supply with moderate MVRV supports crypto uptrends, while peg deviations or extreme MVRV Z-scores warn of sharp deleveraging.",
     formula:
       "FiatDryPowder = Supply_{USDT} + Supply_{USDC} · USDeShare = Supply_{USDe} / Supply_{Total} · MVRV_{Z365} = (MVRV_t − μ_{365}) / σ_{365}",
     foundationId:
@@ -319,9 +319,9 @@ export const WATCH_GLOSSARY_I095: Readonly<Record<string, WatchGlossaryEntry>> =
     titleId: "Tekanan Treasury Cash-Futures Basis Trade Squeeze",
     titleEn: "US Treasury Cash-Futures Basis Trade Squeeze",
     plainId:
-      "Indikator kerentanan struktural yang memantau risiko unwind paksa strategi arbitrage cash-futures US Treasury oleh hedge fund (posisi short futures CFTC Leveraged Funds sangat padat pada ZT/ZF/ZN/ZB/UB melawan posisi long obligasi kas yang dibiayai lewat repo DVP FICC), yang terpicu oleh lonjakan spread pendanaan DVP − SOFR, kenaikan volatilitas obligasi MOVE, dan kejenuhan neraca Primary Dealer.",
+      "Mengukur risiko pelepasan paksa posisi arbitrage Treasury cash-futures oleh hedge fund dengan memantau kepadatan short futures CFTC, biaya repo DVP, volatilitas MOVE, dan kapasitas dealer. Risiko squeeze yang tinggi menandakan potensi lonjakan mendadak yield obligasi jangka panjang, sedangkan pembacaan rendah menandakan pasar Treasury berfungsi normal.",
     plainEn:
-      "Structural fragility gauge tracking forced-unwind risk in leveraged hedge-fund US Treasury cash-futures basis trades (crowded CFTC Leveraged Funds net shorts across ZT/ZF/ZN/ZB/UB hedged against cash Treasuries financed in FICC DVP repo), triggered by spikes in the DVP − SOFR funding spread, MOVE bond volatility surges, and Primary Dealer balance-sheet congestion.",
+      "Measures forced-unwind risk in leveraged hedge-fund Treasury cash-futures basis trades by tracking CFTC short crowding, DVP repo spreads, MOVE volatility, and dealer balance-sheet load. Elevated squeeze risk warns of disorderly long-end yield spikes, while low readings indicate orderly Treasury market functioning.",
     formula:
       "SqueezeRisk = f( z_{COT,LevShort}(ZT..UB), DVP − SOFR, MOVE, NetUST_{Dealer} ) · Flag_{QE} ∈ {0, 1}",
     foundationId:

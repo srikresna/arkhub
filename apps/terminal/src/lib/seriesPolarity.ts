@@ -11,6 +11,13 @@ const HIGHER_IS_STRESS_SERIES = new Set<string>([
   "FRED:VIXCLS",
   "FRED:VXVCLS",
   "FRED:VIX3M",
+  "FRED:VXNCLS",
+  "FRED:GVZCLS",
+  "FRED:OVXCLS",
+  "FRED:MORTGAGE30US",
+  "FEDBOARD:FCIG_3YR",
+  "FEDBOARD:FCIG_1YR",
+  "PHILLY:ANXIOUS",
   "YAHOO:MOVE",
   "CBOE:SKEW",
   "CBOE:VVIX",
@@ -63,6 +70,7 @@ const HIGHER_IS_STRESS_SERIES = new Set<string>([
   "STABLE:USDE_SHARE_PCT",
   "PD:UST_COUPONS_M",
   "PD:UST_TOTAL_M",
+  "FRED:T5YIE",
   "FRED:T10YIE",
   "FRED:T5YIFR",
   "NYFED:GSCPI",
@@ -112,7 +120,6 @@ const HIGHER_IS_STRESS_SERIES = new Set<string>([
   "FRED:WPSFD49507",
   "FRED:PPCDFSA066MSFRBPHI",
   "NYFED:ESMS_PRICES_PAID",
-  "SNB:SIGHT_DEPOSITS_TOTAL",
   "MOF_BOJ:FX_INTERVENTION_JPY_100M",
   "DIY:FX_CARRY_CRASH_STRESS"
 ])
@@ -163,6 +170,7 @@ const HIGHER_IS_BULLISH_SERIES = new Set<string>([
   "RBNZ:FX_RESERVES_NZD",
   "SNB:BALANCE_SHEET_TOTAL",
   "SNB:FX_RESERVES_CHF",
+  "SNB:SIGHT_DEPOSITS_TOTAL",
   "DIY:CME_BTC_BASIS_VS_SOFR_PCT",
   "EIA:REFINERY_UTIL_PCT",
   "MOF_BOJ:TANKAN_LARGE_MFG_DI",
@@ -193,6 +201,9 @@ export function getSeriesPolarity(seriesId: string | undefined): SeriesPolarity 
   }
   if (
     seriesId.startsWith("OFR:FSI_") ||
+    seriesId.startsWith("NYFED:HHDC_DQ90_FLOW_") ||
+    seriesId.startsWith("NYFED:ACMTP") ||
+    seriesId.startsWith("FEDBOARD:FCIG_") ||
     /^OFR:REPO_.*_RATE$/i.test(seriesId) ||
     /^FISCAL:AUCTION_.*_DEALER_PCT$/i.test(seriesId) ||
     seriesId.startsWith("ECB:YC_") ||

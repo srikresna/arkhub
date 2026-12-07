@@ -98,10 +98,11 @@ function jkVariant(regime: string | null | undefined): "profit" | "loss" | "warn
 }
 
 function plumbingVariant(status: string | null | undefined): "profit" | "loss" | "warn" | "secondary" {
-  if (status === "ACUTE_SCARCITY") return "loss"
-  if (status === "TIGHTENING") return "warn"
-  if (status === "WATCH") return "secondary"
-  return "profit"
+  const s = (status ?? "").trim().toUpperCase()
+  if (s === "ACUTE_SCARCITY") return "loss"
+  if (s === "TIGHTENING") return "warn"
+  if (s === "ABUNDANT") return "profit"
+  return "secondary"
 }
 
 export function MacroDailyPulsePanel({
@@ -190,6 +191,9 @@ export function MacroDailyPulsePanel({
               Δ1d {typeof fw?.d1_bp === "number" ? `${formatSigned(fw.d1_bp, 1)}bp` : "—"} · Δ5d{" "}
               {typeof fw?.d5_bp === "number" ? `${formatSigned(fw.d5_bp, 1)}bp` : "—"}
             </div>
+            <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+              {(fw?.as_of ?? policy?.as_of ?? "—").slice(0, 10)}
+            </div>
           </div>
 
           <div className="rounded-[4px] border border-border bg-secondary/50 p-2">
@@ -201,12 +205,12 @@ export function MacroDailyPulsePanel({
               Δ1d {typeof p2?.d1_bp === "number" ? `${formatSigned(p2.d1_bp, 1)}bp` : "—"} · Δ5d{" "}
               {typeof p2?.d5_bp === "number" ? `${formatSigned(p2.d5_bp, 1)}bp` : "—"}
             </div>
-            {(typeof p2?.dgs2_pct === "number" || typeof p2?.acmtp02_pct === "number") && (
-              <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
-                DGS2 {typeof p2?.dgs2_pct === "number" ? `${p2.dgs2_pct.toFixed(2)}%` : "—"} − ACM{" "}
-                {typeof p2?.acmtp02_pct === "number" ? `${p2.acmtp02_pct.toFixed(2)}%` : "—"}
-              </div>
-            )}
+            <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
+              {(typeof p2?.dgs2_pct === "number" || typeof p2?.acmtp02_pct === "number")
+                ? `DGS2 ${typeof p2?.dgs2_pct === "number" ? `${p2.dgs2_pct.toFixed(2)}%` : "—"} − ACM ${typeof p2?.acmtp02_pct === "number" ? `${p2.acmtp02_pct.toFixed(2)}%` : "—"} · `
+                : ""}
+              {(p2?.ts ?? policy?.as_of ?? "—").slice(0, 10)}
+            </div>
           </div>
 
           <div className="rounded-[4px] border border-border bg-secondary/50 p-2">
@@ -217,6 +221,9 @@ export function MacroDailyPulsePanel({
             <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
               {fe?.state ?? "—"}
               {typeof fe?.par_1y_pct === "number" ? ` · 1Y ${fe.par_1y_pct.toFixed(2)}%` : ""}
+            </div>
+            <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+              {(fe?.ts ?? policy?.as_of ?? "—").slice(0, 10)}
             </div>
           </div>
 
@@ -239,6 +246,9 @@ export function MacroDailyPulsePanel({
             <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
               BE {typeof jk?.z_t10yie_1d === "number" ? `${formatSigned(jk.z_t10yie_1d, 2)}σ` : "—"} · RY{" "}
               {typeof jk?.z_dfii10_1d === "number" ? `${formatSigned(jk.z_dfii10_1d, 2)}σ` : "—"}
+            </div>
+            <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+              {(jk?.as_of ?? policy?.as_of ?? "—").slice(0, 10)}
             </div>
           </div>
         </div>
@@ -286,6 +296,9 @@ export function MacroDailyPulsePanel({
               {typeof th?.sofr_iorb_d5_bp === "number" ? `${formatSigned(th.sofr_iorb_d5_bp, 1)}` : "—"} · P99−P1{" "}
               {typeof th?.sofr_p99_p1_bp === "number" ? `${th.sofr_p99_p1_bp.toFixed(1)}bp` : "—"}
             </div>
+            <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+              {(liquidity?.as_of ?? "—").slice(0, 10)}
+            </div>
           </div>
 
           <div className="rounded-[4px] border border-border bg-secondary/50 p-2">
@@ -307,6 +320,9 @@ export function MacroDailyPulsePanel({
               {typeof th?.ofr_dvp_iorb_bp === "number" ? `vs IORB ${formatSigned(th.ofr_dvp_iorb_bp, 1)}bp` : "—"}{" "}
               {typeof th?.ofr_dvp_vol_b === "number" ? `· $${(th.ofr_dvp_vol_b / 1000).toFixed(2)}T` : ""}
             </div>
+            <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+              {(liquidity?.as_of ?? "—").slice(0, 10)}
+            </div>
           </div>
 
           <div className="rounded-[4px] border border-border bg-secondary/50 p-2">
@@ -318,6 +334,9 @@ export function MacroDailyPulsePanel({
             <div className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
               Fails {typeof th?.ust_fails_b === "number" ? `$${th.ust_fails_b.toFixed(1)}B` : "—"} · xccy{" "}
               {typeof th?.xccy_eurusd_bp === "number" ? `${formatSigned(th.xccy_eurusd_bp, 1)}bp` : "—"}
+            </div>
+            <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+              {(liquidity?.as_of ?? "—").slice(0, 10)}
             </div>
           </div>
 
@@ -341,6 +360,9 @@ export function MacroDailyPulsePanel({
               {cd?.upcoming_settlements && cd.upcoming_settlements.length > 0
                 ? ` · ${cd.upcoming_settlements.length} settles`
                 : ""}
+            </div>
+            <div className="font-mono-num mt-0.5 text-[9px] text-[var(--ink-muted)]">
+              {(liquidity?.as_of ?? "—").slice(0, 10)}
             </div>
           </div>
         </div>

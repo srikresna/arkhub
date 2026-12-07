@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowSquareOut, CaretDown, CaretRight, Star } from "@phosphor-icons/react"
+import type { LiveVerdict } from "@phark/shared"
+import { Star } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatSigned, formatTimestamp } from "@/lib/format"
@@ -8,7 +9,7 @@ import { buildWikiUrl, findNavItem } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
-import { GlossaryEnrichedText, MicroGlossaryTerm } from "@/components/MicroGlossaryTerm"
+import { GlossaryTerm, MicroGlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { inferAffectedSymbolsForEvent } from "@/components/SwingChecklistAndCountdown"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -19,6 +20,7 @@ import {
   dedupeCalendarEvents,
   formatCalVal,
   humanizeIntelToken,
+  inferCalendarUnit,
   isCalendarEventRecord,
   matchesNewsVelocityTopic,
   normalizeCalendarImportance,
@@ -26,11 +28,22 @@ import {
   type CalendarEventRow
 } from "./events/intelHelpers"
 import { IntelNewsToolbar } from "./events/IntelNewsToolbar"
+import { IntelNewsFeedSplit, type FedCommunicationItem } from "./events/IntelNewsFeedSplit"
+import { parseSentimentRadars, SentimentRadarsPanel } from "./events/SentimentRadarsPanel"
 
 const CALENDAR_FILTERS = ["HIGH", "MED", "US", "ALL"] as const
 
 export function IntelWorkspace() {
-  const { page, locale, timezone, watchlist, openAssetDeepDive } = useTerminal()
+  const {
+    page,
+    locale,
+    timezone,
+    uiMode,
+    watchlist,
+    openAssetDeepDive,
+    openSeriesProvenance
+  } = useTerminal()
+  const beginnerMode = uiMode === "beginner"
   const isId = locale === "id"
   const [assetFilter, setAssetFilter] = useState("ALL")
   const [topicFilter, setTopicFilter] = useState("ALL")
@@ -65,15 +78,16 @@ export function IntelWorkspace() {
     } | null
     readonly earnings_risk?: {
       readonly weeks?: readonly { readonly week: string; readonly spx_pp: number; readonly ndx_pp: number; readonly state: string }[]
+      readonly heavyweights?: readonly {
+        readonly symbol: string
+        readonly date: string
+        readonly spx_weight?: number | null
+        readonly ndx_weight?: number | null
+        readonly eps_estimated?: number | null
+        readonly eps_actual?: number | null
+      }[]
     } | null
-    readonly fed_communications?: readonly {
-      readonly kind: string
-      readonly label: string
-      readonly ts: string
-      readonly tone_score: number | null
-      readonly stance: string
-      readonly summary?: string | null
-    }[]
+    readonly fed_communications?: readonly FedCommunicationItem[]
   } | null
 
   const filteredEvents = useMemo(
@@ -121,9 +135,43 @@ export function IntelWorkspace() {
         : watchlistFiltered
     const fedComms = deep?.fed_communications ?? []
     const velocityTopics = parseNewsVelocityTopics(newsQuery.data?.velocity)
+    const parsedRadars = parseSentimentRadars(newsQuery.data?.radars)
+    const bullAssets = (parsedRadars?.assets ?? []).filter((a) => a.stance === "BULLISH").map((a) => a.asset)
+    const bearAssets = (parsedRadars?.assets ?? []).filter((a) => a.stance === "BEARISH").map((a) => a.asset)
+    const topSpike = velocityTopics.find((v) => v.topic !== "ALL" && (v.state === "NEWS_SPIKE" || v.state === "ELEVATED"))
+    const newsVerdict: LiveVerdict = {
+      headline: isId
+        ? `Arus berita aktif (${articles.length} artikel): ${bullAssets.length} aset sentimen bullish${bullAssets.length > 0 ? ` (${bullAssets.slice(0, 3).join(", ")})` : ""}, ${bearAssets.length} bearish${bearAssets.length > 0 ? ` (${bearAssets.slice(0, 3).join(", ")})` : ""}${topSpike ? `, kecepatan topik tertinggi ${topSpike.topic} ${topSpike.velocityRatio.toFixed(1)}× (n=${topSpike.recentCount})` : ""}.`
+        : `Active news wire (${articles.length} articles): ${bullAssets.length} bullish sentiment assets${bullAssets.length > 0 ? ` (${bullAssets.slice(0, 3).join(", ")})` : ""}, ${bearAssets.length} bearish${bearAssets.length > 0 ? ` (${bearAssets.slice(0, 3).join(", ")})` : ""}${topSpike ? `, top topic velocity ${topSpike.topic} ${topSpike.velocityRatio.toFixed(1)}× (n=${topSpike.recentCount})` : ""}.`,
+      watchNextId:
+        "Konfirmasi lonjakan topik berita dengan sentimen multi-aset dan komunikasi The Fed sebelum mengambil keputusan posisi swing.",
+      watchNextEn:
+        "Cross-check news velocity spikes against multi-asset sentiment scores and Fed communications before adjusting swing positions.",
+      severity: topSpike && topSpike.recentCount >= 5 && topSpike.state === "NEWS_SPIKE" ? "watch" : "calm",
+      staleWarning: null,
+      simulationNote: null,
+      minObsNote: null,
+      tier: "A"
+    }
 
     return (
       <div className="space-y-4">
+        <LiveVerdictBanner
+          verdict={newsVerdict}
+          label={isId ? "Kesimpulan Live · Arus Berita & The Fed" : "Live Verdict · News & Fed Wire"}
+        />
+
+        {beginnerMode && (
+          <div className="rounded-[6px] border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/30 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+            <strong className="text-foreground">
+              {isId ? "Panduan Pemula: " : "Beginner Guide: "}
+            </strong>
+            {isId
+              ? "Halaman ini merangkum berita makro, skor sentimen per aset, kecepatan topik berita, dan nada komunikasi pejabat The Fed. Gunakan skor sentimen sebagai konfirmasi katalis, bukan pemicu tunggal saat sampel berita masih kecil."
+              : "This page aggregates macro headlines, per-asset sentiment scores, topic velocity spikes, and Federal Reserve tone. Use news sentiment as catalyst confirmation alongside macro regime signals rather than acting on small-sample headlines alone."}
+          </div>
+        )}
+
         <IntelNewsToolbar
           isId={isId}
           assetFilter={assetFilter}
@@ -149,217 +197,56 @@ export function IntelWorkspace() {
           }}
         />
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-          <Card className="overflow-hidden xl:col-span-8">
-            <div className="divide-y divide-border/80">
-              {newsQuery.isPending ? (
-                <div className="space-y-2 p-4">
-                  <Skeleton className="h-9" />
-                  <Skeleton className="h-9" />
-                  <Skeleton className="h-9" />
-                  <Skeleton className="h-9" />
-                </div>
-              ) : newsQuery.isError ? (
-                <div className="flex items-center justify-between gap-2 p-4 text-xs text-[var(--semantic-loss)]">
-                  <span>
-                    {isId ? "Gagal memuat berita tersinkronisasi." : "Failed to load synced articles."}
-                  </span>
-                  <Button variant="outline" size="xs" onClick={() => void newsQuery.refetch()}>
-                    {isId ? "Coba lagi" : "Retry"}
-                  </Button>
-                </div>
-              ) : articles.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[var(--ink-muted)]">
-                  {isId ? "Belum ada berita tersinkronisasi untuk filter ini." : "No synced articles match this filter."}
-                </div>
-              ) : (
-                articles.map((art) => {
-                  const score = art.sentimentScore ?? 0
-                  const expanded = expandedNewsId === art.newsId
-                  return (
-                    <div key={art.newsId} className="text-xs">
-                      <div className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 transition-colors hover:bg-secondary/45">
-                        <button
-                          type="button"
-                          onClick={() => setExpandedNewsId(expanded ? null : art.newsId)}
-                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
-                        >
-                          {expanded ? (
-                            <CaretDown size={13} className="shrink-0 text-[var(--accent-phi)]" />
-                          ) : (
-                            <CaretRight size={13} className="shrink-0 text-[var(--ink-muted)]" />
-                          )}
-                          <span className="font-mono-num hidden shrink-0 text-[10px] text-[var(--ink-muted)] sm:inline">
-                            {formatTimestamp(art.publishedAt, timezone)}
-                          </span>
-                          <span className="truncate font-medium text-foreground" title={cleanIntelText(art.title)}>
-                            {cleanIntelText(art.title)}
-                          </span>
-                        </button>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          {art.assetsJson.slice(0, 2).map((sym) => (
-                            <button
-                              key={sym}
-                              type="button"
-                              onClick={() => openAssetDeepDive(sym)}
-                              className="hidden cursor-pointer sm:inline-flex"
-                              aria-label={`${isId ? "Buka bedah aset" : "Open asset deep dive"} ${sym}`}
-                            >
-                              <Badge variant="outline" className="text-[9px] hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]">
-                                {sym}
-                              </Badge>
-                            </button>
-                          ))}
-                          <Badge
-                            variant={score > 0.1 ? "profit" : score < -0.1 ? "loss" : "secondary"}
-                          >
-                            {formatSigned(score, 2)}
-                          </Badge>
-                        </div>
-                      </div>
+        <SentimentRadarsPanel
+          parsed={parsedRadars}
+          isId={isId}
+          timezone={timezone}
+          onSelectAssetFilter={(sym) => {
+            setWatchlistNewsOnly(false)
+            setTopicFilter("ALL")
+            setAssetFilter(sym)
+          }}
+          onOpenAssetDeepDive={openAssetDeepDive}
+        />
 
-                      {expanded && (
-                        <div className="space-y-2 border-t border-border/60 bg-secondary/25 px-4 py-3">
-                          <div className="font-mono-num flex flex-wrap items-center gap-2 text-[10px] text-[var(--ink-muted)]">
-                            <span className="font-semibold text-foreground">{art.source}</span>
-                            <span>·</span>
-                            <span>{formatTimestamp(art.publishedAt, timezone)}</span>
-                            {art.assetsJson.map((sym) => (
-                              <button
-                                key={sym}
-                                type="button"
-                                onClick={() => openAssetDeepDive(sym)}
-                                className="cursor-pointer transition-opacity hover:opacity-80"
-                              >
-                                <Badge variant="phi" className="text-[9px]">
-                                  {sym}
-                                </Badge>
-                              </button>
-                            ))}
-                          </div>
-                          {art.summary && (
-                            <p className="leading-relaxed text-[var(--ink-secondary)]">
-                              {cleanIntelText(art.summary)}
-                            </p>
-                          )}
-                          {art.dimensionsJson?.perAsset && art.dimensionsJson.perAsset.length > 0 && (
-                            <div className="space-y-1 border-t border-border/60 pt-2">
-                              {art.dimensionsJson.perAsset.map((d, idx) => (
-                                <div key={`${d.asset}-${idx}`} className="text-[11px] text-[var(--ink-secondary)]">
-                                  <button
-                                    type="button"
-                                    onClick={() => openAssetDeepDive(d.asset)}
-                                    className="font-mono-num mr-1 cursor-pointer font-semibold text-[var(--accent-phi)] hover:underline"
-                                  >
-                                    [{d.asset} · {humanizeIntelToken(d.stance, isId)} · {humanizeIntelToken(d.macroChannel, isId)}]
-                                  </button>
-                                  {cleanIntelText(d.rationale)}{" "}
-                                  <span className="text-[var(--ink-muted)]">
-                                    (“{cleanIntelText(d.evidenceQuote)}”)
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          {art.url && (
-                            <a
-                              href={art.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-phi)] hover:underline"
-                            >
-                              {isId ? "Buka artikel asli" : "Read original source"}
-                              <ArrowSquareOut size={12} />
-                            </a>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })
-              )}
-            </div>
-          </Card>
-
-          <Card className="space-y-2.5 p-4 text-xs xl:col-span-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                {isId ? "Nada Komunikasi & Survei The Fed" : "Fed Communications & Survey Tone"}
-              </div>
-              <MicroGlossaryTerm term="Hawkish" className="text-[11px]" />
-            </div>
-            {macroQuery.isPending ? (
-              <div className="space-y-2">
-                <Skeleton className="h-16" />
-                <Skeleton className="h-16" />
-                <Skeleton className="h-16" />
-              </div>
-            ) : macroQuery.isError ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[5px] border border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)]/30 p-3 text-[var(--semantic-loss)]">
-                <span>
-                  {isId ? "Gagal memuat komunikasi The Fed." : "Failed to load Fed communications."}
-                </span>
-                <Button variant="outline" size="xs" onClick={() => void macroQuery.refetch()}>
-                  {isId ? "Coba Lagi" : "Retry"}
-                </Button>
-              </div>
-            ) : fedComms.length === 0 ? (
-              <div className="text-[var(--ink-muted)]">
-                {isId ? "Belum ada skor komunikasi The Fed terbaru." : "No recent Fed communications scored."}
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {fedComms.map((fc, idx) => {
-                  const cleanedLabel = cleanIntelText(fc.label)
-                  const cleanedSummary = cleanIntelText(fc.summary, 220)
-                  return (
-                  <div
-                    key={`${fc.kind}-${fc.ts}-${idx}`}
-                    className="rounded-[5px] border border-border bg-secondary/35 p-2.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-foreground">{cleanedLabel}</span>
-                      <Badge
-                        variant={
-                          fc.stance.toUpperCase().includes("HAWK")
-                            ? "loss"
-                            : fc.stance.toUpperCase().includes("DOV")
-                              ? "profit"
-                              : "secondary"
-                        }
-                      >
-                        {humanizeIntelToken(fc.stance, isId)}
-                      </Badge>
-                    </div>
-                    <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)]">
-                      {fc.ts}
-                      {fc.tone_score !== null ? ` · tone ${formatSigned(fc.tone_score, 2)}` : ""}
-                    </div>
-                    {cleanedSummary && (
-                      <p className="mt-1 line-clamp-3 text-[11px] text-[var(--ink-secondary)]">
-                        <GlossaryEnrichedText text={cleanedSummary} />
-                      </p>
-                    )}
-                  </div>
-                  )
-                })}
-              </div>
-            )}
-          </Card>
-        </div>
+        <IntelNewsFeedSplit
+          isId={isId}
+          timezone={timezone}
+          articles={articles}
+          newsPending={newsQuery.isPending}
+          newsError={newsQuery.isError}
+          onRetryNews={() => void newsQuery.refetch()}
+          expandedNewsId={expandedNewsId}
+          onToggleNewsId={(id) => setExpandedNewsId((prev) => (prev === id ? null : id))}
+          fedComms={fedComms}
+          macroPending={macroQuery.isPending}
+          macroError={macroQuery.isError}
+          onRetryMacro={() => void macroQuery.refetch()}
+          onOpenAssetDeepDive={openAssetDeepDive}
+        />
       </div>
     )
   }
 
   const esi = deep?.economic_surprise?.latest ?? null
   const earningsWeeks = deep?.earnings_risk?.weeks ?? []
+  const earningsHeavyweights = deep?.earnings_risk?.heavyweights ?? []
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <Card className="p-3.5">
-          <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-            US Economic Surprise Index (ESI)
+          <div className="flex items-center justify-between gap-2">
+            <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+              US Economic Surprise Index (<GlossaryTerm termKey="economic_surprise" label="ESI" />)
+            </div>
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("ESI:US")}
+              className="font-mono-num cursor-pointer text-[10px] text-[var(--accent-phi)] hover:underline"
+            >
+              {isId ? "Sumber Data" : "Provenance"}
+            </button>
           </div>
           {macroQuery.isPending ? (
             <div className="mt-1.5 space-y-2">
@@ -367,30 +254,45 @@ export function IntelWorkspace() {
               <Skeleton className="h-3.5 w-36" />
             </div>
           ) : (
-            <div>
+            <button
+              type="button"
+              onClick={() => openSeriesProvenance("ESI:US")}
+              className="mt-1 block w-full cursor-pointer text-left"
+            >
               <div
-                className="font-mono-num mt-1 text-2xl font-semibold"
+                className="font-mono-num text-2xl font-semibold"
                 style={{
                   color:
-                    esi === null
+                    esi === null || esi.value === 0
                       ? "var(--ink-muted)"
-                      : esi.value >= 0
-                        ? "var(--semantic-profit)"
-                        : "var(--semantic-loss)"
+                      : esi.value > 0
+                        ? "var(--semantic-warn)"
+                        : "var(--accent-phi)"
                 }}
               >
                 {esi ? `${formatSigned(esi.value, 2)}σ` : "—"}
               </div>
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                {esi ? `${esi.ts} · ${humanizeIntelToken(esi.state, isId)}` : "—"}
+                {esi
+                  ? `${esi.ts} · ${humanizeIntelToken(esi.state, isId)} · ${esi.value > 0 ? (isId ? "Data AS lebih kuat (yield/USD cenderung naik)" : "Hotter US data (hawkish bias)") : esi.value < 0 ? (isId ? "Data AS melemah (bias dovish)" : "Softer US data (dovish bias)") : isId ? "Sesuai konsensus" : "In line"}`
+                  : "—"}
               </div>
-            </div>
+            </button>
           )}
         </Card>
 
         <Card className="p-3.5 md:col-span-2">
-          <div className="font-mono-num mb-1.5 text-[10px] text-[var(--ink-muted)] uppercase">
-            {isId ? "Radar Pekan Earnings Mega-Cap (SPX / NDX)" : "Mega-Cap Earnings Weight Radar"}
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+              {isId
+                ? "Jadwal Earnings Mega-Cap (SPX / NDX · % Bobot Indeks)"
+                : "Mega-Cap Earnings Schedule (SPX / NDX · % Index Cap)"}
+            </div>
+            <GlossaryTerm
+              termKey="earnings_heavy_week"
+              label={isId ? "Risiko Pekan Earnings" : "Earnings Risk"}
+              className="text-[10px]"
+            />
           </div>
           {macroQuery.isPending ? (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -399,25 +301,58 @@ export function IntelWorkspace() {
               <Skeleton className="h-14" />
               <Skeleton className="h-14" />
             </div>
-          ) : earningsWeeks.length === 0 ? (
+          ) : earningsWeeks.length === 0 && earningsHeavyweights.length === 0 ? (
             <div className="text-xs text-[var(--ink-muted)]">
               {isId ? "Belum ada jadwal earnings mega-cap terdekat." : "No upcoming mega-cap earnings windows."}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {earningsWeeks.slice(-4).map((w) => (
-                <div key={w.week} className="rounded-[4px] border border-border bg-secondary/40 p-2 text-xs">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-mono-num text-[10px]">{w.week}</span>
-                    <Badge variant={w.state === "HEAVY" ? "loss" : "outline"} className="text-[9px]">
-                      {humanizeIntelToken(w.state, isId)}
-                    </Badge>
+            <div className="space-y-2.5">
+              {earningsWeeks.length > 0 && (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {earningsWeeks.slice(-4).map((w) => (
+                    <div key={w.week} className="rounded-[4px] border border-border bg-secondary/40 p-2 text-xs">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-mono-num text-[10px]">{w.week}</span>
+                        <Badge variant={w.state === "HEAVY" ? "warn" : "outline"} className="text-[9px]">
+                          {humanizeIntelToken(w.state, isId)}
+                        </Badge>
+                      </div>
+                      <div className="font-mono-num mt-1 text-[11px] font-semibold">
+                        SPX {w.spx_pp.toFixed(1)}% cap · NDX {w.ndx_pp.toFixed(1)}% cap
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {earningsHeavyweights.length > 0 && (
+                <div className="border-t border-border/60 pt-2">
+                  <div className="font-mono-num mb-1.5 text-[10px] text-[var(--ink-muted)] uppercase">
+                    {isId ? "Emiten Berbobot Besar Terdekat" : "Upcoming Index Heavyweights"}
                   </div>
-                  <div className="font-mono-num mt-1 text-[11px] font-semibold">
-                    SPX {w.spx_pp.toFixed(1)}% · NDX {w.ndx_pp.toFixed(1)}%
+                  <div className="flex flex-wrap gap-1.5">
+                    {earningsHeavyweights.slice(0, 8).map((hw) => (
+                      <div
+                        key={`${hw.symbol}-${hw.date}`}
+                        className="font-mono-num inline-flex flex-wrap items-center gap-1.5 rounded-[4px] border border-border bg-secondary/30 px-2 py-1 text-[10px]"
+                      >
+                        <span className="font-semibold text-[var(--accent-phi)]">{hw.symbol}</span>
+                        <span className="text-[var(--ink-muted)]">{hw.date}</span>
+                        {typeof hw.spx_weight === "number" && hw.spx_weight > 0 && (
+                          <span className="text-foreground">SPX {hw.spx_weight.toFixed(1)}%</span>
+                        )}
+                        {typeof hw.ndx_weight === "number" && hw.ndx_weight > 0 && (
+                          <span className="text-foreground">NDX {hw.ndx_weight.toFixed(1)}%</span>
+                        )}
+                        {typeof hw.eps_estimated === "number" && (
+                          <span className="text-[var(--ink-secondary)]">
+                            EPS Est ${hw.eps_estimated.toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
-              ))}
+              )}
             </div>
           )}
         </Card>
@@ -435,8 +370,7 @@ export function IntelWorkspace() {
             freq: "D",
             delta: null,
             deltaWindowLabel: "20d",
-            zScore: esi.value,
-            polarity: "higher_looser"
+            polarity: "higher_tighter"
           }}
         />
       )}
@@ -447,14 +381,20 @@ export function IntelWorkspace() {
             <span className="text-xs font-semibold text-foreground">
               {macroQuery.isPending
                 ? isId
-                  ? "Jadwal Rilis & Surprise (Memuat...)"
-                  : "Release Schedule & Surprises (Loading...)"
+                  ? "Jadwal Rilis & Surprise"
+                  : "Release Schedule & Surprises"
                 : isId
                   ? `Jadwal Rilis & Surprise (${filteredEvents.length} Event)`
                   : `Release Schedule & Surprises (${filteredEvents.length} Events)`}
             </span>
+            {macroQuery.isPending && (
+              <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                {isId ? "Menyinkronkan jadwal..." : "Syncing schedule..."}
+              </span>
+            )}
+            <GlossaryTerm termKey="economic_surprise" label="Surprise Z" className="text-[11px]" />
+            <GlossaryTerm termKey="earnings_heavy_week" label="Earnings Cap" className="text-[11px]" />
             <MicroGlossaryTerm term="Hawkish" className="text-[11px]" />
-            <MicroGlossaryTerm term="Contango" className="text-[11px]" />
           </div>
           <div className="flex flex-wrap items-center gap-1">
             <button
@@ -486,6 +426,12 @@ export function IntelWorkspace() {
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="border-b border-border/60 bg-secondary/20 px-4 py-1.5 font-mono-num text-[10px] text-[var(--ink-muted)]">
+          {isId
+            ? "Polaritas Surprise Z: + berarti aktual di atas konsensus; untuk inflasi (CPI/PCE/PPI) dan klaim pengangguran, kejutan + bersifat hawkish/tekanan bagi aset berisiko."
+            : "Surprise Z polarity: + means actual printed above consensus; for inflation (CPI/PCE/PPI) and jobless claims, a + surprise is hawkish/tightening for risk assets."}
         </div>
 
         <div className="overflow-x-auto">
@@ -534,6 +480,7 @@ export function IntelWorkspace() {
                   const ts = ev.ts_utc ?? ev.release_ts ?? ev.event_ts
                   const rawImp = normalizeCalendarImportance(ev.importance ?? ev.impact)
                   const forecast = ev.consensus ?? ev.forecast
+                  const unit = inferCalendarUnit(ev)
                   const surprise =
                     typeof ev.surprise_z === "number" && Number.isFinite(ev.surprise_z)
                       ? ev.surprise_z
@@ -559,13 +506,13 @@ export function IntelWorkspace() {
                         </Badge>
                       </td>
                       <td className="font-mono-num px-3 py-2 text-right font-semibold text-foreground">
-                        {formatCalVal(ev.actual)}
+                        {formatCalVal(ev.actual, unit)}
                       </td>
                       <td className="font-mono-num px-3 py-2 text-right text-[var(--ink-secondary)]">
-                        {formatCalVal(forecast)}
+                        {formatCalVal(forecast, unit)}
                       </td>
                       <td className="font-mono-num px-3 py-2 text-right text-[var(--ink-muted)]">
-                        {formatCalVal(ev.previous)}
+                        {formatCalVal(ev.previous, unit)}
                       </td>
                       <td className="font-mono-num px-3 py-2 text-right">
                         {surprise !== null ? (

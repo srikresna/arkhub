@@ -126,7 +126,7 @@ export const MACRO_PAGE_SPECS: Readonly<Partial<Record<PageId, HeroPageSpec>>> =
     freq: "D",
     overlays: [
       { id: "FRED:T5YIFR", label: "5Y5Y Forward Inflation (%)", unit: "%" },
-      { id: "FRED:PCEPILFE", label: "Core PCE Index", unit: "" },
+      { id: "FRED:PCEPILFE", label: "Core PCE (YoY %)", unit: "%" },
       { id: "NYFED:GSCPI", label: "NY Fed Supply Chain (GSCPI)", unit: "σ" },
       { id: "PRICE:CL1", label: "WTI Crude Oil (CL1)", unit: "$" }
     ]

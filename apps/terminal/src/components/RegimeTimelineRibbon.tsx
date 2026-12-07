@@ -101,13 +101,13 @@ const REGIME_ERAS: readonly RegimeEra[] = [
   {
     id: "2025_2026",
     period: "2025–2026",
-    seasonId: "Musim Live Saat Ini",
-    seasonEn: "Current Live Season",
+    seasonId: "Rezim Live Saat Ini",
+    seasonEn: "Current Live Regime",
     quadrant: "Live",
     anchorId: "Kondisi makro aktual hari ini dihitung langsung dari 6 Pilar A–F, Kuadran Dalio, dan Lapis 1B Pulse.",
     anchorEn: "Today's live macro environment computed directly from the 6-Pillar A–F compass, Dalio Quadrant, and Layer 1B Pulse.",
-    reactionId: "Gunakan Kompas Rezim + Matriks Keselarasan 20D/1–5D untuk menyelaraskan bias aset dengan musim aktif.",
-    reactionEn: "Use the Regime Compass and 20D/1–5D Alignment Matrix to keep swing positions aligned with the active season.",
+    reactionId: "Gunakan Kompas Rezim + Matriks Keselarasan 20D/1–5D untuk menyelaraskan bias aset dengan rezim aktif.",
+    reactionEn: "Use the Regime Compass and 20D/1–5D Alignment Matrix to keep swing positions aligned with the active regime.",
     winnersId: "Ikuti kolom Tailwind 20D",
     winnersEn: "Follow 20D Tailwind column",
     losersId: "Hindari kolom Headwind & Veto",
@@ -142,12 +142,12 @@ export function RegimeTimelineRibbon({
           <CalendarBlank size={16} className="text-[var(--accent-phi)]" />
           <div>
             <h3 className="text-xs font-semibold text-foreground sm:text-sm">
-              {isId ? "Sejarah Musim Pasar (2020–2026)" : "Market Seasons Timeline (2020–2026)"}
+              {isId ? "Riwayat Rezim Makro (2020–2026)" : "Macro Regime History (2020–2026)"}
             </h3>
             <p className="text-[11px] text-[var(--ink-muted)]">
               {isId
-                ? "Klik tiap periode untuk melihat bagaimana musim Kuadran Dalio menggerakkan Emas, Saham, Dolar & Kripto."
-                : "Click any era to see how Dalio Quadrant seasons drove Gold, Equities, USD & Crypto."}
+                ? "Klik tiap periode untuk melihat bagaimana rezim Kuadran Dalio menggerakkan Emas, Saham, Dolar & Kripto."
+                : "Click any era to see how Dalio Quadrant regimes drove Gold, Equities, USD & Crypto."}
             </p>
           </div>
         </div>

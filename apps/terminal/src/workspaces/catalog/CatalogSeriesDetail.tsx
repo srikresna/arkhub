@@ -1,12 +1,14 @@
-import { ArrowRight, GitBranch } from "@phosphor-icons/react"
+import { ArrowRight, BookOpen, GitBranch } from "@phosphor-icons/react"
 import type { LocaleCode } from "@/context/TerminalContext"
 import type { WatchCatalogDomainItem, WatchCatalogSeriesItem } from "@/lib/api"
-import { formatMetricValue, humanizeStatusToken } from "@/lib/format"
+import { humanizeStatusToken } from "@/lib/format"
 import { buildWikiUrl, type PageId } from "@/lib/navigation"
 import type { buildSeriesVerdictInput } from "@/lib/seriesHelper"
 import { RichMetricChart, type OverlaySeriesOption } from "@/components/RichMetricChart"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { CollapsibleDeepDive } from "@/components/CollapsibleDeepDive"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
+import { resolveSeriesGlossaryKey } from "@/components/funnel/ProvenanceDrawer"
 import type { getSeriesBeginnerGuide } from "@/components/funnel/seriesEducation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -17,6 +19,17 @@ import {
   DOMAIN_TO_PAGE,
   getHumanDomainLabel
 } from "./catalogMetadata"
+
+export function formatRawObservationValue(val: number): string {
+  if (typeof val !== "number" || !Number.isFinite(val)) return "—"
+  if (Number.isInteger(val)) return val.toLocaleString("en-US")
+  const abs = Math.abs(val)
+  const digits = abs < 0.1 ? 4 : abs < 20 ? 4 : 2
+  return val.toLocaleString("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: Math.max(digits, 5)
+  })
+}
 
 export type CatalogTableRow = {
   readonly date: string
@@ -39,6 +52,7 @@ interface CatalogSeriesDetailProps {
   readonly verdictInput: ReturnType<typeof buildSeriesVerdictInput>
   readonly tableRows: readonly CatalogTableRow[]
   readonly onOpenSeriesProvenance: (seriesId: string) => void
+  readonly onOpenGlossary?: (key: string) => void
 }
 
 export function CatalogSeriesDetail({
@@ -54,8 +68,10 @@ export function CatalogSeriesDetail({
   overlayOptions,
   verdictInput,
   tableRows,
-  onOpenSeriesProvenance
+  onOpenSeriesProvenance,
+  onOpenGlossary
 }: CatalogSeriesDetailProps) {
+  const glossaryKey = resolveSeriesGlossaryKey(selectedSeriesId)
   return (
     <div className="space-y-3 lg:col-span-8">
       {isSeriesLoading ? (
@@ -94,8 +110,30 @@ export function CatalogSeriesDetail({
 
       <Card className="grid grid-cols-1 gap-3 border-[var(--accent-phi)]/25 bg-[var(--accent-phi-soft)]/20 p-3.5 text-xs md:grid-cols-2">
         <div className="space-y-1">
-          <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
-            {isId ? "Apa yang Diukur Seri Ini" : "What This Series Measures"}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+              {isId ? "Apa yang Diukur Seri Ini" : "What This Series Measures"}
+            </div>
+            {glossaryKey && (
+              <div className="flex items-center gap-1.5">
+                <GlossaryTerm
+                  termKey={glossaryKey}
+                  label={isId ? "Definisi Istilah" : "Term Definition"}
+                  className="font-mono-num text-[10px]"
+                />
+                {onOpenGlossary && (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={() => onOpenGlossary(glossaryKey)}
+                    className="gap-1 text-[10px]"
+                  >
+                    <BookOpen size={11} aria-hidden="true" />
+                    <span>{isId ? "Glosarium" : "Glossary"}</span>
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
           <p className="leading-relaxed text-foreground">
             {isId ? selectedGuide.explainsId : selectedGuide.explainsEn}
@@ -153,7 +191,7 @@ export function CatalogSeriesDetail({
               <thead>
                 <tr className="border-b border-border text-[var(--ink-muted)]">
                   <th className="py-1.5 pr-3">{isId ? "Tanggal" : "Date"}</th>
-                  <th className="py-1.5 pr-3">{isId ? "Nilai" : "Value"}</th>
+                  <th className="py-1.5 pr-3">{isId ? "Nilai Mentah" : "Raw Value"}</th>
                   <th className="py-1.5">{isId ? "Unit" : "Unit"}</th>
                 </tr>
               </thead>
@@ -162,11 +200,7 @@ export function CatalogSeriesDetail({
                   <tr key={r.date} className="border-b border-border/60">
                     <td className="py-1.5 pr-3 whitespace-nowrap">{r.date}</td>
                     <td className="py-1.5 pr-3 font-semibold whitespace-nowrap">
-                      {formatMetricValue(r.value, {
-                        unit: r.unit,
-                        decimals: 3,
-                        seriesId: selectedSeriesId
-                      })}
+                      {formatRawObservationValue(r.value)}
                     </td>
                     <td className="py-1.5 text-[var(--ink-muted)]">{r.unit || "—"}</td>
                   </tr>

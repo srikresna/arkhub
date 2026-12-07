@@ -12,10 +12,12 @@ import {
   XAxis,
   YAxis
 } from "recharts"
+import { useTerminal } from "@/context/TerminalContext"
 import { watchApi, type QuantAlfredSeriesSummary } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -87,12 +89,44 @@ export interface QuantRevisionsTabProps {
   readonly isId: boolean
 }
 
+const INVERTED_REVISION_PATTERN = /(PCE|CPI|UNRATE|PPI|ICSA|CCSA|INFL)/i
+
+function isInvertedRevisionSeries(seriesId: string): boolean {
+  return INVERTED_REVISION_PATTERN.test(seriesId)
+}
+
+function formatUnitSuffix(rawUnit: string | null | undefined): string {
+  const u = (rawUnit ?? "").trim()
+  if (!u) return ""
+  const low = u.toLowerCase()
+  if (low === "%" || low === "pct" || low === "percent") return "%"
+  if (low === "k" || low === "thousands") return "K"
+  if (low === "bp" || low === "bps") return " bp"
+  return ` ${u}`
+}
+
+function getRevisionPolarityColor(
+  val: number | null | undefined,
+  inverted: boolean,
+  favorableBarColor: string
+): string {
+  if (val === null || val === undefined || !Number.isFinite(val)) return "var(--ink-muted)"
+  if (val === 0) return "var(--ink-secondary)"
+  if (inverted) {
+    return val > 0 ? "var(--semantic-loss)" : favorableBarColor
+  }
+  return val > 0 ? favorableBarColor : "var(--semantic-loss)"
+}
+
 export function QuantRevisionsTab({
   alfredSummaryList,
   isActive,
   isId
 }: QuantRevisionsTabProps) {
+  const { theme } = useTerminal()
   const [selectedRevisionSeries, setSelectedRevisionSeries] = useState("FRED:PCEPILFE")
+  const firstPrintBlue = theme === "light" ? "#2563eb" : "#60a5fa"
+  const invertedPolarity = isInvertedRevisionSeries(selectedRevisionSeries)
 
   const revisionsQuery = useQuery({
     queryKey: ["watch", "quant", "revisions", selectedRevisionSeries],
@@ -137,6 +171,9 @@ export function QuantRevisionsTab({
     () => formatWindowParityNote(activeSummary?.nPaired, detailWindow, isId),
     [activeSummary?.nPaired, detailWindow, isId]
   )
+
+  const unitSuffix = formatUnitSuffix(revisionsQuery.data?.meta?.unit)
+  const rawUnitLabel = revisionsQuery.data?.meta?.unit?.trim() || null
 
   return (
     <div className="space-y-4">
@@ -196,7 +233,9 @@ export function QuantRevisionsTab({
           <div className="space-y-0.5">
             <CardTitle>
               {revisionsQuery.data?.meta?.name ?? selectedRevisionSeries} ·{" "}
-              {isId ? "Rilis Awal vs Aktual (ALFRED)" : "First Print vs Realtime (ALFRED)"}
+              {isId ? "Rilis Awal vs Aktual (" : "First Print vs Realtime ("}
+              <GlossaryTerm termKey="alfred_vintage_revisions" label="ALFRED" />
+              {")"}
             </CardTitle>
             <CardDescription>
               {isId
@@ -206,6 +245,12 @@ export function QuantRevisionsTab({
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="phi">{selectedRevisionSeries}</Badge>
+            {rawUnitLabel && <Badge variant="secondary">{rawUnitLabel}</Badge>}
+            {invertedPolarity && (
+              <Badge variant="warn">
+                {isId ? "Revisi Naik = Stres / Inflasi" : "Upward Rev = Hotter / Stress"}
+              </Badge>
+            )}
             {detailWindow && <Badge variant="outline">{detailWindow.badgeLabel}</Badge>}
           </div>
         </CardHeader>
@@ -249,13 +294,16 @@ export function QuantRevisionsTab({
                   <div
                     className="font-mono-num mt-1 text-base font-semibold"
                     style={{
-                      color:
-                        (revisionsQuery.data.stats.meanBias ?? 0) >= 0
-                          ? "var(--semantic-profit)"
-                          : "var(--semantic-loss)"
+                      color: getRevisionPolarityColor(
+                        revisionsQuery.data.stats.meanBias,
+                        invertedPolarity,
+                        firstPrintBlue
+                      )
                     }}
                   >
-                    {formatSigned(revisionsQuery.data.stats.meanBias, 4)}
+                    {revisionsQuery.data.stats.meanBias !== null
+                      ? `${formatSigned(revisionsQuery.data.stats.meanBias, 4)}${unitSuffix}`
+                      : "—"}
                   </div>
                 </div>
                 <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">
@@ -263,7 +311,9 @@ export function QuantRevisionsTab({
                     MAE
                   </div>
                   <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
-                    {formatNumber(revisionsQuery.data.stats.mae, 4)}
+                    {revisionsQuery.data.stats.mae !== null
+                      ? `${formatNumber(revisionsQuery.data.stats.mae, 4)}${unitSuffix}`
+                      : "—"}
                   </div>
                 </div>
                 <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">
@@ -271,23 +321,46 @@ export function QuantRevisionsTab({
                     RMSE
                   </div>
                   <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
-                    {formatNumber(revisionsQuery.data.stats.rmse, 4)}
+                    {revisionsQuery.data.stats.rmse !== null
+                      ? `${formatNumber(revisionsQuery.data.stats.rmse, 4)}${unitSuffix}`
+                      : "—"}
                   </div>
                 </div>
                 <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">
                   <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                     Max |Rev|
                   </div>
-                  <div className="font-mono-num mt-1 text-base font-semibold text-[var(--semantic-warn)]">
-                    {formatNumber(revisionsQuery.data.stats.maxAbsRevision, 4)}
+                  <div
+                    className="font-mono-num mt-1 text-base font-semibold"
+                    style={{
+                      color:
+                        revisionsQuery.data.stats.maxAbsRevision === null
+                          ? "var(--ink-muted)"
+                          : "var(--semantic-warn)"
+                    }}
+                  >
+                    {revisionsQuery.data.stats.maxAbsRevision !== null
+                      ? `${formatNumber(revisionsQuery.data.stats.maxAbsRevision, 4)}${unitSuffix}`
+                      : "—"}
                   </div>
                 </div>
                 <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">
                   <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
                     {isId ? "Revisi Terbaru" : "Latest Delta"}
                   </div>
-                  <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
-                    {formatSigned(revisionsQuery.data.stats.latestRevision, 4)}
+                  <div
+                    className="font-mono-num mt-1 text-base font-semibold"
+                    style={{
+                      color: getRevisionPolarityColor(
+                        revisionsQuery.data.stats.latestRevision,
+                        invertedPolarity,
+                        firstPrintBlue
+                      )
+                    }}
+                  >
+                    {revisionsQuery.data.stats.latestRevision !== null
+                      ? `${formatSigned(revisionsQuery.data.stats.latestRevision, 4)}${unitSuffix}`
+                      : "—"}
                   </div>
                 </div>
               </div>
@@ -304,12 +377,21 @@ export function QuantRevisionsTab({
                           <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                           <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={26} />
                           <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={52} domain={["auto", "auto"]} />
-                          <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                          <Tooltip
+                            content={
+                              <ChartTooltip
+                                valueFormatter={(v) =>
+                                  typeof v === "number" ? `${formatNumber(v, 4)}${unitSuffix}` : String(v)
+                                }
+                              />
+                            }
+                            cursor={RECHARTS_LINE_CURSOR}
+                          />
                           <Line
                             type="monotone"
                             dataKey="first"
                             name={isId ? "Rilis Awal (First)" : "First Print"}
-                            stroke="#60a5fa"
+                            stroke={firstPrintBlue}
                             strokeWidth={1.6}
                             strokeDasharray="4 2"
                             dot={false}
@@ -345,7 +427,7 @@ export function QuantRevisionsTab({
                             content={
                               <ChartTooltip
                                 valueFormatter={(v) =>
-                                  typeof v === "number" ? formatSigned(v, 4) : String(v)
+                                  typeof v === "number" ? `${formatSigned(v, 4)}${unitSuffix}` : String(v)
                                 }
                               />
                             }
@@ -356,11 +438,11 @@ export function QuantRevisionsTab({
                             {revisionChartRows.map((r) => (
                               <Cell
                                 key={r.ts}
-                                fill={
-                                  (r.revision ?? 0) >= 0
-                                    ? "var(--semantic-profit)"
-                                    : "var(--semantic-loss)"
-                                }
+                                fill={getRevisionPolarityColor(
+                                  r.revision,
+                                  invertedPolarity,
+                                  firstPrintBlue
+                                )}
                               />
                             ))}
                           </Bar>
@@ -377,9 +459,18 @@ export function QuantRevisionsTab({
                     <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
                       <th className="px-3 py-2 text-left">{isId ? "Periode" : "Observation"}</th>
                       <th className="px-2 py-2 text-left">{isId ? "Tanggal Rilis" : "Release Date"}</th>
-                      <th className="px-2 py-2 text-right">{isId ? "Rilis Awal" : "First Print"}</th>
-                      <th className="px-2 py-2 text-right">{isId ? "Terkini" : "Realtime"}</th>
-                      <th className="px-3 py-2 text-right">{isId ? "Delta Revisi" : "Revision Δ"}</th>
+                      <th className="px-2 py-2 text-right">
+                        {isId ? "Rilis Awal" : "First Print"}
+                        {rawUnitLabel ? ` (${rawUnitLabel})` : ""}
+                      </th>
+                      <th className="px-2 py-2 text-right">
+                        {isId ? "Terkini" : "Realtime"}
+                        {rawUnitLabel ? ` (${rawUnitLabel})` : ""}
+                      </th>
+                      <th className="px-3 py-2 text-right">
+                        {isId ? "Delta Revisi" : "Revision Δ"}
+                        {rawUnitLabel ? ` (${rawUnitLabel})` : ""}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="font-mono-num divide-y divide-border/60 text-[11px]">
@@ -392,25 +483,22 @@ export function QuantRevisionsTab({
                           {row.releaseTs ? row.releaseTs.slice(0, 10) : "—"}
                         </td>
                         <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
-                          {row.first !== null ? formatNumber(row.first, 4) : "—"}
+                          {row.first !== null ? `${formatNumber(row.first, 4)}${unitSuffix}` : "—"}
                         </td>
                         <td className="px-2 py-1.5 text-right font-medium text-foreground">
-                          {row.realtime !== null ? formatNumber(row.realtime, 4) : "—"}
+                          {row.realtime !== null ? `${formatNumber(row.realtime, 4)}${unitSuffix}` : "—"}
                         </td>
                         <td
                           className="px-3 py-1.5 text-right font-semibold"
                           style={{
-                            color:
-                              row.revision !== null
-                                ? row.revision > 0
-                                  ? "var(--semantic-profit)"
-                                  : row.revision < 0
-                                    ? "var(--semantic-loss)"
-                                    : "var(--ink-muted)"
-                                : "var(--ink-muted)"
+                            color: getRevisionPolarityColor(
+                              row.revision,
+                              invertedPolarity,
+                              firstPrintBlue
+                            )
                           }}
                         >
-                          {row.revision !== null ? formatSigned(row.revision, 4) : "—"}
+                          {row.revision !== null ? `${formatSigned(row.revision, 4)}${unitSuffix}` : "—"}
                         </td>
                       </tr>
                     ))}

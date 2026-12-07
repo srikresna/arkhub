@@ -45,7 +45,7 @@ export function QuantSeasonalityCharts({
 }: QuantSeasonalityChartsProps) {
   const palette = useChartPalette(theme)
   const gridStroke = theme === "light" ? "#e4e4e7" : "#27272a"
-  const refStroke = theme === "light" ? "#a1a1aa" : "#52525b"
+  const refStroke = theme === "light" ? "#71717a" : "#a1a1aa"
 
   const ytdChartData = useMemo(
     () =>
@@ -243,9 +243,11 @@ export function QuantSeasonalityCharts({
                     color:
                       q.medianPct === null
                         ? "var(--ink-muted)"
-                        : q.medianPct >= 0
+                        : q.medianPct > 0
                           ? "var(--semantic-profit)"
-                          : "var(--semantic-loss)"
+                          : q.medianPct < 0
+                            ? "var(--semantic-loss)"
+                            : "var(--ink-secondary)"
                   }}
                 >
                   {formatSignedPct(q.medianPct, 2)}

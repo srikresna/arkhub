@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import type { LiveVerdict } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import type { I095MetalsEnergyBundle, I096PlumbingEnergyChartsBundle } from "@/lib/api"
 import {
@@ -7,12 +8,15 @@ import {
   isFiniteNum as isNum,
   resolveEiaSeasonalStats
 } from "@/lib/i096Format"
+import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { FlowI095MetalsEnergyCard } from "@/workspaces/flow/FlowI095MetalsEnergyCard"
 import { FlowI096EnergyChart } from "@/workspaces/flow/FlowI096EnergyChart"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
+import { DeskContextBar, type DeskAlertTriggerPreset, type DeskGlossaryChip } from "./DeskActionBar"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
 import { DeskI098CommoditiesPanel } from "./DeskI098CrossAssetPanels"
 import { humanizeDeskToken, joinDeskSub, sanitizeCommoditiesBundles } from "./deskFormat"
+import { asRec, num } from "./deskI098Helpers"
 
 const COMMODITIES_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "COMEX:GC_REG_PCT", labelId: "COMEX Gold Reg%", labelEn: "COMEX Gold Reg%", unit: "%", decimals: 1 },
@@ -34,6 +38,18 @@ const COMMODITIES_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "COMMOD_ALT:COMEX_GOLD_MTD", labelId: "COMEX Gold MTD Deliv", labelEn: "COMEX Gold MTD Deliv", unit: "lots", decimals: 0 }
 ]
 
+const COMMODITIES_GLOSSARY: readonly DeskGlossaryChip[] = [
+  { termKey: "comex_registered_eligible", label: "COMEX" },
+  { termKey: "cme_rnsk_basis_momentum", label: "RNSK" },
+  { termKey: "eia_weekly_inventory", label: "EIA" },
+  { termKey: "china_credit_impulse", label: "CLI" }
+]
+
+const COMMODITIES_ALERTS: readonly DeskAlertTriggerPreset[] = [
+  { key: "comex_reg_drain", labelId: "Alert Stok COMEX", labelEn: "COMEX Drain Alert" },
+  { key: "eia_cushing_shock", labelId: "Alert Stok EIA", labelEn: "EIA Cushing Alert" }
+]
+
 interface DeskCommoditiesPageProps {
   readonly isId: boolean
   readonly deepBundles: Record<string, unknown> | null | undefined
@@ -44,13 +60,22 @@ function fmtSigned(v: number | null | undefined, digits = 2, suffix = ""): strin
   return isNum(v) ? `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}` : "—"
 }
 
+export function resolveGoldBasisMomTone(
+  basisMom20d: number | null | undefined
+): "profit" | "loss" | "neutral" {
+  if (!isNum(basisMom20d)) return "neutral"
+  if (basisMom20d > 0.25) return "profit"
+  if (basisMom20d < -0.25) return "loss"
+  return "neutral"
+}
+
 export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommoditiesPageProps) {
   const { openSeriesProvenance } = useTerminal()
   const sanitizedBundles = useMemo(() => sanitizeCommoditiesBundles(deepBundles), [deepBundles])
   const data = (deepBundles?.i095_metals_energy ?? null) as I095MetalsEnergyBundle | null
   const plumbCharts = (deepBundles?.i096_plumbing_energy_charts ?? null) as I096PlumbingEnergyChartsBundle | null
 
-  const kpis = useMemo(() => {
+  const snapshot = useMemo(() => {
     const comex = data?.comex_stocks ?? []
     const gc = comex.find((c) => c.metal.toUpperCase() === "GOLD")
     const si = comex.find((c) => c.metal.toUpperCase() === "SILVER")
@@ -61,6 +86,15 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
     const crude = eiaRows.find((r) => r.series_id === "WCESTUS1")
     const cushing = eiaRows.find((r) => r.series_id === "W_EPC0_SAX_YCUOK_MBBL")
     const natgas = eiaRows.find((r) => r.series_id === "NW2_EPG0_SWO_R48_BCF")
+    const i098Root = asRec(deepBundles?.i098_cross_asset)
+    const gsrObj = asRec(asRec(asRec(i098Root?.diySignals)?.metalsImpliedLeaseAndGsr)?.gsr)
+    const gsrZ = num(gsrObj?.z_252d)
+    const gsrVal = num(gsrObj?.gsr)
+    return { gc, si, hg, bmGc, rnskOg, crude, cushing, natgas, gsrZ, gsrVal }
+  }, [data, deepBundles])
+
+  const kpis = useMemo(() => {
+    const { gc, si, hg, bmGc, rnskOg, crude, cushing, natgas } = snapshot
     const crudeSeason = resolveEiaSeasonalStats(crude, "WCESTUS1", plumbCharts)
     const cushingSeason = resolveEiaSeasonalStats(cushing, "W_EPC0_SAX_YCUOK_MBBL", plumbCharts)
     const natgasSeason = resolveEiaSeasonalStats(natgas, "NW2_EPG0_SWO_R48_BCF", plumbCharts)
@@ -89,7 +123,7 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
         value: fmtSigned(bmGc?.basis_mom_20d, 2, "pp"),
         sub: joinDeskSub(`60D ${fmtSigned(bmGc?.basis_mom_60d, 2, "pp")}`, humanizeDeskToken(bmGc?.regime, "Strip")),
         sid: "CME:BM20_GC",
-        tone: isNum(bmGc?.ann_basis_pct) && bmGc.ann_basis_pct > 0 ? "profit" : "neutral"
+        tone: resolveGoldBasisMomTone(bmGc?.basis_mom_20d)
       },
       {
         label: "CME Gold RNSK (OG)",
@@ -103,27 +137,81 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
         value: formatEiaInventoryValue(crude?.value, crude?.unit),
         sub: `WoW ${formatEiaWowChange(crude?.wow_change, crude?.unit)}${fmtSeasonTag(crudeSeason)}`,
         sid: "EIA:CRUDE_COMMERCIAL",
-        tone: isNum(crude?.wow_change) ? (crude.wow_change > 0 ? "loss" : "profit") : "neutral"
+        tone: isNum(crude?.wow_change) && crude.wow_change !== 0 ? (crude.wow_change > 0 ? "loss" : "profit") : "neutral"
       },
       {
         label: "EIA Cushing OK",
         value: formatEiaInventoryValue(cushing?.value, cushing?.unit),
         sub: `WoW ${formatEiaWowChange(cushing?.wow_change, cushing?.unit)}${fmtSeasonTag(cushingSeason)}`,
         sid: "EIA:CRUDE_CUSHING",
-        tone: isNum(cushing?.value) && cushing.value < 22_000 ? "warn" : isNum(cushing?.wow_change) ? (cushing.wow_change > 0 ? "loss" : "profit") : "neutral"
+        tone:
+          isNum(cushing?.value) && cushing.value < 22_000
+            ? "warn"
+            : isNum(cushing?.wow_change) && cushing.wow_change !== 0
+              ? cushing.wow_change > 0
+                ? "loss"
+                : "profit"
+              : "neutral"
       },
       {
         label: "EIA Lower-48 NatGas",
         value: formatEiaInventoryValue(natgas?.value, natgas?.unit),
         sub: `WoW ${formatEiaWowChange(natgas?.wow_change, natgas?.unit)}${fmtSeasonTag(natgasSeason)}`,
         sid: "EIA:NATGAS_STORAGE",
-        tone: isNum(natgas?.wow_change) ? (natgas.wow_change > 0 ? "loss" : "profit") : "neutral"
+        tone: isNum(natgas?.wow_change) && natgas.wow_change !== 0 ? (natgas.wow_change > 0 ? "loss" : "profit") : "neutral"
       }
     ] as const
-  }, [data, plumbCharts])
+  }, [snapshot, plumbCharts])
+
+  const deskVerdict = useMemo<LiveVerdict>(() => {
+    const { gc, si, hg, bmGc, cushing, gsrZ, gsrVal } = snapshot
+    const tightComex =
+      (isNum(gc?.registered_pct) && gc.registered_pct <= 20) ||
+      (isNum(si?.registered_pct) && si.registered_pct <= 20) ||
+      (isNum(hg?.registered_pct) && hg.registered_pct <= 20)
+    const tightCushing = isNum(cushing?.value) && cushing.value < 22_000
+    const gsrContrarian = isNum(gsrZ) && gsrZ >= 1.5
+    const hasAny = isNum(bmGc?.basis_mom_20d) || isNum(gc?.registered_pct) || isNum(cushing?.value)
+
+    const severity = tightComex || tightCushing ? "watch" : gsrContrarian ? "opportunity" : "calm"
+    const gsrNoteId = gsrContrarian
+      ? ` Sinyal kontrarian GSR aktif (${isNum(gsrVal) ? `${gsrVal.toFixed(1)}x` : "—"}, Z ${fmtSigned(gsrZ, 2, "σ")}): perak relatif murah terhadap emas.`
+      : ""
+    const gsrNoteEn = gsrContrarian
+      ? ` Contrarian GSR signal active (${isNum(gsrVal) ? `${gsrVal.toFixed(1)}x` : "—"}, Z ${fmtSigned(gsrZ, 2, "σ")}): silver is relatively cheap versus gold.`
+      : ""
+
+    const headline = !hasAny
+      ? isId
+        ? "Data stok fisik COMEX, CME Basis-Momentum, dan inventaris EIA menunggu pembaruan berikutnya."
+        : "COMEX vault stocks, CME Basis-Momentum, and EIA inventory telemetry is awaiting the next refresh."
+      : tightComex || tightCushing
+        ? isId
+          ? `Ketatnya pasokan fisik terdeteksi pada gudang COMEX atau Cushing (Gold BM20 ${fmtSigned(bmGc?.basis_mom_20d, 2, "pp")}).${gsrNoteId}`
+          : `Physical tightness flagged across COMEX vaults or Cushing crude stocks (Gold BM20 ${fmtSigned(bmGc?.basis_mom_20d, 2, "pp")}).${gsrNoteEn}`
+        : isId
+          ? `Kondisi inventaris fisik & kurva komoditas seimbang: Gold BM20 ${fmtSigned(bmGc?.basis_mom_20d, 2, "pp")}.${gsrNoteId}`
+          : `Physical inventory and commodity curves remain balanced: Gold BM20 at ${fmtSigned(bmGc?.basis_mom_20d, 2, "pp")}.${gsrNoteEn}`
+
+    return {
+      headline,
+      severity,
+      staleWarning: null,
+      simulationNote: null,
+      minObsNote: null,
+      tier: "A",
+      watchNextId: "Pantau rasio Registered COMEX di bawah 15%, penarikan stok Cushing di bawah 22M bbl, dan perubahan RNSK opsi emas.",
+      watchNextEn: "Watch for COMEX Registered share dropping below 15%, Cushing storage slipping under 22M bbl, and gold options RNSK shifts."
+    }
+  }, [snapshot, isId])
 
   return (
     <div className="space-y-4">
+      <LiveVerdictBanner
+        verdict={deskVerdict}
+        label={isId ? "Ringkasan Desk Komoditas Fisik" : "Physical Commodities Desk Summary"}
+      />
+
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {kpis.map((k) => {
           const color =
@@ -154,6 +242,14 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
           )
         })}
       </div>
+
+      <DeskContextBar
+        isId={isId}
+        glossaryTerms={COMMODITIES_GLOSSARY}
+        alertPresets={COMMODITIES_ALERTS}
+        alertCtaId="Pusat Alert"
+        alertCtaEn="Alert Center"
+      />
 
       <DeskRichChartSelector
         deskKey="commodities"

@@ -1,82 +1,150 @@
-import { Fragment, useState, type ReactNode } from "react"
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
 import { BookOpen } from "@phosphor-icons/react"
+import { WATCH_GLOSSARY } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { cn } from "@/lib/utils"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { Button } from "@/components/ui/button"
 
 export type MicroGlossaryKey = "TIPS" | "OAS" | "COT" | "Shapley R²" | "Hawkish" | "Contango"
 
-interface MicroGlossaryDef {
-  readonly label: MicroGlossaryKey
-  readonly glossaryKey: string
-  readonly titleId: string
-  readonly titleEn: string
-  readonly descId: string
-  readonly descEn: string
+const MICRO_KEY_TO_GLOSSARY: Readonly<Record<MicroGlossaryKey, string>> = {
+  TIPS: "us10y_real",
+  OAS: "hy_credit_oas",
+  COT: "cot_leveraged_funds",
+  "Shapley R²": "active_drivers_shapley",
+  Hawkish: "fed_communications",
+  Contango: "futures_flow"
 }
 
-const MICRO_GLOSSARY_MAP: Readonly<Record<MicroGlossaryKey, MicroGlossaryDef>> = {
-  TIPS: {
-    label: "TIPS",
-    glossaryKey: "us10y_real",
-    titleId: "TIPS (10Y Real Yield)",
-    titleEn: "TIPS (10Y Real Yield)",
-    descId:
-      "Suku bunga riil obligasi AS setelah dikurangi ekspektasi inflasi. Saat TIPS naik, biaya uang makin mahal dan menekan emas (XAUUSD) serta saham growth.",
-    descEn:
-      "Inflation-adjusted US Treasury yield. Rising TIPS raises the real cost of capital and typically weighs on gold (XAUUSD) and growth equities."
-  },
-  OAS: {
-    label: "OAS",
-    glossaryKey: "hy_credit_oas",
-    titleId: "OAS (Option-Adjusted Spread)",
-    titleEn: "OAS (Option-Adjusted Spread)",
-    descId:
-      "Selisih bunga tambahan obligasi korporasi di atas US Treasury bebas risiko. OAS melebar cepat menandakan stres kredit dan fase risk-off.",
-    descEn:
-      "Extra yield spread demanded on corporate bonds over risk-free Treasuries. Rapidly widening OAS signals credit stress and risk-off positioning."
-  },
-  COT: {
-    label: "COT",
-    glossaryKey: "cot_leveraged_funds",
-    titleId: "COT (Commitments of Traders)",
-    titleEn: "COT (Commitments of Traders)",
-    descId:
-      "Laporan posisi bersih mingguan CFTC untuk hedge fund & institusi di pasar futures. Crowding ekstrem sering menandakan rawan reversal.",
-    descEn:
-      "Weekly CFTC positioning report tracking leveraged funds and asset managers in futures. Extreme crowding often signals reversal vulnerability."
-  },
-  "Shapley R²": {
-    label: "Shapley R²",
-    glossaryKey: "active_drivers_shapley",
-    titleId: "Shapley R² (Dekomposisi Penggerak)",
-    titleEn: "Shapley R² (Driver Attribution)",
-    descId:
-      "Mengukur porsi pergerakan harga aset yang benar-benar dijelaskan masing-masing faktor makro secara adil. Semakin tinggi % R², semakin dominan faktornya.",
-    descEn:
-      "Fairly attributes the exact percentage of an asset's recent variance explained by each macro driver. Higher % R² marks the dominant regime driver."
-  },
-  Hawkish: {
-    label: "Hawkish",
-    glossaryKey: "fed_communications",
-    titleId: "Hawkish (Sikap Ketat Bank Sentral)",
-    titleEn: "Hawkish (Tight Policy Stance)",
-    descId:
-      "Nada The Fed yang memprioritaskan pengendalian inflasi lewat bunga tinggi lebih lama. Umumnya menguatkan USD dan menekan emas/indeks jangka pendek.",
-    descEn:
-      "Central bank tone prioritizing inflation control via higher-for-longer rates. Typically supports USD and creates near-term headwinds for gold and equities."
-  },
-  Contango: {
-    label: "Contango",
-    glossaryKey: "futures_flow",
-    titleId: "Contango (Kurva Futures Normal)",
-    titleEn: "Contango (Upward-Sloping Futures Curve)",
-    descId:
-      "Kondisi saat harga kontrak futures bulan jauh lebih tinggi dari bulan dekat. Di VIX atau komoditas, contango menandakan pasar tenang tanpa kepanikan pasokan.",
-    descEn:
-      "Market state where longer-dated futures trade above front-month contracts. In VIX or commodities, contango reflects calm pricing without immediate squeeze."
+export interface GlossaryTermProps {
+  termKey: string
+  label?: string
+  className?: string
+  children?: ReactNode
+}
+
+export function GlossaryTerm({ termKey, label, className, children }: GlossaryTermProps) {
+  const { locale, openGlossary } = useTerminal()
+  const [open, setOpen] = useState(false)
+  const closeTimerRef = useRef<number | null>(null)
+  const lastPointerTypeRef = useRef<string>("mouse")
+  const isId = locale === "id"
+  const entry = WATCH_GLOSSARY[termKey] ?? null
+
+  const cancelClose = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
   }
+
+  const openPreview = () => {
+    cancelClose()
+    setOpen(true)
+  }
+
+  const scheduleClose = () => {
+    cancelClose()
+    closeTimerRef.current = window.setTimeout(() => {
+      setOpen(false)
+      closeTimerRef.current = null
+    }, 120)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current)
+      }
+    }
+  }, [])
+
+  const displayLabel = children ?? label ?? (entry ? (isId ? entry.titleId : entry.titleEn) : termKey)
+  const heading = entry ? (isId ? entry.titleId : entry.titleEn) : label ?? termKey
+  const summary = entry
+    ? isId
+      ? entry.plainId
+      : entry.plainEn
+    : isId
+      ? "Definisi ringkas untuk istilah ini sedang disiapkan di glosarium."
+      : "Summary definition for this term is not yet populated in the glossary."
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(nextOpen) => {
+        cancelClose()
+        setOpen(nextOpen)
+      }}
+    >
+      <PopoverAnchor asChild>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          onPointerDown={(e) => {
+            lastPointerTypeRef.current = e.pointerType
+          }}
+          onMouseEnter={openPreview}
+          onMouseLeave={scheduleClose}
+          onFocus={openPreview}
+          onBlur={scheduleClose}
+          onClick={(e) => {
+            e.stopPropagation()
+            cancelClose()
+            if (lastPointerTypeRef.current === "touch" && !open) {
+              setOpen(true)
+              return
+            }
+            setOpen(false)
+            openGlossary(termKey)
+          }}
+          className={cn(
+            "inline cursor-help border-b border-dotted border-[var(--accent-phi)] font-medium text-foreground transition-colors hover:text-[var(--accent-phi)] focus-visible:rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]",
+            className
+          )}
+        >
+          {displayLabel}
+        </button>
+      </PopoverAnchor>
+      <PopoverContent
+        align="start"
+        className="w-72 space-y-2 p-3 text-xs"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        onMouseEnter={openPreview}
+        onMouseLeave={scheduleClose}
+        onFocusCapture={cancelClose}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            scheduleClose()
+          }
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+          {heading}
+        </div>
+        <p className="leading-relaxed text-[var(--ink-secondary)]">{summary}</p>
+        <div className="pt-0.5">
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={(e) => {
+              e.stopPropagation()
+              cancelClose()
+              setOpen(false)
+              openGlossary(termKey)
+            }}
+            className="w-full gap-1.5 text-[11px] text-[var(--accent-phi)]"
+          >
+            <BookOpen size={12} />
+            <span>{isId ? "Buka Glosarium Lengkap" : "Open Full Glossary"}</span>
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
 }
 
 export function MicroGlossaryTerm({
@@ -88,56 +156,11 @@ export function MicroGlossaryTerm({
   readonly children?: ReactNode
   readonly className?: string
 }) {
-  const { locale, openGlossary } = useTerminal()
-  const [open, setOpen] = useState(false)
-  const isId = locale === "id"
-  const def = MICRO_GLOSSARY_MAP[term]
-
+  const glossaryKey = MICRO_KEY_TO_GLOSSARY[term]
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          onMouseEnter={() => setOpen(true)}
-          onClick={(e) => {
-            e.stopPropagation()
-            setOpen((prev) => !prev)
-          }}
-          className={cn(
-            "inline cursor-help border-b border-dotted border-[var(--accent-phi)] font-medium text-foreground transition-colors hover:text-[var(--accent-phi)]",
-            className
-          )}
-        >
-          {children ?? term}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="w-72 space-y-2 p-3 text-xs"
-        onMouseLeave={() => setOpen(false)}
-      >
-        <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
-          {isId ? def.titleId : def.titleEn}
-        </div>
-        <p className="leading-relaxed text-[var(--ink-secondary)]">
-          {isId ? def.descId : def.descEn}
-        </p>
-        <div className="pt-0.5">
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => {
-              setOpen(false)
-              openGlossary(def.glossaryKey)
-            }}
-            className="w-full gap-1.5 text-[11px] text-[var(--accent-phi)]"
-          >
-            <BookOpen size={12} />
-            <span>{isId ? "Buka Glosarium Lengkap" : "Open Full Glossary"}</span>
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+    <GlossaryTerm termKey={glossaryKey} label={term} className={className}>
+      {children ?? term}
+    </GlossaryTerm>
   )
 }
 

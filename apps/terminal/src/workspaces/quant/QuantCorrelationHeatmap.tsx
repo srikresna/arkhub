@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { AuditExportMenu } from "@/components/AuditExportMenu"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { getHeatmapCellStyle } from "./quantUiHelpers"
+import { getNeutralDivergingCellStyle } from "./quantUiHelpers"
 
 type CorrWindowMode = "w20" | "w60" | "w252" | "delta"
 
@@ -42,7 +42,7 @@ export function QuantCorrelationHeatmap({
             <GridFour size={16} className="text-[var(--accent-phi)]" />
             <span>
               {isId
-                ? "Peta Panas Korelasi 14×14 & Deteksi Patah Rezim"
+                ? "Heatmap Korelasi 14×14 & Deteksi Patah Rezim"
                 : "14×14 Cross-Asset Correlation Heatmap & Regime-Break Detector"}
             </span>
           </CardTitle>
@@ -147,19 +147,28 @@ export function QuantCorrelationHeatmap({
                           backgroundColor: "var(--bg-subtle)",
                           color: "var(--ink-muted)"
                         }
-                      : getHeatmapCellStyle(val, theme, corrMode === "delta" ? 0.85 : 1)
+                      : getNeutralDivergingCellStyle(val, theme, corrMode === "delta" ? 0.85 : 1)
                     return (
                       <td
                         key={`${rowSym}-${colSym}`}
+                        role={!isDiag ? "button" : undefined}
+                        tabIndex={!isDiag ? 0 : undefined}
                         title={`${rowSym} × ${colSym}: ${val !== null ? formatSigned(val, 2) : "—"}`}
                         onClick={() => {
                           if (!isDiag) {
                             onSelectPair({ seriesA: rowSym, seriesB: colSym })
                           }
                         }}
+                        onKeyDown={(e) => {
+                          if (!isDiag && (e.key === "Enter" || e.key === " ")) {
+                            e.preventDefault()
+                            onSelectPair({ seriesA: rowSym, seriesB: colSym })
+                          }
+                        }}
                         className={cn(
                           "rounded-[3px] px-1 py-1.5 text-center transition-all",
-                          !isDiag && "cursor-pointer hover:ring-1 hover:ring-foreground/70",
+                          !isDiag &&
+                            "cursor-pointer hover:ring-1 hover:ring-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]",
                           isBreak && !isSelectedCell && "ring-1 ring-[var(--accent-phi)] font-bold",
                           isSelectedCell && "ring-2 ring-[var(--accent-phi)] font-bold"
                         )}
@@ -210,7 +219,15 @@ export function QuantCorrelationHeatmap({
                       className="font-semibold"
                       style={{
                         color:
-                          brk.delta >= 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
+                          brk.delta > 0
+                            ? theme === "light"
+                              ? "#0369a1"
+                              : "#38bdf8"
+                            : brk.delta < 0
+                              ? theme === "light"
+                                ? "#7e22ce"
+                                : "#c084fc"
+                              : "var(--ink-muted)"
                       }}
                     >
                       Δ {formatSigned(brk.delta, 2)}

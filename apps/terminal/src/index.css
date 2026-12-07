@@ -21,15 +21,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --animate-shiny-text: shiny-text 8s infinite;
-  @keyframes shiny-text {
-    0%, 90%, 100% {
-      background-position: calc(-100% - var(--shiny-width)) 0;
-    }
-    30%, 60% {
-      background-position: calc(100% + var(--shiny-width)) 0;
-    }
-  }
 }
 
 :root,
@@ -41,7 +32,7 @@
   --ink-secondary: #4a4a4f;
   --ink-muted: #595960;
   --border-subtle: #dfddd7;
-  --border-strong: #8a8984;
+  --border-strong: #787772;
   --semantic-profit: #146c43;
   --semantic-profit-soft: rgba(20, 108, 67, 0.12);
   --semantic-loss: #b42318;
@@ -76,7 +67,7 @@
   --destructive: var(--semantic-loss);
   --destructive-foreground: #ffffff;
   --border: var(--border-subtle);
-  --input: var(--border-subtle);
+  --input: var(--border-strong);
   --ring: var(--accent-phi);
   color-scheme: light;
 }
@@ -87,9 +78,9 @@
   --bg-subtle: #1c1c20;
   --ink-primary: #f4f3ef;
   --ink-secondary: #b8b8c0;
-  --ink-muted: #9898a2;
+  --ink-muted: #a4a4ae;
   --border-subtle: #27272c;
-  --border-strong: #6e6e78;
+  --border-strong: #767682;
   --semantic-profit: #34d399;
   --semantic-profit-soft: rgba(52, 211, 153, 0.14);
   --semantic-loss: #f87171;
@@ -115,9 +106,9 @@
   --accent: var(--bg-subtle);
   --accent-foreground: var(--ink-primary);
   --destructive: var(--semantic-loss);
-  --destructive-foreground: #ffffff;
+  --destructive-foreground: #0a0a0b;
   --border: var(--border-subtle);
-  --input: var(--border-subtle);
+  --input: var(--border-strong);
   --ring: var(--accent-phi);
   color-scheme: dark;
 }
@@ -145,14 +136,21 @@ a {
 }
 
 button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]),
+[role="switch"]:not([aria-disabled="true"]),
 a[href],
 summary,
-select,
+select:not(:disabled),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
 label[for] {
   cursor: pointer;
 }
 
 button:disabled,
+select:disabled,
+input:disabled,
 [aria-disabled="true"] {
   cursor: not-allowed;
 }

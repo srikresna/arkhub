@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowSquareOut, ChartLineUp } from "@phosphor-icons/react"
+import { ArrowSquareOut, ChartLineUp, Info } from "@phosphor-icons/react"
 import { QUANT_CORE_ASSETS, type RegimeAnalogueMetric } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatTimestamp } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
 import { RichMetricChart, type OverlaySeriesOption } from "@/components/RichMetricChart"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -28,7 +29,7 @@ import {
 } from "./quantUiHelpers"
 
 export function QuantAnaloguesWorkspace() {
-  const { locale, timezone, theme, openAssetDeepDive } = useTerminal()
+  const { locale, timezone, theme, uiMode, openAssetDeepDive } = useTerminal()
   const isId = locale === "id"
 
   const bootstrapQuery = useQuery({
@@ -258,6 +259,36 @@ export function QuantAnaloguesWorkspace() {
           </a>
         </div>
       </div>
+
+      {uiMode === "beginner" && (
+        <div className="flex items-start gap-2.5 rounded-[6px] border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/35 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+          <Info size={16} className="mt-0.5 shrink-0 text-[var(--accent-phi)]" />
+          <div className="space-y-0.5">
+            <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+              {isId ? "Panduan Mode Pemula · Analog Rezim" : "Beginner Guide · Regime Analogues"}
+            </div>
+            <p>
+              {isId ? (
+                <>
+                  Halaman ini mencari periode sejarah (1973–2026) yang paling mirip dengan kondisi makro hari ini menggunakan jarak{" "}
+                  <GlossaryTerm termKey="mahalanobis_turbulence" label="Mahalanobis" /> / RBP, lalu merangkum sebaran return 5D/20D/60D termasuk risiko ekor{" "}
+                  <GlossaryTerm termKey="cvar_expected_shortfall" label="CVaR 5%" />. Cek jumlah sampel n per aset (n &lt; 5 berarti arsip harga aset tersebut masih tipis) serta pendorong{" "}
+                  <GlossaryTerm termKey="shapley_r2" label="Shapley R²" /> dan peringatan{" "}
+                  <GlossaryTerm termKey="bsadf_bubble_monitor" label="BSADF" /> sebelum mengambil kesimpulan.
+                </>
+              ) : (
+                <>
+                  This page matches today&apos;s macro regime against 1973–2026 history using{" "}
+                  <GlossaryTerm termKey="mahalanobis_turbulence" label="Mahalanobis" /> / RBP similarity and summarizes 5D/20D/60D forward outcomes including{" "}
+                  <GlossaryTerm termKey="cvar_expected_shortfall" label="CVaR 5%" /> tail risk. Always verify per-asset sample count n (n &lt; 5 indicates sparse asset history), alongside{" "}
+                  <GlossaryTerm termKey="shapley_r2" label="Shapley R²" /> drivers and{" "}
+                  <GlossaryTerm termKey="bsadf_bubble_monitor" label="BSADF" /> bubble checks.
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+      )}
 
       <Card>
         <CardHeader>

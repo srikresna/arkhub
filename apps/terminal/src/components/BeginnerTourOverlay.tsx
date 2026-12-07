@@ -37,28 +37,28 @@ const TOUR_STEPS: readonly TourStep[] = [
   {
     id: "weather",
     icon: Compass,
-    titleId: "1. Baca Cuaca Makro dalam 15 Detik",
-    titleEn: "1. Read Macro Weather in 15 Seconds",
+    titleId: "1. Baca Kondisi Makro dalam 15 Detik",
+    titleEn: "1. Read Macro Conditions in 15 Seconds",
     subtitleId: "Regime Score (−2 s.d. +2) · Kuadran Dalio · 4 KPI Utama",
     subtitleEn: "Regime Score (−2 to +2) · Dalio Quadrant · 4 Core KPIs",
     bodyId:
-      "Awali sesi dari bagian atas Overview. Regime Score positif menandakan angin makro mendukung aset risiko; negatif menandakan mode defensif. Empat KPI utama (Real Yield TIPS, Dolar, Likuiditas Fed, HY OAS) memetakan arah arus modal global.",
+      "Awali sesi dari bagian atas Overview. Regime Score positif menandakan kondisi makro mendukung aset risiko; negatif menandakan mode defensif. Empat KPI utama (Real Yield TIPS, Dolar, Likuiditas Fed, HY OAS) memetakan arah arus modal global.",
     bodyEn:
-      "Start every session at the top of Overview. A positive Regime Score signals macro tailwinds for risk assets; negative favors defense. Four core KPIs (TIPS Real Yield, Broad USD, Fed Net Liquidity, HY OAS) map global capital flow.",
+      "Start every session at the top of Overview. A positive Regime Score signals supportive macro conditions for risk assets; negative favors defense. Four core KPIs (TIPS Real Yield, Broad USD, Fed Net Liquidity, HY OAS) map global capital flow.",
     tipId: "Istilah bergaris putus-putus seperti TIPS dan OAS menampilkan definisi ringkas saat kamu sorot atau ketuk.",
     tipEn: "Dotted-underline terms like TIPS and OAS show plain definitions on hover or tap."
   },
   {
     id: "domino",
     icon: Path,
-    titleId: "2. Baca Transmisi Makro & Cerita Aset",
-    titleEn: "2. Trace Macro Transmission & Asset Stories",
-    subtitleId: "Peta Domino Makro · Cerita Harian XAUUSD / NQ1 / BTCUSD",
-    subtitleEn: "Macro Domino Map · Daily Story for XAUUSD / NQ1 / BTCUSD",
+    titleId: "2. Baca Transmisi Makro & Ringkasan Aset",
+    titleEn: "2. Trace Macro Transmission & Asset Briefs",
+    subtitleId: "Peta Transmisi Makro · Ringkasan Harian XAUUSD / NQ1 / BTCUSD",
+    subtitleEn: "Macro Transmission Map · Daily Brief for XAUUSD / NQ1 / BTCUSD",
     bodyId:
-      "Peta Domino melacak transmisi kebijakan The Fed melalui Real Yield dan Dolar ke Emas, Indeks AS, serta Kripto. Pilih panah transmisi untuk membaca mekanismenya secara ringkas, lalu tinjau Kartu Cerita Harian.",
+      "Peta Transmisi Makro melacak aliran kebijakan The Fed melalui Real Yield dan Dolar ke Emas, Indeks AS, serta Kripto. Pilih panah transmisi untuk membaca mekanismenya secara ringkas, lalu tinjau ringkasan harian aset.",
     bodyEn:
-      "The Domino Map traces how Fed policy transmits through Real Yields and USD into Gold, US Indices, and Crypto. Select any arrow for the two-line mechanism, then review the Daily Asset Story.",
+      "The Macro Transmission Map traces how Fed policy transmits through Real Yields and USD into Gold, US Indices, and Crypto. Select any arrow for the two-line mechanism, then review the Daily Asset Brief.",
     tipId: "Mode Pemula merapikan kontrol simulasi agar kamu fokus pada narasi utama penggerak harga.",
     tipEn: "Beginner Mode keeps simulation sliders tucked away so you focus on the primary price drivers."
   },
@@ -70,9 +70,9 @@ const TOUR_STEPS: readonly TourStep[] = [
     subtitleId: "Matriks 39 Aset · Proteksi Risiko Kripto & Cash-Drain",
     subtitleEn: "39-Asset Matrix · Crypto Risk Guardrail & Cash-Drain",
     bodyId:
-      "Fokus pada status HIGH CONVICTION ALIGNED ketika rezim 20D searah dengan momentum 1–5D. Saat Proteksi Risiko Kripto, EBP Tail Guard, atau Cash-Drain aktif, prioritaskan proteksi modal dan hindari posisi melawan veto.",
+      "Fokus pada aset berstatus Selaras ketika rezim 20D searah dengan momentum 1–5D. Saat Proteksi Risiko Kripto, EBP Tail Guard, atau Cash-Drain aktif, prioritaskan proteksi modal dan hindari posisi melawan veto.",
     bodyEn:
-      "Focus on HIGH CONVICTION ALIGNED when the 20D macro regime agrees with 1–5D momentum. Whenever Crypto Risk Guardrail, EBP Tail Guard, or Cash-Drain triggers, prioritize capital protection and do not fight the veto.",
+      "Focus on Aligned setups when the 20D macro regime agrees with 1–5D momentum. Whenever Crypto Risk Guardrail, EBP Tail Guard, or Cash-Drain triggers, prioritize capital protection and do not fight the veto.",
     tipId: "Seluruh Risk Veto selalu tampil penuh di Mode Pemula maupun Mode Pro, tanpa pernah disembunyikan.",
     tipEn: "All Risk Vetoes stay visible in both Beginner and Pro modes, never hidden."
   },
@@ -84,9 +84,9 @@ const TOUR_STEPS: readonly TourStep[] = [
     subtitleId: "Watchlist Fokus · ΦARK Watch (Terminal) ↔ ΦARK Hub (Desk)",
     subtitleEn: "Focus Watchlist · ΦARK Watch (Terminal) ↔ ΦARK Hub (Desk)",
     bodyId:
-      "ΦARK Watch dan ΦARK Hub bekerja sebagai satu sistem utuh: riset makro di sini, eksekusi plan dan jurnal di desk. Tandai aset fokusmu di Watchlist, lalu teruskan snapshot 20D/1–5D dari Bedah 39 Aset langsung ke Weekly Plan atau Trade Journal di ΦARK Hub.",
+      "ΦARK Watch dan ΦARK Hub bekerja sebagai satu sistem utuh: riset makro di sini, eksekusi plan dan jurnal di desk. Tandai aset fokusmu di Watchlist, lalu teruskan snapshot 20D/1–5D dari Analisis 39 Aset langsung ke Weekly Plan atau Trade Journal di ΦARK Hub.",
     bodyEn:
-      "ΦARK Watch and ΦARK Hub operate as two halves of one trading system: macro and flow here, execution plans and journal on the desk. Pin your focus assets to Watchlist, then carry the 20D/1–5D snapshot from 39-Asset Deep Dive straight into your ΦARK Hub Plan or Journal.",
+      "ΦARK Watch and ΦARK Hub operate as two halves of one trading system: macro and flow here, execution plans and journal on the desk. Pin your focus assets to Watchlist, then carry the 20D/1–5D snapshot from 39-Asset Analysis straight into your ΦARK Hub Plan or Journal.",
     tipId: "Beralih ke Mode Pro di bilah atas atau sidebar kapan saja untuk membuka seluruh 30 halaman kuantitatif.",
     tipEn: "Switch to Pro Mode in the top bar or sidebar anytime to open all 30 quantitative workspaces."
   }

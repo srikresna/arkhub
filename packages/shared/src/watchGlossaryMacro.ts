@@ -71,7 +71,7 @@ export const WATCH_GLOSSARY_MACRO: Readonly<Record<string, WatchGlossaryEntry>> 
       "Estrella & Mishkin (1998, Review of Economics and Statistics)"
     ],
     marketImpactId: "Gap (r − r*) tinggi dan lonjakan cepat DGS2 menekan saham durasi, emas, dan kripto serta menopang USD; pivot dovish pada 2Y dan kurva normal membuka ruang reli aset risiko.",
-    marketImpactEn: "Restrictive (r − r*) gaps and spiking 2Y yields pressure duration equities, gold, and crypto while supporting USD; dovish 2Y repricing unlocks risk-asset tailwinds."
+    marketImpactEn: "Restrictive (r − r*) gaps and spiking 2Y yields pressure duration equities, gold, and crypto while supporting USD; dovish 2Y repricing opens risk-asset tailwinds."
   },
   pillar_b: {
     key: "pillar_b",
@@ -144,8 +144,8 @@ export const WATCH_GLOSSARY_MACRO: Readonly<Record<string, WatchGlossaryEntry>> 
       "Lopez-Salido & Vissing-Jorgensen (2023/2025, Federal Reserve Board / NBER, SSRN 4371999)",
       "Vissing-Jorgensen (2025, FRBSF: Fluctuations in the Treasury General Account)"
     ],
-    marketImpactId: "Impuls positif Net Liquidity & Reserves adalah bahan bakar utama BTCUSD, ETHUSD, dan saham beta tinggi; penyusutan berkelanjutan (QT + TGA rebuild) mempersempit ruang reli risiko.",
-    marketImpactEn: "Positive Net Liquidity and Reserve impulses fuel BTC, ETH, and high-beta equities; sustained drains (QT + TGA rebuilds) cap risk-asset upside."
+    marketImpactId: "Impuls positif Net Liquidity & Reserves menjadi pendorong likuiditas utama bagi BTCUSD, ETHUSD, dan saham beta tinggi; penyusutan berkelanjutan (QT + TGA rebuild) mempersempit ruang reli risiko.",
+    marketImpactEn: "Positive Net Liquidity and Reserve impulses support BTC, ETH, and high-beta equities; sustained drains (QT + TGA rebuilds) cap risk-asset upside."
   },
   pillar_f: {
     key: "pillar_f",
@@ -162,8 +162,8 @@ export const WATCH_GLOSSARY_MACRO: Readonly<Record<string, WatchGlossaryEntry>> 
       "Brave & Butters (2011, Chicago Fed Economic Perspectives; 2024 Chicago Fed Insights: ANFCI)",
       "Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957: CMDI)"
     ],
-    marketImpactId: "Lonjakan ANFCI/CMDI atau VIX/VIX3M > 1.0 (backwardation) adalah alarm RISK-OFF keras: kurangi leverage, hindari catch falling knife pada ekuitas/kripto, dan waspadai gap lebar.",
-    marketImpactEn: "Spiking ANFCI/CMDI or VIX/VIX3M > 1.0 (backwardation) is a hard RISK-OFF alarm: cut leverage, avoid catching falling knives, and expect wider gap risk."
+    marketImpactId: "Lonjakan ANFCI/CMDI atau VIX/VIX3M > 1.0 (backwardation) adalah sinyal Risk-Off kuat: kurangi leverage, hindari masuk melawan tren turun tajam pada ekuitas/kripto, dan waspadai gap lebar.",
+    marketImpactEn: "Spiking ANFCI/CMDI or VIX/VIX3M > 1.0 (backwardation) is a strong Risk-Off signal: cut leverage, avoid buying into sharp selloffs, and expect wider gap risk."
   },
   yield_curve: {
     key: "yield_curve",
@@ -174,7 +174,7 @@ export const WATCH_GLOSSARY_MACRO: Readonly<Record<string, WatchGlossaryEntry>> 
     plainId: "Struktur imbal hasil obligasi pemerintah AS dari tenor sangat pendek (EFFR, 1.5M, 3M) hingga jangka panjang (2Y, 7Y, 10Y, 20Y, 30Y), beserta dekomposisinya menjadi Real Yield (TIPS), Breakeven Inflasi, dan ACM Term Premium.",
     plainEn: "Full US Treasury term structure from overnight/bills (EFFR, 1.5M, 3M) through belly and long end (2Y, 7Y, 10Y, 20Y, 30Y), decomposed into Real Yields (TIPS), Breakeven Inflation, and ACM Term Premia.",
     formula: "Nominal(t) ≈ Real_TIPS(t) + Breakeven(t) = Expected_Rate_Path(t) + ACM_Term_Premium(t)",
-    foundationId: "Setiap segmen kurva membaca mekanisme berbeda: ujung depan (EFFR, 1.5M–3M, 2Y) merefleksikan kebijakan FOMC 0–24 bulan ke depan (Engstrom & Sharpe, 2019), perut kurva (5Y–10Y) menjadi tingkat diskonto utama korporasi, KPR, saham, dan emas, sementara ujung panjang (20Y–30Y) menangkap risiko fiskal, pasokan lelang, dan inflasi jangka panjang (Adrian–Crump–Moench, 2013). Mesin quant menggunakan 2Y & 10Y−3M di Pilar A dan 10Y TIPS & ACM 10Y di Pilar B karena ketiganya memiliki korelasi empiris lintas-siklus terkuat, sementara seluruh tenor ditampilkan penuh agar distorsi di segmen mana pun langsung terlihat.",
+    foundationId: "Setiap segmen kurva membaca mekanisme berbeda: ujung depan (EFFR, 1.5M–3M, 2Y) merefleksikan kebijakan FOMC 0–24 bulan ke depan (Engstrom & Sharpe, 2019), tenor menengah kurva (5Y–10Y) menjadi tingkat diskonto utama korporasi, KPR, saham, dan emas, sementara ujung panjang (20Y–30Y) menangkap risiko fiskal, pasokan lelang, dan inflasi jangka panjang (Adrian–Crump–Moench, 2013). Mesin quant menggunakan 2Y & 10Y−3M di Pilar A dan 10Y TIPS & ACM 10Y di Pilar B karena ketiganya memiliki korelasi empiris lintas-siklus terkuat, sementara seluruh tenor ditampilkan penuh agar distorsi di segmen mana pun langsung terlihat.",
     foundationEn: "Each curve segment encodes a distinct transmission channel: front-end (EFFR, 1.5M–3M, 2Y) prices 0–24m FOMC policy (Engstrom & Sharpe, 2019), the belly (5Y–10Y) anchors global discount rates for equities, mortgages, and gold, and the long end (20Y–30Y) prices fiscal supply and duration risk (Adrian–Crump–Moench, 2013). The engine weights 2Y & 10Y−3M in Pillar A and 10Y TIPS & ACM 10Y in Pillar B for highest cross-cycle signal power while exposing every tenor transparently.",
     references: [
       "Fisher (1930) Nominal-Real Decomposition",
@@ -229,8 +229,8 @@ export const WATCH_GLOSSARY_MACRO: Readonly<Record<string, WatchGlossaryEntry>> 
     plainId: "Indikator resesi real-time berbasis tingkat pengangguran AS (U-3) yang menyala ketika rata-rata bergerak 3-bulan pengangguran naik minimal 0.50 poin persentase di atas titik terendah 12 bulan sebelumnya.",
     plainEn: "Real-time US recession onset gauge triggered when the 3-month moving average of the U-3 unemployment rate rises at least 0.50 percentage points above its lowest 3-month average in the prior 12 months.",
     formula: "SAHM_t = MA3(UNRATE)_t − min_{k=1..12}(MA3(UNRATE)_{t−k}) · Trigger ≥ 0.50 pp",
-    foundationId: "Dikembangkan Claudia Sahm (2019, Federal Reserve / Brookings Hamilton Project) untuk mengatasi keterlambatan penanggalan resesi NBER yang baru diumumkan 6–18 bulan setelah resesi mulai. Secara historis sejak 1959, dinamika kenaikan pengangguran bersifat non-linear (umpan balik PHK → penurunan belanja → PHK lanjutan): begitu melewati 0.50 pp, ekonomi AS hampir selalu sudah memasuki resesi. Karena itu Pilar D memasukkannya dengan bobot 20% dan override state RECESSION_WARN.",
-    foundationEn: "Created by Claudia Sahm (2019, Brookings Hamilton Project) to solve NBER's 6–18 month recession-dating lag. Because labor-market deteriorations become self-reinforcing once unemployment rises 0.50 pp above its 12-month trough, Pillar D assigns it a 20% weight plus an explicit RECESSION_WARN state override.",
+    foundationId: "Dikembangkan Claudia Sahm (2019, Federal Reserve / Brookings Hamilton Project) untuk mengatasi keterlambatan penanggalan resesi NBER yang baru diumumkan 6–18 bulan setelah resesi mulai. Secara historis sejak 1959, dinamika kenaikan pengangguran bersifat non-linear (umpan balik PHK → penurunan belanja → PHK lanjutan): begitu melewati 0.50 pp, ekonomi AS hampir selalu sudah memasuki resesi. Karena itu Pilar D memasukkannya dengan bobot 20% dan status peringatan resesi (Recession Warning).",
+    foundationEn: "Created by Claudia Sahm (2019, Brookings Hamilton Project) to solve NBER's 6–18 month recession-dating lag. Because labor-market deteriorations become self-reinforcing once unemployment rises 0.50 pp above its 12-month trough, Pillar D assigns it a 20% weight plus an explicit Recession Warning state override.",
     references: [
       "Claudia Sahm (2019, Brookings Hamilton Project: Direct Stimulus Payments to Individuals)",
       "FRED Real-Time Sahm Rule Recession Indicator (SAHMREALTIME)"
@@ -265,7 +265,7 @@ export const WATCH_GLOSSARY_MACRO: Readonly<Record<string, WatchGlossaryEntry>> 
     plainId: "Imbal hasil nominal obligasi pemerintah AS jatuh tempo konstan 10 tahun (Constant Maturity Treasury / H.15) yang dipublikasikan US Treasury dan didistribusikan harian via FRED.",
     plainEn: "Daily 10-year US Constant Maturity Treasury nominal yield published by the US Treasury / Federal Reserve H.15 and ingested via FRED:DGS10.",
     formula: "DGS10 = Expected_Short_Rate_10Y + ACMTP10 ≈ DFII10 + T10YIE",
-    foundationId: "Tenor 10Y menjadi patokan global karena merupakan jangkar penetapan harga KPR 30-tahun AS, obligasi korporasi investment-grade, serta tingkat diskonto arus kas (DCF) indeks S&P 500 dan Nasdaq. Namun 10Y TIDAK pernah dipakai sendirian di sistem ini: Pilar A memakai 2Y (DGS2) dan spread 10Y−3M (T10Y3M), Pilar B memakai 10Y Real Yield (DFII10) dan ACM 10Y Term Premium, sementara spektrum lengkap 1.5M, 3M, 2Y, 7Y, 10Y, 20Y, dan 30Y ditampilkan penuh agar bentuk kurva utuh selalu terbaca.",
+    foundationId: "Tenor 10Y menjadi patokan global karena merupakan jangkar penetapan harga KPR 30-tahun AS, obligasi korporasi investment-grade, serta tingkat diskonto arus kas (DCF) indeks S&P 500 dan Nasdaq. Namun 10Y tidak pernah dipakai sendirian di sistem ini: Pilar A memakai 2Y (DGS2) dan spread 10Y−3M (T10Y3M), Pilar B memakai 10Y Real Yield (DFII10) dan ACM 10Y Term Premium, sementara spektrum lengkap 1.5M, 3M, 2Y, 7Y, 10Y, 20Y, dan 30Y ditampilkan penuh agar bentuk kurva utuh selalu terbaca.",
     foundationEn: "The 10Y Treasury anchors US 30-year mortgages, corporate bond pricing, and global DCF equity discount rates. Importantly, this terminal never relies solely on 10Y: Pillar A tracks 2Y repricing and 10Y−3M slope, Pillar B decomposes 10Y into TIPS real yield and ACM term premium, and the full 1.5M–30Y curve is exposed across panels.",
     references: [
       "Federal Reserve Statistical Release H.15: Selected Interest Rates",
@@ -360,8 +360,8 @@ export const WATCH_GLOSSARY_MACRO: Readonly<Record<string, WatchGlossaryEntry>> 
     references: [
       "Boyarchenko, Crump, Kovner & Shachar (2021; rev. Sept 2024, NY Fed Staff Report No. 957)"
     ],
-    marketImpactId: "CMDI rendah (< 0.25) menunjukkan pipa pembiayaan korporasi lancar; lonjakan menembus 0.40–0.50 menandakan dislokasi kredit sistemik yang memicu fase RISK-OFF lintas aset.",
-    marketImpactEn: "Low CMDI (< 0.25) confirms healthy corporate funding pipelines; surges above 0.40–0.50 signal systemic credit dislocation and cross-asset RISK-OFF deleveraging."
+    marketImpactId: "CMDI rendah (< 0.25) menunjukkan pipa pembiayaan korporasi lancar; lonjakan menembus 0.40–0.50 menandakan dislokasi kredit sistemik yang memicu fase Risk-Off lintas aset.",
+    marketImpactEn: "Low CMDI (< 0.25) confirms healthy corporate funding pipelines; surges above 0.40–0.50 signal systemic credit dislocation and cross-asset Risk-Off deleveraging."
   },
   curve_factors: {
     key: "curve_factors",
@@ -477,13 +477,13 @@ export const WATCH_GLOSSARY_MACRO: Readonly<Record<string, WatchGlossaryEntry>> 
     plainId: "Tujuh rasio kekuatan relatif berbasis harga adjusted total-return (mencakup dividen dan distribusi kupon) untuk mengukur selera risiko kredit, rotasi siklikal, partisipasi breadth, kepemimpinan semikonduktor, kesehatan bank regional, dan leverage penambang emas.",
     plainEn: "Seven relative-strength ratios computed on dividend- and coupon-adjusted total-return ETF prices to gauge credit risk appetite, cyclical rotation, equity breadth, semiconductor leadership, regional bank stress, and gold-miner operating leverage.",
     formula: "R_t = AdjClose(Num)_t / AdjClose(Den)_t · z_252d = (R_t − μ_252d) / σ_252d · Pct_252d = rank(R_t, 252d)",
-    foundationId: "Menggunakan harga penutupan biasa pada ETF obligasi (HYG, IEF, LQD, TLT) menimbulkan bias turun semu akibat pembayaran kupon bulanan; memakai adjusted total return menghilangkan distorsi distribusi tersebut. Ketujuh pasangan (HYG/IEF kredit HY vs Treasury, LQD/TLT kredit IG vs durasi panjang, XLY/XLP konsumsi siklikal vs defensif, RSP/SPY breadth equal-weight vs cap-weight, SMH/SPY siklikal semikonduktor, KRE/XLF stres bank regional, dan GDX/GLD leverage operasional penambang emas) distandarkan dengan z-score 60H/252H dan persentil 252H untuk mengklasifikasikan rezim RISK_ON, NEUTRAL, atau RISK_OFF.",
-    foundationEn: "Computing ratios on unadjusted ETF prices introduces downward drift in fixed-income pairs (HYG, IEF, LQD, TLT) due to monthly coupon distributions; adjusted total-return series remove distribution distortion. The seven cross-asset pairs (HYG/IEF high-yield credit, LQD/TLT investment-grade credit vs long duration, XLY/XLP cyclical vs defensive consumption, RSP/SPY equal-weight breadth, SMH/SPY semiconductor leadership, KRE/XLF regional bank stress, and GDX/GLD gold-miner leverage) are standardized via 60D/252D z-scores and 252D percentiles to classify RISK_ON, NEUTRAL, or RISK_OFF regimes.",
+    foundationId: "Menggunakan harga penutupan biasa pada ETF obligasi (HYG, IEF, LQD, TLT) menimbulkan bias turun semu akibat pembayaran kupon bulanan; memakai adjusted total return menghilangkan distorsi distribusi tersebut. Ketujuh pasangan (HYG/IEF kredit HY vs Treasury, LQD/TLT kredit IG vs durasi panjang, XLY/XLP konsumsi siklikal vs defensif, RSP/SPY breadth equal-weight vs cap-weight, SMH/SPY siklikal semikonduktor, KRE/XLF stres bank regional, dan GDX/GLD leverage operasional penambang emas) distandarkan dengan z-score 60H/252H dan persentil 252H untuk mengklasifikasikan rezim Risk-On, Netral, atau Risk-Off.",
+    foundationEn: "Computing ratios on unadjusted ETF prices introduces downward drift in fixed-income pairs (HYG, IEF, LQD, TLT) due to monthly coupon distributions; adjusted total-return series remove distribution distortion. The seven cross-asset pairs (HYG/IEF high-yield credit, LQD/TLT investment-grade credit vs long duration, XLY/XLP cyclical vs defensive consumption, RSP/SPY equal-weight breadth, SMH/SPY semiconductor leadership, KRE/XLF regional bank stress, and GDX/GLD gold-miner leverage) are standardized via 60D/252D z-scores and 252D percentiles to classify Risk-On, Neutral, or Risk-Off regimes.",
     references: [
       "Ilmanen (2011, Expected Returns: Cross-Asset Risk Premia & Relative Value)",
       "Fama & French (1993, Journal of Financial Economics: Common Risk Factors in Stock and Bond Returns)"
     ],
-    marketImpactId: "Penguatan serentak rasio kredit (HYG/IEF, LQD/TLT), siklikal (XLY/XLP, SMH/SPY), dan breadth (RSP/SPY, KRE/XLF) mengonfirmasi ekspansi RISK_ON lintas aset; pelemahan serentak menandai rotasi defensif RISK_OFF dan pengetatan kondisi kredit.",
-    marketImpactEn: "Broad strength across credit (HYG/IEF, LQD/TLT), cyclical leadership (XLY/XLP, SMH/SPY), and breadth (RSP/SPY, KRE/XLF) confirms cross-asset RISK_ON momentum; synchronized breakdowns flag defensive RISK_OFF rotation and tightening credit appetite."
+    marketImpactId: "Penguatan serentak rasio kredit (HYG/IEF, LQD/TLT), siklikal (XLY/XLP, SMH/SPY), dan breadth (RSP/SPY, KRE/XLF) mengonfirmasi ekspansi Risk-On lintas aset; pelemahan serentak menandai rotasi defensif Risk-Off dan pengetatan kondisi kredit.",
+    marketImpactEn: "Broad strength across credit (HYG/IEF, LQD/TLT), cyclical leadership (XLY/XLP, SMH/SPY), and breadth (RSP/SPY, KRE/XLF) confirms cross-asset Risk-On momentum; synchronized breakdowns flag defensive Risk-Off rotation and tightening credit appetite."
   }
 }

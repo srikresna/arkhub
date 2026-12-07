@@ -2,6 +2,7 @@ import { ArrowCounterClockwise, ClockCounterClockwise, MagnifyingGlass } from "@
 import { QUANT_CORE_ASSETS, type RegimeAnalogueMetric } from "@phark/shared"
 import { formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Button } from "@/components/ui/button"
 import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { PILLAR_META } from "./quantUiHelpers"
@@ -44,9 +45,17 @@ export function QuantAnaloguesHeaderControls({
           </span>
         </CardTitle>
         <CardDescription>
-          {isId
-            ? "Uji kemiripan vektor 6-pilar saat ini (atau skenario hipotetis) terhadap arsip sejarah non-overlapping untuk memetakan sebaran return ke depan."
-            : "Match today's 6-pillar vector (or custom scenario sliders) against non-overlapping historical episodes to inspect forward return distributions."}
+          {isId ? (
+            <>
+              Uji kemiripan vektor 6-pilar saat ini (atau skenario hipotetis) dengan RBP,{" "}
+              <GlossaryTerm termKey="mahalanobis_turbulence" label="Mahalanobis" />, atau Cosine terhadap arsip sejarah non-overlapping untuk memetakan sebaran return ke depan.
+            </>
+          ) : (
+            <>
+              Match today&apos;s 6-pillar vector (or custom scenario sliders) via RBP,{" "}
+              <GlossaryTerm termKey="mahalanobis_turbulence" label="Mahalanobis" />, or Cosine distance against non-overlapping historical episodes to inspect forward return distributions.
+            </>
+          )}
         </CardDescription>
       </div>
       <div className="flex flex-wrap items-center gap-2">

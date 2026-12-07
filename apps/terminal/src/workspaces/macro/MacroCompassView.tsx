@@ -20,6 +20,8 @@ import {
   type RecomputedMacroResult
 } from "@phark/shared"
 import { formatSigned } from "@/lib/format"
+import { useTerminal } from "@/context/TerminalContext"
+import { useChartPalette } from "@/lib/chartPalette"
 import { buildDalioQuadrantReceipt, buildRegimeScoreReceipt } from "@/lib/auditReceipts"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
@@ -79,6 +81,8 @@ export function MacroCompassView({
   openGlossary,
   openPillarProvenance
 }: MacroCompassViewProps) {
+  const { theme } = useTerminal()
+  const palette = useChartPalette(theme)
   const activeScore =
     modified && liveMacro
       ? liveMacro.regimeScore
@@ -91,27 +95,50 @@ export function MacroCompassView({
     modified && liveMacro
       ? liveMacro.quadrant
       : (regime?.quadrant?.current ?? liveMacro?.quadrant ?? "—")
-  const regimeDelta = (() => {
+  const regimeDeltaInfo = (() => {
+    const unitSuffix = isId ? "h" : "d"
     if (modified && liveMacro && activeScore !== null) {
       const base =
         typeof regime?.regime?.value === "number"
           ? regime.regime.value
           : liveMacro.ghostBaseline.regimeScore
-      return Number((activeScore - base).toFixed(2))
+      return {
+        value: Number((activeScore - base).toFixed(2)),
+        windowLabel: "vs PIT"
+      }
+    }
+    const wantShort = calcParams.deltaLookbackDays <= 5
+    if (wantShort && typeof regime?.regime?.delta_5d === "number") {
+      return {
+        value: Number(regime.regime.delta_5d.toFixed(2)),
+        windowLabel: `5${unitSuffix}`
+      }
     }
     if (typeof regime?.regime?.delta_20d === "number") {
-      return Number(regime.regime.delta_20d.toFixed(2))
+      return {
+        value: Number(regime.regime.delta_20d.toFixed(2)),
+        windowLabel: `20${unitSuffix}`
+      }
     }
     if (typeof regime?.regime?.delta_5d === "number") {
-      return Number(regime.regime.delta_5d.toFixed(2))
+      return {
+        value: Number(regime.regime.delta_5d.toFixed(2)),
+        windowLabel: `5${unitSuffix}`
+      }
     }
     if (
       typeof regime?.regime?.value === "number" &&
       typeof regime?.regime?.prior_value === "number"
     ) {
-      return Number((regime.regime.value - regime.regime.prior_value).toFixed(2))
+      return {
+        value: Number((regime.regime.value - regime.regime.prior_value).toFixed(2)),
+        windowLabel: isId ? "sebelumnya" : "prior"
+      }
     }
-    return null
+    return {
+      value: null,
+      windowLabel: `${calcParams.deltaLookbackDays}${unitSuffix}`
+    }
   })()
 
   const pillarBars = PILLAR_IDS.map((blk: PillarId) => {
@@ -140,6 +167,14 @@ export function MacroCompassView({
   })
 
   const trail = regime?.quadrant?.trail_12m ?? []
+  const growthExtent = Math.max(
+    2.5,
+    Math.ceil(Math.max(0, ...trail.map((pt) => Math.abs(pt.growth_z))) * 2 + 0.5) / 2
+  )
+  const inflationExtent = Math.max(
+    2.5,
+    Math.ceil(Math.max(0, ...trail.map((pt) => Math.abs(pt.inflation_heat))) * 2 + 0.5) / 2
+  )
   const currentQuadLow = String(activeQuad).toLowerCase()
   const disclosures = regime?.disclosures ?? null
 
@@ -244,7 +279,7 @@ export function MacroCompassView({
                   {pillarBars.map((p) => (
                     <Cell
                       key={p.block}
-                      fill={p.z > 0.2 ? "#34d399" : p.z < -0.2 ? "#f87171" : "#d4b26a"}
+                      fill={p.z > 0.2 ? palette.emerald : p.z < -0.2 ? palette.rose : palette.gold}
                     />
                   ))}
                 </Bar>
@@ -257,7 +292,7 @@ export function MacroCompassView({
           <div className="flex items-center justify-between gap-2">
             <div className="font-mono-num text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
               {isId
-                ? "Kuadran Dalio 4-Musim · Pertumbuhan × Inflasi"
+                ? "4 Kuadran Dalio · Pertumbuhan × Inflasi"
                 : "Dalio 4-Quadrant Growth × Inflation"}
             </div>
             <div className="flex items-center gap-1.5">
@@ -290,12 +325,12 @@ export function MacroCompassView({
               <ResponsiveContainer width="100%" height="100%">
                 <ScatterChart margin={{ top: 6, right: 12, bottom: 6, left: 0 }}>
                   <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                  <XAxis type="number" dataKey="growth_z" name="Growth Z" domain={[-2.5, 2.5]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                  <YAxis type="number" dataKey="inflation_heat" name="Inflation Heat" domain={[-2.5, 2.5]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={34} />
+                  <XAxis type="number" dataKey="growth_z" name="Growth Z" domain={[-growthExtent, growthExtent]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                  <YAxis type="number" dataKey="inflation_heat" name="Inflation Heat" domain={[-inflationExtent, inflationExtent]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={34} />
                   <Tooltip content={<ChartTooltip />} />
                   <ReferenceLine x={0} stroke="var(--border-strong)" />
                   <ReferenceLine y={0} stroke="var(--border-strong)" />
-                  <Scatter name="12M Trail" data={[...trail]} fill="#d4b26a" isAnimationActive={false} />
+                  <Scatter name="12M Trail" data={[...trail]} fill={palette.gold} isAnimationActive={false} />
                 </ScatterChart>
               </ResponsiveContainer>
             </div>
@@ -341,8 +376,8 @@ export function MacroCompassView({
           unit: "score",
           asOf: regime?.regime?.ts ?? null,
           freq: "D",
-          delta: regimeDelta,
-          deltaWindowLabel: `${calcParams.deltaLookbackDays}${isId ? "h" : "d"}`,
+          delta: regimeDeltaInfo.value,
+          deltaWindowLabel: regimeDeltaInfo.windowLabel,
           state: activeState,
           extra: { quadrant: activeQuad, regimeLabel: activeState },
           simulationMeta: modified

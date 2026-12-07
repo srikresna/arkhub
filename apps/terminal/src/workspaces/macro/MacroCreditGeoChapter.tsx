@@ -14,6 +14,7 @@ export interface CreditGeoChapterProps {
   readonly asOfUtc: string | null | undefined
   readonly volCurve: readonly VolCurveInput[]
   readonly volRatio: { readonly ratio: number | null; readonly state: string | null }
+  readonly vixVix3mRatio?: number | null
   readonly dollarHistory: readonly { readonly ts: string; readonly value: number }[]
   readonly dollarLatest: number | null | undefined
   readonly bundles: BundleMap | undefined
@@ -27,6 +28,7 @@ export function MacroCreditGeoChapter({
   asOfUtc,
   volCurve,
   volRatio,
+  vixVix3mRatio,
   dollarHistory,
   dollarLatest,
   bundles,
@@ -50,6 +52,7 @@ export function MacroCreditGeoChapter({
           isId={isId}
           volCurve={volCurve}
           volRatio={volRatio}
+          vixVix3mRatio={vixVix3mRatio}
           dollarHistory={dollarHistory}
           dollarLatest={dollarLatest}
           bundles={bundles}

@@ -42,6 +42,8 @@ interface RichChartHeaderProps {
   readonly latestPoint: readonly [string, number] | null
   readonly delta5d: { readonly abs: number; readonly pct: number | null } | null
   readonly delta20d: { readonly abs: number; readonly pct: number | null } | null
+  readonly deltaShortLabel?: string
+  readonly deltaLongLabel?: string
   readonly onOpenSeriesProvenance: (seriesId: string) => void
 }
 
@@ -58,6 +60,8 @@ export function RichChartHeader({
   latestPoint,
   delta5d,
   delta20d,
+  deltaShortLabel = "1W",
+  deltaLongLabel = "4W",
   onOpenSeriesProvenance
 }: RichChartHeaderProps) {
   return (
@@ -82,9 +86,9 @@ export function RichChartHeader({
                 <button
                   type="button"
                   aria-label={isId ? `Panduan seri ${title}` : `Series guide for ${title}`}
-                  className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[4px] border border-border bg-secondary/70 text-[var(--ink-muted)] transition-colors hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)]"
+                  className="inline-flex min-h-[32px] min-w-[32px] size-7 cursor-pointer items-center justify-center rounded-[4px] border border-border bg-secondary/70 text-[var(--ink-muted)] transition-colors hover:border-[var(--accent-phi)] hover:text-[var(--accent-phi)] sm:min-h-7 sm:min-w-7 sm:size-7"
                 >
-                  <Info size={12} />
+                  <Info size={13} />
                 </button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-80 space-y-2 text-xs leading-relaxed">
@@ -124,7 +128,7 @@ export function RichChartHeader({
         <div className="font-mono-num mt-0.5 flex flex-wrap items-center justify-start gap-2 text-[11px] text-[var(--ink-muted)] sm:justify-end">
           {delta5d && (
             <span>
-              5D{" "}
+              {deltaShortLabel}{" "}
               <strong style={{ color: getDeltaToneColor(seriesId, delta5d.abs) }}>
                 {formatMetricDelta(delta5d.abs, { unit, decimals, seriesId })}
               </strong>
@@ -132,7 +136,7 @@ export function RichChartHeader({
           )}
           {delta20d && (
             <span>
-              20D{" "}
+              {deltaLongLabel}{" "}
               <strong style={{ color: getDeltaToneColor(seriesId, delta20d.abs) }}>
                 {formatMetricDelta(delta20d.abs, { unit, decimals, seriesId })}
               </strong>
@@ -170,6 +174,8 @@ interface RichChartToolbarProps {
   readonly overlayOptions: readonly OverlaySeriesOption[]
   readonly activeOverlays: readonly OverlaySeriesOption[]
   readonly availableOverlayOptions: readonly OverlaySeriesOption[]
+  readonly overlayAsOfById?: ReadonlyMap<string, string>
+  readonly corrWindowLabel?: string
   readonly getOverlayColor: (ov: OverlaySeriesOption, idx: number) => string
   readonly onAddOverlay: (id: string) => void
   readonly onRemoveOverlay: (id: string) => void
@@ -205,6 +211,8 @@ export function RichChartToolbar({
   overlayOptions,
   activeOverlays,
   availableOverlayOptions,
+  overlayAsOfById,
+  corrWindowLabel = "60D",
   getOverlayColor,
   onAddOverlay,
   onRemoveOverlay,
@@ -352,9 +360,11 @@ export function RichChartToolbar({
 
             {activeOverlays.map((ov, idx) => {
               const color = getOverlayColor(ov, idx)
+              const asOf = overlayAsOfById?.get(ov.id)
               return (
                 <span
                   key={ov.id}
+                  title={asOf ? `${ov.label} (${isId ? "per" : "as of"} ${asOf})` : ov.label}
                   className="font-mono-num inline-flex min-h-9 sm:min-h-7 items-center gap-1.5 rounded-[4px] border border-border bg-secondary/80 pl-2 pr-1 text-[10px] text-foreground"
                 >
                   <span
@@ -362,10 +372,15 @@ export function RichChartToolbar({
                     style={{ backgroundColor: color }}
                   />
                   <span className="max-w-[120px] truncate">{ov.label}</span>
+                  {asOf && (
+                    <span className="hidden text-[9px] text-[var(--ink-muted)] md:inline">
+                      · {asOf}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => onRemoveOverlay(ov.id)}
-                    className="inline-flex size-7 sm:size-5 cursor-pointer items-center justify-center rounded-[3px] text-[var(--ink-muted)] hover:bg-muted hover:text-foreground"
+                    className="inline-flex min-h-[32px] min-w-[32px] size-7 cursor-pointer items-center justify-center rounded-[3px] text-[var(--ink-muted)] hover:bg-muted hover:text-foreground sm:min-h-7 sm:min-w-7 sm:size-7"
                     aria-label={`Remove ${ov.label}`}
                   >
                     <X size={11} />
@@ -386,7 +401,7 @@ export function RichChartToolbar({
                       : "border-border bg-secondary text-[var(--ink-secondary)]"
                   )}
                 >
-                  Corr 60D
+                  Corr {corrWindowLabel}
                 </button>
                 <button
                   type="button"

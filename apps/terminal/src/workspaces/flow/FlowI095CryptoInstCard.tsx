@@ -159,8 +159,33 @@ export function FlowI095CryptoInstCard({
                   const vrpSid = deribitSeriesId(row.currency, "VRP30")
                   const isOk =
                     isNum(row.dvol_close) || isNum(row.atm_iv_30d) || isNum(row.rr25_30d)
-                  const invertedTerm =
-                    isNum(row.iv_term_slope_30_7) && row.iv_term_slope_30_7 < 0
+                  const hasTermSlope = isNum(row.iv_term_slope_30_7)
+                  const invertedTerm = hasTermSlope && row.iv_term_slope_30_7 < 0
+                  const contangoTerm = hasTermSlope && row.iv_term_slope_30_7 > 0
+                  const termBadgeVariant = !isOk
+                    ? "secondary"
+                    : !hasTermSlope
+                      ? "outline"
+                      : invertedTerm
+                        ? "loss"
+                        : contangoTerm
+                          ? "profit"
+                          : "outline"
+                  const termBadgeLabel = !isOk
+                    ? row.status
+                      ? humanizeFlowToken(row.status)
+                      : isId
+                        ? "Menunggu Feed"
+                        : "Awaiting Feed"
+                    : !hasTermSlope
+                      ? "—"
+                      : invertedTerm
+                        ? isId
+                          ? "Term Terbalik"
+                          : "Term Inverted"
+                        : contangoTerm
+                          ? "Contango"
+                          : "Flat"
                   return (
                     <div
                       key={row.currency}
@@ -178,22 +203,8 @@ export function FlowI095CryptoInstCard({
                           {row.currency} Options
                         </button>
                         <div className="flex items-center gap-1.5">
-                          <Badge
-                            variant={
-                              !isOk ? "secondary" : invertedTerm ? "loss" : "profit"
-                            }
-                          >
-                            {!isOk
-                              ? row.status
-                                ? humanizeFlowToken(row.status)
-                                : isId
-                                  ? "Menunggu Feed"
-                                  : "Awaiting Feed"
-                              : invertedTerm
-                                ? isId
-                                  ? "Term Terbalik"
-                                  : "Term Inverted"
-                                : "Contango"}
+                          <Badge variant={termBadgeVariant}>
+                            {termBadgeLabel}
                           </Badge>
                           <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                             {(row.ts ?? "—").slice(0, 10)}
@@ -309,8 +320,23 @@ export function FlowI095CryptoInstCard({
                       return (
                         <tr
                           key={s.symbol}
+                          tabIndex={stableSid ? 0 : undefined}
                           onClick={stableSid ? () => openSeriesProvenance(stableSid) : undefined}
-                          className={stableSid ? "cursor-pointer hover:bg-secondary/50" : undefined}
+                          onKeyDown={
+                            stableSid
+                              ? (e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault()
+                                    openSeriesProvenance(stableSid)
+                                  }
+                                }
+                              : undefined
+                          }
+                          className={
+                            stableSid
+                              ? "cursor-pointer hover:bg-secondary/50 focus-visible:bg-secondary/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-phi)]"
+                              : undefined
+                          }
                         >
                           <td className="px-2.5 py-1.5 font-semibold text-[var(--accent-phi)]">
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -352,8 +378,8 @@ export function FlowI095CryptoInstCard({
               </div>
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                 {isId
-                  ? "Catatan USDe: USDe adalah dolar sintetis berbasis funding perp (sensitif ke pembalikan funding) — pisahkan dari Fiat Dry Powder (USDT + USDC)."
-                  : "USDe Note: USDe is a synthetic delta-neutral yield dollar sensitive to negative funding — tracked separately from Fiat Dry Powder (USDT + USDC)."}
+                  ? "Catatan USDe: USDe adalah dolar sintetis berbasis funding perp (sensitif terhadap pembalikan funding), sehingga dipisahkan dari Fiat Dry Powder (USDT + USDC)."
+                  : "USDe Note: USDe is a synthetic delta-neutral yield dollar sensitive to negative funding, tracked separately from Fiat Dry Powder (USDT + USDC)."}
               </div>
             </div>
           )}

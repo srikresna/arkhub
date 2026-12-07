@@ -1,10 +1,11 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowSquareOut, GitDiff, Play, TerminalWindow } from "@phosphor-icons/react"
+import { ArrowSquareOut, GitDiff, Info, Play, TerminalWindow } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { QuantApiExportTab } from "./QuantApiExportTab"
@@ -12,7 +13,7 @@ import { QuantFormulaLabTab } from "./QuantFormulaLabTab"
 import { QuantRevisionsTab } from "./QuantRevisionsTab"
 
 export function QuantFormulaApiWorkspace() {
-  const { locale, timezone } = useTerminal()
+  const { locale, timezone, uiMode } = useTerminal()
   const isId = locale === "id"
 
   const [activeTab, setActiveTab] = useState("formula")
@@ -79,6 +80,32 @@ export function QuantFormulaApiWorkspace() {
           <ArrowSquareOut size={12} aria-hidden="true" />
         </a>
       </div>
+
+      {uiMode === "beginner" && (
+        <div className="flex items-start gap-2.5 rounded-[6px] border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/35 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+          <Info size={16} className="mt-0.5 shrink-0 text-[var(--accent-phi)]" />
+          <div className="space-y-0.5">
+            <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
+              {isId
+                ? "Panduan Mode Pemula · Formula, Revisi & API"
+                : "Beginner Guide · Formula, Revisions & API"}
+            </div>
+            <p>
+              {isId ? (
+                <>
+                  Gunakan tab Pembuat Formula untuk menghitung rasio atau spread makro kustom dari katalog seri. Tab Revisi{" "}
+                  <GlossaryTerm termKey="alfred_vintage_revisions" label="ALFRED" /> menunjukkan seberapa sering data makro direvisi setelah rilis awal, sedangkan tab Quant API memungkinkan ekspor CSV/Parquet dan kueri Point-in-Time ke Python.
+                </>
+              ) : (
+                <>
+                  Use the Formula Builder to compute custom macro ratios and spreads from catalog series. The{" "}
+                  <GlossaryTerm termKey="alfred_vintage_revisions" label="ALFRED" /> Revision tab shows how often macro prints get revised after first release, and Quant API exports CSV/Parquet and strict Point-in-Time queries to Python.
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+      )}
 
       {copyFeedback && (
         <div

@@ -38,6 +38,51 @@ interface DataHealthDrawerProps {
   readonly lastSyncUtc: string | null
 }
 
+interface FetchHealthEntry {
+  readonly runs?: number | null; readonly ok?: number | null; readonly degraded?: number | null
+  readonly error?: number | null; readonly empty?: number | null; readonly delayed?: number | null
+  readonly p50_ms?: number | null; readonly p95_ms?: number | null; readonly success_rate?: number | null
+}
+
+interface SystemStatusPayload {
+  readonly built_at_utc?: string | null; readonly heartbeat_age_s?: number | null
+  readonly heartbeat_verdict?: string | null; readonly jobs_succeeded_today?: number | null
+  readonly db_size_mb?: number | null; readonly wal_mb?: number | null
+  readonly fetch_health?: {
+    readonly cutoff?: string | null; readonly runs_total?: number | null
+    readonly error_total?: number | null; readonly ok_rate?: number | null
+    readonly delayed_total?: number | null
+    readonly fetchers?: Readonly<Record<string, FetchHealthEntry>> | null
+  } | null
+  readonly data_freshness?: {
+    readonly reference_date?: string
+    readonly summary?: {
+      readonly total_domains?: number; readonly fresh_domains?: number; readonly stale_domains?: number
+      readonly empty_domains?: number; readonly core_macro_latest_ts?: string | null; readonly core_macro_age_days?: number | null
+    }
+    readonly domains?: readonly {
+      readonly domain: string; readonly label_id: string; readonly label_en: string
+      readonly latest_ts: string | null; readonly age_days: number | null; readonly expected_max_age_days: number
+      readonly row_count: number; readonly entity_count: number; readonly status: "FRESH" | "STALE" | "EMPTY"; readonly detail: string
+    }[]
+  }
+  readonly provider_quotas?: {
+    readonly as_of?: string | null
+    readonly eodhd?: {
+      readonly requests_used?: number | null; readonly daily_limit?: number | null; readonly pct_used?: number | null
+      readonly remaining?: number | null; readonly tier?: string | null; readonly ts_utc?: string | null; readonly state?: string | null
+    } | null
+    readonly exchange_hours?: readonly {
+      readonly exchange: string; readonly is_open?: boolean | null; readonly next_open_utc?: string | null
+      readonly next_close_utc?: string | null; readonly holiday_name?: string | null; readonly as_of?: string | null
+    }[]
+    readonly slv_shadow_calibration?: {
+      readonly days_collected?: number | null; readonly target_days?: number | null; readonly target_date?: string | null
+      readonly ready?: boolean | null; readonly status?: string | null; readonly slv_divergence_pct?: number | null
+    } | null
+  } | null
+}
+
 export function DataHealthDrawer({
   open,
   onOpenChange,
@@ -55,64 +100,7 @@ export function DataHealthDrawer({
 
   const syncStates = auditQuery.data?.syncStates ?? []
   const okStreams = syncStates.filter((s) => s.status === "ok").length
-
-  const systemStatus = (auditQuery.data?.systemStatus ?? null) as {
-    readonly built_at_utc?: string | null
-    readonly heartbeat_age_s?: number | null
-    readonly heartbeat_verdict?: string | null
-    readonly jobs_succeeded_today?: number | null
-    readonly data_freshness?: {
-      readonly reference_date?: string
-      readonly summary?: {
-        readonly total_domains?: number
-        readonly fresh_domains?: number
-        readonly stale_domains?: number
-        readonly empty_domains?: number
-        readonly core_macro_latest_ts?: string | null
-        readonly core_macro_age_days?: number | null
-      }
-      readonly domains?: readonly {
-        readonly domain: string
-        readonly label_id: string
-        readonly label_en: string
-        readonly latest_ts: string | null
-        readonly age_days: number | null
-        readonly expected_max_age_days: number
-        readonly row_count: number
-        readonly entity_count: number
-        readonly status: "FRESH" | "STALE" | "EMPTY"
-        readonly detail: string
-      }[]
-    }
-    readonly provider_quotas?: {
-      readonly as_of?: string | null
-      readonly eodhd?: {
-        readonly requests_used?: number | null
-        readonly daily_limit?: number | null
-        readonly pct_used?: number | null
-        readonly remaining?: number | null
-        readonly tier?: string | null
-        readonly ts_utc?: string | null
-        readonly state?: string | null
-      } | null
-      readonly exchange_hours?: readonly {
-        readonly exchange: string
-        readonly is_open?: boolean | null
-        readonly next_open_utc?: string | null
-        readonly next_close_utc?: string | null
-        readonly holiday_name?: string | null
-        readonly as_of?: string | null
-      }[]
-      readonly slv_shadow_calibration?: {
-        readonly days_collected?: number | null
-        readonly target_days?: number | null
-        readonly target_date?: string | null
-        readonly ready?: boolean | null
-        readonly status?: string | null
-        readonly slv_divergence_pct?: number | null
-      } | null
-    } | null
-  } | null
+  const systemStatus = (auditQuery.data?.systemStatus ?? null) as SystemStatusPayload | null
 
   const alertsPayload = (auditQuery.data?.alerts ?? null) as {
     readonly alerts?: readonly {
@@ -148,6 +136,10 @@ export function DataHealthDrawer({
   const recentAlerts = alertsPayload?.alerts ?? []
   const hbVerdict = (systemStatus?.heartbeat_verdict ?? "").toLowerCase()
   const hbAge = formatHeartbeatAge(systemStatus?.heartbeat_age_s)
+  const fetchHealth = systemStatus?.fetch_health ?? null
+  const fetcherEntries = Object.entries(fetchHealth?.fetchers ?? {})
+  const dbSizeMb = typeof systemStatus?.db_size_mb === "number" && Number.isFinite(systemStatus.db_size_mb) ? systemStatus.db_size_mb : null
+  const walMb = typeof systemStatus?.wal_mb === "number" && Number.isFinite(systemStatus.wal_mb) ? systemStatus.wal_mb : null
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -197,6 +189,9 @@ export function DataHealthDrawer({
             </div>
           ) : auditQuery.isLoading ? (
             <div className="space-y-4" aria-busy="true">
+              <span className="sr-only">
+                {isId ? "Memuat status kesegaran data..." : "Loading data health status..."}
+              </span>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {Array.from({ length: 4 }).map((_, idx) => (
                   <div
@@ -212,22 +207,22 @@ export function DataHealthDrawer({
               <div className="space-y-2">
                 <div className="h-3.5 w-40 animate-pulse rounded-[3px] bg-muted" />
                 <div className="overflow-hidden rounded-[6px] border border-border">
-                  <div className="grid grid-cols-4 gap-3 border-b border-border bg-secondary/60 px-3 py-2">
+                  <div className="grid grid-cols-2 gap-3 border-b border-border bg-secondary/60 px-3 py-2 sm:grid-cols-4">
                     <div className="h-3 w-16 animate-pulse rounded-[3px] bg-muted" />
                     <div className="h-3 w-16 animate-pulse rounded-[3px] bg-muted" />
-                    <div className="h-3 w-16 animate-pulse rounded-[3px] bg-muted" />
-                    <div className="h-3 w-12 animate-pulse rounded-[3px] bg-muted" />
+                    <div className="hidden h-3 w-16 animate-pulse rounded-[3px] bg-muted sm:block" />
+                    <div className="hidden h-3 w-12 animate-pulse rounded-[3px] bg-muted sm:block" />
                   </div>
                   <div className="divide-y divide-border/60">
                     {Array.from({ length: 5 }).map((_, idx) => (
-                      <div key={idx} className="grid grid-cols-4 items-center gap-3 px-3 py-2.5">
+                      <div key={idx} className="grid grid-cols-2 items-center gap-3 px-3 py-2.5 sm:grid-cols-4">
                         <div className="space-y-1">
                           <div className="h-3.5 w-28 animate-pulse rounded-[3px] bg-muted" />
                           <div className="h-2.5 w-20 animate-pulse rounded-[3px] bg-muted/70" />
                         </div>
                         <div className="h-3.5 w-20 animate-pulse rounded-[3px] bg-muted" />
-                        <div className="h-3.5 w-16 animate-pulse rounded-[3px] bg-muted" />
-                        <div className="h-5 w-14 animate-pulse rounded-[4px] bg-muted" />
+                        <div className="hidden h-3.5 w-16 animate-pulse rounded-[3px] bg-muted sm:block" />
+                        <div className="hidden h-5 w-14 animate-pulse rounded-[4px] bg-muted sm:block" />
                       </div>
                     ))}
                   </div>
@@ -301,6 +296,79 @@ export function DataHealthDrawer({
                     : "—"}
                 </div>
               </div>
+            </div>
+          )}
+
+          {!auditQuery.isLoading && !auditQuery.isError && (dbSizeMb !== null || walMb !== null || fetchHealth) && (
+            <div className="space-y-2 rounded-[6px] border border-border bg-secondary/40 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                  {isId ? "Kesehatan Fetcher & Penyimpanan DB" : "Fetcher Health & DB Storage"}
+                </div>
+                <div className="font-mono-num flex flex-wrap items-center gap-2 text-[10px] text-[var(--ink-secondary)]">
+                  {dbSizeMb !== null && <span>DB {dbSizeMb.toFixed(1)} MB</span>}
+                  {walMb !== null && <span>WAL {walMb.toFixed(1)} MB</span>}
+                  {typeof fetchHealth?.ok_rate === "number" && (
+                    <Badge variant={fetchHealth.ok_rate >= 95 ? "profit" : fetchHealth.ok_rate >= 80 ? "warn" : "loss"}>
+                      OK {fetchHealth.ok_rate.toFixed(1)}%
+                    </Badge>
+                  )}
+                </div>
+              </div>
+              {fetcherEntries.length > 0 && (
+                <div className="overflow-x-auto rounded-[5px] border border-border bg-card/70">
+                  <table className="w-full text-left text-[11px]">
+                    <thead>
+                      <tr className="border-b border-border bg-secondary/60 text-[10px] text-[var(--ink-muted)] uppercase">
+                        <th className="px-2.5 py-1.5">Fetcher</th>
+                        <th className="px-2.5 py-1.5 text-right">OK%</th>
+                        <th className="px-2.5 py-1.5 text-right">Runs</th>
+                        <th className="px-2.5 py-1.5 text-right">Err / Deg</th>
+                        <th className="px-2.5 py-1.5 text-right">P50 / P95 ms</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {fetcherEntries.slice(0, 14).map(([name, st]) => {
+                        const rate = typeof st.success_rate === "number" ? st.success_rate : null
+                        const errs = st.error ?? 0
+                        const degs = st.degraded ?? 0
+                        return (
+                          <tr key={name} className="border-b border-border/50 last:border-0">
+                            <td className="font-mono-num px-2.5 py-1.5 font-medium text-foreground">{name}</td>
+                            <td
+                              className="font-mono-num px-2.5 py-1.5 text-right font-semibold"
+                              style={{
+                                color:
+                                  rate === null
+                                    ? "var(--ink-muted)"
+                                    : rate >= 95
+                                      ? "var(--semantic-profit)"
+                                      : rate >= 80
+                                        ? "var(--semantic-warn)"
+                                        : "var(--semantic-loss)"
+                              }}
+                            >
+                              {rate !== null ? `${rate.toFixed(1)}%` : "—"}
+                            </td>
+                            <td className="font-mono-num px-2.5 py-1.5 text-right text-[var(--ink-secondary)]">
+                              {st.runs ?? 0}
+                            </td>
+                            <td className="font-mono-num px-2.5 py-1.5 text-right text-[var(--ink-secondary)]">
+                              <span className={errs > 0 ? "text-[var(--semantic-loss)]" : ""}>{errs}</span>
+                              {" / "}
+                              <span className={degs > 0 ? "text-[var(--semantic-warn)]" : ""}>{degs}</span>
+                            </td>
+                            <td className="font-mono-num px-2.5 py-1.5 text-right text-[var(--ink-muted)]">
+                              {typeof st.p50_ms === "number" ? Math.round(st.p50_ms) : "—"} /{" "}
+                              {typeof st.p95_ms === "number" ? Math.round(st.p95_ms) : "—"}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
 

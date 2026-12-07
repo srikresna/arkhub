@@ -1,6 +1,6 @@
 ---
 title: "Market Seasonality Engine (10Y / 15Y / ALL & YTD)"
-description: "Peta musiman lintas 14 aset makro menggunakan seri harga tersambung mulus 1973–2026 untuk mengukur tingkat kemenangan bulanan/kuartalan, return median, dan perbandingan lintasan Year-to-Date (YTD) terhadap pita P25–P75 historis."
+description: "Peta musiman lintas 14 aset makro menggunakan seri harga tersambung rasio 1973–2026 untuk mengukur tingkat kemenangan bulanan/kuartalan, return median, dan perbandingan lintasan Year-to-Date (YTD) terhadap pita P25–P75 historis."
 sidebar:
   label: "market_seasonality"
 ---
@@ -11,7 +11,7 @@ sidebar:
 
 ## Definisi
 
-Peta musiman lintas 14 aset makro menggunakan seri harga tersambung mulus 1973–2026 untuk mengukur tingkat kemenangan bulanan/kuartalan, return median, dan perbandingan lintasan Year-to-Date (YTD) terhadap pita P25–P75 historis.
+Peta musiman lintas 14 aset makro menggunakan seri harga tersambung rasio 1973–2026 untuk mengukur tingkat kemenangan bulanan/kuartalan, return median, dan perbandingan lintasan Year-to-Date (YTD) terhadap pita P25–P75 historis.
 
 ## Formula & Spesifikasi
 

@@ -42,6 +42,19 @@ interface FuturesOptionsCvolPanelsProps {
   readonly onSelectCvolSym: (sym: string) => void
 }
 
+const INVERSE_CME_OPT_CODES: Readonly<
+  Record<string, { readonly futures: string; readonly ccy: string; readonly spot: string }>
+> = {
+  JPU: { futures: "6J", ccy: "JPY", spot: "USDJPY" },
+  CAU: { futures: "6C", ccy: "CAD", spot: "USDCAD" },
+  CHU: { futures: "6S", ccy: "CHF", spot: "USDCHF" }
+}
+
+function isYieldVolCvol(cv: CvolSurfaceRow): boolean {
+  const sym = cv.symbol.toUpperCase()
+  return sym.endsWith("VY") || cv.label.toLowerCase().includes("yield")
+}
+
 export function FuturesOptionsCvolPanels({
   isId,
   palette,
@@ -55,6 +68,7 @@ export function FuturesOptionsCvolPanels({
   activeCvolHistory,
   onSelectCvolSym
 }: FuturesOptionsCvolPanelsProps) {
+  const inverseOpt = activeOpt ? (INVERSE_CME_OPT_CODES[activeOpt.product_code.toUpperCase()] ?? null) : null
   return (
     <div className="space-y-4">
       {activeOpt && activeOpt.top_strikes.length > 0 && (
@@ -98,6 +112,28 @@ export function FuturesOptionsCvolPanels({
             </div>
           }
         >
+          {inverseOpt && (
+            <div
+              className="mb-3 flex flex-wrap items-center gap-2 rounded-[4px] border px-3 py-1.5 text-[11px]"
+              style={{
+                borderColor: "var(--semantic-warn)",
+                background: "var(--semantic-warn-soft)",
+                color: "var(--ink-primary)"
+              }}
+            >
+              <span
+                className="font-mono-num rounded-[3px] px-1.5 py-0.5 text-[10px] font-semibold uppercase"
+                style={{ background: "var(--bg-surface)", color: "var(--semantic-warn)" }}
+              >
+                INVERSE QUOTE ({activeOpt.product_code} / {inverseOpt.spot})
+              </span>
+              <span style={{ color: "var(--ink-secondary)" }}>
+                {isId
+                  ? `Opsi ${activeOpt.product_code} berbasis futures ${inverseOpt.futures} (${inverseOpt.ccy} per USD, kebalikan dari spot ${inverseOpt.spot}). Call Wall ${activeOpt.product_code} bekerja sebagai support spot ${inverseOpt.spot}, sedangkan Put Wall bekerja sebagai resisten spot ${inverseOpt.spot}.`
+                  : `${activeOpt.product_code} options settle on ${inverseOpt.futures} (${inverseOpt.ccy} per USD, inverse of spot ${inverseOpt.spot}). ${activeOpt.product_code} Call Wall maps to spot ${inverseOpt.spot} support, and Put Wall maps to spot ${inverseOpt.spot} resistance.`}
+              </span>
+            </div>
+          )}
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={[...activeOpt.top_strikes]} margin={{ left: 4, right: 12 }}>
@@ -157,8 +193,8 @@ export function FuturesOptionsCvolPanels({
           glossaryKey="cvol_surface"
           beginnerSummary={
             isId
-              ? "CME CVOL mengukur volatilitas tersirat 30-hari resmi lintas Obligasi, Logam, Energi, dan FX. Skew positif (UpVar > DnVar) menandakan permintaan opsi Call naik; Skew negatif menandakan hedging sisi bawah."
-              : "Official CME 30-day implied volatility across Rates, Metals, Energy, and FX separating upside (UpVar) vs downside (DnVar) skew and tail convexity."
+              ? "CME CVOL mengukur volatilitas tersirat 30-hari resmi lintas Obligasi, Logam, Energi, dan FX. Pada aset harga, skew positif menandakan permintaan opsi Call naik; pada yield-vol obligasi (*VY), skew positif mencerminkan hedging kenaikan yield (tekanan jual obligasi)."
+              : "Official CME 30-day implied volatility across Rates, Metals, Energy, and FX. On price assets, positive skew reflects upside Call demand; on Treasury yield-vol (*VY), positive skew reflects higher-yield / bond-selloff hedging."
           }
           headerRight={
             cvolSymbols.length > 0 ? (
@@ -209,8 +245,25 @@ export function FuturesOptionsCvolPanels({
                     {cv.cvol !== null ? cv.cvol.toFixed(2) : "—"}
                   </div>
                   <div className="font-mono-num flex items-center justify-between text-[10px]">
-                    <span style={{ color: (cv.skew ?? 0) >= 1.5 ? "var(--semantic-profit)" : (cv.skew ?? 0) <= -1.5 ? "var(--semantic-loss)" : "var(--ink-muted)" }}>
-                      Skew {cv.skew !== null ? `${cv.skew >= 0 ? "+" : ""}${cv.skew.toFixed(2)}` : "—"}
+                    <span
+                      style={{
+                        color:
+                          cv.skew === null
+                            ? "var(--ink-muted)"
+                            : isYieldVolCvol(cv)
+                              ? cv.skew >= 1.5
+                                ? "var(--semantic-loss)"
+                                : cv.skew <= -1.5
+                                  ? "var(--semantic-profit)"
+                                  : "var(--ink-muted)"
+                              : cv.skew >= 1.5
+                                ? "var(--semantic-profit)"
+                                : cv.skew <= -1.5
+                                  ? "var(--semantic-loss)"
+                                  : "var(--ink-muted)"
+                      }}
+                    >
+                      Skew {cv.skew !== null ? `${cv.skew > 0 ? "+" : ""}${cv.skew.toFixed(2)}` : "—"}
                     </span>
                     <span style={{ color: "var(--ink-muted)" }}>
                       Cvx {cv.convexity !== null ? cv.convexity.toFixed(2) : "—"}

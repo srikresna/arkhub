@@ -10,6 +10,7 @@ import {
   YAxis
 } from "recharts"
 import type { CroMeucciPcaResult } from "@phark/shared"
+import { useTerminal } from "@/context/TerminalContext"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
 
@@ -18,7 +19,7 @@ interface QuantCroPcaChartsProps {
   readonly isId: boolean
 }
 
-const PC_BAR_COLORS = [
+const PC_BAR_COLORS_DARK = [
   "var(--accent-phi)",
   "#38bdf8",
   "#a78bfa",
@@ -26,7 +27,17 @@ const PC_BAR_COLORS = [
   "#fbbf24"
 ] as const
 
+const PC_BAR_COLORS_LIGHT = [
+  "var(--accent-phi)",
+  "#0284c7",
+  "#6d28d9",
+  "#047857",
+  "#b45309"
+] as const
+
 export function QuantCroPcaCharts({ pca, isId }: QuantCroPcaChartsProps) {
+  const { theme } = useTerminal()
+  const barColors = theme === "light" ? PC_BAR_COLORS_LIGHT : PC_BAR_COLORS_DARK
   const topFactors = pca.factors.slice(0, 5)
   const chartData = topFactors.map((f, idx) => ({
     id: f.id,
@@ -36,7 +47,7 @@ export function QuantCroPcaCharts({ pca, isId }: QuantCroPcaChartsProps) {
     color:
       idx === 0 && f.portfolioRiskSharePct >= 65
         ? "var(--semantic-loss)"
-        : (PC_BAR_COLORS[idx] ?? "var(--accent-phi)")
+        : (barColors[idx] ?? "var(--accent-phi)")
   }))
 
   if (topFactors.length === 0) {

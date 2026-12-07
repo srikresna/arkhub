@@ -117,16 +117,16 @@ export function MacroGlobal39CbMatrixCard({
     <FunnelPanel
       title={
         isId
-          ? `Radar Suku Bunga ${matrix?.total_banks ?? 39} Bank Sentral Dunia (BIS WS_CBPOL · G8 + ASEAN + EM)`
-          : `Global ${matrix?.total_banks ?? 39} Central Banks Policy Radar (BIS WS_CBPOL · G8 + ASEAN + EM)`
+          ? `Matriks Suku Bunga ${matrix?.total_banks ?? 39} Bank Sentral (BIS WS_CBPOL · G8 + ASEAN + EM)`
+          : `Global ${matrix?.total_banks ?? 39} Central Banks Policy Matrix (BIS WS_CBPOL · G8 + ASEAN + EM)`
       }
       stage="LOCAL"
       glossaryKey="global_39_cb_matrix"
       asOfUtc={matrix?.as_of ?? asOfUtc}
       beginnerSummary={
         isId
-          ? "Memantau suku bunga acuan resmi 39 bank sentral di seluruh dunia (termasuk Bank Indonesia, The Fed, ECB, BoJ, PBoC, RBI, Brasil, hingga Turki) beserta Indeks Difusi Global (% bank sentral yang memangkas vs menaikkan bunga 12 bulan terakhir). Klik baris mana pun untuk membuka grafik historis puluhan tahunnya."
-          : "Tracks official policy rates across 39 global central banks (G8, Asia/ASEAN including Bank Indonesia, Non-Euro Europe, LatAm, and MEA) alongside the Global Policy Diffusion Index (% cutting vs hiking over 12M). Click any row to inspect multi-decade BIS history."
+          ? "Memantau suku bunga acuan resmi 39 bank sentral dunia (termasuk Bank Indonesia, The Fed, ECB, BoJ, PBoC, RBI, Brasil, dan Turki) beserta Indeks Difusi Global (% bank sentral yang menaikkan vs memangkas bunga 12 bulan terakhir). Klik baris mana pun untuk membuka grafik historisnya."
+          : "Tracks official policy rates across 39 global central banks (G8, Asia/ASEAN including Bank Indonesia, Non-Euro Europe, LatAm, and MEA) alongside the Global Policy Diffusion Index (% hiking vs cutting over 12M). Click any row to inspect multi-decade BIS history."
       }
       headerRight={
         diff ? (
@@ -243,7 +243,7 @@ export function MacroGlobal39CbMatrixCard({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={isId ? "Cari Indonesia, BI, INR..." : "Filter Indonesia, BI, INR..."}
-                className="h-8 w-full rounded-[4px] border border-border bg-background pr-2.5 pl-8 text-xs text-foreground placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-phi)] focus:outline-none"
+                className="h-8 w-full rounded-[4px] border border-border bg-background pr-2.5 pl-8 text-xs text-foreground placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-phi)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]"
               />
             </div>
           </div>
@@ -268,8 +268,15 @@ export function MacroGlobal39CbMatrixCard({
                   return (
                     <tr
                       key={`${row.iso2}-${row.bank_code}`}
+                      tabIndex={0}
                       onClick={() => openSeriesProvenance(row.series_id)}
-                      className="cursor-pointer transition-colors hover:bg-secondary/50"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault()
+                          openSeriesProvenance(row.series_id)
+                        }
+                      }}
+                      className="cursor-pointer transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-phi)]"
                     >
                       <td className="px-2.5 py-2 font-sans">
                         <div className="flex items-center gap-2">

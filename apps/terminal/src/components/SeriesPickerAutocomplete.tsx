@@ -272,14 +272,14 @@ export function SeriesPickerAutocomplete({
           }}
           placeholder={placeholder ?? defaultPlaceholder}
           className={cn(
-            "font-mono-num w-full rounded-[4px] border border-border bg-card pr-2 pl-7 text-xs text-foreground outline-none transition-colors focus:border-[var(--accent-phi)]",
+            "font-mono-num w-full rounded-[4px] border border-border bg-card pr-2 pl-7 text-xs text-foreground transition-colors focus:border-[var(--accent-phi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]",
             compact ? "h-8" : "h-9"
           )}
         />
       </div>
 
       {open && (
-        <div className="floating-layer absolute left-0 right-0 z-50 mt-1 min-w-[300px] rounded-[6px] border border-[var(--border-strong)] bg-card p-2 shadow-xl">
+        <div className="floating-layer absolute left-0 right-0 z-50 mt-1 w-full rounded-[6px] border border-[var(--border-strong)] bg-card p-2 shadow-xl sm:min-w-[300px]">
           <div className="mb-1.5 flex flex-wrap gap-1 border-b border-border/70 pb-1.5">
             {DOMAIN_CHIPS.map((c) => (
               <button
@@ -288,7 +288,7 @@ export function SeriesPickerAutocomplete({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setChip(c.id)}
                 className={cn(
-                  "font-mono-num cursor-pointer rounded-[3px] border px-1.5 py-0.5 text-[9px] font-semibold uppercase transition-colors",
+                  "font-mono-num cursor-pointer rounded-[3px] border px-2 py-1 text-[10px] font-semibold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)] sm:px-1.5 sm:py-0.5 sm:text-[9px]",
                   chip === c.id
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
                     : "border-border bg-secondary/50 text-[var(--ink-muted)] hover:text-foreground"

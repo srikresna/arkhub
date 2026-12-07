@@ -13,17 +13,80 @@ import { cn } from "@/lib/utils"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import type { ChartDataRow, OverlaySeriesOption, RawFoundationCardItem } from "./richChartMath"
 
-export { ChartTooltip as RichChartTooltip, RECHARTS_LINE_CURSOR }
+export { RECHARTS_LINE_CURSOR }
+
+interface TooltipEntry {
+  readonly name?: string | number
+  readonly dataKey?: string | number
+  readonly value?: number | string | null
+  readonly color?: string
+  readonly stroke?: string
+  readonly fill?: string
+  readonly unit?: string
+}
+
+interface RichChartTooltipProps {
+  readonly active?: boolean
+  readonly label?: string | number
+  readonly payload?: readonly TooltipEntry[]
+  readonly valueFormatter?: (value: number | string, name: string) => string
+  readonly labelFormatter?: (label: string | number) => string
+  readonly isId?: boolean
+  readonly overlayObsDateByTs?: ReadonlyMap<string, Readonly<Record<string, string>>>
+  readonly overlayLatestAsOfByLabel?: ReadonlyMap<string, string>
+}
+
+export function RichChartTooltip({
+  active,
+  label,
+  payload,
+  valueFormatter,
+  labelFormatter,
+  isId = false,
+  overlayObsDateByTs,
+  overlayLatestAsOfByLabel
+}: RichChartTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null
+  const labelStr = label !== undefined && label !== null ? String(label) : ""
+  const obsMap = labelStr ? overlayObsDateByTs?.get(labelStr) : undefined
+
+  const wrappedValueFormatter = (value: number | string, name: string) => {
+    const base = valueFormatter
+      ? valueFormatter(value, name)
+      : typeof value === "number" && Number.isFinite(value)
+        ? value.toLocaleString("en-US", { maximumFractionDigits: 3 })
+        : String(value)
+    const obsTs = obsMap?.[name] ?? overlayLatestAsOfByLabel?.get(name)
+    if (obsTs) {
+      return `${base} (${isId ? "per" : "as of"} ${obsTs})`
+    }
+    return base
+  }
+
+  return (
+    <ChartTooltip
+      active={active}
+      label={label}
+      payload={payload}
+      valueFormatter={wrappedValueFormatter}
+      labelFormatter={labelFormatter}
+    />
+  )
+}
 
 interface MobileOverlayLegendProps {
+  readonly isId?: boolean
   readonly activeOverlays: readonly OverlaySeriesOption[]
+  readonly overlayAsOfById?: ReadonlyMap<string, string>
   readonly latestRow: ChartDataRow | null
   readonly isRebasedActive: boolean
   readonly getOverlayColor: (ov: OverlaySeriesOption, idx: number) => string
 }
 
 export function RichChartMobileOverlayLegend({
+  isId = false,
   activeOverlays,
+  overlayAsOfById,
   latestRow,
   isRebasedActive,
   getOverlayColor
@@ -34,6 +97,7 @@ export function RichChartMobileOverlayLegend({
         const color = getOverlayColor(ov, idx)
         const plottedVal = latestRow?.[`overlay${idx}`]
         const rawVal = ov.points[ov.points.length - 1]?.[1]
+        const asOf = overlayAsOfById?.get(ov.id) ?? ov.points[ov.points.length - 1]?.[0]?.slice(0, 10)
         const displayVal = isRebasedActive
           ? typeof plottedVal === "number"
             ? `${formatNumber(plottedVal, 1)} (idx)`
@@ -46,6 +110,11 @@ export function RichChartMobileOverlayLegend({
             <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
             <span className="max-w-[110px] truncate text-[var(--ink-secondary)]">{ov.label}:</span>
             <strong style={{ color }}>{displayVal}</strong>
+            {asOf && (
+              <span className="text-[9px] text-[var(--ink-muted)]">
+                ({isId ? "per" : "as of"} {asOf})
+              </span>
+            )}
           </span>
         )
       })}
@@ -59,6 +128,10 @@ interface RichChartCorrPaneProps {
   readonly isMobile: boolean
   readonly isRebasedActive: boolean
   readonly activeOverlays: readonly OverlaySeriesOption[]
+  readonly corrWindowLabel?: string
+  readonly corrWindowCount?: number
+  readonly corrObsUnitId?: string
+  readonly corrObsUnitEn?: string
   readonly corrPaneData: {
     readonly rows: Record<string, string | number | undefined>[]
     readonly latest: (number | null)[]
@@ -73,6 +146,10 @@ export function RichChartCorrPane({
   isMobile,
   isRebasedActive,
   activeOverlays,
+  corrWindowLabel = "60D",
+  corrWindowCount = 60,
+  corrObsUnitId = "hari",
+  corrObsUnitEn = "daily",
   corrPaneData,
   getOverlayColor
 }: RichChartCorrPaneProps) {
@@ -80,7 +157,7 @@ export function RichChartCorrPane({
     <div className="rounded-[5px] border border-border/80 bg-secondary/25 px-2.5 py-2">
       <div className="font-mono-num mb-1 flex flex-wrap items-center justify-between gap-2 text-[10px]">
         <span className="font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-          {isId ? "Korelasi Bergulir 60D" : "60D Rolling Correlation"}
+          {isId ? `Korelasi Bergulir ${corrWindowLabel}` : `${corrWindowLabel} Rolling Correlation`}
         </span>
         <div className="flex flex-wrap items-center gap-3">
           {activeOverlays.map((ov, idx) => {
@@ -135,7 +212,7 @@ export function RichChartCorrPane({
                   key={ov.id}
                   type="monotone"
                   dataKey={`corr${idx}`}
-                  name={`Corr 60D · ${ov.label}`}
+                  name={`Corr ${corrWindowLabel} · ${ov.label}`}
                   stroke={getOverlayColor(ov, idx)}
                   strokeWidth={1.6}
                   dot={false}
@@ -149,8 +226,8 @@ export function RichChartCorrPane({
       ) : (
         <div className="font-mono-num py-3 text-center text-[10px] text-[var(--ink-muted)]">
           {isId
-            ? "Butuh minimal 60 hari observasi yang tumpang tindih untuk korelasi 60D."
-            : "Requires at least 60 overlapping daily observations for 60D correlation."}
+            ? `Butuh minimal ${corrWindowCount} observasi ${corrObsUnitId} yang tumpang tindih untuk korelasi ${corrWindowLabel}.`
+            : `Requires at least ${corrWindowCount} overlapping ${corrObsUnitEn} observations for ${corrWindowLabel} correlation.`}
         </div>
       )}
     </div>

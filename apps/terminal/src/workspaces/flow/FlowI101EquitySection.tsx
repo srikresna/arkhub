@@ -28,6 +28,17 @@ function stateBadge(state: string | null | undefined): "profit" | "loss" | "warn
   return "outline"
 }
 
+function stateToneColor(state: string | null | undefined, fallbackVal: number | null | undefined): string {
+  if (state) {
+    const v = stateBadge(state)
+    if (v === "profit") return "var(--semantic-profit)"
+    if (v === "loss") return "var(--semantic-loss)"
+    if (v === "warn") return "var(--semantic-warn)"
+    return "var(--ink-secondary)"
+  }
+  return toneColor(fallbackVal)
+}
+
 interface FlowI101EquitySectionProps {
   readonly isId: boolean
   readonly forwardErp: ForwardErpPayload | null | undefined
@@ -88,8 +99,8 @@ export function FlowI101EquitySection({
       }
       beginnerSummary={
         isId
-          ? "Menghitung Forward NTM P/E dan Equity Risk Premium (ERP) berbobot kapitalisasi Top-50 S&P 500 terhadap UST 10Y dan TIPS 10Y, difusi rekomendasi analis & target harga (Top/Bottom 5), serta keluasan & momentum revisi EPS 30D/90D pada 11 sektor GICS."
-          : "Tracks cap-weighted Top-50 SPY Forward NTM P/E and Forward ERP over 10Y UST & TIPS, sell-side upgrade diffusion & implied target upside (Top/Bottom 5), and 11-sector NTM EPS revision breadth and 30D/90D momentum."
+          ? "Panel ini membandingkan imbal hasil laba saham besar AS terhadap yield obligasi 10Y (ERP) beserta arah revisi target laba analis. ERP rendah atau revisi turun berarti ruang kenaikan makin sempit; ERP tinggi disertai revisi naik menunjukkan dukungan fundamental yang lebih kuat."
+          : "This panel compares Top-50 US equity forward earnings yield against 10Y Treasury yields (ERP) alongside analyst EPS and target revisions. Compressed ERP or downgrades signal tighter upside; wider ERP with upgrades signals stronger fundamental support."
       }
     >
       {isLoading ? (
@@ -123,7 +134,7 @@ export function FlowI101EquitySection({
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">Fwd ERP vs 10Y</div>
               <div
                 className="font-mono-num mt-0.5 text-lg font-semibold"
-                style={{ color: toneColor(forwardErp?.erpVs10yPct) }}
+                style={{ color: stateToneColor(forwardErp?.state, forwardErp?.erpVs10yPct) }}
               >
                 {fmtSigned(forwardErp?.erpVs10yPct, 2, "%")}
               </div>
@@ -157,7 +168,7 @@ export function FlowI101EquitySection({
               </div>
               <div
                 className="font-mono-num mt-0.5 text-lg font-semibold"
-                style={{ color: toneColor(sellside?.upgradeDiffusionPct) }}
+                style={{ color: stateToneColor(sellside?.upgradeState, sellside?.upgradeDiffusionPct) }}
               >
                 {fmtSigned(sellside?.upgradeDiffusionPct, 1, "%")}
               </div>
@@ -177,7 +188,7 @@ export function FlowI101EquitySection({
               </div>
               <div
                 className="font-mono-num mt-0.5 text-lg font-semibold"
-                style={{ color: toneColor(sellside?.impliedUpsidePct) }}
+                style={{ color: stateToneColor(sellside?.upsideState, sellside?.impliedUpsidePct) }}
               >
                 {fmtSigned(sellside?.impliedUpsidePct, 1, "%")}
               </div>

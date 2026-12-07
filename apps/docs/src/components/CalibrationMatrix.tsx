@@ -45,6 +45,25 @@ function statusClass(status: string): string {
 
 export function CalibrationMatrix({ rows, lang }: CalibrationMatrixProps) {
   const [group, setGroup] = useState<string>("ALL")
+  const [activeMetric, setActiveMetric] = useState<"n" | "hac" | "maxdd" | null>(null)
+
+  const metricDescriptions = useMemo(
+    () => ({
+      n:
+        lang === "en"
+          ? "Number of historical signal observations"
+          : "Jumlah observasi sinyal historis",
+      hac:
+        lang === "en"
+          ? "Newey-West autocorrelation and heteroskedasticity-adjusted p-value"
+          : "Nilai-p Newey-West HAC (tahan autokorelasi dan heteroskedastisitas)",
+      maxdd:
+        lang === "en"
+          ? "Maximum historical peak-to-trough drawdown"
+          : "Penurunan maksimum dari puncak ke lembah historis",
+    }),
+    [lang],
+  )
 
   const filtered = useMemo(() => {
     if (group === "ALL") {
@@ -82,11 +101,50 @@ export function CalibrationMatrix({ rows, lang }: CalibrationMatrixProps) {
               <th>{lang === "en" ? "Asset" : "Aset"}</th>
               <th>{lang === "en" ? "Group" : "Grup"}</th>
               <th>{lang === "en" ? "Status" : "Status"}</th>
-              <th title={lang === "en" ? "Number of historical signal observations" : "Jumlah observasi sinyal historis"}>n</th>
+              <th>
+                <button
+                  type="button"
+                  className="ark-th-help"
+                  aria-describedby="ark-cal-desc-n"
+                  onFocus={() => setActiveMetric("n")}
+                  onBlur={() => setActiveMetric(null)}
+                  onMouseEnter={() => setActiveMetric("n")}
+                  onMouseLeave={() => setActiveMetric(null)}
+                  onClick={() => setActiveMetric((prev) => (prev === "n" ? null : "n"))}
+                >
+                  n
+                </button>
+              </th>
               <th>{lang === "en" ? "20d Sharpe (Before → After)" : "Sharpe 20d (Sebelum → Sesudah)"}</th>
               <th>{lang === "en" ? "20d IC" : "IC 20d"}</th>
-              <th title={lang === "en" ? "Newey-West autocorrelation & heteroskedasticity-adjusted p-value" : "Nilai-p Newey-West HAC (tahan autokorelasi & heteroskedastisitas)"}>HAC p</th>
-              <th title={lang === "en" ? "Maximum historical peak-to-trough drawdown" : "Penurunan maksimum dari puncak ke lembah historis"}>{lang === "en" ? "MaxDD" : "MaxDD"}</th>
+              <th>
+                <button
+                  type="button"
+                  className="ark-th-help"
+                  aria-describedby="ark-cal-desc-hac"
+                  onFocus={() => setActiveMetric("hac")}
+                  onBlur={() => setActiveMetric(null)}
+                  onMouseEnter={() => setActiveMetric("hac")}
+                  onMouseLeave={() => setActiveMetric(null)}
+                  onClick={() => setActiveMetric((prev) => (prev === "hac" ? null : "hac"))}
+                >
+                  HAC p
+                </button>
+              </th>
+              <th>
+                <button
+                  type="button"
+                  className="ark-th-help"
+                  aria-describedby="ark-cal-desc-maxdd"
+                  onFocus={() => setActiveMetric("maxdd")}
+                  onBlur={() => setActiveMetric(null)}
+                  onMouseEnter={() => setActiveMetric("maxdd")}
+                  onMouseLeave={() => setActiveMetric(null)}
+                  onClick={() => setActiveMetric((prev) => (prev === "maxdd" ? null : "maxdd"))}
+                >
+                  MaxDD
+                </button>
+              </th>
               <th>{lang === "en" ? "Note" : "Catatan"}</th>
             </tr>
           </thead>
@@ -117,6 +175,21 @@ export function CalibrationMatrix({ rows, lang }: CalibrationMatrixProps) {
           </tbody>
         </table>
       </div>
+
+      <dl className="ark-table-legend">
+        <div className="ark-table-legend-item" data-active={activeMetric === "n" ? "true" : "false"}>
+          <dt className="ark-table-legend-term">n:</dt>
+          <dd id="ark-cal-desc-n" style={{ margin: 0 }}>{metricDescriptions.n}</dd>
+        </div>
+        <div className="ark-table-legend-item" data-active={activeMetric === "hac" ? "true" : "false"}>
+          <dt className="ark-table-legend-term">HAC p:</dt>
+          <dd id="ark-cal-desc-hac" style={{ margin: 0 }}>{metricDescriptions.hac}</dd>
+        </div>
+        <div className="ark-table-legend-item" data-active={activeMetric === "maxdd" ? "true" : "false"}>
+          <dt className="ark-table-legend-term">MaxDD:</dt>
+          <dd id="ark-cal-desc-maxdd" style={{ margin: 0 }}>{metricDescriptions.maxdd}</dd>
+        </div>
+      </dl>
     </div>
   )
 }

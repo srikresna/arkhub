@@ -22,8 +22,8 @@ export const INSTITUTIONAL_TRIGGER_OPTIONS: readonly InstitutionalTriggerOption[
     key: "xccy_shortage",
     labelId: "Kelangkaan USD XCCY Offshore",
     labelEn: "Offshore USD XCCY Shortage",
-    descId: "Pasangan G4 masuk zona USD_SHORTAGE (≤ −25bp EUR/GBP, ≤ −45bp JPY)",
-    descEn: "G4 pair enters USD_SHORTAGE (≤ −25bp EUR/GBP, ≤ −45bp JPY)"
+    descId: "Pasangan G4 masuk zona kelangkaan USD (≤ −25bp EUR/GBP, ≤ −45bp JPY)",
+    descEn: "G4 pair enters USD shortage zone (≤ −25bp EUR/GBP, ≤ −45bp JPY)"
   },
   {
     key: "repo_sofr_stress",
@@ -85,7 +85,7 @@ export const INSTITUTIONAL_TRIGGER_OPTIONS: readonly InstitutionalTriggerOption[
     key: "fx_cb_verbal_intervention",
     labelId: "Intervensi Verbal Bank Sentral G8",
     labelEn: "G8 Central Bank Verbal Intervention",
-    descId: "Rilis resmi/pidato bank sentral G8 bertanda verbal_intervention_flag aktif",
+    descId: "Rilis resmi atau pidato bank sentral G8 bertanda intervensi verbal FX aktif",
     descEn: "G8 central bank release or speech flagged for FX verbal intervention"
   }
 ]
@@ -172,7 +172,7 @@ export function AlertPresetStrip({
               <span className="font-mono-num inline-flex shrink-0 items-center gap-0.5 text-[9px] uppercase">
                 {exists ? (
                   <>
-                    <Check size={10} />
+                    <Check size={10} aria-hidden="true" />
                     <span>{isId ? "Aktif" : "Active"}</span>
                   </>
                 ) : (

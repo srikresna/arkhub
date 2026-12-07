@@ -3,9 +3,8 @@ import { useQuery } from "@tanstack/react-query"
 import { isModifiedFromDefault, WATCH_PRESETS } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { useWatchCompute } from "@/hooks/useWatchCompute"
-import { watchApi, type AssetImpactItem } from "@/lib/api"
-import { formatNumber, formatSigned } from "@/lib/format"
-import type { PageId } from "@/lib/navigation"
+import { watchApi, watchI101Api, type AssetImpactItem } from "@/lib/api"
+import { formatSigned } from "@/lib/format"
 import { PresetControlBar } from "@/components/PresetControlBar"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { useCrmSync } from "@/components/CrmBridgeActions"
@@ -20,11 +19,13 @@ import type {
   DailyPolicyPulseData
 } from "./macro/MacroDailyPulsePanel"
 import {
+  buildOverviewHeroKpis,
   OverviewKpiHeader,
   OverviewRiskVetoesBanner,
   type HeroKpiItem
 } from "./overview/OverviewKpiHeader"
 import {
+  isAssetDisplayOnlyPendingRq09,
   OverviewAssetMap,
   OverviewPinnedWatchlist,
   type OverviewRecomputedAsset
@@ -35,6 +36,7 @@ import {
 } from "./overview/OverviewBeginnerFlow"
 import { OverviewInstStressStrip } from "./overview/OverviewInstStressStrip"
 import { DailyActionSheetCard } from "./overview/DailyActionSheetCard"
+import { normalizeDecisionSheetResponse } from "./overview/dailyActionSheetHelpers"
 
 export function OverviewWorkspace() {
   const {
@@ -43,6 +45,7 @@ export function OverviewWorkspace() {
     setPage,
     openAssetDeepDive,
     openCatalogSeries,
+    openSeriesProvenance,
     watchlist,
     toggleWatchlistSymbol
   } = useTerminal()
@@ -70,6 +73,13 @@ export function OverviewWorkspace() {
     queryKey: ["watch", "quant", "workbench"],
     queryFn: watchApi.quantWorkbench,
     staleTime: 120_000
+  })
+
+  const sheetQuery = useQuery({
+    queryKey: ["watch", "i101", "decision-sheet"],
+    queryFn: () => watchI101Api.decisionSheet(),
+    staleTime: 60_000,
+    retry: false
   })
 
   const {
@@ -158,153 +168,15 @@ export function OverviewWorkspace() {
     return { delta: null, windowLabel: `${lookback}${unit}` }
   }, [modified, liveMacro, activeRegimeScore, canonicalRegime, calcParams.deltaLookbackDays, isId])
 
-  const heroKpis = useMemo<HeroKpiItem[]>(() => {
-    const bundles = macroQuery.data?.seriesBundles
-    const liqPayload = (macroQuery.data?.liquidity ?? null) as {
-      readonly history?: readonly {
-        readonly ts?: string
-        readonly net_liquidity_b?: number | null
-        readonly net_liquidity?: number | null
-      }[]
-      readonly latest?: { readonly ts?: string; readonly net_liquidity_b?: number | null } | null
-      readonly net_liquidity_b?: number | null
-    } | null
-    const rawLiqHistory = (liqPayload?.history ?? [])
-      .map((h) => {
-        const val =
-          typeof h.net_liquidity_b === "number" && Number.isFinite(h.net_liquidity_b)
-            ? h.net_liquidity_b
-            : typeof h.net_liquidity === "number" && Number.isFinite(h.net_liquidity)
-              ? h.net_liquidity
-              : null
-        return h.ts && val !== null ? ([h.ts, val] as const) : null
-      })
-      .filter((pt): pt is readonly [string, number] => pt !== null)
-    const walclFallback = (bundles?.["FRED:WALCL"]?.points ?? [])
-      .filter((p) => Number.isFinite(p[1]))
-      .map(([ts, v]) => [ts, v >= 1e5 ? v / 1000 : v] as const)
-    const liqHistory = rawLiqHistory.length > 0 ? rawLiqHistory : walclFallback
-    const latestLiqB =
-      liqHistory.length > 0
-        ? liqHistory[liqHistory.length - 1][1]
-        : typeof liqPayload?.latest?.net_liquidity_b === "number" && Number.isFinite(liqPayload.latest.net_liquidity_b)
-          ? liqPayload.latest.net_liquidity_b
-          : typeof liqPayload?.net_liquidity_b === "number" && Number.isFinite(liqPayload.net_liquidity_b)
-            ? liqPayload.net_liquidity_b
-            : null
-    const normalizedLiqT =
-      latestLiqB !== null
-        ? Math.abs(latestLiqB) >= 1e5
-          ? latestLiqB / 1e6
-          : latestLiqB / 1000
-        : null
-
-    const buildDelta = (pts: readonly (readonly [string, number])[]) => {
-      if (pts.length < 2) return null
-      const last = pts[pts.length - 1][1]
-      const idx = Math.max(0, pts.length - 1 - Math.min(20, pts.length - 1))
-      const diff = last - pts[idx][1]
-      return Number.isFinite(diff) ? diff : null
-    }
-
-    const dfii10 = (bundles?.["FRED:DFII10"]?.points ?? []).filter((p) => Number.isFinite(p[1]))
-    const dxyPrimary = (bundles?.["FRED:DTWEXBGS"]?.points ?? []).filter((p) => Number.isFinite(p[1]))
-    const dxyFallback = (bundles?.["PRICE:DXY"]?.points ?? []).filter((p) => Number.isFinite(p[1]))
-    const usingDxySpotFallback = dxyPrimary.length === 0 && dxyFallback.length > 0
-    const dxy = dxyPrimary.length > 0 ? dxyPrimary : dxyFallback
-    const dxySeriesId = usingDxySpotFallback ? "PRICE:DXY" : "FRED:DTWEXBGS"
-    const hyOas = (bundles?.["FRED:BAMLH0A0HYM2"]?.points ?? []).filter((p) => Number.isFinite(p[1]))
-    const liqDeltaRaw = buildDelta(liqHistory)
-    const liqDeltaB =
-      liqDeltaRaw !== null
-        ? Math.abs(latestLiqB ?? 0) >= 1e5
-          ? liqDeltaRaw / 1000
-          : liqDeltaRaw
-        : null
-
-    return [
-      {
-        id: "FRED:DFII10",
-        label: "10Y Real Yield (TIPS)",
-        value:
-          dfii10.length > 0
-            ? `${formatNumber(dfii10[dfii10.length - 1][1], 2)}%`
-            : typeof impactQuery.data?.impact?.macro_backdrop?.real_yield_10y === "number"
-              ? `${formatNumber(impactQuery.data.impact.macro_backdrop.real_yield_10y, 2)}%`
-              : "—",
-        delta: buildDelta(dfii10),
-        deltaText:
-          buildDelta(dfii10) !== null ? `${formatSigned(buildDelta(dfii10)! * 100, 0)} bp (20D)` : null,
-        asOf: dfii10.length > 0 ? dfii10[dfii10.length - 1][0] : null,
-        points: dfii10,
-        targetPage: "macro_curve" as PageId,
-        seriesId: "FRED:DFII10",
-        tooltipId:
-          "Bunga riil obligasi AS 10Y setelah dikurangi inflasi. Jika naik, biaya uang mahal dan menekan emas serta saham teknologi.",
-        tooltipEn:
-          "10Y US real yield after inflation. Rising TIPS tightens financial conditions and pressures gold & growth stocks."
-      },
-      {
-        id: dxySeriesId,
-        label: usingDxySpotFallback ? "US Dollar Index (DXY)" : "Broad USD Index",
-        value:
-          dxy.length > 0
-            ? formatNumber(dxy[dxy.length - 1][1], 2)
-            : typeof impactQuery.data?.impact?.macro_backdrop?.broad_usd === "number"
-              ? formatNumber(impactQuery.data.impact.macro_backdrop.broad_usd, 2)
-              : "—",
-        delta: buildDelta(dxy),
-        deltaText: buildDelta(dxy) !== null ? `${formatSigned(buildDelta(dxy), 2)} (20D)` : null,
-        asOf: dxy.length > 0 ? dxy[dxy.length - 1][0] : null,
-        points: dxy,
-        targetPage: "risk_vol" as PageId,
-        seriesId: dxySeriesId,
-        tooltipId:
-          "Kekuatan dolar AS terhadap mata uang mitra dagang utama. Dolar menguat cenderung menekan komoditas & kripto.",
-        tooltipEn:
-          "Trade-weighted US dollar strength. A stronger dollar generally tightens global liquidity and weighs on commodities & crypto."
-      },
-      {
-        id: "NET_LIQUIDITY",
-        label: "Fed Net Liquidity",
-        value: normalizedLiqT !== null ? `$${normalizedLiqT.toFixed(2)}T` : "—",
-        delta: liqDeltaB,
-        deltaText: liqDeltaB !== null ? `${formatSigned(liqDeltaB, 0)}B (20D)` : null,
-        asOf:
-          liqHistory.length > 0
-            ? liqHistory[liqHistory.length - 1][0]
-            : (liqPayload?.latest?.ts ?? null),
-        points: liqHistory,
-        targetPage: "liq_global" as PageId,
-        seriesId: "FRED:WALCL",
-        tooltipId:
-          "Uang bersih The Fed yang beredar (WALCL − TGA − ON RRP). Naik berarti bahan bakar likuiditas untuk aset risiko bertambah.",
-        tooltipEn:
-          "Net dollar liquidity circulating from the Fed (WALCL − TGA − ON RRP). Rising liquidity supports risk assets."
-      },
-      {
-        id: "FRED:BAMLH0A0HYM2",
-        label: "US High-Yield OAS",
-        value:
-          hyOas.length > 0
-            ? `${formatNumber(hyOas[hyOas.length - 1][1], 2)}%`
-            : typeof impactQuery.data?.impact?.macro_backdrop?.hy_oas === "number"
-              ? `${formatNumber(impactQuery.data.impact.macro_backdrop.hy_oas, 2)}%`
-              : "—",
-        delta: buildDelta(hyOas),
-        deltaText:
-          buildDelta(hyOas) !== null ? `${formatSigned(buildDelta(hyOas)! * 100, 0)} bp (20D)` : null,
-        asOf: hyOas.length > 0 ? hyOas[hyOas.length - 1][0] : null,
-        points: hyOas,
-        targetPage: "risk_credit" as PageId,
-        seriesId: "FRED:BAMLH0A0HYM2",
-        tooltipId:
-          "Selisih bunga obligasi korporasi berisiko tinggi vs US Treasury. Melebar cepat (>5%) menandakan stres kredit dan risk-off.",
-        tooltipEn:
-          "Extra yield demanded for high-yield corporate debt over US Treasuries. Rapid widening (>5%) signals credit stress and risk-off."
-      }
-    ]
-  }, [macroQuery.data?.seriesBundles, macroQuery.data?.liquidity, impactQuery.data?.impact])
+  const heroKpis = useMemo<HeroKpiItem[]>(
+    () =>
+      buildOverviewHeroKpis({
+        seriesBundles: macroQuery.data?.seriesBundles,
+        liquidity: macroQuery.data?.liquidity,
+        macroBackdrop: impactQuery.data?.impact?.macro_backdrop
+      }),
+    [macroQuery.data?.seriesBundles, macroQuery.data?.liquidity, impactQuery.data?.impact?.macro_backdrop]
+  )
 
   const recomputedAssets = useMemo<OverviewRecomputedAsset[]>(() => {
     const rawAssets = impactQuery.data?.impact?.assets ?? []
@@ -333,17 +205,44 @@ export function OverviewWorkspace() {
     [recomputedAssets, watchlistOnly, watchlistSet]
   )
 
-  const counts = useMemo(() => {
-    let tailwind = 0
-    let mixed = 0
-    let headwind = 0
+  const { counts, pitCounts, displayOnlyCounts } = useMemo(() => {
+    const all = { tailwind: 0, mixed: 0, headwind: 0 }
+    const pit = { total: 0, tailwind: 0, mixed: 0, headwind: 0 }
+    const disp = { total: 0, tailwind: 0, mixed: 0, headwind: 0 }
     for (const item of visibleAssets) {
-      if (item.live.verdict === "TAILWIND") tailwind += 1
-      else if (item.live.verdict === "HEADWIND") headwind += 1
-      else mixed += 1
+      const bucket = isAssetDisplayOnlyPendingRq09(item.canonical) ? disp : pit
+      bucket.total += 1
+      if (item.live.verdict === "TAILWIND") {
+        all.tailwind += 1
+        bucket.tailwind += 1
+      } else if (item.live.verdict === "HEADWIND") {
+        all.headwind += 1
+        bucket.headwind += 1
+      } else {
+        all.mixed += 1
+        bucket.mixed += 1
+      }
     }
-    return { tailwind, mixed, headwind }
+    return { counts: all, pitCounts: pit, displayOnlyCounts: disp }
   }, [visibleAssets])
+
+  const vetoedSymbols = useMemo(() => {
+    const out = new Set<string>()
+    for (const a of impactQuery.data?.impact?.assets ?? []) {
+      if (a.crypto_risk_context?.veto_active || a.fx_risk_context?.carry_veto_active) {
+        out.add(a.symbol.toUpperCase())
+      }
+    }
+    if (sheetQuery.data) {
+      const norm = normalizeDecisionSheetResponse(sheetQuery.data)
+      for (const row of norm.items) {
+        if (row.vetoActive || row.maxRiskScalar <= 0 || row.bucket === "FLAT_VETOED") {
+          out.add(row.symbol.toUpperCase())
+        }
+      }
+    }
+    return out
+  }, [impactQuery.data?.impact?.assets, sheetQuery.data])
 
   const digest = impactQuery.data?.morningDigest ?? macroQuery.data?.morningDigest ?? null
   const changes = digest?.material_changes ?? []
@@ -509,6 +408,7 @@ export function OverviewWorkspace() {
       <OverviewPinnedWatchlist
         isId={isId}
         pinnedWatchlistItems={pinnedWatchlistItems}
+        vetoedSymbols={vetoedSymbols}
         activePlans={activePlans}
         openTrades={openTrades}
         nextHighImpact={nextHighImpact}
@@ -527,12 +427,14 @@ export function OverviewWorkspace() {
         heroKpis={heroKpis}
         onNavigatePage={setPage}
         onOpenCatalogSeries={openCatalogSeries}
+        onOpenSeriesProvenance={openSeriesProvenance}
       />
 
       <OverviewInstStressStrip
         isId={isId}
         deepBundles={macroQuery.data?.deepBundles}
         onNavigatePage={setPage}
+        onOpenSeriesProvenance={openSeriesProvenance}
       />
 
       <LiveVerdictBanner
@@ -592,6 +494,8 @@ export function OverviewWorkspace() {
         watchlistSet={watchlistSet}
         catalogCountLabel={catalogCountLabel}
         counts={counts}
+        pitCounts={pitCounts}
+        displayOnlyCounts={displayOnlyCounts}
         visibleAssets={visibleAssets}
         activePlans={activePlans}
         openTrades={openTrades}
@@ -605,6 +509,7 @@ export function OverviewWorkspace() {
         locale={locale}
         isId={isId}
         digest={digest}
+        vetoedSymbols={vetoedSymbols}
         changes={changes}
         todayEvents={todayEvents}
         upcomingAuctions={upcomingAuctions}

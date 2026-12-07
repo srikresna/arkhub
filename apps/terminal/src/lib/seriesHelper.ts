@@ -16,6 +16,7 @@ import type { WatchSeriesBundleEntry } from "@/lib/api"
 export function normalizeVerdictFreq(freq: string | null | undefined): VerdictFreq {
   const f = (freq ?? "D").trim().toUpperCase()
   if (f === "W" || f === "M" || f === "Q") return f
+  if (f === "A" || f === "Y" || f === "ANNUAL" || f === "E" || f === "EVENT") return "Q"
   return "D"
 }
 
@@ -46,6 +47,7 @@ export function buildSeriesVerdictInput(opts: {
     .filter((p) => Number.isFinite(p[1]))
     .sort((a, b) => a[0].localeCompare(b[0]))
   const latest = clean.length > 0 ? clean[clean.length - 1] : null
+  const rawFreq = (opts.freq ?? "D").trim().toUpperCase()
   const freq = normalizeVerdictFreq(opts.freq)
 
   const lookbackObs =
@@ -72,15 +74,23 @@ export function buildSeriesVerdictInput(opts: {
   const pct = percentileRank(values, Math.min(baselineObs, Math.max(10, values.length)))
 
   const deltaWindowLabel =
-    freq === "D"
+    rawFreq === "A" || rawFreq === "Y" || rawFreq === "ANNUAL"
       ? opts.lang === "id"
-        ? `${opts.params.deltaLookbackDays}h`
-        : `${opts.params.deltaLookbackDays}d`
-      : freq === "W"
-        ? `${lookbackObs}w`
-        : freq === "M"
-          ? `${lookbackObs}m`
-          : `${lookbackObs}q`
+        ? "1th"
+        : "1y"
+      : rawFreq === "E" || rawFreq === "EVENT"
+        ? opts.lang === "id"
+          ? "1 rilis"
+          : "1 ev"
+        : freq === "D"
+          ? opts.lang === "id"
+            ? `${opts.params.deltaLookbackDays}h`
+            : `${opts.params.deltaLookbackDays}d`
+          : freq === "W"
+            ? `${lookbackObs}w`
+            : freq === "M"
+              ? `${lookbackObs}m`
+              : `${lookbackObs}q`
 
   const modified = isModifiedFromDefault(opts.params)
 

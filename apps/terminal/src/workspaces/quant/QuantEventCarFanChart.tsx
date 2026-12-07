@@ -21,14 +21,20 @@ export interface QuantEventCarFanChartProps {
   readonly activeSlice: QuantEventBucketSlice | null
   readonly theme: "dark" | "light"
   readonly isId: boolean
+  readonly carAsset?: string
+  readonly onChangeCarAsset?: (symbol: string) => void
 }
 
 export function QuantEventCarFanChart({
   activeSlice,
   theme,
-  isId
+  isId,
+  carAsset: controlledCarAsset,
+  onChangeCarAsset
 }: QuantEventCarFanChartProps) {
-  const [carAsset, setCarAsset] = useState<string>("XAUUSD")
+  const [internalCarAsset, setInternalCarAsset] = useState<string>("XAUUSD")
+  const carAsset = controlledCarAsset ?? internalCarAsset
+  const setCarAsset = onChangeCarAsset ?? setInternalCarAsset
 
   const selectableAssets = useMemo(
     () => orderQuantAssets(Object.keys(activeSlice?.assets ?? {})),
@@ -92,8 +98,8 @@ export function QuantEventCarFanChart({
           <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
             {carLowSample
               ? isId
-                ? "Sampel kecil (n < 5) — pita kuartil disembunyikan untuk mencegah ilusi presisi"
-                : "Small sample (n < 5) — quartile band hidden to avoid false precision"
+                ? "Sampel kecil (n < 5): pita kuartil disembunyikan untuk mencegah ilusi presisi"
+                : "Small sample (n < 5): quartile band hidden to avoid false precision"
               : hasMeanSeries
                 ? isId
                   ? "Basis 0.0% pada t−1 · Pita arsiran P25–P75 · Garis tebal Median · Garis putus Mean"

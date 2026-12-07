@@ -94,6 +94,11 @@ function eiaSeriesToCanonical(rawId: string): string | null {
   return EIA_RAW_TO_CANONICAL[key] ?? null
 }
 
+function isSprSeries(seriesId: string): boolean {
+  const key = seriesId.trim().toUpperCase()
+  return key === "WCSSTUS1" || key === "EIA:CRUDE_SPR" || key.includes("SPR")
+}
+
 export function FlowI095MetalsEnergyCard({
   isId,
   deepBundles,
@@ -136,7 +141,7 @@ export function FlowI095MetalsEnergyCard({
       asOfUtc={data?.as_of ?? asOfUtc}
       beginnerSummary={
         isId
-          ? "Mengukur kemencengan risiko opsi CME (RNSK & skew 25-delta), momentum kurva carry logam (HG/SI/GC/PL), rasio stok fisik COMEX Registered vs Eligible, serta inventaris energi mingguan EIA AS."
+          ? "Mengukur asimetri (skew) opsi CME (RNSK & skew 25-delta), momentum kurva carry logam (HG/SI/GC/PL), rasio stok fisik COMEX Registered vs Eligible, serta inventaris energi mingguan EIA AS."
           : "Measures CME option-implied risk-neutral skewness (RNSK & 25d skew), metals futures basis-momentum (HG/SI/GC/PL), COMEX Registered vs Eligible warehouse inventory ratios, and official US EIA weekly energy stocks."
       }
       headerRight={
@@ -193,8 +198,23 @@ export function FlowI095MetalsEnergyCard({
                       return (
                         <tr
                           key={row.symbol}
+                          tabIndex={sid ? 0 : undefined}
                           onClick={sid ? () => openSeriesProvenance(sid) : undefined}
-                          className={sid ? "cursor-pointer hover:bg-secondary/50" : undefined}
+                          onKeyDown={
+                            sid
+                              ? (e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault()
+                                    openSeriesProvenance(sid)
+                                  }
+                                }
+                              : undefined
+                          }
+                          className={
+                            sid
+                              ? "cursor-pointer hover:bg-secondary/50 focus-visible:bg-secondary/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-phi)]"
+                              : undefined
+                          }
                         >
                           <td className="px-2.5 py-1.5 font-semibold text-[var(--accent-phi)]">
                             {row.symbol}
@@ -256,8 +276,23 @@ export function FlowI095MetalsEnergyCard({
                       return (
                         <tr
                           key={row.symbol}
+                          tabIndex={sid ? 0 : undefined}
                           onClick={sid ? () => openSeriesProvenance(sid) : undefined}
-                          className={sid ? "cursor-pointer hover:bg-secondary/50" : undefined}
+                          onKeyDown={
+                            sid
+                              ? (e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault()
+                                    openSeriesProvenance(sid)
+                                  }
+                                }
+                              : undefined
+                          }
+                          className={
+                            sid
+                              ? "cursor-pointer hover:bg-secondary/50 focus-visible:bg-secondary/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-phi)]"
+                              : undefined
+                          }
                         >
                           <td className="px-2.5 py-1.5 font-semibold text-[var(--accent-phi)]">
                             {row.symbol}
@@ -403,13 +438,16 @@ export function FlowI095MetalsEnergyCard({
                 <div className="space-y-1.5">
                   <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                     {isId
-                      ? "1 MBBL = 1.000 bbl (dikonversi ke Million Barrels · BCF untuk NatGas) · Build (+) = Bearish · Draw (−) = Bullish"
-                      : "1 MBBL = 1,000 bbl (converted to Million Barrels · BCF for NatGas) · Build (+) = Bearish · Draw (−) = Bullish"}
+                      ? "1 MBBL = 1.000 bbl (M bbl · BCF untuk NatGas) · Komersial: Build (+) = Bearish, Draw (−) = Bullish · SPR (WCSSTUS1) terbalik: pelepasan SPR (−) menambah pasokan pasar (Bearish), pengisian SPR (+) menyerap pasokan (Bullish)."
+                      : "1 MBBL = 1,000 bbl (M bbl · BCF for NatGas) · Commercial: Build (+) = Bearish, Draw (−) = Bullish · SPR (WCSSTUS1) inverted: SPR release (−) adds market supply (Bearish), SPR refill (+) absorbs supply (Bullish)."}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                     {eiaRows.map((r) => {
                       const sid = eiaSeriesToCanonical(r.series_id)
+                      const isSpr = isSprSeries(r.series_id)
                       const seasonal = resolveEiaSeasonalStats(r, r.series_id, plumbCharts)
+                      const polarityInput =
+                        isSpr && isNum(r.wow_change) ? -r.wow_change : r.wow_change
                       return (
                         <button
                           key={r.series_id}
@@ -422,18 +460,22 @@ export function FlowI095MetalsEnergyCard({
                             <span className="truncate font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
                               {r.name ?? r.series_id}
                             </span>
-                            {isNum(seasonal.pctile5y) && (
+                            {isSpr ? (
+                              <span className="font-mono-num shrink-0 rounded-[2px] border border-border bg-card px-1 text-[8px] text-[var(--semantic-warn)]">
+                                SPR inv.
+                              </span>
+                            ) : isNum(seasonal.pctile5y) ? (
                               <span className="font-mono-num shrink-0 rounded-[2px] border border-border bg-card px-1 text-[8px] text-[var(--ink-secondary)]">
                                 5Y P{Math.round(seasonal.pctile5y)}
                               </span>
-                            )}
+                            ) : null}
                           </div>
                           <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
                             {formatEiaInventoryValue(r.value, r.unit)}
                           </div>
                           <div
                             className="font-mono-num text-[9px]"
-                            style={{ color: toneColor(eiaWowPolarityTone(r.wow_change)) }}
+                            style={{ color: toneColor(eiaWowPolarityTone(polarityInput)) }}
                           >
                             WoW {formatEiaWowChange(r.wow_change, r.unit)}
                             {isNum(seasonal.zSeasonal5y)

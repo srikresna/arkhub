@@ -3,13 +3,19 @@ import { useQuery } from "@tanstack/react-query"
 import { CalendarBlank, ListNumbers } from "@phosphor-icons/react"
 import type { DecisionActionBucket } from "@phark/shared"
 import { watchI101Api, type AssetImpactItem } from "@/lib/api"
+import type { CalculationReceiptData } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned, humanizeStatusToken } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { normalizeDecisionSheetResponse } from "./dailyActionSheetHelpers"
+import {
+  formatActionRuleSummary,
+  normalizeDecisionSheetResponse
+} from "./dailyActionSheetHelpers"
 import { DailyActionSheetRows } from "./DailyActionSheetRows"
 
 type BucketFilter = "ALL" | DecisionActionBucket
@@ -59,6 +65,35 @@ export function DailyActionSheetCard({
     if (bucketFilter === "ALL") return normalized.items
     return normalized.items.filter((row) => row.bucket === bucketFilter)
   }, [normalized, bucketFilter])
+
+  const decisionReceipt = useMemo<CalculationReceiptData | null>(() => {
+    if (!normalized || normalized.items.length === 0) return null
+    return {
+      id: "daily_action_sheet",
+      title: isId ? "Audit Daily Action Sheet Terpadu" : "Unified Daily Action Sheet Audit",
+      subtitle: isId
+        ? "Resolusi konflik multi-horizon, haircut sistemik ΔAR Z, dan batas skala risiko terkuantisasi (0.25×)"
+        : "Multi-horizon conflict rulebook, systemic ΔAR Z haircut, and quantized 0.25× risk scalar",
+      headlineValue: `${normalized.summary.avgRiskScalar.toFixed(2)}× avg (${normalized.summary.topLongsCount}L / ${normalized.summary.topShortsCount}S / ${normalized.summary.waitPullbackCount}W / ${normalized.summary.flatVetoedCount}F)`,
+      asOf: normalized.asOf ?? "—",
+      formula: "maxRiskScalar = floor_0.25(min(direction_caps) * wf_decay * systemic_delta_ar); < 0.25 => 0.00 (FLAT)",
+      params: [
+        { label: "Regime Score", value: normalized.regimeScore !== null ? formatSigned(normalized.regimeScore, 2) : "—" },
+        { label: "Dalio Quadrant", value: normalized.dalioQuadrant ?? "—" },
+        { label: "Systemic ΔAR Z", value: normalized.deltaArZ !== null ? `${formatSigned(normalized.deltaArZ, 2)}σ` : "—" },
+        { label: "PIT Assets Ranked", value: String(normalized.summary.totalAssets) }
+      ],
+      steps: normalized.items.slice(0, 14).map((row) => ({
+        label: `#${row.rank} ${row.symbol}`,
+        seriesId: `PRICE:${row.symbol}`,
+        rawValue: `20D ${formatSigned(row.score20d, 0)}${row.scoreFast1_5d !== null ? ` · 1–5D ${formatSigned(row.scoreFast1_5d, 0)}` : ""}`,
+        transformed: formatActionRuleSummary(row, isId),
+        weight: row.direction,
+        contribution: `${row.maxRiskScalar.toFixed(2)}× (${row.horizon})`,
+        asOf: normalized.asOf ?? undefined
+      }))
+    }
+  }, [normalized, isId])
 
   if (sheetQuery.isPending) {
     return (
@@ -149,7 +184,50 @@ export function DailyActionSheetCard({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {decisionReceipt && <AuditMathButton receipt={decisionReceipt} />}
+          <AuditExportMenu
+            title="Unified Daily Action Sheet"
+            formula="maxRiskScalar = floor_0.25(min(direction_caps) * wf_decay * systemic_delta_ar)"
+            csvFilename={`arkwatch-daily-action-sheet-${normalized.asOf ?? "latest"}.csv`}
+            csvHeaders={[
+              "rank",
+              "symbol",
+              "bucket",
+              "direction",
+              "horizon",
+              "score_20d",
+              "score_1_5d",
+              "max_risk_scalar",
+              "rule_fired",
+              "rules_applied",
+              "entry_trigger",
+              "invalidation_level",
+              "fair_value_z",
+              "stretch_20_atr",
+              "hit_rate_20d_pct",
+              "cvar5_20d_pct"
+            ]}
+            csvRows={normalized.items.map((row) => [
+              row.rank,
+              row.symbol,
+              row.bucket,
+              row.direction,
+              row.horizon,
+              row.score20d,
+              row.scoreFast1_5d ?? "",
+              row.maxRiskScalar,
+              row.ruleFired,
+              row.rulesApplied.join("|"),
+              row.entryTrigger ?? "",
+              row.invalidationLevel ?? "",
+              row.fairValueZ ?? "",
+              row.stretch20Atr ?? "",
+              row.conditionalExpectancy?.hitRate20dPct ?? "",
+              row.conditionalExpectancy?.cvar5_20dPct ?? ""
+            ])}
+            seriesIds={normalized.items.slice(0, 6).map((row) => `PRICE:${row.symbol}`)}
+          />
           {tabs.map((tab) => {
             const active = bucketFilter === tab.id
             return (
@@ -201,7 +279,8 @@ export function DailyActionSheetCard({
 
         <div className="rounded-[4px] border border-border bg-secondary/40 p-2.5">
           <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
-            {isId ? "Sistemik ΔAR Z" : "Systemic ΔAR Z"}
+            {isId ? "Sistemik" : "Systemic"}{" "}
+            <GlossaryTerm termKey="absorption_ratio" label="ΔAR Z" className="text-[10px]" />
           </div>
           <div
             className="font-mono-num mt-0.5 text-sm font-semibold"
@@ -276,6 +355,7 @@ export function DailyActionSheetCard({
           assetsBySymbol={assetsBySymbol}
           regimeScore={normalized.regimeScore}
           dalioQuadrant={normalized.dalioQuadrant}
+          sheetAsOf={normalized.asOf}
           onOpenAssetDeepDive={onOpenAssetDeepDive}
         />
       )}

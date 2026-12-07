@@ -40,6 +40,10 @@ const GROUP_SPECS: readonly {
   { key: "crypto", labelId: "Kripto", labelEn: "Crypto" }
 ]
 
+type ExtendedCotMatrix30Bundle = I096CotMatrix30Bundle & {
+  readonly crowded_ust_instruments?: readonly string[]
+}
+
 const BASIS_TRADE_INSTRUMENTS = new Set(["ZN", "ZB", "UB"])
 
 function groupLabel(group: I096CotAssetGroupKey, isId: boolean): string {
@@ -87,7 +91,9 @@ function ZScoreHeatbar({ z }: { readonly z: number | null | undefined }) {
         ? "var(--semantic-profit)"
         : z > 0
           ? "var(--semantic-warn)"
-          : "var(--accent-phi)"
+          : z < 0
+            ? "var(--accent-phi)"
+            : "var(--ink-muted)"
 
   return (
     <div className="flex items-center gap-2">
@@ -132,7 +138,14 @@ export function FlowI096CotExpandedCard({
   useEffect(() => {
     if (cotGroupFilter) setFilter(cotGroupFilter)
   }, [cotGroupFilter])
-  const data = (deepBundles?.i096_cot_matrix_30 ?? null) as I096CotMatrix30Bundle | null
+  const data = (deepBundles?.i096_cot_matrix_30 ?? null) as ExtendedCotMatrix30Bundle | null
+  const crowdedUstInstruments = useMemo(
+    () =>
+      Array.isArray(data?.crowded_ust_instruments)
+        ? data.crowded_ust_instruments.filter((x): x is string => typeof x === "string" && x.length > 0)
+        : [],
+    [data?.crowded_ust_instruments]
+  )
   const isLockedSingleGroup = Boolean(cotGroupFilter && (!allowedGroups || allowedGroups.length <= 1))
   const visibleGroupSpecs = useMemo(
     () =>
@@ -192,7 +205,9 @@ export function FlowI096CotExpandedCard({
     : visibleGroupSpecs.some((g) => g.key === "rates")
   const showRedSqueezeAlert = Boolean(data?.basis_trade_squeeze) && hasRatesVisible
   const showAmberCrowdedUst =
-    !data?.basis_trade_squeeze && squeezeRows.length > 0 && hasRatesVisible
+    !data?.basis_trade_squeeze &&
+    (squeezeRows.length > 0 || crowdedUstInstruments.length > 0) &&
+    hasRatesVisible
   const countTagId = totalCount > 0 ? `${totalCount}-Kontrak` : "Multi-Kontrak"
   const countTagEn = totalCount > 0 ? `${totalCount}-Contract` : "Multi-Contract"
 
@@ -200,16 +215,16 @@ export function FlowI096CotExpandedCard({
     <FunnelPanel
       title={
         isId
-          ? `Matriks COT Multi-Aset ${countTagId} (Z-Score 3Y & Deteksi Basis-Trade Squeeze)`
-          : `${countTagEn} Multi-Asset COT Matrix (3Y Z-Score & Basis-Trade Squeeze Monitor)`
+          ? `Matriks COT Multi-Aset ${countTagId} (3Y Futures-Only Z-Score & Basis-Trade)`
+          : `${countTagEn} Multi-Asset COT Matrix (3Y Futures-Only Z-Score & Basis-Trade)`
       }
       stage="LOCAL"
       glossaryKey="cot_leveraged_funds"
       asOfUtc={data?.as_of ?? asOfUtc}
       beginnerSummary={
         isId
-          ? `Menampilkan posisi spekulan CFTC untuk ${totalCount > 0 ? `seluruh ${totalCount}` : "seluruh"} kontrak lintas Suku Bunga, Ekuitas, FX, Logam, Energi, dan Kripto secara serentak. Z-score >= +1.5σ menandakan Crowded Long (rawan pullback), sedangkan <= -1.5σ menandakan Crowded Short (rawan short-squeeze). Peringatan Basis-Trade merah aktif saat short ekstrem UST (ZN/ZB/UB) dibarengi stres pendanaan repo.`
-          : `Displays CFTC speculator positioning across all ${totalCount > 0 ? totalCount : "tracked"} contracts spanning Rates, Equities & Vol, FX, Metals, Energy, and Crypto. Z-scores >= +1.5σ flag Crowded Long (shakeout risk) while <= -1.5σ flag Crowded Short (squeeze asymmetry). The red Basis-Trade Squeeze alert triggers when extreme Treasury shorts (ZN/ZB/UB) coincide with repo funding stress.`
+          ? `Menampilkan posisi spekulan CFTC (3Y Futures-Only) untuk ${totalCount > 0 ? `seluruh ${totalCount}` : "seluruh"} kontrak lintas Suku Bunga, Ekuitas, FX, Logam, Energi, dan Kripto. Z-score >= +1.5σ menandakan Crowded Long (rawan pullback), sedangkan <= -1.5σ menandakan Crowded Short (rawan short-squeeze). Peringatan Basis-Trade merah aktif saat short ekstrem UST (ZN/ZB/UB) dibarengi stres pendanaan repo.`
+          : `Displays CFTC speculator positioning (3Y Futures-Only) across all ${totalCount > 0 ? totalCount : "tracked"} contracts spanning Rates, Equities & Vol, FX, Metals, Energy, and Crypto. Z-scores >= +1.5σ flag Crowded Long (shakeout risk) while <= -1.5σ flag Crowded Short (squeeze asymmetry). The red Basis-Trade Squeeze alert triggers when extreme Treasury shorts (ZN/ZB/UB) coincide with repo funding stress.`
       }
       headerRight={
         <div className="flex flex-wrap items-center gap-1.5">
@@ -219,6 +234,11 @@ export function FlowI096CotExpandedCard({
           <Badge variant={crowdedCount > 0 ? "warn" : "secondary"}>
             {crowdedCount} {isId ? "Crowded (|z|>=1.5)" : "Crowded (|z|>=1.5)"}
           </Badge>
+          {hasRatesVisible && crowdedUstInstruments.length > 0 && (
+            <Badge variant={data?.basis_trade_squeeze ? "loss" : "warn"}>
+              {isId ? "UST Crowded" : "Crowded UST"}: {crowdedUstInstruments.join(", ")}
+            </Badge>
+          )}
         </div>
       }
     >
@@ -251,13 +271,19 @@ export function FlowI096CotExpandedCard({
                   </div>
                 </div>
               </div>
-              {squeezeRows.length > 0 && (
+              {(squeezeRows.length > 0 || crowdedUstInstruments.length > 0) && (
                 <div className="flex flex-wrap items-center gap-1">
-                  {squeezeRows.map((r) => (
-                    <Badge key={r.code} variant="loss">
-                      {r.instrument} {fmtSigned(r.z_3y, 2, "σ")}
-                    </Badge>
-                  ))}
+                  {squeezeRows.length > 0
+                    ? squeezeRows.map((r) => (
+                        <Badge key={r.code} variant="loss">
+                          {r.instrument} {fmtSigned(r.z_3y, 2, "σ")}
+                        </Badge>
+                      ))
+                    : crowdedUstInstruments.map((inst) => (
+                        <Badge key={inst} variant="loss">
+                          {inst}
+                        </Badge>
+                      ))}
                 </div>
               )}
             </div>
@@ -285,11 +311,17 @@ export function FlowI096CotExpandedCard({
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-1">
-                {squeezeRows.map((r) => (
-                  <Badge key={r.code} variant="warn">
-                    {r.instrument} {fmtSigned(r.z_3y, 2, "σ")}
-                  </Badge>
-                ))}
+                {squeezeRows.length > 0
+                  ? squeezeRows.map((r) => (
+                      <Badge key={r.code} variant="warn">
+                        {r.instrument} {fmtSigned(r.z_3y, 2, "σ")}
+                      </Badge>
+                    ))
+                  : crowdedUstInstruments.map((inst) => (
+                      <Badge key={inst} variant="warn">
+                        {inst}
+                      </Badge>
+                    ))}
               </div>
             </div>
           )}
@@ -337,7 +369,7 @@ export function FlowI096CotExpandedCard({
                   <th className="px-2 py-1.5">{isId ? "Laporan" : "Report"}</th>
                   <th className="px-2 py-1.5 text-right">Net</th>
                   <th className="px-2 py-1.5 text-right">% OI</th>
-                  <th className="px-2 py-1.5">3Y Z-Score (−3σ · +3σ)</th>
+                  <th className="px-2 py-1.5">3Y Futures-Only Z (−3σ · +3σ)</th>
                   <th className="px-2 py-1.5">{isId ? "Status" : "Crowding"}</th>
                   <th className="px-2 py-1.5 text-right">Top4</th>
                   <th className="px-2 py-1.5 text-right">{isId ? "Tgl Selasa" : "As-Of"}</th>
@@ -350,10 +382,21 @@ export function FlowI096CotExpandedCard({
                   return (
                     <tr
                       key={row.code}
+                      tabIndex={onSelectContract ? 0 : undefined}
                       onClick={onSelectContract ? () => onSelectContract(row.code) : undefined}
+                      onKeyDown={
+                        onSelectContract
+                          ? (e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault()
+                                onSelectContract(row.code)
+                              }
+                            }
+                          : undefined
+                      }
                       className={
                         onSelectContract
-                          ? "cursor-pointer transition-colors hover:bg-secondary/60"
+                          ? "cursor-pointer transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-phi)]"
                           : undefined
                       }
                       style={selected ? { background: "var(--accent-phi-soft)" } : undefined}

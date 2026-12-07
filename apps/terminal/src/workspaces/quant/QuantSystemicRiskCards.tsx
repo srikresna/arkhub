@@ -2,6 +2,7 @@ import type { WatchGoldSafeHavenParadox, WatchQuantCorrelationResponse } from "@
 import { buildSystemicRiskReceipt } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { AuditMathButton } from "@/components/AuditExportMenu"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
@@ -24,20 +25,20 @@ function resolveGoldParadoxState(
     return {
       status,
       variant: "loss",
-      label: isId ? "EXPLOSIVE PARADOX" : "EXPLOSIVE PARADOX"
+      label: isId ? "Paradoks Eksplosif" : "Explosive Paradox"
     }
   }
   if (status === "CO_MOVING") {
     return {
       status,
       variant: "warn",
-      label: isId ? "CO-MOVING" : "CO-MOVING"
+      label: isId ? "Bergerak Searah" : "Co-Moving"
     }
   }
   return {
     status: "NORMAL",
     variant: "profit",
-    label: "NORMAL"
+    label: "Normal"
   }
 }
 
@@ -56,18 +57,31 @@ export function QuantSystemicRiskCards({ corrData, isId }: QuantSystemicRiskCard
       <Card>
         <CardHeader className="py-2.5">
           <CardTitle className="text-xs">
-            {isId ? "Rasio Absorpsi (AR)" : "Absorption Ratio (AR)"}
+            <GlossaryTerm
+              termKey="absorption_ratio"
+              label={isId ? "Rasio Absorpsi (AR)" : "Absorption Ratio (AR)"}
+            />
           </CardTitle>
           <div className="flex items-center gap-1.5">
             <AuditMathButton receipt={buildSystemicRiskReceipt(corrData)} />
-            <Badge variant={corrData.systemicRisk.absorptionRatio.fragilityAlert ? "loss" : "profit"}>
-              {corrData.systemicRisk.absorptionRatio.fragilityAlert
-                ? isId
-                  ? "Waspada Rapuh"
-                  : "Fragility Alert"
-                : isId
-                  ? "Tersebar Normal"
-                  : "Normal Dispersion"}
+            <Badge
+              variant={
+                corrData.systemicRisk.absorptionRatio.current === null
+                  ? "secondary"
+                  : corrData.systemicRisk.absorptionRatio.fragilityAlert
+                    ? "loss"
+                    : "profit"
+              }
+            >
+              {corrData.systemicRisk.absorptionRatio.current === null
+                ? "—"
+                : corrData.systemicRisk.absorptionRatio.fragilityAlert
+                  ? isId
+                    ? "Waspada Rapuh"
+                    : "Fragility Alert"
+                  : isId
+                    ? "Tersebar Normal"
+                    : "Normal Dispersion"}
             </Badge>
           </div>
         </CardHeader>
@@ -82,9 +96,11 @@ export function QuantSystemicRiskCards({ corrData, isId }: QuantSystemicRiskCard
               className="text-xs font-semibold"
               style={{
                 color:
-                  (corrData.systemicRisk.absorptionRatio.deltaArZ ?? 0) >= 1
-                    ? "var(--semantic-loss)"
-                    : "var(--ink-secondary)"
+                  corrData.systemicRisk.absorptionRatio.deltaArZ === null
+                    ? "var(--ink-muted)"
+                    : corrData.systemicRisk.absorptionRatio.deltaArZ >= 1
+                      ? "var(--semantic-loss)"
+                      : "var(--ink-secondary)"
               }}
             >
               ΔAR Z {formatSigned(corrData.systemicRisk.absorptionRatio.deltaArZ, 2)}σ
@@ -119,16 +135,29 @@ export function QuantSystemicRiskCards({ corrData, isId }: QuantSystemicRiskCard
       <Card>
         <CardHeader className="py-2.5">
           <CardTitle className="text-xs">
-            {isId ? "Turbulensi Mahalanobis" : "Mahalanobis Turbulence"}
+            <GlossaryTerm
+              termKey="mahalanobis_turbulence"
+              label={isId ? "Turbulensi Mahalanobis" : "Mahalanobis Turbulence"}
+            />
           </CardTitle>
-          <Badge variant={corrData.systemicRisk.turbulence.regimeShiftAlert ? "loss" : "secondary"}>
-            {corrData.systemicRisk.turbulence.regimeShiftAlert
-              ? isId
-                ? "Pergeseran Rezim"
-                : "Regime Shift"
-              : isId
-                ? "Tenang"
-                : "Contained"}
+          <Badge
+            variant={
+              corrData.systemicRisk.turbulence.percentile === null
+                ? "secondary"
+                : corrData.systemicRisk.turbulence.regimeShiftAlert
+                  ? "loss"
+                  : "secondary"
+            }
+          >
+            {corrData.systemicRisk.turbulence.percentile === null
+              ? "—"
+              : corrData.systemicRisk.turbulence.regimeShiftAlert
+                ? isId
+                  ? "Pergeseran Rezim"
+                  : "Regime Shift"
+                : isId
+                  ? "Tenang"
+                  : "Contained"}
           </Badge>
         </CardHeader>
         <CardContent className="space-y-2 pt-3">
@@ -148,9 +177,11 @@ export function QuantSystemicRiskCards({ corrData, isId }: QuantSystemicRiskCard
               <strong
                 style={{
                   color:
-                    (corrData.systemicRisk.turbulence.correlationSurprise ?? 0) > 1.25
-                      ? "var(--semantic-warn)"
-                      : "var(--ink-primary)"
+                    corrData.systemicRisk.turbulence.correlationSurprise === null
+                      ? "var(--ink-muted)"
+                      : corrData.systemicRisk.turbulence.correlationSurprise > 1.25
+                        ? "var(--semantic-warn)"
+                        : "var(--ink-primary)"
                 }}
               >
                 {formatNumber(corrData.systemicRisk.turbulence.correlationSurprise, 2)}
@@ -261,10 +292,16 @@ export function QuantSystemicRiskCards({ corrData, isId }: QuantSystemicRiskCard
           </div>
           <div className="font-mono-num grid grid-cols-2 gap-2 text-[11px] text-[var(--ink-secondary)]">
             <div>
-              XAU BSADF:{" "}
+              XAU <GlossaryTerm termKey="bsadf_bubble_monitor" label="BSADF" />:{" "}
               <strong
                 style={{
-                  color: gp.bsadfXauExplosive ? "var(--semantic-loss)" : "var(--ink-primary)"
+                  color:
+                    (gp.bsadfXauStat ?? gp.bsadfProxyXau) === null ||
+                    (gp.bsadfXauStat ?? gp.bsadfProxyXau) === undefined
+                      ? "var(--ink-muted)"
+                      : gp.bsadfXauExplosive
+                        ? "var(--semantic-loss)"
+                        : "var(--ink-primary)"
                 }}
               >
                 {formatNumber(gp.bsadfXauStat ?? gp.bsadfProxyXau, 2)}
@@ -279,7 +316,13 @@ export function QuantSystemicRiskCards({ corrData, isId }: QuantSystemicRiskCard
               ES1 BSADF:{" "}
               <strong
                 style={{
-                  color: gp.bsadfEs1Explosive ? "var(--semantic-loss)" : "var(--ink-primary)"
+                  color:
+                    (gp.bsadfEs1Stat ?? gp.bsadfProxyEs1) === null ||
+                    (gp.bsadfEs1Stat ?? gp.bsadfProxyEs1) === undefined
+                      ? "var(--ink-muted)"
+                      : gp.bsadfEs1Explosive
+                        ? "var(--semantic-loss)"
+                        : "var(--ink-primary)"
                 }}
               >
                 {formatNumber(gp.bsadfEs1Stat ?? gp.bsadfProxyEs1, 2)}

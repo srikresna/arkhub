@@ -30,10 +30,29 @@ function formatCompactShares(value: number): string {
   return `${sign}${abs.toFixed(0)}`
 }
 
-export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSectionProps) {
+export type EtfAssetMetric = "btc" | "eth" | "gld" | "slv"
+
+interface EtfFlowsSectionProps extends DomainSectionProps {
+  readonly assetMetric?: EtfAssetMetric
+  readonly onAssetMetricChange?: (metric: EtfAssetMetric) => void
+}
+
+export function EtfFlowsSection({
+  summary,
+  rawRows,
+  asOfUtc,
+  isId,
+  assetMetric: controlledMetric,
+  onAssetMetricChange
+}: EtfFlowsSectionProps) {
   const { theme } = useTerminal()
   const palette = useChartPalette(theme)
-  const [assetMetric, setAssetMetric] = useState<"btc" | "eth" | "gld" | "slv">("btc")
+  const [internalMetric, setInternalMetric] = useState<EtfAssetMetric>("btc")
+  const assetMetric = controlledMetric ?? internalMetric
+  const setAssetMetric = (next: EtfAssetMetric) => {
+    setInternalMetric(next)
+    onAssetMetricChange?.(next)
+  }
 
   const etfSummary = summary as {
     readonly daily?: readonly {
@@ -57,18 +76,21 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
     const isStockMetric = assetMetric === "gld" || assetMetric === "slv"
     if (etfSummary?.daily && etfSummary.daily.length > 0) {
       if (!isStockMetric) {
-        return etfSummary.daily.map((d) => ({
-          date: d.date,
-          flow: assetMetric === "btc" ? (d.btc_etf_musd ?? 0) : (d.eth_etf_musd ?? 0),
-          cum: assetMetric === "btc" ? (d.cum_btc_musd ?? null) : (d.cum_eth_musd ?? null)
-        }))
+        return etfSummary.daily.map((d) => {
+          const raw = assetMetric === "btc" ? d.btc_etf_musd : d.eth_etf_musd
+          return {
+            date: d.date,
+            flow: typeof raw === "number" && Number.isFinite(raw) ? raw : null,
+            cum: assetMetric === "btc" ? (d.cum_btc_musd ?? null) : (d.cum_eth_musd ?? null)
+          }
+        })
       }
       let prevStock: number | null = null
-      const out: { date: string; flow: number; cum: number | null }[] = []
+      const out: { date: string; flow: number | null; cum: number | null }[] = []
       for (const d of etfSummary.daily) {
         const raw = assetMetric === "gld" ? d.gld_tonnes : d.slv_shares
         if (typeof raw !== "number" || !Number.isFinite(raw)) continue
-        const delta = prevStock !== null ? Number((raw - prevStock).toFixed(2)) : 0
+        const delta = prevStock !== null ? Number((raw - prevStock).toFixed(2)) : null
         prevStock = raw
         out.push({
           date: d.date,
@@ -86,23 +108,26 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
       let cum = 0
       return fdRows.map((r) => {
         const p = r.payloadJson
-        const val = assetMetric === "btc" ? Number(p.btc_etf_musd ?? 0) : Number(p.eth_etf_musd ?? 0)
-        cum = Number((cum + val).toFixed(2))
+        const raw = assetMetric === "btc" ? p.btc_etf_musd : p.eth_etf_musd
+        const val = typeof raw === "number" && Number.isFinite(raw) ? Number(raw.toFixed(2)) : null
+        if (val !== null) {
+          cum = Number((cum + val).toFixed(2))
+        }
         return {
           date: r.recordTs,
-          flow: Number(val.toFixed(2)),
+          flow: val,
           cum
         }
       })
     }
     let prevStock: number | null = null
-    const out: { date: string; flow: number; cum: number | null }[] = []
+    const out: { date: string; flow: number | null; cum: number | null }[] = []
     for (const r of fdRows) {
       const p = r.payloadJson
       const raw = assetMetric === "gld" ? p.gld_tonnes : p.slv_shares
       const stock = typeof raw === "number" && Number.isFinite(raw) ? raw : null
       if (stock === null) continue
-      const delta = prevStock !== null ? Number((stock - prevStock).toFixed(2)) : 0
+      const delta = prevStock !== null ? Number((stock - prevStock).toFixed(2)) : null
       prevStock = stock
       out.push({
         date: r.recordTs,
@@ -146,10 +171,13 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
 
   const commodityRecentBars = useMemo(() => {
     if (isCryptoEtf) return []
-    return dailySeries.slice(-10).map((d) => ({
-      date: d.date.slice(5),
-      flow: Number(d.flow.toFixed(2))
-    }))
+    return dailySeries
+      .filter((d): d is { date: string; flow: number; cum: number | null } => d.flow !== null)
+      .slice(-10)
+      .map((d) => ({
+        date: d.date.slice(5),
+        flow: Number(d.flow.toFixed(2))
+      }))
   }, [dailySeries, isCryptoEtf])
 
   return (
@@ -163,8 +191,8 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
           asOfUtc={asOfUtc}
           beginnerSummary={
             isId
-              ? "Batang hijau = dana institusi masuk (inflow), batang merah = dana keluar (outflow). Garis emas adalah akumulasi kumulatif; tren naik mulus menandakan permintaan spot kokoh."
-              : "Green bars show net inflows, red bars show outflows; the gold line tracks cumulative capital absorption."
+              ? "Batang hijau = dana institusi masuk (inflow), batang merah = dana keluar (outflow). Garis emas adalah akumulasi kumulatif; tren naik konsisten menandakan permintaan spot yang kuat. Akhir pekan tanpa sesi ETF dibiarkan kosong."
+              : "Green bars show net inflows, red bars show outflows; the gold line tracks cumulative capital absorption. Non-trading weekends remain blank rather than coerced to $0."
           }
           headerRight={
             <div className="flex items-center gap-1">
@@ -232,11 +260,11 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
                       <Cell
                         key={entry.date}
                         fill={
-                          entry.flow > 0
-                            ? palette.emerald
-                            : entry.flow < 0
-                              ? palette.rose
-                              : "var(--ink-muted)"
+                          entry.flow === null || entry.flow === 0
+                            ? "var(--ink-muted)"
+                            : entry.flow > 0
+                              ? palette.emerald
+                              : palette.rose
                         }
                       />
                     ))}
@@ -262,8 +290,10 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="hairline-subtle flex h-64 items-center justify-center text-xs" style={{ color: "var(--ink-muted)" }}>
-              {isId ? "Menunggu data arus ETF harian." : "Awaiting daily ETF flows."}
+            <div className="hairline-subtle flex h-64 items-center justify-center px-4 text-center text-xs" style={{ color: "var(--ink-muted)" }}>
+              {isId
+                ? `Belum ada arus harian ${assetMetric.toUpperCase()} pada rentang aktif. Pilih aset ETF lain di kanan atas atau tunggu sinkronisasi penutupan AS berikutnya.`
+                : `No daily ${assetMetric.toUpperCase()} flow prints available yet. Switch ETF asset above or await the next US market close sync.`}
             </div>
           )}
         </FunnelPanel>
@@ -308,15 +338,26 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
                     <ReferenceLine x={0} stroke="var(--border-strong)" />
                     <Bar dataKey="flow" name="Net Flow ($M)" radius={[2, 2, 2, 2]} isAnimationActive={false}>
                       {issuerBars.map((entry) => (
-                        <Cell key={entry.issuer} fill={entry.flow >= 0 ? palette.emerald : palette.rose} />
+                        <Cell
+                          key={entry.issuer}
+                          fill={
+                            entry.flow > 0
+                              ? palette.emerald
+                              : entry.flow < 0
+                                ? palette.rose
+                                : "var(--ink-muted)"
+                          }
+                        />
                       ))}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="hairline-subtle flex h-64 items-center justify-center text-xs" style={{ color: "var(--ink-muted)" }}>
-                {isId ? "Belum ada data per-issuer ETF tersinkronisasi." : "No per-issuer ETF flow rows synced yet."}
+              <div className="hairline-subtle flex h-64 items-center justify-center px-4 text-center text-xs" style={{ color: "var(--ink-muted)" }}>
+                {isId
+                  ? `Belum ada rincian per penerbit untuk ${assetMetric.toUpperCase()} ETF. Rilis penerbit diperbarui setelah data Farside/EOD AS masuk.`
+                  : `No per-issuer ${assetMetric.toUpperCase()} ETF rows synced yet. Issuer breakdowns update after the daily US EOD release.`}
               </div>
             )
           ) : commodityRecentBars.length > 0 ? (
@@ -363,8 +404,10 @@ export function EtfFlowsSection({ summary, rawRows, asOfUtc, isId }: DomainSecti
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="hairline-subtle flex h-64 items-center justify-center text-xs" style={{ color: "var(--ink-muted)" }}>
-              {isId ? `Belum ada data arus ${assetMetric.toUpperCase()} terbaru.` : `No recent ${assetMetric.toUpperCase()} flow data.`}
+            <div className="hairline-subtle flex h-64 items-center justify-center px-4 text-center text-xs" style={{ color: "var(--ink-muted)" }}>
+              {isId
+                ? `Belum ada perubahan kepemilikan fisik ${assetMetric.toUpperCase()} terbaru. Data trust fisik diperbarui harian setelah laporan SPDR/iShares.`
+                : `No recent ${assetMetric.toUpperCase()} physical holding changes synced yet. Trust inventories update daily after SPDR/iShares publication.`}
             </div>
           )}
         </FunnelPanel>

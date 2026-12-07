@@ -314,15 +314,15 @@ export function computeStockBondBeta(
     regime: sbRegime,
     summaryId:
       sbRegime === "INFLATION_SUPPLY"
-        ? "Obligasi bergerak searah saham (β > 0) — rezim inflasi/supply shock; obligasi kehilangan fungsi pelindung."
+        ? "Obligasi bergerak searah saham (β > 0): rezim inflasi atau kejutan pasokan membuat obligasi kehilangan fungsi pelindung."
         : sbRegime === "GROWTH_HEDGE"
-          ? "Obligasi bergerak berlawanan arah saham (β < 0) — rezim pertumbuhan/demand shock; obligasi berfungsi sebagai hedge."
+          ? "Obligasi bergerak berlawanan arah saham (β < 0): rezim pertumbuhan atau kejutan permintaan membuat obligasi berfungsi sebagai lindung nilai."
           : "Korelasi saham-obligasi netral; sensitivitas durasi terhadap ekuitas sedang transisi.",
     summaryEn:
       sbRegime === "INFLATION_SUPPLY"
-        ? "Bonds sell off alongside equities (β > 0) — inflation/supply regime where duration loses hedge efficacy."
+        ? "Bonds sell off alongside equities (β > 0): inflation or supply regime where duration loses hedge efficacy."
         : sbRegime === "GROWTH_HEDGE"
-          ? "Bonds rally when equities drop (β < 0) — demand/growth regime where duration acts as a portfolio hedge."
+          ? "Bonds rally when equities drop (β < 0): demand or growth regime where duration acts as a portfolio hedge."
           : "Stock-bond beta is near neutral; cross-asset duration hedging regime is in transition."
   }
 }

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils"
 import { CrmBridgeActions } from "@/components/CrmBridgeActions"
 import { Badge } from "@/components/ui/badge"
 import {
+  formatActionRuleSummary,
   formatRuleToken,
   type NormalizedActionSheetRow
 } from "./dailyActionSheetHelpers"
@@ -21,10 +22,14 @@ interface DailyActionSheetRowsProps {
   readonly assetsBySymbol: ReadonlyMap<string, AssetImpactItem>
   readonly regimeScore: number | null
   readonly dalioQuadrant: string | null
+  readonly sheetAsOf: string | null
   readonly onOpenAssetDeepDive: (symbol: string) => void
 }
 
-function buildFallbackAssetItem(row: NormalizedActionSheetRow): AssetImpactItem {
+function buildFallbackAssetItem(
+  row: NormalizedActionSheetRow,
+  sheetAsOf: string | null
+): AssetImpactItem {
   return {
     symbol: row.symbol,
     name: row.name,
@@ -39,7 +44,7 @@ function buildFallbackAssetItem(row: NormalizedActionSheetRow): AssetImpactItem 
       row.spotPrice !== null
         ? {
             source_symbol: row.symbol,
-            as_of: new Date().toISOString().slice(0, 10),
+            as_of: sheetAsOf ?? "—",
             close: row.spotPrice,
             chg_1d_pct: null,
             chg_5d_pct: null,
@@ -169,7 +174,18 @@ function renderExpectancyCell(row: NormalizedActionSheetRow) {
       </div>
       <div className="text-[9px] text-[var(--ink-muted)]">
         CVaR5{" "}
-        <span className="text-[var(--semantic-loss)]">
+        <span
+          style={{
+            color:
+              exp.cvar5_20dPct === null
+                ? "var(--ink-muted)"
+                : exp.cvar5_20dPct < 0
+                  ? "var(--semantic-loss)"
+                  : exp.cvar5_20dPct > 0
+                    ? "var(--semantic-profit)"
+                    : "var(--ink-secondary)"
+          }}
+        >
           {exp.cvar5_20dPct !== null ? `${formatSigned(exp.cvar5_20dPct, 1)}%` : "—"}
         </span>{" "}
         · N={exp.sampleN}
@@ -185,6 +201,7 @@ export function DailyActionSheetRows({
   assetsBySymbol,
   regimeScore,
   dalioQuadrant,
+  sheetAsOf,
   onOpenAssetDeepDive
 }: DailyActionSheetRowsProps) {
   return (
@@ -206,8 +223,10 @@ export function DailyActionSheetRows({
           </thead>
           <tbody className="divide-y divide-border/70">
             {items.map((row) => {
-              const assetItem = assetsBySymbol.get(row.symbol) ?? buildFallbackAssetItem(row)
+              const assetItem = assetsBySymbol.get(row.symbol) ?? buildFallbackAssetItem(row, sheetAsOf)
               const refPx = row.spotPrice ?? undefined
+              const isFlatRow = row.direction === "FLAT" || row.vetoActive || row.maxRiskScalar <= 0
+              const ruleSummary = formatActionRuleSummary(row, isId)
               const stretchHigh = row.stretch20Atr !== null && Math.abs(row.stretch20Atr) >= 2.0
               const wfDecaying =
                 row.walkforwardStatus?.toUpperCase() === "UNDERPERFORMING" ||
@@ -282,31 +301,43 @@ export function DailyActionSheetRows({
                         {row.maxRiskScalar.toFixed(2)}×
                       </Badge>
                       <span
-                        className="font-mono-num max-w-[90px] truncate text-[9px] text-[var(--ink-secondary)]"
-                        title={row.rulesApplied.join(" | ")}
+                        className="font-mono-num max-w-[145px] text-[9px] leading-tight text-[var(--ink-secondary)]"
+                        title={row.rulesApplied.map((r) => formatRuleToken(r, isId)).join(" × ")}
                       >
-                        {formatRuleToken(row.ruleFired, isId)}
+                        {ruleSummary}
                       </span>
                     </div>
                   </td>
                   <td className="font-mono-num px-1 py-1.5 whitespace-nowrap">
-                    <div className="text-foreground">
-                      <span className="text-[9px] text-[var(--ink-muted)]">E: </span>
-                      {row.entryTrigger !== null ? formatPrice(row.entryTrigger, refPx) : "—"}
-                    </div>
-                    <div className="text-[var(--semantic-loss)]">
-                      <span className="text-[9px] text-[var(--ink-muted)]">SL: </span>
-                      {row.invalidationLevel !== null
-                        ? formatPrice(row.invalidationLevel, refPx)
-                        : "—"}
-                    </div>
-                    {row.invalidationReason && (
-                      <div
-                        className="max-w-[94px] truncate text-[8.5px] text-[var(--ink-muted)]"
-                        title={row.invalidationReason}
-                      >
-                        {row.invalidationReason}
-                      </div>
+                    {isFlatRow ? (
+                      <span className="text-[var(--ink-muted)]">—</span>
+                    ) : (
+                      <>
+                        <div className="text-foreground">
+                          <span className="text-[9px] text-[var(--ink-muted)]">E: </span>
+                          {row.entryTrigger !== null ? formatPrice(row.entryTrigger, refPx) : "—"}
+                        </div>
+                        <div
+                          className={
+                            row.invalidationLevel !== null
+                              ? "text-[var(--semantic-loss)]"
+                              : "text-[var(--ink-muted)]"
+                          }
+                        >
+                          <span className="text-[9px] text-[var(--ink-muted)]">SL: </span>
+                          {row.invalidationLevel !== null
+                            ? formatPrice(row.invalidationLevel, refPx)
+                            : "—"}
+                        </div>
+                        {row.invalidationReason && (
+                          <div
+                            className="max-w-[94px] truncate text-[8.5px] text-[var(--ink-muted)]"
+                            title={row.invalidationReason}
+                          >
+                            {row.invalidationReason}
+                          </div>
+                        )}
+                      </>
                     )}
                   </td>
                   <td className="font-mono-num px-1 py-1.5 text-[9.5px]">
@@ -367,8 +398,10 @@ export function DailyActionSheetRows({
 
       <div className="grid grid-cols-1 gap-2.5 md:hidden">
         {items.map((row) => {
-          const assetItem = assetsBySymbol.get(row.symbol) ?? buildFallbackAssetItem(row)
+          const assetItem = assetsBySymbol.get(row.symbol) ?? buildFallbackAssetItem(row, sheetAsOf)
           const refPx = row.spotPrice ?? undefined
+          const isFlatRow = row.direction === "FLAT" || row.vetoActive || row.maxRiskScalar <= 0
+          const ruleSummary = formatActionRuleSummary(row, isId)
           return (
             <div
               key={row.symbol}
@@ -391,7 +424,7 @@ export function DailyActionSheetRows({
                 <div className="flex flex-col items-end gap-1">
                   {renderDirectionBadge(row)}
                   <Badge variant={scalarTone(row.maxRiskScalar, row.vetoActive)}>
-                    {row.maxRiskScalar.toFixed(2)}× · {formatRuleToken(row.ruleFired, isId)}
+                    {row.maxRiskScalar.toFixed(2)}× · {ruleSummary}
                   </Badge>
                 </div>
               </div>
@@ -420,15 +453,27 @@ export function DailyActionSheetRows({
               <div className="font-mono-num grid grid-cols-2 gap-2 rounded-[4px] border border-border/70 bg-background/40 p-2 text-[10px]">
                 <div>
                   <div className="text-[9px] text-[var(--ink-muted)] uppercase">Trigger / SL</div>
-                  <div className="text-foreground">
-                    E: {row.entryTrigger !== null ? formatPrice(row.entryTrigger, refPx) : "—"}
-                  </div>
-                  <div className="text-[var(--semantic-loss)]">
-                    SL:{" "}
-                    {row.invalidationLevel !== null
-                      ? formatPrice(row.invalidationLevel, refPx)
-                      : "—"}
-                  </div>
+                  {isFlatRow ? (
+                    <div className="text-[var(--ink-muted)]">—</div>
+                  ) : (
+                    <>
+                      <div className="text-foreground">
+                        E: {row.entryTrigger !== null ? formatPrice(row.entryTrigger, refPx) : "—"}
+                      </div>
+                      <div
+                        className={
+                          row.invalidationLevel !== null
+                            ? "text-[var(--semantic-loss)]"
+                            : "text-[var(--ink-muted)]"
+                        }
+                      >
+                        SL:{" "}
+                        {row.invalidationLevel !== null
+                          ? formatPrice(row.invalidationLevel, refPx)
+                          : "—"}
+                      </div>
+                    </>
+                  )}
                 </div>
                 <div>
                   <div className="text-[9px] text-[var(--ink-muted)] uppercase">

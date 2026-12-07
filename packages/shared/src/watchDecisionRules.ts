@@ -160,6 +160,32 @@ function capHorizon(current: DecisionHorizonCap, maxCap: DecisionHorizonCap): De
   return rank[current] <= rank[maxCap] ? current : maxCap
 }
 
+function humanizeDirection(dir: DecisionDirection, isId: boolean): string {
+  if (dir === "LONG") return isId ? "beli (Long)" : "long"
+  if (dir === "SHORT") return isId ? "jual (Short)" : "short"
+  return isId ? "netral (Flat)" : "flat"
+}
+
+function humanizeDivergence(divNorm: string, isId: boolean): string {
+  if (divNorm === "CONTRARIAN_BULLISH") return isId ? "contrarian bullish" : "contrarian bullish"
+  if (divNorm === "CONTRARIAN_BEARISH") return isId ? "contrarian bearish" : "contrarian bearish"
+  if (divNorm === "ALIGNED_BULLISH") return isId ? "searah bullish" : "aligned bullish"
+  if (divNorm === "ALIGNED_BEARISH") return isId ? "searah bearish" : "aligned bearish"
+  if (divNorm.includes("DISTRIB") || divNorm.includes("INST_BEAR") || divNorm.includes("SMART_SHORT")) {
+    return isId ? "distribusi institusi" : "institutional distribution"
+  }
+  if (divNorm.includes("ACCUM") || divNorm.includes("INST_BULL") || divNorm.includes("SMART_LONG")) {
+    return isId ? "akumulasi institusi" : "institutional accumulation"
+  }
+  return divNorm.toLowerCase().replace(/_/g, " ")
+}
+
+function humanizeWalkforward(wfNorm: string, isId: boolean): string {
+  if (wfNorm === "UNDERPERFORMING") return isId ? "kinerja di bawah target" : "underperforming"
+  if (wfNorm === "DECAYING") return isId ? "meluruh" : "decaying"
+  return wfNorm.toLowerCase().replace(/_/g, " ")
+}
+
 export function resolveWatchDecisionConflict(
   input: WatchDecisionConflictInput
 ): WatchDecisionConflictResult {
@@ -300,8 +326,8 @@ export function resolveWatchDecisionConflict(
         ruleId: "COMPASS_VS_IMPACT_CONFLICT",
         effect: "CAP_0.50X",
         scalarAfter: scalar,
-        detailEn: `Macro Compass (${regimeScore.toFixed(2)}) opposes ${direction} 20D bias; capped at 0.50x (5-20D).`,
-        detailId: `Kompas Makro (${regimeScore.toFixed(2)}) berlawanan dengan bias 20D ${direction}; dibatasi 0,50× (5-20D).`
+        detailEn: `Macro Compass (${regimeScore.toFixed(2)}) opposes ${humanizeDirection(direction, false)} 20D bias; capped at 0.50x (5-20D).`,
+        detailId: `Kompas Makro (${regimeScore.toFixed(2)}) berlawanan dengan bias 20D ${humanizeDirection(direction, true)}; dibatasi 0,50× (5-20D).`
       })
     }
   }
@@ -348,8 +374,8 @@ export function resolveWatchDecisionConflict(
         ruleId: "INST_RETAIL_DIVERGENCE_PENALTY",
         effect: "STEP_DOWN_0.25X",
         scalarAfter: scalar,
-        detailEn: `Institutional/Retail divergence (${divNorm}) opposes ${direction}; reduced scalar by one tier.`,
-        detailId: `Divergensi Institusi/Ritel (${divNorm}) berlawanan dengan ${direction}; skala diturunkan satu tingkat.`
+        detailEn: `Institutional/Retail divergence (${humanizeDivergence(divNorm, false)}) opposes ${humanizeDirection(direction, false)}; reduced scalar by one tier.`,
+        detailId: `Divergensi Institusi/Ritel (${humanizeDivergence(divNorm, true)}) berlawanan dengan arah ${humanizeDirection(direction, true)}; skala diturunkan satu tingkat.`
       })
     }
   }
@@ -373,8 +399,8 @@ export function resolveWatchDecisionConflict(
       ruleId: "WALKFORWARD_DECAY_HAIRCUT",
       effect: "HALVE_SCALAR",
       scalarAfter: scalar,
-      detailEn: `Walk-forward audit status is ${wfNorm}; applying mandatory 0.50x decay haircut.`,
-      detailId: `Status audit walk-forward adalah ${wfNorm}; menerapkan pemotongan decay wajib 0,50×.`
+      detailEn: `Walk-forward audit status is ${humanizeWalkforward(wfNorm, false)}; applying mandatory 0.50x decay haircut.`,
+      detailId: `Status audit walk-forward adalah ${humanizeWalkforward(wfNorm, true)}; menerapkan pemotongan decay wajib 0,50×.`
     })
   }
 
@@ -388,8 +414,8 @@ export function resolveWatchDecisionConflict(
       ruleId: "EXECUTION_STRETCH_WAIT_PULLBACK",
       effect: "WAIT_PULLBACK",
       scalarAfter: scalar,
-      detailEn: `Price stretched ${stretch!.toFixed(2)} ATR from 20DMA (>= 2.0 ATR); downgraded to WAIT_PULLBACK.`,
-      detailId: `Harga sudah teregang ${stretch!.toFixed(2)} ATR dari 20DMA (>= 2,0 ATR); diturunkan ke WAIT_PULLBACK.`
+      detailEn: `Price is too far from the 20D average (≥2 ATR, ${stretch!.toFixed(2)} ATR); downgraded to wait for pullback.`,
+      detailId: `Harga terlalu jauh dari rata-rata 20D (≥2 ATR, ${stretch!.toFixed(2)} ATR); diturunkan ke tunggu pullback.`
     })
   }
 

@@ -107,14 +107,14 @@ function spreadStateVariant(state: string | null | undefined): "loss" | "warn" |
 
 function formatSpreadState(state: string | null | undefined, isId: boolean): string {
   if (!state) return "—"
-  if (state === "STRESS") return isId ? "STRES" : "STRESS"
-  if (state === "ELEVATED") return isId ? "MENINGKAT" : "ELEVATED"
-  if (state === "CALM") return isId ? "TENANG" : "CALM"
-  if (state === "USD_CARRY_WIDE") return isId ? "CARRY USD LEBAR" : "USD CARRY WIDE"
-  if (state === "FOREIGN_CARRY_SUPPORT") return isId ? "DUKUNGAN NON-USD" : "FX CARRY SUPPORT"
-  if (state === "WIDE") return isId ? "LEBAR" : "WIDE"
-  if (state === "TIGHT") return isId ? "SEMPIT" : "TIGHT"
-  if (state === "NEUTRAL") return isId ? "NETRAL" : "NEUTRAL"
+  if (state === "STRESS") return isId ? "Stres" : "Stress"
+  if (state === "ELEVATED") return isId ? "Meningkat" : "Elevated"
+  if (state === "CALM") return isId ? "Tenang" : "Calm"
+  if (state === "USD_CARRY_WIDE") return isId ? "Carry USD Lebar" : "USD Carry Wide"
+  if (state === "FOREIGN_CARRY_SUPPORT") return isId ? "Dukungan Non-USD" : "FX Carry Support"
+  if (state === "WIDE") return isId ? "Lebar" : "Wide"
+  if (state === "TIGHT") return isId ? "Sempit" : "Tight"
+  if (state === "NEUTRAL") return isId ? "Netral" : "Neutral"
   return state
 }
 
@@ -147,7 +147,12 @@ function SpreadMetricTile({
         )}
       </div>
 
-      <div className="font-mono-num text-base font-semibold text-foreground">
+      <div
+        className={cn(
+          "font-mono-num text-base font-semibold",
+          entry && isFiniteNum(entry.valueBp) ? "text-foreground" : "text-[var(--ink-muted)]"
+        )}
+      >
         {entry && isFiniteNum(entry.valueBp)
           ? `${signed ? formatSigned(entry.valueBp, 1) : formatNumber(entry.valueBp, 1)} bp`
           : "—"}
@@ -425,7 +430,17 @@ export function QuantSovereignGbondPanel({
                       />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
                       <ReferenceLine y={0} stroke="var(--border-strong)" strokeDasharray="3 3" />
-                      <ReferenceLine y={150} stroke={palette.amber} strokeDasharray="2 4" />
+                      <ReferenceLine
+                        y={150}
+                        stroke={palette.amber}
+                        strokeDasharray="2 4"
+                        label={{
+                          value: isId ? "150bp Batas Stres" : "150bp Stress Line",
+                          position: "insideTopRight",
+                          fill: palette.amber,
+                          fontSize: 9
+                        }}
+                      />
                       <Line
                         type="monotone"
                         dataKey="btpBund10yBp"

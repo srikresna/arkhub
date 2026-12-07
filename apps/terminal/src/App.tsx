@@ -253,7 +253,7 @@ function TerminalShell() {
 
   if (bootstrapQuery.error instanceof ApiError && bootstrapQuery.error.status === 401) {
     return (
-      <main className="flex min-h-screen items-center justify-center p-6">
+      <main id="main-content" className="flex min-h-dvh items-center justify-center p-6">
         <Card className="w-full max-w-md text-center">
           <CardContent className="space-y-4 p-6">
             <div className="mx-auto flex size-10 items-center justify-center rounded-[6px] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]">
@@ -309,7 +309,13 @@ function TerminalShell() {
 
   return (
     <TooltipProvider>
-      <div className="flex min-h-screen w-full overflow-x-clip">
+      <div className="flex min-h-dvh w-full overflow-x-clip">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[90] focus:rounded-[4px] focus:border focus:border-[var(--accent-phi)] focus:bg-card focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-foreground focus:shadow-lg"
+        >
+          {locale === "id" ? "Loncat ke konten utama" : "Skip to content"}
+        </a>
         <AppSidebar
           assets={impactAssets}
           sseConnected={connected}
@@ -324,7 +330,7 @@ function TerminalShell() {
             authenticated={bootstrapQuery.isSuccess}
           />
 
-          <main className="mx-auto w-full max-w-[1520px] flex-1 p-3 sm:p-5">
+          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1520px] flex-1 p-3 focus:outline-none sm:p-5">
             {bootstrapQuery.isPending ? (
               <WorkspaceLoadingFallback locale={locale} />
             ) : bootstrapQuery.isError ? (

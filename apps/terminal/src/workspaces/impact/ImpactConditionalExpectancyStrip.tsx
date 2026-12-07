@@ -1,8 +1,10 @@
 import { BookOpen, Compass, ShieldWarning, Target } from "@phosphor-icons/react"
 import { formatNumber, formatPrice, formatSigned, humanizeStatusToken } from "@/lib/format"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import {
+  formatActionRuleSummary,
   formatRuleToken,
   type NormalizedActionSheetRow
 } from "@/workspaces/overview/dailyActionSheetHelpers"
@@ -78,8 +80,8 @@ export function ImpactConditionalExpectancyStrip({
           <Badge variant={bucketBadgeVariant(actionRow.bucket)}>
             {actionRow.direction} · {actionRow.horizon} · {actionRow.maxRiskScalar.toFixed(2)}×
           </Badge>
-          <Badge variant={actionRow.vetoActive ? "loss" : "outline"}>
-            {formatRuleToken(actionRow.ruleFired, isId)}
+          <Badge variant={actionRow.vetoActive || actionRow.maxRiskScalar <= 0 ? "loss" : "outline"}>
+            {formatActionRuleSummary(actionRow, isId)}
           </Badge>
         </div>
 
@@ -91,7 +93,9 @@ export function ImpactConditionalExpectancyStrip({
           )}
           {exp?.usedFallback && (
             <Badge variant="warn">
-              {isId ? "Fallback Unconditional (N<15)" : "Unconditional Fallback (N<15)"}
+              {isId
+                ? "Fallback Unconditional (irisan kuadran N<15)"
+                : "Unconditional Fallback (quadrant slice N<15)"}
             </Badge>
           )}
           {isFallbackSynthesis && (
@@ -141,9 +145,21 @@ export function ImpactConditionalExpectancyStrip({
 
         <div className="rounded-[4px] border border-border bg-secondary/45 p-2">
           <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
-            20D CVaR 5%
+            20D <GlossaryTerm termKey="cvar_expected_shortfall" label="CVaR 5%" className="text-[9px]" />
           </div>
-          <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--semantic-loss)]">
+          <div
+            className="font-mono-num mt-0.5 text-sm font-semibold"
+            style={{
+              color:
+                exp?.cvar5_20dPct === null || exp?.cvar5_20dPct === undefined
+                  ? "var(--ink-muted)"
+                  : exp.cvar5_20dPct < 0
+                    ? "var(--semantic-loss)"
+                    : exp.cvar5_20dPct > 0
+                      ? "var(--semantic-profit)"
+                      : "var(--ink-secondary)"
+            }}
+          >
             {exp?.cvar5_20dPct !== null && exp?.cvar5_20dPct !== undefined
               ? `${formatSigned(exp.cvar5_20dPct, 2)}%`
               : "—"}
@@ -169,13 +185,21 @@ export function ImpactConditionalExpectancyStrip({
           <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
             {isId ? "Invalidasi" : "Invalidation"}
           </div>
-          <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--semantic-loss)]">
+          <div
+            className="font-mono-num mt-0.5 text-sm font-semibold"
+            style={{
+              color:
+                actionRow.invalidationLevel !== null
+                  ? "var(--semantic-loss)"
+                  : "var(--ink-muted)"
+            }}
+          >
             {actionRow.invalidationLevel !== null
               ? formatPrice(actionRow.invalidationLevel, refPrice)
               : "—"}
           </div>
           <div className="font-mono-num truncate text-[9px] text-[var(--ink-muted)]" title={actionRow.invalidationReason ?? undefined}>
-            {actionRow.invalidationReason ?? "1.5× ATR"}
+            {actionRow.invalidationLevel !== null ? (actionRow.invalidationReason ?? "1.5× ATR") : "—"}
           </div>
         </div>
 
@@ -206,7 +230,7 @@ export function ImpactConditionalExpectancyStrip({
             {actionRow.stretch20Atr !== null ? `${formatSigned(actionRow.stretch20Atr, 2)} ATR` : "—"}
           </div>
           <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">
-            {stretchExtreme ? (isId ? "Teregang ≥2 ATR" : "Stretched ≥2 ATR") : "vs 20DMA"}
+            {stretchExtreme ? "Overextended ≥2 ATR" : "vs 20DMA"}
           </div>
         </div>
 
