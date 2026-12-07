@@ -42,6 +42,52 @@ export const CATEGORY_TABS: readonly {
   { id: "OTHER", labelId: "Lainnya", labelEn: "Other" }
 ]
 
+const KNOWN_NON_OTHER_CATEGORIES = new Set<CategoryFilter>([
+  "MACRO",
+  "LIQUIDITY",
+  "RISK",
+  "PRICE",
+  "ETF_PRICE",
+  "PLUMBING",
+  "FX_XCCY",
+  "CRYPTO_INST",
+  "COMMODITIES",
+  "DERIVATIVES",
+  "COT",
+  "SIGNAL",
+  "BREADTH"
+])
+
+export function resolveCatalogItemCategory(
+  item: Pick<WatchCatalogSeriesItem, "seriesId" | "block">,
+  groupCategory: string
+): CategoryFilter {
+  const normGroup = groupCategory.trim().toUpperCase() as CategoryFilter
+  if (KNOWN_NON_OTHER_CATEGORIES.has(normGroup)) return normGroup
+  const blk = item.block.trim().toUpperCase()
+  const sid = item.seriesId.trim().toUpperCase()
+  if (
+    blk === "H" ||
+    blk === "COMMODITIES" ||
+    sid.startsWith("LME:") ||
+    sid.startsWith("COMEX:") ||
+    sid.startsWith("EIA:")
+  ) {
+    return "COMMODITIES"
+  }
+  if (
+    blk === "CRYPTO" ||
+    blk === "CRYPTO_INST" ||
+    sid === "CRYPTO_FNG" ||
+    sid.startsWith("CRYPTO_FUND:") ||
+    sid.startsWith("ONCHAIN:") ||
+    sid.startsWith("DERIBIT:")
+  ) {
+    return "CRYPTO_INST"
+  }
+  return "OTHER"
+}
+
 export const BENCHMARK_OVERLAY_IDS = [
   "FRED:DFII10",
   "FRED:DTWEXBGS",

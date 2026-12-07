@@ -345,6 +345,15 @@ export function MacroTreasuryFiscalPanel({
   )
 }
 
+export function resolveXccyBadgeVariant(state: string | null | undefined): "loss" | "warn" | "profit" {
+  const normalized = (state ?? "").trim().toUpperCase()
+  if (normalized === "USD_SHORTAGE") return "loss"
+  if (normalized === "MILD_STRESS" || normalized === "MILD_USD_SHORTAGE" || normalized === "TIGHT") {
+    return "warn"
+  }
+  return "profit"
+}
+
 interface MacroMoneyMarketPlumbingPanelProps {
   readonly isId: boolean
   readonly deepBundles: Record<string, unknown> | null | undefined
@@ -388,7 +397,7 @@ export function MacroMoneyMarketPlumbingPanel({
       glossaryKey="money_market_plumbing"
       headerRight={
         xccy ? (
-          <Badge variant={xccy.state === "USD_SHORTAGE" ? "loss" : xccy.state === "TIGHT" ? "warn" : "profit"}>
+          <Badge variant={resolveXccyBadgeVariant(xccy.state)}>
             xccy {xccy.front_contract}: {xccy.basis_bps >= 0 ? `+${xccy.basis_bps}` : xccy.basis_bps} bp
           </Badge>
         ) : undefined

@@ -64,7 +64,10 @@ $$
 Mengikuti Moskowitz, Ooi & Pedersen (2012) dan Baltas & Kosowski (2013/2020), mesin tren CTA menghitung time-series momentum lintas empat horizon (`h ∈ {20, 50, 100, 200}` hari bursa) yang dinormalisasi oleh volatilitas harian EWMA 60 hari (`σ_d,t`):
 
 $$
-s_{h,t} = \operatorname{clip}\!\left(\frac{\ln(P_t / P_{t-h})}{\sigma_{d,t}\sqrt{h}},\; -2,\; +2\right), \qquad S_t = \frac{1}{4}\sum_{h \in \{20,50,100,200\}} s_{h,t} \in [-2, +2]
+\begin{aligned}
+s_{h,t} &= \operatorname{clip}\!\left(\frac{\ln(P_t / P_{t-h})}{\sigma_{d,t}\sqrt{h}},\; -2,\; +2\right) \\
+S_t &= \frac{1}{4}\sum_{h \in \{20,50,100,200\}} s_{h,t} \in [-2, +2]
+\end{aligned}
 $$
 
 Dengan menahan `σ_d,t` penutupan EOD tetap konstan, fungsi komposit hari berikutnya `S_(t+1)(P)` bersifat monoton ketat dalam log-harga. Solver bisection 75 iterasi mengekstrak level harga pivot CTA eksak `P*(τ)` untuk setiap ambang posisi `τ ∈ {−2, −1, 0, +1, +2}` (Strong Short, Short, Flat, Long, Strong Long).
@@ -74,7 +77,10 @@ Dengan menahan `σ_d,t` penutupan EOD tetap konstan, fungsi komposit hari beriku
 Dana target-volatilitas (Moreira & Muir, 2017; konvensi S&P Risk Control) menskalakan eksposur berbanding terbalik terhadap **nilai maksimum** volatilitas terealisasi cepat dan lambat (`10H`, `20H`, `60H`), memangkas leverage secara cepat saat lonjakan volatilitas namun menaikkan leverage kembali secara perlahan (`σ_target = 10%`, `L_max = 1,5×` TradFi, `1,0×` kripto; `A = 252` TradFi, `365` kripto):
 
 $$
-L_t = \min\!\left(L_{\max},\; \frac{\sigma_{\text{target}}}{\max(\text{RV}_{10}, \text{RV}_{20}, \text{RV}_{60})}\right), \qquad \bigl|r^*_{t+1}\bigr| = \sqrt{\max\!\left(0,\; \frac{10}{A}\,\sigma_{\text{trig}}^2 - \sum_{i=0}^{8} r_{t-i}^2\right)}
+\begin{aligned}
+L_t &= \min\!\left(L_{\max},\; \frac{\sigma_{\text{target}}}{\max(\text{RV}_{10}, \text{RV}_{20}, \text{RV}_{60})}\right) \\
+\bigl|r^*_{t+1}\bigr| &= \sqrt{\max\!\left(0,\; \frac{10}{A}\,\sigma_{\text{trig}}^2 - \sum_{i=0}^{8} r_{t-i}^2\right)}
+\end{aligned}
 $$
 
 Ketika `|r*_(t+1)|` menyempit di bawah `1,5%`, satu hari koreksi tajam cukup mendorong volatilitas terealisasi 10 hari melampaui ambang pemicu dan memicu aksi jual deleveraging mekanis.
@@ -130,7 +136,10 @@ e_t &= y_t - \bigl(\hat{\beta}_0 + z_t^{\top}\hat{\beta}_{t-1}\bigr)
 $$
 
 $$
-Z_{\text{FV},t} = \frac{e_t - \bar{e}_{126}}{s_{e,126}}, \qquad \Delta e_t = \alpha + \gamma e_{t-1} + \varepsilon_t \quad \text{pada } [t-252, t-1]
+\begin{aligned}
+Z_{\text{FV},t} &= \frac{e_t - \bar{e}_{126}}{s_{e,126}} \\
+\Delta e_t &= \alpha + \gamma e_{t-1} + \varepsilon_t \quad \text{pada } [t-252, t-1]
+\end{aligned}
 $$
 
 - **Parameter PIT Ketat**: Jendela latih bergulir `W = 504` hari bursa (minimum `126H`), penalti Ridge `λ = 15.0` dengan intersep tanpa penalti, standarisasi prediktor ketat pada `[t−W, t−1]`, dan Z-score residual 126 hari (`Z_FV`).
@@ -159,7 +168,10 @@ $$
 Rasio kredit swasta terhadap PDB (`GLOBAL:BIS_CN_PRIVATE_CREDIT_GDP`, seri BIS `770`) hanya mengukur **level stok** utang, bukan percepatan kredit baru. Mengikuti **Biggs, Mayer & Pick (2010, DNB WP 248)**, ΦARK WATCH menggabungkan stok kredit mata uang domestik (`GLOBAL:BIS_CN_PRIVATE_CREDIT_XDC`) dengan rasio `% PDB` (`770`) untuk merekonstruksi PDB nominal 4 kuartal `Y_t` secara eksak dan menghitung turunan kedua aliran kredit baru:
 
 $$
-Y_t = \frac{100 \cdot C_{\text{XDC},t}}{R_{770,t}}, \qquad \text{CI}_{4Q,t} = \frac{C_t - C_{t-4}}{Y_t} - \frac{C_{t-4} - C_{t-8}}{Y_{t-4}} \quad (\%\text{ PDB})
+\begin{aligned}
+Y_t &= \frac{100 \cdot C_{\text{XDC},t}}{R_{770,t}} \\
+\text{CI}_{4Q,t} &= \frac{C_t - C_{t-4}}{Y_t} - \frac{C_{t-4} - C_{t-8}}{Y_{t-4}} \quad (\%\text{ PDB})
+\end{aligned}
 $$
 
 Pendekatan ini menghilangkan bias pertumbuhan PDB nominal yang muncul pada selisih kedua rasio sederhana (dengan selisih rasio hanya dipakai sebagai fallback berlabel saat seri `XDC` absen). Dengan jeda publikasi PIT BIS ketat `+90` hari, pembalikan `DIY:CN_CREDIT_IMPULSE_GDP_PCT` secara historis mendahului tembaga (`HG1`), `AUDUSD`, dan aset siklikal EM 6–9 bulan lebih awal, dilengkapi **Difusi OECD CLI** (`DIY:OECD_CLI_DIFFUSION_PCT`) dan **Spread Kejutan Ekonomi Relatif 22 Ekonomi** (`ESI_US − ESI_X`).

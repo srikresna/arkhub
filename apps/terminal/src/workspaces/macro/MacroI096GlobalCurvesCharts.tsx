@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
   Bar,
   BarChart,
@@ -51,6 +51,10 @@ export function MacroI096GlobalCurvesCharts({
   const [tab, setTab] = useState<GlobalCurvesChartTab>(defaultTab)
   const [mofSide, setMofSide] = useState<"outward" | "inward">("outward")
 
+  useEffect(() => {
+    setTab(defaultTab)
+  }, [defaultTab])
+
   const data = (deepBundles?.i096_global_curves_flows ?? null) as I096GlobalCurvesFlowsBundle | null
   const curves = data?.sovereign_curves ?? []
   const mofHistory = data?.mof_weekly_history ?? []
@@ -80,28 +84,37 @@ export function MacroI096GlobalCurvesCharts({
           : "Overlays official 2Y–30Y sovereign curves across US, UK, Germany, and Japan alongside 52-week Japan MoF cross-border bond/equity flows (¥B) and 48-month US Treasury TIC official vs private net purchases ($B)."
       }
       headerRight={
-        <div className="flex flex-wrap items-center gap-1">
+        <div
+          role="tablist"
+          aria-label={isId ? "Grafik kurva dan arus global" : "Global curves and flows views"}
+          className="flex flex-wrap items-center gap-1"
+        >
           {(
             [
               { id: "curves", labelId: "Kurva G4", labelEn: "G4 Curves" },
               { id: "mof", labelId: "MoF 52W (¥B)", labelEn: "MoF 52W (¥B)" },
               { id: "tic", labelId: "TIC 48M ($B)", labelEn: "TIC 48M ($B)" }
             ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className="font-mono-num min-h-6 cursor-pointer rounded-[4px] border px-2 py-0.5 text-[10px] uppercase transition-colors"
-              style={{
-                background: tab === t.id ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
-                color: tab === t.id ? "var(--accent-phi)" : "var(--ink-secondary)",
-                borderColor: tab === t.id ? "var(--accent-phi)" : "var(--border-subtle)"
-              }}
-            >
-              {isId ? t.labelId : t.labelEn}
-            </button>
-          ))}
+          ).map((t) => {
+            const isActive = tab === t.id
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                data-state={isActive ? "active" : "inactive"}
+                onClick={() => setTab(t.id)}
+                className={
+                  isActive
+                    ? "font-mono-num min-h-6 cursor-pointer rounded-[4px] border border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] uppercase focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-phi)]/50"
+                    : "font-mono-num min-h-6 cursor-pointer rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] text-[var(--ink-secondary)] uppercase hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-phi)]/50"
+                }
+              >
+                {isId ? t.labelId : t.labelEn}
+              </button>
+            )
+          })}
         </div>
       }
     >
@@ -219,25 +232,27 @@ export function MacroI096GlobalCurvesCharts({
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
+                    aria-pressed={mofSide === "outward"}
+                    data-state={mofSide === "outward" ? "active" : "inactive"}
                     onClick={() => setMofSide("outward")}
-                    className="font-mono-num cursor-pointer rounded-[3px] border px-2 py-0.5 text-[10px] uppercase"
-                    style={{
-                      background: mofSide === "outward" ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
-                      color: mofSide === "outward" ? "var(--accent-phi)" : "var(--ink-secondary)",
-                      borderColor: mofSide === "outward" ? "var(--accent-phi)" : "var(--border-subtle)"
-                    }}
+                    className={
+                      mofSide === "outward"
+                        ? "font-mono-num cursor-pointer rounded-[3px] border border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] uppercase focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-phi)]/50"
+                        : "font-mono-num cursor-pointer rounded-[3px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] text-[var(--ink-secondary)] uppercase hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-phi)]/50"
+                    }
                   >
                     {isId ? "Outward (JP → Asing)" : "Outward (JP → Foreign)"}
                   </button>
                   <button
                     type="button"
+                    aria-pressed={mofSide === "inward"}
+                    data-state={mofSide === "inward" ? "active" : "inactive"}
                     onClick={() => setMofSide("inward")}
-                    className="font-mono-num cursor-pointer rounded-[3px] border px-2 py-0.5 text-[10px] uppercase"
-                    style={{
-                      background: mofSide === "inward" ? "var(--accent-phi-soft)" : "var(--bg-subtle)",
-                      color: mofSide === "inward" ? "var(--accent-phi)" : "var(--ink-secondary)",
-                      borderColor: mofSide === "inward" ? "var(--accent-phi)" : "var(--border-subtle)"
-                    }}
+                    className={
+                      mofSide === "inward"
+                        ? "font-mono-num cursor-pointer rounded-[3px] border border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] uppercase focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-phi)]/50"
+                        : "font-mono-num cursor-pointer rounded-[3px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] text-[var(--ink-secondary)] uppercase hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-phi)]/50"
+                    }
                   >
                     {isId ? "Inward (Asing → JP)" : "Inward (Foreign → JP)"}
                   </button>

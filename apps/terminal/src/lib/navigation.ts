@@ -112,8 +112,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "overview_group",
         labelId: "Katalog Data",
         labelEn: "Data Catalog",
-        subtitleId: "Eksplorasi seluruh 900+ seri makro & aset dengan grafik penuh",
-        subtitleEn: "Explore all 900+ macro & asset series with interactive charts",
+        subtitleId: "Eksplorasi seluruh seri makro & aset dengan grafik penuh",
+        subtitleEn: "Explore all macro & asset series with interactive charts",
         wikiSlug: "/governance/data-catalog/",
         badge: "900+"
       }
@@ -390,8 +390,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "quant_group",
         labelId: "Matriks Lintas Aset & Portofolio",
         labelEn: "Cross-Asset Matrix & Portfolio Lab",
-        subtitleId: "Peta korelasi 14×14, beta makro, risiko sistemik, spillover & stress test",
-        subtitleEn: "14×14 correlation matrix, macro betas, systemic gauges, spillover & stress lab",
+        subtitleId: "Peta korelasi lintas aset, beta makro, risiko sistemik, spillover & stress test",
+        subtitleEn: "Cross-asset correlation matrix, macro betas, systemic gauges, spillover & stress lab",
         wikiSlug: "/quant/cross-asset-systemic/"
       },
       {
@@ -399,8 +399,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "quant_group",
         labelId: "Musiman 10–30 Tahun",
         labelEn: "Market Seasonality",
-        subtitleId: "Peta panas bulanan 14 aset, kinerja kuartalan & jalur YTD vs musiman",
-        subtitleEn: "14-asset monthly heatmap, quarterly stats & YTD vs seasonal path",
+        subtitleId: "Peta panas bulanan lintas aset, kinerja kuartalan & jalur YTD vs musiman",
+        subtitleEn: "Cross-asset monthly heatmap, quarterly stats & YTD vs seasonal path",
         wikiSlug: "/quant/seasonality-gli-divergence/",
         badge: "10–30Y"
       },
@@ -443,7 +443,8 @@ export const LEGACY_PAGE_ALIASES: Readonly<Record<string, PageId>> = {
   macro_credit: "risk_credit",
   flow_futures: "flow_cme",
   impact: "asset_deepdive",
-  intel: "events_calendar"
+  intel: "events_calendar",
+  quant_formula: "quant_formula_api"
 }
 
 export function legacyWorkspaceToPage(ws: WorkspaceId): PageId {

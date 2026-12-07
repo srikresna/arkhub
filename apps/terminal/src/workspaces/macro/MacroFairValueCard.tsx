@@ -50,6 +50,16 @@ function anchorCategory(anchor: string): Exclude<FvCategory, "all"> {
   return "equities_rates_crypto"
 }
 
+const FAIR_VALUE_DEEP_DIVE_ALIAS: Readonly<Record<string, string>> = {
+  US500: "ES1",
+  SPX: "ES1"
+}
+
+export function resolveFairValueDeepDiveSymbol(symbol: string): string {
+  const key = symbol.trim().toUpperCase()
+  return FAIR_VALUE_DEEP_DIVE_ALIAS[key] ?? key
+}
+
 export interface MacroFairValueCardProps {
   readonly isId?: boolean
   readonly defaultAnchor?: string
@@ -133,7 +143,7 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
       openSeriesProvenance(sid)
       return
     }
-    openAssetDeepDive(m.anchor)
+    openAssetDeepDive(resolveFairValueDeepDiveSymbol(m.anchor))
   }
 
   const handleOpenFactorRef = (seriesRef: string | null) => {
@@ -141,7 +151,7 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
     const sid = extractCatalogSeriesId(seriesRef)
     if (!sid) return
     if (sid.startsWith("PRICE:")) {
-      openAssetDeepDive(sid.replace("PRICE:", ""))
+      openAssetDeepDive(resolveFairValueDeepDiveSymbol(sid.replace("PRICE:", "")))
       return
     }
     openSeriesProvenance(sid)
@@ -149,6 +159,7 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
 
   return (
     <FunnelPanel
+      className="min-w-0 max-w-full"
       title={
         isId
           ? "Cross-Asset Macro Fair-Value Residual Z (Strict PIT Ridge 504D + Gerbang ECM)"
@@ -182,7 +193,7 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
             : "Awaiting quant:macro_fair_value snapshot from the EOD quant pipeline."}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="min-w-0 max-w-full space-y-4">
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             <button
               type="button"
@@ -316,7 +327,7 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
             })}
           </div>
 
-          <div className="overflow-x-auto rounded-[4px] border border-border">
+          <div className="max-w-full overflow-x-auto rounded-[4px] border border-border">
             <table className="w-full min-w-[780px] text-left text-xs">
               <thead>
                 <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">

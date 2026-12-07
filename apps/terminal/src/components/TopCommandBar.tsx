@@ -35,6 +35,15 @@ const TIMEZONES: readonly { readonly value: WatchTimezone; readonly label: strin
   { value: "UTC", label: "UTC (GMT+0)" }
 ]
 
+export const TOP_BAR_ALERTS_QUERY_OPTIONS = {
+  staleTime: 60_000,
+  refetchInterval: 60_000,
+  refetchIntervalInBackground: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+  retry: false
+} as const
+
 export function TopCommandBar({
   sseConnected,
   lastSyncUtc,
@@ -72,8 +81,7 @@ export function TopCommandBar({
       }
     },
     enabled: authenticated,
-    staleTime: 60_000,
-    retry: false
+    ...TOP_BAR_ALERTS_QUERY_OPTIONS
   })
   const unreadAlerts = alertsQuery.data?.unreadCount ?? 0
 
@@ -82,17 +90,17 @@ export function TopCommandBar({
       <div aria-hidden="true" className="h-12 shrink-0" />
       <header
         className={cn(
-          "fixed top-0 right-0 left-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 text-[var(--ink-primary)] backdrop-blur-sm transition-[left] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
+          "fixed top-0 right-0 left-0 z-30 max-w-full overflow-x-clip border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 text-[var(--ink-primary)] backdrop-blur-sm transition-[left] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
           sidebarCollapsed ? "lg:left-0" : "lg:left-64"
         )}
       >
-      <div className="flex h-12 items-center justify-between gap-2 px-2.5 sm:px-4">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+      <div className="flex h-12 w-full min-w-0 items-center justify-between gap-1.5 px-2 sm:gap-2 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden sm:gap-2">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => setMobileSidebarOpen(true)}
-            className="min-h-[36px] min-w-[36px] sm:size-8 lg:hidden"
+            className="size-8 shrink-0 lg:hidden"
             aria-label={isId ? "Buka menu navigasi" : "Open navigation menu"}
           >
             <List size={16} />
@@ -117,7 +125,7 @@ export function TopCommandBar({
             </Tooltip>
           )}
 
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-xs sm:gap-1.5 sm:text-sm">
+          <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-xs sm:gap-1.5 sm:text-sm">
             <span className="hidden max-w-[130px] shrink truncate rounded-[3px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)] 2xl:inline">
               {isId ? navGroup.labelId : navGroup.labelEn}
             </span>
@@ -141,7 +149,7 @@ export function TopCommandBar({
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex min-w-0 shrink-0 items-center gap-1">
           <div
             role="group"
             aria-label={isId ? "Mode Pemula atau Pro" : "Beginner or Pro Mode"}
@@ -179,7 +187,7 @@ export function TopCommandBar({
             variant="secondary"
             size="sm"
             onClick={() => setCommandOpen(true)}
-            className="min-h-[36px] min-w-[36px] gap-1.5 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 text-[var(--ink-primary)] sm:min-h-8 sm:min-w-0 sm:px-2.5"
+            className="size-8 gap-1.5 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-0 text-[var(--ink-primary)] sm:h-8 sm:w-auto sm:min-w-0 sm:px-2.5"
             aria-label={isId ? "Cari aset atau seri" : "Search assets or series"}
           >
             <MagnifyingGlass size={14} />
@@ -193,7 +201,7 @@ export function TopCommandBar({
             variant="secondary"
             size="icon"
             onClick={() => setAlertDrawerOpen(true)}
-            className="relative min-h-[36px] min-w-[36px] border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] sm:size-8 sm:min-h-8 sm:min-w-8"
+            className="relative size-8 border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
             aria-label={isId ? "Pusat Alert Rezim" : "Regime Alert Center"}
           >
             <Bell size={15} />
@@ -251,7 +259,7 @@ export function TopCommandBar({
             variant="secondary"
             size="icon"
             onClick={toggleTheme}
-            className="min-h-[36px] min-w-[36px] border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] sm:size-8 sm:min-h-8 sm:min-w-8"
+            className="size-8 border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
             aria-label={isId ? "Ganti tema" : "Toggle theme"}
           >
             {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
@@ -262,7 +270,7 @@ export function TopCommandBar({
               <Button
                 variant="secondary"
                 size="sm"
-                className="min-h-[36px] min-w-[36px] gap-1.5 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 text-[var(--ink-primary)] sm:min-h-8 sm:min-w-0"
+                className="size-8 gap-1.5 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-0 text-[var(--ink-primary)] sm:h-8 sm:w-auto sm:min-w-0 sm:px-2"
                 aria-label={isId ? "Pengaturan bahasa, mode & zona waktu" : "Language, mode and timezone settings"}
               >
                 <Globe size={14} />

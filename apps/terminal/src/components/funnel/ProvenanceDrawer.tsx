@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { GitBranch, ArrowRight, ArrowSquareOut, Info, BookOpen, Copy, Check, FileCsv } from "@phosphor-icons/react"
+import { GitBranch, ArrowRight, ArrowSquareOut, Info, BookOpen, Copy, Check, FileCsv, X } from "@phosphor-icons/react"
+import { Dialog as SheetPrimitive } from "radix-ui"
 import { WATCH_GLOSSARY } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { downloadTextFile, rowsToCsv } from "@/lib/auditReceipts"
 import { formatNumber, formatSigned, formatTimestamp } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import { Sheet, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { explainRole, explainWindow, getSeriesBeginnerGuide } from "./seriesEducation"
 import { CalculationReceiptView } from "./CalculationReceiptView"
 import { ProvenanceSeriesView } from "./ProvenanceSeriesView"
@@ -300,17 +301,20 @@ export function ProvenanceDrawer() {
   }
 
   return (
-    <Sheet open={Boolean(provenance)} onOpenChange={(open) => !open && closeProvenance()}>
+    <Sheet open={Boolean(provenance)} modal={!glossaryKey} onOpenChange={(open) => { if (!open && !glossaryKey) closeProvenance() }}>
       {provenance && (
-        <SheetContent
-          side="right"
-          aria-labelledby="provenance-drawer-title"
-          onPointerDownOutside={blockSheetDismiss}
-          onInteractOutside={blockSheetDismiss}
-          onEscapeKeyDown={blockSheetDismiss}
-          className="floating-layer flex h-full w-full max-w-[calc(100vw-0.5rem)] flex-col overflow-y-auto p-4 sm:max-w-2xl sm:p-5"
-          style={{ borderRadius: 0, borderLeft: "1px solid var(--border-strong)" }}
-        >
+        <SheetPrimitive.Portal>
+          <SheetPrimitive.Overlay data-slot="sheet-overlay" className="fixed inset-0 z-50 bg-black/55" />
+          <SheetPrimitive.Content
+            data-slot="sheet-content"
+            data-side="right"
+            aria-labelledby="provenance-drawer-title"
+            onPointerDownOutside={blockSheetDismiss}
+            onInteractOutside={blockSheetDismiss}
+            onEscapeKeyDown={blockSheetDismiss}
+            className="floating-layer fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-[calc(100vw-0.5rem)] flex-col overflow-y-auto border-l border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-float)] outline-none sm:max-w-2xl sm:p-5"
+            style={{ borderRadius: 0, borderLeft: "1px solid var(--border-strong)" }}
+          >
           <div className="flex flex-wrap items-center justify-between gap-2 pr-10 pb-3" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
             <div className="flex min-w-0 items-center gap-2">
               <GitBranch size={18} className="shrink-0" style={{ color: "var(--accent-phi)" }} />
@@ -624,7 +628,16 @@ export function ProvenanceDrawer() {
             )}
           </div>
         )}
-        </SheetContent>
+        <SheetPrimitive.Close
+          type="button"
+          aria-label="Close Provenance"
+          disabled={Boolean(glossaryKey)}
+          className="absolute top-3.5 right-3.5 inline-flex size-9 cursor-pointer items-center justify-center rounded-[4px] border border-border bg-secondary text-[var(--ink-secondary)] transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-40 sm:size-7"
+        >
+          <X size={14} />
+        </SheetPrimitive.Close>
+        </SheetPrimitive.Content>
+        </SheetPrimitive.Portal>
       )}
     </Sheet>
   )

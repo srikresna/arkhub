@@ -109,7 +109,7 @@ export function MacroFedWatchRatesRow({
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <div className="lg:col-span-6">
+      <div className="min-w-0 lg:col-span-6">
         <FunnelPanel
           title={
             activeBank === "ecb"
@@ -180,8 +180,8 @@ export function MacroFedWatchRatesRow({
             </div>
           )}
           {activeBank === "ecb" && ecbMeetings.length > 0 && (
-            <div className="mt-3 max-h-44 overflow-auto rounded-[4px] border border-border">
-              <table className="w-full text-left font-mono-num text-[11px]">
+            <div className="mt-3 max-h-44 max-w-full overflow-x-auto overflow-y-auto rounded-[4px] border border-border">
+              <table className="w-full min-w-[360px] text-left font-mono-num text-[11px]">
                 <thead className="sticky top-0 bg-secondary">
                   <tr className="border-b border-border text-[9px] text-[var(--ink-muted)] uppercase">
                     <th className="px-2 py-1">{isId ? "Rapat ECB" : "ECB Meeting"}</th>
@@ -246,7 +246,7 @@ export function MacroFedWatchRatesRow({
         </FunnelPanel>
       </div>
 
-      <div className="lg:col-span-6">
+      <div className="min-w-0 lg:col-span-6">
         <FunnelPanel
           title={isId ? "Suku Bunga Bank Sentral Global & Jalur FOMC Dot Plot" : "Global Central Bank Policy Rates & FOMC Dot Plot"}
           stage="LOCAL"
@@ -309,10 +309,17 @@ interface MacroGlobalDiffsCommsRowProps {
   readonly deepBundles: Record<string, unknown> | null | undefined
 }
 
-function cleanFedCopy(raw: string | null | undefined): string {
+export function cleanFedCopy(raw: string | null | undefined): string {
   if (!raw) return ""
   return raw
-    .replace(/\u00e2\u20ac\u201d/g, "—")
+    .replace(/\u00e2\u20ac\u201d|\u00e2\u20ac\u2014|\u00e2\u0080\u0094/g, "—")
+    .replace(/\u00e2\u20ac\u201c|\u00e2\u20ac\u2013|\u00e2\u0080\u0093/g, "–")
+    .replace(/\u00e2\u20ac\u2122|\u00e2\u0080\u0099/g, "'")
+    .replace(/\u00e2\u20ac\u02dc|\u00e2\u0080\u0098/g, "'")
+    .replace(/\u00e2\u20ac\u0153|\u00e2\u0080\u009c/g, '"')
+    .replace(/\u00e2\u20ac\u009d|\u00e2\u0080\u009d/g, '"')
+    .replace(/\u00e2\u20ac\u00a6|\u00e2\u0080\u00a6/g, "…")
+    .replace(/\u00c2\u00a0/g, " ")
     .replace(/\s*\(truncated[^)]*\)/gi, "")
     .replace(/\s+/g, " ")
     .trim()
@@ -371,7 +378,7 @@ export function MacroGlobalDiffsCommsRow({ isId, deepBundles }: MacroGlobalDiffs
 
       {(globalYieldDiffs.length > 0 || fedComms.length > 0) && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <div className="lg:col-span-6">
+      <div className="min-w-0 lg:col-span-6">
         <FunnelPanel
           title={isId ? "Selisih Yield Obligasi 2Y Global (US–DE · US–JP · US–UK · Penggerak FX)" : "Global 2Y Sovereign Yield Differentials (US–DE · US–JP · US–UK)"}
           stage="LOCAL"
@@ -415,7 +422,7 @@ export function MacroGlobalDiffsCommsRow({ isId, deepBundles }: MacroGlobalDiffs
         </FunnelPanel>
       </div>
 
-      <div className="lg:col-span-6">
+      <div className="min-w-0 lg:col-span-6">
         <FunnelPanel
           title={isId ? "Nada Komunikasi & Survei Kualitatif The Fed (Beige Book · SLOOS · Minutes · FSR)" : "Fed Qualitative Communications & Survey Tone"}
           stage="LOCAL"

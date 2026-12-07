@@ -362,6 +362,14 @@ export function deriveVolTermData(
     readonly series?: readonly CurveSeriesItem[]
     readonly ratio_9d_vix?: number | null
     readonly state?: string | null
+    readonly ratio?: {
+      readonly ratio?: number | null
+      readonly state?: string | null
+      readonly vix9d?: number | null
+      readonly vix?: number | null
+      readonly ts?: string | null
+      readonly mixed_date?: boolean | null
+    } | null
   } | null
   const specs: readonly { readonly ids: readonly string[]; readonly tenor: string }[] = [
     { ids: ["CBOE:VIX9D"], tenor: "9D" },
@@ -369,20 +377,84 @@ export function deriveVolTermData(
     { ids: ["CBOE:VIX3M", "FRED:VXVCLS", "CBOE:VXV"], tenor: "3M (VIX3M)" }
   ]
   const byId = new Map((vt?.series ?? []).filter((s) => s.series_id).map((s) => [s.series_id!, s]))
-  const out = specs
+  const nestedRatio = vt?.ratio && typeof vt.ratio === "object" ? vt.ratio : null
+  const ratioTs =
+    nestedRatio && !nestedRatio.mixed_date && typeof nestedRatio.ts === "string" && nestedRatio.ts.length >= 10
+      ? nestedRatio.ts.slice(0, 10)
+      : null
+
+  const resolved = specs
     .map(({ ids, tenor }) => {
       for (const sid of ids) {
-        const s = byId.get(sid) ?? bundles?.[sid]
+        const fromVt = byId.get(sid)
+        const fromBundle = bundles?.[sid]
+        const s = fromVt?.latest && typeof fromVt.latest.value === "number" ? fromVt : fromBundle
         const latest = s?.latest
         if (latest && typeof latest.value === "number" && Number.isFinite(latest.value)) {
-          return { seriesId: sid, tenor, value: Number(latest.value.toFixed(2)), ts: latest.ts ?? null }
+          const byDate = new Map<string, number>()
+          for (const pt of fromVt?.points ?? fromBundle?.points ?? []) {
+            if (typeof pt[0] === "string" && pt[0].length >= 10 && typeof pt[1] === "number" && Number.isFinite(pt[1])) {
+              byDate.set(pt[0].slice(0, 10), pt[1])
+            }
+          }
+          if (typeof latest.ts === "string" && latest.ts.length >= 10) {
+            byDate.set(latest.ts.slice(0, 10), latest.value)
+          }
+          if (ratioTs) {
+            if (tenor === "9D" && typeof nestedRatio?.vix9d === "number" && Number.isFinite(nestedRatio.vix9d)) {
+              byDate.set(ratioTs, nestedRatio.vix9d)
+            } else if (tenor === "30D (VIX)" && typeof nestedRatio?.vix === "number" && Number.isFinite(nestedRatio.vix)) {
+              byDate.set(ratioTs, nestedRatio.vix)
+            }
+          }
+          return {
+            seriesId: sid,
+            tenor,
+            latestValue: latest.value,
+            latestTs: latest.ts ?? null,
+            byDate
+          }
         }
       }
       return null
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
+
+  const isStaggered =
+    resolved.length >= 2 &&
+    new Set(
+      resolved.map((r) => (typeof r.latestTs === "string" && r.latestTs.length >= 10 ? r.latestTs.slice(0, 10) : null))
+    ).size > 1
+
+  let alignedDate: string | null = null
+  if (isStaggered) {
+    const commonDates = Array.from(resolved[0].byDate.keys())
+      .filter((d) => resolved.every((r) => r.byDate.has(d)))
+      .sort()
+    if (commonDates.length > 0) {
+      alignedDate = commonDates[commonDates.length - 1]
+    }
+  }
+
+  const out: VolCurveRow[] = resolved.map((r) => {
+    const targetDate = isStaggered ? (alignedDate ?? (ratioTs && r.byDate.has(ratioTs) ? ratioTs : null)) : null
+    const matchedVal = targetDate !== null ? r.byDate.get(targetDate) : undefined
+    const val = matchedVal !== undefined ? matchedVal : r.latestValue
+    const ts = matchedVal !== undefined ? targetDate : r.latestTs
+    return {
+      seriesId: r.seriesId,
+      tenor: r.tenor,
+      value: Number(val.toFixed(2)),
+      ts
+    }
+  })
+
+  const rawRatio = nestedRatio?.ratio ?? vt?.ratio_9d_vix ?? null
+  const ratioVal = typeof rawRatio === "number" && Number.isFinite(rawRatio) ? rawRatio : null
+  const stateVal = nestedRatio?.state ?? vt?.state ?? null
+
   return {
     volCurve: out,
-    volRatio: { ratio: vt?.ratio_9d_vix ?? null, state: vt?.state ?? null }
+    volRatio: { ratio: ratioVal, state: stateVal }
   }
 }

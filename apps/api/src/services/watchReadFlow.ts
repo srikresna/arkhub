@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm"
 import {
   DbService,
   watchDomainRaw,
@@ -21,6 +21,141 @@ import {
   type WatchSeriesBatchResponse,
   type WatchSeriesRange
 } from "./watchReadHelpers"
+
+export const MAX_FUTURES_FLOW_ENTITIES = 40
+
+export const CANONICAL_CME_TRACKED_ENTITIES: readonly string[] = [
+  "437", "458", "438", "446", "425", "424",
+  "133", "146", "318",
+  "58", "42", "69", "37", "48", "86", "39",
+  "8478", "8995", "305", "8462", "8463", "10247",
+  "GC", "SI", "HG", "PL", "CL", "BZ", "NG",
+  "ES", "NQ", "YM",
+  "6E", "6B", "6J", "6A", "6C", "6S", "6N",
+  "BTC", "ETH", "ZQ", "SR3", "SR1", "ESR",
+  "OG", "SO", "HXE", "PO", "LO", "EUU", "JPU", "GBU", "ADU", "CAU", "CHU",
+  "GCVL", "SIVL", "HGVL", "POVL", "CLVL", "ESVL", "NQVL",
+  "EUVL", "GBVL", "JPVL", "ADVL", "CAVL", "SRVL", "TYVL", "USVL"
+]
+
+const CANONICAL_CME_ENTITY_SET = new Set<string>(CANONICAL_CME_TRACKED_ENTITIES)
+const NUMERIC_ONLY_ENTITY_RE = /^\d+$/
+
+const NEWS_ASSET_ALIAS_GROUPS: readonly (readonly string[])[] = [
+  ["XAUUSD", "GC1"],
+  ["XAGUSD", "SI1"],
+  ["ES1", "US500", "SPX"],
+  ["CL1", "WTI"],
+  ["BZ1", "BRENT"]
+]
+
+const NEWS_ASSET_TO_CANONICAL: Readonly<Record<string, string>> = {
+  GC1: "XAUUSD",
+  SI1: "XAGUSD",
+  US500: "ES1",
+  SPX: "ES1",
+  WTI: "CL1",
+  BRENT: "BZ1"
+}
+
+export function expandNewsAssetAliases(asset: string): readonly string[] {
+  const upper = asset.trim().toUpperCase()
+  if (!upper) return []
+  for (const group of NEWS_ASSET_ALIAS_GROUPS) {
+    if (group.includes(upper)) return group
+  }
+  return [upper]
+}
+
+export function normalizeNewsAssetTags(assets: readonly string[]): string[] {
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const raw of assets) {
+    const upper = String(raw).trim().toUpperCase()
+    if (!upper) continue
+    const canonical = NEWS_ASSET_TO_CANONICAL[upper] ?? upper
+    if (!seen.has(canonical)) {
+      seen.add(canonical)
+      out.push(canonical)
+    }
+  }
+  return out
+}
+
+export function curateFuturesFlowEntities(input: {
+  readonly summaryPayload?: Record<string, unknown> | null
+  readonly dbEntities?: readonly string[]
+  readonly requestedEntity?: string
+}): string[] {
+  const ordered: string[] = []
+  const seen = new Set<string>()
+  const addCanonical = (raw: unknown) => {
+    if (typeof raw !== "string") return
+    const key = raw.trim()
+    if (!key) return
+    const lookup = CANONICAL_CME_ENTITY_SET.has(key)
+      ? key
+      : CANONICAL_CME_ENTITY_SET.has(key.toUpperCase())
+        ? key.toUpperCase()
+        : null
+    if (!lookup || seen.has(lookup)) return
+    seen.add(lookup)
+    ordered.push(lookup)
+  }
+
+  const req = input.requestedEntity?.trim()
+  if (req) {
+    seen.add(req)
+    ordered.push(req)
+  }
+
+  const payload = input.summaryPayload
+  if (payload && typeof payload === "object") {
+    const roots = payload.roots
+    if (roots && typeof roots === "object" && !Array.isArray(roots)) {
+      for (const k of Object.keys(roots)) addCanonical(k)
+    }
+    const term = payload.term_structure
+    if (term && typeof term === "object" && !Array.isArray(term)) {
+      for (const k of Object.keys(term)) addCanonical(k)
+    }
+    if (Array.isArray(payload.options_summary)) {
+      for (const item of payload.options_summary) {
+        if (item && typeof item === "object") {
+          addCanonical((item as { readonly product_code?: unknown }).product_code)
+        }
+      }
+    }
+    if (Array.isArray(payload.cvol_surface)) {
+      for (const item of payload.cvol_surface) {
+        if (item && typeof item === "object") {
+          addCanonical((item as { readonly symbol?: unknown }).symbol)
+        }
+      }
+    }
+  }
+
+  const dbSet = new Set((input.dbEntities ?? []).map((e) => e.trim()).filter(Boolean))
+  for (const canonical of CANONICAL_CME_TRACKED_ENTITIES) {
+    if (dbSet.has(canonical)) addCanonical(canonical)
+  }
+
+  return ordered.slice(0, MAX_FUTURES_FLOW_ENTITIES)
+}
+
+export function curateInsiderEntities(
+  entities: readonly string[],
+  requestedEntity?: string
+): string[] {
+  const cleaned = entities.map((e) => e.trim()).filter(Boolean)
+  const tickers = cleaned.filter((e) => !NUMERIC_ONLY_ENTITY_RE.test(e))
+  const base = tickers.length > 0 ? tickers : cleaned
+  const req = requestedEntity?.trim()
+  if (req && !base.includes(req)) {
+    return [req, ...base]
+  }
+  return base
+}
 
 export function buildFinraDailyRollup(
   rows: readonly {
@@ -280,21 +415,40 @@ export function getWatchFlowDomain(
     }
 
     const useRankedFinra = domain === "finra" && rankedFinraSymbols.length > 0
-    const availableEntities = useRankedFinra
-      ? entityKey && !rankedFinraSymbols.includes(entityKey)
-        ? [entityKey, ...rankedFinraSymbols]
-        : rankedFinraSymbols
+    const rawDomainEntities = useRankedFinra
+      ? []
       : (
           yield* dbService.query(
             (db) =>
               db
                 .selectDistinct({ entityKey: watchDomainRaw.entityKey })
                 .from(watchDomainRaw)
-                .where(eq(watchDomainRaw.domain, domain))
+                .where(
+                  domain === "futures_flow"
+                    ? and(
+                        eq(watchDomainRaw.domain, domain),
+                        inArray(watchDomainRaw.entityKey, [...CANONICAL_CME_TRACKED_ENTITIES])
+                      )
+                    : eq(watchDomainRaw.domain, domain)
+                )
                 .orderBy(asc(watchDomainRaw.entityKey)),
             "flowDomainEntities"
           )
         ).map((e) => e.entityKey)
+
+    const availableEntities = useRankedFinra
+      ? entityKey && !rankedFinraSymbols.includes(entityKey)
+        ? [entityKey, ...rankedFinraSymbols]
+        : rankedFinraSymbols
+      : domain === "futures_flow"
+        ? curateFuturesFlowEntities({
+            summaryPayload: (summaryRows[0]?.payloadJson as Record<string, unknown> | null | undefined) ?? null,
+            dbEntities: rawDomainEntities,
+            requestedEntity: entityKey
+          })
+        : domain === "insider"
+          ? curateInsiderEntities(rawDomainEntities, entityKey)
+          : rawDomainEntities
 
     const effectiveEntity =
       entityKey ||
@@ -307,6 +461,8 @@ export function getWatchFlowDomain(
     const whereConds = [eq(watchDomainRaw.domain, domain)]
     if (effectiveEntity) {
       whereConds.push(eq(watchDomainRaw.entityKey, effectiveEntity))
+    } else if (domain === "futures_flow") {
+      whereConds.push(inArray(watchDomainRaw.entityKey, [...CANONICAL_CME_TRACKED_ENTITIES]))
     }
     if (fromDate) {
       whereConds.push(gte(watchDomainRaw.recordTs, fromDate))
@@ -410,6 +566,7 @@ export function getWatchNewsIntel(asset: string | undefined, limit: number) {
     const dbService = yield* DbService
     const safeLimit = clampSafeLimit(limit, 80, 10, 300)
     const assetUpper = asset?.trim().toUpperCase()
+    const matchAssets = assetUpper ? expandNewsAssetAliases(assetUpper) : []
 
     const [snaps, articles] = yield* Effect.all(
       [
@@ -427,8 +584,12 @@ export function getWatchNewsIntel(asset: string | undefined, limit: number) {
               .select()
               .from(watchNewsIntel)
               .where(
-                assetUpper
-                  ? sql`${watchNewsIntel.assetsJson} @> ${JSON.stringify([assetUpper])}::jsonb`
+                matchAssets.length > 0
+                  ? or(
+                      ...matchAssets.map(
+                        (tok) => sql`${watchNewsIntel.assetsJson} @> ${JSON.stringify([tok])}::jsonb`
+                      )
+                    )
                   : undefined
               )
               .orderBy(desc(watchNewsIntel.publishedAt))
@@ -439,11 +600,15 @@ export function getWatchNewsIntel(asset: string | undefined, limit: number) {
       { concurrency: "unbounded" }
     )
     const byKey = Object.fromEntries(snaps.map((s) => [s.key, s]))
+    const normalizedArticles = articles.map((art) => ({
+      ...art,
+      assetsJson: normalizeNewsAssetTags(Array.isArray(art.assetsJson) ? art.assetsJson : [])
+    }))
     return {
       radars: byKey["sentiment:radars"]?.payloadJson ?? null,
       velocity: byKey["news:velocity"]?.payloadJson ?? null,
       asOfUtc: byKey["sentiment:radars"]?.asOfUtc ?? null,
-      articles
+      articles: normalizedArticles
     }
   }).pipe(Effect.withSpan("watch.getNewsIntel"))
 }

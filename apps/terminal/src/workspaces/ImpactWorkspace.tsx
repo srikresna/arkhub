@@ -32,6 +32,7 @@ import {
   SYMBOL_TO_CME_OPT_CODE,
   canonicalAssetToRecomputed,
   humanizeImpactToken,
+  resolveImpactSelectedAsset,
   verdictVariant,
   type ShapleyViewData
 } from "./impact/impactHelpers"
@@ -110,7 +111,7 @@ export function ImpactWorkspace() {
 
   const assets = impactQuery.data?.impact?.assets ?? []
   const selectedAsset = useMemo(
-    () => assets.find((a) => a.symbol === activeSymbol) ?? assets[0] ?? null,
+    () => resolveImpactSelectedAsset(assets, activeSymbol),
     [assets, activeSymbol]
   )
 

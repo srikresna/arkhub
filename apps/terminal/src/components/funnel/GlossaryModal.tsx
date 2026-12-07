@@ -1,11 +1,11 @@
 import { useEffect } from "react"
-import { ArrowSquareOut, BookOpen } from "@phosphor-icons/react"
+import { ArrowSquareOut, BookOpen, X } from "@phosphor-icons/react"
+import { Dialog as DialogPrimitive } from "radix-ui"
 import { WATCH_GLOSSARY } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { buildWikiUrl } from "@/lib/navigation"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle
@@ -25,10 +25,30 @@ export function GlossaryModal() {
   }, [glossaryKey, entry, closeGlossary])
 
   return (
-    <Dialog open={Boolean(entry)} onOpenChange={(open) => !open && closeGlossary()}>
-      <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
-        {entry && (
-          <>
+    <Dialog
+      open={Boolean(entry)}
+      modal={true}
+      onOpenChange={(open) => {
+        if (!open) closeGlossary()
+      }}
+    >
+      {entry && (
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay
+            data-slot="glossary-overlay"
+            className="fixed inset-0 z-[70] bg-black/60"
+          />
+          <DialogPrimitive.Content
+            data-slot="glossary-content"
+            onEscapeKeyDown={(e) => {
+              e.stopPropagation()
+              closeGlossary()
+            }}
+            onPointerDownOutside={(e) => {
+              e.stopPropagation()
+            }}
+            className="fixed top-1/2 left-1/2 z-[70] max-h-[85vh] w-full max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[8px] border border-[var(--border-strong)] bg-card p-5 text-card-foreground shadow-[var(--shadow-float)] outline-none"
+          >
             <DialogHeader>
               <div className="flex items-center gap-2">
                 <BookOpen size={17} className="text-[var(--accent-phi)]" />
@@ -103,9 +123,20 @@ export function GlossaryModal() {
                 </div>
               )}
             </div>
-          </>
-        )}
-      </DialogContent>
+            <DialogPrimitive.Close
+              type="button"
+              aria-label="Close Glossary"
+              onClick={(e) => {
+                e.stopPropagation()
+                closeGlossary()
+              }}
+              className="absolute top-3.5 right-3.5 inline-flex size-9 cursor-pointer items-center justify-center rounded-[4px] border border-border bg-secondary text-[var(--ink-secondary)] transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/70 sm:size-7"
+            >
+              <X size={14} />
+            </DialogPrimitive.Close>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      )}
     </Dialog>
   )
 }

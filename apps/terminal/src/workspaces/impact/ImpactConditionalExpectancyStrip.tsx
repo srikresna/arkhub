@@ -86,7 +86,7 @@ export function ImpactConditionalExpectancyStrip({
         <div className="flex flex-wrap items-center gap-1.5">
           {exp && (
             <Badge variant={confidenceVariant(exp.confidenceTier)}>
-              {humanizeStatusToken(exp.scoreBucket)} × {exp.quadrant ?? dalioQuadrant ?? "ALL"} · N={exp.sampleN}
+              {humanizeStatusToken(exp.scoreBucket)} × {exp.usedFallback ? "ALL" : (exp.quadrant ?? dalioQuadrant ?? "ALL")} · N={exp.sampleN}
             </Badge>
           )}
           {exp?.usedFallback && (

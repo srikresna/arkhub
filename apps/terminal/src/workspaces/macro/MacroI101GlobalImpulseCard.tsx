@@ -369,8 +369,8 @@ export function MacroI101GlobalImpulseCard({
                     >
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono-num text-[10px] font-semibold text-foreground">{label}</span>
-                        <Badge variant={spreadBadgeVariant(sp.value)}>
-                          {fmtSigned(sp.value, 2, "σ")}
+                        <Badge variant={spreadBadgeVariant(sp.value)} className="normal-case">
+                          <span className="normal-case">{fmtSigned(sp.value, 2, "σ")}</span>
                         </Badge>
                       </div>
                     </button>

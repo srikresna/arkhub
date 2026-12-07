@@ -35,6 +35,21 @@ export function evaluateFxRiskOverlayStatus(
   }
 }
 
+export function formatFxEmpiricalStatus(
+  raw: string | null | undefined,
+  isId: boolean
+): string {
+  const norm = (raw ?? "").trim().toUpperCase()
+  if (!norm || norm === "DISPLAY_ONLY_PENDING_RQ09") {
+    return isId ? "Tampilan Saja (RQ-09)" : "Display Only (RQ-09)"
+  }
+  return norm
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ")
+}
+
 interface FxRiskOverlayCardProps {
   readonly isId: boolean
   readonly fxRiskContext: FxRiskContext
@@ -88,7 +103,7 @@ export function FxRiskOverlayCard({
             </Badge>
           )}
           <Badge variant="outline">
-            {fxRiskContext.empirical_status || "DISPLAY_ONLY_PENDING_RQ09"}
+            {formatFxEmpiricalStatus(fxRiskContext.empirical_status, isId)}
           </Badge>
           <button
             type="button"

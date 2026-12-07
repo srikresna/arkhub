@@ -1,7 +1,11 @@
 import type { QuantEventBucketSlice, QuantEventRecentPrint } from "@/lib/api"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
-import { getQuadrantBadgeVariant, orderQuantAssets } from "./quantUiHelpers"
+import {
+  getQuadrantBadgeVariant,
+  orderQuantAssets,
+  resolveEventStudyAssetAction
+} from "./quantUiHelpers"
 
 export interface QuantEventStudyTablesProps {
   readonly eventType: string
@@ -9,6 +13,7 @@ export interface QuantEventStudyTablesProps {
   readonly recentPrints: readonly QuantEventRecentPrint[]
   readonly isId: boolean
   readonly onOpenAssetDeepDive: (symbol: string) => void
+  readonly onOpenSeriesProvenance?: (seriesId: string) => void
 }
 
 export function QuantEventStudyTables({
@@ -16,7 +21,8 @@ export function QuantEventStudyTables({
   activeSlice,
   recentPrints,
   isId,
-  onOpenAssetDeepDive
+  onOpenAssetDeepDive,
+  onOpenSeriesProvenance
 }: QuantEventStudyTablesProps) {
   return (
     <>
@@ -44,16 +50,41 @@ export function QuantEventStudyTables({
                 const d5Med = typeof d5?.median === "number" && Number.isFinite(d5.median) ? d5.median : null
                 const d5Iqr = typeof d5?.iqr === "number" && Number.isFinite(d5.iqr) ? d5.iqr : null
                 const d5Hit = typeof d5?.hitRate === "number" && Number.isFinite(d5.hitRate) ? d5.hitRate : null
+                const assetAction = resolveEventStudyAssetAction(sym)
                 return (
                   <tr key={sym} className="hover:bg-secondary/35">
                     <td className="px-3 py-1.5 font-semibold text-foreground">
-                      <button
-                        type="button"
-                        onClick={() => onOpenAssetDeepDive(sym)}
-                        className="cursor-pointer hover:text-[var(--accent-phi)] hover:underline"
-                      >
-                        {sym}
-                      </button>
+                      {assetAction.kind === "deep_dive" ? (
+                        <button
+                          type="button"
+                          data-impact-symbol={assetAction.symbol}
+                          onClick={() => onOpenAssetDeepDive(assetAction.symbol)}
+                          className="cursor-pointer hover:text-[var(--accent-phi)] hover:underline"
+                        >
+                          {sym}
+                        </button>
+                      ) : onOpenSeriesProvenance ? (
+                        <button
+                          type="button"
+                          data-provenance-series={assetAction.seriesId}
+                          title={
+                            isId
+                              ? `Buka riwayat seri ${assetAction.seriesId}`
+                              : `Open ${assetAction.seriesId} series provenance`
+                          }
+                          onClick={() => onOpenSeriesProvenance(assetAction.seriesId)}
+                          className="cursor-pointer text-[var(--ink-secondary)] hover:text-[var(--accent-phi)] hover:underline"
+                        >
+                          {sym}
+                        </button>
+                      ) : (
+                        <span
+                          className="text-[var(--ink-secondary)]"
+                          title={isId ? "ETF non-matriks IMPACT" : "Non-IMPACT ETF proxy"}
+                        >
+                          {sym}
+                        </span>
+                      )}
                     </td>
                     {(["D0", "D+1"] as const)
                       .map((h) => {

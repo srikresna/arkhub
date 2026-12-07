@@ -3,6 +3,23 @@ import { useQueryClient } from "@tanstack/react-query"
 import type { WatchStreamEvent } from "@phark/shared"
 
 const RECONNECT_DELAYS_MS = [2_000, 4_000, 8_000, 16_000, 30_000] as const
+const ALERT_STATUS_PROBE_MIN_INTERVAL_MS = 60_000
+const RATE_LIMITED_RECONNECT_DELAY_MS = 60_000
+
+export function shouldProbeAlertStatus(
+  lastProbeAtMs: number,
+  nowMs: number,
+  minIntervalMs = ALERT_STATUS_PROBE_MIN_INTERVAL_MS
+): boolean {
+  return lastProbeAtMs <= 0 || nowMs - lastProbeAtMs >= minIntervalMs
+}
+
+export function computeReconnectDelayMs(retryAttempt: number, rateLimited: boolean): number {
+  const base =
+    RECONNECT_DELAYS_MS[Math.min(Math.max(0, retryAttempt), RECONNECT_DELAYS_MS.length - 1)] ??
+    30_000
+  return rateLimited ? Math.max(base, RATE_LIMITED_RECONNECT_DELAY_MS) : base
+}
 
 export function useWatchStream(enabled: boolean) {
   const queryClient = useQueryClient()
@@ -16,27 +33,35 @@ export function useWatchStream(enabled: boolean) {
     let probeAbort: AbortController | null = null
     let closed = false
     let retryAttempt = 0
+    let lastProbeAtMs = 0
 
     const scheduleReconnect = async () => {
       if (closed) return
-      probeAbort?.abort()
-      probeAbort = new AbortController()
-      try {
-        const res = await fetch("/api/watch/alerts/status", {
-          credentials: "include",
-          signal: probeAbort.signal
-        })
-        if (res.status === 401) {
-          closed = true
-          void queryClient.invalidateQueries({ queryKey: ["watch", "bootstrap"] })
-          return
+      let rateLimited = false
+      const nowMs = Date.now()
+      if (shouldProbeAlertStatus(lastProbeAtMs, nowMs)) {
+        lastProbeAtMs = nowMs
+        probeAbort?.abort()
+        probeAbort = new AbortController()
+        try {
+          const res = await fetch("/api/watch/alerts/status", {
+            credentials: "include",
+            signal: probeAbort.signal
+          })
+          if (res.status === 401) {
+            closed = true
+            void queryClient.invalidateQueries({ queryKey: ["watch", "bootstrap"] })
+            return
+          }
+          if (res.status === 429) {
+            rateLimited = true
+          }
+        } catch {
+          if (closed) return
         }
-      } catch {
-        if (closed) return
       }
       if (closed) return
-      const delay =
-        RECONNECT_DELAYS_MS[Math.min(retryAttempt, RECONNECT_DELAYS_MS.length - 1)] ?? 30_000
+      const delay = computeReconnectDelayMs(retryAttempt, rateLimited)
       retryAttempt += 1
       retryTimer = setTimeout(connect, delay)
     }

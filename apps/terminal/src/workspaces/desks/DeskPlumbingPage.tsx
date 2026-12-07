@@ -44,6 +44,17 @@ function fmtBp(v: number | null): string {
   return isNum(v) ? `${v > 0 ? "+" : ""}${v.toFixed(1)} bp` : "—"
 }
 
+export function resolveBasisTradeKpiState(
+  squeeze: boolean,
+  minUstZ: number | null
+): { readonly value: string; readonly tone: "loss" | "warn" | "profit" } {
+  if (squeeze) return { value: "SQUEEZE", tone: "loss" }
+  if (isNum(minUstZ) && minUstZ <= -1.5) {
+    return { value: "CROWDED (REPO CALM)", tone: "warn" }
+  }
+  return { value: "NORMAL", tone: "profit" }
+}
+
 export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPageProps) {
   const { openSeriesProvenance } = useTerminal()
 
@@ -64,6 +75,7 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
     const minUstZ = ratesRows
       .filter((r) => ["ZN", "ZB", "UB"].includes(r.instrument.toUpperCase()) && isNum(r.z_3y))
       .reduce<number | null>((acc, r) => (acc === null || (r.z_3y as number) < acc ? (r.z_3y as number) : acc), null)
+    const basisState = resolveBasisTradeKpiState(squeeze, minUstZ)
 
     return [
       {
@@ -112,10 +124,10 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
       },
       {
         label: "UST Basis-Trade",
-        value: squeeze ? "SQUEEZE" : "NORMAL",
+        value: basisState.value,
         sub: isNum(minUstZ) ? `Min ZN/ZB/UB ${minUstZ.toFixed(2)}σ` : "CFTC TFF Rates",
         sid: "COT:ZN_Z3Y",
-        tone: squeeze ? "loss" : "profit"
+        tone: basisState.tone
       }
     ] as const
   }, [plumbCharts, volPlumb, cot30, isId])

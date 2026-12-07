@@ -263,6 +263,11 @@ export function DivergenceMarketOverlaysCard({
 
   if (f13Rows.length === 0 && !insider && !breadth) return null
 
+  const symbolStrip = f13Rows.map((row) => row.symbol).join(" · ")
+  const etfCountLabel = isId
+    ? `${f13Rows.length} ETF`
+    : `${f13Rows.length} ${f13Rows.length === 1 ? "ETF" : "ETFs"}`
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -286,14 +291,14 @@ export function DivergenceMarketOverlaysCard({
       <CardContent className="space-y-4">
         {f13Rows.length > 0 && (
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
                 {isId
-                  ? "Kepadatan 13F ETF Utama (SPY · QQQ · GLD · TLT · HYG)"
-                  : "13F Institutional ETF Crowding (SPY · QQQ · GLD · TLT · HYG)"}
+                  ? `Kepadatan 13F ETF Utama (${symbolStrip})`
+                  : `13F Institutional ETF Crowding (${symbolStrip})`}
               </div>
               <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                {f13Rows.length} ETF
+                {etfCountLabel}
               </span>
             </div>
 
@@ -340,7 +345,7 @@ export function DivergenceMarketOverlaysCard({
                           {formatNumber(row.putCallRatio, 3)}
                         </td>
                         <td
-                          className="px-3 py-2 text-right"
+                          className="px-3 py-2 text-right whitespace-nowrap"
                           style={{
                             color: isFiniteNum(row.putCallRatioChange)
                               ? row.putCallRatioChange > 0
@@ -352,7 +357,7 @@ export function DivergenceMarketOverlaysCard({
                           }}
                         >
                           {isFiniteNum(row.putCallRatioChange)
-                            ? formatSigned(row.putCallRatioChange, 3)
+                            ? `${formatSigned(row.putCallRatioChange, 2)}%`
                             : "—"}
                         </td>
                         <td className="px-3 py-2 text-right text-[var(--ink-secondary)]">

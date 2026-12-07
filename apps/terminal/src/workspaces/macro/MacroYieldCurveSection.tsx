@@ -42,6 +42,35 @@ export interface RealSpreadInput {
   readonly derived?: boolean
 }
 
+export interface YieldCurveExpectationsInput {
+  readonly irp_10y_bp?: number | null
+  readonly irp_model_10y_bp?: number | null
+  readonly tips_liq_10y_bp?: number | null
+  readonly expinf_1y?: number | null
+  readonly expinf_10y?: number | null
+  readonly model_ts?: string | null
+}
+
+export function resolveIrp10yDisplay(
+  expData: YieldCurveExpectationsInput | null | undefined,
+  irpModel10y: { readonly value: number } | null
+): { readonly bp: number | null; readonly label: string } {
+  const modelBp =
+    typeof expData?.irp_model_10y_bp === "number" && Number.isFinite(expData.irp_model_10y_bp)
+      ? Number(expData.irp_model_10y_bp.toFixed(1))
+      : irpModel10y && Number.isFinite(irpModel10y.value)
+        ? Number((irpModel10y.value * 100).toFixed(1))
+        : null
+  if (modelBp !== null) {
+    return { bp: modelBp, label: "IRP 10Y" }
+  }
+  const marketDiffBp =
+    typeof expData?.irp_10y_bp === "number" && Number.isFinite(expData.irp_10y_bp)
+      ? Number(expData.irp_10y_bp.toFixed(1))
+      : null
+  return { bp: marketDiffBp, label: "BEI − ExpInf" }
+}
+
 interface MacroYieldCurveSectionProps {
   readonly isId: boolean
   readonly asOfUtc: string | null | undefined
@@ -77,14 +106,7 @@ export function MacroYieldCurveSection({
       .filter((x): x is NonNullable<typeof x> => x !== null)
   }, [bundles])
 
-  const expData = (deepBundles?.expectations ?? null) as {
-    readonly irp_10y_bp?: number | null
-    readonly irp_model_10y_bp?: number | null
-    readonly tips_liq_10y_bp?: number | null
-    readonly expinf_1y?: number | null
-    readonly expinf_10y?: number | null
-    readonly model_ts?: string | null
-  } | null
+  const expData = (deepBundles?.expectations ?? null) as YieldCurveExpectationsInput | null
 
   const lwRstar = bundleLatest(bundles, "NYFED:LW_RSTAR")
   const hlwRstar = bundleLatest(bundles, "NYFED:HLW_RSTAR")
@@ -95,19 +117,17 @@ export function MacroYieldCurveSection({
   const rrpModel10y = bundleLatest(bundles, "CLEVE:RRP_10Y_MODEL")
   const exp1y = expData?.expinf_1y ?? bundleLatest(bundles, "CLEVE:EXPINF_1Y")?.value ?? null
   const exp10y = expData?.expinf_10y ?? bundleLatest(bundles, "CLEVE:EXPINF_10Y")?.value ?? null
-  const irpDisplayBp =
-    expData?.irp_10y_bp ??
-    expData?.irp_model_10y_bp ??
-    (irpModel10y ? Number((irpModel10y.value * 100).toFixed(1)) : null)
+  const irpResolved = resolveIrp10yDisplay(expData, irpModel10y)
+  const irpDisplayBp = irpResolved.bp
   const rrpOrLiqBp =
     expData?.tips_liq_10y_bp ??
     (rrpModel10y ? Number((rrpModel10y.value * 100).toFixed(1)) : null)
   const irpModelTs = expData?.model_ts ?? irpModel10y?.ts ?? null
 
   return (
-    <>
+    <div className="min-w-0 max-w-full space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6">
           <FunnelPanel
             title={isId ? "Kurva Yield Nominal Treasury AS Penuh (O/N s.d. 30Y · Hari Ini vs 1B vs 1T)" : "Full US Treasury Nominal Yield Curve (O/N to 30Y · Today vs 1M vs 1Y)"}
             stage="LOCAL"
@@ -371,12 +391,12 @@ export function MacroYieldCurveSection({
               >
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                   {expData?.tips_liq_10y_bp !== null && expData?.tips_liq_10y_bp !== undefined
-                    ? "IRP 10Y / TIPS LIQ"
-                    : "IRP 10Y / REAL RP"}
+                    ? `${irpResolved.label} / TIPS LIQ`
+                    : `${irpResolved.label} / REAL RP`}
                 </div>
                 <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
-                  {irpDisplayBp !== null ? `${irpDisplayBp > 0 ? "+" : ""}${irpDisplayBp} bp` : "—"} /{" "}
-                  {rrpOrLiqBp !== null ? `${rrpOrLiqBp > 0 ? "+" : ""}${rrpOrLiqBp} bp` : "—"}
+                  {irpDisplayBp !== null ? `${irpDisplayBp > 0 ? "+" : ""}${irpDisplayBp.toFixed(1)} bp` : "—"} /{" "}
+                  {rrpOrLiqBp !== null ? `${rrpOrLiqBp > 0 ? "+" : ""}${rrpOrLiqBp.toFixed(1)} bp` : "—"}
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                   {irpModelTs ?? "—"} · Cleveland Fed
@@ -412,6 +432,6 @@ export function MacroYieldCurveSection({
       </div>
 
       <MacroFairValueCard isId={isId} defaultAnchor="DGS10" />
-    </>
+    </div>
   )
 }

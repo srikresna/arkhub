@@ -41,6 +41,7 @@ export interface QuantEventStudyCardProps {
   readonly theme: "dark" | "light"
   readonly isId: boolean
   readonly onOpenAssetDeepDive: (symbol: string) => void
+  readonly onOpenSeriesProvenance?: (seriesId: string) => void
 }
 
 export function QuantEventStudyCard({
@@ -48,7 +49,8 @@ export function QuantEventStudyCard({
   isPending,
   theme,
   isId,
-  onOpenAssetDeepDive
+  onOpenAssetDeepDive,
+  onOpenSeriesProvenance
 }: QuantEventStudyCardProps) {
   const [eventType, setEventType] = useState<EventTypeKey>("CPI")
   const [bucket, setBucket] = useState<SurpriseBucketKey>("ALL")
@@ -399,6 +401,7 @@ export function QuantEventStudyCard({
               recentPrints={recentPrints}
               isId={isId}
               onOpenAssetDeepDive={onOpenAssetDeepDive}
+              onOpenSeriesProvenance={onOpenSeriesProvenance}
             />
           </>
         )}

@@ -10,6 +10,17 @@ import { Card } from "@/components/ui/card"
 
 const CB_FILTER_CODES = ["ALL", "FED", "ECB", "BOE", "BOJ", "RBA", "BOC", "SNB", "RBNZ"] as const
 
+export function resolveBankCurrency(bankCode: string): string | null {
+  return BANK_TO_CURRENCY[bankCode.trim().toUpperCase()] ?? null
+}
+
+export function buildCbFilterCodes(
+  items: readonly { readonly bank_code: string }[]
+): readonly string[] {
+  const hasBis = items.some((it) => it.bank_code.trim().toUpperCase() === "BIS")
+  return hasBis ? [...CB_FILTER_CODES, "BIS"] : CB_FILTER_CODES
+}
+
 function stanceVariant(stance: string): "loss" | "profit" | "secondary" {
   const up = stance.toUpperCase()
   if (up === "HAWKISH") return "loss"
@@ -33,7 +44,12 @@ interface FxG8CbNewsToneWireProps {
 export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
   const { timezone, uiMode } = useTerminal()
   const isQuant = uiMode === "quant"
-  const [bankFilter, setBankFilter] = useState<(typeof CB_FILTER_CODES)[number]>("ALL")
+  const [bankFilter, setBankFilter] = useState<string>("ALL")
+
+  const filterCodes = useMemo(
+    () => buildCbFilterCodes(wire?.recent_items ?? []),
+    [wire?.recent_items]
+  )
 
   const items = useMemo(() => {
     const raw = wire?.recent_items ?? []
@@ -75,9 +91,9 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {CB_FILTER_CODES.map((code) => {
+        {filterCodes.map((code) => {
           const active = bankFilter === code
-          const ccy = code === "ALL" ? null : BANK_TO_CURRENCY[code]
+          const ccy = code === "ALL" ? null : resolveBankCurrency(code)
           return (
             <button
               key={code}
@@ -106,7 +122,8 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
       ) : (
         <div className="divide-y divide-border/60 rounded-[5px] border border-border">
           {items.slice(0, isQuant ? 30 : 12).map((item, idx) => {
-            const ccy = BANK_TO_CURRENCY[item.bank_code.toUpperCase()] ?? "USD"
+            const code = item.bank_code.trim().toUpperCase()
+            const ccy = resolveBankCurrency(code)
             return (
               <div
                 key={`${item.bank_code}-${item.published_at_utc}-${idx}`}
@@ -117,7 +134,16 @@ export function FxG8CbNewsToneWire({ isId, wire }: FxG8CbNewsToneWireProps) {
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <CurrencyFlagBadge currency={ccy} size="xs" />
+                    {ccy ? (
+                      <CurrencyFlagBadge currency={ccy} size="xs" />
+                    ) : (
+                      <span
+                        title={code}
+                        className="font-mono-num inline-flex h-[14px] shrink-0 items-center justify-center rounded-full border border-border bg-secondary px-1 text-[8px] font-semibold text-[var(--ink-secondary)]"
+                      >
+                        {code}
+                      </span>
+                    )}
                     <span className="font-mono-num font-semibold text-foreground">
                       {item.bank_code}
                     </span>

@@ -29,5 +29,5 @@ Every EIA petroleum and natural gas reading follows two strict integrity standar
 ## 3. Related References & Tools
 
 - **Glossary**: [`comex_registered_eligible`](/glossary/comex_registered_eligible/) · [`cme_rnsk_basis_momentum`](/glossary/cme_rnsk_basis_momentum/) · [`copper_gold_ratio`](/glossary/copper_gold_ratio/)
-- **Quant Workbench**: [Event-Study CAR v2 & Stress Lab](/quant/events-audit-stress/) · [14-Asset IMPACT Matrix](/models/impact-matrix/)
+- **Quant Workbench**: [Event-Study CAR v2 & Stress Lab](/quant/events-audit-stress/) · [39-Asset IMPACT Matrix](/models/impact-matrix/)
 - **Live Terminal**: [Launch Physical Commodities Desk ↗](https://watch.srikresna.tech/?page=desk_commodities)

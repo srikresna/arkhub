@@ -51,8 +51,8 @@ export function findSeries(rows: readonly Rec[], idOrMatch: string): number | nu
   return null
 }
 
-const ETH_BURN_PCT_KEYS = ["ETH_NET_ISSUANCE_ANN_7D_PCT", "ETH_NET_ISSUANCE_ANN_30D_PCT", "ETH_NET_ISSUANCE_ANN_24H_PCT"] as const
-const ETH_BURN_ETH_KEYS = ["ETH_SUPPLY_NET_CHANGE_7D_ETH", "ETH_SUPPLY_NET_CHANGE_30D_ETH", "ETH_SUPPLY_NET_CHANGE_24H_ETH"] as const
+const ETH_BURN_PCT_KEYS = ["ETH_NET_ISSUANCE_ANN_D7_PCT", "ETH_NET_ISSUANCE_ANN_7D_PCT", "ETH_NET_ISSUANCE_ANN_D30_PCT", "ETH_NET_ISSUANCE_ANN_30D_PCT", "ETH_NET_ISSUANCE_ANN_D1_PCT", "ETH_NET_ISSUANCE_ANN_24H_PCT"] as const
+const ETH_BURN_ETH_KEYS = ["ETH_SUPPLY_NET_CHANGE_D7_ETH", "ETH_SUPPLY_NET_CHANGE_7D_ETH", "ETH_SUPPLY_NET_CHANGE_D30_ETH", "ETH_SUPPLY_NET_CHANGE_30D_ETH", "ETH_SUPPLY_NET_CHANGE_D1_ETH", "ETH_SUPPLY_NET_CHANGE_24H_ETH"] as const
 
 function resolveEthBurnEntry(rows: readonly Rec[]): { readonly value: number; readonly kind: "pct" | "eth"; readonly sid: string } | null {
   for (const key of ETH_BURN_PCT_KEYS) {

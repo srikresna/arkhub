@@ -12,7 +12,11 @@ import {
 } from "recharts"
 import { GlobeHemisphereWest } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
-import type { QuantSovereignGbond, QuantSovereignSpreadEntry } from "@/lib/api"
+import type {
+  QuantSovereignGbond,
+  QuantSovereignSpreadEntry,
+  QuantSovereignYieldEntry
+} from "@/lib/api"
 import { useChartPalette } from "@/lib/chartPalette"
 import { formatNumber, formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -39,6 +43,49 @@ const G10_META: readonly {
   { code: "CN", nameEn: "China", nameId: "Tiongkok", series10y: "EODHD:GBOND_CN10Y" },
   { code: "ID", nameEn: "Indonesia", nameId: "Indonesia", series10y: "EODHD:GBOND_ID10Y" }
 ]
+
+type ExtendedYieldEntry = QuantSovereignYieldEntry & {
+  readonly y30?: number | null
+  readonly ts30y?: string | null
+  readonly chg20d30yBp?: number | null
+}
+
+type ExtendedSpreads = QuantSovereignGbond["spreads"] & {
+  readonly usCn10y?: QuantSovereignSpreadEntry | null
+  readonly usId10y?: QuantSovereignSpreadEntry | null
+}
+
+export interface Sovereign30yMeta {
+  readonly y30: number
+  readonly chg20d30yBp: number | null
+}
+
+export function extractSovereign30yMeta(
+  row: ExtendedYieldEntry | null | undefined
+): Sovereign30yMeta | null {
+  if (!row || !isFiniteNum(row.y30)) return null
+  return {
+    y30: row.y30,
+    chg20d30yBp: isFiniteNum(row.chg20d30yBp) ? row.chg20d30yBp : null
+  }
+}
+
+export function buildCross10yChips(
+  spreads: QuantSovereignGbond["spreads"] | null | undefined
+): readonly {
+  readonly label: string
+  readonly entry: QuantSovereignSpreadEntry | null | undefined
+}[] {
+  const ext = spreads as ExtendedSpreads | null | undefined
+  return [
+    { label: "US−DE 10Y", entry: ext?.usDe10y },
+    { label: "US−JP 10Y", entry: ext?.usJp10y },
+    { label: "US−UK 10Y", entry: ext?.usUk10y },
+    { label: "US−CH 10Y", entry: ext?.usCh10y },
+    { label: "US−CN 10Y", entry: ext?.usCn10y },
+    { label: "US−ID 10Y", entry: ext?.usId10y }
+  ]
+}
 
 function isFiniteNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v)
@@ -145,15 +192,7 @@ export function QuantSovereignGbondPanel({
   const usCa2y = spreads?.usCa2yCarry ?? null
   const yieldsMap = sovereignGbond.yields ?? {}
 
-  const cross10yChips: readonly {
-    readonly label: string
-    readonly entry: QuantSovereignSpreadEntry | null | undefined
-  }[] = [
-    { label: "US−DE 10Y", entry: spreads?.usDe10y },
-    { label: "US−JP 10Y", entry: spreads?.usJp10y },
-    { label: "US−UK 10Y", entry: spreads?.usUk10y },
-    { label: "US−CH 10Y", entry: spreads?.usCh10y }
-  ]
+  const cross10yChips = buildCross10yChips(spreads)
 
   return (
     <Card className="xl:col-span-12">
@@ -237,7 +276,8 @@ export function QuantSovereignGbondPanel({
 
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
               {G10_META.map((item) => {
-                const row = yieldsMap[item.code]
+                const row = yieldsMap[item.code] as ExtendedYieldEntry | undefined
+                const meta30y = extractSovereign30yMeta(row)
                 return (
                   <button
                     key={item.code}
@@ -285,6 +325,16 @@ export function QuantSovereignGbondPanel({
                         </span>
                       )}
                     </div>
+                    {meta30y && (
+                      <div className="font-mono-num flex items-center justify-between gap-1 text-[10px] text-[var(--ink-secondary)]">
+                        <span>30Y: {meta30y.y30.toFixed(2)}%</span>
+                        {isFiniteNum(meta30y.chg20d30yBp) && (
+                          <span className="text-[var(--ink-muted)]">
+                            {formatSigned(meta30y.chg20d30yBp, 1)}bp
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </button>
                 )
               })}

@@ -29,5 +29,5 @@ Setiap pembacaan minyak bumi dan gas alam EIA menerapkan dua standar integritas 
 ## 3. Referensi Terkait & Alat Live
 
 - **Glosarium**: [`comex_registered_eligible`](/id/glossary/comex_registered_eligible/) · [`cme_rnsk_basis_momentum`](/id/glossary/cme_rnsk_basis_momentum/) · [`copper_gold_ratio`](/id/glossary/copper_gold_ratio/)
-- **Workbench Quant**: [Event-Study CAR v2 & Stress Lab](/id/quant/events-audit-stress/) · [Matriks 14 Aset IMPACT](/id/models/impact-matrix/)
+- **Workbench Quant**: [Event-Study CAR v2 & Stress Lab](/id/quant/events-audit-stress/) · [Matriks 39 Aset IMPACT](/id/models/impact-matrix/)
 - **Terminal Live**: [Buka Meja Komoditas Fisik ↗](https://watch.srikresna.tech/?page=desk_commodities)

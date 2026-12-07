@@ -1,4 +1,25 @@
 import { QUANT_CORE_ASSETS } from "@phark/shared"
+import { ASSET_GROUPS_ORDER } from "@/lib/navigation"
+
+export const IMPACT_ASSET_SYMBOLS: ReadonlySet<string> = new Set(
+  ASSET_GROUPS_ORDER.flatMap((g) => g.symbols)
+)
+
+export function isImpactAssetSymbol(symbol: string): boolean {
+  return IMPACT_ASSET_SYMBOLS.has(symbol.trim().toUpperCase())
+}
+
+export type EventStudyAssetAction =
+  | { readonly kind: "deep_dive"; readonly symbol: string }
+  | { readonly kind: "provenance"; readonly seriesId: string }
+
+export function resolveEventStudyAssetAction(symbol: string): EventStudyAssetAction {
+  const normalized = symbol.trim().toUpperCase()
+  if (IMPACT_ASSET_SYMBOLS.has(normalized)) {
+    return { kind: "deep_dive", symbol: normalized }
+  }
+  return { kind: "provenance", seriesId: `PRICE:${normalized}` }
+}
 
 export interface PillarMeta {
   readonly id: "A" | "B" | "C" | "D" | "E" | "F"

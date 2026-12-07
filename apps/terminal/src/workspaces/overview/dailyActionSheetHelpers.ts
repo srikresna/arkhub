@@ -186,8 +186,10 @@ function parseExpectancy(raw: unknown): NormalizedExpectancyCell | null {
   const sampleN = Math.max(0, Math.round(asNum(rec.sampleN ?? rec.sample_n) ?? 0))
   return {
     scoreBucket: asStr(rec.scoreBucket ?? rec.bucket) ?? "NEUTRAL",
-    quadrant: asStr(rec.quadrant ?? rec.dalioQuadrant),
-    usedFallback: asBool(rec.usedFallback ?? rec.fallbackToUnconditional),
+    quadrant: asStr(rec.quadrantUsed ?? rec.quadrant_used ?? rec.quadrant ?? rec.dalioQuadrant),
+    usedFallback: asBool(
+      rec.fallbackUsed ?? rec.fallback_used ?? rec.usedFallback ?? rec.fallbackToUnconditional
+    ),
     sampleN,
     hitRate20dPct: asNum(rec.hitRate20dPct ?? rec.hit_rate_20d_pct),
     median20dPct: asNum(rec.median20dPct ?? rec.median_20d_pct),
@@ -467,8 +469,11 @@ export function formatRuleToken(ruleId: string, isId: boolean): string {
     FAST_1_5D_NEUTRAL_CONFIRMATION: ["1–5D Netral", "1–5D Neutral"],
     INST_RETAIL_DIVERGENCE_PENALTY: ["Divergensi Inst/Ritel", "Inst/Retail Div"],
     SYSTEMIC_ABSORPTION_SPIKE: ["Lonjakan ΔAR Z", "Systemic ΔAR Z"],
+    SYSTEMIC_DELTA_AR_ELEVATED_0_75X: ["ΔAR Sistemik 0.75×", "Systemic ΔAR 0.75×"],
     WALKFORWARD_DECAY_HAIRCUT: ["Decay Walk-Forward", "WF Decay 0.5x"],
     EXECUTION_STRETCH_WAIT_PULLBACK: ["Stretched ≥2 ATR", "Stretched ≥2 ATR"],
+    STRETCH_20DMA_GE_2ATR_WAIT_PULLBACK: ["Tunggu Pullback ≥2 ATR", "Wait Pullback ≥2 ATR"],
+    IMPACT_20D_MIXED_NO_EDGE: ["20D Campuran (Tanpa Edge)", "20D Mixed (No Edge)"],
     HIGH_SIGMA_EVENT_48H_CAP: ["Event <48j σ_J", "<48h Event Cap"],
     RQ03_CRYPTO_SHORT_MAX_0_25X: ["Cap Short Kripto", "Crypto Short 0.25x"],
     "RQ03_CRYPTO_SHORT_MAX_0.25X": ["Cap Short Kripto", "Crypto Short 0.25x"]

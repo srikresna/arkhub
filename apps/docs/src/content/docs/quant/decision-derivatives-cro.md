@@ -64,7 +64,10 @@ $$
 Following Moskowitz, Ooi & Pedersen (2012) and Baltas & Kosowski (2013/2020), the CTA trend engine computes volatility-scaled time-series momentum across four horizons (`h ∈ {20, 50, 100, 200}` trading days) normalized by 60-day EWMA daily volatility (`σ_d,t`):
 
 $$
-s_{h,t} = \operatorname{clip}\!\left(\frac{\ln(P_t / P_{t-h})}{\sigma_{d,t}\sqrt{h}},\; -2,\; +2\right), \qquad S_t = \frac{1}{4}\sum_{h \in \{20,50,100,200\}} s_{h,t} \in [-2, +2]
+\begin{aligned}
+s_{h,t} &= \operatorname{clip}\!\left(\frac{\ln(P_t / P_{t-h})}{\sigma_{d,t}\sqrt{h}},\; -2,\; +2\right) \\
+S_t &= \frac{1}{4}\sum_{h \in \{20,50,100,200\}} s_{h,t} \in [-2, +2]
+\end{aligned}
 $$
 
 Holding end-of-day `σ_d,t` fixed, the next-day composite `S_(t+1)(P)` is strictly monotonic in log-price. A 75-iteration bisection solver extracts exact next-day CTA flip levels `P*(τ)` for every positioning threshold `τ ∈ {−2, −1, 0, +1, +2}` (Strong Short, Short, Flat, Long, Strong Long).
@@ -74,7 +77,10 @@ Holding end-of-day `σ_d,t` fixed, the next-day composite `S_(t+1)(P)` is strict
 Target-volatility funds (Moreira & Muir, 2017; S&P Risk Control convention) scale exposure inversely with the **maximum** of fast and slow realized volatilities (`10D`, `20D`, `60D`), cutting leverage rapidly on shocks while re-levering slowly (`σ_target = 10%`, `L_max = 1.5×` TradFi, `1.0×` crypto; `A = 252` TradFi, `365` crypto):
 
 $$
-L_t = \min\!\left(L_{\max},\; \frac{\sigma_{\text{target}}}{\max(\text{RV}_{10}, \text{RV}_{20}, \text{RV}_{60})}\right), \qquad \bigl|r^*_{t+1}\bigr| = \sqrt{\max\!\left(0,\; \frac{10}{A}\,\sigma_{\text{trig}}^2 - \sum_{i=0}^{8} r_{t-i}^2\right)}
+\begin{aligned}
+L_t &= \min\!\left(L_{\max},\; \frac{\sigma_{\text{target}}}{\max(\text{RV}_{10}, \text{RV}_{20}, \text{RV}_{60})}\right) \\
+\bigl|r^*_{t+1}\bigr| &= \sqrt{\max\!\left(0,\; \frac{10}{A}\,\sigma_{\text{trig}}^2 - \sum_{i=0}^{8} r_{t-i}^2\right)}
+\end{aligned}
 $$
 
 When `|r*_(t+1)|` compresses below `1.5%`, a single sharp daily swing pushes 10-day realized volatility above the trigger threshold and unleashes mechanical deleveraging supply.
@@ -130,7 +136,10 @@ e_t &= y_t - \bigl(\hat{\beta}_0 + z_t^{\top}\hat{\beta}_{t-1}\bigr)
 $$
 
 $$
-Z_{\text{FV},t} = \frac{e_t - \bar{e}_{126}}{s_{e,126}}, \qquad \Delta e_t = \alpha + \gamma e_{t-1} + \varepsilon_t \quad \text{over } [t-252, t-1]
+\begin{aligned}
+Z_{\text{FV},t} &= \frac{e_t - \bar{e}_{126}}{s_{e,126}} \\
+\Delta e_t &= \alpha + \gamma e_{t-1} + \varepsilon_t \quad \text{over } [t-252, t-1]
+\end{aligned}
 $$
 
 - **Strict PIT Parameters**: Rolling training window `W = 504` trading days (minimum `126D`), Ridge penalty `λ = 15.0` with an unpenalized intercept, predictor standardization estimated strictly on `[t−W, t−1]`, and 126-day trailing residual Z-score (`Z_FV`).
@@ -159,7 +168,10 @@ $$
 Static private debt-to-GDP ratios (`GLOBAL:BIS_CN_PRIVATE_CREDIT_GDP`, BIS series `770`) measure debt **stock**, not credit acceleration. Following **Biggs, Mayer & Pick (2010, DNB WP 248)**, ΦARK WATCH combines domestic-currency private non-financial credit (`GLOBAL:BIS_CN_PRIVATE_CREDIT_XDC`) with the `% GDP` ratio (`770`) to recover exact 4-quarter nominal GDP `Y_t` and compute the exact second derivative of credit flows:
 
 $$
-Y_t = \frac{100 \cdot C_{\text{XDC},t}}{R_{770,t}}, \qquad \text{CI}_{4Q,t} = \frac{C_t - C_{t-4}}{Y_t} - \frac{C_{t-4} - C_{t-8}}{Y_{t-4}} \quad (\%\text{ GDP})
+\begin{aligned}
+Y_t &= \frac{100 \cdot C_{\text{XDC},t}}{R_{770,t}} \\
+\text{CI}_{4Q,t} &= \frac{C_t - C_{t-4}}{Y_t} - \frac{C_{t-4} - C_{t-8}}{Y_{t-4}} \quad (\%\text{ GDP})
+\end{aligned}
 $$
 
 This removes the nominal-GDP growth-wedge distortion embedded in naive ratio second differences (retaining ratio differencing strictly as a labeled fallback when `XDC` stock is absent). Subject to a strict `+90`-day PIT BIS lag, inflections in `DIY:CN_CREDIT_IMPULSE_GDP_PCT` historically lead copper (`HG1`), `AUDUSD`, and emerging-market cyclicals by 6–9 months, complemented by **OECD CLI Diffusion** (`DIY:OECD_CLI_DIFFUSION_PCT`) and **22-Economy Multi-Country Relative Economic Surprise Spreads** (`ESI_US − ESI_X`).

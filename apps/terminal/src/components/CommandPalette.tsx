@@ -9,8 +9,49 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 
+export interface CommandPaletteAssetItem {
+  readonly symbol: string
+  readonly name?: string
+  readonly verdict: string
+}
+
+const ASSET_SEARCH_ALIASES: Readonly<Record<string, string>> = {
+  XAUUSD: "gold emas",
+  XAGUSD: "silver perak",
+  HG1: "copper tembaga",
+  CL1: "wti crude oil minyak",
+  BZ1: "brent crude oil minyak",
+  ES1: "s&p 500 spx us500 saham",
+  NQ1: "nasdaq tech",
+  YM1: "dow jones",
+  BTCUSD: "bitcoin kripto crypto",
+  ETHUSD: "ethereum ether kripto crypto",
+  DXY: "us dollar index dolar",
+  EURUSD: "euro eur usd",
+  GBPUSD: "british pound sterling cable gbp usd",
+  USDJPY: "japanese yen usd jpy",
+  AUDUSD: "australian dollar aussie aud usd",
+  USDCAD: "canadian dollar loonie usd cad",
+  USDCHF: "swiss franc swissy usd chf",
+  NZDUSD: "new zealand dollar kiwi nzd usd"
+}
+
+export function filterCommandPaletteAssets(
+  assets: readonly CommandPaletteAssetItem[],
+  rawQuery: string
+): readonly CommandPaletteAssetItem[] {
+  const q = rawQuery.trim().toLowerCase()
+  if (!q) return assets
+  return assets.filter((a) => {
+    const sym = a.symbol.toLowerCase()
+    const name = (a.name ?? "").toLowerCase()
+    const alias = ASSET_SEARCH_ALIASES[a.symbol.toUpperCase()] ?? ""
+    return sym.includes(q) || name.includes(q) || alias.includes(q)
+  })
+}
+
 interface CommandPaletteProps {
-  readonly assets: readonly { readonly symbol: string; readonly verdict: string }[]
+  readonly assets: readonly CommandPaletteAssetItem[]
 }
 
 type CommandItem =
@@ -37,7 +78,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
   const q = query.trim().toLowerCase()
 
   const filteredAssets = useMemo(
-    () => assets.filter((a) => !q || a.symbol.toLowerCase().includes(q)),
+    () => filterCommandPaletteAssets(assets, q),
     [assets, q]
   )
   const filteredPages = useMemo(
@@ -192,7 +233,14 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
                             : "border-border bg-secondary hover:border-[var(--border-strong)]"
                         )}
                       >
-                        <span className="font-mono-num font-semibold">{a.symbol}</span>
+                        <div className="min-w-0 pr-1.5">
+                          <div className="font-mono-num truncate font-semibold">{a.symbol}</div>
+                          {a.name && (
+                            <div className="truncate text-[10px] text-[var(--ink-muted)]">
+                              {a.name}
+                            </div>
+                          )}
+                        </div>
                         <Badge
                           variant={
                             a.verdict === "TAILWIND"

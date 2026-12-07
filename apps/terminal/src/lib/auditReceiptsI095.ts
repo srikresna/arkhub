@@ -124,6 +124,45 @@ export function buildMetalsBasisMomReceipt(input: {
   }
 }
 
+const XCCY_RATE_SOURCE_LABELS: Readonly<Record<string, string>> = {
+  snb_saron_curve: "SNB SARON Curve",
+  rba_aonia_bab_curve: "RBA AONIA/BAB",
+  rbnz_bkbm_swap_curve: "RBNZ BKBM/Swap",
+  jsda_trr_gc_repo: "JSDA GC Repo",
+  boe_sonia_ois: "BoE SONIA OIS",
+  cme_ois_strip: "CME OIS Strip",
+  policy_2y_interp: "Policy 2Y Interp"
+}
+
+function resolveXccyQualityTag(
+  quality: string | null | undefined,
+  rateSource: string | null | undefined,
+  pair: string
+): string | null {
+  const q = (quality ?? "").trim().toLowerCase()
+  const src = (rateSource ?? "").trim().toLowerCase()
+  const pairUp = pair.trim().toUpperCase()
+  if (q === "ois_exact") return "OIS Exact"
+  if (q === "money_market_curve") {
+    if (src.includes("rbnz") || src.includes("bkbm") || pairUp.includes("NZD")) return "BKBM / Swap Curve"
+    if (src.includes("rba") || src.includes("aonia") || src.includes("bab") || pairUp.includes("AUD")) return "OIS / BAB Curve"
+    return "OIS / BAB Curve"
+  }
+  if (q === "secured_repo_curve") {
+    if (src.includes("snb") || src.includes("saron") || pairUp.includes("CHF")) return "SNB SARON Curve"
+    if (src.includes("jsda") || src.includes("jpy") || pairUp.includes("JPY")) return "JSDA GC Repo"
+    return "Secured Repo Curve"
+  }
+  if (q === "sovereign_proxy") return "Sovereign Proxy"
+  return null
+}
+
+function humanizeXccyRateSource(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const key = raw.trim().toLowerCase()
+  return XCCY_RATE_SOURCE_LABELS[key] ?? raw.trim()
+}
+
 export function buildMultiFxXccyReceipt(
   term: I095FxXccyTermStructure | null | undefined,
   fallbackAsOf = "—"
@@ -136,15 +175,12 @@ export function buildMultiFxXccyReceipt(
   const formula =
     "b_CIP = ((((1 + r_US * tau) * F_front / F_far) - 1) / tau - r_FX) * 10000 bp; r_GBP = (exp(z2*t2 - z1*t1) - 1) / tau_fx [BoE SONIA OIS continuous]; r_JPY = (DF(t1)/DF(t2) - 1) / tau_fx [JSDA Tokyo GC Repo]; Slope = b_CIP(1Y) - b_CIP(3M)"
   const steps: CalculationReceiptStep[] = pairs.map((p) => {
-    const qualityTag =
-      p.rate_quality === "ois_exact"
-        ? "OIS Exact"
-        : p.rate_quality === "secured_repo_curve"
-          ? "JSDA GC Repo"
-          : p.rate_quality === "sovereign_proxy"
-            ? "Sovereign Proxy"
-            : null
-    const sourceLabel = [p.rate_source ?? p.status, qualityTag].filter(Boolean).join(" · ")
+    const qualityTag = resolveXccyQualityTag(p.rate_quality, p.rate_source, p.pair)
+    const humanSource = humanizeXccyRateSource(p.rate_source ?? p.status)
+    const parts = [humanSource, qualityTag].filter(
+      (x, idx, arr): x is string => Boolean(x) && arr.indexOf(x) === idx
+    )
+    const sourceLabel = parts.join(" · ")
     return {
       label: `${p.pair} (${p.state ?? p.status})`,
       rawValue: `3M ${fmtSignedNum(p.front_3m_bp, 1, " bp")} · 1Y ${fmtSignedNum(p.tenor_1y_bp, 1, " bp")}`,

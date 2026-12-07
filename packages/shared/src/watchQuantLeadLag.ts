@@ -1,5 +1,13 @@
 import type { SeriesPoint } from "./watchCalcEngine"
-import { pearsonCorr, QUANT_CORE_ASSETS, quantileSorted, roundTo } from "./watchQuantMatrix"
+import { pearsonCorr, QUANT_CORE_ASSETS, roundTo } from "./watchQuantMatrix"
+import {
+  alignLeadLagSeries,
+  detectStepUnit,
+  isCryptoSeriesId,
+  type LeadLagStepUnit
+} from "./watchQuantLeadLagAlign"
+
+export type { LeadLagStepUnit }
 
 export interface RollingCorrPoint {
   readonly ts: string
@@ -13,7 +21,6 @@ export interface BestLagResult {
 }
 
 export type SeriesChangeMode = "pct" | "diff"
-export type LeadLagStepUnit = "trading_days" | "weeks" | "calendar_days"
 
 export interface LeadLagOptions {
   readonly maxLag?: number
@@ -276,6 +283,8 @@ const LEAD_LAG_PCT_SERIES_IDS = new Set<string>([
   "FRED:DCOILWTICO",
   "FRED:DCOILBRENTEU",
   "GLOBAL:G3_USD_LIQ",
+  "GLOBAL:BIS_GLI_USD",
+  "ECB:EXCESS_LIQ",
   "FISCAL:TGA_DAILY",
   "FISCAL:DEBT_TOTAL",
   "NET_LIQ",
@@ -301,64 +310,7 @@ const LEAD_LAG_PCT_SERIES_IDS = new Set<string>([
   "SNB:FX_RESERVES_CHF"
 ])
 
-const CRYPTO_SYMBOL_SET = new Set<string>([
-  "BTC",
-  "ETH",
-  "SOL",
-  "BTCUSD",
-  "ETHUSD",
-  "SOLUSD",
-  "BTCUSDT",
-  "ETHUSDT",
-  "SOLUSDT",
-  "XRPUSD",
-  "BNBUSD",
-  "ADAUSD",
-  "DOGEUSD"
-])
-
-function isCryptoSeriesId(seriesId?: string): boolean {
-  if (!seriesId) return false
-  const upper = seriesId.trim().toUpperCase()
-  if (upper.startsWith("CRYPTO:")) return true
-  const stripped = upper.startsWith("PRICE:") ? upper.slice(6) : upper
-  return CRYPTO_SYMBOL_SET.has(stripped)
-}
-
-function isWeekendIsoDate(dateIso: string): boolean {
-  const ms = Date.parse(`${dateIso.slice(0, 10)}T00:00:00Z`)
-  if (!Number.isFinite(ms)) return false
-  const day = new Date(ms).getUTCDay()
-  return day === 0 || day === 6
-}
-
-function detectStepUnit(dates: readonly string[], bothCrypto: boolean): LeadLagStepUnit {
-  if (dates.length < 2) return bothCrypto ? "calendar_days" : "trading_days"
-  const gaps: number[] = []
-  let hasWeekend = false
-  for (let i = 0; i < dates.length; i += 1) {
-    if (bothCrypto && isWeekendIsoDate(dates[i]!)) hasWeekend = true
-    if (i > 0) {
-      const prevMs = Date.parse(`${dates[i - 1]!.slice(0, 10)}T00:00:00Z`)
-      const currMs = Date.parse(`${dates[i]!.slice(0, 10)}T00:00:00Z`)
-      if (Number.isFinite(prevMs) && Number.isFinite(currMs) && currMs > prevMs) {
-        gaps.push((currMs - prevMs) / 86_400_000)
-      }
-    }
-  }
-  gaps.sort((a, b) => a - b)
-  const medianGap = quantileSorted(gaps, 0.5)
-  if (medianGap !== null && medianGap >= 5) return "weeks"
-  if (bothCrypto && hasWeekend) return "calendar_days"
-  return "trading_days"
-}
-
-const LEAD_LAG_DIFF_SERIES_IDS = new Set<string>([
-  "BAA_AAA",
-  "FRED:DBAA",
-  "FRED:DAAA",
-  "FRED:BAA10Y"
-])
+const LEAD_LAG_DIFF_SERIES_IDS = new Set<string>(["BAA_AAA", "FRED:DBAA", "FRED:DAAA", "FRED:BAA10Y"])
 
 export function detectSeriesChangeMode(
   points: readonly SeriesPoint[],
@@ -405,14 +357,7 @@ function computeLagStats(
   readonly significant: boolean
 } {
   if (n <= 0) {
-    return {
-      se: null,
-      crit95: null,
-      critBonf95: null,
-      pValue: null,
-      bonfPValue: null,
-      significant: false
-    }
+    return { se: null, crit95: null, critBonf95: null, pValue: null, bonfPValue: null, significant: false }
   }
   const sqrtN = Math.sqrt(n)
   const seRaw = 1 / sqrtN
@@ -454,26 +399,7 @@ export function computeLeadLagCrossCorrelation(
   const modeB: SeriesChangeMode = options.modeB ?? detectSeriesChangeMode(pointsB, options.seriesIdB)
   const bothCrypto = isCryptoSeriesId(options.seriesIdA) && isCryptoSeriesId(options.seriesIdB)
 
-  const mapA = new Map<string, number>()
-  for (const [ts, v] of [...pointsA].sort((x, y) => x[0].localeCompare(y[0]))) {
-    const d = ts.slice(0, 10)
-    if (!Number.isFinite(v)) continue
-    if (!bothCrypto && isWeekendIsoDate(d)) continue
-    mapA.set(d, v)
-  }
-  const mapB = new Map<string, number>()
-  for (const [ts, v] of [...pointsB].sort((x, y) => x[0].localeCompare(y[0]))) {
-    const d = ts.slice(0, 10)
-    if (!Number.isFinite(v)) continue
-    if (!bothCrypto && isWeekendIsoDate(d)) continue
-    mapB.set(d, v)
-  }
-
-  const commonDates: string[] = []
-  for (const d of mapA.keys()) {
-    if (mapB.has(d)) commonDates.push(d)
-  }
-  commonDates.sort()
+  const { mapA, mapB, commonDates } = alignLeadLagSeries(pointsA, pointsB, bothCrypto)
 
   const stepUnit = detectStepUnit(commonDates, bothCrypto)
 

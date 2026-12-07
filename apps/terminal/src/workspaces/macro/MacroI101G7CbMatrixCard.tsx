@@ -33,7 +33,7 @@ const BANK_LABELS: Readonly<Record<string, { readonly en: string; readonly id: s
   RBA: { en: "Reserve Bank of Australia", id: "Reserve Bank of Australia", anchorSid: "RBA:FIRMMCRTD" },
   BOC: { en: "Bank of Canada", id: "Bank of Canada", anchorSid: "BOC:TARGET_RATE" },
   SNB: { en: "Swiss National Bank", id: "Swiss National Bank", anchorSid: "SNB:SARON_ON" },
-  RBNZ: { en: "Reserve Bank of New Zealand", id: "Reserve Bank of New Zealand", anchorSid: "RBNZ:OCR" }
+  RBNZ: { en: "Reserve Bank of New Zealand", id: "Reserve Bank of New Zealand", anchorSid: "GLOBAL:POLICY_RBNZ" }
 }
 
 const METHOD_SHORT: Readonly<Record<string, string>> = {
@@ -93,6 +93,7 @@ export function MacroI101G7CbMatrixCard({
 
   return (
     <FunnelPanel
+      className="min-w-0 max-w-full"
       title={
         isId
           ? "Matriks Harga Suku Bunga G8 CB Matrix (8 CB) & Suku Bunga Terminal"
@@ -139,8 +140,8 @@ export function MacroI101G7CbMatrixCard({
             : "Awaiting G8 CB Matrix (8 CB) central bank pricing snapshot."}
         </div>
       ) : (
-        <div className="space-y-3 text-xs">
-          <div className="overflow-x-auto rounded-[4px] border border-border">
+        <div className="min-w-0 max-w-full space-y-3 text-xs">
+          <div className="max-w-full overflow-x-auto rounded-[4px] border border-border">
             <table className="w-full min-w-[680px] text-left text-xs">
               <thead>
                 <tr className="border-b border-border bg-secondary/70 text-[10px] text-[var(--ink-muted)] uppercase">
@@ -254,7 +255,7 @@ export function MacroI101G7CbMatrixCard({
                       {isOpen && (
                         <tr className="bg-secondary/35">
                           <td colSpan={6} className="p-3">
-                            <div className="space-y-3">
+                            <div className="min-w-0 max-w-full space-y-3">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <span className="text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
@@ -304,9 +305,9 @@ export function MacroI101G7CbMatrixCard({
                               </div>
 
                               <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-                                <div className={chartData.length >= 2 ? "lg:col-span-7" : "lg:col-span-12"}>
+                                <div className={chartData.length >= 2 ? "min-w-0 lg:col-span-7" : "min-w-0 lg:col-span-12"}>
                                   {meetings.length > 0 ? (
-                                    <div className="max-h-56 overflow-auto rounded-[4px] border border-border bg-background/60">
+                                    <div className="max-h-56 max-w-full overflow-x-auto overflow-y-auto rounded-[4px] border border-border bg-background/60">
                                       <table className="w-full min-w-[440px] text-left text-[11px]">
                                         <thead className="sticky top-0 bg-secondary">
                                           <tr className="border-b border-border text-[9px] text-[var(--ink-muted)] uppercase">
@@ -361,7 +362,7 @@ export function MacroI101G7CbMatrixCard({
                                 </div>
 
                                 {chartData.length >= 2 && (
-                                  <div className="rounded-[4px] border border-border bg-background/60 p-2.5 lg:col-span-5">
+                                  <div className="min-w-0 rounded-[4px] border border-border bg-background/60 p-2.5 lg:col-span-5">
                                     <div className="mb-1 text-[10px] text-[var(--ink-muted)] uppercase">
                                       {row.bank} {isId ? "Kurva Rate Implisit (%)" : "Implied Rate Path (%)"}
                                     </div>

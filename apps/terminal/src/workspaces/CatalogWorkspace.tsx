@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import {
   BENCHMARK_OVERLAY_IDS,
   cleanSeriesDisplayName,
+  resolveCatalogItemCategory,
   type CategoryFilter
 } from "./catalog/catalogMetadata"
 import {
@@ -51,7 +52,7 @@ export function CatalogWorkspace() {
     return catalog.groups.flatMap((g) =>
       g.items.map((item) => ({
         ...item,
-        category: g.category,
+        category: resolveCatalogItemCategory(item, g.category),
         groupLabelId: g.labelId,
         groupLabelEn: g.labelEn
       }))

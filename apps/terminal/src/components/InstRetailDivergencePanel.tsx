@@ -14,6 +14,42 @@ import { DivergenceAssetCard } from "./divergence/DivergenceAssetCard"
 import { DivergenceMarketOverlaysCard } from "./divergence/DivergenceMarketOverlaysCard"
 import type { DivergenceFilter } from "./divergence/divergenceHelpers"
 
+function mergeDivergenceEntries(
+  bundle: {
+    readonly symbols?: readonly string[]
+    readonly extendedSymbols?: readonly string[]
+    readonly assets?: Readonly<Record<string, QuantDivergenceAssetEntry>>
+    readonly extendedAssets?: Readonly<Record<string, QuantDivergenceAssetEntry>>
+  } | null | undefined
+): readonly QuantDivergenceAssetEntry[] {
+  if (!bundle) return []
+  const assetsMap: Readonly<Record<string, QuantDivergenceAssetEntry>> = {
+    ...(bundle.extendedAssets ?? {}),
+    ...(bundle.assets ?? {})
+  }
+  const baseSyms = Array.isArray(bundle.symbols) ? bundle.symbols : []
+  const extSyms = Array.isArray(bundle.extendedSymbols) ? bundle.extendedSymbols : []
+  const merged = Array.from(new Set([...baseSyms, ...extSyms]))
+  const order = merged.length > 0 ? merged : Object.keys(assetsMap)
+  return order
+    .map((sym) => assetsMap[sym])
+    .filter((x): x is QuantDivergenceAssetEntry => Boolean(x))
+}
+
+function summarizeMergedEntries(entries: readonly QuantDivergenceAssetEntry[]) {
+  const contrarianBullish: string[] = []
+  const contrarianBearish: string[] = []
+  const alignedBullish: string[] = []
+  const alignedBearish: string[] = []
+  for (const entry of entries) {
+    if (entry.classification === "CONTRARIAN_BULLISH") contrarianBullish.push(entry.symbol)
+    else if (entry.classification === "CONTRARIAN_BEARISH") contrarianBearish.push(entry.symbol)
+    else if (entry.classification === "ALIGNED_BULLISH") alignedBullish.push(entry.symbol)
+    else if (entry.classification === "ALIGNED_BEARISH") alignedBearish.push(entry.symbol)
+  }
+  return { contrarianBullish, contrarianBearish, alignedBullish, alignedBearish }
+}
+
 export function InstRetailDivergencePanel() {
   const { locale, openAssetDeepDive } = useTerminal()
   const isId = locale === "id"
@@ -28,20 +64,10 @@ export function InstRetailDivergencePanel() {
 
   const bundle = workbenchQuery.data?.instRetailDivergence ?? null
 
-  const allEntries = useMemo<readonly QuantDivergenceAssetEntry[]>(() => {
-    if (!bundle) return []
-    const assetsMap: Readonly<Record<string, QuantDivergenceAssetEntry>> = {
-      ...(bundle.extendedAssets ?? {}),
-      ...(bundle.assets ?? {})
-    }
-    const baseSyms = Array.isArray(bundle.symbols) ? bundle.symbols : []
-    const extSyms = Array.isArray(bundle.extendedSymbols) ? bundle.extendedSymbols : []
-    const merged = Array.from(new Set([...baseSyms, ...extSyms]))
-    const order = merged.length > 0 ? merged : Object.keys(assetsMap)
-    return order
-      .map((sym) => assetsMap[sym])
-      .filter((x): x is QuantDivergenceAssetEntry => Boolean(x))
-  }, [bundle])
+  const allEntries = useMemo<readonly QuantDivergenceAssetEntry[]>(
+    () => mergeDivergenceEntries(bundle),
+    [bundle]
+  )
 
   const filteredEntries = useMemo(() => {
     if (filter === "ALL") return allEntries
@@ -72,11 +98,8 @@ export function InstRetailDivergencePanel() {
     )
   }
 
-  const summary = bundle.summary
-  const contrarianBullish = Array.isArray(summary?.contrarianBullish) ? summary.contrarianBullish : []
-  const contrarianBearish = Array.isArray(summary?.contrarianBearish) ? summary.contrarianBearish : []
-  const alignedBullish = Array.isArray(summary?.alignedBullish) ? summary.alignedBullish : []
-  const alignedBearish = Array.isArray(summary?.alignedBearish) ? summary.alignedBearish : []
+  const { contrarianBullish, contrarianBearish, alignedBullish, alignedBearish } =
+    summarizeMergedEntries(allEntries)
 
   const summaryPills: readonly {
     readonly id: Exclude<DivergenceFilter, "ALL">
@@ -281,8 +304,9 @@ export function ContrarianDivergenceStrip({
   const bundle = workbenchQuery.data?.instRetailDivergence
   if (!bundle) return null
 
-  const bull = Array.isArray(bundle.summary?.contrarianBullish) ? bundle.summary.contrarianBullish : []
-  const bear = Array.isArray(bundle.summary?.contrarianBearish) ? bundle.summary.contrarianBearish : []
+  const { contrarianBullish: bull, contrarianBearish: bear } = summarizeMergedEntries(
+    mergeDivergenceEntries(bundle)
+  )
   if (bull.length === 0 && bear.length === 0) return null
 
   return (

@@ -155,8 +155,8 @@ export function CrmBridgeModal({
 
   return (
     <Dialog open={mode !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[88vh] max-w-xl overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[85vh] max-w-xl flex-col overflow-hidden p-0">
+        <DialogHeader className="shrink-0 border-b border-border px-5 pt-5 pb-3 pr-12">
           <div className="flex items-center gap-2">
             <Badge variant="phi">ΦARK HUB BRIDGE</Badge>
             <Badge variant="outline">{asset.symbol}</Badge>
@@ -177,7 +177,7 @@ export function CrmBridgeModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mt-3 space-y-3 text-xs">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-3 text-xs">
           {mode === "plan" ? (
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
@@ -560,29 +560,30 @@ export function CrmBridgeModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <Button variant="outline" size="xs" onClick={onClose}>
-              {isId ? "Tutup" : "Close"}
-            </Button>
-            <Button
-              variant="phi"
-              size="xs"
-              disabled={isSubmitting || narrative.trim().length < 5}
-              onClick={onSubmit}
-            >
-              {isSubmitting
+        </div>
+
+        <div className="sticky bottom-0 flex shrink-0 items-center justify-end gap-2 border-t border-border bg-card px-5 py-3">
+          <Button variant="outline" size="xs" onClick={onClose}>
+            {isId ? "Tutup" : "Close"}
+          </Button>
+          <Button
+            variant="phi"
+            size="xs"
+            disabled={isSubmitting || narrative.trim().length < 5}
+            onClick={onSubmit}
+          >
+            {isSubmitting
+              ? isId
+                ? "Mengirim..."
+                : "Submitting..."
+              : mode === "plan"
                 ? isId
-                  ? "Mengirim..."
-                  : "Submitting..."
-                : mode === "plan"
-                  ? isId
-                    ? "Kirim ke ΦARK Plan"
-                    : "Save to ΦARK Plan"
-                  : isId
-                    ? "Catat ke Jurnal ΦARK"
-                    : "Log to ΦARK Journal"}
-            </Button>
-          </div>
+                  ? "Kirim ke ΦARK Plan"
+                  : "Save to ΦARK Plan"
+                : isId
+                  ? "Catat ke Jurnal ΦARK"
+                  : "Log to ΦARK Journal"}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

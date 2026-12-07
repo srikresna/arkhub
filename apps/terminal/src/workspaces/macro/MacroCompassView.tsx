@@ -11,7 +11,7 @@ import {
   Scatter,
   CartesianGrid
 } from "recharts"
-import { BookOpen, CheckCircle, GitBranch, WarningCircle } from "@phosphor-icons/react"
+import { BookOpen, CheckCircle, GitBranch, Info, WarningCircle } from "@phosphor-icons/react"
 import {
   PILLAR_IDS,
   WATCH_PRESETS,
@@ -32,6 +32,7 @@ import { LiquidityCycleGauge } from "@/components/LiquidityCycleGauge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Tooltip as UiTooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTooltip"
 import { buildPillarConclusion } from "./macroSynthesis"
 import {
@@ -42,6 +43,10 @@ import {
 import { MacroDisclosurePill } from "./MacroDisclosurePill"
 import { DALIO_QUADRANTS, PILLAR_LABELS } from "./macroWorkspaceConfig"
 import type { MacroRegimePayload } from "./macroWorkspaceSelectors"
+
+export function shouldShowPillarCWindowDisclosure(z: number, state: string): boolean {
+  return z > 0 && /REACCEL/i.test(state)
+}
 
 interface MacroCompassViewProps {
   readonly locale: "id" | "en"
@@ -216,10 +221,10 @@ export function MacroCompassView({
                 seriesIds={["FRED:DGS2", "FRED:DFII10", "FRED:PCEPILFE", "FRED:CFNAIMA3", "FRED:WALCL", "FRED:BAMLH0A0HYM2"]}
               />
               <Button
-                variant="outline"
+                variant="secondary"
                 size="xs"
                 onClick={() => openGlossary("regime_score")}
-                className="gap-1"
+                className="gap-1 border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
               >
                 <BookOpen size={12} />
                 <span>{isId ? "Rumus" : "Formula"}</span>
@@ -388,6 +393,30 @@ export function MacroCompassView({
                   <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                     {p.state}
                   </span>
+                  {p.block === "C" && shouldShowPillarCWindowDisclosure(p.z, p.state) && (
+                    <UiTooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={isId ? "Pilar C · Basis 60M vs Momentum 3M" : "Pillar C · 60M Baseline vs 3M Momentum"}
+                          className="font-mono-num inline-flex cursor-help items-center gap-1 rounded-full border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/55 px-2 py-0.5 text-[10px] font-medium tracking-wide text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]/70 hover:bg-[var(--accent-phi-soft)]"
+                        >
+                          <Info size={11} weight="bold" aria-hidden="true" />
+                          <span>60M vs 3M</span>
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-sm space-y-1.5 p-2.5 text-[11px] leading-relaxed">
+                        <div className="font-semibold text-foreground">
+                          {isId ? "Pilar C · Basis 60M vs Momentum 3M" : "Pillar C · 60M Baseline vs 3M Momentum"}
+                        </div>
+                        <p className="text-[var(--ink-secondary)]">
+                          {isId
+                            ? "Skor Z Pilar C diukur terhadap jendela 60 bulan (lebih dingin dibanding puncak inflasi 5T), sedangkan Status REACCEL mencerminkan akselerasi 3 bulan terakhir."
+                            : "Pillar C Z-score is measured against a 60-month baseline (cooler than the 5Y inflation peak), while REACCEL state reflects 3-month annualized momentum."}
+                        </p>
+                      </TooltipContent>
+                    </UiTooltip>
+                  )}
                   {p.block === "E" && (
                     <MacroDisclosurePill
                       kind="pillar_e"

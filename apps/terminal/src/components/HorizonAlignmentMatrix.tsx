@@ -203,8 +203,8 @@ export function HorizonAlignmentMatrix({
             </h3>
             <p className="text-[11px] text-[var(--ink-muted)]">
               {isId
-                ? "Pisahkan peluang paling searah dari fase pullback atau potensi reversal lintas 14 instrumen."
-                : "Separate high-conviction aligned trends from pullback windows and reversal warnings across all 14 instruments."}
+                ? `Pisahkan peluang paling searah dari fase pullback atau potensi reversal lintas ${rows.length} instrumen.`
+                : `Separate high-conviction aligned trends from pullback windows and reversal warnings across all ${rows.length} instruments.`}
             </p>
           </div>
         </div>

@@ -14,7 +14,7 @@ import { QuantWalkForwardCard } from "./QuantWalkForwardCard"
 import { QuantGexCtaRvPanel } from "./QuantGexCtaRvPanel"
 
 export function QuantEventsAuditWorkspace() {
-  const { locale, timezone, theme, openAssetDeepDive } = useTerminal()
+  const { locale, timezone, theme, openAssetDeepDive, openSeriesProvenance } = useTerminal()
   const isId = locale === "id"
   const [intradayOpen, setIntradayOpen] = useState(false)
 
@@ -91,6 +91,7 @@ export function QuantEventsAuditWorkspace() {
         theme={theme}
         isId={isId}
         onOpenAssetDeepDive={openAssetDeepDive}
+        onOpenSeriesProvenance={openSeriesProvenance}
       />
 
       <QuantWalkForwardCard

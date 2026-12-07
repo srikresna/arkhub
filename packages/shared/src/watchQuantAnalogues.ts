@@ -100,6 +100,22 @@ function daysBetweenIso(a: string, b: string): number {
   return Math.abs(ta - tb) / 86_400_000
 }
 
+function hasFiniteForwardValue(record: Readonly<Record<string, number | null>> | undefined): boolean {
+  if (!record) return false
+  for (const v of Object.values(record)) {
+    if (typeof v === "number" && Number.isFinite(v)) return true
+  }
+  return false
+}
+
+function hasAnyForwardReturn(row: PitArchivePoint): boolean {
+  return (
+    hasFiniteForwardValue(row.fwd5) ||
+    hasFiniteForwardValue(row.fwd20) ||
+    hasFiniteForwardValue(row.fwd60)
+  )
+}
+
 function computeForwardStats(values: readonly number[]): ForwardHorizonStats {
   const clean = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b)
   const n = clean.length
@@ -261,8 +277,9 @@ export function computeRegimeAnalogues(
 
   scored.sort((a, b) => b.rankScore - a.rankScore)
 
+  const eligible = scored.filter((cand) => hasAnyForwardReturn(cand.row))
   const selected: RegimeAnalogueMatch[] = []
-  for (const cand of scored) {
+  for (const cand of eligible) {
     if (selected.length >= topK) break
     const tooClose = selected.some((s) => daysBetweenIso(s.ts, cand.row.ts) < minGapDays)
     if (tooClose) continue

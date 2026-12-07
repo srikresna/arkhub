@@ -39,18 +39,22 @@ interface OfacShadowFleetPayload {
   }[]
 }
 
+interface F13EtfCrowdingItem {
+  readonly symbol: string
+  readonly report_date?: string | null
+  readonly put_call_ratio?: number | null
+  readonly total_put_val_b?: number | null
+  readonly total_call_val_b?: number | null
+  readonly total_invested_usd?: number | null
+  readonly total_val_b?: number | null
+  readonly inst_ownership_pct?: number | null
+  readonly holders_count?: number | null
+  readonly state?: string | null
+}
+
 interface F13EtfCrowdingPayload {
   readonly as_of?: string | null
-  readonly items?: readonly {
-    readonly symbol: string
-    readonly report_date?: string | null
-    readonly put_call_ratio?: number | null
-    readonly total_put_val_b?: number | null
-    readonly total_call_val_b?: number | null
-    readonly inst_ownership_pct?: number | null
-    readonly holders_count?: number | null
-    readonly state?: string | null
-  }[]
+  readonly items?: readonly F13EtfCrowdingItem[]
 }
 
 export interface FmpEtfTrackerPayload {
@@ -240,9 +244,27 @@ export function OfacShadowFleetCard({ isId, deepBundles, asOfUtc }: DeepBundlePa
   )
 }
 
+export function resolveF13TotalValB(item: F13EtfCrowdingItem): number | null {
+  if (isFiniteNum(item.total_val_b)) return item.total_val_b
+  if (isFiniteNum(item.total_invested_usd)) return item.total_invested_usd / 1e9
+  return null
+}
+
+export function resolveF13Columns(items: readonly F13EtfCrowdingItem[]): {
+  readonly showPutCallCols: boolean
+  readonly showTotalValCol: boolean
+} {
+  const showPutCallCols = items.some(
+    (item) => isFiniteNum(item.total_put_val_b) || isFiniteNum(item.total_call_val_b)
+  )
+  const showTotalValCol = !showPutCallCols && items.some((item) => resolveF13TotalValB(item) !== null)
+  return { showPutCallCols, showTotalValCol }
+}
+
 export function F13EtfCrowdingCard({ isId, deepBundles, asOfUtc }: DeepBundlePanelProps) {
   const data = (deepBundles?.f13_etf_crowding ?? null) as F13EtfCrowdingPayload | null
   const items = data?.items ?? []
+  const { showPutCallCols, showTotalValCol } = resolveF13Columns(items)
 
   return (
     <div className="space-y-4">
@@ -272,8 +294,13 @@ export function F13EtfCrowdingCard({ isId, deepBundles, asOfUtc }: DeepBundlePan
               <tr className="border-b border-border bg-secondary/70 text-[10px] text-[var(--ink-muted)] uppercase">
                 <th className="px-2.5 py-1.5">ETF</th>
                 <th className="px-2 py-1.5 text-right">P/C Ratio</th>
-                <th className="px-2 py-1.5 text-right">Put ($B)</th>
-                <th className="px-2 py-1.5 text-right">Call ($B)</th>
+                {showPutCallCols && <th className="px-2 py-1.5 text-right">Put ($B)</th>}
+                {showPutCallCols && <th className="px-2 py-1.5 text-right">Call ($B)</th>}
+                {showTotalValCol && (
+                  <th className="px-2 py-1.5 text-right">
+                    {isId ? "Nilai 13F ($B)" : "13F Value ($B)"}
+                  </th>
+                )}
                 <th className="px-2 py-1.5 text-right">{isId ? "Inst. Own" : "Inst. Own"}</th>
                 <th className="px-2 py-1.5 text-right">{isId ? "Pemegang" : "Holders"}</th>
                 <th className="px-2 py-1.5">{isId ? "Status" : "State"}</th>
@@ -281,32 +308,44 @@ export function F13EtfCrowdingCard({ isId, deepBundles, asOfUtc }: DeepBundlePan
               </tr>
             </thead>
             <tbody className="font-mono-num divide-y divide-border/60">
-              {items.map((item) => (
-                <tr key={`${item.symbol}-${item.report_date ?? ""}`}>
-                  <td className="px-2.5 py-1.5 font-semibold text-[var(--accent-phi)]">{item.symbol}</td>
-                  <td className="px-2 py-1.5 text-right font-semibold text-foreground">
-                    {isFiniteNum(item.put_call_ratio) ? `${item.put_call_ratio.toFixed(2)}x` : "—"}
-                  </td>
-                  <td className="px-2 py-1.5 text-right text-[var(--semantic-loss)]">
-                    {isFiniteNum(item.total_put_val_b) ? `$${item.total_put_val_b.toFixed(2)}B` : "—"}
-                  </td>
-                  <td className="px-2 py-1.5 text-right text-[var(--semantic-profit)]">
-                    {isFiniteNum(item.total_call_val_b) ? `$${item.total_call_val_b.toFixed(2)}B` : "—"}
-                  </td>
-                  <td className="px-2 py-1.5 text-right text-foreground">
-                    {isFiniteNum(item.inst_ownership_pct) ? `${item.inst_ownership_pct.toFixed(1)}%` : "—"}
-                  </td>
-                  <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
-                    {isFiniteNum(item.holders_count) ? item.holders_count.toLocaleString("en-US") : "—"}
-                  </td>
-                  <td className="px-2 py-1.5">
-                    {item.state ? <Badge variant={crowdVariant(item.state)}>{humanizeFlowToken(item.state)}</Badge> : "—"}
-                  </td>
-                  <td className="px-2 py-1.5 text-right text-[10px] text-[var(--ink-muted)]">
-                    {item.report_date ?? "—"}
-                  </td>
-                </tr>
-              ))}
+              {items.map((item) => {
+                const totalValB = resolveF13TotalValB(item)
+                return (
+                  <tr key={`${item.symbol}-${item.report_date ?? ""}`}>
+                    <td className="px-2.5 py-1.5 font-semibold text-[var(--accent-phi)]">{item.symbol}</td>
+                    <td className="px-2 py-1.5 text-right font-semibold text-foreground">
+                      {isFiniteNum(item.put_call_ratio) ? `${item.put_call_ratio.toFixed(2)}x` : "—"}
+                    </td>
+                    {showPutCallCols && (
+                      <td className="px-2 py-1.5 text-right text-[var(--semantic-loss)]">
+                        {isFiniteNum(item.total_put_val_b) ? `$${item.total_put_val_b.toFixed(2)}B` : "—"}
+                      </td>
+                    )}
+                    {showPutCallCols && (
+                      <td className="px-2 py-1.5 text-right text-[var(--semantic-profit)]">
+                        {isFiniteNum(item.total_call_val_b) ? `$${item.total_call_val_b.toFixed(2)}B` : "—"}
+                      </td>
+                    )}
+                    {showTotalValCol && (
+                      <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                        {isFiniteNum(totalValB) ? `$${totalValB.toFixed(2)}B` : "—"}
+                      </td>
+                    )}
+                    <td className="px-2 py-1.5 text-right text-foreground">
+                      {isFiniteNum(item.inst_ownership_pct) ? `${item.inst_ownership_pct.toFixed(1)}%` : "—"}
+                    </td>
+                    <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                      {isFiniteNum(item.holders_count) ? item.holders_count.toLocaleString("en-US") : "—"}
+                    </td>
+                    <td className="px-2 py-1.5">
+                      {item.state ? <Badge variant={crowdVariant(item.state)}>{humanizeFlowToken(item.state)}</Badge> : "—"}
+                    </td>
+                    <td className="px-2 py-1.5 text-right text-[10px] text-[var(--ink-muted)]">
+                      {item.report_date ?? "—"}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -354,12 +393,15 @@ export function FmpEtfTrackerCard({ isId, tracker, asOfUtc }: FmpEtfTrackerCardP
       ? Math.min(100, Math.round((shadow.days_collected / shadow.target_days) * 100))
       : 0
 
+  const etfCountTagId = etfs.length > 0 ? `${etfs.length} ETF` : "ETF"
+  const etfCountTagEn = etfs.length > 0 ? `${etfs.length}-ETF` : "Multi-ETF"
+
   return (
     <FunnelPanel
       title={
         isId
-          ? "Pelacak 30 ETF Lintas Aset, Arus Harian & Konsentrasi Top-10 SPY/QQQ"
-          : "Cross-Asset 30-ETF AUM & Flow Tracker + SPY/QQQ Top-10 Concentration"
+          ? `Pelacak ${etfCountTagId} Lintas Aset, Arus Harian & Konsentrasi Top-10 SPY/QQQ`
+          : `Cross-Asset ${etfCountTagEn} AUM & Flow Tracker + SPY/QQQ Top-10 Concentration`
       }
       stage="LOCAL"
       glossaryKey="etf_concentration_flows"
@@ -374,13 +416,13 @@ export function FmpEtfTrackerCard({ isId, tracker, asOfUtc }: FmpEtfTrackerCardP
       }
       beginnerSummary={
         isId
-          ? "Menampilkan AUM, NAB, dan estimasi arus 1D/5D pada 30 ETF makro utama, status kalibrasi bayangan SLV 14 hari, serta porsi bobot 10 saham terbesar pada SPY dan QQQ."
-          : "Shows AUM, NAV, and 1D/5D estimated creation/redemption flows across 30 macro ETFs, the 14-day SLV shadow calibration status, and SPY/QQQ Top-10 holding weights."
+          ? `Menampilkan AUM, NAB, dan estimasi arus 1D/5D pada ${etfs.length > 0 ? `${etfs.length} ` : ""}ETF makro utama, status kalibrasi bayangan SLV 14 hari, serta porsi bobot 10 saham terbesar pada SPY dan QQQ.`
+          : `Shows AUM, NAV, and 1D/5D estimated creation/redemption flows across ${etfs.length > 0 ? `${etfs.length} ` : ""}macro ETFs, the 14-day SLV shadow calibration status, and SPY/QQQ Top-10 holding weights.`
       }
     >
       {!tracker || (etfs.length === 0 && !conc && !shadow) ? (
         <div className="hairline-subtle flex h-32 items-center justify-center text-xs text-[var(--ink-muted)]">
-          {isId ? "Menunggu snapshot pelacak 30 ETF & konsentrasi indeks." : "Awaiting 30-ETF flow & concentration snapshot."}
+          {isId ? "Menunggu snapshot pelacak ETF lintas aset & konsentrasi indeks." : "Awaiting cross-asset ETF flow & concentration snapshot."}
         </div>
       ) : (
         <div className="space-y-4 text-xs">

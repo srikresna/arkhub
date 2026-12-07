@@ -108,6 +108,8 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
   const hqmHistory = useMemo(() => [...(hqm?.history ?? [])], [hqm?.history])
   const cdsHistory = useMemo(() => [...(cds?.history ?? [])], [cds?.history])
   const topEntities = cds?.top_entities ?? []
+  const hasNetNotional = isFiniteNum(cds?.total_net_notional_b)
+  const isGrossOnlyCds = !hasNetNotional || topEntities.length === 0
 
   return (
     <div className="space-y-4">
@@ -154,14 +156,14 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
                     { label: "HQM 20Y", val: hqm.y20, sid: "EODHD:HQM_PAR_20Y" },
                     { label: "HQM 30Y", val: hqm.y30, sid: "EODHD:HQM_PAR_30Y" }
                   ].map((t) => {
-                    const sid = t.sid
+                    const clickableSid = isFiniteNum(t.val) ? t.sid : null
                     return (
                     <button
                       key={t.label}
                       type="button"
-                      disabled={!sid}
-                      onClick={sid ? () => openSeriesProvenance(sid) : undefined}
-                      className="rounded-[4px] border border-border bg-secondary p-2 text-left enabled:cursor-pointer enabled:hover:border-[var(--accent-phi)]"
+                      disabled={!clickableSid}
+                      onClick={clickableSid ? () => openSeriesProvenance(clickableSid) : undefined}
+                      className="rounded-[4px] border border-border bg-secondary p-2 text-left enabled:cursor-pointer enabled:hover:border-[var(--accent-phi)] disabled:opacity-70"
                     >
                       <div className="text-[10px] text-[var(--ink-muted)]">{t.label}</div>
                       <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
@@ -220,7 +222,7 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
           >
             {cds ? (
               <div className="space-y-3 text-xs">
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                <div className={hasNetNotional ? "grid grid-cols-2 gap-1.5 sm:grid-cols-4" : "grid grid-cols-1 gap-1.5 sm:grid-cols-3"}>
                   <div className="rounded-[4px] border border-border bg-secondary p-2">
                     <div className="text-[10px] text-[var(--ink-muted)]">HY Gross</div>
                     <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--semantic-loss)]">
@@ -239,12 +241,14 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
                       {fmtUsdB(cds.total_gross_notional_b, 1)}
                     </div>
                   </div>
-                  <div className="rounded-[4px] border border-border bg-secondary p-2">
-                    <div className="text-[10px] text-[var(--ink-muted)]">Total Net</div>
-                    <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--accent-phi)]">
-                      {fmtUsdB(cds.total_net_notional_b, 1)}
+                  {hasNetNotional && (
+                    <div className="rounded-[4px] border border-border bg-secondary p-2">
+                      <div className="text-[10px] text-[var(--ink-muted)]">Total Net</div>
+                      <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--accent-phi)]">
+                        {fmtUsdB(cds.total_net_notional_b, 1)}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 {cdsHistory.length > 1 && (
@@ -293,6 +297,14 @@ export function HqmCreditCdsCard({ isId, deepBundles, asOfUtc }: HqmCreditCdsCar
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                )}
+
+                {isGrossOnlyCds && (
+                  <div className="rounded-[4px] border border-border bg-secondary/50 px-2.5 py-2 text-[11px] text-[var(--ink-muted)]">
+                    {isId
+                      ? "Ringkasan mingguan CFTC hanya menyediakan Gross Notional."
+                      : "CFTC weekly summary provides Gross Notional only."}
                   </div>
                 )}
               </div>

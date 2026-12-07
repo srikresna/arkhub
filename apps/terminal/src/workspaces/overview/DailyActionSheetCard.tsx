@@ -209,23 +209,29 @@ export function DailyActionSheetCard({
               color:
                 normalized.deltaArZ === null
                   ? "var(--ink-muted)"
-                  : normalized.systemicElevated
+                  : normalized.deltaArZ > 1.5
                     ? "var(--semantic-loss)"
-                    : "var(--semantic-profit)"
+                    : normalized.systemicElevated
+                      ? "var(--semantic-warn)"
+                      : "var(--semantic-profit)"
             }}
           >
             {normalized.deltaArZ !== null ? `${formatSigned(normalized.deltaArZ, 2)}σ` : "—"}
           </div>
           <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-            {normalized.systemicElevated
+            {normalized.deltaArZ !== null && normalized.deltaArZ > 1.5
               ? isId
-                ? "Kopling Tinggi (>1.0σ → Cap 0.5×)"
-                : "Elevated (>1.0σ → 0.5× Cap)"
-              : normalized.systemicStatus
-                ? humanizeStatusToken(normalized.systemicStatus)
-                : isId
-                  ? "Stabil"
-                  : "Contained"}
+                ? "Kopling Tinggi (>1.5σ → Cap 0.5×)"
+                : "Elevated (>1.5σ → 0.5× Cap)"
+              : normalized.systemicElevated
+                ? isId
+                  ? "Kopling Meningkat (1.0–1.5σ → Cap 0.75×)"
+                  : "Elevated (1.0–1.5σ → 0.75× Cap)"
+                : normalized.systemicStatus
+                  ? humanizeStatusToken(normalized.systemicStatus)
+                  : isId
+                    ? "Stabil"
+                    : "Contained"}
           </div>
         </div>
 

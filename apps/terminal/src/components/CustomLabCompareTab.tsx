@@ -63,12 +63,15 @@ export function CustomLabCompareTab({
     swingMacroQuery.data?.regime as { readonly regime?: { readonly value?: number } } | null
   )?.regime?.value
 
+  const swingAssets = swingImpactQuery.data?.impact?.assets ?? []
+  const assetCount = swingAssets.length || 39
+
   return (
     <div className="space-y-4 p-5 text-xs">
       <div className="rounded-[6px] border border-border bg-secondary/45 p-3 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
         {isId
-          ? "Perbandingan langsung Daily 1–5D, Swing 20D (PIT Baseline), dan Macro Cycle 60D untuk 6 Pilar Makro & 14 Aset Utama."
-          : "Side-by-side comparison across Daily 1–5D, Swing 20D (PIT Baseline), and Macro Cycle 60D for 6 Macro Pillars & 14 Assets."}
+          ? `Perbandingan langsung Daily 1–5D, Swing 20D (PIT Baseline), dan Macro Cycle 60D untuk 6 Pilar Makro & ${assetCount} Aset Utama.`
+          : `Side-by-side comparison across Daily 1–5D, Swing 20D (PIT Baseline), and Macro Cycle 60D for 6 Macro Pillars & ${assetCount} Assets.`}
       </div>
 
       {dailyComputeQuery.isPending || macroComputeQuery.isPending ? (
@@ -164,7 +167,9 @@ export function CustomLabCompareTab({
 
           <div className="space-y-2">
             <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-              {isId ? "14 Aset Utama (Klik untuk Deep Dive)" : "14 Assets (Click for Deep Dive)"}
+              {isId
+                ? `${assetCount} Aset Utama (Klik untuk Deep Dive)`
+                : `${assetCount} Assets (Click for Deep Dive)`}
             </div>
             <div className="overflow-x-auto rounded-[6px] border border-border">
               <table className="w-full text-left text-[11px]">

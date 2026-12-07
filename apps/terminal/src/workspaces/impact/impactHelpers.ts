@@ -13,6 +13,31 @@ export const ASSET_MACRO_OVERLAY_IDS = [
   "PRICE:HG1"
 ] as const
 
+export const CANONICAL_SYMBOL_ALIASES: Readonly<Record<string, string>> = {
+  GC1: "XAUUSD",
+  SI1: "XAGUSD",
+  US500: "ES1",
+  SPX: "ES1",
+  WTI: "CL1",
+  BRENT: "BZ1"
+}
+
+export function resolveImpactSelectedAsset(
+  assets: readonly AssetImpactItem[],
+  activeSymbol: string
+): AssetImpactItem | null {
+  if (assets.length === 0) return null
+  const normalized = activeSymbol.trim().toUpperCase().replace(/!$/, "")
+  const direct = assets.find((a) => a.symbol.toUpperCase() === normalized)
+  if (direct) return direct
+  const aliased = CANONICAL_SYMBOL_ALIASES[normalized]
+  if (aliased) {
+    const matched = assets.find((a) => a.symbol.toUpperCase() === aliased)
+    if (matched) return matched
+  }
+  return assets[0] ?? null
+}
+
 export const SYMBOL_TO_CME_OPT_CODE: Readonly<Record<string, string>> = {
   XAUUSD: "437",
   XAGUSD: "458",

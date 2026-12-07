@@ -34,21 +34,21 @@ const DOMINO_LINKS: Readonly<Record<DominoLinkId, DominoLinkCopy>> = {
   },
   tips_dxy: {
     id: "tips_dxy",
-    labelId: "Real Yield (TIPS) → Broad USD (DXY)",
-    labelEn: "Real Yield (TIPS) → Broad USD (DXY)",
+    labelId: "Real Yield (TIPS) → Broad USD (DTWEXBGS)",
+    labelEn: "Real Yield (TIPS) → Broad USD (DTWEXBGS)",
     explainId:
-      "Imbal hasil riil AS yang lebih tinggi menarik arus modal global masuk ke aset Dolar AS sehingga indeks DXY menguat. Sebaliknya, penurunan TIPS membuat Dolar kehilangan daya tarik bunga dan melonggarkan likuiditas global.",
+      "Imbal hasil riil AS yang lebih tinggi menarik arus modal global masuk ke aset Dolar AS sehingga indeks Broad USD (DTWEXBGS) menguat. Sebaliknya, penurunan TIPS membuat Dolar kehilangan daya tarik bunga dan melonggarkan likuiditas global.",
     explainEn:
-      "Higher US real yields attract global capital into dollar-denominated assets, strengthening the Broad USD index. Falling TIPS yields reduce the dollar's carry advantage and ease global liquidity."
+      "Higher US real yields attract global capital into dollar-denominated assets, strengthening the Broad USD (DTWEXBGS) index. Falling TIPS yields reduce the dollar's carry advantage and ease global liquidity."
   },
   dxy_gold: {
     id: "dxy_gold",
-    labelId: "TIPS & DXY → Emas (XAUUSD)",
-    labelEn: "TIPS & DXY → Gold (XAUUSD)",
+    labelId: "TIPS & Broad USD → Emas (XAUUSD)",
+    labelEn: "TIPS & Broad USD → Gold (XAUUSD)",
     explainId:
-      "Emas tidak membayar kupon bunga, sehingga lonjakan Real Yield (TIPS) dan Dolar kuat meningkatkan opportunity cost memegang XAUUSD. Saat TIPS & DXY melemah, atau saat stres kredit memicu permintaan safe-haven, emas mendapat angin segar.",
+      "Emas tidak membayar kupon bunga, sehingga lonjakan Real Yield (TIPS) dan Dolar kuat meningkatkan opportunity cost memegang XAUUSD. Saat TIPS & Broad USD melemah, atau saat stres kredit memicu permintaan safe-haven, emas mendapat angin segar.",
     explainEn:
-      "Gold pays no coupon, so rising TIPS real yields and a firmer dollar raise the opportunity cost of holding XAUUSD. Falling real yields, softer USD, or credit-stress hedging typically fuel gold rallies."
+      "Gold pays no coupon, so rising TIPS real yields and a firmer dollar raise the opportunity cost of holding XAUUSD. Falling real yields, softer Broad USD, or credit-stress hedging typically fuel gold rallies."
   },
   tips_es1: {
     id: "tips_es1",
@@ -61,8 +61,8 @@ const DOMINO_LINKS: Readonly<Record<DominoLinkId, DominoLinkCopy>> = {
   },
   dxy_btc: {
     id: "dxy_btc",
-    labelId: "DXY & Likuiditas → Kripto (BTCUSD)",
-    labelEn: "DXY & Liquidity → Crypto (BTCUSD)",
+    labelId: "Broad USD & Likuiditas → Kripto (BTCUSD)",
+    labelEn: "Broad USD & Liquidity → Crypto (BTCUSD)",
     explainId:
       "Bitcoin sangat sensitif terhadap likuiditas dolar global: Dolar yang melemah dan likuiditas bank sentral yang longgar memicu arus masuk risiko ke BTCUSD. Sebaliknya, Dolar menguat tajam atau stres kredit sering memicu deleveraging kripto.",
     explainEn:
@@ -330,8 +330,8 @@ export function MacroDominoMap({ seriesBundles, assets }: MacroDominoMapProps) {
 
           <g onClick={() => setActiveLink("dxy_gold")} className="cursor-pointer">
             <rect x="472" y="68" width="164" height="84" rx="8" fill={tDxy.fill} stroke={tDxy.stroke} strokeWidth="1.5" />
-            <text x="484" y="88" fontSize="10" fill="var(--ink-muted)" fontWeight="600">
-              {isId ? "3. BROAD USD (DXY)" : "3. BROAD USD (DXY)"}
+            <text x="484" y="88" fontSize="9.5" fill="var(--ink-muted)" fontWeight="600">
+              3. BROAD USD (DTWEXBGS)
             </text>
             <text x="484" y="114" fontSize="20" fill="var(--ink-primary)" fontWeight="700" fontFamily="monospace">
               {dxy.latest !== null ? formatNumber(dxy.latest, 2) : "—"}

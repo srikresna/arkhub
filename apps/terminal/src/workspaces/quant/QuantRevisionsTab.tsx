@@ -30,6 +30,57 @@ const DEFAULT_ALFRED_SERIES: readonly { readonly id: string; readonly label: str
   { id: "FRED:CPIAUCSL", label: "CPI All Urban Consumers" }
 ]
 
+export interface RevisionWindowMeta {
+  readonly startYear: string | null
+  readonly endYear: string | null
+  readonly pairedCount: number
+  readonly badgeLabel: string
+}
+
+export function formatSummaryWindowBadge(nPaired: number, isId: boolean): string {
+  const n = Number.isFinite(nPaired) && nPaired > 0 ? Math.round(nPaired) : 0
+  return isId ? `Histori Penuh · n=${n}` : `Full Hist · n=${n}`
+}
+
+export function deriveDetailWindowMeta(
+  points: readonly { readonly ts: string; readonly revision: number | null }[] | undefined,
+  pairedCount: number,
+  isId: boolean
+): RevisionWindowMeta {
+  const pairedPts = (points ?? []).filter((p) => p.revision !== null && p.ts.length >= 4)
+  const startYear = pairedPts.length > 0 ? pairedPts[0]!.ts.slice(0, 4) : null
+  const endYear = pairedPts.length > 0 ? pairedPts[pairedPts.length - 1]!.ts.slice(0, 4) : null
+  const prefix = startYear ? `${startYear}+` : isId ? "Jendela Detail" : "Detail Window"
+  const noun = isId ? "Pasangan" : "Paired"
+  return {
+    startYear,
+    endYear,
+    pairedCount,
+    badgeLabel: `${prefix} ${noun} · n=${pairedCount}`
+  }
+}
+
+export function formatWindowParityNote(
+  summaryN: number | null | undefined,
+  detailWindow: RevisionWindowMeta | null,
+  isId: boolean
+): string | null {
+  if (!detailWindow || typeof summaryN !== "number" || summaryN <= 0) return null
+  if (summaryN === detailWindow.pairedCount) return null
+  const rangeLabel =
+    detailWindow.startYear && detailWindow.endYear
+      ? `${detailWindow.startYear}–${detailWindow.endYear}`
+      : detailWindow.startYear
+        ? `${detailWindow.startYear}+`
+        : isId
+          ? "jendela sinkronisasi"
+          : "synced window"
+  if (isId) {
+    return `Perbandingan jendela: Statistik detail mencakup vintage tersinkron ${rangeLabel} (n=${detailWindow.pairedCount}), sedangkan kartu ringkasan atas mencerminkan arsip penuh ALFRED (n=${summaryN}).`
+  }
+  return `Window parity: Detail stats cover ${rangeLabel} synced vintages (n=${detailWindow.pairedCount}), while summary cards reflect the full historical ALFRED archive (n=${summaryN}).`
+}
+
 export interface QuantRevisionsTabProps {
   readonly alfredSummaryList: readonly QuantAlfredSeriesSummary[]
   readonly isActive: boolean
@@ -64,6 +115,28 @@ export function QuantRevisionsTab({
     const pts = revisionsQuery.data?.points ?? []
     return [...pts].filter((p) => p.first !== null || p.realtime !== null).reverse().slice(0, 30)
   }, [revisionsQuery.data])
+
+  const activeSummary = useMemo(
+    () => alfredSummaryList.find((s) => s.seriesId === selectedRevisionSeries) ?? null,
+    [alfredSummaryList, selectedRevisionSeries]
+  )
+
+  const detailWindow = useMemo(
+    () =>
+      revisionsQuery.data
+        ? deriveDetailWindowMeta(
+            revisionsQuery.data.points,
+            revisionsQuery.data.stats.pairedCount,
+            isId
+          )
+        : null,
+    [revisionsQuery.data, isId]
+  )
+
+  const windowParityNote = useMemo(
+    () => formatWindowParityNote(activeSummary?.nPaired, detailWindow, isId),
+    [activeSummary?.nPaired, detailWindow, isId]
+  )
 
   return (
     <div className="space-y-4">
@@ -105,7 +178,10 @@ export function QuantRevisionsTab({
               <div className="mt-0.5 truncate text-xs font-semibold text-foreground">
                 {item.name}
               </div>
-              <div className="font-mono-num mt-2 flex items-center justify-between gap-2 text-[10px] text-[var(--ink-secondary)]">
+              <div className="font-mono-num mt-1 text-[10px] text-[var(--ink-muted)]">
+                {formatSummaryWindowBadge(item.nPaired, isId)}
+              </div>
+              <div className="font-mono-num mt-1.5 flex items-center justify-between gap-2 text-[10px] text-[var(--ink-secondary)]">
                 <span>Bias {formatSigned(item.meanBias, 3)}</span>
                 <span>MAE {formatNumber(item.mae, 3)}</span>
                 <span>Δ {formatSigned(item.latestDelta, 3)}</span>
@@ -128,7 +204,10 @@ export function QuantRevisionsTab({
                 : "Compares initial market-moving prints against current revised series to quantify systematic revision bias."}
             </CardDescription>
           </div>
-          <Badge variant="phi">{selectedRevisionSeries}</Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="phi">{selectedRevisionSeries}</Badge>
+            {detailWindow && <Badge variant="outline">{detailWindow.badgeLabel}</Badge>}
+          </div>
         </CardHeader>
 
         <CardContent className="space-y-4">
@@ -142,6 +221,11 @@ export function QuantRevisionsTab({
             </div>
           ) : (
             <>
+              {windowParityNote && (
+                <div className="rounded-[5px] border border-border bg-secondary/25 px-3 py-1.5 text-[11px] text-[var(--ink-secondary)]">
+                  {windowParityNote}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
                 <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">
                   <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
@@ -150,6 +234,13 @@ export function QuantRevisionsTab({
                   <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
                     {revisionsQuery.data.stats.pairedCount}
                   </div>
+                  {detailWindow?.startYear && (
+                    <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                      {detailWindow.endYear
+                        ? `${detailWindow.startYear}–${detailWindow.endYear}`
+                        : `${detailWindow.startYear}+`}
+                    </div>
+                  )}
                 </div>
                 <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">
                   <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">

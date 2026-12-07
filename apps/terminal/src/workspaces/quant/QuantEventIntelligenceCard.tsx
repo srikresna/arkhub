@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
+import { resolveEventStudyAssetAction } from "./quantUiHelpers"
 
 type IntelTabKey = "nowcast" | "djks" | "matrix"
 
@@ -88,27 +89,40 @@ function formatPmUnit(rawUnit: unknown, fallbackUnit: unknown): string {
   return ` ${u}`
 }
 
+export function resolveNowcastItemUnit(item: QuantUpcomingNowcastItem): string {
+  const topUnit = formatPmUnit(item.unit, null)
+  if (topUnit) return topUnit
+  if (Array.isArray(item.sources)) {
+    for (const s of item.sources) {
+      const srcUnit = formatPmUnit(s?.unit, null)
+      if (srcUnit) return srcUnit
+    }
+  }
+  return ""
+}
+
 export function pickNowcastSources(item: QuantUpcomingNowcastItem): readonly NowcastSourceBadge[] {
   const out: NowcastSourceBadge[] = []
-  const itemUnit = formatPmUnit(item.unit, null)
+  const fallbackUnit = resolveNowcastItemUnit(item)
   if (Array.isArray(item.sources)) {
     for (const s of item.sources) {
       const val = num(s?.value)
       if (val !== null) {
-        out.push({ label: s.label || s.source, formatted: `${fmt(val, 2)}${itemUnit}` })
+        const srcUnit = formatPmUnit(s?.unit, item.unit) || fallbackUnit
+        out.push({ label: s.label || s.source, formatted: `${fmt(val, 2)}${srcUnit}` })
       }
     }
   } else if (item.sources && typeof item.sources === "object") {
     for (const [k, v] of Object.entries(item.sources)) {
       const val = num(v)
       if (val !== null) {
-        out.push({ label: k, formatted: `${fmt(val, 2)}${itemUnit}` })
+        out.push({ label: k, formatted: `${fmt(val, 2)}${fallbackUnit}` })
       }
     }
   }
   const pm = item.predictionMarkets
   if (pm && typeof pm === "object") {
-    const pmUnit = formatPmUnit(pm.unit, item.unit)
+    const pmUnit = formatPmUnit(pm.unit, item.unit) || fallbackUnit
     const impliedMean = num(pm.impliedMean ?? pm.implied_mean)
     if (impliedMean !== null) {
       out.push({ label: "Kalshi/Poly Mean", formatted: `${fmt(impliedMean, 2)}${pmUnit}` })
@@ -162,13 +176,16 @@ function buildEventIntelReceipt(
   const formula =
     "NowcastSkewZ = (EnsembleNowcast - Consensus) / sigma_PIT; DJKS sigma_J = sqrt(max(0, (s1^2 - s2^2) / (1/T1 - 1/T2))); E[|r_J|] = 0.798 * sigma_J"
   const steps: CalculationReceiptStep[] = [
-    ...nowcasts.slice(0, 6).map((n) => ({
-      label: `[Nowcast] ${n.eventType ?? n.event_type ?? n.name ?? "EVENT"}`,
-      rawValue: `Ens ${fmt(num(n.ensembleNowcast ?? n.ensemble_nowcast), 2)} vs Cons ${fmt(num(n.consensus), 2)}`,
-      transformed: `Disp ${fmt(num(n.crossSourceDispersion), 2)}`,
-      contribution: `Skew ${fmtS(num(n.nowcastSkewZ ?? n.nowcast_skew_z), 2, "σ")}`,
-      asOf: (n.scheduledUtc ?? n.releaseDate ?? n.release_date ?? asOf).slice(0, 10)
-    })),
+    ...nowcasts.slice(0, 6).map((n) => {
+      const u = resolveNowcastItemUnit(n)
+      return {
+        label: `[Nowcast] ${n.eventType ?? n.event_type ?? n.name ?? "EVENT"}`,
+        rawValue: `Ens ${fmt(num(n.ensembleNowcast ?? n.ensemble_nowcast), 2, u)} vs Cons ${fmt(num(n.consensus), 2, u)}`,
+        transformed: `Disp ${fmt(num(n.crossSourceDispersion), 2)}`,
+        contribution: `Skew ${fmtS(num(n.nowcastSkewZ ?? n.nowcast_skew_z), 2, "σ")}`,
+        asOf: (n.scheduledUtc ?? n.releaseDate ?? n.release_date ?? asOf).slice(0, 10)
+      }
+    }),
     ...djks.map((d) => ({
       label: `[DJKS σ_J] ${d.symbol} (${d.pairLabel})`,
       rawValue: `IV ${fmt(d.shortIvPct, 1)} / ${fmt(d.longIvPct, 1)}`,
@@ -220,7 +237,7 @@ export function QuantEventIntelligenceCard({
   isId,
   onOpenAssetDeepDive
 }: QuantEventIntelligenceCardProps) {
-  const { locale, openCalculationReceipt, openGlossary } = useTerminal()
+  const { locale, openCalculationReceipt, openGlossary, openSeriesProvenance } = useTerminal()
   const [tab, setTab] = useState<IntelTabKey>("nowcast")
   const [matrixAsset, setMatrixAsset] = useState("ES1")
 
@@ -350,6 +367,7 @@ export function QuantEventIntelligenceCard({
                 const skewZ = num(item.nowcastSkewZ ?? item.nowcast_skew_z)
                 const ensVal = num(item.ensembleNowcast ?? item.ensemble_nowcast)
                 const disp = num(item.crossSourceDispersion)
+                const itemUnit = resolveNowcastItemUnit(item)
                 const srcs = pickNowcastSources(item)
                 const skewColor = skewZ !== null && Math.abs(skewZ) >= 1 ? (skewZ > 0 ? "var(--semantic-warn)" : "var(--semantic-profit)") : "var(--ink-primary)"
                 return (
@@ -359,8 +377,8 @@ export function QuantEventIntelligenceCard({
                       <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">{relDate}</span>
                     </div>
                     <div className="grid grid-cols-3 gap-1.5 text-[11px]">
-                      <div><div className="text-[10px] text-[var(--ink-muted)]">{isId ? "Nowcast" : "Ensemble"}</div><div className="font-mono-num font-semibold text-foreground">{fmt(ensVal, 2)}</div></div>
-                      <div><div className="text-[10px] text-[var(--ink-muted)]">{isId ? "Konsensus" : "Consensus"}</div><div className="font-mono-num font-semibold text-[var(--ink-secondary)]">{fmt(num(item.consensus), 2)}</div></div>
+                      <div><div className="text-[10px] text-[var(--ink-muted)]">{isId ? "Nowcast" : "Ensemble"}</div><div className="font-mono-num font-semibold text-foreground">{fmt(ensVal, 2, itemUnit)}</div></div>
+                      <div><div className="text-[10px] text-[var(--ink-muted)]">{isId ? "Konsensus" : "Consensus"}</div><div className="font-mono-num font-semibold text-[var(--ink-secondary)]">{fmt(num(item.consensus), 2, itemUnit)}</div></div>
                       <div><div className="text-[10px] text-[var(--ink-muted)]">Skew Z</div><div className="font-mono-num font-semibold" style={{ color: skewColor }}>{fmtS(skewZ, 2, "σ")}</div></div>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
@@ -388,7 +406,20 @@ export function QuantEventIntelligenceCard({
                 return (
                   <div key={d.symbol} className="rounded-[6px] border border-border bg-secondary/25 p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <button type="button" onClick={() => onOpenAssetDeepDive?.(d.symbol)} className="font-mono-num cursor-pointer text-xs font-semibold text-foreground hover:text-[var(--accent-phi)]">{d.symbol}</button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const action = resolveEventStudyAssetAction(d.symbol)
+                          if (action.kind === "deep_dive") {
+                            onOpenAssetDeepDive?.(action.symbol)
+                          } else {
+                            openSeriesProvenance(action.seriesId)
+                          }
+                        }}
+                        className="font-mono-num cursor-pointer text-xs font-semibold text-foreground hover:text-[var(--accent-phi)]"
+                      >
+                        {d.symbol}
+                      </button>
                       <button type="button" onClick={() => openGlossary("djks_event_jump")} className="font-mono-num cursor-pointer text-[10px] text-[var(--accent-phi)] hover:underline">{d.pairLabel}</button>
                     </div>
                     <div className="grid grid-cols-3 gap-1.5 text-[11px]">

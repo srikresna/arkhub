@@ -158,3 +158,65 @@ export function normalizeCalendarImportance(raw: string | null | undefined): "HI
   if (up === "LOW" || up === "1") return "LOW"
   return "INFO"
 }
+
+const NEWS_TOPIC_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
+  OIL: ["oil", "crude", "wti", "brent", "opec", "energy", "petroleum"],
+  GOLD: ["gold", "bullion", "xau", "precious metals", "silver"],
+  FED: ["fed", "fomc", "powell", "rate cut", "rate hike", "inflation", "cpi"],
+  ECB: ["ecb", "lagarde", "eurozone", "euro area", "estr", "governing council"],
+  BOE: ["boe", "bank of england", "bailey", "mpc", "sonia", "gilt"],
+  BOJ: ["boj", "bank of japan", "ueda", "jgb", "yen", "tankan", "tokyo cpi"],
+  BOC: ["boc", "bank of canada", "macklem", "corra", "loonie", "canadian dollar"],
+  RBA: ["rba", "reserve bank of australia", "bullock", "aonia", "acgb", "aussie"],
+  SNB: ["snb", "swiss national bank", "schlegel", "saron", "swiss franc", "sight deposits"],
+  RBNZ: ["rbnz", "reserve bank of new zealand", "ocr", "bkbm", "kiwi"],
+  FX_INTERVENTION: [
+    "fx intervention",
+    "currency intervention",
+    "verbal intervention",
+    "excessive",
+    "one-sided",
+    "disorderly",
+    "currency manipulation",
+    "active in the foreign exchange"
+  ],
+  CRYPTO: ["bitcoin", "btc", "ethereum", "eth", "crypto", "sec"],
+  EQUITY: ["stocks", "sp500", "nasdaq", "earnings", "tech", "nvidia"]
+}
+
+const NEWS_TOPIC_ASSETS: Readonly<Record<string, readonly string[]>> = {
+  OIL: ["CL1", "BZ1"],
+  GOLD: ["XAUUSD", "XAGUSD", "GC1", "SI1"],
+  FED: ["DXY"],
+  ECB: ["EURUSD"],
+  BOE: ["GBPUSD"],
+  BOJ: ["USDJPY"],
+  BOC: ["USDCAD"],
+  RBA: ["AUDUSD"],
+  SNB: ["USDCHF"],
+  RBNZ: ["NZDUSD"],
+  CRYPTO: ["BTCUSD", "ETHUSD"],
+  EQUITY: ["ES1", "NQ1", "YM1", "US500"]
+}
+
+export function matchesNewsVelocityTopic(
+  article: {
+    readonly title?: string | null
+    readonly summary?: string | null
+    readonly assetsJson?: readonly string[]
+  },
+  topic: string
+): boolean {
+  const target = topic.trim().toUpperCase()
+  if (!target || target === "ALL") return true
+  const assets = (article.assetsJson ?? []).map((s) => s.toUpperCase())
+  if (assets.includes(target)) return true
+  const mappedAssets = NEWS_TOPIC_ASSETS[target] ?? []
+  if (mappedAssets.some((sym) => assets.includes(sym))) return true
+  const text = `${article.title ?? ""} ${article.summary ?? ""}`.toLowerCase()
+  const keywords = NEWS_TOPIC_KEYWORDS[target]
+  if (keywords && keywords.length > 0) {
+    return keywords.some((kw) => text.includes(kw))
+  }
+  return text.includes(target.toLowerCase())
+}

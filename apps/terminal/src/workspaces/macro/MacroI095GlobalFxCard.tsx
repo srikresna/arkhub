@@ -209,6 +209,8 @@ export function MacroI095GlobalFxCard({
 
   const data = (deepBundles?.i095_global_fx_flows ?? null) as I095GlobalFxFlowsBundle | null
   const fxG8 = (deepBundles?.fx_g8_institutional ?? null) as FxG8InstitutionalBundle | null
+  const sovYields = (deepBundles?.global_sovereign_yields as { readonly yields?: readonly { readonly country?: string; readonly tenors?: { readonly y10?: number | null } | null }[] } | null)?.yields
+  const cn10y = sovYields?.find((y) => y.country?.toUpperCase() === "CN")?.tenors?.y10 ?? null
   const ecb = data?.ecb ?? null
   const boe = data?.boe_gilt ?? null
   const jgb = data?.mof_jgb ?? null
@@ -458,7 +460,7 @@ export function MacroI095GlobalFxCard({
                       { code: "BOC", title: "Bank of Canada (GoC)", polSid: "BOC:TARGET_RATE", y2Sid: "BOC:GOC_2Y", y10Sid: "BOC:GOC_10Y" },
                       { code: "RBA", title: "Reserve Bank of Australia", polSid: "RBA:FIRMMCRTD", y2Sid: "RBA:ACGB_2Y", y10Sid: "RBA:ACGB_10Y" },
                       { code: "SNB", title: "Swiss National Bank", polSid: "SNB:SARON_ON", y2Sid: "SNB:CONFED_2Y", y10Sid: "SNB:CONFED_10Y" },
-                      { code: "RBNZ", title: "Reserve Bank of NZ", polSid: "RBNZ:OCR", y2Sid: "RBNZ:NZGB_2Y", y10Sid: "RBNZ:NZGB_10Y" }
+                      { code: "RBNZ", title: "Reserve Bank of NZ", polSid: "GLOBAL:POLICY_RBNZ", y2Sid: "RBNZ:NZGB_2Y", y10Sid: "RBNZ:NZGB_10Y" }
                     ] as const
                   ).map((cfg) => {
                     const row = cbByBank[cfg.code]
@@ -487,7 +489,7 @@ export function MacroI095GlobalFxCard({
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       <ClickTile label="PBoC Policy Rate" value={fmt(bis.policy_pboc, 2, "%")} seriesId="GLOBAL:POLICY_PBOC" onOpen={openSeriesProvenance} />
-                      <ClickTile label="CN 10Y Bond" value={isId ? "Klik Audit" : "Inspect"} sub="EODHD:GBOND_CN10Y" seriesId="EODHD:GBOND_CN10Y" onOpen={openSeriesProvenance} />
+                      <ClickTile label="CN 10Y Bond" value={isNum(cn10y) ? fmt(cn10y, 3, "%") : isId ? "Klik Audit" : "Inspect"} sub="EODHD:GBOND_CN10Y" seriesId="EODHD:GBOND_CN10Y" onOpen={openSeriesProvenance} />
                       <ClickTile label="BIS REER China" value={fmt(bis.reer_cn, 1)} seriesId="GLOBAL:BIS_REER_CN" onOpen={openSeriesProvenance} />
                       <ClickTile label="CN Credit Gap" value={fmtSigned(bis.credit_gap_cn, 1, " pp")} seriesId="GLOBAL:BIS_CREDIT_GAP_CN" onOpen={openSeriesProvenance} />
                     </div>

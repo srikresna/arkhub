@@ -34,15 +34,19 @@ interface StressTile {
   readonly targetPage: PageId
 }
 
-export function OverviewInstStressStrip({
-  isId,
-  deepBundles,
-  onNavigatePage
-}: OverviewInstStressStripProps) {
-  const tiles = useMemo<{
-    readonly tiles: readonly StressTile[]
-    readonly g8FxPill: { readonly active: boolean; readonly label: string; readonly variant: "loss" | "warn" | "profit" } | null
-  }>(() => {
+export interface OverviewInstStressModel {
+  readonly tiles: readonly StressTile[]
+  readonly g8FxPill: {
+    readonly active: boolean
+    readonly label: string
+    readonly variant: "loss" | "warn" | "profit"
+  } | null
+}
+
+export function buildOverviewInstStressModel(
+  deepBundles: Record<string, unknown> | null | undefined,
+  isId: boolean
+): OverviewInstStressModel {
     if (!deepBundles) return { tiles: [], g8FxPill: null }
     const volPlumb = (deepBundles.i095_vol_plumbing ?? null) as I095VolPlumbingBundle | null
     const globalFx = (deepBundles.i095_global_fx_flows ?? null) as I095GlobalFxFlowsBundle | null
@@ -107,15 +111,16 @@ export function OverviewInstStressStrip({
       if (!acc || !isNum(acc.z_3y) || r.z_3y < acc.z_3y) return r
       return acc
     }, null)
-    const squeeze = Boolean(cot30?.basis_trade_squeeze) || (isNum(worstBasis?.z_3y) && worstBasis.z_3y <= -1.5)
+    const squeeze = cot30?.basis_trade_squeeze === true
+    const crowdedCalm = !squeeze && isNum(worstBasis?.z_3y) && worstBasis.z_3y <= -1.5
     if (cot30) {
       out.push({
         id: "basis_trade",
         label: "UST Basis-Trade",
         value: worstBasis && isNum(worstBasis.z_3y) ? `${worstBasis.instrument} ${worstBasis.z_3y.toFixed(2)}σ` : "—",
         sub: `${cot30.crowded_count ?? 0}/${cot30.total_contracts ?? 30} COT crowded`,
-        badge: squeeze ? "SQUEEZE" : "NORMAL",
-        variant: squeeze ? "loss" : "secondary",
+        badge: squeeze ? "SQUEEZE" : crowdedCalm ? "CROWDED (REPO CALM)" : "NORMAL",
+        variant: squeeze ? "loss" : crowdedCalm ? "warn" : "secondary",
         targetPage: "desk_plumbing"
       })
     }
@@ -126,14 +131,30 @@ export function OverviewInstStressStrip({
       return acc
     }, null)
     if (worstXccy && isNum(worstXccy.front_3m_bp)) {
-      const shortage = worstXccy.state?.toUpperCase().includes("SHORTAGE") || worstXccy.front_3m_bp <= -25
+      const stateUp = String(worstXccy.state ?? "").trim().toUpperCase()
+      const severeShortage = stateUp === "USD_SHORTAGE" || (!stateUp && worstXccy.front_3m_bp <= -40)
+      const mildOrTight =
+        stateUp === "MILD_USD_SHORTAGE" ||
+        stateUp === "TIGHT" ||
+        stateUp === "ELEVATED" ||
+        (!stateUp && worstXccy.front_3m_bp <= -15)
+      const xccyBadge = severeShortage
+        ? "SHORTAGE"
+        : stateUp === "MILD_USD_SHORTAGE"
+          ? "MILD SHORTAGE"
+          : stateUp || "NORMAL"
+      const xccyVariant: StressTile["variant"] = severeShortage
+        ? "loss"
+        : mildOrTight
+          ? "warn"
+          : "profit"
       out.push({
         id: "worst_xccy",
         label: isId ? "XCCY 3M Terketat" : "Tightest 3M XCCY",
         value: `${worstXccy.pair} ${worstXccy.front_3m_bp > 0 ? "+" : ""}${worstXccy.front_3m_bp.toFixed(1)}bp`,
         sub: worstXccy.rate_quality === "ois_exact" ? "OIS Exact" : worstXccy.rate_quality === "secured_repo_curve" ? "JSDA GC Repo" : worstXccy.rate_source ?? "IMM CIP",
-        badge: shortage ? "SHORTAGE" : worstXccy.state ?? "NORMAL",
-        variant: shortage ? "loss" : worstXccy.front_3m_bp <= -15 ? "warn" : "profit",
+        badge: xccyBadge,
+        variant: xccyVariant,
         targetPage: "desk_global_fx"
       })
     }
@@ -193,8 +214,8 @@ export function OverviewInstStressStrip({
         String(p?.status ?? "").toLowerCase() === "ok" &&
         String(p?.state ?? "").toUpperCase() === "USD_SHORTAGE"
     )
-    const xccy4Shortage = xccyPairs.some((p) =>
-      String(p.state ?? "").toUpperCase().includes("SHORTAGE")
+    const xccy4Shortage = xccyPairs.some(
+      (p) => String(p.state ?? "").toUpperCase() === "USD_SHORTAGE"
     )
     const snbSurge = Boolean(fxG8?.intervention_tot_radar?.snb_sight_deposits?.surge_active)
     const mofActive = Boolean(
@@ -237,7 +258,17 @@ export function OverviewInstStressStrip({
       : null
 
     return { tiles: out, g8FxPill }
-  }, [deepBundles, isId])
+}
+
+export function OverviewInstStressStrip({
+  isId,
+  deepBundles,
+  onNavigatePage
+}: OverviewInstStressStripProps) {
+  const tiles = useMemo(
+    () => buildOverviewInstStressModel(deepBundles, isId),
+    [deepBundles, isId]
+  )
 
   if (tiles.tiles.length === 0 && !tiles.g8FxPill) return null
 

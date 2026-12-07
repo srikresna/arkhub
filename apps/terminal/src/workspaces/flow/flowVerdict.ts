@@ -245,10 +245,12 @@ export function computeFlowVerdict({
   if (subView === "etf_flows") {
     const daily = (
       summary as {
-        readonly daily?: readonly { readonly date: string; readonly btc_etf_musd?: number }[]
+        readonly daily?: readonly { readonly date: string; readonly btc_etf_musd?: number | null }[]
       } | null
     )?.daily
-    const recent = (daily ?? []).slice(-5)
+    const recent = (daily ?? [])
+      .filter((r) => typeof r.btc_etf_musd === "number" && Number.isFinite(r.btc_etf_musd))
+      .slice(-5)
     if (recent.length > 0) {
       const net5d = recent.reduce((acc, r) => acc + Number(r.btc_etf_musd ?? 0), 0)
       return {

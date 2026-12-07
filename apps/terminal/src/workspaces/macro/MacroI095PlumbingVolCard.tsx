@@ -80,7 +80,7 @@ function SeriesTile({
         if (seriesId) onOpen(seriesId)
       }}
       disabled={!seriesId}
-      className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2.5 text-left transition-colors hover:border-[var(--accent-phi)] disabled:cursor-default disabled:hover:border-border"
+      className="cursor-pointer rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2.5 text-left text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-phi)] hover:bg-card disabled:cursor-default disabled:hover:border-[var(--border-subtle)] disabled:hover:bg-[var(--bg-subtle)]"
     >
       <div className="truncate font-mono-num text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
         {label}

@@ -84,7 +84,7 @@ export function MacroInflationSuiteRow({
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <div className="lg:col-span-7">
+      <div className="min-w-0 lg:col-span-7">
         <FunnelPanel
           title={isId ? "Inflasi AS Multi-Indikator vs Target 2% The Fed (YoY %)" : "US Inflation Suite vs 2% Fed Target (YoY %)"}
           stage="LOCAL"
@@ -122,7 +122,7 @@ export function MacroInflationSuiteRow({
         </FunnelPanel>
       </div>
 
-      <div className="lg:col-span-5">
+      <div className="min-w-0 lg:col-span-5">
         <FunnelPanel
           title={isId ? "Tekanan Rantai Pasok (GSCPI) & Energi/Ekspektasi" : "Supply Chain Pressure (GSCPI) & Energy/Expectations"}
           stage="LOCAL"
@@ -154,7 +154,7 @@ export function MacroInflationSuiteRow({
                   key={c.sid}
                   type="button"
                   onClick={() => openSeriesProvenance(c.sid)}
-                  className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                  className="cursor-pointer rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2 text-left text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-phi)] hover:bg-card"
                 >
                   <div className="truncate text-[10px] text-[var(--ink-muted)]">{c.label}</div>
                   <div className="font-mono-num mt-0.5 text-sm font-semibold">

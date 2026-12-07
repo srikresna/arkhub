@@ -10,17 +10,83 @@ export function bundlePoints(bundles: BundleMap | undefined, sid: string): reado
   return bundles?.[sid]?.points ?? []
 }
 
+function parseIsoDateParts(ts: string): { readonly year: number; readonly month: number; readonly day: number; readonly ms: number } | null {
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(ts.trim())
+  if (!m) return null
+  const year = Number(m[1])
+  const month = Number(m[2])
+  const day = m[3] ? Number(m[3]) : 1
+  if (!Number.isFinite(year) || month < 1 || month > 12 || day < 1 || day > 31) return null
+  return { year, month, day, ms: Date.UTC(year, month - 1, day) }
+}
+
+function shiftCalendarMonths(year: number, month: number, lagMonths: number): { readonly year: number; readonly month: number } {
+  const total = year * 12 + (month - 1) - lagMonths
+  const prevYear = Math.floor(total / 12)
+  const prevMonth = ((total % 12) + 12) % 12 + 1
+  return { year: prevYear, month: prevMonth }
+}
+
+function daysInUtcMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate()
+}
+
 export function computeYoYSeries(
   pts: readonly (readonly [string, number])[],
   lag = 12
 ): readonly (readonly [string, number])[] {
-  if (pts.length <= lag) return []
+  if (pts.length < 2) return []
+  const parsed = pts
+    .map(([ts, val]) => {
+      const parts = parseIsoDateParts(ts)
+      return parts && Number.isFinite(val) ? { ts, val, ...parts } : null
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+    .sort((a, b) => a.ms - b.ms)
+  if (parsed.length < 2) return []
+
+  const gaps: number[] = []
+  for (let i = 1; i < parsed.length; i += 1) {
+    const d = (parsed[i].ms - parsed[i - 1].ms) / 86_400_000
+    if (d > 0) gaps.push(d)
+  }
+  gaps.sort((a, b) => a - b)
+  const medianGap = gaps.length > 0 ? gaps[Math.floor(gaps.length / 2)] : 30
+
   const out: [string, number][] = []
-  for (let i = lag; i < pts.length; i += 1) {
-    const prev = pts[i - lag][1]
-    const cur = pts[i][1]
-    if (prev > 0) {
-      out.push([pts[i][0], Number((((cur / prev) - 1) * 100).toFixed(2))])
+  if (medianGap >= 20) {
+    const byYm = new Map<string, number>()
+    for (const p of parsed) {
+      const ym = `${String(p.year).padStart(4, "0")}-${String(p.month).padStart(2, "0")}`
+      byYm.set(ym, p.val)
+    }
+    for (const p of parsed) {
+      const target = shiftCalendarMonths(p.year, p.month, lag)
+      const targetYm = `${String(target.year).padStart(4, "0")}-${String(target.month).padStart(2, "0")}`
+      const prev = byYm.get(targetYm)
+      if (prev !== undefined && prev > 0) {
+        out.push([p.ts, Number((((p.val / prev) - 1) * 100).toFixed(2))])
+      }
+    }
+    return out
+  }
+
+  const maxDiffMs = 10 * 86_400_000
+  for (const p of parsed) {
+    const target = shiftCalendarMonths(p.year, p.month, lag)
+    const clampedDay = Math.min(p.day, daysInUtcMonth(target.year, target.month))
+    const targetMs = Date.UTC(target.year, target.month - 1, clampedDay)
+    let bestVal: number | null = null
+    let bestDiff = Number.POSITIVE_INFINITY
+    for (const cand of parsed) {
+      const diff = Math.abs(cand.ms - targetMs)
+      if (diff <= maxDiffMs && diff < bestDiff) {
+        bestDiff = diff
+        bestVal = cand.val
+      }
+    }
+    if (bestVal !== null && bestVal > 0) {
+      out.push([p.ts, Number((((p.val / bestVal) - 1) * 100).toFixed(2))])
     }
   }
   return out
@@ -148,6 +214,52 @@ export function parseSomaSummary(raw: readonly WatchDomainRawRow[]) {
   return { latestDate, breakdown, totals, wamHistory }
 }
 
+const TREASURY_EXPENSE_LABELS: Readonly<Record<string, string>> = {
+  "TREASURY NOTES": "Treasury Notes",
+  "TREASURY BONDS": "Treasury Bonds",
+  "TREASURY BILLS": "Treasury Bills",
+  "GOVERNMENT ACCOUNT SERIES": "Gov. Account Series",
+  "TREASURY INFLATION-PROTECTED SECURITIES (TIPS)": "Treasury TIPS",
+  "TREASURY INFLATION-INDEXED NOTES": "TIPS Notes",
+  "TREASURY INFLATION-INDEXED BONDS": "TIPS Bonds",
+  "FLOATING RATE NOTES": "Floating Rate Notes",
+  "SAVINGS BONDS": "Savings Bonds",
+  "SPECIAL ISSUES": "Special Issues",
+  "DOMESTIC SERIES": "Domestic Series",
+  "FOREIGN SERIES": "Foreign Series",
+  "STATE AND LOCAL GOVERNMENT SERIES": "SLGS"
+}
+
+const EXPENSE_ACRONYMS = new Set(["TIPS", "FRN", "SLGS", "US", "GAS", "STRIPS", "FICA"])
+
+function humanizeExpenseCategory(typeDesc: string, catgDesc: string, entityKey: string): {
+  readonly rawCategory: string
+  readonly category: string
+} {
+  const cleanType = typeDesc.replace(/\s+/g, " ").trim()
+  const cleanCatg = catgDesc.replace(/\s+/g, " ").trim()
+  const primary = cleanType || cleanCatg || entityKey.replace(/\s+/g, " ").trim()
+  const stripped = primary.replace(/^INTEREST EXPENSE ON\s+/i, "").trim() || primary
+  const upper = stripped.toUpperCase()
+  const mapped = TREASURY_EXPENSE_LABELS[upper]
+  if (mapped) {
+    return { rawCategory: primary, category: mapped }
+  }
+  const readable =
+    stripped === upper
+      ? stripped
+          .split(" ")
+          .filter(Boolean)
+          .map((w) =>
+            EXPENSE_ACRONYMS.has(w)
+              ? w
+              : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+          )
+          .join(" ")
+      : stripped
+  return { rawCategory: primary, category: readable }
+}
+
 export function parseFiscalFallback(raw: readonly WatchDomainRawRow[]) {
   const avgRateRows = raw.filter((r) => r.subKey.startsWith("fd_avg_rates"))
   const expRows = raw.filter((r) => r.subKey.startsWith("fd_interest_expense"))
@@ -164,18 +276,49 @@ export function parseFiscalFallback(raw: readonly WatchDomainRawRow[]) {
     .slice(0, 8)
 
   const latestExpDate = expRows[0]?.recordTs ?? null
-  const interestExpenses = expRows
+  const mappedExpenses = expRows
     .filter((r) => r.recordTs === latestExpDate)
     .map((r) => {
-      const fullCat = String(r.payloadJson.expense_catg_desc ?? r.entityKey)
+      const typeDesc = typeof r.payloadJson.expense_type_desc === "string" ? r.payloadJson.expense_type_desc : ""
+      const catgDesc = typeof r.payloadJson.expense_catg_desc === "string" ? r.payloadJson.expense_catg_desc : ""
+      const { rawCategory, category } = humanizeExpenseCategory(typeDesc, catgDesc, r.entityKey)
       return {
-        rawCategory: fullCat,
-        category: fullCat.slice(0, 26),
+        isBare: r.subKey === "fd_interest_expense",
+        rawCategory,
+        category,
         monthB: Number((Number(r.payloadJson.current_month_expense_amt ?? r.payloadJson.month_amt ?? 0) / 1e9).toFixed(2)),
         fytdB: Number((Number(r.payloadJson.fytd_expense_amt ?? r.payloadJson.fytd_amt ?? 0) / 1e9).toFixed(1))
       }
     })
     .filter((x) => x.fytdB > 0 || x.monthB > 0)
+    .sort((a, b) => Number(a.isBare) - Number(b.isBare) || b.fytdB - a.fytdB || b.monthB - a.monthB)
+
+  const seenKeyedAmounts = new Set<string>()
+  const seenCategories = new Set<string>()
+  const dedupedExpenses: {
+    readonly rawCategory: string
+    readonly category: string
+    readonly monthB: number
+    readonly fytdB: number
+  }[] = []
+
+  for (const item of mappedExpenses) {
+    const amtKey = `${item.fytdB.toFixed(1)}|${item.monthB.toFixed(2)}`
+    const catKey = item.category.trim().toLowerCase()
+    if (item.isBare && seenKeyedAmounts.has(amtKey)) continue
+    if (seenCategories.has(catKey)) continue
+    seenCategories.add(catKey)
+    if (!item.isBare) seenKeyedAmounts.add(amtKey)
+    dedupedExpenses.push({
+      rawCategory: item.rawCategory,
+      category: item.category,
+      monthB: item.monthB,
+      fytdB: item.fytdB
+    })
+  }
+
+  const interestExpenses = dedupedExpenses
+    .sort((a, b) => b.fytdB - a.fytdB || b.monthB - a.monthB)
     .slice(0, 6)
 
   const recentAuctions = aucRows.slice(0, 8).map((r) => ({

@@ -294,6 +294,7 @@ function TerminalShell() {
 
   const impactAssets = (bootstrapQuery.data?.impact?.assets ?? []).map((a) => ({
     symbol: a.symbol,
+    name: a.name,
     verdict: a.verdict
   }))
 
@@ -394,18 +395,6 @@ function TerminalShell() {
             </Suspense>
           </WorkspaceErrorBoundary>
         )}
-        {(glossaryKey || mountGlossary) && (
-          <WorkspaceErrorBoundary
-            locale={locale}
-            resetKey={`gloss-${glossaryKey ?? ""}`}
-            overlay
-            onReset={closeGlossary}
-          >
-            <Suspense fallback={null}>
-              <GlossaryModal />
-            </Suspense>
-          </WorkspaceErrorBoundary>
-        )}
         {(provenance || mountProvenance) && (
           <WorkspaceErrorBoundary
             locale={locale}
@@ -415,6 +404,18 @@ function TerminalShell() {
           >
             <Suspense fallback={null}>
               <ProvenanceDrawer />
+            </Suspense>
+          </WorkspaceErrorBoundary>
+        )}
+        {(glossaryKey || mountGlossary) && (
+          <WorkspaceErrorBoundary
+            locale={locale}
+            resetKey={`gloss-${glossaryKey ?? ""}`}
+            overlay
+            onReset={closeGlossary}
+          >
+            <Suspense fallback={null}>
+              <GlossaryModal />
             </Suspense>
           </WorkspaceErrorBoundary>
         )}

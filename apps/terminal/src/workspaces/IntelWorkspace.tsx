@@ -20,6 +20,7 @@ import {
   formatCalVal,
   humanizeIntelToken,
   isCalendarEventRecord,
+  matchesNewsVelocityTopic,
   normalizeCalendarImportance,
   parseNewsVelocityTopics,
   type CalendarEventRow
@@ -32,6 +33,7 @@ export function IntelWorkspace() {
   const { page, locale, timezone, watchlist, openAssetDeepDive } = useTerminal()
   const isId = locale === "id"
   const [assetFilter, setAssetFilter] = useState("ALL")
+  const [topicFilter, setTopicFilter] = useState("ALL")
   const [watchlistNewsOnly, setWatchlistNewsOnly] = useState(false)
   const [watchlistCalOnly, setWatchlistCalOnly] = useState(false)
   const [calFilter, setCalFilter] = useState<(typeof CALENDAR_FILTERS)[number]>("MED")
@@ -110,9 +112,13 @@ export function IntelWorkspace() {
       }
       return keys.map((k) => seen.get(k)!).filter(Boolean)
     })()
-    const articles = watchlistNewsOnly
+    const watchlistFiltered = watchlistNewsOnly
       ? dedupedArticles.filter((art) => art.assetsJson.some((sym) => watchlistSet.has(sym.toUpperCase())))
       : dedupedArticles
+    const articles =
+      topicFilter !== "ALL"
+        ? watchlistFiltered.filter((art) => matchesNewsVelocityTopic(art, topicFilter))
+        : watchlistFiltered
     const fedComms = deep?.fed_communications ?? []
     const velocityTopics = parseNewsVelocityTopics(newsQuery.data?.velocity)
 
@@ -121,6 +127,7 @@ export function IntelWorkspace() {
         <IntelNewsToolbar
           isId={isId}
           assetFilter={assetFilter}
+          topicFilter={topicFilter}
           watchlistNewsOnly={watchlistNewsOnly}
           watchlistCount={watchlist.length}
           articleCount={articles.length}
@@ -128,10 +135,17 @@ export function IntelWorkspace() {
           onToggleWatchlistOnly={() => {
             setWatchlistNewsOnly((prev) => !prev)
             setAssetFilter("ALL")
+            setTopicFilter("ALL")
           }}
           onSelectAsset={(sym) => {
             setWatchlistNewsOnly(false)
+            setTopicFilter("ALL")
             setAssetFilter(sym)
+          }}
+          onSelectTopic={(topic) => {
+            setWatchlistNewsOnly(false)
+            setAssetFilter("ALL")
+            setTopicFilter((prev) => (topic === "ALL" || prev === topic ? "ALL" : topic))
           }}
         />
 
@@ -555,8 +569,11 @@ export function IntelWorkspace() {
                       </td>
                       <td className="font-mono-num px-3 py-2 text-right">
                         {surprise !== null ? (
-                          <Badge variant={Math.abs(surprise) >= 1.5 ? "phi" : "secondary"}>
-                            {formatSigned(surprise, 2)}σ
+                          <Badge
+                            variant={Math.abs(surprise) >= 1.5 ? "phi" : "secondary"}
+                            className="normal-case"
+                          >
+                            <span className="normal-case">{formatSigned(surprise, 2)}σ</span>
                           </Badge>
                         ) : (
                           "—"

@@ -13,6 +13,28 @@ import { DivergenceAssetCard } from "@/components/divergence/DivergenceAssetCard
 import type { DivergenceFilter } from "@/components/divergence/divergenceHelpers"
 import { FlowDivergenceOverlaysCard } from "./FlowDivergenceOverlaysCard"
 
+export function summarizeDivergenceEntries(entries: readonly QuantDivergenceAssetEntry[]): {
+  readonly contrarianBullish: readonly string[]
+  readonly contrarianBearish: readonly string[]
+  readonly alignedBullish: readonly string[]
+  readonly alignedBearish: readonly string[]
+  readonly neutral: readonly string[]
+} {
+  const contrarianBullish: string[] = []
+  const contrarianBearish: string[] = []
+  const alignedBullish: string[] = []
+  const alignedBearish: string[] = []
+  const neutral: string[] = []
+  for (const entry of entries) {
+    if (entry.classification === "CONTRARIAN_BULLISH") contrarianBullish.push(entry.symbol)
+    else if (entry.classification === "CONTRARIAN_BEARISH") contrarianBearish.push(entry.symbol)
+    else if (entry.classification === "ALIGNED_BULLISH") alignedBullish.push(entry.symbol)
+    else if (entry.classification === "ALIGNED_BEARISH") alignedBearish.push(entry.symbol)
+    else neutral.push(entry.symbol)
+  }
+  return { contrarianBullish, contrarianBearish, alignedBullish, alignedBearish, neutral }
+}
+
 export function FlowDivergenceView() {
   const { locale, openAssetDeepDive } = useTerminal()
   const isId = locale === "id"
@@ -71,11 +93,8 @@ export function FlowDivergenceView() {
     )
   }
 
-  const summary = bundle.summary
-  const contrarianBullish = Array.isArray(summary?.contrarianBullish) ? summary.contrarianBullish : []
-  const contrarianBearish = Array.isArray(summary?.contrarianBearish) ? summary.contrarianBearish : []
-  const alignedBullish = Array.isArray(summary?.alignedBullish) ? summary.alignedBullish : []
-  const alignedBearish = Array.isArray(summary?.alignedBearish) ? summary.alignedBearish : []
+  const { contrarianBullish, contrarianBearish, alignedBullish, alignedBearish } =
+    summarizeDivergenceEntries(allEntries)
 
   const summaryPills: readonly {
     readonly id: Exclude<DivergenceFilter, "ALL">

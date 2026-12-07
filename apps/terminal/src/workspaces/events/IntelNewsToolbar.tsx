@@ -35,29 +35,33 @@ const ALL_KNOWN_ASSETS = new Set<string>(ASSET_GROUPS_ORDER.flatMap((g) => g.sym
 interface IntelNewsToolbarProps {
   readonly isId: boolean
   readonly assetFilter: string
+  readonly topicFilter?: string
   readonly watchlistNewsOnly: boolean
   readonly watchlistCount: number
   readonly articleCount: number
   readonly velocityTopics: readonly NewsVelocityTopicItem[]
   readonly onToggleWatchlistOnly: () => void
   readonly onSelectAsset: (sym: string) => void
+  readonly onSelectTopic?: (topic: string) => void
 }
 
 export function IntelNewsToolbar({
   isId,
   assetFilter,
+  topicFilter = "ALL",
   watchlistNewsOnly,
   watchlistCount,
   articleCount,
   velocityTopics,
   onToggleWatchlistOnly,
-  onSelectAsset
+  onSelectAsset,
+  onSelectTopic
 }: IntelNewsToolbarProps) {
   const isFxCrossFilter = FX_CROSS_SYMBOLS.includes(assetFilter)
 
   return (
     <>
-      <Card className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+      <Card className="flex-row flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
         <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
@@ -119,42 +123,51 @@ export function IntelNewsToolbar({
       </Card>
 
       {velocityTopics.length > 0 && (
-        <Card className="flex flex-wrap items-center gap-1.5 px-3.5 py-2 text-xs">
-          <span className="font-mono-num mr-1 inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
-            <Flame size={12} weight="fill" />
-            {isId ? "Kecepatan Topik Berita" : "News Topic Velocity"}
-          </span>
-          {velocityTopics.map((vt) => {
-            const clickable = vt.topic === "ALL" || ALL_KNOWN_ASSETS.has(vt.topic)
-            const variant =
-              vt.state === "NEWS_SPIKE"
-                ? "loss"
-                : vt.state === "ELEVATED"
-                  ? "warn"
-                  : vt.state === "QUIET"
-                    ? "outline"
-                    : "secondary"
-            return (
-              <button
-                key={vt.topic}
-                type="button"
-                disabled={!clickable}
-                onClick={() => {
-                  if (clickable) onSelectAsset(vt.topic)
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-[4px] transition-opacity",
-                  clickable ? "cursor-pointer hover:opacity-85" : "cursor-default"
-                )}
-              >
-                <Badge variant={variant} className="font-mono-num gap-1 text-[10px]">
-                  <span>{vt.topic}</span>
-                  <span>{vt.velocityRatio.toFixed(1)}×</span>
-                  <span className="opacity-75">({vt.recentCount})</span>
-                </Badge>
-              </button>
-            )
-          })}
+        <Card className="px-3.5 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono-num mr-1 inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
+              <Flame size={12} weight="fill" />
+              {isId ? "Kecepatan Topik Berita" : "News Topic Velocity"}
+            </span>
+            {velocityTopics.map((vt) => {
+              const isSelected =
+                !watchlistNewsOnly &&
+                ((vt.topic === "ALL" && topicFilter === "ALL" && assetFilter === "ALL") ||
+                  topicFilter === vt.topic ||
+                  (ALL_KNOWN_ASSETS.has(vt.topic) && assetFilter === vt.topic))
+              const variant =
+                vt.state === "NEWS_SPIKE"
+                  ? "loss"
+                  : vt.state === "ELEVATED"
+                    ? "warn"
+                    : vt.state === "QUIET"
+                      ? "outline"
+                      : "secondary"
+              return (
+                <button
+                  key={vt.topic}
+                  type="button"
+                  onClick={() => {
+                    if (onSelectTopic) {
+                      onSelectTopic(vt.topic)
+                    } else if (vt.topic === "ALL" || ALL_KNOWN_ASSETS.has(vt.topic)) {
+                      onSelectAsset(vt.topic)
+                    }
+                  }}
+                  className={cn(
+                    "inline-flex cursor-pointer items-center gap-1 rounded-[4px] transition-opacity hover:opacity-85",
+                    isSelected && "ring-1 ring-[var(--accent-phi)]"
+                  )}
+                >
+                  <Badge variant={variant} className="font-mono-num gap-1 text-[10px]">
+                    <span>{vt.topic}</span>
+                    <span>{vt.velocityRatio.toFixed(1)}×</span>
+                    <span className="opacity-75">({vt.recentCount})</span>
+                  </Badge>
+                </button>
+              )
+            })}
+          </div>
         </Card>
       )}
     </>
