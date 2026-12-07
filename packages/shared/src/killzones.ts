@@ -1,4 +1,4 @@
-export type KillzoneSessionId = "asian" | "london" | "ny_am" | "ny_pm"
+export type KillzoneSessionId = "london" | "ny_am" | "ny_pm"
 
 export type KillzoneEventCategory = "session" | "open" | "sb" | "macro" | "window"
 
@@ -41,91 +41,10 @@ const hm = (h: number, m: number) => h * 60 + m
 
 export const KILLZONE_EVENTS: readonly KillzoneEventDefinition[] = [
   {
-    id: "asian_ndog",
-    session: "asian",
-    category: "window",
-    title: "New Daily Opening Gap (NDOG)",
-    startMin: hm(16, 16),
-    endMin: hm(18, 0)
-  },
-  {
-    id: "asian_day_open",
-    session: "asian",
-    category: "open",
-    title: "Day Open (on whole day)",
-    startMin: hm(18, 0),
-    endMin: null
-  },
-  {
-    id: "asian_tao",
-    session: "asian",
-    category: "open",
-    title: "True Asian Open (TAO)",
-    startMin: hm(19, 30),
-    endMin: null
-  },
-  {
-    id: "asian_range",
-    session: "asian",
-    category: "session",
-    title: "Asian Range",
-    startMin: hm(20, 0),
-    endMin: hm(24, 0)
-  },
-  {
-    id: "asian_po3",
-    session: "asian",
-    category: "open",
-    title: "Asian Po3 Open",
-    startMin: hm(22, 0),
-    endMin: null
-  },
-
-  {
-    id: "london_tdo",
-    session: "london",
-    category: "open",
-    title: "TDO — True Day Open (on whole day)",
-    startMin: hm(0, 0),
-    endMin: null
-  },
-  {
-    id: "london_classic_protraction",
-    session: "london",
-    category: "window",
-    title: "Classic Protraction",
-    startMin: hm(0, 0),
-    endMin: hm(2, 0)
-  },
-  {
-    id: "london_tlo",
-    session: "london",
-    category: "open",
-    title: "True London Open (TLO)",
-    startMin: hm(1, 30),
-    endMin: null
-  },
-  {
-    id: "london_open_po3",
-    session: "london",
-    category: "open",
-    title: "Lo Session Starts & Po3 Open",
-    startMin: hm(2, 0),
-    endMin: null
-  },
-  {
     id: "london_session",
     session: "london",
     category: "session",
     title: "London Session",
-    startMin: hm(2, 0),
-    endMin: hm(5, 0)
-  },
-  {
-    id: "london_delayed_protraction",
-    session: "london",
-    category: "window",
-    title: "Delayed Protraction (After 02:00)",
     startMin: hm(2, 0),
     endMin: hm(5, 0)
   },
@@ -138,37 +57,12 @@ export const KILLZONE_EVENTS: readonly KillzoneEventDefinition[] = [
     endMin: hm(4, 0)
   },
   {
-    id: "london_lunch",
-    session: "london",
-    category: "window",
-    title: "London Lunch",
-    startMin: hm(5, 0),
-    endMin: hm(7, 0)
-  },
-
-  {
-    id: "am_po3_600",
-    session: "ny_am",
-    category: "open",
-    title: "AM Po3 Open",
-    startMin: hm(6, 0),
-    endMin: null
-  },
-  {
     id: "am_premarket_sb",
     session: "ny_am",
     category: "sb",
     title: "Pre-Market SB",
     startMin: hm(7, 0),
     endMin: hm(8, 30)
-  },
-  {
-    id: "am_tno",
-    session: "ny_am",
-    category: "open",
-    title: "True NY Open (TNO)",
-    startMin: hm(7, 30),
-    endMin: null
   },
   {
     id: "am_macro_750",
@@ -179,36 +73,12 @@ export const KILLZONE_EVENTS: readonly KillzoneEventDefinition[] = [
     endMin: hm(8, 10)
   },
   {
-    id: "am_bonds_or",
-    session: "ny_am",
-    category: "window",
-    title: "Bonds Opening Range",
-    startMin: hm(8, 0),
-    endMin: hm(9, 0)
-  },
-  {
-    id: "am_cme_open",
-    session: "ny_am",
-    category: "open",
-    title: "C.M.E. Open",
-    startMin: hm(8, 20),
-    endMin: null
-  },
-  {
     id: "am_hydra_820",
     session: "ny_am",
     category: "macro",
     title: "AM Hydra Macro",
     startMin: hm(8, 20),
     endMin: hm(8, 40)
-  },
-  {
-    id: "am_news_embargo",
-    session: "ny_am",
-    category: "window",
-    title: "News Embargo (High-Impact Release)",
-    startMin: hm(8, 30),
-    endMin: null
   },
   {
     id: "am_session",
@@ -227,14 +97,6 @@ export const KILLZONE_EVENTS: readonly KillzoneEventDefinition[] = [
     endMin: hm(9, 10)
   },
   {
-    id: "am_cpi_nfp_window",
-    session: "ny_am",
-    category: "window",
-    title: "Reaction Window on CPI / NFP",
-    startMin: hm(9, 0),
-    endMin: hm(10, 30)
-  },
-  {
     id: "am_hydra_920",
     session: "ny_am",
     category: "macro",
@@ -251,28 +113,12 @@ export const KILLZONE_EVENTS: readonly KillzoneEventDefinition[] = [
     endMin: null
   },
   {
-    id: "am_fpfvg",
-    session: "ny_am",
-    category: "window",
-    title: "AM Opening Range (FPFVG)",
-    startMin: hm(9, 30),
-    endMin: hm(10, 0)
-  },
-  {
     id: "am_macro_950",
     session: "ny_am",
     category: "macro",
     title: "AM Macro",
     startMin: hm(9, 50),
     endMin: hm(10, 10)
-  },
-  {
-    id: "am_po3_1000",
-    session: "ny_am",
-    category: "open",
-    title: "10:00 Po3 Open",
-    startMin: hm(10, 0),
-    endMin: null
   },
   {
     id: "am_sb",
@@ -306,39 +152,6 @@ export const KILLZONE_EVENTS: readonly KillzoneEventDefinition[] = [
     startMin: hm(11, 20),
     endMin: hm(11, 40)
   },
-
-  {
-    id: "pm_ipda_range",
-    session: "ny_pm",
-    category: "session",
-    title: "IPDA True Range",
-    startMin: hm(0, 0),
-    endMin: hm(15, 0)
-  },
-  {
-    id: "pm_ny_lunch",
-    session: "ny_pm",
-    category: "window",
-    title: "NY Lunch",
-    startMin: hm(11, 30),
-    endMin: hm(13, 30)
-  },
-  {
-    id: "pm_h6_po3",
-    session: "ny_pm",
-    category: "open",
-    title: "H6 Po3 Open",
-    startMin: hm(12, 0),
-    endMin: null
-  },
-  {
-    id: "pm_lunch_raid",
-    session: "ny_pm",
-    category: "window",
-    title: "NY Lunch Raid",
-    startMin: hm(12, 0),
-    endMin: hm(13, 30)
-  },
   {
     id: "pm_hydra_1220",
     session: "ny_pm",
@@ -362,22 +175,6 @@ export const KILLZONE_EVENTS: readonly KillzoneEventDefinition[] = [
     title: "PM Hydra Macro",
     startMin: hm(13, 20),
     endMin: hm(13, 40)
-  },
-  {
-    id: "pm_true_open",
-    session: "ny_pm",
-    category: "open",
-    title: "True PM Open",
-    startMin: hm(13, 30),
-    endMin: null
-  },
-  {
-    id: "pm_fpfvg",
-    session: "ny_pm",
-    category: "window",
-    title: "PM Opening Range (FPFVG)",
-    startMin: hm(13, 30),
-    endMin: hm(14, 0)
   },
   {
     id: "pm_macro_1350",
@@ -412,28 +209,12 @@ export const KILLZONE_EVENTS: readonly KillzoneEventDefinition[] = [
     endMin: hm(14, 40)
   },
   {
-    id: "pm_fomc_window",
-    session: "ny_pm",
-    category: "window",
-    title: "Reaction Window on FOMC",
-    startMin: hm(14, 30),
-    endMin: hm(15, 30)
-  },
-  {
     id: "pm_macro_1450",
     session: "ny_pm",
     category: "macro",
     title: "PM Macro",
     startMin: hm(14, 50),
     endMin: hm(15, 10)
-  },
-  {
-    id: "pm_tdc",
-    session: "ny_pm",
-    category: "open",
-    title: "True Day Closing (TDC)",
-    startMin: hm(15, 0),
-    endMin: null
   },
   {
     id: "pm_moc_bcr",
@@ -469,32 +250,25 @@ export const KILLZONE_SESSIONS: readonly {
   descEn: string
 }[] = [
   {
-    id: "asian",
-    label: "Asian",
-    nySpan: "16:16 – 00:00 NY",
-    descId: "Pembentukan NDOG, Day Open, True Asian Open, dan Asian Range akumulasi.",
-    descEn: "NDOG formation, Day Open, True Asian Open, and Asian Range accumulation."
-  },
-  {
     id: "london",
     label: "London",
-    nySpan: "00:00 – 07:00 NY",
-    descId: "True Day Open (TDO), Protraction, London Session, Silver Bullet, & London Lunch.",
-    descEn: "True Day Open (TDO), Protraction, London Session, Silver Bullet, & London Lunch."
+    nySpan: "02:00 – 05:00 NY",
+    descId: "London Session dan jendela London Silver Bullet.",
+    descEn: "London Session and the London Silver Bullet window."
   },
   {
     id: "ny_am",
     label: "AM Session",
-    nySpan: "06:00 – 12:00 NY",
-    descId: "True NY Open, C.M.E. Open, News Embargo 08:30, Equity Open 09:30, AM Macros & SB.",
-    descEn: "True NY Open, C.M.E. Open, 08:30 News Embargo, 09:30 Equity Open, AM Macros & SB."
+    nySpan: "07:00 – 12:00 NY",
+    descId: "Pre-Market SB, Equity Open 09:30, AM Session, AM Silver Bullet, dan AM Macros.",
+    descEn: "Pre-Market SB, 09:30 Equity Open, AM Session, AM Silver Bullet, and AM Macros."
   },
   {
     id: "ny_pm",
     label: "PM Session",
-    nySpan: "11:30 – 16:30 NY",
-    descId: "NY Lunch Raid, True PM Open, PM Silver Bullet, FOMC Window, MOC & SET Macro.",
-    descEn: "NY Lunch Raid, True PM Open, PM Silver Bullet, FOMC Window, MOC & SET Macro."
+    nySpan: "12:00 – 16:30 NY",
+    descId: "PM Session, PM Silver Bullet, Last Hour (MOC), dan PM Macros.",
+    descEn: "PM Session, PM Silver Bullet, Last Hour (MOC), and PM Macros."
   }
 ] as const
 
@@ -528,16 +302,13 @@ function getCachedTimeZoneFormatter(timeZone: string): Intl.DateTimeFormat {
 }
 
 function resolveActiveSession(nyMinutesOfDay: number): KillzoneSessionId {
-  if (nyMinutesOfDay >= hm(0, 0) && nyMinutesOfDay < hm(7, 0)) {
-    return "london"
-  }
   if (nyMinutesOfDay >= hm(7, 0) && nyMinutesOfDay < hm(12, 0)) {
     return "ny_am"
   }
   if (nyMinutesOfDay >= hm(12, 0) && nyMinutesOfDay < hm(16, 30)) {
     return "ny_pm"
   }
-  return "asian"
+  return "london"
 }
 
 function getTimeZoneParts(date: Date, timeZone: string) {
@@ -663,7 +434,7 @@ export function getKillzoneSnapshot(now: Date = new Date()): KillzoneSnapshot {
     .sort((a, b) => a.minutesRemaining - b.minutesRemaining)
 
   const upcomingSorted = [...events]
-    .filter((e) => e.status !== "active" && e.id !== "pm_ipda_range")
+    .filter((e) => e.status !== "active")
     .sort((a, b) => a.minutesUntilStart - b.minutesUntilStart)
 
   const nextKeyEvent = upcomingSorted[0] ?? null
@@ -672,7 +443,7 @@ export function getKillzoneSnapshot(now: Date = new Date()): KillzoneSnapshot {
     nextKeyEvent
 
   const activeSessionLabel =
-    KILLZONE_SESSIONS.find((s) => s.id === activeSession)?.label ?? "Asian"
+    KILLZONE_SESSIONS.find((s) => s.id === activeSession)?.label ?? "London"
 
   return {
     nyDateLabel: `${ny.weekday}, ${String(ny.day).padStart(2, "0")}/${String(ny.month).padStart(2, "0")}/${ny.year}`,

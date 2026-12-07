@@ -413,7 +413,7 @@ export function formatKillzoneMessage(snapshot: KillzoneSnapshot): string {
   }
 
   const upcomingList = snapshot.events
-    .filter((e) => e.status === "upcoming" && e.id !== "pm_ipda_range")
+    .filter((e) => e.status === "upcoming")
     .sort((a, b) => a.minutesUntilStart - b.minutesUntilStart)
     .slice(0, 6)
 

@@ -35,41 +35,33 @@ const SESSION_META: Record<
     ribbonEnd: number
   }
 > = {
-  asian: {
-    roman: "I",
-    shortLabel: "Asian",
-    startMin: 16 * 60 + 16,
-    endMin: 24 * 60,
-    ribbonStart: 16 * 60,
-    ribbonEnd: 24 * 60
-  },
   london: {
-    roman: "II",
+    roman: "I",
     shortLabel: "London",
-    startMin: 0,
-    endMin: 7 * 60,
-    ribbonStart: 0,
-    ribbonEnd: 7 * 60
+    startMin: 2 * 60,
+    endMin: 5 * 60,
+    ribbonStart: 2 * 60,
+    ribbonEnd: 5 * 60
   },
   ny_am: {
-    roman: "III",
+    roman: "II",
     shortLabel: "NY AM",
     startMin: 7 * 60,
     endMin: 12 * 60,
-    ribbonStart: 6 * 60,
+    ribbonStart: 7 * 60,
     ribbonEnd: 12 * 60
   },
   ny_pm: {
-    roman: "IV",
+    roman: "III",
     shortLabel: "NY PM",
     startMin: 12 * 60,
     endMin: 16 * 60 + 30,
-    ribbonStart: 11 * 60 + 30,
+    ribbonStart: 12 * 60,
     ribbonEnd: 16 * 60 + 30
   }
 }
 
-const SESSION_ORDER: KillzoneSessionId[] = ["asian", "london", "ny_am", "ny_pm"]
+const SESSION_ORDER: KillzoneSessionId[] = ["london", "ny_am", "ny_pm"]
 
 const ROMAN_12_HOURS: { hour: number; label: string; major: boolean }[] = [
   { hour: 0, label: "XII", major: true },
@@ -563,7 +555,7 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
   const sessionEvents = useMemo(
     () =>
       snap.events
-        .filter((e) => e.session === selectedSession && e.id !== "pm_ipda_range")
+        .filter((e) => e.session === selectedSession)
         .slice()
         .sort((a, b) => {
           if (a.startMin !== b.startMin) return a.startMin - b.startMin
@@ -1141,7 +1133,7 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 divide-x divide-y divide-[var(--border-subtle)] sm:grid-cols-4 sm:divide-y-0">
+            <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)]">
               {SESSION_ORDER.map((sid) => {
                 const meta = SESSION_META[sid]
                 const isLive = !snap.isWeekendClosed && snap.activeSession === sid
@@ -1253,10 +1245,9 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
             onChange={(val) => focusSessionOnDial(val)}
             ariaLabel="Select Killzone Watch"
             options={[
-              { value: "asian", label: "I · Asian" },
-              { value: "london", label: "II · London" },
-              { value: "ny_am", label: "III · NY AM" },
-              { value: "ny_pm", label: "IV · NY PM" }
+              { value: "london", label: "I · London" },
+              { value: "ny_am", label: "II · NY AM" },
+              { value: "ny_pm", label: "III · NY PM" }
             ]}
           />
         </div>
