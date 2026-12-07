@@ -74,10 +74,11 @@ function scalarTone(scalar: number, vetoActive: boolean): "loss" | "warn" | "pro
   return "phi"
 }
 
-function renderDirectionBadge(row: NormalizedActionSheetRow) {
+function renderDirectionBadge(row: NormalizedActionSheetRow, compact = false) {
+  const cls = compact ? "gap-0.5 px-1 py-0 text-[9px] tracking-normal" : "gap-0.5"
   if (row.direction === "LONG") {
     return (
-      <Badge variant="profit" className="gap-0.5">
+      <Badge variant="profit" className={cls}>
         <ArrowUpRight size={10} weight="bold" />
         <span>LONG · {row.horizon}</span>
       </Badge>
@@ -85,26 +86,27 @@ function renderDirectionBadge(row: NormalizedActionSheetRow) {
   }
   if (row.direction === "SHORT") {
     return (
-      <Badge variant="loss" className="gap-0.5">
+      <Badge variant="loss" className={cls}>
         <ArrowDownRight size={10} weight="bold" />
         <span>SHORT · {row.horizon}</span>
       </Badge>
     )
   }
   return (
-    <Badge variant="secondary" className="gap-0.5">
+    <Badge variant="secondary" className={cls}>
       <Minus size={10} weight="bold" />
       <span>FLAT</span>
     </Badge>
   )
 }
 
-function renderCrmConflictPill(row: NormalizedActionSheetRow, isId: boolean) {
+function renderCrmConflictPill(row: NormalizedActionSheetRow, isId: boolean, compact = false) {
   const c = row.crmConflict
   if (c.conflictStatus === "FLAT" || c.openTradeCount === 0) return null
+  const cls = compact ? "gap-0.5 px-1 py-0 text-[9px] tracking-normal" : "gap-1"
   if (c.conflictStatus === "CONFLICT_VETO") {
     return (
-      <Badge variant="loss" className="gap-1">
+      <Badge variant="loss" className={cls}>
         <ShieldWarning size={10} weight="fill" />
         <span>
           {c.openDirection} ({c.openTradeCount}) · {isId ? "Lawan Veto" : "Fights Veto"}
@@ -114,7 +116,7 @@ function renderCrmConflictPill(row: NormalizedActionSheetRow, isId: boolean) {
   }
   if (c.conflictStatus === "CONFLICT_HEADWIND") {
     return (
-      <Badge variant="warn" className="gap-1">
+      <Badge variant="warn" className={cls}>
         <WarningCircle size={10} weight="fill" />
         <span>
           {c.openDirection} ({c.openTradeCount}) · {isId ? "Konflik" : "Conflict"}
@@ -123,7 +125,7 @@ function renderCrmConflictPill(row: NormalizedActionSheetRow, isId: boolean) {
     )
   }
   return (
-    <Badge variant="phi">
+    <Badge variant="phi" className={compact ? "px-1 py-0 text-[9px] tracking-normal" : undefined}>
       {c.openDirection} ({c.openTradeCount}) · {isId ? "Searah" : "Aligned"}
     </Badge>
   )
@@ -187,19 +189,19 @@ export function DailyActionSheetRows({
 }: DailyActionSheetRowsProps) {
   return (
     <>
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[840px] border-collapse text-left text-[11px]">
+      <div className="hidden w-full max-w-full overflow-x-auto md:block">
+        <table className="w-full border-collapse text-left text-[10px]">
           <thead>
-            <tr className="font-mono-num border-b border-border text-[10px] text-[var(--ink-muted)] uppercase">
-              <th className="py-2 pr-1.5">#</th>
-              <th className="px-1.5 py-2">{isId ? "Aset" : "Asset"}</th>
-              <th className="px-1.5 py-2">{isId ? "Arah" : "Direction"}</th>
-              <th className="px-1.5 py-2">20D / 1–5D / Div</th>
-              <th className="px-1.5 py-2">{isId ? "Skala & Aturan" : "Scalar & Rule"}</th>
-              <th className="px-1.5 py-2">{isId ? "Trigger / SL" : "Trigger / SL"}</th>
-              <th className="px-1.5 py-2">FV · ATR · σ_J</th>
-              <th className="px-1.5 py-2">{isId ? "Ekspektansi" : "Expectancy"}</th>
-              <th className="py-2 pl-1.5 text-right">CRM</th>
+            <tr className="font-mono-num border-b border-border text-[9.5px] text-[var(--ink-muted)] uppercase">
+              <th className="py-1.5 pr-1">#</th>
+              <th className="px-1 py-1.5">{isId ? "Aset" : "Asset"}</th>
+              <th className="px-1 py-1.5">{isId ? "Arah" : "Action"}</th>
+              <th className="px-1 py-1.5">20D / 1–5D</th>
+              <th className="px-1 py-1.5">{isId ? "Skala" : "Scalar"}</th>
+              <th className="px-1 py-1.5">Trigger / SL</th>
+              <th className="px-1 py-1.5">FV · ATR · σ_J</th>
+              <th className="px-1 py-1.5">{isId ? "Ekspekt." : "Expect."}</th>
+              <th className="py-1.5 pl-1 text-right">CRM</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/70">
@@ -212,31 +214,31 @@ export function DailyActionSheetRows({
                 row.walkforwardStatus?.toUpperCase() === "DECAYING"
               return (
                 <tr key={row.symbol} className="hover:bg-secondary/30">
-                  <td className="font-mono-num py-2 pr-1.5 font-semibold text-[var(--ink-muted)]">
+                  <td className="font-mono-num py-1.5 pr-1 font-semibold whitespace-nowrap text-[var(--ink-muted)]">
                     #{row.rank}
                   </td>
-                  <td className="px-1.5 py-2">
+                  <td className="px-1 py-1.5">
                     <button
                       type="button"
                       onClick={() => onOpenAssetDeepDive(row.symbol)}
                       className="cursor-pointer text-left hover:underline"
                     >
-                      <div className="font-mono-num font-semibold text-[var(--accent-phi)]">
+                      <div className="font-mono-num text-[11px] font-semibold text-[var(--accent-phi)]">
                         {row.symbol}
                       </div>
-                      <div className="max-w-[92px] truncate text-[10px] text-[var(--ink-muted)]">
+                      <div className="max-w-[74px] truncate text-[9px] text-[var(--ink-muted)]">
                         {row.name}
                       </div>
                     </button>
                   </td>
-                  <td className="px-1.5 py-2">
-                    <div className="flex flex-col items-start gap-1">
-                      {renderDirectionBadge(row)}
-                      {renderCrmConflictPill(row, isId)}
+                  <td className="px-1 py-1.5">
+                    <div className="flex flex-col items-start gap-0.5">
+                      {renderDirectionBadge(row, true)}
+                      {renderCrmConflictPill(row, isId, true)}
                     </div>
                   </td>
-                  <td className="px-1.5 py-2">
-                    <div className="font-mono-num flex flex-wrap items-center gap-1">
+                  <td className="px-1 py-1.5">
+                    <div className="font-mono-num flex flex-wrap items-center gap-0.5">
                       <Badge
                         variant={
                           row.verdict20d === "TAILWIND"
@@ -245,79 +247,91 @@ export function DailyActionSheetRows({
                               ? "loss"
                               : "warn"
                         }
+                        className="px-1 py-0 text-[9px] tracking-normal"
                       >
                         20D {formatSigned(row.score20d, 0)}
                       </Badge>
                       {row.scoreFast1_5d !== null && (
-                        <Badge variant="outline">1–5D {formatSigned(row.scoreFast1_5d, 0)}</Badge>
+                        <Badge variant="outline" className="px-1 py-0 text-[9px] tracking-normal">
+                          1–5D {formatSigned(row.scoreFast1_5d, 0)}
+                        </Badge>
                       )}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-0.5">
                       {row.divergenceClass && (
-                        <Badge variant="secondary" className="text-[9px]">
+                        <Badge variant="secondary" className="px-1 py-0 text-[8.5px] tracking-normal">
                           {humanizeStatusToken(row.divergenceClass)}
                         </Badge>
                       )}
                       {row.walkforwardStatus && (
-                        <Badge variant={wfDecaying ? "warn" : "outline"} className="text-[9px]">
+                        <Badge
+                          variant={wfDecaying ? "warn" : "outline"}
+                          className="px-1 py-0 text-[8.5px] tracking-normal"
+                        >
                           WF: {humanizeStatusToken(row.walkforwardStatus)}
                         </Badge>
                       )}
                     </div>
                   </td>
-                  <td className="px-1.5 py-2">
-                    <div className="flex flex-col items-start gap-1">
-                      <Badge variant={scalarTone(row.maxRiskScalar, row.vetoActive)}>
+                  <td className="px-1 py-1.5">
+                    <div className="flex flex-col items-start gap-0.5">
+                      <Badge
+                        variant={scalarTone(row.maxRiskScalar, row.vetoActive)}
+                        className="px-1 py-0 text-[9px] tracking-normal"
+                      >
                         {row.maxRiskScalar.toFixed(2)}×
                       </Badge>
                       <span
-                        className="font-mono-num max-w-[110px] truncate text-[10px] text-[var(--ink-secondary)]"
+                        className="font-mono-num max-w-[90px] truncate text-[9px] text-[var(--ink-secondary)]"
                         title={row.rulesApplied.join(" | ")}
                       >
                         {formatRuleToken(row.ruleFired, isId)}
                       </span>
                     </div>
                   </td>
-                  <td className="font-mono-num px-1.5 py-2 whitespace-nowrap">
+                  <td className="font-mono-num px-1 py-1.5 whitespace-nowrap">
                     <div className="text-foreground">
-                      <span className="text-[10px] text-[var(--ink-muted)]">E: </span>
+                      <span className="text-[9px] text-[var(--ink-muted)]">E: </span>
                       {row.entryTrigger !== null ? formatPrice(row.entryTrigger, refPx) : "—"}
                     </div>
                     <div className="text-[var(--semantic-loss)]">
-                      <span className="text-[10px] text-[var(--ink-muted)]">SL: </span>
+                      <span className="text-[9px] text-[var(--ink-muted)]">SL: </span>
                       {row.invalidationLevel !== null
                         ? formatPrice(row.invalidationLevel, refPx)
                         : "—"}
                     </div>
                     {row.invalidationReason && (
                       <div
-                        className="max-w-[115px] truncate text-[9px] text-[var(--ink-muted)]"
+                        className="max-w-[94px] truncate text-[8.5px] text-[var(--ink-muted)]"
                         title={row.invalidationReason}
                       >
                         {row.invalidationReason}
                       </div>
                     )}
                   </td>
-                  <td className="font-mono-num px-1.5 py-2 text-[10px] whitespace-nowrap">
-                    <div className="flex items-center gap-1">
-                      <span className="text-[var(--ink-muted)]">FV:</span>
-                      <span className="text-foreground">
-                        {row.fairValueZ !== null ? `${formatSigned(row.fairValueZ, 2)}σ` : "—"}
+                  <td className="font-mono-num px-1 py-1.5 text-[9.5px]">
+                    <div className="flex flex-wrap items-center gap-0.5">
+                      <span className="whitespace-nowrap">
+                        <span className="text-[var(--ink-muted)]">FV:</span>{" "}
+                        <span className="text-foreground">
+                          {row.fairValueZ !== null ? `${formatSigned(row.fairValueZ, 2)}σ` : "—"}
+                        </span>
                       </span>
                       {row.fairValueRegimeDecoupled && (
-                        <Badge variant="warn" className="px-1 py-0 text-[8px]">
-                          Decoupled
+                        <Badge variant="warn" className="px-1 py-0 text-[8px] tracking-normal">
+                          Decoup
                         </Badge>
                       )}
                     </div>
                     <div
+                      className="whitespace-nowrap"
                       style={{
                         color: stretchHigh ? "var(--semantic-warn)" : "var(--ink-secondary)"
                       }}
                     >
                       ATR: {row.stretch20Atr !== null ? `${formatSigned(row.stretch20Atr, 2)}` : "—"}
                     </div>
-                    <div className="text-[var(--ink-muted)]">
+                    <div className="whitespace-nowrap text-[var(--ink-muted)]">
                       σ_J:{" "}
                       <span
                         className={cn(
@@ -330,17 +344,19 @@ export function DailyActionSheetRows({
                       </span>
                     </div>
                   </td>
-                  <td className="px-1.5 py-2">{renderExpectancyCell(row)}</td>
-                  <td className="py-2 pl-1.5 text-right whitespace-nowrap">
-                    <CrmBridgeActions
-                      asset={assetItem}
-                      liveScore={row.score20d}
-                      liveVerdict={row.verdict20d}
-                      regimeScore={regimeScore}
-                      quadrant={dalioQuadrant}
-                      actionRow={row}
-                      compactJournalOnly
-                    />
+                  <td className="px-1 py-1.5">{renderExpectancyCell(row)}</td>
+                  <td className="py-1.5 pl-1 text-right whitespace-nowrap">
+                    <div className="inline-flex justify-end [&_button]:min-h-6 [&_button]:gap-1 [&_button]:px-1.5 [&_button]:py-0.5 [&_button]:text-[10px]">
+                      <CrmBridgeActions
+                        asset={assetItem}
+                        liveScore={row.score20d}
+                        liveVerdict={row.verdict20d}
+                        regimeScore={regimeScore}
+                        quadrant={dalioQuadrant}
+                        actionRow={row}
+                        compactJournalOnly
+                      />
+                    </div>
                   </td>
                 </tr>
               )

@@ -269,21 +269,17 @@ export function QuantCtaRvTables({
 
         {tab === "cta" && (
           <div className="w-full max-w-full overflow-x-auto rounded-[4px] border border-border">
-            <table className="w-full min-w-[860px] text-left text-xs">
+            <table className="w-full min-w-[700px] text-left text-[11px]">
               <thead>
                 <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
-                  <th className="px-2 py-2">{isId ? "Aset" : "Asset"}</th>
-                  <th className="px-1.5 py-2">S_t (20/50/100/200)</th>
-                  <th className="px-1.5 py-2">{isId ? "Tren" : "State"}</th>
-                  <th className="px-1.5 py-2 text-right">-2σ Str Short</th>
-                  <th className="px-1.5 py-2 text-right">-1σ Short</th>
-                  <th className="px-1.5 py-2 text-right">0 Flat</th>
-                  <th className="px-1.5 py-2 text-right">+1σ Long</th>
-                  <th className="px-1.5 py-2 text-right">+2σ Str Long</th>
-                  <th className="px-1.5 py-2 text-right">RV Max</th>
-                  <th className="px-1.5 py-2 text-right">Lev L_t</th>
-                  <th className="px-1.5 py-2 text-right">|r*| 1D</th>
-                  <th className="px-2 py-2 text-right">ΔL ±2σ / ±3σ</th>
+                  <th className="px-1.5 py-1.5">{isId ? "Aset" : "Asset"}</th>
+                  <th className="px-1.5 py-1.5">20/50/100/200</th>
+                  <th className="px-1.5 py-1.5">Comp</th>
+                  <th className="px-1.5 py-1.5">Pivots</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">RV Max</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">Lev</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">|r*| 1D</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">ΔL ±2σ/±3σ</th>
                 </tr>
               </thead>
               <tbody className="font-mono-num divide-y divide-border/60">
@@ -305,7 +301,7 @@ export function QuantCtaRvTables({
                         isAct && "bg-[var(--accent-phi-soft)]/25"
                       )}
                     >
-                      <td className="px-2.5 py-2 whitespace-nowrap">
+                      <td className="px-1.5 py-1.5 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => onOpenAssetDeepDive?.(row.symbol)}
@@ -317,43 +313,59 @@ export function QuantCtaRvTables({
                           {row.group} · {formatAssetPrice(row.close, row.close)}
                         </div>
                       </td>
-                      <td className="px-2 py-2 whitespace-nowrap">
+                      <td className="px-1.5 py-1.5 text-[10px] whitespace-nowrap">
+                        <div className="text-[var(--ink-secondary)]">
+                          {fmtSigned(row.h20, 1)} / {fmtSigned(row.h50, 1)}
+                        </div>
+                        <div className="text-[var(--ink-muted)]">
+                          {fmtSigned(row.h100, 1)} / {fmtSigned(row.h200, 1)}
+                        </div>
+                      </td>
+                      <td className="px-1.5 py-1.5 whitespace-nowrap">
                         <div className="font-semibold" style={{ color: sColor }}>
                           {fmtSigned(row.compositeScore, 2)}
                         </div>
-                        <div className="text-[9px] text-[var(--ink-muted)]">
-                          {fmtSigned(row.h20, 1)} / {fmtSigned(row.h50, 1)} / {fmtSigned(row.h100, 1)} /{" "}
-                          {fmtSigned(row.h200, 1)}
-                        </div>
-                      </td>
-                      <td className="px-2 py-2 whitespace-nowrap">
-                        <Badge variant={trendBadgeVariant(row.state)}>
+                        <Badge
+                          variant={trendBadgeVariant(row.state)}
+                          className="mt-0.5 px-1 py-0 text-[9px] tracking-normal"
+                        >
                           {humanizeTrendState(row.state, isId)}
                         </Badge>
                       </td>
-                      <td className="px-2 py-2 text-right text-[11px] text-[var(--semantic-loss)]">
-                        {formatAssetPrice(row.pivotStrongShort, row.close)}
-                      </td>
-                      <td className="px-2 py-2 text-right text-[11px] text-[var(--ink-secondary)]">
-                        {formatAssetPrice(row.pivotShort, row.close)}
-                      </td>
-                      <td className="px-2 py-2 text-right whitespace-nowrap">
-                        <div className="font-semibold text-foreground">
-                          {formatAssetPrice(row.pivotFlat, row.close)}
+                      <td className="px-1.5 py-1.5">
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[10px]">
+                          <span className="whitespace-nowrap">
+                            <span className="text-[9px] text-[var(--ink-muted)]">0 </span>
+                            <span className="font-semibold text-foreground">
+                              {formatAssetPrice(row.pivotFlat, row.close)}
+                            </span>
+                            {row.flatDistancePct !== null && (
+                              <span className="ml-0.5 text-[9px] text-[var(--ink-muted)]">
+                                ({fmtSigned(row.flatDistancePct, 1, "%")})
+                              </span>
+                            )}
+                          </span>
+                          <span className="whitespace-nowrap text-[var(--semantic-loss)]">
+                            <span className="text-[9px] opacity-75">-2σ </span>
+                            {formatAssetPrice(row.pivotStrongShort, row.close)}
+                          </span>
+                          <span className="whitespace-nowrap text-[var(--semantic-profit)]">
+                            <span className="text-[9px] opacity-75">+2σ </span>
+                            {formatAssetPrice(row.pivotStrongLong, row.close)}
+                          </span>
                         </div>
-                        {row.flatDistancePct !== null && (
-                          <div className="text-[9px] text-[var(--ink-muted)]">
-                            {fmtSigned(row.flatDistancePct, 1, "%")}
-                          </div>
-                        )}
+                        <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[9px] text-[var(--ink-secondary)]">
+                          <span className="whitespace-nowrap">
+                            <span className="text-[var(--ink-muted)]">-1σ </span>
+                            {formatAssetPrice(row.pivotShort, row.close)}
+                          </span>
+                          <span className="whitespace-nowrap">
+                            <span className="text-[var(--ink-muted)]">+1σ </span>
+                            {formatAssetPrice(row.pivotLong, row.close)}
+                          </span>
+                        </div>
                       </td>
-                      <td className="px-2 py-2 text-right text-[11px] text-[var(--ink-secondary)]">
-                        {formatAssetPrice(row.pivotLong, row.close)}
-                      </td>
-                      <td className="px-2 py-2 text-right text-[11px] text-[var(--semantic-profit)]">
-                        {formatAssetPrice(row.pivotStrongLong, row.close)}
-                      </td>
-                      <td className="px-2 py-2 text-right whitespace-nowrap">
+                      <td className="px-1.5 py-1.5 text-right whitespace-nowrap">
                         <div className="text-foreground">
                           {row.rvMaxPct !== null ? `${row.rvMaxPct.toFixed(1)}%` : "—"}
                         </div>
@@ -361,24 +373,20 @@ export function QuantCtaRvTables({
                           <div className="text-[9px] text-[var(--ink-muted)]">{row.dominantWindow}</div>
                         )}
                       </td>
-                      <td className="px-2 py-2 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
-                          <span className="font-semibold text-foreground">
-                            {row.leverage !== null ? `${row.leverage.toFixed(2)}x` : "—"}
-                          </span>
+                      <td className="px-1.5 py-1.5 text-right whitespace-nowrap">
+                        <div className="font-semibold text-foreground">
+                          {row.leverage !== null ? `${row.leverage.toFixed(2)}x` : "—"}
+                        </div>
+                        <div className="flex items-center justify-end gap-1 text-[9px] text-[var(--ink-muted)]">
+                          {row.maxLeverage !== null && <span>max {row.maxLeverage.toFixed(1)}x</span>}
                           {row.alreadyDeleveraging && (
-                            <Badge variant="warn" className="px-1 py-0 text-[8px]">
+                            <Badge variant="warn" className="px-1 py-0 text-[8px] tracking-normal">
                               DELEV
                             </Badge>
                           )}
                         </div>
-                        {row.maxLeverage !== null && (
-                          <div className="text-[9px] text-[var(--ink-muted)]">
-                            max {row.maxLeverage.toFixed(1)}x
-                          </div>
-                        )}
                       </td>
-                      <td className="px-2 py-2 text-right whitespace-nowrap">
+                      <td className="px-1.5 py-1.5 text-right whitespace-nowrap">
                         <span
                           className="font-semibold"
                           style={{
@@ -391,21 +399,22 @@ export function QuantCtaRvTables({
                           {row.triggerMove1dPct !== null ? `±${row.triggerMove1dPct.toFixed(2)}%` : "—"}
                         </span>
                       </td>
-                      <td className="px-2.5 py-2 text-right whitespace-nowrap text-[11px]">
-                        <span className="text-[var(--semantic-warn)]">
+                      <td className="px-1.5 py-1.5 text-right text-[10px] whitespace-nowrap">
+                        <div className="text-[var(--semantic-warn)]">
+                          <span className="text-[9px] text-[var(--ink-muted)]">2σ </span>
                           {row.deltaLeverage2Sigma !== null ? `${fmtSigned(row.deltaLeverage2Sigma, 2)}x` : "—"}
-                        </span>
-                        <span className="mx-1 text-[var(--ink-muted)]">/</span>
-                        <span className="text-[var(--semantic-loss)]">
+                        </div>
+                        <div className="text-[var(--semantic-loss)]">
+                          <span className="text-[9px] text-[var(--ink-muted)]">3σ </span>
                           {row.deltaLeverage3Sigma !== null ? `${fmtSigned(row.deltaLeverage3Sigma, 2)}x` : "—"}
-                        </span>
+                        </div>
                       </td>
                     </tr>
                   )
                 })}
                 {filteredCta.length === 0 && (
                   <tr>
-                    <td colSpan={12} className="px-3 py-6 text-center text-xs text-[var(--ink-muted)]">
+                    <td colSpan={8} className="px-3 py-6 text-center text-xs text-[var(--ink-muted)]">
                       {isId ? "Tidak ada aset CTA yang cocok dengan filter." : "No CTA assets match the active filter."}
                     </td>
                   </tr>
@@ -417,18 +426,18 @@ export function QuantCtaRvTables({
 
         {tab === "execution" && (
           <div className="w-full max-w-full overflow-x-auto rounded-[4px] border border-border">
-            <table className="w-full min-w-[840px] text-left text-xs">
+            <table className="w-full min-w-[700px] text-left text-[11px]">
               <thead>
                 <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
-                  <th className="px-2.5 py-2">{isId ? "Aset / Close" : "Asset / Close"}</th>
-                  <th className="px-2 py-2 text-right">Wilder ATR(14)</th>
-                  <th className="px-2 py-2 text-right">Stretch vs 20D</th>
-                  <th className="px-2 py-2 text-right">50D / 200D</th>
-                  <th className="px-2 py-2">{isId ? "Squeeze (BB · RV)" : "Vol Squeeze (BB · RV)"}</th>
-                  <th className="px-2 py-2">PWH / PWL</th>
-                  <th className="px-2 py-2">PMH / PML</th>
-                  <th className="px-2 py-2">Flip · CW / PW</th>
-                  <th className="px-2.5 py-2 text-right">{isId ? "Carry Sharpe" : "Carry/Vol"}</th>
+                  <th className="px-1.5 py-1.5">{isId ? "Aset" : "Asset"}</th>
+                  <th className="px-1.5 py-1.5 text-right">ATR(14)</th>
+                  <th className="px-1.5 py-1.5 text-right">20D Str</th>
+                  <th className="px-1.5 py-1.5 text-right">50/200D</th>
+                  <th className="px-1.5 py-1.5">Squeeze</th>
+                  <th className="px-1.5 py-1.5">PWH/PWL</th>
+                  <th className="px-1.5 py-1.5">PMH/PML</th>
+                  <th className="px-1.5 py-1.5">Flip · CW/PW</th>
+                  <th className="px-1.5 py-1.5 text-right">{isId ? "Carry" : "Carry/Vol"}</th>
                 </tr>
               </thead>
               <tbody className="font-mono-num divide-y divide-border/60">
@@ -445,7 +454,7 @@ export function QuantCtaRvTables({
                         isAct && "bg-[var(--accent-phi-soft)]/25"
                       )}
                     >
-                      <td className="px-2.5 py-2 whitespace-nowrap">
+                      <td className="px-1.5 py-1.5 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => onOpenAssetDeepDive?.(row.symbol)}
@@ -457,79 +466,81 @@ export function QuantCtaRvTables({
                           {formatAssetPrice(row.close, row.close)}
                         </div>
                       </td>
-                      <td className="px-2 py-2 text-right whitespace-nowrap">
+                      <td className="px-1.5 py-1.5 text-right whitespace-nowrap">
                         <div className="font-semibold text-foreground">
                           {row.atrPct !== null ? `${row.atrPct.toFixed(2)}%` : "—"}
                         </div>
                         <div className="flex items-center justify-end gap-1 text-[9px] text-[var(--ink-muted)]">
                           <span>{formatAssetPrice(row.atr14, row.close)}</span>
-                          <Badge variant={row.isOhlcTrueRange ? "outline" : "warn"} className="px-1 py-0 text-[8px]">
+                          <Badge
+                            variant={row.isOhlcTrueRange ? "outline" : "warn"}
+                            className="px-1 py-0 text-[8px] tracking-normal"
+                          >
                             {row.isOhlcTrueRange ? "OHLC" : "CLS"}
                           </Badge>
                         </div>
                       </td>
-                      <td className="px-2 py-2 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <span
-                            className="font-semibold"
-                            style={{
-                              color: stretchSevere
-                                ? "var(--semantic-loss)"
-                                : stretchWarn
-                                  ? "var(--semantic-warn)"
-                                  : "var(--ink-primary)"
-                            }}
-                          >
-                            {fmtSigned(row.stretch20Atr, 2, " ATR")}
-                          </span>
-                          {(stretchSevere || stretchWarn) && (
-                            <Badge variant={stretchSevere ? "loss" : "warn"} className="px-1 py-0 text-[8px]">
-                              {stretchSevere ? "≥3 ATR" : "≥2 ATR"}
-                            </Badge>
-                          )}
+                      <td className="px-1.5 py-1.5 text-right whitespace-nowrap">
+                        <div
+                          className="font-semibold"
+                          style={{
+                            color: stretchSevere
+                              ? "var(--semantic-loss)"
+                              : stretchWarn
+                                ? "var(--semantic-warn)"
+                                : "var(--ink-primary)"
+                          }}
+                        >
+                          {fmtSigned(row.stretch20Atr, 2, " ATR")}
                         </div>
+                        {(stretchSevere || stretchWarn) && (
+                          <Badge
+                            variant={stretchSevere ? "loss" : "warn"}
+                            className="mt-0.5 px-1 py-0 text-[8px] tracking-normal"
+                          >
+                            {stretchSevere ? "≥3 ATR" : "≥2 ATR"}
+                          </Badge>
+                        )}
                       </td>
-                      <td className="px-2 py-2 text-right whitespace-nowrap text-[11px] text-[var(--ink-secondary)]">
+                      <td className="px-1.5 py-1.5 text-right text-[10px] whitespace-nowrap text-[var(--ink-secondary)]">
                         {fmtSigned(row.stretch50Atr, 1)} / {fmtSigned(row.stretch200Atr, 1)}
                       </td>
-                      <td className="px-2 py-2 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[11px] text-foreground">
+                      <td className="px-1.5 py-1.5 whitespace-nowrap">
+                        <div className="flex items-center gap-1 text-[10px]">
+                          <span className="text-foreground">
                             BB {row.bbWidth20Pctile !== null ? `P${row.bbWidth20Pctile.toFixed(0)}` : "—"}
                           </span>
-                          <span className="text-[10px] text-[var(--ink-muted)]">
+                          <span className="text-[var(--ink-muted)]">
                             · RV {row.rv10To60Ratio !== null ? `${row.rv10To60Ratio.toFixed(2)}x` : "—"}
                           </span>
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-1 text-[9px] text-[var(--ink-muted)]">
+                          {row.bbWidth20Pct !== null && <span>BBW {row.bbWidth20Pct.toFixed(2)}%</span>}
                           {row.squeezeActive && (
-                            <Badge variant="phi" className="px-1 py-0 text-[8px]">
+                            <Badge variant="phi" className="px-1 py-0 text-[8px] tracking-normal">
                               SQUEEZE
                             </Badge>
                           )}
                         </div>
-                        {row.bbWidth20Pct !== null && (
-                          <div className="text-[9px] text-[var(--ink-muted)]">
-                            BBW {row.bbWidth20Pct.toFixed(2)}%
-                          </div>
-                        )}
                       </td>
-                      <td className="px-2 py-2 whitespace-nowrap text-[11px]">
+                      <td className="px-1.5 py-1.5 text-[10px] whitespace-nowrap">
                         <div className="text-[var(--semantic-profit)]">{formatAssetPrice(row.pwh, row.close)}</div>
                         <div className="text-[var(--semantic-loss)]">{formatAssetPrice(row.pwl, row.close)}</div>
                       </td>
-                      <td className="px-2 py-2 whitespace-nowrap text-[11px]">
+                      <td className="px-1.5 py-1.5 text-[10px] whitespace-nowrap">
                         <div className="text-[var(--ink-primary)]">{formatAssetPrice(row.pmh, row.close)}</div>
                         <div className="text-[var(--ink-secondary)]">{formatAssetPrice(row.pml, row.close)}</div>
                       </td>
-                      <td className="px-2 py-2 whitespace-nowrap text-[10px]">
+                      <td className="px-1.5 py-1.5 text-[10px] whitespace-nowrap">
                         <div className="font-semibold text-[var(--accent-phi)]">
                           {row.zeroGammaFlip !== null ? `F ${formatAssetPrice(row.zeroGammaFlip, row.close)}` : "F —"}
                         </div>
-                        <div className="text-[var(--ink-muted)]">
+                        <div className="text-[9px] text-[var(--ink-muted)]">
                           {row.callWall !== null ? `C ${formatAssetPrice(row.callWall, row.close)}` : "C —"} ·{" "}
                           {row.putWall !== null ? `P ${formatAssetPrice(row.putWall, row.close)}` : "P —"}
                         </div>
                       </td>
-                      <td className="px-2.5 py-2 text-right whitespace-nowrap">
+                      <td className="px-1.5 py-1.5 text-right whitespace-nowrap">
                         <div
                           className="font-semibold"
                           style={{

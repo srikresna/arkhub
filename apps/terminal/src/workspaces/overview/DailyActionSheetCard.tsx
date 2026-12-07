@@ -119,7 +119,7 @@ export function DailyActionSheetCard({
   const nearestEv = normalized.nearestEvent48h
 
   return (
-    <Card className="space-y-3 border-[var(--accent-phi)]/35 p-4 text-xs">
+    <Card className="min-w-0 max-w-full space-y-3 overflow-hidden border-[var(--accent-phi)]/35 p-4 text-xs">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
