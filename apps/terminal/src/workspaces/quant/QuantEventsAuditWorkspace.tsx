@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { QuantEventIntelligenceCard } from "./QuantEventIntelligenceCard"
+import { QuantEventScenarioPlaybook } from "./QuantEventScenarioPlaybook"
 import { QuantEventStudyCard } from "./QuantEventStudyCard"
 import { QuantIntradayEventDrawer } from "./QuantIntradayEventDrawer"
 import { QuantWalkForwardCard } from "./QuantWalkForwardCard"
@@ -77,6 +78,12 @@ export function QuantEventsAuditWorkspace() {
         </div>
       </div>
 
+      <QuantEventScenarioPlaybook
+        eventIntelligence={workbenchQuery.data?.eventIntelligence ?? null}
+        globalEventStudies={workbenchQuery.data?.globalEventStudies ?? null}
+        isPendingOverride={workbenchQuery.isPending}
+      />
+
       <QuantEventIntelligenceCard
         eventIntelligence={workbenchQuery.data?.eventIntelligence ?? null}
         asOfUtc={workbenchQuery.data?.eventIntelligenceAsOfUtc ?? null}
@@ -87,6 +94,7 @@ export function QuantEventsAuditWorkspace() {
 
       <QuantEventStudyCard
         eventStudies={workbenchQuery.data?.eventStudies ?? null}
+        globalEventStudies={workbenchQuery.data?.globalEventStudies ?? null}
         isPending={workbenchQuery.isPending}
         theme={theme}
         isId={isId}

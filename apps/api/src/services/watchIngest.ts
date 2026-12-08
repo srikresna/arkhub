@@ -199,7 +199,8 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
       "quant:daily_action_sheet",
       "quant:systemic_risk",
       "quant:cross_asset",
-      "quant:event_intelligence"
+      "quant:event_intelligence",
+      "quant:news_catalyst_impact"
     ]
     const incomingAlertKeys = snapshots
       .map((s) => s.key)

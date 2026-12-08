@@ -33,6 +33,7 @@ import {
 } from "./events/intelHelpers"
 import { IntelNewsToolbar } from "./events/IntelNewsToolbar"
 import { IntelNewsFeedSplit, type FedCommunicationItem } from "./events/IntelNewsFeedSplit"
+import { BreakingCatalystImpactCard } from "./events/BreakingCatalystImpactCard"
 import { parseSentimentRadars, SentimentRadarsPanel } from "./events/SentimentRadarsPanel"
 
 const CALENDAR_FILTERS = ["HIGH", "MED", "US", "ALL"] as const
@@ -64,16 +65,7 @@ function IntelPaginationBar({
 }
 
 export function IntelWorkspace() {
-  const {
-    page,
-    setPage,
-    locale,
-    timezone,
-    uiMode,
-    watchlist,
-    openAssetDeepDive,
-    openSeriesProvenance
-  } = useTerminal()
+  const { page, setPage, locale, timezone, uiMode, watchlist, openAssetDeepDive, openSeriesProvenance } = useTerminal()
   const beginnerMode = uiMode === "beginner"
   const isId = locale === "id"
   const [assetFilter, setAssetFilter] = useState("ALL")
@@ -85,18 +77,10 @@ export function IntelWorkspace() {
   const [newsPage, setNewsPage] = useState(1)
   const [expandedNewsId, setExpandedNewsId] = useState<string | null>(null)
   const navItem = findNavItem(page)
-  const watchlistSet = useMemo(
-    () => new Set(standardizeIntelTickers(watchlist)),
-    [watchlist]
-  )
+  const watchlistSet = useMemo(() => new Set(standardizeIntelTickers(watchlist)), [watchlist])
 
-  useEffect(() => {
-    setCalPage(1)
-  }, [calFilter, watchlistCalOnly])
-
-  useEffect(() => {
-    setNewsPage(1)
-  }, [assetFilter, topicFilter, watchlistNewsOnly])
+  useEffect(() => { setCalPage(1) }, [calFilter, watchlistCalOnly])
+  useEffect(() => { setNewsPage(1) }, [assetFilter, topicFilter, watchlistNewsOnly])
 
   const newsQuery = useQuery({
     queryKey: ["watch", "news", watchlistNewsOnly ? "ALL" : assetFilter],
@@ -202,6 +186,8 @@ export function IntelWorkspace() {
           verdict={newsVerdict}
           label={isId ? "Kesimpulan Live · Arus Berita & The Fed" : "Live Verdict · News & Fed Wire"}
         />
+
+        <BreakingCatalystImpactCard onOpenAssetDeepDive={openAssetDeepDive} />
 
         {beginnerMode && (
           <div className="rounded-[6px] border border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/30 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
@@ -585,10 +571,17 @@ export function IntelWorkspace() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span>{label}</span>
                           {isHighImpact && (
-                            <span className="font-mono-num inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--accent-phi)]">
-                              <span>{isId ? "Audit Event" : "Event Audit"}</span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setPage("quant_events_audit")
+                              }}
+                              className="font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-0.5 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/35 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-phi)] hover:border-[var(--accent-phi)] sm:min-h-0"
+                            >
+                              <span>{isId ? "Simulasi Skenario" : "Simulate Scenario"}</span>
                               <ArrowUpRight size={10} aria-hidden="true" />
-                            </span>
+                            </button>
                           )}
                         </div>
                         <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)] sm:hidden">{scheduleLine}</div>

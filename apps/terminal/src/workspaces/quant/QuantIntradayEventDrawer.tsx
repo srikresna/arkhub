@@ -24,7 +24,14 @@ import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTool
 import { Badge } from "@/components/ui/badge"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 
-const ASSET_ORDER = ["SPY", "QQQ", "GLD", "TLT"] as const
+const ASSET_ORDER = ["SPY", "QQQ", "GLD", "TLT", "UUP", "FXE", "FXY", "SLV"] as const
+
+function signedCarColor(v: number | null | undefined): string {
+  if (!isFiniteNum(v)) return "var(--ink-muted)"
+  if (v > 0) return "var(--semantic-profit)"
+  if (v < 0) return "var(--semantic-loss)"
+  return "var(--ink-secondary)"
+}
 
 function isFiniteNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v)
@@ -132,8 +139,20 @@ export function QuantIntradayEventDrawer({
     const raw = activeEvent?.assets ?? []
     if (raw.length === 0) return []
     const bySym = new Map(raw.map((a) => [a.symbol.toUpperCase(), a]))
-    const primary = ASSET_ORDER.map((sym) => bySym.get(sym)).filter(
-      (x): x is QuantIntradayExtendedAsset => Boolean(x)
+    const primary: QuantIntradayExtendedAsset[] = ASSET_ORDER.map(
+      (sym) =>
+        bySym.get(sym) ?? {
+          symbol: sym,
+          pre_price: null,
+          car_5m_pct: null,
+          car_15m_pct: null,
+          car_30m_pct: null,
+          car_60m_pct: null,
+          max_up_pct: null,
+          max_down_pct: null,
+          bars_count: 0,
+          status: "UNAVAILABLE"
+        }
     )
     const rest = raw.filter(
       (a) => !ASSET_ORDER.includes(a.symbol.toUpperCase() as (typeof ASSET_ORDER)[number])
@@ -142,14 +161,23 @@ export function QuantIntradayEventDrawer({
   }, [activeEvent])
 
   const barChartData = useMemo(() => {
-    return orderedAssets.map((asset) => ({
-      symbol: asset.symbol,
-      car5m: asset.car_5m_pct,
-      car15m: asset.car_15m_pct,
-      car30m: asset.car_30m_pct,
-      car60m: asset.car_60m_pct
-    }))
+    return orderedAssets
+      .filter((a) => a.bars_count > 0 || isFiniteNum(a.car_5m_pct) || isFiniteNum(a.car_60m_pct))
+      .map((asset) => ({
+        symbol: asset.symbol,
+        car5m: asset.car_5m_pct,
+        car15m: asset.car_15m_pct,
+        car30m: asset.car_30m_pct,
+        car60m: asset.car_60m_pct
+      }))
   }, [orderedAssets])
+
+  const fomcSplitRows = useMemo(() => {
+    if (!activeEvent || !activeEvent.event_type.toUpperCase().includes("FOMC")) return []
+    return orderedAssets.filter(
+      (a) => isFiniteNum(a.statement_30m_pct) || isFiniteNum(a.presser_30m_pct) || isFiniteNum(a.presser_60m_pct)
+    )
+  }, [activeEvent, orderedAssets])
 
   const bundleStatus = intradayExtended?.status ?? "UNAVAILABLE"
   const hasFomcEvents = useMemo(
@@ -224,8 +252,8 @@ export function QuantIntradayEventDrawer({
               </div>
               <p className="max-w-md text-[11px] leading-relaxed text-[var(--ink-secondary)]">
                 {isId
-                  ? "Penyebab: arsip bar intraday 5m/15m/30m/60m untuk jendela 08:30 ET (CPI/NFP pra-pasar) dan 14:00 ET (FOMC sesi reguler) pada SPY, QQQ, GLD, dan TLT belum terisi. Langkah lanjut: gunakan grafik CAR harian (D0/D+1/D+5) pada panel Studi Event Makro."
-                  : "Cause: 5m/15m/30m/60m intraday bars for 08:30 ET (CPI/NFP extended-hours) and 14:00 ET (FOMC regular session) on SPY, QQQ, GLD, and TLT are not populated yet. Next step: use the daily CAR chart (D0/D+1/D+5) in the Macro Event-Study panel."}
+                  ? "Penyebab: arsip bar intraday 5m/15m/30m/60m untuk jendela 08:30 ET (CPI/NFP pra-pasar) dan 14:00 ET (FOMC sesi reguler) pada 8 ETF (SPY, QQQ, GLD, TLT, UUP, FXE, FXY, SLV) belum terisi. Langkah lanjut: gunakan grafik CAR harian (D0/D+1/D+5) pada panel Studi Event Makro."
+                  : "Cause: 5m/15m/30m/60m intraday bars for 08:30 ET (CPI/NFP extended-hours) and 14:00 ET (FOMC regular session) across 8 ETFs (SPY, QQQ, GLD, TLT, UUP, FXE, FXY, SLV) are not populated yet. Next step: use the daily CAR chart (D0/D+1/D+5) in the Macro Event-Study panel."}
               </p>
               <Badge variant="outline" className="font-mono-num text-[10px]">
                 {isId ? "Status" : "Status"}: {bundleStatus}
@@ -365,69 +393,47 @@ export function QuantIntradayEventDrawer({
                           : "Post-Release Intraday CAR: 5m / 15m / 30m / 60m (%)"}
                       </div>
                       <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                        SPY · QQQ · GLD · TLT
+                        SPY · QQQ · GLD · TLT · UUP · FXE · FXY · SLV
                       </span>
                     </div>
 
                     {barChartData.length > 0 ? (
-                      <div className="h-60 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={barChartData}
-                            margin={{ top: 8, right: 12, left: -6, bottom: 2 }}
-                          >
-                            <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                            <XAxis
-                              dataKey="symbol"
-                              tick={{ fill: "var(--ink-secondary)", fontSize: 11 }}
-                            />
-                            <YAxis
-                              tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
-                              tickFormatter={(v) => `${v}%`}
-                              width={46}
-                            />
-                            <Tooltip
-                              content={
-                                <ChartTooltip
-                                  valueFormatter={(v) =>
-                                    typeof v === "number" ? `${formatSigned(v, 2)}%` : String(v)
-                                  }
-                                />
-                              }
-                              cursor={RECHARTS_BAR_CURSOR}
-                            />
-                            <Legend wrapperStyle={{ fontSize: 11 }} />
-                            <ReferenceLine y={0} stroke="var(--border-strong)" />
-                            <Bar
-                              dataKey="car5m"
-                              name="5m (%)"
-                              fill={palette.blue}
-                              radius={[2, 2, 0, 0]}
-                              isAnimationActive={false}
-                            />
-                            <Bar
-                              dataKey="car15m"
-                              name="15m (%)"
-                              fill={palette.cyan}
-                              radius={[2, 2, 0, 0]}
-                              isAnimationActive={false}
-                            />
-                            <Bar
-                              dataKey="car30m"
-                              name="30m (%)"
-                              fill={palette.gold}
-                              radius={[2, 2, 0, 0]}
-                              isAnimationActive={false}
-                            />
-                            <Bar
-                              dataKey="car60m"
-                              name="60m (%)"
-                              fill={palette.violet}
-                              radius={[2, 2, 0, 0]}
-                              isAnimationActive={false}
-                            />
-                          </BarChart>
-                        </ResponsiveContainer>
+                      <div className="w-full overflow-x-auto pb-1">
+                        <div className="h-60" style={{ minWidth: Math.max(460, barChartData.length * 64) }}>
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart
+                              data={barChartData}
+                              margin={{ top: 8, right: 12, left: -6, bottom: 2 }}
+                            >
+                              <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                              <XAxis
+                                dataKey="symbol"
+                                tick={{ fill: "var(--ink-secondary)", fontSize: 11 }}
+                              />
+                              <YAxis
+                                tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                                tickFormatter={(v) => `${v}%`}
+                                width={46}
+                              />
+                              <Tooltip
+                                content={
+                                  <ChartTooltip
+                                    valueFormatter={(v) =>
+                                      typeof v === "number" ? `${formatSigned(v, 2)}%` : String(v)
+                                    }
+                                  />
+                                }
+                                cursor={RECHARTS_BAR_CURSOR}
+                              />
+                              <Legend wrapperStyle={{ fontSize: 11 }} />
+                              <ReferenceLine y={0} stroke="var(--border-strong)" />
+                              <Bar dataKey="car5m" name="5m (%)" fill={palette.blue} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                              <Bar dataKey="car15m" name="15m (%)" fill={palette.cyan} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                              <Bar dataKey="car30m" name="30m (%)" fill={palette.gold} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                              <Bar dataKey="car60m" name="60m (%)" fill={palette.violet} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </div>
                       </div>
                     ) : (
                       <div className="flex h-44 items-center justify-center text-xs text-[var(--ink-muted)]">
@@ -478,84 +484,22 @@ export function QuantIntradayEventDrawer({
                               <td className="px-2.5 py-2 text-right text-foreground">
                                 {isFiniteNum(asset.pre_price) ? `$${formatNumber(asset.pre_price, 2)}` : "—"}
                               </td>
-                              <td
-                                className="px-2.5 py-2 text-right"
-                                style={{
-                                  color: isFiniteNum(asset.car_5m_pct)
-                                    ? asset.car_5m_pct > 0
-                                      ? "var(--semantic-profit)"
-                                      : asset.car_5m_pct < 0
-                                        ? "var(--semantic-loss)"
-                                        : "var(--ink-secondary)"
-                                    : "var(--ink-muted)"
-                                }}
-                              >
+                              <td className="px-2.5 py-2 text-right" style={{ color: signedCarColor(asset.car_5m_pct) }}>
                                 {formatPctSigned(asset.car_5m_pct)}
                               </td>
-                              <td
-                                className="px-2.5 py-2 text-right"
-                                style={{
-                                  color: isFiniteNum(asset.car_15m_pct)
-                                    ? asset.car_15m_pct > 0
-                                      ? "var(--semantic-profit)"
-                                      : asset.car_15m_pct < 0
-                                        ? "var(--semantic-loss)"
-                                        : "var(--ink-secondary)"
-                                    : "var(--ink-muted)"
-                                }}
-                              >
+                              <td className="px-2.5 py-2 text-right" style={{ color: signedCarColor(asset.car_15m_pct) }}>
                                 {formatPctSigned(asset.car_15m_pct)}
                               </td>
-                              <td
-                                className="px-2.5 py-2 text-right"
-                                style={{
-                                  color: isFiniteNum(asset.car_30m_pct)
-                                    ? asset.car_30m_pct > 0
-                                      ? "var(--semantic-profit)"
-                                      : asset.car_30m_pct < 0
-                                        ? "var(--semantic-loss)"
-                                        : "var(--ink-secondary)"
-                                    : "var(--ink-muted)"
-                                }}
-                              >
+                              <td className="px-2.5 py-2 text-right" style={{ color: signedCarColor(asset.car_30m_pct) }}>
                                 {formatPctSigned(asset.car_30m_pct)}
                               </td>
-                              <td
-                                className="px-2.5 py-2 text-right font-semibold"
-                                style={{
-                                  color: isFiniteNum(asset.car_60m_pct)
-                                    ? asset.car_60m_pct > 0
-                                      ? "var(--semantic-profit)"
-                                      : asset.car_60m_pct < 0
-                                        ? "var(--semantic-loss)"
-                                        : "var(--ink-secondary)"
-                                    : "var(--ink-muted)"
-                                }}
-                              >
+                              <td className="px-2.5 py-2 text-right font-semibold" style={{ color: signedCarColor(asset.car_60m_pct) }}>
                                 {formatPctSigned(asset.car_60m_pct)}
                               </td>
-                              <td
-                                className="px-2.5 py-2 text-right font-semibold"
-                                style={{
-                                  color: isFiniteNum(asset.max_up_pct)
-                                    ? asset.max_up_pct > 0
-                                      ? "var(--semantic-profit)"
-                                      : "var(--ink-secondary)"
-                                    : "var(--ink-muted)"
-                                }}
-                              >
+                              <td className="px-2.5 py-2 text-right font-semibold" style={{ color: isFiniteNum(asset.max_up_pct) && asset.max_up_pct > 0 ? "var(--semantic-profit)" : "var(--ink-muted)" }}>
                                 {formatPctSigned(asset.max_up_pct)}
                               </td>
-                              <td
-                                className="px-2.5 py-2 text-right font-semibold"
-                                style={{
-                                  color: isFiniteNum(asset.max_down_pct)
-                                    ? asset.max_down_pct < 0
-                                      ? "var(--semantic-loss)"
-                                      : "var(--ink-secondary)"
-                                    : "var(--ink-muted)"
-                                }}
-                              >
+                              <td className="px-2.5 py-2 text-right font-semibold" style={{ color: isFiniteNum(asset.max_down_pct) && asset.max_down_pct < 0 ? "var(--semantic-loss)" : "var(--ink-muted)" }}>
                                 {formatPctSigned(asset.max_down_pct)}
                               </td>
                               <td className="px-2.5 py-2 text-right text-[var(--ink-secondary)]">
@@ -567,6 +511,51 @@ export function QuantIntradayEventDrawer({
                       </table>
                     </div>
                   </div>
+
+                  {fomcSplitRows.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="font-mono-num flex items-center justify-between text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                        <span>{isId ? "Dekomposisi FOMC: Statement (14:00 ET) vs Presser (14:30 ET)" : "FOMC Split: Statement (14:00 ET) vs Presser (14:30 ET)"}</span>
+                        <span>{activeEvent.presser_time_et ?? "14:30 ET"}</span>
+                      </div>
+                      <div className="overflow-x-auto rounded-[6px] border border-border">
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="border-b border-border bg-secondary/60 text-[10px] text-[var(--ink-muted)] uppercase">
+                              <th className="px-2.5 py-2">{isId ? "ETF" : "ETF"}</th>
+                              <th className="px-2.5 py-2 text-right">Statement 30m (14:00)</th>
+                              <th className="px-2.5 py-2 text-right">Presser 30m (14:30)</th>
+                              <th className="px-2.5 py-2 text-right">Presser 60m</th>
+                              <th className="px-2.5 py-2 text-right">{isId ? "Pembalikan" : "Reversal"}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="font-mono-num divide-y divide-border/60">
+                            {fomcSplitRows.map((a) => (
+                              <tr key={`fomc-${a.symbol}`} className="hover:bg-secondary/20">
+                                <td className="px-2.5 py-1.5 font-semibold text-foreground">{a.symbol}</td>
+                                <td className="px-2.5 py-1.5 text-right" style={{ color: signedCarColor(a.statement_30m_pct) }}>
+                                  {formatPctSigned(a.statement_30m_pct)}
+                                </td>
+                                <td className="px-2.5 py-1.5 text-right" style={{ color: signedCarColor(a.presser_30m_pct) }}>
+                                  {formatPctSigned(a.presser_30m_pct)}
+                                </td>
+                                <td className="px-2.5 py-1.5 text-right font-semibold" style={{ color: signedCarColor(a.presser_60m_pct) }}>
+                                  {formatPctSigned(a.presser_60m_pct)}
+                                </td>
+                                <td className="px-2.5 py-1.5 text-right">
+                                  {a.presser_reversal === true ? (
+                                    <Badge variant="warn" className="text-[9px]">{isId ? "REVERSAL" : "REVERSAL"}</Badge>
+                                  ) : a.presser_reversal === false ? (
+                                    <Badge variant="outline" className="text-[9px]">{isId ? "SEARAH" : "ALIGNED"}</Badge>
+                                  ) : "-"}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
             </>

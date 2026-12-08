@@ -9,8 +9,10 @@ import type {
   QuantUpcomingNowcastItem
 } from "@/lib/api"
 import { buildPythonVerifyScript, type CalculationReceiptData, type CalculationReceiptStep } from "@/lib/auditReceipts"
+import { buildPitNowcastReceipt } from "@/lib/auditReceiptsI108"
 import { buildWikiUrl } from "@/lib/navigation"
 import { AuditMathButton } from "@/components/AuditExportMenu"
+import { CurrencyFlagBadge, CurrencyPairFlag } from "@/components/CurrencyFlagBadge"
 import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -38,6 +40,28 @@ interface NormalizedDjksRow {
   readonly preEventIvPctl: number | null
   readonly uncertaintyFilter: string | null
   readonly asOf: string | null
+}
+
+const INTEL_16_ORDER = [
+  "ES1", "NQ1", "XAUUSD", "XAGUSD", "CL1", "DXY",
+  "EURUSD", "USDJPY", "GBPUSD", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD",
+  "BTCUSD", "ETHUSD", "TLT"
+] as const
+
+const COUNTRY_TO_FLAG_CCY: Readonly<Record<string, string>> = {
+  US: "USD", USA: "USD", EU: "EUR", EA: "EUR", DE: "EUR", UK: "GBP", GB: "GBP",
+  JP: "JPY", AU: "AUD", CA: "CAD", CH: "CHF", NZ: "NZD", CN: "CNY"
+}
+
+function resolveCountryFlagCurrency(country: string | null | undefined): string {
+  return COUNTRY_TO_FLAG_CCY[(country ?? "US").trim().toUpperCase()] ?? "USD"
+}
+
+function validationBadgeVariant(status: string | null | undefined): "profit" | "warn" | "secondary" {
+  const s = (status ?? "").toUpperCase()
+  if (s === "VALIDATED") return "profit"
+  if (s === "LOW_SAMPLE") return "warn"
+  return "secondary"
 }
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null)
@@ -248,7 +272,23 @@ export function QuantEventIntelligenceCard({
   const matrixAssets = useMemo(() => {
     const syms = new Set<string>()
     for (const [, entry] of matrixEntries) for (const s of Object.keys(entry.assets ?? {})) syms.add(s)
-    return syms.size > 0 ? Array.from(syms) : ["ES1", "XAUUSD", "DXY", "BTCUSD"]
+    if (syms.size === 0) return [...INTEL_16_ORDER]
+    const ordered = INTEL_16_ORDER.filter((s) => syms.has(s))
+    const extras = Array.from(syms).filter((s) => !(INTEL_16_ORDER as readonly string[]).includes(s))
+    return [...ordered, ...extras]
+  }, [matrixEntries])
+
+  const cotBySymbol = useMemo(() => {
+    const map = new Map<string, { readonly z: number; readonly state: string }>()
+    for (const [, entry] of matrixEntries) {
+      for (const [sym, a] of Object.entries(entry.assets ?? {})) {
+        const z = num(a.latestCotZ)
+        if (z !== null && !map.has(sym)) {
+          map.set(sym, { z, state: a.cotCrowdingState ?? "NEUTRAL" })
+        }
+      }
+    }
+    return map
   }, [matrixEntries])
 
   const activeAsset = matrixAssets.includes(matrixAsset) ? matrixAsset : (matrixAssets[0] ?? "ES1")
@@ -258,6 +298,10 @@ export function QuantEventIntelligenceCard({
   const receipt = useMemo(
     () => buildEventIntelReceipt(eventIntelligence, asOf, nowcasts, djksMoves, matrixEntries.map(([k]) => k), activeAsset),
     [eventIntelligence, asOf, nowcasts, djksMoves, matrixEntries, activeAsset]
+  )
+  const pitReceipt = useMemo(
+    () => buildPitNowcastReceipt({ items: nowcasts, asOf, activeRegime: currentRegime, rhoSb60d: currentRhoSb }),
+    [nowcasts, asOf, currentRegime, currentRhoSb]
   )
   const hasAnyData = nowcasts.length > 0 || djksMoves.length > 0 || matrixEntries.length > 0
 
@@ -292,7 +336,7 @@ export function QuantEventIntelligenceCard({
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2 [&_button]:min-h-[36px]">
-            <AuditMathButton onClick={() => openCalculationReceipt(receipt)} />
+            <AuditMathButton onClick={() => openCalculationReceipt(tab === "nowcast" ? pitReceipt : receipt)} />
             <a
               href={buildWikiUrl("/quant/event-intelligence/", locale)}
               target="_blank"
@@ -370,6 +414,8 @@ export function QuantEventIntelligenceCard({
                 const disp = num(item.crossSourceDispersion)
                 const itemUnit = resolveNowcastItemUnit(item)
                 const srcs = pickNowcastSources(item)
+                const val = item.nowcastValidation
+                const flagCcy = resolveCountryFlagCurrency(item.country)
                 const skewColor =
                   skewZ === null || skewZ === 0
                     ? "var(--ink-muted)"
@@ -379,14 +425,25 @@ export function QuantEventIntelligenceCard({
                 return (
                   <div key={`${ev}-${relDate}-${idx}`} className="rounded-[6px] border border-border bg-secondary/25 p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <button type="button" onClick={() => openGlossary("prediction_market_skew")} className="font-mono-num cursor-pointer text-xs font-semibold text-foreground hover:text-[var(--accent-phi)]">{ev}</button>
-                      <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">{relDate}</span>
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <CurrencyFlagBadge currency={flagCcy} size="xs" title={item.country ?? "US"} />
+                        <button type="button" onClick={() => openGlossary("prediction_market_skew")} className="font-mono-num cursor-pointer truncate text-xs font-semibold text-foreground hover:text-[var(--accent-phi)]">{ev}</button>
+                      </div>
+                      <span className="font-mono-num shrink-0 text-[10px] text-[var(--ink-muted)]">{relDate}</span>
                     </div>
                     <div className="grid grid-cols-3 gap-1.5 text-[11px]">
                       <div><div className="text-[10px] text-[var(--ink-muted)]">{isId ? "Nowcast" : "Ensemble"}</div><div className="font-mono-num font-semibold text-foreground">{fmt(ensVal, 2, itemUnit)}</div></div>
                       <div><div className="text-[10px] text-[var(--ink-muted)]">{isId ? "Konsensus" : "Consensus"}</div><div className="font-mono-num font-semibold text-[var(--ink-secondary)]">{fmt(num(item.consensus), 2, itemUnit)}</div></div>
                       <div><div className="text-[10px] text-[var(--ink-muted)]">Skew Z</div><div className="font-mono-num font-semibold" style={{ color: skewColor }}>{fmtS(skewZ, 2, "σ")}</div></div>
                     </div>
+                    {val && (
+                      <div className="font-mono-num flex flex-wrap items-center gap-1.5 rounded-[4px] border border-border/70 bg-card/70 px-2 py-1 text-[10px]">
+                        <Badge variant={validationBadgeVariant(val.status)} className="text-[9px]">{val.status}</Badge>
+                        <GlossaryTerm termKey="nowcast_pit_skill" label={`OOS n=${val.nOos}`} className="text-[10px]" />
+                        <span className="text-[var(--ink-secondary)]">Skill {fmtS(num(val.skillVsConsensusPct), 1, "%")}</span>
+                        <span className="text-[var(--ink-secondary)]">Hit {fmt(num(val.directionHitRatePct), 0, "%")}</span>
+                      </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                       {srcs.map((s) => (
                         <span key={s.label} className="font-mono-num rounded border border-border/80 bg-card px-1.5 py-0.5 text-[var(--ink-secondary)]">
@@ -406,7 +463,7 @@ export function QuantEventIntelligenceCard({
               {isId ? "Estimasi lompatan opsi DJKS σ_J belum tersedia untuk sesi ini." : "DJKS options-implied event jump estimates are not yet populated for this session."}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {djksMoves.map((d) => {
                 const pctlColor =
                   d.preEventIvPctl === null
@@ -419,20 +476,23 @@ export function QuantEventIntelligenceCard({
                 return (
                   <div key={d.symbol} className="rounded-[6px] border border-border bg-secondary/25 p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const action = resolveEventStudyAssetAction(d.symbol)
-                          if (action.kind === "deep_dive") {
-                            onOpenAssetDeepDive?.(action.symbol)
-                          } else {
-                            openSeriesProvenance(action.seriesId)
-                          }
-                        }}
-                        className="font-mono-num cursor-pointer text-xs font-semibold text-foreground hover:text-[var(--accent-phi)]"
-                      >
-                        {d.symbol}
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <CurrencyPairFlag symbol={d.symbol} size="xs" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const action = resolveEventStudyAssetAction(d.symbol)
+                            if (action.kind === "deep_dive") {
+                              onOpenAssetDeepDive?.(action.symbol)
+                            } else {
+                              openSeriesProvenance(action.seriesId)
+                            }
+                          }}
+                          className="font-mono-num cursor-pointer text-xs font-semibold text-foreground hover:text-[var(--accent-phi)]"
+                        >
+                          {d.symbol}
+                        </button>
+                      </div>
                       <button type="button" onClick={() => openGlossary("djks_event_jump")} className="font-mono-num cursor-pointer text-[10px] text-[var(--accent-phi)] hover:underline">{d.pairLabel}</button>
                     </div>
                     <div className="grid grid-cols-3 gap-1.5 text-[11px]">
@@ -451,22 +511,50 @@ export function QuantEventIntelligenceCard({
           )
         ) : (
           <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {matrixAssets.map((sym) => (
-                <button
-                  key={sym}
-                  type="button"
-                  onClick={() => setMatrixAsset(sym)}
-                  className={cn(
-                    "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 py-1 text-[10px] font-semibold transition-colors sm:min-h-0 sm:py-0.5",
-                    activeAsset === sym
-                      ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
-                      : "border-border bg-secondary/35 text-[var(--ink-secondary)] hover:text-foreground"
-                  )}
-                >
-                  {sym}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {matrixAssets.map((sym) => {
+                  const cot = cotBySymbol.get(sym)
+                  return (
+                    <button
+                      key={sym}
+                      type="button"
+                      onClick={() => setMatrixAsset(sym)}
+                      className={cn(
+                        "font-mono-num inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-[4px] border px-2 py-1 text-[10px] font-semibold transition-colors sm:min-h-0 sm:py-0.5",
+                        activeAsset === sym
+                          ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
+                          : "border-border bg-secondary/35 text-[var(--ink-secondary)] hover:text-foreground"
+                      )}
+                    >
+                      <span>{sym}</span>
+                      {cot && (
+                        <span
+                          className="text-[9px]"
+                          style={{
+                            color: Math.abs(cot.z) >= 1.5 ? "var(--semantic-warn)" : "var(--ink-muted)"
+                          }}
+                        >
+                          {fmtS(cot.z, 1)}σ
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+              {cotBySymbol.has(activeAsset) && (
+                <div className="font-mono-num flex items-center gap-1.5 text-[10px]">
+                  <GlossaryTerm termKey="cot_squeeze_asymmetry" label="COT Z" className="text-[10px]" />
+                  <Badge
+                    variant={
+                      cotBySymbol.get(activeAsset)!.state === "NEUTRAL" ? "secondary" : "warn"
+                    }
+                    className="text-[9px]"
+                  >
+                    {fmtS(cotBySymbol.get(activeAsset)!.z, 2, "σ")} · {cotBySymbol.get(activeAsset)!.state}
+                  </Badge>
+                </div>
+              )}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[11px]">

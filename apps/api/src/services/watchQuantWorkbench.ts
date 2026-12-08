@@ -308,6 +308,7 @@ export function normalizeEventIntelligencePayload(raw: unknown): Record<string, 
   const upcomingNowcasts = rec.upcomingNowcasts ?? rec.upcoming_nowcasts ?? null
   const impliedEventMoves = rec.impliedEventMoves ?? rec.implied_event_moves ?? null
   const conditionalMatrix = rec.conditionalMatrix ?? rec.conditional_matrix ?? null
+  const latestSpots = rec.latestSpots ?? rec.latest_spots ?? null
   const asOf = rec.asOf ?? rec.as_of ?? null
   return {
     ...rec,
@@ -315,7 +316,8 @@ export function normalizeEventIntelligencePayload(raw: unknown): Record<string, 
     currentMacroRegime,
     upcomingNowcasts,
     impliedEventMoves,
-    conditionalMatrix
+    conditionalMatrix,
+    latestSpots
   }
 }
 
@@ -346,6 +348,8 @@ function loadWatchQuantWorkbenchUncached() {
                   "quant:rolling_shapley",
                   "quant:event_studies",
                   "quant:event_intelligence",
+                  "quant:global_event_studies",
+                  "quant:news_catalyst_impact",
                   "quant:walkforward_audit",
                   "quant:alfred_revisions",
                   "quant:pit_archive",
@@ -399,6 +403,10 @@ function loadWatchQuantWorkbenchUncached() {
       eventStudiesAsOfUtc: byKey["quant:event_studies"]?.asOfUtc ?? null,
       eventIntelligence: normalizeEventIntelligencePayload(byKey["quant:event_intelligence"]?.payloadJson ?? null),
       eventIntelligenceAsOfUtc: byKey["quant:event_intelligence"]?.asOfUtc ?? null,
+      globalEventStudies: byKey["quant:global_event_studies"]?.payloadJson ?? null,
+      globalEventStudiesAsOfUtc: byKey["quant:global_event_studies"]?.asOfUtc ?? null,
+      newsCatalystImpact: byKey["quant:news_catalyst_impact"]?.payloadJson ?? null,
+      newsCatalystImpactAsOfUtc: byKey["quant:news_catalyst_impact"]?.asOfUtc ?? null,
       walkforwardAudit: byKey["quant:walkforward_audit"]?.payloadJson ?? null,
       walkforwardAuditAsOfUtc: byKey["quant:walkforward_audit"]?.asOfUtc ?? null,
       alfredRevisions: byKey["quant:alfred_revisions"]?.payloadJson ?? null,
@@ -446,7 +454,11 @@ export function getWatchQuantEvents() {
       eventStudies: wb.eventStudies,
       eventStudiesAsOfUtc: wb.eventStudiesAsOfUtc,
       eventIntelligence: wb.eventIntelligence,
-      eventIntelligenceAsOfUtc: wb.eventIntelligenceAsOfUtc
+      eventIntelligenceAsOfUtc: wb.eventIntelligenceAsOfUtc,
+      globalEventStudies: wb.globalEventStudies,
+      globalEventStudiesAsOfUtc: wb.globalEventStudiesAsOfUtc,
+      newsCatalystImpact: wb.newsCatalystImpact,
+      newsCatalystImpactAsOfUtc: wb.newsCatalystImpactAsOfUtc
     })),
     Effect.withSpan("watch.quant.events")
   )

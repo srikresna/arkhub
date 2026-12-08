@@ -199,6 +199,11 @@ export default defineConfig({
               translations: { id: "Intelijen Event Makro & Lompatan DJKS" },
             },
             {
+              slug: "quant/event-scenarios-nowcast",
+              label: "Pre-Event Scenarios, PIT Nowcasts & Catalysts",
+              translations: { id: "Skenario Pra-Event, Nowcast PIT & Katalis" },
+            },
+            {
               slug: "quant/decision-derivatives-cro",
               label: "Decision Architecture, GEX/CTA, Fair-Value & CRO Risk",
               translations: { id: "Arsitektur Keputusan, GEX/CTA, Fair-Value & Risiko CRO" },

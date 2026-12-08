@@ -411,5 +411,129 @@ export const WATCH_GLOSSARY_QUANT_EXTRA: Readonly<Record<string, WatchGlossaryEn
       "Penguatan USD di sayap kiri menekan ekuitas, kripto, dan mata uang komoditas sekaligus meningkatkan volatilitas lintas aset; penguatan USD di sayap kanan masih dapat berjalan bersamaan dengan ketahanan saham AS, sedangkan posisi di dasar kurva (trough) paling kondusif bagi emas, komoditas, dan mata uang non-USD.",
     marketImpactEn:
       "Left-wing USD strength pressures equities, crypto, and commodity FX alongside rising volatility; right-wing USD strength can coexist with resilient US equities, while the middle trough offers the most supportive backdrop for gold, commodities, and non-USD currencies."
+  },
+  nowcast_pit_skill: {
+    key: "nowcast_pit_skill",
+    stage: "main",
+    domain: "audit",
+    titleId: "Akurasi Nowcast Strict-PIT & Skill OOS (RQ-10)",
+    titleEn: "Strict-PIT Nowcast Accuracy & OOS Skill (RQ-10)",
+    plainId:
+      "Mengukur apakah perkiraan statistik sebelum rilis data ekonomi (nowcast) benar-benar lebih akurat daripada konsensus pasar hanya dengan memakai data yang sudah terbit sebelum tanggal rilis. Nilai skill positif dan tingkat ketepatan arah tinggi menunjukkan model punya keunggulan nyata, sedangkan label Low Sample atau Experimental menandakan data uji masih terbatas sehingga hanya dipakai sebagai konteks.",
+    plainEn:
+      "Measures whether a pre-release statistical nowcast genuinely beats market consensus using only indicators published strictly before each release date. Positive skill and strong directional hit rates confirm real out-of-sample value, while Low Sample or Experimental tags warn that evidence is still limited and should remain display-only context.",
+    formula:
+      "SkillPct = (1 − RMSE_Model / RMSE_Consensus) × 100% · HitRate = P(sign(Actual − Cons) = sign(Nowcast − Cons))",
+    foundationId:
+      "Model regresi Ridge dengan jendela berkembang (expanding window) dilatih ulang hanya pada tanggal sebelum setiap rilis agar bebas kebocoran informasi masa depan (look-ahead bias). Evaluasi RQ-10 membandingkan galat kuadrat rata-rata (RMSE) terhadap konsensus survei ekonom dan tolok ukur naif sehingga model yang belum terbukti tidak pernah diberi bobot langsung pada skor sinyal utama.",
+    foundationEn:
+      "An expanding-window Ridge regression is refit strictly on dates prior to each release to prevent look-ahead bias and unit-scale distortion. The RQ-10 audit compares model RMSE against survey consensus and naive benchmarks so unvalidated nowcasts remain strictly display-only and never alter calibrated signal weights.",
+    references: [
+      "Giannone, Reichlin & Small (2008), Nowcasting: The Real-Time Informational Content of Macroeconomic Data, Journal of Monetary Economics 55(4)",
+      "Croushore & Stark (2001), A Real-Time Data Set for Macroeconomists, Journal of Econometrics 105(1)"
+    ],
+    marketImpactId:
+      "Ketika nowcast berstatus Validated menyimpang signifikan dari konsensus, trader dapat menyiapkan skenario risiko lebih dini sebelum rilis; jika berstatus Low Sample atau Experimental, perlakukan sebagai referensi sekunder tanpa menaikkan ukuran posisi.",
+    marketImpactEn:
+      "When a Validated nowcast diverges meaningfully from consensus, traders can prepare asymmetric pre-event risk plans early; when tagged Low Sample or Experimental, treat it strictly as secondary context without increasing size."
+  },
+  scenario_beta_regime: {
+    key: "scenario_beta_regime",
+    stage: "main",
+    domain: "quant",
+    titleId: "Beta Skenario Pra-Event Bersyarat Rezim",
+    titleEn: "Regime-Conditional Pre-Event Scenario Beta",
+    plainId:
+      "Menunjukkan perkiraan persentase pergerakan harga suatu aset pada hari rilis (D0) untuk setiap satu standar deviasi kejutan data makro, disesuaikan dengan rezim korelasi saham-obligasi yang sedang aktif. Saat jumlah sampel di rezim aktif kurang dari lima kejadian, kalkulator otomatis beralih ke kemiringan gabungan (pooled) dan menandainya agar risiko sampel kecil tetap terlihat transparan.",
+    plainEn:
+      "Estimates an asset's release-day percentage move (D0) per one standard deviation of macro data surprise, conditioned on the active stock-bond correlation regime. Whenever the active regime bucket has fewer than five historical releases, the calculator transparently falls back to the pooled slope and raises a low-sample flag.",
+    formula:
+      "EstD0Pct = β_{regime|pooled} × SurpriseZ · SurpriseZ = (RawPrint − Consensus) / σ_{PIT}",
+    foundationId:
+      "Sensitivitas pasar terhadap kejutan CPI, NFP, atau suku bunga berubah drastis antara rezim inflasi-suku bunga (korelasi saham dan obligasi positif) dan rezim pertumbuhan (korelasi negatif). Memisahkan slope per rezim sekaligus menyediakan fallback pooled mencegah estimasi berlebihan pada sel yang tipis dan menjaga output tetap bersifat konteks probabilistik, bukan ramalan titik.",
+    foundationEn:
+      "Asset sensitivity to CPI, NFP, or rate surprises shifts sharply between inflation-rates regimes (positive stock-bond correlation) and growth regimes (negative correlation). Conditioning slopes by regime with an explicit pooled fallback avoids overfitting thin cells while framing every scenario strictly as probabilistic context rather than a point forecast.",
+    references: [
+      "Andersen, Bollerslev, Diebold & Vega (2007), Real-Time Price Discovery in Global Stock, Bond and Foreign Exchange Markets, Journal of International Economics 73(2)",
+      "Baele, Bekaert & Inghelbrecht (2010), The Determinants of Stock and Bond Return Comovements, Review of Financial Studies 23(6)"
+    ],
+    marketImpactId:
+      "Membantu memetakan rentang target harga dan estimasi pip untuk skenario Hot, In-Line, dan Cold sebelum data keluar, sekaligus menghitung potensi dampak laba-rugi pada posisi terbuka portofolio.",
+    marketImpactEn:
+      "Helps map target prices and FX pip ranges across Hot, In-Line, and Cold surprise buckets ahead of the release while estimating potential P&L impact on open portfolio trades."
+  },
+  vol_underpriced_ratio: {
+    key: "vol_underpriced_ratio",
+    stage: "local",
+    domain: "derivatives",
+    titleId: "Rasio Harga Volatilitas Event (Underpriced Vol vs IV Crush)",
+    titleEn: "Event Volatility Pricing Ratio (Underpriced Vol vs IV Crush)",
+    plainId:
+      "Membandingkan besarnya perkiraan pergerakan skenario makro dengan rentang gerak harian yang sedang dihargai oleh pasar opsi (expected move DJKS). Jika rasio mencapai 1,15x atau lebih berarti pasar opsi menghargai risiko terlalu murah (Underpriced Vol), sedangkan jika kejutan data sesuai ekspektasi saat IV pra-event sangat tinggi, pembeli opsi menghadapi risiko penyusutan premi cepat (IV Crush).",
+    plainEn:
+      "Compares the estimated scenario move against the single-day move currently priced into options markets (DJKS expected absolute move). A ratio of 1.15x or higher flags Underpriced Vol where options look cheap relative to historical shock betas, whereas an in-line print with elevated pre-event IV percentile warns of rapid IV Crush.",
+    formula:
+      "ImpliedMoveRatio = |EstD0Pct| / ExpectedAbsMovePct · Underpriced ≥ 1.15 · IV_Crush: |z| < 0.35 & IV_Pctl ≥ 75",
+    foundationId:
+      "Metodologi Dubinsky, Johannes, Kaeck & Seeger (2019) mengekstrak volatilitas lompatan murni event (sigma_J) dari struktur tenor opsi pendek vs panjang. Membandingkan beta skenario historis terhadap ekspektasi lompatan pasar opsi membantu membedakan momen ketika pasar meremehkan ekor risiko dari momen ketika premi volatilitas sudah terlalu mahal menjelang pengumuman.",
+    foundationEn:
+      "The Dubinsky, Johannes, Kaeck & Seeger (2019) jump-diffusion framework isolates pure announcement jump volatility (sigma_J) from short- versus longer-dated implied volatility term structure. Benchmarking scenario betas against implied event moves distinguishes underpriced tail risk from overcrowded pre-event option premia.",
+    references: [
+      "Dubinsky, Johannes, Kaeck & Seeger (2019), Option Pricing of Earnings Announcements, Review of Financial Studies 32(2)"
+    ],
+    marketImpactId:
+      "Label Underpriced Vol menandakan stop loss sempit rentan tersapu lonjakan harga dan proteksi opsi relatif menarik; label IV Crush memperingatkan risiko menahan posisi opsi beli searah saat rilis berpotensi datar.",
+    marketImpactEn:
+      "An Underpriced Vol tag warns that tight stops risk sudden gap sweeps while protective options are relatively inexpensive; an IV Crush tag cautions against holding long directional options into a likely in-line release."
+  },
+  cot_squeeze_asymmetry: {
+    key: "cot_squeeze_asymmetry",
+    stage: "local",
+    domain: "flow",
+    titleId: "Asimetri Squeeze Posisi COT (Konvensi Spot & FX Invers)",
+    titleEn: "COT Crowding Squeeze Asymmetry (Spot & Inverse-FX Convention)",
+    plainId:
+      "Menilai apakah arah perkiraan reaksi pasar terhadap rilis berita berlawanan dengan posisi spekulan besar yang sudah terlalu padat di laporan CFTC COT. Nilai Z COT di atas +1,5 selalu berarti kerumunan padat posisi beli spot (sudah dibalik tandanya untuk kontrak berjangka FX invers seperti USDJPY, USDCAD, dan USDCHF), sehingga kejutan yang berlawanan arah memicu risiko penutupan paksa (squeeze).",
+    plainEn:
+      "Evaluates whether an expected macro surprise move runs directly against overcrowded institutional positioning in CFTC COT data. Positive COT Z at or above +1.5 always denotes crowded long spot positioning (already sign-inverted for inverse CME FX futures such as USDJPY, USDCAD, and USDCHF), so an opposing shock flags forced-unwinding squeeze risk.",
+    formula:
+      "COT_Z_{spot} = −COT_Z_{CME} (for USDJPY, USDCAD, USDCHF) · SqueezeRisk: |COT_Z| ≥ 1.5 & (COT_Z × EstD0Pct < 0)",
+    foundationId:
+      "Kontrak berjangka mata uang CME seperti 6J (JPY/USD), 6C (CAD/USD), dan 6S (CHF/USD) dikutip terbalik terhadap konvensi spot USDJPY, USDCAD, dan USDCHF. Menyamakan polaritas ke arah spot mencegah kekeliruan membaca posisi crowded long vs short dan membantu mendeteksi asimetri likuiditas ketika pasar yang berat sebelah dipaksa keluar serentak pasca rilis makro.",
+    foundationEn:
+      "CME FX futures such as 6J (JPY/USD), 6C (CAD/USD), and 6S (CHF/USD) quote inversely to spot USDJPY, USDCAD, and USDCHF. Standardizing COT Z-scores to spot polarity prevents inverted crowding labels and surfaces asymmetric liquidity air-pockets when one-sided speculators unwind simultaneously after a macro shock.",
+    references: [
+      "Brunnermeier, Nagel & Pedersen (2008), Carry Trades and Currency Crashes, NBER Macroeconomics Annual 23",
+      "Commodity Futures Trading Commission (CFTC), Traders in Financial Futures (TFF) & Disaggregated COT Reports"
+    ],
+    marketImpactId:
+      "Ketika bendera Squeeze Risk aktif bersamaan dengan gamma dealer negatif (Neg Gamma Accel), pergerakan harga sering melampaui beta rata-rata sehingga ukuran posisi perlu diperkecil dan batas risiko diperlebar secara proporsional.",
+    marketImpactEn:
+      "When Squeeze Risk coincides with negative dealer gamma (Neg Gamma Accel), realized moves frequently overshoot historical betas, warranting smaller notional sizing and wider structural risk buffers."
+  },
+  news_catalyst_shock: {
+    key: "news_catalyst_shock",
+    stage: "main",
+    domain: "quant",
+    titleId: "Katalis Berita Mendadak Empiris (Breaking Catalyst Shock)",
+    titleEn: "Empirical Breaking News Catalyst Shock",
+    plainId:
+      "Mendeteksi lonjakan berita tak terjadwal berkecepatan tinggi seperti intervensi verbal bank sentral, kejutan tarif dagang, atau tekanan kredit perbankan dengan klasifikasi berbasis aturan deterministik tanpa tebakan AI. Setiap katalis langsung disandingkan dengan catatan reaksi harga aktual D0, D+1, dan D+5 dari episode historis serupa lengkap dengan jumlah sampel dan peringatan Low Sample.",
+    plainEn:
+      "Detects unscheduled high-velocity headline bursts such as central-bank verbal intervention, tariff shocks, or banking credit stress using deterministic rule-based classification without generative guesswork. Each active catalyst is paired with empirical D0, D+1, and D+5 market reactions from deduplicated historical episodes alongside sample counts and Low Sample warnings.",
+    formula:
+      "Active ⇔ VelocityRatio_{24h} ≥ 1.8 & ArchetypeMatch · EpisodeDedup = 5 trading days · LowSample ⇔ n < 5",
+    foundationId:
+      "Kejutan berita di luar kalender ekonomi (unscheduled news shocks) sering memicu lonjakan volatilitas mendadak yang tidak tertangkap jadwal CPI atau FOMC. Deduplikasi satu episode per jendela lima hari mencegah badai berita yang sama dihitung berulang kali, sehingga statistik median, IQR, dan hit rate tetap jujur serta bebas halusinasi angka.",
+    foundationEn:
+      "Unscheduled headline shocks frequently drive sharp volatility bursts outside the scheduled macro calendar. Deduplicating historical episodes within 5-day windows prevents multi-day news storms from double-counting events, keeping empirical medians, IQRs, and directional hit rates grounded strictly in observed market returns.",
+    references: [
+      "Tetlock (2007), Giving Content to Investor Sentiment: The Role of Media in the Stock Market, Journal of Finance 62(3)",
+      "Baker, Bloom & Davis (2016), Measuring Economic Policy Uncertainty, Quarterly Journal of Economics 131(4)"
+    ],
+    marketImpactId:
+      "Membantu trader membedakan tajuk berita sensasional dari katalis yang secara historis benar-benar menggerakkan aset di buku terbuka, serta mendukung peringatan opt-in saat katalis aktif menyentuh posisi CRM.",
+    marketImpactEn:
+      "Helps traders separate headline noise from catalysts that historically move assets held in the open book, powering optional alerts whenever an active breaking catalyst touches an open CRM trade."
   }
 }
