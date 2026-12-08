@@ -142,6 +142,10 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
     if (!hasMountedUrlSyncRef.current) {
       hasMountedUrlSyncRef.current = true
       prevNavRef.current = { page, symbol: activeSymbol }
+      const normalizedSearch = buildTerminalSearch(page, activeSymbol, calcParams)
+      if (normalizedSearch !== window.location.search) {
+        window.history.replaceState(null, "", `${window.location.pathname}${normalizedSearch}`)
+      }
       return
     }
     const nextSearch = buildTerminalSearch(page, activeSymbol, calcParams)

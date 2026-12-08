@@ -67,12 +67,12 @@ const FX_ALERT_PRESETS: readonly {
   },
   {
     key: "fx_carry_crash_gate",
-    labelId: "Gerbang FX Carry-Crash (RQ-09b)",
-    labelEn: "FX Carry-Crash Stress Gate (RQ-09b)",
+    labelId: "Gerbang Tekanan Carry FX",
+    labelEn: "FX Carry-Crash Stress Gate",
     descId: "OFR FSI ≥ 2.0, VIX ≥ 28, MOVE ≥ 120, atau XCCY Shortage",
     descEn: "OFR FSI ≥ 2.0, VIX ≥ 28, MOVE ≥ 120, or XCCY Shortage",
     payload: {
-      name: "FX Carry-Crash Stress Gate (RQ-09b)",
+      name: "FX Carry-Crash Stress Gate",
       ruleType: "INSTITUTIONAL_TRIGGER",
       symbol: "fx_carry_crash_gate",
       direction: "change",
@@ -407,7 +407,7 @@ export function FxG8InterventionTotPanel({
                 )}
                 <span>
                   {isId ? "Gerbang FX Carry-Crash " : "FX Carry-Crash Veto "}
-                  (<GlossaryTerm termKey="fx_carry_crash_gate" label="RQ-09b" />)
+                  (<GlossaryTerm termKey="fx_carry_crash_gate" label={isId ? "Gerbang Carry" : "Carry Gate"} />)
                 </span>
               </div>
               <div className="flex items-center gap-1">

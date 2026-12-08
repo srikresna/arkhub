@@ -122,6 +122,15 @@ export function resolveMacroDeskBridge(
     }
   }
 
+  if (page === "macro_growth") {
+    return {
+      targetPage: "desk_global_fx",
+      badge: isId ? "DESK FX & SIKLUS GLOBAL" : "GLOBAL FX & MACRO DESK",
+      summaryId: "Perbandingan siklus ekonomi G8, kejutan makro lintas negara, dan divergensi bank sentral tersedia di Meja FX Global.",
+      summaryEn: "Full G8 business-cycle divergence, global economic surprises, and central bank policy spreads live on the Global FX Desk."
+    }
+  }
+
   return null
 }
 

@@ -170,7 +170,7 @@ export function OverviewPinnedWatchlist({
               <div className="flex flex-wrap items-center gap-1">
                 {isDisplayOnly && (
                   <Badge variant="warn" className="text-[9px]">
-                    DISPLAY ONLY (RQ-09)
+                    DISPLAY ONLY
                   </Badge>
                 )}
                 {hasCryptoVeto && (
@@ -283,7 +283,7 @@ export function OverviewAssetMap({
             <Badge variant="loss">▼ {headlineCounts.headwind} Headwind</Badge>
             {hasDisplaySplit && displayOnlyCounts && (
               <Badge variant="outline" className="font-mono-num text-[10px]">
-                {displayOnlyCounts.total} DISPLAY ONLY (RQ-09): ▲{displayOnlyCounts.tailwind} · ●
+                {displayOnlyCounts.total} DISPLAY ONLY: ▲{displayOnlyCounts.tailwind} · ●
                 {displayOnlyCounts.mixed} · ▼{displayOnlyCounts.headwind}
               </Badge>
             )}
@@ -381,7 +381,7 @@ export function OverviewAssetMap({
                               <div className="mt-1 flex flex-wrap items-center gap-1">
                                 {isDisplayOnly && (
                                   <Badge variant="warn" className="text-[9px]">
-                                    DISPLAY ONLY (RQ-09)
+                                    DISPLAY ONLY
                                   </Badge>
                                 )}
                                 {canonical.crypto_risk_context?.veto_active && (

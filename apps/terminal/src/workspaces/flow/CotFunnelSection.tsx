@@ -98,18 +98,27 @@ export function CotFunnelSection({
     const specVal = latestHist.specPctOi ?? 0
     const commVal = latestHist.commPctOi ?? 0
     const zVal = activeContractZ?.z ?? latestZ?.specZ ?? 0
-    const crowdedText =
-      zVal >= 1.5
+    const netShortHighZ = zVal >= 1.5 && specVal < 0
+    const netLongLowZ = zVal <= -1.5 && specVal > 0
+    const crowdedText = netShortHighZ
+      ? isId
+        ? `Posisi spekulan masih Net Short (${formatSigned(specVal, 1)}% OI), namun Z-score 3T (+${zVal.toFixed(2)}σ) tinggi karena posisi short jauh lebih tipis dibanding rata-rata 3 tahun.`
+        : `Speculators remain Net Short (${formatSigned(specVal, 1)}% OI); the elevated 3Y Z-score (+${zVal.toFixed(2)}σ) reflects short covering relative to a deeply short 3Y baseline, not a crowded net-long book.`
+      : netLongLowZ
         ? isId
-          ? "Spekulan sangat sesak di sisi LONG (crowded long), rawan pullback atau ambil untung bila ada pemicu."
-          : "Speculators are crowded LONG, vulnerable to shakeout pullbacks."
-        : zVal <= -1.5
+          ? `Posisi spekulan masih Net Long (${formatSigned(specVal, 1)}% OI), namun Z-score 3T (${zVal.toFixed(2)}σ) rendah relatif terhadap rata-rata 3 tahun.`
+          : `Speculators remain Net Long (${formatSigned(specVal, 1)}% OI); the low 3Y Z-score (${zVal.toFixed(2)}σ) reflects reduced longs relative to the 3Y baseline.`
+        : zVal >= 1.5
           ? isId
-            ? "Spekulan sangat sesak di sisi SHORT (crowded short), potensi short-squeeze tajam jika harga mulai memantul."
-            : "Speculators are crowded SHORT, high short-squeeze asymmetry on bounces."
-          : isId
-            ? "Posisi spekulan berada di zona netral (belum ekstrem), tren masih punya ruang bernapas."
-            : "Speculator positioning is balanced (not crowded), leaving room for trend continuation."
+            ? "Spekulan sangat sesak di sisi LONG (crowded long), rawan pullback atau ambil untung bila ada pemicu."
+            : "Speculators are crowded LONG, vulnerable to shakeout pullbacks."
+          : zVal <= -1.5
+            ? isId
+              ? "Spekulan sangat sesak di sisi SHORT (crowded short), potensi short-squeeze tajam jika harga mulai memantul."
+              : "Speculators are crowded SHORT, high short-squeeze asymmetry on bounces."
+            : isId
+              ? "Posisi spekulan berada di zona netral (belum ekstrem), tren masih punya ruang bernapas."
+              : "Speculator positioning is balanced (not crowded), leaving room for trend continuation."
 
     const divText =
       isFinancial && latestHist.amPctOi !== null && latestHist.levPctOi !== null
@@ -124,7 +133,7 @@ export function CotFunnelSection({
           ? `Speculator Net ${formatSigned(specVal, 1)}% OI berhadapan dengan Commercial/Hedger Net ${formatSigned(commVal, 1)}% OI.`
           : `Speculator Net ${formatSigned(specVal, 1)}% OI vs Commercial/Hedger Net ${formatSigned(commVal, 1)}% OI.`
 
-    return { crowdedText, divText, zVal }
+    return { crowdedText, divText, zVal, netShortHighZ, netLongLowZ }
   }, [latestHist, latestZ, activeContractZ, isFinancial, isId])
 
   return (
@@ -150,7 +159,12 @@ export function CotFunnelSection({
                 className="font-mono-num rounded-[3px] px-2 py-0.5 text-[10px] font-semibold"
                 style={{ background: "var(--accent-phi-soft)", color: "var(--accent-phi)" }}
               >
-                COT Z (3Y Net): {formatSigned(activeContractZ.z, 2)} · {humanizeFlowToken(activeContractZ.state)}
+                COT Z (3Y Net): {formatSigned(activeContractZ.z, 2)} ·{" "}
+                {localConclusion?.netShortHighZ
+                  ? `Net Short, 3Y Z ${formatSigned(activeContractZ.z, 2)}σ`
+                  : localConclusion?.netLongLowZ
+                    ? `Net Long, 3Y Z ${formatSigned(activeContractZ.z, 2)}σ`
+                    : humanizeFlowToken(activeContractZ.state)}
               </span>
             )}
           </div>

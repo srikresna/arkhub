@@ -390,7 +390,7 @@ export function OverviewKpiHeader({
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono-num inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-[var(--accent-phi)] uppercase">
               <Lightning size={13} />
-              {isId ? "Lapis 1B Pulse" : "Layer 1B Pulse"}
+              {isId ? "Pulsa Kebijakan & Likuiditas" : "Policy & Liquidity Pulse"}
             </span>
             <GliCyclePhasePill onOpenGlobalLiquidity={() => onNavigatePage("liq_global")} />
             {jkRegime && (

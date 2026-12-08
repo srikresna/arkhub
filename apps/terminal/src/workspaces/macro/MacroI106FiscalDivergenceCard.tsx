@@ -196,7 +196,7 @@ function FiscalComparisonBarPanel({
           <BarChart data={[...data]} margin={{ top: 8, right: 8, left: 0, bottom: 2 }}>
             <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
             <XAxis dataKey="iso3" tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
-            <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} tickFormatter={(v) => yTickFormatter(Number(v))} />
+            <YAxis domain={["auto", "auto"]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={42} tickFormatter={(v) => yTickFormatter(Number(v))} />
             <Tooltip content={<ChartTooltip valueFormatter={(v) => tooltipFormatter(v)} />} cursor={RECHARTS_BAR_CURSOR} />
             <ReferenceLine y={0} stroke="var(--border-strong)" />
             <Bar dataKey="value" name={seriesName} radius={[3, 3, 0, 0]} isAnimationActive={false}>
@@ -362,7 +362,13 @@ export function MacroI106FiscalDivergenceCard({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-border bg-secondary/45 px-2.5 py-1.5 text-[10px] text-[var(--ink-secondary)]">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span className="font-mono-num font-semibold text-foreground">{sourceLabel}</span>
-              <span className="font-mono-num">{isId ? `Aktual: ${actualYear}` : `Actual: ${actualYear}`}</span>
+              <span className="font-mono-num">
+                {actualYear >= 2026
+                  ? `${actualYear}E (WEO Oct ${actualYear})`
+                  : isId
+                    ? `Aktual: ${actualYear}`
+                    : `Actual: ${actualYear}`}
+              </span>
               <span className="font-mono-num text-[var(--accent-phi)]">{`${forecastYear}F (WEO Forecast)`}</span>
             </div>
             <span className="font-mono-num text-[var(--ink-muted)]">{isId ? `Per ${resolvedAsOf}` : `As of ${resolvedAsOf}`}</span>
@@ -411,7 +417,7 @@ export function MacroI106FiscalDivergenceCard({
                 {fmtSigned(usRow?.twin_balance_pct, 1, "%")}
               </div>
               <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)]">
-                {`Fiskal ${fmtSigned(usRow?.fiscal_balance_pct, 1, "%")} · CA ${fmtSigned(usRow?.current_account_pct, 1, "%")}`}
+                {`${isId ? "Fiskal" : "Fiscal"} ${fmtSigned(usRow?.fiscal_balance_pct, 1, "%")} · CA ${fmtSigned(usRow?.current_account_pct, 1, "%")}`}
               </div>
             </div>
           </div>
