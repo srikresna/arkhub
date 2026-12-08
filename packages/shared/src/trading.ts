@@ -229,9 +229,10 @@ function finalizeBucket(b: MutableBucket): PerformanceBucketRow {
 }
 
 const SESSION_DEFS: { key: string; label: string }[] = [
-  { key: "london", label: "I · London" },
-  { key: "ny_am", label: "II · NY AM" },
-  { key: "ny_pm", label: "III · NY PM" }
+  { key: "asian", label: "I · Asian" },
+  { key: "london", label: "II · London" },
+  { key: "ny_am", label: "III · NY AM" },
+  { key: "ny_pm", label: "IV · NY PM" }
 ]
 
 const WEEKDAY_DEFS: { key: string; label: string }[] = [

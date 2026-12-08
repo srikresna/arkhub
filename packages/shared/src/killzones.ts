@@ -1,4 +1,4 @@
-export type KillzoneSessionId = "london" | "ny_am" | "ny_pm"
+export type KillzoneSessionId = "asian" | "london" | "ny_am" | "ny_pm"
 
 export type KillzoneEventCategory = "session" | "open" | "sb" | "macro" | "window"
 
@@ -40,6 +40,14 @@ export interface KillzoneSnapshot {
 const hm = (h: number, m: number) => h * 60 + m
 
 export const KILLZONE_EVENTS: readonly KillzoneEventDefinition[] = [
+  {
+    id: "asian_session",
+    session: "asian",
+    category: "session",
+    title: "Asian Session",
+    startMin: hm(20, 0),
+    endMin: hm(24, 0)
+  },
   {
     id: "london_session",
     session: "london",
@@ -250,6 +258,13 @@ export const KILLZONE_SESSIONS: readonly {
   descEn: string
 }[] = [
   {
+    id: "asian",
+    label: "Asian",
+    nySpan: "20:00 – 00:00 NY",
+    descId: "Sesi Asia untuk pembukaan dan akumulasi awal harian.",
+    descEn: "Asian Session for opening liquidity and early daily accumulation."
+  },
+  {
     id: "london",
     label: "London",
     nySpan: "02:00 – 05:00 NY",
@@ -302,13 +317,16 @@ function getCachedTimeZoneFormatter(timeZone: string): Intl.DateTimeFormat {
 }
 
 function resolveActiveSession(nyMinutesOfDay: number): KillzoneSessionId {
+  if (nyMinutesOfDay >= hm(0, 0) && nyMinutesOfDay < hm(7, 0)) {
+    return "london"
+  }
   if (nyMinutesOfDay >= hm(7, 0) && nyMinutesOfDay < hm(12, 0)) {
     return "ny_am"
   }
   if (nyMinutesOfDay >= hm(12, 0) && nyMinutesOfDay < hm(16, 30)) {
     return "ny_pm"
   }
-  return "london"
+  return "asian"
 }
 
 function getTimeZoneParts(date: Date, timeZone: string) {
@@ -443,7 +461,7 @@ export function getKillzoneSnapshot(now: Date = new Date()): KillzoneSnapshot {
     nextKeyEvent
 
   const activeSessionLabel =
-    KILLZONE_SESSIONS.find((s) => s.id === activeSession)?.label ?? "London"
+    KILLZONE_SESSIONS.find((s) => s.id === activeSession)?.label ?? "Asian"
 
   return {
     nyDateLabel: `${ny.weekday}, ${String(ny.day).padStart(2, "0")}/${String(ny.month).padStart(2, "0")}/${ny.year}`,

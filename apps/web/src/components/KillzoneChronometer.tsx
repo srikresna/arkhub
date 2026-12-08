@@ -35,8 +35,16 @@ const SESSION_META: Record<
     ribbonEnd: number
   }
 > = {
-  london: {
+  asian: {
     roman: "I",
+    shortLabel: "Asian",
+    startMin: 20 * 60,
+    endMin: 24 * 60,
+    ribbonStart: 20 * 60,
+    ribbonEnd: 24 * 60
+  },
+  london: {
+    roman: "II",
     shortLabel: "London",
     startMin: 2 * 60,
     endMin: 5 * 60,
@@ -44,7 +52,7 @@ const SESSION_META: Record<
     ribbonEnd: 5 * 60
   },
   ny_am: {
-    roman: "II",
+    roman: "III",
     shortLabel: "NY AM",
     startMin: 7 * 60,
     endMin: 12 * 60,
@@ -52,7 +60,7 @@ const SESSION_META: Record<
     ribbonEnd: 12 * 60
   },
   ny_pm: {
-    roman: "III",
+    roman: "IV",
     shortLabel: "NY PM",
     startMin: 12 * 60,
     endMin: 16 * 60 + 30,
@@ -61,7 +69,7 @@ const SESSION_META: Record<
   }
 }
 
-const SESSION_ORDER: KillzoneSessionId[] = ["london", "ny_am", "ny_pm"]
+const SESSION_ORDER: KillzoneSessionId[] = ["asian", "london", "ny_am", "ny_pm"]
 
 const ROMAN_12_HOURS: { hour: number; label: string; major: boolean }[] = [
   { hour: 0, label: "XII", major: true },
@@ -1133,7 +1141,7 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)]">
+            <div className="grid grid-cols-2 divide-x divide-y divide-[var(--border-subtle)] sm:grid-cols-4 sm:divide-y-0">
               {SESSION_ORDER.map((sid) => {
                 const meta = SESSION_META[sid]
                 const isLive = !snap.isWeekendClosed && snap.activeSession === sid
@@ -1245,9 +1253,10 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
             onChange={(val) => focusSessionOnDial(val)}
             ariaLabel="Select Killzone Watch"
             options={[
-              { value: "london", label: "I · London" },
-              { value: "ny_am", label: "II · NY AM" },
-              { value: "ny_pm", label: "III · NY PM" }
+              { value: "asian", label: "I · Asian" },
+              { value: "london", label: "II · London" },
+              { value: "ny_am", label: "III · NY AM" },
+              { value: "ny_pm", label: "IV · NY PM" }
             ]}
           />
         </div>

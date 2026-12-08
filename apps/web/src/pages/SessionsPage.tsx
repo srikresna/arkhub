@@ -320,8 +320,8 @@ export function SessionsPage() {
           title={isId ? "Killzones, Macros & News" : "Killzones, Macros & News"}
           description={
             isId
-              ? "Jendela waktu London dan New York (WIB/NY) beserta jadwal rilis makro."
-              : "London and New York session windows (WIB/NY) alongside macro release times."
+              ? "Jendela waktu Asian, London, dan New York (WIB/NY) beserta jadwal rilis makro."
+              : "Asian, London, and New York session windows (WIB/NY) alongside macro release times."
           }
           actions={
             <>
