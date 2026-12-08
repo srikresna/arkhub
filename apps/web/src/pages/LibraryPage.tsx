@@ -228,6 +228,8 @@ export function LibraryDetailPage() {
     queryClient.invalidateQueries({
       predicate: (q) => q.queryKey[0] === "resources" && q.queryKey[1] !== "detail"
     })
+    queryClient.invalidateQueries({ queryKey: ["gamification"] })
+    queryClient.invalidateQueries({ queryKey: ["notifications"] })
   }, [detailQuery.data?.resource.id, queryClient])
 
   if (detailQuery.isLoading) {

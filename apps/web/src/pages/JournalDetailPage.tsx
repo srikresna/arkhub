@@ -62,6 +62,7 @@ export function JournalDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["journal"] })
       queryClient.invalidateQueries({ queryKey: ["gamification"] })
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
       notify(
         locale === "id"
           ? "Jurnal dikirim ke antrean review mentor."
@@ -77,6 +78,7 @@ export function JournalDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["journal"] })
       queryClient.invalidateQueries({ queryKey: ["gamification"] })
+      queryClient.invalidateQueries({ queryKey: ["notifications"] })
       queryClient.invalidateQueries({ queryKey: ["playbooks"] })
       queryClient.invalidateQueries({ queryKey: ["reviews-ritual"] })
       notify(locale === "id" ? "Jurnal dihapus." : "Trade deleted.", "info")

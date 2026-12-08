@@ -11,6 +11,7 @@ import {
 } from "react"
 import { useReducedMotion } from "motion/react"
 import { cn } from "@/lib/utils"
+import { playSound } from "@/lib/soundEffects"
 import { DotPattern, MagicCard } from "../magic/MagicPrimitives"
 import { Button as ShadcnButton } from "./button"
 import { Card as ShadcnCard } from "./card"
@@ -246,7 +247,10 @@ export function SegmentedTabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
-            onClick={() => onChange(opt.value)}
+            onClick={() => {
+              if (opt.value !== value) playSound("tick")
+              onChange(opt.value)
+            }}
             className={cn(
               "relative z-10 shrink-0 whitespace-nowrap rounded-[6px] font-medium transition-colors duration-100",
               compact ? "h-7 px-2.5 text-xs" : "h-8.5 px-3 text-xs sm:px-3.5",
@@ -457,7 +461,10 @@ export function FilterPillGroup<T extends string>({
             key={opt.value}
             type="button"
             aria-pressed={active}
-            onClick={() => onChange(opt.value)}
+            onClick={() => {
+              if (opt.value !== value) playSound("tick")
+              onChange(opt.value)
+            }}
             className={cn(
               "h-9 whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition-colors duration-150 active:scale-[0.98]",
               active
@@ -561,7 +568,10 @@ export function UnderlineTabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
-            onClick={() => onChange(opt.value)}
+            onClick={() => {
+              if (opt.value !== value) playSound("tick")
+              onChange(opt.value)
+            }}
             className={cn(
               "relative inline-flex min-h-[36px] whitespace-nowrap items-center gap-1.5 rounded-[3px] px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-[30px]",
               active

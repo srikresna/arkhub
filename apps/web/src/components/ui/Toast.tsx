@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { CheckCircle, Info, WarningCircle, X } from "@phosphor-icons/react"
 import { cn } from "../../lib/cn"
+import { playSound } from "../../lib/soundEffects"
 
 type ToastTone = "success" | "error" | "info"
 
@@ -28,6 +29,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const notify = useCallback(
     (message: string, tone: ToastTone = "info") => {
       const id = crypto.randomUUID()
+      if (tone === "success") playSound("success")
+      else if (tone === "error") playSound("error")
       setItems((prev) => [...prev.slice(-3), { id, message, tone }])
       window.setTimeout(() => {
         setItems((prev) => prev.filter((item) => item.id !== id))

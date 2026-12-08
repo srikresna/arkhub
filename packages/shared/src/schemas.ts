@@ -260,6 +260,8 @@ export const NotificationCategorySchema = Schema.Literal(
   "live_session",
   "daily_plan",
   "streak",
+  "badge_unlock",
+  "rank_up",
   "system"
 )
 export type NotificationCategory = typeof NotificationCategorySchema.Type

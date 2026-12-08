@@ -390,6 +390,7 @@ export function PlansPage() {
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: ["plans"] })
     queryClient.invalidateQueries({ queryKey: ["gamification"] })
+    queryClient.invalidateQueries({ queryKey: ["notifications"] })
   }
 
   const createMutation = useMutation({

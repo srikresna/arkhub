@@ -8,7 +8,8 @@ import {
   Compass,
   Copy,
   DiscordLogo,
-  PaperPlaneTilt
+  PaperPlaneTilt,
+  SpeakerHigh
 } from "@phosphor-icons/react"
 import {
   DEFAULT_REMINDER_PREFERENCES,
@@ -38,6 +39,12 @@ import {
   Switch
 } from "../components/ui/Primitives"
 import { useToast } from "../components/ui/Toast"
+import {
+  isSoundEnabled,
+  playSound,
+  setSoundEnabled,
+  subscribeSoundEnabled
+} from "../lib/soundEffects"
 
 const TgCodeCountdown = memo(function TgCodeCountdown({ expiresAt }: { expiresAt: string }) {
   const computeRemaining = () => {
@@ -91,8 +98,11 @@ export function SettingsPage() {
   const [copied, setCopied] = useState(false)
   const [confirmUnlink, setConfirmUnlink] = useState(false)
   const [discordConnecting, setDiscordConnecting] = useState(false)
+  const [soundEnabled, setSoundEnabledState] = useState(() => isSoundEnabled())
   const copyTimerRef = useRef<number | null>(null)
   const isMountedRef = useRef(true)
+
+  useEffect(() => subscribeSoundEnabled(setSoundEnabledState), [])
 
   const profileQuery = useQuery({
     queryKey: ["gamification", "profile", "me"],
@@ -848,6 +858,40 @@ export function SettingsPage() {
               { value: "dark", label: "Obsidian Dark" }
             ]}
           />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-4">
+          <div>
+            <p className="text-sm text-[var(--ink-primary)]">
+              {isId ? "Efek Suara Interaktif" : "Interactive Sound Effects"}
+            </p>
+            <p className="text-xs text-[var(--ink-muted)]">
+              {isId
+                ? "Chime halus saat buka medali, naik Rank Φ, simpan jurnal, dan navigasi tab."
+                : "Subtle chimes for badge unlocks, Rank Φ promotions, saved actions, and tab switches."}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => playSound("badge_unlock", true)}
+              className="gap-1.5"
+            >
+              <SpeakerHigh size={14} aria-hidden="true" />
+              <span>{isId ? "Tes Suara" : "Preview"}</span>
+            </Button>
+            <Switch
+              inline
+              checked={soundEnabled}
+              onChange={(next) => {
+                setSoundEnabled(next)
+                if (next) playSound("success", true)
+              }}
+              label={soundEnabled ? (isId ? "Aktif" : "On") : isId ? "Senyap" : "Muted"}
+            />
+          </div>
         </div>
       </MagicCard>
 

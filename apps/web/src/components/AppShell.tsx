@@ -14,6 +14,7 @@ import { getWatchUrl } from "../lib/watchUrl"
 import { AnimatedThemeToggler } from "./magic/MagicPrimitives"
 import { Badge, SegmentedTabs } from "./ui/Primitives"
 import { BrandMark } from "./BrandMark"
+import { MilestoneCelebration } from "./MilestoneCelebration"
 import { NotificationBell } from "./NotificationBell"
 import { cn } from "../lib/cn"
 
@@ -38,9 +39,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [avatarError, setAvatarError] = useState(false)
   const [adminExpanded, setAdminExpanded] = useState(() =>
     location.pathname.startsWith("/admin")
   )
+
+  useEffect(() => {
+    setAvatarError(false)
+  }, [me?.user.image])
 
   const gamificationQuery = useQuery({
     queryKey: ["gamification", "me"],
@@ -291,12 +297,21 @@ export function AppShell({ children }: { children: ReactNode }) {
                   )}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)] text-sm font-semibold text-[var(--accent-phi)]"
-                      style={{ fontFamily: '"Times New Roman", Times, Georgia, serif' }}
-                    >
-                      {rank?.roman ?? "I"}
-                    </span>
+                    {me.user.image && !avatarError ? (
+                      <img
+                        src={me.user.image}
+                        alt={me.user.name}
+                        onError={() => setAvatarError(true)}
+                        className="h-8 w-8 shrink-0 rounded-lg border border-[var(--accent-phi)]/45 object-cover"
+                      />
+                    ) : (
+                      <span
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)] text-sm font-semibold text-[var(--accent-phi)]"
+                        style={{ fontFamily: '"Times New Roman", Times, Georgia, serif' }}
+                      >
+                        {rank?.roman ?? "I"}
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-[var(--ink-primary)]">
                         {me.user.name}
@@ -349,7 +364,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                       : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
                   )}
                 >
-                  <UserCircle size={18} weight={profileActive ? "fill" : "regular"} aria-hidden="true" />
+                  {me?.user.image && !avatarError ? (
+                    <img
+                      src={me.user.image}
+                      alt={me.user.name}
+                      onError={() => setAvatarError(true)}
+                      className="h-6 w-6 rounded-md border border-[var(--accent-phi)]/45 object-cover"
+                    />
+                  ) : (
+                    <UserCircle size={18} weight={profileActive ? "fill" : "regular"} aria-hidden="true" />
+                  )}
                 </Link>
                 <Link
                   to="/app/settings"
@@ -577,7 +601,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex min-h-[42px] items-center gap-3 rounded-lg px-2.5 text-sm text-[var(--ink-primary)]"
                   >
-                    <UserCircle size={18} aria-hidden="true" />
+                    {me?.user.image && !avatarError ? (
+                      <img
+                        src={me.user.image}
+                        alt={me.user.name}
+                        onError={() => setAvatarError(true)}
+                        className="h-5 w-5 rounded-md border border-[var(--accent-phi)]/45 object-cover"
+                      />
+                    ) : (
+                      <UserCircle size={18} aria-hidden="true" />
+                    )}
                     <span>{t.nav.profile}</span>
                   </Link>
                   <Link
@@ -624,6 +657,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </motion.div>
         ) : null}
       </AnimatePresence>
+      <MilestoneCelebration />
     </div>
   )
 }

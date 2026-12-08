@@ -8,6 +8,7 @@ import {
   tradeReviews,
   tradingPlans,
   userGamificationProfiles,
+  userNotifications,
   users,
   weeklyChallengeParticipants,
   weeklyChallenges
@@ -383,6 +384,7 @@ export function syncUserMilestonesEffect(
               .select({
                 id: users.id,
                 name: users.name,
+                locale: users.locale,
                 image: users.image,
                 discordUserId: users.discordUserId,
                 discordUsername: users.discordUsername,
@@ -684,7 +686,17 @@ export function syncUserMilestonesEffect(
     if (profile && !isReadOnly) {
       const earnedTierKeys: string[] = []
       const newlyEarnedLabels: string[] = []
+      const newlyEarnedNotifs: {
+        id: string
+        userId: string
+        category: "badge_unlock" | "rank_up"
+        title: string
+        body: string
+        actionPath: string
+        dedupeKey: string
+      }[] = []
       const prevNotifiedSet = new Set(profile.notifiedBadgeIds)
+      const isId = userRow.locale !== "en"
 
       for (const b of summary.badges) {
         for (const tier of b.tiers) {
@@ -693,11 +705,40 @@ export function syncUserMilestonesEffect(
           earnedTierKeys.push(tierKey)
           if (!prevNotifiedSet.has(tierKey) && !(tier.level === 1 && prevNotifiedSet.has(b.id))) {
             newlyEarnedLabels.push(`${b.titleEn} · Tier ${tier.roman} (${tier.name})`)
+            newlyEarnedNotifs.push({
+              id: crypto.randomUUID(),
+              userId,
+              category: "badge_unlock",
+              title: isId
+                ? `${b.titleId} · Tier ${tier.roman} (${tier.name})`
+                : `${b.titleEn} · Tier ${tier.roman} (${tier.name})`,
+              body: isId
+                ? `${b.descriptionId} · +${tier.rewardPoints.toLocaleString()} ΦP`
+                : `${b.descriptionEn} · +${tier.rewardPoints.toLocaleString()} ΦP`,
+              actionPath: "/app/profile",
+              dedupeKey: `badge_unlock:${tierKey}`
+            })
           }
         }
       }
 
       const rankedUp = summary.rank.level > profile.lastNotifiedRankLevel
+
+      if (rankedUp) {
+        newlyEarnedNotifs.unshift({
+          id: crypto.randomUUID(),
+          userId,
+          category: "rank_up",
+          title: isId
+            ? `Naik Rank Φ · ${summary.rank.roman} ${summary.rank.name}`
+            : `Rank Up Φ · ${summary.rank.roman} ${summary.rank.name}`,
+          body: isId
+            ? `${summary.phiPoints.toLocaleString()} ΦP tercapai. ${summary.rank.taglineId}`
+            : `${summary.phiPoints.toLocaleString()} ΦP reached. ${summary.rank.taglineEn}`,
+          actionPath: "/app/profile",
+          dedupeKey: `rank_up:${summary.rank.level}`
+        })
+      }
 
       if (rankedUp || newlyEarnedLabels.length > 0) {
         const nextNotifiedBadges = Array.from(
@@ -716,6 +757,19 @@ export function syncUserMilestonesEffect(
               .where(eq(userGamificationProfiles.userId, userId)),
           "gamificationPersistMilestones"
         )
+
+        if (newlyEarnedNotifs.length > 0) {
+          yield* dbService
+            .query(
+              (db) =>
+                db
+                  .insert(userNotifications)
+                  .values(newlyEarnedNotifs)
+                  .onConflictDoNothing(),
+              "gamificationInsertMilestoneNotifs"
+            )
+            .pipe(Effect.catchAll(() => Effect.void))
+        }
 
         if (
           options?.enqueueNotification !== false &&

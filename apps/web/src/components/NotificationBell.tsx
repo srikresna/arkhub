@@ -8,9 +8,11 @@ import {
   Check,
   Clock,
   Flame,
+  Medal,
   Newspaper,
   Notebook,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Trophy
 } from "@phosphor-icons/react"
 import type { NotificationCategory } from "@phark/shared"
 import { api, type NotificationItem } from "../lib/api"
@@ -34,6 +36,10 @@ function CategoryIcon({ category }: { category: NotificationCategory }) {
       return <Notebook size={14} className="text-[var(--accent-phi)]" aria-hidden="true" />
     case "streak":
       return <Flame size={14} className="text-[var(--accent-phi)]" aria-hidden="true" />
+    case "badge_unlock":
+      return <Medal size={14} weight="fill" className="text-[var(--accent-phi)]" aria-hidden="true" />
+    case "rank_up":
+      return <Trophy size={14} weight="fill" className="text-[var(--accent-phi)]" aria-hidden="true" />
     default:
       return <Bell size={14} className="text-[var(--ink-secondary)]" aria-hidden="true" />
   }

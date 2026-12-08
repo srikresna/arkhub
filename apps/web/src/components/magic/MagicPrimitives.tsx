@@ -15,6 +15,7 @@ import {
   AnimatedListItem
 } from "@/components/ui/animated-list"
 import { AnimatedThemeToggler as OfficialThemeToggler } from "@/components/ui/animated-theme-toggler"
+import { playSound } from "@/lib/soundEffects"
 
 export { OfficialDotPattern as DotPattern, OfficialGridPattern as GridPattern, AnimatedListItem }
 
@@ -32,7 +33,10 @@ export function AnimatedThemeToggler({
   return (
     <OfficialThemeToggler
       theme={theme}
-      onThemeChange={() => onToggle()}
+      onThemeChange={() => {
+        playSound("tick")
+        onToggle()
+      }}
       aria-label={ariaLabel ?? (theme === "light" ? "Switch to dark theme" : "Switch to light theme")}
       className={cn(
         "inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] [&_svg]:size-4",

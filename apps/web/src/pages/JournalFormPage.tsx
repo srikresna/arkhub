@@ -393,6 +393,7 @@ export function JournalFormPage() {
 
       await queryClient.invalidateQueries({ queryKey: ["journal"] })
       await queryClient.invalidateQueries({ queryKey: ["gamification"] })
+      await queryClient.invalidateQueries({ queryKey: ["notifications"] })
       await queryClient.invalidateQueries({ queryKey: ["plans"] })
       await queryClient.invalidateQueries({ queryKey: ["playbooks"] })
       await queryClient.invalidateQueries({ queryKey: ["reviews-ritual"] })

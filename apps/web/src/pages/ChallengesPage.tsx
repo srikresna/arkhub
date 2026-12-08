@@ -124,6 +124,7 @@ export function ChallengesPage() {
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: ["challenges"] })
     queryClient.invalidateQueries({ queryKey: ["gamification"] })
+    queryClient.invalidateQueries({ queryKey: ["notifications"] })
   }
 
   const joinMutation = useMutation({
