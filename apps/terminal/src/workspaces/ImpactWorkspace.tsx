@@ -29,13 +29,14 @@ import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   ASSET_MACRO_OVERLAY_IDS,
-  SYMBOL_TO_CME_OPT_CODE,
+  buildCmeReferenceLevelsForSymbol,
   canonicalAssetToRecomputed,
   humanizeImpactToken,
   isAssetDisplayOnlyPendingRq09,
   isAssetVetoActive,
   resolveImpactSelectedAsset,
   verdictVariant,
+  type CmeOptionWallRow,
   type ShapleyViewData
 } from "./impact/impactHelpers"
 import { ImpactAssetList } from "./impact/ImpactAssetList"
@@ -303,30 +304,10 @@ export function ImpactWorkspace() {
   )
 
   const cmeReferenceLevels = useMemo<ChartReferenceLevel[]>(() => {
-    if (!selectedAsset) return []
-    const optCode = SYMBOL_TO_CME_OPT_CODE[selectedAsset.symbol]
-    if (!optCode) return []
     const summary = futuresFlowQuery.data?.summary as {
-      readonly options_summary?: readonly {
-        readonly product_code: string
-        readonly call_wall: number | null
-        readonly put_wall: number | null
-        readonly max_pain?: number | null
-      }[]
+      readonly options_summary?: readonly CmeOptionWallRow[]
     } | null
-    const row = summary?.options_summary?.find((o) => o.product_code === optCode)
-    if (!row) return []
-    const out: ChartReferenceLevel[] = []
-    if (typeof row.call_wall === "number" && Number.isFinite(row.call_wall)) {
-      out.push({ id: "cme_call_wall", label: "CME Call Wall", value: row.call_wall, color: "var(--semantic-profit)" })
-    }
-    if (typeof row.put_wall === "number" && Number.isFinite(row.put_wall)) {
-      out.push({ id: "cme_put_wall", label: "CME Put Wall", value: row.put_wall, color: "var(--semantic-loss)" })
-    }
-    if (typeof row.max_pain === "number" && Number.isFinite(row.max_pain)) {
-      out.push({ id: "cme_max_pain", label: "CME Max Pain", value: row.max_pain, color: "var(--accent-phi)" })
-    }
-    return out
+    return [...buildCmeReferenceLevelsForSymbol(selectedAsset?.symbol, summary?.options_summary)]
   }, [selectedAsset, futuresFlowQuery.data?.summary])
 
   const range52wText =

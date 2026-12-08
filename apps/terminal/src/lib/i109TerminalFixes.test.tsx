@@ -333,8 +333,8 @@ describe("I-109 P2 fixes: FX overlay formatting, receipts alignment, lead-lag as
   test("audit receipts and card descriptions match live Python formulas, thresholds, and weights", () => {
     const fvReceipt = buildMacroFairValueReceipt({ asOf: "2026-12-07", models: {} })
     expect(fvReceipt.formula).toContain("e_t / rms_126(e)")
-    expect(fvReceipt.formula).toContain("-4.4185")
-    expect(humanizeDecoupleReason("WEAK_ECM_TSTAT", false)).toContain("-4.4185")
+    expect(fvReceipt.formula).toContain("-2.87")
+    expect(humanizeDecoupleReason("WEAK_ECM_TSTAT", false)).toContain("-2.87")
 
     const clockReceipt = buildSectorClockReceipt({ as_of: "2026-12-07", sectors: [] })
     expect(clockReceipt.formula).toContain("JdK Double-WMA")

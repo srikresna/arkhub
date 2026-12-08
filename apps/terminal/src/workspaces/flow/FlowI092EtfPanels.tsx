@@ -13,7 +13,7 @@ import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
-import { humanizeFlowToken } from "./flowLabels"
+import { humanizeFlowToken, resolveFriendlyEtfName } from "./flowLabels"
 import { FlowI101CorpSovEtfCard } from "./FlowI101CorpSovEtfCard"
 
 interface OfacShadowFleetPayload {
@@ -562,12 +562,12 @@ export function FmpEtfTrackerCard({ isId, tracker, asOfUtc }: FmpEtfTrackerCardP
                         <td className="px-2.5 py-1.5">
                           <div className="flex min-w-0 items-baseline gap-1.5">
                             <span className="shrink-0 font-semibold text-[var(--accent-phi)]">{e.symbol}</span>
-                            {e.name && (
+                            {resolveFriendlyEtfName(e.symbol, e.name) && (
                               <span
-                                title={e.name}
+                                title={resolveFriendlyEtfName(e.symbol, e.name)}
                                 className="hidden max-w-[220px] truncate font-sans text-[10px] text-[var(--ink-muted)] sm:inline-block lg:max-w-[300px]"
                               >
-                                {e.name}
+                                {resolveFriendlyEtfName(e.symbol, e.name)}
                               </span>
                             )}
                           </div>

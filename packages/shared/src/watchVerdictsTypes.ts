@@ -1,3 +1,5 @@
+import { formatGroupedDecimal } from "./watchCalendarFormat"
+
 export type VerdictLang = "id" | "en"
 export type VerdictFreq = "D" | "W" | "M" | "Q"
 export type VerdictSeverity = "calm" | "watch" | "stress" | "opportunity"
@@ -122,12 +124,17 @@ export function fmtUnitValue(value: number, unit: string, lang: VerdictLang): st
     return `${sign}$${fmtNum(Math.abs(value), 1, lang)}B`
   }
   if (u === "usd_m" || u === "$m" || u === "musd") {
+    const absVal = Math.abs(value)
     const sign = value > 0 ? "+" : value < 0 ? "-" : ""
-    return `${sign}$${fmtNum(Math.abs(value), 1, lang)}M`
+    const numStr =
+      absVal >= 1000 ? formatGroupedDecimal(absVal, 1, lang) : fmtNum(absVal, 1, lang)
+    return `${sign}$${numStr}M`
   }
   if (u === "price" || u === "usd") {
-    const digits = Math.abs(value) >= 100 ? 0 : Math.abs(value) >= 10 ? 2 : 4
-    return `$${fmtNum(value, digits, lang)}`
+    const absVal = Math.abs(value)
+    const digits = absVal >= 100 ? 0 : absVal >= 10 ? 2 : 4
+    const sign = value < 0 ? "-" : ""
+    return `${sign}$${fmtNum(absVal, digits, lang)}`
   }
   if (u === "k" || u === "thousands") {
     return `${fmtNum(value, 0, lang)}K`

@@ -6,7 +6,6 @@ import { useTerminal } from "@/context/TerminalContext"
 import {
   watchApi,
   type QuantDivergenceAssetEntry,
-  type QuantDivergenceClassification,
   type QuantDivergenceMarketOverlays
 } from "@/lib/api"
 import { buildDivergenceReceipt } from "@/lib/auditReceipts"
@@ -21,24 +20,9 @@ import { DivergenceAssetCard } from "@/components/divergence/DivergenceAssetCard
 import type { DivergenceFilter } from "@/components/divergence/divergenceHelpers"
 import { FlowDivergenceOverlaysCard } from "./FlowDivergenceOverlaysCard"
 
-export function resolveEffectiveDivergenceClassification(
-  entry: Pick<QuantDivergenceAssetEntry, "classification" | "instScore" | "retailScore" | "divergenceScore">
-): QuantDivergenceClassification {
-  if (entry.classification !== "NEUTRAL") return entry.classification
-  const delta =
-    typeof entry.divergenceScore === "number" && Number.isFinite(entry.divergenceScore)
-      ? entry.divergenceScore
-      : typeof entry.instScore === "number" &&
-          Number.isFinite(entry.instScore) &&
-          typeof entry.retailScore === "number" &&
-          Number.isFinite(entry.retailScore)
-        ? entry.instScore - entry.retailScore
-        : null
-  if (delta !== null && Math.abs(delta) >= 70) {
-    return delta > 0 ? "CONTRARIAN_BULLISH" : "CONTRARIAN_BEARISH"
-  }
-  return entry.classification
-}
+import { resolveEffectiveDivergenceClassification } from "@/lib/i110TerminalHelpers"
+
+export { resolveEffectiveDivergenceClassification }
 
 export function normalizeDivergenceEntry(entry: QuantDivergenceAssetEntry): QuantDivergenceAssetEntry {
   const effectiveCls = resolveEffectiveDivergenceClassification(entry)

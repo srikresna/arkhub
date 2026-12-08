@@ -547,7 +547,7 @@ describe("watchVerdicts Tier A flagship rules bilingual output", () => {
     const rawUnit = "fraction (0.0044 = 44 bps; ×10^4 → bps in the view/unit-registry)"
     const cdsId = generateLiveVerdict({
       metricId: "EODHD:CDS_US",
-      label: "US Sovereign 5Y CDS",
+      label: "US Sovereign 10Y CDS",
       block: "F",
       lang: "id",
       value: 0.0044,
@@ -566,7 +566,7 @@ describe("watchVerdicts Tier A flagship rules bilingual output", () => {
 
     const cdsEn = generateLiveVerdict({
       metricId: "EODHD:CDS_US",
-      label: "US Sovereign 5Y CDS",
+      label: "US Sovereign 10Y CDS",
       block: "F",
       lang: "en",
       value: 0.0044,

@@ -277,8 +277,8 @@ const SERIES_GUIDES: Readonly<Record<string, SeriesBeginnerGuide>> = {
     readEn: "Sign −1: negative (< 0) = looser than average financial conditions; positive (> 0) = tight/stressed."
   },
   "EODHD:CDS_US": {
-    explainsId: "Premi asuransi risiko gagal bayar obligasi pemerintah AS tenor 5 tahun (US 5Y Sovereign Credit Default Swap) dalam satuan basis poin (bps).",
-    explainsEn: "5-year US Sovereign Credit Default Swap (CDS) spread in basis points (bps), pricing insurance against US government default risk.",
+    explainsId: "Premi asuransi risiko gagal bayar obligasi pemerintah AS tenor 10 tahun (US 10Y Sovereign Credit Default Swap, Damodaran via EODHD) dalam satuan basis poin (bps).",
+    explainsEn: "10-year US Sovereign Credit Default Swap (CDS) spread (Damodaran via EODHD) in basis points (bps), pricing insurance against US government default risk.",
     readId: "Sign −1: spread rendah (~25–45 bps) menandakan kepercayaan fiskal stabil; lonjakan cepat di atas 55–70 bps menandai stres plafon utang atau risiko fiskal AS.",
     readEn: "Sign −1: low spreads (~25–45 bps) reflect stable fiscal confidence; rapid spikes above 55–70 bps flag US debt-ceiling or sovereign fiscal stress."
   },
@@ -323,6 +323,18 @@ const SERIES_GUIDES: Readonly<Record<string, SeriesBeginnerGuide>> = {
     explainsEn: "NY Fed Standing Repo Facility daily take-up (USD): liquidity backstop for primary dealers.",
     readId: "Biasanya mendekati $0; lonjakan miliaran USD pada akhir bulan/kuartal menandakan tekanan likuiditas pasar uang.",
     readEn: "Normally near $0; multi-billion take-up signals money-market liquidity strain."
+  },
+  "STABLE:USDC_CHG30D_PCT": {
+    explainsId: "Perubahan persentase 30 hari pasokan beredar stablecoin USDC (dalam %): proksi aliran dolar kripto yang teregulasi AS.",
+    explainsEn: "30-day percentage change in circulating USDC stablecoin supply (%): regulated US dollar on-chain liquidity impulse.",
+    readId: "Pertumbuhan positif menunjukkan pencetakan dolar baru masuk ke ekosistem kripto (tailwind likuiditas); kontraksi negatif menandai arus keluar modal.",
+    readEn: "Positive 30D growth signals net fiat-to-crypto dollar minting (liquidity tailwind); negative readings reflect capital redemptions."
+  },
+  "CBOE:PC_DJX": {
+    explainsId: "Rasio volume Put/Call opsi indeks Dow Jones 1/100 (DJX) di CBOE: ukuran sentimen lindung nilai opsi pada indeks Dow.",
+    explainsEn: "CBOE Dow Jones Industrial Average 1/100 Index (DJX) options Put/Call volume ratio: hedging sentiment gauge on Dow index options.",
+    readId: "Rasio tinggi menandakan permintaan proteksi penurunan (hedging) atau kecemasan pasar; lonjakan ekstrem pada volume tipis perlu dikonfirmasi dengan rasio SPX/Total.",
+    readEn: "Elevated ratios signal heavier downside hedging demand; extreme spikes on thin DJX volume should be cross-checked against SPX and Total P/C ratios."
   }
 }
 

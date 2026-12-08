@@ -347,10 +347,10 @@ export function MacroFedCreditPanel({ isId, deepBundles }: MacroFedCreditPanelPr
       {bankCredit?.ebp_history && bankCredit.ebp_history.length > 2 && (
         <div className="mb-3 h-40 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={[...bankCredit.ebp_history]} margin={{ left: 0, right: 10 }}>
+            <AreaChart data={[...bankCredit.ebp_history]} margin={{ left: 16, right: 10 }}>
               <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
               <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={20} />
-              <YAxis unit="pp" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={38} />
+              <YAxis unit="pp" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={56} />
               <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
               <ReferenceLine y={0} stroke="var(--border-strong)" />
               <ReferenceLine y={0.5} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
@@ -415,10 +415,10 @@ export function MacroFedCreditPanel({ isId, deepBundles }: MacroFedCreditPanelPr
           </div>
           <div className="h-32 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={bisGapHistory} margin={{ left: 0, right: 10 }}>
+              <AreaChart data={bisGapHistory} margin={{ left: 12, right: 10 }}>
                 <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                 <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 9 }} minTickGap={22} />
-                <YAxis unit="pp" tick={{ fill: "var(--ink-muted)", fontSize: 9 }} width={38} />
+                <YAxis unit="pp" tick={{ fill: "var(--ink-muted)", fontSize: 9 }} width={52} />
                 <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
                 <ReferenceLine y={0} stroke="var(--border-strong)" />
                 <ReferenceLine y={2} stroke={palette.amber} strokeDasharray="3 3" />

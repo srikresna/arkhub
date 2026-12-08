@@ -96,24 +96,9 @@ export function extractCatalogSeriesId(raw: string | null): string | null {
   return nonPrice ?? matches[0] ?? null
 }
 
-export function humanizeDecoupleReason(code: string, isId: boolean): string {
-  const up = code.toUpperCase()
-  if (up === "SLOW_OR_NO_MEAN_REVERSION") {
-    return isId ? "Mean-reversion terlalu lambat (HL > 138h)" : "Slow/No mean reversion (HL > 138d)"
-  }
-  if (up === "WEAK_ECM_TSTAT") {
-    return isId
-      ? "t-stat ECM lemah (> MacKinnon EG 5% CV -4.4185, k=4)"
-      : "Weak ECM t-stat (> MacKinnon EG 5% CV -4.4185, k=4)"
-  }
-  if (up === "LOW_OOS_R2") {
-    return isId ? "R² Out-of-Sample rendah (< 0.15)" : "Low Out-of-Sample R² (< 0.15)"
-  }
-  if (up === "INSUFFICIENT_ECM_HISTORY") {
-    return isId ? "Histori ECM belum memadai" : "Insufficient ECM history"
-  }
-  return code
-}
+import { humanizeDecoupleReason } from "@/lib/i110TerminalHelpers"
+
+export { humanizeDecoupleReason }
 
 export function normalizeAnchorModel(key: string, raw: unknown): NormalizedAnchorModel | null {
   const r = fvAsRec(raw)

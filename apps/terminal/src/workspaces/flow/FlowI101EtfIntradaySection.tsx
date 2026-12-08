@@ -15,6 +15,7 @@ import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTooltip"
+import { resolveFriendlyEtfName } from "./flowLabels"
 import {
   fmtFixed,
   fmtSigned,
@@ -186,7 +187,7 @@ export function FlowI101EtfIntradaySection({
                       <td className="px-2.5 py-1.5">
                         <span className="font-semibold text-[var(--accent-phi)]">{e.symbol}</span>{" "}
                         <span className="hidden font-sans text-[10px] text-[var(--ink-muted)] sm:inline">
-                          {e.name}
+                          {resolveFriendlyEtfName(e.symbol, e.name)}
                         </span>
                       </td>
                       <td className="px-2 py-1.5 text-[10px] text-[var(--ink-secondary)]">{e.category}</td>

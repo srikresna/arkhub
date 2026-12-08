@@ -30,8 +30,8 @@ html.light,
   --bg-surface: #ffffff;
   --bg-subtle: #efece6;
   --ink-primary: #0b0b0c;
-  --ink-secondary: #4a4a4f;
-  --ink-muted: #595960;
+  --ink-secondary: #3f3f46;
+  --ink-muted: #4b4b54;
   --border-subtle: #dfddd7;
   --border-strong: #787772;
   --semantic-profit: #146c43;
@@ -70,6 +70,19 @@ html.light,
   --border: var(--border-subtle);
   --input: var(--border-strong);
   --ring: var(--accent-phi);
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--ink-primary);
+  --color-card: var(--bg-surface);
+  --color-card-foreground: var(--ink-primary);
+  --color-popover: var(--bg-surface);
+  --color-popover-foreground: var(--ink-primary);
+  --color-secondary: var(--bg-subtle);
+  --color-secondary-foreground: var(--ink-primary);
+  --color-muted: var(--bg-subtle);
+  --color-muted-foreground: var(--ink-muted);
+  --color-accent: var(--bg-subtle);
+  --color-accent-foreground: var(--ink-primary);
+  --color-border: var(--border-subtle);
   color-scheme: light;
 }
 

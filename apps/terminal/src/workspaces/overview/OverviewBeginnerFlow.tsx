@@ -9,7 +9,8 @@ import type {
   MorningDigestPayload,
   WatchMacroResponse
 } from "@/lib/api"
-import { formatSigned } from "@/lib/format"
+import { formatSigned, localizeMaterialChangeMetric } from "@/lib/format"
+import { stripDuplicateCalendarCountryPrefix } from "@/workspaces/events/intelHelpers"
 import { buildWikiUrl, type PageId } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { DailyAssetStoryCard } from "@/components/DailyAssetStoryCard"
@@ -186,7 +187,12 @@ export function OverviewDailyDigestSection({
                     </div>
                     {ch.metric && (
                       <span className="font-mono-num shrink-0 text-[10px] font-semibold text-[var(--accent-phi)]">
-                        {ch.metric}
+                        {localizeMaterialChangeMetric(
+                          ch.metric,
+                          isId,
+                          (ch as { readonly metric_en?: string | null }).metric_en,
+                          (ch as { readonly metric_id?: string | null }).metric_id
+                        )}
                       </span>
                     )}
                   </div>
@@ -247,7 +253,9 @@ export function OverviewDailyDigestSection({
                       >
                         {ev.country}
                       </Badge>
-                      <span className="truncate font-medium text-foreground">{ev.name}</span>
+                      <span className="truncate font-medium text-foreground">
+                        {stripDuplicateCalendarCountryPrefix(ev.name, ev.country) || ev.name}
+                      </span>
                     </div>
                   </div>
                   {(ev.actual !== null || ev.consensus !== null || ev.previous !== null) && (

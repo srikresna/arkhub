@@ -62,6 +62,10 @@ export function resolveFairValueDeepDiveSymbol(symbol: string): string {
   return FAIR_VALUE_DEEP_DIVE_ALIAS[key] ?? key
 }
 
+import { resolveBeiVsExpInfBp } from "@/lib/i110TerminalHelpers"
+
+export { resolveBeiVsExpInfBp }
+
 export interface MacroFairValueCardProps {
   readonly isId?: boolean
   readonly defaultAnchor?: string
@@ -113,7 +117,7 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
   const irpModelBp =
     fvAsNum(irpBlock?.irpModel10yBp) ?? (irp10y !== null ? Number((irp10y * 100).toFixed(1)) : null)
   const tipsLiq10yBp = fvAsNum(query.data?.tipsLiq10yBp ?? irpBlock?.tipsLiq10yBp)
-  const irpMktMinusModelBp = fvAsNum(irpBlock?.irpMarketMinusModelBp)
+  const beiVsExpInfBp = resolveBeiVsExpInfBp(irpBlock)
   const t10yiePct = fvAsNum(irpBlock?.t10yiePct)
   const expinf10yPct = fvAsNum(irpBlock?.expinf10yPct)
   const okCount = fvAsNum(fvRoot?.okCount) ?? models.filter((m) => m.status === "ok").length
@@ -221,7 +225,7 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
           {models.length > 0 && (
             <AuditExportMenu
               title="Cross-Asset Macro Fair-Value Residual Z"
-              formula="Z_FV = e_t / rms_126(e) (uncentered RMS); PIT 504D Rolling Ridge + 252D ECM Gate (MacKinnon EG 5% CV -4.4185 for k=4)"
+              formula="Z_FV = e_t / rms_126(e) (uncentered RMS); PIT 504D Rolling Ridge + 252D ECM Gate (OOS DF N=1 5% CV -2.87, MacKinnon 2010 N=1 OOS)"
               csvFilename="arkwatch-macro-fair-value.csv"
               csvHeaders={[
                 "anchor",
@@ -329,8 +333,8 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
                 {isId ? "BEI vs Ekspektasi Model" : "BEI vs Model ExpInf"}
               </div>
               <div className="font-mono-num mt-1 text-base font-semibold text-foreground">
-                {irpMktMinusModelBp !== null
-                  ? `${irpMktMinusModelBp >= 0 ? "+" : ""}${irpMktMinusModelBp.toFixed(1)} bp`
+                {beiVsExpInfBp !== null
+                  ? `${beiVsExpInfBp >= 0 ? "+" : ""}${beiVsExpInfBp.toFixed(1)} bp`
                   : "—"}
               </div>
               <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)]">

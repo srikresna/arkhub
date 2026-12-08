@@ -28,6 +28,9 @@ export function resolveDatabaseUrl(connectionString?: string): string {
 export interface CreateDbClientOptions {
   readonly max?: number
   readonly onclose?: (connId: number) => void
+  readonly idleTimeoutSeconds?: number | null
+  readonly maxLifetimeSeconds?: number | null
+  readonly keepAliveSeconds?: number | null
 }
 
 export function createDbClient(
@@ -39,11 +42,19 @@ export function createDbClient(
     typeof options.max === "number" && Number.isFinite(options.max) && options.max >= 1
       ? Math.floor(options.max)
       : 10
+  const idleTimeout =
+    options.idleTimeoutSeconds === null ? 0 : (options.idleTimeoutSeconds ?? 20)
   const client = postgres(url, {
     max: maxConnections,
-    idle_timeout: 20,
+    idle_timeout: idleTimeout,
     connect_timeout: 10,
     onnotice: () => {},
+    ...(options.maxLifetimeSeconds !== undefined
+      ? { max_lifetime: options.maxLifetimeSeconds }
+      : {}),
+    ...(options.keepAliveSeconds !== undefined
+      ? { keep_alive: options.keepAliveSeconds }
+      : {}),
     ...(options.onclose ? { onclose: options.onclose } : {}),
     connection: {
       statement_timeout: STATEMENT_TIMEOUT_MS

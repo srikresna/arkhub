@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type MouseEvent } from "react"
 import { ArrowSquareOut, Calculator, Check, Code, DownloadSimple, FileCsv, FileText } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import {
@@ -14,15 +14,21 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 export function AuditMathButton({
   onClick,
   receipt,
-  label
+  label,
+  ariaLabel
 }: {
   readonly onClick?: () => void
   readonly receipt?: CalculationReceiptData | null
   readonly label?: string
+  readonly ariaLabel?: string
 }) {
   const { locale, openCalculationReceipt } = useTerminal()
   const isId = locale === "id"
-  const handleClick = () => {
+  const preloadDrawer = () => {
+    void import("@/components/funnel/ProvenanceDrawer").catch(() => undefined)
+  }
+  const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation()
     if (onClick) {
       onClick()
       return
@@ -33,7 +39,10 @@ export function AuditMathButton({
     <button
       type="button"
       onClick={handleClick}
-      className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] font-medium transition-opacity hover:opacity-85"
+      onMouseEnter={preloadDrawer}
+      onFocus={preloadDrawer}
+      aria-label={ariaLabel}
+      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] font-medium transition-opacity hover:opacity-85"
       style={{
         background: "var(--accent-phi-soft)",
         border: "1px solid var(--border-strong)",

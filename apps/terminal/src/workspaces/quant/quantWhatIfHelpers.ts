@@ -388,7 +388,7 @@ export interface WhatIfSliderSpec {
 
 export const WHAT_IF_SLIDER_SPECS: readonly WhatIfSliderSpec[] = [
   { key: "dfii10Bp", label: "DFII10 Real Yield", unit: "bp", min: -100, max: 150, step: 5 },
-  { key: "hyOasBp", label: "HY Credit OAS", unit: "bp", min: -150, max: 400, step: 10 },
+  { key: "hyOasBp", label: "HY Credit OAS", unit: "bp", min: -150, max: 400, step: 5 },
   { key: "dxyPct", label: "DXY US Dollar", unit: "%", min: -6, max: 8, step: 0.5 },
   { key: "oilPct", label: "Oil / CL1 Crude", unit: "%", min: -25, max: 35, step: 1 },
   { key: "vixPts", label: "VIX Volatility", unit: "pts", min: -10, max: 35, step: 1 },

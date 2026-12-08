@@ -158,6 +158,18 @@ interface MacroTreasuryFiscalPanelProps {
   readonly fiscalRaw: readonly WatchDomainRawRow[]
 }
 
+import {
+  normalizeTreasuryAuctionRows,
+  type NormalizedTreasuryAuctionRow,
+  type RawTreasuryAuctionItem
+} from "@/lib/i110TerminalHelpers"
+
+export {
+  normalizeTreasuryAuctionRows,
+  type NormalizedTreasuryAuctionRow,
+  type RawTreasuryAuctionItem
+}
+
 export function MacroTreasuryFiscalPanel({
   isId,
   bundles,
@@ -185,15 +197,17 @@ export function MacroTreasuryFiscalPanel({
   const auctionTerms = useMemo(() => {
     const raw = deepBundles?.auctions
     return Array.isArray(raw)
-      ? (raw as {
-          readonly term: string
-          readonly issue_date?: string
-          readonly bid_to_cover?: number | null
-          readonly percentile?: number | null
-          readonly state?: string | null
-        }[])
+      ? normalizeTreasuryAuctionRows(raw as readonly RawTreasuryAuctionItem[])
       : []
   }, [deepBundles])
+
+  const nominalAuctionCards = useMemo(() => {
+    const order = ["2-Year", "5-Year", "10-Year", "30-Year"]
+    const matched = order
+      .map((t) => auctionTerms.find((a) => a.term.toLowerCase() === t.toLowerCase()))
+      .filter((x): x is NormalizedTreasuryAuctionRow => Boolean(x))
+    return matched.length > 0 ? matched : auctionTerms.slice(0, 4)
+  }, [auctionTerms])
 
   const somaAgencyOps = (deepBundles?.soma_agency_ops ?? null) as {
     readonly net_issuance_7d?: {
@@ -231,24 +245,60 @@ export function MacroTreasuryFiscalPanel({
     >
       <div className="space-y-3 text-xs">
         {auctionTerms.length > 0 ? (
-          <div className="h-44 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={auctionTerms} margin={{ left: 0, right: 12 }}>
-                <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                <XAxis dataKey="term" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                <YAxis domain={[0, 100]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={38} />
-                <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
-                <ReferenceLine y={25} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
-                <Bar dataKey="percentile" name="50Y Bid-to-Cover Pctl (%)" radius={[3, 3, 0, 0]} isAnimationActive={false}>
-                  {auctionTerms.map((a) => (
-                    <Cell
-                      key={a.term}
-                      fill={(a.percentile ?? 50) < 25 ? palette.rose : (a.percentile ?? 50) >= 75 ? palette.emerald : palette.gold}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="space-y-2.5">
+            <div className="h-44 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={[...auctionTerms]} margin={{ left: 0, right: 12 }}>
+                  <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                  <XAxis dataKey="term" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                  <YAxis domain={[0, 100]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={38} />
+                  <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
+                  <ReferenceLine y={25} stroke="var(--semantic-loss)" strokeDasharray="3 3" />
+                  <Bar dataKey="chartPercentile" name="50Y Bid-to-Cover Pctl (%)" radius={[3, 3, 0, 0]} isAnimationActive={false}>
+                    {auctionTerms.map((a) => (
+                      <Cell
+                        key={a.term}
+                        fill={
+                          a.percentileFallback
+                            ? palette.blue
+                            : a.chartPercentile < 25
+                              ? palette.rose
+                              : a.chartPercentile >= 75
+                                ? palette.emerald
+                                : palette.gold
+                        }
+                        fillOpacity={a.percentileFallback ? 0.72 : 1}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            {nominalAuctionCards.length > 0 && (
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                {nominalAuctionCards.map((a) => (
+                  <div key={a.term} className="rounded-[4px] border border-border bg-secondary p-2">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-mono-num text-[10px] font-semibold text-foreground">{a.term}</span>
+                      <span className="font-mono-num text-[9px] text-[var(--ink-muted)]">{a.auctionDate ?? "—"}</span>
+                    </div>
+                    <div className="mt-1 flex items-baseline justify-between gap-1 font-mono-num">
+                      <span className="text-[10px] text-[var(--ink-muted)]">{isId ? "High Yield" : "High Yield"}</span>
+                      <span className="text-xs font-semibold text-foreground">
+                        {a.highYield !== null ? `${a.highYield.toFixed(3)}%` : "—"}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex items-baseline justify-between gap-1 font-mono-num">
+                      <span className="text-[10px] text-[var(--ink-muted)]">Bid-to-Cover</span>
+                      <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">
+                        {a.bidToCover !== null ? `${a.bidToCover.toFixed(2)}x` : "—"}
+                        {a.percentile !== null ? ` (P${Math.round(a.percentile)})` : ""}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         ) : fiscalParsed.avgRates.length > 0 ? (
           <div className="h-44 w-full">

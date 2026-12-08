@@ -12,6 +12,7 @@ import {
   type VerdictLang
 } from "@phark/shared"
 import type { WatchSeriesBundleEntry } from "@/lib/api"
+import { findDelta } from "@/components/richChartMath"
 
 export function normalizeVerdictFreq(freq: string | null | undefined): VerdictFreq {
   const f = (freq ?? "D").trim().toUpperCase()
@@ -69,7 +70,15 @@ export function buildSeriesVerdictInput(opts: {
           : 12
 
   const values = clean.map((p) => p[1])
-  const delta = deltaOverWindow(values, lookbackObs)
+  const calendarDelta =
+    freq === "D"
+      ? lookbackObs === 20
+        ? findDelta(clean, 28, { freq: "D", maxGapDays: 10 })?.abs ?? null
+        : lookbackObs === 5
+          ? findDelta(clean, 7, { freq: "D", maxGapDays: 5 })?.abs ?? null
+          : null
+      : null
+  const delta = calendarDelta ?? deltaOverWindow(values, lookbackObs)
   const zScore = populationZScore(values, Math.min(baselineObs, Math.max(10, values.length)))
   const pct = percentileRank(values, Math.min(baselineObs, Math.max(10, values.length)))
 

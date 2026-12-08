@@ -431,7 +431,7 @@ export function buildMacroFairValueReceipt(input: I101MacroFairValueReceiptInput
   const active = rows.filter((m) => typeof m.fairValueZ === "number" && Number.isFinite(m.fairValueZ))
   const decoupled = rows.filter((m) => m.regimeDecoupled || m.ecm?.regimeDecoupled)
   const formula =
-    "Strict PIT Rolling Ridge (W=504D, min=126D, lambda=15, unpenalized b0, causal [t-W,t-1] z-scale); e_t = y_t - (b0 + z_t' b_{t-1}); Z_FV = e_t / rms_126(e) [uncentered RMS]; ECM Gate: Delta(e_t) = alpha + gamma * e_{t-1} on [t-252,t-1] (decoupled if gamma >= -0.005 [HL>138D] or t_gamma > MacKinnon EG 5% CV [-4.4185 for k=4] or R2_OOS < 0.15)"
+    "Strict PIT Rolling Ridge (W=504D, min=126D, lambda=15, unpenalized b0, causal [t-W,t-1] z-scale); e_t = y_t - (b0 + z_t' b_{t-1}); Z_FV = e_t / rms_126(e) [uncentered RMS]; ECM Gate: Delta(e_t) = alpha + gamma * e_{t-1} on [t-252,t-1] (decoupled if HL > 60D or t_gamma > -2.87 [MacKinnon 2010 N=1 OOS DF 5% CV] or R2_OOS <= 0.0)"
   const mapAnchorSeriesId = (anchor: string): string => {
     const norm = anchor.trim().toUpperCase()
     if (norm === "DGS10") return "FRED:DGS10"
@@ -488,13 +488,13 @@ export function buildMacroFairValueReceipt(input: I101MacroFairValueReceiptInput
       { label: "Anchors", value: `${active.length}/${rows.length} active` },
       { label: "Window / Penalty", value: "W = 504D (min 126D) · λ = 15.0" },
       { label: "Residual Z Window", value: "126D strictly OOS" },
-      { label: "ECM Gate", value: "γ < -0.005 (HL<=138D), t_γ <= -2.5, R²_OOS >= 0.15" },
+      { label: "ECM Gate", value: "HL <= 60D, t_γ <= -2.87 (MacKinnon 2010 N=1 OOS), R²_OOS > 0" },
       { label: "Decoupled", value: String(decoupled.length) }
     ],
     steps,
     notes: [
       "Strict PIT design: predictor means, standard deviations, and Ridge weights beta_{t-1} are fitted exclusively on [t-504, t-1] so e_t is pure out-of-sample with zero look-ahead.",
-      "ECM Decoupling Gate: Delta(e_t) = alpha + gamma * e_{t-1} flags REGIME DECOUPLED whenever mean reversion breaks down (gamma >= -0.005 / half-life > 138D, t_gamma > -2.5, or R^2_OOS < 0.15), preventing false rich/cheap calls during structural breaks such as post-2022 central-bank gold accumulation.",
+      "ECM Decoupling Gate: Delta(e_t) = alpha + gamma * e_{t-1} flags REGIME DECOUPLED whenever mean reversion breaks down (half-life > 60D, t_gamma > -2.87 [MacKinnon 2010 N=1 OOS DF 5% CV], or R^2_OOS <= 0.0), preventing false rich/cheap calls during structural breaks such as post-2022 central-bank gold accumulation.",
       "DGS10 ANTI-TAUTOLOGY GUARD: the DGS10 fair-value model strictly forbids pairing FRED:DFII10 and FRED:T10YIE jointly, eliminating circular Fisher-identity tautology (DGS10 ≈ DFII10 + T10YIE).",
       "Verify predictor series via /api/quant/v1/export (Bearer ARKWATCH_API_TOKEN) or inspect full 90D residual histories and factor contributions on GET /api/watch/fair-value with an authenticated browser cookie session."
     ],

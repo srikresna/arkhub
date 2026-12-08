@@ -179,7 +179,7 @@ export function GlossaryTerm({ termKey, label, className, children }: GlossaryTe
             openGlossary(resolvedKey)
           }}
           className={cn(
-            "inline cursor-help border-b border-dotted border-[var(--accent-phi)] font-medium text-foreground transition-colors hover:text-[var(--accent-phi)] focus-visible:rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]",
+            "inline cursor-help border-b border-dotted border-[var(--accent-phi)] font-medium text-[var(--ink-primary)] transition-colors hover:text-[var(--accent-phi)] focus-visible:rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]",
             className
           )}
         >

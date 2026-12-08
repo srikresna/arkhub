@@ -24,10 +24,13 @@ export {
 } from "./watchCalcTypes"
 
 export {
+  SPOT_RETURN_FLOOR_PCT,
   annualize3m,
   buildNetLiquiditySeries,
+  clampSpotReturnPct,
   computeNetLiquidityMillions,
   deltaOverWindow,
+  logReturnToBoundedSpotPct,
   pctChangeOverWindow,
   percentileRank,
   populationZScore,

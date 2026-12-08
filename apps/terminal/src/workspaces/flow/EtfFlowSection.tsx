@@ -333,7 +333,7 @@ export function EtfFlowsSection({
                       tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
                       domain={[padAxisMin, padAxisMax]}
                     />
-                    <YAxis type="category" dataKey="issuer" width={64} tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
+                    <YAxis type="category" dataKey="issuer" width={64} interval={0} tick={{ fill: "var(--ink-primary)", fontSize: 10 }} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                     <ReferenceLine x={0} stroke="var(--border-strong)" />
                     <Bar dataKey="flow" name="Net Flow ($M)" radius={[2, 2, 2, 2]} isAnimationActive={false}>

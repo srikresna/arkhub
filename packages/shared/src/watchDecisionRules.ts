@@ -269,16 +269,6 @@ export function resolveWatchDecisionConflict(
   let stretchDowngraded = false
   const appliedRules: WatchDecisionRuleTrace[] = []
 
-  if (direction === "FLAT") {
-    appliedRules.push({
-      ruleId: "NEUTRAL_20D_BAND",
-      effect: "FLAT",
-      scalarAfter: 0,
-      detailEn: `20D IMPACT score (${score20.toFixed(0)}) is inside neutral band (-20..+20); stand aside.`,
-      detailId: `Skor IMPACT 20D (${score20.toFixed(0)}) berada di zona netral (-20..+20); tunggu sinyal lebih tegas.`
-    })
-  }
-
   if (isCrypto && vetos.rq03CryptoVeto) {
     vetoActive = true
     rawScalar = 0
@@ -344,6 +334,16 @@ export function resolveWatchDecisionConflict(
       scalarAfter: 0,
       detailEn: "EBP tail-risk guard under acute credit stress or risk-off regime; long risk-on entries vetoed (0.00x).",
       detailId: "Gerbang risiko ekor EBP pada stres kredit akut atau rezim risk-off; entry long risk-on diveto (0,00×)."
+    })
+  }
+
+  if (!vetoActive && direction === "FLAT") {
+    appliedRules.push({
+      ruleId: "NEUTRAL_20D_BAND",
+      effect: "FLAT",
+      scalarAfter: 0,
+      detailEn: `20D IMPACT score (${score20.toFixed(0)}) is inside neutral band (-20..+20); stand aside.`,
+      detailId: `Skor IMPACT 20D (${score20.toFixed(0)}) berada di zona netral (-20..+20); tunggu sinyal lebih tegas.`
     })
   }
 
@@ -546,26 +546,23 @@ export function resolveWatchDecisionConflict(
     })
   }
 
-  const stretchedSameWay = stretch !== null && dir20 !== 0 && dir20 * stretch >= 2.0
-  if (rawScalar > 0 && stretchedSameWay) {
-    stretchDowngraded = true
-    appliedRules.push({
-      ruleId: "EXECUTION_STRETCH_WAIT_PULLBACK",
-      effect: "WAIT_PULLBACK",
-      scalarAfter: quantizeDecisionScalar(rawScalar),
-      detailEn: `Price is too far from the 20D average (≥2 ATR, ${stretch!.toFixed(2)} ATR); downgraded to wait for pullback.`,
-      detailId: `Harga terlalu jauh dari rata-rata 20D (≥2 ATR, ${stretch!.toFixed(2)} ATR); diturunkan ke tunggu pullback.`
-    })
-  }
-
   const scalar = quantizeDecisionScalar(rawScalar)
+  const stretchedSameWay = stretch !== null && dir20 !== 0 && dir20 * stretch >= 2.0
 
   let bucket: DecisionActionBucket = "FLAT_VETOED"
   if (vetoActive || direction === "FLAT" || scalar === 0) {
     bucket = "FLAT_VETOED"
     horizonCap = "FLAT"
-  } else if (stretchDowngraded) {
+  } else if (stretchedSameWay) {
+    stretchDowngraded = true
     bucket = "WAIT_PULLBACK"
+    appliedRules.push({
+      ruleId: "EXECUTION_STRETCH_WAIT_PULLBACK",
+      effect: "WAIT_PULLBACK",
+      scalarAfter: scalar,
+      detailEn: `Price is too far from the 20D average (≥2 ATR, ${stretch!.toFixed(2)} ATR); downgraded to wait for pullback.`,
+      detailId: `Harga terlalu jauh dari rata-rata 20D (≥2 ATR, ${stretch!.toFixed(2)} ATR); diturunkan ke tunggu pullback.`
+    })
   } else if (direction === "LONG") {
     bucket = "TOP_LONGS"
   } else {

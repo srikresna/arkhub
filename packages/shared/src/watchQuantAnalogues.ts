@@ -147,7 +147,7 @@ function computeForwardStats(values: readonly number[]): ForwardHorizonStats {
   const positive = clean.filter((v) => v > 0).length
   const hitRate = (positive / n) * 100
   const tailCount = Math.max(1, Math.ceil(n * 0.05))
-  const cvar5 = meanOf(clean.slice(0, tailCount))
+  const cvar5 = Math.max(-99.9, meanOf(clean.slice(0, tailCount)))
   return {
     n,
     lowSample,

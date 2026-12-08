@@ -46,6 +46,10 @@ import { MacroDisclosurePill } from "./MacroDisclosurePill"
 import { DALIO_QUADRANTS, PILLAR_LABELS } from "./macroWorkspaceConfig"
 import type { MacroRegimePayload } from "./macroWorkspaceSelectors"
 
+import { buildSymmetricAxisTicks } from "@/lib/i110TerminalHelpers"
+
+export { buildSymmetricAxisTicks }
+
 export function shouldShowPillarCWindowDisclosure(z: number, state: string): boolean {
   return z > 0 && /REACCEL/i.test(state)
 }
@@ -205,14 +209,12 @@ export function MacroCompassView({
   })
 
   const trail = regime?.quadrant?.trail_12m ?? []
-  const growthExtent = Math.max(
-    2.5,
-    Math.ceil(Math.max(0, ...trail.map((pt) => Math.abs(pt.growth_z))) * 2 + 0.5) / 2
-  )
-  const inflationExtent = Math.max(
-    2.5,
-    Math.ceil(Math.max(0, ...trail.map((pt) => Math.abs(pt.inflation_heat))) * 2 + 0.5) / 2
-  )
+  const rawGrowthMax = Math.max(2, ...trail.map((pt) => Math.abs(pt.growth_z)))
+  const rawInflationMax = Math.max(2, ...trail.map((pt) => Math.abs(pt.inflation_heat)))
+  const growthTicks = buildSymmetricAxisTicks(rawGrowthMax + 0.3)
+  const inflationTicks = buildSymmetricAxisTicks(rawInflationMax + 0.3)
+  const growthExtent = growthTicks[growthTicks.length - 1] ?? 3
+  const inflationExtent = inflationTicks[inflationTicks.length - 1] ?? 3
   const currentQuadLow = String(activeQuad).toLowerCase()
   const disclosures = regime?.disclosures ?? null
 
@@ -327,14 +329,15 @@ export function MacroCompassView({
         </Card>
 
         <Card className="space-y-3 p-4 lg:col-span-5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="font-mono-num text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
               {isId
                 ? "4 Kuadran Dalio · Pertumbuhan × Inflasi"
                 : "Dalio 4-Quadrant Growth × Inflation"}
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5">
               <AuditMathButton
+                ariaLabel={isId ? "Audit / Math Kuadran Dalio" : "Dalio Quadrant Audit / Math"}
                 receipt={buildDalioQuadrantReceipt({
                   asOf: regime?.regime?.ts ?? "—",
                   quadrant: String(activeQuad),
@@ -363,8 +366,23 @@ export function MacroCompassView({
               <ResponsiveContainer width="100%" height="100%">
                 <ScatterChart margin={{ top: 6, right: 12, bottom: 6, left: 0 }}>
                   <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                  <XAxis type="number" dataKey="growth_z" name="Growth Z" domain={[-growthExtent, growthExtent]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                  <YAxis type="number" dataKey="inflation_heat" name="Inflation Heat" domain={[-inflationExtent, inflationExtent]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={34} />
+                  <XAxis
+                    type="number"
+                    dataKey="growth_z"
+                    name="Growth Z"
+                    domain={[-growthExtent, growthExtent]}
+                    ticks={[...growthTicks]}
+                    tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                  />
+                  <YAxis
+                    type="number"
+                    dataKey="inflation_heat"
+                    name="Inflation Heat"
+                    domain={[-inflationExtent, inflationExtent]}
+                    ticks={[...inflationTicks]}
+                    tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                    width={34}
+                  />
                   <Tooltip content={<ChartTooltip />} />
                   <ReferenceLine x={0} stroke="var(--border-strong)" />
                   <ReferenceLine y={0} stroke="var(--border-strong)" />

@@ -1,5 +1,6 @@
 import type { RecomputedAssetImpact } from "@phark/shared"
 import type { AssetImpactItem } from "@/lib/api"
+import { normalizeSignedCurrencyText } from "@/lib/format"
 import type { PageId } from "@/lib/navigation"
 import { SYMBOL_TO_OPT_CODE } from "@/workspaces/flow/futuresFlowTypes"
 
@@ -48,6 +49,106 @@ export function resolveImpactSelectedAsset(
 }
 
 export const SYMBOL_TO_CME_OPT_CODE: Readonly<Record<string, string>> = SYMBOL_TO_OPT_CODE
+
+export const INVERSE_CME_FX_SYMBOLS: ReadonlySet<string> = new Set([
+  "USDJPY",
+  "USDCAD",
+  "USDCHF"
+])
+
+export interface CmeOptionWallRow {
+  readonly product_code: string
+  readonly call_wall: number | null
+  readonly put_wall: number | null
+  readonly max_pain?: number | null
+}
+
+export interface NormalizedCmeWalls {
+  readonly callWall: number | null
+  readonly putWall: number | null
+  readonly maxPain: number | null
+  readonly inverted: boolean
+}
+
+export function normalizeCmeOptionWallRow(
+  symbol: string,
+  row: CmeOptionWallRow
+): NormalizedCmeWalls {
+  const sym = symbol.trim().toUpperCase()
+  const isInverse = INVERSE_CME_FX_SYMBOLS.has(sym)
+  const rawCall =
+    typeof row.call_wall === "number" && Number.isFinite(row.call_wall) ? row.call_wall : null
+  const rawPut =
+    typeof row.put_wall === "number" && Number.isFinite(row.put_wall) ? row.put_wall : null
+  const rawMaxPain =
+    typeof row.max_pain === "number" && Number.isFinite(row.max_pain) ? row.max_pain : null
+
+  if (!isInverse) {
+    return { callWall: rawCall, putWall: rawPut, maxPain: rawMaxPain, inverted: false }
+  }
+
+  const decimals = sym === "USDJPY" ? 2 : 4
+  const invertStrike = (value: number | null): number | null => {
+    if (value === null || value <= 0) return null
+    return Number((1 / value).toFixed(decimals))
+  }
+
+  return {
+    callWall: invertStrike(rawPut),
+    putWall: invertStrike(rawCall),
+    maxPain: invertStrike(rawMaxPain),
+    inverted: true
+  }
+}
+
+export function buildCmeReferenceLevelsForSymbol(
+  symbol: string | null | undefined,
+  optionsSummary: readonly CmeOptionWallRow[] | null | undefined
+): readonly {
+  readonly id: string
+  readonly label: string
+  readonly value: number
+  readonly color: string
+}[] {
+  if (!symbol || !optionsSummary || optionsSummary.length === 0) return []
+  const sym = symbol.trim().toUpperCase()
+  const optCode = SYMBOL_TO_CME_OPT_CODE[sym]
+  if (!optCode) return []
+  const row = optionsSummary.find((o) => o.product_code.toUpperCase() === optCode.toUpperCase())
+  if (!row) return []
+  const walls = normalizeCmeOptionWallRow(sym, row)
+  const out: {
+    readonly id: string
+    readonly label: string
+    readonly value: number
+    readonly color: string
+  }[] = []
+  if (walls.callWall !== null) {
+    out.push({
+      id: "cme_call_wall",
+      label: "CME Call Wall",
+      value: walls.callWall,
+      color: "var(--semantic-profit)"
+    })
+  }
+  if (walls.putWall !== null) {
+    out.push({
+      id: "cme_put_wall",
+      label: "CME Put Wall",
+      value: walls.putWall,
+      color: "var(--semantic-loss)"
+    })
+  }
+  if (walls.maxPain !== null) {
+    out.push({
+      id: "cme_max_pain",
+      label: "CME Max Pain",
+      value: walls.maxPain,
+      color: "var(--accent-phi)"
+    })
+  }
+  return out
+}
 
 export function isAssetVetoActive(
   asset: Pick<AssetImpactItem, "symbol" | "crypto_risk_context" | "fx_risk_context">,
@@ -240,7 +341,8 @@ export function humanizeImpactToken(raw: string | null | undefined): string {
 
 export function humanizeImpactText(raw: string | null | undefined): string {
   if (!raw) return ""
-  return raw.replace(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g, (token) => humanizeImpactToken(token))
+  const normalized = normalizeSignedCurrencyText(raw)
+  return normalized.replace(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g, (token) => humanizeImpactToken(token))
 }
 
 export function buildHyOas3yTooltip(isId: boolean, disclosureText?: string | null): string {

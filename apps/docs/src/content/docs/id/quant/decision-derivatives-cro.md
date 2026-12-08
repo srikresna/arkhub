@@ -143,7 +143,7 @@ Z_{\text{FV},t} &= \frac{e_t - \bar{e}_{126}}{s_{e,126}} \\
 $$
 
 - **Parameter PIT Ketat**: Jendela latih bergulir `W = 504` hari bursa (minimum `126H`), penalti Ridge `λ = 15.0` dengan intersep tanpa penalti, standarisasi prediktor ketat pada `[t−W, t−1]`, dan Z-score residual 126 hari (`Z_FV`).
-- **Gerbang Decoupling ECM (Engle & Granger, 1987)**: Dislokasi valuasi hanya bersifat mean-reverting apabila kemiringan error-correction `γ` negatif signifikan dan daya jelas out-of-sample terjaga. Ketika `γ ≥ −0.005` (half-life `> 138` hari bursa), `t_γ > −2.5`, atau `R²_OOS < 0.15`, mesin menyalakan bendera **`REGIME DECOUPLED`** agar trader tidak keliru melawan perubahan rezim struktural (seperti pembelian emas bank sentral pasca-2022 yang memutus korelasi lama `XAUUSD` terhadap TIPS 10Y).
+- **Gerbang Decoupling ECM (Engle & Granger, 1987)**: Dislokasi valuasi hanya bersifat mean-reverting apabila kemiringan error-correction `γ` negatif signifikan dan daya jelas out-of-sample terjaga. Ketika `half-life > 60` hari bursa, `t_γ > −2.87` (nilai kritis 5% Dickey–Fuller univariat OOS `N=1` MacKinnon 2010 pada `T=252`), atau `R²_OOS ≤ 0`, mesin menyalakan bendera **`REGIME DECOUPLED`** agar trader tidak keliru melawan perubahan rezim struktural (seperti pembelian emas bank sentral pasca-2022 yang memutus korelasi lama `XAUUSD` terhadap TIPS 10Y).
 - **Penjaga Anti-Tautologi `DGS10`**: Model yield nominal 10Y AS secara ketat melarang penyertaan `FRED:DFII10` dan `FRED:T10YIE` secara bersamaan guna mencegah tautologi identitas Fisher (`DGS10 ≈ DFII10 + T10YIE`), serta disandingkan dengan Premi Risiko Inflasi 10Y Cleveland Fed (`CLEVE:IRP_10Y_MODEL`) dan likuiditas TIPS (`tipsLiq10yBp`).
 
 ---

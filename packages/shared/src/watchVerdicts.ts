@@ -122,6 +122,13 @@ function formatVerdictVal(
   return fmtUnitValue(value, unit, lang)
 }
 
+function isPercentagePointDeltaMetric(metricId: string, unit: string): boolean {
+  const u = (unit || "").trim().toLowerCase()
+  if (u !== "%" && u !== "pct" && u !== "percent") return false
+  const id = metricId.trim().toUpperCase()
+  return id.startsWith("BREADTH:") || id.includes("PCT_ADVANCING")
+}
+
 function buildTierBFallback(
   inp: VerdictInput,
   allowStats: boolean
@@ -145,11 +152,12 @@ function buildTierBFallback(
   }
 
   const fractionBps = isFractionBpsMetric(inp.metricId, inp.unit)
+  const ppDelta = !fractionBps && isPercentagePointDeltaMetric(inp.metricId, inp.unit)
   const valStr = formatVerdictVal(inp.value, inp.unit, inp.metricId, inp.lang)
   const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
   const dir = fmtDeltaClause(
     fractionBps && inp.delta !== null ? inp.delta * 10_000 : inp.delta,
-    fractionBps ? "bps" : inp.unit,
+    fractionBps ? "bps" : ppDelta ? "pp" : inp.unit,
     inp.deltaWindowLabel,
     inp.lang
   )

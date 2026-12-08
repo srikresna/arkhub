@@ -512,6 +512,18 @@ export function scaledWindows(params: CalcParams): ScaledWindows {
   }
 }
 
+export const SPOT_RETURN_FLOOR_PCT = -99.9
+
+export function clampSpotReturnPct(pct: number): number {
+  if (!Number.isFinite(pct)) return 0
+  return Math.max(SPOT_RETURN_FLOOR_PCT, pct)
+}
+
+export function logReturnToBoundedSpotPct(logReturn: number): number {
+  if (!Number.isFinite(logReturn)) return 0
+  return Math.max(SPOT_RETURN_FLOOR_PCT, Math.expm1(logReturn) * 100.0)
+}
+
 export function fmtSigned(v: number, digits: number): string {
   const s = v.toFixed(digits)
   return v >= 0 ? `+${s}` : s

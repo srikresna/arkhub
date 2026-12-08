@@ -280,7 +280,7 @@ export function DailyActionSheetCard({
         <div className="rounded-[4px] border border-border bg-secondary/40 p-2.5">
           <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
             {isId ? "Sistemik" : "Systemic"}{" "}
-            <GlossaryTerm termKey="absorption_ratio" label="ΔAR Z" className="text-[10px]" />
+            <GlossaryTerm termKey="absorption_ratio" label="ΔAR Z" className="text-[10px] font-semibold text-[var(--ink-primary)]" />
           </div>
           <div
             className="font-mono-num mt-0.5 text-sm font-semibold"

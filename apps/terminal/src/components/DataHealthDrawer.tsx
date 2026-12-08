@@ -2,7 +2,12 @@ import { useQuery } from "@tanstack/react-query"
 import { ArrowSquareOut, CheckCircle, Pulse, WarningCircle } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
-import { formatAgeShort, formatTimestamp } from "@/lib/format"
+import {
+  formatAgeShort,
+  formatDomainAgeLabel,
+  formatTimestamp,
+  localizeHealthDetail
+} from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Badge } from "@/components/ui/badge"
@@ -14,21 +19,6 @@ function formatHeartbeatAge(seconds: number | null | undefined): string {
   if (seconds < 3600) return `${Math.round(seconds / 60)}m`
   if (seconds < 86400) return `${(seconds / 3600).toFixed(1)}h`
   return `${(seconds / 86400).toFixed(1)}d`
-}
-
-function localizeHealthDetail(detail: string | null | undefined, isId: boolean): string {
-  if (!detail) return ""
-  if (isId) return detail
-  return detail
-    .replace(/\bkontrak aktif\b/gi, "active contracts")
-    .replace(/\bseri aktif\b/gi, "active series")
-    .replace(/\baset aktif\b/gi, "active assets")
-    .replace(/\bbaris aktif\b/gi, "active rows")
-    .replace(/\bbaris\b/gi, "rows")
-    .replace(/\bcatatan\b/gi, "records")
-    .replace(/\bhari\b/gi, "days")
-    .replace(/\bpekan\b/gi, "weeks")
-    .replace(/\bterbaru\b/gi, "latest")
 }
 
 interface DataHealthDrawerProps {
@@ -292,7 +282,7 @@ export function DataHealthDrawer({
                 </div>
                 <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                   {typeof freshnessSummary?.core_macro_age_days === "number"
-                    ? `${freshnessSummary.core_macro_age_days}d`
+                    ? `${Math.max(0, freshnessSummary.core_macro_age_days)}d`
                     : "—"}
                 </div>
               </div>
@@ -542,9 +532,7 @@ export function DataHealthDrawer({
                           {d.latest_ts ?? "—"}
                         </td>
                         <td className="font-mono-num px-3 py-2 whitespace-nowrap text-[var(--ink-secondary)]">
-                          {d.age_days !== null
-                            ? `${d.age_days}d / ${d.expected_max_age_days}d`
-                            : `— / ${d.expected_max_age_days}d`}
+                          {formatDomainAgeLabel(d.age_days, d.expected_max_age_days, isId)}
                         </td>
                         <td className="px-3 py-2">
                           <Badge

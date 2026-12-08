@@ -380,29 +380,39 @@ export function computePortfolioStress(
   const annualizedVolPct =
     dailyStd !== null ? roundTo(dailyStd * Math.sqrt(annualizationDays), 2) : null
 
+  const unleveredLongOnlySpot =
+    posList.length > 0 &&
+    posList.every((p) => p.weight >= -1e-9) &&
+    grossExposure > 0 &&
+    grossExposure <= 1 + 1e-9
+  const boundLossPct = (rawLoss: number): number => {
+    const nonNeg = Math.max(0, rawLoss)
+    return roundTo(unleveredLongOnlySpot ? Math.min(99.9, nonNeg) : nonNeg, 3)
+  }
+
   const sortedRet = [...recentPort].sort((a, b) => a - b)
   const q05 = quantileSorted(sortedRet, 0.05)
   const q01 = quantileSorted(sortedRet, 0.01)
-  const historicalVar95Pct = sortedRet.length >= 10 && q05 !== null ? roundTo(Math.max(0, -q05), 3) : null
-  const historicalVar99Pct = sortedRet.length >= 10 && q01 !== null ? roundTo(Math.max(0, -q01), 3) : null
+  const historicalVar95Pct = sortedRet.length >= 10 && q05 !== null ? boundLossPct(-q05) : null
+  const historicalVar99Pct = sortedRet.length >= 10 && q01 !== null ? boundLossPct(-q01) : null
 
   const tail95 = sortedRet.slice(0, Math.max(1, Math.ceil(sortedRet.length * 0.05)))
   const tail99 = sortedRet.slice(0, Math.max(1, Math.ceil(sortedRet.length * 0.01)))
-  const historicalEs95Pct = sortedRet.length >= 10 ? roundTo(Math.max(0, -meanOf(tail95)), 3) : null
-  const historicalEs99Pct = sortedRet.length >= 10 ? roundTo(Math.max(0, -meanOf(tail99)), 3) : null
+  const historicalEs95Pct = sortedRet.length >= 10 ? boundLossPct(-meanOf(tail95)) : null
+  const historicalEs99Pct = sortedRet.length >= 10 ? boundLossPct(-meanOf(tail99)) : null
 
   const z95 = 1.6448536
   const z99 = 2.3263479
   const esFactor95 = 2.0627128
   const esFactor99 = 2.6652142
   const parametricVar95Pct =
-    dailyStd !== null && dailyMean !== null ? roundTo(Math.max(0, -(dailyMean - z95 * dailyStd)), 3) : null
+    dailyStd !== null && dailyMean !== null ? boundLossPct(-(dailyMean - z95 * dailyStd)) : null
   const parametricVar99Pct =
-    dailyStd !== null && dailyMean !== null ? roundTo(Math.max(0, -(dailyMean - z99 * dailyStd)), 3) : null
+    dailyStd !== null && dailyMean !== null ? boundLossPct(-(dailyMean - z99 * dailyStd)) : null
   const parametricEs95Pct =
-    dailyStd !== null && dailyMean !== null ? roundTo(Math.max(0, -(dailyMean - esFactor95 * dailyStd)), 3) : null
+    dailyStd !== null && dailyMean !== null ? boundLossPct(-(dailyMean - esFactor95 * dailyStd)) : null
   const parametricEs99Pct =
-    dailyStd !== null && dailyMean !== null ? roundTo(Math.max(0, -(dailyMean - esFactor99 * dailyStd)), 3) : null
+    dailyStd !== null && dailyMean !== null ? boundLossPct(-(dailyMean - esFactor99 * dailyStd)) : null
 
   const factorMaps = buildFactorReturnMaps(seriesMap)
   const instStressFactorMaps = buildInstStressFactorReturnMaps(seriesMap)

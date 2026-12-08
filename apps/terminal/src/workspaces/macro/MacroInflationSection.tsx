@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import { useQuery } from "@tanstack/react-query"
 import type { LiveVerdict } from "@phark/shared"
 import {
   ResponsiveContainer,
@@ -14,6 +15,7 @@ import {
   Legend
 } from "recharts"
 import { useTerminal } from "@/context/TerminalContext"
+import { watchApi } from "@/lib/api"
 import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
@@ -55,6 +57,12 @@ interface MacroInflationSuiteRowProps {
   readonly bundles: BundleMap | undefined
   readonly deepBundles?: Record<string, unknown> | null
 }
+
+import { resolveEnergySeriesLatest } from "@/lib/i110TerminalHelpers"
+
+export { resolveEnergySeriesLatest }
+
+const ENERGY_FUTURES_IDS = ["PRICE:CL1", "PRICE:BZ1"] as const
 
 function isFiniteNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v)
@@ -155,6 +163,16 @@ export function MacroInflationSuiteRow({
 }: MacroInflationSuiteRowProps) {
   const { openSeriesProvenance, theme } = useTerminal()
   const palette = useChartPalette(theme)
+
+  const needsEnergyBatch =
+    !bundleLatest(bundles, "PRICE:CL1") || !bundleLatest(bundles, "PRICE:BZ1")
+  const energyFuturesQuery = useQuery({
+    queryKey: ["watch", "series-batch", "macro-inflation-energy", ENERGY_FUTURES_IDS],
+    queryFn: () => watchApi.seriesBatch(ENERGY_FUTURES_IDS, "1M"),
+    enabled: needsEnergyBatch,
+    staleTime: 10 * 60_000,
+    retry: false
+  })
 
   const inflationVerdict = useMemo(
     () => buildInflationMultiGaugeVerdict(bundles, deepBundles, isId),
@@ -333,7 +351,7 @@ export function MacroInflationSuiteRow({
           )}
           <div className="grid grid-cols-2 gap-1.5 text-xs">
             {ENERGY_CARDS.map((c) => {
-              const l = bundleLatest(bundles, c.sid)
+              const l = resolveEnergySeriesLatest(bundles, energyFuturesQuery.data?.series, c.sid)
               return (
                 <button
                   key={c.sid}

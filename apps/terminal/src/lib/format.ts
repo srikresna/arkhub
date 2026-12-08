@@ -444,3 +444,69 @@ export function getActiveSessionLabel(now: Date = new Date()): string {
   if (etHour >= 9 && etHour < 16) return "Q3 · NY RTH"
   return "Q4 · NY CLOSE"
 }
+
+export function formatDomainAgeLabel(
+  ageDays: number | null | undefined,
+  expectedMaxAgeDays: number,
+  isId: boolean
+): string {
+  if (typeof ageDays !== "number" || !Number.isFinite(ageDays)) {
+    return `— / ${expectedMaxAgeDays}d`
+  }
+  if (ageDays < 0) {
+    return isId
+      ? `0d (Terjadwal) / ${expectedMaxAgeDays}d`
+      : `0d (Scheduled) / ${expectedMaxAgeDays}d`
+  }
+  return `${Math.round(ageDays)}d / ${expectedMaxAgeDays}d`
+}
+
+export function localizeHealthDetail(detail: string | null | undefined, isId: boolean): string {
+  if (!detail) return ""
+  if (isId) return detail
+  return detail
+    .replace(/\bRadar sentimen berita lintas aset\b/gi, "Cross-asset news sentiment radar")
+    .replace(/\bsentimen berita\b/gi, "news sentiment")
+    .replace(/\blintas tenor\b/gi, "across tenors")
+    .replace(/\blintas aset\b/gi, "cross-asset")
+    .replace(/\bpenerbit\b/gi, "issuers")
+    .replace(/\bkontrak aktif\b/gi, "active contracts")
+    .replace(/\bseri aktif\b/gi, "active series")
+    .replace(/\baset aktif\b/gi, "active assets")
+    .replace(/\bbaris aktif\b/gi, "active rows")
+    .replace(/\bbaris\b/gi, "rows")
+    .replace(/\bcatatan\b/gi, "records")
+    .replace(/\bhari\b/gi, "days")
+    .replace(/\bpekan\b/gi, "weeks")
+    .replace(/\bterbaru\b/gi, "latest")
+    .replace(/\bterjadwal\b/gi, "scheduled")
+}
+
+export function localizeMaterialChangeMetric(
+  metric: string | null | undefined,
+  isId: boolean,
+  metricEn?: string | null,
+  metricId?: string | null
+): string {
+  const preferred = isId ? (metricId ?? metric) : (metricEn ?? metric)
+  if (!preferred) return ""
+  if (isId) return preferred
+  return preferred.replace(/\bdari\b/gi, "from")
+}
+
+export function normalizeSignedCurrencyText(raw: string): string {
+  return raw.replace(
+    /\$([+-])(\d[\d,]*(?:\.\d+)?)([KMBT]?)\b/g,
+    (_match, sign: string, numPart: string, suffix: string) => {
+      const cleaned = numPart.replace(/,/g, "")
+      const parsed = Number(cleaned)
+      if (!Number.isFinite(parsed)) return `${sign}$${numPart}${suffix}`
+      const decimals = cleaned.includes(".") ? cleaned.split(".")[1].length : 0
+      const formatted = parsed.toLocaleString("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      })
+      return `${sign}$${formatted}${suffix}`
+    }
+  )
+}

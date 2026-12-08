@@ -176,6 +176,7 @@ interface AuctionHeroItem {
   readonly term: string
   readonly issueDate: string | null
   readonly bidToCover: number | null
+  readonly highYield: number | null
   readonly percentile: number | null
   readonly state: string | null
   readonly indirectPct: number | null
@@ -184,7 +185,7 @@ interface AuctionHeroItem {
 
 export function extractTenThirtyYearAuctions(deepBundles: Record<string, unknown> | null | undefined): readonly AuctionHeroItem[] {
   const rawAuctions = Array.isArray(deepBundles?.auctions)
-    ? (deepBundles.auctions as readonly { readonly term?: string; readonly issue_date?: string; readonly bid_to_cover?: number | null; readonly percentile?: number | null; readonly state?: string | null }[])
+    ? (deepBundles.auctions as readonly { readonly term?: string; readonly auction_date?: string | null; readonly issue_date?: string | null; readonly bid_to_cover?: number | null; readonly high_yield?: number | null; readonly percentile?: number | null; readonly state?: string | null }[])
     : []
   const allotments = ((deepBundles?.i095_vol_plumbing ?? null) as I095VolPlumbingBundle | null)?.auction_allotments ?? []
   const targets = [
@@ -199,8 +200,9 @@ export function extractTenThirtyYearAuctions(deepBundles: Record<string, unknown
       if (!found && !allot) return null
       return {
         term: found?.term ?? t.label,
-        issueDate: found?.issue_date ?? allot?.ts ?? null,
+        issueDate: (found?.auction_date ?? found?.issue_date ?? allot?.ts ?? null)?.slice(0, 10) ?? null,
         bidToCover: isNum(found?.bid_to_cover) ? found.bid_to_cover : null,
+        highYield: isNum(found?.high_yield) ? found.high_yield : null,
         percentile: isNum(found?.percentile) ? found.percentile : null,
         state: found?.state ?? null,
         indirectPct: isNum(allot?.indirect_pct) ? allot.indirect_pct : null,
@@ -345,7 +347,7 @@ export function MacroWorkspace() {
     if (!heroSpec) return null
     if (page === "liq_fiscal") {
       const auctions = Array.isArray(deepBundles?.auctions)
-        ? (deepBundles.auctions as { readonly term?: string; readonly issue_date?: string; readonly bid_to_cover?: number | null; readonly percentile?: number | null; readonly state?: string | null }[])
+        ? (deepBundles.auctions as { readonly term?: string; readonly auction_date?: string | null; readonly issue_date?: string | null; readonly bid_to_cover?: number | null; readonly percentile?: number | null; readonly state?: string | null }[])
         : []
       const hasValidBtc = (a: { readonly bid_to_cover?: number | null }) => typeof a.bid_to_cover === "number" && Number.isFinite(a.bid_to_cover)
       const valid =
@@ -361,7 +363,7 @@ export function MacroWorkspace() {
         lang: locale,
         value: valid.bid_to_cover,
         unit: "x",
-        asOf: valid.issue_date ?? asOfUtc?.slice(0, 10) ?? null,
+        asOf: (valid.auction_date ?? valid.issue_date ?? asOfUtc)?.slice(0, 10) ?? null,
         freq: "M" as const,
         delta: null,
         deltaWindowLabel: "1M",
@@ -484,6 +486,7 @@ export function MacroWorkspace() {
                   <div className="font-mono-num text-[11px] font-semibold text-foreground">{auc.term}</div>
                   <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                     {auc.issueDate ?? "—"}
+                    {isNum(auc.highYield) ? ` · High Yield ${auc.highYield.toFixed(3)}%` : ""}
                     {isNum(auc.indirectPct) ? ` · Indirect ${auc.indirectPct.toFixed(1)}%` : ""}
                     {isNum(auc.dealerPct) ? ` · Dealer ${auc.dealerPct.toFixed(1)}%` : ""}
                   </div>

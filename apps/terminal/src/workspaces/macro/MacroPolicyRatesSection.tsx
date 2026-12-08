@@ -47,6 +47,10 @@ interface MacroFedWatchRatesRowProps {
   readonly bundles: BundleMap | undefined
 }
 
+import { normalizeMeetingProbabilities } from "@/lib/i110TerminalHelpers"
+
+export { normalizeMeetingProbabilities }
+
 export function MacroFedWatchRatesRow({
   isId,
   asOfUtc,
@@ -60,7 +64,10 @@ export function MacroFedWatchRatesRow({
   const palette = useChartPalette(theme)
   const [watchBank, setWatchBank] = useState<"fomc" | "ecb">("fomc")
   const activeBank = watchBank === "ecb" && ecbMeetings.length > 0 ? "ecb" : "fomc"
-  const activeMeetings = activeBank === "ecb" ? ecbMeetings : fedwatchMeetings
+  const activeMeetings = useMemo(
+    () => normalizeMeetingProbabilities(activeBank === "ecb" ? ecbMeetings : fedwatchMeetings),
+    [activeBank, ecbMeetings, fedwatchMeetings]
+  )
 
   const historyMeetings = useMemo(
     () => Object.keys(fedwatchHistory).filter((k) => (fedwatchHistory[k]?.length ?? 0) >= 2).sort(),
@@ -166,7 +173,14 @@ export function MacroFedWatchRatesRow({
                 <BarChart data={[...activeMeetings]} margin={{ left: 2, right: 10 }}>
                   <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
                   <XAxis dataKey="meeting" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                  <YAxis domain={[0, 100]} unit="%" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={48} />
+                  <YAxis
+                    domain={[0, 100]}
+                    allowDataOverflow
+                    ticks={[0, 25, 50, 75, 100]}
+                    unit="%"
+                    tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+                    width={48}
+                  />
                   <Tooltip content={<ChartTooltip />} cursor={RECHARTS_BAR_CURSOR} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Bar dataKey="ease" name="Ease / Cut (%)" stackId="fw" fill={palette.emerald} isAnimationActive={false} />

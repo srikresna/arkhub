@@ -92,6 +92,50 @@ export function normalizeCalendarCountry(ev: Pick<CalendarEventRow, "country" | 
   return ""
 }
 
+const COUNTRY_PREFIX_NAMES: Readonly<Record<string, readonly string[]>> = {
+  US: ["US", "USA", "U.S.", "U.S.A.", "UNITED STATES", "UNITED STATES OF AMERICA"],
+  JP: ["JP", "JPN", "JAPAN"],
+  EU: ["EU", "EUR", "EA", "EUROZONE", "EURO AREA"],
+  UK: ["UK", "GB", "GBR", "UNITED KINGDOM", "BRITAIN"],
+  GB: ["GB", "UK", "GBR", "UNITED KINGDOM", "BRITAIN"],
+  AU: ["AU", "AUS", "AUSTRALIA"],
+  CA: ["CA", "CAN", "CANADA"],
+  CH: ["CH", "CHE", "SWITZERLAND", "SWISS"],
+  CN: ["CN", "CHN", "CHINA"],
+  NZ: ["NZ", "NZL", "NEW ZEALAND"],
+  DE: ["DE", "DEU", "GERMANY"],
+  FR: ["FR", "FRA", "FRANCE"]
+}
+
+export function stripDuplicateCalendarCountryPrefix(
+  rawName: string | null | undefined,
+  country?: string | null
+): string {
+  let text = String(rawName ?? "").replace(/\s+/g, " ").trim()
+  if (!text) return ""
+  text = text.replace(/^(US){2,}\s*[:\-–—]\s*/i, "")
+  const code = String(country ?? "").trim().toUpperCase()
+  const aliases = COUNTRY_PREFIX_NAMES[code] ?? (code ? [code] : [])
+  const globalPrefixes = [
+    ...aliases,
+    "UNITED STATES",
+    "US",
+    "USA",
+    "U.S."
+  ]
+  const unique = Array.from(new Set(globalPrefixes)).sort((a, b) => b.length - a.length)
+  if (unique.length === 0) return text
+  const escaped = unique.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  const re = new RegExp(`^(?:${escaped.join("|")})(?:\\s*[:\\-–—]\\s*|\\s+(?=[:\\-–—]))`, "i")
+  let next = text
+  for (let i = 0; i < 2; i += 1) {
+    const stripped = next.replace(re, "").trim()
+    if (!stripped || stripped === next) break
+    next = stripped
+  }
+  return next
+}
+
 export function formatCalendarScheduleLine(
   timeFormatted: string,
   country: string,
@@ -99,8 +143,35 @@ export function formatCalendarScheduleLine(
 ): string {
   const cleanTime = timeFormatted.replace(/\s+/g, " ").trim()
   const cleanCountry = country.trim() || "GLB"
-  const cleanLabel = label.replace(/\s+/g, " ").trim()
+  const cleanLabel = stripDuplicateCalendarCountryPrefix(label, cleanCountry)
   return `${cleanTime} · ${cleanCountry} · ${cleanLabel}`
+}
+
+const COUNTRY_CURRENCY_BILLIONS: Readonly<Record<string, string>> = {
+  US: "$B",
+  USD: "$B",
+  JP: "JPY B",
+  JPY: "JPY B",
+  EU: "€B",
+  EA: "€B",
+  EUR: "€B",
+  DE: "€B",
+  FR: "€B",
+  IT: "€B",
+  ES: "€B",
+  UK: "£B",
+  GB: "£B",
+  GBP: "£B",
+  AU: "A$B",
+  AUD: "A$B",
+  CA: "C$B",
+  CAD: "C$B",
+  CH: "CHF B",
+  CHF: "CHF B",
+  CN: "CNY B",
+  CNY: "CNY B",
+  NZ: "NZ$B",
+  NZD: "NZ$B"
 }
 
 export function inferCalendarUnit(ev: CalendarEventRow): string {
@@ -121,7 +192,15 @@ export function inferCalendarUnit(ev: CalendarEventRow): string {
     return "pts"
   }
   if (/\b(trade balance|budget|current account|tic|inventories)\b/.test(text)) {
-    return "$B"
+    const country = normalizeCalendarCountry(ev)
+    const ccy = String(ev.currency ?? "").trim().toUpperCase()
+    if (country && COUNTRY_CURRENCY_BILLIONS[country]) {
+      return COUNTRY_CURRENCY_BILLIONS[country]
+    }
+    if (ccy && COUNTRY_CURRENCY_BILLIONS[ccy]) {
+      return COUNTRY_CURRENCY_BILLIONS[ccy]
+    }
+    return country ? "B" : "$B"
   }
   return ""
 }

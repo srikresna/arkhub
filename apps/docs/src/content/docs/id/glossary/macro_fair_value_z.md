@@ -21,7 +21,7 @@ $$
 
 ## Landasan Analitik
 
-Mengikuti kerangka BEER Clark & MacDonald (1998) dan uji kointegrasi Engle–Granger (1987), standarisasi prediktor dan penalti Ridge dilakukan ketat pada jendela [t−W, t−1] agar residual e_t murni out-of-sample. Gerbang ECM menandai regime_decoupled bila γ ≥ −0.005 (half-life > 138 hari), t_γ > −2.5, atau R²_OOS < 0.15—krusial untuk mencegah pelabelan keliru saat break struktural seperti pembelian emas bank sentral pasca-2022.
+Mengikuti kerangka BEER Clark & MacDonald (1998) dan uji kointegrasi Engle–Granger (1987), standarisasi prediktor dan penalti Ridge dilakukan ketat pada jendela [t−W, t−1] agar residual e_t murni out-of-sample. Gerbang ECM menandai regime_decoupled bila half-life > 60 hari, t_γ > −2.87 (nilai kritis 5% Dickey–Fuller univariat OOS N=1 MacKinnon 2010 pada T=252), atau R²_OOS ≤ 0, yang krusial untuk mencegah pelabelan keliru saat break struktural seperti pembelian emas bank sentral pasca-2022.
 
 ## Dampak Pasar
 

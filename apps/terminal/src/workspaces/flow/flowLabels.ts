@@ -275,6 +275,33 @@ export function padAxisMax(dataMax: number): number {
   return Math.ceil(padded)
 }
 
+export const GLOBAL_ETF_FRIENDLY_NAMES: Readonly<Record<string, string>> = {
+  EEM: "iShares MSCI Emerging Markets ETF",
+  EWA: "iShares MSCI Australia ETF",
+  EWC: "iShares MSCI Canada ETF",
+  EWG: "iShares MSCI Germany ETF",
+  EWJ: "iShares MSCI Japan ETF",
+  EWU: "iShares MSCI United Kingdom ETF",
+  EZU: "iShares MSCI Eurozone ETF",
+  FXA: "Invesco CurrencyShares Australian Dollar Trust",
+  FXB: "Invesco CurrencyShares British Pound Sterling Trust",
+  FXE: "Invesco CurrencyShares Euro Trust",
+  FXI: "iShares China Large-Cap ETF",
+  FXY: "Invesco CurrencyShares Japanese Yen Trust",
+  KWEB: "KraneShares CSI China Internet ETF",
+  MCHI: "iShares MSCI China ETF"
+}
+
+export function resolveFriendlyEtfName(
+  symbol: string | null | undefined,
+  apiName?: string | null
+): string {
+  const cleanSym = (symbol ?? "").trim().toUpperCase()
+  const cleanApi = (apiName ?? "").trim()
+  if (cleanApi && cleanApi.toUpperCase() !== cleanSym) return cleanApi
+  return GLOBAL_ETF_FRIENDLY_NAMES[cleanSym] ?? cleanApi
+}
+
 export function padAxisMin(dataMin: number): number {
   if (!Number.isFinite(dataMin) || dataMin >= 0) return 0
   const padded = dataMin * 1.12

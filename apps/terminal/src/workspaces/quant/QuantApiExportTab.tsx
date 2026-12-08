@@ -236,7 +236,7 @@ print("PIT as_of:", pit["asOf"], list(pit["series"].keys()))`
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-6">
+        <Card className="min-w-0 lg:col-span-6">
           <CardHeader>
             <div className="space-y-0.5">
               <CardTitle className="flex items-center gap-2">
@@ -487,7 +487,7 @@ print("PIT as_of:", pit["asOf"], list(pit["series"].keys()))`
       </div>
 
       <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-6">
+        <Card className="min-w-0 lg:col-span-6">
           <CardHeader>
             <div className="space-y-0.5">
               <CardTitle>
@@ -572,25 +572,25 @@ print("PIT as_of:", pit["asOf"], list(pit["series"].keys()))`
                       : "No point-in-time observations found for that cutoff date."}
                   </div>
                 ) : (
-                  <div className="overflow-x-auto rounded-[6px] border border-border">
-                    <table className="w-full min-w-[460px] border-collapse text-xs">
+                  <div className="max-w-full overflow-x-auto rounded-[6px] border border-border">
+                    <table className="w-full table-auto border-collapse text-xs">
                       <thead>
                         <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
-                          <th className="px-2.5 py-1.5 text-left">Series ID</th>
-                          <th className="px-2 py-1.5 text-right">Lag</th>
-                          <th className="px-2 py-1.5 text-left">Latest Obs</th>
-                          <th className="px-2 py-1.5 text-right">Value</th>
-                          <th className="px-2.5 py-1.5 text-right">Vintage</th>
+                          <th className="px-2 py-1.5 text-left">Series ID</th>
+                          <th className="px-1.5 py-1.5 text-right">Lag</th>
+                          <th className="px-1.5 py-1.5 text-left">Latest Obs</th>
+                          <th className="px-1.5 py-1.5 text-right">Value</th>
+                          <th className="px-2 py-1.5 text-right">Vintage</th>
                         </tr>
                       </thead>
                       <tbody className="font-mono-num divide-y divide-border/60 text-[11px]">
                         {Object.entries(pitResult.series ?? {}).map(([sid, entry]) => (
                           <tr key={sid}>
-                            <td className="px-2.5 py-1.5 font-semibold text-foreground">{sid}</td>
-                            <td className="px-2 py-1.5 text-right text-[var(--ink-muted)]">{entry.publicationLagDays}D</td>
-                            <td className="px-2 py-1.5 text-[var(--ink-secondary)]">{entry.latest ? entry.latest.ts.slice(0, 10) : "—"}</td>
-                            <td className="px-2 py-1.5 text-right font-semibold text-foreground">{entry.latest ? formatNumber(entry.latest.value, 3) : "—"}</td>
-                            <td className="px-2.5 py-1.5 text-right">
+                            <td className="max-w-[155px] truncate px-2 py-1.5 font-semibold text-foreground" title={sid}>{sid}</td>
+                            <td className="whitespace-nowrap px-1.5 py-1.5 text-right text-[var(--ink-muted)]">{entry.publicationLagDays}D</td>
+                            <td className="whitespace-nowrap px-1.5 py-1.5 text-[var(--ink-secondary)]">{entry.latest ? entry.latest.ts.slice(0, 10) : "—"}</td>
+                            <td className="whitespace-nowrap px-1.5 py-1.5 text-right font-semibold text-foreground">{entry.latest ? formatNumber(entry.latest.value, 3) : "—"}</td>
+                            <td className="whitespace-nowrap px-2 py-1.5 text-right">
                               <Badge variant={entry.latest?.vintage === "first" ? "phi" : "secondary"}>{entry.latest?.vintage ?? "none"}</Badge>
                             </td>
                           </tr>
@@ -604,7 +604,7 @@ print("PIT as_of:", pit["asOf"], list(pit["series"].keys()))`
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-6">
+        <Card className="min-w-0 lg:col-span-6">
           <CardHeader>
             <div className="space-y-0.5">
               <CardTitle className="flex items-center gap-2">

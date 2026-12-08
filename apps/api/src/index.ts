@@ -42,7 +42,7 @@ import {
 } from "./services/observability"
 
 const COUNTDOWN_ADVISORY_LOCK_ID = 884201
-const HEALTH_DB_TIMEOUT_MS = 2_000
+export const HEALTH_DB_TIMEOUT_MS = 5_000
 
 const bootConfig = await appRuntime.runPromise(AppConfigService)
 const authLimiter = new SlidingWindowRateLimiter(

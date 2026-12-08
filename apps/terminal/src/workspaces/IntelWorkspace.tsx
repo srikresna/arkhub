@@ -29,6 +29,7 @@ import {
   normalizeIntelTicker,
   parseNewsVelocityTopics,
   standardizeIntelTickers,
+  stripDuplicateCalendarCountryPrefix,
   type CalendarEventRow
 } from "./events/intelHelpers"
 import { IntelNewsToolbar } from "./events/IntelNewsToolbar"
@@ -525,10 +526,11 @@ export function IntelWorkspace() {
                 </tr>
               ) : (
                 pagedEvents.map((ev, idx) => {
-                  const label = (ev.name ?? ev.title ?? ev.indicator_key ?? "Macro Release").replace(/\s+/g, " ").trim()
                   const ts = ev.ts_utc ?? ev.release_ts ?? ev.event_ts
                   const timeText = formatTimestamp(ts, timezone)
                   const countryCode = normalizeCalendarCountry(ev)
+                  const rawLabel = (ev.name ?? ev.title ?? ev.indicator_key ?? "Macro Release").replace(/\s+/g, " ").trim()
+                  const label = stripDuplicateCalendarCountryPrefix(rawLabel, countryCode) || rawLabel
                   const scheduleLine = formatCalendarScheduleLine(timeText, countryCode || "GLB", label)
                   const rawImp = normalizeCalendarImportance(ev.importance ?? ev.impact)
                   const isHighImpact = rawImp === "HIGH"

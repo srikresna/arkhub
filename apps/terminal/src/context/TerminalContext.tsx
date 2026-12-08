@@ -373,7 +373,10 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
   const openPillarProvenance = useCallback((block: string) => setProvenance({ kind: "pillar", block }), [])
   const openSeriesProvenance = useCallback((seriesId: string) => setProvenance({ kind: "series", seriesId }), [])
   const openCalculationReceipt = useCallback(
-    (receipt: CalculationReceiptData) => setProvenance({ kind: "receipt", receipt }),
+    (receipt: CalculationReceiptData) => {
+      setGlossaryKey(null)
+      setProvenance({ kind: "receipt", receipt })
+    },
     []
   )
   const closeProvenance = useCallback(() => setProvenance(null), [])

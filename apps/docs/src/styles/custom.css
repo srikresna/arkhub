@@ -74,9 +74,17 @@
   }
 }
 
-html {
-  caret-color: var(--ark-accent);
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
 }
+html { caret-color: var(--ark-accent); }
+.page, .main-frame, .main-pane, .content-panel, .sl-container, .sl-markdown-content, .starlight-aside {
+  min-width: 0;
+  max-width: 100%;
+}
+.sl-markdown-content > * { max-width: 100%; }
 
 ::selection {
   background: color-mix(in srgb, var(--ark-accent) 22%, transparent);
@@ -150,6 +158,8 @@ a {
 
 .sl-markdown-content table:not(:where(.not-content *)) {
   display: block;
+  width: 100%;
+  box-sizing: border-box;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
@@ -197,11 +207,22 @@ a {
 
 .sl-markdown-content code {
   font-family: var(--sl-font-mono);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.sl-markdown-content table code,
+.sl-markdown-content pre code {
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .katex-display {
+  max-width: 100%;
+  box-sizing: border-box;
   overflow-x: auto;
   overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
   padding: 0.85rem 1rem;
   border: 1px solid var(--ark-border);
   border-radius: 6px;
@@ -210,6 +231,8 @@ a {
 
 .ark-mermaid,
 .mermaid {
+  max-width: 100%;
+  box-sizing: border-box;
   margin: 1.5rem 0;
   padding: 1rem 1.25rem;
   border: 1px solid var(--ark-border);
@@ -322,6 +345,8 @@ a {
 }
 
 .ark-table-scroll {
+  max-width: 100%;
+  box-sizing: border-box;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   margin: 0.5rem 0 1rem;

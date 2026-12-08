@@ -1,15 +1,21 @@
 import { randomUUID } from "node:crypto"
-import { createDbClient } from "@phark/db"
+import { createDbClient, type CreateDbClientOptions } from "@phark/db"
 import type { WatchStreamEvent } from "@phark/shared"
 
 const WATCH_BUS_CHANNEL = "watch_ingest_events"
 const MAX_NOTIFY_PAYLOAD_BYTES = 7_500
 const INITIAL_RECONNECT_DELAY_MS = 2_000
 const MAX_RECONNECT_DELAY_MS = 30_000
+export const WATCH_BUS_KEEPALIVE_SECONDS = 30
+export const WATCH_BUS_HEARTBEAT_INTERVAL_MS = 45_000
 
 type WatchListener = (event: WatchStreamEvent) => void
 type PgClient = ReturnType<typeof createDbClient>["client"]
 type ListenHandle = Awaited<ReturnType<PgClient["listen"]>>
+
+export interface WatchBusHeartbeatClient {
+  (strings: TemplateStringsArray, ...values: unknown[]): Promise<unknown>
+}
 
 interface WatchBusEnvelope {
   readonly replicaId: string
@@ -22,10 +28,59 @@ const listeners = new Set<WatchListener>()
 let pgClient: PgClient | null = null
 let listenHandle: ListenHandle | null = null
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null
+let heartbeatTimer: ReturnType<typeof setInterval> | null = null
+let heartbeatInFlight = false
 let reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS
 let closing = false
 let resetting = false
 let activeDatabaseUrl: string | null = null
+
+export function createWatchBusClientOptions(
+  onclose: (connId: number) => void
+): CreateDbClientOptions {
+  return {
+    max: 2,
+    idleTimeoutSeconds: null,
+    maxLifetimeSeconds: null,
+    keepAliveSeconds: WATCH_BUS_KEEPALIVE_SECONDS,
+    onclose
+  }
+}
+
+export async function runWatchBusHeartbeat(
+  client: WatchBusHeartbeatClient
+): Promise<boolean> {
+  await client`SELECT 1`
+  return true
+}
+
+function stopHeartbeat(): void {
+  if (heartbeatTimer) {
+    clearInterval(heartbeatTimer)
+    heartbeatTimer = null
+  }
+  heartbeatInFlight = false
+}
+
+function startHeartbeat(): void {
+  stopHeartbeat()
+  heartbeatTimer = setInterval(() => {
+    if (closing || resetting || !pgClient || heartbeatInFlight) return
+    const client = pgClient
+    heartbeatInFlight = true
+    void runWatchBusHeartbeat(client as unknown as WatchBusHeartbeatClient)
+      .catch((err) => {
+        if (pgClient !== client || closing) return
+        handleListenBridgeDisconnect("pg_heartbeat_failed", err)
+      })
+      .finally(() => {
+        heartbeatInFlight = false
+      })
+  }, WATCH_BUS_HEARTBEAT_INTERVAL_MS)
+  if (typeof heartbeatTimer === "object" && heartbeatTimer && "unref" in heartbeatTimer) {
+    ;(heartbeatTimer as { unref?: () => void }).unref?.()
+  }
+}
 
 export function getWatchBusReplicaId(): string {
   return LOCAL_REPLICA_ID
@@ -105,6 +160,7 @@ function scheduleReconnect(): void {
 function handleListenBridgeDisconnect(reason: string, err?: unknown): void {
   if (closing || resetting || !activeDatabaseUrl) return
   resetting = true
+  stopHeartbeat()
   console.warn(
     JSON.stringify({
       level: "warn",
@@ -133,12 +189,12 @@ async function connectListenBridge(databaseUrl: string): Promise<void> {
   if (closing) return
   try {
     if (!pgClient) {
-      pgClient = createDbClient(databaseUrl, {
-        max: 2,
-        onclose: () => {
+      pgClient = createDbClient(
+        databaseUrl,
+        createWatchBusClientOptions(() => {
           handleListenBridgeDisconnect("pg_connection_closed")
-        }
-      }).client
+        })
+      ).client
     }
     listenHandle = await pgClient.listen(
       WATCH_BUS_CHANNEL,
@@ -150,7 +206,9 @@ async function connectListenBridge(databaseUrl: string): Promise<void> {
       }
     )
     reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS
+    startHeartbeat()
   } catch (err) {
+    stopHeartbeat()
     console.warn(
       JSON.stringify({
         level: "warn",
@@ -183,6 +241,7 @@ export async function initWatchBus(
 export async function closeWatchBus(): Promise<void> {
   closing = true
   activeDatabaseUrl = null
+  stopHeartbeat()
   if (reconnectTimer) {
     clearTimeout(reconnectTimer)
     reconnectTimer = null

@@ -21,7 +21,7 @@ $$
 
 ## Analytical Foundation
 
-Building on Clark & MacDonald (1998) BEER models and Engle & Granger (1987), predictors are standardized and Ridge-fitted strictly on [t−W, t−1] so e_t is pure out-of-sample. The ECM gate flags regime_decoupled whenever γ ≥ −0.005 (half-life > 138D), t_γ > −2.5, or OOS R² < 0.15, avoiding false rich/cheap calls during structural breaks such as post-2022 central-bank gold demand.
+Building on Clark & MacDonald (1998) BEER models and Engle & Granger (1987), predictors are standardized and Ridge-fitted strictly on [t−W, t−1] so e_t is pure out-of-sample. The ECM gate flags regime_decoupled whenever half-life > 60D, t_γ > −2.87 (MacKinnon 2010 N=1 constant-only OOS Dickey–Fuller 5% critical value at T=252), or OOS R² ≤ 0, avoiding false rich/cheap calls during structural breaks such as post-2022 central-bank gold demand.
 
 ## Market Impact
 

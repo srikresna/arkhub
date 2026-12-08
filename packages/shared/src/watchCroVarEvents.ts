@@ -105,6 +105,23 @@ function extractSigmaJPctFromRecord(obj: Record<string, unknown> | null): number
   return legacyPct !== null && legacyPct > 0 ? legacyPct : null
 }
 
+const SPOT_MAX_LOSS_PCT = 99.9
+
+function isUnleveredLongOnlySpot(weights: readonly number[]): boolean {
+  if (weights.length === 0) return false
+  let sum = 0
+  for (const w of weights) {
+    if (!Number.isFinite(w) || w < -1e-9) return false
+    sum += w
+  }
+  return sum > 0 && sum <= 1 + 1e-9
+}
+
+function capLossPct(lossPct: number, unleveredSpot: boolean): number {
+  const nonNeg = Math.max(0, lossPct)
+  return roundTo(unleveredSpot ? Math.min(SPOT_MAX_LOSS_PCT, nonNeg) : nonNeg, 3)
+}
+
 export function computeCroHorizonVar(input: {
   readonly horizonDays: 5 | 20
   readonly equityWeights: readonly number[]
@@ -114,13 +131,27 @@ export function computeCroHorizonVar(input: {
 }): CroHorizonVarMetrics {
   const h = input.horizonDays
   const sqrtH = Math.sqrt(h)
-  const hVolPct = input.dailyPortfolioVol * sqrtH * 100
+  const hVol = input.dailyPortfolioVol * sqrtH
+  const hVolPct = hVol * 100
   const eq = input.accountEquityUsd
+  const unleveredSpot = isUnleveredLongOnlySpot(input.equityWeights)
 
-  const parametricVar95Pct = roundTo(CRO_Z_95 * hVolPct, 3)
-  const parametricVar99Pct = roundTo(CRO_Z_99 * hVolPct, 3)
-  const parametricEs95Pct = roundTo(CRO_ES_95 * hVolPct, 3)
-  const parametricEs99Pct = roundTo(CRO_ES_99 * hVolPct, 3)
+  const parametricVar95Pct = capLossPct(
+    unleveredSpot ? -Math.expm1(-CRO_Z_95 * hVol) * 100 : CRO_Z_95 * hVolPct,
+    unleveredSpot
+  )
+  const parametricVar99Pct = capLossPct(
+    unleveredSpot ? -Math.expm1(-CRO_Z_99 * hVol) * 100 : CRO_Z_99 * hVolPct,
+    unleveredSpot
+  )
+  const parametricEs95Pct = capLossPct(
+    unleveredSpot ? -Math.expm1(-CRO_ES_95 * hVol) * 100 : CRO_ES_95 * hVolPct,
+    unleveredSpot
+  )
+  const parametricEs99Pct = capLossPct(
+    unleveredSpot ? -Math.expm1(-CRO_ES_99 * hVol) * 100 : CRO_ES_99 * hVolPct,
+    unleveredSpot
+  )
 
   const wLen = input.panel.length
   const n = input.equityWeights.length
@@ -135,7 +166,7 @@ export function computeCroHorizonVar(input: {
         for (let k = end - h + 1; k <= end; k += 1) {
           logSum += input.panel[k]![i]!
         }
-        const simpleAssetRet = Math.exp(logSum) - 1
+        const simpleAssetRet = Math.expm1(logSum)
         portRet += input.equityWeights[i]! * simpleAssetRet
       }
       histReturnsPct.push(portRet * 100)
@@ -143,11 +174,11 @@ export function computeCroHorizonVar(input: {
   } else if (wLen >= 10 && n > 0) {
     historicalMethod = "sqrt_h_scaled"
     for (let t = 0; t < wLen; t += 1) {
-      let dayRet = 0
+      let scaledRet = 0
       for (let i = 0; i < n; i += 1) {
-        dayRet += input.equityWeights[i]! * (Math.exp(input.panel[t]![i]!) - 1)
+        scaledRet += input.equityWeights[i]! * Math.expm1(input.panel[t]![i]! * sqrtH)
       }
-      histReturnsPct.push(dayRet * sqrtH * 100)
+      histReturnsPct.push(scaledRet * 100)
     }
   }
 
@@ -160,12 +191,12 @@ export function computeCroHorizonVar(input: {
     const sorted = [...histReturnsPct].sort((a, b) => a - b)
     const q05 = quantileSorted(sorted, 0.05)
     const q01 = quantileSorted(sorted, 0.01)
-    historicalVar95Pct = q05 !== null ? roundTo(Math.max(0, -q05), 3) : null
-    historicalVar99Pct = q01 !== null ? roundTo(Math.max(0, -q01), 3) : null
+    historicalVar95Pct = q05 !== null ? capLossPct(-q05, unleveredSpot) : null
+    historicalVar99Pct = q01 !== null ? capLossPct(-q01, unleveredSpot) : null
     const tail95 = sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.05)))
     const tail99 = sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.01)))
-    historicalEs95Pct = roundTo(Math.max(0, -meanOf(tail95)), 3)
-    historicalEs99Pct = roundTo(Math.max(0, -meanOf(tail99)), 3)
+    historicalEs95Pct = capLossPct(-meanOf(tail95), unleveredSpot)
+    historicalEs99Pct = capLossPct(-meanOf(tail99), unleveredSpot)
   }
 
   return {

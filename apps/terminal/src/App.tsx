@@ -499,7 +499,21 @@ function TerminalShell() {
             overlay
             onReset={closeProvenance}
           >
-            <Suspense fallback={null}>
+            <Suspense
+              fallback={
+                provenance ? (
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-busy="true"
+                    aria-label={locale === "id" ? "Memuat panel audit" : "Loading audit receipt"}
+                    className="floating-layer fixed inset-y-0 right-0 z-50 w-full max-w-[min(42rem,calc(100vw-1rem))] border-l border-border bg-card p-5 text-xs text-[var(--ink-muted)]"
+                  >
+                    {locale === "id" ? "Memuat panel audit..." : "Loading audit receipt..."}
+                  </div>
+                ) : null
+              }
+            >
               <ProvenanceDrawer />
             </Suspense>
           </WorkspaceErrorBoundary>
