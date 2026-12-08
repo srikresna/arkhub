@@ -19,6 +19,7 @@ import type { PageId } from "@/lib/navigation"
 import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
+import { resolveXccyRateQualityLabel } from "@/workspaces/desks/deskFormat"
 
 interface OverviewInstStressStripProps {
   readonly isId: boolean
@@ -205,7 +206,7 @@ export function buildOverviewInstStressModel(
         id: "worst_xccy",
         label: isId ? "XCCY 3M Terketat" : "Tightest 3M XCCY",
         value: `${worstXccy.pair} ${worstXccy.front_3m_bp > 0 ? "+" : ""}${worstXccy.front_3m_bp.toFixed(1)}bp`,
-        sub: worstXccy.rate_quality === "ois_exact" ? "OIS Exact" : worstXccy.rate_quality === "secured_repo_curve" ? "JSDA GC Repo" : worstXccy.rate_source ?? "IMM CIP",
+        sub: resolveXccyRateQualityLabel(worstXccy.rate_quality, worstXccy.pair, worstXccy.rate_source, "IMM CIP"),
         badge: xccyBadge,
         variant: xccyVariant,
         targetPage: "desk_global_fx",

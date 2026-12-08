@@ -221,7 +221,7 @@ export function MacroFairValueCard({ isId: isIdProp, defaultAnchor }: MacroFairV
           {models.length > 0 && (
             <AuditExportMenu
               title="Cross-Asset Macro Fair-Value Residual Z"
-              formula="Z_FV = (e_t - mean_126(e)) / std_126(e); PIT 504D Rolling Ridge + 252D ECM Gate"
+              formula="Z_FV = e_t / rms_126(e) (uncentered RMS); PIT 504D Rolling Ridge + 252D ECM Gate (MacKinnon EG 5% CV -4.4185 for k=4)"
               csvFilename="arkwatch-macro-fair-value.csv"
               csvHeaders={[
                 "anchor",

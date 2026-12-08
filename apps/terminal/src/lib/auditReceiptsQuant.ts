@@ -208,6 +208,14 @@ export function buildLeadLagReceipt(data: WatchQuantLeadLagResponse): Calculatio
       transformed: `p_bonf = ${fmtNum(l.bonfPValue, 4)}`,
       contribution: `ρ = ${fmtSignedNum(l.corr, 3)}${l.significant ? " *" : ""}`
     }))
+  const latestRollingTs = [
+    data.rolling60?.[data.rolling60.length - 1]?.[0],
+    data.rolling252?.[data.rolling252.length - 1]?.[0]
+  ]
+    .filter((ts): ts is string => typeof ts === "string" && ts.trim().length > 0)
+    .map((ts) => ts.slice(0, 10))
+    .sort()
+    .pop()
   return {
     id: `lead-lag-${data.resolvedSeriesA}-${data.resolvedSeriesB}`,
     title: `Lead–Lag Cross-Correlation (${data.seriesA} vs ${data.seriesB})`,
@@ -215,7 +223,7 @@ export function buildLeadLagReceipt(data: WatchQuantLeadLagResponse): Calculatio
     headlineValue: best
       ? `Best k=${best.k} · ρ=${fmtSignedNum(best.corr, 3)} (${best.leader})`
       : `Sync ρ=${fmtSignedNum(data.syncCorr, 3)}`,
-    asOf: new Date().toISOString().slice(0, 10),
+    asOf: latestRollingTs ?? "—",
     formula,
     params: [
       { label: "Series A", value: `${data.resolvedSeriesA} (${data.modeA})` },

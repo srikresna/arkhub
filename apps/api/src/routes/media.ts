@@ -323,6 +323,7 @@ export const mediaRoutes = new Elysia({ name: "phark.routes.media" })
                   id: resources.id,
                   title: resources.title,
                   fileUrl: resources.fileUrl,
+                  isPublished: resources.isPublished,
                   allowedRoleIds: resources.allowedRoleIds
                 })
                 .from(resources)
@@ -330,7 +331,7 @@ export const mediaRoutes = new Elysia({ name: "phark.routes.media" })
                 .limit(1),
             "getResourceForPdf"
           )
-          if (!item || !item.fileUrl) {
+          if (!item || !item.fileUrl || (!item.isPublished && !ctx.isAdmin)) {
             return yield* Effect.fail(new NotFoundError({ resource: "PDF resource", id: params.id }))
           }
 

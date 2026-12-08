@@ -83,6 +83,7 @@ function buildPeriodSummary(
     assetClass: string
     rMultiple: number | null
     netPnl: number | null
+    currency?: string | null
     openedAt: Date
     metadata: {
       planAdherence?: string
@@ -101,7 +102,7 @@ function buildPeriodSummary(
   let wins = 0
   let losses = 0
   let netR = 0
-  let netPnl = 0
+  const pnlByCurrency = new Map<string, number>()
   let onPlanTrades = 0
   let onPlanWins = 0
   let onPlanR = 0
@@ -147,7 +148,10 @@ function buildPeriodSummary(
         }
       }
     }
-    if (pnl !== null) netPnl += pnl
+    if (pnl !== null) {
+      const ccy = (tr.currency ?? "USD").trim().toUpperCase() || "USD"
+      pnlByCurrency.set(ccy, (pnlByCurrency.get(ccy) ?? 0) + pnl)
+    }
 
     const adherence = tr.metadata?.planAdherence
     if (adherence === "aligned" || adherence === "revised_plan") {
@@ -203,13 +207,24 @@ function buildPeriodSummary(
   const decided = wins + losses
   const adherenceTotal = onPlanTrades + offPlanTrades
 
+  const netPnlByCurrency: Record<string, number> = {}
+  for (const [ccy, val] of pnlByCurrency.entries()) {
+    netPnlByCurrency[ccy] = Number(val.toFixed(2))
+  }
+  const currencyKeys = Object.keys(netPnlByCurrency)
+  const netPnl =
+    currencyKeys.length === 1
+      ? netPnlByCurrency[currencyKeys[0]!]!
+      : (netPnlByCurrency.USD ?? 0)
+
   return {
     totalTrades: trades.length,
     wins,
     losses,
     winrate: decided > 0 ? Number(((wins / decided) * 100).toFixed(1)) : 0,
     netR: Number(netR.toFixed(2)),
-    netPnl: Number(netPnl.toFixed(2)),
+    netPnl,
+    netPnlByCurrency,
     planAdherencePct:
       adherenceTotal > 0 ? Math.round((onPlanTrades / adherenceTotal) * 100) : null,
     planAccuracyPct:
@@ -262,6 +277,7 @@ function loadPeriodContext(
                 assetClass: tradeJournals.assetClass,
                 rMultiple: tradeJournals.rMultiple,
                 netPnl: tradeJournals.netPnl,
+                currency: tradeJournals.currency,
                 openedAt: tradeJournals.openedAt,
                 metadata: tradeJournals.metadata
               })
@@ -381,6 +397,7 @@ export const reviewsRitualRoutes = new Elysia({
                       direction: tradeJournals.direction,
                       rMultiple: tradeJournals.rMultiple,
                       netPnl: tradeJournals.netPnl,
+                      currency: tradeJournals.currency,
                       openedAt: tradeJournals.openedAt,
                       metadata: tradeJournals.metadata
                     })
@@ -426,6 +443,7 @@ export const reviewsRitualRoutes = new Elysia({
             losses: number
             netR: number
             netPnl: number
+            netPnlByCurrency: Record<string, number>
             onPlanCount: number
             offPlanCount: number
             noTradePlanCount: number
@@ -450,6 +468,7 @@ export const reviewsRitualRoutes = new Elysia({
               losses: 0,
               netR: 0,
               netPnl: 0,
+              netPnlByCurrency: {},
               onPlanCount: 0,
               offPlanCount: 0,
               noTradePlanCount: 0,
@@ -462,7 +481,7 @@ export const reviewsRitualRoutes = new Elysia({
           let totalWins = 0
           let totalLosses = 0
           let totalR = 0
-          let totalPnl = 0
+          const totalPnlByCurrency = new Map<string, number>()
           let totalOnPlan = 0
           let totalAdherenceChecked = 0
 
@@ -482,8 +501,9 @@ export const reviewsRitualRoutes = new Elysia({
               }
             }
             if (tr.netPnl !== null && Number.isFinite(tr.netPnl)) {
-              bucket.netPnl += tr.netPnl
-              totalPnl += tr.netPnl
+              const ccy = (tr.currency ?? "USD").trim().toUpperCase() || "USD"
+              bucket.netPnlByCurrency[ccy] = (bucket.netPnlByCurrency[ccy] ?? 0) + tr.netPnl
+              totalPnlByCurrency.set(ccy, (totalPnlByCurrency.get(ccy) ?? 0) + tr.netPnl)
             }
             const adherence = tr.metadata?.planAdherence ?? null
             if (adherence === "aligned" || adherence === "revised_plan") {
@@ -512,15 +532,33 @@ export const reviewsRitualRoutes = new Elysia({
           }
 
           const days = Array.from(dayMap.values())
-            .map((d) => ({
-              ...d,
-              netR: Number(d.netR.toFixed(2)),
-              netPnl: Number(d.netPnl.toFixed(2))
-            }))
+            .map((d) => {
+              const roundedByCcy: Record<string, number> = {}
+              for (const [ccy, val] of Object.entries(d.netPnlByCurrency)) {
+                roundedByCcy[ccy] = Number(val.toFixed(2))
+              }
+              const keys = Object.keys(roundedByCcy)
+              const dayNetPnl = keys.length === 1 ? roundedByCcy[keys[0]!]! : (roundedByCcy.USD ?? 0)
+              return {
+                ...d,
+                netR: Number(d.netR.toFixed(2)),
+                netPnl: dayNetPnl,
+                netPnlByCurrency: roundedByCcy
+              }
+            })
             .sort((a, b) => a.dayKey.localeCompare(b.dayKey))
 
           const decided = totalWins + totalLosses
           const noTradeDays = days.filter((d) => d.noTradePlanCount > 0 && d.tradeCount === 0).length
+          const summaryPnlByCurrency: Record<string, number> = {}
+          for (const [ccy, val] of totalPnlByCurrency.entries()) {
+            summaryPnlByCurrency[ccy] = Number(val.toFixed(2))
+          }
+          const summaryCcyKeys = Object.keys(summaryPnlByCurrency)
+          const totalNetPnl =
+            summaryCcyKeys.length === 1
+              ? summaryPnlByCurrency[summaryCcyKeys[0]!]!
+              : (summaryPnlByCurrency.USD ?? 0)
 
           return {
             monthKey: bounds.canonicalKey,
@@ -531,7 +569,8 @@ export const reviewsRitualRoutes = new Elysia({
               losses: totalLosses,
               winrate: decided > 0 ? Number(((totalWins / decided) * 100).toFixed(1)) : 0,
               netR: Number(totalR.toFixed(2)),
-              netPnl: Number(totalPnl.toFixed(2)),
+              netPnl: totalNetPnl,
+              netPnlByCurrency: summaryPnlByCurrency,
               noTradeDays,
               activeDays: days.filter((d) => d.tradeCount > 0).length,
               onPlanPct:

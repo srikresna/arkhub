@@ -312,8 +312,10 @@ function applyEconomicBetaGuardrail(
 }
 
 function roundVal(v: number, digits = 4): number {
+  if (!Number.isFinite(v)) return 0
   const f = 10 ** digits
-  return Math.round(v * f) / f
+  const r = Math.round(v * f) / f
+  return Object.is(r, -0) ? 0 : r
 }
 
 function clampVal(v: number, lo: number, hi: number): number {

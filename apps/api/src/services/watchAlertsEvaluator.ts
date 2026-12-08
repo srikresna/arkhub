@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { Effect } from "effect"
 import { eq } from "drizzle-orm"
 import { DbService, watchAlertHistory, watchAlertRules } from "@phark/db"
@@ -502,10 +502,40 @@ export function evaluateAndLogIngestAlerts(
     let insertedCount = 0
 
     if (pending.length > 0) {
-      const resolvedAlerts = yield* Effect.forEach(
+      const now = new Date()
+      const anchorTs =
+        asOptionalStr(
+          input.nextSnapshots["regime"]?.asOfUtc,
+          input.nextSnapshots["regime"]?.as_of,
+          input.nextSnapshots["assets:impact"]?.asOfUtc,
+          input.nextSnapshots["assets:impact"]?.as_of,
+          input.nextSnapshots["macro:daily_pulse"]?.asOfUtc,
+          input.nextSnapshots["macro:daily_pulse"]?.as_of
+        ) ?? now.toISOString().slice(0, 13)
+      const claimedFlags = yield* Effect.forEach(
         pending,
         (item) =>
           Effect.gen(function* () {
+            const digest = createHash("sha256")
+              .update(`${anchorTs}|${item.title}|${item.detail}`)
+              .digest("hex")
+              .slice(0, 16)
+            const dedupKey = `ingest:${item.eventType}:${item.userId ?? "broadcast"}:${item.symbol ?? "ALL"}:${digest}`
+            const claimed = yield* dbService.query(
+              (db) =>
+                db
+                  .insert(watchAlertHistory)
+                  .values({
+                    id: randomUUID(), userId: item.userId, eventType: item.eventType,
+                    severity: item.severity, symbol: item.symbol, title: item.title, detail: item.detail,
+                    deliveredChannels: ["in_app"], dedupKey, readAt: null, createdAt: now
+                  })
+                  .onConflictDoNothing({ target: watchAlertHistory.dedupKey })
+                  .returning({ id: watchAlertHistory.id }),
+              "claimIngestAlertHistory"
+            )
+            const claimedRow = claimed[0]
+            if (!claimedRow) return false
             const targetChannel: WatchAlertChannel =
               item.channel ??
               (item.userId === null && (item.severity === "critical" || item.severity === "warn")
@@ -513,43 +543,26 @@ export function evaluateAndLogIngestAlerts(
                 : "in_app")
             const delivery = yield* dispatchAlertSafely(
               {
-                channel: targetChannel,
-                title: item.title,
-                detail: item.detail,
-                severity: item.severity,
-                symbol: item.symbol,
-                eventType: item.eventType
+                channel: targetChannel, title: item.title, detail: item.detail,
+                severity: item.severity, symbol: item.symbol, eventType: item.eventType
               },
               deliveryOptions
             )
-            return {
-              ...item,
-              deliveredChannels: delivery.deliveredChannels
+            if (delivery.deliveredChannels.length > 1 || delivery.deliveredChannels[0] !== "in_app") {
+              yield* dbService.query(
+                (db) =>
+                  db
+                    .update(watchAlertHistory)
+                    .set({ deliveredChannels: [...delivery.deliveredChannels] })
+                    .where(eq(watchAlertHistory.id, claimedRow.id)),
+                "updateIngestAlertDeliveredChannels"
+              )
             }
+            return true
           }),
         { concurrency: 5 }
       )
-
-      const now = new Date()
-      yield* dbService.query(
-        (db) =>
-          db.insert(watchAlertHistory).values(
-            resolvedAlerts.map((item) => ({
-              id: randomUUID(),
-              userId: item.userId,
-              eventType: item.eventType,
-              severity: item.severity,
-              symbol: item.symbol,
-              title: item.title,
-              detail: item.detail,
-              deliveredChannels: [...item.deliveredChannels],
-              readAt: null,
-              createdAt: now
-            }))
-          ),
-        "insertWatchAlertHistory"
-      )
-      insertedCount += resolvedAlerts.length
+      insertedCount += claimedFlags.filter(Boolean).length
     }
 
     const nextDeep = input.nextSnapshots["macro:deep_bundles"] ?? null

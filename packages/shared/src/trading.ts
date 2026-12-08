@@ -243,13 +243,13 @@ const WEEKDAY_DEFS: { key: string; label: string }[] = [
   { key: "5", label: "Fri" }
 ]
 
-function mapNyWeekdayKey(nyWeekday: string): string {
+function mapNyWeekdayKey(nyWeekday: string): string | null {
   if (nyWeekday.startsWith("Mon")) return "1"
   if (nyWeekday.startsWith("Tue")) return "2"
   if (nyWeekday.startsWith("Wed")) return "3"
   if (nyWeekday.startsWith("Thu")) return "4"
   if (nyWeekday.startsWith("Fri")) return "5"
-  return "1"
+  return null
 }
 
 export function computeJournalAnalytics(
@@ -396,7 +396,8 @@ export function computeJournalAnalytics(
       if (sessBucket) {
         addTradeToBucket(sessBucket, r, pnl, hasOutcome)
       }
-      const wdBucket = weekdayMap.get(mapNyWeekdayKey(nyWeekday))
+      const wdKey = mapNyWeekdayKey(nyWeekday)
+      const wdBucket = wdKey ? weekdayMap.get(wdKey) : undefined
       if (wdBucket) {
         addTradeToBucket(wdBucket, r, pnl, hasOutcome)
       }

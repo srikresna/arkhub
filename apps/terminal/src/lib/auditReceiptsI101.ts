@@ -431,7 +431,7 @@ export function buildMacroFairValueReceipt(input: I101MacroFairValueReceiptInput
   const active = rows.filter((m) => typeof m.fairValueZ === "number" && Number.isFinite(m.fairValueZ))
   const decoupled = rows.filter((m) => m.regimeDecoupled || m.ecm?.regimeDecoupled)
   const formula =
-    "Strict PIT Rolling Ridge (W=504D, min=126D, lambda=15, unpenalized b0, causal [t-W,t-1] z-scale); e_t = y_t - (b0 + z_t' b_{t-1}); Z_FV = (e_t - mean_126(e)) / std_126(e); ECM Gate: Delta(e_t) = alpha + gamma * e_{t-1} on [t-252,t-1] (decoupled if gamma >= -0.005 [HL>138D] or t_gamma > -2.5 or R2_OOS < 0.15)"
+    "Strict PIT Rolling Ridge (W=504D, min=126D, lambda=15, unpenalized b0, causal [t-W,t-1] z-scale); e_t = y_t - (b0 + z_t' b_{t-1}); Z_FV = e_t / rms_126(e) [uncentered RMS]; ECM Gate: Delta(e_t) = alpha + gamma * e_{t-1} on [t-252,t-1] (decoupled if gamma >= -0.005 [HL>138D] or t_gamma > MacKinnon EG 5% CV [-4.4185 for k=4] or R2_OOS < 0.15)"
   const mapAnchorSeriesId = (anchor: string): string => {
     const norm = anchor.trim().toUpperCase()
     if (norm === "DGS10") return "FRED:DGS10"

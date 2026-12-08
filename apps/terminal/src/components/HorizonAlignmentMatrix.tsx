@@ -17,10 +17,10 @@ interface AlignmentRow {
   readonly asset: AssetImpactItem
   readonly score20d: number
   readonly verdict20d: AssetImpactItem["verdict"]
-  readonly scoreFast: number
-  readonly verdictFast: "BULLISH_1_5D" | "BEARISH_1_5D" | "NEUTRAL_1_5D"
+  readonly scoreFast: number | null
+  readonly verdictFast: "BULLISH_1_5D" | "BEARISH_1_5D" | "NEUTRAL_1_5D" | null
   readonly structureDir: "BULL" | "BEAR" | "NEUTRAL"
-  readonly structurePos52w: number
+  readonly structurePos52w: number | null
   readonly status: AlignmentStatus
   readonly explainerId: string
   readonly explainerEn: string
@@ -45,14 +45,17 @@ function hasActiveVeto(asset: AssetImpactItem): boolean {
 function evaluateStructure(
   asset: AssetImpactItem,
   quadrant: string | null | undefined
-): { readonly dir: "BULL" | "BEAR" | "NEUTRAL"; readonly pos52w: number } {
-  const pos52w = asset.price_eod?.range_52w_pos_pct ?? 50
+): { readonly dir: "BULL" | "BEAR" | "NEUTRAL"; readonly pos52w: number | null } {
+  const rawPos52w = asset.price_eod?.range_52w_pos_pct
+  const pos52w = typeof rawPos52w === "number" && Number.isFinite(rawPos52w) ? rawPos52w : null
   const chg20d = asset.price_eod?.chg_20d_pct ?? 0
   const qLow = (quadrant ?? "").toLowerCase()
 
   let bias = 0
-  if (pos52w >= 65) bias += 1
-  else if (pos52w <= 35) bias -= 1
+  if (pos52w !== null) {
+    if (pos52w >= 65) bias += 1
+    else if (pos52w <= 35) bias -= 1
+  }
 
   if (chg20d >= 2.0) bias += 1
   else if (chg20d <= -2.0) bias -= 1
@@ -75,15 +78,16 @@ function evaluateStructure(
   return { dir: "NEUTRAL", pos52w }
 }
 
-function classifyRow(
+export function classifyHorizonRow(
   asset: AssetImpactItem,
   score20d: number,
   verdict20d: AssetImpactItem["verdict"],
   quadrant: string | null | undefined
 ): AlignmentRow {
   const fast = asset.fast_daily_bias
-  const scoreFast = fast?.score ?? 0
-  const verdictFast = fast?.verdict ?? "NEUTRAL_1_5D"
+  const scoreFast =
+    typeof fast?.score === "number" && Number.isFinite(fast.score) ? fast.score : null
+  const verdictFast = fast?.verdict ?? null
   const structure = evaluateStructure(asset, quadrant)
   const hasVeto = hasActiveVeto(asset)
   const isDisplayOnly = isDisplayOnlyAsset(asset)
@@ -195,7 +199,12 @@ function formatFastLabel(verdict: AlignmentRow["verdictFast"], isId: boolean): s
   return isId ? "Netral" : "Neutral"
 }
 
-function formatStructureNote(row: AlignmentRow, isId: boolean): string {
+export function formatHorizonFastCell(row: Pick<AlignmentRow, "scoreFast" | "verdictFast">, isId: boolean): string {
+  if (row.scoreFast === null) return "—"
+  return `${formatFastLabel(row.verdictFast, isId)} ${formatSigned(row.scoreFast, 0)}`
+}
+
+export function formatStructureNote(row: Pick<AlignmentRow, "structureDir" | "structurePos52w">, isId: boolean): string {
   const dirLabel =
     row.structureDir === "BULL"
       ? "Bullish"
@@ -204,7 +213,8 @@ function formatStructureNote(row: AlignmentRow, isId: boolean): string {
         : isId
           ? "Rentang"
           : "Range"
-  return `${dirLabel} · 52W ${row.structurePos52w.toFixed(0)}%`
+  const posLabel = row.structurePos52w !== null ? `${row.structurePos52w.toFixed(0)}%` : "—"
+  return `${dirLabel} · 52W ${posLabel}`
 }
 
 export function HorizonAlignmentMatrix({
@@ -224,7 +234,7 @@ export function HorizonAlignmentMatrix({
   const rows = useMemo(() => {
     const all = assets.map((asset) => {
       const ov = liveOverrides?.get(asset.symbol)
-      return classifyRow(asset, ov?.score ?? asset.score, ov?.verdict ?? asset.verdict, quadrant)
+      return classifyHorizonRow(asset, ov?.score ?? asset.score, ov?.verdict ?? asset.verdict, quadrant)
     })
     const rank: Record<AlignmentStatus, number> = {
       "HIGH CONVICTION ALIGNED": 0,
@@ -385,18 +395,22 @@ export function HorizonAlignmentMatrix({
                     </Badge>
                   </td>
                   <td className="font-mono-num px-3 py-2 whitespace-nowrap">
-                    <Badge
-                      variant={
-                        row.verdictFast === "BULLISH_1_5D"
-                          ? "profit"
-                          : row.verdictFast === "BEARISH_1_5D"
-                            ? "loss"
-                            : "secondary"
-                      }
-                      className="text-[10px]"
-                    >
-                      {formatFastLabel(row.verdictFast, isId)} {formatSigned(row.scoreFast, 0)}
-                    </Badge>
+                    {row.scoreFast === null ? (
+                      <span className="text-[var(--ink-muted)]">—</span>
+                    ) : (
+                      <Badge
+                        variant={
+                          row.verdictFast === "BULLISH_1_5D"
+                            ? "profit"
+                            : row.verdictFast === "BEARISH_1_5D"
+                              ? "loss"
+                              : "secondary"
+                        }
+                        className="text-[10px]"
+                      >
+                        {formatHorizonFastCell(row, isId)}
+                      </Badge>
+                    )}
                   </td>
                   <td className="font-mono-num px-3 py-2 whitespace-nowrap text-[11px]">
                     <span

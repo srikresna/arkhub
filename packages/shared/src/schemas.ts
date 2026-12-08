@@ -223,6 +223,7 @@ export interface PeriodReviewSummary {
   winrate: number
   netR: number
   netPnl: number
+  netPnlByCurrency?: Record<string, number>
   planAdherencePct: number | null
   planAccuracyPct: number | null
   noTradeDays: number

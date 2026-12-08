@@ -380,6 +380,7 @@ function loadWatchQuantWorkbenchUncached() {
               SELECT DISTINCT series_id
               FROM watch_series_history
               WHERE series_id LIKE 'SIGNAL:%'
+                AND vintage_ts = 'realtime'
               ORDER BY series_id ASC
             `),
           "loadQuantSignalHistoryIds"

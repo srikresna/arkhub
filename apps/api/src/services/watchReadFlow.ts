@@ -456,7 +456,7 @@ function loadWatchFlowDomainUncached(
                     SUM(CASE WHEN (payload_json->>'short_volume') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (payload_json->>'short_volume')::double precision ELSE 0 END) AS short_volume,
                     SUM(CASE WHEN (payload_json->>'short_exempt_volume') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (payload_json->>'short_exempt_volume')::double precision ELSE 0 END) AS short_exempt_volume,
                     SUM(CASE WHEN (payload_json->>'total_volume') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (payload_json->>'total_volume')::double precision ELSE 0 END) AS total_volume,
-                    COUNT(DISTINCT sub_key)::int AS venue_count,
+                    COUNT(DISTINCT NULLIF(sub_key, ''))::int AS venue_count,
                     ARRAY_AGG(DISTINCT sub_key ORDER BY sub_key ASC) AS venues
                   FROM watch_domain_raw
                   WHERE domain = 'finra'

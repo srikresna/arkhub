@@ -8,6 +8,7 @@ import {
 } from "./watchPresets"
 import {
   alignFfill,
+  buildNetLiquidityPairs,
   fmtSigned,
   roundN,
   toCleanPairs
@@ -143,7 +144,9 @@ function recomputeMacroDriverFromSeries(
 
   if (driver.id === "fed_liquidity") {
     const wkStep = Math.max(1, Math.round((4 * lookback) / 20.0))
-    const d = deltaFromPairs(toCleanPairs(seriesMap["FRED:WALCL"]), wkStep)
+    const netLiqPairs = buildNetLiquidityPairs(seriesMap)
+    const liqPairs = netLiqPairs.length > 0 ? netLiqPairs : toCleanPairs(seriesMap["FRED:WALCL"])
+    const d = deltaFromPairs(liqPairs, wkStep)
     if (!d) return null
     const chgB = roundN(d.chg / 1000.0, 1)
     const imp: -1 | 0 | 1 = chgB > 15 ? 1 : chgB < -25 ? -1 : 0
@@ -292,7 +295,7 @@ function recomputeMacroDriverFromSeries(
     }
   }
 
-  if (driver.id.startsWith("yield_diff_2y_") || driver.id === "fx_rate_diff_2y") {
+  if (driver.id === "yield_diff_2y" || driver.id.startsWith("yield_diff_2y_") || driver.id === "fx_rate_diff_2y") {
     const upperSym = symbol.trim().toUpperCase()
     if (upperSym.length !== 6) return null
     const baseCcy = upperSym.slice(0, 3)

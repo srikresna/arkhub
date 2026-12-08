@@ -1,7 +1,12 @@
+import { Effect } from "effect"
+import { and, desc, eq, inArray } from "drizzle-orm"
+import { DbService, watchSeriesHistory } from "@phark/db"
 import {
   CANONICAL_CONTRACT_MULTIPLIERS,
+  CANONICAL_FX_PAIR_SET,
   computeAutoFxNotionalUsd,
   normalizeCrmSymbolWithSign,
+  RAW_INSTRUMENT_MULTIPLIERS,
   type CreateTradeInput
 } from "@phark/shared"
 
@@ -114,6 +119,7 @@ export function resolveDefaultContractMultiplier(
   }
   const sym = (symbol ?? "").trim().toUpperCase()
   if (!sym) return null
+  if (RAW_INSTRUMENT_MULTIPLIERS[sym] !== undefined) return RAW_INSTRUMENT_MULTIPLIERS[sym]
   if (DEFAULT_CONTRACT_MULTIPLIERS[sym] !== undefined) return DEFAULT_CONTRACT_MULTIPLIERS[sym]
   const canonical = normalizeCrmSymbolWithSign(sym).asset
   return CANONICAL_CONTRACT_MULTIPLIERS[canonical] ?? null
@@ -132,19 +138,33 @@ export function computeAutoNotionalValue(
   positionSize: number | null,
   contractMultiplier: number | null,
   symbol?: string | null,
-  quoteToUsdRate?: number | null
+  quoteToUsdRate?: number | null,
+  spotPriceMap?: Readonly<Record<string, number>> | null
 ): number | null {
   if (!Number.isFinite(entryPrice) || entryPrice <= 0) return null
   if (positionSize === null || !Number.isFinite(positionSize) || positionSize <= 0) return null
-  const mult =
+  const explicitMult =
     contractMultiplier !== null && Number.isFinite(contractMultiplier) && contractMultiplier > 0
       ? contractMultiplier
-      : 1
-  const cleanSymbol = symbol?.trim()
+      : null
+  const mult = explicitMult ?? 1
+  const cleanSymbol = symbol?.trim().toUpperCase()
   if (!cleanSymbol) return roundCalc(entryPrice * positionSize * mult)
-  const mapping = normalizeCrmSymbolWithSign(cleanSymbol)
-  if (mapping.sign === -1) return roundCalc(entryPrice * positionSize * mult)
-  const fxNotional = computeAutoFxNotionalUsd(cleanSymbol, entryPrice, positionSize, mult, quoteToUsdRate)
+  const isJpyInv = cleanSymbol === "6J1!" || cleanSymbol === "6J1" || cleanSymbol === "JPYUSD"
+  const isCadInv = cleanSymbol === "6C1!" || cleanSymbol === "6C1" || cleanSymbol === "CADUSD"
+  const isChfInv = cleanSymbol === "6S1!" || cleanSymbol === "6S1" || cleanSymbol === "CHFUSD"
+  if ((isJpyInv || isCadInv) && entryPrice < 1) return roundCalc(entryPrice * positionSize * mult)
+  if (isChfInv && (mult === 125_000 || (cleanSymbol === "CHFUSD" && entryPrice > 1))) {
+    return roundCalc(entryPrice * positionSize * mult)
+  }
+  const fxNotional = computeAutoFxNotionalUsd(
+    cleanSymbol,
+    entryPrice,
+    positionSize,
+    mult,
+    quoteToUsdRate,
+    spotPriceMap
+  )
   return fxNotional > 0 ? roundCalc(fxNotional) : null
 }
 
@@ -166,7 +186,8 @@ export function computeAutoRiskPercent(
 export function resolveTradeExecutionFields(
   parsed: CreateTradeInput,
   now: Date,
-  existing?: ExistingTradeExecutionSnapshot
+  existing?: ExistingTradeExecutionSnapshot,
+  spotPriceMap?: Readonly<Record<string, number>> | null
 ): ResolvedTradeExecutionValues {
   const entryPrice =
     parsed.entryPrice !== undefined
@@ -200,7 +221,14 @@ export function resolveTradeExecutionFields(
 
   const explicitNotional =
     parsed.notionalValue !== undefined ? sanitizeNullableNum(parsed.notionalValue) : undefined
-  const computedNotional = computeAutoNotionalValue(entryPrice, positionSize, contractMultiplier, parsed.symbol)
+  const computedNotional = computeAutoNotionalValue(
+    entryPrice,
+    positionSize,
+    contractMultiplier,
+    parsed.symbol,
+    null,
+    spotPriceMap
+  )
   const notionalValue =
     explicitNotional !== undefined && explicitNotional !== null
       ? explicitNotional
@@ -252,4 +280,50 @@ export function resolveTradeExecutionFields(
     accountEquityAtEntry,
     initialStopLoss
   }
+}
+
+export function loadFxQuoteSpotMapForSymbol(symbol: string | null | undefined) {
+  return Effect.gen(function* () {
+    const clean = (symbol ?? "").trim().toUpperCase()
+    if (!clean) return {} as Record<string, number>
+    const canon = normalizeCrmSymbolWithSign(clean).asset
+    if (!CANONICAL_FX_PAIR_SET.has(canon)) return {} as Record<string, number>
+    const base = canon.slice(0, 3)
+    const quote = canon.slice(3, 6)
+    if (base === "USD" || quote === "USD") return {} as Record<string, number>
+    const candidateIds = [`PRICE:${quote}USD`, `PRICE:USD${quote}`]
+    const dbService = yield* DbService
+    const rows = yield* dbService
+      .query(
+        (db) =>
+          db
+            .select({
+              seriesId: watchSeriesHistory.seriesId,
+              ts: watchSeriesHistory.ts,
+              value: watchSeriesHistory.value
+            })
+            .from(watchSeriesHistory)
+            .where(
+              and(
+                inArray(watchSeriesHistory.seriesId, candidateIds),
+                eq(watchSeriesHistory.vintageTs, "realtime")
+              )
+            )
+            .orderBy(desc(watchSeriesHistory.ts))
+            .limit(10),
+        "loadFxQuoteSpotForJournal"
+      )
+      .pipe(Effect.catchAll(() => Effect.succeed([])))
+    const spotMap: Record<string, number> = {}
+    for (const row of rows) {
+      if (spotMap[row.seriesId] !== undefined) continue
+      if (typeof row.value === "number" && Number.isFinite(row.value) && row.value > 0) {
+        spotMap[row.seriesId] = row.value
+        if (row.seriesId.startsWith("PRICE:")) {
+          spotMap[row.seriesId.slice(6)] = row.value
+        }
+      }
+    }
+    return spotMap
+  })
 }

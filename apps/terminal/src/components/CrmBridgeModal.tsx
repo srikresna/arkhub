@@ -100,6 +100,7 @@ export interface CrmBridgeModalProps {
   readonly onExecutionTriggerChange: (value: string) => void
   readonly sizing: CrmBridgeSizingDraft
   readonly onSizingChange: (patch: Partial<CrmBridgeSizingDraft>) => void
+  readonly fxSpotRates?: Readonly<Record<string, number>> | null
   readonly watchSnapshot?: TradeWatchSnapshot | null
   readonly stopLossHint?: string | null
   readonly feedback: { readonly kind: "ok" | "err"; readonly msg: string } | null
@@ -132,6 +133,7 @@ export function CrmBridgeModal({
   onExecutionTriggerChange,
   sizing,
   onSizingChange,
+  fxSpotRates,
   watchSnapshot,
   stopLossHint,
   feedback,
@@ -147,7 +149,7 @@ export function CrmBridgeModal({
 
   const previewNotional =
     parsedEntry !== null && parsedEntry > 0 && parsedSize !== null && parsedSize > 0
-      ? computeAutoFxNotionalUsd(asset.symbol, parsedEntry, parsedSize, effectiveMultiplier)
+      ? computeAutoFxNotionalUsd(asset.symbol, parsedEntry, parsedSize, effectiveMultiplier, null, fxSpotRates)
       : null
   const previewRiskPct =
     parsedRisk !== null && parsedRisk > 0 && parsedEquity !== null && parsedEquity > 0

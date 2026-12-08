@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { Effect } from "effect"
 import { and, eq, gte, inArray, isNull } from "drizzle-orm"
-import { DbService, tradeJournals, watchAlertHistory, watchAlertRules, watchUserPreferences } from "@phark/db"
+import { DbService, roles, tradeJournals, userRoles, watchAlertHistory, watchAlertRules, watchUserPreferences } from "@phark/db"
 import {
   extractUpcoming72hEvents,
   normalizeCrmSymbolWithSign,
@@ -424,6 +424,7 @@ export function evaluateAndLogBookAwareAlerts(
     readonly previousSnapshots?: Readonly<Record<string, Record<string, unknown> | undefined>>
     readonly nextSnapshots: Readonly<Record<string, Record<string, unknown> | undefined>>
     readonly broadcastChannel?: WatchAlertChannel
+    readonly adminUserIds?: ReadonlySet<string> | readonly string[]
     readonly optedInCatalystUserIds?: ReadonlySet<string> | readonly string[]
     readonly nowMs?: number
     readonly cooldownHours?: number
@@ -515,11 +516,33 @@ export function evaluateAndLogBookAwareAlerts(
     if (pending.length === 0) return 0
 
     const now = new Date(nowMs)
-    const targetChannel: WatchAlertChannel = input.broadcastChannel ?? "in_app"
+    const configuredBroadcast: WatchAlertChannel = input.broadcastChannel ?? "in_app"
+    let adminUserIdSet = new Set<string>()
+    if (configuredBroadcast !== "in_app") {
+      if (input.adminUserIds) {
+        adminUserIdSet = new Set(input.adminUserIds)
+      } else {
+        const pendingUserIds = Array.from(new Set(pending.map((p) => p.userId)))
+        const adminRows = yield* dbService.query(
+          (db) =>
+            db
+              .select({ userId: userRoles.userId })
+              .from(userRoles)
+              .innerJoin(roles, eq(userRoles.roleId, roles.id))
+              .where(and(inArray(userRoles.userId, pendingUserIds), eq(roles.isAdmin, true))),
+          "loadAdminUserIdsForBookAlerts"
+        )
+        adminUserIdSet = new Set(adminRows.map((r) => r.userId))
+      }
+    }
     const flags = yield* Effect.forEach(
       pending,
       (item) =>
         Effect.gen(function* () {
+          const itemChannel: WatchAlertChannel =
+            configuredBroadcast !== "in_app" && adminUserIdSet.has(item.userId)
+              ? configuredBroadcast
+              : "in_app"
           const claimed = yield* dbService.query(
             (db) =>
               db
@@ -537,7 +560,7 @@ export function evaluateAndLogBookAwareAlerts(
           if (!claimedRow) return false
           const delivery = yield* dispatchAlertSafely(
             {
-              channel: targetChannel, title: item.title, detail: item.detail,
+              channel: itemChannel, title: item.title, detail: item.detail,
               severity: item.severity, symbol: item.canonicalSymbol, eventType: item.eventType
             },
             deliveryOptions

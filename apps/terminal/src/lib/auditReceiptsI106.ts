@@ -66,7 +66,7 @@ export function buildSectorClockReceipt(
   const quadMatrix = asRecordList(rec["quadrant_matrix"])
 
   const formula =
-    "RS_Ratio = clamp(100 + 2 * z_60d(Sector/SPY), 90, 110); RS_Momentum = clamp(100 + 2 * z_20d(Delta_20d(RS_Ratio)), 90, 110); CycDef = mean(XLY,XLI,XLF,XLK,XLB,XLE) / mean(XLP,XLU,XLV)"
+    "JdK Double-WMA: RS_raw = 100 * (Sector/SPY); w1 = WMA_10(RS_raw); w2 = WMA_20(w1); RS_Ratio = clamp(100 * w1 / w2, 90, 110); RS_Momentum = clamp(WMA_5(WMA_5(100 * RS_Ratio_t / RS_Ratio_{t-10})), 90, 110); CycDef = mean(XLY,XLI,XLF,XLK,XLB,XLE) / mean(XLP,XLU,XLV)"
 
   const steps: CalculationReceiptStep[] = [
     {
@@ -142,7 +142,7 @@ export function buildSectorClockReceipt(
     notes: [
       "DISPLAY_ONLY disclosure: this framework is analytical context and does not alter composite Regime Score weights in pillars.py.",
       "Academic foundation: Greetham (2004, Merrill Lynch, The Investment Clock) and Stangl, Jacobsen & Visaltanachoti (2009, Managerial Finance 35(11)), who find pure sector rotation adds only 1.1% to 2.3% per year even with perfect foresight.",
-      "Combining regime expectations with live 60D RS-Ratio, 20D RS-Momentum, and the equal-weighted Cyclical/Defensive ratio guards against lagging macro classifications.",
+      "Combining regime expectations with live JdK double-WMA RS-Ratio, RS-Momentum, and the equal-weighted Cyclical/Defensive ratio guards against lagging macro classifications.",
       ...(quadSummary ? [`Historical quadrant sample coverage: ${quadSummary}.`] : []),
       "Export CSV or Markdown directly from this receipt, or verify raw ETF price histories via /api/quant/v1/export."
     ],
@@ -277,7 +277,7 @@ export function buildDollarSmileReceipt(
   const trail = asRecordList(rec["trail"])
 
   const formula =
-    "X = mean(Z_252d(US_2Y_Spread, ESI_Spread, Policy_Spread, CLI_Spread)); Y = mean(Z_252d(OFR_FSI, VIX, MOVE, HY_OAS, -XCCY_3M_Basis)); LeftWing <=> Y >= +0.75; RightWing <=> Y < +0.75 and X > +0.35; Trough otherwise"
+    "X = mean(Z_1008d(US_2Y_Spread, ESI_Spread), Z_1460d(Policy_Spread), Z_60m(CLI_Spread)); Y = mean(Z_1008d(OFR_FSI, VIX, MOVE, HY_OAS, -XCCY_3M_Basis)) with abs stress floors (OFR_FSI >= 0, VIX >= 20, MOVE >= 110); LeftWing <=> Y >= +0.75; RightWing <=> Y < +0.75 and X > +0.35; Trough otherwise"
 
   const steps: CalculationReceiptStep[] = [
     {
@@ -292,7 +292,7 @@ export function buildDollarSmileReceipt(
     {
       label: "X-Axis Composite: US Growth & Rate Exceptionalism",
       rawValue: `${excLegs.length} active PIT legs`,
-      transformed: "Equal-weighted 252D Z-score",
+      transformed: "Equal-weighted 4Y (1008D/1460D/60M) Z-score",
       weight: "Right Wing > +0.35σ",
       contribution: `X ${fmtSignedNum(xZ, 2, "σ")}`,
       asOf: resolvedAsOf
@@ -300,7 +300,7 @@ export function buildDollarSmileReceipt(
     {
       label: "Y-Axis Composite: Global Risk-Off & USD Funding Stress",
       rawValue: `${stressLegs.length} active PIT legs`,
-      transformed: "Equal-weighted 252D Z-score",
+      transformed: "Equal-weighted 4Y (1008D) Z-score + stress floors",
       weight: "Left Wing >= +0.75σ",
       contribution: `Y ${fmtSignedNum(yZ, 2, "σ")}`,
       asOf: resolvedAsOf
@@ -323,7 +323,7 @@ export function buildDollarSmileReceipt(
         label: `[${axisTag}] ${label}`,
         seriesId,
         rawValue: `${fmtNum(rawVal, 2)}${unit ? ` ${unit}` : ""}`,
-        transformed: "252D rolling causal Z",
+        transformed: "4Y causal Z (1008D/1460D/60M)",
         weight: axisTag,
         contribution: `Z ${fmtSignedNum(zVal, 2, "σ")}`,
         asOf: getStr(leg, "as_of") ?? resolvedAsOf

@@ -207,7 +207,7 @@ export const WATCH_GLOSSARY_FLOW: Readonly<Record<string, WatchGlossaryEntry>> =
     titleEn: "CME Options OI Walls, Front PCR & Max Pain",
     plainId: "Peta konsentrasi Open Interest kontrak opsi CME per harga strike (Call Wall, Put Wall), rasio Put/Call OI kontrak terdekat, dan titik Max Pain (harga penyelesaian dengan total nilai intrinsik pemegang opsi paling kecil).",
     plainEn: "Per-strike CME options Open Interest concentration (Call Wall, Put Wall), front-contract Put/Call OI ratio, and Max Pain strike minimizing aggregate option-holder intrinsic payoff.",
-    formula: "PCR = Put_OI / Call_OI · MaxPain = argmin_K [Σ Call_OI·max(0, K−S) + Σ Put_OI·max(0, S−K)]",
+    formula: "PCR = Put_OI / Call_OI · MaxPain = argmin_S [Σ Call_OI·max(0, S−K) + Σ Put_OI·max(0, K−S)]",
     foundationId: "Dealer opsi yang menjual Call/Put dalam ukuran besar melakukan delta-hedging dinamis di pasar futures. Konsentrasi OI terbesar di satu strike menciptakan efek pin/magnet (dealer long gamma meredam gerak di dekat wall) atau percepatan breakout (short gamma saat wall ditembus).",
     foundationEn: "Option dealers running large short-option books dynamically delta-hedge in underlying futures. Heavy OI strikes act as pinning buffers under positive dealer gamma and breakout accelerators once breached.",
     references: ["CME Group Options Settlements & Clearing OI Framework", "Ni, Pearson & Poteshman (2005, JFE: Stock Price Clustering on Option Expiration Dates)"],

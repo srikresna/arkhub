@@ -391,7 +391,7 @@ export function MacroI106DollarSmileCard({
           {smile && (
             <AuditExportMenu
               title="Dollar Smile Theory"
-              formula="X = mean(Z_252(US_vs_G7_2Y, ESI_Spread, Policy_Diff, CLI_Diff)); Y = mean(Z_252(OFR_FSI, VIX, MOVE, HY_OAS, -XCCY_3M))"
+              formula="X = mean(Z_1008d(US_2Y, ESI), Z_1460d(Policy), Z_60m(CLI)); Y = mean(Z_1008d(OFR_FSI, VIX, MOVE, HY_OAS, -XCCY_3M)) with abs stress floors (FSI>=0, VIX>=20, MOVE>=110)"
               csvFilename="arkwatch-dollar-smile.csv"
               csvHeaders={["section", "as_of", "series_id", "detail", "value", "z_or_position", "regime"]}
               csvRows={csvRows}

@@ -217,9 +217,9 @@ function buildScenarioOutcome(
 
 export function computeEventScenarioPlaybook(input: EventScenarioInput): EventScenarioResult {
   const activeRegime = (input.activeRegime ?? "UNKNOWN").trim() || "UNKNOWN"
-  const hotZ = finiteNum(input.hotZ) ?? SCENARIO_DEFAULT_HOT_Z
-  const inLineZ = finiteNum(input.inLineZ) ?? SCENARIO_DEFAULT_IN_LINE_Z
-  const coldZ = finiteNum(input.coldZ) ?? SCENARIO_DEFAULT_COLD_Z
+  const hotZ = clamp(finiteNum(input.hotZ) ?? SCENARIO_DEFAULT_HOT_Z, -5, 5)
+  const inLineZ = clamp(finiteNum(input.inLineZ) ?? SCENARIO_DEFAULT_IN_LINE_Z, -5, 5)
+  const coldZ = clamp(finiteNum(input.coldZ) ?? SCENARIO_DEFAULT_COLD_Z, -5, 5)
   const directCustom = finiteNum(input.customZ)
   const rawZ =
     directCustom !== null
@@ -227,7 +227,7 @@ export function computeEventScenarioPlaybook(input: EventScenarioInput): EventSc
       : input.rawPrint != null && input.consensus != null && input.sigmaPit != null
         ? computeRawPrintToSurpriseZ(input.rawPrint, input.consensus, input.sigmaPit)
         : null
-  const customZ = rawZ !== null ? zeroSafe(roundTo(clamp(rawZ, -3, 3), 4)) : null
+  const customZ = rawZ !== null ? zeroSafe(roundTo(clamp(rawZ, -5, 5), 4)) : null
 
   const rows: EventScenarioAssetRow[] = input.assets.map((asset) => {
     const rawSym = asset.symbol.trim().toUpperCase()
@@ -287,10 +287,16 @@ function resolvePositionNotionalUsd(pos: ScenarioBookPosition, spotPriceMap: Rea
   const entry = posNum(pos.entryPrice)
   const size = posNum(pos.positionSize)
   if (entry !== null && size !== null) {
-    const mapping = normalizeCrmSymbolWithSign(pos.symbol)
-    const mult = resolveCanonicalContractMultiplier(pos.symbol, pos.contractMultiplier)
-    if (mapping.sign === -1) return roundTo(entry * size * mult, 2)
-    return computeAutoFxNotionalUsd(pos.symbol, entry, size, mult, pos.quoteToUsdRate, spotPriceMap)
+    const rawUpper = pos.symbol.trim().toUpperCase()
+    const explicitMult = posNum(pos.contractMultiplier)
+    const mult = resolveCanonicalContractMultiplier(rawUpper, explicitMult)
+    const isJpyInv = rawUpper === "6J1!" || rawUpper === "6J1" || rawUpper === "JPYUSD"
+    const isCadInv = rawUpper === "6C1!" || rawUpper === "6C1" || rawUpper === "CADUSD"
+    const isChfInv = rawUpper === "6S1!" || rawUpper === "6S1" || rawUpper === "CHFUSD"
+    if ((isJpyInv || isCadInv) && entry < 1) return roundTo(entry * size * mult, 2)
+    if (isJpyInv && explicitMult === null) return roundTo((size * mult) / entry, 2)
+    if (isChfInv && (mult === 125_000 || (rawUpper === "CHFUSD" && entry > 1))) return roundTo(entry * size * mult, 2)
+    return computeAutoFxNotionalUsd(rawUpper, entry, size, mult, pos.quoteToUsdRate, spotPriceMap)
   }
   const risk = posNum(pos.riskAmount)
   return risk !== null ? roundTo(risk * 20, 2) : 0
@@ -309,14 +315,17 @@ export function computePortfolioEventScenarioImpact(
       spotMap[row.canonicalSymbol] = row.spotPrice
     }
   }
-  let accountEquityUsd = posNum(options?.accountEquityUsd)
+  const explicitEquity = posNum(options?.accountEquityUsd)
+  let accountEquityUsd = explicitEquity
   const trades = openTrades.map((pos) => {
     const rawSymbol = pos.symbol.trim().toUpperCase()
     const mapping = normalizeCrmSymbolWithSign(rawSymbol)
     const direction: "LONG" | "SHORT" = pos.direction.trim().toUpperCase() === "SHORT" ? "SHORT" : "LONG"
     const effSign = (direction === "SHORT" ? -1 : 1) * mapping.sign
-    const posEq = posNum(pos.accountEquityUsd) ?? posNum(pos.accountEquityAtEntry)
-    if (posEq !== null && (accountEquityUsd === null || posEq > accountEquityUsd)) accountEquityUsd = posEq
+    if (explicitEquity === null) {
+      const posEq = posNum(pos.accountEquityUsd) ?? posNum(pos.accountEquityAtEntry)
+      if (posEq !== null && (accountEquityUsd === null || posEq > accountEquityUsd)) accountEquityUsd = posEq
+    }
     return {
       id: pos.id ?? null, rawSymbol, canonicalSymbol: mapping.asset, direction,
       effectiveDirection: (effSign < 0 ? "SHORT" : "LONG") as "LONG" | "SHORT",

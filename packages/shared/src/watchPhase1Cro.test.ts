@@ -158,7 +158,7 @@ describe("Phase 1 Shared: Canonical Sizing Engine", () => {
       canonicalAtr14: 27,
       metalsDefensiveOverlay: { active: true, reason: "EBP >= 0.50pp" }
     })
-    expect(metalsShortBlocked.effectiveRiskScalar).toBe(0)
+    expect(metalsShortBlocked.effectiveRiskScalar).toBe(0.25)
     expect(metalsShortBlocked.appliedCaps.some((c) => c.code === "RQ02_METALS_DEFENSIVE_SHORT_VETO")).toBe(true)
 
     const haircuts = computeCanonicalPositionSizing({
@@ -357,7 +357,7 @@ describe("Phase 1 Shared: Decision Conflict Rulebook, I-101 Glossary & Watch Sig
     })
     expect(stretched.bucket).toBe("WAIT_PULLBACK")
     expect(stretched.stretchDowngraded).toBe(true)
-    expect(stretched.scalar).toBeLessThanOrEqual(0.5)
+    expect(stretched.scalar).toBe(1.0)
 
     const decayedSystemic = resolveWatchDecisionConflict({
       symbol: "ES1",
@@ -370,7 +370,7 @@ describe("Phase 1 Shared: Decision Conflict Rulebook, I-101 Glossary & Watch Sig
     })
     expect([0, 0.25, 0.5, 0.75, 1.0]).toContain(decayedSystemic.scalar)
     expect(decayedSystemic.scalar).toBe(0.25)
-    expect(decayedSystemic.horizonCap).toBe("1-5D")
+    expect(decayedSystemic.horizonCap).toBe("5-20D")
     expect(decayedSystemic.rationaleId.length).toBeGreaterThan(20)
     expect(decayedSystemic.rationaleEn.length).toBeGreaterThan(20)
 

@@ -176,8 +176,10 @@ export interface LiveShapleyFactor {
 export interface LiveShapleyResult {
   readonly windowDays: number
   readonly halfLifeDays: number
+  readonly nEff: number
   readonly totalR2: number
   readonly totalR2Pct: number
+  readonly adjR2: number | null
   readonly asOf: string | null
   readonly excludedOwnVol: readonly string[]
   readonly factors: readonly LiveShapleyFactor[]

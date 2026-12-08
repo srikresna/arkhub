@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { and, asc, desc, eq, gte, inArray, like, lte, ne, notLike, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, like, lt, lte, ne, notLike, or, sql } from "drizzle-orm"
 import {
   DbService,
   watchDomainRaw,
@@ -33,6 +33,19 @@ export function orderMacroCalendarUpcomingFirst<
   return [...upcoming, ...past]
 }
 
+function normalizeDomainRawRows(rawResult: unknown): (typeof watchDomainRaw.$inferSelect)[] {
+  return extractSqlRows<Record<string, unknown>>(rawResult).map((r) => ({
+    domain: String(r.domain ?? "") as typeof watchDomainRaw.$inferSelect["domain"],
+    entityKey: String(r.entity_key ?? r.entityKey ?? ""),
+    recordTs: String(r.record_ts ?? r.recordTs ?? ""),
+    subKey: String(r.sub_key ?? r.subKey ?? ""),
+    source: String(r.source ?? ""),
+    fetchedAt: r.fetched_at != null ? String(r.fetched_at) : (r.fetchedAt != null ? String(r.fetchedAt) : null),
+    payloadJson: (r.payload_json ?? r.payloadJson ?? {}) as Record<string, unknown>,
+    updatedAt: r.updated_at instanceof Date ? r.updated_at : new Date(String(r.updated_at ?? r.updatedAt ?? Date.now()))
+  }))
+}
+
 function loadWatchMacroUncached() {
   return Effect.gen(function* () {
     const dbService = yield* DbService
@@ -57,7 +70,36 @@ function loadWatchMacroUncached() {
       "lineage:pillar:E",
       "lineage:pillar:F"
     ]
-    const [snaps, metaRows, somaRaw, fiscalRaw, calendarRaw, earningsCalendarRaw, bundleRows] = yield* Effect.all(
+    const calendarBaseConds = [
+      eq(watchDomainRaw.domain, "calendar"),
+      ne(watchDomainRaw.subKey, "earnings_calendar"),
+      notLike(watchDomainRaw.subKey, "earnings_calendar:%"),
+      ne(watchDomainRaw.source, "earnings_calendar"),
+      ne(watchDomainRaw.subKey, "fedwatch_snapshots"),
+      notLike(watchDomainRaw.subKey, "fedwatch_snapshots:%"),
+      ne(watchDomainRaw.source, "fedwatch_snapshots"),
+      sql`COALESCE(${watchDomainRaw.payloadJson}->>'kind', '') NOT IN ('earnings', 'fedwatch_snapshots')`
+    ]
+    const earningsBaseConds = [
+      eq(watchDomainRaw.domain, "calendar"),
+      or(
+        eq(watchDomainRaw.subKey, "earnings_calendar"),
+        like(watchDomainRaw.subKey, "earnings_calendar:%"),
+        eq(watchDomainRaw.source, "earnings_calendar"),
+        sql`COALESCE(${watchDomainRaw.payloadJson}->>'kind', '') = 'earnings'`
+      )
+    ]
+    const [
+      snaps,
+      metaRows,
+      somaRawRes,
+      fiscalRawRes,
+      calendarUpcoming,
+      calendarPast,
+      earningsUpcoming,
+      earningsPast,
+      bundleRows
+    ] = yield* Effect.all(
       [
         dbService.query(
           (db) => db.select().from(watchSnapshots).where(inArray(watchSnapshots.key, keys)),
@@ -73,22 +115,48 @@ function loadWatchMacroUncached() {
         ),
         dbService.query(
           (db) =>
-            db
-              .select()
-              .from(watchDomainRaw)
-              .where(eq(watchDomainRaw.domain, "soma"))
-              .orderBy(desc(watchDomainRaw.recordTs))
-              .limit(160),
+            db.execute(sql`
+              SELECT r.domain, r.entity_key, r.record_ts, r.sub_key, r.source, r.fetched_at, r.payload_json, r.updated_at
+              FROM (
+                SELECT DISTINCT source, sub_key
+                FROM watch_domain_raw
+                WHERE domain = 'soma'
+              ) p
+              CROSS JOIN LATERAL (
+                SELECT domain, entity_key, record_ts, sub_key, source, fetched_at, payload_json, updated_at
+                FROM watch_domain_raw
+                WHERE domain = 'soma'
+                  AND source = p.source
+                  AND sub_key = p.sub_key
+                ORDER BY record_ts DESC
+                LIMIT 40
+              ) r
+              ORDER BY r.record_ts DESC
+              LIMIT 160
+            `),
           "macroSomaRaw"
         ),
         dbService.query(
           (db) =>
-            db
-              .select()
-              .from(watchDomainRaw)
-              .where(eq(watchDomainRaw.domain, "fiscal"))
-              .orderBy(desc(watchDomainRaw.recordTs))
-              .limit(160),
+            db.execute(sql`
+              SELECT r.domain, r.entity_key, r.record_ts, r.sub_key, r.source, r.fetched_at, r.payload_json, r.updated_at
+              FROM (
+                SELECT DISTINCT source, sub_key
+                FROM watch_domain_raw
+                WHERE domain = 'fiscal'
+              ) p
+              CROSS JOIN LATERAL (
+                SELECT domain, entity_key, record_ts, sub_key, source, fetched_at, payload_json, updated_at
+                FROM watch_domain_raw
+                WHERE domain = 'fiscal'
+                  AND source = p.source
+                  AND sub_key = p.sub_key
+                ORDER BY record_ts DESC
+                LIMIT 40
+              ) r
+              ORDER BY r.record_ts DESC
+              LIMIT 160
+            `),
           "macroFiscalRaw"
         ),
         dbService.query(
@@ -98,18 +166,14 @@ function loadWatchMacroUncached() {
               .from(watchDomainRaw)
               .where(
                 and(
-                  eq(watchDomainRaw.domain, "calendar"),
-                  ne(watchDomainRaw.subKey, "earnings_calendar"),
-                  notLike(watchDomainRaw.subKey, "earnings_calendar:%"),
-                  ne(watchDomainRaw.source, "earnings_calendar"),
-                  sql`COALESCE(${watchDomainRaw.payloadJson}->>'kind', '') <> 'earnings'`,
-                  gte(watchDomainRaw.recordTs, calFloorIso),
+                  ...calendarBaseConds,
+                  gte(watchDomainRaw.recordTs, nowIso),
                   lte(watchDomainRaw.recordTs, calCeilIso)
                 )
               )
               .orderBy(asc(watchDomainRaw.recordTs))
-              .limit(240),
-          "macroCalendarRaw"
+              .limit(160),
+          "macroCalendarUpcomingRaw"
         ),
         dbService.query(
           (db) =>
@@ -118,20 +182,46 @@ function loadWatchMacroUncached() {
               .from(watchDomainRaw)
               .where(
                 and(
-                  eq(watchDomainRaw.domain, "calendar"),
-                  or(
-                    eq(watchDomainRaw.subKey, "earnings_calendar"),
-                    like(watchDomainRaw.subKey, "earnings_calendar:%"),
-                    eq(watchDomainRaw.source, "earnings_calendar"),
-                    sql`COALESCE(${watchDomainRaw.payloadJson}->>'kind', '') = 'earnings'`
-                  ),
+                  ...calendarBaseConds,
                   gte(watchDomainRaw.recordTs, calFloorIso),
+                  lt(watchDomainRaw.recordTs, nowIso)
+                )
+              )
+              .orderBy(desc(watchDomainRaw.recordTs))
+              .limit(80),
+          "macroCalendarPastRaw"
+        ),
+        dbService.query(
+          (db) =>
+            db
+              .select()
+              .from(watchDomainRaw)
+              .where(
+                and(
+                  ...earningsBaseConds,
+                  gte(watchDomainRaw.recordTs, nowIso),
                   lte(watchDomainRaw.recordTs, calCeilIso)
                 )
               )
               .orderBy(asc(watchDomainRaw.recordTs))
-              .limit(120),
-          "macroEarningsCalendarRaw"
+              .limit(160),
+          "macroEarningsUpcomingRaw"
+        ),
+        dbService.query(
+          (db) =>
+            db
+              .select()
+              .from(watchDomainRaw)
+              .where(
+                and(
+                  ...earningsBaseConds,
+                  gte(watchDomainRaw.recordTs, calFloorIso),
+                  lt(watchDomainRaw.recordTs, nowIso)
+                )
+              )
+              .orderBy(desc(watchDomainRaw.recordTs))
+              .limit(80),
+          "macroEarningsPastRaw"
         ),
         dbService.query(
           (db) =>
@@ -229,10 +319,10 @@ function loadWatchMacroUncached() {
       pillarLineage,
       seriesMeta: metaRows,
       raw: {
-        soma: somaRaw,
-        fiscal: fiscalRaw,
-        calendar: orderMacroCalendarUpcomingFirst(calendarRaw, nowIso),
-        earningsCalendar: earningsCalendarRaw
+        soma: normalizeDomainRawRows(somaRawRes),
+        fiscal: normalizeDomainRawRows(fiscalRawRes),
+        calendar: orderMacroCalendarUpcomingFirst([...calendarUpcoming, ...calendarPast], nowIso),
+        earningsCalendar: orderMacroCalendarUpcomingFirst([...earningsUpcoming, ...earningsPast], nowIso)
       },
       asOfUtc: byKey["regime"]?.asOfUtc ?? null
     }

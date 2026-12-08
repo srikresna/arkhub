@@ -314,7 +314,7 @@ export function FlowI106SectorClockCard({ isId, deepBundles, asOfUtc }: FlowI106
           {sectors.length > 0 && (
             <AuditExportMenu
               title="Sector Rotation & Investment Clock (11 GICS ETFs)"
-              formula="RS-Ratio = clamp(100 + 2*z60(Sector/SPY), 90, 110); RS-Momentum = clamp(100 + 2*z20(Delta20(RS-Ratio)), 90, 110)"
+              formula="JdK Double-WMA: RS-Ratio = clamp(100*WMA10(RS)/WMA20(WMA10(RS)), 90, 110); RS-Momentum = clamp(WMA5(WMA5(100*R_t/R_{t-10})), 90, 110)"
               csvFilename="arkwatch-sector-rotation-clock.csv"
               csvHeaders={CSV_HEADERS}
               csvRows={csvRows}

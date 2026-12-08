@@ -3,12 +3,12 @@ title: "Kerangka Makro (I-106): Rotasi Sektor, Divergensi Fiskal G8 & Dollar Smi
 description: "Spesifikasi, formula, batas data PIT, dan catatan empiris untuk tiga overlay makro DISPLAY_ONLY: Investment Clock 11 Sektor GICS, Divergensi Fiskal G8 IMF CAPB, dan Dollar Smile Theory."
 ---
 
-Item `I-106` menambahkan tiga kerangka analitik lintas aset institusional ke ΦARK WATCH: **Rotasi 11 Sektor GICS & Investment Clock**, **Divergensi Kebijakan Fiskal G8 (Impuls Fiskal CAPB IMF & Twin Deficits)**, serta **Dollar Smile Theory**. Ketiga mesin berjalan secara ketat point-in-time (PIT), terdegradasi aman apabila salah satu seri tertunda, dan berfungsi sebagai diagnostik kontekstual tanpa mengubah bobot pilar Master Compass v2 (`pillars.py`) maupun kalibrasi 39 aset IMPACT.
+Item `I-106` menambahkan tiga kerangka analitik lintas aset institusional ke ΦARK WATCH: **Rotasi 11 Sektor GICS & Investment Clock**, **Divergensi Kebijakan Fiskal G8 (Impuls Fiskal CAPB IMF & Twin Deficits)**, serta **Dollar Smile Theory**. Ketiga mesin berjalan secara ketat point-in-time (PIT), terdegradasi aman apabila salah satu seri tertunda, dan berfungsi sebagai diagnostik kontekstual tanpa mengubah bobot pilar Master Compass v2 maupun kalibrasi 39 aset IMPACT.
 
 [Buka Rotasi Sektor & Investment Clock ↗](https://watch.srikresna.tech/?page=flow_equity) · [Buka Divergensi Fiskal G8 ↗](https://watch.srikresna.tech/?page=liq_fiscal) · [Buka Dollar Smile (Suku Bunga) ↗](https://watch.srikresna.tech/?page=macro_rates) · [Buka Dollar Smile (Meja FX G8) ↗](https://watch.srikresna.tech/?page=desk_global_fx)
 
 :::caution[Batas Tata Kelola: Telemetri DISPLAY_ONLY]
-Ketiga modul `I-106` membawa status `calibration_status: "DISPLAY_ONLY"`. Tidak ada perubahan apa pun pada `pillars.py`, skor rezim Master Compass v2, atau pengali ukuran posisi aktif. Gunakan modul ini untuk konfirmasi lintas aset, diagnostik rezim, dan konteks nilai relatif bersama sinyal yang sudah terkalibrasi PIT.
+Ketiga modul `I-106` membawa status `calibration_status: "DISPLAY_ONLY"`. Tidak ada perubahan apa pun pada bobot pilar inti, skor rezim Master Compass v2, atau pengali ukuran posisi aktif. Gunakan modul ini untuk konfirmasi lintas aset, diagnostik rezim, dan konteks nilai relatif bersama sinyal yang sudah terkalibrasi PIT.
 :::
 
 ---
@@ -141,7 +141,7 @@ Riset lanjutan Bank for International Settlements (BIS) oleh Avdjiev, Du, Koch &
 
 ### Spesifikasi Koordinat 2-Sumbu PIT
 
-ΦARK WATCH membangun koordinat Dollar Smile secara ketat point-in-time dari seri aktif pada `raw_observations` dan `instrument_prices`, memakai rata-rata Z-score rolling 252 hari pada seluruh komponen yang tersedia di tiap sumbu:
+ΦARK WATCH membangun koordinat Dollar Smile secara ketat point-in-time dari seri makro dan harga pasar aktif, memakai rata-rata Z-score rolling multi-tahun pada seluruh komponen yang tersedia di tiap sumbu:
 
 $$
 \begin{aligned}

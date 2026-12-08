@@ -111,8 +111,10 @@ export function extractRepoSpread(bundle: Record<string, unknown> | null): {
   const vol = asAlertRecord(bundle?.i095_vol_plumbing)
   const repoRows = Array.isArray(vol?.ofr_repo) ? vol.ofr_repo : []
   let dvp: number | null = null
-  let gcf: number | null = null
-  let tri: number | null = null
+  let gcfUst: number | null = null
+  let triUst: number | null = null
+  let gcfAll: number | null = null
+  let triAll: number | null = null
   let sofr: number | null = null
   let ts = toStr(vol?.as_of) ?? "unknown"
   for (const item of repoRows) {
@@ -122,14 +124,47 @@ export function extractRepoSpread(bundle: Record<string, unknown> | null): {
     const val = toNum(rec.rate_or_val)
     if (toStr(rec.ts)) ts = toStr(rec.ts)!
     if (sid === "OFR:REPO_DVP_RATE") dvp = val
-    else if (sid === "OFR:REPO_GCF_RATE") gcf = val
-    else if (sid === "OFR:REPO_TRI_RATE") tri = val
-    else if (sid === "FRED:SOFR") sofr = val
+    else if (sid === "OFR:REPO_GCF_UST_RATE") gcfUst = val
+    else if (sid === "OFR:REPO_TRI_UST_RATE") triUst = val
+    else if (sid === "OFR:REPO_GCF_RATE") gcfAll = val
+    else if (sid === "OFR:REPO_TRI_RATE") triAll = val
+    else if (sid === "FRED:SOFR" || sid === "NYFED:SOFR") sofr = val
   }
+  if (sofr === null) {
+    const mmp = asAlertRecord(bundle?.money_market_plumbing)
+    const mmpRates = asAlertRecord(mmp?.rates)
+    const dlp = asAlertRecord(bundle?.daily_liquidity_pulse)
+    const dlpFunding = asAlertRecord(dlp?.funding)
+    const dlpSofrIorb = asAlertRecord(dlp?.sofr_iorb)
+    sofr =
+      toNum(mmp?.sofr_rate) ??
+      toNum(mmp?.sofr) ??
+      toNum(mmpRates?.sofr) ??
+      toNum(dlp?.sofr_rate) ??
+      toNum(dlp?.sofr) ??
+      toNum(dlpFunding?.sofr) ??
+      toNum(dlpSofrIorb?.sofr)
+    if (sofr === null) {
+      const mmpRows = [
+        ...(Array.isArray(mmp?.rows) ? mmp.rows : []),
+        ...(Array.isArray(mmp?.items) ? mmp.items : [])
+      ]
+      for (const r of mmpRows) {
+        const rec = asAlertRecord(r)
+        const sid = toStr(rec?.series_id) ?? ""
+        if (sid === "FRED:SOFR" || sid === "NYFED:SOFR") {
+          sofr = toNum(rec?.value) ?? toNum(rec?.rate_or_val) ?? toNum(rec?.latest)
+          if (sofr !== null) break
+        }
+      }
+    }
+  }
+  const effGcf = gcfUst ?? gcfAll
+  const effTri = triUst ?? triAll
   return {
     ts,
     dvpSofrBp: dvp !== null && sofr !== null ? Math.round((dvp - sofr) * 1000) / 10 : null,
-    gcfTriBp: gcf !== null && tri !== null ? Math.round((gcf - tri) * 1000) / 10 : null
+    gcfTriBp: effGcf !== null && effTri !== null ? Math.round((effGcf - effTri) * 1000) / 10 : null
   }
 }
 
@@ -143,7 +178,7 @@ export function isBasisSqueezeActive(bundle: Record<string, unknown> | null): {
   const asOf = toStr(cot?.as_of) ?? "unknown"
   const groups = asAlertRecord(cot?.groups)
   const rates = Array.isArray(groups?.rates) ? groups.rates : []
-  const ustCodes = new Set(["ZT", "ZF", "ZN", "ZB", "UB"])
+  const ustCodes = new Set(["ZN", "ZB", "UB"])
   let crowdedCount = 0
   for (const row of rates) {
     const rec = asAlertRecord(row)
@@ -155,15 +190,16 @@ export function isBasisSqueezeActive(bundle: Record<string, unknown> | null): {
     }
   }
   const repo = extractRepoSpread(bundle)
+  const dvpSofrBp = repo.dvpSofrBp ?? toNum(cot?.dvp_sofr_bp)
   const repoStressed =
-    repo.dvpSofrBp !== null && repo.dvpSofrBp >= INSTITUTIONAL_ALERT_DEFAULTS.repoDvpSofrBp
-  const crowdedShorts =
-    crowdedCount >= 2 || (rates.length === 0 && cot?.basis_trade_squeeze === true)
+    (dvpSofrBp !== null && dvpSofrBp >= INSTITUTIONAL_ALERT_DEFAULTS.repoDvpSofrBp) ||
+    (dvpSofrBp === null && cot?.repo_stressed === true)
+  const crowdedShorts = crowdedCount >= 1 || cot?.basis_trade_squeeze === true
   return {
     active: crowdedShorts && repoStressed,
     asOf,
     crowdedCount,
-    dvpSofrBp: repo.dvpSofrBp
+    dvpSofrBp
   }
 }
 

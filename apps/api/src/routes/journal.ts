@@ -30,7 +30,7 @@ import {
   loadUserJournalAnalytics,
   resolveValidatedPlanMetadata
 } from "./journalHelpers"
-import { resolveTradeExecutionFields } from "./journalSizing"
+import { loadFxQuoteSpotMapForSymbol, resolveTradeExecutionFields } from "./journalSizing"
 export { publicJournalRoutes } from "./journalPublic"
 
 const journalIdParamSchema = t.Object({
@@ -269,7 +269,8 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
         const rMultiple = parsed.rMultiple ?? null
         const netPnl = parsed.netPnl ?? null
         const now = new Date()
-        const execution = resolveTradeExecutionFields(parsed, now)
+        const spotPriceMap = yield* loadFxQuoteSpotMapForSymbol(parsed.symbol)
+        const execution = resolveTradeExecutionFields(parsed, now, undefined, spotPriceMap)
 
         const reviewStatus: ReviewStatus = parsed.submitForReview ? "submitted" : "private"
 
@@ -361,6 +362,7 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
               .select({
                 id: tradeJournals.id,
                 userId: tradeJournals.userId,
+                assetClass: tradeJournals.assetClass,
                 entryPrice: tradeJournals.entryPrice,
                 stopLoss: tradeJournals.stopLoss,
                 takeProfit: tradeJournals.takeProfit,
@@ -395,7 +397,8 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
         const rMultiple = parsed.rMultiple ?? null
         const netPnl = parsed.netPnl ?? null
         const now = new Date()
-        const execution = resolveTradeExecutionFields(parsed, now, existing)
+        const spotPriceMap = yield* loadFxQuoteSpotMapForSymbol(parsed.symbol)
+        const execution = resolveTradeExecutionFields(parsed, now, existing, spotPriceMap)
 
         const updated = yield* dbService.query(
           async (db) =>
@@ -426,7 +429,11 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
                   closedAt: execution.closedAt,
                   setupTags: [...(parsed.setupTags ?? [])],
                   metadata: {
-                    market: existing.metadata?.market ?? resolveDefaultTradeMarket(parsed.assetClass),
+                    market:
+                      parsed.metadata?.market ??
+                      (parsed.assetClass !== existing.assetClass
+                        ? resolveDefaultTradeMarket(parsed.assetClass)
+                        : (existing.metadata?.market ?? resolveDefaultTradeMarket(parsed.assetClass))),
                     ...(existing.metadata?.share ? { share: existing.metadata.share } : {}),
                     ...(existing.metadata?.watchSnapshot &&
                     validatedMetadata.watchSnapshot === undefined

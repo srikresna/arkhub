@@ -3,10 +3,13 @@ const EXACT_TOKEN_MAP: Readonly<Record<string, string>> = {
   imm_forward_cip: "IMM Forward CIP",
   cme_ois_strip: "CME OIS Strip",
   jsda_trr_gc_repo: "JSDA GC Repo",
+  snb_saron_curve: "SNB SARON Curve",
+  rba_aonia_bab_curve: "RBA AONIA/BAB",
+  rbnz_bkbm_swap_curve: "RBNZ BKBM/Swap",
   boe_sonia_ois: "BoE SONIA OIS",
   policy_2y_interp: "Policyâ€“2Y Interp",
   ois_exact: "OIS Exact",
-  secured_repo_curve: "JSDA GC Repo",
+  secured_repo_curve: "Secured Repo Curve",
   sovereign_proxy: "Sovereign Proxy",
   sovereign_2y_proxy: "Sovereign 2Y Proxy",
   fed_policy: "Fed Policy",
@@ -172,6 +175,36 @@ export function humanizeDeskToken(raw: string | null | undefined, fallback = "â€
       return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
     })
     .join(" ")
+}
+
+export function resolveXccyRateQualityLabel(
+  quality: string | null | undefined,
+  pair?: string | null | undefined,
+  rateSource?: string | null | undefined,
+  fallback = "IMM CIP"
+): string {
+  const q = (quality ?? "").trim().toLowerCase()
+  const p = (pair ?? "").trim().toUpperCase()
+  const src = (rateSource ?? "").trim().toLowerCase()
+  if (q === "ois_exact") return "OIS Exact"
+  if (q === "secured_repo_curve") {
+    if (p === "USDCHF" || p.includes("CHF") || src.includes("snb") || src.includes("saron")) {
+      return "SNB SARON Curve"
+    }
+    if (p === "USDJPY" || p.includes("JPY") || src.includes("jsda") || src.includes("jpy")) {
+      return "JSDA GC Repo"
+    }
+    return "Secured Repo Curve"
+  }
+  if (q === "money_market_curve") {
+    if (p.includes("NZD") || src.includes("rbnz") || src.includes("bkbm")) return "BKBM / Swap Curve"
+    if (p.includes("AUD") || src.includes("rba") || src.includes("aonia") || src.includes("bab")) {
+      return "OIS / BAB Curve"
+    }
+    return "Money Market Curve"
+  }
+  if (q === "sovereign_proxy") return "Sovereign Proxy"
+  return rateSource ? humanizeDeskToken(rateSource, fallback) : fallback
 }
 
 export function formatVenueName(raw: string | null | undefined, fallback = "Composite"): string {

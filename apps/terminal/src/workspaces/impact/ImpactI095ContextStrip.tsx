@@ -18,6 +18,7 @@ import {
 import type { PageId } from "@/lib/navigation"
 import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Card } from "@/components/ui/card"
+import { resolveXccyRateQualityLabel } from "@/workspaces/desks/deskFormat"
 import { humanizeImpactToken } from "./impactHelpers"
 
 interface ImpactI095ContextStripProps {
@@ -330,7 +331,7 @@ export function ImpactI095ContextStrip({
             label: `${xccyRow?.pair ?? "EURUSD"} 3M XCCY`,
             value: fmtSigned(xccyRow?.front_3m_bp, 1, " bp"),
             sub: xccyRow?.state
-              ? `${humanizeImpactToken(xccyRow.state)} · ${xccyRow.rate_quality === "ois_exact" ? "OIS" : xccyRow.rate_quality === "secured_repo_curve" ? "JSDA Repo" : xccyRow.rate_source ?? "CIP"}`
+              ? `${humanizeImpactToken(xccyRow.state)} · ${resolveXccyRateQualityLabel(xccyRow.rate_quality, xccyRow.pair, xccyRow.rate_source, "CIP")}`
               : "IMM CIP",
             asOf: fmtDateShort(globalFx.fx_xccy_term_structure?.as_of ?? globalFx.as_of),
             seriesId: `XCCY:${xccyRow?.pair ?? "EURUSD"}_3M`,

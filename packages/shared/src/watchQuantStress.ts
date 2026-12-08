@@ -352,7 +352,8 @@ export function computePortfolioStress(
   }
   const sortedDates = Array.from(allDates).sort()
 
-  const portReturns: number[] = []
+  const strictReturns: number[] = []
+  const fallbackReturns: number[] = []
   for (const d of sortedDates) {
     let dayRet = 0
     let matchedWeight = 0
@@ -363,10 +364,14 @@ export function computePortfolioStress(
         matchedWeight += Math.abs(p.weight)
       }
     }
-    if (matchedWeight >= grossExposure * 0.5 && grossExposure > 0) {
-      portReturns.push(dayRet)
+    if (grossExposure > 0 && matchedWeight >= grossExposure - 1e-9) {
+      strictReturns.push(dayRet)
+    }
+    if (grossExposure > 0 && matchedWeight >= grossExposure * 0.5) {
+      fallbackReturns.push(dayRet)
     }
   }
+  const portReturns = strictReturns.length >= 20 ? strictReturns : fallbackReturns
 
   const annualizationDays = isSevenDayCryptoPortfolio ? 365 : 252
   const recentPort = portReturns.slice(-annualizationDays)
@@ -378,13 +383,13 @@ export function computePortfolioStress(
   const sortedRet = [...recentPort].sort((a, b) => a - b)
   const q05 = quantileSorted(sortedRet, 0.05)
   const q01 = quantileSorted(sortedRet, 0.01)
-  const historicalVar95Pct = q05 !== null ? roundTo(-q05, 3) : null
-  const historicalVar99Pct = q01 !== null ? roundTo(-q01, 3) : null
+  const historicalVar95Pct = sortedRet.length >= 10 && q05 !== null ? roundTo(Math.max(0, -q05), 3) : null
+  const historicalVar99Pct = sortedRet.length >= 10 && q01 !== null ? roundTo(Math.max(0, -q01), 3) : null
 
   const tail95 = sortedRet.slice(0, Math.max(1, Math.ceil(sortedRet.length * 0.05)))
   const tail99 = sortedRet.slice(0, Math.max(1, Math.ceil(sortedRet.length * 0.01)))
-  const historicalEs95Pct = sortedRet.length >= 10 ? roundTo(-meanOf(tail95), 3) : null
-  const historicalEs99Pct = sortedRet.length >= 10 ? roundTo(-meanOf(tail99), 3) : null
+  const historicalEs95Pct = sortedRet.length >= 10 ? roundTo(Math.max(0, -meanOf(tail95)), 3) : null
+  const historicalEs99Pct = sortedRet.length >= 10 ? roundTo(Math.max(0, -meanOf(tail99)), 3) : null
 
   const z95 = 1.6448536
   const z99 = 2.3263479

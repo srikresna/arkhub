@@ -9,6 +9,7 @@ import {
 import { useTerminal } from "@/context/TerminalContext"
 import type { AssetImpactItem, WatchBootstrapResponse } from "@/lib/api"
 import { formatNumber, formatPrice, humanizeStatusToken } from "@/lib/format"
+import { useLiveFxSpotRates } from "@/lib/fxSpotRates"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -27,6 +28,7 @@ interface VolSizingCardProps {
   readonly currentBookHeatPct?: number | null
   readonly maxCorrWithOpenBook?: number | null
   readonly defaultEquityUsd?: number | null
+  readonly fxSpotRates?: Readonly<Record<string, number>> | null
 }
 
 const RISK_PRESETS = [0.5, 1, 1.5, 2] as const
@@ -75,11 +77,13 @@ export function VolSizingCard({
   actionRow = null,
   currentBookHeatPct = null,
   maxCorrWithOpenBook = null,
-  defaultEquityUsd = null
+  defaultEquityUsd = null,
+  fxSpotRates: explicitFxSpotRates = null
 }: VolSizingCardProps) {
   const { locale, setPage } = useTerminal()
   const isId = locale === "id"
   const queryClient = useQueryClient()
+  const fxSpotRates = useLiveFxSpotRates(explicitFxSpotRates)
   const cachedBootstrap = queryClient.getQueryData<WatchBootstrapResponse>(["watch", "bootstrap"])
   const cachedRegimeObj = (cachedBootstrap?.regime ?? null) as {
     readonly regime?: { readonly value?: number | null } | null
@@ -210,7 +214,8 @@ export function VolSizingCard({
       conflictScalar: effectiveConflictScalar,
       maxCorrWithOpenBook,
       currentBookHeatPct,
-      riskGateOverridden
+      riskGateOverridden,
+      fxSpotRates
     })
   }, [
     latestClose,
@@ -226,7 +231,8 @@ export function VolSizingCard({
     effectiveConflictScalar,
     maxCorrWithOpenBook,
     currentBookHeatPct,
-    riskGateOverridden
+    riskGateOverridden,
+    fxSpotRates
   ])
 
   if (!sizing) return null
@@ -504,6 +510,7 @@ export function VolSizingCard({
           actionRow={actionRow}
           compactJournalOnly
           sizingPrefill={sizingPrefill}
+          fxSpotRates={fxSpotRates}
           triggerLabelId="Catat Trade dengan Sizing Ini"
           triggerLabelEn="Log Trade with This Sizing"
           triggerVariant={hasHardVeto ? "outline" : "phi"}

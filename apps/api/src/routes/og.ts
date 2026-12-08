@@ -265,6 +265,7 @@ async function loadPublicJournalForOg(rawSlug: string) {
               direction: tradeJournals.direction,
               rMultiple: tradeJournals.rMultiple,
               netPnl: tradeJournals.netPnl,
+              currency: tradeJournals.currency,
               openedAt: tradeJournals.openedAt,
               notes: tradeJournals.notes,
               metadata: tradeJournals.metadata
@@ -459,9 +460,11 @@ async function renderJournalOgPng(
     year: "numeric"
   })
 
+  const isIdr = (trade.currency ?? "USD").toUpperCase() === "IDR"
+  const currencyPrefix = isIdr ? "Rp" : "$"
   const pnlLine =
     showPnl && trade.netPnl !== null && Number.isFinite(trade.netPnl)
-      ? `${trade.netPnl >= 0 ? "+" : "-"}$${Math.abs(trade.netPnl).toLocaleString("en-US")}`
+      ? `${trade.netPnl >= 0 ? "+" : "-"}${currencyPrefix}${Math.abs(trade.netPnl).toLocaleString(isIdr ? "id-ID" : "en-US")}`
       : null
 
   let chartOverlay: Buffer | null = null

@@ -37,13 +37,13 @@ function isFiniteNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v)
 }
 
-function inferEventUnit(eventType: string | null | undefined, sampleVal: number | null | undefined): string {
+export function inferEventUnit(eventType: string | null | undefined): string {
   const up = (eventType ?? "").toUpperCase()
   if (up.includes("CPI") || up.includes("PCE") || up.includes("GDP") || up.includes("RETAIL") || up.includes("UNEMP")) {
     return "%"
   }
   if (up.includes("NFP") || up.includes("PAYROLL") || up.includes("CLAIMS")) {
-    return typeof sampleVal === "number" && Math.abs(sampleVal) >= 10 ? "K" : "K"
+    return "K"
   }
   if (up.includes("FOMC") || up.includes("RATE") || up.includes("YIELD")) {
     return "bp"
@@ -185,10 +185,7 @@ export function QuantIntradayEventDrawer({
     [events]
   )
   const activeWindow = resolveIntradayReleaseWindow(activeEvent?.event_type)
-  const releaseUnit = inferEventUnit(
-    activeEvent?.event_type,
-    activeEvent?.actual ?? activeEvent?.consensus
-  )
+  const releaseUnit = inferEventUnit(activeEvent?.event_type)
 
   const headerEyebrow =
     eventTypeFilter === "FOMC" || (activeEvent && activeWindow.timeEt === "14:00 ET")

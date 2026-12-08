@@ -313,7 +313,7 @@ export function computeCausalBands(
   }
 
   const byTs = new Map<string, CausalBandEntry>()
-  const prec = Math.max(decimals, 2)
+  const prec = Math.max(decimals, 6)
   for (const pt of raw) {
     const loRaw = bandMode === "p20_p80" ? pt.p20 : pt.lower1Sigma
     const hiRaw = bandMode === "p20_p80" ? pt.p80 : pt.upper1Sigma
@@ -422,7 +422,7 @@ export function buildChartData(input: BuildChartDataInput): ChartDataRow[] {
     }
   })
 
-  const prec = Math.max(decimals, 2)
+  const prec = Math.max(decimals, 6)
   const mapSmaVal = (raw: number | undefined) => {
     if (raw === undefined) return undefined
     if (isRebasedActive && basePrimary !== null && Math.abs(basePrimary) > 1e-9) return rebaseTo100(raw, basePrimary)
@@ -462,7 +462,7 @@ export function buildChartData(input: BuildChartDataInput): ChartDataRow[] {
         row[`overlay${idx}`] =
           isRebasedActive && meta.baseOv !== null
             ? rebaseTo100(meta.lastOv, meta.baseOv)
-            : Number(meta.lastOv.toFixed(3))
+            : Number(meta.lastOv.toFixed(prec))
         row[`overlay${idx}AsOf`] = meta.lastOvTs
       }
     })

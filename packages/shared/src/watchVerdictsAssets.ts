@@ -190,8 +190,8 @@ export const WATCH_VERDICT_ASSET_RULES: Readonly<Record<string, TierARule>> = {
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
     const dir = fmtDeltaClause(inp.delta, inp.unit, inp.deltaWindowLabel, inp.lang)
     const z = inp.zScore ?? 0
-    const stressed = z >= 1.0 || (inp.percentile !== null && inp.percentile !== undefined && inp.percentile >= 80)
-    const loose = z <= -0.5 || (inp.percentile !== null && inp.percentile !== undefined && inp.percentile <= 25)
+    const stressed = allowStats && (z >= 1.0 || (inp.percentile !== null && inp.percentile !== undefined && inp.percentile >= 80))
+    const loose = allowStats && (z <= -0.5 || (inp.percentile !== null && inp.percentile !== undefined && inp.percentile <= 25))
     const severity: VerdictSeverity = stressed ? "stress" : loose ? "calm" : "watch"
     const condImpl = stressed
       ? isId

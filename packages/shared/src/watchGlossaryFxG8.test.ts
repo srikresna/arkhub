@@ -124,8 +124,15 @@ describe("I-102 WATCH_GLOSSARY_FX_G8 bilingual parity & exports", () => {
       score20d: 45,
       hardVetos: { ebpTailGuard: true }
     })
-    expect(carryGate.primaryRuleId).toBe("EBP_TAIL_RISK_CAP_0_50")
-    expect(carryGate.scalar).toBe(0.5)
+    expect(carryGate.primaryRuleId).toBe("FULL_CONFLUENCE_ALIGNED")
+    expect(carryGate.scalar).toBe(1.0)
+    const coreRiskGate = resolveWatchDecisionConflict({
+      symbol: "ES1",
+      score20d: 45,
+      hardVetos: { ebpTailGuard: true }
+    })
+    expect(coreRiskGate.primaryRuleId).toBe("EBP_TAIL_RISK_CAP_0_50")
+    expect(coreRiskGate.scalar).toBe(0.5)
 
     for (const sid of [
       "BOC:BALANCE_SHEET_TOTAL",

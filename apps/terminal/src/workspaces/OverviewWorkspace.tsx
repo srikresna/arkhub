@@ -504,6 +504,7 @@ export function OverviewWorkspace() {
         pitCounts={pitCounts}
         displayOnlyCounts={displayOnlyCounts}
         visibleAssets={visibleAssets}
+        vetoedSymbols={vetoedSymbols}
         activePlans={activePlans}
         openTrades={openTrades}
         nextHighImpact={nextHighImpact}

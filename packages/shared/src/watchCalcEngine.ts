@@ -33,7 +33,8 @@ export {
   populationZScore,
   rebaseBase100,
   rollingBands,
-  rollingCorrelation
+  rollingCorrelation,
+  yoyPctPairs
 } from "./watchCalcMath"
 
 export { recomputeMacroPillars } from "./watchCalcPillars"

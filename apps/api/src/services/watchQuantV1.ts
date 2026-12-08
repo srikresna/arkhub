@@ -32,12 +32,10 @@ export function getQuantV1Series(input: {
     }
 
     const dbService = yield* DbService
-    const conditions = [
-      inArray(watchSeriesHistory.seriesId, [...input.ids]),
-      eq(watchSeriesHistory.vintageTs, input.vintage)
-    ]
-    if (input.from) conditions.push(gte(watchSeriesHistory.ts, input.from))
-    if (input.to) conditions.push(lte(watchSeriesHistory.ts, `${input.to}T23:59:59Z`))
+    const perSeriesLimit = Math.max(1, Math.floor(MAX_EXPORT_ROWS / input.ids.length))
+    const idParams = input.ids.map((id) => sql`${id}`)
+    const fromClause = input.from ? sql`AND ts >= ${input.from}` : sql``
+    const toClause = input.to ? sql`AND ts <= ${`${input.to}T23:59:59Z`}` : sql``
 
     const [metaRows, historyRowsRaw] = yield* Effect.all(
       [
@@ -51,27 +49,59 @@ export function getQuantV1Series(input: {
         ),
         dbService.query(
           (db) =>
-            db
-              .select({
-                seriesId: watchSeriesHistory.seriesId,
-                ts: watchSeriesHistory.ts,
-                vintageTs: watchSeriesHistory.vintageTs,
-                value: watchSeriesHistory.value,
-                source: watchSeriesHistory.source,
-                releaseTs: watchSeriesHistory.releaseTs
-              })
-              .from(watchSeriesHistory)
-              .where(and(...conditions))
-              .orderBy(asc(watchSeriesHistory.seriesId), asc(watchSeriesHistory.ts))
-              .limit(MAX_EXPORT_ROWS + 1),
+            db.execute(sql`
+              WITH ranked AS (
+                SELECT
+                  series_id,
+                  ts,
+                  vintage_ts,
+                  value,
+                  source,
+                  release_ts,
+                  ROW_NUMBER() OVER (PARTITION BY series_id ORDER BY ts DESC) AS rn
+                FROM watch_series_history
+                WHERE series_id IN (${sql.join(idParams, sql`, `)})
+                  AND vintage_ts = ${input.vintage}
+                  ${fromClause}
+                  ${toClause}
+              )
+              SELECT series_id, ts, vintage_ts, value, source, release_ts, rn
+              FROM ranked
+              WHERE rn <= ${perSeriesLimit + 1}
+              ORDER BY series_id ASC, ts ASC
+            `),
           "quantV1SeriesHistory"
         )
       ],
       { concurrency: "unbounded" }
     )
 
-    const truncated = historyRowsRaw.length > MAX_EXPORT_ROWS
-    const historyRows = truncated ? historyRowsRaw.slice(0, MAX_EXPORT_ROWS) : historyRowsRaw
+    const rawList = extractSqlRows<Record<string, unknown>>(historyRowsRaw)
+    let truncated = false
+    const historyRows: {
+      readonly seriesId: string
+      readonly ts: string
+      readonly value: number
+      readonly releaseTs: string | null
+      readonly source: string
+    }[] = []
+    for (const raw of rawList) {
+      const rnRaw = raw.rn !== undefined && raw.rn !== null ? Number(raw.rn) : null
+      if (rnRaw !== null && Number.isFinite(rnRaw) && rnRaw > perSeriesLimit) {
+        truncated = true
+        continue
+      }
+      const value = Number(raw.value)
+      if (!Number.isFinite(value)) continue
+      const releaseVal = raw.release_ts ?? raw.releaseTs
+      historyRows.push({
+        seriesId: String(raw.series_id ?? raw.seriesId ?? ""),
+        ts: String(raw.ts ?? ""),
+        value,
+        releaseTs: typeof releaseVal === "string" && releaseVal.length > 0 ? releaseVal : null,
+        source: String(raw.source ?? "")
+      })
+    }
 
     const metaById = new Map(metaRows.map((m) => [m.seriesId, m]))
     const grouped = new Map<
@@ -178,12 +208,20 @@ export function getQuantV1Pit(input: {
                   release_ts
                 FROM watch_series_history
                 WHERE series_id IN (${sql.join(idParams, sql`, `)})
-                  AND vintage_ts IN ('first', 'realtime')
+                  AND (
+                    vintage_ts IN ('first', 'realtime')
+                    OR (vintage_ts ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' AND LEFT(vintage_ts, 10) <= ${input.asOf})
+                  )
                   AND ts <= ${asOfUpper}
                 ORDER BY
                   series_id ASC,
                   ts ASC,
-                  CASE WHEN vintage_ts = 'first' THEN 0 ELSE 1 END ASC
+                  CASE
+                    WHEN vintage_ts ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' THEN 0
+                    WHEN vintage_ts = 'first' THEN 1
+                    ELSE 2
+                  END ASC,
+                  vintage_ts DESC
               ),
               ranked AS (
                 SELECT

@@ -22,6 +22,7 @@ import { useTerminal } from "@/context/TerminalContext"
 import { watchApi, type WatchQuantCorrelationResponse } from "@/lib/api"
 import { buildWhatIfShockReceipt } from "@/lib/auditReceipts"
 import { formatSigned } from "@/lib/format"
+import { buildFxSpotRatesFromAssets } from "@/lib/fxSpotRates"
 import { cn } from "@/lib/utils"
 import { useCrmSync } from "@/components/CrmBridgeActions"
 import { Badge } from "@/components/ui/badge"
@@ -189,8 +190,13 @@ export function QuantWhatIfShockLab({
     setShocks(ZERO_WHAT_IF_SHOCKS)
   }
 
+  const fxSpotRates = useMemo(
+    () => buildFxSpotRatesFromAssets(impactQuery.data?.impact?.assets),
+    [impactQuery.data?.impact?.assets]
+  )
+
   const handleSyncCrm = () => {
-    setCrmSynced(resolveWeightsFromCrmTrades(openTrades))
+    setCrmSynced(resolveWeightsFromCrmTrades(openTrades, fxSpotRates))
   }
 
   const weightingModeLabel =

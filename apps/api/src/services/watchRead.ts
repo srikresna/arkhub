@@ -1,4 +1,5 @@
 import { clearWatchCatalogCache } from "./watchReadCatalog"
+import { clearWatchFlowCache } from "./watchReadFlow"
 import { clearWatchMacroCache } from "./watchReadMacro"
 
 export {
@@ -60,4 +61,5 @@ export {
 export function clearWatchReadCache(): void {
   clearWatchMacroCache()
   clearWatchCatalogCache()
+  clearWatchFlowCache()
 }

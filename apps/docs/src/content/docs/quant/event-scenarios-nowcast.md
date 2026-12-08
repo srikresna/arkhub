@@ -10,7 +10,7 @@ This page walks from first principles through the five pillars of the **I-107 Ev
 [Open Event Scenarios & Nowcast in ΦARK WATCH ↗](https://watch.srikresna.tech/?page=quant_events_audit) · [Open Breaking Catalyst Feed ↗](https://watch.srikresna.tech/?page=events_news)
 
 :::caution[Probabilistic Context · Not Point Forecast (DISPLAY_ONLY)]
-Every nowcast card, pre-event scenario row, global event study, and breaking news catalyst table carries `displayOnly: true` (`DISPLAY_ONLY`). None of these modules alter `arkwatch/signals/pillars.py`, Master Compass v2 regime weights, or calibrated 14-asset IMPACT sizing until separate out-of-sample PIT validation (`RQ-10`) passes. Treat every number here as **probabilistic pre-event risk context**, never as a deterministic point forecast of the upcoming release print or exact target price.
+Every nowcast card, pre-event scenario row, global event study, and breaking news catalyst table carries `displayOnly: true` (`DISPLAY_ONLY`). None of these modules alter the core pillar engine, Master Compass v2 regime weights, or calibrated 14-asset IMPACT sizing until separate out-of-sample PIT validation (`RQ-10`) passes. Treat every number here as **probabilistic pre-event risk context**, never as a deterministic point forecast of the upcoming release print or exact target price.
 :::
 
 ---
@@ -40,7 +40,7 @@ $$
 
 ### The 4 Strict-PIT Statistical Nowcast Ensembles + 7 Non-US Central Banks
 
-Alongside official US nowcasts (Cleveland Fed Inflation Nowcasting, Atlanta Fed GDPNow, CME FedWatch) and full Kalshi/Polymarket prediction-market distribution moments (mean, standard deviation, skew, and tail probabilities), the `macro_news_nowcast.py` engine runs four strictly causal Ridge ensembles plus implied rate paths for seven major non-US central banks:
+Alongside official US nowcasts (Cleveland Fed Inflation Nowcasting, Atlanta Fed GDPNow, CME FedWatch) and full Kalshi/Polymarket prediction-market distribution moments (mean, standard deviation, skew, and tail probabilities), the Macro News Nowcast engine runs four strictly causal Ridge ensembles plus implied rate paths for seven major non-US central banks:
 
 | Release Family | Economy & Unit | Target Series | Strictly Causal Leading Predictors (`ts < ev_day`) | Key Institutional Safeguard |
 |---|---|---|---|---|
@@ -78,7 +78,7 @@ $$
 
 ### Starting from Zero: Why Prepare an If-Then Map Before the Print
 
-When a major release drops, spreads widen and candles whip in milliseconds. Trying to calculate pip distances, check option implied moves, and estimate open-book P&L *after* the headline flashes guarantees emotional execution. The **1-Click Pre-Event Scenario Playbook** (`packages/shared/src/watchEventScenario.ts`) runs the exact same pure math across both the API and the terminal UI so you can inspect three canonical outcomes (`HOT +1.5σ`, `IN_LINE 0σ`, `COLD -1.5σ`) or type any custom print value before the release.
+When a major release drops, spreads widen and candles whip in milliseconds. Trying to calculate pip distances, check option implied moves, and estimate open-book P&L *after* the headline flashes guarantees emotional execution. The **1-Click Pre-Event Scenario Playbook** runs the exact same pure math across both the API and the terminal UI so you can inspect three canonical outcomes (`HOT +1.5σ`, `IN_LINE 0σ`, `COLD -1.5σ`) or type any custom print value before the release.
 
 ```mermaid
 flowchart TD
@@ -167,7 +167,7 @@ Seeing before the release that a `HOT +1.5σ` print implies `-2.4%` equity drawd
 
 US CPI and NFP dominate global risk appetite, yet major swings in `EURUSD`, `USDJPY`, `GBPUSD`, `AUDUSD`, `USDCAD`, `USDCHF`, `NZDUSD`, gold, and crude oil are frequently triggered by non-US central banks, domestic inflation surprises, and Chinese factory activity.
 
-To preserve fast terminal performance without bloating the US event-study payload (`quant:event_studies`, already near its `900 KB` budget), ΦARK WATCH isolates non-US studies into a dedicated snapshot **`quant:global_event_studies`** capped strictly at **`<= 400 KB`** (automatically trimming `recentPrints` from 10 to 5 if needed to stay under budget).
+To preserve fast terminal performance without bloating the US event-study snapshot (`quant:event_studies`, already near its `900 KB` budget), ΦARK WATCH isolates non-US studies into a dedicated snapshot **`quant:global_event_studies`** capped strictly at **`<= 400 KB`** (automatically trimming `recentPrints` from 10 to 5 if needed to stay under budget).
 
 ### Coverage Across 8 Economies & Canonical Release Families
 
@@ -186,7 +186,7 @@ Every family normalizes country aliases cleanly (including `GB`/`UK`), deduplica
 
 ### 8-ETF Intraday `08:30 / 14:00 ET` Dissection & FOMC Statement vs Presser Split
 
-Daily close-to-close candles (`D0`) often hide the real battlefield of a macro release. A hot `08:30 ET` CPI print can drop equities `-1.2%` in the first 15 minutes and still finish the day green if bond yields reverse by the afternoon. The upgraded intraday event-study module (`event_studies_intraday.py`) expands coverage from 4 to **8 liquid ETF proxies** (`DEFAULT_INTRADAY_SYMBOLS`):
+Daily close-to-close candles (`D0`) often hide the real battlefield of a macro release. A hot `08:30 ET` CPI print can drop equities `-1.2%` in the first 15 minutes and still finish the day green if bond yields reverse by the afternoon. The upgraded intraday event-study module expands coverage from 4 to **8 liquid ETF proxies** (`DEFAULT_INTRADAY_SYMBOLS`):
 
 | Asset Group | Liquid Intraday ETF Proxies | What They Capture at Release Time |
 |---|---|---|
@@ -208,7 +208,7 @@ Three methodological upgrades keep intraday readings trustworthy:
 
 Calendar events come with countdown timers; **breaking news shocks** (sudden BoJ currency intervention, surprise tariff announcements, geopolitical oil disruptions, or regional bank credit scares) arrive unannounced. Asking a generative LLM "how much will `USDJPY` fall if the BoJ intervenes?" invites plausible-sounding fabricated numbers.
 
-ΦARK WATCH takes the opposite route in `news_catalyst_impact.py` (stored in a dedicated **`quant:news_catalyst_impact <= 120 KB`** snapshot): **100% deterministic classification and 100% empirical historical return measurement, with zero LLM calls and zero invented forecasts**.
+ΦARK WATCH takes the opposite route in the Breaking Catalyst Impact engine (stored in a dedicated **`quant:news_catalyst_impact <= 120 KB`** snapshot): **100% deterministic classification and 100% empirical historical return measurement, with zero LLM calls and zero invented forecasts**.
 
 1. **Three Verifiable Inputs**: Classifies active headlines strictly by matching deterministic rules across `market_news`, hawk/dove central-bank communication scores from `fx_cb_communications`, and abnormal headline surges where `news_velocity` reaches `velocity_ratio >= 1.8` over the trailing 24 hours.
 2. **5-Day Episode Deduplication**: A breaking shock often generates dozens of follow-up articles over 48 to 72 hours. Counting every headline as an independent data point would falsely inflate sample size `n`. The engine collapses each archetype's historical triggers to **at most 1 episode per 5-day window**.
@@ -242,7 +242,7 @@ To prevent alert fatigue, breaking catalyst alerts are strictly **opt-in** and *
 Every calculation described above is inspectable inside the terminal through the **Audit Math (Glass-Box Receipt)** button on the Scenario Playbook, displaying exact input spots, consensus, `σ_PIT`, regime slope vs pooled fallback source, COT polarity sign, DJKS implied jump, and sample counts `n`.
 
 :::note[Summary of Hard System Guardrails]
-- **Model Freeze**: Core 6-pillar weights in `pillars.py` and calibrated 14-asset IMPACT rules remain untouched (`DISPLAY_ONLY`).
+- **Model Freeze**: Core 6-pillar weights and calibrated 14-asset IMPACT rules remain untouched (`DISPLAY_ONLY`).
 - **Probabilistic Framing**: Every UI surface states `"Probabilistic Context · Not Point Forecast"` alongside explicit `n` and `LOW_SAMPLE` / `EXPERIMENTAL` disclosures.
 - **Timezone & Polarity Safety**: All timestamps are stored in UTC and displayed in WIB with DST-aware US Eastern conversions; inverse CME FX futures (`6J`, `6C`, `6S`) are sign-flipped so `+z` always represents Crowded Long Spot.
 :::

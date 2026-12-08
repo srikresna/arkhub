@@ -1,6 +1,7 @@
 import type { RecomputedAssetImpact } from "@phark/shared"
 import type { AssetImpactItem } from "@/lib/api"
 import type { PageId } from "@/lib/navigation"
+import { SYMBOL_TO_OPT_CODE } from "@/workspaces/flow/futuresFlowTypes"
 
 export const ASSET_MACRO_OVERLAY_IDS = [
   "FRED:DFII10",
@@ -46,16 +47,17 @@ export function resolveImpactSelectedAsset(
   return assets[0] ?? null
 }
 
-export const SYMBOL_TO_CME_OPT_CODE: Readonly<Record<string, string>> = {
-  XAUUSD: "437",
-  XAGUSD: "458",
-  HG1: "438",
-  ES1: "133",
-  NQ1: "146",
-  YM1: "318",
-  EURUSD: "58",
-  GBPUSD: "42",
-  BTCUSD: "8478"
+export const SYMBOL_TO_CME_OPT_CODE: Readonly<Record<string, string>> = SYMBOL_TO_OPT_CODE
+
+export function isAssetVetoActive(
+  asset: Pick<AssetImpactItem, "symbol" | "crypto_risk_context" | "fx_risk_context">,
+  vetoedSymbols?: ReadonlySet<string> | null
+): boolean {
+  return Boolean(
+    asset.crypto_risk_context?.veto_active ||
+      asset.fx_risk_context?.carry_veto_active ||
+      vetoedSymbols?.has(asset.symbol.toUpperCase())
+  )
 }
 
 export interface ShapleyViewData {
@@ -92,9 +94,8 @@ export function canonicalAssetToRecomputed(asset: AssetImpactItem): RecomputedAs
     verdictEn: asset.verdict_en,
     riskGateOverridden: false,
     baselineRiskGateActive: Boolean(
-      asset.crypto_risk_context?.veto_active ||
-        asset.metals_regime_context?.defensive_long_overlay_active ||
-        asset.fx_risk_context?.carry_veto_active
+      isAssetVetoActive(asset) ||
+        asset.metals_regime_context?.defensive_long_overlay_active
     ),
     overriddenGates: [],
     drivers: asset.drivers.map((d) => ({

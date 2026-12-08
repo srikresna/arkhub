@@ -1,7 +1,7 @@
 import type { SeriesPoint } from "./watchCalcEngine"
 import { quantileSorted } from "./watchQuantMatrix"
 
-export type LeadLagStepUnit = "trading_days" | "weeks" | "calendar_days"
+export type LeadLagStepUnit = "trading_days" | "weeks" | "months" | "quarters" | "calendar_days"
 
 const CRYPTO_SYMBOL_SET = new Set<string>([
   "BTC", "ETH", "SOL", "BTCUSD", "ETHUSD", "SOLUSD",
@@ -39,6 +39,8 @@ export function detectStepUnit(dates: readonly string[], bothCrypto: boolean): L
   }
   gaps.sort((a, b) => a - b)
   const medianGap = quantileSorted(gaps, 0.5)
+  if (medianGap !== null && medianGap >= 75) return "quarters"
+  if (medianGap !== null && medianGap >= 22) return "months"
   if (medianGap !== null && medianGap >= 5) return "weeks"
   if (bothCrypto && hasWeekend) return "calendar_days"
   return "trading_days"

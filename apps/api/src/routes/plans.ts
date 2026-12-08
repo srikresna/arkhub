@@ -652,6 +652,30 @@ export const planRoutes = new Elysia({ name: "phark.routes.plans", prefix: "/api
         }
 
         let resolvedParentId = parsed.parentPlanId?.trim() || null
+        if (resolvedParentId) {
+          const [ownedParent] = yield* dbService.query(
+            (db) =>
+              db
+                .select({ id: tradingPlans.id })
+                .from(tradingPlans)
+                .where(
+                  and(
+                    eq(tradingPlans.id, resolvedParentId!),
+                    eq(tradingPlans.userId, ctx.user.id)
+                  )
+                )
+                .limit(1),
+            "plansVerifyParent"
+          )
+          if (!ownedParent) {
+            return yield* Effect.fail(
+              new ValidationError({
+                message: "Parent trading plan not found or does not belong to current user",
+                field: "parentPlanId"
+              })
+            )
+          }
+        }
         if (!resolvedParentId && periodType !== "monthly") {
           const parentType: PlanPeriodType = periodType === "daily" ? "weekly" : "monthly"
           const refDate =

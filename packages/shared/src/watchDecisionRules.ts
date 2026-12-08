@@ -30,6 +30,7 @@ export interface WatchDecisionConflictInput {
   readonly walkforwardStatus?: string | null
   readonly stretch20Atr?: number | null
   readonly eventWithin48hHighSigma?: boolean
+  readonly cryptoVolScale?: number | null
   readonly hardVetos?: DecisionHardVetos | null
 }
 
@@ -230,7 +231,6 @@ export function resolveWatchDecisionConflict(
   const isCrypto = CRYPTO_SET.has(sym) || groupNorm === "CRYPTO"
   const isMetals = PRECIOUS_METALS_SET.has(sym)
   const isCoreRiskGroup = groupNorm === "INDICES" || groupNorm === "CRYPTO" || groupNorm === "ENERGY"
-  const isRiskGatedGroup = isCoreRiskGroup || groupNorm === "FX_CROSS"
 
   const score20 = Number.isFinite(input.score20d) ? input.score20d : 0
   const scoreFast = resolveActionSheetFastScore(input)
@@ -431,16 +431,28 @@ export function resolveWatchDecisionConflict(
     }
   }
 
-  if (rawScalar > 0 && isCrypto && direction === "SHORT") {
-    rawScalar = Math.min(rawScalar, 0.25)
-    horizonCap = capHorizon(horizonCap, "1-5D")
-    appliedRules.push({
-      ruleId: "RQ03_CRYPTO_HEADWIND_SHORT_CAP_0_25",
-      effect: "CAP_0.25X",
-      scalarAfter: quantizeDecisionScalar(rawScalar),
-      detailEn: "RQ-03 caps crypto headwind shorts at 0.25x maximum (1-5D).",
-      detailId: "Aturan RQ-03 membatasi short headwind kripto maksimum 0,25× (1-5D)."
-    })
+  if (rawScalar > 0 && isCrypto) {
+    if (direction === "SHORT") {
+      rawScalar = Math.min(rawScalar, 0.25)
+      horizonCap = capHorizon(horizonCap, "1-5D")
+      appliedRules.push({
+        ruleId: "RQ03_CRYPTO_HEADWIND_SHORT_CAP_0_25",
+        effect: "CAP_0.25X",
+        scalarAfter: quantizeDecisionScalar(rawScalar),
+        detailEn: "RQ-03 caps crypto headwind shorts at 0.25x maximum (1-5D).",
+        detailId: "Aturan RQ-03 membatasi short headwind kripto maksimum 0,25× (1-5D)."
+      })
+    } else if (typeof input.cryptoVolScale === "number" && Number.isFinite(input.cryptoVolScale)) {
+      const clampedVolScale = Math.max(0, input.cryptoVolScale)
+      rawScalar = Math.min(rawScalar, clampedVolScale)
+      appliedRules.push({
+        ruleId: "RQ03_CRYPTO_VOL_SCALE_CAP",
+        effect: `CAP_${clampedVolScale.toFixed(2)}X`,
+        scalarAfter: quantizeDecisionScalar(rawScalar),
+        detailEn: `RQ-03 crypto vol-target scale caps long exposure at ${clampedVolScale.toFixed(2)}x.`,
+        detailId: `Skala target volatilitas kripto RQ-03 membatasi eksposur long maks ${clampedVolScale.toFixed(2)}×.`
+      })
+    }
   }
 
   if (rawScalar > 0 && isMetals && vetos.metalsDefensiveOverlay && direction === "SHORT") {
@@ -454,7 +466,7 @@ export function resolveWatchDecisionConflict(
     })
   }
 
-  if (rawScalar > 0 && isRiskGatedGroup && direction === "LONG" && vetos.ebpTailGuard) {
+  if (rawScalar > 0 && isCoreRiskGroup && direction === "LONG" && vetos.ebpTailGuard) {
     rawScalar = Math.min(rawScalar, 0.5)
     appliedRules.push({
       ruleId: "EBP_TAIL_RISK_CAP_0_50",
@@ -467,7 +479,7 @@ export function resolveWatchDecisionConflict(
 
   if (
     rawScalar > 0 &&
-    isRiskGatedGroup &&
+    isCoreRiskGroup &&
     direction === "LONG" &&
     (vetos.cashDrainAlert || vetos.sofrScarcityGate)
   ) {
@@ -524,7 +536,7 @@ export function resolveWatchDecisionConflict(
   const eventCautionActive = Boolean(input.eventWithin48hHighSigma)
   if (rawScalar > 0 && eventCautionActive) {
     rawScalar = Math.min(rawScalar, 0.5)
-    horizonCap = capHorizon(horizonCap, "1-5D")
+    horizonCap = capHorizon(horizonCap, "5-20D")
     appliedRules.push({
       ruleId: "HIGH_SIGMA_EVENT_48H_CAP",
       effect: "CAP_0.50X",
@@ -537,7 +549,6 @@ export function resolveWatchDecisionConflict(
   const stretchedSameWay = stretch !== null && dir20 !== 0 && dir20 * stretch >= 2.0
   if (rawScalar > 0 && stretchedSameWay) {
     stretchDowngraded = true
-    rawScalar = Math.min(rawScalar, 0.5)
     appliedRules.push({
       ruleId: "EXECUTION_STRETCH_WAIT_PULLBACK",
       effect: "WAIT_PULLBACK",
@@ -571,7 +582,7 @@ export function resolveWatchDecisionConflict(
     })
   }
 
-  const primaryRule = appliedRules[0]!
+  const primaryRule = appliedRules[appliedRules.length - 1]!
   const rationaleEn = appliedRules.map((r) => r.detailEn).join(" ")
   const rationaleId = appliedRules.map((r) => r.detailId).join(" ")
 

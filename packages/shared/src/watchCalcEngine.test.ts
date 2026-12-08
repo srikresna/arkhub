@@ -337,7 +337,7 @@ describe("recomputeMacroPillars and recomputeAssetImpact", () => {
     assert.equal(loosened.baselineVerdict, "MIXED")
   })
 
-  it("recomputes fed_liquidity from canonical FRED:WALCL matching Python macro_drivers.py", () => {
+  it("recomputes fed_liquidity from Net Liquidity first with FRED:WALCL fallback matching Python macro_drivers.py", () => {
     const asset: CanonicalAssetInput = {
       symbol: "XAUUSD",
       name: "Gold Spot",
@@ -372,8 +372,8 @@ describe("recomputeMacroPillars and recomputeAssetImpact", () => {
     )
     const nlDrv = flatWalclRes.drivers[0]!
     assert.equal(nlDrv.recomputedFromRaw, true)
-    assert.equal(nlDrv.impact, 0)
-    assert.match(nlDrv.reading, /^\$7\.00T \(\+0\.0B\/5w\)$/)
+    assert.equal(nlDrv.impact, 1)
+    assert.match(nlDrv.reading, /^\$6\.35T \(\+150\.0B\/5w\)$/)
 
     const walclFalling = makeWeeklySeries(20, (i) => 7_000_000 - i * 10_000, 2025)
     const fallingRes = recomputeAssetImpact(

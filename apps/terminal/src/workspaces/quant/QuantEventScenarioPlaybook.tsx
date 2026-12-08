@@ -220,7 +220,8 @@ export function QuantEventScenarioPlaybook({
     return p !== null && Number.isFinite(p) ? p : (activeEvent?.consensus ?? null)
   }, [rawPrintText, consensusInputText, activeEvent?.consensus])
   const rawPrintNum = useMemo(() => (rawPrintText.trim() === "" ? null : Number.isFinite(Number(rawPrintText)) ? Number(rawPrintText) : null), [rawPrintText])
-  const computedRawZ = useMemo(() => (rawPrintNum === null || effectiveConsensus === null ? null : computeRawPrintToSurpriseZ(rawPrintNum, effectiveConsensus, activeEvent?.sigmaPit ?? 0.25)), [rawPrintNum, effectiveConsensus, activeEvent?.sigmaPit])
+  const hasSigmaPit = activeEvent?.sigmaPit !== null && activeEvent?.sigmaPit !== undefined && activeEvent.sigmaPit > 1e-12
+  const computedRawZ = useMemo(() => (rawPrintNum === null || effectiveConsensus === null || !hasSigmaPit ? null : computeRawPrintToSurpriseZ(rawPrintNum, effectiveConsensus, activeEvent!.sigmaPit!)), [rawPrintNum, effectiveConsensus, hasSigmaPit, activeEvent?.sigmaPit])
   const effectiveCustomZ = computedRawZ !== null ? computedRawZ : sliderZ
 
   const scenarioResult = useMemo(() => {
@@ -346,23 +347,29 @@ export function QuantEventScenarioPlaybook({
                     <button type="button" onClick={() => { setSliderZ(null); setRawPrintText(""); setConsensusInputText("") }} className="cursor-pointer text-[10px] font-semibold text-[var(--accent-phi)] hover:underline">Reset</button>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="number" step="0.01" inputMode="decimal"
-                    aria-label={isId ? "Angka rilis aktual skenario" : "Scenario raw print value"}
-                    placeholder={activeEvent.consensus !== null ? `${isId ? "Rilis" : "Print"} (Cons ${activeEvent.consensus})` : (isId ? "Angka rilis" : "Raw print")}
-                    value={rawPrintText} onChange={(e) => setRawPrintText(e.target.value)}
-                    className="font-mono-num min-h-[36px] w-full min-w-0 rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
-                  />
-                  {activeEvent.consensus === null && (
+                {hasSigmaPit ? (
+                  <div className="flex items-center gap-1.5">
                     <input
                       type="number" step="0.01" inputMode="decimal"
-                      aria-label={isId ? "Konsensus manual" : "Manual consensus"} placeholder="Cons"
-                      value={consensusInputText} onChange={(e) => setConsensusInputText(e.target.value)}
-                      className="font-mono-num min-h-[36px] w-24 shrink-0 rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
+                      aria-label={isId ? "Angka rilis aktual skenario" : "Scenario raw print value"}
+                      placeholder={activeEvent.consensus !== null ? `${isId ? "Rilis" : "Print"} (Cons ${activeEvent.consensus})` : (isId ? "Angka rilis" : "Raw print")}
+                      value={rawPrintText} onChange={(e) => setRawPrintText(e.target.value)}
+                      className="font-mono-num min-h-[36px] w-full min-w-0 rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
                     />
-                  )}
-                </div>
+                    {activeEvent.consensus === null && (
+                      <input
+                        type="number" step="0.01" inputMode="decimal"
+                        aria-label={isId ? "Konsensus manual" : "Manual consensus"} placeholder="Cons"
+                        value={consensusInputText} onChange={(e) => setConsensusInputText(e.target.value)}
+                        className="font-mono-num min-h-[36px] w-24 shrink-0 rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <div className="font-mono-num flex min-h-[36px] items-center rounded-[4px] border border-dashed border-border bg-secondary/40 px-2.5 text-[10px] text-[var(--ink-secondary)]">
+                    {isId ? "σ_PIT belum tersedia: gunakan slider Z langsung" : "σ_PIT unavailable: use direct Z slider"}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -383,7 +390,7 @@ export function QuantEventScenarioPlaybook({
                 ))}
               </div>
               <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                σ_PIT: {activeEvent.sigmaPit !== null ? formatNumber(activeEvent.sigmaPit, 3) : "0.250 (est)"}
+                σ_PIT: {hasSigmaPit && activeEvent.sigmaPit !== null ? formatNumber(activeEvent.sigmaPit, 3) : (isId ? "Belum tersedia" : "Unavailable")}
                 {activeEvent.nowcastSkewZ !== null ? ` · Nowcast Skew ${formatSigned(activeEvent.nowcastSkewZ, 2)}σ` : ""}
               </div>
             </div>

@@ -1,4 +1,5 @@
 import {
+  computeAutoFxNotionalUsd,
   QUANT_CORE_ASSETS,
   resolveCanonicalContractMultiplier,
   type PillarId,
@@ -110,7 +111,8 @@ function medianPositive(values: readonly number[]): number | null {
 }
 
 export function resolveWeightsFromCrmTrades(
-  openTrades: readonly CrmTradeJournalItem[]
+  openTrades: readonly CrmTradeJournalItem[],
+  spotPriceMap?: Readonly<Record<string, number>> | null
 ): CrmWeightResolution {
   const matched = openTrades
     .map((tr) => {
@@ -118,11 +120,17 @@ export function resolveWeightsFromCrmTrades(
       if (!mapping) return null
       const tradeDirSign: 1 | -1 = tr.direction === "short" ? -1 : 1
       const effectiveSign: 1 | -1 = (tradeDirSign * mapping.sign) as 1 | -1
-      return { tr, sym: mapping.asset, sign: effectiveSign }
+      return { tr, sym: mapping.asset, sign: effectiveSign, symbolSign: mapping.sign }
     })
     .filter(
-      (item): item is { readonly tr: CrmTradeJournalItem; readonly sym: string; readonly sign: 1 | -1 } =>
-        item !== null
+      (
+        item
+      ): item is {
+        readonly tr: CrmTradeJournalItem
+        readonly sym: string
+        readonly sign: 1 | -1
+        readonly symbolSign: 1 | -1
+      } => item !== null
     )
 
   if (matched.length === 0) {
@@ -136,11 +144,12 @@ export function resolveWeightsFromCrmTrades(
     }
   }
 
-  const rows = matched.map(({ tr, sym, sign }) => {
+  const rows = matched.map(({ tr, sym, sign, symbolSign }) => {
     const explicit =
       typeof tr.notionalValue === "number" && Number.isFinite(tr.notionalValue) && tr.notionalValue > 0
         ? tr.notionalValue
         : null
+    const mult = resolveCanonicalContractMultiplier(tr.symbol, tr.contractMultiplier)
     const derived =
       explicit ??
       (typeof tr.entryPrice === "number" &&
@@ -149,9 +158,9 @@ export function resolveWeightsFromCrmTrades(
       typeof tr.positionSize === "number" &&
       Number.isFinite(tr.positionSize) &&
       tr.positionSize > 0
-        ? tr.entryPrice *
-          tr.positionSize *
-          resolveCanonicalContractMultiplier(tr.symbol, tr.contractMultiplier)
+        ? symbolSign === -1
+          ? tr.entryPrice * tr.positionSize * mult
+          : computeAutoFxNotionalUsd(tr.symbol, tr.entryPrice, tr.positionSize, mult, null, spotPriceMap)
         : null)
     const risk =
       typeof tr.riskAmount === "number" && Number.isFinite(tr.riskAmount) && tr.riskAmount > 0

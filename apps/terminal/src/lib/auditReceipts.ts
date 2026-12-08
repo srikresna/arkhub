@@ -340,8 +340,8 @@ export function buildDailyPulseReceipt(input: {
 }
 
 export function buildLiquidityCycleReceipt(bundle: QuantLiquidityCycleBundle): CalculationReceiptData {
-  const wCb = bundle.weights?.cbBalanceSheet ?? 0.45
-  const wPlumb = bundle.weights?.repoPlumbing ?? 0.3
+  const wCb = bundle.weights?.cbBalanceSheet ?? 0.4
+  const wPlumb = bundle.weights?.repoPlumbing ?? 0.35
   const wCred = bundle.weights?.privateCredit ?? 0.25
   const cb = bundle.subPillars?.cbBalanceSheet ?? null
   const plumb = bundle.subPillars?.repoPlumbing ?? null

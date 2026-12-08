@@ -160,6 +160,12 @@ export interface WatchSyncStateInput {
   readonly detail?: string | null
 }
 
+export interface WatchDeletedHistoryKey {
+  readonly seriesId: string
+  readonly ts: string
+  readonly vintageTs?: string
+}
+
 export interface WatchIngestBatch {
   readonly scope: string
   readonly publishedAtUtc: string
@@ -171,6 +177,8 @@ export interface WatchIngestBatch {
   readonly playbookSignals?: readonly WatchPlaybookSignalInput[]
   readonly newsIntel?: readonly WatchNewsIntelInput[]
   readonly syncStates?: readonly WatchSyncStateInput[]
+  readonly deletedHistoryKeys?: readonly WatchDeletedHistoryKey[]
+  readonly inactiveSeriesIds?: readonly string[]
 }
 
 export interface WatchIngestResult {

@@ -16,6 +16,29 @@ import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { ChartTooltip, RECHARTS_BAR_CURSOR } from "@/components/charts/ChartTooltip"
 import type { DomainSectionProps } from "./types"
 
+export function formatInsiderBuySellRatio(
+  buyers: number | null | undefined,
+  sellers: number | null | undefined,
+  ratio: number | null | undefined,
+  isId = false
+): string {
+  if (
+    typeof buyers === "number" &&
+    buyers > 0 &&
+    typeof sellers === "number" &&
+    sellers === 0
+  ) {
+    return isId ? "∞ (Beli Saja)" : "∞ (Buy-Only)"
+  }
+  if (ratio === Number.POSITIVE_INFINITY) {
+    return isId ? "∞ (Beli Saja)" : "∞ (Buy-Only)"
+  }
+  if (typeof ratio === "number" && Number.isFinite(ratio)) {
+    return ratio.toFixed(2)
+  }
+  return "—"
+}
+
 export function SecInsiderSection({ summary, rawRows, activeEntity, asOfUtc, isId }: DomainSectionProps) {
   const { theme } = useTerminal()
   const palette = useChartPalette(theme)
@@ -114,7 +137,7 @@ export function SecInsiderSection({ summary, rawRows, activeEntity, asOfUtc, isI
         soldUsd += val
       }
     }
-    const ratio = sellers > 0 ? buyers / sellers : buyers > 0 ? buyers : 0
+    const ratio = sellers > 0 ? buyers / sellers : buyers > 0 ? Number.POSITIVE_INFINITY : 0
     return {
       buyers_count: buyers,
       sellers_count: sellers,
@@ -200,9 +223,12 @@ export function SecInsiderSection({ summary, rawRows, activeEntity, asOfUtc, isI
         <div className="hairline-panel p-3">
           <div className="text-[10px]" style={{ color: "var(--ink-muted)" }}>Buy / Sell Ratio</div>
           <div className="font-mono-num mt-1 text-lg font-semibold" style={{ color: "var(--accent-phi)" }}>
-            {typeof effectiveBreadth?.buy_sell_ratio === "number" && Number.isFinite(effectiveBreadth.buy_sell_ratio)
-              ? effectiveBreadth.buy_sell_ratio.toFixed(2)
-              : "—"}
+            {formatInsiderBuySellRatio(
+              effectiveBreadth?.buyers_count,
+              effectiveBreadth?.sellers_count,
+              effectiveBreadth?.buy_sell_ratio,
+              isId
+            )}
           </div>
         </div>
         <div className="hairline-panel p-3">

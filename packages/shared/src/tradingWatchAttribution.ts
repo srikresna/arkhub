@@ -128,6 +128,13 @@ export function classifyWatchAlignmentTier(
   }
   const explicit = (snapshot.alignmentStatus ?? "").trim().toUpperCase()
   if (explicit) {
+    if (
+      explicit.includes("UNALIGN") ||
+      explicit.includes("MISALIGN") ||
+      explicit.includes("NON_ALIGN")
+    ) {
+      return "OFF_SIGNAL"
+    }
     if (explicit === "ALIGNED" || explicit.includes("ALIGN")) return "ALIGNED"
     if (explicit === "PULLBACK" || explicit.includes("PULLBACK") || explicit.includes("WAIT")) {
       return "PULLBACK"
@@ -181,7 +188,7 @@ const ALIGNMENT_TIER_DEFS: readonly { readonly key: WatchAlignmentTier; readonly
 
 export function computeWatchSignalAttribution(
   samples: readonly WatchAttributionTradeSample[],
-  overallExpectancyR: number
+  _overallExpectancyR?: number
 ): WatchSignalAttribution {
   const tierMap = new Map<WatchAlignmentTier, MutableWatchBucket>(
     ALIGNMENT_TIER_DEFS.map((t) => [t.key, makeBucket(t.key, t.label)])
@@ -256,9 +263,7 @@ export function computeWatchSignalAttribution(
   const executionAlphaR =
     alignedOnPlan.closedTrades > 0 && alignedOffPlan.closedTrades > 0
       ? roundAttr(alignedOnPlan.expectancyR - alignedOffPlan.expectancyR, 2)
-      : followingWatch.closedTrades > 0
-        ? roundAttr(followingWatch.expectancyR - overallExpectancyR, 2)
-        : null
+      : null
 
   const verdict: WatchAlphaDecomposition["verdict"] =
     signalAlphaR === null

@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { gunzipSync } from "node:zlib"
 import { Effect } from "effect"
-import { inArray, sql } from "drizzle-orm"
+import { and, eq, inArray, or, sql } from "drizzle-orm"
 import {
   DbService,
   watchDomainRaw,
@@ -155,7 +155,9 @@ export function decodeIngestPayload(
         "candles",
         "playbookSignals",
         "newsIntel",
-        "syncStates"
+        "syncStates",
+        "deletedHistoryKeys",
+        "inactiveSeriesIds"
       ] as const
       for (const field of arrayFields) {
         if (obj[field] !== undefined && !Array.isArray(obj[field])) {
@@ -189,6 +191,19 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
     )
     const newsIntel = dedupByKey(batch.newsIntel ?? [], (s) => s.newsId)
     const syncStates = dedupByKey(batch.syncStates ?? [], (s) => s.streamKey)
+    const deletedHistoryKeys = dedupByKey(
+      (batch.deletedHistoryKeys ?? []).filter(
+        (k) => typeof k?.seriesId === "string" && k.seriesId.trim() && typeof k?.ts === "string" && k.ts.trim()
+      ),
+      (k) => `${k.seriesId.trim()}\0${k.ts.trim()}\0${(k.vintageTs || "realtime").trim()}`
+    )
+    const inactiveSeriesIds = Array.from(
+      new Set(
+        (batch.inactiveSeriesIds ?? [])
+          .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
+          .map((id) => id.trim())
+      )
+    )
 
     const alertSnapshotKeys = [
       "regime",
@@ -416,6 +431,23 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
                   updatedAt: now
                 }
               })
+          }
+
+          for (const part of chunked(deletedHistoryKeys, 100)) {
+            const preds = part.map((k) =>
+              and(
+                eq(watchSeriesHistory.seriesId, k.seriesId.trim()),
+                eq(watchSeriesHistory.ts, k.ts.trim()),
+                eq(watchSeriesHistory.vintageTs, (k.vintageTs || "realtime").trim())
+              )
+            )
+            if (preds.length > 0) {
+              await tx.delete(watchSeriesHistory).where(or(...preds))
+            }
+          }
+
+          for (const part of chunked(inactiveSeriesIds)) {
+            await tx.delete(watchSeriesMeta).where(inArray(watchSeriesMeta.seriesId, part))
           }
         })
       },

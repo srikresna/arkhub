@@ -65,8 +65,10 @@ export interface MacroFactorBetaCell {
 }
 
 export function roundTo(v: number, digits = 4): number {
+  if (!Number.isFinite(v)) return 0
   const f = 10 ** digits
-  return Math.round(v * f) / f
+  const r = Math.round(v * f) / f
+  return Object.is(r, -0) ? 0 : r
 }
 
 export function meanOf(xs: readonly number[]): number {

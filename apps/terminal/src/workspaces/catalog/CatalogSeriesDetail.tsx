@@ -70,6 +70,28 @@ interface CatalogSeriesDetailProps {
   readonly onOpenGlossary?: (key: string) => void
 }
 
+export function prepareCatalogChartSeries(
+  points: readonly (readonly [string, number])[],
+  unit?: string,
+  seriesId?: string
+): {
+  readonly points: readonly (readonly [string, number])[]
+  readonly unit: string
+  readonly decimals?: number
+} {
+  if (isFractionBpsUnit(unit, seriesId)) {
+    return {
+      points: points.map(([ts, v]) => [ts, v * 10_000] as const),
+      unit: "bps",
+      decimals: 1
+    }
+  }
+  return {
+    points,
+    unit: unit ?? ""
+  }
+}
+
 export function CatalogSeriesDetail({
   locale,
   isId,
@@ -87,6 +109,11 @@ export function CatalogSeriesDetail({
   onOpenGlossary
 }: CatalogSeriesDetailProps) {
   const glossaryKey = resolveSeriesGlossaryKey(selectedSeriesId)
+  const chartSeries = prepareCatalogChartSeries(
+    selectedPoints,
+    selectedItem?.unit,
+    selectedSeriesId
+  )
   const numLocale = isId ? "id-ID" : "en-US"
   const obsBadgeText =
     selectedPoints.length > 0
@@ -127,8 +154,9 @@ export function CatalogSeriesDetail({
               : undefined
           }
           seriesId={selectedSeriesId}
-          unit={selectedItem?.unit ?? ""}
-          points={selectedPoints}
+          unit={chartSeries.unit}
+          decimals={chartSeries.decimals}
+          points={chartSeries.points}
           defaultRange="1Y"
           overlayOptions={overlayOptions}
           wikiHref={buildWikiUrl("/governance/data-catalog/", locale)}

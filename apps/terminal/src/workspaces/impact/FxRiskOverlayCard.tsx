@@ -1,5 +1,6 @@
 import { BookOpen, ShieldCheck, ShieldWarning, Warning } from "@phosphor-icons/react"
 import type { FxRiskContext } from "@/lib/api"
+import { formatSigned } from "@/lib/format"
 import { formatMofYenBillions, isFiniteNum as isNum } from "@/lib/i096Format"
 import { cn } from "@/lib/utils"
 import { CurrencyPairFlag } from "@/components/CurrencyFlagBadge"
@@ -49,6 +50,23 @@ export function formatFxEmpiricalStatus(
     .filter(Boolean)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
     .join(" ")
+}
+
+export function formatFxInterventionSummary(
+  ctx: FxRiskContext,
+  isId: boolean
+): string {
+  const parts: string[] = []
+  if (ctx.snb_intervention_alert) {
+    parts.push(
+      `SNB Z ${isNum(ctx.snb_sight_4w_z) ? `${formatSigned(ctx.snb_sight_4w_z, 2)}σ` : "ALERT"}`
+    )
+  }
+  if (ctx.mof_intervention_alert) {
+    parts.push(`MoF ${formatMofYenBillions(ctx.mof_latest_jpy_100m)}`)
+  }
+  if (parts.length > 0) return parts.join(" · ")
+  return isId ? "Tenang (Tidak Ada Peringatan)" : "Quiet (No Active Alert)"
 }
 
 interface FxRiskOverlayCardProps {
@@ -145,13 +163,7 @@ export function FxRiskOverlayCard({
             {isId ? "Monitor Intervensi SNB / MoF" : "SNB / MoF Intervention"}
           </div>
           <div className="mt-0.5 font-semibold text-foreground">
-            {fxRiskContext.snb_intervention_alert
-              ? `SNB Z ${isNum(fxRiskContext.snb_sight_4w_z) ? `+${fxRiskContext.snb_sight_4w_z.toFixed(2)}σ` : "ALERT"}`
-              : fxRiskContext.mof_intervention_alert
-                ? `MoF ${formatMofYenBillions(fxRiskContext.mof_latest_jpy_100m)}`
-                : isId
-                  ? "Tenang (Tidak Ada Peringatan)"
-                  : "Quiet (No Active Alert)"}
+            {formatFxInterventionSummary(fxRiskContext, isId)}
           </div>
         </div>
 

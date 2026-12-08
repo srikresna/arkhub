@@ -72,7 +72,7 @@ export function buildInflationMultiGaugeVerdict(
   const sticky1m = bundleLatest(bundles, "FRED:STICKCPIM158SFRBATL")?.value ?? null
   const t10yie = bundleLatest(bundles, "FRED:T10YIE")?.value ?? null
   const nowcastObj = (
-    deepBundles?.i095_plumbing_vol as {
+    deepBundles?.i095_vol_plumbing as {
       readonly cleveland_nowcast?: {
         readonly core_pce_mom?: number | null
         readonly cpi_mom?: number | null

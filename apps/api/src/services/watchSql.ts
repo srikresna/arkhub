@@ -115,10 +115,11 @@ export function createSingleFlightTtlCache<T>(
       }
 
       const gen = generation
-      if (inFlight && inFlight.gen === gen) {
+      const flight = inFlight
+      if (flight && flight.gen === gen) {
         recordCacheHit(cacheName)
         const loaded = yield* Effect.tryPromise({
-          try: () => inFlight!.promise,
+          try: () => flight.promise,
           catch: wrapCacheError
         })
         return {

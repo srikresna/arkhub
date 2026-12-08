@@ -50,6 +50,14 @@ const G8_FX_STANDARD_LOT_PAIRS = [
   "CADJPY", "CADCHF", "CHFJPY"
 ] as const
 
+export const RAW_INSTRUMENT_MULTIPLIERS: Readonly<Record<string, number>> = {
+  "MES1!": 5, MES1: 5, "MNQ1!": 2, MNQ1: 2, "MYM1!": 0.5, MYM1: 0.5,
+  "MGC1!": 10, MGC1: 10, "MBT1!": 0.1, MBT1: 0.1, "MET1!": 0.1, MET1: 0.1,
+  "BTC1!": 5, BTC1: 5, "ETH1!": 50, ETH1: 50, SPY: 1, QQQ: 1,
+  "6E1!": 125_000, "6E1": 125_000, "6B1!": 62_500, "6B1": 62_500,
+  "6S1!": 125_000, "6S1": 125_000, "6J1!": 12_500_000, "6J1": 12_500_000
+}
+
 export const CANONICAL_CONTRACT_MULTIPLIERS: Readonly<Record<string, number>> = {
   ...Object.fromEntries(G8_FX_STANDARD_LOT_PAIRS.map((pair) => [pair, 100_000])),
   XAUUSD: 100, XAGUSD: 5_000, HG1: 25_000, CL1: 1_000, BZ1: 1_000,
@@ -107,7 +115,10 @@ export function resolveCanonicalContractMultiplier(
 ): number {
   const valid = posNum(explicitMultiplier)
   if (valid !== null) return valid
-  return CANONICAL_CONTRACT_MULTIPLIERS[normalizeCrmSymbolWithSign(symbol).asset] ?? 1
+  const upper = symbol.trim().toUpperCase()
+  const rawMult = RAW_INSTRUMENT_MULTIPLIERS[upper]
+  if (rawMult !== undefined) return rawMult
+  return CANONICAL_CONTRACT_MULTIPLIERS[normalizeCrmSymbolWithSign(upper).asset] ?? 1
 }
 
 export function isSevenDayCryptoAsset(symbol: string, assetGroup?: string | null): boolean {
@@ -373,7 +384,7 @@ export function computeCanonicalPositionSizing(input: CanonicalSizingInput): Can
     isSevenDayCryptoAsset(canonicalSymbol, input.assetGroup) || Boolean(input.cryptoRiskContext)
   const isMetals = CANONICAL_METALS_SYMBOLS.has(canonicalSymbol)
   const contractMultiplier = resolveCanonicalContractMultiplier(
-    canonicalSymbol,
+    rawSymbol,
     input.contractMultiplier
   )
 
@@ -434,6 +445,8 @@ export function computeCanonicalPositionSizing(input: CanonicalSizingInput): Can
   let rawVolScalar = 1.0
   let scalar = 1.0
 
+  let cryptoVetoActive = false
+
   if (isCrypto) {
     const uncapped =
       realizedVol20dPct !== null && realizedVol20dPct > 0
@@ -451,8 +464,8 @@ export function computeCanonicalPositionSizing(input: CanonicalSizingInput): Can
       })
     }
 
-    const vetoActive = Boolean(ctx?.vetoActive ?? ctx?.veto_active) && !riskGateOverridden
-    if (vetoActive) {
+    cryptoVetoActive = Boolean(ctx?.vetoActive ?? ctx?.veto_active) && !riskGateOverridden
+    if (cryptoVetoActive) {
       scalar = 0
       appliedCaps.push({
         code: "RQ03_CRYPTO_VETO",
@@ -461,32 +474,15 @@ export function computeCanonicalPositionSizing(input: CanonicalSizingInput): Can
         capValue: 0,
         detail: "RQ-03 macro risk veto active; position size forced to 0.00x."
       })
-    } else if (verdictNorm === "HEADWIND") {
-      if (normalizedDirection === "LONG") {
-        scalar = 0
-        appliedCaps.push({
-          code: "RQ03_HEADWIND_LONG_BLOCK",
-          label: "RQ-03 Headwind Long Block (0.00x)",
-          multiplier: 0,
-          capValue: 0,
-          detail: "Crypto HEADWIND verdict prohibits long entries (0.00x)."
-        })
-      } else if (!hasConflictScalar) {
-        const rawShortCap = ctx?.headwindMaxShortScale ?? ctx?.headwind_max_short_scale
-        const maxShortCap =
-          typeof rawShortCap === "number" && Number.isFinite(rawShortCap) && rawShortCap > 0
-            ? Math.min(0.25, rawShortCap)
-            : 0.25
-        const volScaledShort = Math.min(maxShortCap, maxShortCap * rawVolScalar)
-        scalar = Math.min(scalar, volScaledShort)
-        appliedCaps.push({
-          code: "RQ03_HEADWIND_SHORT_CAP",
-          label: `RQ-03 Headwind Short Cap (<= ${roundTo(maxShortCap, 2)}x)`,
-          multiplier: rawVolScalar > 0 ? roundTo(scalar / rawVolScalar, 4) : 0,
-          capValue: roundTo(volScaledShort, 4),
-          detail: `Crypto HEADWIND tactical short capped at ${roundTo(volScaledShort, 3)}x.`
-        })
-      }
+    } else if (verdictNorm === "HEADWIND" && normalizedDirection === "LONG") {
+      scalar = 0
+      appliedCaps.push({
+        code: "RQ03_HEADWIND_LONG_BLOCK",
+        label: "RQ-03 Headwind Long Block (0.00x)",
+        multiplier: 0,
+        capValue: 0,
+        detail: "Crypto HEADWIND verdict prohibits long entries (0.00x)."
+      })
     } else if (verdictNorm === "MIXED") {
       scalar = 0
       appliedCaps.push({
@@ -515,24 +511,6 @@ export function computeCanonicalPositionSizing(input: CanonicalSizingInput): Can
     }
   }
 
-  if (
-    isMetals &&
-    input.metalsDefensiveOverlay?.active === true &&
-    !riskGateOverridden &&
-    normalizedDirection === "SHORT"
-  ) {
-    scalar = 0
-    appliedCaps.push({
-      code: "RQ02_METALS_DEFENSIVE_SHORT_VETO",
-      label: "RQ-02 Metals Defensive Overlay (0.00x Short)",
-      multiplier: 0,
-      capValue: 0,
-      detail:
-        input.metalsDefensiveOverlay.reason?.trim() ||
-        "RQ-02 defensive overlay active on precious metals; symmetric short signals blocked."
-    })
-  }
-
   if (hasConflictScalar) {
     const clampedConflict = Math.max(0, Math.min(1, input.conflictScalar!))
     scalar *= clampedConflict
@@ -542,6 +520,46 @@ export function computeCanonicalPositionSizing(input: CanonicalSizingInput): Can
       multiplier: roundTo(clampedConflict, 4),
       capValue: roundTo(scalar, 4),
       detail: `Cross-horizon or macro conflict reduced risk budget by ${roundTo((1 - clampedConflict) * 100, 1)}%.`
+    })
+  }
+
+  if (isCrypto && !cryptoVetoActive && verdictNorm === "HEADWIND" && normalizedDirection === "SHORT") {
+    const rawShortCap = ctx?.headwindMaxShortScale ?? ctx?.headwind_max_short_scale
+    const maxShortCap =
+      typeof rawShortCap === "number" && Number.isFinite(rawShortCap) && rawShortCap > 0
+        ? Math.min(0.25, rawShortCap)
+        : 0.25
+    const volScaledShort = Math.min(maxShortCap, maxShortCap * rawVolScalar)
+    if (scalar > volScaledShort + 1e-12) {
+      const prevScalar = scalar
+      scalar = Math.min(scalar, volScaledShort)
+      appliedCaps.push({
+        code: "RQ03_HEADWIND_SHORT_CAP",
+        label: `RQ-03 Headwind Short Cap (<= ${roundTo(maxShortCap, 2)}x)`,
+        multiplier: prevScalar > 0 ? roundTo(scalar / prevScalar, 4) : 0,
+        capValue: roundTo(volScaledShort, 4),
+        detail: `Crypto HEADWIND tactical short capped at ${roundTo(volScaledShort, 3)}x.`
+      })
+    }
+  }
+
+  if (
+    isMetals &&
+    input.metalsDefensiveOverlay?.active === true &&
+    !riskGateOverridden &&
+    normalizedDirection === "SHORT" &&
+    scalar > 0.25 + 1e-12
+  ) {
+    const prevScalar = scalar
+    scalar = Math.min(scalar, 0.25)
+    appliedCaps.push({
+      code: "RQ02_METALS_DEFENSIVE_SHORT_VETO",
+      label: "RQ-02 Metals Defensive Overlay (<= 0.25x Short)",
+      multiplier: prevScalar > 0 ? roundTo(scalar / prevScalar, 4) : 0,
+      capValue: 0.25,
+      detail:
+        input.metalsDefensiveOverlay.reason?.trim() ||
+        "RQ-02 defensive overlay active on precious metals; short exposure capped at 0.25x."
     })
   }
 

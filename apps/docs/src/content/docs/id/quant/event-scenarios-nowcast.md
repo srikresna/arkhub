@@ -10,7 +10,7 @@ Halaman ini menjelaskan dari nol lima pilar mesin **Skenario Event, Nowcast Stri
 [Buka Skenario Event & Nowcast di ΦARK WATCH ↗](https://watch.srikresna.tech/?page=quant_events_audit) · [Buka Strip Katalis Berita Mendadak ↗](https://watch.srikresna.tech/?page=events_news)
 
 :::caution[Konteks Probabilistik · Bukan Ramalan Titik (DISPLAY_ONLY)]
-Seluruh kartu nowcast, baris skenario pra-event, studi peristiwa global, dan tabel katalis berita mendadak bertanda `displayOnly: true` (`DISPLAY_ONLY`). Tidak satu pun modul ini mengubah `arkwatch/signals/pillars.py`, bobot rezim Kompas Utama v2, maupun kalibrasi ukuran posisi 14 aset IMPACT sebelum lulus validasi PIT terpisah (`RQ-10`). Perlakukan setiap angka di halaman ini sebagai **konteks risiko probabilistik untuk persiapan pra-event**, bukan ramalan titik deterministik atas angka rilis maupun target harga pasti.
+Seluruh kartu nowcast, baris skenario pra-event, studi peristiwa global, dan tabel katalis berita mendadak bertanda `displayOnly: true` (`DISPLAY_ONLY`). Tidak satu pun modul ini mengubah mesin pilar inti, bobot rezim Kompas Utama v2, maupun kalibrasi ukuran posisi 14 aset IMPACT sebelum lulus validasi PIT terpisah (`RQ-10`). Perlakukan setiap angka di halaman ini sebagai **konteks risiko probabilistik untuk persiapan pra-event**, bukan ramalan titik deterministik atas angka rilis maupun target harga pasti.
 :::
 
 ---
@@ -40,7 +40,7 @@ $$
 
 ### 4 Ensemble Nowcast Statistik Strict-PIT + 7 Bank Sentral Non-AS
 
-Bersamaan dengan nowcast resmi AS (Cleveland Fed Inflation Nowcasting, Atlanta Fed GDPNow, CME FedWatch) serta momen distribusi penuh pasar prediksi Kalshi/Polymarket (rata-rata, simpangan baku, skew, dan peluang ekor), modul `macro_news_nowcast.py` menjalankan empat ensemble Ridge kausal ditambah jalur suku bunga tersirat untuk tujuh bank sentral utama non-AS:
+Bersamaan dengan nowcast resmi AS (Cleveland Fed Inflation Nowcasting, Atlanta Fed GDPNow, CME FedWatch) serta momen distribusi penuh pasar prediksi Kalshi/Polymarket (rata-rata, simpangan baku, skew, dan peluang ekor), mesin Macro News Nowcast menjalankan empat ensemble Ridge kausal ditambah jalur suku bunga tersirat untuk tujuh bank sentral utama non-AS:
 
 | Keluarga Rilis | Ekonomi & Satuan | Seri Target | Prediktor Kausal Lebih Awal (`ts < ev_day`) | Pengaman Institusional Utama |
 |---|---|---|---|---|
@@ -78,7 +78,7 @@ $$
 
 ### Memahami Dari Nol: Mengapa Menyiapkan Peta Jika-Maka Sebelum Data Rilis
 
-Begitu angka makro keluar, spread melebar dan candle melompat dalam milidetik. Mencoba menghitung jarak pip, mengecek harga volatilitas opsi, dan menghitung dampak P&L portofolio *setelah* angka muncul hampir selalu berujung keputusan emosional. **1-Click Pre-Event Scenario Playbook** (`packages/shared/src/watchEventScenario.ts`) menjalankan kalkulator matematika murni yang identik di API dan UI terminal sehingga Anda dapat melihat tiga skenario baku (`HOT +1,5σ`, `IN_LINE 0σ`, `COLD -1,5σ`) atau mengetik angka rilis kustom sebelum pengumuman.
+Begitu angka makro keluar, spread melebar dan candle melompat dalam milidetik. Mencoba menghitung jarak pip, mengecek harga volatilitas opsi, dan menghitung dampak P&L portofolio *setelah* angka muncul hampir selalu berujung keputusan emosional. **1-Click Pre-Event Scenario Playbook** menjalankan kalkulator matematika murni yang identik di API dan UI terminal sehingga Anda dapat melihat tiga skenario baku (`HOT +1,5σ`, `IN_LINE 0σ`, `COLD -1,5σ`) atau mengetik angka rilis kustom sebelum pengumuman.
 
 ```mermaid
 flowchart TD
@@ -186,7 +186,7 @@ Setiap keluarga rilis menyelaraskan alias negara secara bersih (termasuk `GB`/`U
 
 ### Pembedahan Intraday 8 ETF `08:30 / 14:00 ET` & Pemisahan Pernyataan vs Konferensi Pers FOMC
 
-Candle harian penutupan-ke-penutupan (`D0`) kerap menyembunyikan gejolak intraday yang menentukan apakah stop-loss tersapu atau tidak. Rilis CPI panas pukul `08:30 ET` bisa menjatuhkan saham `-1,2%` dalam 15 menit pertama lalu berbalik hijau menjelang penutupan jika yield obligasi melandai. Modul studi intraday (`event_studies_intraday.py`) memperluas cakupan dari 4 menjadi **8 proksi ETF likuid** (`DEFAULT_INTRADAY_SYMBOLS`):
+Candle harian penutupan-ke-penutupan (`D0`) kerap menyembunyikan gejolak intraday yang menentukan apakah stop-loss tersapu atau tidak. Rilis CPI panas pukul `08:30 ET` bisa menjatuhkan saham `-1,2%` dalam 15 menit pertama lalu berbalik hijau menjelang penutupan jika yield obligasi melandai. Modul studi intraday memperluas cakupan dari 4 menjadi **8 proksi ETF likuid** (`DEFAULT_INTRADAY_SYMBOLS`):
 
 | Kelompok Aset | Proksi ETF Intraday Likuid | Dinamika yang Ditangkap Saat Rilis |
 |---|---|---|
@@ -208,7 +208,7 @@ Tiga penyempurnaan metodologi menjaga akurasi pembacaan intraday:
 
 Rilis kalender datang dengan hitung mundur; **katalis berita mendadak** (intervensi valas BoJ, pengumuman tarif dagang tiba-tiba, gangguan pasokan minyak geopolitik, atau kepanikan kredit perbankan) muncul tanpa peringatan. Meminta LLM generatif menebak "berapa persen `USDJPY` akan turun jika BoJ intervensi?" sangat rentan menghasilkan angka halusinasi yang tampak meyakinkan tetapi tidak berdasar.
 
-ΦARK WATCH memilih jalur deterministik pada `news_catalyst_impact.py` (disimpan di snapshot **`quant:news_catalyst_impact <= 120 KB`**): **100% klasifikasi aturan tetap dan 100% pengukuran return historis empiris, tanpa panggilan LLM dan tanpa angka karangan**.
+ΦARK WATCH memilih jalur deterministik pada mesin Breaking Catalyst Impact (disimpan di snapshot **`quant:news_catalyst_impact <= 120 KB`**): **100% klasifikasi aturan tetap dan 100% pengukuran return historis empiris, tanpa panggilan LLM dan tanpa angka karangan**.
 
 1. **Tiga Sumber Terverifikasi**: Mengklasifikasikan tajuk berita aktif memakai aturan kata kunci deterministik atas arsip `market_news`, skor nada hawk/dove pidato bank sentral di `fx_cb_communications`, serta lonjakan kecepatan berita (`news_velocity` dengan `velocity_ratio >= 1,8` dalam 24 jam terakhir).
 2. **Deduplikasi Episode 5 Hari**: Satu badai berita sering memicu puluhan artikel susulan selama 2 hingga 3 hari. Menghitung tiap artikel sebagai peristiwa terpisah akan memalsukan ukuran sampel `n`. Mesin memadatkan pemicu historis menjadi **maksimal 1 episode per jendela 5 hari per arketipe**.
@@ -242,7 +242,7 @@ Untuk menghindari banjir notifikasi yang mengganggu fokus, peringatan berita men
 Seluruh perhitungan di atas dapat diaudit angka demi angka langsung di terminal melalui tombol **Audit Math (Glass-Box Receipt)** pada Scenario Playbook, yang menampilkan harga spot input, konsensus, `σ_PIT`, sumber slope rezim versus fallback pooled, tanda polaritas COT, lompatan tersirat DJKS, dan jumlah sampel `n`.
 
 :::note[Ringkasan Pengaman Sistem Utama]
-- **Pembekuan Model Terkalibrasi**: Bobot 6 pilar pada `pillars.py` dan aturan IMPACT 14 aset tetap utuh tanpa perubahan (`DISPLAY_ONLY`).
+- **Pembekuan Model Terkalibrasi**: Bobot 6 pilar inti dan aturan IMPACT 14 aset tetap utuh tanpa perubahan (`DISPLAY_ONLY`).
 - **Bingkai Probabilistik**: Setiap permukaan UI menampilkan batas `"Konteks Probabilistik · Bukan Ramalan Titik"` bersama angka sampel `n` serta lencana `LOW_SAMPLE` / `EXPERIMENTAL`.
 - **Keamanan Zona Waktu & Polaritas**: Seluruh stempel waktu disimpan dalam UTC dan ditampilkan dalam WIB dengan konversi DST AS yang akurat; futures FX CME invers (`6J`, `6C`, `6S`) dibalik tandanya agar `+z` selalu bermakna Crowded Long Spot.
 :::

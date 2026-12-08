@@ -3,12 +3,12 @@ title: "Macro Frameworks (I-106): Sector Rotation, G8 Fiscal Divergence & Dollar
 description: "Specifications, formulas, PIT data boundaries, and empirical caveats for three DISPLAY_ONLY macro overlays: 11-Sector GICS Investment Clock, IMF WEO G8 Fiscal Policy Divergence and CAPB Impulse, and Dollar Smile Theory."
 ---
 
-Item `I-106` extends ΦARK WATCH with three institutional cross-asset analytical lenses: the **11-Sector GICS Investment Clock**, **G8 Fiscal Policy Divergence (IMF CAPB Impulse and Twin Deficits)**, and the **Dollar Smile Theory** framework. All three engines are strictly point-in-time (PIT), degrade gracefully if individual series are delayed, and operate as contextual diagnostics without altering the core Master Compass v2 pillar weights (`pillars.py`) or 39-asset IMPACT calibration.
+Item `I-106` extends ΦARK WATCH with three institutional cross-asset analytical lenses: the **11-Sector GICS Investment Clock**, **G8 Fiscal Policy Divergence (IMF CAPB Impulse and Twin Deficits)**, and the **Dollar Smile Theory** framework. All three engines are strictly point-in-time (PIT), degrade gracefully if individual series are delayed, and operate as contextual diagnostics without altering the core Master Compass v2 pillar weights or 39-asset IMPACT calibration.
 
 [Open Sector Rotation Clock ↗](https://watch.srikresna.tech/?page=flow_equity) · [Open G8 Fiscal Divergence ↗](https://watch.srikresna.tech/?page=liq_fiscal) · [Open Dollar Smile (Policy Rates) ↗](https://watch.srikresna.tech/?page=macro_rates) · [Open Dollar Smile (G8 FX Desk) ↗](https://watch.srikresna.tech/?page=desk_global_fx)
 
 :::caution[Governance Boundary: DISPLAY_ONLY Telemetry]
-All three `I-106` modules carry `calibration_status: "DISPLAY_ONLY"`. They make zero changes to `pillars.py`, Master Compass v2 regime scores, or active position sizing multipliers. Use them for cross-asset confirmation, regime diagnostics, and relative-value context alongside PIT-calibrated signals.
+All three `I-106` modules carry `calibration_status: "DISPLAY_ONLY"`. They make zero changes to the core pillar weights, Master Compass v2 regime scores, or active position sizing multipliers. Use them for cross-asset confirmation, regime diagnostics, and relative-value context alongside PIT-calibrated signals.
 :::
 
 ---
@@ -141,7 +141,7 @@ Subsequent Bank for International Settlements (BIS) research by Avdjiev, Du, Koc
 
 ### 2-Axis PIT Coordinate Specification
 
-ΦARK WATCH constructs the Dollar Smile strictly point-in-time from live series in `raw_observations` and `instrument_prices`, using rolling 252-day Z-scores averaged across all available legs on each axis:
+ΦARK WATCH constructs the Dollar Smile strictly point-in-time from live macro and market price series, using rolling multi-year Z-scores averaged across all available legs on each axis:
 
 $$
 \begin{aligned}

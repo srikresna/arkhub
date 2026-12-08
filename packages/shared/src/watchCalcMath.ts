@@ -9,8 +9,10 @@ import {
 } from "./watchCalcTypes"
 
 export function roundN(value: number, decimals: number): number {
+  if (!Number.isFinite(value)) return 0
   const factor = Math.pow(10, decimals)
-  return Math.round(value * factor) / factor
+  const rounded = Math.round(value * factor) / factor
+  return Object.is(rounded, -0) ? 0 : rounded
 }
 
 export function clamp(v: number, lo: number, hi: number): number {
@@ -93,6 +95,48 @@ export function yoyPct(values: readonly number[]): number[] {
     }
   }
   return out
+}
+
+export function yoyPctPairs(
+  pairs: readonly SeriesPoint[],
+  tolDays = 15
+): { readonly values: number[]; readonly latest: number | null } {
+  if (pairs.length === 0) return { values: [], latest: null }
+  const parsed: Array<readonly [number, number]> = []
+  for (const [ts, val] of pairs) {
+    const ms = Date.parse(`${String(ts).slice(0, 10)}T00:00:00Z`)
+    if (!Number.isFinite(ms)) {
+      const pos = yoyPct(pairs.map(([, v]) => Number(v)))
+      return { values: pos, latest: pos.length > 0 ? pos[pos.length - 1]! : null }
+    }
+    parsed.push([ms, Number(val)] as const)
+  }
+  const out: number[] = []
+  let latest: number | null = null
+  const lastIdx = parsed.length - 1
+  const dayMs = 86_400_000
+  for (let i = 0; i < parsed.length; i += 1) {
+    const [curMs, curVal] = parsed[i]!
+    const targetMs = curMs - 365 * dayMs
+    let bestGap: number | null = null
+    let bestPrev: number | null = null
+    for (let j = i - 1; j >= 0; j -= 1) {
+      const [prevMs, prevVal] = parsed[j]!
+      const diffDays = Math.round((prevMs - targetMs) / dayMs)
+      if (diffDays < -tolDays) break
+      const gap = Math.abs(diffDays)
+      if (gap <= tolDays && prevVal !== 0 && (bestGap === null || gap < bestGap)) {
+        bestGap = gap
+        bestPrev = prevVal
+      }
+    }
+    if (bestPrev !== null) {
+      const yoyVal = ((curVal / bestPrev) - 1.0) * 100.0
+      out.push(yoyVal)
+      if (i === lastIdx) latest = yoyVal
+    }
+  }
+  return { values: out, latest }
 }
 
 export function computeNetLiquidityMillions(

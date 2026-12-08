@@ -18,6 +18,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { isAssetVetoActive } from "@/workspaces/impact/impactHelpers"
 
 export interface OverviewRecomputedAsset {
   readonly canonical: AssetImpactItem
@@ -101,7 +102,7 @@ export function OverviewPinnedWatchlist({
           const crmStatus = evaluateCrmSyncForAsset(
             canonical.symbol,
             live.verdict,
-            hasCryptoVeto || hasFxCarryVeto || isVetoedBySheet,
+            isAssetVetoActive(canonical, vetoedSymbols),
             activePlans,
             openTrades
           )
@@ -228,6 +229,7 @@ interface OverviewAssetMapProps {
   readonly pitCounts?: VerdictCounts
   readonly displayOnlyCounts?: VerdictCounts
   readonly visibleAssets: readonly OverviewRecomputedAsset[]
+  readonly vetoedSymbols?: ReadonlySet<string>
   readonly activePlans: readonly CrmTradingPlanItem[]
   readonly openTrades: readonly CrmTradeJournalItem[]
   readonly nextHighImpact: NextHighImpactInfo | null
@@ -248,6 +250,7 @@ export function OverviewAssetMap({
   pitCounts,
   displayOnlyCounts,
   visibleAssets,
+  vetoedSymbols,
   activePlans,
   openTrades,
   nextHighImpact,
@@ -345,10 +348,13 @@ export function OverviewAssetMap({
                     const scoreChanged = modified && live.score !== live.baselineScore
                     const isWatched = watchlistSet.has(canonical.symbol)
                     const isDisplayOnly = isAssetDisplayOnlyPendingRq09(canonical)
+                    const hasCryptoVeto = Boolean(canonical.crypto_risk_context?.veto_active)
+                    const hasFxCarryVeto = Boolean(canonical.fx_risk_context?.carry_veto_active)
+                    const hasAnyVeto = isAssetVetoActive(canonical, vetoedSymbols)
                     const cardCrmSync = evaluateCrmSyncForAsset(
                       canonical.symbol,
                       live.verdict,
-                      Boolean(canonical.crypto_risk_context?.veto_active),
+                      hasAnyVeto,
                       activePlans,
                       openTrades
                     )
@@ -376,7 +382,7 @@ export function OverviewAssetMap({
                             </div>
                             {(isDisplayOnly ||
                               cardCrmSync.hasActive ||
-                              Boolean(canonical.crypto_risk_context?.veto_active) ||
+                              hasAnyVeto ||
                               Boolean(nextHighImpact?.affectedSymbols.includes(canonical.symbol))) && (
                               <div className="mt-1 flex flex-wrap items-center gap-1">
                                 {isDisplayOnly && (
@@ -384,9 +390,19 @@ export function OverviewAssetMap({
                                     DISPLAY ONLY
                                   </Badge>
                                 )}
-                                {canonical.crypto_risk_context?.veto_active && (
+                                {hasCryptoVeto && (
                                   <Badge variant="loss" className="text-[9px]">
                                     {isId ? "Proteksi Risiko Kripto" : "Crypto Risk Guardrail"}
+                                  </Badge>
+                                )}
+                                {hasFxCarryVeto && (
+                                  <Badge variant="loss" className="text-[9px]">
+                                    {isId ? "Veto Carry FX" : "FX Carry Veto"}
+                                  </Badge>
+                                )}
+                                {!hasCryptoVeto && !hasFxCarryVeto && hasAnyVeto && (
+                                  <Badge variant="loss" className="text-[9px]">
+                                    {isId ? "VETO / FLAT (0.00×)" : "VETO / FLAT (0.00×)"}
                                   </Badge>
                                 )}
                                 <PreEventExposureBadge

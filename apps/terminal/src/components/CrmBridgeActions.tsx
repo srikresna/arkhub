@@ -1,30 +1,17 @@
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import {
-  ArrowSquareOut,
-  CheckCircle,
-  ClipboardText,
-  Notebook,
-  WarningCircle
-} from "@phosphor-icons/react"
+import { ArrowSquareOut, CheckCircle, ClipboardText, Notebook, WarningCircle } from "@phosphor-icons/react"
 import {
   computeAutoFxNotionalUsd,
-  type AssetClass,
-  type PlanBias,
-  type PlanPeriodType,
-  type TradeDirection,
-  type TradeWatchSnapshot
+  type AssetClass, type PlanBias, type PlanPeriodType, type TradeDirection, type TradeWatchSnapshot
 } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import {
-  crmApi,
-  watchI101Api,
-  type AssetImpactItem,
-  type CreateCrmTradePayload,
-  type CrmTradeJournalItem,
-  type CrmTradingPlanItem
+  crmApi, watchI101Api,
+  type AssetImpactItem, type CreateCrmTradePayload, type CrmTradeJournalItem, type CrmTradingPlanItem
 } from "@/lib/api"
 import { formatPrice, formatSigned, humanizeStatusToken } from "@/lib/format"
+import { useLiveFxSpotRates } from "@/lib/fxSpotRates"
 import { buildHubUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import {
@@ -304,6 +291,7 @@ interface CrmBridgeActionsProps {
   readonly actionRow?: NormalizedActionSheetRow | null
   readonly compactJournalOnly?: boolean
   readonly sizingPrefill?: CrmBridgeSizingPrefill | null
+  readonly fxSpotRates?: Readonly<Record<string, number>> | null
   readonly triggerLabelId?: string
   readonly triggerLabelEn?: string
   readonly triggerVariant?: "phi" | "outline" | "secondary"
@@ -319,6 +307,7 @@ export function CrmBridgeActions({
   actionRow: explicitActionRow,
   compactJournalOnly = false,
   sizingPrefill = null,
+  fxSpotRates: explicitFxSpotRates = null,
   triggerLabelId,
   triggerLabelEn,
   triggerVariant = "outline"
@@ -326,6 +315,7 @@ export function CrmBridgeActions({
   const { locale } = useTerminal()
   const isId = locale === "id"
   const queryClient = useQueryClient()
+  const fxSpotRates = useLiveFxSpotRates(explicitFxSpotRates)
 
   const decisionSheetQuery = useQuery({
     queryKey: ["watch", "i101", "decision-sheet"],
@@ -555,7 +545,7 @@ export function CrmBridgeActions({
           : getDefaultContractMultiplier(asset.symbol)
       const notionalValue =
         entryPrice !== null && entryPrice > 0 && positionSize !== null && positionSize > 0
-          ? computeAutoFxNotionalUsd(asset.symbol, entryPrice, positionSize, contractMultiplier)
+          ? computeAutoFxNotionalUsd(asset.symbol, entryPrice, positionSize, contractMultiplier, null, fxSpotRates)
           : null
       const accountEquityAtEntry = parseOptionalNumInput(sizing.accountEquityAtEntry)
       const metadata: CrmTradeMetadataWithWatch = {
@@ -635,6 +625,7 @@ export function CrmBridgeActions({
         onExecutionTriggerChange={setExecutionTrigger}
         sizing={sizing}
         onSizingChange={(patch) => setSizing((prev) => ({ ...prev, ...patch }))}
+        fxSpotRates={fxSpotRates}
         watchSnapshot={liveWatchSnapshot}
         stopLossHint={stopLossHint}
         feedback={feedback}

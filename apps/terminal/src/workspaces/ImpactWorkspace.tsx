@@ -5,6 +5,7 @@ import { useTerminal } from "@/context/TerminalContext"
 import { useWatchCompute } from "@/hooks/useWatchCompute"
 import { watchApi, watchI101Api } from "@/lib/api"
 import { formatNumber, formatPrice, formatSigned } from "@/lib/format"
+import { buildFxSpotRatesFromAssets } from "@/lib/fxSpotRates"
 import { buildWikiUrl } from "@/lib/navigation"
 import { isDeltaFavorable } from "@/lib/seriesPolarity"
 import { PresetControlBar } from "@/components/PresetControlBar"
@@ -32,6 +33,7 @@ import {
   canonicalAssetToRecomputed,
   humanizeImpactToken,
   isAssetDisplayOnlyPendingRq09,
+  isAssetVetoActive,
   resolveImpactSelectedAsset,
   verdictVariant,
   type ShapleyViewData
@@ -110,6 +112,7 @@ export function ImpactWorkspace() {
   const { activePlans, openTrades } = useCrmSync()
 
   const assets = impactQuery.data?.impact?.assets ?? []
+  const fxSpotRates = useMemo(() => buildFxSpotRatesFromAssets(assets), [assets])
   const selectedAsset = useMemo(
     () => resolveImpactSelectedAsset(assets, activeSymbol),
     [assets, activeSymbol]
@@ -423,7 +426,7 @@ export function ImpactWorkspace() {
   const crmSyncStatus = evaluateCrmSyncForAsset(
     selectedAsset.symbol,
     recomputed.verdict,
-    Boolean(selectedAsset.crypto_risk_context?.veto_active),
+    isAssetVetoActive(selectedAsset),
     activePlans,
     openTrades
   )
@@ -543,9 +546,7 @@ export function ImpactWorkspace() {
               Number.isFinite(shapleyView.factors[0].shapleyR2Pct)
                 ? shapleyView.factors[0].shapleyR2Pct
                 : null,
-            vetoActive: Boolean(
-              selectedAsset.crypto_risk_context?.veto_active && !recomputed.riskGateOverridden
-            ),
+            vetoActive: isAssetVetoActive(selectedAsset) && !recomputed.riskGateOverridden,
             defensiveOverlayActive: Boolean(
               selectedAsset.metals_regime_context?.defensive_long_overlay_active &&
                 !recomputed.riskGateOverridden
@@ -584,6 +585,7 @@ export function ImpactWorkspace() {
         currentBookHeatPct={croBookQuery.data?.totalBookHeatPct ?? null}
         maxCorrWithOpenBook={selectedOpenBookMaxCorr}
         defaultEquityUsd={croBookQuery.data?.accountEquityUsd ?? null}
+        fxSpotRates={fxSpotRates}
       />
 
       <ImpactI095ContextStrip

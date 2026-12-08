@@ -61,6 +61,14 @@ export const COMPUTE_BASE_SERIES_IDS: readonly string[] = [
   "GLOBAL:YIELD_2Y_DE",
   "GLOBAL:YIELD_2Y_JP",
   "GLOBAL:YIELD_2Y_UK",
+  "RBA:ACGB_2Y",
+  "GLOBAL:YIELD_2Y_AU",
+  "BOC:GOC_2Y",
+  "GLOBAL:YIELD_2Y_CA",
+  "SNB:CONFED_2Y",
+  "GLOBAL:YIELD_2Y_CH",
+  "RBNZ:NZGB_2Y",
+  "GLOBAL:YIELD_2Y_NZ",
   "FEDBOARD:EBP",
   "PRICE:XAUUSD",
   "PRICE:XAGUSD",
@@ -297,9 +305,10 @@ function loadComputeDataSnapshot() {
     }
 
     const gen = cacheGeneration
-    if (inFlightSnapshot && inFlightSnapshot.gen === gen) {
+    const flight = inFlightSnapshot
+    if (flight && flight.gen === gen) {
       return yield* Effect.tryPromise({
-        try: () => inFlightSnapshot!.promise,
+        try: () => flight.promise,
         catch: toDatabaseError
       })
     }

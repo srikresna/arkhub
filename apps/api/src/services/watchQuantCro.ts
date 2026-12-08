@@ -2,6 +2,7 @@ import { Effect } from "effect"
 import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm"
 import { DbService, tradeJournals, watchSnapshots } from "@phark/db"
 import {
+  CANONICAL_FX_PAIR_SET,
   computeAutoFxNotionalUsd,
   computeCroPortfolioRisk,
   normalizeCrmSymbolWithSign,
@@ -9,24 +10,26 @@ import {
   ValidationError,
   type CroCandidateTradeInput,
   type CroPositionInput,
-  type DailyActionSheetCrmConflict
+  type DailyActionSheetCrmConflict,
+  type SeriesMap
 } from "@phark/shared"
 import { loadRealtimeSeriesMap, normalizeEventIntelligencePayload } from "./watchQuantWorkbench"
 
 const PCA_ANCHOR_SERIES_IDS: readonly string[] = [
-  "PRICE:ES1",
-  "PRICE:DXY",
-  "FRED:DTWEXBGS",
-  "FRED:DGS10",
-  "PRICE:XAUUSD",
-  "PRICE:CL1",
-  "FRED:DCOILWTICO"
+  "PRICE:ES1", "PRICE:DXY", "FRED:DTWEXBGS", "FRED:DGS10", "PRICE:XAUUSD", "PRICE:CL1", "FRED:DCOILWTICO"
 ]
+
+export const DEFAULT_USD_IDR_RATE = 16_000
+
+const LONG_ONLY_VETO_RULES = new Set<string>([
+  "HARD_VETO_BIS1380_DASH_FOR_CASH", "HARD_VETO_CASH_DRAIN_SOFR", "HARD_VETO_EBP_TAIL_RISK"
+])
 
 export interface OpenCrmTradeLike {
   readonly id: string
   readonly symbol: string
   readonly direction: "long" | "short"
+  readonly currency?: "USD" | "IDR" | string | null
   readonly entryPrice: number
   readonly positionSize: number | null
   readonly contractMultiplier: number | null
@@ -54,92 +57,127 @@ function roundNum(v: number, digits = 2): number {
   return Math.round(v * f) / f
 }
 
+export function resolveUsdIdrRate(spotPriceMap?: Readonly<Record<string, number>> | null): number {
+  for (const c of [spotPriceMap?.USDIDR, spotPriceMap?.["PRICE:USDIDR"], spotPriceMap?.["FRED:DEXIDUS"]]) {
+    if (typeof c === "number" && Number.isFinite(c) && c > 0) return c
+  }
+  return DEFAULT_USD_IDR_RATE
+}
+
+export function toUsdAmount(
+  amount: number,
+  currency: string | null | undefined,
+  spotPriceMap?: Readonly<Record<string, number>> | null
+): number {
+  if (!Number.isFinite(amount)) return 0
+  return (currency ?? "USD").trim().toUpperCase() === "IDR"
+    ? roundNum(amount / resolveUsdIdrRate(spotPriceMap), 2)
+    : amount
+}
+
+function collectFxAndCurrencySpotSeriesIds(
+  trades: readonly Pick<OpenCrmTradeLike, "symbol" | "currency">[],
+  extraCurrencies: readonly (string | null | undefined)[] = []
+): string[] {
+  const ids = new Set<string>()
+  let needsIdr = extraCurrencies.some((c) => (c ?? "USD").trim().toUpperCase() === "IDR")
+  for (const tr of trades) {
+    if ((tr.currency ?? "USD").trim().toUpperCase() === "IDR") needsIdr = true
+    const canon = normalizeCrmSymbolWithSign(tr.symbol).asset
+    if (CANONICAL_FX_PAIR_SET.has(canon)) {
+      const base = canon.slice(0, 3)
+      const quote = canon.slice(3, 6)
+      if (base !== "USD" && quote !== "USD") {
+        ids.add(`PRICE:${quote}USD`)
+        ids.add(`PRICE:USD${quote}`)
+      }
+    }
+  }
+  if (needsIdr) {
+    ids.add("PRICE:USDIDR")
+    ids.add("FRED:DEXIDUS")
+  }
+  return Array.from(ids)
+}
+
+function buildSpotPriceMapFromSeries(seriesMap: SeriesMap): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const [sid, pts] of Object.entries(seriesMap)) {
+    for (let i = pts.length - 1; i >= 0; i -= 1) {
+      const val = pts[i]?.[1]
+      if (typeof val === "number" && Number.isFinite(val) && val > 0) {
+        out[sid] = val
+        if (sid.startsWith("PRICE:")) out[sid.slice(6)] = val
+        break
+      }
+    }
+  }
+  return out
+}
+
 export function resolveOpenTradeNotionalUsd(
   trade: OpenCrmTradeLike,
   spotPriceMap?: Readonly<Record<string, number>> | null
 ): { readonly notionalUsd: number; readonly usedFallback: boolean } {
-  if (
-    typeof trade.notionalValue === "number" &&
-    Number.isFinite(trade.notionalValue) &&
-    trade.notionalValue > 0
-  ) {
-    return { notionalUsd: trade.notionalValue, usedFallback: false }
+  if (typeof trade.notionalValue === "number" && Number.isFinite(trade.notionalValue) && trade.notionalValue > 0) {
+    return { notionalUsd: toUsdAmount(trade.notionalValue, trade.currency, spotPriceMap), usedFallback: false }
   }
   if (
-    Number.isFinite(trade.entryPrice) &&
-    trade.entryPrice > 0 &&
-    typeof trade.positionSize === "number" &&
-    Number.isFinite(trade.positionSize) &&
-    trade.positionSize > 0
+    Number.isFinite(trade.entryPrice) && trade.entryPrice > 0 &&
+    typeof trade.positionSize === "number" && Number.isFinite(trade.positionSize) && trade.positionSize > 0
   ) {
-    const mapping = normalizeCrmSymbolWithSign(trade.symbol)
-    const mult = resolveCanonicalContractMultiplier(trade.symbol, trade.contractMultiplier)
-    if (mapping.sign === -1) {
+    const rawUpper = trade.symbol.trim().toUpperCase()
+    const explicitMult =
+      typeof trade.contractMultiplier === "number" && Number.isFinite(trade.contractMultiplier) && trade.contractMultiplier > 0
+        ? trade.contractMultiplier
+        : null
+    const mult = resolveCanonicalContractMultiplier(rawUpper, explicitMult)
+    const isJpyInv = rawUpper === "6J1!" || rawUpper === "6J1" || rawUpper === "JPYUSD"
+    const isCadInv = rawUpper === "6C1!" || rawUpper === "6C1" || rawUpper === "CADUSD"
+    const isChfInv = rawUpper === "6S1!" || rawUpper === "6S1" || rawUpper === "CHFUSD"
+    if ((isJpyInv || isCadInv) && trade.entryPrice < 1) {
       return { notionalUsd: roundNum(trade.entryPrice * trade.positionSize * mult, 2), usedFallback: false }
     }
-    const fxNotional = computeAutoFxNotionalUsd(
-      trade.symbol,
-      trade.entryPrice,
-      trade.positionSize,
-      mult,
-      null,
-      spotPriceMap
-    )
+    if (isJpyInv && explicitMult === null) {
+      return { notionalUsd: roundNum((trade.positionSize * mult) / trade.entryPrice, 2), usedFallback: false }
+    }
+    if (isChfInv && (mult === 125_000 || (rawUpper === "CHFUSD" && trade.entryPrice > 1))) {
+      return { notionalUsd: roundNum(trade.entryPrice * trade.positionSize * mult, 2), usedFallback: false }
+    }
+    const fxNotional = computeAutoFxNotionalUsd(rawUpper, trade.entryPrice, trade.positionSize, mult, null, spotPriceMap)
     return { notionalUsd: fxNotional, usedFallback: false }
   }
-  if (
-    typeof trade.riskAmount === "number" &&
-    Number.isFinite(trade.riskAmount) &&
-    trade.riskAmount > 0
-  ) {
-    return { notionalUsd: trade.riskAmount * 20, usedFallback: true }
+  if (typeof trade.riskAmount === "number" && Number.isFinite(trade.riskAmount) && trade.riskAmount > 0) {
+    return { notionalUsd: toUsdAmount(trade.riskAmount * 20, trade.currency, spotPriceMap), usedFallback: true }
   }
   return { notionalUsd: 0, usedFallback: true }
 }
 
-export function buildOpenBookByAsset(
-  openTrades: readonly OpenCrmTradeLike[]
-): Map<
-  string,
-  {
-    readonly symbol: string
-    signedNotionalUsd: number
-    absNotionalUsd: number
-    riskUsd: number
-    hasLong: boolean
-    hasShort: boolean
-    readonly tradeIds: string[]
-  }
-> {
-  const map = new Map<
-    string,
-    {
-      readonly symbol: string
-      signedNotionalUsd: number
-      absNotionalUsd: number
-      riskUsd: number
-      hasLong: boolean
-      hasShort: boolean
-      readonly tradeIds: string[]
-    }
-  >()
+interface OpenBookAssetEntry {
+  readonly symbol: string
+  signedNotionalUsd: number
+  absNotionalUsd: number
+  riskUsd: number
+  hasLong: boolean
+  hasShort: boolean
+  readonly tradeIds: string[]
+}
 
+export function buildOpenBookByAsset(
+  openTrades: readonly OpenCrmTradeLike[],
+  spotPriceMap?: Readonly<Record<string, number>> | null
+): Map<string, OpenBookAssetEntry> {
+  const map = new Map<string, OpenBookAssetEntry>()
   for (const tr of openTrades) {
     const mapping = normalizeCrmSymbolWithSign(tr.symbol)
     const effSign = (tr.direction === "short" ? -1 : 1) * mapping.sign
-    const { notionalUsd } = resolveOpenTradeNotionalUsd(tr)
+    const { notionalUsd } = resolveOpenTradeNotionalUsd(tr, spotPriceMap)
     const riskUsd =
       typeof tr.riskAmount === "number" && Number.isFinite(tr.riskAmount) && tr.riskAmount > 0
-        ? tr.riskAmount
+        ? toUsdAmount(tr.riskAmount, tr.currency, spotPriceMap)
         : 0
     const cur = map.get(mapping.asset) ?? {
-      symbol: mapping.asset,
-      signedNotionalUsd: 0,
-      absNotionalUsd: 0,
-      riskUsd: 0,
-      hasLong: false,
-      hasShort: false,
-      tradeIds: []
+      symbol: mapping.asset, signedNotionalUsd: 0, absNotionalUsd: 0, riskUsd: 0, hasLong: false, hasShort: false, tradeIds: []
     }
     cur.signedNotionalUsd += effSign * notionalUsd
     cur.absNotionalUsd += notionalUsd
@@ -152,53 +190,34 @@ export function buildOpenBookByAsset(
   return map
 }
 
-function resolveCrmConflictForRow(
-  openEntry:
-    | {
-        readonly signedNotionalUsd: number
-        readonly absNotionalUsd: number
-        readonly riskUsd: number
-        readonly hasLong: boolean
-        readonly hasShort: boolean
-        readonly tradeIds: readonly string[]
-      }
-    | undefined,
+export function resolveCrmConflictForRow(
+  openEntry: Readonly<OpenBookAssetEntry> | undefined,
   signalDirection: string,
   score20d: number | null,
-  vetoActive: boolean
+  vetoActive: boolean,
+  ruleFired?: string | null,
+  rulesApplied?: readonly string[] | null
 ): DailyActionSheetCrmConflict {
   if (!openEntry || openEntry.tradeIds.length === 0) {
-    return {
-      openDirection: "FLAT",
-      conflictStatus: "FLAT",
-      openNotionalUsd: 0,
-      openRiskUsd: 0,
-      openTradeCount: 0,
-      openTradeIds: []
-    }
+    return { openDirection: "FLAT", conflictStatus: "FLAT", openNotionalUsd: 0, openRiskUsd: 0, openTradeCount: 0, openTradeIds: [] }
   }
-
   const openDirection: DailyActionSheetCrmConflict["openDirection"] =
-    openEntry.hasLong && openEntry.hasShort
-      ? "MIXED"
-      : openEntry.hasLong
-        ? "LONG"
-        : "SHORT"
-
+    openEntry.hasLong && openEntry.hasShort ? "MIXED" : openEntry.hasLong ? "LONG" : "SHORT"
   const dirNorm = signalDirection.trim().toUpperCase()
+  const ruleTokens = [ruleFired ?? "", ...(rulesApplied ?? [])].map((r) => String(r).trim().toUpperCase()).filter(Boolean)
+  const hasAllDirVeto = ruleTokens.some((r) => r.includes("RQ03") || r === "HARD_VETO_RQ03_CRYPTO")
+  const isLongOnlyVeto = !hasAllDirVeto && ruleTokens.some((r) => LONG_ONLY_VETO_RULES.has(r))
+  const vetoApplies = vetoActive && (!isLongOnlyVeto || openDirection === "LONG" || openDirection === "MIXED")
   let conflictStatus: DailyActionSheetCrmConflict["conflictStatus"] = "ALIGNED"
-
-  if (vetoActive) {
+  if (vetoApplies) {
     conflictStatus = "CONFLICT_VETO"
   } else if (
     (openDirection === "LONG" && (dirNorm === "SHORT" || (score20d !== null && score20d <= -20))) ||
-    (openDirection === "SHORT" && (dirNorm === "LONG" || (score20d !== null && score20d >= 20)))
+    (openDirection === "SHORT" && (dirNorm === "LONG" || (score20d !== null && score20d >= 20))) ||
+    openDirection === "MIXED"
   ) {
     conflictStatus = "CONFLICT_HEADWIND"
-  } else if (openDirection === "MIXED") {
-    conflictStatus = "CONFLICT_HEADWIND"
   }
-
   return {
     openDirection,
     conflictStatus,
@@ -229,6 +248,7 @@ export function getWatchDecisionSheet(userId: string) {
                 id: tradeJournals.id,
                 symbol: tradeJournals.symbol,
                 direction: tradeJournals.direction,
+                currency: tradeJournals.currency,
                 entryPrice: tradeJournals.entryPrice,
                 positionSize: tradeJournals.positionSize,
                 contractMultiplier: tradeJournals.contractMultiplier,
@@ -249,7 +269,10 @@ export function getWatchDecisionSheet(userId: string) {
     const sheetSnap = byKey["quant:daily_action_sheet"]
     const sheetPayload = asRecord(sheetSnap?.payloadJson ?? null)
     const impactPayload = asRecord(byKey["assets:impact"]?.payloadJson ?? null)
-    const openByAsset = buildOpenBookByAsset(openTrades)
+    const neededSpotIds = collectFxAndCurrencySpotSeriesIds(openTrades)
+    const spotSeriesMap = neededSpotIds.length > 0 ? yield* loadRealtimeSeriesMap(neededSpotIds, 10) : {}
+    const spotPriceMap = buildSpotPriceMapFromSeries(spotSeriesMap)
+    const openByAsset = buildOpenBookByAsset(openTrades, spotPriceMap)
 
     const rawItems = Array.isArray(sheetPayload?.items)
       ? sheetPayload.items
@@ -279,7 +302,18 @@ export function getWatchDecisionSheet(userId: string) {
         const vetoActive = Boolean(
           rec.vetoActive ?? rec.veto_active ?? cryptoCtx?.veto_active ?? cryptoCtx?.vetoActive ?? rec.bucket === "FLAT_VETOED"
         )
-        const crmConflict = resolveCrmConflictForRow(openByAsset.get(sym), dir, score20, vetoActive)
+        const ruleFiredRaw = rec.ruleFired ?? rec.rule_fired
+        const ruleFired = typeof ruleFiredRaw === "string" ? ruleFiredRaw : null
+        const rulesAppliedRaw = rec.rulesApplied ?? rec.rules_applied
+        const rulesApplied = Array.isArray(rulesAppliedRaw) ? rulesAppliedRaw.map(String) : null
+        const crmConflict = resolveCrmConflictForRow(
+          openByAsset.get(sym),
+          dir,
+          score20,
+          vetoActive,
+          ruleFired,
+          rulesApplied
+        )
         if (crmConflict.conflictStatus === "CONFLICT_VETO") {
           vetoConflictCount += 1
           conflictCount += 1
@@ -434,6 +468,7 @@ export function postWatchCroPortfolioRisk(
                     id: tradeJournals.id,
                     symbol: tradeJournals.symbol,
                     direction: tradeJournals.direction,
+                    currency: tradeJournals.currency,
                     entryPrice: tradeJournals.entryPrice,
                     positionSize: tradeJournals.positionSize,
                     contractMultiplier: tradeJournals.contractMultiplier,
@@ -449,7 +484,10 @@ export function postWatchCroPortfolioRisk(
         dbService.query(
           (db) =>
             db
-              .select({ accountEquityAtEntry: tradeJournals.accountEquityAtEntry })
+              .select({
+                accountEquityAtEntry: tradeJournals.accountEquityAtEntry,
+                currency: tradeJournals.currency
+              })
               .from(tradeJournals)
               .where(
                 and(
@@ -473,6 +511,23 @@ export function postWatchCroPortfolioRisk(
       { concurrency: "unbounded" }
     )
 
+    const priceIds = new Set<string>(PCA_ANCHOR_SERIES_IDS)
+    const sourceSymbols = input.positions
+      ? input.positions.map((p) => p.symbol)
+      : openTrades.map((t) => t.symbol)
+    for (const sym of sourceSymbols) {
+      priceIds.add(`PRICE:${normalizeCrmSymbolWithSign(sym).asset}`)
+    }
+    if (input.candidateTrade?.symbol) {
+      priceIds.add(`PRICE:${normalizeCrmSymbolWithSign(input.candidateTrade.symbol).asset}`)
+    }
+    for (const sid of collectFxAndCurrencySpotSeriesIds(openTrades, [latestEquityRow[0]?.currency])) {
+      priceIds.add(sid)
+    }
+
+    const seriesMap = yield* loadRealtimeSeriesMap(Array.from(priceIds), 600)
+    const spotPriceMap = buildSpotPriceMapFromSeries(seriesMap)
+
     let accountEquityUsd = 100_000
     let equitySource: "override" | "journal_latest" | "default_fallback" = "default_fallback"
     if (
@@ -485,7 +540,7 @@ export function postWatchCroPortfolioRisk(
     } else {
       const latestEq = latestEquityRow[0]?.accountEquityAtEntry
       if (typeof latestEq === "number" && Number.isFinite(latestEq) && latestEq > 0) {
-        accountEquityUsd = latestEq
+        accountEquityUsd = toUsdAmount(latestEq, latestEquityRow[0]?.currency, spotPriceMap)
         equitySource = "journal_latest"
       }
     }
@@ -495,30 +550,23 @@ export function postWatchCroPortfolioRisk(
       ? input.positions.map((p) => ({ ...p }))
       : openTrades
           .map((tr) => {
-            const { notionalUsd, usedFallback } = resolveOpenTradeNotionalUsd(tr)
+            const { notionalUsd, usedFallback } = resolveOpenTradeNotionalUsd(tr, spotPriceMap)
             if (usedFallback) fallbackNotionalCount += 1
+            const riskUsd =
+              typeof tr.riskAmount === "number" && Number.isFinite(tr.riskAmount) && tr.riskAmount > 0
+                ? toUsdAmount(tr.riskAmount, tr.currency, spotPriceMap)
+                : tr.riskAmount
             return {
               tradeId: tr.id,
               symbol: tr.symbol,
               direction: tr.direction,
               notionalUsd,
-              riskUsd: tr.riskAmount,
+              riskUsd,
               riskPct: tr.riskPercent
             }
           })
           .filter((p) => p.notionalUsd > 0)
 
-    const priceIds = new Set<string>(PCA_ANCHOR_SERIES_IDS)
-    for (const p of effectivePositions) {
-      const canon = normalizeCrmSymbolWithSign(p.symbol).asset
-      priceIds.add(`PRICE:${canon}`)
-    }
-    if (input.candidateTrade?.symbol) {
-      const candCanon = normalizeCrmSymbolWithSign(input.candidateTrade.symbol).asset
-      priceIds.add(`PRICE:${candCanon}`)
-    }
-
-    const seriesMap = yield* loadRealtimeSeriesMap(Array.from(priceIds), 600)
     const eventSnap = eventSnapRows[0]
     const eventIntelligence = normalizeEventIntelligencePayload(eventSnap?.payloadJson ?? null)
     const windowDays =

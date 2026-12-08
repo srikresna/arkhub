@@ -22,7 +22,7 @@ import {
   toCleanPairs,
   toValues,
   weightedZ,
-  yoyPct
+  yoyPctPairs
 } from "./watchCalcMath"
 import {
   computeDalioQuadrant,
@@ -237,13 +237,17 @@ function computePillarB(seriesMap: SeriesMap, params: CalcParams, w: ScaledWindo
 }
 
 function computePillarC(seriesMap: SeriesMap, w: ScaledWindows, clip: number): RecomputedPillar {
-  const pceVals = toValues(seriesMap["FRED:PCEPILFE"])
+  const pcePairs = toCleanPairs(seriesMap["FRED:PCEPILFE"])
   const mctVals = toValues(seriesMap["NYFED:MCT"])
   const trimVals = toValues(seriesMap["FRED:DALLAS_TRIM_12M"])
-  const cpiVals = toValues(seriesMap["FRED:CPIAUCSL"])
+  const cpiPairs = toCleanPairs(seriesMap["FRED:CPIAUCSL"])
+  const pceVals = pcePairs.map(([, v]) => v)
+  const cpiVals = cpiPairs.map(([, v]) => v)
 
-  const pceYoy = yoyPct(pceVals)
-  const cpiYoy = yoyPct(cpiVals)
+  const pceYoyRes = yoyPctPairs(pcePairs, 15)
+  const cpiYoyRes = yoyPctPairs(cpiPairs, 15)
+  const pceYoy = pceYoyRes.values
+  const cpiYoy = cpiYoyRes.values
 
   const zPce =
     pceYoy.length > 0
@@ -349,7 +353,7 @@ function computePillarC(seriesMap: SeriesMap, w: ScaledWindows, clip: number): R
 
   let cState = "INSUFFICIENT"
   const cDetailParts: string[] = []
-  if (pceYoy.length > 0) cDetailParts.push(`CorePCE ${pceYoy[pceYoy.length - 1]!.toFixed(1)}%`)
+  if (pceYoyRes.latest !== null) cDetailParts.push(`CorePCE ${pceYoyRes.latest.toFixed(1)}%`)
   if (mctVals.length > 0) cDetailParts.push(`MCT ${mctVals[mctVals.length - 1]!.toFixed(1)}%`)
   if (trimVals.length > 0) cDetailParts.push(`Trim ${trimVals[trimVals.length - 1]!.toFixed(1)}%`)
 
@@ -363,7 +367,7 @@ function computePillarC(seriesMap: SeriesMap, w: ScaledWindows, clip: number): R
       const m2 = p1 / p2 - 1.0
       const m3 = p2 / p3 - 1.0
       const ann3m = annualize3m(m1, m2, m3) * 100.0
-      const yoy = cpiYoy.length > 0 ? cpiYoy[cpiYoy.length - 1]! : null
+      const yoy = cpiYoyRes.latest
       if (ann3m >= CONFIRM_PCT) {
         cState = "REACCEL(high)"
       } else if (ann3m >= REACCEL_LOW_PCT) {

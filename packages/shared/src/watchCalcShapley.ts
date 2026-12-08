@@ -183,6 +183,9 @@ export function computeExactShapleyFromMatrix(
   if (nObs < minObs || kRaw === 0 || xRows.length !== nObs) {
     return null
   }
+  for (let i = 0; i < nObs; i += 1) {
+    if (!Number.isFinite(yRaw[i])) return null
+  }
 
   const hl = Math.max(halfLifeDays, 1.0)
   const w = new Array<number>(nObs)
@@ -193,10 +196,14 @@ export function computeExactShapleyFromMatrix(
     w[i] = wi
     wSum += wi
   }
-  if (wSum <= 0) return null
+  if (!Number.isFinite(wSum) || wSum <= 0) return null
+  let wSqSum = 0
   for (let i = 0; i < nObs; i += 1) {
-    w[i] = w[i]! / wSum
+    const wi = w[i]! / wSum
+    w[i] = wi
+    wSqSum += wi * wi
   }
+  const nEff = wSqSum > 1e-18 ? 1.0 / wSqSum : nObs
 
   let yMean = 0
   for (let i = 0; i < nObs; i += 1) {
@@ -208,24 +215,31 @@ export function computeExactShapleyFromMatrix(
     yVar += w[i]! * d * d
   }
   const yStdVal = Math.sqrt(Math.max(yVar, 0))
-  if (yStdVal <= 1e-12) return null
+  if (!Number.isFinite(yStdVal) || yStdVal <= 1e-12) return null
   const yStd = yRaw.map((v) => (v - yMean) / yStdVal)
 
   const validIds: string[] = []
   const xStdCols: number[][] = []
 
   for (let j = 0; j < kRaw; j += 1) {
+    let colFinite = true
     let cMean = 0
     for (let i = 0; i < nObs; i += 1) {
-      cMean += w[i]! * xRows[i]![j]!
+      const xij = xRows[i]?.[j]
+      if (typeof xij !== "number" || !Number.isFinite(xij)) {
+        colFinite = false
+        break
+      }
+      cMean += w[i]! * xij
     }
+    if (!colFinite || !Number.isFinite(cMean)) continue
     let cVar = 0
     for (let i = 0; i < nObs; i += 1) {
       const d = xRows[i]![j]! - cMean
       cVar += w[i]! * d * d
     }
     const cStd = Math.sqrt(Math.max(cVar, 0))
-    if (cStd <= 1e-12) continue
+    if (!Number.isFinite(cStd) || cStd <= 1e-12) continue
     validIds.push(factorIds[j]!)
     const col = new Array<number>(nObs)
     for (let i = 0; i < nObs; i += 1) {
@@ -315,11 +329,16 @@ export function computeExactShapleyFromMatrix(
 
   factorsOut.sort((a, b) => b.shapleyR2 - a.shapleyR2)
 
+  const adjR2 =
+    nEff > kEff + 1.0 ? 1.0 - (1.0 - totalR2) * ((nEff - 1.0) / (nEff - kEff - 1.0)) : null
+
   return {
     windowDays: nObs,
     halfLifeDays: hl,
+    nEff: roundN(nEff, 2),
     totalR2: roundN(totalR2, 4),
     totalR2Pct: roundN(totalR2 * 100.0, 1),
+    adjR2: adjR2 !== null ? roundN(adjR2, 4) : null,
     asOf: options?.asOf ?? null,
     excludedOwnVol: options?.excludedOwnVol ?? [],
     factors: factorsOut
@@ -365,7 +384,20 @@ export function computeLiveExactShapleyR2(
   const targetRet = buildReturnsMap(targetPts, "pct")
   if (targetRet.size < minObs) return null
 
-  const excluded = new Set<string>(options?.symbol ? (OWN_VOL_EXCLUSIONS[options.symbol] ?? []) : [])
+  const normSym = options?.symbol ? options.symbol.trim().toUpperCase() : ""
+  const ownVolAlias: Readonly<Record<string, string>> = {
+    "ES1!": "ES1", "MES1!": "ES1", SPY: "ES1", SPX: "ES1",
+    "NQ1!": "NQ1", "MNQ1!": "NQ1", QQQ: "NQ1", NDX: "NQ1",
+    "YM1!": "YM1", "MYM1!": "YM1",
+    "GC1!": "XAUUSD", GC1: "XAUUSD", "MGC1!": "XAUUSD", GOLD: "XAUUSD",
+    "SI1!": "XAGUSD", SI1: "XAGUSD", SILVER: "XAGUSD",
+    "CL1!": "CL1", WTI: "CL1", "BZ1!": "BZ1", BRENT: "BZ1",
+    "DX1!": "DXY", DX1: "DXY"
+  }
+  const canonicalSym = ownVolAlias[normSym] ?? normSym
+  const excluded = new Set<string>(
+    canonicalSym ? (OWN_VOL_EXCLUSIONS[canonicalSym] ?? OWN_VOL_EXCLUSIONS[normSym] ?? []) : []
+  )
   const includedFilter = options?.includedFactors ? new Set(options.includedFactors) : null
   const rawKeys = Object.keys(factorPtsMap)
   const orderedKeys = [
