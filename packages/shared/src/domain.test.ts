@@ -18,6 +18,7 @@ import {
   TradeChartInputSchema,
   UpdatePreferencesSchema,
   UpdateTraderProfileSchema,
+  resolveDefaultTradeMarket,
   resolveReminderPrefs
 } from "./schemas.ts"
 
@@ -195,6 +196,36 @@ describe("Effect schemas", () => {
       })
     )
     assert.equal(Exit.isSuccess(validAlignedWithPlan), true)
+  })
+
+  it("accepts widened TradeMarket values in TradeMetadataSchema and resolves assetClass defaults", () => {
+    for (const market of ["futures", "forex", "crypto", "commodities", "indices"] as const) {
+      const ok = Effect.runSyncExit(
+        Schema.decodeUnknown(CreateTradeSchema)({
+          assetClass: market === "futures" ? "commodities" : market,
+          symbol: market === "forex" ? "USDJPY" : market === "crypto" ? "BTCUSD" : "XAUUSD",
+          direction: "long",
+          metadata: { market }
+        })
+      )
+      assert.equal(Exit.isSuccess(ok), true)
+    }
+
+    const bad = Effect.runSyncExit(
+      Schema.decodeUnknown(CreateTradeSchema)({
+        assetClass: "forex",
+        symbol: "EURUSD",
+        direction: "long",
+        metadata: { market: "options" }
+      })
+    )
+    assert.equal(Exit.isFailure(bad), true)
+
+    assert.equal(resolveDefaultTradeMarket("forex"), "forex")
+    assert.equal(resolveDefaultTradeMarket("crypto"), "crypto")
+    assert.equal(resolveDefaultTradeMarket("commodities"), "commodities")
+    assert.equal(resolveDefaultTradeMarket("indices"), "indices")
+    assert.equal(resolveDefaultTradeMarket("unknown"), "futures")
   })
 
   it("validates trader profile, playbook, period review, and reminder schemas", () => {

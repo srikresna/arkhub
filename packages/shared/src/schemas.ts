@@ -26,6 +26,24 @@ export function formatAssetClassLabel(assetClass: string, locale: "id" | "en" = 
   return assetClass
 }
 
+export const TradeMarketSchema = Schema.Literal(
+  "futures",
+  "forex",
+  "crypto",
+  "commodities",
+  "indices"
+)
+export type TradeMarket = typeof TradeMarketSchema.Type
+
+export function resolveDefaultTradeMarket(assetClass: AssetClass | string): TradeMarket {
+  const norm = String(assetClass ?? "").trim().toLowerCase()
+  if (norm === "forex") return "forex"
+  if (norm === "crypto") return "crypto"
+  if (norm === "commodities") return "commodities"
+  if (norm === "indices") return "indices"
+  return "futures"
+}
+
 export const TradeDirectionSchema = Schema.Literal("long", "short")
 export type TradeDirection = typeof TradeDirectionSchema.Type
 
@@ -306,7 +324,7 @@ export const TradeWatchSnapshotSchema = Schema.Struct({
 export type TradeWatchSnapshot = typeof TradeWatchSnapshotSchema.Type
 
 export const TradeMetadataSchema = Schema.Struct({
-  market: Schema.optional(Schema.Literal("futures")),
+  market: Schema.optional(TradeMarketSchema),
   bias: Schema.optional(Schema.String),
   narrative: Schema.optional(Schema.String),
   confluence: Schema.optional(Schema.String),

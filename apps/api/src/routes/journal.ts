@@ -15,6 +15,7 @@ import {
   ForbiddenError,
   NotFoundError,
   ValidationError,
+  resolveDefaultTradeMarket,
   type AssetClass,
   type ReviewStatus,
   type TradeShareConfig
@@ -303,7 +304,7 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
                 setupTags: [...(parsed.setupTags ?? [])],
                 emotion: null,
                 notes: null,
-                metadata: { market: "futures", ...validatedMetadata },
+                metadata: { market: resolveDefaultTradeMarket(parsed.assetClass), ...validatedMetadata },
                 reviewStatus,
                 submittedAt: parsed.submitForReview ? now : null
               })
@@ -425,7 +426,7 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
                   closedAt: execution.closedAt,
                   setupTags: [...(parsed.setupTags ?? [])],
                   metadata: {
-                    market: "futures",
+                    market: existing.metadata?.market ?? resolveDefaultTradeMarket(parsed.assetClass),
                     ...(existing.metadata?.share ? { share: existing.metadata.share } : {}),
                     ...(existing.metadata?.watchSnapshot &&
                     validatedMetadata.watchSnapshot === undefined
@@ -535,6 +536,7 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
                 .select({
                   id: tradeJournals.id,
                   userId: tradeJournals.userId,
+                  assetClass: tradeJournals.assetClass,
                   symbol: tradeJournals.symbol,
                   netPnl: tradeJournals.netPnl,
                   metadata: tradeJournals.metadata
@@ -571,7 +573,7 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
                 .update(tradeJournals)
                 .set({
                   metadata: {
-                    market: "futures",
+                    market: existing.metadata?.market ?? resolveDefaultTradeMarket(existing.assetClass),
                     ...(existing.metadata ?? {}),
                     share: nextShare
                   },

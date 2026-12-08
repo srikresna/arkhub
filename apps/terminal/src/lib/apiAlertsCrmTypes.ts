@@ -1,4 +1,4 @@
-import type { AssetClass, PlanBias, PlanPeriodType, TradeDirection } from "@phark/shared"
+import type { AssetClass, PlanBias, PlanPeriodType, TradeDirection, TradeMarket } from "@phark/shared"
 
 export interface WatchAlertHistoryItem {
   readonly id: string
@@ -180,7 +180,7 @@ export interface CreateCrmTradePayload {
   readonly netPnl?: number | null
   readonly setupTags?: readonly string[]
   readonly metadata: {
-    readonly market?: "futures"
+    readonly market?: TradeMarket
     readonly bias?: string
     readonly narrative?: string
     readonly confluence?: string

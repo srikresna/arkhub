@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft, TrendDown, TrendUp } from "@phosphor-icons/react"
 import {
+  resolveDefaultTradeMarket,
   type AssetClass,
   type ChartPhase,
   type PlanAdherence,
@@ -370,7 +371,7 @@ export function JournalFormPage() {
         netPnl: parsedPnl,
         setupTags: [],
         metadata: {
-          market: "futures" as const,
+          market: resolveDefaultTradeMarket(assetClass),
           dailyPlanId: hasLinkedPlan ? dailyPlanId : undefined,
           planAdherence: resolvedAdherence,
           planAdherenceNote: hasLinkedPlan ? planAdherenceNote.trim() || undefined : undefined,

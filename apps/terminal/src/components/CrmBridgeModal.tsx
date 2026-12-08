@@ -1,6 +1,7 @@
 import { ArrowSquareOut, ShieldWarning } from "@phosphor-icons/react"
 import {
   CANONICAL_CONTRACT_MULTIPLIERS,
+  computeAutoFxNotionalUsd,
   resolveCanonicalContractMultiplier,
   type PlanBias,
   type PlanPeriodType,
@@ -146,7 +147,7 @@ export function CrmBridgeModal({
 
   const previewNotional =
     parsedEntry !== null && parsedEntry > 0 && parsedSize !== null && parsedSize > 0
-      ? parsedEntry * parsedSize * effectiveMultiplier
+      ? computeAutoFxNotionalUsd(asset.symbol, parsedEntry, parsedSize, effectiveMultiplier)
       : null
   const previewRiskPct =
     parsedRisk !== null && parsedRisk > 0 && parsedEquity !== null && parsedEquity > 0

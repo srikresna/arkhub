@@ -7,12 +7,13 @@ import {
   Notebook,
   WarningCircle
 } from "@phosphor-icons/react"
-import type {
-  AssetClass,
-  PlanBias,
-  PlanPeriodType,
-  TradeDirection,
-  TradeWatchSnapshot
+import {
+  computeAutoFxNotionalUsd,
+  type AssetClass,
+  type PlanBias,
+  type PlanPeriodType,
+  type TradeDirection,
+  type TradeWatchSnapshot
 } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import {
@@ -554,11 +555,11 @@ export function CrmBridgeActions({
           : getDefaultContractMultiplier(asset.symbol)
       const notionalValue =
         entryPrice !== null && entryPrice > 0 && positionSize !== null && positionSize > 0
-          ? Number((entryPrice * positionSize * contractMultiplier).toFixed(2))
+          ? computeAutoFxNotionalUsd(asset.symbol, entryPrice, positionSize, contractMultiplier)
           : null
       const accountEquityAtEntry = parseOptionalNumInput(sizing.accountEquityAtEntry)
       const metadata: CrmTradeMetadataWithWatch = {
-        market: "futures",
+        market: marketLabel,
         bias: `${humanizeStatusToken(marketLabel)} · ${liveVerdict} (${formatSigned(liveScore, 0)}) · ${quadrant ?? "Macro"}`,
         narrative: narrative.trim(),
         confluence: keyLevels.trim() || undefined,
