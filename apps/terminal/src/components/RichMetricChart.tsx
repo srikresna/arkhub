@@ -307,6 +307,10 @@ export function RichMetricChart({
   const sma20Color = theme === "light" ? "#0284c7" : "#38bdf8"
   const sma50Color = theme === "light" ? "#b45309" : "#f59e0b"
   const sma200Color = theme === "light" ? "#7e22ce" : "#c084fc"
+  const hasBand = bandMode !== "none" && Boolean(latestBand)
+  const bandColor = theme === "light" ? "#475569" : "#94a3b8"
+  const bandFillOp = theme === "light" ? 0.12 : 0.15
+  const bandStrokeOp = theme === "light" ? 0.52 : 0.58
 
   return (
     <div className={cn("space-y-3 rounded-[6px] border border-border bg-card p-4", className)}>
@@ -431,48 +435,14 @@ export function RichMetricChart({
                   }
                   cursor={RECHARTS_LINE_CURSOR}
                 />
-                {bandMode !== "none" && latestBand && (
-                  <Area
-                    yAxisId="left"
-                    type="monotone"
-                    dataKey="bandRange"
-                    stroke="none"
-                    fill="var(--accent-phi)"
-                    fillOpacity={0.11}
-                    tooltipType="none"
-                    connectNulls
-                    isAnimationActive={false}
-                  />
+                {hasBand && (
+                  <Area yAxisId="left" type="monotone" dataKey="bandRange" stroke="none" fill={bandColor} fillOpacity={bandFillOp} tooltipType="none" connectNulls isAnimationActive={false} />
                 )}
-                {bandMode !== "none" && latestBand && (
-                  <Line
-                    yAxisId="left"
-                    type="monotone"
-                    dataKey="bandHi"
-                    stroke="var(--accent-phi)"
-                    strokeOpacity={0.35}
-                    strokeDasharray="2 3"
-                    strokeWidth={1}
-                    dot={false}
-                    tooltipType="none"
-                    connectNulls
-                    isAnimationActive={false}
-                  />
+                {hasBand && (
+                  <Line yAxisId="left" type="monotone" dataKey="bandHi" stroke={bandColor} strokeOpacity={bandStrokeOp} strokeDasharray="4 4" strokeWidth={1.15} dot={false} tooltipType="none" connectNulls isAnimationActive={false} />
                 )}
-                {bandMode !== "none" && latestBand && (
-                  <Line
-                    yAxisId="left"
-                    type="monotone"
-                    dataKey="bandLo"
-                    stroke="var(--accent-phi)"
-                    strokeOpacity={0.35}
-                    strokeDasharray="2 3"
-                    strokeWidth={1}
-                    dot={false}
-                    tooltipType="none"
-                    connectNulls
-                    isAnimationActive={false}
-                  />
+                {hasBand && (
+                  <Line yAxisId="left" type="monotone" dataKey="bandLo" stroke={bandColor} strokeOpacity={bandStrokeOp} strokeDasharray="4 4" strokeWidth={1.15} dot={false} tooltipType="none" connectNulls isAnimationActive={false} />
                 )}
                 {referenceZero && !isRebasedActive && (
                   <ReferenceLine yAxisId="left" y={0} stroke="var(--border-strong)" strokeDasharray="4 4" />
@@ -537,7 +507,7 @@ export function RichMetricChart({
                   dataKey="primary"
                   name={isRebasedActive ? `${title} (Base 100)` : title}
                   stroke="var(--accent-phi)"
-                  fill="var(--accent-phi-soft)"
+                  fill={hasBand ? "none" : "var(--accent-phi-soft)"}
                   strokeWidth={2}
                   dot={false}
                   isAnimationActive={false}
@@ -598,13 +568,24 @@ export function RichMetricChart({
       {latestBand && (
         <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span>
-              {isId ? "Rentang Kausal" : "Causal Band"} ({renderSigmaNormalCase(latestBand.label)} · {latestBand.windowLabel}):{" "}
-              <strong className="text-foreground">
-                {isRebasedActive
-                  ? `${formatNumber(latestBand.lo, decimals)} – ${formatNumber(latestBand.hi, decimals)}`
-                  : `${formatMetricValue(latestBand.lo, { unit, decimals, seriesId })} – ${formatMetricValue(latestBand.hi, { unit, decimals, seriesId })}`}
-              </strong>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-4 shrink-0 rounded-[2px] border border-dashed"
+                style={{
+                  backgroundColor:
+                    theme === "light" ? "rgba(71, 85, 105, 0.16)" : "rgba(148, 163, 184, 0.2)",
+                  borderColor: bandColor
+                }}
+              />
+              <span>
+                {isId ? "Rentang Kausal" : "Causal Band"} ({renderSigmaNormalCase(latestBand.label)} · {latestBand.windowLabel}):{" "}
+                <strong className="text-foreground">
+                  {isRebasedActive
+                    ? `${formatNumber(latestBand.lo, decimals)} – ${formatNumber(latestBand.hi, decimals)}`
+                    : `${formatMetricValue(latestBand.lo, { unit, decimals, seriesId })} – ${formatMetricValue(latestBand.hi, { unit, decimals, seriesId })}`}
+                </strong>
+              </span>
             </span>
             {warmupSkippedCount > 0 && (
               <span className="text-[var(--ink-muted)]/85">
