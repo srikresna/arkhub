@@ -172,7 +172,16 @@ const HIGHER_IS_BULLISH_SERIES = new Set<string>([
   "SNB:FX_RESERVES_CHF",
   "SNB:SIGHT_DEPOSITS_TOTAL",
   "DIY:CME_BTC_BASIS_VS_SOFR_PCT",
+  "BREADTH:EW_CW_SPREAD",
+  "BREADTH:PCT_ADVANCING",
   "EIA:REFINERY_UTIL_PCT",
+  "EIA:GASOLINE_SUPPLIED_KBD",
+  "EIA:DISTILLATE_SUPPLIED_KBD",
+  "EIA:CRUDE_EXPORTS_KBD",
+  "EIA:STEO_WORLD_CONS_MMBD",
+  "EIA:CRUDE_SPR",
+  "EIA:CRUDE_SPR_WOW",
+  "EIA:WCSSTUS1",
   "MOF_BOJ:TANKAN_LARGE_MFG_DI",
   "XCCY:EURUSD_3M",
   "XCCY:GBPUSD_3M",
@@ -183,62 +192,110 @@ const HIGHER_IS_BULLISH_SERIES = new Set<string>([
   "XCCY:NZDUSD_3M"
 ])
 
+const EIA_BULLISH_RE =
+  /^EIA:.*(?:SUPPLIED|DEMAND|REFINERY_UTIL|EXPORTS|CONS|SPR|WCSSTUS1|WPULEUS3|WGFUPUS2|WDIUPUS2|WCREXUS2)/i
+
+const COMEX_DELIVERY_BULLISH_RE =
+  /^(?:COMMOD_ALT:COMEX_|COMEX:.*(?:_DELIV|_MTD|_DAILY|_REG_PCT)$)/i
+
+const COMEX_INVENTORY_STRESS_RE =
+  /^COMEX:.*(?:_REG|_ELIG|_TOTAL|_STOCKS|_INV(?:ENTORY)?)$/i
+
+const PCT_UNIT_RE = /^(?:%|pct|percent)$/i
+
+export function normalizeSeriesDisplayValue(
+  seriesId: string | undefined,
+  value: number,
+  unit?: string
+): number {
+  if (!Number.isFinite(value)) return value
+  const id = (seriesId ?? "").trim().toUpperCase()
+  const u = (unit ?? "").trim()
+  if (id === "BREADTH:EW_CW_SPREAD" && PCT_UNIT_RE.test(u)) {
+    return value / 100
+  }
+  return value
+}
+
+export function stripNegativeZero(val: number, digits = 2): number {
+  if (!Number.isFinite(val)) return val
+  const threshold = 0.5 * Math.pow(10, -Math.max(0, digits))
+  if (Math.abs(val) < threshold || Object.is(val, -0)) return 0
+  return val
+}
+
+export function formatSignedZeroSafe(
+  val: number | null | undefined,
+  digits = 2,
+  suffix = ""
+): string {
+  if (typeof val !== "number" || !Number.isFinite(val)) return "-"
+  const clean = stripNegativeZero(val, digits)
+  const prefix = clean > 0 ? "+" : ""
+  return `${prefix}${clean.toFixed(digits)}${suffix}`
+}
+
 export function getSeriesPolarity(seriesId: string | undefined): SeriesPolarity {
   if (!seriesId) return "higher_is_bullish"
-  if (HIGHER_IS_STRESS_SERIES.has(seriesId)) return "higher_is_stress"
-  if (HIGHER_IS_BULLISH_SERIES.has(seriesId)) return "higher_is_bullish"
+  const id = seriesId.trim().toUpperCase()
+  if (!id) return "higher_is_bullish"
+  if (HIGHER_IS_STRESS_SERIES.has(id)) return "higher_is_stress"
+  if (HIGHER_IS_BULLISH_SERIES.has(id)) return "higher_is_bullish"
   if (
-    seriesId.startsWith("PRICE:") ||
-    seriesId.startsWith("OFR:MMF_") ||
-    seriesId.startsWith("ICI:FLOW_") ||
-    seriesId.startsWith("CAL_CN:NBS_") ||
-    seriesId.startsWith("CAL_CN:CAIXIN_") ||
-    seriesId.startsWith("ESI:") ||
-    seriesId.startsWith("XCCY:") ||
-    /^FISCAL:AUCTION_.*_(?:INDIRECT|DIRECT)_PCT$/i.test(seriesId)
+    id.startsWith("PRICE:") ||
+    id.startsWith("BREADTH:") ||
+    id.startsWith("OFR:MMF_") ||
+    id.startsWith("ICI:FLOW_") ||
+    id.startsWith("CAL_CN:NBS_") ||
+    id.startsWith("CAL_CN:CAIXIN_") ||
+    id.startsWith("ESI:") ||
+    id.startsWith("XCCY:") ||
+    COMEX_DELIVERY_BULLISH_RE.test(id) ||
+    EIA_BULLISH_RE.test(id) ||
+    /^FISCAL:AUCTION_.*_(?:INDIRECT|DIRECT)_PCT$/i.test(id)
   ) {
     return "higher_is_bullish"
   }
   if (
-    seriesId.startsWith("OFR:FSI_") ||
-    seriesId.startsWith("NYFED:HHDC_DQ90_FLOW_") ||
-    seriesId.startsWith("NYFED:ACMTP") ||
-    seriesId.startsWith("FEDBOARD:FCIG_") ||
-    /^OFR:REPO_.*_RATE$/i.test(seriesId) ||
-    /^FISCAL:AUCTION_.*_DEALER_PCT$/i.test(seriesId) ||
-    seriesId.startsWith("ECB:YC_") ||
-    seriesId.startsWith("ECB:HICP_") ||
-    seriesId.startsWith("ECB:EWT_") ||
-    seriesId.startsWith("ZILLOW:") ||
-    seriesId.startsWith("RBA:") ||
-    seriesId.startsWith("BOC:") ||
-    seriesId.startsWith("SNB:") ||
-    seriesId.startsWith("RBNZ:") ||
-    seriesId.startsWith("GLOBAL:YIELD_") ||
-    seriesId.startsWith("GLOBAL:POLICY_") ||
-    seriesId.startsWith("GLOBAL:BIS_DSR_") ||
-    seriesId.startsWith("GLOBAL:BIS_CREDIT_GAP_") ||
-    seriesId.startsWith("GLOBAL:OIS_") ||
-    seriesId.startsWith("GLOBAL:JSDA_TRR_") ||
-    seriesId.startsWith("EODHD:GBOND_") ||
-    seriesId.startsWith("EODHD:SOV_CDS_") ||
-    seriesId.startsWith("EODHD:SOV_RISK_PREM_") ||
-    seriesId.startsWith("PD:FAILS_") ||
-    seriesId.startsWith("CME:IVATM_") ||
-    seriesId.startsWith("EIA:") ||
-    seriesId.startsWith("EQUITY_ALT:FINRA_MARGIN_") ||
-    seriesId.startsWith("COMMOD_ALT:COMEX_") ||
-    seriesId.startsWith("DIY:BUYBACK_BLACKOUT_") ||
-    /^DIY:.*_IMPLIED_LEASE_PCT$/i.test(seriesId) ||
-    /^DERIBIT:.*(?:_DVOL|_ATM_IV_[A-Z0-9]+|_PCR_OI)$/i.test(seriesId) ||
-    /^STABLE:.*_PEG_DEV_BP$/i.test(seriesId) ||
-    /^ONCHAIN:.*(?:_MVRV|_EX_NETFLOW_M|_EX_SUPPLY_B|_EX_SUPPLY_PCT|_PUELL)/i.test(seriesId)
+    id.startsWith("OFR:FSI_") ||
+    id.startsWith("NYFED:HHDC_DQ90_FLOW_") ||
+    id.startsWith("NYFED:ACMTP") ||
+    id.startsWith("FEDBOARD:FCIG_") ||
+    /^OFR:REPO_.*_RATE$/i.test(id) ||
+    /^FISCAL:AUCTION_.*_DEALER_PCT$/i.test(id) ||
+    id.startsWith("ECB:YC_") ||
+    id.startsWith("ECB:HICP_") ||
+    id.startsWith("ECB:EWT_") ||
+    id.startsWith("ZILLOW:") ||
+    id.startsWith("RBA:") ||
+    id.startsWith("BOC:") ||
+    id.startsWith("SNB:") ||
+    id.startsWith("RBNZ:") ||
+    id.startsWith("GLOBAL:YIELD_") ||
+    id.startsWith("GLOBAL:POLICY_") ||
+    id.startsWith("GLOBAL:BIS_DSR_") ||
+    id.startsWith("GLOBAL:BIS_CREDIT_GAP_") ||
+    id.startsWith("GLOBAL:OIS_") ||
+    id.startsWith("GLOBAL:JSDA_TRR_") ||
+    id.startsWith("EODHD:GBOND_") ||
+    id.startsWith("EODHD:SOV_CDS_") ||
+    id.startsWith("EODHD:SOV_RISK_PREM_") ||
+    id.startsWith("PD:FAILS_") ||
+    id.startsWith("CME:IVATM_") ||
+    id.startsWith("EIA:") ||
+    id.startsWith("EQUITY_ALT:FINRA_MARGIN_") ||
+    COMEX_INVENTORY_STRESS_RE.test(id) ||
+    id.startsWith("DIY:BUYBACK_BLACKOUT_") ||
+    /^DIY:.*_IMPLIED_LEASE_PCT$/i.test(id) ||
+    /^DERIBIT:.*(?:_DVOL|_ATM_IV_[A-Z0-9]+|_PCR_OI)$/i.test(id) ||
+    /^STABLE:.*_PEG_DEV_BP$/i.test(id) ||
+    /^ONCHAIN:.*(?:_MVRV|_EX_NETFLOW_M|_EX_SUPPLY_B|_EX_SUPPLY_PCT|_PUELL)/i.test(id)
   ) {
     return "higher_is_stress"
   }
   if (
     /OAS|SPREAD|VIX|MOVE|ANFCI|NFCI|CMDI|EBP|ICSA|CCSA|CLAIM|UNRATE|SAHM|GPRD|DFII|DGS|SOFR|DFF|CPI|PCE|INFL|TGA|DEBT|STRESS/i.test(
-      seriesId
+      id
     )
   ) {
     return "higher_is_stress"

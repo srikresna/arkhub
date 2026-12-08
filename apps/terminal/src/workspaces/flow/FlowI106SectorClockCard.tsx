@@ -24,69 +24,41 @@ import { Badge } from "@/components/ui/badge"
 import { formatShortChartDate, humanizeFlowToken } from "./flowLabels"
 
 interface SectorClockRow {
-  readonly symbol: string
-  readonly name_en?: string | null
-  readonly name_id?: string | null
-  readonly bucket?: string | null
-  readonly favored_quadrants?: readonly string[] | null
-  readonly is_favored_now?: boolean | null
-  readonly close?: number | null
-  readonly ret_1d_pct?: number | null
-  readonly ret_5d_pct?: number | null
-  readonly ret_20d_pct?: number | null
-  readonly ret_60d_pct?: number | null
-  readonly rs_20d_vs_spy_pct?: number | null
-  readonly rs_ratio?: number | null
-  readonly rs_momentum?: number | null
-  readonly rrg_quadrant?: string | null
+  readonly symbol: string; readonly name_en?: string | null; readonly name_id?: string | null
+  readonly bucket?: string | null; readonly favored_quadrants?: readonly string[] | null; readonly is_favored_now?: boolean | null
+  readonly close?: number | null; readonly ret_1d_pct?: number | null; readonly ret_5d_pct?: number | null
+  readonly ret_20d_pct?: number | null; readonly ret_60d_pct?: number | null; readonly rs_20d_vs_spy_pct?: number | null
+  readonly rs_ratio?: number | null; readonly rs_momentum?: number | null; readonly rrg_quadrant?: string | null
   readonly as_of?: string | null
 }
 
 interface CyclicalDefensiveBlock {
-  readonly ratio?: number | null
-  readonly delta_20d_pct?: number | null
-  readonly delta_60d_pct?: number | null
-  readonly z_252d?: number | null
-  readonly stance?: string | null
+  readonly ratio?: number | null; readonly delta_20d_pct?: number | null; readonly delta_60d_pct?: number | null
+  readonly z_252d?: number | null; readonly stance?: string | null
   readonly history?: readonly { readonly ts: string; readonly ratio: number }[] | null
 }
 
 interface QuadrantMatrixTopSector {
-  readonly symbol?: string | null
-  readonly ticker?: string | null
-  readonly median_rs_20d_pct?: number | null
-  readonly median_rel_20d_pct?: number | null
-  readonly median_20d_rel_pct?: number | null
-  readonly median_ret_20d_pct?: number | null
-  readonly hit_rate_pct?: number | null
-  readonly outperform_rate_pct?: number | null
-  readonly win_rate_pct?: number | null
+  readonly symbol?: string | null; readonly ticker?: string | null
+  readonly median_rs_20d_pct?: number | null; readonly median_rel_20d_pct?: number | null
+  readonly median_20d_rel_pct?: number | null; readonly median_ret_20d_pct?: number | null
+  readonly hit_rate_pct?: number | null; readonly outperform_rate_pct?: number | null; readonly win_rate_pct?: number | null
 }
 
 interface QuadrantMatrixRow {
-  readonly quadrant: string
-  readonly n_obs?: number | null
-  readonly n?: number | null
+  readonly quadrant: string; readonly n_obs?: number | null; readonly n?: number | null
   readonly top_sectors?: readonly QuadrantMatrixTopSector[] | null
 }
 
 interface SectorRotationClockBundle {
-  readonly as_of?: string | null
-  readonly calibration_status?: string | null
-  readonly empirical_note?: string | null
-  readonly dalio_quadrant?: string | null
-  readonly gli_phase?: string | null
-  readonly clock_alignment_pct?: number | null
-  readonly favored_sectors?: readonly string[] | null
-  readonly cyclical_defensive?: CyclicalDefensiveBlock | null
-  readonly sectors?: readonly SectorClockRow[] | null
-  readonly quadrant_matrix?: readonly QuadrantMatrixRow[] | null
+  readonly as_of?: string | null; readonly calibration_status?: string | null; readonly empirical_note?: string | null
+  readonly dalio_quadrant?: string | null; readonly gli_phase?: string | null; readonly clock_alignment_pct?: number | null
+  readonly favored_sectors?: readonly string[] | null; readonly cyclical_defensive?: CyclicalDefensiveBlock | null
+  readonly sectors?: readonly SectorClockRow[] | null; readonly quadrant_matrix?: readonly QuadrantMatrixRow[] | null
 }
 
 interface FlowI106SectorClockCardProps {
-  readonly isId: boolean
-  readonly deepBundles: Record<string, unknown> | null | undefined
-  readonly asOfUtc?: string | null
+  readonly isId: boolean; readonly deepBundles: Record<string, unknown> | null | undefined; readonly asOfUtc?: string | null
 }
 
 type BucketFilter = "ALL" | "CYCLICAL" | "DEFENSIVE" | "NEUTRAL"
@@ -112,59 +84,86 @@ const valueTone = (v: number | null | undefined): string =>
 
 function rrgBadgeVariant(q: string | null | undefined): "profit" | "warn" | "phi" | "loss" | "outline" {
   const s = (q ?? "").toUpperCase()
-  if (s === "LEADING") return "profit"
-  if (s === "WEAKENING") return "warn"
-  if (s === "IMPROVING") return "phi"
-  if (s === "LAGGING") return "loss"
-  return "outline"
+  return s === "LEADING" ? "profit" : s === "WEAKENING" ? "warn" : s === "IMPROVING" ? "phi" : s === "LAGGING" ? "loss" : "outline"
 }
-
 function rrgColor(q: string | null | undefined, palette: ChartPalette): string {
   const s = (q ?? "").toUpperCase()
-  if (s === "LEADING") return palette.emerald
-  if (s === "WEAKENING") return palette.amber
-  if (s === "IMPROVING") return palette.blue
-  if (s === "LAGGING") return palette.rose
-  return palette.slate
+  return s === "LEADING" ? palette.emerald : s === "WEAKENING" ? palette.amber : s === "IMPROVING" ? palette.blue : s === "LAGGING" ? palette.rose : palette.slate
 }
-
 function rrgLabel(q: string | null | undefined, isId: boolean): string {
   const s = (q ?? "").toUpperCase()
-  if (s === "LEADING") return isId ? "Memimpin" : "Leading"
-  if (s === "WEAKENING") return isId ? "Melemah" : "Weakening"
-  if (s === "IMPROVING") return isId ? "Membaik" : "Improving"
-  if (s === "LAGGING") return isId ? "Tertinggal" : "Lagging"
-  return "-"
+  return s === "LEADING" ? (isId ? "Memimpin" : "Leading") : s === "WEAKENING" ? (isId ? "Melemah" : "Weakening") : s === "IMPROVING" ? (isId ? "Membaik" : "Improving") : s === "LAGGING" ? (isId ? "Tertinggal" : "Lagging") : "-"
 }
-
 function quadrantLabel(q: string | null | undefined, isId: boolean): string {
   const s = (q ?? "").toUpperCase()
-  if (s === "GOLDILOCKS") return "Goldilocks"
-  if (s === "REFLATION") return isId ? "Reflasi" : "Reflation"
-  if (s === "STAGFLATION") return isId ? "Stagflasi" : "Stagflation"
-  if (s === "DEFLATION") return isId ? "Deflasi" : "Deflation"
-  return q ? humanizeFlowToken(q) : "-"
+  return s === "GOLDILOCKS" ? "Goldilocks" : s === "REFLATION" ? (isId ? "Reflasi" : "Reflation") : s === "STAGFLATION" ? (isId ? "Stagflasi" : "Stagflation") : s === "DEFLATION" ? (isId ? "Deflasi" : "Deflation") : q ? humanizeFlowToken(q) : "-"
 }
-
 function stanceBadgeVariant(stance: string | null | undefined): "profit" | "warn" | "secondary" {
   const s = (stance ?? "").toUpperCase()
   return s.includes("CYCLICAL") ? "profit" : s.includes("DEFENSIVE") ? "warn" : "secondary"
 }
-
 function stanceLabel(stance: string | null | undefined, isId: boolean): string {
   const s = (stance ?? "").toUpperCase()
-  if (s.includes("CYCLICAL")) return isId ? "Siklikal Unggul" : "Cyclical Lead"
-  if (s.includes("DEFENSIVE")) return isId ? "Defensif Unggul" : "Defensive Lead"
-  if (s.includes("NEUTRAL")) return isId ? "Netral" : "Neutral"
-  return stance ? humanizeFlowToken(stance) : "-"
+  return s.includes("CYCLICAL") ? (isId ? "Siklikal Unggul" : "Cyclical Lead") : s.includes("DEFENSIVE") ? (isId ? "Defensif Unggul" : "Defensive Lead") : s.includes("NEUTRAL") ? (isId ? "Netral" : "Neutral") : stance ? humanizeFlowToken(stance) : "-"
 }
-
 function bucketLabel(bucket: string | null | undefined, isId: boolean): string {
   const s = (bucket ?? "").toUpperCase()
-  if (s === "CYCLICAL") return isId ? "Siklikal" : "Cyclical"
-  if (s === "DEFENSIVE") return isId ? "Defensif" : "Defensive"
-  if (s === "NEUTRAL") return isId ? "Netral" : "Neutral"
-  return bucket ? humanizeFlowToken(bucket) : "-"
+  return s === "CYCLICAL" ? (isId ? "Siklikal" : "Cyclical") : s === "DEFENSIVE" ? (isId ? "Defensif" : "Defensive") : s === "NEUTRAL" ? (isId ? "Netral" : "Neutral") : bucket ? humanizeFlowToken(bucket) : "-"
+}
+
+export interface RrgLabelPlacement { readonly dx: number; readonly dy: number; readonly anchor: "start" | "middle" | "end" }
+
+const RRG_CANDIDATES: readonly RrgLabelPlacement[] = [
+  { dx: 0, dy: -11, anchor: "middle" }, { dx: 0, dy: 17, anchor: "middle" },
+  { dx: 11, dy: 3, anchor: "start" }, { dx: -11, dy: 3, anchor: "end" },
+  { dx: 10, dy: -10, anchor: "start" }, { dx: -10, dy: -10, anchor: "end" },
+  { dx: 10, dy: 16, anchor: "start" }, { dx: -10, dy: 16, anchor: "end" },
+  { dx: 0, dy: -22, anchor: "middle" }, { dx: 0, dy: 28, anchor: "middle" },
+  { dx: 16, dy: -18, anchor: "start" }, { dx: -16, dy: -18, anchor: "end" }
+]
+
+export function computeRrgLabelOffsets(
+  points: readonly { readonly symbol: string; readonly rs_ratio?: number | null; readonly rs_momentum?: number | null; readonly is_favored_now?: boolean | null }[],
+  domain: readonly [number, number]
+): ReadonlyMap<string, RrgLabelPlacement> {
+  const plotW = 360, plotH = 210, span = Math.max(1e-6, domain[1] - domain[0])
+  const coords = points
+    .filter((p) => isNum(p.rs_ratio) && isNum(p.rs_momentum))
+    .map((p) => ({
+      symbol: p.symbol,
+      favored: Boolean(p.is_favored_now),
+      x: (((p.rs_ratio as number) - domain[0]) / span) * plotW,
+      y: ((domain[1] - (p.rs_momentum as number)) / span) * plotH
+    }))
+    .sort((a, b) => Number(b.favored) - Number(a.favored) || a.symbol.localeCompare(b.symbol))
+  const placed: { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number }[] = []
+  const result = new Map<string, RrgLabelPlacement>()
+  for (const pt of coords) {
+    const w = pt.symbol.length * 6.5 + 6, h = 12
+    let best = RRG_CANDIDATES[0], bestCost = Number.POSITIVE_INFINITY
+    for (let i = 0; i < RRG_CANDIDATES.length; i += 1) {
+      const c = RRG_CANDIDATES[i], lx = pt.x + c.dx, ly = pt.y + c.dy
+      const x1 = c.anchor === "start" ? lx : c.anchor === "end" ? lx - w : lx - w / 2
+      const x2 = x1 + w, y1 = ly - h + 2, y2 = ly + 2
+      let cost = i * 0.5 + (x1 < 4 || x2 > plotW - 4 || y1 < 6 || y2 > plotH - 4 ? 250 : 0)
+      for (const b of placed) {
+        const ox = Math.max(0, Math.min(x2, b.x2) - Math.max(x1, b.x1))
+        const oy = Math.max(0, Math.min(y2, b.y2) - Math.max(y1, b.y1))
+        if (ox > 0 && oy > 0) cost += ox * oy * 10 + 100
+      }
+      for (const o of coords) {
+        if (o.symbol === pt.symbol) continue
+        const dx = Math.max(x1 - o.x, 0, o.x - x2), dy = Math.max(y1 - o.y, 0, o.y - y2)
+        if (dx * dx + dy * dy < 64) cost += 80
+      }
+      if (cost < bestCost) { bestCost = cost; best = c; if (cost < 1) break }
+    }
+    const lx = pt.x + best.dx, ly = pt.y + best.dy
+    const x1 = best.anchor === "start" ? lx : best.anchor === "end" ? lx - w : lx - w / 2
+    placed.push({ x1, y1: ly - h + 2, x2: x1 + w, y2: ly + 2 })
+    result.set(pt.symbol, best)
+  }
+  return result
 }
 
 const pickTopSectorMedian = (item: QuadrantMatrixTopSector): number | null =>
@@ -271,18 +270,23 @@ export function FlowI106SectorClockCard({ isId, deepBundles, asOfUtc }: FlowI106
     [sectors]
   )
 
+  const rrgLabelOffsets = useMemo(
+    () => computeRrgLabelOffsets(rrgPoints, rrgDomain),
+    [rrgPoints, rrgDomain]
+  )
+
   const renderRrgDot = (props: unknown) => {
     const p = props as { cx?: number; cy?: number; payload?: SectorClockRow }
     if (!isNum(p.cx) || !isNum(p.cy) || !p.payload) return <g />
-    const row = p.payload
-    const favored = Boolean(row.is_favored_now)
+    const row = p.payload, favored = Boolean(row.is_favored_now)
+    const offset = rrgLabelOffsets.get(row.symbol) ?? RRG_CANDIDATES[0]
+    const lx = p.cx + offset.dx, ly = p.cy + offset.dy
     return (
       <g style={{ cursor: "pointer" }} onClick={() => openSeriesProvenance(`PRICE:${row.symbol}`)}>
+        {Math.hypot(offset.dx, offset.dy) > 18 && <line x1={p.cx} y1={p.cy} x2={lx} y2={ly - 3} stroke="var(--border-strong)" strokeWidth={0.8} strokeOpacity={0.75} />}
         {favored && <circle cx={p.cx} cy={p.cy} r={8} fill="none" stroke={palette.gold} strokeWidth={1.75} />}
         <circle cx={p.cx} cy={p.cy} r={5} fill={rrgColor(row.rrg_quadrant, palette)} stroke="var(--bg-surface)" strokeWidth={1.5} />
-        <text x={p.cx} y={p.cy - 10} textAnchor="middle" fontSize={10} fontWeight={favored ? 700 : 600} fill="var(--ink-primary)">
-          {row.symbol}
-        </text>
+        <text x={lx} y={ly} textAnchor={offset.anchor} fontSize={10} fontWeight={favored ? 700 : 600} fill="var(--ink-primary)">{row.symbol}</text>
       </g>
     )
   }
@@ -376,7 +380,7 @@ export function FlowI106SectorClockCard({ isId, deepBundles, asOfUtc }: FlowI106
               <div className="font-mono-num mt-1 text-lg font-semibold text-foreground">{isNum(cycDef?.ratio) ? `${cycDef.ratio.toFixed(3)}x` : "-"}</div>
               <div className="font-mono-num mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-[var(--ink-muted)]">
                 <span>20D: <strong style={{ color: valueTone(cycDef?.delta_20d_pct) }}>{fmtSigned(cycDef?.delta_20d_pct, 2, "%")}</strong></span>
-                <span>Z252: <strong style={{ color: valueTone(cycDef?.z_252d) }}>{fmtSigned(cycDef?.z_252d, 2)}σ</strong></span>
+                <span>Z252: <strong style={{ color: valueTone(cycDef?.z_252d) }}>{fmtSigned(cycDef?.z_252d, 2)}<span className="normal-case">σ</span></strong></span>
               </div>
             </div>
 

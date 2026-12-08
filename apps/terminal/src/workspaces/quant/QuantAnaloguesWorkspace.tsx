@@ -29,8 +29,17 @@ import {
 } from "./quantUiHelpers"
 
 export function QuantAnaloguesWorkspace() {
-  const { locale, timezone, theme, uiMode, openAssetDeepDive } = useTerminal()
+  const {
+    locale,
+    timezone,
+    theme,
+    uiMode,
+    activeSymbol,
+    setActiveSymbol,
+    openAssetDeepDive
+  } = useTerminal()
   const isId = locale === "id"
+  const initialSymbol = (activeSymbol || "XAUUSD").toUpperCase()
 
   const bootstrapQuery = useQuery({
     queryKey: ["watch", "bootstrap"],
@@ -54,19 +63,36 @@ export function QuantAnaloguesWorkspace() {
   )
 
   const [selectedSignal, setSelectedSignal] = useState("SIGNAL:REGIME_SCORE")
-  const [signalCompareAsset, setSignalCompareAsset] = useState("XAUUSD")
+  const [signalCompareAsset, setSignalCompareAsset] = useState(initialSymbol)
 
-  const [shapleyAsset, setShapleyAsset] = useState("XAUUSD")
+  const [shapleyAsset, setShapleyAsset] = useState(initialSymbol)
   const [shapleyHorizon, setShapleyHorizon] = useState<ShapleyHorizon>("3Y")
   const [shapleyMode, setShapleyMode] = useState<ShapleyViewMode>("r2")
 
   const [metric, setMetric] = useState<RegimeAnalogueMetric>("rbp")
   const [topK, setTopK] = useState(10)
   const [minGapDays, setMinGapDays] = useState(60)
-  const [analogueAsset, setAnalogueAsset] = useState("XAUUSD")
+  const [analogueAsset, setAnalogueAsset] = useState(initialSymbol)
   const [vectorDraft, setVectorDraft] = useState<number[]>([0, 0, 0, 0, 0, 0])
   const [vectorApplied, setVectorApplied] = useState<number[] | null>(null)
   const [vectorInitialized, setVectorInitialized] = useState(false)
+
+  useEffect(() => {
+    const norm = (activeSymbol || "").trim().toUpperCase()
+    if (!norm) return
+    setSignalCompareAsset(norm)
+    setShapleyAsset(norm)
+    setAnalogueAsset(norm)
+  }, [activeSymbol])
+
+  const handleSelectSyncedAsset = (sym: string) => {
+    const norm = sym.trim().toUpperCase()
+    if (!norm) return
+    setSignalCompareAsset(norm)
+    setShapleyAsset(norm)
+    setAnalogueAsset(norm)
+    setActiveSymbol(norm)
+  }
 
   useEffect(() => {
     if (!vectorInitialized && bootstrapQuery.isSuccess && hasLiveTodayVector) {
@@ -273,7 +299,7 @@ export function QuantAnaloguesWorkspace() {
                   Halaman ini mencari periode sejarah (1973–2026) yang paling mirip dengan kondisi makro hari ini menggunakan jarak{" "}
                   <GlossaryTerm termKey="mahalanobis_turbulence" label="Mahalanobis" /> / RBP, lalu merangkum sebaran return 5D/20D/60D termasuk risiko ekor{" "}
                   <GlossaryTerm termKey="cvar_expected_shortfall" label="CVaR 5%" />. Cek jumlah sampel n per aset (n &lt; 5 berarti arsip harga aset tersebut masih tipis) serta pendorong{" "}
-                  <GlossaryTerm termKey="shapley_r2" label="Shapley R²" /> dan peringatan{" "}
+                  <GlossaryTerm termKey="active_drivers_shapley" label="Shapley R²" /> dan peringatan{" "}
                   <GlossaryTerm termKey="bsadf_bubble_monitor" label="BSADF" /> sebelum mengambil kesimpulan.
                 </>
               ) : (
@@ -281,7 +307,7 @@ export function QuantAnaloguesWorkspace() {
                   This page matches today&apos;s macro regime against 1973–2026 history using{" "}
                   <GlossaryTerm termKey="mahalanobis_turbulence" label="Mahalanobis" /> / RBP similarity and summarizes 5D/20D/60D forward outcomes including{" "}
                   <GlossaryTerm termKey="cvar_expected_shortfall" label="CVaR 5%" /> tail risk. Always verify per-asset sample count n (n &lt; 5 indicates sparse asset history), alongside{" "}
-                  <GlossaryTerm termKey="shapley_r2" label="Shapley R²" /> drivers and{" "}
+                  <GlossaryTerm termKey="active_drivers_shapley" label="Shapley R²" /> drivers and{" "}
                   <GlossaryTerm termKey="bsadf_bubble_monitor" label="BSADF" /> bubble checks.
                 </>
               )}
@@ -320,7 +346,7 @@ export function QuantAnaloguesWorkspace() {
             </select>
             <select
               value={signalCompareAsset}
-              onChange={(e) => setSignalCompareAsset(e.target.value)}
+              onChange={(e) => handleSelectSyncedAsset(e.target.value)}
               aria-label={isId ? "Pilih aset pembanding" : "Select comparison asset"}
               className="font-mono-num h-8 rounded-[4px] border border-border bg-secondary px-2 text-xs text-foreground"
             >
@@ -377,7 +403,7 @@ export function QuantAnaloguesWorkspace() {
         shapleyMode={shapleyMode}
         theme={theme}
         isId={isId}
-        onChangeAsset={setShapleyAsset}
+        onChangeAsset={handleSelectSyncedAsset}
         onChangeHorizon={setShapleyHorizon}
         onChangeMode={setShapleyMode}
       />
@@ -391,7 +417,7 @@ export function QuantAnaloguesWorkspace() {
           topK={topK}
           minGapDays={minGapDays}
           onChangeMetric={setMetric}
-          onChangeAsset={setAnalogueAsset}
+          onChangeAsset={handleSelectSyncedAsset}
           onChangeTopK={setTopK}
           onChangeMinGapDays={setMinGapDays}
         />
@@ -414,7 +440,7 @@ export function QuantAnaloguesWorkspace() {
             metric={metric}
             minGapDays={minGapDays}
             isId={isId}
-            onSelectAsset={setAnalogueAsset}
+            onSelectAsset={handleSelectSyncedAsset}
             onOpenAssetDeepDive={openAssetDeepDive}
           />
         </CardContent>

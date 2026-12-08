@@ -36,6 +36,40 @@ interface RichChartTooltipProps {
   readonly overlayLatestAsOfByLabel?: ReadonlyMap<string, string>
 }
 
+export const INTERNAL_RECHARTS_TOOLTIP_KEYS = new Set<string>([
+  "bandRange",
+  "bandHi",
+  "bandLo"
+])
+
+export function filterInternalTooltipPayload<T extends TooltipEntry>(
+  payload: readonly T[] | undefined
+): readonly T[] {
+  if (!payload || payload.length === 0) return []
+  return payload.filter((entry) => {
+    const dk = entry.dataKey !== undefined && entry.dataKey !== null ? String(entry.dataKey) : ""
+    const nm = entry.name !== undefined && entry.name !== null ? String(entry.name) : ""
+    if (INTERNAL_RECHARTS_TOOLTIP_KEYS.has(dk) || INTERNAL_RECHARTS_TOOLTIP_KEYS.has(nm)) {
+      return false
+    }
+    if (/^overlay\d+AsOf$/i.test(dk) || /^overlay\d+AsOf$/i.test(nm)) {
+      return false
+    }
+    return true
+  })
+}
+
+export function renderSigmaNormalCase(text: string) {
+  if (!text.includes("σ")) return text
+  const parts = text.split("σ")
+  return parts.map((part, idx) => (
+    <span key={idx}>
+      {part}
+      {idx < parts.length - 1 && <span className="normal-case">σ</span>}
+    </span>
+  ))
+}
+
 export function RichChartTooltip({
   active,
   label,
@@ -46,7 +80,8 @@ export function RichChartTooltip({
   overlayObsDateByTs,
   overlayLatestAsOfByLabel
 }: RichChartTooltipProps) {
-  if (!active || !payload || payload.length === 0) return null
+  const cleanPayload = filterInternalTooltipPayload(payload)
+  if (!active || cleanPayload.length === 0) return null
   const labelStr = label !== undefined && label !== null ? String(label) : ""
   const obsMap = labelStr ? overlayObsDateByTs?.get(labelStr) : undefined
 
@@ -67,7 +102,7 @@ export function RichChartTooltip({
     <ChartTooltip
       active={active}
       label={label}
-      payload={payload}
+      payload={cleanPayload}
       valueFormatter={wrappedValueFormatter}
       labelFormatter={labelFormatter}
     />
@@ -273,7 +308,7 @@ export function RichChartFoundationGrid({
           >
             <div className="flex items-center justify-between gap-1">
               <span className="font-mono-num truncate text-[10px] font-medium text-[var(--ink-secondary)] uppercase">
-                {fc.label}
+                {renderSigmaNormalCase(fc.label)}
               </span>
               {canToggle && (
                 <span className="font-mono-num shrink-0 rounded-[3px] border border-[var(--accent-phi)]/35 bg-[var(--bg-surface)] px-1 py-0.2 text-[9px] font-semibold text-[var(--accent-phi)]">

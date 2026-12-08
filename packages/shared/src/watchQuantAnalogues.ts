@@ -35,6 +35,7 @@ export interface RegimeAnalogueOptions {
 
 export interface ForwardHorizonStats {
   readonly n: number
+  readonly lowSample: boolean
   readonly median: number | null
   readonly iqr: number | null
   readonly hitRate: number | null
@@ -77,6 +78,7 @@ export interface AssetForwardSummary {
   readonly fwd5: ForwardHorizonStats
   readonly fwd20: ForwardHorizonStats
   readonly fwd60: ForwardHorizonStats
+  readonly lowSample: boolean
   readonly fan: readonly ForwardFanPoint[]
 }
 
@@ -119,9 +121,11 @@ function hasAnyForwardReturn(row: PitArchivePoint): boolean {
 function computeForwardStats(values: readonly number[]): ForwardHorizonStats {
   const clean = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b)
   const n = clean.length
+  const lowSample = n < 5
   if (n === 0) {
     return {
       n: 0,
+      lowSample: true,
       median: null,
       iqr: null,
       hitRate: null,
@@ -146,6 +150,7 @@ function computeForwardStats(values: readonly number[]): ForwardHorizonStats {
   const cvar5 = meanOf(clean.slice(0, tailCount))
   return {
     n,
+    lowSample,
     median: roundTo(median, 3),
     iqr: roundTo(iqr, 3),
     hitRate: roundTo(hitRate, 2),
@@ -277,7 +282,26 @@ export function computeRegimeAnalogues(
 
   scored.sort((a, b) => b.rankScore - a.rankScore)
 
-  const eligible = scored.filter((cand) => hasAnyForwardReturn(cand.row))
+  let latestArchiveMs = Number.NEGATIVE_INFINITY
+  for (const row of archive) {
+    const ms = Date.parse(`${row.ts.slice(0, 10)}T00:00:00Z`)
+    if (Number.isFinite(ms) && ms > latestArchiveMs) {
+      latestArchiveMs = ms
+    }
+  }
+  const maxEligibleMs =
+    minGapDays > 0 && Number.isFinite(latestArchiveMs)
+      ? latestArchiveMs - minGapDays * 86_400_000
+      : Number.POSITIVE_INFINITY
+
+  const eligible = scored.filter((cand) => {
+    if (!hasAnyForwardReturn(cand.row)) return false
+    if (Number.isFinite(maxEligibleMs)) {
+      const candMs = Date.parse(`${cand.row.ts.slice(0, 10)}T00:00:00Z`)
+      if (Number.isFinite(candMs) && candMs > maxEligibleMs) return false
+    }
+    return true
+  })
   const selected: RegimeAnalogueMatch[] = []
   for (const cand of eligible) {
     if (selected.length >= topK) break
@@ -357,7 +381,13 @@ export function computeRegimeAnalogues(
         mean: fwd60.mean
       }
     ]
-    forwardSummary[sym] = { fwd5, fwd20, fwd60, fan }
+    forwardSummary[sym] = {
+      fwd5,
+      fwd20,
+      fwd60,
+      lowSample: fwd5.lowSample || fwd20.lowSample || fwd60.lowSample,
+      fan
+    }
   }
 
   const primaryAsset = options.assets?.[0] ?? assets[0] ?? null

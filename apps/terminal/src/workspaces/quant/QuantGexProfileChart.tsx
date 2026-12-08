@@ -16,68 +16,30 @@ import { Badge } from "@/components/ui/badge"
 
 type Rec = Record<string, unknown>
 
-export interface NormalizedGexGammaPoint {
-  readonly spotPrice: number
-  readonly pctFromSpot: number
-  readonly netGexUsd1Pct: number
-}
-
-export interface NormalizedGexExpiry {
-  readonly contractId: string
-  readonly dte: number
-  readonly underlying: number | null
-  readonly solvedCount: number
-}
+export interface NormalizedGexGammaPoint { readonly spotPrice: number; readonly pctFromSpot: number; readonly netGexUsd1Pct: number }
+export interface NormalizedGexExpiry { readonly contractId: string; readonly dte: number; readonly underlying: number | null; readonly solvedCount: number }
 
 export interface NormalizedGexProduct {
-  readonly symbol: string
-  readonly productCode: string
-  readonly underlyingCode: string
-  readonly tradeDate: string | null
-  readonly status: string
-  readonly reason: string | null
-  readonly dteWindowUsed: string | null
-  readonly isInverseQuoted: boolean
-  readonly multiplier: number | null
-  readonly spotPrice: number | null
-  readonly nativeFuturesPrice: number | null
-  readonly zeroGammaFlip: number | null
-  readonly flipDistancePct: number | null
-  readonly regime: string
-  readonly callWall: number | null
-  readonly callWallOi: number | null
-  readonly putWall: number | null
-  readonly putWallOi: number | null
-  readonly totalCallOi: number
-  readonly totalPutOi: number
-  readonly putCallOiRatio: number | null
-  readonly netGexUsd1Pct: number | null
-  readonly netVannaUsd1Vol: number | null
-  readonly netCharmUsd1Day: number | null
-  readonly charmSignConvention: string
-  readonly contractsIncluded: number
-  readonly expiriesIncluded: readonly NormalizedGexExpiry[]
-  readonly gammaProfile: readonly NormalizedGexGammaPoint[]
+  readonly symbol: string; readonly productCode: string; readonly underlyingCode: string
+  readonly tradeDate: string | null; readonly status: string; readonly reason: string | null
+  readonly dteWindowUsed: string | null; readonly isInverseQuoted: boolean; readonly multiplier: number | null
+  readonly spotPrice: number | null; readonly nativeFuturesPrice: number | null
+  readonly zeroGammaFlip: number | null; readonly flipDistancePct: number | null; readonly regime: string
+  readonly callWall: number | null; readonly callWallOi: number | null
+  readonly putWall: number | null; readonly putWallOi: number | null
+  readonly totalCallOi: number; readonly totalPutOi: number; readonly putCallOiRatio: number | null
+  readonly netGexUsd1Pct: number | null; readonly netVannaUsd1Vol: number | null; readonly netCharmUsd1Day: number | null
+  readonly charmSignConvention: string; readonly contractsIncluded: number
+  readonly expiriesIncluded: readonly NormalizedGexExpiry[]; readonly gammaProfile: readonly NormalizedGexGammaPoint[]
   readonly proxyDisclaimer: string | null
 }
 
 export interface NormalizedDeribitSurface {
-  readonly symbol: string
-  readonly currency: string
-  readonly asOf: string | null
-  readonly underlyingPrice: number | null
-  readonly dvolClose: number | null
-  readonly atmIv7d: number | null
-  readonly atmIv30d: number | null
-  readonly atmIv90d: number | null
-  readonly ivTermSlope30_7: number | null
-  readonly rr25_30d: number | null
-  readonly bf25_30d: number | null
-  readonly totalOiContracts: number | null
-  readonly totalOiUsd: number | null
-  readonly putCallOiRatio: number | null
-  readonly maxPainNearExpiry: number | null
-  readonly vrp30d: number | null
+  readonly symbol: string; readonly currency: string; readonly asOf: string | null; readonly underlyingPrice: number | null
+  readonly dvolClose: number | null; readonly atmIv7d: number | null; readonly atmIv30d: number | null; readonly atmIv90d: number | null
+  readonly ivTermSlope30_7: number | null; readonly rr25_30d: number | null; readonly bf25_30d: number | null
+  readonly totalOiContracts: number | null; readonly totalOiUsd: number | null; readonly putCallOiRatio: number | null
+  readonly maxPainNearExpiry: number | null; readonly vrp30d: number | null
 }
 
 export function asRec(v: unknown): Rec | null {
@@ -226,6 +188,55 @@ export function normalizeDeribitSurface(raw: unknown): readonly NormalizedDeribi
     .filter((x): x is NormalizedDeribitSurface => x !== null)
 }
 
+export interface GexMarkerPlacement {
+  readonly position: "insideTopLeft" | "insideTopRight" | "insideBottomLeft" | "insideBottomRight"
+  readonly dy: number
+}
+
+export function computeGexMarkerPlacements(input: {
+  readonly minSpot: number
+  readonly maxSpot: number
+  readonly spotPrice: number | null
+  readonly zeroGammaFlip: number | null
+  readonly callWall: number | null
+  readonly putWall: number | null
+}): {
+  readonly spot: GexMarkerPlacement
+  readonly flip: GexMarkerPlacement
+  readonly cw: GexMarkerPlacement
+  readonly pw: GexMarkerPlacement
+} {
+  const span = Math.max(1e-9, input.maxSpot - input.minSpot)
+  const spotRight =
+    input.spotPrice !== null &&
+    input.zeroGammaFlip !== null &&
+    input.spotPrice >= input.zeroGammaFlip
+  const topClose =
+    input.spotPrice !== null &&
+    input.zeroGammaFlip !== null &&
+    Math.abs(input.spotPrice - input.zeroGammaFlip) / span < 0.16
+  const cwRight =
+    input.callWall !== null &&
+    input.putWall !== null &&
+    input.callWall >= input.putWall
+  const wallClose =
+    input.callWall !== null &&
+    input.putWall !== null &&
+    Math.abs(input.callWall - input.putWall) / span < 0.18
+  return {
+    spot: { position: spotRight ? "insideTopRight" : "insideTopLeft", dy: 2 },
+    flip: {
+      position: spotRight ? "insideTopLeft" : "insideTopRight",
+      dy: topClose ? 18 : 2
+    },
+    cw: { position: cwRight ? "insideBottomRight" : "insideBottomLeft", dy: -4 },
+    pw: {
+      position: cwRight ? "insideBottomLeft" : "insideBottomRight",
+      dy: wallClose ? -22 : -4
+    }
+  }
+}
+
 interface QuantGexProfileChartProps {
   readonly product: NormalizedGexProduct
   readonly theme: "dark" | "light"
@@ -284,6 +295,14 @@ export function QuantGexProfileChart({ product, theme, isId }: QuantGexProfileCh
   const flipInRange = inRange(product.zeroGammaFlip)
   const callWallInRange = inRange(product.callWall)
   const putWallInRange = inRange(product.putWall)
+  const placements = computeGexMarkerPlacements({
+    minSpot: chartStats.minSpot,
+    maxSpot: chartStats.maxSpot,
+    spotPrice: product.spotPrice,
+    zeroGammaFlip: product.zeroGammaFlip,
+    callWall: product.callWall,
+    putWall: product.putWall
+  })
 
   const areaFill =
     chartStats.mode === "pos"
@@ -339,9 +358,9 @@ export function QuantGexProfileChart({ product, theme, isId }: QuantGexProfileCh
         </div>
       </div>
 
-      <div className="h-60 w-full">
+      <div className="h-64 w-full min-w-0">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={[...profile]} margin={{ top: 14, right: 16, left: 6, bottom: 4 }}>
+          <ComposedChart data={[...profile]} margin={{ top: 20, right: 18, left: 6, bottom: 8 }}>
             <defs>
               <linearGradient id={fillGradId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={palette.emerald} stopOpacity={0.32} />
@@ -361,14 +380,15 @@ export function QuantGexProfileChart({ product, theme, isId }: QuantGexProfileCh
               dataKey="spotPrice"
               type="number"
               domain={["dataMin", "dataMax"]}
-              tickCount={7}
+              tickCount={5}
+              minTickGap={24}
               tickFormatter={(v: number) => formatAssetPrice(v, product.spotPrice)}
-              tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+              tick={{ fill: "var(--ink-secondary)", fontSize: 11 }}
             />
             <YAxis
-              width={60}
+              width={66}
               tickFormatter={(v: number) => formatCompactUsdSigned(v)}
-              tick={{ fill: "var(--ink-muted)", fontSize: 10 }}
+              tick={{ fill: "var(--ink-secondary)", fontSize: 11 }}
             />
             <Tooltip
               cursor={RECHARTS_LINE_CURSOR}
@@ -400,9 +420,11 @@ export function QuantGexProfileChart({ product, theme, isId }: QuantGexProfileCh
                 strokeDasharray="4 3"
                 label={{
                   value: "Spot",
-                  position: "insideTopRight",
+                  position: placements.spot.position,
+                  dy: placements.spot.dy,
                   fill: palette.gold,
-                  fontSize: 10
+                  fontSize: 11,
+                  fontWeight: 600
                 }}
               />
             )}
@@ -414,9 +436,11 @@ export function QuantGexProfileChart({ product, theme, isId }: QuantGexProfileCh
                 strokeDasharray="3 3"
                 label={{
                   value: "Flip",
-                  position: "insideTopLeft",
+                  position: placements.flip.position,
+                  dy: placements.flip.dy,
                   fill: palette.violet,
-                  fontSize: 10
+                  fontSize: 11,
+                  fontWeight: 600
                 }}
               />
             )}
@@ -428,9 +452,11 @@ export function QuantGexProfileChart({ product, theme, isId }: QuantGexProfileCh
                 strokeDasharray="2 3"
                 label={{
                   value: "CW",
-                  position: "insideBottomRight",
+                  position: placements.cw.position,
+                  dy: placements.cw.dy,
                   fill: palette.emerald,
-                  fontSize: 9
+                  fontSize: 11,
+                  fontWeight: 700
                 }}
               />
             )}
@@ -442,9 +468,11 @@ export function QuantGexProfileChart({ product, theme, isId }: QuantGexProfileCh
                 strokeDasharray="2 3"
                 label={{
                   value: "PW",
-                  position: "insideBottomLeft",
+                  position: placements.pw.position,
+                  dy: placements.pw.dy,
                   fill: palette.rose,
-                  fontSize: 9
+                  fontSize: 11,
+                  fontWeight: 700
                 }}
               />
             )}

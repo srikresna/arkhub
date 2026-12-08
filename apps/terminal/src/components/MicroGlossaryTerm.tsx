@@ -6,15 +6,89 @@ import { cn } from "@/lib/utils"
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { Button } from "@/components/ui/button"
 
-export type MicroGlossaryKey = "TIPS" | "OAS" | "COT" | "Shapley R²" | "Hawkish" | "Contango"
+export type MicroGlossaryKey =
+  | "TIPS"
+  | "OAS"
+  | "COT"
+  | "Shapley R²"
+  | "Hawkish"
+  | "Dovish"
+  | "Contango"
+  | "Backwardation"
+  | "Net Liquidity"
+  | "Term Premium"
+  | "Sahm Rule"
+  | "Credit Impulse"
+  | "Zero-Gamma"
+  | "GEX"
+  | "Vanna"
+  | "Charm"
+  | "DVOL"
+  | "RR25"
+  | "MVRV"
+  | "XCCY"
+  | "CIP"
+  | "EBP"
+  | "CMDI"
+  | "SLOOS"
+  | "CVaR"
+  | "BSADF"
+  | "VVIX"
+  | "CVOL"
+  | "RNSK"
+  | "GLI"
+  | "R-Star"
+  | "SOFR"
+  | "SOMA"
+  | "Basis-Trade"
+  | "DIX"
 
-const MICRO_KEY_TO_GLOSSARY: Readonly<Record<MicroGlossaryKey, string>> = {
+export const MICRO_KEY_TO_GLOSSARY: Readonly<Record<MicroGlossaryKey, string>> = {
   TIPS: "us10y_real",
   OAS: "hy_credit_oas",
   COT: "cot_leveraged_funds",
   "Shapley R²": "active_drivers_shapley",
   Hawkish: "fed_communications",
-  Contango: "futures_flow"
+  Dovish: "fed_communications",
+  Contango: "contango",
+  Backwardation: "backwardation",
+  "Net Liquidity": "net_liquidity",
+  "Term Premium": "acm_term_premium",
+  "Sahm Rule": "sahm_rule",
+  "Credit Impulse": "biggs_credit_impulse",
+  "Zero-Gamma": "dealer_gex_zero_gamma",
+  GEX: "dealer_gex_zero_gamma",
+  Vanna: "vanna_charm_greeks",
+  Charm: "vanna_charm_greeks",
+  DVOL: "deribit_dvol_skew",
+  RR25: "rr25_risk_reversal",
+  MVRV: "stablecoin_onchain_mvrv",
+  XCCY: "fx_xccy_cip_basis",
+  CIP: "fx_xccy_cip_basis",
+  EBP: "fed_ebp",
+  CMDI: "cmdi_distress",
+  SLOOS: "bank_credit_sloos",
+  CVaR: "cvar_expected_shortfall",
+  BSADF: "bsadf_bubble_monitor",
+  VVIX: "vvix_cor_vol",
+  CVOL: "cvol_surface",
+  RNSK: "cme_rnsk_basis_momentum",
+  GLI: "gli_liquidity_cycle",
+  "R-Star": "r_star",
+  SOFR: "money_market_plumbing",
+  SOMA: "soma_wam",
+  "Basis-Trade": "treasury_basis_trade_squeeze",
+  DIX: "constituent_dix"
+}
+
+const GLOSSARY_KEY_ALIASES: Readonly<Record<string, string>> = {
+  gli_liquidity_cycle: "g4_global_liquidity",
+  shapley_r2: "active_drivers_shapley"
+}
+
+export function resolveGlossaryTermKey(termKey: string): string {
+  if (WATCH_GLOSSARY[termKey]) return termKey
+  return GLOSSARY_KEY_ALIASES[termKey] ?? termKey
 }
 
 export interface GlossaryTermProps {
@@ -31,7 +105,8 @@ export function GlossaryTerm({ termKey, label, className, children }: GlossaryTe
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const lastPointerTypeRef = useRef<string>("mouse")
   const isId = locale === "id"
-  const entry = WATCH_GLOSSARY[termKey] ?? null
+  const resolvedKey = resolveGlossaryTermKey(termKey)
+  const entry = WATCH_GLOSSARY[resolvedKey] ?? null
 
   const cancelClose = () => {
     if (closeTimerRef.current !== null) {
@@ -101,7 +176,7 @@ export function GlossaryTerm({ termKey, label, className, children }: GlossaryTe
               return
             }
             setOpen(false)
-            openGlossary(termKey)
+            openGlossary(resolvedKey)
           }}
           className={cn(
             "inline cursor-help border-b border-dotted border-[var(--accent-phi)] font-medium text-foreground transition-colors hover:text-[var(--accent-phi)] focus-visible:rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-phi)]",
@@ -143,7 +218,7 @@ export function GlossaryTerm({ termKey, label, className, children }: GlossaryTe
               e.stopPropagation()
               cancelClose()
               setOpen(false)
-              openGlossary(termKey)
+              openGlossary(resolvedKey)
             }}
             className="w-full gap-1.5 text-[11px] text-[var(--accent-phi)]"
           >
@@ -173,17 +248,19 @@ export function MicroGlossaryTerm({
   )
 }
 
-const TERM_PATTERN = /(?<!\w)(Shapley R²|TIPS|OAS|COT|Hawkish|Contango)(?!\w)/gi
+const NORMALIZED_TERM_LOOKUP: ReadonlyMap<string, MicroGlossaryKey> = new Map(
+  (Object.keys(MICRO_KEY_TO_GLOSSARY) as MicroGlossaryKey[]).map((k) => [k.toLowerCase(), k])
+)
+
+const ESCAPED_TERMS = (Object.keys(MICRO_KEY_TO_GLOSSARY) as MicroGlossaryKey[])
+  .slice()
+  .sort((a, b) => b.length - a.length)
+  .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+
+const TERM_PATTERN = new RegExp(`(?<![A-Za-z0-9_])(${ESCAPED_TERMS.join("|")})(?![A-Za-z0-9_])`, "gi")
 
 function normalizeTermMatch(raw: string): MicroGlossaryKey | null {
-  const low = raw.toLowerCase()
-  if (low === "tips") return "TIPS"
-  if (low === "oas") return "OAS"
-  if (low === "cot") return "COT"
-  if (low === "shapley r²") return "Shapley R²"
-  if (low === "hawkish") return "Hawkish"
-  if (low === "contango") return "Contango"
-  return null
+  return NORMALIZED_TERM_LOOKUP.get(raw.toLowerCase()) ?? null
 }
 
 export function GlossaryEnrichedText({ text }: { readonly text: string }) {

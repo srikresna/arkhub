@@ -4,6 +4,7 @@ import { useTerminal } from "@/context/TerminalContext"
 import type { I095CryptoInstBundle } from "@/lib/api"
 import { isFiniteNum as isNum } from "@/lib/i096Format"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
+import { Button } from "@/components/ui/button"
 import { FlowI095CryptoInstCard } from "@/workspaces/flow/FlowI095CryptoInstCard"
 import { FlowI096CryptoCharts } from "@/workspaces/flow/FlowI096CryptoCharts"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
@@ -61,8 +62,10 @@ export function formatNetflowMillions(v: number | null | undefined): string {
   return `Netflow ${v > 0 ? "+" : "-"}$${roundedAbs}M`
 }
 
+const CRYPTO_QUICK_SYMBOLS = ["BTCUSD", "ETHUSD"] as const
+
 export function DeskCryptoInstPage({ isId, deepBundles, asOfUtc }: DeskCryptoInstPageProps) {
-  const { openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance, openAssetDeepDive } = useTerminal()
   const data = (deepBundles?.i095_crypto_inst ?? null) as I095CryptoInstBundle | null
 
   const snapshot = useMemo(() => {
@@ -243,6 +246,25 @@ export function DeskCryptoInstPage({ isId, deepBundles, asOfUtc }: DeskCryptoIns
         alertCtaId="Pusat Alert"
         alertCtaEn="Alert Center"
       />
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-border bg-card px-3 py-2 text-xs">
+        <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+          {isId ? "Analisis Cepat Aset Kripto:" : "Quick Crypto Deep Dive:"}
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {CRYPTO_QUICK_SYMBOLS.map((sym) => (
+            <Button
+              key={sym}
+              variant="outline"
+              size="xs"
+              onClick={() => openAssetDeepDive(sym)}
+              className="font-mono-num border-[var(--accent-phi)]/45 text-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]/35"
+            >
+              {isId ? `Analisis ${sym} →` : `Analyze ${sym} →`}
+            </Button>
+          ))}
+        </div>
+      </div>
 
       <DeskRichChartSelector
         deskKey="crypto_inst"

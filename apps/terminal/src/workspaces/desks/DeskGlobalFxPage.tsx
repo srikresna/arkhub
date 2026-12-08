@@ -1,16 +1,13 @@
 import { useMemo, useState } from "react"
 import { ArrowRight } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
-import type {
-  FxG8InstitutionalBundle,
-  I095GlobalFxFlowsBundle,
-  I095VolPlumbingBundle
-} from "@/lib/api"
+import type { FxG8InstitutionalBundle, I095GlobalFxFlowsBundle, I095VolPlumbingBundle } from "@/lib/api"
 import { formatMofYenBillions, isFiniteNum as isNum } from "@/lib/i096Format"
 import { cn } from "@/lib/utils"
 import { CurrencyFlagBadge, CurrencyPairFlag } from "@/components/CurrencyFlagBadge"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { MacroI095GlobalFxCard } from "@/workspaces/macro/MacroI095GlobalFxCard"
 import { MacroI096GlobalCurvesCharts } from "@/workspaces/macro/MacroI096GlobalCurvesCharts"
 import { MacroI101G7CbMatrixCard } from "@/workspaces/macro/MacroI101G7CbMatrixCard"
@@ -30,17 +27,15 @@ import { FxG8InterventionTotPanel } from "./fx/FxG8InterventionTotPanel"
 
 type FxDeskTabId = "scorecard" | "heatmap" | "xccy" | "intervention" | "wire"
 
-const FX_DESK_TABS: readonly {
-  readonly id: FxDeskTabId
-  readonly labelId: string
-  readonly labelEn: string
-}[] = [
+const FX_DESK_TABS: readonly { readonly id: FxDeskTabId; readonly labelId: string; readonly labelEn: string }[] = [
   { id: "scorecard", labelId: "Skor CB & Jalur Rate", labelEn: "CB Scorecard & Rate Path" },
   { id: "heatmap", labelId: "Heatmap 8×8 (28 Pair)", labelEn: "8×8 Heatmap (28 Pairs)" },
-  { id: "xccy", labelId: "6-Pair XCCY, Kurva & Spillover", labelEn: "6-Pair XCCY, Curves & Spillover" },
+  { id: "xccy", labelId: "7-Pair XCCY, Kurva & Spillover", labelEn: "7-Pair XCCY, Curves & Spillover" },
   { id: "intervention", labelId: "Monitor Intervensi SNB / MoF & ToT", labelEn: "SNB / MoF Intervention & ToT" },
   { id: "wire", labelId: "COT / CVOL & Arus Berita & Pidato CB", labelEn: "COT / CVOL & CB Comms" }
 ]
+
+const FX_QUICK_SYMBOLS = ["DXY", "EURUSD", "USDJPY", "GBPUSD", "AUDUSD", "USDCHF"] as const
 
 const FX_DESK_GLOSSARY_TERMS: readonly { readonly termKey: string; readonly label: string }[] = [
   { termKey: "corra_canada", label: "CORRA" },
@@ -52,7 +47,7 @@ const FX_DESK_GLOSSARY_TERMS: readonly { readonly termKey: string; readonly labe
   { termKey: "boj_tankan_di", label: "Tankan" },
   { termKey: "imf_cofer_irfcl", label: "COFER" },
   { termKey: "tic_capital_flows", label: "TIC" },
-  { termKey: "fx_carry_crash_gate", label: "RQ-09" },
+  { termKey: "fx_carry_crash_gate", label: "Carry Gate" },
   { termKey: "dollar_smile_theory", label: "Dollar Smile" },
   { termKey: "imf_fiscal_impulse_capb", label: "CAPB Impulse" },
   { termKey: "twin_deficits_g8", label: "Twin Deficits" }
@@ -91,8 +86,7 @@ function fmtSignedBp(v: number | null | undefined): string {
 }
 
 export function formatBtpBundSpread(bp: number | null | undefined): string {
-  if (!isNum(bp)) return "ECB Data Portal"
-  return `BTP−Bund ${bp > 0 ? "+" : ""}${bp.toFixed(0)}bp`
+  return isNum(bp) ? `BTP−Bund ${bp > 0 ? "+" : ""}${bp.toFixed(0)}bp` : "ECB Data Portal"
 }
 
 interface CompactFiscalCountry {
@@ -113,9 +107,6 @@ interface CompactFiscalPayload {
   readonly summary?: {
     readonly us_minus_g7_balance_pp?: number | null
     readonly us_minus_g7_impulse_pp?: number | null
-    readonly expansionary_count?: number | null
-    readonly consolidation_count?: number | null
-    readonly neutral_count?: number | null
   } | null
   readonly countries?: readonly CompactFiscalCountry[] | null
 }
@@ -126,57 +117,86 @@ function fmtSignedPp(v: number | null | undefined, suffix = "pp"): string {
   return `${r > 0 ? "+" : ""}${r.toFixed(1)}${suffix}`
 }
 
-function localizeFiscalStance(
-  stance: string | null | undefined,
-  isId: boolean
-): { readonly label: string; readonly variant: "warn" | "profit" | "secondary" } {
+function localizeFiscalStance(stance: string | null | undefined, isId: boolean): { readonly label: string; readonly variant: "warn" | "profit" | "secondary" } {
   const up = (stance ?? "").toUpperCase()
   if (up === "EXPANSIONARY") return { label: isId ? "Ekspansi" : "Expansion", variant: "warn" }
   if (up === "CONSOLIDATION") return { label: isId ? "Konsolidasi" : "Consolidation", variant: "profit" }
   return { label: isId ? "Netral" : "Neutral", variant: "secondary" }
 }
 
+export function stripInlineMarkdown(raw: string): string {
+  return raw
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+export function computeFiscalStanceMix(
+  countries: readonly { readonly stance?: string | null }[]
+): { readonly expansionary: number; readonly neutral: number; readonly consolidation: number; readonly total: number } {
+  let expansionary = 0
+  let consolidation = 0
+  let neutral = 0
+  for (const c of countries) {
+    const up = (c.stance ?? "").toUpperCase()
+    if (up === "EXPANSIONARY") expansionary += 1
+    else if (up === "CONSOLIDATION") consolidation += 1
+    else neutral += 1
+  }
+  return { expansionary, neutral, consolidation, total: countries.length }
+}
+
+function sanitizeKalshiTitlesInBundles(deepBundles: Record<string, unknown> | null | undefined): Record<string, unknown> | null | undefined {
+  if (!deepBundles || typeof deepBundles !== "object") return deepBundles
+  const i098 = deepBundles.i098_cross_asset as Record<string, unknown> | null | undefined
+  const pm = i098?.predictionMarkets as Record<string, unknown> | null | undefined
+  const themes = pm?.themes as Record<string, unknown> | null | undefined
+  if (!i098 || !pm || !themes || typeof themes !== "object") return deepBundles
+  const cleanThemes: Record<string, unknown> = {}
+  for (const [themeKey, block] of Object.entries(themes)) {
+    if (!block || typeof block !== "object") {
+      cleanThemes[themeKey] = block
+      continue
+    }
+    const rec = block as Record<string, unknown>
+    const contracts = Array.isArray(rec.contracts)
+      ? rec.contracts.map((item) => {
+          if (!item || typeof item !== "object") return item
+          const c = item as Record<string, unknown>
+          return typeof c.title === "string" ? { ...c, title: stripInlineMarkdown(c.title) } : c
+        })
+      : rec.contracts
+    cleanThemes[themeKey] = { ...rec, contracts }
+  }
+  return { ...deepBundles, i098_cross_asset: { ...i098, predictionMarkets: { ...pm, themes: cleanThemes } } }
+}
+
 export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPageProps) {
-  const { openSeriesProvenance, setPage } = useTerminal()
+  const { openSeriesProvenance, openAssetDeepDive, setPage } = useTerminal()
   const [activeTab, setActiveTab] = useState<FxDeskTabId>("scorecard")
   const sanitizedBundles = useMemo(() => sanitizeGlobalFxBundles(deepBundles), [deepBundles])
+  const kalshiCleanBundles = useMemo(() => sanitizeKalshiTitlesInBundles(deepBundles), [deepBundles])
   const data = (deepBundles?.i095_global_fx_flows ?? null) as I095GlobalFxFlowsBundle | null
   const fxG8 = (deepBundles?.fx_g8_institutional ?? null) as FxG8InstitutionalBundle | null
   const volPlumb = (deepBundles?.i095_vol_plumbing ?? null) as I095VolPlumbingBundle | null
   const fiscal = (deepBundles?.g8_fiscal_divergence ?? null) as CompactFiscalPayload | null
-  const fiscalCountries = useMemo(
-    () => (Array.isArray(fiscal?.countries) ? fiscal.countries.slice(0, 8) : []),
-    [fiscal?.countries]
-  )
+  const fiscalCountries = useMemo(() => (Array.isArray(fiscal?.countries) ? fiscal.countries.slice(0, 8) : []), [fiscal?.countries])
+  const fiscalMix = useMemo(() => computeFiscalStanceMix(fiscalCountries), [fiscalCountries])
 
   const stressInputs = useMemo(() => {
     const fsiTotal = volPlumb?.ofr_fsi?.total ?? null
-    const crossVol = (deepBundles?.cross_asset_vol ?? null) as {
-      readonly items?: readonly { readonly series_id?: string; readonly value?: number | null }[]
-    } | null
-    const crossItems = crossVol?.items ?? []
+    const crossItems = ((deepBundles?.cross_asset_vol ?? null) as { readonly items?: readonly { readonly series_id?: string; readonly value?: number | null }[] } | null)?.items ?? []
     const vixRow = crossItems.find((r) => (r.series_id ?? "").toUpperCase() === "FRED:VIXCLS")
     const moveRow = crossItems.find((r) => (r.series_id ?? "").toUpperCase() === "YAHOO:MOVE")
     const xccyPairs = data?.fx_xccy_term_structure?.pairs ?? []
     const xccy7Entries = Object.values(fxG8?.xccy_7pairs ?? {})
     const xccyShortageActive =
-      xccyPairs.some((p) => {
-        const s = String(p.state ?? "").toUpperCase()
-        return s === "USD_SHORTAGE" || s === "SHORTAGE"
-      }) ||
-      xccy7Entries.some((p) => {
-        const s = String(p?.state ?? "").toUpperCase()
-        return (
-          String(p?.status ?? "").toLowerCase() === "ok" &&
-          (s === "USD_SHORTAGE" || s === "SHORTAGE")
-        )
-      })
-    return {
-      fsiTotal,
-      vix: isNum(vixRow?.value) ? vixRow.value : null,
-      move: isNum(moveRow?.value) ? moveRow.value : null,
-      xccyShortageActive
-    }
+      xccyPairs.some((p) => { const s = String(p.state ?? "").toUpperCase(); return s === "USD_SHORTAGE" || s === "SHORTAGE" }) ||
+      xccy7Entries.some((p) => { const s = String(p?.state ?? "").toUpperCase(); return String(p?.status ?? "").toLowerCase() === "ok" && (s === "USD_SHORTAGE" || s === "SHORTAGE") })
+    return { fsiTotal, vix: isNum(vixRow?.value) ? vixRow.value : null, move: isNum(moveRow?.value) ? moveRow.value : null, xccyShortageActive }
   }, [data?.fx_xccy_term_structure?.pairs, deepBundles?.cross_asset_vol, fxG8?.xccy_7pairs, volPlumb])
 
   const kpis = useMemo(() => {
@@ -189,17 +209,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
     const snb = fxG8?.intervention_tot_radar?.snb_sight_deposits ?? null
     const diff = fxG8?.policy_diffusion ?? null
     const mofVal = mof?.outward_bonds_100m_jpy
-    const mofFlowTag = isNum(mofVal)
-      ? mofVal < 0
-        ? isId
-          ? "Repatriasi (JPY+)"
-          : "Repatriation (JPY+)"
-        : mofVal > 0
-          ? isId
-            ? "Outflow (JPY−)"
-            : "Outflow (JPY−)"
-          : null
-      : null
+    const mofFlowTag = isNum(mofVal) ? (mofVal < 0 ? (isId ? "Repatriasi (JPY+)" : "Repatriation (JPY+)") : mofVal > 0 ? "Outflow (JPY−)" : null) : null
     const mofDate = mof?.ts?.slice(0, 10) ?? "Japan MoF Weekly"
 
     return [
@@ -210,13 +220,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         value: fmtSignedBp(eur?.front_3m_bp),
         sub: eur?.rate_quality === "ois_exact" ? "OIS Exact" : humanizeDeskToken(eur?.state, "IMM CIP"),
         sid: "XCCY:EURUSD_3M",
-        tone: !isNum(eur?.front_3m_bp)
-          ? "neutral"
-          : eur.front_3m_bp <= -25
-            ? "loss"
-            : eur.front_3m_bp <= -15
-              ? "warn"
-              : "profit"
+        tone: !isNum(eur?.front_3m_bp) ? "neutral" : eur.front_3m_bp <= -25 ? "loss" : eur.front_3m_bp <= -15 ? "warn" : "profit"
       },
       {
         label: "USDJPY 3M XCCY",
@@ -225,13 +229,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         value: fmtSignedBp(jpy?.front_3m_bp),
         sub: jpy?.rate_quality === "secured_repo_curve" ? "JSDA GC Repo" : humanizeDeskToken(jpy?.state, "IMM CIP"),
         sid: "XCCY:USDJPY_3M",
-        tone: !isNum(jpy?.front_3m_bp)
-          ? "neutral"
-          : jpy.front_3m_bp <= -45
-            ? "loss"
-            : jpy.front_3m_bp <= -30
-              ? "warn"
-              : "profit"
+        tone: !isNum(jpy?.front_3m_bp) ? "neutral" : jpy.front_3m_bp <= -45 ? "loss" : jpy.front_3m_bp <= -30 ? "warn" : "profit"
       },
       {
         label: "GBPUSD 3M XCCY",
@@ -240,11 +238,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         value: fmtSignedBp(gbp?.front_3m_bp),
         sub: gbp?.rate_quality === "ois_exact" ? "BoE SONIA OIS" : humanizeDeskToken(gbp?.state, "IMM CIP"),
         sid: "XCCY:GBPUSD_3M",
-        tone: !isNum(gbp?.front_3m_bp)
-          ? "neutral"
-          : gbp.front_3m_bp <= -25
-            ? "loss"
-            : "profit"
+        tone: !isNum(gbp?.front_3m_bp) ? "neutral" : gbp.front_3m_bp <= -25 ? "loss" : "profit"
       },
       {
         label: "SNB Sight 4W Z",
@@ -268,14 +262,8 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         label: diff ? "G8 CB Diffusion" : "ECB Excess Liq",
         flagPair: null as string | null,
         flagCcy: diff ? null : "EUR",
-        value: diff
-          ? `${diff.net_diffusion_pct > 0 ? "+" : ""}${diff.net_diffusion_pct.toFixed(0)}%`
-          : isNum(ecb?.excess_liq_eur_b)
-            ? `€${(ecb.excess_liq_eur_b / 1000).toFixed(2)}T`
-            : "—",
-        sub: diff
-          ? `${diff.hiking_count}H · ${diff.holding_count}N · ${diff.cutting_count}C`
-          : formatBtpBundSpread(ecb?.btp_bund_bp),
+        value: diff ? `${diff.net_diffusion_pct > 0 ? "+" : ""}${diff.net_diffusion_pct.toFixed(0)}%` : isNum(ecb?.excess_liq_eur_b) ? `€${(ecb.excess_liq_eur_b / 1000).toFixed(2)}T` : "—",
+        sub: diff ? `${diff.hiking_count}H · ${diff.holding_count}N · ${diff.cutting_count}C` : formatBtpBundSpread(ecb?.btp_bund_bp),
         sid: diff ? "FXG8:POLICY_DIFFUSION_PCT" : "ECB:EXCESS_LIQ",
         tone: diff && diff.net_diffusion_pct >= 25 ? "warn" : "neutral"
       }
@@ -287,24 +275,21 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {kpis.map((k) => {
           const color =
-            k.tone === "loss"
-              ? "var(--semantic-loss)"
-              : k.tone === "warn"
-                ? "var(--semantic-warn)"
-                : k.tone === "profit"
-                  ? "var(--semantic-profit)"
-                  : "var(--ink-primary)"
+            k.tone === "loss" ? "var(--semantic-loss)" : k.tone === "warn" ? "var(--semantic-warn)" : k.tone === "profit" ? "var(--semantic-profit)" : "var(--ink-primary)"
           return (
             <button
               key={k.label}
               type="button"
               onClick={() => openSeriesProvenance(k.sid)}
-              className="cursor-pointer rounded-[6px] border border-border bg-card p-3 text-left transition-colors hover:border-[var(--accent-phi)]"
+              className={cn(
+                "cursor-pointer rounded-[6px] border bg-[var(--bg-surface)] p-3 text-left text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-phi)]",
+                k.sid === "SNB:SIGHT_DEPOSITS_TOTAL" && k.tone === "loss" ? "border-[var(--semantic-loss)]/60" : "border-border"
+              )}
             >
               <div className="flex items-center gap-1.5">
                 {k.flagPair && <CurrencyPairFlag symbol={k.flagPair} size="xs" />}
                 {!k.flagPair && k.flagCcy && <CurrencyFlagBadge currency={k.flagCcy} size="xs" />}
-                <span className="font-mono-num truncate text-[10px] font-semibold text-[var(--ink-muted)] uppercase">
+                <span className="font-mono-num truncate text-[10px] font-semibold text-[var(--ink-secondary)] uppercase">
                   {k.label}
                 </span>
               </div>
@@ -319,17 +304,31 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         })}
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-border bg-card px-3 py-2 text-xs">
+        <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-secondary)] uppercase">
+          {isId ? "Analisis Cepat Pasangan FX:" : "Quick FX Deep Dive:"}
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {FX_QUICK_SYMBOLS.map((sym) => (
+            <Button
+              key={sym}
+              variant="outline"
+              size="xs"
+              onClick={() => openAssetDeepDive(sym)}
+              className="font-mono-num border-[var(--accent-phi)]/45 text-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]/35"
+            >
+              {isId ? `Analisis ${sym} →` : `Analyze ${sym} →`}
+            </Button>
+          ))}
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[6px] border border-border bg-card px-3 py-2 text-xs">
         <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
           {isId ? "Istilah Kunci FX G8:" : "G8 FX Key Terms:"}
         </span>
         {FX_DESK_GLOSSARY_TERMS.map((item) => (
-          <GlossaryTerm
-            key={`${item.termKey}-${item.label}`}
-            termKey={item.termKey}
-            label={item.label}
-            className="font-mono-num text-[11px]"
-          />
+          <GlossaryTerm key={`${item.termKey}-${item.label}`} termKey={item.termKey} label={item.label} className="font-mono-num text-[11px]" />
         ))}
       </div>
 
@@ -364,28 +363,15 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
 
       {activeTab === "scorecard" && (
         <div className="space-y-4">
-          <FxG8CentralBankScorecard
-            isId={isId}
-            scorecard={fxG8?.cb_scorecard}
-            pbocPolicyRate={data?.bis?.policy_pboc ?? null}
-          />
+          <FxG8CentralBankScorecard isId={isId} scorecard={fxG8?.cb_scorecard} pbocPolicyRate={data?.bis?.policy_pboc ?? null} />
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
             <div className="min-w-0 xl:col-span-7">
-              <MacroI106DollarSmileCard
-                isId={isId}
-                deepBundles={deepBundles}
-                asOfUtc={asOfUtc}
-                compact
-              />
+              <MacroI106DollarSmileCard isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} compact />
             </div>
             <div className="min-w-0 xl:col-span-5">
               <FunnelPanel
                 className="min-w-0 max-w-full"
-                title={
-                  isId
-                    ? "Divergensi Fiskal G8 · IMF CAPB & Twin Deficits"
-                    : "G8 Fiscal Divergence · IMF CAPB & Twin Deficits"
-                }
+                title={isId ? "Divergensi Fiskal G8 · IMF CAPB & Twin Deficits" : "G8 Fiscal Divergence · IMF CAPB & Twin Deficits"}
                 stage="LOCAL"
                 glossaryKey="imf_fiscal_impulse_capb"
                 asOfUtc={fiscal?.as_of ?? asOfUtc}
@@ -410,11 +396,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
               >
                 {!fiscal || fiscalCountries.length === 0 ? (
                   <div className="hairline-subtle flex h-44 flex-col items-center justify-center gap-2 p-4 text-center text-xs text-[var(--ink-muted)]">
-                    <span>
-                      {isId
-                        ? "Menunggu snapshot IMF WEO G8 Fiscal Divergence."
-                        : "Awaiting IMF WEO G8 Fiscal Divergence snapshot."}
-                    </span>
+                    <span>{isId ? "Menunggu snapshot IMF WEO G8 Fiscal Divergence." : "Awaiting IMF WEO G8 Fiscal Divergence snapshot."}</span>
                     <button
                       type="button"
                       onClick={() => setPage("liq_fiscal")}
@@ -428,27 +410,17 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
                   <div className="space-y-3 text-xs">
                     <div className="grid grid-cols-3 gap-2">
                       <div className="rounded-[5px] border border-border bg-secondary/40 p-2">
-                        <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
-                          {isId ? "Defisit US vs G7" : "US vs G7 Bal"}
-                        </div>
-                        <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
-                          {fmtSignedPp(fiscal.summary?.us_minus_g7_balance_pp)}
-                        </div>
+                        <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">{isId ? "Defisit US vs G7" : "US vs G7 Bal"}</div>
+                        <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">{fmtSignedPp(fiscal.summary?.us_minus_g7_balance_pp)}</div>
                       </div>
                       <div className="rounded-[5px] border border-border bg-secondary/40 p-2">
-                        <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
-                          {isId ? "Impuls US vs G7" : "US vs G7 Imp"}
-                        </div>
-                        <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--accent-phi)]">
-                          {fmtSignedPp(fiscal.summary?.us_minus_g7_impulse_pp)}
-                        </div>
+                        <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">{isId ? "Impuls US vs G7" : "US vs G7 Imp"}</div>
+                        <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--accent-phi)]">{fmtSignedPp(fiscal.summary?.us_minus_g7_impulse_pp)}</div>
                       </div>
                       <div className="rounded-[5px] border border-border bg-secondary/40 p-2">
-                        <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">
-                          {isId ? "Sikap Fiskal" : "Stance Mix"}
-                        </div>
+                        <div className="font-mono-num text-[9px] text-[var(--ink-muted)] uppercase">{isId ? "Sikap Fiskal" : "Stance Mix"}</div>
                         <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
-                          {`${fiscal.summary?.expansionary_count ?? 0}E · ${fiscal.summary?.neutral_count ?? 0}N · ${fiscal.summary?.consolidation_count ?? 0}C`}
+                          {`${fiscalMix.expansionary}E · ${fiscalMix.neutral}N · ${fiscalMix.consolidation}C`}
                         </div>
                       </div>
                     </div>
@@ -460,9 +432,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
                             <th className="px-2 py-1.5">{isId ? "Ekonomi" : "Economy"}</th>
                             <th className="px-2 py-1.5 text-right">{isId ? "Defisit" : "Balance"}</th>
                             <th className="px-2 py-1.5 text-right">{isId ? "Impuls" : "Impulse"}</th>
-                            <th className="px-2 py-1.5 text-right">
-                              <GlossaryTerm termKey="twin_deficits_g8" label="Twin" className="text-[9px]" />
-                            </th>
+                            <th className="px-2 py-1.5 text-right"><GlossaryTerm termKey="twin_deficits_g8" label="Twin" className="text-[9px]" /></th>
                             <th className="px-2 py-1.5 text-right">{isId ? "Sikap" : "Stance"}</th>
                           </tr>
                         </thead>
@@ -489,17 +459,11 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
                                     <span className="font-semibold text-foreground">{iso3}</span>
                                   </div>
                                 </td>
-                                <td className="px-2 py-1.5 text-right text-foreground">
-                                  {isNum(c.fiscal_balance_pct) ? `${c.fiscal_balance_pct.toFixed(1)}%` : "—"}
-                                </td>
+                                <td className="px-2 py-1.5 text-right text-foreground">{isNum(c.fiscal_balance_pct) ? `${c.fiscal_balance_pct.toFixed(1)}%` : "—"}</td>
                                 <td
                                   className="px-2 py-1.5 text-right font-semibold"
                                   style={{
-                                    color: !isNum(c.fiscal_impulse_pp) || Math.abs(c.fiscal_impulse_pp) < 0.05
-                                      ? "var(--ink-secondary)"
-                                      : c.fiscal_impulse_pp > 0
-                                        ? "var(--semantic-warn)"
-                                        : "var(--semantic-profit)"
+                                    color: !isNum(c.fiscal_impulse_pp) || Math.abs(c.fiscal_impulse_pp) < 0.05 ? "var(--ink-secondary)" : c.fiscal_impulse_pp > 0 ? "var(--semantic-warn)" : "var(--semantic-profit)"
                                   }}
                                 >
                                   {fmtSignedPp(c.fiscal_impulse_pp)}
@@ -508,9 +472,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
                                   {isNum(c.twin_balance_pct) ? `${c.twin_balance_pct > 0 ? "+" : ""}${c.twin_balance_pct.toFixed(1)}%` : "—"}
                                 </td>
                                 <td className="px-2 py-1.5 text-right">
-                                  <Badge variant={stanceBadge.variant} className="text-[9px]">
-                                    {stanceBadge.label}
-                                  </Badge>
+                                  <Badge variant={stanceBadge.variant} className="text-[9px]">{stanceBadge.label}</Badge>
                                 </td>
                               </tr>
                             )
@@ -520,9 +482,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
                     </div>
 
                     <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
-                      <span className="font-mono-num">
-                        IMF WEO {fiscal.actual_year ?? ""}
-                      </span>
+                      <span className="font-mono-num">IMF WEO {fiscal.actual_year ?? ""}</span>
                       <button
                         type="button"
                         onClick={() => setPage("liq_fiscal")}
@@ -542,9 +502,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         </div>
       )}
 
-      {activeTab === "heatmap" && (
-        <FxG8HeatmapMatrix isId={isId} heatmap={fxG8?.heatmap_matrix} />
-      )}
+      {activeTab === "heatmap" && <FxG8HeatmapMatrix isId={isId} heatmap={fxG8?.heatmap_matrix} />}
 
       {activeTab === "xccy" && (
         <div className="space-y-4">
@@ -558,19 +516,13 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
           />
           <DeskRichChartSelector
             deskKey="global_fx"
-            titleId="Grafik Historis Interaktif · 6-Pair XCCY, SNB/ToT, Arus MoF/TIC, BIS GLI & COFER"
-            titleEn="Interactive Historical Hub · 6-Pair XCCY, SNB/ToT, MoF/TIC Flows, BIS GLI & COFER"
+            titleId="Grafik Historis Interaktif · 7-Pair XCCY, SNB/ToT, Arus MoF/TIC, BIS GLI & COFER"
+            titleEn="Interactive Historical Hub · 7-Pair XCCY, SNB/ToT, MoF/TIC Flows, BIS GLI & COFER"
             seriesOptions={GLOBAL_FX_CHART_SERIES}
             wikiSlug="/desks/g8-fx-central-banks/"
           />
           <MacroI096GlobalCurvesCharts isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
-          <MacroI095GlobalFxCard
-            isId={isId}
-            deepBundles={sanitizedBundles}
-            asOfUtc={asOfUtc}
-            focus="rates"
-            hideDeskLink
-          />
+          <MacroI095GlobalFxCard isId={isId} deepBundles={sanitizedBundles} asOfUtc={asOfUtc} focus="rates" hideDeskLink />
           <MacroFairValueCard isId={isId} defaultAnchor="EURUSD" />
         </div>
       )}
@@ -586,19 +538,14 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
             move={stressInputs.move}
             xccyShortageActive={stressInputs.xccyShortageActive}
           />
-          <DeskI098GlobalFxPanel isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
+          <DeskI098GlobalFxPanel isId={isId} deepBundles={kalshiCleanBundles} asOfUtc={asOfUtc} />
         </div>
       )}
 
       {activeTab === "wire" && (
         <div className="space-y-4">
           <FxG8CbNewsToneWire isId={isId} wire={fxG8?.cb_tone_wire} />
-          <FlowI096CotExpandedCard
-            isId={isId}
-            deepBundles={deepBundles}
-            asOfUtc={asOfUtc}
-            cotGroupFilter="fx"
-          />
+          <FlowI096CotExpandedCard isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} cotGroupFilter="fx" />
         </div>
       )}
     </div>

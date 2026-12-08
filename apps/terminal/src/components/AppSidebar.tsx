@@ -41,9 +41,7 @@ import {
   type NavGroupId,
   type PageId
 } from "@/lib/navigation"
-import { formatAgeShort } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
 import { BrandMark } from "@/components/BrandMark"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -91,15 +89,15 @@ const BEGINNER_CORE_PAGES: readonly PageId[] = [
   "events_news"
 ]
 
-const DEFAULT_OPEN_GROUPS: Readonly<Record<NavGroupId, boolean>> = {
+export const DEFAULT_OPEN_GROUPS: Readonly<Record<NavGroupId, boolean>> = {
   overview_group: true,
   macro_group: false,
   liquidity_group: false,
   risk_group: false,
   flows_group: false,
-  events_group: false,
-  assets_group: false,
-  desks_group: true,
+  events_group: true,
+  assets_group: true,
+  desks_group: false,
   quant_group: false
 }
 
@@ -132,15 +130,11 @@ function SidebarTree({
   showHideButton,
   onNavigate,
   assets,
-  sseConnected,
-  lastSyncUtc,
   catalogCount
 }: {
   readonly showHideButton: boolean
   readonly onNavigate?: () => void
   readonly assets: readonly SidebarAssetSummary[]
-  readonly sseConnected: boolean
-  readonly lastSyncUtc: string | null
   readonly catalogCount?: number
 }) {
   const {
@@ -149,11 +143,9 @@ function SidebarTree({
     activeSymbol,
     openAssetDeepDive,
     locale,
-    timezone,
     uiMode,
     setUiMode,
     watchlist,
-    setHealthDrawerOpen,
     sidebarCollapsed,
     toggleSidebarCollapsed
   } = useTerminal()
@@ -217,7 +209,7 @@ function SidebarTree({
                 type="button"
                 aria-expanded={!sidebarCollapsed}
                 onClick={toggleSidebarCollapsed}
-                className="hidden size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-muted)] transition-colors hover:bg-secondary hover:text-foreground lg:inline-flex"
+                className="hidden size-7 cursor-pointer items-center justify-center rounded-[4px] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] lg:inline-flex"
                 aria-label={isId ? "Sembunyikan sidebar (Ctrl+B)" : "Hide sidebar (⌘B)"}
               >
                 <SidebarSimple size={15} />
@@ -233,13 +225,13 @@ function SidebarTree({
       <ScrollArea className="min-h-0 flex-1">
         <nav aria-label="Data Platform Navigation" className="w-full min-w-0 space-y-1 px-2.5 pt-2.5 pb-10">
           {watchlist.length > 0 && (
-            <div className="mb-2 space-y-1.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/75 p-2">
+            <div className="mb-2 space-y-1.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2">
               <div className="flex items-center justify-between px-0.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-phi)]">
-                  <Star size={11} weight="fill" />
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--ink-primary)]">
+                  <Star size={11} weight="fill" className="text-[var(--accent-phi)]" />
                   {isId ? "Watchlist Saya" : "My Watchlist"}
                 </span>
-                <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                <span className="font-mono-num text-[10px] font-medium text-[var(--ink-secondary)]">
                   {watchlist.length}
                 </span>
               </div>
@@ -261,7 +253,7 @@ function SidebarTree({
                       className={cn(
                         "font-mono-num inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-[4px] border px-2 py-1 text-[11px] transition-colors sm:min-h-0 sm:px-1.5 sm:py-0.5 sm:text-[10px]",
                         isSel
-                          ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                          ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--ink-primary)]"
                           : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
                       )}
                     >
@@ -276,7 +268,7 @@ function SidebarTree({
 
           {uiMode === "beginner" ? (
             <div className="space-y-1.5">
-              <div className="px-2 py-1 text-[11px] font-semibold text-[var(--ink-muted)]">
+              <div className="px-2 py-1 text-[11px] font-semibold text-[var(--ink-secondary)]">
                 {isId ? "5 Menu Harian (Mode Pemula)" : "5 Daily Core Pages (Beginner)"}
               </div>
               <div className="space-y-0.5">
@@ -294,7 +286,7 @@ function SidebarTree({
                         "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-[5px] px-2.5 py-2 text-left transition-[color,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)]",
                         active
                           ? "bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
-                          : "text-[var(--ink-secondary)] hover:bg-secondary hover:text-foreground"
+                          : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
                       )}
                     >
                       <Icon size={15} weight={active ? "fill" : "regular"} className="shrink-0" />
@@ -309,7 +301,7 @@ function SidebarTree({
                   variant="outline"
                   size="xs"
                   onClick={() => setUiMode("quant")}
-                  className="w-full justify-center gap-1.5 border-[var(--accent-phi)]/40 text-[11px] text-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]/50"
+                  className="w-full justify-center gap-1.5 border-[var(--border-strong)] bg-[var(--bg-surface)] text-[11px] font-semibold text-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]"
                 >
                   <LockOpen size={12} />
                   <span>{isId ? "Buka Semua Menu (Mode Pro)" : "Open All Menus (Pro Mode)"}</span>
@@ -327,15 +319,15 @@ function SidebarTree({
                     aria-expanded={isOpen}
                     onClick={() => toggleGroup(group.id)}
                     className={cn(
-                      "flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[4px] px-2 py-1.5 text-left transition-colors hover:bg-secondary/60",
-                      hasActiveChild && !isOpen && "bg-[var(--accent-phi-soft)]/45"
+                      "flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[4px] px-2 py-1.5 text-left transition-colors hover:bg-[var(--bg-subtle)]",
+                      hasActiveChild && !isOpen && "bg-[var(--accent-phi-soft)]"
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span
                         className={cn(
                           "truncate text-[11px] font-semibold",
-                          hasActiveChild ? "text-[var(--accent-phi)]" : "text-[var(--ink-muted)]"
+                          hasActiveChild ? "text-[var(--accent-phi)]" : "text-[var(--ink-secondary)]"
                         )}
                       >
                         {isId ? group.labelId : group.labelEn}
@@ -345,9 +337,9 @@ function SidebarTree({
                       )}
                     </span>
                     {isOpen ? (
-                      <CaretDown size={11} className="shrink-0 text-[var(--ink-muted)]" />
+                      <CaretDown size={11} className="shrink-0 text-[var(--ink-secondary)]" />
                     ) : (
-                      <CaretRight size={11} className="shrink-0 text-[var(--ink-muted)]" />
+                      <CaretRight size={11} className="shrink-0 text-[var(--ink-secondary)]" />
                     )}
                   </button>
 
@@ -372,13 +364,13 @@ function SidebarTree({
                               "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-[5px] px-2.5 py-1.5 text-left transition-[color,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)]",
                               active
                                 ? "bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
-                                : "text-[var(--ink-secondary)] hover:bg-secondary hover:text-foreground"
+                                : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
                             )}
                           >
                             <Icon size={15} weight={active ? "fill" : "regular"} className="shrink-0" />
                             <span className="min-w-0 flex-1 truncate text-xs">{label}</span>
                             {badgeText && (
-                              <span className="font-mono-num shrink-0 rounded-[3px] border border-border bg-background/70 px-1 py-0.2 text-[9px] text-[var(--ink-muted)]">
+                              <span className="font-mono-num shrink-0 rounded-[3px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1 py-0.2 text-[9px] text-[var(--ink-secondary)]">
                                 {badgeText}
                               </span>
                             )}
@@ -392,7 +384,7 @@ function SidebarTree({
                             type="button"
                             aria-expanded={assetsExpanded}
                             onClick={() => setAssetsExpanded((prev) => !prev)}
-                            className="font-mono-num flex w-full cursor-pointer items-center justify-between rounded-[4px] px-2 py-1 text-[10px] text-[var(--ink-muted)] hover:bg-secondary hover:text-foreground"
+                            className="font-mono-num flex w-full cursor-pointer items-center justify-between rounded-[4px] px-2 py-1 text-[10px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
                           >
                             <span className="truncate">
                               {isId ? "Pilih Cepat 39 Aset" : "Quick Pick 39 Assets"}
@@ -405,10 +397,10 @@ function SidebarTree({
                           </button>
 
                           {assetsExpanded && (
-                            <div className="mt-1 space-y-2 border-l border-border pl-2">
+                            <div className="mt-1 space-y-2 border-l border-[var(--border-subtle)] pl-2">
                               {ASSET_GROUPS_ORDER.map((ag) => (
                                 <div key={ag.group} className="space-y-0.5">
-                                  <div className="px-1 text-[10px] font-medium text-[var(--ink-muted)]">
+                                  <div className="px-1 text-[10px] font-medium text-[var(--ink-secondary)]">
                                     {isId ? ag.labelId : ag.labelEn}
                                   </div>
                                   <div className="flex flex-wrap gap-1.5 sm:gap-1">
@@ -429,8 +421,8 @@ function SidebarTree({
                                           className={cn(
                                             "font-mono-num inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-[3px] border px-2 py-1 text-[11px] transition-colors sm:min-h-0 sm:px-1.5 sm:py-0.5 sm:text-[10px]",
                                             isSel
-                                              ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
-                                              : "border-border bg-secondary/60 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-foreground"
+                                              ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] font-semibold text-[var(--ink-primary)]"
+                                              : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
                                           )}
                                         >
                                           {verdict && <span className={cn("size-1.5 rounded-full", dotColor)} />}
@@ -492,37 +484,6 @@ function SidebarTree({
           </TooltipTrigger>
           <TooltipContent side="top">Research Wiki (research.srikresna.tech)</TooltipContent>
         </Tooltip>
-
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              onClick={() => {
-                onNavigate?.()
-                setHealthDrawerOpen(true)
-              }}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] text-[var(--ink-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
-            >
-              <span className="flex min-w-0 items-center gap-1.5">
-                <span
-                  className={cn(
-                    "size-2 shrink-0 rounded-full",
-                    sseConnected ? "bg-[var(--semantic-profit)]" : "bg-[var(--semantic-warn)]"
-                  )}
-                />
-                <span className="font-mono-num truncate text-[var(--ink-secondary)]">
-                  {sseConnected ? "Live" : isId ? "Berkala" : "Scheduled"} · {timezone}
-                </span>
-              </span>
-              <Badge variant="outline" className="shrink-0 text-[9px]">
-                {formatAgeShort(lastSyncUtc)}
-              </Badge>
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="top">
-            {isId ? "Status Kesegaran Data" : "Data Freshness Status"}
-          </TooltipContent>
-        </Tooltip>
       </div>
     </div>
   )
@@ -530,8 +491,6 @@ function SidebarTree({
 
 export function AppSidebar({
   assets,
-  sseConnected,
-  lastSyncUtc,
   catalogCount
 }: AppSidebarProps) {
   const { sidebarCollapsed, mobileSidebarOpen, setMobileSidebarOpen, locale } = useTerminal()
@@ -550,15 +509,13 @@ export function AppSidebar({
         aria-hidden={sidebarCollapsed}
         className={cn(
           "fixed inset-y-0 left-0 z-30 hidden h-dvh overflow-hidden transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] lg:block",
-          sidebarCollapsed ? "w-0 border-r-0" : "w-64 border-r border-border"
+          sidebarCollapsed ? "w-0 border-r-0" : "w-64 border-r border-[var(--border-subtle)]"
         )}
       >
         <div className={cn("h-full w-64", sidebarCollapsed && "invisible")}>
           <SidebarTree
             showHideButton
             assets={assets}
-            sseConnected={sseConnected}
-            lastSyncUtc={lastSyncUtc}
             catalogCount={catalogCount}
           />
         </div>
@@ -575,8 +532,6 @@ export function AppSidebar({
             showHideButton={false}
             onNavigate={() => setMobileSidebarOpen(false)}
             assets={assets}
-            sseConnected={sseConnected}
-            lastSyncUtc={lastSyncUtc}
             catalogCount={catalogCount}
           />
         </SheetContent>

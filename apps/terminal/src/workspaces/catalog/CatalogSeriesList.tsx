@@ -66,6 +66,25 @@ export function CatalogFilterHeader({
   category,
   onCategoryChange
 }: CatalogFilterHeaderProps) {
+  const numLocale = isId ? "id-ID" : "en-US"
+  const formattedTotalSeries =
+    typeof catalog?.totalSeries === "number"
+      ? catalog.totalSeries.toLocaleString(numLocale)
+      : "—"
+  const formattedWithData =
+    typeof catalog?.totalWithData === "number"
+      ? catalog.totalWithData.toLocaleString(numLocale)
+      : null
+  const formattedFiltered = filteredCount.toLocaleString(numLocale)
+  const searchPlaceholder =
+    typeof catalog?.totalSeries === "number"
+      ? isId
+        ? `Cari di ${formattedTotalSeries} seri (DFII10, WALCL, CPI, PRICE:XAUUSD, NYFED...)`
+        : `Search ${formattedTotalSeries} series (DFII10, WALCL, CPI, PRICE:XAUUSD, NYFED...)`
+      : isId
+        ? "Cari seri katalog (DFII10, WALCL, CPI, PRICE:XAUUSD, NYFED...)"
+        : "Search catalog series (DFII10, WALCL, CPI, PRICE:XAUUSD, NYFED...)"
+
   return (
     <>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -74,11 +93,11 @@ export function CatalogFilterHeader({
             {isId ? "Total Seri Katalog" : "Total Catalog Series"}
           </div>
           <div className="font-mono-num mt-1 text-xl font-semibold text-foreground">
-            {catalog?.totalSeries ?? "—"}
+            {formattedTotalSeries}
           </div>
           <div className="text-[10px] text-[var(--ink-secondary)]">
-            {catalog
-              ? `${catalog.totalWithData} ${isId ? "aktif berisi data" : "with observations"}`
+            {formattedWithData
+              ? `${formattedWithData} ${isId ? "aktif berisi data" : "with observations"}`
               : "—"}
           </div>
         </Card>
@@ -109,7 +128,7 @@ export function CatalogFilterHeader({
             {isId ? "Hasil Filter Saat Ini" : "Matching Series"}
           </div>
           <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--semantic-profit)]">
-            {filteredCount}
+            {formattedFiltered}
           </div>
           <div className="text-[10px] text-[var(--ink-secondary)]">
             {isId ? "Klik seri untuk grafik & verdict" : "Click any series for chart & verdict"}
@@ -127,11 +146,7 @@ export function CatalogFilterHeader({
             <Input
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder={
-                isId
-                  ? "Cari seri (DFII10, WALCL, CPI, PRICE:XAUUSD, NYFED, BREADTH...)"
-                  : "Search series (DFII10, WALCL, CPI, PRICE:XAUUSD, NYFED, BREADTH...)"
-              }
+              placeholder={searchPlaceholder}
               className="h-8 pl-8 text-xs"
             />
           </div>
@@ -181,6 +196,7 @@ interface CatalogSeriesListProps {
   readonly isId: boolean
   readonly items: readonly WatchCatalogSeriesItem[]
   readonly selectedSeriesId: string
+  readonly autoFollowSelected?: boolean
   readonly onSelectSeries: (seriesId: string) => void
 }
 
@@ -188,20 +204,21 @@ export function CatalogSeriesList({
   isId,
   items,
   selectedSeriesId,
+  autoFollowSelected = false,
   onSelectSeries
 }: CatalogSeriesListProps) {
   const [page, setPage] = useState(1)
   const [extraCount, setExtraCount] = useState(0)
 
   useEffect(() => {
-    const idx = items.findIndex((item) => item.seriesId === selectedSeriesId)
-    if (idx >= 0) {
-      setPage(Math.floor(idx / PAGE_SIZE) + 1)
+    if (autoFollowSelected) {
+      const idx = items.findIndex((item) => item.seriesId === selectedSeriesId)
+      setPage(idx >= 0 ? Math.floor(idx / PAGE_SIZE) + 1 : 1)
     } else {
       setPage(1)
     }
     setExtraCount(0)
-  }, [items, selectedSeriesId])
+  }, [items, selectedSeriesId, autoFollowSelected])
 
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)

@@ -258,8 +258,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         groupId: "flows_group",
         labelId: "Ekuitas & Dark Pool",
         labelEn: "Equity & Dark Pool",
-        subtitleId: "Ekuitas Breadth, FINRA short volume rollup harian & SEC Form 4 cluster buying",
-        subtitleEn: "Equity Breadth, FINRA daily short volume rollup & SEC Form 4 cluster buying",
+        subtitleId: "Keluasan pasar saham, FINRA short volume harian & SEC Form 4 cluster buying",
+        subtitleEn: "Equity market breadth, FINRA daily short volume rollup & SEC Form 4 cluster buying",
         wikiSlug: "/start-here/explained/08-block-h-flows/"
       },
       {
@@ -428,6 +428,26 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 ]
 
 export const ALL_NAV_ITEMS: readonly NavLeafItem[] = NAV_GROUPS.flatMap((g) => g.items)
+
+export const BEGINNER_CORE_PAGE_IDS: readonly PageId[] = [
+  "overview",
+  "asset_deepdive",
+  "macro_compass",
+  "events_calendar",
+  "events_news"
+]
+
+const BEGINNER_CORE_PAGE_SET: ReadonlySet<PageId> = new Set(BEGINNER_CORE_PAGE_IDS)
+
+export function isPageVisibleInUiMode(pageId: PageId, uiMode: "beginner" | "quant"): boolean {
+  if (uiMode === "quant") return true
+  return BEGINNER_CORE_PAGE_SET.has(pageId)
+}
+
+export function getVisibleNavItems(uiMode: "beginner" | "quant"): readonly NavLeafItem[] {
+  if (uiMode === "quant") return ALL_NAV_ITEMS
+  return ALL_NAV_ITEMS.filter((item) => BEGINNER_CORE_PAGE_SET.has(item.id))
+}
 
 export function findNavItem(page: PageId): NavLeafItem {
   return ALL_NAV_ITEMS.find((i) => i.id === page) ?? ALL_NAV_ITEMS[0]

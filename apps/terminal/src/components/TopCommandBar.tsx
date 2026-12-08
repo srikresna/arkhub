@@ -1,5 +1,4 @@
 import {
-  ArrowSquareOut,
   Bell,
   CaretRight,
   Compass,
@@ -20,13 +19,12 @@ import {
   WATCH_ALERTS_HISTORY_QUERY_KEY,
   watchApi
 } from "@/lib/api"
-import { buildHubUrl, buildWikiUrl, findNavGroup, findNavItem } from "@/lib/navigation"
+import { findNavGroup, findNavItem } from "@/lib/navigation"
 import { formatAgeShort } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface TopCommandBarProps {
@@ -95,18 +93,18 @@ export function TopCommandBar({
       <div aria-hidden="true" className="h-12 shrink-0" />
       <header
         className={cn(
-          "fixed top-0 right-0 left-0 z-30 max-w-full overflow-x-clip border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 text-[var(--ink-primary)] backdrop-blur-sm transition-[left] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
+          "fixed top-0 right-0 left-0 z-30 box-border max-w-full overflow-x-clip border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 text-[var(--ink-primary)] backdrop-blur-sm transition-[left] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
           sidebarCollapsed ? "lg:left-0" : "lg:left-64"
         )}
       >
-      <div className="flex h-12 w-full min-w-0 items-center justify-between gap-1.5 px-2 sm:gap-2 sm:px-4">
+      <div className="box-border flex h-12 w-full min-w-0 max-w-full items-center justify-between gap-1 px-2 sm:gap-2 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden sm:gap-2">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => setMobileSidebarOpen(true)}
             aria-expanded={mobileSidebarOpen}
-            className="size-9 shrink-0 lg:hidden"
+            className="size-8 shrink-0 lg:hidden"
             aria-label={isId ? "Buka menu navigasi" : "Open navigation menu"}
           >
             <List size={16} />
@@ -120,7 +118,7 @@ export function TopCommandBar({
                   size="icon"
                   onClick={toggleSidebarCollapsed}
                   aria-expanded={!sidebarCollapsed}
-                  className="hidden lg:inline-flex"
+                  className="hidden shrink-0 lg:inline-flex"
                   aria-label={isId ? "Tampilkan sidebar (Ctrl+B)" : "Show sidebar (⌘B)"}
                 >
                   <SidebarSimple size={16} />
@@ -139,7 +137,7 @@ export function TopCommandBar({
             <CaretRight size={11} className="hidden shrink-0 text-[var(--ink-muted)] 2xl:inline" />
             <h1
               className={cn(
-                "min-w-0 truncate text-sm font-semibold tracking-tight text-[var(--ink-primary)] sm:text-base",
+                "block min-w-0 flex-1 truncate text-xs font-semibold tracking-tight text-[var(--ink-primary)] sm:flex-none sm:text-base",
                 page === "asset_deepdive" && "hidden sm:block"
               )}
             >
@@ -148,7 +146,7 @@ export function TopCommandBar({
             {page === "asset_deepdive" && (
               <>
                 <CaretRight size={12} className="hidden shrink-0 text-[var(--ink-muted)] sm:inline" />
-                <span className="font-mono-num shrink-0 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-xs font-semibold text-[var(--accent-phi)]">
+                <span className="font-mono-num max-w-[120px] shrink-0 truncate rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-xs font-semibold text-[var(--accent-phi)]">
                   {activeSymbol}
                 </span>
               </>
@@ -156,7 +154,7 @@ export function TopCommandBar({
           </nav>
         </div>
 
-        <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-1">
+        <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-1.5">
           <div
             role="group"
             aria-label={isId ? "Mode Pemula atau Pro" : "Beginner or Pro Mode"}
@@ -194,7 +192,7 @@ export function TopCommandBar({
             variant="secondary"
             size="sm"
             onClick={() => setCommandOpen(true)}
-            className="size-9 gap-1.5 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-0 text-[var(--ink-primary)] sm:h-8 sm:w-auto sm:min-w-0 sm:px-2.5"
+            className="size-8 gap-1.5 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-0 text-[var(--ink-primary)] sm:h-8 sm:w-auto sm:min-w-0 sm:px-2.5"
             aria-label={isId ? "Cari aset atau seri" : "Search assets or series"}
           >
             <MagnifyingGlass size={14} />
@@ -208,7 +206,7 @@ export function TopCommandBar({
             variant="secondary"
             size="icon"
             onClick={() => setAlertDrawerOpen(true)}
-            className="relative size-9 border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] sm:size-8"
+            className="relative size-8 border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
             aria-label={isId ? "Pusat Alert Rezim" : "Regime Alert Center"}
           >
             <Bell size={15} />
@@ -233,7 +231,7 @@ export function TopCommandBar({
           <button
             type="button"
             onClick={() => setHealthDrawerOpen(true)}
-            className="hidden min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 text-[11px] whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] sm:inline-flex sm:min-h-8"
+            className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 text-[11px] whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] sm:inline-flex"
             aria-label={isId ? "Status kesegaran data" : "Data health status"}
           >
             <span
@@ -251,22 +249,10 @@ export function TopCommandBar({
           </button>
 
           <Button
-            variant="outline"
-            size="sm"
-            asChild
-            className="hidden h-8 gap-1 border-[var(--accent-phi)]/45 bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--accent-phi)] lg:inline-flex"
-          >
-            <a href={buildHubUrl("/app")} target="_blank" rel="noopener noreferrer">
-              <span>ΦARK Hub</span>
-              <ArrowSquareOut size={12} aria-hidden="true" />
-            </a>
-          </Button>
-
-          <Button
             variant="secondary"
             size="icon"
             onClick={toggleTheme}
-            className="size-9 border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] sm:size-8"
+            className="size-8 border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
             aria-label={isId ? "Ganti tema" : "Toggle theme"}
           >
             {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
@@ -277,14 +263,14 @@ export function TopCommandBar({
               <Button
                 variant="secondary"
                 size="sm"
-                className="size-9 gap-1.5 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-0 text-[var(--ink-primary)] sm:h-8 sm:w-auto sm:min-w-0 sm:px-2"
+                className="size-8 gap-1.5 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-0 text-[var(--ink-primary)] sm:h-8 sm:w-auto sm:min-w-0 sm:px-2"
                 aria-label={isId ? "Pengaturan bahasa, mode & zona waktu" : "Language, mode and timezone settings"}
               >
                 <Globe size={14} />
                 <span className="font-mono-num hidden text-[11px] sm:inline">{locale.toUpperCase()}</span>
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-64 space-y-3">
+            <PopoverContent align="end" collisionPadding={8} className="w-64 max-w-[calc(100vw-1rem)] space-y-3">
               <div className="text-xs font-semibold">
                 {isId ? "Bahasa & Zona Waktu" : "Language & Timezone"}
               </div>
@@ -305,7 +291,7 @@ export function TopCommandBar({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 sm:hidden">
                 <div className="text-[11px] text-[var(--ink-secondary)]">
                   {isId ? "Mode Tampilan" : "Display Mode"}
                 </div>
@@ -338,27 +324,25 @@ export function TopCommandBar({
                 <Compass size={12} />
                 <span>{isId ? "Putar Ulang Panduan 60 Detik" : "Replay 60-Second Tour"}</span>
               </Button>
-              <Separator />
-              <div className="flex items-center justify-between text-[11px]">
-                <a
-                  href={buildWikiUrl("/", locale)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[var(--accent-phi)] hover:underline"
-                >
-                  Wiki
-                  <ArrowSquareOut size={11} />
-                </a>
-                <a
-                  href={buildHubUrl("/app")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold text-[var(--accent-phi)] hover:underline"
-                >
-                  ΦARK Hub
-                  <ArrowSquareOut size={11} />
-                </a>
-              </div>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => setHealthDrawerOpen(true)}
+                className="w-full justify-between sm:hidden"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={cn(
+                      "size-2 rounded-full",
+                      sseConnected ? "bg-[var(--semantic-profit)]" : "bg-[var(--semantic-warn)]"
+                    )}
+                  />
+                  <span>{sseConnected ? "Live" : isId ? "Berkala" : "Scheduled"}</span>
+                </span>
+                <span className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
+                  {formatAgeShort(lastSyncUtc)}
+                </span>
+              </Button>
             </PopoverContent>
           </Popover>
         </div>

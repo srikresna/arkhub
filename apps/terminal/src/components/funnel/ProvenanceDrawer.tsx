@@ -11,7 +11,13 @@ import { buildWikiUrl } from "@/lib/navigation"
 import { Sheet, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { explainRole, explainWindow, getSeriesBeginnerGuide } from "./seriesEducation"
 import { CalculationReceiptView } from "./CalculationReceiptView"
-import { ProvenanceSeriesView } from "./ProvenanceSeriesView"
+import {
+  parseStructuredGuideText,
+  ProvenanceSeriesView,
+  type StructuredGuideSection
+} from "./ProvenanceSeriesView"
+
+export { parseStructuredGuideText, type StructuredGuideSection }
 
 const SERIES_GLOSSARY_MAP: Readonly<Record<string, string>> = {
   "FRED:DGS10": "us10y_nominal", "FRED:DFII10": "us10y_real", "FRED:DFII5": "us10y_real",
@@ -131,34 +137,27 @@ interface GapItem {
   readonly detail?: string
 }
 
+const DRAWER_CLOSE_BTN_CLASS =
+  "absolute top-3.5 right-3.5 inline-flex size-9 cursor-pointer items-center justify-center rounded-[4px] border border-border bg-secondary text-[var(--ink-secondary)] transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-40 sm:size-7"
+
 function LayerBeginnerBox({
-  badge,
-  title,
-  text,
-  glossaryKey,
-  onOpenGlossary
+  badge, title, text, glossaryKey, onOpenGlossary
 }: {
-  readonly badge: string
-  readonly title: string
-  readonly text: string
-  readonly glossaryKey?: string
-  readonly onOpenGlossary?: (key: string) => void
+  readonly badge: string; readonly title: string; readonly text: string
+  readonly glossaryKey?: string; readonly onOpenGlossary?: (key: string) => void
 }) {
   return (
     <div className="flex items-start gap-2 rounded-[4px] px-2.5 py-2 text-[11px] leading-relaxed" style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}>
       <Info size={13} className="mt-0.5 shrink-0" style={{ color: "var(--accent-phi)" }} />
-      <div>
+      <div className="min-w-0">
         {glossaryKey && onOpenGlossary ? (
-          <button
-            type="button"
-            onClick={() => onOpenGlossary(glossaryKey)}
-            className="font-mono-num mr-1.5 cursor-pointer rounded-[3px] border border-[var(--accent-phi)]/40 bg-[var(--accent-phi-soft)]/40 px-1.5 py-0.2 font-semibold transition-opacity hover:opacity-85"
-            style={{ color: "var(--accent-phi)" }}
-          >
+          <button type="button" onClick={() => onOpenGlossary(glossaryKey)} className="font-mono-num mr-1.5 cursor-pointer rounded-[3px] border border-[var(--accent-phi)]/40 bg-[var(--accent-phi-soft)] px-1.5 py-0.2 font-semibold transition-opacity hover:opacity-85" style={{ color: "var(--accent-phi)" }}>
             {badge}
           </button>
         ) : (
-          <span className="font-mono-num mr-1.5 font-semibold" style={{ color: "var(--accent-phi)" }}>[{badge}]</span>
+          <span className="font-mono-num mr-1.5 rounded-[3px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.2 font-semibold" style={{ color: "var(--accent-phi)" }}>
+            {badge}
+          </span>
         )}
         <strong style={{ color: "var(--ink-primary)" }}>{title}: </strong>
         <span style={{ color: "var(--ink-secondary)" }}>{text}</span>
@@ -258,10 +257,14 @@ export function ProvenanceDrawer() {
             onPointerDownOutside={blockSheetDismiss}
             onInteractOutside={blockSheetDismiss}
             onEscapeKeyDown={blockSheetDismiss}
-            className="floating-layer fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-[calc(100vw-0.5rem)] flex-col overflow-y-auto border-l border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-float)] outline-none sm:max-w-2xl sm:p-5"
-            style={{ borderRadius: 0, borderLeft: "1px solid var(--border-strong)" }}
+            className="floating-layer fixed inset-y-0 right-0 left-auto z-50 box-border flex h-dvh w-full max-w-[min(42rem,calc(100vw-1rem))] flex-col overflow-x-hidden overflow-y-auto border-l border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-float)] outline-none sm:p-5"
+            style={{
+              borderRadius: 0,
+              borderLeft: "1px solid var(--border-strong)",
+              maxWidth: "min(672px, calc(100vw - 16px))"
+            }}
           >
-          <div className="flex flex-wrap items-center justify-between gap-2 pr-10 pb-3" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 pr-10 pb-3" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
             <div className="flex min-w-0 items-center gap-2">
               <GitBranch size={18} className="shrink-0" style={{ color: "var(--accent-phi)" }} />
               <div className="min-w-0">
@@ -354,12 +357,12 @@ export function ProvenanceDrawer() {
                 <div className="hairline-subtle space-y-2 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono-num text-xs font-semibold">
-                      {isId ? "Sinyal Pilar" : "Pillar Signal"}: {l1Node.state ?? "—"} · z ={" "}
+                      {isId ? "Sinyal Pilar" : "Pillar Signal"}: {l1Node.state ?? "-"} · z ={" "}
                       {formatSigned(l1Node.value, 3)}
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-mono-num text-[11px]" style={{ color: "var(--ink-muted)" }}>
-                        {isId ? "per" : "as of"} {l1Node.ts ?? "—"}
+                        {isId ? "per" : "as of"} {l1Node.ts ?? "-"}
                       </span>
                       <button
                         type="button"
@@ -440,10 +443,10 @@ export function ProvenanceDrawer() {
                             <td className="py-2 pr-2 font-semibold" style={{ color: part.sign > 0 ? "var(--semantic-profit)" : "var(--semantic-loss)" }}>
                               {part.sign > 0 ? "+1" : "−1"}
                             </td>
-                            <td className="py-2 pr-2 whitespace-nowrap">{typeof part.weight === "number" ? `${(part.weight * 100).toFixed(0)}%` : "—"}</td>
+                            <td className="py-2 pr-2 whitespace-nowrap">{typeof part.weight === "number" ? `${(part.weight * 100).toFixed(0)}%` : "-"}</td>
                             <td className="py-2 pr-2">{formatSigned(part.z, 3)}</td>
                             <td className="py-2 pr-2 whitespace-nowrap">{explainWindow(part.window, isId)}</td>
-                            <td className="py-2 whitespace-nowrap">{part.ts ?? "—"}</td>
+                            <td className="py-2 whitespace-nowrap">{part.ts ?? "-"}</td>
                           </tr>
                         )
                       })}
@@ -483,7 +486,7 @@ export function ProvenanceDrawer() {
                           {isId ? g.readId : g.readEn}
                         </div>
                         <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
-                          {n.ts ?? "—"} · {n.source ?? "—"} · vintage: {n.vintage ?? "realtime"}
+                          {n.ts ?? "-"} · {n.source ?? "-"} · vintage: {n.vintage ?? "realtime"}
                         </div>
                       </div>
                     )
@@ -566,12 +569,27 @@ export function ProvenanceDrawer() {
                     {isId ? "Catatan Audit & Kesenjangan Data" : "Audit Notes & Data Gaps"}
                   </h4>
                 </div>
-                {lineageEnvelope.gaps.map((g, idx) => (
-                  <div key={`${g.code}-${idx}`} className="hairline-subtle p-2.5 text-xs" style={{ color: "var(--ink-secondary)" }}>
-                    <span className="font-mono-num mr-2 font-semibold" style={{ color: "var(--semantic-warn)" }}>[{g.code}]</span>
-                    {isId ? (g.message_id ?? g.message_en ?? g.detail) : (g.message_en ?? g.message_id ?? g.detail)}
-                  </div>
-                ))}
+                {lineageEnvelope.gaps.map((g, idx) => {
+                  const rawMsg = isId ? (g.message_id ?? g.message_en ?? g.detail ?? "") : (g.message_en ?? g.message_id ?? g.detail ?? "")
+                  const parsed = parseStructuredGuideText(rawMsg, isId)
+                  return (
+                    <div key={`${g.code}-${idx}`} className="hairline-subtle space-y-1 p-2.5 text-xs" style={{ color: "var(--ink-secondary)" }}>
+                      <span className="font-mono-num mr-2 font-semibold" style={{ color: "var(--semantic-warn)" }}>{g.code}</span>
+                      {parsed.length > 1 ? (
+                        <div className="mt-1 space-y-1">
+                          {parsed.map((sec, sIdx) => (
+                            <div key={`${g.code}-${sIdx}`}>
+                              <strong style={{ color: "var(--ink-primary)" }}>{sec.label}: </strong>
+                              <span>{sec.body}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <span>{parsed[0]?.body ?? rawMsg}</span>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
             )}
           </div>
@@ -602,14 +620,15 @@ export function ProvenanceDrawer() {
             />
           </div>
         )}
-        <SheetPrimitive.Close
-          type="button"
-          aria-label="Close Provenance"
-          disabled={Boolean(glossaryKey)}
-          className="absolute top-3.5 right-3.5 inline-flex size-9 cursor-pointer items-center justify-center rounded-[4px] border border-border bg-secondary text-[var(--ink-secondary)] transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-40 sm:size-7"
-        >
-          <X size={14} />
-        </SheetPrimitive.Close>
+        {provenance.kind === "receipt" ? (
+          <SheetPrimitive.Close type="button" aria-label="Close Audit" disabled={Boolean(glossaryKey)} className={DRAWER_CLOSE_BTN_CLASS}>
+            <X size={14} />
+          </SheetPrimitive.Close>
+        ) : (
+          <SheetPrimitive.Close type="button" aria-label="Close Provenance" disabled={Boolean(glossaryKey)} className={DRAWER_CLOSE_BTN_CLASS}>
+            <X size={14} />
+          </SheetPrimitive.Close>
+        )}
         </SheetPrimitive.Content>
         </SheetPrimitive.Portal>
       )}

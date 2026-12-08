@@ -13,6 +13,7 @@ import {
 import { useTerminal } from "@/context/TerminalContext"
 import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import {
@@ -21,6 +22,7 @@ import {
   mergeDateTimelines,
   type BundleMap
 } from "./macroHelpers"
+import { MacroI106DollarSmileCard } from "./MacroI106DollarSmileCard"
 
 export interface VolCurveInput {
   readonly seriesId: string
@@ -43,6 +45,8 @@ interface MacroVolDollarGeoRowProps {
   readonly dollarHistory: readonly { readonly ts: string; readonly value: number }[]
   readonly dollarLatest: number | null | undefined
   readonly bundles: BundleMap | undefined
+  readonly deepBundles?: Record<string, unknown> | null
+  readonly asOfUtc?: string | null
 }
 
 function volStateBadgeVariant(state: string | null | undefined): "loss" | "warn" | "profit" | "outline" {
@@ -85,7 +89,9 @@ export function MacroVolDollarGeoRow({
   vixVix3mRatio,
   dollarHistory,
   dollarLatest,
-  bundles
+  bundles,
+  deepBundles,
+  asOfUtc
 }: MacroVolDollarGeoRowProps) {
   const { openSeriesProvenance, theme } = useTerminal()
   const palette = useChartPalette(theme)
@@ -100,157 +106,193 @@ export function MacroVolDollarGeoRow({
     )
   }, [bundles])
 
+  const hasDollarSmileBundle = Boolean(
+    deepBundles?.dollar_smile && typeof deepBundles.dollar_smile === "object"
+  )
+
   const tenorHeading =
     volCurve.length > 0
       ? volCurve.map((v) => volTenorShortLabel(v.tenor)).join(" · ")
       : "VIX9D · VIX · VIX3M"
 
+  const vix3mStateLabel =
+    typeof vixVix3mRatio === "number" && Number.isFinite(vixVix3mRatio)
+      ? vixVix3mRatio >= 1.0
+        ? "Backwardation"
+        : "Contango"
+      : null
+
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <div className="lg:col-span-5">
-        <FunnelPanel
-          title={
-            isId
-              ? `Struktur Term Volatilitas (${tenorHeading})${volRatio.ratio !== null ? ` · Rasio ${volRatio.ratio}` : ""}`
-              : `Volatility Term Structure (${tenorHeading})${volRatio.ratio !== null ? ` · Ratio ${volRatio.ratio}` : ""}`
-          }
-          stage="LOCAL"
-          glossaryKey="pillar_f"
-          beginnerSummary={
-            isId
-              ? "Kurva menanjak (Contango) = pasar tenang. Jika VIX9D melompat di atas VIX (Backwardation, rasio ≥ 1.0), terjadi kepanikan hedging jangka pendek."
-              : "Upward Contango reflects calm markets; Backwardation (ratio ≥ 1.0) signals acute hedging panic."
-          }
-          headerRight={
-            <div className="flex flex-wrap items-center gap-1.5">
-              {typeof vixVix3mRatio === "number" && Number.isFinite(vixVix3mRatio) && (
-                <Badge
-                  variant={
-                    vixVix3mRatio >= 1.0
-                      ? "loss"
-                      : vixVix3mRatio >= 0.92
-                        ? "warn"
-                        : "outline"
-                  }
-                >
-                  VIX/VIX3M {vixVix3mRatio.toFixed(3)}
-                </Badge>
-              )}
-              {volRatio.state && (
-                <Badge variant={volStateBadgeVariant(volRatio.state)}>
-                  {humanizeVolState(volRatio.state)}
-                </Badge>
-              )}
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <FunnelPanel
+            title={
+              isId
+                ? `Struktur Term Volatilitas (${tenorHeading})${volRatio.ratio !== null ? ` · Rasio ${volRatio.ratio} (VIX9D/VIX)` : ""}`
+                : `Volatility Term Structure (${tenorHeading})${volRatio.ratio !== null ? ` · Ratio ${volRatio.ratio} (VIX9D/VIX)` : ""}`
+            }
+            stage="LOCAL"
+            glossaryKey="pillar_f"
+            beginnerSummary={
+              isId
+                ? "Kurva menanjak (struktur normal) berarti pasar tenang. Jika VIX9D melompat di atas VIX (Backwardation, rasio VIX9D/VIX >= 1.0), terjadi kepanikan hedging jangka pendek."
+                : "Upward-sloping vol term structure reflects calm markets; Backwardation (VIX9D/VIX >= 1.0) signals acute near-term hedging demand."
+            }
+            headerRight={
+              <div className="flex flex-wrap items-center gap-1.5">
+                {volRatio.state && (
+                  <span className="inline-flex items-center gap-1">
+                    <span className="font-mono-num text-[10px] font-medium text-[var(--ink-secondary)]">
+                      VIX9D/VIX
+                    </span>
+                    <Badge variant={volStateBadgeVariant(volRatio.state)}>
+                      {humanizeVolState(volRatio.state)}
+                    </Badge>
+                  </span>
+                )}
+                {typeof vixVix3mRatio === "number" && Number.isFinite(vixVix3mRatio) && (
+                  <Badge
+                    variant={
+                      vixVix3mRatio >= 1.0
+                        ? "loss"
+                        : vixVix3mRatio >= 0.92
+                          ? "warn"
+                          : "outline"
+                    }
+                  >
+                    VIX/VIX3M {vixVix3mRatio.toFixed(3)} · {vix3mStateLabel}
+                  </Badge>
+                )}
+              </div>
+            }
+          >
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--ink-secondary)]">
+              <span>
+                {isId ? "Istilah kurva: " : "Curve regime: "}
+                <GlossaryTerm termKey="contango" label="Contango" className="text-[10px]" />
+              </span>
+              <span className="font-mono-num text-[var(--ink-muted)]">
+                VIX9D/VIX vs VIX/VIX3M
+              </span>
             </div>
-          }
-        >
-          {volCurve.length >= 2 ? (
-            <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={[...volCurve]} margin={{ left: 2, right: 14 }}>
-                  <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                  <XAxis dataKey="tenor" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
-                  <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} domain={["auto", "auto"]} />
-                  <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                  <Line type="monotone" dataKey="value" name="Implied Vol" stroke={palette.rose} strokeWidth={2.4} isAnimationActive={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <div className="hairline-subtle flex h-48 items-center justify-center text-xs text-[var(--ink-muted)]">
-              {isId ? "Membutuhkan minimal 2 tenor VIX untuk kurva." : "Awaiting at least 2 VIX tenors for curve."}
-            </div>
-          )}
-          <div className={volCurve.length === 1 ? "mt-2 grid grid-cols-1 gap-2" : volCurve.length === 2 ? "mt-2 grid grid-cols-2 gap-2" : "mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"}>
-            {volCurve.map((v) => (
-              <button
-                key={v.seriesId}
-                type="button"
-                onClick={() => openSeriesProvenance(v.seriesId)}
-                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left text-xs hover:border-[var(--accent-phi)]"
-              >
-                <div className="font-mono-num text-[10px] text-[var(--accent-phi)]">{v.tenor}</div>
-                <div className="font-mono-num font-semibold">{v.value.toFixed(2)}</div>
-                <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{v.ts ?? "—"}</div>
-              </button>
-            ))}
-          </div>
-        </FunnelPanel>
-      </div>
-
-      <div className="lg:col-span-7">
-        <FunnelPanel
-          title={
-            isId
-              ? `Dollar Smile (Broad USD · ${dollarLatest ? dollarLatest.toFixed(2) : "—"}) & Risiko Geopolitik / Pengiriman Global`
-              : `Dollar Smile (Broad USD · ${dollarLatest ? dollarLatest.toFixed(2) : "—"}) & Geopolitical / Global Trade Risk`
-          }
-          stage="LOCAL"
-          beginnerSummary={
-            isId
-              ? "Dolar AS menguat baik saat ekonomi AS super kuat maupun saat krisis global (Dollar Smile). Di sebelahnya, Indeks GPR mengukur lonjakan ketegangan geopolitik global."
-              : "Tracks the Fed Trade-Weighted Broad Dollar alongside Caldara-Iacoviello Geopolitical Risk (GPR) and shipping indices."
-          }
-        >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="h-44 w-full">
-              {dollarHistory.length > 1 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={[...dollarHistory]} margin={{ left: 0, right: 8 }}>
+            {volCurve.length >= 2 ? (
+              <div className="h-48 w-full">
+                <ResponsiveContainer key={`vol-curve-${theme}`} width="100%" height="100%">
+                  <LineChart data={[...volCurve]} margin={{ left: 2, right: 14 }}>
                     <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
-                    <YAxis domain={["auto", "auto"]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} />
+                    <XAxis dataKey="tenor" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} />
+                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} domain={["auto", "auto"]} />
                     <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                    <Area type="monotone" dataKey="value" name="Broad USD (DTWEXBGS)" stroke={palette.gold} fill={palette.goldFill} strokeWidth={1.8} isAnimationActive={false} />
-                  </AreaChart>
+                    <Line type="monotone" dataKey="value" name="Implied Vol" stroke={palette.rose} strokeWidth={2.4} isAnimationActive={false} />
+                  </LineChart>
                 </ResponsiveContainer>
-              ) : (
-                <div className="hairline-subtle flex h-full items-center justify-center text-xs text-[var(--ink-muted)]">
-                  No Broad USD history
-                </div>
-              )}
-            </div>
-
-            <div className="h-44 w-full">
-              {gprTimeline.length > 1 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={gprTimeline} margin={{ left: 0, right: 8 }}>
-                    <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                    <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
-                    <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
-                    <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
-                    <Area type="monotone" dataKey="gprd" name="Geopolitical Risk (GPRD)" stroke={palette.rose} fill={palette.roseFill} strokeWidth={1.8} connectNulls isAnimationActive={false} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="hairline-subtle flex h-full items-center justify-center text-xs text-[var(--ink-muted)]">
-                  No GPR timeline
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {SHIPPING_CARDS.map((c) => {
-              const l = bundleLatest(bundles, c.sid)
-              return (
+              </div>
+            ) : (
+              <div className="hairline-subtle flex h-48 items-center justify-center text-xs text-[var(--ink-muted)]">
+                {isId ? "Membutuhkan minimal 2 tenor VIX untuk kurva." : "Awaiting at least 2 VIX tenors for curve."}
+              </div>
+            )}
+            <div className={volCurve.length === 1 ? "mt-2 grid grid-cols-1 gap-2" : volCurve.length === 2 ? "mt-2 grid grid-cols-2 gap-2" : "mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"}>
+              {volCurve.map((v) => (
                 <button
-                  key={c.sid}
+                  key={v.seriesId}
                   type="button"
-                  onClick={() => openSeriesProvenance(c.sid)}
-                  className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                  onClick={() => openSeriesProvenance(v.seriesId)}
+                  className="cursor-pointer rounded-[4px] border border-border bg-secondary/50 p-2 text-left text-xs text-foreground transition-colors hover:border-[var(--accent-phi)] hover:bg-card"
                 >
-                  <div className="truncate text-[10px] text-[var(--ink-muted)]">{c.label}</div>
-                  <div className="font-mono-num mt-0.5 text-sm font-semibold">
-                    {l ? l.value.toLocaleString("en-US", { maximumFractionDigits: 1 }) : "—"}
-                  </div>
-                  <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{l?.ts ?? "—"}</div>
+                  <div className="font-mono-num text-[10px] text-[var(--accent-phi)]">{v.tenor}</div>
+                  <div className="font-mono-num font-semibold text-foreground">{v.value.toFixed(2)}</div>
+                  <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{v.ts ?? "—"}</div>
                 </button>
-              )
-            })}
-          </div>
-        </FunnelPanel>
+              ))}
+            </div>
+          </FunnelPanel>
+        </div>
+
+        <div className="lg:col-span-7">
+          <FunnelPanel
+            title={
+              isId
+                ? `Broad USD (${dollarLatest ? dollarLatest.toFixed(2) : "—"}) & Risiko Geopolitik / Pengiriman Global`
+                : `Broad USD (${dollarLatest ? dollarLatest.toFixed(2) : "—"}) & Geopolitical / Global Trade Risk`
+            }
+            stage="LOCAL"
+            beginnerSummary={
+              isId
+                ? "Memantau Indeks Dolar Luas The Fed (DTWEXBGS) berdampingan dengan Indeks Risiko Geopolitik (GPR) dan metrik pengiriman global. Kurva koordinat Dollar Smile 2-sumbu tampil di panel khusus di bawah."
+                : "Tracks the Fed Trade-Weighted Broad Dollar alongside Caldara-Iacoviello Geopolitical Risk (GPR) and global shipping gauges. The 2-axis Dollar Smile quadrant model renders below."
+            }
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="h-44 w-full">
+                {dollarHistory.length > 1 ? (
+                  <ResponsiveContainer key={`dollar-hist-${theme}`} width="100%" height="100%">
+                    <AreaChart data={[...dollarHistory]} margin={{ left: 0, right: 8 }}>
+                      <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                      <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
+                      <YAxis domain={["auto", "auto"]} tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={40} />
+                      <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                      <Area type="monotone" dataKey="value" name="Broad USD (DTWEXBGS)" stroke={palette.gold} fill={palette.goldFill} strokeWidth={1.8} isAnimationActive={false} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="hairline-subtle flex h-full items-center justify-center text-xs text-[var(--ink-muted)]">
+                    No Broad USD history
+                  </div>
+                )}
+              </div>
+
+              <div className="h-44 w-full">
+                {gprTimeline.length > 1 ? (
+                  <ResponsiveContainer key={`gpr-hist-${theme}`} width="100%" height="100%">
+                    <AreaChart data={gprTimeline} margin={{ left: 0, right: 8 }}>
+                      <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                      <XAxis dataKey="ts" tick={{ fill: "var(--ink-muted)", fontSize: 10 }} minTickGap={22} />
+                      <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 10 }} width={36} />
+                      <Tooltip content={<ChartTooltip />} cursor={RECHARTS_LINE_CURSOR} />
+                      <Area type="monotone" dataKey="gprd" name="Geopolitical Risk (GPRD)" stroke={palette.rose} fill={palette.roseFill} strokeWidth={1.8} connectNulls isAnimationActive={false} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="hairline-subtle flex h-full items-center justify-center text-xs text-[var(--ink-muted)]">
+                    No GPR timeline
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {SHIPPING_CARDS.map((c) => {
+                const l = bundleLatest(bundles, c.sid)
+                return (
+                  <button
+                    key={c.sid}
+                    type="button"
+                    onClick={() => openSeriesProvenance(c.sid)}
+                    className="cursor-pointer rounded-[4px] border border-border bg-secondary/50 p-2 text-left text-foreground transition-colors hover:border-[var(--accent-phi)] hover:bg-card"
+                  >
+                    <div className="truncate text-[10px] text-[var(--ink-muted)]">{c.label}</div>
+                    <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">
+                      {l ? l.value.toLocaleString("en-US", { maximumFractionDigits: 1 }) : "—"}
+                    </div>
+                    <div className="font-mono-num text-[9px] text-[var(--ink-muted)]">{l?.ts ?? "—"}</div>
+                  </button>
+                )
+              })}
+            </div>
+          </FunnelPanel>
+        </div>
       </div>
+
+      {hasDollarSmileBundle && (
+        <MacroI106DollarSmileCard
+          isId={isId}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
+          compact
+        />
+      )}
     </div>
   )
 }
@@ -331,10 +373,10 @@ export function MacroCrossVolBreadthPanel({
                 key={v.series_id}
                 type="button"
                 onClick={() => openSeriesProvenance(v.series_id)}
-                className="cursor-pointer rounded-[4px] border border-border bg-secondary p-2 text-left hover:border-[var(--accent-phi)]"
+                className="cursor-pointer rounded-[4px] border border-border bg-secondary/50 p-2 text-left text-foreground transition-colors hover:border-[var(--accent-phi)] hover:bg-card"
               >
                 <div className="truncate text-[10px] text-[var(--ink-muted)]">{v.label}</div>
-                <div className="font-mono-num mt-0.5 text-sm font-semibold">{v.value.toFixed(2)}</div>
+                <div className="font-mono-num mt-0.5 text-sm font-semibold text-foreground">{v.value.toFixed(2)}</div>
                 <div className="font-mono-num flex items-center justify-between text-[9px] text-[var(--ink-muted)]">
                   <span>{v.ts}</span>
                   <span>20D {v.chg_20d > 0 ? `+${v.chg_20d}` : v.chg_20d}</span>
@@ -344,7 +386,7 @@ export function MacroCrossVolBreadthPanel({
         </div>
 
         {eqBreadth?.latest && (
-          <div className="rounded-[4px] border border-border bg-secondary p-2.5">
+          <div className="rounded-[4px] border border-border bg-secondary/50 p-2.5 text-foreground">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono-num text-[10px] font-semibold text-[var(--accent-phi)] uppercase">
                 S&P 500 Breadth ({eqBreadth.latest.advances} Adv / {eqBreadth.latest.declines} Dec)
@@ -356,12 +398,12 @@ export function MacroCrossVolBreadthPanel({
             {(eqBreadth.leaders?.length || eqBreadth.laggards?.length) ? (
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono-num text-[10px]">
                 {(eqBreadth.leaders ?? []).slice(0, 4).map((l) => (
-                  <span key={l.symbol} className="rounded-[2px] bg-background/60 px-1.5 py-0.5 text-[var(--semantic-profit)]">
+                  <span key={l.symbol} className="rounded-[2px] border border-border bg-card px-1.5 py-0.5 text-[var(--semantic-profit)]">
                     {l.symbol} {l.change_pct >= 0 ? "+" : ""}{l.change_pct.toFixed(1)}%
                   </span>
                 ))}
                 {(eqBreadth.laggards ?? []).slice(0, 4).map((l) => (
-                  <span key={l.symbol} className="rounded-[2px] bg-background/60 px-1.5 py-0.5 text-[var(--semantic-loss)]">
+                  <span key={l.symbol} className="rounded-[2px] border border-border bg-card px-1.5 py-0.5 text-[var(--semantic-loss)]">
                     {l.symbol} {l.change_pct > 0 ? "+" : ""}{l.change_pct.toFixed(1)}%
                   </span>
                 ))}
@@ -371,7 +413,7 @@ export function MacroCrossVolBreadthPanel({
         )}
 
         {cnnFg?.latest && (
-          <div className="flex items-center justify-between rounded-[4px] border border-border bg-secondary px-2.5 py-2">
+          <div className="flex items-center justify-between rounded-[4px] border border-border bg-secondary/50 px-2.5 py-2 text-foreground">
             <span className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
               CNN Fear & Greed ({cnnFg.latest.period})
             </span>

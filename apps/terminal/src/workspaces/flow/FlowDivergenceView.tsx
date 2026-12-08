@@ -3,7 +3,12 @@ import { useQuery } from "@tanstack/react-query"
 import type { LiveVerdict } from "@phark/shared"
 import { ArrowSquareOut, Scales } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
-import { watchApi, type QuantDivergenceAssetEntry } from "@/lib/api"
+import {
+  watchApi,
+  type QuantDivergenceAssetEntry,
+  type QuantDivergenceClassification,
+  type QuantDivergenceMarketOverlays
+} from "@/lib/api"
 import { buildDivergenceReceipt } from "@/lib/auditReceipts"
 import { buildWikiUrl } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
@@ -15,6 +20,104 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { DivergenceAssetCard } from "@/components/divergence/DivergenceAssetCard"
 import type { DivergenceFilter } from "@/components/divergence/divergenceHelpers"
 import { FlowDivergenceOverlaysCard } from "./FlowDivergenceOverlaysCard"
+
+export function resolveEffectiveDivergenceClassification(
+  entry: Pick<QuantDivergenceAssetEntry, "classification" | "instScore" | "retailScore" | "divergenceScore">
+): QuantDivergenceClassification {
+  if (entry.classification !== "NEUTRAL") return entry.classification
+  const delta =
+    typeof entry.divergenceScore === "number" && Number.isFinite(entry.divergenceScore)
+      ? entry.divergenceScore
+      : typeof entry.instScore === "number" &&
+          Number.isFinite(entry.instScore) &&
+          typeof entry.retailScore === "number" &&
+          Number.isFinite(entry.retailScore)
+        ? entry.instScore - entry.retailScore
+        : null
+  if (delta !== null && Math.abs(delta) >= 70) {
+    return delta > 0 ? "CONTRARIAN_BULLISH" : "CONTRARIAN_BEARISH"
+  }
+  return entry.classification
+}
+
+export function normalizeDivergenceEntry(entry: QuantDivergenceAssetEntry): QuantDivergenceAssetEntry {
+  const effectiveCls = resolveEffectiveDivergenceClassification(entry)
+  if (effectiveCls === entry.classification) return entry
+  const delta =
+    typeof entry.divergenceScore === "number" && Number.isFinite(entry.divergenceScore)
+      ? entry.divergenceScore
+      : (entry.instScore ?? 0) - (entry.retailScore ?? 0)
+  const signStr = `${delta > 0 ? "+" : ""}${Math.round(delta)}`
+  const summaryEn =
+    effectiveCls === "CONTRARIAN_BULLISH"
+      ? `${entry.symbol}: Wide positive institutional-vs-speculator spread (Δ ${signStr}) flags contrarian bullish asymmetry rather than balanced positioning.`
+      : `${entry.symbol}: Wide negative institutional-vs-speculator spread (Δ ${signStr}) flags contrarian bearish asymmetry rather than balanced positioning.`
+  const summaryId =
+    effectiveCls === "CONTRARIAN_BULLISH"
+      ? `${entry.symbol}: Selisih besar posisi institusi vs spekulan (Δ ${signStr}) menandakan asimetri contrarian bullish, bukan posisi seimbang.`
+      : `${entry.symbol}: Selisih negatif besar posisi institusi vs spekulan (Δ ${signStr}) menandakan asimetri contrarian bearish, bukan posisi seimbang.`
+  return {
+    ...entry,
+    classification: effectiveCls,
+    summaryEn,
+    summaryId
+  }
+}
+
+export function alignInsiderOverlayWithFlowEquity(
+  overlays: QuantDivergenceMarketOverlays | null | undefined,
+  insiderSummary: unknown,
+  asOfUtc?: string | null
+): QuantDivergenceMarketOverlays | null | undefined {
+  if (!overlays && !insiderSummary) return overlays
+  const breadth = (
+    insiderSummary as {
+      readonly breadth?: {
+        readonly buyers_count?: number
+        readonly sellers_count?: number
+        readonly buy_sell_ratio?: number
+        readonly total_bought_usd?: number
+        readonly total_sold_usd?: number
+      }
+    } | null
+  )?.breadth
+  if (
+    !breadth ||
+    (typeof breadth.buyers_count !== "number" && typeof breadth.sellers_count !== "number")
+  ) {
+    return overlays
+  }
+  const prev = overlays?.insiderOpenBuySell
+  const buyCount = typeof breadth.buyers_count === "number" ? breadth.buyers_count : (prev?.buyCount ?? null)
+  const sellCount = typeof breadth.sellers_count === "number" ? breadth.sellers_count : (prev?.sellCount ?? null)
+  const ratio =
+    typeof breadth.buy_sell_ratio === "number" && Number.isFinite(breadth.buy_sell_ratio)
+      ? breadth.buy_sell_ratio
+      : sellCount && sellCount > 0 && buyCount !== null
+        ? buyCount / sellCount
+        : (prev?.ratio ?? 0)
+  const buyUsd = typeof breadth.total_bought_usd === "number" ? breadth.total_bought_usd : (prev?.buyUsd ?? null)
+  const sellUsd = typeof breadth.total_sold_usd === "number" ? breadth.total_sold_usd : (prev?.sellUsd ?? null)
+  const sampleSize =
+    buyCount !== null && sellCount !== null ? buyCount + sellCount : (prev?.sampleSize ?? null)
+  return {
+    f13EtfCrowding: overlays?.f13EtfCrowding ?? null,
+    breadthDivergence: overlays?.breadthDivergence ?? null,
+    insiderOpenBuySell: {
+      asOf: prev?.asOf ?? (asOfUtc ? asOfUtc.slice(0, 10) : "latest"),
+      ratio,
+      state: prev?.state ?? (ratio >= 1.2 ? "ACCUMULATION" : ratio <= 0.35 ? "DISTRIBUTION" : "NEUTRAL"),
+      score: prev?.score ?? 0,
+      source: "SEC Form 4 (flow_equity)",
+      buyCount,
+      sellCount,
+      buyUsd,
+      sellUsd,
+      sampleSize,
+      windowDays: prev?.windowDays ?? 7
+    }
+  }
+}
 
 export function summarizeDivergenceEntries(entries: readonly QuantDivergenceAssetEntry[]): {
   readonly contrarianBullish: readonly string[]
@@ -29,10 +132,11 @@ export function summarizeDivergenceEntries(entries: readonly QuantDivergenceAsse
   const alignedBearish: string[] = []
   const neutral: string[] = []
   for (const entry of entries) {
-    if (entry.classification === "CONTRARIAN_BULLISH") contrarianBullish.push(entry.symbol)
-    else if (entry.classification === "CONTRARIAN_BEARISH") contrarianBearish.push(entry.symbol)
-    else if (entry.classification === "ALIGNED_BULLISH") alignedBullish.push(entry.symbol)
-    else if (entry.classification === "ALIGNED_BEARISH") alignedBearish.push(entry.symbol)
+    const cls = resolveEffectiveDivergenceClassification(entry)
+    if (cls === "CONTRARIAN_BULLISH") contrarianBullish.push(entry.symbol)
+    else if (cls === "CONTRARIAN_BEARISH") contrarianBearish.push(entry.symbol)
+    else if (cls === "ALIGNED_BULLISH") alignedBullish.push(entry.symbol)
+    else if (cls === "ALIGNED_BEARISH") alignedBearish.push(entry.symbol)
     else neutral.push(entry.symbol)
   }
   return { contrarianBullish, contrarianBearish, alignedBullish, alignedBearish, neutral }
@@ -51,7 +155,23 @@ export function FlowDivergenceView() {
     staleTime: 120_000
   })
 
+  const insiderFlowQuery = useQuery({
+    queryKey: ["watch", "flow", "insider", ""],
+    queryFn: () => watchApi.flowDomain("insider", undefined, 500),
+    staleTime: 120_000
+  })
+
   const bundle = workbenchQuery.data?.instRetailDivergence ?? null
+
+  const alignedOverlays = useMemo(
+    () =>
+      alignInsiderOverlayWithFlowEquity(
+        bundle?.marketOverlays,
+        insiderFlowQuery.data?.summary,
+        insiderFlowQuery.data?.summaryAsOfUtc
+      ),
+    [bundle?.marketOverlays, insiderFlowQuery.data?.summary, insiderFlowQuery.data?.summaryAsOfUtc]
+  )
 
   const allEntries = useMemo<readonly QuantDivergenceAssetEntry[]>(() => {
     if (!bundle) return []
@@ -66,6 +186,7 @@ export function FlowDivergenceView() {
     return order
       .map((sym) => assetsMap[sym])
       .filter((x): x is QuantDivergenceAssetEntry => Boolean(x))
+      .map(normalizeDivergenceEntry)
   }, [bundle])
 
   const filteredEntries = useMemo(() => {
@@ -329,7 +450,7 @@ export function FlowDivergenceView() {
         </CardContent>
       </Card>
 
-      <FlowDivergenceOverlaysCard overlays={bundle.marketOverlays} isId={isId} />
+      <FlowDivergenceOverlaysCard overlays={alignedOverlays} isId={isId} />
 
       {filteredEntries.length === 0 ? (
         <Card>

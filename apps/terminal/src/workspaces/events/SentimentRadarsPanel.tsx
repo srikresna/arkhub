@@ -5,7 +5,7 @@ import { formatSigned, formatTimestamp } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
-import { cleanIntelText, humanizeIntelToken } from "./intelHelpers"
+import { cleanIntelText, humanizeIntelToken, normalizeIntelTicker } from "./intelHelpers"
 
 export interface SentimentRadarQuote {
   readonly source: string
@@ -32,66 +32,291 @@ export interface ParsedSentimentRadars {
   readonly assets: readonly SentimentRadarAssetItem[]
 }
 
+export interface FallbackRadarArticle {
+  readonly source: string
+  readonly title: string
+  readonly publishedAt: string
+  readonly assetsJson: readonly string[]
+  readonly sentimentScore: number | null
+  readonly dimensionsJson?: {
+    readonly perAsset?: readonly {
+      readonly asset: string
+      readonly stance: string
+      readonly macroChannel?: string
+      readonly rationale?: string
+      readonly evidenceQuote?: string
+    }[]
+  } | null
+}
+
+function readNum(rec: Record<string, unknown>, keys: readonly string[]): number | null {
+  for (const k of keys) {
+    const v = rec[k]
+    if (typeof v === "number" && Number.isFinite(v)) return v
+    if (typeof v === "string" && v.trim() !== "") {
+      const parsed = Number(v)
+      if (Number.isFinite(parsed)) return parsed
+    }
+  }
+  return null
+}
+
+function normalizeRadarStance(
+  rawStance: unknown,
+  score: number,
+  sampleCount: number,
+  bullVotes = 0,
+  bearVotes = 0
+): "BULLISH" | "BEARISH" | "NEUTRAL" {
+  const s = String(rawStance ?? "").trim().toUpperCase()
+  if (s.includes("BULL") || s === "POSITIVE" || s === "LONG" || s === "HAWKISH_BULL") {
+    return "BULLISH"
+  }
+  if (s.includes("BEAR") || s === "NEGATIVE" || s === "SHORT" || s === "DOVISH_BEAR") {
+    return "BEARISH"
+  }
+  if (sampleCount > 0) {
+    if (score >= 0.15) return "BULLISH"
+    if (score <= -0.15) return "BEARISH"
+    if (bullVotes > bearVotes && score > 0.05) return "BULLISH"
+    if (bearVotes > bullVotes && score < -0.05) return "BEARISH"
+  }
+  return "NEUTRAL"
+}
+
+function collectRawRadarRecords(
+  raw: Record<string, unknown>
+): readonly { readonly keyHint?: string; readonly rec: Record<string, unknown> }[] {
+  const candidates = [raw.assets, raw.radars, raw.items, raw.data]
+  for (const cand of candidates) {
+    if (Array.isArray(cand) && cand.length > 0) {
+      return cand
+        .filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object" && !Array.isArray(x))
+        .map((rec) => ({ rec }))
+    }
+    if (cand && typeof cand === "object" && !Array.isArray(cand)) {
+      const entries = Object.entries(cand as Record<string, unknown>).filter(
+        ([, v]) => Boolean(v) && typeof v === "object" && !Array.isArray(v)
+      )
+      if (entries.length > 0) {
+        return entries.map(([keyHint, v]) => ({ keyHint, rec: v as Record<string, unknown> }))
+      }
+    }
+  }
+  return []
+}
+
+function buildFallbackRadarMap(
+  articles: readonly FallbackRadarArticle[]
+): ReadonlyMap<string, SentimentRadarAssetItem> {
+  const buckets = new Map<
+    string,
+    { scores: number[]; bull: number; bear: number; channels: Map<string, number>; quotes: SentimentRadarQuote[] }
+  >()
+  const ensure = (sym: string) => {
+    let b = buckets.get(sym)
+    if (!b) {
+      b = { scores: [], bull: 0, bear: 0, channels: new Map(), quotes: [] }
+      buckets.set(sym, b)
+    }
+    return b
+  }
+  for (const art of articles) {
+    const perAsset = art.dimensionsJson?.perAsset ?? []
+    if (perAsset.length > 0) {
+      for (const dim of perAsset) {
+        const sym = normalizeIntelTicker(dim.asset)
+        if (!sym) continue
+        const b = ensure(sym)
+        const st = dim.stance.trim().toUpperCase()
+        const dir = st.includes("BULL") ? 1 : st.includes("BEAR") ? -1 : 0
+        if (dir > 0) b.bull += 1
+        if (dir < 0) b.bear += 1
+        const sVal =
+          typeof art.sentimentScore === "number" && Number.isFinite(art.sentimentScore) && art.sentimentScore !== 0
+            ? dir !== 0
+              ? Math.abs(art.sentimentScore) * dir
+              : art.sentimentScore
+            : dir * 0.45
+        b.scores.push(sVal)
+        if (dim.macroChannel) {
+          b.channels.set(dim.macroChannel, (b.channels.get(dim.macroChannel) ?? 0) + 1)
+        }
+        if (dim.evidenceQuote && b.quotes.length < 3) {
+          b.quotes.push({
+            source: art.source || "—",
+            title: art.title || "",
+            stance: st || "NEUTRAL",
+            quote: dim.evidenceQuote,
+            rationale: dim.rationale || "",
+            publishedAtUtc: art.publishedAt || null
+          })
+        }
+      }
+      continue
+    }
+    if (typeof art.sentimentScore === "number" && Number.isFinite(art.sentimentScore)) {
+      for (const rawSym of art.assetsJson) {
+        const sym = normalizeIntelTicker(rawSym)
+        if (!sym) continue
+        const b = ensure(sym)
+        b.scores.push(art.sentimentScore)
+        if (art.sentimentScore >= 0.15) b.bull += 1
+        else if (art.sentimentScore <= -0.15) b.bear += 1
+      }
+    }
+  }
+  const out = new Map<string, SentimentRadarAssetItem>()
+  for (const [asset, b] of buckets.entries()) {
+    const n = b.scores.length
+    if (n === 0) continue
+    const avg = Math.max(-1, Math.min(1, b.scores.reduce((s, x) => s + x, 0) / n))
+    const stance = normalizeRadarStance(null, avg, n, b.bull, b.bear)
+    const chTotal = Array.from(b.channels.values()).reduce((s, x) => s + x, 0) || 1
+    const catalysts = Array.from(b.channels.entries())
+      .sort((a, c) => c[1] - a[1])
+      .slice(0, 3)
+      .map(([k, v]) => [k, Number((v / chTotal).toFixed(3))] as const)
+    out.set(asset, {
+      asset,
+      stance,
+      netStanceScore: Number(avg.toFixed(3)),
+      confidence: Number(Math.min(0.95, 0.45 + n * 0.08).toFixed(2)),
+      sampleCount: n,
+      catalysts,
+      topQuotes: b.quotes
+    })
+  }
+  return out
+}
+
 export function parseSentimentRadars(
-  raw: Record<string, unknown> | null | undefined
+  raw: Record<string, unknown> | null | undefined,
+  fallbackArticles?: readonly FallbackRadarArticle[]
 ): ParsedSentimentRadars | null {
-  if (!raw || typeof raw !== "object") return null
-  const rawAssets = Array.isArray(raw.assets) ? raw.assets : []
-  const assets: SentimentRadarAssetItem[] = []
-  for (const item of rawAssets) {
-    if (!item || typeof item !== "object" || Array.isArray(item)) continue
-    const rec = item as Record<string, unknown>
-    const asset = typeof rec.asset === "string" ? rec.asset.trim().toUpperCase() : ""
+  const fallbackMap = fallbackArticles && fallbackArticles.length > 0 ? buildFallbackRadarMap(fallbackArticles) : null
+  const rawRecords = raw && typeof raw === "object" ? collectRawRadarRecords(raw) : []
+  const byAsset = new Map<string, SentimentRadarAssetItem>()
+
+  for (const { keyHint, rec } of rawRecords) {
+    const assetRaw =
+      typeof rec.asset === "string"
+        ? rec.asset
+        : typeof rec.symbol === "string"
+          ? rec.symbol
+          : (keyHint ?? "")
+    const asset = normalizeIntelTicker(assetRaw)
     if (!asset) continue
+
     const netStanceScore =
-      typeof rec.net_stance_score === "number" && Number.isFinite(rec.net_stance_score)
-        ? rec.net_stance_score
-        : 0
+      readNum(rec, [
+        "net_stance_score",
+        "netStanceScore",
+        "net_score",
+        "netScore",
+        "sentiment_score",
+        "sentimentScore",
+        "stance_score",
+        "stanceScore",
+        "score"
+      ]) ?? 0
     const confidence =
-      typeof rec.confidence === "number" && Number.isFinite(rec.confidence) ? rec.confidence : 0
+      readNum(rec, ["confidence", "avg_confidence", "avgConfidence"]) ?? 0
+    const bullCount = readNum(rec, ["bullish_count", "bullishCount", "bullish"]) ?? 0
+    const bearCount = readNum(rec, ["bearish_count", "bearishCount", "bearish"]) ?? 0
+    const neutCount = readNum(rec, ["neutral_count", "neutralCount", "neutral"]) ?? 0
+    const quotesRaw = Array.isArray(rec.top_quotes)
+      ? rec.top_quotes
+      : Array.isArray(rec.topQuotes)
+        ? rec.topQuotes
+        : Array.isArray(rec.quotes)
+          ? rec.quotes
+          : []
     const sampleCount =
-      typeof rec.sample_count === "number" && Number.isFinite(rec.sample_count)
-        ? rec.sample_count
-        : 0
-    const stance = typeof rec.stance === "string" ? rec.stance.trim().toUpperCase() : "NEUTRAL"
+      readNum(rec, ["sample_count", "sampleCount", "article_count", "articleCount", "count", "n"]) ??
+      (bullCount + bearCount + neutCount || quotesRaw.length)
+    const stance = normalizeRadarStance(
+      rec.stance ?? rec.bias ?? rec.direction ?? rec.signal ?? rec.label,
+      netStanceScore,
+      sampleCount,
+      bullCount,
+      bearCount
+    )
+    const catalystsSrc = rec.catalysts ?? rec.active_catalysts ?? rec.macro_channels
     const catalystsRaw =
-      rec.catalysts && typeof rec.catalysts === "object" && !Array.isArray(rec.catalysts)
-        ? (rec.catalysts as Record<string, unknown>)
+      catalystsSrc && typeof catalystsSrc === "object" && !Array.isArray(catalystsSrc)
+        ? (catalystsSrc as Record<string, unknown>)
         : {}
     const catalysts = Object.entries(catalystsRaw)
       .filter((entry): entry is [string, number] => typeof entry[1] === "number" && Number.isFinite(entry[1]))
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
-    const quotesRaw = Array.isArray(rec.top_quotes) ? rec.top_quotes : []
     const topQuotes: SentimentRadarQuote[] = []
     for (const q of quotesRaw) {
       if (!q || typeof q !== "object" || Array.isArray(q)) continue
       const qr = q as Record<string, unknown>
-      const quote = typeof qr.quote === "string" ? qr.quote : ""
+      const quote =
+        typeof qr.quote === "string"
+          ? qr.quote
+          : typeof qr.evidence_quote === "string"
+            ? qr.evidence_quote
+            : ""
       if (!quote) continue
       topQuotes.push({
         source: typeof qr.source === "string" ? qr.source : "—",
         title: typeof qr.title === "string" ? qr.title : "",
         stance: typeof qr.stance === "string" ? qr.stance.toUpperCase() : "NEUTRAL",
         quote,
-        rationale: typeof qr.rationale === "string" ? qr.rationale : "",
-        publishedAtUtc: typeof qr.published_at_utc === "string" ? qr.published_at_utc : null
+        rationale:
+          typeof qr.rationale === "string"
+            ? qr.rationale
+            : typeof qr.transmission_rationale === "string"
+              ? qr.transmission_rationale
+              : "",
+        publishedAtUtc:
+          typeof qr.published_at_utc === "string"
+            ? qr.published_at_utc
+            : typeof qr.publishedAtUtc === "string"
+              ? qr.publishedAtUtc
+              : null
       })
     }
-    assets.push({
+
+    const hydrated = sampleCount === 0 && fallbackMap ? fallbackMap.get(asset) : undefined
+    byAsset.set(
       asset,
-      stance,
-      netStanceScore,
-      confidence,
-      sampleCount,
-      catalysts,
-      topQuotes
-    })
+      hydrated ?? {
+        asset,
+        stance,
+        netStanceScore,
+        confidence,
+        sampleCount,
+        catalysts,
+        topQuotes
+      }
+    )
   }
+
+  if (byAsset.size === 0 && fallbackMap && fallbackMap.size > 0) {
+    for (const [asset, item] of fallbackMap.entries()) {
+      byAsset.set(asset, item)
+    }
+  }
+
+  const assets = Array.from(byAsset.values())
   if (assets.length === 0) return null
   const windowDays =
-    typeof raw.window_days === "number" && Number.isFinite(raw.window_days) ? raw.window_days : 3
-  const asOf = typeof raw.as_of === "string" ? raw.as_of : null
+    raw && typeof raw.window_days === "number" && Number.isFinite(raw.window_days)
+      ? raw.window_days
+      : raw && typeof raw.windowDays === "number" && Number.isFinite(raw.windowDays)
+        ? raw.windowDays
+        : 3
+  const asOf =
+    raw && typeof raw.as_of === "string"
+      ? raw.as_of
+      : raw && typeof raw.asOf === "string"
+        ? raw.asOf
+        : null
   return { windowDays, asOf, assets }
 }
 

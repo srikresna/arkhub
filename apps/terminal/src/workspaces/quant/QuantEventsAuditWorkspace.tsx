@@ -7,14 +7,14 @@ import { formatTimestamp } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { QuantEventIntelligenceCard } from "./QuantEventIntelligenceCard"
 import { QuantEventStudyCard } from "./QuantEventStudyCard"
 import { QuantIntradayEventDrawer } from "./QuantIntradayEventDrawer"
 import { QuantWalkForwardCard } from "./QuantWalkForwardCard"
-import { QuantGexCtaRvPanel } from "./QuantGexCtaRvPanel"
 
 export function QuantEventsAuditWorkspace() {
-  const { locale, timezone, theme, openAssetDeepDive, openSeriesProvenance } = useTerminal()
+  const { locale, timezone, theme, setPage, openAssetDeepDive, openSeriesProvenance } = useTerminal()
   const isId = locale === "id"
   const [intradayOpen, setIntradayOpen] = useState(false)
 
@@ -101,7 +101,26 @@ export function QuantEventsAuditWorkspace() {
         onOpenAssetDeepDive={openAssetDeepDive}
       />
 
-      <QuantGexCtaRvPanel />
+      <Card className="flex flex-wrap items-center justify-between gap-2.5 border-[var(--accent-phi)]/35 bg-[var(--accent-phi-soft)]/15 px-3.5 py-2.5 text-xs">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Badge variant="phi" className="shrink-0 text-[9px]">
+            GEX · CTA · RV
+          </Badge>
+          <span className="text-[var(--ink-secondary)]">
+            {isId
+              ? "Panel Gamma Exposure (GEX), arus CTA sistematis, dan Realized Volatility kini tersedia kanonis di CME Futures & Opsi Flow."
+              : "Gamma Exposure (GEX), systematic CTA flows, and Realized Volatility now live canonically on CME Futures & Options Flow."}
+          </span>
+        </div>
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={() => setPage("flow_cme")}
+          className="font-mono-num shrink-0 border-[var(--accent-phi)]/55 text-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]/40"
+        >
+          <span>{isId ? "Lihat GEX & CTA di CME Flow →" : "View GEX & CTA in CME Flow →"}</span>
+        </Button>
+      </Card>
 
       <QuantIntradayEventDrawer
         open={intradayOpen}

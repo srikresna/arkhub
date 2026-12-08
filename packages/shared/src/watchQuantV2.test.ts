@@ -53,7 +53,7 @@ describe("WARN 1.1 computeRegimeAnalogues empty forward-return exclusion", () =>
         fwd60: { XAUUSD: 7.2 }
       },
       {
-        ts: "2026-11-10",
+        ts: "2026-09-10",
         z: [1.39, -0.69, 0.89, -0.49, -1.09, -0.79],
         quadrant: "STAGFLATION",
         fwd5: { XAUUSD: 2.1 },
@@ -88,7 +88,7 @@ describe("WARN 1.1 computeRegimeAnalogues empty forward-return exclusion", () =>
     const selectedDates = res.analogues.map((a) => a.ts)
     expect(selectedDates).not.toContain("2026-12-07")
     expect(selectedDates).not.toContain("2026-12-04")
-    expect(selectedDates[0]).toBe("2026-11-10")
+    expect(selectedDates[0]).toBe("2026-09-10")
     expect(selectedDates[1]).toBe("2026-06-01")
   })
 })

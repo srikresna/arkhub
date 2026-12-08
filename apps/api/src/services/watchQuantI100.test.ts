@@ -141,6 +141,14 @@ describe("I-100 Quant API portfolio stress, event intelligence, and analogue bac
                         fwd5: { XAUUSD: 1.2, CL1: 0.5, ES1: 0.8, NQ1: 1.1, DXY: -0.3, BTCUSD: 3.4 },
                         fwd20: { XAUUSD: 2.5, CL1: 1.5, ES1: 2.1, NQ1: 2.9, DXY: -0.8, BTCUSD: 8.1 },
                         fwd60: { XAUUSD: 5.0, CL1: 3.0, ES1: 4.2, NQ1: 6.0, DXY: -1.2, BTCUSD: 14.0 }
+                      },
+                      {
+                        ts: "2024-06-01",
+                        z: [0.5, -0.2, 0.1, 0.4, 0.3, -0.1],
+                        quadrant: "GOLDILOCKS",
+                        fwd5: {},
+                        fwd20: {},
+                        fwd60: {}
                       }
                     ]
                   }

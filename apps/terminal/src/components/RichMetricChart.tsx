@@ -43,7 +43,8 @@ import {
   RichChartCorrPane,
   RichChartFoundationGrid,
   RichChartMobileOverlayLegend,
-  RichChartTooltip
+  RichChartTooltip,
+  renderSigmaNormalCase
 } from "./RichChartTooltip"
 
 export type {
@@ -598,7 +599,7 @@ export function RichMetricChart({
         <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span>
-              {isId ? "Rentang Kausal" : "Causal Band"} ({latestBand.label} · {latestBand.windowLabel}):{" "}
+              {isId ? "Rentang Kausal" : "Causal Band"} ({renderSigmaNormalCase(latestBand.label)} · {latestBand.windowLabel}):{" "}
               <strong className="text-foreground">
                 {isRebasedActive
                   ? `${formatNumber(latestBand.lo, decimals)} – ${formatNumber(latestBand.hi, decimals)}`

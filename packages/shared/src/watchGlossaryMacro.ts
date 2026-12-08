@@ -485,5 +485,41 @@ export const WATCH_GLOSSARY_MACRO: Readonly<Record<string, WatchGlossaryEntry>> 
     ],
     marketImpactId: "Penguatan serentak rasio kredit (HYG/IEF, LQD/TLT), siklikal (XLY/XLP, SMH/SPY), dan breadth (RSP/SPY, KRE/XLF) mengonfirmasi ekspansi Risk-On lintas aset; pelemahan serentak menandai rotasi defensif Risk-Off dan pengetatan kondisi kredit.",
     marketImpactEn: "Broad strength across credit (HYG/IEF, LQD/TLT), cyclical leadership (XLY/XLP, SMH/SPY), and breadth (RSP/SPY, KRE/XLF) confirms cross-asset Risk-On momentum; synchronized breakdowns flag defensive Risk-Off rotation and tightening credit appetite."
+  },
+  contango: {
+    key: "contango",
+    stage: "local",
+    domain: "macro",
+    titleId: "Contango (Struktur Kurva Volatilitas & Berjangka Normal)",
+    titleEn: "Contango (Upward-Sloping Volatility & Futures Term Structure)",
+    plainId: "Kondisi kurva berjangka atau volatilitas yang menanjak ke tenor lebih panjang: kontrak atau indeks jangka pendek lebih rendah dibanding tenor lebih jauh (misalnya VIX9D/VIX < 1.00, VIX/VIX3M < 1.00, atau futures bulan depan lebih murah dibanding bulan belakang).",
+    plainEn: "An upward-sloping volatility or futures term structure where near-term pricing sits below longer-dated tenors (for example VIX9D/VIX < 1.00, VIX/VIX3M < 1.00, or front-month futures trading below deferred contracts).",
+    formula: "Vol_Contango = (VIX9D / VIX < 1.00) ∧ (VIX / VIX3M < 1.00) · Futures_Roll = (F_front − F_next) / F_next < 0",
+    foundationId: "Pada pasar volatilitas ekuitas, kurva contango mencerminkan premi ketidakpastian waktu normal karena risiko jangka panjang lebih besar dari hari ini (Mixon, 2007; Rhoads, 2011). Pada pasar komoditas, teori penyimpanan (Working, 1949) menjelaskan bahwa contango muncul saat persediaan fisik memadai sehingga harga tenor jauh mencerminkan biaya simpan dan bunga (cost of carry).",
+    foundationEn: "In equity volatility markets, contango reflects a normal upward-sloping time risk premium where longer-horizon uncertainty exceeds spot calm (Mixon, 2007; Rhoads, 2011). In commodity futures, the theory of storage (Working, 1949) links contango to ample physical inventories where deferred contracts incorporate storage and financing costs.",
+    references: [
+      "Working (1949), The Theory of Price of Storage, American Economic Review 39(6)",
+      "Mixon (2007), The Implied Volatility Term Structure of Stock Index Options, Journal of Empirical Finance"
+    ],
+    marketImpactId: "Contango moderat pada VIX9D/VIX dan VIX/VIX3M menandakan rezim hedging tenang yang kondusif bagi tren ekuitas dan aset risiko; contango terlalu dalam (< 0.85) dapat menandai rasa puas berlebih (complacency) menjelang lonjakan volatilitas.",
+    marketImpactEn: "Moderate contango in VIX9D/VIX and VIX/VIX3M signals calm hedging conditions supportive of equities and risk assets; unusually steep contango (< 0.85) can flag hedging complacency ahead of volatility spikes."
+  },
+  backwardation: {
+    key: "backwardation",
+    stage: "local",
+    domain: "macro",
+    titleId: "Backwardation (Inversi Kurva Volatilitas & Ketatnya Pasokan Spot)",
+    titleEn: "Backwardation (Inverted Volatility Curve & Spot Tightness)",
+    plainId: "Kondisi kurva berjangka atau volatilitas yang terbalik (menurun ke tenor lebih panjang): harga atau volatilitas jangka pendek melampaui tenor lebih jauh (misalnya VIX9D/VIX ≥ 1.00, VIX/VIX3M ≥ 1.00, atau futures bulan depan lebih mahal dari bulan belakang).",
+    plainEn: "An inverted volatility or futures term structure where near-term pricing exceeds longer-dated tenors (for example VIX9D/VIX ≥ 1.00, VIX/VIX3M ≥ 1.00, or front-month futures trading above deferred contracts).",
+    formula: "Vol_Backwardation = (VIX9D / VIX ≥ 1.00) ∨ (VIX / VIX3M ≥ 1.00) · Futures_Roll = (F_front − F_next) / F_next > 0",
+    foundationId: "Pada indeks volatilitas CBOE, backwardation muncul saat pelaku pasar berebut membeli proteksi opsi jangka pendek di tengah guncangan makro atau peristiwa besar, mendorong volatilitas spot melampaui ekspektasi 3 bulan. Pada komoditas fisik, backwardation mencerminkan convenience yield tinggi akibat ketatnya stok siap serah (Gorton, Hayashi & Rouwenhorst, 2013).",
+    foundationEn: "In CBOE volatility indices, backwardation arises when investors bid aggressively for immediate downside option protection during stress or major catalysts, pushing near-term implied volatility above 3-month expectations. In physical commodities, backwardation reflects an elevated convenience yield caused by tight deliverable inventories (Gorton, Hayashi & Rouwenhorst, 2013).",
+    references: [
+      "Gorton, Hayashi & Rouwenhorst (2013), The Fundamentals of Commodity Futures Returns, Review of Finance 17(1)",
+      "Whaley (2009), Understanding the VIX, Journal of Portfolio Management 35(3)"
+    ],
+    marketImpactId: "Backwardation pada kurva VIX adalah sinyal stres jangka pendek dan risiko gap lebar pada ekuitas serta kripto; pada komoditas energi dan logam, backwardation menandai ketatnya pasokan fisik yang memberi imbal hasil roll positif bagi posisi long.",
+    marketImpactEn: "VIX curve backwardation flags acute near-term stress and wider gap risk across equities and crypto; in energy and metals futures, backwardation signals physical scarcity and positive roll yield for long holders."
   }
 }

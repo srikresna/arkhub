@@ -55,6 +55,8 @@ export function MacroNetLiquidityPanel({
   const { openSeriesProvenance, theme } = useTerminal()
   const palette = useChartPalette(theme)
 
+  const latestNetLiq = liquidityHistory.length > 0 ? liquidityHistory[liquidityHistory.length - 1] : null
+
   return (
     <FunnelPanel
       title={isId ? "Likuiditas Bersih The Fed (WALCL − TGA − RRP · Miliar USD)" : "Fed Net Liquidity (WALCL − TGA − RRP · $B)"}
@@ -62,11 +64,18 @@ export function MacroNetLiquidityPanel({
       glossaryKey="pillar_e"
       asOfUtc={asOfUtc}
       headerRight={
-        <MacroDisclosurePill
-          kind="pillar_e"
-          isId={isId}
-          apiNote={disclosures?.pillarEQtBaseline}
-        />
+        <div className="flex flex-wrap items-center gap-1.5">
+          {latestNetLiq && (
+            <Badge variant="phi">
+              ${(latestNetLiq.net_liquidity_b / 1000).toFixed(2)}T
+            </Badge>
+          )}
+          <MacroDisclosurePill
+            kind="pillar_e"
+            isId={isId}
+            apiNote={disclosures?.pillarEQtBaseline}
+          />
+        </div>
       }
       beginnerSummary={
         isId
@@ -75,7 +84,7 @@ export function MacroNetLiquidityPanel({
       }
     >
       {liquidityHistory.length > 1 && (
-        <div className="mb-3 h-56 w-full">
+        <div className="mb-3 h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={[...liquidityHistory]} margin={{ left: 4, right: 10 }}>
               <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />

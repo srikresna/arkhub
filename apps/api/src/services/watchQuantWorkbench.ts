@@ -14,6 +14,7 @@ import {
   computeRollingCorrelation,
   evaluateFormulaDsl,
   extractFormulaSeriesIds,
+  normalizeCrmSymbolWithSign,
   QUANT_CORE_ASSETS,
   toReturnMap,
   ValidationError,
@@ -466,17 +467,24 @@ export function postWatchQuantPortfolioStress(input: {
       )
     }
 
-    const cleaned: PortfolioPositionInput[] = []
+    const aggregatedWeights = new Map<string, number>()
     for (const pos of input.positions) {
-      const sym = String(pos.symbol ?? "").trim().toUpperCase()
+      const rawSym = String(pos.symbol ?? "").trim().toUpperCase()
       const w = Number(pos.weight)
-      if (!sym || !/^[A-Z0-9._-]{1,24}$/.test(sym) || !Number.isFinite(w)) {
+      if (!rawSym || !/^[A-Z0-9._!/-]{1,24}$/.test(rawSym) || !Number.isFinite(w)) {
         return yield* Effect.fail(
           new ValidationError({ message: `Invalid position entry: ${String(pos.symbol)}`, field: "positions" })
         )
       }
       if (Math.abs(w) > 1e-9) {
-        cleaned.push({ symbol: sym, weight: w })
+        const mapped = normalizeCrmSymbolWithSign(rawSym)
+        aggregatedWeights.set(mapped.asset, (aggregatedWeights.get(mapped.asset) ?? 0) + w * mapped.sign)
+      }
+    }
+    const cleaned: PortfolioPositionInput[] = []
+    for (const [symbol, weight] of aggregatedWeights.entries()) {
+      if (Math.abs(weight) > 1e-9) {
+        cleaned.push({ symbol, weight })
       }
     }
     if (cleaned.length === 0) {
@@ -511,7 +519,6 @@ export function postWatchQuantPortfolioStress(input: {
       ])
     )
     const seriesMap = yield* loadRealtimeSeriesMap(neededIds, 3000)
-    const stressResult = computePortfolioStress(cleaned, seriesMap)
     const assetReturnMaps = buildAssetPctReturnMaps(seriesMap, QUANT_CORE_ASSETS)
     const factorReturnMaps = buildFactorReturnMaps(seriesMap)
     const multivariateMacroBetas = computeMultivariateRidgeMacroBetas(
@@ -520,6 +527,7 @@ export function postWatchQuantPortfolioStress(input: {
       factorReturnMaps,
       { windowDays: 60, lambda: 1e-6 }
     )
+    const stressResult = computePortfolioStress(cleaned, seriesMap, multivariateMacroBetas)
     return {
       ...stressResult,
       multivariateMacroBetas

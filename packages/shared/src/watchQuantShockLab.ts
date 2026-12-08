@@ -25,7 +25,9 @@ export const ZERO_WHAT_IF_SHOCKS: WhatIfShockVector = {
   dxyPct: 0,
   oilPct: 0,
   vixPts: 0,
-  netLiqB: 0
+  netLiqB: 0,
+  dgs2Bp: 0,
+  t10yieBp: 0
 }
 
 export interface WhatIfShockPreset {
@@ -140,11 +142,23 @@ export interface WhatIfVetoSwitchState {
   readonly affectedSymbols: readonly QuantCoreAsset[]
 }
 
+export type WhatIfBetaAdjustmentReason = "sign_guardrail" | "ridge_shrinkage" | "magnitude_cap"
+
+export interface WhatIfBetaAdjustment {
+  readonly factor: QuantMacroFactor
+  readonly rawBeta: number
+  readonly effectiveBeta: number
+  readonly reason: WhatIfBetaAdjustmentReason
+  readonly noteId: string
+  readonly noteEn: string
+}
+
 export interface WhatIfAssetSimulationRow {
   readonly symbol: string
   readonly group: string
   readonly simulatedReturnPct: number
   readonly factorContributions: Readonly<Record<string, number>>
+  readonly betaAdjustments: readonly WhatIfBetaAdjustment[]
   readonly r2: number | null
   readonly n: number
   readonly baselineScore: number
@@ -182,6 +196,7 @@ export interface WhatIfShockSimulationResult {
   readonly portfolioSimulatedPnlPct: number
   readonly grossPortfolioWeight: number
   readonly flippedCount: number
+  readonly betaGuardrailCount: number
 }
 
 const DEFAULT_ASSET_GROUPS: Readonly<Record<string, string>> = {
@@ -199,6 +214,101 @@ const DEFAULT_ASSET_GROUPS: Readonly<Record<string, string>> = {
   USDJPY: "FX",
   BTCUSD: "CRYPTO",
   ETHUSD: "CRYPTO"
+}
+
+const ECONOMIC_SIGN_GUARDRAILS: Readonly<
+  Record<string, Readonly<Partial<Record<QuantMacroFactor, -1 | 1>>>>
+> = {
+  XAUUSD: { DFII10: -1, DXY: -1 },
+  XAGUSD: { DFII10: -1, DXY: -1 },
+  EURUSD: { DXY: -1, DFII10: -1, DGS2: -1 },
+  GBPUSD: { DXY: -1, DFII10: -1, DGS2: -1 },
+  USDJPY: { DXY: 1, DFII10: 1, DGS2: 1 },
+  DXY: { DXY: 1, DFII10: 1, DGS2: 1 },
+  ES1: { HY_OAS: -1, VIX: -1, DFII10: -1 },
+  NQ1: { HY_OAS: -1, VIX: -1, DFII10: -1 },
+  YM1: { HY_OAS: -1, VIX: -1 },
+  BTCUSD: { HY_OAS: -1, VIX: -1, DXY: -1, NET_LIQ: 1 },
+  ETHUSD: { HY_OAS: -1, VIX: -1, DXY: -1, NET_LIQ: 1 },
+  CL1: { CL1: 1 },
+  BZ1: { CL1: 1 }
+}
+
+const MAX_ABS_BETA_BY_FACTOR: Readonly<Record<QuantMacroFactor, number>> = {
+  DXY: 3.0,
+  DFII10: 6.0,
+  DGS2: 6.0,
+  T10YIE: 6.0,
+  HY_OAS: 6.0,
+  CL1: 3.0,
+  VIX: 1.5,
+  NET_LIQ: 3.0
+}
+
+function applyEconomicBetaGuardrail(
+  sym: string,
+  factor: QuantMacroFactor,
+  rawBeta: number | null | undefined,
+  r2: number | null,
+  n: number
+): { readonly effectiveBeta: number; readonly adjustment: WhatIfBetaAdjustment | null } {
+  if (typeof rawBeta !== "number" || !Number.isFinite(rawBeta)) {
+    return { effectiveBeta: 0, adjustment: null }
+  }
+
+  const expectedSign = ECONOMIC_SIGN_GUARDRAILS[sym]?.[factor]
+  if (expectedSign !== undefined && rawBeta * expectedSign < 0) {
+    const dirLabel = expectedSign > 0 ? "+" : "-"
+    return {
+      effectiveBeta: 0,
+      adjustment: {
+        factor,
+        rawBeta: roundVal(rawBeta, 4),
+        effectiveBeta: 0,
+        reason: "sign_guardrail",
+        noteId: `Beta mentah ${sym} terhadap ${factor} (${rawBeta.toFixed(2)}) berlawanan arah ekonomi (${dirLabel}), dibatasi ke 0.00.`,
+        noteEn: `${sym} raw beta to ${factor} (${rawBeta.toFixed(2)}) conflicts with structural sign (${dirLabel}), clamped to 0.00.`
+      }
+    }
+  }
+
+  const sampleShrink = n > 0 && n < 40 ? n / (n + 20) : 1
+  const r2Shrink = r2 !== null && Number.isFinite(r2) && r2 < 0.15 ? Math.max(0.25, r2 / 0.15) : 1
+  const shrinkFactor = sampleShrink * r2Shrink
+  let effectiveBeta = rawBeta * shrinkFactor
+  let reason: WhatIfBetaAdjustmentReason | null =
+    shrinkFactor < 0.999 && Math.abs(rawBeta) > 1e-6 ? "ridge_shrinkage" : null
+
+  const cap = MAX_ABS_BETA_BY_FACTOR[factor] ?? 6.0
+  if (Math.abs(effectiveBeta) > cap) {
+    effectiveBeta = Math.sign(effectiveBeta) * cap
+    reason = "magnitude_cap"
+  }
+
+  const roundedEff = roundVal(effectiveBeta, 4)
+  if (reason !== null && Math.abs(roundedEff - rawBeta) > 1e-6) {
+    const noteId =
+      reason === "magnitude_cap"
+        ? `Beta ${sym} terhadap ${factor} (${rawBeta.toFixed(2)}) melampaui batas wajar, dibatasi ke ${roundedEff.toFixed(2)}.`
+        : `Beta ${sym} terhadap ${factor} (${rawBeta.toFixed(2)}) disusutkan Ridge (n=${n}) menjadi ${roundedEff.toFixed(2)}.`
+    const noteEn =
+      reason === "magnitude_cap"
+        ? `${sym} beta to ${factor} (${rawBeta.toFixed(2)}) exceeded bound, capped at ${roundedEff.toFixed(2)}.`
+        : `${sym} beta to ${factor} (${rawBeta.toFixed(2)}) Ridge-shrunk (n=${n}) to ${roundedEff.toFixed(2)}.`
+    return {
+      effectiveBeta: roundedEff,
+      adjustment: {
+        factor,
+        rawBeta: roundVal(rawBeta, 4),
+        effectiveBeta: roundedEff,
+        reason,
+        noteId,
+        noteEn
+      }
+    }
+  }
+
+  return { effectiveBeta: rawBeta, adjustment: null }
 }
 
 function roundVal(v: number, digits = 4): number {
@@ -252,11 +362,15 @@ export function simulateWhatIfMacroShock(input: {
       ? baseline.netLiqLevelB
       : 6000
 
+  const dgs2Bp = typeof shocks.dgs2Bp === "number" && Number.isFinite(shocks.dgs2Bp) ? shocks.dgs2Bp : 0
+  const t10yieBp =
+    typeof shocks.t10yieBp === "number" && Number.isFinite(shocks.t10yieBp) ? shocks.t10yieBp : 0
+
   const factorDeltas: Record<QuantMacroFactor, number> = {
     DXY: roundVal(shocks.dxyPct, 4),
     DFII10: roundVal(shocks.dfii10Bp / 100, 4),
-    DGS2: roundVal((shocks.dgs2Bp ?? 0) / 100, 4),
-    T10YIE: roundVal((shocks.t10yieBp ?? 0) / 100, 4),
+    DGS2: roundVal(dgs2Bp / 100, 4),
+    T10YIE: roundVal(t10yieBp / 100, 4),
     HY_OAS: roundVal(shocks.hyOasBp / 100, 4),
     CL1: roundVal(shocks.oilPct, 4),
     VIX: roundVal(shocks.vixPts, 4),
@@ -269,9 +383,12 @@ export function simulateWhatIfMacroShock(input: {
   }
 
   const rawDeltas: Record<PillarId, number> = {
-    A: -(shocks.dfii10Bp / 100) * 0.6,
+    A: -(dgs2Bp / 50) * 0.75 - (shocks.dfii10Bp / 100) * 0.6,
     B: -(shocks.dfii10Bp / 50) * 0.8,
-    C: -(Math.abs(shocks.oilPct) / 20) * 0.55 - Math.max(0, shocks.oilPct) / 30 * 0.35,
+    C:
+      -(Math.abs(shocks.oilPct) / 20) * 0.55 -
+      (Math.max(0, shocks.oilPct) / 30) * 0.35 -
+      (t10yieBp / 40) * 0.75,
     D:
       -(shocks.hyOasBp / 150) * 0.65 -
       Math.max(0, shocks.vixPts) / 20 * 0.3 -
@@ -287,9 +404,9 @@ export function simulateWhatIfMacroShock(input: {
     readonly mappingKind: WhatIfMappingKind
     readonly mappedFactors: readonly QuantMacroFactor[]
   }[] = [
-    { id: "A", label: "Policy", mappingKind: "proxy", mappedFactors: ["DFII10"] },
+    { id: "A", label: "Policy", mappingKind: "proxy", mappedFactors: ["DGS2", "DFII10"] },
     { id: "B", label: "RealYield", mappingKind: "direct", mappedFactors: ["DFII10"] },
-    { id: "C", label: "Inflation", mappingKind: "proxy", mappedFactors: ["CL1"] },
+    { id: "C", label: "Inflation", mappingKind: "proxy", mappedFactors: ["T10YIE", "CL1"] },
     { id: "D", label: "Growth", mappingKind: "proxy", mappedFactors: ["HY_OAS", "VIX", "CL1"] },
     { id: "E", label: "Liquidity", mappingKind: "direct", mappedFactors: ["NET_LIQ"] },
     { id: "F", label: "Stress", mappingKind: "direct", mappedFactors: ["HY_OAS", "VIX"] }
@@ -322,7 +439,8 @@ export function simulateWhatIfMacroShock(input: {
           parseQuadrantCodeFromString(baseline?.quadrant) === "STAGFLATION"
         ? 0.35
         : -0.2
-  const heatDelta = (shocks.oilPct / 15) * 0.85 - (shocks.hyOasBp / 250) * 0.4
+  const heatDelta =
+    (shocks.oilPct / 15) * 0.85 + (t10yieBp / 35) * 0.75 - (shocks.hyOasBp / 250) * 0.4
   const simHeatZ = clampVal(baseHeatZ + heatDelta, -2.5, 2.5)
 
   const baselineQuadrantCode =
@@ -385,17 +503,26 @@ export function simulateWhatIfMacroShock(input: {
   let portfolioSimulatedPnlPct = 0
   let grossPortfolioWeight = 0
   let flippedCount = 0
+  let betaGuardrailCount = 0
 
   const assets: WhatIfAssetSimulationRow[] = multivariateMacroBetas.assets.map((sym, rowIdx) => {
     const betaRow = multivariateMacroBetas.matrix[rowIdx] ?? []
+    const r2Val = multivariateMacroBetas.r2ByAsset[sym] ?? null
+    const nVal = multivariateMacroBetas.nByAsset[sym] ?? 0
     const factorContributions: Record<string, number> = {}
+    const betaAdjustments: WhatIfBetaAdjustment[] = []
     let simRet = 0
 
     for (let fIdx = 0; fIdx < factorList.length; fIdx += 1) {
       const fName = factorList[fIdx] as QuantMacroFactor
-      const beta = betaRow[fIdx]
+      const rawBeta = betaRow[fIdx]
+      const guarded = applyEconomicBetaGuardrail(sym, fName, rawBeta, r2Val, nVal)
+      if (guarded.adjustment) {
+        betaAdjustments.push(guarded.adjustment)
+        betaGuardrailCount += 1
+      }
       const delta = factorDeltas[fName] ?? 0
-      const contrib = typeof beta === "number" && Number.isFinite(beta) ? beta * delta : 0
+      const contrib = guarded.effectiveBeta * delta
       factorContributions[fName] = roundVal(contrib, 4)
       simRet += contrib
     }
@@ -439,8 +566,9 @@ export function simulateWhatIfMacroShock(input: {
       group,
       simulatedReturnPct,
       factorContributions,
-      r2: multivariateMacroBetas.r2ByAsset[sym] ?? null,
-      n: multivariateMacroBetas.nByAsset[sym] ?? 0,
+      betaAdjustments,
+      r2: r2Val,
+      n: nVal,
       baselineScore,
       simulatedScore,
       baselineVerdict,
@@ -476,6 +604,7 @@ export function simulateWhatIfMacroShock(input: {
     assets,
     portfolioSimulatedPnlPct: roundVal(portfolioSimulatedPnlPct, 3),
     grossPortfolioWeight: roundVal(grossPortfolioWeight, 4),
-    flippedCount
+    flippedCount,
+    betaGuardrailCount
   }
 }

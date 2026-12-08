@@ -40,6 +40,7 @@ export function CatalogWorkspace() {
   const [freqFilter, setFreqFilter] = useState<string>("ALL")
   const [search, setSearch] = useState("")
   const [inspectedDomain, setInspectedDomain] = useState<WatchCatalogDomainItem | null>(null)
+  const [userPickedSeries, setUserPickedSeries] = useState(false)
 
   const catalogQuery = useQuery({
     queryKey: ["watch", "catalog"],
@@ -81,8 +82,11 @@ export function CatalogWorkspace() {
     if (activeCatalogSeries && allItems.some((i) => i.seriesId === activeCatalogSeries)) {
       return activeCatalogSeries
     }
+    if (!userPickedSeries && allItems.some((i) => i.seriesId === "FRED:DFII10")) {
+      return "FRED:DFII10"
+    }
     return filteredItems[0]?.seriesId ?? allItems[0]?.seriesId ?? "FRED:DFII10"
-  }, [activeCatalogSeries, allItems, filteredItems])
+  }, [activeCatalogSeries, allItems, filteredItems, userPickedSeries])
 
   const selectedItem: WatchCatalogSeriesItem | null = useMemo(
     () => allItems.find((i) => i.seriesId === selectedSeriesId) ?? null,
@@ -104,6 +108,7 @@ export function CatalogWorkspace() {
   })
 
   const activeSeriesQuery = isBenchmarkSelected ? benchmarksQuery : selectedSeriesQuery
+  const isSeriesPending = activeSeriesQuery.isPending || (activeSeriesQuery.isFetching && !activeSeriesQuery.data)
   const selectedPoints =
     (isBenchmarkSelected
       ? benchmarksQuery.data?.series[selectedSeriesId]?.points
@@ -209,7 +214,11 @@ export function CatalogWorkspace() {
             isId={isId}
             items={filteredItems}
             selectedSeriesId={selectedSeriesId}
-            onSelectSeries={setActiveCatalogSeries}
+            autoFollowSelected={userPickedSeries || Boolean(activeCatalogSeries && activeCatalogSeries !== "FRED:DFII10")}
+            onSelectSeries={(sid) => {
+              setUserPickedSeries(true)
+              setActiveCatalogSeries(sid)
+            }}
           />
 
           <CatalogSeriesDetail
@@ -218,7 +227,7 @@ export function CatalogWorkspace() {
             selectedSeriesId={selectedSeriesId}
             selectedItem={selectedItem}
             selectedPoints={selectedPoints}
-            isSeriesLoading={activeSeriesQuery.isPending}
+            isSeriesLoading={isSeriesPending}
             isSeriesError={activeSeriesQuery.isError}
             onRetrySeries={() => void activeSeriesQuery.refetch()}
             selectedGuide={selectedGuide}

@@ -87,7 +87,7 @@ function renderHitRateCell(
   if (isExplicitLowSample || lowSample) {
     return renderLowSampleBadge(isId, isExplicitLowSample)
   }
-  return val !== null && val !== undefined ? `${formatNumber(val, 1)}%` : "—"
+  return val !== null && val !== undefined ? `${formatNumber(val, 1)}%` : "-"
 }
 
 function resolveSliceStatus(
@@ -116,7 +116,7 @@ function renderIcCell(
   if (isExplicitLowSample) {
     return renderLowSampleBadge(isId, true)
   }
-  return val !== null && val !== undefined ? formatSigned(val, 3) : "—"
+  return val !== null && val !== undefined ? formatSigned(val, 3) : "-"
 }
 
 function statusBadgeVariant(status: string): "profit" | "loss" | "phi" | "secondary" {
@@ -192,8 +192,8 @@ export function QuantWalkForwardCard({
   )
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="min-w-0 max-w-full overflow-hidden">
+      <CardHeader className="min-w-0">
         <div className="space-y-0.5">
           <CardTitle className="flex items-center gap-2">
             <Target size={16} className="text-[var(--accent-phi)]" />
@@ -291,7 +291,7 @@ export function QuantWalkForwardCard({
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-5">
+      <CardContent className="min-w-0 space-y-5">
         {isPending ? (
           <Skeleton className="h-80 w-full" />
         ) : !audit ? (
@@ -327,7 +327,7 @@ export function QuantWalkForwardCard({
                 <div className="font-mono-num mt-1 text-xs font-semibold text-foreground">
                   {audit.ledger?.dateRange
                     ? `${audit.ledger.dateRange[0]} → ${audit.ledger.dateRange[1]}`
-                    : "—"}
+                    : "-"}
                 </div>
               </div>
               <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">
@@ -356,20 +356,20 @@ export function QuantWalkForwardCard({
                     : "Master Compass Regime Audit (5 Benchmark Markets)"}
                 </span>
               </div>
-              <div className="overflow-x-auto rounded-[6px] border border-border">
-                <table className="w-full min-w-[780px] border-collapse text-xs">
+              <div className="w-full max-w-full overflow-x-auto rounded-[6px] border border-border">
+                <table className="w-full border-collapse text-[11px]">
                   <thead>
-                    <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
-                      <th className="px-3 py-2 text-left">{isId ? "Aset" : "Asset"}</th>
-                      <th className="px-2 py-2 text-right">n Sig</th>
-                      <th className="px-2 py-2 text-right">IC</th>
-                      <th className="px-2 py-2 text-right">Hit%</th>
-                      <th className="px-2 py-2 text-right">Gross Sh</th>
-                      <th className="px-2 py-2 text-right">Net 5bp</th>
-                      <th className="px-2 py-2 text-right">Net 10bp</th>
-                      <th className="px-2 py-2 text-right">Net 25bp</th>
-                      <th className="px-2 py-2 text-right">Base 1973–26</th>
-                      <th className="px-3 py-2 text-right">Status</th>
+                    <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-secondary)] uppercase">
+                      <th className="px-2 py-1.5 text-left whitespace-nowrap">{isId ? "Aset" : "Asset"}</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">n Sig</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">IC</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">Hit%</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">Gross</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">5bp</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">10bp</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">25bp</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">Base</th>
+                      <th className="px-2 py-1.5 text-right whitespace-nowrap">Status</th>
                     </tr>
                   </thead>
                   <tbody className="font-mono-num divide-y divide-border/60 text-[11px]">
@@ -386,35 +386,35 @@ export function QuantWalkForwardCard({
                       const effectiveStatus = resolveSliceStatus(chosenLive, bSh, lowN, explicitLow)
                       return (
                         <tr key={row.symbol} className="hover:bg-secondary/35">
-                          <td className="px-3 py-1.5 font-semibold text-foreground">{row.symbol}</td>
-                          <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                          <td className="px-2 py-1.5 font-semibold whitespace-nowrap text-foreground">{row.symbol}</td>
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-[var(--ink-secondary)]">
                             <div>{m?.nSignals ?? 0}</div>
                             {effBets && (
                               <div className="text-[9px] text-[var(--ink-muted)]">{effBets}</div>
                             )}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-foreground">
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-foreground">
                             {renderIcCell(m?.ic, explicitLow, isId)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-foreground">
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-foreground">
                             {renderHitRateCell(m?.hitRate, lowN, explicitLow, isId)}
                           </td>
-                          <td className="px-2 py-1.5 text-right font-semibold text-foreground">
+                          <td className="px-1.5 py-1.5 text-right font-semibold whitespace-nowrap text-foreground">
                             {renderSharpeCell(m?.grossSharpe ?? m?.sharpe, lowN, explicitLow, isId)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-[var(--ink-secondary)]">
                             {renderSharpeCell(m?.netSharpe5bp, lowN, explicitLow, isId)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-[var(--ink-secondary)]">
                             {renderSharpeCell(m?.netSharpe10bp, lowN, explicitLow, isId)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-[var(--ink-secondary)]">
                             {renderSharpeCell(m?.netSharpe25bp, lowN, explicitLow, isId)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-[var(--accent-phi)]">
-                            {typeof bSh === "number" ? formatSigned(bSh, 2) : "—"}
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-[var(--accent-phi)]">
+                            {typeof bSh === "number" ? formatSigned(bSh, 2) : "-"}
                           </td>
-                          <td className="px-3 py-1.5 text-right">
+                          <td className="px-2 py-1.5 text-right whitespace-nowrap">
                             <Badge variant={statusBadgeVariant(effectiveStatus)}>
                               {formatAuditStatus(effectiveStatus, isId)}
                             </Badge>
@@ -482,21 +482,21 @@ export function QuantWalkForwardCard({
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-[6px] border border-border">
-                <table className="w-full min-w-[820px] border-collapse text-xs">
+              <div className="w-full max-w-full overflow-x-auto rounded-[6px] border border-border">
+                <table className="w-full border-collapse text-[11px]">
                   <thead>
-                    <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
-                      <th className="px-3 py-2 text-left">{isId ? "Aset" : "Asset"}</th>
-                      <th className="px-2 py-2 text-right">n Sig</th>
-                      <th className="px-2 py-2 text-right">IC</th>
-                      <th className="px-2 py-2 text-right">Hit%</th>
-                      <th className="px-2 py-2 text-right">Gross Sh</th>
-                      <th className="px-2 py-2 text-right">Net 5bp</th>
-                      <th className="px-2 py-2 text-right">Net 10bp</th>
-                      <th className="px-2 py-2 text-right">Net 25bp</th>
-                      <th className="px-2 py-2 text-right">Base Sh</th>
-                      <th className="px-2 py-2 text-right">Δ Sh</th>
-                      <th className="px-3 py-2 text-right">Status</th>
+                    <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-secondary)] uppercase">
+                      <th className="px-2 py-1.5 text-left whitespace-nowrap">{isId ? "Aset" : "Asset"}</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">n Sig</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">IC</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">Hit%</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">Gross</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">5bp</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">10bp</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">25bp</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">Base</th>
+                      <th className="px-1.5 py-1.5 text-right whitespace-nowrap">Δ Sh</th>
+                      <th className="px-2 py-1.5 text-right whitespace-nowrap">Status</th>
                     </tr>
                   </thead>
                   <tbody className="font-mono-num divide-y divide-border/60 text-[11px]">
@@ -517,7 +517,7 @@ export function QuantWalkForwardCard({
                       const effectiveStatus = resolveSliceStatus(chosenLive, baseSh, lowN, explicitLow)
                       return (
                         <tr key={row.symbol} className="hover:bg-secondary/35">
-                          <td className="px-3 py-1.5 font-semibold text-foreground">
+                          <td className="px-2 py-1.5 font-semibold whitespace-nowrap text-foreground">
                             <button
                               type="button"
                               onClick={() => onOpenAssetDeepDive(row.symbol)}
@@ -526,14 +526,14 @@ export function QuantWalkForwardCard({
                               {row.symbol}
                             </button>
                           </td>
-                          <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-[var(--ink-secondary)]">
                             <div>{m?.nSignals ?? 0}</div>
                             {effBets && (
                               <div className="text-[9px] text-[var(--ink-muted)]">{effBets}</div>
                             )}
                           </td>
                           <td
-                            className="px-2 py-1.5 text-right"
+                            className="px-1.5 py-1.5 text-right whitespace-nowrap"
                             style={{
                               color:
                                 !explicitLow && m?.ic !== null && m?.ic !== undefined
@@ -547,26 +547,26 @@ export function QuantWalkForwardCard({
                           >
                             {renderIcCell(m?.ic, explicitLow, isId)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-foreground">
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-foreground">
                             {renderHitRateCell(m?.hitRate, lowN, explicitLow, isId)}
                           </td>
-                          <td className="px-2 py-1.5 text-right font-semibold text-foreground">
+                          <td className="px-1.5 py-1.5 text-right font-semibold whitespace-nowrap text-foreground">
                             {renderSharpeCell(m?.grossSharpe ?? m?.sharpe, lowN, explicitLow, isId)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-[var(--ink-secondary)]">
                             {renderSharpeCell(m?.netSharpe5bp, lowN, explicitLow, isId)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-[var(--ink-secondary)]">
                             {renderSharpeCell(m?.netSharpe10bp, lowN, explicitLow, isId)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-[var(--ink-secondary)]">
                             {renderSharpeCell(m?.netSharpe25bp, lowN, explicitLow, isId)}
                           </td>
-                          <td className="px-2 py-1.5 text-right text-[var(--accent-phi)]">
-                            {typeof baseSh === "number" ? formatSigned(baseSh, 2) : "—"}
+                          <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-[var(--accent-phi)]">
+                            {typeof baseSh === "number" ? formatSigned(baseSh, 2) : "-"}
                           </td>
                           <td
-                            className="px-2 py-1.5 text-right font-semibold"
+                            className="px-1.5 py-1.5 text-right font-semibold whitespace-nowrap"
                             style={{
                               color:
                                 delta !== null
@@ -578,9 +578,9 @@ export function QuantWalkForwardCard({
                                   : "var(--ink-muted)"
                             }}
                           >
-                            {delta !== null ? formatSigned(delta, 2) : "—"}
+                            {delta !== null ? formatSigned(delta, 2) : "-"}
                           </td>
-                          <td className="px-3 py-1.5 text-right">
+                          <td className="px-2 py-1.5 text-right whitespace-nowrap">
                             <Badge variant={statusBadgeVariant(effectiveStatus)}>
                               {formatAuditStatus(effectiveStatus, isId)}
                             </Badge>

@@ -383,5 +383,23 @@ export const WATCH_GLOSSARY_QUANT: Readonly<Record<string, WatchGlossaryEntry>> 
     ],
     marketImpactId: "Saat overlay defensif aktif, posisi short pada XAUUSD/XAGUSD dibatasi dan bias long defensif diprioritaskan hingga tekanan EBP mereda atau kuadran makro keluar dari kontraksi deflasi.",
     marketImpactEn: "While the defensive overlay is active, symmetric short signals on XAUUSD/XAGUSD are suppressed in favor of defensive long positioning until EBP stress subsides or the macro quadrant exits deflationary contraction."
+  },
+  gli_liquidity_cycle: {
+    key: "gli_liquidity_cycle",
+    stage: "main",
+    domain: "liquidity",
+    titleId: "Siklus Likuiditas Global (GLI · Siklus 65 Bulan)",
+    titleEn: "Global Liquidity Cycle (GLI · 65-Month Cycle)",
+    plainId: "Indeks komposit yang memetakan pasang-surut likuiditas global dari neraca bank sentral utama (Fed Net Liquidity, G4/G8 dalam USD), pendanaan pasar uang, dan kredit dolar lintas batas BIS ke empat fase siklus pembiayaan ulang utang (~65 bulan): Rebound, Calm, Speculation, dan Turbulence.",
+    plainEn: "Composite liquidity gauge mapping global central-bank balance sheets (Fed Net Liquidity and G4/G8 USD liquidity), money-market funding conditions, and BIS cross-border USD credit across four phases of the ~65-month debt refinancing cycle: Rebound, Calm, Speculation, and Turbulence.",
+    formula: "GLI_Z = composite_Z(Fed_NetLiq, G4_CB_USD, BIS_GLI_USD) · Phase = f(GLI_Level_Z, GLI_Momentum_13W_Z)",
+    foundationId: "Kerangka Global Liquidity Index (Howell, 2020) dan indikator likuiditas global BIS (Aldasoro, Ehlers & Eren, 2022) menunjukkan bahwa sebagian besar utang global memiliki tenor rata-rata 5 hingga 6 tahun (~65 bulan). Siklus pembiayaan ulang kapasitas neraca bank sentral serta sektor swasta menciptakan gelombang ekspansi dan kontraksi likuiditas yang mendahului volatilitas aset risiko.",
+    foundationEn: "The Global Liquidity Index framework (Howell, 2020) and BIS Global Liquidity Indicators (Aldasoro, Ehlers & Eren, 2022) document a recurring 5-to-6-year (~65-month) global debt maturity and refinancing cycle. Shifts in central-bank and private balance-sheet capacity drive waves of liquidity expansion and contraction that lead cross-asset risk regimes.",
+    references: [
+      "Howell (2020), Capital Wars: The Rise of Global Liquidity, Palgrave Macmillan",
+      "Aldasoro, Ehlers & Eren (2022), Global Liquidity Indicators, Bank for International Settlements"
+    ],
+    marketImpactId: "Fase Rebound dan Calm mendukung rotasi ke aset risiko, indeks ekuitas, emas, dan kripto; fase Speculation akhir dan Turbulence menandai tekanan pembiayaan ulang utang, pelebaran spread kredit, serta kebutuhan disiplin lindung nilai.",
+    marketImpactEn: "Rebound and Calm phases provide a supportive backdrop for risk assets, equity indices, gold, and crypto; late Speculation and Turbulence phases flag debt-refinancing strain, wider credit spreads, and defensive risk management."
   }
 }

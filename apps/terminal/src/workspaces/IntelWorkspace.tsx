@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import type { LiveVerdict } from "@phark/shared"
-import { Star } from "@phosphor-icons/react"
+import { ArrowUpRight, CaretLeft, CaretRight, Star } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatSigned, formatTimestamp } from "@/lib/format"
@@ -16,15 +16,19 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
-  cleanIntelText,
   dedupeCalendarEvents,
+  dedupeNewsArticles,
+  formatCalendarScheduleLine,
   formatCalVal,
   humanizeIntelToken,
   inferCalendarUnit,
   isCalendarEventRecord,
   matchesNewsVelocityTopic,
+  normalizeCalendarCountry,
   normalizeCalendarImportance,
+  normalizeIntelTicker,
   parseNewsVelocityTopics,
+  standardizeIntelTickers,
   type CalendarEventRow
 } from "./events/intelHelpers"
 import { IntelNewsToolbar } from "./events/IntelNewsToolbar"
@@ -32,10 +36,37 @@ import { IntelNewsFeedSplit, type FedCommunicationItem } from "./events/IntelNew
 import { parseSentimentRadars, SentimentRadarsPanel } from "./events/SentimentRadarsPanel"
 
 const CALENDAR_FILTERS = ["HIGH", "MED", "US", "ALL"] as const
+const INTEL_PAGE_SIZE = 60
+
+function IntelPaginationBar({
+  page, totalPages, startIdx, total, isId, onPrev, onNext, embedded = false
+}: {
+  readonly page: number; readonly totalPages: number; readonly startIdx: number
+  readonly total: number; readonly isId: boolean; readonly onPrev: () => void
+  readonly onNext: () => void; readonly embedded?: boolean
+}) {
+  return (
+    <div className={embedded ? "flex flex-wrap items-center justify-between gap-2 border-t border-border bg-secondary/20 px-4 py-2 text-xs" : "flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-border bg-card px-3.5 py-2 text-xs"}>
+      <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+        {startIdx + 1}–{Math.min(total, startIdx + INTEL_PAGE_SIZE)} / {total}
+      </span>
+      <div className="flex items-center gap-1.5">
+        <Button type="button" variant="outline" size="xs" disabled={page <= 1} onClick={onPrev}>
+          <CaretLeft size={12} /><span>{isId ? "Sebelumnya" : "Prev"}</span>
+        </Button>
+        <span className="font-mono-num px-1 text-[11px] text-[var(--ink-secondary)]">{page} / {totalPages}</span>
+        <Button type="button" variant="outline" size="xs" disabled={page >= totalPages} onClick={onNext}>
+          <span>{isId ? "Berikutnya" : "Next"}</span><CaretRight size={12} />
+        </Button>
+      </div>
+    </div>
+  )
+}
 
 export function IntelWorkspace() {
   const {
     page,
+    setPage,
     locale,
     timezone,
     uiMode,
@@ -50,9 +81,22 @@ export function IntelWorkspace() {
   const [watchlistNewsOnly, setWatchlistNewsOnly] = useState(false)
   const [watchlistCalOnly, setWatchlistCalOnly] = useState(false)
   const [calFilter, setCalFilter] = useState<(typeof CALENDAR_FILTERS)[number]>("MED")
+  const [calPage, setCalPage] = useState(1)
+  const [newsPage, setNewsPage] = useState(1)
   const [expandedNewsId, setExpandedNewsId] = useState<string | null>(null)
   const navItem = findNavItem(page)
-  const watchlistSet = useMemo(() => new Set(watchlist), [watchlist])
+  const watchlistSet = useMemo(
+    () => new Set(standardizeIntelTickers(watchlist)),
+    [watchlist]
+  )
+
+  useEffect(() => {
+    setCalPage(1)
+  }, [calFilter, watchlistCalOnly])
+
+  useEffect(() => {
+    setNewsPage(1)
+  }, [assetFilter, topicFilter, watchlistNewsOnly])
 
   const newsQuery = useQuery({
     queryKey: ["watch", "news", watchlistNewsOnly ? "ALL" : assetFilter],
@@ -93,17 +137,16 @@ export function IntelWorkspace() {
   const filteredEvents = useMemo(
     () =>
       dedupeCalendarEvents(calendarData?.events ?? []).filter((ev) => {
-        const imp = String(ev.importance ?? ev.impact ?? "").toLowerCase()
-        const country = String(ev.country ?? "").toUpperCase()
+        const imp = normalizeCalendarImportance(ev.importance ?? ev.impact)
+        const country = normalizeCalendarCountry(ev)
         const label = ev.name ?? ev.title ?? ev.indicator_key ?? ""
         if (watchlistCalOnly && watchlistSet.size > 0) {
-          const affected = inferAffectedSymbolsForEvent(label)
+          const affected = standardizeIntelTickers(inferAffectedSymbolsForEvent(label))
           if (!affected.some((sym) => watchlistSet.has(sym))) return false
         }
-        if (calFilter === "HIGH") return imp === "high" || imp === "3"
-        if (calFilter === "MED")
-          return imp === "high" || imp === "medium" || imp === "med" || imp === "2" || imp === "3"
-        if (calFilter === "US") return country === "US" || country === "USD"
+        if (calFilter === "HIGH") return imp === "HIGH"
+        if (calFilter === "MED") return imp === "HIGH" || imp === "MEDIUM"
+        if (calFilter === "US") return country === "US"
         return true
       }),
     [calendarData?.events, calFilter, watchlistCalOnly, watchlistSet]
@@ -111,31 +154,30 @@ export function IntelWorkspace() {
 
   if (page === "events_news") {
     const rawArticles = newsQuery.data?.articles ?? []
-    const dedupedArticles = (() => {
-      const seen = new Map<string, (typeof rawArticles)[number]>()
-      const keys: string[] = []
-      for (const art of rawArticles) {
-        const key = cleanIntelText(art.title).toLowerCase()
-        const prev = seen.get(key)
-        if (!prev) {
-          seen.set(key, art)
-          keys.push(key)
-        } else if ((art.summary?.length ?? 0) > (prev.summary?.length ?? 0)) {
-          seen.set(key, art)
-        }
-      }
-      return keys.map((k) => seen.get(k)!).filter(Boolean)
-    })()
+    const dedupedArticles = dedupeNewsArticles(rawArticles)
     const watchlistFiltered = watchlistNewsOnly
-      ? dedupedArticles.filter((art) => art.assetsJson.some((sym) => watchlistSet.has(sym.toUpperCase())))
+      ? dedupedArticles.filter((art) =>
+          standardizeIntelTickers(art.assetsJson).some((sym) => watchlistSet.has(sym))
+        )
       : dedupedArticles
     const articles =
       topicFilter !== "ALL"
         ? watchlistFiltered.filter((art) => matchesNewsVelocityTopic(art, topicFilter))
         : watchlistFiltered
+    const totalNewsPages = Math.max(1, Math.ceil(articles.length / INTEL_PAGE_SIZE))
+    const safeNewsPage = Math.min(newsPage, totalNewsPages)
+    const newsStartIdx = (safeNewsPage - 1) * INTEL_PAGE_SIZE
+    const pagedArticles = articles.slice(newsStartIdx, newsStartIdx + INTEL_PAGE_SIZE)
     const fedComms = deep?.fed_communications ?? []
-    const velocityTopics = parseNewsVelocityTopics(newsQuery.data?.velocity)
-    const parsedRadars = parseSentimentRadars(newsQuery.data?.radars)
+    const rawVelocityTopics = parseNewsVelocityTopics(newsQuery.data?.velocity)
+    const velocityTopics = rawVelocityTopics.map((vt) => ({
+      ...vt,
+      recentCount:
+        vt.topic === "ALL"
+          ? watchlistFiltered.length
+          : watchlistFiltered.filter((art) => matchesNewsVelocityTopic(art, vt.topic)).length
+    }))
+    const parsedRadars = parseSentimentRadars(newsQuery.data?.radars, dedupedArticles)
     const bullAssets = (parsedRadars?.assets ?? []).filter((a) => a.stance === "BULLISH").map((a) => a.asset)
     const bearAssets = (parsedRadars?.assets ?? []).filter((a) => a.stance === "BEARISH").map((a) => a.asset)
     const topSpike = velocityTopics.find((v) => v.topic !== "ALL" && (v.state === "NEWS_SPIKE" || v.state === "ELEVATED"))
@@ -188,7 +230,7 @@ export function IntelWorkspace() {
           onSelectAsset={(sym) => {
             setWatchlistNewsOnly(false)
             setTopicFilter("ALL")
-            setAssetFilter(sym)
+            setAssetFilter(sym === "ALL" ? "ALL" : normalizeIntelTicker(sym))
           }}
           onSelectTopic={(topic) => {
             setWatchlistNewsOnly(false)
@@ -204,7 +246,7 @@ export function IntelWorkspace() {
           onSelectAssetFilter={(sym) => {
             setWatchlistNewsOnly(false)
             setTopicFilter("ALL")
-            setAssetFilter(sym)
+            setAssetFilter(normalizeIntelTicker(sym))
           }}
           onOpenAssetDeepDive={openAssetDeepDive}
         />
@@ -212,7 +254,7 @@ export function IntelWorkspace() {
         <IntelNewsFeedSplit
           isId={isId}
           timezone={timezone}
-          articles={articles}
+          articles={pagedArticles}
           newsPending={newsQuery.isPending}
           newsError={newsQuery.isError}
           onRetryNews={() => void newsQuery.refetch()}
@@ -224,9 +266,26 @@ export function IntelWorkspace() {
           onRetryMacro={() => void macroQuery.refetch()}
           onOpenAssetDeepDive={openAssetDeepDive}
         />
+
+        {articles.length > INTEL_PAGE_SIZE && (
+          <IntelPaginationBar
+            page={safeNewsPage}
+            totalPages={totalNewsPages}
+            startIdx={newsStartIdx}
+            total={articles.length}
+            isId={isId}
+            onPrev={() => setNewsPage((p) => Math.max(1, p - 1))}
+            onNext={() => setNewsPage((p) => Math.min(totalNewsPages, p + 1))}
+          />
+        )}
       </div>
     )
   }
+
+  const totalCalPages = Math.max(1, Math.ceil(filteredEvents.length / INTEL_PAGE_SIZE))
+  const safeCalPage = Math.min(calPage, totalCalPages)
+  const calStartIdx = (safeCalPage - 1) * INTEL_PAGE_SIZE
+  const pagedEvents = filteredEvents.slice(calStartIdx, calStartIdx + INTEL_PAGE_SIZE)
 
   const esi = deep?.economic_surprise?.latest ?? null
   const earningsWeeks = deep?.earnings_risk?.weeks ?? []
@@ -408,7 +467,11 @@ export function IntelWorkspace() {
               )}
             >
               <Star size={11} weight={watchlistCalOnly ? "fill" : "regular"} />
-              <span>{isId ? "Watchlist Saya" : "My Watchlist"}</span>
+              <span>
+                {isId
+                  ? `Watchlist Saya (${watchlistSet.size})`
+                  : `My Watchlist (${watchlistSet.size})`}
+              </span>
             </button>
             {CALENDAR_FILTERS.map((f) => (
               <button
@@ -475,10 +538,14 @@ export function IntelWorkspace() {
                   </td>
                 </tr>
               ) : (
-                filteredEvents.slice(0, 60).map((ev, idx) => {
-                  const label = ev.name ?? ev.title ?? ev.indicator_key ?? "Macro Release"
+                pagedEvents.map((ev, idx) => {
+                  const label = (ev.name ?? ev.title ?? ev.indicator_key ?? "Macro Release").replace(/\s+/g, " ").trim()
                   const ts = ev.ts_utc ?? ev.release_ts ?? ev.event_ts
+                  const timeText = formatTimestamp(ts, timezone)
+                  const countryCode = normalizeCalendarCountry(ev)
+                  const scheduleLine = formatCalendarScheduleLine(timeText, countryCode || "GLB", label)
                   const rawImp = normalizeCalendarImportance(ev.importance ?? ev.impact)
+                  const isHighImpact = rawImp === "HIGH"
                   const forecast = ev.consensus ?? ev.forecast
                   const unit = inferCalendarUnit(ev)
                   const surprise =
@@ -486,45 +553,58 @@ export function IntelWorkspace() {
                       ? ev.surprise_z
                       : null
                   return (
-                    <tr key={`${ev.event_uid ?? ts ?? "ev"}-${idx}`} className="hover:bg-secondary/35">
-                      <td className="font-mono-num px-3 py-2 whitespace-nowrap text-[11px] text-[var(--ink-secondary)]">
-                        {formatTimestamp(ts, timezone)}
+                    <tr
+                      key={`${ev.event_uid ?? ts ?? "ev"}-${calStartIdx + idx}`}
+                      title={
+                        isHighImpact
+                          ? `${scheduleLine} (${isId ? "Klik untuk Audit Event-Study" : "Click for Event-Study Audit"})`
+                          : scheduleLine
+                      }
+                      tabIndex={isHighImpact ? 0 : undefined}
+                      role={isHighImpact ? "button" : undefined}
+                      onClick={isHighImpact ? () => setPage("quant_events_audit") : undefined}
+                      onKeyDown={
+                        isHighImpact
+                          ? (e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault()
+                                setPage("quant_events_audit")
+                              }
+                            }
+                          : undefined
+                      }
+                      className={cn(
+                        "hover:bg-secondary/35",
+                        isHighImpact &&
+                          "cursor-pointer focus-visible:bg-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-phi)]"
+                      )}
+                    >
+                      <td className="font-mono-num px-3 py-2 whitespace-nowrap text-[11px] text-[var(--ink-secondary)]">{timeText}</td>
+                      <td className="font-mono-num px-3 py-2 font-semibold whitespace-nowrap">{countryCode || "—"}</td>
+                      <td className="px-3 py-2 font-medium text-foreground">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>{label}</span>
+                          {isHighImpact && (
+                            <span className="font-mono-num inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--accent-phi)]">
+                              <span>{isId ? "Audit Event" : "Event Audit"}</span>
+                              <ArrowUpRight size={10} aria-hidden="true" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="font-mono-num mt-0.5 text-[10px] text-[var(--ink-muted)] sm:hidden">{scheduleLine}</div>
                       </td>
-                      <td className="font-mono-num px-3 py-2 font-semibold">{ev.country ?? "—"}</td>
-                      <td className="px-3 py-2 font-medium text-foreground">{label}</td>
                       <td className="px-3 py-2">
-                        <Badge
-                          variant={
-                            rawImp === "HIGH"
-                              ? "loss"
-                              : rawImp === "MEDIUM"
-                                ? "warn"
-                                : "outline"
-                          }
-                        >
-                          {rawImp}
-                        </Badge>
+                        <Badge variant={rawImp === "HIGH" ? "loss" : rawImp === "MEDIUM" ? "warn" : "outline"}>{rawImp}</Badge>
                       </td>
-                      <td className="font-mono-num px-3 py-2 text-right font-semibold text-foreground">
-                        {formatCalVal(ev.actual, unit)}
-                      </td>
-                      <td className="font-mono-num px-3 py-2 text-right text-[var(--ink-secondary)]">
-                        {formatCalVal(forecast, unit)}
-                      </td>
-                      <td className="font-mono-num px-3 py-2 text-right text-[var(--ink-muted)]">
-                        {formatCalVal(ev.previous, unit)}
-                      </td>
+                      <td className="font-mono-num px-3 py-2 text-right font-semibold text-foreground">{formatCalVal(ev.actual, unit)}</td>
+                      <td className="font-mono-num px-3 py-2 text-right text-[var(--ink-secondary)]">{formatCalVal(forecast, unit)}</td>
+                      <td className="font-mono-num px-3 py-2 text-right text-[var(--ink-muted)]">{formatCalVal(ev.previous, unit)}</td>
                       <td className="font-mono-num px-3 py-2 text-right">
                         {surprise !== null ? (
-                          <Badge
-                            variant={Math.abs(surprise) >= 1.5 ? "phi" : "secondary"}
-                            className="normal-case"
-                          >
+                          <Badge variant={Math.abs(surprise) >= 1.5 ? "phi" : "secondary"} className="normal-case">
                             <span className="normal-case">{formatSigned(surprise, 2)}σ</span>
                           </Badge>
-                        ) : (
-                          "—"
-                        )}
+                        ) : "—"}
                       </td>
                     </tr>
                   )
@@ -533,6 +613,19 @@ export function IntelWorkspace() {
             </tbody>
           </table>
         </div>
+
+        {filteredEvents.length > INTEL_PAGE_SIZE && (
+          <IntelPaginationBar
+            page={safeCalPage}
+            totalPages={totalCalPages}
+            startIdx={calStartIdx}
+            total={filteredEvents.length}
+            isId={isId}
+            embedded
+            onPrev={() => setCalPage((p) => Math.max(1, p - 1))}
+            onNext={() => setCalPage((p) => Math.min(totalCalPages, p + 1))}
+          />
+        )}
       </Card>
 
       <CollapsibleDeepDive

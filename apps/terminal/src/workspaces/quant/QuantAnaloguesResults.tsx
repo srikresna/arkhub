@@ -23,6 +23,13 @@ import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getQuadrantBadgeVariant, orderQuantAssets, PILLAR_META } from "./quantUiHelpers"
 
+function signedReturnColor(val: number | null | undefined): string {
+  if (typeof val !== "number" || !Number.isFinite(val)) return "var(--ink-muted)"
+  if (val > 0) return "var(--semantic-profit)"
+  if (val < 0) return "var(--semantic-loss)"
+  return "var(--ink-secondary)"
+}
+
 function hasAnyForwardReturn(match: {
   readonly fwd5?: Readonly<Record<string, number | null>>
   readonly fwd20?: Readonly<Record<string, number | null>>
@@ -100,7 +107,12 @@ export function QuantAnaloguesResults({
   const focusSummary = data?.forwardSummary[analogueAsset]
   const focusN20 = focusSummary?.fwd20.n ?? 0
   const focusN60 = focusSummary?.fwd60.n ?? 0
-  const focusLowSample = focusN20 < 5 || focusN60 < 5
+  const focusLowSample =
+    focusN20 < 5 ||
+    focusN60 < 5 ||
+    Boolean(focusSummary?.fwd20.lowSample) ||
+    Boolean(focusSummary?.fwd60.lowSample) ||
+    Boolean(focusSummary?.lowSample)
 
   const analogueReceipt = useMemo<CalculationReceiptData | null>(() => {
     if (!data || validAnalogues.length === 0) return null
@@ -198,6 +210,12 @@ export function QuantAnaloguesResults({
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
+              {focusLowSample && (
+                <Badge variant="warn" className="gap-1 text-[10px]">
+                  <Warning size={11} aria-hidden="true" />
+                  <span>{isId ? `Sampel Tipis (n<5)` : `Low Sample (n<5)`}</span>
+                </Badge>
+              )}
               <Badge variant="phi">
                 {isId ? "Arsip" : "Archive"}: {data.archiveCount}
               </Badge>
@@ -351,7 +369,11 @@ export function QuantAnaloguesResults({
                   const f5 = stats.fwd5
                   const f20 = stats.fwd20
                   const f60 = stats.fwd60
-                  const rowLowN = f20.n < 5 || f60.n < 5
+                  const rowLowN =
+                    f20.n < 5 ||
+                    f60.n < 5 ||
+                    Boolean(f20.lowSample) ||
+                    Boolean(f60.lowSample)
                   return (
                     <tr
                       key={symbol}
@@ -392,37 +414,19 @@ export function QuantAnaloguesResults({
                             : `20D n=${f20.n}, 60D n=${f60.n}`
                         }
                       >
-                        {f20.n}/{f60.n}
-                        {rowLowN ? " !" : ""}
+                        <span className="inline-flex items-center justify-end gap-1">
+                          <span>{f20.n}/{f60.n}</span>
+                          {rowLowN && (
+                            <Badge variant="warn" className="px-1 py-0 text-[8px]">
+                              n&lt;5
+                            </Badge>
+                          )}
+                        </span>
                       </td>
-                      <td
-                        className="px-2 py-1.5 text-right"
-                        style={{
-                          color:
-                            f5.median === null
-                              ? "var(--ink-muted)"
-                              : f5.median > 0
-                                ? "var(--semantic-profit)"
-                                : f5.median < 0
-                                  ? "var(--semantic-loss)"
-                                  : "var(--ink-secondary)"
-                        }}
-                      >
+                      <td className="px-2 py-1.5 text-right" style={{ color: signedReturnColor(f5.median) }}>
                         {f5.median !== null ? `${formatSigned(f5.median, 2)}%` : "—"}
                       </td>
-                      <td
-                        className="px-2 py-1.5 text-right font-semibold"
-                        style={{
-                          color:
-                            f20.median === null
-                              ? "var(--ink-muted)"
-                              : f20.median > 0
-                                ? "var(--semantic-profit)"
-                                : f20.median < 0
-                                  ? "var(--semantic-loss)"
-                                  : "var(--ink-secondary)"
-                        }}
-                      >
+                      <td className="px-2 py-1.5 text-right font-semibold" style={{ color: signedReturnColor(f20.median) }}>
                         {f20.median !== null ? `${formatSigned(f20.median, 2)}%` : "—"}
                       </td>
                       <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
@@ -431,34 +435,10 @@ export function QuantAnaloguesResults({
                       <td className="px-2 py-1.5 text-right text-foreground">
                         {f20.hitRate !== null ? `${formatNumber(f20.hitRate, 0)}%` : "—"}
                       </td>
-                      <td
-                        className="px-2 py-1.5 text-right font-semibold"
-                        style={{
-                          color:
-                            f20.cvar5 === null
-                              ? "var(--ink-muted)"
-                              : f20.cvar5 < 0
-                                ? "var(--semantic-loss)"
-                                : f20.cvar5 > 0
-                                  ? "var(--semantic-profit)"
-                                  : "var(--ink-secondary)"
-                        }}
-                      >
+                      <td className="px-2 py-1.5 text-right font-semibold" style={{ color: signedReturnColor(f20.cvar5) }}>
                         {f20.cvar5 !== null ? `${formatSigned(f20.cvar5, 2)}%` : "—"}
                       </td>
-                      <td
-                        className="px-2 py-1.5 text-right font-semibold"
-                        style={{
-                          color:
-                            f60.median === null
-                              ? "var(--ink-muted)"
-                              : f60.median > 0
-                                ? "var(--semantic-profit)"
-                                : f60.median < 0
-                                  ? "var(--semantic-loss)"
-                                  : "var(--ink-secondary)"
-                        }}
-                      >
+                      <td className="px-2 py-1.5 text-right font-semibold" style={{ color: signedReturnColor(f60.median) }}>
                         {f60.median !== null ? `${formatSigned(f60.median, 2)}%` : "—"}
                       </td>
                       <td className="py-1.5 pl-2 text-right text-foreground">
@@ -572,52 +552,19 @@ export function QuantAnaloguesResults({
                   <div className="flex items-center gap-2.5">
                     <span>
                       5D{" "}
-                      <strong
-                        style={{
-                          color:
-                            typeof r5 === "number"
-                              ? r5 > 0
-                                ? "var(--semantic-profit)"
-                                : r5 < 0
-                                  ? "var(--semantic-loss)"
-                                  : "var(--ink-secondary)"
-                              : "var(--ink-muted)"
-                        }}
-                      >
+                      <strong style={{ color: signedReturnColor(r5) }}>
                         {typeof r5 === "number" ? `${formatSigned(r5, 1)}%` : "—"}
                       </strong>
                     </span>
                     <span>
                       20D{" "}
-                      <strong
-                        style={{
-                          color:
-                            typeof r20 === "number"
-                              ? r20 > 0
-                                ? "var(--semantic-profit)"
-                                : r20 < 0
-                                  ? "var(--semantic-loss)"
-                                  : "var(--ink-secondary)"
-                              : "var(--ink-muted)"
-                        }}
-                      >
+                      <strong style={{ color: signedReturnColor(r20) }}>
                         {typeof r20 === "number" ? `${formatSigned(r20, 1)}%` : "—"}
                       </strong>
                     </span>
                     <span>
                       60D{" "}
-                      <strong
-                        style={{
-                          color:
-                            typeof r60 === "number"
-                              ? r60 > 0
-                                ? "var(--semantic-profit)"
-                                : r60 < 0
-                                  ? "var(--semantic-loss)"
-                                  : "var(--ink-secondary)"
-                              : "var(--ink-muted)"
-                        }}
-                      >
+                      <strong style={{ color: signedReturnColor(r60) }}>
                         {typeof r60 === "number" ? `${formatSigned(r60, 1)}%` : "—"}
                       </strong>
                     </span>

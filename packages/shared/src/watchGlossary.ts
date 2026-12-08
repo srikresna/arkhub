@@ -24,9 +24,17 @@ export const WATCH_GLOSSARY: Readonly<Record<string, WatchGlossaryEntry>> = {
   ...WATCH_GLOSSARY_I095,
   ...WATCH_GLOSSARY_I098,
   ...WATCH_GLOSSARY_I101,
-  ...WATCH_GLOSSARY_FX_G8
+  ...WATCH_GLOSSARY_FX_G8,
+  shapley_r2: WATCH_GLOSSARY_QUANT.active_drivers_shapley
 }
 
 export function getWatchGlossaryList(): readonly WatchGlossaryEntry[] {
-  return Object.values(WATCH_GLOSSARY)
+  const seen = new Set<string>()
+  const out: WatchGlossaryEntry[] = []
+  for (const entry of Object.values(WATCH_GLOSSARY)) {
+    if (seen.has(entry.key)) continue
+    seen.add(entry.key)
+    out.push(entry)
+  }
+  return out
 }

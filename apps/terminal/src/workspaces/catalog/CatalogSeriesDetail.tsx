@@ -87,6 +87,19 @@ export function CatalogSeriesDetail({
   onOpenGlossary
 }: CatalogSeriesDetailProps) {
   const glossaryKey = resolveSeriesGlossaryKey(selectedSeriesId)
+  const numLocale = isId ? "id-ID" : "en-US"
+  const obsBadgeText =
+    selectedPoints.length > 0
+      ? `${selectedPoints.length.toLocaleString(numLocale)} obs`
+      : isSeriesLoading
+        ? selectedItem && selectedItem.obsCount > 0
+          ? `${selectedItem.obsCount.toLocaleString(numLocale)} obs`
+          : isId
+            ? "Memuat..."
+            : "Loading..."
+        : selectedItem && selectedItem.obsCount > 0
+          ? `${selectedItem.obsCount.toLocaleString(numLocale)} obs`
+          : "0 obs"
   return (
     <div className="space-y-3 lg:col-span-8">
       {isSeriesLoading ? (
@@ -168,12 +181,16 @@ export function CatalogSeriesDetail({
         </div>
       </Card>
 
-      <LiveVerdictBanner
-        input={verdictInput}
-        label={
-          isId ? `Kesimpulan Live · ${selectedSeriesId}` : `Live Verdict · ${selectedSeriesId}`
-        }
-      />
+      {isSeriesLoading && selectedPoints.length === 0 ? (
+        <Skeleton className="h-20 w-full" />
+      ) : (
+        <LiveVerdictBanner
+          input={verdictInput}
+          label={
+            isId ? `Kesimpulan Live · ${selectedSeriesId}` : `Live Verdict · ${selectedSeriesId}`
+          }
+        />
+      )}
 
       <CollapsibleDeepDive
         title={
@@ -181,7 +198,7 @@ export function CatalogSeriesDetail({
             ? `Tabel Observasi Mentah · ${selectedSeriesId}`
             : `Raw Observations Table · ${selectedSeriesId}`
         }
-        badge={`${selectedPoints.length} obs`}
+        badge={obsBadgeText}
         csvFilename={selectedSeriesId}
         csvRows={tableRows}
         wikiHref={buildWikiUrl("/governance/data-catalog/", locale)}

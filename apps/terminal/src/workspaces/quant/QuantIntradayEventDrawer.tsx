@@ -57,6 +57,29 @@ function statusBadgeVariant(status: string | null | undefined): "profit" | "warn
   return "secondary"
 }
 
+export function resolveIntradayReleaseWindow(eventType: string | null | undefined): {
+  readonly timeEt: "08:30 ET" | "14:00 ET"
+  readonly sessionId: string
+  readonly sessionEn: string
+  readonly shortLabel: string
+} {
+  const up = (eventType ?? "").trim().toUpperCase()
+  if (up.includes("FOMC") || up.includes("FED")) {
+    return {
+      timeEt: "14:00 ET",
+      sessionId: "14:00 ET (FOMC · Sesi Reguler)",
+      sessionEn: "14:00 ET (FOMC · Regular Session)",
+      shortLabel: "14:00 ET"
+    }
+  }
+  return {
+    timeEt: "08:30 ET",
+    sessionId: "08:30 ET (CPI/NFP · Pra-Pasar)",
+    sessionEn: "08:30 ET (CPI/NFP · Extended-Hours)",
+    shortLabel: "08:30 ET"
+  }
+}
+
 export interface QuantIntradayEventDrawerProps {
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
@@ -129,31 +152,60 @@ export function QuantIntradayEventDrawer({
   }, [orderedAssets])
 
   const bundleStatus = intradayExtended?.status ?? "UNAVAILABLE"
+  const hasFomcEvents = useMemo(
+    () => events.some((ev) => ev.event_type.toUpperCase().includes("FOMC")),
+    [events]
+  )
+  const activeWindow = resolveIntradayReleaseWindow(activeEvent?.event_type)
   const releaseUnit = inferEventUnit(
     activeEvent?.event_type,
     activeEvent?.actual ?? activeEvent?.consensus
   )
 
+  const headerEyebrow =
+    eventTypeFilter === "FOMC" || (activeEvent && activeWindow.timeEt === "14:00 ET")
+      ? isId
+        ? "STUDI EVENT SESI REGULER 14:00 ET (FOMC)"
+        : "14:00 ET REGULAR-SESSION EVENT STUDY (FOMC)"
+      : hasFomcEvents && eventTypeFilter === "ALL"
+        ? isId
+          ? "STUDI EVENT INTRADAY · 08:30 ET (CPI/NFP) & 14:00 ET (FOMC)"
+          : "INTRADAY EVENT STUDY · 08:30 ET (CPI/NFP) & 14:00 ET (FOMC)"
+        : isId
+          ? "STUDI EVENT EXTENDED-HOURS 08:30 ET (CPI/NFP)"
+          : "08:30 ET EXTENDED-HOURS EVENT STUDY (CPI/NFP)"
+
+  const headerTitle =
+    eventTypeFilter === "FOMC" || (activeEvent && activeWindow.timeEt === "14:00 ET")
+      ? isId
+        ? "Reaksi Intraday 14:00 ET (FOMC)"
+        : "14:00 ET Intraday Reactions (FOMC)"
+      : hasFomcEvents && eventTypeFilter === "ALL"
+        ? isId
+          ? "Reaksi Intraday 08:30 ET (CPI/NFP) vs 14:00 ET (FOMC)"
+          : "Intraday Reactions: 08:30 ET (CPI/NFP) vs 14:00 ET (FOMC)"
+        : isId
+          ? "Reaksi Intraday 08:30 ET (CPI & NFP)"
+          : "08:30 ET Intraday Reactions (CPI & NFP)"
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="h-dvh max-h-dvh w-full max-w-full overflow-hidden p-0 sm:max-w-3xl">
-        <SheetHeader className="sticky top-0 shrink-0 border-b border-border bg-card px-4 py-3.5 pr-14 sm:px-5 sm:py-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
+        <SheetHeader className="sticky top-0 shrink-0 border-b border-border bg-card py-3.5 pl-4 pr-14 sm:py-4 sm:pl-5 sm:pr-14">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
               <div className="font-mono-num flex items-center gap-1.5 text-[10px] tracking-wider text-[var(--accent-phi)] uppercase">
                 <ClockCountdown size={12} className="shrink-0" />
-                <span className="truncate">{isId ? "STUDI EVENT EXTENDED-HOURS 08:30 ET" : "08:30 ET EXTENDED-HOURS EVENT STUDY"}</span>
+                <span className="truncate">{headerEyebrow}</span>
               </div>
               <SheetTitle className="mt-0.5 text-base font-semibold">
-                {isId
-                  ? "Reaksi Intraday 08:30 ET (CPI & NFP)"
-                  : "08:30 ET Intraday Reactions (CPI & NFP)"}
+                {headerTitle}
               </SheetTitle>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
               <Badge variant={statusBadgeVariant(bundleStatus)}>{bundleStatus.toUpperCase()}</Badge>
               {intradayExtended?.as_of_utc && (
-                <span className="font-mono-num hidden text-[10px] text-[var(--ink-muted)] sm:inline">
+                <span className="font-mono-num text-[10px] whitespace-nowrap text-[var(--ink-muted)]">
                   {formatTimestamp(intradayExtended.as_of_utc, timezone)}
                 </span>
               )}
@@ -167,13 +219,13 @@ export function QuantIntradayEventDrawer({
               <WarningCircle size={24} className="text-[var(--semantic-warn)]" />
               <div className="text-sm font-semibold text-foreground">
                 {isId
-                  ? "Data reaksi intraday extended-hours 08:30 ET belum tersedia"
-                  : "08:30 ET extended-hours intraday reaction data unavailable"}
+                  ? "Data reaksi intraday 08:30 ET (CPI/NFP) & 14:00 ET (FOMC) belum tersedia"
+                  : "Intraday reaction data for 08:30 ET (CPI/NFP) & 14:00 ET (FOMC) unavailable"}
               </div>
               <p className="max-w-md text-[11px] leading-relaxed text-[var(--ink-secondary)]">
                 {isId
-                  ? "Penyebab: arsip bar intraday 5m/15m/30m/60m sesi pra-pasar (08:30 ET) untuk SPY, QQQ, GLD, dan TLT belum terisi pada sinkronisasi terbaru. Langkah lanjut: gunakan grafik CAR harian (D0/D+1/D+5) pada panel Studi Event Makro untuk analisis reaksi CPI & NFP."
-                  : "Cause: 08:30 ET extended-hours 5m/15m/30m/60m intraday bars for SPY, QQQ, GLD, and TLT are not populated in the latest sync. Next step: use the daily CAR chart (D0/D+1/D+5) in the Macro Event-Study panel to evaluate CPI & NFP reactions."}
+                  ? "Penyebab: arsip bar intraday 5m/15m/30m/60m untuk jendela 08:30 ET (CPI/NFP pra-pasar) dan 14:00 ET (FOMC sesi reguler) pada SPY, QQQ, GLD, dan TLT belum terisi. Langkah lanjut: gunakan grafik CAR harian (D0/D+1/D+5) pada panel Studi Event Makro."
+                  : "Cause: 5m/15m/30m/60m intraday bars for 08:30 ET (CPI/NFP extended-hours) and 14:00 ET (FOMC regular session) on SPY, QQQ, GLD, and TLT are not populated yet. Next step: use the daily CAR chart (D0/D+1/D+5) in the Macro Event-Study panel."}
               </p>
               <Badge variant="outline" className="font-mono-num text-[10px]">
                 {isId ? "Status" : "Status"}: {bundleStatus}
@@ -184,7 +236,9 @@ export function QuantIntradayEventDrawer({
               <div className="space-y-2.5 rounded-[6px] border border-border bg-secondary/25 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                    {isId ? "Pilih Rilis Makro (08:30 ET)" : "Select Macro Release (08:30 ET)"}
+                    {isId
+                      ? "Pilih Rilis Makro (08:30 ET CPI/NFP · 14:00 ET FOMC)"
+                      : "Select Macro Release (08:30 ET CPI/NFP · 14:00 ET FOMC)"}
                   </div>
                   <div className="flex flex-wrap items-center gap-1">
                     {availableTypes.map((typeKey) => (
@@ -221,6 +275,7 @@ export function QuantIntradayEventDrawer({
                       const isSelected =
                         activeEvent !== null &&
                         `${activeEvent.event_type}:${activeEvent.release_date}` === key
+                      const winMeta = resolveIntradayReleaseWindow(ev.event_type)
                       return (
                         <button
                           key={key}
@@ -233,8 +288,8 @@ export function QuantIntradayEventDrawer({
                               : "border-border bg-card text-[var(--ink-secondary)] hover:border-[var(--border-strong)]"
                           )}
                         >
-                          <Badge variant="phi" className="text-[9px]">
-                            {ev.event_type}
+                          <Badge variant={winMeta.timeEt === "14:00 ET" ? "warn" : "phi"} className="text-[9px]">
+                            {ev.event_type} · {winMeta.shortLabel}
                           </Badge>
                           <span>{ev.release_date}</span>
                         </button>
@@ -253,6 +308,9 @@ export function QuantIntradayEventDrawer({
                       </div>
                       <div className="mt-0.5 text-sm font-semibold text-foreground">
                         {activeEvent.event_type} · {activeEvent.release_date}
+                      </div>
+                      <div className="text-[9px] text-[var(--accent-phi)]">
+                        {isId ? activeWindow.sessionId : activeWindow.sessionEn}
                       </div>
                     </div>
                     <div className="rounded-[5px] border border-border bg-secondary/35 p-2.5">

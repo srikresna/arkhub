@@ -279,15 +279,15 @@ export function MacroI095GlobalFxCard({
       asOfUtc={data?.as_of ?? asOfUtc}
       beginnerSummary={
         isId
-          ? "Menggabungkan kurva resmi seluruh 8 bank sentral G8 + PBoC (Fed, ECB, BoE, BoJ, BoC, RBA, SNB, RBNZ), struktur term basis XCCY 3M vs 1Y untuk 7 FX Major, arus obligasi mingguan Jepang (MoF), pembelian US Treasury asing (TIC), serta cadangan devisa COFER & emas bank sentral IMF."
-          : "Combines official yield curves across all 8 G8 central banks plus PBoC, 7-major multi-FX 3M vs 1Y CIP cross-currency basis term structure, Japan MoF weekly cross-border bond flows, US Treasury TIC official vs private flows, and IMF COFER/IRFCL central bank gold reserves."
+          ? "Menggabungkan kurva resmi seluruh 8 bank sentral G8 + PBoC (Fed, ECB, BoE, BoJ, BoC, RBA, SNB, RBNZ), struktur term basis 7-Pair XCCY 3M vs 1Y untuk 7 FX Major, arus obligasi mingguan Jepang (MoF), pembelian US Treasury asing (TIC), serta cadangan devisa COFER & emas bank sentral IMF."
+          : "Combines official yield curves across all 8 G8 central banks plus PBoC, 7-Pair XCCY 3M vs 1Y CIP cross-currency basis term structure, Japan MoF weekly cross-border bond flows, US Treasury TIC official vs private flows, and IMF COFER/IRFCL central bank gold reserves."
       }
       headerRight={
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="flex items-center gap-1">
             {(
               [
-                { id: "xccy_curves", labelId: "XCCY & Kurva", labelEn: "XCCY & Curves" },
+                { id: "xccy_curves", labelId: "7-Pair XCCY & Kurva", labelEn: "7-Pair XCCY & Curves" },
                 { id: "flows_reserves", labelId: "MoF / TIC / IMF", labelEn: "MoF / TIC / IMF" },
                 { id: "bis_macro", labelId: "BIS & G10", labelEn: "BIS & G10" }
               ] as const
@@ -328,14 +328,14 @@ export function MacroI095GlobalFxCard({
         <div className="space-y-4 text-xs">
           {tab === "xccy_curves" && (!hasCurves ? (
             <div className="hairline-subtle flex h-24 items-center justify-center text-xs text-[var(--ink-muted)]">
-              {isId ? "Data kurva & XCCY belum tersedia." : "Curve & XCCY snapshot not yet populated."}
+              {isId ? "Data kurva & 7-Pair XCCY belum tersedia." : "Curve & 7-Pair XCCY snapshot not yet populated."}
             </div>
           ) : (
             <div className="space-y-4">
               {xccyPairs.length > 0 && (
                 <div className="space-y-1.5">
                   <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-                    <span>{isId ? "Struktur Term Cross-Currency Basis Multi-FX (3M vs 1Y · bp)" : "Multi-FX Cross-Currency Basis Term Structure (3M vs 1Y · bp)"}</span>
+                    <span>{isId ? "Struktur Term Basis 7-Pair XCCY (3M vs 1Y · bp)" : "7-Pair XCCY Cross-Currency Basis Term Structure (3M vs 1Y · bp)"}</span>
                     <div className="flex items-center gap-1.5">
                       {xccy?.method && <Badge variant="outline">{humanizeMethodOrSource(xccy.method)}</Badge>}
                       <span>{(xccy?.as_of ?? "—").slice(0, 10)}</span>

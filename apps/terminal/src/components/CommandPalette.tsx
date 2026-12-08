@@ -2,7 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowSquareOut, MagnifyingGlass } from "@phosphor-icons/react"
 import { getWatchGlossaryList } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
-import { ALL_NAV_ITEMS, buildWikiUrl, type PageId } from "@/lib/navigation"
+import { humanizeStatusToken } from "@/lib/format"
+import {
+  ALL_NAV_ITEMS,
+  buildWikiUrl,
+  isPageVisibleInUiMode,
+  type NavLeafItem,
+  type PageId
+} from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -50,6 +57,23 @@ export function filterCommandPaletteAssets(
   })
 }
 
+export function filterCommandPalettePages(
+  uiMode: "beginner" | "quant",
+  rawQuery: string
+): readonly NavLeafItem[] {
+  const q = rawQuery.trim().toLowerCase()
+  return ALL_NAV_ITEMS.filter(
+    (item) =>
+      isPageVisibleInUiMode(item.id, uiMode) &&
+      (!q ||
+        item.labelId.toLowerCase().includes(q) ||
+        item.labelEn.toLowerCase().includes(q) ||
+        item.subtitleId.toLowerCase().includes(q) ||
+        item.subtitleEn.toLowerCase().includes(q) ||
+        item.id.toLowerCase().includes(q))
+  ).slice(0, 10)
+}
+
 interface CommandPaletteProps {
   readonly assets: readonly CommandPaletteAssetItem[]
 }
@@ -82,17 +106,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
     [assets, q]
   )
   const filteredPages = useMemo(
-    () =>
-      ALL_NAV_ITEMS.filter(
-        (item) =>
-          (uiMode === "quant" || (item.groupId !== "quant_group" && item.groupId !== "desks_group")) &&
-          (!q ||
-            item.labelId.toLowerCase().includes(q) ||
-            item.labelEn.toLowerCase().includes(q) ||
-            item.subtitleId.toLowerCase().includes(q) ||
-            item.subtitleEn.toLowerCase().includes(q) ||
-            item.id.toLowerCase().includes(q))
-      ).slice(0, 10),
+    () => filterCommandPalettePages(uiMode, q),
     [q, uiMode]
   )
   const filteredGlossary = useMemo(
@@ -184,9 +198,13 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
                 }
               }}
               placeholder={
-                isId
-                  ? `Cari ${assets.length || 39} aset (XAUUSD, EURJPY, BTCUSD), halaman data (COT, Kurva, Likuiditas), atau glosarium...`
-                  : `Search ${assets.length || 39} assets (XAUUSD, EURJPY, BTCUSD), data pages (COT, Curve, Liquidity), or glossary...`
+                uiMode === "beginner"
+                  ? isId
+                    ? `Cari ${assets.length || 39} aset (XAUUSD, BTCUSD), 5 menu harian, atau glosarium...`
+                    : `Search ${assets.length || 39} assets (XAUUSD, BTCUSD), 5 core pages, or glossary...`
+                  : isId
+                    ? `Cari ${assets.length || 39} aset (XAUUSD, EURJPY, BTCUSD), halaman data (COT, Kurva, Likuiditas), atau glosarium...`
+                    : `Search ${assets.length || 39} assets (XAUUSD, EURJPY, BTCUSD), data pages (COT, Curve, Liquidity), or glossary...`
               }
               className="border-0 bg-transparent px-1.5 focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-0"
             />
@@ -252,7 +270,7 @@ export function CommandPalette({ assets }: CommandPaletteProps) {
                                 : "warn"
                           }
                         >
-                          {a.verdict}
+                          {humanizeStatusToken(a.verdict)}
                         </Badge>
                       </button>
                     )

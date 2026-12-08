@@ -1,4 +1,5 @@
 import type { WatchTimezone } from "@phark/shared"
+import { normalizeSeriesDisplayValue, stripNegativeZero } from "./seriesPolarity"
 
 const TZ_MAP: Record<WatchTimezone, string> = {
   WIB: "Asia/Jakarta",
@@ -223,26 +224,31 @@ function formatScaledCompact(absVal: number, sign: string, prefix: string, compa
 
 export function formatCompactTick(val: number, unit?: string, seriesId?: string): string {
   if (typeof val !== "number" || !Number.isFinite(val)) return ""
-  const sign = val < 0 ? "-" : ""
-  const absVal = Math.abs(val)
+  const rawScaled = normalizeSeriesDisplayValue(seriesId, val, unit)
   if (isFractionCdsUnit(unit, seriesId)) {
-    const bps = absVal * 10_000
-    const bpDecimals = bps < 10 ? 2 : bps < 100 ? 1 : 0
-    const bpText = bps.toFixed(bpDecimals).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1")
+    const bpsVal = stripNegativeZero(rawScaled * 10_000, 2)
+    const sign = bpsVal < 0 ? "-" : ""
+    const absBps = Math.abs(bpsVal)
+    const bpDecimals = absBps < 10 ? 2 : absBps < 100 ? 1 : 0
+    const bpText = absBps.toFixed(bpDecimals).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1")
     return `${sign}${bpText} bps`
   }
   const currScale = detectCurrencyScale(unit, seriesId)
   if (currScale !== "none") {
-    const dollars = absVal * currencyMultiplier(currScale)
+    const dollars = Math.abs(rawScaled) * currencyMultiplier(currScale)
+    const sign = rawScaled < 0 && dollars > 0 ? "-" : ""
     if (dollars >= 1e3) return formatScaledCompact(dollars, sign, "$", 2)
     const digits = dollars < 10 ? 2 : dollars < 100 ? 1 : 0
     return `${sign}$${dollars.toFixed(digits).replace(/\.0+$/, "")}`
   }
+  const scaledVal = stripNegativeZero(rawScaled, 3)
+  const sign = scaledVal < 0 ? "-" : ""
+  const absVal = Math.abs(scaledVal)
   if (absVal >= 1e3) {
     return formatScaledCompact(absVal, sign, "", 2)
   }
   const isInt = isIntegerSeries(seriesId, unit)
-  if (isInt || (Number.isInteger(val) && absVal >= 10)) {
+  if (isInt || (Number.isInteger(scaledVal) && absVal >= 10)) {
     const intText = `${sign}${Math.round(absVal).toLocaleString("en-US")}`
     return isPctUnit(unit) ? `${intText}%` : intText
   }
@@ -265,12 +271,11 @@ export function formatMetricValue(
   const unit = (opts?.unit ?? "").trim()
   const seriesId = opts?.seriesId
   const compactLarge = opts?.compactLarge ?? true
-  const sign = val < 0 ? "-" : ""
-  const absVal = Math.abs(val)
+  const rawScaled = normalizeSeriesDisplayValue(seriesId, val, unit)
 
   if (isFractionCdsUnit(unit, seriesId)) {
-    const bps = val * 10_000
     const digits = opts?.decimals ?? 1
+    const bps = stripNegativeZero(rawScaled * 10_000, digits)
     const formattedBps = bps.toLocaleString("en-US", {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits
@@ -281,7 +286,8 @@ export function formatMetricValue(
   const currScale = detectCurrencyScale(unit, seriesId)
 
   if (currScale !== "none") {
-    const dollars = absVal * currencyMultiplier(currScale)
+    const dollars = Math.abs(rawScaled) * currencyMultiplier(currScale)
+    const sign = rawScaled < 0 && dollars > 0 ? "-" : ""
     if (compactLarge && dollars >= 1e6) {
       return formatScaledCompact(dollars, sign, "$", 2)
     }
@@ -294,18 +300,20 @@ export function formatMetricValue(
 
   const isInt = isIntegerSeries(seriesId, unit)
   if (isInt) {
-    const rounded = Math.round(val).toLocaleString("en-US")
+    const rounded = Math.round(stripNegativeZero(rawScaled, 0)).toLocaleString("en-US")
     if (!unit || /^(claims?|persons?|count|level|units?)$/i.test(unit)) return rounded
     return `${rounded} ${unit}`
   }
 
-  if (compactLarge && absVal >= 1e9) {
-    const compact = formatScaledCompact(absVal, sign, "", 2)
+  if (compactLarge && Math.abs(rawScaled) >= 1e9) {
+    const sign = rawScaled < 0 ? "-" : ""
+    const compact = formatScaledCompact(Math.abs(rawScaled), sign, "", 2)
     return unit ? `${compact} ${unit}` : compact
   }
 
   const digits = opts?.decimals ?? 2
-  const formatted = val.toLocaleString("en-US", {
+  const cleanVal = stripNegativeZero(rawScaled, digits)
+  const formatted = cleanVal.toLocaleString("en-US", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits
   })
@@ -324,15 +332,15 @@ export function formatMetricDelta(
   }
 ): string {
   if (typeof val !== "number" || !Number.isFinite(val)) return "—"
-  const sign = val > 0 ? "+" : val < 0 ? "-" : ""
-  const absVal = Math.abs(val)
   const rawUnit = (opts?.unit ?? "").trim()
   const lowUnit = rawUnit.toLowerCase()
+  const rawScaled = normalizeSeriesDisplayValue(opts?.seriesId, val, rawUnit)
 
   if (isFractionCdsUnit(rawUnit, opts?.seriesId)) {
-    const bps = absVal * 10_000
     const digits = opts?.decimals ?? 1
-    return `${sign}${bps.toLocaleString("en-US", {
+    const bpsVal = stripNegativeZero(rawScaled * 10_000, digits)
+    const sign = bpsVal > 0 ? "+" : bpsVal < 0 ? "-" : ""
+    return `${sign}${Math.abs(bpsVal).toLocaleString("en-US", {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits
     })} bps`
@@ -340,7 +348,8 @@ export function formatMetricDelta(
 
   const currScale = detectCurrencyScale(rawUnit, opts?.seriesId)
   if (currScale !== "none") {
-    const dollars = absVal * currencyMultiplier(currScale)
+    const dollars = Math.abs(rawScaled) * currencyMultiplier(currScale)
+    const sign = rawScaled > 0 ? "+" : rawScaled < 0 ? "-" : ""
     if (dollars >= 1e6) return formatScaledCompact(dollars, sign, "$", 2)
     const digits = opts?.decimals ?? (dollars >= 1000 ? 0 : 2)
     return `${sign}$${dollars.toLocaleString("en-US", {
@@ -348,13 +357,16 @@ export function formatMetricDelta(
       maximumFractionDigits: digits
     })}`
   }
+  const digits = opts?.decimals ?? 2
+  const cleanVal = stripNegativeZero(rawScaled, digits)
+  const sign = cleanVal > 0 ? "+" : cleanVal < 0 ? "-" : ""
+  const absVal = Math.abs(cleanVal)
   if (isIntegerSeries(opts?.seriesId, rawUnit)) {
     return `${sign}${Math.round(absVal).toLocaleString("en-US")}`
   }
   if (absVal >= 1e6) {
     return formatScaledCompact(absVal, sign, "", 2)
   }
-  const digits = opts?.decimals ?? 2
   const formatted = `${sign}${absVal.toLocaleString("en-US", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits
@@ -395,7 +407,8 @@ export function formatAgeShort(iso: string | null | undefined): string {
 
 export function formatNumber(val: unknown, digits = 2): string {
   if (typeof val !== "number" || !Number.isFinite(val)) return "—"
-  return val.toLocaleString("en-US", {
+  const clean = stripNegativeZero(val, digits)
+  return clean.toLocaleString("en-US", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits
   })
@@ -403,8 +416,9 @@ export function formatNumber(val: unknown, digits = 2): string {
 
 export function formatSigned(val: unknown, digits = 2): string {
   if (typeof val !== "number" || !Number.isFinite(val)) return "—"
-  const prefix = val > 0 ? "+" : ""
-  return `${prefix}${val.toFixed(digits)}`
+  const clean = stripNegativeZero(val, digits)
+  const prefix = clean > 0 ? "+" : ""
+  return `${prefix}${clean.toFixed(digits)}`
 }
 
 export function formatPrice(val: unknown, reference?: number): string {

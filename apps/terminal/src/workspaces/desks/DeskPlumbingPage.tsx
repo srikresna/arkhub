@@ -16,29 +16,26 @@ import {
   resolveLatestOfrRepoSpread
 } from "@/lib/i096Format"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { MacroI095PlumbingVolCard } from "@/workspaces/macro/MacroI095PlumbingVolCard"
 import { MacroI096PlumbingCharts } from "@/workspaces/macro/MacroI096PlumbingCharts"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
 import { DeskContextBar, type DeskAlertTriggerPreset, type DeskGlossaryChip } from "./DeskActionBar"
 import { DeskRichChartSelector, type DeskSeriesOption } from "./DeskRichChartSelector"
-import { DeskI098PlumbingPanel } from "./DeskI098CrossAssetPanels"
+
+const PLUMBING_QUICK_SYMBOLS = ["XAUUSD", "ES1", "DXY", "USDJPY"] as const
 
 const PLUMBING_CHART_SERIES: readonly DeskSeriesOption[] = [
   { id: "OFR:REPO_DVP_RATE", labelId: "OFR DVP Repo", labelEn: "OFR DVP Repo", unit: "%", decimals: 2 },
   { id: "OFR:FSI_TOTAL", labelId: "OFR FSI Total", labelEn: "OFR FSI Total", unit: "idx", decimals: 2, referenceZero: true },
   { id: "OFR:MMF_REPO_FICC", labelId: "MMF FICC Repo", labelEn: "MMF FICC Repo", unit: "$", decimals: 1 },
   { id: "PD:UST_COUPONS_M", labelId: "PD UST Coupons", labelEn: "PD UST Coupons", unit: "$M", decimals: 0 },
-  { id: "PD:FAILS_DELIVER_M", labelId: "PD Fails Deliver", labelEn: "PD Fails Deliver", unit: "$M", decimals: 0 },
+  { id: "PD:FAILS_DELIVER_M", labelId: "PD Delivery Fails", labelEn: "PD Delivery Fails", unit: "$M", decimals: 0 },
   { id: "CBOE:VVIX", labelId: "CBOE VVIX", labelEn: "CBOE VVIX", unit: "pts", decimals: 1 },
   { id: "CBOE:COR1M", labelId: "CBOE COR1M", labelEn: "CBOE COR1M", unit: "pts", decimals: 1 },
-  { id: "FRED:DBAA", labelId: "Moody's Baa", labelEn: "Moody's Baa", unit: "%", decimals: 2 },
-  { id: "CBOE:VXD", labelId: "CBOE VXD (Dow Vol)", labelEn: "CBOE VXD (Dow Vol)", unit: "pts", decimals: 1 },
-  { id: "CBOE:DSPX", labelId: "CBOE DSPX Dispersion", labelEn: "CBOE DSPX Dispersion", unit: "pts", decimals: 1 },
-  { id: "CBOE:PC_EQUITY", labelId: "CBOE Equity P/C", labelEn: "CBOE Equity P/C", unit: "x", decimals: 2 },
-  { id: "CBOE:PC_INDEX", labelId: "CBOE Index P/C", labelEn: "CBOE Index P/C", unit: "x", decimals: 2 },
-  { id: "CBOE:PC_VIX", labelId: "CBOE VIX P/C", labelEn: "CBOE VIX P/C", unit: "x", decimals: 2 },
-  { id: "DIY:DIX_SP500_PCT", labelId: "DIY S&P 500 DIX", labelEn: "DIY S&P 500 DIX", unit: "%", decimals: 1 },
-  { id: "DIY:BUYBACK_BLACKOUT_SPY_PCT", labelId: "SPY Buyback Blackout", labelEn: "SPY Buyback Blackout", unit: "%", decimals: 1 }
+  { id: "FRED:DBAA", labelId: "Moody's Baa", labelEn: "Moody's Baa", unit: "%", decimals: 2 }
 ]
 
 const PLUMBING_GLOSSARY: readonly DeskGlossaryChip[] = [
@@ -46,8 +43,7 @@ const PLUMBING_GLOSSARY: readonly DeskGlossaryChip[] = [
   { termKey: "ofr_stfm_fsi", label: "OFR FSI" },
   { termKey: "ofr_dvp_repo", label: "DVP−SOFR" },
   { termKey: "vvix_cor_vol", label: "VVIX" },
-  { termKey: "vvix_cor_vol", label: "COR1M" },
-  { termKey: "constituent_dix", label: "DIX" }
+  { termKey: "vvix_cor_vol", label: "COR1M" }
 ]
 
 const PLUMBING_ALERTS: readonly DeskAlertTriggerPreset[] = [
@@ -78,7 +74,7 @@ export function resolveBasisTradeKpiState(
 }
 
 export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPageProps) {
-  const { openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance, openAssetDeepDive, setPage } = useTerminal()
 
   const volPlumb = (deepBundles?.i095_vol_plumbing ?? null) as I095VolPlumbingBundle | null
   const plumbCharts = (deepBundles?.i096_plumbing_energy_charts ?? null) as I096PlumbingEnergyChartsBundle | null
@@ -143,7 +139,7 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
         tone: isNum(pd?.ust_coupons_m) && pd.ust_coupons_m > 250_000 ? "warn" : "neutral"
       },
       {
-        label: isId ? "PD Gagal Kirim" : "PD Fails Deliver",
+        label: isId ? "PD Fails Serah UST" : "PD Delivery Fails",
         value: isNum(pd?.fails_deliver_m) ? formatUsdBillions(pd.fails_deliver_m / 1000, 1) : "—",
         sub: `Recv ${isNum(pd?.fails_receive_m) ? formatUsdBillions(pd.fails_receive_m / 1000, 1) : "—"}`,
         sid: "PD:FAILS_DELIVER_M",
@@ -239,7 +235,7 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
       simulationNote: null,
       minObsNote: null,
       tier: "A",
-      watchNextId: "Pantau lonjakan DVP−SOFR di atas 15 bp saat akhir kuartal atau pelebaran gagal kirim Primary Dealer.",
+      watchNextId: "Pantau lonjakan DVP−SOFR di atas 15 bp saat akhir kuartal atau pelebaran fails serah Primary Dealer.",
       watchNextEn: "Watch for DVP−SOFR spiking above 15 bp around quarter-end or rising Primary Dealer delivery fails."
     }
   }, [snapshot, isId])
@@ -299,6 +295,25 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
         }}
       />
 
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-border bg-card px-3 py-2 text-xs">
+        <span className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+          {isId ? "Analisis Cepat Aset Sensitif Repo:" : "Quick Asset Deep Dive:"}
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {PLUMBING_QUICK_SYMBOLS.map((sym) => (
+            <Button
+              key={sym}
+              variant="outline"
+              size="xs"
+              onClick={() => openAssetDeepDive(sym)}
+              className="font-mono-num border-[var(--accent-phi)]/45 text-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]/35"
+            >
+              {isId ? `Analisis ${sym} →` : `Analyze ${sym} →`}
+            </Button>
+          ))}
+        </div>
+      </div>
+
       <DeskRichChartSelector
         deskKey="plumbing"
         titleId="Grafik Historis Interaktif · Likuiditas & Pasar Repo, Primary Dealer & Vol"
@@ -307,7 +322,26 @@ export function DeskPlumbingPage({ isId, deepBundles, asOfUtc }: DeskPlumbingPag
         wikiSlug="/desks/treasury-plumbing/"
       />
 
-      <DeskI098PlumbingPanel isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
+      <Card className="flex flex-wrap items-center justify-between gap-2.5 border-border bg-secondary/30 px-3.5 py-2.5 text-xs">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Badge variant="outline" className="shrink-0 text-[9px]">
+            {isId ? "EKUITAS & KARGO" : "EQUITY & FREIGHT"}
+          </Badge>
+          <span className="text-[var(--ink-secondary)]">
+            {isId
+              ? "Struktur opsi ekuitas (CBOE Put/Call, DIX, Buyback Blackout) & indikator ekonomi riil/kargo tersedia kanonis di Ekuitas & Dark Pool."
+              : "Equity options structure (CBOE Put/Call, DIX, Buyback Blackout) & real-economy freight gauges live canonically on Equity & Dark Pool."}
+          </span>
+        </div>
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={() => setPage("flow_equity")}
+          className="font-mono-num shrink-0 border-[var(--accent-phi)]/55 text-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]/35"
+        >
+          {isId ? "Buka Ekuitas & Dark Pool →" : "Open Equity & Dark Pool →"}
+        </Button>
+      </Card>
 
       <MacroI096PlumbingCharts isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
 

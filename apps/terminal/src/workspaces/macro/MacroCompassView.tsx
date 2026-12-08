@@ -11,7 +11,7 @@ import {
   Scatter,
   CartesianGrid
 } from "recharts"
-import { BookOpen, CheckCircle, GitBranch, Info, WarningCircle } from "@phosphor-icons/react"
+import { ArrowRight, BookOpen, CheckCircle, GitBranch, Info, WarningCircle } from "@phosphor-icons/react"
 import {
   PILLAR_IDS,
   WATCH_PRESETS,
@@ -23,7 +23,7 @@ import { formatSigned } from "@/lib/format"
 import { useTerminal } from "@/context/TerminalContext"
 import { useChartPalette } from "@/lib/chartPalette"
 import { buildDalioQuadrantReceipt, buildRegimeScoreReceipt } from "@/lib/auditReceipts"
-import { buildWikiUrl } from "@/lib/navigation"
+import { buildWikiUrl, type PageId } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import { AuditExportMenu, AuditMathButton } from "@/components/AuditExportMenu"
 import { PresetControlBar } from "@/components/PresetControlBar"
@@ -48,6 +48,44 @@ import type { MacroRegimePayload } from "./macroWorkspaceSelectors"
 
 export function shouldShowPillarCWindowDisclosure(z: number, state: string): boolean {
   return z > 0 && /REACCEL/i.test(state)
+}
+
+export const PILLAR_TARGET_PAGES: Readonly<Record<PillarId, PageId>> = {
+  A: "macro_rates",
+  B: "macro_curve",
+  C: "macro_inflation",
+  D: "macro_growth",
+  E: "liq_global",
+  F: "risk_credit"
+}
+
+export const DALIO_CLICKABLE_TICKERS: readonly string[] = [
+  "XAUUSD",
+  "XAGUSD",
+  "CL1",
+  "BZ1",
+  "HG1",
+  "NQ1",
+  "ES1",
+  "YM1",
+  "DXY",
+  "BTCUSD",
+  "ETHUSD"
+]
+
+const DALIO_TICKER_SPLIT_RE = /\b(XAUUSD|XAGUSD|CL1|BZ1|HG1|NQ1|ES1|YM1|DXY|BTCUSD|ETHUSD)\b/g
+const DALIO_TICKER_SET = new Set<string>(DALIO_CLICKABLE_TICKERS)
+
+export function parseDalioTickerSegments(
+  text: string
+): readonly { readonly text: string; readonly symbol: string | null }[] {
+  return text
+    .split(DALIO_TICKER_SPLIT_RE)
+    .filter((part) => part.length > 0)
+    .map((part) => ({
+      text: part,
+      symbol: DALIO_TICKER_SET.has(part) ? part : null
+    }))
 }
 
 interface MacroCompassViewProps {
@@ -81,7 +119,7 @@ export function MacroCompassView({
   openGlossary,
   openPillarProvenance
 }: MacroCompassViewProps) {
-  const { theme } = useTerminal()
+  const { theme, setPage, openAssetDeepDive } = useTerminal()
   const palette = useChartPalette(theme)
   const activeScore =
     modified && liveMacro
@@ -355,11 +393,39 @@ export function MacroCompassView({
                       {isId ? q.axesId : q.axesEn}
                     </span>
                   </div>
-                  <div className="mt-1 text-[10px] text-[var(--semantic-profit)]">
-                    ▲ {isId ? q.tailwindsId : q.tailwindsEn}
+                  <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[10px] text-[var(--semantic-profit)]">
+                    <span>▲</span>
+                    {parseDalioTickerSegments(isId ? q.tailwindsId : q.tailwindsEn).map((seg, idx) =>
+                      seg.symbol ? (
+                        <button
+                          key={`${q.id}-tw-${seg.symbol}-${idx}`}
+                          type="button"
+                          onClick={() => openAssetDeepDive(seg.symbol!)}
+                          className="font-mono-num cursor-pointer rounded-[3px] border border-[var(--semantic-profit)]/35 bg-[var(--semantic-profit-soft)]/30 px-1 py-0.2 font-semibold text-[var(--semantic-profit)] underline-offset-2 transition-colors hover:border-[var(--semantic-profit)] hover:underline"
+                        >
+                          {seg.symbol}
+                        </button>
+                      ) : (
+                        <span key={`${q.id}-tw-t-${idx}`}>{seg.text}</span>
+                      )
+                    )}
                   </div>
-                  <div className="text-[10px] text-[var(--semantic-loss)]">
-                    ▼ {isId ? q.headwindsId : q.headwindsEn}
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[10px] text-[var(--semantic-loss)]">
+                    <span>▼</span>
+                    {parseDalioTickerSegments(isId ? q.headwindsId : q.headwindsEn).map((seg, idx) =>
+                      seg.symbol ? (
+                        <button
+                          key={`${q.id}-hw-${seg.symbol}-${idx}`}
+                          type="button"
+                          onClick={() => openAssetDeepDive(seg.symbol!)}
+                          className="font-mono-num cursor-pointer rounded-[3px] border border-[var(--semantic-loss)]/35 bg-[var(--semantic-loss-soft)]/30 px-1 py-0.2 font-semibold text-[var(--semantic-loss)] underline-offset-2 transition-colors hover:border-[var(--semantic-loss)] hover:underline"
+                        >
+                          {seg.symbol}
+                        </button>
+                      ) : (
+                        <span key={`${q.id}-hw-t-${idx}`}>{seg.text}</span>
+                      )
+                    )}
                   </div>
                 </div>
               )
@@ -410,19 +476,29 @@ export function MacroCompassView({
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
         {pillarBars.map((p) => {
           const meta = PILLAR_LABELS[p.block]
+          const targetPage = PILLAR_TARGET_PAGES[p.block]
           return (
-            <Card key={p.block} className="space-y-1.5 p-3 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-foreground">
-                  {isId ? meta.id : meta.en}
-                </span>
-                <Badge variant={p.z > 0.2 ? "profit" : p.z < -0.2 ? "loss" : "phi"}>
-                  z {formatSigned(p.z, 2)} · {p.weightPct}%
-                </Badge>
-              </div>
-              <p className="text-[11px] leading-snug text-[var(--ink-secondary)]">
-                {isId ? p.conclusion.verdictId : p.conclusion.verdictEn}
-              </p>
+            <Card
+              key={p.block}
+              className="group space-y-1.5 p-3 text-xs transition-colors hover:border-[var(--accent-phi)]"
+            >
+              <button
+                type="button"
+                onClick={() => setPage(targetPage)}
+                className="w-full cursor-pointer space-y-1.5 text-left"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-foreground transition-colors group-hover:text-[var(--accent-phi)]">
+                    {isId ? meta.id : meta.en}
+                  </span>
+                  <Badge variant={p.z > 0.2 ? "profit" : p.z < -0.2 ? "loss" : "phi"}>
+                    z {formatSigned(p.z, 2)} · {p.weightPct}%
+                  </Badge>
+                </div>
+                <p className="text-[11px] leading-snug text-[var(--ink-secondary)]">
+                  {isId ? p.conclusion.verdictId : p.conclusion.verdictEn}
+                </p>
+              </button>
               <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
@@ -467,10 +543,21 @@ export function MacroCompassView({
                     />
                   )}
                 </div>
-                <Button variant="ghost" size="xs" onClick={() => openPillarProvenance(p.block)}>
-                  <GitBranch size={11} aria-hidden="true" />
-                  {isId ? "Audit Data" : "Data Audit"}
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" size="xs" onClick={() => openPillarProvenance(p.block)}>
+                    <GitBranch size={11} aria-hidden="true" />
+                    {isId ? "Audit Data" : "Data Audit"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={() => setPage(targetPage)}
+                    className="font-mono-num gap-1 text-[var(--accent-phi)]"
+                  >
+                    <span>{isId ? "Buka" : "Open"}</span>
+                    <ArrowRight size={10} aria-hidden="true" />
+                  </Button>
+                </div>
               </div>
             </Card>
           )

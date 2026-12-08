@@ -4,6 +4,7 @@ export type CalendarEventRow = {
   readonly release_ts?: string
   readonly event_ts?: string
   readonly country?: string | null
+  readonly currency?: string | null
   readonly name?: string | null
   readonly title?: string | null
   readonly indicator_key?: string | null
@@ -16,6 +17,90 @@ export type CalendarEventRow = {
   readonly surprise_z?: number | null
   readonly unit?: string | null
   readonly units?: string | null
+}
+
+const TICKER_STANDARD_MAP: Readonly<Record<string, string>> = {
+  GC1: "XAUUSD",
+  "GC1!": "XAUUSD",
+  GC: "XAUUSD",
+  XAU: "XAUUSD",
+  GOLD: "XAUUSD",
+  SI1: "XAGUSD",
+  "SI1!": "XAGUSD",
+  SI: "XAGUSD",
+  XAG: "XAGUSD",
+  SILVER: "XAGUSD"
+}
+
+export function normalizeIntelTicker(raw: string | null | undefined): string {
+  const up = String(raw ?? "").trim().toUpperCase()
+  if (!up) return ""
+  return TICKER_STANDARD_MAP[up] ?? up
+}
+
+export function standardizeIntelTickers(list: readonly string[] | null | undefined): readonly string[] {
+  if (!Array.isArray(list) || list.length === 0) return []
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const item of list) {
+    const norm = normalizeIntelTicker(item)
+    if (norm && !seen.has(norm)) {
+      seen.add(norm)
+      out.push(norm)
+    }
+  }
+  return out
+}
+
+const US_EVENT_LABEL_RE =
+  /\b(fomc|federal reserve|fed chair|powell|waller|williams|jefferson|treasury|note auction|bond auction|bill auction|tips auction|us cpi|u\.s\.|nonfarm|non-farm|nfp|payrolls|initial jobless|continuing claims|jobless claims|ism manufacturing|ism services|ism non-manufacturing|jolts|adp employment|michigan|umich|philly fed|philadelphia fed|empire state|beige book|pce price|core pce|personal income|personal spending|durable goods|housing starts|building permits|existing home|new home sales|case-shiller|conference board|cb consumer|chicago pmi|eia crude|baker hughes|retail sales|gdp|ppi)\b/i
+
+export function normalizeCalendarCountry(ev: Pick<CalendarEventRow, "country" | "currency" | "name" | "title" | "indicator_key">): string {
+  const raw = String(ev.country ?? "").trim().toUpperCase()
+  if (
+    raw === "US" ||
+    raw === "USA" ||
+    raw === "USD" ||
+    raw === "U.S." ||
+    raw === "U.S.A." ||
+    raw === "UNITED STATES" ||
+    raw === "UNITED STATES OF AMERICA"
+  ) {
+    return "US"
+  }
+  if (raw && raw !== "—" && raw !== "-" && raw !== "N/A" && raw !== "NULL" && raw !== "NONE") {
+    return raw
+  }
+  const ccy = String(ev.currency ?? "").trim().toUpperCase()
+  if (ccy === "USD") return "US"
+  const key = String(ev.indicator_key ?? "").trim().toUpperCase()
+  if (
+    key.startsWith("US_") ||
+    key.startsWith("US:") ||
+    key.startsWith("FRED:") ||
+    key.startsWith("NYFED:") ||
+    key.startsWith("FISCAL:") ||
+    key.startsWith("BLS:") ||
+    key.startsWith("BEA:")
+  ) {
+    return "US"
+  }
+  const text = `${ev.name ?? ""} ${ev.title ?? ""} ${ev.indicator_key ?? ""}`
+  if (US_EVENT_LABEL_RE.test(text)) {
+    return "US"
+  }
+  return ""
+}
+
+export function formatCalendarScheduleLine(
+  timeFormatted: string,
+  country: string,
+  label: string
+): string {
+  const cleanTime = timeFormatted.replace(/\s+/g, " ").trim()
+  const cleanCountry = country.trim() || "GLB"
+  const cleanLabel = label.replace(/\s+/g, " ").trim()
+  return `${cleanTime} · ${cleanCountry} · ${cleanLabel}`
 }
 
 export function inferCalendarUnit(ev: CalendarEventRow): string {
@@ -96,13 +181,61 @@ export function cleanIntelText(raw: string | null | undefined, maxLen?: number):
 function canonicalEventKey(ev: CalendarEventRow): string {
   const rawName = String(ev.name ?? ev.title ?? ev.indicator_key ?? "").toLowerCase()
   const cleanedName = rawName
-    .replace(/\s*\((jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\)\s*$/i, "")
+    .replace(/\s*\((jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|q[1-4]|prelim|final|flash|revised)[a-z0-9.\s]*\)\s*$/i, "")
     .replace(/[-_]+/g, " ")
+    .replace(/[^a-z0-9\s%]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-  const country = String(ev.country ?? "").trim().toUpperCase()
+  const country = normalizeCalendarCountry(ev)
   const datePart = String(ev.ts_utc ?? ev.release_ts ?? ev.event_ts ?? "").slice(0, 10)
   return `${cleanedName}|${country}|${datePart}`
+}
+
+export function canonicalNewsTitleKey(title: string | null | undefined): string {
+  return cleanIntelText(title)
+    .replace(/\s+(?:-|–|—|\|)\s+[A-Za-z0-9.&'\s]{2,32}$/, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+export function dedupeNewsArticles<
+  T extends {
+    readonly newsId: string
+    readonly title: string
+    readonly url?: string | null
+    readonly summary?: string | null
+    readonly assetsJson: readonly string[]
+  }
+>(rawArticles: readonly T[]): T[] {
+  const seenKey = new Map<string, T>()
+  const seenUrl = new Map<string, string>()
+  const seenId = new Set<string>()
+  const order: string[] = []
+  for (const rawArt of rawArticles) {
+    if (rawArt.newsId && seenId.has(rawArt.newsId)) continue
+    if (rawArt.newsId) seenId.add(rawArt.newsId)
+    const art = {
+      ...rawArt,
+      assetsJson: standardizeIntelTickers(rawArt.assetsJson)
+    } as T
+    const normUrl = typeof art.url === "string" ? art.url.trim().toLowerCase() : ""
+    const titleKey = canonicalNewsTitleKey(art.title) || art.newsId
+    const matchedKey = (normUrl && seenUrl.get(normUrl)) || titleKey
+    const prev = seenKey.get(matchedKey)
+    if (!prev) {
+      seenKey.set(matchedKey, art)
+      if (normUrl) seenUrl.set(normUrl, matchedKey)
+      order.push(matchedKey)
+    } else {
+      const mergedAssets = standardizeIntelTickers([...prev.assetsJson, ...art.assetsJson])
+      const best = (art.summary?.length ?? 0) > (prev.summary?.length ?? 0) ? art : prev
+      seenKey.set(matchedKey, { ...best, assetsJson: mergedAssets })
+      if (normUrl) seenUrl.set(normUrl, matchedKey)
+    }
+  }
+  return order.map((k) => seenKey.get(k)!).filter(Boolean)
 }
 
 function eventRichnessScore(ev: CalendarEventRow): number {
@@ -192,12 +325,12 @@ export function normalizeCalendarImportance(raw: string | null | undefined): "HI
 }
 
 const NEWS_TOPIC_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
-  OIL: ["oil", "crude", "wti", "brent", "opec", "energy", "petroleum"],
-  GOLD: ["gold", "bullion", "xau", "precious metals", "silver"],
+  OIL: ["oil", "crude", "wti", "brent", "opec", "energy", "petroleum", "gasoline", "barrel", "hormuz"],
+  GOLD: ["gold", "bullion", "xau", "precious metals", "silver", "xag"],
   FED: ["fed", "fomc", "powell", "rate cut", "rate hike", "inflation", "cpi"],
   ECB: ["ecb", "lagarde", "eurozone", "euro area", "estr", "governing council"],
   BOE: ["boe", "bank of england", "bailey", "mpc", "sonia", "gilt"],
-  BOJ: ["boj", "bank of japan", "ueda", "jgb", "yen", "tankan", "tokyo cpi"],
+  BOJ: ["boj", "bank of japan", "ueda", "jgb", "yen", "jpy", "tankan", "tokyo cpi"],
   BOC: ["boc", "bank of canada", "macklem", "corra", "loonie", "canadian dollar"],
   RBA: ["rba", "reserve bank of australia", "bullock", "aonia", "acgb", "aussie"],
   SNB: ["snb", "swiss national bank", "schlegel", "saron", "swiss franc", "sight deposits"],
@@ -217,18 +350,26 @@ const NEWS_TOPIC_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 }
 
 const NEWS_TOPIC_ASSETS: Readonly<Record<string, readonly string[]>> = {
-  OIL: ["CL1", "BZ1"],
+  OIL: ["CL1", "BZ1", "USO", "XLE"],
   GOLD: ["XAUUSD", "XAGUSD", "GC1", "SI1"],
   FED: ["DXY"],
   ECB: ["EURUSD"],
   BOE: ["GBPUSD"],
-  BOJ: ["USDJPY"],
+  BOJ: ["USDJPY", "EURJPY", "GBPJPY", "AUDJPY"],
   BOC: ["USDCAD"],
   RBA: ["AUDUSD"],
   SNB: ["USDCHF"],
   RBNZ: ["NZDUSD"],
   CRYPTO: ["BTCUSD", "ETHUSD"],
   EQUITY: ["ES1", "NQ1", "YM1", "US500"]
+}
+
+function matchesKeywordToken(text: string, kw: string): boolean {
+  if (kw.length <= 4 && /^[a-z0-9]+$/.test(kw)) {
+    const re = new RegExp(`\\b${kw}\\b`, "i")
+    return re.test(text)
+  }
+  return text.includes(kw)
 }
 
 export function matchesNewsVelocityTopic(
@@ -241,14 +382,14 @@ export function matchesNewsVelocityTopic(
 ): boolean {
   const target = topic.trim().toUpperCase()
   if (!target || target === "ALL") return true
-  const assets = (article.assetsJson ?? []).map((s) => s.toUpperCase())
+  const assets = standardizeIntelTickers(article.assetsJson ?? [])
   if (assets.includes(target)) return true
-  const mappedAssets = NEWS_TOPIC_ASSETS[target] ?? []
+  const mappedAssets = (NEWS_TOPIC_ASSETS[target] ?? []).map((s) => normalizeIntelTicker(s))
   if (mappedAssets.some((sym) => assets.includes(sym))) return true
   const text = `${article.title ?? ""} ${article.summary ?? ""}`.toLowerCase()
   const keywords = NEWS_TOPIC_KEYWORDS[target]
   if (keywords && keywords.length > 0) {
-    return keywords.some((kw) => text.includes(kw))
+    return keywords.some((kw) => matchesKeywordToken(text, kw))
   }
-  return text.includes(target.toLowerCase())
+  return matchesKeywordToken(text, target.toLowerCase())
 }

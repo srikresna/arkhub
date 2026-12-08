@@ -79,6 +79,23 @@ export function getActiveUserSseCount(userId: string): number {
   return activeSseConnectionsByUser.get(userId) ?? 0
 }
 
+export function sanitizeCfdOffsets(
+  raw: Readonly<Record<string, number | null>> | undefined
+): Record<string, number> | undefined {
+  if (!raw) return undefined
+  const out: Record<string, number> = {}
+  let count = 0
+  for (const [rawKey, rawVal] of Object.entries(raw)) {
+    if (count >= 100) break
+    const key = rawKey.trim().toUpperCase()
+    if (/^[A-Z0-9._!/-]{1,24}$/.test(key) && typeof rawVal === "number" && Number.isFinite(rawVal) && Math.abs(rawVal) <= 1_000_000) {
+      out[key] = rawVal
+      count += 1
+    }
+  }
+  return out
+}
+
 export const watchRoutes = new Elysia({ prefix: "/api/watch" })
   .use(watchCroRoutes)
   .get("/bootstrap", ({ request, set }) =>
@@ -347,19 +364,7 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
             body.timezone === "WIB" || body.timezone === "ET" || body.timezone === "UTC"
               ? body.timezone
               : undefined
-          let sanitizedOffsets: Record<string, number> | undefined
-          if (body.cfdOffsets) {
-            sanitizedOffsets = {}
-            let count = 0
-            for (const [rawKey, rawVal] of Object.entries(body.cfdOffsets)) {
-              if (count >= 100) break
-              const key = rawKey.trim().toUpperCase()
-              if (key.length > 0 && key.length <= 24 && typeof rawVal === "number" && Number.isFinite(rawVal)) {
-                sanitizedOffsets[key] = rawVal
-                count += 1
-              }
-            }
-          }
+          const sanitizedOffsets = sanitizeCfdOffsets(body.cfdOffsets)
           return yield* upsertUserWatchPreferences(ctx.user.id, {
             watchlist: body.watchlist,
             cfdOffsets: sanitizedOffsets,
@@ -373,7 +378,7 @@ export const watchRoutes = new Elysia({ prefix: "/api/watch" })
     {
       body: t.Object({
         watchlist: t.Optional(t.Array(t.String())),
-        cfdOffsets: t.Optional(t.Record(t.String(), t.Number())),
+        cfdOffsets: t.Optional(t.Record(t.String(), t.Union([t.Number(), t.Null()]))),
         uiMode: t.Optional(t.String()),
         timezone: t.Optional(t.String()),
         layout: t.Optional(t.Record(t.String(), t.Unknown()))

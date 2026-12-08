@@ -435,20 +435,41 @@ export const WATCH_VERDICT_MACRO_RULES: Readonly<Record<string, TierARule>> = {
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
     const dir = fmtDeltaClause(inp.delta, "bp", inp.deltaWindowLabel, inp.lang, true)
     const bp = inp.delta !== null ? Math.round(inp.delta * 100) : 0
-    const stress = v >= 4.5 || bp >= 25
-    const tightening = bp <= -15
-    const severity: VerdictSeverity = stress ? "stress" : tightening ? "opportunity" : "calm"
+    const pctHigh =
+      allowStats &&
+      typeof inp.percentile === "number" &&
+      Number.isFinite(inp.percentile) &&
+      inp.percentile >= 80
+    const zHigh =
+      allowStats &&
+      typeof inp.zScore === "number" &&
+      Number.isFinite(inp.zScore) &&
+      inp.zScore >= 1.0
+    const stress = v >= 4.5 || bp >= 25 || (allowStats && typeof inp.percentile === "number" && inp.percentile >= 90)
+    const elevated = !stress && (pctHigh || zHigh)
+    const tightening = !stress && !elevated && bp <= -15
+    const severity: VerdictSeverity = stress
+      ? "stress"
+      : elevated
+        ? "watch"
+        : tightening
+          ? "opportunity"
+          : "calm"
     const condImpl = stress
       ? isId
         ? "Pelebaran premi risiko kredit korporasi menandakan penghindaran risiko institusi, menekan indeks saham dan kripto serta menguatkan permintaan aset defensif."
         : "Widening corporate credit spreads signal institutional risk aversion, pressuring equities and crypto while lifting defensive demand."
-      : tightening
+      : elevated
         ? isId
-          ? "Penyempitan spread kredit mengonfirmasi selera risiko institusi yang sehat untuk indeks saham dan aset siklikal."
-          : "Tightening credit spreads confirm healthy institutional risk appetite for equities and cyclicals."
-        : isId
-          ? "Spread kredit korporasi tetap tenang tanpa indikasi stres pembiayaan."
-          : "Corporate credit spreads remain calm with no financing stress signals."
+          ? "Spread kredit berada di atas ambang persentil ke-80 historisnya, menandakan tekanan risiko kredit yang meningkat sehingga ukuran posisi berisiko perlu dijaga lebih ketat."
+          : "Credit spreads sit above the 80th historical percentile stress threshold, signaling elevated credit pressure that warrants tighter risk sizing."
+        : tightening
+          ? isId
+            ? "Penyempitan spread kredit mengonfirmasi selera risiko institusi yang sehat untuk indeks saham dan aset siklikal."
+            : "Tightening credit spreads confirm healthy institutional risk appetite for equities and cyclicals."
+          : isId
+            ? "Spread kredit korporasi tetap tenang tanpa indikasi stres pembiayaan."
+            : "Corporate credit spreads remain calm with no financing stress signals."
 
     const headline = isId
       ? `Spread kredit High Yield (HY OAS) berada di ${fmtNum(v, 2, inp.lang)}%${joinParens([band, dir])}. ${condImpl}`

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Check, Code, Copy, DownloadSimple, Key, Play, Plus, Trash } from "@phosphor-icons/react"
 import type { WatchTimezone } from "@phark/shared"
@@ -59,6 +59,15 @@ export function QuantApiExportTab({
   const [pitIdsRaw, setPitIdsRaw] = useState("FRED:PCEPILFE,FRED:PAYEMS,FRED:DFII10,PRICE:XAUUSD")
   const [pitResult, setPitResult] = useState<QuantV1PitResponse | null>(null)
   const [pitError, setPitError] = useState<string | null>(null)
+  const [pitLoading, setPitLoading] = useState(false)
+  const [pitViewMode, setPitViewMode] = useState<"table" | "json">("table")
+  const pitAbortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    return () => {
+      pitAbortRef.current?.abort()
+    }
+  }, [])
 
   const tokensQuery = useQuery({
     queryKey: ["watch", "quant", "tokens"],
@@ -86,15 +95,8 @@ export function QuantApiExportTab({
       setTokenName("")
       void queryClient.invalidateQueries({ queryKey: ["watch", "quant", "tokens"] })
     },
-    onError: (err) => {
-      setTokenError(
-        err instanceof Error
-          ? err.message
-          : isId
-            ? "Gagal membuat token API."
-            : "Failed to create API token."
-      )
-    }
+    onError: (err) =>
+      setTokenError(err instanceof Error ? err.message : isId ? "Gagal membuat token API." : "Failed to create API token.")
   })
 
   const revokeTokenMut = useMutation({
@@ -103,32 +105,61 @@ export function QuantApiExportTab({
       setTokenError(null)
       void queryClient.invalidateQueries({ queryKey: ["watch", "quant", "tokens"] })
     },
-    onError: (err) => {
-      setTokenError(
-        err instanceof Error
-          ? err.message
-          : isId
-            ? "Gagal mencabut token API."
-            : "Failed to revoke API token."
-      )
-    }
+    onError: (err) =>
+      setTokenError(err instanceof Error ? err.message : isId ? "Gagal mencabut token API." : "Failed to revoke API token.")
   })
 
-  const pitMut = useMutation({
-    mutationFn: () =>
-      watchApi.quantV1Pit({
-        asOf: pitAsOf.trim(),
-        ids: parseCsvIds(pitIdsRaw)
-      }),
-    onSuccess: (res) => {
-      setPitError(null)
-      setPitResult(res)
-    },
-    onError: (err) => {
+  const handleRunPitQuery = async () => {
+    const asOfClean = pitAsOf.trim()
+    const ids = parseCsvIds(pitIdsRaw)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(asOfClean)) {
       setPitResult(null)
-      setPitError(err instanceof Error ? err.message : "PIT query failed")
+      setPitError(isId ? "Tanggal cutoff harus berformat YYYY-MM-DD." : "Cutoff date must be formatted as YYYY-MM-DD.")
+      return
     }
-  })
+    if (ids.length === 0) {
+      setPitResult(null)
+      setPitError(isId ? "Masukkan minimal 1 series ID." : "Enter at least 1 series ID.")
+      return
+    }
+    pitAbortRef.current?.abort()
+    const controller = new AbortController()
+    pitAbortRef.current = controller
+    const timeoutId = window.setTimeout(() => controller.abort(), 20_000)
+    setPitLoading(true)
+    setPitError(null)
+    try {
+      const res = await watchApi.quantV1Pit(
+        { asOf: asOfClean, ids },
+        controller.signal
+      )
+      if (pitAbortRef.current === controller) {
+        setPitResult(res)
+        setPitError(null)
+      }
+    } catch (err) {
+      if (pitAbortRef.current === controller) {
+        setPitResult(null)
+        const isAbort = err instanceof Error && err.name === "AbortError"
+        setPitError(
+          isAbort
+            ? isId
+              ? "Permintaan PIT melebihi batas waktu (20 detik). Coba kurangi jumlah seri atau ulangi."
+              : "PIT query timed out (20s). Try fewer series or retry."
+            : err instanceof Error && err.message
+              ? err.message
+              : isId
+                ? "Kueri Point-in-Time gagal dijalankan."
+                : "Point-in-Time query failed."
+        )
+      }
+    } finally {
+      window.clearTimeout(timeoutId)
+      if (pitAbortRef.current === controller) {
+        setPitLoading(false)
+      }
+    }
+  }
 
   const handleDownloadExport = async (format: "csv" | "jsonl" | "parquet") => {
     const ids = parseCsvIds(exportIdsRaw)
@@ -484,56 +515,90 @@ print("PIT as_of:", pit["asOf"], list(pit["series"].keys()))`
                 className="font-mono-num h-9 text-xs sm:col-span-5"
               />
               <Button
+                type="button"
                 variant="phi"
                 className="h-9 sm:col-span-3"
-                disabled={pitMut.isPending}
-                onClick={() => pitMut.mutate()}
+                disabled={pitLoading}
+                onClick={() => void handleRunPitQuery()}
               >
                 <Play size={13} />
-                <span>{pitMut.isPending ? "..." : "Query PIT"}</span>
+                <span>{pitLoading ? (isId ? "Memuat..." : "Querying...") : "Query PIT"}</span>
               </Button>
             </div>
 
             {pitError && (
-              <div className="rounded-[4px] border border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)] px-2.5 py-1.5 text-xs text-[var(--semantic-loss)]">
-                {pitError}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[var(--semantic-loss)]/40 bg-[var(--semantic-loss-soft)] px-2.5 py-1.5 text-xs text-[var(--semantic-loss)]">
+                <span>{pitError}</span>
+                <Button type="button" size="xs" variant="outline" onClick={() => void handleRunPitQuery()}>
+                  {isId ? "Coba lagi" : "Retry"}
+                </Button>
               </div>
             )}
 
             {pitResult && (
-              <div className="overflow-x-auto rounded-[6px] border border-border">
-                <table className="w-full min-w-[460px] border-collapse text-xs">
-                  <thead>
-                    <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
-                      <th className="px-2.5 py-1.5 text-left">Series ID</th>
-                      <th className="px-2 py-1.5 text-right">Lag</th>
-                      <th className="px-2 py-1.5 text-left">Latest Obs</th>
-                      <th className="px-2 py-1.5 text-right">Value</th>
-                      <th className="px-2.5 py-1.5 text-right">Vintage</th>
-                    </tr>
-                  </thead>
-                  <tbody className="font-mono-num divide-y divide-border/60 text-[11px]">
-                    {Object.entries(pitResult.series).map(([sid, entry]) => (
-                      <tr key={sid}>
-                        <td className="px-2.5 py-1.5 font-semibold text-foreground">{sid}</td>
-                        <td className="px-2 py-1.5 text-right text-[var(--ink-muted)]">
-                          {entry.publicationLagDays}D
-                        </td>
-                        <td className="px-2 py-1.5 text-[var(--ink-secondary)]">
-                          {entry.latest ? entry.latest.ts.slice(0, 10) : "—"}
-                        </td>
-                        <td className="px-2 py-1.5 text-right font-semibold text-foreground">
-                          {entry.latest ? formatNumber(entry.latest.value, 3) : "—"}
-                        </td>
-                        <td className="px-2.5 py-1.5 text-right">
-                          <Badge variant={entry.latest?.vintage === "first" ? "phi" : "secondary"}>
-                            {entry.latest?.vintage ?? "none"}
-                          </Badge>
-                        </td>
-                      </tr>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="font-mono-num text-[var(--ink-muted)]">
+                    as_of {pitResult.asOf} · {Object.keys(pitResult.series ?? {}).length}{" "}
+                    {isId ? "seri" : "series"}
+                  </span>
+                  <div className="inline-flex rounded-[4px] border border-border bg-secondary p-0.5">
+                    {(["table", "json"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setPitViewMode(mode)}
+                        className="font-mono-num cursor-pointer rounded-[3px] px-2 py-0.5 text-[10px]"
+                        style={
+                          pitViewMode === mode
+                            ? { background: "var(--accent-phi-soft)", color: "var(--accent-phi)" }
+                            : { color: "var(--ink-secondary)" }
+                        }
+                      >
+                        {mode === "table" ? (isId ? "Tabel" : "Table") : "JSON"}
+                      </button>
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                </div>
+
+                {pitViewMode === "json" ? (
+                  <pre className="font-mono-num max-h-72 overflow-auto rounded-[6px] border border-border bg-secondary/45 p-3 text-[11px] leading-relaxed text-foreground">
+                    <code>{JSON.stringify(pitResult, null, 2)}</code>
+                  </pre>
+                ) : Object.keys(pitResult.series ?? {}).length === 0 ? (
+                  <div className="rounded-[5px] border border-dashed border-border bg-secondary/25 px-3 py-4 text-center text-xs text-[var(--ink-muted)]">
+                    {isId
+                      ? "Tidak ada observasi PIT yang tersedia pada tanggal cutoff tersebut."
+                      : "No point-in-time observations found for that cutoff date."}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-[6px] border border-border">
+                    <table className="w-full min-w-[460px] border-collapse text-xs">
+                      <thead>
+                        <tr className="font-mono-num border-b border-border bg-secondary/45 text-[10px] text-[var(--ink-muted)] uppercase">
+                          <th className="px-2.5 py-1.5 text-left">Series ID</th>
+                          <th className="px-2 py-1.5 text-right">Lag</th>
+                          <th className="px-2 py-1.5 text-left">Latest Obs</th>
+                          <th className="px-2 py-1.5 text-right">Value</th>
+                          <th className="px-2.5 py-1.5 text-right">Vintage</th>
+                        </tr>
+                      </thead>
+                      <tbody className="font-mono-num divide-y divide-border/60 text-[11px]">
+                        {Object.entries(pitResult.series ?? {}).map(([sid, entry]) => (
+                          <tr key={sid}>
+                            <td className="px-2.5 py-1.5 font-semibold text-foreground">{sid}</td>
+                            <td className="px-2 py-1.5 text-right text-[var(--ink-muted)]">{entry.publicationLagDays}D</td>
+                            <td className="px-2 py-1.5 text-[var(--ink-secondary)]">{entry.latest ? entry.latest.ts.slice(0, 10) : "—"}</td>
+                            <td className="px-2 py-1.5 text-right font-semibold text-foreground">{entry.latest ? formatNumber(entry.latest.value, 3) : "—"}</td>
+                            <td className="px-2.5 py-1.5 text-right">
+                              <Badge variant={entry.latest?.vintage === "first" ? "phi" : "secondary"}>{entry.latest?.vintage ?? "none"}</Badge>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
           </CardContent>

@@ -125,7 +125,7 @@ function regimeMeta(
 }
 
 function formatOiCompact(val: number | null): string {
-  if (val === null) return "—"
+  if (val === null) return "-"
   if (val >= 1e6) return `${(val / 1e6).toFixed(2)}M OI`
   if (val >= 1e3) return `${(val / 1e3).toFixed(1)}K OI`
   return `${Math.round(val)} OI`
@@ -220,7 +220,7 @@ export function QuantGexCtaRvPanel({
   const gexReceipt = useMemo(() => {
     if (productsBySymbol.size === 0) return null
     return buildGexReceipt({
-      asOf: (asOfDisplay ?? "").slice(0, 10) || "—",
+      asOf: (asOfDisplay ?? "").slice(0, 10) || "-",
       riskFreeRatePct: riskFreePct,
       charmSignConvention: selectedProduct?.charmSignConvention,
       proxyDisclaimer: disclaimerText,
@@ -520,7 +520,7 @@ export function QuantGexCtaRvPanel({
                     P/C OI:{" "}
                     {selectedProduct.putCallOiRatio !== null
                       ? selectedProduct.putCallOiRatio.toFixed(2)
-                      : "—"}
+                      : "-"}
                   </div>
                 </div>
 

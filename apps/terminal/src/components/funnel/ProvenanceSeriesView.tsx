@@ -1,4 +1,4 @@
-import { FileCsv, Info } from "@phosphor-icons/react"
+import { BookOpen, Compass, FileCsv } from "@phosphor-icons/react"
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts"
 import type { WatchTimezone } from "@phark/shared"
 import type { WatchSeriesHistoryResponse } from "@/lib/api"
@@ -6,6 +6,52 @@ import { downloadTextFile, rowsToCsv } from "@/lib/auditReceipts"
 import { formatCompactTick, formatMetricValue, formatTimestamp } from "@/lib/format"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import { getSeriesBeginnerGuide, humanizeUnitText } from "./seriesEducation"
+
+export interface StructuredGuideSection {
+  readonly kind: "meaning" | "how_to_read" | "note"
+  readonly label: string
+  readonly body: string
+}
+
+const GUIDE_MARKER_RE = /\[(MEANING|HOW TO READ|ARTI DATA|CARA BACA)\]\s*/gi
+
+export function parseStructuredGuideText(
+  raw: string,
+  isId = false
+): readonly StructuredGuideSection[] {
+  const trimmed = raw.trim()
+  if (!trimmed) return []
+  const matches = Array.from(trimmed.matchAll(GUIDE_MARKER_RE))
+  if (matches.length === 0) {
+    return [{ kind: "note", label: isId ? "Catatan" : "Note", body: trimmed }]
+  }
+  const sections: StructuredGuideSection[] = []
+  const prefix = trimmed.slice(0, matches[0].index ?? 0).trim()
+  if (prefix) {
+    sections.push({ kind: "note", label: isId ? "Ringkasan" : "Summary", body: prefix })
+  }
+  for (let i = 0; i < matches.length; i += 1) {
+    const m = matches[i]
+    const marker = (m[1] ?? "").toUpperCase()
+    const start = (m.index ?? 0) + m[0].length
+    const end = i + 1 < matches.length ? (matches[i + 1].index ?? trimmed.length) : trimmed.length
+    const body = trimmed.slice(start, end).replace(/^[:\s-]+/, "").trim()
+    if (!body) continue
+    const isMeaning = marker === "MEANING" || marker === "ARTI DATA"
+    sections.push({
+      kind: isMeaning ? "meaning" : "how_to_read",
+      label: isMeaning
+        ? isId
+          ? "Arti Data"
+          : "Meaning"
+        : isId
+          ? "Cara Membaca"
+          : "How to Read",
+      body
+    })
+  }
+  return sections
+}
 
 interface ProvenanceSeriesViewProps {
   readonly seriesId: string
@@ -32,6 +78,23 @@ export function ProvenanceSeriesView({
 }: ProvenanceSeriesViewProps) {
   const seriesGuide = getSeriesBeginnerGuide(seriesId, data?.meta)
   const latestSeriesPoint = data && data.points.length > 0 ? data.points[data.points.length - 1] : null
+  const meaningRaw = isId ? seriesGuide.explainsId : seriesGuide.explainsEn
+  const readRaw = isId ? seriesGuide.readId : seriesGuide.readEn
+  const meaningSections = parseStructuredGuideText(meaningRaw, isId)
+  const readSections = parseStructuredGuideText(readRaw, isId)
+  const meaningBody = meaningSections.map((s) => s.body).join(" ")
+  const readBody = readSections.map((s) => s.body).join(" ")
+  const resolvedName = data?.meta?.name?.trim() || seriesId
+  const resolvedSource =
+    data?.meta?.primarySource?.trim() ||
+    latestSeriesPoint?.source?.trim() ||
+    (isId ? "Sumber Resmi" : "Official Source")
+  const resolvedFreq = data?.meta?.freq?.trim() || "-"
+  const resolvedUnit = humanizeUnitText(data?.meta?.unit, seriesId) || (isId ? "Indeks" : "Index")
+  const availableVintages =
+    data?.availableVintages && data.availableVintages.length > 0
+      ? data.availableVintages
+      : ["realtime"]
 
   const handleExportCsv = () => {
     if (!data || data.points.length === 0) return
@@ -47,42 +110,45 @@ export function ProvenanceSeriesView({
   }
 
   return (
-    <div className="mt-4 space-y-4">
-      <div className="space-y-2">
-        <div
-          className="flex items-start gap-2 rounded-[4px] px-2.5 py-2 text-[11px] leading-relaxed"
+    <div className="mt-4 min-w-0 space-y-4">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <section
+          className="space-y-1 rounded-[5px] p-3 text-[11px] leading-relaxed"
           style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}
         >
-          <Info size={13} className="mt-0.5 shrink-0" style={{ color: "var(--accent-phi)" }} />
-          <div>
-            <span className="font-mono-num mr-1.5 font-semibold" style={{ color: "var(--accent-phi)" }}>
-              [{isId ? "ARTI DATA" : "MEANING"}]
-            </span>
-            <strong style={{ color: "var(--ink-primary)" }}>
-              {isId ? "Apa yang dijelaskan seri ini" : "What this series explains"}:{" "}
-            </strong>
-            <span style={{ color: "var(--ink-secondary)" }}>
-              {isId ? seriesGuide.explainsId : seriesGuide.explainsEn}
+          <div className="flex items-center gap-1.5">
+            <BookOpen size={13} className="shrink-0" style={{ color: "var(--accent-phi)" }} />
+            <span
+              className="font-mono-num text-[10px] font-semibold tracking-wider uppercase"
+              style={{ color: "var(--accent-phi)" }}
+            >
+              {isId ? "Arti Data" : "Meaning"}
             </span>
           </div>
-        </div>
-        <div
-          className="flex items-start gap-2 rounded-[4px] px-2.5 py-2 text-[11px] leading-relaxed"
+          <div className="text-xs font-semibold" style={{ color: "var(--ink-primary)" }}>
+            {isId ? "Apa yang dijelaskan seri ini" : "What this series explains"}
+          </div>
+          <p style={{ color: "var(--ink-secondary)" }}>{meaningBody}</p>
+        </section>
+
+        <section
+          className="space-y-1 rounded-[5px] p-3 text-[11px] leading-relaxed"
           style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}
         >
-          <Info size={13} className="mt-0.5 shrink-0" style={{ color: "var(--accent-phi)" }} />
-          <div>
-            <span className="font-mono-num mr-1.5 font-semibold" style={{ color: "var(--accent-phi)" }}>
-              [{isId ? "CARA BACA" : "HOW TO READ"}]
-            </span>
-            <strong style={{ color: "var(--ink-primary)" }}>
-              {isId ? "Panduan Pemula" : "Beginner Guide"}:{" "}
-            </strong>
-            <span style={{ color: "var(--ink-secondary)" }}>
-              {isId ? seriesGuide.readId : seriesGuide.readEn}
+          <div className="flex items-center gap-1.5">
+            <Compass size={13} className="shrink-0" style={{ color: "var(--semantic-profit)" }} />
+            <span
+              className="font-mono-num text-[10px] font-semibold tracking-wider uppercase"
+              style={{ color: "var(--semantic-profit)" }}
+            >
+              {isId ? "Cara Membaca" : "How to Read"}
             </span>
           </div>
-        </div>
+          <div className="text-xs font-semibold" style={{ color: "var(--ink-primary)" }}>
+            {isId ? "Panduan Pemula" : "Beginner Guide"}
+          </div>
+          <p style={{ color: "var(--ink-secondary)" }}>{readBody}</p>
+        </section>
       </div>
 
       {isLoading && (
@@ -91,35 +157,35 @@ export function ProvenanceSeriesView({
         </div>
       )}
 
-      {data?.meta && (
+      {!isLoading && (data || latestSeriesPoint) && (
         <div className="hairline-subtle grid grid-cols-2 gap-2.5 p-3 text-xs sm:grid-cols-5">
-          <div className="col-span-2 sm:col-span-2">
+          <div className="col-span-2 min-w-0 sm:col-span-2">
             <div style={{ color: "var(--ink-muted)" }}>{isId ? "Nama Seri Resmi" : "Official Series Name"}</div>
-            <div className="font-medium break-words">{data.meta.name}</div>
+            <div className="font-medium break-words">{resolvedName}</div>
           </div>
-          <div>
+          <div className="min-w-0">
             <div style={{ color: "var(--ink-muted)" }}>{isId ? "Nilai & Tanggal Terakhir" : "Latest Value & Date"}</div>
             <div className="font-mono-num font-semibold" style={{ color: "var(--accent-phi)" }}>
               {latestSeriesPoint
                 ? formatMetricValue(latestSeriesPoint.value, {
-                    unit: data.meta.unit,
+                    unit: data?.meta?.unit,
                     decimals: 3,
                     seriesId
                   })
-                : "—"}
+                : "-"}
             </div>
             <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
               {latestSeriesPoint ? latestSeriesPoint.ts : isId ? "Belum ada data" : "No observations"}
             </div>
           </div>
-          <div>
+          <div className="min-w-0">
             <div style={{ color: "var(--ink-muted)" }}>{isId ? "Sumber / Frek / Unit" : "Source / Freq / Unit"}</div>
-            <div className="font-mono-num break-words">{data.meta.primarySource}</div>
+            <div className="font-mono-num break-words">{resolvedSource}</div>
             <div className="font-mono-num text-[10px]" style={{ color: "var(--ink-muted)" }}>
-              {data.meta.freq} · {humanizeUnitText(data.meta.unit, seriesId) || "—"}
+              {resolvedFreq} · {resolvedUnit}
             </div>
           </div>
-          <div>
+          <div className="min-w-0">
             <div style={{ color: "var(--ink-muted)" }}>Vintage</div>
             <select
               value={vintage}
@@ -131,7 +197,7 @@ export function ProvenanceSeriesView({
                 color: "var(--ink-primary)"
               }}
             >
-              {(data.availableVintages.length > 0 ? data.availableVintages : ["realtime"]).map((v) => (
+              {availableVintages.map((v) => (
                 <option key={v} value={v}>
                   {v}
                 </option>

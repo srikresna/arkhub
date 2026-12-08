@@ -9,6 +9,7 @@ import {
   resolveEiaSeasonalStats
 } from "@/lib/i096Format"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
+import { Button } from "@/components/ui/button"
 import { FlowI095MetalsEnergyCard } from "@/workspaces/flow/FlowI095MetalsEnergyCard"
 import { FlowI096EnergyChart } from "@/workspaces/flow/FlowI096EnergyChart"
 import { FlowI096CotExpandedCard } from "@/workspaces/flow/FlowI096CotExpandedCard"
@@ -60,6 +61,21 @@ function fmtSigned(v: number | null | undefined, digits = 2, suffix = ""): strin
   return isNum(v) ? `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}` : "—"
 }
 
+const COMMODITIES_QUICK_SYMBOLS = ["XAUUSD", "XAGUSD", "HG1", "CL1", "BZ1"] as const
+
+export function formatEiaInventoryPolarity(
+  wowChange: number | null | undefined,
+  isId: boolean
+): { readonly tag: string; readonly tone: "profit" | "loss" | "neutral" } {
+  if (!isNum(wowChange) || wowChange === 0) {
+    return { tag: isId ? "Stok Datar" : "Flat Stock", tone: "neutral" }
+  }
+  if (wowChange < 0) {
+    return { tag: isId ? "Draw (Bullish)" : "Draw (Bullish)", tone: "profit" }
+  }
+  return { tag: isId ? "Build (Bearish)" : "Build (Bearish)", tone: "loss" }
+}
+
 export function resolveGoldBasisMomTone(
   basisMom20d: number | null | undefined
 ): "profit" | "loss" | "neutral" {
@@ -70,7 +86,7 @@ export function resolveGoldBasisMomTone(
 }
 
 export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommoditiesPageProps) {
-  const { openSeriesProvenance } = useTerminal()
+  const { openSeriesProvenance, openAssetDeepDive } = useTerminal()
   const sanitizedBundles = useMemo(() => sanitizeCommoditiesBundles(deepBundles), [deepBundles])
   const data = (deepBundles?.i095_metals_energy ?? null) as I095MetalsEnergyBundle | null
   const plumbCharts = (deepBundles?.i096_plumbing_energy_charts ?? null) as I096PlumbingEnergyChartsBundle | null
@@ -105,11 +121,15 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
       return parts.length > 0 ? ` · ${parts.join(" ")}` : ""
     }
 
+    const crudePol = formatEiaInventoryPolarity(crude?.wow_change, isId)
+    const cushingPol = formatEiaInventoryPolarity(cushing?.wow_change, isId)
+    const natgasPol = formatEiaInventoryPolarity(natgas?.wow_change, isId)
+
     return [
       {
-        label: "COMEX GC / SI / HG",
+        label: isId ? "Stok Registered COMEX" : "COMEX Vault Inventory",
         value: `${isNum(gc?.registered_pct) ? `${gc.registered_pct.toFixed(1)}%` : "—"} · ${isNum(si?.registered_pct) ? `${si.registered_pct.toFixed(1)}%` : "—"}`,
-        sub: `Copper Reg ${isNum(hg?.registered_pct) ? `${hg.registered_pct.toFixed(1)}%` : "—"}`,
+        sub: `HG ${isNum(hg?.registered_pct) ? `${hg.registered_pct.toFixed(1)}%` : "—"} · ${isId ? "Rendah = Pasokan Ketat" : "Low = Tight Supply"}`,
         sid: "COMEX:GC_REG_PCT",
         tone:
           (isNum(gc?.registered_pct) && gc.registered_pct <= 20) ||
@@ -133,35 +153,28 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
         tone: isNum(rnskOg?.rnsk) && rnskOg.rnsk > 0 ? "profit" : isNum(rnskOg?.rnsk) && rnskOg.rnsk < -0.5 ? "loss" : "neutral"
       },
       {
-        label: "EIA US Crude ex-SPR",
+        label: isId ? "Stok Minyak EIA (ex-SPR)" : "EIA Crude Inventory (ex-SPR)",
         value: formatEiaInventoryValue(crude?.value, crude?.unit),
-        sub: `WoW ${formatEiaWowChange(crude?.wow_change, crude?.unit)}${fmtSeasonTag(crudeSeason)}`,
+        sub: `${formatEiaWowChange(crude?.wow_change, crude?.unit)} · ${crudePol.tag}${fmtSeasonTag(crudeSeason)}`,
         sid: "EIA:CRUDE_COMMERCIAL",
-        tone: isNum(crude?.wow_change) && crude.wow_change !== 0 ? (crude.wow_change > 0 ? "loss" : "profit") : "neutral"
+        tone: crudePol.tone
       },
       {
-        label: "EIA Cushing OK",
+        label: isId ? "Stok Cushing OK (EIA)" : "EIA Cushing Inventory",
         value: formatEiaInventoryValue(cushing?.value, cushing?.unit),
-        sub: `WoW ${formatEiaWowChange(cushing?.wow_change, cushing?.unit)}${fmtSeasonTag(cushingSeason)}`,
+        sub: `${formatEiaWowChange(cushing?.wow_change, cushing?.unit)} · ${cushingPol.tag}${fmtSeasonTag(cushingSeason)}`,
         sid: "EIA:CRUDE_CUSHING",
-        tone:
-          isNum(cushing?.value) && cushing.value < 22_000
-            ? "warn"
-            : isNum(cushing?.wow_change) && cushing.wow_change !== 0
-              ? cushing.wow_change > 0
-                ? "loss"
-                : "profit"
-              : "neutral"
+        tone: isNum(cushing?.value) && cushing.value < 22_000 ? "warn" : cushingPol.tone
       },
       {
-        label: "EIA Lower-48 NatGas",
+        label: isId ? "Stok Gas Alam EIA (L48)" : "EIA NatGas Storage (L48)",
         value: formatEiaInventoryValue(natgas?.value, natgas?.unit),
-        sub: `WoW ${formatEiaWowChange(natgas?.wow_change, natgas?.unit)}${fmtSeasonTag(natgasSeason)}`,
+        sub: `${formatEiaWowChange(natgas?.wow_change, natgas?.unit)} · ${natgasPol.tag}${fmtSeasonTag(natgasSeason)}`,
         sid: "EIA:NATGAS_STORAGE",
-        tone: isNum(natgas?.wow_change) && natgas.wow_change !== 0 ? (natgas.wow_change > 0 ? "loss" : "profit") : "neutral"
+        tone: natgasPol.tone
       }
     ] as const
-  }, [snapshot, plumbCharts])
+  }, [snapshot, plumbCharts, isId])
 
   const deskVerdict = useMemo<LiveVerdict>(() => {
     const { gc, si, hg, bmGc, cushing, gsrZ, gsrVal } = snapshot
@@ -250,6 +263,27 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
         alertCtaId="Pusat Alert"
         alertCtaEn="Alert Center"
       />
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-border bg-card px-3 py-2 text-xs">
+        <span className="font-mono-num text-[10px] text-[var(--ink-secondary)]">
+          {isId
+            ? "Polaritas Fisik: COMEX Delivery Naik = Permintaan Kuat · Stok Registered Rendah = Pasokan Ketat · EIA Draw = Bullish · EIA Build = Bearish"
+            : "Physical Polarity: Rising COMEX Delivery = Demand · Low Registered Vault = Tight Supply · EIA Inventory Draw = Bullish · Build = Bearish"}
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {COMMODITIES_QUICK_SYMBOLS.map((sym) => (
+            <Button
+              key={sym}
+              variant="outline"
+              size="xs"
+              onClick={() => openAssetDeepDive(sym)}
+              className="font-mono-num border-[var(--accent-phi)]/45 text-[var(--accent-phi)] hover:bg-[var(--accent-phi-soft)]/35"
+            >
+              {isId ? `Analisis ${sym} →` : `Analyze ${sym} →`}
+            </Button>
+          ))}
+        </div>
+      </div>
 
       <DeskRichChartSelector
         deskKey="commodities"

@@ -5,6 +5,8 @@ import { useTerminal } from "@/context/TerminalContext"
 import { watchApi } from "@/lib/api"
 import { formatTimestamp } from "@/lib/format"
 import { buildWikiUrl } from "@/lib/navigation"
+import { cn } from "@/lib/utils"
+import { useCrmSync } from "@/components/CrmBridgeActions"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -16,14 +18,34 @@ import { QuantCroPortfolioCockpit } from "./QuantCroPortfolioCockpit"
 import { QuantPortfolioStressCard } from "./QuantPortfolioStressCard"
 import { QuantSystemicRiskCards } from "./QuantSystemicRiskCards"
 
+export type QuantMatrixTabId = "cro" | "correlation" | "systemic"
+
+export const QUANT_MATRIX_TABS: readonly {
+  readonly id: QuantMatrixTabId
+  readonly labelId: string
+  readonly labelEn: string
+}[] = [
+  { id: "cro", labelId: "CRO Portofolio & Stres", labelEn: "CRO Portfolio & Stress" },
+  { id: "correlation", labelId: "Korelasi & Lead-Lag", labelEn: "Correlation & Lead-Lag" },
+  { id: "systemic", labelId: "Sistemik & Diagnostik", labelEn: "Systemic & Diagnostics" }
+]
+
+export function resolveDefaultQuantMatrixTab(openTradeCount: number): QuantMatrixTabId {
+  return openTradeCount > 0 ? "cro" : "correlation"
+}
+
 export function QuantMatrixWorkspace() {
   const { locale, timezone, theme, uiMode } = useTerminal()
   const isId = locale === "id"
+  const { openTrades } = useCrmSync()
 
+  const [tabOverride, setTabOverride] = useState<QuantMatrixTabId | null>(null)
   const [selectedPair, setSelectedPair] = useState<{
     readonly seriesA: string
     readonly seriesB: string
   }>({ seriesA: "DXY", seriesB: "XAUUSD" })
+
+  const activeTab: QuantMatrixTabId = tabOverride ?? resolveDefaultQuantMatrixTab(openTrades.length)
 
   const corrQuery = useQuery({
     queryKey: ["watch", "quant", "correlation"],
@@ -60,8 +82,8 @@ export function QuantMatrixWorkspace() {
           </div>
           <p className="text-xs text-[var(--ink-secondary)]">
             {isId
-              ? "Pantau pergeseran korelasi antar pasar, barometer kerapuhan sistemik, arus penularan 8 hub makro, dan uji stres portofolio multi-aset."
-              : "Monitor cross-asset correlation regime breaks, systemic fragility gauges, 8-hub directional spillover, and multi-asset portfolio macro stress tests."}
+              ? "Pantau risiko portofolio CRO, pergeseran korelasi antar pasar, arus penularan 8 hub makro, dan barometer kerapuhan sistemik."
+              : "Monitor CRO portfolio risk, cross-asset correlation regime breaks, 8-hub directional spillover, and systemic fragility diagnostics."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -91,78 +113,136 @@ export function QuantMatrixWorkspace() {
             </div>
             <p>
               {isId
-                ? "Mulai dari 4 kartu risiko sistemik di atas: Rasio Absorpsi tinggi berarti banyak aset bergerak serempak sehingga diversifikasi melemah. Klik sel mana saja pada Heatmap Korelasi 14×14 untuk mengecek aset mana yang memimpin di Inspektor Lead-Lag, lalu gunakan Panel CRO dan Lab What-If di bawah untuk mengukur risiko portofolio sebelum masuk posisi."
-                : "Start with the 4 systemic risk cards above: high Absorption Ratio means markets are moving tightly together and diversification is thinner. Click any cell in the 14×14 Correlation Heatmap to test timing in the Lead-Lag Inspector, then use the CRO Panel and What-If Lab below to size portfolio risk before entering a trade."}
+                ? "Gunakan 3 tab di bawah: tab CRO Portofolio & Stres mengukur eksposur posisi aktif, tab Korelasi & Lead-Lag menampilkan hubungan antar aset 14×14, dan tab Sistemik & Diagnostik memantau kerapuhan pasar."
+                : "Use the 3 tabs below: CRO Portfolio & Stress measures active book exposure, Correlation & Lead-Lag maps 14×14 cross-asset linkages, and Systemic & Diagnostics tracks market fragility."}
             </p>
           </div>
         </div>
       )}
 
-      {corrQuery.isPending ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <Skeleton className="h-36 w-full" />
-          <Skeleton className="h-36 w-full" />
-          <Skeleton className="h-36 w-full" />
-          <Skeleton className="h-36 w-full" />
+      <div className="overflow-x-auto pb-1">
+        <div
+          role="tablist"
+          aria-label={isId ? "Tab Matriks Kuantitatif" : "Quant Matrix Tabs"}
+          className="inline-flex min-w-full gap-1.5 rounded-[6px] border border-border bg-secondary/40 p-1 sm:min-w-0"
+        >
+          {QUANT_MATRIX_TABS.map((tab) => {
+            const active = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => setTabOverride(tab.id)}
+                className={cn(
+                  "font-mono-num inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 text-[11px] font-semibold transition-colors",
+                  active
+                    ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)] shadow-xs"
+                    : "border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-card hover:text-foreground"
+                )}
+              >
+                <span>{isId ? tab.labelId : tab.labelEn}</span>
+                {tab.id === "cro" && openTrades.length > 0 && (
+                  <Badge variant="phi" className="text-[9px]">
+                    {openTrades.length}
+                  </Badge>
+                )}
+              </button>
+            )
+          })}
         </div>
-      ) : corrQuery.isError || !corrData ? (
-        <Card>
-          <CardContent className="p-6 text-center text-xs text-[var(--semantic-loss)]">
-            {isId
-              ? "Gagal memuat matriks korelasi & indikator sistemik."
-              : "Unable to load cross-asset correlation & systemic gauges."}
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          <QuantSystemicRiskCards corrData={corrData} isId={isId} />
+      </div>
 
-          <QuantDiagnostics2025Section
-            bsadf={bsadfData}
-            bsadfSource={corrData.goldSafeHavenParadox?.bsadfSource}
-            fxHedgeRebalancing={fxHedgeData}
-            sovereignGbond={sovereignGbondData}
-            institutionalStress={institutionalStressData}
-          />
-
-          <QuantCorrelationHeatmap
-            corrData={corrData}
-            selectedPair={selectedPair}
-            theme={theme}
-            isId={isId}
-            onSelectPair={setSelectedPair}
-          />
-
-          <QuantLeadLagInspector
-            seriesA={selectedPair.seriesA}
-            seriesB={selectedPair.seriesB}
-            onChangeSeriesA={(id) =>
-              setSelectedPair((prev) => ({ ...prev, seriesA: id }))
-            }
-            onChangeSeriesB={(id) =>
-              setSelectedPair((prev) => ({ ...prev, seriesB: id }))
-            }
-            onSwap={() =>
-              setSelectedPair((prev) => ({
-                seriesA: prev.seriesB,
-                seriesB: prev.seriesA
-              }))
-            }
-          />
-
-          <QuantMacroBetaSpillover
-            corrData={corrData}
-            selectedPair={selectedPair}
-            theme={theme}
-            isId={isId}
-            onSelectPair={setSelectedPair}
-          />
-        </>
+      {activeTab === "cro" && (
+        <div className="space-y-5">
+          <QuantCroPortfolioCockpit isId={isId} />
+          <QuantPortfolioStressCard isId={isId} corrData={corrData} />
+        </div>
       )}
 
-      <QuantCroPortfolioCockpit isId={isId} />
+      {activeTab === "correlation" && (
+        corrQuery.isPending ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            <Skeleton className="h-72 w-full" />
+            <Skeleton className="h-72 w-full" />
+          </div>
+        ) : corrQuery.isError || !corrData ? (
+          <Card>
+            <CardContent className="p-6 text-center text-xs text-[var(--semantic-loss)]">
+              {isId
+                ? "Gagal memuat matriks korelasi & lead-lag lintas aset."
+                : "Unable to load cross-asset correlation & lead-lag matrix."}
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-5">
+            <QuantCorrelationHeatmap
+              corrData={corrData}
+              selectedPair={selectedPair}
+              theme={theme}
+              isId={isId}
+              onSelectPair={setSelectedPair}
+            />
 
-      <QuantPortfolioStressCard isId={isId} corrData={corrData} />
+            <QuantLeadLagInspector
+              seriesA={selectedPair.seriesA}
+              seriesB={selectedPair.seriesB}
+              onChangeSeriesA={(id) =>
+                setSelectedPair((prev) => ({ ...prev, seriesA: id }))
+              }
+              onChangeSeriesB={(id) =>
+                setSelectedPair((prev) => ({ ...prev, seriesB: id }))
+              }
+              onSwap={() =>
+                setSelectedPair((prev) => ({
+                  seriesA: prev.seriesB,
+                  seriesB: prev.seriesA
+                }))
+              }
+            />
+
+            <QuantMacroBetaSpillover
+              corrData={corrData}
+              selectedPair={selectedPair}
+              theme={theme}
+              isId={isId}
+              onSelectPair={setSelectedPair}
+            />
+          </div>
+        )
+      )}
+
+      {activeTab === "systemic" && (
+        corrQuery.isPending ? (
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <Skeleton className="h-36 w-full" />
+            <Skeleton className="h-36 w-full" />
+            <Skeleton className="h-36 w-full" />
+            <Skeleton className="h-36 w-full" />
+          </div>
+        ) : corrQuery.isError || !corrData ? (
+          <Card>
+            <CardContent className="p-6 text-center text-xs text-[var(--semantic-loss)]">
+              {isId
+                ? "Gagal memuat indikator risiko sistemik & diagnostik."
+                : "Unable to load systemic risk & diagnostics gauges."}
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-5">
+            <QuantSystemicRiskCards corrData={corrData} isId={isId} />
+
+            <QuantDiagnostics2025Section
+              bsadf={bsadfData}
+              bsadfSource={corrData.goldSafeHavenParadox?.bsadfSource}
+              fxHedgeRebalancing={fxHedgeData}
+              sovereignGbond={sovereignGbondData}
+              institutionalStress={institutionalStressData}
+            />
+          </div>
+        )
+      )}
     </div>
   )
 }

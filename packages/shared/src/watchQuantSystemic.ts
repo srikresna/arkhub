@@ -343,7 +343,12 @@ export function computeSystemicRisk(
   const arValues = arHistory.map((h) => h.value)
   const arCurrent = arValues.length > 0 ? arValues[arValues.length - 1]! : null
   const arMean15 = arValues.length >= 15 ? roundTo(meanOf(arValues.slice(-15)), 4) : arCurrent
-  const arBase = arValues.slice(-252)
+  const arBase =
+    arValues.length >= 35
+      ? arValues.slice(Math.max(0, arValues.length - 15 - 252), arValues.length - 15)
+      : arValues.length >= 21
+        ? arValues.slice(0, -1)
+        : arValues.slice(-252)
   const arMean252 = arBase.length >= 20 ? roundTo(meanOf(arBase), 4) : null
   const arStd252 = arBase.length >= 20 ? roundTo(stdOf(arBase, true), 4) : null
   const deltaArZ =
@@ -375,49 +380,58 @@ export function computeSystemicRisk(
   let latestCorrSurp: number | null = null
 
   if (pDim >= 3 && panelRows.length >= 50) {
-    const baseWindow = Math.min(252, panelRows.length - 1)
-    const histSlice = panelRows.slice(-Math.min(panelRows.length, baseWindow + 120))
-    const histDates = panelDates.slice(-histSlice.length)
-    const refRows = histSlice.slice(0, Math.min(baseWindow, histSlice.length - 1))
-    const mu = new Array<number>(pDim).fill(0)
-    for (let c = 0; c < pDim; c += 1) {
-      let s = 0
-      for (let r = 0; r < refRows.length; r += 1) s += refRows[r]![c]!
-      mu[c] = s / refRows.length
-    }
-    const covMat: number[][] = Array.from({ length: pDim }, () => new Array<number>(pDim).fill(0))
-    const denom = Math.max(1, refRows.length - 1)
-    for (let r = 0; r < refRows.length; r += 1) {
-      for (let i = 0; i < pDim; i += 1) {
-        const di = refRows[r]![i]! - mu[i]!
-        for (let j = i; j < pDim; j += 1) {
-          covMat[i]![j] = covMat[i]![j]! + di * (refRows[r]![j]! - mu[j]!)
+    const baseWindow =
+      panelRows.length >= 280
+        ? 252
+        : Math.max(
+            30,
+            Math.min(
+              252,
+              panelRows.length - Math.min(60, Math.max(20, Math.floor(panelRows.length * 0.25)))
+            )
+          )
+    const evalStart = Math.max(baseWindow, panelRows.length - 120)
+    const denom = Math.max(1, baseWindow - 1)
+
+    for (let r = evalStart; r < panelRows.length; r += 1) {
+      const refStart = r - baseWindow
+      const mu = new Array<number>(pDim).fill(0)
+      for (let c = 0; c < pDim; c += 1) {
+        let s = 0
+        for (let k = refStart; k < r; k += 1) s += panelRows[k]![c]!
+        mu[c] = s / baseWindow
+      }
+      const covMat: number[][] = Array.from({ length: pDim }, () => new Array<number>(pDim).fill(0))
+      for (let k = refStart; k < r; k += 1) {
+        const row = panelRows[k]!
+        for (let i = 0; i < pDim; i += 1) {
+          const di = row[i]! - mu[i]!
+          for (let j = i; j < pDim; j += 1) {
+            covMat[i]![j] = covMat[i]![j]! + di * (row[j]! - mu[j]!)
+          }
         }
       }
-    }
-    for (let i = 0; i < pDim; i += 1) {
-      for (let j = i; j < pDim; j += 1) {
-        const v = covMat[i]![j]! / denom
-        covMat[i]![j] = v
-        covMat[j]![i] = v
+      for (let i = 0; i < pDim; i += 1) {
+        for (let j = i; j < pDim; j += 1) {
+          const v = covMat[i]![j]! / denom
+          covMat[i]![j] = v
+          covMat[j]![i] = v
+        }
       }
-    }
-    const invSigma = invertRegularizedCovariance(covMat)
-    const diagVar = Array.from({ length: pDim }, (_, i) => Math.max(1e-6, covMat[i]![i]!))
-
-    for (let r = 0; r < histSlice.length; r += 1) {
-      const diff = histSlice[r]!.map((v, i) => v - mu[i]!)
+      const invSigma = invertRegularizedCovariance(covMat)
+      const diagVar = Array.from({ length: pDim }, (_, i) => Math.max(1e-6, covMat[i]![i]!))
+      const diff = panelRows[r]!.map((v, i) => v - mu[i]!)
       const tVal = quadForm(diff, invSigma)
       const dt = tVal / pDim
       let mag = 0
       for (let i = 0; i < pDim; i += 1) mag += (diff[i]! * diff[i]!) / diagVar[i]!
       const cSurp = mag > 1e-12 ? tVal / mag : 1
       turbHistory.push({
-        ts: histDates[r]!,
+        ts: panelDates[r]!,
         dt: roundTo(dt, 4),
         corrSurprise: roundTo(cSurp, 4)
       })
-      if (r === histSlice.length - 1) {
+      if (r === panelRows.length - 1) {
         latestTurb = roundTo(tVal, 4)
         latestDt = roundTo(dt, 4)
         latestMag = roundTo(mag, 4)

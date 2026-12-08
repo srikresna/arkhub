@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { cleanIntelText, humanizeIntelToken } from "./intelHelpers"
+import { cleanIntelText, humanizeIntelToken, normalizeIntelTicker, standardizeIntelTickers } from "./intelHelpers"
 
 export interface FedCommunicationItem {
   readonly kind: string
@@ -101,7 +101,7 @@ export function IntelNewsFeedSplit({
                       </span>
                     </button>
                     <div className="flex shrink-0 items-center gap-1.5">
-                      {art.assetsJson.slice(0, 2).map((sym) => (
+                      {standardizeIntelTickers(art.assetsJson).slice(0, 2).map((sym) => (
                         <button
                           key={sym}
                           type="button"
@@ -136,7 +136,7 @@ export function IntelNewsFeedSplit({
                         <span className="font-semibold text-foreground">{art.source}</span>
                         <span>·</span>
                         <span>{formatTimestamp(art.publishedAt, timezone)}</span>
-                        {art.assetsJson.map((sym) => (
+                        {standardizeIntelTickers(art.assetsJson).map((sym) => (
                           <button
                             key={sym}
                             type="button"
@@ -156,21 +156,24 @@ export function IntelNewsFeedSplit({
                       )}
                       {art.dimensionsJson?.perAsset && art.dimensionsJson.perAsset.length > 0 && (
                         <div className="space-y-1 border-t border-border/60 pt-2">
-                          {art.dimensionsJson.perAsset.map((d, idx) => (
-                            <div key={`${d.asset}-${idx}`} className="text-[11px] text-[var(--ink-secondary)]">
-                              <button
-                                type="button"
-                                onClick={() => onOpenAssetDeepDive(d.asset)}
-                                className="font-mono-num mr-1 cursor-pointer font-semibold text-[var(--accent-phi)] hover:underline"
-                              >
-                                [{d.asset} · {humanizeIntelToken(d.stance, isId)} · {humanizeIntelToken(d.macroChannel, isId)}]
-                              </button>
-                              {cleanIntelText(d.rationale)}{" "}
-                              <span className="text-[var(--ink-muted)]">
-                                (“{cleanIntelText(d.evidenceQuote)}”)
-                              </span>
-                            </div>
-                          ))}
+                          {art.dimensionsJson.perAsset.map((d, idx) => {
+                            const normSym = normalizeIntelTicker(d.asset) || d.asset
+                            return (
+                              <div key={`${normSym}-${idx}`} className="text-[11px] text-[var(--ink-secondary)]">
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenAssetDeepDive(normSym)}
+                                  className="font-mono-num mr-1 cursor-pointer font-semibold text-[var(--accent-phi)] hover:underline"
+                                >
+                                  [{normSym} · {humanizeIntelToken(d.stance, isId)} · {humanizeIntelToken(d.macroChannel, isId)}]
+                                </button>
+                                {cleanIntelText(d.rationale)}{" "}
+                                <span className="text-[var(--ink-muted)]">
+                                  (“{cleanIntelText(d.evidenceQuote)}”)
+                                </span>
+                              </div>
+                            )
+                          })}
                         </div>
                       )}
                       {art.url && (

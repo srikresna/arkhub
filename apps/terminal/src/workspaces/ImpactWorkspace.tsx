@@ -505,11 +505,65 @@ export function ImpactWorkspace() {
         enableTechnicalLevels
         referenceLevels={cmeReferenceLevels}
         headerBadge={{
-          label: `${humanizeImpactToken(recomputed.verdict)} (${formatSigned(recomputed.score, 0)})${isDisplayOnlyRq09 ? " · DISPLAY ONLY (RQ-09)" : ""}`,
+          label: `${humanizeImpactToken(recomputed.verdict)} (${formatSigned(recomputed.score, 0)})${isDisplayOnlyRq09 ? (isId ? " · PANTAU SAJA" : " · DISPLAY ONLY") : ""}`,
           variant: verdictVariant(recomputed.verdict)
         }}
         wikiHref={buildWikiUrl("/models/impact-matrix/", locale)}
         height={320}
+      />
+
+      <LiveVerdictBanner
+        label={
+          isId
+            ? `Kesimpulan Live · ${selectedAsset.symbol} (Skor ${formatSigned(recomputed.score, 0)} · ▲${recomputed.tailwindCount} / ▼${recomputed.headwindCount})${isDisplayOnlyRq09 ? " · PANTAU SAJA" : ""}`
+            : `Live Verdict · ${selectedAsset.symbol} (Score ${formatSigned(recomputed.score, 0)} · ▲${recomputed.tailwindCount} / ▼${recomputed.headwindCount})${isDisplayOnlyRq09 ? " · DISPLAY ONLY" : ""}`
+        }
+        input={{
+          metricId: "ASSET_IMPACT",
+          label: selectedAsset.symbol,
+          lang: locale,
+          value: recomputed.score,
+          unit: "score",
+          asOf: selectedAsset.price_eod?.as_of ?? null,
+          freq: "D",
+          delta: scoreDelta,
+          deltaWindowLabel: "vs Baseline",
+          state: recomputed.verdict,
+          extra: {
+            symbol: selectedAsset.symbol,
+            price: selectedAsset.price_eod?.close ?? null,
+            fastScore: selectedAsset.fast_daily_bias?.score ?? null,
+            topDriverLabel:
+              shapleyView?.factors[0]?.label ??
+              posDrivers[0]?.label ??
+              negDrivers[0]?.label ??
+              null,
+            topDriverSharePct:
+              typeof shapleyView?.factors[0]?.shapleyR2Pct === "number" &&
+              Number.isFinite(shapleyView.factors[0].shapleyR2Pct)
+                ? shapleyView.factors[0].shapleyR2Pct
+                : null,
+            vetoActive: Boolean(
+              selectedAsset.crypto_risk_context?.veto_active && !recomputed.riskGateOverridden
+            ),
+            defensiveOverlayActive: Boolean(
+              selectedAsset.metals_regime_context?.defensive_long_overlay_active &&
+                !recomputed.riskGateOverridden
+            ),
+            verdict: recomputed.verdict,
+            tailwindCount: recomputed.tailwindCount,
+            headwindCount: recomputed.headwindCount
+          },
+          simulationMeta:
+            modified || recomputed.riskGateOverridden
+              ? {
+                  isCustom: modified,
+                  presetLabel: WATCH_PRESETS[calcParams.presetId].shortLabel,
+                  baselineValue: `${formatSigned(recomputed.baselineScore, 0)} (${humanizeImpactToken(recomputed.baselineVerdict)})`,
+                  riskGateOverridden: recomputed.riskGateOverridden
+                }
+              : null
+        }}
       />
 
       <ImpactConditionalExpectancyStrip
@@ -553,60 +607,6 @@ export function ImpactWorkspace() {
           setPage("quant_seasonality")
         }}
         onNavigatePage={setPage}
-      />
-
-      <LiveVerdictBanner
-        label={
-          isId
-            ? `Kesimpulan Live · ${selectedAsset.symbol} (Skor ${formatSigned(recomputed.score, 0)} · ▲${recomputed.tailwindCount} / ▼${recomputed.headwindCount})${isDisplayOnlyRq09 ? " · DISPLAY ONLY (RQ-09)" : ""}`
-            : `Live Verdict · ${selectedAsset.symbol} (Score ${formatSigned(recomputed.score, 0)} · ▲${recomputed.tailwindCount} / ▼${recomputed.headwindCount})${isDisplayOnlyRq09 ? " · DISPLAY ONLY (RQ-09)" : ""}`
-        }
-        input={{
-          metricId: "ASSET_IMPACT",
-          label: selectedAsset.symbol,
-          lang: locale,
-          value: recomputed.score,
-          unit: "score",
-          asOf: selectedAsset.price_eod?.as_of ?? null,
-          freq: "D",
-          delta: scoreDelta,
-          deltaWindowLabel: "vs Baseline",
-          state: recomputed.verdict,
-          extra: {
-            symbol: selectedAsset.symbol,
-            price: selectedAsset.price_eod?.close ?? null,
-            fastScore: selectedAsset.fast_daily_bias?.score ?? null,
-            topDriverLabel:
-              shapleyView?.factors[0]?.label ??
-              posDrivers[0]?.label ??
-              negDrivers[0]?.label ??
-              null,
-            topDriverSharePct:
-              typeof shapleyView?.factors[0]?.shapleyR2Pct === "number" &&
-              Number.isFinite(shapleyView.factors[0].shapleyR2Pct)
-                ? shapleyView.factors[0].shapleyR2Pct
-                : null,
-            vetoActive: Boolean(
-              selectedAsset.crypto_risk_context?.veto_active && !recomputed.riskGateOverridden
-            ),
-            defensiveOverlayActive: Boolean(
-              selectedAsset.metals_regime_context?.defensive_long_overlay_active &&
-                !recomputed.riskGateOverridden
-            ),
-            verdict: recomputed.verdict,
-            tailwindCount: recomputed.tailwindCount,
-            headwindCount: recomputed.headwindCount
-          },
-          simulationMeta:
-            modified || recomputed.riskGateOverridden
-              ? {
-                  isCustom: modified,
-                  presetLabel: WATCH_PRESETS[calcParams.presetId].shortLabel,
-                  baselineValue: `${formatSigned(recomputed.baselineScore, 0)} (${recomputed.baselineVerdict})`,
-                  riskGateOverridden: recomputed.riskGateOverridden
-                }
-              : null
-        }}
       />
 
       <ImpactOverlayCards

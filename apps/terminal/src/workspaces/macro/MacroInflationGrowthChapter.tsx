@@ -20,7 +20,12 @@ export function MacroInflationGrowthChapter({
   return (
     <div className="space-y-4">
       {focus !== "growth" && (
-        <MacroInflationSuiteRow isId={isId} asOfUtc={asOfUtc} bundles={bundles} />
+        <MacroInflationSuiteRow
+          isId={isId}
+          asOfUtc={asOfUtc}
+          bundles={bundles}
+          deepBundles={deepBundles}
+        />
       )}
 
       {focus !== "inflation" && (

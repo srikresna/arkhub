@@ -56,6 +56,8 @@ export function MacroCreditGeoChapter({
           dollarHistory={dollarHistory}
           dollarLatest={dollarLatest}
           bundles={bundles}
+          deepBundles={deepBundles}
+          asOfUtc={asOfUtc}
         />
       )}
 

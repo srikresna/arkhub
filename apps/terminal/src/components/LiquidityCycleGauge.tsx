@@ -215,7 +215,7 @@ function RadialLiquidityDial({
       <div className="-mt-3 flex flex-col items-center gap-1 text-center">
         <div className="flex items-baseline gap-2">
           <span className="font-mono-num text-3xl font-semibold text-foreground">
-            {value !== null ? formatNumber(value, 1) : "—"}
+            {value !== null ? formatNumber(value, 1) : "-"}
           </span>
           <span className="font-mono-num text-xs text-[var(--ink-muted)]">/ 100</span>
         </div>
@@ -232,7 +232,7 @@ function RadialLiquidityDial({
             className="font-mono-num"
           >
             {isId ? "Mom 13Mgg" : "13W Mom"}{" "}
-            {momentum13w !== null ? formatSigned(momentum13w, 1) : "—"}
+            {momentum13w !== null ? formatSigned(momentum13w, 1) : "-"}
           </Badge>
         </div>
       </div>
@@ -405,7 +405,7 @@ export function LiquidityCycleGauge({
                     <div className="flex items-center justify-between gap-2 text-[11px]">
                       <span className="truncate text-[var(--ink-secondary)]">{sp.label}</span>
                       <span className="font-mono-num shrink-0 font-semibold text-foreground">
-                        {sp.score !== null ? formatNumber(sp.score, 1) : "—"}
+                        {sp.score !== null ? formatNumber(sp.score, 1) : "-"}
                       </span>
                     </div>
                     <div className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">

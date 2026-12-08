@@ -1,4 +1,6 @@
 import type { SeriesMap, SeriesPoint } from "./watchCalcEngine"
+import { normalizeCrmSymbolWithSign } from "./watchCanonicalSizing"
+import type { MultivariateMacroBetasResult } from "./watchQuantRidge"
 import {
   alignTwoReturnMaps,
   buildFactorReturnMaps,
@@ -217,24 +219,101 @@ const EPISODE_SPECS: readonly {
   }
 ]
 
+function isMultivariateMacroBetasResult(
+  input: unknown
+): input is MultivariateMacroBetasResult {
+  return (
+    Boolean(input) &&
+    typeof input === "object" &&
+    "matrix" in (input as Record<string, unknown>) &&
+    Array.isArray((input as MultivariateMacroBetasResult).matrix) &&
+    Array.isArray((input as MultivariateMacroBetasResult).assets) &&
+    Array.isArray((input as MultivariateMacroBetasResult).factors)
+  )
+}
+
+export function buildMacroBetaLookupFromMultivariate(
+  mb: MultivariateMacroBetasResult
+): Readonly<Record<string, Readonly<Record<string, number | null>>>> {
+  const out: Record<string, Record<string, number | null>> = {}
+  for (let r = 0; r < mb.assets.length; r += 1) {
+    const mapped = normalizeCrmSymbolWithSign(mb.assets[r]!)
+    const row = mb.matrix[r] ?? []
+    const factorMap: Record<string, number | null> = {}
+    for (let c = 0; c < mb.factors.length; c += 1) {
+      const val = row[c]
+      factorMap[mb.factors[c]!] =
+        typeof val === "number" && Number.isFinite(val) ? val * mapped.sign : null
+    }
+    out[mapped.asset] = factorMap
+  }
+  return out
+}
+
+function normalizeMacroBetasInput(
+  input:
+    | Readonly<Record<string, Readonly<Record<string, number | null>>>>
+    | MultivariateMacroBetasResult
+    | undefined
+): Readonly<Record<string, Readonly<Record<string, number | null>>>> | undefined {
+  if (!input) return undefined
+  if (isMultivariateMacroBetasResult(input)) {
+    return buildMacroBetaLookupFromMultivariate(input)
+  }
+  const out: Record<string, Record<string, number | null>> = {}
+  for (const [rawSym, factorRow] of Object.entries(input)) {
+    const mapped = normalizeCrmSymbolWithSign(rawSym)
+    const normalizedRow: Record<string, number | null> = { ...(out[mapped.asset] ?? {}) }
+    for (const [factor, val] of Object.entries(factorRow ?? {})) {
+      normalizedRow[factor] =
+        typeof val === "number" && Number.isFinite(val) ? val * mapped.sign : null
+    }
+    out[mapped.asset] = normalizedRow
+  }
+  return out
+}
+
+export function normalizeStressPositions(
+  weightsInput: Readonly<Record<string, number>> | readonly PortfolioPositionInput[]
+): readonly { readonly symbol: string; readonly weight: number }[] {
+  const rawEntries: { readonly symbol: string; readonly weight: number }[] = Array.isArray(weightsInput)
+    ? weightsInput.map((p) => ({
+        symbol: String(p.symbol ?? "").trim().toUpperCase(),
+        weight: Number(p.weight)
+      }))
+    : Object.entries(weightsInput).map(([symbol, weight]) => ({
+        symbol: symbol.trim().toUpperCase(),
+        weight: Number(weight)
+      }))
+
+  const aggregated = new Map<string, number>()
+  for (const entry of rawEntries) {
+    if (!entry.symbol || !Number.isFinite(entry.weight) || Math.abs(entry.weight) <= 1e-9) {
+      continue
+    }
+    const mapped = normalizeCrmSymbolWithSign(entry.symbol)
+    const prev = aggregated.get(mapped.asset) ?? 0
+    aggregated.set(mapped.asset, prev + entry.weight * mapped.sign)
+  }
+
+  const out: { readonly symbol: string; readonly weight: number }[] = []
+  for (const [symbol, weight] of aggregated.entries()) {
+    if (Math.abs(weight) > 1e-9) {
+      out.push({ symbol, weight: roundTo(weight, 6) })
+    }
+  }
+  return out
+}
+
 export function computePortfolioStress(
   weightsInput: Readonly<Record<string, number>> | readonly PortfolioPositionInput[],
   seriesMap: SeriesMap,
-  macroBetasInput?: Readonly<Record<string, Readonly<Record<string, number | null>>>>
+  macroBetasInput?:
+    | Readonly<Record<string, Readonly<Record<string, number | null>>>>
+    | MultivariateMacroBetasResult
 ): PortfolioStressResult {
-  const posList: { readonly symbol: string; readonly weight: number }[] = Array.isArray(weightsInput)
-    ? weightsInput
-        .map((p) => ({
-          symbol: String(p.symbol).trim().toUpperCase(),
-          weight: Number(p.weight)
-        }))
-        .filter((p) => p.symbol.length > 0 && Number.isFinite(p.weight) && Math.abs(p.weight) > 1e-9)
-    : Object.entries(weightsInput)
-        .map(([symbol, weight]) => ({
-          symbol: symbol.trim().toUpperCase(),
-          weight: Number(weight)
-        }))
-        .filter((p) => p.symbol.length > 0 && Number.isFinite(p.weight) && Math.abs(p.weight) > 1e-9)
+  const posList = normalizeStressPositions(weightsInput)
+  const resolvedMacroBetas = normalizeMacroBetasInput(macroBetasInput)
 
   const grossExposure = roundTo(
     posList.reduce((acc, p) => acc + Math.abs(p.weight), 0),
@@ -332,7 +411,7 @@ export function computePortfolioStress(
     perAssetFactorBeta[p.symbol] = {}
     const aMap = weekdayAssetRetMaps.get(p.symbol)!
     for (const f of QUANT_MACRO_FACTORS) {
-      const provided = macroBetasInput?.[p.symbol]?.[f]
+      const provided = resolvedMacroBetas?.[p.symbol]?.[f]
       let betaVal = typeof provided === "number" && Number.isFinite(provided) ? provided : null
       if (betaVal === null) {
         const fMap = factorMaps.get(f)!
@@ -343,7 +422,7 @@ export function computePortfolioStress(
       netMacroBetas[f] = roundTo(netMacroBetas[f]! + p.weight * betaVal, 4)
     }
     for (const f of QUANT_INST_STRESS_FACTORS) {
-      const provided = macroBetasInput?.[p.symbol]?.[f]
+      const provided = resolvedMacroBetas?.[p.symbol]?.[f]
       let betaVal = typeof provided === "number" && Number.isFinite(provided) ? provided : null
       if (betaVal === null) {
         const fMap = instStressFactorMaps.get(f) ?? new Map<string, number>()

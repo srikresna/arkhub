@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
   ResponsiveContainer,
   BarChart,
@@ -26,6 +26,87 @@ import {
 } from "@/components/charts/ChartTooltip"
 import { formatShortChartDate } from "./flowLabels"
 import type { DomainSectionProps } from "./types"
+
+export type OkxInstrumentCategory = "all" | "crypto" | "equity_perp"
+
+const EQUITY_PERP_BASES = new Set([
+  "NVDA",
+  "TSLA",
+  "AAPL",
+  "MSFT",
+  "AMZN",
+  "GOOGL",
+  "GOOG",
+  "META",
+  "NFLX",
+  "MSTR",
+  "COIN",
+  "AMD",
+  "PLTR",
+  "INTC",
+  "ORCL",
+  "HOOD",
+  "SPY",
+  "QQQ",
+  "IWM",
+  "DIA",
+  "TLT",
+  "GLD",
+  "SLV",
+  "XAU",
+  "XAG",
+  "CRCL",
+  "ARM",
+  "AVGO",
+  "SMCI",
+  "MU",
+  "UBER",
+  "BABA",
+  "JD",
+  "NIO",
+  "SHOP",
+  "SQ",
+  "PYPL",
+  "DIS",
+  "JPM",
+  "GS",
+  "V",
+  "MA",
+  "BRK",
+  "WMT",
+  "COST",
+  "MCD",
+  "KO",
+  "PEP",
+  "XOM",
+  "CVX",
+  "LLY",
+  "UNH",
+  "JNJ",
+  "BA",
+  "CAT",
+  "GE",
+  "IBM",
+  "CSCO",
+  "ADBE",
+  "CRM",
+  "NOW",
+  "SNOW",
+  "PANW",
+  "CRWD",
+  "SPX500",
+  "NAS100",
+  "US30",
+  "US500"
+])
+
+export function classifyOkxInstrument(instId: string): "crypto" | "equity_perp" {
+  const up = instId.trim().toUpperCase()
+  if (/(-STOCK-|-EQ-|-EQUITY-|_EQ\b|STOCK)/i.test(up)) return "equity_perp"
+  const base = up.split(/[-_/]/)[0] ?? up
+  if (EQUITY_PERP_BASES.has(base)) return "equity_perp"
+  return "crypto"
+}
 
 export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, isId }: DomainSectionProps) {
   const { theme } = useTerminal()
@@ -83,7 +164,47 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
   } | null
 
   const [horizon, setHorizon] = useState<"hourly" | "daily">("hourly")
+  const [okxCategory, setOkxCategory] = useState<OkxInstrumentCategory>("all")
+  const [localInst, setLocalInst] = useState<string>(activeEntity || "")
+
+  useEffect(() => {
+    if (activeEntity) {
+      setLocalInst(activeEntity)
+    }
+  }, [activeEntity])
+
+  const allOkxInstruments = useMemo(() => {
+    const set = new Set<string>()
+    for (const k of Object.keys(cryptoSum?.series ?? {})) set.add(k)
+    for (const k of Object.keys(cryptoSum?.series_daily ?? {})) set.add(k)
+    for (const ob of cryptoSum?.orderbook ?? []) {
+      if (ob.instrument) set.add(ob.instrument)
+    }
+    for (const r of rawRows) {
+      if (r.entityKey) set.add(r.entityKey)
+    }
+    if (activeEntity) set.add(activeEntity)
+    return Array.from(set).sort((a, b) => a.localeCompare(b))
+  }, [cryptoSum, rawRows, activeEntity])
+
+  const categoryCounts = useMemo(() => {
+    let crypto = 0
+    let equityPerp = 0
+    for (const inst of allOkxInstruments) {
+      if (classifyOkxInstrument(inst) === "equity_perp") equityPerp += 1
+      else crypto += 1
+    }
+    return { all: allOkxInstruments.length, crypto, equityPerp }
+  }, [allOkxInstruments])
+
+  const filteredInstruments = useMemo(() => {
+    if (okxCategory === "all") return allOkxInstruments
+    return allOkxInstruments.filter((inst) => classifyOkxInstrument(inst) === okxCategory)
+  }, [allOkxInstruments, okxCategory])
+
   const targetInst =
+    (localInst && filteredInstruments.includes(localInst) ? localInst : "") ||
+    filteredInstruments[0] ||
     activeEntity ||
     Object.keys(cryptoSum?.series ?? {})[0] ||
     Object.keys(cryptoSum?.series_daily ?? {})[0] ||
@@ -274,9 +395,48 @@ export function CryptoDerivSection({ summary, rawRows, activeEntity, asOfUtc, is
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono-num text-[11px]" style={{ color: "var(--ink-muted)" }}>
-          {targetInst} · {horizon === "hourly" ? (isId ? "Resolusi 48–96 Jam" : "48–96H Hourly") : (isId ? "Tren Historis 90 Hari" : "90D Daily History")}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-[5px] border border-border bg-secondary/50 p-0.5">
+            {(
+              [
+                { id: "all", labelId: `Semua (${categoryCounts.all})`, labelEn: `All (${categoryCounts.all})` },
+                { id: "crypto", labelId: `Crypto (${categoryCounts.crypto})`, labelEn: `Crypto (${categoryCounts.crypto})` },
+                { id: "equity_perp", labelId: `Equity-Perp (${categoryCounts.equityPerp})`, labelEn: `Equity-Perp (${categoryCounts.equityPerp})` }
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setOkxCategory(opt.id)}
+                className="font-mono-num min-h-[36px] cursor-pointer rounded-[4px] px-2 py-1 text-[10px] font-medium transition-colors sm:min-h-7"
+                style={
+                  okxCategory === opt.id
+                    ? { background: "var(--accent-phi-soft)", color: "var(--accent-phi)" }
+                    : { color: "var(--ink-secondary)" }
+                }
+              >
+                {isId ? opt.labelId : opt.labelEn}
+              </button>
+            ))}
+          </div>
+          {filteredInstruments.length > 0 && (
+            <select
+              value={targetInst}
+              onChange={(e) => setLocalInst(e.target.value)}
+              aria-label={isId ? "Pilih instrumen OKX" : "Select OKX instrument"}
+              className="font-mono-num min-h-[36px] rounded-[4px] border border-border bg-secondary px-2 text-[11px] text-foreground sm:min-h-7"
+            >
+              {filteredInstruments.map((inst) => (
+                <option key={inst} value={inst}>
+                  {inst} ({classifyOkxInstrument(inst) === "equity_perp" ? "Equity-Perp" : "Crypto"})
+                </option>
+              ))}
+            </select>
+          )}
+          <span className="font-mono-num text-[11px]" style={{ color: "var(--ink-muted)" }}>
+            {targetInst} · {horizon === "hourly" ? (isId ? "Resolusi 48–96 Jam" : "48–96H Hourly") : (isId ? "Tren Historis 90 Hari" : "90D Daily History")}
+          </span>
+        </div>
         <div className="flex items-center gap-1 rounded-[5px] border border-border bg-secondary/50 p-0.5">
           <button
             type="button"

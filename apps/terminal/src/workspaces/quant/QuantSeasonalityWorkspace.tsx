@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowSquareOut, Info, TrendDown, TrendUp } from "@phosphor-icons/react"
+import { ArrowRight, ArrowSquareOut, Info, TrendDown, TrendUp } from "@phosphor-icons/react"
 import { QUANT_CORE_ASSETS } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import {
   watchApi,
   type QuantSeasonalityAssetEntry,
-  type QuantSeasonalityWindowKey
+  type QuantSeasonalityWindowKey,
+  type QuantSeasonalityWindowSlice
 } from "@/lib/api"
 import { formatNumber, formatTimestamp } from "@/lib/format"
 import { buildSeasonalityReceipt } from "@/lib/auditReceipts"
@@ -68,9 +69,39 @@ function formatSignedPp(val: number | null | undefined, digits = 2): string {
   return `${clean > 0 ? "+" : ""}${clean.toFixed(digits)} pp`
 }
 
+export function resolveSeasonalitySampleYears(
+  slice: QuantSeasonalityWindowSlice | null | undefined,
+  asset: QuantSeasonalityAssetEntry | null | undefined,
+  windowKey: QuantSeasonalityWindowKey
+): number {
+  if (!slice) return 0
+  const base = typeof slice.nYears === "number" && Number.isFinite(slice.nYears) ? slice.nYears : 0
+  if (windowKey === "ALL") {
+    const maxMonthYears = slice.months.reduce(
+      (acc, m) => Math.max(acc, typeof m.nYears === "number" && Number.isFinite(m.nYears) ? m.nYears : 0),
+      0
+    )
+    const maxQuarterYears = slice.quarters.reduce(
+      (acc, q) => Math.max(acc, typeof q.nYears === "number" && Number.isFinite(q.nYears) ? q.nYears : 0),
+      0
+    )
+    const total = typeof asset?.nTotalYears === "number" && Number.isFinite(asset.nTotalYears) ? asset.nTotalYears : 0
+    return Math.max(base, maxMonthYears, maxQuarterYears, total)
+  }
+  return base
+}
+
 export function QuantSeasonalityWorkspace() {
-  const { locale, timezone, theme, uiMode, activeSymbol, setActiveSymbol, openSeriesProvenance } =
-    useTerminal()
+  const {
+    locale,
+    timezone,
+    theme,
+    uiMode,
+    activeSymbol,
+    setActiveSymbol,
+    openAssetDeepDive,
+    openSeriesProvenance
+  } = useTerminal()
   const isId = locale === "id"
 
   const [selectedSymbol, setSelectedSymbol] = useState<string>(activeSymbol || "XAUUSD")
@@ -103,7 +134,15 @@ export function QuantSeasonalityWorkspace() {
     return bundle.assets[selectedSymbol] ?? bundle.assets[assetSymbols[0] ?? "XAUUSD"] ?? null
   }, [bundle, selectedSymbol, assetSymbols])
 
-  const activeSlice = activeAsset?.windows[windowKey] ?? null
+  const rawActiveSlice = activeAsset?.windows[windowKey] ?? null
+  const displayYears = useMemo(
+    () => resolveSeasonalitySampleYears(rawActiveSlice, activeAsset, windowKey),
+    [rawActiveSlice, activeAsset, windowKey]
+  )
+  const activeSlice = useMemo(
+    () => (rawActiveSlice ? { ...rawActiveSlice, nYears: displayYears } : null),
+    [rawActiveSlice, displayYears]
+  )
 
   const handleSelectAsset = (sym: string) => {
     setSelectedSymbol(sym)
@@ -149,7 +188,9 @@ export function QuantSeasonalityWorkspace() {
             <h2 className="text-base font-semibold text-foreground sm:text-lg">
               {isId ? "Mesin Musiman Pasar (10–30 Tahun)" : "Market Seasonality Engine (10Y / 15Y / ALL)"}
             </h2>
-            <Badge variant="phi">{windowKey}</Badge>
+            <Badge variant="phi">
+              {activeSlice ? `${windowKey} · ${displayYears}Y` : windowKey}
+            </Badge>
             <GlossaryTerm
               termKey="market_seasonality"
               label={isId ? "Definisi Musiman" : "Seasonality Guide"}
@@ -180,6 +221,18 @@ export function QuantSeasonalityWorkspace() {
               {isId ? "Pembaruan" : "Updated"}{" "}
               {formatTimestamp(workbenchQuery.data.seasonalityAsOfUtc, timezone)}
             </span>
+          )}
+          {activeAsset && (
+            <button
+              type="button"
+              onClick={() => openAssetDeepDive(activeAsset.symbol)}
+              className="font-mono-num inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)]/35 px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-phi)] transition-colors hover:border-[var(--accent-phi)]"
+            >
+              <span>
+                {isId ? `Analisis ${activeAsset.symbol} →` : `Analyze ${activeAsset.symbol} →`}
+              </span>
+              <ArrowRight size={11} aria-hidden="true" />
+            </button>
           )}
           {activeAsset && <AuditMathButton receipt={buildSeasonalityReceipt(activeAsset, windowKey)} />}
           {activeAsset && activeSlice && (

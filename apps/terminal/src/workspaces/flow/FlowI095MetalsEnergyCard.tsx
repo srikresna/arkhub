@@ -3,12 +3,17 @@ import { ArrowRight } from "@phosphor-icons/react"
 import { useTerminal } from "@/context/TerminalContext"
 import type { I095MetalsEnergyBundle, I096PlumbingEnergyChartsBundle } from "@/lib/api"
 import {
-  eiaWowPolarityTone,
   formatEiaInventoryValue,
   formatEiaWowChange,
   isFiniteNum as isNum,
   resolveEiaSeasonalStats
 } from "@/lib/i096Format"
+import {
+  formatSignedZeroSafe,
+  getDeltaToneColor,
+  getSeriesPolarity,
+  stripNegativeZero
+} from "@/lib/seriesPolarity"
 import { buildMetalsBasisMomReceipt, buildRnskReceipt } from "@/lib/auditReceipts"
 import { AuditMathButton } from "@/components/AuditExportMenu"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
@@ -23,28 +28,20 @@ interface FlowI095MetalsEnergyCardProps {
 }
 
 function fmt(v: number | null | undefined, digits = 2, suffix = ""): string {
-  if (!isNum(v)) return "—"
-  return `${v.toFixed(digits)}${suffix}`
+  if (!isNum(v)) return "-"
+  return `${stripNegativeZero(v, digits).toFixed(digits)}${suffix}`
 }
 
 function fmtSigned(v: number | null | undefined, digits = 2, suffix = ""): string {
-  if (!isNum(v)) return "—"
-  return `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
+  return formatSignedZeroSafe(v, digits, suffix)
 }
 
 function priceDigitsForMetal(sym: string): number {
   return sym.trim().toUpperCase() === "HG" ? 4 : 2
 }
 
-function toneColor(tone: "profit" | "loss" | "warn" | "neutral"): string {
-  if (tone === "profit") return "var(--semantic-profit)"
-  if (tone === "loss") return "var(--semantic-loss)"
-  if (tone === "warn") return "var(--semantic-warn)"
-  return "var(--ink-muted)"
-}
-
 function fmtQty(v: number | null | undefined): string {
-  if (!isNum(v)) return "—"
+  if (!isNum(v)) return "-"
   const abs = Math.abs(v)
   if (abs >= 1e6) return `${(v / 1e6).toFixed(2)}M`
   if (abs >= 1e3) return `${(v / 1e3).toFixed(1)}K`
@@ -67,7 +64,14 @@ const EIA_RAW_TO_CANONICAL: Readonly<Record<string, string>> = {
   WCSSTUS1: "EIA:CRUDE_SPR",
   WGTSTUS1: "EIA:GASOLINE",
   WDISTUS1: "EIA:DISTILLATES",
-  NW2_EPG0_SWO_R48_BCF: "EIA:NATGAS_STORAGE"
+  NW2_EPG0_SWO_R48_BCF: "EIA:NATGAS_STORAGE",
+  WPULEUS3: "EIA:REFINERY_UTIL_PCT",
+  WGFUPUS2: "EIA:GASOLINE_SUPPLIED_KBD",
+  WDIUPUS2: "EIA:DISTILLATE_SUPPLIED_KBD",
+  WCREXUS2: "EIA:CRUDE_EXPORTS_KBD",
+  WCRFPUS2: "EIA:CRUDE_PROD_KBD",
+  PATC_WORLD: "EIA:STEO_WORLD_CONS_MMBD",
+  PAPR_WORLD: "EIA:STEO_WORLD_PROD_MMBD"
 }
 
 function comexMetalToSeries(metal: string): string | null {
@@ -76,6 +80,14 @@ function comexMetalToSeries(metal: string): string | null {
   if (s === "SILVER" || s === "SI") return "COMEX:SI_REG_PCT"
   if (s === "COPPER" || s === "HG") return "COMEX:HG_REG_PCT"
   return null
+}
+
+function comexMetalToInventorySeries(metal: string): string {
+  const s = metal.trim().toUpperCase()
+  if (s === "GOLD" || s === "GC") return "COMEX:GC_TOTAL"
+  if (s === "SILVER" || s === "SI") return "COMEX:SI_TOTAL"
+  if (s === "COPPER" || s === "HG") return "COMEX:HG_TOTAL"
+  return `COMEX:${s}_TOTAL`
 }
 
 function rnskSymbolToSeries(sym: string): string | null {
@@ -115,12 +127,12 @@ export function FlowI095MetalsEnergyCard({
   const eiaRows = eia?.rows ?? []
 
   const rnskReceipt = useMemo(
-    () => buildRnskReceipt({ asOf: data?.as_of ?? asOfUtc ?? "—", rows: rnskRows }),
+    () => buildRnskReceipt({ asOf: data?.as_of ?? asOfUtc ?? "-", rows: rnskRows }),
     [data?.as_of, asOfUtc, rnskRows]
   )
 
   const basisReceipt = useMemo(
-    () => buildMetalsBasisMomReceipt({ asOf: data?.as_of ?? asOfUtc ?? "—", rows: basisRows }),
+    () => buildMetalsBasisMomReceipt({ asOf: data?.as_of ?? asOfUtc ?? "-", rows: basisRows }),
     [data?.as_of, asOfUtc, basisRows]
   )
 
@@ -239,7 +251,7 @@ export function FlowI095MetalsEnergyCard({
                             </Badge>
                           </td>
                           <td className="px-2 py-1.5 text-right text-[10px] text-[var(--ink-muted)]">
-                            {(row.ts ?? "—").slice(0, 10)}
+                            {(row.ts ?? "-").slice(0, 10)}
                           </td>
                         </tr>
                       )
@@ -335,13 +347,22 @@ export function FlowI095MetalsEnergyCard({
                   ? "Stok Gudang COMEX (Registered vs Eligible · Fisik Tersedia untuk Penyerahan)"
                   : "COMEX Warehouse Stocks (Registered vs Eligible · Deliverable Physical Supply)"}
               </div>
+              <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+                {isId
+                  ? "Stok Gudang: Draw (-) = pasokan fisik mengetat (Bullish) · Build (+) = stok gudang menumpuk (Bearish)."
+                  : "Warehouse Inventory: Draw (-) = tighter deliverable supply (Bullish) · Build (+) = vault inventory build (Bearish)."}
+              </div>
               <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
                 {comexRows.map((row) => {
                   const sid = comexMetalToSeries(row.metal)
+                  const invSid = comexMetalToInventorySeries(row.metal)
                   const regPct = isNum(row.registered_pct)
                     ? Math.max(0, Math.min(100, row.registered_pct))
                     : 0
                   const tightReg = isNum(row.registered_pct) && row.registered_pct < 30
+                  const changeColor = isNum(row.daily_change)
+                    ? getDeltaToneColor(invSid, row.daily_change)
+                    : "var(--ink-muted)"
                   return (
                     <button
                       key={row.metal}
@@ -383,16 +404,8 @@ export function FlowI095MetalsEnergyCard({
                         <span>
                           Total {fmtQty(row.total)} {humanizeUnit(row.unit)}
                         </span>
-                        <span
-                          style={{
-                            color: isNum(row.daily_change) && row.daily_change !== 0
-                              ? row.daily_change < 0
-                                ? "var(--semantic-warn)"
-                                : "var(--semantic-profit)"
-                              : "var(--ink-muted)"
-                          }}
-                        >
-                          Δ1D {isNum(row.daily_change) ? `${row.daily_change > 0 ? "+" : ""}${fmtQty(row.daily_change)}` : "—"}
+                        <span style={{ color: changeColor }}>
+                          Δ1D {isNum(row.daily_change) ? `${row.daily_change > 0 ? "+" : ""}${fmtQty(row.daily_change)}` : "-"}
                         </span>
                       </div>
                     </button>
@@ -416,7 +429,7 @@ export function FlowI095MetalsEnergyCard({
                   </Badge>
                 ) : (
                   <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
-                    {(eia.as_of ?? "—").slice(0, 10)}
+                    {(eia.as_of ?? "-").slice(0, 10)}
                   </span>
                 )}
               </div>
@@ -438,16 +451,20 @@ export function FlowI095MetalsEnergyCard({
                 <div className="space-y-1.5">
                   <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
                     {isId
-                      ? "1 MBBL = 1.000 bbl (M bbl · BCF untuk NatGas) · Komersial: Build (+) = Bearish, Draw (−) = Bullish · SPR (WCSSTUS1) terbalik: pelepasan SPR (−) menambah pasokan pasar (Bearish), pengisian SPR (+) menyerap pasokan (Bullish)."
-                      : "1 MBBL = 1,000 bbl (M bbl · BCF for NatGas) · Commercial: Build (+) = Bearish, Draw (−) = Bullish · SPR (WCSSTUS1) inverted: SPR release (−) adds market supply (Bearish), SPR refill (+) absorbs supply (Bullish)."}
+                      ? "1 MBBL = 1.000 bbl (M bbl · BCF untuk NatGas) · Stok Komersial: Build (+) = Bearish, Draw (-) = Bullish · Permintaan/Kilang/Ekspor & Pengisian SPR (+): Bullish."
+                      : "1 MBBL = 1,000 bbl (M bbl · BCF for NatGas) · Commercial Stocks: Build (+) = Bearish, Draw (-) = Bullish · Demand/Refinery/Exports & SPR Refill (+): Bullish."}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                     {eiaRows.map((r) => {
                       const sid = eiaSeriesToCanonical(r.series_id)
+                      const polaritySeriesId = sid ?? `EIA:${r.series_id.trim().toUpperCase()}`
                       const isSpr = isSprSeries(r.series_id)
+                      const isBullishDemand =
+                        !isSpr && getSeriesPolarity(polaritySeriesId) === "higher_is_bullish"
                       const seasonal = resolveEiaSeasonalStats(r, r.series_id, plumbCharts)
-                      const polarityInput =
-                        isSpr && isNum(r.wow_change) ? -r.wow_change : r.wow_change
+                      const wowColor = isNum(r.wow_change)
+                        ? getDeltaToneColor(polaritySeriesId, r.wow_change)
+                        : "var(--ink-muted)"
                       return (
                         <button
                           key={r.series_id}
@@ -464,6 +481,10 @@ export function FlowI095MetalsEnergyCard({
                               <span className="font-mono-num shrink-0 rounded-[2px] border border-border bg-card px-1 text-[8px] text-[var(--semantic-warn)]">
                                 SPR inv.
                               </span>
+                            ) : isBullishDemand ? (
+                              <span className="font-mono-num shrink-0 rounded-[2px] border border-border bg-card px-1 text-[8px] text-[var(--semantic-profit)]">
+                                {isId ? "Demand+" : "Demand+"}
+                              </span>
                             ) : isNum(seasonal.pctile5y) ? (
                               <span className="font-mono-num shrink-0 rounded-[2px] border border-border bg-card px-1 text-[8px] text-[var(--ink-secondary)]">
                                 5Y P{Math.round(seasonal.pctile5y)}
@@ -475,12 +496,18 @@ export function FlowI095MetalsEnergyCard({
                           </div>
                           <div
                             className="font-mono-num text-[9px]"
-                            style={{ color: toneColor(eiaWowPolarityTone(polarityInput)) }}
+                            style={{ color: wowColor }}
                           >
                             WoW {formatEiaWowChange(r.wow_change, r.unit)}
-                            {isNum(seasonal.zSeasonal5y)
-                              ? ` · 5Y Z ${fmtSigned(seasonal.zSeasonal5y, 1, "σ")}`
-                              : ` · ${(r.ts ?? "—").slice(0, 10)}`}
+                            {isNum(seasonal.zSeasonal5y) ? (
+                              <>
+                                {" · 5Y Z "}
+                                {fmtSigned(seasonal.zSeasonal5y, 1)}
+                                <span className="normal-case">σ</span>
+                              </>
+                            ) : (
+                              ` · ${(r.ts ?? "-").slice(0, 10)}`
+                            )}
                           </div>
                         </button>
                       )

@@ -4,7 +4,7 @@ import { isModifiedFromDefault, WATCH_PRESETS } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import { useWatchCompute } from "@/hooks/useWatchCompute"
 import { watchApi, watchI101Api, type AssetImpactItem } from "@/lib/api"
-import { formatSigned } from "@/lib/format"
+import { formatSigned, humanizeStatusToken } from "@/lib/format"
 import { PresetControlBar } from "@/components/PresetControlBar"
 import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { useCrmSync } from "@/components/CrmBridgeActions"
@@ -41,6 +41,7 @@ import { normalizeDecisionSheetResponse } from "./overview/dailyActionSheetHelpe
 export function OverviewWorkspace() {
   const {
     locale,
+    uiMode,
     calcParams,
     setPage,
     openAssetDeepDive,
@@ -311,7 +312,11 @@ export function OverviewWorkspace() {
 
   const catalogCountLabel = catalogQuery.data?.totalSeries
     ? `${catalogQuery.data.totalSeries}`
-    : "900+"
+    : "1,300+"
+  const displayQuadrant = activeQuadrant ? humanizeStatusToken(activeQuadrant) : "—"
+  const displayBaselineState = canonicalRegime?.regime?.state
+    ? humanizeStatusToken(canonicalRegime.regime.state)
+    : "PIT"
 
   const pillarExtremes = useMemo(() => {
     const pillarsObj = liveMacro?.pillars
@@ -388,6 +393,44 @@ export function OverviewWorkspace() {
         onRetry={() => void refetchCompute()}
       />
 
+      <LiveVerdictBanner
+        label={
+          isId
+            ? `Kesimpulan Makro Live · Rezim ${activeRegimeScore !== null ? formatSigned(activeRegimeScore, 2) : "—"} · ${displayQuadrant}`
+            : `Live Macro Verdict · Regime ${activeRegimeScore !== null ? formatSigned(activeRegimeScore, 2) : "—"} · ${displayQuadrant}`
+        }
+        input={{
+          metricId: "MACRO_REGIME",
+          lang: locale,
+          value: activeRegimeScore,
+          unit: "score",
+          asOf: canonicalRegime?.regime?.ts ?? null,
+          freq: "D",
+          delta: regimeDeltaInfo.delta,
+          deltaWindowLabel: regimeDeltaInfo.windowLabel,
+          state: activeRegimeState,
+          extra: {
+            quadrant: activeQuadrant,
+            regimeLabel: activeRegimeState,
+            strongestPillar: pillarExtremes.strongest,
+            weakestPillar: pillarExtremes.weakest,
+            riskGateStatus: riskGateSummary
+          },
+          simulationMeta: modified
+            ? {
+                isCustom: true,
+                presetLabel: WATCH_PRESETS[calcParams.presetId].shortLabel,
+                baselineValue:
+                  typeof canonicalRegime?.regime?.value === "number"
+                    ? `${formatSigned(canonicalRegime.regime.value, 2)} (${displayBaselineState})`
+                    : liveMacro
+                      ? `${formatSigned(liveMacro.ghostBaseline.regimeScore, 2)} (${humanizeStatusToken(liveMacro.ghostBaseline.regimeLabel)})`
+                      : null
+              }
+            : null
+        }}
+      />
+
       <OverviewRiskVetoesBanner
         isId={isId}
         cashDrainFlag={cashDrainFlag}
@@ -418,7 +461,7 @@ export function OverviewWorkspace() {
       <OverviewKpiHeader
         isId={isId}
         isLoading={isLoading}
-        hasLayer1b={hasLayer1b}
+        hasLayer1b={uiMode !== "beginner" && hasLayer1b}
         jkRegime={jkRegime}
         liqStatus={liqStatus}
         sofrIorbBp={sofrIorbBp}
@@ -430,50 +473,14 @@ export function OverviewWorkspace() {
         onOpenSeriesProvenance={openSeriesProvenance}
       />
 
-      <OverviewInstStressStrip
-        isId={isId}
-        deepBundles={macroQuery.data?.deepBundles}
-        onNavigatePage={setPage}
-        onOpenSeriesProvenance={openSeriesProvenance}
-      />
-
-      <LiveVerdictBanner
-        label={
-          isId
-            ? `Kesimpulan Makro Live · Rezim ${activeRegimeScore !== null ? formatSigned(activeRegimeScore, 2) : "—"} · ${activeQuadrant ?? "—"}`
-            : `Live Macro Verdict · Regime ${activeRegimeScore !== null ? formatSigned(activeRegimeScore, 2) : "—"} · ${activeQuadrant ?? "—"}`
-        }
-        input={{
-          metricId: "MACRO_REGIME",
-          lang: locale,
-          value: activeRegimeScore,
-          unit: "score",
-          asOf: canonicalRegime?.regime?.ts ?? null,
-          freq: "D",
-          delta: regimeDeltaInfo.delta,
-          deltaWindowLabel: regimeDeltaInfo.windowLabel,
-          state: activeRegimeState,
-          extra: {
-            quadrant: activeQuadrant,
-            regimeLabel: activeRegimeState,
-            strongestPillar: pillarExtremes.strongest,
-            weakestPillar: pillarExtremes.weakest,
-            riskGateStatus: riskGateSummary
-          },
-          simulationMeta: modified
-            ? {
-                isCustom: true,
-                presetLabel: WATCH_PRESETS[calcParams.presetId].shortLabel,
-                baselineValue:
-                  typeof canonicalRegime?.regime?.value === "number"
-                    ? `${formatSigned(canonicalRegime.regime.value, 2)} (${canonicalRegime.regime.state ?? "PIT"})`
-                    : liveMacro
-                      ? `${formatSigned(liveMacro.ghostBaseline.regimeScore, 2)} (${liveMacro.ghostBaseline.regimeLabel})`
-                      : null
-              }
-            : null
-        }}
-      />
+      {uiMode !== "beginner" && (
+        <OverviewInstStressStrip
+          isId={isId}
+          deepBundles={macroQuery.data?.deepBundles}
+          onNavigatePage={setPage}
+          onOpenSeriesProvenance={openSeriesProvenance}
+        />
+      )}
 
       <OverviewBeginnerFlow
         assets={impactQuery.data?.impact?.assets ?? []}

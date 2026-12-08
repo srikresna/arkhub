@@ -49,7 +49,7 @@ type WhatIfBetaMatrix = Omit<MultivariateMacroBetasResult, "method"> & {
 const STRESS_TIGHTENING_KEYS = new Set<keyof WhatIfShockVector>(["dfii10Bp", "hyOasBp", "vixPts"])
 
 function getShockSliderColor(key: keyof WhatIfShockVector, val: number): string {
-  if (val === 0) return "var(--ink-muted)"
+  if (val === 0) return "var(--ink-secondary)"
   if (STRESS_TIGHTENING_KEYS.has(key)) {
     return val < 0 ? "var(--semantic-profit)" : "var(--semantic-loss)"
   }
@@ -273,7 +273,7 @@ export function QuantWhatIfShockLab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)] px-3.5 py-2 text-xs text-[var(--semantic-warn)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--semantic-warn)]/45 bg-[var(--semantic-warn-soft)] px-3.5 py-2 text-xs text-[var(--semantic-warn)]">
         <div className="flex flex-wrap items-center gap-2">
           <Warning size={15} weight="fill" className="shrink-0 text-[var(--semantic-warn)]" />
           <span className="font-mono-num font-bold tracking-wider uppercase text-[var(--semantic-warn)]">
@@ -284,7 +284,7 @@ export function QuantWhatIfShockLab({
               {isId ? "Univariate Beta Fallback" : "Univariate Beta Fallback"}
             </Badge>
           )}
-          <span className="hidden text-[11px] text-[var(--ink-secondary)] sm:inline">
+          <span className="hidden text-[11px] text-[var(--ink-primary)] sm:inline">
             {isId
               ? "State lokal saja · tidak mengubah parameter global atau menulis ke ΦARK Hub."
               : "Local state only · never mutates live PIT parameters or writes to ΦARK Hub."}
@@ -351,13 +351,13 @@ export function QuantWhatIfShockLab({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-2.5 rounded-[6px] border border-border bg-secondary/25 p-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {WHAT_IF_SLIDER_SPECS.map((spec) => {
           const val = Number(shocks[spec.key] ?? 0)
           return (
-            <div key={spec.key} className="space-y-1.5 rounded-[5px] border border-border/70 bg-card p-2.5">
+            <div key={spec.key} className="space-y-1.5 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="font-medium text-foreground">{spec.label}</span>
+                <span className="font-medium text-[var(--ink-primary)]">{spec.label}</span>
                 <span
                   className="font-mono-num font-semibold"
                   style={{ color: getShockSliderColor(spec.key, val) }}
@@ -375,7 +375,7 @@ export function QuantWhatIfShockLab({
                 onChange={(e) => handleSliderChange(spec.key, Number(e.target.value))}
                 className="h-1.5 w-full cursor-pointer accent-[var(--accent-phi)]"
               />
-              <div className="font-mono-num flex justify-between text-[9px] text-[var(--ink-muted)]">
+              <div className="font-mono-num flex justify-between text-[9px] text-[var(--ink-secondary)]">
                 <span>{spec.min}{spec.unit}</span>
                 <span>0</span>
                 <span>+{spec.max}{spec.unit}</span>
@@ -386,9 +386,9 @@ export function QuantWhatIfShockLab({
       </div>
 
       <div className="grid gap-3 lg:grid-cols-12">
-        <div className="space-y-2 rounded-[6px] border border-border bg-card p-3 lg:col-span-7">
+        <div className="space-y-2 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-foreground">
+            <span className="text-xs font-semibold text-[var(--ink-primary)]">
               {isId ? "Simulasi 6-Pilar A–F & Pergeseran Kuadran Dalio" : "Simulated 6-Pillar A–F & Dalio Quadrant Shift"}
             </span>
             <Badge variant={simulation.quadrantShifted ? "warn" : "outline"} className="gap-1">
@@ -401,23 +401,24 @@ export function QuantWhatIfShockLab({
             {simulation.pillars.map((p) => (
               <div
                 key={p.id}
-                className="font-mono-num rounded-[4px] border border-border/70 bg-secondary/35 p-2 text-center"
+                className="font-mono-num rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2 text-center"
               >
                 <div className="flex items-center justify-between text-[9px]">
-                  <span className="font-bold text-foreground">P{p.id}</span>
+                  <span className="font-bold text-[var(--ink-primary)]">P{p.id}</span>
                   <span
                     className={cn(
                       "rounded px-1 uppercase",
                       p.mappingKind === "direct"
-                        ? "bg-[var(--accent-phi-soft)] text-[var(--accent-phi)]"
-                        : "bg-secondary text-[var(--ink-muted)]"
+                        ? "bg-[var(--accent-phi-soft)] font-semibold text-[var(--accent-phi)]"
+                        : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]"
                     )}
                   >
                     {p.mappingKind}
                   </span>
                 </div>
-                <div className="mt-1 text-xs font-semibold text-foreground">
-                  {formatSigned(p.simulatedZ, 2)}σ
+                <div className="mt-1 text-xs font-semibold text-[var(--ink-primary)]">
+                  {formatSigned(p.simulatedZ, 2)}
+                  <span className="normal-case">σ</span>
                 </div>
                 <div
                   className="text-[10px]"
@@ -427,7 +428,7 @@ export function QuantWhatIfShockLab({
                         ? "var(--semantic-profit)"
                         : p.deltaZ < -0.01
                           ? "var(--semantic-loss)"
-                          : "var(--ink-muted)"
+                          : "var(--ink-secondary)"
                   }}
                 >
                   Δ {formatSigned(p.deltaZ, 2)}
@@ -437,9 +438,9 @@ export function QuantWhatIfShockLab({
           </div>
         </div>
 
-        <div className="space-y-2 rounded-[6px] border border-border bg-card p-3 lg:col-span-5">
+        <div className="space-y-2 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)]">
               <ShieldWarning size={14} className="text-[var(--accent-phi)]" />
               <span>{isId ? "Tripwire Veto Non-Linear" : "Non-Linear Risk Veto Switches"}</span>
             </span>
@@ -467,16 +468,16 @@ export function QuantWhatIfShockLab({
                   "flex items-center justify-between gap-2 rounded-[4px] border px-2.5 py-1.5 text-[11px]",
                   v.active
                     ? v.id === "RQ-02"
-                      ? "border-[var(--accent-phi)]/60 bg-[var(--accent-phi-soft)]/35 text-foreground"
-                      : "border-[var(--semantic-loss)]/60 bg-[var(--semantic-loss-soft)]/45 text-[var(--semantic-loss)]"
-                    : "border-border/60 bg-secondary/25 text-[var(--ink-muted)]"
+                      ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--ink-primary)]"
+                      : "border-[var(--semantic-loss)]/60 bg-[var(--semantic-loss-soft)] text-[var(--semantic-loss)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)]"
                 )}
               >
                 <div className="min-w-0">
-                  <div className="font-mono-num truncate font-semibold">
+                  <div className="font-mono-num truncate font-semibold text-[var(--ink-primary)]">
                     {isId ? v.labelId : v.labelEn}
                   </div>
-                  <div className="font-mono-num truncate text-[10px] opacity-85">
+                  <div className="font-mono-num truncate text-[10px] text-[var(--ink-secondary)]">
                     {v.conditionDetail}
                   </div>
                 </div>
@@ -489,10 +490,10 @@ export function QuantWhatIfShockLab({
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-[6px] border border-border bg-card">
+      <div className="overflow-x-auto rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-border bg-secondary/40 font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
+            <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] font-mono-num text-[10px] text-[var(--ink-secondary)] uppercase">
               <th className="px-3 py-2">{isId ? "Aset" : "Asset"}</th>
               <th className="px-3 py-2 text-right">{isId ? "Sim Return" : "Sim Return"}</th>
               <th className="px-3 py-2 text-right">R²</th>
@@ -529,8 +530,8 @@ export function QuantWhatIfShockLab({
                 >
                   {formatSigned(row.simulatedReturnPct, 2)}%
                 </td>
-                <td className="px-3 py-1.5 text-right text-[11px] text-[var(--ink-muted)]">
-                  {row.r2 !== null ? `${(row.r2 * 100).toFixed(0)}%` : "—"}
+                <td className="px-3 py-1.5 text-right text-[11px] text-[var(--ink-secondary)]">
+                  {row.r2 !== null ? `${(row.r2 * 100).toFixed(0)}%` : "-"}
                 </td>
                 {simulation.grossPortfolioWeight > 0 && (
                   <td className="px-3 py-1.5 text-right text-[11px]">
@@ -551,14 +552,14 @@ export function QuantWhatIfShockLab({
                         </strong>
                       </span>
                     ) : (
-                      <span className="text-[var(--ink-muted)]">—</span>
+                      <span className="text-[var(--ink-secondary)]">-</span>
                     )}
                   </td>
                 )}
                 <td className="px-3 py-1.5">
                   <div className="flex items-center gap-1.5 text-[10px]">
-                    <span className="text-[var(--ink-muted)]">{row.baselineVerdict}</span>
-                    <ArrowRight size={10} className="text-[var(--ink-muted)]" />
+                    <span className="text-[var(--ink-secondary)]">{row.baselineVerdict}</span>
+                    <ArrowRight size={10} className="text-[var(--ink-secondary)]" />
                     <Badge
                       variant={
                         row.simulatedVerdict === "TAILWIND"

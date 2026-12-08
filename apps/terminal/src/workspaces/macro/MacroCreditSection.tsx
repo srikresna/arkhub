@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import { percentileRank, type LiveVerdict } from "@phark/shared"
 import {
   ResponsiveContainer,
   AreaChart,
@@ -17,7 +18,9 @@ import type { WatchDataDisclosures } from "@/lib/api"
 import { useTerminal } from "@/context/TerminalContext"
 import { useChartPalette } from "@/lib/chartPalette"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
+import { LiveVerdictBanner } from "@/components/LiveVerdictBanner"
 import { GlossaryTerm } from "@/components/MicroGlossaryTerm"
+import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, RECHARTS_LINE_CURSOR } from "@/components/charts/ChartTooltip"
 import {
   bundleLatest,
@@ -27,6 +30,90 @@ import {
   type BundleMap
 } from "./macroHelpers"
 import { MacroDisclosurePill } from "./MacroDisclosurePill"
+
+export interface CreditStressVerdictResult {
+  readonly verdict: LiveVerdict
+  readonly percentile: number | null
+  readonly latestValue: number | null
+  readonly delta20dBp: number | null
+}
+
+export function buildCreditStressVerdict(opts: {
+  readonly hyOasPoints: readonly (readonly [string, number])[]
+  readonly cmdiValue?: number | null
+  readonly isId: boolean
+}): CreditStressVerdictResult | null {
+  const pts = opts.hyOasPoints.filter((p) => Number.isFinite(p[1]))
+  if (pts.length === 0) return null
+  const values = pts.map((p) => p[1])
+  const latestValue = values[values.length - 1] ?? null
+  if (latestValue === null) return null
+  const windowLen = Math.min(756, Math.max(10, values.length))
+  const rawPct = values.length >= 10 ? percentileRank(values, windowLen) : null
+  const percentile = typeof rawPct === "number" && Number.isFinite(rawPct) ? Math.round(rawPct) : null
+  const prevIdx = Math.max(0, values.length - 21)
+  const prevVal = values.length >= 21 ? values[prevIdx] : null
+  const delta20dBp =
+    typeof prevVal === "number" && Number.isFinite(prevVal)
+      ? Math.round((latestValue - prevVal) * 100)
+      : null
+  const cmdi = typeof opts.cmdiValue === "number" && Number.isFinite(opts.cmdiValue) ? opts.cmdiValue : null
+
+  const highStress =
+    latestValue >= 4.5 ||
+    (percentile !== null && percentile >= 90) ||
+    (delta20dBp !== null && delta20dBp >= 25) ||
+    (cmdi !== null && cmdi >= 0.5)
+  const elevatedStress =
+    !highStress &&
+    ((percentile !== null && percentile >= 80) ||
+      (cmdi !== null && cmdi >= 0.35))
+  const tightening = !highStress && !elevatedStress && delta20dBp !== null && delta20dBp <= -15
+  const severity = highStress
+    ? "stress"
+    : elevatedStress
+      ? "watch"
+      : tightening
+        ? "opportunity"
+        : "calm"
+
+  const pctClause = percentile !== null ? ` (P${percentile} 3Y)` : ""
+  const deltaClause =
+    delta20dBp !== null ? ` · Δ20D ${delta20dBp > 0 ? "+" : ""}${delta20dBp} bp` : ""
+  const headline = highStress
+    ? opts.isId
+      ? `Stres Kredit Tinggi: HY OAS ${latestValue.toFixed(2)}%${pctClause}${deltaClause} melampaui ambang stres; kurangi risiko aset siklikal dan kripto.`
+      : `Elevated Credit Stress: HY OAS at ${latestValue.toFixed(2)}%${pctClause}${deltaClause} breaches stress thresholds; tighten risk sizing on equities and crypto.`
+    : elevatedStress
+      ? opts.isId
+        ? `Waspada Stres Kredit: HY OAS ${latestValue.toFixed(2)}% berada di ${pctClause.trim()} (> ambang stres P80)${deltaClause}. Bukan kondisi netral; pantau risiko pelebaran lanjutan.`
+        : `Credit Stress Watch: HY OAS at ${latestValue.toFixed(2)}% sits at ${pctClause.trim()} (> P80 stress threshold)${deltaClause}. Not neutral; monitor for further widening.`
+      : tightening
+        ? opts.isId
+          ? `Spread kredit korporasi menyempit (HY OAS ${latestValue.toFixed(2)}%${pctClause}${deltaClause}), mengonfirmasi selera risiko institusi yang sehat.`
+          : `Corporate credit spreads are tightening (HY OAS ${latestValue.toFixed(2)}%${pctClause}${deltaClause}), confirming constructive institutional risk appetite.`
+        : opts.isId
+          ? `Spread kredit korporasi terkendali (HY OAS ${latestValue.toFixed(2)}%${pctClause}${deltaClause}) tanpa indikasi stres pembiayaan.`
+          : `Corporate credit spreads remain contained (HY OAS ${latestValue.toFixed(2)}%${pctClause}${deltaClause}) without active financing stress.`
+
+  return {
+    percentile,
+    latestValue,
+    delta20dBp,
+    verdict: {
+      headline,
+      watchNextId:
+        "Pantau HY OAS terhadap ambang stres persentil P80 / 4.50% serta konfirmasi pelebaran 20H >= +25 bp atau lonjakan NY Fed CMDI.",
+      watchNextEn:
+        "Watch HY OAS against the P80 percentile / 4.50% stress threshold, 20D widening >= +25 bp, and NY Fed CMDI distress confirmation.",
+      severity,
+      staleWarning: null,
+      simulationNote: null,
+      minObsNote: null,
+      tier: "A"
+    }
+  }
+}
 
 interface MacroCorporateCreditRowProps {
   readonly isId: boolean
@@ -44,19 +131,31 @@ export function MacroCorporateCreditRow({
   const { openSeriesProvenance, theme } = useTerminal()
   const palette = useChartPalette(theme)
 
+  const hyOasPoints = useMemo(() => bundlePoints(bundles, "FRED:BAMLH0A0HYM2"), [bundles])
+
   const creditTimeline = useMemo(() => {
     return mergeDateTimelines(
       [
-        { key: "hy_oas", points: bundlePoints(bundles, "FRED:BAMLH0A0HYM2") },
+        { key: "hy_oas", points: hyOasPoints },
         { key: "ig_oas", points: bundlePoints(bundles, "FRED:BAMLC0A0CM") }
       ],
       90
     )
-  }, [bundles])
+  }, [bundles, hyOasPoints])
 
   const cmdiMarket = bundleLatest(bundles, "EODHD:CMDI")
   const cmdiIg = bundleLatest(bundles, "EODHD:CMDI_IG")
   const cmdiHy = bundleLatest(bundles, "EODHD:CMDI_HY")
+
+  const creditStress = useMemo(
+    () =>
+      buildCreditStressVerdict({
+        hyOasPoints,
+        cmdiValue: cmdiMarket?.value ?? null,
+        isId
+      }),
+    [hyOasPoints, cmdiMarket?.value, isId]
+  )
 
   const hhdcTimeline = useMemo(() => {
     return mergeMonthlyTimelines(
@@ -71,7 +170,19 @@ export function MacroCorporateCreditRow({
   }, [bundles])
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <div className="space-y-4">
+      {creditStress && (
+        <LiveVerdictBanner
+          verdict={creditStress.verdict}
+          label={
+            isId
+              ? "Kesimpulan Stres Kredit Korporasi (HY OAS · Ambang P80)"
+              : "Corporate Credit Stress Verdict (HY OAS · P80 Threshold)"
+          }
+        />
+      )}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <div className="lg:col-span-6">
         <FunnelPanel
           title={isId ? "Stres Kredit Korporasi (HY OAS, IG OAS & NY Fed CMDI)" : "Corporate Credit Stress (HY OAS, IG OAS & NY Fed CMDI)"}
@@ -79,11 +190,27 @@ export function MacroCorporateCreditRow({
           glossaryKey="cmdi_distress"
           asOfUtc={asOfUtc}
           headerRight={
-            <MacroDisclosurePill
-              kind="pillar_f"
-              isId={isId}
-              apiNote={disclosures?.d032HyOas3yWindow}
-            />
+            <div className="flex flex-wrap items-center gap-1.5">
+              {creditStress?.percentile !== null && creditStress?.percentile !== undefined && (
+                <Badge
+                  variant={
+                    creditStress.percentile >= 90
+                      ? "loss"
+                      : creditStress.percentile >= 80
+                        ? "warn"
+                        : "outline"
+                  }
+                >
+                  HY OAS P{creditStress.percentile}
+                  {creditStress.percentile >= 80 ? " · >P80" : ""}
+                </Badge>
+              )}
+              <MacroDisclosurePill
+                kind="pillar_f"
+                isId={isId}
+                apiNote={disclosures?.d032HyOas3yWindow}
+              />
+            </div>
           }
           beginnerSummary={
             isId
@@ -166,6 +293,7 @@ export function MacroCorporateCreditRow({
           )}
         </FunnelPanel>
       </div>
+    </div>
     </div>
   )
 }

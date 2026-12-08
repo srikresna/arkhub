@@ -27,6 +27,35 @@ import type {
   SeriesPoint
 } from "./watchCalcTypes"
 
+const USD_BASE_FX_SYMBOLS = new Set<string>(["USDJPY", "USDCAD", "USDCHF"])
+
+const G8_YIELD_2Y_SERIES: Readonly<Record<string, readonly string[]>> = {
+  USD: ["FRED:DGS2"],
+  EUR: ["GLOBAL:YIELD_2Y_DE"],
+  GBP: ["GLOBAL:YIELD_2Y_UK"],
+  JPY: ["GLOBAL:YIELD_2Y_JP"],
+  AUD: ["RBA:ACGB_2Y", "GLOBAL:YIELD_2Y_AU"],
+  CAD: ["BOC:GOC_2Y", "GLOBAL:YIELD_2Y_CA"],
+  CHF: ["SNB:CONFED_2Y", "GLOBAL:YIELD_2Y_CH"],
+  NZD: ["RBNZ:NZGB_2Y", "GLOBAL:YIELD_2Y_NZ"]
+}
+
+function resolveFirstCleanSeries(
+  seriesMap: SeriesMap,
+  ids: readonly string[] | undefined
+): readonly SeriesPoint[] {
+  if (!ids) return []
+  for (const id of ids) {
+    const clean = toCleanPairs(seriesMap[id])
+    if (clean.length > 0) return clean
+  }
+  return []
+}
+
+function isUsdLongAsset(symbol: string): boolean {
+  return USD_BASE_FX_SYMBOLS.has(symbol) || symbol === "DXY"
+}
+
 function deltaFromPairs(
   pairs: readonly SeriesPoint[],
   lookback: number
@@ -91,7 +120,7 @@ function recomputeMacroDriverFromSeries(
     const ryBp = Math.round(d.chg * 100.0)
     const thr = Math.max(4, Math.round(8 * scale))
     const raw = ryBp <= -thr ? 1 : ryBp >= thr ? -1 : 0
-    const imp: -1 | 0 | 1 = symbol === "USDJPY" ? clampImpact(-raw) : clampImpact(raw)
+    const imp: -1 | 0 | 1 = isUsdLongAsset(symbol) ? clampImpact(-raw) : clampImpact(raw)
     return {
       impact: imp,
       reading: `${d.latest.toFixed(2)}% (${fmtSigned(ryBp, 0)} bp/${lookback}d)`
@@ -105,7 +134,7 @@ function recomputeMacroDriverFromSeries(
     const pct = roundN((d.chg / base) * 100.0, 2)
     const thr = roundN(0.6 * scale, 2)
     const rawDir = pct <= -thr ? 1 : pct >= thr ? -1 : 0
-    const imp: -1 | 0 | 1 = symbol === "USDJPY" ? clampImpact(-rawDir) : clampImpact(rawDir)
+    const imp: -1 | 0 | 1 = isUsdLongAsset(symbol) ? clampImpact(-rawDir) : clampImpact(rawDir)
     return {
       impact: imp,
       reading: `${d.latest.toFixed(2)} (${fmtSigned(pct, 2)}%/${lookback}d)`
@@ -263,24 +292,22 @@ function recomputeMacroDriverFromSeries(
     }
   }
 
-  if (driver.id.startsWith("yield_diff_2y_")) {
-    const foreignMap: Record<string, { readonly sid: string; readonly usdSign: 1 | -1 }> = {
-      EURUSD: { sid: "GLOBAL:YIELD_2Y_DE", usdSign: -1 },
-      USDJPY: { sid: "GLOBAL:YIELD_2Y_JP", usdSign: 1 },
-      GBPUSD: { sid: "GLOBAL:YIELD_2Y_UK", usdSign: -1 }
-    }
-    const cfg = foreignMap[symbol]
-    if (!cfg) return null
-    const us2y = toCleanPairs(seriesMap["FRED:DGS2"])
-    const f2y = toCleanPairs(seriesMap[cfg.sid])
-    if (us2y.length === 0 || f2y.length === 0) return null
-    const spreads: SeriesPoint[] = alignFfill(us2y, f2y).map(([ts, u, f]) => [ts, (u - f) * 100.0] as const)
+  if (driver.id.startsWith("yield_diff_2y_") || driver.id === "fx_rate_diff_2y") {
+    const upperSym = symbol.trim().toUpperCase()
+    if (upperSym.length !== 6) return null
+    const baseCcy = upperSym.slice(0, 3)
+    const quoteCcy = upperSym.slice(3, 6)
+    const base2y = resolveFirstCleanSeries(seriesMap, G8_YIELD_2Y_SERIES[baseCcy])
+    const quote2y = resolveFirstCleanSeries(seriesMap, G8_YIELD_2Y_SERIES[quoteCcy])
+    if (base2y.length === 0 || quote2y.length === 0) return null
+    const spreads: SeriesPoint[] = alignFfill(base2y, quote2y).map(
+      ([ts, b, q]) => [ts, (b - q) * 100.0] as const
+    )
     if (spreads.length <= lookback) return null
     const d = deltaFromPairs(spreads, lookback)
     if (!d) return null
     const thr = roundN(12.0 * scale, 1)
-    const rawImp = d.chg >= thr ? 1 : d.chg <= -thr ? -1 : 0
-    const imp = clampImpact(rawImp * cfg.usdSign)
+    const imp: -1 | 0 | 1 = d.chg >= thr ? 1 : d.chg <= -thr ? -1 : 0
     return {
       impact: imp,
       reading: `${fmtSigned(d.latest, 0)} bp (${fmtSigned(d.chg, 0)} bp/${lookback}d)`

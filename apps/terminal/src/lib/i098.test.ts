@@ -23,7 +23,6 @@ describe("I-098 series polarity classifications", () => {
       "ONS:UK_PSNB_GBP_M",
       "GLOBAL:UK_BEI_10Y",
       "EQUITY_ALT:FINRA_MARGIN_DEBIT_M",
-      "COMMOD_ALT:COMEX_GOLD_MTD",
       "ONCHAIN:BTC_EX_SUPPLY_PCT",
       "ONCHAIN:BTC_PUELL",
       "DIY:BUYBACK_BLACKOUT_SPY_PCT",
@@ -32,6 +31,7 @@ describe("I-098 series polarity classifications", () => {
     for (const sid of stressSeries) {
       expect(getSeriesPolarity(sid)).toBe("higher_is_stress")
     }
+    expect(getSeriesPolarity("COMMOD_ALT:COMEX_GOLD_MTD")).toBe("higher_is_bullish")
     expect(getSeriesPolarity("DIY:DIX_SP500_PCT")).toBe("higher_is_bullish")
   })
 })

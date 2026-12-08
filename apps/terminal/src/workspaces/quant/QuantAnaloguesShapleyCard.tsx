@@ -113,7 +113,7 @@ export function QuantAnaloguesShapleyCard({
             <SlidersHorizontal size={16} className="text-[var(--accent-phi)]" />
             <span>
               {isId ? "Tren Pendorong Makro (" : "Rolling Macro Attribution ("}
-              <GlossaryTerm termKey="shapley_r2" label="Shapley R²" />
+              <GlossaryTerm termKey="active_drivers_shapley" label="Shapley R²" />
               {isId ? " & Sensitivitas β)" : " & EWMA β)"}
             </span>
           </CardTitle>

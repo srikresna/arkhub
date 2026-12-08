@@ -6,6 +6,7 @@ import type {
   I096CotMatrix30Bundle
 } from "@/lib/api"
 import { isFiniteNum as isNum } from "@/lib/i096Format"
+import { formatSignedZeroSafe } from "@/lib/seriesPolarity"
 import { FunnelPanel } from "@/components/funnel/FunnelPanel"
 import { Badge } from "@/components/ui/badge"
 import { COT_CONTRACT_LABELS } from "./cotHelpers"
@@ -52,34 +53,89 @@ function groupLabel(group: I096CotAssetGroupKey, isId: boolean): string {
   return isId ? hit.labelId : hit.labelEn
 }
 
-function crowdDirection(row: I096CotContractRow): "long" | "short" | "neutral" {
+export interface CotCrowdingDisplay {
+  readonly kind: "crowded_long" | "crowded_short" | "net_short_high_z" | "net_long_low_z" | "balanced"
+  readonly variant: "loss" | "profit" | "warn" | "outline"
+  readonly label: string
+}
+
+export function resolveCotCrowdingDisplay(
+  row: Pick<I096CotContractRow, "net" | "z_3y" | "crowded">,
+  isId: boolean
+): CotCrowdingDisplay {
   if (isNum(row.z_3y)) {
-    if (row.z_3y >= 1.5) return "long"
-    if (row.z_3y <= -1.5) return "short"
-    return "neutral"
+    if (row.z_3y >= 1.5) {
+      if (isNum(row.net) && row.net < 0) {
+        return {
+          kind: "net_short_high_z",
+          variant: "warn",
+          label: isId
+            ? `Net Short, Z 3Y ${formatSignedZeroSafe(row.z_3y, 2)}σ`
+            : `Net Short, 3Y Z ${formatSignedZeroSafe(row.z_3y, 2)}σ`
+        }
+      }
+      return { kind: "crowded_long", variant: "loss", label: "Crowded Long" }
+    }
+    if (row.z_3y <= -1.5) {
+      if (isNum(row.net) && row.net > 0) {
+        return {
+          kind: "net_long_low_z",
+          variant: "warn",
+          label: isId
+            ? `Net Long, Z 3Y ${formatSignedZeroSafe(row.z_3y, 2)}σ`
+            : `Net Long, 3Y Z ${formatSignedZeroSafe(row.z_3y, 2)}σ`
+        }
+      }
+      return { kind: "crowded_short", variant: "profit", label: "Crowded Short" }
+    }
+    return { kind: "balanced", variant: "outline", label: isId ? "Netral" : "Balanced" }
   }
   if (typeof row.crowded === "string") {
     const s = row.crowded.toUpperCase()
-    if (s.includes("LONG")) return "long"
-    if (s.includes("SHORT")) return "short"
+    if (s.includes("LONG")) {
+      if (isNum(row.net) && row.net < 0) {
+        return {
+          kind: "net_short_high_z",
+          variant: "warn",
+          label: isId ? "Net Short (Z 3Y Tinggi)" : "Net Short (High 3Y Z)"
+        }
+      }
+      return { kind: "crowded_long", variant: "loss", label: "Crowded Long" }
+    }
+    if (s.includes("SHORT")) {
+      if (isNum(row.net) && row.net > 0) {
+        return {
+          kind: "net_long_low_z",
+          variant: "warn",
+          label: isId ? "Net Long (Z 3Y Rendah)" : "Net Long (Low 3Y Z)"
+        }
+      }
+      return { kind: "crowded_short", variant: "profit", label: "Crowded Short" }
+    }
   }
+  return { kind: "balanced", variant: "outline", label: isId ? "Netral" : "Balanced" }
+}
+
+function crowdDirection(row: I096CotContractRow): "long" | "short" | "neutral" {
+  const res = resolveCotCrowdingDisplay(row, false)
+  if (res.kind === "crowded_long" || res.kind === "net_short_high_z") return "long"
+  if (res.kind === "crowded_short" || res.kind === "net_long_low_z") return "short"
   return "neutral"
 }
 
 function fmtNet(v: number | null | undefined): string {
-  if (!isNum(v)) return "—"
+  if (!isNum(v)) return "-"
   const rounded = Math.round(v)
   return `${rounded > 0 ? "+" : ""}${rounded.toLocaleString("en-US")}`
 }
 
 function fmtSigned(v: number | null | undefined, digits = 2, suffix = ""): string {
-  if (!isNum(v)) return "—"
-  return `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
+  return formatSignedZeroSafe(v, digits, suffix)
 }
 
 function ZScoreHeatbar({ z }: { readonly z: number | null | undefined }) {
   if (!isNum(z)) {
-    return <span className="text-[var(--ink-muted)]">—</span>
+    return <span className="text-[var(--ink-muted)]">-</span>
   }
   const clamped = Math.max(-3, Math.min(3, z))
   const widthPct = (Math.abs(clamped) / 3) * 50
@@ -96,8 +152,8 @@ function ZScoreHeatbar({ z }: { readonly z: number | null | undefined }) {
             : "var(--ink-muted)"
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="relative h-2 w-24 shrink-0 overflow-hidden rounded-full bg-secondary">
+    <div className="flex items-center gap-1.5">
+      <div className="relative h-2 w-16 shrink-0 overflow-hidden rounded-full bg-secondary sm:w-20">
         <div className="absolute top-0 bottom-0 left-1/2 w-px bg-[var(--border-strong)]" />
         <div
           className="absolute top-0 bottom-0 rounded-full"
@@ -109,7 +165,7 @@ function ZScoreHeatbar({ z }: { readonly z: number | null | undefined }) {
         />
       </div>
       <span
-        className="font-mono-num w-12 text-right text-[11px] font-semibold"
+        className="font-mono-num w-12 shrink-0 text-right text-[11px] font-semibold whitespace-nowrap"
         style={{
           color:
             z >= 1.5
@@ -119,7 +175,8 @@ function ZScoreHeatbar({ z }: { readonly z: number | null | undefined }) {
                 : "var(--ink-primary)"
         }}
       >
-        {fmtSigned(z, 2, "σ")}
+        {fmtSigned(z, 2)}
+        <span className="normal-case">σ</span>
       </span>
     </div>
   )
@@ -366,26 +423,26 @@ export function FlowI096CotExpandedCard({
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-[4px] border border-border">
-            <table className="w-full text-left text-xs">
+          <div className="w-full max-w-full overflow-x-auto rounded-[4px] border border-border">
+            <table className="w-full border-collapse text-left text-[11px]">
               <thead>
-                <tr className="border-b border-border bg-secondary/70 text-[10px] text-[var(--ink-muted)] uppercase">
-                  <th className="px-2.5 py-1.5">{isId ? "Kontrak" : "Contract"}</th>
-                  <th className="px-2 py-1.5">{isId ? "Kelas" : "Class"}</th>
-                  <th className="px-2 py-1.5">{isId ? "Laporan" : "Report"}</th>
-                  <th className="px-2 py-1.5 text-right">Net</th>
-                  <th className="px-2 py-1.5 text-right">% OI</th>
-                  <th className="px-2 py-1.5">
-                    3Y Futures-Only Z (<span className="normal-case">−3σ · +3σ</span>)
+                <tr className="border-b border-border bg-secondary/70 text-[10px] text-[var(--ink-secondary)] uppercase">
+                  <th className="px-2 py-1.5 whitespace-nowrap">{isId ? "Kontrak" : "Contract"}</th>
+                  <th className="px-1.5 py-1.5 whitespace-nowrap">{isId ? "Kelas" : "Class"}</th>
+                  <th className="px-1.5 py-1.5 whitespace-nowrap">{isId ? "Laporan" : "Report"}</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">Net</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">% OI</th>
+                  <th className="px-1.5 py-1.5 whitespace-nowrap">
+                    3Y Z (<span className="normal-case">-3σ..+3σ</span>)
                   </th>
-                  <th className="px-2 py-1.5">{isId ? "Status" : "Crowding"}</th>
-                  <th className="px-2 py-1.5 text-right">Top4</th>
-                  <th className="px-2 py-1.5 text-right">{isId ? "Tgl Selasa" : "As-Of"}</th>
+                  <th className="px-1.5 py-1.5 whitespace-nowrap">{isId ? "Status" : "Crowding"}</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">Top4</th>
+                  <th className="px-1.5 py-1.5 text-right whitespace-nowrap">{isId ? "Tgl" : "As-Of"}</th>
                 </tr>
               </thead>
               <tbody className="font-mono-num divide-y divide-border/60">
                 {visibleRows.map((row) => {
-                  const dir = crowdDirection(row)
+                  const crowd = resolveCotCrowdingDisplay(row, isId)
                   const selected = activeEntity === row.code
                   return (
                     <tr
@@ -409,12 +466,12 @@ export function FlowI096CotExpandedCard({
                       }
                       style={selected ? { background: "var(--accent-phi-soft)" } : undefined}
                     >
-                      <td className="px-2.5 py-1.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-[var(--accent-phi)]">
+                      <td className="max-w-[165px] px-2 py-1.5">
+                        <div className="flex min-w-0 items-center gap-1">
+                          <span className="shrink-0 font-semibold text-[var(--accent-phi)]">
                             {row.instrument}
                           </span>
-                          <span className="truncate font-sans text-[11px] text-foreground">
+                          <span className="min-w-0 truncate font-sans text-[11px] text-foreground">
                             {row.name && row.name !== row.code && !/^\d/.test(row.name.trim())
                               ? row.name
                               : (COT_CONTRACT_LABELS[row.code] ?? row.name ?? row.code)}
@@ -422,14 +479,14 @@ export function FlowI096CotExpandedCard({
                         </div>
                         <div className="text-[9px] text-[var(--ink-muted)]">{row.code}</div>
                       </td>
-                      <td className="px-2 py-1.5 text-[10px] text-[var(--ink-secondary)]">
+                      <td className="px-1.5 py-1.5 text-[10px] whitespace-nowrap text-[var(--ink-secondary)]">
                         {groupLabel(row.group, isId)}
                       </td>
-                      <td className="px-2 py-1.5 text-[10px] text-[var(--ink-muted)]">
+                      <td className="px-1.5 py-1.5 text-[10px] whitespace-nowrap text-[var(--ink-muted)]">
                         {humanizeFlowToken(row.report_type)}
                       </td>
                       <td
-                        className="px-2 py-1.5 text-right font-semibold"
+                        className="px-1.5 py-1.5 text-right font-semibold whitespace-nowrap"
                         style={{
                           color:
                             isNum(row.net) && row.net !== 0
@@ -441,32 +498,22 @@ export function FlowI096CotExpandedCard({
                       >
                         {fmtNet(row.net)}
                       </td>
-                      <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
+                      <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-[var(--ink-secondary)]">
                         {fmtSigned(row.pct_oi, 1, "%")}
                       </td>
-                      <td className="px-2 py-1.5">
+                      <td className="px-1.5 py-1.5 whitespace-nowrap">
                         <ZScoreHeatbar z={row.z_3y} />
                       </td>
-                      <td className="px-2 py-1.5">
-                        {dir === "long" ? (
-                          <Badge variant="loss">
-                            {isId ? "Crowded Long" : "Crowded Long"}
-                          </Badge>
-                        ) : dir === "short" ? (
-                          <Badge variant="profit">
-                            {isId ? "Crowded Short" : "Crowded Short"}
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline">
-                            {isId ? "Netral" : "Balanced"}
-                          </Badge>
-                        )}
+                      <td className="px-1.5 py-1.5 whitespace-nowrap">
+                        <Badge variant={crowd.variant} className="normal-case">
+                          {crowd.label}
+                        </Badge>
                       </td>
-                      <td className="px-2 py-1.5 text-right text-[var(--ink-secondary)]">
-                        {isNum(row.conc_top4) ? `${row.conc_top4.toFixed(1)}%` : "—"}
+                      <td className="px-1.5 py-1.5 text-right whitespace-nowrap text-[var(--ink-secondary)]">
+                        {isNum(row.conc_top4) ? `${row.conc_top4.toFixed(1)}%` : "-"}
                       </td>
-                      <td className="px-2 py-1.5 text-right text-[10px] text-[var(--ink-muted)]">
-                        <div>{(row.ts ?? "—").slice(0, 10)}</div>
+                      <td className="px-1.5 py-1.5 text-right text-[10px] whitespace-nowrap text-[var(--ink-muted)]">
+                        <div>{(row.ts ?? "-").slice(0, 10)}</div>
                         {row.release_ts && (
                           <div className="text-[9px]">Rel {row.release_ts.slice(0, 10)}</div>
                         )}

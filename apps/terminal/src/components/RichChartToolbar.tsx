@@ -255,11 +255,15 @@ export function RichChartToolbar({
               : "border-border bg-transparent text-[var(--ink-muted)] hover:text-foreground"
           )}
         >
-          {bandMode === "p20_p80"
-            ? "Band: P20–P80"
-            : bandMode === "sigma1"
-              ? "Band: ±1σ"
-              : "Band: Off"}
+          {bandMode === "p20_p80" ? (
+            "Band: P20–P80"
+          ) : bandMode === "sigma1" ? (
+            <span>
+              Band: ±1<span className="normal-case">σ</span>
+            </span>
+          ) : (
+            "Band: Off"
+          )}
         </button>
 
         {enableTechnicalLevels && (
