@@ -1,4 +1,9 @@
-import type { CreateTradeInput } from "@phark/shared"
+import {
+  CANONICAL_CONTRACT_MULTIPLIERS,
+  computeAutoFxNotionalUsd,
+  normalizeCrmSymbolWithSign,
+  type CreateTradeInput
+} from "@phark/shared"
 
 export interface ExistingTradeExecutionSnapshot {
   readonly entryPrice: number
@@ -109,7 +114,9 @@ export function resolveDefaultContractMultiplier(
   }
   const sym = (symbol ?? "").trim().toUpperCase()
   if (!sym) return null
-  return DEFAULT_CONTRACT_MULTIPLIERS[sym] ?? null
+  if (DEFAULT_CONTRACT_MULTIPLIERS[sym] !== undefined) return DEFAULT_CONTRACT_MULTIPLIERS[sym]
+  const canonical = normalizeCrmSymbolWithSign(sym).asset
+  return CANONICAL_CONTRACT_MULTIPLIERS[canonical] ?? null
 }
 
 function resolveNumberField(
@@ -123,7 +130,9 @@ function resolveNumberField(
 export function computeAutoNotionalValue(
   entryPrice: number,
   positionSize: number | null,
-  contractMultiplier: number | null
+  contractMultiplier: number | null,
+  symbol?: string | null,
+  quoteToUsdRate?: number | null
 ): number | null {
   if (!Number.isFinite(entryPrice) || entryPrice <= 0) return null
   if (positionSize === null || !Number.isFinite(positionSize) || positionSize <= 0) return null
@@ -131,7 +140,12 @@ export function computeAutoNotionalValue(
     contractMultiplier !== null && Number.isFinite(contractMultiplier) && contractMultiplier > 0
       ? contractMultiplier
       : 1
-  return roundCalc(entryPrice * positionSize * mult)
+  const cleanSymbol = symbol?.trim()
+  if (!cleanSymbol) return roundCalc(entryPrice * positionSize * mult)
+  const mapping = normalizeCrmSymbolWithSign(cleanSymbol)
+  if (mapping.sign === -1) return roundCalc(entryPrice * positionSize * mult)
+  const fxNotional = computeAutoFxNotionalUsd(cleanSymbol, entryPrice, positionSize, mult, quoteToUsdRate)
+  return fxNotional > 0 ? roundCalc(fxNotional) : null
 }
 
 export function computeAutoRiskPercent(
@@ -186,7 +200,7 @@ export function resolveTradeExecutionFields(
 
   const explicitNotional =
     parsed.notionalValue !== undefined ? sanitizeNullableNum(parsed.notionalValue) : undefined
-  const computedNotional = computeAutoNotionalValue(entryPrice, positionSize, contractMultiplier)
+  const computedNotional = computeAutoNotionalValue(entryPrice, positionSize, contractMultiplier, parsed.symbol)
   const notionalValue =
     explicitNotional !== undefined && explicitNotional !== null
       ? explicitNotional

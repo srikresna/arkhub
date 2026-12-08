@@ -13,7 +13,13 @@ import {
 import { useQuery } from "@tanstack/react-query"
 import type { WatchTimezone } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
-import { watchApi, type WatchAlertHistoryItem } from "@/lib/api"
+import {
+  ApiError,
+  computeAlertBackoffDelayMs,
+  resolveAlertPollIntervalMs,
+  WATCH_ALERTS_HISTORY_QUERY_KEY,
+  watchApi
+} from "@/lib/api"
 import { buildHubUrl, buildWikiUrl, findNavGroup, findNavItem } from "@/lib/navigation"
 import { formatAgeShort } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -73,16 +79,14 @@ export function TopCommandBar({
   const navGroup = findNavGroup(page)
   const navItem = findNavItem(page)
   const alertsQuery = useQuery({
-    queryKey: ["watch", "alerts", "history", "ALL"],
-    queryFn: async () => {
-      try {
-        return await watchApi.alertsHistory({ limit: 50 })
-      } catch {
-        return { items: [] as readonly WatchAlertHistoryItem[], unreadCount: 0 }
-      }
-    },
-    enabled: authenticated,
-    ...TOP_BAR_ALERTS_QUERY_OPTIONS
+    queryKey: WATCH_ALERTS_HISTORY_QUERY_KEY,
+    queryFn: ({ signal }) => watchApi.alertsHistory({ limit: 50 }, signal),
+    enabled: authenticated === true,
+    ...TOP_BAR_ALERTS_QUERY_OPTIONS,
+    refetchInterval: (query) =>
+      resolveAlertPollIntervalMs(query.state.error, query.state.fetchFailureCount),
+    retry: (count, err) => err instanceof ApiError && err.status === 429 && count < 3,
+    retryDelay: (attempt, err) => computeAlertBackoffDelayMs(attempt, err)
   })
   const unreadAlerts = alertsQuery.data?.unreadCount ?? 0
 

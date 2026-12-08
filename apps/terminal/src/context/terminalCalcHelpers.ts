@@ -47,7 +47,7 @@ export function buildTerminalSearch(page: PageId, activeSymbol: string, calcPara
   } else {
     params.delete("page")
   }
-  if (page === "asset_deepdive" || activeSymbol !== "XAUUSD") {
+  if (page === "asset_deepdive") {
     params.set("symbol", activeSymbol)
   } else {
     params.delete("symbol")

@@ -332,6 +332,14 @@ export const ensureWatchTables = Effect.gen(function* () {
       dbService.query(
         (db) =>
           db.execute(sql`
+            CREATE INDEX IF NOT EXISTS watch_series_history_vintage_sid_ts_desc_idx
+            ON watch_series_history (vintage_ts, series_id, ts DESC)
+          `),
+        "bootstrapWatchSeriesHistoryVintageSidTsDescIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
             CREATE INDEX IF NOT EXISTS watch_domain_raw_lookup_idx
             ON watch_domain_raw (domain, entity_key, record_ts)
           `),
@@ -344,6 +352,22 @@ export const ensureWatchTables = Effect.gen(function* () {
             ON watch_domain_raw (domain, record_ts)
           `),
         "bootstrapWatchDomainRawDomainTsIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS watch_domain_raw_domain_entity_ts_desc_idx
+            ON watch_domain_raw (domain, entity_key, record_ts DESC)
+          `),
+        "bootstrapWatchDomainRawDomainEntityTsDescIdx"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE INDEX IF NOT EXISTS watch_domain_raw_domain_ts_desc_idx
+            ON watch_domain_raw (domain, record_ts DESC)
+          `),
+        "bootstrapWatchDomainRawDomainTsDescIdx"
       ),
       dbService.query(
         (db) =>

@@ -86,6 +86,7 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
   const [provenance, setProvenance] = useState<ProvenanceTarget>(null)
   const [commandOpen, setCommandOpen] = useState(false)
   const isPoppingRef = useRef(false)
+  const hasMountedUrlSyncRef = useRef(false)
   const prevNavRef = useRef<{ page: PageId; symbol: string }>({ page, symbol: activeSymbol })
   const serverLayoutRef = useRef<Record<string, unknown>>({})
   const hasSyncedPrefsRef = useRef(false)
@@ -138,6 +139,11 @@ export function TerminalProvider({ children }: { readonly children: ReactNode })
 
   useEffect(() => {
     if (typeof window === "undefined") return
+    if (!hasMountedUrlSyncRef.current) {
+      hasMountedUrlSyncRef.current = true
+      prevNavRef.current = { page, symbol: activeSymbol }
+      return
+    }
     const nextSearch = buildTerminalSearch(page, activeSymbol, calcParams)
     const nextUrl = `${window.location.pathname}${nextSearch}`
     const currentUrl = `${window.location.pathname}${window.location.search}`

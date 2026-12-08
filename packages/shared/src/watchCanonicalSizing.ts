@@ -15,67 +15,30 @@ export interface CrmSymbolAlias {
 }
 
 export const CANONICAL_CRM_SYMBOL_ALIASES: Readonly<Record<string, CrmSymbolAlias>> = {
-  "GC1!": { asset: "XAUUSD", sign: 1 },
-  GC1: { asset: "XAUUSD", sign: 1 },
-  "MGC1!": { asset: "XAUUSD", sign: 1 },
-  GOLD: { asset: "XAUUSD", sign: 1 },
-  XAU: { asset: "XAUUSD", sign: 1 },
-  "SI1!": { asset: "XAGUSD", sign: 1 },
-  SI1: { asset: "XAGUSD", sign: 1 },
-  SILVER: { asset: "XAGUSD", sign: 1 },
-  "HG1!": { asset: "HG1", sign: 1 },
-  COPPER: { asset: "HG1", sign: 1 },
-  "CL1!": { asset: "CL1", sign: 1 },
-  WTI: { asset: "CL1", sign: 1 },
-  USOIL: { asset: "CL1", sign: 1 },
-  "BZ1!": { asset: "BZ1", sign: 1 },
-  BRENT: { asset: "BZ1", sign: 1 },
-  UKOIL: { asset: "BZ1", sign: 1 },
-  "ES1!": { asset: "ES1", sign: 1 },
-  "MES1!": { asset: "ES1", sign: 1 },
-  SPX: { asset: "ES1", sign: 1 },
-  SPY: { asset: "ES1", sign: 1 },
-  US500: { asset: "ES1", sign: 1 },
-  "NQ1!": { asset: "NQ1", sign: 1 },
-  "MNQ1!": { asset: "NQ1", sign: 1 },
-  NAS100: { asset: "NQ1", sign: 1 },
-  NDX: { asset: "NQ1", sign: 1 },
-  QQQ: { asset: "NQ1", sign: 1 },
-  "YM1!": { asset: "YM1", sign: 1 },
-  "MYM1!": { asset: "YM1", sign: 1 },
-  US30: { asset: "YM1", sign: 1 },
+  "GC1!": { asset: "XAUUSD", sign: 1 }, GC1: { asset: "XAUUSD", sign: 1 }, "MGC1!": { asset: "XAUUSD", sign: 1 },
+  GOLD: { asset: "XAUUSD", sign: 1 }, XAU: { asset: "XAUUSD", sign: 1 },
+  "SI1!": { asset: "XAGUSD", sign: 1 }, SI1: { asset: "XAGUSD", sign: 1 }, SILVER: { asset: "XAGUSD", sign: 1 },
+  "HG1!": { asset: "HG1", sign: 1 }, COPPER: { asset: "HG1", sign: 1 },
+  "CL1!": { asset: "CL1", sign: 1 }, WTI: { asset: "CL1", sign: 1 }, USOIL: { asset: "CL1", sign: 1 },
+  "BZ1!": { asset: "BZ1", sign: 1 }, BRENT: { asset: "BZ1", sign: 1 }, UKOIL: { asset: "BZ1", sign: 1 },
+  "ES1!": { asset: "ES1", sign: 1 }, "MES1!": { asset: "ES1", sign: 1 }, SPX: { asset: "ES1", sign: 1 },
+  SPY: { asset: "ES1", sign: 1 }, US500: { asset: "ES1", sign: 1 },
+  "NQ1!": { asset: "NQ1", sign: 1 }, "MNQ1!": { asset: "NQ1", sign: 1 }, NAS100: { asset: "NQ1", sign: 1 },
+  NDX: { asset: "NQ1", sign: 1 }, QQQ: { asset: "NQ1", sign: 1 },
+  "YM1!": { asset: "YM1", sign: 1 }, "MYM1!": { asset: "YM1", sign: 1 }, US30: { asset: "YM1", sign: 1 },
   DJIA: { asset: "YM1", sign: 1 },
-  "DX1!": { asset: "DXY", sign: 1 },
-  DX1: { asset: "DXY", sign: 1 },
-  "6E1!": { asset: "EURUSD", sign: 1 },
-  "6E1": { asset: "EURUSD", sign: 1 },
-  "6B1!": { asset: "GBPUSD", sign: 1 },
-  "6B1": { asset: "GBPUSD", sign: 1 },
-  "6A1!": { asset: "AUDUSD", sign: 1 },
-  "6A1": { asset: "AUDUSD", sign: 1 },
-  "6J1!": { asset: "USDJPY", sign: -1 },
-  "6J1": { asset: "USDJPY", sign: -1 },
-  JPYUSD: { asset: "USDJPY", sign: -1 },
-  "6C1!": { asset: "USDCAD", sign: -1 },
-  "6C1": { asset: "USDCAD", sign: -1 },
-  CADUSD: { asset: "USDCAD", sign: -1 },
-  "6S1!": { asset: "USDCHF", sign: -1 },
-  "6S1": { asset: "USDCHF", sign: -1 },
-  CHFUSD: { asset: "USDCHF", sign: -1 },
-  "6N1!": { asset: "NZDUSD", sign: 1 },
-  "6N1": { asset: "NZDUSD", sign: 1 },
-  "BTCUSDT.P": { asset: "BTCUSD", sign: 1 },
-  BTCUSDT: { asset: "BTCUSD", sign: 1 },
-  "BTC/USDT": { asset: "BTCUSD", sign: 1 },
-  "BTCUSD.P": { asset: "BTCUSD", sign: 1 },
-  "BTC1!": { asset: "BTCUSD", sign: 1 },
-  "MBT1!": { asset: "BTCUSD", sign: 1 },
-  "ETHUSDT.P": { asset: "ETHUSD", sign: 1 },
-  ETHUSDT: { asset: "ETHUSD", sign: 1 },
-  "ETH/USDT": { asset: "ETHUSD", sign: 1 },
-  "ETHUSD.P": { asset: "ETHUSD", sign: 1 },
-  "ETH1!": { asset: "ETHUSD", sign: 1 },
-  "MET1!": { asset: "ETHUSD", sign: 1 }
+  "DX1!": { asset: "DXY", sign: 1 }, DX1: { asset: "DXY", sign: 1 },
+  "6E1!": { asset: "EURUSD", sign: 1 }, "6E1": { asset: "EURUSD", sign: 1 },
+  "6B1!": { asset: "GBPUSD", sign: 1 }, "6B1": { asset: "GBPUSD", sign: 1 },
+  "6A1!": { asset: "AUDUSD", sign: 1 }, "6A1": { asset: "AUDUSD", sign: 1 },
+  "6J1!": { asset: "USDJPY", sign: -1 }, "6J1": { asset: "USDJPY", sign: -1 }, JPYUSD: { asset: "USDJPY", sign: -1 },
+  "6C1!": { asset: "USDCAD", sign: -1 }, "6C1": { asset: "USDCAD", sign: -1 }, CADUSD: { asset: "USDCAD", sign: -1 },
+  "6S1!": { asset: "USDCHF", sign: -1 }, "6S1": { asset: "USDCHF", sign: -1 }, CHFUSD: { asset: "USDCHF", sign: -1 },
+  "6N1!": { asset: "NZDUSD", sign: 1 }, "6N1": { asset: "NZDUSD", sign: 1 },
+  "BTCUSDT.P": { asset: "BTCUSD", sign: 1 }, BTCUSDT: { asset: "BTCUSD", sign: 1 }, "BTC/USDT": { asset: "BTCUSD", sign: 1 },
+  "BTCUSD.P": { asset: "BTCUSD", sign: 1 }, "BTC1!": { asset: "BTCUSD", sign: 1 }, "MBT1!": { asset: "BTCUSD", sign: 1 },
+  "ETHUSDT.P": { asset: "ETHUSD", sign: 1 }, ETHUSDT: { asset: "ETHUSD", sign: 1 }, "ETH/USDT": { asset: "ETHUSD", sign: 1 },
+  "ETHUSD.P": { asset: "ETHUSD", sign: 1 }, "ETH1!": { asset: "ETHUSD", sign: 1 }, "MET1!": { asset: "ETHUSD", sign: 1 }
 }
 
 const G8_FX_STANDARD_LOT_PAIRS = [
@@ -89,37 +52,47 @@ const G8_FX_STANDARD_LOT_PAIRS = [
 
 export const CANONICAL_CONTRACT_MULTIPLIERS: Readonly<Record<string, number>> = {
   ...Object.fromEntries(G8_FX_STANDARD_LOT_PAIRS.map((pair) => [pair, 100_000])),
-  XAUUSD: 100,
-  XAGUSD: 5_000,
-  HG1: 25_000,
-  CL1: 1_000,
-  BZ1: 1_000,
-  ES1: 50,
-  NQ1: 20,
-  YM1: 5,
-  DXY: 1_000,
-  BTCUSD: 1,
-  ETHUSD: 1,
-  SOLUSD: 1
+  XAUUSD: 100, XAGUSD: 5_000, HG1: 25_000, CL1: 1_000, BZ1: 1_000,
+  ES1: 50, NQ1: 20, YM1: 5, DXY: 1_000, BTCUSD: 1, ETHUSD: 1, SOLUSD: 1
 }
 
 export const CANONICAL_CRYPTO_SYMBOLS = new Set<string>([
-  "BTC",
-  "ETH",
-  "SOL",
-  "BTCUSD",
-  "ETHUSD",
-  "SOLUSD",
-  "BTCUSDT",
-  "ETHUSDT",
-  "SOLUSDT",
-  "XRPUSD",
-  "BNBUSD",
-  "ADAUSD",
-  "DOGEUSD"
+  "BTC", "ETH", "SOL", "BTCUSD", "ETHUSD", "SOLUSD",
+  "BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSD", "BNBUSD", "ADAUSD", "DOGEUSD"
 ])
 
 export const CANONICAL_METALS_SYMBOLS = new Set<string>(["XAUUSD", "XAGUSD"])
+export const CANONICAL_FX_PAIR_SET = new Set<string>(G8_FX_STANDARD_LOT_PAIRS)
+
+export const DEFAULT_FX_QUOTE_TO_USD_RATES: Readonly<Record<string, number>> = {
+  USD: 1, EUR: 1.08, GBP: 1.27, AUD: 0.65, NZD: 0.59,
+  CAD: 1 / 1.38, CHF: 1 / 0.88, JPY: 1 / 155
+}
+
+function posNum(v: number | null | undefined): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null
+}
+
+export type FxPairQuoteType = "QUOTE_USD" | "BASE_USD" | "CROSS" | "NON_FX"
+
+export interface FxQuoteRateResolution {
+  readonly isFx: boolean
+  readonly canonicalSymbol: string
+  readonly quoteType: FxPairQuoteType
+  readonly baseCurrency: string | null
+  readonly quoteCurrency: string | null
+  readonly quoteToUsdRate: number
+}
+
+export interface FxNotionalAndUnitsResult {
+  readonly isFx: boolean
+  readonly quoteType: FxPairQuoteType
+  readonly quoteToUsdRate: number
+  readonly stopDistanceUsdPerUnit: number
+  readonly units: number
+  readonly lots: number
+  readonly notionalUsd: number
+}
 
 export function normalizeCrmSymbolWithSign(raw: string): CrmSymbolAlias {
   const upper = raw.trim().toUpperCase()
@@ -132,21 +105,116 @@ export function resolveCanonicalContractMultiplier(
   symbol: string,
   explicitMultiplier?: number | null
 ): number {
-  if (
-    typeof explicitMultiplier === "number" &&
-    Number.isFinite(explicitMultiplier) &&
-    explicitMultiplier > 0
-  ) {
-    return explicitMultiplier
-  }
-  const { asset } = normalizeCrmSymbolWithSign(symbol)
-  return CANONICAL_CONTRACT_MULTIPLIERS[asset] ?? 1
+  const valid = posNum(explicitMultiplier)
+  if (valid !== null) return valid
+  return CANONICAL_CONTRACT_MULTIPLIERS[normalizeCrmSymbolWithSign(symbol).asset] ?? 1
 }
 
 export function isSevenDayCryptoAsset(symbol: string, assetGroup?: string | null): boolean {
   if ((assetGroup ?? "").trim().toUpperCase() === "CRYPTO") return true
-  const { asset } = normalizeCrmSymbolWithSign(symbol)
-  return CANONICAL_CRYPTO_SYMBOLS.has(asset)
+  return CANONICAL_CRYPTO_SYMBOLS.has(normalizeCrmSymbolWithSign(symbol).asset)
+}
+
+function lookupSpotRate(
+  spotPriceMap: Readonly<Record<string, number>> | null | undefined,
+  pair: string
+): number | null {
+  if (!spotPriceMap) return null
+  return posNum(spotPriceMap[pair] ?? spotPriceMap[`PRICE:${pair}`])
+}
+
+export function resolveFxQuoteToUsdRate(
+  symbol: string,
+  entryPrice: number,
+  quoteToUsdRate?: number | null,
+  spotPriceMap?: Readonly<Record<string, number>> | null
+): FxQuoteRateResolution {
+  const canonicalSymbol = normalizeCrmSymbolWithSign(symbol).asset
+  if (!CANONICAL_FX_PAIR_SET.has(canonicalSymbol)) {
+    return { isFx: false, canonicalSymbol, quoteType: "NON_FX", baseCurrency: null, quoteCurrency: null, quoteToUsdRate: 1 }
+  }
+  const baseCurrency = canonicalSymbol.slice(0, 3)
+  const quoteCurrency = canonicalSymbol.slice(3, 6)
+  if (quoteCurrency === "USD") {
+    return { isFx: true, canonicalSymbol, quoteType: "QUOTE_USD", baseCurrency, quoteCurrency, quoteToUsdRate: 1 }
+  }
+  if (baseCurrency === "USD") {
+    const rate =
+      posNum(entryPrice) !== null
+        ? 1 / entryPrice
+        : (posNum(quoteToUsdRate) ?? DEFAULT_FX_QUOTE_TO_USD_RATES[quoteCurrency] ?? 1)
+    return { isFx: true, canonicalSymbol, quoteType: "BASE_USD", baseCurrency, quoteCurrency, quoteToUsdRate: rate }
+  }
+  let rate = posNum(quoteToUsdRate)
+  if (rate === null) {
+    const directUsd = lookupSpotRate(spotPriceMap, `${quoteCurrency}USD`)
+    if (directUsd !== null) rate = directUsd
+    else {
+      const invUsd = lookupSpotRate(spotPriceMap, `USD${quoteCurrency}`)
+      if (invUsd !== null) rate = 1 / invUsd
+    }
+  }
+  return {
+    isFx: true,
+    canonicalSymbol,
+    quoteType: "CROSS",
+    baseCurrency,
+    quoteCurrency,
+    quoteToUsdRate: rate ?? DEFAULT_FX_QUOTE_TO_USD_RATES[quoteCurrency] ?? 1
+  }
+}
+
+export function computeFxNotionalAndUnits(input: {
+  readonly symbol: string
+  readonly entryPrice: number
+  readonly stopDistancePrice: number
+  readonly riskUsd: number
+  readonly contractMultiplier?: number | null
+  readonly quoteToUsdRate?: number | null
+  readonly spotPriceMap?: Readonly<Record<string, number>> | null
+}): FxNotionalAndUnitsResult {
+  const mult = resolveCanonicalContractMultiplier(input.symbol, input.contractMultiplier)
+  const safeEntry = posNum(input.entryPrice) ?? 0
+  const safeStop = posNum(input.stopDistancePrice) ?? 0
+  const safeRisk = posNum(input.riskUsd) ?? 0
+  const fx = resolveFxQuoteToUsdRate(input.symbol, safeEntry, input.quoteToUsdRate, input.spotPriceMap)
+  const stopDistanceUsdPerUnit =
+    fx.quoteType === "BASE_USD"
+      ? safeEntry > 0
+        ? safeStop / safeEntry
+        : 0
+      : fx.quoteType === "CROSS"
+        ? safeStop * fx.quoteToUsdRate
+        : safeStop
+  const units =
+    safeRisk > 0 && stopDistanceUsdPerUnit > 0 ? roundTo(safeRisk / stopDistanceUsdPerUnit, 6) : 0
+  const notionalUsd =
+    units <= 0
+      ? 0
+      : fx.quoteType === "BASE_USD"
+        ? roundTo(units, 2)
+        : safeEntry > 0
+          ? roundTo(units * safeEntry * (fx.quoteType === "CROSS" ? fx.quoteToUsdRate : 1), 2)
+          : 0
+  const lots = units > 0 && mult > 0 ? roundTo(units / mult, 4) : 0
+  return { isFx: fx.isFx, quoteType: fx.quoteType, quoteToUsdRate: fx.quoteToUsdRate, stopDistanceUsdPerUnit, units, lots, notionalUsd }
+}
+
+export function computeAutoFxNotionalUsd(
+  symbol: string,
+  entryPrice: number,
+  positionSize: number,
+  multiplier?: number | null,
+  quoteToUsdRate?: number | null,
+  spotPriceMap?: Readonly<Record<string, number>> | null
+): number {
+  if (posNum(entryPrice) === null || posNum(positionSize) === null) return 0
+  const mult = resolveCanonicalContractMultiplier(symbol, multiplier)
+  const fx = resolveFxQuoteToUsdRate(symbol, entryPrice, quoteToUsdRate, spotPriceMap)
+  const totalBaseUnits = positionSize * mult
+  if (fx.quoteType === "BASE_USD") return roundTo(totalBaseUnits, 2)
+  if (fx.quoteType === "CROSS") return roundTo(totalBaseUnits * entryPrice * fx.quoteToUsdRate, 2)
+  return roundTo(totalBaseUnits * entryPrice, 2)
 }
 
 export type CanonicalAtrMethod = "wilder_tr" | "canonical_atr" | "close_only_proxy"
@@ -207,6 +275,8 @@ export interface CanonicalSizingInput {
   readonly maxCorrWithOpenBook?: number | null
   readonly currentBookHeatPct?: number | null
   readonly riskGateOverridden?: boolean
+  readonly quoteToUsdRate?: number | null
+  readonly fxSpotRates?: Readonly<Record<string, number>> | null
 }
 
 export interface CanonicalSizingResult {
@@ -241,39 +311,20 @@ export interface CanonicalSizingResult {
 
 export function computeWilderTrueRangeAtr14(bars: readonly CanonicalOhlcBar[]): number | null {
   const clean = bars
-    .filter(
-      (b) =>
-        Number.isFinite(b.high) &&
-        Number.isFinite(b.low) &&
-        Number.isFinite(b.close) &&
-        b.high >= b.low &&
-        b.low > 0 &&
-        b.close > 0
-    )
+    .filter((b) => Number.isFinite(b.high) && Number.isFinite(b.low) && Number.isFinite(b.close) && b.high >= b.low && b.low > 0 && b.close > 0)
     .map((b) => ({ ...b, ts: b.ts.slice(0, 10) }))
     .sort((a, b) => a.ts.localeCompare(b.ts))
-
   if (clean.length < 15) return null
-
   const trs: number[] = []
   for (let i = 1; i < clean.length; i += 1) {
     const cur = clean[i]!
     const prevClose = clean[i - 1]!.close
-    const tr = Math.max(
-      cur.high - cur.low,
-      Math.abs(cur.high - prevClose),
-      Math.abs(cur.low - prevClose)
-    )
-    if (Number.isFinite(tr) && tr >= 0) {
-      trs.push(tr)
-    }
+    const tr = Math.max(cur.high - cur.low, Math.abs(cur.high - prevClose), Math.abs(cur.low - prevClose))
+    if (Number.isFinite(tr) && tr >= 0) trs.push(tr)
   }
   if (trs.length < 14) return null
-
   let atr = trs.slice(0, 14).reduce((s, v) => s + v, 0) / 14
-  for (let i = 14; i < trs.length; i += 1) {
-    atr = (atr * 13 + trs[i]!) / 14
-  }
+  for (let i = 14; i < trs.length; i += 1) atr = (atr * 13 + trs[i]!) / 14
   return Number.isFinite(atr) && atr > 0 ? atr : null
 }
 
@@ -285,13 +336,9 @@ export function computeCloseOnlyWilderRange14(closes: readonly number[]): number
     if (Number.isFinite(diff)) diffs.push(diff)
   }
   if (diffs.length === 0) return 0
-  if (diffs.length < 14) {
-    return diffs.reduce((s, d) => s + d, 0) / diffs.length
-  }
+  if (diffs.length < 14) return diffs.reduce((s, d) => s + d, 0) / diffs.length
   let rma = diffs.slice(0, 14).reduce((s, d) => s + d, 0) / 14
-  for (let i = 14; i < diffs.length; i += 1) {
-    rma = (rma * 13 + diffs[i]!) / 14
-  }
+  for (let i = 14; i < diffs.length; i += 1) rma = (rma * 13 + diffs[i]!) / 14
   return Number.isFinite(rma) && rma > 0 ? rma : 0
 }
 
@@ -302,29 +349,19 @@ function computeRealizedVol20dPct(
   const annDays: 252 | 365 = isCrypto ? 365 : 252
   const filtered = isCrypto ? series : series.filter((pt) => isWeekdayIsoDate(pt[0]))
   const ordered = filtered.length >= 2 ? filtered : series
-  if (ordered.length < 6) {
-    return { realizedVol20dPct: null, annDays }
-  }
+  if (ordered.length < 6) return { realizedVol20dPct: null, annDays }
   const simpleReturns: number[] = []
   const startIdx = Math.max(1, ordered.length - 20)
   for (let i = startIdx; i < ordered.length; i += 1) {
     const prev = ordered[i - 1]![1]
     const cur = ordered[i]![1]
-    if (prev > 0 && cur > 0) {
-      simpleReturns.push(cur / prev - 1)
-    }
+    if (prev > 0 && cur > 0) simpleReturns.push(cur / prev - 1)
   }
-  if (simpleReturns.length < 5) {
-    return { realizedVol20dPct: null, annDays }
-  }
+  if (simpleReturns.length < 5) return { realizedVol20dPct: null, annDays }
   const mean = simpleReturns.reduce((s, r) => s + r, 0) / simpleReturns.length
-  const variance =
-    simpleReturns.reduce((s, r) => s + (r - mean) ** 2, 0) / Math.max(1, simpleReturns.length - 1)
+  const variance = simpleReturns.reduce((s, r) => s + (r - mean) ** 2, 0) / Math.max(1, simpleReturns.length - 1)
   const annVol = Math.sqrt(Math.max(0, variance) * annDays) * 100
-  return {
-    realizedVol20dPct: Number.isFinite(annVol) ? roundTo(annVol, 3) : null,
-    annDays
-  }
+  return { realizedVol20dPct: Number.isFinite(annVol) ? roundTo(annVol, 3) : null, annDays }
 }
 
 export function computeCanonicalPositionSizing(input: CanonicalSizingInput): CanonicalSizingResult {
@@ -353,62 +390,29 @@ export function computeCanonicalPositionSizing(input: CanonicalSizingInput): Can
   const series = cleanPoints.length >= barCloses.length ? cleanPoints : barCloses
   const { realizedVol20dPct, annDays } = computeRealizedVol20dPct(series, isCrypto)
 
-  const wilderTr = input.ohlcBars && input.ohlcBars.length > 0
-    ? computeWilderTrueRangeAtr14(input.ohlcBars)
-    : null
-  const canonicalAtr =
-    typeof input.canonicalAtr14 === "number" &&
-    Number.isFinite(input.canonicalAtr14) &&
-    input.canonicalAtr14 > 0
-      ? input.canonicalAtr14
-      : null
+  const wilderTr = input.ohlcBars && input.ohlcBars.length > 0 ? computeWilderTrueRangeAtr14(input.ohlcBars) : null
+  const canonicalAtr = posNum(input.canonicalAtr14)
 
-  let atr14 = 0
-  let atrMethod: CanonicalAtrMethod = "close_only_proxy"
-  let isCloseOnlyFallback = false
+  const atr14 = wilderTr ?? canonicalAtr ?? computeCloseOnlyWilderRange14(series.map((p) => p[1]))
+  const atrMethod: CanonicalAtrMethod =
+    wilderTr !== null ? "wilder_tr" : canonicalAtr !== null ? "canonical_atr" : "close_only_proxy"
+  const isCloseOnlyFallback = atrMethod === "close_only_proxy"
 
-  if (wilderTr !== null) {
-    atr14 = wilderTr
-    atrMethod = "wilder_tr"
-    isCloseOnlyFallback = false
-  } else if (canonicalAtr !== null) {
-    atr14 = canonicalAtr
-    atrMethod = "canonical_atr"
-    isCloseOnlyFallback = false
-  } else {
-    atr14 = computeCloseOnlyWilderRange14(series.map((p) => p[1]))
-    atrMethod = "close_only_proxy"
-    isCloseOnlyFallback = true
-  }
-
-  const safeEntry = Number.isFinite(input.entryPrice) && input.entryPrice > 0 ? input.entryPrice : 0
-  const safeEquity =
-    Number.isFinite(input.accountEquityUsd) && input.accountEquityUsd > 0
-      ? input.accountEquityUsd
-      : 0
-  const safeBudgetPct =
-    Number.isFinite(input.riskBudgetPct) && input.riskBudgetPct > 0 ? input.riskBudgetPct : 0
-  const stopAtrMultiple =
-    typeof input.stopAtrMultiple === "number" &&
-    Number.isFinite(input.stopAtrMultiple) &&
-    input.stopAtrMultiple > 0
-      ? input.stopAtrMultiple
-      : 1.5
-
+  const safeEntry = posNum(input.entryPrice) ?? 0
+  const safeEquity = posNum(input.accountEquityUsd) ?? 0
+  const safeBudgetPct = posNum(input.riskBudgetPct) ?? 0
+  const stopAtrMultiple = posNum(input.stopAtrMultiple) ?? 1.5
   const atr14Pct = safeEntry > 0 && atr14 > 0 ? (atr14 / safeEntry) * 100 : 0
 
+  const explicitStop = posNum(input.explicitStopPrice)
   const hasValidExplicitStop =
-    typeof input.explicitStopPrice === "number" &&
-    Number.isFinite(input.explicitStopPrice) &&
-    input.explicitStopPrice > 0 &&
+    explicitStop !== null &&
     safeEntry > 0 &&
-    Math.abs(safeEntry - input.explicitStopPrice) > 1e-12
+    (normalizedDirection === "LONG" ? explicitStop < safeEntry - 1e-12 : explicitStop > safeEntry + 1e-12)
 
-  const stopDistancePrice = hasValidExplicitStop
-    ? Math.abs(safeEntry - input.explicitStopPrice!)
-    : atr14 * stopAtrMultiple
+  const stopDistancePrice = hasValidExplicitStop ? Math.abs(safeEntry - explicitStop!) : atr14 * stopAtrMultiple
   const stopPrice = hasValidExplicitStop
-    ? input.explicitStopPrice!
+    ? explicitStop!
     : safeEntry > 0
       ? normalizedDirection === "LONG"
         ? Math.max(0, safeEntry - stopDistancePrice)
@@ -419,29 +423,14 @@ export function computeCanonicalPositionSizing(input: CanonicalSizingInput): Can
   const appliedCaps: CanonicalSizingCap[] = []
   const riskGateOverridden = input.riskGateOverridden === true
   const verdictNorm = (input.verdict ?? "").trim().toUpperCase()
-
   const ctx = input.cryptoRiskContext ?? null
-  const cryptoTargetVol =
-    typeof ctx?.targetVolPct === "number" && Number.isFinite(ctx.targetVolPct) && ctx.targetVolPct > 0
-      ? ctx.targetVolPct
-      : typeof ctx?.target_vol_pct === "number" &&
-          Number.isFinite(ctx.target_vol_pct) &&
-          ctx.target_vol_pct > 0
-        ? ctx.target_vol_pct
-        : typeof input.targetVolPct === "number" &&
-            Number.isFinite(input.targetVolPct) &&
-            input.targetVolPct > 0
-          ? input.targetVolPct
-          : 40
-
-  const tradfiTargetVol =
-    typeof input.targetVolPct === "number" &&
-    Number.isFinite(input.targetVolPct) &&
-    input.targetVolPct > 0
-      ? input.targetVolPct
-      : 15
-
-  const targetVolPct = isCrypto ? cryptoTargetVol : tradfiTargetVol
+  const cryptoTargetVol = posNum(ctx?.targetVolPct) ?? posNum(ctx?.target_vol_pct) ?? posNum(input.targetVolPct) ?? 40
+  const targetVolPct = isCrypto ? cryptoTargetVol : (posNum(input.targetVolPct) ?? 15)
+  const hasConflictScalar =
+    typeof input.conflictScalar === "number" &&
+    Number.isFinite(input.conflictScalar) &&
+    input.conflictScalar >= 0 &&
+    input.conflictScalar < 1
   let rawVolScalar = 1.0
   let scalar = 1.0
 
@@ -482,7 +471,7 @@ export function computeCanonicalPositionSizing(input: CanonicalSizingInput): Can
           capValue: 0,
           detail: "Crypto HEADWIND verdict prohibits long entries (0.00x)."
         })
-      } else {
+      } else if (!hasConflictScalar) {
         const rawShortCap = ctx?.headwindMaxShortScale ?? ctx?.headwind_max_short_scale
         const maxShortCap =
           typeof rawShortCap === "number" && Number.isFinite(rawShortCap) && rawShortCap > 0
@@ -544,13 +533,8 @@ export function computeCanonicalPositionSizing(input: CanonicalSizingInput): Can
     })
   }
 
-  if (
-    typeof input.conflictScalar === "number" &&
-    Number.isFinite(input.conflictScalar) &&
-    input.conflictScalar >= 0 &&
-    input.conflictScalar < 1
-  ) {
-    const clampedConflict = Math.max(0, Math.min(1, input.conflictScalar))
+  if (hasConflictScalar) {
+    const clampedConflict = Math.max(0, Math.min(1, input.conflictScalar!))
     scalar *= clampedConflict
     appliedCaps.push({
       code: "CONFLICT_RULEBOOK_SCALAR",
@@ -562,7 +546,7 @@ export function computeCanonicalPositionSizing(input: CanonicalSizingInput): Can
   }
 
   const wfNorm = (input.walkforwardStatus ?? "").trim().toUpperCase()
-  if (wfNorm === "UNDERPERFORMING" || wfNorm === "DECAYING") {
+  if (!hasConflictScalar && (wfNorm === "UNDERPERFORMING" || wfNorm === "DECAYING")) {
     scalar *= 0.5
     appliedCaps.push({
       code: "WALKFORWARD_UNDERPERFORMING_HAIRCUT",
@@ -591,12 +575,18 @@ export function computeCanonicalPositionSizing(input: CanonicalSizingInput): Can
   const effectiveRiskScalar = roundTo(Math.max(0, scalar), 4)
   const effectiveRiskPct = roundTo(safeBudgetPct * effectiveRiskScalar, 4)
   const riskUsd = roundTo(safeEquity * (effectiveRiskPct / 100), 2)
-  const units =
-    riskUsd > 0 && stopDistancePrice > 0 ? roundTo(riskUsd / stopDistancePrice, 6) : 0
-  const notionalUsd =
-    units > 0 && safeEntry > 0 ? roundTo(units * safeEntry, 2) : 0
-  const lots =
-    units > 0 && contractMultiplier > 0 ? roundTo(units / contractMultiplier, 4) : 0
+  const fxSized = computeFxNotionalAndUnits({
+    symbol: canonicalSymbol,
+    entryPrice: safeEntry,
+    stopDistancePrice,
+    riskUsd,
+    contractMultiplier,
+    quoteToUsdRate: input.quoteToUsdRate,
+    spotPriceMap: input.fxSpotRates
+  })
+  const units = fxSized.units
+  const notionalUsd = fxSized.notionalUsd
+  const lots = fxSized.lots
   const marginLeverageRatio =
     safeEquity > 0 && notionalUsd > 0 ? roundTo(notionalUsd / safeEquity, 4) : 0
   const baseHeatPct =

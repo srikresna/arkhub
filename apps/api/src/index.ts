@@ -56,7 +56,13 @@ const mediaLimiter = new SlidingWindowRateLimiter(
 const WATCH_RATE_LIMIT_WINDOW_MS = 60_000
 const watchComputeLimiter = new SlidingWindowRateLimiter(60, WATCH_RATE_LIMIT_WINDOW_MS)
 const watchQuantLimiter = new SlidingWindowRateLimiter(180, WATCH_RATE_LIMIT_WINDOW_MS)
+const watchAlertsReadLimiter = new SlidingWindowRateLimiter(600, WATCH_RATE_LIMIT_WINDOW_MS)
 const watchAlertsLimiter = new SlidingWindowRateLimiter(120, WATCH_RATE_LIMIT_WINDOW_MS)
+
+export function isWatchAlertsReadOnlyPath(pathname: string, method: string): boolean {
+  if (method.toUpperCase() !== "GET") return false
+  return pathname === "/api/watch/alerts/history" || pathname === "/api/watch/alerts/status"
+}
 const quantV1Limiter = new SlidingWindowRateLimiter(120, WATCH_RATE_LIMIT_WINDOW_MS)
 const ogLimiter = new SlidingWindowRateLimiter(60, WATCH_RATE_LIMIT_WINDOW_MS)
 const publicApiLimiter = new SlidingWindowRateLimiter(60, WATCH_RATE_LIMIT_WINDOW_MS)
@@ -319,8 +325,11 @@ export const app = new Elysia({ name: "phark.api", aot: true, normalize: true })
       )
     }
     if (pathname.startsWith("/api/watch/alerts/")) {
+      const limiter = isWatchAlertsReadOnlyPath(pathname, method)
+        ? watchAlertsReadLimiter
+        : watchAlertsLimiter
       return checkRateLimitInOnRequest(
-        watchAlertsLimiter,
+        limiter,
         request,
         pathname,
         set,

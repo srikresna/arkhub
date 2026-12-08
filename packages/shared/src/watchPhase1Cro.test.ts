@@ -173,13 +173,28 @@ describe("Phase 1 Shared: Canonical Sizing Engine", () => {
       maxCorrWithOpenBook: 0.85,
       currentBookHeatPct: 1.5
     })
-    expect(haircuts.effectiveRiskScalar).toBeCloseTo(0.125, 4)
-    expect(haircuts.riskUsd).toBeCloseTo(250, 2)
-    expect(haircuts.projectedBookHeatPct).toBeCloseTo(1.75, 4)
+    expect(haircuts.effectiveRiskScalar).toBeCloseTo(0.25, 4)
+    expect(haircuts.riskUsd).toBeCloseTo(500, 2)
+    expect(haircuts.projectedBookHeatPct).toBeCloseTo(2.0, 4)
     expect(haircuts.lots).toBeCloseTo(haircuts.units / 50, 4)
-    expect(haircuts.appliedCaps.map((c) => c.code)).toContain("WALKFORWARD_UNDERPERFORMING_HAIRCUT")
+    expect(haircuts.appliedCaps.map((c) => c.code)).not.toContain("WALKFORWARD_UNDERPERFORMING_HAIRCUT")
     expect(haircuts.appliedCaps.map((c) => c.code)).toContain("OPEN_BOOK_CORR_HAIRCUT")
     expect(haircuts.appliedCaps.map((c) => c.code)).toContain("CONFLICT_RULEBOOK_SCALAR")
+
+    const standaloneWf = computeCanonicalPositionSizing({
+      accountEquityUsd: 100_000,
+      riskBudgetPct: 2.0,
+      entryPrice: 6000,
+      direction: "LONG",
+      assetSymbol: "ES1",
+      canonicalAtr14: 40,
+      walkforwardStatus: "UNDERPERFORMING",
+      maxCorrWithOpenBook: 0.85,
+      currentBookHeatPct: 1.5
+    })
+    expect(standaloneWf.effectiveRiskScalar).toBeCloseTo(0.25, 4)
+    expect(standaloneWf.appliedCaps.map((c) => c.code)).toContain("WALKFORWARD_UNDERPERFORMING_HAIRCUT")
+    expect(standaloneWf.appliedCaps.map((c) => c.code)).toContain("OPEN_BOOK_CORR_HAIRCUT")
   })
 })
 

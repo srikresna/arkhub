@@ -72,15 +72,9 @@ export function extractRegimeState(payload: Record<string, unknown> | null): {
 } {
   if (!payload) {
     return {
-      label: null,
-      quadrant: null,
-      score: null,
-      cashDrain: false,
-      ebpGuard: false,
-      sofrGate: false,
-      cashDrainExplicit: null,
-      ebpGuardExplicit: null,
-      sofrGateExplicit: null
+      label: null, quadrant: null, score: null,
+      cashDrain: false, ebpGuard: false, sofrGate: false,
+      cashDrainExplicit: null, ebpGuardExplicit: null, sofrGateExplicit: null
     }
   }
   const regimeObj = asAlertRecord(payload.regime)
@@ -295,9 +289,11 @@ export function detectIngestAlertEvents(input: {
   }
 
   let anyRiskGateFlipped = false
+  const flippedGateSymbols = new Set<string>()
 
   if (ebpTransition.comparable && ebpTransition.prev !== ebpTransition.next) {
     anyRiskGateFlipped = true
+    flippedGateSymbols.add("EBP")
     alerts.push({
       userId: null,
       eventType: "RISK_GATE_FLIP",
@@ -313,6 +309,7 @@ export function detectIngestAlertEvents(input: {
 
   if (sofrTransition.comparable && sofrTransition.prev !== sofrTransition.next) {
     anyRiskGateFlipped = true
+    flippedGateSymbols.add("SOFR")
     alerts.push({
       userId: null,
       eventType: "RISK_GATE_FLIP",
@@ -328,6 +325,7 @@ export function detectIngestAlertEvents(input: {
 
   if (cashDrainTransition.comparable && cashDrainTransition.prev !== cashDrainTransition.next) {
     anyRiskGateFlipped = true
+    flippedGateSymbols.add("CASH_DRAIN")
     alerts.push({
       userId: null,
       eventType: "RISK_GATE_FLIP",
@@ -345,6 +343,7 @@ export function detectIngestAlertEvents(input: {
     const prevAsset = prevAssets.get(sym)
     if (prevAsset && prevAsset.cryptoVeto !== nextAsset.cryptoVeto) {
       anyRiskGateFlipped = true
+      flippedGateSymbols.add(sym)
       alerts.push({
         userId: null,
         eventType: "RISK_GATE_FLIP",
@@ -379,24 +378,27 @@ export function detectIngestAlertEvents(input: {
       continue
     }
 
-    if (rule.ruleType === "RISK_GATE_FLIP" && anyRiskGateFlipped) {
-      alerts.push({
-        userId: rule.userId,
-        eventType: "RISK_GATE_FLIP",
-        severity: "critical",
-        symbol: rule.symbol ?? null,
-        title: `${rule.name}: Macro Risk Gate state changed`,
-        detail: "One or more macro risk gates (EBP / SOFR / Cash-Drain / RQ-03) flipped on latest ingest.",
-        deliveredChannels: channels,
-        channel: rule.channel
-      })
+    if (rule.ruleType === "RISK_GATE_FLIP") {
+      const ruleSym = rule.symbol?.trim().toUpperCase() || null
+      const matchesGate = ruleSym === null ? anyRiskGateFlipped : flippedGateSymbols.has(ruleSym)
+      if (matchesGate) {
+        alerts.push({
+          userId: rule.userId,
+          eventType: "RISK_GATE_FLIP",
+          severity: "critical",
+          symbol: ruleSym,
+          title: `${rule.name}: Macro Risk Gate state changed`,
+          detail: ruleSym
+            ? `Risk gate state flipped for ${ruleSym} on latest ingest.`
+            : "One or more macro risk gates (EBP / SOFR / Cash-Drain / RQ-03) flipped on latest ingest.",
+          deliveredChannels: channels,
+          channel: rule.channel
+        })
+      }
       continue
     }
 
-    if (
-      (rule.ruleType === "ASSET_SCORE_CROSS" || rule.ruleType === "CUSTOM_THRESHOLD") &&
-      rule.threshold !== null
-    ) {
+    if ((rule.ruleType === "ASSET_SCORE_CROSS" || rule.ruleType === "CUSTOM_THRESHOLD") && rule.threshold !== null) {
       const sym = rule.symbol?.trim().toUpperCase() ?? null
       const prevVal = sym ? (prevAssets.get(sym)?.score ?? null) : prevRegime.score
       const nextVal = sym ? (nextAssets.get(sym)?.score ?? null) : nextRegime.score
@@ -407,8 +409,17 @@ export function detectIngestAlertEvents(input: {
         triggered = prevVal !== null ? prevVal < rule.threshold && nextVal >= rule.threshold : nextVal >= rule.threshold
       } else if (rule.direction === "below") {
         triggered = prevVal !== null ? prevVal > rule.threshold && nextVal <= rule.threshold : nextVal <= rule.threshold
+      } else if (rule.direction === "gt" || rule.direction === "z_gt") {
+        triggered = prevVal !== null ? prevVal <= rule.threshold && nextVal > rule.threshold : nextVal > rule.threshold
+      } else if (rule.direction === "lt" || rule.direction === "z_lt") {
+        triggered = prevVal !== null ? prevVal >= rule.threshold && nextVal < rule.threshold : nextVal < rule.threshold
       } else if (rule.direction === "change") {
         triggered = prevVal !== null && Math.abs(nextVal - prevVal) >= Math.abs(rule.threshold)
+      } else if (rule.direction === "pct_change_gt") {
+        triggered =
+          prevVal !== null &&
+          Math.abs(prevVal) > 1e-12 &&
+          ((nextVal - prevVal) / Math.abs(prevVal)) * 100 > rule.threshold
       }
 
       if (triggered) {
@@ -429,7 +440,7 @@ export function detectIngestAlertEvents(input: {
   return alerts
 }
 
-function resolveConfiguredBroadcastChannel(
+export function resolveConfiguredBroadcastChannel(
   env?: Readonly<Record<string, string | undefined>>
 ): WatchAlertChannel {
   const status = getAlertDeliveryStatus(env)
@@ -596,32 +607,17 @@ export function sendTestWatchAlert(
 
     const delivery = yield* Effect.promise(() =>
       deliverWatchAlert(
-        {
-          channel,
-          title,
-          detail,
-          severity: "info",
-          symbol: null,
-          eventType: "TEST_DELIVERY"
-        },
+        { channel, title, detail, severity: "info", symbol: null, eventType: "TEST_DELIVERY" },
         deliveryOptions
       )
     )
-
     const dbService = yield* DbService
     yield* dbService.query(
       (db) =>
         db.insert(watchAlertHistory).values({
-          id: randomUUID(),
-          userId,
-          eventType: "TEST_DELIVERY",
-          severity: "info",
-          symbol: null,
-          title,
-          detail,
-          deliveredChannels: [...delivery.deliveredChannels],
-          readAt: null,
-          createdAt: now
+          id: randomUUID(), userId, eventType: "TEST_DELIVERY", severity: "info",
+          symbol: null, title, detail, deliveredChannels: [...delivery.deliveredChannels],
+          readAt: null, createdAt: now
         }),
       "insertWatchTestAlertHistory"
     )

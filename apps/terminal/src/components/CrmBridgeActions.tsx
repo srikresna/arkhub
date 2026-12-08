@@ -44,11 +44,89 @@ import {
   type CrmBridgeSizingDraft
 } from "./CrmBridgeModal"
 
+export type CrmTradeMarketLabel = "forex" | "crypto" | "futures"
+
+export interface CrmBridgeSizingPrefill {
+  readonly direction?: TradeDirection
+  readonly entryPrice?: number | null
+  readonly stopLoss?: number | null
+  readonly takeProfit?: number | null
+  readonly riskAmount?: number | null
+  readonly positionSize?: number | null
+  readonly sizeUnit?: string | null
+  readonly contractMultiplier?: number | null
+  readonly accountEquityAtEntry?: number | null
+}
+
 export function mapWatchGroupToAssetClass(group: AssetImpactItem["group"]): AssetClass {
   if (group === "FX" || group === "FX_CROSS") return "forex"
   if (group === "INDICES") return "indices"
   if (group === "CRYPTO") return "crypto"
   return "commodities"
+}
+
+export function mapWatchGroupToMarket(group: AssetImpactItem["group"] | string): CrmTradeMarketLabel {
+  const norm = String(group ?? "").trim().toUpperCase()
+  if (norm === "FX" || norm === "FX_MAJOR" || norm === "FX_CROSS" || norm === "FOREX") return "forex"
+  if (norm === "CRYPTO") return "crypto"
+  return "futures"
+}
+
+export function resolveSnapshotDivergenceClass(
+  rawDivergenceClass: string | null | undefined,
+  score20d: number | null | undefined
+): string | null {
+  const trimmed = typeof rawDivergenceClass === "string" ? rawDivergenceClass.trim() : ""
+  if (!trimmed) return null
+  const upper = trimmed.toUpperCase()
+  const hasScore = typeof score20d === "number" && Number.isFinite(score20d)
+  if (upper === "ALIGNED_BEARISH") {
+    if (hasScore && score20d >= 20) return "OPPOSING_BEARISH_FLOW"
+    if (hasScore && score20d <= -20) return "ALIGNED_BEARISH"
+    return "BEARISH_FLOW"
+  }
+  if (upper === "ALIGNED_BULLISH") {
+    if (hasScore && score20d <= -20) return "OPPOSING_BULLISH_FLOW"
+    if (hasScore && score20d >= 20) return "ALIGNED_BULLISH"
+    return "BULLISH_FLOW"
+  }
+  return upper
+}
+
+export function buildPrefilledSizingDraft(
+  asset: AssetImpactItem,
+  entryRef: number | null,
+  stopLossRef: number | null,
+  prefill?: CrmBridgeSizingPrefill | null
+): CrmBridgeSizingDraft {
+  const resolvedEntry = prefill?.entryPrice ?? entryRef
+  const resolvedStop = prefill?.stopLoss ?? stopLossRef
+  const priceDigits =
+    resolvedEntry !== null && Math.abs(resolvedEntry) < 20
+      ? 5
+      : resolvedEntry !== null && Math.abs(resolvedEntry) < 500
+        ? 3
+        : 2
+  const qtyDigits = asset.group === "CRYPTO" ? 4 : 3
+  const fmt = (val: number | null | undefined, digits: number) =>
+    typeof val === "number" && Number.isFinite(val) ? String(Number(val.toFixed(digits))) : ""
+  const mult =
+    typeof prefill?.contractMultiplier === "number" &&
+    Number.isFinite(prefill.contractMultiplier) &&
+    prefill.contractMultiplier > 0
+      ? prefill.contractMultiplier
+      : getDefaultContractMultiplier(asset.symbol)
+  return {
+    ...EMPTY_CRM_SIZING_DRAFT,
+    entryPrice: fmt(resolvedEntry, priceDigits),
+    stopLoss: fmt(resolvedStop, priceDigits),
+    takeProfit: fmt(prefill?.takeProfit, priceDigits),
+    riskAmount: fmt(prefill?.riskAmount, 2),
+    positionSize: fmt(prefill?.positionSize, qtyDigits),
+    sizeUnit: prefill?.sizeUnit || getDefaultSizeUnit(asset.group),
+    contractMultiplier: String(mult),
+    accountEquityAtEntry: fmt(prefill?.accountEquityAtEntry, 2)
+  }
 }
 
 export function useCrmSync() {
@@ -58,16 +136,12 @@ export function useCrmSync() {
       try {
         return await crmApi.listMyPlans()
       } catch {
-        return {
-          currentPeriods: { daily: "", weekly: "", monthly: "" },
-          plans: [] as readonly CrmTradingPlanItem[]
-        }
+        return { currentPeriods: { daily: "", weekly: "", monthly: "" }, plans: [] as readonly CrmTradingPlanItem[] }
       }
     },
     staleTime: 2 * 60_000,
     retry: false
   })
-
   const journalQuery = useQuery({
     queryKey: ["crm", "journal", "list"],
     queryFn: async () => {
@@ -80,11 +154,9 @@ export function useCrmSync() {
     staleTime: 2 * 60_000,
     retry: false
   })
-
   const activePlans = useMemo(() => {
     const cur = plansQuery.data?.currentPeriods
-    const list = plansQuery.data?.plans ?? []
-    return list.filter((p) => {
+    return (plansQuery.data?.plans ?? []).filter((p) => {
       if (p.reviewOutcome !== "pending") return false
       if (!cur) return true
       if (p.periodType === "daily") return p.periodKey === cur.daily
@@ -92,17 +164,11 @@ export function useCrmSync() {
       return p.periodKey === cur.monthly
     })
   }, [plansQuery.data])
-
   const openTrades = useMemo(
     () => (journalQuery.data?.trades ?? []).filter((tr) => tr.closedAt === null),
     [journalQuery.data]
   )
-
-  return {
-    activePlans,
-    openTrades,
-    isLoading: plansQuery.isPending || journalQuery.isPending
-  }
+  return { activePlans, openTrades, isLoading: plansQuery.isPending || journalQuery.isPending }
 }
 
 export interface CrmAssetSyncStatus {
@@ -131,58 +197,28 @@ export function evaluateCrmSyncForAsset(
     .filter((entry) => entry.mapped.asset === sym)
   const matchedPlans = matchedPlanEntries.map((entry) => entry.plan)
   const matchedTrades = matchedTradeEntries.map((entry) => entry.trade)
-  const hasActive = matchedPlans.length > 0 || matchedTrades.length > 0
-
-  if (!hasActive) {
-    return {
-      activePlans: [],
-      openTrades: [],
-      hasActive: false,
-      hasConflict: false,
-      severity: "none",
-      summaryId: "",
-      summaryEn: ""
-    }
+  if (matchedPlans.length === 0 && matchedTrades.length === 0) {
+    return { activePlans: [], openTrades: [], hasActive: false, hasConflict: false, severity: "none", summaryId: "", summaryEn: "" }
   }
-
   const hasLongExposure =
-    matchedTradeEntries.some(({ trade, mapped }) =>
-      mapped.sign === -1 ? trade.direction === "short" : trade.direction === "long"
-    ) ||
-    matchedPlanEntries.some(({ plan, mapped }) =>
-      mapped.sign === -1 ? plan.bias === "bearish" : plan.bias === "bullish"
-    )
+    matchedTradeEntries.some(({ trade, mapped }) => (mapped.sign === -1 ? trade.direction === "short" : trade.direction === "long")) ||
+    matchedPlanEntries.some(({ plan, mapped }) => (mapped.sign === -1 ? plan.bias === "bearish" : plan.bias === "bullish"))
   const hasShortExposure =
-    matchedTradeEntries.some(({ trade, mapped }) =>
-      mapped.sign === -1 ? trade.direction === "long" : trade.direction === "short"
-    ) ||
-    matchedPlanEntries.some(({ plan, mapped }) =>
-      mapped.sign === -1 ? plan.bias === "bullish" : plan.bias === "bearish"
-    )
-
+    matchedTradeEntries.some(({ trade, mapped }) => (mapped.sign === -1 ? trade.direction === "long" : trade.direction === "short")) ||
+    matchedPlanEntries.some(({ plan, mapped }) => (mapped.sign === -1 ? plan.bias === "bullish" : plan.bias === "bearish"))
   const fightsVeto = hasVeto && hasLongExposure
   const fightsHeadwind = verdict === "HEADWIND" && hasLongExposure
   const fightsTailwind = verdict === "TAILWIND" && hasShortExposure
-
   if (fightsVeto) {
     return {
-      activePlans: matchedPlans,
-      openTrades: matchedTrades,
-      hasActive: true,
-      hasConflict: true,
-      severity: "danger",
+      activePlans: matchedPlans, openTrades: matchedTrades, hasActive: true, hasConflict: true, severity: "danger",
       summaryId: `Open Trade / Plan Long ${sym} melawan Proteksi Risiko Kripto aktif.`,
       summaryEn: `Active Long Trade / Plan on ${sym} conflicts with live Crypto Risk Guardrail.`
     }
   }
-
   if (fightsHeadwind || fightsTailwind) {
     return {
-      activePlans: matchedPlans,
-      openTrades: matchedTrades,
-      hasActive: true,
-      hasConflict: true,
-      severity: "warn",
+      activePlans: matchedPlans, openTrades: matchedTrades, hasActive: true, hasConflict: true, severity: "warn",
       summaryId: fightsHeadwind
         ? `Open Trade / Plan Long ${sym} kini berhadapan dengan HEADWIND makro baru.`
         : `Open Trade / Plan Short ${sym} kini melawan TAILWIND makro baru.`,
@@ -191,13 +227,8 @@ export function evaluateCrmSyncForAsset(
         : `Active Short Trade / Plan on ${sym} now opposes a fresh macro TAILWIND.`
     }
   }
-
   return {
-    activePlans: matchedPlans,
-    openTrades: matchedTrades,
-    hasActive: true,
-    hasConflict: false,
-    severity: "aligned",
+    activePlans: matchedPlans, openTrades: matchedTrades, hasActive: true, hasConflict: false, severity: "aligned",
     summaryId: `Plan / Trade Aktif (${matchedTrades.length} trade · ${matchedPlans.length} plan) searah makro.`,
     summaryEn: `Active Plan / Trade (${matchedTrades.length} trade · ${matchedPlans.length} plan) aligned with macro.`
   }
@@ -213,33 +244,15 @@ export function CrmReverseSyncPill({
   const { locale } = useTerminal()
   const isId = locale === "id"
   if (!status.hasActive) return null
-
   if (compact) {
+    const variant = status.severity === "danger" ? "loss" : status.severity === "warn" ? "warn" : "phi"
     return (
-      <Badge
-        variant={
-          status.severity === "danger"
-            ? "loss"
-            : status.severity === "warn"
-              ? "warn"
-              : "phi"
-        }
-        className="gap-1 text-[9px]"
-      >
+      <Badge variant={variant} className="gap-1 text-[9px]">
         {status.hasConflict && <WarningCircle size={10} weight="fill" />}
-        <span>
-          {status.hasConflict
-            ? isId
-              ? "Konflik Plan"
-              : "Plan Conflict"
-            : isId
-              ? "Plan Aktif"
-              : "Active Plan"}
-        </span>
+        <span>{status.hasConflict ? (isId ? "Konflik Plan" : "Plan Conflict") : (isId ? "Plan Aktif" : "Active Plan")}</span>
       </Badge>
     )
   }
-
   return (
     <div
       className={cn(
@@ -264,12 +277,7 @@ export function CrmReverseSyncPill({
           <span className="font-medium">{isId ? status.summaryId : status.summaryEn}</span>
         </div>
       </div>
-      <a
-        href={buildHubUrl()}
-        target="_blank"
-        rel="noreferrer"
-        className="font-mono-num inline-flex items-center gap-1 text-[11px] underline"
-      >
+      <a href={buildHubUrl()} target="_blank" rel="noreferrer" className="font-mono-num inline-flex items-center gap-1 text-[11px] underline">
         <span>ΦARK Hub</span>
         <ArrowSquareOut size={11} />
       </a>
@@ -277,8 +285,12 @@ export function CrmReverseSyncPill({
   )
 }
 
+type CrmWatchSnapshotWithAssetClass = TradeWatchSnapshot & {
+  readonly assetClass?: AssetClass
+}
+
 type CrmTradeMetadataWithWatch = CreateCrmTradePayload["metadata"] & {
-  readonly watchSnapshot?: TradeWatchSnapshot | null
+  readonly watchSnapshot?: CrmWatchSnapshotWithAssetClass | null
 }
 
 interface CrmBridgeActionsProps {
@@ -290,6 +302,10 @@ interface CrmBridgeActionsProps {
   readonly keyLevelsHint?: string | null
   readonly actionRow?: NormalizedActionSheetRow | null
   readonly compactJournalOnly?: boolean
+  readonly sizingPrefill?: CrmBridgeSizingPrefill | null
+  readonly triggerLabelId?: string
+  readonly triggerLabelEn?: string
+  readonly triggerVariant?: "phi" | "outline" | "secondary"
 }
 
 export function CrmBridgeActions({
@@ -300,7 +316,11 @@ export function CrmBridgeActions({
   quadrant,
   keyLevelsHint,
   actionRow: explicitActionRow,
-  compactJournalOnly = false
+  compactJournalOnly = false,
+  sizingPrefill = null,
+  triggerLabelId,
+  triggerLabelEn,
+  triggerVariant = "outline"
 }: CrmBridgeActionsProps) {
   const { locale } = useTerminal()
   const isId = locale === "id"
@@ -338,19 +358,24 @@ export function CrmBridgeActions({
   const [capturedAt, setCapturedAt] = useState<string>(() => new Date().toISOString())
   const [feedback, setFeedback] = useState<{ readonly kind: "ok" | "err"; readonly msg: string } | null>(null)
 
-  const liveWatchSnapshot = useMemo(
-    () =>
-      buildWatchSnapshotPayload({
-        asset,
-        direction,
-        liveScore,
-        regimeScore,
-        quadrant,
-        actionRow: resolvedActionRow,
-        capturedAt
-      }),
-    [asset, direction, liveScore, regimeScore, quadrant, resolvedActionRow, capturedAt]
-  )
+  const liveWatchSnapshot = useMemo<CrmWatchSnapshotWithAssetClass>(() => {
+    const base = buildWatchSnapshotPayload({
+      asset,
+      direction,
+      liveScore,
+      regimeScore,
+      quadrant,
+      actionRow: resolvedActionRow,
+      capturedAt
+    })
+    return {
+      ...base,
+      assetClass: mapWatchGroupToAssetClass(asset.group),
+      divergenceClass: resolveSnapshotDivergenceClass(base.divergenceClass, base.score20d)
+    }
+  }, [asset, direction, liveScore, regimeScore, quadrant, resolvedActionRow, capturedAt])
+
+  const marketLabel = mapWatchGroupToMarket(asset.group)
 
   const buildMacroNarrative = () => {
     const topDrivers = asset.drivers.slice(0, 3).map((d) => `${d.label} (${d.reading})`)
@@ -373,38 +398,28 @@ export function CrmBridgeActions({
       Number.isFinite(asset.active_drivers_now.total_r2_pct)
         ? `${asset.active_drivers_now.total_r2_pct.toFixed(1)}% total${topShapley.length > 0 ? ` (${topShapley.join(", ")})` : ""}`
         : "N/A"
-
-    const lines = [
-      `[ΦARK WATCH Snapshot · ${asset.symbol} · EOD ${asset.price_eod?.as_of ?? "latest"}]`,
+    return [
+      `[ΦARK WATCH Snapshot · ${asset.symbol} · ${humanizeStatusToken(marketLabel)} · EOD ${asset.price_eod?.as_of ?? "latest"}]`,
       `Macro Backdrop: Regime ${regimeScore !== null ? formatSigned(regimeScore, 2) : "N/A"} · Dalio Quadrant ${quadrantLabel}`,
       `Horizon Verdict: 20D PIT ${verdictLabel} (${formatSigned(liveScore, 0)}) vs 1–5D Fast ${fastLabel}`,
       `Top Drivers: ${topDrivers.join(" | ") || "N/A"}`,
       `Exact Shapley R²: ${totalR2Text}`,
       gateNote
-    ]
-    return lines.join("\n")
+    ].join("\n")
   }
 
   const openModal = (nextMode: "plan" | "journal") => {
     const row = resolvedActionRow
     const defaultBias: PlanBias =
-      row?.direction === "LONG"
-        ? "bullish"
-        : row?.direction === "SHORT"
-          ? "bearish"
-          : liveVerdict === "TAILWIND"
-            ? "bullish"
-            : liveVerdict === "HEADWIND"
-              ? "bearish"
-              : "neutral"
+      row?.direction === "LONG" ? "bullish"
+        : row?.direction === "SHORT" ? "bearish"
+          : liveVerdict === "TAILWIND" ? "bullish"
+            : liveVerdict === "HEADWIND" ? "bearish" : "neutral"
     const defaultDir: TradeDirection =
-      row?.direction === "SHORT"
-        ? "short"
-        : row?.direction === "LONG"
-          ? "long"
-          : liveVerdict === "HEADWIND"
-            ? "short"
-            : "long"
+      sizingPrefill?.direction ??
+      (row?.direction === "SHORT" ? "short"
+        : row?.direction === "LONG" ? "long"
+          : liveVerdict === "HEADWIND" ? "short" : "long")
     setBias(defaultBias)
     setDirection(defaultDir)
     setCapturedAt(new Date().toISOString())
@@ -418,7 +433,7 @@ export function CrmBridgeActions({
       keyLevelsHint ||
         (asset.price_eod ? `EOD Close ${formatPrice(asset.price_eod.close)} · 52W Pos ${range52wText}` : "")
     )
-    const entryRef = row?.entryTrigger ?? asset.price_eod?.close ?? null
+    const entryRef = sizingPrefill?.entryPrice ?? row?.entryTrigger ?? asset.price_eod?.close ?? null
     const stopPrefill = resolveBridgeStopPrefill({
       asset,
       direction: defaultDir,
@@ -426,10 +441,11 @@ export function CrmBridgeActions({
       liveVerdict,
       actionRow: row
     })
-    setStopLossHint(stopPrefill.hint)
+    const resolvedStop = sizingPrefill?.stopLoss ?? stopPrefill.stopLoss
+    setStopLossHint(sizingPrefill?.stopLoss != null ? "VolSizing 1.5× True-ATR" : stopPrefill.hint)
     setInvalidation(
-      stopPrefill.stopLoss !== null
-        ? `${formatPrice(stopPrefill.stopLoss, entryRef ?? undefined)}${row?.invalidationReason ? ` (${row.invalidationReason})` : ""}`
+      resolvedStop !== null
+        ? `${formatPrice(resolvedStop, entryRef ?? undefined)}${row?.invalidationReason ? ` (${row.invalidationReason})` : ""}`
         : liveVerdict === "TAILWIND"
           ? isId
             ? "Batal jika skor 20D turun ke HEADWIND atau struktur swing low ditembus."
@@ -445,13 +461,7 @@ export function CrmBridgeActions({
           ? "Konfirmasi LTF setelah 1–5D Fast Bias searah dengan 20D PIT dan bebas rilis HIGH-Impact."
           : "LTF confirmation once 1–5D Fast Bias aligns with 20D PIT outside HIGH-impact release windows."
     )
-    setSizing({
-      ...EMPTY_CRM_SIZING_DRAFT,
-      entryPrice: entryRef !== null ? String(entryRef) : "",
-      stopLoss: stopPrefill.stopLoss !== null ? String(stopPrefill.stopLoss) : "",
-      sizeUnit: getDefaultSizeUnit(asset.group),
-      contractMultiplier: String(getDefaultContractMultiplier(asset.symbol))
-    })
+    setSizing(buildPrefilledSizingDraft(asset, entryRef, resolvedStop, sizingPrefill))
     setFeedback(null)
     setMode(nextMode)
   }
@@ -528,6 +538,7 @@ export function CrmBridgeActions({
     } else if (mode === "journal") {
       const tags = [
         "watch-bridge",
+        marketLabel,
         liveVerdict.toLowerCase(),
         ...(quadrant ? [quadrant.toLowerCase().replace(/\s+/g, "-")] : [])
       ]
@@ -548,7 +559,7 @@ export function CrmBridgeActions({
       const accountEquityAtEntry = parseOptionalNumInput(sizing.accountEquityAtEntry)
       const metadata: CrmTradeMetadataWithWatch = {
         market: "futures",
-        bias: `${liveVerdict} (${formatSigned(liveScore, 0)}) · ${quadrant ?? "Macro"}`,
+        bias: `${humanizeStatusToken(marketLabel)} · ${liveVerdict} (${formatSigned(liveScore, 0)}) · ${quadrant ?? "Macro"}`,
         narrative: narrative.trim(),
         confluence: keyLevels.trim() || undefined,
         watchSnapshot: liveWatchSnapshot
@@ -579,13 +590,13 @@ export function CrmBridgeActions({
     <>
       {compactJournalOnly ? (
         <Button
-          variant="outline"
+          variant={triggerVariant}
           size="xs"
           onClick={() => openModal("journal")}
           className="min-h-[32px] gap-1 whitespace-nowrap sm:min-h-7"
         >
           <Notebook size={12} />
-          <span>{isId ? "Log CRM" : "Log to CRM"}</span>
+          <span>{isId ? (triggerLabelId ?? "Log CRM") : (triggerLabelEn ?? "Log to CRM")}</span>
         </Button>
       ) : (
         <div className="flex flex-wrap items-center gap-1.5">

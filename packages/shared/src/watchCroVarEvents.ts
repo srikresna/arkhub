@@ -64,6 +64,7 @@ export const CRO_Z_95 = 1.6448536
 export const CRO_Z_99 = 2.3263479
 export const CRO_ES_95 = 2.0627128
 export const CRO_ES_99 = 2.6652142
+const DJKS_ABS_MOVE_FACTOR = Math.sqrt(2 / Math.PI)
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null
@@ -76,6 +77,32 @@ function asFiniteNum(v: unknown): number | null {
     if (Number.isFinite(n)) return n
   }
   return null
+}
+
+function parseUtcTimestampMs(raw: string): number {
+  const trimmed = raw.trim()
+  if (!trimmed) return Number.NaN
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(trimmed)) {
+    return Date.parse(`${trimmed.replace(" ", "T")}Z`)
+  }
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(trimmed)) {
+    return Date.parse(`${trimmed}Z`)
+  }
+  return Date.parse(trimmed)
+}
+
+function extractSigmaJPctFromRecord(obj: Record<string, unknown> | null): number | null {
+  if (!obj) return null
+  const directPct = asFiniteNum(obj.sigmaJPct ?? obj.sigma_j_pct)
+  if (directPct !== null && directPct > 0) return directPct
+  const decimalSigmaJ = asFiniteNum(obj.sigmaJ ?? obj.sigma_j)
+  if (decimalSigmaJ !== null && decimalSigmaJ > 0) return decimalSigmaJ * 100
+  const expectedAbsPct = asFiniteNum(obj.expectedAbsMovePct ?? obj.expected_abs_move_pct)
+  if (expectedAbsPct !== null && expectedAbsPct > 0) return expectedAbsPct / DJKS_ABS_MOVE_FACTOR
+  const legacyPct = asFiniteNum(
+    obj.impliedMovePct ?? obj.implied_move_pct ?? obj.eventMovePct ?? obj.move_pct ?? obj.expectedMovePct
+  )
+  return legacyPct !== null && legacyPct > 0 ? legacyPct : null
 }
 
 export function computeCroHorizonVar(input: {
@@ -182,35 +209,25 @@ export function extractUpcoming72hEvents(
       const r = asRecord(item)
       if (!r) continue
       const sym = String(r.symbol ?? r.asset ?? "").trim().toUpperCase()
-      const move = asFiniteNum(
-        r.sigmaJPct ??
-          r.sigma_j_pct ??
-          r.impliedMovePct ??
-          r.implied_move_pct ??
-          r.eventMovePct ??
-          r.move_pct
-      )
+      const move = extractSigmaJPctFromRecord(r)
       if (sym && move !== null && move > 0) {
         impliedMap[normalizeCrmSymbolWithSign(sym).asset] = move
       }
     }
-  } else if (asRecord(rawImplied)) {
-    for (const [k, val] of Object.entries(rawImplied as Record<string, unknown>)) {
-      const sym = normalizeCrmSymbolWithSign(k).asset
-      const direct = asFiniteNum(val)
-      if (direct !== null && direct > 0) {
-        impliedMap[sym] = direct
-      } else {
-        const obj = asRecord(val)
-        const move = asFiniteNum(
-          obj?.sigmaJPct ??
-            obj?.sigma_j_pct ??
-            obj?.impliedMovePct ??
-            obj?.implied_move_pct ??
-            obj?.eventMovePct ??
-            obj?.expectedMovePct
-        )
-        if (move !== null && move > 0) impliedMap[sym] = move
+  } else {
+    const impliedRec = asRecord(rawImplied)
+    const nestedAssets = asRecord(impliedRec?.assets)
+    const impliedSource = nestedAssets ?? impliedRec
+    if (impliedSource) {
+      for (const [k, val] of Object.entries(impliedSource)) {
+        const sym = normalizeCrmSymbolWithSign(k).asset
+        const direct = asFiniteNum(val)
+        if (direct !== null && direct > 0) {
+          impliedMap[sym] = direct
+        } else {
+          const move = extractSigmaJPctFromRecord(asRecord(val))
+          if (move !== null && move > 0) impliedMap[sym] = move
+        }
       }
     }
   }
@@ -224,7 +241,9 @@ export function extractUpcoming72hEvents(
     const ev = asRecord(rawUpcoming[idx])
     if (!ev) continue
     const scheduledRaw = String(
-      ev.scheduledAtUtc ??
+      ev.scheduledUtc ??
+        ev.scheduled_utc ??
+        ev.scheduledAtUtc ??
         ev.scheduled_at_utc ??
         ev.releaseTsUtc ??
         ev.release_ts_utc ??
@@ -233,7 +252,7 @@ export function extractUpcoming72hEvents(
     ).trim()
     let hoursUntil = asFiniteNum(ev.hoursUntil ?? ev.hours_until)
     if (hoursUntil === null && scheduledRaw) {
-      const ms = Date.parse(scheduledRaw)
+      const ms = parseUtcTimestampMs(scheduledRaw)
       if (Number.isFinite(ms)) {
         hoursUntil = (ms - nowMs) / 3_600_000
       }
@@ -251,15 +270,14 @@ export function extractUpcoming72hEvents(
     )
     if (evAssetMoves) {
       for (const [k, v] of Object.entries(evAssetMoves)) {
-        const num = asFiniteNum(v)
+        const directNum = asFiniteNum(v)
+        const num = directNum !== null && directNum > 0 ? directNum : extractSigmaJPctFromRecord(asRecord(v))
         if (num !== null && num > 0) {
           perAsset[normalizeCrmSymbolWithSign(k).asset] = num
         }
       }
     }
-    const evSingleSigma = asFiniteNum(
-      ev.sigmaJPct ?? ev.sigma_j_pct ?? ev.impliedMovePct ?? ev.implied_move_pct
-    )
+    const evSingleSigma = extractSigmaJPctFromRecord(ev)
     if (evSingleSigma !== null && evSingleSigma > 0 && Object.keys(perAsset).length === 0) {
       perAsset["*"] = evSingleSigma
     }
@@ -312,15 +330,15 @@ export function computeCroPortfolioEventVar(input: {
       const sigma = ev.sigmaJByAssetPct[sym] ?? ev.sigmaJByAssetPct["*"] ?? 0
       if (!Number.isFinite(sigma) || sigma <= 0) continue
       const w = input.equityWeights[i]!
-      const shockPct = w * sigma
-      const absShockPct = Math.abs(shockPct)
-      signedShockVec[i] = shockPct
-      worstPct += absShockPct
+      const shock1SigmaPct = w * sigma
+      const absShockVar95Pct = Math.abs(shock1SigmaPct) * CRO_Z_95
+      signedShockVec[i] = shock1SigmaPct
+      worstPct += absShockVar95Pct
       assetShocks.push({
         symbol: sym,
         sigmaJPct: roundTo(sigma, 3),
-        equityShockPct: roundTo(absShockPct, 3),
-        shockUsd: roundTo((absShockPct / 100) * eq, 2)
+        equityShockPct: roundTo(absShockVar95Pct, 3),
+        shockUsd: roundTo((absShockVar95Pct / 100) * eq, 2)
       })
     }
 
@@ -333,8 +351,8 @@ export function computeCroPortfolioEventVar(input: {
         quad += signedShockVec[i]! * rij * signedShockVec[j]!
       }
     }
-    const corrAdjPct = Math.sqrt(Math.max(0, quad))
-    sumSqCorrPct += corrAdjPct * corrAdjPct
+    const corrAdjVar95Pct = Math.sqrt(Math.max(0, quad)) * CRO_Z_95
+    sumSqCorrPct += corrAdjVar95Pct * corrAdjVar95Pct
     sumWorstPct += worstPct
 
     items.push({
@@ -343,8 +361,8 @@ export function computeCroPortfolioEventVar(input: {
       eventType: ev.eventType ?? "MACRO_EVENT",
       scheduledAtUtc: ev.scheduledAtUtc ?? null,
       hoursUntil: roundTo(Math.max(0, ev.hoursUntil), 2),
-      corrAdjustedRiskPct: roundTo(corrAdjPct, 3),
-      corrAdjustedRiskUsd: roundTo((corrAdjPct / 100) * eq, 2),
+      corrAdjustedRiskPct: roundTo(corrAdjVar95Pct, 3),
+      corrAdjustedRiskUsd: roundTo((corrAdjVar95Pct / 100) * eq, 2),
       worstCaseRiskPct: roundTo(worstPct, 3),
       worstCaseRiskUsd: roundTo((worstPct / 100) * eq, 2),
       assetShocks

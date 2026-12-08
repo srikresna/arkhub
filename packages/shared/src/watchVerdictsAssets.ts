@@ -1,3 +1,4 @@
+import { resolveFxQuoteToUsdRate } from "./watchCanonicalSizing"
 import {
   boolExtra,
   fmtBandClause,
@@ -9,8 +10,21 @@ import {
   numExtra,
   strExtra,
   type TierARule,
+  type VerdictLang,
   type VerdictSeverity
 } from "./watchVerdictsTypes"
+
+function formatAssetSpotPrice(symbol: string, price: number, lang: VerdictLang): string {
+  const fx = resolveFxQuoteToUsdRate(symbol, price)
+  if (fx.isFx) {
+    const digits = fx.quoteCurrency === "JPY" ? 2 : 4
+    return fmtNum(price, digits, lang)
+  }
+  if (fx.canonicalSymbol === "DXY") {
+    return fmtNum(price, 2, lang)
+  }
+  return fmtUnitValue(price, "price", lang)
+}
 
 export const WATCH_VERDICT_ASSET_RULES: Readonly<Record<string, TierARule>> = {
   ASSET_IMPACT: (inp) => {
@@ -27,16 +41,16 @@ export const WATCH_VERDICT_ASSET_RULES: Readonly<Record<string, TierARule>> = {
 
     const pricePart =
       price !== null
-        ? `${fmtUnitValue(price, "price", inp.lang)}${inp.delta !== null ? `, ${fmtDeltaClause(inp.delta, "%", inp.deltaWindowLabel, inp.lang)}` : ""}`
+        ? `${formatAssetSpotPrice(symbol, price, inp.lang)}${inp.delta !== null ? `, ${fmtDeltaClause(inp.delta, "%", inp.deltaWindowLabel, inp.lang)}` : ""}`
         : inp.delta !== null
           ? fmtDeltaClause(inp.delta, "%", inp.deltaWindowLabel, inp.lang)
           : ""
     const fastAligned =
       fastScore !== null &&
-      ((score >= 15 && fastScore >= 15) || (score <= -15 && fastScore <= -15))
+      ((score >= 20 && fastScore >= 20) || (score <= -20 && fastScore <= -20))
     const fastOpposing =
       fastScore !== null &&
-      ((score >= 15 && fastScore <= -15) || (score <= -15 && fastScore >= 15))
+      ((score >= 20 && fastScore <= -20) || (score <= -20 && fastScore >= 20))
     const alignPart =
       fastScore !== null
         ? fastAligned

@@ -35,15 +35,22 @@ export const WATCH_VERDICT_FLOW_RULES: Readonly<Record<string, TierARule>> = {
           : "Fed Net Liquidity")
     const band = fmtBandClause(inp.percentile, inp.zScore, allowStats, inp.lang)
     const rawUnit = (inp.unit || "").trim().toLowerCase()
+    const isTrillionsUnit = rawUnit === "usd_t" || rawUnit === "$t"
     const isMillionsUnit = rawUnit === "usd_m" || rawUnit === "$m" || rawUnit === "musd"
     const isMillionsScale = isMillionsUnit || Math.abs(v) > 50_000
     const displayValue = isMillionsScale ? v / 1000 : v
     const displayUnit = isMillionsScale ? "usd_b" : inp.unit
-    const deltaInMillions = inp.delta !== null && (isMillionsScale || Math.abs(inp.delta) > 50_000)
+    const deltaInMillions =
+      !isTrillionsUnit && inp.delta !== null && (isMillionsScale || Math.abs(inp.delta) > 50_000)
     const normalizedDelta =
-      inp.delta !== null ? (deltaInMillions ? inp.delta / 1000 : inp.delta) : null
-    const deltaUnit =
-      deltaInMillions || rawUnit === "usd_t" || rawUnit === "$t" ? "usd_b" : displayUnit
+      inp.delta !== null
+        ? isTrillionsUnit
+          ? inp.delta * 1000
+          : deltaInMillions
+            ? inp.delta / 1000
+            : inp.delta
+        : null
+    const deltaUnit = deltaInMillions || isTrillionsUnit ? "usd_b" : displayUnit
     const dir = fmtDeltaClause(normalizedDelta, deltaUnit, inp.deltaWindowLabel, inp.lang)
     const d = normalizedDelta ?? 0
     const expanding = d > 15

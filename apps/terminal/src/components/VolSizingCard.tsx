@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from "react"
-import { Scales, ShieldCheck, ShieldWarning } from "@phosphor-icons/react"
+import { useQueryClient } from "@tanstack/react-query"
+import { ArrowRight, Scales, ShieldCheck, ShieldWarning } from "@phosphor-icons/react"
 import {
   computeCanonicalPositionSizing,
-  type CanonicalSizingCap
+  type CanonicalSizingCap,
+  type TradeDirection
 } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
-import type { AssetImpactItem } from "@/lib/api"
-import { formatNumber, formatPrice } from "@/lib/format"
+import type { AssetImpactItem, WatchBootstrapResponse } from "@/lib/api"
+import { formatNumber, formatPrice, humanizeStatusToken } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { CrmBridgeActions, mapWatchGroupToMarket, type CrmBridgeSizingPrefill } from "@/components/CrmBridgeActions"
 import type { NormalizedActionSheetRow } from "@/workspaces/overview/dailyActionSheetHelpers"
 import type { OhlcBar } from "./volSizingMath"
 
@@ -73,8 +77,20 @@ export function VolSizingCard({
   maxCorrWithOpenBook = null,
   defaultEquityUsd = null
 }: VolSizingCardProps) {
-  const { locale } = useTerminal()
+  const { locale, setPage } = useTerminal()
   const isId = locale === "id"
+  const queryClient = useQueryClient()
+  const cachedBootstrap = queryClient.getQueryData<WatchBootstrapResponse>(["watch", "bootstrap"])
+  const cachedRegimeObj = (cachedBootstrap?.regime ?? null) as {
+    readonly regime?: { readonly value?: number | null } | null
+    readonly quadrant?: { readonly current?: string | null } | null
+  } | null
+  const cachedRegimeScore =
+    typeof cachedRegimeObj?.regime?.value === "number" && Number.isFinite(cachedRegimeObj.regime.value)
+      ? cachedRegimeObj.regime.value
+      : null
+  const cachedQuadrant =
+    typeof cachedRegimeObj?.quadrant?.current === "string" ? cachedRegimeObj.quadrant.current : null
 
   const actionRowHardFlat = Boolean(
     actionRow &&
@@ -229,6 +245,21 @@ export function VolSizingCard({
         : "var(--semantic-profit)"
   const sizeUnit = unitLabelForGroup(asset.group)
   const displayQty = asset.group === "CRYPTO" ? sizing.units : sizing.lots
+  const marketLabel = mapWatchGroupToMarket(asset.group)
+  const parsedEquityVal = Number(equityInput)
+  const resolvedEquityUsd = Number.isFinite(parsedEquityVal) && parsedEquityVal > 0 ? parsedEquityVal : 25_000
+  const isHeatElevated = sizing.projectedBookHeatPct >= 4
+  const isHeatCritical = sizing.projectedBookHeatPct >= 6
+  const sizingPrefill: CrmBridgeSizingPrefill = {
+    direction: (direction === "SHORT" ? "short" : "long") as TradeDirection,
+    entryPrice: latestClose,
+    stopLoss: sizing.stopPrice,
+    riskAmount: sizing.riskUsd,
+    positionSize: displayQty,
+    sizeUnit,
+    contractMultiplier: sizing.contractMultiplier,
+    accountEquityAtEntry: resolvedEquityUsd
+  }
 
   return (
     <Card className="space-y-3 p-4 text-xs">
@@ -240,6 +271,7 @@ export function VolSizingCard({
               ? `Kalkulator Position Sizing Kanonik (${asset.symbol})`
               : `Canonical True-ATR Position Sizing (${asset.symbol})`}
           </span>
+          <Badge variant="outline">{humanizeStatusToken(marketLabel)}</Badge>
           <Badge variant="outline">√{sizing.annDays}</Badge>
           {sizing.isCloseOnlyFallback ? (
             <Badge variant="warn">
@@ -461,6 +493,39 @@ export function VolSizingCard({
           </span>
         </div>
       )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+        <CrmBridgeActions
+          asset={asset}
+          liveScore={actionRow?.score20d ?? asset.score}
+          liveVerdict={liveVerdict ?? asset.verdict}
+          regimeScore={cachedRegimeScore}
+          quadrant={cachedQuadrant}
+          actionRow={actionRow}
+          compactJournalOnly
+          sizingPrefill={sizingPrefill}
+          triggerLabelId="Catat Trade dengan Sizing Ini"
+          triggerLabelEn="Log Trade with This Sizing"
+          triggerVariant={hasHardVeto ? "outline" : "phi"}
+        />
+        <Button
+          type="button"
+          variant={isHeatElevated ? "outline" : "secondary"}
+          size="xs"
+          onClick={() => setPage("quant_matrix")}
+          className={cn(
+            "min-h-[32px] gap-1 whitespace-nowrap sm:min-h-7",
+            isHeatCritical
+              ? "border-[var(--semantic-loss)]/60 bg-[var(--semantic-loss-soft)]/50 font-semibold text-[var(--semantic-loss)]"
+              : isHeatElevated
+                ? "border-[var(--semantic-warn)]/60 bg-[var(--semantic-warn-soft)]/50 font-semibold text-[var(--semantic-warn)]"
+                : ""
+          )}
+        >
+          <span>{isId ? "Simulasikan di CRO →" : "Simulate in CRO →"}</span>
+          <ArrowRight size={12} aria-hidden="true" />
+        </Button>
+      </div>
     </Card>
   )
 }

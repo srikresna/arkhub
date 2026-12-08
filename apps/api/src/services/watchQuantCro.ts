@@ -2,6 +2,7 @@ import { Effect } from "effect"
 import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm"
 import { DbService, tradeJournals, watchSnapshots } from "@phark/db"
 import {
+  computeAutoFxNotionalUsd,
   computeCroPortfolioRisk,
   normalizeCrmSymbolWithSign,
   resolveCanonicalContractMultiplier,
@@ -54,7 +55,8 @@ function roundNum(v: number, digits = 2): number {
 }
 
 export function resolveOpenTradeNotionalUsd(
-  trade: OpenCrmTradeLike
+  trade: OpenCrmTradeLike,
+  spotPriceMap?: Readonly<Record<string, number>> | null
 ): { readonly notionalUsd: number; readonly usedFallback: boolean } {
   if (
     typeof trade.notionalValue === "number" &&
@@ -70,8 +72,20 @@ export function resolveOpenTradeNotionalUsd(
     Number.isFinite(trade.positionSize) &&
     trade.positionSize > 0
   ) {
+    const mapping = normalizeCrmSymbolWithSign(trade.symbol)
     const mult = resolveCanonicalContractMultiplier(trade.symbol, trade.contractMultiplier)
-    return { notionalUsd: trade.entryPrice * trade.positionSize * mult, usedFallback: false }
+    if (mapping.sign === -1) {
+      return { notionalUsd: roundNum(trade.entryPrice * trade.positionSize * mult, 2), usedFallback: false }
+    }
+    const fxNotional = computeAutoFxNotionalUsd(
+      trade.symbol,
+      trade.entryPrice,
+      trade.positionSize,
+      mult,
+      null,
+      spotPriceMap
+    )
+    return { notionalUsd: fxNotional, usedFallback: false }
   }
   if (
     typeof trade.riskAmount === "number" &&
@@ -177,8 +191,8 @@ function resolveCrmConflictForRow(
   if (vetoActive) {
     conflictStatus = "CONFLICT_VETO"
   } else if (
-    (openDirection === "LONG" && (dirNorm === "SHORT" || (score20d !== null && score20d <= -15))) ||
-    (openDirection === "SHORT" && (dirNorm === "LONG" || (score20d !== null && score20d >= 15)))
+    (openDirection === "LONG" && (dirNorm === "SHORT" || (score20d !== null && score20d <= -20))) ||
+    (openDirection === "SHORT" && (dirNorm === "LONG" || (score20d !== null && score20d >= 20)))
   ) {
     conflictStatus = "CONFLICT_HEADWIND"
   } else if (openDirection === "MIXED") {
@@ -259,7 +273,7 @@ export function getWatchDecisionSheet(userId: string) {
         if (!sym) return null
         const score20 = asNum(rec.score20d ?? rec.score_20d ?? rec.score)
         const dir = String(
-          rec.direction ?? (score20 !== null && score20 >= 15 ? "LONG" : score20 !== null && score20 <= -15 ? "SHORT" : "FLAT")
+          rec.direction ?? (score20 !== null && score20 >= 20 ? "LONG" : score20 !== null && score20 <= -20 ? "SHORT" : "FLAT")
         )
         const cryptoCtx = asRecord(rec.crypto_risk_context ?? rec.cryptoRiskContext)
         const vetoActive = Boolean(

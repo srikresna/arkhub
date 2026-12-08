@@ -124,8 +124,8 @@ describe("I-102 WATCH_GLOSSARY_FX_G8 bilingual parity & exports", () => {
       score20d: 45,
       hardVetos: { ebpTailGuard: true }
     })
-    expect(carryGate.primaryRuleId).toBe("RISK_GATE_SINGLE_CAP")
-    expect(carryGate.scalar).toBe(0.25)
+    expect(carryGate.primaryRuleId).toBe("EBP_TAIL_RISK_CAP_0_50")
+    expect(carryGate.scalar).toBe(0.5)
 
     for (const sid of [
       "BOC:BALANCE_SHEET_TOTAL",

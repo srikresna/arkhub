@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { WatchStreamEvent } from "@phark/shared"
+import {
+  ApiError,
+  computeAlertBackoffDelayMs,
+  WATCH_ALERTS_STATUS_QUERY_KEY,
+  watchApi
+} from "@/lib/api"
 
 const RECONNECT_DELAYS_MS = [2_000, 4_000, 8_000, 16_000, 30_000] as const
 const ALERT_STATUS_PROBE_MIN_INTERVAL_MS = 60_000
@@ -14,11 +20,20 @@ export function shouldProbeAlertStatus(
   return lastProbeAtMs <= 0 || nowMs - lastProbeAtMs >= minIntervalMs
 }
 
-export function computeReconnectDelayMs(retryAttempt: number, rateLimited: boolean): number {
+export function computeReconnectDelayMs(
+  retryAttempt: number,
+  rateLimited: boolean,
+  rateLimitAttempt = 0
+): number {
   const base =
     RECONNECT_DELAYS_MS[Math.min(Math.max(0, retryAttempt), RECONNECT_DELAYS_MS.length - 1)] ??
     30_000
-  return rateLimited ? Math.max(base, RATE_LIMITED_RECONNECT_DELAY_MS) : base
+  if (!rateLimited) return base
+  const rateLimitDelay = Math.max(
+    RATE_LIMITED_RECONNECT_DELAY_MS,
+    computeAlertBackoffDelayMs(Math.max(0, rateLimitAttempt))
+  )
+  return Math.max(base, rateLimitDelay)
 }
 
 export function useWatchStream(enabled: boolean) {
@@ -30,9 +45,9 @@ export function useWatchStream(enabled: boolean) {
     if (!enabled) return
     let es: EventSource | null = null
     let retryTimer: ReturnType<typeof setTimeout> | null = null
-    let probeAbort: AbortController | null = null
     let closed = false
     let retryAttempt = 0
+    let rateLimitAttempt = 0
     let lastProbeAtMs = 0
 
     const scheduleReconnect = async () => {
@@ -41,28 +56,30 @@ export function useWatchStream(enabled: boolean) {
       const nowMs = Date.now()
       if (shouldProbeAlertStatus(lastProbeAtMs, nowMs)) {
         lastProbeAtMs = nowMs
-        probeAbort?.abort()
-        probeAbort = new AbortController()
         try {
-          const res = await fetch("/api/watch/alerts/status", {
-            credentials: "include",
-            signal: probeAbort.signal
+          await queryClient.fetchQuery({
+            queryKey: WATCH_ALERTS_STATUS_QUERY_KEY,
+            queryFn: ({ signal }) => watchApi.alertDeliveryStatus(signal),
+            staleTime: ALERT_STATUS_PROBE_MIN_INTERVAL_MS,
+            retry: false
           })
-          if (res.status === 401) {
+          rateLimitAttempt = 0
+        } catch (err) {
+          if (closed) return
+          if (err instanceof ApiError && err.status === 401) {
             closed = true
             void queryClient.invalidateQueries({ queryKey: ["watch", "bootstrap"] })
             return
           }
-          if (res.status === 429) {
+          if (err instanceof ApiError && err.status === 429) {
             rateLimited = true
           }
-        } catch {
-          if (closed) return
         }
       }
       if (closed) return
-      const delay = computeReconnectDelayMs(retryAttempt, rateLimited)
+      const delay = computeReconnectDelayMs(retryAttempt, rateLimited, rateLimitAttempt)
       retryAttempt += 1
+      if (rateLimited) rateLimitAttempt += 1
       retryTimer = setTimeout(connect, delay)
     }
 
@@ -71,6 +88,7 @@ export function useWatchStream(enabled: boolean) {
       es = new EventSource("/api/watch/stream", { withCredentials: true })
       es.addEventListener("connected", () => {
         retryAttempt = 0
+        rateLimitAttempt = 0
         setConnected(true)
       })
       es.addEventListener("heartbeat", (ev) => {
@@ -126,7 +144,6 @@ export function useWatchStream(enabled: boolean) {
     connect()
     return () => {
       closed = true
-      probeAbort?.abort()
       if (retryTimer) clearTimeout(retryTimer)
       es?.close()
     }

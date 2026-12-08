@@ -104,6 +104,19 @@ interface ParsedAssetImpactState {
   readonly bis1380DashForCash: boolean
 }
 
+function hasBis1380DriverVeto(rawDrivers: unknown): boolean {
+  if (!Array.isArray(rawDrivers)) return false
+  for (const drv of rawDrivers) {
+    const d = asRecord(drv)
+    if (!d) continue
+    if (String(d.id ?? "").trim().toLowerCase() !== "geo_energy_gold_bis1380") continue
+    const val = String(d.value ?? "").toLowerCase()
+    const reading = String(d.reading ?? d.reason_en ?? "").toLowerCase()
+    if (val.includes("veto") || reading.includes("veto")) return true
+  }
+  return false
+}
+
 function parseImpactAssetStates(
   payload: Record<string, unknown> | null | undefined
 ): Map<string, ParsedAssetImpactState> {
@@ -116,22 +129,28 @@ function parseImpactAssetStates(
     const score = asNum(rec.score, rec.score20d, rec.score_20d) ?? 0
     const verdict = typeof rec.verdict === "string" ? rec.verdict.trim().toUpperCase() : "MIXED"
     const cryptoCtx = asRecord(rec.crypto_risk_context ?? rec.cryptoRiskContext)
+    const metalsCtx = asRecord(rec.metals_regime_context ?? rec.metalsRegimeContext)
     const metalsOv = asRecord(rec.metals_defensive_overlay ?? rec.metalsDefensiveOverlay)
     const fastBias = asRecord(rec.fast_daily_bias ?? rec.fastDailyBias)
 
     const cryptoVeto = asBool(cryptoCtx?.veto_active, cryptoCtx?.vetoActive, rec.veto_active, rec.vetoActive)
     const metalsDefensive = asBool(
+      metalsCtx?.defensive_long_overlay_active,
+      metalsCtx?.defensiveLongOverlayActive,
       metalsOv?.active,
       rec.defensive_overlay_active,
       rec.defensiveOverlayActive
     )
-    const bis1380DashForCash = asBool(
-      rec.bis_1380_veto,
-      rec.bis1380Veto,
-      rec.gold_dash_for_cash,
-      fastBias?.bis_1380_dash_for_cash,
-      fastBias?.dash_for_cash_veto
-    )
+    const bis1380DashForCash =
+      asBool(
+        rec.bis_1380_veto,
+        rec.bis1380Veto,
+        rec.gold_dash_for_cash,
+        fastBias?.bis_1380_dash_for_cash,
+        fastBias?.dash_for_cash_veto
+      ) ||
+      hasBis1380DriverVeto(fastBias?.drivers) ||
+      hasBis1380DriverVeto(rec.drivers)
     out.set(sym, {
       score,
       verdict,
@@ -147,6 +166,7 @@ export function extractSystemicDeltaArZ(
   snapshots: Readonly<Record<string, Record<string, unknown> | undefined>>
 ): number | null {
   const candidates = [
+    snapshots["quant:daily_action_sheet"],
     snapshots["quant:systemic_risk"],
     snapshots["quant:cross_asset"],
     snapshots["regime"]
@@ -154,7 +174,13 @@ export function extractSystemicDeltaArZ(
   for (const snap of candidates) {
     const rec = asRecord(snap)
     if (!rec) continue
-    const sysRisk = asRecord(rec.systemicRisk ?? rec.systemic_risk)
+    const regimeCtx = asRecord(rec.regimeContext ?? rec.regime_context)
+    const sysRisk = asRecord(
+      regimeCtx?.systemicRisk ??
+        regimeCtx?.systemic_risk ??
+        rec.systemicRisk ??
+        rec.systemic_risk
+    )
     const ar = asRecord(
       rec.absorptionRatio ??
         rec.absorption_ratio ??
@@ -162,6 +188,10 @@ export function extractSystemicDeltaArZ(
         sysRisk?.absorption_ratio
     )
     const val = asNum(
+      sysRisk?.deltaArZ,
+      sysRisk?.delta_ar_z,
+      sysRisk?.arDeltaZ,
+      sysRisk?.ar_delta_z,
       ar?.deltaArZ,
       ar?.delta_ar_z,
       ar?.arDeltaZ,
@@ -352,6 +382,7 @@ export function evaluateAndLogBookAwareAlerts(
     const relevant =
       Boolean(input.nextSnapshots["assets:impact"]) ||
       Boolean(input.nextSnapshots["regime"]) ||
+      Boolean(input.nextSnapshots["quant:daily_action_sheet"]) ||
       Boolean(input.nextSnapshots["quant:systemic_risk"]) ||
       Boolean(input.nextSnapshots["quant:cross_asset"]) ||
       Boolean(input.nextSnapshots["quant:event_intelligence"])

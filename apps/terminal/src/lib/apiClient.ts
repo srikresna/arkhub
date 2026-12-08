@@ -48,15 +48,68 @@ import type {
   WatchQuantWorkbenchResponse
 } from "./apiQuantTypes"
 
+export const DEFAULT_FETCH_TIMEOUT_MS = 25_000
+export const ALERT_POLL_BASE_MS = 60_000
+export const ALERT_POLL_MAX_BACKOFF_MS = 480_000
+
+export const WATCH_ALERTS_HISTORY_QUERY_KEY = ["watch", "alerts", "history", "ALL"] as const
+export const WATCH_ALERTS_STATUS_QUERY_KEY = ["watch", "alerts", "delivery-status"] as const
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
+  readonly retryAfterMs: number | null
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, retryAfterMs: number | null = null) {
     super(message)
     this.status = status
     this.code = code
+    this.retryAfterMs = retryAfterMs
   }
+}
+
+export function parseRetryAfterMs(headerVal: string | null): number | null {
+  if (!headerVal) return null
+  const trimmed = headerVal.trim()
+  if (!trimmed) return null
+  const seconds = Number(trimmed)
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return Math.min(ALERT_POLL_MAX_BACKOFF_MS, Math.max(1_000, Math.round(seconds * 1_000)))
+  }
+  const dateMs = Date.parse(trimmed)
+  if (!Number.isNaN(dateMs)) {
+    const delta = dateMs - Date.now()
+    if (delta > 0) {
+      return Math.min(ALERT_POLL_MAX_BACKOFF_MS, Math.max(1_000, delta))
+    }
+  }
+  return null
+}
+
+export function computeAlertBackoffDelayMs(attempt: number, error?: unknown): number {
+  const safeAttempt = Math.max(0, Math.min(4, Math.floor(attempt)))
+  const expDelay = Math.min(ALERT_POLL_MAX_BACKOFF_MS, ALERT_POLL_BASE_MS * 2 ** safeAttempt)
+  if (error instanceof ApiError && typeof error.retryAfterMs === "number" && error.retryAfterMs > 0) {
+    return Math.min(ALERT_POLL_MAX_BACKOFF_MS, Math.max(expDelay, error.retryAfterMs))
+  }
+  return expDelay
+}
+
+export function resolveAlertPollIntervalMs(error: unknown, failureCount: number): number | false {
+  if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+    return false
+  }
+  if (error instanceof ApiError && error.status === 429) {
+    return computeAlertBackoffDelayMs(Math.max(1, failureCount), error)
+  }
+  return ALERT_POLL_BASE_MS
+}
+
+export function isAuthGatedEndpointAllowed(url: string, isAuthenticated: boolean): boolean {
+  if (url.startsWith("/api/notifications")) {
+    return isAuthenticated === true
+  }
+  return true
 }
 
 export type SignalArg = AbortSignal | { readonly signal?: AbortSignal }
@@ -67,28 +120,62 @@ function extractSignal(arg?: SignalArg): AbortSignal | undefined {
   return arg.signal
 }
 
-async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {})
-    },
-    ...init
-  })
-  if (!res.ok) {
-    let code = "HttpError"
-    let message = `HTTP ${res.status}`
-    try {
-      const body = (await res.json()) as { error?: string; code?: string }
-      if (body.code) code = body.code
-      if (body.error) message = body.error
-    } catch {
-      message = res.statusText || message
-    }
-    throw new ApiError(res.status, code, message)
+export async function fetchJson<T>(
+  url: string,
+  init?: RequestInit,
+  timeoutMs = DEFAULT_FETCH_TIMEOUT_MS
+): Promise<T> {
+  const parentSignal = init?.signal ?? undefined
+  if (parentSignal?.aborted) {
+    throw parentSignal.reason instanceof Error
+      ? parentSignal.reason
+      : new DOMException("Aborted", "AbortError")
   }
-  return (await res.json()) as T
+  const controller = new AbortController()
+  let timedOut = false
+  const onParentAbort = () => controller.abort(parentSignal?.reason)
+  parentSignal?.addEventListener("abort", onParentAbort, { once: true })
+  const timer =
+    timeoutMs > 0
+      ? setTimeout(() => {
+          timedOut = true
+          controller.abort()
+        }, timeoutMs)
+      : null
+  try {
+    const res = await fetch(url, {
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers ?? {})
+      },
+      ...init,
+      signal: controller.signal
+    })
+    if (!res.ok) {
+      let code = "HttpError"
+      let message = `HTTP ${res.status}`
+      const retryAfterMs =
+        res.status === 429 ? parseRetryAfterMs(res.headers?.get?.("retry-after") ?? null) : null
+      try {
+        const body = (await res.json()) as { error?: string; code?: string }
+        if (body.code) code = body.code
+        if (body.error) message = body.error
+      } catch {
+        message = res.statusText || message
+      }
+      throw new ApiError(res.status, code, message, retryAfterMs)
+    }
+    return (await res.json()) as T
+  } catch (err) {
+    if (timedOut) {
+      throw new ApiError(408, "RequestTimeout", `Request timed out after ${timeoutMs}ms`)
+    }
+    throw err
+  } finally {
+    if (timer !== null) clearTimeout(timer)
+    parentSignal?.removeEventListener("abort", onParentAbort)
+  }
 }
 
 function getJson<T>(url: string, signal?: SignalArg): Promise<T> {

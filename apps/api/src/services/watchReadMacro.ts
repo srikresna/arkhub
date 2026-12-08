@@ -136,19 +136,20 @@ function loadWatchMacroUncached() {
         dbService.query(
           (db) =>
             db.execute(sql`
-              SELECT series_id, ts, value
-              FROM (
-                SELECT series_id, ts, value,
-                       ROW_NUMBER() OVER (PARTITION BY series_id ORDER BY ts DESC) AS rn
+              SELECT s.series_id, h.ts, h.value
+              FROM unnest(ARRAY[${sql.join(
+                MACRO_BUNDLE_SERIES.map((id) => sql`${id}`),
+                sql`, `
+              )}]::text[]) AS s(series_id)
+              CROSS JOIN LATERAL (
+                SELECT ts, value
                 FROM watch_series_history
                 WHERE vintage_ts = 'realtime'
-                  AND series_id IN (${sql.join(
-                    MACRO_BUNDLE_SERIES.map((id) => sql`${id}`),
-                    sql`, `
-                  )})
-              ) ranked
-              WHERE rn <= 120
-              ORDER BY series_id ASC, ts ASC
+                  AND series_id = s.series_id
+                ORDER BY ts DESC
+                LIMIT 120
+              ) h
+              ORDER BY s.series_id ASC, h.ts ASC
             `),
           "macroSeriesBundles"
         )

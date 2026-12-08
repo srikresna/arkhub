@@ -71,7 +71,12 @@ export const watchSeriesHistory = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.seriesId, table.ts, table.vintageTs] }),
-    index("watch_series_history_sid_ts_idx").on(table.seriesId, table.ts)
+    index("watch_series_history_sid_ts_idx").on(table.seriesId, table.ts),
+    index("watch_series_history_vintage_sid_ts_desc_idx").on(
+      table.vintageTs,
+      table.seriesId,
+      table.ts.desc()
+    )
   ]
 )
 
@@ -90,7 +95,13 @@ export const watchDomainRaw = pgTable(
   (table) => [
     primaryKey({ columns: [table.domain, table.entityKey, table.recordTs, table.subKey] }),
     index("watch_domain_raw_lookup_idx").on(table.domain, table.entityKey, table.recordTs),
-    index("watch_domain_raw_domain_ts_idx").on(table.domain, table.recordTs)
+    index("watch_domain_raw_domain_ts_idx").on(table.domain, table.recordTs),
+    index("watch_domain_raw_domain_entity_ts_desc_idx").on(
+      table.domain,
+      table.entityKey,
+      table.recordTs.desc()
+    ),
+    index("watch_domain_raw_domain_ts_desc_idx").on(table.domain, table.recordTs.desc())
   ]
 )
 

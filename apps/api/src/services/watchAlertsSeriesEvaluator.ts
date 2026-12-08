@@ -54,7 +54,13 @@ export interface RecentSeriesAlertRow {
 }
 
 const DEFAULT_Z_WINDOW = 252
-const MIN_Z_OBS = 20
+const MIN_Z_WINDOW = 10
+const MAX_Z_WINDOW = 1000
+
+export function clampSeriesZWindow(window: number): number {
+  const numeric = Number.isFinite(window) ? Math.floor(window) : DEFAULT_Z_WINDOW
+  return Math.max(MIN_Z_WINDOW, Math.min(MAX_Z_WINDOW, numeric))
+}
 
 export function buildSeriesThresholdDedupKey(
   ruleId: string,
@@ -82,10 +88,10 @@ export function computeCausalZScoreAt(
   window: number
 ): number | null {
   if (endIdx < 0 || endIdx >= points.length) return null
-  const clampedWin = Math.max(MIN_Z_OBS, Math.min(500, Math.floor(window)))
+  const clampedWin = clampSeriesZWindow(window)
   const startIdx = Math.max(0, endIdx - clampedWin + 1)
   const count = endIdx - startIdx + 1
-  const minRequired = Math.max(MIN_Z_OBS, Math.min(clampedWin, Math.ceil(clampedWin * 0.5)))
+  const minRequired = Math.max(MIN_Z_WINDOW, Math.min(clampedWin, Math.ceil(clampedWin * 0.5)))
   if (count < minRequired) return null
 
   let sum = 0
@@ -188,16 +194,17 @@ export function evaluateSeriesThresholdRules(input: {
       triggered = prevPt.value >= threshold && currPt.value < threshold
       metricDesc = `Value crossed < ${threshold} (prev: ${formatNum(prevPt.value)}, now: ${formatNum(currPt.value)})`
     } else if (dir === "z_gt" || dir === "z_lt") {
-      const win = typeof cfg?.window === "number" && Number.isFinite(cfg.window) ? cfg.window : DEFAULT_Z_WINDOW
+      const rawWin = typeof cfg?.window === "number" && Number.isFinite(cfg.window) ? cfg.window : DEFAULT_Z_WINDOW
+      const win = clampSeriesZWindow(rawWin)
       const currZ = computeCausalZScoreAt(pts, currIdx, win)
       const prevZ = computeCausalZScoreAt(pts, prevIdx, win)
       if (currZ !== null) {
         if (dir === "z_gt") {
           triggered = prevZ !== null ? prevZ <= threshold && currZ > threshold : currZ > threshold
-          metricDesc = `Causal ${Math.floor(win)}-obs Z-score crossed > ${threshold} (prev Z: ${formatNum(prevZ)}, now Z: ${formatNum(currZ)}, val: ${formatNum(currPt.value)})`
+          metricDesc = `Causal ${win}-obs Z-score crossed > ${threshold} (prev Z: ${formatNum(prevZ)}, now Z: ${formatNum(currZ)}, val: ${formatNum(currPt.value)})`
         } else {
           triggered = prevZ !== null ? prevZ >= threshold && currZ < threshold : currZ < threshold
-          metricDesc = `Causal ${Math.floor(win)}-obs Z-score crossed < ${threshold} (prev Z: ${formatNum(prevZ)}, now Z: ${formatNum(currZ)}, val: ${formatNum(currPt.value)})`
+          metricDesc = `Causal ${win}-obs Z-score crossed < ${threshold} (prev Z: ${formatNum(prevZ)}, now Z: ${formatNum(currZ)}, val: ${formatNum(currPt.value)})`
         }
       }
     } else if (dir === "pct_change_gt") {
@@ -262,7 +269,7 @@ export function evaluateAndLogSeriesThresholdAlerts(
       const cd = r.configJson?.cooldownHours
       if (typeof cd === "number" && Number.isFinite(cd) && cd > maxCooldownHours) maxCooldownHours = cd
     }
-    const fetchLimit = Math.min(600, Math.max(30, Math.floor(maxWin) + 5))
+    const fetchLimit = Math.min(MAX_Z_WINDOW + 5, Math.max(30, Math.floor(maxWin) + 5))
     const nowMs = input.nowMs ?? Date.now()
     const dbService = yield* DbService
     const idParams = targetIds.map((id) => sql`${id}`)

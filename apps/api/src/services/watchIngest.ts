@@ -19,6 +19,7 @@ import {
 } from "@phark/shared"
 import { publishWatchEvent } from "./watchBus"
 import { evaluateAndLogBookAwareAlerts, evaluateAndLogIngestAlerts } from "./watchAlerts"
+import { resolveConfiguredBroadcastChannel } from "./watchAlertsEvaluator"
 
 const CHUNK_SIZE = 400
 export const MAX_INGEST_DECOMPRESSED_BYTES = 32 * 1024 * 1024
@@ -195,6 +196,7 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
       "macro:daily_pulse",
       "macro:deep_bundles",
       "macro:liquidity_pulse",
+      "quant:daily_action_sheet",
       "quant:systemic_risk",
       "quant:cross_asset",
       "quant:event_intelligence"
@@ -447,7 +449,11 @@ export function ingestWatchBatch(batch: WatchIngestBatch) {
               Effect.logWarning("Failed to evaluate watch ingest alerts", { error: String(err) })
             )
           )
-          yield* evaluateAndLogBookAwareAlerts({ previousSnapshots, nextSnapshots }).pipe(
+          yield* evaluateAndLogBookAwareAlerts({
+            previousSnapshots,
+            nextSnapshots,
+            broadcastChannel: resolveConfiguredBroadcastChannel()
+          }).pipe(
             Effect.catchAll((err) =>
               Effect.logWarning("Failed to evaluate book-aware risk alerts", { error: String(err) })
             )

@@ -1,7 +1,7 @@
-import { Component, Suspense, lazy, useEffect, useState, type ErrorInfo, type ReactNode } from "react"
+import { Component, Suspense, lazy, useEffect, useState, type ComponentType, type ErrorInfo, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowSquareOut, LockKey } from "@phosphor-icons/react"
-import { TerminalProvider, useTerminal, type LocaleCode } from "@/context/TerminalContext"
+import { TerminalProvider, useTerminal, type LocaleCode, type PageId } from "@/context/TerminalContext"
 import { ApiError, watchApi } from "@/lib/api"
 import { useWatchStream } from "@/hooks/useWatchStream"
 import { buildHubUrl, buildWikiUrl } from "@/lib/navigation"
@@ -13,6 +13,98 @@ import { BrandMark } from "@/components/BrandMark"
 import { PhiLoadingScreen } from "@/components/PhiLoadingScreen"
 import { TopCommandBar } from "@/components/TopCommandBar"
 
+export const CHUNK_RELOAD_STORAGE_KEY = "phark_watch_chunk_reload_at"
+const CHUNK_RELOAD_WINDOW_MS = 60_000
+
+const CHUNK_ERROR_PATTERNS = [
+  "failed to fetch dynamically imported module",
+  "importing a module script failed",
+  "error loading dynamically imported module",
+  "loading chunk",
+  "loading css chunk",
+  "chunkloaderror"
+] as const
+
+export function isChunkLoadError(error: unknown): boolean {
+  if (!error) return false
+  const name =
+    typeof error === "object" && "name" in error && typeof error.name === "string"
+      ? error.name.toLowerCase()
+      : ""
+  const message =
+    typeof error === "string"
+      ? error.toLowerCase()
+      : typeof error === "object" && "message" in error && typeof error.message === "string"
+        ? error.message.toLowerCase()
+        : ""
+  const combined = `${name} ${message}`
+  return CHUNK_ERROR_PATTERNS.some((pattern) => combined.includes(pattern))
+}
+
+export function attemptOneShotChunkReload(
+  storage?: Pick<Storage, "getItem" | "setItem"> | null,
+  reloadFn?: () => void,
+  nowMs = Date.now()
+): boolean {
+  const store = storage === undefined
+    ? (typeof window !== "undefined" ? window.sessionStorage : null)
+    : storage
+  if (store) {
+    try {
+      const prevRaw = store.getItem(CHUNK_RELOAD_STORAGE_KEY)
+      const prevMs = prevRaw ? Number(prevRaw) : 0
+      if (Number.isFinite(prevMs) && prevMs > 0 && nowMs - prevMs < CHUNK_RELOAD_WINDOW_MS) {
+        return false
+      }
+      store.setItem(CHUNK_RELOAD_STORAGE_KEY, String(nowMs))
+    } catch {
+      return false
+    }
+  }
+  const doReload = reloadFn ?? (typeof window !== "undefined" ? () => window.location.reload() : null)
+  if (!doReload) return false
+  doReload()
+  return true
+}
+
+export function buildSsoLoginUrl(currentUrl?: string): string {
+  const base = buildHubUrl("/auth/login")
+  const raw = currentUrl ?? (typeof window !== "undefined" ? window.location.href : "")
+  if (!raw) return base
+  const sep = base.includes("?") ? "&" : "?"
+  return `${base}${sep}returnTo=${encodeURIComponent(raw)}`
+}
+
+export function resolveWorkspaceMountKey(page: PageId): string {
+  if (
+    page === "macro_compass" ||
+    page.startsWith("macro_") ||
+    page.startsWith("liq_") ||
+    page.startsWith("risk_")
+  ) {
+    return "macro"
+  }
+  if (page.startsWith("flow_")) return "flow"
+  if (page.startsWith("events_")) return "events"
+  if (page.startsWith("desk_")) return "desk"
+  return page
+}
+
+function lazyWithChunkRecovery<T extends ComponentType<any>>(
+  loader: () => Promise<{ default: T }>
+) {
+  return lazy(async () => {
+    try {
+      return await loader()
+    } catch (error) {
+      if (isChunkLoadError(error)) {
+        attemptOneShotChunkReload()
+      }
+      throw error
+    }
+  })
+}
+
 interface WorkspaceErrorBoundaryProps {
   readonly locale: LocaleCode
   readonly resetKey: string
@@ -23,25 +115,29 @@ interface WorkspaceErrorBoundaryProps {
 
 interface WorkspaceErrorBoundaryState {
   readonly hasError: boolean
+  readonly isChunkError: boolean
 }
 
-class WorkspaceErrorBoundary extends Component<
+export class WorkspaceErrorBoundary extends Component<
   WorkspaceErrorBoundaryProps,
   WorkspaceErrorBoundaryState
 > {
-  override state: WorkspaceErrorBoundaryState = { hasError: false }
+  override state: WorkspaceErrorBoundaryState = { hasError: false, isChunkError: false }
 
-  static getDerivedStateFromError(): WorkspaceErrorBoundaryState {
-    return { hasError: true }
+  static getDerivedStateFromError(error: Error): WorkspaceErrorBoundaryState {
+    return { hasError: true, isChunkError: isChunkLoadError(error) }
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("[phark-watch] UI boundary caught error:", error, info.componentStack)
+    if (isChunkLoadError(error)) {
+      attemptOneShotChunkReload()
+    }
   }
 
   override componentDidUpdate(prevProps: WorkspaceErrorBoundaryProps) {
     if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
-      this.setState({ hasError: false })
+      this.setState({ hasError: false, isChunkError: false })
     }
   }
 
@@ -52,23 +148,36 @@ class WorkspaceErrorBoundary extends Component<
         return (
           <div className="fixed right-4 bottom-4 z-50 max-w-sm rounded-[6px] border border-[var(--semantic-loss)]/45 bg-card p-3 shadow-lg">
             <div className="text-xs font-semibold text-foreground">
-              {isId ? "Panel gagal dimuat" : "Overlay panel failed to load"}
+              {this.state.isChunkError
+                ? isId
+                  ? "Versi baru tersedia untuk panel ini"
+                  : "Updated bundle required for this panel"
+                : isId
+                  ? "Panel gagal dimuat"
+                  : "Overlay panel failed to load"}
             </div>
             <p className="mt-1 text-[11px] text-[var(--ink-secondary)]">
-              {isId
-                ? "Terjadi kendala saat membuka panel ini. Aplikasi utama tetap aman."
-                : "An error occurred while opening this panel. The main workspace remains unaffected."}
+              {this.state.isChunkError
+                ? isId
+                  ? "Aplikasi baru saja diperbarui. Muat ulang halaman untuk mengambil modul terbaru."
+                  : "The app was recently updated. Reload the page to fetch the latest module."
+                : isId
+                  ? "Terjadi kendala saat membuka panel ini. Aplikasi utama tetap aman."
+                  : "An error occurred while opening this panel. The main workspace remains unaffected."}
             </p>
             <div className="mt-2 flex justify-end gap-1.5">
               <Button
                 size="xs"
                 variant="secondary"
                 onClick={() => {
-                  this.setState({ hasError: false })
+                  this.setState({ hasError: false, isChunkError: false })
                   this.props.onReset?.()
                 }}
               >
                 {isId ? "Tutup" : "Dismiss"}
+              </Button>
+              <Button size="xs" variant="phi" onClick={() => window.location.reload()}>
+                {isId ? "Muat Ulang" : "Reload"}
               </Button>
             </div>
           </div>
@@ -86,7 +195,11 @@ class WorkspaceErrorBoundary extends Component<
                 : "A newer version is available or the connection dropped. Reload the page to continue."}
             </p>
             <div className="flex justify-center gap-2">
-              <Button size="sm" variant="secondary" onClick={() => this.setState({ hasError: false })}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => this.setState({ hasError: false, isChunkError: false })}
+              >
                 {isId ? "Coba Lagi" : "Retry"}
               </Button>
               <Button size="sm" variant="phi" onClick={() => window.location.reload()}>
@@ -101,75 +214,46 @@ class WorkspaceErrorBoundary extends Component<
   }
 }
 
-const CommandPalette = lazy(() =>
-  import("@/components/CommandPalette").then((m) => ({ default: m.CommandPalette }))
-)
-const GlossaryModal = lazy(() =>
-  import("@/components/funnel/GlossaryModal").then((m) => ({ default: m.GlossaryModal }))
-)
-const ProvenanceDrawer = lazy(() =>
-  import("@/components/funnel/ProvenanceDrawer").then((m) => ({ default: m.ProvenanceDrawer }))
-)
-const DataHealthDrawer = lazy(() =>
-  import("@/components/DataHealthDrawer").then((m) => ({ default: m.DataHealthDrawer }))
-)
-const CustomLabDrawer = lazy(() =>
-  import("@/components/CustomLabDrawer").then((m) => ({ default: m.CustomLabDrawer }))
-)
-const AlertCenterDrawer = lazy(() =>
-  import("@/components/AlertCenterDrawer").then((m) => ({ default: m.AlertCenterDrawer }))
-)
-const BeginnerTourOverlay = lazy(() =>
-  import("@/components/BeginnerTourOverlay").then((m) => ({ default: m.BeginnerTourOverlay }))
-)
-const OverviewWorkspace = lazy(() =>
-  import("@/workspaces/OverviewWorkspace").then((m) => ({ default: m.OverviewWorkspace }))
-)
-const CatalogWorkspace = lazy(() =>
-  import("@/workspaces/CatalogWorkspace").then((m) => ({ default: m.CatalogWorkspace }))
-)
-const ImpactWorkspace = lazy(() =>
-  import("@/workspaces/ImpactWorkspace").then((m) => ({ default: m.ImpactWorkspace }))
-)
-const MacroWorkspace = lazy(() =>
-  import("@/workspaces/MacroWorkspace").then((m) => ({ default: m.MacroWorkspace }))
-)
-const FlowWorkspace = lazy(() =>
-  import("@/workspaces/FlowWorkspace").then((m) => ({ default: m.FlowWorkspace }))
-)
-const IntelWorkspace = lazy(() =>
-  import("@/workspaces/IntelWorkspace").then((m) => ({ default: m.IntelWorkspace }))
-)
-const InstitutionalDeskWorkspace = lazy(() =>
-  import("@/workspaces/desks/InstitutionalDeskWorkspace").then((m) => ({
-    default: m.InstitutionalDeskWorkspace
-  }))
-)
-const QuantAnaloguesWorkspace = lazy(() =>
-  import("@/workspaces/quant/QuantAnaloguesWorkspace").then((m) => ({
-    default: m.QuantAnaloguesWorkspace
-  }))
-)
-const QuantMatrixWorkspace = lazy(() =>
-  import("@/workspaces/quant/QuantMatrixWorkspace").then((m) => ({
-    default: m.QuantMatrixWorkspace
-  }))
-)
-const QuantSeasonalityWorkspace = lazy(() =>
-  import("@/workspaces/quant/QuantSeasonalityWorkspace").then((m) => ({
-    default: m.QuantSeasonalityWorkspace
-  }))
-)
-const QuantEventsAuditWorkspace = lazy(() =>
-  import("@/workspaces/quant/QuantEventsAuditWorkspace").then((m) => ({
-    default: m.QuantEventsAuditWorkspace
-  }))
-)
-const QuantFormulaApiWorkspace = lazy(() =>
-  import("@/workspaces/quant/QuantFormulaApiWorkspace").then((m) => ({
-    default: m.QuantFormulaApiWorkspace
-  }))
-)
+const WORKSPACE_LOADERS = {
+  overview: () => import("@/workspaces/OverviewWorkspace").then((m) => ({ default: m.OverviewWorkspace })),
+  catalog: () => import("@/workspaces/CatalogWorkspace").then((m) => ({ default: m.CatalogWorkspace })),
+  asset_deepdive: () => import("@/workspaces/ImpactWorkspace").then((m) => ({ default: m.ImpactWorkspace })),
+  macro: () => import("@/workspaces/MacroWorkspace").then((m) => ({ default: m.MacroWorkspace })),
+  flow: () => import("@/workspaces/FlowWorkspace").then((m) => ({ default: m.FlowWorkspace })),
+  events: () => import("@/workspaces/IntelWorkspace").then((m) => ({ default: m.IntelWorkspace })),
+  desk: () => import("@/workspaces/desks/InstitutionalDeskWorkspace").then((m) => ({ default: m.InstitutionalDeskWorkspace })),
+  quant_analogues: () => import("@/workspaces/quant/QuantAnaloguesWorkspace").then((m) => ({ default: m.QuantAnaloguesWorkspace })),
+  quant_matrix: () => import("@/workspaces/quant/QuantMatrixWorkspace").then((m) => ({ default: m.QuantMatrixWorkspace })),
+  quant_seasonality: () => import("@/workspaces/quant/QuantSeasonalityWorkspace").then((m) => ({ default: m.QuantSeasonalityWorkspace })),
+  quant_events_audit: () => import("@/workspaces/quant/QuantEventsAuditWorkspace").then((m) => ({ default: m.QuantEventsAuditWorkspace })),
+  quant_formula_api: () => import("@/workspaces/quant/QuantFormulaApiWorkspace").then((m) => ({ default: m.QuantFormulaApiWorkspace }))
+} as const
+
+function preloadWorkspaceChunk(page: PageId) {
+  const key = resolveWorkspaceMountKey(page) as keyof typeof WORKSPACE_LOADERS
+  const loader = WORKSPACE_LOADERS[key]
+  if (loader) void loader().catch(() => undefined)
+}
+
+const CommandPalette = lazyWithChunkRecovery(() => import("@/components/CommandPalette").then((m) => ({ default: m.CommandPalette })))
+const GlossaryModal = lazyWithChunkRecovery(() => import("@/components/funnel/GlossaryModal").then((m) => ({ default: m.GlossaryModal })))
+const ProvenanceDrawer = lazyWithChunkRecovery(() => import("@/components/funnel/ProvenanceDrawer").then((m) => ({ default: m.ProvenanceDrawer })))
+const DataHealthDrawer = lazyWithChunkRecovery(() => import("@/components/DataHealthDrawer").then((m) => ({ default: m.DataHealthDrawer })))
+const CustomLabDrawer = lazyWithChunkRecovery(() => import("@/components/CustomLabDrawer").then((m) => ({ default: m.CustomLabDrawer })))
+const AlertCenterDrawer = lazyWithChunkRecovery(() => import("@/components/AlertCenterDrawer").then((m) => ({ default: m.AlertCenterDrawer })))
+const BeginnerTourOverlay = lazyWithChunkRecovery(() => import("@/components/BeginnerTourOverlay").then((m) => ({ default: m.BeginnerTourOverlay })))
+const OverviewWorkspace = lazyWithChunkRecovery(WORKSPACE_LOADERS.overview)
+const CatalogWorkspace = lazyWithChunkRecovery(WORKSPACE_LOADERS.catalog)
+const ImpactWorkspace = lazyWithChunkRecovery(WORKSPACE_LOADERS.asset_deepdive)
+const MacroWorkspace = lazyWithChunkRecovery(WORKSPACE_LOADERS.macro)
+const FlowWorkspace = lazyWithChunkRecovery(WORKSPACE_LOADERS.flow)
+const IntelWorkspace = lazyWithChunkRecovery(WORKSPACE_LOADERS.events)
+const InstitutionalDeskWorkspace = lazyWithChunkRecovery(WORKSPACE_LOADERS.desk)
+const QuantAnaloguesWorkspace = lazyWithChunkRecovery(WORKSPACE_LOADERS.quant_analogues)
+const QuantMatrixWorkspace = lazyWithChunkRecovery(WORKSPACE_LOADERS.quant_matrix)
+const QuantSeasonalityWorkspace = lazyWithChunkRecovery(WORKSPACE_LOADERS.quant_seasonality)
+const QuantEventsAuditWorkspace = lazyWithChunkRecovery(WORKSPACE_LOADERS.quant_events_audit)
+const QuantFormulaApiWorkspace = lazyWithChunkRecovery(WORKSPACE_LOADERS.quant_formula_api)
 
 function WorkspaceLoadingFallback({ locale }: { readonly locale: LocaleCode }) {
   return <PhiLoadingScreen variant="inline" locale={locale} />
@@ -177,63 +261,60 @@ function WorkspaceLoadingFallback({ locale }: { readonly locale: LocaleCode }) {
 
 function TerminalShell() {
   const {
-    page,
-    syncFromPreferences,
-    locale,
-    commandOpen,
-    setCommandOpen,
-    glossaryKey,
-    closeGlossary,
-    provenance,
-    closeProvenance,
-    healthDrawerOpen,
-    setHealthDrawerOpen,
-    customLabOpen,
-    setCustomLabOpen,
-    alertDrawerOpen,
-    setAlertDrawerOpen,
-    tourOpen,
-    setTourOpen,
-    tourDone,
-    completeTour,
-    uiMode
+    page, syncFromPreferences, locale, commandOpen, setCommandOpen, glossaryKey, closeGlossary,
+    provenance, closeProvenance, healthDrawerOpen, setHealthDrawerOpen, customLabOpen,
+    setCustomLabOpen, alertDrawerOpen, setAlertDrawerOpen, tourOpen, setTourOpen, tourDone,
+    completeTour, uiMode
   } = useTerminal()
 
-  const [mountCommand, setMountCommand] = useState(false)
-  const [mountGlossary, setMountGlossary] = useState(false)
-  const [mountProvenance, setMountProvenance] = useState(false)
-  const [mountHealth, setMountHealth] = useState(false)
-  const [mountLab, setMountLab] = useState(false)
-  const [mountAlerts, setMountAlerts] = useState(false)
+  const [mountedOverlays, setMountedOverlays] = useState({
+    command: false, glossary: false, provenance: false, health: false, lab: false, alerts: false
+  })
 
   useEffect(() => {
-    if (commandOpen && !mountCommand) setMountCommand(true)
-  }, [commandOpen, mountCommand])
+    if (typeof window === "undefined") return
+    const onPreloadError = (event: Event) => {
+      event.preventDefault()
+      attemptOneShotChunkReload()
+    }
+    window.addEventListener("vite:preloadError", onPreloadError)
+    return () => window.removeEventListener("vite:preloadError", onPreloadError)
+  }, [])
 
   useEffect(() => {
-    if (glossaryKey && !mountGlossary) setMountGlossary(true)
-  }, [glossaryKey, mountGlossary])
+    preloadWorkspaceChunk(page)
+  }, [page])
 
   useEffect(() => {
-    if (provenance && !mountProvenance) setMountProvenance(true)
-  }, [provenance, mountProvenance])
-
-  useEffect(() => {
-    if (healthDrawerOpen && !mountHealth) setMountHealth(true)
-  }, [healthDrawerOpen, mountHealth])
-
-  useEffect(() => {
-    if (customLabOpen && !mountLab) setMountLab(true)
-  }, [customLabOpen, mountLab])
-
-  useEffect(() => {
-    if (alertDrawerOpen && !mountAlerts) setMountAlerts(true)
-  }, [alertDrawerOpen, mountAlerts])
+    setMountedOverlays((prev) => {
+      const next = {
+        command: prev.command || commandOpen,
+        glossary: prev.glossary || Boolean(glossaryKey),
+        provenance: prev.provenance || Boolean(provenance),
+        health: prev.health || healthDrawerOpen,
+        lab: prev.lab || customLabOpen,
+        alerts: prev.alerts || alertDrawerOpen
+      }
+      if (
+        next.command === prev.command && next.glossary === prev.glossary &&
+        next.provenance === prev.provenance && next.health === prev.health &&
+        next.lab === prev.lab && next.alerts === prev.alerts
+      ) return prev
+      return next
+    })
+  }, [commandOpen, glossaryKey, provenance, healthDrawerOpen, customLabOpen, alertDrawerOpen])
 
   const bootstrapQuery = useQuery({
     queryKey: ["watch", "bootstrap"],
     queryFn: watchApi.bootstrap,
-    retry: (count, err) => !(err instanceof ApiError && err.status === 401) && count < 2
+    retry: (count, err) => {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) return false
+      return count < 2
+    },
+    retryDelay: (attempt, err) =>
+      err instanceof ApiError && err.status === 429
+        ? Math.min(30_000, 4_000 * 2 ** attempt)
+        : Math.min(8_000, 1_000 * 2 ** attempt)
   })
 
   const catalogQuery = useQuery({
@@ -273,11 +354,46 @@ function TerminalShell() {
               </p>
             </div>
             <Button variant="phi" size="lg" asChild>
-              <a href={buildHubUrl("/auth/login")}>
+              <a href={buildSsoLoginUrl()}>
                 {locale === "id" ? "Masuk via ΦARK SSO" : "Sign in via ΦARK SSO"}
                 <ArrowSquareOut size={15} />
               </a>
             </Button>
+          </CardContent>
+        </Card>
+      </main>
+    )
+  }
+
+  if (bootstrapQuery.isPending && !bootstrapQuery.data) {
+    return (
+      <main id="main-content" tabIndex={-1} className="min-h-dvh focus:outline-none">
+        <PhiLoadingScreen variant="full" locale={locale} />
+      </main>
+    )
+  }
+
+  if (bootstrapQuery.isError && !bootstrapQuery.data) {
+    return (
+      <main id="main-content" className="flex min-h-dvh items-center justify-center p-6">
+        <Card className="w-full max-w-lg">
+          <CardContent className="space-y-3 p-6 text-center">
+            <div className="text-sm font-semibold text-foreground">
+              {locale === "id" ? "Data makro belum dapat dimuat" : "Unable to load macro data"}
+            </div>
+            <p className="text-xs text-[var(--ink-secondary)]">
+              {locale === "id"
+                ? "Koneksi ke layanan data sedang terganggu. Coba muat ulang dalam beberapa saat."
+                : "The data service is temporarily unreachable. Please retry in a moment."}
+            </p>
+            <div className="flex justify-center gap-2">
+              <Button size="sm" variant="phi" onClick={() => void bootstrapQuery.refetch()}>
+                {locale === "id" ? "Coba Lagi" : "Retry"}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => window.location.reload()}>
+                {locale === "id" ? "Muat Ulang" : "Reload"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </main>
@@ -298,14 +414,11 @@ function TerminalShell() {
     verdict: a.verdict
   }))
 
-  const isFlowPage = page.startsWith("flow_")
-  const isEventsPage = page.startsWith("events_")
-  const isDeskPage = page.startsWith("desk_")
-  const isMacroPage =
-    page === "macro_compass" ||
-    page.startsWith("macro_") ||
-    page.startsWith("liq_") ||
-    page.startsWith("risk_")
+  const mountKey = resolveWorkspaceMountKey(page)
+  const isFlowPage = mountKey === "flow"
+  const isEventsPage = mountKey === "events"
+  const isDeskPage = mountKey === "desk"
+  const isMacroPage = mountKey === "macro"
 
   return (
     <TooltipProvider>
@@ -331,46 +444,24 @@ function TerminalShell() {
           />
 
           <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1520px] flex-1 p-3 focus:outline-none sm:p-5">
-            {bootstrapQuery.isPending ? (
-              <WorkspaceLoadingFallback locale={locale} />
-            ) : bootstrapQuery.isError ? (
-              <Card className="mx-auto my-8 max-w-lg">
-                <CardContent className="space-y-3 p-6 text-center">
-                  <div className="text-sm font-semibold text-foreground">
-                    {locale === "id" ? "Data makro belum dapat dimuat" : "Unable to load macro data"}
-                  </div>
-                  <p className="text-xs text-[var(--ink-secondary)]">
-                    {locale === "id"
-                      ? "Koneksi ke layanan data sedang terganggu. Coba muat ulang dalam beberapa saat."
-                      : "The data service is temporarily unreachable. Please retry in a moment."}
-                  </p>
-                  <div className="flex justify-center">
-                    <Button size="sm" variant="phi" onClick={() => void bootstrapQuery.refetch()}>
-                      {locale === "id" ? "Coba Lagi" : "Retry"}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <WorkspaceErrorBoundary locale={locale} resetKey={page}>
-                <Suspense fallback={<WorkspaceLoadingFallback locale={locale} />}>
-                  <div key={page} className="ark-page-enter">
-                    {page === "overview" && <OverviewWorkspace />}
-                    {page === "catalog" && <CatalogWorkspace />}
-                    {page === "asset_deepdive" && <ImpactWorkspace />}
-                    {isMacroPage && <MacroWorkspace />}
-                    {isFlowPage && <FlowWorkspace />}
-                    {isEventsPage && <IntelWorkspace />}
-                    {isDeskPage && <InstitutionalDeskWorkspace />}
-                    {page === "quant_analogues" && <QuantAnaloguesWorkspace />}
-                    {page === "quant_matrix" && <QuantMatrixWorkspace />}
-                    {page === "quant_seasonality" && <QuantSeasonalityWorkspace />}
-                    {page === "quant_events_audit" && <QuantEventsAuditWorkspace />}
-                    {page === "quant_formula_api" && <QuantFormulaApiWorkspace />}
-                  </div>
-                </Suspense>
-              </WorkspaceErrorBoundary>
-            )}
+            <WorkspaceErrorBoundary locale={locale} resetKey={page}>
+              <Suspense fallback={<WorkspaceLoadingFallback locale={locale} />}>
+                <div key={mountKey} className="ark-page-enter">
+                  {page === "overview" && <OverviewWorkspace />}
+                  {page === "catalog" && <CatalogWorkspace />}
+                  {page === "asset_deepdive" && <ImpactWorkspace />}
+                  {isMacroPage && <MacroWorkspace />}
+                  {isFlowPage && <FlowWorkspace />}
+                  {isEventsPage && <IntelWorkspace />}
+                  {isDeskPage && <InstitutionalDeskWorkspace />}
+                  {page === "quant_analogues" && <QuantAnaloguesWorkspace />}
+                  {page === "quant_matrix" && <QuantMatrixWorkspace />}
+                  {page === "quant_seasonality" && <QuantSeasonalityWorkspace />}
+                  {page === "quant_events_audit" && <QuantEventsAuditWorkspace />}
+                  {page === "quant_formula_api" && <QuantFormulaApiWorkspace />}
+                </div>
+              </Suspense>
+            </WorkspaceErrorBoundary>
           </main>
 
           <footer className="mx-auto mt-4 flex w-full max-w-[1520px] flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-[11px] text-[var(--ink-muted)]">
@@ -389,7 +480,7 @@ function TerminalShell() {
           </footer>
         </div>
 
-        {(commandOpen || mountCommand) && (
+        {(commandOpen || mountedOverlays.command) && (
           <WorkspaceErrorBoundary
             locale={locale}
             resetKey={`cmd-${String(commandOpen)}`}
@@ -401,7 +492,7 @@ function TerminalShell() {
             </Suspense>
           </WorkspaceErrorBoundary>
         )}
-        {(provenance || mountProvenance) && (
+        {(provenance || mountedOverlays.provenance) && (
           <WorkspaceErrorBoundary
             locale={locale}
             resetKey={`prov-${provenance ? `${provenance.kind}:${provenance.kind === "pillar" ? provenance.block : provenance.kind === "receipt" ? provenance.receipt.id : provenance.seriesId}` : ""}`}
@@ -413,7 +504,7 @@ function TerminalShell() {
             </Suspense>
           </WorkspaceErrorBoundary>
         )}
-        {(glossaryKey || mountGlossary) && (
+        {(glossaryKey || mountedOverlays.glossary) && (
           <WorkspaceErrorBoundary
             locale={locale}
             resetKey={`gloss-${glossaryKey ?? ""}`}
@@ -425,7 +516,7 @@ function TerminalShell() {
             </Suspense>
           </WorkspaceErrorBoundary>
         )}
-        {(healthDrawerOpen || mountHealth) && (
+        {(healthDrawerOpen || mountedOverlays.health) && (
           <WorkspaceErrorBoundary
             locale={locale}
             resetKey={`health-${String(healthDrawerOpen)}`}
@@ -442,7 +533,7 @@ function TerminalShell() {
             </Suspense>
           </WorkspaceErrorBoundary>
         )}
-        {(customLabOpen || mountLab) && (
+        {(customLabOpen || mountedOverlays.lab) && (
           <WorkspaceErrorBoundary
             locale={locale}
             resetKey={`lab-${String(customLabOpen)}`}
@@ -454,7 +545,7 @@ function TerminalShell() {
             </Suspense>
           </WorkspaceErrorBoundary>
         )}
-        {(alertDrawerOpen || mountAlerts) && (
+        {(alertDrawerOpen || mountedOverlays.alerts) && (
           <WorkspaceErrorBoundary
             locale={locale}
             resetKey={`alerts-${String(alertDrawerOpen)}`}

@@ -114,13 +114,16 @@ export function fmtUnitValue(value: number, unit: string, lang: VerdictLang): st
     return `${fmtSigned(value, 2, lang)} pp`
   }
   if (u === "usd_t" || u === "$t") {
-    return `$${fmtNum(value, 2, lang)}T`
+    const sign = value < 0 ? "-" : ""
+    return `${sign}$${fmtNum(Math.abs(value), 2, lang)}T`
   }
   if (u === "usd_b" || u === "$b") {
-    return `$${fmtNum(value, 1, lang)}B`
+    const sign = value < 0 ? "-" : ""
+    return `${sign}$${fmtNum(Math.abs(value), 1, lang)}B`
   }
   if (u === "usd_m" || u === "$m" || u === "musd") {
-    return `$${fmtSigned(value, 1, lang)}M`
+    const sign = value > 0 ? "+" : value < 0 ? "-" : ""
+    return `${sign}$${fmtNum(Math.abs(value), 1, lang)}M`
   }
   if (u === "price" || u === "usd") {
     const digits = Math.abs(value) >= 100 ? 0 : Math.abs(value) >= 10 ? 2 : 4

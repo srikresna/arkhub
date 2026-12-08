@@ -498,7 +498,7 @@ describe("watchVerdicts Tier A flagship rules bilingual output", () => {
     assert.equal(cmeVoi.headline.includes("SHORT_COVERING"), false)
     assert.equal(cmeVoi.watchNextEn.includes("NEW_LONGS"), false)
 
-    const assetAligned15 = generateLiveVerdict({
+    const assetAligned20 = generateLiveVerdict({
       metricId: "ASSET_IMPACT",
       lang: "en",
       value: 22,
@@ -509,9 +509,9 @@ describe("watchVerdicts Tier A flagship rules bilingual output", () => {
       delta: 1,
       deltaWindowLabel: "5d",
       state: "TAILWIND",
-      extra: { symbol: "XAUUSD", fastScore: 16 }
+      extra: { symbol: "XAUUSD", fastScore: 22 }
     })
-    assert.ok(assetAligned15.headline.includes("aligned with 1–5D fast bias"))
+    assert.ok(assetAligned20.headline.includes("aligned with 1–5D fast bias"))
 
     const defHeadwind = generateLiveVerdict({
       metricId: "ASSET_IMPACT",
