@@ -155,7 +155,7 @@ export function humanizeNowcastArchMode(
   if (!norm) return null
   if (norm === "CARTS_ENHANCED_NOWCAST") return isId ? "CARTS Diperkaya" : "CARTS Enhanced"
   if (norm === "CONSENSUS_ANCHORED") return isId ? "Berjangkar Konsensus" : "Consensus-Anchored"
-  if (norm === "TOKYO_SPREAD_EWMA") return isId ? "Spread Tokyo EWMA" : "Tokyo Spread EWMA"
+  if (norm === "TOKYO_SPREAD_EWMA") return isId ? "Bridge Spread Tokyo" : "Tokyo Spread Bridge"
   if (norm === "ARX_DELTA_CONSENSUS_BLEND") return isId ? "Blend ARX ΔISM" : "ARX ΔISM Blend"
   if (norm === "RSAFS_FUNDAMENTAL_NOWCAST") return isId ? "Fundamental RSAFS" : "RSAFS Fundamental"
   if (norm === "PIT_RIDGE") return "PIT Ridge"

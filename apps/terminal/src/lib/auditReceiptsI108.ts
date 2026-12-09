@@ -125,14 +125,14 @@ export function buildPitNowcastReceipt(input: {
   return {
     id: "rq10-pit-nowcast-audit",
     title: "Strict-PIT Macro Nowcast & RQ-10 OOS Validation",
-    subtitle: `Expanding-window Ridge, ARX ΔISM Blend, CARTS Enhanced, Tokyo Spread EWMA & G8 CB pricing (${input.items.length} releases)`,
+    subtitle: `Expanding-window Ridge, ARX ΔISM Blend, CARTS Enhanced, Tokyo Spread Bridge & G8 CB pricing (${input.items.length} releases)`,
     headlineValue: `${validatedCount} Validated · ${input.items.length} Active · ρ_SB ${fmtSignedNum(input.rhoSb60d, 2)}`,
     asOf: input.asOf,
     formula,
     params: [
       { label: "OOS Gate (RQ-10)", value: "nOos >= 36 · Skill > 0% · DM p < 0.05 · Hit >= 55%" },
       { label: "Ridge Penalty", value: "Causal LOO-CV grid · Winsor [-4, +4]" },
-      { label: "Architectures", value: "CARTS Enhanced · ARX ΔISM Blend · Tokyo Spread EWMA · Consensus-Anchored" },
+      { label: "Architectures", value: "CARTS Enhanced · ARX ΔISM Blend · Tokyo Spread Bridge · Consensus-Anchored" },
       { label: "Active Regime", value: input.activeRegime ?? "UNKNOWN" }
     ],
     steps,

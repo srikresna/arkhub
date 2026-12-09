@@ -93,7 +93,7 @@ export function TopCommandBar({
       <div aria-hidden="true" className="h-12 shrink-0" />
       <header
         className={cn(
-          "fixed inset-x-0 top-0 z-40 box-border w-full max-w-[100vw] overflow-x-clip border-b border-[var(--border-subtle)] bg-background/95 text-[var(--ink-primary)] backdrop-blur supports-[backdrop-filter]:bg-background/90 transition-[left] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
+          "fixed top-0 right-0 left-0 z-40 box-border w-full max-w-[100vw] overflow-x-clip border-b border-[var(--border-subtle)] bg-background/95 text-[var(--ink-primary)] backdrop-blur supports-[backdrop-filter]:bg-background/90 lg:transition-[left] lg:duration-200 lg:ease-[cubic-bezier(0.2,0,0,1)]",
           sidebarCollapsed ? "lg:left-0 lg:w-full" : "lg:left-64 lg:w-auto"
         )}
       >

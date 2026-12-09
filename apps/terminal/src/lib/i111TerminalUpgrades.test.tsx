@@ -330,7 +330,8 @@ describe("I-111 Wave 5: Wave 2 RQ-10 statistical nowcast upgraded telemetry", ()
   test("humanizeNowcastArchMode, formatDmPValue, and resolveNowcastTelemetry parse backend and validation fields", () => {
     expect(humanizeNowcastArchMode("CARTS_ENHANCED_NOWCAST", false)).toBe("CARTS Enhanced")
     expect(humanizeNowcastArchMode("CONSENSUS_ANCHORED", false)).toBe("Consensus-Anchored")
-    expect(humanizeNowcastArchMode("TOKYO_SPREAD_EWMA", false)).toBe("Tokyo Spread EWMA")
+    expect(humanizeNowcastArchMode("TOKYO_SPREAD_EWMA", false)).toBe("Tokyo Spread Bridge")
+    expect(humanizeNowcastArchMode("TOKYO_SPREAD_EWMA", true)).toBe("Bridge Spread Tokyo")
     expect(humanizeNowcastArchMode("ARX_DELTA_CONSENSUS_BLEND", false)).toBe("ARX ΔISM Blend")
     expect(humanizeNowcastArchMode("CONSENSUS_ANCHORED", true)).toBe("Berjangkar Konsensus")
 
@@ -570,5 +571,21 @@ describe("Post-I-111 Polish v2: GEX captions/disclaimers, Nowcast RMSE/-0.00%, C
     expect(topBarSrc).toContain("bg-background/95")
     expect(topBarSrc).toContain("backdrop-blur")
     expect(topBarSrc).toContain("border-b")
+    expect(topBarSrc).toContain("left-0")
+    expect(topBarSrc).toContain("lg:transition-[left]")
+    expect(topBarSrc).not.toContain(" transition-[left]")
+
+    const actionSheetSrc = readFileSync(
+      resolve(import.meta.dir, "../workspaces/overview/DailyActionSheetCard.tsx"),
+      "utf8"
+    )
+    expect(actionSheetSrc).toContain("line-clamp-2 text-[13px] leading-snug font-semibold break-words")
+
+    const fxDeskSrc = readFileSync(
+      resolve(import.meta.dir, "../workspaces/desks/DeskGlobalFxPage.tsx"),
+      "utf8"
+    )
+    expect(fxDeskSrc).toContain("flex-nowrap items-center gap-1 overflow-x-auto")
+    expect(fxDeskSrc).toContain("whitespace-nowrap")
   })
 })

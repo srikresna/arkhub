@@ -104,6 +104,23 @@ export function fmtSigned(value: number, digits: number, lang: VerdictLang): str
   return value >= 0 ? `+${s}` : `−${s}`
 }
 
+const DESCRIPTIVE_MILLIONS_USD_RE =
+  /^(?:usd\s*m|m\s*usd|usd_mn|mn_usd)$|\bmillions?\b.*\b(usd|\$|dollars?)\b|\b(usd|\$|dollars?)\b.*\bmillions?\b/i
+const DESCRIPTIVE_BILLIONS_USD_RE =
+  /^(?:usd_bn|bn_usd|usd\s*bn|bn\s*usd|usd\s*b|b\s*usd)$|\bbillions?\b.*\b(usd|\$|dollars?)\b|\b(usd|\$|dollars?)\b.*\bbillions?\b/i
+const DESCRIPTIVE_TRILLIONS_USD_RE =
+  /^(?:usd_tn|tn_usd|t_usd|usd\s*tn|tn\s*usd|usd\s*t|t\s*usd)$|\btrillions?\b.*\b(usd|\$|dollars?)\b|\b(usd|\$|dollars?)\b.*\btrillions?\b/i
+
+function formatScaledMillionsUsd(absMillions: number, sign: string, lang: VerdictLang): string {
+  if (absMillions >= 1_000_000) {
+    return `${sign}$${fmtNum(absMillions / 1_000_000, 2, lang)}T`
+  }
+  if (absMillions >= 1_000) {
+    return `${sign}$${fmtNum(absMillions / 1_000, 2, lang)}B`
+  }
+  return `${sign}$${fmtNum(absMillions, 1, lang)}M`
+}
+
 export function fmtUnitValue(value: number, unit: string, lang: VerdictLang): string {
   const u = (unit || "").trim().toLowerCase()
   if (u === "%" || u === "pct" || u === "percent") {
@@ -115,7 +132,7 @@ export function fmtUnitValue(value: number, unit: string, lang: VerdictLang): st
   if (u === "pp") {
     return `${fmtSigned(value, 2, lang)} pp`
   }
-  if (u === "usd_t" || u === "$t") {
+  if (u === "usd_t" || u === "$t" || DESCRIPTIVE_TRILLIONS_USD_RE.test(u)) {
     const sign = value < 0 ? "-" : ""
     return `${sign}$${fmtNum(Math.abs(value), 2, lang)}T`
   }
@@ -123,12 +140,24 @@ export function fmtUnitValue(value: number, unit: string, lang: VerdictLang): st
     const sign = value < 0 ? "-" : ""
     return `${sign}$${fmtNum(Math.abs(value), 1, lang)}B`
   }
+  if (DESCRIPTIVE_BILLIONS_USD_RE.test(u)) {
+    const absVal = Math.abs(value)
+    const sign = value < 0 ? "-" : ""
+    if (absVal >= 1_000) {
+      return `${sign}$${fmtNum(absVal / 1_000, 2, lang)}T`
+    }
+    return `${sign}$${fmtNum(absVal, 1, lang)}B`
+  }
   if (u === "usd_m" || u === "$m" || u === "musd") {
     const absVal = Math.abs(value)
     const sign = value > 0 ? "+" : value < 0 ? "-" : ""
     const numStr =
       absVal >= 1000 ? formatGroupedDecimal(absVal, 1, lang) : fmtNum(absVal, 1, lang)
     return `${sign}$${numStr}M`
+  }
+  if (DESCRIPTIVE_MILLIONS_USD_RE.test(u)) {
+    const sign = value < 0 ? "-" : ""
+    return formatScaledMillionsUsd(Math.abs(value), sign, lang)
   }
   if (u === "price" || u === "usd") {
     const absVal = Math.abs(value)
@@ -205,10 +234,22 @@ export function fmtDeltaClause(
     formatted = `${fmtSigned(delta, 2, lang)}%`
   } else if (u === "pp") {
     formatted = `${fmtSigned(delta, 2, lang)} pp`
+  } else if (u === "usd_t" || u === "$t" || DESCRIPTIVE_TRILLIONS_USD_RE.test(u)) {
+    const sign = delta >= 0 ? "+" : "−"
+    formatted = `${sign}$${fmtNum(absD, 2, lang)}T`
   } else if (u === "usd_b" || u === "$b") {
     formatted = `${fmtSigned(delta, 0, lang)}B`
+  } else if (DESCRIPTIVE_BILLIONS_USD_RE.test(u)) {
+    const sign = delta >= 0 ? "+" : "−"
+    formatted =
+      absD >= 1_000
+        ? `${sign}$${fmtNum(absD / 1_000, 2, lang)}T`
+        : `${sign}$${fmtNum(absD, absD >= 100 ? 0 : 1, lang)}B`
   } else if (u === "usd_m" || u === "$m" || u === "musd") {
     formatted = `${fmtSigned(delta, 1, lang)}M`
+  } else if (DESCRIPTIVE_MILLIONS_USD_RE.test(u)) {
+    const sign = delta >= 0 ? "+" : "−"
+    formatted = formatScaledMillionsUsd(absD, sign, lang)
   } else if (u === "k" || u === "thousands") {
     formatted = `${fmtSigned(delta, absD > 0 && absD < 1 ? 1 : 0, lang)}K`
   } else {

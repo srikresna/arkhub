@@ -29,6 +29,9 @@ describe("V-03C Alert polling throttling and mobile 390x844 TopCommandBar layout
     const src = readFileSync(resolve(import.meta.dir, "TopCommandBar.tsx"), "utf8")
     expect(src).toContain("overflow-x-clip")
     expect(src).toContain("w-full min-w-0")
+    expect(src).toContain("left-0")
+    expect(src).toContain("lg:transition-[left]")
+    expect(src).not.toContain(" transition-[left]")
   })
 })
 

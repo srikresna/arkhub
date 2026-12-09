@@ -251,7 +251,7 @@ export function DailyActionSheetCard({
       </div>
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <div className="rounded-[4px] border border-border bg-secondary/40 p-2.5">
+        <div className="min-w-0 rounded-[4px] border border-border bg-secondary/40 p-2.5">
           <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
             {isId ? "Rata-Rata Skala Risiko" : "Avg Risk Scalar"}
           </div>
@@ -264,11 +264,14 @@ export function DailyActionSheetCard({
           </div>
         </div>
 
-        <div className="rounded-[4px] border border-border bg-secondary/40 p-2.5">
+        <div className="min-w-0 rounded-[4px] border border-border bg-secondary/40 p-2.5">
           <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
             {isId ? "Kuadran & Rezim" : "Regime Quadrant"}
           </div>
-          <div className="font-mono-num mt-0.5 truncate text-sm font-semibold text-foreground">
+          <div
+            className="font-mono-num mt-0.5 line-clamp-2 text-[13px] leading-snug font-semibold break-words text-foreground"
+            title={normalized.dalioQuadrant ? humanizeStatusToken(normalized.dalioQuadrant) : undefined}
+          >
             {normalized.dalioQuadrant ? humanizeStatusToken(normalized.dalioQuadrant) : "—"}
           </div>
           <div className="font-mono-num text-[10px] text-[var(--ink-muted)]">
@@ -277,7 +280,7 @@ export function DailyActionSheetCard({
           </div>
         </div>
 
-        <div className="rounded-[4px] border border-border bg-secondary/40 p-2.5">
+        <div className="min-w-0 rounded-[4px] border border-border bg-secondary/40 p-2.5">
           <div className="font-mono-num text-[10px] text-[var(--ink-muted)] uppercase">
             {isId ? "Sistemik" : "Systemic"}{" "}
             <GlossaryTerm termKey="absorption_ratio" label="ΔAR Z" className="text-[10px] font-semibold text-[var(--ink-primary)]" />
@@ -314,13 +317,13 @@ export function DailyActionSheetCard({
           </div>
         </div>
 
-        <div className="rounded-[4px] border border-border bg-secondary/40 p-2.5">
+        <div className="min-w-0 rounded-[4px] border border-border bg-secondary/40 p-2.5">
           <div className="font-mono-num flex items-center gap-1 text-[10px] text-[var(--ink-muted)] uppercase">
             <CalendarBlank size={11} />
             <span>{isId ? "Event Terdekat <48j" : "Nearest <48h Event"}</span>
           </div>
           <div
-            className="font-mono-num mt-0.5 truncate text-sm font-semibold"
+            className="font-mono-num mt-0.5 line-clamp-2 text-[13px] leading-snug font-semibold break-words"
             style={{
               color: nearestEv?.active ? "var(--semantic-warn)" : "var(--semantic-profit)"
             }}

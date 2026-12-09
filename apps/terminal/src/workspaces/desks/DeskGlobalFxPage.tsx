@@ -332,11 +332,11 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
         ))}
       </div>
 
-      <div>
+      <div className="min-w-0 max-w-full">
         <div
           role="tablist"
           aria-label={isId ? "Tab Meja FX G8" : "G8 FX Desk Tabs"}
-          className="flex flex-wrap gap-1.5 rounded-[6px] border border-border bg-secondary/40 p-1"
+          className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-[6px] border border-border bg-secondary/40 p-1"
         >
           {FX_DESK_TABS.map((tab) => {
             const active = activeTab === tab.id
@@ -348,7 +348,7 @@ export function DeskGlobalFxPage({ isId, deepBundles, asOfUtc }: DeskGlobalFxPag
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "font-mono-num min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 text-[11px] font-semibold transition-colors",
+                  "font-mono-num min-h-[34px] shrink-0 cursor-pointer rounded-[4px] border px-2 py-1 text-[10.5px] font-semibold whitespace-nowrap transition-colors",
                   active
                     ? "border-[var(--accent-phi)] bg-[var(--accent-phi-soft)] text-[var(--accent-phi)] shadow-xs"
                     : "border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-card hover:text-foreground"

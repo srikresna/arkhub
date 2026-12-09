@@ -37,6 +37,10 @@ describe("Wave A format.ts currency scales, CDS fraction bps, integer series & d
     expect(formatMetricValue(4.25, { unit: "pct" })).toBe("4.25%")
     expect(formatCompactTick(4.25, "pct")).toBe("4.25%")
     expect(formatCompactTick(12, "pct")).toBe("12%")
+    expect(formatMetricValue(613011.5, { unit: "millions USD (SA)" })).toBe("$613.01B")
+    expect(formatMetricValue(450.2, { unit: "millions USD (SA)" })).toBe("$450.2M")
+    expect(formatMetricDelta(1139.0, { unit: "millions USD (SA)" })).toBe("+$1.14B")
+    expect(formatMetricDelta(-1139.0, { unit: "millions USD (SA)" })).toBe("-$1.14B")
   })
 
   test("converts fraction CDS units x10,000 into bps", () => {

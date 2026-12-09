@@ -252,6 +252,50 @@ describe("I-110 Shared Formatting, Calendar Units, Breadth Verdicts, CDS & Spot 
     expect(analogues.forwardSummary.ETHUSD!.fwd5.cvar5).toBeGreaterThanOrEqual(-99.9)
   })
 
+  test("scales descriptive millions USD (SA) values and deltas for FRED:CARTS in EN and ID", () => {
+    expect(fmtUnitValue(613011.5, "millions USD (SA)", "en")).toBe("$613.01B")
+    expect(fmtUnitValue(613011.5, "millions USD (SA)", "id")).toBe("$613,01B")
+    expect(fmtUnitValue(450.2, "millions USD (SA)", "en")).toBe("$450.2M")
+    expect(fmtUnitValue(450.2, "millions USD (SA)", "id")).toBe("$450,2M")
+    expect(fmtUnitValue(1_250_000, "millions USD (SA)", "en")).toBe("$1.25T")
+
+    const cartsEn = generateLiveVerdict({
+      metricId: "FRED:CARTS",
+      label: "Advance Retail Sales (CARTS)",
+      block: "D",
+      lang: "en",
+      value: 613011.5,
+      unit: "millions USD (SA)",
+      asOf: "2026-12-01",
+      nowUtc: "2026-12-09T10:00:00Z",
+      freq: "M",
+      delta: 1139.0,
+      deltaWindowLabel: "1m",
+      percentile: 78
+    })
+    expect(cartsEn.headline).toContain("$613.01B")
+    expect(cartsEn.headline).toContain("+$1.14B")
+    expect(cartsEn.headline.toLowerCase()).not.toContain("millions usd")
+
+    const cartsId = generateLiveVerdict({
+      metricId: "FRED:CARTS",
+      label: "Penjualan Ritel (CARTS)",
+      block: "D",
+      lang: "id",
+      value: 613011.5,
+      unit: "millions USD (SA)",
+      asOf: "2026-12-01",
+      nowUtc: "2026-12-09T10:00:00Z",
+      freq: "M",
+      delta: -1139.0,
+      deltaWindowLabel: "1b",
+      percentile: 78
+    })
+    expect(cartsId.headline).toContain("$613,01B")
+    expect(cartsId.headline).toContain("−$1,14B")
+    expect(cartsId.headline.toLowerCase()).not.toContain("millions usd")
+  })
+
   test("aligns macro_fair_value_z glossary ECM gate to OOS DF N=1 5% CV (-2.87) and checks hygiene", () => {
     const fv = WATCH_GLOSSARY.macro_fair_value_z!
     expect(fv.foundationEn).toContain("−2.87")
