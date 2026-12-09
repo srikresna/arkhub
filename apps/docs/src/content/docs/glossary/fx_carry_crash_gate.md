@@ -21,7 +21,7 @@ $$
 
 ## Analytical Foundation
 
-Brunnermeier, Nagel & Pedersen (2008) and Menkhoff et al. (2012) establish that FX carry returns exhibit severe negative crash skewness ('up the stairs, down the elevator'): surging global volatility and dollar funding stress wipe out months of interest-rate carry within days. Currently flagged DISPLAY_ONLY_PENDING_RQ09 pending full PIT calibration in RQ-09b.
+Brunnermeier, Nagel & Pedersen (2008) and Menkhoff et al. (2012) establish that FX carry returns exhibit severe negative crash skewness ('up the stairs, down the elevator'): surging global volatility and dollar funding stress wipe out months of interest-rate carry within days. Currently flagged DISPLAY_ONLY_RQ09_V2 after the 27-year strict-PIT RQ-09v2 audit completed with 0/25 meeting DSR > 0.95 & q < 0.05.
 
 ## Market Impact
 

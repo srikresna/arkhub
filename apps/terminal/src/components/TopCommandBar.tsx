@@ -93,18 +93,18 @@ export function TopCommandBar({
       <div aria-hidden="true" className="h-12 shrink-0" />
       <header
         className={cn(
-          "fixed top-0 right-0 left-0 z-30 box-border max-w-full overflow-x-clip border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 text-[var(--ink-primary)] backdrop-blur-sm transition-[left] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
-          sidebarCollapsed ? "lg:left-0" : "lg:left-64"
+          "fixed inset-x-0 top-0 z-40 box-border w-full max-w-[100vw] overflow-x-clip border-b border-[var(--border-subtle)] bg-background/95 text-[var(--ink-primary)] backdrop-blur supports-[backdrop-filter]:bg-background/90 transition-[left] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
+          sidebarCollapsed ? "lg:left-0 lg:w-full" : "lg:left-64 lg:w-auto"
         )}
       >
-      <div className="box-border flex h-12 w-full min-w-0 max-w-full items-center justify-between gap-1 px-2 sm:gap-2 sm:px-4">
+      <div className="box-border flex h-12 w-full min-w-0 max-w-full items-center justify-between gap-1 px-2 pr-2.5 sm:gap-2 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden sm:gap-2">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => setMobileSidebarOpen(true)}
             aria-expanded={mobileSidebarOpen}
-            className="size-8 shrink-0 lg:hidden"
+            className="size-8 min-h-0 shrink-0 lg:hidden"
             aria-label={isId ? "Buka menu navigasi" : "Open navigation menu"}
           >
             <List size={16} />
@@ -192,7 +192,7 @@ export function TopCommandBar({
             variant="secondary"
             size="sm"
             onClick={() => setCommandOpen(true)}
-            className="size-8 gap-1.5 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-0 text-[var(--ink-primary)] sm:h-8 sm:w-auto sm:min-w-0 sm:px-2.5"
+            className="size-8 min-h-0 shrink-0 gap-1.5 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-0 text-[var(--ink-primary)] sm:h-8 sm:w-auto sm:min-w-0 sm:px-2.5"
             aria-label={isId ? "Cari aset atau seri" : "Search assets or series"}
           >
             <MagnifyingGlass size={14} />
@@ -206,7 +206,7 @@ export function TopCommandBar({
             variant="secondary"
             size="icon"
             onClick={() => setAlertDrawerOpen(true)}
-            className="relative size-8 border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
+            className="relative size-8 min-h-0 shrink-0 border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
             aria-label={isId ? "Pusat Alert Rezim" : "Regime Alert Center"}
           >
             <Bell size={15} />
@@ -252,7 +252,7 @@ export function TopCommandBar({
             variant="secondary"
             size="icon"
             onClick={toggleTheme}
-            className="size-8 border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
+            className="size-8 min-h-0 shrink-0 border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
             aria-label={isId ? "Ganti tema" : "Toggle theme"}
           >
             {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
@@ -263,7 +263,7 @@ export function TopCommandBar({
               <Button
                 variant="secondary"
                 size="sm"
-                className="size-8 gap-1.5 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-0 text-[var(--ink-primary)] sm:h-8 sm:w-auto sm:min-w-0 sm:px-2"
+                className="size-8 min-h-0 shrink-0 gap-1.5 border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-0 text-[var(--ink-primary)] sm:h-8 sm:w-auto sm:min-w-0 sm:px-2"
                 aria-label={isId ? "Pengaturan bahasa, mode & zona waktu" : "Language, mode and timezone settings"}
               >
                 <Globe size={14} />

@@ -67,7 +67,7 @@ $$
 \text{CarryToVol}(B/Q) = \frac{r_B - r_Q}{\max(\text{RV}_{20D,\text{ann}},\, 3.0\%)}
 $$
 
-1. **Macro Score (−100 to +100)**: 6-factor cross-sectional composite (`2Y Rate Diff`, `2s10s Curve Slope`, `Commodity ToT`, `BIS REER`, `CFTC COT`, and `CB Tone`). Tagged `DISPLAY_ONLY_PENDING_RQ09` until full PIT walk-forward calibration completes in `RQ-09a`.
+1. **Macro Score (−100 to +100)**: 6-factor cross-sectional composite (`2Y Rate Diff`, `2s10s Curve Slope`, `Commodity ToT`, `BIS REER`, `CFTC COT`, and `CB Tone`). Tagged `DISPLAY_ONLY_RQ09_V2` after the 27-year strict-PIT `RQ-09v2` audit completed with 0/25 meeting `DSR > 0.95 & q < 0.05`.
 2. **2Y Yield Spread (bp)**: Sovereign 2-year yield differential (`Base − Quote`) with 20-day spread impulse.
 3. **Momentum (Live Today / 4H / 1D / 5D / 20D)**: Single-call FMP batch quote with automatic EOD fallback (`FMP_BATCH_1CALL_EOD_FALLBACK`).
 4. **Carry / Vol**: Risk-adjusted interest-rate carry normalized by annualized 20-day realized volatility (3% floor).
@@ -87,5 +87,5 @@ When `|Δr| ≥ 0.35`, the terminal emits an anomaly card highlighting whether a
 
 - **SNB Weekly Sight Deposits (`SNB:SIGHT_DEPOSITS_TOTAL`)**: Measures the rolling 4-week deposit change standardized over a 52-week lookback (`Z_4W`). A jump of `Z_4W ≥ +2.0σ` flags likely CHF-selling FX intervention ahead of quarterly official releases.
 - **MoF Japan Official FX Intervention (`MOF_BOJ:FX_INTERVENTION_JPY_100M`)**: Tracks non-zero official intervention totals within a trailing 14-day window alongside BoJ verbal intervention flags on the live CB wire.
-- **RQ-09b Carry-Crash Veto (`DISPLAY_ONLY_PENDING_RQ09`)**: Activates on high-beta carry pairs (`AUD/NZD/CAD` vs `JPY/CHF/USD` plus `USDJPY`/`USDCHF`) whenever `OFR FSI ≥ +2.0`, `VIX ≥ 28`, `MOVE ≥ 120`, or any G8 XCCY pair enters `USD_SHORTAGE`.
+- **RQ-09b Carry-Crash Veto (`DISPLAY_ONLY_RQ09_V2`)**: Activates on high-beta carry pairs (`AUD/NZD/CAD` vs `JPY/CHF/USD` plus `USDJPY`/`USDCHF`) whenever `OFR FSI ≥ +2.0`, `VIX ≥ 28`, `MOVE ≥ 120`, or any G8 XCCY pair enters `USD_SHORTAGE` (held display-only after the 27-year strict-PIT `RQ-09v2` audit completed with 0/25 meeting `DSR > 0.95 & q < 0.05`).
 - **4 Institutional 1-Click Alerts**: `fx_snb_sight_dep_surge`, `fx_mof_jpy_intervention`, `fx_carry_crash_gate`, and `fx_cb_verbal_intervention` are wired directly into both the FX Desk and the terminal Alert Center.

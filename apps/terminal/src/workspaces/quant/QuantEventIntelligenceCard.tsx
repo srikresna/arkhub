@@ -21,6 +21,9 @@ import { cn } from "@/lib/utils"
 import { resolveEventStudyAssetAction } from "./quantUiHelpers"
 import {
   formatDmPValue,
+  formatNowcastNumber,
+  formatNowcastRmsePair,
+  formatNowcastSigned,
   formatRegimeSensitivityCell,
   humanizeNowcastArchMode,
   pickNowcastSources,
@@ -30,8 +33,12 @@ import {
 
 export {
   formatDmPValue,
+  formatNowcastNumber,
+  formatNowcastRmsePair,
+  formatNowcastSigned,
   formatRegimeSensitivityCell,
   humanizeNowcastArchMode,
+  normalizeNegZero,
   pickNowcastSources,
   resolveNowcastItemUnit,
   resolveNowcastTelemetry,
@@ -84,10 +91,8 @@ function validationBadgeVariant(status: string | null | undefined): "profit" | "
 }
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null)
-const fmt = (v: number | null | undefined, d = 2, s = ""): string =>
-  typeof v === "number" && Number.isFinite(v) ? `${v.toFixed(d)}${s}` : "—"
-const fmtS = (v: number | null | undefined, d = 2, s = ""): string =>
-  typeof v === "number" && Number.isFinite(v) ? `${v > 0 ? "+" : ""}${v.toFixed(d)}${s}` : "—"
+const fmt = formatNowcastNumber
+const fmtS = formatNowcastSigned
 
 function normalizeDjksRows(raw: QuantEventIntelligenceBundle["impliedEventMoves"]): readonly NormalizedDjksRow[] {
   if (!raw) return []
@@ -342,6 +347,7 @@ export function QuantEventIntelligenceCard({
                 const tele = resolveNowcastTelemetry(item)
                 const archLabel = humanizeNowcastArchMode(tele.architectureMode, isId)
                 const dmLabel = formatDmPValue(tele.dmPValue)
+                const rmsePairLabel = formatNowcastRmsePair(tele.rmseModel, tele.rmseConsensus)
                 const flagCcy = resolveCountryFlagCurrency(item.country)
                 const skewColor =
                   skewZ === null || skewZ === 0
@@ -373,6 +379,7 @@ export function QuantEventIntelligenceCard({
                         {val && <Badge variant={validationBadgeVariant(val.status)} className="text-[9px]">{val.status}</Badge>}
                         {val && <GlossaryTerm termKey="nowcast_pit_skill" label={`OOS n=${val.nOos}`} className="text-[10px]" />}
                         {val && <span className="text-[var(--ink-secondary)]">Skill {fmtS(num(val.skillVsConsensusPct), 1, "%")}</span>}
+                        {rmsePairLabel && <span className="text-[var(--ink-secondary)]">{rmsePairLabel}</span>}
                         {val && <span className="text-[var(--ink-secondary)]">Hit {fmt(num(val.directionHitRatePct), 0, "%")}</span>}
                         {dmLabel && (
                           <span
@@ -530,10 +537,10 @@ export function QuantEventIntelligenceCard({
                       />
                     </th>
                     <th className="py-1.5 pr-3 font-medium">
-                      {isId ? "Inflasi (ρ_SB > +0.1 · β %/σ · Med %)" : "Inflation (ρ_SB > +0.1 · β %/σ · Med %)"}
+                      {isId ? "Inflasi" : "Inflation"} <span className="normal-case">(ρ_SB &gt; +0.1 · β %/σ · Med %)</span>
                     </th>
                     <th className="py-1.5 pr-3 font-medium">
-                      {isId ? "Pertumbuhan (ρ_SB < −0.1 · β %/σ · Med %)" : "Growth (ρ_SB < −0.1 · β %/σ · Med %)"}
+                      {isId ? "Pertumbuhan" : "Growth"} <span className="normal-case">(ρ_SB &lt; −0.1 · β %/σ · Med %)</span>
                     </th>
                     <th className="py-1.5 pr-3 font-medium">COT Crowded vs Uncr</th>
                     <th className="py-1.5 pr-3 font-medium">JK D0 Cont / Fade</th>

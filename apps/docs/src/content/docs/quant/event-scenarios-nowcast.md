@@ -68,8 +68,8 @@ $$
 
 | Validation Pill | Qualification Rule | How to Use It Before a Release |
 |---|---|---|
-| **`VALIDATED`** | `nOos >= 12` AND (`skillVsConsensusPct > 0` OR `directionHitRatePct >= 55.0%`) | Verified historical edge; usable as a probabilistic skew input when sizing pre-event hedges or reviewing scenarios. |
-| **`EXPERIMENTAL`** | `nOos >= 12`, but `skillVsConsensusPct <= 0` AND `directionHitRatePct < 55.0%` | Informational context only; model has sufficient OOS history but has not yet demonstrated consistent outperformance over consensus. |
+| **`VALIDATED`** | `nOos >= 36 · Skill > 0% · DM p < 0.05 · Hit >= 55%` | Verified historical edge; usable as a probabilistic skew input when sizing pre-event hedges or reviewing scenarios. |
+| **`EXPERIMENTAL`** | `nOos >= 12`, but fails the `VALIDATED` gate (`nOos >= 36`, `Skill > 0%`, `DM p < 0.05`, `Hit >= 55%`) | Informational context only; model has sufficient OOS history but has not yet cleared the full statistical significance gate over consensus. |
 | **`LOW_SAMPLE`** | `nOos < 12` | Too few completed out-of-sample releases for statistical confidence; rely on the full scenario range (`Hot / In-Line / Cold`) rather than leaning on nowcast direction. |
 
 ---

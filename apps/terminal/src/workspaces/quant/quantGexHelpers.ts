@@ -297,6 +297,59 @@ export function humanizeDealerSignMethod(
     .join(" ")
 }
 
+export const DEFAULT_PROXY_DISCLAIMER_EN =
+  "Unsigned CME open-interest dealer proxy (+1 Call / -1 Put assumption); not customer-tagged OPRA/ISEE dealer inventory. Especially noisy in commodities and FX where producers hedge upside or carry books skew flows."
+
+export const DEFAULT_PROXY_DISCLAIMER_ID =
+  "Proksi dealer berbasis open-interest CME tanpa tanda pelaku (+1 Call / -1 Put); bukan inventaris dealer berlabel pelanggan (OPRA/ISEE). Lebih bising pada komoditas dan FX karena lindung nilai produsen atau aliran carry."
+
+export function buildLocalizedGexDisclaimer(
+  product: NormalizedGexProduct | null | undefined,
+  bundleProxyDisclaimer: string | null | undefined,
+  isId: boolean
+): string {
+  const diag = product?.dealerSignDiag ?? null
+  const conf = (diag?.signConfidence ?? "").trim().toUpperCase()
+  if (isId) {
+    if (conf === "FLOW_INFERRED") {
+      return "Tanda posisi dealer diinferensi langsung dari aliran taker buy/sell opsi Deribit (FLOW_INFERRED); level struktural |Γ|·OI tanpa tanda tetap 100% faktual tanpa asumsi posisi dealer."
+    }
+    if (conf === "HIGH_PROXY") {
+      return "Tanda dealer dikalibrasi menggunakan delta opsi dealer CFTC COT Combined−Futures dan aliran strike bergulir CME ΔOI×ΔIV_adj (HIGH_PROXY); bukan inventaris berlabel pelanggan OPRA/ISEE. Level struktural |Γ|·OI tetap 100% faktual."
+    }
+    if (conf === "COT_TILTED_PROXY") {
+      return "Tanda dealer disesuaikan memakai tilt delta opsi CFTC COT Combined−Futures dan aliran bergulir CME ΔOI×ΔIV_adj (COT_TILTED_PROXY); lebih bising saat lindung nilai produsen atau aliran carry mendominasi. Level struktural |Γ|·OI tetap 100% faktual."
+    }
+    return DEFAULT_PROXY_DISCLAIMER_ID
+  }
+  if (diag?.disclaimer) return diag.disclaimer
+  if (conf === "FLOW_INFERRED") {
+    return "Dealer signs inferred directly from Deribit options taker buy/sell flow (FLOW_INFERRED); sign-free |Γ|·OI structural levels remain 100% factual without dealer-sign assumptions."
+  }
+  if (conf === "HIGH_PROXY") {
+    return "Dealer signs calibrated via CFTC COT Combined−Futures dealer option delta and CME rolling ΔOI×ΔIV_adj strike flow (HIGH_PROXY); not customer-tagged OPRA/ISEE inventory. Sign-free |Γ|·OI structural levels remain 100% factual."
+  }
+  if (conf === "COT_TILTED_PROXY") {
+    return "Dealer signs tilted using CFTC COT Combined−Futures option delta and CME rolling ΔOI×ΔIV_adj flow (COT_TILTED_PROXY); noisier where producer hedging or carry books skew flows. Sign-free |Γ|·OI structural levels remain 100% factual."
+  }
+  return product?.proxyDisclaimer ?? bundleProxyDisclaimer ?? DEFAULT_PROXY_DISCLAIMER_EN
+}
+
+export function getZeroGammaFlipCaption(
+  product: NormalizedGexProduct | null | undefined,
+  isId: boolean
+): string {
+  const isNegativeCotTilt = (product?.dealerSignDiag?.cotTiltMultiplier ?? 1) < 0
+  if (isNegativeCotTilt) {
+    return isId
+      ? "Di Bawah Flip = Positive Gamma (tilt dealer COT negatif)"
+      : "Below Flip = Positive Gamma (negative COT dealer tilt)"
+  }
+  return isId
+    ? "Di atas Flip = Gamma Positif (terbalik untuk USD/CCY)"
+    : "Above Flip = Positive Gamma (inverted for USD/CCY)"
+}
+
 export function normalizeGexProduct(symKey: string, raw: unknown): NormalizedGexProduct | null {
   const r = asRec(raw)
   if (!r) return null

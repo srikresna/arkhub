@@ -17,7 +17,9 @@ import {
 } from "../workspaces/impact/impactHelpers"
 import { isAssetDisplayOnlyPendingRq09 as isOverviewDisplayOnly } from "../workspaces/overview/OverviewAssetMap"
 import {
+  buildLocalizedGexDisclaimer,
   dealerSignConfidenceMeta,
+  getZeroGammaFlipCaption,
   humanizeDealerSignMethod,
   normalizeGexProduct
 } from "../workspaces/quant/QuantGexProfileChart"
@@ -27,9 +29,15 @@ import {
 } from "../workspaces/quant/QuantGexSignSplitStrip"
 import {
   formatDmPValue,
+  formatNowcastNumber,
+  formatNowcastRmsePair,
+  formatNowcastSigned,
   humanizeNowcastArchMode,
+  normalizeNegZero,
   resolveNowcastTelemetry
 } from "../workspaces/quant/QuantEventIntelligenceCard"
+import { METHOD_SHORT } from "../workspaces/macro/MacroI101G7CbMatrixCard"
+import { humanizeMethodOrSource } from "../workspaces/macro/MacroI095GlobalFxCard"
 
 function makeFxAsset(
   symbol: string,
@@ -427,5 +435,140 @@ describe("I-111 Wave 5: Wave 2 RQ-10 statistical nowcast upgraded telemetry", ()
     )
     expect(gexPanelSrc).toContain("QuantGexDealerSignBadge")
     expect(gexPanelSrc).toContain("QuantGexSignFreeStrip")
+  })
+})
+
+describe("Post-I-111 Polish v2: GEX captions/disclaimers, Nowcast RMSE/-0.00%, CB/XCCY labels, OOS gate & mobile header", () => {
+  test("getZeroGammaFlipCaption flips polarity caption when cotTiltMultiplier < 0 in EN and ID", () => {
+    const negTiltProd = normalizeGexProduct("CL1", {
+      symbol: "CL1",
+      status: "ok",
+      spotPrice: 70,
+      dealerSignDiag: {
+        signMethod: "COT_TILTED_DOI_DIV",
+        signConfidence: "COT_TILTED_PROXY",
+        cotTiltMultiplier: -0.65
+      }
+    })
+    const posTiltProd = normalizeGexProduct("ES1", {
+      symbol: "ES1",
+      status: "ok",
+      spotPrice: 6050,
+      dealerSignDiag: {
+        signMethod: "COT_CALIBRATED_DOI_DIV",
+        signConfidence: "HIGH_PROXY",
+        cotTiltMultiplier: 0.85
+      }
+    })
+    expect(getZeroGammaFlipCaption(negTiltProd, false)).toBe(
+      "Below Flip = Positive Gamma (negative COT dealer tilt)"
+    )
+    expect(getZeroGammaFlipCaption(negTiltProd, true)).toBe(
+      "Di Bawah Flip = Positive Gamma (tilt dealer COT negatif)"
+    )
+    expect(getZeroGammaFlipCaption(posTiltProd, false)).toContain("Above Flip = Positive Gamma")
+    expect(getZeroGammaFlipCaption(posTiltProd, true)).toContain("Di atas Flip = Gamma Positif")
+  })
+
+  test("buildLocalizedGexDisclaimer produces signConfidence-matched Indonesian copy without unsigned +1/-1 fallback", () => {
+    const flowProd = normalizeGexProduct("BTCUSD", {
+      symbol: "BTCUSD",
+      status: "ok",
+      dealerSignDiag: {
+        signMethod: "DERIBIT_TAKER_FLOW_INFERRED",
+        signConfidence: "FLOW_INFERRED",
+        disclaimer: "Deribit taker flow inferred."
+      }
+    })
+    const highProxyProd = normalizeGexProduct("ES1", {
+      symbol: "ES1",
+      status: "ok",
+      dealerSignDiag: {
+        signMethod: "COT_CALIBRATED_DOI_DIV",
+        signConfidence: "HIGH_PROXY"
+      }
+    })
+    const cotTiltProd = normalizeGexProduct("CL1", {
+      symbol: "CL1",
+      status: "ok",
+      dealerSignDiag: {
+        signMethod: "COT_TILTED_DOI_DIV",
+        signConfidence: "COT_TILTED_PROXY"
+      }
+    })
+    const flowId = buildLocalizedGexDisclaimer(flowProd, null, true)
+    expect(flowId).toContain("Deribit")
+    expect(flowId).toContain("FLOW_INFERRED")
+    expect(flowId).not.toContain("+1 Call / -1 Put")
+
+    const highId = buildLocalizedGexDisclaimer(highProxyProd, null, true)
+    expect(highId).toContain("CFTC COT Combined−Futures")
+    expect(highId).toContain("ΔOI×ΔIV_adj")
+    expect(highId).not.toContain("+1 Call / -1 Put")
+
+    const cotId = buildLocalizedGexDisclaimer(cotTiltProd, null, true)
+    expect(cotId).toContain("CFTC COT Combined−Futures")
+    expect(cotId).toContain("ΔOI×ΔIV_adj")
+    expect(cotId).not.toContain("+1 Call / -1 Put")
+  })
+
+  test("normalizes -0.00% to 0.00% and formats compact overlap RMSE pairs on Nowcast cards", () => {
+    expect(normalizeNegZero(-0.00001)).toBe(0)
+    expect(Object.is(normalizeNegZero(-0), 0)).toBe(true)
+    expect(formatNowcastNumber(-0.00001, 2, "%")).toBe("0.00%")
+    expect(formatNowcastNumber(-0.004, 2, "%")).toBe("0.00%")
+    expect(formatNowcastSigned(-0.00001, 2, "%")).toBe("0.00%")
+    expect(formatNowcastSigned(-0.00001, 1, "%")).toBe("0.0%")
+    expect(formatNowcastSigned(0.25, 2, "%")).toBe("+0.25%")
+    expect(formatNowcastSigned(-0.25, 2, "%")).toBe("-0.25%")
+    expect(formatNowcastRmsePair(0.56, 0.57)).toBe("RMSE 0.56 vs 0.57")
+    expect(formatNowcastRmsePair(84.2, 76.1)).toBe("RMSE 84.2 vs 76.1")
+    expect(formatNowcastRmsePair(0.56, null)).toBeNull()
+  })
+
+  test("humanizes TMX CRA and BoC Valet method labels in CB Watch and XCCY cards", () => {
+    expect(METHOD_SHORT.tmx_cra_corra_ois_futures).toBe("TMX CRA OIS Futures")
+    expect(METHOD_SHORT.boc_valet_tbill_curve_bootstrap).toBe("BoC Valet T-Bill Curve")
+    expect(humanizeMethodOrSource("tmx_cra_ois_strip")).toBe("TMX CRA OIS Strip")
+  })
+
+  test("syncs RQ-10 OOS gate, GEX 400-pt/±25% receipt, Playbook Regime β/σ casing, and TopCommandBar backdrop", () => {
+    const pitReceipt = buildPitNowcastReceipt({
+      items: [],
+      asOf: "2026-12-09",
+      activeRegime: "GROWTH_REGIME",
+      rhoSb60d: -0.2
+    })
+    const oosParam = pitReceipt.params.find((p) => p.label === "OOS Gate (RQ-10)")
+    expect(oosParam?.value).toBe("nOos >= 36 · Skill > 0% · DM p < 0.05 · Hit >= 55%")
+
+    const gexReceipt = buildGexReceipt({
+      asOf: "2026-12-09",
+      products: []
+    })
+    expect(gexReceipt.formula).toContain("[0.75*F0, 1.25*F0]")
+    expect(gexReceipt.params.find((p) => p.label === "Flip Solver")?.value).toContain("400-pt")
+
+    const gexPanelSrc = readFileSync(
+      resolve(import.meta.dir, "../workspaces/quant/QuantGexCtaRvPanel.tsx"),
+      "utf8"
+    )
+    expect(gexPanelSrc).toContain("±25%")
+    expect(gexPanelSrc).not.toContain("±20%")
+
+    const playbookSrc = readFileSync(
+      resolve(import.meta.dir, "../workspaces/quant/QuantEventScenarioPlaybook.tsx"),
+      "utf8"
+    )
+    expect(playbookSrc).toContain('isId ? "β Rezim" : "Regime β"')
+    expect(playbookSrc).toContain('<span className="normal-case">σ</span>')
+
+    const topBarSrc = readFileSync(
+      resolve(import.meta.dir, "../components/TopCommandBar.tsx"),
+      "utf8"
+    )
+    expect(topBarSrc).toContain("bg-background/95")
+    expect(topBarSrc).toContain("backdrop-blur")
+    expect(topBarSrc).toContain("border-b")
   })
 })

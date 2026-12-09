@@ -68,8 +68,8 @@ $$
 
 | Lencana Validasi | Syarat Kualifikasi | Cara Memakainya Sebelum Rilis |
 |---|---|---|
-| **`VALIDATED`** | `nOos >= 12` DAN (`skillVsConsensusPct > 0` ATAU `directionHitRatePct >= 55,0%`) | Memiliki bukti keunggulan historis; layak dipakai sebagai konteks skew probabilistik saat menyiapkan lindung nilai atau membaca skenario. |
-| **`EXPERIMENTAL`** | `nOos >= 12`, tetapi `skillVsConsensusPct <= 0` DAN `directionHitRatePct < 55,0%` | Informasi tambahan semata; riwayat OOS sudah cukup panjang namun belum konsisten melampaui konsensus. |
+| **`VALIDATED`** | `nOos >= 36 · Skill > 0% · DM p < 0.05 · Hit >= 55%` | Memiliki bukti keunggulan historis; layak dipakai sebagai konteks skew probabilistik saat menyiapkan lindung nilai atau membaca skenario. |
+| **`EXPERIMENTAL`** | `nOos >= 12`, tetapi belum memenuhi gerbang `VALIDATED` (`nOos >= 36`, `Skill > 0%`, `DM p < 0.05`, `Hit >= 55%`) | Informasi tambahan semata; riwayat OOS sudah cukup panjang namun belum lolos seluruh gerbang signifikansi statistik melampaui konsensus. |
 | **`LOW_SAMPLE`** | `nOos < 12` | Jumlah rilis OOS masih terlalu sedikit untuk menarik kesimpulan statistik; fokuskan persiapan pada rentang skenario penuh (`Hot / In-Line / Cold`). |
 
 ---

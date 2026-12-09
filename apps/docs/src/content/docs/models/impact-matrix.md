@@ -26,7 +26,7 @@ flowchart TD
 
 ## 39-Asset Coverage Matrix (14 Core Calibrated + 25 G8 FX Pairs)
 
-The production IMPACT matrix covers **39 live instruments**: the **14 core PIT-calibrated macro assets** tabulated below plus **25 additional G8 FX majors and crosses** (`AUDUSD`, `USDCAD`, `USDCHF`, `NZDUSD`, and all 21 G8 crosses) scored via the [G8 FX & Central Banks Desk](/desks/g8-fx-central-banks/) (`DISPLAY_ONLY_PENDING_RQ09` pending full walk-forward calibration in `RQ-09a`).
+The production IMPACT matrix covers **39 live instruments**: the **14 core PIT-calibrated macro assets** tabulated below plus **25 additional G8 FX majors and crosses** (`AUDUSD`, `USDCAD`, `USDCHF`, `NZDUSD`, and all 21 G8 crosses) scored via the [G8 FX & Central Banks Desk](/desks/g8-fx-central-banks/) (`DISPLAY_ONLY_RQ09_V2`: the 27-year strict-PIT `RQ-09v2` audit completed with 0/25 meeting `DSR > 0.95 & q < 0.05`).
 
 | Symbol | Group | Instrument | Active Drivers & Overlays |
 |---|---|---|---|

@@ -17,9 +17,11 @@ import {
   asNum,
   asRec,
   asStr,
+  buildLocalizedGexDisclaimer,
   dealerSignConfidenceMeta,
   formatAssetPrice,
   formatCompactUsdSigned,
+  getZeroGammaFlipCaption,
   normalizeDeribitSurface,
   normalizeGexProduct,
   type NormalizedGexProduct
@@ -70,12 +72,6 @@ const PRODUCT_PILL_LABELS: Readonly<Record<string, string>> = {
   USDCAD: "USDCAD/6C",
   USDCHF: "USDCHF/6S"
 }
-
-const DEFAULT_PROXY_DISCLAIMER_EN =
-  "Unsigned CME open-interest dealer proxy (+1 Call / -1 Put assumption); not customer-tagged OPRA/ISEE dealer inventory. Especially noisy in commodities and FX where producers hedge upside or carry books skew flows."
-
-const DEFAULT_PROXY_DISCLAIMER_ID =
-  "Proksi dealer berbasis open-interest CME tanpa tanda pelaku (+1 Call / -1 Put); bukan inventaris dealer berlabel pelanggan (OPRA/ISEE). Lebih bising pada komoditas dan FX karena lindung nilai produsen atau aliran carry."
 
 export interface QuantGexCtaRvPanelProps {
   readonly defaultProduct?: string
@@ -207,11 +203,11 @@ export function QuantGexCtaRvPanel({
     Array.from(productsBySymbol.values()).filter((p) => p.status === "ok").length
   const totalProducts = asNum(gexBundle?.totalProducts) ?? productsBySymbol.size
   const riskFreePct = asNum(gexBundle?.riskFreeRatePct)
-  const disclaimerText =
-    selectedProduct?.dealerSignDiag?.disclaimer ??
-    selectedProduct?.proxyDisclaimer ??
-    asStr(gexBundle?.proxyDisclaimer) ??
-    (isId ? DEFAULT_PROXY_DISCLAIMER_ID : DEFAULT_PROXY_DISCLAIMER_EN)
+  const bundleProxyDisclaimer = asStr(gexBundle?.proxyDisclaimer)
+  const disclaimerText = buildLocalizedGexDisclaimer(selectedProduct, bundleProxyDisclaimer, isId)
+  const receiptDisclaimerEn = buildLocalizedGexDisclaimer(selectedProduct, bundleProxyDisclaimer, false)
+  const isNegativeCotTilt = (selectedProduct?.dealerSignDiag?.cotTiltMultiplier ?? 1) < 0
+  const flipHelperCaption = getZeroGammaFlipCaption(selectedProduct, isId)
 
   const asOfDisplay = query.data?.asOfUtc ?? asStr(gexBundle?.asOf) ?? asStr(gexCtaRoot?.asOf)
 
@@ -226,11 +222,11 @@ export function QuantGexCtaRvPanel({
       asOf: (asOfDisplay ?? "").slice(0, 10) || "-",
       riskFreeRatePct: riskFreePct,
       charmSignConvention: selectedProduct?.charmSignConvention,
-      proxyDisclaimer: disclaimerText,
+      proxyDisclaimer: receiptDisclaimerEn,
       selectedSymbol: resolvedSelectedSymbol,
       products: Array.from(productsBySymbol.values())
     })
-  }, [productsBySymbol, asOfDisplay, riskFreePct, selectedProduct, disclaimerText, resolvedSelectedSymbol])
+  }, [productsBySymbol, asOfDisplay, riskFreePct, selectedProduct, receiptDisclaimerEn, resolvedSelectedSymbol])
 
   if (query.isLoading) {
     return (
@@ -339,9 +335,13 @@ export function QuantGexCtaRvPanel({
         glossaryKey="dealer_gex_zero_gamma"
         asOfUtc={asOfDisplay}
         beginnerSummary={
-          isId
-            ? "Menghitung eksposur gamma dolar dealer ($ per pergerakan 1%) dari open interest opsi CME menggunakan model Black-76. Di atas Zero-Gamma Flip = Gamma Positif (terbalik untuk pasangan USD/CCY seperti USDJPY, USDCAD, USDCHF) yang meredam volatilitas; di sisi sebaliknya, Gamma Negatif mempercepat tren."
-            : "Computes Black-76 dealer dollar gamma exposure ($ per 1% move) across CME options OI. Above Flip = Positive Gamma (inverted for USD/CCY pairs such as USDJPY, USDCAD, USDCHF), dampening volatility; on the opposite side, Negative Gamma accelerates directional moves."
+          isNegativeCotTilt
+            ? isId
+              ? "Menghitung eksposur gamma dolar dealer ($ per pergerakan 1%) dari open interest opsi CME menggunakan model Black-76. Karena tilt dealer COT negatif pada produk ini, Di Bawah Flip = Positive Gamma (tilt dealer COT negatif) yang meredam volatilitas; di atas Flip, Gamma Negatif mempercepat tren."
+              : "Computes Black-76 dealer dollar gamma exposure ($ per 1% move) across CME options OI. With negative COT dealer tilt on this product, Below Flip = Positive Gamma (negative COT dealer tilt), dampening volatility; above Flip, Negative Gamma accelerates directional moves."
+            : isId
+              ? "Menghitung eksposur gamma dolar dealer ($ per pergerakan 1%) dari open interest opsi CME menggunakan model Black-76. Di atas Zero-Gamma Flip = Gamma Positif (terbalik untuk pasangan USD/CCY seperti USDJPY, USDCAD, USDCHF atau tilt dealer COT negatif) yang meredam volatilitas; di sisi sebaliknya, Gamma Negatif mempercepat tren."
+              : "Computes Black-76 dealer dollar gamma exposure ($ per 1% move) across CME options OI. Above Flip = Positive Gamma (inverted for USD/CCY pairs such as USDJPY, USDCAD, USDCHF or negative COT dealer tilt), dampening volatility; on the opposite side, Negative Gamma accelerates directional moves."
         }
         headerRight={
           <div className="flex flex-wrap items-center gap-1.5">
@@ -367,7 +367,7 @@ export function QuantGexCtaRvPanel({
                 {isId ? "Catatan Transparansi Proksi Dealer GEX" : "Dealer GEX Proxy Disclosure"}
               </div>
               <p className="text-[11px] text-[var(--ink-secondary)]">
-                {isId ? DEFAULT_PROXY_DISCLAIMER_ID : disclaimerText}
+                {disclaimerText}
               </p>
             </div>
           </div>
@@ -469,16 +469,14 @@ export function QuantGexCtaRvPanel({
                       ? `${selectedProduct.flipDistancePct > 0 ? "+" : ""}${selectedProduct.flipDistancePct.toFixed(2)}% vs Flip`
                       : isSelectedInverse
                         ? isId
-                          ? "Inverse 1/F · tanpa flip ±20%"
-                          : "Inverse 1/F · no flip ±20%"
+                          ? "Inverse 1/F · tanpa flip ±25%"
+                          : "Inverse 1/F · no flip ±25%"
                         : isId
-                          ? "Tanpa flip dalam ±20%"
-                          : "No flip within ±20%"}
+                          ? "Tanpa flip dalam ±25%"
+                          : "No flip within ±25%"}
                   </div>
                   <div className="mt-0.5 text-[9px] leading-tight text-[var(--ink-muted)]">
-                    {isId
-                      ? "Di atas Flip = Gamma Positif (terbalik untuk USD/CCY)"
-                      : "Above Flip = Positive Gamma (inverted for USD/CCY)"}
+                    {flipHelperCaption}
                   </div>
                 </div>
 

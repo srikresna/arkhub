@@ -6,6 +6,8 @@ export interface NowcastSourceBadge {
 }
 
 export interface NormalizedNowcastTelemetry {
+  readonly rmseModel: number | null
+  readonly rmseConsensus: number | null
   readonly dmStat: number | null
   readonly dmPValue: number | null
   readonly architectureMode: string | null
@@ -19,13 +21,37 @@ function asFinite(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null
 }
 
-function fmtVal(v: number | null | undefined, d = 2, s = ""): string {
-  return typeof v === "number" && Number.isFinite(v) ? `${v.toFixed(d)}${s}` : "—"
+export function normalizeNegZero(v: number, decimals = 2): number {
+  const zeroed = Math.abs(v) < 0.00005 ? 0 : v
+  const rounded = Number(zeroed.toFixed(decimals))
+  return Object.is(rounded, -0) || Math.abs(rounded) === 0 ? 0 : zeroed
 }
 
-function fmtSigned(v: number | null | undefined, d = 2, s = ""): string {
-  return typeof v === "number" && Number.isFinite(v) ? `${v > 0 ? "+" : ""}${v.toFixed(d)}${s}` : "—"
+export function formatNowcastNumber(v: number | null | undefined, d = 2, s = ""): string {
+  if (typeof v !== "number" || !Number.isFinite(v)) return "—"
+  const clean = normalizeNegZero(v, d)
+  return `${clean.toFixed(d)}${s}`
 }
+
+export function formatNowcastSigned(v: number | null | undefined, d = 2, s = ""): string {
+  if (typeof v !== "number" || !Number.isFinite(v)) return "—"
+  const clean = normalizeNegZero(v, d)
+  return `${clean > 0 ? "+" : ""}${clean.toFixed(d)}${s}`
+}
+
+export function formatNowcastRmsePair(
+  rmseModel: number | null | undefined,
+  rmseConsensus: number | null | undefined
+): string | null {
+  const m = asFinite(rmseModel)
+  const c = asFinite(rmseConsensus)
+  if (m === null || c === null) return null
+  const digits = Math.max(Math.abs(m), Math.abs(c)) >= 10 ? 1 : 2
+  return `RMSE ${normalizeNegZero(m, digits).toFixed(digits)} vs ${normalizeNegZero(c, digits).toFixed(digits)}`
+}
+
+const fmtVal = formatNowcastNumber
+const fmtSigned = formatNowcastSigned
 
 function formatPmUnit(rawUnit: unknown, fallbackUnit: unknown): string {
   const u =
@@ -174,6 +200,8 @@ export function resolveNowcastTelemetry(
     item.consensusAnchoredEstimate ?? val?.consensusAnchoredEstimate
   )
   return {
+    rmseModel: asFinite(val?.rmseModel),
+    rmseConsensus: asFinite(val?.rmseConsensus),
     dmStat: asFinite(val?.dmStat),
     dmPValue: asFinite(val?.dmPValue),
     architectureMode: archTrim,

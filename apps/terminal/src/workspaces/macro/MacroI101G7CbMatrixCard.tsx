@@ -38,13 +38,15 @@ const BANK_LABELS: Readonly<Record<string, { readonly en: string; readonly id: s
   RBNZ: { en: "Reserve Bank of New Zealand", id: "Reserve Bank of New Zealand", anchorSid: "GLOBAL:POLICY_RBNZ" }
 }
 
-const METHOD_SHORT: Readonly<Record<string, string>> = {
+export const METHOD_SHORT: Readonly<Record<string, string>> = {
   fedwatch_zq_futures: "FedWatch ZQ",
   estrwatch_esr_joint_svd: "€STR ESR SVD",
   boe_sonia_ois_continuous_log_df: "SONIA Log-DF",
   boj_jsda_trr_jgb_df: "JSDA TRR",
   rba_f17_ags_zero_coupon_proxy: "RBA F1/F17",
   boc_valet_goc2y_terminal_proxy: "Valet CORRA/2Y",
+  tmx_cra_corra_ois_futures: "TMX CRA OIS Futures",
+  boc_valet_tbill_curve_bootstrap: "BoC Valet T-Bill Curve",
   snb_saron_forward_h2_h5_ch2y: "SARON H2–H5",
   rbnz_bkbm_swap_continuous_df: "BKBM/Swap DF"
 }

@@ -231,7 +231,7 @@ export function buildGexReceipt(input: I101GexReceiptInput): CalculationReceiptD
   const rows = prioritizeByKey(toList(input.products), (r) => r.symbol, input.selectedSymbol)
   const active = rows.filter((r) => typeof r.netGexUsd1Pct === "number" && Number.isFinite(r.netGexUsd1Pct))
   const formula =
-    "GEX_i(F) = s_i * Gamma_B76(F,K_i,T_i,r,sigma_i) * OI_i * M * F^2 * 0.01; Vanna = -e^{-rT}*phi(d1)*d2/sigma; Charm = dDelta/dt per calendar day (no 2rT drift); Zero-Gamma Flip via bisection NetGEX(F_flip) = 0 on [0.80*F0, 1.20*F0]"
+    "GEX_i(F) = s_i * Gamma_B76(F,K_i,T_i,r,sigma_i) * OI_i * M * F^2 * 0.01; Vanna = -e^{-rT}*phi(d1)*d2/sigma; Charm = dDelta/dt per calendar day (no 2rT drift); Zero-Gamma Flip via bisection NetGEX(F_flip) = 0 on [0.75*F0, 1.25*F0]"
   const steps: CalculationReceiptStep[] = rows.map((r) => {
     const confTag = r.dealerSignDiag?.signConfidence ? ` · ${r.dealerSignDiag.signConfidence}` : ""
     const absTag =
@@ -269,7 +269,7 @@ export function buildGexReceipt(input: I101GexReceiptInput): CalculationReceiptD
       { label: "Products", value: `${active.length}/${rows.length} active` },
       { label: "Risk-Free Rate", value: fmtNum(input.riskFreeRatePct, 2, "%") },
       { label: "Charm Sign", value: input.charmSignConvention ?? "dDelta_dt_per_calendar_day" },
-      { label: "Flip Solver", value: "200-pt grid + bisection (tol 1e-8 * F0)" },
+      { label: "Flip Solver", value: "400-pt grid + bisection (tol 1e-8 * F0)" },
       { label: "3-Layer Sign Model", value: lead?.dealerSignDiag?.signMethod ? `${lead.dealerSignDiag.signMethod} (${lead.dealerSignDiag.signConfidence ?? "PROXY"})` : "Deribit Taker Flow + CFTC COT Tilt + CME ΔOI×ΔIV_adj" }
     ],
     steps,

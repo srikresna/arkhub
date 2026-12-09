@@ -34,12 +34,16 @@ export interface CalculationReceiptData {
 
 export function fmtNum(v: number | null | undefined, digits = 2, suffix = ""): string {
   if (typeof v !== "number" || !Number.isFinite(v)) return "—"
-  return `${v.toFixed(digits)}${suffix}`
+  const zeroed = Math.abs(v) < 0.00005 ? 0 : v
+  const clean = Math.abs(Number(zeroed.toFixed(digits))) === 0 ? 0 : zeroed
+  return `${clean.toFixed(digits)}${suffix}`
 }
 
 export function fmtSignedNum(v: number | null | undefined, digits = 2, suffix = ""): string {
   if (typeof v !== "number" || !Number.isFinite(v)) return "—"
-  return `${v > 0 ? "+" : ""}${v.toFixed(digits)}${suffix}`
+  const zeroed = Math.abs(v) < 0.00005 ? 0 : v
+  const clean = Math.abs(Number(zeroed.toFixed(digits))) === 0 ? 0 : zeroed
+  return `${clean > 0 ? "+" : ""}${clean.toFixed(digits)}${suffix}`
 }
 
 export function csvEscapeCell(val: string | number | null | undefined): string {

@@ -67,7 +67,7 @@ $$
 \text{CarryToVol}(B/Q) = \frac{r_B - r_Q}{\max(\text{RV}_{20D,\text{ann}},\, 3.0\%)}
 $$
 
-1. **Skor Makro (−100 s.d. +100)**: Komposit 6 faktor cross-sectional (`Selisih 2Y`, `Kurva 2s10s`, `ToT Komoditas`, `BIS REER`, `CFTC COT`, dan `Nada CB`). Berstatus `DISPLAY_ONLY_PENDING_RQ09` hingga kalibrasi PIT penuh di `RQ-09a`.
+1. **Skor Makro (−100 s.d. +100)**: Komposit 6 faktor cross-sectional (`Selisih 2Y`, `Kurva 2s10s`, `ToT Komoditas`, `BIS REER`, `CFTC COT`, dan `Nada CB`). Berstatus `DISPLAY_ONLY_RQ09_V2` setelah audit strict-PIT 27 tahun `RQ-09v2` selesai dengan 0/25 memenuhi `DSR > 0.95 & q < 0.05`.
 2. **Spread Yield 2Y (bp)**: Selisih imbal hasil obligasi pemerintah 2 tahun (`Base − Quote`) beserta impuls perubahan 20 hari.
 3. **Momentum (Live Today / 4H / 1D / 5D / 20D)**: Kuotasi batch tunggal FMP dengan fallback EOD otomatis (`FMP_BATCH_1CALL_EOD_FALLBACK`).
 4. **Carry / Vol**: Carry suku bunga disesuaikan volatilitas terealisasi 20 hari tahunan (batas bawah 3%).
@@ -87,5 +87,5 @@ Ketika `|Δr| ≥ 0.35`, terminal menampilkan kartu anomali yang menjelaskan apa
 
 - **SNB Weekly Sight Deposits (`SNB:SIGHT_DEPOSITS_TOTAL`)**: Mengukur perubahan giro mingguan 4 pekan yang distandarkan pada jendela 52 pekan (`Z_4W`). Lonjakan `Z_4W ≥ +2.0σ` menjadi alarm dini intervensi penjualan CHF oleh SNB sebelum laporan resmi kuartalan rilis.
 - **Intervensi FX Resmi MoF Jepang (`MOF_BOJ:FX_INTERVENTION_JPY_100M`)**: Memantau nominal intervensi resmi non-nol dalam 14 hari terakhir bersama penanda intervensi verbal BoJ pada kawat komunikasi bank sentral.
-- **Gerbang Carry-Crash RQ-09b (`DISPLAY_ONLY_PENDING_RQ09`)**: Menyala pada pasangan carry berbeta tinggi (`AUD/NZD/CAD` vs `JPY/CHF/USD` serta `USDJPY`/`USDCHF`) ketika `OFR FSI ≥ +2.0`, `VIX ≥ 28`, `MOVE ≥ 120`, atau salah satu pasangan XCCY G8 masuk status `USD_SHORTAGE`.
+- **Gerbang Carry-Crash RQ-09b (`DISPLAY_ONLY_RQ09_V2`)**: Menyala pada pasangan carry berbeta tinggi (`AUD/NZD/CAD` vs `JPY/CHF/USD` serta `USDJPY`/`USDCHF`) ketika `OFR FSI ≥ +2.0`, `VIX ≥ 28`, `MOVE ≥ 120`, atau salah satu pasangan XCCY G8 masuk status `USD_SHORTAGE` (ditahan sebagai tampilan saja setelah audit strict-PIT 27 tahun `RQ-09v2` selesai dengan 0/25 memenuhi `DSR > 0.95 & q < 0.05`).
 - **4 Alert Institusi 1-Klik**: `fx_snb_sight_dep_surge`, `fx_mof_jpy_intervention`, `fx_carry_crash_gate`, dan `fx_cb_verbal_intervention` terhubung langsung ke Meja FX G8 dan Pusat Alert terminal.

@@ -114,12 +114,13 @@ function rateQualityMeta(
   return null
 }
 
-function humanizeMethodOrSource(raw: string | null | undefined): string {
+export function humanizeMethodOrSource(raw: string | null | undefined): string {
   if (!raw) return "—"
   const key = raw.trim().toLowerCase()
   const known: Readonly<Record<string, string>> = {
     forward_to_forward_imm_cip: "Fwd-to-Fwd IMM CIP",
     cme_ois_strip: "CME OIS Strip",
+    tmx_cra_ois_strip: "TMX CRA OIS Strip",
     jsda_trr_gc_repo: "JSDA GC Repo",
     snb_saron_curve: "SNB SARON Curve",
     rba_aonia_bab_curve: "RBA AONIA/BAB",

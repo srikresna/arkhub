@@ -26,7 +26,7 @@ flowchart TD
 
 ## Matriks Cakupan 39 Aset (14 Inti Terkalibrasi + 25 Pasangan FX G8)
 
-Matriks IMPACT produksi mencakup **39 instrumen aktif**: **14 aset makro inti terkalibrasi PIT** pada tabel di bawah ditambah **25 pasangan FX G8 tambahan** (`AUDUSD`, `USDCAD`, `USDCHF`, `NZDUSD`, serta 21 pasangan silang G8) yang dinilai melalui [Meja FX G8 & Bank Sentral](/id/desks/g8-fx-central-banks/) (`DISPLAY_ONLY_PENDING_RQ09` menunggu kalibrasi walk-forward penuh pada `RQ-09a`).
+Matriks IMPACT produksi mencakup **39 instrumen aktif**: **14 aset makro inti terkalibrasi PIT** pada tabel di bawah ditambah **25 pasangan FX G8 tambahan** (`AUDUSD`, `USDCAD`, `USDCHF`, `NZDUSD`, serta 21 pasangan silang G8) yang dinilai melalui [Meja FX G8 & Bank Sentral](/id/desks/g8-fx-central-banks/) (`DISPLAY_ONLY_RQ09_V2`: audit strict-PIT 27 tahun `RQ-09v2` selesai dengan 0/25 memenuhi `DSR > 0.95 & q < 0.05`).
 
 | Simbol | Grup | Instrumen | Driver Aktif & Overlay |
 |---|---|---|---|

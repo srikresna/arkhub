@@ -130,7 +130,7 @@ export function buildPitNowcastReceipt(input: {
     asOf: input.asOf,
     formula,
     params: [
-      { label: "OOS Gate (RQ-10)", value: "nOos >= 12 · Skill > 0% & DM p < 0.10 (or Hit >= 55%)" },
+      { label: "OOS Gate (RQ-10)", value: "nOos >= 36 · Skill > 0% · DM p < 0.05 · Hit >= 55%" },
       { label: "Ridge Penalty", value: "Causal LOO-CV grid · Winsor [-4, +4]" },
       { label: "Architectures", value: "CARTS Enhanced · ARX ΔISM Blend · Tokyo Spread EWMA · Consensus-Anchored" },
       { label: "Active Regime", value: input.activeRegime ?? "UNKNOWN" }

@@ -267,7 +267,7 @@ export function QuantEventScenarioPlaybook({
             </CardTitle>
             <CardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span>{isId ? "Simulasi sensitivitas lintas aset, target harga, pip FX, risiko vol & squeeze sebelum rilis." : "Cross-asset beta simulation, target prices, FX pips, vol pricing & squeeze flags ahead of release."}</span>
-              <GlossaryTerm termKey="scenario_beta_regime" label="β Rezim" />
+              <GlossaryTerm termKey="scenario_beta_regime" label={isId ? "β Rezim" : "Regime β"} />
               <GlossaryTerm termKey="vol_underpriced_ratio" label="DJKS Vol" />
               <GlossaryTerm termKey="cot_squeeze_asymmetry" label="COT Squeeze" />
               <GlossaryTerm termKey="nowcast_pit_skill" label="Nowcast PIT" />
@@ -328,7 +328,7 @@ export function QuantEventScenarioPlaybook({
                 <div className="font-mono-num flex items-center justify-between text-[10px] text-[var(--ink-muted)] uppercase">
                   <span className="inline-flex items-center gap-1"><SlidersHorizontal size={11} /> {isId ? "Slider Kejutan Kustom" : "Custom Surprise Slider"}</span>
                   <span className="font-semibold text-[var(--accent-phi)]">
-                    {effectiveCustomZ !== null ? `${formatSigned(effectiveCustomZ, 2)}σ` : "Preset (±1.5σ)"}
+                    {effectiveCustomZ !== null ? <>{formatSigned(effectiveCustomZ, 2)}<span className="normal-case">σ</span></> : <>Preset (±1.5<span className="normal-case">σ</span>)</>}
                   </span>
                 </div>
                 <input
@@ -422,12 +422,12 @@ export function QuantEventScenarioPlaybook({
                 <table className="w-full min-w-[740px] border-collapse text-left text-xs">
                   <thead>
                     <tr className="font-mono-num border-b border-border bg-secondary/50 text-[10px] text-[var(--ink-muted)] uppercase">
-                      <th className="px-2.5 py-2">{isId ? "Aset & Sumber β" : "Asset & β Source"}</th>
+                      <th className="px-2.5 py-2">{isId ? <>Aset &amp; Sumber <span className="normal-case">β</span></> : <>Asset &amp; <span className="normal-case">β</span> Source</>}</th>
                       <th className="px-2.5 py-2 text-right">Spot / DJKS</th>
-                      <th className="px-2.5 py-2 text-right">Hot (+1.5σ)</th>
-                      <th className="px-2.5 py-2 text-right">In-Line (0σ)</th>
-                      <th className="px-2.5 py-2 text-right">Cold (-1.5σ)</th>
-                      {scenarioResult.customZ !== null && <th className="px-2.5 py-2 text-right text-[var(--accent-phi)]">Custom ({formatSigned(scenarioResult.customZ, 2)}σ)</th>}
+                      <th className="px-2.5 py-2 text-right">Hot (+1.5<span className="normal-case">σ</span>)</th>
+                      <th className="px-2.5 py-2 text-right">In-Line (0<span className="normal-case">σ</span>)</th>
+                      <th className="px-2.5 py-2 text-right">Cold (-1.5<span className="normal-case">σ</span>)</th>
+                      {scenarioResult.customZ !== null && <th className="px-2.5 py-2 text-right text-[var(--accent-phi)]">Custom ({formatSigned(scenarioResult.customZ, 2)}<span className="normal-case">σ</span>)</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/60">

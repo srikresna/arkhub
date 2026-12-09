@@ -21,7 +21,7 @@ $$
 
 ## Landasan Analitik
 
-Brunnermeier, Nagel & Pedersen (2008) serta Menkhoff et al. (2012) membuktikan bahwa strategi carry FX memiliki kemiringan negatif ekstrem ('naik tangga, jatuh lewat lift'): saat volatilitas lintas aset dan stres pendanaan dolar melonjak, keuntungan carry berbulan-bulan dapat terhapus dalam beberapa hari. Status saat ini DISPLAY_ONLY_PENDING_RQ09 menunggu kalibrasi penuh studi PIT RQ-09b.
+Brunnermeier, Nagel & Pedersen (2008) serta Menkhoff et al. (2012) membuktikan bahwa strategi carry FX memiliki kemiringan negatif ekstrem ('naik tangga, jatuh lewat lift'): saat volatilitas lintas aset dan stres pendanaan dolar melonjak, keuntungan carry berbulan-bulan dapat terhapus dalam beberapa hari. Status saat ini DISPLAY_ONLY_RQ09_V2 setelah audit strict-PIT 27 tahun RQ-09v2 selesai dengan 0/25 memenuhi DSR > 0.95 & q < 0.05.
 
 ## Dampak Pasar
 
