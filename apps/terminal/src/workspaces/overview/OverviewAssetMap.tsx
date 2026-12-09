@@ -18,7 +18,12 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { isAssetVetoActive } from "@/workspaces/impact/impactHelpers"
+import {
+  isAssetDisplayOnlyPendingRq09,
+  isAssetVetoActive
+} from "@/workspaces/impact/impactHelpers"
+
+export { isAssetDisplayOnlyPendingRq09 }
 
 export interface OverviewRecomputedAsset {
   readonly canonical: AssetImpactItem
@@ -29,14 +34,6 @@ export interface OverviewRecomputedAsset {
     readonly baselineScore: number
     readonly riskGateOverridden: boolean
   }
-}
-
-export function isAssetDisplayOnlyPendingRq09(asset: AssetImpactItem): boolean {
-  const topStatus = (asset as { readonly calibration_status?: string | null }).calibration_status
-  if (String(topStatus ?? "").trim().toUpperCase() === "DISPLAY_ONLY_PENDING_RQ09") return true
-  return asset.drivers.some(
-    (d) => String(d.calibration_status ?? "").trim().toUpperCase() === "DISPLAY_ONLY_PENDING_RQ09"
-  )
 }
 
 function signedChangeColor(val: number | null | undefined): string {

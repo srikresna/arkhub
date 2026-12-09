@@ -19,6 +19,25 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { resolveEventStudyAssetAction } from "./quantUiHelpers"
+import {
+  formatDmPValue,
+  formatRegimeSensitivityCell,
+  humanizeNowcastArchMode,
+  pickNowcastSources,
+  resolveNowcastItemUnit,
+  resolveNowcastTelemetry
+} from "./quantNowcastHelpers"
+
+export {
+  formatDmPValue,
+  formatRegimeSensitivityCell,
+  humanizeNowcastArchMode,
+  pickNowcastSources,
+  resolveNowcastItemUnit,
+  resolveNowcastTelemetry,
+  type NormalizedNowcastTelemetry,
+  type NowcastSourceBadge
+} from "./quantNowcastHelpers"
 
 type IntelTabKey = "nowcast" | "djks" | "matrix"
 
@@ -93,101 +112,6 @@ function normalizeDjksRows(raw: QuantEventIntelligenceBundle["impliedEventMoves"
       asOf: item.asOf ?? pair?.asOf ?? null
     }
   })
-}
-
-export interface NowcastSourceBadge {
-  readonly label: string
-  readonly formatted: string
-}
-
-function formatPmUnit(rawUnit: unknown, fallbackUnit: unknown): string {
-  const u = typeof rawUnit === "string" && rawUnit.trim()
-    ? rawUnit.trim()
-    : typeof fallbackUnit === "string" && fallbackUnit.trim()
-      ? fallbackUnit.trim()
-      : ""
-  if (!u) return ""
-  const lower = u.toLowerCase()
-  if (lower === "pct" || lower === "%" || lower === "percent") return "%"
-  if (lower === "k" || lower === "thousands") return "K"
-  if (lower === "bp" || lower === "bps") return "bp"
-  return ` ${u}`
-}
-
-export function resolveNowcastItemUnit(item: QuantUpcomingNowcastItem): string {
-  const topUnit = formatPmUnit(item.unit, null)
-  if (topUnit) return topUnit
-  if (Array.isArray(item.sources)) {
-    for (const s of item.sources) {
-      const srcUnit = formatPmUnit(s?.unit, null)
-      if (srcUnit) return srcUnit
-    }
-  }
-  return ""
-}
-
-export function pickNowcastSources(item: QuantUpcomingNowcastItem): readonly NowcastSourceBadge[] {
-  const out: NowcastSourceBadge[] = []
-  const fallbackUnit = resolveNowcastItemUnit(item)
-  if (Array.isArray(item.sources)) {
-    for (const s of item.sources) {
-      const val = num(s?.value)
-      if (val !== null) {
-        const srcUnit = formatPmUnit(s?.unit, item.unit) || fallbackUnit
-        out.push({ label: s.label || s.source, formatted: `${fmt(val, 2)}${srcUnit}` })
-      }
-    }
-  } else if (item.sources && typeof item.sources === "object") {
-    for (const [k, v] of Object.entries(item.sources)) {
-      const val = num(v)
-      if (val !== null) {
-        out.push({ label: k, formatted: `${fmt(val, 2)}${fallbackUnit}` })
-      }
-    }
-  }
-  const pm = item.predictionMarkets
-  if (pm && typeof pm === "object") {
-    const pmUnit = formatPmUnit(pm.unit, item.unit) || fallbackUnit
-    const impliedMean = num(pm.impliedMean ?? pm.implied_mean)
-    if (impliedMean !== null) {
-      out.push({ label: "Kalshi/Poly Mean", formatted: `${fmt(impliedMean, 2)}${pmUnit}` })
-    }
-    const topContracts = Array.isArray(pm.topContracts)
-      ? pm.topContracts
-      : Array.isArray(pm.contracts)
-        ? pm.contracts
-        : []
-    const firstContract =
-      topContracts[0] && typeof topContracts[0] === "object"
-        ? (topContracts[0] as Record<string, unknown>)
-        : null
-    const rawProb = num(
-      pm.topProb ??
-        pm.top_prob ??
-        pm.probYes ??
-        pm.prob_yes ??
-        firstContract?.probYes ??
-        firstContract?.prob_yes
-    )
-    if (rawProb !== null) {
-      const probPct = rawProb <= 1 ? rawProb * 100 : rawProb
-      out.push({ label: "PM Odds", formatted: `${probPct.toFixed(0)}%` })
-    }
-  }
-  return out
-}
-
-export function formatRegimeSensitivityCell(
-  entry: { readonly reactionSlope?: number | null; readonly medianD0Pct?: number | null; readonly n?: number | null } | null | undefined
-): string {
-  if (!entry) return "—"
-  const slope = num(entry.reactionSlope)
-  const med = num(entry.medianD0Pct)
-  const parts: string[] = []
-  if (slope !== null) parts.push(`β ${fmtS(slope, 2, "%/σ")}`)
-  if (med !== null) parts.push(`Med ${fmtS(med, 2, "%")}`)
-  if (parts.length === 0) return `— (n=${entry.n ?? 0})`
-  return `${parts.join(" · ")} (n=${entry.n ?? 0})`
 }
 
 function buildEventIntelReceipt(
@@ -415,6 +339,9 @@ export function QuantEventIntelligenceCard({
                 const itemUnit = resolveNowcastItemUnit(item)
                 const srcs = pickNowcastSources(item)
                 const val = item.nowcastValidation
+                const tele = resolveNowcastTelemetry(item)
+                const archLabel = humanizeNowcastArchMode(tele.architectureMode, isId)
+                const dmLabel = formatDmPValue(tele.dmPValue)
                 const flagCcy = resolveCountryFlagCurrency(item.country)
                 const skewColor =
                   skewZ === null || skewZ === 0
@@ -425,9 +352,14 @@ export function QuantEventIntelligenceCard({
                 return (
                   <div key={`${ev}-${relDate}-${idx}`} className="rounded-[6px] border border-border bg-secondary/25 p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-1.5">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                         <CurrencyFlagBadge currency={flagCcy} size="xs" title={item.country ?? "US"} />
                         <button type="button" onClick={() => openGlossary("prediction_market_skew")} className="font-mono-num cursor-pointer truncate text-xs font-semibold text-foreground hover:text-[var(--accent-phi)]">{ev}</button>
+                        {archLabel && (
+                          <Badge variant="phi" className="font-mono-num text-[9px]">
+                            {archLabel}
+                          </Badge>
+                        )}
                       </div>
                       <span className="font-mono-num shrink-0 text-[10px] text-[var(--ink-muted)]">{relDate}</span>
                     </div>
@@ -436,12 +368,43 @@ export function QuantEventIntelligenceCard({
                       <div><div className="text-[10px] text-[var(--ink-muted)]">{isId ? "Konsensus" : "Consensus"}</div><div className="font-mono-num font-semibold text-[var(--ink-secondary)]">{fmt(num(item.consensus), 2, itemUnit)}</div></div>
                       <div><div className="text-[10px] text-[var(--ink-muted)]">Skew Z</div><div className="font-mono-num font-semibold" style={{ color: skewColor }}>{fmtS(skewZ, 2, "σ")}</div></div>
                     </div>
-                    {val && (
+                    {(val || dmLabel || tele.consensusBlendEstimate !== null || tele.consensusAnchoredPoint !== null) && (
                       <div className="font-mono-num flex flex-wrap items-center gap-1.5 rounded-[4px] border border-border/70 bg-card/70 px-2 py-1 text-[10px]">
-                        <Badge variant={validationBadgeVariant(val.status)} className="text-[9px]">{val.status}</Badge>
-                        <GlossaryTerm termKey="nowcast_pit_skill" label={`OOS n=${val.nOos}`} className="text-[10px]" />
-                        <span className="text-[var(--ink-secondary)]">Skill {fmtS(num(val.skillVsConsensusPct), 1, "%")}</span>
-                        <span className="text-[var(--ink-secondary)]">Hit {fmt(num(val.directionHitRatePct), 0, "%")}</span>
+                        {val && <Badge variant={validationBadgeVariant(val.status)} className="text-[9px]">{val.status}</Badge>}
+                        {val && <GlossaryTerm termKey="nowcast_pit_skill" label={`OOS n=${val.nOos}`} className="text-[10px]" />}
+                        {val && <span className="text-[var(--ink-secondary)]">Skill {fmtS(num(val.skillVsConsensusPct), 1, "%")}</span>}
+                        {val && <span className="text-[var(--ink-secondary)]">Hit {fmt(num(val.directionHitRatePct), 0, "%")}</span>}
+                        {dmLabel && (
+                          <span
+                            className={cn(
+                              tele.dmPValue !== null && tele.dmPValue < 0.05
+                                ? "font-semibold text-[var(--semantic-profit)]"
+                                : tele.dmPValue !== null && tele.dmPValue < 0.1
+                                  ? "font-semibold text-[var(--accent-phi)]"
+                                  : "text-[var(--ink-secondary)]"
+                            )}
+                          >
+                            DM {dmLabel}
+                          </span>
+                        )}
+                        {tele.consensusBlendEstimate !== null && (
+                          <span className="text-foreground">
+                            {isId ? "Blend" : "Blend"} {fmt(tele.consensusBlendEstimate, 2, itemUnit)}
+                          </span>
+                        )}
+                        {tele.consensusAnchoredPoint !== null && (
+                          <span className="text-[var(--ink-secondary)]">
+                            {isId ? "Jangkar" : "Anchor"} {fmt(tele.consensusAnchoredPoint, 2, itemUnit)}
+                            {tele.consensusAnchoredHalfWidth !== null
+                              ? ` ±${fmt(tele.consensusAnchoredHalfWidth, 0, itemUnit)}`
+                              : ""}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {tele.naturalFloorNote && (
+                      <div className="rounded-[4px] border border-border/60 bg-secondary/40 px-2 py-1 text-[10px] leading-snug text-[var(--ink-muted)]">
+                        {tele.naturalFloorNote}
                       </div>
                     )}
                     <div className="flex flex-wrap items-center gap-1.5 text-[10px]">

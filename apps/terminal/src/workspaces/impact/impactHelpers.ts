@@ -24,12 +24,24 @@ export const CANONICAL_SYMBOL_ALIASES: Readonly<Record<string, string>> = {
   BRENT: "BZ1"
 }
 
+const DISPLAY_ONLY_RQ09_STATUSES: ReadonlySet<string> = new Set([
+  "DISPLAY_ONLY_PENDING_RQ09",
+  "DISPLAY_ONLY_RQ09_V2"
+])
+
+export function isDisplayOnlyRq09Status(raw: string | null | undefined): boolean {
+  return DISPLAY_ONLY_RQ09_STATUSES.has(String(raw ?? "").trim().toUpperCase())
+}
+
 export function isAssetDisplayOnlyPendingRq09(asset: AssetImpactItem): boolean {
-  const topStatus = (asset as { readonly calibration_status?: string | null }).calibration_status
-  if (String(topStatus ?? "").trim().toUpperCase() === "DISPLAY_ONLY_PENDING_RQ09") return true
-  return asset.drivers.some(
-    (d) => String(d.calibration_status ?? "").trim().toUpperCase() === "DISPLAY_ONLY_PENDING_RQ09"
-  )
+  const rawAsset = asset as {
+    readonly calibration_status?: string | null
+    readonly empirical_status?: string | null
+  }
+  if (isDisplayOnlyRq09Status(rawAsset.calibration_status)) return true
+  if (isDisplayOnlyRq09Status(rawAsset.empirical_status)) return true
+  if (isDisplayOnlyRq09Status(asset.fx_risk_context?.empirical_status)) return true
+  return asset.drivers.some((d) => isDisplayOnlyRq09Status(d.calibration_status))
 }
 
 export function resolveImpactSelectedAsset(
@@ -324,7 +336,11 @@ const IMPACT_TOKEN_LABELS: Readonly<Record<string, string>> = {
   DORMANT: "Dormant",
   TAILWIND: "Tailwind",
   HEADWIND: "Headwind",
-  NEUTRAL: "Neutral"
+  NEUTRAL: "Neutral",
+  DISPLAY_ONLY_PENDING_RQ09: "Display Only (RQ-09)",
+  DISPLAY_ONLY_RQ09_V2: "Display Only (RQ-09v2)",
+  CALIBRATED_RQ09_V2: "Calibrated (RQ-09v2)",
+  CALIBRATED_CORE: "Calibrated (Core PIT)"
 }
 
 export function humanizeImpactToken(raw: string | null | undefined): string {

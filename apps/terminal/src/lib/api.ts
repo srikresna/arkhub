@@ -9,14 +9,31 @@ export * from "./apiClient"
 import type { QuantEventDistStats, QuantEventPolarity, QuantEventStudiesBundle } from "./apiQuantTypes"
 import type { QuantConditionalRegimeSlice, QuantEventIntelligenceBundle } from "./apiQuantExtendedTypes"
 
+export interface QuantNowcastAnchoredBand {
+  readonly point?: number | null
+  readonly bandLow?: number | null
+  readonly bandHigh?: number | null
+  readonly halfWidth?: number | null
+  readonly consensus?: number | null
+  readonly modelEstimate?: number | null
+}
+
 export interface QuantNowcastValidation {
   readonly nOos: number
   readonly rmseModel: number | null
   readonly rmseConsensus: number | null
   readonly rmseNaive: number | null
+  readonly rmseConsensusBlend?: number | null
+  readonly blendWeight?: number | null
   readonly skillVsConsensusPct: number | null
   readonly directionHitRatePct: number | null
   readonly directionN?: number
+  readonly dmStat?: number | null
+  readonly dmPValue?: number | null
+  readonly architectureMode?: string | null
+  readonly consensusBlendEstimate?: number | null
+  readonly consensusAnchoredEstimate?: number | QuantNowcastAnchoredBand | null
+  readonly naturalFloorNote?: string | null
   readonly status: "VALIDATED" | "EXPERIMENTAL" | "LOW_SAMPLE" | string
 }
 
@@ -176,6 +193,10 @@ declare module "./apiQuantExtendedTypes" {
     readonly country?: string | null
     readonly nowcastValidation?: QuantNowcastValidation | null
     readonly cbWatch?: QuantNowcastCbWatch | null
+    readonly architectureMode?: string | null
+    readonly consensusBlendEstimate?: number | null
+    readonly consensusAnchoredEstimate?: number | QuantNowcastAnchoredBand | null
+    readonly naturalFloorNote?: string | null
     readonly displayOnly?: boolean
   }
 

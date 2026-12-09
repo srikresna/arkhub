@@ -17,12 +17,14 @@ import {
   asNum,
   asRec,
   asStr,
+  dealerSignConfidenceMeta,
   formatAssetPrice,
   formatCompactUsdSigned,
   normalizeDeribitSurface,
   normalizeGexProduct,
   type NormalizedGexProduct
 } from "./QuantGexProfileChart"
+import { QuantGexDealerSignBadge, QuantGexSignFreeStrip } from "./QuantGexSignSplitStrip"
 import { QuantCtaRvTables } from "./QuantCtaRvTables"
 
 const CORE_PRODUCT_ORDER: readonly string[] = [
@@ -206,6 +208,7 @@ export function QuantGexCtaRvPanel({
   const totalProducts = asNum(gexBundle?.totalProducts) ?? productsBySymbol.size
   const riskFreePct = asNum(gexBundle?.riskFreeRatePct)
   const disclaimerText =
+    selectedProduct?.dealerSignDiag?.disclaimer ??
     selectedProduct?.proxyDisclaimer ??
     asStr(gexBundle?.proxyDisclaimer) ??
     (isId ? DEFAULT_PROXY_DISCLAIMER_ID : DEFAULT_PROXY_DISCLAIMER_EN)
@@ -275,6 +278,9 @@ export function QuantGexCtaRvPanel({
   }
 
   const reg = selectedProduct ? regimeMeta(selectedProduct.regime, isId) : null
+  const signConf = selectedProduct?.dealerSignDiag
+    ? dealerSignConfidenceMeta(selectedProduct.dealerSignDiag.signConfidence, isId)
+    : null
   const isSelectedInverse = selectedProduct
     ? selectedProduct.isInverseQuoted || INVERSE_FX_SYMBOLS.has(selectedProduct.symbol.toUpperCase())
     : false
@@ -406,6 +412,11 @@ export function QuantGexCtaRvPanel({
                     {selectedProduct.productCode} → {selectedProduct.underlyingCode}
                   </Badge>
                   {reg && <Badge variant={reg.variant}>{reg.badge}</Badge>}
+                  {signConf && (
+                    <Badge variant={signConf.variant} className="font-mono-num text-[10px]">
+                      {signConf.code}
+                    </Badge>
+                  )}
                   {isSelectedInverse && (
                     <Badge variant="phi">
                       <ArrowsLeftRight size={11} />
@@ -420,6 +431,10 @@ export function QuantGexCtaRvPanel({
                   )}
                 </div>
               </div>
+
+              {selectedProduct.dealerSignDiag && (
+                <QuantGexDealerSignBadge diag={selectedProduct.dealerSignDiag} isId={isId} />
+              )}
 
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
                 <div className="rounded-[5px] border border-border bg-secondary/45 p-2.5">
@@ -542,6 +557,14 @@ export function QuantGexCtaRvPanel({
                   </div>
                 </div>
               </div>
+
+              {selectedProduct.signFreeLevels && (
+                <QuantGexSignFreeStrip
+                  signFree={selectedProduct.signFreeLevels}
+                  spotPrice={selectedProduct.spotPrice}
+                  isId={isId}
+                />
+              )}
 
               <QuantGexProfileChart product={selectedProduct} theme={theme} isId={isId} />
             </div>

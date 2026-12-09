@@ -6,6 +6,7 @@ import { formatSigned } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
+import { isAssetDisplayOnlyPendingRq09 } from "@/workspaces/impact/impactHelpers"
 
 export type AlignmentStatus =
   | "HIGH CONVICTION ALIGNED"
@@ -26,11 +27,22 @@ interface AlignmentRow {
   readonly explainerEn: string
   readonly hasVeto: boolean
   readonly isDisplayOnly: boolean
+  readonly isDisplayOnlyV2: boolean
 }
 
-function isDisplayOnlyAsset(asset: AssetImpactItem): boolean {
-  if (asset.fx_risk_context?.empirical_status === "DISPLAY_ONLY_PENDING_RQ09") return true
-  return asset.drivers.some((d) => d.calibration_status === "DISPLAY_ONLY_PENDING_RQ09")
+function isDisplayOnlyV2Asset(asset: AssetImpactItem): boolean {
+  const rawAsset = asset as {
+    readonly calibration_status?: string | null
+    readonly empirical_status?: string | null
+  }
+  const check = (s: string | null | undefined): boolean =>
+    String(s ?? "").trim().toUpperCase() === "DISPLAY_ONLY_RQ09_V2"
+  return (
+    check(rawAsset.calibration_status) ||
+    check(rawAsset.empirical_status) ||
+    check(asset.fx_risk_context?.empirical_status) ||
+    asset.drivers.some((d) => check(d.calibration_status))
+  )
 }
 
 function hasActiveVeto(asset: AssetImpactItem): boolean {
@@ -90,7 +102,8 @@ export function classifyHorizonRow(
   const verdictFast = fast?.verdict ?? null
   const structure = evaluateStructure(asset, quadrant)
   const hasVeto = hasActiveVeto(asset)
-  const isDisplayOnly = isDisplayOnlyAsset(asset)
+  const isDisplayOnly = isAssetDisplayOnlyPendingRq09(asset)
+  const isDisplayOnlyV2 = isDisplayOnly && isDisplayOnlyV2Asset(asset)
 
   const dir20 = verdict20d === "TAILWIND" ? 1 : verdict20d === "HEADWIND" ? -1 : 0
   const dirFast = verdictFast === "BULLISH_1_5D" ? 1 : verdictFast === "BEARISH_1_5D" ? -1 : 0
@@ -158,7 +171,8 @@ export function classifyHorizonRow(
     explainerId,
     explainerEn,
     hasVeto,
-    isDisplayOnly
+    isDisplayOnly,
+    isDisplayOnlyV2
   }
 }
 
@@ -375,7 +389,7 @@ export function HorizonAlignmentMatrix({
                       )}
                       {row.isDisplayOnly && (
                         <Badge variant="warn" className="text-[9px]">
-                          DISPLAY ONLY (RQ-09)
+                          {row.isDisplayOnlyV2 ? "DISPLAY ONLY (RQ-09v2)" : "DISPLAY ONLY (RQ-09)"}
                         </Badge>
                       )}
                     </div>

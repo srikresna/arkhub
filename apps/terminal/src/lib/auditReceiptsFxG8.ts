@@ -101,11 +101,12 @@ export function buildG8HeatmapCorrReceipt(
     params: [
       { label: "Pairs", value: String(Object.keys(heatmap.matrix_28_pairs).length) },
       { label: "Return Basis", value: heatmap.return_basis },
-      { label: "High-Corr Overlaps", value: `${heatmap.high_corr_overlaps.length} (|r| ≥ 0.75)` }
+      { label: "High-Corr Overlaps", value: `${heatmap.high_corr_overlaps.length} (|r| ≥ 0.75)` },
+      { label: "RQ-09v2 Audit", value: "2000-2026 Strict-PIT · m=5 · DSR > 0.95 · q < 0.05" }
     ],
     steps,
     notes: [
-      "DISPLAY_ONLY_PENDING_RQ09: 6-factor composite weights await full PIT walk-forward calibration in RQ-09a.",
+      "DISPLAY_ONLY_RQ09_V2: Completed 27-year strict-PIT total-return turnover-weighted audit (2000-2026, m=5 composite rules, DSR > 0.95 & BH-FDR q < 0.05). All 25 expansion G8 FX pairs currently remain Display Only; future promoted pairs graduate to CALIBRATED_RQ09_V2.",
       "Correlations use aligned daily EOD log-returns to prevent cross-timezone intraday Epps downward bias."
     ],
     exportSeriesIds,
@@ -252,10 +253,12 @@ export function buildFxCarryCrashRegimeShiftReceipt(
     params: [
       { label: "FX × Non-FX Grid", value: `${spillover.fx_symbols.length} × ${spillover.non_fx_symbols.length}` },
       { label: "Return Basis", value: spillover.return_basis },
-      { label: "Status", value: "DISPLAY_ONLY_PENDING_RQ09" }
+      { label: "Status", value: "DISPLAY_ONLY_RQ09_V2" },
+      { label: "RQ-09v2 Gate", value: "2000-2026 Strict-PIT · m=5 · DSR > 0.95 · q < 0.05" }
     ],
     steps,
     notes: [
+      "RQ-09v2 completed a 27-year strict-PIT total-return turnover-weighted audit (2000-2026, m=5, DSR > 0.95, q < 0.05); non-graduated G8 cross pairs stay DISPLAY_ONLY_RQ09_V2 until promoted to CALIBRATED_RQ09_V2.",
       "Daily EOD log-returns avoid cross-timezone Epps bias across Tokyo, London, and New York market closes.",
       "Carry-Crash Veto protects high-beta carry pairs (AUD/NZD/CAD vs JPY/CHF/USD) during volatility regimes."
     ],

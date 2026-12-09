@@ -34,6 +34,16 @@ export interface I101GexProductRow {
   readonly netCharmUsd1Day?: NumOpt
   readonly contractsIncluded?: NumOpt
   readonly proxyDisclaimer?: StrOpt
+  readonly signFreeLevels?: {
+    readonly totalAbsGammaUsd1Pct?: NumOpt
+    readonly gammaConcentrationTop3Pct?: NumOpt
+  } | null
+  readonly dealerSignDiag?: {
+    readonly signMethod?: StrOpt
+    readonly signConfidence?: StrOpt
+    readonly cotTiltMultiplier?: NumOpt
+    readonly strikeFlowCoveragePct?: NumOpt
+  } | null
 }
 
 export interface I101GexReceiptInput {
@@ -222,15 +232,22 @@ export function buildGexReceipt(input: I101GexReceiptInput): CalculationReceiptD
   const active = rows.filter((r) => typeof r.netGexUsd1Pct === "number" && Number.isFinite(r.netGexUsd1Pct))
   const formula =
     "GEX_i(F) = s_i * Gamma_B76(F,K_i,T_i,r,sigma_i) * OI_i * M * F^2 * 0.01; Vanna = -e^{-rT}*phi(d1)*d2/sigma; Charm = dDelta/dt per calendar day (no 2rT drift); Zero-Gamma Flip via bisection NetGEX(F_flip) = 0 on [0.80*F0, 1.20*F0]"
-  const steps: CalculationReceiptStep[] = rows.map((r) => ({
-    label: `${r.symbol}${r.productCode ? `/${r.productCode}` : ""} (${r.regime ?? r.status ?? "CME"}${r.isInverseQuoted ? " · INV 1/K" : ""})`,
-    seriesId: `PRICE:${r.symbol.trim().toUpperCase()}`,
-    rawValue: `Spot ${fmtPriceAdaptive(r.spotPrice)} · Flip ${fmtPriceAdaptive(r.zeroGammaFlip)} (${fmtSignedNum(r.flipDistancePct, 2, "%")})`,
-    transformed: `CW ${fmtPriceAdaptive(r.callWall)} / PW ${fmtPriceAdaptive(r.putWall)} · PCR ${fmtNum(r.putCallOiRatio, 2)}`,
-    weight: `Vanna ${fmtUsdCompact(r.netVannaUsd1Vol)} · Charm ${fmtUsdCompact(r.netCharmUsd1Day)}`,
-    contribution: `NetGEX ${fmtUsdCompact(r.netGexUsd1Pct)}/1%`,
-    asOf: r.tradeDate ?? input.asOf
-  }))
+  const steps: CalculationReceiptStep[] = rows.map((r) => {
+    const confTag = r.dealerSignDiag?.signConfidence ? ` · ${r.dealerSignDiag.signConfidence}` : ""
+    const absTag =
+      typeof r.signFreeLevels?.totalAbsGammaUsd1Pct === "number" && Number.isFinite(r.signFreeLevels.totalAbsGammaUsd1Pct)
+        ? ` · |Γ| ${fmtUsdCompact(r.signFreeLevels.totalAbsGammaUsd1Pct, false)}`
+        : ""
+    return {
+      label: `${r.symbol}${r.productCode ? `/${r.productCode}` : ""} (${r.regime ?? r.status ?? "CME"}${r.isInverseQuoted ? " · INV 1/K" : ""}${confTag})`,
+      seriesId: `PRICE:${r.symbol.trim().toUpperCase()}`,
+      rawValue: `Spot ${fmtPriceAdaptive(r.spotPrice)} · Flip ${fmtPriceAdaptive(r.zeroGammaFlip)} (${fmtSignedNum(r.flipDistancePct, 2, "%")})`,
+      transformed: `CW ${fmtPriceAdaptive(r.callWall)} / PW ${fmtPriceAdaptive(r.putWall)} · PCR ${fmtNum(r.putCallOiRatio, 2)}${absTag}`,
+      weight: `Vanna ${fmtUsdCompact(r.netVannaUsd1Vol)} · Charm ${fmtUsdCompact(r.netCharmUsd1Day)}`,
+      contribution: `NetGEX ${fmtUsdCompact(r.netGexUsd1Pct)}/1%`,
+      asOf: r.tradeDate ?? input.asOf
+    }
+  })
   const lead = active[0]
   const inverseSyms = rows.filter((r) => r.isInverseQuoted).map((r) => r.symbol)
   const exportSeriesIds = Array.from(
@@ -253,11 +270,11 @@ export function buildGexReceipt(input: I101GexReceiptInput): CalculationReceiptD
       { label: "Risk-Free Rate", value: fmtNum(input.riskFreeRatePct, 2, "%") },
       { label: "Charm Sign", value: input.charmSignConvention ?? "dDelta_dt_per_calendar_day" },
       { label: "Flip Solver", value: "200-pt grid + bisection (tol 1e-8 * F0)" },
-      { label: "Sign Proxy", value: "+1 Call / -1 Put (Unsigned OI)" }
+      { label: "3-Layer Sign Model", value: lead?.dealerSignDiag?.signMethod ? `${lead.dealerSignDiag.signMethod} (${lead.dealerSignDiag.signConfidence ?? "PROXY"})` : "Deribit Taker Flow + CFTC COT Tilt + CME ΔOI×ΔIV_adj" }
     ],
     steps,
     notes: [
-      `UNSIGNED-OI DEALER CAVEAT: ${caveat}`,
+      `3-LAYER DEALER SIGN MODEL & UNSIGNED-OI CAVEAT: Layer 1 uses Deribit taker flow (BTC/ETH FLOW_INFERRED), Layer 2 applies CFTC COT Combined-minus-Futures dealer/swap option delta tilt, Layer 3 blends CME rolling ΔOI×ΔIV_adj strike demand pressure; sign-free |Γ|·OI structural levels remain 100% factual without dealer-sign assumptions. ${caveat}`,
       `INVERSE-QUOTED FX NOTE (6J->USDJPY, 6C->USDCAD, 6S->USDCHF${inverseSyms.length > 0 ? `; active: ${inverseSyms.join(", ")}` : ""}): Black-76 Gamma, Vanna, Charm, and Zero-Gamma Flip are computed in native CME futures space and mapped to spot via 1/K with Call/Put wall labels inverted.`,
       "Black-76 futures-option Charm has zero 2rT drift term and is reported in dDelta/dt per calendar day.",
       "Verify series inputs via /api/quant/v1/export (Bearer ARKWATCH_API_TOKEN) or inspect the full live 21-point gamma profile on GET /api/watch/gex-cta with an authenticated browser cookie session."

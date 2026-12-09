@@ -45,6 +45,15 @@ export function formatFxEmpiricalStatus(
   if (!norm || norm === "DISPLAY_ONLY_PENDING_RQ09") {
     return isId ? "Tampilan Saja (RQ-09)" : "Display Only (RQ-09)"
   }
+  if (norm === "DISPLAY_ONLY_RQ09_V2") {
+    return isId ? "Tampilan Saja (RQ-09v2)" : "Display Only (RQ-09v2)"
+  }
+  if (norm === "CALIBRATED_RQ09_V2") {
+    return isId ? "Terkalibrasi (RQ-09v2)" : "Calibrated (RQ-09v2)"
+  }
+  if (norm === "CALIBRATED_CORE") {
+    return isId ? "Terkalibrasi (PIT Inti)" : "Calibrated (Core PIT)"
+  }
   return norm
     .split(/[_\s]+/)
     .filter(Boolean)
@@ -121,7 +130,14 @@ export function FxRiskOverlayCard({
               MoF ALERT
             </Badge>
           )}
-          <Badge variant="outline">
+          <Badge
+            variant={
+              (fxRiskContext.empirical_status ?? "").trim().toUpperCase() === "CALIBRATED_RQ09_V2" ||
+              (fxRiskContext.empirical_status ?? "").trim().toUpperCase() === "CALIBRATED_CORE"
+                ? "profit"
+                : "outline"
+            }
+          >
             <GlossaryTerm
               termKey="fx_carry_crash_gate"
               label={formatFxEmpiricalStatus(fxRiskContext.empirical_status, isId)}

@@ -96,7 +96,10 @@ export function ImpactAssetList({
           </span>
           {isDisplayOnlyRq09 && (
             <Badge variant="warn" className="text-[10px]">
-              DISPLAY ONLY (RQ-09)
+              {selectedAsset.fx_risk_context?.empirical_status === "DISPLAY_ONLY_RQ09_V2" ||
+              selectedAsset.drivers.some((d) => d.calibration_status === "DISPLAY_ONLY_RQ09_V2")
+                ? "DISPLAY ONLY (RQ-09v2)"
+                : "DISPLAY ONLY (RQ-09)"}
             </Badge>
           )}
           <PreEventExposureBadge symbol={selectedAsset.symbol} nextEvent={nextHighImpact} />

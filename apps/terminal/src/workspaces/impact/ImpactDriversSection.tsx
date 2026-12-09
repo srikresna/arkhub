@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { formatFxEmpiricalStatus } from "./FxRiskOverlayCard"
 import {
   buildHyOas3yTooltip,
   humanizeImpactText,
@@ -87,12 +88,16 @@ function ImpactDriverCard({
           <span className="font-semibold text-foreground">{driver.label}</span>
           {showHyOasPill && <HyOas3yWindowPill tooltip={hyOasTooltip} />}
           {driver.calibrationStatus && (
-            <Badge variant="outline" className="font-mono-num text-[9px]">
-              {driver.calibrationStatus === "DISPLAY_ONLY_PENDING_RQ09"
-                ? isId
-                  ? "Tampilan Saja (RQ-09)"
-                  : "Display Only (RQ-09)"
-                : humanizeImpactToken(driver.calibrationStatus)}
+            <Badge
+              variant={
+                driver.calibrationStatus.trim().toUpperCase() === "CALIBRATED_RQ09_V2" ||
+                driver.calibrationStatus.trim().toUpperCase() === "CALIBRATED_CORE"
+                  ? "profit"
+                  : "outline"
+              }
+              className="font-mono-num text-[9px]"
+            >
+              {formatFxEmpiricalStatus(driver.calibrationStatus, isId)}
             </Badge>
           )}
         </div>

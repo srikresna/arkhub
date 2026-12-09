@@ -1,15 +1,6 @@
 import type { EventScenarioResult, PortfolioEventScenarioImpact } from "@phark/shared"
-import type {
-  QuantNewsCatalystImpactBundle,
-  QuantUpcomingNowcastItem
-} from "@/lib/api"
-import {
-  buildPythonVerifyScript,
-  fmtNum,
-  fmtSignedNum,
-  type CalculationReceiptData,
-  type CalculationReceiptStep
-} from "./auditReceiptsCore"
+import type { QuantNewsCatalystImpactBundle, QuantUpcomingNowcastItem } from "@/lib/api"
+import { buildPythonVerifyScript, fmtNum, fmtSignedNum, type CalculationReceiptData, type CalculationReceiptStep } from "./auditReceiptsCore"
 
 export function buildEventScenarioReceipt(input: {
   readonly scenario: EventScenarioResult
@@ -96,7 +87,7 @@ export function buildPitNowcastReceipt(input: {
   readonly rhoSb60d?: number | null
 }): CalculationReceiptData {
   const formula =
-    "NowcastSkewZ = (EnsembleNowcast - Consensus) / sigma_PIT; Ridge beta = (X^T X + 10 I)^(-1) X^T y (strictly expanding train_date < ev_day); SkillPct = (1 - RMSE_Model / RMSE_Cons) * 100"
+    "NowcastSkewZ = (EnsembleNowcast - Consensus) / sigma_PIT; Ridge beta = (X^T X + lambda*I)^(-1) X^T y (LOO-CV causal grid, train_date < ev_day); SkillPct = (1 - RMSE_Model / RMSE_Cons) * 100; DM one-sided Diebold-Mariano p-value vs consensus"
   const steps: CalculationReceiptStep[] = input.items.slice(0, 14).map((item) => {
     const ev = item.eventType ?? item.event_type ?? item.name ?? "EVENT"
     const country = item.country ?? "US"
@@ -104,14 +95,20 @@ export function buildPitNowcastReceipt(input: {
     const ens = item.ensembleNowcast ?? item.ensemble_nowcast ?? null
     const skew = item.nowcastSkewZ ?? item.nowcast_skew_z ?? null
     const u = item.unit ?? ""
+    const archMode = item.architectureMode ?? val?.architectureMode ?? null
+    const blendEst = item.consensusBlendEstimate ?? val?.consensusBlendEstimate ?? null
+    const dmP = val?.dmPValue ?? null
+    const dmPart = typeof dmP === "number" && Number.isFinite(dmP) ? `, DM p=${dmP < 0.001 ? "<0.001" : dmP.toFixed(3)}` : ""
+    const blendPart = typeof blendEst === "number" && Number.isFinite(blendEst) ? ` · Blend ${fmtNum(blendEst, 2, u)}` : ""
+    const archPart = archMode ? ` · ${archMode}` : ""
     const valText = val
-      ? `${val.status} (n=${val.nOos}, Skill ${fmtSignedNum(val.skillVsConsensusPct, 1, "%")}, Hit ${fmtNum(val.directionHitRatePct, 0, "%")})`
+      ? `${val.status} (n=${val.nOos}, Skill ${fmtSignedNum(val.skillVsConsensusPct, 1, "%")}, Hit ${fmtNum(val.directionHitRatePct, 0, "%")}${dmPart})${archPart}`
       : item.cbWatch
         ? `${item.cbWatch.bank} Implied ${fmtNum(item.cbWatch.impliedRate, 2, "%")} (${fmtSignedNum(item.cbWatch.stepBp, 0, "bp")})`
         : "Comparator / Official"
     return {
       label: `[${country}] ${ev}`,
-      rawValue: `Nowcast ${fmtNum(ens, 2, u)} vs Cons ${fmtNum(item.consensus, 2, u)}`,
+      rawValue: `Nowcast ${fmtNum(ens, 2, u)} vs Cons ${fmtNum(item.consensus, 2, u)}${blendPart}`,
       transformed: valText,
       weight: `σ_PIT ${fmtNum(item.sigmaPit, 3)}`,
       contribution: `Skew ${fmtSignedNum(skew, 2, "σ")}`,
@@ -120,23 +117,29 @@ export function buildPitNowcastReceipt(input: {
   })
 
   const validatedCount = input.items.filter((i) => i.nowcastValidation?.status === "VALIDATED").length
-  const seriesIds = ["FRED:ADPMNUSNERSA", "FRED:IC4WSA", "NYFED:ESMS_HEADLINE", "FRED:WEI", "CLEVE:NOW_CORE_CPI_MOM"]
+  const floorNotes = Array.from(
+    new Set(input.items.map((i) => i.naturalFloorNote ?? i.nowcastValidation?.naturalFloorNote).filter((s): s is string => Boolean(s?.trim())))
+  )
+  const seriesIds = ["FRED:ADPMNUSNERSA", "FRED:IC4WSA", "NYFED:ESMS_HEADLINE", "FRED:WEI", "FRED:CARTS", "CLEVE:NOW_CORE_CPI_MOM"]
 
   return {
     id: "rq10-pit-nowcast-audit",
     title: "Strict-PIT Macro Nowcast & RQ-10 OOS Validation",
-    subtitle: `Expanding-window Ridge nowcasts + G8 CB implied pricing (${input.items.length} releases)`,
+    subtitle: `Expanding-window Ridge, ARX ΔISM Blend, CARTS Enhanced, Tokyo Spread EWMA & G8 CB pricing (${input.items.length} releases)`,
     headlineValue: `${validatedCount} Validated · ${input.items.length} Active · ρ_SB ${fmtSignedNum(input.rhoSb60d, 2)}`,
     asOf: input.asOf,
     formula,
     params: [
-      { label: "OOS Gate (RQ-10)", value: "nOos >= 12 and (Skill > 0% or Hit >= 55%)" },
-      { label: "Ridge Penalty", value: "lambda = 10.0 · Winsor [-4, +4]" },
+      { label: "OOS Gate (RQ-10)", value: "nOos >= 12 · Skill > 0% & DM p < 0.10 (or Hit >= 55%)" },
+      { label: "Ridge Penalty", value: "Causal LOO-CV grid · Winsor [-4, +4]" },
+      { label: "Architectures", value: "CARTS Enhanced · ARX ΔISM Blend · Tokyo Spread EWMA · Consensus-Anchored" },
       { label: "Active Regime", value: input.activeRegime ?? "UNKNOWN" }
     ],
     steps,
     notes: [
       "Probabilistic Context · Not Point Forecast: strict-PIT models train solely on observations available prior to each historical release date.",
+      "Diebold-Mariano one-sided p-values test whether PIT model squared errors significantly beat consensus; causal consensus blend weights combine model and consensus out-of-sample.",
+      ...floorNotes,
       "Incompatible unit pairs return null Skew Z rather than mixing MoM %, YoY %, and K payroll units."
     ],
     exportSeriesIds: seriesIds,
