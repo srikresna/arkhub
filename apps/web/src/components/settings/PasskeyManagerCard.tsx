@@ -12,6 +12,27 @@ interface PasskeyManagerCardProps {
   readonly cancelLabel: string
 }
 
+function detectDefaultDeviceLabel(): string {
+  if (typeof navigator === "undefined") return "Passkey"
+  const ua = navigator.userAgent || ""
+  let os = "Device"
+  if (/iPhone/i.test(ua)) os = "iPhone"
+  else if (/iPad/i.test(ua)) os = "iPad"
+  else if (/Android/i.test(ua)) os = "Android"
+  else if (/Windows/i.test(ua)) os = "Windows"
+  else if (/Macintosh|Mac OS X/i.test(ua)) os = "macOS"
+  else if (/Linux/i.test(ua)) os = "Linux"
+
+  let browser = ""
+  if (/Edg\//i.test(ua)) browser = "Edge"
+  else if (/OPR\//i.test(ua)) browser = "Opera"
+  else if (/Firefox\//i.test(ua) || /FxiOS\//i.test(ua)) browser = "Firefox"
+  else if (/Chrome\//i.test(ua) || /CriOS\//i.test(ua)) browser = "Chrome"
+  else if (/Safari\//i.test(ua)) browser = "Safari"
+
+  return browser ? `${os} · ${browser}` : os
+}
+
 function formatPasskeyDate(raw: string | null, isId: boolean): string {
   if (!raw) return isId ? "Tanggal tidak tersedia" : "Date unavailable"
   const parsed = new Date(raw)
@@ -88,10 +109,12 @@ export function PasskeyManagerCard({
     }
   })
 
+  const defaultDeviceLabel = detectDefaultDeviceLabel()
+
   const handleRegister = (e: FormEvent) => {
     e.preventDefault()
     if (registerMutation.isPending) return
-    registerMutation.mutate(passkeyName.trim() || undefined)
+    registerMutation.mutate(passkeyName.trim() || defaultDeviceLabel)
   }
 
   const passkeys = Array.isArray(passkeysQuery.data) ? passkeysQuery.data : []
@@ -126,7 +149,7 @@ export function PasskeyManagerCard({
             <Input
               id="settings-passkey-name"
               maxLength={64}
-              placeholder={isId ? "cth. MacBook TouchID, Windows Hello" : "e.g. MacBook TouchID, Windows Hello"}
+              placeholder={isId ? `Otomatis: ${defaultDeviceLabel}` : `Auto: ${defaultDeviceLabel}`}
               value={passkeyName}
               onChange={(e) => setPasskeyName(e.target.value)}
             />
