@@ -51,10 +51,10 @@ export function IntradayFeedsHealthCard({ open, isId }: IntradayFeedsHealthCardP
               <Badge
                 variant={
                   feed.status === "LIVE"
-                    ? "default"
+                    ? "profit"
                     : feed.status === "NETWORK_BLOCKED" || feed.status === "TRIPPED"
-                      ? "destructive"
-                      : "secondary"
+                      ? "loss"
+                      : "warn"
                 }
                 className="font-mono-num shrink-0 text-[10px]"
               >

@@ -133,15 +133,15 @@ export function OverviewDailyCockpit({
             {sessionBadge}
           </Badge>
           {tape.sseDisconnected ? (
-            <Badge variant="destructive" className="text-[10px]">
+            <Badge variant="loss" className="text-[10px]">
               SSE_DISCONNECTED
             </Badge>
           ) : tape.feedStale ? (
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="warn" className="text-[10px]">
               FEED_STALE
             </Badge>
           ) : (
-            <Badge variant="default" className="text-[10px]">
+            <Badge variant="profit" className="text-[10px]">
               {isId ? `LIVE (${liveFeedCount}/${feeds.length || 3} feed)` : `LIVE (${liveFeedCount}/${feeds.length || 3} feeds)`}
             </Badge>
           )}
@@ -159,7 +159,7 @@ export function OverviewDailyCockpit({
             <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
               {isId ? "1. Playability Gate & Frontier Vol" : "1. Playability Gate & Frontier Vol"}
             </h2>
-            <Badge variant={playability === "NO_TRADE_EVENT" ? "destructive" : "default"} className="text-[10px]">
+            <Badge variant={playability === "NO_TRADE_EVENT" ? "loss" : playability === "TREND_PLAYABLE" ? "profit" : "warn"} className="text-[10px]">
               {playability}
             </Badge>
           </div>
@@ -200,7 +200,7 @@ export function OverviewDailyCockpit({
                 : `20D Regime: ${activeQuadrant ?? "-"} (${activeRegimeScore !== null ? activeRegimeScore.toFixed(2) : "-"}) · DISPLAY_ONLY`}
             </span>
             {shock?.active && (
-              <Badge variant="destructive" className="text-[10px]">
+              <Badge variant="loss" className="text-[10px]">
                 {shock.direction} ({shock.maxZ}σ · {shock.badge})
               </Badge>
             )}
@@ -250,7 +250,7 @@ export function OverviewDailyCockpit({
             <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
               {isId ? "3. Pohon Skenario & Forced-Flow" : "3. Scenario Tree & Forced-Flow"}
             </h2>
-            <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={() => setPage("quant_events")}>
+            <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={() => setPage("quant_events_audit")}>
               {isId ? "Buka Playbook 1-Klik" : "Open 1-Click Playbook"}
             </Button>
           </div>
@@ -297,10 +297,10 @@ export function OverviewDailyCockpit({
             <Badge
               variant={
                 circuitBreaker.gate === "LOCKOUT"
-                  ? "destructive"
+                  ? "loss"
                   : circuitBreaker.gate === "HALF_SIZE"
-                    ? "secondary"
-                    : "default"
+                    ? "warn"
+                    : "profit"
               }
               className="font-mono-num text-[10px]"
             >
