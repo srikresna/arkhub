@@ -308,9 +308,10 @@ describe("I-108 Shared: watchDecisionRules Sync With Python decision_sheet.py", 
       score20d: 40,
       scoreFast1_5d: -25
     })
-    expect(fastOnlyConflict.scalar).toBe(0.5)
-    expect(fastOnlyConflict.horizonCap).toBe("5-20D")
+    expect(fastOnlyConflict.scalar).toBe(1.0)
+    expect(fastOnlyConflict.horizonCap).toBe("20-60D")
     expect(fastOnlyConflict.bucket).toBe("TOP_LONGS")
+    expect(fastOnlyConflict.primaryRuleId).toBe("FAST_1_5D_CONFLICT_DISPLAY_ONLY")
 
     const dualConflict = resolveWatchDecisionConflict({
       symbol: "ES1",
@@ -318,8 +319,9 @@ describe("I-108 Shared: watchDecisionRules Sync With Python decision_sheet.py", 
       score20d: 40,
       scoreFast1_5d: -25
     })
-    expect(dualConflict.scalar).toBe(0.25)
-    expect(dualConflict.horizonCap).toBe("1-5D")
+    expect(dualConflict.scalar).toBe(0.5)
+    expect(dualConflict.horizonCap).toBe("5-20D")
+    expect(dualConflict.primaryRuleId).toBe("COMPASS_REGIME_CONFLICT_CAP_0_50")
 
     const fastNeutralNoPenalty = resolveWatchDecisionConflict({
       symbol: "ES1",

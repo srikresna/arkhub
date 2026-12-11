@@ -52,6 +52,7 @@ describe("I-110 Shared Parity: Decision Rules 14/14 Python-TS Contract (DEFECT-M
       scoreFast1_5d: -30,
       verdictFast1_5d: "BEARISH_1_5D",
       walkforwardStatus: "DECAYING",
+      systemicDeltaArZ: 1.6,
       stretch20Atr: 2.6
     })
     expect(snappedZeroWithStretch.scalar).toBe(0)
@@ -62,7 +63,7 @@ describe("I-110 Shared Parity: Decision Rules 14/14 Python-TS Contract (DEFECT-M
     expect(snappedZeroWithStretch.appliedRules.map((r) => r.ruleId)).not.toContain(
       "EXECUTION_STRETCH_WAIT_PULLBACK"
     )
-    expect(snappedZeroWithStretch.primaryRuleId).toBe("WALKFORWARD_DECAY_0_5X")
+    expect(snappedZeroWithStretch.primaryRuleId).toBe("SYSTEMIC_DELTA_AR_SEVERE_0_5X")
   })
 
   test("evaluates hard vetoes before NEUTRAL_20D_BAND and caps horizon on INST_DIVERGENCE & DELTA_AR", () => {

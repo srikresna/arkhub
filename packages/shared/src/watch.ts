@@ -216,6 +216,94 @@ export interface WatchLiveQuote {
   readonly source: string
 }
 
+export type WatchIntradayFeedStatus = "LIVE" | "DEGRADED" | "NETWORK_BLOCKED" | "TRIPPED" | "IDLE"
+
+export interface WatchIntradayFeedHealth {
+  readonly feedId: string
+  readonly status: WatchIntradayFeedStatus
+  readonly lastMsgUtc: string | null
+  readonly lastMsgAgeSec: number | null
+  readonly reconnects1h: number
+  readonly symbolsCount: number
+  readonly detail?: string | null
+}
+
+export interface WatchIntradayBar1m {
+  readonly bucketUtc: string
+  readonly open: number
+  readonly high: number
+  readonly low: number
+  readonly close: number
+  readonly volume: number
+}
+
+export interface WatchIntradayDailyState {
+  readonly asOfUtc: string
+  readonly sessionState: "ASIA_LONDON_24H" | "US_EXTENDED_HYBRID" | "US_RTH_T0"
+  readonly sessionConfidence: number
+  readonly activeShock: string
+  readonly shockScores: Readonly<Record<string, number>>
+  readonly playabilityRegime: "TREND_PLAYABLE" | "MEAN_REVERT_PIN" | "NO_TRADE_EVENT" | "MIXED_CAUTION"
+  readonly dispersionRegime: string
+  readonly hiddenTailBid: boolean
+  readonly syntheticDxy?: {
+    readonly price: number | null
+    readonly changePct: number | null
+    readonly status: string
+    readonly staleLegs: readonly string[]
+  } | null
+  readonly currencyStrength?: Readonly<Record<string, number>> | null
+  readonly indexQuad?: {
+    readonly regime: string
+    readonly nqToRtyPct: number | null
+    readonly rspToSpyPct: number | null
+    readonly rvxToVix: number | null
+    readonly assets: Readonly<Record<string, { readonly price: number; readonly changePct: number | null; readonly stretchSigma: number | null }>>
+  } | null
+  readonly letfEodFlow?: {
+    readonly totalFlowUsdB: number | null
+    readonly direction: "BUY" | "SELL" | "NEUTRAL"
+    readonly cascadeActive: boolean
+  } | null
+  readonly cboe0dte?: {
+    readonly status: string
+    readonly badge: string
+    readonly expiry?: string | null
+    readonly underlyingSpot?: number | null
+    readonly gex0dteOiProxyUsdM?: number | null
+    readonly unsignedGammaMagnetUsdM?: number | null
+    readonly unsignedVannaHotspotUsdM?: number | null
+    readonly unsignedCharmHotspotUsdM?: number | null
+    readonly skew25dPutMinusCallIvPct?: number | null
+    readonly topGammaMagnets?: readonly { readonly strike: number; readonly exposureUsdM: number }[]
+  } | null
+  readonly priceFirstShock?: {
+    readonly active: boolean
+    readonly direction: string
+    readonly maxZ: number
+    readonly badge: string
+    readonly tsUtc: string
+  } | null
+  readonly forcedFlows?: readonly {
+    readonly id: string
+    readonly label: string
+    readonly windowUtc: string
+    readonly windowWib: string
+    readonly minutesAway: number
+    readonly assetScope: string
+  }[]
+  readonly displayOnly: true
+}
+
+export interface WatchIntradayHealthResponse {
+  readonly asOfUtc: string
+  readonly hubSymbolsCount: number
+  readonly maxSymbols: number
+  readonly ringCapacityPerSymbol: number
+  readonly lastTapePushUtc: string | null
+  readonly feeds: readonly WatchIntradayFeedHealth[]
+}
+
 export type WatchStreamEvent =
   | {
       readonly type: "ingest"
@@ -230,6 +318,12 @@ export type WatchStreamEvent =
       readonly type: "quotes"
       readonly publishedAtUtc: string
       readonly quotes: readonly WatchLiveQuote[]
+    }
+  | {
+      readonly type: "tape"
+      readonly publishedAtUtc: string
+      readonly ticks: readonly WatchLiveQuote[]
+      readonly dailyState?: WatchIntradayDailyState | null
     }
   | {
       readonly type: "heartbeat"

@@ -22,6 +22,18 @@
 		reverse_proxy api:3001
 	}
 
+	handle /api/internal/* {
+		respond 404
+	}
+
+	handle /api/watch/stream {
+		reverse_proxy api:3001 {
+			flush_interval -1
+			header_down Cache-Control "no-cache, no-transform"
+			header_down X-Accel-Buffering "no"
+		}
+	}
+
 	handle /api/* {
 		reverse_proxy api:3001 {
 			flush_interval -1

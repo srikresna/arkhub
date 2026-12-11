@@ -3,6 +3,9 @@ import type {
   PortfolioPositionInput,
   PortfolioStressResult,
   WatchDomainName,
+  WatchIntradayDailyState,
+  WatchIntradayHealthResponse,
+  WatchLiveQuote,
   WatchTimezone,
   WatchUiMode,
   WatchUserPreferencesDto
@@ -254,6 +257,37 @@ export const watchApi = {
       signal
     ),
   audit: (signal?: SignalArg) => getJson<WatchAuditResponse>("/api/watch/audit", signal),
+  intradayHealth: (signal?: SignalArg) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.resolve<WatchIntradayHealthResponse>({
+        asOfUtc: new Date().toISOString(),
+        hubSymbolsCount: 0,
+        maxSymbols: 100,
+        ringCapacityPerSymbol: 390,
+        lastTapePushUtc: null,
+        feeds: []
+      })
+    }
+    return getJson<WatchIntradayHealthResponse>("/api/watch/intraday/health", signal)
+  },
+  intradayTape: (signal?: SignalArg) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.resolve<{
+        readonly asOfUtc: string
+        readonly ticks: readonly WatchLiveQuote[]
+        readonly dailyState: WatchIntradayDailyState | null
+      }>({
+        asOfUtc: new Date().toISOString(),
+        ticks: [],
+        dailyState: null
+      })
+    }
+    return getJson<{
+      readonly asOfUtc: string
+      readonly ticks: readonly WatchLiveQuote[]
+      readonly dailyState: WatchIntradayDailyState | null
+    }>("/api/watch/intraday/tape", signal)
+  },
   compute: (
     payload: { readonly params?: Partial<CalcParams>; readonly symbol?: string | null },
     signal?: AbortSignal

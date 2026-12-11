@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import type { LiveVerdict } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import type { I095MetalsEnergyBundle, I096PlumbingEnergyChartsBundle } from "@/lib/api"
@@ -87,6 +87,7 @@ export function resolveGoldBasisMomTone(
 
 export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommoditiesPageProps) {
   const { openSeriesProvenance, openAssetDeepDive } = useTerminal()
+  const [subTab, setSubTab] = useState<"all" | "metals" | "energy">("all")
   const sanitizedBundles = useMemo(() => sanitizeCommoditiesBundles(deepBundles), [deepBundles])
   const data = (deepBundles?.i095_metals_energy ?? null) as I095MetalsEnergyBundle | null
   const plumbCharts = (deepBundles?.i096_plumbing_energy_charts ?? null) as I096PlumbingEnergyChartsBundle | null
@@ -225,6 +226,26 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
         label={isId ? "Ringkasan Desk Komoditas Fisik" : "Physical Commodities Desk Summary"}
       />
 
+      <div className="flex flex-wrap items-center gap-1.5">
+        {(
+          [
+            { key: "all", labelId: "Semua Komoditas", labelEn: "All Commodities" },
+            { key: "metals", labelId: "Metals (XAU · XAG · HG · PL)", labelEn: "Metals (XAU · XAG · HG · PL)" },
+            { key: "energy", labelId: "Energy (CL · BZ · EIA)", labelEn: "Energy (CL · BZ · EIA)" }
+          ] as const
+        ).map((tab) => (
+          <Button
+            key={tab.key}
+            size="xs"
+            variant={subTab === tab.key ? "default" : "outline"}
+            onClick={() => setSubTab(tab.key)}
+            className="text-[11px]"
+          >
+            {isId ? tab.labelId : tab.labelEn}
+          </Button>
+        ))}
+      </div>
+
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {kpis.map((k) => {
           const color =
@@ -295,7 +316,9 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
 
       <DeskI098CommoditiesPanel isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
 
-      <FlowI096EnergyChart isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
+      {subTab !== "metals" && (
+        <FlowI096EnergyChart isId={isId} deepBundles={deepBundles} asOfUtc={asOfUtc} />
+      )}
 
       <FlowI095MetalsEnergyCard isId={isId} deepBundles={sanitizedBundles} asOfUtc={asOfUtc} hideDeskLink />
 
@@ -303,7 +326,7 @@ export function DeskCommoditiesPage({ isId, deepBundles, asOfUtc }: DeskCommodit
         isId={isId}
         deepBundles={deepBundles}
         asOfUtc={asOfUtc}
-        cotGroupFilter="metals"
+        cotGroupFilter={subTab === "energy" ? "energy" : "metals"}
         allowedGroups={["metals", "energy"]}
       />
     </div>

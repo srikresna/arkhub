@@ -372,27 +372,7 @@ export function resolveWatchDecisionConflict(
     const compassConflict = dirCompass !== 0 && dirCompass !== dir20
     const fastConflict = dirFast !== 0 && dirFast !== dir20
 
-    if (compassConflict && fastConflict) {
-      rawScalar = Math.min(rawScalar, 0.25)
-      horizonCap = capHorizon(horizonCap, "1-5D")
-      appliedRules.push({
-        ruleId: "DUAL_COMPASS_FAST_CONFLICT_CAP_0_25",
-        effect: "CAP_0.25X",
-        scalarAfter: quantizeDecisionScalar(rawScalar),
-        detailEn: `Both Macro Compass (${(regimeScore ?? 0).toFixed(2)}) and 1-5D Fast Bias oppose ${humanizeDirection(direction, false)} 20D bias; capped at 0.25x (1-5D).`,
-        detailId: `Baik Kompas Makro (${(regimeScore ?? 0).toFixed(2)}) maupun Bias Cepat 1-5D berlawanan dengan bias 20D ${humanizeDirection(direction, true)}; dibatasi 0,25× (1-5D).`
-      })
-    } else if (fastConflict) {
-      rawScalar = Math.min(rawScalar, 0.5)
-      horizonCap = capHorizon(horizonCap, "5-20D")
-      appliedRules.push({
-        ruleId: "FAST_1_5D_CONFLICT_CAP_0_50",
-        effect: "CAP_0.50X",
-        scalarAfter: quantizeDecisionScalar(rawScalar),
-        detailEn: `1-5D Fast Bias (${scoreFast !== null ? scoreFast.toFixed(0) : verdictFastNorm.toLowerCase()}) opposes 20D structural direction; capped at 0.50x (5-20D).`,
-        detailId: `Bias Cepat 1-5D (${scoreFast !== null ? scoreFast.toFixed(0) : verdictFastNorm.toLowerCase()}) berlawanan dengan arah 20D; dibatasi 0,50× (5-20D).`
-      })
-    } else if (compassConflict) {
+    if (compassConflict) {
       rawScalar = Math.min(rawScalar, 0.5)
       horizonCap = capHorizon(horizonCap, "5-20D")
       appliedRules.push({
@@ -401,6 +381,15 @@ export function resolveWatchDecisionConflict(
         scalarAfter: quantizeDecisionScalar(rawScalar),
         detailEn: `Macro Compass (${(regimeScore ?? 0).toFixed(2)}) opposes ${humanizeDirection(direction, false)} 20D bias; capped at 0.50x (5-20D).`,
         detailId: `Kompas Makro (${(regimeScore ?? 0).toFixed(2)}) berlawanan dengan bias 20D ${humanizeDirection(direction, true)}; dibatasi 0,50× (5-20D).`
+      })
+    }
+    if (fastConflict) {
+      appliedRules.push({
+        ruleId: "FAST_1_5D_CONFLICT_DISPLAY_ONLY",
+        effect: "DISPLAY_ONLY",
+        scalarAfter: quantizeDecisionScalar(rawScalar),
+        detailEn: `1-5D tactical bias (${scoreFast !== null ? scoreFast.toFixed(0) : verdictFastNorm.toLowerCase()}) diverges from 20D trend; informational only without sizing penalty.`,
+        detailId: `Bias taktis 1-5D (${scoreFast !== null ? scoreFast.toFixed(0) : verdictFastNorm.toLowerCase()}) berbeda dari tren 20D; info saja tanpa memotong ukuran posisi.`
       })
     }
   }
@@ -579,7 +568,11 @@ export function resolveWatchDecisionConflict(
     })
   }
 
-  const primaryRule = appliedRules[appliedRules.length - 1]!
+  const effectiveRules = appliedRules.filter((r) => r.ruleId !== "FAST_1_5D_CONFLICT_DISPLAY_ONLY")
+  const primaryRule =
+    effectiveRules.length > 0
+      ? effectiveRules[effectiveRules.length - 1]!
+      : appliedRules[appliedRules.length - 1]!
   const rationaleEn = appliedRules.map((r) => r.detailEn).join(" ")
   const rationaleId = appliedRules.map((r) => r.detailId).join(" ")
 

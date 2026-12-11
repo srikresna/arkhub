@@ -465,5 +465,100 @@ export const ensureWatchTables = Effect.gen(function* () {
     { concurrency: "unbounded" }
   )
 
+  yield* Effect.all(
+    [
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE TABLE IF NOT EXISTS watch_intraday_bars_1m (
+              symbol text NOT NULL,
+              bucket_utc timestamptz NOT NULL,
+              open double precision NOT NULL,
+              high double precision NOT NULL,
+              low double precision NOT NULL,
+              close double precision NOT NULL,
+              volume double precision NOT NULL DEFAULT 0,
+              source text NOT NULL DEFAULT 'EODHD_WS',
+              ingested_at timestamptz NOT NULL DEFAULT now(),
+              PRIMARY KEY (symbol, bucket_utc, source)
+            ) PARTITION BY RANGE (bucket_utc)
+          `),
+        "bootstrapWatchIntradayBars1m"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE TABLE IF NOT EXISTS watch_intraday_snapshots (
+              snapshot_key text NOT NULL,
+              observed_utc timestamptz NOT NULL,
+              payload_json jsonb NOT NULL,
+              source text NOT NULL DEFAULT 'INTRADAY_DAEMON',
+              PRIMARY KEY (snapshot_key, observed_utc)
+            ) PARTITION BY RANGE (observed_utc)
+          `),
+        "bootstrapWatchIntradaySnapshots"
+      )
+    ],
+    { concurrency: "unbounded" }
+  )
+
+  yield* Effect.all(
+    [
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE TABLE IF NOT EXISTS watch_intraday_bars_1m_default
+            PARTITION OF watch_intraday_bars_1m DEFAULT
+          `),
+        "bootstrapWatchIntradayBars1mDefault"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
+            CREATE TABLE IF NOT EXISTS watch_intraday_snapshots_default
+            PARTITION OF watch_intraday_snapshots DEFAULT
+          `),
+        "bootstrapWatchIntradaySnapshotsDefault"
+      )
+    ],
+    { concurrency: "unbounded" }
+  )
+
+  const nowDate = new Date()
+  const mondayUtc = new Date(
+    Date.UTC(nowDate.getUTCFullYear(), nowDate.getUTCMonth(), nowDate.getUTCDate())
+  )
+  const dayOfWeek = mondayUtc.getUTCDay()
+  const shiftDays = dayOfWeek === 0 ? -6 : 1 - dayOfWeek
+  mondayUtc.setUTCDate(mondayUtc.getUTCDate() + shiftDays)
+
+  for (let w = 0; w < 5; w++) {
+    const startDt = new Date(mondayUtc.getTime() + w * 7 * 86_400_000)
+    const endDt = new Date(startDt.getTime() + 7 * 86_400_000)
+    const startIso = startDt.toISOString().slice(0, 10)
+    const endIso = endDt.toISOString().slice(0, 10)
+    const tag = startIso.replace(/-/g, "")
+    const barsPart = `watch_intraday_bars_1m_${tag}`
+    const snapsPart = `watch_intraday_snapshots_${tag}`
+    yield* dbService.query(
+      (db) =>
+        db.execute(
+          sql.raw(
+            `CREATE TABLE IF NOT EXISTS ${barsPart} PARTITION OF watch_intraday_bars_1m FOR VALUES FROM ('${startIso} 00:00:00+00') TO ('${endIso} 00:00:00+00')`
+          )
+        ),
+      `bootstrap_${barsPart}`
+    )
+    yield* dbService.query(
+      (db) =>
+        db.execute(
+          sql.raw(
+            `CREATE TABLE IF NOT EXISTS ${snapsPart} PARTITION OF watch_intraday_snapshots FOR VALUES FROM ('${startIso} 00:00:00+00') TO ('${endIso} 00:00:00+00')`
+          )
+        ),
+      `bootstrap_${snapsPart}`
+    )
+  }
+
   yield* Effect.logInfo("Watch read-model tables verified")
 }).pipe(Effect.withSpan("db.bootstrapWatchTables"))

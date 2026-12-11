@@ -57,7 +57,8 @@ export function createDbClient(
       : {}),
     ...(options.onclose ? { onclose: options.onclose } : {}),
     connection: {
-      statement_timeout: STATEMENT_TIMEOUT_MS
+      statement_timeout: STATEMENT_TIMEOUT_MS,
+      idle_in_transaction_session_timeout: 30000
     }
   })
   const db = drizzle(client, { schema })

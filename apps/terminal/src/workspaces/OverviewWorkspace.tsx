@@ -36,6 +36,7 @@ import {
 } from "./overview/OverviewBeginnerFlow"
 import { OverviewInstStressStrip } from "./overview/OverviewInstStressStrip"
 import { DailyActionSheetCard } from "./overview/DailyActionSheetCard"
+import { OverviewDailyCockpit } from "./overview/OverviewDailyCockpit"
 import { normalizeDecisionSheetResponse } from "./overview/dailyActionSheetHelpers"
 
 export function OverviewWorkspace() {
@@ -53,6 +54,7 @@ export function OverviewWorkspace() {
   const isId = locale === "id"
   const modified = isModifiedFromDefault(calcParams)
   const [watchlistOnly, setWatchlistOnly] = useState(false)
+  const [horizonMode, setHorizonMode] = useState<"swing" | "daily">("swing")
 
   const impactQuery = useQuery({
     queryKey: ["watch", "impact"],
@@ -386,12 +388,53 @@ export function OverviewWorkspace() {
 
   return (
     <div className="space-y-4">
-      <PresetControlBar
-        collapseInBeginner
-        isComputing={isComputing}
-        isError={isComputeError}
-        onRetry={() => void refetchCompute()}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1 rounded-[6px] border border-border bg-card p-0.5">
+          <Button
+            size="xs"
+            variant={horizonMode === "swing" ? "default" : "ghost"}
+            onClick={() => setHorizonMode("swing")}
+            className="text-[11px]"
+          >
+            {isId ? "Mode Swing (5-20H)" : "Swing Mode (5-20D)"}
+          </Button>
+          <Button
+            size="xs"
+            variant={horizonMode === "daily" ? "default" : "ghost"}
+            onClick={() => setHorizonMode("daily")}
+            className="text-[11px]"
+          >
+            {isId ? "Mode Daily / Intraday (30s)" : "Daily / Intraday Mode (30s)"}
+          </Button>
+        </div>
+        <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
+          {horizonMode === "daily"
+            ? isId
+              ? "Tampilan 4-Blok Harian · DISPLAY_ONLY (RQ-11..19)"
+              : "4-Block Daily Cockpit · DISPLAY_ONLY (RQ-11..19)"
+            : isId
+              ? "Model 20H Terkalibrasi · 14 Aset Inti"
+              : "Calibrated 20D Model · 14 Core Assets"}
+        </span>
+      </div>
+
+      {horizonMode === "daily" ? (
+        <OverviewDailyCockpit
+          isId={isId}
+          impactAssets={impactQuery.data?.impact?.assets ?? []}
+          openTrades={openTrades}
+          activeRegimeScore={activeRegimeScore}
+          activeQuadrant={activeQuadrant}
+          onOpenAssetDeepDive={openAssetDeepDive}
+        />
+      ) : (
+        <>
+          <PresetControlBar
+            collapseInBeginner
+            isComputing={isComputing}
+            isError={isComputeError}
+            onRetry={() => void refetchCompute()}
+          />
 
       <LiveVerdictBanner
         label={
@@ -513,18 +556,20 @@ export function OverviewWorkspace() {
         onNavigatePage={setPage}
       />
 
-      <OverviewDailyDigestSection
-        locale={locale}
-        isId={isId}
-        digest={digest}
-        vetoedSymbols={vetoedSymbols}
-        changes={changes}
-        todayEvents={todayEvents}
-        upcomingAuctions={upcomingAuctions}
-        auctionsTotalB={auctionsTotalB}
-        onNavigatePage={setPage}
-        onOpenAssetDeepDive={openAssetDeepDive}
-      />
+          <OverviewDailyDigestSection
+            locale={locale}
+            isId={isId}
+            digest={digest}
+            vetoedSymbols={vetoedSymbols}
+            changes={changes}
+            todayEvents={todayEvents}
+            upcomingAuctions={upcomingAuctions}
+            auctionsTotalB={auctionsTotalB}
+            onNavigatePage={setPage}
+            onOpenAssetDeepDive={openAssetDeepDive}
+          />
+        </>
+      )}
     </div>
   )
 }

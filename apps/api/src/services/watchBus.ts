@@ -117,7 +117,25 @@ function serializeEnvelope(event: WatchStreamEvent): string {
     }
     return JSON.stringify({ replicaId: LOCAL_REPLICA_ID, event: compactEvent } satisfies WatchBusEnvelope)
   }
-  return full
+  if (event.type === "quotes") {
+    const compactEvent: WatchStreamEvent = {
+      ...event,
+      quotes: event.quotes.slice(0, 25)
+    }
+    return JSON.stringify({ replicaId: LOCAL_REPLICA_ID, event: compactEvent } satisfies WatchBusEnvelope)
+  }
+  if (event.type === "tape") {
+    const compactEvent: WatchStreamEvent = {
+      type: "tape",
+      publishedAtUtc: event.publishedAtUtc,
+      ticks: event.ticks.slice(0, 25)
+    }
+    return JSON.stringify({ replicaId: LOCAL_REPLICA_ID, event: compactEvent } satisfies WatchBusEnvelope)
+  }
+  return JSON.stringify({
+    replicaId: LOCAL_REPLICA_ID,
+    event: { type: "heartbeat", tsUtc: new Date().toISOString() }
+  } satisfies WatchBusEnvelope)
 }
 
 export function parseRemoteWatchEnvelope(raw: string): WatchBusEnvelope | null {

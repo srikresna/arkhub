@@ -12,6 +12,7 @@ import { buildWikiUrl } from "@/lib/navigation"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { IntradayFeedsHealthCard } from "./IntradayFeedsHealthCard"
 
 function formatHeartbeatAge(seconds: number | null | undefined): string {
   if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) return "—"
@@ -614,6 +615,8 @@ export function DataHealthDrawer({
               </div>
             </div>
           )}
+
+          <IntradayFeedsHealthCard open={open} isId={isId} />
 
           <div className="flex items-center justify-between border-t border-border pt-3">
             <span className="text-[11px] text-[var(--ink-muted)]">

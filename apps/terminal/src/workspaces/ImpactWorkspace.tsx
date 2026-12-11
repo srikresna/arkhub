@@ -45,6 +45,7 @@ import { ImpactDriversSection } from "./impact/ImpactDriversSection"
 import { ImpactI095ContextStrip } from "./impact/ImpactI095ContextStrip"
 import { ImpactConditionalExpectancyStrip } from "./impact/ImpactConditionalExpectancyStrip"
 import { PairDualCurrencyEventStrip } from "./impact/PairDualCurrencyEventStrip"
+import { AssetArchetypeStrip } from "./impact/AssetArchetypeStrip"
 import type { CalendarEventRow } from "./events/intelHelpers"
 import { normalizeDecisionSheetResponse } from "./overview/dailyActionSheetHelpers"
 
@@ -455,6 +456,8 @@ export function ImpactWorkspace() {
         isId={isId}
         events={calendarEvents}
       />
+
+      <AssetArchetypeStrip symbol={selectedAsset.symbol} isId={isId} />
 
       <CrmReverseSyncPill status={crmSyncStatus} />
 
