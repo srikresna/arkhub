@@ -1,6 +1,7 @@
 import { Effect } from "effect"
 import { sql } from "drizzle-orm"
 import { DbService } from "./client"
+import { ensureAuthExtensionTables } from "./authBootstrap"
 import { ensureWatchTables } from "./watchBootstrap"
 
 export const ensureCoreExtensionTables = Effect.gen(function* () {
@@ -637,6 +638,7 @@ export const ensureCoreExtensionTables = Effect.gen(function* () {
     { concurrency: "unbounded" }
   )
 
+  yield* ensureAuthExtensionTables
   yield* ensureWatchTables
   yield* Effect.logInfo("Core extension tables verified")
 }).pipe(Effect.withSpan("db.bootstrapCoreExtensionTables"))

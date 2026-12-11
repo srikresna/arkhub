@@ -1,10 +1,22 @@
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { emailOTP } from "better-auth/plugins"
+import { passkey } from "@better-auth/passkey"
 import { Context, Effect, Layer, Option, Redacted } from "effect"
 import { count, eq } from "drizzle-orm"
-import { DbService, accounts, roles, sessions, userRoles, users, verifications } from "@phark/db"
+import {
+  DbService,
+  accounts,
+  passkeys,
+  roles,
+  sessions,
+  userRoles,
+  users,
+  verifications
+} from "@phark/db"
 import { UnauthorizedError } from "@phark/shared"
-import { AppConfigService } from "./config"
+import { AppConfigService, type AppConfigShape } from "./config"
+import { sendOtpEmail } from "./emailDelivery"
 
 async function fetchDiscordUsername(accessToken: string): Promise<string | null> {
   try {
@@ -90,6 +102,36 @@ export function buildAuthTrustedOrigins(
   return Array.from(new Set(origins))
 }
 
+export function resolvePasskeyRpId(cookieDomain: Option.Option<string>, webUrl: string): string {
+  if (Option.isSome(cookieDomain)) {
+    const cleaned = cookieDomain.value.trim().replace(/^\.+/, "")
+    if (cleaned.length > 0) return cleaned
+  }
+  try {
+    const hostname = new URL(webUrl).hostname.trim()
+    if (hostname.length > 0) return hostname
+  } catch {}
+  return "localhost"
+}
+
+export interface AuthCapabilities {
+  readonly discord: boolean
+  readonly emailOtp: boolean
+  readonly passkey: boolean
+  readonly password: boolean
+}
+
+export function getAuthCapabilities(
+  config: Pick<AppConfigShape, "discordOAuthEnabled" | "emailOtpEnabled" | "passwordAuthEnabled">
+): AuthCapabilities {
+  return {
+    discord: config.discordOAuthEnabled,
+    emailOtp: config.emailOtpEnabled,
+    passkey: true,
+    password: config.passwordAuthEnabled
+  }
+}
+
 function buildAuthInstance(
   db: DbService["Type"]["db"],
   config: AppConfigService["Type"]
@@ -115,11 +157,13 @@ function buildAuthInstance(
 
   const adminEmail = Option.getOrUndefined(config.adminSeedEmail)
   const cookieDomain = Option.getOrUndefined(config.cookieDomain)
+  const trustedOrigins = buildAuthTrustedOrigins(config)
+  const rpID = resolvePasskeyRpId(config.cookieDomain, config.webUrl)
 
   return betterAuth({
     baseURL: config.betterAuthUrl,
     secret: Redacted.value(config.betterAuthSecret),
-    trustedOrigins: buildAuthTrustedOrigins(config),
+    trustedOrigins,
     ...(cookieDomain
       ? {
           advanced: {
@@ -136,9 +180,16 @@ function buildAuthInstance(
         user: users,
         session: sessions,
         account: accounts,
-        verification: verifications
+        verification: verifications,
+        passkey: passkeys
       }
     }),
+    account: {
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["discord"]
+      }
+    },
     user: {
       additionalFields: {
         discordUserId: {
@@ -154,10 +205,36 @@ function buildAuthInstance(
       }
     },
     emailAndPassword: {
-      enabled: true,
+      enabled: config.passwordAuthEnabled,
       minPasswordLength: 8
     },
     socialProviders: discordConfig,
+    plugins: [
+      passkey({
+        rpID,
+        rpName: "ARK HUB",
+        origin: trustedOrigins
+      }),
+      emailOTP({
+        otpLength: 6,
+        expiresIn: 300,
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          if (Option.isNone(config.resendApiKey)) {
+            throw new Error("Email OTP delivery is not configured")
+          }
+          const result = await sendOtpEmail({
+            apiKey: Redacted.value(config.resendApiKey.value),
+            from: config.emailFrom,
+            to: email,
+            otp,
+            type
+          })
+          if (!result.ok) {
+            throw new Error("Failed to send verification code")
+          }
+        }
+      })
+    ],
     databaseHooks: {
       user: {
         create: {

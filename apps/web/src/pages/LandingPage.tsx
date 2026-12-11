@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
-import { ArrowRight, DiscordLogo } from "@phosphor-icons/react"
+import { ArrowRight, ArrowSquareOut, DiscordLogo } from "@phosphor-icons/react"
 import { useApp } from "../lib/context"
 import { api } from "../lib/api"
 import { gsap, ScrollTrigger } from "../lib/motion"
@@ -405,7 +405,7 @@ export function LandingPage() {
 
                 <div
                   data-hero-stagger
-                  className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
+                  className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
                 >
                   <Link
                     to={me ? "/app" : "/auth/register"}
@@ -414,6 +414,15 @@ export function LandingPage() {
                     <span>{me ? t.landing.openCommandDesk : t.landing.heroPrimaryCta}</span>
                     <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                   </Link>
+                  <a
+                    href="https://watch.srikresna.tech/?preview=1"
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 text-sm font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-phi)] hover:bg-[var(--bg-subtle)] sm:w-auto"
+                  >
+                    <span>
+                      {locale === "id" ? "Buka Pratinjau Interaktif" : "Launch Interactive Preview"}
+                    </span>
+                    <ArrowSquareOut size={15} aria-hidden="true" />
+                  </a>
                   {!me ? (
                     <button
                       type="button"

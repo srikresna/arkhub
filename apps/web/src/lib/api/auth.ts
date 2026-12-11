@@ -1,8 +1,30 @@
+import {
+  startAuthentication,
+  startRegistration,
+  type PublicKeyCredentialCreationOptionsJSON,
+  type PublicKeyCredentialRequestOptionsJSON
+} from "@simplewebauthn/browser"
 import type { Locale, ThemeMode } from "@phark/shared"
 import { request } from "./http"
 import type { MeResponse } from "./types"
 
+export interface AuthCapabilities {
+  discord: boolean
+  emailOtp: boolean
+  passkey: boolean
+  password: boolean
+}
+
+export interface PasskeyItem {
+  id: string
+  name: string | null
+  deviceType: string | null
+  backedUp: boolean | null
+  createdAt: string | null
+}
+
 export const authApi = {
+  capabilities: () => request<AuthCapabilities>("/api/auth/capabilities"),
   signInEmail: (email: string, password: string) =>
     request("/api/auth/sign-in/email", {
       method: "POST",
@@ -13,11 +35,52 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ name, email, password })
     }),
+  sendEmailOtp: (email: string) =>
+    request<{ success?: boolean }>("/api/auth/email-otp/send-verification-otp", {
+      method: "POST",
+      body: JSON.stringify({ email, type: "sign-in" })
+    }),
+  signInEmailOtp: (email: string, otp: string) =>
+    request("/api/auth/sign-in/email-otp", {
+      method: "POST",
+      body: JSON.stringify({ email, otp })
+    }),
+  signInPasskey: async () => {
+    const optionsJSON = await request<PublicKeyCredentialRequestOptionsJSON>(
+      "/api/auth/passkey/generate-authenticate-options"
+    )
+    const response = await startAuthentication({ optionsJSON })
+    return request("/api/auth/passkey/verify-authentication", {
+      method: "POST",
+      body: JSON.stringify({ response })
+    })
+  },
+  registerPasskey: async (name?: string) => {
+    const trimmed = name?.trim() ?? ""
+    const qs = trimmed ? `?name=${encodeURIComponent(trimmed)}` : ""
+    const optionsJSON = await request<PublicKeyCredentialCreationOptionsJSON>(
+      `/api/auth/passkey/generate-register-options${qs}`
+    )
+    const response = await startRegistration({ optionsJSON })
+    return request("/api/auth/passkey/verify-registration", {
+      method: "POST",
+      body: JSON.stringify(trimmed ? { response, name: trimmed } : { response })
+    })
+  },
+  listPasskeys: () => request<PasskeyItem[]>("/api/auth/passkey/list-user-passkeys"),
+  deletePasskey: (id: string) =>
+    request<{ status?: boolean; ok?: boolean }>("/api/auth/passkey/delete-passkey", {
+      method: "POST",
+      body: JSON.stringify({ id })
+    }),
   signOut: () => request("/api/auth/sign-out", { method: "POST", body: JSON.stringify({}) }),
-  signInDiscord: async () => {
+  signInDiscord: async (callbackURL?: string) => {
     const res = await request<{ url?: string }>("/api/auth/sign-in/social", {
       method: "POST",
-      body: JSON.stringify({ provider: "discord", callbackURL: `${window.location.origin}/app` })
+      body: JSON.stringify({
+        provider: "discord",
+        callbackURL: callbackURL ?? `${window.location.origin}/app`
+      })
     })
     if (res.url) {
       window.location.href = res.url

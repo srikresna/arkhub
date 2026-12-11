@@ -39,6 +39,13 @@ export const watchSnapshots = pgTable(
   (table) => [index("watch_snapshots_cat_sym_idx").on(table.category, table.symbol)]
 )
 
+export const watchPreviewSnapshots = pgTable("watch_preview_snapshots", {
+  key: text("key").primaryKey(),
+  payloadJson: jsonb("payload_json").$type<Record<string, unknown>>().notNull(),
+  frozenAsOf: text("frozen_as_of").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+})
+
 export const watchSeriesMeta = pgTable(
   "watch_series_meta",
   {

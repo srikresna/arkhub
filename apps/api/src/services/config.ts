@@ -24,7 +24,12 @@ export interface AppConfigShape {
   readonly discordWebhookUrl: Option.Option<Redacted.Redacted<string>>
   readonly watchDiscordWebhookUrl: Option.Option<Redacted.Redacted<string>>
   readonly adminSeedEmail: Option.Option<string>
+  readonly resendApiKey: Option.Option<Redacted.Redacted<string>>
+  readonly emailFrom: string
+  readonly authDisablePassword: boolean
   readonly discordOAuthEnabled: boolean
+  readonly emailOtpEnabled: boolean
+  readonly passwordAuthEnabled: boolean
   readonly discordBotConfigured: boolean
   readonly telegramBotConfigured: boolean
   readonly authRateLimitMax: number
@@ -57,6 +62,14 @@ const optionalRedacted = (key: string) =>
       )
     )
   )
+
+export function computePasswordAuthEnabled(flags: {
+  readonly authDisablePassword: boolean
+  readonly discordOAuthEnabled: boolean
+  readonly emailOtpEnabled: boolean
+}): boolean {
+  return !flags.authDisablePassword && !(flags.discordOAuthEnabled || flags.emailOtpEnabled)
+}
 
 export const loadAppConfig = Effect.gen(function* () {
   const nodeEnv = yield* Config.string("NODE_ENV").pipe(Config.withDefault("development"))
@@ -107,6 +120,20 @@ export const loadAppConfig = Effect.gen(function* () {
   const adminSeedEmail = yield* optionalString("ADMIN_SEED_EMAIL").pipe(
     Config.map((opt) => Option.map(opt, (e) => e.toLowerCase()))
   )
+  const resendApiKey = yield* optionalRedacted("RESEND_API_KEY")
+  const emailFrom = yield* Config.string("EMAIL_FROM").pipe(
+    Config.withDefault("ARK HUB <no-reply@srikresna.tech>")
+  )
+  const authDisablePassword = yield* Config.boolean("AUTH_DISABLE_PASSWORD").pipe(
+    Config.withDefault(false)
+  )
+  const discordOAuthEnabled = Option.isSome(discordClientId) && Option.isSome(discordClientSecret)
+  const emailOtpEnabled = Option.isSome(resendApiKey)
+  const passwordAuthEnabled = computePasswordAuthEnabled({
+    authDisablePassword,
+    discordOAuthEnabled,
+    emailOtpEnabled
+  })
   const authRateLimitMax = yield* Config.number("AUTH_RATE_LIMIT_MAX").pipe(Config.withDefault(40))
   const mediaRateLimitMax = yield* Config.number("MEDIA_RATE_LIMIT_MAX").pipe(Config.withDefault(30))
   const rateLimitWindowMs = yield* Config.number("RATE_LIMIT_WINDOW_MS").pipe(
@@ -139,7 +166,12 @@ export const loadAppConfig = Effect.gen(function* () {
     discordWebhookUrl,
     watchDiscordWebhookUrl,
     adminSeedEmail,
-    discordOAuthEnabled: Option.isSome(discordClientId) && Option.isSome(discordClientSecret),
+    resendApiKey,
+    emailFrom,
+    authDisablePassword,
+    discordOAuthEnabled,
+    emailOtpEnabled,
+    passwordAuthEnabled,
     discordBotConfigured: Option.isSome(discordBotToken) && Option.isSome(discordGuildId),
     telegramBotConfigured: Option.isSome(telegramBotToken),
     authRateLimitMax: Math.max(5, Math.round(authRateLimitMax)),

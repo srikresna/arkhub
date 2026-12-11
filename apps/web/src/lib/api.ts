@@ -14,6 +14,7 @@ import { request } from "./api/http"
 import type { ResourceListItem as BaseResourceListItem } from "./api/types"
 
 export { ApiError } from "./api/http"
+export type { AuthCapabilities, PasskeyItem } from "./api/auth"
 export type * from "./api/types"
 
 export interface ResourceListItem extends BaseResourceListItem {

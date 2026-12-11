@@ -641,4 +641,5 @@ export const adminAuditLogs = pgTable(
   ]
 )
 
+export * from "./passkeySchema"
 export * from "./watchSchema"

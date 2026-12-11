@@ -7,6 +7,7 @@ import {
   WATCH_ALERTS_STATUS_QUERY_KEY,
   watchApi
 } from "@/lib/api"
+import { isTerminalPreviewMode } from "@/lib/previewMode"
 
 const RECONNECT_DELAYS_MS = [2_000, 4_000, 8_000, 16_000, 30_000] as const
 const ALERT_STATUS_PROBE_MIN_INTERVAL_MS = 60_000
@@ -42,7 +43,10 @@ export function useWatchStream(enabled: boolean) {
   const [lastEventUtc, setLastEventUtc] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || isTerminalPreviewMode()) {
+      setConnected(false)
+      return
+    }
     let es: EventSource | null = null
     let retryTimer: ReturnType<typeof setTimeout> | null = null
     let closed = false

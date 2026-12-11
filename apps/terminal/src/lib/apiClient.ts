@@ -47,6 +47,13 @@ import type {
   WatchQuantTokensResponse,
   WatchQuantWorkbenchResponse
 } from "./apiQuantTypes"
+import {
+  isTerminalPreviewMode,
+  PreviewModeError,
+  rewriteWatchUrlForPreview
+} from "./previewMode"
+
+export { PreviewModeError, isTerminalPreviewMode, rewriteWatchUrlForPreview }
 
 export const DEFAULT_FETCH_TIMEOUT_MS = 25_000
 export const ALERT_POLL_BASE_MS = 60_000
@@ -180,7 +187,8 @@ export async function fetchJson<T>(
 
 function getJson<T>(url: string, signal?: SignalArg): Promise<T> {
   const resolved = extractSignal(signal)
-  return fetchJson<T>(url, resolved ? { signal: resolved } : undefined)
+  const resolvedUrl = rewriteWatchUrlForPreview(url)
+  return fetchJson<T>(resolvedUrl, resolved ? { signal: resolved } : undefined)
 }
 
 function postJson<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> {
@@ -255,41 +263,87 @@ export const watchApi = {
     readonly uiMode?: WatchUiMode
     readonly timezone?: WatchTimezone
     readonly layout?: Record<string, unknown>
-  }) =>
-    fetchJson<WatchUserPreferencesDto>("/api/watch/preferences", {
+  }) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.resolve<WatchUserPreferencesDto>({
+        watchlist: patch.watchlist ? [...patch.watchlist] : [],
+        cfdOffsets: {},
+        uiMode: patch.uiMode ?? "quant",
+        timezone: patch.timezone ?? "WIB",
+        layout: patch.layout ?? {}
+      })
+    }
+    return fetchJson<WatchUserPreferencesDto>("/api/watch/preferences", {
       method: "PUT",
       body: JSON.stringify(patch)
-    }),
+    })
+  },
   alertsHistory: (
     opts?: { readonly limit?: number; readonly type?: string },
     signal?: AbortSignal
   ) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.resolve<WatchAlertHistoryResponse>({ items: [], unreadCount: 0 })
+    }
     const sp = new URLSearchParams()
     sp.set("limit", String(opts?.limit ?? 50))
     if (opts?.type && opts.type !== "ALL") sp.set("type", opts.type)
     return getJson<WatchAlertHistoryResponse>(`/api/watch/alerts/history?${sp.toString()}`, signal)
   },
-  markAlertsRead: (payload: { readonly ids?: readonly string[]; readonly all?: boolean }) =>
-    postJson<{ readonly ok: boolean }>("/api/watch/alerts/read", payload),
-  alertRules: (signal?: SignalArg) => getJson<WatchAlertRulesResponse>("/api/watch/alerts/rules", signal),
-  createAlertRule: (payload: CreateWatchAlertRulePayload) =>
-    postJson<{ readonly rule: WatchAlertRuleItem }>("/api/watch/alerts/rules", payload),
-  updateAlertRule: (id: string, payload: UpdateWatchAlertRulePayload) =>
-    fetchJson<{ readonly rule: WatchAlertRuleItem }>(
+  markAlertsRead: (payload: { readonly ids?: readonly string[]; readonly all?: boolean }) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.reject(new PreviewModeError("Live Desk Access Required"))
+    }
+    return postJson<{ readonly ok: boolean }>("/api/watch/alerts/read", payload)
+  },
+  alertRules: (signal?: SignalArg) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.resolve<WatchAlertRulesResponse>({ rules: [] })
+    }
+    return getJson<WatchAlertRulesResponse>("/api/watch/alerts/rules", signal)
+  },
+  createAlertRule: (payload: CreateWatchAlertRulePayload) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.reject(new PreviewModeError("Live Desk Access Required"))
+    }
+    return postJson<{ readonly rule: WatchAlertRuleItem }>("/api/watch/alerts/rules", payload)
+  },
+  updateAlertRule: (id: string, payload: UpdateWatchAlertRulePayload) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.reject(new PreviewModeError("Live Desk Access Required"))
+    }
+    return fetchJson<{ readonly rule: WatchAlertRuleItem }>(
       `/api/watch/alerts/rules/${encodeURIComponent(id)}`,
       {
         method: "PATCH",
         body: JSON.stringify(payload)
       }
-    ),
-  deleteAlertRule: (id: string) =>
-    fetchJson<{ readonly ok: boolean }>(`/api/watch/alerts/rules/${encodeURIComponent(id)}`, {
+    )
+  },
+  deleteAlertRule: (id: string) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.reject(new PreviewModeError("Live Desk Access Required"))
+    }
+    return fetchJson<{ readonly ok: boolean }>(`/api/watch/alerts/rules/${encodeURIComponent(id)}`, {
       method: "DELETE"
-    }),
-  alertDeliveryStatus: (signal?: SignalArg) =>
-    getJson<WatchAlertDeliveryStatusResponse>("/api/watch/alerts/status", signal),
-  testAlertDelivery: (channel: "telegram" | "discord" | "all") =>
-    postJson<WatchAlertTestResponse>("/api/watch/alerts/test", { channel }),
+    })
+  },
+  alertDeliveryStatus: (signal?: SignalArg) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.resolve<WatchAlertDeliveryStatusResponse>({
+        telegramConfigured: false,
+        discordConfigured: false,
+        channels: []
+      })
+    }
+    return getJson<WatchAlertDeliveryStatusResponse>("/api/watch/alerts/status", signal)
+  },
+  testAlertDelivery: (channel: "telegram" | "discord" | "all") => {
+    if (isTerminalPreviewMode()) {
+      return Promise.reject(new PreviewModeError("Live Desk Access Required"))
+    }
+    return postJson<WatchAlertTestResponse>("/api/watch/alerts/test", { channel })
+  },
   quantWorkbench: (signal?: SignalArg) =>
     getJson<WatchQuantWorkbenchResponse>("/api/watch/quant/workbench", signal),
   quantAnalogues: (payload: WatchQuantAnaloguesRequest, signal?: AbortSignal) =>
@@ -318,13 +372,26 @@ export const watchApi = {
       `/api/watch/quant/revisions/${encodeURIComponent(seriesId)}`,
       signal
     ),
-  quantTokens: (signal?: SignalArg) => getJson<WatchQuantTokensResponse>("/api/watch/quant/tokens", signal),
-  createQuantToken: (payload: { readonly name: string; readonly scopes?: readonly string[] }) =>
-    postJson<WatchQuantCreateTokenResponse>("/api/watch/quant/tokens", payload),
-  revokeQuantToken: (id: string) =>
-    fetchJson<{ readonly ok: true }>(`/api/watch/quant/tokens/${encodeURIComponent(id)}`, {
+  quantTokens: (signal?: SignalArg) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.resolve<WatchQuantTokensResponse>({ tokens: [] })
+    }
+    return getJson<WatchQuantTokensResponse>("/api/watch/quant/tokens", signal)
+  },
+  createQuantToken: (payload: { readonly name: string; readonly scopes?: readonly string[] }) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.reject(new PreviewModeError("Live Desk Access Required"))
+    }
+    return postJson<WatchQuantCreateTokenResponse>("/api/watch/quant/tokens", payload)
+  },
+  revokeQuantToken: (id: string) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.reject(new PreviewModeError("Live Desk Access Required"))
+    }
+    return fetchJson<{ readonly ok: true }>(`/api/watch/quant/tokens/${encodeURIComponent(id)}`, {
       method: "DELETE"
-    }),
+    })
+  },
   quantV1Series: (
     opts: {
       readonly ids: readonly string[]
@@ -386,26 +453,43 @@ export const getWatchQuantLeadLag = watchApi.quantLeadLag
 
 export const crmApi = {
   listMyPlans: (opts?: { readonly periodType?: string; readonly symbol?: string }) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.resolve<CrmPlansMineResponse>({
+        currentPeriods: { daily: "", weekly: "", monthly: "" },
+        plans: []
+      })
+    }
     const sp = new URLSearchParams()
     if (opts?.periodType) sp.set("periodType", opts.periodType)
     if (opts?.symbol) sp.set("symbol", opts.symbol)
     const qs = sp.toString()
     return fetchJson<CrmPlansMineResponse>(`/api/plans/mine${qs ? `?${qs}` : ""}`)
   },
-  createPlan: (payload: CreateCrmPlanPayload) =>
-    fetchJson<{ readonly plan: CrmTradingPlanItem }>("/api/plans", {
+  createPlan: (payload: CreateCrmPlanPayload) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.reject(new PreviewModeError("Live Desk Access Required"))
+    }
+    return fetchJson<{ readonly plan: CrmTradingPlanItem }>("/api/plans", {
       method: "POST",
       body: JSON.stringify(payload)
-    }),
+    })
+  },
   listJournal: (opts?: { readonly q?: string }) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.resolve<CrmJournalListResponse>({ trades: [] })
+    }
     const sp = new URLSearchParams()
     if (opts?.q) sp.set("q", opts.q)
     const qs = sp.toString()
     return fetchJson<CrmJournalListResponse>(`/api/journal${qs ? `?${qs}` : ""}`)
   },
-  createTrade: (payload: CreateCrmTradePayload) =>
-    fetchJson<{ readonly trade: CrmTradeJournalItem }>("/api/journal", {
+  createTrade: (payload: CreateCrmTradePayload) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.reject(new PreviewModeError("Live Desk Access Required"))
+    }
+    return fetchJson<{ readonly trade: CrmTradeJournalItem }>("/api/journal", {
       method: "POST",
       body: JSON.stringify(payload)
     })
+  }
 }

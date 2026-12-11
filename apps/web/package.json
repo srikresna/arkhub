@@ -12,6 +12,7 @@
   "dependencies": {
     "@phark/shared": "workspace:*",
     "@phosphor-icons/react": "^2.1.7",
+    "@simplewebauthn/browser": "^14.2.0",
     "@tanstack/react-query": "^5.71.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

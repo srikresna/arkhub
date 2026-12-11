@@ -1,5 +1,10 @@
 import type { CroCandidateTradeInput, CroPortfolioRiskResult } from "@phark/shared"
 import { ApiError } from "./apiClient"
+import {
+  isTerminalPreviewMode,
+  PreviewModeError,
+  rewriteWatchUrlForPreview
+} from "./previewMode"
 
 type Rec = Record<string, unknown>
 
@@ -87,17 +92,33 @@ async function fetchI101Json<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const watchI101Api = {
   decisionSheet: (signal?: AbortSignal) =>
-    fetchI101Json<WatchDecisionSheetResponse>("/api/watch/decision-sheet", signal ? { signal } : undefined),
+    fetchI101Json<WatchDecisionSheetResponse>(
+      rewriteWatchUrlForPreview("/api/watch/decision-sheet"),
+      signal ? { signal } : undefined
+    ),
   gexCta: (signal?: AbortSignal) =>
-    fetchI101Json<WatchGexCtaResponse>("/api/watch/gex-cta", signal ? { signal } : undefined),
+    fetchI101Json<WatchGexCtaResponse>(
+      rewriteWatchUrlForPreview("/api/watch/gex-cta"),
+      signal ? { signal } : undefined
+    ),
   fairValue: (signal?: AbortSignal) =>
-    fetchI101Json<WatchFairValueResponse>("/api/watch/fair-value", signal ? { signal } : undefined),
+    fetchI101Json<WatchFairValueResponse>(
+      rewriteWatchUrlForPreview("/api/watch/fair-value"),
+      signal ? { signal } : undefined
+    ),
   macroExpansion: (signal?: AbortSignal) =>
-    fetchI101Json<WatchMacroExpansionResponse>("/api/watch/macro-expansion", signal ? { signal } : undefined),
-  croPortfolioRisk: (body: WatchCroPortfolioRiskRequest, signal?: AbortSignal) =>
-    fetchI101Json<WatchCroPortfolioRiskResponse>("/api/watch/cro/portfolio-risk", {
+    fetchI101Json<WatchMacroExpansionResponse>(
+      rewriteWatchUrlForPreview("/api/watch/macro-expansion"),
+      signal ? { signal } : undefined
+    ),
+  croPortfolioRisk: (body: WatchCroPortfolioRiskRequest, signal?: AbortSignal) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.reject(new PreviewModeError("Live Desk Access Required"))
+    }
+    return fetchI101Json<WatchCroPortfolioRiskResponse>("/api/watch/cro/portfolio-risk", {
       method: "POST",
       body: JSON.stringify(body),
       ...(signal ? { signal } : {})
     })
+  }
 }

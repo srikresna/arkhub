@@ -10,7 +10,7 @@ import {
 } from "@phark/db"
 import { appRuntime, disposeRuntime } from "./runtime"
 import { AppConfigService } from "./services/config"
-import { AuthService } from "./services/auth"
+import { AuthService, getAuthCapabilities } from "./services/auth"
 import { SlidingWindowRateLimiter, extractClientKey } from "./middleware/rateLimit"
 import { requireAdmin } from "./middleware/session"
 import { profileRoutes } from "./routes/profile"
@@ -27,6 +27,7 @@ import { notificationRoutes } from "./routes/notifications"
 import { publicProfileRoutes } from "./routes/publicProfile"
 import { marketRoutes } from "./routes/market"
 import { watchRoutes } from "./routes/watch"
+import { watchPreviewRoutes } from "./routes/watchPreview"
 import { watchInternalRoutes } from "./routes/watchInternal"
 import { quantRoutes } from "./routes/quant"
 import { ogRoutes } from "./routes/og"
@@ -354,13 +355,18 @@ export const app = new Elysia({ name: "phark.api", aot: true, normalize: true })
         "Too many OG image requests"
       )
     }
-    if (pathname.startsWith("/api/public/")) {
+    if (
+      pathname.startsWith("/api/public/") ||
+      pathname.startsWith("/api/watch/preview/") ||
+      pathname === "/api/watch/preview" ||
+      pathname === "/api/auth/capabilities"
+    ) {
       return checkRateLimitInOnRequest(
         publicApiLimiter,
         request,
         pathname,
         set,
-        "Too many public profile or journal requests"
+        "Too many public requests"
       )
     }
     if (pathname === "/api/gamification/preferences" && method === "PATCH") {
@@ -472,6 +478,7 @@ export const app = new Elysia({ name: "phark.api", aot: true, normalize: true })
       }
     })
   })
+  .get("/api/auth/capabilities", () => getAuthCapabilities(bootConfig))
   .all("/api/auth/*", ({ request }) =>
     appRuntime.runPromise(Effect.flatMap(AuthService, (auth) => auth.handleRequest(request)))
   )
@@ -487,6 +494,7 @@ export const app = new Elysia({ name: "phark.api", aot: true, normalize: true })
   .use(notificationRoutes)
   .use(publicProfileRoutes)
   .use(marketRoutes)
+  .use(watchPreviewRoutes)
   .use(watchRoutes)
   .use(watchInternalRoutes)
   .use(quantRoutes)

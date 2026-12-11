@@ -26,6 +26,18 @@ export const ensureWatchTables = Effect.gen(function* () {
       dbService.query(
         (db) =>
           db.execute(sql`
+            CREATE TABLE IF NOT EXISTS watch_preview_snapshots (
+              key text PRIMARY KEY,
+              payload_json jsonb NOT NULL,
+              frozen_as_of text NOT NULL,
+              updated_at timestamptz NOT NULL DEFAULT now()
+            )
+          `),
+        "bootstrapWatchPreviewSnapshots"
+      ),
+      dbService.query(
+        (db) =>
+          db.execute(sql`
             CREATE TABLE IF NOT EXISTS watch_series_meta (
               series_id text PRIMARY KEY,
               name text NOT NULL,

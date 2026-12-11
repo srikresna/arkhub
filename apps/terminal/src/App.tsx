@@ -1,8 +1,13 @@
 import { Component, Suspense, lazy, useEffect, useState, type ComponentType, type ErrorInfo, type ReactNode } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowSquareOut, LockKey } from "@phosphor-icons/react"
 import { TerminalProvider, useTerminal, type LocaleCode, type PageId } from "@/context/TerminalContext"
 import { ApiError, watchApi } from "@/lib/api"
+import {
+  enterPreviewMode,
+  isTerminalPreviewMode,
+  PREVIEW_MODE_EVENT
+} from "@/lib/previewMode"
 import { useWatchStream } from "@/hooks/useWatchStream"
 import { buildHubUrl, buildWikiUrl } from "@/lib/navigation"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -11,6 +16,7 @@ import { Button } from "@/components/ui/button"
 import { AppSidebar } from "@/components/AppSidebar"
 import { BrandMark } from "@/components/BrandMark"
 import { PhiLoadingScreen } from "@/components/PhiLoadingScreen"
+import { PreviewModeBanner } from "@/components/PreviewModeBanner"
 import { TopCommandBar } from "@/components/TopCommandBar"
 
 export const CHUNK_RELOAD_STORAGE_KEY = "phark_watch_chunk_reload_at"
@@ -260,12 +266,24 @@ function WorkspaceLoadingFallback({ locale }: { readonly locale: LocaleCode }) {
 }
 
 function TerminalShell() {
+  const queryClient = useQueryClient()
   const {
     page, syncFromPreferences, locale, commandOpen, setCommandOpen, glossaryKey, closeGlossary,
     provenance, closeProvenance, healthDrawerOpen, setHealthDrawerOpen, customLabOpen,
     setCustomLabOpen, alertDrawerOpen, setAlertDrawerOpen, tourOpen, setTourOpen, tourDone,
     completeTour, uiMode
   } = useTerminal()
+
+  const [previewMode, setPreviewMode] = useState<boolean>(() => isTerminalPreviewMode())
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const onPreviewChange = () => {
+      setPreviewMode(isTerminalPreviewMode())
+    }
+    window.addEventListener(PREVIEW_MODE_EVENT, onPreviewChange)
+    return () => window.removeEventListener(PREVIEW_MODE_EVENT, onPreviewChange)
+  }, [])
 
   const [mountedOverlays, setMountedOverlays] = useState({
     command: false, glossary: false, provenance: false, health: false, lab: false, alerts: false
@@ -330,9 +348,9 @@ function TerminalShell() {
     }
   }, [bootstrapQuery.data?.preferences, syncFromPreferences])
 
-  const { connected, lastEventUtc } = useWatchStream(bootstrapQuery.isSuccess)
+  const { connected, lastEventUtc } = useWatchStream(bootstrapQuery.isSuccess && !previewMode)
 
-  if (bootstrapQuery.error instanceof ApiError && bootstrapQuery.error.status === 401) {
+  if (!previewMode && bootstrapQuery.error instanceof ApiError && bootstrapQuery.error.status === 401) {
     return (
       <main id="main-content" className="flex min-h-dvh items-center justify-center p-6">
         <Card className="w-full max-w-md text-center">
@@ -353,12 +371,27 @@ function TerminalShell() {
                   : "Sign in with your ΦARK account to access the Macro & Flow Terminal."}
               </p>
             </div>
-            <Button variant="phi" size="lg" asChild>
-              <a href={buildSsoLoginUrl()}>
-                {locale === "id" ? "Masuk via ΦARK SSO" : "Sign in via ΦARK SSO"}
-                <ArrowSquareOut size={15} />
-              </a>
-            </Button>
+            <div className="flex flex-col items-center gap-2.5">
+              <Button variant="phi" size="lg" className="w-full" asChild>
+                <a href={buildSsoLoginUrl()}>
+                  {locale === "id" ? "Masuk via ΦARK SSO" : "Sign in via ΦARK SSO"}
+                  <ArrowSquareOut size={15} />
+                </a>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                className="w-full"
+                onClick={() => {
+                  enterPreviewMode()
+                  setPreviewMode(true)
+                  void queryClient.resetQueries({ queryKey: ["watch"] })
+                }}
+              >
+                {locale === "id" ? "Buka Pratinjau Interaktif →" : "Launch Interactive Preview →"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </main>
@@ -440,8 +473,11 @@ function TerminalShell() {
           <TopCommandBar
             sseConnected={connected}
             lastSyncUtc={latestSync}
-            authenticated={bootstrapQuery.isSuccess}
+            authenticated={bootstrapQuery.isSuccess && !previewMode}
           />
+          {previewMode && (
+            <PreviewModeBanner locale={locale} buildLoginUrl={buildSsoLoginUrl} />
+          )}
 
           <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1520px] flex-1 p-3 focus:outline-none sm:p-5">
             <WorkspaceErrorBoundary locale={locale} resetKey={page}>

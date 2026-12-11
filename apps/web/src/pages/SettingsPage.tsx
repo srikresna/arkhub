@@ -1,15 +1,11 @@
 import { memo, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { Link } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowSquareOut,
-  Bell,
   Camera,
-  Compass,
   Copy,
   DiscordLogo,
-  PaperPlaneTilt,
-  SpeakerHigh
+  PaperPlaneTilt
 } from "@phosphor-icons/react"
 import {
   DEFAULT_REMINDER_PREFERENCES,
@@ -33,18 +29,17 @@ import {
   Button,
   ConfirmDialog,
   Field,
-  Input,
-  SegmentedTabs,
-  Select,
-  Switch
+  Input
 } from "../components/ui/Primitives"
 import { useToast } from "../components/ui/Toast"
 import {
   isSoundEnabled,
-  playSound,
-  setSoundEnabled,
   subscribeSoundEnabled
 } from "../lib/soundEffects"
+import { PasskeyManagerCard } from "../components/settings/PasskeyManagerCard"
+import { SmartRemindersCard } from "../components/settings/SmartRemindersCard"
+import { TraderIdentityCard } from "../components/settings/TraderIdentityCard"
+import { WorkspacePreferencesCard } from "../components/settings/WorkspacePreferencesCard"
 
 const TgCodeCountdown = memo(function TgCodeCountdown({ expiresAt }: { expiresAt: string }) {
   const computeRemaining = () => {
@@ -170,8 +165,11 @@ export function SettingsPage() {
       }),
     onSuccess: () => {
       setIdentityDirty(false)
-      queryClient.invalidateQueries({ queryKey: ["gamification"] })
-      notify(isId ? "Identitas trader & profil publik disimpan." : "Trader identity & public profile saved.", "success")
+      void queryClient.invalidateQueries({ queryKey: ["gamification"] })
+      notify(
+        isId ? "Identitas trader & profil publik disimpan." : "Trader identity & public profile saved.",
+        "success"
+      )
     },
     onError: (err) => {
       const msg = err instanceof ApiError ? err.message : t.common.errorGeneric
@@ -183,8 +181,8 @@ export function SettingsPage() {
     mutationFn: (next: ReminderPreferences) => api.notifications.updatePreferences(next),
     onSuccess: () => {
       setRemindersDirty(false)
-      queryClient.invalidateQueries({ queryKey: ["notifications"] })
-      queryClient.invalidateQueries({ queryKey: ["gamification", "profile", "me"] })
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] })
+      void queryClient.invalidateQueries({ queryKey: ["gamification", "profile", "me"] })
       notify(isId ? "Preferensi pengingat diperbarui." : "Reminder preferences saved.", "success")
     },
     onError: (err) => {
@@ -242,7 +240,7 @@ export function SettingsPage() {
     mutationFn: () => api.me.updatePreferences({ name: displayName.trim() }),
     onSuccess: async () => {
       await refreshMe()
-      notify(locale === "id" ? "Nama profil diperbarui." : "Profile name updated.", "success")
+      notify(isId ? "Nama profil diperbarui." : "Profile name updated.", "success")
     },
     onError: () => notify(t.common.errorGeneric, "error")
   })
@@ -252,7 +250,7 @@ export function SettingsPage() {
     onSuccess: (data) => {
       setTgCode(data)
       notify(
-        locale === "id"
+        isId
           ? "Kode verifikasi Telegram berlaku 10 menit."
           : "Telegram verification code generated (valid 10 min).",
         "info"
@@ -267,7 +265,7 @@ export function SettingsPage() {
       setTgCode(null)
       setConfirmUnlink(false)
       await refreshMe()
-      notify(locale === "id" ? "Tautan Telegram dilepas." : "Telegram unlinked.", "info")
+      notify(isId ? "Tautan Telegram dilepas." : "Telegram unlinked.", "info")
     },
     onError: () => notify(t.common.errorGeneric, "error")
   })
@@ -278,12 +276,12 @@ export function SettingsPage() {
       await navigator.clipboard.writeText(`/verify ${tgCode.code}`)
       if (!isMountedRef.current) return
       setCopied(true)
-      notify(locale === "id" ? "Perintah /verify disalin." : "Verification command copied.", "success")
+      notify(isId ? "Perintah /verify disalin." : "Verification command copied.", "success")
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
       copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800)
     } catch {
       if (!isMountedRef.current) return
-      notify(locale === "id" ? "Gagal menyalin perintah." : "Failed to copy command.", "error")
+      notify(isId ? "Gagal menyalin perintah." : "Failed to copy command.", "error")
     }
   }
 
@@ -301,15 +299,21 @@ export function SettingsPage() {
     }
   }, [me?.roles])
 
+  const publicProfileUrl =
+    profileQuery.data?.profile.publicProfileOptIn &&
+    (profileQuery.data.profile.publicHandle || me?.user.id)
+      ? `/p/${encodeURIComponent(profileQuery.data.profile.publicHandle || me?.user.id || "")}`
+      : null
+
   return (
     <BlurFade className="mx-auto max-w-3xl space-y-6">
       <MagicPageHeader
         eyebrow="ΦARK · ACCOUNT & SYNC"
         title={t.settings.title}
         description={
-          locale === "id"
-            ? "Identitas member, koneksi Discord & Telegram, dan preferensi ruang kerja."
-            : "Member identity, Discord & Telegram sync, and workspace preferences."
+          isId
+            ? "Identitas member, keamanan Passkey, koneksi Discord & Telegram, dan preferensi ruang kerja."
+            : "Member identity, Passkey security, Discord & Telegram sync, and workspace preferences."
         }
       />
 
@@ -326,7 +330,7 @@ export function SettingsPage() {
             ))}
           </div>
           <p className="mt-2.5 font-mono-num text-xs text-[var(--ink-muted)]">
-            {locale === "id"
+            {isId
               ? `Akses Terpetakan: ${totalDcRoles} Role Discord · ${totalTgChats} Grup Telegram`
               : `Mapped Access: ${totalDcRoles} Discord Role(s) · ${totalTgChats} Telegram Group(s)`}
           </p>
@@ -405,308 +409,63 @@ export function SettingsPage() {
         </div>
       </ShineBorder>
 
-      <MagicCard className="space-y-5 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Compass size={16} className="text-[var(--accent-phi)]" aria-hidden="true" />
-            <h2 className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-              {isId ? "Identitas Trader & Profil Publik" : "Trader Identity & Public Profile"}
-            </h2>
-          </div>
-          {profileQuery.data?.profile.publicProfileOptIn &&
-          (profileQuery.data.profile.publicHandle || me?.user.id) ? (
-            <Link
-              to={`/p/${encodeURIComponent(profileQuery.data.profile.publicHandle || me?.user.id || "")}`}
-              target="_blank"
-              rel="noreferrer"
-              className="font-mono-num text-xs text-[var(--accent-phi)] hover:underline"
-            >
-              /p/{profileQuery.data.profile.publicHandle || me?.user.id}
-            </Link>
-          ) : null}
-        </div>
+      <PasskeyManagerCard
+        isId={isId}
+        loadingLabel={t.common.loading}
+        cancelLabel={t.common.cancel}
+      />
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (handleError) return
-            saveIdentity.mutate()
-          }}
-          className="space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
-            <div>
-              <p className="text-xs font-semibold text-[var(--ink-primary)]">
-                {isId ? "Aktifkan Halaman Profil Publik (/p/@handle)" : "Enable Public Profile Page (/p/@handle)"}
-              </p>
-              <p className="text-[11px] text-[var(--ink-muted)]">
-                {isId
-                  ? "Dapat diakses tanpa login lengkap dengan OG preview card, Rank Φ, dan Public Dossiers."
-                  : "Accessible without login with OG preview card, Φ Rank, and Public Dossiers."}
-              </p>
-            </div>
-            <Switch
-              inline
-              checked={publicProfileOptIn}
-              onChange={(val) => {
-                setIdentityDirty(true)
-                setPublicProfileOptIn(val)
-              }}
-              label={isId ? "Publik" : "Public"}
-            />
-          </div>
+      <TraderIdentityCard
+        isId={isId}
+        publicProfileUrl={publicProfileUrl}
+        publicProfileOptIn={publicProfileOptIn}
+        publicHandle={publicHandle}
+        handleError={handleError}
+        tradingStyle={tradingStyle}
+        primarySymbolsRaw={primarySymbolsRaw}
+        favoriteSession={favoriteSession}
+        timezone={timezone}
+        timezoneOptions={timezoneOptions}
+        saving={saveIdentity.isPending}
+        loadingLabel={t.common.loading}
+        onChangePublicProfileOptIn={(val) => {
+          setIdentityDirty(true)
+          setPublicProfileOptIn(val)
+        }}
+        onChangePublicHandle={(val) => {
+          setIdentityDirty(true)
+          setPublicHandle(val)
+        }}
+        onChangeTradingStyle={(val) => {
+          setIdentityDirty(true)
+          setTradingStyle(val)
+        }}
+        onChangePrimarySymbolsRaw={(val) => {
+          setIdentityDirty(true)
+          setPrimarySymbolsRaw(val)
+        }}
+        onChangeFavoriteSession={(val) => {
+          setIdentityDirty(true)
+          setFavoriteSession(val)
+        }}
+        onChangeTimezone={(val) => {
+          setIdentityDirty(true)
+          setTimezone(val)
+        }}
+        onSubmit={() => saveIdentity.mutate()}
+      />
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label={isId ? "Custom @handle" : "Custom @handle"}
-              htmlFor="settings-handle"
-              hint={
-                handleError
-                  ? undefined
-                  : isId
-                    ? "Huruf kecil, angka, _ atau - (3-24 karakter)."
-                    : "Lowercase letters, numbers, _ or - (3-24 chars)."
-              }
-            >
-              <Input
-                id="settings-handle"
-                prefix="@"
-                maxLength={24}
-                value={publicHandle}
-                onChange={(e) => {
-                  setIdentityDirty(true)
-                  setPublicHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24))
-                }}
-                placeholder="srikresna"
-                className="font-mono-num"
-              />
-              {handleError ? (
-                <p role="alert" className="mt-1 text-[11px] text-[var(--semantic-loss)]">
-                  {handleError}
-                </p>
-              ) : null}
-            </Field>
-
-            <Field label={isId ? "Gaya Trading" : "Trading Style"}>
-              <Select
-                value={tradingStyle}
-                onChange={(val) => {
-                  setIdentityDirty(true)
-                  setTradingStyle(val as TradingStyle | "")
-                }}
-                options={[
-                  { value: "", label: isId ? "Belum ditentukan" : "Not specified" },
-                  { value: "scalper", label: "Scalper" },
-                  { value: "intraday", label: "Intraday" },
-                  { value: "swing", label: "Swing" },
-                  { value: "position", label: "Position" }
-                ]}
-              />
-            </Field>
-
-            <Field
-              label={isId ? "Instrumen Utama" : "Primary Symbols"}
-              htmlFor="settings-symbols"
-              hint={isId ? "Pisahkan dengan koma (mis. NQ1!, ES1!, XAUUSD)." : "Comma-separated (e.g. NQ1!, ES1!, XAUUSD)."}
-            >
-              <Input
-                id="settings-symbols"
-                value={primarySymbolsRaw}
-                onChange={(e) => {
-                  setIdentityDirty(true)
-                  setPrimarySymbolsRaw(e.target.value)
-                }}
-                placeholder="NQ1!, ES1!, XAUUSD"
-                className="font-mono-num uppercase"
-              />
-            </Field>
-
-            <Field label={isId ? "Sesi Favorit" : "Favorite Session"}>
-              <Select
-                value={favoriteSession}
-                onChange={(val) => {
-                  setIdentityDirty(true)
-                  setFavoriteSession(val as FavoriteSession | "")
-                }}
-                options={[
-                  { value: "", label: isId ? "Belum ditentukan" : "Not specified" },
-                  { value: "asia", label: isId ? "Sesi Asia" : "Asia Session" },
-                  { value: "london", label: isId ? "Sesi London" : "London Session" },
-                  { value: "ny_am", label: "NY AM Killzone" },
-                  { value: "ny_pm", label: "NY PM Session" }
-                ]}
-              />
-            </Field>
-
-            <Field label="Timezone">
-              <Select
-                value={timezone}
-                onChange={(val) => {
-                  setIdentityDirty(true)
-                  setTimezone(val)
-                }}
-                options={timezoneOptions}
-              />
-            </Field>
-          </div>
-
-          <div className="flex justify-end">
-            <ShimmerButton type="submit" disabled={saveIdentity.isPending || Boolean(handleError)}>
-              {saveIdentity.isPending
-                ? t.common.loading
-                : isId
-                  ? "Simpan Identitas Trader"
-                  : "Save Trader Identity"}
-            </ShimmerButton>
-          </div>
-        </form>
-      </MagicCard>
-
-      <MagicCard className="space-y-4 p-6">
-        <div className="flex items-center gap-2">
-          <Bell size={16} className="text-[var(--accent-phi)]" aria-hidden="true" />
-          <h2 className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-            {isId ? "Smart Reminders & Notifikasi" : "Smart Reminders & Notifications"}
-          </h2>
-        </div>
-
-        <div className="space-y-3 text-xs">
-          {(
-            [
-              {
-                key: "killzone30m",
-                title: isId ? "Pengingat Killzone (30 menit sebelum)" : "Killzone Reminder (30m before)",
-                desc: isId
-                  ? "Notifikasi sebelum London / NY AM Killzone & Macro window."
-                  : "Alert before London / NY AM Killzones & Macro windows."
-              },
-              {
-                key: "redNews30m",
-                title: isId ? "Red Folder News Alert (30 menit sebelum)" : "Red Folder News Alert (30m before)",
-                desc: isId
-                  ? "Peringatan menjelang rilis High-Impact seperti CPI, NFP, FOMC, PPI."
-                  : "Warning before High-Impact releases such as CPI, NFP, FOMC, PPI."
-              },
-              {
-                key: "liveSession30m",
-                title: isId ? "Jadwal Live Session (30 menit sebelum)" : "Live Session Reminder (30m before)",
-                desc: isId
-                  ? "Pengingat sebelum sesi bedah chart & Q&A dimulai."
-                  : "Alert before live chart breakdowns & Q&A sessions start."
-              },
-              {
-                key: "mentorReview",
-                title: isId ? "Notifikasi Review Mentor" : "Mentor Review Alerts",
-                desc: isId
-                  ? "Pemberitahuan segera saat mentor selesai menilai jurnalmu."
-                  : "Instant alert when a mentor finishes grading your trade journal."
-              },
-              {
-                key: "dailyPlanStreak",
-                title: isId ? "Pengingat Daily Plan & Jaga Streak" : "Daily Plan & Streak Guard",
-                desc: isId
-                  ? "Ingatkan jika Daily Plan hari ini belum dibuat di jam check-in."
-                  : "Remind you at check-in hour if today's Daily Plan is still missing."
-              }
-            ] as const
-          ).map((item) => (
-            <div
-              key={item.key}
-              className="flex items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5"
-            >
-              <div>
-                <p className="font-medium text-[var(--ink-primary)]">{item.title}</p>
-                <p className="text-[11px] text-[var(--ink-muted)]">{item.desc}</p>
-              </div>
-              <Switch
-                inline
-                checked={reminderPrefs[item.key]}
-                label={isId ? "Aktif" : "On"}
-                onChange={(val) => {
-                  setRemindersDirty(true)
-                  setReminderPrefs((prev) => ({ ...prev, [item.key]: val }))
-                }}
-              />
-            </div>
-          ))}
-        </div>
-
-        <div className="grid gap-3 border-t border-[var(--border-subtle)] pt-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <p className="font-mono-num text-[11px] font-medium tracking-wider text-[var(--ink-muted)] uppercase">
-              {isId ? "Kanal Pengiriman" : "Delivery Channels"}
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Switch
-                inline
-                checked={reminderPrefs.channels.inApp}
-                onChange={(val) => {
-                  setRemindersDirty(true)
-                  setReminderPrefs((prev) => ({
-                    ...prev,
-                    channels: { ...prev.channels, inApp: val }
-                  }))
-                }}
-                label="In-App Bell"
-              />
-              <Switch
-                inline
-                checked={reminderPrefs.channels.telegram}
-                onChange={(val) => {
-                  setRemindersDirty(true)
-                  setReminderPrefs((prev) => ({
-                    ...prev,
-                    channels: { ...prev.channels, telegram: val }
-                  }))
-                }}
-                label="Telegram DM"
-              />
-              <Switch
-                inline
-                checked={reminderPrefs.channels.discord}
-                onChange={(val) => {
-                  setRemindersDirty(true)
-                  setReminderPrefs((prev) => ({
-                    ...prev,
-                    channels: { ...prev.channels, discord: val }
-                  }))
-                }}
-                label="Discord DM"
-              />
-            </div>
-          </div>
-
-          <Field label={isId ? "Jam Check-In Daily Plan (WIB)" : "Daily Plan Check-In Hour (WIB)"}>
-            <Select
-              value={String(reminderPrefs.dailyCheckInHourWib)}
-              onChange={(val) => {
-                setRemindersDirty(true)
-                setReminderPrefs((prev) => ({ ...prev, dailyCheckInHourWib: Number(val) }))
-              }}
-              options={Array.from({ length: 24 }, (_, hr) => ({
-                value: String(hr),
-                label: `${String(hr).padStart(2, "0")}:00 WIB`
-              }))}
-            />
-          </Field>
-        </div>
-
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={saveReminders.isPending}
-            onClick={() => saveReminders.mutate(reminderPrefs)}
-          >
-            {saveReminders.isPending
-              ? t.common.loading
-              : isId
-                ? "Simpan Preferensi Pengingat"
-                : "Save Reminder Preferences"}
-          </Button>
-        </div>
-      </MagicCard>
+      <SmartRemindersCard
+        isId={isId}
+        reminderPrefs={reminderPrefs}
+        onChange={(updater) => {
+          setRemindersDirty(true)
+          setReminderPrefs(updater)
+        }}
+        onSave={() => saveReminders.mutate(reminderPrefs)}
+        saving={saveReminders.isPending}
+        loadingLabel={t.common.loading}
+      />
 
       <MagicCard className="space-y-5 p-6">
         <h2 className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
@@ -742,7 +501,7 @@ export function SettingsPage() {
                   .signInDiscord()
                   .catch(() =>
                     notify(
-                      locale === "id"
+                      isId
                         ? "Discord OAuth belum dikonfigurasi di server."
                         : "Discord OAuth is not configured on this server yet.",
                       "error"
@@ -829,77 +588,23 @@ export function SettingsPage() {
         </div>
       </MagicCard>
 
-      <MagicCard className="space-y-4 p-6">
-        <h2 className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-          {t.settings.preferences}
-        </h2>
-
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <span className="text-sm text-[var(--ink-primary)]">{t.settings.language}</span>
-          <SegmentedTabs
-            layoutId="settings-lang-tab"
-            value={locale}
-            onChange={setLocale}
-            options={[
-              { value: "id", label: "Bahasa Indonesia" },
-              { value: "en", label: "English" }
-            ]}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-4">
-          <span className="text-sm text-[var(--ink-primary)]">{t.settings.theme}</span>
-          <SegmentedTabs
-            layoutId="settings-theme-tab"
-            value={theme}
-            onChange={setTheme}
-            options={[
-              { value: "light", label: "Swiss Light" },
-              { value: "dark", label: "Obsidian Dark" }
-            ]}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-4">
-          <div>
-            <p className="text-sm text-[var(--ink-primary)]">
-              {isId ? "Efek Suara Interaktif" : "Interactive Sound Effects"}
-            </p>
-            <p className="text-xs text-[var(--ink-muted)]">
-              {isId
-                ? "Chime halus saat buka medali, naik Rank Φ, simpan jurnal, dan navigasi tab."
-                : "Subtle chimes for badge unlocks, Rank Φ promotions, saved actions, and tab switches."}
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => playSound("badge_unlock", true)}
-              className="gap-1.5"
-            >
-              <SpeakerHigh size={14} aria-hidden="true" />
-              <span>{isId ? "Tes Suara" : "Preview"}</span>
-            </Button>
-            <Switch
-              inline
-              checked={soundEnabled}
-              onChange={(next) => {
-                setSoundEnabled(next)
-                if (next) playSound("success", true)
-              }}
-              label={soundEnabled ? (isId ? "Aktif" : "On") : isId ? "Senyap" : "Muted"}
-            />
-          </div>
-        </div>
-      </MagicCard>
+      <WorkspacePreferencesCard
+        isId={isId}
+        title={t.settings.preferences}
+        languageLabel={t.settings.language}
+        themeLabel={t.settings.theme}
+        locale={locale}
+        onChangeLocale={setLocale}
+        theme={theme}
+        onChangeTheme={setTheme}
+        soundEnabled={soundEnabled}
+      />
 
       <ConfirmDialog
         open={confirmUnlink}
-        title={locale === "id" ? "Putuskan tautan Telegram?" : "Unlink Telegram account?"}
+        title={isId ? "Putuskan tautan Telegram?" : "Unlink Telegram account?"}
         description={
-          locale === "id"
+          isId
             ? "Bot tidak akan lagi mengirim pengingat sesi live atau pembaruan akses grup ke Telegram sampai kamu menautkannya kembali."
             : "The bot will stop sending live session reminders and group invites until you verify again."
         }

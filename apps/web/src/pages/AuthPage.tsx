@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { DiscordLogo } from "@phosphor-icons/react"
-import { api, ApiError } from "../lib/api"
+import { DiscordLogo, EnvelopeSimple, Fingerprint, Key, ShieldCheck } from "@phosphor-icons/react"
+import { api, ApiError, type AuthCapabilities } from "../lib/api"
 import { useApp } from "../lib/context"
 import { gsap, PHARK_EASE } from "../lib/motion"
 import {
@@ -12,18 +12,101 @@ import {
   ShineBorder
 } from "../components/magic/MagicPrimitives"
 import { BrandMark } from "../components/BrandMark"
+import { AuthEditorialAside } from "../components/auth/AuthEditorialAside"
 import { Button, Field, Input, SegmentedTabs } from "../components/ui/Primitives"
+
+const DEFAULT_CAPABILITIES: AuthCapabilities = {
+  discord: true,
+  emailOtp: false,
+  passkey: true,
+  password: true
+}
+
+function resolveSafeReturnTo(raw: string | null): string | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return trimmed
+  }
+  try {
+    const parsed = new URL(trimmed)
+    const isSameOrigin = typeof window !== "undefined" && parsed.origin === window.location.origin
+    const isTrustedProd =
+      parsed.protocol === "https:" &&
+      (parsed.hostname === "srikresna.tech" || parsed.hostname.endsWith(".srikresna.tech"))
+    const isTrustedLocal =
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+    if (isSameOrigin || isTrustedProd || isTrustedLocal) {
+      return parsed.toString()
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+function formatPasskeyError(err: unknown, isId: boolean): string {
+  if (err instanceof ApiError) return err.message
+  if (err instanceof Error) {
+    if (err.name === "NotAllowedError" || err.name === "AbortError") {
+      return isId
+        ? "Verifikasi Passkey dibatalkan. Silakan coba lagi atau gunakan metode lain."
+        : "Passkey verification was cancelled. Try again or use another sign-in method."
+    }
+    if (err.message) return err.message
+  }
+  return isId ? "Gagal masuk dengan Passkey." : "Failed to sign in with Passkey."
+}
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const { t, theme, toggleTheme, locale, setLocale, refreshMe } = useApp()
+  const isId = locale === "id"
   const reduced = useReducedMotion()
   const rootRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const safeReturnTo = useMemo(
+    () => resolveSafeReturnTo(searchParams.get("returnTo")),
+    [searchParams]
+  )
+
+  const [capabilities, setCapabilities] = useState<AuthCapabilities>(DEFAULT_CAPABILITIES)
+  const [capsLoaded, setCapsLoaded] = useState(false)
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [otpEmail, setOtpEmail] = useState("")
+  const [otpCode, setOtpCode] = useState("")
+  const [otpStep, setOtpStep] = useState<"email" | "verify">("email")
+  const [showLegacyPassword, setShowLegacyPassword] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [passkeyPending, setPasskeyPending] = useState(false)
+  const [discordPending, setDiscordPending] = useState(false)
+  const [otpPending, setOtpPending] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    api.auth
+      .capabilities()
+      .then((caps) => {
+        if (!active) return
+        setCapabilities(caps)
+        setShowLegacyPassword(caps.password && !caps.emailOtp)
+        setCapsLoaded(true)
+      })
+      .catch(() => {
+        if (!active) return
+        setShowLegacyPassword(true)
+        setCapsLoaded(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     const el = rootRef.current
@@ -44,9 +127,111 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     return () => mm.revert()
   }, [])
 
-  const handleSubmit = async (e: FormEvent) => {
+  const finishSignIn = async () => {
+    await refreshMe()
+    if (safeReturnTo) {
+      if (safeReturnTo.startsWith("/")) {
+        navigate(safeReturnTo, { replace: true })
+      } else {
+        window.location.assign(safeReturnTo)
+      }
+      return
+    }
+    navigate("/app", { replace: true })
+  }
+
+  const handleDiscordSignIn = async () => {
+    if (discordPending) return
+    setError(null)
+    setNotice(null)
+    setDiscordPending(true)
+    try {
+      const callbackURL = safeReturnTo
+        ? safeReturnTo.startsWith("/")
+          ? `${window.location.origin}${safeReturnTo}`
+          : safeReturnTo
+        : `${window.location.origin}/app`
+      await api.auth.signInDiscord(callbackURL)
+    } catch (err) {
+      const rawMsg = err instanceof ApiError ? err.message : ""
+      if (rawMsg.toLowerCase().includes("provider not found")) {
+        setError(
+          isId
+            ? "Login Discord belum tersedia di server ini."
+            : "Discord OAuth is not available on this server yet."
+        )
+      } else {
+        setError(
+          rawMsg ||
+            (isId
+              ? "Login Discord belum tersedia di server ini."
+              : "Discord OAuth is not available on this server yet.")
+        )
+      }
+      setDiscordPending(false)
+    }
+  }
+
+  const handlePasskeySignIn = async () => {
+    if (passkeyPending) return
+    setError(null)
+    setNotice(null)
+    setPasskeyPending(true)
+    try {
+      await api.auth.signInPasskey()
+      await finishSignIn()
+    } catch (err) {
+      setError(formatPasskeyError(err, isId))
+    } finally {
+      setPasskeyPending(false)
+    }
+  }
+
+  const handleSendOtp = async (e: FormEvent) => {
+    e.preventDefault()
+    const cleanEmail = otpEmail.trim()
+    if (!cleanEmail || otpPending) return
+    setError(null)
+    setNotice(null)
+    setOtpPending(true)
+    try {
+      await api.auth.sendEmailOtp(cleanEmail)
+      setOtpStep("verify")
+      setOtpCode("")
+      setNotice(
+        isId
+          ? `Kode 6 digit telah dikirim ke ${cleanEmail}.`
+          : `A 6-digit verification code has been sent to ${cleanEmail}.`
+      )
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.common.errorGeneric)
+    } finally {
+      setOtpPending(false)
+    }
+  }
+
+  const handleVerifyOtp = async (e: FormEvent) => {
+    e.preventDefault()
+    const cleanEmail = otpEmail.trim()
+    const cleanOtp = otpCode.replace(/\D/g, "").slice(0, 6)
+    if (!cleanEmail || cleanOtp.length !== 6 || otpPending) return
+    setError(null)
+    setNotice(null)
+    setOtpPending(true)
+    try {
+      await api.auth.signInEmailOtp(cleanEmail, cleanOtp)
+      await finishSignIn()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.common.errorGeneric)
+    } finally {
+      setOtpPending(false)
+    }
+  }
+
+  const handlePasswordSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
+    setNotice(null)
     setSubmitting(true)
     try {
       if (mode === "register") {
@@ -54,8 +239,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
       } else {
         await api.auth.signInEmail(email.trim(), password)
       }
-      await refreshMe()
-      navigate("/app")
+      await finishSignIn()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.common.errorGeneric)
     } finally {
@@ -63,105 +247,21 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     }
   }
 
-  const editorialPoints =
-    locale === "id"
-      ? [
-          { label: "Rencana", detail: "Peta bias bulanan, mingguan, dan harian terkunci sebelum Killzone dibuka." },
-          { label: "Eksekusi", detail: "Buku eksekusi privat dengan konteks Time & Price, chart HTF/MTF/LTF, dan evaluasi mentor." },
-          { label: "Ritme", detail: "Bedah chart live di Discord, Telegram, dan Google Meet dalam satu jadwal kolektif." }
-        ]
-      : [
-          { label: "Plan", detail: "Monthly, weekly, and daily bias locked before the Killzone opens." },
-          { label: "Execution", detail: "Private execution ledger with Time & Price context, HTF/MTF/LTF charts, and mentor review." },
-          { label: "Rhythm", detail: "Live chart breakdowns across Discord, Telegram, and Google Meet on one collective schedule." }
-        ]
+  const returnToQuery = safeReturnTo ? `?returnTo=${encodeURIComponent(safeReturnTo)}` : ""
+  const hasPrimaryPasswordless = capabilities.discord || capabilities.passkey
+  const hasEmailSection = capabilities.emailOtp || capabilities.password
 
   return (
     <div
       ref={rootRef}
       className="grid min-h-dvh grid-cols-1 overflow-x-clip bg-[var(--bg-canvas)] text-[var(--ink-primary)] lg:grid-cols-12"
     >
-      <section className="relative hidden min-w-0 flex-col justify-between overflow-hidden border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 lg:col-span-5 lg:flex">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden select-none"
-        >
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(circle at 22% 52%, color-mix(in srgb, var(--ink-primary) 5%, transparent), transparent 64%)"
-            }}
-          />
-          <span
-            data-auth-phi
-            className="font-editorial absolute top-1/2 -left-24 -translate-y-1/2 text-[34rem] leading-none font-normal text-[var(--ink-primary)]/[0.06] dark:text-[var(--ink-primary)]/[0.08]"
-          >
-            Φ
-          </span>
-          <div
-            data-auth-line-v
-            className="absolute inset-y-0 left-10 w-px bg-[var(--border-subtle)]/60"
-          />
-          <div
-            data-auth-line-h
-            className="absolute inset-x-0 top-24 h-px bg-[var(--border-subtle)]/60"
-          />
-          <div
-            data-auth-line-h
-            className="absolute inset-x-0 bottom-24 h-px bg-[var(--border-subtle)]/60"
-          />
-        </div>
-
-        <div className="relative z-10 flex items-center justify-between">
-          <Link to="/" aria-label={t.landing.homeAria}>
-            <BrandMark variant="wordmark" className="h-6 w-auto" />
-          </Link>
-          <span className="font-mono-num text-[11px] tracking-[0.12em] text-[var(--ink-muted)] uppercase dark:text-[#b8b8c0]">
-            FX · COMMODITIES · INDICES · CRYPTO
-          </span>
-        </div>
-
-        <div className="relative z-10 my-auto max-w-sm pl-4">
-          <p
-            data-auth-left-item
-            className="font-editorial text-5xl leading-[1.02] font-medium tracking-tight text-[var(--ink-primary)]"
-          >
-            ΦARK
-          </p>
-          <p
-            data-auth-left-item
-            className="mt-4 text-sm leading-relaxed text-[var(--ink-secondary)] dark:text-[#dcdbd6]"
-          >
-            {t.brand.tagline}
-          </p>
-
-          <ul className="mt-8 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-            {editorialPoints.map((item) => (
-              <li
-                key={item.label}
-                data-auth-left-item
-                className="grid grid-cols-12 gap-3 py-3.5 text-xs"
-              >
-                <h2 className="col-span-3 font-mono-num text-[11px] font-semibold tracking-[0.08em] text-[var(--ink-primary)] uppercase dark:text-[#faf9f6]">
-                  {item.label}
-                  <span className="sr-only">: </span>
-                </h2>
-                <p className="col-span-9 leading-relaxed text-[var(--ink-secondary)] dark:text-[#dcdbd6]">
-                  {item.detail}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p
-          data-auth-left-item
-          className="relative z-10 max-w-sm pl-4 text-xs leading-relaxed text-[var(--ink-muted)] dark:text-[#c4c4cc]"
-        >
-          {t.auth.colophon}
-        </p>
-      </section>
+      <AuthEditorialAside
+        isId={isId}
+        homeAria={t.landing.homeAria}
+        tagline={t.brand.tagline}
+        colophon={t.auth.colophon}
+      />
 
       <section className="relative flex min-w-0 flex-col justify-between overflow-hidden p-5 sm:p-10 lg:col-span-7">
         <DotPattern
@@ -192,147 +292,296 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
 
         <div data-auth-form className="relative z-10 mx-auto my-auto w-full min-w-0 max-w-md py-8">
           <ShineBorder tone="monochrome" className="w-full min-w-0" innerClassName="p-5 sm:p-8">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={mode}
-              initial={reduced ? false : { opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? undefined : { opacity: 0, y: -4 }}
-              transition={{ duration: 0.15, ease: PHARK_EASE }}
-            >
-              <p className="font-mono-num mb-2 text-[11px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                {locale === "id" ? "ΦARK · AKSES DESK" : "ΦARK · DESK ACCESS"}
-              </p>
-              <h1 className="font-editorial text-4xl leading-[1.06] font-semibold text-balance text-[var(--ink-primary)]">
-                {mode === "register" ? t.auth.registerTitle : t.auth.loginTitle}
-              </h1>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                {mode === "register" ? t.auth.registerSubtitle : t.auth.loginSubtitle}
-              </p>
-            </motion.div>
-          </AnimatePresence>
-
-          <div className="mt-7">
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              className="w-full"
-              onClick={() =>
-                api.auth.signInDiscord().catch((err) => {
-                  const rawMsg = err instanceof ApiError ? err.message : ""
-                  if (rawMsg.toLowerCase().includes("provider not found")) {
-                    setError(
-                      locale === "id"
-                        ? "Login Discord belum tersedia di server ini. Masuk menggunakan Email & Kata Sandi."
-                        : "Discord OAuth is not available on this server yet. Sign in with Email & Password."
-                    )
-                    return
-                  }
-                  setError(
-                    rawMsg ||
-                      (locale === "id"
-                        ? "Login Discord belum tersedia di server ini."
-                        : "Discord OAuth is not available on this server yet.")
-                  )
-                })
-              }
-            >
-              <DiscordLogo size={18} aria-hidden="true" />
-              <span>{t.landing.continueDiscord}</span>
-            </Button>
-
-            <div className="my-6 flex items-center gap-3 text-xs text-[var(--ink-muted)]">
-              <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-              <span>{t.auth.orEmail}</span>
-              <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-            </div>
-
-            <AnimatePresence>
-              {error ? (
-                <motion.div
-                  role="alert"
-                  initial={reduced ? false : { opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reduced ? undefined : { opacity: 0, y: -6 }}
-                  transition={{ duration: 0.18 }}
-                  className="mb-4 rounded-lg border border-[var(--semantic-loss)]/50 bg-[var(--semantic-loss-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--semantic-loss)]"
-                >
-                  {error}
-                </motion.div>
-              ) : null}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={mode}
+                initial={reduced ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.15, ease: PHARK_EASE }}
+              >
+                <p className="font-mono-num mb-2 text-[11px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                  {isId ? "ΦARK · AKSES DESK" : "ΦARK · DESK ACCESS"}
+                </p>
+                <h1 className="font-editorial text-4xl leading-[1.06] font-semibold text-balance text-[var(--ink-primary)]">
+                  {mode === "register" ? t.auth.registerTitle : t.auth.loginTitle}
+                </h1>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                  {mode === "register" ? t.auth.registerSubtitle : t.auth.loginSubtitle}
+                </p>
+              </motion.div>
             </AnimatePresence>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <AnimatePresence initial={false}>
-                {mode === "register" ? (
+            <div className="mt-6 space-y-3">
+              <AnimatePresence>
+                {error ? (
                   <motion.div
-                    key="name-field"
-                    initial={reduced ? false : { opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={reduced ? undefined : { opacity: 0, height: 0 }}
-                    transition={{ duration: 0.16, ease: PHARK_EASE }}
-                    className="overflow-hidden"
+                    role="alert"
+                    initial={reduced ? false : { opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.18 }}
+                    className="rounded-lg border border-[var(--semantic-loss)]/50 bg-[var(--semantic-loss-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--semantic-loss)]"
                   >
-                    <Field label={t.auth.fullName} htmlFor="auth-name">
-                      <Input
-                        id="auth-name"
-                        type="text"
-                        required
-                        autoComplete="name"
-                        placeholder={locale === "id" ? "Nama lengkapmu" : "Your full name"}
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                      />
-                    </Field>
+                    {error}
+                  </motion.div>
+                ) : null}
+                {notice ? (
+                  <motion.div
+                    role="status"
+                    initial={reduced ? false : { opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.18 }}
+                    className="rounded-lg border border-[var(--accent-phi)]/45 bg-[var(--accent-phi-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--ink-primary)]"
+                  >
+                    {notice}
                   </motion.div>
                 ) : null}
               </AnimatePresence>
 
-              <Field label={t.auth.email} htmlFor="auth-email">
-                <Input
-                  id="auth-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  placeholder={locale === "id" ? "nama@domain.com" : "name@domain.com"}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </Field>
+              {capabilities.discord ? (
+                <ShimmerButton
+                  type="button"
+                  size="lg"
+                  disabled={discordPending}
+                  className="w-full"
+                  onClick={() => void handleDiscordSignIn()}
+                >
+                  <DiscordLogo size={18} aria-hidden="true" />
+                  <span>{discordPending ? t.common.loading : t.landing.continueDiscord}</span>
+                </ShimmerButton>
+              ) : null}
 
-              <Field label={t.auth.password} htmlFor="auth-password">
-                <Input
-                  id="auth-password"
-                  type="password"
-                  required
-                  minLength={8}
-                  autoComplete={mode === "register" ? "new-password" : "current-password"}
-                  placeholder={locale === "id" ? "Min. 8 karakter" : "Min. 8 characters"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </Field>
+              {capabilities.passkey ? (
+                <Button
+                  type="button"
+                  variant={capabilities.discord ? "secondary" : "primary"}
+                  size="lg"
+                  disabled={passkeyPending}
+                  className="w-full"
+                  onClick={() => void handlePasskeySignIn()}
+                >
+                  <Fingerprint size={18} aria-hidden="true" />
+                  <span>
+                    {passkeyPending
+                      ? t.common.loading
+                      : isId
+                        ? "Masuk dengan Passkey"
+                        : "Sign in with Passkey"}
+                  </span>
+                </Button>
+              ) : null}
 
-              <ShimmerButton type="submit" size="lg" disabled={submitting} className="w-full">
-                {submitting
-                  ? t.common.loading
-                  : mode === "register"
-                    ? t.auth.submitRegister
-                    : t.auth.submitLogin}
-              </ShimmerButton>
-            </form>
+              {capabilities.passkey ? (
+                <p className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--ink-muted)]">
+                  <ShieldCheck size={13} aria-hidden="true" />
+                  <span>FaceID · TouchID · Windows Hello · Security Key</span>
+                </p>
+              ) : null}
 
-            <p className="mt-6 text-center text-sm text-[var(--ink-secondary)]">
-              {mode === "register" ? t.auth.haveAccount : t.auth.noAccount}{" "}
-              <Link
-                to={mode === "register" ? "/auth/login" : "/auth/register"}
-                className="editorial-link font-semibold text-[var(--ink-primary)]"
-              >
-                {mode === "register" ? t.auth.switchToLogin : t.auth.switchToRegister}
-              </Link>
-            </p>
-          </div>
+              {hasPrimaryPasswordless && hasEmailSection ? (
+                <div className="my-5 flex items-center gap-3 text-xs text-[var(--ink-muted)]">
+                  <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+                  <span>
+                    {capabilities.emailOtp
+                      ? isId
+                        ? "atau kode email"
+                        : "or email code"
+                      : t.auth.orEmail}
+                  </span>
+                  <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+                </div>
+              ) : null}
+
+              {capabilities.emailOtp ? (
+                otpStep === "email" ? (
+                  <form onSubmit={handleSendOtp} className="space-y-3.5">
+                    <Field
+                      label={isId ? "Kode Verifikasi Email" : "Email Verification Code"}
+                      htmlFor="auth-otp-email"
+                    >
+                      <Input
+                        id="auth-otp-email"
+                        type="email"
+                        required
+                        autoComplete="email"
+                        placeholder={isId ? "nama@domain.com" : "name@domain.com"}
+                        value={otpEmail}
+                        onChange={(e) => setOtpEmail(e.target.value)}
+                      />
+                    </Field>
+                    <Button
+                      type="submit"
+                      variant={hasPrimaryPasswordless ? "secondary" : "primary"}
+                      size="lg"
+                      disabled={otpPending || !otpEmail.trim()}
+                      className="w-full"
+                    >
+                      <EnvelopeSimple size={17} aria-hidden="true" />
+                      <span>
+                        {otpPending
+                          ? t.common.loading
+                          : isId
+                            ? "Kirim Kode 6 Digit"
+                            : "Send 6-Digit Code"}
+                      </span>
+                    </Button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleVerifyOtp} className="space-y-3.5">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
+                      <span className="truncate font-mono-num">{otpEmail.trim()}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOtpStep("email")
+                          setOtpCode("")
+                          setNotice(null)
+                        }}
+                        className="shrink-0 font-medium text-[var(--accent-phi)] hover:underline"
+                      >
+                        {isId ? "Ganti email" : "Change email"}
+                      </button>
+                    </div>
+                    <Field label={isId ? "Kode 6 Digit" : "6-Digit Code"} htmlFor="auth-otp-code">
+                      <Input
+                        id="auth-otp-code"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]{6}"
+                        maxLength={6}
+                        required
+                        autoComplete="one-time-code"
+                        placeholder="000000"
+                        className="font-mono-num text-center tracking-[0.35em]"
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      />
+                    </Field>
+                    <ShimmerButton
+                      type="submit"
+                      size="lg"
+                      disabled={otpPending || otpCode.replace(/\D/g, "").length !== 6}
+                      className="w-full"
+                    >
+                      {otpPending
+                        ? t.common.loading
+                        : isId
+                          ? "Verifikasi & Masuk"
+                          : "Verify & Sign In"}
+                    </ShimmerButton>
+                    <div className="text-center">
+                      <button
+                        type="button"
+                        disabled={otpPending}
+                        onClick={(e) => void handleSendOtp(e as unknown as FormEvent)}
+                        className="text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:underline disabled:opacity-50"
+                      >
+                        {isId ? "Kirim ulang kode" : "Resend code"}
+                      </button>
+                    </div>
+                  </form>
+                )
+              ) : null}
+
+              {capsLoaded && capabilities.password ? (
+                <div className={capabilities.emailOtp ? "border-t border-[var(--border-subtle)] pt-4" : ""}>
+                  {capabilities.emailOtp ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowLegacyPassword((prev) => !prev)}
+                      className="mb-3 flex w-full items-center justify-center gap-1.5 text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    >
+                      <Key size={13} aria-hidden="true" />
+                      <span>
+                        {showLegacyPassword
+                          ? isId
+                            ? "Sembunyikan login kata sandi"
+                            : "Hide password sign-in"
+                          : isId
+                            ? "Masuk dengan email & kata sandi"
+                            : "Sign in with email & password"}
+                      </span>
+                    </button>
+                  ) : null}
+
+                  {showLegacyPassword ? (
+                    <form onSubmit={handlePasswordSubmit} className="space-y-4">
+                      <AnimatePresence initial={false}>
+                        {mode === "register" ? (
+                          <motion.div
+                            key="name-field"
+                            initial={reduced ? false : { opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={reduced ? undefined : { opacity: 0, height: 0 }}
+                            transition={{ duration: 0.16, ease: PHARK_EASE }}
+                            className="overflow-hidden"
+                          >
+                            <Field label={t.auth.fullName} htmlFor="auth-name">
+                              <Input
+                                id="auth-name"
+                                type="text"
+                                required
+                                autoComplete="name"
+                                placeholder={isId ? "Nama lengkapmu" : "Your full name"}
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                              />
+                            </Field>
+                          </motion.div>
+                        ) : null}
+                      </AnimatePresence>
+
+                      <Field label={t.auth.email} htmlFor="auth-email">
+                        <Input
+                          id="auth-email"
+                          type="email"
+                          required
+                          autoComplete="email"
+                          placeholder={isId ? "nama@domain.com" : "name@domain.com"}
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                        />
+                      </Field>
+
+                      <Field label={t.auth.password} htmlFor="auth-password">
+                        <Input
+                          id="auth-password"
+                          type="password"
+                          required
+                          minLength={8}
+                          autoComplete={mode === "register" ? "new-password" : "current-password"}
+                          placeholder={isId ? "Min. 8 karakter" : "Min. 8 characters"}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                        />
+                      </Field>
+
+                      <ShimmerButton type="submit" size="lg" disabled={submitting} className="w-full">
+                        {submitting
+                          ? t.common.loading
+                          : mode === "register"
+                            ? t.auth.submitRegister
+                            : t.auth.submitLogin}
+                      </ShimmerButton>
+                    </form>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {capabilities.password ? (
+                <p className="pt-2 text-center text-sm text-[var(--ink-secondary)]">
+                  {mode === "register" ? t.auth.haveAccount : t.auth.noAccount}{" "}
+                  <Link
+                    to={`${mode === "register" ? "/auth/login" : "/auth/register"}${returnToQuery}`}
+                    className="editorial-link font-semibold text-[var(--ink-primary)]"
+                  >
+                    {mode === "register" ? t.auth.switchToLogin : t.auth.switchToRegister}
+                  </Link>
+                </p>
+              ) : null}
+            </div>
           </ShineBorder>
         </div>
 

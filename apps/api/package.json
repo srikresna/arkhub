@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/passkey": "^1.7.30",
     "@elysiajs/cors": "^1.4.3",
     "@phark/db": "workspace:*",
     "@phark/shared": "workspace:*",
