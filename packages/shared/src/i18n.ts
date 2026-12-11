@@ -48,6 +48,7 @@ export const dictionaries = {
       navFooterAria: "Navigasi footer",
       themeToggleToDarkAria: "Ubah ke tema gelap",
       themeToggleToLightAria: "Ubah ke tema terang",
+      navEcosystem: "Terminal & Riset",
       navCurriculum: "Kurikulum Chart",
       navWorkflow: "Jurnal & Review",
       navLibrary: "Sesi Live & Arsip",
@@ -61,7 +62,115 @@ export const dictionaries = {
       heroPrimaryCta: "Mulai Belajar Gratis",
       heroSecondaryCta: "Masuk dengan Discord",
       heroFootnote:
-        "Buku eksekusi privat dan fondasi Time & Price terbuka sejak hari pertama. Arsip riset lanjutan terbuka mengikuti konsistensimu di desk.",
+        "Buku eksekusi privat dan fondasi Time & Price terbuka sejak hari pertama. Pratinjau interaktif ΦARK Terminal (tertunda 45 hari) dan portal ΦARK Research dapat diakses langsung tanpa login.",
+      ecoChapterLabel: "EKOSISTEM · INTELIJEN MAKRO & RISET",
+      ecoSectionDesc:
+        "Selain kurikulum Time & Price dan buku eksekusi, ΦARK mengintegrasikan terminal makro institusional serta portal riset glass-box yang mempublikasikan seluruh formula dan bukti backtest secara terbuka.",
+      ecoTerminalBadge: "ΦARK TERMINAL · WATCH.SRIKRESNA.TECH",
+      ecoTerminalTitle: "Terminal Makro, Likuiditas & Quant Lintas Aset",
+      ecoTerminalDesc:
+        "Ruang kerja EOD-first untuk membaca rezim makro AS, aliran likuiditas global, desk institusional, dan kalibrasi risiko portofolio sebelum mengeksekusi rencana swing.",
+      ecoTerminalTabsAria: "Pilih modul ΦARK Terminal",
+      ecoTerminalTabMacro: "Makro & Kompas",
+      ecoTerminalTabDesks: "Meja Institusi",
+      ecoTerminalTabQuant: "Quant Workbench",
+      ecoTerminalMacroItems: [
+        {
+          code: "COMPASS v2",
+          title: "Master Compass & Kuadran Dalio",
+          detail: "Pemetaan rezim pertumbuhan vs inflasi 4 kuadran dengan dekomposisi Shapley R² dan Daily Pulse."
+        },
+        {
+          code: "IMPACT 39",
+          title: "Matriks 39 Aset & Daily Action Sheet",
+          detail: "Kalibrasi bias lintas logam, kripto, indeks AS, FX mayor, dan DXY dengan guard anti-overfit ketat."
+        },
+        {
+          code: "REGIME",
+          title: "Sector Clock, Fiskal G8 & Dollar Smile",
+          detail: "Kerangka makro siklus sektor, divergensi fiskal IMF WEO CAPB, dan rezim volatilitas dolar."
+        }
+      ],
+      ecoTerminalDesksItems: [
+        {
+          code: "PLUMBING",
+          title: "Treasury Plumbing & Vol Surface",
+          detail: "Likuiditas bersih Fed, TGA/RRP, struktur tenor yield curve, dan permukaan volatilitas obligasi."
+        },
+        {
+          code: "G8 FX · CB",
+          title: "Meja FX G8 & Bank Sentral",
+          detail: "Jalur suku bunga kebijakan G8, spread imbal hasil riil, dan arus dolar kedaulatan global."
+        },
+        {
+          code: "CRYPTO · COMM",
+          title: "Kripto Institusional & Komoditas Fisik",
+          detail: "Posisi opsi Deribit, metrik on-chain, likuidasi, serta persediaan fisik energi dan logam."
+        }
+      ],
+      ecoTerminalQuantItems: [
+        {
+          code: "ANALOGUES",
+          title: "Arsip Rezim Historis & Risiko Sistemik",
+          detail: "Pencocokan analog rezim historis, deteksi gelembung BSADF, korelasi lintas aset, dan PCA."
+        },
+        {
+          code: "EVENT LAB",
+          title: "Event-Study CAR, DJKS Jump & Nowcast",
+          detail: "Analisis dampak rilis CPI/NFP/FOMC, skenario pra-event, dan nowcast PIT transparan."
+        },
+        {
+          code: "CRO · GEX",
+          title: "Posisi GEX/CTA & Kontrol Risiko CRO",
+          detail: "Estimasi eksposur gamma/CTA, stress testing portofolio, dan ukuran posisi berbasis volatilitas."
+        }
+      ],
+      ecoTerminalMetrics: [
+        { value: "30", label: "Workspace Analitik" },
+        { value: "39", label: "Aset Terkalibrasi" },
+        { value: "45H", label: "Pratinjau Tertunda" },
+        { value: "EOD", label: "Protokol PIT" }
+      ],
+      ecoTerminalPreviewCta: "Buka Pratinjau Interaktif",
+      ecoTerminalLiveCta: "Buka Terminal Live",
+      ecoTerminalPreviewNote: "Dataset historis beku tertunda 45 hari · Read-only · Tanpa login",
+      ecoResearchBadge: "ΦARK RESEARCH · RESEARCH.SRIKRESNA.TECH",
+      ecoResearchTitle: "Portal Riset Glass-Box & Audit Empiris",
+      ecoResearchDesc:
+        "Tidak ada kotak hitam. Setiap rumus indikator, hierarki sumber data, hasil backtest Point-in-Time (1973–2026), hingga batasan data dipublikasikan terbuka untuk diverifikasi siapa saja.",
+      ecoResearchPillars: [
+        {
+          tag: "FILOSOFI",
+          title: "Arsitektur Glass-Box & Fondasi Dari Nol",
+          detail: "Penjelasan konsep makro dan kuantitatif dari nol beserta garis keturunan setiap angka.",
+          path: "start-here/glass-box/"
+        },
+        {
+          tag: "BACKTEST PIT",
+          title: "Hasil Empiris 1973–2026 & Fast Bias 1–5H",
+          detail: "Protokol anti look-ahead ketat (RQ-01a–RQ-05) tanpa p-hacking.",
+          path: "backtest/results/"
+        },
+        {
+          tag: "FORMULA",
+          title: "Model Aktif, Parameter & Glosarium Lengkap",
+          detail: "Dokumentasi Master Compass v2, IMPACT Matrix, Shapley R², dan glosarium bilingual.",
+          path: "models/master-compass/"
+        },
+        {
+          tag: "TATA KELOLA",
+          title: "Katalog Sumber Tier 0–2 & Jebakan Data",
+          detail: "Transparansi jeda rilis data resmi, jendela lisensi, dan batasan sistem yang diketahui.",
+          path: "governance/data-catalog/"
+        }
+      ],
+      ecoResearchCta: "Jelajahi ΦARK Research",
+      ecoLoopLabel: "ALUR TERPADU ΦARK",
+      ecoLoopSteps: [
+        { step: "01", name: "ΦARK Research", role: "Verifikasi rumus, sumber data & bukti PIT" },
+        { step: "02", name: "ΦARK Terminal", role: "Baca rezim makro, likuiditas & konteks aset" },
+        { step: "03", name: "ΦARK Hub", role: "Rencanakan sesi, eksekusi & evaluasi mentor" }
+      ],
       previewDeskTitle: "Meja Observasi ΦARK",
       previewTabsAria: "Mode pratinjau ruang kerja",
       previewStatusLabel: "Sinkron Aktif",
@@ -296,6 +405,11 @@ export const dictionaries = {
           a: "Tidak. Setiap catatan eksekusi bersifat privat secara default dan hanya kamu yang bisa melihatnya. Kamu yang menentukan kapan sebuah trade diajukan ke antrean mentor untuk mendapatkan skor disiplin dan catatan evaluasi."
         },
         {
+          tag: "Terminal & Riset",
+          q: "Bagaimana peran ΦARK Terminal dan ΦARK Research di ekosistem ini?",
+          a: "ΦARK Research (research.srikresna.tech) adalah portal dokumentasi glass-box terbuka yang memuat seluruh rumus, studi backtest Point-in-Time 1973–2026, dan katalog sumber data. ΦARK Terminal (watch.srikresna.tech) adalah terminal makro & quant lintas aset yang bisa dicoba publik lewat Pratinjau Interaktif tertunda 45 hari, sementara data live penuh tersedia bagi member aktif."
+        },
+        {
           tag: "Desk",
           q: "Bagaimana cara mengakses materi dan ruang studi lanjutan?",
           a: "Akun gratis langsung membuka buku eksekusi privat dan materi fondasi Time & Price. Seiring konsistensi mencatat, hadir di sesi live, dan bertumbuh bersama desk, ruang studi serta arsip riset lanjutan terbuka secara bertahap."
@@ -304,6 +418,8 @@ export const dictionaries = {
       navFaq: "FAQ",
       footerRiskNote:
         "Trading pasar finansial mengandung risiko tinggi. Seluruh materi, jurnal, dan sesi bedah chart di ΦARK ditujukan murni untuk edukasi, riset bersama, dan pengembangan disiplin pribadi, bukan sinyal atau nasihat investasi.",
+      footerNavTerminal: "ΦARK Terminal",
+      footerNavResearch: "ΦARK Research",
       footerNavLogin: "Masuk",
       footerNavRegister: "Daftar Gratis"
     },
@@ -501,6 +617,7 @@ export const dictionaries = {
       navFooterAria: "Footer navigation",
       themeToggleToDarkAria: "Switch to dark theme",
       themeToggleToLightAria: "Switch to light theme",
+      navEcosystem: "Terminal & Research",
       navCurriculum: "Chart Curriculum",
       navWorkflow: "Journal & Review",
       navLibrary: "Live & Archive",
@@ -514,7 +631,115 @@ export const dictionaries = {
       heroPrimaryCta: "Start Learning Free",
       heroSecondaryCta: "Continue with Discord",
       heroFootnote:
-        "Private execution logs and Time & Price foundations open on day one. Deeper study archives open as your discipline compounds across sessions.",
+        "Private execution logs and Time & Price foundations open on day one. The 45-day delayed ΦARK Terminal preview and open ΦARK Research portal are accessible immediately without login.",
+      ecoChapterLabel: "ECOSYSTEM · MACRO INTELLIGENCE & RESEARCH",
+      ecoSectionDesc:
+        "Beyond the Time & Price curriculum and execution ledger, ΦARK unifies an institutional macro terminal with an open glass-box research portal publishing every formula and empirical backtest.",
+      ecoTerminalBadge: "ΦARK TERMINAL · WATCH.SRIKRESNA.TECH",
+      ecoTerminalTitle: "Institutional Macro, Liquidity & Cross-Asset Terminal",
+      ecoTerminalDesc:
+        "An EOD-first analytical workspace for reading US macro regimes, global liquidity flows, institutional desks, and portfolio risk calibration before executing swing plans.",
+      ecoTerminalTabsAria: "Select ΦARK Terminal module",
+      ecoTerminalTabMacro: "Macro & Compass",
+      ecoTerminalTabDesks: "Institutional Desks",
+      ecoTerminalTabQuant: "Quant Workbench",
+      ecoTerminalMacroItems: [
+        {
+          code: "COMPASS v2",
+          title: "Master Compass & Dalio Quadrant",
+          detail: "4-quadrant growth vs inflation regime mapping with Shapley R² attribution and Daily Pulse."
+        },
+        {
+          code: "IMPACT 39",
+          title: "39-Asset IMPACT Matrix & Action Sheet",
+          detail: "Cross-asset bias calibration across metals, crypto, US indices, FX majors, and DXY with strict anti-overfit guards."
+        },
+        {
+          code: "REGIME",
+          title: "Sector Clock, G8 Fiscal & Dollar Smile",
+          detail: "Business-cycle sector rotation, IMF WEO CAPB fiscal divergence, and dollar volatility regimes."
+        }
+      ],
+      ecoTerminalDesksItems: [
+        {
+          code: "PLUMBING",
+          title: "Treasury Plumbing & Vol Surface",
+          detail: "Fed net liquidity, TGA/RRP balances, yield-curve tenor structure, and rates volatility surface."
+        },
+        {
+          code: "G8 FX · CB",
+          title: "G8 FX & Central Banks Desk",
+          detail: "G8 policy rate paths, real yield differentials, and global sovereign dollar flows."
+        },
+        {
+          code: "CRYPTO · COMM",
+          title: "Crypto Institutional & Physical Commodities",
+          detail: "Deribit options positioning, on-chain & liquidation telemetry, plus physical energy and metals stocks."
+        }
+      ],
+      ecoTerminalQuantItems: [
+        {
+          code: "ANALOGUES",
+          title: "Historical Regime Analogues & Systemic Risk",
+          detail: "Point-in-time historical regime matching, BSADF bubble diagnostics, cross-asset correlations, and PCA."
+        },
+        {
+          code: "EVENT LAB",
+          title: "Event-Study CAR, DJKS Jump & Nowcast",
+          detail: "CPI/NFP/FOMC release impact studies, pre-event scenario trees, and transparent PIT nowcasts."
+        },
+        {
+          code: "CRO · GEX",
+          title: "GEX/CTA Positioning & CRO Risk Controls",
+          detail: "Gamma/CTA exposure inference, portfolio stress testing, and volatility-adjusted position sizing."
+        }
+      ],
+      ecoTerminalMetrics: [
+        { value: "30", label: "Analytical Workspaces" },
+        { value: "39", label: "Mapped Assets" },
+        { value: "45D", label: "Delayed Preview" },
+        { value: "EOD", label: "PIT Calibration" }
+      ],
+      ecoTerminalPreviewCta: "Launch Interactive Preview",
+      ecoTerminalLiveCta: "Open Live Terminal",
+      ecoTerminalPreviewNote: "Frozen 45-day delayed historical dataset · Read-only · No login required",
+      ecoResearchBadge: "ΦARK RESEARCH · RESEARCH.SRIKRESNA.TECH",
+      ecoResearchTitle: "Open Glass-Box Research & Empirical Audit Portal",
+      ecoResearchDesc:
+        "Zero black boxes. Every active formula, source hierarchy, 1973–2026 Point-in-Time backtest study, and known data boundary is published openly for independent verification.",
+      ecoResearchPillars: [
+        {
+          tag: "PHILOSOPHY",
+          title: "Glass-Box Architecture & First-Principles Guides",
+          detail: "Macro and quantitative concepts explained from scratch with full provenance for every metric.",
+          path: "start-here/glass-box/"
+        },
+        {
+          tag: "PIT BACKTEST",
+          title: "1973–2026 & 1–5D Empirical PIT Results",
+          detail: "Strict anti-look-ahead studies (RQ-01a–RQ-05) with disciplined p-hacking rejection.",
+          path: "backtest/results/"
+        },
+        {
+          tag: "FORMULAS",
+          title: "Active Models, Parameters & Complete Glossary",
+          detail: "Full specifications for Master Compass v2, IMPACT Matrix, Shapley R², and bilingual glossary.",
+          path: "models/master-compass/"
+        },
+        {
+          tag: "GOVERNANCE",
+          title: "Tier 0–2 Source Catalog & Known Data Traps",
+          detail: "Transparent official release lags, license windows, and documented system boundaries.",
+          path: "governance/data-catalog/"
+        }
+      ],
+      ecoResearchCta: "Explore ΦARK Research",
+      ecoLoopLabel: "UNIFIED ΦARK LOOP",
+      ecoLoopSteps: [
+        { step: "01", name: "ΦARK Research", role: "Verify formulas, sources & PIT evidence" },
+        { step: "02", name: "ΦARK Terminal", role: "Read macro regimes, liquidity & asset context" },
+        { step: "03", name: "ΦARK Hub", role: "Plan sessions, execute & review with mentors" }
+      ],
       previewDeskTitle: "ΦARK Observation Desk",
       previewTabsAria: "Workspace preview modes",
       previewStatusLabel: "Live Sync Active",
@@ -749,6 +974,11 @@ export const dictionaries = {
           a: "No. Every execution log stays private by default and visible only to you. You choose when to queue a trade for mentor review, discipline scoring, and written feedback."
         },
         {
+          tag: "Terminal & Research",
+          q: "How do ΦARK Terminal and ΦARK Research fit into the ecosystem?",
+          a: "ΦARK Research (research.srikresna.tech) is our open glass-box portal publishing all formulas, 1973–2026 Point-in-Time backtest studies, and data source governance. ΦARK Terminal (watch.srikresna.tech) is the cross-asset macro & quant terminal, open to anyone via the 45-day delayed Interactive Preview with live data unlocked for active desk members."
+        },
+        {
           tag: "Desk",
           q: "How do deeper study archives open up over time?",
           a: "A free account opens your private ledger and foundational Time & Price material right away. As you stay consistent with journaling and live sessions, deeper research archives open progressively."
@@ -757,6 +987,8 @@ export const dictionaries = {
       navFaq: "FAQ",
       footerRiskNote:
         "Trading financial markets carries substantial risk. All playbooks, journals, and live chart breakdowns inside ΦARK exist strictly for collective education, research, and personal discipline, never financial advice or trade signals.",
+      footerNavTerminal: "ΦARK Terminal",
+      footerNavResearch: "ΦARK Research",
       footerNavLogin: "Sign In",
       footerNavRegister: "Join Free"
     },

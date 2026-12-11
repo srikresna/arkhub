@@ -8,6 +8,13 @@ import { LandingHeader } from "../components/landing/LandingHeader"
 import { HeroSacredBackdrop } from "../components/landing/SacredGeometry"
 import { HeroPreviewConsole } from "../components/landing/HeroPreviewConsole"
 import { useToast } from "../components/ui/Toast"
+import { getWatchUrl } from "../lib/watchUrl"
+
+const EcosystemSuiteSection = lazy(() =>
+  import("../components/landing/EcosystemSuiteSection").then((m) => ({
+    default: m.EcosystemSuiteSection
+  }))
+)
 
 const CurriculumAtlasSection = lazy(() =>
   import("../components/landing/CurriculumAtlasSection").then((m) => ({
@@ -415,7 +422,9 @@ export function LandingPage() {
                     <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                   </Link>
                   <a
-                    href="https://watch.srikresna.tech/?preview=1"
+                    href={getWatchUrl("/?preview=1")}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 text-sm font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-phi)] hover:bg-[var(--bg-subtle)] sm:w-auto"
                   >
                     <span>
@@ -452,6 +461,7 @@ export function LandingPage() {
         </section>
 
         <Suspense fallback={<div className="min-h-[60vh]" aria-hidden="true" />}>
+          <EcosystemSuiteSection />
           <CurriculumAtlasSection />
           <TraderWorkflowSection />
           <BotAutomationSection />

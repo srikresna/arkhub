@@ -16,6 +16,7 @@ export function LandingHeader() {
   const watchUrl = getWatchUrl()
 
   const navLinks = [
+    { href: "#ecosystem", label: t.landing.navEcosystem },
     { href: "#curriculum", label: t.landing.navCurriculum },
     { href: "#workflow", label: t.landing.navWorkflow },
     { href: "#library-live", label: t.landing.navLibrary },

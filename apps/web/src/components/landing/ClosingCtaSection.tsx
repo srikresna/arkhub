@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom"
-import { ArrowRight } from "@phosphor-icons/react"
+import { ArrowRight, ArrowSquareOut } from "@phosphor-icons/react"
 import { useApp } from "../../lib/context"
+import { getWatchUrl } from "../../lib/watchUrl"
+import { getResearchUrl } from "../../lib/researchUrl"
 import { BrandMark } from "../BrandMark"
 import { SacredSectionDivider, PhiSacredMedallion } from "./SacredGeometry"
 
@@ -11,7 +13,7 @@ export function ClosingCtaSection() {
     <>
       <section className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
         <SacredSectionDivider
-          roman="CAPUT VI"
+          roman="CAPUT VII"
           label={t.landing.ctaChapterLabel}
           formula="Φ · 1.618 · 0.618"
         />
@@ -95,6 +97,9 @@ export function ClosingCtaSection() {
               aria-label={t.landing.navFooterAria}
               className="grid grid-cols-2 gap-x-10 gap-y-2 text-xs text-[var(--ink-muted)] sm:grid-cols-3"
             >
+              <a href="#ecosystem" className="editorial-link inline-flex min-h-[38px] items-center hover:text-[var(--ink-primary)]">
+                {t.landing.navEcosystem}
+              </a>
               <a href="#curriculum" className="editorial-link inline-flex min-h-[38px] items-center hover:text-[var(--ink-primary)]">
                 {t.landing.navCurriculum}
               </a>
@@ -109,6 +114,24 @@ export function ClosingCtaSection() {
               </a>
               <a href="#faq" className="editorial-link inline-flex min-h-[38px] items-center hover:text-[var(--ink-primary)]">
                 {t.landing.navFaq}
+              </a>
+              <a
+                href={getWatchUrl("/?preview=1")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="editorial-link inline-flex min-h-[38px] items-center gap-1 hover:text-[var(--ink-primary)]"
+              >
+                <span>{t.landing.footerNavTerminal}</span>
+                <ArrowSquareOut size={12} aria-hidden="true" />
+              </a>
+              <a
+                href={getResearchUrl(locale)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="editorial-link inline-flex min-h-[38px] items-center gap-1 hover:text-[var(--ink-primary)]"
+              >
+                <span>{t.landing.footerNavResearch}</span>
+                <ArrowSquareOut size={12} aria-hidden="true" />
               </a>
               <Link to="/auth/login" className="editorial-link inline-flex min-h-[38px] items-center hover:text-[var(--ink-primary)]">
                 {t.landing.footerNavLogin}

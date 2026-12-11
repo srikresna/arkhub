@@ -44,7 +44,7 @@ export function BotAutomationSection() {
       className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 md:px-8 md:py-24"
     >
       <SacredSectionDivider
-        roman="CAPUT IV"
+        roman="CAPUT V"
         label={t.landing.syncChapterLabel}
         formula="DISCORD OAUTH · TELEGRAM /verify · ⇄"
       />

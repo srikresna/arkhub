@@ -18,7 +18,7 @@ export function FaqSection() {
     >
       <div className="mx-auto max-w-6xl px-4 md:px-8">
         <SacredSectionDivider
-          roman="CAPUT V"
+          roman="CAPUT VI"
           label={t.landing.faqChapterLabel}
           formula="Φ · 0.618 · Q&A"
         />

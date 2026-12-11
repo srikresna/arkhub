@@ -115,7 +115,7 @@ export function CurriculumAtlasSection() {
     >
       <div className="mx-auto max-w-6xl px-4 md:px-8">
         <SacredSectionDivider
-          roman="CAPUT I"
+          roman="CAPUT II"
           label={t.landing.currChapterLabel}
           formula="O → L → H → C · Q1 · Q2 · Q3 · Q4 · Φ"
         />

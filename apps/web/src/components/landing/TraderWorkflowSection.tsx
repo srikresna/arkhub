@@ -111,7 +111,7 @@ export function TraderWorkflowSection() {
         className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 md:px-8 md:py-24"
       >
         <SacredSectionDivider
-          roman="CAPUT II"
+          roman="CAPUT III"
           label={t.landing.workflowChapterLabel}
           formula="I · ENTRY · II · STOP · III · TARGET · Φ"
         />
@@ -262,7 +262,7 @@ export function TraderWorkflowSection() {
       >
         <div className="mx-auto max-w-6xl px-4 md:px-8">
           <SacredSectionDivider
-            roman="CAPUT III"
+            roman="CAPUT IV"
             label={t.landing.liveChapterLabel}
             formula="TELEGRAM · DISCORD · GOOGLE MEET · GDRIVE"
           />
