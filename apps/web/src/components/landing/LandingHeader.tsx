@@ -16,17 +16,37 @@ export function LandingHeader() {
   const watchUrl = getWatchUrl()
 
   const navLinks = [
-    { href: "#ecosystem", label: t.landing.navEcosystem },
-    { href: "#curriculum", label: t.landing.navCurriculum },
-    { href: "#workflow", label: t.landing.navWorkflow },
-    { href: "#library-live", label: t.landing.navLibrary },
-    { href: "#automation", label: t.landing.navAutomation },
-    { href: "#faq", label: t.landing.navFaq }
+    {
+      href: "#ecosystem",
+      label: t.landing.navEcosystem,
+      shortLabel: locale === "id" ? "Ekosistem" : "Ecosystem"
+    },
+    {
+      href: "#curriculum",
+      label: t.landing.navCurriculum,
+      shortLabel: locale === "id" ? "Kurikulum" : "Curriculum"
+    },
+    {
+      href: "#workflow",
+      label: t.landing.navWorkflow,
+      shortLabel: locale === "id" ? "Jurnal" : "Journal"
+    },
+    {
+      href: "#library-live",
+      label: t.landing.navLibrary,
+      shortLabel: locale === "id" ? "Live & Arsip" : "Live & Archive"
+    },
+    {
+      href: "#automation",
+      label: t.landing.navAutomation,
+      shortLabel: locale === "id" ? "Komunitas" : "Community"
+    },
+    { href: "#faq", label: t.landing.navFaq, shortLabel: t.landing.navFaq }
   ]
 
   return (
-    <header className="sticky top-3 z-30 mx-auto max-w-[1240px] px-4 md:px-8">
-      <div className="flex h-14 items-center justify-between gap-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/88 px-4 backdrop-blur-md shadow-[0_8px_28px_rgba(11,11,12,0.06)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.48)] sm:px-5">
+    <header className="sticky top-3 z-30 mx-auto max-w-[1320px] px-4 md:px-8">
+      <div className="flex h-14 items-center justify-between gap-4 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/88 px-4 backdrop-blur-md shadow-[0_8px_28px_rgba(11,11,12,0.06)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.48)] sm:px-5">
         <Link
           to="/"
           aria-label={t.landing.homeAria}
@@ -37,7 +57,7 @@ export function LandingHeader() {
 
         <nav
           aria-label={t.landing.navPrimaryAria}
-          className="hidden min-w-0 items-center gap-4 xl:flex 2xl:gap-6"
+          className="hidden min-w-0 items-center gap-5 xl:flex 2xl:gap-7"
         >
           {navLinks.map((item) => (
             <a
@@ -45,7 +65,7 @@ export function LandingHeader() {
               href={item.href}
               className="editorial-link inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap text-[13px] font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)]"
             >
-              {item.label}
+              {item.shortLabel}
             </a>
           ))}
         </nav>
