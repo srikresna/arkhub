@@ -121,21 +121,23 @@ export function PasskeyManagerCard({
 
   return (
     <MagicCard className="space-y-5 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Fingerprint size={17} className="text-[var(--accent-phi)]" aria-hidden="true" />
-          <h2 className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
-            {isId ? "Passkeys (WebAuthn / Biometrik)" : "Passkeys (WebAuthn / Biometric)"}
-          </h2>
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Fingerprint size={17} className="text-[var(--accent-phi)]" aria-hidden="true" />
+            <h2 className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+              {isId ? "Passkeys (WebAuthn / Biometrik)" : "Passkeys (WebAuthn / Biometric)"}
+            </h2>
+          </div>
+          <Badge tone="neutral">FIDO2 / WebAuthn</Badge>
         </div>
-        <Badge tone="neutral">FIDO2 / WebAuthn</Badge>
-      </div>
 
-      <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-        {isId
-          ? "Masuk instan tanpa kata sandi menggunakan FaceID, TouchID, Windows Hello, atau YubiKey."
-          : "Sign in instantly without passwords using FaceID, TouchID, Windows Hello, or a YubiKey."}
-      </p>
+        <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+          {isId
+            ? "Masuk instan tanpa kata sandi menggunakan FaceID, TouchID, Windows Hello, atau YubiKey."
+            : "Sign in instantly without passwords using FaceID, TouchID, Windows Hello, or a YubiKey."}
+        </p>
+      </div>
 
       <form
         onSubmit={handleRegister}

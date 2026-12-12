@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils"
 interface MagicCardBaseProps {
   children?: React.ReactNode
   className?: string
+  contentClassName?: string
   gradientSize?: number
   gradientFrom?: string
   gradientTo?: string
@@ -55,6 +56,7 @@ export function MagicCard(props: MagicCardProps) {
   const {
     children,
     className,
+    contentClassName,
     gradientSize = 200,
     gradientColor = "#262626",
     gradientOpacity = 0.8,
@@ -201,7 +203,7 @@ export function MagicCard(props: MagicCardProps) {
           }}
         />
       )}
-      <div className="relative z-40">{children}</div>
+      <div className={cn("relative z-40 h-full", contentClassName)}>{children}</div>
     </motion.div>
   )
 }

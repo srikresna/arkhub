@@ -232,6 +232,12 @@ export function BorderBeam({
   )
 }
 
+const MAGIC_CARD_GRID_TOKEN =
+  /^(?:[a-z0-9-]+:)*(?:col-span-|row-span-|col-start-|col-end-|row-start-|row-end-)/
+
+const MAGIC_CARD_CONTENT_TOKEN =
+  /^(?:[a-z0-9-]+:)*(?:p|px|py|pt|pb|pl|pr|ps|pe|space-x|space-y|divide|gap|gap-x|gap-y|grid-cols|grid-rows|auto-cols|auto-rows|grid-flow|items|justify|content|place)-|^(?:[a-z0-9-]+:)*(?:flex|inline-flex|flex-col|flex-row|flex-col-reverse|flex-row-reverse|flex-wrap|flex-nowrap|grid|inline-grid|divide-x|divide-y)$/
+
 export function MagicCard({
   children,
   gradientTone = "ink",
@@ -250,21 +256,21 @@ export function MagicCard({
           ? { from: "#f87171", to: "#b42318", color: "rgba(180, 35, 24, 0.08)" }
           : { from: "#8a8984", to: "#4a4a4f", color: "rgba(11, 11, 12, 0.05)" }
 
+  const tokens = className ? className.trim().split(/\s+/).filter(Boolean) : []
+  const gridClasses = tokens.filter((c) => MAGIC_CARD_GRID_TOKEN.test(c))
+  const contentClasses = tokens.filter((c) => !MAGIC_CARD_GRID_TOKEN.test(c) && MAGIC_CARD_CONTENT_TOKEN.test(c))
+  const shellClasses = tokens.filter((c) => !MAGIC_CARD_GRID_TOKEN.test(c) && !MAGIC_CARD_CONTENT_TOKEN.test(c))
+
   return (
-    <div className={cn("rounded-2xl", className?.includes("lg:col-span") ? className.split(" ").filter((c) => c.includes("col-span")).join(" ") : "")}>
+    <div className={cn("rounded-2xl", gridClasses)}>
       <OfficialMagicCard
         gradientSize={260}
         gradientFrom={palette.from}
         gradientTo={palette.to}
         gradientColor={palette.color}
         gradientOpacity={0.9}
-        className={cn(
-          "h-full rounded-2xl border border-[var(--border-subtle)]",
-          className
-            ?.split(" ")
-            .filter((c) => !c.includes("col-span"))
-            .join(" ")
-        )}
+        className={cn("h-full rounded-2xl border border-[var(--border-subtle)]", shellClasses)}
+        contentClassName={cn(contentClasses)}
       >
         {children}
       </OfficialMagicCard>
