@@ -50,7 +50,7 @@ function buildValidRouteSet(files: readonly string[]): Set<string> {
 describe("public research wiki sanitizer", () => {
   test("strips internal server paths, code filenames, pragma flags, and owner approval notes", () => {
     const dirty = [
-      "**Database:** `/home/kresna/ark-watch/data/arkwatch.db` (produksi, strictly read-only `?mode=ro` + `PRAGMA query_only=ON`)",
+      "**Database:** `/home/trader/ark-watch/data/arkwatch.db` (produksi, strictly read-only `?mode=ro` + `PRAGMA query_only=ON`)",
       "**Mesin PIT:** `arkwatch/qa/calibration_backtest.py` (`AsOfMarketStore`, `PUBLICATION_LAG_DAYS`)",
       "**Status Kode Produksi:** `arkwatch/signals/pillars.py` **TIDAK DIUBAH** (menunggu persetujuan desain owner).",
       "## Rekomendasi Tindak Lanjut (Menunggu Persetujuan Owner)",

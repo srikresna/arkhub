@@ -33,7 +33,9 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const DOCS_ROOT = resolve(SCRIPT_DIR, "..")
 const CONTENT_DIR = join(DOCS_ROOT, "src", "content", "docs")
 const DATA_DIR = join(DOCS_ROOT, "src", "data")
-const ARKWATCH_ROOT = resolve(process.env.ARKWATCH_ROOT || "d:\\remote\\ark-watch")
+const ARKWATCH_ROOT = resolve(
+  process.env.ARKWATCH_ROOT || resolve(DOCS_ROOT, "..", "..", "..", "ark-watch")
+)
 
 const EXPLAINED_DESCRIPTIONS: Readonly<Record<string, { en: string; id: string }>> = {
   "00-overview": {

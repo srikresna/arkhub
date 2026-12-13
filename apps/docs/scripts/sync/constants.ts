@@ -58,8 +58,8 @@ export const IMPACT_ASSET_MATRIX = [
 ]
 
 export const FORBIDDEN_PUBLIC_PATTERNS: ReadonlyArray<{ readonly label: string; readonly regex: RegExp }> = [
-  { label: "server home path", regex: /\/home\/kresna/i },
-  { label: "local windows path", regex: /[a-z]:\\remote\\/i },
+  { label: "server home path", regex: /\/home\/[a-z0-9_.-]+\//i },
+  { label: "local windows path", regex: /[a-z]:\\(?:remote|users)\\/i },
   { label: "python filename", regex: /\b[a-z0-9_-]+\.py\b/i },
   { label: "typescript or react filename", regex: /\b[a-z0-9_-]+\.(?:tsx?|jsx?)\b/i },
   { label: "yaml filename", regex: /\b[a-z0-9_-]+\.ya?ml\b/i },
