@@ -15,7 +15,6 @@
     "@astrojs/react": "^7.1.9",
     "@astrojs/starlight": "^0.43.2",
     "@astrojs/starlight-tailwind": "^5.0.0",
-    "@phark/shared": "workspace:*",
     "@tailwindcss/vite": "^4.1.0",
     "astro": "^7.4.14",
     "katex": "^0.16.22",

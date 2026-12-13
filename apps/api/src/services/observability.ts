@@ -157,10 +157,6 @@ export function decrementActiveSseStreams(): void {
   activeSseStreams = Math.max(0, activeSseStreams - 1)
 }
 
-export function getActiveSseStreams(): number {
-  return activeSseStreams
-}
-
 export function logStructuredHttpError(entry: {
   readonly requestId: string
   readonly method: string

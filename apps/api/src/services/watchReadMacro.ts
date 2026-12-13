@@ -332,10 +332,6 @@ function loadWatchMacroUncached() {
 type WatchMacroPayload = Effect.Effect.Success<ReturnType<typeof loadWatchMacroUncached>>
 const macroCache = createSingleFlightTtlCache<WatchMacroPayload>(WATCH_READ_CACHE_TTL_MS, "watch_macro")
 
-export function clearWatchMacroCache(): void {
-  macroCache.clear()
-}
-
 export function getWatchMacro() {
   return macroCache
     .getOrLoad(loadWatchMacroUncached)

@@ -622,10 +622,6 @@ const catalogCache = createSingleFlightTtlCache<WatchCatalogResponse>(
   "watch_catalog"
 )
 
-export function clearWatchCatalogCache(): void {
-  catalogCache.clear()
-}
-
 export function getWatchCatalog() {
   return catalogCache
     .getOrLoad(loadWatchCatalogUncached)

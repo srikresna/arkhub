@@ -1,7 +1,3 @@
-import { clearWatchCatalogCache } from "./watchReadCatalog"
-import { clearWatchFlowCache } from "./watchReadFlow"
-import { clearWatchMacroCache } from "./watchReadMacro"
-
 export {
   clampSafeLimit,
   computeSeriesRangeStart,
@@ -57,9 +53,3 @@ export {
   type OpenCrmTradeLike,
   type PostCroPortfolioRiskRequest
 } from "./watchQuantCro"
-
-export function clearWatchReadCache(): void {
-  clearWatchMacroCache()
-  clearWatchCatalogCache()
-  clearWatchFlowCache()
-}

@@ -87,44 +87,6 @@ export async function ensurePreviewSnapshots(
   return { seeded: true, count: sourceRows.length, frozenAsOf }
 }
 
-export async function refreshPreviewSnapshots(
-  db: DbService["Type"]["db"]
-): Promise<{ readonly count: number; readonly frozenAsOf: string }> {
-  const frozenAsOf = computePreviewCutoffDate()
-  const sourceRows = await db
-    .select({
-      key: watchSnapshots.key,
-      payloadJson: watchSnapshots.payloadJson
-    })
-    .from(watchSnapshots)
-
-  if (sourceRows.length === 0) {
-    return { count: 0, frozenAsOf }
-  }
-
-  const now = new Date()
-  for (const row of sourceRows) {
-    await db
-      .insert(watchPreviewSnapshots)
-      .values({
-        key: row.key,
-        payloadJson: row.payloadJson,
-        frozenAsOf,
-        updatedAt: now
-      })
-      .onConflictDoUpdate({
-        target: watchPreviewSnapshots.key,
-        set: {
-          payloadJson: row.payloadJson,
-          frozenAsOf,
-          updatedAt: now
-        }
-      })
-  }
-
-  return { count: sourceRows.length, frozenAsOf }
-}
-
 export function loadPreviewSnapshotsByKeys(keys: readonly string[]) {
   return Effect.gen(function* () {
     const dbService = yield* DbService

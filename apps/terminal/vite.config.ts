@@ -60,9 +60,6 @@ export default defineConfig({
           if (normId.includes("/node_modules/radix-ui/") || normId.includes("/node_modules/@radix-ui/")) {
             return "vendor-radix"
           }
-          if (normId.includes("/node_modules/motion/") || normId.includes("/node_modules/framer-motion/")) {
-            return "vendor-motion"
-          }
           if (
             normId.includes("/node_modules/clsx/") ||
             normId.includes("/node_modules/tailwind-merge/") ||

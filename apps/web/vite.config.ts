@@ -26,10 +26,6 @@ function resolveVendorChunk(id: string): string | undefined {
     return "vendor-query"
   }
 
-  if (normalized.includes("/node_modules/zod/")) {
-    return "vendor-zod"
-  }
-
   if (
     normalized.includes("/node_modules/radix-ui/") ||
     normalized.includes("/node_modules/@radix-ui/") ||
@@ -75,24 +71,6 @@ function resolveVendorChunk(id: string): string | undefined {
 
   if (normalized.includes("/node_modules/@phosphor-icons/")) {
     return "vendor-phosphor"
-  }
-
-  if (
-    normalized.includes("/node_modules/react-markdown/") ||
-    normalized.includes("/node_modules/remark-") ||
-    normalized.includes("/node_modules/rehype-") ||
-    normalized.includes("/node_modules/unified/") ||
-    normalized.includes("/node_modules/micromark") ||
-    normalized.includes("/node_modules/mdast-") ||
-    normalized.includes("/node_modules/hast-") ||
-    normalized.includes("/node_modules/unist-") ||
-    normalized.includes("/node_modules/vfile")
-  ) {
-    return "vendor-markdown"
-  }
-
-  if (normalized.includes("/node_modules/html-to-image/")) {
-    return "vendor-export"
   }
 
   return undefined
