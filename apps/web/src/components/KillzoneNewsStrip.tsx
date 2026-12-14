@@ -114,6 +114,20 @@ export const KillzoneNewsStrip = memo(function KillzoneNewsStrip() {
                 <span className="font-mono-num text-[11px] text-[var(--ink-muted)]">
                   {formatNewsTimeWib(nextHighNews.dateIso)} WIB
                 </span>
+                {nextHighNews.actual ? (
+                  <Badge
+                    tone={
+                      nextHighNews.actualStatus === "better"
+                        ? "profit"
+                        : nextHighNews.actualStatus === "worse"
+                          ? "loss"
+                          : "neutral"
+                    }
+                    className="font-mono-num"
+                  >
+                    Act {nextHighNews.actual}
+                  </Badge>
+                ) : null}
               </div>
             ) : (
               <span className="text-xs text-[var(--ink-muted)]">

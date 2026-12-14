@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import {
   ArrowSquareOut,
   Bell,
+  ChartBar,
   Clock,
   GlobeHemisphereWest,
   Newspaper,
@@ -16,6 +17,7 @@ import { api, type EconomicNewsEvent } from "../lib/api"
 import { useApp } from "../lib/context"
 import { getWatchUrl } from "../lib/watchUrl"
 import { KillzoneChronometer } from "../components/KillzoneChronometer"
+import { NewsDetailModal } from "../components/NewsDetailModal"
 import {
   Badge,
   Button,
@@ -144,13 +146,15 @@ const NewsDayTable = memo(function NewsDayTable({
   dayEvents,
   tzMode,
   locale,
-  isId
+  isId,
+  onSelectEvent
 }: {
   dayKey: string
   dayEvents: EconomicNewsEvent[]
   tzMode: TzViewMode
   locale: "id" | "en"
   isId: boolean
+  onSelectEvent: (ev: EconomicNewsEvent) => void
 }) {
   return (
     <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
@@ -175,6 +179,7 @@ const NewsDayTable = memo(function NewsDayTable({
               <TableHead className="w-20 px-4 py-2.5 text-xs">Pair</TableHead>
               <TableHead className="w-24 px-4 py-2.5 text-xs">Impact</TableHead>
               <TableHead className="px-4 py-2.5 text-xs">Event</TableHead>
+              <TableHead className="w-24 px-4 py-2.5 text-right text-xs">Actual</TableHead>
               <TableHead className="w-24 px-4 py-2.5 text-right text-xs">Forecast</TableHead>
               <TableHead className="w-24 px-4 py-2.5 text-right text-xs">Previous</TableHead>
             </TableRow>
@@ -183,9 +188,18 @@ const NewsDayTable = memo(function NewsDayTable({
             {dayEvents.map((ev) => (
               <TableRow
                 key={ev.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onSelectEvent(ev)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault()
+                    onSelectEvent(ev)
+                  }
+                }}
                 className={cn(
-                  "border-[var(--border-subtle)]",
-                  ev.isPast && "opacity-60",
+                  "group cursor-pointer border-[var(--border-subtle)] transition-colors hover:bg-[var(--bg-canvas)]/70 focus-visible:outline-2 focus-visible:outline-[var(--accent-phi)]",
+                  ev.isPast && !ev.actual && "opacity-60",
                   !ev.isPast &&
                     ev.impact === "High" &&
                     "bg-[var(--semantic-loss-soft)]/20"
@@ -219,13 +233,51 @@ const NewsDayTable = memo(function NewsDayTable({
                 </TableCell>
                 <TableCell className="px-4 py-3 text-xs font-medium text-[var(--ink-primary)]">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span>{ev.title}</span>
+                    <span className="group-hover:text-[var(--accent-phi)] transition-colors">
+                      {ev.title}
+                    </span>
+                    <ChartBar
+                      size={13}
+                      className="shrink-0 text-[var(--ink-muted)] opacity-45 transition-opacity group-hover:text-[var(--accent-phi)] group-hover:opacity-100"
+                      aria-hidden="true"
+                    />
                     {!ev.isPast && ev.minutesUntil >= 0 && ev.minutesUntil <= 180 ? (
                       <span className="font-mono-num text-[10px] font-medium text-[var(--accent-phi)]">
                         {formatMinutesDuration(ev.minutesUntil, locale)}
                       </span>
                     ) : null}
                   </div>
+                </TableCell>
+                <TableCell
+                  className={cn(
+                    "px-4 py-3 text-right font-mono-num text-xs",
+                    ev.actual
+                      ? ev.actualStatus === "better"
+                        ? "font-semibold text-[var(--semantic-profit)]"
+                        : ev.actualStatus === "worse"
+                          ? "font-semibold text-[var(--semantic-loss)]"
+                          : "font-semibold text-[var(--ink-primary)]"
+                      : "text-[var(--ink-muted)]"
+                  )}
+                  title={
+                    ev.actual
+                      ? ev.actualStatus === "better"
+                        ? isId
+                          ? "Aktual lebih kuat dari forecast"
+                          : "Actual beat forecast"
+                        : ev.actualStatus === "worse"
+                          ? isId
+                            ? "Aktual lebih lemah dari forecast"
+                            : "Actual missed forecast"
+                          : ev.actualStatus === "inline"
+                            ? isId
+                              ? "Aktual sesuai forecast"
+                              : "Actual in-line with forecast"
+                            : undefined
+                      : undefined
+                  }
+                >
+                  {ev.actual || "-"}
                 </TableCell>
                 <TableCell className="px-4 py-3 text-right font-mono-num text-xs text-[var(--ink-primary)]">
                   {ev.forecast || "-"}
@@ -282,6 +334,7 @@ export function SessionsPage() {
   const [newsWeek, setNewsWeek] = useState<"this" | "next">("this")
   const [newsImpact, setNewsImpact] = useState<"all" | "high" | "high_medium">("high_medium")
   const [newsCountry, setNewsCountry] = useState<string>("ALL")
+  const [selectedNews, setSelectedNews] = useState<EconomicNewsEvent | null>(null)
 
   const handleOpenNewsTab = useCallback(() => setMainTab("news"), [])
 
@@ -294,7 +347,8 @@ export function SessionsPage() {
         country: newsCountry
       }),
     placeholderData: keepPreviousData,
-    staleTime: 5 * 60_000
+    staleTime: 60_000,
+    refetchInterval: newsWeek === "this" ? 2 * 60_000 : false
   })
 
   const newsData = newsQuery.data
@@ -433,11 +487,17 @@ export function SessionsPage() {
               tone="ink"
               icon={<GlobeHemisphereWest className="h-4 w-4" />}
               label={isId ? "Sumber Data" : "Data Source"}
-              value={<span className="text-base font-medium">Forex Factory</span>}
+              value={
+                <span className="text-base font-medium">
+                  {newsData?.source ?? "Forex Factory + Live Actuals"}
+                </span>
+              }
               sublabel={
                 newsData?.cachedAt
-                  ? `${isId ? "Sinkron:" : "Synced:"} ${formatEventTime(newsData.cachedAt, "Asia/Jakarta")} WIB`
-                  : "Auto-refresh 15m"
+                  ? `${isId ? "Sinkron:" : "Synced:"} ${formatEventTime(newsData.cachedAt, "Asia/Jakarta")} WIB${newsData.actualCount ? ` · ${newsData.actualCount} ${isId ? "rilis aktual" : "actual prints"}` : ""}`
+                  : isId
+                    ? "Auto-refresh aktual 2m"
+                    : "Live actuals refresh 2m"
               }
             />
           </div>
@@ -506,12 +566,19 @@ export function SessionsPage() {
                   tzMode={tzMode}
                   locale={locale}
                   isId={isId}
+                  onSelectEvent={setSelectedNews}
                 />
               ))}
             </div>
           )}
         </div>
       )}
+
+      <NewsDetailModal
+        event={selectedNews}
+        onClose={() => setSelectedNews(null)}
+        isId={isId}
+      />
     </div>
   )
 }

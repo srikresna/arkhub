@@ -20,6 +20,8 @@ interface NewsDialPin {
   nyMin: number
   wibTime: string
   nyTime: string
+  actual: string | null
+  actualStatus: "better" | "worse" | "inline" | null
   forecast: string | null
   previous: string | null
 }
@@ -520,6 +522,8 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
         nyMin: getNyMinutesFromIso(ev.dateIso),
         wibTime: formatClockInTz(ev.dateIso, "Asia/Jakarta"),
         nyTime: formatClockInTz(ev.dateIso, "America/New_York"),
+        actual: ev.actual,
+        actualStatus: ev.actualStatus,
         forecast: ev.forecast,
         previous: ev.previous
       })),
@@ -1113,6 +1117,20 @@ export const KillzoneChronometer = memo(function KillzoneChronometer({
                       {inspectedNews.wibTime} WIB · {inspectedNews.nyTime} NY
                     </p>
                     <p className="font-mono-num text-[11px] text-[var(--ink-muted)]">
+                      {inspectedNews.actual ? (
+                        <span
+                          className={cn(
+                            "mr-1.5 font-semibold",
+                            inspectedNews.actualStatus === "better"
+                              ? "text-[var(--semantic-profit)]"
+                              : inspectedNews.actualStatus === "worse"
+                                ? "text-[var(--semantic-loss)]"
+                                : "text-[var(--ink-primary)]"
+                          )}
+                        >
+                          Act {inspectedNews.actual} ·
+                        </span>
+                      ) : null}
                       {inspectedNews.forecast ? `Fcst ${inspectedNews.forecast}` : "High Impact"}
                       {inspectedNews.previous ? ` · Prev ${inspectedNews.previous}` : ""}
                     </p>

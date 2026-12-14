@@ -461,6 +461,7 @@ export function formatNewsMessage(params: {
     const countdown =
       mins > 0 && mins <= 720 ? ` <i>(dalam ${formatMinutesDuration(mins, "id")})</i>` : ""
     const fp = [
+      ev.actual ? `Act: <b>${escapeHtml(ev.actual)}</b>` : null,
       ev.forecast ? `Fcst: ${escapeHtml(ev.forecast)}` : null,
       ev.previous ? `Prev: ${escapeHtml(ev.previous)}` : null
     ]

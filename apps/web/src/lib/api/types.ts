@@ -591,6 +591,8 @@ export interface EconomicNewsEvent {
   dateIso: string
   timestampMs: number
   impact: "High" | "Medium" | "Low" | "Holiday"
+  actual: string | null
+  actualStatus: "better" | "worse" | "inline" | null
   forecast: string | null
   previous: string | null
   wibDayKey: string
@@ -606,10 +608,71 @@ export interface EconomicNewsResponse {
   week: "this" | "next"
   cachedAt: string
   stale: boolean
+  actualCount?: number
   highImpactTodayCount: number
   highImpactToday: EconomicNewsEvent[]
   availableCountries: string[]
   events: EconomicNewsEvent[]
+}
+
+export interface EconomicNewsHistoryPoint {
+  dateIso: string
+  dateLabel: string
+  period: string | null
+  actual: number | null
+  forecast: number | null
+  previous: number | null
+  actualFormatted: string | null
+  forecastFormatted: string | null
+  previousFormatted: string | null
+  surprise: number | null
+  surpriseFormatted: string | null
+  status: "better" | "worse" | "inline" | null
+  isUpcoming: boolean
+}
+
+export interface WatchImpactAssetSummary {
+  symbol: string
+  name: string
+  group: string
+  score: number
+  verdict: "TAILWIND" | "MIXED" | "HEADWIND"
+  close: number | null
+  chg1dPct: number | null
+}
+
+export interface EconomicNewsHistoryResponse {
+  title: string
+  country: string
+  history: {
+    matchedTitle: string | null
+    category: string | null
+    description: string | null
+    source: string | null
+    sourceUrl: string | null
+    unit: string | null
+    scale: string | null
+    invertedPolarity: boolean
+    impactRuleEn: string
+    impactRuleId: string
+    stats: {
+      releaseCount: number
+      beatCount: number
+      missCount: number
+      inlineCount: number
+      avgSurprise: number | null
+      avgSurpriseFormatted: string | null
+      minActual: number | null
+      maxActual: number | null
+      minActualFormatted: string | null
+      maxActualFormatted: string | null
+      latestActualFormatted: string | null
+    }
+    points: EconomicNewsHistoryPoint[]
+  }
+  affectedSymbols: string[]
+  watchImpactAsOfUtc: string | null
+  watchImpactAssets: WatchImpactAssetSummary[]
 }
 
 export interface ResourceListItem {
