@@ -5,6 +5,7 @@
 **Open-source full-stack trading ecosystem — Community CRM, Multi-Asset Trading Journal, Real-Time Macro & Quant Intelligence Terminal, Bilingual Research Wiki, and 24/7 Discord & Telegram Automation.**
 
 [![CI](https://github.com/srikresna/arkhub/actions/workflows/ci.yml/badge.svg)](https://github.com/srikresna/arkhub/actions/workflows/ci.yml)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
 ![Bun](https://img.shields.io/badge/Runtime-Bun-000000?logo=bun&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
@@ -206,3 +207,11 @@ bun run test
 bun run typecheck
 bun run build
 ```
+
+---
+
+## License
+
+Copyright (C) 2026 srikresna.
+
+This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see the [LICENSE](LICENSE) file for full details. Any modified version made available over a network must also be distributed under the terms of AGPL-3.0.
