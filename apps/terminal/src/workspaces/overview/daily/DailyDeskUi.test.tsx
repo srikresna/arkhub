@@ -7,6 +7,8 @@ import type {
   WatchIntradayFeedHealth
 } from "@phark/shared"
 import { DeskInstrumentCard } from "./DeskInstrumentCard"
+import { DeskBoard } from "./DeskBoard"
+import { LedgerTable } from "./DailyDeskLedgerPanel"
 import { DailyDeskHeader } from "./DailyDeskHeader"
 import { DailyDeskEventRail } from "./DailyDeskEventRail"
 import { DailyDeskContextPanel } from "./DailyDeskContextPanel"
@@ -14,6 +16,8 @@ import {
   buildDeskCardModel,
   buildDeskKillzoneSummary,
   buildDeskRiskView,
+  selectFocusDeskIds,
+  sortDeskBoardModels,
   summarizeDeskFeeds,
   type DeskCardModel
 } from "./deskModel"
@@ -129,6 +133,9 @@ describe("Daily Desk SSR: instrument card", () => {
         isId
         onOpenDeepDive={() => {}}
         onSaveCfdOffset={async () => true}
+        onToggleWatch={() => {}}
+        journalAction={null}
+        journalDisabledReason="—"
       />
     )
     expect(html).toContain("Emas")
@@ -168,6 +175,9 @@ describe("Daily Desk SSR: instrument card", () => {
         isId
         onOpenDeepDive={() => {}}
         onSaveCfdOffset={async () => true}
+        onToggleWatch={() => {}}
+        journalAction={null}
+        journalDisabledReason="—"
       />
     )
     expect(html).toContain("daemon intraday belum mengirim data instrumen ini")
@@ -197,6 +207,9 @@ describe("Daily Desk SSR: instrument card", () => {
         isId
         onOpenDeepDive={() => {}}
         onSaveCfdOffset={async () => true}
+        onToggleWatch={() => {}}
+        journalAction={null}
+        journalDisabledReason="—"
       />
     )
     expect(html).toContain("2655.90")
@@ -407,6 +420,9 @@ describe("Daily Desk SSR: header risk gate from fixture trades", () => {
         ] satisfies WatchIntradayFeedHealth[])}
         sseDisconnected={false}
         feedStale={false}
+        sizingSettings={{ equityUsd: 10000, riskPct: 1 }}
+        equityFromJournal={false}
+        onSizingChange={() => {}}
       />
     )
     expect(html).toContain("Kunci trading")
@@ -473,5 +489,96 @@ describe("Daily Desk SSR: context panel stale 0DTE", () => {
     expect(html).toContain("n=12")
     expect(html).toContain("104.200")
     expect(html).toContain("kekuatan mata uang belum mengirim")
+  })
+})
+
+describe("Daily Desk v2: focus, board, sizing, ledger", () => {
+  test("focus = watchlist + open trades, mapped to desk ids in board order", () => {
+    expect(
+      selectFocusDeskIds(["XAUUSD", "CL1", "US100", "GBPJPY"], ["NQ1", "XAUUSD"], ["UKOIL", "gbpjpy"])
+    ).toEqual(["XAUUSD", "US100", "GBPJPY"])
+  })
+
+  test("board sorts READY first, then by |Δσ| or range used", () => {
+    const base = makeFullCardModel()
+    const tone = (t: DeskCardModel["verdict"]["tone"], sigma: number, range: number, id: string): DeskCardModel => ({
+      ...base,
+      instrument: { ...base.instrument, deskId: id },
+      verdict: { ...base.verdict, tone: t },
+      live: { ...base.live!, changeSigma: sigma, rangeUsedPct: range }
+    })
+    const models = [tone("OFF", 0.1, 10, "A"), tone("STOP", -2, 90, "B"), tone("GO", 0.5, 40, "C"), tone("CAUTION", 1, 60, "D")]
+    expect(sortDeskBoardModels(models, "status").map((m) => m.instrument.deskId)).toEqual(["C", "D", "B", "A"])
+    expect(sortDeskBoardModels(models, "changeSigma").map((m) => m.instrument.deskId)).toEqual(["B", "D", "C", "A"])
+    expect(sortDeskBoardModels(models, "rangeUsed").map((m) => m.instrument.deskId)).toEqual(["B", "D", "C", "A"])
+  })
+
+  test("card shows the size, and the reason when sizing is unavailable", () => {
+    const sized = buildDeskCardModel({
+      instrument: makeContextInstrument(),
+      live: makeLiveInstrument(),
+      swing: null,
+      nextEvent: null,
+      risk: makeRisk(),
+      cfdOffset: null,
+      isId: true,
+      sizingSettings: { equityUsd: 10_000, riskPct: 1 },
+      spotPrices: {}
+    })
+    expect(sized.sizing.ok).toBe(true)
+    const sizedHtml = renderToStaticMarkup(
+      <DeskInstrumentCard
+        model={sized}
+        isId
+        onOpenDeepDive={() => {}}
+        onSaveCfdOffset={async () => true}
+        onToggleWatch={() => {}}
+        journalAction={null}
+        journalDisabledReason="—"
+      />
+    )
+    expect(sizedHtml).toContain("1,5×ATR")
+    expect(sizedHtml).toContain("oz")
+    const unsized = { ...sized, sizing: { ok: false as const, reason: "NO_EQUITY" as const } }
+    const html = renderToStaticMarkup(
+      <DeskInstrumentCard
+        model={unsized}
+        isId
+        onOpenDeepDive={() => {}}
+        onSaveCfdOffset={async () => true}
+        onToggleWatch={() => {}}
+        journalAction={null}
+        journalDisabledReason="belum ada data analisis untuk dicatat"
+      />
+    )
+    expect(html).toContain("isi ekuitas dan risiko % di header")
+    expect(html).toContain("belum ada data analisis untuk dicatat")
+  })
+
+  test("board renders every row with status and a star toggle", () => {
+    const model = makeFullCardModel()
+    const html = renderToStaticMarkup(
+      <DeskBoard
+        models={[model]}
+        isId
+        sortKey="status"
+        onSortChange={() => {}}
+        expandedDeskId={null}
+        onToggleExpand={() => {}}
+        onToggleWatch={() => {}}
+        renderCard={() => null}
+      />
+    )
+    expect(html).toContain("Tambah XAUUSD ke watchlist")
+    expect(html).toContain("Emas")
+  })
+})
+
+describe("Daily Desk v2: ledger table", () => {
+  test("hides rates below the inference threshold", () => {
+    const cell = { key: "GO", n: 3, wins: 2, winRate: 0.67, winRateLo: 0.2, winRateHi: 0.94, avgR: 0.5, avgRLo: -1, avgRHi: 2, sumR: 1.5 }
+    const html = renderToStaticMarkup(<LedgerTable title="Status" cells={[cell]} minN={20} isId />)
+    expect(html).toContain("belum cukup data (n&lt;20)")
+    expect(html).not.toContain("67%")
   })
 })

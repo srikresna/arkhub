@@ -1,13 +1,25 @@
-import type { TradeDirection } from "./schemas"
-import type { WatchDeskContextInstrument, WatchDeskDayBoundary, WatchDeskLiveInstrument } from "./watch"
+import type { TradeDeskSnapshot, TradeDirection } from "./schemas"
+import type {
+  WatchDeskContextInstrument,
+  WatchDeskDayBoundary,
+  WatchDeskGroup,
+  WatchDeskLedgerCell,
+  WatchDeskLedgerResponse,
+  WatchDeskLiveInstrument
+} from "./watch"
 import type { DailyActionSheetItem } from "./watchDecisionRules"
 import type { PodShopCircuitBreakerInput, PodShopOpenRiskLeg, PodShopRiskGate } from "./watchIntradayRisk"
 import { computeRMultiple } from "./trading"
+import { computeFxNotionalAndUnits } from "./watchCanonicalSizing"
 import { normalizeCurrencyCode } from "./news"
 
 export const DAILY_DESK_IDS = [
-  "XAUUSD", "XAGUSD", "XPTUSD", "US100", "US500", "US30", "BTCUSD", "ETHUSD",
-  "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "DXY"
+  "XAUUSD", "XAGUSD", "XPTUSD", "HG1", "CL1", "BZ1", "US100", "US500", "US30", "BTCUSD", "ETHUSD",
+  "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD", "DXY",
+  "EURGBP", "EURJPY", "EURAUD", "EURCAD", "EURCHF", "EURNZD",
+  "GBPJPY", "GBPAUD", "GBPCAD", "GBPCHF", "GBPNZD",
+  "AUDJPY", "AUDCAD", "AUDCHF", "AUDNZD",
+  "NZDJPY", "NZDCAD", "NZDCHF", "CADJPY", "CADCHF", "CHFJPY"
 ] as const
 
 export type DailyDeskId = (typeof DAILY_DESK_IDS)[number]
@@ -60,25 +72,49 @@ export function deskTradingDayStartUtc(boundary: WatchDeskDayBoundary, now: Date
   return new Date(nyWallTimeToUtcMs(dayDate.getUTCFullYear(), dayDate.getUTCMonth() + 1, dayDate.getUTCDate(), boundaryHour))
 }
 
-const EVENT_CURRENCY_DESK_IDS: Readonly<Record<string, readonly string[]>> = {
-  USD: [...DAILY_DESK_IDS],
-  EUR: ["EURUSD", "DXY"], GBP: ["GBPUSD", "DXY"], JPY: ["USDJPY", "DXY"], AUD: ["AUDUSD"],
-  CNY: ["AUDUSD", "XAGUSD"], CNH: ["AUDUSD", "XAGUSD"], CAD: ["DXY"], CHF: ["DXY"]
+const DESK_FX_CURRENCIES: Readonly<Record<string, true>> = {
+  USD: true, EUR: true, GBP: true, JPY: true, AUD: true, NZD: true, CAD: true, CHF: true
+}
+const DXY_EXPOSURE = ["USD", "EUR", "JPY", "GBP", "CAD", "CHF"] as const
+const CHINA_SENSITIVE_DESK_IDS: Readonly<Record<string, true>> = { XAGUSD: true, HG1: true }
+const OIL_DESK_IDS = ["CL1", "BZ1"] as const
+const OIL_EVENT_TITLE_RE = /crude|\boil\b|opec|\beia\b|petroleum|api weekly/i
+
+export function deskCurrencyExposure(deskId: string): readonly string[] {
+  if (deskId === "DXY") return DXY_EXPOSURE
+  if (deskId.length === 6) {
+    const base = deskId.slice(0, 3)
+    const quote = deskId.slice(3)
+    if (DESK_FX_CURRENCIES[base] && DESK_FX_CURRENCIES[quote]) return [base, quote]
+  }
+  return ["USD"]
 }
 
-const EVENT_CURRENCY_TOKEN_RE = /\b(USD|EUR|GBP|JPY|AUD|CAD|CHF|CNY|CNH|US|EU|GB|UK|JP|AU|CA|CH|CN)\b/g
+function deskIdsForCurrency(ccy: string): string[] {
+  if (ccy === "CNY" || ccy === "CNH") {
+    return DAILY_DESK_IDS.filter(
+      (id) => CHINA_SENSITIVE_DESK_IDS[id] === true || (id !== "DXY" && deskCurrencyExposure(id).includes("AUD"))
+    )
+  }
+  if (!DESK_FX_CURRENCIES[ccy]) return []
+  return DAILY_DESK_IDS.filter((id) => deskCurrencyExposure(id).includes(ccy))
+}
+
+const EVENT_CURRENCY_TOKEN_RE = /\b(USD|EUR|GBP|JPY|AUD|NZD|CAD|CHF|CNY|CNH|US|EU|GB|UK|JP|AU|NZ|CA|CH|CN)\b/g
 
 export function resolveEventDeskIds(country: string, title: string): string[] {
   const direct = normalizeCurrencyCode(country, country).toUpperCase()
-  const directMapped = EVENT_CURRENCY_DESK_IDS[direct]
-  if (directMapped) return [...directMapped]
-  const tokens = (title ?? "").toUpperCase().match(EVENT_CURRENCY_TOKEN_RE) ?? []
-  for (const token of tokens) {
-    const ccy = normalizeCurrencyCode(token, token).toUpperCase()
-    const mapped = EVENT_CURRENCY_DESK_IDS[ccy]
-    if (mapped) return [...mapped]
+  let ids = deskIdsForCurrency(direct)
+  if (ids.length === 0) {
+    const tokens = (title ?? "").toUpperCase().match(EVENT_CURRENCY_TOKEN_RE) ?? []
+    for (const token of tokens) {
+      ids = deskIdsForCurrency(normalizeCurrencyCode(token, token).toUpperCase())
+      if (ids.length > 0) break
+    }
   }
-  return []
+  if (!OIL_EVENT_TITLE_RE.test(title ?? "")) return ids
+  const merged = new Set<string>([...ids, ...OIL_DESK_IDS])
+  return DAILY_DESK_IDS.filter((id) => merged.has(id))
 }
 
 export interface DeskSwingView {
@@ -346,7 +382,11 @@ const JOURNAL_SYMBOL_ALIASES: Readonly<Record<string, string>> = {
   GOLD: "XAUUSD", XAU: "XAUUSD", XAUUSD: "XAUUSD",
   SILVER: "XAGUSD", XAG: "XAGUSD", XAGUSD: "XAGUSD",
   BTC: "BTCUSD", BTCUSD: "BTCUSD", BTCUSDT: "BTCUSD",
-  ETH: "ETHUSD", ETHUSD: "ETHUSD", ETHUSDT: "ETHUSD"
+  ETH: "ETHUSD", ETHUSD: "ETHUSD", ETHUSDT: "ETHUSD",
+  WTI: "CL1", USOIL: "CL1", CL: "CL1", CL1: "CL1", XTIUSD: "CL1",
+  BRENT: "BZ1", UKOIL: "BZ1", BZ: "BZ1", BZ1: "BZ1", XBRUSD: "BZ1",
+  COPPER: "HG1", HG: "HG1", HG1: "HG1", XCUUSD: "HG1",
+  PLATINUM: "XPTUSD", XPT: "XPTUSD", XPTUSD: "XPTUSD"
 }
 
 export function normalizeJournalSymbolToDeskId(symbol: string): string {
@@ -494,5 +534,254 @@ export function buildJournalRiskInputs(
       unpricedOpen,
       correlationSource: "DEFAULT"
     }
+  }
+}
+
+export function resolveDeskTradeR(trade: DeskJournalTrade): number | null {
+  return resolveClosedTradeR(trade)
+}
+
+export type DeskSizeUnit = "oz" | "lb" | "bbl" | "usd_per_point" | "coin" | "base_ccy"
+
+export interface DeskSizingInput {
+  readonly deskId: string
+  readonly group: WatchDeskGroup
+  readonly price: number | null
+  readonly direction: "LONG" | "SHORT" | null
+  readonly invalidationLevel: number | null
+  readonly atr14: number | null
+  readonly sigma1dPct: number | null
+  readonly equityUsd: number | null
+  readonly riskPct: number | null
+  readonly sizeScalar: number
+  readonly spotPrices: Readonly<Record<string, number>>
+}
+
+export interface DeskSizing {
+  readonly stopSource: "SWING_INVALIDATION" | "ATR_1_5X"
+  readonly direction: "LONG" | "SHORT" | null
+  readonly stopPrice: number | null
+  readonly stopDistancePrice: number
+  readonly stopDistancePct: number
+  readonly stopDistanceSigma: number | null
+  readonly riskUsd: number
+  readonly units: number
+  readonly sizeUnit: DeskSizeUnit
+  readonly lots: number | null
+  readonly lotSize: number | null
+  readonly notionalUsd: number
+  readonly leverage: number
+}
+
+export type DeskSizingUnavailableReason = "NO_PRICE" | "NO_STOP" | "NO_EQUITY" | "SIZE_ZERO"
+
+export type DeskSizingResult =
+  | { readonly ok: true; readonly sizing: DeskSizing }
+  | { readonly ok: false; readonly reason: DeskSizingUnavailableReason }
+
+const DESK_STOP_ATR_MULTIPLE = 1.5
+const DESK_STANDARD_LOTS: Readonly<Record<string, number>> = { XAUUSD: 100, XAGUSD: 5_000 }
+
+function positiveOrNull(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null
+}
+
+function deskSizeUnit(deskId: string, group: WatchDeskGroup): DeskSizeUnit {
+  if (group === "FX" && deskId !== "DXY") return "base_ccy"
+  if (group === "FX_CROSS") return "base_ccy"
+  if (group === "METALS") return deskId === "HG1" ? "lb" : "oz"
+  if (group === "ENERGY") return "bbl"
+  if (group === "CRYPTO") return "coin"
+  return "usd_per_point"
+}
+
+export function buildDeskSizing(input: DeskSizingInput): DeskSizingResult {
+  const price = positiveOrNull(input.price)
+  if (price === null) return { ok: false, reason: "NO_PRICE" }
+  const equity = positiveOrNull(input.equityUsd)
+  const riskPct = positiveOrNull(input.riskPct)
+  if (equity === null || riskPct === null) return { ok: false, reason: "NO_EQUITY" }
+  if (!(input.sizeScalar > 0)) return { ok: false, reason: "SIZE_ZERO" }
+
+  const invalidation = positiveOrNull(input.invalidationLevel)
+  const swingStopValid =
+    invalidation !== null &&
+    ((input.direction === "LONG" && invalidation < price) ||
+      (input.direction === "SHORT" && invalidation > price))
+  const atr = positiveOrNull(input.atr14)
+  let stopSource: DeskSizing["stopSource"]
+  let stopDistancePrice: number
+  if (swingStopValid) {
+    stopSource = "SWING_INVALIDATION"
+    stopDistancePrice = Math.abs(price - invalidation)
+  } else if (atr !== null) {
+    stopSource = "ATR_1_5X"
+    stopDistancePrice = atr * DESK_STOP_ATR_MULTIPLE
+  } else {
+    return { ok: false, reason: "NO_STOP" }
+  }
+  const stopPrice =
+    input.direction === "LONG"
+      ? price - stopDistancePrice
+      : input.direction === "SHORT"
+        ? price + stopDistancePrice
+        : null
+  const stopDistancePct = (stopDistancePrice / price) * 100
+  const sigma = positiveOrNull(input.sigma1dPct)
+  const riskUsd = equity * (riskPct / 100) * input.sizeScalar
+  const sizeUnit = deskSizeUnit(input.deskId, input.group)
+
+  let units: number
+  let notionalUsd: number
+  let lotSize: number | null = DESK_STANDARD_LOTS[input.deskId] ?? null
+  if (sizeUnit === "base_ccy") {
+    const fx = computeFxNotionalAndUnits({
+      symbol: input.deskId,
+      entryPrice: price,
+      stopDistancePrice,
+      riskUsd,
+      contractMultiplier: 100_000,
+      spotPriceMap: input.spotPrices
+    })
+    units = fx.units
+    notionalUsd = fx.notionalUsd
+    lotSize = 100_000
+  } else {
+    units = riskUsd / stopDistancePrice
+    notionalUsd = units * price
+  }
+  return {
+    ok: true,
+    sizing: {
+      stopSource,
+      direction: input.direction,
+      stopPrice: stopPrice === null ? null : round4(stopPrice),
+      stopDistancePrice,
+      stopDistancePct: round4(stopDistancePct),
+      stopDistanceSigma: sigma === null ? null : round4(stopDistancePct / sigma),
+      riskUsd: Number(riskUsd.toFixed(2)),
+      units: round4(units),
+      sizeUnit,
+      lots: lotSize === null ? null : round4(units / lotSize),
+      lotSize,
+      notionalUsd: Number(notionalUsd.toFixed(2)),
+      leverage: round4(notionalUsd / equity)
+    }
+  }
+}
+
+export interface DeskTradeSnapshotInput {
+  readonly deskId: string
+  readonly capturedAt: Date
+  readonly live: WatchDeskLiveInstrument | null
+  readonly verdict: DeskCardVerdict | null
+  readonly swing: DeskSwingView | null
+  readonly riskGate: string | null
+  readonly minutesToNextEvent: number | null
+}
+
+export function buildDeskTradeSnapshot(input: DeskTradeSnapshotInput): TradeDeskSnapshot {
+  const { live, verdict, swing } = input
+  return {
+    v: 1,
+    deskId: input.deskId,
+    capturedAt: input.capturedAt.toISOString(),
+    source: verdict ? "TERMINAL_DESK" : "SERVER_TAPE",
+    tone: verdict?.tone ?? null,
+    reasonCodes: verdict ? verdict.reasons.map((r) => r.code) : [],
+    sizeScalar: finiteOrNull(verdict?.sizeScalar),
+    swingBucket: swing?.bucket ?? null,
+    swingDirection: swing?.direction ?? null,
+    riskGate: input.riskGate,
+    minutesToNextEvent: finiteOrNull(input.minutesToNextEvent),
+    price: finiteOrNull(live?.price),
+    priceSource: live?.priceSource ?? null,
+    changeSigma: finiteOrNull(live?.changeSigma),
+    rangeUsedPct: finiteOrNull(live?.rangeUsedPct),
+    rangeBucket: live?.rangeBucket ?? null,
+    openLocation: live?.openLocation ?? null,
+    liveStatus: [...(live?.status ?? [])]
+  }
+}
+
+export interface DeskLedgerRow {
+  readonly r: number
+  readonly direction: string | null
+  readonly snapshot: TradeDeskSnapshot | null
+}
+
+const DESK_LEDGER_MIN_N = 20
+const DESK_LEDGER_RANGE_KEYS = ["<p20", "p20-50", "p50-80", "p80-95", ">p95", "UNKNOWN"] as const
+
+function wilson95(wins: number, n: number): { p: number; lo: number; hi: number } {
+  const z = 1.96
+  const p = wins / n
+  const denom = 1 + (z * z) / n
+  const center = (p + (z * z) / (2 * n)) / denom
+  const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / denom
+  return { p: round4(p), lo: round4(Math.max(0, center - half)), hi: round4(Math.min(1, center + half)) }
+}
+
+function ledgerCell(key: string, rs: readonly number[]): WatchDeskLedgerCell {
+  const n = rs.length
+  const wins = rs.filter((r) => r > 0).length
+  const sumR = rs.reduce((acc, r) => acc + r, 0)
+  if (n === 0) {
+    return { key, n, wins, winRate: null, winRateLo: null, winRateHi: null, avgR: null, avgRLo: null, avgRHi: null, sumR: 0 }
+  }
+  const wr = wilson95(wins, n)
+  const mean = sumR / n
+  let avgRLo: number | null = null
+  let avgRHi: number | null = null
+  if (n >= 2) {
+    const variance = rs.reduce((acc, r) => acc + (r - mean) ** 2, 0) / (n - 1)
+    const half = 1.96 * Math.sqrt(variance / n)
+    avgRLo = round4(mean - half)
+    avgRHi = round4(mean + half)
+  }
+  return {
+    key, n, wins, winRate: wr.p, winRateLo: wr.lo, winRateHi: wr.hi,
+    avgR: round4(mean), avgRLo, avgRHi, sumR: round4(sumR)
+  }
+}
+
+function groupLedger(
+  rows: readonly DeskLedgerRow[],
+  keys: readonly string[],
+  keyOf: (row: DeskLedgerRow) => string
+): WatchDeskLedgerCell[] {
+  const buckets: Record<string, number[]> = {}
+  for (const key of keys) buckets[key] = []
+  for (const row of rows) buckets[keyOf(row)]?.push(row.r)
+  return keys.map((key) => ledgerCell(key, buckets[key] ?? []))
+}
+
+function stretchKey(row: DeskLedgerRow): string {
+  const sigma = row.snapshot?.changeSigma
+  if (typeof sigma !== "number" || !Number.isFinite(sigma)) return "UNKNOWN"
+  if (Math.abs(sigma) < 1.5) return "NOT_STRETCHED"
+  const short = normalizeTradeDirection(row.direction) === "short"
+  return (sigma > 0) !== short ? "STRETCHED_WITH" : "STRETCHED_AGAINST"
+}
+
+function eventKey(row: DeskLedgerRow): string {
+  const minutes = row.snapshot?.minutesToNextEvent
+  if (typeof minutes !== "number" || !Number.isFinite(minutes)) return "UNKNOWN"
+  return minutes >= -15 && minutes <= 60 ? "WITHIN_60M" : "CLEAR"
+}
+
+export function aggregateDeskLedger(rows: readonly DeskLedgerRow[], asOf: Date): WatchDeskLedgerResponse {
+  return {
+    asOfUtc: asOf.toISOString(),
+    totalClosed: rows.length,
+    withSnapshot: rows.filter((row) => row.snapshot !== null).length,
+    byTone: groupLedger(rows, ["GO", "CAUTION", "STOP", "OFF", "UNKNOWN"], (row) => row.snapshot?.tone ?? "UNKNOWN"),
+    byStretch: groupLedger(rows, ["STRETCHED_WITH", "STRETCHED_AGAINST", "NOT_STRETCHED", "UNKNOWN"], stretchKey),
+    byRangeBucket: groupLedger(rows, DESK_LEDGER_RANGE_KEYS, (row) => {
+      const bucket = row.snapshot?.rangeBucket ?? "UNKNOWN"
+      return (DESK_LEDGER_RANGE_KEYS as readonly string[]).includes(bucket) ? bucket : "UNKNOWN"
+    }),
+    byEventProximity: groupLedger(rows, ["WITHIN_60M", "CLEAR", "UNKNOWN"], eventKey),
+    minNForInference: DESK_LEDGER_MIN_N
   }
 }

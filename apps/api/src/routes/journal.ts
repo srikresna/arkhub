@@ -31,6 +31,7 @@ import {
   resolveValidatedPlanMetadata
 } from "./journalHelpers"
 import { loadFxQuoteSpotMapForSymbol, resolveTradeExecutionFields } from "./journalSizing"
+import { lookupDeskTapeSnapshot } from "../services/watchIntradayDesk"
 export { publicJournalRoutes } from "./journalPublic"
 
 const journalIdParamSchema = t.Object({
@@ -271,6 +272,17 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
         const now = new Date()
         const spotPriceMap = yield* loadFxQuoteSpotMapForSymbol(parsed.symbol)
         const execution = resolveTradeExecutionFields(parsed, now, undefined, spotPriceMap)
+        const deskSnapshot =
+          validatedMetadata.deskSnapshot === undefined
+            ? yield* lookupDeskTapeSnapshot(parsed.symbol, execution.openedAt).pipe(
+                Effect.catchAll((err) =>
+                  Effect.logWarning("desk snapshot lookup failed; trade saved without it", {
+                    symbol: parsed.symbol,
+                    error: String(err)
+                  }).pipe(Effect.as(null))
+                )
+              )
+            : null
 
         const reviewStatus: ReviewStatus = parsed.submitForReview ? "submitted" : "private"
 
@@ -305,7 +317,11 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
                 setupTags: [...(parsed.setupTags ?? [])],
                 emotion: null,
                 notes: null,
-                metadata: { market: resolveDefaultTradeMarket(parsed.assetClass), ...validatedMetadata },
+                metadata: {
+                  market: resolveDefaultTradeMarket(parsed.assetClass),
+                  ...validatedMetadata,
+                  ...(deskSnapshot ? { deskSnapshot } : {})
+                },
                 reviewStatus,
                 submittedAt: parsed.submitForReview ? now : null
               })
@@ -438,6 +454,10 @@ export const journalRoutes = new Elysia({ name: "phark.routes.journal", prefix: 
                     ...(existing.metadata?.watchSnapshot &&
                     validatedMetadata.watchSnapshot === undefined
                       ? { watchSnapshot: existing.metadata.watchSnapshot }
+                      : {}),
+                    ...(existing.metadata?.deskSnapshot &&
+                    validatedMetadata.deskSnapshot === undefined
+                      ? { deskSnapshot: existing.metadata.deskSnapshot }
                       : {}),
                     ...validatedMetadata
                   },

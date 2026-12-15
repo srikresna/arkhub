@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowSquareOut, CheckCircle, ClipboardText, Notebook, WarningCircle } from "@phosphor-icons/react"
 import {
   computeAutoFxNotionalUsd,
-  type AssetClass, type PlanBias, type PlanPeriodType, type TradeDirection, type TradeWatchSnapshot
+  type AssetClass, type PlanBias, type PlanPeriodType, type TradeDirection, type TradeDeskSnapshot, type TradeWatchSnapshot
 } from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
 import {
@@ -279,6 +279,7 @@ type CrmWatchSnapshotWithAssetClass = TradeWatchSnapshot & {
 
 type CrmTradeMetadataWithWatch = CreateCrmTradePayload["metadata"] & {
   readonly watchSnapshot?: CrmWatchSnapshotWithAssetClass | null
+  readonly deskSnapshot?: TradeDeskSnapshot | null
 }
 
 interface CrmBridgeActionsProps {
@@ -295,6 +296,7 @@ interface CrmBridgeActionsProps {
   readonly triggerLabelId?: string
   readonly triggerLabelEn?: string
   readonly triggerVariant?: "phi" | "outline" | "secondary"
+  readonly deskSnapshot?: () => TradeDeskSnapshot
 }
 
 export function CrmBridgeActions({
@@ -310,7 +312,8 @@ export function CrmBridgeActions({
   fxSpotRates: explicitFxSpotRates = null,
   triggerLabelId,
   triggerLabelEn,
-  triggerVariant = "outline"
+  triggerVariant = "outline",
+  deskSnapshot: buildDeskSnapshot
 }: CrmBridgeActionsProps) {
   const { locale } = useTerminal()
   const isId = locale === "id"
@@ -347,6 +350,7 @@ export function CrmBridgeActions({
   const [sizing, setSizing] = useState<CrmBridgeSizingDraft>(EMPTY_CRM_SIZING_DRAFT)
   const [stopLossHint, setStopLossHint] = useState<string | null>(null)
   const [capturedAt, setCapturedAt] = useState<string>(() => new Date().toISOString())
+  const [capturedDeskSnapshot, setCapturedDeskSnapshot] = useState<TradeDeskSnapshot | null>(null)
   const [feedback, setFeedback] = useState<{ readonly kind: "ok" | "err"; readonly msg: string } | null>(null)
 
   const liveWatchSnapshot = useMemo<CrmWatchSnapshotWithAssetClass>(() => {
@@ -414,6 +418,7 @@ export function CrmBridgeActions({
     setBias(defaultBias)
     setDirection(defaultDir)
     setCapturedAt(new Date().toISOString())
+    setCapturedDeskSnapshot(buildDeskSnapshot ? buildDeskSnapshot() : null)
     setNarrative(buildMacroNarrative())
     const range52wText =
       typeof asset.price_eod?.range_52w_pos_pct === "number" &&
@@ -553,7 +558,8 @@ export function CrmBridgeActions({
         bias: `${humanizeStatusToken(marketLabel)} · ${liveVerdict} (${formatSigned(liveScore, 0)}) · ${quadrant ?? "Macro"}`,
         narrative: narrative.trim(),
         confluence: keyLevels.trim() || undefined,
-        watchSnapshot: liveWatchSnapshot
+        watchSnapshot: liveWatchSnapshot,
+        ...(capturedDeskSnapshot ? { deskSnapshot: capturedDeskSnapshot } : {})
       }
       journalMutation.mutate({
         assetClass,

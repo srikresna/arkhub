@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test"
 import {
   DAILY_DESK_IDS,
+  aggregateDeskLedger,
   buildDeskCardVerdict,
+  buildDeskSizing,
+  buildDeskTradeSnapshot,
   buildJournalRiskInputs,
   deskTradingDayStartUtc,
   normalizeJournalSymbolToDeskId,
@@ -9,8 +12,10 @@ import {
   toDeskSwingView,
   type DeskCardVerdictInput,
   type DeskJournalTrade,
+  type DeskLedgerRow,
   type DeskSwingView
 } from "./watchDailyDesk"
+import type { TradeDeskSnapshot } from "./schemas"
 import type { DailyActionSheetItem } from "./watchDecisionRules"
 import type {
   WatchDeskContextInstrument,
@@ -125,40 +130,170 @@ describe("deskTradingDayStartUtc parity with Python desk_spec", () => {
   })
 })
 
+const USD_EXPOSED = DAILY_DESK_IDS.filter((id) => !/^(EUR|GBP|AUD|NZD|CAD|CHF)(EUR|GBP|JPY|AUD|NZD|CAD|CHF)$/.test(id))
+
 describe("resolveEventDeskIds", () => {
-  test("maps currencies to affected desk instruments", () => {
-    expect(DAILY_DESK_IDS).toEqual([
-      "XAUUSD",
-      "XAGUSD",
-      "XPTUSD",
-      "US100",
-      "US500",
-      "US30",
-      "BTCUSD",
-      "ETHUSD",
-      "EURUSD",
-      "GBPUSD",
-      "USDJPY",
-      "AUDUSD",
-      "DXY"
+  test("covers the 40-instrument universe", () => {
+    expect(DAILY_DESK_IDS).toHaveLength(40)
+    expect(new Set(DAILY_DESK_IDS).size).toBe(40)
+  })
+
+  test("maps an event currency to every instrument exposed to it", () => {
+    expect(resolveEventDeskIds("USD", "CPI m/m")).toEqual(USD_EXPOSED)
+    expect(resolveEventDeskIds("US", "Non-Farm Payrolls")).toEqual(USD_EXPOSED)
+    expect(resolveEventDeskIds("USD", "CPI m/m")).not.toContain("GBPJPY")
+    expect(resolveEventDeskIds("JPY", "Tokyo CPI")).toEqual([
+      "USDJPY", "DXY", "EURJPY", "GBPJPY", "AUDJPY", "NZDJPY", "CADJPY", "CHFJPY"
     ])
-    expect(resolveEventDeskIds("USD", "CPI m/m")).toEqual([...DAILY_DESK_IDS])
-    expect(resolveEventDeskIds("US", "Non-Farm Payrolls")).toEqual([...DAILY_DESK_IDS])
-    expect(resolveEventDeskIds("EUR", "ECB Press Conference")).toEqual(["EURUSD", "DXY"])
-    expect(resolveEventDeskIds("GBP", "BoE Rate Decision")).toEqual(["GBPUSD", "DXY"])
-    expect(resolveEventDeskIds("JPY", "Tokyo CPI")).toEqual(["USDJPY", "DXY"])
-    expect(resolveEventDeskIds("AUD", "RBA Statement")).toEqual(["AUDUSD"])
-    expect(resolveEventDeskIds("CNY", "China GDP")).toEqual(["AUDUSD", "XAGUSD"])
-    expect(resolveEventDeskIds("CAD", "BOC Rate Statement")).toEqual(["DXY"])
-    expect(resolveEventDeskIds("CHF", "SNB Policy Rate")).toEqual(["DXY"])
-    expect(resolveEventDeskIds("NZD", "RBNZ Rate Decision")).toEqual([])
+    expect(resolveEventDeskIds("NZD", "RBNZ Rate Decision")).toEqual([
+      "NZDUSD", "EURNZD", "GBPNZD", "AUDNZD", "NZDJPY", "NZDCAD", "NZDCHF"
+    ])
+    expect(resolveEventDeskIds("CAD", "BOC Rate Statement")).toContain("USDCAD")
+    expect(resolveEventDeskIds("CAD", "BOC Rate Statement")).toContain("DXY")
+    expect(resolveEventDeskIds("CNY", "China GDP")).toEqual([
+      "XAGUSD", "HG1", "AUDUSD", "EURAUD", "GBPAUD", "AUDJPY", "AUDCAD", "AUDCHF", "AUDNZD"
+    ])
     expect(resolveEventDeskIds("", "Unknown release")).toEqual([])
   })
 
-  test("falls back to title currency tokens when country is ambiguous", () => {
-    expect(resolveEventDeskIds("", "US ISM Manufacturing PMI")).toEqual([...DAILY_DESK_IDS])
-    expect(resolveEventDeskIds("", "EUR Core CPI")).toEqual(["EURUSD", "DXY"])
+  test("oil titles add WTI and Brent; title tokens are the fallback", () => {
+    expect(resolveEventDeskIds("USD", "Crude Oil Inventories")).toEqual(USD_EXPOSED)
+    expect(resolveEventDeskIds("", "OPEC Meeting")).toEqual(["CL1", "BZ1"])
+    expect(resolveEventDeskIds("CAD", "Crude oil exports")).toContain("CL1")
+    expect(resolveEventDeskIds("", "US ISM Manufacturing PMI")).toEqual(USD_EXPOSED)
+    expect(resolveEventDeskIds("", "EUR Core CPI")).toContain("EURGBP")
     expect(resolveEventDeskIds("", "Some release")).toEqual([])
+  })
+
+  test("journal aliases resolve the new instruments", () => {
+    expect(normalizeJournalSymbolToDeskId("USOIL")).toBe("CL1")
+    expect(normalizeJournalSymbolToDeskId("UKOIL")).toBe("BZ1")
+    expect(normalizeJournalSymbolToDeskId("COPPER")).toBe("HG1")
+    expect(normalizeJournalSymbolToDeskId("gbpjpy")).toBe("GBPJPY")
+    expect(normalizeJournalSymbolToDeskId("CL=F")).toBe("CL1")
+  })
+})
+
+describe("buildDeskSizing", () => {
+  const base = {
+    deskId: "XAUUSD",
+    group: "METALS" as const,
+    price: 2000,
+    direction: "LONG" as const,
+    invalidationLevel: 1980,
+    atr14: 30,
+    sigma1dPct: 1,
+    equityUsd: 10_000,
+    riskPct: 1,
+    sizeScalar: 0.5,
+    spotPrices: {}
+  }
+
+  test("metals: swing stop, oz units and 100 oz lots", () => {
+    const res = buildDeskSizing(base)
+    if (!res.ok) throw new Error(res.reason)
+    expect(res.sizing.stopSource).toBe("SWING_INVALIDATION")
+    expect(res.sizing.stopPrice).toBe(1980)
+    expect(res.sizing.riskUsd).toBe(50)
+    expect(res.sizing.units).toBe(2.5)
+    expect(res.sizing.sizeUnit).toBe("oz")
+    expect(res.sizing.lots).toBe(0.025)
+    expect(res.sizing.stopDistanceSigma).toBe(1)
+    expect(res.sizing.leverage).toBe(0.5)
+  })
+
+  test("invalidation on the wrong side falls back to 1.5x ATR; no direction keeps size but no stop price", () => {
+    const wrongSide = buildDeskSizing({ ...base, invalidationLevel: 2010 })
+    if (!wrongSide.ok) throw new Error(wrongSide.reason)
+    expect(wrongSide.sizing.stopSource).toBe("ATR_1_5X")
+    expect(wrongSide.sizing.stopPrice).toBe(1955)
+    const noDir = buildDeskSizing({ ...base, direction: null })
+    if (!noDir.ok) throw new Error(noDir.reason)
+    expect(noDir.sizing.stopPrice).toBeNull()
+    expect(noDir.sizing.units).toBeCloseTo(50 / 45, 4)
+  })
+
+  test("FX: USDJPY and GBPJPY convert JPY risk to USD", () => {
+    const usdjpy = buildDeskSizing({
+      ...base, deskId: "USDJPY", group: "FX", price: 150, direction: "SHORT", invalidationLevel: 151.5, sizeScalar: 1
+    })
+    if (!usdjpy.ok) throw new Error(usdjpy.reason)
+    expect(usdjpy.sizing.sizeUnit).toBe("base_ccy")
+    expect(usdjpy.sizing.units).toBeCloseTo(100 / (1.5 / 150), 0)
+    expect(usdjpy.sizing.lotSize).toBe(100_000)
+    const gbpjpy = buildDeskSizing({
+      ...base, deskId: "GBPJPY", group: "FX_CROSS", price: 190, direction: "LONG", invalidationLevel: 189,
+      sizeScalar: 1, spotPrices: { USDJPY: 150 }
+    })
+    if (!gbpjpy.ok) throw new Error(gbpjpy.reason)
+    expect(gbpjpy.sizing.units).toBeCloseTo(100 / (1 / 150), 0)
+  })
+
+  test("indices size in USD per point", () => {
+    const res = buildDeskSizing({
+      ...base, deskId: "US500", group: "INDICES", price: 7000, invalidationLevel: 6950, sizeScalar: 1
+    })
+    if (!res.ok) throw new Error(res.reason)
+    expect(res.sizing.sizeUnit).toBe("usd_per_point")
+    expect(res.sizing.units).toBe(2)
+    expect(res.sizing.lots).toBeNull()
+  })
+
+  test("unavailable reasons", () => {
+    expect(buildDeskSizing({ ...base, price: null })).toEqual({ ok: false, reason: "NO_PRICE" })
+    expect(buildDeskSizing({ ...base, equityUsd: null })).toEqual({ ok: false, reason: "NO_EQUITY" })
+    expect(buildDeskSizing({ ...base, riskPct: 0 })).toEqual({ ok: false, reason: "NO_EQUITY" })
+    expect(buildDeskSizing({ ...base, sizeScalar: 0 })).toEqual({ ok: false, reason: "SIZE_ZERO" })
+    expect(buildDeskSizing({ ...base, invalidationLevel: null, atr14: null })).toEqual({ ok: false, reason: "NO_STOP" })
+  })
+})
+
+describe("desk ledger", () => {
+  const snap = (overrides: Partial<TradeDeskSnapshot> = {}): TradeDeskSnapshot => ({
+    ...buildDeskTradeSnapshot({
+      deskId: "XAUUSD",
+      capturedAt: new Date("2026-12-16T03:00:00Z"),
+      live: makeLive({ changeSigma: 0.4, rangeBucket: "p20-50" }),
+      verdict: null,
+      swing: null,
+      riskGate: "FULL",
+      minutesToNextEvent: 30
+    }),
+    ...overrides
+  })
+
+  test("snapshot builder marks server facts without a tone", () => {
+    const s = snap()
+    expect(s.source).toBe("SERVER_TAPE")
+    expect(s.tone).toBeNull()
+    expect(s.rangeBucket).toBe("p20-50")
+  })
+
+  test("aggregates by tone, stretch, range and event with CIs", () => {
+    const rows: DeskLedgerRow[] = [
+      { r: 2, direction: "long", snapshot: snap({ tone: "GO", changeSigma: 1.8 }) },
+      { r: -1, direction: "long", snapshot: snap({ tone: "GO", changeSigma: -1.6 }) },
+      { r: 1, direction: "short", snapshot: snap({ tone: "CAUTION", changeSigma: -2, minutesToNextEvent: 500 }) },
+      { r: -1, direction: "long", snapshot: null }
+    ]
+    const out = aggregateDeskLedger(rows, new Date("2026-12-16T00:00:00Z"))
+    expect(out.totalClosed).toBe(4)
+    expect(out.withSnapshot).toBe(3)
+    const go = out.byTone.find((c) => c.key === "GO")!
+    expect(go.n).toBe(2)
+    expect(go.avgR).toBe(0.5)
+    expect(go.winRate).toBe(0.5)
+    expect(go.winRateLo).toBeGreaterThan(0)
+    expect(go.avgRLo).not.toBeNull()
+    const caution = out.byTone.find((c) => c.key === "CAUTION")!
+    expect(caution.avgRLo).toBeNull()
+    expect(out.byTone.find((c) => c.key === "UNKNOWN")!.n).toBe(1)
+    expect(out.byStretch.find((c) => c.key === "STRETCHED_WITH")!.n).toBe(2)
+    expect(out.byStretch.find((c) => c.key === "STRETCHED_AGAINST")!.n).toBe(1)
+    expect(out.byEventProximity.find((c) => c.key === "WITHIN_60M")!.n).toBe(2)
+    expect(out.byEventProximity.find((c) => c.key === "CLEAR")!.n).toBe(1)
+    expect(out.byRangeBucket.find((c) => c.key === "p20-50")!.n).toBe(3)
+    expect(out.minNForInference).toBe(20)
   })
 })
 

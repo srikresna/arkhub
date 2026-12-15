@@ -4,6 +4,7 @@ import type {
   PortfolioStressResult,
   WatchDomainName,
   WatchIntradayDailyState,
+  WatchDeskLedgerResponse,
   WatchIntradayDeskContextResponse,
   WatchIntradayHealthResponse,
   WatchLiveQuote,
@@ -11,6 +12,7 @@ import type {
   WatchUiMode,
   WatchUserPreferencesDto
 } from "@phark/shared"
+import { aggregateDeskLedger } from "@phark/shared"
 import type {
   CreateCrmPlanPayload,
   CreateCrmTradePayload,
@@ -300,6 +302,10 @@ export const watchApi = {
       })
     }
     return getJson<WatchIntradayDeskContextResponse>("/api/watch/intraday/desk-context", signal)
+  },
+  intradayDeskLedger: (signal?: SignalArg) => {
+    if (isTerminalPreviewMode()) return Promise.resolve(aggregateDeskLedger([], new Date()))
+    return getJson<WatchDeskLedgerResponse>("/api/watch/intraday/desk-ledger", signal)
   },
   compute: (
     payload: { readonly params?: Partial<CalcParams>; readonly symbol?: string | null },

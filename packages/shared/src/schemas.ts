@@ -324,6 +324,30 @@ export const TradeWatchSnapshotSchema = Schema.Struct({
 })
 export type TradeWatchSnapshot = typeof TradeWatchSnapshotSchema.Type
 
+const FiniteOrNull = Schema.NullOr(Schema.Number.pipe(Schema.finite()))
+
+export const TradeDeskSnapshotSchema = Schema.Struct({
+  v: Schema.Literal(1),
+  deskId: Schema.String.pipe(Schema.maxLength(16)),
+  capturedAt: Schema.String,
+  source: Schema.Literal("TERMINAL_DESK", "SERVER_TAPE"),
+  tone: Schema.NullOr(Schema.Literal("GO", "CAUTION", "STOP", "OFF")),
+  reasonCodes: Schema.Array(Schema.String.pipe(Schema.maxLength(64))).pipe(Schema.maxItems(24)),
+  sizeScalar: FiniteOrNull,
+  swingBucket: Schema.NullOr(Schema.String.pipe(Schema.maxLength(32))),
+  swingDirection: Schema.NullOr(Schema.Literal("LONG", "SHORT", "FLAT")),
+  riskGate: Schema.NullOr(Schema.String.pipe(Schema.maxLength(32))),
+  minutesToNextEvent: FiniteOrNull,
+  price: FiniteOrNull,
+  priceSource: Schema.NullOr(Schema.String.pipe(Schema.maxLength(32))),
+  changeSigma: FiniteOrNull,
+  rangeUsedPct: FiniteOrNull,
+  rangeBucket: Schema.NullOr(Schema.String.pipe(Schema.maxLength(16))),
+  openLocation: Schema.NullOr(Schema.String.pipe(Schema.maxLength(16))),
+  liveStatus: Schema.Array(Schema.String.pipe(Schema.maxLength(32))).pipe(Schema.maxItems(16))
+})
+export type TradeDeskSnapshot = typeof TradeDeskSnapshotSchema.Type
+
 export const TradeMetadataSchema = Schema.Struct({
   market: Schema.optional(TradeMarketSchema),
   bias: Schema.optional(Schema.String),
@@ -338,7 +362,8 @@ export const TradeMetadataSchema = Schema.Struct({
   playbookChecklistChecked: Schema.optional(Schema.Array(Schema.String)),
   tradingRulesChecked: Schema.optional(Schema.Array(Schema.String)),
   share: Schema.optional(TradeShareConfigSchema),
-  watchSnapshot: Schema.optional(Schema.NullOr(TradeWatchSnapshotSchema))
+  watchSnapshot: Schema.optional(Schema.NullOr(TradeWatchSnapshotSchema)),
+  deskSnapshot: Schema.optional(Schema.NullOr(TradeDeskSnapshotSchema))
 }).pipe(
   Schema.filter((meta) => {
     const hasDailyPlan = Boolean(meta.dailyPlanId?.trim())

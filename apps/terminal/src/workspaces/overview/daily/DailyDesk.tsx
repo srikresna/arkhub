@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { DAILY_DESK_IDS, normalizeJournalSymbolToDeskId } from "@phark/shared"
+import {
+  DAILY_DESK_IDS,
+  buildDeskTradeSnapshot,
+  normalizeJournalSymbolToDeskId,
+  type WatchDeskGroup
+} from "@phark/shared"
 import { useTerminal } from "@/context/TerminalContext"
-import { useCrmSync } from "@/components/CrmBridgeActions"
+import { CrmBridgeActions, useCrmSync, type CrmBridgeSizingPrefill } from "@/components/CrmBridgeActions"
+import type { AssetImpactItem } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { crmApi, marketApi, watchApi, watchI101Api } from "@/lib/api"
 import { useLiveTapeState } from "@/lib/liveTapeStore"
@@ -10,17 +16,31 @@ import { DailyDeskHeader } from "./DailyDeskHeader"
 import { DailyDeskEventRail } from "./DailyDeskEventRail"
 import { DailyDeskContextPanel } from "./DailyDeskContextPanel"
 import { DeskInstrumentCard } from "./DeskInstrumentCard"
+import { DeskBoard } from "./DeskBoard"
+import { DailyDeskLedgerPanel } from "./DailyDeskLedgerPanel"
 import {
+  DESK_EQUITY_STORAGE_KEY,
   DESK_GROUP_TABS,
+  DESK_RISK_STORAGE_KEY,
   buildDeskCardModel,
   buildDeskKillzoneSummary,
   buildDeskRiskView,
   buildNextCfdOffsets,
+  deskIdToTerminalSymbol,
   formatAgeFromIso,
+  latestJournalEquity,
+  readStoredDeskSizingSettings,
   readStoredOverviewMode,
+  selectFocusDeskIds,
   shouldFetchNextMarketWeek,
+  sortDeskBoardModels,
   summarizeDeskFeeds,
+  writeStoredDeskSizingSetting,
   writeStoredOverviewMode,
+  type DeskBoardSortKey,
+  type DeskCardModel,
+  type DeskGroupTabId,
+  type DeskSizingSettings,
   type OverviewHorizonMode
 } from "./deskModel"
 import {
@@ -34,12 +54,15 @@ import {
 import { normalizeDecisionSheetResponse } from "../dailyActionSheetHelpers"
 
 export function DailyDesk() {
-  const { locale, openAssetDeepDive, setPage, watchlist } = useTerminal()
+  const { locale, openAssetDeepDive, setPage, watchlist, toggleWatchlistSymbol } = useTerminal()
   const queryClient = useQueryClient()
   const isId = locale === "id"
   const tape = useLiveTapeState()
   const [now, setNow] = useState(() => new Date())
-  const [groupTab, setGroupTab] = useState<"ALL" | "METALS" | "INDICES" | "CRYPTO" | "FX">("ALL")
+  const [groupTab, setGroupTab] = useState<DeskGroupTabId>("ALL")
+  const [sortKey, setSortKey] = useState<DeskBoardSortKey>("status")
+  const [expandedDeskId, setExpandedDeskId] = useState<string | null>(null)
+  const [storedSizing, setStoredSizing] = useState<DeskSizingSettings>(() => readStoredDeskSizingSettings())
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000)
@@ -118,7 +141,7 @@ export function DailyDesk() {
     return new Set(source)
   }, [instruments])
   const deskGroupById = useMemo(() => {
-    const out: Record<string, "METALS" | "INDICES" | "CRYPTO" | "FX"> = {}
+    const out: Record<string, WatchDeskGroup> = {}
     for (const inst of instruments) out[inst.deskId] = inst.group
     return out
   }, [instruments])
@@ -166,14 +189,18 @@ export function DailyDesk() {
     [watchlist]
   )
 
-  const filteredInstruments = useMemo(
-    () => instruments.filter((inst) => groupTab === "ALL" || inst.group === groupTab),
-    [instruments, groupTab]
+  const journalEquity = useMemo(() => latestJournalEquity(allTrades), [allTrades])
+  const sizingSettings = useMemo<DeskSizingSettings>(
+    () => ({
+      equityUsd: storedSizing.equityUsd ?? journalEquity,
+      riskPct: storedSizing.riskPct
+    }),
+    [storedSizing, journalEquity]
   )
 
-  const cards = useMemo(
+  const allCards = useMemo(
     () =>
-      filteredInstruments.map((instrument) => {
+      instruments.map((instrument) => {
         const live = liveByDeskId[instrument.deskId] ?? null
         const swing = findDeskSwingView(sheetItems, instrument.swingSymbol)
         const nextEvent = findNextDeskEvent(railItems, instrument.deskId, now.getTime())
@@ -185,11 +212,126 @@ export function DailyDesk() {
           risk: riskView,
           cfdOffset: cfdOffsets[instrument.deskId] ?? null,
           isId,
-          watchlisted: watchlistSet.has(instrument.deskId)
+          watchlisted: watchlistSet.has(instrument.deskId),
+          sizingSettings,
+          spotPrices: livePriceByDeskId
         })
       }),
-    [filteredInstruments, liveByDeskId, sheetItems, railItems, now, riskView, cfdOffsets, isId, watchlistSet]
+    [
+      instruments,
+      liveByDeskId,
+      sheetItems,
+      railItems,
+      now,
+      riskView,
+      cfdOffsets,
+      isId,
+      watchlistSet,
+      sizingSettings,
+      livePriceByDeskId
+    ]
   )
+
+  const focusCards = useMemo(() => {
+    const ids = selectFocusDeskIds(
+      allCards.map((card) => card.instrument.deskId),
+      watchlist,
+      openTrades.map((trade) => trade.symbol)
+    )
+    const byId = new Map(allCards.map((card) => [card.instrument.deskId, card]))
+    return ids.flatMap((id) => byId.get(id) ?? [])
+  }, [allCards, watchlist, openTrades])
+
+  const boardCards = useMemo(
+    () =>
+      sortDeskBoardModels(
+        allCards.filter((card) => groupTab === "ALL" || card.instrument.group === groupTab),
+        sortKey
+      ),
+    [allCards, groupTab, sortKey]
+  )
+
+  const impactAssets = bootstrapQuery.data?.impact?.assets ?? []
+  const assetsBySymbol = useMemo(
+    () => new Map(impactAssets.map((asset) => [asset.symbol.toUpperCase(), asset])),
+    [impactAssets]
+  )
+  const regimeScore = bootstrapQuery.data?.impact?.macro_backdrop.regime_score ?? null
+  const quadrant = bootstrapQuery.data?.impact?.macro_backdrop.quadrant ?? null
+
+  const resolveImpactAsset = (model: DeskCardModel): AssetImpactItem | null =>
+    assetsBySymbol.get((model.instrument.swingSymbol ?? deskIdToTerminalSymbol(model.instrument.deskId)).toUpperCase()) ??
+    null
+
+  const renderJournalAction = (model: DeskCardModel) => {
+    const asset = resolveImpactAsset(model)
+    if (!asset) return null
+    const sizing = model.sizing.ok ? model.sizing.sizing : null
+    const entry = model.live?.price ?? null
+    const prefill: CrmBridgeSizingPrefill = {
+      entryPrice: entry,
+      stopLoss: sizing?.stopPrice ?? null,
+      riskAmount: sizing?.riskUsd ?? null,
+      positionSize: sizing ? (sizing.lots ?? sizing.units) : null,
+      sizeUnit: sizing ? (sizing.lots !== null ? "lots" : sizing.sizeUnit === "coin" ? "coins" : "units") : null,
+      contractMultiplier: sizing ? (sizing.lotSize ?? 1) : null,
+      accountEquityAtEntry: sizingSettings.equityUsd,
+      ...(model.swing && model.swing.direction !== "FLAT"
+        ? { direction: model.swing.direction === "SHORT" ? ("short" as const) : ("long" as const) }
+        : {})
+    }
+    return (
+      <CrmBridgeActions
+        asset={asset}
+        liveScore={asset.score}
+        liveVerdict={asset.verdict}
+        regimeScore={regimeScore}
+        quadrant={quadrant}
+        sizingPrefill={prefill}
+        deskSnapshot={() =>
+          buildDeskTradeSnapshot({
+            deskId: model.instrument.deskId,
+            capturedAt: new Date(),
+            live: model.live,
+            verdict: model.verdict,
+            swing: model.swing,
+            riskGate: riskView?.breaker.gate ?? null,
+            minutesToNextEvent: model.nextEvent?.minutesUntil ?? null
+          })
+        }
+        compactJournalOnly
+        triggerLabelId="Catat trade"
+        triggerLabelEn="Log trade"
+        triggerVariant="outline"
+      />
+    )
+  }
+
+  const toggleWatch = (deskId: string) => toggleWatchlistSymbol(deskIdToTerminalSymbol(deskId))
+
+  const renderCard = (model: DeskCardModel) => (
+    <DeskInstrumentCard
+      key={model.instrument.deskId}
+      model={model}
+      isId={isId}
+      onOpenDeepDive={openAssetDeepDive}
+      onSaveCfdOffset={saveCfdOffset}
+      onToggleWatch={toggleWatch}
+      journalAction={renderJournalAction(model)}
+      journalDisabledReason={
+        isId ? "belum ada data analisis untuk dicatat" : "no analysis data to log yet"
+      }
+    />
+  )
+
+  const updateSizing = (field: "equityUsd" | "riskPct", raw: string) => {
+    const trimmed = raw.trim().replace(",", ".")
+    const parsed = trimmed === "" ? null : Number(trimmed)
+    const max = field === "riskPct" ? 20 : Number.POSITIVE_INFINITY
+    if (parsed !== null && !(Number.isFinite(parsed) && parsed > 0 && parsed <= max)) return
+    writeStoredDeskSizingSetting(field === "equityUsd" ? DESK_EQUITY_STORAGE_KEY : DESK_RISK_STORAGE_KEY, parsed)
+    setStoredSizing((prev) => ({ ...prev, [field]: parsed }))
+  }
 
   const saveCfdOffset = async (deskId: string, raw: string): Promise<boolean> => {
     const current = bootstrapQuery.data?.preferences?.cfdOffsets ?? {}
@@ -234,6 +376,9 @@ export function DailyDesk() {
         feeds={feeds}
         sseDisconnected={tape.sseDisconnected}
         feedStale={tape.feedStale}
+        sizingSettings={sizingSettings}
+        equityFromJournal={storedSizing.equityUsd === null && journalEquity !== null}
+        onSizingChange={updateSizing}
       />
 
       <DailyDeskEventRail
@@ -245,7 +390,29 @@ export function DailyDesk() {
         onOpenCalendar={() => setPage("events_calendar")}
       />
 
-      <section aria-label={isId ? "Kartu instrumen" : "Instrument cards"} className="space-y-2.5">
+      {instruments.length > 0 ? (
+        <section aria-label={isId ? "Fokus" : "Focus"} className="space-y-2.5">
+          <h2 className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--ink-secondary)] uppercase">
+            {isId ? "Fokus" : "Focus"}{" "}
+            <span className="font-normal normal-case text-[var(--ink-muted)]">
+              {isId ? "· watchlist + posisi terbuka" : "· watchlist + open positions"}
+            </span>
+          </h2>
+          {focusCards.length > 0 ? (
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+              {focusCards.map((model) => renderCard(model))}
+            </div>
+          ) : (
+            <p className="rounded-[6px] border border-border bg-card p-3 text-[11px] text-[var(--ink-muted)]">
+              {isId
+                ? "Belum ada instrumen fokus. Tandai bintang di papan untuk menambahkannya ke watchlist."
+                : "No focus instruments yet. Star a row on the board to add it to your watchlist."}
+            </p>
+          )}
+        </section>
+      ) : null}
+
+      <section aria-label={isId ? "Papan instrumen" : "Instrument board"} className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1">
             {DESK_GROUP_TABS.map((tab) => (
@@ -280,19 +447,20 @@ export function DailyDesk() {
               : contextMissingReason}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-            {cards.map((model) => (
-              <DeskInstrumentCard
-                key={model.instrument.deskId}
-                model={model}
-                isId={isId}
-                onOpenDeepDive={openAssetDeepDive}
-                onSaveCfdOffset={saveCfdOffset}
-              />
-            ))}
-          </div>
+          <DeskBoard
+            models={boardCards}
+            isId={isId}
+            sortKey={sortKey}
+            onSortChange={setSortKey}
+            expandedDeskId={expandedDeskId}
+            onToggleExpand={(deskId) => setExpandedDeskId((prev) => (prev === deskId ? null : deskId))}
+            onToggleWatch={toggleWatch}
+            renderCard={renderCard}
+          />
         )}
       </section>
+
+      <DailyDeskLedgerPanel isId={isId} />
 
       <DailyDeskContextPanel
         isId={isId}

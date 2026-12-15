@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
 import {
   formatFixedNumber,
   formatRiskGateLabel,
@@ -7,7 +8,8 @@ import {
   riskGateVariant,
   type DeskFeedSummary,
   type DeskKillzoneSummary,
-  type DeskRiskView
+  type DeskRiskView,
+  type DeskSizingSettings
 } from "./deskModel"
 
 export interface DailyDeskHeaderProps {
@@ -19,6 +21,9 @@ export interface DailyDeskHeaderProps {
   readonly feeds: DeskFeedSummary
   readonly sseDisconnected: boolean
   readonly feedStale: boolean
+  readonly sizingSettings: DeskSizingSettings
+  readonly equityFromJournal: boolean
+  readonly onSizingChange: (field: "equityUsd" | "riskPct", raw: string) => void
 }
 
 export function DailyDeskHeader({
@@ -29,7 +34,10 @@ export function DailyDeskHeader({
   riskUnavailableReason,
   feeds,
   sseDisconnected,
-  feedStale
+  feedStale,
+  sizingSettings,
+  equityFromJournal,
+  onSizingChange
 }: DailyDeskHeaderProps) {
   const breaker = risk?.breaker ?? null
   return (
@@ -108,6 +116,40 @@ export function DailyDeskHeader({
               </span>
             </>
           )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 font-mono-num text-[10px] text-[var(--ink-secondary)]">
+          <label className="inline-flex items-center gap-1">
+            {isId ? "Ekuitas $" : "Equity $"}
+            <Input
+              key={`eq-${sizingSettings.equityUsd ?? "none"}`}
+              defaultValue={sizingSettings.equityUsd !== null ? String(sizingSettings.equityUsd) : ""}
+              onBlur={(event) => onSizingChange("equityUsd", event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur()
+              }}
+              inputMode="decimal"
+              placeholder={isId ? "isi" : "enter"}
+              className="h-6 w-24 font-mono-num text-[11px]"
+            />
+          </label>
+          <label className="inline-flex items-center gap-1">
+            {isId ? "Risiko %" : "Risk %"}
+            <Input
+              key={`rk-${sizingSettings.riskPct ?? "none"}`}
+              defaultValue={sizingSettings.riskPct !== null ? String(sizingSettings.riskPct) : ""}
+              onBlur={(event) => onSizingChange("riskPct", event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur()
+              }}
+              inputMode="decimal"
+              placeholder="1"
+              className="h-6 w-14 font-mono-num text-[11px]"
+            />
+          </label>
+          {equityFromJournal ? (
+            <span className="text-[var(--ink-muted)]">{isId ? "ekuitas dari jurnal terakhir" : "equity from latest journal trade"}</span>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">

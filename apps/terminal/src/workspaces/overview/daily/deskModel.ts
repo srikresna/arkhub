@@ -1,5 +1,7 @@
 import {
   buildDeskCardVerdict,
+  buildDeskSizing,
+  normalizeJournalSymbolToDeskId,
   buildJournalRiskInputs,
   computePodShopDailyCircuitBreaker,
   formatMinutesDuration,
@@ -7,6 +9,9 @@ import {
   getKillzoneSnapshot,
   type DeskJournalRiskMeta,
   type DeskJournalTrade,
+  type DeskSizeUnit,
+  type DeskSizingResult,
+  type DeskSizingUnavailableReason,
   type DeskSwingView,
   type KillzoneSessionId,
   type PodShopCircuitBreakerResult,
@@ -61,11 +66,131 @@ export const DESK_GROUP_TABS: readonly {
   readonly enLabel: string
 }[] = [
   { id: "ALL", idLabel: "Semua", enLabel: "All" },
-  { id: "METALS", idLabel: "Metals", enLabel: "Metals" },
+  { id: "METALS", idLabel: "Logam", enLabel: "Metals" },
+  { id: "ENERGY", idLabel: "Energi", enLabel: "Energy" },
   { id: "INDICES", idLabel: "Indeks", enLabel: "Indices" },
-  { id: "CRYPTO", idLabel: "Crypto", enLabel: "Crypto" },
-  { id: "FX", idLabel: "FX", enLabel: "FX" }
+  { id: "CRYPTO", idLabel: "Kripto", enLabel: "Crypto" },
+  { id: "FX", idLabel: "FX", enLabel: "FX" },
+  { id: "FX_CROSS", idLabel: "Cross", enLabel: "Crosses" }
 ]
+
+export type DeskGroupTabId = (typeof DESK_GROUP_TABS)[number]["id"]
+
+const DESK_TO_TERMINAL_SYMBOL: Readonly<Record<string, string>> = { US100: "NQ1", US500: "ES1", US30: "YM1" }
+
+export function deskIdToTerminalSymbol(deskId: string): string {
+  return DESK_TO_TERMINAL_SYMBOL[deskId] ?? deskId
+}
+
+export function selectFocusDeskIds(
+  orderedDeskIds: readonly string[],
+  watchlistSymbols: readonly string[],
+  openTradeSymbols: readonly string[]
+): string[] {
+  const wanted = new Set<string>()
+  for (const symbol of [...watchlistSymbols, ...openTradeSymbols]) {
+    wanted.add(normalizeJournalSymbolToDeskId(symbol))
+  }
+  return orderedDeskIds.filter((id) => wanted.has(id))
+}
+
+export type DeskBoardSortKey = "status" | "changeSigma" | "rangeUsed"
+
+const TONE_SORT_RANK: Readonly<Record<"GO" | "CAUTION" | "STOP" | "OFF", number>> = {
+  GO: 0,
+  CAUTION: 1,
+  STOP: 2,
+  OFF: 3
+}
+
+export function sortDeskBoardModels(
+  models: readonly DeskCardModel[],
+  key: DeskBoardSortKey
+): DeskCardModel[] {
+  const indexed = models.map((model, index) => ({ model, index }))
+  const magnitude = (value: number | null | undefined) =>
+    typeof value === "number" && Number.isFinite(value) ? Math.abs(value) : -1
+  indexed.sort((a, b) => {
+    let diff = 0
+    if (key === "status") diff = TONE_SORT_RANK[a.model.verdict.tone] - TONE_SORT_RANK[b.model.verdict.tone]
+    else if (key === "changeSigma") diff = magnitude(b.model.live?.changeSigma) - magnitude(a.model.live?.changeSigma)
+    else diff = magnitude(b.model.live?.rangeUsedPct) - magnitude(a.model.live?.rangeUsedPct)
+    return diff !== 0 ? diff : a.index - b.index
+  })
+  return indexed.map((item) => item.model)
+}
+
+const SIZE_UNIT_LABEL: Readonly<Record<DeskSizeUnit, readonly [string, string]>> = {
+  oz: ["oz", "oz"],
+  lb: ["lb", "lb"],
+  bbl: ["barel", "bbl"],
+  usd_per_point: ["$/poin", "$/pt"],
+  coin: ["koin", "coins"],
+  base_ccy: ["unit", "units"]
+}
+
+export function formatDeskSizeUnit(unit: DeskSizeUnit, isId: boolean): string {
+  const label = SIZE_UNIT_LABEL[unit]
+  return isId ? label[0] : label[1]
+}
+
+const SIZING_REASON_TEXT: Readonly<Record<DeskSizingUnavailableReason | "GATE_PENDING", readonly [string, string]>> = {
+  NO_PRICE: ["harga live belum ada", "no live price yet"],
+  NO_STOP: ["belum ada stop (tanpa invalidasi swing dan ATR)", "no stop (no swing invalidation and no ATR)"],
+  NO_EQUITY: ["isi ekuitas dan risiko % di header", "enter equity and risk % in the header"],
+  SIZE_ZERO: ["ukuran 0× (STOP/diveto/gate kunci)", "size 0× (STOP/vetoed/locked gate)"],
+  GATE_PENDING: ["gate risiko jurnal belum termuat", "journal risk gate not loaded yet"]
+}
+
+export function formatSizingUnavailable(reason: DeskSizingUnavailableReason | "GATE_PENDING", isId: boolean): string {
+  const text = SIZING_REASON_TEXT[reason]
+  return isId ? text[0] : text[1]
+}
+
+export interface DeskSizingSettings {
+  readonly equityUsd: number | null
+  readonly riskPct: number | null
+}
+
+export const DESK_EQUITY_STORAGE_KEY = "phark_watch_sizing_equity_usd"
+export const DESK_RISK_STORAGE_KEY = "phark_watch_sizing_risk_pct"
+
+function readPositiveStorage(key: string): number | null {
+  try {
+    if (typeof window === "undefined") return null
+    const n = Number(window.localStorage.getItem(key))
+    return Number.isFinite(n) && n > 0 ? n : null
+  } catch {
+    return null
+  }
+}
+
+export function readStoredDeskSizingSettings(): DeskSizingSettings {
+  return { equityUsd: readPositiveStorage(DESK_EQUITY_STORAGE_KEY), riskPct: readPositiveStorage(DESK_RISK_STORAGE_KEY) }
+}
+
+export function writeStoredDeskSizingSetting(key: string, value: number | null): void {
+  try {
+    if (typeof window === "undefined") return
+    if (value === null) window.localStorage.removeItem(key)
+    else window.localStorage.setItem(key, String(value))
+  } catch {
+    return
+  }
+}
+
+export function latestJournalEquity(
+  trades: readonly { readonly accountEquityAtEntry?: number | null; readonly openedAt?: string | null }[]
+): number | null {
+  let best: { readonly equity: number; readonly ts: number } | null = null
+  for (const trade of trades) {
+    const equity = trade.accountEquityAtEntry
+    if (typeof equity !== "number" || !Number.isFinite(equity) || equity <= 0) continue
+    const ts = trade.openedAt ? Date.parse(trade.openedAt) : Number.NEGATIVE_INFINITY
+    if (!best || ts > best.ts) best = { equity, ts }
+  }
+  return best?.equity ?? null
+}
 
 export const OVERVIEW_MODE_STORAGE_KEY = "phark_watch_overview_mode_v1"
 export type OverviewHorizonMode = "swing" | "daily"
@@ -432,7 +557,12 @@ export interface DeskCardVerdictView {
   readonly plan: { readonly id: string; readonly en: string } | null
 }
 
+export type DeskCardSizing =
+  | DeskSizingResult
+  | { readonly ok: false; readonly reason: "GATE_PENDING" }
+
 export interface DeskCardModel {
+  readonly sizing: DeskCardSizing
   readonly instrument: WatchDeskContextInstrument
   readonly live: WatchDeskLiveInstrument | null
   readonly verdict: DeskCardVerdictView
@@ -455,6 +585,8 @@ export interface BuildDeskCardModelInput {
   readonly cfdOffset: number | null
   readonly isId: boolean
   readonly watchlisted?: boolean
+  readonly sizingSettings?: DeskSizingSettings
+  readonly spotPrices?: Readonly<Record<string, number>>
 }
 
 export function resolveDeskProbability(
@@ -509,6 +641,23 @@ export function buildDeskCardModel(input: BuildDeskCardModelInput): DeskCardMode
         ],
         plan: null
       }
+  const sizeScalar = swing ? verdict.sizeScalar : (risk?.breaker.riskScalar ?? null)
+  const sizing: DeskCardSizing =
+    !risk || sizeScalar === null
+      ? { ok: false, reason: "GATE_PENDING" }
+      : buildDeskSizing({
+          deskId: instrument.deskId,
+          group: instrument.group,
+          price: live?.price ?? null,
+          direction: swing && swing.direction !== "FLAT" ? swing.direction : null,
+          invalidationLevel: swing?.invalidationLevel ?? null,
+          atr14: instrument.atr14 ?? null,
+          sigma1dPct: instrument.sigma1dPct ?? null,
+          equityUsd: input.sizingSettings?.equityUsd ?? null,
+          riskPct: input.sizingSettings?.riskPct ?? null,
+          sizeScalar,
+          spotPrices: input.spotPrices ?? {}
+        })
   const displayPrice = applyDeskCfdOffset(live?.price ?? null, cfdOffset)
   const levels = selectDeskLevels(live?.levels ?? [], live?.price ?? null)
   const probability = resolveDeskProbability(instrument, live)
@@ -522,6 +671,7 @@ export function buildDeskCardModel(input: BuildDeskCardModelInput): DeskCardMode
         : "live price not available yet"
       : null
   return {
+    sizing,
     instrument,
     live,
     verdict,

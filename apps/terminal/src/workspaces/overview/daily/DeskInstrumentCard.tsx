@@ -1,4 +1,5 @@
-import { useState, type MouseEvent } from "react"
+import { useState, type MouseEvent, type ReactNode } from "react"
+import { Star } from "@phosphor-icons/react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -9,6 +10,8 @@ import {
   formatAgeSec,
   formatDeskPrice,
   formatDeskProbability,
+  formatDeskSizeUnit,
+  formatSizingUnavailable,
   formatDeskVerdictTone,
   formatEventCountdown,
   formatFixedNumber,
@@ -19,11 +22,12 @@ import {
   formatSigmaDistance,
   formatSwingBucket,
   type DeskCardModel,
+  type DeskCardSizing,
   type DeskRangeLadderModel
 } from "./deskModel"
 import type { WatchDeskLevel, WatchDeskLevelId } from "@phark/shared"
 
-const LEVEL_LABEL: Readonly<Record<WatchDeskLevelId, string>> = {
+export const LEVEL_LABEL: Readonly<Record<WatchDeskLevelId, string>> = {
   PDH: "PDH",
   PDL: "PDL",
   PDC: "PDC",
@@ -37,7 +41,7 @@ const LEVEL_LABEL: Readonly<Record<WatchDeskLevelId, string>> = {
   LONDON_L: "Ldn L"
 }
 
-const VERDICT_VARIANT: Readonly<Record<DeskCardModel["verdict"]["tone"], "profit" | "warn" | "loss" | "outline">> = {
+export const VERDICT_VARIANT: Readonly<Record<DeskCardModel["verdict"]["tone"], "profit" | "warn" | "loss" | "outline">> = {
   GO: "profit",
   CAUTION: "warn",
   STOP: "loss",
@@ -148,18 +152,92 @@ function LevelRow({
   )
 }
 
+const USD_FORMATTER = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })
+
+function formatQuantity(value: number): string {
+  const abs = Math.abs(value)
+  const digits = abs >= 1000 ? 0 : abs >= 10 ? 2 : abs >= 1 ? 3 : 4
+  return value.toLocaleString("en-US", { maximumFractionDigits: digits })
+}
+
+export function DeskSizingSummary({
+  sizing,
+  decimals,
+  isId,
+  compact = false
+}: {
+  readonly sizing: DeskCardSizing
+  readonly decimals: number
+  readonly isId: boolean
+  readonly compact?: boolean
+}) {
+  if (!sizing.ok) {
+    if (compact) {
+      return (
+        <span className="font-mono-num text-[10px] text-[var(--ink-muted)]" title={formatSizingUnavailable(sizing.reason, isId)}>
+          {sizing.reason === "SIZE_ZERO" ? "0×" : "—"}
+        </span>
+      )
+    }
+    return (
+      <span className="text-[10px] text-[var(--ink-muted)]">— · {formatSizingUnavailable(sizing.reason, isId)}</span>
+    )
+  }
+  const s = sizing.sizing
+  const qty = `${formatQuantity(s.units)} ${formatDeskSizeUnit(s.sizeUnit, isId)}`
+  const lots = s.lots !== null ? ` · ${formatQuantity(s.lots)} lot` : ""
+  if (compact) {
+    return (
+      <span className="font-mono-num text-[10px] text-[var(--ink-primary)]">
+        {s.lots !== null ? `${formatQuantity(s.lots)} lot` : qty} · ${USD_FORMATTER.format(s.riskUsd)}
+      </span>
+    )
+  }
+  const stopLabel =
+    s.stopSource === "SWING_INVALIDATION"
+      ? isId
+        ? "invalidasi swing"
+        : "swing invalidation"
+      : "1,5×ATR"
+  return (
+    <div className="space-y-0.5 font-mono-num text-[10px] text-[var(--ink-secondary)]">
+      <div className="text-[11px] text-[var(--ink-primary)]">
+        {qty}
+        {lots}
+      </div>
+      <div>
+        {isId ? "risiko" : "risk"} ${USD_FORMATTER.format(s.riskUsd)} · stop{" "}
+        {s.stopPrice !== null
+          ? formatDeskPrice(s.stopPrice, decimals)
+          : `±${formatDeskPrice(s.stopDistancePrice, decimals)}`}{" "}
+        ({stopLabel}, {s.stopDistanceSigma !== null ? `${s.stopDistanceSigma.toFixed(2)}σ` : `${s.stopDistancePct.toFixed(2)}%`})
+      </div>
+      <div>
+        {isId ? "nosional" : "notional"} ${USD_FORMATTER.format(s.notionalUsd)} · leverage{" "}
+        {s.leverage.toFixed(2)}×
+      </div>
+    </div>
+  )
+}
+
 export interface DeskInstrumentCardProps {
   readonly model: DeskCardModel
   readonly isId: boolean
   readonly onOpenDeepDive: (symbol: string) => void
   readonly onSaveCfdOffset: (deskId: string, raw: string) => Promise<boolean>
+  readonly onToggleWatch: (deskId: string) => void
+  readonly journalAction: ReactNode
+  readonly journalDisabledReason: string | null
 }
 
 export function DeskInstrumentCard({
   model,
   isId,
   onOpenDeepDive,
-  onSaveCfdOffset
+  onSaveCfdOffset,
+  onToggleWatch,
+  journalAction,
+  journalDisabledReason
 }: DeskInstrumentCardProps) {
   const [cfdOpen, setCfdOpen] = useState(false)
   const [cfdInput, setCfdInput] = useState(model.cfdOffset !== null ? String(model.cfdOffset) : "")
@@ -346,6 +424,13 @@ export function DeskInstrumentCard({
         ) : null}
       </div>
 
+      <div className="space-y-1 border-t border-border/70 pt-2">
+        <div className="font-mono-num text-[9px] tracking-wider text-[var(--ink-muted)] uppercase">
+          {isId ? "Ukuran posisi (risiko tetap, stop volatilitas)" : "Position size (fixed risk, volatility stop)"}
+        </div>
+        <DeskSizingSummary sizing={model.sizing} decimals={decimals} isId={isId} />
+      </div>
+
       {probability ? (
         <div className="border-t border-border/70 pt-2">
           <div className="font-mono-num text-[9px] tracking-wider text-[var(--ink-muted)] uppercase">
@@ -391,7 +476,33 @@ export function DeskInstrumentCard({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1.5" onClick={stop}>
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          onClick={stop}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          {journalAction ?? (
+            <span className="text-[10px] text-[var(--ink-muted)]">{journalDisabledReason}</span>
+          )}
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            aria-pressed={model.watchlisted}
+            aria-label={
+              model.watchlisted
+                ? isId
+                  ? `Hapus ${instrument.deskId} dari watchlist`
+                  : `Remove ${instrument.deskId} from watchlist`
+                : isId
+                  ? `Tambah ${instrument.deskId} ke watchlist`
+                  : `Add ${instrument.deskId} to watchlist`
+            }
+            className="h-6 min-h-6 px-1.5"
+            onClick={() => onToggleWatch(instrument.deskId)}
+          >
+            <Star size={12} weight={model.watchlisted ? "fill" : "regular"} />
+          </Button>
           <Button
             type="button"
             size="xs"

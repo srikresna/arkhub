@@ -308,7 +308,31 @@ export interface WatchIntradayDailyState {
   readonly displayOnly: true
 }
 
-export type WatchDeskGroup = "METALS" | "INDICES" | "CRYPTO" | "FX"
+export type WatchDeskGroup = "METALS" | "ENERGY" | "INDICES" | "CRYPTO" | "FX" | "FX_CROSS"
+
+export interface WatchDeskLedgerCell {
+  readonly key: string
+  readonly n: number
+  readonly wins: number
+  readonly winRate: number | null
+  readonly winRateLo: number | null
+  readonly winRateHi: number | null
+  readonly avgR: number | null
+  readonly avgRLo: number | null
+  readonly avgRHi: number | null
+  readonly sumR: number
+}
+
+export interface WatchDeskLedgerResponse {
+  readonly asOfUtc: string
+  readonly totalClosed: number
+  readonly withSnapshot: number
+  readonly byTone: readonly WatchDeskLedgerCell[]
+  readonly byStretch: readonly WatchDeskLedgerCell[]
+  readonly byRangeBucket: readonly WatchDeskLedgerCell[]
+  readonly byEventProximity: readonly WatchDeskLedgerCell[]
+  readonly minNForInference: number
+}
 export type WatchDeskDayBoundary = "NY17" | "NY16" | "UTC0"
 export type WatchDeskSessionId = "asia" | "london" | "nyAm" | "nyPm"
 export type WatchDeskOpenLocation = "ABOVE_PDH" | "UPPER_HALF" | "LOWER_HALF" | "BELOW_PDL"
