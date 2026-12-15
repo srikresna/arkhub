@@ -85,7 +85,7 @@ export function DeskBoard({
               <th scope="col" className="w-8 px-2 py-1.5 text-left"><span className="sr-only">Watchlist</span></th>
               <th scope="col" className="w-[17%] px-2 py-1.5 text-left">{isId ? "Instrumen" : "Instrument"}</th>
               <th scope="col" className="w-[13%] px-2 py-1.5 text-right">{isId ? "Harga · Δ" : "Price · Δ"}</th>
-              <th scope="col" className="w-[9%] px-2 py-1.5 text-right">Range</th>
+              <th scope="col" className="w-[9%] px-2 py-1.5 text-right">{isId ? "Gerak terpakai" : "Range used"}</th>
               <th scope="col" className="w-[20%] px-2 py-1.5 text-left">{isId ? "Level atas / bawah" : "Level above / below"}</th>
               <th scope="col" className="w-[10%] px-2 py-1.5 text-left">Swing</th>
               <th scope="col" className="w-[11%] px-2 py-1.5 text-left">Event</th>
@@ -165,7 +165,17 @@ export function DeskBoard({
                     </td>
                     <td className="hidden px-2 py-1.5 text-right font-mono-num text-[var(--ink-secondary)] md:table-cell">
                       <div>{live?.rangeUsedPct != null ? `${live.rangeUsedPct.toFixed(0)}%` : "—"}</div>
-                      <div className="text-[10px] text-[var(--ink-muted)]">{live?.rangeBucket ?? "—"}</div>
+                      <div className="truncate text-[10px] text-[var(--ink-muted)]">
+                        {live?.rangeBucket === "p80-95"
+                          ? isId ? "lebar" : "wide"
+                          : live?.rangeBucket === ">p95"
+                            ? isId ? "ekstrem" : "extreme"
+                            : live?.rangeBucket === "<p20"
+                              ? isId ? "sempit" : "narrow"
+                              : live?.rangeBucket
+                                ? "normal"
+                                : "—"}
+                      </div>
                     </td>
                     <td className="hidden px-2 py-1.5 font-mono-num text-[10px] text-[var(--ink-secondary)] md:table-cell">
                       <div className="truncate">↑ <LevelCell level={levels.above[0]} decimals={decimals} /></div>

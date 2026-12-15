@@ -135,7 +135,6 @@ describe("Daily Desk SSR: instrument card", () => {
         onSaveCfdOffset={async () => true}
         onToggleWatch={() => {}}
         journalAction={null}
-        journalDisabledReason="—"
       />
     )
     expect(html).toContain("Emas")
@@ -155,7 +154,7 @@ describe("Daily Desk SSR: instrument card", () => {
     expect(html).toContain("PDL")
     expect(html).toContain("60% (51%-68%)")
     expect(html).toContain("n=120")
-    expect(html).toContain("range 42%")
+    expect(html).toContain("Gerak hari ini vs gerak wajar")
     expect(html).toContain("0.50×")
   })
 
@@ -177,7 +176,6 @@ describe("Daily Desk SSR: instrument card", () => {
         onSaveCfdOffset={async () => true}
         onToggleWatch={() => {}}
         journalAction={null}
-        journalDisabledReason="—"
       />
     )
     expect(html).toContain("daemon intraday belum mengirim data instrumen ini")
@@ -187,8 +185,7 @@ describe("Daily Desk SSR: instrument card", () => {
     expect(html).not.toContain("2652.40")
     expect(html).not.toContain("EODHD_WS")
     expect(html).not.toContain("+0.00%")
-    expect(html).toContain("PDL 2635.00 · PDH 2665.00")
-    expect(html).not.toContain("range 42%")
+    expect(html).toContain("data range belum ada")
   })
 
   test("shows CFD offset chip and adjusted display price when offset is set", () => {
@@ -209,7 +206,6 @@ describe("Daily Desk SSR: instrument card", () => {
         onSaveCfdOffset={async () => true}
         onToggleWatch={() => {}}
         journalAction={null}
-        journalDisabledReason="—"
       />
     )
     expect(html).toContain("2655.90")
@@ -534,7 +530,6 @@ describe("Daily Desk v2: focus, board, sizing, ledger", () => {
         onSaveCfdOffset={async () => true}
         onToggleWatch={() => {}}
         journalAction={null}
-        journalDisabledReason="—"
       />
     )
     expect(sizedHtml).toContain("1,5×ATR")
@@ -548,11 +543,9 @@ describe("Daily Desk v2: focus, board, sizing, ledger", () => {
         onSaveCfdOffset={async () => true}
         onToggleWatch={() => {}}
         journalAction={null}
-        journalDisabledReason="belum ada data analisis untuk dicatat"
       />
     )
     expect(html).toContain("isi ekuitas dan risiko % di header")
-    expect(html).toContain("belum ada data analisis untuk dicatat")
   })
 
   test("board renders every row with status and a star toggle", () => {
@@ -580,5 +573,39 @@ describe("Daily Desk v2: ledger table", () => {
     const html = renderToStaticMarkup(<LedgerTable title="Status" cells={[cell]} minN={20} isId />)
     expect(html).toContain("belum cukup data (n&lt;20)")
     expect(html).not.toContain("67%")
+  })
+})
+
+describe("Daily Desk v2: range meters", () => {
+  test("price below yesterday's low is labelled with its distance, usage shows percent of typical range", () => {
+    const base = makeFullCardModel()
+    const model: DeskCardModel = {
+      ...base,
+      live: {
+        ...base.live!,
+        price: 2600,
+        rangeUsedPct: 120,
+        rangeBucket: "p80-95",
+        levels: [
+          { id: "PDH", price: 2665, distPct: 2.5, distSigma: 2.5, taken: false },
+          { id: "PDL", price: 2635, distPct: 1.3, distSigma: 1.3, taken: true }
+        ]
+      }
+    }
+    const html = renderToStaticMarkup(
+      <DeskInstrumentCard
+        model={model}
+        isId
+        onOpenDeepDive={() => {}}
+        onSaveCfdOffset={async () => true}
+        onToggleWatch={() => {}}
+        journalAction={null}
+      />
+    )
+    expect(html).toContain("Gerak hari ini vs gerak wajar")
+    expect(html).toContain("120%")
+    expect(html).toContain("lebar (≥ 80% hari historis)")
+    expect(html).toContain("di bawah low −1.33%")
+    expect(html).toContain("low kemarin 2635")
   })
 })

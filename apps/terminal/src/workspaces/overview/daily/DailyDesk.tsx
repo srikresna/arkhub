@@ -259,13 +259,43 @@ export function DailyDesk() {
   const regimeScore = bootstrapQuery.data?.impact?.macro_backdrop.regime_score ?? null
   const quadrant = bootstrapQuery.data?.impact?.macro_backdrop.quadrant ?? null
 
-  const resolveImpactAsset = (model: DeskCardModel): AssetImpactItem | null =>
-    assetsBySymbol.get((model.instrument.swingSymbol ?? deskIdToTerminalSymbol(model.instrument.deskId)).toUpperCase()) ??
-    null
+  const resolveImpactAsset = (model: DeskCardModel): AssetImpactItem => {
+    const { instrument, live } = model
+    const known = assetsBySymbol.get((instrument.swingSymbol ?? deskIdToTerminalSymbol(instrument.deskId)).toUpperCase())
+    if (known) return known
+    const close = live?.prevClose ?? instrument.lastClose
+    return {
+      symbol: instrument.deskId,
+      name: isId ? instrument.nameId : instrument.nameEn,
+      group: instrument.group,
+      score: 0,
+      verdict: "MIXED",
+      tailwind_count: 0,
+      headwind_count: 0,
+      verdict_id: "Tanpa model makro 20D",
+      verdict_en: "No 20D macro model",
+      price_eod:
+        close !== null
+          ? {
+              source_symbol: instrument.eodSymbol,
+              as_of: instrument.eodLastDate ?? "—",
+              close,
+              chg_1d_pct: null,
+              chg_5d_pct: null,
+              chg_20d_pct: null,
+              range_52w_pos_pct: null,
+              atr_14: instrument.atr14,
+              atr_14_pct: instrument.atr14Pct,
+              sparkline_30d: []
+            }
+          : null,
+      fast_daily_bias: null,
+      drivers: []
+    }
+  }
 
   const renderJournalAction = (model: DeskCardModel) => {
     const asset = resolveImpactAsset(model)
-    if (!asset) return null
     const sizing = model.sizing.ok ? model.sizing.sizing : null
     const entry = model.live?.price ?? null
     const prefill: CrmBridgeSizingPrefill = {
@@ -318,9 +348,6 @@ export function DailyDesk() {
       onSaveCfdOffset={saveCfdOffset}
       onToggleWatch={toggleWatch}
       journalAction={renderJournalAction(model)}
-      journalDisabledReason={
-        isId ? "belum ada data analisis untuk dicatat" : "no analysis data to log yet"
-      }
     />
   )
 

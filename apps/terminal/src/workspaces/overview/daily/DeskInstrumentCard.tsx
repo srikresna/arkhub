@@ -6,7 +6,8 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import {
-  buildDeskRangeLadderModel,
+  buildDeskRangeMeters,
+  formatRangeBucketTone,
   formatAgeSec,
   formatDeskPrice,
   formatDeskProbability,
@@ -23,7 +24,7 @@ import {
   formatSwingBucket,
   type DeskCardModel,
   type DeskCardSizing,
-  type DeskRangeLadderModel
+  type DeskRangeMeters
 } from "./deskModel"
 import type { WatchDeskLevel, WatchDeskLevelId } from "@phark/shared"
 
@@ -48,76 +49,98 @@ export const VERDICT_VARIANT: Readonly<Record<DeskCardModel["verdict"]["tone"], 
   OFF: "outline"
 }
 
-function scaleX(value: number, min: number, max: number): number {
-  return ((value - min) / (max - min)) * 200
-}
-
-function RangeLadder({ ladder }: { readonly ladder: DeskRangeLadderModel }) {
-  const x = (value: number | null) => (value === null ? null : scaleX(value, ladder.min, ladder.max))
-  const bandRect = (lo: number | null, hi: number | null, y: number) => {
-    if (lo === null || hi === null) return null
-    const x1 = x(Math.min(lo, hi))
-    const x2 = x(Math.max(lo, hi))
-    if (x1 === null || x2 === null) return null
-    return { x: x1, width: Math.max(1, x2 - x1), y }
+function RangeMetersView({
+  meters,
+  decimals,
+  isId
+}: {
+  readonly meters: DeskRangeMeters
+  readonly decimals: number
+  readonly isId: boolean
+}) {
+  const { usage, position } = meters
+  if (!usage && !position) {
+    return (
+      <p className="text-[10px] text-[var(--ink-muted)]">
+        — · {isId ? "data range belum ada" : "no range data yet"}
+      </p>
+    )
   }
-  const pdlPdh = bandRect(ladder.pdl, ladder.pdh, 4)
-  const dayBand = bandRect(ladder.dayLow, ladder.dayHigh, 14)
-  const expected = bandRect(ladder.expectedLow, ladder.expectedHigh, 24)
-  const priceX = x(ladder.price)
+  const usedClamped = usage ? Math.min(usage.usedPct, 150) : 0
+  const overflow = usage !== null && usage.usedPct > 100
+  const markerLeft =
+    position === null
+      ? null
+      : position.kind === "INSIDE"
+        ? position.fraction * 100
+        : position.kind === "ABOVE"
+          ? 100
+          : 0
   return (
-    <svg
-      viewBox="0 0 200 36"
-      role="img"
-      aria-label="Tangga range"
-      className="h-9 w-full overflow-visible"
-      preserveAspectRatio="none"
-    >
-      <line x1="0" y1="34" x2="200" y2="34" stroke="var(--border-subtle)" strokeWidth="1" />
-      {pdlPdh ? (
-        <rect
-          x={pdlPdh.x}
-          y={pdlPdh.y}
-          width={pdlPdh.width}
-          height="4"
-          rx="1"
-          fill="var(--border-strong)"
-          fillOpacity="0.55"
-        />
+    <div className="space-y-2">
+      {usage ? (
+        <div className="space-y-0.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[10px]">
+            <span className="text-[var(--ink-secondary)]">
+              {isId ? "Gerak hari ini vs gerak wajar" : "Today's range vs typical range"}
+            </span>
+            <span className="font-mono-num text-[var(--ink-primary)]">
+              {usage.usedPct.toFixed(0)}%
+              {usage.todayPct !== null && usage.expectedPct !== null
+                ? ` (${usage.todayPct.toFixed(2)}% / ${usage.expectedPct.toFixed(2)}%)`
+                : ""}
+            </span>
+          </div>
+          <div
+            className="relative h-2 w-full overflow-hidden rounded-[2px] bg-[var(--border-subtle)]"
+            role="meter"
+            aria-valuemin={0}
+            aria-valuemax={150}
+            aria-valuenow={Math.round(usedClamped)}
+            aria-label={isId ? "Range terpakai" : "Range used"}
+          >
+            <div
+              className={cn(
+                "h-full",
+                overflow ? "bg-[var(--semantic-warn)]" : "bg-[var(--accent-phi)]"
+              )}
+              style={{ width: `${(usedClamped / 150) * 100}%` }}
+            />
+            <div className="absolute inset-y-0 w-px bg-[var(--ink-primary)]" style={{ left: `${(100 / 150) * 100}%` }} />
+          </div>
+          <div className="text-[9px] text-[var(--ink-muted)]">
+            {isId ? "garis = 100% gerak wajar dari volatilitas opsi" : "line = 100% of the options-implied typical range"}
+            {usage.bucketTone ? ` · ${formatRangeBucketTone(usage.bucketTone, isId)}` : ""}
+          </div>
+        </div>
       ) : null}
-      {expected ? (
-        <rect
-          x={expected.x}
-          y={expected.y}
-          width={expected.width}
-          height="4"
-          rx="1"
-          fill="var(--accent-phi)"
-          fillOpacity="0.35"
-        />
+      {position && markerLeft !== null ? (
+        <div className="space-y-0.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[10px]">
+            <span className="text-[var(--ink-secondary)]">
+              {isId ? "Posisi harga dalam range kemarin" : "Price within yesterday's range"}
+            </span>
+            <span className="font-mono-num text-[var(--ink-primary)]">
+              {position.kind === "INSIDE"
+                ? `${(position.fraction * 100).toFixed(0)}% ${isId ? "dari low ke high" : "from low to high"}`
+                : position.kind === "ABOVE"
+                  ? `${isId ? "di atas high" : "above high"} +${position.distPct.toFixed(2)}%`
+                  : `${isId ? "di bawah low" : "below low"} −${position.distPct.toFixed(2)}%`}
+            </span>
+          </div>
+          <div className="relative h-2 w-full rounded-[2px] bg-[var(--border-subtle)]">
+            <div
+              className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--bg-card,var(--background))] bg-[var(--ink-primary)]"
+              style={{ left: `${markerLeft}%` }}
+            />
+          </div>
+          <div className="flex justify-between font-mono-num text-[9px] text-[var(--ink-muted)]">
+            <span>{isId ? "low kemarin" : "prior low"} {formatDeskPrice(position.pdl, decimals)}</span>
+            <span>{isId ? "high kemarin" : "prior high"} {formatDeskPrice(position.pdh, decimals)}</span>
+          </div>
+        </div>
       ) : null}
-      {dayBand ? (
-        <rect
-          x={dayBand.x}
-          y={dayBand.y}
-          width={dayBand.width}
-          height="4"
-          rx="1"
-          fill="var(--accent-phi)"
-          fillOpacity="0.8"
-        />
-      ) : null}
-      {priceX !== null ? (
-        <line
-          x1={priceX}
-          y1="1"
-          x2={priceX}
-          y2="33"
-          stroke="var(--ink-primary)"
-          strokeWidth="1.5"
-        />
-      ) : null}
-    </svg>
+    </div>
   )
 }
 
@@ -227,7 +250,6 @@ export interface DeskInstrumentCardProps {
   readonly onSaveCfdOffset: (deskId: string, raw: string) => Promise<boolean>
   readonly onToggleWatch: (deskId: string) => void
   readonly journalAction: ReactNode
-  readonly journalDisabledReason: string | null
 }
 
 export function DeskInstrumentCard({
@@ -236,8 +258,7 @@ export function DeskInstrumentCard({
   onOpenDeepDive,
   onSaveCfdOffset,
   onToggleWatch,
-  journalAction,
-  journalDisabledReason
+  journalAction
 }: DeskInstrumentCardProps) {
   const [cfdOpen, setCfdOpen] = useState(false)
   const [cfdInput, setCfdInput] = useState(model.cfdOffset !== null ? String(model.cfdOffset) : "")
@@ -247,7 +268,7 @@ export function DeskInstrumentCard({
   const { instrument, live, verdict, swing, nextEvent, cfdOffset, displayPrice, levels, probability } = model
   const decimals = instrument.priceDecimals
   const name = isId ? instrument.nameId : instrument.nameEn
-  const ladder = buildDeskRangeLadderModel(instrument, live)
+  const meters = buildDeskRangeMeters(instrument, live)
   const targetSymbol = instrument.swingSymbol ?? instrument.deskId
 
   const stop = (event: MouseEvent) => event.stopPropagation()
@@ -335,34 +356,9 @@ export function DeskInstrumentCard({
         <span className="text-[var(--ink-secondary)]">
           {isId ? "sisa 1σ" : "left 1σ"} {live?.remaining1SigmaPct != null ? `${live.remaining1SigmaPct.toFixed(2)}%` : "—"}
         </span>
-        <span className="text-[var(--ink-secondary)]">
-          {isId ? "range" : "range"}{" "}
-          {live?.rangeUsedPct != null ? `${live.rangeUsedPct.toFixed(0)}%` : "—"}
-          {live?.rangeBucket ? ` · ${live.rangeBucket}` : ""}
-        </span>
       </div>
 
-      {ladder ? (
-        <div className="space-y-1">
-          <RangeLadder ladder={ladder} />
-          <div className="flex flex-wrap items-center gap-x-2 font-mono-num text-[9px] text-[var(--ink-muted)]">
-            <span>
-              PDL {formatDeskPrice(ladder.pdl, decimals)} · PDH {formatDeskPrice(ladder.pdh, decimals)}
-            </span>
-            <span>
-              {isId ? "hari ini" : "today"} {formatDeskPrice(ladder.dayLow, decimals)}–
-              {formatDeskPrice(ladder.dayHigh, decimals)}
-            </span>
-            <span>
-              PDC {formatDeskPrice(ladder.prevClose, decimals)}
-            </span>
-          </div>
-        </div>
-      ) : (
-        <p className="text-[10px] text-[var(--ink-muted)]">
-          {isId ? "Tangga range — data anchor belum ada." : "Range ladder — no anchor data yet."}
-        </p>
-      )}
+      <RangeMetersView meters={meters} decimals={decimals} isId={isId} />
 
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         <div className="space-y-0.5">
@@ -481,9 +477,7 @@ export function DeskInstrumentCard({
           onClick={stop}
           onKeyDown={(event) => event.stopPropagation()}
         >
-          {journalAction ?? (
-            <span className="text-[10px] text-[var(--ink-muted)]">{journalDisabledReason}</span>
-          )}
+          {journalAction}
           <Button
             type="button"
             size="xs"

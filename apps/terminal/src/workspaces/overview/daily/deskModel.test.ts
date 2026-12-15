@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import type { WatchDeskLevel } from "@phark/shared"
 import {
   applyDeskCfdOffset,
-  buildDeskRangeLadderModel,
+  buildDeskRangeMeters,
   buildNextCfdOffsets,
   parseCfdOffsetInput,
   resolveDeskCfdOffset,
@@ -83,8 +83,8 @@ describe("Daily Desk view model: CFD offset", () => {
 })
 
 describe("Daily Desk view model: range ladder and helpers", () => {
-  test("builds ladder model from context and live with expected band around prev close", () => {
-    const ladder = buildDeskRangeLadderModel(
+  test("range meters: usage vs typical range and price position inside yesterday's range", () => {
+    const meters = buildDeskRangeMeters(
       {
         deskId: "XAUUSD",
         group: "METALS",
@@ -132,19 +132,21 @@ describe("Daily Desk view model: range ladder and helpers", () => {
         rangeBucket: "p20-50",
         remaining1SigmaPct: 0.7,
         openLocation: "UPPER_HALF",
-        levels: [],
+        levels: [
+          { id: "PDH", price: 2660, distPct: 0.3, distSigma: 0.3, taken: false },
+          { id: "PDL", price: 2640, distPct: -0.5, distSigma: 0.5, taken: false }
+        ],
         sessions: {},
         status: []
       }
     )
-    expect(ladder).not.toBeNull()
-    expect(ladder?.pdl).toBe(2635)
-    expect(ladder?.pdh).toBe(2665)
-    expect(ladder?.expectedLow).toBeCloseTo(2621.52, 2)
-    expect(ladder?.expectedHigh).toBeCloseTo(2674.48, 2)
-    expect(ladder?.min).toBeCloseTo(2621.52, 2)
-    expect(ladder?.max).toBeCloseTo(2674.48, 2)
-    expect(buildDeskRangeLadderModel(null, null)).toBeNull()
+    expect(meters.usage).toEqual({ usedPct: 42, todayPct: 0.68, expectedPct: 2, bucketTone: "NORMAL" })
+    expect(meters.position?.kind).toBe("INSIDE")
+    if (meters.position?.kind !== "INSIDE") throw new Error("expected INSIDE")
+    expect(meters.position.pdl).toBe(2640)
+    expect(meters.position.pdh).toBe(2660)
+    expect(meters.position.fraction).toBeCloseTo(0.62, 2)
+    expect(buildDeskRangeMeters(null, null)).toEqual({ usage: null, position: null })
   })
 
   test("merges market events deduplicated and maps decision sheet rows to shared items", () => {

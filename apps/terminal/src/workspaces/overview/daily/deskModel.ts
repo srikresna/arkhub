@@ -493,46 +493,69 @@ export function selectDeskLevels(
   return { above, below }
 }
 
-export interface DeskRangeLadderModel {
-  readonly pdl: number | null
-  readonly pdh: number | null
-  readonly dayLow: number | null
-  readonly dayHigh: number | null
-  readonly prevClose: number | null
-  readonly expectedLow: number | null
-  readonly expectedHigh: number | null
-  readonly price: number | null
-  readonly min: number
-  readonly max: number
+export type DeskRangeBucketTone = "NARROW" | "NORMAL" | "WIDE" | "EXTREME"
+
+export interface DeskRangeUsage {
+  readonly usedPct: number
+  readonly todayPct: number | null
+  readonly expectedPct: number | null
+  readonly bucketTone: DeskRangeBucketTone | null
 }
 
-export function buildDeskRangeLadderModel(
+export type DeskPriorDayPosition =
+  | { readonly kind: "INSIDE"; readonly fraction: number; readonly pdl: number; readonly pdh: number }
+  | { readonly kind: "ABOVE" | "BELOW"; readonly distPct: number; readonly pdl: number; readonly pdh: number }
+
+export interface DeskRangeMeters {
+  readonly usage: DeskRangeUsage | null
+  readonly position: DeskPriorDayPosition | null
+}
+
+const BUCKET_TONE: Readonly<Record<string, DeskRangeBucketTone>> = {
+  "<p20": "NARROW",
+  "p20-50": "NORMAL",
+  "p50-80": "NORMAL",
+  "p80-95": "WIDE",
+  ">p95": "EXTREME"
+}
+
+export function buildDeskRangeMeters(
   context: WatchDeskContextInstrument | null,
   live: WatchDeskLiveInstrument | null
-): DeskRangeLadderModel | null {
-  const pdl = context?.lastLow ?? null
-  const pdh = context?.lastHigh ?? null
-  const prevClose = live?.prevClose ?? context?.lastClose ?? null
-  const expectedRangePct = context?.expectedRangePct ?? null
-  const expectedHalf =
-    prevClose !== null && expectedRangePct !== null ? (prevClose * expectedRangePct) / 200 : null
-  const expectedLow = prevClose !== null && expectedHalf !== null ? prevClose - expectedHalf : null
-  const expectedHigh = prevClose !== null && expectedHalf !== null ? prevClose + expectedHalf : null
-  const dayLow = live?.dayLow ?? null
-  const dayHigh = live?.dayHigh ?? null
+): DeskRangeMeters {
+  const usedPct = live?.rangeUsedPct
+  const usage: DeskRangeUsage | null =
+    typeof usedPct === "number" && Number.isFinite(usedPct)
+      ? {
+          usedPct,
+          todayPct: live?.rangePct ?? null,
+          expectedPct: context?.expectedRangePct ?? null,
+          bucketTone: live?.rangeBucket ? (BUCKET_TONE[live.rangeBucket] ?? null) : null
+        }
+      : null
+  const levelPrice = (id: "PDH" | "PDL") => live?.levels.find((level) => level.id === id)?.price ?? null
+  const pdh = levelPrice("PDH") ?? context?.lastHigh ?? null
+  const pdl = levelPrice("PDL") ?? context?.lastLow ?? null
   const price = live?.price ?? null
-  const values = [pdl, pdh, prevClose, expectedLow, expectedHigh, dayLow, dayHigh, price].filter(
-    (value): value is number => typeof value === "number" && Number.isFinite(value)
-  )
-  if (values.length === 0) return null
-  let min = Math.min(...values)
-  let max = Math.max(...values)
-  if (min === max) {
-    const pad = Math.abs(min) * 0.001 || 1
-    min -= pad
-    max += pad
+  let position: DeskPriorDayPosition | null = null
+  if (price !== null && pdh !== null && pdl !== null && pdh > pdl) {
+    if (price > pdh) position = { kind: "ABOVE", distPct: ((price - pdh) / pdh) * 100, pdl, pdh }
+    else if (price < pdl) position = { kind: "BELOW", distPct: ((pdl - price) / pdl) * 100, pdl, pdh }
+    else position = { kind: "INSIDE", fraction: (price - pdl) / (pdh - pdl), pdl, pdh }
   }
-  return { pdl, pdh, dayLow, dayHigh, prevClose, expectedLow, expectedHigh, price, min, max }
+  return { usage, position }
+}
+
+const BUCKET_TONE_TEXT: Readonly<Record<DeskRangeBucketTone, readonly [string, string]>> = {
+  NARROW: ["lebih sempit dari biasanya", "narrower than usual"],
+  NORMAL: ["normal secara historis", "historically normal"],
+  WIDE: ["lebar (≥ 80% hari historis)", "wide (≥ 80% of past days)"],
+  EXTREME: ["ekstrem (> 95% hari historis)", "extreme (> 95% of past days)"]
+}
+
+export function formatRangeBucketTone(tone: DeskRangeBucketTone, isId: boolean): string {
+  const text = BUCKET_TONE_TEXT[tone]
+  return isId ? text[0] : text[1]
 }
 
 export interface DeskCardNextEvent {
