@@ -54,7 +54,9 @@ export function IntradayFeedsHealthCard({ open, isId }: IntradayFeedsHealthCardP
                     ? "profit"
                     : feed.status === "NETWORK_BLOCKED" || feed.status === "TRIPPED"
                       ? "loss"
-                      : "warn"
+                      : feed.status === "CLOSED"
+                        ? "outline"
+                        : "warn"
                 }
                 className="font-mono-num shrink-0 text-[10px]"
               >

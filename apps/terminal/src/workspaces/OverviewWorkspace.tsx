@@ -36,7 +36,7 @@ import {
 } from "./overview/OverviewBeginnerFlow"
 import { OverviewInstStressStrip } from "./overview/OverviewInstStressStrip"
 import { DailyActionSheetCard } from "./overview/DailyActionSheetCard"
-import { OverviewDailyCockpit } from "./overview/OverviewDailyCockpit"
+import { DailyDesk, useOverviewHorizonMode } from "./overview/daily/DailyDesk"
 import { normalizeDecisionSheetResponse } from "./overview/dailyActionSheetHelpers"
 
 export function OverviewWorkspace() {
@@ -54,7 +54,7 @@ export function OverviewWorkspace() {
   const isId = locale === "id"
   const modified = isModifiedFromDefault(calcParams)
   const [watchlistOnly, setWatchlistOnly] = useState(false)
-  const [horizonMode, setHorizonMode] = useState<"swing" | "daily">("swing")
+  const [horizonMode, setHorizonMode] = useOverviewHorizonMode()
 
   const impactQuery = useQuery({
     queryKey: ["watch", "impact"],
@@ -410,8 +410,8 @@ export function OverviewWorkspace() {
         <span className="font-mono-num text-[10px] text-[var(--ink-muted)]">
           {horizonMode === "daily"
             ? isId
-              ? "Tampilan 4-Blok Harian · DISPLAY_ONLY (RQ-11..19)"
-              : "4-Block Daily Cockpit · DISPLAY_ONLY (RQ-11..19)"
+              ? "Daily Desk · intraday + konteks EOD"
+              : "Daily Desk · intraday + EOD context"
             : isId
               ? "Model 20H Terkalibrasi · 14 Aset Inti"
               : "Calibrated 20D Model · 14 Core Assets"}
@@ -419,14 +419,7 @@ export function OverviewWorkspace() {
       </div>
 
       {horizonMode === "daily" ? (
-        <OverviewDailyCockpit
-          isId={isId}
-          impactAssets={impactQuery.data?.impact?.assets ?? []}
-          openTrades={openTrades}
-          activeRegimeScore={activeRegimeScore}
-          activeQuadrant={activeQuadrant}
-          onOpenAssetDeepDive={openAssetDeepDive}
-        />
+        <DailyDesk />
       ) : (
         <>
           <PresetControlBar

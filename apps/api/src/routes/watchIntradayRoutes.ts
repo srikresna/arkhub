@@ -4,6 +4,7 @@ import { appRuntime } from "../runtime"
 import { decrementActiveSseStreams, incrementActiveSseStreams } from "../services/observability"
 import { liveTapeHub } from "../services/liveTapeHub"
 import { subscribeWatchEvents } from "../services/watchBus"
+import { getWatchIntradayDeskContext } from "../services/watchIntradayDesk"
 
 export const MAX_SSE_CONNECTIONS_PER_USER = 10
 export const WATCH_SSE_HEARTBEAT_MS = 10_000
@@ -190,4 +191,12 @@ export const watchIntradayRoutes = new Elysia()
       return { error: "Authentication required", code: "UnauthorizedError" }
     }
     return liveTapeHub.snapshot()
+  })
+  .get("/intraday/desk-context", async ({ request, set }) => {
+    const authExit = await appRuntime.runPromiseExit(resolveAuthContext(request.headers))
+    if (authExit._tag === "Failure") {
+      set.status = 401
+      return { error: "Authentication required", code: "UnauthorizedError" }
+    }
+    return appRuntime.runPromise(getWatchIntradayDeskContext())
   })

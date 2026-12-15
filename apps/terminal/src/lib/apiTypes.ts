@@ -1,6 +1,7 @@
 import type {
   CalcParams,
   LiveShapleyResult,
+  NormalizedEconomicEvent,
   RecomputedAssetImpact,
   RecomputedMacroResult,
   WatchDomainName,
@@ -9,6 +10,30 @@ import type {
 } from "@phark/shared"
 import type { FxRiskContext } from "./apiFxG8Types"
 export * from "./apiAlertsCrmTypes"
+
+export type MarketNewsWeek = "this" | "next"
+export type MarketNewsImpactFilter = "all" | "high" | "high_medium"
+
+export interface MarketNewsEvent extends NormalizedEconomicEvent {
+  readonly wibDayKey: string
+  readonly nyDayKey: string
+  readonly isPast: boolean
+  readonly isTodayWib: boolean
+  readonly isTodayNy: boolean
+  readonly minutesUntil: number
+}
+
+export interface MarketNewsResponse {
+  readonly source: string
+  readonly week: MarketNewsWeek
+  readonly cachedAt: string
+  readonly stale: boolean
+  readonly actualCount: number
+  readonly highImpactTodayCount: number
+  readonly highImpactToday: readonly MarketNewsEvent[]
+  readonly availableCountries: readonly string[]
+  readonly events: readonly MarketNewsEvent[]
+}
 
 export interface WatchDataDisclosures {
   readonly pillarEQtBaseline?: string

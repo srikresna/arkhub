@@ -4,6 +4,7 @@ import type {
   PortfolioStressResult,
   WatchDomainName,
   WatchIntradayDailyState,
+  WatchIntradayDeskContextResponse,
   WatchIntradayHealthResponse,
   WatchLiveQuote,
   WatchTimezone,
@@ -30,6 +31,9 @@ import type {
   WatchComputeResponse,
   WatchFlowDomainResponse,
   WatchImpactResponse,
+  MarketNewsImpactFilter,
+  MarketNewsResponse,
+  MarketNewsWeek,
   WatchMacroResponse,
   WatchNewsResponse,
   WatchPillarLineageResponse,
@@ -288,12 +292,22 @@ export const watchApi = {
       readonly dailyState: WatchIntradayDailyState | null
     }>("/api/watch/intraday/tape", signal)
   },
+  intradayDeskContext: (signal?: SignalArg) => {
+    if (isTerminalPreviewMode()) {
+      return Promise.resolve<WatchIntradayDeskContextResponse>({
+        asOfUtc: null,
+        context: null
+      })
+    }
+    return getJson<WatchIntradayDeskContextResponse>("/api/watch/intraday/desk-context", signal)
+  },
   compute: (
     payload: { readonly params?: Partial<CalcParams>; readonly symbol?: string | null },
     signal?: AbortSignal
   ) => postJson<WatchComputeResponse>("/api/watch/compute", payload, signal),
   updatePreferences: (patch: {
     readonly watchlist?: readonly string[]
+    readonly cfdOffsets?: Readonly<Record<string, number | null>>
     readonly uiMode?: WatchUiMode
     readonly timezone?: WatchTimezone
     readonly layout?: Record<string, unknown>
@@ -484,6 +498,36 @@ export const watchApi = {
 export const getWatchAlertDeliveryStatus = watchApi.alertDeliveryStatus
 export const testWatchAlertDelivery = watchApi.testAlertDelivery
 export const getWatchQuantLeadLag = watchApi.quantLeadLag
+
+export const marketApi = {
+  news: (
+    opts?: {
+      readonly week?: MarketNewsWeek
+      readonly impact?: MarketNewsImpactFilter
+      readonly signal?: AbortSignal
+    }
+  ) => {
+    const week = opts?.week ?? "this"
+    const impact = opts?.impact ?? "high_medium"
+    if (isTerminalPreviewMode()) {
+      return Promise.resolve<MarketNewsResponse>({
+        source: "preview",
+        week,
+        cachedAt: new Date().toISOString(),
+        stale: true,
+        actualCount: 0,
+        highImpactTodayCount: 0,
+        highImpactToday: [],
+        availableCountries: [],
+        events: []
+      })
+    }
+    const sp = new URLSearchParams()
+    sp.set("week", week)
+    sp.set("impact", impact)
+    return getJson<MarketNewsResponse>(`/api/market/news?${sp.toString()}`, opts?.signal)
+  }
+}
 
 export const crmApi = {
   listMyPlans: (opts?: { readonly periodType?: string; readonly symbol?: string }) => {

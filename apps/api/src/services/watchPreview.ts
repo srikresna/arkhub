@@ -510,6 +510,10 @@ export function getPreviewCatalog() {
   }).pipe(Effect.withSpan("watch.preview.catalog"))
 }
 
+export function getPreviewDeskContext() {
+  return Effect.succeed({ asOfUtc: null, context: null })
+}
+
 export {
   getPreviewFlowDomain,
   getPreviewNewsIntel,

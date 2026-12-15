@@ -13,6 +13,7 @@ import {
   getPreviewAudit,
   getPreviewBootstrap,
   getPreviewCatalog,
+  getPreviewDeskContext,
   getPreviewFlowDomain,
   getPreviewImpact,
   getPreviewMacro,
@@ -211,6 +212,7 @@ export const watchPreviewRoutes = new Elysia({
     }
   )
   .get("/decision-sheet", ({ set }) => runEffect(getPreviewDecisionSheet(), set))
+  .get("/desk-context", ({ set }) => runEffect(getPreviewDeskContext(), set))
   .get("/gex-cta", ({ set }) => runEffect(getPreviewGexCta(), set))
   .get("/fair-value", ({ set }) => runEffect(getPreviewFairValue(), set))
   .get("/macro-expansion", ({ set }) => runEffect(getPreviewMacroExpansion(), set))

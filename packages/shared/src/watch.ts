@@ -216,7 +216,14 @@ export interface WatchLiveQuote {
   readonly source: string
 }
 
-export type WatchIntradayFeedStatus = "LIVE" | "DEGRADED" | "NETWORK_BLOCKED" | "TRIPPED" | "IDLE"
+export type WatchIntradayFeedStatus =
+  | "LIVE"
+  | "STALE"
+  | "CLOSED"
+  | "DEGRADED"
+  | "NETWORK_BLOCKED"
+  | "TRIPPED"
+  | "IDLE"
 
 export interface WatchIntradayFeedHealth {
   readonly feedId: string
@@ -276,6 +283,9 @@ export interface WatchIntradayDailyState {
     readonly unsignedCharmHotspotUsdM?: number | null
     readonly skew25dPutMinusCallIvPct?: number | null
     readonly topGammaMagnets?: readonly { readonly strike: number; readonly exposureUsdM: number }[]
+    readonly charmUnit?: "DELTA_USD_PER_HOUR" | null
+    readonly isCurrentSession?: boolean | null
+    readonly asOfUtc?: string | null
   } | null
   readonly priceFirstShock?: {
     readonly active: boolean
@@ -283,6 +293,7 @@ export interface WatchIntradayDailyState {
     readonly maxZ: number
     readonly badge: string
     readonly tsUtc: string
+    readonly sampleN?: number | null
   } | null
   readonly forcedFlows?: readonly {
     readonly id: string
@@ -292,7 +303,153 @@ export interface WatchIntradayDailyState {
     readonly minutesAway: number
     readonly assetScope: string
   }[]
+  readonly desk?: WatchDeskLive | null
+  readonly deskContextAsOfUtc?: string | null
   readonly displayOnly: true
+}
+
+export type WatchDeskGroup = "METALS" | "INDICES" | "CRYPTO" | "FX"
+export type WatchDeskDayBoundary = "NY17" | "NY16" | "UTC0"
+export type WatchDeskSessionId = "asia" | "london" | "nyAm" | "nyPm"
+export type WatchDeskOpenLocation = "ABOVE_PDH" | "UPPER_HALF" | "LOWER_HALF" | "BELOW_PDL"
+export type WatchDeskRangeBucket = "<p20" | "p20-50" | "p50-80" | "p80-95" | ">p95"
+export type WatchDeskLevelId =
+  | "PDH"
+  | "PDL"
+  | "PDC"
+  | "DAY_OPEN"
+  | "WEEK_OPEN"
+  | "PWH"
+  | "PWL"
+  | "ASIA_H"
+  | "ASIA_L"
+  | "LONDON_H"
+  | "LONDON_L"
+export type WatchDeskLiveStatusCode =
+  | "MARKET_CLOSED"
+  | "STALE"
+  | "NO_ANCHOR"
+  | "STRETCHED_UP"
+  | "STRETCHED_DOWN"
+  | "RANGE_EXTENDED"
+  | "RANGE_EXHAUSTED"
+
+export interface WatchDeskProbability {
+  readonly p: number
+  readonly lo: number
+  readonly hi: number
+}
+
+export interface WatchDeskLevelTakeCell {
+  readonly n: number
+  readonly takePdh: WatchDeskProbability | null
+  readonly takePdl: WatchDeskProbability | null
+  readonly takeBoth: WatchDeskProbability | null
+  readonly closeAbovePdc: WatchDeskProbability | null
+}
+
+export interface WatchDeskContextInstrument {
+  readonly deskId: string
+  readonly group: WatchDeskGroup
+  readonly nameId: string
+  readonly nameEn: string
+  readonly swingSymbol: string | null
+  readonly boundary: WatchDeskDayBoundary
+  readonly priceDecimals: number
+  readonly eodSymbol: string
+  readonly eodSource: string | null
+  readonly eodLastDate: string | null
+  readonly nDays: number
+  readonly lastClose: number | null
+  readonly lastHigh: number | null
+  readonly lastLow: number | null
+  readonly atr14: number | null
+  readonly atr14Pct: number | null
+  readonly adr20Pct: number | null
+  readonly sigma1dPct: number | null
+  readonly expectedRangePct: number | null
+  readonly sigmaSource: string | null
+  readonly rangeVsAtrQuantiles: {
+    readonly p20: number
+    readonly p50: number
+    readonly p80: number
+    readonly p95: number
+  } | null
+  readonly rangeVsAtrN: number
+  readonly priorWeek: {
+    readonly weekStart: string
+    readonly high: number
+    readonly low: number
+    readonly close: number
+  } | null
+  readonly levelTakeStats: {
+    readonly basis: "EOD_DAILY"
+    readonly n: number
+    readonly byOpenLocation: Readonly<Partial<Record<WatchDeskOpenLocation, WatchDeskLevelTakeCell>>>
+  } | null
+}
+
+export interface WatchDeskContext {
+  readonly asOfUtc: string
+  readonly schemaVersion: 1
+  readonly instruments: Readonly<Record<string, WatchDeskContextInstrument>>
+  readonly highImpactEventsUtc: readonly {
+    readonly tsUtc: string
+    readonly country: string
+    readonly name: string
+  }[]
+}
+
+export interface WatchDeskSessionRange {
+  readonly startUtc: string
+  readonly endUtc: string
+  readonly high: number | null
+  readonly low: number | null
+  readonly complete: boolean
+}
+
+export interface WatchDeskLevel {
+  readonly id: WatchDeskLevelId
+  readonly price: number
+  readonly distPct: number | null
+  readonly distSigma: number | null
+  readonly taken: boolean | null
+}
+
+export interface WatchDeskLiveInstrument {
+  readonly deskId: string
+  readonly price: number | null
+  readonly priceSource: string | null
+  readonly priceTsUtc: string | null
+  readonly priceAgeSec: number | null
+  readonly marketOpen: boolean
+  readonly tradingDay: string
+  readonly dayStartUtc: string
+  readonly prevClose: number | null
+  readonly anchorSource: "LIVE_ROLL" | "PG_SEED" | "EOD_FALLBACK" | null
+  readonly changePct: number | null
+  readonly changeSigma: number | null
+  readonly dayOpen: number | null
+  readonly dayHigh: number | null
+  readonly dayLow: number | null
+  readonly rangePct: number | null
+  readonly rangeUsedPct: number | null
+  readonly rangeBucket: WatchDeskRangeBucket | null
+  readonly remaining1SigmaPct: number | null
+  readonly openLocation: WatchDeskOpenLocation | null
+  readonly levels: readonly WatchDeskLevel[]
+  readonly sessions: Readonly<Partial<Record<WatchDeskSessionId, WatchDeskSessionRange>>>
+  readonly status: readonly WatchDeskLiveStatusCode[]
+}
+
+export interface WatchDeskLive {
+  readonly asOfUtc: string
+  readonly instruments: Readonly<Record<string, WatchDeskLiveInstrument>>
+}
+
+export interface WatchIntradayDeskContextResponse {
+  readonly asOfUtc: string | null
+  readonly context: WatchDeskContext | null
 }
 
 export interface WatchIntradayHealthResponse {
